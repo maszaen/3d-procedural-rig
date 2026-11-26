@@ -1,0 +1,279 @@
+/**
+ * view.ts — Mesh Stickman 3D bergaya Toon Cel-Shaded + Garis Tinta Inverted-Hull (#101218).
+ *
+ * Desain karakter:
+ *  - Kepala bulat proporsional dengan garis tepi tinta tegas (#101218 BackSide) + sepasang mata pil ekspresif
+ *    yang berkedip alami (menunjukkan arah hadap kepala dengan bersih tanpa hidung/visor aneh).
+ *  - Badan kapsul/tabung padat berisi (pill torso) dengan garis tepi tinta, TANPA pipa T bahu/pinggul telanjang.
+ *  - Tungkai batang tinta pekat (#101218) dengan lutut & siku patah tajam satu arah.
+ *  - Ujung tangan bola bulat bersih ber-outline tinta tanpa jari.
+ *  - Kaki bawah huruf "L" tegas menapak rapat di tanah + bayangan kontak bulat di lantai.
+ */
+import * as THREE from 'three';
+import { DIM } from './dims';
+import { Locomotion } from './locomotion';
+import { Rig } from './rig';
+import { SceneTheme } from './world';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const INK_HEX = 0x101218;
+
+function makeToonGradient(): THREE.DataTexture {
+  const data = new Uint8Array([
+    176, 182, 194, 255, // bayangan cel dingin bersih
+    238, 240, 245, 255, // warna tengah rata
+    255, 255, 255, 255, // sorot cahaya atas
+  ]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export class StickmanView {
+  group = new THREE.Group();
+  pickables: THREE.Object3D[] = [];
+
+  private unitCyl = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false);
+  private sph = new THREE.SphereGeometry(1, 32, 24);
+
+  private gradMap = makeToonGradient();
+  private bodyFillMat = new THREE.MeshToonMaterial({
+    color: 0xf8fafc,
+    gradientMap: this.gradMap,
+  });
+  private torsoFillMat = new THREE.MeshToonMaterial({
+    color: 0x3b82f6,
+    gradientMap: this.gradMap,
+  });
+  private inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
+  private outlineMat = new THREE.MeshBasicMaterial({ color: INK_HEX, side: THREE.BackSide });
+  private shadowMat = new THREE.MeshBasicMaterial({
+    color: INK_HEX,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
+  private selectRingMat = new THREE.MeshBasicMaterial({
+    color: 0xff5500,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  // Bagian-bagian tubuh
+  torsoCyl: THREE.Mesh;
+  torsoOutCyl: THREE.Mesh;
+  pelvisCap: THREE.Mesh;
+  pelvisOutCap: THREE.Mesh;
+  chestCap: THREE.Mesh;
+  chestOutCap: THREE.Mesh;
+
+  headGroup = new THREE.Group();
+  headBall: THREE.Mesh;
+  headOutline: THREE.Mesh;
+  eyeL: THREE.Mesh;
+  eyeR: THREE.Mesh;
+
+  contactShadow: THREE.Mesh;
+  selectRing: THREE.Mesh;
+
+  thigh: THREE.Mesh[] = [];
+  shin: THREE.Mesh[] = [];
+  ankleDrop: THREE.Mesh[] = [];
+  foot: THREE.Mesh[] = [];
+  upper: THREE.Mesh[] = [];
+  fore: THREE.Mesh[] = [];
+
+  knees: THREE.Mesh[] = [];
+  ankles: THREE.Mesh[] = [];
+  elbows: THREE.Mesh[] = [];
+  heels: THREE.Mesh[] = [];
+  toes: THREE.Mesh[] = [];
+  hips: THREE.Mesh[] = [];
+  shoulders: THREE.Mesh[] = [];
+  hands: THREE.Mesh[] = [];
+  handOutlines: THREE.Mesh[] = [];
+
+  private a = new THREE.Vector3();
+  private mid = new THREE.Vector3();
+
+  constructor() {
+    const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, castShadow = true, pickable = true) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = castShadow;
+      m.receiveShadow = false;
+      this.group.add(m);
+      if (pickable) this.pickables.push(m);
+      return m;
+    };
+
+    const inkRod = () => addMesh(this.unitCyl, this.inkMat, true, true);
+    const inkJoint = (r: number) => {
+      const m = addMesh(this.sph, this.inkMat, true, true);
+      m.scale.setScalar(r);
+      return m;
+    };
+
+    const outT = 0.018; // ketebalan garis tinta inverted-hull seragam
+
+    // 1. BADAN TABUNG KAPSUL BERISI (Pill Torso + Inverted-Hull Ink Outline)
+    const rBot = DIM.torsoR * 0.92;
+    const rTop = DIM.torsoR * 1.02;
+    const torsoGeo = new THREE.CylinderGeometry(rTop, rBot, 1, 28, 1, false);
+    const torsoOutGeo = new THREE.CylinderGeometry(rTop + outT, rBot + outT, 1, 28, 1, true);
+
+    this.torsoCyl = addMesh(torsoGeo, this.torsoFillMat, true, true);
+    this.torsoOutCyl = addMesh(torsoOutGeo, this.outlineMat, false, false);
+
+    this.pelvisCap = addMesh(this.sph, this.torsoFillMat, true, true);
+    this.pelvisCap.scale.setScalar(rBot);
+    this.pelvisOutCap = addMesh(this.sph, this.outlineMat, false, false);
+    this.pelvisOutCap.scale.setScalar(rBot + outT);
+
+    this.chestCap = addMesh(this.sph, this.torsoFillMat, true, true);
+    this.chestCap.scale.setScalar(rTop);
+    this.chestOutCap = addMesh(this.sph, this.outlineMat, false, false);
+    this.chestOutCap.scale.setScalar(rTop + outT);
+
+    // 2. KEPALA BOLA + OUTLINE TINTA + MATA PIL BERSIH
+    this.group.add(this.headGroup);
+    this.headBall = new THREE.Mesh(this.sph, this.bodyFillMat);
+    this.headBall.scale.setScalar(DIM.headR);
+    this.headBall.castShadow = true;
+    this.headOutline = new THREE.Mesh(this.sph, this.outlineMat);
+    this.headOutline.scale.setScalar(DIM.headR + outT * 1.05);
+    this.headGroup.add(this.headBall, this.headOutline);
+    this.pickables.push(this.headBall);
+
+    const eyeGeo = new THREE.CapsuleGeometry(0.019, 0.036, 8, 12);
+    this.eyeL = new THREE.Mesh(eyeGeo, this.inkMat);
+    this.eyeR = new THREE.Mesh(eyeGeo, this.inkMat);
+    this.eyeL.position.set(0.056, 0.015, DIM.headR * 0.95);
+    this.eyeR.position.set(-0.056, 0.015, DIM.headR * 0.95);
+    this.headGroup.add(this.eyeL, this.eyeR);
+
+    // 3. BAYANGAN KONTAK BULAT DI TANAH & CINCIN SELEKSI DRAG
+    this.contactShadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32), this.shadowMat);
+    this.contactShadow.rotation.x = -Math.PI / 2;
+    this.group.add(this.contactShadow);
+
+    this.selectRing = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.375, 40), this.selectRingMat);
+    this.selectRing.rotation.x = -Math.PI / 2;
+    this.group.add(this.selectRing);
+
+    // 4. TUNGKAI KAKI L & TANGAN BOLA BER-OUTLINE
+    const R = DIM.limbR;
+    const footR = R * 0.95;
+
+    for (let i = 0; i < 2; i++) {
+      this.thigh.push(inkRod());
+      this.shin.push(inkRod());
+      this.ankleDrop.push(inkRod());
+      this.foot.push(inkRod());
+      this.upper.push(inkRod());
+      this.fore.push(inkRod());
+
+      this.hips.push(inkJoint(R * 1.05));
+      this.knees.push(inkJoint(R * 1.06));
+      this.ankles.push(inkJoint(footR * 1.04));
+      this.heels.push(inkJoint(footR));
+      this.toes.push(inkJoint(footR * 1.02));
+
+      this.shoulders.push(inkJoint(R * 1.0));
+      this.elbows.push(inkJoint(R * 1.02));
+
+      const hand = addMesh(this.sph, this.bodyFillMat, true, true);
+      hand.scale.setScalar(DIM.handR);
+      const handOut = addMesh(this.sph, this.outlineMat, false, false);
+      handOut.scale.setScalar(DIM.handR + 0.015);
+      this.hands.push(hand);
+      this.handOutlines.push(handOut);
+    }
+  }
+
+  setTheme(theme: SceneTheme) {
+    if (theme === 'dark') {
+      this.bodyFillMat.color.setHex(0xf8fafc);
+      this.torsoFillMat.color.setHex(0x3b82f6);
+      // Di panggung gelap, batang tungkai diberi abu-gelap kebiruan pekat dengan kontras lantai agar tetap terbaca tajam
+      this.inkMat.color.setHex(0x0b0d12);
+      this.outlineMat.color.setHex(0x090b10);
+      this.shadowMat.opacity = 0.38;
+    } else {
+      this.bodyFillMat.color.setHex(0xffffff);
+      this.torsoFillMat.color.setHex(0x2563eb);
+      this.inkMat.color.setHex(INK_HEX);
+      this.outlineMat.color.setHex(INK_HEX);
+      this.shadowMat.opacity = 0.2;
+    }
+  }
+
+  private setSeg(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, r: number, lenPad = 0) {
+    this.a.subVectors(b, a);
+    const len = this.a.length();
+    this.mid.addVectors(a, b).multiplyScalar(0.5);
+    m.position.copy(this.mid);
+    if (len > 1e-6) {
+      this.a.multiplyScalar(1 / len);
+      m.quaternion.setFromUnitVectors(UP, this.a);
+    }
+    m.scale.set(r, Math.max(len + lenPad, 1e-4), r);
+  }
+
+  apply(loco: Locomotion, rig: Rig, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
+    const P = rig.pose;
+    this.group.position.set(loco.x, 0, loco.z);
+    this.group.rotation.y = loco.heading;
+
+    const R = DIM.limbR;
+    const footR = R * 0.95;
+
+    // Torso kapsul + outline
+    this.setSeg(this.torsoCyl, P.pelvis, P.neckBase, 1);
+    this.setSeg(this.torsoOutCyl, P.pelvis, P.neckBase, 1, 0.01);
+    this.pelvisCap.position.copy(P.pelvis);
+    this.pelvisOutCap.position.copy(P.pelvis);
+    this.chestCap.position.copy(P.neckBase);
+    this.chestOutCap.position.copy(P.neckBase);
+
+    // Kepala + kedipan mata deterministik setiap 3.2 detik dari jam simulasi
+    this.headGroup.position.copy(P.headC);
+    this.headGroup.quaternion.copy(P.headQ);
+    const blinkPhase = loco.time % 3.2;
+    const blinkScaleY = blinkPhase > 3.06 ? 0.12 : 1.0;
+    this.eyeL.scale.set(1, blinkScaleY, 0.55);
+    this.eyeR.scale.set(1, blinkScaleY, 0.55);
+
+    // Bayangan kontak di tanah (mengecil saat melompat di udara)
+    const airShrink = Math.max(0.55, 1 - loco.hopY * 2.2);
+    this.contactShadow.position.set(P.pelvis.x, loco.groundS.value + 0.006, 0);
+    this.contactShadow.scale.setScalar(airShrink);
+
+    this.selectRing.position.set(P.pelvis.x, loco.groundS.value + 0.012, 0);
+    this.selectRingMat.opacity = interactionState === 'drag' ? 0.9 : interactionState === 'hover' ? 0.45 : 0;
+
+    for (let i = 0; i < 2; i++) {
+      this.setSeg(this.thigh[i], P.hip[i], P.knee[i], R * 1.05);
+      this.setSeg(this.shin[i], P.knee[i], P.ankle[i], R);
+      this.setSeg(this.ankleDrop[i], P.ankle[i], P.soleAnkle[i], footR);
+      this.setSeg(this.foot[i], P.soleHeel[i], P.soleToe[i], footR);
+
+      this.hips[i].position.copy(P.hip[i]);
+      this.knees[i].position.copy(P.knee[i]);
+      this.ankles[i].position.copy(P.ankle[i]);
+      this.heels[i].position.copy(P.soleHeel[i]);
+      this.toes[i].position.copy(P.soleToe[i]);
+
+      this.setSeg(this.upper[i], P.shoulder[i], P.elbow[i], R * 0.95);
+      this.setSeg(this.fore[i], P.elbow[i], P.hand[i], R * 0.9);
+      this.shoulders[i].position.copy(P.shoulder[i]);
+      this.elbows[i].position.copy(P.elbow[i]);
+      this.hands[i].position.copy(P.hand[i]);
+      this.handOutlines[i].position.copy(P.hand[i]);
+    }
+  }
+}
