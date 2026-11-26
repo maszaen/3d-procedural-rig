@@ -10,7 +10,7 @@ import {
 } from './sim/engine';
 import type { LimbName, LimbSpec, HeadSpec } from './sim/rig';
 import { PRESET_FILM_SCENES, Step } from './sim/director';
-import { POINT_A, POINT_B, TELEPORT_SPOTS } from './sim/world';
+import { MAP_INFO, POINT_A, POINT_B } from './sim/world';
 import { MathStudyModal } from './components/MathStudyModal';
 
 /* ───────────────────────── Blender / Ableton Tactile Scrub Field (Zero HTML Range Slop) ───────────────────────── */
@@ -430,6 +430,18 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => {
+              setPatrol(false);
+              setOvr(makeDefaultOverrides());
+              setActivePreset('none');
+              upd({ map: s?.map === 'town' ? 'arena' : 'town' });
+            }}
+            className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+          >
+            MAP: {s ? MAP_INFO[s.map].label : ''}
+          </button>
+
+          <button
             onClick={() => upd({ theme: s?.theme === 'dark' ? 'light' : 'dark' })}
             className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
           >
@@ -568,9 +580,9 @@ export default function App() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <SectionLabel text="Obstacle Teleport" />
+                    <SectionLabel text={s.map === 'town' ? 'Town Teleport' : 'Obstacle Teleport'} />
                     <div className="grid grid-cols-2 gap-1 text-[11px]">
-                      {TELEPORT_SPOTS.map((sp) => (
+                      {MAP_INFO[s.map].teleports.map((sp) => (
                         <button
                           key={sp.id}
                           onClick={() => {

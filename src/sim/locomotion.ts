@@ -47,6 +47,11 @@ export const V_WALK_MAX = GAIT.fMax * (GAIT.travel / 0.5);
 const LEAN_SS_MAX = 0.27; // ≈ 15.5° condong atletis proporsional (TIDAK bungkuk!)
 const LEAN_MAX = 0.31;    // ≈ 17.8° batas condong maksimum
 
+/** Radius tabrakan badan terhadap dinding padat (bahu ± lengan berayun). */
+export const BODY_R = 0.3;
+/** Radius tapak kaki untuk menjaga titik pendaratan tetap di luar dinding padat. */
+const FOOT_R = 0.12;
+
 const A_ACCEL = 6.2;
 const A_BRAKE = 10.5;
 const A_PLAN = 2.4;
@@ -78,7 +83,8 @@ export function gaitParams(v: number): GaitParams {
     // sehingga panjang langkah tetap atletis (~1.5m/langkah) dan tidak melayang raksasa!
     // Lari cepat = LOMPATAN: frekuensi langkah TURUN (1.88 → 1.40 Hz) sehingga tiap langkah jauh (hingga ~2.4 m)
     // dengan fase terbang panjang, bukan langkah kecil-kecil cepat.
-    f = lerp(GAIT.fMax, 1.4, smoothstep(V_WALK_MAX, 6.5, v));
+    // Turun cepat ke 1.4 Hz (2.8 langkah/dtk) sudah di 4.0 m/s, agar jogging tidak terlihat "kaki ngebut".
+    f = lerp(GAIT.fMax, 1.4, smoothstep(V_WALK_MAX, 4.0, v));
     beta = clamp(GAIT.travel / (v / f), 0.13, 0.5);
   }
   return { f, lam: v / f, beta };
@@ -205,6 +211,7 @@ export class Locomotion {
   extSway = 0;
 
   private tmpA = { y: 0, pitch: 0 };
+  private colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
 
   constructor(terrain: Terrain) {
     this.terrain = terrain;
@@ -238,6 +245,12 @@ export class Locomotion {
     }
   }
   moveTo(x: number, z: number, speed: number, hold = false) {
+    // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
+    if (this.terrain.solids.length) {
+      const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp);
+      x = col.x;
+      z = col.z;
+    }
     this.cmd = { mode: 'target', tx: x, tz: z, speed: clamp(speed, 0.05, GAIT.maxSpeed), hold };
   }
   stopCommand() {
@@ -582,6 +595,20 @@ export class Locomotion {
       this.vx = 0;
     } else {
       this.vx = this.vz = 0;
+    }
+
+    // Dinding padat (bangunan/tiang/pagar): dorong badan keluar & buang komponen kecepatan yang menembus dinding
+    if (t.solids.length) {
+      const col = t.collideCircle(this.x, this.z, BODY_R, this.colTmp);
+      if (col.hit) {
+        this.x = col.x;
+        this.z = col.z;
+        const vn = this.vx * col.nx + this.vz * col.nz;
+        if (vn < 0) {
+          this.vx -= vn * col.nx;
+          this.vz -= vn * col.nz;
+        }
+      }
     }
   }
 
@@ -983,6 +1010,11 @@ export class Locomotion {
     if (dHip > maxHipRad) {
       lx = predHipX + (dxHip / dHip) * maxHipRad;
       lz = predHipZ + (dzHip / dHip) * maxHipRad;
+    }
+    if (this.terrain.solids.length) {
+      const col = this.terrain.collideCircle(lx, lz, FOOT_R, this.colTmp);
+      lx = col.x;
+      lz = col.z;
     }
     const lyaw =
       effBlend >= 0.999 ? predHeading : wrapAngle(leg.landYaw + wrapAngle(predHeading - leg.landYaw) * effBlend);

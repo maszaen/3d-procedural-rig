@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { Terrain, rockWobble, rockProfile, evalRampHeight } from './terrain';
 import { mulberry32 } from './mathx';
+import { Kit, MatKey } from './kit';
+import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
 
 export type SceneTheme = 'dark' | 'light';
 
@@ -201,28 +203,62 @@ function rampGeometry(hu: number, hv: number, h: number, smooth = true) {
   return geo;
 }
 
+/* ═════════════════════════ PETA (MAP) ═════════════════════════ */
+
+export type MapId = 'arena' | 'town';
+
+export interface MapInfo {
+  label: string;
+  spawn: { x: number; z: number; headingDeg: number };
+  teleports: TeleportSpot[];
+}
+
+export const MAP_INFO: Record<MapId, MapInfo> = {
+  arena: {
+    label: 'ARENA',
+    spawn: { x: 0, z: 2, headingDeg: 0 },
+    teleports: TELEPORT_SPOTS,
+  },
+  town: {
+    label: 'TOWN',
+    spawn: { x: 0, z: 0, headingDeg: 90 },
+    teleports: [
+      { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
+      { id: 'saloon', label: 'Saloon', x: -12.5, z: 4.2, headingDeg: 0 },
+      { id: 'hotel', label: 'Grand Hotel', x: 12.5, z: -3.8, headingDeg: 180 },
+      { id: 'bank', label: 'Bank', x: -11, z: -3.5, headingDeg: 180 },
+      { id: 'pier', label: 'Dermaga', x: 12, z: 47, headingDeg: 0 },
+      { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
+      { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
+      { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
+    ],
+  },
+};
+
+export function buildTerrain(map: MapId): Terrain {
+  if (map === 'arena') return buildDemoTerrain();
+  const t = new Terrain();
+  buildTown(new Kit(t, false));
+  return t;
+}
+
+export function describeZone(map: MapId, x: number, z: number, groundY: number): string {
+  return map === 'arena' ? describeTerrainZone(x, z, groundY) : describeTownZone(x, z, groundY);
+}
+
 export interface World {
   group: THREE.Group;
   walkables: THREE.Object3D[];
   hemi: THREE.HemisphereLight;
   sun: THREE.DirectionalLight;
   rim: THREE.DirectionalLight;
-  groundMat: THREE.MeshStandardMaterial;
-  stairMat: THREE.MeshToonMaterial;
-  platMat: THREE.MeshToonMaterial;
-  rockMat: THREE.MeshToonMaterial;
-  boulderMat: THREE.MeshToonMaterial;
-  rampMat: THREE.MeshToonMaterial;
-  edgeMat: THREE.LineBasicMaterial;
   targetMarker: THREE.Mesh;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
+  /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
+  dispose: (scene: THREE.Scene) => void;
 }
 
-export function createWorld(scene: THREE.Scene, terrain: Terrain): World {
-  const group = new THREE.Group();
-  scene.add(group);
-  const walkables: THREE.Object3D[] = [];
-
+function createLights(scene: THREE.Scene, shadowHalf: number) {
   const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.05);
   hemi.position.set(0, 24, 0);
   scene.add(hemi);
@@ -232,10 +268,10 @@ export function createWorld(scene: THREE.Scene, terrain: Terrain): World {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
-  sc.left = -22;
-  sc.right = 22;
-  sc.top = 22;
-  sc.bottom = -22;
+  sc.left = -shadowHalf;
+  sc.right = shadowHalf;
+  sc.top = shadowHalf;
+  sc.bottom = -shadowHalf;
   sc.near = 1;
   sc.far = 90;
   sun.shadow.bias = -0.0004;
@@ -246,6 +282,49 @@ export function createWorld(scene: THREE.Scene, terrain: Terrain): World {
   const rim = new THREE.DirectionalLight(0xe2e8f0, 0.4);
   rim.position.set(-15, 12, -12);
   scene.add(rim);
+  return { hemi, sun, rim };
+}
+
+function makeTargetMarker() {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.18, 0.24, 36),
+    new THREE.MeshBasicMaterial({ color: 0xff5500, side: THREE.DoubleSide, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  return m;
+}
+
+function disposer(group: THREE.Group, lights: THREE.Object3D[]) {
+  return (scene: THREE.Scene) => {
+    scene.remove(group, ...lights);
+    const mats = new Set<THREE.Material>();
+    group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mm = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mm)) mm.forEach((x) => mats.add(x));
+      else if (mm) mats.add(mm);
+    });
+    for (const m of mats) {
+      const tex = (m as THREE.MeshStandardMaterial).map;
+      if (tex) tex.dispose();
+      m.dispose();
+    }
+  };
+}
+
+export function createWorld(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): World {
+  return map === 'town' ? createTownWorld(scene) : createArenaWorld(scene, terrain);
+}
+
+/* ═════════════════════════ ARENA UJI (peta lama) ═════════════════════════ */
+
+function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
+  const group = new THREE.Group();
+  scene.add(group);
+  const walkables: THREE.Object3D[] = [];
+  const { hemi, sun, rim } = createLights(scene, 22);
 
   const darkTex = makeGridTexture('dark');
   const lightTex = makeGridTexture('light');
@@ -310,15 +389,13 @@ export function createWorld(scene: THREE.Scene, terrain: Terrain): World {
   b.position.set(POINT_B.x, 0.02, POINT_B.z);
   group.add(a, b);
 
-  const targetMarker = new THREE.Mesh(
-    new THREE.RingGeometry(0.18, 0.24, 36),
-    new THREE.MeshBasicMaterial({ color: 0xff5500, side: THREE.DoubleSide, depthWrite: false })
-  );
-  targetMarker.rotation.x = -Math.PI / 2;
-  targetMarker.visible = false;
+  const targetMarker = makeTargetMarker();
   group.add(targetMarker);
 
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
+    hemi.color.setHex(0xf8fafc);
+    hemi.groundColor.setHex(0x334155);
+    sun.color.setHex(0xffffff);
     if (theme === 'dark') {
       const bg = 0x1c212c;
       renderer.setClearColor(bg);
@@ -354,20 +431,181 @@ export function createWorld(scene: THREE.Scene, terrain: Terrain): World {
     }
   };
 
-  return {
-    group,
-    walkables,
-    hemi,
-    sun,
-    rim,
-    groundMat,
-    stairMat,
-    platMat,
-    rockMat,
-    boulderMat,
-    rampMat,
-    edgeMat,
-    targetMarker,
-    setTheme,
+  const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
+  const dispose = (scn: THREE.Scene) => {
+    // tekstur grid yang sedang tidak terpasang juga dibebaskan
+    darkTex.dispose();
+    lightTex.dispose();
+    gradMap.dispose();
+    baseDispose(scn);
   };
+
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+}
+
+/* ═════════════════════════ KOTA FRONTIER (Blackwater-style) ═════════════════════════ */
+
+const TOWN_COLORS: Record<MatKey, number> = {
+  wallCream: 0xd8c39a,
+  wallWhite: 0xe9e2d0,
+  wallRed: 0xa04b38,
+  wallGreen: 0x6f8564,
+  wallBlue: 0x6f889c,
+  wallTan: 0xb58c63,
+  wallGray: 0x908c84,
+  wallMustard: 0xc39b4c,
+  brick: 0x97513d,
+  stone: 0xb9af9d,
+  trim: 0xefe6cf,
+  trimDark: 0x4a3426,
+  door: 0x4d3223,
+  roof: 0x62503f,
+  roofTin: 0x8a8f95,
+  roofDark: 0x3f3b3a,
+  deck: 0x9d7751,
+  deckDark: 0x6c5037,
+  glass: 0x2b3946,
+  post: 0x7b5b3f,
+  metal: 0x3a3c40,
+  leaf: 0x6c8b46,
+  leafPine: 0x415f3b,
+  trunk: 0x5b4030,
+  rock: 0x8b8679,
+  mountain: 0x8796a1,
+  mountainFar: 0x9aa7b1,
+};
+
+/** Tekstur bintik prosedural (rumput kering / tanah jalan) — deterministik. */
+function makeSpeckleTexture(base: string, specks: string[], seed: number, density = 2600) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, 256, 256);
+  const rnd = mulberry32(seed);
+  for (let i = 0; i < density; i++) {
+    g.fillStyle = specks[Math.floor(rnd() * specks.length)];
+    g.globalAlpha = 0.25 + rnd() * 0.45;
+    const s = 1 + rnd() * 3.5;
+    g.fillRect(rnd() * 256, rnd() * 256, s, s * (0.6 + rnd()));
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function createTownWorld(scene: THREE.Scene): World {
+  const group = new THREE.Group();
+  scene.add(group);
+  const walkables: THREE.Object3D[] = [];
+  const { hemi, sun, rim } = createLights(scene, 28);
+  const gradMap = makeEnvGradient();
+
+  // Tanah rumput kering
+  const grassTex = makeSpeckleTexture('#a9a46f', ['#8f915a', '#bdb684', '#96a063', '#7f7a4e'], 11);
+  grassTex.repeat.set(100, 100);
+  const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  group.add(ground);
+  walkables.push(ground);
+
+  // Jalan tanah (UV dalam meter → tekstur tidak melar)
+  const roadTex = makeSpeckleTexture('#b8a07a', ['#a68c66', '#cbb591', '#9a8360', '#8c765a'], 23, 3400);
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: roadTex,
+    roughness: 1,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  ROADS.forEach(([x0, z0, x1, z1], i) => {
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const geo = new THREE.PlaneGeometry(w, d);
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * w) / 7, (uv.getY(k) * d) / 7);
+    const m = new THREE.Mesh(geo, roadMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, 0.008 + i * 0.003, (z0 + z1) / 2);
+    m.receiveShadow = true;
+    group.add(m);
+    walkables.push(m);
+  });
+
+  // Danau
+  const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, gradientMap: gradMap });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, 0.03, WATER_Z + 150);
+  water.receiveShadow = true;
+  group.add(water);
+  const shoreMat = new THREE.MeshStandardMaterial({ color: 0x8f7d5f, roughness: 1 });
+  const shore = new THREE.Mesh(new THREE.PlaneGeometry(600, 1.2), shoreMat);
+  shore.rotation.x = -Math.PI / 2;
+  shore.position.set(0, 0.02, WATER_Z - 0.2);
+  group.add(shore);
+
+  // Bangunan & perabot (satu mesh per material)
+  const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
+  for (const k of Object.keys(TOWN_COLORS) as MatKey[]) {
+    mats[k] = new THREE.MeshToonMaterial({ color: TOWN_COLORS[k], gradientMap: gradMap });
+  }
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
+  const kit = new Kit(new Terrain(), true);
+  buildTown(kit);
+  const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];
+  for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
+    if (!notClickable.includes(key)) walkables.push(mesh);
+  }
+
+  const targetMarker = makeTargetMarker();
+  group.add(targetMarker);
+
+  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
+    if (theme === 'dark') {
+      // Malam: cahaya bulan kebiruan + jendela & lentera menyala hangat
+      const bg = 0x141b27;
+      renderer.setClearColor(bg);
+      scn.fog = new THREE.Fog(bg, 40, 230);
+      hemi.color.setHex(0x8193b8);
+      hemi.groundColor.setHex(0x2a241e);
+      hemi.intensity = 0.6;
+      sun.color.setHex(0xb4c6ff);
+      sun.intensity = 0.95;
+      rim.intensity = 0.25;
+      mats.glass.emissive.setHex(0xffb35a);
+      mats.glass.emissiveIntensity = 0.95;
+      waterMat.color.setHex(0x2a4459);
+      edgeMat.color.setHex(0x0b0d12);
+    } else {
+      // Siang hangat berdebu
+      const bg = 0xd3dfe6;
+      renderer.setClearColor(bg);
+      scn.fog = new THREE.Fog(bg, 70, 300);
+      hemi.color.setHex(0xf6f1e6);
+      hemi.groundColor.setHex(0x6b5a45);
+      hemi.intensity = 1.1;
+      sun.color.setHex(0xfff0d6);
+      sun.intensity = 2.2;
+      rim.intensity = 0.35;
+      mats.glass.emissive.setHex(0x000000);
+      mats.glass.emissiveIntensity = 0;
+      waterMat.color.setHex(0x6a9db3);
+      edgeMat.color.setHex(0x101218);
+    }
+  };
+
+  const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
+  const dispose = (scn: THREE.Scene) => {
+    gradMap.dispose();
+    baseDispose(scn);
+  };
+
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
 }

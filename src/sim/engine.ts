@@ -12,7 +12,7 @@ import { Locomotion, V_WALK_MAX } from './locomotion';
 import { Rig } from './rig';
 import { StickmanView } from './view';
 import { Director, Step, PRESET_FILM_SCENES } from './director';
-import { buildDemoTerrain, createWorld, describeTerrainZone, SceneTheme, World } from './world';
+import { buildTerrain, createWorld, describeZone, MAP_INFO, MapId, SceneTheme, World } from './world';
 import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
 import { PostFX } from './post';
 import { SimGizmos } from './gizmos';
@@ -34,6 +34,7 @@ export type ClickFloorMode = 'move' | 'waypoint' | 'off';
 export type CameraPresetId = 'moba' | 'side' | 'cinema85' | 'orthoTop';
 
 export interface Settings {
+  map: MapId;
   theme: SceneTheme;
   speed: number;
   timeScale: number;
@@ -107,6 +108,7 @@ export class Engine {
   post: PostFX;
 
   settings: Settings = {
+    map: 'town',
     theme: 'dark',
     speed: 2.0,
     timeScale: 1,
@@ -171,10 +173,11 @@ export class Engine {
     container.appendChild(r.domElement);
     container.style.background = '#000';
 
-    this.terrain = buildDemoTerrain();
-    this.world = createWorld(this.scene, this.terrain);
+    this.terrain = buildTerrain(this.settings.map);
+    this.world = createWorld(this.scene, this.terrain, this.settings.map);
     this.loco = new Locomotion(this.terrain);
-    this.loco.reset(0, 2, 0); // menghadap +z (ke arah kamera default)
+    const sp0 = MAP_INFO[this.settings.map].spawn;
+    this.loco.reset(sp0.x, sp0.z, (sp0.headingDeg * Math.PI) / 180);
     this.rig = new Rig(this.loco);
     this.view = new StickmanView();
     this.scene.add(this.view.group);
@@ -183,6 +186,7 @@ export class Engine {
     this.director.speed = this.settings.speed;
 
     this.post = new PostFX(r, this.scene, this.cam.camera, 2, 2);
+    this.cam.occluder = (o, d, maxT) => this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT);
     this.cam.yaw = 0;
     this.applyTheme(this.settings.theme);
     this.applyAll();
@@ -200,6 +204,17 @@ export class Engine {
     this.previewSteps = steps;
   }
 
+  /** Ganti peta: bangun ulang terrain (lantai + dinding padat) & visual, lalu taruh karakter di titik spawn. */
+  private loadMap(map: MapId) {
+    this.director.cancel();
+    this.world.dispose(this.scene);
+    this.terrain = buildTerrain(map);
+    this.loco.terrain = this.terrain;
+    this.world = createWorld(this.scene, this.terrain, map);
+    this.applyTheme(this.settings.theme);
+    this.resetCharacter();
+  }
+
   private applyTheme(theme: SceneTheme) {
     this.world.setTheme(this.scene, this.renderer, theme);
     this.view.setTheme(theme);
@@ -209,6 +224,7 @@ export class Engine {
   set(p: Partial<Settings>) {
     const s = this.settings;
     const prevTheme = s.theme;
+    const prevMap = s.map;
     if (p.focal !== undefined) {
       s.focal = p.focal;
       s.fov = fovFromFocal(p.focal);
@@ -222,7 +238,8 @@ export class Engine {
       (s as unknown as Record<string, unknown>)[k] = p[k];
     }
     if (p.distance !== undefined) this.cam.dist = p.distance;
-    if (s.theme !== prevTheme) this.applyTheme(s.theme);
+    if (s.map !== prevMap) this.loadMap(s.map);
+    else if (s.theme !== prevTheme) this.applyTheme(s.theme);
     this.applyAll();
     if (p.aspect !== undefined || p.letterbox !== undefined) this.layout();
   }
@@ -333,7 +350,7 @@ export class Engine {
       torsoPitchDeg: P.torsoPitch * rad2deg,
       torsoRollDeg: P.torsoRoll * rad2deg,
       torsoTwistDeg: P.torsoTwist * rad2deg,
-      zoneName: describeTerrainZone(L.x, L.z, L.groundS.value),
+      zoneName: describeZone(this.settings.map, L.x, L.z, L.groundS.value),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       scriptRunning: this.director.running,
@@ -350,7 +367,8 @@ export class Engine {
   resetCharacter() {
     this.director.cancel();
     this.rig.clearAll(0.01);
-    this.loco.reset(0, 2, 0);
+    const sp = MAP_INFO[this.settings.map].spawn;
+    this.loco.reset(sp.x, sp.z, (sp.headingDeg * Math.PI) / 180);
     this.world.targetMarker.visible = false;
   }
 

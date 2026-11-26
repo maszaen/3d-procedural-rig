@@ -29,7 +29,7 @@ export interface PrimBase {
   /** radius lingkaran pembatas (untuk culling cepat) */
   rad: number;
   /** penanda visual opsional (misal anak tangga diberi garis bibir tangga) */
-  tag?: 'stair' | 'deck' | 'curb' | 'boulder';
+  tag?: 'stair' | 'deck' | 'curb' | 'boulder' | 'boardwalk' | 'step' | 'porch' | 'pier';
 }
 
 export interface BoxPrim extends PrimBase {
@@ -73,8 +73,155 @@ export function evalRampHeight(u: number, hu: number, h: number, smooth = true):
   return smooth ? h * t * t * (3 - 2 * t) : h * t;
 }
 
+/**
+ * Dinding padat (bangunan, tiang, pagar, tepi danau): TIDAK ikut height-field (kaki tidak pernah
+ * "menapak" di atap), hanya mendorong badan & titik pendaratan kaki keluar dari tapaknya.
+ * Tapak = persegi panjang berotasi dengan konvensi sumbu sama seperti Prim (u = lokal x, v = lokal z).
+ */
+export interface Solid {
+  cx: number;
+  cz: number;
+  yaw: number;
+  hu: number;
+  hv: number;
+  rad: number;
+  /** tinggi dinding untuk oklusi kamera (0 = tidak menghalangi kamera, mis. tepi danau / tiang kecil) */
+  h: number;
+}
+
+export interface CollideResult {
+  x: number;
+  z: number;
+  /** normal dorong gabungan (menjauhi dinding); 0 bila tidak menabrak */
+  nx: number;
+  nz: number;
+  hit: boolean;
+}
+
 export class Terrain {
   prims: Prim[] = [];
+  solids: Solid[] = [];
+
+  addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0) {
+    this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h });
+    return this;
+  }
+
+  /**
+   * Jarak t terdekat (0..maxT) saat sinar o + t·dir (dir dinormalkan) masuk ke balok dinding berketinggian h > 0.
+   * Metode slab pada ruang lokal balok. Dipakai kamera agar tidak menembus/terhalang bangunan.
+   */
+  raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number) {
+    let best = maxT;
+    for (let i = 0; i < this.solids.length; i++) {
+      const s = this.solids[i];
+      if (s.h <= 0) continue;
+      const c = Math.cos(s.yaw);
+      const sn = Math.sin(s.yaw);
+      const rx = ox - s.cx;
+      const rz = oz - s.cz;
+      const ou = rx * c - rz * sn;
+      const ov = rx * sn + rz * c;
+      const du = dx * c - dz * sn;
+      const dv = dx * sn + dz * c;
+      let t0 = 0;
+      let t1 = best;
+      const slabs: Array<[number, number, number, number]> = [
+        [ou, du, -s.hu, s.hu],
+        [oy, dy, 0, s.h],
+        [ov, dv, -s.hv, s.hv],
+      ];
+      let miss = false;
+      for (const [o, d, lo, hi] of slabs) {
+        if (Math.abs(d) < 1e-9) {
+          if (o < lo || o > hi) {
+            miss = true;
+            break;
+          }
+          continue;
+        }
+        let a = (lo - o) / d;
+        let b = (hi - o) / d;
+        if (a > b) [a, b] = [b, a];
+        if (a > t0) t0 = a;
+        if (b < t1) t1 = b;
+        if (t0 > t1) {
+          miss = true;
+          break;
+        }
+      }
+      if (!miss && t0 < best) best = t0;
+    }
+    return best;
+  }
+
+  /**
+   * Dorong lingkaran (x,z,r) keluar dari semua dinding padat. 3 iterasi cukup untuk sudut dalam
+   * (dua dinding bertemu). Deterministik: urutan solid tetap.
+   */
+  collideCircle(x: number, z: number, r: number, out: CollideResult = { x: 0, z: 0, nx: 0, nz: 0, hit: false }) {
+    let px = x;
+    let pz = z;
+    let hit = false;
+    for (let iter = 0; iter < 3; iter++) {
+      let moved = false;
+      for (let i = 0; i < this.solids.length; i++) {
+        const s = this.solids[i];
+        const dx = px - s.cx;
+        const dz = pz - s.cz;
+        const lim = s.rad + r;
+        if (dx * dx + dz * dz > lim * lim) continue;
+        const c = Math.cos(s.yaw);
+        const sn = Math.sin(s.yaw);
+        const u = dx * c - dz * sn;
+        const v = dx * sn + dz * c;
+        const qu = Math.max(-s.hu, Math.min(s.hu, u));
+        const qv = Math.max(-s.hv, Math.min(s.hv, v));
+        let du = u - qu;
+        let dv = v - qv;
+        const d2 = du * du + dv * dv;
+        let nu: number;
+        let nv: number;
+        let pen: number;
+        if (d2 > 1e-12) {
+          const d = Math.sqrt(d2);
+          if (d >= r) continue;
+          nu = du / d;
+          nv = dv / d;
+          pen = r - d;
+        } else {
+          // pusat di dalam tapak: keluar lewat sisi terdekat
+          const eu = s.hu - Math.abs(u);
+          const ev = s.hv - Math.abs(v);
+          if (eu < ev) {
+            nu = u >= 0 ? 1 : -1;
+            nv = 0;
+            pen = eu + r;
+          } else {
+            nu = 0;
+            nv = v >= 0 ? 1 : -1;
+            pen = ev + r;
+          }
+        }
+        du = nu * pen;
+        dv = nv * pen;
+        // lokal → dunia (invers rotasi u,v)
+        px += du * c + dv * sn;
+        pz += -du * sn + dv * c;
+        hit = moved = true;
+      }
+      if (!moved) break;
+    }
+    out.x = px;
+    out.z = pz;
+    const mx = px - x;
+    const mz = pz - z;
+    const m = Math.hypot(mx, mz);
+    out.nx = m > 1e-9 ? mx / m : 0;
+    out.nz = m > 1e-9 ? mz / m : 0;
+    out.hit = hit;
+    return out;
+  }
 
   add(p: Prim) {
     this.prims.push(p);

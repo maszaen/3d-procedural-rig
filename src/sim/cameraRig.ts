@@ -45,6 +45,13 @@ export class CameraRig {
   sPitch = 0.92;
   sDist = 11.5;
 
+  /**
+   * Oklusi dinding: (asal, arah satuan, jarak maks) → jarak bebas pertama. Bila diisi, kamera perspektif
+   * maju ke depan dinding yang menghalangi karakter (seketika), lalu mundur lagi perlahan setelah bebas.
+   */
+  occluder: ((o: THREE.Vector3, dir: THREE.Vector3, maxT: number) => number) | null = null;
+  private occDist = Infinity;
+
   private fwd = new THREE.Vector3();
   private right = new THREE.Vector3();
   private up = new THREE.Vector3();
@@ -136,7 +143,16 @@ export class CameraRig {
 
     this.basis();
     const cam = this.camera === this.persp ? this.persp : this.ortho;
-    const pos = new THREE.Vector3().copy(this.sTarget).addScaledVector(this.off, this.sDist);
+    let camDist = this.sDist;
+    if (this.occluder && cam === this.persp) {
+      const PAD = 0.3;
+      const free = this.occluder(this.sTarget, this.off, this.sDist + PAD);
+      const occWant = free < this.sDist + PAD ? Math.max(0.6, free - PAD) : this.sDist;
+      // masuk seketika (tak pernah menembus dinding), keluar halus τ ≈ 0.35 s
+      this.occDist = occWant < this.occDist ? occWant : this.occDist + (occWant - this.occDist) * (1 - Math.exp(-dt / 0.35));
+      camDist = Math.min(this.sDist, this.occDist);
+    }
+    const pos = new THREE.Vector3().copy(this.sTarget).addScaledVector(this.off, camDist);
 
     const s = this.shake;
     const t = simTime;

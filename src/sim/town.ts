@@ -1,0 +1,732 @@
+/**
+ * town.ts — Kota tepi danau bergaya frontier 1899 (terinspirasi Blackwater, RDR2).
+ *
+ * Denah (meter, +x = timur, +z = selatan/arah danau):
+ *   - Main Street (timur–barat) z ∈ [−6, 6], deretan ruko false-front & hotel di kedua sisi dengan
+ *     boardwalk kayu setinggi 0.30 m (bisa dinaiki langsung, β tangga ≤ 0.55 m) + kanopi bertiang.
+ *   - Church Street (utara–selatan) x ∈ [−5, 5]: ke utara menuju perumahan & gereja, ke selatan ke danau.
+ *   - Oak Avenue z ∈ [−44, −38]: rumah-rumah berteras dan pagar kayu.
+ *   - Tepi danau: jalan, promenade kayu z ∈ [26.5, 30], dermaga x ∈ [10, 14] menjorok ke danau.
+ *
+ * Semua bangunan/tiang/pagar = dinding padat (Terrain.solids). Boardwalk/teras/dermaga = lantai pijak.
+ */
+import { Kit, MatKey } from './kit';
+import { mulberry32 } from './mathx';
+
+export const MAIN_HALF = 6;
+export const BW_D = 2.4;
+export const BW_H = 0.3;
+export const ROW_FRONT = MAIN_HALF + BW_D;
+export const CROSS_HALF = 5;
+export const OAK_Z0 = -44;
+export const OAK_Z1 = -38;
+export const WF_Z0 = 19;
+export const PROM_Z0 = 26.5;
+export const WATER_Z = 30;
+export const PIER_X0 = 10;
+export const PIER_X1 = 14;
+export const PIER_Z1 = 52;
+export const CHURCH_Z = -86;
+
+/** Jalan tanah [x0, z0, x1, z1] — dipakai untuk mesh jalan & larangan penempatan pohon. */
+export const ROADS: Array<[number, number, number, number]> = [
+  [-64, -MAIN_HALF, 64, MAIN_HALF],
+  [-CROSS_HALF, CHURCH_Z + 2, CROSS_HALF, PROM_Z0],
+  [-52, OAK_Z0, 52, OAK_Z1],
+  [-64, WF_Z0, 64, PROM_Z0],
+];
+
+type ShopKind = 'false1' | 'false2' | 'hotel' | 'brick';
+interface ShopSpec {
+  kind: ShopKind;
+  w: number;
+  wall: MatKey;
+  sign: string;
+  gapAfter?: boolean;
+}
+
+const ROWS: Array<{ dir: 1 | -1; north: boolean; shops: ShopSpec[] }> = [
+  {
+    dir: -1,
+    north: true,
+    shops: [
+      { kind: 'brick', w: 9, wall: 'brick', sign: 'BANK' },
+      { kind: 'false2', w: 7, wall: 'wallCream', sign: 'GENERAL STORE' },
+      { kind: 'false1', w: 6, wall: 'wallGreen', sign: 'BARBER' },
+      { kind: 'false1', w: 6, wall: 'wallRed', sign: 'GUNSMITH', gapAfter: true },
+      { kind: 'false2', w: 8, wall: 'wallBlue', sign: 'POST OFFICE' },
+      { kind: 'false1', w: 6, wall: 'wallTan', sign: 'BUTCHER' },
+    ],
+  },
+  {
+    dir: 1,
+    north: true,
+    shops: [
+      { kind: 'hotel', w: 12, wall: 'wallWhite', sign: 'GRAND HOTEL' },
+      { kind: 'false1', w: 6, wall: 'wallMustard', sign: 'TAILOR' },
+      { kind: 'false2', w: 7, wall: 'wallGray', sign: 'DOCTOR', gapAfter: true },
+      { kind: 'brick', w: 8, wall: 'brick', sign: 'SHERIFF' },
+      { kind: 'false1', w: 6, wall: 'wallGreen', sign: 'TELEGRAPH' },
+    ],
+  },
+  {
+    dir: -1,
+    north: false,
+    shops: [
+      { kind: 'hotel', w: 12, wall: 'wallRed', sign: 'SALOON' },
+      { kind: 'false1', w: 6, wall: 'wallCream', sign: 'BAKERY' },
+      { kind: 'false2', w: 7, wall: 'wallTan', sign: 'MERCANTILE', gapAfter: true },
+      { kind: 'false1', w: 6, wall: 'wallGray', sign: 'UNDERTAKER' },
+      { kind: 'false2', w: 8, wall: 'wallMustard', sign: 'THEATRE' },
+    ],
+  },
+  {
+    dir: 1,
+    north: false,
+    shops: [
+      { kind: 'false2', w: 8, wall: 'wallBlue', sign: 'RESTAURANT' },
+      { kind: 'brick', w: 8, wall: 'brick', sign: 'NEWSPAPER' },
+      { kind: 'false1', w: 6, wall: 'wallWhite', sign: 'PHOTOGRAPHY', gapAfter: true },
+      { kind: 'hotel', w: 11, wall: 'wallGreen', sign: 'BOARDING HOUSE' },
+      { kind: 'false1', w: 6, wall: 'wallTan', sign: 'STABLES' },
+    ],
+  },
+];
+
+const NORTH_DEPTH = 11;
+const SOUTH_DEPTH = 9;
+
+/** Area terlarang pohon (AABB dunia) — diisi saat membangun deretan ruko/rumah/gereja/menara. */
+type Rect = [number, number, number, number];
+
+export function buildTown(kit: Kit) {
+  const reserved: Rect[] = [];
+  const reserve = (lx0: number, lz0: number, lx1: number, lz1: number) => {
+    const pts = [kit.toWorld(lx0, lz0), kit.toWorld(lx1, lz0), kit.toWorld(lx0, lz1), kit.toWorld(lx1, lz1)];
+    reserved.push([
+      Math.min(...pts.map((p) => p.x)),
+      Math.min(...pts.map((p) => p.z)),
+      Math.max(...pts.map((p) => p.x)),
+      Math.max(...pts.map((p) => p.z)),
+    ]);
+  };
+
+  /* ═════════ MAIN STREET: dua sisi ruko ═════════ */
+  for (const row of ROWS) {
+    const zFront = row.north ? -ROW_FRONT : ROW_FRONT;
+    const yaw = row.north ? 0 : Math.PI;
+    const depth = row.north ? NORTH_DEPTH : SOUTH_DEPTH;
+    let along = 6.5;
+    const bounds: number[] = [along];
+    for (const sh of row.shops) {
+      const cx = row.dir * (along + sh.w / 2);
+      kit.setFrame(cx, zFront, yaw);
+      buildShop(kit, sh, depth);
+      along += sh.w + (sh.gapAfter ? 2.2 : 0.2);
+      bounds.push(along);
+    }
+    const end = along - 0.2;
+
+    // Boardwalk menerus sepanjang deretan + anak tangga di ujung & tengah
+    kit.setFrame(0, 0, 0);
+    const bwZ = row.north ? -(MAIN_HALF + BW_D / 2) : MAIN_HALF + BW_D / 2;
+    const x0 = row.dir * 6;
+    const x1 = row.dir * end;
+    const cxBW = (x0 + x1) / 2;
+    const lenBW = Math.abs(x1 - x0);
+    kit.walk('deck', cxBW, bwZ, lenBW, BW_D, BW_H, 'boardwalk');
+    const edgeZ = row.north ? -MAIN_HALF : MAIN_HALF;
+    kit.box('deckDark', cxBW, 0, edgeZ + (row.north ? 0.03 : -0.03), lenBW, BW_H - 0.02, 0.06);
+    for (const t of [0.04, 0.5, 0.96]) {
+      const sx = x0 + (x1 - x0) * t;
+      kit.walk('deck', sx, edgeZ + (row.north ? 0.22 : -0.22), 2.4, 0.44, 0.15, 'step');
+    }
+    kit.walk('deck', x1 + row.dir * 0.22, bwZ, 0.44, 2.0, 0.15, 'step');
+    kit.walk('deck', x0 - row.dir * 0.22, bwZ, 0.44, 2.0, 0.15, 'step');
+
+    // Lampu jalan di setiap batas bangunan (tepi jalan, depan boardwalk)
+    const lampZ = row.north ? -(MAIN_HALF - 0.3) : MAIN_HALF - 0.3;
+    for (let i = 0; i < bounds.length; i += 2) {
+      lamp(kit, row.dir * (bounds[i] - 0.1), lampZ, 0);
+    }
+    reserve(Math.min(x0, x1) - 2, row.north ? -ROW_FRONT - depth - 1 : MAIN_HALF, Math.max(x0, x1) + 2, row.north ? -MAIN_HALF : ROW_FRONT + depth + 1);
+  }
+
+  /* ═════════ PERABOT JALAN ═════════ */
+  kit.setFrame(0, 0, 0);
+  hitchRail(kit, -12.5, 5.2, 3.2);
+  hitchRail(kit, 12.5, -5.2, 3.6);
+  hitchRail(kit, -40, 5.2, 3.0);
+  hitchRail(kit, 46, 5.2, 3.0);
+  trough(kit, -17.5, 5.2);
+  trough(kit, 18.5, -5.2);
+  wagon(kit, -24, -3.2, 0.08);
+  wagon(kit, 31, 3.4, Math.PI - 0.12);
+  wagon(kit, -8, 22.6, Math.PI / 2);
+
+  // Tong & peti di boardwalk (merapat ke fasad)
+  const clutter: Array<[number, number, 'b' | 'c']> = [
+    [-16.2, -8.0, 'b'],
+    [-16.9, -8.0, 'b'],
+    [-29.3, -8.0, 'c'],
+    [23.9, -8.0, 'c'],
+    [36.5, -8.0, 'b'],
+    [-19.2, 8.0, 'b'],
+    [-34.7, 8.0, 'c'],
+    [16.9, 8.0, 'b'],
+    [16.2, 8.0, 'b'],
+    [43.4, 8.0, 'c'],
+  ];
+  for (const [x, z, k] of clutter) {
+    if (k === 'b') barrel(kit, x, BW_H, z);
+    else crate(kit, x, BW_H, z, 0.75);
+  }
+
+  /* ═════════ TEPI DANAU: promenade, dermaga, perahu ═════════ */
+  kit.setFrame(0, 0, 0);
+  const promLen = 92;
+  const promZ = (PROM_Z0 + WATER_Z) / 2;
+  kit.walk('deck', 0, promZ, promLen, WATER_Z - PROM_Z0, BW_H, 'boardwalk');
+  kit.box('deckDark', 0, 0, PROM_Z0 - 0.03, promLen, BW_H - 0.02, 0.06);
+  for (let x = -40; x <= 40; x += 16) kit.walk('deck', x, PROM_Z0 - 0.22, 3.0, 0.44, 0.15, 'step');
+  kit.walk('deck', -promLen / 2 - 0.22, promZ, 0.44, 3.0, 0.15, 'step');
+  kit.walk('deck', promLen / 2 + 0.22, promZ, 0.44, 3.0, 0.15, 'step');
+  // pagar promenade (visual; air di baliknya sudah padat)
+  for (let x = -promLen / 2; x <= promLen / 2 + 0.01; x += 2) {
+    if (x > PIER_X0 - 0.5 && x < PIER_X1 + 0.5) continue;
+    kit.box('post', x, BW_H, WATER_Z - 0.1, 0.12, 1.0, 0.12);
+  }
+  railRun(kit, -promLen / 2, PIER_X0 - 1, WATER_Z - 0.1);
+  railRun(kit, PIER_X1 + 1, promLen / 2, WATER_Z - 0.1);
+  for (let x = -promLen / 2 + 8; x < promLen / 2; x += 16) {
+    if (x > PIER_X0 - 3 && x < PIER_X1 + 3) continue;
+    lamp(kit, x, WATER_Z - 0.55, BW_H);
+    bench(kit, x + 4, WATER_Z - 0.75);
+  }
+
+  // Dermaga
+  const pierLen = PIER_Z1 - WATER_Z;
+  const pierCx = (PIER_X0 + PIER_X1) / 2;
+  kit.walk('deck', pierCx, WATER_Z + pierLen / 2, PIER_X1 - PIER_X0, pierLen, BW_H, 'pier');
+  for (let z = WATER_Z + 1.5; z <= PIER_Z1 - 0.2; z += 3) {
+    for (const x of [PIER_X0 + 0.12, PIER_X1 - 0.12]) {
+      kit.cyl('post', x, -0.6, z, 0.16, 0.9, 8);
+      kit.box('post', x, BW_H, z, 0.12, 1.0, 0.12);
+    }
+  }
+  for (const x of [PIER_X0 + 0.12, PIER_X1 - 0.12]) kit.box('trim', x, BW_H + 0.95, WATER_Z + pierLen / 2 + 0.75, 0.1, 0.08, pierLen - 1.5);
+  kit.box('trim', pierCx, BW_H + 0.95, PIER_Z1 - 0.12, PIER_X1 - PIER_X0, 0.08, 0.1);
+  for (const x of [PIER_X0 + 0.5, PIER_X1 - 0.5]) kit.box('post', x, BW_H, PIER_Z1 - 0.12, 0.12, 1.0, 0.12);
+  crate(kit, PIER_X1 - 0.6, BW_H, PIER_Z1 - 1.2, 0.7);
+  barrel(kit, PIER_X1 - 0.55, BW_H, PIER_Z1 - 2.3);
+  lamp(kit, PIER_X0 + 0.45, PIER_Z1 - 0.6, BW_H);
+
+  rowboat(kit, PIER_X0 - 1.2, 38, 0.15);
+  rowboat(kit, PIER_X0 - 1.4, 45, -0.1);
+  steamboat(kit, PIER_X1 + 3.2, 44);
+
+  // Danau = padat (tidak bisa jalan di atas air), menyisakan lorong dermaga
+  kit.solid(-155 + PIER_X0 / 2, WATER_Z + 135, 310 + PIER_X0, 270);
+  kit.solid(155 + PIER_X1 / 2, WATER_Z + 135, 310 - PIER_X1, 270);
+  kit.solid(pierCx, PIER_Z1 + 0.15 + 120, PIER_X1 - PIER_X0 + 0.2, 240);
+
+  /* ═════════ PERUMAHAN OAK AVENUE ═════════ */
+  const walls: MatKey[] = ['wallWhite', 'wallBlue', 'wallCream', 'wallGreen', 'wallRed', 'wallMustard', 'wallGray'];
+  const roofs: MatKey[] = ['roof', 'roofTin', 'roofDark'];
+  const houseX = [-40, -27, -15, 15, 27, 40];
+  let hi = 0;
+  for (const north of [true, false]) {
+    for (const x of houseX) {
+      const w = [7.5, 8, 7][hi % 3];
+      const zf = north ? OAK_Z0 - 6 : OAK_Z1 + 6;
+      kit.setFrame(x, zf, north ? 0 : Math.PI);
+      house(kit, w, 8, walls[hi % walls.length], roofs[hi % roofs.length], hi % 2 === 0, hi);
+      reserve(-w / 2 - 2, -9, w / 2 + 2, 6);
+      hi++;
+    }
+  }
+  for (const zc of [-64, -75]) {
+    for (const east of [false, true]) {
+      kit.setFrame(east ? 13 : -13, zc, east ? -Math.PI / 2 : Math.PI / 2);
+      house(kit, 7.5, 8, walls[hi % walls.length], roofs[hi % roofs.length], hi % 2 === 1, hi);
+      reserve(-6, -9, 6, 6);
+      hi++;
+    }
+  }
+
+  /* ═════════ GEREJA ═════════ */
+  kit.setFrame(0, CHURCH_Z, 0);
+  church(kit);
+  reserve(-7, -18, 15, 4);
+
+  /* ═════════ MENARA AIR ═════════ */
+  kit.setFrame(52, -28, 0.2);
+  waterTower(kit);
+  reserve(-4, -4, 4, 4);
+
+  /* ═════════ POHON (deterministik, menghindari jalan/bangunan/danau) ═════════ */
+  kit.setFrame(0, 0, 0);
+  const rnd = mulberry32(18990606);
+  const inRect = (x: number, z: number, r: Rect, m: number) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
+  let placed = 0;
+  for (let tries = 0; tries < 900 && placed < 150; tries++) {
+    const x = -96 + rnd() * 192;
+    const z = -112 + rnd() * 138;
+    const pine = rnd() < 0.45;
+    const s = 0.8 + rnd() * 0.6;
+    if (z > WATER_Z - 4) continue;
+    if (ROADS.some((r) => inRect(x, z, r, 2.2))) continue;
+    if (reserved.some((r) => inRect(x, z, r, 1.5))) continue;
+    if (Math.abs(x) < 7 && z > CHURCH_Z - 14) continue;
+    if (kit.terrain.collideCircle(x, z, 2.2).hit) continue;
+    tree(kit, x, z, s, pine, rnd());
+    placed++;
+  }
+  // semak kecil di sela-sela
+  for (let i = 0; i < 60; i++) {
+    const x = -70 + rnd() * 140;
+    const z = -100 + rnd() * 124;
+    if (z > WATER_Z - 3 || ROADS.some((r) => inRect(x, z, r, 1.2)) || reserved.some((r) => inRect(x, z, r, 0.3))) continue;
+    if (kit.terrain.collideCircle(x, z, 1.0).hit) continue;
+    kit.blob('leaf', x, 0.35, z, 0.55 + rnd() * 0.35, 0.7, 0);
+  }
+
+  /* ═════════ PEGUNUNGAN JAUH (visual saja) ═════════ */
+  const rm = mulberry32(777);
+  for (let i = 0; i < 26; i++) {
+    const ang = (i / 26) * Math.PI * 2 + rm() * 0.2;
+    const dist = 165 + rm() * 45;
+    const r = 30 + rm() * 26;
+    const h = 28 + rm() * 34;
+    kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist, -1, Math.cos(ang) * dist, r, h, 7, rm() * 3);
+  }
+
+}
+
+/* ───────────────────────── BANGUNAN ───────────────────────── */
+
+function buildShop(kit: Kit, sh: ShopSpec, depth: number) {
+  if (sh.kind === 'hotel') hotel(kit, sh.w, depth, sh.wall, sh.sign);
+  else if (sh.kind === 'brick') brickShop(kit, sh.w, depth, sh.sign);
+  else falseFront(kit, sh.w, depth, sh.kind === 'false2' ? 2 : 1, sh.wall, sh.sign);
+}
+
+/** Ruko false-front: fasad papan tinggi menutupi atap pelana di belakangnya. */
+function falseFront(kit: Kit, w: number, d: number, stories: number, wall: MatKey, sign: string) {
+  const F = BW_H;
+  const bodyH = stories === 1 ? 4.2 : 6.8;
+  const ffH = bodyH + 1.7;
+  const Z0 = 0.05;
+  kit.box(wall, 0, 0, -d / 2, w, bodyH, d);
+  kit.gable(wall, stories === 1 ? 'roofTin' : 'roof', 0, -d / 2 - 0.15, w - 0.2, d - 0.3, bodyH, 1.5, 0.25, true);
+  kit.box(wall, 0, 0, -0.1, w + 0.1, ffH, 0.3);
+  kit.box(wall, 0, ffH, -0.1, w * 0.46, 0.55, 0.3);
+  kit.box('trim', 0, ffH - 0.22, -0.05, w + 0.4, 0.22, 0.44);
+  kit.box('trim', 0, ffH + 0.55, -0.05, w * 0.46 + 0.3, 0.16, 0.4);
+  for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.04), 0, Z0 + 0.04, 0.16, ffH - 0.2, 0.1);
+  kit.box('trimDark', 0, F, Z0 + 0.02, w - 0.2, 0.25, 0.05, 0, 0);
+
+  // lantai dasar: pintu tengah + dua etalase
+  kit.door(0, F, Z0, 1.2, 2.45);
+  const ww = Math.min(1.9, w / 2 - 1.3);
+  for (const s of [-1, 1]) kit.win(s * (0.85 + ww / 2 + 0.2), F + 0.75, Z0, ww, 1.75);
+  if (stories === 2) {
+    const n = w >= 7.5 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * (w / n);
+      kit.win(x, 4.0, Z0, 0.95, 1.45);
+    }
+  }
+  kit.sign(sign, 0, stories === 1 ? 4.75 : 7.3, Z0, Math.min(w * 0.8, 6), stories === 1 ? 0.85 : 0.95);
+
+  awning(kit, w, 3.35, 2.2);
+  kit.solid(0, (Z0 - d) / 2, w + 0.1, d + Z0, 0, ffH);
+}
+
+/** Kanopi boardwalk: tiang di tepi jalan + lempeng atap miring. */
+function awning(kit: Kit, w: number, yTop: number, zPost: number, y0 = BW_H) {
+  const posts = w >= 8 ? [-(w / 2 - 0.25), 0, w / 2 - 0.25] : [-(w / 2 - 0.25), w / 2 - 0.25];
+  const yLow = yTop - 0.3;
+  for (const x of posts) {
+    kit.box('post', x, y0, zPost, 0.16, yLow - y0 - 0.12, 0.16);
+    if (y0 <= BW_H) kit.solid(x, zPost, 0.2, 0.2);
+  }
+  kit.box('post', 0, yLow - 0.14, zPost, w, 0.16, 0.16);
+  const run = zPost + 0.4;
+  const tilt = Math.atan2(yTop - yLow, run);
+  kit.boxC('roofTin', 0, (yTop + yLow) / 2 + 0.05, run / 2 - 0.1, w + 0.1, 0.08, run / Math.cos(tilt), tilt, 0, 0);
+}
+
+/** Hotel / saloon dua lantai dengan balkon bertiang di atas boardwalk. */
+function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string) {
+  const F = BW_H;
+  const bodyH = 7.4;
+  const Z0 = 0.05;
+  kit.box(wall, 0, 0, -d / 2, w, bodyH, d);
+  kit.box('roofTin', 0, bodyH, -d / 2, w - 0.3, 0.12, d - 0.4);
+  kit.box(wall, 0, 0, -0.1, w + 0.1, bodyH + 1.1, 0.3);
+  kit.prism(wall, 0, bodyH + 1.1, -0.1, w * 0.42, 0.9, 0.3);
+  kit.box('trim', 0, bodyH + 0.95, -0.05, w + 0.4, 0.2, 0.46);
+  kit.box('trim', 0, 3.25, -0.05, w + 0.2, 0.16, 0.36);
+  for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.04), 0, Z0 + 0.04, 0.18, bodyH + 0.9, 0.1);
+
+  // lantai dasar: pintu ganda tengah + jendela
+  kit.door(0, F, Z0, 1.8, 2.55, true);
+  const nWin = Math.floor((w - 3) / 4.4) * 2;
+  for (let i = 0; i < nWin; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const k = Math.floor(i / 2);
+    kit.win(side * (2.1 + k * 2.2), F + 0.8, Z0, 1.3, 1.7);
+  }
+  // lantai atas: pintu balkon + jendela
+  const n2 = Math.max(3, Math.floor(w / 2.4));
+  for (let i = 0; i < n2; i++) {
+    const x = (i - (n2 - 1) / 2) * (w / n2);
+    if (i % 2 === 0) kit.door(x, 3.45, Z0, 0.95, 2.2);
+    else kit.win(x, 4.1, Z0, 0.9, 1.45);
+  }
+  kit.sign(sign, 0, bodyH + 0.5, Z0, Math.min(w * 0.62, 7), 0.8);
+
+  // balkon
+  const balD = 2.45;
+  kit.box('deck', 0, 3.3, balD / 2, w, 0.16, balD);
+  kit.box('deckDark', 0, 3.12, balD - 0.05, w, 0.18, 0.1);
+  const posts = [-(w / 2 - 0.2), -(w / 6), w / 6, w / 2 - 0.2];
+  for (const x of posts) {
+    kit.box('post', x, F, balD - 0.2, 0.18, 3.0, 0.18);
+    kit.box('post', x, 3.46, balD - 0.2, 0.16, 3.0, 0.16);
+    kit.solid(x, balD - 0.2, 0.22, 0.22);
+  }
+  railing(kit, -w / 2 + 0.1, w / 2 - 0.1, balD - 0.08, 3.46);
+  for (const s of [-1, 1]) {
+    kit.box('trim', s * (w / 2 - 0.06), 4.36, balD / 2, 0.08, 0.08, balD);
+    for (let z = 0.4; z < balD - 0.2; z += 0.42) kit.box('trim', s * (w / 2 - 0.06), 3.46, z, 0.05, 0.9, 0.05, 0, 0);
+  }
+  // atap beranda atas
+  kit.box('post', 0, 6.4, balD - 0.2, w, 0.16, 0.16);
+  const tilt = Math.atan2(0.3, balD + 0.2);
+  kit.boxC('roofTin', 0, 6.75, balD / 2, w + 0.1, 0.08, (balD + 0.3) / Math.cos(tilt), tilt, 0, 0);
+  kit.solid(0, (Z0 - d) / 2, w + 0.1, d + Z0, 0, bodyH + 1.1);
+}
+
+/** Bangunan bata (bank / sheriff): cornice batu, jendela tinggi berambang. */
+function brickShop(kit: Kit, w: number, d: number, sign: string) {
+  const F = BW_H;
+  const bodyH = 6.6;
+  kit.box('brick', 0, 0, -d / 2, w, bodyH, d);
+  kit.box('brick', 0, bodyH, -0.15, w, 0.6, 0.3);
+  kit.box('stone', 0, bodyH - 0.35, 0, w + 0.4, 0.4, 0.5);
+  kit.box('stone', 0, bodyH + 0.6, -0.1, w + 0.2, 0.14, 0.4);
+  kit.box('stone', 0, 0, 0.04, w + 0.12, F + 0.35, 0.1);
+  kit.box('stone', 0, 3.1, 0.04, w + 0.12, 0.22, 0.12);
+  for (const s of [-1, 1]) kit.box('stone', s * (w / 2 - 0.2), 0, 0.05, 0.45, bodyH - 0.35, 0.1);
+
+  kit.door(0, F, 0.1, 1.5, 2.6, true);
+  kit.box('stone', 0, F + 2.7, 0.12, 2.1, 0.22, 0.16);
+  kit.sign(sign, 0, 3.6, 0.1, Math.min(w * 0.55, 4.2), 0.6);
+  for (const s of [-1, 1]) {
+    const x = s * (w / 4 + 0.6);
+    kit.win(x, F + 0.85, 0.1, 1.1, 1.9);
+    kit.box('stone', x, F + 2.85, 0.12, 1.5, 0.18, 0.16);
+  }
+  const n = w >= 9 ? 4 : 3;
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * (w / n);
+    kit.win(x, 4.0, 0.1, 0.95, 1.6);
+    kit.box('stone', x, 5.72, 0.12, 1.3, 0.18, 0.16);
+  }
+  kit.solid(0, -d / 2 + 0.06, w + 0.4, d + 0.12, 0, bodyH + 0.6);
+}
+
+/** Rumah tinggal: fondasi batu, teras bertiang + tangga, cerobong, pagar kayu dengan gerbang. */
+function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey, ridgeAlongZ: boolean, seed: number) {
+  const base = 0.35;
+  const wallH = 3.1;
+  kit.box('stone', 0, 0, -d / 2, w + 0.12, base, d + 0.12);
+  kit.box(wall, 0, base, -d / 2, w, wallH, d);
+  const span = ridgeAlongZ ? w : d;
+  kit.gable(wall, roof, 0, -d / 2, w, d, base + wallH, span * 0.34, 0.4, ridgeAlongZ);
+  for (const s of [-1, 1]) kit.box('trim', s * (w / 2 + 0.01), base, 0.01, 0.14, wallH, 0.14);
+  kit.box('brick', w * 0.26 * (seed % 2 ? 1 : -1), base + wallH - 0.3, -d * 0.62, 0.6, span * 0.34 + 1.4, 0.6);
+
+  // teras
+  const pw = w * 0.78;
+  const pd = 2.3;
+  kit.walk('deck', 0, pd / 2, pw, pd, base, 'porch');
+  kit.walk('deck', 0, pd + 0.22, 1.7, 0.44, 0.17, 'step');
+  const px = pw / 2 - 0.14;
+  for (const s of [-1, 1]) {
+    kit.box('post', s * px, base, pd - 0.14, 0.14, 2.5, 0.14);
+    kit.solid(s * px, pd - 0.14, 0.18, 0.18);
+    // pagar teras pendek kiri/kanan tangga
+    kit.box('trim', (s * (px + 0.95)) / 2, base + 0.8, pd - 0.14, px - 0.95, 0.07, 0.07);
+  }
+  const tilt = Math.atan2(0.35, pd + 0.3);
+  kit.boxC(roof, 0, base + 2.5 + 0.22, (pd + 0.2) / 2 - 0.05, pw + 0.4, 0.09, (pd + 0.35) / Math.cos(tilt), tilt, 0, 0);
+
+  kit.door(0, base, 0, 1.0, 2.2);
+  for (const s of [-1, 1]) {
+    kit.win(s * (w / 4 + 0.35), base + 0.95, 0, 0.95, 1.35);
+    kit.box('trimDark', s * (w / 4 + 0.35 + 0.72), base + 0.9, 0.04, 0.32, 1.45, 0.06); // daun jendela
+    kit.box('trimDark', s * (w / 4 + 0.35 - 0.72), base + 0.9, 0.04, 0.32, 1.45, 0.06);
+  }
+  // jendela samping
+  for (const s of [-1, 1]) {
+    kit.withLocal(s * (w / 2), -d / 2, (s * Math.PI) / 2, () => {
+      kit.win(-1.6, base + 0.95, 0, 0.9, 1.3);
+      kit.win(1.6, base + 0.95, 0, 0.9, 1.3);
+    });
+  }
+  kit.solid(0, -d / 2, w + 0.14, d + 0.14, 0, base + wallH);
+
+  // pagar halaman + gerbang selebar tangga teras
+  const fz = 5;
+  const fx = w / 2 + 1.5;
+  fence(kit, -fx, fz, -0.95, fz);
+  fence(kit, 0.95, fz, fx, fz);
+  fence(kit, -fx, fz, -fx, 0.2);
+  fence(kit, fx, fz, fx, 0.2);
+  kit.blob('leaf', -fx + 0.9, 0.45, fz - 0.8, 0.7, 0.75, 0);
+  kit.blob('leaf', fx - 0.9, 0.45, fz - 0.8, 0.65, 0.75, 0);
+  if (seed % 3 === 0) barrel(kit, w / 2 + 0.55, 0, -1.0);
+}
+
+function church(kit: Kit) {
+  const w = 9;
+  const d = 16;
+  const base = 0.5;
+  const wallH = 5.6;
+  kit.box('stone', 0, 0, -d / 2, w + 0.16, base, d + 0.16);
+  kit.box('wallWhite', 0, base, -d / 2, w, wallH, d);
+  kit.gable('wallWhite', 'roofDark', 0, -d / 2, w, d, base + wallH, 3.4, 0.45, true);
+  for (let i = 0; i < 4; i++) {
+    const z = -4 - i * 3.4;
+    for (const s of [-1, 1]) {
+      kit.withLocal(s * (w / 2), z, (s * Math.PI) / 2, () => {
+        kit.win(0, base + 1.4, 0, 1.0, 2.6);
+        kit.prism('trim', 0, base + 4.1, 0.05, 1.3, 0.55, 0.12);
+      });
+    }
+  }
+  // menara lonceng
+  const tz = -0.6;
+  const tw = 3.2;
+  kit.box('wallWhite', 0, base, tz, tw, 9.6, tw);
+  kit.box('trim', 0, base + 9.6, tz, tw + 0.3, 0.25, tw + 0.3);
+  kit.box('trim', 0, base + 6.4, tz, tw + 0.16, 0.18, tw + 0.16);
+  for (let k = 0; k < 4; k++) {
+    kit.withLocal(0, tz, (k * Math.PI) / 2, () => {
+      kit.box('door', 0, base + 7.3, tw / 2 + 0.01, 1.1, 1.8, 0.04);
+      kit.prism('trim', 0, base + 9.1, tw / 2 + 0.03, 1.3, 0.45, 0.06);
+    });
+  }
+  kit.cone('roofDark', 0, base + 9.85, tz, tw * 0.78, 6.0, 4, Math.PI / 4, 25);
+  kit.box('metal', 0, base + 15.6, tz, 0.12, 1.5, 0.12);
+  kit.box('metal', 0, base + 16.5, tz, 0.75, 0.12, 0.12);
+  kit.door(0, base, tz + tw / 2, 1.6, 2.9, true);
+  kit.win(0, base + 4.0, tz + tw / 2, 1.0, 1.2);
+  kit.solid(0, -d / 2, w + 0.2, d + 0.2, 0, base + wallH);
+  kit.solid(0, tz, tw + 0.1, tw + 0.1, 0, base + 9.6);
+
+  // tangga depan: bordes + satu anak tangga
+  kit.walk('stone', 0, tz + tw / 2 + 0.7, 3.2, 1.4, base, 'step');
+  kit.walk('stone', 0, tz + tw / 2 + 1.65, 3.2, 0.5, base / 2, 'step');
+
+  // pemakaman kecil di samping
+  const rg = mulberry32(42);
+  for (let i = 0; i < 12; i++) {
+    const x = 7.5 + (i % 4) * 1.6 + rg() * 0.3;
+    const z = -3 - Math.floor(i / 4) * 2.6 - rg() * 0.3;
+    if (i % 3 === 0) {
+      kit.box('stone', x, 0, z, 0.12, 1.0, 0.12);
+      kit.box('stone', x, 0.62, z, 0.55, 0.12, 0.12);
+    } else kit.box('stone', x, 0, z, 0.6, 0.75 + rg() * 0.25, 0.14);
+    kit.solid(x, z, 0.65, 0.3);
+  }
+  fence(kit, 6.4, 0, 14, 0);
+  fence(kit, 14, 0, 14, -10);
+  fence(kit, 6.4, -10, 14, -10);
+}
+
+function waterTower(kit: Kit) {
+  const L = 1.8;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      kit.box('post', sx * L, 0, sz * L, 0.26, 7.2, 0.26);
+      kit.solid(sx * L, sz * L, 0.4, 0.4);
+    }
+  }
+  for (const y of [1.2, 4.6]) {
+    for (let k = 0; k < 4; k++) {
+      kit.withLocal(0, 0, (k * Math.PI) / 2, () => {
+        kit.box('post', 0, y, L, 2 * L, 0.14, 0.12);
+        kit.boxC('post', 0, y + 1.2, L, 0.1, Math.hypot(2 * L, 2.4), 0.08, 0, 0, Math.atan2(2 * L, 2.4));
+      });
+    }
+  }
+  kit.box('deck', 0, 7.2, 0, 2 * L + 1.2, 0.16, 2 * L + 1.2);
+  kit.cyl('wallTan', 0, 7.36, 0, 2.4, 3.3, 14);
+  for (const y of [7.9, 9.0, 10.1]) kit.cyl('metal', 0, y, 0, 2.45, 0.1, 14);
+  kit.cone('roofTin', 0, 10.66, 0, 2.7, 1.4, 14, 0, 50);
+  for (let y = 0.4; y < 7.2; y += 0.4) kit.box('metal', 0, y, L + 0.25, 0.5, 0.05, 0.05, 0, 0);
+  for (const s of [-1, 1]) kit.box('metal', s * 0.25, 0, L + 0.25, 0.05, 7.2, 0.05, 0, 0);
+}
+
+/* ───────────────────────── PERABOT ───────────────────────── */
+
+function lamp(kit: Kit, x: number, z: number, y0: number) {
+  kit.box('metal', x, y0, z, 0.12, 3.0, 0.12);
+  kit.box('metal', x, y0, z, 0.26, 0.25, 0.26);
+  kit.box('glass', x, y0 + 3.0, z, 0.3, 0.38, 0.3);
+  kit.box('metal', x, y0 + 3.38, z, 0.4, 0.08, 0.4);
+  kit.cone('metal', x, y0 + 3.46, z, 0.26, 0.22, 4, Math.PI / 4, 25);
+  kit.solid(x, z, 0.26, 0.26);
+}
+
+function barrel(kit: Kit, x: number, y0: number, z: number) {
+  kit.cyl('post', x, y0, z, 0.3, 0.9, 10, 0.3);
+  kit.cyl('metal', x, y0 + 0.15, z, 0.315, 0.06, 10);
+  kit.cyl('metal', x, y0 + 0.7, z, 0.315, 0.06, 10);
+  kit.solid(x, z, 0.62, 0.62);
+}
+
+function crate(kit: Kit, x: number, y0: number, z: number, s: number) {
+  kit.box('deck', x, y0, z, s, s, s);
+  kit.boxC('deckDark', x, y0 + s / 2, z + s / 2 + 0.005, s * 1.3, 0.08, 0.02, 0, 0, Math.PI / 4, 0);
+  kit.solid(x, z, s + 0.02, s + 0.02);
+}
+
+function hitchRail(kit: Kit, x: number, z: number, len: number) {
+  if (len <= 0) return;
+  for (const s of [-1, 1]) kit.box('post', x + (s * len) / 2, 0, z, 0.14, 1.05, 0.14);
+  kit.box('post', x, 0.95, z, len + 0.2, 0.1, 0.1);
+  kit.solid(x, z, len + 0.2, 0.18);
+}
+
+function trough(kit: Kit, x: number, z: number) {
+  kit.box('deckDark', x, 0, z, 2.2, 0.6, 0.7);
+  kit.box('glass', x, 0.45, z, 2.0, 0.1, 0.5, 0, 0);
+  kit.solid(x, z, 2.2, 0.7);
+}
+
+function bench(kit: Kit, x: number, z: number) {
+  kit.box('deck', x, BW_H + 0.42, z, 1.6, 0.08, 0.42);
+  kit.box('deck', x, BW_H + 0.75, z + 0.2, 1.6, 0.3, 0.06);
+  for (const s of [-1, 1]) kit.box('deckDark', x + s * 0.7, BW_H, z, 0.08, 0.42, 0.4);
+  kit.solid(x, z, 1.6, 0.45);
+}
+
+function railRun(kit: Kit, x0: number, x1: number, z: number) {
+  const len = x1 - x0;
+  kit.box('trim', (x0 + x1) / 2, BW_H + 0.95, z, len, 0.08, 0.1);
+  kit.box('trim', (x0 + x1) / 2, BW_H + 0.5, z, len, 0.06, 0.06, 0, 0);
+}
+
+function railing(kit: Kit, x0: number, x1: number, z: number, y0: number) {
+  const len = x1 - x0;
+  kit.box('trim', (x0 + x1) / 2, y0 + 0.9, z, len, 0.08, 0.1);
+  kit.box('trim', (x0 + x1) / 2, y0 + 0.08, z, len, 0.06, 0.06, 0, 0);
+  for (let x = x0 + 0.2; x < x1; x += 0.42) kit.box('trim', x, y0, z, 0.05, 0.9, 0.05, 0, 0);
+}
+
+/** Pagar piket kayu sepanjang segmen lokal (x0,z0)→(x1,z1) + dinding padat tipis. */
+function fence(kit: Kit, x0: number, z0: number, x1: number, z1: number) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.2) return;
+  const ry = Math.atan2(-dz, dx); // sumbu lokal x pagar searah segmen
+  kit.withLocal((x0 + x1) / 2, (z0 + z1) / 2, ry, () => {
+    kit.box('trim', 0, 0.3, 0, len, 0.07, 0.05, 0, 0);
+    kit.box('trim', 0, 0.75, 0, len, 0.07, 0.05, 0, 0);
+    const n = Math.max(2, Math.round(len / 0.3));
+    for (let i = 0; i <= n; i++) {
+      const x = -len / 2 + (i * len) / n;
+      kit.box('trim', x, 0, 0.04, 0.09, 1.0, 0.03, 0, 0);
+    }
+    for (const s of [-1, 1]) kit.box('post', (s * len) / 2, 0, 0, 0.12, 1.1, 0.12);
+    kit.solid(0, 0, len + 0.1, 0.12);
+  });
+}
+
+function wagon(kit: Kit, x: number, z: number, yaw: number) {
+  kit.withLocal(x, z, yaw, () => {
+    kit.box('deck', 0, 0.75, 0, 1.45, 0.5, 3.2);
+    kit.box('deckDark', 0, 0.7, 0, 1.2, 0.08, 3.0);
+    kit.box('deck', 0, 1.3, 1.1, 1.3, 0.1, 0.45);
+    kit.box('deck', 0, 1.4, 1.32, 1.3, 0.4, 0.06);
+    kit.box('post', 0, 0.45, 2.3, 0.12, 0.12, 1.9);
+    for (const [wz, r] of [
+      [1.05, 0.45],
+      [-1.05, 0.62],
+    ] as const) {
+      for (const s of [-1, 1]) {
+        kit.cylC('deckDark', s * 0.82, r, wz, r, 0.08, 0, 0, Math.PI / 2, 14);
+        kit.cylC('metal', s * 0.82, r, wz, 0.1, 0.16, 0, 0, Math.PI / 2, 8, 0);
+      }
+    }
+    kit.box('deckDark', 0, 0.55, 1.05, 1.64, 0.08, 0.08, 0, 0);
+    kit.box('deckDark', 0, 0.7, -1.05, 1.64, 0.08, 0.08, 0, 0);
+    barrel(kit, 0.3, 1.0, -0.7);
+    kit.box('deck', -0.3, 1.0, -0.9, 0.55, 0.5, 0.55);
+    kit.solid(0, 0.4, 1.8, 4.2);
+  });
+}
+
+function rowboat(kit: Kit, x: number, z: number, yaw: number) {
+  kit.withLocal(x, z, yaw, () => {
+    kit.box('deckDark', 0, -0.05, 0, 1.15, 0.4, 3.0);
+    kit.box('deck', 0, 0.12, 0, 0.9, 0.2, 2.6, 0, 0);
+    kit.boxC('deckDark', 0, 0.15, 1.75, 0.7, 0.4, 0.7, 0, Math.PI / 4, 0);
+    kit.box('deck', 0, 0.3, 0.3, 1.0, 0.06, 0.3);
+  });
+}
+
+function steamboat(kit: Kit, x: number, z: number) {
+  kit.withLocal(x, z, 0, () => {
+    kit.box('wallWhite', 0, -0.2, 0, 3.4, 1.1, 11);
+    kit.boxC('wallWhite', 0, 0.35, 5.9, 2.4, 1.1, 2.4, 0, Math.PI / 4, 0);
+    kit.box('wallRed', 0, -0.2, 0, 3.46, 0.3, 11.06, 0, 0);
+    kit.box('deck', 0, 0.9, 0, 3.5, 0.1, 11.2);
+    kit.box('wallCream', 0, 1.0, -1.2, 2.6, 2.0, 5.5);
+    for (let i = 0; i < 4; i++) {
+      kit.withLocal(1.3, -3.2 + i * 1.3, Math.PI / 2, () => kit.win(0, 1.6, 0, 0.6, 0.7, false));
+      kit.withLocal(-1.3, -3.2 + i * 1.3, -Math.PI / 2, () => kit.win(0, 1.6, 0, 0.6, 0.7, false));
+    }
+    kit.box('roofTin', 0, 3.0, -1.2, 3.0, 0.12, 6.2);
+    kit.box('wallCream', 0, 3.12, 0.8, 1.6, 1.2, 1.6);
+    kit.box('roofTin', 0, 4.32, 0.8, 2.0, 0.1, 2.0);
+    kit.cyl('metal', 0, 3.1, -2.6, 0.32, 3.4, 10);
+    kit.cyl('metal', 0, 6.5, -2.6, 0.45, 0.25, 10);
+    kit.cylC('wallRed', 0, 1.5, -5.2, 1.5, 0.7, 0, 0, Math.PI / 2, 16);
+  });
+}
+
+function tree(kit: Kit, x: number, z: number, s: number, pine: boolean, r: number) {
+  if (pine) {
+    kit.cyl('trunk', x, 0, z, 0.22 * s, 1.6 * s, 6, 0.16 * s);
+    for (let i = 0; i < 3; i++) {
+      kit.cone('leafPine', x, (1.2 + i * 1.35) * s, z, (2.0 - i * 0.5) * s, 2.4 * s, 7, r * 6);
+    }
+  } else {
+    kit.cyl('trunk', x, 0, z, 0.26 * s, 2.6 * s, 6, 0.2 * s);
+    kit.blob('leaf', x, 3.4 * s, z, 1.7 * s, 0.85, 1);
+    kit.blob('leaf', x + 0.9 * s, 2.9 * s, z + 0.4 * s, 1.15 * s, 0.85, 1);
+    kit.blob('leaf', x - 0.7 * s, 3.0 * s, z - 0.5 * s, 1.05 * s, 0.85, 1);
+  }
+  kit.solid(x, z, 0.55 * s, 0.55 * s);
+}
+
+/** Nama zona untuk telemetri. */
+export function describeTownZone(x: number, z: number, groundY: number): string {
+  if (x >= PIER_X0 && x <= PIER_X1 && z > WATER_Z) return 'Dermaga';
+  if (z >= PROM_Z0 && z <= WATER_Z && Math.abs(x) <= 46) return 'Promenade Danau';
+  if (z >= WF_Z0 && z < PROM_Z0) return 'Jalan Tepi Danau';
+  if (Math.abs(z) > MAIN_HALF && Math.abs(z) <= ROW_FRONT && Math.abs(x) >= 6 && groundY > 0.2) return 'Boardwalk Ruko';
+  if (Math.abs(z) <= MAIN_HALF && Math.abs(x) <= 64) return 'Main Street';
+  if (z >= OAK_Z0 && z <= OAK_Z1) return 'Oak Avenue';
+  if (Math.abs(x) <= CROSS_HALF && z < -MAIN_HALF) return z < CHURCH_Z + 6 ? 'Halaman Gereja' : 'Church Street';
+  if (groundY > 0.03) return `Teras +${groundY.toFixed(2)}m`;
+  if (z < -24 && Math.abs(x) < 50) return 'Perumahan';
+  return 'Pinggiran Kota';
+}

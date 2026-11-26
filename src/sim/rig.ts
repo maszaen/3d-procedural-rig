@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { DIM } from './dims';
 import { Locomotion, V_WALK_MAX } from './locomotion';
-import { Spring, clamp, lerp, smoothstep, wrapAngle, solveTwoBone } from './mathx';
+import { Spring, clamp, lerp, smoothstep, wrapAngle, solveTwoBone, TAU } from './mathx';
 
 export type LimbName = 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
 
@@ -389,26 +389,37 @@ export class Rig {
     const rootT = this.tD;
     const inv = this.tq.copy(R).invert();
 
-    const phaseWave = Math.cos(Math.PI * 2 * L.psi);
+    // Sinkron tangan ↔ paha kaki berlawanan:
+    //  - Paha paling depan ±0.11 siklus SEBELUM kaki mendarat (psi = 0), jadi tangan harus ikut maju lebih awal.
+    //  - Spring kritis (ω0) menunda sinyal sebesar 2·atan(ω/ω0); target diberi fase-maju yang sama agar keluarannya pas.
+    const ARM_SWING_W = 28;
+    const ARM_FLEX_W = 24;
+    const wGait = TAU * L.gp.f;
+    const thighLead = lerp(0.11, 0.165, runB); // saat lari, paha mencapai depan lebih awal lagi
+    const swingLead = thighLead + Math.atan(wGait / ARM_SWING_W) / Math.PI;
+    const flexLead = thighLead + Math.atan(wGait / ARM_FLEX_W) / Math.PI;
+    const phaseWave = Math.cos(TAU * (L.psi + swingLead));
+    const flexPhaseWave = Math.cos(TAU * (L.psi + flexLead));
 
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
-      const unitWave = -side * phaseWave; // [-1 .. +1], 100% sefase dengan kaki berlawanan!
+      const unitWave = -side * phaseWave; // [-1 .. +1], sefase dengan paha kaki berlawanan
+      const flexWave = -side * flexPhaseWave;
       const fwdAmp = lerp(0.46, 0.92, runB);
       const backAmp = lerp(0.44, 1.32, runB);
       const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate;
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
       const swingT = contraSignal - 0.12 * brakeArmBrace + 0.95 * tPitch;
-      const th = this.armSwing[i].update(swingT, 28, dt);
+      const th = this.armSwing[i].update(swingT, ARM_SWING_W, dt);
 
-      const walkFlexTarget = armGate * (0.08 + 0.24 * Math.max(0, unitWave)) + 0.1 * pivotBalance;
+      const walkFlexTarget = armGate * (0.08 + 0.24 * Math.max(0, flexWave)) + 0.1 * pivotBalance;
       // Saat lari: hanya tangan yang sedang di DEPAN (unitWave > 0) yang menekuk naik (~1.62 rad ≈ 93°);
       // tangan yang sedang di BELAKANG (unitWave < 0) MEMBUKA lurus ke belakang (~0.26 rad ≈ 15°)!
-      const runFwdT = smoothstep(-0.15, 0.65, unitWave);
+      const runFwdT = smoothstep(-0.15, 0.65, flexWave);
       const runFlexTarget = armGate * lerp(0.26, 1.64, runFwdT);
       const flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.04, 1.8);
-      const flex = this.armFlex[i].update(flexTarget, 24, dt);
+      const flex = this.armFlex[i].update(flexTarget, ARM_FLEX_W, dt);
       const abd = 0.08 + 0.02 * armGate + 0.045 * runB * armGate + 0.06 * pivotBalance + 0.2 * brakeArmBrace;
       P.elbowFlex[i] = flex;
 

@@ -13,8 +13,9 @@ export const DIM = {
   L: 0.9,
   /** tinggi pergelangan kaki dari telapak bawah (tanah) */
   ankleH: 0.048,
-  footLen: 0.19,
-  heelBack: 0.036,
+  footLen: 0.16,
+  /** 0 = tumit rata dengan belakang tulang kering (tidak nonjol ke belakang) */
+  heelBack: 0,
   hipHalf: 0.078,
   torsoLen: 0.48,
   torsoR: 0.145,
@@ -25,7 +26,7 @@ export const DIM = {
   foreArm: 0.29,
   neck: 0.025,
   headR: 0.21,
-  handR: 0.052,
+  handR: 0.042,
   limbR: 0.028,
 } as const;
 
