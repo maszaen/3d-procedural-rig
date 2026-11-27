@@ -990,7 +990,7 @@ export default function App() {
                         label="Far"
                         value={s.far}
                         min={40}
-                        max={500}
+                        max={1000}
                         step={10}
                         digits={0}
                         unit="m"

@@ -3,9 +3,10 @@
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
 import * as THREE from 'three';
-import { Terrain, rockWobble, rockProfile, evalRampHeight } from './terrain';
+import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
 import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
+import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
 
 export type SceneTheme = 'dark' | 'light';
@@ -211,6 +212,8 @@ export interface MapInfo {
   label: string;
   spawn: { x: number; z: number; headingDeg: number };
   teleports: TeleportSpot[];
+  /** batas grid pencarian jalan */
+  nav: NavBounds;
 }
 
 export const MAP_INFO: Record<MapId, MapInfo> = {
@@ -218,19 +221,32 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
     label: 'ARENA',
     spawn: { x: 0, z: 2, headingDeg: 0 },
     teleports: TELEPORT_SPOTS,
+    nav: { x0: -30, z0: -30, x1: 30, z1: 30 },
   },
   town: {
     label: 'TOWN',
     spawn: { x: 0, z: 0, headingDeg: 90 },
+    nav: { x0: -170, z0: -215, x1: 135, z1: 60 },
     teleports: [
       { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
-      { id: 'saloon', label: 'Saloon', x: -12.5, z: 4.2, headingDeg: 0 },
-      { id: 'hotel', label: 'Grand Hotel', x: 12.5, z: -3.8, headingDeg: 180 },
-      { id: 'bank', label: 'Bank', x: -11, z: -3.5, headingDeg: 180 },
-      { id: 'pier', label: 'Dermaga', x: 12, z: 47, headingDeg: 0 },
-      { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
+      { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
+      { id: 'sheriff', label: '▣ Sheriff + Penjara', x: 37.5, z: -10.2, headingDeg: 180 },
+      { id: 'store', label: '▣ General Store', x: -19.0, z: -9.8, headingDeg: 180 },
+      { id: 'house', label: '▣ Rumah Keluarga', x: -14.8, z: -51.0, headingDeg: 180 },
+      { id: 'school', label: '▣ Sekolah', x: -57.4, z: -41, headingDeg: -90 },
+      { id: 'fire', label: '▣ Pos Pemadam', x: -13.5, z: -30.4, headingDeg: -90 },
+      { id: 'plaza', label: 'Alun-alun', x: 0, z: -24.5, headingDeg: 180 },
+      { id: 'hall', label: 'Balai Kota', x: 8.4, z: -29.2, headingDeg: 90 },
       { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
       { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
+      { id: 'station', label: 'Stasiun Kereta', x: 82.0, z: -0.5, headingDeg: 180 },
+      { id: 'pier', label: 'Dermaga', x: 12, z: 47, headingDeg: 0 },
+      { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
+      { id: 'bridge', label: 'Jembatan Sungai', x: -71.5, z: 0, headingDeg: -90 },
+      { id: 'ranch', label: 'Peternakan', x: -96, z: 0, headingDeg: -90 },
+      { id: 'camp', label: 'Perkemahan', x: 5, z: -145.5, headingDeg: 180 },
+      { id: 'cave', label: '▣ Gua', x: -55.7, z: -127.5, headingDeg: 180 },
+      { id: 'mine', label: '▣ Tambang Tua', x: 45, z: -141, headingDeg: 180 },
     ],
   },
 };
@@ -242,8 +258,8 @@ export function buildTerrain(map: MapId): Terrain {
   return t;
 }
 
-export function describeZone(map: MapId, x: number, z: number, groundY: number): string {
-  return map === 'arena' ? describeTerrainZone(x, z, groundY) : describeTownZone(x, z, groundY);
+export function describeZone(map: MapId, x: number, z: number, groundY: number, room: string | null = null): string {
+  return map === 'arena' ? describeTerrainZone(x, z, groundY) : describeTownZone(x, z, groundY, room);
 }
 
 export interface World {
@@ -254,6 +270,8 @@ export interface World {
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
+  /** Cutaway: sembunyikan atap & dinding atas ruangan id (null = semua tampil). */
+  setRoom: (id: string | null) => void;
   /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;
 }
@@ -440,7 +458,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, setRoom: () => {}, dispose };
 }
 
 /* ═════════════════════════ KOTA FRONTIER (Blackwater-style) ═════════════════════════ */
@@ -471,8 +489,33 @@ const TOWN_COLORS: Record<MatKey, number> = {
   leafPine: 0x415f3b,
   trunk: 0x5b4030,
   rock: 0x8b8679,
+  rockDark: 0x5f5a52,
   mountain: 0x8796a1,
   mountainFar: 0x9aa7b1,
+  plaster: 0xe6dcc4,
+  wallpaper: 0x9c5b4a,
+  wallpaperBlue: 0x8aa0a8,
+  floor: 0xa47c52,
+  floorDark: 0x6a4a31,
+  cloth: 0x8e3b33,
+  clothGreen: 0x3f6b4a,
+  rug: 0x8a3a2e,
+  goodsRed: 0xb5483a,
+  goodsYellow: 0xd9b45a,
+  goodsBlue: 0x4f6f99,
+  brass: 0xc9a24a,
+  bottle: 0x4d7a52,
+  chalk: 0x2f4436,
+  paper: 0xece3cc,
+  fireRed: 0xc0392b,
+  void: 0x0d0c0b,
+  hay: 0xd8bd6a,
+  crop: 0x7c9b48,
+  soil: 0x7d6347,
+  gravel: 0x9a9388,
+  rail: 0x4b4e53,
+  plaza: 0xcdbfa3,
+  water: 0x6a9db3,
 };
 
 /** Tekstur bintik prosedural (rumput kering / tanah jalan) — deterministik. */
@@ -497,18 +540,65 @@ function makeSpeckleTexture(base: string, specks: string[], seed: number, densit
   return tex;
 }
 
+/** Ukuran tanah dunia (m) — tekstur rumput 1 ubin per 6 m. */
+const GROUND = 900;
+
+/**
+ * Mesh bukit dari primitif kubah yang SAMA dengan height-field (profil & tepi bergelombang identik),
+ * dengan UV dunia agar tekstur rumput menyambung mulus dengan tanah datar.
+ */
+function hillGeometry(p: DomePrim) {
+  const RINGS = 22;
+  const SEGS = 56;
+  const c = Math.cos(p.yaw);
+  const s = Math.sin(p.yaw);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const push = (lx: number, y: number, lz: number) => {
+    const wx = p.cx + lx * c + lz * s;
+    const wz = p.cz - lx * s + lz * c;
+    pos.push(wx, y, wz);
+    uv.push((wx + GROUND / 2) / GROUND, (-wz + GROUND / 2) / GROUND);
+  };
+  push(0, p.h, 0);
+  for (let i = 1; i <= RINGS; i++) {
+    const rho = i / RINGS;
+    for (let j = 0; j < SEGS; j++) {
+      const th = (j / SEGS) * Math.PI * 2;
+      const w = rockWobble(th, p.ph);
+      push(rho * w * Math.cos(th) * p.rx, p.h * rockProfile(rho, p.flatExp ?? 0.6), rho * w * Math.sin(th) * p.rz);
+    }
+  }
+  const idx: number[] = [];
+  for (let j = 0; j < SEGS; j++) idx.push(0, 1 + ((j + 1) % SEGS), 1 + j);
+  for (let i = 1; i < RINGS; i++) {
+    const a = 1 + (i - 1) * SEGS;
+    const b = 1 + i * SEGS;
+    for (let j = 0; j < SEGS; j++) {
+      const j2 = (j + 1) % SEGS;
+      idx.push(a + j, a + j2, b + j, a + j2, b + j2, b + j);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function createTownWorld(scene: THREE.Scene): World {
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
-  const { hemi, sun, rim } = createLights(scene, 28);
+  const { hemi, sun, rim } = createLights(scene, 30);
   const gradMap = makeEnvGradient();
 
   // Tanah rumput kering
   const grassTex = makeSpeckleTexture('#a9a46f', ['#8f915a', '#bdb684', '#96a063', '#7f7a4e'], 11);
-  grassTex.repeat.set(100, 100);
+  grassTex.repeat.set(GROUND / 6, GROUND / 6);
   const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), groundMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
@@ -532,7 +622,7 @@ function createTownWorld(scene: THREE.Scene): World {
     for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * w) / 7, (uv.getY(k) * d) / 7);
     const m = new THREE.Mesh(geo, roadMat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set((x0 + x1) / 2, 0.008 + i * 0.003, (z0 + z1) / 2);
+    m.position.set((x0 + x1) / 2, 0.008 + (i % 12) * 0.002, (z0 + z1) / 2);
     m.receiveShadow = true;
     group.add(m);
     walkables.push(m);
@@ -540,39 +630,60 @@ function createTownWorld(scene: THREE.Scene): World {
 
   // Danau
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, gradientMap: gradMap });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), waterMat);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, 400), waterMat);
   water.rotation.x = -Math.PI / 2;
-  water.position.set(0, 0.03, WATER_Z + 150);
+  water.position.set(0, 0.03, WATER_Z + 200);
   water.receiveShadow = true;
   group.add(water);
   const shoreMat = new THREE.MeshStandardMaterial({ color: 0x8f7d5f, roughness: 1 });
-  const shore = new THREE.Mesh(new THREE.PlaneGeometry(600, 1.2), shoreMat);
+  const shore = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, 1.2), shoreMat);
   shore.rotation.x = -Math.PI / 2;
   shore.position.set(0, 0.02, WATER_Z - 0.2);
   group.add(shore);
 
-  // Bangunan & perabot (satu mesh per material)
+  // Bangunan & perabot (satu mesh per (layer, material))
   const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
   for (const k of Object.keys(TOWN_COLORS) as MatKey[]) {
     mats[k] = new THREE.MeshToonMaterial({ color: TOWN_COLORS[k], gradientMap: gradMap });
   }
+  mats.water = waterMat;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
   const kit = new Kit(new Terrain(), true);
   buildTown(kit);
+
+  // Bukit memakai material tanah yang sama
+  for (const p of kit.terrain.prims) {
+    if (p.kind !== 'dome' || p.tag !== 'hill') continue;
+    const m = new THREE.Mesh(hillGeometry(p), groundMat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    walkables.push(m);
+  }
+
   const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];
-  for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
-    if (!notClickable.includes(key)) walkables.push(mesh);
+  const { meshes, layerGroups } = kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar']);
+  for (const { key, mesh, layer } of meshes) {
+    // layer cutaway (atap, dinding atas) tidak dijadikan target klik agar klik jatuh ke lantai dalam
+    if (!notClickable.includes(key) && layer === 'main') walkables.push(mesh);
   }
 
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
+
+  let activeRoom: string | null = null;
+  const setRoom = (id: string | null) => {
+    if (id === activeRoom) return;
+    activeRoom = id;
+    for (const [layer, g] of layerGroups) g.visible = layer !== `cut:${id}`;
+  };
 
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
     if (theme === 'dark') {
       // Malam: cahaya bulan kebiruan + jendela & lentera menyala hangat
       const bg = 0x141b27;
       renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 40, 230);
+      scn.fog = new THREE.Fog(bg, 50, 430);
       hemi.color.setHex(0x8193b8);
       hemi.groundColor.setHex(0x2a241e);
       hemi.intensity = 0.6;
@@ -587,7 +698,7 @@ function createTownWorld(scene: THREE.Scene): World {
       // Siang hangat berdebu
       const bg = 0xd3dfe6;
       renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 70, 300);
+      scn.fog = new THREE.Fog(bg, 90, 520);
       hemi.color.setHex(0xf6f1e6);
       hemi.groundColor.setHex(0x6b5a45);
       hemi.intensity = 1.1;
@@ -607,5 +718,5 @@ function createTownWorld(scene: THREE.Scene): World {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, setRoom, dispose };
 }

@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { Terrain } from './terrain';
 import { Locomotion, V_WALK_MAX } from './locomotion';
+import { NAV_R } from './nav';
+import { NavGrid } from './nav';
 import { Rig } from './rig';
 import { StickmanView } from './view';
 import { Director, Step, PRESET_FILM_SCENES } from './director';
@@ -129,7 +131,7 @@ export class Engine {
     exposure: 0.1,
     smoothing: 0.25,
     near: 0.1,
-    far: 300,
+    far: 800,
     aspect: 'window',
     letterbox: true,
     projection: 'perspective',
@@ -139,6 +141,8 @@ export class Engine {
   onWaypointAdded: ((x: number, z: number) => void) | null = null;
 
   simTime = 0;
+  /** ruangan interior tempat karakter berada (null = di luar) → cutaway + kamera mengabaikan dindingnya */
+  room: string | null = null;
   private previewSteps: Step[] = PRESET_FILM_SCENES[0].steps;
   private fpsAvg = 60;
   private acc = 0;
@@ -176,6 +180,7 @@ export class Engine {
     this.terrain = buildTerrain(this.settings.map);
     this.world = createWorld(this.scene, this.terrain, this.settings.map);
     this.loco = new Locomotion(this.terrain);
+    this.loco.nav = new NavGrid(this.terrain, MAP_INFO[this.settings.map].nav, NAV_R);
     const sp0 = MAP_INFO[this.settings.map].spawn;
     this.loco.reset(sp0.x, sp0.z, (sp0.headingDeg * Math.PI) / 180);
     this.rig = new Rig(this.loco);
@@ -186,7 +191,7 @@ export class Engine {
     this.director.speed = this.settings.speed;
 
     this.post = new PostFX(r, this.scene, this.cam.camera, 2, 2);
-    this.cam.occluder = (o, d, maxT) => this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT);
+    this.cam.occluder = (o, d, maxT) => this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT, this.room);
     this.cam.yaw = 0;
     this.applyTheme(this.settings.theme);
     this.applyAll();
@@ -210,7 +215,9 @@ export class Engine {
     this.world.dispose(this.scene);
     this.terrain = buildTerrain(map);
     this.loco.terrain = this.terrain;
+    this.loco.nav = new NavGrid(this.terrain, MAP_INFO[map].nav, NAV_R);
     this.world = createWorld(this.scene, this.terrain, map);
+    this.room = null;
     this.applyTheme(this.settings.theme);
     this.resetCharacter();
   }
@@ -350,7 +357,7 @@ export class Engine {
       torsoPitchDeg: P.torsoPitch * rad2deg,
       torsoRollDeg: P.torsoRoll * rad2deg,
       torsoTwistDeg: P.torsoTwist * rad2deg,
-      zoneName: describeZone(this.settings.map, L.x, L.z, L.groundS.value),
+      zoneName: describeZone(this.settings.map, L.x, L.z, L.groundS.value, this.room),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       scriptRunning: this.director.running,
@@ -633,6 +640,12 @@ export class Engine {
       n++;
     }
     if (n === 24) this.acc = 0;
+
+    const room = this.terrain.roomAt(this.loco.x, this.loco.z);
+    if (room !== this.room) {
+      this.room = room;
+      this.world.setRoom(room);
+    }
 
     const interaction = this.dragging ? 'drag' : this.hoveringBody ? 'hover' : 'idle';
     this.view.apply(this.loco, this.rig, interaction);

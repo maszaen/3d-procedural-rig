@@ -56,7 +56,7 @@ const evaluate = async (expr) => {
 await send('Runtime.enable');
 await send('Page.enable');
 await send('Page.navigate', { url });
-await sleep(6000);
+await sleep(15000);
 
 const shots = JSON.parse((await import('node:fs')).readFileSync(resolve('scripts/shots.json'), 'utf8'));
 for (const s of shots) {

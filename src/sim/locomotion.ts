@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { DIM } from './dims';
 import { Terrain } from './terrain';
 import { Spring, Spring2, clamp, lerp, smoothstep, wrapAngle, frac, TAU } from './mathx';
+import type { NavGrid } from './nav';
 
 export const G = 9.81;
 
@@ -213,6 +214,12 @@ export class Locomotion {
   private tmpA = { y: 0, pitch: 0 };
   private colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
 
+  /** grid pencarian jalan (opsional); bila ada, moveTo() otomatis memutari dinding */
+  nav: NavGrid | null = null;
+  /** titik-titik belok jalur aktif (titik terakhir = tujuan) */
+  path: Array<{ x: number; z: number }> | null = null;
+  pathIdx = 0;
+
   constructor(terrain: Terrain) {
     this.terrain = terrain;
     this.reset(0, 0, 0);
@@ -237,6 +244,7 @@ export class Locomotion {
   }
 
   setVelocity(vx: number, vz: number) {
+    this.path = null;
     const m = Math.hypot(vx, vz);
     if (m < 1e-6) this.cmd = { mode: 'none' };
     else {
@@ -251,10 +259,30 @@ export class Locomotion {
       x = col.x;
       z = col.z;
     }
+    // Jalur A* memutari dinding/masuk lewat pintu (tidak untuk drag langsung: hold = true)
+    this.path = null;
+    this.pathIdx = 0;
+    if (!hold && this.nav) {
+      const p = this.nav.findPath(this.x, this.z, x, z);
+      if (p && p.length > 0) {
+        x = p[p.length - 1].x;
+        z = p[p.length - 1].z;
+        if (p.length > 1) this.path = p;
+      }
+    }
     this.cmd = { mode: 'target', tx: x, tz: z, speed: clamp(speed, 0.05, GAIT.maxSpeed), hold };
   }
   stopCommand() {
     this.cmd = { mode: 'none' };
+    this.path = null;
+  }
+  /** Sisa panjang jalur dari titik belok idx sampai tujuan akhir. */
+  private pathTail(idx: number) {
+    const p = this.path;
+    if (!p) return 0;
+    let s = 0;
+    for (let i = idx; i < p.length - 1; i++) s += Math.hypot(p[i + 1].x - p[i].x, p[i + 1].z - p[i].z);
+    return s;
   }
   faceTo(yaw: number | null) {
     this.faceYaw = yaw;
@@ -274,6 +302,7 @@ export class Locomotion {
     this.climbLean.reset(0);
     this.bankS.reset(0);
     this.cmd = { mode: 'none' };
+    this.path = null;
     this.faceYaw = null;
     this.rawWantYaw = null;
     this.state = 'idle';
@@ -345,6 +374,24 @@ export class Locomotion {
         this.rawWantYaw = Math.atan2(c.vx, c.vz);
       }
     } else if (c.mode === 'target') {
+      // Ikuti titik belok jalur: maju ke titik berikut saat sudah dekat (≤ 0.7 m), rem berdasar SISA PANJANG jalur
+      const p = this.path;
+      if (p) {
+        while (this.pathIdx < p.length - 1 && Math.hypot(p[this.pathIdx].x - this.x, p[this.pathIdx].z - this.z) < 0.7) this.pathIdx++;
+        if (this.pathIdx < p.length - 1) {
+          const wp = p[this.pathIdx];
+          const ax = wp.x - this.x;
+          const az = wp.z - this.z;
+          const dAim = Math.hypot(ax, az);
+          const remain = dAim + this.pathTail(this.pathIdx);
+          const vmax = Math.min(c.speed, Math.sqrt(2 * A_PLAN * remain), 3.2 * remain);
+          this.vdx = (ax / Math.max(dAim, 1e-6)) * vmax;
+          this.vdz = (az / Math.max(dAim, 1e-6)) * vmax;
+          if (vmax > 0.08) this.rawWantYaw = Math.atan2(ax, az);
+          return;
+        }
+        this.path = null;
+      }
       const dx = c.tx - this.x;
       const dz = c.tz - this.z;
       const dist = Math.hypot(dx, dz);

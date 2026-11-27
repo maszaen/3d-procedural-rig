@@ -29,7 +29,7 @@ export interface PrimBase {
   /** radius lingkaran pembatas (untuk culling cepat) */
   rad: number;
   /** penanda visual opsional (misal anak tangga diberi garis bibir tangga) */
-  tag?: 'stair' | 'deck' | 'curb' | 'boulder' | 'boardwalk' | 'step' | 'porch' | 'pier';
+  tag?: 'stair' | 'deck' | 'curb' | 'boulder' | 'boardwalk' | 'step' | 'porch' | 'pier' | 'floor' | 'hill';
 }
 
 export interface BoxPrim extends PrimBase {
@@ -87,6 +87,18 @@ export interface Solid {
   rad: number;
   /** tinggi dinding untuk oklusi kamera (0 = tidak menghalangi kamera, mis. tepi danau / tiang kecil) */
   h: number;
+  /** id ruangan pemilik dinding: saat karakter di dalam ruangan ini, dindingnya tidak menghalangi kamera */
+  room?: string;
+}
+
+/** Ruangan interior (tapak dalam). Saat karakter di dalamnya, atap & dinding atas disembunyikan (cutaway). */
+export interface Room {
+  id: string;
+  cx: number;
+  cz: number;
+  yaw: number;
+  hu: number;
+  hv: number;
 }
 
 export interface CollideResult {
@@ -101,21 +113,40 @@ export interface CollideResult {
 export class Terrain {
   prims: Prim[] = [];
   solids: Solid[] = [];
+  rooms: Room[] = [];
 
-  addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0) {
-    this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h });
+  addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0, room?: string) {
+    this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h, room });
     return this;
+  }
+
+  addRoom(id: string, cx: number, cz: number, w: number, d: number, yaw = 0) {
+    this.rooms.push({ id, cx, cz, yaw, hu: w / 2, hv: d / 2 });
+    return this;
+  }
+
+  /** id ruangan yang memuat titik (x,z), atau null bila di luar ruangan. */
+  roomAt(x: number, z: number): string | null {
+    for (const r of this.rooms) {
+      const dx = x - r.cx;
+      const dz = z - r.cz;
+      const c = Math.cos(r.yaw);
+      const s = Math.sin(r.yaw);
+      if (Math.abs(dx * c - dz * s) <= r.hu && Math.abs(dx * s + dz * c) <= r.hv) return r.id;
+    }
+    return null;
   }
 
   /**
    * Jarak t terdekat (0..maxT) saat sinar o + t·dir (dir dinormalkan) masuk ke balok dinding berketinggian h > 0.
    * Metode slab pada ruang lokal balok. Dipakai kamera agar tidak menembus/terhalang bangunan.
    */
-  raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number) {
+  raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number, skipRoom: string | null = null) {
     let best = maxT;
     for (let i = 0; i < this.solids.length; i++) {
       const s = this.solids[i];
       if (s.h <= 0) continue;
+      if (skipRoom !== null && s.room === skipRoom) continue;
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);
       const rx = ox - s.cx;
@@ -275,33 +306,31 @@ export class Terrain {
     return this;
   }
 
+  /** Tinggi satu primitif di (x,z) (0 bila di luar tapaknya). */
+  primHeight(p: Prim, x: number, z: number): number {
+    const dx = x - p.cx;
+    const dz = z - p.cz;
+    if (dx * dx + dz * dz > p.rad * p.rad) return 0;
+    const c = Math.cos(p.yaw);
+    const s = Math.sin(p.yaw);
+    const u = dx * c - dz * s;
+    const v = dx * s + dz * c;
+    if (p.kind === 'box') return Math.abs(u) <= p.hu && Math.abs(v) <= p.hv ? p.h : 0;
+    if (p.kind === 'ramp') return Math.abs(u) <= p.hu && Math.abs(v) <= p.hv ? evalRampHeight(u, p.hu, p.h, p.smooth) : 0;
+    const a = u / p.rx;
+    const b = v / p.rz;
+    const r2 = a * a + b * b;
+    if (r2 >= 1.6) return 0;
+    const w = rockWobble(Math.atan2(b, a), p.ph);
+    const rho2 = r2 / (w * w);
+    return rho2 < 1 ? p.h * rockProfile(Math.sqrt(rho2), p.flatExp ?? 0.6) : 0;
+  }
+
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number): number {
     let best = 0;
     for (let i = 0; i < this.prims.length; i++) {
-      const p = this.prims[i];
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      if (dx * dx + dz * dz > p.rad * p.rad) continue;
-      const c = Math.cos(p.yaw);
-      const s = Math.sin(p.yaw);
-      const u = dx * c - dz * s;
-      const v = dx * s + dz * c;
-      let h = 0;
-      if (p.kind === 'box') {
-        if (Math.abs(u) <= p.hu && Math.abs(v) <= p.hv) h = p.h;
-      } else if (p.kind === 'ramp') {
-        if (Math.abs(u) <= p.hu && Math.abs(v) <= p.hv) h = evalRampHeight(u, p.hu, p.h, p.smooth);
-      } else {
-        const a = u / p.rx;
-        const b = v / p.rz;
-        const r2 = a * a + b * b;
-        if (r2 < 1.6) {
-          const w = rockWobble(Math.atan2(b, a), p.ph);
-          const rho2 = r2 / (w * w);
-          if (rho2 < 1) h = p.h * rockProfile(Math.sqrt(rho2), p.flatExp ?? 0.6);
-        }
-      }
+      const h = this.primHeight(this.prims[i], x, z);
       if (h > best) best = h;
     }
     return best;

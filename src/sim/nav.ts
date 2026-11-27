@@ -1,0 +1,290 @@
+/**
+ * nav.ts — Pencarian jalan (A*) di grid 0.5 m yang dibangun dari Terrain yang sama dengan fisika.
+ *
+ *  - Sel terblokir = tapak dinding padat yang diperbesar radius badan (BODY_R) + sedikit margin.
+ *  - Antar-sel bertetangga tidak boleh beda tinggi > MAX_STEP (lebih tinggi = dinding/tebing).
+ *  - 8 arah tanpa memotong sudut; hasil diluruskan (string-pulling dengan cek garis pandang di grid),
+ *    jadi karakter berjalan lurus antar-tikungan, bukan zig-zag per sel.
+ * Deterministik: grid & urutan ekspansi tetap untuk input yang sama.
+ */
+import { Terrain } from './terrain';
+
+const CELL = 0.5;
+const MAX_STEP = 0.45;
+const SQRT2 = Math.SQRT2;
+/**
+ * Radius inflasi grid (< BODY_R 0.30): pintu 1.1 m tetap menyisakan ≥ 1 baris sel bebas.
+ * Badan yang menyerempet kusen tetap ditahan oleh tabrakan lingkaran BODY_R.
+ */
+export const NAV_R = 0.24;
+
+export interface NavBounds {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+export class NavGrid {
+  readonly nx: number;
+  readonly nz: number;
+  readonly x0: number;
+  readonly z0: number;
+  private blocked: Uint8Array;
+  private h: Float32Array;
+  /* buffer A* (dipakai ulang) */
+  private g: Float32Array;
+  private parent: Int32Array;
+  private stamp: Uint32Array;
+  private closed: Uint32Array;
+  private gen = 0;
+  private heap: Int32Array;
+  private heapF: Float32Array;
+  private heapN = 0;
+
+  constructor(terrain: Terrain, b: NavBounds, bodyR: number) {
+    this.x0 = b.x0;
+    this.z0 = b.z0;
+    this.nx = Math.ceil((b.x1 - b.x0) / CELL);
+    this.nz = Math.ceil((b.z1 - b.z0) / CELL);
+    const n = this.nx * this.nz;
+    this.blocked = new Uint8Array(n);
+    this.h = new Float32Array(n);
+    this.g = new Float32Array(n);
+    this.parent = new Int32Array(n);
+    this.stamp = new Uint32Array(n);
+    this.closed = new Uint32Array(n);
+    this.heap = new Int32Array(n);
+    this.heapF = new Float32Array(n);
+
+    // 1) tinggi lantai = maks per-primitif, dihitung hanya di sel dalam AABB primitif itu (sisanya tanah = 0)
+    for (const p of terrain.prims) {
+      // AABB ketat untuk kotak/tanjakan berotasi (lingkaran pembatas jalur panjang terlalu boros)
+      let ex = p.rad;
+      let ez = p.rad;
+      if (p.kind !== 'dome') {
+        const c = Math.abs(Math.cos(p.yaw));
+        const sn = Math.abs(Math.sin(p.yaw));
+        ex = p.hu * c + p.hv * sn + CELL;
+        ez = p.hu * sn + p.hv * c + CELL;
+      }
+      this.forCells(p.cx - ex, p.cz - ez, p.cx + ex, p.cz + ez, (i) => {
+        const cx = this.x0 + ((i % this.nx) + 0.5) * CELL;
+        const cz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL;
+        const h = terrain.primHeight(p, cx, cz);
+        if (h > this.h[i]) this.h[i] = h;
+      });
+    }
+
+    // 2) dinding padat diperbesar radius badan
+    const inflate = bodyR + 0.02;
+    for (const s of terrain.solids) {
+      const c = Math.cos(s.yaw);
+      const sn = Math.sin(s.yaw);
+      const hu = s.hu + inflate;
+      const hv = s.hv + inflate;
+      const ex = Math.abs(hu * c) + Math.abs(hv * sn);
+      const ez = Math.abs(hu * sn) + Math.abs(hv * c);
+      this.forCells(s.cx - ex, s.cz - ez, s.cx + ex, s.cz + ez, (i) => {
+        if (this.blocked[i]) return;
+        const px = this.x0 + ((i % this.nx) + 0.5) * CELL - s.cx;
+        const pz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL - s.cz;
+        const u = px * c - pz * sn;
+        const v = px * sn + pz * c;
+        // persegi panjang bersudut membulat (jarak ke kotak asli ≤ inflate)
+        const du = Math.max(0, Math.abs(u) - s.hu);
+        const dv = Math.max(0, Math.abs(v) - s.hv);
+        if (du * du + dv * dv <= inflate * inflate) this.blocked[i] = 1;
+      });
+    }
+  }
+
+  private forCells(ax: number, az: number, bx: number, bz: number, fn: (i: number) => void) {
+    const i0 = Math.max(0, Math.floor((ax - this.x0) / CELL));
+    const i1 = Math.min(this.nx - 1, Math.floor((bx - this.x0) / CELL));
+    const j0 = Math.max(0, Math.floor((az - this.z0) / CELL));
+    const j1 = Math.min(this.nz - 1, Math.floor((bz - this.z0) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * this.nx + i);
+  }
+
+  private cellOf(x: number, z: number) {
+    const i = Math.floor((x - this.x0) / CELL);
+    const j = Math.floor((z - this.z0) / CELL);
+    if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1;
+    return j * this.nx + i;
+  }
+  private center(c: number) {
+    return { x: this.x0 + ((c % this.nx) + 0.5) * CELL, z: this.z0 + (Math.floor(c / this.nx) + 0.5) * CELL };
+  }
+
+  /** Sel bebas terdekat (BFS terbatas) — untuk titik awal/tujuan yang mepet dinding. */
+  private nearestFree(c: number, maxR = 6) {
+    if (c < 0) return -1;
+    if (!this.blocked[c]) return c;
+    const ci = c % this.nx;
+    const cj = Math.floor(c / this.nx);
+    for (let r = 1; r <= maxR; r++) {
+      let best = -1;
+      let bestD = Infinity;
+      for (let dj = -r; dj <= r; dj++) {
+        for (let di = -r; di <= r; di++) {
+          if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+          const i = ci + di;
+          const j = cj + dj;
+          if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue;
+          const k = j * this.nx + i;
+          const d = di * di + dj * dj;
+          if (!this.blocked[k] && d < bestD) {
+            bestD = d;
+            best = k;
+          }
+        }
+      }
+      if (best >= 0) return best;
+    }
+    return -1;
+  }
+
+  private passable(a: number, b: number) {
+    return !this.blocked[b] && Math.abs(this.h[a] - this.h[b]) <= MAX_STEP;
+  }
+
+  /** Garis pandang di grid (supercover) antara dua titik dunia: semua sel yang dilewati bebas & landai. */
+  private lineClear(ax: number, az: number, bx: number, bz: number) {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    const steps = Math.max(1, Math.ceil(len / (CELL * 0.35)));
+    let prev = this.cellOf(ax, az);
+    if (prev < 0) return false;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const c = this.cellOf(ax + dx * t, az + dz * t);
+      if (c < 0) return false;
+      if (c !== prev) {
+        if (!this.passable(prev, c)) return false;
+        // langkah diagonal: dua sel sisi juga harus bebas (tidak menyerempet sudut)
+        const pi = prev % this.nx;
+        const ci = c % this.nx;
+        if (pi !== ci && Math.floor(prev / this.nx) !== Math.floor(c / this.nx)) {
+          const s1 = Math.floor(prev / this.nx) * this.nx + ci;
+          const s2 = Math.floor(c / this.nx) * this.nx + pi;
+          if (this.blocked[s1] || this.blocked[s2]) return false;
+        }
+        prev = c;
+      }
+    }
+    return true;
+  }
+
+  private push(c: number, f: number) {
+    let i = this.heapN++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.heapF[p] <= f) break;
+      this.heap[i] = this.heap[p];
+      this.heapF[i] = this.heapF[p];
+      i = p;
+    }
+    this.heap[i] = c;
+    this.heapF[i] = f;
+  }
+  private pop() {
+    const top = this.heap[0];
+    const lastC = this.heap[--this.heapN];
+    const lastF = this.heapF[this.heapN];
+    let i = 0;
+    for (;;) {
+      let m = 2 * i + 1;
+      if (m >= this.heapN) break;
+      if (m + 1 < this.heapN && this.heapF[m + 1] < this.heapF[m]) m++;
+      if (this.heapF[m] >= lastF) break;
+      this.heap[i] = this.heap[m];
+      this.heapF[i] = this.heapF[m];
+      i = m;
+    }
+    this.heap[i] = lastC;
+    this.heapF[i] = lastF;
+    return top;
+  }
+
+  /**
+   * Jalur dari (sx,sz) ke (tx,tz). Hasil: titik-titik belok (tanpa titik awal), titik terakhir = tujuan
+   * (atau titik bebas terdekat). null bila tidak terjangkau / di luar grid. maxNodes membatasi biaya.
+   */
+  findPath(sx: number, sz: number, tx: number, tz: number, maxNodes = 150000): Array<{ x: number; z: number }> | null {
+    const s = this.nearestFree(this.cellOf(sx, sz));
+    const t = this.nearestFree(this.cellOf(tx, tz));
+    if (s < 0 || t < 0) return null;
+    const goal = t === this.cellOf(tx, tz) ? { x: tx, z: tz } : this.center(t);
+    if (this.lineClear(sx, sz, goal.x, goal.z)) return [goal];
+
+    const gen = ++this.gen;
+    const nx = this.nx;
+    const ti = t % nx;
+    const tj = Math.floor(t / nx);
+    const heur = (c: number) => {
+      const dx = Math.abs((c % nx) - ti);
+      const dz = Math.abs(Math.floor(c / nx) - tj);
+      return (dx + dz + (SQRT2 - 2) * Math.min(dx, dz)) * 1.001;
+    };
+    this.heapN = 0;
+    this.g[s] = 0;
+    this.stamp[s] = gen;
+    this.parent[s] = -1;
+    this.push(s, heur(s));
+    let expanded = 0;
+    let found = false;
+    while (this.heapN > 0) {
+      const c = this.pop();
+      if (this.closed[c] === gen) continue;
+      this.closed[c] = gen;
+      if (c === t) {
+        found = true;
+        break;
+      }
+      if (++expanded > maxNodes) break;
+      const ci = c % nx;
+      const cj = Math.floor(c / nx);
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          if (di === 0 && dj === 0) continue;
+          const i = ci + di;
+          const j = cj + dj;
+          if (i < 0 || j < 0 || i >= nx || j >= this.nz) continue;
+          const k = j * nx + i;
+          if (this.closed[k] === gen || !this.passable(c, k)) continue;
+          if (di !== 0 && dj !== 0 && (this.blocked[cj * nx + i] || this.blocked[j * nx + ci])) continue;
+          const ng = this.g[c] + (di !== 0 && dj !== 0 ? SQRT2 : 1);
+          if (this.stamp[k] === gen && ng >= this.g[k]) continue;
+          this.stamp[k] = gen;
+          this.g[k] = ng;
+          this.parent[k] = c;
+          this.push(k, ng + heur(k));
+        }
+      }
+    }
+    if (!found) return null;
+
+    // rekonstruksi + pelurusan
+    const cells: number[] = [];
+    for (let c = t; c !== -1; c = this.parent[c]) cells.push(c);
+    cells.reverse();
+    const pts = cells.map((c) => this.center(c));
+    pts[pts.length - 1] = goal;
+    const out: Array<{ x: number; z: number }> = [];
+    let ax = sx;
+    let az = sz;
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !this.lineClear(ax, az, pts[j].x, pts[j].z)) j--;
+      out.push(pts[j]);
+      ax = pts[j].x;
+      az = pts[j].z;
+      i = j;
+    }
+    if (out.length === 0) out.push(goal);
+    return out;
+  }
+}
