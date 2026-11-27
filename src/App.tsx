@@ -587,7 +587,7 @@ export default function App() {
                           key={sp.id}
                           onClick={() => {
                             setPatrol(false);
-                            engRef.current?.teleportTo(sp.x, sp.z, sp.headingDeg);
+                            engRef.current?.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
                           }}
                           className="cursor-pointer truncate border border-[#262B36] bg-[#161922] px-2 py-1.5 text-left text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
                         >
@@ -849,6 +849,12 @@ export default function App() {
                     </div>
 
                     <ToggleRow label="Follow Character" value={s.follow} onChange={(v) => upd({ follow: v })} />
+                    {!s.follow && (
+                      <div className="border border-[#262B36] bg-[#161922] px-2 py-1.5 font-mono text-[10px] leading-relaxed text-[#8A92A6]">
+                        <span className="font-semibold text-[#C4CBD8]">SPECTATOR</span> · WASD terbang · SHIFT cepat · SPACE/E naik · Q turun ·
+                        RMB drag menoleh · scroll = kecepatan · tembus dinding
+                      </div>
+                    )}
 
                     <div className="flex h-[24px] items-center justify-between border border-[#262B36] bg-[#161922] px-2 text-[11px]">
                       <span className="text-[#B4BCCB]">Projection</span>

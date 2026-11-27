@@ -6,12 +6,8 @@
  *   2) visual = true  → juga membuat geometri, lalu digabung per-(layer, material) → sedikit draw call.
  * Karena layout deterministik, yang terlihat = yang ditabrak.
  *
- * Interior & cutaway:
- *   kit.room(id, ...) mendaftarkan tapak ruangan. Selama di dalam blok room(), geometri yang berada DI ATAS
- *   garis potong (lantai + ~1.15 m) masuk ke layer `cut:<id>` (atap, dinding atas, papan nama, kanopi).
- *   Kotak dinding yang melintasi garis potong dibelah dua otomatis. Saat karakter masuk ruangan,
- *   layer itu disembunyikan sehingga kamera bisa melihat isi ruangan dari atas (gaya The Sims).
- *   Perabot di dalam blok kit.furnish() tidak pernah dipotong.
+ * Interior: kit.room(id, ...) mendaftarkan tapak ruangan (lantai & plafon) untuk kamera & nama zona.
+ * Lantai 2: kit.slab() = lempeng melayang; kit.atLevel(y) = dinding/perabot bertumpu di level y.
  *
  * Semua koordinat memakai "frame lokal" (setFrame/withLocal): +z lokal = arah hadap fasad.
  */
@@ -76,8 +72,6 @@ export type MatKey =
   | 'water';
 
 const ONE = new THREE.Vector3(1, 1, 1);
-export const MAIN_LAYER = 'main';
-export const CUT_H = 1.15;
 
 interface Frame {
   x: number;
@@ -86,16 +80,19 @@ interface Frame {
   yaw: number;
 }
 
-/** Bukaan di dinding (pintu: y0 dekat lantai → dinding padat ikut dibuka; jendela: hanya visual). */
+/**
+ * Bukaan di dinding. Bukaan "pintu" (default: dasarnya ≤ 0.5 m di atas dasar dinding, atau door: true)
+ * ikut membuka dinding padat pada rentang tingginya; jendela tetap padat (ambang bawahnya menahan karakter).
+ */
 export interface Opening {
   x: number;
   w: number;
   y0: number;
   h: number;
+  door?: boolean;
 }
 
-export interface LayerMesh {
-  layer: string;
+export interface MatMesh {
   key: MatKey;
   mesh: THREE.Mesh;
 }
@@ -103,9 +100,9 @@ export interface LayerMesh {
 export class Kit {
   readonly terrain: Terrain;
   readonly visual: boolean;
-  private geos = new Map<string, THREE.BufferGeometry[]>();
-  private edges = new Map<string, number[]>();
-  private extras = new Map<string, THREE.Object3D[]>();
+  private geos = new Map<MatKey, THREE.BufferGeometry[]>();
+  private edgePos: number[] = [];
+  private extras: THREE.Object3D[] = [];
   private f: Frame = { x: 0, z: 0, y: 0, yaw: 0 };
   private stack: Frame[] = [];
   private frameM = new THREE.Matrix4();
@@ -113,12 +110,11 @@ export class Kit {
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
   private p = new THREE.Vector3();
-  private v = new THREE.Vector3();
 
-  /* cutaway */
+  /** ruangan aktif (dinding padat ditandai milik ruangan ini → kamera di dalam tidak terhalang) */
   private roomId: string | null = null;
-  private cutY: number | null = null;
-  private noCut = 0;
+  /** level dasar tabrakan untuk solid() (lantai 2, puncak bukit) */
+  private levelY = 0;
 
   constructor(terrain: Terrain, visual: boolean) {
     this.terrain = terrain;
@@ -129,6 +125,7 @@ export class Kit {
   setFrame(x: number, z: number, yaw: number) {
     this.stack.length = 0;
     this.f = { x, z, y: 0, yaw };
+    this.levelY = 0;
     this.syncFrame();
   }
   withLocal(lx: number, lz: number, ry: number, fn: () => void, ly = 0) {
@@ -151,63 +148,59 @@ export class Kit {
   get yaw() {
     return this.f.yaw;
   }
-  get y() {
-    return this.f.y;
-  }
   /** Tinggi tanah di titik lokal (untuk menaruh objek di atas bukit). */
   groundAt(lx: number, lz: number) {
     const w = this.toWorld(lx, lz);
-    return this.terrain.heightAt(w.x, w.z);
+    return this.terrain.heightAt(w.x, w.z, 0);
   }
 
-  /* ───────── ruangan & cutaway ───────── */
+  /* ───────── ruangan & level ───────── */
   /**
-   * Ruangan interior: tapak dalam (lx,lz,w,d) di frame lokal, lantai setinggi floorY.
-   * Semua dinding padat yang dibuat di dalam fn ditandai milik ruangan ini.
+   * Ruangan interior: tapak dalam (lx,lz,w,d) di frame lokal, lantai floorY, plafon ceilY.
+   * Dinding padat yang dibuat di dalam fn ditandai milik ruangan ini.
    */
-  room(id: string, lx: number, lz: number, w: number, d: number, floorY: number, fn: () => void, cutH = CUT_H) {
+  room(id: string, lx: number, lz: number, w: number, d: number, floorY: number, ceilY: number, fn: () => void) {
     const c = this.toWorld(lx, lz);
-    this.terrain.addRoom(id, c.x, c.z, w, d, this.f.yaw);
-    const prevRoom = this.roomId;
-    const prevCut = this.cutY;
+    this.terrain.addRoom(id, c.x, c.z, w, d, this.f.yaw, floorY, ceilY);
+    const prev = this.roomId;
     this.roomId = id;
-    this.cutY = this.f.y + floorY + cutH;
     fn();
-    this.roomId = prevRoom;
-    this.cutY = prevCut;
+    this.roomId = prev;
   }
-  /** Perabot interior: tidak pernah ikut disembunyikan cutaway. */
+  /** Semua solid() di dalam fn bertumpu di level y (lantai 2, puncak bukit). */
+  atLevel(y: number, fn: () => void) {
+    const prev = this.levelY;
+    this.levelY = y;
+    fn();
+    this.levelY = prev;
+  }
+  /** Pengelompokan perabot interior (semantik saja). */
   furnish(fn: () => void) {
-    this.noCut++;
     fn();
-    this.noCut--;
-  }
-  /** Dinding dalam (sekat) di dalam furnish(): tetap ikut cutaway seperti dinding luar. */
-  structural(fn: () => void) {
-    const n = this.noCut;
-    this.noCut = 0;
-    fn();
-    this.noCut = n;
-  }
-  private cutActive() {
-    return this.cutY !== null && this.noCut === 0 && this.roomId !== null;
-  }
-  private layerFor(worldYCenter: number) {
-    if (this.cutActive() && worldYCenter > this.cutY!) return `cut:${this.roomId}`;
-    return MAIN_LAYER;
   }
 
   /* ───────── fisika ───────── */
-  /** Dinding padat (tapak w × d di lokal, berpusat di lx,lz). h > 0 = menghalangi kamera. */
-  solid(lx: number, lz: number, w: number, d: number, ry = 0, h = 0) {
+  /**
+   * Dinding padat (tapak w × d di lokal, berpusat di lx,lz). h > 0 = puncak dinding (menghalangi kamera).
+   * yRange = rentang tinggi tabrakan [y0, y1] (default: dari level aktif setinggi h, minimal 2.7 m).
+   */
+  solid(lx: number, lz: number, w: number, d: number, ry = 0, h = 0, yRange?: [number, number]) {
     const c = this.toWorld(lx, lz);
-    this.terrain.addSolid(c.x, c.z, w, d, this.f.yaw + ry, h, this.roomId ?? undefined);
+    const y0 = yRange ? yRange[0] : this.levelY;
+    const y1 = yRange ? yRange[1] : Math.max(h, this.levelY + 2.7);
+    this.terrain.addSolid(c.x, c.z, w, d, this.f.yaw + ry, h, this.roomId ?? undefined, y0, y1);
   }
-  /** Lantai pijak setinggi h dari tanah (frame y diabaikan), sekaligus digambar dengan material mat. */
+  /** Lantai pijak setinggi h dari tanah, sekaligus digambar dengan material mat. */
   walk(mat: MatKey, lx: number, lz: number, w: number, d: number, h: number, tag: PrimBase['tag'] = 'deck', visual = true) {
     const c = this.toWorld(lx, lz);
     this.terrain.addBox(c.x, c.z, w, d, h, this.f.yaw, tag);
     if (visual) this.box(mat, lx, 0, lz, w, h, d);
+  }
+  /** Lempeng lantai melayang (lantai 2 / balkon): permukaan setinggi top, tebal t. */
+  slab(mat: MatKey, lx: number, lz: number, w: number, d: number, top: number, t = 0.16, tag: PrimBase['tag'] = 'floor') {
+    const c = this.toWorld(lx, lz);
+    this.terrain.addSlab(c.x, c.z, w, d, top, top - t, this.f.yaw, tag);
+    this.box(mat, lx, top - t, lz, w, t, d);
   }
   /** Bukit landai (bisa didaki): kubah berprofil (1−ρ²)² → kemiringan maks ≈ 0.77·h/r. */
   hill(lx: number, lz: number, rx: number, rz: number, h: number, ph: number) {
@@ -216,17 +209,9 @@ export class Kit {
   }
 
   /* ───────── geometri (no-op saat visual = false) ───────── */
-  /** Kotak dengan DASAR di y0 (bukan pusat). Di dalam ruangan, kotak yang melintasi garis potong dibelah. */
+  /** Kotak dengan DASAR di y0 (bukan pusat). */
   box(mat: MatKey, x: number, y0: number, z: number, w: number, h: number, d: number, ry = 0, edge = 25) {
     if (!this.visual) return;
-    if (this.cutActive()) {
-      const cut = this.cutY! - this.f.y;
-      if (y0 < cut - 0.02 && y0 + h > cut + 0.02) {
-        this.put(mat, new THREE.BoxGeometry(w, cut - y0, d), x, (y0 + cut) / 2, z, 0, ry, 0, edge);
-        this.put(mat, new THREE.BoxGeometry(w, y0 + h - cut, d), x, (cut + y0 + h) / 2, z, 0, ry, 0, edge);
-        return;
-      }
-    }
     this.put(mat, new THREE.BoxGeometry(w, h, d), x, y0 + h / 2, z, 0, ry, 0, edge);
   }
   /** Kotak berpusat di (x,y,z) dengan rotasi Euler XYZ. */
@@ -261,15 +246,41 @@ export class Kit {
   }
   /** Prisma segitiga (alas lebar `span`, tinggi `rise`) diekstrusi sepanjang `len`, berpusat di (x, y0, z). */
   prism(mat: MatKey, x: number, y0: number, z: number, span: number, rise: number, len: number, ry = 0) {
+    this.poly(mat, x, y0, z, [
+      [-span / 2, 0],
+      [span / 2, 0],
+      [0, rise],
+    ], len, ry);
+  }
+  /** Poligon (titik [x, y] di bidang lokal x-y) diekstrusi sepanjang `len` (sumbu z), berpusat di (x, y0, z). */
+  poly(mat: MatKey, x: number, y0: number, z: number, pts: Array<[number, number]>, len: number, ry = 0) {
     if (!this.visual) return;
     const s = new THREE.Shape();
-    s.moveTo(-span / 2, 0);
-    s.lineTo(span / 2, 0);
-    s.lineTo(0, rise);
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
     s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 1 });
     g.translate(0, 0, -len / 2);
     this.put(mat, g, x, y0, z, 0, ry, 0, 25);
+  }
+  /**
+   * Lempeng atap tebal t yang muka BAWAHNYA tepat melewati garis profil (ax,ay)→(bx,by) di bidang x-y lokal,
+   * memanjang `len` searah z dan berpusat di cz. Dipakai agar sambungan atap (bubungan/lipatan) presisi.
+   */
+  roofSpan(mat: MatKey, ax: number, ay: number, bx: number, by: number, cz: number, len: number, t = 0.12) {
+    if (!this.visual) return;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = Math.hypot(dx, dy);
+    const ang = Math.atan2(dy, dx);
+    // normal ke atas-luar dari garis profil
+    let nx = -dy / L;
+    let ny = dx / L;
+    if (ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    this.boxC(mat, (ax + bx) / 2 + (nx * t) / 2, (ay + by) / 2 + (ny * t) / 2, cz, L, t, len, 0, 0, ang);
   }
 
   /**
@@ -296,32 +307,75 @@ export class Kit {
   }
 
   /**
-   * Dinding sepanjang sumbu x lokal (x0→x1) di kedalaman z (pusat tebal t), dari y0 sampai y1,
-   * dengan bukaan. Bukaan yang dasarnya ≤ 0.5 m di atas y0 = pintu → dinding padat ikut terbuka.
-   * Dinding padat ditandai milik ruangan aktif dan menghalangi kamera setinggi y1.
+   * Dinding sepanjang sumbu x lokal (x0→x1) di kedalaman z (tebal t), dari y0 sampai y1, dengan bukaan.
+   * Dinding dipecah per segmen x, lalu per potongan vertikal di antara bukaan; tiap potongan = kotak visual
+   * + solid dengan rentang tinggi potongan itu. Hasilnya pintu lantai bawah tidak ikut membolongi lantai atas.
    */
   wallX(mat: MatKey, x0: number, x1: number, y0: number, y1: number, z: number, t: number, openings: Opening[] = [], solid = true) {
-    const ops = [...openings].sort((a, b) => a.x - b.x);
-    let cur = x0;
-    let solidFrom = x0;
-    const flushSolid = (to: number) => {
-      if (solid && to - solidFrom > 0.02) this.solid((solidFrom + to) / 2, z, to - solidFrom, t, 0, y1);
-    };
-    for (const o of ops) {
-      const l = Math.max(x0, o.x - o.w / 2);
-      const r = Math.min(x1, o.x + o.w / 2);
-      if (l > cur + 0.001) this.box(mat, (cur + l) / 2, y0, z, l - cur, y1 - y0, t);
-      const top = o.y0 + o.h;
-      if (top < y1 - 0.001) this.box(mat, (l + r) / 2, top, z, r - l, y1 - top, t);
-      if (o.y0 > y0 + 0.001) this.box(mat, (l + r) / 2, y0, z, r - l, o.y0 - y0, t);
-      if (o.y0 - y0 <= 0.5) {
-        flushSolid(l);
-        solidFrom = r;
-      }
-      cur = r;
+    const xs = new Set<number>([x0, x1]);
+    for (const o of openings) {
+      xs.add(Math.min(x1, Math.max(x0, o.x - o.w / 2)));
+      xs.add(Math.min(x1, Math.max(x0, o.x + o.w / 2)));
     }
-    if (x1 > cur + 0.001) this.box(mat, (cur + x1) / 2, y0, z, x1 - cur, y1 - y0, t);
-    flushSolid(x1);
+    const cuts = [...xs].sort((a, b) => a - b);
+    type Piece = { p0: number; p1: number; pass: boolean };
+    const piecesAt = (mid: number): Piece[] => {
+      const holes = openings
+        .filter((o) => Math.abs(mid - o.x) < o.w / 2)
+        .map((o) => ({ a: Math.max(y0, o.y0), b: Math.min(y1, o.y0 + o.h), door: o.door ?? o.y0 - y0 <= 0.5 }))
+        .sort((p, q) => p.a - q.a);
+      const out: Piece[] = [];
+      let cur = y0;
+      for (const hole of holes) {
+        if (hole.a > cur + 0.001) out.push({ p0: cur, p1: hole.a, pass: false });
+        // jendela: bukaan tetap padat untuk tabrakan, tidak digambar
+        if (!hole.door) out.push({ p0: hole.a, p1: hole.b, pass: true });
+        cur = Math.max(cur, hole.b);
+      }
+      if (y1 > cur + 0.001) out.push({ p0: cur, p1: y1, pass: false });
+      return out;
+    };
+    // gabungkan segmen bertetangga dengan struktur potongan sama (lebih sedikit solid/kotak)
+    let a = cuts[0];
+    let prevKey = '';
+    let prevPieces: Piece[] = [];
+    const flush = (from: number, to: number, pieces: Piece[]) => {
+      if (to - from < 0.001) return;
+      const cx = (from + to) / 2;
+      for (const pc of pieces) {
+        if (!pc.pass) this.box(mat, cx, pc.p0, z, to - from, pc.p1 - pc.p0, t);
+      }
+      if (!solid) return;
+      // solid: gabungkan potongan bersambung (jendela ikut padat)
+      let s0: number | null = null;
+      let s1 = 0;
+      for (const pc of pieces) {
+        if (s0 === null) {
+          s0 = pc.p0;
+          s1 = pc.p1;
+        } else if (Math.abs(pc.p0 - s1) < 0.001) s1 = pc.p1;
+        else {
+          this.solid(cx, z, to - from, t, 0, y1, [s0, s1]);
+          s0 = pc.p0;
+          s1 = pc.p1;
+        }
+      }
+      if (s0 !== null) this.solid(cx, z, to - from, t, 0, y1, [s0, s1]);
+    };
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const l = cuts[i];
+      const r = cuts[i + 1];
+      if (r - l < 0.001) continue;
+      const pieces = piecesAt((l + r) / 2);
+      const key = pieces.map((p) => `${p.p0.toFixed(3)}:${p.p1.toFixed(3)}:${p.pass}`).join('|');
+      if (key !== prevKey) {
+        flush(a, l, prevPieces);
+        a = l;
+        prevKey = key;
+        prevPieces = pieces;
+      }
+    }
+    flush(a, cuts[cuts.length - 1], prevPieces);
   }
   /** Dinding sepanjang sumbu z lokal (z0→z1) di posisi x. Bukaan memakai koordinat z (o.x = posisi z). */
   wallZ(mat: MatKey, z0: number, z1: number, y0: number, y1: number, x: number, t: number, openings: Opening[] = [], solid = true) {
@@ -371,25 +425,22 @@ export class Kit {
     this.box('trimDark', x, yc - h / 2 - 0.07, z + 0.03, w + 0.14, h + 0.14, 0.06);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMaterial(text, w / h, style));
     mesh.position.set(x, yc, z + 0.065);
-    this.addExtra(mesh, yc);
+    this.addExtra(mesh);
   }
   /** Poster/lukisan datar bertekstur (WANTED, peta, papan tulis) di bidang z menghadap +z lokal. */
   poster(kind: 'wanted' | 'map' | 'notice' | 'painting' | 'chalk', x: number, yc: number, z: number, w: number, h: number, seed = 0) {
     if (!this.visual) return;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), posterMaterial(kind, w / h, seed));
     mesh.position.set(x, yc, z + 0.012);
-    this.addExtra(mesh, yc);
+    this.addExtra(mesh);
   }
-  private addExtra(mesh: THREE.Mesh, yc: number) {
+  private addExtra(mesh: THREE.Mesh) {
     mesh.updateMatrix();
     mesh.matrix.premultiply(this.frameM);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.castShadow = false;
     mesh.receiveShadow = true;
-    const layer = this.layerFor(yc + this.f.y);
-    let list = this.extras.get(layer);
-    if (!list) this.extras.set(layer, (list = []));
-    list.push(mesh);
+    this.extras.push(mesh);
   }
 
   private put(mat: MatKey, g: THREE.BufferGeometry, x: number, y: number, z: number, rx: number, ry: number, rz: number, edge: number) {
@@ -398,66 +449,45 @@ export class Kit {
     this.p.set(x, y, z);
     this.m.compose(this.p, this.q, ONE).premultiply(this.frameM);
     g.applyMatrix4(this.m);
-    this.v.set(x, y, z).applyMatrix4(this.frameM);
-    const layer = this.layerFor(this.v.y);
     if (edge > 0) {
       const eg = new THREE.EdgesGeometry(g, edge);
       const a = eg.attributes.position.array;
-      let el = this.edges.get(layer);
-      if (!el) this.edges.set(layer, (el = []));
-      for (let i = 0; i < a.length; i++) el.push(a[i]);
+      for (let i = 0; i < a.length; i++) this.edgePos.push(a[i]);
       eg.dispose();
     }
     const ng = g.index ? g.toNonIndexed() : g;
     if (ng !== g) g.dispose();
     for (const k of Object.keys(ng.attributes)) if (k !== 'position' && k !== 'normal') ng.deleteAttribute(k);
     ng.clearGroups();
-    const key = `${layer}|${mat}`;
-    let list = this.geos.get(key);
-    if (!list) this.geos.set(key, (list = []));
+    let list = this.geos.get(mat);
+    if (!list) this.geos.set(mat, (list = []));
     list.push(ng);
   }
 
-  /**
-   * Gabungkan semua geometri per (layer, material). Layer selain 'main' ditaruh di grup anak sendiri
-   * (nama = id layer) supaya bisa disembunyikan saat cutaway.
-   */
+  /** Gabungkan semua geometri per material → satu mesh per material. */
   finish(group: THREE.Group, mats: Record<MatKey, THREE.Material>, edgeMat: THREE.LineBasicMaterial, noShadow: MatKey[] = []) {
-    const layerGroups = new Map<string, THREE.Group>();
-    const groupFor = (layer: string) => {
-      if (layer === MAIN_LAYER) return group;
-      let g = layerGroups.get(layer);
-      if (!g) {
-        g = new THREE.Group();
-        g.name = layer;
-        group.add(g);
-        layerGroups.set(layer, g);
-      }
-      return g;
-    };
-    const meshes: LayerMesh[] = [];
+    const meshes: MatMesh[] = [];
     for (const [k, list] of this.geos) {
-      const [layer, matKey] = k.split('|') as [string, MatKey];
       const merged = mergeGeometries(list, false);
       for (const g of list) g.dispose();
       if (!merged) continue;
       merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, mats[matKey]);
-      mesh.castShadow = !noShadow.includes(matKey);
+      const mesh = new THREE.Mesh(merged, mats[k]);
+      mesh.castShadow = !noShadow.includes(k);
       mesh.receiveShadow = true;
-      groupFor(layer).add(mesh);
-      meshes.push({ layer, key: matKey, mesh });
+      group.add(mesh);
+      meshes.push({ key: k, mesh });
     }
     this.geos.clear();
-    for (const [layer, pos] of this.edges) {
+    if (this.edgePos.length) {
       const eg = new THREE.BufferGeometry();
-      eg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      groupFor(layer).add(new THREE.LineSegments(eg, edgeMat));
+      eg.setAttribute('position', new THREE.Float32BufferAttribute(this.edgePos, 3));
+      group.add(new THREE.LineSegments(eg, edgeMat));
+      this.edgePos = [];
     }
-    this.edges.clear();
-    for (const [layer, list] of this.extras) for (const x of list) groupFor(layer).add(x);
-    this.extras.clear();
-    return { meshes, layerGroups };
+    for (const x of this.extras) group.add(x);
+    this.extras = [];
+    return meshes;
   }
 }
 

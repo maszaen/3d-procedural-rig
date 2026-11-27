@@ -2,6 +2,9 @@
  * dims.ts — Proporsi anatomi stickman 3D (meter): kepala bulat ikonik, badan kapsul padat berisi,
  *           tanpa pipa bahu/pinggul telanjang, kaki sejajar rapat (zero ngangkang), telapak huruf L tegas.
  *
+ * Proporsi kartun (revisi): badan pendek bahu bulat-lebar, kepala duduk langsung di atas badan (tanpa leher
+ * terlihat), pangkal lengan menempel di tepi atas bahu & batang lengan atas menyusur sisi badan.
+ *
  * Sistem koordinat LOKAL badan:
  *   +x = kiri karakter, +y = atas, +z = depan karakter.
  *   Origin x,z = titik tanah tepat di bawah pinggul; y = tinggi dunia (absolut).
@@ -17,14 +20,20 @@ export const DIM = {
   /** 0 = tumit rata dengan belakang tulang kering (tidak nonjol ke belakang) */
   heelBack: 0,
   hipHalf: 0.078,
-  torsoLen: 0.48,
-  torsoR: 0.145,
-  /** Lebar bahu > radius torso + lengan, supaya lengan yang menggantung tidak menembus badan */
-  shoulderHalf: 0.19,
-  shoulderDrop: 0.065,
-  upperArm: 0.31,
-  foreArm: 0.29,
-  neck: 0.025,
+  /** pinggul → pangkal atas badan (badan terlihat = tutup bawah + torsoLen + tutup atas pipih) */
+  torsoLen: 0.38,
+  /** jari-jari badan (sisi lurus tegak, sama atas & bawah) */
+  torsoR: 0.15,
+  /** kepipihan tutup atas badan: kecil = puncak datar dengan sudut membulat (seperti referensi) */
+  shoulderCapY: 0.25,
+  /** sudut bahu ┐: batang lengan turun tepat di luar tepi badan */
+  shoulderHalf: 0.172,
+  /** tinggi sudut bahu relatif pangkal atas badan (negatif = di atas): kuk bahu menyusur puncak tepi badan */
+  shoulderDrop: -0.011,
+  upperArm: 0.3,
+  foreArm: 0.28,
+  /** jarak pangkal atas badan → dasar kepala; kecil = kepala menutupi puncak bahu (tanpa leher terlihat) */
+  neck: 0.02,
   headR: 0.21,
   handR: 0.042,
   limbR: 0.028,

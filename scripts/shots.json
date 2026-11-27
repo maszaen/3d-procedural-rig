@@ -1,8 +1,6 @@
 [
- {"name":"g_fire_in","js":"e.teleportTo(-14.0,-31.5,-90); e.cam.setAngles(1.57, 1.0, 12)","wait":4000},
- {"name":"h_station","js":"e.teleportTo(82,-0.5,180); e.cam.setAngles(-1.0, 0.45, 34)","wait":4000},
- {"name":"i_ranch","js":"e.teleportTo(-108,0,-90); e.cam.setAngles(1.0, 0.55, 42)","wait":4000},
- {"name":"j_cave_in","js":"e.teleportTo(-56,-135,180); e.cam.setAngles(0.0, 1.1, 13)","wait":4000},
- {"name":"k_mine","js":"e.teleportTo(45,-139,180); e.cam.setAngles(0.4, 0.45, 20)","wait":4000},
- {"name":"l_night_plaza","js":"e.set({theme:'dark'}); e.teleportTo(0,-24,180); e.cam.setAngles(2.6, 0.45, 26)","wait":4000}
+ {"name":"v_front","js":"e.set({map:'arena'}); e.teleportTo(0,2,0); e.set({showGaitGizmos:false}); e.cam.setAngles(0, 0.06, 2.4, true)","wait":4000},
+ {"name":"v_close","js":"e.cam.setAngles(0, 0.02, 1.2, true)","wait":3000},
+ {"name":"x_threequarter","js":"e.cam.setAngles(0.7, 0.15, 2.4, true)","wait":3000},
+ {"name":"y_walk","js":"e.loco.moveTo(0,40,2.0); e.cam.setAngles(0.5, 0.1, 3.0, true)","wait":2500}
 ]

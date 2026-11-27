@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { DIM } from './dims';
 import { Terrain } from './terrain';
 import { Spring, Spring2, clamp, lerp, smoothstep, wrapAngle, frac, TAU } from './mathx';
-import type { NavGrid } from './nav';
+import type { NavSystem } from './nav';
 
 export const G = 9.81;
 
@@ -213,9 +213,10 @@ export class Locomotion {
 
   private tmpA = { y: 0, pitch: 0 };
   private colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
+  private clampTmp = new THREE.Vector2();
 
   /** grid pencarian jalan (opsional); bila ada, moveTo() otomatis memutari dinding */
-  nav: NavGrid | null = null;
+  nav: NavSystem | null = null;
   /** titik-titik belok jalur aktif (titik terakhir = tujuan) */
   path: Array<{ x: number; z: number }> | null = null;
   pathIdx = 0;
@@ -252,10 +253,11 @@ export class Locomotion {
       this.cmd = { mode: 'vel', vx: vx * k, vz: vz * k };
     }
   }
-  moveTo(x: number, z: number, speed: number, hold = false) {
+  /** y = level lantai tujuan (mis. dari klik lantai 2); tidak diisi = lantai yang sama / tanah. */
+  moveTo(x: number, z: number, speed: number, hold = false, y?: number) {
     // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
     if (this.terrain.solids.length) {
-      const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp);
+      const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp, y ?? this.groundS.value);
       x = col.x;
       z = col.z;
     }
@@ -263,7 +265,7 @@ export class Locomotion {
     this.path = null;
     this.pathIdx = 0;
     if (!hold && this.nav) {
-      const p = this.nav.findPath(this.x, this.z, x, z);
+      const p = this.nav.findPath(this.x, this.z, this.groundS.value, x, z, y);
       if (p && p.length > 0) {
         x = p[p.length - 1].x;
         z = p[p.length - 1].z;
@@ -288,7 +290,9 @@ export class Locomotion {
     this.faceYaw = yaw;
   }
 
-  reset(x: number, z: number, heading: number) {
+  /** y = level lantai tempat karakter ditaruh (lantai 2); default tanah. */
+  reset(x: number, z: number, heading: number, y = 0) {
+    this.terrain.refY = y;
     this.x = x;
     this.z = z;
     this.vx = this.vz = this.ax = this.az = 0;
@@ -354,6 +358,8 @@ export class Locomotion {
 
   step(dt: number) {
     this.time += dt;
+    // level acuan lantai & dinding = tinggi tumpuan kaki saat ini (lantai 1 vs lantai 2 di x,z yang sama)
+    this.terrain.refY = this.groundS.value;
     this.updateCommand();
     this.updateHeading(dt);
     this.updateDynamics(dt);
@@ -377,7 +383,13 @@ export class Locomotion {
       // Ikuti titik belok jalur: maju ke titik berikut saat sudah dekat (≤ 0.7 m), rem berdasar SISA PANJANG jalur
       const p = this.path;
       if (p) {
-        while (this.pathIdx < p.length - 1 && Math.hypot(p[this.pathIdx].x - this.x, p[this.pathIdx].z - this.z) < 0.7) this.pathIdx++;
+        // maju ke titik berikut bila sudah sangat dekat, atau dekat DAN garis ke titik berikutnya bebas (tidak memotong sudut/tangga)
+        while (this.pathIdx < p.length - 1) {
+          const d = Math.hypot(p[this.pathIdx].x - this.x, p[this.pathIdx].z - this.z);
+          const nx = p[this.pathIdx + 1];
+          if (d < 0.25 || (d < 0.7 && (!this.nav || this.nav.segmentClear(this.x, this.z, this.groundS.value, nx.x, nx.z)))) this.pathIdx++;
+          else break;
+        }
         if (this.pathIdx < p.length - 1) {
           const wp = p[this.pathIdx];
           const ax = wp.x - this.x;
@@ -627,7 +639,9 @@ export class Locomotion {
       this.vx = this.vz = 0;
     }
 
-    const h0 = this.terrain.heightAt(this.x, this.z);
+    // tinggi pijakan saat ini: bila titik pusat kebetulan di tepi anak tangga/lantai lain, pakai tumpuan kaki nyata
+    let h0 = this.terrain.heightAt(this.x, this.z);
+    if (Math.abs(h0 - this.groundS.value) > GAIT.maxClimb) h0 = this.groundS.value;
     const nx = this.x + this.vx * dt;
     const nz = this.z + this.vz * dt;
     const t = this.terrain;
@@ -1065,6 +1079,10 @@ export class Locomotion {
     }
     const lyaw =
       effBlend >= 0.999 ? predHeading : wrapAngle(leg.landYaw + wrapAngle(predHeading - leg.landYaw) * effBlend);
+    // jangan mendarat di atas tepi platform yang tidak terjangkau (dinding setinggi dada → dulu kaki "memanjat" lalu badan stuck)
+    const cl = this.clampLanding(lx, lz, predHipX, predHipZ, lyaw);
+    lx = cl.x;
+    lz = cl.y;
 
     leg.relLand.x = lx - predHipX;
     leg.relLand.z = lz - predHipZ;
@@ -1196,11 +1214,55 @@ export class Locomotion {
     leg.pitch = leg.plantedPitch - ph;
   }
 
+  /**
+   * Kaki tidak boleh mendarat di permukaan yang beda tingginya dari tumpuan saat ini > maxClimb
+   * (tepi platform terlalu tinggi = dinding, tepi terlalu rendah = jurang). Bila titik (lx,lz) tidak terjangkau,
+   * titik digeser mundur sepanjang garis badan→kaki sampai tepat sebelum tepi (dengan cek tumit & ujung telapak).
+   */
+  private clampLanding(lx: number, lz: number, bx: number, bz: number, yaw: number) {
+    const ref = this.groundS.value;
+    const ok = (x: number, z: number) => {
+      this.placeFoot(x, z, yaw, this.tmpA);
+      return Math.abs(this.tmpA.y - DIM.ankleH - ref) <= GAIT.maxClimb;
+    };
+    if (ok(lx, lz)) return this.clampTmp.set(lx, lz);
+    if (!ok(bx, bz)) {
+      // pangkal juga tidak terjangkau (mis. ujung telapak sudah di atas tepi): mundur menjauhi tepi sampai aman
+      // telapak menjorok ke arah hadap → mundur berlawanan arah hadap
+      const dx = Math.sin(yaw);
+      const dz = Math.cos(yaw);
+      let found = false;
+      for (let k = 0; k <= 8 && !found; k++) {
+        const px = this.x - dx * k * 0.08;
+        const pz = this.z - dz * k * 0.08;
+        if (ok(px, pz)) {
+          bx = px;
+          bz = pz;
+          found = true;
+        }
+      }
+      if (!found) return this.clampTmp.set(lx, lz);
+    }
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 9; i++) {
+      const m = (lo + hi) / 2;
+      if (ok(bx + (lx - bx) * m, bz + (lz - bz) * m)) lo = m;
+      else hi = m;
+    }
+    const len = Math.hypot(lx - bx, lz - bz);
+    const t = Math.max(0, lo - 0.03 / Math.max(len, 1e-3));
+    return this.clampTmp.set(bx + (lx - bx) * t, bz + (lz - bz) * t);
+  }
+
   private beginSettle(leg: Leg) {
     leg.mode = 'settle';
     leg.settleT = 0;
     const r = new THREE.Vector3();
     this.restAnkle(leg, r);
+    const cr = this.clampLanding(r.x, r.z, this.x, this.z, this.heading);
+    r.x = cr.x;
+    r.z = cr.y;
     leg.land.x = r.x;
     leg.land.z = r.z;
     leg.relLo.x = leg.lo.x - this.x;

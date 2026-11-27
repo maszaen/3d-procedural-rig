@@ -20,6 +20,8 @@ export interface TeleportSpot {
   x: number;
   z: number;
   headingDeg: number;
+  /** level lantai (lantai 2); default tanah */
+  y?: number;
 }
 
 export const TELEPORT_SPOTS: TeleportSpot[] = [
@@ -230,12 +232,14 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
     teleports: [
       { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
       { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
+      { id: 'saloon2', label: '▣ Saloon Lt. 2', x: -12.5, z: 13.2, headingDeg: 0, y: 3.46 },
       { id: 'sheriff', label: '▣ Sheriff + Penjara', x: 37.5, z: -10.2, headingDeg: 180 },
+      { id: 'sheriff2', label: '▣ Sheriff Lt. 2', x: 37.6, z: -12.5, headingDeg: 180, y: 3.5 },
       { id: 'store', label: '▣ General Store', x: -19.0, z: -9.8, headingDeg: 180 },
       { id: 'house', label: '▣ Rumah Keluarga', x: -14.8, z: -51.0, headingDeg: 180 },
       { id: 'school', label: '▣ Sekolah', x: -57.4, z: -41, headingDeg: -90 },
       { id: 'fire', label: '▣ Pos Pemadam', x: -13.5, z: -30.4, headingDeg: -90 },
-      { id: 'plaza', label: 'Alun-alun', x: 0, z: -24.5, headingDeg: 180 },
+      { id: 'park', label: 'Taman Kota', x: -45, z: -69.5, headingDeg: 180 },
       { id: 'hall', label: 'Balai Kota', x: 8.4, z: -29.2, headingDeg: 90 },
       { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
       { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
@@ -270,8 +274,6 @@ export interface World {
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
-  /** Cutaway: sembunyikan atap & dinding atas ruangan id (null = semua tampil). */
-  setRoom: (id: string | null) => void;
   /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;
 }
@@ -458,7 +460,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, setRoom: () => {}, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
 }
 
 /* ═════════════════════════ KOTA FRONTIER (Blackwater-style) ═════════════════════════ */
@@ -662,21 +664,13 @@ function createTownWorld(scene: THREE.Scene): World {
   }
 
   const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];
-  const { meshes, layerGroups } = kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar']);
-  for (const { key, mesh, layer } of meshes) {
-    // layer cutaway (atap, dinding atas) tidak dijadikan target klik agar klik jatuh ke lantai dalam
-    if (!notClickable.includes(key) && layer === 'main') walkables.push(mesh);
+  for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
+    if (!notClickable.includes(key)) walkables.push(mesh);
   }
 
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
 
-  let activeRoom: string | null = null;
-  const setRoom = (id: string | null) => {
-    if (id === activeRoom) return;
-    activeRoom = id;
-    for (const [layer, g] of layerGroups) g.visible = layer !== `cut:${id}`;
-  };
 
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
     if (theme === 'dark') {
@@ -718,5 +712,5 @@ function createTownWorld(scene: THREE.Scene): World {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, setRoom, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
 }

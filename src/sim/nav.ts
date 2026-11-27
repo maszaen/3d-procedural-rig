@@ -7,7 +7,7 @@
  *    jadi karakter berjalan lurus antar-tikungan, bukan zig-zag per sel.
  * Deterministik: grid & urutan ekspansi tetap untuk input yang sama.
  */
-import { Terrain } from './terrain';
+import { Terrain, Room } from './terrain';
 
 const CELL = 0.5;
 const MAX_STEP = 0.45;
@@ -42,7 +42,8 @@ export class NavGrid {
   private heapF: Float32Array;
   private heapN = 0;
 
-  constructor(terrain: Terrain, b: NavBounds, bodyR: number) {
+  /** refY = level grid (0 = tanah; lantai 2 = tinggi lantainya) */
+  constructor(terrain: Terrain, b: NavBounds, bodyR: number, refY = 0) {
     this.x0 = b.x0;
     this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / CELL);
@@ -71,7 +72,7 @@ export class NavGrid {
       this.forCells(p.cx - ex, p.cz - ez, p.cx + ex, p.cz + ez, (i) => {
         const cx = this.x0 + ((i % this.nx) + 0.5) * CELL;
         const cz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL;
-        const h = terrain.primHeight(p, cx, cz);
+        const h = terrain.primHeight(p, cx, cz, refY);
         if (h > this.h[i]) this.h[i] = h;
       });
     }
@@ -86,7 +87,7 @@ export class NavGrid {
       const ex = Math.abs(hu * c) + Math.abs(hv * sn);
       const ez = Math.abs(hu * sn) + Math.abs(hv * c);
       this.forCells(s.cx - ex, s.cz - ez, s.cx + ex, s.cz + ez, (i) => {
-        if (this.blocked[i]) return;
+        if (this.blocked[i] || !terrain.solidActive(s, this.h[i])) return;
         const px = this.x0 + ((i % this.nx) + 0.5) * CELL - s.cx;
         const pz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL - s.cz;
         const u = px * c - pz * sn;
@@ -150,7 +151,7 @@ export class NavGrid {
   }
 
   /** Garis pandang di grid (supercover) antara dua titik dunia: semua sel yang dilewati bebas & landai. */
-  private lineClear(ax: number, az: number, bx: number, bz: number) {
+  lineClear(ax: number, az: number, bx: number, bz: number) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.hypot(dx, dz);
@@ -285,6 +286,88 @@ export class NavGrid {
       i = j;
     }
     if (out.length === 0) out.push(goal);
+    return out;
+  }
+}
+
+/**
+ * Pencarian jalan antar-lantai: satu grid tanah + satu grid kecil per lantai atas.
+ * Lantai dihubungkan di anak tangga pertama (Terrain.links), yang bisa dicapai dari kedua grid.
+ */
+export class NavSystem {
+  readonly ground: NavGrid;
+  readonly levels: Array<{ room: Room; grid: NavGrid; link: { x: number; z: number }; b: NavBounds }> = [];
+  private terrain: Terrain;
+
+  constructor(terrain: Terrain, bounds: NavBounds, bodyR: number) {
+    this.terrain = terrain;
+    this.ground = new NavGrid(terrain, bounds, bodyR, 0);
+    for (const l of terrain.links) {
+      const room = terrain.rooms.find((r) => r.id === l.upper);
+      if (!room) continue;
+      const c = Math.abs(Math.cos(room.yaw));
+      const s = Math.abs(Math.sin(room.yaw));
+      const ex = room.hu * c + room.hv * s + 4;
+      const ez = room.hu * s + room.hv * c + 4;
+      const b = { x0: room.cx - ex, z0: room.cz - ez, x1: room.cx + ex, z1: room.cz + ez };
+      this.levels.push({ room, grid: new NavGrid(terrain, b, bodyR, room.floor), link: { x: l.x, z: l.z }, b });
+    }
+  }
+
+  /** Garis lurus (x,z)→(bx,bz) di level y bebas dinding & tanpa beda tinggi curam (untuk memotong titik belok). */
+  segmentClear(x: number, z: number, y: number, bx: number, bz: number) {
+    const l = this.levelOf(x, z, y);
+    return (l < 0 ? this.ground : this.levels[l].grid).lineClear(x, z, bx, bz);
+  }
+
+  /** Indeks lantai atas yang memuat titik (termasuk balkon di sekitarnya), atau −1 = tanah. */
+  levelOf(x: number, z: number, y: number) {
+    for (let i = 0; i < this.levels.length; i++) {
+      const L = this.levels[i];
+      if (Math.abs(y - L.room.floor) > 0.9) continue;
+      if (x < L.b.x0 || x > L.b.x1 || z < L.b.z0 || z > L.b.z1) continue;
+      if (this.terrain.heightAt(x, z, L.room.floor) > L.room.floor - 0.7) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * Jalur (sx,sz,sy) → (tx,tz,ty). ty tidak diisi = tetap di lantai yang sama bila tujuan berada di wilayah
+   * lantai itu, selain itu di tanah. Hasil: titik belok (tanpa titik awal), titik terakhir = tujuan.
+   */
+  findPath(sx: number, sz: number, sy: number, tx: number, tz: number, ty?: number) {
+    const ls = this.levelOf(sx, sz, sy);
+    let lt: number;
+    if (ty === undefined) lt = ls >= 0 && this.levelOf(tx, tz, sy) === ls ? ls : -1;
+    else lt = this.levelOf(tx, tz, ty);
+    const gridOf = (i: number) => (i < 0 ? this.ground : this.levels[i].grid);
+    if (ls === lt) return gridOf(ls).findPath(sx, sz, tx, tz);
+    const out: Array<{ x: number; z: number }> = [];
+    let cx = sx;
+    let cz = sz;
+    // turun dari lantai atas asal ke anak tangga pertamanya
+    if (ls >= 0) {
+      const L = this.levels[ls];
+      const p = L.grid.findPath(cx, cz, L.link.x, L.link.z);
+      if (!p) return null;
+      out.push(...p);
+      cx = L.link.x;
+      cz = L.link.z;
+    }
+    if (lt < 0) {
+      const p = this.ground.findPath(cx, cz, tx, tz);
+      if (!p) return null;
+      out.push(...p);
+      return out;
+    }
+    // naik: tanah → anak tangga pertama lantai tujuan → tujuan di lantai atas
+    const L = this.levels[lt];
+    const p1 = this.ground.findPath(cx, cz, L.link.x, L.link.z);
+    if (!p1) return null;
+    out.push(...p1);
+    const p2 = L.grid.findPath(L.link.x, L.link.z, tx, tz);
+    if (!p2) return null;
+    out.push(...p2);
     return out;
   }
 }

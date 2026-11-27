@@ -37,6 +37,12 @@ export interface BoxPrim extends PrimBase {
   hu: number; // setengah panjang sumbu lokal u
   hv: number; // setengah panjang sumbu lokal v
   h: number; // tinggi puncak (dasar di y = 0)
+  /**
+   * Dasar lempeng melayang (lantai 2, balkon). Bila diisi, lempeng ini hanya dihitung sebagai lantai
+   * oleh karakter yang sudah berada di dekat ketinggiannya (refY ≥ h − LEVEL_TOL); yang berjalan di bawahnya
+   * tetap memijak lantai bawah.
+   */
+  y0?: number;
 }
 
 export interface RampPrim extends PrimBase {
@@ -89,9 +95,12 @@ export interface Solid {
   h: number;
   /** id ruangan pemilik dinding: saat karakter di dalam ruangan ini, dindingnya tidak menghalangi kamera */
   room?: string;
+  /** rentang tinggi tabrakan [y0, y1]: karakter hanya tertahan bila level kakinya berada di rentang ini */
+  y0: number;
+  y1: number;
 }
 
-/** Ruangan interior (tapak dalam). Saat karakter di dalamnya, atap & dinding atas disembunyikan (cutaway). */
+/** Ruangan interior (tapak dalam + lantai & plafon). Kamera dibatasi tetap di dalam kotak ini. */
 export interface Room {
   id: string;
   cx: number;
@@ -99,7 +108,12 @@ export interface Room {
   yaw: number;
   hu: number;
   hv: number;
+  floor: number;
+  ceil: number;
 }
+
+/** Toleransi naik ke lempeng melayang: anak tangga teratas → lantai 2 (≤ 0.6 m). */
+export const LEVEL_TOL = 0.6;
 
 export interface CollideResult {
   x: number;
@@ -114,27 +128,64 @@ export class Terrain {
   prims: Prim[] = [];
   solids: Solid[] = [];
   rooms: Room[] = [];
+  /** penghubung antar-lantai: anak tangga pertama menuju ruangan atas `upper` */
+  links: Array<{ upper: string; x: number; z: number }> = [];
+  /**
+   * Level acuan (tinggi kaki karakter yang sedang disimulasikan). Locomotion mengisinya tiap tick;
+   * heightAt/collideCircle memakainya untuk memilih lantai & dinding di level yang benar.
+   */
+  refY = 0;
 
-  addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0, room?: string) {
-    this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h, room });
+  /** y0..y1 = rentang tinggi tabrakan; default dari y0 setinggi h atau 2.7 m (perabot/tiang). */
+  addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0, room?: string, y0 = 0, y1?: number) {
+    this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h, room, y0, y1: y1 ?? Math.max(h, y0 + 2.7) });
     return this;
   }
 
-  addRoom(id: string, cx: number, cz: number, w: number, d: number, yaw = 0) {
-    this.rooms.push({ id, cx, cz, yaw, hu: w / 2, hv: d / 2 });
+  addRoom(id: string, cx: number, cz: number, w: number, d: number, yaw: number, floor: number, ceil: number) {
+    this.rooms.push({ id, cx, cz, yaw, hu: w / 2, hv: d / 2, floor, ceil });
     return this;
   }
 
-  /** id ruangan yang memuat titik (x,z), atau null bila di luar ruangan. */
-  roomAt(x: number, z: number): string | null {
+  /** Ruangan yang memuat titik (x, z) pada level kaki y, atau null bila di luar ruangan. */
+  roomInfoAt(x: number, z: number, y = this.refY): Room | null {
+    let best: Room | null = null;
     for (const r of this.rooms) {
+      if (y < r.floor - LEVEL_TOL || y > r.ceil) continue;
       const dx = x - r.cx;
       const dz = z - r.cz;
       const c = Math.cos(r.yaw);
       const s = Math.sin(r.yaw);
-      if (Math.abs(dx * c - dz * s) <= r.hu && Math.abs(dx * s + dz * c) <= r.hv) return r.id;
+      if (Math.abs(dx * c - dz * s) <= r.hu && Math.abs(dx * s + dz * c) <= r.hv && (!best || r.floor > best.floor)) best = r;
     }
-    return null;
+    return best;
+  }
+  roomAt(x: number, z: number, y = this.refY): string | null {
+    return this.roomInfoAt(x, z, y)?.id ?? null;
+  }
+
+  /** Jarak sinar (dari dalam ruangan) sampai keluar kotak ruangan [tapak × lantai..plafon]. */
+  roomExit(r: Room, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) {
+    const c = Math.cos(r.yaw);
+    const s = Math.sin(r.yaw);
+    const rx = ox - r.cx;
+    const rz = oz - r.cz;
+    const axes: Array<[number, number, number, number]> = [
+      [rx * c - rz * s, dx * c - dz * s, -r.hu, r.hu],
+      [oy, dy, r.floor, r.ceil],
+      [rx * s + rz * c, dx * s + dz * c, -r.hv, r.hv],
+    ];
+    let t = Infinity;
+    for (const [o, d, lo, hi] of axes) {
+      if (d > 1e-9) t = Math.min(t, (hi - o) / d);
+      else if (d < -1e-9) t = Math.min(t, (lo - o) / d);
+    }
+    return Math.max(0, t);
+  }
+
+  /** Apakah dinding padat s menahan karakter yang kakinya di ketinggian y. */
+  solidActive(s: Solid, y: number) {
+    return !(y + 0.5 < s.y0 || y > s.y1 - 0.25);
   }
 
   /**
@@ -159,7 +210,7 @@ export class Terrain {
       let t1 = best;
       const slabs: Array<[number, number, number, number]> = [
         [ou, du, -s.hu, s.hu],
-        [oy, dy, 0, s.h],
+        [oy, dy, s.y0, s.h],
         [ov, dv, -s.hv, s.hv],
       ];
       let miss = false;
@@ -190,7 +241,7 @@ export class Terrain {
    * Dorong lingkaran (x,z,r) keluar dari semua dinding padat. 3 iterasi cukup untuk sudut dalam
    * (dua dinding bertemu). Deterministik: urutan solid tetap.
    */
-  collideCircle(x: number, z: number, r: number, out: CollideResult = { x: 0, z: 0, nx: 0, nz: 0, hit: false }) {
+  collideCircle(x: number, z: number, r: number, out: CollideResult = { x: 0, z: 0, nx: 0, nz: 0, hit: false }, y = this.refY) {
     let px = x;
     let pz = z;
     let hit = false;
@@ -198,6 +249,7 @@ export class Terrain {
       let moved = false;
       for (let i = 0; i < this.solids.length; i++) {
         const s = this.solids[i];
+        if (!this.solidActive(s, y)) continue;
         const dx = px - s.cx;
         const dz = pz - s.cz;
         const lim = s.rad + r;
@@ -263,6 +315,11 @@ export class Terrain {
     return this.add({ kind: 'box', cx, cz, yaw, hu: w / 2, hv: d / 2, h, rad: Math.hypot(w, d) / 2, tag });
   }
 
+  /** Lempeng melayang (lantai atas / balkon) dengan permukaan setinggi top dan dasar bottom. */
+  addSlab(cx: number, cz: number, w: number, d: number, top: number, bottom: number, yaw = 0, tag?: PrimBase['tag']) {
+    return this.add({ kind: 'box', cx, cz, yaw, hu: w / 2, hv: d / 2, h: top, y0: bottom, rad: Math.hypot(w, d) / 2, tag });
+  }
+
   addRamp(cx: number, cz: number, len: number, width: number, h: number, yaw = 0, smooth = true) {
     return this.add({
       kind: 'ramp',
@@ -306,8 +363,9 @@ export class Terrain {
     return this;
   }
 
-  /** Tinggi satu primitif di (x,z) (0 bila di luar tapaknya). */
-  primHeight(p: Prim, x: number, z: number): number {
+  /** Tinggi satu primitif di (x,z) (0 bila di luar tapaknya, atau lempeng melayang di atas level refY). */
+  primHeight(p: Prim, x: number, z: number, refY = this.refY): number {
+    if (p.kind === 'box' && p.y0 !== undefined && refY < p.h - LEVEL_TOL) return 0;
     const dx = x - p.cx;
     const dz = z - p.cz;
     if (dx * dx + dz * dz > p.rad * p.rad) return 0;
@@ -327,10 +385,10 @@ export class Terrain {
   }
 
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
-  heightAt(x: number, z: number): number {
+  heightAt(x: number, z: number, refY = this.refY): number {
     let best = 0;
     for (let i = 0; i < this.prims.length; i++) {
-      const h = this.primHeight(this.prims[i], x, z);
+      const h = this.primHeight(this.prims[i], x, z, refY);
       if (h > best) best = h;
     }
     return best;

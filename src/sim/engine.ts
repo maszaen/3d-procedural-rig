@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { Terrain } from './terrain';
 import { Locomotion, V_WALK_MAX } from './locomotion';
 import { NAV_R } from './nav';
-import { NavGrid } from './nav';
+import { NavSystem } from './nav';
 import { Rig } from './rig';
 import { StickmanView } from './view';
 import { Director, Step, PRESET_FILM_SCENES } from './director';
@@ -180,7 +180,7 @@ export class Engine {
     this.terrain = buildTerrain(this.settings.map);
     this.world = createWorld(this.scene, this.terrain, this.settings.map);
     this.loco = new Locomotion(this.terrain);
-    this.loco.nav = new NavGrid(this.terrain, MAP_INFO[this.settings.map].nav, NAV_R);
+    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[this.settings.map].nav, NAV_R);
     const sp0 = MAP_INFO[this.settings.map].spawn;
     this.loco.reset(sp0.x, sp0.z, (sp0.headingDeg * Math.PI) / 180);
     this.rig = new Rig(this.loco);
@@ -191,7 +191,14 @@ export class Engine {
     this.director.speed = this.settings.speed;
 
     this.post = new PostFX(r, this.scene, this.cam.camera, 2, 2);
-    this.cam.occluder = (o, d, maxT) => this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT, this.room);
+    // Kamera: di luar = jangan tembus bangunan; di dalam ruangan = tetap di dalam kotak ruangan (dinding + plafon)
+    this.cam.occluder = (o, d, maxT) => {
+      // dinding sekat ruangan sendiri tetap menghalangi (kamera tidak boleh tembus ke kamar sebelah)
+      let free = this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT);
+      const info = this.room ? this.terrain.rooms.find((r) => r.id === this.room) : undefined;
+      if (info) free = Math.min(free, this.terrain.roomExit(info, o.x, o.y, o.z, d.x, d.y, d.z));
+      return free;
+    };
     this.cam.yaw = 0;
     this.applyTheme(this.settings.theme);
     this.applyAll();
@@ -215,7 +222,7 @@ export class Engine {
     this.world.dispose(this.scene);
     this.terrain = buildTerrain(map);
     this.loco.terrain = this.terrain;
-    this.loco.nav = new NavGrid(this.terrain, MAP_INFO[map].nav, NAV_R);
+    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[map].nav, NAV_R);
     this.world = createWorld(this.scene, this.terrain, map);
     this.room = null;
     this.applyTheme(this.settings.theme);
@@ -365,9 +372,9 @@ export class Engine {
     };
   }
 
-  teleportTo(x: number, z: number, headingDeg: number) {
+  teleportTo(x: number, z: number, headingDeg: number, y = 0) {
     this.director.cancel();
-    this.loco.reset(x, z, (headingDeg * Math.PI) / 180);
+    this.loco.reset(x, z, (headingDeg * Math.PI) / 180, y);
     this.world.targetMarker.visible = false;
   }
 
@@ -415,6 +422,11 @@ export class Engine {
       const onForm = tag === 'INPUT';
       const k = e.key.toLowerCase();
       if (e.key === 'Shift') this.keys.add('shift');
+      // spectator: Space / E naik, Q turun (Space jangan menggulir halaman / menekan tombol yang sedang fokus)
+      if (!this.cam.follow && (k === ' ' || k === 'e' || k === 'q')) {
+        this.keys.add(k === ' ' ? 'space' : k);
+        if (k === ' ') e.preventDefault();
+      }
       if (k.length === 1 && 'wasd'.includes(k)) this.keys.add(k);
       else if (!onForm && k === 'arrowup') this.keys.add('w');
       else if (!onForm && k === 'arrowdown') this.keys.add('s');
@@ -424,6 +436,7 @@ export class Engine {
     const ku = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (e.key === 'Shift') this.keys.delete('shift');
+      if (k === ' ') this.keys.delete('space');
       this.keys.delete(k);
       if (k === 'arrowup') this.keys.delete('w');
       if (k === 'arrowdown') this.keys.delete('s');
@@ -504,7 +517,7 @@ export class Engine {
               if (this.onWaypointAdded) this.onWaypointAdded(tx, tz);
             } else if (this.settings.clickFloorMode === 'move') {
               this.director.cancel();
-              this.loco.moveTo(tx, tz, this.settings.speed);
+              this.loco.moveTo(tx, tz, this.settings.speed, false, pt.y);
             }
           }
         }
@@ -592,6 +605,23 @@ export class Engine {
     if (this.keys.has('s')) f -= 1;
     if (this.keys.has('d')) rgt += 1;
     if (this.keys.has('a')) rgt -= 1;
+
+    // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter. Karakter tetap bisa diklik-pindah.
+    if (!this.cam.follow) {
+      let u = 0;
+      if (this.keys.has('space') || this.keys.has('e')) u += 1;
+      if (this.keys.has('q')) u -= 1;
+      this.cam.flyInput = { f, r: rgt, u };
+      this.cam.flyFast = this.keys.has('shift');
+      if (this.manualMove) {
+        this.manualMove = false;
+        this.loco.stopCommand();
+      }
+      f = rgt = 0;
+    } else {
+      this.cam.flyInput = { f: 0, r: 0, u: 0 };
+    }
+
     if (f !== 0 || rgt !== 0) {
       this.director.cancel();
       const fw = this.cam.groundForward(this.tmp2);
@@ -641,11 +671,10 @@ export class Engine {
     }
     if (n === 24) this.acc = 0;
 
-    const room = this.terrain.roomAt(this.loco.x, this.loco.z);
-    if (room !== this.room) {
-      this.room = room;
-      this.world.setRoom(room);
-    }
+    this.room = this.terrain.roomAt(this.loco.x, this.loco.z, this.loco.groundS.value);
+    // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon
+    this.cam.pitchLimit = this.room ? 0.42 : Infinity;
+    this.cam.allowLift = !this.room;
 
     const interaction = this.dragging ? 'drag' : this.hoveringBody ? 'hover' : 'idle';
     this.view.apply(this.loco, this.rig, interaction);

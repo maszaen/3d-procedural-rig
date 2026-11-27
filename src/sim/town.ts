@@ -13,9 +13,24 @@
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, rowboat, steamboat, tree } from './props';
-import { Inner, shell, ShellOpts, furnishSaloon, furnishSheriff, furnishStore, furnishHouse } from './interiors';
+import {
+  Inner,
+  HoleRect,
+  shell,
+  upperFloor,
+  ShellOpts,
+  furnishSaloon,
+  furnishSaloonUpper,
+  furnishSheriff,
+  furnishSheriffUpper,
+  furnishStore,
+  furnishHouse,
+  SALOON_U,
+  SHERIFF_U,
+} from './interiors';
 import {
   buildPlaza,
+  buildPark,
   buildTownHall,
   buildFirehouse,
   buildSchool,
@@ -29,6 +44,7 @@ import {
   EXTRA_ROADS,
   CLEAR_ZONES,
   PLAZA,
+  PARK,
   STATION_X,
   TRACK_X,
   CREEK,
@@ -307,6 +323,7 @@ export function buildTown(kit: Kit) {
   /* ═════════ DISTRIK BARU ═════════ */
   buildHills(kit);
   buildPlaza(kit);
+  buildPark(kit);
   buildTownHall(kit);
   buildFirehouse(kit);
   buildSchool(kit);
@@ -359,14 +376,22 @@ export function buildTown(kit: Kit) {
 
 /* ───────────────────────── BANGUNAN ───────────────────────── */
 
-const FURNISH: Record<InteriorKind, (kit: Kit, r: Inner) => void> = {
-  saloon: furnishSaloon,
-  sheriff: furnishSheriff,
-  store: furnishStore,
+const INSIDE: Record<InteriorKind, Inside> = {
+  saloon: {
+    id: 'saloon',
+    furnish: furnishSaloon,
+    upper: { id: 'saloon2', U: SALOON_U, hole: { x0: -3.3, x1: 1.2, z0: -8.8, z1: -7.8 }, open: 'x0', furnish: furnishSaloonUpper },
+  },
+  sheriff: {
+    id: 'sheriff',
+    furnish: furnishSheriff,
+    upper: { id: 'sheriff2', U: SHERIFF_U, hole: { x0: 2.8, x1: 3.8, z0: -5.7, z1: -1.2 }, open: 'z0', furnish: furnishSheriffUpper },
+  },
+  store: { id: 'store', furnish: furnishStore },
 };
 
 function buildShop(kit: Kit, sh: ShopSpec, depth: number) {
-  const inside = sh.interior ? { id: sh.interior, furnish: FURNISH[sh.interior] } : undefined;
+  const inside = sh.interior ? INSIDE[sh.interior] : undefined;
   if (sh.kind === 'hotel') hotel(kit, sh.w, depth, sh.wall, sh.sign, inside);
   else if (sh.kind === 'brick') brickShop(kit, sh.w, depth, sh.sign, inside);
   else falseFront(kit, sh.w, depth, sh.kind === 'false2' ? 2 : 1, sh.wall, sh.sign, inside);
@@ -375,6 +400,8 @@ function buildShop(kit: Kit, sh: ShopSpec, depth: number) {
 interface Inside {
   id: string;
   furnish: (kit: Kit, r: Inner) => void;
+  /** lantai 2 (bisa dinaiki lewat tangga di dalam) */
+  upper?: { id: string; U: number; hole: HoleRect; open: 'x0' | 'x1' | 'z0' | 'z1'; furnish: (kit: Kit, r: Inner, wallTop: number) => void };
 }
 
 /** Ruko false-front: fasad papan tinggi menutupi atap pelana di belakangnya. */
@@ -456,6 +483,10 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
   const nWin = Math.floor((w - 3) / 4.4) * 2;
   const winXs: number[] = [];
   for (let i = 0; i < nWin; i++) winXs.push((i % 2 === 0 ? -1 : 1) * (2.1 + Math.floor(i / 2) * 2.2));
+  const up = inside?.upper;
+  const UY = up ? up.U : 3.45;
+  const n2 = Math.max(3, Math.floor(w / 2.4));
+  const upX = (i: number) => (i - (n2 - 1) / 2) * (w / n2);
   const exterior = () => {
     kit.box('roofTin', 0, bodyH, -d / 2, w - 0.3, 0.12, d - 0.4);
     kit.prism(wall, 0, bodyH + 1.1, -0.1, w * 0.42, 0.9, 0.3);
@@ -467,17 +498,23 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
     kit.door(0, F, Z0, 1.8, 2.55, true, !!inside);
     for (const x of winXs) kit.win(x, F + 0.8, Z0, 1.3, 1.7);
     // lantai atas: pintu balkon + jendela
-    const n2 = Math.max(3, Math.floor(w / 2.4));
     for (let i = 0; i < n2; i++) {
-      const x = (i - (n2 - 1) / 2) * (w / n2);
-      if (i % 2 === 0) kit.door(x, 3.45, Z0, 0.95, 2.2);
-      else kit.win(x, 4.1, Z0, 0.9, 1.45);
+      if (i % 2 === 0) kit.door(upX(i), UY, Z0, 0.95, 2.2, false, !!up);
+      else kit.win(upX(i), 4.1, Z0, 0.9, 1.45);
     }
     kit.sign(sign, 0, bodyH + 0.5, Z0, Math.min(w * 0.62, 7), 0.8);
 
-    // balkon
+    // balkon (bisa diinjak bila lantai 2 dibuka)
     const balD = 2.45;
-    kit.box('deck', 0, 3.3, balD / 2, w, 0.16, balD);
+    if (up) {
+      // lempeng balkon menembus tebal dinding fasad sampai lantai dalam (ambang pintu balkon tanpa celah)
+      kit.slab('deck', 0, (balD - 0.3) / 2, w, balD + 0.3, up.U, 0.16, 'deck');
+      kit.atLevel(up.U, () => {
+        kit.solid(0, balD - 0.08, w - 0.2, 0.12);
+        for (const s of [-1, 1]) kit.solid(s * (w / 2 - 0.06), balD / 2 + 0.05, 0.12, balD - 0.1);
+        for (const x of [-(w / 2 - 0.2), -(w / 6), w / 6, w / 2 - 0.2]) kit.solid(x, balD - 0.2, 0.2, 0.2);
+      });
+    } else kit.box('deck', 0, 3.3, balD / 2, w, 0.16, balD);
     kit.box('deckDark', 0, 3.12, balD - 0.05, w, 0.18, 0.1);
     const posts = [-(w / 2 - 0.2), -(w / 6), w / 6, w / 2 - 0.2];
     for (const x of posts) {
@@ -496,7 +533,7 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
     kit.boxC('roofTin', 0, 6.75, balD / 2, w + 0.1, 0.08, (balD + 0.3) / Math.cos(tilt), tilt, 0, 0);
   };
   if (inside) {
-    shell(
+    const r = shell(
       kit,
       {
         id: inside.id,
@@ -507,12 +544,25 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
         wall,
         lining: 'wallpaper',
         floor: 'floor',
-        front: { z: -0.1, t: 0.3, h: bodyH + 1.1, openings: [{ x: 0, w: 1.8, y0: F, h: 2.55 }] },
-        inner: winXs.map((x) => ({ wall: 'front' as const, x, y0: F + 0.8, w: 1.3, h: 1.7 })),
+        ceil: up ? up.U - 0.16 : bodyH,
+        front: {
+          z: -0.1,
+          t: 0.3,
+          h: bodyH + 1.1,
+          openings: [
+            { x: 0, w: 1.8, y0: F, h: 2.55 },
+            ...(up ? [0, 2, 4].filter((i) => i < n2).map((i) => ({ x: upX(i), w: 0.95, y0: up.U, h: 2.2, door: true })) : []),
+          ],
+        },
+        inner: [
+          ...winXs.map((x) => ({ wall: 'front' as const, x, y0: F + 0.8, w: 1.3, h: 1.7 })),
+          ...(up ? [1, 3].filter((i) => i < n2).map((i) => ({ wall: 'front' as const, x: upX(i), y0: 4.1, w: 0.9, h: 1.45 })) : []),
+        ],
       },
       (r) => inside.furnish(kit, r),
       exterior
     );
+    if (up) upperFloor(kit, r, up.id, up.U, bodyH, up.hole, up.open, (r2) => up.furnish(kit, r2, bodyH), 'floor');
     return;
   }
   kit.box(wall, 0, 0, -d / 2, w, bodyH, d);
@@ -551,7 +601,9 @@ function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside
     }
   };
   if (inside) {
-    shell(
+    const up = inside.upper;
+    const n = w >= 9 ? 4 : 3;
+    const r = shell(
       kit,
       {
         id: inside.id,
@@ -559,15 +611,24 @@ function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside
         d,
         F,
         wallH: bodyH,
+        ceil: up ? up.U - 0.16 : bodyH,
         wall: 'brick',
         lining: 'plaster',
         floor: 'floor',
         front: { z: -0.1, t: 0.2, h: bodyH, openings: [doorO] },
-        inner: [-1, 1].map((s) => ({ wall: 'front' as const, x: s * winX, y0: F + 0.85, w: 1.1, h: 1.9 })),
+        inner: [
+          ...[-1, 1].map((s) => ({ wall: 'front' as const, x: s * winX, y0: F + 0.85, w: 1.1, h: 1.9 })),
+          ...(up ? Array.from({ length: n }, (_, i) => ({ wall: 'front' as const, x: (i - (n - 1) / 2) * (w / n), y0: 4.0, w: 0.95, h: 1.6 })) : []),
+        ],
       },
-      (r) => inside.furnish(kit, r),
-      exterior
+      (rr) => inside.furnish(kit, rr),
+      () => {
+        exterior();
+        // atap datar di balik parapet (bangunan berongga tidak punya "tutup" dari kotak badan)
+        kit.box('roofTin', 0, bodyH, -d / 2 - 0.05, w, 0.12, d - 0.1);
+      }
     );
+    if (up) upperFloor(kit, r, up.id, up.U, bodyH, up.hole, up.open, (r2) => up.furnish(kit, r2, bodyH), 'floor');
     return;
   }
   kit.box('brick', 0, 0, -d / 2, w, bodyH, d);
@@ -745,7 +806,8 @@ const ROOM_NAMES: Record<string, string> = {
   house: 'Rumah Keluarga',
   school: 'Ruang Kelas',
   firehouse: 'Pos Pemadam',
-  gazebo: 'Gazebo Alun-alun',
+  saloon2: 'Saloon Lantai 2',
+  sheriff2: 'Sheriff Lantai 2',
   cave: 'Dalam Gua',
   mine: 'Terowongan Tambang',
 };
@@ -760,7 +822,8 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (x > TRACK_X - 3 && x < TRACK_X + 8) return 'Rel Kereta';
   if (inR(RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1)) return 'Peternakan';
   if (inR(CREEK.x0 - 3, -250, CREEK.x1 + 3, 30)) return groundY > 0.2 ? 'Jembatan Sungai' : 'Tepi Sungai';
-  if (inR(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)) return 'Alun-alun';
+  if (inR(PARK.x0, PARK.z0, PARK.x1, PARK.z1)) return groundY > 0.3 ? 'Gazebo Taman' : 'Taman Kota';
+  if (inR(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)) return 'Pelataran Balai Kota';
   if (inR(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 9, PLAZA.z1)) return 'Balai Kota';
   if (inR(-68, -47, -49, -22)) return 'Sekolah';
   if (inR(CAVE.x - 10, CAVE.z - 14, CAVE.x + 10, CAVE.z + 6)) return 'Gua';

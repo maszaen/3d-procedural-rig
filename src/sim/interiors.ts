@@ -2,7 +2,7 @@
  * interiors.ts — Bangunan berongga (bisa dimasuki) + perabot interior.
  *
  * shell() membangun 4 dinding (pintu = celah nyata di dinding padat), lapisan dinding dalam, dan lantai pijak,
- * lalu mendaftarkan ruangan untuk cutaway. Isi ruangan diisi lewat callback `furnish` dalam koordinat lokal
+ * lalu mendaftarkan ruangan (lantai + plafon) untuk kamera & nama zona. Isi ruangan diisi lewat callback `furnish` dalam koordinat lokal
  * bangunan: x = kiri↔kanan fasad, z = 0 di muka depan, makin negatif makin ke dalam.
  */
 import { Kit, MatKey, Opening } from './kit';
@@ -19,6 +19,8 @@ export interface ShellOpts {
   y0?: number;
   /** puncak dinding samping & belakang */
   wallH: number;
+  /** plafon ruangan bawah (default wallH; lebih rendah bila ada lantai 2) */
+  ceil?: number;
   wall: MatKey;
   lining: MatKey;
   floor: MatKey;
@@ -49,7 +51,7 @@ export function shell(kit: Kit, o: ShellOpts, furnish: (r: Inner) => void, exter
   const zB = -d + t;
   const xi = w / 2 - t;
   const inner: Inner = { x0: -xi, x1: xi, zF, zB, F };
-  kit.room(o.id, 0, (zF + zB) / 2, 2 * xi, zF - zB, F, () => {
+  kit.room(o.id, 0, (zF + zB) / 2, 2 * xi, zF - zB, F, o.ceil ?? o.wallH, () => {
     // dinding luar (padat)
     kit.wallX(o.front.mat ?? o.wall, -w / 2, w / 2, y0, o.front.h, o.front.z, o.front.t, o.front.openings);
     kit.wallX(o.wall, -w / 2, w / 2, y0, o.wallH, -d + t / 2, t, o.back ?? []);
@@ -62,8 +64,9 @@ export function shell(kit: Kit, o: ShellOpts, furnish: (r: Inner) => void, exter
     kit.wallZ(o.lining, zB, zF, F, o.wallH - 0.02, -xi + 0.011, 0.02, o.left ?? [], false);
     kit.wallZ(o.lining, zB, zF, F, o.wallH - 0.02, xi - 0.011, 0.02, o.right ?? [], false);
     exterior?.();
-    // lantai
-    kit.walk(o.floor, 0, (zF + zB) / 2, 2 * xi + 0.02, zF - zB + 0.02, F, 'floor');
+    // lantai (menerus sampai muka luar dinding depan → ambang pintu tanpa celah)
+    const zO = o.front.z + o.front.t / 2;
+    kit.walk(o.floor, 0, (zO + zB) / 2, 2 * xi + 0.02, zO - zB + 0.02, F, 'floor');
     kit.furnish(() => {
       kit.box('floorDark', 0, F - 0.01, zB + 0.06, 2 * xi, 0.12, 0.1, 0, 0); // plint belakang
       for (const iw of o.inner ?? []) {
@@ -294,16 +297,141 @@ export function spittoon(kit: Kit, x: number, z: number, F: number) {
   kit.cyl('brass', x, F, z, 0.13, 0.2, 10, 0.1, 0);
 }
 
-/** Tangga naik sepanjang +z lokal (dasar di z0, naik ke zTop), lebar w; padat (tidak bisa dinaiki). */
-export function stairsVisual(kit: Kit, x: number, z0: number, zTop: number, w: number, F: number, rise: number) {
-  const n = Math.max(4, Math.round(rise / 0.2));
-  const run = (zTop - z0) / n;
-  for (let i = 0; i < n; i++) {
-    kit.box('floorDark', x, F, z0 + (i + 0.5) * run, w, ((i + 1) * rise) / n, Math.abs(run) + 0.01);
-  }
-  kit.box('trimDark', x - w / 2 + 0.04, F + rise, zTop, 0.06, 0.9, 0.06, 0, 0);
-  kit.boxC('trimDark', x - w / 2 + 0.04, F + rise / 2 + 0.9, (z0 + zTop) / 2, 0.06, 0.06, Math.hypot(zTop - z0, rise), Math.atan2(rise, z0 - zTop), 0, 0, 0);
-  kit.solid(x, (z0 + zTop) / 2, w, Math.abs(zTop - z0));
+/**
+ * Tangga yang BISA DINAIKI dari tepi bawah A (ax,az) ke tepi atas B (bx,bz), lebar w, dari lantai yB ke yT.
+ * Tiap anak tangga = kotak lantai dari tanah (≤ 0.2 m per anak tangga). railSide = sisi pegangan (+1/−1, 0 = tidak ada).
+ * Mendaftarkan titik penghubung (anak tangga pertama) untuk pencarian jalan antar-lantai menuju ruangan `upperRoom`.
+ */
+export function stairs(kit: Kit, ax: number, az: number, bx: number, bz: number, w: number, yB: number, yT: number, upperRoom: string, railSide = 1) {
+  const len = Math.hypot(bx - ax, bz - az);
+  const ry = Math.atan2(-(bz - az), bx - ax);
+  const n = Math.max(2, Math.ceil((yT - yB) / 0.2));
+  const rise = (yT - yB) / n;
+  const tread = len / n;
+  kit.withLocal(ax, az, ry, () => {
+    for (let i = 0; i < n; i++) {
+      const h = yB + (i + 1) * rise;
+      kit.walk('floorDark', (i + 0.5) * tread, 0, tread + 0.005, w, h, 'step');
+      kit.box('floor', (i + 0.5) * tread, h - 0.03, 0, tread + 0.02, 0.03, w + 0.02, 0, 0);
+    }
+    if (railSide !== 0) {
+      const zr = railSide * (w / 2 - 0.04);
+      for (const t of [0.5, n - 0.5]) kit.box('trimDark', t * tread, yB + (t + 0.5) * rise, zr, 0.07, 0.95, 0.07, 0, 0);
+      kit.boxC('trimDark', len / 2, yB + (yT - yB) / 2 + rise / 2 + 0.95, zr, Math.hypot(len, yT - yB), 0.06, 0.06, 0, 0, Math.atan2(yT - yB, len), 0);
+    }
+    const p = kit.toWorld(tread * 0.5, 0);
+    kit.terrain.links.push({ upper: upperRoom, x: p.x, z: p.z });
+  });
+}
+
+export interface HoleRect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/**
+ * Lantai atas berlubang tangga: lempeng melayang di level U (persegi dalam dikurangi lubang),
+ * pagar pengaman di tepi lubang kecuali tepi `open` (tempat tangga tiba), lalu ruangan `id` dengan plafon ceil.
+ * Perabot di dalam furnish() otomatis bertumpu di level U.
+ */
+export function upperFloor(kit: Kit, r: Inner, id: string, U: number, ceil: number, hole: HoleRect, open: 'x0' | 'x1' | 'z0' | 'z1', furnish: (r2: Inner) => void, floorMat: MatKey = 'floor') {
+  const r2: Inner = { x0: r.x0, x1: r.x1, zF: r.zF, zB: r.zB, F: U };
+  const zMax = r.zF;
+  const zMin = r.zB;
+  const rects: Array<[number, number, number, number]> = [
+    [r.x0, hole.z1, r.x1, zMax], // depan lubang
+    [r.x0, zMin, r.x1, hole.z0], // belakang lubang
+    [r.x0, hole.z0, hole.x0, hole.z1], // kiri lubang
+    [hole.x1, hole.z0, r.x1, hole.z1], // kanan lubang
+  ];
+  kit.room(id, 0, (zMax + zMin) / 2, r.x1 - r.x0, zMax - zMin, U, ceil, () => {
+    kit.atLevel(U, () => {
+      for (const [x0, z0, x1, z1] of rects) {
+        if (x1 - x0 > 0.01 && z1 - z0 > 0.01) kit.slab(floorMat, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + 0.02, z1 - z0 + 0.02, U);
+      }
+      // pagar tepi lubang (tepi yang menempel dinding luar dilewati)
+      const edges: Array<[typeof open, number, number, number, number]> = [
+        ['x0', hole.x0, hole.z0, hole.x0, hole.z1],
+        ['x1', hole.x1, hole.z0, hole.x1, hole.z1],
+        ['z0', hole.x0, hole.z0, hole.x1, hole.z0],
+        ['z1', hole.x0, hole.z1, hole.x1, hole.z1],
+      ];
+      for (const [k, ax, az, bx, bz] of edges) {
+        if (k === open) continue;
+        const onWall =
+          (ax === bx && (Math.abs(ax - r.x0) < 0.05 || Math.abs(ax - r.x1) < 0.05)) ||
+          (az === bz && (Math.abs(az - r.zB) < 0.05 || Math.abs(az - r.zF) < 0.05));
+        if (onWall) continue;
+        const len = Math.hypot(bx - ax, bz - az);
+        const ry = Math.atan2(-(bz - az), bx - ax);
+        kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
+          kit.box('trimDark', 0, U + 0.9, 0, len, 0.07, 0.09, 0, 0);
+          for (let x = -len / 2; x <= len / 2 + 0.01; x += len / Math.max(1, Math.round(len / 0.35))) kit.box('trimDark', x, U, 0, 0.05, 0.9, 0.05, 0, 0);
+          kit.solid(0, 0, len + 0.06, 0.1);
+        });
+      }
+      furnish(r2);
+    });
+  });
+  return r2;
+}
+
+/** Kursi santai bersandaran empuk (sofa kecil / settee). */
+export function settee(kit: Kit, x: number, z: number, ry: number, F: number, w = 1.5, mat: MatKey = 'cloth') {
+  kit.withLocal(x, z, ry, () => {
+    kit.box(mat, 0, F + 0.42, 0, w, 0.12, 0.6);
+    kit.box(mat, 0, F + 0.54, -0.25, w, 0.45, 0.12);
+    for (const s of [-1, 1]) kit.box(mat, s * (w / 2 - 0.06), F + 0.42, 0, 0.12, 0.3, 0.6);
+    kit.box('floorDark', 0, F, 0, w - 0.1, 0.42, 0.5);
+    kit.solid(0, 0, w, 0.62);
+  });
+}
+
+/** Meja cuci (baskom + kendi) menempel dinding. */
+export function washstand(kit: Kit, x: number, z: number, ry: number, F: number) {
+  kit.withLocal(x, z, ry, () => {
+    kit.box('floorDark', 0, F, 0, 0.8, 0.8, 0.45);
+    kit.cyl('paper', 0, F + 0.8, 0.02, 0.2, 0.08, 10, 0.24);
+    kit.cyl('paper', 0.25, F + 0.8, -0.08, 0.06, 0.24, 8, 0.05);
+    kit.box('glass', 0, F + 1.1, -0.215, 0.5, 0.6, 0.02, 0, 0);
+    kit.solid(0, 0, 0.8, 0.45);
+  });
+}
+
+/** Peti / koper kayu. */
+export function trunk(kit: Kit, x: number, z: number, ry: number, F: number) {
+  kit.withLocal(x, z, ry, () => {
+    kit.box('floorDark', 0, F, 0, 0.9, 0.45, 0.5);
+    kit.cylC('floorDark', 0, F + 0.45, 0, 0.25, 0.9, 0, 0, Math.PI / 2, 10);
+    kit.box('brass', 0, F, 0, 0.92, 0.06, 0.52, 0, 0);
+    kit.box('brass', 0, F + 0.3, 0.26, 0.12, 0.14, 0.02, 0, 0);
+    kit.solid(0, 0, 0.95, 0.55);
+  });
+}
+
+/** Ranjang susun (bunk) untuk deputi. */
+export function bunk(kit: Kit, x: number, z: number, ry: number, F: number) {
+  kit.withLocal(x, z, ry, () => {
+    for (const y of [0.3, 1.35]) {
+      kit.box('floorDark', 0, F + y, 0, 0.95, 0.12, 1.95);
+      kit.box('clothGreen', 0, F + y + 0.12, 0.15, 0.9, 0.08, 1.55, 0, 0);
+      kit.box('paper', 0, F + y + 0.12, -0.75, 0.6, 0.1, 0.3, 0, 0);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('floorDark', sx * 0.45, F, sz * 0.95, 0.07, 1.9, 0.07, 0, 0);
+    kit.solid(0, 0, 1.0, 2.0);
+  });
+}
+
+/** Brankas besi. */
+export function safe(kit: Kit, x: number, z: number, ry: number, F: number) {
+  kit.withLocal(x, z, ry, () => {
+    kit.box('metal', 0, F, 0, 0.75, 0.95, 0.7);
+    kit.cylC('brass', 0.12, F + 0.55, 0.36, 0.09, 0.03, Math.PI / 2, 0, 0, 10, 0);
+    kit.box('brass', -0.2, F + 0.45, 0.36, 0.05, 0.2, 0.03, 0, 0);
+    kit.solid(0, 0, 0.75, 0.7);
+  });
 }
 
 export function gunRack(kit: Kit, x: number, z: number, ry: number, F: number) {
@@ -331,7 +459,11 @@ export function bucket(kit: Kit, x: number, z: number, F: number, mat: MatKey = 
 
 /* ───────────────────────── ISI INTERIOR ───────────────────────── */
 
-/** Saloon: bar panjang + rak botol, meja kartu, piano, tangga ke lantai atas. */
+/** Lantai atas Saloon & Sheriff (diakses lewat tangga di dalam). */
+export const SALOON_U = 3.46;
+export const SHERIFF_U = 3.5;
+
+/** Saloon lantai bawah: bar panjang + rak botol, meja kartu, piano, tangga di dinding belakang ke lantai 2. */
 export function furnishSaloon(kit: Kit, r: Inner) {
   const F = r.F;
   counter(kit, 3.3, -4.9, 5.2, 0.62, F, Math.PI / 2, 'floorDark', 1.08);
@@ -339,11 +471,11 @@ export function furnishSaloon(kit: Kit, r: Inner) {
   kit.box('glass', r.x1 - 0.04, F + 1.45, -5.0, 0.02, 0.7, 3.4, 0, 0); // cermin bar
   for (let i = 0; i < 5; i++) stool(kit, 2.55, -2.9 - i * 1.0, F);
   spittoon(kit, 2.45, -2.3, F);
-  spittoon(kit, 2.45, -7.6, F);
+  spittoon(kit, 2.45, -7.0, F);
   for (const [tx, tz, felt] of [
-    [-3.4, -2.7, false],
-    [-3.0, -5.8, true],
-    [0.0, -5.0, false],
+    [-3.4, -3.4, false],
+    [-3.0, -6.0, true],
+    [0.0, -4.9, false],
   ] as const) {
     roundTable(kit, tx, tz, 0.5, F, felt ? 'clothGreen' : 'floorDark');
     for (let k = 0; k < 4; k++) {
@@ -351,16 +483,53 @@ export function furnishSaloon(kit: Kit, r: Inner) {
       chair(kit, tx + Math.sin(a) * 0.85, tz + Math.cos(a) * 0.85, a + Math.PI, F);
     }
   }
-  kit.cyl('brass', -3.0, F + 0.78, -5.8, 0.05, 0.05, 8); // tumpukan koin
-  kit.box('paper', -2.85, F + 0.775, -5.65, 0.09, 0.01, 0.13, 0.3, 0);
-  piano(kit, -1.4, r.zB + 0.32, 0, F);
-  stairsVisual(kit, r.x0 + 0.55, -4.4, r.zB + 0.2, 1.0, F, 2.9);
-  kit.withLocal(r.x0 + 0.02, -2.2, Math.PI / 2, () => kit.poster('painting', 0, F + 1.9, 0, 1.4, 0.9, 1));
-  kit.withLocal(-4.2, r.zF - 0.03, Math.PI, () => kit.poster('wanted', 0, F + 1.7, 0, 0.5, 0.7, 3));
-  rug(kit, -1.6, -3.4, 2.4, 1.6, F);
+  kit.cyl('brass', -3.0, F + 0.78, -6.0, 0.05, 0.05, 8); // tumpukan koin
+  kit.box('paper', -2.85, F + 0.775, -5.85, 0.09, 0.01, 0.13, 0.3, 0);
+  piano(kit, -4.5, r.zF - 0.32, Math.PI, F);
+  // tangga sepanjang dinding belakang: naik ke arah −x, tiba di bordes kiri-belakang
+  stairs(kit, 1.2, r.zB + 0.5, -3.3, r.zB + 0.5, 1.0, F, SALOON_U, 'saloon2', -1);
+  kit.withLocal(r.x0 + 0.02, -2.6, Math.PI / 2, () => kit.poster('painting', 0, F + 1.9, 0, 1.4, 0.9, 1));
+  kit.withLocal(-2.2, r.zF - 0.03, Math.PI, () => kit.poster('wanted', 0, F + 1.7, 0, 0.5, 0.7, 3));
+  rug(kit, -1.4, -3.0, 2.4, 1.6, F);
 }
 
-/** Kantor Sheriff: meja kerja, rak senapan, papan buronan, kompor, 2 sel penjara di belakang. */
+/** Saloon lantai 2: lorong belakang + 3 ruangan (2 kamar sewa & ruang duduk) dengan pintu ke balkon. */
+export function furnishSaloonUpper(kit: Kit, r: Inner, wallTop: number) {
+  const U = r.F;
+  const zc = -5.9; // dinding lorong (lorong ±1.7 m di depan lubang tangga)
+  const xs = 1.95; // sekat antar kamar
+  kit.wallX('wallpaper', r.x0, r.x1, U, wallTop, zc, 0.12, [
+    { x: -3.9, w: 1.1, y0: U, h: 2.2 },
+    { x: 0, w: 1.6, y0: U, h: 2.4 },
+    { x: 3.9, w: 1.1, y0: U, h: 2.2 },
+  ]);
+  for (const s of [-1, 1]) kit.wallZ('wallpaper', zc, r.zF, U, wallTop, s * xs, 0.12);
+  // kamar kiri
+  bed(kit, -4.75, -2.9, Math.PI / 2, U, 1.2, 2.0, 'goodsRed');
+  washstand(kit, -2.35, -5.2, -Math.PI / 2, U);
+  wardrobe(kit, -2.55, -1.3, -Math.PI / 2, U, 0.9);
+  chair(kit, -3.0, -4.3, 0.6, U);
+  rug(kit, -3.6, -3.2, 1.4, 1.2, U, 'clothGreen');
+  // ruang duduk tengah (akses balkon)
+  settee(kit, -1.5, -3.2, Math.PI / 2, U, 1.6);
+  roundTable(kit, -0.2, -3.2, 0.45, U);
+  chair(kit, 0.95, -2.75, -Math.PI / 2, U);
+  chair(kit, 0.95, -3.7, -Math.PI / 2, U);
+  rug(kit, -0.2, -3.2, 2.4, 2.0, U);
+  kit.cyl('floorDark', 1.45, U, -0.8, 0.18, 0.4, 8, 0.14); // pot tanaman
+  kit.blob('leaf', 1.45, U + 0.7, -0.8, 0.35, 1.1, 1);
+  // kamar kanan
+  bed(kit, 4.75, -2.9, -Math.PI / 2, U, 1.2, 2.0, 'goodsBlue');
+  washstand(kit, 2.35, -5.2, Math.PI / 2, U);
+  trunk(kit, 2.6, -1.3, Math.PI / 2, U);
+  chair(kit, 3.0, -4.3, -0.6, U);
+  // lorong: lukisan + tanaman
+  kit.withLocal(3.5, r.zB + 0.02, 0, () => kit.poster('painting', 0, U + 1.6, 0, 1.2, 0.8, 2));
+  kit.cyl('floorDark', 5.3, U, -7.3, 0.18, 0.4, 8, 0.14);
+  kit.blob('leaf', 5.3, U + 0.7, -7.3, 0.35, 1.1, 1);
+}
+
+/** Kantor Sheriff lantai bawah: meja kerja, rak senapan, papan buronan, kompor, 2 sel; tangga di dinding kanan. */
 export function furnishSheriff(kit: Kit, r: Inner) {
   const F = r.F;
   const zBars = -6.7;
@@ -371,26 +540,56 @@ export function furnishSheriff(kit: Kit, r: Inner) {
   cot(kit, 2.6, r.zB + 1.05, 0, F);
   bucket(kit, -0.4, r.zB + 0.3, F);
   bucket(kit, 1.1, r.zB + 0.3, F);
-  desk(kit, 1.5, -3.3, Math.PI, F, 1.5);
-  chair(kit, 1.5, -4.05, 0, F);
-  chair(kit, 1.5, -2.4, Math.PI, F);
-  kit.cyl('brass', 1.0, F + 0.78, -3.35, 0.08, 0.22, 8, 0.05); // lampu minyak
-  kit.box('metal', 2.0, F + 0.78, -3.4, 0.22, 0.06, 0.14, 0, 0); // borgol/kotak
+  desk(kit, 1.2, -3.3, Math.PI, F, 1.5);
+  chair(kit, 1.2, -4.05, 0, F);
+  chair(kit, 1.2, -2.4, Math.PI, F);
+  kit.cyl('brass', 0.7, F + 0.78, -3.35, 0.08, 0.22, 8, 0.05); // lampu minyak
+  kit.box('metal', 1.7, F + 0.78, -3.4, 0.22, 0.06, 0.14, 0, 0); // borgol/kotak
   gunRack(kit, r.x0 + 0.05, -3.1, Math.PI / 2, F);
   kit.withLocal(r.x0 + 0.02, -1.3, Math.PI / 2, () => {
     kit.box('floorDark', 0, F + 1.1, -0.02, 1.3, 0.95, 0.03);
     kit.poster('wanted', -0.32, F + 1.58, 0.01, 0.5, 0.7, 1);
     kit.poster('wanted', 0.32, F + 1.58, 0.01, 0.5, 0.7, 6);
   });
-  stove(kit, -2.7, -5.3, F, F + 2.9);
-  shelf(kit, r.x1 - 0.25, -5.2, 1.6, 1.6, F, -Math.PI / 2, 'books');
-  coatRack(kit, -3.25, -0.75, F);
-  kit.withLocal(r.x1 - 0.25, -1.4, -Math.PI / 2, () => {
+  kit.withLocal(r.x0 + 0.02, -4.5, Math.PI / 2, () => kit.poster('map', 0, F + 1.8, 0, 1.0, 0.7));
+  stove(kit, -2.7, -5.4, F, F + 2.9);
+  shelf(kit, r.x1 - 0.25, -6.15, 0.8, 1.6, F, -Math.PI / 2, 'books');
+  coatRack(kit, -1.25, -0.55, F);
+  kit.withLocal(-2.45, r.zF - 0.25, Math.PI, () => {
     kit.box('floorDark', 0, F + 0.42, 0, 1.6, 0.06, 0.4);
     for (const s of [-1, 1]) kit.box('floorDark', s * 0.7, F, 0, 0.06, 0.42, 0.36, 0, 0);
     kit.solid(0, 0, 1.6, 0.4);
   });
-  kit.withLocal(r.x1 - 0.02, -3.4, -Math.PI / 2, () => kit.poster('map', 0, F + 1.7, 0, 1.2, 0.8));
+  // tangga sepanjang dinding kanan: naik ke arah belakang (−z)
+  stairs(kit, r.x1 - 0.5, -1.2, r.x1 - 0.5, -5.7, 1.0, F, SHERIFF_U, 'sheriff2', -1);
+}
+
+/** Sheriff lantai 2: kamar sheriff di depan, kamar deputi + gudang barang bukti di belakang. */
+export function furnishSheriffUpper(kit: Kit, r: Inner, wallTop: number) {
+  const U = r.F;
+  const zp = -6.5;
+  kit.wallX('plaster', r.x0, r.x1, U, wallTop, zp, 0.12, [{ x: 1.6, w: 1.1, y0: U, h: 2.2 }]);
+  // kamar sheriff
+  bed(kit, -2.75, -3.0, Math.PI / 2, U, 1.3, 2.0, 'goodsBlue');
+  table(kit, -3.3, -1.0, 0.5, 0.45, U);
+  kit.cyl('brass', -3.3, U + 0.78, -1.0, 0.06, 0.2, 8, 0.04);
+  wardrobe(kit, -3.45, -5.4, Math.PI / 2, U);
+  desk(kit, 0.4, -0.65, Math.PI, U, 1.3);
+  chair(kit, 0.4, -1.35, 0, U);
+  washstand(kit, 0.2, -6.15, 0, U);
+  chair(kit, -0.9, -4.6, 0.8, U, 'cloth');
+  rug(kit, -1.2, -3.0, 2.2, 1.6, U);
+  kit.withLocal(r.x0 + 0.02, -3.0, Math.PI / 2, () => kit.poster('painting', 0, U + 1.7, 0, 1.1, 0.7, 0));
+  // kamar deputi + barang bukti
+  bunk(kit, -3.25, -8.9, 0, U);
+  bunk(kit, -1.9, -8.9, 0, U);
+  trunk(kit, -2.55, -7.2, 0, U);
+  safe(kit, 3.3, r.zB + 0.45, 0, U);
+  crate(kit, 2.0, U, r.zB + 0.45, 0.7);
+  crate(kit, 2.0, U + 0.7, r.zB + 0.45, 0.55);
+  shelf(kit, r.x1 - 0.24, -8.6, 1.6, 1.8, U, -Math.PI / 2, 'goods');
+  table(kit, 0.7, -8.8, 0.9, 0.7, U);
+  chair(kit, 0.7, -8.05, Math.PI, U);
 }
 
 /** General Store: konter + rak barang di tiga sisi, tong, karung, meja dam dekat kompor. */
@@ -422,11 +621,9 @@ export function furnishHouse(kit: Kit, r: Inner, wallTop: number) {
   const F = r.F;
   const px = 1.0;
   const pz = -4.4;
-  // sekat kamar tidur (ikut cutaway seperti dinding luar)
-  kit.structural(() => {
-    kit.wallZ('plaster', r.zB, pz, F, wallTop, px, 0.12);
-    kit.wallX('plaster', px - 0.06, r.x1, F, wallTop, pz, 0.12, [{ x: 2.5, w: 1.1, y0: F, h: 2.1 }]);
-  });
+  // sekat kamar tidur
+  kit.wallZ('plaster', r.zB, pz, F, wallTop, px, 0.12);
+  kit.wallX('plaster', px - 0.06, r.x1, F, wallTop, pz, 0.12, [{ x: 2.5, w: 1.1, y0: F, h: 2.1 }]);
   // ruang tamu
   fireplace(kit, r.x0 + 0.25, -4.25, Math.PI / 2, F, wallTop);
   rug(kit, -2.3, -3.0, 2.2, 1.8, F);

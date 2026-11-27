@@ -56,6 +56,11 @@ export interface Pose {
   toe: [THREE.Vector3, THREE.Vector3];
   heel: [THREE.Vector3, THREE.Vector3];
   shoulder: [THREE.Vector3, THREE.Vector3];
+  /**
+   * Kuk bahu (bentuk ┐): titik-titik dunia dari pangkal tersembunyi di bawah kepala → mendatar di atas tepi badan →
+   * menikung membulat → mulai batang lengan atas. Titik terakhir = awal batang lengan atas yang terlihat.
+   */
+  yoke: [THREE.Vector3[], THREE.Vector3[]];
   elbow: [THREE.Vector3, THREE.Vector3];
   hand: [THREE.Vector3, THREE.Vector3];
   neckTop: THREE.Vector3;
@@ -71,6 +76,12 @@ export interface Pose {
 const V = () => new THREE.Vector3();
 const V2 = (): [THREE.Vector3, THREE.Vector3] => [V(), V()];
 
+/** jumlah titik kuk bahu (1 pangkal + kurva tikungan) */
+export const YOKE_N = 8;
+/** jari-jari pembulatan sudut luar bahu (m) */
+const YOKE_RC = 0.03;
+/** pangkal sudut bahu: sedikit masuk ke tepi badan (tersembunyi), BUKAN menjalar ke leher */
+const YOKE_INNER = 0.128;
 const AX = new THREE.Vector3(1, 0, 0);
 const deg = Math.PI / 180;
 
@@ -89,6 +100,7 @@ export class Rig {
     toe: V2(),
     heel: V2(),
     shoulder: V2(),
+    yoke: [Array.from({ length: YOKE_N }, () => new THREE.Vector3()), Array.from({ length: YOKE_N }, () => new THREE.Vector3())],
     elbow: V2(),
     hand: V2(),
     neckTop: V(),
@@ -467,6 +479,33 @@ export class Rig {
         this.reach[i] = w * clamp(hO.z - rootT.z, -0.4, 0.7);
       }
       P.shoulder[i].copy(rootT).applyQuaternion(R).add(pelvis);
+      // kuk bahu: A (di bawah kepala) → B (awal tikungan) → kurva Bézier kuadrat ber-kontrol di sudut bahu → E
+      {
+        const dirU = this.tC.copy(elbowT).sub(rootT);
+        const lenU = dirU.length();
+        if (lenU > 1e-6) dirU.multiplyScalar(1 / lenU);
+        else dirU.set(0, -1, 0);
+        const rc = Math.min(YOKE_RC, lenU * 0.5);
+        const yk = P.yoke[i];
+        const ax = side * YOKE_INNER;
+        const bx = rootT.x - side * rc;
+        yk[0].set(ax, rootT.y, rootT.z);
+        const nB = YOKE_N - 1;
+        for (let k = 1; k <= nB; k++) {
+          const t = (k - 1) / (nB - 1);
+          const u = 1 - t;
+          // B = (bx, y, z), K = rootT, E = rootT + dirU·rc
+          const ex = rootT.x + dirU.x * rc;
+          const ey = rootT.y + dirU.y * rc;
+          const ez = rootT.z + dirU.z * rc;
+          yk[k].set(
+            u * u * bx + 2 * u * t * rootT.x + t * t * ex,
+            u * u * rootT.y + 2 * u * t * rootT.y + t * t * ey,
+            u * u * rootT.z + 2 * u * t * rootT.z + t * t * ez
+          );
+        }
+        for (const p of yk) p.applyQuaternion(R).add(pelvis);
+      }
       P.elbow[i].copy(elbowT).applyQuaternion(R).add(pelvis);
       P.hand[i].copy(handT).applyQuaternion(R).add(pelvis);
     }

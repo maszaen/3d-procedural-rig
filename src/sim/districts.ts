@@ -14,6 +14,8 @@ import { shell, furnishFirehouse, furnishSchool } from './interiors';
 
 /* ───────── konstanta denah ───────── */
 export const PLAZA = { x0: -12, x1: 12, z0: -37.9, z1: -20.8, cx: 0, cz: -29.2 };
+/** Taman kota berpagar di blok barat gereja. */
+export const PARK = { x0: -66, x1: -24, z0: -100, z1: -64, cx: -45, cz: -82 };
 export const STATION_X = 72;
 export const TRACK_X = 85.2;
 export const SIDING_X = 90.4;
@@ -32,6 +34,8 @@ export const EXTRA_ROADS: Array<[number, number, number, number]> = [
   [-70, -125, -67, -3.5], // jalur hutan barat
   [-70, -125, -54.5, -122],
   [-57.5, -130, -54.5, -122],
+  [-34.6, -64, -32.6, -44], // Oak Avenue → gerbang utara taman
+  [-24.5, -83.2, -5, -80.8], // Church Street → gerbang timur taman
   [58, -141, 61, -6], // jalur hutan timur
   [43.5, -141, 61, -138],
   [43.5, -144, 46.5, -138],
@@ -43,38 +47,25 @@ export const CLEAR_ZONES: Array<[number, number, number, number]> = [
   [CREEK.x0 - 2, CREEK.z0, CREEK.x1 + 2, 30],
   [RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1],
   [PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1],
+  [PARK.x0 - 1, PARK.z0 - 1, PARK.x1 + 1, PARK.z1 + 1],
   [-68, -47, -49, -22], // sekolah + halaman
   [CAVE.x - 9, CAVE.z - 14, CAVE.x + 9, CAVE.z + 4],
   [MINE.x - 15, MINE.z - 16, MINE.x + 10, MINE.z + 9],
   [CAMP.x - 6, CAMP.z - 6, CAMP.x + 6, CAMP.z + 6],
 ];
 
-/* ═══════════════════════ ALUN-ALUN ═══════════════════════ */
+/* ═══════════════════════ HALAMAN BALAI KOTA & POS PEMADAM ═══════════════════════ */
+/** Pelataran batu di depan Balai Kota (timur) dan Pos Pemadam (barat). Jalan Church Street di tengah tetap kosong. */
 export function buildPlaza(kit: Kit) {
   kit.setFrame(0, 0, 0);
-  const { x0, x1, z0, z1, cx, cz } = PLAZA;
-  kit.box('plaza', (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, 0.025, z1 - z0, 0, 0);
-  for (const z of [z0, z1]) kit.box('stone', (x0 + x1) / 2, 0, z, x1 - x0, 0.04, 0.3, 0, 0);
-
-  // air mancur bertingkat
-  kit.cylC('stone', cx, 0.28, cz, 2.4, 0.56, 0, Math.PI / 16, 0, 16);
-  kit.cyl('water', cx, 0.4, cz, 2.18, 0.12, 16, 2.18, 0);
-  kit.cyl('stone', cx, 0.4, cz, 0.38, 1.25, 10);
-  kit.cyl('stone', cx, 1.6, cz, 0.95, 0.22, 14, 1.05);
-  kit.cyl('water', cx, 1.72, cz, 0.85, 0.08, 14, 0.85, 0);
-  kit.cyl('stone', cx, 1.75, cz, 0.16, 0.75, 8);
-  kit.blob('water', cx, 2.6, cz, 0.22, 1.3, 1);
-  kit.solid(cx, cz, 4.5, 4.5);
-  kit.solid(cx, cz, 4.5, 4.5, Math.PI / 4);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    parkBench(kit, cx + Math.sin(a) * 4.3, cz + Math.cos(a) * 4.3, a + Math.PI);
+  const { x0, x1, z0, z1 } = PLAZA;
+  for (const [a, b] of [
+    [x0, -5],
+    [5, x1],
+  ]) {
+    kit.box('plaza', (a + b) / 2, 0, (z0 + z1) / 2, b - a, 0.025, z1 - z0, 0, 0);
   }
-
-  gazebo(kit, -7.4, -33.4);
-  statue(kit, 7.4, -24.2);
   flagpole(kit, 7.6, -34.6);
-  noticeBoard(kit, -9.8, -22.6, Math.PI / 2);
   for (const [x, z] of [
     [-11.2, -21.3],
     [11.2, -21.3],
@@ -82,8 +73,253 @@ export function buildPlaza(kit: Kit) {
     [11.2, -37.3],
   ])
     lamp(kit, x, z, 0);
-  tree(kit, -3.8, -22.2, 0.7, false, 0.3);
-  tree(kit, 3.8, -22.2, 0.7, false, 0.7);
+}
+
+/* ═══════════════════════ TAMAN KOTA (gaya taman Saint Denis) ═══════════════════════ */
+/** Taman berpagar besi: air mancur besar, jalan setapak salib + cincin, gazebo, kolam, patung, bunga, pohon rindang. */
+export function buildPark(kit: Kit) {
+  kit.setFrame(0, 0, 0);
+  const { x0, x1, z0, z1, cx, cz } = PARK;
+  const gates = {
+    north: [-33.6, z1],
+    north2: [cx, z1],
+    south: [cx, z0],
+    east: [x1, cz],
+    west: [x0, cz],
+  } as const;
+
+  // ── jalan setapak batu
+  pathSeg(kit, cx, z1, cx, z0, 3.0);
+  pathSeg(kit, x0, cz, x1, cz, 3.0);
+  pathSeg(kit, gates.north[0], z1, cx + 5.6, cz + 6.4, 2.2);
+  const ringR = 8.5;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const b = ((k + 1) / 8) * Math.PI * 2;
+    pathSeg(kit, cx + Math.sin(a) * ringR, cz + Math.cos(a) * ringR, cx + Math.sin(b) * ringR, cz + Math.cos(b) * ringR, 2.6);
+  }
+
+  // ── pagar besi keliling dengan gerbang
+  const gapX: Array<[number, number]> = [
+    [gates.north[0] - 1.6, gates.north[0] + 1.6],
+    [cx - 1.8, cx + 1.8],
+  ];
+  ironFence(kit, x0, z1, x1, z1, gapX);
+  ironFence(kit, x0, z0, x1, z0, [[cx - 1.8, cx + 1.8]]);
+  ironFence(kit, x0, z0, x0, z1, [[cz - 1.8, cz + 1.8]]);
+  ironFence(kit, x1, z0, x1, z1, [[cz - 1.8, cz + 1.8]]);
+  for (const [gx, gz] of Object.values(gates)) {
+    const alongX = gz === z0 || gz === z1;
+    for (const s of [-1, 1]) {
+      const px = alongX ? gx + s * 1.85 : gx;
+      const pz = alongX ? gz : gz + s * 1.85;
+      kit.box('stone', px, 0, pz, 0.5, 1.7, 0.5);
+      kit.box('stone', px, 1.7, pz, 0.62, 0.12, 0.62);
+      kit.blob('brass', px, 1.95, pz, 0.14, 1, 0);
+      kit.solid(px, pz, 0.55, 0.55);
+    }
+  }
+
+  // ── pagar tanaman (perdu) di sisi dalam pagar, terputus di gerbang
+  const hedge = (ax: number, az: number, bx: number, bz: number) => {
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.5) return;
+    const ry = Math.atan2(-(bz - az), bx - ax);
+    kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
+      kit.box('leafPine', 0, 0, 0, len, 0.85, 0.8, 0, 0);
+      kit.solid(0, 0, len, 0.8);
+    });
+  };
+  const hi = 1.1;
+  hedge(x0 + hi, z1 - hi, gates.north2[0] - 2.4, z1 - hi);
+  hedge(gates.north2[0] + 2.4, z1 - hi, gates.north[0] - 2.2, z1 - hi);
+  hedge(gates.north[0] + 2.2, z1 - hi, x1 - hi, z1 - hi);
+  hedge(x0 + hi, z0 + hi, cx - 2.4, z0 + hi);
+  hedge(cx + 2.4, z0 + hi, x1 - hi, z0 + hi);
+  for (const xx of [x0 + hi, x1 - hi]) {
+    hedge(xx, z0 + hi + 0.4, xx, cz - 2.4);
+    hedge(xx, cz + 2.4, xx, z1 - hi - 0.4);
+  }
+
+  // ── air mancur utama bertingkat
+  const R = 4.0;
+  kit.cylC('stone', cx, 0.32, cz, R, 0.64, 0, Math.PI / 12, 0, 12);
+  kit.cylC('trim', cx, 0.66, cz, R + 0.08, 0.08, 0, Math.PI / 12, 0, 12);
+  kit.cyl('water', cx, 0.44, cz, R - 0.3, 0.12, 12, R - 0.3, 0);
+  kit.cyl('stone', cx, 0.44, cz, 0.7, 1.4, 10, 0.5);
+  kit.cyl('stone', cx, 1.84, cz, 1.9, 0.25, 12, 2.1);
+  kit.cyl('water', cx, 1.96, cz, 1.75, 0.1, 12, 1.75, 0);
+  kit.cyl('stone', cx, 2.05, cz, 0.35, 1.2, 8, 0.25);
+  kit.cyl('stone', cx, 3.25, cz, 0.9, 0.18, 10, 1.0);
+  kit.cyl('water', cx, 3.33, cz, 0.8, 0.07, 10, 0.8, 0);
+  kit.cyl('stone', cx, 3.4, cz, 0.12, 0.8, 8);
+  kit.blob('water', cx, 4.35, cz, 0.24, 1.4, 1);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    kit.blob('water', cx + Math.sin(a) * 1.5, 1.2, cz + Math.cos(a) * 1.5, 0.12, 2.6, 0);
+  }
+  kit.solid(cx, cz, 2 * R * 0.93, 2 * R * 0.93);
+  kit.solid(cx, cz, 2 * R * 0.93, 2 * R * 0.93, Math.PI / 4);
+
+  // ── hamparan bunga mengelilingi air mancur (di dalam cincin jalan)
+  const flowers: MatKey[] = ['goodsRed', 'goodsYellow', 'paper', 'fireRed', 'goodsBlue'];
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2;
+    const rr = 5.6 + (k % 2) * 0.55;
+    kit.blob(k % 4 === 0 ? 'leaf' : flowers[k % flowers.length], cx + Math.sin(a) * rr, 0.22, cz + Math.cos(a) * rr, 0.28, 0.7, 0);
+  }
+
+  // ── bangku menghadap air mancur di sisi luar cincin + di sepanjang jalan utama
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+    parkBench(kit, cx + Math.sin(a) * (ringR + 2.1), cz + Math.cos(a) * (ringR + 2.1), a + Math.PI);
+  }
+  for (const zz of [-70, -94]) {
+    parkBench(kit, cx - 2.6, zz, Math.PI / 2);
+    parkBench(kit, cx + 2.6, zz, -Math.PI / 2);
+  }
+  for (const xx of [-60, -30]) {
+    parkBench(kit, xx, cz - 2.6, 0);
+    parkBench(kit, xx, cz + 2.6, Math.PI);
+  }
+  // ── lampu taman
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    lamp(kit, cx + Math.sin(a) * (ringR + 1.9), cz + Math.cos(a) * (ringR + 1.9), 0);
+  }
+  for (const [lx, lz] of [
+    [cx - 2.1, z1 - 3],
+    [cx + 2.1, z0 + 3],
+    [x0 + 3, cz + 2.1],
+    [x1 - 3, cz - 2.1],
+    [gates.north[0] + 1.9, z1 - 2.6],
+  ])
+    lamp(kit, lx, lz, 0);
+
+  // ── gazebo (panggung musik) di kuadran barat laut + jalan pendek ke cincin
+  gazebo(kit, -57.5, -72.5);
+  kit.setFrame(0, 0, 0);
+  pathSeg(kit, -54.6, -72.5, cx - 6.2, cz + 5.9, 2.0);
+  // ── kolam teratai di kuadran barat daya
+  pond(kit, -57, -93.5, 5.2, 3.4);
+  // ── patung pendiri kota di kuadran tenggara (dipindah dari tengah jalan)
+  kit.setFrame(0, 0, 0);
+  kit.cyl('plaza', -34, 0, -93, 3.0, 0.03, 16, 3.0, 0);
+  statue(kit, -34, -93);
+  kit.setFrame(0, 0, 0);
+  pathSeg(kit, -34, -90.2, cx + 6.0, cz - 6.0, 2.0);
+  // ── papan pengumuman di gerbang timur
+  noticeBoard(kit, x1 - 2.3, cz + 3.4, -Math.PI / 2);
+
+  // ── pohon rindang: acak deterministik, menjauhi jalan, air mancur, gazebo, kolam, patung, pagar
+  kit.setFrame(0, 0, 0);
+  const segDist = (px: number, pz: number, ax: number, az: number, bx: number, bz: number) => {
+    const vx = bx - ax;
+    const vz = bz - az;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
+    return Math.hypot(px - ax - t * vx, pz - az - t * vz);
+  };
+  const ok = (tx: number, tz: number) => {
+    const rc = Math.hypot(tx - cx, tz - cz);
+    if (rc < 13) return false; // air mancur + bunga + cincin + bangku
+    if (Math.abs(tx - cx) < 3.6 || Math.abs(tz - cz) < 3.6) return false; // jalan salib + bangku
+    if (tx < x0 + 3 || tx > x1 - 3 || tz < z0 + 3 || tz > z1 - 3) return false; // pagar + perdu
+    if (Math.hypot(tx + 57.5, tz + 72.5) < 5.5) return false; // gazebo
+    if (((tx + 57) / 7) ** 2 + ((tz + 93.5) / 5.2) ** 2 < 1) return false; // kolam
+    if (Math.hypot(tx + 34, tz + 93) < 4.6) return false; // patung
+    if (segDist(tx, tz, gates.north[0], z1, cx + 5.6, cz + 6.4) < 3) return false;
+    if (segDist(tx, tz, -54.6, -72.5, cx - 6.2, cz + 5.9) < 2.6) return false;
+    if (segDist(tx, tz, -34, -90.2, cx + 6, cz - 6) < 2.6) return false;
+    if (Math.hypot(tx - (x1 - 2.3), tz - (cz + 3.4)) < 2.5) return false; // papan pengumuman
+    return true;
+  };
+  const rt = mulberry32(310899);
+  const placed: Array<[number, number]> = [];
+  for (let tries = 0; tries < 600 && placed.length < 24; tries++) {
+    const tx = x0 + 3 + rt() * (x1 - x0 - 6);
+    const tz = z0 + 3 + rt() * (z1 - z0 - 6);
+    const s = 1.0 + rt() * 0.35;
+    if (!ok(tx, tz) || placed.some(([px, pz]) => Math.hypot(px - tx, pz - tz) < 4.6)) continue;
+    placed.push([tx, tz]);
+    tree(kit, tx, tz, s, false, rt() * 6);
+  }
+}
+
+/** Jalan setapak batu lurus dari (ax,az) ke (bx,bz) selebar w (visual, rata tanah). */
+function pathSeg(kit: Kit, ax: number, az: number, bx: number, bz: number, w: number) {
+  const len = Math.hypot(bx - ax, bz - az) + w * 0.5;
+  const ry = Math.atan2(-(bz - az), bx - ax);
+  kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
+    kit.box('plaza', 0, 0, 0, len, 0.03, w, 0, 0);
+    kit.box('stone', 0, 0, w / 2, len, 0.04, 0.12, 0, 0);
+    kit.box('stone', 0, 0, -w / 2, len, 0.04, 0.12, 0, 0);
+  });
+}
+
+/** Pagar besi tempa (tiang + 2 palang + ujung tombak) dari a ke b, dengan celah gerbang [g0, g1] (koordinat sumbu pagar). */
+function ironFence(kit: Kit, ax: number, az: number, bx: number, bz: number, gaps: Array<[number, number]>) {
+  const alongX = Math.abs(bz - az) < 1e-6;
+  const lo = alongX ? Math.min(ax, bx) : Math.min(az, bz);
+  const hi = alongX ? Math.max(ax, bx) : Math.max(az, bz);
+  const sorted = [...gaps].sort((p, q) => p[0] - q[0]);
+  let cur = lo;
+  const run = (a: number, b: number) => {
+    if (b - a < 0.3) return;
+    const mid = (a + b) / 2;
+    const len = b - a;
+    kit.withLocal(alongX ? mid : ax, alongX ? az : mid, alongX ? 0 : Math.PI / 2, () => {
+      kit.box('metal', 0, 0.15, 0, len, 0.06, 0.05, 0, 0);
+      kit.box('metal', 0, 1.35, 0, len, 0.06, 0.05, 0, 0);
+      const n = Math.max(2, Math.round(len / 0.25));
+      for (let i = 0; i <= n; i++) {
+        const x = -len / 2 + (i * len) / n;
+        kit.box('metal', x, 0, 0, 0.035, 1.55, 0.035, 0, 0);
+        if (i % 2 === 0) kit.cone('metal', x, 1.55, 0, 0.05, 0.14, 4, 0, 0);
+      }
+      for (let x = -len / 2; x <= len / 2 + 0.01; x += Math.max(len / Math.round(len / 3.0), 0.5)) kit.box('metal', x, 0, 0, 0.1, 1.7, 0.1, 0, 0);
+      kit.solid(0, 0, len + 0.05, 0.1);
+    });
+  };
+  for (const [g0, g1] of sorted) {
+    run(cur, g0);
+    cur = Math.max(cur, g1);
+  }
+  run(cur, hi);
+}
+
+/** Kolam teratai elips (air = padat) berbingkai batu. */
+function pond(kit: Kit, x: number, z: number, rx: number, rz: number) {
+  kit.setFrame(x, z, 0);
+  const N = 20;
+  for (let k = 0; k < N; k++) {
+    const a = (k / N) * Math.PI * 2;
+    const b = ((k + 1) / N) * Math.PI * 2;
+    const ax = Math.sin(a) * rx;
+    const az = Math.cos(a) * rz;
+    const bx = Math.sin(b) * rx;
+    const bz = Math.cos(b) * rz;
+    const len = Math.hypot(bx - ax, bz - az) + 0.1;
+    const ry = Math.atan2(-(bz - az), bx - ax);
+    kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => kit.box('stone', 0, 0, 0, len, 0.32, 0.42));
+  }
+  kit.withLocal(0, 0, 0, () => {
+    // permukaan air elips: silinder satuan diskalakan lewat beberapa kotak tipis (cukup untuk gaya toon)
+    for (let i = -4; i <= 4; i++) {
+      const t = i / 4.5;
+      const half = rx * Math.sqrt(Math.max(0, 1 - t * t));
+      kit.box('water', 0, 0.06, t * rz, 2 * half - 0.2, 0.08, rz / 4.5 + 0.02, 0, 0);
+    }
+  });
+  const rnd = mulberry32(4242);
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * Math.PI * 2;
+    const rr = 0.25 + rnd() * 0.6;
+    kit.cyl('leaf', Math.sin(a) * rx * rr, 0.15, Math.cos(a) * rz * rr, 0.32 + rnd() * 0.2, 0.02, 8, undefined, 0);
+    if (i % 3 === 0) kit.blob('paper', Math.sin(a) * rx * rr, 0.22, Math.cos(a) * rz * rr, 0.09, 0.8, 0);
+  }
+  // padat: tiga kotak menutup elips
+  kit.solid(0, 0, 2 * rx, 1.2 * rz);
+  kit.solid(0, 0, 1.4 * rx, 2 * rz);
 }
 
 function parkBench(kit: Kit, x: number, z: number, ry: number) {
@@ -95,50 +331,46 @@ function parkBench(kit: Kit, x: number, z: number, ry: number) {
   });
 }
 
-/** Gazebo segi delapan (panggung musik) — bisa dinaiki; atap ikut cutaway saat karakter di dalamnya. */
+/** Gazebo segi delapan (panggung musik) — lantai bisa dinaiki, dua sisi terbuka (timur & barat). */
 function gazebo(kit: Kit, x: number, z: number) {
   kit.setFrame(x, z, 0);
-  const inR = 2.2;
+  const inR = 2.4;
   const cR = inR / Math.cos(Math.PI / 8);
   const H = 0.45;
-  kit.room('gazebo', 0, 0, 2 * inR - 0.4, 2 * inR - 0.4, H, () => {
-    kit.walk('deck', 0, 0, 2 * inR, 2 * inR, H, 'porch', false);
-    kit.terrain.addBox(kit.toWorld(0, 0).x, kit.toWorld(0, 0).z, 2 * inR, 2 * inR, H, Math.PI / 4, 'porch');
-    kit.cylC('deck', 0, H / 2, 0, cR, H, 0, Math.PI / 8, 0, 8);
-    kit.cylC('stone', 0, 0.06, 0, cR + 0.15, 0.12, 0, Math.PI / 8, 0, 8);
-    const pr = cR - 0.12;
-    const pts: Array<[number, number]> = [];
-    for (let k = 0; k < 8; k++) {
-      const a = Math.PI / 8 + (k * Math.PI) / 4;
-      pts.push([Math.sin(a) * pr, Math.cos(a) * pr]);
-    }
-    for (const [px, pz] of pts) {
-      kit.box('trim', px, H, pz, 0.16, 2.75, 0.16);
-      kit.solid(px, pz, 0.2, 0.2);
-    }
-    // pagar di 6 sisi, 2 sisi terbuka (timur = ke air mancur, barat)
-    for (let k = 0; k < 8; k++) {
-      if (k === 1 || k === 5) continue;
-      const [ax, az] = pts[k];
-      const [bx, bz] = pts[(k + 1) % 8];
-      const len = Math.hypot(bx - ax, bz - az);
-      const ry = Math.atan2(-(bz - az), bx - ax);
-      kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
-        kit.box('trim', 0, H + 0.85, 0, len, 0.07, 0.08, 0, 0);
-        kit.box('trim', 0, H + 0.1, 0, len, 0.06, 0.06, 0, 0);
-        for (let i = 1; i < 6; i++) kit.box('trim', -len / 2 + (i * len) / 6, H + 0.1, 0, 0.05, 0.75, 0.05, 0, 0);
-        kit.solid(0, 0, len, 0.1);
-      });
-    }
-    kit.cylC('trim', 0, H + 2.8, 0, cR + 0.05, 0.18, 0, Math.PI / 8, 0, 8);
-    kit.cone('roofDark', 0, H + 2.89, 0, cR + 0.55, 1.7, 8, Math.PI / 8, 25);
-    kit.cyl('trim', 0, H + 4.55, 0, 0.12, 0.5, 6);
-    kit.blob('brass', 0, H + 5.1, 0, 0.12, 1, 0);
-  });
-  kit.walk('deck', 2.45, 0, 0.5, 1.6, 0.22, 'step');
-  kit.walk('deck', -2.45, 0, 0.5, 1.6, 0.22, 'step');
+  kit.walk('deck', 0, 0, 2 * inR, 2 * inR, H, 'porch', false);
+  kit.terrain.addBox(kit.toWorld(0, 0).x, kit.toWorld(0, 0).z, 2 * inR, 2 * inR, H, Math.PI / 4, 'porch');
+  kit.cylC('deck', 0, H / 2, 0, cR, H, 0, Math.PI / 8, 0, 8);
+  kit.cylC('stone', 0, 0.06, 0, cR + 0.15, 0.12, 0, Math.PI / 8, 0, 8);
+  const pr = cR - 0.12;
+  const pts: Array<[number, number]> = [];
+  for (let k = 0; k < 8; k++) {
+    const a = Math.PI / 8 + (k * Math.PI) / 4;
+    pts.push([Math.sin(a) * pr, Math.cos(a) * pr]);
+  }
+  for (const [px, pz] of pts) {
+    kit.box('trim', px, H, pz, 0.16, 2.75, 0.16);
+    kit.solid(px, pz, 0.2, 0.2);
+  }
+  for (let k = 0; k < 8; k++) {
+    if (k === 1 || k === 5) continue;
+    const [ax, az] = pts[k];
+    const [bx, bz] = pts[(k + 1) % 8];
+    const len = Math.hypot(bx - ax, bz - az);
+    const ry = Math.atan2(-(bz - az), bx - ax);
+    kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
+      kit.box('trim', 0, H + 0.85, 0, len, 0.07, 0.08, 0, 0);
+      kit.box('trim', 0, H + 0.1, 0, len, 0.06, 0.06, 0, 0);
+      for (let i = 1; i < 6; i++) kit.box('trim', -len / 2 + (i * len) / 6, H + 0.1, 0, 0.05, 0.75, 0.05, 0, 0);
+      kit.solid(0, 0, len, 0.1);
+    });
+  }
+  kit.cylC('trim', 0, H + 2.8, 0, cR + 0.05, 0.18, 0, Math.PI / 8, 0, 8);
+  kit.cone('roofDark', 0, H + 2.89, 0, cR + 0.55, 1.7, 8, Math.PI / 8, 25);
+  kit.cyl('trim', 0, H + 4.55, 0, 0.12, 0.5, 6);
+  kit.blob('brass', 0, H + 5.1, 0, 0.12, 1, 0);
+  kit.walk('deck', inR + 0.25, 0, 0.5, 1.6, 0.22, 'step');
+  kit.walk('deck', -inR - 0.25, 0, 0.5, 1.6, 0.22, 'step');
 }
-
 function statue(kit: Kit, x: number, z: number) {
   kit.setFrame(x, z, -Math.PI / 2);
   kit.box('stone', 0, 0, 0, 1.6, 0.3, 1.6);
@@ -788,18 +1020,34 @@ function barn(kit: Kit, x: number, z: number) {
   const d = 14;
   const H = 4.6;
   kit.box('wallRed', 0, 0, -d / 2, w, H, d);
-  // atap gambrel (dua kemiringan)
-  const lo = 0.95;
+  // ── atap gambrel dari SATU profil: tepi (±w/2, H) → lipatan (±kx, H+ky) → bubungan (0, H+ry)
+  const kx = w / 2 - 1.5;
+  const ky = 2.1;
+  const ry = 3.3;
+  const ov = 0.4; // tritisan memanjang (depan = belakang, simetris)
+  const len = d + 2 * ov;
+  const cz = -d / 2;
+  // dinding pelana depan & belakang memakai profil yang sama (rata dengan muka dinding)
+  const prof: Array<[number, number]> = [
+    [-w / 2, 0],
+    [w / 2, 0],
+    [kx, ky],
+    [0, ry],
+    [-kx, ky],
+  ];
+  for (const zz of [-0.1, -d + 0.1]) kit.poly('wallRed', 0, H, zz, prof, 0.2);
   for (const s of [-1, 1]) {
-    kit.boxC('roofDark', s * (w / 2 - 0.9), H + 1.15, -d / 2, 2.8, 0.14, d + 0.6, 0, 0, -s * lo);
-    kit.boxC('roofDark', s * 1.75, H + 2.75, -d / 2, 3.9, 0.14, d + 0.6, 0, 0, -s * 0.38);
+    // lereng bawah diperpanjang keluar sebagai tritisan; kedua lempeng saling menutup di lipatan
+    const ex = s * (w / 2);
+    const dx = ex - s * kx;
+    const dy = -ky;
+    const L = Math.hypot(dx, dy);
+    const eaveX = ex + (dx / L) * 0.45;
+    const eaveY = H + (dy / L) * 0.45;
+    kit.roofSpan('roofDark', eaveX, eaveY, s * kx - (dx / L) * 0.08, H + ky - (dy / L) * 0.08, cz, len, 0.14);
+    kit.roofSpan('roofDark', s * (kx + 0.05), H + ky - 0.03, 0, H + ry, cz, len, 0.14);
   }
-  for (const zz of [0, -d]) {
-    kit.withLocal(0, zz - (zz === 0 ? 0.0 : 0), 0, () => {
-      kit.boxC('wallRed', 0, H + 1.35, zz - 0.15, w - 2.3, 2.6, 0.3, 0, 0, 0);
-      kit.prism('wallRed', 0, H + 2.6, zz - 0.15, w - 4.4, 1.5, 0.3);
-    });
-  }
+  kit.box('roofDark', 0, H + ry + 0.04, cz, 0.36, 0.14, len); // tutup bubungan
   // pintu besar (gelap) + palang X putih + pintu loteng jerami
   kit.box('void', 0, 0, 0.01, 3.6, 3.6, 0.04, 0, 0);
   for (const s of [-1, 1]) {
@@ -809,14 +1057,13 @@ function barn(kit: Kit, x: number, z: number) {
     kit.solid(s * 2.85, 0.6, 1.9, 0.2);
   }
   kit.box('trim', 0, 3.6, 0.04, 4.0, 0.16, 0.08);
-  kit.box('void', 0, H + 0.8, 0.02, 1.4, 1.3, 0.04, 0, 0);
-  kit.box('trim', 0, H + 2.2, 0.06, 0.12, 0.12, 0.8);
+  kit.box('void', 0, H + 0.7, 0.02, 1.4, 1.3, 0.04, 0, 0);
+  kit.box('trim', 0, H + 2.25, 0.06, 0.12, 0.12, 0.8);
   for (const s of [-1, 1]) kit.box('trim', s * (w / 2), 0, 0.01, 0.16, H, 0.16);
   hay(kit, -1.0, 2.0, 1.0);
   hay(kit, 1.2, 2.4, 1.0);
-  kit.solid(0, -d / 2, w + 0.1, d + 0.1, 0, H + 3);
+  kit.solid(0, -d / 2, w + 0.1, d + 0.1, 0, H + ry);
 }
-
 function hay(kit: Kit, x: number, z: number, s: number, y0 = 0) {
   kit.box('hay', x, y0, z, 1.1 * s, 0.7 * s, 0.75 * s);
   kit.box('goodsYellow', x, y0 + 0.2 * s, z, 1.12 * s, 0.05, 0.77 * s, 0, 0);
@@ -920,7 +1167,9 @@ export function buildCave(kit: Kit) {
   const t = 0.9;
   const H = 3.4;
   const F = 0.03;
-  kit.room('cave', 0, -(t + id / 2), iw, id, F, () => {
+  kit.room('cave', 0, -(t + id / 2), iw, id, F, H, () => {
+    // langit-langit batu (dari dalam gua tidak terlihat langit)
+    kit.box('rockDark', 0, H, -(t + id / 2), iw + 2 * t, 0.5, id + 2 * t);
     kit.wallX('rockDark', -iw / 2 - t, iw / 2 + t, 0, H, -t / 2, t, [{ x: 0.3, w: 2.4, y0: 0, h: 2.6 }]);
     kit.wallX('rockDark', -iw / 2 - t, iw / 2 + t, 0, H, -id - t * 1.5, t);
     kit.wallZ('rockDark', -id - t, -t, 0, H, -iw / 2 - t / 2, t);
@@ -981,7 +1230,9 @@ export function buildMine(kit: Kit) {
   const t = 1.0;
   const H = 3.2;
   const F = 0.03;
-  kit.room('mine', 0, -(t + id / 2), iw, id, F, () => {
+  kit.room('mine', 0, -(t + id / 2), iw, id, F, H, () => {
+    // langit-langit batu terowongan
+    kit.box('rockDark', 0, H, -(t + id / 2), iw + 2 * t, 0.5, id + 2 * t);
     kit.wallX('rockDark', -iw / 2 - t, iw / 2 + t, 0, H, -t / 2, t, [{ x: 0, w: 2.6, y0: 0, h: 2.7 }]);
     kit.wallX('rockDark', -iw / 2 - t, iw / 2 + t, 0, H, -id - t * 1.5, t);
     kit.wallZ('rockDark', -id - t, -t, 0, H, -iw / 2 - t / 2, t);

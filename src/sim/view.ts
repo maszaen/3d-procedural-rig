@@ -12,7 +12,9 @@
 import * as THREE from 'three';
 import { DIM } from './dims';
 import { Locomotion } from './locomotion';
-import { Rig } from './rig';
+import { Rig, YOKE_N } from './rig';
+
+const rigYokeN = () => YOKE_N;
 import { SceneTheme } from './world';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -95,6 +97,9 @@ export class StickmanView {
   toes: THREE.Mesh[] = [];
   hips: THREE.Mesh[] = [];
   shoulders: THREE.Mesh[] = [];
+  /** kuk bahu ┐: ruas batang tinta + bola sambungan (per lengan) */
+  yokeRods: THREE.Mesh[][] = [[], []];
+  yokeBalls: THREE.Mesh[][] = [[], []];
   hands: THREE.Mesh[] = [];
   handOutlines: THREE.Mesh[] = [];
 
@@ -120,24 +125,21 @@ export class StickmanView {
 
     const outT = 0.018; // ketebalan garis tinta inverted-hull seragam
 
-    // 1. BADAN TABUNG KAPSUL BERISI (Pill Torso + Inverted-Hull Ink Outline)
-    const rBot = DIM.torsoR * 0.92;
-    const rTop = DIM.torsoR * 1.02;
+    // 1. BADAN TABUNG KAPSUL (Pill Torso + Inverted-Hull Ink Outline), tutup bahu agak pipih
+    const rBot = DIM.torsoR;
+    const rTop = DIM.torsoR;
     const torsoGeo = new THREE.CylinderGeometry(rTop, rBot, 1, 28, 1, false);
     const torsoOutGeo = new THREE.CylinderGeometry(rTop + outT, rBot + outT, 1, 28, 1, true);
-
     this.torsoCyl = addMesh(torsoGeo, this.torsoFillMat, true, true);
     this.torsoOutCyl = addMesh(torsoOutGeo, this.outlineMat, false, false);
-
     this.pelvisCap = addMesh(this.sph, this.torsoFillMat, true, true);
     this.pelvisCap.scale.setScalar(rBot);
     this.pelvisOutCap = addMesh(this.sph, this.outlineMat, false, false);
     this.pelvisOutCap.scale.setScalar(rBot + outT);
-
     this.chestCap = addMesh(this.sph, this.torsoFillMat, true, true);
-    this.chestCap.scale.setScalar(rTop);
+    this.chestCap.scale.set(rTop, rTop * DIM.shoulderCapY, rTop);
     this.chestOutCap = addMesh(this.sph, this.outlineMat, false, false);
-    this.chestOutCap.scale.setScalar(rTop + outT);
+    this.chestOutCap.scale.set(rTop + outT, rTop * DIM.shoulderCapY + outT, rTop + outT);
 
     // 2. KEPALA BOLA + OUTLINE TINTA + MATA PIL BERSIH
     this.group.add(this.headGroup);
@@ -183,7 +185,10 @@ export class StickmanView {
       this.heels.push(inkJoint(footR));
       this.toes.push(inkJoint(footR * 1.02));
 
-      this.shoulders.push(inkJoint(R * 1.0));
+      this.shoulders.push(inkJoint(R * 0.95));
+      const nY = rigYokeN();
+      for (let k = 0; k < nY - 1; k++) this.yokeRods[i].push(inkRod());
+      for (let k = 0; k < nY; k++) this.yokeBalls[i].push(inkJoint(R * 0.95));
       this.elbows.push(inkJoint(R * 1.02));
 
       const hand = addMesh(this.sph, this.bodyFillMat, true, true);
@@ -239,6 +244,8 @@ export class StickmanView {
     this.pelvisOutCap.position.copy(P.pelvis);
     this.chestCap.position.copy(P.neckBase);
     this.chestOutCap.position.copy(P.neckBase);
+    this.chestCap.quaternion.copy(P.torsoQ);
+    this.chestOutCap.quaternion.copy(P.torsoQ);
 
     // Kepala + kedipan mata deterministik setiap 3.2 detik dari jam simulasi
     this.headGroup.position.copy(P.headC);
@@ -268,9 +275,13 @@ export class StickmanView {
       this.heels[i].position.copy(P.soleHeel[i]);
       this.toes[i].position.copy(P.soleToe[i]);
 
-      this.setSeg(this.upper[i], P.shoulder[i], P.elbow[i], R * 0.95);
+      const yk = P.yoke[i];
+      for (let k = 0; k < yk.length - 1; k++) this.setSeg(this.yokeRods[i][k], yk[k], yk[k + 1], R * 0.95);
+      for (let k = 0; k < yk.length; k++) this.yokeBalls[i][k].position.copy(yk[k]);
+      const armStart = yk[yk.length - 1];
+      this.setSeg(this.upper[i], armStart, P.elbow[i], R * 0.95);
       this.setSeg(this.fore[i], P.elbow[i], P.hand[i], R * 0.9);
-      this.shoulders[i].position.copy(P.shoulder[i]);
+      this.shoulders[i].position.copy(armStart);
       this.elbows[i].position.copy(P.elbow[i]);
       this.hands[i].position.copy(P.hand[i]);
       this.handOutlines[i].position.copy(P.hand[i]);
