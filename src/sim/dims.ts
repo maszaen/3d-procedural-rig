@@ -24,17 +24,21 @@ export const DIM = {
   torsoLen: 0.38,
   /** jari-jari badan (sisi lurus tegak, sama atas & bawah) */
   torsoR: 0.15,
+  /** kepipihan badan depan-belakang (1 = bulat; < 1 = gepeng) */
+  torsoDepth: 0.7,
+  /** kepipihan badan kiri-kanan (lebar = 2·torsoR·torsoWidth; tetap > tebal agar tidak jadi lingkaran) */
+  torsoWidth: 0.86,
   /** kepipihan tutup atas badan: kecil = puncak datar dengan sudut membulat (seperti referensi) */
   shoulderCapY: 0.25,
   /** sudut bahu ┐: batang lengan turun tepat di luar tepi badan */
-  shoulderHalf: 0.172,
+  shoulderHalf: 0.151,
   /** tinggi sudut bahu relatif pangkal atas badan (negatif = di atas): kuk bahu menyusur puncak tepi badan */
-  shoulderDrop: -0.011,
+  shoulderDrop: 0.045,
   upperArm: 0.3,
   foreArm: 0.28,
   /** jarak pangkal atas badan → dasar kepala; kecil = kepala menutupi puncak bahu (tanpa leher terlihat) */
   neck: 0.02,
-  headR: 0.21,
+  headR: 0.2,
   handR: 0.042,
   limbR: 0.028,
 } as const;

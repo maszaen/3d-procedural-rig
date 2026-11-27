@@ -79,9 +79,11 @@ const V2 = (): [THREE.Vector3, THREE.Vector3] => [V(), V()];
 /** jumlah titik kuk bahu (1 pangkal + kurva tikungan) */
 export const YOKE_N = 8;
 /** jari-jari pembulatan sudut luar bahu (m) */
-const YOKE_RC = 0.03;
+const YOKE_RC = 0.06;
 /** pangkal sudut bahu: sedikit masuk ke tepi badan (tersembunyi), BUKAN menjalar ke leher */
-const YOKE_INNER = 0.128;
+const YOKE_INNER = DIM.torsoR * DIM.torsoWidth - DIM.limbR;
+/** titik awal lengkung bahu sedikit di atas sudut bahu (tetap di bawah puncak badan) */
+const YOKE_RISE = 0.035;
 const AX = new THREE.Vector3(1, 0, 0);
 const deg = Math.PI / 180;
 
@@ -487,20 +489,19 @@ export class Rig {
         else dirU.set(0, -1, 0);
         const rc = Math.min(YOKE_RC, lenU * 0.5);
         const yk = P.yoke[i];
-        const ax = side * YOKE_INNER;
-        const bx = rootT.x - side * rc;
-        yk[0].set(ax, rootT.y, rootT.z);
-        const nB = YOKE_N - 1;
-        for (let k = 1; k <= nB; k++) {
-          const t = (k - 1) / (nB - 1);
+        // P0: sisi luar lengan tepat di garis sisi badan, sedikit di bawah puncak bahu → melengkung keluar
+        // (kontrol = sudut bahu rootT) → menyambung batang lengan atas (E = rootT + arah lengan · rc)
+        const p0x = side * YOKE_INNER;
+        const p0y = rootT.y + YOKE_RISE;
+        const ex = rootT.x + dirU.x * rc;
+        const ey = rootT.y + dirU.y * rc;
+        const ez = rootT.z + dirU.z * rc;
+        for (let k = 0; k < YOKE_N; k++) {
+          const t = k / (YOKE_N - 1);
           const u = 1 - t;
-          // B = (bx, y, z), K = rootT, E = rootT + dirU·rc
-          const ex = rootT.x + dirU.x * rc;
-          const ey = rootT.y + dirU.y * rc;
-          const ez = rootT.z + dirU.z * rc;
           yk[k].set(
-            u * u * bx + 2 * u * t * rootT.x + t * t * ex,
-            u * u * rootT.y + 2 * u * t * rootT.y + t * t * ey,
+            u * u * p0x + 2 * u * t * rootT.x + t * t * ex,
+            u * u * p0y + 2 * u * t * rootT.y + t * t * ey,
             u * u * rootT.z + 2 * u * t * rootT.z + t * t * ez
           );
         }

@@ -133,13 +133,13 @@ export class StickmanView {
     this.torsoCyl = addMesh(torsoGeo, this.torsoFillMat, true, true);
     this.torsoOutCyl = addMesh(torsoOutGeo, this.outlineMat, false, false);
     this.pelvisCap = addMesh(this.sph, this.torsoFillMat, true, true);
-    this.pelvisCap.scale.setScalar(rBot);
+    this.pelvisCap.scale.set(rBot * DIM.torsoWidth, rBot, rBot * DIM.torsoDepth);
     this.pelvisOutCap = addMesh(this.sph, this.outlineMat, false, false);
-    this.pelvisOutCap.scale.setScalar(rBot + outT);
+    this.pelvisOutCap.scale.set(rBot * DIM.torsoWidth + outT, rBot + outT, rBot * DIM.torsoDepth + outT);
     this.chestCap = addMesh(this.sph, this.torsoFillMat, true, true);
-    this.chestCap.scale.set(rTop, rTop * DIM.shoulderCapY, rTop);
+    this.chestCap.scale.set(rTop * DIM.torsoWidth, rTop * DIM.shoulderCapY, rTop * DIM.torsoDepth);
     this.chestOutCap = addMesh(this.sph, this.outlineMat, false, false);
-    this.chestOutCap.scale.set(rTop + outT, rTop * DIM.shoulderCapY + outT, rTop + outT);
+    this.chestOutCap.scale.set(rTop * DIM.torsoWidth + outT, rTop * DIM.shoulderCapY + outT, rTop * DIM.torsoDepth + outT);
 
     // 2. KEPALA BOLA + OUTLINE TINTA + MATA PIL BERSIH
     this.group.add(this.headGroup);
@@ -238,10 +238,23 @@ export class StickmanView {
     const footR = R * 0.95;
 
     // Torso kapsul + outline
-    this.setSeg(this.torsoCyl, P.pelvis, P.neckBase, 1);
-    this.setSeg(this.torsoOutCyl, P.pelvis, P.neckBase, 1, 0.01);
+    // badan gepeng depan-belakang: orientasi = rotasi badan (sumbu z lokal = arah depan), skala z = torsoDepth
+    const tLen = DIM.torsoLen;
+    const rT = DIM.torsoR;
+    const oT = 0.018;
+    this.mid.addVectors(P.pelvis, P.neckBase).multiplyScalar(0.5);
+    for (const [m, pad, zs, xs] of [
+      [this.torsoCyl, 0, DIM.torsoDepth, DIM.torsoWidth],
+      [this.torsoOutCyl, 0.01, (rT * DIM.torsoDepth + oT) / (rT + oT), (rT * DIM.torsoWidth + oT) / (rT + oT)],
+    ] as const) {
+      m.position.copy(this.mid);
+      m.quaternion.copy(P.torsoQ);
+      m.scale.set(xs, tLen + pad, zs);
+    }
     this.pelvisCap.position.copy(P.pelvis);
     this.pelvisOutCap.position.copy(P.pelvis);
+    this.pelvisCap.quaternion.copy(P.torsoQ);
+    this.pelvisOutCap.quaternion.copy(P.torsoQ);
     this.chestCap.position.copy(P.neckBase);
     this.chestOutCap.position.copy(P.neckBase);
     this.chestCap.quaternion.copy(P.torsoQ);
