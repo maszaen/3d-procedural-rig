@@ -54,6 +54,7 @@ export class StickmanView {
   });
   private inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
   private outlineMat = new THREE.MeshBasicMaterial({ color: INK_HEX, side: THREE.BackSide });
+  private customShirtHex: number | null = null;
   private shadowMat = new THREE.MeshBasicMaterial({
     color: INK_HEX,
     transparent: true,
@@ -214,17 +215,22 @@ export class StickmanView {
     }
   }
 
+  setShirtColor(hex: number | null) {
+    this.customShirtHex = hex;
+    if (hex !== null) this.torsoFillMat.color.setHex(hex);
+  }
+
   setTheme(theme: SceneTheme) {
     if (theme === 'dark') {
       this.bodyFillMat.color.setHex(0xf8fafc);
-      this.torsoFillMat.color.setHex(0x3b82f6);
+      this.torsoFillMat.color.setHex(this.customShirtHex ?? 0x3b82f6);
       // Di panggung gelap, batang tungkai diberi abu-gelap kebiruan pekat dengan kontras lantai agar tetap terbaca tajam
       this.inkMat.color.setHex(0x0b0d12);
       this.outlineMat.color.setHex(0x090b10);
       this.shadowMat.opacity = 0.38;
     } else {
       this.bodyFillMat.color.setHex(0xffffff);
-      this.torsoFillMat.color.setHex(0x2563eb);
+      this.torsoFillMat.color.setHex(this.customShirtHex ?? 0x2563eb);
       this.inkMat.color.setHex(INK_HEX);
       this.outlineMat.color.setHex(INK_HEX);
       this.shadowMat.opacity = 0.2;

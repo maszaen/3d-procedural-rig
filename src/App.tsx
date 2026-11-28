@@ -657,6 +657,13 @@ export default function App() {
                         HALT
                       </button>
                     </div>
+                    {s.map === 'arena' && (
+                      <ToggleRow
+                        label="Roaming NPCs (Push & Collision)"
+                        value={s.arenaNpcs}
+                        onChange={(v) => upd({ arenaNpcs: v })}
+                      />
+                    )}
                   </div>
 
                   <div className="space-y-1.5">

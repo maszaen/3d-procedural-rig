@@ -122,6 +122,7 @@ export interface CollideResult {
   nx: number;
   nz: number;
   hit: boolean;
+  topY?: number;
 }
 
 export class Terrain {
@@ -189,14 +190,16 @@ export class Terrain {
   }
 
   /**
-   * Jarak t terdekat (0..maxT) saat sinar o + t·dir (dir dinormalkan) masuk ke balok dinding berketinggian h > 0.
-   * Metode slab pada ruang lokal balok. Dipakai kamera agar tidak menembus/terhalang bangunan.
+   * Jarak t terdekat (0..maxT) saat sinar o + t·dir (dir dinormalkan) BENAR-BENAR MASUK ke sisi depan dinding bangunan padat (`s.h >= 2.0`).
+   *  - Mengabaikan dinding yang berada di belakang/samping asal sinar bila sinar sedang bergerak MENJAUHI dinding (`t0 <= 0.05` & keluar sebelum kamera),
+   *    sehingga saat karakter mendekati/menyentuh tembok di depan atau sampingnya, kamera TIDAK PERNAH tersedot maju ke tembok!
+   *  - Hanya dinding bangunan tinggi (`this.solids` dengan `s.h >= 2.0`) yang menghalangi kamera; dek platform rendah & tiang kecil diabaikan.
    */
   raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number, skipRoom: string | null = null) {
     let best = maxT;
     for (let i = 0; i < this.solids.length; i++) {
       const s = this.solids[i];
-      if (s.h <= 0) continue;
+      if (s.h < 2.0) continue;
       if (skipRoom !== null && s.room === skipRoom) continue;
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);
@@ -232,7 +235,12 @@ export class Terrain {
           break;
         }
       }
-      if (!miss && t0 < best) best = t0;
+      if (!miss) {
+        // Bila asal sinar kebetulan menyerempet tepi dalam dinding di dekat karakter (`t0 < 0.08`) tetapi sinar
+        // langsung keluar menuju ruang terbuka (`t1 < 0.65`), dinding itu ada di sisi karakter, BUKAN menghalangi kamera!
+        if (t0 < 0.08 && t1 < 0.65) continue;
+        if (t0 < best) best = t0;
+      }
     }
     return best;
   }
@@ -306,6 +314,121 @@ export class Terrain {
     return out;
   }
 
+  /**
+   * Dorong silinder badan/kepala karakter (radius `r`) keluar dari sisi vertikal semua `BoxPrim`
+   * yang tingginya melebihi `footY + maxStepUp`!
+   *  - Di darat (`maxStepUp = GAIT.maxClimb = 0.55`): mencegah badan/kepala menembus dinding samping platform tinggi.
+   *  - Di udara (`maxStepUp = 0.04`): mencegah bug "lompat nempel ke dinding samping lalu teleport naik ke atap platform tinggi"!
+   */
+  collideElevatedBoxes(
+    x: number,
+    z: number,
+    r: number,
+    footY: number,
+    maxStepUp: number,
+    out: CollideResult = { x: 0, z: 0, nx: 0, nz: 0, hit: false },
+    bodyHeight = 1.68
+  ): CollideResult {
+    let px = x;
+    let pz = z;
+    let hit = false;
+    let maxTopY = 0;
+    const isAirCheck = maxStepUp < 0.25;
+    for (let iter = 0; iter < 3; iter++) {
+      let moved = false;
+      const localFloor = this.heightAt(px, pz, footY);
+      for (let i = 0; i < this.prims.length; i++) {
+        const p = this.prims[i];
+        if (p.kind !== 'box' && p.kind !== 'ramp') continue;
+
+        const dx = px - p.cx;
+        const dz = pz - p.cz;
+        const lim = p.rad + r;
+        if (dx * dx + dz * dz > lim * lim) continue;
+
+        const c = Math.cos(p.yaw);
+        const sn = Math.sin(p.yaw);
+        const u = dx * c - dz * sn;
+        const v = dx * sn + dz * c;
+        const qu = Math.max(-p.hu, Math.min(p.hu, u));
+        const qv = Math.max(-p.hv, Math.min(p.hv, v));
+
+        let surfH: number;
+        let customEffR: number | null = null;
+        if (p.kind === 'box') {
+          if (p.h <= footY + maxStepUp) continue;
+          if (p.y0 !== undefined && footY + bodyHeight < p.y0 + 0.05) continue;
+          if (p.tag === 'stair') {
+            const inStairLane = Math.abs(v) <= p.hv + 0.05;
+            const refStairY = Math.max(footY, localFloor);
+            if (!isAirCheck && inStairLane && p.h <= refStairY + 0.85) {
+              // Di darat saat meniti tangga: lewati anak tangga depan agar bisa melangkah naik mulus
+              continue;
+            }
+            if (isAirCheck && inStairLane) {
+              // Di udara di atas jalur tangga: gunakan radius inti mata kaki (0.06m) agar:
+              //  1) Lompat dari bawah ke arah tangga TERTAHAN tepat di depan anak tangga yang lebih tinggi dari kaki (0% nembus!),
+              //  2) Lompat dari platform atas turun ke tengah tangga MENDARAT tepat di anak tangga (lebar 30cm >> 6cm, 0% mental!).
+              customEffR = 0.06;
+            }
+          }
+          surfH = p.h;
+        } else {
+          // Dinding samping & belakang vertikal dari tanjakan (`RampPrim`): permukaan di `qu` yang jauh di atas kaki = dinding!
+          if (Math.abs(u) <= p.hu + 0.02 && Math.abs(v) <= p.hv + 0.02 && footY >= evalRampHeight(qu, p.hu, p.h, p.smooth) - 0.58) {
+            continue;
+          }
+          surfH = evalRampHeight(qu, p.hu, p.h, p.smooth);
+          if (surfH <= footY + maxStepUp) continue;
+        }
+
+        const effR = customEffR ?? (surfH > footY + 0.55 ? r : Math.min(r, 0.18));
+        let du = u - qu;
+        let dv = v - qv;
+        const d2 = du * du + dv * dv;
+        let nu: number;
+        let nv: number;
+        let pen: number;
+        if (d2 > 1e-12) {
+          const d = Math.sqrt(d2);
+          if (d >= effR) continue;
+          nu = du / d;
+          nv = dv / d;
+          pen = effR - d;
+        } else {
+          const eu = p.hu - Math.abs(u);
+          const ev = p.hv - Math.abs(v);
+          if (eu < ev) {
+            nu = u >= 0 ? 1 : -1;
+            nv = 0;
+            pen = eu + effR;
+          } else {
+            nu = 0;
+            nv = v >= 0 ? 1 : -1;
+            pen = ev + effR;
+          }
+        }
+        du = nu * pen;
+        dv = nv * pen;
+        px += du * c + dv * sn;
+        pz += -du * sn + dv * c;
+        hit = moved = true;
+        if (surfH > maxTopY) maxTopY = surfH;
+      }
+      if (!moved) break;
+    }
+    out.x = px;
+    out.z = pz;
+    const mx = px - x;
+    const mz = pz - z;
+    const m = Math.hypot(mx, mz);
+    out.nx = m > 1e-9 ? mx / m : 0;
+    out.nz = m > 1e-9 ? mz / m : 0;
+    out.hit = hit;
+    out.topY = maxTopY;
+    return out;
+  }
+
   add(p: Prim) {
     this.prims.push(p);
     return this;
@@ -357,8 +480,8 @@ export class Terrain {
     const s = Math.sin(yaw);
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) * tread;
-      // local → world: x = u·cosθ , z = −u·sinθ
-      this.addBox(sx + u * c, sz - u * s, tread, width, (k + 1) * rise, yaw, 'stair');
+      // Tambah overlap tipis +0.015m antar-anak tangga agar bebas celah floating-point 0.00m
+      this.addBox(sx + u * c, sz - u * s, tread + 0.015, width, (k + 1) * rise, yaw, 'stair');
     }
     return this;
   }

@@ -8,6 +8,7 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
+import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
 
 export type SceneTheme = 'dark' | 'light';
 
@@ -25,23 +26,45 @@ export interface TeleportSpot {
 }
 
 export const TELEPORT_SPOTS: TeleportSpot[] = [
-  { id: 'center', label: 'Origin (0, 2)', x: 0, z: 2, headingDeg: 0 },
-  { id: 'stairs', label: 'Tangga Berundak', x: 4.1, z: -4.8, headingDeg: 90 },
-  { id: 'ramp', label: 'Tanjakan Halus', x: 9.2, z: -2.1, headingDeg: -90 },
+  { id: 'center', label: 'Origin + NPC (0, 2)', x: 0, z: 2, headingDeg: 0 },
+  { id: 'terraces', label: 'Teras Naik/Turun', x: -7.8, z: 14.5, headingDeg: 90 },
+  { id: 'hazards', label: 'Objek Bergerak', x: 11.5, z: 11.5, headingDeg: 90 },
+  { id: 'tower3', label: 'Menara +3.96m', x: 26.8, z: -3.2, headingDeg: -90, y: 3.96 },
+  { id: 'tower4', label: 'Menara +7.16m', x: 26.8, z: -11.4, headingDeg: -90, y: 7.16 },
+  { id: 'walls', label: 'Koridor Tembok', x: -15.5, z: 12.5, headingDeg: 0 },
+  { id: 'stairs', label: 'Tangga Dek +1.62m', x: 4.1, z: -4.8, headingDeg: 90 },
   { id: 'boulders', label: 'Jalur Batu', x: -2.6, z: -2.0, headingDeg: -90 },
-  { id: 'bridge', label: 'Jembatan Tangga', x: -5.2, z: -9.2, headingDeg: 90 },
-  { id: 'sprint', label: 'Trek A–B', x: POINT_A.x, z: POINT_A.z, headingDeg: 90 },
 ];
+
+function addUpperStairs(
+  t: Terrain,
+  sx: number,
+  sz: number,
+  yaw: number,
+  baseH: number,
+  n: number,
+  rise: number,
+  tread: number,
+  width: number
+) {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  for (let k = 0; k < n; k++) {
+    const u = (k + 0.5) * tread;
+    t.addBox(sx + u * c, sz - u * s, tread + 0.02, width, baseH + (k + 1) * rise, yaw, 'stair');
+  }
+}
 
 export function buildDemoTerrain(): Terrain {
   const t = new Terrain();
 
-  t.addStairs(5.0, -4.8, 0, 9, 0.18, 0.32, 2.6);
-  t.addBox(7.88 + 1.6, -3.45, 3.2, 5.3, 9 * 0.18, 0, 'deck');
-  t.addRamp(4.88, -2.1, 6.0, 2.6, 9 * 0.18, 0, true);
+  // 1) Rintangan Klasik (dipertahankan persis & celah 10cm antara Tangga dan Prosotan di z=-3.45 ditutup rapat!)
+  t.addStairs(5.0, -4.77, 0, 9, 0.18, 0.32, 2.66);
+  t.addBox(7.88 + 1.6, -3.45, 3.24, 5.3, 9 * 0.18, 0, 'deck');
+  t.addRamp(4.88, -2.13, 6.04, 2.66, 9 * 0.18, 0, true);
 
   t.addStairs(-4.2, -9.2, 0, 4, 0.18, 0.34, 2.4);
-  t.addBox(-1.44, -9.2, 2.8, 2.4, 4 * 0.18, 0, 'deck');
+  t.addBox(-1.44, -9.2, 2.84, 2.4, 4 * 0.18, 0, 'deck');
   t.addStairs(1.32, -9.2, Math.PI, 4, 0.18, 0.34, 2.4);
 
   const steppingStones: Array<[number, number, number, number, number, number]> = [
@@ -69,10 +92,55 @@ export function buildDemoTerrain(): Terrain {
     t.addDome(cx, cz, r * (0.9 + rnd() * 0.35), r * (0.9 + rnd() * 0.35), h, rnd() * Math.PI, rnd() * 6.28, 0.55);
   }
 
+  // 2) Menara Bertingkat Uji Jatuh, Roll, Ragdoll, & Fatal Drop (+1.62m → +2.70m → +3.96m → +7.16m)
+  // Digeser ke x=17..28.6 agar sisi timur dek klasik (+1.62m di x=11.08) punya landasan lapang >= 9m untuk uji Parkour Roll!
+  t.addStairs(17.02, -8.5, 0, 9, 0.18, 0.32, 2.6);
+  t.addBox(21.4, -8.5, 3.04, 3.44, 1.62, 0, 'deck');
+  addUpperStairs(t, 21.4, -6.8, -Math.PI / 2, 1.62, 6, 0.18, 0.32, 2.4);
+  t.addBox(21.4, -3.2, 3.24, 3.4, 2.7, 0, 'deck');
+  addUpperStairs(t, 23.0, -3.2, 0, 2.7, 7, 0.18, 0.3, 2.4);
+  t.addBox(26.8, -3.2, 3.44, 3.44, 3.96, 0, 'deck');
+  addUpperStairs(t, 26.8, -4.88, Math.PI / 2, 3.96, 16, 0.2, 0.3, 2.4);
+  t.addBox(26.8, -11.4, 3.64, 3.64, 7.16, 0, 'deck');
+
+  // 3) Teras Step-Up / Step-Down & Blok Uji Lompat vs Sisi Platform Tinggi
+  t.addBox(-6.2, 14.5, 2.24, 3.4, 0.22, 0, 'step');
+  t.addBox(-4.0, 14.5, 2.24, 3.4, 0.44, 0, 'step');
+  t.addBox(-1.6, 14.5, 2.64, 3.4, 0.66, 0, 'deck');
+  t.addBox(0.8, 14.5, 2.24, 3.4, 0.34, 0, 'step');
+  // Blok rendah/sedang yang BISA dilompati (0.36m & 0.66m) vs blok tinggi (1.05m & 1.85m) yang TIDAK BISA dipanjat dari samping!
+  t.addBox(3.8, 10.8, 1.8, 1.8, 0.36, 0, 'curb');
+  t.addBox(6.2, 10.8, 1.9, 1.9, 1.05, 0, 'deck');
+  t.addBox(6.2, 13.4, 1.9, 1.9, 1.85, 0, 'deck');
+
+  // 4) Koridor Dinding Padat (`Solid`) untuk Uji Kolisi Badan/Kepala & Kamera Mundur Dinding
+  t.addSolid(-15.5, 16.5, 6.4, 0.5, 0, 3.2);
+  t.addSolid(-18.5, 12.8, 0.5, 7.8, 0, 3.2);
+  t.addSolid(-12.5, 12.2, 0.5, 5.4, 0, 3.2);
+
+  // 5) Zona Objek Bergerak (Sweeper Hub, Jembatan Piston +1.08m, Jembatan Pendulum +0.54m + Tiang Gantry Solid)
+  // Catatan: h = 0 pada hub & tiang tipis berarti padat terhadap badan karakter tetapi TIDAK menarik kamera maju!
+  t.addSolid(SWEEPER_CENTER.x, SWEEPER_CENTER.z, 0.65, 0.65, 0, 0);
+
+  t.addStairs(21.5, 6.18, -Math.PI / 2, 6, 0.18, 0.32, 2.4);
+  t.addBox(21.5, 11.5, 2.6, 6.84, 1.08, 0, 'deck');
+  t.addStairs(21.5, 16.82, Math.PI / 2, 6, 0.18, 0.32, 2.4);
+
+  t.addStairs(11.5, 13.34, -Math.PI / 2, 3, 0.18, 0.32, 2.4);
+  t.addBox(11.5, 17.5, 2.6, 6.44, 0.54, 0, 'deck');
+  t.addStairs(11.5, 21.66, Math.PI / 2, 3, 0.18, 0.32, 2.4);
+  // Tiang penyangga kiri-kanan jembatan pendulum padat untuk karakter, transparan bagi oklusi kamera (h = 0)
+  t.addSolid(PENDULUM_RIG.x - 2.05, PENDULUM_RIG.z, 0.36, 0.36, 0, 0);
+  t.addSolid(PENDULUM_RIG.x + 2.05, PENDULUM_RIG.z, 0.36, 0.36, 0, 0);
+
   return t;
 }
 
 export function describeTerrainZone(x: number, z: number, groundY: number): string {
+  if (x >= 16.9 && x <= 29.2 && z >= -13.8 && z <= -1.0) return `Menara +${groundY.toFixed(2)}m`;
+  if (x >= 9.8 && x <= 24.5 && z >= 6.0 && z <= 22.0) return 'Zona Objek Bergerak';
+  if (x >= -19.2 && x <= -11.8 && z >= 8.5 && z <= 17.2) return 'Koridor Tembok';
+  if (x >= -7.8 && x <= 7.5 && z >= 9.5 && z <= 16.8) return `Teras +${groundY.toFixed(2)}m`;
   if (x >= 4.9 && x <= 7.95 && z >= -6.2 && z <= -3.4) return 'Tangga Berundak';
   if (x >= 7.85 && x <= 11.15 && z >= -6.2 && z <= -0.75) return 'Dek +1.62m';
   if (x >= 1.85 && x <= 7.9 && z >= -3.45 && z <= -0.75) return 'Tanjakan Halus';
@@ -223,7 +291,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
     label: 'ARENA',
     spawn: { x: 0, z: 2, headingDeg: 0 },
     teleports: TELEPORT_SPOTS,
-    nav: { x0: -30, z0: -30, x1: 30, z1: 30 },
+    nav: { x0: -32, z0: -32, x1: 32, z1: 32 },
   },
   town: {
     label: 'TOWN',
@@ -273,6 +341,7 @@ export interface World {
   sun: THREE.DirectionalLight;
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
+  updateDynamic?: (simTime: number) => void;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
   /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;
@@ -360,6 +429,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
   const stairMat = new THREE.MeshToonMaterial({ color: 0xfacc15, gradientMap: gradMap });
   const platMat = new THREE.MeshToonMaterial({ color: 0xcbd5e1, gradientMap: gradMap });
   const rampMat = new THREE.MeshToonMaterial({ color: 0x38bdf8, gradientMap: gradMap });
+  const wallMat = new THREE.MeshToonMaterial({ color: 0x94a3b8, gradientMap: gradMap });
   const rockMat = new THREE.MeshToonMaterial({ color: 0x94a3b8, gradientMap: gradMap, side: THREE.DoubleSide });
   const boulderMat = new THREE.MeshToonMaterial({ color: 0x64748b, gradientMap: gradMap, side: THREE.DoubleSide });
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
@@ -403,6 +473,23 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
     walkables.push(mesh);
   }
 
+  // Render tembok padat (`Solid` bertinggi > 2m di Arena, seperti Koridor Tembok)
+  for (const s of terrain.solids) {
+    if (s.h < 2.0) continue;
+    const geo = new THREE.BoxGeometry(s.hu * 2, s.h - s.y0, s.hv * 2);
+    const wm = new THREE.Mesh(geo, wallMat);
+    wm.position.set(s.cx, s.y0 + (s.h - s.y0) / 2, s.cz);
+    wm.rotation.y = s.yaw;
+    wm.castShadow = true;
+    wm.receiveShadow = true;
+    wm.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat));
+    group.add(wm);
+  }
+
+  // Rintangan Bergerak 3D (Sweeper, Twin Pistons, Wrecking Pendulum)
+  const hazardView = new ArenaHazardView(gradMap);
+  group.add(hazardView.group);
+
   const a = labelDisc('A', '#facc15');
   a.position.set(POINT_A.x, 0.02, POINT_A.z);
   const b = labelDisc('B', '#fb7185');
@@ -429,6 +516,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
       stairMat.color.setHex(0xf59e0b);
       platMat.color.setHex(0x3b4354);
       rampMat.color.setHex(0x0ea5e9);
+      wallMat.color.setHex(0x475569);
       rockMat.color.setHex(0x475569);
       boulderMat.color.setHex(0x64748b);
       edgeMat.color.setHex(0x0b0d12);
@@ -445,10 +533,12 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
       stairMat.color.setHex(0xfacc15);
       platMat.color.setHex(0xcbd5e1);
       rampMat.color.setHex(0x38bdf8);
+      wallMat.color.setHex(0x94a3b8);
       rockMat.color.setHex(0x94a3b8);
       boulderMat.color.setHex(0x64748b);
       edgeMat.color.setHex(0x101218);
     }
+    hazardView.setTheme(theme);
   };
 
   const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
@@ -460,7 +550,17 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  return {
+    group,
+    walkables,
+    hemi,
+    sun,
+    rim,
+    targetMarker,
+    updateDynamic: (simTime: number) => hazardView.update(simTime),
+    setTheme,
+    dispose,
+  };
 }
 
 /* ═════════════════════════ KOTA FRONTIER (Blackwater-style) ═════════════════════════ */

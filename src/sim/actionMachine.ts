@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { DIM, IDLE_HIP_H } from './dims';
-import type { Locomotion } from './locomotion';
+import { GAIT, type Locomotion } from './locomotion';
 import type { Rig } from './rig';
 import { clamp, lerp, smoothstep, solveTwoBone, wrapAngle, TAU } from './mathx';
 import { DEFAULT_ACTION_CONFIG, type ActionConfig } from './actionConfig';
@@ -114,6 +114,9 @@ export class ActionMachine {
   fatal = false;
   restOrientation: RestOrientation = 'prone';
   private ragdollRestWait = 0;
+  /** Sudut guling aktual (0..TAU) yang diintegrasikan langsung dari jarak tempuh menggelinding `ds / R_roll`! */
+  private rollTheta = 0;
+  private rollBaseSpeed = 3.6;
 
   /* Stumble / Hit Reaction */
   private stumbleDirX = 0;
@@ -330,11 +333,27 @@ export class ActionMachine {
       jvz = clamp((opts.toZ - z) / Math.max(0.22, flightT), -7.5, 7.5);
       heading = Math.hypot(jvx, jvz) > 0.1 ? Math.atan2(jvx, jvz) : heading;
     } else {
-      const sp = Math.hypot(vx, vz);
+      // Bila pemain menekan arah gerak (`cmd.mode === 'vel'`) tepat di depan platform sedang (di mana `vx/vz` sempat tertahan dinding),
+      // pulihkan dorongan maju alami searah input agar kaki yang sudah melampaui puncak platform mendarat mulus di atasnya!
+      if (this.loco.cmd.mode === 'vel') {
+        const cmdSp = Math.hypot(this.loco.cmd.vx, this.loco.cmd.vz);
+        if (cmdSp > 0.25) {
+          const ux = this.loco.cmd.vx / cmdSp;
+          const uz = this.loco.cmd.vz / cmdSp;
+          const along = jvx * ux + jvz * uz;
+          const minLeapHoriz = Math.min(cmdSp, 2.4);
+          if (along < minLeapHoriz) {
+            jvx += ux * (minLeapHoriz - along);
+            jvz += uz * (minLeapHoriz - along);
+          }
+          if (Math.hypot(vx, vz) < 0.25) heading = Math.atan2(ux, uz);
+        }
+      }
+      const sp = Math.hypot(jvx, jvz);
       if (sp > 0.35) {
         const boost = this.config.jumpForwardBoost * smoothstep(0.4, 4.2, sp);
-        jvx += (vx / sp) * boost;
-        jvz += (vz / sp) * boost;
+        jvx += (jvx / sp) * boost;
+        jvz += (jvz / sp) * boost;
       }
     }
 
@@ -454,34 +473,92 @@ export class ActionMachine {
       const myVz = this.state === 'airborne' ? this.airVz : this.loco.vz;
 
       for (const dc of dynColliders) {
-        const dx = px - dc.x;
-        const dz = pz - dc.z;
-        const dy = Math.abs(py - dc.y);
-        const minR = 0.28 + dc.radius;
-        const dXZ = Math.hypot(dx, dz);
-        if (dXZ < minR && dy < 0.95) {
-          const nx = dXZ > 1e-4 ? dx / dXZ : 1;
-          const nz = dXZ > 1e-4 ? dz / dXZ : 0;
-          const rvx = (dc.vx ?? 0) - myVx;
-          const rvy = (dc.vy ?? 0) - myVy;
-          const rvz = (dc.vz ?? 0) - myVz;
-          const closing = rvx * nx + rvz * nz;
-          // Aturan #3: saat melompat / di udara, tersenggol objek/karakter lain selalu memicu ragdoll!
+        // Jarak 3D eksak antara segmen kapsul badan-kepala karakter (pelvis..headC) dan objek bergerak (bola/batang/piston)!
+        let cx = dc.x;
+        let cy = dc.y;
+        let cz = dc.z;
+        const bodyLoY = py - 0.14;
+        const bodyHiY = this.curWorldPose.headC.y + 0.12;
+        const bodyRefY = clamp(cy, bodyLoY, bodyHiY);
+        if (dc.x2 !== undefined && dc.y2 !== undefined && dc.z2 !== undefined) {
+          const sx = dc.x2 - dc.x;
+          const sy = dc.y2 - dc.y;
+          const sz = dc.z2 - dc.z;
+          const l2 = sx * sx + sy * sy + sz * sz;
+          const t = l2 > 1e-8 ? clamp(((px - dc.x) * sx + (bodyRefY - dc.y) * sy + (pz - dc.z) * sz) / l2, 0, 1) : 0;
+          cx = dc.x + sx * t;
+          cy = dc.y + sy * t;
+          cz = dc.z + sz * t;
+        }
+        const closestBodyY = clamp(cy, bodyLoY, bodyHiY);
+        const dx = px - cx;
+        const dy = closestBodyY - cy;
+        const dz = pz - cz;
+        const charR = 0.25;
+        const minR = charR + dc.radius;
+        const d3D = Math.hypot(dx, dy, dz);
+        if (d3D < minR) {
+          const dXZ = Math.hypot(dx, dz);
+          const nx = dXZ > 1e-4 ? dx / dXZ : Math.sin(this.loco.heading);
+          const nz = dXZ > 1e-4 ? dz / dXZ : Math.cos(this.loco.heading);
+          const objVx = dc.vx ?? 0;
+          const objVy = dc.vy ?? 0;
+          const objVz = dc.vz ?? 0;
+          const objSpd = Math.hypot(objVx, objVy, objVz);
+          const rvx = objVx - myVx;
+          const rvy = objVy - myVy;
+          const rvz = objVz - myVz;
+          const closing = Math.max(rvx * nx + rvz * nz, objSpd * 0.88);
+          const penXZ = Math.max(0, minR - d3D);
+
+          // 1) Aturan #3: saat melompat / di udara, tersenggol objek/karakter lain selalu memicu ragdoll!
           if (this.state === 'airborne' || this.state === 'jump_anticipation') {
-            const pushSpd = Math.max(2.2, closing + 1.2);
+            const pushSpd = Math.max(2.4, closing + 1.1);
             this.enterRagdoll(
-              _impVec.set(nx * pushSpd + (dc.vx ?? 0) * 0.35, clamp(rvy * 0.4, -0.5, 0.6), nz * pushSpd + (dc.vz ?? 0) * 0.35),
-              _hitPt.set(dc.x, dc.y, dc.z)
+              _impVec.set(nx * pushSpd + objVx * 0.45, clamp(rvy * 0.35 + 0.15, -0.3, 0.65), nz * pushSpd + objVz * 0.45),
+              _hitPt.set(cx, cy, cz)
+            );
+            break;
+          }
+
+          // Dorong posisi karakter keluar dari volume objek padat agar TIDAK PERNAH nembus (baik saat bola laju maupun pelan!)
+          if (penXZ > 0) {
+            let pushX = this.loco.x + nx * (penXZ + 0.015);
+            let pushZ = this.loco.z + nz * (penXZ + 0.015);
+            if (this.loco.terrain.solids.length > 0) {
+              const sc = this.loco.terrain.collideCircle(pushX, pushZ, 0.37, _colTmp, this.loco.groundS.value);
+              pushX = sc.x;
+              pushZ = sc.z;
+            }
+            const ec = this.loco.terrain.collideElevatedBoxes(pushX, pushZ, 0.37, this.loco.groundS.value, GAIT.maxClimb, _colTmp);
+            this.loco.x = ec.x;
+            this.loco.z = ec.z;
+            this.curWorldPose.pelvis.x = this.loco.x;
+            this.curWorldPose.pelvis.z = this.loco.z;
+          }
+
+          // 2) Hantaman cepat dari bola bandul / piston / palang (>= 3.2 m/s) → terpental Ragdoll searah ayunan objek!
+          const ragThresh = Math.min(this.config.ragdollImpulseMin, 3.2);
+          if (closing >= ragThresh) {
+            const impX = objSpd > 0.8 ? objVx * 0.72 + nx * closing * 0.48 : nx * closing * 1.05;
+            const impZ = objSpd > 0.8 ? objVz * 0.72 + nz * closing * 0.48 : nz * closing * 1.05;
+            this.enterRagdoll(
+              _impVec.set(impX, clamp(0.22 + Math.max(0, objVy) * 0.25, 0.12, 0.75), impZ),
+              _hitPt.set(cx, cy, cz)
             );
             break;
           } else if (closing >= this.config.stumbleImpulseMin) {
             this.applyImpact({
-              vx: nx * closing * 1.1,
-              vy: 0.2,
-              vz: nz * closing * 1.1,
-              hitPoint: [dc.x, dc.y, dc.z],
+              vx: nx * closing * 1.08 + objVx * 0.25,
+              vy: 0.15,
+              vz: nz * closing * 1.08 + objVz * 0.25,
+              hitPoint: [cx, cy, cz],
             });
             break;
+          } else {
+            // 3) Kontak pelan (mis. jalan menabrak bola bandul saat titik balik ayunan): dorong mundur prosedural 0% nembus!
+            const pushSp = Math.max(1.15, closing + 0.75);
+            this.loco.applyBodyPush(nx * pushSp + objVx * 0.35, nz * pushSp + objVz * 0.35);
           }
         }
       }
@@ -761,6 +838,8 @@ export class ActionMachine {
     this.airVz *= drag;
     this.airVy -= this.config.gravity * dt;
 
+    const prevX = this.airX;
+    const prevZ = this.airZ;
     const prevY = this.airY;
     this.airX += this.airVx * dt;
     this.airZ += this.airVz * dt;
@@ -775,16 +854,19 @@ export class ActionMachine {
     }
 
     const t = this.loco.terrain;
+    // 1) Kolisi silinder 3D udara terhadap dinding `Solid`
+    // Hanya benturan eksternal super kencang (>= wallSlamSpeedMin = 9.5 m/s, di atas sprint WASD) yang memicu ragdoll dinding!
+    const hardWallSlamMin = this.config.wallSlamSpeedMin;
     if (t.solids.length > 0) {
-      const col = t.collideCircle(this.airX, this.airZ, 0.3, _colTmp, this.airY);
+      const col = t.collideCircle(this.airX, this.airZ, 0.37, _colTmp, this.airY);
       if (col.hit) {
         const vn = -(this.airVx * col.nx + this.airVz * col.nz);
         this.airX = col.x;
         this.airZ = col.z;
-        if (vn >= this.config.airCollisionImpulseMin) {
+        if (vn >= hardWallSlamMin) {
           this.buildAirbornePose(this.curWorldPose);
           this.enterRagdoll(
-            _impVec.set(col.nx * vn * 0.45, 0.15, col.nz * vn * 0.45),
+            _impVec.set(col.nx * vn * 0.42, 0.1, col.nz * vn * 0.42),
             _hitPt.set(this.airX - col.nx * 0.2, this.curWorldPose.pelvis.y + 0.25, this.airZ - col.nz * 0.2)
           );
           this.ragdoll.writeToWorldPose(t, this.curWorldPose);
@@ -799,26 +881,68 @@ export class ActionMachine {
       }
     }
 
-    const groundAtCurrent = t.heightAt(this.airX, this.airZ, Math.max(0, prevY + 0.25));
-    if (groundAtCurrent > prevY + 0.38 && this.airVy > -0.5) {
-      const hitSpd = hSpd;
-      this.airX -= this.airVx * dt;
-      this.airZ -= this.airVz * dt;
-      if (this.isJumpAir && hitSpd >= this.config.airCollisionImpulseMin * 1.5) {
-        this.buildAirbornePose(this.curWorldPose);
-        this.enterRagdoll(_impVec.set(-this.airVx * 0.4, 0.2, -this.airVz * 0.4));
-        this.ragdoll.writeToWorldPose(t, this.curWorldPose);
-        this.syncLocoRootToWorldPose(this.curWorldPose);
-        writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
-        return;
+    // 2) Kolisi silinder 3D udara terhadap SISI VERTIKAL semua platform (`BoxPrim`) yang puncaknya belum dilewati kaki (`airY + 0.04 < p.h`)!
+    // Berlaku baik saat NAIK maupun TURUN — mustahil lompat ke sisi platform tinggi lalu menembus/teleport naik ke atapnya!
+    {
+      const ecol = t.collideElevatedBoxes(this.airX, this.airZ, 0.37, Math.min(prevY, this.airY), 0.04, _colTmp);
+      if (ecol.hit) {
+        const vn = -(this.airVx * ecol.nx + this.airVz * ecol.nz);
+        const hitTop = ecol.topY ?? Infinity;
+        const predictedApex =
+          this.airVy > 0 ? this.airY + (this.airVy * this.airVy) / (2 * this.config.gravity) : this.airY;
+        const willClearLedge = this.airVy > 0 && predictedApex >= hitTop + 0.04;
+
+        this.airX = ecol.x;
+        this.airZ = ecol.z;
+        if (!willClearLedge) {
+          if (vn >= hardWallSlamMin && hitTop > this.airY + 0.65) {
+            this.buildAirbornePose(this.curWorldPose);
+            this.enterRagdoll(
+              _impVec.set(ecol.nx * vn * 0.4, 0.1, ecol.nz * vn * 0.4),
+              _hitPt.set(this.airX - ecol.nx * 0.2, this.curWorldPose.pelvis.y + 0.25, this.airZ - ecol.nz * 0.2)
+            );
+            this.ragdoll.writeToWorldPose(t, this.curWorldPose);
+            this.syncLocoRootToWorldPose(this.curWorldPose);
+            writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
+            return;
+          }
+          if (vn > 0) {
+            this.airVx += vn * ecol.nx;
+            this.airVz += vn * ecol.nz;
+          }
+        }
       }
-      this.airVx *= -0.15;
-      this.airVz *= -0.15;
     }
 
-    const floorY = t.heightAt(this.airX, this.airZ, Math.max(0, prevY + 0.15));
-    if (this.airVy <= 0 && this.airY <= floorY) {
-      this.impactSpeedY = Math.abs(this.airVy);
+    // 3) Swept Non-Penetration Guard terhadap tangga, tanjakan (`Ramp`), & batu (`Dome`):
+    //    Jangan pernah biarkan `(airX, airZ)` menembus masuk secara horizontal ke permukaan yang lebih tinggi dari lintasan kaki!
+    const maxClearY = Math.max(prevY, this.airY) + 0.06;
+    let floorY = t.heightAt(this.airX, this.airZ, maxClearY + 0.2);
+    if (floorY > maxClearY) {
+      let lo = 0;
+      let hi = 1;
+      for (let iter = 0; iter < 6; iter++) {
+        const mid = 0.5 * (lo + hi);
+        const mx = lerp(prevX, this.airX, mid);
+        const mz = lerp(prevZ, this.airZ, mid);
+        if (t.heightAt(mx, mz, maxClearY + 0.2) <= maxClearY) lo = mid;
+        else hi = mid;
+      }
+      this.airX = lerp(prevX, this.airX, lo);
+      this.airZ = lerp(prevZ, this.airZ, lo);
+      const predictedApex =
+        this.airVy > 0 ? this.airY + (this.airVy * this.airVy) / (2 * this.config.gravity) : this.airY;
+      if (predictedApex < floorY + 0.04) {
+        this.airVx *= 0.2;
+        this.airVz *= 0.2;
+      }
+      floorY = t.heightAt(this.airX, this.airZ, maxClearY + 0.2);
+    }
+
+    // 4) Deteksi pendaratan universal: mendarat mulus baik saat turun ke lantai/anak tangga di bawah (`airVy <= 0`)
+    //    maupun saat melompat maju menapak ke anak tangga / tanjakan yang naik menyambut kaki (`floorY >= airY`)!
+    if (this.airY <= floorY && floorY <= maxClearY + 0.02 && (this.airVy <= 0 || floorY > prevY + 0.005)) {
+      this.impactSpeedY = Math.max(0, -this.airVy);
       this.airY = floorY;
       const fallDist = Math.max(0, this.fallApexY - floorY);
       this.actualFallDistance = fallDist;
@@ -909,6 +1033,17 @@ export class ActionMachine {
         .set(this.airX, footY, this.airZ)
         .addScaledVector(_left, side * DIM.hipHalf * 1.04)
         .addScaledVector(_fwd, zOff);
+      // Jaga pergelangan & telapak kaki saat melompat tetap di luar sisi dinding/platform tinggi agar tidak nembus ke atas atap!
+      if (this.loco.terrain.solids.length > 0) {
+        const fc = this.loco.terrain.collideCircle(_target.x, _target.z, 0.185, _colTmp, this.airY);
+        _target.x = fc.x;
+        _target.z = fc.z;
+      }
+      {
+        const fec = this.loco.terrain.collideElevatedBoxes(_target.x, _target.z, 0.185, this.airY, 0.08, _colTmp);
+        _target.x = fec.x;
+        _target.z = fec.z;
+      }
       _pole.copy(_fwd).addScaledVector(_left, side * 0.06).normalize();
       solveTwoBone(out.hip[i], _target, DIM.thigh, DIM.shin, _pole, out.knee[i], out.ankle[i]);
 
@@ -949,7 +1084,8 @@ export class ActionMachine {
 
     if (fallDist >= this.config.fatalMinFall) {
       this.lastLanding = 'fatal';
-      this.enterRagdoll(_impVec.set(this.airVx * 0.12, 0, this.airVz * 0.12), undefined, true);
+      // Momentum horizontal & vertikal penuh sudah diwariskan lewat `_baseVel` — jangan suntikkan lontaran kepala tambahan!
+      this.enterRagdoll(_impVec.set(0, 0, 0), undefined, true);
       this.ragdoll.writeToWorldPose(this.loco.terrain, this.curWorldPose);
       this.syncLocoRootToWorldPose(this.curWorldPose);
       writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
@@ -958,7 +1094,7 @@ export class ActionMachine {
 
     if (fallDist >= this.config.ragdollMinFall) {
       this.lastLanding = 'ragdoll';
-      this.enterRagdoll(_impVec.set(this.airVx * 0.15, 0, this.airVz * 0.15), undefined, false);
+      this.enterRagdoll(_impVec.set(0, 0, 0), undefined, false);
       this.ragdoll.writeToWorldPose(this.loco.terrain, this.curWorldPose);
       this.syncLocoRootToWorldPose(this.curWorldPose);
       writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
@@ -970,7 +1106,10 @@ export class ActionMachine {
       if (hSpd >= this.config.rollMinHorizSpeed) {
         this.landingVariant = 'roll';
         this.lastLanding = 'roll';
-        this.stateDuration = 0.64;
+        this.rollTheta = 0;
+        // Konversi momentum maju + sebagian energi jatuh vertikal ke laju gelinding bola terlipat!
+        this.rollBaseSpeed = clamp(Math.hypot(hSpd, this.impactSpeedY * 0.28), 2.9, 5.8);
+        this.stateDuration = (TAU * 0.33) / this.rollBaseSpeed;
         this.rig.face.setExpression('focus', 0.9);
       } else {
         this.landingVariant = 'heavy';
@@ -1158,64 +1297,136 @@ export class ActionMachine {
       return;
     }
 
-    /* ─── Parkour Shoulder Roll (`landingVariant === 'roll'`) ───
-     * Rotasi berpusat pada MID-SPINE (`gY + 0.43m`) dengan dagu menekuk ke dada (+0.95 rad),
-     * sehingga saat badan terbalik 180° bahu/punggung atas berguling tepat di atas lantai dan
-     * kepala TIDAK PERNAH menembus tanah! */
+    /* ─── Parkour Shoulder Roll Berbasis Fisika Menggelinding Bola (`ds = R_roll · dθ`) & Kontak Punggung Presisi ───
+     * 1. Badan yang melingkar memiliki jari-jari efektif `effRollR` (~0.30..0.37 m → keliling satu putaran 1.88..2.32 m).
+     *    Sudut putar `rollTheta` diintegrasikan LANGSUNG dari jarak maju aktual `actualDs / effRollR` (tanpa selip & sesuai jarak!).
+     * 2. Selama fase kontak bahu-punggung-pinggul di tanah (`uRoll = 0.30..0.84`, termasuk `270° / uRoll = 0.75` saat punggung rata di bawah!),
+     *    titik terendah permukaan luar kapsul punggung `StickmanView` (`torsoDepth + outline = 0.123m`) ditempelkan EKSAK menyinggung `gY`! */
     if (faceTime === undefined) this.rig.face.update(dt);
     else this.rig.face.sampleAt(faceTime);
+
+    const effRollR = lerp(0.3, 0.37, smoothstep(2.4, 5.6, this.rollBaseSpeed));
+    const OUT_T = 0.018;
+    const TORSO_BACK_R = DIM.torsoR * DIM.torsoDepth + OUT_T; // 0.123m eksak permukaan luar punggung + outline tinta
+    const TORSO_SIDE_R = DIM.torsoR * DIM.torsoWidth + OUT_T; // 0.147m
+    const PELVIS_CAP_Y = DIM.torsoR + OUT_T;                  // 0.168m
+    const CHEST_CAP_Y = DIM.torsoR * DIM.shoulderCapY + OUT_T; // 0.0555m
 
     const h = this.airHeading;
     _fwd.set(Math.sin(h), 0, Math.cos(h));
     _left.set(Math.cos(h), 0, -Math.sin(h));
     _qYaw.setFromAxisAngle(_up, h);
 
-    const rollSpeed = Math.max(3.0, Math.hypot(this.airVx, this.airVz) * 0.9);
-    let nx = this.airX + _fwd.x * rollSpeed * dt;
-    let nz = this.airZ + _fwd.z * rollSpeed * dt;
+    const progress = clamp(this.rollTheta / TAU, 0, 1);
+    const curRollSpd = this.rollBaseSpeed * lerp(1.04, 0.86, progress);
+
+    const prevX = this.airX;
+    const prevZ = this.airZ;
+    let nx = this.airX + _fwd.x * curRollSpd * dt;
+    let nz = this.airZ + _fwd.z * curRollSpd * dt;
+    let hitWall = false;
     if (this.loco.terrain.solids.length > 0) {
-      const col = this.loco.terrain.collideCircle(nx, nz, 0.3, _colTmp, this.airY);
-      nx = col.x;
-      nz = col.z;
+      const col = this.loco.terrain.collideCircle(nx, nz, 0.37, _colTmp, this.airY);
+      if (col.hit) {
+        nx = col.x;
+        nz = col.z;
+        hitWall = true;
+      }
+    }
+    {
+      const ecol = this.loco.terrain.collideElevatedBoxes(nx, nz, 0.37, this.airY, GAIT.maxClimb, _colTmp);
+      if (ecol.hit) {
+        nx = ecol.x;
+        nz = ecol.z;
+        hitWall = true;
+      }
     }
     const gNext = this.loco.terrain.heightAt(nx, nz, this.airY);
-    if (gNext - this.airY <= 0.45) {
+    if (this.airY - gNext > this.config.ledgeDropThreshold) {
+      // Bila berguling melewati bibir tebing curam, masuk ke state jatuh alami (bukan snap turun ke dasar!)
+      this.loco.x = nx;
+      this.loco.z = nz;
+      this.loco.vx = _fwd.x * curRollSpd;
+      this.loco.vz = _fwd.z * curRollSpd;
+      this.loco.groundS.reset(this.airY);
+      captureWorldPose(this.loco, this.rig, this.curWorldPose);
+      this.enterEdgeFall();
+      return;
+    }
+    if (gNext - this.airY <= GAIT.maxClimb) {
       this.airX = nx;
       this.airZ = nz;
       this.airY = gNext;
     }
 
+    const actualDs = Math.hypot(this.airX - prevX, this.airZ - prevZ);
+    // Bila menabrak tembok di tengah gulingan kencang hingga berhenti, hentikan gulingan (jangan berputar di tempat!)
+    if (hitWall && actualDs < 0.002) {
+      if (curRollSpd >= this.config.ragdollImpulseMin) {
+        this.enterRagdoll(_impVec.set(-_fwd.x * curRollSpd * 0.35, 0.1, -_fwd.z * curRollSpd * 0.35));
+        return;
+      }
+      this.rollTheta = TAU;
+    } else {
+      // Hukum menggelinding bola tanpa selip: dθ = ds / R_roll!
+      this.rollTheta += (actualDs > 1e-5 ? actualDs : 0.15 * dt) / effRollR;
+    }
+
+    const uRoll = clamp(this.rollTheta / TAU, 0, 1);
     const gY = this.loco.terrain.heightAt(this.airX, this.airZ, this.airY);
-    const rollAngle = smoothstep(0.06, 0.86, u) * TAU;
-    // Pinggul tetap rendah dekat lantai sampai kaki menapak di u≈0.64, baru mendorong naik!
-    const hipLow = u < 0.24 ? smoothstep(0, 0.24, u) : 1 - smoothstep(0.62, 1.0, u);
-    // Kaki melipat saat punggung berguling (u=0.12..0.54), lalu lebih cepat menapak tanah di u=0.54..0.76!
-    const footTuck = u < 0.22 ? smoothstep(0, 0.22, u) : 1 - smoothstep(0.50, 0.76, u);
-    const tuck = Math.sin(Math.PI * u);
+    const rollAngle = uRoll * TAU;
+    // Pertahankan bulatan badan penuh hingga melewati fase punggung rata di bawah (uRoll = 0.75 / 270°)!
+    const ballCurl = uRoll < 0.16 ? smoothstep(0, 0.16, uRoll) : 1 - smoothstep(0.8, 0.98, uRoll);
+    const footTuck = uRoll < 0.18 ? smoothstep(0, 0.18, uRoll) : 1 - smoothstep(0.76, 0.94, uRoll);
 
     const W = this.synthPose;
     W.groundY = gY;
-    _eul.set(rollAngle, 0.1 * tuck, 0.12 * tuck, 'YXZ');
+    _eul.set(rollAngle, 0.1 * ballCurl, 0.12 * ballCurl, 'YXZ');
     W.torsoQ.copy(_qYaw).multiply(_qLocal.setFromEuler(_eul));
 
-    // Dagu menekuk kuat ke arah dada (+0.95 rad) agar kepala terlindung di dalam bola gulingan!
-    _eul.set(rollAngle + 0.95 * hipLow, 0, 0, 'YXZ');
+    // Dagu menekuk penuh ke saku dada-bahu (+1.48 rad) agar bahu & punggung langsung menapak tanah tanpa terganjal bola kepala!
+    _eul.set(rollAngle + 1.48 * ballCurl, -0.18 * ballCurl, 0.22 * ballCurl, 'YXZ');
     W.headQ.copy(_qYaw).multiply(_qLocal.setFromEuler(_eul));
 
-    // Pusat rotasi = tengah tulang belakang (`midSpine` di gY + 0.41m saat berguling), BUKAN pelvis!
     _localUp.set(0, 1, 0).applyQuaternion(W.torsoQ);
     _localFwd.set(0, 0, 1).applyQuaternion(W.torsoQ);
-    const standMidSpineY = IDLE_HIP_H + 0.5 * DIM.torsoLen;
-    const midY = gY + lerp(standMidSpineY, 0.41, hipLow);
-    _midSpine.set(this.airX, midY, this.airZ);
+    const localLeftY = -_localUp.x * _fwd.z + _localUp.z * _fwd.x;
+
+    // Saat bangkit di akhir gulingan (uRoll -> 1), keluar dalam kuda-kuda lari rendah atletis (bukan lompat tegak kaku!)
+    const exitStandHipY = lerp(IDLE_HIP_H, IDLE_HIP_H - 0.09, smoothstep(1.5, 4.5, curRollSpd));
+    const standMidY = gY + exitStandHipY + 0.5 * DIM.torsoLen;
+    _midSpine.set(this.airX, lerp(standMidY, gY + effRollR, ballCurl), this.airZ);
     W.pelvis.copy(_midSpine).addScaledVector(_localUp, -0.5 * DIM.torsoLen);
-    if (W.pelvis.y < gY + 0.12) W.pelvis.y = gY + 0.12;
     rebuildDerivedJoints(W);
 
-    // Pengaman mutlak: bila puncak kepala masih terlalu dekat lantai, angkat panggul sedikit
-    const minHeadY = gY + DIM.headR + 0.025;
+    // Hitung titik terendah EKSAK dari mesh 3D kapsul punggung/bahu/panggul (ellipsoid terorientasi + outline tinta):
+    // Bobot = 1.0 penuh sepanjang uRoll = 0.30..0.82 (mencakup bahu 180°, punggung tengah 240°, punggung rata 270°, hingga pinggul 295°)!
+    const groundContactWeight = smoothstep(0.16, 0.3, uRoll) * (1 - smoothstep(0.82, 0.95, uRoll));
+    if (groundContactWeight > 0.005) {
+      const ly = localLeftY;
+      const uy = _localUp.y;
+      const fy = _localFwd.y;
+      const extPelvis = Math.hypot(TORSO_SIDE_R * ly, PELVIS_CAP_Y * uy, TORSO_BACK_R * fy);
+      const extMid = Math.hypot(TORSO_SIDE_R * ly, TORSO_BACK_R * fy);
+      const extChest = Math.hypot(TORSO_SIDE_R * ly, CHEST_CAP_Y * uy, TORSO_BACK_R * fy);
+
+      const lowPelvis = W.pelvis.y - extPelvis;
+      const lowMid = 0.5 * (W.pelvis.y + W.neckBase.y) - extMid;
+      const lowChest = W.neckBase.y - extChest;
+      const lowTorso = Math.min(lowPelvis, lowMid, lowChest);
+      const targetLowest = gY + 0.002;
+      W.pelvis.y += (targetLowest - lowTorso) * groundContactWeight;
+      rebuildDerivedJoints(W);
+    }
+
+    // Jaminan mutlak kepala & panggul tidak menembus lantai pada sudut transisi mana pun
+    const minHeadY = gY + DIM.headR * 1.022 + 0.003;
     if (W.headC.y < minHeadY) {
       W.pelvis.y += minHeadY - W.headC.y;
+      rebuildDerivedJoints(W);
+    }
+    if (W.pelvis.y < gY + TORSO_BACK_R) {
+      W.pelvis.y = gY + TORSO_BACK_R;
       rebuildDerivedJoints(W);
     }
 
@@ -1226,25 +1437,25 @@ export class ActionMachine {
         gY + DIM.ankleH,
         this.airZ + _left.z * side * DIM.hipHalf + _fwd.z * (i === 0 ? 0.18 : -0.14)
       );
-      // Kaki terlipat bulat ke dada selama berguling, lalu menapak tanah lebih awal untuk mendorong keluar dari roll!
+      // Lutut & tumit memeluk rapat ke depan dada membentuk bola bundar
       const tuckedAnkle = W.pelvis
         .clone()
-        .addScaledVector(_localFwd, 0.28)
-        .addScaledVector(_localUp, 0.06)
+        .addScaledVector(_localFwd, 0.26)
+        .addScaledVector(_localUp, 0.08)
         .addScaledVector(_left, side * DIM.hipHalf);
       _target.lerpVectors(standAnkle, tuckedAnkle, footTuck);
       if (_target.y < gY + DIM.ankleH) _target.y = gY + DIM.ankleH;
       _pole.copy(_localFwd).addScaledVector(_localUp, 0.35).addScaledVector(_left, side * 0.08).normalize();
       solveTwoBone(W.hip[i], _target, DIM.thigh, DIM.shin, _pole, W.knee[i], W.ankle[i]);
+      if (W.knee[i].y < gY + 0.045) W.knee[i].y = gY + 0.045;
       W.toe[i].copy(W.ankle[i]).addScaledVector(_localFwd, DIM.footLen);
       if (W.toe[i].y < gY + 0.03) W.toe[i].y = gY + 0.03;
 
-      // Di awal gulingan (u = 0.08..0.32), tangan menapak tanah memandu bahu; selebihnya memeluk dekat dada/lutut
-      const plantPhase = u < 0.34 ? Math.sin((Math.PI * u) / 0.34) : 0;
+      const plantPhase = uRoll < 0.28 ? Math.sin((Math.PI * uRoll) / 0.28) : 0;
       const tuckedHand = W.shoulder[i]
         .clone()
-        .addScaledVector(_localFwd, 0.26)
-        .addScaledVector(_localUp, -0.16)
+        .addScaledVector(_localFwd, 0.25)
+        .addScaledVector(_localUp, -0.14)
         .addScaledVector(_left, side * 0.06);
       if (plantPhase > 0.05) {
         const plantPos = new THREE.Vector3(
@@ -1260,7 +1471,7 @@ export class ActionMachine {
     }
     rebuildDerivedJoints(W);
 
-    blendWorldPoses(this.entryPose, W, smoothstep(0, 0.14, u), this.curWorldPose);
+    blendWorldPoses(this.entryPose, W, smoothstep(0, 0.12, uRoll), this.curWorldPose);
     this.loco.x = this.airX;
     this.loco.z = this.airZ;
     this.loco.heading = h;
@@ -1268,19 +1479,19 @@ export class ActionMachine {
     this.loco.pelvisY = this.curWorldPose.pelvis.y;
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
-    if (u >= 1) {
+    if (this.rollTheta >= TAU) {
       this.loco.handoffFromExternal({
         x: this.airX,
         z: this.airZ,
         y: gY,
-        vx: _fwd.x * rollSpeed * 0.92,
-        vz: _fwd.z * rollSpeed * 0.92,
+        vx: _fwd.x * curRollSpd * 0.92,
+        vz: _fwd.z * curRollSpd * 0.92,
         heading: h,
         leftAnkle: { x: W.ankle[0].x, z: W.ankle[0].z },
         rightAnkle: { x: W.ankle[1].x, z: W.ankle[1].z },
       });
       this.rig.face.setExpression('neutral', 1);
-      this.startPostBlend(0.16);
+      this.startPostBlend(0.15);
       this.state = 'grounded';
     }
   }
@@ -1309,16 +1520,41 @@ export class ActionMachine {
 
   private stepRevive(dt: number, faceTime?: number) {
     this.stateTimer += dt;
+    // Kunci mutlak posisi & kecepatan `Locomotion` tepat di titik bangkit (`standX, standZ`) selama seluruh animasi revive!
+    // Ini mencegah bug di mana menekan WASD saat karakter sedang bangun menggeser `loco` diam-diam lalu menteleportasi karakter!
+    this.loco.stopCommand();
+    this.loco.x = this.reviveCtrl.standX;
+    this.loco.z = this.reviveCtrl.standZ;
+    this.loco.vx = 0;
+    this.loco.vz = 0;
+    this.loco.pushVx = 0;
+    this.loco.pushVz = 0;
+    this.loco.pushHoldTimer = 0;
+    this.loco.heading = this.reviveCtrl.standHeading;
+    this.loco.headingS.reset(this.reviveCtrl.standHeading);
+
     this.loco.step(dt);
     this.rig.update(dt, faceTime);
     captureWorldPose(this.loco, this.rig, this.livePose);
 
     const done = this.reviveCtrl.step(dt, this.livePose, this.curWorldPose);
+    this.loco.x = this.curWorldPose.pelvis.x;
+    this.loco.z = this.curWorldPose.pelvis.z;
     this.loco.groundS.reset(this.curWorldPose.groundY);
     this.loco.pelvisY = this.curWorldPose.pelvis.y;
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
     if (done) {
+      this.loco.handoffFromExternal({
+        x: this.reviveCtrl.standX,
+        z: this.reviveCtrl.standZ,
+        y: this.reviveCtrl.standGroundY,
+        vx: 0,
+        vz: 0,
+        heading: this.reviveCtrl.standHeading,
+        leftAnkle: { x: this.curWorldPose.ankle[0].x, z: this.curWorldPose.ankle[0].z },
+        rightAnkle: { x: this.curWorldPose.ankle[1].x, z: this.curWorldPose.ankle[1].z },
+      });
       this.rig.face.setExpression('neutral', 1);
       this.state = 'grounded';
     }

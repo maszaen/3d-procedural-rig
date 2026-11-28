@@ -23,6 +23,8 @@ import type { ActionConfig } from './actionConfig';
 import type { DynamicCollider } from './ragdoll';
 import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
 import { writeWorldPoseToRig } from './worldPose';
+import { evalArenaHazards } from './hazards';
+import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 
 export const FIXED_DT = 1 / 120;
 
@@ -46,6 +48,7 @@ export interface Settings {
   speed: number;
   timeScale: number;
   clickFloorMode: ClickFloorMode;
+  arenaNpcs: boolean;
   showGaitGizmos: boolean;
   showWaypoints: boolean;
   showFocusPlane: boolean;
@@ -106,7 +109,14 @@ export interface Telemetry {
 
 export class Engine {
   openTimeline?:()=>void;
-  timeline: { beforeFrame(now:number):void; drivesActor():boolean; afterPose():void; beforeCamera():void; getDynamicColliders?():DynamicCollider[] } | null = null;
+  timeline: {
+    beforeFrame(now:number):void;
+    drivesActor():boolean;
+    afterPose():void;
+    beforeCamera():void;
+    getDynamicColliders?():DynamicCollider[];
+    getCharacterActors?():CharacterActor[];
+  } | null = null;
   container: HTMLElement;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -116,17 +126,19 @@ export class Engine {
   actions: ActionMachine;
   view: StickmanView;
   world: World;
+  arenaNpcs: ArenaNpcManager | null = null;
   director: Director;
   gizmos: SimGizmos;
   cam = new CameraRig();
   post: PostFX;
 
   settings: Settings = {
-    map: 'town',
+    map: 'arena',
     theme: 'dark',
     speed: 2.0,
     timeScale: 1,
     clickFloorMode: 'move',
+    arenaNpcs: true,
     showGaitGizmos: true,
     showWaypoints: true,
     showFocusPlane: false,
@@ -175,6 +187,8 @@ export class Engine {
   private focusPt = new THREE.Vector3();
   private tmp2 = new THREE.Vector2();
   private tmp2b = new THREE.Vector2();
+  private hazardCols: DynamicCollider[] = [];
+  private actorScratch: CharacterActor[] = [];
   private disposeFns: (() => void)[] = [];
 
   constructor(container: HTMLElement) {
@@ -199,6 +213,10 @@ export class Engine {
     this.actions = new ActionMachine(this.loco, this.rig);
     this.view = new StickmanView();
     this.scene.add(this.view.group);
+    if (this.settings.map === 'arena') {
+      this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
+      this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
+    }
     this.gizmos = new SimGizmos(this.scene);
     this.director = new Director(this.loco, this.rig, this.actions);
     this.director.speed = this.settings.speed;
@@ -232,11 +250,17 @@ export class Engine {
   /** Ganti peta: bangun ulang terrain (lantai + dinding padat) & visual, lalu taruh karakter di titik spawn. */
   private loadMap(map: MapId) {
     this.director.cancel();
+    this.arenaNpcs?.dispose(this.scene);
+    this.arenaNpcs = null;
     this.world.dispose(this.scene);
     this.terrain = buildTerrain(map);
     this.loco.terrain = this.terrain;
     this.loco.nav = new NavSystem(this.terrain, MAP_INFO[map].nav, NAV_R);
     this.world = createWorld(this.scene, this.terrain, map);
+    if (map === 'arena') {
+      this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
+      this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
+    }
     this.room = null;
     this.applyTheme(this.settings.theme);
     this.resetCharacter();
@@ -245,6 +269,7 @@ export class Engine {
   private applyTheme(theme: SceneTheme) {
     this.world.setTheme(this.scene, this.renderer, theme);
     this.view.setTheme(theme);
+    this.arenaNpcs?.setTheme(theme);
   }
 
   /* ───────── pengaturan & preset kamera ───────── */
@@ -265,6 +290,7 @@ export class Engine {
       (s as unknown as Record<string, unknown>)[k] = p[k];
     }
     if (p.distance !== undefined) this.cam.dist = p.distance;
+    if (p.arenaNpcs !== undefined) this.arenaNpcs?.setEnabled(p.arenaNpcs);
     if (s.map !== prevMap) this.loadMap(s.map);
     else if (s.theme !== prevTheme) this.applyTheme(s.theme);
     this.applyAll();
@@ -590,7 +616,11 @@ export class Engine {
       }
 
       // 2) Klik Kiri: cek apakah mengenai badan stickman (drag langsung) atau lantai/rintangan
-      if (e.button === 0) {
+      const controlLocked =
+        this.actions.state === 'ragdoll' ||
+        this.actions.state === 'revive' ||
+        (this.actions.state === 'landing' && this.actions.landingVariant !== 'light');
+      if (e.button === 0 && !controlLocked) {
         this.setNdc(e);
         this.ray.setFromCamera(this.ndc, this.cam.camera);
         const hits = this.ray.intersectObjects(this.view.pickables, false);
@@ -716,6 +746,23 @@ export class Engine {
     this.loco.frontRefYaw = this.cam.sYaw;
     const baseSp = this.settings.speed;
     const sp = this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
+
+    // Selama karakter sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop,
+    // kunci pergerakan WASD/drag supaya posisi tidak jalan sendiri dan baru merespons dari titik berdiri setelah selesai!
+    const bodyBusy =
+      this.actions.state === 'ragdoll' ||
+      this.actions.state === 'revive' ||
+      (this.actions.state === 'landing' && this.actions.landingVariant !== 'light');
+    if (bodyBusy && this.cam.follow) {
+      if (this.dragging) {
+        this.dragging = false;
+        this.world.targetMarker.visible = false;
+      }
+      this.manualMove = false;
+      this.loco.stopCommand();
+      return;
+    }
+
     if (this.dragging) {
       this.ray.setFromCamera(this.lastPointer, this.cam.camera);
       const p = this.rayToPlane();
@@ -794,16 +841,40 @@ export class Engine {
     const live = !this.timeline?.drivesActor();
     if (live) this.applyManual();
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
-    const dyn = live ? this.timeline?.getDynamicColliders?.() : undefined;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
+      this.hazardCols.length = 0;
+      if (this.settings.map === 'arena') {
+        evalArenaHazards(this.simTime, this.hazardCols);
+      }
       this.director.tick(FIXED_DT);
-      this.actions.step(FIXED_DT, dyn);
+      this.actions.step(FIXED_DT, this.hazardCols);
+      if (this.arenaNpcs && this.arenaNpcs.enabled) {
+        this.arenaNpcs.step(FIXED_DT, this.hazardCols);
+      }
+
+      // Resolusi tabrakan 3D Badan + Kepala antar-karakter (memicu langkah prosedural ke arah berlawanan / ragdoll!)
+      this.actorScratch.length = 0;
+      this.actorScratch.push({ id: 'player', loco: this.loco, rig: this.rig, actions: this.actions });
+      if (this.arenaNpcs && this.arenaNpcs.enabled) {
+        for (const npc of this.arenaNpcs.npcs) this.actorScratch.push(npc);
+      }
+      const studioOthers = this.timeline?.getCharacterActors?.();
+      if (studioOthers) {
+        for (const sa of studioOthers) this.actorScratch.push(sa);
+      }
+      if (this.actorScratch.length > 1) {
+        resolveCharacterCollisions(this.actorScratch, this.terrain);
+      }
+
       this.simTime += FIXED_DT;
       this.acc -= FIXED_DT;
       n++;
     }
     if (n === 24) this.acc = 0;
+
+    this.world.updateDynamic?.(this.simTime);
+    this.arenaNpcs?.updateViews(live);
 
     this.room = this.terrain.roomAt(this.loco.x, this.loco.z, this.loco.groundS.value);
     // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon

@@ -62,9 +62,14 @@ export class ReviveController {
     let sx = lerp(restPose.pelvis.x, footMidX, orientation === 'supine' ? 0.52 : 0.28);
     let sz = lerp(restPose.pelvis.z, footMidZ, orientation === 'supine' ? 0.52 : 0.28);
     if (terrain.solids.length > 0) {
-      const col = terrain.collideCircle(sx, sz, 0.32, undefined, restPose.groundY);
+      const col = terrain.collideCircle(sx, sz, 0.37, undefined, restPose.groundY);
       sx = col.x;
       sz = col.z;
+    }
+    {
+      const ecol = terrain.collideElevatedBoxes(sx, sz, 0.37, restPose.groundY, 0.55);
+      sx = ecol.x;
+      sz = ecol.z;
     }
     this.standX = sx;
     this.standZ = sz;

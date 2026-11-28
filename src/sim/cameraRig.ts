@@ -55,15 +55,8 @@ export class CameraRig {
   /** batas atas sudut pitch sementara (di dalam ruangan kamera turun ke belakang bahu, bukan dari atas) */
   pitchLimit = Infinity;
   private occDist = Infinity;
-  /** kenaikan pitch sementara agar kamera melewati atas dinding yang menghalangi dekat */
-  private lift = 0;
-  /** putaran yaw sementara agar kamera menjauh dari dinding tinggi yang ditempel karakter */
-  private yawAssist = 0;
-  /** pilihan sudut bantuan yang sedang dipegang (histeresis) */
-  private assistYaw = 0;
-  private assistLift = 0;
-  /** boleh menaikkan kamera melewati dinding (dimatikan di dalam ruangan berplafon) */
-  allowLift = true;
+  /** disimpan agar API kompatibel dengan kode pemanggil lama (tidak lagi memutar yaw kamera otomatis) */
+  allowLift = false;
 
   /* ── spectator (follow = false): kamera terbang bebas ala Minecraft ── */
   /** input gerak ternormalisasi: f = maju/mundur (searah pandang), r = kanan/kiri, u = naik/turun (vertikal dunia) */
@@ -166,15 +159,12 @@ export class CameraRig {
     if (this.up.y < 0) this.up.negate();
   }
 
-  /** arah maju kamera di bidang tanah (untuk WASD relatif-kamera) */
-  /** arah maju kamera di bidang tanah (untuk WASD relatif-kamera) — mengikuti arah pandang yang tampil */
+  /** arah maju kamera di bidang tanah (untuk WASD relatif-kamera) — murni dari sYaw tanpa auto-rotate */
   groundForward(out: THREE.Vector2) {
-    const y = this.sYaw + this.yawAssist;
-    return out.set(-Math.sin(y), -Math.cos(y));
+    return out.set(-Math.sin(this.sYaw), -Math.cos(this.sYaw));
   }
   groundRight(out: THREE.Vector2) {
-    const y = this.sYaw + this.yawAssist;
-    return out.set(Math.cos(y), -Math.sin(y));
+    return out.set(Math.cos(this.sYaw), -Math.sin(this.sYaw));
   }
 
   /** Getaran kamera deterministik: jumlah tiga sinus berfrekuensi tak-sepadan dari waktu simulasi. */
@@ -183,8 +173,12 @@ export class CameraRig {
   }
 
   /**
-   * Sinar tebal (5 sinar sejajar: tengah + kiri/kanan/atas/bawah 0.22 m) → jarak bebas terkecil.
-   * Satu sinar tipis berkedip saat menyerempet tepi dinding; sinar tebal stabil.
+   * Uji oklusi kerucut (frustum cone) dari titik tepat di karakter (`origin`, radius 0.00m di karakter!)
+   * melebar ke bukaan lensa `±0.16m` HANYA di ujung posisi kamera (`maxT`).
+   *  - Karena di sisi karakter tidak ada offset samping/depan sama sekali, saat karakter mendekati atau menempel
+   *    ke tembok di depan/sampingnya, sinar TIDAK PERNAH menyerempet tembok tersebut!
+   *  - Kamera hanya ditarik maju bila tembok benar-benar berada DI ANTARA karakter dan lensa kamera, DAN baik garis
+   *    pandang badan maupun kepala sama-sama tertutup tembok (atau lensa kamera itu sendiri menabrak tembok).
    */
   private probe(origin: THREE.Vector3, dir: THREE.Vector3, maxT: number) {
     if (!this.occluder) return maxT;
@@ -192,22 +186,51 @@ export class CameraRig {
     if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
     right.normalize();
     const up = this.tB.crossVectors(right, dir).normalize();
-    let best = this.occluder(origin, dir, maxT);
-    const R = 0.22;
+
+    // 1) Uji garis pandang dari dada (`origin`) DAN kepala (`origin + 0.52m Y`):
+    //    Bila kamera berada tinggi (mis. sudut top-down 53°) dan masih melihat kepala karakter dengan bebas di atas tembok,
+    //    serta posisi kamera sendiri di langit tidak menabrak tembok, JANGAN tarik kamera turun ke tembok!
+    const dChest = this.occluder(origin, dir, maxT);
+    const headOrigin = this.tC.copy(origin).setY(origin.y + 0.52);
+    const camGoal = this.tD.copy(origin).addScaledVector(dir, maxT);
+    const headToCam = camGoal.sub(headOrigin);
+    const headMaxT = headToCam.length();
+    let dHead = maxT;
+    if (headMaxT > 1e-4) {
+      headToCam.multiplyScalar(1 / headMaxT);
+      const rawHead = this.occluder(headOrigin, headToCam, headMaxT);
+      dHead = rawHead >= headMaxT - 1e-3 ? maxT : (rawHead / headMaxT) * maxT;
+    }
+
+    // Hanya anggap karakter terhalang tembok bila KEDUA garis pandang (dada & kepala) terputus tembok!
+    let best = Math.max(dChest, dHead);
+
+    // 2) Perlindungan badan lensa kamera sendiri: cek kerucut tipis (radius 0.16m di ujung kamera) agar near-plane
+    //    kamera tidak memotong masuk ke permukaan tembok yang berada tepat di belakang kamera.
+    const camR = 0.16;
     for (const [a, b] of [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
     ]) {
-      const o = this.tC.copy(origin).addScaledVector(right, a * R).addScaledVector(up, b * R);
-      best = Math.min(best, this.occluder(o, dir, best));
+      const corner = this.tD
+        .copy(origin)
+        .addScaledVector(dir, best)
+        .addScaledVector(right, a * camR)
+        .addScaledVector(up, b * camR)
+        .sub(origin);
+      const cLen = corner.length();
+      if (cLen < 1e-4) continue;
+      corner.multiplyScalar(1 / cLen);
+      const hitD = this.occluder(origin, corner, cLen);
+      // Kerucut tepi lensa hanya memendekkan jarak bila menabrak di dekat posisi kamera itu sendiri (`hitD > cLen - 0.85`),
+      // BUKAN menyerempet sudut tembok di dekat bahu karakter!
+      if (hitD < cLen - 1e-3 && hitD > cLen - 0.85) {
+        best = Math.min(best, (hitD / cLen) * best);
+      }
     }
     return best;
-  }
-
-  private offFor(yaw: number, pitch: number, out: THREE.Vector3) {
-    return out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   }
 
   update(dt: number, simTime: number, followPoint: THREE.Vector3) {
@@ -236,65 +259,24 @@ export class CameraRig {
       pos.copy(this.flyPos);
       this.sTarget.copy(this.flyPos).addScaledVector(this.fwd, this.sDist);
       this.occDist = Infinity;
-      this.lift = this.yawAssist = this.assistYaw = this.assistLift = 0;
     } else {
-      /* ── FOLLOW: orbit di sekitar karakter, tidak menembus dinding ── */
+      /* ── FOLLOW: orbit murni di sekitar karakter, maju lurus saat terhalang dinding (TANPA geser/putar yaw sendiri!) ── */
       const k = this.alpha(dt);
       this.sTarget.lerp(this.tA.copy(followPoint).add(this.panOffset), k);
       this.sPitch += (Math.min(this.pitch, this.pitchLimit) - this.sPitch) * kO;
       this.sDist += (this.dist - this.sDist) * kO;
+      this.basis();
       let camDist = this.sDist;
       if (this.occluder && cam === this.persp) {
-        const PAD = 0.3;
-        const off = this.offFor(this.sYaw, this.sPitch, this.tD);
-        let free = this.probe(this.sTarget, off, this.sDist + PAD);
-        // Terhalang dekat (karakter menempel dinding, kamera di balik dinding): jangan tabrakkan kamera ke
-        // punggung karakter. Cari sudut terbuka terdekat — naik melewati dinding pendek, atau berputar ke sisi
-        // yang lapang untuk dinding tinggi — tahan pilihan itu (histeresis), lalu kembali pelan saat bebas.
-        const comfy = Math.min(this.sDist, 3.0);
-        let wantYaw = 0;
-        let wantLift = 0;
-        if (free < comfy && this.allowLift) {
-          const valid = (dy: number, dp: number) =>
-            this.probe(this.sTarget, this.offFor(this.sYaw + dy, Math.min(1.45, this.sPitch + dp), this.tD), this.sDist + PAD) >= comfy;
-          if ((this.assistYaw !== 0 || this.assistLift !== 0) && valid(this.assistYaw, this.assistLift)) {
-            wantYaw = this.assistYaw;
-            wantLift = this.assistLift;
-          } else {
-            let best = Infinity;
-            for (const dp of [0, 0.3, 0.6, 0.9]) {
-              for (const dy of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.85, -1.85, 2.4, -2.4, 3.1]) {
-                const cost = Math.abs(dy) + 1.6 * dp;
-                if (cost >= best) continue;
-                if (valid(dy, dp)) {
-                  best = cost;
-                  wantYaw = dy;
-                  wantLift = dp;
-                }
-              }
-            }
-          }
-        }
-        this.assistYaw = wantYaw;
-        this.assistLift = wantLift;
-        const kIn = 1 - Math.exp(-dt / 0.22);
-        const kOut = 1 - Math.exp(-dt / 0.6);
-        this.lift += (wantLift - this.lift) * (Math.abs(wantLift) > Math.abs(this.lift) ? kIn : kOut);
-        this.yawAssist += (wantYaw - this.yawAssist) * (Math.abs(wantYaw) > Math.abs(this.yawAssist) ? kIn : kOut);
-        const p = Math.min(1.45, this.sPitch + this.lift);
-        this.offFor(this.sYaw + this.yawAssist, p, this.off);
-        free = this.probe(this.sTarget, this.off, this.sDist + PAD);
-        // tidak pernah di balik dinding: batas bawah hanya sedikit di depan titik fokus (bukan 0.6 m tembus dinding)
-        const occWant = free < this.sDist + PAD ? Math.max(0.15, free - PAD) : this.sDist;
-        // masuk seketika (tak pernah menembus), keluar halus τ ≈ 0.35 s
-        this.occDist = occWant < this.occDist ? occWant : this.occDist + (occWant - this.occDist) * (1 - Math.exp(-dt / 0.35));
+        const PAD = 0.32;
+        const free = this.probe(this.sTarget, this.off, this.sDist + PAD);
+        const occWant = free < this.sDist + PAD ? Math.max(0.28, free - PAD) : this.sDist;
+        // Masuk halus cepat (tau=0.055s) agar tidak patah/loncat 1-frame namun tetap tidak menembus dinding; mundur kembali halus (tau=0.28s)
+        if (!Number.isFinite(this.occDist)) this.occDist = this.sDist;
+        const kIn = 1 - Math.exp(-dt / 0.055);
+        const kOut = 1 - Math.exp(-dt / 0.28);
+        this.occDist += (occWant - this.occDist) * (occWant < this.occDist ? kIn : kOut);
         camDist = Math.min(this.sDist, this.occDist);
-        this.fwd.copy(this.off).negate();
-        const vy = this.sYaw + this.yawAssist;
-        this.right.set(Math.cos(vy), 0, -Math.sin(vy));
-        this.up.crossVectors(this.right, this.fwd).normalize();
-      } else {
-        this.basis();
       }
       pos.copy(this.sTarget).addScaledVector(this.off, camDist);
       // posisi spectator ikut kamera saat ini → saat follow dimatikan, kamera terbang dari tempat yang sama

@@ -402,9 +402,14 @@ export class Rig {
      *     * Tangan Kiri  (side=+1): wave = -1 (puncak BELAKANG, lengan terlempar ke belakang & siku terbuka!)
      * - psi = 0.50: Kaki Kanan mendarat di DEPAN, Kaki Kiri di BELAKANG ⇒ kebalikan 100% simetris!
      * - Saat mengerem / berhenti / putar: amplitudo mereda mulus ke samping badan (TANPA mengangkat dua kepalan tinju di depan dada!). */
+    const omniActive = L.isOmniPush;
     const rawArmGate =
-      L.state === 'moving' ? smoothstep(0.12, 0.85, absFwd) * (1 - 0.75 * L.brakeIntensity) * Math.abs(fwdDirSign) : 0;
+      L.state === 'moving'
+        ? smoothstep(0.12, 0.85, omniActive ? v : absFwd) * (1 - 0.75 * L.brakeIntensity) * Math.abs(fwdDirSign)
+        : 0;
     const armGate = this.gaitArmGate.update(rawArmGate, 14, dt);
+    const lateralSpeed = omniActive ? Math.sqrt(Math.max(0, v * v - signedFwd * signedFwd)) : 0;
+    const strafeOut = omniActive ? smoothstep(0.15, 1.4, lateralSpeed) : 0;
     const pivotBalance = clamp(Math.abs(L.yawRate) / 8.5, 0, 1) * (1 - fwdGate);
     const brakeArmBrace = L.brakeIntensity;
     const armNames: LimbName[] = ['leftArm', 'rightArm'];
@@ -442,7 +447,7 @@ export class Rig {
       const runFlexTarget = armGate * lerp(0.26, 1.64, runFwdT);
       const flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.04, 1.8);
       const flex = this.armFlex[i].update(flexTarget, ARM_FLEX_W, dt);
-      const abd = 0.08 + 0.02 * armGate + 0.045 * runB * armGate + 0.06 * pivotBalance + 0.2 * brakeArmBrace;
+      const abd = 0.08 + 0.02 * armGate + 0.045 * runB * armGate + 0.06 * pivotBalance + 0.11 * strafeOut + 0.2 * brakeArmBrace;
       P.elbowFlex[i] = flex;
 
       rootT.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);

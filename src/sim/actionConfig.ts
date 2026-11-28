@@ -72,13 +72,13 @@ export const DEFAULT_ACTION_CONFIG: ActionConfig = {
   airDrag: 0.12,
   airControlAccel: 0.85,
 
-  // Lompatan manusia realistis (tinggi 1.68 m):
-  // vy = 2.02 m/s → tinggi bersih kaki ~0.21 m; vy = 3.06 m/s → tinggi bersih atletis ~0.48 m!
-  jumpAnticipation: 0.18,
-  jumpMinVelY: 2.02,
-  jumpMaxVelY: 3.06,
+  // Lompatan manusia atletis realistis (tinggi karakter 1.68 m):
+  // vy = 2.22 m/s → lompat ringan ~0.25 m; vy = 3.86 m/s → box-jump manusia ~0.76 m (naik teras sedang +0.54..0.72 m mulus, blok tinggi >=1.05 m tetap 100% terhalang!)
+  jumpAnticipation: 0.17,
+  jumpMinVelY: 2.22,
+  jumpMaxVelY: 3.86,
   jumpHoldWindow: 0.14,
-  jumpForwardBoost: 0.42,
+  jumpForwardBoost: 0.45,
 
   heavyLandMinFall: 1.35,
   rollMinHorizSpeed: 2.35,
@@ -88,7 +88,7 @@ export const DEFAULT_ACTION_CONFIG: ActionConfig = {
   stumbleImpulseMin: 1.8,
   ragdollImpulseMin: 4.5,
   airCollisionImpulseMin: 0.7,
-  wallSlamSpeedMin: 7.6,
+  wallSlamSpeedMin: 9.5,
 
   ragdollJointStiffness: 0.82,
   ragdollDamping: 4.2,

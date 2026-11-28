@@ -128,12 +128,20 @@ export class StudioStage {
     e.view=body.view;
     e.world.targetMarker.visible=false;
   }
-  /** Kolider dinamis dari aktor lain di panggung agar lompatan / tabrakan di udara memicu ragdoll (Aturan #1 & #3). */
+  /** Kolider dinamis & daftar aktor panggung untuk resolusi tabrakan antar-karakter. */
   getDynamicColliders():DynamicCollider[]{
     const activeLoco=this.engine.loco, out:DynamicCollider[]=[];
     for(const a of this.actors.values()){
       if(a.loco===activeLoco)continue;
       out.push({x:a.loco.x,y:a.loco.pelvisY,z:a.loco.z,radius:0.26,vx:a.loco.vx,vy:0,vz:a.loco.vz});
+    }
+    return out;
+  }
+  getCharacterActors(){
+    const out:Array<{id:string;loco:Locomotion;rig:Rig;actions:ActionMachine}>=[];
+    for(const [id,a] of this.actors){
+      if(a.loco===this.engine.loco)continue;
+      out.push({id,loco:a.loco,rig:a.rig,actions:a.actions});
     }
     return out;
   }
