@@ -4,8 +4,22 @@ import { CAST, GESTURES, SOUNDS, type Gesture, type Sound } from './cast';
 import { StudioStage } from './stage';
 import { studioAPI } from './api';
 import Timeline, { keyName } from './Timeline';
-import { rest } from './scene';
+import { FPS, linesAt, rest } from './scene';
+import { FILMS } from './films';
+import { createPortal } from 'react-dom';
 import './dock.css';
+/** Subtitle dan kartu judul di dalam bingkai kamera (ikut letterbox). */
+function Subtitles({stage}:{stage:StudioStage}){
+  const s=stage.session,e=stage.engine;useSyncExternalStore(s.subscribe,s.snapshot);
+  const canvas=e.renderer.domElement,inset=(e.container.clientHeight-canvas.clientHeight)/2;
+  const lines=linesAt(s.film,s.frame),names=new Map(s.film.actors.map(a=>[a.id,a.name]));
+  const directed=s.mode==='directed';
+  const title=directed&&s.frame<3.2*FPS?Math.min(1,s.frame/(.5*FPS),(3.2*FPS-s.frame)/(.6*FPS)):0;
+  return <div className="film-overlay" style={{top:inset,bottom:inset}} aria-live="polite">
+    {title>0&&<div className="film-title" style={{opacity:title}}><small>{FILMS.find(f=>f.title===s.film.title)?.place??''}</small>{s.film.title}</div>}
+    <div className="subtitles">{lines.map(l=><p key={l.id}><b>{names.get(l.actor)}</b>{l.text}</p>)}</div>
+  </div>;
+}
 
 export function TimelineDock({engine}:{engine:Engine}){
   const [stage,setStage]=useState<StudioStage|null>(null);
@@ -19,7 +33,7 @@ function Dock({stage}:{stage:StudioStage}){
   const s=stage.session;useSyncExternalStore(s.subscribe,s.snapshot);
   const [panel,setPanel]=useState<''|'cast'|'file'|'key'>(''),[error,setError]=useState('');
   const [sound,setSound]=useState<Sound>('bell'),[gain,setGain]=useState(.65),[gesture,setGesture]=useState<Gesture>('wave');
-  const [shot,setShot]=useState('Cut baru'),[height,setHeight]=useState(238);
+  const [shot,setShot]=useState('Cut baru'),[height,setHeight]=useState(238),[line,setLine]=useState('');
   const dialog=useRef<HTMLDialogElement>(null),file=useRef<HTMLInputElement>(null);
   const actor=s.film.actors.find(x=>x.id===s.selected),key=s.film.keys.find(k=>k.id===s.keyId);
   function report(e:unknown){setError(e instanceof Error?e.message:String(e));}
@@ -47,6 +61,7 @@ function Dock({stage}:{stage:StudioStage}){
       <div className="dock-history"><button disabled={!s.canUndo} onClick={()=>s.undo()} aria-label="Undo">↶</button><button disabled={!s.canRedo} onClick={()=>s.redo()} aria-label="Redo">↷</button></div>
     </div>
     <Timeline s={s} report={report}/>
+    {createPortal(<Subtitles stage={stage}/>,stage.engine.container)}
     {error&&!panel&&<div role="alert" className="dock-alert">{error}<button onClick={()=>setError('')}>×</button></div>}
     <dialog ref={dialog} onClose={()=>setPanel('')} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===e.currentTarget)setPanel('');}}>
     <div className="dock-dialog-body"><header><h2>{panel==='cast'?'Pilih karakter':panel==='file'?'Scene':'Keyframe · F '+s.frame}</h2><button aria-label="Tutup" onClick={()=>setPanel('')}>×</button></header>
@@ -57,10 +72,15 @@ function Dock({stage}:{stage:StudioStage}){
       <label>Durasi (frame)<input key={s.film.duration} type="number" min="24" max="14400" defaultValue={s.film.duration} onBlur={e=>{if(+e.target.value!==s.film.duration)run(()=>s.editScene({duration:+e.target.value}));}}/></label>
       <p>{s.film.map.toUpperCase()} · {s.saveStatus}</p>
       <div className="dock-buttons"><button onClick={()=>run(()=>{s.newScene();setPanel('');})}>Scene kosong</button>
-      <button onClick={()=>run(()=>{s.loadExample();setPanel('');})}>Contoh · Stasiun kota</button><button onClick={()=>file.current?.click()}>Impor JSON</button><button onClick={exportFile}>Ekspor JSON</button></div></>}
+      <button onClick={()=>file.current?.click()}>Impor JSON</button><button onClick={exportFile}>Ekspor JSON</button></div>
+      <h3 className="film-head">Scene jadi</h3>
+      <div className="film-list">{FILMS.map((f,i)=><button key={f.id} onClick={()=>run(()=>{s.loadFilm(f.id);setPanel('');s.play();})}>
+        <b>{i+1}. {f.title}</b><small>{f.place} · {f.logline}</small></button>)}</div></>}
     {panel==='key'&&<>
       {actor&&<><label>Pose {actor.name}<select value={gesture} onChange={e=>setGesture(e.target.value as Gesture)}>{Object.entries(GESTURES).map(([v,title])=><option value={v} key={v}>{title}</option>)}</select>
       <button onClick={()=>run(()=>{s.recordPose(actor.id,{...rest,pose:gesture,expression:stage.engine.rig.face.expression});setPanel('');})}>Catat pose</button></label></>}
+      {actor&&<label>Dialog {actor.name}<input aria-label="Teks dialog" value={line} maxLength={240} placeholder="Teks subtitle" onChange={e=>setLine(e.target.value)}/>
+        <button disabled={!line.trim()} onClick={()=>run(()=>{s.recordLine(actor.id,line.trim());setPanel('');})}>Catat dialog</button></label>}
       <label>Nama cut<input aria-label="Nama cut" value={shot} maxLength={120} onChange={e=>setShot(e.target.value)}/><button onClick={()=>run(()=>{s.recordCamera({...stage.cameraValues(),label:shot});setPanel('');})}>Catat kamera</button></label>
       <label>Efek suara<select value={sound} onChange={e=>setSound(e.target.value as Sound)}>{Object.entries(SOUNDS).map(([v,title])=><option value={v} key={v}>{title}</option>)}</select>
         <input aria-label="Volume" type="range" min="0" max="1" step=".01" value={gain} onChange={e=>setGain(+e.target.value)}/><button onClick={()=>run(()=>{s.addSound(sound,gain);setPanel('');})}>Catat suara</button></label>

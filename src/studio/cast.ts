@@ -1,22 +1,34 @@
+import type { FaceStyle } from '../sim/faceView';
 export interface Look {
   id: string; name: string; role: string; outfit: string;
   shirt: string; trim: string; pants: string; hair: string; skin: string; scale: number;
+  face?: FaceStyle;
 }
-
 export const CAST: Look[] = [
-  { id:'nara', name:'Nara', role:'Fotografer', outfit:'Kemeja lapangan dan kamera', shirt:'#437f78', trim:'#ede0b8', pants:'#343f48', hair:'#69494d', skin:'#f3d8bb', scale:0.99 },
-  { id:'bayu', name:'Bayu', role:'Kondektur', outfit:'Seragam biru, topi dan pin kuningan', shirt:'#334c64', trim:'#f1bc69', pants:'#313643', hair:'#61514d', skin:'#ecd0b1', scale:1.05 },
-  { id:'ari', name:'Ari', role:'Kurir', outfit:'Jaket jingga dan tas selempang', shirt:'#ca623e', trim:'#ffe1a6', pants:'#384650', hair:'#ac8a72', skin:'#fff3dc', scale:0.98 },
-  { id:'sari', name:'Sari', role:'Barista', outfit:'Kemeja linen dan celemek', shirt:'#ebe1cd', trim:'#895446', pants:'#50403d', hair:'#634752', skin:'#ffe5c9', scale:0.95 },
-  { id:'dimas', name:'Dimas', role:'Mekanik', outfit:'Baju kerja dan overall denim', shirt:'#c4bda5', trim:'#46677a', pants:'#3c5163', hair:'#66514e', skin:'#dcb89b', scale:1.04 },
-  { id:'luna', name:'Luna', role:'Musisi', outfit:'Sweater plum dan headphone', shirt:'#976c9a', trim:'#f3c3a3', pants:'#393348', hair:'#61465e', skin:'#fff0df', scale:0.98 },
-  { id:'tio', name:'Tio', role:'Pelari', outfit:'Jersey garis dan ikat kepala', shirt:'#377c98', trim:'#e4e88a', pants:'#293e59', hair:'#745856', skin:'#e9bf97', scale:1.02 },
-  { id:'mira', name:'Mira', role:'Ilustrator', outfit:'Baret dan syal merah', shirt:'#e9cd93', trim:'#a14847', pants:'#535d5b', hair:'#bc8c79', skin:'#ffe9cc', scale:0.96 },
-  { id:'raka', name:'Raka', role:'Pendaki', outfit:'Parka, kupluk dan ransel', shirt:'#657c50', trim:'#e1a667', pants:'#484a3b', hair:'#766457', skin:'#e1bd9f', scale:1.06 },
-  { id:'ayu', name:'Ayu', role:'Peneliti', outfit:'Jas lapangan dan kacamata', shirt:'#e3e8d9', trim:'#507974', pants:'#445366', hair:'#685763', skin:'#fae5ca', scale:1 },
+  { id:'walt', name:'Walt', role:'Sheriff', outfit:'Rompi kulit, bintang kuningan, topi krem', shirt:'#d9cfb4', trim:'#7a4f30', pants:'#4a4038', hair:'#8d8a86', skin:'#eac3a0', scale:1.05,
+    face:{mustache:'#7f7a75', brow:'#5d5853'} },
+  { id:'eli', name:'Eli', role:'Deputi', outfit:'Kemeja merah, rompi hitam, lencana kecil', shirt:'#a8443a', trim:'#2f2b2d', pants:'#3d4a5c', hair:'#6b4630', skin:'#f1cfb0', scale:0.99,
+    face:{freckles:true} },
+  { id:'jack', name:'Jack', role:'Bandit', outfit:'Serba hitam, bandana merah, sabuk peluru', shirt:'#2f2c31', trim:'#9c2f2b', pants:'#2a2a30', hair:'#2b2422', skin:'#dbb08c', scale:1.04,
+    face:{stubble:'rgba(60,45,40,0.55)', scar:true} },
+  { id:'hank', name:'Hank', role:'Tukang pelana', outfit:'Celemek kulit dan pelana di bahu', shirt:'#c8b48a', trim:'#6e4426', pants:'#45403a', hair:'#7a4a2c', skin:'#e6bb96', scale:1.06,
+    face:{beard:'#7a4a2c', brow:'#5a3420'} },
+  { id:'clara', name:'Clara', role:'Peternak', outfit:'Kemeja kotak, jins, topi cokelat', shirt:'#b5543f', trim:'#e8d9b5', pants:'#3c5373', hair:'#a8673c', skin:'#f6d6b8', scale:0.97,
+    face:{lashes:true} },
+  { id:'abe', name:'Abe', role:'Penambang tua', outfit:'Baju lusuh, suspender, topi kempis', shirt:'#9c9583', trim:'#6a4b33', pants:'#5a5244', hair:'#e7e2d8', skin:'#e2b48f', scale:0.94,
+    face:{beard:'#eeeae2', mustache:'#f6f3ec', brow:'#d8d3ca'} },
+  { id:'billy', name:'Billy', role:'Loper koran', outfit:'Topi pet, kemeja garis, celana pendek', shirt:'#e6e0cf', trim:'#56708a', pants:'#5b4b3e', hair:'#c4813f', skin:'#fbdcc0', scale:0.82,
+    face:{freckles:true} },
+  { id:'moe', name:'Moe', role:'Bartender', outfit:'Kemeja putih, rompi, dasi kupu-kupu', shirt:'#f1ede4', trim:'#3c2c2a', pants:'#2f2a2b', hair:'#2e2523', skin:'#eec7a4', scale:1.02,
+    face:{mustache:'#2e2523', handlebar:true} },
+  { id:'rosa', name:'Rosa', role:'Penyanyi saloon', outfit:'Gaun merah, bulu di rambut', shirt:'#b3263a', trim:'#f2c14e', pants:'#b3263a', hair:'#3a2220', skin:'#f3cba9', scale:0.95,
+    face:{lashes:true, lips:'#b3263a'} },
+  { id:'doc', name:'Doc', role:'Dokter kota', outfit:'Jas gelap, topi bowler, kacamata', shirt:'#3b3f4a', trim:'#e9e4d8', pants:'#2d3038', hair:'#9a8f86', skin:'#f0d2b6', scale:1,
+    face:{mustache:'#9a8f86'} },
 ];
-export const POSES = ['idle', 'wave', 'point', 'listen', 'cheer', 'fold'] as const;
+export const POSES = ['idle', 'wave', 'point', 'listen', 'cheer', 'fold', 'hips', 'draw', 'tip', 'talk', 'shrug', 'handsUp', 'hold'] as const;
 export type Gesture = typeof POSES[number];
-export const GESTURES: Record<Gesture,string> = {idle:'Santai',wave:'Melambai',point:'Menunjuk',listen:'Mendengar',cheer:'Selebrasi',fold:'Tangan di depan'};
-export const SOUNDS = {bell:'Bel peron', whistle:'Peluit', click:'Rana kamera', tap:'Ketuk'};
+export const GESTURES: Record<Gesture,string> = {idle:'Santai',wave:'Melambai',point:'Menunjuk',listen:'Mendengar',cheer:'Selebrasi',fold:'Tangan di depan',
+  hips:'Tangan di pinggang',draw:'Siap cabut pistol',tip:'Sentuh topi',talk:'Menjelaskan',shrug:'Angkat bahu',handsUp:'Angkat tangan',hold:'Memegang'};
+export const SOUNDS = {bell:'Bel', whistle:'Peluit', click:'Klik', tap:'Ketuk'};
 export type Sound = keyof typeof SOUNDS;

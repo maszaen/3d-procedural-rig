@@ -12,6 +12,69 @@ import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
+/**
+ * Pola sampel bokeh yang sama dengan BokehShader three.js (cincin 0.4 dengan skala 1 / 0.9 / 0.7 / 0.4).
+ * Bedanya: tiap sampel hanya diterima bila lingkar blur MILIKNYA SENDIRI menjangkau piksel ini.
+ * Tanpa itu, piksel latar yang blur ikut mengambil warna objek tajam di sebelahnya, sehingga
+ * tepi/outline objek yang sudah fokus terlihat berpendar (halo).
+ */
+function bokehShader() {
+  const ring = [[0, 0.4], [0.15, 0.37], [0.29, 0.29], [-0.37, 0.15], [0.4, 0], [0.37, -0.15], [0.29, -0.29], [-0.15, -0.37],
+    [0, -0.4], [-0.15, 0.37], [-0.29, 0.29], [0.37, 0.15], [-0.4, 0], [-0.37, -0.15], [-0.29, -0.29], [0.15, -0.37]];
+  const pick = (idx: number[], k: number) => idx.map((i) => [ring[i][0] * k, ring[i][1] * k]);
+  const taps = [...pick([...ring.keys()], 1), ...pick([1, 3, 5, 7, 9, 11, 13, 15], 0.9), ...pick([2, 4, 6, 8, 10, 12, 14, 0], 0.7), ...pick([2, 4, 6, 8, 10, 12, 14, 0], 0.4)];
+  const list = taps.map(([x, y]) => `vec2(${x.toFixed(4)}, ${y.toFixed(4)})`).join(',\n    ');
+  return /* glsl */ `
+#include <common>
+varying vec2 vUv;
+uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform float maxblur;
+uniform float aperture;
+uniform float nearClip;
+uniform float farClip;
+uniform float focus;
+uniform float aspect;
+#include <packing>
+const int TAPS = ${taps.length};
+const vec2 OFFSETS[TAPS] = vec2[TAPS](
+    ${list});
+float getDepth(const in vec2 p) {
+  #if DEPTH_PACKING == 1
+  return unpackRGBAToDepth(texture2D(tDepth, p));
+  #else
+  return texture2D(tDepth, p).x;
+  #endif
+}
+float getViewZ(const in float depth) {
+  #if PERSPECTIVE_CAMERA == 1
+  return perspectiveDepthToViewZ(depth, nearClip, farClip);
+  #else
+  return orthographicDepthToViewZ(depth, nearClip, farClip);
+  #endif
+}
+// Jari-jari blur (satuan UV) di titik p: sebanding dengan jarak dari bidang fokus.
+float coc(const in vec2 p) {
+  return abs(clamp((focus + getViewZ(getDepth(p))) * aperture, -maxblur, maxblur));
+}
+void main() {
+  vec2 aspectcorrect = vec2(1.0, aspect);
+  float radius = coc(vUv);
+  vec4 col = texture2D(tColor, vUv);
+  float total = 1.0;
+  for (int i = 0; i < TAPS; i++) {
+    vec2 o = OFFSETS[i];
+    vec2 p = vUv + o * aspectcorrect * radius;
+    // Jarak sampel dari piksel ini, dibandingkan dengan jari-jari blur sampel itu sendiri (cincin luar = 0.4).
+    float reach = length(o) * radius;
+    float w = smoothstep(reach * 0.5, reach + 1e-5, coc(p) * 0.4);
+    col += texture2D(tColor, p) * w;
+    total += w;
+  }
+  gl_FragColor = vec4(col.rgb / total, 1.0);
+}`;
+}
+
 const VS = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
@@ -79,6 +142,8 @@ export class PostFX {
     this.composer = new EffectComposer(renderer, rt);
     this.renderPass = new RenderPass(scene, camera);
     this.bokeh = new BokehPass(scene, camera, { focus: 15, aperture: 0, maxblur: 0.02 });
+    this.bokeh.materialBokeh.fragmentShader = bokehShader();
+    this.bokeh.materialBokeh.needsUpdate = true;
     this.bokeh.enabled = false;
     this.motion.enabled = false;
     this.composer.addPass(this.renderPass);

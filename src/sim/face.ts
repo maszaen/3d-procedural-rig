@@ -9,7 +9,7 @@
  *
  * FaceRig menghaluskan pose dari waktu simulasi. FaceView menggambar fitur pada kepala.
  */
-import { Spring, clamp, lerp } from './mathx';
+import { Spring, clamp, lerp, smoothstep } from './mathx';
 
 export type Expression =
   | 'neutral'
@@ -155,6 +155,44 @@ interface SpeechFrame {
   v: Viseme;
   t: number; // waktu mulai (s, relatif awal ucapan)
 }
+/**
+ * Lip-sync dari huruf: vokal → A I U E O, m/b/p → bibir rapat, konsonan lain → celah kecil,
+ * spasi & tanda baca → jeda. rate = pengali kecepatan bicara.
+ */
+function speechFrames(text: string, rate = 1) {
+  const frames: SpeechFrame[] = [];
+  let t = 0;
+  const push = (v: Viseme, dur: number) => {
+    frames.push({ v, t });
+    t += dur / Math.max(0.2, rate);
+  };
+  for (const ch of text.toLowerCase()) {
+    if ('aiueo'.includes(ch)) push(ch.toUpperCase() as Viseme, 0.13);
+    else if (ch === 'y') push('I', 0.08);
+    else if (ch === 'w') push('U', 0.08);
+    else if ('mbp'.includes(ch)) push('M', 0.07);
+    else if (/[a-z]/.test(ch)) push('E', 0.05);
+    else if (ch === ' ') push('rest', 0.06);
+    else if (/[.,!?;:]/.test(ch)) push('rest', 0.28);
+  }
+  push('rest', 0.05);
+  return { frames, length: t };
+}
+/** Lama ucapan dalam detik, dipakai timeline untuk durasi subtitle. */
+export function speechSeconds(text: string, rate = 1) {
+  return speechFrames(text, rate).length;
+}
+/** Satu baris dialog pada timeline, waktu dalam detik scene. */
+export interface ScriptLine {
+  text: string;
+  start: number;
+  rate?: number;
+}
+interface TimedSpeech {
+  start: number;
+  end: number;
+  frames: SpeechFrame[];
+}
 
 export class FaceRig {
   /** parameter yang sudah dihaluskan (dibaca FaceView) */
@@ -172,15 +210,26 @@ export class FaceRig {
   private speechEnd = 0;
   private time = 0;
   private last: FaceParams = { ...BASE };
+  private prevExpr: Expression = 'neutral';
+  private prevW = 1;
+  private changedAt = -1e9;
+  private script: TimedSpeech[] = [];
 
   constructor() {
     for (const k of KEYS) this.springs[k] = new Spring(BASE[k]);
   }
 
   /** Ekspresi target (intensity 0..1 = seberapa jauh dari netral). */
-  setExpression(e: Expression, intensity = 1) {
+  setExpression(e: Expression, intensity = 1, at?: number) {
+    const w = clamp(intensity, 0, 1.5);
+    // `at` (detik scene) membuat sampleAt() men-tween dari ekspresi sebelumnya.
+    if (at !== undefined && (e !== this.expr || w !== this.exprW)) {
+      this.prevExpr = this.expr;
+      this.prevW = this.exprW;
+      this.changedAt = at;
+    }
     this.expr = e;
-    this.exprW = clamp(intensity, 0, 1.5);
+    this.exprW = w;
   }
   get expression() {
     return this.expr;
@@ -197,25 +246,17 @@ export class FaceRig {
    * spasi & tanda baca → jeda. rate = pengali kecepatan bicara.
    */
   say(text: string, rate = 1) {
-    const frames: SpeechFrame[] = [];
-    let t = 0;
-    const push = (v: Viseme, dur: number) => {
-      frames.push({ v, t });
-      t += dur / Math.max(0.2, rate);
-    };
-    for (const ch of text.toLowerCase()) {
-      if ('aiueo'.includes(ch)) push(ch.toUpperCase() as Viseme, 0.13);
-      else if (ch === 'y') push('I', 0.08);
-      else if (ch === 'w') push('U', 0.08);
-      else if ('mbp'.includes(ch)) push('M', 0.07);
-      else if (/[a-z]/.test(ch)) push('E', 0.05);
-      else if (ch === ' ') push('rest', 0.06);
-      else if (/[.,!?;:]/.test(ch)) push('rest', 0.28);
-    }
-    push('rest', 0.05);
+    const { frames, length } = speechFrames(text, rate);
     this.speech = frames;
     this.speechT = 0;
-    this.speechEnd = t;
+    this.speechEnd = length;
+  }
+  /** Dialog timeline: dibaca sampleAt() berdasarkan waktu scene, jadi bisa diloncati ke frame mana pun. */
+  setScript(lines: ScriptLine[]) {
+    this.script = lines.map((l) => {
+      const { frames, length } = speechFrames(l.text, l.rate);
+      return { start: l.start, end: l.start + length, frames };
+    });
   }
   get speaking() {
     return this.speech.length > 0 && this.speechT < this.speechEnd;
@@ -295,16 +336,43 @@ export class FaceRig {
 
   /** Sample langsung untuk playhead editor yang bisa meloncat ke frame mana pun. */
   sampleAt(seconds: number) {
-    const preset = PRESETS[this.expr];
-    const happy = preset.happy ?? BASE.happy;
-    const blink = this.blinkAmount(seconds) * (1 - happy);
-    let changed = false;
+    const preset = PRESETS[this.expr], before = PRESETS[this.prevExpr];
+    // Perpindahan ekspresi 0.35 s dengan ease in-out, bukan lompatan.
+    const mix = smoothstep(this.changedAt, this.changedAt + 0.35, seconds);
+    const t = this.p;
     for (const k of KEYS) {
-      let v = lerp(BASE[k], preset[k] ?? BASE[k], this.exprW);
-      if (k === 'eyeOpen') v *= 1 - 0.94 * blink;
-      if (Math.abs(v - this.last[k]) > 0.002) changed = true;
-      this.p[k] = v;
+      const from = lerp(BASE[k], before[k] ?? BASE[k], this.prevW);
+      t[k] = lerp(from, lerp(BASE[k], preset[k] ?? BASE[k], this.exprW), mix);
     }
+    const line = this.script.find((l) => seconds >= l.start && seconds < l.end);
+    if (line) {
+      const local = seconds - line.start;
+      let i = 0;
+      while (i + 1 < line.frames.length && line.frames[i + 1].t <= local) i++;
+      const cur = VISEME_SHAPE[line.frames[i].v], prev = VISEME_SHAPE[i > 0 ? line.frames[i - 1].v : 'rest'];
+      const k = smoothstep(0, 0.06, local - line.frames[i].t);
+      const vw = smoothstep(0, 0.05, local) * (1 - smoothstep(line.end - line.start - 0.08, line.end - line.start, local));
+      const shape = (key: 'w' | 'open' | 'round' | 'teeth') => lerp(prev[key], cur[key], k);
+      // Bentuk mulut ucapan sedikit lebih kecil dari mulut ekspresi agar tidak mendominasi wajah.
+      t.mouthW = lerp(t.mouthW, shape('w') * 0.8, vw);
+      t.mouthOpen = lerp(t.mouthOpen, shape('open') * 0.62, vw);
+      t.mouthRound = lerp(t.mouthRound, shape('round'), vw);
+      t.teeth = lerp(t.teeth, shape('teeth'), vw);
+      const tongue = (v: Viseme) => (v === 'A' || v === 'O' ? 0.6 : 0);
+      t.tongue = lerp(t.tongue, lerp(tongue(line.frames[Math.max(0, i - 1)].v), tongue(line.frames[i].v), k), vw);
+      t.mouthCurve *= 1 - 0.45 * vw;
+      t.mouthSkew *= 1 - 0.6 * vw;
+      // Anggukan kecil dan alis yang ikut naik pada vokal terbuka.
+      t.pitch += vw * (2.2 * Math.sin(local * 10.1) + 1.2 * Math.sin(local * 4.3));
+      t.roll += vw * 1.6 * Math.sin(local * 4.4 + 1);
+      const lift = vw * 0.12 * shape('open');
+      t.browYL += lift;
+      t.browYR += lift;
+    }
+    const blink = this.blinkAmount(seconds) * (1 - clamp(t.happy, 0, 1));
+    t.eyeOpen *= 1 - 0.94 * blink;
+    let changed = false;
+    for (const k of KEYS) if (Math.abs(t[k] - this.last[k]) > 0.002) changed = true;
     if (changed) { Object.assign(this.last, this.p); this.version++; }
   }
 }

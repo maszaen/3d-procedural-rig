@@ -8,11 +8,26 @@ const INK = '#392638';
 const RES = 512;
 const TAU = 2 * Math.PI;
 
+/** Ciri wajah per karakter. Semua opsional, digambar di kanvas yang sama dengan ekspresi. */
+export interface FaceStyle {
+  mustache?: string;
+  /** kumis model setang (ujung melengkung naik) */
+  handlebar?: boolean;
+  beard?: string;
+  stubble?: string;
+  brow?: string;
+  lashes?: boolean;
+  lips?: string;
+  freckles?: boolean;
+  scar?: boolean;
+}
+
 export class FaceView {
   readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshToonMaterial>;
   private g: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
   private drawnVersion = -1;
+  style: FaceStyle = {};
 
   constructor(headR: number, gradientMap: THREE.Texture) {
     const canvas = document.createElement('canvas');
@@ -48,9 +63,11 @@ export class FaceView {
     g.lineJoin = 'round';
     g.save();
     g.translate(0, 6);
+    this.beard();
     this.eye(p, -1, p.lidR, p.browYR, p.browTiltR);
     this.eye(p, 1, p.lidL, p.browYL, p.browTiltL);
     this.mouth(p);
+    this.extras(p);
     g.restore();
     this.tex.needsUpdate = true;
   }
@@ -61,19 +78,19 @@ export class FaceView {
     const happy = clamp(p.happy, 0, 1);
     const lid = clamp(lidAmount, 0, 1);
     const open = clamp(p.eyeOpen, 0, 1);
-    const rx = lerp(12.1, 26.2, ring) * p.eyeSize;
+    const rx = lerp(8.6, 18.2, ring) * p.eyeSize;
     // Jaga sedikit ruang di pangkal hidung, bahkan saat kedua mata membulat penuh.
-    const x = side * Math.max(25.5, rx + 1.9);
+    const x = side * Math.max(24, rx + 4);
     const y = -3;
 
     // Alis berupa bidang tinta: pangkal tebal, punggung melengkung, ekor menipis.
     g.save();
-    g.translate(x, y - 27 - 9 * ring - 10 * browY);
+    g.translate(x, y - 21 - 6 * ring - 8 * browY);
     g.scale(side, 1);
     g.rotate(browTilt * 0.53);
-    g.scale(1.26, 1.24);
+    g.scale(0.9, 0.95);
     const arch = 1.8 + p.browCurve * 5.5;
-    g.fillStyle = INK;
+    g.fillStyle = this.style.brow ?? INK;
     g.beginPath();
     g.moveTo(-17, 1);
     g.quadraticCurveTo(-17.8, -1, -15.8, -3.5);
@@ -85,12 +102,12 @@ export class FaceView {
     g.restore();
 
     g.save();
-    const gazeX = p.lookX * 4.5 * (1 - ring);
-    const gazeY = -p.lookY * 4.5 * (1 - ring);
+    const gazeX = p.lookX * 3.4 * (1 - ring);
+    const gazeY = -p.lookY * 3.4 * (1 - ring);
     g.translate(x + gazeX * (1 - lid), y + gazeY * (1 - lid));
     // Lengkung kedip melebar menjadi lengkung senyum.
     const arc = Math.max(1 - open, happy);
-    const ry = Math.max(0.35, lerp(16.7, 27.3, ring) * p.eyeSize * (1 - arc));
+    const ry = Math.max(0.3, lerp(11.8, 19, ring) * p.eyeSize * (1 - arc));
     const cut = -ry + lid * ry * 0.9;
     g.save();
     g.globalAlpha = 1 - arc;
@@ -103,15 +120,15 @@ export class FaceView {
     g.fill();
     if (ring > 0.01) {
       // Bidang putih tumbuh dari pusat ketika oval biasa membuka menjadi mata bulat.
-      const innerX = (rx - 4.2) * ring;
-      const innerY = Math.max(0.1, ry - 4.2 * (1 - arc)) * ring;
+      const innerX = (rx - 3.2) * ring;
+      const innerY = Math.max(0.1, ry - 3.2 * (1 - arc)) * ring;
       g.beginPath();
       g.ellipse(0, 0, innerX, innerY, 0, 0, TAU);
       g.fillStyle = '#fff5e8';
       g.fill();
       g.save();
       g.clip();
-      const pupil = 6.3 * p.pupil;
+      const pupil = 4.6 * p.pupil;
       g.fillStyle = INK;
       g.beginPath();
       g.ellipse(p.lookX * innerX * 0.52, -p.lookY * innerY * 0.64, pupil, pupil * (1 - arc) + 0.05, 0, 0, TAU);
@@ -120,12 +137,27 @@ export class FaceView {
     }
     g.restore();
 
+    if (this.style.lashes && arc < 0.99) {
+      // Dua bulu mata pendek di sudut luar atas.
+      g.globalAlpha = 1 - arc;
+      g.strokeStyle = INK;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      for (const a of [0.42, 0.78]) {
+        const ex = side * rx * Math.cos(a), ey = Math.max(cut, -ry * Math.sin(a));
+        g.moveTo(ex, ey);
+        g.lineTo(ex + side * 4.2 * Math.cos(a * 0.7), ey - 4.2 * Math.sin(a * 0.9 + 0.35));
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+
     if (lid > 0.01) {
       // Kelopak memanjang ke samping dan sedikit melengkung di atas oval.
-      const span = rx * Math.sqrt(Math.max(0, 1 - (cut / ry) ** 2)) + 7 * lid;
+      const span = rx * Math.sqrt(Math.max(0, 1 - (cut / ry) ** 2)) + 5 * lid;
       g.globalAlpha = Math.min(1, 4 * lid) * (1 - arc);
       g.strokeStyle = INK;
-      g.lineWidth = 5.2;
+      g.lineWidth = 4;
       g.beginPath();
       g.moveTo(-span, cut + 0.8);
       g.quadraticCurveTo(0, cut - 2, span, cut + 0.6);
@@ -134,11 +166,11 @@ export class FaceView {
     if (arc > 0.01) {
       g.globalAlpha = arc;
       g.strokeStyle = INK;
-      g.lineWidth = 4.8;
-      const span = lerp(rx, 18, happy);
+      g.lineWidth = 3.8;
+      const span = lerp(rx, 12.5, happy);
       g.beginPath();
-      g.moveTo(-span, 3.4 * happy);
-      g.bezierCurveTo(-span * 0.35, -1.5 - 15 * happy, span * 0.43, -1.5 - 16 * happy, span, 3.4 * happy);
+      g.moveTo(-span, 2.6 * happy);
+      g.bezierCurveTo(-span * 0.35, -1.2 - 11 * happy, span * 0.43, -1.2 - 11.5 * happy, span, 2.6 * happy);
       g.stroke();
     }
     g.restore();
@@ -146,19 +178,19 @@ export class FaceView {
 
   private mouth(p: FaceParams) {
     const g = this.g;
-    const w = 4.5 + 40 * clamp(p.mouthW, 0, 1.25);
+    const w = 3.5 + 27 * clamp(p.mouthW, 0, 1.25);
     const open = clamp(p.mouthOpen, 0, 1.25);
     const round = clamp(p.mouthRound, 0, 1);
     const smile = p.mouthCurve;
     const corner = -5 * smile;
     const arch = 6.5 * smile;
-    const top = arch - open * lerp(3, 19, round);
-    const bottom = arch + open * lerp(36, 19, round);
+    const top = arch - open * lerp(2.5, 15, round);
+    const bottom = arch + open * lerp(28, 16, round);
     const tangent = w * lerp(0.55, 1, round);
     g.save();
-    g.translate(-2 * p.mouthSkew, 35);
+    g.translate(-1.5 * p.mouthSkew, 31);
     g.rotate(-p.mouthSkew * 0.42);
-    g.scale(1.30, 1.26);
+    g.scale(0.92, 0.84);
 
     const opening = new Path2D();
     opening.moveTo(-w, corner);
@@ -205,10 +237,92 @@ export class FaceView {
     }
     g.restore();
     // Goresan akhir menjaga garis tinta di atas gigi saat bibir bergerak.
-    g.strokeStyle = INK;
-    g.lineWidth = 2.5;
+    g.strokeStyle = this.style.lips ?? INK;
+    g.lineWidth = this.style.lips ? 3.6 : 2.5;
     g.stroke(opening);
     g.restore();
+  }
+
+  /** Janggut digambar sebelum mulut agar mulut tetap terlihat saat bicara. */
+  private beard() {
+    const g = this.g, s = this.style;
+    if (s.beard) {
+      g.fillStyle = s.beard;
+      g.beginPath();
+      g.moveTo(-58, 12);
+      g.bezierCurveTo(-52, 46, -30, 78, 0, 80);
+      g.bezierCurveTo(30, 78, 52, 46, 58, 12);
+      g.bezierCurveTo(44, 26, 22, 20, 0, 22);
+      g.bezierCurveTo(-22, 20, -44, 26, -58, 12);
+      g.fill();
+      // Lubang di sekitar mulut: kulit terlihat sehingga gerak bibir tetap terbaca.
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.beginPath();
+      g.ellipse(0, 36, 21, 13, 0, 0, TAU);
+      g.fill();
+      g.restore();
+    }
+    if (s.stubble) {
+      // Titik-titik tetap (tanpa acak per frame) di rahang dan dagu.
+      g.fillStyle = s.stubble;
+      for (let i = 0; i < 90; i++) {
+        const a = 0.35 + 2.45 * ((i * 0.618) % 1), r = 50 + 22 * ((i * 0.381) % 1);
+        const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.92 + 4;
+        if (y < 22 || Math.abs(x) < 20 && y < 44) continue;
+        g.beginPath();
+        g.arc(x, y, 1.3, 0, TAU);
+        g.fill();
+      }
+    }
+  }
+
+  private extras(p: FaceParams) {
+    const g = this.g, s = this.style;
+    if (s.mustache) {
+      // Kumis ikut terangkat sedikit saat bibir atas membuka.
+      const lift = 1.5 * clamp(p.mouthOpen, 0, 1) + 1.5 * p.mouthCurve;
+      g.save();
+      g.translate(0, 20 - lift);
+      g.fillStyle = s.mustache;
+      for (const side of [-1, 1]) {
+        g.save();
+        g.scale(side, 1);
+        g.beginPath();
+        g.moveTo(0, -2);
+        g.bezierCurveTo(8, -7, 18, -6, 24, 0);
+        if (s.handlebar) {
+          g.bezierCurveTo(28, -2, 31, -7, 32, -11);
+          g.bezierCurveTo(34, -4, 30, 4, 23, 5);
+        } else g.bezierCurveTo(27, 4, 24, 8, 19, 7);
+        g.bezierCurveTo(12, 6, 5, 4, 0, 3);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
+      g.restore();
+    }
+    if (s.freckles) {
+      g.fillStyle = 'rgba(150, 82, 60, 0.55)';
+      for (const side of [-1, 1]) for (const [x, y] of [[31, 9], [38, 12], [34, 16], [42, 7], [27, 14]]) {
+        g.beginPath();
+        g.arc(side * x, y, 1.5, 0, TAU);
+        g.fill();
+      }
+    }
+    if (s.scar) {
+      g.strokeStyle = 'rgba(160, 70, 70, 0.8)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(31, -34);
+      g.lineTo(39, -6);
+      for (const t of [0.3, 0.6]) {
+        const x = 31 + 8 * t, y = -34 + 28 * t;
+        g.moveTo(x - 4, y + 1);
+        g.lineTo(x + 4, y - 1);
+      }
+      g.stroke();
+    }
   }
 
   dispose() {

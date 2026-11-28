@@ -1,6 +1,5 @@
 import { CAST, POSES, SOUNDS, type Gesture, type Sound } from './cast';
-import { EXPRESSIONS, type Expression } from '../sim/face';
-import exampleData from './peron.scene.json';
+import { EXPRESSIONS, speechSeconds, type Expression } from '../sim/face';
 import type { MapId } from '../sim/world';
 import type { Settings } from '../sim/engine';
 import type { HeadSpec, LimbName, LimbSpec } from '../sim/rig';
@@ -15,9 +14,13 @@ interface Key { id: string; frame: number }
 export interface Move extends Key, Placement { kind:'move'; actor:string }
 export interface PoseKey extends Key, Acting { kind:'pose'; actor:string }
 export type Lens = Pick<Settings,'projection'|'roll'|'aperture'|'focusDist'|'autoFocus'|'aspect'|'letterbox'|'exposure'>;
-export interface Cut extends Key { kind:'camera'; label:string; eye:V3; target:V3; fov:number; lens?:Lens }
+/** Kamera bisa diam (cut) atau bergerak mulus ke `to` sampai cut berikutnya (dolly, crane, push-in). */
+export interface Shot { eye:V3; target:V3; fov:number }
+export interface Cut extends Key, Shot { kind:'camera'; label:string; lens?:Lens; to?:Shot }
 export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number }
-export type SceneKey = Move | PoseKey | Cut | Cue;
+/** Satu baris dialog: subtitle + gerak mulut, tanpa suara. */
+export interface Line extends Key { kind:'line'; actor:string; text:string }
+export type SceneKey = Move | PoseKey | Cut | Cue | Line;
 export interface Film { version:1; map:MapId; title:string; duration:number; actors:Actor[]; keys:SceneKey[] }
 export const rest: Acting = {pose:'idle',expression:'neutral',left:0,right:0,head:0};
 export const startCamera = {label:'Wide',eye:[3.2,2.25,5.7] as V3,target:[0,1.03,0] as V3,fov:36};
@@ -25,13 +28,27 @@ export const id = () => crypto.randomUUID();
 export function emptyFilm(map:MapId='town'): Film {
   return {version:1,map,title:'Scene baru',duration:288,actors:[],keys:[]};
 }
-export function example(): Film { return structuredClone(exampleData) as Film; }
+/** Lama subtitle tampil: durasi ucapan + jeda baca. */
+export function lineFrames(text:string){return Math.round((speechSeconds(text)+0.7)*FPS);}
+export function linesAt(film:Film,frame:number){
+  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text)).sort(keyOrder);
+}
 export function lane(k:SceneKey) {return 'actor' in k ? k.actor+'/'+k.kind : k.kind;}
 export function keyOrder(a:SceneKey,b:SceneKey){return a.frame-b.frame || a.id.localeCompare(b.id);}
 export function cameraAt(film:Film,frame:number) {
   let active:Cut|undefined;
   for(const k of film.keys)if(k.kind==='camera'&&k.frame<=frame&&(!active||k.frame>active.frame))active=k;
   return active ?? startCamera as Omit<Cut,'kind'|'id'|'frame'>;
+}
+const ease=(t:number)=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+/** Posisi kamera pada frame pecahan; cut dengan `to` bergerak ease in-out sampai cut berikutnya. */
+export function shotAt(film:Film,frame:number):Shot {
+  const cut=cameraAt(film,Math.floor(frame)) as Partial<Cut>&Shot;
+  if(!cut.to||cut.frame===undefined)return cut;
+  const next=film.keys.filter(k=>k.kind==='camera'&&k.frame>cut.frame!).reduce((a,k)=>Math.min(a,k.frame),film.duration);
+  const t=ease(Math.max(0,Math.min(1,(frame-cut.frame)/Math.max(1,next-cut.frame))));
+  const mix=(a:V3,b:V3)=>a.map((v,i)=>v+(b[i]-v)*t) as V3;
+  return {eye:mix(cut.eye,cut.to.eye),target:mix(cut.target,cut.to.target),fov:cut.fov+(cut.to.fov-cut.fov)*t};
 }
 export function actorAt(film:Film, actor:Actor, frame:number) {
   const moves=film.keys.filter((k):k is Move=>k.kind==='move' && k.actor===actor.id).sort(keyOrder);
@@ -98,6 +115,11 @@ export function parseFilm(raw:unknown): Film {
       const eye=vec(k.eye), target=vec(k.target);
       if(Math.hypot(...eye.map((n,i)=>n-target[i]))<0.05)fail('Kamera harus berjarak dari target.');
       key={...base,kind:'camera',label:str(k.label),eye,target,fov:num(k.fov,12,85)};
+      if(k.to!==undefined){
+        const t=obj(k.to),toEye=vec(t.eye),toTarget=vec(t.target);
+        if(Math.hypot(...toEye.map((n,i)=>n-toTarget[i]))<0.05)fail('Kamera harus berjarak dari target.');
+        key.to={eye:toEye,target:toTarget,fov:num(t.fov,12,85)};
+      }
       if(k.lens!==undefined){
         const l=obj(k.lens);
         if(typeof l.autoFocus!=='boolean'||typeof l.letterbox!=='boolean')throw Error('Opsi lensa tidak valid.');
@@ -110,6 +132,11 @@ export function parseFilm(raw:unknown): Film {
       const actor=str(k.actor);if(!actorsById.has(actor))fail('Aktor tidak ditemukan.');
       if(k.kind==='move')key={...base,kind:'move',actor,...place(k)};
       else if(k.kind==='pose')key={...base,kind:'pose',actor,...acting(k)};
+      else if(k.kind==='line'){
+        const text=typeof k.text==='string'?k.text.trim():'';
+        if(!text||text.length>240)fail('Dialog kosong atau lebih dari 240 huruf.');
+        key={...base,kind:'line',actor,text};
+      }
       else throw Error('Jenis track tidak dikenal.');
     }
     const slot=lane(key)+'@'+key.frame;

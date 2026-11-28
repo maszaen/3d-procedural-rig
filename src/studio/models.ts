@@ -35,80 +35,190 @@ class Shapes {
   }
 }
 
+const BOOT='#5a3a26', SOLE='#2f2522', BRASS='#d9a441', LEATHER='#7a4b2a';
+function starShape(r:number){
+  const s=new THREE.Shape();
+  for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5, k=i%2?r*0.45:r;i?s.lineTo(Math.cos(a)*k,Math.sin(a)*k):s.moveTo(Math.cos(a)*k,Math.sin(a)*k);}
+  return new THREE.ExtrudeGeometry(s,{depth:0.006,bevelEnabled:false});
+}
+/** Kostum per karakter. Mesh di kepala ikut headGroup, mesh badan ikut `jacket` yang disalin dari pose torso. */
 export class Wardrobe {
   private jacket=new THREE.Group();
   private shoes=[new THREE.Group(),new THREE.Group()];
   constructor(readonly look:Look, readonly view:StickmanView) {
-    const v=view,b=new Shapes(),h=v.headGroup,j=this.jacket;
+    const v=view,b=new Shapes(),h=v.headGroup,j=this.jacket,id=look.id;
     v.group.scale.setScalar(look.scale);v.group.add(j,...this.shoes);
-    const body=b.material(look.shirt), pants=b.material(look.pants);
+    v.face.style=look.face??{};v.face.invalidate();
+    const body=b.material(look.shirt), pants=b.material(look.pants), skin=b.material(look.skin);
     for(const m of [v.torsoCyl,v.chestCap,v.pelvisCap])m.material=body;
     (v.headBall.material as THREE.MeshToonMaterial).color.set(look.skin);
     h.traverse(o=>{if(o instanceof THREE.Mesh && (o.name==='Ear'||o.name==='Hair'))o.material.color.set(o.name==='Ear'?look.skin:look.hair);});
-    const hands=b.material(look.skin);
+    const rolled=id==='hank'||id==='rosa'||id==='billy';
     for(let i=0;i<2;i++){
-      v.hands[i].material=hands;
-      for(const m of [v.thigh[i],v.shin[i],v.knees[i],v.hips[i]])m.material=pants;
-      // Anak mesh mengikuti panjang dan rotasi segmen animasi.
-      const longSleeve=['bayu','ari','dimas','raka','ayu','luna'].includes(look.id);
-      b.tube(v.upper[i],look.shirt,0,longSleeve?0:-0.21,0,1.60,1.46,longSleeve?1.04:0.60);
-      if(longSleeve)b.tube(v.fore[i],look.shirt,0,-0.04,0,1.42,1.22,0.92);
-      b.tube(v.thigh[i],look.pants,0,0,0,1.60,1.37,1.02);
-      b.tube(v.shin[i],look.pants,0,-0.02,0,1.37,1.18,0.97);
-      b.oval(this.shoes[i],look.trim,0,0.027,0,0.046,0.040,0.106);
-      b.oval(this.shoes[i],'#393439',0,0.010,0,0.047,0.017,0.109);
+      v.hands[i].material=skin;
+      for(const m of [v.thigh[i],v.knees[i],v.hips[i]])m.material=pants;
+      v.shin[i].material=id==='billy'?skin:pants;
+      b.tube(v.upper[i],look.shirt,0,rolled?-0.2:0,0,1.62,1.48,rolled?0.62:1.04);
+      if(!rolled)b.tube(v.fore[i],look.shirt,0,-0.04,0,1.44,1.24,0.92);
+      if(id==='walt'||id==='jack'||id==='doc')b.tube(v.fore[i],id==='doc'?look.trim:look.shirt,0,0.36,0,1.5,1.5,0.1);
+      b.tube(v.thigh[i],look.pants,0,0,0,1.62,1.40,1.02);
+      if(id==='billy'){b.tube(v.thigh[i],look.pants,0,-0.1,0,1.75,1.7,0.8);b.tube(v.shin[i],'#e8e2d2',0,0.28,0,1.35,1.3,0.42);}
+      else b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
+      // Sepatu bot koboi: batang bot di tulang kering dan kaki berujung lancip.
+      const boot=id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
+      if(id!=='billy'&&id!=='rosa'&&id!=='doc'&&id!=='moe')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);
+      b.oval(this.shoes[i],boot,0,0.03,0.012,0.046,0.042,0.112);
+      b.oval(this.shoes[i],SOLE,0,0.010,0.012,0.048,0.016,0.114);
+      if(id==='walt'||id==='jack'||id==='eli')b.box(this.shoes[i],SOLE,0,0.012,-0.08,0.03,0.03,0.025);
     }
+    // Badan dasar dan kerah.
     b.tube(j,look.shirt,0,0,0,0.139,0.148,0.395,0.80);
-    b.tube(j,look.trim,0,0.177,0,0.124,0.137,0.032,0.81);
-    const strap=(color:string,angle:number)=>{const m=b.box(j,color,0,0,0.116,0.028,0.39,0.014);m.rotation.z=angle;};
-    switch(look.id) {
-      case 'nara':
-        strap('#44382e',-0.32);b.box(j,'#31393b',0,-0.043,0.143,0.14,0.086,0.057);
-        b.oval(j,'#9eaa9c',0,-0.043,0.179,0.040,0.039,0.021);b.oval(j,'#20323b',0,-0.043,0.192,0.027,0.027,0.015);break;
-      case 'bayu':
-        b.tube(h,look.shirt,0,0.138,-0.003,0.177,0.184,0.115,1.06);
-        b.oval(h,look.shirt,0,0.192,-0.006,0.186,0.037,0.193);
-        b.tube(h,look.trim,0,0.105,0,0.183,0.182,0.018,1.06);
-        b.oval(h,'#283038',0,0.099,0.145,0.155,0.012,0.090);
-        b.box(j,look.trim,-0.065,0.083,0.112,0.046,0.029,0.014);
-        for(const y of [-0.11,-0.035,0.04])b.oval(j,look.trim,0,y,0.118,0.009,0.009,0.006);break;
-      case 'ari':
-        strap('#624633',-0.62);b.box(j,'#825638',0.118,-0.11,0.064,0.094,0.14,0.12);
-        b.box(j,look.trim,0.12,-0.077,0.129,0.094,0.044,0.012);break;
-      case 'sari':
-      case 'dimas':
-        b.tube(j,look.trim,0,-0.124,0,0.146,0.163,0.184,0.83);
-        b.box(j,look.trim,0,0.009,0.116,0.166,0.212,0.013);
-        for(const x of [-0.071,0.071])b.box(j,look.trim,x,0.139,0.106,0.024,0.114,0.018);
-        b.box(j,look.id==='sari'?'#b97c5a':'#7795a2',0,-0.068,0.13,0.099,0.062,0.014);break;
-      case 'luna': {
-        const band=b.mesh(h,new THREE.TorusGeometry(0.188,0.016,8,36,Math.PI),'#433948',0,0.018,0);
-        band.scale.y=1.06;
-        for(const s of [-1,1])b.oval(h,look.trim,0.178*s,-0.028,0.009,0.038,0.063,0.049);
-        b.tube(j,look.trim,0,-0.10,0,0.146,0.147,0.026,0.82);break;
+    b.tube(j,id==='rosa'?look.shirt:look.trim,0,0.177,0,0.124,0.137,0.032,0.81);
+    const front=0.121;
+    const hat=(color:string,band:string,o:{brim?:number;crown?:number;y?:number;tilt?:number;roll?:number;dent?:boolean}={})=>{
+      const g=new THREE.Group();h.add(g);g.position.set(0,o.y??0.112,-0.004);g.rotation.set(-(o.tilt??0.1),0,o.roll??0);
+      const brim=o.brim??0.31,crown=o.crown??0.13;
+      b.oval(g,color,0,0,0,brim,0.012,brim*0.9);
+      for(const s of [-1,1]){const m=b.oval(g,color,s*brim*0.78,0.014,0,brim*0.24,0.011,brim*0.6);m.rotation.z=s*0.32;}
+      b.tube(g,color,0,crown/2,0,0.150,0.176,crown,0.9);
+      b.oval(g,color,0,crown,0,0.150,0.034,0.136);
+      // Lekuk memanjang di puncak topi koboi.
+      if(o.dent!==false)b.oval(g,color,0,crown+0.004,0,0.06,0.03,0.12);
+      b.tube(g,band,0,0.022,0,0.178,0.179,0.03,0.9);
+      return g;
+    };
+    const vest=(color:string)=>{
+      for(const s of [-1,1]){
+        const m=b.box(j,color,s*0.058,0.01,front,0.07,0.34,0.012);m.rotation.z=s*0.05;
+        b.box(j,color,s*0.128,0.01,0.02,0.03,0.34,0.17);
       }
-      case 'tio':
-        b.tube(h,look.trim,0,0.067,0,0.169,0.177,0.040,1.10);
-        for(const s of [-1,1])b.box(j,look.trim,s*0.062,0,0.108,0.021,0.32,0.013);break;
-      case 'mira': {
-        const beret=b.oval(h,look.trim,-0.027,0.165,-0.009,0.187,0.085,0.187);beret.rotation.z=0.16;
-        b.oval(h,'#733e40',-0.045,0.242,-0.012,0.016,0.017,0.016);
-        b.tube(j,look.trim,0,0.18,0,0.144,0.147,0.065,0.85);
-        const scarf=b.box(j,look.trim,-0.064,0.080,0.122,0.052,0.191,0.020);scarf.rotation.z=-0.15;break;
+      b.tube(j,color,0,0.01,-0.012,0.145,0.152,0.34,0.79).scale.x=1.01;
+      b.box(j,look.shirt,0,0.01,front+0.002,0.04,0.36,0.006);
+    };
+    const belt=(color:string,buckle=BRASS)=>{
+      b.tube(j,color,0,-0.17,0,0.152,0.154,0.045,0.82);
+      b.box(j,buckle,0,-0.17,0.128,0.045,0.034,0.01);
+    };
+    const holster=(side:number)=>{
+      const g=new THREE.Group();j.add(g);g.position.set(side*0.16,-0.26,0.03);g.rotation.z=side*0.12;
+      b.box(g,LEATHER,0,0,0,0.05,0.13,0.06);b.box(g,'#3a3a3e',0,0.085,-0.012,0.03,0.05,0.07);
+    };
+    const star=(x:number,y:number,r:number)=>{const m=b.mesh(j,starShape(r),BRASS,x,y,front+0.004);return m;};
+    const bandana=(color:string,mask=false)=>{
+      b.tube(j,color,0,0.19,0,0.13,0.14,0.04,0.86);
+      const m=b.mesh(j,new THREE.ConeGeometry(0.06,0.09,3),color,0,0.14,front+0.008);m.rotation.set(0,0,Math.PI);m.scale.z=0.2;
+      if(mask)b.oval(h,color,0,-0.09,0.12,0.16,0.07,0.09);
+    };
+    switch(id){
+      case 'walt':
+        hat('#d8c49a','#5b3b25',{brim:0.32,crown:0.14});
+        vest(look.trim);star(0.07,0.06,0.03);belt('#3e2a1e');holster(-1);
+        b.box(j,'#cfc4a8',0,0.14,front+0.004,0.012,0.08,0.006);
+        break;
+      case 'eli':
+        hat('#7a5234','#3b2a20',{brim:0.29,crown:0.12,tilt:0.04});
+        vest(look.trim);star(0.068,0.07,0.02);belt('#3e2a1e');holster(-1);
+        bandana('#e1c26a');
+        break;
+      case 'jack': {
+        hat('#1f1d21','#8f2b27',{brim:0.33,crown:0.15,tilt:0.2,roll:-0.06});
+        bandana(look.trim);belt('#2a2020','#b8b8bc');holster(-1);holster(1);
+        // Sabuk peluru menyilang dada.
+        const bando=b.box(j,'#4a3a2e',0,0.02,front+0.006,0.034,0.42,0.012);bando.rotation.z=0.62;
+        for(let k=-3;k<=3;k++){const m=b.box(j,BRASS,Math.sin(0.62)*k*-0.042,0.02+Math.cos(0.62)*k*0.042,front+0.014,0.008,0.022,0.008);m.rotation.z=0.62;}
+        break;
       }
-      case 'raka':
-        b.oval(h,look.trim,0,0.131,-0.014,0.177,0.119,0.194);b.tube(h,'#b27c43',0,0.095,0,0.176,0.178,0.046,1.10);
-        b.oval(j,'#79563d',0,-0.005,-0.141,0.135,0.19,0.07);
-        for(const s of [-1,1])b.box(j,'#79563d',s*0.083,0.03,0.093,0.024,0.29,0.024);break;
-      case 'ayu':
-        for(const s of [-1,1])b.mesh(h,new THREE.TorusGeometry(0.043,0.0045,8,30),'#43464b',s*0.053,0,0.161);
-        b.box(h,'#43464b',0,0.004,0.171,0.027,0.006,0.006);
-        b.box(j,look.trim,0,0.011,0.117,0.043,0.34,0.012);
-        b.box(j,'#b4c2b8',-0.075,0.060,0.108,0.052,0.046,0.011);break;
+      case 'hank': {
+        b.box(j,LEATHER,0,-0.07,front+0.004,0.2,0.34,0.012);
+        for(const s of [-1,1])b.box(j,LEATHER,s*0.07,0.13,front-0.004,0.022,0.12,0.02);
+        b.box(j,'#5a361d',0,-0.1,front+0.012,0.11,0.06,0.008);
+        // Pelana di bahu kiri: dudukan, tanduk, sayap, dan sanggurdi.
+        const s=new THREE.Group();j.add(s);s.position.set(0.15,0.17,0);s.rotation.set(0,0,-0.35);
+        b.oval(s,'#8a5530',0,0.035,0,0.09,0.045,0.17);
+        b.oval(s,'#6d3f22',0,0.05,0.13,0.055,0.06,0.045);
+        b.tube(s,'#6d3f22',0,0.11,0.15,0.016,0.02,0.06);
+        b.oval(s,'#6d3f22',0,0.065,-0.12,0.07,0.05,0.04);
+        for(const side of [-1,1]){
+          const flap=b.box(s,'#9a6236',side*0.07,-0.05,0,0.014,0.17,0.25);flap.rotation.z=side*0.18;
+          b.box(s,'#4c2e1a',side*0.085,-0.16,0,0.008,0.17,0.02);
+          b.mesh(s,new THREE.TorusGeometry(0.03,0.007,6,16),'#a8a29a',side*0.09,-0.27,0);
+        }
+        break;
+      }
+      case 'clara':
+        hat('#8a5a34','#e8d9b5',{brim:0.29,crown:0.12,tilt:-0.05,roll:0.05});
+        belt('#4a3324');
+        for(let k=-2;k<=2;k++)b.box(j,look.trim,k*0.05,0.0,front+0.003,0.006,0.34,0.004);
+        for(let k=-3;k<=3;k++)b.box(j,look.trim,0,k*0.05,front+0.003,0.22,0.006,0.004);
+        // Kepang di belakang kepala.
+        for(let k=0;k<4;k++)b.oval(h,look.hair,0.0,-0.08-k*0.06,-0.19+k*0.005,0.038-k*0.003,0.036,0.034);
+        b.tube(h,'#e8d9b5',0,-0.31,-0.175,0.02,0.02,0.02);
+        break;
+      case 'abe': {
+        const g=hat('#7d7262','#5b4f42',{brim:0.27,crown:0.11,tilt:0.25,roll:0.12,dent:false});
+        g.children[0].scale.y=0.02;
+        for(const s of [-1,1]){const m=b.box(j,'#5a3d25',s*0.06,0.02,front+0.004,0.024,0.39,0.01);m.rotation.z=s*0.06;}
+        b.box(j,'#8d8673',0.05,-0.03,front+0.006,0.05,0.04,0.008);
+        break;
+      }
+      case 'billy': {
+        const cap=new THREE.Group();h.add(cap);cap.position.set(0,0.12,0);cap.rotation.x=-0.12;
+        b.oval(cap,'#6c625a',0,0.02,-0.01,0.19,0.075,0.2);
+        b.oval(cap,'#5b524b',0,-0.005,0.17,0.12,0.012,0.08);
+        b.oval(cap,'#5b524b',0,0.085,0,0.02,0.015,0.02);
+        for(let k=-3;k<=3;k++)b.box(j,'#9fb3c4',0,k*0.045,front+0.002,0.2,0.008,0.004);
+        // Tas koran.
+        const st=b.box(j,'#7a5b3c',0,0.02,front+0.008,0.024,0.42,0.01);st.rotation.z=-0.62;
+        b.box(j,'#7a5b3c',-0.12,-0.14,0.07,0.09,0.12,0.12);
+        b.box(j,'#efe9da',-0.12,-0.075,0.08,0.075,0.03,0.09);
+        break;
+      }
+      case 'moe':
+        vest(look.trim);
+        b.box(j,'#efe9e0',0,-0.15,front+0.004,0.22,0.2,0.01);
+        for(const s of [-1,1]){const m=b.mesh(j,new THREE.ConeGeometry(0.022,0.045,4),'#7a1f24',s*0.024,0.165,front+0.01);m.rotation.z=s*Math.PI/2;}
+        b.oval(j,'#5e171b',0,0.165,front+0.012,0.01,0.012,0.008);
+        for(let i=0;i<2;i++)b.tube(v.upper[i],'#8d2a2a',0,-0.1,0,1.68,1.68,0.06);
+        // Rambut klimis dibelah tengah.
+        b.oval(h,look.hair,0,0.075,-0.015,0.196,0.13,0.2);
+        break;
+      case 'rosa': {
+        // Gaun: rok mengembang dan korset dengan renda emas.
+        b.tube(j,look.shirt,0,-0.36,0,0.15,0.25,0.36,0.86);
+        b.tube(j,'#8e1c2d',0,-0.51,0,0.255,0.262,0.05,0.86);
+        b.tube(j,look.trim,0,-0.17,0,0.152,0.153,0.02,0.82);
+        b.tube(j,look.trim,0,0.165,0,0.135,0.14,0.012,0.82);
+        // Sanggul, bunga, dan bulu.
+        b.oval(h,look.hair,0,0.14,-0.11,0.11,0.09,0.09);
+        b.oval(h,look.hair,0,0.035,-0.05,0.198,0.17,0.19);
+        b.oval(h,'#d63b4e',0.13,0.12,0.06,0.04,0.04,0.03);
+        const f=b.oval(h,look.trim,0.15,0.22,-0.02,0.022,0.11,0.01);f.rotation.set(0.2,0,-0.45);
+        for(const s of [-1,1])b.oval(h,look.trim,s*0.185,-0.06,0.02,0.012,0.012,0.012);
+        break;
+      }
+      case 'doc': {
+        // Bowler: kubah dan pinggiran sempit.
+        const g=new THREE.Group();h.add(g);g.position.set(0,0.12,-0.004);g.rotation.x=-0.06;
+        b.oval(g,'#26262b',0,0,0,0.25,0.012,0.235);
+        b.mesh(g,new THREE.SphereGeometry(0.168,24,12,0,Math.PI*2,0,Math.PI/2),'#26262b',0,0,0).scale.y=0.85;
+        b.tube(g,'#55555c',0,0.016,0,0.17,0.17,0.026);
+        // Jas terbuka di atas kemeja putih dan dasi.
+        b.box(j,look.trim,0,0.06,front+0.002,0.07,0.26,0.006);
+        b.box(j,'#6b2633',0,0.07,front+0.007,0.022,0.17,0.006);
+        for(const s of [-1,1]){const m=b.box(j,'#2c2f37',s*0.045,0.13,front+0.008,0.03,0.1,0.006);m.rotation.z=-s*0.35;}
+        for(const s of [-1,1])b.mesh(h,new THREE.TorusGeometry(0.038,0.0045,8,30),'#b59a55',s*0.05,0.005,0.163);
+        b.box(h,'#b59a55',0,0.008,0.17,0.024,0.005,0.005);
+        b.box(j,BRASS,0.07,-0.04,front+0.006,0.006,0.06,0.004);
+        break;
+      }
     }
   }
   update(r:Rig) {
     this.jacket.position.copy(r.pose.pelvis).lerp(r.pose.neckBase,0.5);this.jacket.quaternion.copy(r.pose.torsoQ);
-    for(let i=0;i<2;i++)this.shoes[i].position.copy(r.pose.soleAnkle[i]).lerp(r.pose.soleToe[i],0.48);
+    for(let i=0;i<2;i++){
+      const a=r.pose.soleAnkle[i],t=r.pose.soleToe[i];
+      this.shoes[i].position.copy(a).lerp(t,0.48);
+      this.shoes[i].rotation.y=Math.atan2(t.x-a.x,t.z-a.z);
+    }
   }
 }

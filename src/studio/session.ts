@@ -1,7 +1,8 @@
 import { CAST, type Sound } from './cast';
-import { emptyFilm, example, FPS, id, lane, parseFilm, rest, type Acting, type Actor, type Cut, type Film, type Placement, type SceneKey } from './scene';
+import { FILMS } from './films';
+import { emptyFilm, FPS, id, lane, parseFilm, rest, type Acting, type Actor, type Cut, type Film, type Placement, type SceneKey } from './scene';
 
-const STORAGE = '3dsim.rig.timeline.v1';
+const STORAGE = '3dsim.rig.timeline.v2';
 export class StudioSession {
   film: Film;
   frame = 0;
@@ -53,7 +54,7 @@ export class StudioSession {
   getScene(){return structuredClone(this.film);}
   loadScene(data:unknown){const valid=parseFilm(data);this.frame=0;this.keyId='';this.selected=valid.actors[0]?.id??'';this.seekVersion++;this.commit(valid);}
   newScene(){this.setMode('free');this.loadScene(emptyFilm(this.film.map));}
-  loadExample(){this.loadScene(example());this.setMode('directed');}
+  loadFilm(id:string){const f=FILMS.find(f=>f.id===id);if(!f)throw Error('Scene tidak dikenal.');this.loadScene(f.build());this.setMode('directed');}
   editScene(data:Partial<Pick<Film,'title'|'duration'|'map'>>){this.commit({...this.film,...data});}
   spawn(character:string, position?: Partial<Placement>) {
     const look=CAST.find(c=>c.id===character);if(!look)throw Error('Karakter tidak dikenal.');
@@ -78,6 +79,9 @@ export class StudioSession {
   recordCamera(value:Pick<Cut,'label'|'eye'|'target'|'fov'|'lens'>,frame=this.frame){
     const {label,eye,target,fov,lens}=value;return this.put({kind:'camera',id:id(),frame,label,eye,target,fov,lens});
   }
+  recordLine(actor:string,text:string,frame=this.frame){return this.put({kind:'line',id:id(),actor,frame,text});}
+  /** Frame pecahan saat diputar, agar gerak kamera halus di atas 24 fps. */
+  get exactFrame(){return this.playing?Math.min(this.film.duration,(performance.now()-this.start)*FPS/1000):this.frame;}
   addSound(sound:Sound,gain=0.6,frame=this.frame){return this.put({kind:'sound',id:id(),frame,sound,gain});}
   updateKey(key:SceneKey){this.commit({...this.film,keys:this.film.keys.map(k=>k.id===key.id?key:k)});this.selectKey(key.id);}
   moveKey(key:string,frame:number){const k=this.film.keys.find(k=>k.id===key);if(k)this.updateKey({...k,frame});}
