@@ -34,6 +34,7 @@ function Dock({stage}:{stage:StudioStage}){
   const [panel,setPanel]=useState<''|'cast'|'file'|'key'>(''),[error,setError]=useState('');
   const [sound,setSound]=useState<Sound>('bell'),[gain,setGain]=useState(.65),[gesture,setGesture]=useState<Gesture>('wave');
   const [shot,setShot]=useState('Cut baru'),[height,setHeight]=useState(238),[line,setLine]=useState('');
+  const [jumpH,setJumpH]=useState(0.36),[ragImp,setRagImp]=useState(5.4),[ragRevive,setRagRevive]=useState(true);
   const dialog=useRef<HTMLDialogElement>(null),file=useRef<HTMLInputElement>(null);
   const actor=s.film.actors.find(x=>x.id===s.selected),key=s.film.keys.find(k=>k.id===s.keyId);
   function report(e:unknown){setError(e instanceof Error?e.message:String(e));}
@@ -57,6 +58,8 @@ function Dock({stage}:{stage:StudioStage}){
       <button disabled={!actor} onClick={()=>stage.focusActor()}>Fokus</button>
       <button disabled={!actor} onClick={()=>run(()=>s.recordMove(s.selected,stage.currentPlacement()))}>◇ Posisi</button>
       <button disabled={!actor} onClick={()=>run(()=>s.recordPose(s.selected,stage.currentPose()))}>◇ Pose rig</button>
+      <button disabled={!actor} onClick={()=>run(()=>s.recordJump(s.selected,{height:jumpH}))}>◇ Lompat</button>
+      <button disabled={!actor} onClick={()=>run(()=>stage.recordBakedRagdoll(s.selected,undefined,true,false))}>◇ Bake Ragdoll</button>
       <button onClick={()=>open('key')}>Keyframe…</button>
       <div className="dock-history"><button disabled={!s.canUndo} onClick={()=>s.undo()} aria-label="Undo">↶</button><button disabled={!s.canRedo} onClick={()=>s.redo()} aria-label="Redo">↷</button></div>
     </div>
@@ -81,10 +84,17 @@ function Dock({stage}:{stage:StudioStage}){
       <button onClick={()=>run(()=>{s.recordPose(actor.id,{...rest,pose:gesture,expression:stage.engine.rig.face.expression});setPanel('');})}>Catat pose</button></label></>}
       {actor&&<label>Dialog {actor.name}<input aria-label="Teks dialog" value={line} maxLength={240} placeholder="Teks subtitle" onChange={e=>setLine(e.target.value)}/>
         <button disabled={!line.trim()} onClick={()=>run(()=>{s.recordLine(actor.id,line.trim());setPanel('');})}>Catat dialog</button></label>}
+      {actor&&<label>Lompat (m)<input aria-label="Tinggi lompatan" type="number" min="0.12" max="1.2" step="0.02" value={jumpH} onChange={e=>setJumpH(+e.target.value)}/>
+        <button onClick={()=>run(()=>{s.recordJump(actor.id,{height:jumpH});setPanel('');})}>Catat lompat</button></label>}
+      {actor&&<label>Ragdoll impuls<input aria-label="Impuls ragdoll" type="number" min="2" max="16" step="0.4" value={ragImp} onChange={e=>setRagImp(+e.target.value)}/>
+        <input aria-label="Ikut bangkit" type="checkbox" checked={ragRevive} onChange={e=>setRagRevive(e.target.checked)}/>Bangkit
+        <button onClick={()=>run(()=>{stage.recordBakedRagdoll(actor.id,[+(Math.sin(stage.engine.cam.sYaw)*-ragImp).toFixed(2),0.35,+(Math.cos(stage.engine.cam.sYaw)*-ragImp).toFixed(2)],ragRevive,false);setPanel('');})}>Bake ke Keyframe</button></label>}
       <label>Nama cut<input aria-label="Nama cut" value={shot} maxLength={120} onChange={e=>setShot(e.target.value)}/><button onClick={()=>run(()=>{s.recordCamera({...stage.cameraValues(),label:shot});setPanel('');})}>Catat kamera</button></label>
       <label>Efek suara<select value={sound} onChange={e=>setSound(e.target.value as Sound)}>{Object.entries(SOUNDS).map(([v,title])=><option value={v} key={v}>{title}</option>)}</select>
         <input aria-label="Volume" type="range" min="0" max="1" step=".01" value={gain} onChange={e=>setGain(+e.target.value)}/><button onClick={()=>run(()=>{s.addSound(sound,gain);setPanel('');})}>Catat suara</button></label>
-      {key&&<div className="key-edit"><b>{keyName(key)}</b><label>Frame<input type="number" key={key.id+'-'+key.frame} defaultValue={key.frame} onBlur={e=>{if(+e.target.value!==key.frame)run(()=>s.moveKey(key.id,+e.target.value));}}/></label><button onClick={()=>run(()=>{s.deleteKey(key.id);setPanel('');})}>Hapus keyframe</button></div>}
+      {key&&<div className="key-edit"><b>{keyName(key)}</b><label>Frame<input type="number" key={key.id+'-'+key.frame} defaultValue={key.frame} onBlur={e=>{if(+e.target.value!==key.frame)run(()=>s.moveKey(key.id,+e.target.value));}}/></label>
+        {key.kind==='ragdoll'&&<button onClick={()=>run(()=>{stage.bakeRagdollKey(key.id);})}>{key.baked?'Bake Ulang':'Bake Sekarang'}</button>}
+        <button onClick={()=>run(()=>{s.deleteKey(key.id);setPanel('');})}>Hapus keyframe</button></div>}
       {actor&&<details><summary>Detail aktor</summary><label>Nama<input key={actor.id} defaultValue={actor.name} onBlur={e=>{if(e.target.value!==actor.name)run(()=>s.renameActor(actor.id,e.target.value));}}/></label><button onClick={()=>run(()=>{s.removeActor(actor.id);setPanel('');})}>Hapus aktor dan track</button></details>}
     </>}{error&&<p role="alert">{error}</p>}</div></dialog>
     <input type="file" hidden ref={file} accept=".json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{s.loadScene(JSON.parse(await f.text()));s.setMode('directed');setPanel('');setError('');}catch(err){report(err);}}}/>

@@ -1,13 +1,36 @@
+import * as THREE from 'three';
 import { Engine, FIXED_DT } from '../sim/engine';
 import { Locomotion } from '../sim/locomotion';
 import { Rig, type LimbName } from '../sim/rig';
 import { StickmanView } from '../sim/view';
+import { ActionMachine } from '../sim/actionMachine';
+import type { DynamicCollider } from '../sim/ragdoll';
+import { bakeRagdollClip, sampleBakedClip, unpackWorldPose, type BakedRagdollClip } from '../sim/ragdollBaker';
+import { copyWorldPose, writeWorldPoseToRig } from '../sim/worldPose';
 import { CAST } from './cast';
 import { Wardrobe, disposeTree } from './models';
 import { StudioSession } from './session';
-import { cameraAt, emptyFilm, FPS, rest, type Actor, type Acting, type Cut, type Line, type Move, type Overrides, type Placement, type PoseKey, type V3, shotAt } from './scene';
+import {
+  cameraAt,
+  emptyFilm,
+  FPS,
+  ragdollFrames,
+  rest,
+  type Actor,
+  type Acting,
+  type Cut,
+  type JumpKey,
+  type Line,
+  type Move,
+  type Overrides,
+  type Placement,
+  type PoseKey,
+  type RagdollKey,
+  type V3,
+  shotAt,
+} from './scene';
 
-type Body = Pick<Engine,'loco'|'rig'|'view'>;
+type Body = Pick<Engine,'loco'|'rig'|'actions'|'view'>;
 const limbs:LimbName[]=['leftArm','rightArm','leftLeg','rightLeg'];
 function placement(l:Locomotion):Placement {
   return {x:l.x,z:l.z,y:l.groundS.value,heading:((l.heading*180/Math.PI+180)%360+360)%360-180};
@@ -50,8 +73,9 @@ function setPose(r:Rig,p:Acting,at?:number){
 }
 
 interface Performer extends Body {
-  spec:Actor; wardrobe?:Wardrobe; moves:Move[]; poses:PoseKey[]; lines:Line[];
-  frame:number; live?:boolean; signature:string; commands:Map<number,Move>; gestures:Map<number,Acting>;
+  spec:Actor; wardrobe?:Wardrobe; moves:Move[]; poses:PoseKey[]; lines:Line[]; jumps:JumpKey[]; ragdolls:RagdollKey[];
+  frame:number; live?:boolean; signature:string;
+  commands:Map<number,Move>; gestures:Map<number,Acting>; jumpMap:Map<number,JumpKey>; ragdollMap:Map<number,RagdollKey>;
 }
 export class StudioStage {
   readonly session:StudioSession;
@@ -65,9 +89,10 @@ export class StudioStage {
   private map;
   private cut?:ReturnType<typeof cameraAt>;
   private seekVersion=-1;
+  private suppressRagdollId='';
   constructor(readonly engine:Engine){
     const e=engine;
-    this.original={loco:e.loco,rig:e.rig,view:e.view};
+    this.original={loco:e.loco,rig:e.rig,actions:e.actions,view:e.view};
     this.originalSettings=e.getSettings();this.originalCamera=this.cameraValues();this.map=e.settings.map;
     const film=emptyFilm(this.map);
     film.actors.push({id:'jody',name:'Jody',character:'jody',...placement(e.loco),...livePose(e.rig)});
@@ -95,9 +120,29 @@ export class StudioStage {
     return {...placement(a.loco),...livePose(a.rig)};
   }
   private bind(body:Body){
-    const e=this.engine;if(e.loco===body.loco&&e.rig===body.rig&&e.view===body.view)return;
-    e.director.cancel();e.loco=e.director.loco=body.loco;e.rig=e.director.rig=body.rig;e.view=body.view;
+    const e=this.engine;if(e.loco===body.loco&&e.rig===body.rig&&e.actions===body.actions&&e.view===body.view)return;
+    e.director.cancel();
+    e.loco=e.director.loco=body.loco;
+    e.rig=e.director.rig=body.rig;
+    e.actions=e.director.actions=body.actions;
+    e.view=body.view;
     e.world.targetMarker.visible=false;
+  }
+  /** Kolider dinamis dari aktor lain di panggung agar lompatan / tabrakan di udara memicu ragdoll (Aturan #1 & #3). */
+  getDynamicColliders():DynamicCollider[]{
+    const activeLoco=this.engine.loco, out:DynamicCollider[]=[];
+    for(const a of this.actors.values()){
+      if(a.loco===activeLoco)continue;
+      out.push({x:a.loco.x,y:a.loco.pelvisY,z:a.loco.z,radius:0.26,vx:a.loco.vx,vy:0,vz:a.loco.vz});
+    }
+    return out;
+  }
+  private findActiveBaked(a:Performer,frame:number):RagdollKey|undefined{
+    for(const rk of a.ragdolls){
+      if(rk.id===this.suppressRagdollId||!rk.baked)continue;
+      if(frame>=rk.frame&&frame<rk.frame+rk.baked.durationFrames)return rk;
+    }
+    return undefined;
   }
   private rebuild(a:Performer){
     const e=this.engine,nav=e.loco.nav, start=a.moves.find(k=>k.frame===0)??a.spec;
@@ -105,22 +150,78 @@ export class StudioStage {
     a.loco.reset(start.x,start.z,start.heading*Math.PI/180,start.y);
     a.view.face.invalidate();
     a.rig=new Rig(a.loco);a.rig.face.setScript(a.lines.map(l=>({text:l.text,start:l.frame/FPS})));setPose(a.rig,a.gestures.get(0)??a.spec);
-    a.rig.update(1,0);a.frame=0;
+    a.rig.update(1,0);
+    a.actions=new ActionMachine(a.loco,a.rig);
+    a.actions.config={...e.actions.config};
+    a.frame=0;
   }
   private sample(a:Performer,frame:number){
     if(frame<a.frame||a.frame<0)this.rebuild(a);
+    if(frame===0){
+      const bk0=this.findActiveBaked(a,0);
+      if(bk0?.baked){
+        sampleBakedClip(bk0.baked,0,a.actions.curWorldPose);
+        copyWorldPose(a.actions.prevWorldPose,a.actions.curWorldPose);
+        a.actions.syncLocoRootToWorldPose(a.actions.curWorldPose);
+        writeWorldPoseToRig(a.actions.curWorldPose,a.loco,a.rig);
+      }
+      return;
+    }
     for(let f=a.frame;f<frame;f++){
+      const bk=this.findActiveBaked(a,f);
+      if(bk?.baked){
+        const endFrame=bk.frame+bk.baked.durationFrames;
+        if(f+1===endFrame){
+          const wp=a.actions.curWorldPose, ep=bk.baked.endPlacement;
+          unpackWorldPose(bk.baked.frames[bk.baked.frames.length-1],wp);
+          copyWorldPose(a.actions.prevWorldPose,wp);
+          a.loco.handoffFromExternal({
+            x:ep.x,z:ep.z,y:ep.y,vx:0,vz:0,heading:ep.heading*Math.PI/180,
+            leftAnkle:{x:wp.ankle[0].x,z:wp.ankle[0].z},
+            rightAnkle:{x:wp.ankle[1].x,z:wp.ankle[1].z},
+          });
+          a.actions.state='grounded';
+          a.rig.face.sampleAt((f+1)/FPS);
+          writeWorldPoseToRig(wp,a.loco,a.rig);
+        } else if(f+1===frame){
+          const wp=a.actions.curWorldPose;
+          sampleBakedClip(bk.baked,(f+1)-bk.frame,wp);
+          copyWorldPose(a.actions.prevWorldPose,wp);
+          a.actions.syncLocoRootToWorldPose(wp);
+          a.rig.face.sampleAt((f+1)/FPS);
+          writeWorldPoseToRig(wp,a.loco,a.rig);
+        }
+        continue;
+      }
       const to=a.commands.get(f);
       if(to){
         const l=a.loco,dist=Math.hypot(to.x-l.x,to.z-l.z);
-        if(dist>.025)l.moveTo(to.x,to.z,dist*FPS/(to.frame-f)*1.14,false,to.y);
+        if(dist>.025)l.moveTo(to.x,to.z,dist*FPS/Math.max(1,to.frame-f)*1.14,false,to.y);
         else l.stopCommand();
         l.faceTo(to.heading*Math.PI/180);
       }
-      for(let tick=1;tick<=5;tick++){
-        a.loco.step(FIXED_DT);a.rig.update(FIXED_DT,(f+tick/5)/FPS);
+      const jk=a.jumpMap.get(f);
+      if(jk)a.actions.triggerJump({height:jk.height,power:jk.power,toX:jk.toX,toZ:jk.toZ});
+      const rk=a.ragdollMap.get(f);
+      if(rk&&rk.id!==this.suppressRagdollId){
+        a.actions.config.autoRevive=rk.includeRevive;
+        a.actions.config.autoReviveFatal=rk.includeRevive&&!!rk.fatal;
+        const wp=a.actions.curWorldPose;
+        a.actions.applyImpact({
+          vx:rk.impulse[0],vy:rk.impulse[1],vz:rk.impulse[2],
+          hitPoint:rk.hitPointOffset?[wp.pelvis.x+rk.hitPointOffset[0],wp.pelvis.y+rk.hitPointOffset[1],wp.pelvis.z+rk.hitPointOffset[2]]:undefined,
+          forceRagdoll:true,
+          fatal:rk.fatal,
+        });
       }
-      const p=a.gestures.get(f+1);if(p){setPose(a.rig,p,(f+1)/FPS);a.rig.update(FIXED_DT,(f+1)/FPS);}
+      for(let tick=1;tick<=5;tick++){
+        a.actions.step(FIXED_DT,undefined,(f+tick/5)/FPS);
+      }
+      const p=a.gestures.get(f+1);
+      if(p){
+        setPose(a.rig,p,(f+1)/FPS);
+        if(a.actions.state==='grounded')a.rig.update(FIXED_DT,(f+1)/FPS);
+      }
     }
     a.frame=frame;
   }
@@ -136,23 +237,86 @@ export class StudioStage {
       const moves=s.film.keys.filter((k):k is Move=>k.kind==='move'&&k.actor===spec.id).sort((a,b)=>a.frame-b.frame);
       const poses=s.film.keys.filter((k):k is PoseKey=>k.kind==='pose'&&k.actor===spec.id).sort((a,b)=>a.frame-b.frame);
       const lines=s.film.keys.filter((k):k is Line=>k.kind==='line'&&k.actor===spec.id).sort((a,b)=>a.frame-b.frame);
-      const signature=JSON.stringify([spec,moves,poses,lines]);
+      const jumps=s.film.keys.filter((k):k is JumpKey=>k.kind==='jump'&&k.actor===spec.id).sort((a,b)=>a.frame-b.frame);
+      const ragdolls=s.film.keys.filter((k):k is RagdollKey=>k.kind==='ragdoll'&&k.actor===spec.id).sort((a,b)=>a.frame-b.frame);
+      const signature=JSON.stringify([spec,moves,poses,lines,jumps,ragdolls.map(r=>[r.id,r.frame,r.impulse,r.includeRevive,r.fatal,r.baked?.durationFrames])]);
       if(!a){
         const initial=spec.id==='jody'&&spec.character==='jody';
         const view=initial?this.original.view:new StickmanView(),look=CAST.find(c=>c.id===spec.character);
         const wardrobe=look?new Wardrobe(look,view):undefined;
         if(!initial)e.scene.add(view.group);
-        a={spec,view,wardrobe,loco:this.original.loco,rig:this.original.rig,frame:-1,signature:'',moves,poses,lines,commands:new Map(),gestures:new Map()};
+        a={spec,view,wardrobe,loco:this.original.loco,rig:this.original.rig,actions:this.original.actions,frame:-1,signature:'',
+          moves,poses,lines,jumps,ragdolls,commands:new Map(),gestures:new Map(),jumpMap:new Map(),ragdollMap:new Map()};
         this.actors.set(spec.id,a);
       }
       if(signature!==a.signature||mapChanged){
-        a.spec=spec;a.moves=moves;a.poses=poses;a.lines=lines;a.signature=signature;a.frame=-1;
-        a.gestures=new Map(poses.map(k=>[k.frame,k]));a.commands.clear();
-        let prev=0;for(const k of moves){if(k.frame>prev)a.commands.set(prev,k);prev=k.frame;}
+        a.spec=spec;a.moves=moves;a.poses=poses;a.lines=lines;a.jumps=jumps;a.ragdolls=ragdolls;a.signature=signature;a.frame=-1;
+        a.gestures=new Map(poses.map(k=>[k.frame,k]));
+        a.jumpMap=new Map(jumps.map(k=>[k.frame,k]));
+        a.ragdollMap=new Map(ragdolls.map(k=>[k.frame,k]));
+        a.commands.clear();
+        let prev=0;
+        for(const k of moves){
+          for(const rk of ragdolls){
+            if(rk.frame>=prev&&rk.frame<k.frame)prev=Math.max(prev,rk.frame+ragdollFrames(rk));
+          }
+          if(k.frame>prev)a.commands.set(prev,k);
+          prev=Math.max(prev,k.frame);
+        }
       }
     }
     this.original.view.group.visible=[...this.actors.values()].some(a=>a.view===this.original.view);
     this.revision=s.revision;
+  }
+  /** Bake `RagdollKey` menjadi keyframe deterministik `BakedRagdollClip` dari state aktor tepat pada `rk.frame`! */
+  bakeRagdollKey(keyId:string):BakedRagdollClip{
+    this.beforeFrame(performance.now());
+    const rk=this.session.film.keys.find((k):k is RagdollKey=>k.id===keyId&&k.kind==='ragdoll');
+    if(!rk)throw Error('Keyframe ragdoll tidak ditemukan.');
+    const a=this.actors.get(rk.actor);
+    if(!a)throw Error('Aktor tidak ditemukan.');
+    this.suppressRagdollId=rk.id;
+    try{
+      this.rebuild(a);
+      this.sample(a,rk.frame);
+    } finally {
+      this.suppressRagdollId='';
+    }
+    const inAir=a.actions.state==='airborne';
+    const clip=bakeRagdollClip({
+      terrain:this.engine.terrain,
+      startX:inAir?a.actions.airX:a.loco.x,
+      startZ:inAir?a.actions.airZ:a.loco.z,
+      startY:inAir?a.actions.airY:a.loco.groundS.value,
+      headingDeg:(a.loco.heading*180)/Math.PI,
+      initialVx:inAir?a.actions.airVx:a.loco.vx,
+      initialVy:inAir?a.actions.airVy:0,
+      initialVz:inAir?a.actions.airVz:a.loco.vz,
+      impulse:rk.impulse,
+      hitPointOffset:rk.hitPointOffset,
+      includeRevive:rk.includeRevive,
+      fatal:rk.fatal,
+      fps:FPS,
+      config:this.engine.actions.config,
+      fromExistingPose:a.actions.curWorldPose,
+    });
+    a.frame=-1;
+    this.session.updateKey({...rk,baked:clip});
+    return clip;
+  }
+  /** Catat sekaligus bake keyframe ragdoll pada posisi/arah hadap aktor saat ini di timeline! */
+  recordBakedRagdoll(actorId:string,impulse?:V3,includeRevive=true,fatal=false,frame=this.session.frame):string{
+    this.beforeFrame(performance.now());
+    const a=this.actors.get(actorId);
+    if(!a)throw Error('Aktor tidak ditemukan.');
+    let imp=impulse;
+    if(!imp){
+      const fw=this.engine.cam.groundForward(new THREE.Vector2());
+      imp=[Math.round(fw.x*520)/100,0.35,Math.round(fw.y*520)/100];
+    }
+    const kid=this.session.recordRagdoll(actorId,{impulse:imp,includeRevive,fatal},frame);
+    this.bakeRagdollKey(kid);
+    return kid;
   }
   beforeFrame(now:number){
     const s=this.session,e=this.engine;s.tick(now);
@@ -164,6 +328,15 @@ export class StudioStage {
     for(const a of this.actors.values()){
       if(sample&&a.live){a.frame=-1;a.live=false;}
       if(sample||a.frame<0)this.sample(a,s.frame);
+      if(s.playing){
+        const bk=this.findActiveBaked(a,Math.floor(s.exactFrame));
+        if(bk?.baked){
+          const wp=a.actions.curWorldPose;
+          sampleBakedClip(bk.baked,s.exactFrame-bk.frame,wp);
+          a.actions.syncLocoRootToWorldPose(wp);
+          writeWorldPoseToRig(wp,a.loco,a.rig);
+        }
+      }
       if(a.spec.id===s.selected){
         this.bind(a);
         if(!this.drivesActor()){

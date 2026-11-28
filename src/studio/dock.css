@@ -8,6 +8,7 @@
 @media(max-width:660px){.wardrobe-list{grid-template-columns:1fr}.tl-tools{gap:5px}.tl-row{grid-template-columns:93px 1fr}.tl-tools .fps,.tl-zoom{display:none}}
 
 .tl-row.line{--track:#e8cf7a}.line .segment{background:#3f3822;border-color:#6f6238;border-left-color:#e8cf7a;color:#f3ead0}
+.tl-row.stunt{--track:#ff6b4a}.stunt .segment{background:#42231e;border-color:#7c3e33;border-left-color:#ff6b4a;color:#ffe2da}
 .film-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca5b5;margin:14px 0 6px}.film-list{display:grid;gap:6px}.film-list button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:7px 9px}.film-list small{font-size:10px;color:#aab3c1;max-width:330px;white-space:normal}
 .film-overlay{position:absolute;left:0;right:0;pointer-events:none;z-index:5;font-family:Archivo,Arial,sans-serif}
 .film-overlay .subtitles{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:min(78%,900px);display:flex;flex-direction:column;align-items:center;gap:4px}

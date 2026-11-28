@@ -4,8 +4,10 @@
  * dihitung dari posisi karakter, bukan angka lepas.
  */
 import type { Expression } from '../sim/face';
+import { bakeRagdollClip } from '../sim/ragdollBaker';
+import { buildTerrain } from '../sim/world';
 import { CAST, type Gesture } from './cast';
-import { FPS, lineFrames, type Actor, type Film, type Lens, type SceneKey, type Shot, type V3 } from './scene';
+import { FPS, lineFrames, ragdollFrames, type Actor, type Film, type Lens, type SceneKey, type Shot, type V3 } from './scene';
 
 const rad = Math.PI / 180;
 /**
@@ -127,9 +129,40 @@ class Take {
     const eye: V3 = [a[0] - ux * back - uz * 0.5 * side, a[1] + 0.02, a[2] - uz * back + ux * 0.5 * side];
     return { eye, target: [b[0], b[1] - 0.06, b[2]], fov };
   }
+  /** Lompatan prosedural ringan di timeline (tanpa bake). */
+  jump(frame: number, id: string, height = 0.36, toX?: number, toZ?: number) {
+    const s = this.st.get(id)!;
+    if (toX !== undefined && toZ !== undefined) {
+      s.heading = Math.atan2(toX - s.x, toZ - s.z) / rad;
+      s.x = toX; s.z = toZ;
+    }
+    this.keys.push({ kind: 'jump', id: this.id(), frame, actor: id, height, ...(toX !== undefined ? { toX, toZ } : {}) });
+    return this;
+  }
+  /** Bake ragdoll + revive deterministik ke dalam keyframe film & perbarui posisi berdiri akhir aktor! */
+  bakedRagdoll(frame: number, id: string, impulse: V3, includeRevive = true) {
+    const s = this.st.get(id)!;
+    const terrain = buildTerrain('town');
+    const baked = bakeRagdollClip({
+      terrain,
+      startX: s.x,
+      startZ: s.z,
+      startY: s.y || terrain.heightAt(s.x, s.z, 0),
+      headingDeg: s.heading,
+      impulse,
+      includeRevive,
+      fps: FPS,
+    });
+    s.x = baked.endPlacement.x;
+    s.z = baked.endPlacement.z;
+    s.y = baked.endPlacement.y;
+    s.heading = baked.endPlacement.heading;
+    this.keys.push({ kind: 'ragdoll', id: this.id(), frame, actor: id, impulse, includeRevive, baked });
+    return frame + baked.durationFrames;
+  }
   /** Durasi minimal `minimum`, diperpanjang bila keyframe atau subtitle terakhir lewat dari situ. */
   build(): Film {
-    const end = Math.max(...this.keys.map((k) => k.frame + (k.kind === 'line' ? lineFrames(k.text) : 0)));
+    const end = Math.max(...this.keys.map((k) => k.frame + (k.kind === 'line' ? lineFrames(k.text) : k.kind === 'ragdoll' ? ragdollFrames(k) : 0)));
     return { version: 1, map: 'town', title: this.title, duration: Math.max(this.minimum, end + FPS), actors: this.actors, keys: this.keys };
   }
 }
@@ -346,8 +379,47 @@ function noon(): Film {
   return t.build();
 }
 
+/* ───────────── Scene 4: Stunt Jalan Utama — Lompat Prosedural & Baked Ragdoll ───────────── */
+function stuntShowdown(): Film {
+  const t = new Take('Tumbukan Tengah Jalan', s(22));
+  t.cast('walt', 39.2, -1.2, 90, { expression: 'focus' })
+    .cast('jack', 45.2, -1.2, -90, { expression: 'smirk', pose: 'draw' })
+    .cast('hank', 41.8, 2.2, 165, { expression: 'angry' });
+  t.act(0, 'walt', { look: 'jack' }).act(0, 'jack', { look: 'walt' }).act(0, 'hank', { look: 'jack' });
+
+  t.cam(0, 'Wide · pembuka', { eye: [36.8, 1.9, 3.6], target: [43.2, 1.25, -1.0], fov: 38, aperture: APERTURE.wide },
+    { eye: [38.2, 1.55, 2.4], target: [43.8, 1.2, -1.1], fov: 34 });
+
+  let f = s(1.2);
+  f = t.say(f, 'jack', 'Kau terlambat, Sheriff!', { expression: 'angry', pose: 'draw' });
+
+  // Walt berlari maju dan melompat realistis melewati rintangan rendah (procedural JumpKey tanpa bake!)
+  t.walk('walt', f - 8, f + s(2.2), 43.2, -1.2);
+  t.jump(f + 8, 'walt', 0.38, 42.4, -1.2);
+
+  // Hank menerjang dari samping; tepat saat benturan, Jack terjungkal dalam Baked Ragdoll + Revive!
+  t.walk('hank', f - 6, f + s(1.5), 44.5, -0.6);
+  const hitFrame = f + s(1.5);
+  t.cam(hitFrame - 6, 'Impak Ragdoll · medium', { eye: [42.6, 1.4, 3.2], target: [46.2, 0.95, -1.4], fov: 36, aperture: APERTURE.medium },
+    { eye: [44.0, 1.25, 2.6], target: [47.0, 0.85, -1.5], fov: 32 });
+
+  const stoodUpFrame = t.bakedRagdoll(hitFrame, 'jack', [5.6, 0.35, -1.8], true);
+  t.act(hitFrame + 4, 'hank', { pose: 'hips', expression: 'smirk' });
+  t.act(hitFrame + 8, 'walt', { pose: 'draw', expression: 'focus', look: 'jack' });
+
+  // Begitu Jack selesai revive & berdiri kembali, kamera close-up dan Jack menyerah!
+  f = stoodUpFrame + 4;
+  t.turn('jack', f, f + 12, 'walt');
+  t.cam(f - 6, 'Bangkit dari Ragdoll', { ...t.orbit('jack', 22, 2.4, 0.05, 28), aperture: APERTURE.close });
+  f = t.say(f + 4, 'jack', 'Aduh... tulangku. Aku menyerah!', { pose: 'handsUp', expression: 'shock', look: 'walt' });
+  t.cam(f - 6, 'Penutup · bertiga', { eye: [40.2, 2.2, 3.5], target: [45.8, 1.2, -1.2], fov: 38, aperture: APERTURE.wide });
+  t.say(f + 2, 'walt', 'Bawa dia ke sel, Hank.', { pose: 'point', expression: 'smile' });
+  return t.build();
+}
+
 export const FILMS = [
   { id: 'ranch', title: 'Pelana untuk Clara', place: 'Peternakan', logline: 'Hank menyerahkan pelana buatannya, lalu Abe datang membawa kabar buruk.', build: ranch },
   { id: 'saloon', title: 'Tamu Tak Diundang', place: 'Saloon', logline: 'Black Jack masuk ke saloon dan menantang sheriff.', build: saloon },
   { id: 'noon', title: 'Tengah Hari', place: 'Jalan utama', logline: 'Sheriff Walt menghadapi Jack di depan kantor sheriff.', build: noon },
+  { id: 'stunt', title: 'Tumbukan Tengah Jalan', place: 'Jalan utama · Stunt', logline: 'Walt melompat prosedural, Jack terpental dalam Baked Ragdoll lalu bangkit menyerah.', build: stuntShowdown },
 ] as const;

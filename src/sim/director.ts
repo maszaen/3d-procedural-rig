@@ -1,24 +1,14 @@
 /**
  * director.ts — API untuk AI sutradara film + Skenario Preset Sinematik.
  *
- * Sutradara cukup memerintahkan BADAN (titik tujuan, kecepatan, arah hadap). Kaki, tangan, kepala dihitung
- * otomatis oleh rig. Perintah level-anggota-gerak (override FK / IK / lookAt) bersifat opsional.
- *
- * Semua jadwal dijalankan oleh JAM SIMULASI (langkah tetap 1/120 s), bukan jam dinding ⇒ naskah yang sama
- * selalu menghasilkan film yang sama persis di 30, 60, maupun 144 FPS.
- *
- * Akses dari konsol / skrip:  window.stickman
- *   stickman.moveTo(x, z, speed?)            → Promise (selesai saat tiba)
- *   stickman.run([ {do:'moveTo',x:5,z:0,speed:3}, {do:'wait',t:1}, ... ], {loop:false})
- *   stickman.stop() / stickman.setVelocity(vx,vz) / stickman.faceTo(deg|null) / stickman.teleport(x,z,deg)
- *   stickman.limb('rightArm',{pitch:170,flex:20}) / stickman.releaseLimb('rightArm')
- *   stickman.head({lookAt:[x,y,z]}) / stickman.releaseHead() / stickman.releaseAll()
- *   stickman.getState()
+ * Sutradara cukup memerintahkan BADAN (titik tujuan, kecepatan, arah hadap, lompat, tabrakan, ragdoll, revive).
+ * Kaki, tangan, kepala, jatuh tepi, pendaratan (ringan/berat/roll), ragdoll, dan bangkit dihitung otomatis!
  */
 import { Locomotion } from './locomotion';
 import { Rig, LimbName, LimbSpec, HeadSpec } from './rig';
 import { Expression, Viseme } from './face';
 import { POINT_A, POINT_B } from './world';
+import type { ActionMachine, JumpOptions } from './actionMachine';
 
 export type Step =
   | { do: 'moveTo'; x: number; z: number; speed?: number }
@@ -28,8 +18,13 @@ export type Step =
   | { do: 'stop' }
   | { do: 'face'; deg: number | null }
   | { do: 'faceToPoint'; x: number; z: number }
-  | { do: 'teleport'; x: number; z: number; heading?: number }
+  | { do: 'teleport'; x: number; z: number; y?: number; heading?: number }
   | { do: 'speed'; v: number }
+  | ({ do: 'jump' } & JumpOptions)
+  | { do: 'hit'; vx: number; vy?: number; vz: number; forceRagdoll?: boolean; fatal?: boolean; waitSettle?: boolean }
+  | { do: 'explode'; x: number; y: number; z: number; radius?: number; force?: number; waitSettle?: boolean }
+  | { do: 'ragdoll'; fatal?: boolean; waitSettle?: boolean }
+  | { do: 'revive' }
   | ({ do: 'limb'; limb: LimbName } & LimbSpec)
   | { do: 'releaseLimb'; limb: LimbName; blendTime?: number }
   | ({ do: 'head' } & HeadSpec)
@@ -48,6 +43,30 @@ export interface PresetFilmScene {
 }
 
 export const PRESET_FILM_SCENES: PresetFilmScene[] = [
+  {
+    id: 'full_stunt_cycle',
+    title: 'Scene 0: Siklus Stunt Utuh (Jump, Fall, Roll, Ragdoll & Revive)',
+    subtitle: 'Tangga → Terjun Dek +1.62m (Roll) → Lompat Dihantam di Udara → Ragdoll → Bangkit → Lari',
+    description:
+      'Mendemonstrasikan siklus lengkap: naik ke dek +1.62m, lari terjun melewati tepi ke Parkour Roll, lanjut lompat lalu terkena tabrakan di udara (Aturan #3: langsung Ragdoll), diam, bangkit otomatis sesuai orientasi rebah, dan lanjut berlari.',
+    steps: [
+      { do: 'releaseAll', blendTime: 0.1 },
+      { do: 'teleport', x: 3.4, z: -4.8, heading: 90 },
+      { do: 'wait', t: 0.25 },
+      { do: 'moveTo', x: 9.4, z: -4.8, speed: 3.6 },
+      { do: 'moveTo', x: 12.6, z: -4.8, speed: 4.2 },
+      { do: 'wait', t: 0.35 },
+      { do: 'moveTo', x: 6.0, z: 2.0, speed: 4.5 },
+      { do: 'jump', height: 0.38 },
+      { do: 'moveTo', x: 1.5, z: 2.0, speed: 4.5 },
+      { do: 'hit', vx: -5.2, vy: 0.35, vz: 1.6, forceRagdoll: true, waitSettle: true },
+      { do: 'moveTo', x: 0, z: 2.0, speed: 2.6 },
+      { do: 'face', deg: 0 },
+      { do: 'expression', name: 'excited', intensity: 1 },
+      { do: 'wait', t: 1.0 },
+      { do: 'stop' },
+    ],
+  },
   {
     id: 'stairs_ramp',
     title: 'Scene 1: Sirkuit Tangga & Sapa Kamera',
@@ -167,6 +186,7 @@ const DEG = Math.PI / 180;
 
 export class Director {
   speed = 1.8;
+  actions: ActionMachine | null = null;
   private steps: Step[] = [];
   private i = 0;
   private active = false;
@@ -174,10 +194,11 @@ export class Director {
   private started = false;
   private timer = 0;
   private resolve: (() => void) | null = null;
-  /** diisi engine: dipanggil saat sutradara mengeksekusi langkah baru */
   onStep: ((s: Step, index: number) => void) | null = null;
 
-  constructor(public loco: Locomotion, public rig: Rig) {}
+  constructor(public loco: Locomotion, public rig: Rig, actions?: ActionMachine) {
+    this.actions = actions ?? null;
+  }
 
   getSteps(): Step[] {
     return this.steps;
@@ -186,12 +207,27 @@ export class Director {
     return this.active ? this.i : -1;
   }
 
-  /* ───────── perintah tingkat-BADAN ───────── */
+  /* ───────── perintah tingkat-BADAN & Stunt ───────── */
   moveTo(x: number, z: number, speed?: number) {
     return this.run([{ do: 'moveTo', x, z, speed }]);
   }
   moveBy(dx: number, dz: number, speed?: number) {
     return this.run([{ do: 'moveBy', dx, dz, speed }]);
+  }
+  jump(opts: JumpOptions = {}) {
+    this.actions?.triggerJump(opts);
+  }
+  hit(vx: number, vy = 1.2, vz = 0, forceRagdoll = false) {
+    this.actions?.applyImpact({ vx, vy, vz, forceRagdoll });
+  }
+  explode(x: number, y: number, z: number, radius = 6.5, force = 11.5) {
+    this.actions?.applyExplosion(x, y, z, radius, force);
+  }
+  ragdoll(fatal = false) {
+    this.actions?.triggerRagdoll(fatal);
+  }
+  revive() {
+    this.actions?.revive();
   }
   setVelocity(vx: number, vz: number) {
     this.cancel();
@@ -204,9 +240,10 @@ export class Director {
   faceTo(deg: number | null) {
     this.loco.faceTo(deg === null ? null : deg * DEG);
   }
-  teleport(x: number, z: number, headingDeg?: number) {
+  teleport(x: number, z: number, headingDeg?: number, y = 0) {
     this.cancel();
-    this.loco.reset(x, z, headingDeg === undefined ? this.loco.heading : headingDeg * DEG);
+    this.loco.reset(x, z, headingDeg === undefined ? this.loco.heading : headingDeg * DEG, y);
+    this.actions?.reset();
   }
   setSpeed(v: number) {
     this.speed = v;
@@ -225,15 +262,12 @@ export class Director {
   head(spec: HeadSpec) {
     this.rig.setHead(spec);
   }
-  /** Ekspresi wajah: neutral, smile, excited, smirk, sad, shock, surprise, focus, lookUp, reading, angry */
   expression(name: Expression, intensity = 1) {
     this.rig.face.setExpression(name, intensity);
   }
-  /** Ucapkan teks dengan lip-sync AIUEO otomatis */
   say(text: string, rate = 1) {
     this.rig.face.say(text, rate);
   }
-  /** Bentuk mulut manual: A I U E O M rest */
   viseme(v: Viseme, weight = 1) {
     this.rig.face.setViseme(v, weight);
   }
@@ -253,6 +287,9 @@ export class Director {
       headingDeg: (L.heading * 180) / Math.PI,
       speed: L.speed,
       gait: L.gaitLabel,
+      actionState: this.actions?.state ?? 'grounded',
+      actionLabel: this.actions?.label ?? L.gaitLabel,
+      fallDist: this.actions?.actualFallDistance ?? 0,
       leanDeg: (L.leanF * 180) / Math.PI,
       flight: L.flight,
       scriptRunning: this.active,
@@ -260,7 +297,6 @@ export class Director {
     };
   }
 
-  /* ───────── skrip ───────── */
   run(steps: Step[], opts: { loop?: boolean } = {}): Promise<void> {
     this.cancel();
     this.steps = steps.slice();
@@ -300,7 +336,6 @@ export class Director {
     }
   }
 
-  /** dipanggil SEBELUM loco.step di setiap tick tetap (1/120 s) */
   tick(dt: number) {
     if (!this.active) return;
     for (let guard = 0; guard < 64 && this.active; guard++) {
@@ -337,10 +372,32 @@ export class Director {
         L.faceTo(Math.atan2(s.x - L.x, s.z - L.z));
         break;
       case 'teleport':
-        L.reset(s.x, s.z, s.heading === undefined ? L.heading : s.heading * DEG);
+        L.reset(s.x, s.z, s.heading === undefined ? L.heading : s.heading * DEG, s.y ?? 0);
+        this.actions?.reset();
         break;
       case 'speed':
         this.speed = s.v;
+        break;
+      case 'jump':
+        this.actions?.triggerJump({ power: s.power, height: s.height, toX: s.toX, toZ: s.toZ });
+        break;
+      case 'hit':
+        this.actions?.applyImpact({
+          vx: s.vx,
+          vy: s.vy ?? 1.2,
+          vz: s.vz,
+          forceRagdoll: s.forceRagdoll,
+          fatal: s.fatal,
+        });
+        break;
+      case 'explode':
+        this.actions?.applyExplosion(s.x, s.y, s.z, s.radius ?? 6.5, s.force ?? 11.5);
+        break;
+      case 'ragdoll':
+        this.actions?.triggerRagdoll(s.fatal);
+        break;
+      case 'revive':
+        this.actions?.revive();
         break;
       case 'limb': {
         const { do: _d, limb, ...spec } = s;
@@ -370,7 +427,7 @@ export class Director {
         this.rig.face.setViseme(s.v, s.weight ?? 1);
         break;
       case 'releaseAll':
-        this.rig.clearAll(s.blendTime);
+        this.rig.clearAll(blendTimeOrDefault(s.blendTime));
         break;
       default:
         break;
@@ -380,8 +437,31 @@ export class Director {
   private isDone(s: Step, dt: number) {
     switch (s.do) {
       case 'moveTo':
-      case 'moveBy':
+      case 'moveBy': {
+        if (this.actions && this.actions.state !== 'grounded') {
+          this.timer += dt;
+          // Tunggu sampai mendarat / bangkit selesai (atau timeout anti-macet 10 dtk)
+          return this.timer > 10;
+        }
         return this.loco.cmd.mode !== 'target';
+      }
+      case 'jump': {
+        this.timer += dt;
+        if (!this.actions) return true;
+        return (this.timer > 0.05 && this.actions.state === 'grounded') || this.timer > 6;
+      }
+      case 'hit':
+      case 'explode':
+      case 'ragdoll': {
+        if (!s.waitSettle || !this.actions) return true;
+        this.timer += dt;
+        return (this.timer > 0.1 && this.actions.state === 'grounded') || this.timer > 10;
+      }
+      case 'revive': {
+        if (!this.actions) return true;
+        this.timer += dt;
+        return this.actions.state === 'grounded' || this.timer > 4;
+      }
       case 'velocity':
         if (s.t === undefined) return true;
         this.timer += dt;
@@ -397,4 +477,8 @@ export class Director {
         return true;
     }
   }
+}
+
+function blendTimeOrDefault(b?: number) {
+  return b ?? 0.3;
 }

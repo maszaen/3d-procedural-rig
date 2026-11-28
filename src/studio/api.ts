@@ -11,6 +11,8 @@ export function studioAPI(s:StudioSession,stage:StudioStage){
     getScene:()=>s.getScene(),loadScene:s.loadScene.bind(s),newScene:()=>s.newScene(),films:FILMS.map(({id,title,place})=>({id,title,place})),loadFilm:(id:string)=>s.loadFilm(id),recordLine:s.recordLine.bind(s),
     editScene:s.editScene.bind(s),spawn:s.spawn.bind(s),removeActor:s.removeActor.bind(s),renameActor:s.renameActor.bind(s),
     stateOf:stage.stateOf.bind(stage),recordMove:s.recordMove.bind(s),recordPose:s.recordPose.bind(s),
+    recordJump:s.recordJump.bind(s),recordRagdoll:s.recordRagdoll.bind(s),
+    recordBakedRagdoll:stage.recordBakedRagdoll.bind(stage),bakeRagdollKey:stage.bakeRagdollKey.bind(stage),
     recordCamera:s.recordCamera.bind(s),cameraValues:()=>stage.cameraValues(),addSound:s.addSound.bind(s),
     moveKey:s.moveKey.bind(s),deleteKey:s.deleteKey.bind(s),selectActor:s.selectActor.bind(s),
     seek:s.seek.bind(s),getFrame:()=>s.frame,play:()=>s.play(),pause:()=>s.pause(),isPlaying:()=>s.playing,

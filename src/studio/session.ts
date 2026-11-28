@@ -1,6 +1,7 @@
 import { CAST, type Sound } from './cast';
+import type { BakedRagdollClip } from '../sim/ragdollBaker';
 import { FILMS } from './films';
-import { emptyFilm, FPS, id, lane, parseFilm, rest, type Acting, type Actor, type Cut, type Film, type Placement, type SceneKey } from './scene';
+import { emptyFilm, FPS, id, lane, parseFilm, rest, type Acting, type Actor, type Cut, type Film, type Placement, type SceneKey, type V3 } from './scene';
 
 const STORAGE = '3dsim.rig.timeline.v2';
 export class StudioSession {
@@ -80,6 +81,26 @@ export class StudioSession {
     const {label,eye,target,fov,lens}=value;return this.put({kind:'camera',id:id(),frame,label,eye,target,fov,lens});
   }
   recordLine(actor:string,text:string,frame=this.frame){return this.put({kind:'line',id:id(),actor,frame,text});}
+  recordJump(actor:string,opts:{height?:number;power?:number;toX?:number;toZ?:number}={},frame=this.frame){
+    return this.put({kind:'jump',id:id(),actor,frame,...opts});
+  }
+  recordRagdoll(
+    actor:string,
+    opts:{impulse:V3;hitPointOffset?:V3;includeRevive?:boolean;fatal?:boolean;baked?:BakedRagdollClip},
+    frame=this.frame
+  ){
+    return this.put({
+      kind:'ragdoll',
+      id:id(),
+      actor,
+      frame,
+      impulse:opts.impulse,
+      ...(opts.hitPointOffset?{hitPointOffset:opts.hitPointOffset}:{}),
+      includeRevive:opts.includeRevive??true,
+      ...(opts.fatal!==undefined?{fatal:opts.fatal}:{}),
+      ...(opts.baked?{baked:opts.baked}:{}),
+    });
+  }
   /** Frame pecahan saat diputar, agar gerak kamera halus di atas 24 fps. */
   get exactFrame(){return this.playing?Math.min(this.film.duration,(performance.now()-this.start)*FPS/1000):this.frame;}
   addSound(sound:Sound,gain=0.6,frame=this.frame){return this.put({kind:'sound',id:id(),frame,sound,gain});}

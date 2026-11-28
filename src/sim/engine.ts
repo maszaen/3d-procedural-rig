@@ -18,6 +18,11 @@ import { buildTerrain, createWorld, describeZone, MAP_INFO, MapId, SceneTheme, W
 import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
 import { PostFX } from './post';
 import { SimGizmos } from './gizmos';
+import { ActionMachine, type ActionState, type LandingVariant } from './actionMachine';
+import type { ActionConfig } from './actionConfig';
+import type { DynamicCollider } from './ragdoll';
+import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
+import { writeWorldPoseToRig } from './worldPose';
 
 export const FIXED_DT = 1 / 120;
 
@@ -91,19 +96,24 @@ export interface Telemetry {
   zoneName: string;
   reactionSummary: string;
   state: string;
+  actionState: ActionState;
+  actionLabel: string;
+  actualFallDist: number;
+  lastLanding: LandingVariant;
   scriptRunning: boolean;
   activeStepIndex: number;
 }
 
 export class Engine {
   openTimeline?:()=>void;
-  timeline: { beforeFrame(now:number):void; drivesActor():boolean; afterPose():void; beforeCamera():void } | null = null;
+  timeline: { beforeFrame(now:number):void; drivesActor():boolean; afterPose():void; beforeCamera():void; getDynamicColliders?():DynamicCollider[] } | null = null;
   container: HTMLElement;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
   terrain: Terrain;
   loco: Locomotion;
   rig: Rig;
+  actions: ActionMachine;
   view: StickmanView;
   world: World;
   director: Director;
@@ -186,10 +196,11 @@ export class Engine {
     const sp0 = MAP_INFO[this.settings.map].spawn;
     this.loco.reset(sp0.x, sp0.z, (sp0.headingDeg * Math.PI) / 180);
     this.rig = new Rig(this.loco);
+    this.actions = new ActionMachine(this.loco, this.rig);
     this.view = new StickmanView();
     this.scene.add(this.view.group);
     this.gizmos = new SimGizmos(this.scene);
-    this.director = new Director(this.loco, this.rig);
+    this.director = new Director(this.loco, this.rig, this.actions);
     this.director.speed = this.settings.speed;
 
     this.post = new PostFX(r, this.scene, this.cam.camera, 2, 2);
@@ -369,14 +380,121 @@ export class Engine {
       zoneName: describeZone(this.settings.map, L.x, L.z, L.groundS.value, this.room),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
+      actionState: this.actions.state,
+      actionLabel: this.actions.label,
+      actualFallDist: this.actions.actualFallDistance,
+      lastLanding: this.actions.lastLanding,
       scriptRunning: this.director.running,
       activeStepIndex: this.director.getActiveStepIndex(),
     };
   }
 
+  getActionConfig(): ActionConfig {
+    return { ...this.actions.config };
+  }
+
+  updateActionConfig(patch: Partial<ActionConfig>) {
+    Object.assign(this.actions.config, patch);
+  }
+
+  triggerJump(power?: number) {
+    this.actions.triggerJump(power !== undefined ? { power } : { power: 0.65 });
+  }
+
+  triggerShove() {
+    const fw = this.cam.groundForward(this.tmp2);
+    const mag = 3.1;
+    this.actions.applyImpact({ vx: fw.x * mag, vy: 0.1, vz: fw.y * mag });
+  }
+
+  triggerHitRagdoll(fatal = false) {
+    const fw = this.cam.groundForward(this.tmp2);
+    const rt = this.cam.groundRight(this.tmp2b);
+    const mag = Math.max(5.2, this.actions.config.ragdollImpulseMin + 0.8);
+    this.actions.applyImpact({
+      vx: fw.x * mag + rt.x * 0.9,
+      vy: 0.35,
+      vz: fw.y * mag + rt.y * 0.9,
+      hitPoint: [
+        this.actions.curWorldPose.pelvis.x,
+        this.actions.curWorldPose.pelvis.y + 0.32,
+        this.actions.curWorldPose.pelvis.z,
+      ],
+      forceRagdoll: true,
+      fatal,
+    });
+  }
+
+  triggerExplosion() {
+    const sn = Math.sin(this.loco.heading);
+    const cs = Math.cos(this.loco.heading);
+    this.actions.applyExplosion(
+      this.loco.x + sn * 1.6,
+      this.loco.groundS.value + 0.15,
+      this.loco.z + cs * 1.6,
+      6.8,
+      8.8
+    );
+  }
+
+  /** Uji jatuh dari ketinggian aktual tertentu (m) tepat di atas posisi karakter saat ini! */
+  triggerHighDropTest(dropHeightMeters: number) {
+    this.director.cancel();
+    const baseGround = this.terrain.heightAt(this.loco.x, this.loco.z, this.loco.groundS.value);
+    const startY = baseGround + Math.max(0.5, dropHeightMeters);
+    this.actions.airX = this.loco.x;
+    this.actions.airZ = this.loco.z;
+    this.actions.airY = startY;
+    this.actions.airVx = this.loco.vx;
+    this.actions.airVz = this.loco.vz;
+    this.actions.airVy = 0;
+    this.actions.airHeading = this.loco.heading;
+    this.actions.fallApexY = startY;
+    this.actions.actualFallDistance = 0;
+    this.actions.isJumpAir = false;
+    this.actions.state = 'airborne';
+    this.actions.stateTimer = 0;
+    // Angkat pose dunia ke startY agar visual langsung di udara tanpa artefak 1-frame
+    const lift = startY - this.loco.groundS.value;
+    this.actions.curWorldPose.pelvis.y += lift;
+    for (let i = 0; i < 2; i++) {
+      this.actions.curWorldPose.knee[i].y += lift;
+      this.actions.curWorldPose.ankle[i].y += lift;
+      this.actions.curWorldPose.toe[i].y += lift;
+      this.actions.curWorldPose.elbow[i].y += lift;
+      this.actions.curWorldPose.hand[i].y += lift;
+    }
+    writeWorldPoseToRig(this.actions.curWorldPose, this.loco, this.rig);
+  }
+
+  triggerRevive() {
+    this.actions.revive();
+  }
+
+  /** Bake klip ragdoll deterministik 24fps pada lokasi karakter saat ini & kembalikan JSON siap pakai di mode Film. */
+  bakeRagdollAtCurrentSpot(): BakedRagdollClip {
+    const fw = this.cam.groundForward(this.tmp2);
+    return bakeRagdollClip({
+      terrain: this.terrain,
+      startX: this.loco.x,
+      startZ: this.loco.z,
+      startY: this.loco.groundS.value,
+      headingDeg: (this.loco.heading * 180) / Math.PI,
+      initialVx: this.loco.vx,
+      initialVz: this.loco.vz,
+      impulse: [fw.x * 5.2, 0.35, fw.y * 5.2],
+      hitPointOffset: [0, 0.32, 0],
+      includeRevive: true,
+      fps: 24,
+      config: this.actions.config,
+      fromExistingPose: this.actions.curWorldPose,
+    });
+  }
+
   teleportTo(x: number, z: number, headingDeg: number, y = 0) {
     this.director.cancel();
     this.loco.reset(x, z, (headingDeg * Math.PI) / 180, y);
+    this.actions.reset();
     this.world.targetMarker.visible = false;
   }
 
@@ -385,6 +503,7 @@ export class Engine {
     this.rig.clearAll(0.01);
     const sp = MAP_INFO[this.settings.map].spawn;
     this.loco.reset(sp.x, sp.z, (sp.headingDeg * Math.PI) / 180);
+    this.actions.reset();
     this.world.targetMarker.visible = false;
   }
 
@@ -424,6 +543,13 @@ export class Engine {
       const onForm = tag === 'INPUT';
       const k = e.key.toLowerCase();
       if (e.key === 'Shift') this.keys.add('shift');
+      if (this.cam.follow && k === ' ') {
+        e.preventDefault();
+        if (!e.repeat && !this.timeline?.drivesActor()) {
+          this.director.cancel();
+          this.actions.triggerJump();
+        }
+      }
       // spectator: Space / E naik, Q turun (Space jangan menggulir halaman / menekan tombol yang sedang fokus)
       if (!this.cam.follow && (k === ' ' || k === 'e' || k === 'q')) {
         this.keys.add(k === ' ' ? 'space' : k);
@@ -438,7 +564,10 @@ export class Engine {
     const ku = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (e.key === 'Shift') this.keys.delete('shift');
-      if (k === ' ') this.keys.delete('space');
+      if (k === ' ') {
+        this.keys.delete('space');
+        this.actions.setJumpHeld(false);
+      }
       this.keys.delete(k);
       if (k === 'arrowup') this.keys.delete('w');
       if (k === 'arrowdown') this.keys.delete('s');
@@ -665,11 +794,11 @@ export class Engine {
     const live = !this.timeline?.drivesActor();
     if (live) this.applyManual();
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
+    const dyn = live ? this.timeline?.getDynamicColliders?.() : undefined;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
       this.director.tick(FIXED_DT);
-      this.loco.step(FIXED_DT);
-      this.rig.update(FIXED_DT);
+      this.actions.step(FIXED_DT, dyn);
       this.simTime += FIXED_DT;
       this.acc -= FIXED_DT;
       n++;

@@ -279,12 +279,14 @@ export class StickmanView {
     this.headGroup.quaternion.copy(P.headQ);
     this.face.draw(rig.face.p, rig.face.version);
 
-    // Bayangan kontak di tanah (mengecil saat melompat di udara)
-    const airShrink = Math.max(0.55, 1 - loco.hopY * 2.2);
-    this.contactShadow.position.set(P.pelvis.x, loco.groundS.value + 0.006, 0);
+    // Bayangan kontak di tanah (mengikuti posisi pelvis aktual & mengecil sesuai tinggi melayang di atas lantai)
+    const airHeight = Math.max(0, P.pelvis.y - (loco.groundS.value + DIM.ankleH + DIM.L * 0.5));
+    const airShrink = Math.max(0.32, 1 - Math.max(0, airHeight - 0.45) * 0.28);
+    this.contactShadow.position.set(P.pelvis.x, loco.groundS.value + 0.006, P.pelvis.z);
     this.contactShadow.scale.setScalar(airShrink);
+    this.shadowMat.opacity = Math.max(0.05, 0.22 * airShrink);
 
-    this.selectRing.position.set(P.pelvis.x, loco.groundS.value + 0.012, 0);
+    this.selectRing.position.set(P.pelvis.x, loco.groundS.value + 0.012, P.pelvis.z);
     this.selectRingMat.opacity = interactionState === 'drag' ? 0.9 : interactionState === 'hover' ? 0.45 : 0;
 
     for (let i = 0; i < 2; i++) {

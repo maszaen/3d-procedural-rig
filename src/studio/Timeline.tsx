@@ -1,11 +1,19 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { GESTURES, SOUNDS } from './cast';
-import { FPS, lane, lineFrames, type SceneKey } from './scene';
+import { FPS, lane, lineFrames, ragdollFrames, type SceneKey } from './scene';
 import type { StudioSession } from './session';
 
 export const timecode=(f:number)=>[Math.floor(f/(60*FPS)),Math.floor(f/FPS)%60,f%FPS].map(n=>String(n).padStart(2,'0')).join(':');
-export const kindName={move:'Gerak',pose:'Pose',camera:'Kamera',sound:'Suara',line:'Dialog'};
-export function keyName(k:SceneKey){return k.kind==='line'?'“'+k.text+'”':k.kind==='camera'?k.label:k.kind==='sound'?SOUNDS[k.sound]:k.kind==='pose'?GESTURES[k.pose]:'Posisi';}
+export const kindName={move:'Gerak',pose:'Pose',line:'Dialog',stunt:'Stunt',camera:'Kamera',sound:'Suara'};
+export function keyName(k:SceneKey){
+  if(k.kind==='line')return '“'+k.text+'”';
+  if(k.kind==='camera')return k.label;
+  if(k.kind==='sound')return SOUNDS[k.sound];
+  if(k.kind==='pose')return GESTURES[k.pose];
+  if(k.kind==='jump')return k.height?`Lompat ${k.height}m`:'Lompat';
+  if(k.kind==='ragdoll')return k.baked?`Ragdoll Baked (${k.baked.restOrientation})`:'Ragdoll (Live)';
+  return 'Posisi';
+}
 type Drag={id:string; x:number; from:number; width:number; to:number};
 export default function Timeline({s,report}:{s:StudioSession;report:(err:unknown)=>void}){
   const [ghost,setGhost]=useState<{id:string;frame:number}|null>(null);
@@ -15,7 +23,7 @@ export default function Timeline({s,report}:{s:StudioSession;report:(err:unknown
   const rows=[
     {id:'camera',label:'Kamera',sub:'Cut',type:'camera'},
     {id:'sound',label:'Suara',sub:'Efek',type:'sound'},
-    ...s.film.actors.flatMap(a=>(['move','pose','line'] as const).map(kind=>({id:a.id+'/'+kind,label:a.name,sub:kindName[kind],type:kind}))),
+    ...s.film.actors.flatMap(a=>(['move','pose','line','stunt'] as const).map(kind=>({id:a.id+'/'+kind,label:a.name,sub:kindName[kind],type:kind}))),
   ];
   const rulerStep=Math.max(1,Math.ceil(duration/FPS/(12*zoom)))*FPS;
   const ticks=Array.from({length:Math.ceil(duration/rulerStep)},(_,i)=>i*rulerStep);
@@ -55,8 +63,9 @@ export default function Timeline({s,report}:{s:StudioSession;report:(err:unknown
       return <div key={row.id} className={'tl-row '+row.type}><div className="track-label"><i/>{row.label}<small>{row.sub}</small></div>
       <div className="track-body" onPointerDown={e=>{if(e.target===e.currentTarget)scrub(e);}}>
       {keys.map((k,i)=>{
-        const frame=ghost?.id===k.id?ghost.frame:k.frame, segment=k.kind==='camera'||k.kind==='line';
-        const span=Math.min(k.kind==='line'?lineFrames(k.text):Infinity,(keys[i+1]?.frame??duration)-frame);
+        const frame=ghost?.id===k.id?ghost.frame:k.frame, segment=k.kind==='camera'||k.kind==='line'||k.kind==='ragdoll';
+        const rawSpan=k.kind==='line'?lineFrames(k.text):k.kind==='ragdoll'?ragdollFrames(k):Infinity;
+        const span=Math.min(rawSpan,(keys[i+1]?.frame??duration)-frame);
         return <button key={k.id} data-key={k.id} aria-label={keyName(k)+' · frame '+k.frame} title={keyName(k)+' · '+k.frame+' f'}
           className={'tl-key '+(segment?'segment ':'marker ')+(s.keyId===k.id?'chosen':'')}
           style={{left:at(frame),width:segment?at(Math.max(0,span)):undefined}}
@@ -65,7 +74,7 @@ export default function Timeline({s,report}:{s:StudioSession;report:(err:unknown
           onClick={e=>{if(e.detail===0)s.selectKey(k.id);}}
           onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();
             try{s.moveKey(k.id,Math.max(0,Math.min(duration,k.frame+(e.key==='ArrowLeft'?-1:1))));}catch(err){report(err);}}}}>
-          {k.kind==='camera'?k.label:k.kind==='line'?k.text:<span/>}</button>;
+          {k.kind==='camera'?k.label:k.kind==='line'?k.text:k.kind==='ragdoll'?(k.baked?`Baked · ${k.baked.restOrientation}`:'Ragdoll'):<span/>}</button>;
       })}<i className="needle" style={{left:at(ghost?.frame??s.frame)}}/></div></div>;
     })}
     </div></div>

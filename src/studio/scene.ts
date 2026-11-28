@@ -3,6 +3,8 @@ import { EXPRESSIONS, speechSeconds, type Expression } from '../sim/face';
 import type { MapId } from '../sim/world';
 import type { Settings } from '../sim/engine';
 import type { HeadSpec, LimbName, LimbSpec } from '../sim/rig';
+import type { BakedPoseFrame, BakedRagdollClip, Q4Tuple, V3Tuple } from '../sim/ragdollBaker';
+import type { RestOrientation } from '../sim/ragdoll';
 
 export const FPS = 24;
 export type V3 = [number, number, number];
@@ -13,6 +15,18 @@ export interface Actor extends Placement, Acting { id: string; character: string
 interface Key { id: string; frame: number }
 export interface Move extends Key, Placement { kind:'move'; actor:string }
 export interface PoseKey extends Key, Acting { kind:'pose'; actor:string }
+/** Lompatan prosedural ringan di timeline (tidak perlu di-bake). */
+export interface JumpKey extends Key { kind:'jump'; actor:string; height?:number; power?:number; toX?:number; toZ?:number }
+/** Ragdoll di timeline film: mendukung `baked` (BakedRagdollClip) untuk evaluasi O(1) instan saat scrubbing! */
+export interface RagdollKey extends Key {
+  kind:'ragdoll';
+  actor:string;
+  impulse:V3;
+  hitPointOffset?:V3;
+  includeRevive:boolean;
+  fatal?:boolean;
+  baked?:BakedRagdollClip;
+}
 export type Lens = Pick<Settings,'projection'|'roll'|'aperture'|'focusDist'|'autoFocus'|'aspect'|'letterbox'|'exposure'>;
 /** Kamera bisa diam (cut) atau bergerak mulus ke `to` sampai cut berikutnya (dolly, crane, push-in). */
 export interface Shot { eye:V3; target:V3; fov:number }
@@ -20,7 +34,7 @@ export interface Cut extends Key, Shot { kind:'camera'; label:string; lens?:Lens
 export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number }
 /** Satu baris dialog: subtitle + gerak mulut, tanpa suara. */
 export interface Line extends Key { kind:'line'; actor:string; text:string }
-export type SceneKey = Move | PoseKey | Cut | Cue | Line;
+export type SceneKey = Move | PoseKey | JumpKey | RagdollKey | Cut | Cue | Line;
 export interface Film { version:1; map:MapId; title:string; duration:number; actors:Actor[]; keys:SceneKey[] }
 export const rest: Acting = {pose:'idle',expression:'neutral',left:0,right:0,head:0};
 export const startCamera = {label:'Wide',eye:[3.2,2.25,5.7] as V3,target:[0,1.03,0] as V3,fov:36};
@@ -30,10 +44,17 @@ export function emptyFilm(map:MapId='town'): Film {
 }
 /** Lama subtitle tampil: durasi ucapan + jeda baca. */
 export function lineFrames(text:string){return Math.round((speechSeconds(text)+0.7)*FPS);}
+/** Durasi rentang segmen ragdoll di timeline (menggunakan durasi pasti bila sudah di-bake). */
+export function ragdollFrames(k:RagdollKey){
+  return k.baked ? Math.max(1, k.baked.durationFrames) : Math.round((k.includeRevive ? 3.4 : 1.8) * FPS);
+}
 export function linesAt(film:Film,frame:number){
   return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text)).sort(keyOrder);
 }
-export function lane(k:SceneKey) {return 'actor' in k ? k.actor+'/'+k.kind : k.kind;}
+export function lane(k:SceneKey) {
+  if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';
+  return 'actor' in k ? k.actor+'/'+k.kind : k.kind;
+}
 export function keyOrder(a:SceneKey,b:SceneKey){return a.frame-b.frame || a.id.localeCompare(b.id);}
 export function cameraAt(film:Film,frame:number) {
   let active:Cut|undefined;
@@ -136,6 +157,71 @@ export function parseFilm(raw:unknown): Film {
         const text=typeof k.text==='string'?k.text.trim():'';
         if(!text||text.length>240)fail('Dialog kosong atau lebih dari 240 huruf.');
         key={...base,kind:'line',actor,text};
+      }
+      else if(k.kind==='jump'){
+        key={
+          ...base,
+          kind:'jump',
+          actor,
+          ...(k.height===undefined?{}:{height:num(k.height,0.05,12)}),
+          ...(k.power===undefined?{}:{power:num(k.power,0,1)}),
+          ...(k.toX===undefined?{}:{toX:num(k.toX,-500,500)}),
+          ...(k.toZ===undefined?{}:{toZ:num(k.toZ,-500,500)}),
+        };
+      }
+      else if(k.kind==='ragdoll'){
+        const v3=(v:unknown):V3Tuple=>Array.isArray(v)&&v.length===3?[num(v[0],-1000,1000),num(v[1],-1000,1000),num(v[2],-1000,1000)]:fail('Vektor 3D ragdoll tidak valid.');
+        const q4=(v:unknown):Q4Tuple=>Array.isArray(v)&&v.length===4?[num(v[0],-2,2),num(v[1],-2,2),num(v[2],-2,2),num(v[3],-2,2)]:fail('Kuaternion ragdoll tidak valid.');
+        let baked:BakedRagdollClip|undefined;
+        if(k.baked!==undefined){
+          const b=obj(k.baked);
+          const ep=obj(b.endPlacement);
+          const rawFrames=b.frames;
+          if(!Array.isArray(rawFrames)||rawFrames.length===0||rawFrames.length>14401)throw Error('Scene tidak valid. Frame bake ragdoll tidak valid.');
+          const frames:BakedPoseFrame[]=rawFrames.map((rawF:unknown)=>{
+            const f=obj(rawF);
+            return {
+              pelvis:v3(f.pelvis),
+              torsoQ:q4(f.torsoQ),
+              headQ:q4(f.headQ),
+              kneeL:v3(f.kneeL),
+              kneeR:v3(f.kneeR),
+              ankleL:v3(f.ankleL),
+              ankleR:v3(f.ankleR),
+              toeL:v3(f.toeL),
+              toeR:v3(f.toeR),
+              elbowL:v3(f.elbowL),
+              elbowR:v3(f.elbowR),
+              handL:v3(f.handL),
+              handR:v3(f.handR),
+              groundY:num(f.groundY,-50,120),
+            };
+          });
+          baked={
+            fps:int(b.fps,1,240),
+            durationFrames:int(b.durationFrames,0,14400),
+            settleFrame:int(b.settleFrame,0,14400),
+            restOrientation:pick(b.restOrientation,['prone','supine','side'] as readonly RestOrientation[]),
+            includedRevive:typeof b.includedRevive==='boolean'?b.includedRevive:false,
+            endPlacement:{
+              x:num(ep.x,-500,500),
+              z:num(ep.z,-500,500),
+              y:num(ep.y??0,-50,120),
+              heading:num(ep.heading,-360,360),
+            },
+            frames,
+          };
+        }
+        key={
+          ...base,
+          kind:'ragdoll',
+          actor,
+          impulse:vec(k.impulse),
+          ...(k.hitPointOffset===undefined?{}:{hitPointOffset:vec(k.hitPointOffset)}),
+          includeRevive:typeof k.includeRevive==='boolean'?k.includeRevive:true,
+          ...(typeof k.fatal==='boolean'?{fatal:k.fatal}:{}),
+          ...(baked?{baked}:{}),
+        };
       }
       else throw Error('Jenis track tidak dikenal.');
     }

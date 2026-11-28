@@ -182,6 +182,15 @@ export class Locomotion {
   /** intensitas pengereman keras saat kecepatan tinggi (0 = tidak mengerem keras, 1 = rem penuh dari sprint) */
   brakeIntensity = 0;
 
+  /** Izinkan melangkah melewati bibir tebing/blok tinggi untuk masuk ke state jatuh (false = mode dinding lama). */
+  allowLedgeDrop = true;
+  ledgeDropThreshold = 0.55;
+  /** Di-set true saat pusat tumpuan karakter baru saja melewati bibir jurang/blok tinggi. */
+  steppedOffLedge = false;
+  /** Kecepatan normal tabrakan terakhir terhadap dinding padat (m/s) pada tick ini. */
+  lastWallHitSpeed = 0;
+  lastWallNormal = { x: 0, z: 0 };
+
   /* state pengunci arah putar balik (mencegah flip-flop saat bolak-balik A ↔ D) */
   private reversalActive = false;
   private reversalDir: 1 | -1 = 1;
@@ -300,6 +309,8 @@ export class Locomotion {
     this.headingS.reset(heading);
     this.yawRate = 0;
     this.brakeIntensity = 0;
+    this.steppedOffLedge = false;
+    this.lastWallHitSpeed = 0;
     this.reversalActive = false;
     this.lean.x.reset(0);
     this.lean.z.reset(0);
@@ -639,19 +650,29 @@ export class Locomotion {
       this.vx = this.vz = 0;
     }
 
+    this.lastWallHitSpeed = 0;
+    this.steppedOffLedge = false;
+
     // tinggi pijakan saat ini: bila titik pusat kebetulan di tepi anak tangga/lantai lain, pakai tumpuan kaki nyata
     let h0 = this.terrain.heightAt(this.x, this.z);
     if (Math.abs(h0 - this.groundS.value) > GAIT.maxClimb) h0 = this.groundS.value;
     const nx = this.x + this.vx * dt;
     const nz = this.z + this.vz * dt;
     const t = this.terrain;
-    if (Math.abs(t.heightAt(nx, nz) - h0) <= GAIT.maxClimb) {
+    const canMoveTo = (tx: number, tz: number) => {
+      const dh = t.heightAt(tx, tz) - h0;
+      if (dh > GAIT.maxClimb) return false; // dinding naik vertikal tetap memblokir
+      if (!this.allowLedgeDrop && dh < -GAIT.maxClimb) return false;
+      return true;
+    };
+
+    if (canMoveTo(nx, nz)) {
       this.x = nx;
       this.z = nz;
-    } else if (Math.abs(t.heightAt(nx, this.z) - h0) <= GAIT.maxClimb) {
+    } else if (canMoveTo(nx, this.z)) {
       this.x = nx;
       this.vz = 0;
-    } else if (Math.abs(t.heightAt(this.x, nz) - h0) <= GAIT.maxClimb) {
+    } else if (canMoveTo(this.x, nz)) {
       this.z = nz;
       this.vx = 0;
     } else {
@@ -666,8 +687,27 @@ export class Locomotion {
         this.z = col.z;
         const vn = this.vx * col.nx + this.vz * col.nz;
         if (vn < 0) {
+          this.lastWallHitSpeed = -vn;
+          this.lastWallNormal.x = col.nx;
+          this.lastWallNormal.z = col.nz;
           this.vx -= vn * col.nx;
           this.vz -= vn * col.nz;
+        }
+      }
+    }
+
+    // Deteksi kehilangan pijakan saat melewati bibir jurang / tepi blok tinggi (> ledgeDropThreshold)
+    if (this.allowLedgeDrop) {
+      const groundUnderBody = t.heightAt(this.x, this.z, this.groundS.value);
+      const dropBelowSupport = this.groundS.value - groundUnderBody;
+      if (dropBelowSupport > this.ledgeDropThreshold) {
+        // Pastikan bukan sekadar ujung kaki masih menumpu penuh di bibir sambil diam:
+        // cek titik sedikit di belakang pusat badan juga sudah lepas atau kecepatan masih menjauhi bibir
+        const sn = Math.sin(this.heading);
+        const cs = Math.cos(this.heading);
+        const groundSlightlyBack = t.heightAt(this.x - sn * 0.11, this.z - cs * 0.11, this.groundS.value);
+        if (this.groundS.value - groundSlightlyBack > this.ledgeDropThreshold || this.speed > 0.35) {
+          this.steppedOffLedge = true;
         }
       }
     }
@@ -1090,9 +1130,16 @@ export class Locomotion {
     leg.land.z = lz;
     leg.landYaw = lyaw;
     this.placeFoot(lx, lz, lyaw, this.tmpA);
-    leg.land.y = this.tmpA.y;
-    const runStrikeLift = 0.22 * runCap * (1 - maxBrake);
-    leg.landPitch = clamp(this.tmpA.pitch + brakeHeelDig + runStrikeLift, -0.35, 0.48);
+    // Bila mengayun melewati bibir tebing (allowLedgeDrop), jaga bidang bidik setinggi pijakan saat ini
+    // supaya kaki tidak menukik curam menembus bibir platform sebelum badan lepas jatuh!
+    if (this.allowLedgeDrop && this.groundS.value - (this.tmpA.y - DIM.ankleH) > this.ledgeDropThreshold) {
+      leg.land.y = this.groundS.value + DIM.ankleH;
+      leg.landPitch = 0;
+    } else {
+      leg.land.y = this.tmpA.y;
+      const runStrikeLift = 0.22 * runCap * (1 - maxBrake);
+      leg.landPitch = clamp(this.tmpA.pitch + brakeHeelDig + runStrikeLift, -0.35, 0.48);
+    }
     // H di planArc khusus untuk lewati rintangan (tangga/batu) + sapuan rendah di tengah; tendangan tumit belakang dihitung terpisah di evalSwing!
     this.planArc(leg, 0.055 + 0.015 * Math.min(sp, 3.0), dx, dz);
   }
@@ -1192,8 +1239,13 @@ export class Locomotion {
     const snH = Math.sin(this.heading);
     const csH = Math.cos(this.heading);
     const localZ = (leg.planted.x - this.x) * snH + (leg.planted.z - this.z) * csH;
+    const sp = this.speed;
+    const trailDist =
+      this.forwardSpeed < -0.15 && sp > 0.15
+        ? -((leg.planted.x - this.x) * (this.vx / sp) + (leg.planted.z - this.z) * (this.vz / sp))
+        : -localZ;
 
-    const geomRoll = smoothstep(0.06, 0.38, -localZ) * smoothstep(0.06, 0.55, this.speed);
+    const geomRoll = smoothstep(0.06, 0.38, trailDist) * smoothstep(0.06, 0.55, sp);
     const phaseRoll = smoothstep(beta * 0.6, beta, q) * smoothstep(0.08, 0.7, this.speed);
     const m = Math.max(geomRoll, phaseRoll);
     let pushMax = lerp(0.64, 0.8, smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, this.speed));
@@ -1223,7 +1275,10 @@ export class Locomotion {
     const ref = this.groundS.value;
     const ok = (x: number, z: number) => {
       this.placeFoot(x, z, yaw, this.tmpA);
-      return Math.abs(this.tmpA.y - DIM.ankleH - ref) <= GAIT.maxClimb;
+      const dh = this.tmpA.y - DIM.ankleH - ref;
+      if (dh > GAIT.maxClimb) return false;
+      if (!this.allowLedgeDrop && dh < -GAIT.maxClimb) return false;
+      return true;
     };
     if (ok(lx, lz)) return this.clampTmp.set(lx, lz);
     if (!ok(bx, bz)) {
@@ -1407,5 +1462,87 @@ export class Locomotion {
       }
     }
     return { bob: lerp(walkBob, runBob, r), hop: hop * r };
+  }
+
+  /**
+   * Handoff bebas-pop dari state eksternal (Airborne Landing, Parkour Roll, Revive dari Ragdoll)
+   * langsung masuk ke sistem langkah `Locomotion` dengan mempertahankan momentum & posisi pijakan kaki!
+   */
+  handoffFromExternal(opts: {
+    x: number;
+    z: number;
+    y: number;
+    vx: number;
+    vz: number;
+    heading: number;
+    leftAnkle?: { x: number; z: number };
+    rightAnkle?: { x: number; z: number };
+  }) {
+    const { x, z, y, vx, vz, heading, leftAnkle, rightAnkle } = opts;
+    this.terrain.refY = y;
+    this.x = x;
+    this.z = z;
+    this.vx = vx;
+    this.vz = vz;
+    this.ax = 0;
+    this.az = 0;
+    this.heading = wrapAngle(heading);
+    this.headingS.reset(this.heading);
+    this.yawRate = 0;
+    this.reversalActive = false;
+    this.brakeIntensity = 0;
+    this.steppedOffLedge = false;
+    this.lastWallHitSpeed = 0;
+    this.flight = false;
+
+    const g = this.terrain.heightAt(x, z, y);
+    this.groundS.reset(g);
+
+    const sp = Math.hypot(vx, vz);
+    const th = sp > 0.05 ? leanAngleFor(sp) : 0;
+    this.lean.x.reset(sp > 0.05 ? (vx / sp) * th : 0);
+    this.lean.z.reset(sp > 0.05 ? (vz / sp) * th : 0);
+
+    const ankles = [leftAnkle, rightAnkle];
+    for (let i = 0; i < 2; i++) {
+      const leg = this.legs[i];
+      const src = ankles[i];
+      if (src) {
+        leg.planted.x = src.x;
+        leg.planted.z = src.z;
+      } else {
+        this.restAnkle(leg, leg.planted);
+      }
+      leg.plantedYaw = this.heading;
+      this.placeFoot(leg.planted.x, leg.planted.z, this.heading, this.tmpA);
+      leg.planted.y = this.tmpA.y;
+      leg.plantedPitch = this.tmpA.pitch;
+      leg.ankle.copy(leg.planted);
+      leg.yaw = this.heading;
+      leg.pitch = leg.plantedPitch;
+      leg.mode = 'stance';
+      leg.pivotLift = 0;
+      leg.support = 1;
+      leg.supportY = leg.planted.y - DIM.ankleH;
+    }
+
+    this.gp = gaitParams(Math.max(sp, 0.1));
+    if (sp > 0.25) {
+      // Langsung sambung ke langkah aktif: angkat kaki yang paling tertinggal di belakang arah laju
+      const ux = vx / sp;
+      const uz = vz / sp;
+      const d0 = (this.legs[0].planted.x - x) * ux + (this.legs[0].planted.z - z) * uz;
+      const d1 = (this.legs[1].planted.x - x) * ux + (this.legs[1].planted.z - z) * uz;
+      const lead = d0 <= d1 ? 0 : 1;
+      this.nextLead = 1 - lead;
+      const startBeta = Math.max(this.gp.beta, 0.54);
+      this.psi = frac(startBeta + 0.005 - this.legs[lead].off);
+      for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+      this.state = 'moving';
+      this.liftOff(this.legs[lead]);
+    } else {
+      this.state = this.legs.some((l) => this.needsRest(l)) ? 'settling' : 'idle';
+    }
+    this.updateBody(1 / 120);
   }
 }

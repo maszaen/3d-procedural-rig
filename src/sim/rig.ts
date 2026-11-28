@@ -225,9 +225,11 @@ export class Rig {
     this.stepOvr(this.headOvr, dt);
 
     const v = L.speed;
-    const fwdV = Math.max(0, L.forwardSpeed);
+    const signedFwd = L.forwardSpeed;
+    const absFwd = Math.abs(signedFwd);
+    const fwdDirSign = signedFwd >= -0.05 ? 1 : -0.65;
     const runB = smoothstep(V_WALK_MAX * 0.85, V_WALK_MAX * 1.35, v);
-    const fwdGate = smoothstep(0.08, 0.55, fwdV);
+    const fwdGate = smoothstep(0.08, 0.55, absFwd);
     const pelvis = P.pelvis.set(L.sway, L.pelvisY, 0);
 
     /* ═════════ KAKI ═════════ */
@@ -400,7 +402,8 @@ export class Rig {
      *     * Tangan Kiri  (side=+1): wave = -1 (puncak BELAKANG, lengan terlempar ke belakang & siku terbuka!)
      * - psi = 0.50: Kaki Kanan mendarat di DEPAN, Kaki Kiri di BELAKANG ⇒ kebalikan 100% simetris!
      * - Saat mengerem / berhenti / putar: amplitudo mereda mulus ke samping badan (TANPA mengangkat dua kepalan tinju di depan dada!). */
-    const rawArmGate = L.state === 'moving' ? smoothstep(0.12, 0.85, fwdV) * (1 - 0.75 * L.brakeIntensity) : 0;
+    const rawArmGate =
+      L.state === 'moving' ? smoothstep(0.12, 0.85, absFwd) * (1 - 0.75 * L.brakeIntensity) * Math.abs(fwdDirSign) : 0;
     const armGate = this.gaitArmGate.update(rawArmGate, 14, dt);
     const pivotBalance = clamp(Math.abs(L.yawRate) / 8.5, 0, 1) * (1 - fwdGate);
     const brakeArmBrace = L.brakeIntensity;

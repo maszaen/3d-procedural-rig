@@ -12,6 +12,7 @@ import type { LimbName, LimbSpec, HeadSpec } from './sim/rig';
 import { PRESET_FILM_SCENES, Step } from './sim/director';
 import { MAP_INFO, POINT_A, POINT_B } from './sim/world';
 import { EXPRESSIONS, VISEMES, type Expression } from './sim/face';
+import { DEFAULT_ACTION_CONFIG, type ActionConfig } from './sim/actionConfig';
 import { MathStudyModal } from './components/MathStudyModal';
 import { TimelineDock } from './studio/TimelineDock';
 
@@ -175,6 +176,7 @@ export default function App() {
   const [scriptErr, setScriptErr] = useState('');
   const [stepInfo, setStepInfo] = useState('');
   const [patrol, setPatrol] = useState(false);
+  const [actCfg, setActCfg] = useState<ActionConfig>(DEFAULT_ACTION_CONFIG);
 
   const scriptRef = useRef(scriptText);
   useEffect(() => {
@@ -239,6 +241,26 @@ export default function App() {
     if (!e) return;
     e.set(p);
     setS(e.getSettings());
+  };
+
+  const updAct = (patch: Partial<ActionConfig>) => {
+    const e = engRef.current;
+    if (!e) return;
+    e.updateActionConfig(patch);
+    setActCfg((prev) => ({ ...prev, ...patch }));
+  };
+
+  const exportBakedRagdollJson = () => {
+    const e = engRef.current;
+    if (!e) return;
+    const clip = e.bakeRagdollAtCurrentSpot();
+    const blob = new Blob([JSON.stringify(clip, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ragdoll-baked-24fps.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const pushOverrideToEngine = (key: OvrKey, st: OvrUIState) => {
@@ -376,15 +398,18 @@ export default function App() {
 
           <span
             className={`px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-              tel?.gait === 'run'
+              tel?.actionState && tel.actionState !== 'grounded'
                 ? 'bg-[#FF5500] text-white'
-                : tel?.gait === 'walk'
-                  ? 'bg-[#262C3A] text-white'
-                  : 'bg-[#1A1E28] text-[#8A92A6]'
+                : tel?.gait === 'run'
+                  ? 'bg-[#FF5500] text-white'
+                  : tel?.gait === 'walk'
+                    ? 'bg-[#262C3A] text-white'
+                    : 'bg-[#1A1E28] text-[#8A92A6]'
             }`}
           >
-            {tel?.gait ?? 'IDLE'}
-            {tel?.flight ? ' / AIR' : ''}
+            {tel?.actionState && tel.actionState !== 'grounded'
+              ? tel.actionLabel
+              : `${tel?.gait ?? 'IDLE'}${tel?.flight ? ' / AIR' : ''}`}
           </span>
 
           {tel && (
@@ -399,8 +424,13 @@ export default function App() {
                 STRIDE <b className="font-normal text-white">{tel.stride.toFixed(2)}</b> m
               </span>
               <span>
-                DUTY <b className="font-normal text-white">{tel.duty.toFixed(2)}</b>
+                FALL <b className="font-normal text-white">{tel.actualFallDist.toFixed(2)}</b> m
               </span>
+              {tel.lastLanding !== 'none' && (
+                <span>
+                  LAND <b className="font-normal text-[#FFAD82]">{tel.lastLanding.toUpperCase()}</b>
+                </span>
+              )}
               <span>
                 ZONE <b className="font-normal text-[#C8CDD8]">{tel.zoneName}</b>
               </span>
@@ -627,6 +657,145 @@ export default function App() {
                         HALT
                       </button>
                     </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <SectionLabel
+                      text="Stunt, Fall & Ragdoll"
+                      right={<span className="font-mono text-[10px] text-[#6E778A]">SPACE = JUMP</span>}
+                    />
+                    <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
+                      <button
+                        onClick={() => engRef.current?.triggerJump(0.65)}
+                        className="cursor-pointer border border-[#FF5500] bg-[#1F2430] py-1.5 font-semibold text-white hover:bg-[#FF5500]"
+                      >
+                        JUMP
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerShove()}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                      >
+                        SHOVE
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerHitRagdoll(false)}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                      >
+                        RAGDOLL
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerExplosion()}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                      >
+                        BLAST
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
+                      <button
+                        onClick={() => engRef.current?.triggerHighDropTest(2.2)}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                        title="Jatuh 2.2m: Heavy Landing (diam) atau Parkour Roll (sambil lari)"
+                      >
+                        DROP 2.2M
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerHighDropTest(4.2)}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                        title="Jatuh 4.2m: melampaui ambang minimum ragdoll"
+                      >
+                        DROP 4.2M
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerHitRagdoll(true)}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                      >
+                        FATAL
+                      </button>
+                      <button
+                        onClick={() => engRef.current?.triggerRevive()}
+                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                      >
+                        REVIVE
+                      </button>
+                    </div>
+                    <button
+                      onClick={exportBakedRagdollJson}
+                      className="w-full cursor-pointer border border-[#594131] bg-[#231c19] py-1.5 font-mono text-[10px] font-semibold text-[#ffad82] hover:border-[#FF5500] hover:text-white"
+                    >
+                      BAKE RAGDOLL → EXPORT JSON (24 FPS)
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <SectionLabel text="Physics & Fall Thresholds" />
+                    <ScrubField
+                      label="Jump Max Vel"
+                      value={actCfg.jumpMaxVelY}
+                      min={1.6}
+                      max={4.5}
+                      step={0.05}
+                      unit=" m/s"
+                      onChange={(v) => updAct({ jumpMaxVelY: v })}
+                    />
+                    <ScrubField
+                      label="Heavy Fall Min"
+                      value={actCfg.heavyLandMinFall}
+                      min={0.6}
+                      max={4.0}
+                      step={0.1}
+                      unit=" m"
+                      onChange={(v) => updAct({ heavyLandMinFall: v })}
+                    />
+                    <ScrubField
+                      label="Ragdoll Fall Min"
+                      value={actCfg.ragdollMinFall}
+                      min={1.2}
+                      max={8.0}
+                      step={0.1}
+                      unit=" m"
+                      onChange={(v) => updAct({ ragdollMinFall: v })}
+                    />
+                    <ScrubField
+                      label="Fatal Fall Min"
+                      value={actCfg.fatalMinFall}
+                      min={3.0}
+                      max={15.0}
+                      step={0.2}
+                      unit=" m"
+                      onChange={(v) => updAct({ fatalMinFall: v })}
+                    />
+                    <ScrubField
+                      label="Stumble Impulse"
+                      value={actCfg.stumbleImpulseMin}
+                      min={0.5}
+                      max={6.0}
+                      step={0.1}
+                      unit=" m/s"
+                      onChange={(v) => updAct({ stumbleImpulseMin: v })}
+                    />
+                    <ScrubField
+                      label="Ragdoll Impulse"
+                      value={actCfg.ragdollImpulseMin}
+                      min={2.0}
+                      max={12.0}
+                      step={0.1}
+                      unit=" m/s"
+                      onChange={(v) => updAct({ ragdollImpulseMin: v })}
+                    />
+                    <ScrubField
+                      label="Revive Delay"
+                      value={actCfg.autoReviveDelay}
+                      min={0.1}
+                      max={3.0}
+                      step={0.05}
+                      unit=" s"
+                      onChange={(v) => updAct({ autoReviveDelay: v })}
+                    />
+                    <ToggleRow
+                      label="Auto-Revive After Settle"
+                      value={actCfg.autoRevive}
+                      onChange={(v) => updAct({ autoRevive: v })}
+                    />
                   </div>
                 </>
               )}
@@ -1166,7 +1335,7 @@ export default function App() {
 
             {/* Footer Shortcut Strip */}
             <div className="border-t border-[#242832] bg-[#0D0F13] px-3 py-1.5 font-mono text-[9px] text-[#6E778A]">
-              WASD / DRAG BODY / CLICK FLOOR / RMB ORBIT / +SHIFT PAN
+              WASD MOVE · SPACE JUMP · DRAG BODY · CLICK FLOOR · RMB ORBIT
             </div>
           </aside>
         )}
