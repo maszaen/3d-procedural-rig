@@ -144,6 +144,16 @@ export class CameraRig {
     else this.target.copy(this.sTarget);
   }
 
+  placeSpectator(eye:[number,number,number], target:[number,number,number]) {
+    this.flyPos.fromArray(eye);
+    this.sTarget.fromArray(target);
+    const offset = this.tD.copy(this.flyPos).sub(this.sTarget);
+    const distance = Math.max(0.001,offset.length());
+    this.setAngles(Math.atan2(offset.x, offset.z), Math.asin(offset.y / distance), distance, true);
+    this.flyInput = { f: 0, r: 0, u: 0 };
+    this.flyVel.set(0, 0, 0);
+  }
+
   private basis() {
     this.off.set(
       Math.sin(this.sYaw) * Math.cos(this.sPitch),

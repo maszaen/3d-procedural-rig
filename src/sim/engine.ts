@@ -96,6 +96,8 @@ export interface Telemetry {
 }
 
 export class Engine {
+  openTimeline?:()=>void;
+  timeline: { beforeFrame(now:number):void; drivesActor():boolean; afterPose():void; beforeCamera():void } | null = null;
   container: HTMLElement;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -446,6 +448,7 @@ export class Engine {
     const blur = () => this.keys.clear();
 
     const pd = (e: PointerEvent) => {
+      if (this.timeline?.drivesActor()) return;
       this.lastXY = { x: e.clientX, y: e.clientY };
       this.floorDown = null;
 
@@ -527,6 +530,7 @@ export class Engine {
 
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (this.timeline?.drivesActor()) return;
       this.cam.zoom(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY);
     };
 
@@ -657,9 +661,10 @@ export class Engine {
     this.last = now;
     this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(rawDt, 0.001)) * 0.08;
 
-    this.applyManual();
-
-    this.acc += dt * this.settings.timeScale;
+    this.timeline?.beforeFrame(now);
+    const live = !this.timeline?.drivesActor();
+    if (live) this.applyManual();
+    this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
       this.director.tick(FIXED_DT);
@@ -678,6 +683,7 @@ export class Engine {
 
     const interaction = this.dragging ? 'drag' : this.hoveringBody ? 'hover' : 'idle';
     this.view.apply(this.loco, this.rig, interaction);
+    this.timeline?.afterPose();
 
     // Bayangan matahari mengikuti karakter
     const sun = this.world.sun;
@@ -686,6 +692,7 @@ export class Engine {
     sun.target.updateMatrixWorld();
 
     this.focusPt.set(this.loco.x, this.loco.groundS.value + 0.9, this.loco.z);
+    this.timeline?.beforeCamera();
     this.cam.update(dt, this.simTime, this.focusPt);
 
     const s = this.settings;

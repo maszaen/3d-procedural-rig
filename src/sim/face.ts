@@ -1,0 +1,310 @@
+/**
+ * face.ts — Wajah kartun prosedural (bukan stop-motion): semua bentuk digambar dari PARAMETER KONTINU
+ * yang digerakkan pegas teredam-kritis, sehingga perpindahan ekspresi & ucapan AIUEO selalu berupa tween halus.
+ *
+ *  Mata  : oval hitam pejal ↔ cincin putih dengan pupil yang melirik (excited) atau mengecil (tegang) ↔ lengkung senyum,
+ *          kelopak atas rata (sinis/malas), arah lirik, kedip otomatis deterministik.
+ *  Alis  : lengkung tinta tebal — tinggi, miring (dalam naik = sedih, dalam turun = marah), lengkungan.
+ *  Mulut : lebar, bukaan, lengkung (senyum ↔ sedih), miring (seringai sinis), kebulatan (U/O), gigi, lidah.
+ *
+ * FaceRig menghaluskan pose dari waktu simulasi. FaceView menggambar fitur pada kepala.
+ */
+import { Spring, clamp, lerp } from './mathx';
+
+export type Expression =
+  | 'neutral'
+  | 'smile'
+  | 'excited'
+  | 'smirk'
+  | 'sad'
+  | 'shock'
+  | 'surprise'
+  | 'focus'
+  | 'lookUp'
+  | 'reading'
+  | 'angry';
+
+export type Viseme = 'rest' | 'A' | 'I' | 'U' | 'E' | 'O' | 'M';
+
+export const EXPRESSIONS: Expression[] = ['neutral', 'smile', 'excited', 'smirk', 'sad', 'shock', 'surprise', 'focus', 'lookUp', 'reading', 'angry'];
+export const VISEMES: Viseme[] = ['A', 'I', 'U', 'E', 'O', 'M', 'rest'];
+
+/** Semua parameter wajah (satuan ternormalisasi; digambar di FaceView). */
+export interface FaceParams {
+  /** bukaan mata 0 (tertutup) .. 1 */
+  eyeOpen: number;
+  /** 0 = oval hitam pejal, 1 = cincin putih + pupil */
+  eyeRing: number;
+  /** ukuran mata keseluruhan */
+  eyeSize: number;
+  /** ukuran pupil (mode cincin) */
+  pupil: number;
+  /** 0..1 mata berubah jadi lengkung ^ */
+  happy: number;
+  /** kelopak atas rata 0..1 (kiri/kanan karakter) */
+  lidL: number;
+  lidR: number;
+  /** arah lirik −1..1 */
+  lookX: number;
+  lookY: number;
+  /** Rotasi kepala otomatis dalam derajat. Override FK/IK tetap diutamakan. */
+  pitch: number;
+  roll: number;
+  /** alis: tinggi −1..1, miring −1 (dalam turun/marah) .. 1 (dalam naik/sedih), lengkungan 0..1 */
+  browYL: number;
+  browYR: number;
+  browTiltL: number;
+  browTiltR: number;
+  browCurve: number;
+  /** mulut */
+  mouthW: number;
+  mouthOpen: number;
+  /** −1 sedih .. 1 senyum */
+  mouthCurve: number;
+  /** −1..1 sudut kiri/kanan terangkat (seringai) */
+  mouthSkew: number;
+  /** 0 = celah lebar, 1 = bulat (U/O) */
+  mouthRound: number;
+  teeth: number;
+  tongue: number;
+}
+
+const BASE: FaceParams = {
+  eyeOpen: 1,
+  eyeRing: 0,
+  eyeSize: 1,
+  pupil: 1,
+  happy: 0,
+  lidL: 0.82,
+  lidR: 0.82,
+  lookX: 0,
+  lookY: 0,
+  pitch: 0,
+  roll: 0,
+  browYL: 0,
+  browYR: 0,
+  browTiltL: 0,
+  browTiltR: 0,
+  browCurve: 0.35,
+  mouthW: 0.24,
+  mouthOpen: 0.09,
+  mouthCurve: 0.4,
+  mouthSkew: 0,
+  mouthRound: 0,
+  teeth: 0,
+  tongue: 0,
+};
+
+/** Target tiap ekspresi (hanya field yang berbeda dari BASE). */
+const PRESETS: Record<Expression, Partial<FaceParams>> = {
+  neutral: {},
+  smile: {
+    lidL: 0, lidR: 0, happy: 1, browYL: 0.45, browYR: 0.45, browCurve: 0.8,
+    mouthW: 1, mouthOpen: 0.72, mouthCurve: 1, teeth: 1,
+  },
+  excited: {
+    lidL: 0, lidR: 0, eyeRing: 1, pupil: 1.18, lookX: 0.48, lookY: 0.68,
+    browYL: 0.68, browYR: 0.68, browCurve: 0.78, mouthW: 0.25, mouthOpen: 0.26, mouthCurve: 0.8, roll: 3,
+  },
+  smirk: {
+    lidL: 0.87, lidR: 0.98, lookX: 0.28,
+    browYL: 0.65, browYR: -0.18, browTiltL: -0.2, browTiltR: 0.1,
+    mouthW: 0.36, mouthOpen: 0.12, mouthCurve: 0.65, mouthSkew: -0.9, roll: 3,
+  },
+  sad: { browTiltL: 0.85, browTiltR: 0.85, lookY: -0.55, eyeOpen: 0.86, mouthOpen: 0, mouthCurve: -0.85 },
+  shock: {
+    lidL: 0, lidR: 0, eyeRing: 1, eyeSize: 1.1, pupil: 0.65,
+    browYL: 0.55, browYR: 0.9, mouthW: 0.19, mouthOpen: 0.29, mouthRound: 0.88, mouthCurve: 0, mouthSkew: 0.58,
+  },
+  surprise: {
+    lidL: 0, lidR: 0, eyeSize: 1.1, browYL: 0.88, browYR: 0.88, browTiltL: 0.85, browTiltR: 0.85,
+    mouthW: 0.57, mouthOpen: 0.98, mouthRound: 1, mouthCurve: 0, teeth: 0.62, tongue: 0.8, roll: 7,
+  },
+  focus: {
+    lidL: 0, lidR: 0, lookY: 0.24, browYL: 0.26, browYR: 0.26, browCurve: 0.2,
+    mouthW: 0.22, mouthOpen: 0.23, mouthCurve: 0.55, pitch: 4, roll: 18,
+  },
+  lookUp: {
+    lidL: 0.84, lidR: 0.84, lookX: 0.35, lookY: 0.95, browYL: 0.3, browYR: 0.2,
+    mouthW: 0.26, mouthOpen: 0.21, mouthCurve: 0.63, mouthSkew: -0.3, pitch: 11, roll: 9,
+  },
+  reading: {
+    lidL: 0.91, lidR: 0.91, lookY: -0.82, browYL: 0.18, browYR: 0.15,
+    mouthW: 0.23, mouthOpen: 0.24, mouthCurve: 0.52, pitch: -6,
+  },
+  angry: { browTiltL: -1, browTiltR: -1, browYL: -0.45, browYR: -0.45, browCurve: 0.1, mouthW: 0.4, mouthOpen: 0, mouthCurve: -0.55 },
+};
+
+/** Bentuk mulut tiap vokal/konsonan (lebar, bukaan, kebulatan, gigi). */
+const VISEME_SHAPE: Record<Viseme, { w: number; open: number; round: number; teeth: number }> = {
+  rest: { w: 0.5, open: 0, round: 0, teeth: 0 },
+  A: { w: 0.72, open: 0.95, round: 0.15, teeth: 0.2 },
+  I: { w: 0.95, open: 0.28, round: 0, teeth: 0.85 },
+  U: { w: 0.3, open: 0.34, round: 1, teeth: 0 },
+  E: { w: 0.82, open: 0.5, round: 0.05, teeth: 0.55 },
+  O: { w: 0.48, open: 0.75, round: 1, teeth: 0 },
+  M: { w: 0.55, open: 0, round: 0, teeth: 0 },
+};
+
+type Key = keyof FaceParams;
+const KEYS = Object.keys(BASE) as Key[];
+/** kekakuan pegas per kelompok: mulut paling gesit (ucapan), alis & mata sedang */
+const OMEGA: Partial<Record<Key, number>> = { mouthW: 28, mouthOpen: 32, mouthRound: 28, teeth: 26, mouthCurve: 16, mouthSkew: 14 };
+
+interface SpeechFrame {
+  v: Viseme;
+  t: number; // waktu mulai (s, relatif awal ucapan)
+}
+
+export class FaceRig {
+  /** parameter yang sudah dihaluskan (dibaca FaceView) */
+  readonly p: FaceParams = { ...BASE };
+  /** versi keluaran; naik saat parameter berubah cukup besar (FaceView menggambar ulang hanya bila berubah) */
+  version = 0;
+
+  private springs = {} as Record<Key, Spring>;
+  private expr: Expression = 'neutral';
+  private exprW = 1;
+  private viseme: Viseme = 'rest';
+  private visemeW = 0;
+  private speech: SpeechFrame[] = [];
+  private speechT = 0;
+  private speechEnd = 0;
+  private time = 0;
+  private last: FaceParams = { ...BASE };
+
+  constructor() {
+    for (const k of KEYS) this.springs[k] = new Spring(BASE[k]);
+  }
+
+  /** Ekspresi target (intensity 0..1 = seberapa jauh dari netral). */
+  setExpression(e: Expression, intensity = 1) {
+    this.expr = e;
+    this.exprW = clamp(intensity, 0, 1.5);
+  }
+  get expression() {
+    return this.expr;
+  }
+
+  /** Pose mulut manual (A I U E O M), tanpa teks. weight 0 = kembali ke mulut ekspresi. */
+  setViseme(v: Viseme, weight = 1) {
+    this.viseme = v;
+    this.visemeW = v === 'rest' ? 0 : clamp(weight, 0, 1);
+  }
+
+  /**
+   * Ucapkan teks (lip-sync dari huruf): vokal → A I U E O, m/b/p → bibir rapat, konsonan lain → celah kecil,
+   * spasi & tanda baca → jeda. rate = pengali kecepatan bicara.
+   */
+  say(text: string, rate = 1) {
+    const frames: SpeechFrame[] = [];
+    let t = 0;
+    const push = (v: Viseme, dur: number) => {
+      frames.push({ v, t });
+      t += dur / Math.max(0.2, rate);
+    };
+    for (const ch of text.toLowerCase()) {
+      if ('aiueo'.includes(ch)) push(ch.toUpperCase() as Viseme, 0.13);
+      else if (ch === 'y') push('I', 0.08);
+      else if (ch === 'w') push('U', 0.08);
+      else if ('mbp'.includes(ch)) push('M', 0.07);
+      else if (/[a-z]/.test(ch)) push('E', 0.05);
+      else if (ch === ' ') push('rest', 0.06);
+      else if (/[.,!?;:]/.test(ch)) push('rest', 0.28);
+    }
+    push('rest', 0.05);
+    this.speech = frames;
+    this.speechT = 0;
+    this.speechEnd = t;
+  }
+  get speaking() {
+    return this.speech.length > 0 && this.speechT < this.speechEnd;
+  }
+  stopSpeaking() {
+    this.speech = [];
+  }
+
+  /** Kedip deterministik: interval 2.6–4.4 s dari hash waktu, durasi 0.14 s; kadang kedip ganda. */
+  private blinkAmount(t: number) {
+    const period = 3.5;
+    const k = Math.floor(t / period);
+    const h = Math.abs(Math.sin(k * 127.1 + 311.7) * 43758.5453) % 1;
+    const start = k * period + 0.9 * h;
+    const d = t - start;
+    const one = (x: number) => (x < 0 || x > 0.14 ? 0 : Math.sin((x / 0.14) * Math.PI));
+    let b = one(d);
+    if (h > 0.8) b = Math.max(b, one(d - 0.22));
+    return b;
+  }
+
+  update(dt: number) {
+    this.time += dt;
+    const target: FaceParams = { ...BASE };
+    const pre = PRESETS[this.expr];
+    for (const k of KEYS) {
+      const v = pre[k];
+      if (v !== undefined) target[k] = lerp(BASE[k], v, this.exprW);
+    }
+
+    // ucapan / viseme manual: bentuk mulut menimpa mulut ekspresi, lengkung senyum dipertahankan separuh
+    let vis: Viseme = this.viseme;
+    let vw = this.visemeW;
+    if (this.speech.length) {
+      this.speechT += dt;
+      if (this.speechT >= this.speechEnd) this.speech = [];
+      else {
+        let cur = this.speech[0];
+        for (const f of this.speech) if (f.t <= this.speechT) cur = f;
+        vis = cur.v;
+        vw = 1;
+      }
+    }
+    if (vw > 0) {
+      const s = VISEME_SHAPE[vis];
+      target.mouthW = lerp(target.mouthW, s.w, vw);
+      target.mouthOpen = lerp(target.mouthOpen, s.open, vw);
+      target.mouthRound = lerp(target.mouthRound, s.round, vw);
+      target.teeth = lerp(target.teeth, s.teeth, vw);
+      target.tongue = lerp(target.tongue, vis === 'A' || vis === 'O' ? 0.8 : 0, vw);
+      target.mouthCurve *= 1 - 0.5 * vw;
+      target.mouthSkew *= 1 - 0.6 * vw;
+    }
+
+    // kedip (tidak saat mata ^ senang)
+    const blink = this.blinkAmount(this.time) * (1 - target.happy);
+    target.eyeOpen *= 1 - 0.94 * blink;
+
+    for (const k of KEYS) {
+      const om = OMEGA[k] ?? 12;
+      // kedip harus cepat: bukaan mata pakai pegas kaku
+      this.p[k] = this.springs[k].update(target[k], k === 'eyeOpen' ? 40 : om, dt);
+    }
+
+    let changed = false;
+    for (const k of KEYS) {
+      if (Math.abs(this.p[k] - this.last[k]) > 0.002) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed) {
+      Object.assign(this.last, this.p);
+      this.version++;
+    }
+  }
+
+  /** Sample langsung untuk playhead editor yang bisa meloncat ke frame mana pun. */
+  sampleAt(seconds: number) {
+    const preset = PRESETS[this.expr];
+    const happy = preset.happy ?? BASE.happy;
+    const blink = this.blinkAmount(seconds) * (1 - happy);
+    let changed = false;
+    for (const k of KEYS) {
+      let v = lerp(BASE[k], preset[k] ?? BASE[k], this.exprW);
+      if (k === 'eyeOpen') v *= 1 - 0.94 * blink;
+      if (Math.abs(v - this.last[k]) > 0.002) changed = true;
+      this.p[k] = v;
+    }
+    if (changed) { Object.assign(this.last, this.p); this.version++; }
+  }
+}

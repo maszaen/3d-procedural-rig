@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { DIM } from './dims';
+import { FaceRig } from './face';
 import { Locomotion, V_WALK_MAX } from './locomotion';
 import { Spring, clamp, lerp, smoothstep, wrapAngle, solveTwoBone, TAU } from './mathx';
 
@@ -88,6 +89,8 @@ const AX = new THREE.Vector3(1, 0, 0);
 const deg = Math.PI / 180;
 
 export class Rig {
+  /** wajah prosedural (mata, alis, mulut, ucapan AIUEO) — diperbarui tiap tick tetap */
+  readonly face = new FaceRig();
   loco: Locomotion;
   pose: Pose = {
     pelvis: V(),
@@ -213,7 +216,9 @@ export class Rig {
   private tq = new THREE.Quaternion();
   private te = new THREE.Euler();
 
-  update(dt: number) {
+  update(dt: number, faceTime?: number) {
+    if (faceTime === undefined) this.face.update(dt);
+    else this.face.sampleAt(faceTime);
     const L = this.loco;
     const P = this.pose;
     for (const k of Object.keys(this.ovr) as LimbName[]) this.stepOvr(this.ovr[k], dt);
@@ -514,7 +519,7 @@ export class Rig {
     /* ═════════ KEPALA SELARAS GARIS PUNGGUNG SAAT SPRINT ═════════ */
     const yawAhead = clamp(L.yawRate * 0.05, -0.28, 0.28);
     const headPitchComp = lerp(-0.94, -0.82, runB);
-    this.te.set(headPitchComp * tPitch, -0.96 * twist + yawAhead, 0.92 * tRoll, 'YXZ');
+    this.te.set(headPitchComp * tPitch - this.face.p.pitch * deg, -0.96 * twist + yawAhead, 0.92 * tRoll + this.face.p.roll * deg, 'YXZ');
     const qRel = this.tq.setFromEuler(this.te);
     const qHeadAuto = R.clone().multiply(qRel);
     if (ho.spec && ho.we > 0) {

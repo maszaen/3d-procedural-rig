@@ -1,6 +1,20 @@
 [
- {"name":"v_front","js":"e.set({map:'arena'}); e.teleportTo(0,2,0); e.set({showGaitGizmos:false}); e.cam.setAngles(0, 0.06, 2.4, true)","wait":4000},
- {"name":"v_close","js":"e.cam.setAngles(0, 0.02, 1.2, true)","wait":3000},
- {"name":"x_threequarter","js":"e.cam.setAngles(0.7, 0.15, 2.4, true)","wait":3000},
- {"name":"y_walk","js":"e.loco.moveTo(0,40,2.0); e.cam.setAngles(0.5, 0.1, 3.0, true)","wait":2500}
+ {"name":"f_neutral","expression":"neutral","js":"e.set({map:'arena'}); e.teleportTo(0,2,0); e.set({showGaitGizmos:false, follow:false}); e.cam.flyPos.set(0, e.rig.pose.headC.y, 2.95); e.cam.setAngles(0, 0, 1, true)"},
+ {"name":"f_hair_left","expression":"neutral","js":"e.cam.flyPos.set(-0.785, e.rig.pose.headC.y - 0.080, 2.098); e.cam.setAngles(-1.447, -0.101, 1, true)"},
+ {"name":"f_hair_threequarter","expression":"neutral","js":"e.cam.flyPos.set(0.61, e.rig.pose.headC.y + 0.11, 2.72); e.cam.setAngles(0.703, 0.116, 1, true)"},
+ {"name":"f_profile","expression":"neutral","js":"e.cam.flyPos.set(0.95, e.rig.pose.headC.y, 2); e.cam.setAngles(Math.PI/2, 0, 1, true)"},
+ {"name":"f_hair_back","expression":"neutral","js":"e.cam.flyPos.set(-0.67, e.rig.pose.headC.y + 0.14, 1.35); e.cam.setAngles(-2.341, 0.149, 1, true)"},
+ {"name":"f_head_front","expression":"neutral","js":"e.view.headGroup.getObjectByName('Hair').visible = false; e.cam.flyPos.set(0, e.rig.pose.headC.y, 2.95); e.cam.setAngles(0, 0, 1, true)"},
+ {"name":"f_head_threequarter","expression":"neutral","js":"e.cam.flyPos.set(0.61, e.rig.pose.headC.y + 0.11, 2.72); e.cam.setAngles(0.703, 0.116, 1, true)"},
+ {"name":"f_head_profile","expression":"neutral","js":"e.cam.flyPos.set(0.95, e.rig.pose.headC.y, 2); e.cam.setAngles(Math.PI/2, 0, 1, true)"},
+ {"name":"f_smile","expression":"smile","js":"e.view.headGroup.getObjectByName('Hair').visible = true; e.cam.flyPos.set(0, e.rig.pose.headC.y, 2.95); e.cam.setAngles(0, 0, 1, true)"},
+ {"name":"f_smirk","expression":"smirk"},
+ {"name":"f_shock","expression":"shock"},
+ {"name":"f_excited","expression":"excited"},
+ {"name":"f_surprise","expression":"surprise"},
+ {"name":"f_focus","expression":"focus"},
+ {"name":"f_reading","expression":"reading"},
+ {"name":"f_lookUp","expression":"lookUp"},
+ {"name":"f_angry","expression":"angry"},
+ {"name":"f_sad","expression":"sad"}
 ]

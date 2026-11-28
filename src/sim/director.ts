@@ -17,6 +17,7 @@
  */
 import { Locomotion } from './locomotion';
 import { Rig, LimbName, LimbSpec, HeadSpec } from './rig';
+import { Expression, Viseme } from './face';
 import { POINT_A, POINT_B } from './world';
 
 export type Step =
@@ -33,7 +34,10 @@ export type Step =
   | { do: 'releaseLimb'; limb: LimbName; blendTime?: number }
   | ({ do: 'head' } & HeadSpec)
   | { do: 'releaseHead'; blendTime?: number }
-  | { do: 'releaseAll'; blendTime?: number };
+  | { do: 'releaseAll'; blendTime?: number }
+  | { do: 'expression'; name: Expression; intensity?: number }
+  | { do: 'say'; text: string; rate?: number }
+  | { do: 'viseme'; v: Viseme; weight?: number };
 
 export interface PresetFilmScene {
   id: string;
@@ -221,6 +225,18 @@ export class Director {
   head(spec: HeadSpec) {
     this.rig.setHead(spec);
   }
+  /** Ekspresi wajah: neutral, smile, excited, smirk, sad, shock, surprise, focus, lookUp, reading, angry */
+  expression(name: Expression, intensity = 1) {
+    this.rig.face.setExpression(name, intensity);
+  }
+  /** Ucapkan teks dengan lip-sync AIUEO otomatis */
+  say(text: string, rate = 1) {
+    this.rig.face.say(text, rate);
+  }
+  /** Bentuk mulut manual: A I U E O M rest */
+  viseme(v: Viseme, weight = 1) {
+    this.rig.face.setViseme(v, weight);
+  }
   releaseHead(blendTime?: number) {
     this.rig.clearHead(blendTime);
   }
@@ -343,6 +359,15 @@ export class Director {
       }
       case 'releaseHead':
         this.rig.clearHead(s.blendTime);
+        break;
+      case 'expression':
+        this.rig.face.setExpression(s.name, s.intensity ?? 1);
+        break;
+      case 'say':
+        this.rig.face.say(s.text, s.rate ?? 1);
+        break;
+      case 'viseme':
+        this.rig.face.setViseme(s.v, s.weight ?? 1);
         break;
       case 'releaseAll':
         this.rig.clearAll(s.blendTime);

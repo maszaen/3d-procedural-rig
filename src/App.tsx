@@ -11,7 +11,9 @@ import {
 import type { LimbName, LimbSpec, HeadSpec } from './sim/rig';
 import { PRESET_FILM_SCENES, Step } from './sim/director';
 import { MAP_INFO, POINT_A, POINT_B } from './sim/world';
+import { EXPRESSIONS, VISEMES, type Expression } from './sim/face';
 import { MathStudyModal } from './components/MathStudyModal';
+import { TimelineDock } from './studio/TimelineDock';
 
 /* ───────────────────────── Blender / Ableton Tactile Scrub Field (Zero HTML Range Slop) ───────────────────────── */
 function ScrubField(props: {
@@ -156,12 +158,15 @@ export default function App() {
   const [s, setS] = useState<Settings | null>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const [tab, setTab] = useState<'motion' | 'rig' | 'camera' | 'director'>('motion');
   const [isStudyOpen, setIsStudyOpen] = useState(false);
 
   const [ovr, setOvr] = useState<Record<OvrKey, OvrUIState>>(makeDefaultOverrides);
   const [selOvr, setSelOvr] = useState<OvrKey>('rightArm');
   const [activePreset, setActivePreset] = useState<string>('none');
+  const [faceExpr, setFaceExpr] = useState<Expression>('neutral');
+  const [sayText, setSayText] = useState('Halo, apa kabar? Aku Jody!');
 
   const [selectedSceneId, setSelectedSceneId] = useState<string>(PRESET_FILM_SCENES[0].id);
   const [scriptText, setScriptText] = useState<string>(JSON.stringify(PRESET_FILM_SCENES[0].steps, null, 2));
@@ -179,6 +184,7 @@ export default function App() {
   useEffect(() => {
     if (!hostRef.current) return;
     const e = new Engine(hostRef.current);
+    e.openTimeline = () => setTimelineOpen(true);
     // Default ke panggung Siang Cerah bergaya Toon agar siluet tinta karakter langsung kontras & hidup!
     e.set({ theme: 'light', showGaitGizmos: false, showWaypoints: false });
     engRef.current = e;
@@ -363,6 +369,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <span className="inline-block h-2.5 w-2.5 bg-[#FF5500]" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-white">STICKMAN RIG</span>
+            <button aria-expanded={timelineOpen} onClick={() => setTimelineOpen(v => !v)} className="cursor-pointer border border-[#594131] bg-[#231c19] px-2 py-0.5 font-mono text-[10px] text-[#ffad82]">TIMELINE</button>
           </div>
 
           <div className="h-3.5 w-[1px] bg-[#242832]" />
@@ -504,7 +511,11 @@ export default function App() {
             </div>
 
             {/* Isi Inspector */}
-            <div className="flex-1 space-y-3 overflow-y-auto p-3">
+            <div className="flex-1 space-y-3 overflow-y-auto p-3" onPointerDownCapture={event => {
+              if ((event.target as HTMLElement).closest('button,input,select,textarea') && window.sceneStudio) {
+                window.sceneStudio.setMode('free');
+              }
+            }}>
               {/* ─────── TAB 1: MOTION ─────── */}
               {tab === 'motion' && (
                 <>
@@ -623,6 +634,54 @@ export default function App() {
               {/* ─────── TAB 2: RIG OVERRIDE ─────── */}
               {tab === 'rig' && (
                 <>
+                  <div className="space-y-1.5">
+                    <SectionLabel text="Face · Expression" />
+                    <div className="grid grid-cols-3 gap-1 font-mono text-[10px]">
+                      {EXPRESSIONS.map((ex) => (
+                        <button
+                          key={ex}
+                          onClick={() => {
+                            setFaceExpr(ex);
+                            engRef.current?.director.expression(ex);
+                          }}
+                          className={`cursor-pointer border py-1 ${
+                            faceExpr === ex
+                              ? 'border-[#FF5500] bg-[#1F2430] font-semibold text-white'
+                              : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
+                          }`}
+                        >
+                          {ex.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 font-mono text-[10px]">
+                      {VISEMES.map((v) => (
+                        <button
+                          key={v}
+                          onClick={() => engRef.current?.director.viseme(v)}
+                          className="cursor-pointer border border-[#262B36] bg-[#161922] py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
+                        >
+                          {v === 'rest' ? '—' : v}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-1">
+                      <input
+                        value={sayText}
+                        onChange={(e) => setSayText(e.target.value)}
+                        className="min-w-0 flex-1 border border-[#262B36] bg-[#0D0F13] px-2 py-1 text-[11px] text-white outline-none focus:border-[#3E4658]"
+                      />
+                      <button
+                        onClick={() => {
+                          engRef.current?.director.viseme('rest', 0);
+                          engRef.current?.director.say(sayText);
+                        }}
+                        className="cursor-pointer border border-[#FF5500] bg-[#FF5500] px-2.5 font-mono text-[10px] font-semibold text-white"
+                      >
+                        SAY
+                      </button>
+                    </div>
+                  </div>
                   <div className="space-y-1.5">
                     <SectionLabel
                       text="Action Presets"
@@ -1113,6 +1172,7 @@ export default function App() {
         )}
       </div>
 
+      {timelineOpen && engRef.current && <TimelineDock engine={engRef.current} />}
       <MathStudyModal isOpen={isStudyOpen} onClose={() => setIsStudyOpen(false)} tel={tel} settings={s} />
     </div>
   );

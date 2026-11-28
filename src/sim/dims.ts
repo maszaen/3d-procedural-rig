@@ -38,7 +38,7 @@ export const DIM = {
   foreArm: 0.28,
   /** jarak pangkal atas badan → dasar kepala; kecil = kepala menutupi puncak bahu (tanpa leher terlihat) */
   neck: 0.02,
-  headR: 0.2,
+  headR: 0.188,
   handR: 0.042,
   limbR: 0.028,
 } as const;

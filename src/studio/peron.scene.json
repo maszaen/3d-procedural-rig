@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "title": "Sinyal Keberangkatan",
+  "duration": 288,
+  "actors": [
+    {
+      "id": "ari-1",
+      "character": "ari",
+      "name": "Ari",
+      "x": 82.48,
+      "z": 2.75,
+      "heading": 166,
+      "pose": "idle",
+      "expression": "neutral",
+      "left": 0,
+      "right": 0,
+      "head": 0,
+      "y": 0.4
+    },
+    {
+      "id": "bayu-1",
+      "character": "bayu",
+      "name": "Bayu",
+      "x": 82.04,
+      "z": 0.14,
+      "heading": 54,
+      "pose": "idle",
+      "expression": "neutral",
+      "left": 0,
+      "right": 0,
+      "head": 0,
+      "y": 0.4
+    },
+    {
+      "id": "nara-1",
+      "character": "nara",
+      "name": "Nara",
+      "x": 81.17,
+      "z": 1.67,
+      "heading": 108,
+      "pose": "idle",
+      "expression": "neutral",
+      "left": 0,
+      "right": 0,
+      "head": 0,
+      "y": 0.4
+    }
+  ],
+  "keys": [
+    {
+      "id": "k1",
+      "kind": "camera",
+      "frame": 0,
+      "label": "Stasiun kota",
+      "eye": [
+        87.36,
+        2.3,
+        -0.75
+      ],
+      "target": [
+        81.85,
+        1.42,
+        1.25
+      ],
+      "fov": 34
+    },
+    {
+      "id": "k2",
+      "kind": "move",
+      "frame": 12,
+      "actor": "ari-1",
+      "x": 82.48,
+      "z": 2.75,
+      "heading": 166,
+      "y": 0.4
+    },
+    {
+      "id": "k3",
+      "kind": "move",
+      "frame": 84,
+      "actor": "ari-1",
+      "x": 82.32,
+      "z": 0.84,
+      "heading": 172,
+      "y": 0.4
+    },
+    {
+      "id": "k4",
+      "kind": "pose",
+      "frame": 42,
+      "actor": "bayu-1",
+      "pose": "wave",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": -12
+    },
+    {
+      "id": "k5",
+      "kind": "camera",
+      "frame": 72,
+      "label": "Dua penumpang",
+      "eye": [
+        85.4,
+        2.05,
+        0.55
+      ],
+      "target": [
+        82.2,
+        1.5,
+        0.62
+      ],
+      "fov": 30
+    },
+    {
+      "id": "k6",
+      "kind": "pose",
+      "frame": 86,
+      "actor": "ari-1",
+      "pose": "listen",
+      "expression": "focus",
+      "left": 0,
+      "right": 0,
+      "head": -10
+    },
+    {
+      "id": "k7",
+      "kind": "sound",
+      "frame": 112,
+      "sound": "bell",
+      "gain": 0.65
+    },
+    {
+      "id": "k8",
+      "kind": "camera",
+      "frame": 120,
+      "label": "Sinyal Bayu",
+      "eye": [
+        83.91,
+        2.02,
+        0.7
+      ],
+      "target": [
+        82.05,
+        1.9,
+        0.15
+      ],
+      "fov": 30
+    },
+    {
+      "id": "k9",
+      "kind": "pose",
+      "frame": 122,
+      "actor": "bayu-1",
+      "pose": "point",
+      "expression": "excited",
+      "left": 0,
+      "right": 0,
+      "head": -22
+    },
+    {
+      "id": "k10",
+      "kind": "sound",
+      "frame": 145,
+      "sound": "whistle",
+      "gain": 0.44
+    },
+    {
+      "id": "k11",
+      "kind": "pose",
+      "frame": 150,
+      "actor": "nara-1",
+      "pose": "point",
+      "expression": "focus",
+      "left": 0,
+      "right": 0,
+      "head": 15
+    },
+    {
+      "id": "k12",
+      "kind": "camera",
+      "frame": 170,
+      "label": "Foto terakhir",
+      "eye": [
+        85.4,
+        2.2,
+        3.45
+      ],
+      "target": [
+        81.88,
+        1.46,
+        1
+      ],
+      "fov": 34
+    },
+    {
+      "id": "k13",
+      "kind": "pose",
+      "frame": 174,
+      "actor": "ari-1",
+      "pose": "wave",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": -18
+    },
+    {
+      "id": "k14",
+      "kind": "pose",
+      "frame": 183,
+      "actor": "bayu-1",
+      "pose": "cheer",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": 5
+    },
+    {
+      "id": "k15",
+      "kind": "sound",
+      "frame": 194,
+      "sound": "click",
+      "gain": 0.65
+    },
+    {
+      "id": "k16",
+      "kind": "pose",
+      "frame": 200,
+      "actor": "nara-1",
+      "pose": "wave",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": 0
+    },
+    {
+      "id": "k17",
+      "kind": "move",
+      "frame": 206,
+      "actor": "ari-1",
+      "x": 82.32,
+      "z": 0.84,
+      "heading": 172,
+      "y": 0.4
+    },
+    {
+      "id": "k18",
+      "kind": "move",
+      "frame": 264,
+      "actor": "ari-1",
+      "x": 81.68,
+      "z": -0.82,
+      "heading": 194,
+      "y": 0.4
+    },
+    {
+      "id": "k19",
+      "kind": "pose",
+      "frame": 210,
+      "actor": "ari-1",
+      "pose": "idle",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": 0
+    },
+    {
+      "id": "k20",
+      "kind": "pose",
+      "frame": 250,
+      "actor": "bayu-1",
+      "pose": "wave",
+      "expression": "smile",
+      "left": 0,
+      "right": 0,
+      "head": 25
+    }
+  ],
+  "map": "town"
+}

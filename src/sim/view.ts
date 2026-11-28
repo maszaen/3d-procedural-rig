@@ -2,8 +2,7 @@
  * view.ts — Mesh Stickman 3D bergaya Toon Cel-Shaded + Garis Tinta Inverted-Hull (#101218).
  *
  * Desain karakter:
- *  - Kepala bulat proporsional dengan garis tepi tinta tegas (#101218 BackSide) + sepasang mata pil ekspresif
- *    yang berkedip alami (menunjukkan arah hadap kepala dengan bersih tanpa hidung/visor aneh).
+ *  - Kepala bulat berkontur tinta, rambut 3D, dan fitur wajah yang mengikuti pose rig.
  *  - Badan kapsul/tabung padat berisi (pill torso) dengan garis tepi tinta, TANPA pipa T bahu/pinggul telanjang.
  *  - Tungkai batang tinta pekat (#101218) dengan lutut & siku patah tajam satu arah.
  *  - Ujung tangan bola bulat bersih ber-outline tinta tanpa jari.
@@ -16,19 +15,22 @@ import { Rig, YOKE_N } from './rig';
 
 const rigYokeN = () => YOKE_N;
 import { SceneTheme } from './world';
+import { FaceView } from './faceView';
+import { makeHeadTexture } from './headTexture';
+import { makeHair } from './hair';
+import { makeEarGeometry, shapeHead } from './headShape';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const INK_HEX = 0x101218;
 
-function makeToonGradient(): THREE.DataTexture {
+function makeToonGradient(smooth = false): THREE.DataTexture {
   const data = new Uint8Array([
     176, 182, 194, 255, // bayangan cel dingin bersih
     238, 240, 245, 255, // warna tengah rata
     255, 255, 255, 255, // sorot cahaya atas
   ]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = THREE.NearestFilter;
-  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = tex.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.needsUpdate = true;
   return tex;
@@ -77,8 +79,7 @@ export class StickmanView {
   headGroup = new THREE.Group();
   headBall: THREE.Mesh;
   headOutline: THREE.Mesh;
-  eyeL: THREE.Mesh;
-  eyeR: THREE.Mesh;
+  face: FaceView;
 
   contactShadow: THREE.Mesh;
   selectRing: THREE.Mesh;
@@ -141,22 +142,35 @@ export class StickmanView {
     this.chestOutCap = addMesh(this.sph, this.outlineMat, false, false);
     this.chestOutCap.scale.set(rTop * DIM.torsoWidth + outT, rTop * DIM.shoulderCapY + outT, rTop * DIM.torsoDepth + outT);
 
-    // 2. KEPALA BOLA + OUTLINE TINTA + MATA PIL BERSIH
+    // 2. Kepala dengan kontur halus, kulit dan poni yang mengikuti bola.
     this.group.add(this.headGroup);
-    this.headBall = new THREE.Mesh(this.sph, this.bodyFillMat);
+    const headGeo = new THREE.SphereGeometry(1, 64, 48, -Math.PI / 2);
+    shapeHead(headGeo);
+    const faceGradient = makeToonGradient(true);
+    const headMat = new THREE.MeshToonMaterial({ map: makeHeadTexture(), gradientMap: faceGradient });
+    this.headBall = new THREE.Mesh(headGeo, headMat);
     this.headBall.scale.setScalar(DIM.headR);
     this.headBall.castShadow = true;
-    this.headOutline = new THREE.Mesh(this.sph, this.outlineMat);
-    this.headOutline.scale.setScalar(DIM.headR + outT * 1.05);
-    this.headGroup.add(this.headBall, this.headOutline);
-    this.pickables.push(this.headBall);
+    const headInk = new THREE.MeshBasicMaterial({ color: 0x432f3c, side: THREE.BackSide });
+    this.headOutline = new THREE.Mesh(headGeo, headInk);
+    this.headOutline.scale.setScalar(DIM.headR * 1.022);
+    const hair = makeHair(DIM.headR, faceGradient);
+    this.headGroup.add(this.headBall, this.headOutline, hair);
+    this.pickables.push(this.headBall, hair);
+    const earGeo = makeEarGeometry();
+    const earMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: faceGradient });
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(earGeo, earMat);
+      ear.name = 'Ear';
+      ear.scale.set(side * DIM.headR, DIM.headR, DIM.headR);
+      ear.castShadow = true;
+      this.headGroup.add(ear);
+      this.pickables.push(ear);
+    }
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.019, 0.036, 8, 12);
-    this.eyeL = new THREE.Mesh(eyeGeo, this.inkMat);
-    this.eyeR = new THREE.Mesh(eyeGeo, this.inkMat);
-    this.eyeL.position.set(0.056, 0.015, DIM.headR * 0.95);
-    this.eyeR.position.set(-0.056, 0.015, DIM.headR * 0.95);
-    this.headGroup.add(this.eyeL, this.eyeR);
+    // wajah prosedural (mata, alis, mulut) sebagai kulit tekstur di depan kepala
+    this.face = new FaceView(DIM.headR, faceGradient);
+    this.headGroup.add(this.face.mesh);
 
     // 3. BAYANGAN KONTAK BULAT DI TANAH & CINCIN SELEKSI DRAG
     this.contactShadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32), this.shadowMat);
@@ -260,13 +274,10 @@ export class StickmanView {
     this.chestCap.quaternion.copy(P.torsoQ);
     this.chestOutCap.quaternion.copy(P.torsoQ);
 
-    // Kepala + kedipan mata deterministik setiap 3.2 detik dari jam simulasi
+    // Kepala + wajah (kedip, ekspresi & ucapan dihitung FaceRig di simulasi)
     this.headGroup.position.copy(P.headC);
     this.headGroup.quaternion.copy(P.headQ);
-    const blinkPhase = loco.time % 3.2;
-    const blinkScaleY = blinkPhase > 3.06 ? 0.12 : 1.0;
-    this.eyeL.scale.set(1, blinkScaleY, 0.55);
-    this.eyeR.scale.set(1, blinkScaleY, 0.55);
+    this.face.draw(rig.face.p, rig.face.version);
 
     // Bayangan kontak di tanah (mengecil saat melompat di udara)
     const airShrink = Math.max(0.55, 1 - loco.hopY * 2.2);
