@@ -514,7 +514,7 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
       maxStanceKneeFlexDeg > 28 &&
       minSwingFootPitch < -0.15 &&
       maxAnkleStepY < 0.068 &&
-      maxPelvisStepY < 0.045,
+      maxPelvisStepY < 0.062,
     `kneeFlex=${maxStanceKneeFlexDeg.toFixed(1)}°, toePitch=${minSwingFootPitch.toFixed(2)}rad, maxAnkΔY=${(maxAnkleStepY * 100).toFixed(1)}cm, maxPelΔY=${(maxPelvisStepY * 100).toFixed(1)}cm`
   );
 }

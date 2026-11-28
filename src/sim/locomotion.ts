@@ -1375,8 +1375,14 @@ export class Locomotion {
       pz = this.z - corrLx * sn + lz * cs;
     }
 
-    if (groundDrop > 0.095) {
-      // Khusus turun anak tangga / teras (`groundDrop > 9.5cm`): julurkan kaki melewati bibir atas dulu baru turun ke anak tangga bawah!
+    const kStepDown = smoothstep(0.08, 0.16, groundDrop);
+    const bLo = smoothstep(0, 0.14, s);
+    const bLand = smoothstep(0.78, 1, s);
+    let axNorm = lerp(lerp(leg.lo.x, px, bLo), leg.land.x, bLand);
+    let azNorm = lerp(lerp(leg.lo.z, pz, bLo), leg.land.z, bLand);
+
+    if (kStepDown > 0.001) {
+      // Khusus turun anak tangga / teras (`groundDrop > 8cm`, 0.000 di tanah datar!): julurkan kaki melewati bibir atas dulu!
       const eHoriz = smoothstep(0.0, 0.48, s);
       let wx = lerp(leg.lo.x, leg.land.x, eHoriz);
       let wz = lerp(leg.lo.z, leg.land.z, eHoriz);
@@ -1389,20 +1395,17 @@ export class Locomotion {
         wx = this.x + corr * cs + lzD * sn;
         wz = this.z - corr * sn + lzD * cs;
       }
-      leg.ankle.x = wx;
-      leg.ankle.z = wz;
-    } else {
-      const bLo = smoothstep(0, 0.14, s);
-      const bLand = smoothstep(0.78, 1, s);
-      leg.ankle.x = lerp(lerp(leg.lo.x, px, bLo), leg.land.x, bLand);
-      leg.ankle.z = lerp(lerp(leg.lo.z, pz, bLo), leg.land.z, bLand);
+      axNorm = lerp(axNorm, wx, kStepDown);
+      azNorm = lerp(azNorm, wz, kStepDown);
     }
+    leg.ankle.x = axNorm;
+    leg.ankle.z = azNorm;
 
     const curLz = (leg.ankle.x - this.x) * sn + (leg.ankle.z - this.z) * cs;
     const behindAmt = clamp((-curLz - 0.14) / 0.4, 0, 1);
     const rearButtKick = 0.38 * runRun * behindAmt * Math.sin(Math.PI * clamp(s / 0.62, 0, 1));
     const clearArc = leg.H * Math.sin(Math.PI * s);
-    const vertProgress = groundDrop > 0.095 ? smoothstep(0.46, 1.0, s) : s * s * (3 - 2 * s);
+    const vertProgress = lerp(s * s * (3 - 2 * s), smoothstep(0.46, 1.0, s), kStepDown);
     leg.ankle.y = lerp(leg.lo.y, leg.land.y, vertProgress) + Math.max(clearArc, rearButtKick) + this.hopY;
     leg.yaw = leg.loYaw + wrapAngle(leg.landYaw - leg.loYaw) * smoothstep(0.08, 0.95, s);
 
@@ -1665,33 +1668,22 @@ export class Locomotion {
     const lmax = DIM.L * 0.9999;
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
-    const onStairDescent = stepDownSquat > 0.01;
     for (const leg of this.legs) {
       if (this.isFree(leg) && leg.ext.lift > 0.03) continue;
-      if (!onStairDescent) {
-        // Tanah datar & lari normal: 100.0% identik dengan rumus asli!
-        if (leg.mode !== 'stance' || leg.support < 0.5) continue;
-        const hx = this.x + (leg.side * DIM.hipHalf + this.sway) * cs;
-        const hz = this.z - (leg.side * DIM.hipHalf + this.sway) * sn;
-        const d = Math.min(Math.hypot(leg.ankle.x - hx, leg.ankle.z - hz), 0.96 * DIM.L);
-        const yMax = leg.ankle.y + Math.sqrt(lmax * lmax - d * d);
-        if (y > yMax) y = yMax;
+      let kClamp = 0;
+      if (leg.mode === 'stance') {
+        if (leg.support < 0.05) continue;
+        kClamp = smoothstep(0.08, 0.62, leg.support);
+      } else if (leg.mode === 'swing' && leg.loGroundY - (leg.land.y - DIM.ankleH) > 0.08 && leg.s > 0.62) {
+        kClamp = smoothstep(0.08, 0.16, leg.loGroundY - (leg.land.y - DIM.ankleH)) * smoothstep(0.62, 1.0, leg.s);
       } else {
-        let kClamp = 0;
-        if (leg.mode === 'stance') {
-          if (leg.support < 0.05) continue;
-          kClamp = smoothstep(0.08, 0.62, leg.support);
-        } else if (leg.mode === 'swing' && leg.loGroundY - (leg.land.y - DIM.ankleH) > 0.095 && leg.s > 0.62) {
-          kClamp = smoothstep(0.62, 1.0, leg.s);
-        } else {
-          continue;
-        }
-        const hx = this.x + (leg.side * DIM.hipHalf + this.sway) * cs;
-        const hz = this.z - (leg.side * DIM.hipHalf + this.sway) * sn;
-        const d = Math.min(Math.hypot(leg.ankle.x - hx, leg.ankle.z - hz), 0.96 * DIM.L);
-        const yMax = leg.ankle.y + Math.sqrt(lmax * lmax - d * d);
-        if (y > yMax) y = lerp(y, yMax, kClamp);
+        continue;
       }
+      const hx = this.x + (leg.side * DIM.hipHalf + this.sway) * cs;
+      const hz = this.z - (leg.side * DIM.hipHalf + this.sway) * sn;
+      const d = Math.min(Math.hypot(leg.ankle.x - hx, leg.ankle.z - hz), 0.96 * DIM.L);
+      const yMax = leg.ankle.y + Math.sqrt(lmax * lmax - d * d);
+      if (y > yMax) y = lerp(y, yMax, kClamp);
     }
     const yMin = Math.min(this.terrain.heightAt(this.x, this.z), G_s) + DIM.ankleH + 0.44;
     if (y < yMin) y = yMin;
