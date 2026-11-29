@@ -339,10 +339,11 @@ export class Rig {
      * Tangan Kiri  (i=0) bergerak SAMA PERSIS dengan Kaki Kanan (opp=1: ankle[1].z).
      * (Bukan dari selisih footZ[0]-footZ[1] yang bias maju duluan saat kaki tumpu masih di belakang!) */
     const supDiff = clamp(L.legs[0].support - L.legs[1].support, -1, 1);
-    const gaitNod = L.state === 'moving' ? 0.018 * fwdGate * Math.sin(Math.PI * 4 * L.psi) : 0;
-    const hipRoll = 0.034 * supDiff * fwdGate;
+    const gaitNod = L.state === 'moving' ? lerp(0.016, 0.024, runB) * fwdGate * Math.sin(Math.PI * 4 * L.psi) : 0;
+    const hipRoll = lerp(0.038, 0.048, runB) * supDiff * fwdGate;
     const twistSignal = clamp(this.footZ[0] - this.footZ[1], -0.75, 0.75);
-    let twist = clamp(0.24 * twistSignal * fwdGate, -0.2, 0.2);
+    const turnTwistLead = clamp(L.turnRateS.value * 0.036, -0.13, 0.13) * fwdGate;
+    let twist = clamp(lerp(0.24, 0.3, runB) * twistSignal * fwdGate + turnTwistLead, -0.24, 0.24);
     let tPitch = L.leanF + L.climbLean.value + gaitNod - 0.35 * kick;
     const turnRoll = clamp(L.bankS.value + 0.08 * L.leanL, -0.28, 0.28);
     const tRoll = turnRoll + hipRoll - 1.5 * L.extSway;
@@ -419,12 +420,13 @@ export class Rig {
     // Sinkron tangan ↔ paha kaki berlawanan:
     //  - Paha paling depan ±0.11 siklus SEBELUM kaki mendarat (psi = 0), jadi tangan harus ikut maju lebih awal.
     //  - Spring kritis (ω0) menunda sinyal sebesar 2·atan(ω/ω0); target diberi fase-maju yang sama agar keluarannya pas.
-    const ARM_SWING_W = 28;
-    const ARM_FLEX_W = 24;
+    const ARM_SWING_W = 24;
+    const ARM_FLEX_W = 20;
     const wGait = TAU * L.gp.f;
-    const thighLead = lerp(0.11, 0.165, runB); // saat lari, paha mencapai depan lebih awal lagi
+    const thighLead = lerp(0.16, 0.19, runB);
     const swingLead = thighLead + Math.atan(wGait / ARM_SWING_W) / Math.PI;
-    const flexLead = thighLead + Math.atan(wGait / ARM_FLEX_W) / Math.PI;
+    // Saat jalan santai/normal (mocap), lengan bawah sedikit tertinggal alami seperti bandul ganda (~0.05 siklus)
+    const flexLead = thighLead - 0.05 * (1 - runB) + Math.atan(wGait / ARM_FLEX_W) / Math.PI;
     const phaseWave = Math.cos(TAU * (L.psi + swingLead));
     const flexPhaseWave = Math.cos(TAU * (L.psi + flexLead));
 
@@ -432,28 +434,39 @@ export class Rig {
       const side = i === 0 ? 1 : -1;
       const unitWave = -side * phaseWave; // [-1 .. +1], sefase dengan paha kaki berlawanan
       const flexWave = -side * flexPhaseWave;
-      const fwdAmp = lerp(0.46, 0.92, runB);
-      const backAmp = lerp(0.44, 1.32, runB);
+      // Jalan (mocap suit): ayunan pendulum panjang & rileks (+22° depan, -19.5° belakang setelah redaman pegas); Lari: kompak atletis (+42° / -50°)
+      const fwdAmp = lerp(0.43, 0.74, runB);
+      const backAmp = lerp(0.39, 0.88, runB);
       const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate;
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
-      const swingT = contraSignal - 0.12 * brakeArmBrace + 0.95 * tPitch;
+      const swingT = contraSignal - 0.12 * brakeArmBrace + lerp(0.22, 0.52, runB) * tPitch;
       const th = this.armSwing[i].update(swingT, ARM_SWING_W, dt);
 
-      const walkFlexTarget = armGate * (0.08 + 0.24 * Math.max(0, flexWave)) + 0.1 * pivotBalance;
-      // Saat lari: hanya tangan yang sedang di DEPAN (unitWave > 0) yang menekuk naik (~1.62 rad ≈ 93°);
-      // tangan yang sedang di BELAKANG (unitWave < 0) MEMBUKA lurus ke belakang (~0.26 rad ≈ 15°)!
-      const runFwdT = smoothstep(-0.15, 0.65, flexWave);
-      const runFlexTarget = armGate * lerp(0.26, 1.64, runFwdT);
-      const flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.04, 1.8);
+      // Jalan (mocap suit): lengan jatuh panjang & rileks (~7.5° hampir lurus di belakang → ~19.5° tekuk lembut di depan!)
+      const walkFlexTarget =
+        armGate * (0.13 + 0.21 * smoothstep(-0.6, 0.85, flexWave)) + 0.11 * (1 - armGate) + 0.08 * pivotBalance;
+      // Lari atletis ("cheek to hip-pocket"): kedua siku tetap menekuk kompak (~68° di belakang → ~93° di depan)
+      const runFwdT = smoothstep(-0.65, 0.75, flexWave);
+      const runFlexTarget = armGate * lerp(1.18, 1.62, runFwdT) + 0.16 * (1 - armGate);
+      const turnBalanceAbd = 0.055 * clamp(Math.abs(L.bankS.value) / 0.24, 0, 1);
+      const flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.08, 1.82);
       const flex = this.armFlex[i].update(flexTarget, ARM_FLEX_W, dt);
-      const abd = 0.08 + 0.02 * armGate + 0.045 * runB * armGate + 0.06 * pivotBalance + 0.11 * strafeOut + 0.2 * brakeArmBrace;
+      const abd =
+        0.092 +
+        0.024 * armGate +
+        0.045 * runB * armGate +
+        turnBalanceAbd +
+        0.06 * pivotBalance +
+        0.11 * strafeOut +
+        0.2 * brakeArmBrace;
       P.elbowFlex[i] = flex;
 
       rootT.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);
       const up = this.tA.set(side * Math.sin(abd), -Math.cos(abd), 0).applyAxisAngle(AX, -th);
       const fore = this.tB.copy(up).applyAxisAngle(AX, -flex);
-      fore.x -= side * 0.04 * smoothstep(0.15, 1.1, flex);
+      const inwardTuck = lerp(0.04, 0.11, runB) * smoothstep(0.15, 1.25, flex) * smoothstep(-0.3, 0.7, unitWave);
+      fore.x -= side * inwardTuck;
       fore.normalize();
       const elbowA = up.clone().multiplyScalar(DIM.upperArm).add(rootT);
       const handA = fore.clone().multiplyScalar(DIM.foreArm).add(elbowA);
@@ -524,9 +537,10 @@ export class Rig {
       P.hand[i].copy(handT).applyQuaternion(R).add(pelvis);
     }
 
-    /* ═════════ KEPALA SELARAS GARIS PUNGGUNG SAAT SPRINT ═════════ */
-    const yawAhead = clamp(L.yawRate * 0.05, -0.28, 0.28);
-    const headPitchComp = lerp(-0.94, -0.82, runB);
+    /* ═════════ KEPALA SELARAS GARIS PUNGGUNG + ANTISIPASI PANDANGAN SAAT MANUVER BELOK ═════════ */
+    const turnGazeRate = 0.7 * L.turnRateS.value + 0.3 * L.yawRate;
+    const yawAhead = clamp(turnGazeRate * 0.065, -0.32, 0.32);
+    const headPitchComp = lerp(-0.94, -0.84, runB);
     this.te.set(headPitchComp * tPitch - this.face.p.pitch * deg, -0.96 * twist + yawAhead, 0.92 * tRoll + this.face.p.roll * deg, 'YXZ');
     const qRel = this.tq.setFromEuler(this.te);
     const qHeadAuto = R.clone().multiply(qRel);

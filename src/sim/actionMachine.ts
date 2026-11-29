@@ -963,6 +963,7 @@ export class ActionMachine {
     this.loco.heading = this.airHeading;
     this.loco.groundS.reset(floorY);
     this.loco.pelvisY = this.curWorldPose.pelvis.y;
+    this.loco.pelvisYS.reset(this.loco.pelvisY);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
   }
 
@@ -1015,18 +1016,22 @@ export class ActionMachine {
       const isLead = i === this.leadLegIdx;
 
       // Offset maju-mundur & angkatan kaki:
-      // - Saat berdiri: kedua kaki kompak sedikit tertekuk ke belakang di bawah panggul, lalu maju sedikit saat siap mendarat.
-      // - Saat berlari: kaki depan (lead) mengangkat lutut maju (+0.26m), kaki belakang (trail) tertinggal (-0.28m),
-      //   lalu saat mendekati lantai kaki depan menjulur menjemput langkah pendaratan!
+      // - Saat lompat aktif (`isJumpAir`) sambil lari: kaki depan mengangkat lutut maju (+0.26m), kaki belakang tertinggal (-0.28m).
+      // - Saat turun/jatuh dari tepi platform (`!isJumpAir`): kaki menjemput lantai secara rileks di bawah panggul (+0.13m / -0.14m,
+      //   TANPA menendang ke depan-atas di udara!).
       const standZ = (isLead ? 0.04 : -0.05) + 0.06 * nearGroundReach - 0.07 * apexCurve;
+      const leapFwd = this.isJumpAir ? 0.26 : 0.13;
+      const leapBack = this.isJumpAir ? -0.28 : -0.14;
       const strideZ = isLead
-        ? lerp(0.26, 0.22, nearGroundReach)
-        : lerp(-0.28, -0.1, nearGroundReach);
+        ? lerp(leapFwd, 0.16, nearGroundReach)
+        : lerp(leapBack, -0.08, nearGroundReach);
       const pedalZ = highFall * 0.1 * Math.sin(TAU * this.airPhase + (isLead ? 0 : Math.PI));
       const zOff = lerp(standZ, strideZ, runBlend) + pedalZ;
 
-      const standLift = (0.06 * apexCurve + (isLead ? 0.02 : 0)) * (1 - nearGroundReach);
-      const strideLift = (isLead ? 0.13 * (1 - 0.75 * nearGroundReach) : 0.09 * (1 - 0.5 * nearGroundReach));
+      const standLift = (0.05 * apexCurve + (isLead ? 0.02 : 0)) * (1 - nearGroundReach);
+      const baseLeadLift = this.isJumpAir ? 0.13 : 0.025;
+      const baseTrailLift = this.isJumpAir ? 0.09 : 0.035;
+      const strideLift = isLead ? baseLeadLift * (1 - 0.75 * nearGroundReach) : baseTrailLift * (1 - 0.5 * nearGroundReach);
       const footY = this.airY + DIM.ankleH + lerp(standLift, strideLift, runBlend);
 
       _target
@@ -1277,6 +1282,7 @@ export class ActionMachine {
       this.loco.heading = h;
       this.loco.groundS.reset(gY);
       this.loco.pelvisY = this.curWorldPose.pelvis.y;
+      this.loco.pelvisYS.reset(this.loco.pelvisY);
       writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
       if (u >= 1) {
@@ -1477,6 +1483,7 @@ export class ActionMachine {
     this.loco.heading = h;
     this.loco.groundS.reset(gY);
     this.loco.pelvisY = this.curWorldPose.pelvis.y;
+    this.loco.pelvisYS.reset(this.loco.pelvisY);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
     if (this.rollTheta >= TAU) {
@@ -1542,6 +1549,7 @@ export class ActionMachine {
     this.loco.z = this.curWorldPose.pelvis.z;
     this.loco.groundS.reset(this.curWorldPose.groundY);
     this.loco.pelvisY = this.curWorldPose.pelvis.y;
+    this.loco.pelvisYS.reset(this.loco.pelvisY);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
     if (done) {
@@ -1565,5 +1573,6 @@ export class ActionMachine {
     this.loco.z = wp.pelvis.z;
     this.loco.groundS.reset(wp.groundY);
     this.loco.pelvisY = wp.pelvis.y;
+    this.loco.pelvisYS.reset(this.loco.pelvisY);
   }
 }

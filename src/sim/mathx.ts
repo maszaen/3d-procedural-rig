@@ -102,9 +102,17 @@ export function solveTwoBone(
     _u.set(0, -1, 0);
     d = 1e-6;
   } else _u.multiplyScalar(1 / d);
-  const dMax = (l1 + l2) * 0.99995;
+  const L = l1 + l2;
   const dMin = Math.abs(l1 - l2) + 0.02;
-  d = clamp(d, dMin, dMax);
+  const dSoft = L * 0.966;
+  const dLim = L * 0.9958;
+  if (d < dMin) {
+    d = dMin;
+  } else if (d > dSoft) {
+    // Saturasi Soft-IK C∞: menjaga turunan kontinu & mencegah sentakan lutut/siku patah 1-tick saat tungkai memanjang lurus!
+    const span = dLim - dSoft;
+    d = dSoft + span * (1 - Math.exp(-(d - dSoft) / span));
+  }
   const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
   const sinA = Math.sqrt(1 - cosA * cosA);
   // komponen pole yang tegak lurus terhadap garis akar→target
