@@ -1406,8 +1406,8 @@ export class ActionMachine {
     rebuildDerivedJoints(W);
 
     // Hitung titik terendah EKSAK dari mesh 3D kapsul punggung/bahu/panggul (ellipsoid terorientasi + outline tinta):
-    // Bobot = 1.0 penuh sepanjang uRoll = 0.30..0.82 (mencakup bahu 180°, punggung tengah 240°, punggung rata 270°, hingga pinggul 295°)!
-    const groundContactWeight = smoothstep(0.16, 0.3, uRoll) * (1 - smoothstep(0.82, 0.95, uRoll));
+    // Bobot = 1.0 penuh sepanjang uRoll = 0.28..0.87 (mencakup bahu 180°, punggung tengah 240°, punggung rata 270°, hingga pinggul 312°)!
+    const groundContactWeight = smoothstep(0.16, 0.28, uRoll) * (1 - smoothstep(0.87, 0.96, uRoll));
     if (groundContactWeight > 0.005) {
       const ly = localLeftY;
       const uy = _localUp.y;

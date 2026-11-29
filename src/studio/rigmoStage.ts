@@ -25,6 +25,8 @@ import {
 } from './cameraEntity';
 import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
+import { JointLabStore } from './jointLab/jointLabCases';
+import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
 import type { RigmoSession } from './rigmoSession';
 import {
@@ -133,6 +135,8 @@ interface StageActorSlot {
 
 export class RigmoStage {
   readonly camManager: SceneCameraManager3D;
+  readonly jointLabStore: JointLabStore;
+  readonly jointLabStage: JointLabStage3D;
   lastEvaluatedShot: EvaluatedCameraPose | null = null;
   /** Bila aktif (`Rendered` shading sphere di header viewport), PostFX DoF juga dipratinjau penuh. */
   previewPostFxInFree = false;
@@ -144,7 +148,7 @@ export class RigmoStage {
   private prevSoundFrame = -1;
   private prevMapHash = '';
   private prevProjectId = '';
-  private prevStudioMode: 'animate' | 'playtest' = 'animate';
+  private prevStudioMode: 'animate' | 'playtest' | 'jointlab' = 'animate';
 
   private activeGizmoDrag: {
     axis: GizmoAxis;
@@ -165,6 +169,8 @@ export class RigmoStage {
     readonly session: RigmoSession
   ) {
     this.camManager = new SceneCameraManager3D(engine.scene);
+    this.jointLabStore = new JointLabStore();
+    this.jointLabStage = new JointLabStage3D(engine, this.jointLabStore);
     session.actorLocator = this.locateActor;
 
     session.onExitViewfinderToFree = (stepBack) => {
@@ -175,18 +181,61 @@ export class RigmoStage {
       this.clearStageActors();
       this.engine.loadMapSpec(file.map);
       this.prevMapHash = JSON.stringify(file.map);
-      this.restoreWorkCameraFromProject();
+      if (this.session.studioMode === 'playtest') {
+        const sp = file.map.spawn;
+        this.engine.cam.freeOrbitPivot = null;
+        if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
+          this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+          if (this.engine.settings.follow) {
+            this.engine.applyCameraPreset(
+              this.engine.settings.cameraPreset,
+              (sp.headingDeg * Math.PI) / 180 + Math.PI
+            );
+          }
+        }
+        this.engine.schedulePersist();
+      } else if (this.session.studioMode === 'jointlab') {
+        this.jointLabStage.focusCameraOnCharacterNow();
+      } else {
+        this.restoreWorkCameraFromProject();
+      }
       this.camManager.invalidatePaths();
     };
+
+    if (session.studioMode === 'jointlab' && session.file.map.base !== 'arena') {
+      const prevTheme = session.file.map.theme;
+      session.loadBuiltinPack('arena');
+      if (session.file.map.theme !== prevTheme) {
+        session.setMapTheme(prevTheme);
+      }
+    }
 
     this.engine.loadMapSpec(session.file.map);
     this.prevMapHash = JSON.stringify(session.file.map);
     this.prevProjectId = session.project.id;
-    this.restoreWorkCameraFromProject();
+    this.prevStudioMode = session.studioMode;
+    if (session.studioMode === 'playtest') {
+      this.engine.cam.freeOrbitPivot = null;
+      if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
+        const sp = session.file.map.spawn;
+        this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+        if (this.engine.settings.follow) {
+          this.engine.applyCameraPreset(
+            this.engine.settings.cameraPreset,
+            (sp.headingDeg * Math.PI) / 180 + Math.PI
+          );
+        }
+      }
+    } else if (session.studioMode === 'jointlab') {
+      this.jointLabStage.setVisible(session.showOverlays);
+      this.jointLabStage.focusCameraOnCharacterNow();
+    } else {
+      this.restoreWorkCameraFromProject();
+    }
 
     engine.timeline = {
       beforeFrame: (now) => this.beforeFrame(now),
-      drivesActor: () => this.session.studioMode === 'animate',
+      drivesActor: () => this.session.studioMode !== 'playtest',
       afterPose: () => this.afterPose(),
       beforeCamera: () => this.beforeCamera(),
       resolveRenderCamera: (dt, vpAspect) => this.resolveRenderCamera(dt, vpAspect),
@@ -205,15 +254,18 @@ export class RigmoStage {
     this.prevStudioMode = 'playtest';
     this.engine.director.cancel();
     this.engine.world.targetMarker.visible = false;
-    const sp = this.session.file.map.spawn;
     this.engine.cam.freeOrbitPivot = null;
-    this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-    if (this.engine.settings.follow) {
-      this.engine.applyCameraPreset(
-        this.engine.settings.cameraPreset,
-        (sp.headingDeg * Math.PI) / 180 + Math.PI
-      );
+    if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
+      const sp = this.session.file.map.spawn;
+      this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+      if (this.engine.settings.follow) {
+        this.engine.applyCameraPreset(
+          this.engine.settings.cameraPreset,
+          (sp.headingDeg * Math.PI) / 180 + Math.PI
+        );
+      }
     }
+    this.engine.schedulePersist();
     this.engine.requestMouseLook();
   }
 
@@ -678,27 +730,40 @@ export class RigmoStage {
     }
 
     const targetAspect =
-      this.session.viewMode === 'viewfinder' ? this.session.project.cinematography.aspect : 'window';
+      this.session.studioMode === 'animate' && this.session.viewMode === 'viewfinder'
+        ? this.session.project.cinematography.aspect
+        : 'window';
     if (this.engine.settings.aspect !== targetAspect) {
       this.engine.set({ aspect: targetAspect, letterbox: true });
     }
 
-    // Transisi bersih saat berpindah antara Object/Camera Mode <-> Live Sandbox Playtest Mode
+    // Transisi bersih saat berpindah antara Object/Camera Mode <-> Live Sandbox Playtest Mode <-> Joint Lab
     if (this.session.studioMode !== this.prevStudioMode) {
+      const prev = this.prevStudioMode;
       this.prevStudioMode = this.session.studioMode;
       this.engine.director.cancel();
       this.engine.world.targetMarker.visible = false;
+      if (prev === 'jointlab') {
+        this.jointLabStage.setVisible(false);
+      }
       if (this.session.studioMode === 'playtest') {
-        const sp = this.session.file.map.spawn;
         this.engine.cam.freeOrbitPivot = null;
-        this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-        if (this.engine.settings.follow) {
-          this.engine.applyCameraPreset(
-            this.engine.settings.cameraPreset,
-            (sp.headingDeg * Math.PI) / 180 + Math.PI
-          );
+        if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
+          const sp = this.session.file.map.spawn;
+          this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+          if (this.engine.settings.follow) {
+            this.engine.applyCameraPreset(
+              this.engine.settings.cameraPreset,
+              (sp.headingDeg * Math.PI) / 180 + Math.PI
+            );
+          }
         }
+        this.engine.schedulePersist();
         this.engine.requestMouseLook();
+      } else if (this.session.studioMode === 'jointlab') {
+        this.engine.exitMouseLook();
+        this.jointLabStage.setVisible(this.session.showOverlays);
+        this.jointLabStage.focusCameraOnCharacterNow();
       } else {
         this.engine.exitMouseLook();
         this.restoreWorkCameraFromProject();
@@ -706,19 +771,27 @@ export class RigmoStage {
     }
 
     if (this.session.studioMode === 'playtest') {
+      this.jointLabStage.setVisible(false);
       this.engine.cam.freeOrbitPivot = null;
       this.engine.view.group.visible = true;
       for (const s of this.slots.values()) s.view.group.visible = false;
       return;
     }
 
-    // Di mode Studio, Spectator MURNI berporos di mata kamera user sendiri (`follow = false`, `freeOrbitPivot = null`)!
+    // Di mode Studio & Joint Lab, Spectator MURNI berporos di mata kamera user sendiri (`follow = false`, `freeOrbitPivot = null`)!
     this.engine.cam.freeOrbitPivot = null;
     if (this.engine.cam.follow) {
       this.engine.cam.setFollow(false);
       this.engine.settings.follow = false;
     }
 
+    if (this.session.studioMode === 'jointlab') {
+      for (const s of this.slots.values()) s.view.group.visible = false;
+      this.jointLabStage.update(now, this.session.showOverlays);
+      return;
+    }
+
+    this.jointLabStage.setVisible(false);
     this.engine.view.group.visible = false;
 
     this.session.tick(now);
@@ -757,6 +830,18 @@ export class RigmoStage {
     if (this.session.studioMode === 'playtest') {
       this.camManager.helperGroup.visible = false;
       return null;
+    }
+
+    if (this.session.studioMode === 'jointlab') {
+      this.camManager.helperGroup.visible = false;
+      return {
+        mainCamera: this.engine.cam.camera,
+        pipCamera: null,
+        dofFocus: 10,
+        dofAperture: 0,
+        motionBlur: 0,
+        exposure: 0.1,
+      };
     }
 
     const cin = this.session.project.cinematography;
@@ -810,6 +895,16 @@ export class RigmoStage {
 
   private onPointerDown(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean {
     if (this.session.studioMode === 'playtest') return false;
+
+    if (this.session.studioMode === 'jointlab') {
+      if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
+        if (this.jointLabStore.cameraMode !== 'free') {
+          this.jointLabStore.setCameraMode('free');
+        }
+        return false;
+      }
+      return true;
+    }
 
     const isOrbitBtn = e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey);
     if (this.session.viewMode === 'viewfinder' && isOrbitBtn) {
@@ -900,6 +995,10 @@ export class RigmoStage {
   }
 
   private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
+    if (this.session.studioMode === 'jointlab') {
+      return false;
+    }
+
     if (this.lockedViewDrag !== 'none') {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
@@ -963,6 +1062,9 @@ export class RigmoStage {
   }
 
   private onPointerUp(_e: PointerEvent): boolean {
+    if (this.session.studioMode === 'jointlab') {
+      return false;
+    }
     if (this.lockedViewDrag !== 'none') {
       this.lockedViewDrag = 'none';
       return true;
@@ -976,6 +1078,9 @@ export class RigmoStage {
 
   private onWheel(delta: number): boolean {
     if (this.session.studioMode === 'playtest') return false;
+    if (this.session.studioMode === 'jointlab') {
+      return this.jointLabStage.onWheel(delta);
+    }
 
     // Di dalam Camera Viewfinder (0) saat Lock Camera to View = ON: scroll maju-mundur (dolly) kamera sepanjang arah bidiknya
     if (this.session.viewMode === 'viewfinder' && this.session.lockCameraToView) {
@@ -1003,6 +1108,7 @@ export class RigmoStage {
 
   dispose() {
     this.clearStageActors();
+    this.jointLabStage.dispose();
     this.camManager.dispose(this.engine.scene);
     if (this.engine.timeline) this.engine.timeline = null;
   }

@@ -125,6 +125,46 @@ export interface CollideResult {
   topY?: number;
 }
 
+export interface SurfaceProbe {
+  y: number;
+  kind: 'ground' | 'box' | 'ramp' | 'dome';
+  isSmooth: boolean;
+  tag?: PrimBase['tag'];
+}
+
+export interface StepEdgeInfo {
+  /** Jarak horizontal sepanjang vektor gerak dari titik asal scan ke bibir vertikal platform/anak tangga */
+  dist: number;
+  beforeY: number;
+  afterY: number;
+  deltaY: number;
+  /** Panjang pijakan datar sesudah melewati bibir ini (mis. ~0.30m pada anak tangga vs >= 1.8m pada teras panjang) */
+  treadLen: number;
+}
+
+export interface PathScanResult {
+  hereY: number;
+  hereSmooth: boolean;
+  /** True bila jalur di depan adalah tanjakan/turunan mulus kontinu (`prosotan`/`ramp`/`dome`) tanpa undakan kotak */
+  isSmoothSlope: boolean;
+  /** True HANYA bila terdapat deretan >= 2 anak tangga sempit (< 0.52m) berturut-turut; FALSE pada teras/platform panjang! */
+  isStaircase: boolean;
+  edgeCount: number;
+  firstEdge: StepEdgeInfo;
+  secondEdge: StepEdgeInfo;
+}
+
+const emptyEdge = (): StepEdgeInfo => ({ dist: Infinity, beforeY: 0, afterY: 0, deltaY: 0, treadLen: 0 });
+export const createPathScanResult = (): PathScanResult => ({
+  hereY: 0,
+  hereSmooth: false,
+  isSmoothSlope: false,
+  isStaircase: false,
+  edgeCount: 0,
+  firstEdge: emptyEdge(),
+  secondEdge: emptyEdge(),
+});
+
 export class Terrain {
   prims: Prim[] = [];
   solids: Solid[] = [];
@@ -515,5 +555,153 @@ export class Terrain {
       if (h > best) best = h;
     }
     return best;
+  }
+
+  /** Probe tipe permukaan pemenang di `(x, z)` (membedakan prosotan mulus `ramp`/`dome` vs kotak platform/tangga `box`). */
+  probeSurface(
+    x: number,
+    z: number,
+    refY = this.refY,
+    out: SurfaceProbe = { y: 0, kind: 'ground', isSmooth: false }
+  ): SurfaceProbe {
+    let best = 0;
+    let winner: Prim | null = null;
+    for (let i = 0; i < this.prims.length; i++) {
+      const p = this.prims[i];
+      const h = this.primHeight(p, x, z, refY);
+      if (h > best) {
+        best = h;
+        winner = p;
+      }
+    }
+    out.y = best;
+    if (!winner || best <= 1e-4) {
+      out.kind = 'ground';
+      out.isSmooth = false;
+      out.tag = undefined;
+    } else {
+      out.kind = winner.kind;
+      out.isSmooth = winner.kind === 'ramp' || winner.kind === 'dome';
+      out.tag = winner.tag;
+    }
+    return out;
+  }
+
+  private _probeTmp: SurfaceProbe = { y: 0, kind: 'ground', isSmooth: false };
+
+  /**
+   * Pemindai prediktif geometri platform & tanjakan di depan karakter (`0 .. maxDist`, bebas alokasi GC):
+   *  - Mengenali prosotan mulus (`isSmoothSlope`) agar langkah & kecepatan 100% alami tanpa diperkecil.
+   *  - Mengukur posisi eksak bibir platform/anak tangga (`dist` presisi ~0.5cm), beda tinggi (`deltaY`),
+   *    dan panjang bidang setelah bibir (`treadLen`) sehingga platform panjang (`2.2m`) dibedakan tegas dari tangga sempit (`0.30m`)!
+   */
+  scanPathAhead(
+    ox: number,
+    oz: number,
+    dx: number,
+    dz: number,
+    refY = this.refY,
+    maxDist = 1.85,
+    maxClimb = 0.55,
+    out: PathScanResult = createPathScanResult()
+  ): PathScanResult {
+    const p0 = this.probeSurface(ox, oz, refY, this._probeTmp);
+    out.hereY = p0.y;
+    out.hereSmooth = p0.isSmooth;
+    const startTagStair = p0.tag === 'stair';
+    out.edgeCount = 0;
+    out.isSmoothSlope = false;
+    out.isStaircase = false;
+    out.firstEdge.dist = Infinity;
+    out.firstEdge.deltaY = 0;
+    out.firstEdge.treadLen = 0;
+    out.secondEdge.dist = Infinity;
+    out.secondEdge.deltaY = 0;
+    out.secondEdge.treadLen = 0;
+
+    const STEP = 0.045;
+    let prevS = 0;
+    let prevY = p0.y;
+    let prevSmooth = p0.isSmooth;
+    let prevTag = p0.tag;
+    let sawSmoothSlope = p0.kind === 'ramp';
+    let stairTaggedEdges = startTagStair ? 1 : 0;
+    let lastEdgeDist = 0;
+
+    for (let s = STEP; s <= maxDist + 1e-4; s += STEP) {
+      const px = ox + dx * s;
+      const pz = oz + dz * s;
+      const pr = this.probeSurface(px, pz, prevY + 0.3, this._probeTmp);
+      let curY = pr.y;
+      let curSmooth = pr.isSmooth;
+      let curTag = pr.tag;
+      // Abaikan atap dinding tinggi yang bukan undakan yang bisa dinaiki
+      if (curY - prevY > maxClimb + 0.08) {
+        curY = prevY;
+        curSmooth = prevSmooth;
+        curTag = prevTag;
+      }
+
+      if (pr.kind === 'ramp') sawSmoothSlope = true;
+      const dy = curY - prevY;
+      // Undakan diskrit nyata: lonjakan tinggi > 4.8cm pada batas permukaan non-ramp (atau keluar/masuk ujung prosotan curam)
+      const isDiscreteEdge = Math.abs(dy) > 0.048 && !(prevSmooth && curSmooth);
+      if (isDiscreteEdge) {
+        // Perhalus jarak bibir `edgeS` hingga presisi ~0.5cm dengan 3 langkah bagi-dua
+        let lo = prevS;
+        let hi = s;
+        for (let b = 0; b < 3; b++) {
+          const mid = 0.5 * (lo + hi);
+          const mh = this.heightAt(ox + dx * mid, oz + dz * mid, prevY + 0.3);
+          const effMh = mh - prevY > maxClimb + 0.08 ? prevY : mh;
+          if (Math.abs(effMh - prevY) < Math.abs(effMh - curY)) lo = mid;
+          else hi = mid;
+        }
+        const edgeS = 0.5 * (lo + hi);
+        if (out.edgeCount === 1) {
+          out.firstEdge.treadLen = Math.max(0, edgeS - lastEdgeDist);
+        } else if (out.edgeCount === 2) {
+          out.secondEdge.treadLen = Math.max(0, edgeS - lastEdgeDist);
+        }
+        if (out.edgeCount === 0) {
+          out.firstEdge.dist = edgeS;
+          out.firstEdge.beforeY = prevY;
+          out.firstEdge.afterY = curY;
+          out.firstEdge.deltaY = dy;
+          out.firstEdge.treadLen = maxDist - edgeS;
+        } else if (out.edgeCount === 1) {
+          out.secondEdge.dist = edgeS;
+          out.secondEdge.beforeY = prevY;
+          out.secondEdge.afterY = curY;
+          out.secondEdge.deltaY = dy;
+          out.secondEdge.treadLen = maxDist - edgeS;
+        }
+        if (prevTag === 'stair' || curTag === 'stair') stairTaggedEdges++;
+        lastEdgeDist = edgeS;
+        out.edgeCount++;
+        if (out.edgeCount >= 3) break;
+      }
+
+      prevS = s;
+      prevY = curY;
+      prevSmooth = curSmooth;
+      prevTag = curTag;
+    }
+
+    if (out.edgeCount === 0 && (sawSmoothSlope || Math.abs(prevY - p0.y) > 0.04)) {
+      out.isSmoothSlope = true;
+    }
+    if (out.edgeCount >= 1) {
+      const e1 = out.firstEdge;
+      const e2 = out.secondEdge;
+      const multiNarrowSteps =
+        out.edgeCount >= 2 &&
+        e1.treadLen < 0.52 &&
+        e1.deltaY * e2.deltaY > 0 &&
+        Math.abs(e1.deltaY) <= maxClimb &&
+        Math.abs(e2.deltaY) <= maxClimb;
+      out.isStaircase = multiNarrowSteps || (stairTaggedEdges > 0 && e1.treadLen < 0.52 && Math.abs(e1.deltaY) <= maxClimb);
+    }
+    return out;
   }
 }

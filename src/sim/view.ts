@@ -19,6 +19,7 @@ import { FaceView } from './faceView';
 import { makeHeadTexture } from './headTexture';
 import { makeHair } from './hair';
 import { makeEarGeometry, shapeHead } from './headShape';
+import type { WorldPose } from './worldPose';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const INK_HEX = 0x101218;
@@ -317,6 +318,76 @@ export class StickmanView {
       this.elbows[i].position.copy(P.elbow[i]);
       this.hands[i].position.copy(P.hand[i]);
       this.handOutlines[i].position.copy(P.hand[i]);
+    }
+  }
+
+  /**
+   * Render langsung dari `WorldPose` ter-interpolasi (`alpha = acc / FIXED_DT` di antara dua tick 120Hz)
+   * tanpa memutasi state simulasi `loco` / `rig` sedikit pun → 100% bebas judder di layar 60Hz/75Hz/144Hz/165Hz!
+   */
+  applyWorldPose(wp: WorldPose, rig: Rig, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
+    this.group.position.set(0, 0, 0);
+    this.group.rotation.y = 0;
+
+    const R = DIM.limbR;
+    const footR = R * 0.95;
+    const tLen = DIM.torsoLen;
+    const rT = DIM.torsoR;
+    const oT = 0.018;
+
+    this.mid.addVectors(wp.pelvis, wp.neckBase).multiplyScalar(0.5);
+    for (const [m, pad, zs, xs] of [
+      [this.torsoCyl, 0, DIM.torsoDepth, DIM.torsoWidth],
+      [this.torsoOutCyl, 0.01, (rT * DIM.torsoDepth + oT) / (rT + oT), (rT * DIM.torsoWidth + oT) / (rT + oT)],
+    ] as const) {
+      m.position.copy(this.mid);
+      m.quaternion.copy(wp.torsoQ);
+      m.scale.set(xs, tLen + pad, zs);
+    }
+    this.pelvisCap.position.copy(wp.pelvis);
+    this.pelvisOutCap.position.copy(wp.pelvis);
+    this.pelvisCap.quaternion.copy(wp.torsoQ);
+    this.pelvisOutCap.quaternion.copy(wp.torsoQ);
+    this.chestCap.position.copy(wp.neckBase);
+    this.chestOutCap.position.copy(wp.neckBase);
+    this.chestCap.quaternion.copy(wp.torsoQ);
+    this.chestOutCap.quaternion.copy(wp.torsoQ);
+
+    this.headGroup.position.copy(wp.headC);
+    this.headGroup.quaternion.copy(wp.headQ);
+    this.face.draw(rig.face.p, rig.face.version);
+
+    const airHeight = Math.max(0, wp.pelvis.y - (wp.groundY + DIM.ankleH + DIM.L * 0.5));
+    const airShrink = Math.max(0.32, 1 - Math.max(0, airHeight - 0.45) * 0.28);
+    this.contactShadow.position.set(wp.pelvis.x, wp.groundY + 0.006, wp.pelvis.z);
+    this.contactShadow.scale.setScalar(airShrink);
+    this.shadowMat.opacity = Math.max(0.05, 0.22 * airShrink);
+
+    this.selectRing.position.set(wp.pelvis.x, wp.groundY + 0.012, wp.pelvis.z);
+    this.selectRingMat.opacity = interactionState === 'drag' ? 0.9 : interactionState === 'hover' ? 0.45 : 0;
+
+    for (let i = 0; i < 2; i++) {
+      this.setSeg(this.thigh[i], wp.hip[i], wp.knee[i], R * 1.05);
+      this.setSeg(this.shin[i], wp.knee[i], wp.ankle[i], R);
+      this.setSeg(this.ankleDrop[i], wp.ankle[i], wp.soleAnkle[i], footR);
+      this.setSeg(this.foot[i], wp.soleHeel[i], wp.soleToe[i], footR);
+
+      this.hips[i].position.copy(wp.hip[i]);
+      this.knees[i].position.copy(wp.knee[i]);
+      this.ankles[i].position.copy(wp.ankle[i]);
+      this.heels[i].position.copy(wp.soleHeel[i]);
+      this.toes[i].position.copy(wp.soleToe[i]);
+
+      const yk = wp.yoke[i];
+      for (let k = 0; k < yk.length - 1; k++) this.setSeg(this.yokeRods[i][k], yk[k], yk[k + 1], R * 0.95);
+      for (let k = 0; k < yk.length; k++) this.yokeBalls[i][k].position.copy(yk[k]);
+      const armStart = yk[yk.length - 1];
+      this.setSeg(this.upper[i], armStart, wp.elbow[i], R * 0.95);
+      this.setSeg(this.fore[i], wp.elbow[i], wp.hand[i], R * 0.9);
+      this.shoulders[i].position.copy(armStart);
+      this.elbows[i].position.copy(wp.elbow[i]);
+      this.hands[i].position.copy(wp.hand[i]);
+      this.handOutlines[i].position.copy(wp.hand[i]);
     }
   }
 }

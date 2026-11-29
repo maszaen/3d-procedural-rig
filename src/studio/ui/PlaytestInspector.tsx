@@ -25,6 +25,7 @@ import {
 } from './BlenderWidgets';
 
 type PlaytestTab = 'physics' | 'camera' | 'world';
+const PLAYTEST_UI_KEY = 'rigmo.max.playtestUi.v1';
 
 const FIXED_PRESETS: Array<{ id: Exclude<CameraPresetId, 'tps'>; label: string }> = [
   { id: 'moba', label: 'MOBA 35mm' },
@@ -42,9 +43,25 @@ export function PlaytestInspector({
   session: RigmoSession;
   widthPx: number;
 }) {
-  const [tab, setTab] = useState<PlaytestTab>('camera');
+  const [tab, setTab] = useState<PlaytestTab>(() => {
+    try {
+      const saved = localStorage.getItem(PLAYTEST_UI_KEY);
+      if (saved === 'physics' || saved === 'camera' || saved === 'world') return saved;
+    } catch {
+      // Abaikan
+    }
+    return 'camera';
+  });
   const [settings, setSettings] = useState<Settings>(() => engine.getSettings());
   const [tel, setTel] = useState<Telemetry>(() => engine.getTelemetry());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAYTEST_UI_KEY, tab);
+    } catch {
+      // Abaikan
+    }
+  }, [tab]);
 
   useEffect(() => {
     setSettings(engine.getSettings());
@@ -498,7 +515,10 @@ export function PlaytestInspector({
                   <BlenderCheck
                     label="Roaming Arena NPCs"
                     checked={settings.arenaNpcs}
-                    onChange={(v) => upd({ arenaNpcs: v })}
+                    onChange={(v) => {
+                      session.setMapFlags({ arenaNpcs: v });
+                      upd({ arenaNpcs: v });
+                    }}
                   />
                 )}
               </BlenderSection>

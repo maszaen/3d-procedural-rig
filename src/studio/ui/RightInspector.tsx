@@ -55,7 +55,15 @@ export function RightInspector({
   activeTab: InspectorTab;
   setActiveTab: (t: InspectorTab) => void;
 }) {
-  const [outlinerHeight, setOutlinerHeight] = useState(228);
+  const [outlinerHeight, setOutlinerHeight] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem('rigmo.max.outlinerH.v1'));
+      if (Number.isFinite(v) && v >= 110 && v <= 520) return v;
+    } catch {
+      // Abaikan
+    }
+    return 228;
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [outlinerSceneRootOpen, setOutlinerSceneRootOpen] = useState(true);
   const [outlinerCamsOpen, setOutlinerCamsOpen] = useState(true);
@@ -324,7 +332,13 @@ export function RightInspector({
           const el = e.currentTarget;
           el.setPointerCapture(e.pointerId);
           const onMove = (ev: PointerEvent) => {
-            setOutlinerHeight(Math.max(110, Math.min(440, startH + (ev.clientY - startY))));
+            const nh = Math.max(110, Math.min(440, startH + (ev.clientY - startY)));
+            setOutlinerHeight(nh);
+            try {
+              localStorage.setItem('rigmo.max.outlinerH.v1', String(nh));
+            } catch {
+              // Abaikan
+            }
           };
           const onUp = (ev: PointerEvent) => {
             if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);

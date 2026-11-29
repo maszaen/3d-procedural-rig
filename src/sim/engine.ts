@@ -33,11 +33,28 @@ import { ActionMachine, type ActionState, type LandingVariant } from './actionMa
 import type { ActionConfig } from './actionConfig';
 import type { DynamicCollider } from './ragdoll';
 import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
-import { writeWorldPoseToRig } from './worldPose';
+import { blendWorldPoses, createWorldPose, writeWorldPoseToRig } from './worldPose';
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 
 export const FIXED_DT = 1 / 120;
+const ENGINE_STORAGE_KEY = 'rigmo.max.engine.v1';
+
+interface PersistedEngineState {
+  settings: Partial<Settings>;
+  camYaw?: number;
+  camPitch?: number;
+  camDist?: number;
+  flySpeed?: number;
+  flyPos?: [number, number, number];
+  player?: {
+    mapKey: string;
+    x: number;
+    y: number;
+    z: number;
+    heading: number;
+  };
+}
 
 export type AspectKey = 'window' | '2.39:1' | '21:9' | '16:9' | '4:3' | '1:1' | '9:16';
 export const ASPECT_KEYS: AspectKey[] = ['window', '2.39:1', '21:9', '16:9', '4:3', '1:1', '9:16'];
@@ -222,14 +239,19 @@ export class Engine {
   private lastXY = { x: 0, y: 0 };
   private frame = { w: 1, h: 1 };
   private focusPt = new THREE.Vector3();
+  private renderPose = createWorldPose();
   private tmp2 = new THREE.Vector2();
   private tmp2b = new THREE.Vector2();
   private hazardCols: DynamicCollider[] = [];
   private actorScratch: CharacterActor[] = [];
   private disposeFns: (() => void)[] = [];
+  private persistTimer: number | null = null;
+  private restoredPlayer: PersistedEngineState['player'] | null = null;
+  private restoredCam: Omit<PersistedEngineState, 'settings' | 'player'> | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.loadPersistedSettings();
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -269,7 +291,12 @@ export class Engine {
     };
     this.cam.groundHeightAt = (x, z) => this.terrain.heightAt(x, z);
     const spHeadingRad = (sp0.headingDeg * Math.PI) / 180;
-    this.cam.setAngles(spHeadingRad + Math.PI, 0.15, 2.85, true);
+    const initYaw = this.restoredCam?.camYaw ?? spHeadingRad + Math.PI;
+    const initPitch = this.restoredCam?.camPitch ?? 0.15;
+    const initDist = this.restoredCam?.camDist ?? this.settings.distance;
+    this.cam.setAngles(initYaw, initPitch, initDist, true);
+    if (this.restoredCam?.flySpeed !== undefined) this.cam.flySpeed = this.restoredCam.flySpeed;
+    if (this.restoredCam?.flyPos) this.cam.flyPos.fromArray(this.restoredCam.flyPos);
     this.cam.sTarget.set(sp0.x, 1.52, sp0.z);
     this.applyTheme(this.settings.theme);
     this.applyAll();
@@ -279,8 +306,120 @@ export class Engine {
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.loop);
 
+    const onBeforeUnload = () => this.flushPersistedState();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    this.disposeFns.push(() => window.removeEventListener('beforeunload', onBeforeUnload));
+
     (window as unknown as { stickman: Director; stickmanEngine: Engine }).stickman = this.director;
     (window as unknown as { stickmanEngine: Engine }).stickmanEngine = this;
+  }
+
+  private get currentMapKey(): string {
+    return this.activeMapSpec ? `spec:${this.activeMapSpec.id}` : `map:${this.settings.map}`;
+  }
+
+  private loadPersistedSettings() {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(ENGINE_STORAGE_KEY) : null;
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PersistedEngineState;
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.settings && typeof parsed.settings === 'object') {
+          const ps = parsed.settings;
+          for (const k of Object.keys(ps) as (keyof Settings)[]) {
+            if (ps[k] !== undefined && k in this.settings) {
+              (this.settings as unknown as Record<string, unknown>)[k] = ps[k];
+            }
+          }
+          if (ps.focal !== undefined && ps.fov === undefined) {
+            this.settings.fov = fovFromFocal(this.settings.focal);
+          }
+        }
+        this.restoredCam = {
+          camYaw: parsed.camYaw,
+          camPitch: parsed.camPitch,
+          camDist: parsed.camDist,
+          flySpeed: parsed.flySpeed,
+          flyPos: parsed.flyPos,
+        };
+        if (parsed.player) this.restoredPlayer = parsed.player;
+      }
+    } catch {
+      // Abaikan bila localStorage tidak tersedia / korup
+    }
+  }
+
+  schedulePersist() {
+    if (typeof window === 'undefined') return;
+    if (this.persistTimer !== null) return;
+    this.persistTimer = window.setTimeout(() => {
+      this.persistTimer = null;
+      this.flushPersistedState();
+    }, 150);
+  }
+
+  flushPersistedState() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const livePlaytest = !this.timeline?.drivesActor();
+      const prevRaw = localStorage.getItem(ENGINE_STORAGE_KEY);
+      const prev = prevRaw ? (JSON.parse(prevRaw) as PersistedEngineState) : undefined;
+      const payload: PersistedEngineState = {
+        settings: { ...this.settings, distance: this.cam.dist, follow: this.cam.follow },
+        camYaw: livePlaytest ? this.cam.yaw : (prev?.camYaw ?? this.cam.yaw),
+        camPitch: livePlaytest ? this.cam.pitch : (prev?.camPitch ?? this.cam.pitch),
+        camDist: livePlaytest ? this.cam.dist : (prev?.camDist ?? this.cam.dist),
+        flySpeed: this.cam.flySpeed,
+        flyPos: livePlaytest
+          ? [this.cam.flyPos.x, this.cam.flyPos.y, this.cam.flyPos.z]
+          : (prev?.flyPos ?? [this.cam.flyPos.x, this.cam.flyPos.y, this.cam.flyPos.z]),
+        player: livePlaytest
+          ? {
+              mapKey: this.currentMapKey,
+              x: +this.loco.x.toFixed(3),
+              y: +this.loco.groundS.value.toFixed(3),
+              z: +this.loco.z.toFixed(3),
+              heading: +this.loco.heading.toFixed(4),
+            }
+          : prev?.player,
+      };
+      this.restoredCam = {
+        camYaw: payload.camYaw,
+        camPitch: payload.camPitch,
+        camDist: payload.camDist,
+        flySpeed: payload.flySpeed,
+        flyPos: payload.flyPos,
+      };
+      if (payload.player) this.restoredPlayer = payload.player;
+      localStorage.setItem(ENGINE_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Abaikan kuota / sandbox
+    }
+  }
+
+  /** Pulihkan posisi karakter & kamera Playtest terakhir dari localStorage bila masih di peta yang sama. */
+  restorePlaytestSnapshotForCurrentMap(): boolean {
+    const p = this.restoredPlayer;
+    const rc = this.restoredCam;
+    if (rc) {
+      const dist = rc.camDist ?? this.settings.distance;
+      this.cam.dist = dist;
+      this.settings.distance = dist;
+      if (rc.flySpeed !== undefined) this.cam.flySpeed = rc.flySpeed;
+      if (rc.flyPos) this.cam.flyPos.fromArray(rc.flyPos);
+      if (rc.camYaw !== undefined && rc.camPitch !== undefined) {
+        this.cam.setAngles(rc.camYaw, rc.camPitch, dist, true);
+      }
+    }
+    this.applyAll();
+    if (p && p.mapKey === this.currentMapKey) {
+      this.loco.reset(p.x, p.z, p.heading, p.y);
+      this.actions.reset();
+      const pivotY = p.y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
+      this.cam.sTarget.set(p.x, pivotY, p.z);
+      return true;
+    }
+    return false;
   }
 
   setPreviewSteps(steps: Step[]) {
@@ -362,6 +501,7 @@ export class Engine {
     else if (s.theme !== prevTheme) this.applyTheme(s.theme);
     this.applyAll();
     if (p.aspect !== undefined || p.letterbox !== undefined) this.layout();
+    this.schedulePersist();
   }
 
   /** Apakah mode kamera Playtest saat ini mengizinkan rotasi mouse (HANYA di Third-Person GTA & Spectator, BUKAN di 4 preset tetap!). */
@@ -674,6 +814,7 @@ export class Engine {
     if (this.cam.follow && this.settings.cameraPreset === 'tps') {
       this.cam.setAngles(hRad + Math.PI, 0.15, this.cam.dist, true);
     }
+    this.schedulePersist();
   }
 
   resetCharacter() {
@@ -690,6 +831,7 @@ export class Engine {
     if (this.cam.follow && this.settings.cameraPreset === 'tps') {
       this.cam.setAngles(hRad + Math.PI, 0.15, this.cam.dist, true);
     }
+    this.schedulePersist();
   }
 
   /* ───────── layout: aspect ratio + letterbox ───────── */
@@ -856,6 +998,7 @@ export class Engine {
         const dy = document.pointerLockElement === el ? e.movementY : rawDy;
         if (Math.abs(dx) < 350 && Math.abs(dy) < 350) {
           this.cam.orbit(dx, dy, 0.0034 * this.settings.mouseSensitivity);
+          this.schedulePersist();
         }
         return;
       }
@@ -908,10 +1051,12 @@ export class Engine {
       if (!this.cam.follow) {
         // Spectator Playtest: scroll mengatur kecepatan terbang
         this.cam.zoom(delta);
+        this.schedulePersist();
       } else if (this.settings.cameraPreset === 'tps') {
         // Third Person (GTA): scroll mengatur jarak dekat-sedang kamera di belakang karakter (1.4m .. 7.5m)
         this.cam.dist = Math.min(7.5, Math.max(1.4, this.cam.dist * Math.exp(delta * 0.001)));
         this.settings.distance = this.cam.dist;
+        this.schedulePersist();
       }
     };
 
@@ -1113,6 +1258,9 @@ export class Engine {
       n++;
     }
     if (n === 24) this.acc = 0;
+    if (live && n > 0 && (this.loco.speed > 0.05 || !this.cam.follow)) {
+      this.schedulePersist();
+    }
 
     this.world.updateDynamic?.(this.simTime);
     this.arenaNpcs?.updateViews(live);
@@ -1128,15 +1276,27 @@ export class Engine {
     }
 
     const interaction = this.dragging ? 'drag' : this.hoveringBody ? 'hover' : 'idle';
-    if (live) this.view.apply(this.loco, this.rig, interaction);
-    this.timeline?.afterPose();
-
-    const charBaseY =
+    let focusX = this.loco.x;
+    let focusZ = this.loco.z;
+    let charBaseY =
       this.actions.state === 'grounded'
         ? this.loco.groundS.value
         : this.actions.curWorldPose.pelvis.y - 0.9;
+    if (live) {
+      const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
+      blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose);
+      this.view.applyWorldPose(this.renderPose, this.rig, interaction);
+      focusX = this.renderPose.pelvis.x;
+      focusZ = this.renderPose.pelvis.z;
+      charBaseY =
+        this.actions.state === 'grounded'
+          ? this.renderPose.groundY
+          : this.renderPose.pelvis.y - 0.9;
+    }
+    this.timeline?.afterPose();
+
     const pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.52 : 1.02;
-    this.focusPt.set(this.loco.x, charBaseY + pivotOffsetY, this.loco.z);
+    this.focusPt.set(focusX, charBaseY + pivotOffsetY, focusZ);
     this.timeline?.beforeCamera();
     this.cam.update(dt, this.simTime, this.focusPt);
 

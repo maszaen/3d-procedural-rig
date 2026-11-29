@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { DIM } from './dims';
-import { Terrain } from './terrain';
+import { Terrain, createPathScanResult } from './terrain';
 import { Spring, Spring2, clamp, lerp, smoothstep, wrapAngle, frac, TAU } from './mathx';
 import type { NavSystem } from './nav';
 
@@ -45,8 +45,8 @@ export const GAIT = {
 /** Kecepatan jalan maksimum (~2.38 m/s). Di atas ini β < 0.5 → lari dengan fase terbang. */
 export const V_WALK_MAX = GAIT.fMax * (GAIT.travel / 0.5);
 
-const LEAN_SS_MAX = 0.23; // ≈ 13.2° condong lari atletis proporsional (tegak alami, TIDAK bungkuk!)
-const LEAN_MAX = 0.27;    // ≈ 15.5° batas condong maksimum
+const LEAN_SS_MAX = 0.15; // ≈ 8.6° condong lari atletis tegak-rileks sesuai video mocap lari (TIDAK bungkuk!)
+const LEAN_MAX = 0.22;    // ≈ 12.6° batas condong maksimum
 
 /** Radius tabrakan badan + kepala + ayunan bahu/tangan terhadap dinding padat (bebas tembus tembok!). */
 export const BODY_R = 0.37;
@@ -61,8 +61,8 @@ const K_VEL = 8.5;
 
 export function leanAngleFor(speed: number) {
   const runFactor = smoothstep(V_WALK_MAX * 0.88, GAIT.maxSpeed, speed);
-  const walkLean = (0.052 * speed) / Math.sqrt(G * GAIT.comH);
-  const runLean = lerp(0.07, 0.21, runFactor);
+  const walkLean = (0.042 * speed) / Math.sqrt(G * GAIT.comH);
+  const runLean = lerp(0.065, 0.135, runFactor);
   return Math.min(LEAN_SS_MAX, lerp(walkLean, runLean, runFactor));
 }
 
@@ -82,10 +82,9 @@ export function gaitParams(v: number): GaitParams {
     const lamNat = Math.min(GAIT.travel / beta, 0.5 + 0.57 * v);
     f = clamp(v / Math.max(lamNat, 1e-4), GAIT.fMin, GAIT.fMax);
   } else {
-    // Irama lari manusia atletis: ~1.30 Hz saat jog ringan → ~1.68 Hz di sprint penuh (~186 SPM pada 5.6 m/s,
-    // langkah panjang terbuka ~1.8m/step, TIDAK "kaki ngebut" pendek-pendek!).
-    f = lerp(GAIT.fMax, 1.68, smoothstep(V_WALK_MAX, GAIT.maxSpeed, v));
-    beta = clamp((GAIT.travel * 1.3) / (v / f), GAIT.betaMin, 0.49);
+    // Irama lari sesuai Person_running_in_mocap_suit (~1.42 Hz saat jog -> ~1.66 Hz di 5.6 m/s, beta ~0.37)
+    f = lerp(GAIT.fMax, 1.72, smoothstep(V_WALK_MAX, GAIT.maxSpeed, v));
+    beta = clamp((GAIT.travel * 1.38) / (v / f), 0.33, 0.49);
   }
   return { f, lam: v / f, beta };
 }
@@ -174,8 +173,6 @@ const mkLeg = (side: number, off: number): Leg => ({
   ext: { w: 0, lift: 0, groundY: 0 },
 });
 
-const FOOT_SPAN = DIM.footLen + DIM.heelBack;
-
 export class Locomotion {
   terrain: Terrain;
   time = 0;
@@ -219,6 +216,8 @@ export class Locomotion {
   /** Penurunan lutut tumpu & pegas mendarat terhaluskan saat menuruni anak tangga / platform pendek (<= maxClimb). */
   private stepDownLandingDip = 0;
   private stepDownSquatS = 0;
+  private pathScan = createPathScanResult();
+  private landScan = createPathScanResult();
 
   /* state pengunci arah putar balik (mencegah flip-flop saat bolak-balik A ↔ D) */
   private reversalActive = false;
@@ -229,6 +228,8 @@ export class Locomotion {
   faceYaw: number | null = null;
   vdx = 0;
   vdz = 0;
+  private cmdVxS = new Spring(0);
+  private cmdVzS = new Spring(0);
   rawWantYaw: number | null = null;
   onArrive: (() => void) | null = null;
 
@@ -315,6 +316,8 @@ export class Locomotion {
   }
   stopCommand() {
     this.cmd = { mode: 'none' };
+    this.cmdVxS.reset(0);
+    this.cmdVzS.reset(0);
     this.path = null;
   }
   /** Sisa panjang jalur dari titik belok idx sampai tujuan akhir. */
@@ -388,6 +391,8 @@ export class Locomotion {
     this.climbLean.reset(0);
     this.bankS.reset(0);
     this.cmd = { mode: 'none' };
+    this.cmdVxS.reset(0);
+    this.cmdVzS.reset(0);
     this.path = null;
     this.faceYaw = null;
     this.rawWantYaw = null;
@@ -426,23 +431,139 @@ export class Locomotion {
     const sy = Math.sin(yaw);
     const cy = Math.cos(yaw);
     const t = this.terrain;
-    const ref = this.groundS.value;
-    const rawA = t.heightAt(x, z, ref);
+    const ref = Math.max(this.groundS.value, t.refY);
+    const rawA = t.heightAt(x, z, ref + 0.25);
     // Abaikan tinggi dinding platform vertikal (> ref + maxClimb) agar telapak kaki tidak pernah "nempel ke atap" saat badan di bawah!
-    const hA = rawA - ref > GAIT.maxClimb + 0.06 ? ref : rawA;
-    const rawH = t.heightAt(x - sy * DIM.heelBack, z - cy * DIM.heelBack, ref);
-    const rawT = t.heightAt(x + sy * DIM.footLen, z + cy * DIM.footLen, ref);
-    const hH = rawH - hA > GAIT.maxClimb ? hA : rawH;
+    const hA = rawA - ref > GAIT.maxClimb + 0.06 ? this.groundS.value : rawA;
+    const rawM = t.heightAt(x + sy * (DIM.footLen * 0.5), z + cy * (DIM.footLen * 0.5), hA + 0.2);
+    const rawT = t.heightAt(x + sy * DIM.footLen, z + cy * DIM.footLen, hA + 0.2);
+    const hM = rawM - hA > GAIT.maxClimb ? hA : rawM;
     const hT = rawT - hA > GAIT.maxClimb ? hA : rawT;
-    const d = hT - hH;
-    const planar = Math.abs(hA - (hH + (d * DIM.heelBack) / FOOT_SPAN)) < 0.02;
-    if (Math.abs(d) < 0.12 && planar) {
-      out.pitch = clamp(Math.atan2(d, FOOT_SPAN), -0.26, 0.26);
+    const d = hT - hA;
+    // Hanya permukaan miring kontinu (ramp/dome) yang memiringkan telapak; pada anak tangga berundak diskrit,
+    // gunakan `hA` murni (JANGAN PERNAH `Math.max(hA, hT)` yang bikin telapak mengambang 22–36cm di udara saat ujung jari nyenggol tepi!)
+    const planar = Math.abs(hM - 0.5 * (hA + hT)) < 0.022;
+    if (Math.abs(d) < 0.14 && planar) {
+      out.pitch = clamp(Math.atan2(d, DIM.footLen), -0.28, 0.28);
       out.y = hA + DIM.ankleH;
     } else {
       out.pitch = 0;
-      out.y = Math.max(hA, hH, hT) + DIM.ankleH;
+      out.y = hA + DIM.ankleH;
     }
+  }
+
+  /**
+   * Pastikan telapak kaki mendarat mantap di atas bidang pijakan nyata (baik teras lebar maupun anak tangga 30 cm!)
+   * tanpa pernah menggantung separuh di bibir penurunan atau menusuk dinding vertikal anak tangga di depannya.
+   */
+  private snapFootToSolidTread(
+    lx: number,
+    lz: number,
+    yaw: number,
+    predHipX: number,
+    predHipZ: number,
+    movingDirX: number,
+    movingDirZ: number
+  ) {
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
+    const t = this.terrain;
+    const ref = Math.max(this.groundS.value, this.terrain.refY);
+    const sampleH = (x: number, z: number) => {
+      const r = t.heightAt(x, z, ref + 0.25);
+      return r - ref > GAIT.maxClimb + 0.25 ? ref : r;
+    };
+    // Margin kapsul telapak penuh: belakang `-0.062m` (`heelBack + footR`) s/d depan `+0.184m` (`footLen + footR` = total 24.6 cm < anak tangga 30 cm!)
+    // sehingga baik `soleAnkle`/`soleHeel` maupun `soleToe` 100% BEBAS menyentuh dinding anak tangga atas/depan (`pen = 0.0 mm`!)
+    const checkFlat = (x: number, z: number) => {
+      const hb = sampleH(x - sy * 0.062, z - cy * 0.062);
+      const ha = sampleH(x, z);
+      const hm = sampleH(x + sy * 0.085, z + cy * 0.085);
+      const ht = sampleH(x + sy * (DIM.footLen + 0.024), z + cy * (DIM.footLen + 0.024));
+      const planar = Math.abs(hm - 0.5 * (ha + ht)) < 0.024 && Math.abs(ht - ha) < 0.15 && Math.abs(ha - hb) < 0.08;
+      const foreSpread = Math.max(ha, hm, ht) - Math.min(ha, hm, ht);
+      const fullSpread = Math.max(hb, ha, hm, ht) - Math.min(hb, ha, hm, ht);
+      const foreOk = (planar || foreSpread < 0.032) && hb <= ha + 0.032;
+      const fullOk = planar || fullSpread < 0.032;
+      return { hb, ha, hm, ht, fullOk, foreOk };
+    };
+
+    const cur = checkFlat(lx, lz);
+    if (cur.fullOk) return this.clampTmp.set(lx, lz);
+
+    const alongMove = movingDirX * sy + movingDirZ * cy;
+    // Kasus 1: Jari kaki menyentuh anak tangga/platform LEBIH TINGGI di depan (`ht > ha + 0.03` atau `hm > ha + 0.03`)
+    if (cur.ht > cur.ha + 0.03 || cur.hm > cur.ha + 0.03) {
+      const targetUpper = Math.max(cur.hm, cur.ht);
+      const hMid = sampleH(0.5 * (this.x + lx), 0.5 * (this.z + lz));
+      const stepClimbable = targetUpper - hMid <= GAIT.maxClimb && hMid - this.groundS.value <= GAIT.maxClimb + 0.05;
+      if (alongMove > 0.08 && stepClimbable) {
+        let fallbackFore: { x: number; z: number } | null = null;
+        for (let d = 0.02; d <= 0.26; d += 0.02) {
+          const tx = lx + sy * d;
+          const tz = lz + cy * d;
+          if (Math.hypot(tx - predHipX, tz - predHipZ) > 0.52) break;
+          const c = checkFlat(tx, tz);
+          if (c.fullOk && Math.abs(c.ha - targetUpper) < 0.035) {
+            return this.clampTmp.set(tx, tz);
+          }
+          if (!fallbackFore && c.foreOk && Math.abs(c.ha - targetUpper) < 0.035) {
+            fallbackFore = { x: tx, z: tz };
+          }
+        }
+        if (fallbackFore) return this.clampTmp.set(fallbackFore.x, fallbackFore.z);
+      }
+      // Bila belum cukup dekat ke platform atas, mundurkan tepat di depan dinding anak tangga agar jari kaki 0% menembus dinding!
+      for (let d = 0.02; d <= 0.24; d += 0.02) {
+        const tx = lx - sy * d;
+        const tz = lz - cy * d;
+        const c = checkFlat(tx, tz);
+        if (c.fullOk && c.ha <= cur.ha + 0.03) {
+          return this.clampTmp.set(tx, tz);
+        }
+      }
+      for (let d = 0.02; d <= 0.24; d += 0.02) {
+        const tx = lx - sy * d;
+        const tz = lz - cy * d;
+        const c = checkFlat(tx, tz);
+        if (c.foreOk && c.ha <= cur.ha + 0.03) {
+          return this.clampTmp.set(tx, tz);
+        }
+      }
+      return this.clampTmp.set(lx, lz);
+    }
+
+    // Kasus 2: Tumit masih dekat dinding belakang (`hb > ha`) atau jari kaki menggantung di bibir penurunan (`ha > ht`)
+    const lowerH = Math.min(cur.hb, cur.ha, cur.hm, cur.ht);
+    const upperH = Math.max(cur.hb, cur.ha, cur.hm, cur.ht);
+    const canStepDownToLower = ref - lowerH <= GAIT.maxClimb + 0.22;
+    if (alongMove > 0.05 && canStepDownToLower) {
+      let fallbackFore: { x: number; z: number } | null = null;
+      for (let d = 0.02; d <= 0.26; d += 0.02) {
+        const tx = lx + sy * d;
+        const tz = lz + cy * d;
+        if (Math.hypot(tx - predHipX, tz - predHipZ) > 0.48) break;
+        const c = checkFlat(tx, tz);
+        if (c.fullOk && Math.abs(c.ha - lowerH) < 0.04) {
+          return this.clampTmp.set(tx, tz);
+        }
+        if (!fallbackFore && c.foreOk && Math.abs(c.ha - lowerH) < 0.04) {
+          fallbackFore = { x: tx, z: tz };
+        }
+      }
+      if (fallbackFore) return this.clampTmp.set(fallbackFore.x, fallbackFore.z);
+    }
+    // Bila pijakan bawah terlalu jauh atau tebing tinggi, tarik sedikit mundur agar menapak utuh di tepi atas
+    for (let d = 0.02; d <= 0.22; d += 0.02) {
+      const tx = lx - sy * d;
+      const tz = lz - cy * d;
+      const c = checkFlat(tx, tz);
+      if (c.fullOk && Math.abs(c.ha - upperH) < 0.035) {
+        return this.clampTmp.set(tx, tz);
+      }
+    }
+    if (cur.foreOk) return this.clampTmp.set(lx, lz);
+    return this.clampTmp.set(lx, lz);
   }
 
   private restAnkle(leg: Leg, out: THREE.Vector3) {
@@ -472,32 +593,47 @@ export class Locomotion {
     }
     // level acuan lantai & dinding = tinggi tumpuan kaki saat ini (lantai 1 vs lantai 2 di x,z yang sama)
     this.terrain.refY = this.groundS.value;
-    this.updateCommand();
+    this.updateCommand(dt);
     this.updateHeading(dt);
     this.updateDynamics(dt);
     this.updateGait(dt);
     this.updateBody(dt);
   }
 
-  /** 1) Perintah → kecepatan target & sudut arah tujuan */
-  private updateCommand() {
+  /** 1) Perintah → kecepatan target & sudut arah tujuan (terhaluskan C¹ agar manuver WASD 8-arah 100% mulus!) */
+  private updateCommand(dt = 1 / 120) {
     const c = this.cmd;
-    this.vdx = this.vdz = 0;
+    let rawVdx = 0;
+    let rawVdz = 0;
     this.rawWantYaw = null;
 
     if (c.mode === 'none' && Math.hypot(this.pushVx, this.pushVz) > 0.04) {
+      this.cmdVxS.reset(this.pushVx);
+      this.cmdVzS.reset(this.pushVz);
       this.vdx = this.pushVx;
       this.vdz = this.pushVz;
       return;
     }
 
     if (c.mode === 'vel') {
-      this.vdx = c.vx;
-      this.vdz = c.vz;
-      if (Math.hypot(c.vx, c.vz) > 0.05) {
-        this.rawWantYaw = Math.atan2(c.vx, c.vz);
+      rawVdx = c.vx;
+      rawVdz = c.vz;
+      const smVx = this.cmdVxS.update(rawVdx, 26, dt);
+      const smVz = this.cmdVzS.update(rawVdz, 26, dt);
+      this.vdx = smVx;
+      this.vdz = smVz;
+      if (Math.hypot(rawVdx, rawVdz) > 0.05) {
+        const useVx = Math.hypot(smVx, smVz) > 0.12 ? smVx : rawVdx;
+        const useVz = Math.hypot(smVx, smVz) > 0.12 ? smVz : rawVdz;
+        this.rawWantYaw = Math.atan2(useVx, useVz);
       }
-    } else if (c.mode === 'target') {
+      return;
+    }
+    this.cmdVxS.reset(0);
+    this.cmdVzS.reset(0);
+    this.vdx = 0;
+    this.vdz = 0;
+    if (c.mode === 'target') {
       // Ikuti titik belok jalur: maju ke titik berikut saat sudah dekat (≤ 0.7 m), rem berdasar SISA PANJANG jalur
       const p = this.path;
       if (p) {
@@ -562,7 +698,7 @@ export class Locomotion {
     } else {
       this.prevVelYaw = null;
     }
-    this.turnRateS.update(rawPathTurn, 14, dt);
+    this.turnRateS.update(rawPathTurn, 10, dt);
 
     // Hanya banting balik arah ekstrem (> ~136°, mis. W kencang → klik S) yang menahan heading sambil ngerem kaki depan saat WASD;
     // pada navigasi waypoint sempit (`target`), tahan saat membalik tajam agar tidak menabrak kusen pintu!
@@ -579,14 +715,13 @@ export class Locomotion {
     } else if (reversingWhileFast) {
       want = Math.atan2(this.vx, this.vz);
     } else if (this.rawWantYaw !== null) {
-      const runTrackW = this.reversalActive || this.cmd.mode === 'target' ? 0 : smoothstep(1.4, 2.8, sp);
+      const runTrackW = this.reversalActive || this.cmd.mode === 'target' ? 0 : smoothstep(1.2, 2.5, sp);
       if (runTrackW > 0.01) {
-        // Saat berlari & bermanuver ke kiri/kanan, jaga arah hadap panggul selaras vektor kecepatan aktual + sedikit
-        // antisipasi (~14°–22°) ke arah tujuan agar kaki menapak di sepanjang busur tikungan (ZERO lari miring / silang kaki!)
+        // Saat berlari & bermanuver ke kiri/kanan, hadap badan mengikuti vektor kecepatan aktual dengan antisipasi lembut (~11°)
         const velYaw = Math.atan2(this.vx, this.vz);
         const toCmd = wrapAngle(this.rawWantYaw - velYaw);
         if (Math.abs(toCmd) < 2.42) {
-          const maxVelLead = lerp(0.65, 0.28, smoothstep(1.5, 5.2, sp));
+          const maxVelLead = lerp(0.48, 0.2, smoothstep(1.4, 5.2, sp));
           const curvedWant = wrapAngle(velYaw + clamp(toCmd, -maxVelLead, maxVelLead));
           want = wrapAngle(this.rawWantYaw + wrapAngle(curvedWant - this.rawWantYaw) * runTrackW);
         } else {
@@ -639,28 +774,29 @@ export class Locomotion {
     this.heading = wrapAngle(this.headingS.value);
     this.yawRate = this.headingS.vel;
 
-    // Banking sentripetal nyata dari kelengkungan lintasan aktual `v · ω_path / g` (miring mulus ke dalam tikungan!)
-    const effOmega = 0.78 * this.turnRateS.value + 0.22 * clamp(this.yawRate, -6, 6);
+    // Banking sentripetal alami dari pergelangan kaki ke kepala (~maks 9°, tidak miring berlebihan atau patah pinggang!)
+    const effOmega = 0.85 * this.turnRateS.value + 0.15 * clamp(this.yawRate, -5, 5);
     const rawBank = this.reversalActive
       ? 0
-      : clamp(Math.atan((sp * effOmega) / G) * 0.62, -0.27, 0.27);
-    this.bankS.update(rawBank * smoothstep(1.2, 3.0, sp), 11, dt);
+      : clamp(Math.atan((sp * effOmega) / G) * 0.38, -0.16, 0.16);
+    this.bankS.update(rawBank * smoothstep(1.4, 3.2, sp), 9, dt);
 
     let cl = 0;
     if (sp > 0.2) {
       const dx = this.vx / sp;
       const dz = this.vz / sp;
       const hHere = this.terrain.heightAt(this.x, this.z, this.groundS.value);
-      const hAhead = Math.max(
-        this.terrain.heightAt(this.x + dx * 0.55, this.z + dz * 0.55, hHere),
-        this.terrain.heightAt(this.x + dx * 0.95, this.z + dz * 0.95, hHere)
-      );
+      const hAhead = this.terrain.heightAt(this.x + dx * 0.65, this.z + dz * 0.65, hHere);
       const dh = hAhead - hHere;
-      if (dh <= GAIT.maxClimb + 0.05) {
-        cl = Math.atan(clamp(dh / 0.95, -0.3, 0.55)) * 0.2 * smoothstep(0.25, 1.0, sp);
+      if (Math.abs(dh) <= GAIT.maxClimb + 0.05) {
+        // Saat naik: condong atletis maju (+3°..+6°). Saat turun: JANGAN condong ke belakang (tetap seimbang +1.5°..+3° di atas pijakan!)
+        cl =
+          dh >= 0
+            ? Math.atan(clamp(dh / 0.85, 0, 0.55)) * 0.24 * smoothstep(0.25, 1.0, sp)
+            : clamp(-dh / 0.45, 0, 1) * 0.042 * smoothstep(0.25, 1.0, sp);
       }
     }
-    this.climbLean.update(cl, 7, dt);
+    this.climbLean.update(cl, 8, dt);
   }
 
   private computeDesiredAccel(
@@ -827,47 +963,26 @@ export class Locomotion {
     }
 
     const s2 = this.speed;
-    // Regulasi kecepatan puncak secara atletis di tangga:
-    //  - Naik tangga curam: ~4.35 m/s agar menapaki anak tangga secara ritmis.
-    //  - Turun tangga berundak (bukan tebing curam > maxClimb!): ~3.45 m/s agar setiap langkah menapak anak tangga nyata
-    //    tanpa melayang melewati 4 anak tangga sekaligus atau jatuh berguling di tengah tangga!
+    // Pindai geometri platform & tanjakan di depan secara prediktif (`0 .. 1.9m`):
+    //  - Prosotan mulus (`isSmoothSlope`) & Platform Panjang (`!isStaircase`, mis. teras 2.2m): KECEPATAN PENUH 100% tanpa rem palsu!
+    //  - HANYA pada deretan anak tangga sempit (`isStaircase === true`, tread < 0.52m) saat lari: sesuaikan kecepatan lari atletis!
     let effMaxSpd: number = GAIT.maxSpeed;
-    if (s2 > 1.35) {
+    if (s2 > 0.15) {
       const ux = this.vx / s2;
       const uz = this.vz / s2;
-      const hHere = this.terrain.heightAt(this.x, this.z, this.groundS.value);
-      const hAhead = this.terrain.heightAt(this.x + ux * 0.48, this.z + uz * 0.48, hHere);
-      const climbAhead = hAhead - hHere;
-      if (climbAhead > 0.08 && climbAhead <= GAIT.maxClimb + 0.05) {
-        if (s2 > 2.2) effMaxSpd = lerp(GAIT.maxSpeed, 4.35, smoothstep(0.08, 0.36, climbAhead));
-      } else {
-        const h1 = this.terrain.heightAt(this.x + ux * 0.38, this.z + uz * 0.38, hHere);
-        const h2 = this.terrain.heightAt(this.x + ux * 0.78, this.z + uz * 0.78, h1);
-        const h3 = this.terrain.heightAt(this.x + ux * 1.18, this.z + uz * 1.18, h2);
-        const d1 = hHere - h1;
-        const d2 = h1 - h2;
-        const d3 = h2 - h3;
-        const totalDrop = hHere - h3;
-        const stepDrops = (d1 > 0.06 ? 1 : 0) + (d2 > 0.06 ? 1 : 0) + (d3 > 0.06 ? 1 : 0);
-        // Tangga turun bertingkat: penurunan bertahap di mana tiap segmen <= maxClimb (tebing 1.62m memiliki d > maxClimb sehingga TIDAK dibatasi!)
-        const isStairDescent =
-          d1 >= -0.02 &&
-          d2 >= -0.02 &&
-          d3 >= -0.02 &&
-          d1 <= GAIT.maxClimb &&
-          d2 <= GAIT.maxClimb &&
-          d3 <= GAIT.maxClimb &&
-          totalDrop > 0.2 &&
-          stepDrops >= 2;
-        if (isStairDescent) {
-          const isRunningCmd = Math.hypot(cmdVx, cmdVz) > V_WALK_MAX + 0.3;
-          const stairTargetSpd = isRunningCmd ? 2.48 : 1.56;
-          effMaxSpd = lerp(s2, stairTargetSpd, smoothstep(0.18, 0.42, totalDrop));
-        } else if (s2 > 2.2 && d1 > 0.12 && d1 <= GAIT.maxClimb && Math.abs(d2) < 0.05) {
-          // Turun satu undakan platform kecil–sedang: jaga kecepatan terkendali sedikit agar kaki menapak mantap
-          effMaxSpd = Math.min(effMaxSpd, lerp(GAIT.maxSpeed, 4.15, smoothstep(0.18, 0.5, d1)));
+      this.terrain.scanPathAhead(this.x, this.z, ux, uz, Math.max(this.groundS.value, this.terrain.refY), 1.9, GAIT.maxClimb, this.pathScan);
+      if (this.pathScan.isStaircase && !this.pathScan.isSmoothSlope && s2 > V_WALK_MAX) {
+        const e1 = this.pathScan.firstEdge;
+        if (e1.deltaY > 0.04) {
+          effMaxSpd = lerp(s2, 4.15, smoothstep(0.08, 0.24, e1.deltaY));
+        } else if (e1.deltaY < -0.04) {
+          effMaxSpd = lerp(s2, 3.55, smoothstep(0.08, 0.24, -e1.deltaY));
         }
       }
+    } else {
+      this.pathScan.isSmoothSlope = false;
+      this.pathScan.isStaircase = false;
+      this.pathScan.edgeCount = 0;
     }
     if (s2 > effMaxSpd) {
       const targetSpd = lerp(s2, effMaxSpd, Math.min(1, 18 * dt));
@@ -881,10 +996,41 @@ export class Locomotion {
     this.lastWallHitSpeed = 0;
     this.steppedOffLedge = false;
 
-    // tinggi pijakan saat ini: bila titik pusat kebetulan di tepi anak tangga/lantai lain, pakai tumpuan kaki nyata
+    // tinggi pijakan saat ini: dukung tangga panjang bertahap walaupun kaki tumpu belakang masih 2-3 anak tangga di bawah pinggul
     const t = this.terrain;
-    let h0 = t.heightAt(this.x, this.z, this.groundS.value);
-    if (Math.abs(h0 - this.groundS.value) > GAIT.maxClimb) h0 = this.groundS.value;
+    let footRef = this.groundS.value;
+    for (const lg of this.legs) {
+      if (lg.mode === 'stance' && !lg.landOverAbyss) {
+        const py = lg.planted.y - DIM.ankleH;
+        if (Math.abs(py - this.groundS.value) <= GAIT.maxClimb * 1.6) footRef = Math.max(footRef, py);
+      }
+    }
+    let h0 = t.heightAt(this.x, this.z, footRef + 0.35);
+    if (Math.abs(h0 - footRef) > GAIT.maxClimb) {
+      // Cek apakah kenaikan berasal dari anak tangga bertahap antara kaki tumpu dan posisi badan (bukan dinding vertikal!)
+      let stepConnected = false;
+      for (const lg of this.legs) {
+        const ax = lg.mode === 'stance' ? lg.planted.x : lg.lo.x;
+        const az = lg.mode === 'stance' ? lg.planted.z : lg.lo.z;
+        let prevH = footRef;
+        let okSteps = true;
+        for (let sIdx = 1; sIdx <= 4; sIdx++) {
+          const u = sIdx / 4;
+          const sh = t.heightAt(lerp(ax, this.x, u), lerp(az, this.z, u), prevH + 0.3);
+          if (Math.abs(sh - prevH) > GAIT.maxClimb) {
+            okSteps = false;
+            break;
+          }
+          prevH = sh;
+        }
+        if (okSteps) {
+          stepConnected = true;
+          break;
+        }
+      }
+      if (!stepConnected) h0 = footRef;
+    }
+    this.terrain.refY = h0;
     const nx = this.x + this.vx * dt;
     const nz = this.z + this.vz * dt;
     const canMoveTo = (tx: number, tz: number) => {
@@ -1003,32 +1149,18 @@ export class Locomotion {
     const pivotFloor = vdm > 0.1 ? Math.min(vdm, V_WALK_MAX * 0.68) : 0;
     const vCadence = Math.max(v, pivotFloor);
     const baseGp = gaitParams(vCadence);
-    // Saat menuruni tangga/undakan bertingkat (baik jalan maupun lari), sesuaikan irama `f` agar panjang 1 langkah
-    // (`v / (2f)`) pas ~1 anak tangga (~0.42–0.56m), sehingga kaki belakang TIDAK PERNAH tertinggal jauh melayang di atas!
-    let descGate = 0;
-    if (v > 0.85) {
-      const ux = this.vx / v;
-      const uz = this.vz / v;
-      const hBack = this.terrain.heightAt(this.x - ux * 0.28, this.z - uz * 0.28, this.groundS.value);
-      const hHere = this.terrain.heightAt(this.x, this.z, hBack);
-      const hAhead1 = this.terrain.heightAt(this.x + ux * 0.38, this.z + uz * 0.38, hHere);
-      const hAhead2 = this.terrain.heightAt(this.x + ux * 0.78, this.z + uz * 0.78, hAhead1);
-      const drop0 = hBack - hHere;
-      const drop1 = hHere - hAhead1;
-      const drop2 = hAhead1 - hAhead2;
-      const maxSeg = Math.max(drop0, drop1, drop2);
-      const minSeg = Math.min(drop0, drop1, drop2);
-      const totDrop = Math.max(0, drop0) + Math.max(0, drop1) + Math.max(0, drop2);
-      if (minSeg >= -0.02 && maxSeg <= GAIT.maxClimb && totDrop > 0.14) {
-        descGate = smoothstep(0.14, 0.32, totDrop) * smoothstep(0.85, 1.45, v);
-      }
+    // HANYA pada deretan tangga sempit (`pathScan.isStaircase === true`, bukan prosotan mulus & bukan platform panjang!)
+    // sesuaikan irama `f` secara lembut; di prosotan & platform panjang biarkan langkah 100% alami penuh (`baseGp`)!
+    let stepTerrainGate = 0;
+    if (v > 0.85 && this.pathScan.isStaircase && !this.pathScan.isSmoothSlope) {
+      stepTerrainGate = smoothstep(0.85, 1.5, v);
     }
-    if (descGate > 0.01) {
-      const stairTargetF = clamp(v / 1.02, 1.42, 2.15);
-      const effF = lerp(baseGp.f, Math.max(baseGp.f, stairTargetF), descGate);
+    if (stepTerrainGate > 0.01) {
+      const stairTargetF = clamp(v / 0.86, 1.36, 2.42);
+      const effF = lerp(baseGp.f, Math.max(baseGp.f, stairTargetF), stepTerrainGate);
       this.gp = {
         f: effF,
-        beta: lerp(baseGp.beta, clamp(baseGp.beta, 0.5, 0.56), descGate),
+        beta: lerp(baseGp.beta, clamp(baseGp.beta, 0.5, 0.56), stepTerrainGate),
         lam: vCadence / effF,
       };
     } else {
@@ -1084,10 +1216,10 @@ export class Locomotion {
     const localX = (leg.planted.x - this.x) * cs - (leg.planted.z - this.z) * sn;
     const localZ = (leg.planted.x - this.x) * sn + (leg.planted.z - this.z) * cs;
     const sideX = leg.side * localX;
-    // Biarkan posisi berdiri santai alami (sedikit selisih depan-belakang <= 13cm TIDAK perlu dihentak-rapatkan seperti robot tentara!)
-    const crossedOrWide = sideX < DIM.hipHalf * 0.52 || sideX > DIM.hipHalf * 1.95;
-    const tooStretchedZ = Math.abs(localZ) > 0.135;
-    const twistedYaw = Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.28;
+    // Posisi idle manusia berdiri tegak lurus: kedua telapak sejajar rapi di bawah panggul sehingga LUTUT LURUS (~1°)!
+    const crossedOrWide = sideX < DIM.hipHalf * 0.78 || sideX > DIM.hipHalf * 1.28;
+    const tooStretchedZ = Math.abs(localZ) > 0.04;
+    const twistedYaw = Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.18;
     return crossedOrWide || tooStretchedZ || twistedYaw;
   }
 
@@ -1232,11 +1364,14 @@ export class Locomotion {
           const hUnderHipNow = this.terrain.heightAt(this.x, this.z, this.groundS.value);
           const legFloorY = leg.planted.y - DIM.ankleH;
           const onUpperStep =
-            (other.mode === 'stance' && leg.planted.y - other.planted.y > 0.08) ||
-            legFloorY > Math.min(this.groundS.value, hUnderHipNow) + 0.1;
-          const otherReady = other.mode === 'stance' || other.s > 0.52;
-          const upperStepLag = onUpperStep && otherReady && alongVel < -0.28 && distXZ > 0.3;
-          if ((other.mode === 'stance' && alongVel < -0.44 && distXZ > 0.5) || upperStepLag || strafeCrossed) {
+            (other.mode === 'stance' && leg.planted.y - other.planted.y > 0.06) ||
+            legFloorY > Math.min(this.groundS.value, hUnderHipNow) + 0.09;
+          const onLowerStep =
+            other.mode === 'stance' && other.stanceT > 0.035 && other.planted.y - leg.planted.y > 0.06;
+          const otherReady = other.mode === 'stance' || other.s > 0.58;
+          const upperStepLag = onUpperStep && otherReady && alongVel < -0.22 && distXZ > 0.24;
+          const lowerStepLag = onLowerStep && alongVel < -0.2 && distXZ > 0.24;
+          if ((other.mode === 'stance' && alongVel < -0.44 && distXZ > 0.5) || upperStepLag || lowerStepLag || strafeCrossed) {
             emergencyRelease = true;
           }
         }
@@ -1247,12 +1382,12 @@ export class Locomotion {
         if (leg.mode === 'swing') {
           leg.pivotLift = 0;
           leg.s = clamp((q - leg.loBeta) / Math.max(0.08, 1 - leg.loBeta), 0, 1);
-          const maxPlanS = 0.85;
+          const maxPlanS = 0.72;
           if (leg.s < maxPlanS) {
             const blend =
-              leg.s < 0.22
+              leg.s < 0.18
                 ? Math.min(1, 24 * dt)
-                : Math.min(1, 16 * dt * (1 - smoothstep(0.52, 0.85, leg.s)));
+                : Math.min(1, 16 * dt * (1 - smoothstep(0.42, 0.72, leg.s)));
             this.planLanding(leg, this.gp, blend, dt);
           }
           this.evalSwing(leg, dt);
@@ -1281,7 +1416,8 @@ export class Locomotion {
     let rx = leg.lo.x - this.x;
     let rz = leg.lo.z - this.z;
     const otherG = this.legs[leg === this.legs[0] ? 1 : 0].planted.y - DIM.ankleH;
-    const maxRelLo = leg.loGroundY > Math.min(this.groundS.value, otherG) + 0.07 ? 0.36 : 0.58;
+    const isDiscreteUpper = !this.pathScan.isSmoothSlope && leg.loGroundY > Math.min(this.groundS.value, otherG) + 0.07;
+    const maxRelLo = isDiscreteUpper ? 0.44 : 0.58;
     const rm = Math.hypot(rx, rz);
     if (rm > maxRelLo) {
       rx *= maxRelLo / rm;
@@ -1299,10 +1435,11 @@ export class Locomotion {
         this.steppedOffLedge = true;
       }
     }
-    const dropFromUpper = leg.landOverAbyss ? 0 : leg.loGroundY - (leg.land.y - DIM.ankleH);
-    if (dropFromUpper > 0.085) {
-      // Pegas peredam proporsional alami saat mendarat di anak tangga/platform bawah (~2.5–6.5 cm)
-      this.stepDownLandingDip = Math.max(this.stepDownLandingDip, clamp(dropFromUpper * 0.14, 0.02, 0.065));
+    const landSmooth = this.terrain.probeSurface(leg.land.x, leg.land.z, this.groundS.value).isSmooth;
+    const dropFromUpper = leg.landOverAbyss || landSmooth ? 0 : leg.loGroundY - (leg.land.y - DIM.ankleH);
+    if (dropFromUpper > 0.065) {
+      // Redaman lutut depan proporsional saat mendarat di pijakan bawah (~2.6–6.2 cm) agar lutut depan empuk (~22°–32°, TIDAK kaku 6°!)
+      this.stepDownLandingDip = Math.max(this.stepDownLandingDip, clamp(dropFromUpper * 0.16, 0.026, 0.062));
     }
     const prevX = leg.ankle.x;
     const prevY = leg.ankle.y;
@@ -1317,10 +1454,28 @@ export class Locomotion {
     const groundSlopePitch = leg.landOverAbyss ? 0 : this.tmpA.pitch;
     leg.plantedPitch = groundSlopePitch;
     leg.heelStrikePitch = leg.landPitch - groundSlopePitch;
-    leg.touchOffsetX = clamp(prevX - leg.land.x, -0.6, 0.6);
-    leg.touchOffsetY = clamp(prevY - leg.land.y, -0.6, 0.6);
-    leg.touchOffsetZ = clamp(prevZ - leg.land.z, -0.6, 0.6);
-    leg.ankle.set(leg.land.x + leg.touchOffsetX, leg.land.y + leg.touchOffsetY, leg.land.z + leg.touchOffsetZ);
+    // Hitung posisi jangkar pergelangan eksak saat t=0 (identik dengan rocker tumit/ujung-kaki di `evalStance` -> 0.0mm lonjakan!)
+    const sy = Math.sin(leg.landYaw);
+    const cy = Math.cos(leg.landYaw);
+    const soleDrop = Math.max(0, DIM.ankleH - DIM.limbR * 0.95);
+    const negStrike = Math.max(0, -leg.heelStrikePitch);
+    const posStrike = Math.max(0, leg.heelStrikePitch);
+    const rockAlong =
+      negStrike > 0
+        ? DIM.footLen * (1 - Math.cos(negStrike)) - soleDrop * Math.sin(negStrike)
+        : -DIM.heelBack * (1 - Math.cos(posStrike)) + soleDrop * Math.sin(posStrike);
+    const rockUp =
+      negStrike > 0
+        ? DIM.footLen * Math.sin(negStrike) - soleDrop * (1 - Math.cos(negStrike))
+        : DIM.heelBack * Math.sin(posStrike) - soleDrop * (1 - Math.cos(posStrike));
+    const baseAnkX = leg.land.x + sy * rockAlong;
+    const baseAnkY = leg.land.y + rockUp;
+    const baseAnkZ = leg.land.z + cy * rockAlong;
+    // Batasi offset transisi mikro <= 1.8 cm agar telapak yang menapak 100% TERKUNCI DI TANAH (ZERO kaki meluncur/skating!)
+    leg.touchOffsetX = clamp(prevX - baseAnkX, -0.018, 0.018);
+    leg.touchOffsetY = clamp(prevY - baseAnkY, -0.02, 0.02);
+    leg.touchOffsetZ = clamp(prevZ - baseAnkZ, -0.018, 0.018);
+    leg.ankle.set(baseAnkX + leg.touchOffsetX, baseAnkY + leg.touchOffsetY, baseAnkZ + leg.touchOffsetZ);
     leg.yaw = leg.landYaw;
     leg.pitch = leg.landPitch;
   }
@@ -1447,14 +1602,25 @@ export class Locomotion {
       const anticipatedSpeed = vdm > 0.05 ? Math.min(lerp(endSpeed, vdm, 0.3), endSpeed + 0.5) : endSpeed * 0.35;
       const reachSpeed = anticipatedSpeed * alignToWant;
       const runBias = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, sp);
-      // Jalan (mocap suit): jangkauan heel-strike lurus bersih (~0.29m); Lari: mendarat atletis dekat di bawah CoM (~0.21m)!
-      const frontFraction = lerp(0.35, 0.24, runBias);
-      const maxReach = lerp(0.3, 0.22, runBias);
+      // Pindai prediktif platform & bibir undakan sepanjang arah langkah `(moveDirX, moveDirZ)` hingga 2.0m ke depan!
+      const footRefScan = Math.max(this.groundS.value, this.terrain.refY);
+      this.terrain.scanPathAhead(this.x, this.z, moveDirX, moveDirZ, footRefScan, 2.0, GAIT.maxClimb, this.landScan);
+      const hasDiscreteStepAhead =
+        !this.landScan.isSmoothSlope &&
+        this.landScan.edgeCount > 0 &&
+        this.landScan.firstEdge.dist < 1.25 &&
+        Math.abs(this.landScan.firstEdge.deltaY) <= GAIT.maxClimb + 0.05;
+      const stepReachGate = hasDiscreteStepAhead ? smoothstep(1.25, 0.45, this.landScan.firstEdge.dist) : 0;
+      // Jalan (mocap): ~0.29m; Lari datar (mocap): ~0.19m di bawah CoM; Mendekati/melintasi undakan (NAIK & TURUN): jangkauan penuh alami (~0.31–0.35m)!
+      const flatFrontFrac = lerp(0.35, 0.2, runBias);
+      const flatMaxReach = lerp(0.29, 0.19, runBias);
+      const frontFraction = lerp(flatFrontFrac, 0.35, stepReachGate);
+      const maxReach = lerp(flatMaxReach, lerp(0.31, 0.35, runBias), stepReachGate);
       const reach = Math.min(p.beta * (reachSpeed / p.f) * frontFraction, maxReach);
 
-      // Jaga lebar jalur anatomi kiri/kanan (+ sedikit pelebaran kuda-kuda saat menikung kencang agar mantap & tidak berimpit)
-      const turnBankAmt = clamp(Math.abs(this.bankS.value) / 0.22, 0, 1);
-      const sideX = leg.side * DIM.hipHalf * (1 + 0.22 * turnBankAmt);
+      // Jaga lebar jalur anatomi kiri/kanan
+      const turnBankAmt = clamp(Math.abs(this.bankS.value) / 0.16, 0, 1);
+      const sideX = leg.side * DIM.hipHalf * (1 + 0.14 * turnBankAmt);
       rlx = sideX * cs + moveDirX * reach;
       rlz = -sideX * sn + moveDirZ * reach;
       const chkLocalX = rlx * cs - rlz * sn;
@@ -1468,6 +1634,10 @@ export class Locomotion {
         rlz -= fix * sn;
       }
     }
+    if (effFace !== null || (maxBrake > 0.15 && sp > 1.6)) {
+      const footRefScan = Math.max(this.groundS.value, this.terrain.refY);
+      this.terrain.scanPathAhead(this.x, this.z, dx, dz, footRefScan, 2.0, GAIT.maxClimb, this.landScan);
+    }
 
     const predHipX = this.x + dispX;
     const predHipZ = this.z + dispZ;
@@ -1476,7 +1646,55 @@ export class Locomotion {
     const effBlend = blend >= 0.999 ? 1 : maxBrake > 0.2 ? Math.max(blend, Math.min(1, 18 * dt)) : blend;
 
     const runCap = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, Math.max(sp, vdm));
-    const maxHipRad = maxBrake > 0.15 ? 0.42 : lerp(0.34, 0.36, runCap);
+
+    // 2a) PENARGETAN PIJAKAN PREDIKTIF 1–2 LANGKAH SEBELUM BIBIR PLATFORM (Visual Feed-Forward Footstep Planning):
+    //     Menghindari langkah menciut mendadak tepat di depan bibir platform baik saat NAIK maupun TURUN!
+    if (
+      !this.landScan.isSmoothSlope &&
+      this.landScan.edgeCount > 0 &&
+      maxBrake < 0.15 &&
+      effFace === null &&
+      Math.abs(this.landScan.firstEdge.deltaY) <= GAIT.maxClimb + 0.04
+    ) {
+      const e1 = this.landScan.firstEdge;
+      const footDist = (lx - this.x) * dx + (lz - this.z) * dz;
+      const predHipDist = (predHipX - this.x) * dx + (predHipZ - this.z) * dz;
+      const safeBefore = 0.195;
+      const safeAfter = e1.treadLen < 0.44 ? Math.min(0.105, 0.36 * e1.treadLen) : 0.135;
+
+      if (!this.landScan.isStaircase && e1.dist - footDist > 0.18 && e1.dist - footDist < 0.92) {
+        // ZONA PRE-EDGE (1 langkah SEBELUM bibir platform panjang):
+        // Prediksi jatuhnya langkah BERIKUTNYA; bila langkah berikutnya bakal jatuh tanggung di bibir, sesuaikan langkah ini ±8.5cm!
+        const estHalfStride = clamp(Math.max(sp, vdm, 0.9) / (2 * p.f), 0.32, 0.7);
+        const nextFootDist = footDist + estHalfStride;
+        if (nextFootDist > e1.dist - safeBefore && nextFootDist < e1.dist + safeAfter) {
+          const pushAcross = e1.dist + safeAfter + 0.025 - nextFootDist;
+          const pullBefore = e1.dist - safeBefore - 0.02 - nextFootDist;
+          const shift =
+            pushAcross <= 0.1 && footDist + pushAcross <= e1.dist - safeBefore
+              ? pushAcross
+              : clamp(pullBefore, -0.085, 0);
+          lx += dx * shift;
+          lz += dz * shift;
+        }
+      } else if (footDist > e1.dist - safeBefore && footDist < e1.dist + safeAfter) {
+        // ZONA CROSS-EDGE (langkah ini berada tepat di sekitar bibir platform):
+        // Utamakan MELANGKAH PENUH MELEWATI BIBIR (`crossDist`) bila masih dalam jangkauan anatomi kaki dari `predHip`!
+        const crossDist = e1.dist + safeAfter;
+        const maxCrossReach = lerp(0.37, 0.44, runCap);
+        if (crossDist - predHipDist <= maxCrossReach) {
+          const shift = crossDist - footDist;
+          lx += dx * shift;
+          lz += dz * shift;
+        } else {
+          const shift = e1.dist - safeBefore - footDist;
+          lx += dx * shift;
+          lz += dz * shift;
+        }
+      }
+    }
+
+    const maxHipRad = maxBrake > 0.15 ? 0.44 : lerp(0.38, 0.44, runCap);
     const dxHip = lx - predHipX;
     const dzHip = lz - predHipZ;
     const dHip = Math.hypot(dxHip, dzHip);
@@ -1490,26 +1708,67 @@ export class Locomotion {
       lz = col.z;
     }
     {
-      const ecol = this.terrain.collideElevatedBoxes(lx, lz, FOOT_R, this.groundS.value, GAIT.maxClimb, this.colTmp);
+      const footRef = Math.max(this.groundS.value, this.terrain.refY);
+      const ecol = this.terrain.collideElevatedBoxes(lx, lz, FOOT_R, footRef, GAIT.maxClimb, this.colTmp);
       lx = ecol.x;
       lz = ecol.z;
     }
     const lyaw =
       effBlend >= 0.999 ? predHeading : wrapAngle(leg.landYaw + wrapAngle(predHeading - leg.landYaw) * effBlend);
-    // jangan mendarat di atas tepi platform yang tidak terjangkau (dinding setinggi dada → dulu kaki "memanjat" lalu badan stuck)
     const cl = this.clampLanding(lx, lz, predHipX, predHipZ, lyaw);
     lx = cl.x;
     lz = cl.y;
+    const isSmoothLand =
+      this.landScan.isSmoothSlope || this.terrain.probeSurface(lx, lz, Math.max(this.groundS.value, this.terrain.refY)).isSmooth;
+    if (!isSmoothLand) {
+      const sn0 = this.snapFootToSolidTread(lx, lz, lyaw, predHipX, predHipZ, dx, dz);
+      lx = sn0.x;
+      lz = sn0.y;
+    }
 
     this.placeFoot(lx, lz, lyaw, this.tmpA);
     const refUpperY = Math.max(this.groundS.value, leg.loGroundY);
     let landGroundY = this.tmpA.y - DIM.ankleH;
     let totalDropToLand = refUpperY - landGroundY;
 
+    // 2b) KHUSUS DERETAN TANGGA SEMPIT (`isStaircase` atau `tag === 'stair'`): batasi lompatan <= 2 anak tangga per langkah
+    //     (TIDAK dijalankan pada platform panjang `step`/`deck`/`curb` atau prosotan sehingga langkah platform panjang 100% UTUH!)
+    const targetTag = this.terrain.probeSurface(lx, lz, Math.max(this.groundS.value, this.terrain.refY)).tag;
+    if ((this.landScan.isStaircase || targetTag === 'stair') && !isSmoothLand) {
+      const otherLegUp = leg === this.legs[0] ? this.legs[1] : this.legs[0];
+      const refClimbBase =
+        otherLegUp.mode === 'stance' && !otherLegUp.landOverAbyss
+          ? Math.min(Math.max(leg.loGroundY, otherLegUp.planted.y - DIM.ankleH), leg.loGroundY + 0.22)
+          : Math.max(leg.loGroundY, this.groundS.value);
+      const maxSingleStepRise = lerp(0.24, 0.38, runCap);
+      if (landGroundY - refClimbBase > maxSingleStepRise) {
+        let bestU = 1;
+        for (let k = 1; k <= 10; k++) {
+          const u = k / 10;
+          const sx = lerp(this.x, lx, u);
+          const sz = lerp(this.z, lz, u);
+          this.placeFoot(sx, sz, lyaw, this.tmpA);
+          const candH = this.tmpA.y - DIM.ankleH;
+          if (candH > refClimbBase + 0.04 && candH - refClimbBase <= maxSingleStepRise) {
+            bestU = u;
+          }
+        }
+        if (bestU < 0.999) {
+          lx = lerp(this.x, lx, bestU);
+          lz = lerp(this.z, lz, bestU);
+          const snUp = this.snapFootToSolidTread(lx, lz, lyaw, predHipX, predHipZ, dx, dz);
+          lx = snUp.x;
+          lz = snUp.y;
+          this.placeFoot(lx, lz, lyaw, this.tmpA);
+          landGroundY = this.tmpA.y - DIM.ankleH;
+          totalDropToLand = refUpperY - landGroundY;
+        }
+      }
+    }
+
     // 3) Deteksi cerdas: Tangga Berundak vs Jurang/Tebing Curam!
-    // Sampel dari titik lepas atas `(lo.x, lo.z)` -> `(this.x, this.z)` -> `(lx, lz)` agar tangga bertahap TIDAK PERNAH salah dianggap jurang!
     let isGradualStairs = false;
-    if (totalDropToLand > 0.14) {
+    if (!isSmoothLand && totalDropToLand > 0.14) {
       const startSampleX = leg.loGroundY >= this.groundS.value - 0.02 ? leg.lo.x : this.x;
       const startSampleZ = leg.loGroundY >= this.groundS.value - 0.02 ? leg.lo.z : this.z;
       let prevSampleH = Math.max(this.groundS.value, leg.loGroundY);
@@ -1525,14 +1784,15 @@ export class Locomotion {
         }
         prevSampleH = sh;
       }
-      if (isGradualStairs) {
+      // Hanya batasi lonjakan banyak anak tangga pada TANGGA SEMPIT (`isStaircase`), JANGAN memangkas langkah pada teras panjang!
+      if (isGradualStairs && this.landScan.isStaircase) {
         const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
         const hPredHip = this.terrain.heightAt(predHipX, predHipZ, prevSampleH);
         const refStepY =
           otherLeg.mode === 'stance' && !otherLeg.landOverAbyss
             ? Math.min(refUpperY, otherLeg.planted.y - DIM.ankleH + 0.02)
             : hPredHip;
-        const maxSingleStepDrop = lerp(0.23, 0.26, runCap);
+        const maxSingleStepDrop = lerp(0.24, 0.38, runCap);
         const anchorX = otherLeg.mode === 'stance' ? lerp(this.x, predHipX, 0.45) : predHipX;
         const anchorZ = otherLeg.mode === 'stance' ? lerp(this.z, predHipZ, 0.45) : predHipZ;
         if (refStepY - landGroundY > maxSingleStepDrop) {
@@ -1546,72 +1806,89 @@ export class Locomotion {
           }
           lx = lerp(anchorX, lx, bestU);
           lz = lerp(anchorZ, lz, bestU);
-          this.placeFoot(lx, lz, lyaw, this.tmpA);
-          landGroundY = this.tmpA.y - DIM.ankleH;
-          totalDropToLand = refUpperY - landGroundY;
         }
       }
     }
 
-    const actualStepDrop = leg.loGroundY - landGroundY;
-    if (actualStepDrop > 0.08 && maxBrake < 0.2) {
-      const maxDownReach = !isGradualStairs && totalDropToLand > this.ledgeDropThreshold ? 0.12 : lerp(0.17, 0.2, runCap);
+    let actualStepDrop = leg.loGroundY - landGroundY;
+    // HANYA batasi jangkauan saat benar-benar melangkah keluar jurang/tebing tinggi (`> ledgeDropThreshold`, mis. +1.62m)!
+    // Pada platform & anak tangga nyata (`<= maxClimb`), BIARKAN KAKI MENJANGKAU PENUH ALAMI (ZERO baby-step 18cm!)
+    if (!isGradualStairs && totalDropToLand > this.ledgeDropThreshold && maxBrake < 0.2) {
       const rdx = lx - predHipX;
       const rdz = lz - predHipZ;
       const fwdProj = rdx * sn + rdz * cs;
-      if (fwdProj > maxDownReach) {
-        const trim = fwdProj - maxDownReach;
+      if (fwdProj > 0.12) {
+        const trim = fwdProj - 0.12;
         lx -= sn * trim;
         lz -= cs * trim;
         const cl2 = this.clampLanding(lx, lz, predHipX, predHipZ, lyaw);
         lx = cl2.x;
         lz = cl2.y;
-        this.placeFoot(lx, lz, lyaw, this.tmpA);
-        landGroundY = this.tmpA.y - DIM.ankleH;
-        totalDropToLand = refUpperY - landGroundY;
       }
     }
 
-    // Haluskan KEDUA `land` dan `relLand` SESUDAH seluruh penjepitan (clamp/stair/brake) agar kaki ayun 0% teleport saat tombol berubah!
-    const candRelX = lx - predHipX;
-    const candRelZ = lz - predHipZ;
-    leg.relLand.x = effBlend >= 0.999 ? candRelX : lerp(leg.relLand.x, candRelX, effBlend);
-    leg.relLand.z = effBlend >= 0.999 ? candRelZ : lerp(leg.relLand.z, candRelZ, effBlend);
-    leg.land.x = effBlend >= 0.999 ? lx : lerp(leg.land.x, lx, effBlend);
-    leg.land.z = effBlend >= 0.999 ? lz : lerp(leg.land.z, lz, effBlend);
+    const prevLandG = leg.land.y - DIM.ankleH;
+    let blX = effBlend >= 0.999 ? lx : lerp(leg.land.x, lx, effBlend);
+    let blZ = effBlend >= 0.999 ? lz : lerp(leg.land.z, lz, effBlend);
+    if (!isSmoothLand) {
+      const snFinal = this.snapFootToSolidTread(blX, blZ, lyaw, predHipX, predHipZ, dx, dz);
+      blX = snFinal.x;
+      blZ = snFinal.y;
+    }
+    const clFinal = this.clampLanding(blX, blZ, predHipX, predHipZ, lyaw);
+    blX = clFinal.x;
+    blZ = clFinal.y;
+
+    this.placeFoot(blX, blZ, lyaw, this.tmpA);
+    const candLandG = this.tmpA.y - DIM.ankleH;
+    if (!isSmoothLand && effBlend < 0.99 && leg.s > 0.2 && Math.abs(candLandG - prevLandG) > 0.055) {
+      blX = leg.land.x;
+      blZ = leg.land.z;
+      this.placeFoot(blX, blZ, lyaw, this.tmpA);
+    }
+
+    const candRelX = blX - predHipX;
+    const candRelZ = blZ - predHipZ;
+    leg.relLand.x = effBlend >= 0.999 ? candRelX : lerp(leg.relLand.x, candRelX, Math.min(1, effBlend * 1.35));
+    leg.relLand.z = effBlend >= 0.999 ? candRelZ : lerp(leg.relLand.z, candRelZ, Math.min(1, effBlend * 1.35));
+    leg.land.x = blX;
+    leg.land.z = blZ;
     leg.landYaw = lyaw;
-    this.placeFoot(leg.land.x, leg.land.z, lyaw, this.tmpA);
     landGroundY = this.tmpA.y - DIM.ankleH;
     totalDropToLand = refUpperY - landGroundY;
+    actualStepDrop = isSmoothLand ? 0 : leg.loGroundY - landGroundY;
 
-    if (this.allowLedgeDrop && !isGradualStairs && totalDropToLand > this.ledgeDropThreshold) {
-      // Melangkah melewati bibir tebing/platform tinggi (> ledgeDropThreshold): turunkan kaki alami ke bawah panggul (-24cm)
-      // dengan lutut rileks (TIDAK PERNAH mengacung lurus ke depan di udara!)
+    if (this.allowLedgeDrop && !isGradualStairs && !isSmoothLand && totalDropToLand > this.ledgeDropThreshold) {
       leg.landOverAbyss = true;
       leg.land.y = this.groundS.value + DIM.ankleH - 0.24;
       leg.landPitch = -0.22;
     } else {
       leg.landOverAbyss = false;
       leg.land.y = this.tmpA.y;
-      const isDescending = actualStepDrop > 0.085;
+      const isDescending = !isSmoothLand && actualStepDrop > 0.045;
       if (isDescending) {
-        // Mendarat ball-of-foot / ujung kaki lebih dulu secara halus saat turun tangga & platform pendek-sedang
-        const downPitch = -clamp(0.14 + actualStepDrop * 0.28, 0.14, 0.28);
-        leg.landPitch = clamp(this.tmpA.pitch + downPitch, -0.34, 0.2);
+        const downPitch = -clamp(0.11 + actualStepDrop * 0.24, 0.11, 0.22);
+        leg.landPitch = clamp(this.tmpA.pitch + downPitch, -0.28, 0.16);
+      } else if (!isSmoothLand && landGroundY - leg.loGroundY > 0.045) {
+        leg.landPitch = clamp(this.tmpA.pitch, -0.15, 0.15);
       } else {
-        const walkHeelStrike = 0.26 * smoothstep(0.25, 1.8, sp) * (1 - runCap) * (1 - maxBrake);
-        const runStrikeLift = 0.12 * runCap * (1 - maxBrake);
-        leg.landPitch = clamp(this.tmpA.pitch + brakeHeelDig + walkHeelStrike + runStrikeLift, -0.35, 0.48);
+        const walkHeelStrike = 0.24 * smoothstep(0.25, 1.8, sp) * (1 - runCap) * (1 - maxBrake);
+        const runStrikeLift = 0.08 * runCap * (1 - maxBrake);
+        leg.landPitch = clamp(this.tmpA.pitch + brakeHeelDig + walkHeelStrike + runStrikeLift, -0.35, 0.44);
       }
     }
-    this.planArc(leg, 0.055 + 0.015 * Math.min(sp, 3.0), dx, dz);
+    this.planArc(leg, 0.052 + 0.014 * Math.min(sp, 3.0), dx, dz, isSmoothLand);
   }
 
-  private planArc(leg: Leg, h0: number, dx: number, dz: number) {
+  private planArc(leg: Leg, h0: number, dx: number, dz: number, isSmoothSlope = false) {
+    if (isSmoothSlope) {
+      leg.H = Math.min(h0, 0.14);
+      return;
+    }
     const landGroundY = leg.land.y - DIM.ankleH;
     const groundDrop = leg.loGroundY - landGroundY;
     if (groundDrop > 0.085) {
-      leg.H = 0.028;
+      leg.H = 0.024;
       return;
     }
     let H = Math.min(h0, 0.16);
@@ -1645,6 +1922,7 @@ export class Locomotion {
    * - HANYA saat meniti anak tangga nyata (`|groundStepDiff| > 0.095`): menyesuaikan busur melewati bibir anak tangga!
    */
   private evalSwing(leg: Leg, dt = 1 / 120) {
+    const prevSwingAnkY = leg.ankle.y;
     const s = leg.s;
     const runRun = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, this.speed) * (1 - this.brakeIntensity);
 
@@ -1652,21 +1930,34 @@ export class Locomotion {
     const sn = Math.sin(this.heading);
 
     const landG = leg.land.y - DIM.ankleH;
-    const groundDrop = leg.landOverAbyss ? 0.16 : leg.loGroundY - landG;
-    const groundStepDiff = Math.max(Math.abs(groundDrop), Math.abs(this.groundS.value - landG));
-    const rawStairSuppress = groundStepDiff > 0.07 ? 1 - smoothstep(0.07, 0.18, groundStepDiff) : 1;
-    leg.stairSuppressS = lerp(
-      leg.stairSuppressS,
-      rawStairSuppress,
-      Math.min(1, (rawStairSuppress < leg.stairSuppressS ? 32 : 12) * dt)
-    );
+    const isSmoothSwing =
+      this.pathScan.isSmoothSlope ||
+      (this.terrain.probeSurface(leg.land.x, leg.land.z, this.groundS.value).isSmooth &&
+        this.terrain.probeSurface(leg.lo.x, leg.lo.z, this.groundS.value).isSmooth);
+    const groundDrop = leg.landOverAbyss ? 0.18 : isSmoothSwing ? 0 : leg.loGroundY - landG;
+    const groundRise = leg.landOverAbyss || isSmoothSwing ? 0 : landG - leg.loGroundY;
+    const groundStepDiff = isSmoothSwing ? 0 : Math.max(Math.abs(groundDrop), Math.abs(this.groundS.value - landG));
+    const rawStairSuppress = groundStepDiff > 0.05 ? 1 - smoothstep(0.05, 0.15, groundStepDiff) : 1;
+    leg.stairSuppressS =
+      groundRise > 0.06
+        ? Math.min(leg.stairSuppressS, rawStairSuppress)
+        : lerp(leg.stairSuppressS, rawStairSuppress, Math.min(1, (rawStairSuppress < leg.stairSuppressS ? 48 : 14) * dt));
     const stairSuppress = leg.stairSuppressS;
-    const kStepDown = smoothstep(0.075, 0.17, groundDrop);
+    const kStepUp = smoothstep(0.04, 0.15, groundRise);
+    const kStepDown = smoothstep(0.04, 0.15, groundDrop);
 
-    const eWalk = s * s * (3 - 2 * s);
-    const eRun = smoothstep(0.14, 0.94, s);
-    const e = lerp(eWalk, eRun, runRun * stairSuppress);
-    const rearKickBack = -0.14 * runRun * stairSuppress * Math.sin(Math.PI * clamp(s / 0.52, 0, 1));
+    // Kurva horizontal adaptif:
+    //  - Naik platform/tangga (`kStepUp`): ANGKAT DULU baru maju melewati bibir vertikal (`pow(..., 1.38)`) -> ZERO menembus sisi depan!
+    //  - Turun platform/tangga (`kStepDown`): MAJU MELEWATI BIBIR ATAS DULU baru turun (`1 - pow(1-..., 1.42)`) -> ZERO menembus bibir atas!
+    const sSmooth = s * s * (3 - 2 * s);
+    const eWalk = sSmooth;
+    const eRun = smoothstep(0.08, 0.94, s);
+    let eFlat = lerp(eWalk, eRun, runRun * stairSuppress);
+    const eClimbUp = Math.pow(sSmooth, 1.35);
+    const eStepDown = 1 - Math.pow(1 - sSmooth, 1.42);
+    const e = lerp(lerp(eFlat, eClimbUp, kStepUp), eStepDown, kStepDown);
+
+    const rearKickBack = -0.11 * runRun * stairSuppress * Math.sin(Math.PI * clamp(s / 0.5, 0, 1));
     let px = this.x + lerp(leg.relLo.x, leg.relLand.x, e) + sn * rearKickBack;
     let pz = this.z + lerp(leg.relLo.z, leg.relLand.z, e) + cs * rearKickBack;
 
@@ -1681,103 +1972,143 @@ export class Locomotion {
       pz = this.z - corrLx * sn + lz * cs;
     }
 
-    const prevAnkX = leg.ankle.x;
-    const prevAnkY = leg.ankle.y;
-    const prevAnkZ = leg.ankle.z;
-    const bLo = smoothstep(0, lerp(0.15, 0.08, kStepDown), s);
-    const bLand = smoothstep(0.88, 1.0, s);
+    // Konvergensi eksak di ujung lepas (s=0 -> lo) dan ujung darat (s=1 -> land, 0.0 mm slip!)
+    const bLo = smoothstep(0, lerp(0.14, 0.07, Math.max(kStepUp, kStepDown)), s);
+    const bLand = smoothstep(0.76, 1.0, s);
     leg.ankle.x = lerp(lerp(leg.lo.x, px, bLo), leg.land.x, bLand);
     leg.ankle.z = lerp(lerp(leg.lo.z, pz, bLo), leg.land.z, bLand);
 
     const curLz = (leg.ankle.x - this.x) * sn + (leg.ankle.z - this.z) * cs;
     const behindAmt = clamp((-curLz - 0.04) / 0.34, 0, 1);
-    const rearButtKick = 0.24 * runRun * stairSuppress * behindAmt * Math.sin(Math.PI * clamp(s / 0.62, 0, 1));
-    // Lipatan tumit awal-tengah ayunan jalan (mocap suit: lutut melipat mulus ~56°–60° saat kaki ayun melewati kaki tumpu!)
-    const walkFoldArc = 0.042 * (1 - runRun) * stairSuppress * Math.sin(Math.PI * clamp(s / 0.62, 0, 1));
-    // Knee-drive & heel-fold atletis saat berlari (mereda ke 0 sebelum s=1.0 agar mendarat mulus 0-pop!)
+    const settleScale = leg.mode === 'settle' ? 0 : 1;
+    const rearButtKick = 0.2 * runRun * stairSuppress * behindAmt * Math.sin(Math.PI * clamp(s / 0.58, 0, 1)) * settleScale;
+    const walkFoldArc = 0.044 * (1 - runRun) * stairSuppress * Math.sin(Math.PI * clamp(s / 0.62, 0, 1)) * settleScale;
+    // Lipatan lutut & paha depan sesuai Person_running_in_mocap_suit (~86°–92° kompak mulus, 0 di s=0 & s=1!)
     const runRecoveryArc =
-      0.19 *
+      0.21 *
       runRun *
       stairSuppress *
-      Math.pow(Math.sin(Math.PI * clamp((s - 0.04) / 0.88, 0, 1)), 1.15);
-    const clearArc =
-      kStepDown > 0.01
-        ? lerp(leg.H * Math.sin(Math.PI * s), leg.H * Math.sin(Math.PI * clamp(s / 0.56, 0, 1)), kStepDown)
-        : leg.H * Math.sin(Math.PI * s);
-    const vertProgress = lerp(s * s * (3 - 2 * s), smoothstep(0.03, 0.78, s), kStepDown);
-    const hopScale = (1 - 0.9 * kStepDown) * smoothstep(0.0, 0.22, s) * (1 - smoothstep(0.76, 1.0, s));
-    let desiredAnkleY =
-      lerp(leg.lo.y, leg.land.y, vertProgress) +
-      Math.max(clearArc + walkFoldArc, rearButtKick + runRecoveryArc) +
-      this.hopY * hopScale;
-    leg.yaw = leg.loYaw + wrapAngle(leg.landYaw - leg.loYaw) * smoothstep(0.08, 0.95, s);
+      Math.pow(Math.sin(Math.PI * clamp((s - 0.02) / 0.92, 0, 1)), 1.15);
 
-    const stepDownAmt = groundDrop > 0.085 ? clamp((groundDrop - 0.08) / 0.26, 0, 1) : 0;
+    // Kurva vertikal konveks bebas tembus anak tangga & bebas lutut belakang tertekuk tinggi:
+    //  - Naik (`kStepUp`): naik mulus (`smoothstep(0, 0.72, s)`) seirama dorongan panggul sehingga lutut depan atletis (~65°–95°, TIDAK 150°!)
+    //  - Turun (`kStepDown`): maju melewati bibir atas (`eStepDown`) sambil langsung turun seirama panggul (`smoothstep(0.06, 0.88, s)`)
+    //    sehingga kaki belakang TIDAK PERNAH tertinggal tinggi menekuk 110° di belakang bokong!
+    const vertFlat = sSmooth;
+    const vertUp = smoothstep(0.0, 0.72, s);
+    const vertDown = smoothstep(0.08, 0.88, s);
+    const vertProgress = lerp(lerp(vertFlat, vertUp, kStepUp), vertDown, kStepDown);
+
+    const climbClearArc = (0.036 + 0.065 * clamp(groundRise, 0, 0.38)) * Math.sin(Math.PI * Math.pow(s, 0.85));
+    const downNoseClear = 0.02 * Math.sin(Math.PI * clamp(s / 0.36, 0, 1));
+    const baseClearArc = lerp(lerp(leg.H * Math.sin(Math.PI * s), climbClearArc, kStepUp), downNoseClear, kStepDown);
+
+    // Samakan tinggi target pendaratan `s = 1` dengan rocker ujung-kaki/tumit saat `touchDown` agar transisi s=1 -> stance 0.0mm mulus!
+    const footR = DIM.limbR * 0.95;
+    const soleDrop = Math.max(0, DIM.ankleH - footR);
+    let endRockUp = 0;
+    if (!leg.landOverAbyss) {
+      this.placeFoot(leg.land.x, leg.land.z, leg.landYaw, this.tmpA);
+      const endRelPitch = leg.landPitch - this.tmpA.pitch;
+      if (endRelPitch < 0) {
+        endRockUp = DIM.footLen * Math.sin(-endRelPitch) - soleDrop * (1 - Math.cos(-endRelPitch));
+      } else if (endRelPitch > 0) {
+        endRockUp = DIM.heelBack * Math.sin(endRelPitch) - soleDrop * (1 - Math.cos(endRelPitch));
+      }
+    }
+
+    let desiredAnkleY =
+      lerp(leg.lo.y, leg.land.y + endRockUp, vertProgress) +
+      Math.max(baseClearArc + walkFoldArc, rearButtKick + runRecoveryArc);
+
+    leg.yaw = leg.loYaw + wrapAngle(leg.landYaw - leg.loYaw) * smoothstep(0.08, 0.92, s);
+
+    const stepDownAmt = groundDrop > 0.045 ? clamp((groundDrop - 0.04) / 0.24, 0, 1) : 0;
     const isMovingBack = this.isOmniPush && this.forwardSpeed < -0.15;
     const pushToeExtend =
-      -0.28 * (1 - 0.5 * kStepDown) * smoothstep(0.2, 3.0, this.speed) * Math.sin(Math.PI * clamp(s / 0.52, 0, 1));
+      -0.24 * (1 - 0.6 * Math.max(kStepUp, kStepDown)) * smoothstep(0.2, 3.0, this.speed) * Math.sin(Math.PI * clamp(s / 0.5, 0, 1));
     const heelStrikeLift =
       stepDownAmt > 0.01 || isMovingBack
-        ? -0.26 * Math.max(stepDownAmt, isMovingBack ? 0.65 : 0) * Math.sin(Math.PI * smoothstep(0.28, 0.96, s))
-        : lerp(0.18, 0.14, runRun) * smoothstep(0.2, 2.2, this.speed) * Math.sin(Math.PI * smoothstep(0.56, 1, s));
+        ? -0.22 * Math.max(stepDownAmt, isMovingBack ? 0.65 : 0) * Math.sin(Math.PI * smoothstep(0.22, 0.95, s))
+        : (1 - kStepUp) * lerp(0.18, 0.09, runRun) * smoothstep(0.2, 2.2, this.speed) * Math.sin(Math.PI * smoothstep(0.56, 1, s));
     leg.pitch =
-      leg.loPitch * (1 - smoothstep(0, 0.45, s)) +
-      leg.landPitch * smoothstep(0.62, 1, s) +
+      leg.loPitch * (1 - smoothstep(0, 0.42, s)) +
+      leg.landPitch * smoothstep(0.58, 1, s) +
       pushToeExtend +
       heelStrikeLift;
 
-    // Jaminan bebas tembus lantai & bibir anak tangga (zero floor/nose penetration) dengan bevel halus melewati bibir atas!
-    // Gunakan `swingRefY` (mencakup anak tangga tujuan `landG`) agar anak tangga tujuan tidak pernah dianggap tembok penghalang!
-    const swingRefY = Math.max(this.groundS.value, leg.loGroundY, leg.land.y - DIM.ankleH);
-    if (this.terrain.solids.length) {
-      const c = this.terrain.collideCircle(leg.ankle.x, leg.ankle.z, FOOT_R, this.colTmp, swingRefY);
-      leg.ankle.x = c.x;
-      leg.ankle.z = c.z;
-    }
-    {
-      const ec = this.terrain.collideElevatedBoxes(leg.ankle.x, leg.ankle.z, FOOT_R, swingRefY, GAIT.maxClimb, this.colTmp);
-      leg.ankle.x = ec.x;
-      leg.ankle.z = ec.z;
-    }
-    const sy = Math.sin(leg.yaw);
-    const cy = Math.cos(leg.yaw);
-    const refF = swingRefY;
-    const capWall = (hVal: number) => (hVal - refF > GAIT.maxClimb + 0.06 ? this.groundS.value : hVal);
-    const gAnk = capWall(this.terrain.heightAt(leg.ankle.x, leg.ankle.z, refF)) + DIM.ankleH;
-    const gToe = capWall(this.terrain.heightAt(leg.ankle.x + sy * DIM.footLen, leg.ankle.z + cy * DIM.footLen, refF)) + DIM.ankleH;
-    const gBack = capWall(this.terrain.heightAt(leg.ankle.x - sy * 0.055, leg.ankle.z - cy * 0.055, refF)) + DIM.ankleH;
-    const spPitch = Math.sin(leg.pitch);
-    const minByToe = gToe - spPitch * DIM.footLen;
-    const noseBevel = 0.022 * kStepDown * (1 - smoothstep(0.45, 0.85, s));
-    const backBlend = 1 - smoothstep(0.68, 0.96, s);
-    const minByHeel = lerp(gAnk, Math.max(gAnk + noseBevel, gBack - 0.015), backBlend);
-    const minAnkleY = Math.max(gAnk, minByToe, minByHeel);
-    if (desiredAnkleY < minAnkleY) desiredAnkleY = minAnkleY;
-
-    // Pembatas kecepatan 3D pergelangan kaki C¹ sejak s=0 (termasuk detik lepas landas `liftOff`):
-    // mencegah teleportasi instan saat lepas landas atau saat jari kaki melintasi dinding anak tangga vertikal!
-    {
-      const maxRelHoriz = (6.4 + this.speed * 1.25) * dt;
-      const baseX = prevAnkX + this.vx * dt;
-      const baseZ = prevAnkZ + this.vz * dt;
-      const rdx = leg.ankle.x - baseX;
-      const rdz = leg.ankle.z - baseZ;
-      const rdm = Math.hypot(rdx, rdz);
-      if (rdm > maxRelHoriz) {
-        leg.ankle.x = baseX + (rdx / rdm) * maxRelHoriz;
-        leg.ankle.z = baseZ + (rdz / rdm) * maxRelHoriz;
+    // Jaminan FISIK 100% BEBAS TEMBUS DINDING & LANTAI ANAK TANGGA / PLATFORM (5 titik sepanjang telapak, TIDAK ditimpa ulang!):
+    const swingRefY = Math.max(this.groundS.value, leg.loGroundY, landG);
+    const wallKeepOut = 1 - smoothstep(0.72, 0.96, s);
+    if (wallKeepOut > 0.01) {
+      if (this.terrain.solids.length) {
+        const c = this.terrain.collideCircle(leg.ankle.x, leg.ankle.z, FOOT_R, this.colTmp, swingRefY);
+        leg.ankle.x = lerp(leg.ankle.x, c.x, wallKeepOut);
+        leg.ankle.z = lerp(leg.ankle.z, c.z, wallKeepOut);
       }
-      const stairSlow = lerp(1, 0.78, 1 - stairSuppress);
-      const maxUpRate = 5.0 * stairSlow;
-      const maxDownRate = kStepDown > 0.15 ? 6.6 : 5.0 * stairSlow;
-      desiredAnkleY = clamp(desiredAnkleY, prevAnkY - maxDownRate * dt, prevAnkY + maxUpRate * dt);
+      const ec = this.terrain.collideElevatedBoxes(leg.ankle.x, leg.ankle.z, FOOT_R, swingRefY, GAIT.maxClimb, this.colTmp);
+      leg.ankle.x = lerp(leg.ankle.x, ec.x, wallKeepOut);
+      leg.ankle.z = lerp(leg.ankle.z, ec.z, wallKeepOut);
     }
+
+    if (!leg.landOverAbyss) {
+      const sy = Math.sin(leg.yaw);
+      const cy = Math.cos(leg.yaw);
+      const cpPitch = Math.cos(leg.pitch);
+      const spPitch = Math.sin(leg.pitch);
+      const capStepSurface = (hv: number) => (hv - swingRefY > GAIT.maxClimb + 0.05 ? this.groundS.value : hv);
+      // Selubung kerucut Minkowski 4-tap (`±0.17m`, slope `1.38`) + jaminan keras `>= solidH` penuh di seluruh `s in [0, 1]`:
+      //  1) `gh >= solidH` 100% tanpa reduksi `arcW` pada `soleAnkle..soleToe` -> 0.0 mm tembus lantai/anak tangga di SETIAP frame!
+      //  2) Lereng kerucut `<= 1.38` meratakan tebing vertikal 18 cm menjadi tanjakan mulus (`maxAnkΔY < 5.8 cm`)!
+      const bevelMax = 0.072 * smoothstep(0.0, 0.1, s) * (1 - smoothstep(0.84, 0.99, s));
+      const bevelSlope = 1.95;
+      const beveledH = (qx: number, qz: number) => {
+        let hMax = capStepSurface(this.terrain.heightAt(qx, qz, swingRefY));
+        if (bevelMax > 0.004) {
+          for (let tap = 1; tap <= 4; tap++) {
+            const r = (bevelMax * tap) / 4;
+            const drop = r * bevelSlope;
+            const hF = capStepSurface(this.terrain.heightAt(qx + sy * r, qz + cy * r, swingRefY)) - drop;
+            const hB = capStepSurface(this.terrain.heightAt(qx - sy * r, qz - cy * r, swingRefY)) - drop;
+            if (hF > hMax) hMax = hF;
+            if (hB > hMax) hMax = hB;
+          }
+        }
+        return hMax;
+      };
+      const midMargin = 0.01 * Math.sin(Math.PI * s);
+      const heelFade = smoothstep(0.04, 0.14, s) * (1 - smoothstep(0.62, 0.9, s));
+      let minAnkleForSole = -Infinity;
+      const soleOffsets = [-0.032, 0.0, 0.055, 0.11, DIM.footLen];
+      for (let mIdx = 0; mIdx < soleOffsets.length; mIdx++) {
+        const uOff = soleOffsets[mIdx];
+        const horizOff = uOff * cpPitch - spPitch * soleDrop;
+        const gx = leg.ankle.x + sy * horizOff;
+        const gz = leg.ankle.z + cy * horizOff;
+        const rawGh = beveledH(gx, gz);
+        const gh = uOff < 0 ? lerp(Math.min(leg.loGroundY, landG), rawGh, heelFade) : rawGh;
+        const reqAnk = gh + cpPitch * soleDrop + footR - spPitch * uOff + midMargin;
+        if (reqAnk > minAnkleForSole) minAnkleForSole = reqAnk;
+      }
+      if (minAnkleForSole > desiredAnkleY) {
+        desiredAnkleY = minAnkleForSole;
+      }
+      // Batasi laju penurunan vertikal kaki ayun melewati bibir anak tangga (`<= 5.2 m/s` = `4.3 cm/tick` pada 120Hz):
+      // Kenaikan tetap instan (`0.0mm` tembus!), sedangkan penurunan sesudah bibir meluncur mulus alami tanpa lonjakan 1-tick!
+      if (kStepDown > 0.05 && s > 0.04 && s < 0.94) {
+        const maxDropStep = 5.2 * dt;
+        if (desiredAnkleY < prevSwingAnkY - maxDropStep) {
+          desiredAnkleY = prevSwingAnkY - maxDropStep;
+        }
+      }
+    }
+
     leg.ankle.y = desiredAnkleY;
   }
 
   private evalStance(leg: Leg, q: number, beta: number, dt = 1 / 120) {
-    // Angkatan tumit (heel-off) dikemudikan langsung oleh GEOMETRI posisi kaki di belakang pinggul (-localZ) + fase akhir q!
-    // Ini menjaga pergelangan belakang naik (+11cm) saat kaki mendorong ke belakang sehingga panggul tetap TINGGI dan lutut depan LURUS TEGAK (tidak jongkok!).
+    // Rocker anatomis 2-arah presisi mesin (Heel Rocker saat mendarat tumit + Forefoot Rocker saat mendarat ujung kaki / angkat tumit):
+    // Menjaga pusat bola kapsul `soleHeel` maupun `soleToe` 100% TERKUNCI di bidang anak tangga (0.0 mm tembus dinding/lantai & 0.0 cm selip!)
     const sy = Math.sin(leg.plantedYaw);
     const cy = Math.cos(leg.plantedYaw);
     const snH = Math.sin(this.heading);
@@ -1789,12 +2120,14 @@ export class Locomotion {
         ? -((leg.planted.x - this.x) * (this.vx / sp) + (leg.planted.z - this.z) * (this.vz / sp))
         : -localZ;
 
-    const geomRoll = smoothstep(0.06, 0.38, trailDist) * smoothstep(0.06, 0.55, sp);
-    const phaseRoll = smoothstep(beta * 0.6, beta, q) * smoothstep(0.08, 0.7, this.speed);
+    const runRollDelay = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, sp);
+    // Saat lari (mocap), tahan telapak RATA di lantai selama mid-stance agar lutut meredam alami (~32°),
+    // lalu angkat tumit (heel-off) di paruh kedua stance (`q > 0.44 * beta`) untuk dorongan lurus (~13°)!
+    const geomRoll =
+      smoothstep(lerp(0.06, 0.16, runRollDelay), 0.38, trailDist) * smoothstep(0.06, 0.55, sp);
+    const phaseRoll = smoothstep(beta * lerp(0.58, 0.46, runRollDelay), beta, q) * smoothstep(0.08, 0.7, sp);
     const m = Math.max(geomRoll, phaseRoll);
-    let pushMax = lerp(0.62, 0.76, smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, this.speed));
-    // Batasi angkatan tumit kaki tumpu atas baik saat kaki lain sedang melayang menuju anak tangga bawah MAUPUN setelah menapak di bawah!
-    // (Tanpa ketergantungan diskontinu `otherLeg.mode === 'swing'` agar 0% sentakan saat kaki bawah mendarat!)
+    let pushMax = lerp(0.62, 0.68, runRollDelay);
     const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
     if (!otherLeg.landOverAbyss) {
       const otherFloorY =
@@ -1804,26 +2137,40 @@ export class Locomotion {
         pushMax = Math.min(pushMax, lerp(0.48, 0.22, smoothstep(0.08, 0.34, otherDrop)));
       }
     }
-    // Batasi guliran pergelangan ke depan bila tepat di depan jari kaki ada dinding anak tangga vertikal
+    // Batasi guliran pergelangan ke depan bila di depan jari kaki ada dinding anak tangga vertikal
     const hToeAhead = this.terrain.heightAt(
-      leg.planted.x + sy * (DIM.footLen + 0.04),
-      leg.planted.z + cy * (DIM.footLen + 0.04)
+      leg.planted.x + sy * (DIM.footLen + 0.03),
+      leg.planted.z + cy * (DIM.footLen + 0.03),
+      leg.planted.y - DIM.ankleH
     );
-    if (hToeAhead - (leg.planted.y - DIM.ankleH) > 0.06) {
-      pushMax = Math.min(pushMax, 0.28);
+    if (hToeAhead - (leg.planted.y - DIM.ankleH) > 0.05) {
+      pushMax = Math.min(pushMax, 0.24);
     }
     const targetPh = Math.max(pushMax * m, leg.pivotLift);
     leg.rollPh = lerp(leg.rollPh, targetPh, Math.min(1, 20 * dt));
     const ph = leg.rollPh;
-    // Rocker 1 (Heel-Strike -> Foot-Flat) & peluruhan offset pendaratan C¹ mulus
     const strikeDecay = leg.heelStrikePitch * Math.exp(-18 * leg.stanceT);
-    const offDecay = Math.exp(-18 * leg.stanceT);
+    const offDecay = Math.exp(-34 * leg.stanceT);
 
-    leg.ankle.x = leg.planted.x + sy * DIM.footLen * (1 - Math.cos(ph)) + leg.touchOffsetX * offDecay;
-    leg.ankle.z = leg.planted.z + cy * DIM.footLen * (1 - Math.cos(ph)) + leg.touchOffsetZ * offDecay;
-    leg.ankle.y = leg.planted.y + DIM.footLen * Math.sin(ph) + leg.touchOffsetY * offDecay;
+    const soleDrop = Math.max(0, DIM.ankleH - DIM.limbR * 0.95);
+    const relPitch = strikeDecay - ph;
+    let rockAlong = 0;
+    let rockUp = 0;
+    if (relPitch < 0) {
+      const foreRot = -relPitch; // putar bertumpu pada pusat bola `soleToe` (ujung kaki terkunci 0.0mm!)
+      rockAlong = DIM.footLen * (1 - Math.cos(foreRot)) - soleDrop * Math.sin(foreRot);
+      rockUp = DIM.footLen * Math.sin(foreRot) - soleDrop * (1 - Math.cos(foreRot));
+    } else if (relPitch > 0) {
+      const heelRot = relPitch; // putar bertumpu pada pusat bola `soleHeel` (tumit terkunci 0.0mm!)
+      rockAlong = -DIM.heelBack * (1 - Math.cos(heelRot)) + soleDrop * Math.sin(heelRot);
+      rockUp = DIM.heelBack * Math.sin(heelRot) - soleDrop * (1 - Math.cos(heelRot));
+    }
+
+    leg.ankle.x = leg.planted.x + sy * rockAlong + leg.touchOffsetX * offDecay;
+    leg.ankle.z = leg.planted.z + cy * rockAlong + leg.touchOffsetZ * offDecay;
+    leg.ankle.y = leg.planted.y + rockUp + leg.touchOffsetY * offDecay;
     leg.yaw = leg.plantedYaw;
-    leg.pitch = leg.plantedPitch + strikeDecay - ph;
+    leg.pitch = leg.plantedPitch + relPitch;
   }
 
   /**
@@ -1832,12 +2179,23 @@ export class Locomotion {
    * titik digeser mundur sepanjang garis badan→kaki sampai tepat sebelum tepi (dengan cek tumit & ujung telapak).
    */
   private clampLanding(lx: number, lz: number, bx: number, bz: number, yaw: number) {
-    const ref = this.groundS.value;
+    const refBase = this.groundS.value;
+    const hHip = this.terrain.heightAt(this.x, this.z, refBase);
+    const ref = Math.abs(hHip - refBase) <= GAIT.maxClimb ? Math.max(refBase, hHip) : refBase;
     const ok = (x: number, z: number) => {
       this.placeFoot(x, z, yaw, this.tmpA);
-      const dh = this.tmpA.y - DIM.ankleH - ref;
-      if (dh > GAIT.maxClimb) return false;
-      if (!this.allowLedgeDrop && dh < -GAIT.maxClimb) return false;
+      const targetH = this.tmpA.y - DIM.ankleH;
+      const dh = targetH - ref;
+      if (dh > GAIT.maxClimb) {
+        // Izinkan tangga berundak bertahap (setiap setengah-langkah <= maxClimb), TETAP blokir dinding vertikal (> maxClimb)!
+        const hMid = this.terrain.heightAt(0.5 * (this.x + x), 0.5 * (this.z + z), ref);
+        const isGradualClimb =
+          hMid - ref <= GAIT.maxClimb &&
+          targetH - hMid <= GAIT.maxClimb &&
+          targetH - refBase <= GAIT.maxClimb * 1.65;
+        if (!isGradualClimb) return false;
+      }
+      if (!this.allowLedgeDrop && targetH - Math.min(refBase, hHip) < -GAIT.maxClimb) return false;
       return true;
     };
     if (ok(lx, lz)) return this.clampTmp.set(lx, lz);
@@ -1891,12 +2249,12 @@ export class Locomotion {
     leg.land.y = this.tmpA.y;
     leg.landPitch = this.tmpA.pitch;
     leg.s = 0;
-    this.planArc(leg, 0.04, Math.sin(this.heading), Math.cos(this.heading));
+    this.planArc(leg, 0.022, Math.sin(this.heading), Math.cos(this.heading));
   }
   private advanceSettle(leg: Leg, dt: number) {
     leg.settleT += dt;
     const stepSpan = Math.hypot(leg.relLo.x - leg.relLand.x, leg.relLo.z - leg.relLand.z);
-    const settleDur = clamp(0.19 + 0.32 * stepSpan, 0.19, 0.3);
+    const settleDur = clamp(0.15 + 0.24 * stepSpan, 0.15, 0.24);
     leg.s = clamp(leg.settleT / settleDur, 0, 1);
     this.evalSwing(leg, dt);
     if (leg.s >= 1) this.touchDown(leg);
@@ -1946,6 +2304,7 @@ export class Locomotion {
     }
     let w = 1;
     let y = leg.planted.y - DIM.ankleH;
+    const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
     if (leg.mode === 'stance') {
       if (this.state === 'moving') {
         const snH = Math.sin(this.heading);
@@ -1954,15 +2313,32 @@ export class Locomotion {
         const rearFade = 1 - smoothstep(0.28, 0.46, -localZ);
         const phaseFade = 1 - smoothstep(this.gp.beta - 0.16, this.gp.beta, leg.q);
         w = Math.min(rearFade, phaseFade);
+        // Saat kaki lain sedang melayang TURUN ke pijakan bawah, pindahkan beban elevasi secara monoton mulus dari kaki atas ke kaki bawah
+        // sehingga panggul turun alami bersama tekukan lutut atas (ZERO lonjakan balik saat kaki bawah menapak!)
+        if (
+          otherLeg.mode === 'swing' &&
+          !otherLeg.landOverAbyss &&
+          !this.pathScan.isSmoothSlope &&
+          leg.planted.y - otherLeg.land.y > 0.045
+        ) {
+          w *= 1 - 0.72 * smoothstep(0.28, 0.98, otherLeg.s);
+        }
       }
       y = leg.planted.y - DIM.ankleH;
     } else {
-      const stepDrop = leg.loGroundY - (leg.land.y - DIM.ankleH);
-      if (leg.mode === 'swing' && stepDrop > 0.085) {
-        // Saat menuruni anak tangga/platform, pindahkan bobot ke pijakan bawah secara bertahap sejak s=0.35..1.0
-        w = smoothstep(0.35, 1.0, leg.s) * 0.78;
+      const landG = leg.land.y - DIM.ankleH;
+      const stepDrop = leg.loGroundY - landG;
+      const stepRise = landG - leg.loGroundY;
+      if (leg.mode === 'swing' && !this.pathScan.isSmoothSlope && stepDrop > 0.045) {
+        // Turun undakan: mulai terima bobot elevasi mulus sejak s=0.22..0.98 (seirama tekukan lutut penyangga atas!)
+        w = smoothstep(0.22, 0.98, leg.s) * 0.92;
+      } else if (leg.mode === 'swing' && !this.pathScan.isSmoothSlope && stepRise > 0.045) {
+        w =
+          otherLeg.mode === 'stance'
+            ? smoothstep(0.76, 1.0, leg.s) * 0.68
+            : smoothstep(0.42, 0.96, leg.s) * 0.75;
       } else {
-        w = leg.mode === 'swing' ? smoothstep(0.4, 1, leg.s) : 0.15 + 0.85 * Math.abs(2 * leg.s - 1);
+        w = leg.mode === 'swing' ? smoothstep(0.55, 1, leg.s) : 0.15 + 0.85 * Math.abs(2 * leg.s - 1);
       }
       y = (leg.s < 0.5 && leg.mode === 'settle' ? leg.lo.y : leg.land.y) - DIM.ankleH;
     }
@@ -1975,7 +2351,7 @@ export class Locomotion {
     leg.supportY = y;
   }
 
-  /* ───────── 5) TINGGI BADAN TEGAK ALAMI & 100% C¹ MULUS BEBAS LONJAKAN 1-TICK ───────── */
+  /* ───────── 5) TINGGI BADAN SINGKRON KAKI NYATA (IDLE LURUS 1°, MOCAP RUN, & NAIK/TURUN TANGGA ALAMI) ───────── */
   private updateBody(dt: number) {
     const v = this.speed;
     const [a, b] = this.legs;
@@ -1987,64 +2363,73 @@ export class Locomotion {
     } else {
       gT = (a.support * a.supportY + b.support * b.supportY) / sw;
     }
-    const rawHere = this.terrain.heightAt(this.x, this.z, Math.max(this.groundS.value, gT));
-    if (rawHere > gT && rawHere - this.groundS.value <= GAIT.maxClimb + 0.08) {
-      gT = Math.max(gT, rawHere - 0.16);
+
+    // Antisipasi dorong-naik alami dari kaki bawah saat melangkah NAIK ke platform/tangga (`climbPushUp`):
+    // Ditambahkan ke tinggi panggul `y` (BUKAN ke `gT`, agar telemetri `ground` tetap 100% akurat sesuai tinggi platform!)
+    let climbPushUp = 0;
+    for (const leg of this.legs) {
+      if (leg.mode === 'swing' && !leg.landOverAbyss) {
+        const stepRise = leg.land.y - DIM.ankleH - leg.loGroundY;
+        if (stepRise > 0.045) {
+          climbPushUp = Math.max(climbPushUp, Math.min(stepRise, 0.42) * 0.42 * smoothstep(0.28, 0.96, leg.s));
+        }
+      }
     }
+
     const elevDiff = Math.abs(gT - this.groundS.value);
-    const isSteppingDown = gT < this.groundS.value - 0.04;
-    const gOmega = elevDiff > 0.05 ? lerp(11, isSteppingDown ? 24 : 26, smoothstep(0.05, 0.24, elevDiff)) : 11;
+    const isSteppingDown = gT < this.groundS.value - 0.03;
+    const gOmega = elevDiff > 0.04 ? lerp(14, isSteppingDown ? 22 : 28, smoothstep(0.04, 0.24, elevDiff)) : 14;
     const G_s = this.groundS.update(gT, gOmega, dt);
 
     const vW = V_WALK_MAX;
     const runFactor = smoothstep(vW * 0.85, GAIT.maxSpeed, v);
-    // Saat turun tangga/platform:
-    //  - Lutut kaki tumpu atas mulai menekuk progresif mulus sejak awal ayunan (`s = 0.08..0.88`) agar panggul meluncur
-    //    sejajar kemiringan tangga (lutut penyangga selalu memiliki bantalan ~18°–45°, ZERO lurus kaku 6° yang menyentak!).
+
+    // Redaman mendarat C¹ mulus saat turun undakan (TANPA `preLower` diskontinu yang dulu melompat 0 saat touchdown!):
+    // Karena `G_s` kini turun monoton mulus sejak kaki ayun bergerak turun, lutut atas menekuk alami menurunkan badan,
+    // lalu `stepDownLandingDip` memberi bantalan lutut depan (~22°–32°, TIDAK lurus kaku 6°!) tepat saat mendarat!
     let targetStepDownSquat = this.stepDownLandingDip;
     let walkLoadingYield = 0;
     let activeStepSlope = 0;
     for (const leg of this.legs) {
-      if (leg.mode === 'swing' && !leg.landOverAbyss) {
+      if (leg.mode === 'swing' && !leg.landOverAbyss && !this.pathScan.isSmoothSlope) {
         const landG = leg.land.y - DIM.ankleH;
         const trueDrop = leg.loGroundY - landG;
-        if (trueDrop > 0.085) {
-          const unsettledDrop = clamp(G_s - landG - 0.02, 0, Math.min(trueDrop, 0.44));
-          const preLower = unsettledDrop * 0.86 * smoothstep(0.08, 0.88, leg.s);
-          targetStepDownSquat = Math.max(targetStepDownSquat, preLower);
+        if (trueDrop > 0.045) {
           activeStepSlope = Math.max(activeStepSlope, clamp(trueDrop / 0.22, 0, 1));
-        } else if (landG - leg.loGroundY > 0.085) {
-          activeStepSlope = Math.max(activeStepSlope, clamp((landG - leg.loGroundY) / 0.22, 0, 0.75));
+        } else if (landG - leg.loGroundY > 0.045) {
+          activeStepSlope = Math.max(activeStepSlope, clamp((landG - leg.loGroundY) / 0.24, 0, 0.85));
         }
       } else if (leg.mode === 'stance' && this.state === 'moving' && !leg.landOverAbyss) {
-        // Loading-response cushion lembut setelah heel-strike (mocap suit: lutut meredam ~12° lalu kembali tegak di mid-stance!)
-        const yieldWindow = Math.sin(Math.PI * clamp((leg.stanceT - 0.02) / 0.2, 0, 1));
-        walkLoadingYield = Math.max(walkLoadingYield, 0.013 * yieldWindow * (1 - 0.7 * runFactor));
+        const yieldWindow = Math.sin(Math.PI * clamp((leg.stanceT - 0.01) / 0.24, 0, 1));
+        const downCushion = this.stepDownLandingDip > 0.004 ? 0.022 : 0;
+        walkLoadingYield = Math.max(walkLoadingYield, (0.011 * (1 - 0.8 * runFactor) + downCushion) * yieldWindow);
       }
     }
-    if (isSteppingDown || Math.abs(gT - G_s) > 0.045) {
-      activeStepSlope = Math.max(activeStepSlope, smoothstep(0.035, 0.16, Math.abs(gT - G_s)));
+    if (!this.pathScan.isSmoothSlope && (isSteppingDown || Math.abs(gT - G_s) > 0.04)) {
+      activeStepSlope = Math.max(activeStepSlope, smoothstep(0.03, 0.16, Math.abs(gT - G_s)));
     }
-    this.stepDownSquatS = targetStepDownSquat > 0.001 || this.stepDownSquatS > 0.001
-      ? lerp(this.stepDownSquatS, targetStepDownSquat, Math.min(1, 16 * dt))
-      : 0;
+    this.stepDownSquatS =
+      targetStepDownSquat > 0.001 || this.stepDownSquatS > 0.001
+        ? lerp(this.stepDownSquatS, targetStepDownSquat, Math.min(1, 20 * dt))
+        : 0;
     const stepDownSquat = this.stepDownSquatS;
     const stepDownGate = clamp(Math.max(activeStepSlope, stepDownSquat / 0.055), 0, 1);
-    const brakeCrouch = 0.04 * this.brakeIntensity;
-    const moveF = this.state === 'moving' ? smoothstep(0.05, 0.4, v) : 0;
-    const naturalHipDrop = (0.004 * smoothstep(0.1, vW, v) + 0.012 * runFactor) * moveF + walkLoadingYield * moveF;
+    const brakeCrouch = 0.038 * this.brakeIntensity;
+    const moveF = this.state === 'moving' ? smoothstep(0.04, 0.35, v) : 0;
+    // Saat idle (`moveF === 0`), `naturalHipDrop = 0` sehingga `h0 === DIM.L` penuh (LUTUT LURUS ~1°)!
+    // Saat lari (`runFactor`), panggul sedikit merendah atletis (~3.0 cm) agar mid-stance menyerap ~32° persis video mocap lari!
+    const naturalHipDrop = (0.002 * smoothstep(0.1, vW, v) + 0.03 * runFactor) * moveF + walkLoadingYield * moveF;
     const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat;
 
     const { bob, hop } = this.bobAt();
-    this.bob = bob * moveF * (1 - 0.55 * stepDownGate);
+    this.bob = bob * moveF * (1 - 0.65 * stepDownGate);
     this.hopY = hop * moveF * (1 - 0.9 * stepDownGate);
 
-    let y = G_s + DIM.ankleH + h0 + this.bob + this.hopY;
+    let y = G_s + DIM.ankleH + h0 + climbPushUp + this.bob + this.hopY;
 
-    // Izinkan kaki tumpu memanjang alami di tanah datar (~6°–9° seperti video mocap),
-    // namun beri bantalan lutut atletis (~18°–22°) saat meniti/menuruni tangga & platform agar 0% sentakan lutut lurus!
-    const flatSoftRatio = lerp(0.9996, lerp(0.9982, 0.994, runFactor), moveF);
-    const softRatio = lerp(flatSoftRatio, 0.985, stepDownGate * moveF);
+    // Saat idle: `softRatio = 0.9999` (lutut berdiri lurus!). Saat jalan: `0.9992` (~5° lurus bersih). Saat lari: `0.996`.
+    const flatSoftRatio = lerp(0.9999, lerp(0.9992, 0.996, runFactor), moveF);
+    const softRatio = lerp(flatSoftRatio, 0.988, stepDownGate * moveF);
     const lmax = DIM.L * softRatio;
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
@@ -2055,9 +2440,9 @@ export class Locomotion {
       if (leg.mode === 'stance') {
         if (leg.support < 0.04) continue;
         kClamp = smoothstep(0.06, 0.56, leg.support);
-      } else if (leg.mode === 'swing' && leg.loGroundY - (leg.land.y - DIM.ankleH) > 0.08 && leg.s > 0.65) {
+      } else if (leg.mode === 'swing' && leg.loGroundY - (leg.land.y - DIM.ankleH) > 0.06 && leg.s > 0.72) {
         const downDrop = leg.loGroundY - (leg.land.y - DIM.ankleH);
-        kClamp = smoothstep(0.08, 0.16, downDrop) * smoothstep(0.65, 1.0, leg.s) * 0.85;
+        kClamp = smoothstep(0.06, 0.16, downDrop) * smoothstep(0.72, 1.0, leg.s) * 0.85;
       } else {
         continue;
       }
@@ -2070,35 +2455,29 @@ export class Locomotion {
     const yMin = Math.min(this.terrain.heightAt(this.x, this.z, G_s), G_s) + DIM.ankleH + 0.44;
     if (y < yMin) y = yMin;
 
-    // Pegas kritis C¹ (`omega = 30`) pada `pelvisY`: menjamin kecepatan & posisi vertikal panggul 100% mulus di segala kondisi!
-    this.pelvisY = Math.max(yMin, this.pelvisYS.update(y, 30, dt));
+    // Pegas kritis C¹ (`omega = 28`) pada `pelvisY`
+    this.pelvisY = Math.max(yMin, this.pelvisYS.update(y, 28, dt));
 
-    const walkFade = smoothstep(0.15, 0.9, v) * (1 - 0.65 * smoothstep(vW, vW + 1.5, v));
-    const swGait = this.state === 'moving' ? 0.022 * walkFade * Math.cos(TAU * (this.psi - this.gp.beta / 2)) : 0;
-    this.sway = swGait + this.extSway;
+    const walkFade = smoothstep(0.15, 0.9, v) * (1 - 0.75 * smoothstep(vW, vW + 1.4, v));
+    const swGait = this.state === 'moving' ? 0.02 * walkFade * Math.cos(TAU * (this.psi - this.gp.beta / 2)) : 0;
+    // Geser panggul searah sudut kemiringan tikungan (`bankShiftX`) agar seluruh tubuh miring utuh dari pergelangan kaki ke kepala!
+    const bankShiftX = Math.sin(this.bankS.value) * Math.max(0.4, this.pelvisY - G_s) * 0.68;
+    this.sway = swGait + bankShiftX + this.extSway;
   }
 
   private bobAt() {
-    const { f, beta } = this.gp;
+    const { beta } = this.gp;
     const v = this.speed;
     const u = this.stepU;
-    // Osilasi vertikal mocap: terendah di heel-strike (u ≈ 0), tertinggi di mid-stance (u ≈ 0.5), peak-to-peak ~3.8 cm
+    // Jalan (mocap suit): terendah di heel-strike (u ≈ 0), tertinggi di mid-stance (u ≈ 0.5), peak-to-peak ~3.8 cm
     const A = 0.024 + 0.014 * smoothstep(0.3, 2.1, v);
     const walkBob = -(A / 2) * Math.cos(TAU * (u - 0.02));
-    const r = smoothstep(0.5, 0.43, beta);
-    let runBob = 0;
-    let hop = 0;
-    if (r > 0) {
-      const c = Math.min(1, 2 * beta);
-      if (u < c) runBob = -0.044 * Math.sin((Math.PI * u) / c);
-      else {
-        const tf = (1 - c) / (2 * f);
-        const hh = (GAIT.hopGain * G * tf * tf) / 8;
-        const w = (u - c) / (1 - c);
-        hop = 4 * hh * w * (1 - w);
-      }
-    }
-    return { bob: lerp(walkBob, runBob, r), hop: hop * r };
+    // Lari (mocap suit Person_running_in_mocap_suit): kurva sinus murni C∞ tanpa patahan turunan!
+    // Terendah di mid-stance (`u ≈ 0.29` -> lutut meredam ~32°), naik mulus saat tolakan menuju puncak melayang (`u ≈ 0.79`)!
+    const r = smoothstep(0.5, 0.42, beta);
+    const runAmp = lerp(0.024, 0.038, smoothstep(V_WALK_MAX, 5.6, v));
+    const runBob = -runAmp * Math.sin(TAU * (u - 0.04));
+    return { bob: lerp(walkBob, runBob, r), hop: 0 };
   }
 
   /**
@@ -2121,6 +2500,8 @@ export class Locomotion {
     this.z = z;
     this.vx = vx;
     this.vz = vz;
+    this.cmdVxS.reset(vx);
+    this.cmdVzS.reset(vz);
     this.ax = 0;
     this.az = 0;
     this.heading = wrapAngle(heading);

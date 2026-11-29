@@ -94,7 +94,9 @@ export function solveTwoBone(
   l2: number,
   pole: THREE.Vector3,
   outMid: THREE.Vector3,
-  outEnd: THREE.Vector3
+  outEnd: THREE.Vector3,
+  maxExtRatio = 0.99998,
+  softSpanRatio = 0.00018
 ) {
   _u.subVectors(target, root);
   let d = _u.length();
@@ -104,13 +106,13 @@ export function solveTwoBone(
   } else _u.multiplyScalar(1 / d);
   const L = l1 + l2;
   const dMin = Math.abs(l1 - l2) + 0.02;
-  const dSoft = L * 0.966;
-  const dLim = L * 0.9958;
+  const dLim = L * maxExtRatio;
+  const dSoft = Math.max(dMin + 1e-4, dLim - L * softSpanRatio);
   if (d < dMin) {
     d = dMin;
   } else if (d > dSoft) {
-    // Saturasi Soft-IK C∞: menjaga turunan kontinu & mencegah sentakan lutut/siku patah 1-tick saat tungkai memanjang lurus!
-    const span = dLim - dSoft;
+    // Saturasi Soft-IK C∞: menjaga turunan kontinu & memungkinkan lutut berdiri lurus (~1°) saat idle namun tetap empuk saat lari!
+    const span = Math.max(1e-5, dLim - dSoft);
     d = dSoft + span * (1 - Math.exp(-(d - dSoft) / span));
   }
   const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);

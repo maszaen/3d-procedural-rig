@@ -10,7 +10,7 @@
  *   • Resizable Bottom Editor: Dope Sheet / Graph Editor
  *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ASPECTS, Engine, type CameraPresetId } from './sim/engine';
 import { BUILTIN_PACKS, serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
@@ -36,6 +36,9 @@ import {
   IconView3D,
 } from './studio/ui/BlenderIcons';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
+import { JointLabInspector } from './studio/jointLab/JointLabInspector';
+import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
+import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
 import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
@@ -49,31 +52,65 @@ declare global {
       exportJson: () => string;
       importJson: (raw: string) => void;
     };
+    jointLab?: {
+      store: JointLabStore;
+    };
   }
 }
 
-type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest';
+type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab';
 type TopMenuId = 'file' | 'edit' | 'view' | 'add' | 'vpView' | null;
+type ShadingSphereId = 'wire' | 'solid' | 'material' | 'rendered';
+
+const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v1';
+
+interface PersistedAppUi {
+  workspace?: WorkspaceId;
+  rightOpen?: boolean;
+  rightWidth?: number;
+  toolShelfOpen?: boolean;
+  inspectorTab?: InspectorTab;
+  timelineMode?: 'dopesheet' | 'graph';
+  timelineHeight?: number;
+  postFxFree?: boolean;
+  shadingSphere?: ShadingSphereId;
+}
+
+function loadAppUi(): PersistedAppUi {
+  try {
+    const raw = localStorage.getItem(APP_UI_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as PersistedAppUi) : {};
+  } catch {
+    return {};
+  }
+}
 
 export function App() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const fileOpenRef = useRef<HTMLInputElement | null>(null);
 
+  const studioRef = useRef<{
+    engine: Engine;
+    session: RigmoSession;
+    stage: RigmoStage;
+  } | null>(null);
   const [studio, setStudio] = useState<{
     engine: Engine;
     session: RigmoSession;
     stage: RigmoStage;
   } | null>(null);
 
-  const [workspace, setWorkspace] = useState<WorkspaceId>('cinema');
+  const [initUi] = useState<PersistedAppUi>(() => loadAppUi());
+  const [workspace, setWorkspace] = useState<WorkspaceId>(() => initUi.workspace ?? 'cinema');
   const [openMenu, setOpenMenu] = useState<TopMenuId>(null);
-  const [rightOpen, setRightOpen] = useState(true);
-  const [rightWidth, setRightWidth] = useState(338);
-  const [toolShelfOpen, setToolShelfOpen] = useState(true);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('rig');
-  const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>('dopesheet');
-  const [timelineHeight, setTimelineHeight] = useState(248);
-  const [postFxFree, setPostFxFree] = useState(false);
+  const [rightOpen, setRightOpen] = useState<boolean>(() => initUi.rightOpen ?? true);
+  const [rightWidth, setRightWidth] = useState<number>(() => initUi.rightWidth ?? 338);
+  const [toolShelfOpen, setToolShelfOpen] = useState<boolean>(() => initUi.toolShelfOpen ?? true);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>(() => initUi.inspectorTab ?? 'rig');
+  const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>(() => initUi.timelineMode ?? 'dopesheet');
+  const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 248);
+  const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
+  const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'solid');
   const [fpsDisplay, setFpsDisplay] = useState(60);
   const [playtestHud, setPlaytestHud] = useState<{
     mouseLook: boolean;
@@ -94,7 +131,26 @@ export function App() {
     if (!el) return;
     const engine = new Engine(el);
     const session = new RigmoSession();
+    // Sinkronkan workspace tersimpan dengan studioMode session agar refresh di Playtest / Joint Lab / Cinema tetap konsisten 100%
+    const savedUi = loadAppUi();
+    if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
+      session.setStudioMode('playtest');
+    } else if (savedUi.workspace === 'jointlab' && session.studioMode !== 'jointlab') {
+      session.setStudioMode('jointlab');
+    } else if (savedUi.workspace && savedUi.workspace !== 'playtest' && session.studioMode === 'playtest') {
+      setWorkspace('playtest');
+    } else if (savedUi.workspace && savedUi.workspace !== 'jointlab' && session.studioMode === 'jointlab') {
+      setWorkspace('jointlab');
+    } else if (!savedUi.workspace && session.studioMode === 'playtest') {
+      setWorkspace('playtest');
+    } else if (!savedUi.workspace && session.studioMode === 'jointlab') {
+      setWorkspace('jointlab');
+    }
     const stage = new RigmoStage(engine, session);
+    stage.previewPostFxInFree = !!savedUi.postFxFree;
+    if (savedUi.shadingSphere === 'wire') {
+      engine.scene.overrideMaterial = null;
+    }
 
     window.rigmo = {
       session,
@@ -103,8 +159,13 @@ export function App() {
       exportJson: () => serializeRigmoFile(session.file),
       importJson: (raw: string) => session.importRigmoText(raw),
     };
+    window.jointLab = {
+      store: stage.jointLabStore,
+    };
 
-    setStudio({ engine, session, stage });
+    const inst = { engine, session, stage };
+    studioRef.current = inst;
+    setStudio(inst);
 
     const ro = new ResizeObserver(() => {
       setVpSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
@@ -136,7 +197,18 @@ export function App() {
     };
   }, []);
 
-  const subscribe = studio ? studio.session.subscribe : () => () => {};
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      if (!studio) return () => {};
+      const u1 = studio.session.subscribe(cb);
+      const u2 = studio.stage.jointLabStore.subscribe(cb);
+      return () => {
+        u1();
+        u2();
+      };
+    },
+    [studio]
+  );
   const getSnap = () =>
     studio
       ? `${studio.session.file.savedAt}|${studio.session.file.activeProjectId}|${studio.session.exactFrame.toFixed(2)}|${
@@ -147,7 +219,9 @@ export function App() {
           studio.session.selectedCameraId
         }|${JSON.stringify(studio.session.selectedItem)}|${JSON.stringify(
           studio.session.project.cinematography
-        )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}`
+        )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
+          studio.stage.jointLabStore.selectedCaseId
+        }`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -155,13 +229,43 @@ export function App() {
     studio?.engine.layout();
   }, [studio, rightOpen, rightWidth, timelineHeight]);
 
+  useEffect(() => {
+    try {
+      const payload: PersistedAppUi = {
+        workspace,
+        rightOpen,
+        rightWidth,
+        toolShelfOpen,
+        inspectorTab,
+        timelineMode,
+        timelineHeight,
+        postFxFree,
+        shadingSphere,
+      };
+      localStorage.setItem(APP_UI_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Abaikan
+    }
+  }, [workspace, rightOpen, rightWidth, toolShelfOpen, inspectorTab, timelineMode, timelineHeight, postFxFree, shadingSphere]);
+
   const switchWorkspace = (ws: WorkspaceId) => {
     setWorkspace(ws);
-    if (!studio) return;
-    const { session, stage, engine } = studio;
+    const curStudio = studioRef.current ?? studio;
+    if (!curStudio) return;
+    const { session, stage, engine } = curStudio;
     if (ws === 'playtest') {
       session.setStudioMode('playtest');
       stage.enterPlaytestImmediately();
+    } else if (ws === 'jointlab') {
+      engine.exitMouseLook();
+      if (session.file.map.base !== 'arena') {
+        const curTheme = session.file.map.theme;
+        session.loadBuiltinPack('arena');
+        if (session.file.map.theme !== curTheme) session.setMapTheme(curTheme);
+      }
+      session.setStudioMode('jointlab');
+      setRightOpen(true);
+      setRightWidth((w) => Math.max(352, w));
     } else {
       engine.exitMouseLook();
       session.setStudioMode('animate');
@@ -192,6 +296,44 @@ export function App() {
         tag === 'SELECT' ||
         (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
       if (isTyping) return;
+
+      if (session.studioMode === 'jointlab') {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const jl = stage.jointLabStore;
+        const ter = stage.engine.terrain;
+        if (e.key === ' ') {
+          e.preventDefault();
+          jl.togglePlay(ter);
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          jl.restartCase(ter);
+        } else if (e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          stage.jointLabStage.focusCameraOnCharacterNow();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          jl.stepTime(-0.02, ter);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          jl.stepTime(0.02, ter);
+        } else if (e.key === '1') {
+          e.preventDefault();
+          jl.setPlaybackRate(0.1);
+        } else if (e.key === '2') {
+          e.preventDefault();
+          jl.setPlaybackRate(0.2);
+        } else if (e.key === '3') {
+          e.preventDefault();
+          jl.setPlaybackRate(0.5);
+        } else if (e.key === '4') {
+          e.preventDefault();
+          jl.setPlaybackRate(1.0);
+        } else if (e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          setRightOpen((v) => !v);
+        }
+        return;
+      }
 
       if (e.ctrlKey && e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
         e.preventDefault();
@@ -598,9 +740,11 @@ export function App() {
                 { id: 'cinema', label: 'Cinematography' },
                 { id: 'curves', label: 'Graph & Curves' },
                 { id: 'playtest', label: 'Playtest' },
+                { id: 'jointlab', label: '★ Motion Review Lab' },
               ] as Array<{ id: WorkspaceId; label: string }>
             ).map((ws) => {
               const active = workspace === ws.id;
+              const isJointLab = ws.id === 'jointlab';
               return (
                 <button
                   key={ws.id}
@@ -608,8 +752,12 @@ export function App() {
                   onClick={() => switchWorkspace(ws.id)}
                   className={`h-[23px] cursor-pointer rounded-t-[4px] px-3 text-[11.5px] transition-colors ${
                     active
-                      ? 'bg-[#2D2D2D] font-medium text-white'
-                      : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
+                      ? isJointLab
+                        ? 'bg-[#B45309] font-semibold text-white'
+                        : 'bg-[#2D2D2D] font-medium text-white'
+                      : isJointLab
+                        ? 'bg-[#3A2614] font-medium text-[#FCD34D] hover:bg-[#52351B] hover:text-white'
+                        : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
                   }`}
                 >
                   {ws.label}
@@ -705,20 +853,22 @@ export function App() {
                 <select
                   value={session.studioMode}
                   onChange={(e) => {
-                    const m = e.target.value as 'animate' | 'playtest';
-                    session.setStudioMode(m);
-                    if (m === 'playtest') {
-                      setWorkspace('playtest');
-                      stage.enterPlaytestImmediately();
+                    const m = e.target.value as 'animate' | 'playtest' | 'jointlab';
+                    if (m === 'jointlab') {
+                      switchWorkspace('jointlab');
+                    } else if (m === 'playtest') {
+                      switchWorkspace('playtest');
                     } else {
                       stage.engine.exitMouseLook();
-                      if (workspace === 'playtest') setWorkspace('cinema');
+                      session.setStudioMode('animate');
+                      if (workspace === 'playtest' || workspace === 'jointlab') setWorkspace('cinema');
                     }
                   }}
                   className="h-[20px] cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 text-[11px] font-medium text-[#EAEAEA] outline-none hover:bg-[#4A4A4A]"
                 >
                   <option value="animate" className="bg-[#242424]">Object / Camera Mode</option>
                   <option value="playtest" className="bg-[#242424]">Live Sandbox Mode</option>
+                  <option value="jointlab" className="bg-[#242424]">Motion Review Lab (Slow-Mo 24 Case)</option>
                 </select>
 
                 {session.studioMode === 'playtest' && (
@@ -908,11 +1058,11 @@ export function App() {
 
               {/* Kanan: Overlays + 4 Iconic Blender Viewport Shading Spheres! */}
               <div className="flex items-center gap-1.5">
-                {session.studioMode === 'animate' && (
+                {(session.studioMode === 'animate' || session.studioMode === 'jointlab') && (
                   <button
                     type="button"
                     onClick={() => session.setShowOverlays(!session.showOverlays)}
-                    title="Show Overlays (Camera Wireframes & Motion Paths)"
+                    title="Show Overlays (Gizmos, Joint Handles & Motion Paths)"
                     className={`flex h-[20px] w-[24px] cursor-pointer items-center justify-center rounded-[3px] ${
                       session.showOverlays
                         ? 'bg-[#4772B3] text-white'
@@ -931,10 +1081,16 @@ export function App() {
                     onClick={() => {
                       session.setShowOverlays(true);
                       session.setMapTheme('dark');
+                      stage.engine.set({ theme: 'dark' });
                       stage.previewPostFxInFree = false;
                       setPostFxFree(false);
+                      setShadingSphere('wire');
                     }}
-                    className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]"
+                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
+                      shadingSphere === 'wire' && session.file.map.theme === 'dark' && !postFxFree
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
+                    }`}
                   >
                     <IconShadingWire width={13} height={13} />
                   </button>
@@ -943,11 +1099,13 @@ export function App() {
                     title="Solid Studio Dark"
                     onClick={() => {
                       session.setMapTheme('dark');
+                      stage.engine.set({ theme: 'dark' });
                       stage.previewPostFxInFree = false;
                       setPostFxFree(false);
+                      setShadingSphere('solid');
                     }}
                     className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                      session.file.map.theme === 'dark' && !postFxFree
+                      shadingSphere !== 'wire' && session.file.map.theme === 'dark' && !postFxFree
                         ? 'bg-[#4772B3] text-white'
                         : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
                     }`}
@@ -959,8 +1117,10 @@ export function App() {
                     title="Material Daylight"
                     onClick={() => {
                       session.setMapTheme('light');
+                      stage.engine.set({ theme: 'light' });
                       stage.previewPostFxInFree = false;
                       setPostFxFree(false);
+                      setShadingSphere('material');
                     }}
                     className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
                       session.file.map.theme === 'light' && !postFxFree
@@ -977,6 +1137,7 @@ export function App() {
                       const next = !postFxFree;
                       stage.previewPostFxInFree = next;
                       setPostFxFree(next);
+                      setShadingSphere(next ? 'rendered' : session.file.map.theme === 'light' ? 'material' : 'solid');
                     }}
                     className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
                       postFxFree
@@ -1020,9 +1181,11 @@ export function App() {
                         : playtestHud.preset === 'tps'
                           ? 'Live Sandbox · Third Person'
                           : `Live Sandbox · Preset (${playtestHud.preset.toUpperCase()})`
-                      : session.viewMode === 'viewfinder' && activePose
-                        ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
-                        : 'User Perspective (Spectator)'}
+                      : session.studioMode === 'jointlab'
+                        ? `Motion Review [${stage.jointLabStore.currentSpec.code}] · ${stage.jointLabStore.currentSpec.title}`
+                        : session.viewMode === 'viewfinder' && activePose
+                          ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
+                          : 'User Perspective (Spectator)'}
                   </div>
                   {session.studioMode === 'playtest' ? (
                     <div
@@ -1039,6 +1202,10 @@ export function App() {
                           ? '[Esc] Unlock Mouse Cursor'
                           : 'Mouse Mode — Click Viewport to Rotate Camera'
                         : 'Fixed Angle Preset (No Rotate / Pan)'}
+                    </div>
+                  ) : session.studioMode === 'jointlab' ? (
+                    <div className="text-[#FCD34D]">
+                      Slow-Mo {stage.jointLabStore.playbackRate.toFixed(2)}x · [1]=0.1x [2]=0.2x [3]=0.5x [4]=1.0x · [Space] Play/Pause · [R] Ulang
                     </div>
                   ) : (
                     <div className={selCamHasKeyNow ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}>
@@ -1097,7 +1264,7 @@ export function App() {
                       stage.engine.cam.orbit(dx, dy);
                     }}
                     onSnapAxis={(axis) => {
-                      if (session.studioMode === 'animate') {
+                      if (session.studioMode === 'animate' || session.studioMode === 'jointlab') {
                         stage.snapSpectatorOrientation(axis);
                       } else if (stage.engine.isPlaytestRotatable()) {
                         const map: Record<typeof axis, [number, number]> = {
@@ -1272,6 +1439,12 @@ export function App() {
                 session={session}
                 widthPx={rightWidth}
               />
+            ) : session.studioMode === 'jointlab' ? (
+              <JointLabInspector
+                store={stage.jointLabStore}
+                terrain={studio.engine.terrain}
+                widthPx={rightWidth}
+              />
             ) : (
               <RightInspector
                 session={session}
@@ -1285,7 +1458,15 @@ export function App() {
         )}
       </div>
 
-      {/* ═══════════════════════ 3. HORIZONTAL SPLITTER + BOTTOM TIMELINE / GRAPH EDITOR ═══════════════════════ */}
+      {/* ═══════════════════════ 3. HORIZONTAL SPLITTER + BOTTOM TIMELINE / SEEK BAR ═══════════════════════ */}
+      {session && stage && session.studioMode === 'jointlab' && (
+        <JointLabTimeline
+          store={stage.jointLabStore}
+          terrain={studio.engine.terrain}
+          onFocusCharacter={() => stage.jointLabStage.focusCameraOnCharacterNow()}
+        />
+      )}
+
       {session && stage && session.studioMode === 'animate' && (
         <>
           <div
@@ -1327,7 +1508,19 @@ export function App() {
       {/* ═══════════════════════ 4. BLENDER BOTTOM STATUS BAR (`22px`, `#181818`) ═══════════════════════ */}
       <footer className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
         <div className="flex items-center gap-4 truncate">
-          {session?.studioMode === 'playtest' ? (
+          {session?.studioMode === 'jointlab' ? (
+            <>
+              <span>[1] 0.1x SlowMo</span>
+              <span>[2] 0.2x</span>
+              <span>[3] 0.5x</span>
+              <span>[4] 1.0x</span>
+              <span>[Space] Play/Pause</span>
+              <span>[←/→] -/+0.02s</span>
+              <span>[R] Ulang Case</span>
+              <span>[Scroll] Zoom Jarak</span>
+              <span>[RMB/MMB + WASD] Kamera Bebas</span>
+            </>
+          ) : session?.studioMode === 'playtest' ? (
             !playtestHud.follow ? (
               <>
                 <span>[Mouse] Rotate Spectator</span>

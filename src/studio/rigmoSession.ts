@@ -35,7 +35,22 @@ import {
 import { FPS, type V3 } from './scene';
 
 const STORAGE_KEY = 'rigmo.max.pack.v4';
+const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v1';
 const MAX_HISTORY = 50;
+
+interface PersistedSessionUi {
+  studioMode?: 'animate' | 'playtest' | 'jointlab';
+  viewMode?: 'free' | 'viewfinder';
+  lockCameraToView?: boolean;
+  showPiP?: boolean;
+  showOverlays?: boolean;
+  gizmoMode?: CameraGizmoMode;
+  autoKey?: boolean;
+  timelineCurveView?: boolean;
+  muted?: boolean;
+  selectedCameraId?: string | null;
+  exactFrame?: number;
+}
 
 export type SelectedTimelineItem =
   | { kind: 'camKey'; cameraId: string; channel: CamChannel; keyId: string }
@@ -44,8 +59,8 @@ export type SelectedTimelineItem =
 
 export class RigmoSession {
   file: RigmoFile;
-  /** Mode studio: `animate` = dikendalikan penuh oleh Timeline; `playtest` = sandbox fisika WASD bebas */
-  studioMode: 'animate' | 'playtest' = 'animate';
+  /** Mode studio: `animate` = Kamera/Timeline; `playtest` = sandbox fisika WASD; `jointlab` = Pose & Joint Keyframe Lab */
+  studioMode: 'animate' | 'playtest' | 'jointlab' = 'animate';
   /** Mode pandang viewport ala Blender: `free` (Work Camera + Entitas Kamera 3D) vs `viewfinder` (Numpad 0) */
   viewMode: 'free' | 'viewfinder' = 'free';
   lockCameraToView = false;
@@ -79,6 +94,79 @@ export class RigmoSession {
     this.file = this.loadInitialFile();
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
+    this.loadSessionUi();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeunload', () => {
+        this.flushFileSave();
+        this.saveSessionUi();
+      });
+    }
+  }
+
+  private loadSessionUi() {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SESSION_UI_STORAGE_KEY) : null;
+      if (!raw) return;
+      const ui = JSON.parse(raw) as PersistedSessionUi;
+      if (!ui || typeof ui !== 'object') return;
+      if (ui.studioMode === 'animate' || ui.studioMode === 'playtest' || ui.studioMode === 'jointlab') {
+        this.studioMode = ui.studioMode;
+      }
+      if (ui.viewMode === 'free' || ui.viewMode === 'viewfinder') this.viewMode = ui.viewMode;
+      if (typeof ui.lockCameraToView === 'boolean') this.lockCameraToView = ui.lockCameraToView;
+      if (typeof ui.showPiP === 'boolean') this.showPiP = ui.showPiP;
+      if (typeof ui.showOverlays === 'boolean') this.showOverlays = ui.showOverlays;
+      if (ui.gizmoMode === 'select' || ui.gizmoMode === 'moveEye' || ui.gizmoMode === 'moveTarget') {
+        this.gizmoMode = ui.gizmoMode;
+      }
+      if (typeof ui.autoKey === 'boolean') this.autoKey = ui.autoKey;
+      if (typeof ui.timelineCurveView === 'boolean') this.timelineCurveView = ui.timelineCurveView;
+      if (typeof ui.muted === 'boolean') this.muted = ui.muted;
+      if (typeof ui.exactFrame === 'number' && Number.isFinite(ui.exactFrame)) {
+        this.exactFrame = Math.max(0, Math.min(this.project.duration, ui.exactFrame));
+      }
+      if (ui.selectedCameraId && this.cameras.some((c) => c.id === ui.selectedCameraId)) {
+        this.selectedCameraId = ui.selectedCameraId;
+      }
+    } catch {
+      // Abaikan bila localStorage kosong / korup
+    }
+  }
+
+  private saveSessionUi() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const payload: PersistedSessionUi = {
+        studioMode: this.studioMode,
+        viewMode: this.viewMode,
+        lockCameraToView: this.lockCameraToView,
+        showPiP: this.showPiP,
+        showOverlays: this.showOverlays,
+        gizmoMode: this.gizmoMode,
+        autoKey: this.autoKey,
+        timelineCurveView: this.timelineCurveView,
+        muted: this.muted,
+        selectedCameraId: this.selectedCameraId,
+        exactFrame: Math.round(this.exactFrame),
+      };
+      localStorage.setItem(SESSION_UI_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Abaikan
+    }
+  }
+
+  flushFileSave() {
+    if (this.saveTimer !== null) {
+      window.clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
+      }
+    } catch {
+      // Kuota penuh — abaikan dengan aman
+    }
   }
 
   private loadInitialFile(): RigmoFile {
@@ -163,9 +251,11 @@ export class RigmoSession {
     }
   }
 
-  private commit(recordHistory = true) {
-    if (recordHistory) this.scheduleSave();
+  private commit(recordHistory = true, immediate = false) {
+    if (immediate) this.flushFileSave();
+    else if (recordHistory) this.scheduleSave();
     else this.scheduleSave();
+    this.saveSessionUi();
     this.notify();
   }
 
@@ -214,7 +304,7 @@ export class RigmoSession {
     this.selectedItem = null;
     this.ensureValidSelection();
     this.onMapReloadNeeded?.(this.file);
-    this.commit();
+    this.commit(true, true);
   }
 
   importRigmoText(jsonText: string) {
@@ -226,7 +316,7 @@ export class RigmoSession {
     this.selectedItem = null;
     this.ensureValidSelection();
     this.onMapReloadNeeded?.(this.file);
-    this.commit();
+    this.commit(true, true);
   }
 
   exportRigmoDownload() {
@@ -246,7 +336,7 @@ export class RigmoSession {
   setMapTheme(theme: SceneTheme) {
     this.pushUndoSnapshot();
     this.file.map.theme = theme;
-    this.commit();
+    this.commit(true, true);
   }
 
   setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; title?: string }) {
@@ -254,7 +344,7 @@ export class RigmoSession {
     if (patch.hazards !== undefined) this.file.map.hazards = patch.hazards;
     if (patch.arenaNpcs !== undefined) this.file.map.arenaNpcs = patch.arenaNpcs;
     if (patch.title !== undefined) this.file.title = patch.title;
-    this.commit();
+    this.commit(true, true);
   }
 
   /* ═══════════════════════ 2. PROJECT LIST CRUD (DALAM 1 MAP) ═══════════════════════ */
@@ -266,7 +356,7 @@ export class RigmoSession {
     this.exactFrame = this.project.workArea[0] ?? 0;
     this.selectedItem = null;
     this.selectedCameraId = this.project.cinematography.cameras[0]?.id ?? null;
-    this.commit(false);
+    this.commit(false, true);
   }
 
   createProject(title?: string) {
@@ -397,6 +487,7 @@ export class RigmoSession {
   seek(frame: number) {
     this.playing = false;
     this.exactFrame = Math.max(0, Math.min(this.project.duration, Math.round(frame)));
+    this.saveSessionUi();
     this.notify();
   }
 
@@ -415,9 +506,10 @@ export class RigmoSession {
     this.notify();
   }
 
-  setStudioMode(mode: 'animate' | 'playtest') {
-    if (mode === 'playtest') this.pause();
+  setStudioMode(mode: 'animate' | 'playtest' | 'jointlab') {
+    if (mode !== 'animate') this.pause();
     this.studioMode = mode;
+    this.saveSessionUi();
     this.notify();
   }
 
@@ -428,6 +520,7 @@ export class RigmoSession {
     } else {
       this.viewMode = 'viewfinder';
     }
+    this.saveSessionUi();
     this.notify();
   }
 
@@ -437,41 +530,49 @@ export class RigmoSession {
       this.onExitViewfinderToFree?.(stepBackOnExit);
     }
     this.viewMode = mode;
+    this.saveSessionUi();
     this.notify();
   }
 
   setLockCameraToView(v: boolean) {
     this.lockCameraToView = v;
+    this.saveSessionUi();
     this.notify();
   }
 
   setShowPiP(v: boolean) {
     this.showPiP = v;
+    this.saveSessionUi();
     this.notify();
   }
 
   setShowOverlays(v: boolean) {
     this.showOverlays = v;
+    this.saveSessionUi();
     this.notify();
   }
 
   setGizmoMode(m: CameraGizmoMode) {
     this.gizmoMode = m;
+    this.saveSessionUi();
     this.notify();
   }
 
   setAutoKey(v: boolean) {
     this.autoKey = v;
+    this.saveSessionUi();
     this.notify();
   }
 
   setTimelineCurveView(v: boolean) {
     this.timelineCurveView = v;
+    this.saveSessionUi();
     this.notify();
   }
 
   toggleMute() {
     this.muted = !this.muted;
+    this.saveSessionUi();
     this.notify();
   }
 
@@ -480,6 +581,7 @@ export class RigmoSession {
   selectCamera(cameraId: string) {
     if (!this.cameras.some((c) => c.id === cameraId)) return;
     this.selectedCameraId = cameraId;
+    this.saveSessionUi();
     this.notify();
   }
 
