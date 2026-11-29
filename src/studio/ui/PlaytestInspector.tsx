@@ -1,12 +1,11 @@
 /**
  * PlaytestInspector.tsx — Sidebar Kanan Kontekstual Khusus Mode `Live Sandbox / Playtest`!
  *
- * Saat user masuk ke Live Sandbox Mode, panel kanan otomatis menyesuaikan isinya menjadi:
- *   • Status Telemetri Real-Time Karakter Fisika (`State`, `Gait`, `Speed`, `Zone`)
- *   • Kontrol Karakter, Kecepatan, Slow-Motion, & Uji Aksi Fisika (Jump, Ragdoll Impact, Explosion, High Drop, Revive)
- *   • Teleport Cepat ke Lokasi Map Uji (Tangga, Menara, Saloon, Ranch, Rintangan Bergerak)
- *   • Kamera Playtest (`Follow Player` vs `Spectator`, Preset Sudut, Lensa & Bokeh)
- *   • Toggle Visualisasi Algoritma Matematika (`Foot IK & Terrain Probes`, `Focus Plane`) — Default OFF!
+ * Mode Kamera Playtest:
+ *   • `Third Person` (Default — Gaya GTA 5): Dekat di belakang atas kepala/bahu (2.85m), lensa lebar (21mm / ~60° FOV),
+ *     mouse langsung memutar kamera (Pointer Lock), `Esc` melepas kursor mouse, klik Viewport mengunci kembali, TANPA panning!
+ *   • `Spectator` (`Follow Player Character` OFF): Terbang bebas (`WASD + E/Q + Shift`), rotasi mouse persis mode GTA, TANPA panning!
+ *   • 4 Preset Tetap (`MOBA 35mm`, `Side 50mm`, `Cinema 85mm`, `Ortho Top`): Sudut terkunci (TANPA rotasi & TANPA panning).
  */
 import { useEffect, useState } from 'react';
 import type { CameraPresetId, Engine, Settings, Telemetry } from '../../sim/engine';
@@ -27,6 +26,13 @@ import {
 
 type PlaytestTab = 'physics' | 'camera' | 'world';
 
+const FIXED_PRESETS: Array<{ id: Exclude<CameraPresetId, 'tps'>; label: string }> = [
+  { id: 'moba', label: 'MOBA 35mm' },
+  { id: 'side', label: 'Side 50mm' },
+  { id: 'cinema85', label: 'Cinema 85mm' },
+  { id: 'orthoTop', label: 'Ortho Top' },
+];
+
 export function PlaytestInspector({
   engine,
   session,
@@ -36,7 +42,7 @@ export function PlaytestInspector({
   session: RigmoSession;
   widthPx: number;
 }) {
-  const [tab, setTab] = useState<PlaytestTab>('physics');
+  const [tab, setTab] = useState<PlaytestTab>('camera');
   const [settings, setSettings] = useState<Settings>(() => engine.getSettings());
   const [tel, setTel] = useState<Telemetry>(() => engine.getTelemetry());
 
@@ -45,7 +51,7 @@ export function PlaytestInspector({
     const id = window.setInterval(() => {
       setTel(engine.getTelemetry());
       setSettings(engine.getSettings());
-    }, 120);
+    }, 100);
     return () => window.clearInterval(id);
   }, [engine]);
 
@@ -54,7 +60,27 @@ export function PlaytestInspector({
     setSettings(engine.getSettings());
   };
 
+  const selectThirdPersonGta = () => {
+    engine.applyCameraPreset('tps');
+    setSettings(engine.getSettings());
+    engine.requestMouseLook();
+  };
+
+  const selectSpectator = () => {
+    engine.cam.setFollow(false);
+    engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
+    setSettings(engine.getSettings());
+    engine.requestMouseLook();
+  };
+
+  const selectFixedPreset = (id: Exclude<CameraPresetId, 'tps'>) => {
+    engine.applyCameraPreset(id);
+    setSettings(engine.getSettings());
+  };
+
   const teleports = session.file.map.teleports ?? [];
+  const isTps = settings.follow && settings.cameraPreset === 'tps';
+  const isSpectator = !settings.follow;
 
   return (
     <aside
@@ -77,7 +103,7 @@ export function PlaytestInspector({
           <div className="flex h-[22px] items-center justify-between bg-[#334D80] px-3 text-white">
             <div className="flex items-center gap-1.5">
               <IconActor width={12} height={12} className="text-[#FFAF29]" />
-              <span className="font-medium">Player Stickman (Active)</span>
+              <span className="font-medium">Player Stickman</span>
             </div>
             <span className="font-mono text-[10px] text-[#DFDFDF] uppercase">{tel.actionState}</span>
           </div>
@@ -102,8 +128,14 @@ export function PlaytestInspector({
               <span className="text-[#EAEAEA]">+{tel.ground.toFixed(2)}m</span>
             </div>
             <div className="col-span-2 flex justify-between border-t border-[#2E2E2E] pt-1">
-              <span className="text-[#8A8A8A]">Zone:</span>
-              <span className="truncate text-[#D9D9D9]">{tel.zoneName}</span>
+              <span className="text-[#8A8A8A]">Mouse:</span>
+              <span className={tel.mouseLookActive ? 'text-[#57B87B]' : 'text-[#CCCCCC]'}>
+                {isTps || isSpectator
+                  ? tel.mouseLookActive
+                    ? 'Rotating (Esc = Cursor)'
+                    : 'Cursor Mode (Click 3D)'
+                  : 'Preset Locked'}
+              </span>
             </div>
           </div>
         </div>
@@ -117,8 +149,8 @@ export function PlaytestInspector({
         >
           {(
             [
+              { id: 'camera', title: 'Playtest Camera Mode (Third Person, Spectator & Presets)', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'physics', title: 'Locomotion, Physics Stunts & Teleport', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
-              { id: 'camera', title: 'Playtest Camera & Optics', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'world', title: 'World & Algorithm Debug Gizmos', Icon: IconWorld, color: 'text-[#D86B6B]' },
             ] as const
           ).map(({ id, title, Icon, color }) => {
@@ -141,7 +173,150 @@ export function PlaytestInspector({
         </nav>
 
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
-          {/* ────────── TAB 1: LOCOMOTION, STUNTS & TELEPORT ────────── */}
+          {/* ────────── TAB 1: PLAYTEST CAMERA (GTA THIRD PERSON + SPECTATOR + 4 FIXED PRESETS) ────────── */}
+          {tab === 'camera' && (
+            <div>
+              <BlenderSection title="Playtest Camera Mode">
+                <BlenderCheck
+                  label="Follow Player Character"
+                  checked={settings.follow}
+                  onChange={(v) => {
+                    if (v) {
+                      engine.applyCameraPreset(settings.cameraPreset);
+                      setSettings(engine.getSettings());
+                      if (settings.cameraPreset === 'tps') engine.requestMouseLook();
+                    } else {
+                      selectSpectator();
+                    }
+                  }}
+                />
+
+                {/* Mode Utama: Third Person (GTA Default) & Spectator */}
+                <div className="grid grid-cols-2 gap-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={selectThirdPersonGta}
+                    className={`h-[24px] cursor-pointer rounded-[3px] px-2 text-[11px] font-medium ${
+                      isTps
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
+                    }`}
+                  >
+                    Third Person
+                  </button>
+                  <button
+                    type="button"
+                    onClick={selectSpectator}
+                    className={`h-[24px] cursor-pointer rounded-[3px] px-2 text-[11px] font-medium ${
+                      isSpectator
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
+                    }`}
+                  >
+                    Spectator
+                  </button>
+                </div>
+
+                {/* 4 Mode Preset Sudut Tetap (Tanpa Rotasi & Tanpa Panning) */}
+                <div className="pt-1.5 text-[10.5px] text-[#9E9E9E]">Fixed Angle Presets (No Rotate / Pan)</div>
+                <div className="grid grid-cols-2 gap-1">
+                  {FIXED_PRESETS.map((p) => {
+                    const active = settings.follow && settings.cameraPreset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => selectFixedPreset(p.id)}
+                        className={`h-[22px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                          active
+                            ? 'bg-[#4772B3] font-medium text-white'
+                            : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </BlenderSection>
+
+              <BlenderSection title="Lens, FOV & Sensitivity">
+                <BlenderPropRow label="Field of View">
+                  <BlenderScrub
+                    label=""
+                    value={settings.fov}
+                    min={18}
+                    max={105}
+                    step={1}
+                    digits={0}
+                    unit="°"
+                    onChange={(v) => upd({ fov: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Focal Length">
+                  <BlenderScrub
+                    label=""
+                    value={settings.focal}
+                    min={10}
+                    max={240}
+                    step={1}
+                    digits={0}
+                    unit=" mm"
+                    onChange={(v) => upd({ focal: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Distance">
+                  <BlenderScrub
+                    label=""
+                    value={settings.distance}
+                    min={1.2}
+                    max={80}
+                    step={0.1}
+                    digits={2}
+                    unit=" m"
+                    disabled={!settings.follow}
+                    onChange={(v) => upd({ distance: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Mouse Sens">
+                  <BlenderScrub
+                    label=""
+                    value={settings.mouseSensitivity}
+                    min={0.2}
+                    max={3.0}
+                    step={0.05}
+                    digits={2}
+                    unit="×"
+                    disabled={!isTps && !isSpectator}
+                    onChange={(v) => upd({ mouseSensitivity: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Smoothing">
+                  <BlenderScrub
+                    label=""
+                    value={settings.smoothing}
+                    min={0}
+                    max={0.95}
+                    step={0.02}
+                    onChange={(v) => upd({ smoothing: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Aperture">
+                  <BlenderScrub
+                    label=""
+                    value={settings.aperture}
+                    min={0}
+                    max={60}
+                    step={1}
+                    digits={0}
+                    onChange={(v) => upd({ aperture: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB 2: LOCOMOTION, STUNTS & TELEPORT ────────── */}
           {tab === 'physics' && (
             <div>
               <BlenderSection title="Locomotion & Simulation">
@@ -169,7 +344,7 @@ export function PlaytestInspector({
                 </BlenderPropRow>
                 <BlenderPropRow label="">
                   <BlenderCheck
-                    label="Click Floor to Move Player"
+                    label="Click Floor to Move (Fixed Presets)"
                     checked={settings.clickFloorMode === 'move'}
                     onChange={(on) => upd({ clickFloorMode: on ? 'move' : 'off' })}
                   />
@@ -263,93 +438,6 @@ export function PlaytestInspector({
             </div>
           )}
 
-          {/* ────────── TAB 2: PLAYTEST CAMERA & OPTICS ────────── */}
-          {tab === 'camera' && (
-            <div>
-              <BlenderSection title="Playtest View & Presets">
-                <BlenderCheck
-                  label="Follow Player Character"
-                  checked={settings.follow}
-                  onChange={(v) => {
-                    engine.cam.setFollow(v);
-                    upd({ follow: v });
-                  }}
-                />
-                <div className="grid grid-cols-2 gap-1 pt-1">
-                  {(
-                    [
-                      { id: 'moba', label: 'MOBA 35mm' },
-                      { id: 'side', label: 'Side 50mm' },
-                      { id: 'cinema85', label: 'Cinema 85mm' },
-                      { id: 'orthoTop', label: 'Ortho Top' },
-                    ] as Array<{ id: CameraPresetId; label: string }>
-                  ).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        engine.applyCameraPreset(p.id);
-                        setSettings(engine.getSettings());
-                      }}
-                      className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </BlenderSection>
-
-              <BlenderSection title="Lens & Depth of Field">
-                <BlenderPropRow label="Focal Length">
-                  <BlenderScrub
-                    label=""
-                    value={settings.focal}
-                    min={12}
-                    max={240}
-                    step={1}
-                    digits={0}
-                    unit=" mm"
-                    onChange={(v) => upd({ focal: v })}
-                  />
-                </BlenderPropRow>
-                <BlenderPropRow label="Distance">
-                  <BlenderScrub
-                    label=""
-                    value={settings.distance}
-                    min={1.2}
-                    max={80}
-                    step={0.1}
-                    digits={1}
-                    unit=" m"
-                    disabled={!settings.follow}
-                    onChange={(v) => upd({ distance: v })}
-                  />
-                </BlenderPropRow>
-                <BlenderPropRow label="Aperture">
-                  <BlenderScrub
-                    label=""
-                    value={settings.aperture}
-                    min={0}
-                    max={60}
-                    step={1}
-                    digits={0}
-                    onChange={(v) => upd({ aperture: v })}
-                  />
-                </BlenderPropRow>
-                <BlenderPropRow label="Smoothing">
-                  <BlenderScrub
-                    label=""
-                    value={settings.smoothing}
-                    min={0}
-                    max={0.95}
-                    step={0.02}
-                    onChange={(v) => upd({ smoothing: v })}
-                  />
-                </BlenderPropRow>
-              </BlenderSection>
-            </div>
-          )}
-
           {/* ────────── TAB 3: WORLD & ALGORITHM DEBUG OVERLAYS ────────── */}
           {tab === 'world' && (
             <div>
@@ -410,10 +498,7 @@ export function PlaytestInspector({
                   <BlenderCheck
                     label="Roaming Arena NPCs"
                     checked={settings.arenaNpcs}
-                    onChange={(v) => {
-                      session.setMapFlags({ arenaNpcs: v });
-                      upd({ arenaNpcs: v });
-                    }}
+                    onChange={(v) => upd({ arenaNpcs: v })}
                   />
                 )}
               </BlenderSection>

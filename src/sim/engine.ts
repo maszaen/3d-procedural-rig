@@ -52,7 +52,7 @@ export const ASPECTS: Record<AspectKey, number | null> = {
 };
 
 export type ClickFloorMode = 'move' | 'waypoint' | 'off';
-export type CameraPresetId = 'moba' | 'side' | 'cinema85' | 'orthoTop';
+export type CameraPresetId = 'tps' | 'moba' | 'side' | 'cinema85' | 'orthoTop';
 
 export interface Settings {
   map: MapId;
@@ -64,6 +64,8 @@ export interface Settings {
   showGaitGizmos: boolean;
   showWaypoints: boolean;
   showFocusPlane: boolean;
+  cameraPreset: CameraPresetId;
+  mouseSensitivity: number;
   follow: boolean;
   focal: number;
   fov: number;
@@ -117,6 +119,7 @@ export interface Telemetry {
   lastLanding: LandingVariant;
   scriptRunning: boolean;
   activeStepIndex: number;
+  mouseLookActive: boolean;
 }
 
 export class Engine {
@@ -172,18 +175,20 @@ export class Engine {
     showGaitGizmos: false,
     showWaypoints: false,
     showFocusPlane: false,
+    cameraPreset: 'tps',
+    mouseSensitivity: 1.0,
     follow: true,
-    focal: 35,
-    fov: fovFromFocal(35),
-    distance: 11.5,
-    focusDist: 11.5,
+    focal: 21,
+    fov: fovFromFocal(21),
+    distance: 2.85,
+    focusDist: 2.85,
     autoFocus: true,
     aperture: 0,
     roll: 0,
     motionBlur: 0,
     shake: 0,
     exposure: 0.1,
-    smoothing: 0.25,
+    smoothing: 0.14,
     near: 0.1,
     far: 800,
     aspect: 'window',
@@ -211,7 +216,8 @@ export class Engine {
   private hoveringBody = false;
   private grab = new THREE.Vector2();
   private lastPointer = new THREE.Vector2(0, 0);
-  private camDrag: 'none' | 'orbit' | 'pan' = 'none';
+  private camDrag: 'none' | 'orbit' = 'none';
+  private mouseLookFallback = false;
   private floorDown: { x: number; y: number } | null = null;
   private lastXY = { x: 0, y: 0 };
   private frame = { w: 1, h: 1 };
@@ -261,7 +267,10 @@ export class Engine {
       if (info) free = Math.min(free, this.terrain.roomExit(info, o.x, o.y, o.z, d.x, d.y, d.z));
       return free;
     };
-    this.cam.yaw = 0;
+    this.cam.groundHeightAt = (x, z) => this.terrain.heightAt(x, z);
+    const spHeadingRad = (sp0.headingDeg * Math.PI) / 180;
+    this.cam.setAngles(spHeadingRad + Math.PI, 0.15, 2.85, true);
+    this.cam.sTarget.set(sp0.x, 1.52, sp0.z);
     this.applyTheme(this.settings.theme);
     this.applyAll();
     this.layout();
@@ -355,51 +364,126 @@ export class Engine {
     if (p.aspect !== undefined || p.letterbox !== undefined) this.layout();
   }
 
-  applyCameraPreset(preset: CameraPresetId) {
+  /** Apakah mode kamera Playtest saat ini mengizinkan rotasi mouse (HANYA di Third-Person GTA & Spectator, BUKAN di 4 preset tetap!). */
+  isPlaytestRotatable(): boolean {
+    if (this.timeline?.drivesActor()) return false;
+    if (!this.cam.follow) return true; // Spectator mode
+    return this.settings.cameraPreset === 'tps'; // Third Person (GTA)
+  }
+
+  /** Apakah mouse sedang terkunci / aktif memutar kamera secara langsung ala GTA 5. */
+  isMouseLookActive(): boolean {
+    if (!this.isPlaytestRotatable()) return false;
+    return document.pointerLockElement === this.renderer.domElement || this.mouseLookFallback;
+  }
+
+  /** Aktifkan mode rotasi kamera langsung ala GTA 5 (Pointer Lock + fallback mulus). */
+  requestMouseLook() {
+    if (!this.isPlaytestRotatable()) return;
+    this.mouseLookFallback = true;
+    const el = this.renderer.domElement;
+    if (document.pointerLockElement === el) return;
+    try {
+      const maybePromise = el.requestPointerLock?.() as unknown as Promise<void> | undefined;
+      if (maybePromise && typeof maybePromise.catch === 'function') {
+        maybePromise.catch(() => {
+          // Cooldown keamanan browser sesaat setelah Esc; fallback tetap aktif merespons gerakan mouse.
+        });
+      }
+    } catch {
+      // Abaikan bila lingkungan headless/sandbox tidak memiliki Pointer Lock
+    }
+  }
+
+  /** Keluar dari mode rotasi kamera GTA kembali ke kursor mouse normal (dipicu tombol Esc atau pindah ke mode Preset/Studio). */
+  exitMouseLook() {
+    this.mouseLookFallback = false;
+    try {
+      if (document.pointerLockElement === this.renderer.domElement) {
+        document.exitPointerLock?.();
+      }
+    } catch {
+      // Abaikan
+    }
+  }
+
+  applyCameraPreset(preset: CameraPresetId, yawOverrideRad?: number) {
     switch (preset) {
-      case 'moba':
-        this.cam.setAngles(0, 0.92, 11.5);
+      case 'tps': {
+        const behindYaw = yawOverrideRad ?? this.loco.heading + Math.PI;
+        this.cam.setAngles(behindYaw, 0.15, 2.85, true);
         this.set({
+          cameraPreset: 'tps',
+          projection: 'perspective',
+          focal: 21,
+          distance: 2.85,
+          aperture: 0,
+          roll: 0,
+          smoothing: 0.14,
+          aspect: 'window',
+          follow: true,
+        });
+        break;
+      }
+      case 'moba':
+        this.exitMouseLook();
+        this.cam.setAngles(0, 0.92, 11.5, true);
+        this.set({
+          cameraPreset: 'moba',
           projection: 'perspective',
           focal: 35,
           distance: 11.5,
           aperture: 0,
           roll: 0,
+          smoothing: 0.25,
+          aspect: 'window',
           follow: true,
         });
         break;
       case 'side':
-        this.cam.setAngles(0, 0.16, 6.2);
+        this.exitMouseLook();
+        this.cam.setAngles(0, 0.16, 6.2, true);
         this.set({
+          cameraPreset: 'side',
           projection: 'perspective',
           focal: 50,
           distance: 6.2,
           aperture: 0,
           roll: 0,
+          smoothing: 0.22,
+          aspect: 'window',
           follow: true,
         });
         break;
       case 'cinema85':
-        this.cam.setAngles(0.52, 0.24, 9.2);
+        this.exitMouseLook();
+        this.cam.setAngles(0.52, 0.24, 9.2, true);
         this.set({
+          cameraPreset: 'cinema85',
           projection: 'perspective',
           focal: 85,
           distance: 9.2,
           autoFocus: true,
           aperture: 34,
+          roll: 0,
+          smoothing: 0.25,
           aspect: '2.39:1',
           letterbox: true,
           follow: true,
         });
         break;
       case 'orthoTop':
-        this.cam.setAngles(0, 1.15, 13.5);
+        this.exitMouseLook();
+        this.cam.setAngles(0, 1.15, 13.5, true);
         this.set({
+          cameraPreset: 'orthoTop',
           projection: 'orthographic',
           focal: 35,
           distance: 13.5,
           aperture: 0,
           roll: 0,
+          smoothing: 0.25,
+          aspect: 'window',
           follow: true,
         });
         break;
@@ -473,6 +557,7 @@ export class Engine {
       lastLanding: this.actions.lastLanding,
       scriptRunning: this.director.running,
       activeStepIndex: this.director.getActiveStepIndex(),
+      mouseLookActive: this.isMouseLookActive(),
     };
   }
 
@@ -580,18 +665,31 @@ export class Engine {
 
   teleportTo(x: number, z: number, headingDeg: number, y = 0) {
     this.director.cancel();
-    this.loco.reset(x, z, (headingDeg * Math.PI) / 180, y);
+    const hRad = (headingDeg * Math.PI) / 180;
+    this.loco.reset(x, z, hRad, y);
     this.actions.reset();
     this.world.targetMarker.visible = false;
+    const pivotY = y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
+    this.cam.sTarget.set(x, pivotY, z);
+    if (this.cam.follow && this.settings.cameraPreset === 'tps') {
+      this.cam.setAngles(hRad + Math.PI, 0.15, this.cam.dist, true);
+    }
   }
 
   resetCharacter() {
     this.director.cancel();
     this.rig.clearAll(0.01);
     const sp = this.activeMapSpec ? this.activeMapSpec.spawn : MAP_INFO[this.settings.map].spawn;
-    this.loco.reset(sp.x, sp.z, (sp.headingDeg * Math.PI) / 180, (sp as { y?: number }).y ?? 0);
+    const y = (sp as { y?: number }).y ?? 0;
+    const hRad = (sp.headingDeg * Math.PI) / 180;
+    this.loco.reset(sp.x, sp.z, hRad, y);
     this.actions.reset();
     this.world.targetMarker.visible = false;
+    const pivotY = y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
+    this.cam.sTarget.set(sp.x, pivotY, sp.z);
+    if (this.cam.follow && this.settings.cameraPreset === 'tps') {
+      this.cam.setAngles(hRad + Math.PI, 0.15, this.cam.dist, true);
+    }
   }
 
   /* ───────── layout: aspect ratio + letterbox ───────── */
@@ -618,10 +716,19 @@ export class Engine {
     this.cam.aspect = w / h;
   }
 
-  /* ───────── input: WASD + Drag Badan + Klik Lantai + Kamera Blender (MMB / RMB / Alt+LMB) ───────── */
+  /* ───────── input: WASD + GTA Mouse-Look (Pointer Lock / Esc) + Tanpa Panning di Semua Mode ───────── */
   private bindInput() {
     const el = this.renderer.domElement;
+    const onPointerLockChange = () => {
+      if (document.pointerLockElement !== el) {
+        this.mouseLookFallback = false;
+      }
+    };
     const kd = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        this.exitMouseLook();
+        return;
+      }
       const t = e.target as HTMLInputElement;
       const tag = t?.tagName;
       const typing =
@@ -661,7 +768,10 @@ export class Engine {
       if (k === 'arrowleft') this.keys.delete('a');
       if (k === 'arrowright') this.keys.delete('d');
     };
-    const blur = () => this.keys.clear();
+    const blur = () => {
+      this.keys.clear();
+      this.mouseLookFallback = false;
+    };
 
     const pd = (e: PointerEvent) => {
       this.lastXY = { x: e.clientX, y: e.clientY };
@@ -672,17 +782,31 @@ export class Engine {
         return;
       }
 
-      // 1) Kamera Orbit / Pan: MMB (button 1), RMB (button 2), atau Alt + LMB (ramah laptop/trackpad!)
-      if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
-        e.preventDefault();
-        this.camDrag = e.shiftKey ? 'pan' : 'orbit';
-        el.setPointerCapture(e.pointerId);
+      // A) Mode Studio (`Object / Camera Mode`): MMB / RMB / Alt+LMB murni ROTASI Spectator (TANPA panning meski tahan Shift!)
+      if (this.timeline?.drivesActor()) {
+        if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
+          e.preventDefault();
+          this.camDrag = 'orbit';
+          el.setPointerCapture(e.pointerId);
+        }
         return;
       }
 
-      if (this.timeline?.drivesActor()) return;
+      // B) Mode Playtest — Third-Person GTA & Spectator: klik di viewport langsung mengunci & memutar kamera ala GTA 5!
+      if (this.isPlaytestRotatable()) {
+        e.preventDefault();
+        this.requestMouseLook();
+        return;
+      }
 
-      // 2) Klik Kiri: cek apakah mengenai badan stickman (drag langsung) atau lantai/rintangan
+      // C) Mode Playtest — 4 Preset Kamera Tetap (`MOBA`, `Side`, `Cinema 85mm`, `Ortho Top`):
+      //    TIDAK ada rotasi kamera dan TIDAK ada panning sama sekali!
+      if (e.button !== 0 || e.altKey) {
+        e.preventDefault();
+        return;
+      }
+
+      // Klik Kiri pada 4 mode Preset Tetap: tetap bisa geser badan stickman atau klik lantai
       const controlLocked =
         this.actions.state === 'ragdoll' ||
         this.actions.state === 'revive' ||
@@ -703,7 +827,6 @@ export class Engine {
             return;
           }
         }
-        // Simpan posisi awal klik lantai (dieksekusi saat pointerup bila bukan geseran)
         if (this.settings.clickFloorMode !== 'off') {
           this.floorDown = { x: e.clientX, y: e.clientY };
         }
@@ -711,16 +834,33 @@ export class Engine {
     };
 
     const pm = (e: PointerEvent) => {
-      const dx = e.clientX - this.lastXY.x;
-      const dy = e.clientY - this.lastXY.y;
+      const rawDx = e.clientX - this.lastXY.x;
+      const rawDy = e.clientY - this.lastXY.y;
       this.lastXY = { x: e.clientX, y: e.clientY };
       this.setNdc(e);
-      if (this.timeline?.onViewportPointerMove?.(e, this.ndc, dx, dy, this.frame.h)) {
+      if (this.timeline?.onViewportPointerMove?.(e, this.ndc, rawDx, rawDy, this.frame.h)) {
         return;
       }
-      if (this.camDrag === 'orbit') this.cam.orbit(dx, dy);
-      else if (this.camDrag === 'pan') this.cam.pan(dx, dy, this.frame.h);
-      else if (this.dragging) {
+
+      // Mode Studio (`Object / Camera Mode`): rotasi murni saat tahan MMB/RMB (0% panning)
+      if (this.timeline?.drivesActor()) {
+        if (this.camDrag === 'orbit') {
+          this.cam.orbit(rawDx, rawDy, 0.0046);
+        }
+        return;
+      }
+
+      // Mode Playtest — GTA Mouse-Look & Spectator Mouse-Look: langsung berputar mulus mengikuti gerakan mouse!
+      if (this.isMouseLookActive()) {
+        const dx = document.pointerLockElement === el ? e.movementX : rawDx;
+        const dy = document.pointerLockElement === el ? e.movementY : rawDy;
+        if (Math.abs(dx) < 350 && Math.abs(dy) < 350) {
+          this.cam.orbit(dx, dy, 0.0034 * this.settings.mouseSensitivity);
+        }
+        return;
+      }
+
+      if (this.dragging) {
         this.lastPointer.copy(this.ndc);
       }
     };
@@ -765,12 +905,23 @@ export class Engine {
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
       if (this.timeline?.onViewportWheel?.(delta)) return;
-      this.cam.zoom(delta);
+      if (!this.cam.follow) {
+        // Spectator Playtest: scroll mengatur kecepatan terbang
+        this.cam.zoom(delta);
+      } else if (this.settings.cameraPreset === 'tps') {
+        // Third Person (GTA): scroll mengatur jarak dekat-sedang kamera di belakang karakter (1.4m .. 7.5m)
+        this.cam.dist = Math.min(7.5, Math.max(1.4, this.cam.dist * Math.exp(delta * 0.001)));
+        this.settings.distance = this.cam.dist;
+      }
     };
 
     const prevent = (e: Event) => e.preventDefault();
 
     const hover = (e: PointerEvent) => {
+      if (this.timeline?.drivesActor() || this.isPlaytestRotatable()) {
+        el.style.cursor = 'default';
+        return;
+      }
       if (this.dragging || this.camDrag !== 'none') return;
       this.setNdc(e);
       this.ray.setFromCamera(this.ndc, this.cam.camera);
@@ -781,6 +932,7 @@ export class Engine {
       else el.style.cursor = 'default';
     };
 
+    document.addEventListener('pointerlockchange', onPointerLockChange);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
     window.addEventListener('blur', blur);
@@ -798,6 +950,7 @@ export class Engine {
     const ro = new ResizeObserver(() => this.layout());
     ro.observe(this.container);
     this.disposeFns.push(() => {
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
@@ -978,7 +1131,12 @@ export class Engine {
     if (live) this.view.apply(this.loco, this.rig, interaction);
     this.timeline?.afterPose();
 
-    this.focusPt.set(this.loco.x, this.loco.groundS.value + 0.9, this.loco.z);
+    const charBaseY =
+      this.actions.state === 'grounded'
+        ? this.loco.groundS.value
+        : this.actions.curWorldPose.pelvis.y - 0.9;
+    const pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.52 : 1.02;
+    this.focusPt.set(this.loco.x, charBaseY + pivotOffsetY, this.loco.z);
     this.timeline?.beforeCamera();
     this.cam.update(dt, this.simTime, this.focusPt);
 

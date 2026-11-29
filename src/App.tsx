@@ -11,7 +11,7 @@
  *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ASPECTS, Engine } from './sim/engine';
+import { ASPECTS, Engine, type CameraPresetId } from './sim/engine';
 import { BUILTIN_PACKS, serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
@@ -22,7 +22,6 @@ import {
   IconCursor,
   IconDuplicate,
   IconGridOrtho,
-  IconHandPan,
   IconLock,
   IconMove,
   IconOverlays,
@@ -59,7 +58,6 @@ type TopMenuId = 'file' | 'edit' | 'view' | 'add' | 'vpView' | null;
 export function App() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const fileOpenRef = useRef<HTMLInputElement | null>(null);
-  const panBtnDrag = useRef<{ x: number; y: number } | null>(null);
 
   const [studio, setStudio] = useState<{
     engine: Engine;
@@ -77,6 +75,11 @@ export function App() {
   const [timelineHeight, setTimelineHeight] = useState(248);
   const [postFxFree, setPostFxFree] = useState(false);
   const [fpsDisplay, setFpsDisplay] = useState(60);
+  const [playtestHud, setPlaytestHud] = useState<{
+    mouseLook: boolean;
+    follow: boolean;
+    preset: CameraPresetId;
+  }>({ mouseLook: false, follow: true, preset: 'tps' });
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
   useEffect(() => {
@@ -110,11 +113,22 @@ export function App() {
     ro.observe(el);
     setVpSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
 
-    const fpsTimer = window.setInterval(() => {
-      setFpsDisplay(engine.getTelemetry().fps);
-    }, 400);
+    const syncHud = () => {
+      const tel = engine.getTelemetry();
+      const s = engine.getSettings();
+      setFpsDisplay(tel.fps);
+      setPlaytestHud({
+        mouseLook: tel.mouseLookActive,
+        follow: s.follow,
+        preset: s.cameraPreset,
+      });
+    };
+
+    const fpsTimer = window.setInterval(syncHud, 120);
+    document.addEventListener('pointerlockchange', syncHud);
 
     return () => {
+      document.removeEventListener('pointerlockchange', syncHud);
       window.clearInterval(fpsTimer);
       ro.disconnect();
       stage.dispose();
@@ -144,10 +158,12 @@ export function App() {
   const switchWorkspace = (ws: WorkspaceId) => {
     setWorkspace(ws);
     if (!studio) return;
-    const { session } = studio;
+    const { session, stage, engine } = studio;
     if (ws === 'playtest') {
       session.setStudioMode('playtest');
+      stage.enterPlaytestImmediately();
     } else {
+      engine.exitMouseLook();
       session.setStudioMode('animate');
       if (ws === 'layout') {
         setTimelineMode('dopesheet');
@@ -691,14 +707,85 @@ export function App() {
                   onChange={(e) => {
                     const m = e.target.value as 'animate' | 'playtest';
                     session.setStudioMode(m);
-                    if (m === 'playtest') setWorkspace('playtest');
-                    else if (workspace === 'playtest') setWorkspace('cinema');
+                    if (m === 'playtest') {
+                      setWorkspace('playtest');
+                      stage.enterPlaytestImmediately();
+                    } else {
+                      stage.engine.exitMouseLook();
+                      if (workspace === 'playtest') setWorkspace('cinema');
+                    }
                   }}
                   className="h-[20px] cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 text-[11px] font-medium text-[#EAEAEA] outline-none hover:bg-[#4A4A4A]"
                 >
                   <option value="animate" className="bg-[#242424]">Object / Camera Mode</option>
                   <option value="playtest" className="bg-[#242424]">Live Sandbox Mode</option>
                 </select>
+
+                {session.studioMode === 'playtest' && (
+                  <>
+                    <div className="mx-0.5 h-3.5 w-[1px] bg-[#3E3E3E]" />
+                    {(
+                      [
+                        {
+                          id: 'tps',
+                          label: 'Third Person',
+                          active: playtestHud.follow && playtestHud.preset === 'tps',
+                          onClick: () => {
+                            stage.engine.applyCameraPreset('tps');
+                            stage.engine.requestMouseLook();
+                          },
+                        },
+                        {
+                          id: 'spectator',
+                          label: 'Spectator',
+                          active: !playtestHud.follow,
+                          onClick: () => {
+                            stage.engine.cam.setFollow(false);
+                            stage.engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
+                            stage.engine.requestMouseLook();
+                          },
+                        },
+                        {
+                          id: 'moba',
+                          label: 'MOBA 35mm',
+                          active: playtestHud.follow && playtestHud.preset === 'moba',
+                          onClick: () => stage.engine.applyCameraPreset('moba'),
+                        },
+                        {
+                          id: 'side',
+                          label: 'Side 50mm',
+                          active: playtestHud.follow && playtestHud.preset === 'side',
+                          onClick: () => stage.engine.applyCameraPreset('side'),
+                        },
+                        {
+                          id: 'cinema85',
+                          label: 'Cinema 85mm',
+                          active: playtestHud.follow && playtestHud.preset === 'cinema85',
+                          onClick: () => stage.engine.applyCameraPreset('cinema85'),
+                        },
+                        {
+                          id: 'orthoTop',
+                          label: 'Ortho Top',
+                          active: playtestHud.follow && playtestHud.preset === 'orthoTop',
+                          onClick: () => stage.engine.applyCameraPreset('orthoTop'),
+                        },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={m.onClick}
+                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                          m.active
+                            ? 'bg-[#4772B3] font-medium text-white'
+                            : 'text-[#CCCCCC] hover:bg-[#3E3E3E] hover:text-white'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </>
+                )}
 
                 {session.studioMode === 'animate' && (
                   <>
@@ -928,12 +1015,32 @@ export function App() {
                 >
                   <div className="text-[#E0E0E0]">
                     {session.studioMode === 'playtest'
-                      ? 'User Perspective (Live Sandbox)'
+                      ? !playtestHud.follow
+                        ? 'Live Sandbox · Spectator'
+                        : playtestHud.preset === 'tps'
+                          ? 'Live Sandbox · Third Person'
+                          : `Live Sandbox · Preset (${playtestHud.preset.toUpperCase()})`
                       : session.viewMode === 'viewfinder' && activePose
                         ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
                         : 'User Perspective (Spectator)'}
                   </div>
-                  {session.studioMode === 'animate' && (
+                  {session.studioMode === 'playtest' ? (
+                    <div
+                      className={
+                        !playtestHud.follow || playtestHud.preset === 'tps'
+                          ? playtestHud.mouseLook
+                            ? 'text-[#57B87B]'
+                            : 'text-[#FFAF29]'
+                          : 'text-[#9E9E9E]'
+                      }
+                    >
+                      {!playtestHud.follow || playtestHud.preset === 'tps'
+                        ? playtestHud.mouseLook
+                          ? '[Esc] Unlock Mouse Cursor'
+                          : 'Mouse Mode — Click Viewport to Rotate Camera'
+                        : 'Fixed Angle Preset (No Rotate / Pan)'}
+                    </div>
+                  ) : (
                     <div className={selCamHasKeyNow ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}>
                       ({session.frame}) {session.selectedCamera.name}
                     </div>
@@ -970,7 +1077,7 @@ export function App() {
                   </div>
                 )}
 
-                {/* TOP-RIGHT BLENDER 3D AXIS NAVIGATION GIZMO + ROUND VIEWPORT BUTTONS */}
+                {/* TOP-RIGHT BLENDER 3D AXIS NAVIGATION GIZMO + ROUND VIEWPORT BUTTONS (TANPA PANNING!) */}
                 <div className="pointer-events-none absolute right-2.5 top-2 z-20 flex flex-col items-center gap-1.5">
                   <ViewportAxisGizmo
                     getCamera={() =>
@@ -979,6 +1086,7 @@ export function App() {
                         : stage.engine.cam.camera
                     }
                     onOrbitDelta={(dx, dy) => {
+                      if (session.studioMode === 'playtest' && !stage.engine.isPlaytestRotatable()) return;
                       if (
                         session.studioMode === 'animate' &&
                         session.viewMode === 'viewfinder' &&
@@ -991,14 +1099,14 @@ export function App() {
                     onSnapAxis={(axis) => {
                       if (session.studioMode === 'animate') {
                         stage.snapSpectatorOrientation(axis);
-                      } else {
+                      } else if (stage.engine.isPlaytestRotatable()) {
                         const map: Record<typeof axis, [number, number]> = {
-                          x: [Math.PI / 2, 0.35],
-                          '-x': [-Math.PI / 2, 0.35],
-                          z: [0, 0.35],
-                          '-z': [Math.PI, 0.35],
-                          y: [0, 1.44],
-                          '-y': [0, -1.2],
+                          x: [Math.PI / 2, 0.2],
+                          '-x': [-Math.PI / 2, 0.2],
+                          z: [0, 0.2],
+                          '-z': [Math.PI, 0.2],
+                          y: [0, 1.2],
+                          '-y': [0, -0.6],
                         };
                         const [yaw, pitch] = map[axis];
                         stage.engine.cam.setAngles(yaw, pitch, stage.engine.cam.dist, false);
@@ -1007,38 +1115,8 @@ export function App() {
                   />
 
                   {session.studioMode === 'animate' && (
-                    /* Deretan Tombol Bulat Kanan-Atas Persis Blender (`Pan`, `Camera 0`, `Ortho 5`, `PiP`) */
+                    /* Deretan Tombol Bulat Kanan-Atas (`Camera 0`, `Ortho 5`, `PiP` — Panning dihapus!) */
                     <div className="pointer-events-auto flex flex-col items-center gap-1.5">
-                      {/* Hand Pan Drag Button */}
-                      <button
-                        type="button"
-                        title="Drag to Pan View (or Shift + MMB/RMB)"
-                        onPointerDown={(e) => {
-                          e.stopPropagation();
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                          panBtnDrag.current = { x: e.clientX, y: e.clientY };
-                        }}
-                        onPointerMove={(e) => {
-                          if (!panBtnDrag.current) return;
-                          const dx = e.clientX - panBtnDrag.current.x;
-                          const dy = e.clientY - panBtnDrag.current.y;
-                          panBtnDrag.current = { x: e.clientX, y: e.clientY };
-                          if (session.viewMode === 'viewfinder' && !session.lockCameraToView) {
-                            session.setViewMode('free', false);
-                          }
-                          stage.engine.cam.pan(dx, dy, vpSize.h);
-                        }}
-                        onPointerUp={(e) => {
-                          panBtnDrag.current = null;
-                          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          }
-                        }}
-                        className="flex h-[28px] w-[28px] cursor-grab items-center justify-center rounded-full bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A] active:cursor-grabbing"
-                      >
-                        <IconHandPan width={14} height={14} />
-                      </button>
-
                       {/* Toggle Active Camera View (`0`) */}
                       <button
                         type="button"
@@ -1250,20 +1328,40 @@ export function App() {
       <footer className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
         <div className="flex items-center gap-4 truncate">
           {session?.studioMode === 'playtest' ? (
-            <>
-              <span>[WASD] Move Player</span>
-              <span>[Shift] Sprint</span>
-              <span>[Space] Jump</span>
-              <span>[LMB Drag] Grab Body / Click Floor</span>
-              <span>[MMB / RMB] Orbit Camera</span>
-              <span>[Scroll] Camera Distance</span>
-            </>
+            !playtestHud.follow ? (
+              <>
+                <span>[Mouse] Rotate Spectator</span>
+                <span>[Esc] Unlock Mouse</span>
+                <span>[Click 3D] Resume Rotate</span>
+                <span>[WASD + E/Q] Fly</span>
+                <span>[Shift] Fast Fly</span>
+                <span>[Scroll] Fly Speed</span>
+              </>
+            ) : playtestHud.preset === 'tps' ? (
+              <>
+                <span>[Mouse] Rotate Camera</span>
+                <span>[Esc] Unlock Mouse</span>
+                <span>[Click 3D] Resume Rotate</span>
+                <span>[WASD] Move</span>
+                <span>[Shift] Sprint</span>
+                <span>[Space] Jump</span>
+                <span>[Scroll] Distance</span>
+              </>
+            ) : (
+              <>
+                <span>[WASD] Move Player</span>
+                <span>[Shift] Sprint</span>
+                <span>[Space] Jump</span>
+                <span>[LMB] Click Floor / Grab Body</span>
+                <span>Preset Angle Locked (No Rotate / Pan)</span>
+              </>
+            )
           ) : (
             <>
               <span>[LMB] Select / Gizmo</span>
               <span>[MMB / RMB] Rotate Spectator</span>
-              <span>[Shift+RMB] Pan</span>
               <span>[WASD + E/Q] Fly Spectator</span>
+              <span>[Shift] Fast Fly</span>
               <span>[0] Camera View</span>
               <span>[Ctrl+Alt+0] Align Cam</span>
               <span>[I] Insert Key</span>

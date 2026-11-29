@@ -158,7 +158,7 @@ export class RigmoStage {
     startValue: V3;
   } | null = null;
 
-  private lockedViewDrag: 'none' | 'orbit' | 'pan' = 'none';
+  private lockedViewDrag: 'none' | 'orbit' = 'none';
 
   constructor(
     readonly engine: Engine,
@@ -195,6 +195,26 @@ export class RigmoStage {
       onViewportPointerUp: (e) => this.onPointerUp(e),
       onViewportWheel: (delta) => this.onWheel(delta),
     };
+  }
+
+  /**
+   * Dipanggil langsung dari event klik user saat masuk ke `Playtest` agar browser langsung mengizinkan
+   * `requestPointerLock()` pada milidetik pertama tanpa menunggu frame berikutnya!
+   */
+  enterPlaytestImmediately() {
+    this.prevStudioMode = 'playtest';
+    this.engine.director.cancel();
+    this.engine.world.targetMarker.visible = false;
+    const sp = this.session.file.map.spawn;
+    this.engine.cam.freeOrbitPivot = null;
+    this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+    if (this.engine.settings.follow) {
+      this.engine.applyCameraPreset(
+        this.engine.settings.cameraPreset,
+        (sp.headingDeg * Math.PI) / 180 + Math.PI
+      );
+    }
+    this.engine.requestMouseLook();
   }
 
   /**
@@ -670,12 +690,17 @@ export class RigmoStage {
       this.engine.world.targetMarker.visible = false;
       if (this.session.studioMode === 'playtest') {
         const sp = this.session.file.map.spawn;
-        this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
         this.engine.cam.freeOrbitPivot = null;
-        this.engine.cam.setFollow(true);
-        this.engine.settings.follow = true;
-        this.engine.cam.setAngles(0, 0.52, 9.5, true);
+        this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+        if (this.engine.settings.follow) {
+          this.engine.applyCameraPreset(
+            this.engine.settings.cameraPreset,
+            (sp.headingDeg * Math.PI) / 180 + Math.PI
+          );
+        }
+        this.engine.requestMouseLook();
       } else {
+        this.engine.exitMouseLook();
         this.restoreWorkCameraFromProject();
       }
     }
@@ -791,7 +816,7 @@ export class RigmoStage {
       if (this.session.lockCameraToView) {
         e.preventDefault();
         this.session.pushUndoSnapshot();
-        this.lockedViewDrag = e.shiftKey ? 'pan' : 'orbit';
+        this.lockedViewDrag = 'orbit';
         domEl.setPointerCapture(e.pointerId);
         return true;
       } else {
@@ -874,43 +899,29 @@ export class RigmoStage {
     return false;
   }
 
-  private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, frameH: number): boolean {
+  private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
     if (this.lockedViewDrag !== 'none') {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
       const eye = new THREE.Vector3(...pose.rawEye);
       const tgt = new THREE.Vector3(...pose.rawTarget);
-      const dist = Math.max(0.5, eye.distanceTo(tgt));
 
-      if (this.lockedViewDrag === 'orbit') {
-        // Putar arah pandang langsung dari titik mata kamera (First-Person Camera Look) atau sekitar target
-        const fwd = tgt.clone().sub(eye);
-        const sph = new THREE.Spherical().setFromVector3(fwd);
-        sph.theta -= dx * 0.0048;
-        sph.phi = Math.max(0.08, Math.min(Math.PI - 0.08, sph.phi + dy * 0.0048));
-        fwd.setFromSpherical(sph);
-        const nextTgt: V3 = [
-          +(eye.x + fwd.x).toFixed(2),
-          +(eye.y + fwd.y).toFixed(2),
-          +(eye.z + fwd.z).toFixed(2),
-        ];
-        this.session.updateCameraTransform(activeCam.id, {
-          aimMode: 'point',
-          eye: [eye.x, eye.y, eye.z],
-          target: nextTgt,
-        });
-      } else {
-        const camObj = this.camManager.activePersp;
-        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camObj.quaternion);
-        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camObj.quaternion);
-        const scale = (dist * 2 * Math.tan((pose.fov * Math.PI) / 360)) / Math.max(120, frameH);
-        const shift = right.multiplyScalar(-dx * scale).addScaledVector(up, dy * scale);
-        this.session.updateCameraTransform(activeCam.id, {
-          aimMode: 'point',
-          eye: [+(eye.x + shift.x).toFixed(2), +(eye.y + shift.y).toFixed(2), +(eye.z + shift.z).toFixed(2)],
-          target: [+(tgt.x + shift.x).toFixed(2), +(tgt.y + shift.y).toFixed(2), +(tgt.z + shift.z).toFixed(2)],
-        });
-      }
+      // Putar arah pandang langsung dari titik mata kamera (First-Person Camera Look — tanpa panning!)
+      const fwd = tgt.clone().sub(eye);
+      const sph = new THREE.Spherical().setFromVector3(fwd);
+      sph.theta -= dx * 0.0048;
+      sph.phi = Math.max(0.08, Math.min(Math.PI - 0.08, sph.phi + dy * 0.0048));
+      fwd.setFromSpherical(sph);
+      const nextTgt: V3 = [
+        +(eye.x + fwd.x).toFixed(2),
+        +(eye.y + fwd.y).toFixed(2),
+        +(eye.z + fwd.z).toFixed(2),
+      ];
+      this.session.updateCameraTransform(activeCam.id, {
+        aimMode: 'point',
+        eye: [eye.x, eye.y, eye.z],
+        target: nextTgt,
+      });
       this.camManager.invalidatePaths();
       return true;
     }

@@ -1,12 +1,13 @@
 /**
- * cameraRig.ts — Kamera orbit ala Blender (ramah mouse & trackpad laptop) + lensa sinematik.
+ * cameraRig.ts — Kamera Third-Person ala GTA 5 + Preset Kamera Terkunci + Spectator Mouse-Look.
  *
- * Kontrol:   MMB / RMB / Alt+LMB drag = orbit • +Shift = pan • scroll = dolly (maju/mundur ke titik fokus)
- * Follow  :  titik fokus mengikuti karakter dengan penghalusan eksponensial (frame-rate independent).
+ * Kontrol:
+ *   • Third Person (GTA) & Spectator: rotasi murni dengan gerakan mouse (Pointer Lock / RMB-MMB di Studio),
+ *     TANPA panning di semua mode (tidak ada konflik saat tahan Shift untuk lari / terbang cepat!).
+ *   • 4 Preset Kamera (MOBA, Side, Cinema 85mm, Ortho Top): sudut terkunci (tanpa rotasi & tanpa panning).
  *
  * Model lensa: sensor tinggi 24 mm (full-frame 36×24). FOV vertikal ↔ focal length:
  *      FOV = 2·atan( sensor / (2·f) )        f = (sensor/2) / tan(FOV/2)
- * sehingga kedua slider terhubung (ubah satu → yang lain mengikuti).
  */
 import * as THREE from 'three';
 
@@ -20,40 +21,41 @@ export const focalFromFov = (fov: number) => SENSOR_H / 2 / Math.tan((fov * Math
 export type Projection = 'perspective' | 'orthographic';
 
 export class CameraRig {
-  persp = new THREE.PerspectiveCamera(37.8, 16 / 9, 0.1, 300);
+  persp = new THREE.PerspectiveCamera(fovFromFocal(21), 16 / 9, 0.1, 300);
   ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
   camera: THREE.Camera = this.persp;
   projection: Projection = 'perspective';
 
-  fov = fovFromFocal(35);
+  fov = fovFromFocal(21);
   near = 0.1;
   far = 300;
   aspect = 16 / 9;
   rollDeg = 0;
   shake = 0;
-  smoothing = 0.25;
+  smoothing = 0.14;
   follow = true;
 
   /* keadaan yang DIINGINKAN (diubah input) */
-  target = new THREE.Vector3(0, 0.9, 0);
-  /** Bila diisi (Mode Studio Free View), kamera beroperasi persis Blender Turntable: Orbit/Pan/Zoom di sekitar pivot + WASD geser pivot! */
+  target = new THREE.Vector3(0, 1.52, 0);
   freeOrbitPivot: THREE.Vector3 | null = null;
-  yaw = 0;
-  pitch = 0.92; // ≈ 53° dari horizon: sudut top-down ala Dota 2 / Mobile Legends
-  dist = 11.5;
+  yaw = Math.PI;
+  pitch = 0.15; // Sudut Third-Person dekat di belakang atas kepala/bahu ala GTA 5
+  dist = 2.85;
   panOffset = new THREE.Vector3();
 
   /* keadaan yang DIHALUSKAN (dipakai render) */
-  sTarget = new THREE.Vector3(0, 0.9, 0);
-  sYaw = 0;
-  sPitch = 0.92;
-  sDist = 11.5;
+  sTarget = new THREE.Vector3(0, 1.52, 0);
+  sYaw = Math.PI;
+  sPitch = 0.15;
+  sDist = 2.85;
 
   /**
    * Oklusi dinding: (asal, arah satuan, jarak maks) → jarak bebas pertama. Bila diisi, kamera perspektif
    * maju ke depan dinding yang menghalangi karakter (seketika), lalu mundur lagi perlahan setelah bebas.
    */
   occluder: ((o: THREE.Vector3, dir: THREE.Vector3, maxT: number) => number) | null = null;
+  /** Penjaga lantai tanah agar saat mendongak ke langit dari dekat karakter, lensa kamera tidak tembus ke bawah tanah! */
+  groundHeightAt: ((x: number, z: number) => number) | null = null;
   /** batas atas sudut pitch sementara (di dalam ruangan kamera turun ke belakang bahu, bukan dari atas) */
   pitchLimit = Infinity;
   private occDist = Infinity;
@@ -88,16 +90,18 @@ export class CameraRig {
     return tau < 1e-4 ? 1 : 1 - Math.exp(-dt / tau);
   }
 
-  /** Drag mouse: follow = orbit di sekitar karakter; spectator = menoleh di tempat (mouse-look). */
-  orbit(dx: number, dy: number) {
-    this.yaw -= dx * 0.0055;
-    this.pitch = clamp(this.pitch + dy * 0.0055, -1.5, 1.5);
+  /** Rotasi kamera: follow (TPS) = orbit murni di sekitar karakter; spectator = menoleh di tempat (mouse-look). */
+  orbit(dx: number, dy: number, sens = 0.0042) {
+    this.yaw -= dx * sens;
+    const minP = this.follow ? -0.68 : -1.48;
+    const maxP = this.follow ? 1.24 : 1.48;
+    this.pitch = clamp(this.pitch + dy * sens, minP, maxP);
   }
 
   /** Atur sudut orbit lewat jalur putar terpendek (dipakai oleh tombol Preset Kamera) */
   setAngles(yawRad: number, pitchRad: number, dist?: number, instant = false) {
     this.yaw = this.sYaw + wrapAngle(yawRad - this.sYaw);
-    this.pitch = clamp(pitchRad, -1.45, 1.5);
+    this.pitch = clamp(pitchRad, -1.48, 1.48);
     if (dist !== undefined) this.dist = clamp(dist, 0.6, 150);
     this.panOffset.set(0, 0, 0);
     if (instant) {
@@ -107,27 +111,9 @@ export class CameraRig {
     }
   }
 
-  /** Pan di bidang layar: geser titik fokus sepanjang sumbu kanan & atas kamera, sebanding dengan lebar pandang. */
-  pan(dx: number, dy: number, viewportH: number) {
-    this.basis();
-    if (this.freeOrbitPivot) {
-      const worldPerPx = (2 * this.sDist * Math.tan((this.fov * Math.PI) / 360)) / Math.max(viewportH, 1);
-      this.freeOrbitPivot
-        .addScaledVector(this.right, -dx * worldPerPx)
-        .addScaledVector(this.up, dy * worldPerPx);
-      return;
-    }
-    if (!this.follow) {
-      // spectator: geser kamera di bidang layar (2 cm per piksel)
-      this.flyPos.addScaledVector(this.right, -dx * 0.02).addScaledVector(this.up, dy * 0.02);
-      return;
-    }
-    const worldPerPx = (2 * this.sDist * Math.tan((this.fov * Math.PI) / 360)) / Math.max(viewportH, 1);
-    const move = new THREE.Vector3()
-      .addScaledVector(this.right, -dx * worldPerPx)
-      .addScaledVector(this.up, dy * worldPerPx);
-    if (this.follow) this.panOffset.add(move);
-    else this.target.add(move);
+  /** Panning dinonaktifkan sepenuhnya di seluruh mode agar tidak pernah berkonflik dengan tombol Shift / pergerakan. */
+  pan(_dx: number, _dy: number, _viewportH: number) {
+    this.panOffset.set(0, 0, 0);
   }
 
   /** Scroll = dolly multiplikatif (rasa sama di jarak dekat maupun jauh) */
@@ -308,6 +294,10 @@ export class CameraRig {
         camDist = Math.min(this.sDist, this.occDist);
       }
       pos.copy(this.sTarget).addScaledVector(this.off, camDist);
+      if (this.groundHeightAt && cam === this.persp) {
+        const minGroundY = this.groundHeightAt(pos.x, pos.z) + 0.22;
+        if (pos.y < minGroundY) pos.y = minGroundY;
+      }
       // posisi spectator ikut kamera saat ini → saat follow dimatikan, kamera terbang dari tempat yang sama
       this.flyPos.copy(pos);
       this.flyVel.set(0, 0, 0);

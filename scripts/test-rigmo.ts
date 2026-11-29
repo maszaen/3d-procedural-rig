@@ -5,6 +5,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as THREE from 'three';
+import { CameraRig } from '../src/sim/cameraRig';
 import { buildSpecTerrain } from '../src/sim/customMap';
 import { projectRayOntoAxisLine } from '../src/studio/cameraEntity';
 import { evaluateActiveShot, evaluateSingleCamera } from '../src/studio/cameraEval';
@@ -107,6 +108,34 @@ const rigidPose = evaluateSingleCamera(rigidCam, 60, '2.39:1', movingLocator, 0)
 assert(
   smoothPose.rawEye[0] < rigidPose.rawEye[0] - 0.05,
   `Steadicam Smoothness menghasilkan inersia kamera mulus di belakang gerak aktor (smoothX=${smoothPose.rawEye[0].toFixed(2)} < rigidX=${rigidPose.rawEye[0].toFixed(2)})`
+);
+
+// 6. Uji Kamera Playtest GTA 5 Third-Person Default & Larangan Panning Global
+const gtaCam = new CameraRig();
+gtaCam.groundHeightAt = () => 0;
+assert(
+  Math.abs(gtaCam.dist - 2.85) < 0.05 && gtaCam.fov > 55 && Math.abs(gtaCam.pitch - 0.15) < 0.05,
+  `Default Playtest Camera memakai gaya GTA 5 Third-Person dekat & lebar (dist=${gtaCam.dist.toFixed(2)}m, fov=${gtaCam.fov.toFixed(1)}°)`
+);
+gtaCam.pan(250, -180, 720);
+assert(
+  gtaCam.panOffset.lengthSq() === 0,
+  'Panning dinonaktifkan total pada mode Follow (panOffset tetap 0,0,0)'
+);
+gtaCam.setFollow(false);
+gtaCam.placeSpectator([4, 2, 6], [4, 2, 0]);
+gtaCam.pan(250, -180, 720);
+assert(
+  Math.abs(gtaCam.flyPos.x - 4) < 1e-6 && Math.abs(gtaCam.flyPos.y - 2) < 1e-6 && Math.abs(gtaCam.flyPos.z - 6) < 1e-6,
+  'Panning dinonaktifkan total pada mode Spectator (flyPos tidak bergeser)'
+);
+gtaCam.setFollow(true);
+gtaCam.setAngles(Math.PI, -0.62, 2.85, true);
+gtaCam.sTarget.set(0, 1.52, 0);
+gtaCam.update(1 / 60, 0, new THREE.Vector3(0, 1.52, 0));
+assert(
+  gtaCam.camera.position.y >= 0.219,
+  `Kamera GTA mendongak ke atas tidak menembus lantai tanah (camY=${gtaCam.camera.position.y.toFixed(2)}m >= 0.22m)`
 );
 
 // Ekspor contoh file fisik `samples/ep01-rigmo-mart.rigmo` ke folder project agar siap dibuka langsung oleh user!
