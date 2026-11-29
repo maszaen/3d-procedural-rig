@@ -1,0 +1,697 @@
+{
+  "format": "rigmo-max",
+  "version": 2,
+  "savedAt": "2026-11-29T03:52:24.160Z",
+  "title": "Episode 01 — Insiden Rigmo Mart (.rigmo Custom Map)",
+  "map": {
+    "id": "rigmo_mart_night",
+    "name": "Rigmo Mart · Parkiran Malam",
+    "base": "empty",
+    "groundStyle": "asphalt",
+    "theme": "dark",
+    "navBounds": {
+      "x0": -38,
+      "z0": -28,
+      "x1": 38,
+      "z1": 32
+    },
+    "spawn": {
+      "x": 0,
+      "z": 9.5,
+      "headingDeg": 180
+    },
+    "hazards": false,
+    "arenaNpcs": false,
+    "teleports": [
+      {
+        "id": "parking",
+        "label": "Parkiran Depan",
+        "x": 0,
+        "z": 9.5,
+        "headingDeg": 180
+      },
+      {
+        "id": "inside",
+        "label": "▣ Dalam Minimarket",
+        "x": 0,
+        "z": -3.5,
+        "headingDeg": 0,
+        "y": 0.18
+      },
+      {
+        "id": "alley",
+        "label": "Gang Samping & Tangga",
+        "x": 11.5,
+        "z": -2,
+        "headingDeg": 0
+      },
+      {
+        "id": "rooftop",
+        "label": "Atap Gedung Samping",
+        "x": 14.5,
+        "z": -5.5,
+        "headingDeg": -90,
+        "y": 2.16
+      }
+    ],
+    "elements": [
+      {
+        "kind": "road",
+        "rect": [
+          -36,
+          11,
+          36,
+          21
+        ]
+      },
+      {
+        "kind": "deck",
+        "x": 0,
+        "z": 6.2,
+        "w": 32,
+        "d": 3.4,
+        "h": 0.16,
+        "mat": "plaza",
+        "tag": "curb"
+      },
+      {
+        "kind": "building",
+        "id": "rigmo_mart",
+        "x": 0,
+        "z": -3.6,
+        "w": 13.5,
+        "d": 9.2,
+        "h": 4.1,
+        "floorY": 0.18,
+        "wall": "wallWhite",
+        "roof": "roofDark",
+        "sign": "RIGMO MART 24H",
+        "signStyle": "gold",
+        "doorX": 0,
+        "openDoor": true,
+        "windows": true
+      },
+      {
+        "kind": "deck",
+        "x": 14.5,
+        "z": -5.5,
+        "w": 7.2,
+        "d": 7.6,
+        "h": 2.16,
+        "mat": "stone",
+        "tag": "deck"
+      },
+      {
+        "kind": "stairs",
+        "x": 10.9,
+        "z": 1.9,
+        "yaw": 90,
+        "steps": 12,
+        "rise": 0.18,
+        "tread": 0.32,
+        "width": 2.4,
+        "mat": "stone"
+      },
+      {
+        "kind": "wall",
+        "x": -10.5,
+        "z": -3.5,
+        "w": 0.45,
+        "d": 9.5,
+        "h": 3.4,
+        "mat": "brick"
+      },
+      {
+        "kind": "prop",
+        "prop": "lamp",
+        "x": -7.2,
+        "z": 7.4
+      },
+      {
+        "kind": "prop",
+        "prop": "lamp",
+        "x": 7.2,
+        "z": 7.4
+      },
+      {
+        "kind": "prop",
+        "prop": "bench",
+        "x": -4.5,
+        "z": 5.4,
+        "yaw": 0
+      },
+      {
+        "kind": "prop",
+        "prop": "crate",
+        "x": 8.2,
+        "z": 0.4,
+        "size": 0.85
+      },
+      {
+        "kind": "prop",
+        "prop": "barrel",
+        "x": 9.1,
+        "z": -0.5
+      },
+      {
+        "kind": "prop",
+        "prop": "tree",
+        "x": -13.5,
+        "z": 7.5,
+        "size": 1
+      },
+      {
+        "kind": "prop",
+        "prop": "tree",
+        "x": 16.5,
+        "z": 7.5,
+        "size": 1.05
+      }
+    ]
+  },
+  "customCurvePresets": [
+    {
+      "id": "thriller_push",
+      "name": "Thriller Push-In",
+      "bezier": [
+        0.2,
+        0.95,
+        0.32,
+        1
+      ]
+    }
+  ],
+  "activeProjectId": "mart_sc01",
+  "projects": [
+    {
+      "id": "mart_sc01",
+      "title": "EP01 · SC01 — Pertemuan Tengah Malam",
+      "summary": "Eli tiba di depan Rigmo Mart 24H saat Jack keluar dari pintu membawa kabar mendadak.",
+      "fps": 24,
+      "duration": 204,
+      "workArea": [
+        0,
+        204
+      ],
+      "aiStage": {
+        "actors": [
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Eli",
+            "x": -1.8,
+            "z": 12.5,
+            "heading": 180,
+            "pose": "idle",
+            "expression": "neutral",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "jack",
+            "character": "jack",
+            "name": "Jack",
+            "x": 0,
+            "z": -2.2,
+            "y": 0.18,
+            "heading": 0,
+            "pose": "idle",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "keys": [
+          {
+            "kind": "move",
+            "id": "mm_m1",
+            "frame": 0,
+            "actor": "eli",
+            "x": -1.8,
+            "z": 12.5,
+            "heading": 180
+          },
+          {
+            "kind": "move",
+            "id": "mm_m2",
+            "frame": 78,
+            "actor": "eli",
+            "x": -0.6,
+            "z": 4.8,
+            "y": 0.16,
+            "heading": 180
+          },
+          {
+            "kind": "move",
+            "id": "mm_m3",
+            "frame": 30,
+            "actor": "jack",
+            "x": 0,
+            "z": -2.2,
+            "y": 0.18,
+            "heading": 0
+          },
+          {
+            "kind": "move",
+            "id": "mm_m4",
+            "frame": 102,
+            "actor": "jack",
+            "x": 0.2,
+            "z": 2,
+            "y": 0.18,
+            "heading": 0
+          },
+          {
+            "kind": "line",
+            "id": "mm_l1",
+            "frame": 86,
+            "actor": "eli",
+            "text": "Jack?! Kukira toko ini sudah tutup!"
+          },
+          {
+            "kind": "pose",
+            "id": "mm_p1",
+            "frame": 86,
+            "actor": "eli",
+            "pose": "point",
+            "expression": "surprise",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "mm_l2",
+            "frame": 138,
+            "actor": "jack",
+            "text": "Masuklah. Ada sesuatu yang harus kau lihat."
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.88,
+        "guides": "thirds",
+        "workCamera": {
+          "yaw": 0.36,
+          "pitch": 0.42,
+          "dist": 15.5,
+          "target": [
+            0,
+            1.5,
+            3
+          ]
+        },
+        "cameras": [
+          {
+            "id": "cam_1",
+            "name": "Cam 01 · Crane Parkiran",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -9.5,
+              4.2,
+              18.2
+            ],
+            "aimMode": "point",
+            "target": [
+              0,
+              1.7,
+              0.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "head",
+            "smoothness": 0.18,
+            "focal": 32,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 20.24,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "mm_tk1",
+                "frame": 0,
+                "eye": [
+                  -10.2,
+                  4.6,
+                  18.8
+                ],
+                "aimMode": "point",
+                "target": [
+                  0,
+                  1.9,
+                  -1.5
+                ],
+                "followOffset": [
+                  -2.5,
+                  1.5,
+                  4.5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "head",
+                "smoothness": 0.2,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "mm_tk2",
+                "frame": 84,
+                "eye": [
+                  -3.4,
+                  1.75,
+                  11.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0.05,
+                  0
+                ],
+                "followOffset": [
+                  -2.5,
+                  1.5,
+                  4.5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "smoothness": 0.2,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "cam_2",
+            "name": "Cam 02 · Pintu Minimarket OTS",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              2.1,
+              1.65,
+              5.8
+            ],
+            "aimMode": "point",
+            "target": [
+              -0.2,
+              1.55,
+              -1.2
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "head",
+            "smoothness": 0.18,
+            "focal": 50,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 7.37,
+            "aperture": 10,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "mm_tk3",
+                "frame": 84,
+                "eye": [
+                  2.2,
+                  1.62,
+                  6.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  1.8,
+                  1.4,
+                  3.2
+                ],
+                "followLocal": false,
+                "actorId": "jack",
+                "actorBone": "head",
+                "smoothness": 0.16,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "mm_tk4",
+                "frame": 180,
+                "eye": [
+                  1.35,
+                  1.48,
+                  3.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  1.8,
+                  1.4,
+                  3.2
+                ],
+                "followLocal": false,
+                "actorId": "jack",
+                "actorBone": "head",
+                "smoothness": 0.16,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [
+              {
+                "id": "mm_lk1",
+                "frame": 84,
+                "focal": 45,
+                "roll": 0,
+                "projection": "perspective",
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "mm_lk2",
+                "frame": 168,
+                "focal": 68,
+                "roll": -2.5,
+                "projection": "perspective",
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "mm_c1",
+            "frame": 0,
+            "cameraId": "cam_1",
+            "label": "Crane Turun ke Parkiran"
+          },
+          {
+            "id": "mm_c2",
+            "frame": 84,
+            "cameraId": "cam_2",
+            "label": "OTS Pintu Minimarket"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mart_sc02",
+      "title": "EP01 · SC02 — Kejar ke Atap Samping",
+      "summary": "Walt berlari menaiki tangga gang samping menuju dek atap +2.16m.",
+      "fps": 24,
+      "duration": 168,
+      "workArea": [
+        0,
+        168
+      ],
+      "aiStage": {
+        "actors": [
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Walt",
+            "x": 10.9,
+            "z": 4.5,
+            "heading": 180,
+            "pose": "idle",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "keys": [
+          {
+            "kind": "move",
+            "id": "mm2_m1",
+            "frame": 0,
+            "actor": "walt",
+            "x": 10.9,
+            "z": 4.5,
+            "heading": 180
+          },
+          {
+            "kind": "move",
+            "id": "mm2_m2",
+            "frame": 96,
+            "actor": "walt",
+            "x": 13.8,
+            "z": -4.8,
+            "y": 2.16,
+            "heading": 180
+          },
+          {
+            "kind": "line",
+            "id": "mm2_l1",
+            "frame": 108,
+            "actor": "walt",
+            "text": "Jejaknya mengarah ke atap ini!"
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.88,
+        "guides": "thirds",
+        "workCamera": {
+          "yaw": -0.45,
+          "pitch": 0.44,
+          "dist": 13.5,
+          "target": [
+            12,
+            1.8,
+            -1.5
+          ]
+        },
+        "cameras": [
+          {
+            "id": "cam_roof",
+            "name": "Cam 01 · Gang & Atap Gudang",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              7.2,
+              2,
+              7.6
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              12.5,
+              2.2,
+              -1.8
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "chest",
+            "smoothness": 0.24,
+            "focal": 35,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 10.79,
+            "aperture": 6,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "mm2_c1",
+            "frame": 0,
+            "cameraId": "cam_roof",
+            "label": "Pan Naik Tangga Samping"
+          }
+        ]
+      }
+    }
+  ]
+}

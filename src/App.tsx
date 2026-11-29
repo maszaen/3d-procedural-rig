@@ -1,1355 +1,1291 @@
-import React, { useEffect, useRef, useState } from 'react';
+/**
+ * App.tsx — Rigmo Max (Blender 4.2 Window Manager × After Effects Camera Timeline)
+ *
+ * Struktur Lengkap Blender 4.2:
+ *   • Topbar (`26px`, `#181818`): Menu Dropdown (`File`, `Edit`, `View`, `Add`), Workspace Tabs (`Cinematography`,
+ *     `Layout`, `Graph Curves`, `Playtest`), dan Data-Block Selector (`Map` & `Scene`)
+ *   • 3D Viewport: Header (`#282828`) + 4 Viewport Shading Spheres + Overlays + Top-Right Interactive 3D XYZ Axis Gizmo
+ *     + Tombol Navigasi Bulat (`Pan`, `Camera View 0`, `Projection 5`, `PiP`) + Left `T` Toolbar
+ *   • Resizable Right Column: Blender Outliner + 6-Tab Semantic Properties Editor
+ *   • Resizable Bottom Editor: Dope Sheet / Graph Editor
+ *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
+ */
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ASPECTS, Engine } from './sim/engine';
+import { BUILTIN_PACKS, serializeRigmoFile } from './studio/rigmoFormat';
+import { RigmoSession } from './studio/rigmoSession';
+import { RigmoStage } from './studio/rigmoStage';
+import { linesAt } from './studio/scene';
 import {
-  Engine,
-  Settings,
-  Telemetry,
-  ASPECTS,
-  AspectKey,
-  CameraPresetId,
-  ClickFloorMode,
-} from './sim/engine';
-import type { LimbName, LimbSpec, HeadSpec } from './sim/rig';
-import { PRESET_FILM_SCENES, Step } from './sim/director';
-import { MAP_INFO, POINT_A, POINT_B } from './sim/world';
-import { EXPRESSIONS, VISEMES, type Expression } from './sim/face';
-import { DEFAULT_ACTION_CONFIG, type ActionConfig } from './sim/actionConfig';
-import { MathStudyModal } from './components/MathStudyModal';
-import { TimelineDock } from './studio/TimelineDock';
+  IconBlenderLogo,
+  IconCamera,
+  IconCursor,
+  IconDuplicate,
+  IconGridOrtho,
+  IconHandPan,
+  IconLock,
+  IconMove,
+  IconOverlays,
+  IconPiP,
+  IconPlus,
+  IconScene,
+  IconShadingMaterial,
+  IconShadingRendered,
+  IconShadingSolid,
+  IconShadingWire,
+  IconTarget,
+  IconView3D,
+} from './studio/ui/BlenderIcons';
+import { CameraTimeline } from './studio/ui/CameraTimeline';
+import { PlaytestInspector } from './studio/ui/PlaytestInspector';
+import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
+import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
-/* ───────────────────────── Blender / Ableton Tactile Scrub Field (Zero HTML Range Slop) ───────────────────────── */
-function ScrubField(props: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  unit?: string;
-  digits?: number;
-  onChange: (v: number) => void;
-  disabled?: boolean;
-  markerAt?: number;
-}) {
-  const { label, value, min, max, step = 0.01, unit = '', digits = 2, onChange, disabled, markerAt } = props;
-  const barRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
-
-  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
-  const markerPct = markerAt !== undefined ? Math.max(0, Math.min(100, ((markerAt - min) / (max - min)) * 100)) : null;
-
-  const updateFromClientX = (clientX: number) => {
-    const el = barRef.current;
-    if (!el || disabled) return;
-    const rect = el.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
-    const raw = min + ratio * (max - min);
-    const snapped = Math.round(raw / step) * step;
-    onChange(Math.max(min, Math.min(max, Number(snapped.toFixed(4)))));
-  };
-
-  return (
-    <div
-      ref={barRef}
-      onPointerDown={(e) => {
-        if (disabled) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setDragging(true);
-        updateFromClientX(e.clientX);
-      }}
-      onPointerMove={(e) => {
-        if (dragging) updateFromClientX(e.clientX);
-      }}
-      onPointerUp={(e) => {
-        if (dragging) {
-          setDragging(false);
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      }}
-      className={`relative flex h-[24px] items-center justify-between overflow-hidden border px-2 text-[11px] ${
-        disabled
-          ? 'pointer-events-none border-[#1E222B] bg-[#12151B] opacity-40'
-          : dragging
-            ? 'cursor-ew-resize border-[#FF5500] bg-[#171B24]'
-            : 'cursor-ew-resize border-[#262B36] bg-[#161922] hover:border-[#3A4252]'
-      }`}
-    >
-      {/* Solid value fill bar */}
-      <div
-        className={`pointer-events-none absolute bottom-0 left-0 top-0 ${
-          dragging ? 'bg-[#FF5500]/30' : 'bg-[#262C3A]'
-        }`}
-        style={{ width: `${pct}%` }}
-      />
-      {markerPct !== null && (
-        <div
-          className="pointer-events-none absolute bottom-0 top-0 w-[1px] bg-[#FF5500]"
-          style={{ left: `${markerPct}%` }}
-        />
-      )}
-      <span className="pointer-events-none relative z-10 text-[#B4BCCB]">{label}</span>
-      <span className="pointer-events-none relative z-10 font-mono text-[11px] text-[#F1F3F7]">
-        {value.toFixed(digits)}
-        {unit}
-      </span>
-    </div>
-  );
+declare global {
+  interface Window {
+    rigmo?: {
+      session: RigmoSession;
+      stage: RigmoStage;
+      engine: Engine;
+      exportJson: () => string;
+      importJson: (raw: string) => void;
+    };
+  }
 }
 
-function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!value)}
-      className="flex h-[24px] w-full cursor-pointer items-center justify-between border border-[#262B36] bg-[#161922] px-2 text-[11px] text-[#C4CBD8] hover:border-[#3A4252] hover:text-white"
-    >
-      <span>{label}</span>
-      <span className={`font-mono text-[10px] font-semibold ${value ? 'text-[#FF5500]' : 'text-[#646D80]'}`}>
-        {value ? 'ON' : 'OFF'}
-      </span>
-    </button>
-  );
-}
+type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest';
+type TopMenuId = 'file' | 'edit' | 'view' | 'add' | 'vpView' | null;
 
-function SectionLabel({ text, right }: { text: string; right?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between pt-1">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-[#6E778A]">{text}</span>
-      {right}
-    </div>
-  );
-}
+export function App() {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const fileOpenRef = useRef<HTMLInputElement | null>(null);
+  const panBtnDrag = useRef<{ x: number; y: number } | null>(null);
 
-/* ───────────────────────── State Override FK + IK ───────────────────────── */
-type OvrKey = LimbName | 'head';
-interface OvrUIState {
-  on: boolean;
-  mode: 'fk' | 'ik';
-  a: number;
-  b: number;
-  c: number;
-  tx: number;
-  ty: number;
-  tz: number;
-  space: 'body' | 'world';
-  footPitch: number;
-  w: number;
-}
+  const [studio, setStudio] = useState<{
+    engine: Engine;
+    session: RigmoSession;
+    stage: RigmoStage;
+  } | null>(null);
 
-const OVR_SHORT: Record<OvrKey, string> = {
-  rightArm: 'R.ARM',
-  leftArm: 'L.ARM',
-  rightLeg: 'R.LEG',
-  leftLeg: 'L.LEG',
-  head: 'HEAD',
-};
-
-const makeDefaultOverrides = (): Record<OvrKey, OvrUIState> => ({
-  rightArm: { on: false, mode: 'fk', a: 165, b: 22, c: 25, tx: -0.24, ty: 1.42, tz: 0.52, space: 'body', footPitch: 0, w: 1 },
-  leftArm: { on: false, mode: 'fk', a: 95, b: 14, c: 20, tx: 0.24, ty: 1.38, tz: 0.56, space: 'body', footPitch: 0, w: 1 },
-  rightLeg: { on: false, mode: 'fk', a: 80, b: 5, c: 8, tx: -0.12, ty: 0.38, tz: 0.48, space: 'body', footPitch: 12, w: 1 },
-  leftLeg: { on: false, mode: 'fk', a: 70, b: 5, c: 75, tx: 0.12, ty: 0.35, tz: 0.42, space: 'body', footPitch: 0, w: 1 },
-  head: { on: false, mode: 'fk', a: 38, b: 14, c: 0, tx: 0, ty: 1.5, tz: 6.0, space: 'world', footPitch: 0, w: 1 },
-});
-
-const ASPECT_KEYS = Object.keys(ASPECTS) as AspectKey[];
-
-export default function App() {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const engRef = useRef<Engine | null>(null);
-
-  const [s, setS] = useState<Settings | null>(null);
-  const [tel, setTel] = useState<Telemetry | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [timelineOpen, setTimelineOpen] = useState(false);
-  const [tab, setTab] = useState<'motion' | 'rig' | 'camera' | 'director'>('motion');
-  const [isStudyOpen, setIsStudyOpen] = useState(false);
-
-  const [ovr, setOvr] = useState<Record<OvrKey, OvrUIState>>(makeDefaultOverrides);
-  const [selOvr, setSelOvr] = useState<OvrKey>('rightArm');
-  const [activePreset, setActivePreset] = useState<string>('none');
-  const [faceExpr, setFaceExpr] = useState<Expression>('neutral');
-  const [sayText, setSayText] = useState('Halo, apa kabar? Aku Jody!');
-
-  const [selectedSceneId, setSelectedSceneId] = useState<string>(PRESET_FILM_SCENES[0].id);
-  const [scriptText, setScriptText] = useState<string>(JSON.stringify(PRESET_FILM_SCENES[0].steps, null, 2));
-  const [showJson, setShowJson] = useState(false);
-  const [loop, setLoop] = useState(false);
-  const [scriptErr, setScriptErr] = useState('');
-  const [stepInfo, setStepInfo] = useState('');
-  const [patrol, setPatrol] = useState(false);
-  const [actCfg, setActCfg] = useState<ActionConfig>(DEFAULT_ACTION_CONFIG);
-
-  const scriptRef = useRef(scriptText);
-  useEffect(() => {
-    scriptRef.current = scriptText;
-  }, [scriptText]);
+  const [workspace, setWorkspace] = useState<WorkspaceId>('cinema');
+  const [openMenu, setOpenMenu] = useState<TopMenuId>(null);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [rightWidth, setRightWidth] = useState(338);
+  const [toolShelfOpen, setToolShelfOpen] = useState(true);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('rig');
+  const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>('dopesheet');
+  const [timelineHeight, setTimelineHeight] = useState(248);
+  const [postFxFree, setPostFxFree] = useState(false);
+  const [fpsDisplay, setFpsDisplay] = useState(60);
+  const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
   useEffect(() => {
-    if (!hostRef.current) return;
-    const e = new Engine(hostRef.current);
-    e.openTimeline = () => setTimelineOpen(true);
-    // Default ke panggung Siang Cerah bergaya Toon agar siluet tinta karakter langsung kontras & hidup!
-    e.set({ theme: 'light', showGaitGizmos: false, showWaypoints: false });
-    engRef.current = e;
+    if (!openMenu) return;
+    const close = () => setOpenMenu(null);
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [openMenu]);
 
-    e.director.onStep = (st, i) => setStepInfo(`STEP ${i + 1}: ${st.do.toUpperCase()}`);
-    e.onWaypointAdded = (x, z) => {
-      try {
-        const cur = JSON.parse(scriptRef.current);
-        const arr: Step[] = Array.isArray(cur) ? cur : [];
-        const newStep: Step = { do: 'moveTo', x, z, speed: Number(e.settings.speed.toFixed(2)) };
-        if (arr.length > 0 && arr[arr.length - 1].do === 'stop') {
-          arr.splice(arr.length - 1, 0, newStep);
-        } else {
-          arr.push(newStep);
-        }
-        setScriptText(JSON.stringify(arr, null, 2));
-        e.setPreviewSteps(arr);
-        setScriptErr('');
-      } catch {
-        const fresh: Step[] = [{ do: 'moveTo', x, z, speed: Number(e.settings.speed.toFixed(2)) }];
-        setScriptText(JSON.stringify(fresh, null, 2));
-        e.setPreviewSteps(fresh);
-      }
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const engine = new Engine(el);
+    const session = new RigmoSession();
+    const stage = new RigmoStage(engine, session);
+
+    window.rigmo = {
+      session,
+      stage,
+      engine,
+      exportJson: () => serializeRigmoFile(session.file),
+      importJson: (raw: string) => session.importRigmoText(raw),
     };
 
-    setS(e.getSettings());
-    setTel(e.getTelemetry());
+    setStudio({ engine, session, stage });
 
-    const id = window.setInterval(() => {
-      setTel(e.getTelemetry());
-      setS((prev) => {
-        const n = e.getSettings();
-        return prev && JSON.stringify(prev) === JSON.stringify(n) ? prev : n;
-      });
-      if (!e.director.running) setStepInfo('');
-    }, 80);
+    const ro = new ResizeObserver(() => {
+      setVpSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
+      engine.layout();
+    });
+    ro.observe(el);
+    setVpSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
+
+    const fpsTimer = window.setInterval(() => {
+      setFpsDisplay(engine.getTelemetry().fps);
+    }, 400);
 
     return () => {
-      clearInterval(id);
-      e.dispose();
-      engRef.current = null;
+      window.clearInterval(fpsTimer);
+      ro.disconnect();
+      stage.dispose();
+      engine.dispose();
     };
   }, []);
 
-  // Re-layout kanvas saat panel kanan dibuka/ditutup karena kanvas di-dock berdampingan (tidak ketutup panel)
+  const subscribe = studio ? studio.session.subscribe : () => () => {};
+  const getSnap = () =>
+    studio
+      ? `${studio.session.file.savedAt}|${studio.session.file.activeProjectId}|${studio.session.exactFrame.toFixed(2)}|${
+          studio.session.playing
+        }|${studio.session.viewMode}|${studio.session.studioMode}|${studio.session.lockCameraToView}|${
+          studio.session.showPiP
+        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${
+          studio.session.selectedCameraId
+        }|${JSON.stringify(studio.session.selectedItem)}|${JSON.stringify(
+          studio.session.project.cinematography
+        )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}`
+      : 'init';
+  useSyncExternalStore(subscribe, getSnap);
+
   useEffect(() => {
-    engRef.current?.layout();
-  }, [inspectorOpen]);
+    studio?.engine.layout();
+  }, [studio, rightOpen, rightWidth, timelineHeight]);
 
-  const upd = (p: Partial<Settings>) => {
-    const e = engRef.current;
-    if (!e) return;
-    e.set(p);
-    setS(e.getSettings());
-  };
-
-  const updAct = (patch: Partial<ActionConfig>) => {
-    const e = engRef.current;
-    if (!e) return;
-    e.updateActionConfig(patch);
-    setActCfg((prev) => ({ ...prev, ...patch }));
-  };
-
-  const exportBakedRagdollJson = () => {
-    const e = engRef.current;
-    if (!e) return;
-    const clip = e.bakeRagdollAtCurrentSpot();
-    const blob = new Blob([JSON.stringify(clip, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'ragdoll-baked-24fps.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const pushOverrideToEngine = (key: OvrKey, st: OvrUIState) => {
-    const e = engRef.current;
-    if (!e) return;
-    if (!st.on) {
-      if (key === 'head') e.director.releaseHead();
-      else e.director.releaseLimb(key);
-      return;
-    }
-    if (key === 'head') {
-      const spec: HeadSpec =
-        st.mode === 'ik'
-          ? { lookAt: [st.tx, st.ty, st.tz], weight: st.w }
-          : { yaw: st.a, pitch: st.b, roll: st.c, weight: st.w };
-      e.director.head(spec);
+  const switchWorkspace = (ws: WorkspaceId) => {
+    setWorkspace(ws);
+    if (!studio) return;
+    const { session } = studio;
+    if (ws === 'playtest') {
+      session.setStudioMode('playtest');
     } else {
-      const spec: LimbSpec =
-        st.mode === 'ik'
-          ? { target: [st.tx, st.ty, st.tz], space: st.space, footPitch: st.footPitch, weight: st.w }
-          : { pitch: st.a, abduct: st.b, flex: st.c, weight: st.w };
-      e.director.limb(key, spec);
+      session.setStudioMode('animate');
+      if (ws === 'layout') {
+        setTimelineMode('dopesheet');
+        setTimelineHeight(175);
+      } else if (ws === 'cinema') {
+        setTimelineMode('dopesheet');
+        setTimelineHeight(252);
+      } else if (ws === 'curves') {
+        setTimelineMode('graph');
+        setTimelineHeight(290);
+        setInspectorTab('curve');
+      }
     }
   };
 
-  const updateOvr = (key: OvrKey, patch: Partial<OvrUIState>) => {
-    setActivePreset('custom');
-    setOvr((prev) => {
-      const nextItem = { ...prev[key], ...patch };
-      pushOverrideToEngine(key, nextItem);
-      return { ...prev, [key]: nextItem };
-    });
-  };
+  // Global Blender × After Effects Keyboard Shortcuts
+  useEffect(() => {
+    if (!studio) return;
+    const { session, stage } = studio;
 
-  const applyOverridePreset = (id: string) => {
-    const e = engRef.current;
-    if (!e) return;
-    e.director.releaseAll(0.2);
-    const fresh = makeDefaultOverrides();
-    setActivePreset(id);
-    if (id === 'none') {
-      setOvr(fresh);
-      return;
-    }
-    if (id === 'wave') {
-      fresh.rightArm = { ...fresh.rightArm, on: true, mode: 'fk', a: 165, b: 24, c: 28, w: 1 };
-      fresh.head = { ...fresh.head, on: true, mode: 'fk', a: -18, b: 10, c: 6, w: 1 };
-      setSelOvr('rightArm');
-    } else if (id === 'point_ik') {
-      fresh.leftArm = { ...fresh.leftArm, on: true, mode: 'ik', tx: 0.22, ty: 1.4, tz: 0.58, space: 'body', w: 1 };
-      fresh.head = { ...fresh.head, on: true, mode: 'fk', a: 12, b: 6, c: 0, w: 1 };
-      setSelOvr('leftArm');
-    } else if (id === 'celebrate') {
-      fresh.leftArm = { ...fresh.leftArm, on: true, mode: 'fk', a: 168, b: 26, c: 18, w: 1 };
-      fresh.rightArm = { ...fresh.rightArm, on: true, mode: 'fk', a: 168, b: 26, c: 18, w: 1 };
-      setSelOvr('rightArm');
-    } else if (id === 'kick') {
-      fresh.rightLeg = { ...fresh.rightLeg, on: true, mode: 'fk', a: 82, b: 5, c: 8, w: 1 };
-      setSelOvr('rightLeg');
-    } else if (id === 'step_ik') {
-      fresh.leftLeg = { ...fresh.leftLeg, on: true, mode: 'ik', tx: 0.14, ty: 0.42, tz: 0.42, space: 'body', footPitch: -6, w: 1 };
-      setSelOvr('leftLeg');
-    } else if (id === 'look_at') {
-      fresh.head = { ...fresh.head, on: true, mode: 'ik', tx: 2.5, ty: 1.5, tz: 6.0, space: 'world', w: 1 };
-      setSelOvr('head');
-    }
-    setOvr(fresh);
-    setTimeout(() => {
-      (Object.keys(fresh) as OvrKey[]).forEach((k) => {
-        if (fresh[k].on) pushOverrideToEngine(k, fresh[k]);
-      });
-    }, 20);
-  };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isTyping =
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
+      if (isTyping) return;
 
-  const selectScene = (sceneId: string) => {
-    const found = PRESET_FILM_SCENES.find((sc) => sc.id === sceneId);
-    if (!found) return;
-    setSelectedSceneId(sceneId);
-    setScriptText(JSON.stringify(found.steps, null, 2));
-    setScriptErr('');
-    engRef.current?.setPreviewSteps(found.steps);
-  };
+      if (e.ctrlKey && e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
+        e.preventDefault();
+        stage.alignSelectedCameraToWorkView();
+        return;
+      }
 
-  const runCurrentScript = () => {
-    try {
-      const parsed = JSON.parse(scriptText) as Step[];
-      if (!Array.isArray(parsed)) throw new Error('JSON must be an array');
-      setScriptErr('');
-      setPatrol(false);
-      engRef.current?.setPreviewSteps(parsed);
-      engRef.current?.director.run(parsed, { loop });
-    } catch (ex) {
-      setScriptErr((ex as Error).message);
-    }
-  };
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) session.redo();
+        else session.undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        session.redo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        session.bindCutAtFrame(session.frame, session.selectedCamera.id);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        if (session.copySelectedKey()) e.preventDefault();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+        if (session.pasteKeyAtPlayhead()) e.preventDefault();
+        return;
+      }
+      if (e.shiftKey && e.key.toLowerCase() === 'd' && session.selectedItem?.kind === 'camKey') {
+        e.preventDefault();
+        session.duplicateSelectedKey(12);
+        return;
+      }
+      if (e.shiftKey && e.key.toLowerCase() === 'a' && session.studioMode === 'animate') {
+        e.preventDefault();
+        const cp = stage.engine.cam.camera.position;
+        const tgt = stage.engine.cam.sTarget;
+        session.addCamera(
+          [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
+          [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
+          35
+        );
+        return;
+      }
 
-  const togglePatrol = () => {
-    const e = engRef.current;
-    if (!e) return;
-    const sp = s?.speed ?? 2.0;
-    if (patrol) {
-      setPatrol(false);
-      e.director.stop();
-      return;
-    }
-    setPatrol(true);
-    const steps: Step[] = [
-      { do: 'moveTo', x: POINT_A.x, z: POINT_A.z, speed: sp },
-      { do: 'wait', t: 0.4 },
-      { do: 'moveTo', x: POINT_B.x, z: POINT_B.z, speed: sp },
-      { do: 'wait', t: 0.4 },
-    ];
-    e.setPreviewSteps(steps);
-    e.director.run(steps, { loop: true });
-  };
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-  const curOvr = ovr[selOvr];
-  const isLeg = selOvr.endsWith('Leg');
-  const anyOvrActive = (Object.keys(ovr) as OvrKey[]).some((k) => ovr[k].on);
-  const walkMax = tel?.walkMax ?? 2.66;
+      if ((e.key === '0' || e.code === 'Numpad0') && session.studioMode === 'animate') {
+        e.preventDefault();
+        session.toggleViewfinder();
+      } else if ((e.key === '5' || e.code === 'Numpad5') && session.studioMode === 'animate') {
+        e.preventDefault();
+        const cur = session.evalCameraAtCurrentFrame(session.selectedCamera.id).projection;
+        session.updateCameraLens(session.selectedCamera.id, {
+          projection: cur === 'perspective' ? 'orthographic' : 'perspective',
+        });
+      } else if ((e.key === '.' || e.code === 'NumpadDecimal') && session.studioMode === 'animate') {
+        e.preventDefault();
+        stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
+      } else if (e.key === ' ' && session.studioMode === 'animate') {
+        // Bila tidak sedang menahan klik kanan terbang, Space menjalankan Play/Pause Timeline
+        e.preventDefault();
+        session.togglePlay();
+      } else if (e.key.toLowerCase() === 'i' && session.studioMode === 'animate') {
+        e.preventDefault();
+        session.insertFullKeyframeOnSelected();
+      } else if ((e.key.toLowerCase() === 'j' || e.key === '[') && session.studioMode === 'animate') {
+        e.preventDefault();
+        session.stepToAdjacentKey(-1);
+      } else if ((e.key.toLowerCase() === 'k' || e.key === ']') && session.studioMode === 'animate') {
+        e.preventDefault();
+        session.stepToAdjacentKey(1);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && session.studioMode === 'animate') {
+        if (session.selectedItem) {
+          e.preventDefault();
+          session.deleteSelectedTimelineItem();
+        }
+      } else if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setRightOpen((v) => !v);
+      } else if (e.key.toLowerCase() === 't' && session.studioMode === 'animate') {
+        e.preventDefault();
+        setToolShelfOpen((v) => !v);
+      } else if (e.key.toLowerCase() === 'g' && session.viewMode === 'free' && session.studioMode === 'animate') {
+        e.preventDefault();
+        session.setGizmoMode('moveEye');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [studio]);
+
+  const session = studio?.session;
+  const stage = studio?.stage;
+  const proj = session?.project;
+
+  const cin = proj?.cinematography;
+  const ar = cin ? ASPECTS[cin.aspect] : null;
+  let gateW = vpSize.w;
+  let gateH = vpSize.h;
+  if (ar && session?.viewMode === 'viewfinder') {
+    if (vpSize.w / vpSize.h > ar) gateW = Math.round(vpSize.h * ar);
+    else gateH = Math.round(vpSize.w / ar);
+  }
+  const gateLeft = Math.round((vpSize.w - gateW) / 2);
+  const gateTop = Math.round((vpSize.h - gateH) / 2);
+
+  const pipW = Math.round(Math.min(288, Math.max(180, vpSize.w * 0.25)));
+  const pipH = Math.round((pipW * 9) / 16);
+
+  const activeSubtitle =
+    proj && session?.studioMode === 'animate'
+      ? linesAt(
+          {
+            version: 1,
+            map: 'town',
+            title: proj.title,
+            duration: proj.duration,
+            actors: proj.aiStage.actors,
+            keys: proj.aiStage.keys,
+          },
+          session.exactFrame
+        )[0]
+      : undefined;
+  const subtitleSpeaker = activeSubtitle
+    ? proj?.aiStage.actors.find((a) => a.id === activeSubtitle.actor)?.name ?? ''
+    : '';
+
+  const activePose =
+    session && proj ? session.evalCameraAtCurrentFrame(session.activeCameraAtPlayhead.id) : null;
+  const selCamHasKeyNow =
+    session &&
+    (session.hasKeyAtFrame(session.selectedCamera.id, 'transform') ||
+      session.hasKeyAtFrame(session.selectedCamera.id, 'lens') ||
+      session.hasKeyAtFrame(session.selectedCamera.id, 'shake'));
+
+  const activeBuiltinId =
+    BUILTIN_PACKS.find(
+      (bp) =>
+        (bp.id === 'town' && session?.file.map.id === 'town') ||
+        (bp.id === 'arena' && session?.file.map.id === 'arena') ||
+        (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night')
+    )?.id ?? '';
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#111318] text-[#E6E8EE]">
-      {/* ═══════════════════════ 1. SOLID DOCKED TOP WORKSPACE BAR (36px, Zero Blur/Shadow) ═══════════════════════ */}
-      <header className="flex h-9 shrink-0 items-center justify-between border-b border-[#242832] bg-[#111318] px-3">
-        {/* Kiri: Identitas + Status Gait + Telemetri Inline */}
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 bg-[#FF5500]" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">STICKMAN RIG</span>
-            <button aria-expanded={timelineOpen} onClick={() => setTimelineOpen(v => !v)} className="cursor-pointer border border-[#594131] bg-[#231c19] px-2 py-0.5 font-mono text-[10px] text-[#ffad82]">TIMELINE</button>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#161616] text-[#E6E6E6]">
+      {/* ═══════════════════════ 1. BLENDER 4.2 TOPBAR (MENUS + WORKSPACE TABS + SCENE PILLS) ═══════════════════════ */}
+      <header className="relative z-40 flex h-[27px] shrink-0 items-center justify-between bg-[#181818] px-2 text-[11.5px]">
+        {/* Kiri: Logo + Native Menus + Workspace Tabs */}
+        <div className="flex h-full items-center gap-1">
+          <div className="flex items-center gap-1.5 px-1.5 font-medium text-[#EAEAEA]">
+            <IconBlenderLogo width={15} height={15} />
+            <span>Rigmo Max</span>
           </div>
 
-          <div className="h-3.5 w-[1px] bg-[#242832]" />
-
-          <span
-            className={`px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-              tel?.actionState && tel.actionState !== 'grounded'
-                ? 'bg-[#FF5500] text-white'
-                : tel?.gait === 'run'
-                  ? 'bg-[#FF5500] text-white'
-                  : tel?.gait === 'walk'
-                    ? 'bg-[#262C3A] text-white'
-                    : 'bg-[#1A1E28] text-[#8A92A6]'
-            }`}
-          >
-            {tel?.actionState && tel.actionState !== 'grounded'
-              ? tel.actionLabel
-              : `${tel?.gait ?? 'IDLE'}${tel?.flight ? ' / AIR' : ''}`}
-          </span>
-
-          {tel && (
-            <div className="hidden items-center gap-3 font-mono text-[10px] text-[#8A92A6] lg:flex">
-              <span>
-                V <b className="font-normal text-white">{tel.speed.toFixed(2)}</b> m/s
-              </span>
-              <span>
-                LEAN <b className="font-normal text-white">{tel.leanDeg.toFixed(1)}°</b>
-              </span>
-              <span>
-                STRIDE <b className="font-normal text-white">{tel.stride.toFixed(2)}</b> m
-              </span>
-              <span>
-                FALL <b className="font-normal text-white">{tel.actualFallDist.toFixed(2)}</b> m
-              </span>
-              {tel.lastLanding !== 'none' && (
-                <span>
-                  LAND <b className="font-normal text-[#FFAD82]">{tel.lastLanding.toUpperCase()}</b>
-                </span>
-              )}
-              <span>
-                ZONE <b className="font-normal text-[#C8CDD8]">{tel.zoneName}</b>
-              </span>
-              {stepInfo && <span className="text-[#FF5500]">{stepInfo}</span>}
-            </div>
-          )}
-        </div>
-
-        {/* Kanan: Kontrol Workspace Flat */}
-        <div className="flex items-center gap-1 font-mono text-[10px]">
-          <span className="mr-2 hidden text-[#6E778A] sm:inline">{tel?.fps ?? 60} FPS / 120HZ</span>
-
-          <button
-            onClick={() => setIsStudyOpen(true)}
-            className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-          >
-            MATH SPEC
-          </button>
-
-          <button
-            onClick={() =>
-              upd({
-                showGaitGizmos: !s?.showGaitGizmos,
-                showWaypoints: !s?.showGaitGizmos,
-              })
-            }
-            className={`cursor-pointer border px-2.5 py-1 ${
-              s?.showGaitGizmos
-                ? 'border-[#FF5500] bg-[#FF5500] font-semibold text-white'
-                : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
-            }`}
-          >
-            GIZMOS
-          </button>
-
-          <button
-            onClick={() => {
-              setPatrol(false);
-              setOvr(makeDefaultOverrides());
-              setActivePreset('none');
-              upd({ map: s?.map === 'town' ? 'arena' : 'town' });
-            }}
-            className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-          >
-            MAP: {s ? MAP_INFO[s.map].label : ''}
-          </button>
-
-          <button
-            onClick={() => upd({ theme: s?.theme === 'dark' ? 'light' : 'dark' })}
-            className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-          >
-            {s?.theme === 'dark' ? 'STAGE: DARK' : 'STAGE: LIGHT'}
-          </button>
-
-          <button
-            onClick={() => {
-              setPatrol(false);
-              engRef.current?.resetCharacter();
-              setOvr(makeDefaultOverrides());
-              setActivePreset('none');
-            }}
-            className="cursor-pointer border border-[#262B36] bg-[#161922] px-2.5 py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-          >
-            RESET
-          </button>
-
-          <button
-            onClick={() => setInspectorOpen((v) => !v)}
-            className="cursor-pointer border border-[#262B36] bg-[#1D212D] px-2.5 py-1 font-semibold text-white hover:border-[#3E4658]"
-          >
-            {inspectorOpen ? 'HIDE PANEL' : 'INSPECTOR'}
-          </button>
-        </div>
-      </header>
-
-      {/* ═══════════════════════ 2. DOCKED WORKSPACE: 3D VIEWPORT + INSPECTOR COLUMN ═══════════════════════ */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Kanvas 3D murni tanpa ditumpuki panel mengambang */}
-        <div className="relative flex-1 overflow-hidden bg-black">
-          <div ref={hostRef} className="absolute inset-0" />
-        </div>
-
-        {/* Kolom Inspector Kanan (288px Solid Dock) */}
-        {inspectorOpen && s && (
-          <aside className="flex w-[288px] shrink-0 flex-col border-l border-[#242832] bg-[#111318]">
-            {/* Tab Bar */}
-            <div className="grid grid-cols-4 border-b border-[#242832] bg-[#0D0F13] font-mono text-[10px]">
+          {/* Native Dropdown Menus ala Blender (`File`, `Edit`, `View`, `Add`) */}
+          {session && stage && (
+            <div onPointerDown={(e) => e.stopPropagation()} className="relative flex items-center">
               {(
                 [
-                  { id: 'motion', label: 'MOTION' },
-                  { id: 'rig', label: anyOvrActive ? 'RIG*' : 'RIG' },
-                  { id: 'camera', label: 'CAMERA' },
-                  { id: 'director', label: 'SCRIPT' },
+                  { id: 'file', label: 'File' },
+                  { id: 'edit', label: 'Edit' },
+                  { id: 'view', label: 'View' },
+                  { id: 'add', label: 'Add' },
                 ] as const
-              ).map((t) => (
+              ).map((m) => (
                 <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`cursor-pointer border-b-2 py-2 font-semibold ${
-                    tab === t.id
-                      ? 'border-[#FF5500] bg-[#151821] text-white'
-                      : 'border-transparent text-[#70798C] hover:text-[#C4CBD8]'
+                  key={m.id}
+                  type="button"
+                  onClick={() => setOpenMenu(openMenu === m.id ? null : m.id)}
+                  className={`h-[21px] cursor-pointer rounded-[3px] px-2 text-[11.5px] ${
+                    openMenu === m.id
+                      ? 'bg-[#4772B3] text-white'
+                      : 'text-[#CCCCCC] hover:bg-[#2E2E2E] hover:text-white'
                   }`}
                 >
-                  {t.label}
+                  {m.label}
                 </button>
               ))}
+
+              {openMenu === 'file' && (
+                <div className="absolute left-0 top-[24px] w-[230px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      fileOpenRef.current?.click();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left hover:bg-[#4772B3] hover:text-white"
+                  >
+                    <span>Open .rigmo...</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      session.exportRigmoDownload();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left hover:bg-[#4772B3] hover:text-white"
+                  >
+                    <span>Save / Export .rigmo</span>
+                  </button>
+                  <div className="my-1 h-[1px] bg-[#383838]" />
+                  <div className="px-3 py-0.5 text-[10px] text-[#969696]">Built-in Map Packs</div>
+                  {BUILTIN_PACKS.map((bp) => (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        session.loadBuiltinPack(bp.id);
+                      }}
+                      className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                    >
+                      {bp.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {openMenu === 'edit' && (
+                <div className="absolute left-[38px] top-[24px] w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                  <button
+                    type="button"
+                    disabled={!session.canUndo}
+                    onClick={() => {
+                      session.undo();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3] disabled:opacity-40"
+                  >
+                    <span>Undo</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Z</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!session.canRedo}
+                    onClick={() => {
+                      session.redo();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3] disabled:opacity-40"
+                  >
+                    <span>Redo</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Shift+Z</span>
+                  </button>
+                  <div className="my-1 h-[1px] bg-[#383838]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      session.copySelectedKey();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Copy Keyframe</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+C</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      session.pasteKeyAtPlayhead();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Paste Keyframe</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+V</span>
+                  </button>
+                </div>
+              )}
+
+              {openMenu === 'view' && (
+                <div className="absolute left-[76px] top-[24px] w-[240px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      session.toggleViewfinder();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Toggle Active Camera</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Numpad 0</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stage.alignSelectedCameraToWorkView();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Align Active Camera to View</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Alt+0</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Go to Selected Camera</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">.</span>
+                  </button>
+                  <div className="my-1 h-[1px] bg-[#383838]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolShelfOpen((v) => !v);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Toggle Toolbar</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">T</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRightOpen((v) => !v);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Toggle Sidebar</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">N</span>
+                  </button>
+                </div>
+              )}
+
+              {openMenu === 'add' && (
+                <div className="absolute left-[118px] top-[24px] w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cp = stage.engine.cam.camera.position;
+                      const tgt = stage.engine.cam.sTarget;
+                      session.addCamera(
+                        [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
+                        [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
+                        35
+                      );
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Camera (at Current View)</span>
+                    <span className="font-mono text-[10px] text-[#9E9E9E]">Shift+A</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      session.splitShotAtPlayhead(true);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>Split Shot + New Camera</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      session.createProject();
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                  >
+                    <span>New Scene in Map</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <input
+            ref={fileOpenRef}
+            type="file"
+            accept=".rigmo,.json"
+            className="hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f || !session) return;
+              try {
+                session.importRigmoText(await f.text());
+              } catch (err) {
+                alert(err instanceof Error ? err.message : 'Invalid .rigmo file');
+              }
+            }}
+          />
+
+          {/* BLENDER WORKSPACE TABS */}
+          <div className="ml-3 flex h-full items-end gap-[2px]">
+            {(
+              [
+                { id: 'layout', label: 'Layout' },
+                { id: 'cinema', label: 'Cinematography' },
+                { id: 'curves', label: 'Graph & Curves' },
+                { id: 'playtest', label: 'Playtest' },
+              ] as Array<{ id: WorkspaceId; label: string }>
+            ).map((ws) => {
+              const active = workspace === ws.id;
+              return (
+                <button
+                  key={ws.id}
+                  type="button"
+                  onClick={() => switchWorkspace(ws.id)}
+                  className={`h-[23px] cursor-pointer rounded-t-[4px] px-3 text-[11.5px] transition-colors ${
+                    active
+                      ? 'bg-[#2D2D2D] font-medium text-white'
+                      : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
+                  }`}
+                >
+                  {ws.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Kanan: Blender Data-Block Selectors (`Map` & `Scene`) */}
+        {session && proj && (
+          <div className="flex items-center gap-2">
+            {/* Map Pack Data-Block */}
+            <div className="flex h-[20px] items-center rounded-[3px] bg-[#282828] px-2 text-[11px] border border-[#333]">
+              <span className="mr-1.5 text-[#969696]">Map:</span>
+              <select
+                value={activeBuiltinId}
+                onChange={(e) => {
+                  const id = e.target.value as (typeof BUILTIN_PACKS)[number]['id'];
+                  if (id) session.loadBuiltinPack(id);
+                }}
+                className="cursor-pointer bg-transparent text-[#EAEAEA] outline-none"
+              >
+                {!activeBuiltinId && (
+                  <option value="" className="bg-[#242424]">
+                    {session.file.map.name} (.rigmo)
+                  </option>
+                )}
+                {BUILTIN_PACKS.map((bp) => (
+                  <option key={bp.id} value={bp.id} className="bg-[#242424]">
+                    {bp.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* Isi Inspector */}
-            <div className="flex-1 space-y-3 overflow-y-auto p-3" onPointerDownCapture={event => {
-              if ((event.target as HTMLElement).closest('button,input,select,textarea') && window.sceneStudio) {
-                window.sceneStudio.setMode('free');
-              }
-            }}>
-              {/* ─────── TAB 1: MOTION ─────── */}
-              {tab === 'motion' && (
-                <>
-                  <div className="space-y-1.5">
-                    <SectionLabel
-                      text="Body Velocity"
-                      right={<span className="font-mono text-[10px] text-[#6E778A]">MAX WALK {walkMax.toFixed(2)}</span>}
-                    />
-                    <ScrubField
-                      label="Speed"
-                      value={s.speed}
-                      min={0.2}
-                      max={7.5}
-                      step={0.05}
-                      unit=" m/s"
-                      markerAt={walkMax}
-                      onChange={(v) => upd({ speed: v })}
-                    />
-                    <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
-                      {[
-                        { l: '1.1', v: 1.1 },
-                        { l: '2.0', v: 2.0 },
-                        { l: '2.65', v: 2.65 },
-                        { l: '6.8', v: 6.8 },
-                      ].map((p) => (
-                        <button
-                          key={p.l}
-                          onClick={() => upd({ speed: p.v })}
-                          className={`cursor-pointer border py-1 ${
-                            Math.abs(s.speed - p.v) < 0.1
-                              ? 'border-[#FF5500] bg-[#1F2430] font-semibold text-white'
-                              : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
-                          }`}
-                        >
-                          {p.l}
-                        </button>
-                      ))}
-                    </div>
-                    <ScrubField
-                      label="Time Scale"
-                      value={s.timeScale}
-                      min={0.05}
-                      max={2.0}
-                      step={0.05}
-                      unit="x"
-                      onChange={(v) => upd({ timeScale: v })}
-                    />
-                  </div>
+            {/* Blender Scene Data-Block (`[Icon] SceneName [Dup] [+]`) */}
+            <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
+              <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
+                <IconScene width={12} height={12} />
+              </span>
+              <select
+                value={proj.id}
+                onChange={(e) => {
+                  session.selectProject(e.target.value);
+                  if (session.studioMode === 'playtest') {
+                    session.setStudioMode('animate');
+                    setWorkspace('cinema');
+                  }
+                }}
+                className="max-w-[200px] cursor-pointer bg-transparent px-2 text-[#EAEAEA] outline-none"
+              >
+                {session.file.projects.map((p) => (
+                  <option key={p.id} value={p.id} className="bg-[#242424]">
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => session.duplicateProject(proj.id)}
+                title="Duplicate Scene"
+                className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+              >
+                <IconDuplicate width={11} height={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => session.createProject()}
+                title="New Scene"
+                className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+              >
+                <IconPlus width={11} height={11} />
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
 
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Left-Click Terrain Action" />
-                    <div className="grid grid-cols-3 gap-1 font-mono text-[10px]">
-                      {(
-                        [
-                          { id: 'move', label: 'MOVE TO' },
-                          { id: 'waypoint', label: '+POINT' },
-                          { id: 'off', label: 'NONE' },
-                        ] as Array<{ id: ClickFloorMode; label: string }>
-                      ).map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => upd({ clickFloorMode: m.id })}
-                          className={`cursor-pointer border py-1.5 ${
-                            s.clickFloorMode === m.id
-                              ? 'border-[#FF5500] bg-[#1F2430] font-semibold text-white'
-                              : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+      {/* ═══════════════════════ 2. MAIN WORKSPACE AREA (3D VIEWPORT + RESIZABLE RIGHT SIDEBAR) ═══════════════════════ */}
+      <div className="flex min-h-0 flex-1 overflow-hidden border-t-[2px] border-[#111111]">
+        {/* 3D VIEWPORT EDITOR */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#1D1D1D]">
+          {/* Blender 3D Viewport Header (`#2D2D2D`, 28px) */}
+          {session && stage && (
+            <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2 text-[11.5px]">
+              {/* Kiri: Editor Type Icon + Interaction Mode + Operator Buttons */}
+              <div className="flex items-center gap-1.5">
+                <span className="flex h-[20px] w-[22px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E6E6E6]">
+                  <IconView3D width={13} height={13} />
+                </span>
 
-                  <div className="space-y-1.5">
-                    <SectionLabel text={s.map === 'town' ? 'Town Teleport' : 'Obstacle Teleport'} />
-                    <div className="grid grid-cols-2 gap-1 text-[11px]">
-                      {MAP_INFO[s.map].teleports.map((sp) => (
-                        <button
-                          key={sp.id}
-                          onClick={() => {
-                            setPatrol(false);
-                            engRef.current?.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-                          }}
-                          className="cursor-pointer truncate border border-[#262B36] bg-[#161922] px-2 py-1.5 text-left text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                        >
-                          {sp.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 pt-0.5 font-mono text-[10px]">
+                <select
+                  value={session.studioMode}
+                  onChange={(e) => {
+                    const m = e.target.value as 'animate' | 'playtest';
+                    session.setStudioMode(m);
+                    if (m === 'playtest') setWorkspace('playtest');
+                    else if (workspace === 'playtest') setWorkspace('cinema');
+                  }}
+                  className="h-[20px] cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 text-[11px] font-medium text-[#EAEAEA] outline-none hover:bg-[#4A4A4A]"
+                >
+                  <option value="animate" className="bg-[#242424]">Object / Camera Mode</option>
+                  <option value="playtest" className="bg-[#242424]">Live Sandbox Mode</option>
+                </select>
+
+                {session.studioMode === 'animate' && (
+                  <>
+                    <div className="mx-0.5 h-3.5 w-[1px] bg-[#3E3E3E]" />
+
+                    {/* Menu Navigasi View & Lokasi Peta (di tempat semestinya: Viewport Header, BUKAN di Outliner!) */}
+                    <div onPointerDown={(e) => e.stopPropagation()} className="relative">
                       <button
-                        onClick={togglePatrol}
-                        className={`cursor-pointer border py-1.5 font-semibold ${
-                          patrol
-                            ? 'border-[#FF5500] bg-[#FF5500] text-white'
-                            : 'border-[#262B36] bg-[#1A1E28] text-white hover:border-[#3E4658]'
+                        type="button"
+                        onClick={() => setOpenMenu(openMenu === 'vpView' ? null : 'vpView')}
+                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                          openMenu === 'vpView'
+                            ? 'bg-[#4772B3] text-white'
+                            : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
                         }`}
                       >
-                        {patrol ? 'STOP A-B' : 'PATROL A-B'}
+                        View
                       </button>
-                      <button
-                        onClick={() => {
-                          setPatrol(false);
-                          engRef.current?.director.stop();
-                        }}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        HALT
-                      </button>
-                    </div>
-                    {s.map === 'arena' && (
-                      <ToggleRow
-                        label="Roaming NPCs (Push & Collision)"
-                        value={s.arenaNpcs}
-                        onChange={(v) => upd({ arenaNpcs: v })}
-                      />
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel
-                      text="Stunt, Fall & Ragdoll"
-                      right={<span className="font-mono text-[10px] text-[#6E778A]">SPACE = JUMP</span>}
-                    />
-                    <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
-                      <button
-                        onClick={() => engRef.current?.triggerJump(0.65)}
-                        className="cursor-pointer border border-[#FF5500] bg-[#1F2430] py-1.5 font-semibold text-white hover:bg-[#FF5500]"
-                      >
-                        JUMP
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerShove()}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        SHOVE
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerHitRagdoll(false)}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        RAGDOLL
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerExplosion()}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        BLAST
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
-                      <button
-                        onClick={() => engRef.current?.triggerHighDropTest(2.2)}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                        title="Jatuh 2.2m: Heavy Landing (diam) atau Parkour Roll (sambil lari)"
-                      >
-                        DROP 2.2M
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerHighDropTest(4.2)}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                        title="Jatuh 4.2m: melampaui ambang minimum ragdoll"
-                      >
-                        DROP 4.2M
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerHitRagdoll(true)}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        FATAL
-                      </button>
-                      <button
-                        onClick={() => engRef.current?.triggerRevive()}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                      >
-                        REVIVE
-                      </button>
-                    </div>
-                    <button
-                      onClick={exportBakedRagdollJson}
-                      className="w-full cursor-pointer border border-[#594131] bg-[#231c19] py-1.5 font-mono text-[10px] font-semibold text-[#ffad82] hover:border-[#FF5500] hover:text-white"
-                    >
-                      BAKE RAGDOLL → EXPORT JSON (24 FPS)
-                    </button>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Physics & Fall Thresholds" />
-                    <ScrubField
-                      label="Jump Max Vel"
-                      value={actCfg.jumpMaxVelY}
-                      min={1.6}
-                      max={4.5}
-                      step={0.05}
-                      unit=" m/s"
-                      onChange={(v) => updAct({ jumpMaxVelY: v })}
-                    />
-                    <ScrubField
-                      label="Heavy Fall Min"
-                      value={actCfg.heavyLandMinFall}
-                      min={0.6}
-                      max={4.0}
-                      step={0.1}
-                      unit=" m"
-                      onChange={(v) => updAct({ heavyLandMinFall: v })}
-                    />
-                    <ScrubField
-                      label="Ragdoll Fall Min"
-                      value={actCfg.ragdollMinFall}
-                      min={1.2}
-                      max={8.0}
-                      step={0.1}
-                      unit=" m"
-                      onChange={(v) => updAct({ ragdollMinFall: v })}
-                    />
-                    <ScrubField
-                      label="Fatal Fall Min"
-                      value={actCfg.fatalMinFall}
-                      min={3.0}
-                      max={15.0}
-                      step={0.2}
-                      unit=" m"
-                      onChange={(v) => updAct({ fatalMinFall: v })}
-                    />
-                    <ScrubField
-                      label="Stumble Impulse"
-                      value={actCfg.stumbleImpulseMin}
-                      min={0.5}
-                      max={6.0}
-                      step={0.1}
-                      unit=" m/s"
-                      onChange={(v) => updAct({ stumbleImpulseMin: v })}
-                    />
-                    <ScrubField
-                      label="Ragdoll Impulse"
-                      value={actCfg.ragdollImpulseMin}
-                      min={2.0}
-                      max={12.0}
-                      step={0.1}
-                      unit=" m/s"
-                      onChange={(v) => updAct({ ragdollImpulseMin: v })}
-                    />
-                    <ScrubField
-                      label="Revive Delay"
-                      value={actCfg.autoReviveDelay}
-                      min={0.1}
-                      max={3.0}
-                      step={0.05}
-                      unit=" s"
-                      onChange={(v) => updAct({ autoReviveDelay: v })}
-                    />
-                    <ToggleRow
-                      label="Auto-Revive After Settle"
-                      value={actCfg.autoRevive}
-                      onChange={(v) => updAct({ autoRevive: v })}
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* ─────── TAB 2: RIG OVERRIDE ─────── */}
-              {tab === 'rig' && (
-                <>
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Face · Expression" />
-                    <div className="grid grid-cols-3 gap-1 font-mono text-[10px]">
-                      {EXPRESSIONS.map((ex) => (
-                        <button
-                          key={ex}
-                          onClick={() => {
-                            setFaceExpr(ex);
-                            engRef.current?.director.expression(ex);
-                          }}
-                          className={`cursor-pointer border py-1 ${
-                            faceExpr === ex
-                              ? 'border-[#FF5500] bg-[#1F2430] font-semibold text-white'
-                              : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
-                          }`}
-                        >
-                          {ex.toUpperCase()}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-7 gap-1 font-mono text-[10px]">
-                      {VISEMES.map((v) => (
-                        <button
-                          key={v}
-                          onClick={() => engRef.current?.director.viseme(v)}
-                          className="cursor-pointer border border-[#262B36] bg-[#161922] py-1 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                        >
-                          {v === 'rest' ? '—' : v}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex gap-1">
-                      <input
-                        value={sayText}
-                        onChange={(e) => setSayText(e.target.value)}
-                        className="min-w-0 flex-1 border border-[#262B36] bg-[#0D0F13] px-2 py-1 text-[11px] text-white outline-none focus:border-[#3E4658]"
-                      />
-                      <button
-                        onClick={() => {
-                          engRef.current?.director.viseme('rest', 0);
-                          engRef.current?.director.say(sayText);
-                        }}
-                        className="cursor-pointer border border-[#FF5500] bg-[#FF5500] px-2.5 font-mono text-[10px] font-semibold text-white"
-                      >
-                        SAY
-                      </button>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <SectionLabel
-                      text="Action Presets"
-                      right={
-                        anyOvrActive && (
+                      {openMenu === 'vpView' && (
+                        <div className="absolute left-0 top-[24px] z-50 w-[235px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
                           <button
-                            onClick={() => applyOverridePreset('none')}
-                            className="cursor-pointer font-mono text-[10px] text-[#FF5500] hover:underline"
+                            type="button"
+                            onClick={() => {
+                              session.toggleViewfinder();
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
                           >
-                            CLEAR
+                            <span>Active Camera</span>
+                            <span className="font-mono text-[10px] text-[#9E9E9E]">0</span>
                           </button>
-                        )
-                      }
-                    />
-                    <div className="grid grid-cols-2 gap-1 text-[11px]">
-                      {[
-                        { id: 'wave', label: 'Wave Right' },
-                        { id: 'point_ik', label: 'Point Forward (IK)' },
-                        { id: 'celebrate', label: 'Arms Up' },
-                        { id: 'kick', label: 'High Kick' },
-                        { id: 'step_ik', label: 'Step Up (IK)' },
-                        { id: 'look_at', label: 'LookAt Point' },
-                      ].map((p) => (
-                        <button
-                          key={p.id}
-                          onClick={() => applyOverridePreset(p.id)}
-                          className={`cursor-pointer border px-2 py-1.5 text-left ${
-                            activePreset === p.id
-                              ? 'border-[#FF5500] bg-[#1F2430] font-medium text-white'
-                              : 'border-[#262B36] bg-[#161922] text-[#C4CBD8] hover:border-[#3E4658]'
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>Frame Selected Camera</span>
+                            <span className="font-mono text-[10px] text-[#9E9E9E]">.</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stage.alignSelectedCameraToWorkView();
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>Align Active Camera to View</span>
+                            <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Alt+0</span>
+                          </button>
+                          {(session.file.map.teleports ?? []).length > 0 && (
+                            <>
+                              <div className="my-1 h-[1px] bg-[#383838]" />
+                              <div className="px-3 py-0.5 text-[10px] text-[#969696]">
+                                Move Spectator to Map Area
+                              </div>
+                              <div className="max-h-[210px] overflow-y-auto">
+                                {(session.file.map.teleports ?? []).map((tp) => (
+                                  <button
+                                    key={tp.id}
+                                    type="button"
+                                    onClick={() => {
+                                      stage.jumpSpectatorToSpot(tp.x, tp.y ?? 0, tp.z, tp.headingDeg);
+                                      setOpenMenu(null);
+                                    }}
+                                    className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                                  >
+                                    {tp.label.replace('▣ ', '')}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cp = stage.engine.cam.camera.position;
+                        const tgt = stage.engine.cam.sTarget;
+                        session.addCamera(
+                          [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
+                          [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
+                          35
+                        );
+                      }}
+                      className="h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white"
+                    >
+                      Add Camera
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stage.alignSelectedCameraToWorkView()}
+                      title="Ctrl+Alt+0: Snap Selected Camera to Current View"
+                      className="h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white"
+                    >
+                      Align Camera to View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => session.setLockCameraToView(!session.lockCameraToView)}
+                      title="When enabled inside Camera View (0), rotating/panning moves the Active Camera"
+                      className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-2 text-[11px] ${
+                        session.lockCameraToView
+                          ? 'bg-[#4772B3] text-white'
+                          : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4A4A4A]'
+                      }`}
+                    >
+                      <IconLock width={11} height={11} locked={session.lockCameraToView} />
+                      <span>Camera to View</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Kanan: Overlays + 4 Iconic Blender Viewport Shading Spheres! */}
+              <div className="flex items-center gap-1.5">
+                {session.studioMode === 'animate' && (
+                  <button
+                    type="button"
+                    onClick={() => session.setShowOverlays(!session.showOverlays)}
+                    title="Show Overlays (Camera Wireframes & Motion Paths)"
+                    className={`flex h-[20px] w-[24px] cursor-pointer items-center justify-center rounded-[3px] ${
+                      session.showOverlays
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#3D3D3D] text-[#BDBDBD] hover:bg-[#4D4D4D]'
+                    }`}
+                  >
+                    <IconOverlays width={13} height={13} />
+                  </button>
+                )}
+
+                {/* 4 Bola Viewport Shading khas Blender 4.2 */}
+                <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1D1D1D]">
+                  <button
+                    type="button"
+                    title="Wireframe / Minimal Overlays"
+                    onClick={() => {
+                      session.setShowOverlays(true);
+                      session.setMapTheme('dark');
+                      stage.previewPostFxInFree = false;
+                      setPostFxFree(false);
+                    }}
+                    className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]"
+                  >
+                    <IconShadingWire width={13} height={13} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Solid Studio Dark"
+                    onClick={() => {
+                      session.setMapTheme('dark');
+                      stage.previewPostFxInFree = false;
+                      setPostFxFree(false);
+                    }}
+                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
+                      session.file.map.theme === 'dark' && !postFxFree
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
+                    }`}
+                  >
+                    <IconShadingSolid width={13} height={13} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Material Daylight"
+                    onClick={() => {
+                      session.setMapTheme('light');
+                      stage.previewPostFxInFree = false;
+                      setPostFxFree(false);
+                    }}
+                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
+                      session.file.map.theme === 'light' && !postFxFree
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
+                    }`}
+                  >
+                    <IconShadingMaterial width={13} height={13} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Rendered (Full Bokeh Depth of Field Preview)"
+                    onClick={() => {
+                      const next = !postFxFree;
+                      stage.previewPostFxInFree = next;
+                      setPostFxFree(next);
+                    }}
+                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
+                      postFxFree
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
+                    }`}
+                  >
+                    <IconShadingRendered width={13} height={13} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Kanvas 3D Viewport */}
+          <div
+            style={{
+              backgroundColor:
+                session?.viewMode === 'viewfinder'
+                  ? `rgba(10, 10, 10, ${cin?.passepartout ?? 0.86})`
+                  : '#1D1D1D',
+            }}
+            className="relative min-h-0 flex-1 overflow-hidden"
+          >
+            <div ref={viewportRef} className="absolute inset-0 overflow-hidden" />
+
+            {session && stage && proj && (
+              <>
+                {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) */}
+                <div
+                  className={`pointer-events-none absolute top-2.5 z-10 space-y-0.5 text-[11px] leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+                    session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen
+                      ? 'left-[48px]'
+                      : 'left-3'
+                  }`}
+                >
+                  <div className="text-[#E0E0E0]">
+                    {session.studioMode === 'playtest'
+                      ? 'User Perspective (Live Sandbox)'
+                      : session.viewMode === 'viewfinder' && activePose
+                        ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
+                        : 'User Perspective (Spectator)'}
                   </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Limb / Head Solver" />
-                    <div className="grid grid-cols-5 gap-1 font-mono text-[10px]">
-                      {(Object.keys(OVR_SHORT) as OvrKey[]).map((k) => (
-                        <button
-                          key={k}
-                          onClick={() => setSelOvr(k)}
-                          className={`cursor-pointer border py-1.5 ${
-                            selOvr === k
-                              ? 'border-[#FF5500] bg-[#1F2430] font-semibold text-white'
-                              : 'border-[#262B36] bg-[#161922] text-[#8A92A6] hover:text-white'
-                          }`}
-                        >
-                          {OVR_SHORT[k]}
-                          {ovr[k].on ? '*' : ''}
-                        </button>
-                      ))}
+                  {session.studioMode === 'animate' && (
+                    <div className={selCamHasKeyNow ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}>
+                      ({session.frame}) {session.selectedCamera.name}
                     </div>
+                  )}
+                </div>
 
-                    <ToggleRow
-                      label={`Override ${OVR_SHORT[selOvr]}`}
-                      value={curOvr.on}
-                      onChange={(v) => updateOvr(selOvr, { on: v })}
-                    />
-
-                    <div className="grid grid-cols-2 gap-1 font-mono text-[10px]">
-                      <button
-                        onClick={() => updateOvr(selOvr, { on: true, mode: 'fk' })}
-                        className={`cursor-pointer border py-1 ${
-                          curOvr.mode === 'fk'
-                            ? 'border-[#3E4658] bg-[#222734] font-semibold text-white'
-                            : 'border-[#262B36] bg-[#14171F] text-[#7A8294]'
-                        }`}
-                      >
-                        {selOvr === 'head' ? 'EULER' : 'FK ANGLES'}
-                      </button>
-                      <button
-                        onClick={() => updateOvr(selOvr, { on: true, mode: 'ik' })}
-                        className={`cursor-pointer border py-1 ${
-                          curOvr.mode === 'ik'
-                            ? 'border-[#3E4658] bg-[#222734] font-semibold text-white'
-                            : 'border-[#262B36] bg-[#14171F] text-[#7A8294]'
-                        }`}
-                      >
-                        {selOvr === 'head' ? 'LOOK AT' : 'IK TARGET'}
-                      </button>
-                    </div>
-
-                    {curOvr.mode === 'fk' ? (
-                      <div className="space-y-1.5 pt-0.5">
-                        <ScrubField
-                          label={selOvr === 'head' ? 'Yaw' : 'Pitch'}
-                          value={curOvr.a}
-                          min={selOvr === 'head' ? -110 : -60}
-                          max={selOvr === 'head' ? 110 : isLeg ? 120 : 180}
-                          step={1}
-                          digits={0}
-                          unit="°"
-                          onChange={(v) => updateOvr(selOvr, { on: true, a: v })}
-                        />
-                        <ScrubField
-                          label={selOvr === 'head' ? 'Pitch' : 'Abduct'}
-                          value={curOvr.b}
-                          min={selOvr === 'head' ? -55 : -15}
-                          max={selOvr === 'head' ? 55 : 90}
-                          step={1}
-                          digits={0}
-                          unit="°"
-                          onChange={(v) => updateOvr(selOvr, { on: true, b: v })}
-                        />
-                        <ScrubField
-                          label={selOvr === 'head' ? 'Roll' : isLeg ? 'Knee Flex' : 'Elbow Flex'}
-                          value={curOvr.c}
-                          min={selOvr === 'head' ? -40 : 0}
-                          max={selOvr === 'head' ? 40 : 145}
-                          step={1}
-                          digits={0}
-                          unit="°"
-                          onChange={(v) => updateOvr(selOvr, { on: true, c: v })}
-                        />
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5 pt-0.5">
-                        {selOvr !== 'head' && (
-                          <div className="flex h-[24px] items-center justify-between border border-[#262B36] bg-[#161922] px-2 text-[11px]">
-                            <span className="text-[#B4BCCB]">Space</span>
-                            <select
-                              value={curOvr.space}
-                              onChange={(e) =>
-                                updateOvr(selOvr, { on: true, space: e.target.value as 'body' | 'world' })
-                              }
-                              className="bg-transparent font-mono text-[10px] text-white outline-none"
-                            >
-                              <option value="body" className="bg-[#111318]">
-                                BODY
-                              </option>
-                              <option value="world" className="bg-[#111318]">
-                                WORLD
-                              </option>
-                            </select>
-                          </div>
-                        )}
-                        <ScrubField
-                          label="Target X"
-                          value={curOvr.tx}
-                          min={selOvr === 'head' || curOvr.space === 'world' ? -12 : -0.75}
-                          max={selOvr === 'head' || curOvr.space === 'world' ? 12 : 0.75}
-                          step={0.02}
-                          unit=" m"
-                          onChange={(v) => updateOvr(selOvr, { on: true, tx: v })}
-                        />
-                        <ScrubField
-                          label="Target Y"
-                          value={curOvr.ty}
-                          min={0}
-                          max={selOvr === 'head' ? 4.0 : isLeg ? 0.95 : 1.95}
-                          step={0.02}
-                          unit=" m"
-                          onChange={(v) => updateOvr(selOvr, { on: true, ty: v })}
-                        />
-                        <ScrubField
-                          label="Target Z"
-                          value={curOvr.tz}
-                          min={selOvr === 'head' || curOvr.space === 'world' ? -12 : -0.55}
-                          max={selOvr === 'head' || curOvr.space === 'world' ? 12 : 0.75}
-                          step={0.02}
-                          unit=" m"
-                          onChange={(v) => updateOvr(selOvr, { on: true, tz: v })}
-                        />
-                        {isLeg && (
-                          <ScrubField
-                            label="Foot Pitch"
-                            value={curOvr.footPitch}
-                            min={-35}
-                            max={35}
-                            step={1}
-                            digits={0}
-                            unit="°"
-                            onChange={(v) => updateOvr(selOvr, { on: true, footPitch: v })}
-                          />
-                        )}
-                      </div>
-                    )}
-
-                    <ScrubField
-                      label="Weight"
-                      value={curOvr.w}
-                      min={0}
-                      max={1}
-                      step={0.02}
-                      onChange={(v) => updateOvr(selOvr, { w: v })}
-                    />
-
-                    <div className="border border-[#20242E] bg-[#0D0F13] px-2 py-1.5 font-mono text-[10px] text-[#8A92A6]">
-                      {tel?.reactionSummary}
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* ─────── TAB 3: CAMERA & GPU OPTICS ─────── */}
-              {tab === 'camera' && (
-                <>
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Camera Angles" />
-                    <div className="grid grid-cols-2 gap-1 font-mono text-[10px]">
-                      {(
-                        [
-                          { id: 'moba', label: 'MOBA 35MM' },
-                          { id: 'side', label: 'SIDE PROFILE' },
-                          { id: 'cinema85', label: '85MM BOKEH' },
-                          { id: 'orthoTop', label: 'ORTHO TOP' },
-                        ] as Array<{ id: CameraPresetId; label: string }>
-                      ).map((p) => (
-                        <button
-                          key={p.id}
-                          onClick={() => {
-                            engRef.current?.applyCameraPreset(p.id);
-                            setS(engRef.current ? engRef.current.getSettings() : null);
-                          }}
-                          className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-[#C4CBD8] hover:border-[#3E4658] hover:text-white"
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <ToggleRow label="Follow Character" value={s.follow} onChange={(v) => upd({ follow: v })} />
-                    {!s.follow && (
-                      <div className="border border-[#262B36] bg-[#161922] px-2 py-1.5 font-mono text-[10px] leading-relaxed text-[#8A92A6]">
-                        <span className="font-semibold text-[#C4CBD8]">SPECTATOR</span> · WASD terbang · SHIFT cepat · SPACE/E naik · Q turun ·
-                        RMB drag menoleh · scroll = kecepatan · tembus dinding
-                      </div>
-                    )}
-
-                    <div className="flex h-[24px] items-center justify-between border border-[#262B36] bg-[#161922] px-2 text-[11px]">
-                      <span className="text-[#B4BCCB]">Projection</span>
-                      <select
-                        value={s.projection}
-                        onChange={(e) => upd({ projection: e.target.value as Settings['projection'] })}
-                        className="bg-transparent font-mono text-[10px] text-white outline-none"
-                      >
-                        <option value="perspective" className="bg-[#111318]">
-                          PERSPECTIVE
-                        </option>
-                        <option value="orthographic" className="bg-[#111318]">
-                          ORTHOGRAPHIC
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel text="35mm Lens Coupled" />
-                    <ScrubField
-                      label="Focal Length"
-                      value={s.focal}
-                      min={12}
-                      max={240}
-                      step={1}
-                      digits={0}
-                      unit=" mm"
-                      onChange={(v) => upd({ focal: v })}
-                    />
-                    <ScrubField
-                      label="Vertical FOV"
-                      value={s.fov}
-                      min={6}
-                      max={95}
-                      step={0.5}
-                      digits={1}
-                      unit="°"
-                      onChange={(v) => upd({ fov: v })}
-                    />
-                    <ScrubField
-                      label="Distance"
-                      value={s.distance}
-                      min={1.2}
-                      max={80}
-                      step={0.1}
-                      digits={1}
-                      unit=" m"
-                      onChange={(v) => upd({ distance: v })}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel text="GPU Depth of Field & Shutter" />
-                    <ToggleRow label="Auto-Focus" value={s.autoFocus} onChange={(v) => upd({ autoFocus: v })} />
-                    <ToggleRow
-                      label="Focus Plane Guide"
-                      value={s.showFocusPlane}
-                      onChange={(v) => upd({ showFocusPlane: v })}
-                    />
-                    <ScrubField
-                      label="Focus Distance"
-                      value={s.focusDist}
-                      min={0.8}
-                      max={80}
-                      step={0.1}
-                      digits={1}
-                      unit=" m"
-                      disabled={s.autoFocus}
-                      onChange={(v) => upd({ focusDist: v })}
-                    />
-                    <ScrubField
-                      label="Aperture"
-                      value={s.aperture}
-                      min={0}
-                      max={100}
-                      step={1}
-                      digits={0}
-                      onChange={(v) => upd({ aperture: v })}
-                    />
-                    <ScrubField
-                      label="Motion Blur"
-                      value={s.motionBlur}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      onChange={(v) => upd({ motionBlur: v })}
-                    />
-                    <ScrubField
-                      label="Exposure"
-                      value={s.exposure}
-                      min={-2.5}
-                      max={2.5}
-                      step={0.05}
-                      unit=" EV"
-                      onChange={(v) => upd({ exposure: v })}
-                    />
-                    <ScrubField
-                      label="Roll"
-                      value={s.roll}
-                      min={-45}
-                      max={45}
-                      step={0.5}
-                      digits={1}
-                      unit="°"
-                      onChange={(v) => upd({ roll: v })}
-                    />
-                    <ScrubField
-                      label="Shake"
-                      value={s.shake}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      onChange={(v) => upd({ shake: v })}
-                    />
-                    <ScrubField
-                      label="Smoothing"
-                      value={s.smoothing}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      onChange={(v) => upd({ smoothing: v })}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <SectionLabel text="Clip & Cinema Gate" />
-                    <div className="grid grid-cols-2 gap-1">
-                      <ScrubField
-                        label="Near"
-                        value={s.near}
-                        min={0.05}
-                        max={5}
-                        step={0.05}
-                        unit="m"
-                        onChange={(v) => upd({ near: v })}
-                      />
-                      <ScrubField
-                        label="Far"
-                        value={s.far}
-                        min={40}
-                        max={1000}
-                        step={10}
-                        digits={0}
-                        unit="m"
-                        onChange={(v) => upd({ far: v })}
-                      />
-                    </div>
-                    <div className="flex h-[24px] items-center justify-between border border-[#262B36] bg-[#161922] px-2 text-[11px]">
-                      <span className="text-[#B4BCCB]">Aspect Ratio</span>
-                      <select
-                        value={s.aspect}
-                        onChange={(e) => upd({ aspect: e.target.value as AspectKey })}
-                        className="bg-transparent font-mono text-[10px] text-white outline-none"
-                      >
-                        {ASPECT_KEYS.map((k) => (
-                          <option key={k} value={k} className="bg-[#111318]">
-                            {k.toUpperCase()}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <ToggleRow label="Letterbox" value={s.letterbox} onChange={(v) => upd({ letterbox: v })} />
-                  </div>
-                </>
-              )}
-
-              {/* ─────── TAB 4: AI DIRECTOR SCRIPT ─────── */}
-              {tab === 'director' && (
-                <>
-                  <div className="space-y-1">
-                    <SectionLabel text="Preset Sequences" />
-                    {PRESET_FILM_SCENES.map((sc) => {
-                      const active = selectedSceneId === sc.id;
+                {/* Left `T` Toolbar khas Blender */}
+                {session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen && (
+                  <div className="pointer-events-auto absolute left-2 top-2.5 z-20 flex flex-col gap-1 rounded-[4px] border border-[#181818] bg-[#282828]/90 p-1">
+                    {(
+                      [
+                        { id: 'select', Icon: IconCursor, label: 'Select Box' },
+                        { id: 'moveEye', Icon: IconMove, label: 'Move Camera (G)' },
+                        { id: 'moveTarget', Icon: IconTarget, label: 'Move Aim Target' },
+                      ] as const
+                    ).map(({ id, Icon, label }) => {
+                      const active = session.gizmoMode === id;
                       return (
                         <button
-                          key={sc.id}
-                          onClick={() => selectScene(sc.id)}
-                          className={`block w-full cursor-pointer border p-2 text-left ${
+                          key={id}
+                          type="button"
+                          title={label}
+                          onClick={() => session.setGizmoMode(id)}
+                          className={`flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[3px] ${
                             active
-                              ? 'border-[#FF5500] bg-[#1A1F2B] text-white'
-                              : 'border-[#262B36] bg-[#14171F] text-[#B4BCCB] hover:border-[#3E4658]'
+                              ? 'bg-[#4772B3] text-white'
+                              : 'bg-[#383838] text-[#CCCCCC] hover:bg-[#484848] hover:text-white'
                           }`}
                         >
-                          <div className="text-[11px] font-semibold">{sc.title}</div>
-                          <div className="mt-0.5 font-mono text-[10px] text-[#7A8294]">{sc.subtitle}</div>
+                          <Icon width={15} height={15} />
                         </button>
                       );
                     })}
                   </div>
+                )}
 
-                  <div className="space-y-1.5">
-                    <div className="grid grid-cols-2 gap-1 font-mono text-[10px]">
+                {/* TOP-RIGHT BLENDER 3D AXIS NAVIGATION GIZMO + ROUND VIEWPORT BUTTONS */}
+                <div className="pointer-events-none absolute right-2.5 top-2 z-20 flex flex-col items-center gap-1.5">
+                  <ViewportAxisGizmo
+                    getCamera={() =>
+                      session.studioMode === 'animate' && session.viewMode === 'viewfinder'
+                        ? stage.camManager.activePersp
+                        : stage.engine.cam.camera
+                    }
+                    onOrbitDelta={(dx, dy) => {
+                      if (
+                        session.studioMode === 'animate' &&
+                        session.viewMode === 'viewfinder' &&
+                        !session.lockCameraToView
+                      ) {
+                        session.setViewMode('free', false);
+                      }
+                      stage.engine.cam.orbit(dx, dy);
+                    }}
+                    onSnapAxis={(axis) => {
+                      if (session.studioMode === 'animate') {
+                        stage.snapSpectatorOrientation(axis);
+                      } else {
+                        const map: Record<typeof axis, [number, number]> = {
+                          x: [Math.PI / 2, 0.35],
+                          '-x': [-Math.PI / 2, 0.35],
+                          z: [0, 0.35],
+                          '-z': [Math.PI, 0.35],
+                          y: [0, 1.44],
+                          '-y': [0, -1.2],
+                        };
+                        const [yaw, pitch] = map[axis];
+                        stage.engine.cam.setAngles(yaw, pitch, stage.engine.cam.dist, false);
+                      }
+                    }}
+                  />
+
+                  {session.studioMode === 'animate' && (
+                    /* Deretan Tombol Bulat Kanan-Atas Persis Blender (`Pan`, `Camera 0`, `Ortho 5`, `PiP`) */
+                    <div className="pointer-events-auto flex flex-col items-center gap-1.5">
+                      {/* Hand Pan Drag Button */}
                       <button
-                        onClick={runCurrentScript}
-                        className="cursor-pointer bg-[#FF5500] py-1.5 font-bold text-white hover:bg-[#FF681F]"
-                      >
-                        RUN SCRIPT
-                      </button>
-                      <button
-                        onClick={() => {
-                          engRef.current?.director.cancel();
-                          engRef.current?.director.stop();
+                        type="button"
+                        title="Drag to Pan View (or Shift + MMB/RMB)"
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          panBtnDrag.current = { x: e.clientX, y: e.clientY };
                         }}
-                        className="cursor-pointer border border-[#262B36] bg-[#161922] py-1.5 text-white hover:border-[#3E4658]"
+                        onPointerMove={(e) => {
+                          if (!panBtnDrag.current) return;
+                          const dx = e.clientX - panBtnDrag.current.x;
+                          const dy = e.clientY - panBtnDrag.current.y;
+                          panBtnDrag.current = { x: e.clientX, y: e.clientY };
+                          if (session.viewMode === 'viewfinder' && !session.lockCameraToView) {
+                            session.setViewMode('free', false);
+                          }
+                          stage.engine.cam.pan(dx, dy, vpSize.h);
+                        }}
+                        onPointerUp={(e) => {
+                          panBtnDrag.current = null;
+                          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          }
+                        }}
+                        className="flex h-[28px] w-[28px] cursor-grab items-center justify-center rounded-full bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A] active:cursor-grabbing"
                       >
-                        STOP
+                        <IconHandPan width={14} height={14} />
                       </button>
-                    </div>
-                    <ToggleRow label="Loop Sequence" value={loop} onChange={setLoop} />
-                    <ToggleRow
-                      label="Click Floor Appends Point"
-                      value={s.clickFloorMode === 'waypoint'}
-                      onChange={(on) => upd({ clickFloorMode: on ? 'waypoint' : 'move' })}
-                    />
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <button
-                      onClick={() => setShowJson((v) => !v)}
-                      className="flex w-full cursor-pointer items-center justify-between border border-[#262B36] bg-[#14171F] px-2 py-1.5 font-mono text-[10px] text-[#B4BCCB] hover:text-white"
-                    >
-                      <span>JSON STEPS (window.stickman)</span>
-                      <span>{showJson ? '-' : '+'}</span>
-                    </button>
-                    {showJson && (
-                      <>
-                        <textarea
-                          value={scriptText}
-                          onChange={(e) => {
-                            setScriptText(e.target.value);
-                            try {
-                              const parsed = JSON.parse(e.target.value);
-                              if (Array.isArray(parsed)) engRef.current?.setPreviewSteps(parsed);
-                              setScriptErr('');
-                            } catch {
-                              // typing
-                            }
-                          }}
-                          spellCheck={false}
-                          className="h-44 w-full resize-y border border-[#262B36] bg-[#0B0D11] p-2 font-mono text-[10px] leading-snug text-[#E6E8EE] outline-none focus:border-[#FF5500]"
-                        />
-                        {scriptErr && <div className="font-mono text-[10px] text-[#FF5500]">{scriptErr}</div>}
-                      </>
+                      {/* Toggle Active Camera View (`0`) */}
+                      <button
+                        type="button"
+                        onClick={() => session.toggleViewfinder()}
+                        title="Toggle Camera View (Numpad 0)"
+                        className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full transition-colors ${
+                          session.viewMode === 'viewfinder'
+                            ? 'bg-[#4772B3] text-white'
+                            : 'bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A]'
+                        }`}
+                      >
+                        <IconCamera width={14} height={14} />
+                      </button>
+
+                      {/* Toggle Perspective / Orthographic (`5`) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = session.evalCameraAtCurrentFrame(session.selectedCamera.id).projection;
+                          session.updateCameraLens(session.selectedCamera.id, {
+                            projection: cur === 'perspective' ? 'orthographic' : 'perspective',
+                          });
+                        }}
+                        title="Switch Perspective / Orthographic (Numpad 5)"
+                        className="flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A]"
+                      >
+                        <IconGridOrtho width={13} height={13} />
+                      </button>
+
+                      {/* Toggle Mini PiP Monitor */}
+                      {session.viewMode === 'free' && (
+                        <button
+                          type="button"
+                          onClick={() => session.setShowPiP(!session.showPiP)}
+                          title="Toggle Picture-in-Picture Camera Monitor"
+                          className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full ${
+                            session.showPiP
+                              ? 'bg-[#4772B3] text-white'
+                              : 'bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A]'
+                          }`}
+                        >
+                          <IconPiP width={13} height={13} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Bingkai Viewfinder Blender + Passepartout + Safe Guides */}
+                {session.studioMode === 'animate' && session.viewMode === 'viewfinder' && cin && (
+                  <div
+                    style={{
+                      left: `${gateLeft}px`,
+                      top: `${gateTop}px`,
+                      width: `${gateW}px`,
+                      height: `${gateH}px`,
+                    }}
+                    className={`pointer-events-none absolute z-10 ${
+                      session.lockCameraToView
+                        ? 'border-[1.5px] border-dashed border-[#FFAF29]'
+                        : 'border border-[#969696]/80'
+                    }`}
+                  >
+                    {cin.guides === 'thirds' && (
+                      <svg className="h-full w-full" preserveAspectRatio="none">
+                        <line x1="33.33%" y1="0" x2="33.33%" y2="100%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="66.66%" y1="0" x2="66.66%" y2="100%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="0" y1="33.33%" x2="100%" y2="33.33%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="0" y1="66.66%" x2="100%" y2="66.66%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                      </svg>
+                    )}
+                    {cin.guides === 'golden' && (
+                      <svg className="h-full w-full" preserveAspectRatio="none">
+                        <line x1="38.2%" y1="0" x2="38.2%" y2="100%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="61.8%" y1="0" x2="61.8%" y2="100%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="0" y1="38.2%" x2="100%" y2="38.2%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                        <line x1="0" y1="61.8%" x2="100%" y2="61.8%" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                      </svg>
+                    )}
+                    {cin.guides === 'center' && (
+                      <svg className="h-full w-full">
+                        <line x1="50%" y1="45%" x2="50%" y2="55%" stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
+                        <line x1="47%" y1="50%" x2="53%" y2="50%" stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
+                      </svg>
                     )}
                   </div>
-                </>
-              )}
-            </div>
+                )}
 
-            {/* Footer Shortcut Strip */}
-            <div className="border-t border-[#242832] bg-[#0D0F13] px-3 py-1.5 font-mono text-[9px] text-[#6E778A]">
-              WASD MOVE · SPACE JUMP · DRAG BODY · CLICK FLOOR · RMB ORBIT
-            </div>
-          </aside>
+                {/* PiP Monitor Frame */}
+                {session.studioMode === 'animate' && session.viewMode === 'free' && session.showPiP && (
+                  <div
+                    style={{
+                      width: `${pipW}px`,
+                      height: `${pipH}px`,
+                      right: '14px',
+                      bottom: '14px',
+                    }}
+                    onClick={() => session.setViewMode('viewfinder', false)}
+                    title="Click to enter Active Camera View (0)"
+                    className="pointer-events-auto absolute z-10 cursor-pointer border border-[#484848] hover:border-[#FFAF29]"
+                  >
+                    <div className="flex items-center justify-between bg-[#1A1A1A]/85 px-2 py-0.5 text-[10px] text-[#E0E0E0]">
+                      <span className="truncate">{activePose?.cameraName ?? 'Active Camera'}</span>
+                      <span className="font-mono text-[#9E9E9E]">[0]</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtitle Dialog */}
+                {activeSubtitle && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-8">
+                    <div className="rounded-[3px] border border-[#363636] bg-[#141414]/88 px-3.5 py-1 text-center text-[12.5px] text-[#F2F2F2]">
+                      {subtitleSpeaker && (
+                        <span className="mr-1.5 font-semibold text-[#D9D9D9]">{subtitleSpeaker}:</span>
+                      )}
+                      <span>{activeSubtitle.text}</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* VERTICAL SPLITTER + RIGHT BLENDER SIDEBAR */}
+        {rightOpen && session && stage && (
+          <>
+            <div
+              title="Drag to resize Right Sidebar width"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                const startX = e.clientX;
+                const startW = rightWidth;
+                const el = e.currentTarget;
+                el.setPointerCapture(e.pointerId);
+                const onMove = (ev: PointerEvent) => {
+                  setRightWidth(Math.max(285, Math.min(480, startW - (ev.clientX - startX))));
+                };
+                const onUp = (ev: PointerEvent) => {
+                  if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+                  el.removeEventListener('pointermove', onMove);
+                  el.removeEventListener('pointerup', onUp);
+                };
+                el.addEventListener('pointermove', onMove);
+                el.addEventListener('pointerup', onUp);
+              }}
+              className="w-[3px] shrink-0 cursor-ew-resize bg-[#161616] hover:bg-[#4772B3]"
+            />
+
+            {session.studioMode === 'playtest' ? (
+              <PlaytestInspector
+                engine={studio.engine}
+                session={session}
+                widthPx={rightWidth}
+              />
+            ) : (
+              <RightInspector
+                session={session}
+                stage={stage}
+                widthPx={rightWidth}
+                activeTab={inspectorTab}
+                setActiveTab={setInspectorTab}
+              />
+            )}
+          </>
         )}
       </div>
 
-      {timelineOpen && engRef.current && <TimelineDock engine={engRef.current} />}
-      <MathStudyModal isOpen={isStudyOpen} onClose={() => setIsStudyOpen(false)} tel={tel} settings={s} />
+      {/* ═══════════════════════ 3. HORIZONTAL SPLITTER + BOTTOM TIMELINE / GRAPH EDITOR ═══════════════════════ */}
+      {session && stage && session.studioMode === 'animate' && (
+        <>
+          <div
+            title="Drag to resize Timeline height"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              const startY = e.clientY;
+              const startH = timelineHeight;
+              const el = e.currentTarget;
+              el.setPointerCapture(e.pointerId);
+              const onMove = (ev: PointerEvent) => {
+                setTimelineHeight(Math.max(150, Math.min(500, startH - (ev.clientY - startY))));
+              };
+              const onUp = (ev: PointerEvent) => {
+                if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+                el.removeEventListener('pointermove', onMove);
+                el.removeEventListener('pointerup', onUp);
+              };
+              el.addEventListener('pointermove', onMove);
+              el.addEventListener('pointerup', onUp);
+            }}
+            className="h-[3px] shrink-0 cursor-ns-resize bg-[#161616] hover:bg-[#4772B3]"
+          />
+
+          <CameraTimeline
+            session={session}
+            stage={stage}
+            editorMode={timelineMode}
+            setEditorMode={setTimelineMode}
+            onOpenInspectorTab={(t) => {
+              setRightOpen(true);
+              setInspectorTab(t);
+            }}
+            heightPx={timelineHeight}
+          />
+        </>
+      )}
+
+      {/* ═══════════════════════ 4. BLENDER BOTTOM STATUS BAR (`22px`, `#181818`) ═══════════════════════ */}
+      <footer className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
+        <div className="flex items-center gap-4 truncate">
+          {session?.studioMode === 'playtest' ? (
+            <>
+              <span>[WASD] Move Player</span>
+              <span>[Shift] Sprint</span>
+              <span>[Space] Jump</span>
+              <span>[LMB Drag] Grab Body / Click Floor</span>
+              <span>[MMB / RMB] Orbit Camera</span>
+              <span>[Scroll] Camera Distance</span>
+            </>
+          ) : (
+            <>
+              <span>[LMB] Select / Gizmo</span>
+              <span>[MMB / RMB] Rotate Spectator</span>
+              <span>[Shift+RMB] Pan</span>
+              <span>[WASD + E/Q] Fly Spectator</span>
+              <span>[0] Camera View</span>
+              <span>[Ctrl+Alt+0] Align Cam</span>
+              <span>[I] Insert Key</span>
+            </>
+          )}
+        </div>
+        {session && proj && (
+          <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-[#8E8E8E]">
+            <span>{session.file.map.name}</span>
+            <span>|</span>
+            <span>Cams: {session.cameras.length}</span>
+            <span>|</span>
+            <span>Cast: {proj.aiStage.actors.length}</span>
+            <span>|</span>
+            <span>{fpsDisplay} FPS</span>
+            <span>|</span>
+            <span>Rigmo Max 2.0</span>
+          </div>
+        )}
+      </footer>
     </div>
   );
 }
+
+export default App;

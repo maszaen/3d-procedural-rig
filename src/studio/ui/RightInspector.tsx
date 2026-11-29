@@ -1,0 +1,1216 @@
+/**
+ * RightInspector.tsx — Outliner + Properties Editor Otentik Blender 4.2:
+ *   • Resizable Outliner/Properties Split + Search Filter di Outliner
+ *   • Ikon Vertikal Properties dengan Warna Semantik Blender Asli (`#E48A3C` Object, `#57B87B` Camera Data,
+ *     `#5A8CE6` Constraint, `#E6A835` Curve, `#D86B6B` World) di atas permukaan abu-abu netral `#303030`
+ *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
+ */
+import { useRef, useState } from 'react';
+import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
+import type { Projection } from '../../sim/cameraRig';
+import type { ActorTargetBone, CameraAimMode, CompositionGuide } from '../rigmoFormat';
+import type { RigmoSession } from '../rigmoSession';
+import type { RigmoStage } from '../rigmoStage';
+import { BezierCurveEditor } from './BezierCurveEditor';
+import {
+  IconActor,
+  IconCamera,
+  IconCameraSolid,
+  IconCollection,
+  IconConstraint,
+  IconCurve,
+  IconDuplicate,
+  IconEye,
+  IconObjectTransform,
+  IconOutliner,
+  IconOutput,
+  IconPlus,
+  IconScene,
+  IconSearch,
+  IconTrash,
+  IconWorld,
+} from './BlenderIcons';
+import {
+  BlenderCheck,
+  BlenderPropRow,
+  BlenderScrub,
+  BlenderSection,
+  KeyDiamondBtn,
+} from './BlenderWidgets';
+
+export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world';
+
+const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
+
+export function RightInspector({
+  session,
+  stage,
+  widthPx,
+  activeTab,
+  setActiveTab,
+}: {
+  session: RigmoSession;
+  stage: RigmoStage;
+  widthPx: number;
+  activeTab: InspectorTab;
+  setActiveTab: (t: InspectorTab) => void;
+}) {
+  const [outlinerHeight, setOutlinerHeight] = useState(228);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [outlinerSceneRootOpen, setOutlinerSceneRootOpen] = useState(true);
+  const [outlinerCamsOpen, setOutlinerCamsOpen] = useState(true);
+  const [outlinerCastOpen, setOutlinerCastOpen] = useState(true);
+  const [renamingCamId, setRenamingCamId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const proj = session.project;
+  const cam = session.selectedCamera;
+  const activeCamAtPlayhead = session.activeCameraAtPlayhead;
+  const evalPose = session.evalCameraAtCurrentFrame(cam.id);
+  const shotRange = session.getActiveShotRange();
+
+  const hasTk = session.hasKeyAtFrame(cam.id, 'transform');
+  const hasLk = session.hasKeyAtFrame(cam.id, 'lens');
+  const hasSk = session.hasKeyAtFrame(cam.id, 'shake');
+  const hasOk = session.hasKeyAtFrame(cam.id, 'optics');
+
+  const selItem = session.selectedItem;
+  const selectedCut =
+    selItem?.kind === 'cut'
+      ? session.cuts.find((c) => c.id === selItem.cutId) ?? null
+      : null;
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredCameras = session.cameras.filter((c) => !q || c.name.toLowerCase().includes(q));
+  const filteredActors = proj.aiStage.actors.filter((a) => !q || a.name.toLowerCase().includes(q));
+
+  return (
+    <aside
+      style={{ width: `${widthPx}px` }}
+      className="flex h-full shrink-0 flex-col bg-[#303030] text-[#E6E6E6] select-none"
+    >
+      {/* ═══════════════════════ 1. MURNI BLENDER OUTLINER (SCENE OBJECT TREE ONLY!) ═══════════════════════ */}
+      <div style={{ height: `${outlinerHeight}px` }} className="flex shrink-0 flex-col bg-[#282828]">
+        {/* Header Editor Outliner + Search Filter */}
+        <div className="flex h-[28px] shrink-0 items-center gap-1.5 border-b border-[#1A1A1A] bg-[#2D2D2D] px-2 text-[11.5px]">
+          <span className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#D9D9D9]">
+            <IconOutliner width={13} height={13} />
+          </span>
+          <div className="relative flex flex-1 items-center">
+            <IconSearch width={11} height={11} className="pointer-events-none absolute left-2 text-[#8E8E8E]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Scene Collection..."
+              className="h-[20px] w-full rounded-[3px] bg-[#1D1D1D] pl-6 pr-2 text-[11px] text-[#E6E6E6] placeholder-[#7A7A7A] outline-none focus:ring-1 focus:ring-[#4772B3]"
+            />
+          </div>
+        </div>
+
+        {/* Pohon Objek Scene Collection (HANYA Entitas Objek Nyata — TANPA tombol aksi teleport!) */}
+        <div className="flex-1 overflow-y-auto text-[11.5px]">
+          {/* Root Scene Collection */}
+          <div className="flex h-[22px] items-center justify-between bg-[#2D2D2D] px-2 text-[#EAEAEA]">
+            <button
+              type="button"
+              onClick={() => setOutlinerSceneRootOpen((v) => !v)}
+              className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
+            >
+              <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerSceneRootOpen ? '▾' : '▸'}</span>
+              <IconScene width={12} height={12} className="text-[#D9D9D9]" />
+              <span className="truncate font-medium">Scene Collection</span>
+            </button>
+          </div>
+
+          {outlinerSceneRootOpen && (
+            <>
+              {/* Sub-Collection 1: Cameras */}
+              <div>
+                <div className="flex h-[21px] items-center justify-between bg-[#2A2A2A] pl-4 pr-2 text-[#D9D9D9] hover:bg-[#333333]">
+                  <button
+                    type="button"
+                    onClick={() => setOutlinerCamsOpen((v) => !v)}
+                    className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
+                  >
+                    <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCamsOpen ? '▾' : '▸'}</span>
+                    <IconCollection width={12} height={12} className="text-[#57B87B]" />
+                    <span>Cameras</span>
+                  </button>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cp = stage.engine.cam.camera.position;
+                        const fwd = stage.engine.cam.sTarget;
+                        session.addCamera(
+                          [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
+                          [+fwd.x.toFixed(2), +fwd.y.toFixed(2), +fwd.z.toFixed(2)],
+                          35
+                        );
+                      }}
+                      title="New Camera Object (Shift+A)"
+                      className="flex h-[17px] w-[17px] cursor-pointer items-center justify-center rounded-[2px] text-[#BDBDBD] hover:bg-[#454545] hover:text-white"
+                    >
+                      <IconPlus width={11} height={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => session.duplicateCamera(cam.id)}
+                      title="Duplicate Camera Object"
+                      className="flex h-[17px] w-[17px] cursor-pointer items-center justify-center rounded-[2px] text-[#BDBDBD] hover:bg-[#454545] hover:text-white"
+                    >
+                      <IconDuplicate width={11} height={11} />
+                    </button>
+                  </div>
+                </div>
+
+                {outlinerCamsOpen &&
+                  filteredCameras.map((c, idx) => {
+                    const isSel = c.id === cam.id && selectedActorId === null;
+                    const isLive = c.id === activeCamAtPlayhead.id;
+                    const isRenaming = renamingCamId === c.id;
+
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => {
+                          setSelectedActorId(null);
+                          session.selectCamera(c.id);
+                        }}
+                        onDoubleClick={() => {
+                          setRenamingCamId(c.id);
+                          setRenameDraft(c.name);
+                        }}
+                        title="Click to select · Double-click to rename · Press [.] in Viewport to frame"
+                        className={`group flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
+                          isSel
+                            ? 'bg-[#334D80] text-white'
+                            : idx % 2 === 0
+                              ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
+                              : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <IconCamera
+                            width={12}
+                            height={12}
+                            className={isLive ? 'shrink-0 text-[#FFAF29]' : 'shrink-0 text-[#57B87B]'}
+                          />
+                          {isRenaming ? (
+                            <input
+                              type="text"
+                              autoFocus
+                              value={renameDraft}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              onBlur={() => {
+                                if (renameDraft.trim()) session.updateCameraMeta(c.id, { name: renameDraft.trim() });
+                                setRenamingCamId(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  if (renameDraft.trim()) session.updateCameraMeta(c.id, { name: renameDraft.trim() });
+                                  setRenamingCamId(null);
+                                } else if (e.key === 'Escape') {
+                                  setRenamingCamId(null);
+                                }
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="h-[17px] w-full rounded-[2px] bg-[#181818] px-1 text-[11px] text-white outline-none ring-1 ring-[#4772B3]"
+                            />
+                          ) : (
+                            <span className="truncate">{c.name}</span>
+                          )}
+                        </div>
+
+                        {/* Kolom Pembatas Kanan Khas Blender Outliner (Active Render Camera & Viewport Eye) */}
+                        <div onClick={(e) => e.stopPropagation()} className="ml-1 flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => session.bindCutAtFrame(session.frame, c.id)}
+                            title={
+                              isLive
+                                ? 'Active Scene Camera at Current Frame'
+                                : 'Set as Active Camera at Playhead (Ctrl+B)'
+                            }
+                            className={`flex h-[17px] w-[17px] cursor-pointer items-center justify-center rounded-[2px] ${
+                              isLive
+                                ? 'text-[#FFAF29]'
+                                : 'text-[#787878] hover:text-[#DFDFDF]'
+                            }`}
+                          >
+                            <IconCameraSolid width={11} height={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => session.updateCameraMeta(c.id, { visible: !c.visible })}
+                            title="Hide / Show in Viewport"
+                            className={`flex h-[17px] w-[17px] cursor-pointer items-center justify-center ${
+                              c.visible ? 'text-[#C8C8C8] hover:text-white' : 'text-[#5A5A5A]'
+                            }`}
+                          >
+                            <IconEye width={12} height={12} off={!c.visible} />
+                          </button>
+                          {session.cameras.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => session.deleteCamera(c.id)}
+                              title="Delete Camera Object"
+                              className="flex h-[17px] w-[17px] cursor-pointer items-center justify-center text-[#787878] opacity-0 group-hover:opacity-100 hover:text-white"
+                            >
+                              <IconTrash width={11} height={11} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {/* Sub-Collection 2: Characters (Murni daftar objek karakter di dalam Scene!) */}
+              <div>
+                <div className="flex h-[21px] items-center justify-between bg-[#2A2A2A] pl-4 pr-2 text-[#D9D9D9] hover:bg-[#333333]">
+                  <button
+                    type="button"
+                    onClick={() => setOutlinerCastOpen((v) => !v)}
+                    className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
+                  >
+                    <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCastOpen ? '▾' : '▸'}</span>
+                    <IconCollection width={12} height={12} className="text-[#E48A3C]" />
+                    <span>Characters ({proj.aiStage.actors.length})</span>
+                  </button>
+                </div>
+
+                {outlinerCastOpen &&
+                  filteredActors.map((a, idx) => {
+                    const isActorSel = selectedActorId === a.id;
+                    return (
+                      <div
+                        key={a.id}
+                        onClick={() => setSelectedActorId(a.id)}
+                        onDoubleClick={() => stage.focusWorkCameraOnActor(a.id)}
+                        title="Character Rig (AI Driven · Double-click to frame in Viewport)"
+                        className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
+                          isActorSel
+                            ? 'bg-[#334D80] text-white'
+                            : idx % 2 === 0
+                              ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
+                              : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <IconActor width={12} height={12} className="shrink-0 text-[#E48A3C]" />
+                          <span className="truncate">{a.name}</span>
+                        </div>
+                        <span className="font-mono text-[9.5px] text-[#7A7A7A]">AI Rig</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Splitter Pembatas Outliner <-> Properties */}
+      <div
+        title="Drag to resize Outliner height"
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          const startY = e.clientY;
+          const startH = outlinerHeight;
+          const el = e.currentTarget;
+          el.setPointerCapture(e.pointerId);
+          const onMove = (ev: PointerEvent) => {
+            setOutlinerHeight(Math.max(110, Math.min(440, startH + (ev.clientY - startY))));
+          };
+          const onUp = (ev: PointerEvent) => {
+            if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+            el.removeEventListener('pointermove', onMove);
+            el.removeEventListener('pointerup', onUp);
+          };
+          el.addEventListener('pointermove', onMove);
+          el.addEventListener('pointerup', onUp);
+        }}
+        className="h-[3px] shrink-0 cursor-ns-resize bg-[#161616] hover:bg-[#4772B3]"
+      />
+
+      {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
+      <div className="flex min-h-0 flex-1">
+        {/* Vertical Tab Rail dengan Warna Ikon Semantik Asli Blender 4.2! */}
+        <nav
+          aria-label="Properties Tabs"
+          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
+        >
+          {(
+            [
+              { id: 'output', title: 'Output & Format Properties', Icon: IconOutput, color: 'text-[#D9D9D9]' },
+              { id: 'world', title: 'World, Scene & .rigmo Pack', Icon: IconWorld, color: 'text-[#D86B6B]' },
+              { id: 'rig', title: 'Object Properties (Location & Shot Move)', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'tracking', title: 'Camera Constraints (Track Actor & Smoothness)', Icon: IconConstraint, color: 'text-[#5A8CE6]' },
+              { id: 'lens', title: 'Camera Data (Lens, Shake & Depth of Field)', Icon: IconCamera, color: 'text-[#57B87B]' },
+              { id: 'curve', title: 'Keyframe Interpolation & Bezier Curve', Icon: IconCurve, color: 'text-[#E6A835]' },
+            ] as const
+          ).map(({ id, title, Icon, color }) => {
+            const on = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => setActiveTab(id)}
+                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] transition-colors ${
+                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
+                } ${color}`}
+              >
+                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
+                <Icon width={14} height={14} />
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Isi Panel Properties */}
+        <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
+          {/* Context Breadcrumb Bar ala Blender */}
+          <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <IconCamera width={13} height={13} className="shrink-0 text-[#57B87B]" />
+              <input
+                type="text"
+                value={cam.name}
+                onChange={(e) => session.updateCameraMeta(cam.id, { name: e.target.value })}
+                className="min-w-0 flex-1 rounded-[2px] bg-[#1E1E1E] px-1.5 py-0.5 text-[11.5px] text-[#EAEAEA] outline-none focus:ring-1 focus:ring-[#4772B3]"
+              />
+            </div>
+            <span className="ml-2 shrink-0 font-mono text-[10.5px] text-[#9E9E9E]">
+              f:{session.frame}
+            </span>
+          </div>
+
+          {/* ────────── TAB: OBJECT TRANSFORM & SHOT START/END WORKFLOW ────────── */}
+          {activeTab === 'rig' && (
+            <div>
+              {/* Panel Workflow Cepat Start Position -> End Position untuk Shot Aktif! */}
+              <BlenderSection title={`Active Shot (${shotRange.startFrame}f – ${shotRange.endFrame}f)`}>
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => session.seek(shotRange.startFrame)}
+                    title="Jump Playhead to First Frame of Current Shot"
+                    className={`h-[22px] cursor-pointer rounded-[3px] px-1.5 font-mono text-[10.5px] ${
+                      session.frame === shotRange.startFrame
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+                    }`}
+                  >
+                    ◀ Start ({shotRange.startFrame})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.ensureShotStartEndKeys(cam.id)}
+                    title="Create Start & End Keyframes on this Shot for smooth A -> B movement"
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-1.5 text-[10.5px] font-medium text-[#FFAF29] hover:bg-[#656565]"
+                  >
+                    + Start/End
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.seek(shotRange.endFrame)}
+                    title="Jump Playhead to Last Frame of Current Shot"
+                    className={`h-[22px] cursor-pointer rounded-[3px] px-1.5 font-mono text-[10.5px] ${
+                      session.frame === shotRange.endFrame
+                        ? 'bg-[#4772B3] text-white'
+                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+                    }`}
+                  >
+                    End ({shotRange.endFrame}) ▶
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => session.toggleViewfinder()}
+                    className={`h-[22px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                      session.viewMode === 'viewfinder'
+                        ? 'bg-[#4772B3] font-medium text-white'
+                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+                    }`}
+                  >
+                    {session.viewMode === 'viewfinder' ? 'Exit Camera (0)' : 'Camera View (0)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stage.alignSelectedCameraToWorkView()}
+                    title="Ctrl+Alt+0: Snap Selected Camera to Current Spectator View"
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
+                  >
+                    Align to View
+                  </button>
+                </div>
+
+                <BlenderCheck
+                  label="Lock Camera to View (Navigate Inside 0)"
+                  checked={session.lockCameraToView}
+                  onChange={(v) => session.setLockCameraToView(v)}
+                />
+              </BlenderSection>
+
+              <BlenderSection
+                title="Transform"
+                rightSlot={
+                  <KeyDiamondBtn
+                    active={hasTk}
+                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'transform')}
+                  />
+                }
+              >
+                <BlenderPropRow
+                  label={evalPose.aimMode === 'followActor' ? 'Follow Offset' : 'Location'}
+                  alignTop
+                >
+                  {evalPose.aimMode === 'followActor' ? (
+                    <div>
+                      <BlenderScrub
+                        label="X"
+                        axis="x"
+                        join="top"
+                        keyed={hasTk}
+                        value={cam.followOffset[0]}
+                        min={-40}
+                        max={40}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            followOffset: [v, cam.followOffset[1], cam.followOffset[2]],
+                          })
+                        }
+                      />
+                      <BlenderScrub
+                        label="Y"
+                        axis="y"
+                        join="mid"
+                        keyed={hasTk}
+                        value={cam.followOffset[1]}
+                        min={-5}
+                        max={35}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            followOffset: [cam.followOffset[0], v, cam.followOffset[2]],
+                          })
+                        }
+                      />
+                      <BlenderScrub
+                        label="Z"
+                        axis="z"
+                        join="bot"
+                        keyed={hasTk}
+                        value={cam.followOffset[2]}
+                        min={-40}
+                        max={40}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            followOffset: [cam.followOffset[0], cam.followOffset[1], v],
+                          })
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <BlenderScrub
+                        label="X"
+                        axis="x"
+                        join="top"
+                        keyed={hasTk}
+                        value={evalPose.rawEye[0]}
+                        min={-200}
+                        max={200}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            eye: [v, evalPose.rawEye[1], evalPose.rawEye[2]],
+                          })
+                        }
+                      />
+                      <BlenderScrub
+                        label="Y"
+                        axis="y"
+                        join="mid"
+                        keyed={hasTk}
+                        value={evalPose.rawEye[1]}
+                        min={0.15}
+                        max={80}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            eye: [evalPose.rawEye[0], v, evalPose.rawEye[2]],
+                          })
+                        }
+                      />
+                      <BlenderScrub
+                        label="Z"
+                        axis="z"
+                        join="bot"
+                        keyed={hasTk}
+                        value={evalPose.rawEye[2]}
+                        min={-220}
+                        max={200}
+                        step={0.05}
+                        unit=" m"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) =>
+                          session.updateCameraTransform(cam.id, {
+                            eye: [evalPose.rawEye[0], evalPose.rawEye[1], v],
+                          })
+                        }
+                      />
+                    </div>
+                  )}
+                </BlenderPropRow>
+
+                <BlenderPropRow label={evalPose.aimMode === 'point' ? 'Aim Target' : 'Aim Offset'} alignTop>
+                  <div>
+                    <BlenderScrub
+                      label="X"
+                      axis="x"
+                      join="top"
+                      keyed={hasTk}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[0] : cam.target[0]}
+                      min={evalPose.aimMode === 'point' ? -200 : -6}
+                      max={evalPose.aimMode === 'point' ? 200 : 6}
+                      step={0.05}
+                      unit=" m"
+                      onDragStart={() => session.pushUndoSnapshot()}
+                      onChange={(v) => {
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        session.updateCameraTransform(cam.id, { target: [v, b[1], b[2]] });
+                      }}
+                    />
+                    <BlenderScrub
+                      label="Y"
+                      axis="y"
+                      join="mid"
+                      keyed={hasTk}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[1] : cam.target[1]}
+                      min={evalPose.aimMode === 'point' ? -5 : -3}
+                      max={evalPose.aimMode === 'point' ? 60 : 4}
+                      step={0.05}
+                      unit=" m"
+                      onDragStart={() => session.pushUndoSnapshot()}
+                      onChange={(v) => {
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        session.updateCameraTransform(cam.id, { target: [b[0], v, b[2]] });
+                      }}
+                    />
+                    <BlenderScrub
+                      label="Z"
+                      axis="z"
+                      join="bot"
+                      keyed={hasTk}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[2] : cam.target[2]}
+                      min={evalPose.aimMode === 'point' ? -220 : -6}
+                      max={evalPose.aimMode === 'point' ? 200 : 6}
+                      step={0.05}
+                      unit=" m"
+                      onDragStart={() => session.pushUndoSnapshot()}
+                      onChange={(v) => {
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        session.updateCameraTransform(cam.id, { target: [b[0], b[1], v] });
+                      }}
+                    />
+                  </div>
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB: TRACKING CONSTRAINTS & SMOOTHNESS ────────── */}
+          {activeTab === 'tracking' && (
+            <div>
+              <BlenderSection
+                title="Track To / Follow Constraint"
+                rightSlot={
+                  <KeyDiamondBtn
+                    active={hasTk}
+                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'transform')}
+                  />
+                }
+              >
+                <BlenderPropRow label="Mode">
+                  <div className="grid grid-cols-3 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                    {(
+                      [
+                        { id: 'point', label: 'Free Aim' },
+                        { id: 'lookActor', label: 'Track To' },
+                        { id: 'followActor', label: 'Follow Rig' },
+                      ] as Array<{ id: CameraAimMode; label: string }>
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() =>
+                          session.updateCameraTransform(cam.id, { aimMode: m.id }, { recordUndo: true })
+                        }
+                        className={`h-[22px] cursor-pointer text-[11px] ${
+                          evalPose.aimMode === m.id
+                            ? 'bg-[#4772B3] font-medium text-white'
+                            : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </BlenderPropRow>
+
+                {evalPose.aimMode !== 'point' && (
+                  <>
+                    <BlenderPropRow label="Target Actor">
+                      <select
+                        value={evalPose.actorId ?? ''}
+                        onChange={(e) =>
+                          session.updateCameraTransform(
+                            cam.id,
+                            { actorId: e.target.value || null },
+                            { recordUndo: true }
+                          )
+                        }
+                        className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
+                      >
+                        {proj.aiStage.actors.map((a) => (
+                          <option key={a.id} value={a.id} className="bg-[#242424]">
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                    </BlenderPropRow>
+
+                    <BlenderPropRow label="Target Bone">
+                      <select
+                        value={evalPose.actorBone}
+                        onChange={(e) =>
+                          session.updateCameraTransform(
+                            cam.id,
+                            { actorBone: e.target.value as ActorTargetBone },
+                            { recordUndo: true }
+                          )
+                        }
+                        className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
+                      >
+                        <option value="head" className="bg-[#242424]">Head</option>
+                        <option value="chest" className="bg-[#242424]">Chest</option>
+                        <option value="pelvis" className="bg-[#242424]">Pelvis</option>
+                      </select>
+                    </BlenderPropRow>
+
+                    {evalPose.aimMode === 'followActor' && (
+                      <BlenderPropRow label="">
+                        <BlenderCheck
+                          label="Follow Actor Heading"
+                          checked={cam.followLocal}
+                          onChange={(v) =>
+                            session.updateCameraTransform(cam.id, { followLocal: v }, { recordUndo: true })
+                          }
+                        />
+                      </BlenderPropRow>
+                    )}
+                  </>
+                )}
+
+                <BlenderPropRow label="Smoothness">
+                  <BlenderScrub
+                    label="Gimbal Damping"
+                    keyed={hasTk}
+                    value={evalPose.smoothness}
+                    min={0}
+                    max={0.92}
+                    step={0.01}
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraTransform(cam.id, { smoothness: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB: CAMERA DATA (LENS, SHAKE & DOF) ────────── */}
+          {activeTab === 'lens' && (
+            <div>
+              <BlenderSection
+                title="Lens"
+                rightSlot={
+                  <KeyDiamondBtn
+                    active={hasLk}
+                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'lens')}
+                  />
+                }
+              >
+                <BlenderPropRow label="Type">
+                  <select
+                    value={evalPose.projection}
+                    onChange={(e) =>
+                      session.updateCameraLens(
+                        cam.id,
+                        { projection: e.target.value as Projection },
+                        { recordUndo: true }
+                      )
+                    }
+                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
+                  >
+                    <option value="perspective" className="bg-[#242424]">Perspective</option>
+                    <option value="orthographic" className="bg-[#242424]">Orthographic</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Focal Length">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasLk}
+                    value={evalPose.focal}
+                    min={12}
+                    max={240}
+                    step={1}
+                    digits={0}
+                    unit=" mm"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraLens(cam.id, { focal: v })}
+                  />
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Primes">
+                  <div className="grid grid-cols-6 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626] font-mono text-[10px]">
+                    {FOCAL_PRESETS.map((mm) => (
+                      <button
+                        key={mm}
+                        type="button"
+                        onClick={() => session.updateCameraLens(cam.id, { focal: mm }, { recordUndo: true })}
+                        className={`h-[20px] cursor-pointer ${
+                          Math.abs(evalPose.focal - mm) < 0.6
+                            ? 'bg-[#4772B3] text-white'
+                            : 'bg-[#545454] text-[#D9D9D9] hover:bg-[#656565]'
+                        }`}
+                      >
+                        {mm}
+                      </button>
+                    ))}
+                  </div>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Dutch Roll">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasLk}
+                    value={evalPose.roll}
+                    min={-60}
+                    max={60}
+                    step={0.5}
+                    digits={1}
+                    unit="°"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraLens(cam.id, { roll: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+
+              <BlenderSection
+                title="Camera Shake Behavior"
+                rightSlot={
+                  <KeyDiamondBtn
+                    active={hasSk}
+                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'shake')}
+                  />
+                }
+              >
+                <BlenderPropRow label="Amplitude">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasSk}
+                    value={evalPose.shake * 100}
+                    min={0}
+                    max={100}
+                    step={1}
+                    digits={0}
+                    unit="%"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraShake(cam.id, { shake: v / 100 })}
+                  />
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Frequency">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasSk}
+                    value={evalPose.shakeFreq}
+                    min={0.5}
+                    max={24}
+                    step={0.5}
+                    digits={1}
+                    unit=" Hz"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraShake(cam.id, { shakeFreq: v })}
+                  />
+                </BlenderPropRow>
+
+                <div className="pt-1 text-[11px] text-[#B8B8B8]">
+                  Insert Start/Stop Envelope @ {session.frame}f
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => session.insertShakePresetAtPlayhead(cam.id, 'impact')}
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
+                  >
+                    Impact Burst
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.insertShakePresetAtPlayhead(cam.id, 'handheld')}
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
+                  >
+                    Handheld
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.insertShakePresetAtPlayhead(cam.id, 'tremor')}
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
+                  >
+                    Rumble Swell
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.insertShakePresetAtPlayhead(cam.id, 'stop')}
+                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
+                  >
+                    Stop Shake (0%)
+                  </button>
+                </div>
+              </BlenderSection>
+
+              <BlenderSection
+                title="Depth of Field & Shutter"
+                rightSlot={
+                  <KeyDiamondBtn
+                    active={hasOk}
+                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'optics')}
+                  />
+                }
+              >
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Auto-Focus Aim Target"
+                    checked={evalPose.autoFocus}
+                    onChange={(v) => session.updateCameraOptics(cam.id, { autoFocus: v }, { recordUndo: true })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Focus Dist">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasOk}
+                    value={evalPose.resolvedFocusDist}
+                    min={0.5}
+                    max={180}
+                    step={0.1}
+                    digits={1}
+                    unit=" m"
+                    disabled={evalPose.autoFocus}
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraOptics(cam.id, { focusDist: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Aperture">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasOk}
+                    value={evalPose.aperture}
+                    min={0}
+                    max={50}
+                    step={1}
+                    digits={0}
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraOptics(cam.id, { aperture: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Motion Blur">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasOk}
+                    value={evalPose.motionBlur}
+                    min={0}
+                    max={0.95}
+                    step={0.02}
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraOptics(cam.id, { motionBlur: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Exposure">
+                  <BlenderScrub
+                    label=""
+                    keyed={hasOk}
+                    value={evalPose.exposure}
+                    min={-2.5}
+                    max={2.5}
+                    step={0.05}
+                    unit=" EV"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateCameraOptics(cam.id, { exposure: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB: INTERPOLATION & CUSTOM BEZIER ────────── */}
+          {activeTab === 'curve' && (
+            <div>
+              {selectedCut && (
+                <BlenderSection title={`Marker Cut (${selectedCut.frame}f)`}>
+                  <BlenderPropRow label="Shot Label">
+                    <input
+                      type="text"
+                      value={selectedCut.label}
+                      onChange={(e) => session.updateCut(selectedCut.id, { label: e.target.value })}
+                      className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none focus:ring-1 focus:ring-[#4772B3]"
+                    />
+                  </BlenderPropRow>
+                  <BlenderPropRow label="Camera">
+                    <select
+                      value={selectedCut.cameraId}
+                      onChange={(e) => session.updateCut(selectedCut.id, { cameraId: e.target.value })}
+                      className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none"
+                    >
+                      {session.cameras.map((c) => (
+                        <option key={c.id} value={c.id} className="bg-[#242424]">
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </BlenderPropRow>
+                </BlenderSection>
+              )}
+
+              <BlenderSection
+                title={
+                  selItem?.kind === 'camKey'
+                    ? `Keyframe Interpolation (${selItem.channel})`
+                    : 'Default Keyframe Interpolation'
+                }
+              >
+                <BezierCurveEditor
+                  curve={session.getSelectedKeyCurve()}
+                  customPresets={session.file.customCurvePresets}
+                  onChangeStart={() => session.pushUndoSnapshot()}
+                  onChange={(next) => session.updateSelectedOrDefaultCurve(next)}
+                  onSaveCustom={(name, bz) => session.saveCustomCurvePreset(name, bz)}
+                  onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)}
+                />
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB: OUTPUT & FORMAT ────────── */}
+          {activeTab === 'output' && (
+            <div>
+              <BlenderSection title="Format & Composition Guides">
+                <BlenderPropRow label="Aspect">
+                  <select
+                    value={proj.cinematography.aspect}
+                    onChange={(e) =>
+                      session.updateProjectMeta(proj.id, { aspect: e.target.value as AspectKey })
+                    }
+                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 font-mono text-[11px] text-white outline-none"
+                  >
+                    {ASPECT_KEYS.map((k) => (
+                      <option key={k} value={k} className="bg-[#242424]">
+                        {k.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Passepartout">
+                  <BlenderScrub
+                    label=""
+                    value={proj.cinematography.passepartout}
+                    min={0}
+                    max={0.98}
+                    step={0.02}
+                    digits={2}
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateProjectMeta(proj.id, { passepartout: v })}
+                  />
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Guides">
+                  <select
+                    value={proj.cinematography.guides}
+                    onChange={(e) =>
+                      session.updateProjectMeta(proj.id, {
+                        guides: e.target.value as CompositionGuide,
+                      })
+                    }
+                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none"
+                  >
+                    <option value="thirds" className="bg-[#242424]">Rule of Thirds</option>
+                    <option value="center" className="bg-[#242424]">Center</option>
+                    <option value="golden" className="bg-[#242424]">Golden Ratio</option>
+                    <option value="none" className="bg-[#242424]">None</option>
+                  </select>
+                </BlenderPropRow>
+              </BlenderSection>
+
+              <BlenderSection title="Frame Range">
+                <BlenderPropRow label="Scene Name">
+                  <input
+                    type="text"
+                    value={proj.title}
+                    onChange={(e) => session.updateProjectMeta(proj.id, { title: e.target.value })}
+                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none focus:ring-1 focus:ring-[#4772B3]"
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Work Start">
+                  <BlenderScrub
+                    label=""
+                    value={proj.workArea[0]}
+                    min={0}
+                    max={proj.workArea[1] - 1}
+                    step={1}
+                    digits={0}
+                    unit=" f"
+                    onChange={(v) => session.setWorkArea(v, proj.workArea[1])}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Work End">
+                  <BlenderScrub
+                    label=""
+                    value={proj.workArea[1]}
+                    min={proj.workArea[0] + 1}
+                    max={proj.duration}
+                    step={1}
+                    digits={0}
+                    unit=" f"
+                    onChange={(v) => session.setWorkArea(proj.workArea[0], v)}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Duration">
+                  <BlenderScrub
+                    label=""
+                    value={proj.duration}
+                    min={24}
+                    max={7200}
+                    step={12}
+                    digits={0}
+                    unit=" f"
+                    onDragStart={() => session.pushUndoSnapshot()}
+                    onChange={(v) => session.updateProjectMeta(proj.id, { duration: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* ────────── TAB: WORLD & .RIGMO PACK ────────── */}
+          {activeTab === 'world' && (
+            <div>
+              <BlenderSection title="World Environment">
+                <BlenderPropRow label="Sun / Sky">
+                  <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                    <button
+                      type="button"
+                      onClick={() => session.setMapTheme('light')}
+                      className={`h-[22px] cursor-pointer text-[11px] ${
+                        session.file.map.theme === 'light'
+                          ? 'bg-[#4772B3] font-medium text-white'
+                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                      }`}
+                    >
+                      Daylight
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => session.setMapTheme('dark')}
+                      className={`h-[22px] cursor-pointer text-[11px] ${
+                        session.file.map.theme === 'dark'
+                          ? 'bg-[#4772B3] font-medium text-white'
+                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                      }`}
+                    >
+                      Night / Dark
+                    </button>
+                  </div>
+                </BlenderPropRow>
+
+                {session.file.map.base === 'arena' && (
+                  <BlenderPropRow label="">
+                    <BlenderCheck
+                      label="Roaming Arena NPCs"
+                      checked={!!session.file.map.arenaNpcs}
+                      onChange={(v) => session.setMapFlags({ arenaNpcs: v })}
+                    />
+                  </BlenderPropRow>
+                )}
+
+                <textarea
+                  rows={3}
+                  value={proj.summary}
+                  onChange={(e) => session.updateProjectMeta(proj.id, { summary: e.target.value })}
+                  placeholder="AI Stage Summary / Revision Notes..."
+                  className="mt-1 w-full resize-y rounded-[3px] bg-[#282828] p-2 text-[11px] leading-relaxed text-[#D9D9D9] outline-none focus:ring-1 focus:ring-[#4772B3]"
+                />
+              </BlenderSection>
+
+              <BlenderSection title=".rigmo File Pack">
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => session.exportRigmoDownload()}
+                    className="h-[24px] cursor-pointer rounded-[3px] bg-[#4772B3] px-2 text-[11px] font-medium text-white hover:bg-[#5682C4]"
+                  >
+                    Export .rigmo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-[24px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-white hover:bg-[#656565]"
+                  >
+                    Import .rigmo
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".rigmo,.json"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!f) return;
+                      try {
+                        session.importRigmoText(await f.text());
+                      } catch (err) {
+                        alert(err instanceof Error ? err.message : 'Invalid .rigmo file');
+                      }
+                    }}
+                  />
+                </div>
+              </BlenderSection>
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+}

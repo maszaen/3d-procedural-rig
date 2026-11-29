@@ -9,6 +9,7 @@ import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
 import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
+import { applyDeclarativeElements, buildSpecTerrain, createCustomSpecWorld, type RigmoMapSpec } from './customMap';
 
 export type SceneTheme = 'dark' | 'light';
 
@@ -323,11 +324,31 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
   },
 };
 
+export { buildSpecTerrain, createCustomSpecWorld, applyDeclarativeElements, type RigmoMapSpec };
+
 export function buildTerrain(map: MapId): Terrain {
   if (map === 'arena') return buildDemoTerrain();
   const t = new Terrain();
   buildTown(new Kit(t, false));
   return t;
+}
+
+export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): World {
+  if (spec.base === 'empty') {
+    return createCustomSpecWorld(scene, terrain, spec);
+  }
+  const baseWorld = createWorld(scene, terrain, spec.base);
+  if (spec.elements && spec.elements.length > 0) {
+    const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
+    // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
+    scene.remove(extraWorld.hemi, extraWorld.sun, extraWorld.sun.target, extraWorld.rim);
+    const oldDispose = baseWorld.dispose;
+    baseWorld.dispose = (scn: THREE.Scene) => {
+      extraWorld.dispose(scn);
+      oldDispose(scn);
+    };
+  }
+  return baseWorld;
 }
 
 export function describeZone(map: MapId, x: number, z: number, groundY: number, room: string | null = null): string {

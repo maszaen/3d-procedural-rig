@@ -13,8 +13,19 @@ import { NAV_R } from './nav';
 import { NavSystem } from './nav';
 import { Rig } from './rig';
 import { StickmanView } from './view';
-import { Director, Step, PRESET_FILM_SCENES } from './director';
-import { buildTerrain, createWorld, describeZone, MAP_INFO, MapId, SceneTheme, World } from './world';
+import { Director, Step } from './director';
+import {
+  buildTerrain,
+  buildSpecTerrain,
+  createWorld,
+  createWorldFromSpec,
+  describeZone,
+  MAP_INFO,
+  MapId,
+  SceneTheme,
+  World,
+  type RigmoMapSpec,
+} from './world';
 import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
 import { PostFX } from './post';
 import { SimGizmos } from './gizmos';
@@ -29,6 +40,7 @@ import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from
 export const FIXED_DT = 1 / 120;
 
 export type AspectKey = 'window' | '2.39:1' | '21:9' | '16:9' | '4:3' | '1:1' | '9:16';
+export const ASPECT_KEYS: AspectKey[] = ['window', '2.39:1', '21:9', '16:9', '4:3', '1:1', '9:16'];
 export const ASPECTS: Record<AspectKey, number | null> = {
   window: null,
   '2.39:1': 2.39,
@@ -116,7 +128,25 @@ export class Engine {
     beforeCamera():void;
     getDynamicColliders?():DynamicCollider[];
     getCharacterActors?():CharacterActor[];
+    resolveRenderCamera?(
+      dt: number,
+      viewportAspect: number
+    ): {
+      mainCamera: THREE.Camera;
+      pipCamera: THREE.Camera | null;
+      dofFocus: number;
+      dofAperture: number;
+      motionBlur: number;
+      exposure: number;
+      hideHelpersForShot?: (hidden: boolean) => void;
+    } | null;
+    onViewportPointerDown?(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean;
+    onViewportPointerMove?(e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, frameH: number): boolean;
+    onViewportPointerUp?(e: PointerEvent): boolean;
+    onViewportWheel?(delta: number): boolean;
   } | null = null;
+  activeMapSpec: RigmoMapSpec | null = null;
+  private lastPostCamera: THREE.Camera | null = null;
   container: HTMLElement;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -139,8 +169,8 @@ export class Engine {
     timeScale: 1,
     clickFloorMode: 'move',
     arenaNpcs: true,
-    showGaitGizmos: true,
-    showWaypoints: true,
+    showGaitGizmos: false,
+    showWaypoints: false,
     showFocusPlane: false,
     follow: true,
     focal: 35,
@@ -167,7 +197,8 @@ export class Engine {
   simTime = 0;
   /** ruangan interior tempat karakter berada (null = di luar) → cutaway + kamera mengabaikan dindingnya */
   room: string | null = null;
-  private previewSteps: Step[] = PRESET_FILM_SCENES[0].steps;
+  private previewSteps: Step[] = [];
+  private tmpCamDir = new THREE.Vector3();
   private fpsAvg = 60;
   private acc = 0;
   private last = 0;
@@ -247,8 +278,35 @@ export class Engine {
     this.previewSteps = steps;
   }
 
+  /** Muat spesifikasi Map deklaratif dari file `.rigmo` (`empty`, `arena`, atau `town` + elemen tambahan). */
+  loadMapSpec(spec: RigmoMapSpec) {
+    this.director.cancel();
+    this.arenaNpcs?.dispose(this.scene);
+    this.arenaNpcs = null;
+    this.world.dispose(this.scene);
+    this.activeMapSpec = spec;
+    this.settings.theme = spec.theme;
+    if (spec.base === 'arena' || spec.base === 'town') {
+      this.settings.map = spec.base;
+    }
+    this.terrain = buildSpecTerrain(spec);
+    this.loco.terrain = this.terrain;
+    this.loco.nav = new NavSystem(this.terrain, spec.navBounds, NAV_R);
+    this.world = createWorldFromSpec(this.scene, this.terrain, spec);
+    if (spec.base === 'arena') {
+      this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
+      this.arenaNpcs.setEnabled(!!spec.arenaNpcs);
+    }
+    this.room = null;
+    this.applyTheme(this.settings.theme);
+    this.loco.reset(spec.spawn.x, spec.spawn.z, (spec.spawn.headingDeg * Math.PI) / 180, spec.spawn.y ?? 0);
+    this.actions.reset();
+    this.world.targetMarker.visible = false;
+  }
+
   /** Ganti peta: bangun ulang terrain (lantai + dinding padat) & visual, lalu taruh karakter di titik spawn. */
   private loadMap(map: MapId) {
+    this.activeMapSpec = null;
     this.director.cancel();
     this.arenaNpcs?.dispose(this.scene);
     this.arenaNpcs = null;
@@ -403,7 +461,10 @@ export class Engine {
       torsoPitchDeg: P.torsoPitch * rad2deg,
       torsoRollDeg: P.torsoRoll * rad2deg,
       torsoTwistDeg: P.torsoTwist * rad2deg,
-      zoneName: describeZone(this.settings.map, L.x, L.z, L.groundS.value, this.room),
+      zoneName:
+        this.activeMapSpec?.base === 'empty'
+          ? `${this.activeMapSpec.name} (+${L.groundS.value.toFixed(2)}m)`
+          : describeZone(this.settings.map, L.x, L.z, L.groundS.value, this.room),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       actionState: this.actions.state,
@@ -527,8 +588,8 @@ export class Engine {
   resetCharacter() {
     this.director.cancel();
     this.rig.clearAll(0.01);
-    const sp = MAP_INFO[this.settings.map].spawn;
-    this.loco.reset(sp.x, sp.z, (sp.headingDeg * Math.PI) / 180);
+    const sp = this.activeMapSpec ? this.activeMapSpec.spawn : MAP_INFO[this.settings.map].spawn;
+    this.loco.reset(sp.x, sp.z, (sp.headingDeg * Math.PI) / 180, (sp as { y?: number }).y ?? 0);
     this.actions.reset();
     this.world.targetMarker.visible = false;
   }
@@ -603,9 +664,13 @@ export class Engine {
     const blur = () => this.keys.clear();
 
     const pd = (e: PointerEvent) => {
-      if (this.timeline?.drivesActor()) return;
       this.lastXY = { x: e.clientX, y: e.clientY };
       this.floorDown = null;
+      this.setNdc(e);
+
+      if (this.timeline?.onViewportPointerDown?.(e, this.ndc, el)) {
+        return;
+      }
 
       // 1) Kamera Orbit / Pan: MMB (button 1), RMB (button 2), atau Alt + LMB (ramah laptop/trackpad!)
       if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
@@ -614,6 +679,8 @@ export class Engine {
         el.setPointerCapture(e.pointerId);
         return;
       }
+
+      if (this.timeline?.drivesActor()) return;
 
       // 2) Klik Kiri: cek apakah mengenai badan stickman (drag langsung) atau lantai/rintangan
       const controlLocked =
@@ -647,15 +714,22 @@ export class Engine {
       const dx = e.clientX - this.lastXY.x;
       const dy = e.clientY - this.lastXY.y;
       this.lastXY = { x: e.clientX, y: e.clientY };
+      this.setNdc(e);
+      if (this.timeline?.onViewportPointerMove?.(e, this.ndc, dx, dy, this.frame.h)) {
+        return;
+      }
       if (this.camDrag === 'orbit') this.cam.orbit(dx, dy);
       else if (this.camDrag === 'pan') this.cam.pan(dx, dy, this.frame.h);
       else if (this.dragging) {
-        this.setNdc(e);
         this.lastPointer.copy(this.ndc);
       }
     };
 
     const pu = (e: PointerEvent) => {
+      if (this.timeline?.onViewportPointerUp?.(e)) {
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        return;
+      }
       if (this.camDrag !== 'none' && (e.button === 1 || e.button === 2 || e.button === 0)) {
         this.camDrag = 'none';
       }
@@ -689,8 +763,9 @@ export class Engine {
 
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      if (this.timeline?.drivesActor()) return;
-      this.cam.zoom(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY);
+      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      if (this.timeline?.onViewportWheel?.(delta)) return;
+      this.cam.zoom(delta);
     };
 
     const prevent = (e: Event) => e.preventDefault();
@@ -839,12 +914,25 @@ export class Engine {
 
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
-    if (live) this.applyManual();
+    if (live) {
+      this.applyManual();
+    } else if (!this.cam.follow) {
+      let f = 0, rgt = 0, u = 0;
+      if (this.keys.has('w')) f += 1;
+      if (this.keys.has('s')) f -= 1;
+      if (this.keys.has('d')) rgt += 1;
+      if (this.keys.has('a')) rgt -= 1;
+      if (this.keys.has('e') || (this.camDrag !== 'none' && this.keys.has('space'))) u += 1;
+      if (this.keys.has('q')) u -= 1;
+      this.cam.flyInput = { f, r: rgt, u };
+      this.cam.flyFast = this.keys.has('shift');
+    }
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
       this.hazardCols.length = 0;
-      if (this.settings.map === 'arena') {
+      const hasHazards = this.activeMapSpec ? !!this.activeMapSpec.hazards : this.settings.map === 'arena';
+      if (hasHazards) {
         evalArenaHazards(this.simTime, this.hazardCols);
       }
       this.director.tick(FIXED_DT);
@@ -876,20 +964,19 @@ export class Engine {
     this.world.updateDynamic?.(this.simTime);
     this.arenaNpcs?.updateViews(live);
 
-    this.room = this.terrain.roomAt(this.loco.x, this.loco.z, this.loco.groundS.value);
-    // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon
-    this.cam.pitchLimit = this.room ? 0.42 : Infinity;
-    this.cam.allowLift = !this.room;
+    if (live) {
+      this.room = this.terrain.roomAt(this.loco.x, this.loco.z, this.loco.groundS.value);
+      // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon
+      this.cam.pitchLimit = this.room ? 0.42 : Infinity;
+      this.cam.allowLift = !this.room;
+    } else {
+      this.cam.pitchLimit = Infinity;
+      this.cam.allowLift = true;
+    }
 
     const interaction = this.dragging ? 'drag' : this.hoveringBody ? 'hover' : 'idle';
-    this.view.apply(this.loco, this.rig, interaction);
+    if (live) this.view.apply(this.loco, this.rig, interaction);
     this.timeline?.afterPose();
-
-    // Bayangan matahari mengikuti karakter
-    const sun = this.world.sun;
-    sun.position.set(this.loco.x + 14, 26, this.loco.z + 10);
-    sun.target.position.set(this.loco.x, 0, this.loco.z);
-    sun.target.updateMatrixWorld();
 
     this.focusPt.set(this.loco.x, this.loco.groundS.value + 0.9, this.loco.z);
     this.timeline?.beforeCamera();
@@ -899,17 +986,109 @@ export class Engine {
     const focus = s.autoFocus ? this.cam.distanceTo(this.focusPt) : s.focusDist;
     if (s.autoFocus) s.focusDist = focus;
 
-    // Update gizmo visualisasi 3D
-    const activeSteps = this.director.running ? this.director.getSteps() : this.previewSteps;
-    this.gizmos.update(this.terrain, this.loco, this.rig, this.cam.camera, this.cam.sTarget, {
-      showGaitGizmos: s.showGaitGizmos,
-      showWaypoints: s.showWaypoints,
-      showFocusPlane: s.showFocusPlane,
-      focusDist: focus,
-      steps: activeSteps,
-      activeStepIndex: this.director.getActiveStepIndex(),
-    });
+    const studioRender = this.timeline?.resolveRenderCamera?.(dt, this.frame.w / Math.max(1, this.frame.h));
+    if (studioRender) {
+      // Di Object/Camera Mode, matikan seluruh gizmo debug matematika playtest & titik waypoint lama!
+      this.gizmos.group.visible = false;
+      this.world.targetMarker.visible = false;
 
+      // Bayangan matahari (`sun`) & deteksi ruangan mengikuti VIEWPORT AKTIF USER saat ini (bukan karakter playtest!)
+      const vCam = studioRender.mainCamera;
+      vCam.updateMatrixWorld();
+      const vPos = vCam.position;
+      vCam.getWorldDirection(this.tmpCamDir);
+      // Pusatkan kotak bayangan 14m di depan mata kamera viewport aktif agar area yang dilihat selalu tajam berbayang
+      const anchorX = vPos.x + this.tmpCamDir.x * 14;
+      const anchorZ = vPos.z + this.tmpCamDir.z * 14;
+      const anchorY = this.terrain.heightAt(anchorX, anchorZ, 0);
+      this.room = this.terrain.roomAt(vPos.x, vPos.z, Math.max(0, vPos.y - 1.2));
+
+      const sun = this.world.sun;
+      sun.position.set(anchorX + 14, anchorY + 26, anchorZ + 10);
+      sun.target.position.set(anchorX, anchorY, anchorZ);
+      sun.target.updateMatrixWorld();
+
+      if (this.lastPostCamera !== studioRender.mainCamera) {
+        this.post.setCamera(studioRender.mainCamera);
+        this.post.motion.fresh = true;
+        this.lastPostCamera = studioRender.mainCamera;
+      }
+      this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure);
+      this.post.setDof(studioRender.dofFocus, studioRender.dofAperture);
+      this.post.setMotion(studioRender.motionBlur);
+      this.post.render(dt);
+
+      if (studioRender.pipCamera) {
+        studioRender.hideHelpersForShot?.(true);
+        studioRender.pipCamera.updateMatrixWorld();
+        const pipPos = studioRender.pipCamera.position;
+        studioRender.pipCamera.getWorldDirection(this.tmpCamDir);
+        const pxAnchor = pipPos.x + this.tmpCamDir.x * 12;
+        const pzAnchor = pipPos.z + this.tmpCamDir.z * 12;
+        const pyAnchor = this.terrain.heightAt(pxAnchor, pzAnchor, 0);
+        sun.position.set(pxAnchor + 14, pyAnchor + 26, pzAnchor + 10);
+        sun.target.position.set(pxAnchor, pyAnchor, pzAnchor);
+        sun.target.updateMatrixWorld();
+
+        const pw = Math.round(Math.min(288, Math.max(180, this.frame.w * 0.25)));
+        const ph = Math.round((pw * 9) / 16);
+        const pad = 14;
+        const px = Math.max(8, this.frame.w - pw - pad);
+        const py = pad;
+        const prevAutoClear = this.renderer.autoClear;
+        this.renderer.autoClear = false;
+        this.renderer.setViewport(px, py, pw, ph);
+        this.renderer.setScissor(px, py, pw, ph);
+        this.renderer.setScissorTest(true);
+        this.renderer.clearDepth();
+        this.renderer.render(this.scene, studioRender.pipCamera);
+        this.renderer.setScissorTest(false);
+        this.renderer.setViewport(0, 0, this.frame.w, this.frame.h);
+        this.renderer.autoClear = prevAutoClear;
+        studioRender.hideHelpersForShot?.(false);
+
+        sun.position.set(anchorX + 14, anchorY + 26, anchorZ + 10);
+        sun.target.position.set(anchorX, anchorY, anchorZ);
+        sun.target.updateMatrixWorld();
+      }
+      return;
+    }
+
+    // Mode Live Sandbox / Playtest: bayangan matahari mengikuti pemain (atau 12m di depan mata Spectator bila Follow mati)
+    const sun = this.world.sun;
+    this.cam.camera.updateMatrixWorld();
+    let playAnchorX = this.loco.x;
+    let playAnchorZ = this.loco.z;
+    let playAnchorY = this.loco.groundS.value;
+    if (!this.cam.follow) {
+      this.cam.camera.getWorldDirection(this.tmpCamDir);
+      playAnchorX = this.cam.camera.position.x + this.tmpCamDir.x * 12;
+      playAnchorZ = this.cam.camera.position.z + this.tmpCamDir.z * 12;
+      playAnchorY = this.terrain.heightAt(playAnchorX, playAnchorZ, 0);
+    }
+    sun.position.set(playAnchorX + 14, playAnchorY + 26, playAnchorZ + 10);
+    sun.target.position.set(playAnchorX, playAnchorY, playAnchorZ);
+    sun.target.updateMatrixWorld();
+
+    // Gizmo diagnostik matematika di kaki player hanya tampil bila dinyalakan eksplisit oleh user di Playtest Toolbar!
+    this.gizmos.group.visible = s.showGaitGizmos || s.showWaypoints || s.showFocusPlane;
+    if (this.gizmos.group.visible) {
+      const activeSteps = this.director.running ? this.director.getSteps() : this.previewSteps;
+      this.gizmos.update(this.terrain, this.loco, this.rig, this.cam.camera, this.cam.sTarget, {
+        showGaitGizmos: s.showGaitGizmos,
+        showWaypoints: s.showWaypoints,
+        showFocusPlane: s.showFocusPlane,
+        focusDist: focus,
+        steps: activeSteps,
+        activeStepIndex: this.director.getActiveStepIndex(),
+      });
+    }
+
+    if (this.lastPostCamera !== this.cam.camera) {
+      this.post.setCamera(this.cam.camera);
+      this.post.motion.fresh = true;
+      this.lastPostCamera = this.cam.camera;
+    }
     this.post.setDof(focus, s.aperture);
     this.post.setMotion(s.motionBlur);
     this.post.render(dt);

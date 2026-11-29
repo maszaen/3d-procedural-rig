@@ -36,6 +36,8 @@ export class CameraRig {
 
   /* keadaan yang DIINGINKAN (diubah input) */
   target = new THREE.Vector3(0, 0.9, 0);
+  /** Bila diisi (Mode Studio Free View), kamera beroperasi persis Blender Turntable: Orbit/Pan/Zoom di sekitar pivot + WASD geser pivot! */
+  freeOrbitPivot: THREE.Vector3 | null = null;
   yaw = 0;
   pitch = 0.92; // ≈ 53° dari horizon: sudut top-down ala Dota 2 / Mobile Legends
   dist = 11.5;
@@ -108,6 +110,13 @@ export class CameraRig {
   /** Pan di bidang layar: geser titik fokus sepanjang sumbu kanan & atas kamera, sebanding dengan lebar pandang. */
   pan(dx: number, dy: number, viewportH: number) {
     this.basis();
+    if (this.freeOrbitPivot) {
+      const worldPerPx = (2 * this.sDist * Math.tan((this.fov * Math.PI) / 360)) / Math.max(viewportH, 1);
+      this.freeOrbitPivot
+        .addScaledVector(this.right, -dx * worldPerPx)
+        .addScaledVector(this.up, dy * worldPerPx);
+      return;
+    }
     if (!this.follow) {
       // spectator: geser kamera di bidang layar (2 cm per piksel)
       this.flyPos.addScaledVector(this.right, -dx * 0.02).addScaledVector(this.up, dy * 0.02);
@@ -123,6 +132,10 @@ export class CameraRig {
 
   /** Scroll = dolly multiplikatif (rasa sama di jarak dekat maupun jauh) */
   zoom(deltaY: number) {
+    if (this.freeOrbitPivot) {
+      this.dist = clamp(this.dist * Math.exp(deltaY * 0.0012), 0.5, 220);
+      return;
+    }
     // spectator: scroll = kecepatan terbang (seperti Minecraft)
     if (!this.follow) this.flySpeed = clamp(this.flySpeed * Math.exp(-deltaY * 0.0015), 1, 60);
     else this.dist = clamp(this.dist * Math.exp(deltaY * 0.0012), 0.6, 150);
@@ -239,7 +252,23 @@ export class CameraRig {
     const cam = this.camera === this.persp ? this.persp : this.ortho;
     const pos = this.tPos;
 
-    if (!this.follow) {
+    if (this.freeOrbitPivot) {
+      /* ── BLENDER STUDIO FREE VIEW: Turntable Orbit + Pan + Wheel Dolly + WASD Pivot Glide ── */
+      this.sPitch += (clamp(this.pitch, -1.45, 1.48) - this.sPitch) * kO;
+      this.sDist += (this.dist - this.sDist) * kO;
+      this.basis();
+      if (this.flyInput.f !== 0 || this.flyInput.r !== 0 || this.flyInput.u !== 0) {
+        const sp = Math.max(5, this.sDist * 0.85) * (this.flyFast ? 2.5 : 1);
+        const flatFwd = this.tB.set(-Math.sin(this.sYaw), 0, -Math.cos(this.sYaw));
+        this.freeOrbitPivot
+          .addScaledVector(flatFwd, this.flyInput.f * sp * dt)
+          .addScaledVector(this.right, this.flyInput.r * sp * dt)
+          .addScaledVector(WORLD_UP, this.flyInput.u * sp * dt);
+      }
+      this.sTarget.lerp(this.freeOrbitPivot, Math.min(1, dt * 18));
+      pos.copy(this.sTarget).addScaledVector(this.off, this.sDist);
+      this.occDist = Infinity;
+    } else if (!this.follow) {
       /* ── SPECTATOR (gaya Minecraft): kamera terbang bebas, rotasi di tempat, tembus dinding ── */
       this.sPitch += (this.pitch - this.sPitch) * kO;
       this.sDist += (this.dist - this.sDist) * kO;
