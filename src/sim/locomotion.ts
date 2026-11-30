@@ -55,7 +55,7 @@ const FOOT_R = 0.185;
 
 const A_ACCEL = 6.2;
 const A_BRAKE = 10.5;
-const A_PLAN = 2.4;
+const A_PLAN = 3.2;
 const ARRIVE_R = 0.045;
 const K_VEL = 8.5;
 
@@ -223,6 +223,48 @@ export class Locomotion {
   private reversalActive = false;
   private reversalDir: 1 | -1 = 1;
 
+  /**
+   * Jangkar Titik Berhenti Prediktif (`stopAnchor`):
+   * Menjamin langkah penahan terakhir (`anchorLeg`) mendarat TEPAT di titik berhenti panggul akhir `(x, z)`
+   * di mana momentum/energi habis (0% jomplang / tidak pernah mendarat jauh di depan badan lalu ditarik mundur!),
+   * lalu kaki belakang (`closingLeg`) cukup melangkah maju menyamakan posisi tepat di sebelahnya.
+   */
+  private stopAnchor: {
+    active: boolean;
+    fromTarget: boolean;
+    origTx: number;
+    origTz: number;
+    x: number;
+    z: number;
+    dirX: number;
+    dirZ: number;
+    entrySpeed: number;
+    heading: number;
+    anchorLeg: 0 | 1;
+    anchorLocked: boolean;
+    anchorPlanted: boolean;
+  } = {
+    active: false,
+    fromTarget: false,
+    origTx: 0,
+    origTz: 0,
+    x: 0,
+    z: 0,
+    dirX: 0,
+    dirZ: 1,
+    entrySpeed: 0,
+    heading: 0,
+    anchorLeg: 0,
+    anchorLocked: false,
+    anchorPlanted: false,
+  };
+
+  private clearStopAnchor() {
+    this.stopAnchor.active = false;
+    this.stopAnchor.anchorLocked = false;
+    this.stopAnchor.anchorPlanted = false;
+  }
+
   /* perintah */
   cmd: Cmd = { mode: 'none' };
   faceYaw: number | null = null;
@@ -287,14 +329,23 @@ export class Locomotion {
   setVelocity(vx: number, vz: number) {
     this.path = null;
     const m = Math.hypot(vx, vz);
-    if (m < 1e-6) this.cmd = { mode: 'none' };
-    else {
+    if (m < 1e-6) {
+      this.cmd = { mode: 'none' };
+    } else {
+      this.clearStopAnchor();
       const k = Math.min(m, GAIT.maxSpeed) / m;
       this.cmd = { mode: 'vel', vx: vx * k, vz: vz * k };
     }
   }
   /** y = level lantai tujuan (mis. dari klik lantai 2); tidak diisi = lantai yang sama / tanah. */
   moveTo(x: number, z: number, speed: number, hold = false, y?: number) {
+    if (
+      !this.stopAnchor.active ||
+      !this.stopAnchor.fromTarget ||
+      Math.hypot(x - this.stopAnchor.origTx, z - this.stopAnchor.origTz) > 0.04
+    ) {
+      this.clearStopAnchor();
+    }
     // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
     if (this.terrain.solids.length) {
       const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp, y ?? this.groundS.value);
@@ -386,6 +437,7 @@ export class Locomotion {
     this.stepDownLandingDip = 0;
     this.stepDownSquatS = 0;
     this.reversalActive = false;
+    this.clearStopAnchor();
     this.lean.x.reset(0);
     this.lean.z.reset(0);
     this.climbLean.reset(0);
@@ -608,6 +660,7 @@ export class Locomotion {
     this.rawWantYaw = null;
 
     if (c.mode === 'none' && Math.hypot(this.pushVx, this.pushVz) > 0.04) {
+      this.stopAnchor.active = false;
       this.cmdVxS.reset(this.pushVx);
       this.cmdVzS.reset(this.pushVz);
       this.vdx = this.pushVx;
@@ -623,9 +676,12 @@ export class Locomotion {
       this.vdx = smVx;
       this.vdz = smVz;
       if (Math.hypot(rawVdx, rawVdz) > 0.05) {
+        this.clearStopAnchor();
         const useVx = Math.hypot(smVx, smVz) > 0.12 ? smVx : rawVdx;
         const useVz = Math.hypot(smVx, smVz) > 0.12 ? smVz : rawVdz;
         this.rawWantYaw = Math.atan2(useVx, useVz);
+      } else {
+        this.updateStopAnchor();
       }
       return;
     }
@@ -645,6 +701,7 @@ export class Locomotion {
           else break;
         }
         if (this.pathIdx < p.length - 1) {
+          this.clearStopAnchor();
           const wp = p[this.pathIdx];
           const ax = wp.x - this.x;
           const az = wp.z - this.z;
@@ -661,22 +718,276 @@ export class Locomotion {
       const dx = c.tx - this.x;
       const dz = c.tz - this.z;
       const dist = Math.hypot(dx, dz);
-      const overshot = !c.hold && dist < 0.35 && this.speed > 0.04 && this.vx * dx + this.vz * dz < 0;
-      if (dist < ARRIVE_R || overshot) {
+      const overshot = !this.stopAnchor.active && !c.hold && dist < 0.35 && this.speed > 0.04 && this.vx * dx + this.vz * dz < 0;
+      const arrivedDist = this.stopAnchor.active && this.stopAnchor.fromTarget ? 0.008 : ARRIVE_R;
+      if (dist < arrivedDist || overshot) {
         if (!c.hold) {
-          this.vx = 0;
-          this.vz = 0;
+          if (this.speed < 0.05 || overshot) {
+            this.vx = 0;
+            this.vz = 0;
+          }
           this.cmd = { mode: 'none' };
           const cb = this.onArrive;
           this.onArrive = null;
           if (cb) cb();
         }
       } else {
-        const vmax = Math.min(c.speed, Math.sqrt(2 * A_PLAN * dist), 3.2 * dist);
+        // Deselerasi antisipatif mulus dimulai 2.5–4 langkah sebelum titik berhenti agar postur & ritme dua kaki singkron jauh-jauh hari!
+        const effDist = Math.max(0, dist - 0.02);
+        const aApproach = lerp(1.42, 2.55, smoothstep(1.9, 4.8, c.speed));
+        const vmax = Math.min(c.speed, Math.sqrt(2 * aApproach * effDist), 2.85 * dist);
         this.vdx = (dx / dist) * vmax;
         this.vdz = (dz / dist) * vmax;
         if (vmax > 0.08 && dist > 0.24) {
           this.rawWantYaw = Math.atan2(dx, dz);
+        }
+      }
+    }
+    this.updateStopAnchor();
+  }
+
+  /**
+   * Kelola aktivasi & pembatalan `stopAnchor` baik saat tiba di koordinat `target` (mis. 1200cm)
+   * maupun saat melepas kontrol gerak (pengereman momentum alami).
+   */
+  private updateStopAnchor() {
+    const c = this.cmd;
+    const sp = this.speed;
+    const hasPush = this.isOmniPush || Math.hypot(this.pushVx, this.pushVz) > 0.04;
+
+    // 1. Batalkan seketika bila ada input gerak baru atau dorongan eksternal
+    if (hasPush) {
+      this.clearStopAnchor();
+      return;
+    }
+    if (c.mode === 'vel' && Math.hypot(c.vx, c.vz) > 0.06) {
+      this.clearStopAnchor();
+      return;
+    }
+    if (c.mode === 'target') {
+      const onFinalSegment = !this.path || this.pathIdx >= this.path.length - 1;
+      if (c.hold || !onFinalSegment) {
+        this.clearStopAnchor();
+        return;
+      }
+      if (this.stopAnchor.active) {
+        if (
+          !this.stopAnchor.fromTarget ||
+          Math.hypot(c.tx - this.stopAnchor.origTx, c.tz - this.stopAnchor.origTz) > 0.08
+        ) {
+          this.clearStopAnchor();
+        }
+      }
+    }
+
+    if (this.stopAnchor.active) {
+      if (this.state === 'idle') {
+        this.clearStopAnchor();
+        return;
+      }
+      const dRem = Math.hypot(this.stopAnchor.x - this.x, this.stopAnchor.z - this.z);
+      if (
+        dRem < 0.012 &&
+        sp < 0.04 &&
+        this.legs.every((l) => this.isFree(l) || (l.mode === 'stance' && !this.needsRest(l)))
+      ) {
+        this.clearStopAnchor();
+      }
+      return;
+    }
+
+    if (this.state !== 'moving') return;
+
+    const l0 = this.legs[0];
+    const l1 = this.legs[1];
+    let swIdx: 0 | 1 | null = null;
+    if (l0.mode === 'swing' && l1.mode !== 'swing') swIdx = 0;
+    else if (l1.mode === 'swing' && l0.mode !== 'swing') swIdx = 1;
+    else if (l0.mode === 'swing' && l1.mode === 'swing') swIdx = l0.s <= l1.s ? 0 : 1;
+
+    // 2A. Aktivasi Target Berhenti Eksak (`cmd.mode === 'target'`, mis. tepat di 1200cm)
+    if (c.mode === 'target' && !c.hold && (!this.path || this.pathIdx >= this.path.length - 1)) {
+      const dx = c.tx - this.x;
+      const dz = c.tz - this.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 0.64 && sp <= 2.45) {
+        const ux = dist > 1e-4 ? dx / dist : Math.sin(this.heading);
+        const uz = dist > 1e-4 ? dz / dist : Math.cos(this.heading);
+        const stopHead = this.effectiveFaceYaw ?? (dist > 0.08 ? Math.atan2(dx, dz) : this.heading);
+
+        // Bila sudah sangat dekat (< 13cm) dan kaki depan sudah menapak tepat di area target, langsung jadikan jangkar!
+        if (dist < 0.13 && swIdx === null) {
+          const p0 = (l0.planted.x - this.x) * ux + (l0.planted.z - this.z) * uz;
+          const p1 = (l1.planted.x - this.x) * ux + (l1.planted.z - this.z) * uz;
+          const frontIdx: 0 | 1 = p0 >= p1 ? 0 : 1;
+          if (Math.hypot(c.tx - this.legs[frontIdx].planted.x, c.tz - this.legs[frontIdx].planted.z) <= 0.18) {
+            this.stopAnchor = {
+              active: true,
+              fromTarget: true,
+              origTx: c.tx,
+              origTz: c.tz,
+              x: c.tx,
+              z: c.tz,
+              dirX: ux,
+              dirZ: uz,
+              entrySpeed: Math.max(sp, 0.25),
+              heading: stopHead,
+              anchorLeg: frontIdx,
+              anchorLocked: true,
+              anchorPlanted: true,
+            };
+            return;
+          }
+        }
+
+        // JANGAN mengunci kaki yang sudah berada di ujung akhir ayunan (`s > 0.56`) karena tidak sempat berbelok ke target;
+        // biarkan ia menapak sebagai `Step -2` (~60ms), lalu kaki pasangannya langsung terangkat (`s = 0`) murni menuju target!
+        if (swIdx !== null && this.legs[swIdx].s > 0.56) {
+          return;
+        }
+
+        const candIdx: 0 | 1 =
+          swIdx !== null
+            ? swIdx
+            : (l0.planted.x - this.x) * ux + (l0.planted.z - this.z) * uz <=
+                (l1.planted.x - this.x) * ux + (l1.planted.z - this.z) * uz
+              ? 0
+              : 1;
+        const otherLeg = this.legs[1 - candIdx];
+        const candSpan = Math.hypot(c.tx - this.legs[candIdx].ankle.x, c.tz - this.legs[candIdx].ankle.z);
+        const otherToTgt =
+          otherLeg.mode === 'stance'
+            ? Math.hypot(c.tx - otherLeg.planted.x, c.tz - otherLeg.planted.z)
+            : dist;
+        if (candSpan <= 0.92 && otherToTgt <= 0.68) {
+          this.stopAnchor = {
+            active: true,
+            fromTarget: true,
+            origTx: c.tx,
+            origTz: c.tz,
+            x: c.tx,
+            z: c.tz,
+            dirX: ux,
+            dirZ: uz,
+            entrySpeed: Math.max(sp, 0.25),
+            heading: stopHead,
+            anchorLeg: candIdx,
+            anchorLocked: false,
+            anchorPlanted: false,
+          };
+        }
+      }
+      return;
+    }
+
+    // 2B. Aktivasi Berhenti dari Momentum (`cmd === 'none'` atau `vel ~ 0` saat masuk zona langkah akhir <= 2.25 m/s):
+    //     Pastikan `anchorLeg` mendarat lebih dulu di depan badan (+14..+24cm), terkunci di atas lantai aman (anti kebablasan jurang saat berhenti),
+    //     lalu kaki belakang menutup bersamaan!
+    const noMoveCmd = c.mode === 'none' || (c.mode === 'vel' && Math.hypot(c.vx, c.vz) < 0.05);
+    if (noMoveCmd && sp > 0.06 && sp <= 2.25) {
+      const ux = this.vx / sp;
+      const uz = this.vz / sp;
+      const stopHead = this.effectiveFaceYaw ?? (sp > 0.25 ? Math.atan2(this.vx, this.vz) : this.heading);
+      const cs = Math.cos(stopHead);
+      const sn = Math.sin(stopHead);
+      const dKin = (sp * sp) / (2 * 5.4);
+      const refG = this.groundS.value;
+      const clampSafeStopDist = (rawDist: number) => {
+        let best = rawDist;
+        for (let k = 6; k >= 1; k--) {
+          const candD = (rawDist * k) / 6;
+          const gh = this.terrain.heightAt(this.x + ux * (candD + 0.14), this.z + uz * (candD + 0.14), refG);
+          if (refG - gh > GAIT.maxClimb) {
+            best = Math.min(best, Math.max(0.04, ((k - 1) / 6) * rawDist));
+          }
+        }
+        return best;
+      };
+
+      if (swIdx !== null) {
+        const sw = this.legs[swIdx];
+        const ankProj = (sw.ankle.x - this.x) * ux + (sw.ankle.z - this.z) * uz;
+        const landProj = (sw.land.x - this.x) * ux + (sw.land.z - this.z) * uz;
+        if (sw.s > 0.56) {
+          // Bila kaki ayun sudah di paruh akhir, HANYA jadikan jangkar akhir bila jarak mendaratnya cukup menahan pengereman fisik (`dBrake <= landProj`)
+          // sehingga panggul TIDAK kebablasan 7cm melewati kaki (yang memicu 1-2 langkah koreksi di tempat)!
+          const dBrakeMin = (sp * sp) / (2 * A_BRAKE);
+          if (landProj < Math.max(0.12, dBrakeMin) || sw.landOverAbyss) return;
+          this.stopAnchor = {
+            active: true,
+            fromTarget: false,
+            origTx: 0,
+            origTz: 0,
+            x: sw.land.x - sw.side * DIM.hipHalf * cs,
+            z: sw.land.z + sw.side * DIM.hipHalf * sn,
+            dirX: ux,
+            dirZ: uz,
+            entrySpeed: sp,
+            heading: sw.landYaw,
+            anchorLeg: swIdx,
+            anchorLocked: true,
+            anchorPlanted: false,
+          };
+          return;
+        }
+        const swingRemSec = ((1 - sw.s) * (1 - Math.min(0.50, this.gp.beta))) / Math.max(1.45, this.gp.f);
+        const leadDist = sp * swingRemSec * 0.58 + clamp(0.09 * sp + 0.10, 0.15, 0.22);
+        const stopDist = clampSafeStopDist(clamp(Math.max(dKin, leadDist, ankProj + 0.10), 0.15, 0.46));
+        this.stopAnchor = {
+          active: true,
+          fromTarget: false,
+          origTx: 0,
+          origTz: 0,
+          x: this.x + ux * stopDist,
+          z: this.z + uz * stopDist,
+          dirX: ux,
+          dirZ: uz,
+          entrySpeed: sp,
+          heading: stopHead,
+          anchorLeg: swIdx,
+          anchorLocked: false,
+          anchorPlanted: false,
+        };
+      } else {
+        const p0 = (l0.planted.x - this.x) * ux + (l0.planted.z - this.z) * uz;
+        const p1 = (l1.planted.x - this.x) * ux + (l1.planted.z - this.z) * uz;
+        const frontIdx: 0 | 1 = p0 >= p1 ? 0 : 1;
+        const rearIdx: 0 | 1 = frontIdx === 0 ? 1 : 0;
+        const frontProj = Math.max(p0, p1);
+        if (frontProj >= Math.max(0.14, (sp * sp) / (2 * A_BRAKE)) && dKin <= frontProj + 0.04 && this.legs[frontIdx].mode === 'stance') {
+          const fLeg = this.legs[frontIdx];
+          this.stopAnchor = {
+            active: true,
+            fromTarget: false,
+            origTx: 0,
+            origTz: 0,
+            x: fLeg.planted.x - fLeg.side * DIM.hipHalf * cs,
+            z: fLeg.planted.z + fLeg.side * DIM.hipHalf * sn,
+            dirX: ux,
+            dirZ: uz,
+            entrySpeed: sp,
+            heading: stopHead,
+            anchorLeg: frontIdx,
+            anchorLocked: true,
+            anchorPlanted: true,
+          };
+        } else {
+          const stopDist = clampSafeStopDist(clamp(Math.max(dKin, sp * 0.20 + 0.13), 0.18, 0.44));
+          this.stopAnchor = {
+            active: true,
+            fromTarget: false,
+            origTx: 0,
+            origTz: 0,
+            x: this.x + ux * stopDist,
+            z: this.z + uz * stopDist,
+            dirX: ux,
+            dirZ: uz,
+            entrySpeed: sp,
+            heading: stopHead,
+            anchorLeg: rearIdx,
+            anchorLocked: false,
+            anchorPlanted: false,
+          };
         }
       }
     }
@@ -847,9 +1158,50 @@ export class Locomotion {
       }
     }
 
+    if (this.stopAnchor.active && !reversingBrake && this.effectiveFaceYaw === null) {
+      const sa = this.stopAnchor;
+      const dxA = sa.x - this.x;
+      const dzA = sa.z - this.z;
+      const dA = Math.hypot(dxA, dzA);
+      const fwdProj = dxA * sa.dirX + dzA * sa.dirZ;
+      // Selama `anchorLeg` masih mengayun di udara (`!anchorPlanted`), sisakan 19 cm jarak luncur (`dA - 0.19`)
+      // sehingga `anchorLeg` PASTI menapak lebih dulu +19 cm DI DEPAN badan, lalu badan & `closingLeg` meluncur masuk BERSAMAAN!
+      const anchorPlanted = sa.anchorPlanted && this.legs[sa.anchorLeg].mode === 'stance';
+      const reserve = Math.min(0.19, dA * 0.54);
+      const effDA = anchorPlanted ? dA : Math.max(0, dA - reserve);
+      const minCruiseUntilPlant = !anchorPlanted && dA > 0.09 ? Math.min(sa.entrySpeed * 0.48, 0.46) : 0;
+      const aGlide = anchorPlanted ? 2.9 : 4.2;
+      const kGlide = anchorPlanted ? 5.4 : 7.2;
+      const vGlide =
+        fwdProj > 0.003 && dA > 0.003
+          ? Math.max(minCruiseUntilPlant, effDA > 0.003 ? Math.min(sa.entrySpeed, Math.sqrt(2 * aGlide * effDA), kGlide * effDA) : 0)
+          : 0;
+      if (anchorPlanted) {
+        sa.entrySpeed = Math.min(sa.entrySpeed, Math.max(0.42, sp0, vGlide));
+      }
+      const gx = dA > 1e-5 && vGlide > 0 ? (dxA / dA) * vGlide : 0;
+      const gz = dA > 1e-5 && vGlide > 0 ? (dzA / dA) * vGlide : 0;
+      let axA = (gx - vx) * 16.0;
+      let azA = (gz - vz) * 16.0;
+      const mA = Math.hypot(axA, azA);
+      if (mA > A_BRAKE) {
+        axA *= A_BRAKE / mA;
+        azA *= A_BRAKE / mA;
+      }
+      return { ax: axA, az: azA, hardBrake: 0 };
+    }
+
     const vdm = Math.hypot(targetVx, targetVz);
     let adx = (targetVx - vx) * K_VEL;
     let adz = (targetVz - vz) * K_VEL;
+
+    // Saat melepas kontrol dari lari (`vdm < 0.05` & bukan putar balik 180°), gunakan deselerasi responsif mulus (~8.5–11.8 m/s²)
+    // agar tidak meluncur terlalu jauh melewati tepi dek tinggi, lalu masuk mulus ke penguncian langkah akhir `stopAnchor`!
+    if (rawCmdMag < 0.05 && !reversingBrake && sp0 > 0.15) {
+      const decel = lerp(7.8, 11.8, smoothstep(1.4, GAIT.maxSpeed, sp0));
+      adx = -(vx / sp0) * decel;
+      adz = -(vz / sp0) * decel;
+    }
 
     if (rawCmdMag > 0.05 && this.effectiveFaceYaw === null && !reversingBrake) {
       const ux = cmdVx / rawCmdMag;
@@ -883,7 +1235,9 @@ export class Locomotion {
 
     const dotAV = adx * vx + adz * vz;
     const braking = reversingBrake || vdm < 0.05 || (turnCarve < 0.15 && dotAV < -0.22 * sp0);
-    const brakeDecel = lerp(A_BRAKE, 14.5, smoothstep(2.8, GAIT.maxSpeed, sp0));
+    const brakeDecel = reversingBrake
+      ? lerp(A_BRAKE, 14.5, smoothstep(2.8, GAIT.maxSpeed, sp0))
+      : lerp(9.5, 12.2, smoothstep(2.4, GAIT.maxSpeed, sp0));
     const aLim = braking ? brakeDecel : lerp(A_ACCEL, 13.4, turnCarve);
     const adm = Math.hypot(adx, adz);
     if (adm > aLim) {
@@ -891,9 +1245,10 @@ export class Locomotion {
       adz *= aLim / adm;
     }
 
-    // Intensitas ngerem kaki depan: HANYA saat user stop mendadak ATAU putar balik ~180° ketika kencang (BUKAN saat belok kiri/kanan!)
+    // Intensitas ngerem kaki depan (`hardBrake`): HANYA saat putar balik ~180° ketika kencang (`reversingBrake`).
+    // Saat berhenti normal ke titik akhir, kaki TIDAK menjorok ke depan badan yang bikin postur jomplang!
     let hardBrake = 0;
-    if (sp0 > 1.8 && (reversingBrake || vdm < 0.25 * sp0)) {
+    if (sp0 > 1.8 && reversingBrake) {
       hardBrake = smoothstep(1.8, 5.2, sp0) * clamp(-dotAV / Math.max(sp0 * 6.0, 1e-3), 0, 1);
     }
 
@@ -912,21 +1267,29 @@ export class Locomotion {
     const braking = hardBrake > 0.05 || vdm < 0.05 || adx * this.vx + adz * this.vz < 0;
 
     // Condong fisik nyata:
-    // - Jalan sedang: tegak (~1-2°).
-    // - Lari kencang: condong maju.
-    // - NGEREM DARI KENCANG (hardBrake > 0): condong KE BELAKANG melawan arah laju (-10°..-17°) menahan tumpuan kaki depan!
+    // - Saat mulai deselerasi/berhenti (`decelFade`), segera tegakkan dada ke `0°` (JANGAN tetap condong maju +8° yang bikin kelihatan mau jatuh!).
     let sx = 0;
     let sz = 0;
+    const decelFade =
+      this.stopAnchor.active
+        ? 1
+        : sp0 > 0.2 && vdm < sp0 - 0.15
+          ? clamp((sp0 - vdm) / Math.max(0.55, sp0 * 0.55), 0, 1)
+          : 0;
     if (sp0 > 0.05) {
-      const th = leanAngleFor(sp0) * (1 - 0.85 * this.brakeIntensity);
+      const th = leanAngleFor(sp0) * (1 - 0.85 * this.brakeIntensity) * (1 - 0.92 * decelFade);
       sx = (this.vx / sp0) * th;
       sz = (this.vz / sp0) * th;
     }
-    // Condong akselerasi mengikuti kecepatan AKTUAL (bukan perintah) → tidak bungkuk mendadak di awal lari
+    // Condong akselerasi mengikuti kecepatan AKTUAL (bukan perintah) → tidak bungkuk mendadak di awal lari,
+    // dan saat berhenti normal badan kembali TEGAK seimbang di atas kaki penahan (tidak condong mundur -17° jomplang!)
     const sprintIntent = smoothstep(V_WALK_MAX, 5.8, sp0);
-    const accelLeanScale = braking
-      ? lerp(0.06, 0.3, smoothstep(2.0, 5.5, sp0))
-      : lerp(0.02, 0.12, sprintIntent);
+    const accelLeanScale =
+      hardBrake > 0.05
+        ? lerp(0.08, 0.24, smoothstep(2.0, 5.5, sp0))
+        : braking
+          ? 0.045
+          : lerp(0.02, 0.12, sprintIntent);
     const ex = Math.atan(adx / G) * accelLeanScale;
     const ez = Math.atan(adz / G) * accelLeanScale;
 
@@ -958,8 +1321,17 @@ export class Locomotion {
     this.vx += ax * dt;
     this.vz += az * dt;
 
-    if ((vdm < 0.05 || hardBrake > 0.1) && this.vx * pvx + this.vz * pvz <= 0) {
+    if (!this.stopAnchor.active && (vdm < 0.05 || hardBrake > 0.1) && this.vx * pvx + this.vz * pvz <= 0) {
       this.vx = this.vz = 0;
+    }
+    if (this.stopAnchor.active) {
+      const dRemA = Math.hypot(this.stopAnchor.x - this.x, this.stopAnchor.z - this.z);
+      if (dRemA < 0.005 && Math.hypot(this.vx, this.vz) < 0.045) {
+        this.x = this.stopAnchor.x;
+        this.z = this.stopAnchor.z;
+        this.vx = 0;
+        this.vz = 0;
+      }
     }
 
     const s2 = this.speed;
@@ -1041,8 +1413,23 @@ export class Locomotion {
     };
 
     if (canMoveTo(nx, nz)) {
-      this.x = nx;
-      this.z = nz;
+      if ( this.stopAnchor.active && this.stopAnchor.anchorPlanted && this.speed < 0.12 ) {
+        const sa = this.stopAnchor;
+        const prevRem = (sa.x - this.x) * sa.dirX + (sa.z - this.z) * sa.dirZ;
+        const nextRem = (sa.x - nx) * sa.dirX + (sa.z - nz) * sa.dirZ;
+        if (prevRem >= -0.005 && nextRem <= 0) {
+          this.x = sa.x;
+          this.z = sa.z;
+          this.vx = 0;
+          this.vz = 0;
+        } else {
+          this.x = nx;
+          this.z = nz;
+        }
+      } else {
+        this.x = nx;
+        this.z = nz;
+      }
     } else if (canMoveTo(nx, this.z)) {
       this.x = nx;
       this.vz = 0;
@@ -1085,6 +1472,12 @@ export class Locomotion {
           this.vz -= vn * col.nz;
         }
       }
+    }
+    if (this.stopAnchor.active && this.lastWallHitSpeed > 0.01) {
+      this.stopAnchor.x = this.x;
+      this.stopAnchor.z = this.z;
+      this.stopAnchor.anchorLocked = false;
+      this.stopAnchor.anchorPlanted = false;
     }
 
     // Deteksi kehilangan pijakan saat SELURUH cakram telapak kaki (r=0.14m) benar-benar melewati bibir jurang / tepi tinggi!
@@ -1167,6 +1560,21 @@ export class Locomotion {
       this.gp = baseGp;
     }
 
+    // Jaga irama kaki tetap sigap (`decelCadenceFloor >= 1.32–1.64 Hz`) saat mengerem/berhenti!
+    // Tanpa ini, saat kecepatan turun `f` anjlok ke `0.72 Hz` (ayunan 0.55s) sehingga badan mendahului kedua kaki ("kelihatan mau jatuh")!
+    const isBrakingToStop =
+      this.stopAnchor.active || (v > 0.08 && vdm < v - 0.14 && !this.isOmniPush);
+    if (isBrakingToStop) {
+      const decelFloorF = lerp(1.48, 1.68, smoothstep(0.9, 5.0, v));
+      const effF = Math.max(this.gp.f, decelFloorF);
+      const effBeta = Math.min(this.gp.beta, lerp(0.49, 0.44, smoothstep(1.2, 4.5, v)));
+      this.gp = {
+        f: effF,
+        beta: effBeta,
+        lam: vCadence / effF,
+      };
+    }
+
     for (const leg of this.legs) this.syncFree(leg);
 
     const turningInPlace =
@@ -1182,8 +1590,10 @@ export class Locomotion {
       this.flight = false;
       if (v > 0.08 || vdm > 0.1) this.startMoving();
     } else if (this.state === 'moving') {
-      // Tetap di 'moving' selama ada perintah gerak aktif (pivot langsung melangkah keluar, ZERO jeda berdiri rapat!)
-      if (v < 0.06 && vdm < 0.06) {
+      // Tetap di 'moving' selama ada perintah gerak aktif ATAU `anchorLeg` masih menyelesaikan ayunan mendarat ke titik berhenti!
+      const anchorStillSwinging =
+        this.stopAnchor.active && this.legs[this.stopAnchor.anchorLeg].mode === 'swing';
+      if (v < 0.06 && vdm < 0.06 && !anchorStillSwinging) {
         this.state = 'settling';
       }
     }
@@ -1217,9 +1627,9 @@ export class Locomotion {
     const localZ = (leg.planted.x - this.x) * sn + (leg.planted.z - this.z) * cs;
     const sideX = leg.side * localX;
     // Posisi idle manusia berdiri tegak lurus: kedua telapak sejajar rapi di bawah panggul sehingga LUTUT LURUS (~1°)!
-    const crossedOrWide = sideX < DIM.hipHalf * 0.78 || sideX > DIM.hipHalf * 1.28;
-    const tooStretchedZ = Math.abs(localZ) > 0.04;
-    const twistedYaw = Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.18;
+    const crossedOrWide = sideX < DIM.hipHalf * 0.72 || sideX > DIM.hipHalf * 1.34;
+    const tooStretchedZ = Math.abs(localZ) > 0.055;
+    const twistedYaw = Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.20;
     return crossedOrWide || tooStretchedZ || twistedYaw;
   }
 
@@ -1230,6 +1640,7 @@ export class Locomotion {
    * - Bila maju lurus, angkat kaki yang berada lebih di belakang.
    */
   private startMoving() {
+    this.clearStopAnchor();
     this.state = 'moving';
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
@@ -1376,16 +1787,61 @@ export class Locomotion {
           }
         }
 
-        if (leg.mode === 'stance' && ((q >= beta && !wrapped) || emergencyRelease)) this.liftOff(leg);
+        // Saat `stopAnchor` aktif:
+        //  (1) Bila `anchorLeg` masih menapak di belakang (`!anchorPlanted`) sementara kaki lain menapak, segera angkat untuk mendarat di titik akhir!
+        //  (2) Selama `!anchorPlanted`, kaki tumpu (`!isAnchor`) DILARANG terangkat oleh fase `q >= beta` agar tidak jalan di tempat!
+        //  (3) Begitu `anchorLeg` menapak (`anchorPlanted`), `anchorLeg` TERKUNCI di lantai (0x angkat ulang!), dan `closingLeg`
+        //      hanya melakukan SATU KALI ayunan penutup (`beginSettle`) lalu ikut TERKUNCI di lantai sampai benar-benar berhenti!
+        let holdPlantedAtStop = false;
+        if (this.stopAnchor.active && leg.mode === 'stance') {
+          const sa = this.stopAnchor;
+          const isAnchor = i === sa.anchorLeg;
+          if (isAnchor) {
+            if (!sa.anchorPlanted && other.mode === 'stance') {
+              emergencyRelease = true;
+            } else if (sa.anchorPlanted) {
+              holdPlantedAtStop = true;
+              emergencyRelease = false;
+            }
+          } else {
+            if (!sa.anchorPlanted) {
+              holdPlantedAtStop = true;
+              emergencyRelease = false;
+            } else if (other.mode === 'stance' && Math.hypot(sa.x - this.x, sa.z - this.z) < 0.42) {
+              const csA = Math.cos(sa.heading);
+              const snA = Math.sin(sa.heading);
+              const restX = sa.x + leg.side * DIM.hipHalf * csA;
+              const restZ = sa.z - leg.side * DIM.hipHalf * snA;
+              if (Math.hypot(leg.planted.x - restX, leg.planted.z - restZ) > 0.025) {
+                leg.lo.copy(leg.ankle);
+                leg.loYaw = leg.yaw;
+                leg.loPitch = leg.pitch;
+                this.beginSettle(leg);
+                if (leg.mode !== 'stance') airborne++;
+                leg.prevQ = leg.q;
+                continue;
+              } else {
+                holdPlantedAtStop = true;
+                emergencyRelease = false;
+              }
+            } else {
+              holdPlantedAtStop = true;
+              emergencyRelease = false;
+            }
+          }
+        }
+
+        if (leg.mode === 'stance' && !holdPlantedAtStop && ((q >= beta && !wrapped) || emergencyRelease)) this.liftOff(leg);
         // Akhiri swing HANYA saat fase q benar-benar membungkus 1.0 (wrapped), BUKAN saat beta membesar ketika mengerem sprint!
         if (leg.mode === 'swing' && wrapped) this.touchDown(leg);
         if (leg.mode === 'swing') {
           leg.pivotLift = 0;
           leg.s = clamp((q - leg.loBeta) / Math.max(0.08, 1 - leg.loBeta), 0, 1);
-          const maxPlanS = 0.72;
+          const maxPlanS = this.stopAnchor.active ? 0.88 : 0.72;
           if (leg.s < maxPlanS) {
-            const blend =
-              leg.s < 0.18
+            const blend = this.stopAnchor.active
+              ? Math.min(1, 24 * dt)
+              : leg.s < 0.18
                 ? Math.min(1, 24 * dt)
                 : Math.min(1, 16 * dt * (1 - smoothstep(0.42, 0.72, leg.s)));
             this.planLanding(leg, this.gp, blend, dt);
@@ -1478,6 +1934,16 @@ export class Locomotion {
     leg.ankle.set(baseAnkX + leg.touchOffsetX, baseAnkY + leg.touchOffsetY, baseAnkZ + leg.touchOffsetZ);
     leg.yaw = leg.landYaw;
     leg.pitch = leg.landPitch;
+    if (this.stopAnchor.active && leg === this.legs[this.stopAnchor.anchorLeg] && this.stopAnchor.anchorLocked) {
+      this.stopAnchor.anchorPlanted = true;
+      if (!this.stopAnchor.fromTarget) {
+        const csA = Math.cos(leg.plantedYaw);
+        const snA = Math.sin(leg.plantedYaw);
+        this.stopAnchor.x = leg.planted.x - leg.side * DIM.hipHalf * csA;
+        this.stopAnchor.z = leg.planted.z + leg.side * DIM.hipHalf * snA;
+        this.stopAnchor.heading = leg.plantedYaw;
+      }
+    }
   }
 
   /**
@@ -1598,8 +2064,11 @@ export class Locomotion {
       dz = moveDirZ;
 
       const alignToWant = wantYaw !== null ? Math.max(0.25, Math.cos(wrapAngle(wantYaw - predHeading))) : 1;
-      // Jangkauan dari kecepatan prediksi NYATA saat mendarat (bukan kecepatan perintah) → tidak overstride di awal lari
-      const anticipatedSpeed = vdm > 0.05 ? Math.min(lerp(endSpeed, vdm, 0.3), endSpeed + 0.5) : endSpeed * 0.35;
+      // Saat mengerem (`vdm < 0.05`), kaki penahan WAJIB menapak cukup jauh di DEPAN `predHip` (`>= 18–26 cm`) agar menangkap momentum badan dari depan!
+      const anticipatedSpeed =
+        vdm > 0.05
+          ? Math.min(lerp(endSpeed, vdm, 0.3), endSpeed + 0.5)
+          : Math.max(endSpeed * 0.92, Math.min(sp * 0.78, 1.9));
       const reachSpeed = anticipatedSpeed * alignToWant;
       const runBias = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, sp);
       // Pindai prediktif platform & bibir undakan sepanjang arah langkah `(moveDirX, moveDirZ)` hingga 2.0m ke depan!
@@ -1643,9 +2112,57 @@ export class Locomotion {
     const predHipZ = this.z + dispZ;
     let lx = predHipX + rlx;
     let lz = predHipZ + rlz;
-    const effBlend = blend >= 0.999 ? 1 : maxBrake > 0.2 ? Math.max(blend, Math.min(1, 18 * dt)) : blend;
+    const effBlend = blend >= 0.999 ? 1 : maxBrake > 0.2 || this.stopAnchor.active ? Math.max(blend, Math.min(1, 22 * dt)) : blend;
 
     const runCap = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, Math.max(sp, vdm));
+
+    // 2.0) SINKRONISASI DUA KAKI JAUH SEBELUM BERHENTI (`3.20 m` / 4–5 langkah sebelum target + `stopAnchor` akhir):
+    //      Mengukur sisa jarak pijakan nyata dari telapak tumpu (`stanceToTgt`) ke titik akhir lalu membaginya rata `stanceToTgt / N`,
+    //      sehingga langkah N=4 -> 3 -> 2 -> 1 terbagi presisi dan langkah terakhir mendarat 100% pas tanpa langkah jomplang!
+    if (this.stopAnchor.active) {
+      const sa = this.stopAnchor;
+      const csA = Math.cos(sa.heading);
+      const snA = Math.sin(sa.heading);
+      lx = sa.x + leg.side * DIM.hipHalf * csA;
+      lz = sa.z - leg.side * DIM.hipHalf * snA;
+      dx = snA;
+      dz = csA;
+      brakeHeelDig = 0;
+    } else if (
+      this.cmd.mode === 'target' &&
+      !this.cmd.hold &&
+      (!this.path || this.pathIdx >= this.path.length - 1) &&
+      sp < 4.8
+    ) {
+      const tdx = this.cmd.tx - this.x;
+      const tdz = this.cmd.tz - this.z;
+      const remTgt = Math.hypot(tdx, tdz);
+      if (remTgt > 0.22 && remTgt < 3.25) {
+        const tux = tdx / remTgt;
+        const tuz = tdz / remTgt;
+        const otherLeg = this.legs[leg === this.legs[0] ? 1 : 0];
+        if (otherLeg.mode === 'stance') {
+          const stanceToTgt = (this.cmd.tx - otherLeg.planted.x) * tux + (this.cmd.tz - otherLeg.planted.z) * tuz;
+          if (stanceToTgt > 0.25) {
+            const natStep = clamp(0.32 + 0.098 * Math.max(endSpeed, sp * 0.72), 0.36, 0.72);
+            const nSteps = Math.max(1, Math.round(stanceToTgt / natStep));
+            const idealFromStance = stanceToTgt / nSteps;
+            const curFromStance = (lx - otherLeg.planted.x) * tux + (lz - otherLeg.planted.z) * tuz;
+            const adj = clamp(idealFromStance - curFromStance, -0.18, 0.18);
+            lx += tux * adj;
+            lz += tuz * adj;
+          }
+        } else {
+          const curAlong = (lx - this.x) * tux + (lz - this.z) * tuz;
+          const baseStep = clamp(0.30 + 0.10 * Math.max(endSpeed, sp * 0.7), 0.34, 0.68);
+          const nStepsRem = Math.max(2, Math.round(remTgt / baseStep));
+          const idealAlong = remTgt / nStepsRem;
+          const adj = clamp(idealAlong - curAlong, -0.15, 0.15);
+          lx += tux * adj;
+          lz += tuz * adj;
+        }
+      }
+    }
 
     // 2a) PENARGETAN PIJAKAN PREDIKTIF 1–2 LANGKAH SEBELUM BIBIR PLATFORM (Visual Feed-Forward Footstep Planning):
     //     Menghindari langkah menciut mendadak tepat di depan bibir platform baik saat NAIK maupun TURUN!
@@ -1713,8 +2230,9 @@ export class Locomotion {
       lx = ecol.x;
       lz = ecol.z;
     }
+    const lyawTarget = this.stopAnchor.active ? this.stopAnchor.heading : predHeading;
     const lyaw =
-      effBlend >= 0.999 ? predHeading : wrapAngle(leg.landYaw + wrapAngle(predHeading - leg.landYaw) * effBlend);
+      effBlend >= 0.999 ? lyawTarget : wrapAngle(leg.landYaw + wrapAngle(lyawTarget - leg.landYaw) * effBlend);
     const cl = this.clampLanding(lx, lz, predHipX, predHipZ, lyaw);
     lx = cl.x;
     lz = cl.y;
@@ -1855,6 +2373,27 @@ export class Locomotion {
     leg.land.z = blZ;
     leg.landYaw = lyaw;
     landGroundY = this.tmpA.y - DIM.ankleH;
+
+    // Sinkronkan balik `(stopAnchor.x, stopAnchor.z)` dari target `lx, lz` (BUKAN `blX, blZ` yang baru separuh di-lerp!),
+    // sehingga titik berhenti tidak pernah tertarik mundur ke target lama dan tetap patuh terhadap snap anak tangga / dinding!
+    if (this.stopAnchor.active && leg === this.legs[this.stopAnchor.anchorLeg]) {
+      let syncX = lx;
+      let syncZ = lz;
+      if (!isSmoothLand) {
+        const snTarget = this.snapFootToSolidTread(syncX, syncZ, lyawTarget, predHipX, predHipZ, dx, dz);
+        syncX = snTarget.x;
+        syncZ = snTarget.y;
+      }
+      const clTarget = this.clampLanding(syncX, syncZ, predHipX, predHipZ, lyawTarget);
+      syncX = clTarget.x;
+      syncZ = clTarget.y;
+      const csY = Math.cos(lyawTarget);
+      const snY = Math.sin(lyawTarget);
+      this.stopAnchor.x = syncX - leg.side * DIM.hipHalf * csY;
+      this.stopAnchor.z = syncZ + leg.side * DIM.hipHalf * snY;
+      this.stopAnchor.heading = lyawTarget;
+      this.stopAnchor.anchorLocked = true;
+    }
     totalDropToLand = refUpperY - landGroundY;
     actualStepDrop = isSmoothLand ? 0 : leg.loGroundY - landGroundY;
 
@@ -2123,9 +2662,16 @@ export class Locomotion {
     const runRollDelay = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, sp);
     // Saat lari (mocap), tahan telapak RATA di lantai selama mid-stance agar lutut meredam alami (~32°),
     // lalu angkat tumit (heel-off) di paruh kedua stance (`q > 0.44 * beta`) untuk dorongan lurus (~13°)!
-    const geomRoll =
-      smoothstep(lerp(0.06, 0.16, runRollDelay), 0.38, trailDist) * smoothstep(0.06, 0.55, sp);
-    const phaseRoll = smoothstep(beta * lerp(0.58, 0.46, runRollDelay), beta, q) * smoothstep(0.08, 0.7, sp);
+    // Saat kaki sudah terkunci di titik berhenti (`stopAnchor.anchorPlanted`), telapak WAJIB menapak rata stabil (JANGAN jinjit `phaseRoll`
+    // yang mengangkat tumit +3.7cm dan menyentak kedua lutut menekuk kaku 35° tepat saat kaki kedua mendarat!).
+    const stopPlantedHold = this.stopAnchor.active && this.stopAnchor.anchorPlanted;
+    const geomRoll = stopPlantedHold
+      ? 0
+      : smoothstep(lerp(0.06, 0.16, runRollDelay), 0.38, trailDist) * smoothstep(0.06, 0.55, sp);
+    const walkTrailGate = lerp(smoothstep(-0.01, 0.14, trailDist), 1.0, runRollDelay);
+    const phaseRoll = stopPlantedHold
+      ? 0
+      : smoothstep(beta * lerp(0.58, 0.46, runRollDelay), beta, q) * smoothstep(0.08, 0.7, sp) * walkTrailGate;
     const m = Math.max(geomRoll, phaseRoll);
     let pushMax = lerp(0.62, 0.68, runRollDelay);
     const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
@@ -2232,35 +2778,68 @@ export class Locomotion {
     leg.mode = 'settle';
     leg.settleT = 0;
     leg.landOverAbyss = false;
-    leg.loGroundY = leg.lo.y - DIM.ankleH;
+    // Gunakan tinggi TANAH aktual di titik lepas (BUKAN `leg.lo.y - ankleH` yang naik +9cm saat tumit jalan terangkat,
+    // yang sebelumnya dikira turun anak tangga 9cm lalu memicu hentakan `stepDownLandingDip` kaku di kaki kedua!).
+    leg.loGroundY = this.terrain.heightAt(leg.lo.x, leg.lo.z, this.groundS.value);
     const r = new THREE.Vector3();
-    this.restAnkle(leg, r);
-    const cr = this.clampLanding(r.x, r.z, this.x, this.z, this.heading);
+    let targetYaw = this.heading;
+    let refX = this.x;
+    let refZ = this.z;
+    if (this.stopAnchor.active) {
+      targetYaw = this.stopAnchor.heading;
+      refX = this.stopAnchor.x;
+      refZ = this.stopAnchor.z;
+      const csA = Math.cos(targetYaw);
+      const snA = Math.sin(targetYaw);
+      r.set(refX + leg.side * DIM.hipHalf * csA, 0, refZ - leg.side * DIM.hipHalf * snA);
+    } else {
+      this.restAnkle(leg, r);
+    }
+    const cr = this.clampLanding(r.x, r.z, refX, refZ, targetYaw);
     r.x = cr.x;
     r.z = cr.y;
+    const isSmoothSettle = this.terrain.probeSurface(r.x, r.z, Math.max(this.groundS.value, this.terrain.refY)).isSmooth;
+    if (!isSmoothSettle) {
+      const snS = this.snapFootToSolidTread(r.x, r.z, targetYaw, refX, refZ, Math.sin(targetYaw), Math.cos(targetYaw));
+      r.x = snS.x;
+      r.z = snS.y;
+    }
     leg.land.x = r.x;
     leg.land.z = r.z;
     leg.relLo.x = leg.lo.x - this.x;
     leg.relLo.z = leg.lo.z - this.z;
     leg.relLand.x = r.x - this.x;
     leg.relLand.z = r.z - this.z;
-    leg.landYaw = this.heading;
-    this.placeFoot(r.x, r.z, this.heading, this.tmpA);
+    leg.landYaw = targetYaw;
+    this.placeFoot(r.x, r.z, targetYaw, this.tmpA);
     leg.land.y = this.tmpA.y;
-    leg.landPitch = this.tmpA.pitch;
+    const settleSpan = Math.hypot(r.x - leg.lo.x, r.z - leg.lo.z);
+    // Beri sentuhan tumit alami lembut (`+0.09 rad`) saat kaki kedua menutup dari jarak langkah wajar agar pendaratan luwes (tidak menapak rata kaku!)
+    const gentleHeelTouch = 0.09 * smoothstep(0.18, 0.52, settleSpan);
+    leg.landPitch = clamp(this.tmpA.pitch + gentleHeelTouch, -0.25, 0.28);
     leg.s = 0;
-    this.planArc(leg, 0.022, Math.sin(this.heading), Math.cos(this.heading));
+    this.planArc(leg, clamp(settleSpan * 0.125, 0.006, 0.056), Math.sin(targetYaw), Math.cos(targetYaw));
   }
   private advanceSettle(leg: Leg, dt: number) {
     leg.settleT += dt;
-    const stepSpan = Math.hypot(leg.relLo.x - leg.relLand.x, leg.relLo.z - leg.relLand.z);
-    const settleDur = clamp(0.15 + 0.24 * stepSpan, 0.15, 0.24);
+    // Perbarui `relLo` & `relLand` relatif panggul terkini agar ayunan kaki penutup 100% murni di ruang dunia menuju titik berhenti!
+    leg.relLo.x = leg.lo.x - this.x;
+    leg.relLo.z = leg.lo.z - this.z;
+    leg.relLand.x = leg.land.x - this.x;
+    leg.relLand.z = leg.land.z - this.z;
+    const stepSpan = Math.hypot(leg.land.x - leg.lo.x, leg.land.z - leg.lo.z);
+    const settleDur = clamp(0.16 + 0.25 * stepSpan, 0.16, 0.33);
     leg.s = clamp(leg.settleT / settleDur, 0, 1);
     this.evalSwing(leg, dt);
     if (leg.s >= 1) this.touchDown(leg);
   }
   private runSettle(dt: number) {
     const [a, b] = this.legs;
+    // Begitu badan sudah berhenti (`runSettle` dengan speed < 0.04) dan tidak ada kaki yang sedang menyelesaikan ayunan `stopAnchor`,
+    // lepas `stopAnchor` agar acuan `beginSettle` dan `needsRest` 100% identik (`this.x, this.z`) -> ZERO loop jalan di tempat!
+    if (this.stopAnchor.active && this.speed < 0.04 && a.mode !== 'settle' && b.mode !== 'settle') {
+      this.clearStopAnchor();
+    }
     for (const leg of this.legs) {
       if (this.isFree(leg)) continue;
       if (leg.mode === 'swing') {
@@ -2293,6 +2872,7 @@ export class Locomotion {
     }
     if (this.state === 'settling' && this.legs.every((l) => this.isFree(l) || (l.mode === 'stance' && !this.needsRest(l)))) {
       this.state = 'idle';
+      this.clearStopAnchor();
     }
   }
 
@@ -2306,7 +2886,7 @@ export class Locomotion {
     let y = leg.planted.y - DIM.ankleH;
     const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
     if (leg.mode === 'stance') {
-      if (this.state === 'moving') {
+      if (this.state === 'moving' && !(this.stopAnchor.active && this.stopAnchor.anchorPlanted)) {
         const snH = Math.sin(this.heading);
         const csH = Math.cos(this.heading);
         const localZ = (leg.planted.x - this.x) * snH + (leg.planted.z - this.z) * csH;
@@ -2415,7 +2995,11 @@ export class Locomotion {
     const stepDownSquat = this.stepDownSquatS;
     const stepDownGate = clamp(Math.max(activeStepSlope, stepDownSquat / 0.055), 0, 1);
     const brakeCrouch = 0.038 * this.brakeIntensity;
-    const moveF = this.state === 'moving' ? smoothstep(0.04, 0.35, v) : 0;
+    // Redam halus osilasi `bob` & `walkLoadingYield` begitu kaki jangkar berhenti sudah tertanam (`anchorPlanted`),
+    // sehingga panggul TIDAK mengayun turun-naik menyentak lutut kedua saat kaki penutup mendarat!
+    const stopCalm =
+      this.stopAnchor.active && this.stopAnchor.anchorPlanted ? smoothstep(1.05, 0.22, v) : 0;
+    const moveF = (this.state === 'moving' ? smoothstep(0.04, 0.35, v) : 0) * (1 - stopCalm);
     // Saat idle (`moveF === 0`), `naturalHipDrop = 0` sehingga `h0 === DIM.L` penuh (LUTUT LURUS ~1°)!
     // Saat lari (`runFactor`), panggul sedikit merendah atletis (~3.0 cm) agar mid-stance menyerap ~32° persis video mocap lari!
     const naturalHipDrop = (0.002 * smoothstep(0.1, vW, v) + 0.03 * runFactor) * moveF + walkLoadingYield * moveF;
@@ -2510,6 +3094,8 @@ export class Locomotion {
     this.turnRateS.reset(0);
     this.prevVelYaw = null;
     this.reversalActive = false;
+    this.stopAnchor.active = false;
+    this.stopAnchor.anchorLocked = false;
     this.brakeIntensity = 0;
     this.steppedOffLedge = false;
     this.lastWallHitSpeed = 0;
