@@ -259,10 +259,64 @@ export class Locomotion {
     anchorPlanted: false,
   };
 
-  private clearStopAnchor() {
+  private clearStopAnchor(resyncIfMoving = false) {
+    const wasActive = this.stopAnchor.active;
     this.stopAnchor.active = false;
     this.stopAnchor.anchorLocked = false;
     this.stopAnchor.anchorPlanted = false;
+    if (wasActive && resyncIfMoving && this.state === 'moving') {
+      this.resyncMovingFromStop();
+    }
+  }
+
+  /**
+   * Sinkronkan ulang fase siklik `psi` secara mulus C⁰ ketika pemain kembali menekan tombol jalan/lari
+   * tepat di tengah proses berhenti (`stopAnchor`), mencegah `q` basi (`0.95`) yang memicu blink kaki ke depan!
+   */
+  private resyncMovingFromStop() {
+    const [l0, l1] = this.legs;
+    let airIdx: 0 | 1 | null = null;
+    if (l0.mode !== 'stance' && l1.mode === 'stance') airIdx = 0;
+    else if (l1.mode !== 'stance' && l0.mode === 'stance') airIdx = 1;
+    else if (l0.mode !== 'stance' && l1.mode !== 'stance') {
+      // Bila keduanya sempat melayang, daratkan yang paling dekat lantai agar 1 kaki menumpu kokoh!
+      const dropIdx: 0 | 1 = l0.ankle.y <= l1.ankle.y ? 0 : 1;
+      const dLeg = this.legs[dropIdx];
+      dLeg.land.x = dLeg.ankle.x;
+      dLeg.land.z = dLeg.ankle.z;
+      dLeg.landYaw = dLeg.yaw;
+      this.placeFoot(dLeg.land.x, dLeg.land.z, dLeg.landYaw, this.tmpA);
+      dLeg.land.y = this.tmpA.y;
+      dLeg.landPitch = this.tmpA.pitch;
+      this.touchDown(dLeg);
+      airIdx = (1 - dropIdx) as 0 | 1;
+    }
+
+    if (airIdx !== null) {
+      const airLeg = this.legs[airIdx];
+      // PENTING: JANGAN PERNAH me-reset `airLeg.s` kembali ke `0` saat kaki sedang di udara (itu bikin kaki melayang terus seperti slow-mo saat spam W!).
+      // Pertahankan progres `curS` apa adanya agar kaki terus maju mulus sampai mendarat sesuai jadwal (~0.10–0.20s),
+      // dan biarkan `runSchedule` mem-blend `relLand` secara halus (`blend = 16*dt`, ZERO lonjakan 1-tick & ZERO melayang!).
+      const curS = clamp(airLeg.s, 0.02, 0.96);
+      if (airLeg.mode === 'settle') {
+        airLeg.relLo.x = airLeg.lo.x - this.x;
+        airLeg.relLo.z = airLeg.lo.z - this.z;
+        airLeg.relLand.x = airLeg.land.x - this.x;
+        airLeg.relLand.z = airLeg.land.z - this.z;
+        airLeg.mode = 'swing';
+        airLeg.pivotLift = 0;
+      }
+      const baseBeta = clamp(Math.max(this.gp.beta, 0.52), 0.44, 0.62);
+      airLeg.loBeta = baseBeta;
+      airLeg.s = curS;
+      const targetQ = lerp(baseBeta, 0.998, curS);
+      this.psi = frac(targetQ - airLeg.off);
+      for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+      this.nextLead = 1 - airIdx;
+    } else {
+      // Kedua kaki sedang `stance` (tertahan `holdPlantedAtStop`): mulai langkah baru dari kaki belakang dengan `s = 0` bersih!
+      this.startMoving();
+    }
   }
 
   /* perintah */
@@ -332,20 +386,17 @@ export class Locomotion {
     if (m < 1e-6) {
       this.cmd = { mode: 'none' };
     } else {
-      this.clearStopAnchor();
       const k = Math.min(m, GAIT.maxSpeed) / m;
       this.cmd = { mode: 'vel', vx: vx * k, vz: vz * k };
+      this.clearStopAnchor(true);
     }
   }
   /** y = level lantai tujuan (mis. dari klik lantai 2); tidak diisi = lantai yang sama / tanah. */
   moveTo(x: number, z: number, speed: number, hold = false, y?: number) {
-    if (
+    const cancelPrevStop =
       !this.stopAnchor.active ||
       !this.stopAnchor.fromTarget ||
-      Math.hypot(x - this.stopAnchor.origTx, z - this.stopAnchor.origTz) > 0.04
-    ) {
-      this.clearStopAnchor();
-    }
+      Math.hypot(x - this.stopAnchor.origTx, z - this.stopAnchor.origTz) > 0.04;
     // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
     if (this.terrain.solids.length) {
       const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp, y ?? this.groundS.value);
@@ -364,6 +415,9 @@ export class Locomotion {
       }
     }
     this.cmd = { mode: 'target', tx: x, tz: z, speed: clamp(speed, 0.05, GAIT.maxSpeed), hold };
+    if (cancelPrevStop) {
+      this.clearStopAnchor(true);
+    }
   }
   stopCommand() {
     this.cmd = { mode: 'none' };
@@ -1433,11 +1487,17 @@ export class Locomotion {
     } else if (canMoveTo(nx, this.z)) {
       this.x = nx;
       this.vz = 0;
+      if (this.stopAnchor.active) this.stopAnchor.z = this.z;
     } else if (canMoveTo(this.x, nz)) {
       this.z = nz;
       this.vx = 0;
+      if (this.stopAnchor.active) this.stopAnchor.x = this.x;
     } else {
       this.vx = this.vz = 0;
+      if (this.stopAnchor.active) {
+        this.stopAnchor.x = this.x;
+        this.stopAnchor.z = this.z;
+      }
     }
 
     // 1) Sisi vertikal platform tinggi & tanjakan (> refY + maxClimb): dorong silinder badan/kepala agar TIDAK nembus dinding blok!
@@ -1640,8 +1700,47 @@ export class Locomotion {
    * - Bila maju lurus, angkat kaki yang berada lebih di belakang.
    */
   private startMoving() {
-    this.clearStopAnchor();
+    this.clearStopAnchor(false);
     this.state = 'moving';
+    // Bila salah satu kaki sudah di udara (`settle` / `swing`) saat pemain menekan W lagi,
+    // PERTAHANKAN progres `s` kaki tersebut (JANGAN reset ke 0 agar tidak melayang slow-mo!) sampai ia menapak alami!
+    const [a0, a1] = this.legs;
+    if (a0.mode !== 'stance' && a1.mode === 'stance' && !this.isFree(a0)) {
+      const curS = clamp(a0.s, 0.02, 0.96);
+      const startBeta = Math.max(this.gp.beta, 0.54);
+      if (a0.mode === 'settle') {
+        a0.relLo.x = a0.lo.x - this.x;
+        a0.relLo.z = a0.lo.z - this.z;
+        a0.relLand.x = a0.land.x - this.x;
+        a0.relLand.z = a0.land.z - this.z;
+      }
+      a0.mode = 'swing';
+      a0.pivotLift = 0;
+      a0.loBeta = startBeta;
+      a0.s = curS;
+      this.psi = frac(lerp(startBeta, 0.998, curS) - a0.off);
+      for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+      this.nextLead = 1;
+      return;
+    }
+    if (a1.mode !== 'stance' && a0.mode === 'stance' && !this.isFree(a1)) {
+      const curS = clamp(a1.s, 0.02, 0.96);
+      const startBeta = Math.max(this.gp.beta, 0.54);
+      if (a1.mode === 'settle') {
+        a1.relLo.x = a1.lo.x - this.x;
+        a1.relLo.z = a1.lo.z - this.z;
+        a1.relLand.x = a1.land.x - this.x;
+        a1.relLand.z = a1.land.z - this.z;
+      }
+      a1.mode = 'swing';
+      a1.pivotLift = 0;
+      a1.loBeta = startBeta;
+      a1.s = curS;
+      this.psi = frac(lerp(startBeta, 0.998, curS) - a1.off);
+      for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+      this.nextLead = 0;
+      return;
+    }
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
     const vdm = Math.hypot(this.vdx, this.vdz);
@@ -1690,11 +1789,14 @@ export class Locomotion {
     this.psi = frac(startBeta + 0.002 - leadLeg.off);
     for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
 
-    if (!this.isFree(suppLeg) && suppLeg.mode === 'swing') {
-      suppLeg.lo.copy(suppLeg.ankle);
-      suppLeg.loYaw = suppLeg.yaw;
-      suppLeg.loPitch = suppLeg.pitch;
-      this.beginSettle(suppLeg);
+    if (!this.isFree(suppLeg) && (suppLeg.mode === 'swing' || suppLeg.mode === 'settle')) {
+      suppLeg.land.x = suppLeg.ankle.x;
+      suppLeg.land.z = suppLeg.ankle.z;
+      suppLeg.landYaw = suppLeg.yaw;
+      this.placeFoot(suppLeg.land.x, suppLeg.land.z, suppLeg.landYaw, this.tmpA);
+      suppLeg.land.y = this.tmpA.y;
+      suppLeg.landPitch = this.tmpA.pitch;
+      this.touchDown(suppLeg);
     }
     if (!this.isFree(leadLeg)) {
       this.liftOff(leadLeg);
@@ -1796,7 +1898,10 @@ export class Locomotion {
         if (this.stopAnchor.active && leg.mode === 'stance') {
           const sa = this.stopAnchor;
           const isAnchor = i === sa.anchorLeg;
-          if (isAnchor) {
+          const stretchDist = Math.hypot(leg.ankle.x - this.x, leg.ankle.z - this.z);
+          if (stretchDist > 0.52 && other.mode === 'stance') {
+            emergencyRelease = true;
+          } else if (isAnchor) {
             if (!sa.anchorPlanted && other.mode === 'stance') {
               emergencyRelease = true;
             } else if (sa.anchorPlanted) {
@@ -1831,19 +1936,26 @@ export class Locomotion {
           }
         }
 
-        if (leg.mode === 'stance' && !holdPlantedAtStop && ((q >= beta && !wrapped) || emergencyRelease)) this.liftOff(leg);
+        if (leg.mode === 'stance' && !holdPlantedAtStop && ((q >= beta && !wrapped) || emergencyRelease)) {
+          this.liftOff(leg);
+          q = leg.q;
+        }
         // Akhiri swing HANYA saat fase q benar-benar membungkus 1.0 (wrapped), BUKAN saat beta membesar ketika mengerem sprint!
         if (leg.mode === 'swing' && wrapped) this.touchDown(leg);
         if (leg.mode === 'swing') {
           leg.pivotLift = 0;
           leg.s = clamp((q - leg.loBeta) / Math.max(0.08, 1 - leg.loBeta), 0, 1);
-          const maxPlanS = this.stopAnchor.active ? 0.88 : 0.72;
+          const releasingNow = Math.hypot(this.vdx, this.vdz) < 0.05 && this.speed > 0.25;
+          const maxPlanS = this.stopAnchor.active || releasingNow ? 0.88 : 0.72;
           if (leg.s < maxPlanS) {
-            const blend = this.stopAnchor.active
-              ? Math.min(1, 24 * dt)
-              : leg.s < 0.18
+            const blend =
+              this.stopAnchor.active
                 ? Math.min(1, 24 * dt)
-                : Math.min(1, 16 * dt * (1 - smoothstep(0.42, 0.72, leg.s)));
+                : releasingNow
+                  ? Math.min(1, 16 * dt)
+                  : leg.s < 0.18
+                    ? Math.min(1, 24 * dt)
+                    : Math.min(1, 16 * dt * (1 - smoothstep(0.42, 0.72, leg.s)));
             this.planLanding(leg, this.gp, blend, dt);
           }
           this.evalSwing(leg, dt);
@@ -1860,10 +1972,21 @@ export class Locomotion {
   }
 
   private liftOff(leg: Leg) {
+    const other = this.legs[leg === this.legs[0] ? 1 : 0];
+    // HANYA bila `q` basi melewati `0.72` akibat tertahan `holdPlantedAtStop`, kembalikan ke `beta` agar tidak blink 50ms!
+    // Pada jalan & lari normal (`beta = 0.31..0.61`), cabang ini TIDAK PERNAH aktif (100% murni!).
+    if (leg.q > 0.72 && other.mode === 'stance') {
+      const safeLoQ = clamp(Math.max(this.gp.beta, 0.52), 0.44, 0.62);
+      this.psi = frac(safeLoQ - leg.off);
+      leg.q = safeLoQ;
+      leg.prevQ = safeLoQ;
+      other.q = frac(this.psi + other.off);
+      other.prevQ = other.q;
+    }
     leg.mode = 'swing';
     leg.pivotLift = 0;
     leg.landOverAbyss = false;
-    leg.loBeta = Math.min(leg.q, 0.92);
+    leg.loBeta = Math.min(leg.q, 0.88);
     leg.lo.copy(leg.ankle);
     // Simpan tinggi TANAH pijakan asal (sebelum tumit terangkat `evalStance`!) agar jalan/lari di tanah datar tahu `groundDrop === 0`!
     leg.loGroundY = leg.planted.y - DIM.ankleH;
@@ -2365,8 +2488,17 @@ export class Locomotion {
       this.placeFoot(blX, blZ, lyaw, this.tmpA);
     }
 
-    const candRelX = blX - predHipX;
-    const candRelZ = blZ - predHipZ;
+    let candRelX = blX - predHipX;
+    let candRelZ = blZ - predHipZ;
+    const candRelMag = Math.hypot(candRelX, candRelZ);
+    // Pastikan hasil blend dunia `(blX, blZ)` TIDAK PERNAH melebihi jangkauan anatomi panggul (`maxHipRad`) ketika pemain mendadak lepas tombol di tengah ayunan!
+    if (candRelMag > maxHipRad) {
+      candRelX *= maxHipRad / candRelMag;
+      candRelZ *= maxHipRad / candRelMag;
+      blX = predHipX + candRelX;
+      blZ = predHipZ + candRelZ;
+      this.placeFoot(blX, blZ, lyaw, this.tmpA);
+    }
     leg.relLand.x = effBlend >= 0.999 ? candRelX : lerp(leg.relLand.x, candRelX, Math.min(1, effBlend * 1.35));
     leg.relLand.z = effBlend >= 0.999 ? candRelZ : lerp(leg.relLand.z, candRelZ, Math.min(1, effBlend * 1.35));
     leg.land.x = blX;
@@ -2509,6 +2641,25 @@ export class Locomotion {
       const corrLx = lerp(lx, safeLx, blendMid);
       px = this.x + corrLx * cs + lz * sn;
       pz = this.z - corrLx * sn + lz * cs;
+    }
+
+    // HANYA saat semua tombol gerak dilepas (`vdm < 0.05`) di ujung akhir ayunan (`s > 0.84`), jaga jarak `leg.land` terhadap `predEndHip`
+    // agar tidak menjorok +53cm saat spam tap; selama jalan/lari aktif (`vdm >= 0.05`), 100.00% TIDAK DISENTUH!
+    if (leg.mode === 'swing' && s > 0.84 && Math.hypot(this.vdx, this.vdz) < 0.05 && groundStepDiff < 0.045) {
+      const tRem = ((1 - s) * (1 - Math.min(0.62, this.gp.beta))) / Math.max(0.8, this.gp.f);
+      const predEndX = this.x + this.vx * tRem * 0.65;
+      const predEndZ = this.z + this.vz * tRem * 0.65;
+      const liveMaxReach = lerp(0.37, 0.44, runRun);
+      const ldx = leg.land.x - predEndX;
+      const ldz = leg.land.z - predEndZ;
+      const ldm = Math.hypot(ldx, ldz);
+      if (ldm > liveMaxReach) {
+        const pull = Math.min(1, 20 * dt);
+        leg.land.x = lerp(leg.land.x, predEndX + (ldx / ldm) * liveMaxReach, pull);
+        leg.land.z = lerp(leg.land.z, predEndZ + (ldz / ldm) * liveMaxReach, pull);
+        this.placeFoot(leg.land.x, leg.land.z, leg.landYaw, this.tmpA);
+        leg.land.y = this.tmpA.y;
+      }
     }
 
     // Konvergensi eksak di ujung lepas (s=0 -> lo) dan ujung darat (s=1 -> land, 0.0 mm slip!)
@@ -2774,9 +2925,8 @@ export class Locomotion {
     return this.clampTmp.set(bx + (lx - bx) * t, bz + (lz - bz) * t);
   }
 
-  private beginSettle(leg: Leg) {
+  private beginSettle(leg: Leg, preserveProgress = 0) {
     leg.mode = 'settle';
-    leg.settleT = 0;
     leg.landOverAbyss = false;
     // Gunakan tinggi TANAH aktual di titik lepas (BUKAN `leg.lo.y - ankleH` yang naik +9cm saat tumit jalan terangkat,
     // yang sebelumnya dikira turun anak tangga 9cm lalu memicu hentakan `stepDownLandingDip` kaku di kaki kedua!).
@@ -2785,10 +2935,17 @@ export class Locomotion {
     let targetYaw = this.heading;
     let refX = this.x;
     let refZ = this.z;
-    if (this.stopAnchor.active) {
+    if (this.stopAnchor.active && this.speed > 0.05) {
       targetYaw = this.stopAnchor.heading;
-      refX = this.stopAnchor.x;
-      refZ = this.stopAnchor.z;
+      let dxRef = this.stopAnchor.x - this.x;
+      let dzRef = this.stopAnchor.z - this.z;
+      const dRef = Math.hypot(dxRef, dzRef);
+      if (dRef > 0.28) {
+        dxRef *= 0.28 / dRef;
+        dzRef *= 0.28 / dRef;
+      }
+      refX = this.x + dxRef;
+      refZ = this.z + dzRef;
       const csA = Math.cos(targetYaw);
       const snA = Math.sin(targetYaw);
       r.set(refX + leg.side * DIM.hipHalf * csA, 0, refZ - leg.side * DIM.hipHalf * snA);
@@ -2817,7 +2974,10 @@ export class Locomotion {
     // Beri sentuhan tumit alami lembut (`+0.09 rad`) saat kaki kedua menutup dari jarak langkah wajar agar pendaratan luwes (tidak menapak rata kaku!)
     const gentleHeelTouch = 0.09 * smoothstep(0.18, 0.52, settleSpan);
     leg.landPitch = clamp(this.tmpA.pitch + gentleHeelTouch, -0.25, 0.28);
-    leg.s = 0;
+    const initS = clamp(preserveProgress, 0, 0.85);
+    const initDur = clamp(0.16 + 0.25 * settleSpan, 0.16, 0.33);
+    leg.settleT = initS * initDur;
+    leg.s = initS;
     this.planArc(leg, clamp(settleSpan * 0.125, 0.006, 0.056), Math.sin(targetYaw), Math.cos(targetYaw));
   }
   private advanceSettle(leg: Leg, dt: number) {
@@ -2843,10 +3003,13 @@ export class Locomotion {
     for (const leg of this.legs) {
       if (this.isFree(leg)) continue;
       if (leg.mode === 'swing') {
-        leg.lo.copy(leg.ankle);
-        leg.loYaw = leg.yaw;
-        leg.loPitch = leg.pitch;
-        this.beginSettle(leg);
+        const keepS = leg.s;
+        if (keepS < 0.05) {
+          leg.lo.copy(leg.ankle);
+          leg.loYaw = leg.yaw;
+          leg.loPitch = leg.pitch;
+        }
+        this.beginSettle(leg, keepS);
       }
     }
     const anySettling = a.mode === 'settle' || b.mode === 'settle';
