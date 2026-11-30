@@ -102,6 +102,22 @@ export interface Settings {
   projection: Projection;
 }
 
+export interface PlaytestInputLogEntry {
+  id: number;
+  relSec: number;
+  clock: string;
+  action: 'DOWN' | 'UP';
+  keyLabel: string;
+  holdMs: number | null;
+  heldNow: string[];
+  speed: number;
+  headingDeg: number;
+  bankDeg: number;
+  turnRateDeg: number;
+}
+
+const MAX_INPUT_LOGS = 60;
+
 export interface Telemetry {
   fps: number;
   speed: number;
@@ -226,6 +242,12 @@ export class Engine {
   private last = 0;
   private raf = 0;
   private keys = new Set<string>();
+  private keyDownPerf = new Map<string, number>();
+  inputLogEnabled = false;
+  inputLogs: PlaytestInputLogEntry[] = [];
+  private inputLogStartPerf = 0;
+  private inputLogSeq = 1;
+  private inputLogListeners = new Set<() => void>();
   private manualMove = false;
   private ray = new THREE.Raycaster();
   private ndc = new THREE.Vector2();
@@ -858,6 +880,100 @@ export class Engine {
     this.cam.aspect = w / h;
   }
 
+  subscribeInputLog(cb: () => void): () => void {
+    this.inputLogListeners.add(cb);
+    return () => this.inputLogListeners.delete(cb);
+  }
+
+  private emitInputLog() {
+    for (const cb of this.inputLogListeners) cb();
+  }
+
+  setInputLogEnabled(enabled: boolean) {
+    if (this.inputLogEnabled === enabled) return;
+    this.inputLogEnabled = enabled;
+    if (enabled) {
+      this.inputLogs = [];
+      this.inputLogStartPerf = performance.now();
+      this.keyDownPerf.clear();
+      const nowPerf = performance.now();
+      for (const k of this.keys) this.keyDownPerf.set(k, nowPerf);
+    }
+    this.emitInputLog();
+  }
+
+  clearInputLogs() {
+    this.inputLogs = [];
+    this.inputLogStartPerf = performance.now();
+    this.emitInputLog();
+  }
+
+  getHeldKeyLabels(): string[] {
+    const order: Array<[string, string]> = [
+      ['shift', 'Shift'],
+      ['w', 'W'],
+      ['a', 'A'],
+      ['s', 'S'],
+      ['d', 'D'],
+      ['space', 'Space'],
+    ];
+    const out: string[] = [];
+    for (const [raw, label] of order) {
+      if (this.keys.has(raw)) out.push(label);
+    }
+    return out;
+  }
+
+  formatInputLogsText(): string {
+    if (this.inputLogs.length === 0) return '(Belum ada rekaman input)';
+    return this.inputLogs
+      .map((e) => {
+        const holdStr = e.action === 'UP' && e.holdMs !== null ? ` (${e.holdMs}ms)` : '';
+        const heldStr = e.heldNow.length ? `[${e.heldNow.join('+')}]` : '[-]';
+        return `[+${e.relSec.toFixed(3)}s | ${e.clock}] ${e.action.padEnd(4)} ${e.keyLabel.padEnd(5)}${holdStr.padEnd(9)} held=${heldStr.padEnd(13)} spd=${e.speed.toFixed(2)} head=${e.headingDeg.toFixed(0)}° bank=${e.bankDeg >= 0 ? '+' : ''}${e.bankDeg.toFixed(1)}° turn=${e.turnRateDeg >= 0 ? '+' : ''}${e.turnRateDeg.toFixed(0)}°/s`;
+      })
+      .join('\n');
+  }
+
+  private recordKeyEvent(action: 'DOWN' | 'UP', normKey: string, keyLabel: string) {
+    if (!this.inputLogEnabled || this.timeline?.drivesActor()) return;
+    const nowPerf = performance.now();
+    let holdMs: number | null = null;
+    if (action === 'DOWN') {
+      this.keyDownPerf.set(normKey, nowPerf);
+    } else {
+      const t0 = this.keyDownPerf.get(normKey);
+      if (t0 !== undefined) {
+        holdMs = Math.max(0, Math.round(nowPerf - t0));
+        this.keyDownPerf.delete(normKey);
+      }
+    }
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    const ms = String(d.getMilliseconds()).padStart(3, '0');
+    const r2d = 180 / Math.PI;
+    const entry: PlaytestInputLogEntry = {
+      id: this.inputLogSeq++,
+      relSec: Math.max(0, (nowPerf - this.inputLogStartPerf) / 1000),
+      clock: `${hh}:${mm}:${ss}.${ms}`,
+      action,
+      keyLabel,
+      holdMs,
+      heldNow: this.getHeldKeyLabels(),
+      speed: this.loco.speed,
+      headingDeg: this.loco.heading * r2d,
+      bankDeg: this.rig.pose.torsoRoll * r2d,
+      turnRateDeg: this.loco.turnRateS.value * r2d,
+    };
+    this.inputLogs.push(entry);
+    if (this.inputLogs.length > MAX_INPUT_LOGS) {
+      this.inputLogs.splice(0, this.inputLogs.length - MAX_INPUT_LOGS);
+    }
+    this.emitInputLog();
+  }
+
   /* ───────── input: WASD + GTA Mouse-Look (Pointer Lock / Esc) + Tanpa Panning di Semua Mode ───────── */
   private bindInput() {
     const el = this.renderer.domElement;
@@ -865,6 +981,17 @@ export class Engine {
       if (document.pointerLockElement !== el) {
         this.mouseLookFallback = false;
       }
+    };
+    const mapPlayKey = (e: KeyboardEvent, onForm: boolean): { norm: string; label: string } | null => {
+      const k = e.key.toLowerCase();
+      if (e.key === 'Shift') return { norm: 'shift', label: 'Shift' };
+      if (k === ' ') return { norm: 'space', label: 'Space' };
+      if (k.length === 1 && 'wasd'.includes(k)) return { norm: k, label: k.toUpperCase() };
+      if (!onForm && k === 'arrowup') return { norm: 'w', label: 'W(↑)' };
+      if (!onForm && k === 'arrowdown') return { norm: 's', label: 'S(↓)' };
+      if (!onForm && k === 'arrowleft') return { norm: 'a', label: 'A(←)' };
+      if (!onForm && k === 'arrowright') return { norm: 'd', label: 'D(→)' };
+      return null;
     };
     const kd = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -878,9 +1005,19 @@ export class Engine {
       if (typing) return;
       const onForm = tag === 'INPUT';
       const k = e.key.toLowerCase();
+      // Shortcut Playtest `F8`: langsung toggle aktif/matikan Input Logger tanpa perlu lepas Pointer Lock!
+      if (e.key === 'F8' && !e.repeat && !this.timeline?.drivesActor()) {
+        e.preventDefault();
+        this.setInputLogEnabled(!this.inputLogEnabled);
+        return;
+      }
+      const mapped = mapPlayKey(e, onForm);
+      const wasDown = mapped ? this.keys.has(mapped.norm) : false;
+
       if (e.key === 'Shift') this.keys.add('shift');
       if (this.cam.follow && k === ' ') {
         e.preventDefault();
+        this.keys.add('space');
         if (!e.repeat && !this.timeline?.drivesActor()) {
           this.director.cancel();
           this.actions.triggerJump();
@@ -896,9 +1033,16 @@ export class Engine {
       else if (!onForm && k === 'arrowdown') this.keys.add('s');
       else if (!onForm && k === 'arrowleft') this.keys.add('a');
       else if (!onForm && k === 'arrowright') this.keys.add('d');
+
+      if (mapped && !wasDown && !e.repeat) {
+        this.recordKeyEvent('DOWN', mapped.norm, mapped.label);
+      }
     };
     const ku = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
+      const mapped = mapPlayKey(e, false);
+      const wasDown = mapped ? this.keys.has(mapped.norm) : false;
+
       if (e.key === 'Shift') this.keys.delete('shift');
       if (k === ' ') {
         this.keys.delete('space');
@@ -909,9 +1053,23 @@ export class Engine {
       if (k === 'arrowdown') this.keys.delete('s');
       if (k === 'arrowleft') this.keys.delete('a');
       if (k === 'arrowright') this.keys.delete('d');
+
+      if (mapped && wasDown) {
+        this.recordKeyEvent('UP', mapped.norm, mapped.label);
+      }
     };
     const blur = () => {
-      this.keys.clear();
+      if (this.inputLogEnabled && this.keys.size > 0) {
+        const active = Array.from(this.keys);
+        this.keys.clear();
+        for (const raw of active) {
+          if (['w', 'a', 's', 'd', 'shift', 'space'].includes(raw)) {
+            this.recordKeyEvent('UP', raw, raw === 'shift' ? 'Shift' : raw === 'space' ? 'Space' : raw.toUpperCase());
+          }
+        }
+      } else {
+        this.keys.clear();
+      }
       this.mouseLookFallback = false;
     };
 

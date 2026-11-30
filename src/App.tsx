@@ -40,6 +40,7 @@ import { JointLabInspector } from './studio/jointLab/JointLabInspector';
 import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
+import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
 import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
@@ -1390,6 +1391,11 @@ export function App() {
                       <span className="font-mono text-[#9E9E9E]">[0]</span>
                     </div>
                   </div>
+                )}
+
+                {/* Perekam Input Keyboard Playtest (Opt-In, Harus Klik Aktifkan / F8 Dulu!) */}
+                {session.studioMode === 'playtest' && studio && (
+                  <PlaytestInputLogOverlay engine={studio.engine} />
                 )}
 
                 {/* Subtitle Dialog */}

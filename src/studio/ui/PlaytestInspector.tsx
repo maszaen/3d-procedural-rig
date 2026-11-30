@@ -54,6 +54,8 @@ export function PlaytestInspector({
   });
   const [settings, setSettings] = useState<Settings>(() => engine.getSettings());
   const [tel, setTel] = useState<Telemetry>(() => engine.getTelemetry());
+  const [logOn, setLogOn] = useState<boolean>(() => engine.inputLogEnabled);
+  const [logCount, setLogCount] = useState<number>(() => engine.inputLogs.length);
 
   useEffect(() => {
     try {
@@ -65,11 +67,19 @@ export function PlaytestInspector({
 
   useEffect(() => {
     setSettings(engine.getSettings());
+    const syncLog = () => {
+      setLogOn(engine.inputLogEnabled);
+      setLogCount(engine.inputLogs.length);
+    };
+    const unsubLog = engine.subscribeInputLog(syncLog);
     const id = window.setInterval(() => {
       setTel(engine.getTelemetry());
       setSettings(engine.getSettings());
     }, 100);
-    return () => window.clearInterval(id);
+    return () => {
+      unsubLog();
+      window.clearInterval(id);
+    };
   }, [engine]);
 
   const upd = (patch: Partial<Settings>) => {
@@ -153,6 +163,31 @@ export function PlaytestInspector({
                     : 'Cursor Mode (Click 3D)'
                   : 'Preset Locked'}
               </span>
+            </div>
+            <div className="col-span-2 flex items-center justify-between border-t border-[#2E2E2E] pt-1.5">
+              <span className="text-[#8A8A8A]">Input Log [F8]:</span>
+              <div className="flex items-center gap-1">
+                {logOn && (
+                  <button
+                    type="button"
+                    onClick={() => engine.clearInputLogs()}
+                    className="cursor-pointer rounded-[3px] bg-[#3A3A3A] px-1.5 py-0.5 text-[10px] text-[#DDDDDD] hover:bg-[#4C4C4C]"
+                  >
+                    Reset ({logCount})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => engine.setInputLogEnabled(!logOn)}
+                  className={`cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px] font-semibold ${
+                    logOn
+                      ? 'bg-[#DC2626] text-white hover:bg-[#EF4444]'
+                      : 'bg-[#334D80] text-white hover:bg-[#4772B3]'
+                  }`}
+                >
+                  {logOn ? '● Matikan Log' : 'Aktifkan Log'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
