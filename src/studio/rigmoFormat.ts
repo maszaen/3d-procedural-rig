@@ -9,7 +9,7 @@ import { focalFromFov, fovFromFocal } from '../sim/cameraRig';
 import type { RigmoMapSpec } from '../sim/customMap';
 import { MAP_INFO, buildTerrain } from '../sim/world';
 import { bakeRagdollClip } from '../sim/ragdollBaker';
-import { FILMS } from './films';
+import { buildEpisode1WildWestPack } from './episode1WildWest';
 import { FPS, type Actor, type Film, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -465,32 +465,7 @@ export function convertLegacyFilmToProject(film: Film, idOverride?: string, summ
 /* ═══════════════════════ 4. TIGA PAKET MAP `.rigmo` BAWAAN ═══════════════════════ */
 
 export function buildTownRigmoPack(): RigmoFile {
-  const projects = FILMS.map((f) => convertLegacyFilmToProject(f.build(), `town_${f.id}`, f.logline));
-  return {
-    format: RIGMO_FORMAT_ID,
-    version: RIGMO_VERSION,
-    savedAt: new Date().toISOString(),
-    title: 'Frontier Town 1899 — Pelana Emas Series',
-    map: {
-      id: 'town',
-      name: 'Frontier Town 1899',
-      base: 'town',
-      groundStyle: 'grass',
-      theme: 'light',
-      navBounds: MAP_INFO.town.nav,
-      spawn: MAP_INFO.town.spawn,
-      teleports: MAP_INFO.town.teleports,
-      hazards: false,
-      arenaNpcs: false,
-      elements: [],
-    },
-    customCurvePresets: [
-      { id: 'western_push', name: 'Western Slow Push', bezier: [0.22, 1.0, 0.36, 1.0] },
-      { id: 'whip_snap', name: 'Whip Pan Snap', bezier: [0.12, 0.98, 0.24, 1.0] },
-    ],
-    activeProjectId: projects[3]?.id ?? projects[0].id,
-    projects,
-  };
+  return buildEpisode1WildWestPack();
 }
 
 export function buildArenaRigmoPack(): RigmoFile {
@@ -883,7 +858,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 }
 
 export const BUILTIN_PACKS = [
-  { id: 'town', label: 'Frontier Town 1899 (Wild West · 4 Scenes)', build: buildTownRigmoPack },
+  { id: 'town', label: 'Blackwater 1899 — EP01: Misteri Lonceng Ke-13 (80s)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },
 ] as const;

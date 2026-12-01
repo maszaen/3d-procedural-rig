@@ -36,9 +36,14 @@ import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
 import { blendWorldPoses, createWorldPose, writeWorldPoseToRig } from './worldPose';
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
+import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
+import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
+import { HorseMountController, type RideState } from './horseRider';
+
+export type PlaytestActorMode = 'human' | 'horse';
 
 export const FIXED_DT = 1 / 120;
-const ENGINE_STORAGE_KEY = 'rigmo.max.engine.v1';
+const ENGINE_STORAGE_KEY = 'rigmo.max.engine.v2';
 
 interface PersistedEngineState {
   settings: Partial<Settings>;
@@ -48,6 +53,13 @@ interface PersistedEngineState {
   flySpeed?: number;
   flyPos?: [number, number, number];
   player?: {
+    mapKey: string;
+    x: number;
+    y: number;
+    z: number;
+    heading: number;
+  };
+  horse?: {
     mapKey: string;
     x: number;
     y: number;
@@ -74,7 +86,11 @@ export type CameraPresetId = 'tps' | 'moba' | 'side' | 'cinema85' | 'orthoTop';
 export interface Settings {
   map: MapId;
   theme: SceneTheme;
+  playtestMode: PlaytestActorMode;
+  horseSpeed: number;
+  horseAutoRoam: boolean;
   speed: number;
+  agility: number;
   timeScale: number;
   clickFloorMode: ClickFloorMode;
   arenaNpcs: boolean;
@@ -153,6 +169,13 @@ export interface Telemetry {
   scriptRunning: boolean;
   activeStepIndex: number;
   mouseLookActive: boolean;
+  playtestMode: PlaytestActorMode;
+  rideState: RideState;
+  canMountHorse: boolean;
+  horseDistance: number;
+  horseSpeed: number;
+  horseGait: HorseGaitLabel;
+  horseAutoRoam: boolean;
 }
 
 export class Engine {
@@ -191,6 +214,9 @@ export class Engine {
   rig: Rig;
   actions: ActionMachine;
   view: StickmanView;
+  horseLoco: HorseLocomotion;
+  horseView: HorseModel;
+  mountCtrl = new HorseMountController();
   world: World;
   arenaNpcs: ArenaNpcManager | null = null;
   director: Director;
@@ -201,7 +227,11 @@ export class Engine {
   settings: Settings = {
     map: 'arena',
     theme: 'dark',
+    playtestMode: 'human',
+    horseSpeed: 2.05,
+    horseAutoRoam: false,
     speed: 2.0,
+    agility: 1.25,
     timeScale: 1,
     clickFloorMode: 'move',
     arenaNpcs: true,
@@ -269,7 +299,8 @@ export class Engine {
   private disposeFns: (() => void)[] = [];
   private persistTimer: number | null = null;
   private restoredPlayer: PersistedEngineState['player'] | null = null;
-  private restoredCam: Omit<PersistedEngineState, 'settings' | 'player'> | null = null;
+  private restoredHorse: PersistedEngineState['horse'] | null = null;
+  private restoredCam: Omit<PersistedEngineState, 'settings' | 'player' | 'horse'> | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -289,11 +320,20 @@ export class Engine {
     this.loco = new Locomotion(this.terrain);
     this.loco.nav = new NavSystem(this.terrain, MAP_INFO[this.settings.map].nav, NAV_R);
     const sp0 = MAP_INFO[this.settings.map].spawn;
-    this.loco.reset(sp0.x, sp0.z, (sp0.headingDeg * Math.PI) / 180);
+    const sp0Rad = (sp0.headingDeg * Math.PI) / 180;
+    this.loco.reset(sp0.x, sp0.z, sp0Rad);
     this.rig = new Rig(this.loco);
     this.actions = new ActionMachine(this.loco, this.rig);
     this.view = new StickmanView();
     this.scene.add(this.view.group);
+
+    this.horseLoco = new HorseLocomotion(this.terrain);
+    this.horseLoco.nav = this.loco.nav;
+    this.horseView = new HorseModel();
+    this.horseView.setTack({ ...DEFAULT_HORSE_TACK, saddlebag: true, lantern: true, bedroll: true });
+    this.scene.add(this.horseView.group);
+    this.placeHorseBesidePlayer(sp0.x, sp0.z, sp0Rad, 0);
+    this.horseLoco.applyToModel(this.horseView, 1);
     if (this.settings.map === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
@@ -365,6 +405,7 @@ export class Engine {
           flyPos: parsed.flyPos,
         };
         if (parsed.player) this.restoredPlayer = parsed.player;
+        if (parsed.horse) this.restoredHorse = parsed.horse;
       }
     } catch {
       // Abaikan bila localStorage tidak tersedia / korup
@@ -404,6 +445,15 @@ export class Engine {
               heading: +this.loco.heading.toFixed(4),
             }
           : prev?.player,
+        horse: livePlaytest
+          ? {
+              mapKey: this.currentMapKey,
+              x: +this.horseLoco.x.toFixed(3),
+              y: +this.horseLoco.groundY.toFixed(3),
+              z: +this.horseLoco.z.toFixed(3),
+              heading: +this.horseLoco.heading.toFixed(4),
+            }
+          : prev?.horse,
       };
       this.restoredCam = {
         camYaw: payload.camYaw,
@@ -413,15 +463,42 @@ export class Engine {
         flyPos: payload.flyPos,
       };
       if (payload.player) this.restoredPlayer = payload.player;
+      if (payload.horse) this.restoredHorse = payload.horse;
       localStorage.setItem(ENGINE_STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Abaikan kuota / sandbox
     }
   }
 
+  /** Menempatkan kuda dengan rapi ~2.0m di samping kanan-depan karakter (bebas tembok). */
+  placeHorseBesidePlayer(px = this.loco.x, pz = this.loco.z, pHeading = this.loco.heading, py = this.loco.groundS.value) {
+    const cs = Math.cos(pHeading);
+    const sn = Math.sin(pHeading);
+    const candidates: Array<[number, number]> = [
+      [-cs * 1.95 + sn * 0.45, sn * 1.95 + cs * 0.45],
+      [cs * 1.95 + sn * 0.45, -sn * 1.95 + cs * 0.45],
+      [sn * 2.2, cs * 2.2],
+    ];
+    let hx = px + candidates[0][0];
+    let hz = pz + candidates[0][1];
+    for (const [ox, oz] of candidates) {
+      const cx = px + ox;
+      const cz = pz + oz;
+      this.terrain.refY = py;
+      const col = this.terrain.collideCircle(cx, cz, 0.44);
+      if (Math.hypot(col.x - cx, col.z - cz) < 0.08) {
+        hx = col.x;
+        hz = col.z;
+        break;
+      }
+    }
+    this.horseLoco.reset(hx, hz, pHeading, py);
+  }
+
   /** Pulihkan posisi karakter & kamera Playtest terakhir dari localStorage bila masih di peta yang sama. */
   restorePlaytestSnapshotForCurrentMap(): boolean {
     const p = this.restoredPlayer;
+    const rh = this.restoredHorse;
     const rc = this.restoredCam;
     if (rc) {
       const dist = rc.camDist ?? this.settings.distance;
@@ -435,10 +512,20 @@ export class Engine {
     }
     this.applyAll();
     if (p && p.mapKey === this.currentMapKey) {
+      this.mountCtrl.forceUnmounted(this.horseLoco);
       this.loco.reset(p.x, p.z, p.heading, p.y);
       this.actions.reset();
-      const pivotY = p.y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
-      this.cam.sTarget.set(p.x, pivotY, p.z);
+      if (rh && rh.mapKey === this.currentMapKey && Math.hypot(rh.x - p.x, rh.z - p.z) < 35) {
+        this.horseLoco.reset(rh.x, rh.z, rh.heading, rh.y);
+      } else {
+        this.placeHorseBesidePlayer(p.x, p.z, p.heading, p.y);
+      }
+      this.horseLoco.applyToModel(this.horseView, 1);
+      const activeX = this.settings.playtestMode === 'horse' ? this.horseLoco.x : p.x;
+      const activeZ = this.settings.playtestMode === 'horse' ? this.horseLoco.z : p.z;
+      const activeY = this.settings.playtestMode === 'horse' ? this.horseLoco.groundY : p.y;
+      const pivotY = activeY + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
+      this.cam.sTarget.set(activeX, pivotY, activeZ);
       return true;
     }
     return false;
@@ -451,6 +538,7 @@ export class Engine {
   /** Muat spesifikasi Map deklaratif dari file `.rigmo` (`empty`, `arena`, atau `town` + elemen tambahan). */
   loadMapSpec(spec: RigmoMapSpec) {
     this.director.cancel();
+    this.mountCtrl.forceUnmounted(this.horseLoco);
     this.arenaNpcs?.dispose(this.scene);
     this.arenaNpcs = null;
     this.world.dispose(this.scene);
@@ -462,6 +550,8 @@ export class Engine {
     this.terrain = buildSpecTerrain(spec);
     this.loco.terrain = this.terrain;
     this.loco.nav = new NavSystem(this.terrain, spec.navBounds, NAV_R);
+    this.horseLoco.terrain = this.terrain;
+    this.horseLoco.nav = this.loco.nav;
     this.world = createWorldFromSpec(this.scene, this.terrain, spec);
     if (spec.base === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
@@ -469,8 +559,11 @@ export class Engine {
     }
     this.room = null;
     this.applyTheme(this.settings.theme);
-    this.loco.reset(spec.spawn.x, spec.spawn.z, (spec.spawn.headingDeg * Math.PI) / 180, spec.spawn.y ?? 0);
+    const spRad = (spec.spawn.headingDeg * Math.PI) / 180;
+    this.loco.reset(spec.spawn.x, spec.spawn.z, spRad, spec.spawn.y ?? 0);
     this.actions.reset();
+    this.placeHorseBesidePlayer(spec.spawn.x, spec.spawn.z, spRad, spec.spawn.y ?? 0);
+    this.horseLoco.applyToModel(this.horseView, 1);
     this.world.targetMarker.visible = false;
   }
 
@@ -478,12 +571,15 @@ export class Engine {
   private loadMap(map: MapId) {
     this.activeMapSpec = null;
     this.director.cancel();
+    this.mountCtrl.forceUnmounted(this.horseLoco);
     this.arenaNpcs?.dispose(this.scene);
     this.arenaNpcs = null;
     this.world.dispose(this.scene);
     this.terrain = buildTerrain(map);
     this.loco.terrain = this.terrain;
     this.loco.nav = new NavSystem(this.terrain, MAP_INFO[map].nav, NAV_R);
+    this.horseLoco.terrain = this.terrain;
+    this.horseLoco.nav = this.loco.nav;
     this.world = createWorld(this.scene, this.terrain, map);
     if (map === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
@@ -497,6 +593,7 @@ export class Engine {
   private applyTheme(theme: SceneTheme) {
     this.world.setTheme(this.scene, this.renderer, theme);
     this.view.setTheme(theme);
+    this.horseView.setTheme(theme);
     this.arenaNpcs?.setTheme(theme);
   }
 
@@ -668,6 +765,83 @@ export class Engine {
     }
     this.renderer.toneMappingExposure = Math.pow(2, s.exposure);
     this.director.speed = s.speed;
+    this.loco.agility = s.agility ?? 1.25;
+    this.horseLoco.walkTrotSpeed = s.horseSpeed ?? 2.05;
+    this.horseLoco.agility = s.agility ?? 1.25;
+    this.horseLoco.autonomousRoam = !!s.horseAutoRoam;
+  }
+
+  /** Apakah pemain saat ini sedang mengemudikan kuda (baik di `Mode Kuda Mandiri` maupun saat `Mounted` di `Mode Manusia`). */
+  isDrivingHorse(): boolean {
+    return this.settings.playtestMode === 'horse' || this.mountCtrl.state === 'mounted';
+  }
+
+  /** Ganti mode kontrol Playtest (`human` = Manusia + Bisa Naik Kuda ala RDR2; `horse` = Kendali Kuda Mandiri). */
+  setPlaytestMode(mode: PlaytestActorMode) {
+    if (this.settings.playtestMode === mode) return;
+    if (mode === 'horse' && this.mountCtrl.isActive) {
+      // Turunkan manusia secara rapi di sebelah kuda agar kuda bergerak mandiri tanpa penunggang!
+      this.mountCtrl.forceUnmounted(this.horseLoco);
+      const cs = Math.cos(this.horseLoco.heading);
+      const sn = Math.sin(this.horseLoco.heading);
+      this.terrain.refY = this.horseLoco.groundY;
+      const sideCol = this.terrain.collideCircle(
+        this.horseLoco.x + cs * 0.95,
+        this.horseLoco.z - sn * 0.95,
+        0.32
+      );
+      this.loco.reset(sideCol.x, sideCol.z, this.horseLoco.heading, this.horseLoco.groundY);
+      this.actions.reset();
+    }
+    this.loco.stopCommand();
+    this.horseLoco.stopCommand();
+    this.settings.playtestMode = mode;
+
+    // Sesuaikan jarak kamera TPS ideal (kuda sedikit lebih mundur 3.7m agar seluruh badan & ekor terlihat gagah!)
+    if (this.cam.follow && this.settings.cameraPreset === 'tps') {
+      const targetDist = mode === 'horse' ? 3.7 : 2.85;
+      const targetHeading = mode === 'horse' ? this.horseLoco.heading : this.loco.heading;
+      this.cam.setAngles(targetHeading + Math.PI, 0.17, targetDist, false);
+      this.settings.distance = targetDist;
+    }
+    this.schedulePersist();
+  }
+
+  /**
+   * Aksi tombol `[E]` di Mode Manusia ala RDR2:
+   *  • Sedang menunggang (`mounted`) -> Turun dari kuda.
+   *  • Sedang berjalan mendekati kuda (`approaching`) -> Klik `[E]` lagi untuk batalkan bila diinginkan.
+   *  • Belum naik (`unmounted`) ->
+   *      - Jarak jangkauan sanggurdi (`<= 0.46m`) -> Langsung animasi memanjat pelana!
+   *      - Jarak menengah (`<= 4.0m`) -> Koboi jalan mendekat dulu sampai menyentuh sanggurdi, baru animasi naik!
+   *      - Jarak jauh (`> 4.0m`) -> Panggil `90% Kuda : 10% Manusia` menghampiri satu sama lain, lalu naik saat terjangkau!
+   */
+  interactMountOrDismount(): boolean {
+    if (this.settings.playtestMode !== 'human') return false;
+    if (this.mountCtrl.state === 'mounted') {
+      return this.mountCtrl.tryDismount(this.horseLoco, this.terrain);
+    }
+    if (this.mountCtrl.state === 'approaching') {
+      this.mountCtrl.cancelApproach(this.horseLoco);
+      this.loco.stopCommand();
+      return true;
+    }
+    if (this.mountCtrl.state === 'unmounted') {
+      const ok = this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView);
+      if (ok && this.mountCtrl.isActive && this.cam.follow && this.settings.cameraPreset === 'tps' && this.cam.dist < 3.6) {
+        this.cam.dist = 3.75;
+        this.settings.distance = 3.75;
+      }
+      return ok;
+    }
+    return false;
+  }
+
+  /** Siul panggil kuda `[H]` ala RDR2 (`90%` kuda berlari mendekat, `10%` manusia ikut melangkah menyambut!). */
+  whistleCallHorse() {
+    if (this.mountCtrl.isActive) return;
+    this.mountCtrl.cancelApproach(this.horseLoco);
+    this.mountCtrl.triggerRendezvous90_10(this.loco, this.actions, this.horseLoco, this.terrain);
   }
 
   getSettings(): Settings {
@@ -681,22 +855,27 @@ export class Engine {
     const legUtil = Math.min(100, (Math.min(L.speed, V_WALK_MAX) / V_WALK_MAX) * 100);
     const leftGrounded = !L.flight && L.legs[0].mode === 'stance' && !(L.legs[0].ext.w > 0.5 && L.legs[0].ext.lift > 0.03);
     const rightGrounded = !L.flight && L.legs[1].mode === 'stance' && !(L.legs[1].ext.w > 0.5 && L.legs[1].ext.lift > 0.03);
+    const horseDist = Math.hypot(L.x - this.horseLoco.x, L.z - this.horseLoco.z);
+    const drivingHorse = this.isDrivingHorse();
+    const activeX = drivingHorse ? this.horseLoco.x : L.x;
+    const activeZ = drivingHorse ? this.horseLoco.z : L.z;
+    const activeGround = drivingHorse ? this.horseLoco.groundY : L.groundS.value;
 
     return {
       fps: Math.round(this.fpsAvg),
-      speed: L.speed,
+      speed: drivingHorse ? this.horseLoco.speed : L.speed,
       leanDeg: L.leanF * rad2deg,
       gait: L.gaitLabel,
-      flight: L.flight,
+      flight: drivingHorse ? this.horseLoco.isAirborne : L.flight,
       hopCm: L.hopY * 100,
       cadence: L.state === 'moving' ? L.gp.f * 2 : 0,
       stride: L.state === 'moving' ? L.gp.lam : 0,
       duty: L.gp.beta,
       pelvisY: L.pelvisY,
-      ground: L.groundS.value,
-      x: L.x,
-      z: L.z,
-      headingDeg: L.heading * rad2deg,
+      ground: activeGround,
+      x: activeX,
+      z: activeZ,
+      headingDeg: (drivingHorse ? this.horseLoco.heading : L.heading) * rad2deg,
       walkMax: V_WALK_MAX,
       legUtilPct: legUtil,
       leftFootGrounded: leftGrounded,
@@ -709,8 +888,8 @@ export class Engine {
       torsoTwistDeg: P.torsoTwist * rad2deg,
       zoneName:
         this.activeMapSpec?.base === 'empty'
-          ? `${this.activeMapSpec.name} (+${L.groundS.value.toFixed(2)}m)`
-          : describeZone(this.settings.map, L.x, L.z, L.groundS.value, this.room),
+          ? `${this.activeMapSpec.name} (+${activeGround.toFixed(2)}m)`
+          : describeZone(this.settings.map, activeX, activeZ, activeGround, this.room),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       actionState: this.actions.state,
@@ -720,6 +899,13 @@ export class Engine {
       scriptRunning: this.director.running,
       activeStepIndex: this.director.getActiveStepIndex(),
       mouseLookActive: this.isMouseLookActive(),
+      playtestMode: this.settings.playtestMode,
+      rideState: this.mountCtrl.state,
+      canMountHorse: this.mountCtrl.canMountNow(L, this.actions, this.horseLoco),
+      horseDistance: horseDist,
+      horseSpeed: this.horseLoco.speed,
+      horseGait: this.horseLoco.gaitLabel,
+      horseAutoRoam: this.horseLoco.autonomousRoam,
     };
   }
 
@@ -827,9 +1013,26 @@ export class Engine {
 
   teleportTo(x: number, z: number, headingDeg: number, y = 0) {
     this.director.cancel();
+    const wasMounted = this.mountCtrl.state === 'mounted';
+    this.mountCtrl.forceUnmounted(this.horseLoco);
     const hRad = (headingDeg * Math.PI) / 180;
     this.loco.reset(x, z, hRad, y);
     this.actions.reset();
+    if (this.settings.playtestMode === 'horse' || wasMounted) {
+      this.horseLoco.reset(x, z, hRad, y);
+      if (this.settings.playtestMode === 'horse') {
+        const cs = Math.cos(hRad);
+        const sn = Math.sin(hRad);
+        this.loco.reset(x + cs * 1.6, z - sn * 1.6, hRad, y);
+        this.actions.reset();
+      } else if (wasMounted) {
+        this.horseLoco.applyToModel(this.horseView, 1);
+        this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView);
+      }
+    } else {
+      this.placeHorseBesidePlayer(x, z, hRad, y);
+    }
+    this.horseLoco.applyToModel(this.horseView, 1);
     this.world.targetMarker.visible = false;
     const pivotY = y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
     this.cam.sTarget.set(x, pivotY, z);
@@ -841,15 +1044,20 @@ export class Engine {
 
   resetCharacter() {
     this.director.cancel();
+    this.mountCtrl.forceUnmounted(this.horseLoco);
     this.rig.clearAll(0.01);
     const sp = this.activeMapSpec ? this.activeMapSpec.spawn : MAP_INFO[this.settings.map].spawn;
     const y = (sp as { y?: number }).y ?? 0;
     const hRad = (sp.headingDeg * Math.PI) / 180;
     this.loco.reset(sp.x, sp.z, hRad, y);
     this.actions.reset();
+    this.placeHorseBesidePlayer(sp.x, sp.z, hRad, y);
+    this.horseLoco.applyToModel(this.horseView, 1);
+    const activeX = this.settings.playtestMode === 'horse' ? this.horseLoco.x : sp.x;
+    const activeZ = this.settings.playtestMode === 'horse' ? this.horseLoco.z : sp.z;
     this.world.targetMarker.visible = false;
     const pivotY = y + (this.settings.cameraPreset === 'tps' ? 1.52 : 1.02);
-    this.cam.sTarget.set(sp.x, pivotY, sp.z);
+    this.cam.sTarget.set(activeX, pivotY, activeZ);
     if (this.cam.follow && this.settings.cameraPreset === 'tps') {
       this.cam.setAngles(hRad + Math.PI, 0.15, this.cam.dist, true);
     }
@@ -985,6 +1193,7 @@ export class Engine {
     const mapPlayKey = (e: KeyboardEvent, onForm: boolean): { norm: string; label: string } | null => {
       const k = e.key.toLowerCase();
       if (e.key === 'Shift') return { norm: 'shift', label: 'Shift' };
+      if (e.key === 'Control') return { norm: 'ctrl', label: 'Ctrl' };
       if (k === ' ') return { norm: 'space', label: 'Space' };
       if (k.length === 1 && 'wasd'.includes(k)) return { norm: k, label: k.toUpperCase() };
       if (!onForm && k === 'arrowup') return { norm: 'w', label: 'W(↑)' };
@@ -1015,12 +1224,42 @@ export class Engine {
       const wasDown = mapped ? this.keys.has(mapped.norm) : false;
 
       if (e.key === 'Shift') this.keys.add('shift');
+      if (e.key === 'Control') this.keys.add('ctrl');
+
+      if (!e.repeat && !this.timeline?.drivesActor() && this.cam.follow) {
+        if (k === 'v') {
+          e.preventDefault();
+          this.setPlaytestMode(this.settings.playtestMode === 'human' ? 'horse' : 'human');
+          return;
+        }
+        if (k === 'e') {
+          e.preventDefault();
+          this.interactMountOrDismount();
+          return;
+        }
+        if (k === 'h') {
+          e.preventDefault();
+          this.whistleCallHorse();
+          return;
+        }
+        if (k === 'g') {
+          e.preventDefault();
+          this.set({ horseAutoRoam: !this.settings.horseAutoRoam });
+          return;
+        }
+      }
+
       if (this.cam.follow && k === ' ') {
         e.preventDefault();
         this.keys.add('space');
         if (!e.repeat && !this.timeline?.drivesActor()) {
           this.director.cancel();
-          this.actions.triggerJump();
+          if (this.isDrivingHorse()) {
+            this.horseLoco.triggerSpaceAction();
+          } else if (!this.mountCtrl.isActive) {
+            this.mountCtrl.cancelApproach(this.horseLoco);
+            this.actions.triggerJump();
+          }
         }
       }
       // spectator: Space / E naik, Q turun (Space jangan menggulir halaman / menekan tombol yang sedang fokus)
@@ -1044,6 +1283,7 @@ export class Engine {
       const wasDown = mapped ? this.keys.has(mapped.norm) : false;
 
       if (e.key === 'Shift') this.keys.delete('shift');
+      if (e.key === 'Control') this.keys.delete('ctrl');
       if (k === ' ') {
         this.keys.delete('space');
         this.actions.setJumpHeld(false);
@@ -1194,7 +1434,11 @@ export class Engine {
               if (this.onWaypointAdded) this.onWaypointAdded(tx, tz);
             } else if (this.settings.clickFloorMode === 'move') {
               this.director.cancel();
-              this.loco.moveTo(tx, tz, this.settings.speed, false, pt.y);
+              if (this.isDrivingHorse()) {
+                this.horseLoco.moveTo(tx, tz, this.settings.horseSpeed);
+              } else if (!this.mountCtrl.isActive) {
+                this.loco.moveTo(tx, tz, this.settings.speed, false, pt.y);
+              }
             }
           }
         }
@@ -1272,18 +1516,37 @@ export class Engine {
     return this.ray.ray.intersectPlane(plane, out);
   }
 
-  /** WASD relatif kamera + drag mouse pada badan → perintah tingkat badan */
+  /** WASD relatif kamera + drag mouse pada badan → perintah tingkat badan (Manusia atau Kuda RDR2!) */
   private applyManual() {
     this.loco.frontRefYaw = this.cam.sYaw;
+    const drivingHorse = this.isDrivingHorse();
+    const mountTransition = this.mountCtrl.state === 'mounting' || this.mountCtrl.state === 'dismounting';
+
+    if (mountTransition) {
+      this.manualMove = false;
+      this.loco.stopCommand();
+      this.horseLoco.setReinControl(false, 0);
+      this.horseLoco.stopCommand();
+      return;
+    }
+
     const baseSp = this.settings.speed;
     const sp = this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
 
-    // Selama karakter sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop,
-    // kunci pergerakan WASD/drag supaya posisi tidak jalan sendiri dan baru merespons dari titik berdiri setelah selesai!
+    // Skema Kontrol Kuda Otentik RDR2:
+    //   • `WASD`               = Maju Walk Alami (`2.05 m/s`) & Putar Balik 180° bila klik `S` (0% mundur dari WASD!)
+    //   • `Shift` + WASD       = Gallop / Lari (`7.35 m/s`, berakselerasi mulus melewati Trot)
+    //   • `Ctrl` (Left Ctrl)   = Rem Kendali Aktif saat sedang maju -> Mundur Sangat Pelan (`~0.58 m/s`, Rein-Back) saat diam!
+    const horseSp = this.keys.has('shift')
+      ? Math.max(this.settings.horseSpeed * 2.4, 7.35)
+      : this.settings.horseSpeed;
+
+    // Selama karakter manusia sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop
     const bodyBusy =
-      this.actions.state === 'ragdoll' ||
-      this.actions.state === 'revive' ||
-      (this.actions.state === 'landing' && this.actions.landingVariant !== 'light');
+      !drivingHorse &&
+      (this.actions.state === 'ragdoll' ||
+        this.actions.state === 'revive' ||
+        (this.actions.state === 'landing' && this.actions.landingVariant !== 'light'));
     if (bodyBusy && this.cam.follow) {
       if (this.dragging) {
         this.dragging = false;
@@ -1294,7 +1557,7 @@ export class Engine {
       return;
     }
 
-    if (this.dragging) {
+    if (this.dragging && !drivingHorse) {
       this.ray.setFromCamera(this.lastPointer, this.cam.camera);
       const p = this.rayToPlane();
       if (p) {
@@ -1317,45 +1580,66 @@ export class Engine {
     if (this.keys.has('d')) rgt += 1;
     if (this.keys.has('a')) rgt -= 1;
 
-    // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter. Karakter tetap bisa diklik-pindah.
+    // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter.
     if (!this.cam.follow) {
       let u = 0;
       if (this.keys.has('space') || this.keys.has('e')) u += 1;
       if (this.keys.has('q')) u -= 1;
       this.cam.flyInput = { f, r: rgt, u };
       this.cam.flyFast = this.keys.has('shift');
+      this.horseLoco.setReinControl(false, 0);
       if (this.manualMove) {
         this.manualMove = false;
         this.loco.stopCommand();
+        this.horseLoco.stopCommand();
       }
       f = rgt = 0;
     } else {
       this.cam.flyInput = { f: 0, r: 0, u: 0 };
     }
 
-    if (f !== 0 || rgt !== 0) {
+    const ctrlReinHeld = drivingHorse && this.cam.follow && this.keys.has('ctrl');
+    this.horseLoco.setReinControl(ctrlReinHeld, rgt);
+
+    if (ctrlReinHeld) {
+      // `Ctrl` di RDR2 mengesampingkan gas maju WASD untuk mengerem aktif lalu mundur sangat pelan!
+      this.director.cancel();
+      this.loco.stopCommand();
+      this.horseLoco.stopCommand();
+      this.world.targetMarker.visible = false;
+      this.manualMove = true;
+    } else if (f !== 0 || rgt !== 0) {
       this.director.cancel();
       const fw = this.cam.groundForward(this.tmp2);
       const rt = this.cam.groundRight(this.tmp2b);
       let vx = fw.x * f + rt.x * rgt;
       let vz = fw.y * f + rt.y * rgt;
       const m = Math.hypot(vx, vz);
-      vx = (vx / m) * sp;
-      vz = (vz / m) * sp;
-      this.loco.setVelocity(vx, vz);
+      if (drivingHorse) {
+        vx = (vx / m) * horseSp;
+        vz = (vz / m) * horseSp;
+        this.horseLoco.setVelocityCommand(vx, vz);
+        this.loco.stopCommand();
+      } else {
+        this.mountCtrl.cancelApproach(this.horseLoco);
+        vx = (vx / m) * sp;
+        vz = (vz / m) * sp;
+        this.loco.setVelocity(vx, vz);
+      }
       this.world.targetMarker.visible = false;
       this.manualMove = true;
     } else if (this.manualMove) {
       this.manualMove = false;
       this.loco.stopCommand();
+      if (drivingHorse) this.horseLoco.stopCommand();
     }
 
     // Tampilkan cincin target saat sedang menuju titik klik-lantai
-    if (!this.dragging && !this.director.running && this.loco.cmd.mode === 'target') {
+    if (!drivingHorse && !this.dragging && !this.director.running && this.loco.cmd.mode === 'target') {
       const c = this.loco.cmd;
       this.world.targetMarker.visible = true;
       this.world.targetMarker.position.set(c.tx, this.terrain.heightAt(c.tx, c.tz) + 0.03, c.tz);
-    } else if (!this.dragging && this.loco.cmd.mode !== 'target') {
+    } else if (!this.dragging) {
       this.world.targetMarker.visible = false;
     }
   }
@@ -1391,15 +1675,74 @@ export class Engine {
       if (hasHazards) {
         evalArenaHazards(this.simTime, this.hazardCols);
       }
-      this.director.tick(FIXED_DT);
-      this.actions.step(FIXED_DT, this.hazardCols);
+
+      // 1) Step fisika & animasi prediktif Kuda (selalu hidup: baik dikendarai, mode kuda mandiri, maupun menunggu/merumput!)
+      this.horseLoco.step(FIXED_DT);
+
+      // 2) Step Manusia: bila sedang memanjat/duduk/turun pelana -> dikendalikan `mountCtrl`;
+      //    bila di tanah (termasuk saat `approaching` berjalan menghampiri sanggurdi!) -> `actions.step` normal!
+      if (this.mountCtrl.isActive) {
+        this.horseLoco.applyToModel(this.horseView, 1);
+        this.mountCtrl.step(
+          FIXED_DT,
+          this.loco,
+          this.rig,
+          this.actions,
+          this.horseLoco,
+          this.horseView,
+          this.cam.sYaw
+        );
+      } else {
+        this.director.tick(FIXED_DT);
+        this.actions.step(FIXED_DT, this.hazardCols);
+
+        // Pemisahan lembut saat manusia berjalan kaki menyentuh badan kuda (`0.58m` agar sanggurdi `0.74m` bebas dijangkau!)
+        if (this.actions.state === 'grounded') {
+          const dx = this.loco.x - this.horseLoco.x;
+          const dz = this.loco.z - this.horseLoco.z;
+          const d = Math.hypot(dx, dz);
+          const minSep = 0.58;
+          if (d > 1e-4 && d < minSep && Math.abs(this.loco.groundS.value - this.horseLoco.groundY) < 0.85) {
+            const push = (minSep - d) * 0.55;
+            const nx = dx / d;
+            const nz = dz / d;
+            this.terrain.refY = this.loco.groundS.value;
+            const pushed = this.terrain.collideCircle(
+              this.loco.x + nx * push,
+              this.loco.z + nz * push,
+              0.30
+            );
+            this.loco.x = pushed.x;
+            this.loco.z = pushed.z;
+          }
+        }
+
+        // Bila pemain menekan `[E]` dari jarak menengah/jauh, pandu langkah mendekat sampai menyentuh sanggurdi lalu mulai memanjat!
+        if (this.mountCtrl.isApproaching) {
+          const startedClimb = this.mountCtrl.stepApproach(
+            FIXED_DT,
+            this.loco,
+            this.actions,
+            this.horseLoco,
+            this.horseView,
+            this.terrain
+          );
+          if (startedClimb && this.cam.follow && this.settings.cameraPreset === 'tps' && this.cam.dist < 3.6) {
+            this.cam.dist = 3.75;
+            this.settings.distance = 3.75;
+          }
+        }
+      }
+
       if (this.arenaNpcs && this.arenaNpcs.enabled) {
         this.arenaNpcs.step(FIXED_DT, this.hazardCols);
       }
 
-      // Resolusi tabrakan 3D Badan + Kepala antar-karakter (memicu langkah prosedural ke arah berlawanan / ragdoll!)
+      // Resolusi tabrakan 3D Badan + Kepala antar-karakter manusia
       this.actorScratch.length = 0;
-      this.actorScratch.push({ id: 'player', loco: this.loco, rig: this.rig, actions: this.actions });
+      if (!this.mountCtrl.isActive) {
+        this.actorScratch.push({ id: 'player', loco: this.loco, rig: this.rig, actions: this.actions });
+      }
       if (this.arenaNpcs && this.arenaNpcs.enabled) {
         for (const npc of this.arenaNpcs.npcs) this.actorScratch.push(npc);
       }
@@ -1416,15 +1759,19 @@ export class Engine {
       n++;
     }
     if (n === 24) this.acc = 0;
-    if (live && n > 0 && (this.loco.speed > 0.05 || !this.cam.follow)) {
+    if (live && n > 0 && (this.loco.speed > 0.05 || this.horseLoco.speed > 0.05 || !this.cam.follow)) {
       this.schedulePersist();
     }
 
     this.world.updateDynamic?.(this.simTime);
     this.arenaNpcs?.updateViews(live);
 
+    const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;
+    const activeRoomZ = this.isDrivingHorse() ? this.horseLoco.z : this.loco.z;
+    const activeRoomY = this.isDrivingHorse() ? this.horseLoco.groundY : this.loco.groundS.value;
+
     if (live) {
-      this.room = this.terrain.roomAt(this.loco.x, this.loco.z, this.loco.groundS.value);
+      this.room = this.terrain.roomAt(activeRoomX, activeRoomZ, activeRoomY);
       // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon
       this.cam.pitchLimit = this.room ? 0.42 : Infinity;
       this.cam.allowLift = !this.room;
@@ -1440,20 +1787,41 @@ export class Engine {
       this.actions.state === 'grounded'
         ? this.loco.groundS.value
         : this.actions.curWorldPose.pelvis.y - 0.9;
+    let pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.52 : 1.02;
+
     if (live) {
       const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
-      blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose);
-      this.view.applyWorldPose(this.renderPose, this.rig, interaction);
-      focusX = this.renderPose.pelvis.x;
-      focusZ = this.renderPose.pelvis.z;
-      charBaseY =
-        this.actions.state === 'grounded'
-          ? this.renderPose.groundY
-          : this.renderPose.pelvis.y - 0.9;
+      this.horseLoco.applyToModel(this.horseView, alpha);
+
+      if (this.mountCtrl.isActive) {
+        blendWorldPoses(this.mountCtrl.prevRiderPose, this.mountCtrl.curRiderPose, alpha, this.renderPose);
+        this.view.applyWorldPose(this.renderPose, this.rig, 'idle');
+      } else {
+        blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose);
+        this.view.applyWorldPose(this.renderPose, this.rig, interaction);
+      }
+
+      if (this.settings.playtestMode === 'horse') {
+        focusX = this.horseView.group.position.x;
+        focusZ = this.horseView.group.position.z;
+        charBaseY = this.horseView.group.position.y;
+        pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.38 : 1.05;
+      } else if (this.mountCtrl.isActive) {
+        focusX = this.renderPose.pelvis.x;
+        focusZ = this.renderPose.pelvis.z;
+        charBaseY = this.horseView.group.position.y;
+        pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.76 : 1.35;
+      } else {
+        focusX = this.renderPose.pelvis.x;
+        focusZ = this.renderPose.pelvis.z;
+        charBaseY =
+          this.actions.state === 'grounded'
+            ? this.renderPose.groundY
+            : this.renderPose.pelvis.y - 0.9;
+      }
     }
     this.timeline?.afterPose();
 
-    const pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.52 : 1.02;
     this.focusPt.set(focusX, charBaseY + pivotOffsetY, focusZ);
     this.timeline?.beforeCamera();
     this.cam.update(dt, this.simTime, this.focusPt);
@@ -1533,9 +1901,9 @@ export class Engine {
     // Mode Live Sandbox / Playtest: bayangan matahari mengikuti pemain (atau 12m di depan mata Spectator bila Follow mati)
     const sun = this.world.sun;
     this.cam.camera.updateMatrixWorld();
-    let playAnchorX = this.loco.x;
-    let playAnchorZ = this.loco.z;
-    let playAnchorY = this.loco.groundS.value;
+    let playAnchorX = focusX;
+    let playAnchorZ = focusZ;
+    let playAnchorY = charBaseY;
     if (!this.cam.follow) {
       this.cam.camera.getWorldDirection(this.tmpCamDir);
       playAnchorX = this.cam.camera.position.x + this.tmpCamDir.x * 12;
@@ -1573,6 +1941,7 @@ export class Engine {
   dispose() {
     cancelAnimationFrame(this.raf);
     this.disposeFns.forEach((f) => f());
+    this.horseView.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

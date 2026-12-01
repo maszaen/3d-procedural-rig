@@ -60,7 +60,7 @@ export class Wardrobe {
       v.shin[i].material=id==='billy'?skin:pants;
       b.tube(v.upper[i],look.shirt,0,rolled?-0.2:0,0,1.62,1.48,rolled?0.62:1.04);
       if(!rolled)b.tube(v.fore[i],look.shirt,0,-0.04,0,1.44,1.24,0.92);
-      if(id==='walt'||id==='jack'||id==='doc')b.tube(v.fore[i],id==='doc'?look.trim:look.shirt,0,0.36,0,1.5,1.5,0.1);
+      if(id==='walt'||id==='jack'||id==='doc'||id==='silas'||id==='vance')b.tube(v.fore[i],id==='doc'||id==='vance'?look.trim:look.shirt,0,0.36,0,1.5,1.5,0.1);
       b.tube(v.thigh[i],look.pants,0,0,0,1.62,1.40,1.02);
       if(id==='billy'){b.tube(v.thigh[i],look.pants,0,-0.1,0,1.75,1.7,0.8);b.tube(v.shin[i],'#e8e2d2',0,0.28,0,1.35,1.3,0.42);}
       else b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
@@ -209,6 +209,41 @@ export class Wardrobe {
         for(const s of [-1,1])b.mesh(h,new THREE.TorusGeometry(0.038,0.0045,8,30),'#b59a55',s*0.05,0.005,0.163);
         b.box(h,'#b59a55',0,0.008,0.17,0.024,0.005,0.005);
         b.box(j,BRASS,0.07,-0.04,front+0.006,0.006,0.06,0.004);
+        break;
+      }
+      case 'silas': {
+        // Topi datar lebar gaya Undertaker / Gunslinger misterius + pita perak
+        const g=new THREE.Group();h.add(g);g.position.set(0,0.114,-0.004);g.rotation.set(-0.18,0,-0.04);
+        b.oval(g,'#15161b',0,0,0,0.35,0.01,0.33);
+        b.tube(g,'#15161b',0,0.068,0,0.158,0.168,0.135,0.92);
+        b.oval(g,'#15161b',0,0.135,0,0.158,0.018,0.145);
+        b.tube(g,'#9aa2b0',0,0.018,0,0.171,0.172,0.024,0.92);
+        // Jubah duster panjang gelap + kerah tinggi & cravat merah darah
+        b.tube(j,'#191c24',0,-0.32,0,0.152,0.215,0.34,0.86);
+        for(const s of [-1,1]){
+          const lapel=b.box(j,'#252934',s*0.062,0.06,front+0.006,0.042,0.28,0.012);lapel.rotation.z=s*0.14;
+        }
+        b.box(j,look.trim,0,0.11,front+0.008,0.042,0.12,0.008);
+        b.oval(j,'#c8cfd8',0,0.115,front+0.015,0.014,0.014,0.008);
+        belt('#14151a','#b8c0cc');holster(-1);holster(1);
+        break;
+      }
+      case 'vance': {
+        // Topi Tinggi Sutra (Silk Top Hat) khas Walikota 1899 + pita emas
+        const g=new THREE.Group();h.add(g);g.position.set(0,0.118,-0.004);g.rotation.x=-0.05;
+        b.oval(g,'#1d1e24',0,0,0,0.265,0.013,0.25);
+        b.tube(g,'#1d1e24',0,0.115,0,0.168,0.156,0.23,0.92);
+        b.oval(g,'#1d1e24',0,0.23,0,0.168,0.018,0.154);
+        b.tube(g,BRASS,0,0.02,0,0.161,0.16,0.028,0.92);
+        // Rompi beludru marun + kemeja putih & rantai jam saku emas melengkung
+        vest(look.shirt);
+        b.box(j,'#f4efe4',0,0.09,front+0.004,0.056,0.22,0.006);
+        b.box(j,'#23242b',0,0.12,front+0.009,0.032,0.09,0.008);
+        for(let k=-3;k<=3;k++){
+          const cx=k*0.022, cy=-0.07-Math.cos(k*0.42)*0.028;
+          b.oval(j,BRASS,cx,cy,front+0.013,0.007,0.007,0.006);
+        }
+        belt('#242228',BRASS);
         break;
       }
     }

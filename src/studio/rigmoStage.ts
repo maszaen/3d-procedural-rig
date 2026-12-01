@@ -25,13 +25,15 @@ import {
 } from './cameraEntity';
 import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
+import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
-import type { RigmoSession } from './rigmoSession';
+import type { RigmoSession, StudioModeId } from './rigmoSession';
 import {
   actorAt,
   FPS,
+  lineFrames,
   type Acting,
   type Actor,
   type Film,
@@ -46,63 +48,224 @@ import {
 const rad = Math.PI / 180;
 const LIMBS: LimbName[] = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 
-function applyRigActing(r: Rig, p: Acting, atSec?: number) {
-  const blend = 0.32;
-  r.clearAll(blend);
-  r.face.setExpression(p.expression, 1, atSec);
-  const arm = (name: LimbName, pitch: number, abduct = 12, flex = 20) =>
-    r.setLimb(name, { pitch, abduct, flex, blendTime: blend });
-  const hand = (name: LimbName, x: number, y: number, z: number) =>
-    r.setLimb(name, { target: [x, y, z], space: 'body', blendTime: blend });
+const MOBILE_POSES = new Set<Acting['pose']>(['wave', 'point', 'handsUp', 'hold', 'lantern', 'badge', 'draw']);
+
+function applyRigActing(
+  slot: StageActorSlot,
+  allSlots: Iterable<StageActorSlot>,
+  frameNum: number,
+  atSec: number,
+  exprChanged: boolean
+) {
+  const r = slot.rig;
+  const l = slot.loco;
+  const p = slot.curActing;
+  const blend = 0.28;
+
+  if (exprChanged) {
+    r.face.setExpression(p.expression, 1, atSec);
+  }
+
+  // Saat aktor sedang berjalan/berlari aktif, lepaskan pose lengan statis (`idle`/`talk`/`fold`/`hips`)
+  // agar ayunan tangan kontralateral alami dari sistem lokomosi 100% bekerja mulus (TIDAK kaku seperti robot!).
+  const isMovingFast = l.speed > 0.32;
+  if (isMovingFast && !MOBILE_POSES.has(p.pose) && !p.overrides) {
+    r.clearLimb('leftArm', 0.24);
+    r.clearLimb('rightArm', 0.24);
+    r.clearLimb('leftLeg', 0.2);
+    r.clearLimb('rightLeg', 0.2);
+    if (!p.head) r.clearHead(0.25);
+    return;
+  }
+
+  // Cek apakah aktor ini sedang berbicara pada frame ini (untuk ritme gestur bicara hidup!)
+  const isSpeakingNow = slot.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text));
+  const phaseSeed = slot.id.charCodeAt(0) * 1.37 + (slot.id.charCodeAt(1) || 0) * 0.73;
+  const breath = Math.sin(atSec * 1.9 + phaseSeed);
+  const talkWaveA = Math.sin(atSec * 6.4 + phaseSeed);
+  const talkWaveB = Math.cos(atSec * 4.3 + phaseSeed * 0.7);
+  const poseElapsed = Math.max(0, (frameNum - slot.poseStartFrame) / FPS);
+
+  const arm = (name: LimbName, pitch: number, abduct = 12, flex = 20, bTime = blend) =>
+    r.setLimb(name, { pitch, abduct, flex, blendTime: bTime });
+  const hand = (name: LimbName, x: number, y: number, z: number, bTime = blend) =>
+    r.setLimb(name, { target: [x, y, z], space: 'body', blendTime: bTime });
+  const handWorld = (name: LimbName, wx: number, wy: number, wz: number, bTime = 0.16) =>
+    r.setLimb(name, { target: [wx, wy, wz], space: 'world', blendTime: bTime });
+
+  r.clearLimb('leftLeg', blend);
+  r.clearLimb('rightLeg', blend);
+  if (!p.left) r.clearLimb('leftArm', blend);
+  if (!p.right) r.clearLimb('rightArm', blend);
   if (p.left) arm('leftArm', p.left);
   if (p.right) arm('rightArm', p.right);
+
+  let autoHeadHandled = false;
+
   switch (p.pose) {
-    case 'wave':
-      arm('rightArm', 148 + p.right, 25, 37);
+    case 'idle':
+      if (isSpeakingNow && !p.left && !p.right) {
+        // Saat bicara dalam keadaan santai, tangan sedikit hidup mengikuti intonasi kalimat (tidak mematung!)
+        arm('rightArm', 18 + 9 * talkWaveA, 11 + 3 * talkWaveB, 52 + 10 * talkWaveB, 0.22);
+        arm('leftArm', 8 - 5 * talkWaveB, 10, 28 + 6 * talkWaveA, 0.24);
+      }
       break;
+    case 'wave': {
+      const waveOsc = Math.sin(atSec * 9.5) * 16;
+      arm('rightArm', 148 + p.right, 26 + waveOsc, 36 - waveOsc * 0.4, 0.14);
+      break;
+    }
     case 'point':
-      arm('rightArm', 84 + p.right, 13, 9);
+      arm('rightArm', 84 + p.right + 2.5 * breath, 13, 9);
       break;
     case 'listen':
-      arm('leftArm', 32 + p.left, 16, 101);
+      arm('leftArm', 32 + p.left, 16, 101 + 2 * breath);
       break;
-    case 'cheer':
-      arm('leftArm', 145 + p.left, 25);
-      arm('rightArm', 155 + p.right, 25);
+    case 'cheer': {
+      const pump = Math.sin(atSec * 8.0) * 10;
+      arm('leftArm', 146 + p.left + pump, 26, 22, 0.16);
+      arm('rightArm', 154 + p.right - pump, 26, 22, 0.16);
       break;
+    }
     case 'fold':
-      arm('leftArm', 36 + p.left, 5, 98);
-      arm('rightArm', 38 + p.right, 5, 98);
+      arm('leftArm', 36 + p.left, 5, 98 + 1.5 * breath);
+      arm('rightArm', 38 + p.right, 5, 98 + 1.5 * breath);
       break;
     case 'hips':
-      hand('leftArm', 0.2, 0.93, 0.01);
-      hand('rightArm', -0.2, 0.93, 0.01);
+      hand('leftArm', 0.2, 0.93 + 0.006 * breath, 0.01);
+      hand('rightArm', -0.2, 0.93 + 0.006 * breath, 0.01);
       break;
     case 'draw':
-      hand('rightArm', -0.21, 0.84, 0.07);
-      arm('leftArm', 12, 14, 25);
+      hand('rightArm', -0.21, 0.84 + 0.008 * breath, 0.08);
+      arm('leftArm', 14, 16, 28);
       break;
     case 'tip':
-      hand('rightArm', -0.16, 1.68, 0.16);
+      hand('rightArm', -0.15, 1.68, 0.17);
       break;
-    case 'talk':
-      arm('rightArm', 28 + p.right, 10, 72);
-      arm('leftArm', 14 + p.left, 10, 40);
+    case 'talk': {
+      const emph = isSpeakingNow ? 1 : 0.35;
+      arm('rightArm', 30 + p.right + 12 * emph * talkWaveA, 12 + 5 * emph * talkWaveB, 70 + 12 * emph * talkWaveB, 0.18);
+      arm('leftArm', 18 + p.left - 8 * emph * talkWaveB, 11 + 4 * emph * talkWaveA, 46 + 10 * emph * talkWaveA, 0.2);
       break;
+    }
     case 'shrug':
-      arm('leftArm', 18, 40, 82);
-      arm('rightArm', 18, 40, 82);
+      arm('leftArm', 20 + 3 * breath, 42, 84);
+      arm('rightArm', 20 + 3 * breath, 42, 84);
       break;
     case 'handsUp':
-      hand('leftArm', 0.36, 1.74, 0.04);
-      hand('rightArm', -0.36, 1.74, 0.04);
+      hand('leftArm', 0.35, 1.72 + 0.012 * breath, 0.06);
+      hand('rightArm', -0.35, 1.72 + 0.012 * breath, 0.06);
       break;
     case 'hold':
-      hand('leftArm', 0.11, 1.06, 0.27);
-      hand('rightArm', -0.11, 1.06, 0.27);
+      hand('leftArm', 0.11, 1.06 + 0.008 * breath, 0.27);
+      hand('rightArm', -0.11, 1.06 + 0.008 * breath, 0.27);
       break;
+    case 'handshake': {
+      // Jabat tangan 2 karakter interaktif di ruang dunia nyata + ayunan genggaman 3x alami!
+      let partner: StageActorSlot | null = null;
+      let bestD = 2.5;
+      for (const other of allSlots) {
+        if (other.id === slot.id) continue;
+        const d = Math.hypot(other.loco.x - l.x, other.loco.z - l.z);
+        if (d < bestD) {
+          bestD = d;
+          partner = other;
+        }
+      }
+      const pump = 0.042 * Math.sin(poseElapsed * 12.5) * Math.exp(-poseElapsed * 0.95);
+      if (partner) {
+        const mx = 0.5 * (l.x + partner.loco.x);
+        const mz = 0.5 * (l.z + partner.loco.z);
+        const my = 0.5 * (l.groundS.value + partner.loco.groundS.value) + 1.01 + pump;
+        // Geser sedikit ke titik temu genggaman tangan kanan kedua karakter
+        const reachX = l.x + (mx - l.x) * 0.94;
+        const reachZ = l.z + (mz - l.z) * 0.94;
+        handWorld('rightArm', reachX, my, reachZ, 0.15);
+        arm('leftArm', 10, 11, 24);
+        if (!p.head && !p.overrides?.head) {
+          r.setHead({
+            lookAt: [partner.loco.x, partner.loco.groundS.value + 1.56, partner.loco.z],
+            weight: 0.88,
+            blendTime: 0.22,
+          });
+          autoHeadHandled = true;
+        }
+      } else {
+        hand('rightArm', -0.05, 1.02 + pump, 0.42, 0.16);
+      }
+      break;
+    }
+    case 'inspect': {
+      // Membungkuk alami memeriksa bukti/jejak di lantai atau meja dengan lirikan mata mencari petunjuk
+      const scan = Math.sin(atSec * 2.3 + phaseSeed) * 8;
+      hand('rightArm', -0.08 + 0.03 * Math.sin(atSec * 2.3), 0.76, 0.34, 0.22);
+      hand('leftArm', 0.18, 0.92, 0.08, 0.24);
+      if (!p.head && !p.overrides?.head) {
+        r.setHead({ pitch: -27, yaw: scan, roll: -3, blendTime: 0.24 });
+        autoHeadHandled = true;
+      }
+      break;
+    }
+    case 'lantern': {
+      const sway = Math.sin(atSec * 2.6 + phaseSeed) * 0.014;
+      hand('rightArm', -0.19 + sway, 1.46 + 0.01 * breath, 0.31, 0.2);
+      break;
+    }
+    case 'whisper': {
+      hand('leftArm', 0.085, 1.49, 0.19, 0.2);
+      arm('rightArm', 16, 12, 36, 0.24);
+      if (!p.head && !p.overrides?.head) {
+        r.setHead({ pitch: -5, yaw: p.head || 8, roll: 6, blendTime: 0.22 });
+        autoHeadHandled = true;
+      }
+      break;
+    }
+    case 'shockBack': {
+      const tremble = Math.sin(poseElapsed * 22) * Math.exp(-poseElapsed * 2.2) * 0.016;
+      hand('leftArm', 0.22, 1.33 + tremble, 0.22, 0.14);
+      hand('rightArm', -0.22, 1.33 - tremble, 0.22, 0.14);
+      if (!p.head && !p.overrides?.head) {
+        r.setHead({ pitch: 6, yaw: 0, roll: -4, blendTime: 0.16 });
+        autoHeadHandled = true;
+      }
+      break;
+    }
+    case 'badge': {
+      hand('rightArm', -0.05, 1.24 + 0.008 * breath, 0.36, 0.2);
+      arm('leftArm', 14, 12, 30, 0.24);
+      break;
+    }
   }
-  if (p.head) r.setHead({ yaw: p.head, blendTime: blend });
+
+  if (p.head) {
+    r.setHead({ yaw: p.head + (isSpeakingNow ? 2.5 * talkWaveB : 0), pitch: isSpeakingNow ? -2 * Math.abs(talkWaveA) : 0, blendTime: blend });
+  } else if (!autoHeadHandled && !p.overrides?.head) {
+    // Kontak mata otomatis alami: saat ada lawan bicara sedang mengucapkan dialog di dekatnya (<= 6.5m), tolehkan pandangan secara halus!
+    let activeSpeaker: StageActorSlot | null = null;
+    let bestSpkDist = 6.5;
+    for (const other of allSlots) {
+      if (other.id === slot.id) continue;
+      const speaking = other.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text));
+      if (!speaking) continue;
+      const d = Math.hypot(other.loco.x - l.x, other.loco.z - l.z);
+      if (d < bestSpkDist) {
+        bestSpkDist = d;
+        activeSpeaker = other;
+      }
+    }
+    if (activeSpeaker && l.speed < 0.25) {
+      r.setHead({
+        lookAt: [activeSpeaker.loco.x, activeSpeaker.loco.groundS.value + 1.56, activeSpeaker.loco.z],
+        weight: 0.62,
+        blendTime: 0.3,
+      });
+    } else if (isSpeakingNow) {
+      r.setHead({ yaw: 3 * talkWaveA, pitch: -2.2 * Math.abs(talkWaveB), blendTime: 0.24 });
+    } else {
+      r.clearHead(0.32);
+    }
+  }
+
   if (p.overrides) {
     for (const name of LIMBS) {
       if (p.overrides[name]) r.setLimb(name, { blendTime: blend, ...p.overrides[name]! });
@@ -122,6 +285,9 @@ interface StageActorSlot {
   scale: number;
   frame: number;
   signature: string;
+  curActing: Acting;
+  poseStartFrame: number;
+  targetHeadingRad: number | null;
   moves: Move[];
   poses: PoseKey[];
   lines: Line[];
@@ -137,18 +303,21 @@ export class RigmoStage {
   readonly camManager: SceneCameraManager3D;
   readonly jointLabStore: JointLabStore;
   readonly jointLabStage: JointLabStage3D;
+  readonly horseLabStore: HorseLabStore;
+  readonly horseLabStage: HorseLabStage3D;
   lastEvaluatedShot: EvaluatedCameraPose | null = null;
   /** Bila aktif (`Rendered` shading sphere di header viewport), PostFX DoF juga dipratinjau penuh. */
   previewPostFxInFree = false;
 
   private slots = new Map<string, StageActorSlot>();
+  private sharedStageNav: NavSystem | null = null;
   private raycaster = new THREE.Raycaster();
   private scratchPose = createWorldPose();
   private audioCtx: AudioContext | null = null;
   private prevSoundFrame = -1;
   private prevMapHash = '';
   private prevProjectId = '';
-  private prevStudioMode: 'animate' | 'playtest' | 'jointlab' = 'animate';
+  private prevStudioMode: StudioModeId = 'animate';
 
   private activeGizmoDrag: {
     axis: GizmoAxis;
@@ -171,7 +340,14 @@ export class RigmoStage {
     this.camManager = new SceneCameraManager3D(engine.scene);
     this.jointLabStore = new JointLabStore();
     this.jointLabStage = new JointLabStage3D(engine, this.jointLabStore);
+    this.horseLabStore = new HorseLabStore();
+    this.horseLabStage = new HorseLabStage3D(engine, this.horseLabStore);
     session.actorLocator = this.locateActor;
+
+    const mapGeomHash = (m: typeof session.file.map) => {
+      const { theme: _theme, ...rest } = m;
+      return JSON.stringify(rest);
+    };
 
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);
@@ -179,8 +355,9 @@ export class RigmoStage {
 
     session.onMapReloadNeeded = (file) => {
       this.clearStageActors();
+      this.sharedStageNav = null;
       this.engine.loadMapSpec(file.map);
-      this.prevMapHash = JSON.stringify(file.map);
+      this.prevMapHash = mapGeomHash(file.map);
       if (this.session.studioMode === 'playtest') {
         const sp = file.map.spawn;
         this.engine.cam.freeOrbitPivot = null;
@@ -196,6 +373,8 @@ export class RigmoStage {
         this.engine.schedulePersist();
       } else if (this.session.studioMode === 'jointlab') {
         this.jointLabStage.focusCameraOnCharacterNow();
+      } else if (this.session.studioMode === 'horselab') {
+        this.horseLabStage.applyCameraPresetNow();
       } else {
         this.restoreWorkCameraFromProject();
       }
@@ -208,10 +387,15 @@ export class RigmoStage {
       if (session.file.map.theme !== prevTheme) {
         session.setMapTheme(prevTheme);
       }
+    } else if (
+      (session.studioMode === 'horselab' || session.studioMode === 'playtest') &&
+      session.file.map.theme !== 'light'
+    ) {
+      session.file.map.theme = 'light';
     }
 
     this.engine.loadMapSpec(session.file.map);
-    this.prevMapHash = JSON.stringify(session.file.map);
+    this.prevMapHash = mapGeomHash(session.file.map);
     this.prevProjectId = session.project.id;
     this.prevStudioMode = session.studioMode;
     if (session.studioMode === 'playtest') {
@@ -229,6 +413,9 @@ export class RigmoStage {
     } else if (session.studioMode === 'jointlab') {
       this.jointLabStage.setVisible(session.showOverlays);
       this.jointLabStage.focusCameraOnCharacterNow();
+    } else if (session.studioMode === 'horselab') {
+      this.horseLabStage.setVisible(true);
+      this.horseLabStage.applyCameraPresetNow();
     } else {
       this.restoreWorkCameraFromProject();
     }
@@ -489,116 +676,168 @@ export class RigmoStage {
 
   private rebuildSlot(a: StageActorSlot) {
     const start = a.moves.find((k) => k.frame === 0) ?? a.spec;
+    if (!this.sharedStageNav) {
+      this.sharedStageNav = new NavSystem(
+        this.engine.terrain,
+        this.engine.activeMapSpec?.navBounds ?? { x0: -170, z0: -215, x1: 135, z1: 60 },
+        NAV_R
+      );
+    }
     a.loco = new Locomotion(this.engine.terrain);
-    a.loco.nav = new NavSystem(
-      this.engine.terrain,
-      this.engine.activeMapSpec?.navBounds ?? { x0: -170, z0: -215, x1: 135, z1: 60 },
-      NAV_R
-    );
+    a.loco.nav = this.sharedStageNav;
     a.loco.reset(start.x, start.z, start.heading * rad, start.y);
+    a.targetHeadingRad = start.heading * rad;
     a.view.face.invalidate();
     a.rig = new Rig(a.loco);
     a.rig.face.setScript(a.lines.map((l) => ({ text: l.text, start: l.frame / FPS })));
-    applyRigActing(a.rig, a.gestures.get(0) ?? a.spec, 0);
+    a.curActing = a.gestures.get(0) ?? a.spec;
+    a.poseStartFrame = 0;
+    applyRigActing(a, this.slots.values(), 0, 0, true);
     a.rig.update(1, 0);
     a.actions = new ActionMachine(a.loco, a.rig);
     a.actions.config = { ...this.engine.actions.config };
     a.frame = 0;
   }
 
-  private sampleSlotToFrame(a: StageActorSlot, targetIntFrame: number) {
-    if (targetIntFrame < a.frame || a.frame < 0) this.rebuildSlot(a);
+  private stepSlotSingleFrame(a: StageActorSlot, f: number, targetIntFrame: number) {
+    const bk = this.findActiveBaked(a, f);
+    if (bk?.baked) {
+      const endFrame = bk.frame + bk.baked.durationFrames;
+      if (f + 1 === endFrame) {
+        const wp = a.actions.curWorldPose;
+        const ep = bk.baked.endPlacement;
+        unpackWorldPose(bk.baked.frames[bk.baked.frames.length - 1], wp);
+        copyWorldPose(a.actions.prevWorldPose, wp);
+        a.loco.handoffFromExternal({
+          x: ep.x,
+          z: ep.z,
+          y: ep.y,
+          vx: 0,
+          vz: 0,
+          heading: ep.heading * rad,
+          leftAnkle: { x: wp.ankle[0].x, z: wp.ankle[0].z },
+          rightAnkle: { x: wp.ankle[1].x, z: wp.ankle[1].z },
+        });
+        a.targetHeadingRad = ep.heading * rad;
+        a.actions.state = 'grounded';
+        a.rig.face.sampleAt((f + 1) / FPS);
+        writeWorldPoseToRig(wp, a.loco, a.rig);
+      } else if (f + 1 === targetIntFrame) {
+        const wp = a.actions.curWorldPose;
+        sampleBakedClip(bk.baked, f + 1 - bk.frame, wp);
+        copyWorldPose(a.actions.prevWorldPose, wp);
+        a.actions.syncLocoRootToWorldPose(wp);
+        a.rig.face.sampleAt((f + 1) / FPS);
+        writeWorldPoseToRig(wp, a.loco, a.rig);
+      }
+      a.frame = f + 1;
+      return;
+    }
+
+    const to = a.commands.get(f);
+    if (to) {
+      const l = a.loco;
+      const dist = Math.hypot(to.x - l.x, to.z - l.z);
+      a.targetHeadingRad = to.heading * rad;
+      if (dist > 8.5 && to.frame - f <= 2) {
+        // Reposisi antar-lokasi instan saat pergantian kamera adegan (0 lari tembus dinding!)
+        l.reset(to.x, to.z, to.heading * rad, to.y);
+        l.faceTo(to.heading * rad);
+      } else if (dist > 0.2) {
+        // PENTING: Selama berjalan/berlari menuju titik tujuan, biarkan `faceYaw = null` sehingga karakter
+        // menggunakan 100% algoritma jalan, lari, belok tajam, & berhenti sinkron alami (BUKAN jalan kepiting/mundur)!
+        l.faceTo(null);
+        l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
+      } else {
+        l.stopCommand();
+        l.faceTo(to.heading * rad);
+      }
+    }
+
+    // Begitu tiba di titik tujuan (`cmd.mode === 'none'`), putar hadap badan secara alami ke `targetHeadingRad`!
+    if (a.loco.cmd.mode === 'none' && a.targetHeadingRad !== null) {
+      a.loco.faceTo(a.targetHeadingRad);
+    }
+
+    const jk = a.jumpMap.get(f);
+    if (jk) a.actions.triggerJump({ height: jk.height, power: jk.power, toX: jk.toX, toZ: jk.toZ });
+
+    const rk = a.ragdollMap.get(f);
+    if (rk && !rk.baked) {
+      a.actions.config.autoRevive = rk.includeRevive;
+      a.actions.config.autoReviveFatal = rk.includeRevive && !!rk.fatal;
+      const wp = a.actions.curWorldPose;
+      a.actions.applyImpact({
+        vx: rk.impulse[0],
+        vy: rk.impulse[1],
+        vz: rk.impulse[2],
+        hitPoint: rk.hitPointOffset
+          ? [
+              wp.pelvis.x + rk.hitPointOffset[0],
+              wp.pelvis.y + rk.hitPointOffset[1],
+              wp.pelvis.z + rk.hitPointOffset[2],
+            ]
+          : undefined,
+        forceRagdoll: true,
+        fatal: rk.fatal,
+      });
+    }
+
+    const pNext = a.gestures.get(f + 1);
+    let exprChanged = false;
+    if (pNext) {
+      exprChanged = pNext.expression !== a.curActing.expression;
+      if (pNext.pose !== a.curActing.pose) a.poseStartFrame = f + 1;
+      a.curActing = pNext;
+    }
+
+    applyRigActing(a, this.slots.values(), f + 1, (f + 1) / FPS, exprChanged);
+
+    for (let tick = 1; tick <= 5; tick++) {
+      a.actions.step(FIXED_DT, undefined, (f + tick / 5) / FPS);
+    }
+    if (a.actions.state === 'grounded') {
+      a.rig.face.sampleAt((f + 1) / FPS);
+      a.rig.update(FIXED_DT, (f + 1) / FPS);
+    }
+    a.frame = f + 1;
+  }
+
+  private advanceAllSlotsToFrame(targetIntFrame: number) {
+    const slotList = [...this.slots.values()];
+    if (slotList.length === 0) return;
+
+    let needRebuild = false;
+    for (const a of slotList) {
+      if (targetIntFrame < a.frame || a.frame < 0) {
+        needRebuild = true;
+        break;
+      }
+    }
+    if (needRebuild) {
+      for (const a of slotList) this.rebuildSlot(a);
+    }
+
     if (targetIntFrame === 0) {
-      const bk0 = this.findActiveBaked(a, 0);
-      if (bk0?.baked) {
-        sampleBakedClip(bk0.baked, 0, a.actions.curWorldPose);
-        copyWorldPose(a.actions.prevWorldPose, a.actions.curWorldPose);
-        a.actions.syncLocoRootToWorldPose(a.actions.curWorldPose);
-        writeWorldPoseToRig(a.actions.curWorldPose, a.loco, a.rig);
+      for (const a of slotList) {
+        const bk0 = this.findActiveBaked(a, 0);
+        if (bk0?.baked) {
+          sampleBakedClip(bk0.baked, 0, a.actions.curWorldPose);
+          copyWorldPose(a.actions.prevWorldPose, a.actions.curWorldPose);
+          a.actions.syncLocoRootToWorldPose(a.actions.curWorldPose);
+          writeWorldPoseToRig(a.actions.curWorldPose, a.loco, a.rig);
+        }
       }
       return;
     }
 
-    for (let f = a.frame; f < targetIntFrame; f++) {
-      const bk = this.findActiveBaked(a, f);
-      if (bk?.baked) {
-        const endFrame = bk.frame + bk.baked.durationFrames;
-        if (f + 1 === endFrame) {
-          const wp = a.actions.curWorldPose;
-          const ep = bk.baked.endPlacement;
-          unpackWorldPose(bk.baked.frames[bk.baked.frames.length - 1], wp);
-          copyWorldPose(a.actions.prevWorldPose, wp);
-          a.loco.handoffFromExternal({
-            x: ep.x,
-            z: ep.z,
-            y: ep.y,
-            vx: 0,
-            vz: 0,
-            heading: ep.heading * rad,
-            leftAnkle: { x: wp.ankle[0].x, z: wp.ankle[0].z },
-            rightAnkle: { x: wp.ankle[1].x, z: wp.ankle[1].z },
-          });
-          a.actions.state = 'grounded';
-          a.rig.face.sampleAt((f + 1) / FPS);
-          writeWorldPoseToRig(wp, a.loco, a.rig);
-        } else if (f + 1 === targetIntFrame) {
-          const wp = a.actions.curWorldPose;
-          sampleBakedClip(bk.baked, f + 1 - bk.frame, wp);
-          copyWorldPose(a.actions.prevWorldPose, wp);
-          a.actions.syncLocoRootToWorldPose(wp);
-          a.rig.face.sampleAt((f + 1) / FPS);
-          writeWorldPoseToRig(wp, a.loco, a.rig);
-        }
-        continue;
-      }
-
-      const to = a.commands.get(f);
-      if (to) {
-        const l = a.loco;
-        const dist = Math.hypot(to.x - l.x, to.z - l.z);
-        if (dist > 0.025) {
-          l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.14, false, to.y);
-        } else {
-          l.stopCommand();
-        }
-        l.faceTo(to.heading * rad);
-      }
-
-      const jk = a.jumpMap.get(f);
-      if (jk) a.actions.triggerJump({ height: jk.height, power: jk.power, toX: jk.toX, toZ: jk.toZ });
-
-      const rk = a.ragdollMap.get(f);
-      if (rk && !rk.baked) {
-        a.actions.config.autoRevive = rk.includeRevive;
-        a.actions.config.autoReviveFatal = rk.includeRevive && !!rk.fatal;
-        const wp = a.actions.curWorldPose;
-        a.actions.applyImpact({
-          vx: rk.impulse[0],
-          vy: rk.impulse[1],
-          vz: rk.impulse[2],
-          hitPoint: rk.hitPointOffset
-            ? [
-                wp.pelvis.x + rk.hitPointOffset[0],
-                wp.pelvis.y + rk.hitPointOffset[1],
-                wp.pelvis.z + rk.hitPointOffset[2],
-              ]
-            : undefined,
-          forceRagdoll: true,
-          fatal: rk.fatal,
-        });
-      }
-
-      for (let tick = 1; tick <= 5; tick++) {
-        a.actions.step(FIXED_DT, undefined, (f + tick / 5) / FPS);
-      }
-
-      const p = a.gestures.get(f + 1);
-      if (p) {
-        applyRigActing(a.rig, p, (f + 1) / FPS);
-        if (a.actions.state === 'grounded') a.rig.update(FIXED_DT, (f + 1) / FPS);
+    let minFrame = Infinity;
+    for (const a of slotList) if (a.frame < minFrame) minFrame = a.frame;
+    for (let f = minFrame; f < targetIntFrame; f++) {
+      for (const a of slotList) {
+        if (a.frame <= f) this.stepSlotSingleFrame(a, f, targetIntFrame);
       }
     }
-    a.frame = targetIntFrame;
   }
 
   private syncStageActors(forceRebuild: boolean) {
@@ -636,17 +875,23 @@ export class RigmoStage {
         const look = CAST.find((c) => c.id === spec.character);
         const wardrobe = look ? new Wardrobe(look, view) : undefined;
         this.engine.scene.add(view.group);
+        const loco = new Locomotion(this.engine.terrain);
+        const rig = new Rig(loco);
+        const actions = new ActionMachine(loco, rig);
         a = {
           id: spec.id,
           spec,
           wardrobe,
           view,
-          loco: new Locomotion(this.engine.terrain),
-          rig: new Rig(this.engine.loco),
-          actions: new ActionMachine(this.engine.loco, this.engine.rig),
+          loco,
+          rig,
+          actions,
           scale: look?.scale ?? 1,
           frame: -1,
           signature: '',
+          curActing: spec,
+          poseStartFrame: 0,
+          targetHeadingRad: spec.heading * rad,
           moves,
           poses,
           lines,
@@ -711,9 +956,11 @@ export class RigmoStage {
 
   beforeFrame(now: number) {
     let mapReloaded = false;
-    const curMapHash = JSON.stringify(this.session.file.map);
+    const { theme: _mapTheme, ...mapGeomOnly } = this.session.file.map;
+    const curMapHash = JSON.stringify(mapGeomOnly);
     if (curMapHash !== this.prevMapHash) {
       this.clearStageActors();
+      this.sharedStageNav = null;
       this.engine.loadMapSpec(this.session.file.map);
       this.prevMapHash = curMapHash;
       this.camManager.invalidatePaths();
@@ -737,7 +984,7 @@ export class RigmoStage {
       this.engine.set({ aspect: targetAspect, letterbox: true });
     }
 
-    // Transisi bersih saat berpindah antara Object/Camera Mode <-> Live Sandbox Playtest Mode <-> Joint Lab
+    // Transisi bersih saat berpindah antara Object/Camera Mode <-> Playtest <-> Joint Lab <-> Horse Lab
     if (this.session.studioMode !== this.prevStudioMode) {
       const prev = this.prevStudioMode;
       this.prevStudioMode = this.session.studioMode;
@@ -745,6 +992,10 @@ export class RigmoStage {
       this.engine.world.targetMarker.visible = false;
       if (prev === 'jointlab') {
         this.jointLabStage.setVisible(false);
+      }
+      if (prev === 'horselab') {
+        this.horseLabStage.setVisible(false);
+        this.engine.cam.freeOrbitPivot = null;
       }
       if (this.session.studioMode === 'playtest') {
         this.engine.cam.freeOrbitPivot = null;
@@ -764,6 +1015,10 @@ export class RigmoStage {
         this.engine.exitMouseLook();
         this.jointLabStage.setVisible(this.session.showOverlays);
         this.jointLabStage.focusCameraOnCharacterNow();
+      } else if (this.session.studioMode === 'horselab') {
+        this.engine.exitMouseLook();
+        this.horseLabStage.setVisible(true);
+        this.horseLabStage.applyCameraPresetNow();
       } else {
         this.engine.exitMouseLook();
         this.restoreWorkCameraFromProject();
@@ -772,9 +1027,22 @@ export class RigmoStage {
 
     if (this.session.studioMode === 'playtest') {
       this.jointLabStage.setVisible(false);
+      this.horseLabStage.setVisible(false);
       this.engine.cam.freeOrbitPivot = null;
       this.engine.view.group.visible = true;
+      this.engine.horseView.group.visible = true;
       for (const s of this.slots.values()) s.view.group.visible = false;
+      return;
+    }
+
+    this.engine.horseView.group.visible = false;
+
+    if (this.session.studioMode === 'horselab') {
+      this.jointLabStage.setVisible(false);
+      this.engine.view.group.visible = false;
+      for (const s of this.slots.values()) s.view.group.visible = false;
+      this.horseLabStage.setVisible(true);
+      this.horseLabStage.update(now);
       return;
     }
 
@@ -786,12 +1054,14 @@ export class RigmoStage {
     }
 
     if (this.session.studioMode === 'jointlab') {
+      this.horseLabStage.setVisible(false);
       for (const s of this.slots.values()) s.view.group.visible = false;
       this.jointLabStage.update(now, this.session.showOverlays);
       return;
     }
 
     this.jointLabStage.setVisible(false);
+    this.horseLabStage.setVisible(false);
     this.engine.view.group.visible = false;
 
     this.session.tick(now);
@@ -801,8 +1071,8 @@ export class RigmoStage {
     for (const s of this.slots.values()) {
       s.view.group.visible = true;
       s.view.setTheme(this.engine.settings.theme);
-      this.sampleSlotToFrame(s, targetIntFrame);
     }
+    this.advanceAllSlotsToFrame(targetIntFrame);
 
     if (this.session.playing && targetIntFrame !== this.prevSoundFrame) {
       this.prevSoundFrame = targetIntFrame;
@@ -832,7 +1102,7 @@ export class RigmoStage {
       return null;
     }
 
-    if (this.session.studioMode === 'jointlab') {
+    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab') {
       this.camManager.helperGroup.visible = false;
       return {
         mainCamera: this.engine.cam.camera,
@@ -895,6 +1165,16 @@ export class RigmoStage {
 
   private onPointerDown(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean {
     if (this.session.studioMode === 'playtest') return false;
+
+    if (this.session.studioMode === 'horselab') {
+      if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
+        if (this.horseLabStore.camPreset !== 'free') {
+          this.horseLabStore.setCamPreset('free');
+        }
+        return false;
+      }
+      return true;
+    }
 
     if (this.session.studioMode === 'jointlab') {
       if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
@@ -995,7 +1275,7 @@ export class RigmoStage {
   }
 
   private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
-    if (this.session.studioMode === 'jointlab') {
+    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab') {
       return false;
     }
 
@@ -1062,7 +1342,7 @@ export class RigmoStage {
   }
 
   private onPointerUp(_e: PointerEvent): boolean {
-    if (this.session.studioMode === 'jointlab') {
+    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab') {
       return false;
     }
     if (this.lockedViewDrag !== 'none') {
@@ -1077,7 +1357,7 @@ export class RigmoStage {
   }
 
   private onWheel(delta: number): boolean {
-    if (this.session.studioMode === 'playtest') return false;
+    if (this.session.studioMode === 'playtest' || this.session.studioMode === 'horselab') return false;
     if (this.session.studioMode === 'jointlab') {
       return this.jointLabStage.onWheel(delta);
     }
@@ -1109,6 +1389,7 @@ export class RigmoStage {
   dispose() {
     this.clearStageActors();
     this.jointLabStage.dispose();
+    this.horseLabStage.dispose();
     this.camManager.dispose(this.engine.scene);
     if (this.engine.timeline) this.engine.timeline = null;
   }

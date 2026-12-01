@@ -34,12 +34,14 @@ import {
 } from './rigmoFormat';
 import { FPS, type V3 } from './scene';
 
-const STORAGE_KEY = 'rigmo.max.pack.v4';
-const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v1';
+const STORAGE_KEY = 'rigmo.max.pack.v5';
+const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
 const MAX_HISTORY = 50;
 
+export type StudioModeId = 'animate' | 'playtest' | 'jointlab' | 'horselab';
+
 interface PersistedSessionUi {
-  studioMode?: 'animate' | 'playtest' | 'jointlab';
+  studioMode?: StudioModeId;
   viewMode?: 'free' | 'viewfinder';
   lockCameraToView?: boolean;
   showPiP?: boolean;
@@ -59,10 +61,10 @@ export type SelectedTimelineItem =
 
 export class RigmoSession {
   file: RigmoFile;
-  /** Mode studio: `animate` = Kamera/Timeline; `playtest` = sandbox fisika WASD; `jointlab` = Pose & Joint Keyframe Lab */
-  studioMode: 'animate' | 'playtest' | 'jointlab' = 'animate';
+  /** Mode studio: `animate` = Kamera/Timeline; `playtest` = sandbox fisika WASD + Kuda RDR2; `jointlab` = Pose Lab; `horselab` = Model Kuda 3D */
+  studioMode: StudioModeId = 'playtest';
   /** Mode pandang viewport ala Blender: `free` (Work Camera + Entitas Kamera 3D) vs `viewfinder` (Numpad 0) */
-  viewMode: 'free' | 'viewfinder' = 'free';
+  viewMode: 'free' | 'viewfinder' = 'viewfinder';
   lockCameraToView = false;
   showPiP = true;
   showOverlays = true;
@@ -109,7 +111,12 @@ export class RigmoSession {
       if (!raw) return;
       const ui = JSON.parse(raw) as PersistedSessionUi;
       if (!ui || typeof ui !== 'object') return;
-      if (ui.studioMode === 'animate' || ui.studioMode === 'playtest' || ui.studioMode === 'jointlab') {
+      if (
+        ui.studioMode === 'animate' ||
+        ui.studioMode === 'playtest' ||
+        ui.studioMode === 'jointlab' ||
+        ui.studioMode === 'horselab'
+      ) {
         this.studioMode = ui.studioMode;
       }
       if (ui.viewMode === 'free' || ui.viewMode === 'viewfinder') this.viewMode = ui.viewMode;
@@ -506,7 +513,7 @@ export class RigmoSession {
     this.notify();
   }
 
-  setStudioMode(mode: 'animate' | 'playtest' | 'jointlab') {
+  setStudioMode(mode: StudioModeId) {
     if (mode !== 'animate') this.pause();
     this.studioMode = mode;
     this.saveSessionUi();

@@ -8,6 +8,7 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
+import { buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
 import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
 import { applyDeclarativeElements, buildSpecTerrain, createCustomSpecWorld, type RigmoMapSpec } from './customMap';
 
@@ -727,11 +728,11 @@ function createTownWorld(scene: THREE.Scene): World {
   group.add(ground);
   walkables.push(ground);
 
-  // Jalan tanah (UV dalam meter → tekstur tidak melar)
-  const roadTex = makeSpeckleTexture('#b8a07a', ['#a68c66', '#cbb591', '#9a8360', '#8c765a'], 23, 3400);
+  // Jalan tanah frontier bertekstur alur roda kereta & kerikil (UV dalam meter → tekstur tidak melar)
+  const roadTex = makeFrontierRoadTexture(1899);
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadTex,
-    roughness: 1,
+    roughness: 0.96,
     metalness: 0,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -742,7 +743,12 @@ function createTownWorld(scene: THREE.Scene): World {
     const d = z1 - z0;
     const geo = new THREE.PlaneGeometry(w, d);
     const uv = geo.attributes.uv as THREE.BufferAttribute;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * w) / 7, (uv.getY(k) * d) / 7);
+    const alongX = w >= d;
+    for (let k = 0; k < uv.count; k++) {
+      const ux = (uv.getX(k) * w) / 6.5;
+      const uy = (uv.getY(k) * d) / 6.5;
+      uv.setXY(k, alongX ? ux : uy, alongX ? uy : ux);
+    }
     const m = new THREE.Mesh(geo, roadMat);
     m.rotation.x = -Math.PI / 2;
     m.position.set((x0 + x1) / 2, 0.008 + (i % 12) * 0.002, (z0 + z1) / 2);
@@ -751,8 +757,9 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(m);
   });
 
-  // Danau
-  const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, gradientMap: gradMap });
+  // Danau beriak prosedural
+  const waterTex = makeLakeWaterTexture(404);
+  const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, 400), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, 0.03, WATER_Z + 200);
@@ -764,10 +771,16 @@ function createTownWorld(scene: THREE.Scene): World {
   shore.position.set(0, 0.02, WATER_Z - 0.2);
   group.add(shore);
 
-  // Bangunan & perabot (satu mesh per (layer, material))
+  // Bangunan, interior, boardwalk & dermaga dengan tekstur prosedural frontier 1:1
+  const townTexPack = buildTownMaterialTextures(TOWN_COLORS);
   const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
   for (const k of Object.keys(TOWN_COLORS) as MatKey[]) {
-    mats[k] = new THREE.MeshToonMaterial({ color: TOWN_COLORS[k], gradientMap: gradMap });
+    const tex = townTexPack.textures[k];
+    mats[k] = new THREE.MeshToonMaterial({
+      color: tex ? 0xffffff : TOWN_COLORS[k],
+      map: tex ?? null,
+      gradientMap: gradMap,
+    });
   }
   mats.water = waterMat;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
@@ -830,6 +843,10 @@ function createTownWorld(scene: THREE.Scene): World {
   const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
   const dispose = (scn: THREE.Scene) => {
     gradMap.dispose();
+    grassTex.dispose();
+    roadTex.dispose();
+    waterTex.dispose();
+    townTexPack.disposeAll();
     baseDispose(scn);
   };
 

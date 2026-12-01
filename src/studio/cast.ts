@@ -25,10 +25,53 @@ export const CAST: Look[] = [
     face:{lashes:true, lips:'#b3263a'} },
   { id:'doc', name:'Doc', role:'Dokter kota', outfit:'Jas gelap, topi bowler, kacamata', shirt:'#3b3f4a', trim:'#e9e4d8', pants:'#2d3038', hair:'#9a8f86', skin:'#f0d2b6', scale:1,
     face:{mustache:'#9a8f86'} },
+  { id:'silas', name:'Silas Kane', role:'Pria Berjubah Hitam', outfit:'Jubah duster hitam panjang, topi pendeta lebar, syal merah tua', shirt:'#1d2028', trim:'#8c2222', pants:'#15171d', hair:'#1b191c', skin:'#dfc1a7', scale:1.06,
+    face:{scar:true, stubble:'rgba(34,30,36,0.52)', brow:'#1b191c'} },
+  { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
+    face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
 ];
-export const POSES = ['idle', 'wave', 'point', 'listen', 'cheer', 'fold', 'hips', 'draw', 'tip', 'talk', 'shrug', 'handsUp', 'hold'] as const;
+export const POSES = [
+  'idle',
+  'wave',
+  'point',
+  'listen',
+  'cheer',
+  'fold',
+  'hips',
+  'draw',
+  'tip',
+  'talk',
+  'shrug',
+  'handsUp',
+  'hold',
+  'handshake',
+  'inspect',
+  'lantern',
+  'whisper',
+  'shockBack',
+  'badge',
+] as const;
 export type Gesture = typeof POSES[number];
-export const GESTURES: Record<Gesture,string> = {idle:'Santai',wave:'Melambai',point:'Menunjuk',listen:'Mendengar',cheer:'Selebrasi',fold:'Tangan di depan',
-  hips:'Tangan di pinggang',draw:'Siap cabut pistol',tip:'Sentuh topi',talk:'Menjelaskan',shrug:'Angkat bahu',handsUp:'Angkat tangan',hold:'Memegang'};
+export const GESTURES: Record<Gesture,string> = {
+  idle:'Santai',
+  wave:'Melambai',
+  point:'Menunjuk',
+  listen:'Mendengar',
+  cheer:'Selebrasi',
+  fold:'Tangan di depan',
+  hips:'Tangan di pinggang',
+  draw:'Siap cabut pistol',
+  tip:'Sentuh topi',
+  talk:'Menjelaskan',
+  shrug:'Angkat bahu',
+  handsUp:'Angkat tangan',
+  hold:'Memegang',
+  handshake:'Jabat tangan interaktif',
+  inspect:'Memeriksa petunjuk',
+  lantern:'Angkat lentera',
+  whisper:'Berbisik rahasia',
+  shockBack:'Tersentak kaget',
+  badge:'Tunjukkan koin/lencana',
+};
 export const SOUNDS = {bell:'Bel', whistle:'Peluit', click:'Klik', tap:'Ketuk'};
 export type Sound = keyof typeof SOUNDS;

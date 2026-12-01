@@ -239,7 +239,7 @@ export class Rig {
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)
     const supDiff = clamp(L.legs[0].support - L.legs[1].support, -1, 1);
     const hipRoll = lerp(0.034, 0.042, runB) * supDiff * fwdGate;
-    const preRoll = clamp(L.bankS.value * 0.96 + 0.05 * L.leanL, -0.19, 0.19) + hipRoll - 1.5 * L.extSway;
+    const preRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22) + hipRoll - 1.5 * L.extSway;
     const prePitch = L.leanF + L.climbLean.value;
     this.te.set(prePitch, this.twistS.value, -preRoll, 'YXZ');
     this.tq.setFromEuler(this.te);
@@ -392,10 +392,12 @@ export class Rig {
      * (Bukan dari selisih footZ[0]-footZ[1] yang bias maju duluan saat kaki tumpu masih di belakang!) */
     const gaitNod = L.state === 'moving' ? lerp(0.014, 0.018, runB) * fwdGate * Math.sin(Math.PI * 4 * L.psi) : 0;
     const twistSignal = clamp(this.footZ[0] - this.footZ[1], -0.75, 0.75);
-    const turnTwistLead = clamp(L.turnRateS.value * 0.028, -0.1, 0.1) * fwdGate;
-    let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.24, 0.24);
+    // Antisipasi dada/bahu atas-ke-bawah: begitu niat belok muncul (`intentLeadS`), bahu mulai memuntir searah tujuan mendahului panggul!
+    const chestIntentLead = clamp(L.intentLeadS.value * 0.14, -0.17, 0.17);
+    const turnTwistLead = clamp(L.turnRateS.value * 0.026 + chestIntentLead, -0.2, 0.2) * fwdGate;
+    let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.3, 0.3);
     let tPitch = L.leanF + L.climbLean.value + gaitNod - 0.35 * kick;
-    const turnRoll = clamp(L.bankS.value * 0.96 + 0.05 * L.leanL, -0.19, 0.19);
+    const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
     const tRoll = turnRoll + hipRoll - 1.5 * L.extSway;
 
     for (let i = 0; i < 2; i++) {
@@ -588,9 +590,10 @@ export class Rig {
       P.hand[i].copy(handT).applyQuaternion(R).add(pelvis);
     }
 
-    /* ═════════ KEPALA SELARAS GARIS PUNGGUNG + ANTISIPASI PANDANGAN SAAT MANUVER BELOK ═════════ */
+    /* ═════════ KEPALA SELARAS GARIS PUNGGUNG + ANTISIPASI PANDANGAN SINEMATIK (HEAD LEADS TURN!) ═════════ */
     const turnGazeRate = 0.7 * L.turnRateS.value + 0.3 * L.yawRate;
-    const yawAhead = clamp(turnGazeRate * 0.065, -0.32, 0.32);
+    const headIntentLook = clamp(L.intentLeadS.value * 0.42, -0.48, 0.48);
+    const yawAhead = clamp(turnGazeRate * 0.05 + headIntentLook, -0.52, 0.52);
     const headPitchComp = lerp(-0.94, -0.84, runB);
     this.te.set(headPitchComp * tPitch - this.face.p.pitch * deg, -0.96 * twist + yawAhead, 0.92 * tRoll + this.face.p.roll * deg, 'YXZ');
     const qRel = this.tq.setFromEuler(this.te);

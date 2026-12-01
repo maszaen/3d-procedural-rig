@@ -127,32 +127,140 @@ export function PlaytestInspector({
         </div>
 
         <div className="py-1 text-[11.5px]">
+          {/* PILIHAN 2 MODE PLAYTEST ALA RDR2: MODE MANUSIA VS MODE KUDA MANDIRI */}
+          <div className="border-b border-[#1A1A1A] bg-[#242424] px-2.5 py-2">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#FBBF24]">
+                Playtest Control Mode [V]
+              </span>
+              <span className="font-mono text-[9.5px] text-[#A3A3A3]">RDR2 Dual Mode</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  engine.setPlaytestMode('human');
+                  setSettings(engine.getSettings());
+                }}
+                className={`cursor-pointer rounded-[3px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                  settings.playtestMode === 'human'
+                    ? 'bg-[#4772B3] font-semibold text-white'
+                    : 'bg-[#333333] text-[#C8C8C8] hover:bg-[#3E3E3E]'
+                }`}
+              >
+                🤠 Mode Manusia
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  engine.setPlaytestMode('horse');
+                  setSettings(engine.getSettings());
+                }}
+                className={`cursor-pointer rounded-[3px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                  settings.playtestMode === 'horse'
+                    ? 'bg-[#059669] font-semibold text-white'
+                    : 'bg-[#333333] text-[#C8C8C8] hover:bg-[#3E3E3E]'
+                }`}
+              >
+                🐎 Mode Kuda
+              </button>
+            </div>
+
+            {settings.playtestMode === 'human' ? (
+              <div className="mt-1.5 grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => engine.interactMountOrDismount()}
+                  className={`cursor-pointer rounded-[3px] px-2 py-1 text-[10.5px] font-semibold ${
+                    tel.rideState === 'mounted'
+                      ? 'bg-[#B45309] text-white hover:bg-[#D97706]'
+                      : tel.canMountHorse
+                      ? 'bg-[#059669] text-white hover:bg-[#10B981]'
+                      : 'bg-[#383838] text-[#DDDDDD] hover:bg-[#464646]'
+                  }`}
+                >
+                  {tel.rideState === 'mounted'
+                    ? '[E] Turun Kuda'
+                    : tel.canMountHorse
+                    ? '[E] Naik Kuda'
+                    : `[H] Siul (${tel.horseDistance.toFixed(1)}m)`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => upd({ horseAutoRoam: !settings.horseAutoRoam })}
+                  className={`cursor-pointer rounded-[3px] px-2 py-1 text-[10.5px] ${
+                    settings.horseAutoRoam
+                      ? 'bg-[#7C3AED] font-semibold text-white'
+                      : 'bg-[#383838] text-[#CCCCCC] hover:bg-[#464646]'
+                  }`}
+                >
+                  {settings.horseAutoRoam ? 'AI Kuda: Jalan [G]' : 'AI Kuda: Diam [G]'}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-1.5 grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => engine.horseLoco.triggerSpaceAction()}
+                  className="cursor-pointer rounded-[3px] bg-[#B45309] px-2 py-1 text-[10.5px] font-semibold text-white hover:bg-[#D97706]"
+                >
+                  [Space] Rear / Jump
+                </button>
+                <button
+                  type="button"
+                  onClick={() => engine.placeHorseBesidePlayer()}
+                  className="cursor-pointer rounded-[3px] bg-[#383838] px-2 py-1 text-[10.5px] text-[#DDDDDD] hover:bg-[#464646]"
+                >
+                  Ke Samping Koboi
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="flex h-[22px] items-center justify-between bg-[#334D80] px-3 text-white">
             <div className="flex items-center gap-1.5">
               <IconActor width={12} height={12} className="text-[#FFAF29]" />
-              <span className="font-medium">Player Stickman</span>
+              <span className="font-medium">
+                {settings.playtestMode === 'horse'
+                  ? 'Frontier Horse (Mandiri)'
+                  : tel.rideState === 'mounted'
+                  ? 'Rider + Horse (Mounted)'
+                  : 'Player Stickman'}
+              </span>
             </div>
-            <span className="font-mono text-[10px] text-[#DFDFDF] uppercase">{tel.actionState}</span>
+            <span className="font-mono text-[10px] text-[#DFDFDF] uppercase">
+              {settings.playtestMode === 'horse' || tel.rideState !== 'unmounted'
+                ? tel.rideState === 'unmounted'
+                  ? 'FREE HORSE'
+                  : tel.rideState
+                : tel.actionState}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 bg-[#232323] px-3 py-2 font-mono text-[10.5px] text-[#BDBDBD]">
             <div className="flex justify-between">
-              <span className="text-[#8A8A8A]">Gait:</span>
-              <span className="text-[#EAEAEA]">{tel.gait.toUpperCase()}</span>
+              <span className="text-[#8A8A8A]">Human:</span>
+              <span className="text-[#EAEAEA]">
+                {tel.rideState === 'mounted' ? 'RIDING' : tel.gait.toUpperCase()}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8A8A8A]">Horse:</span>
+              <span className="text-[#FCD34D]">{tel.horseGait.toUpperCase()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#8A8A8A]">Speed:</span>
               <span className="text-[#EAEAEA]">{tel.speed.toFixed(2)} m/s</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#8A8A8A]">Pos:</span>
-              <span className="text-[#EAEAEA]">
-                {tel.x.toFixed(1)}, {tel.z.toFixed(1)}
-              </span>
-            </div>
-            <div className="flex justify-between">
               <span className="text-[#8A8A8A]">Ground:</span>
               <span className="text-[#EAEAEA]">+{tel.ground.toFixed(2)}m</span>
+            </div>
+            <div className="col-span-2 flex justify-between">
+              <span className="text-[#8A8A8A]">Pos:</span>
+              <span className="text-[#EAEAEA]">
+                ({tel.x.toFixed(1)}, {tel.z.toFixed(1)}) · Jarak Kuda {tel.horseDistance.toFixed(1)}m
+              </span>
             </div>
             <div className="col-span-2 flex justify-between border-t border-[#2E2E2E] pt-1">
               <span className="text-[#8A8A8A]">Mouse:</span>
@@ -372,7 +480,7 @@ export function PlaytestInspector({
           {tab === 'physics' && (
             <div>
               <BlenderSection title="Locomotion & Simulation">
-                <BlenderPropRow label="Target Speed">
+                <BlenderPropRow label="Human Speed">
                   <BlenderScrub
                     label=""
                     value={settings.speed}
@@ -383,6 +491,53 @@ export function PlaytestInspector({
                     onChange={(v) => upd({ speed: v })}
                   />
                 </BlenderPropRow>
+                <BlenderPropRow label="Horse Walk Spd">
+                  <BlenderScrub
+                    label=""
+                    value={settings.horseSpeed ?? 2.05}
+                    min={1.2}
+                    max={6.5}
+                    step={0.05}
+                    unit=" m/s"
+                    onChange={(v) => upd({ horseSpeed: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Cut Agility">
+                  <BlenderScrub
+                    label=""
+                    value={settings.agility ?? 1.25}
+                    min={0.5}
+                    max={2.0}
+                    step={0.05}
+                    unit="×"
+                    onChange={(v) => upd({ agility: v })}
+                  />
+                </BlenderPropRow>
+                <div className="grid grid-cols-3 gap-1 pb-0.5">
+                  {(
+                    [
+                      { label: 'Calm 0.8×', val: 0.8 },
+                      { label: 'Cinema 1.25×', val: 1.25 },
+                      { label: 'Action 1.75×', val: 1.75 },
+                    ] as const
+                  ).map((p) => {
+                    const active = Math.abs((settings.agility ?? 1.25) - p.val) < 0.06;
+                    return (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => upd({ agility: p.val })}
+                        className={`h-[20px] cursor-pointer rounded-[3px] px-1 text-[10px] ${
+                          active
+                            ? 'bg-[#4772B3] font-semibold text-white'
+                            : 'bg-[#484848] text-[#DCDCDC] hover:bg-[#5A5A5A]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <BlenderPropRow label="Time Scale">
                   <BlenderScrub
                     label=""

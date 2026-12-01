@@ -193,6 +193,15 @@ export class Locomotion {
   lean = new Spring2();
   climbLean = new Spring(0);
   bankS = new Spring(0);
+  /** Responsivitas manuver belok tajam (`0.5` santai .. `1.25` atletis sinematik .. `2.0` aksi agresif). */
+  agility = 1.25;
+  /** Sinyal antisipasi arah niat belok (`wrapAngle(rawWantYaw - heading)`) terhaluskan untuk tolehan kepala & puntiran dada mendahului panggul! */
+  intentLeadS = new Spring(0);
+  /** Intensitas Plant-and-Cut aktif (`0..1`) saat kaki luar menancap membelokkan momentum tajam (`54°..136°`). */
+  cutPlantIntensity = 0;
+  private cutEnvelope = 0;
+  private cutActiveDir: -1 | 0 | 1 = 0;
+  private cutSquatS = 0;
 
   /* arah referensi kamera depan (agar balik arah kiri ↔ kanan selalu menghadap kamera) */
   frontRefYaw = 0;
@@ -496,6 +505,11 @@ export class Locomotion {
     this.lean.z.reset(0);
     this.climbLean.reset(0);
     this.bankS.reset(0);
+    this.intentLeadS.reset(0);
+    this.cutPlantIntensity = 0;
+    this.cutEnvelope = 0;
+    this.cutActiveDir = 0;
+    this.cutSquatS = 0;
     this.cmd = { mode: 'none' };
     this.cmdVxS.reset(0);
     this.cmdVzS.reset(0);
@@ -725,8 +739,17 @@ export class Locomotion {
     if (c.mode === 'vel') {
       rawVdx = c.vx;
       rawVdz = c.vz;
-      const smVx = this.cmdVxS.update(rawVdx, 26, dt);
-      const smVz = this.cmdVzS.update(rawVdz, 26, dt);
+      const cmdOmega = 26 + 12 * clamp(this.agility - 0.8, 0, 1.2);
+      let smVx = this.cmdVxS.update(rawVdx, cmdOmega, dt);
+      let smVz = this.cmdVzS.update(rawVdz, cmdOmega, dt);
+      const rawMag = Math.hypot(rawVdx, rawVdz);
+      const smMag = Math.hypot(smVx, smVz);
+      // Saat membelok tajam (`+X -> -Z`), interpolasi kartesius mengecilkan panjang vektor ke `0.707x`; pulihkan magnitudo agar cut responsif!
+      if (rawMag > 0.2 && smMag > 0.2 && rawVdx * smVx + rawVdz * smVz > 0) {
+        const keepMag = lerp(smMag, rawMag, 0.72);
+        smVx *= keepMag / smMag;
+        smVz *= keepMag / smMag;
+      }
       this.vdx = smVx;
       this.vdz = smVz;
       if (Math.hypot(rawVdx, rawVdz) > 0.05) {
@@ -1047,6 +1070,74 @@ export class Locomotion {
     }
   }
 
+  private computeSharpCutState(
+    vx: number,
+    vz: number,
+    sp: number,
+    cmdYaw: number | null,
+    advanceEnvelope = false,
+    dt = 1 / 120
+  ): {
+    sharpCut: number;
+    cutDir: -1 | 0 | 1;
+    outsidePlanted: boolean;
+  } {
+    if (
+      cmdYaw === null ||
+      this.cmd.mode !== 'vel' ||
+      this.effectiveFaceYaw !== null ||
+      this.stopAnchor.active ||
+      this.reversalActive ||
+      sp < 0.55
+    ) {
+      if (advanceEnvelope) {
+        this.cutEnvelope = lerp(this.cutEnvelope, 0, Math.min(1, 14 * dt));
+        if (this.cutEnvelope < 0.02) this.cutActiveDir = 0;
+      }
+      return { sharpCut: 0, cutDir: 0, outsidePlanted: false };
+    }
+    const rawTargetYaw =
+      this.cmd.mode === 'vel' && Math.hypot(this.cmd.vx, this.cmd.vz) > 0.1
+        ? Math.atan2(this.cmd.vx, this.cmd.vz)
+        : cmdYaw;
+    const signedTurn = wrapAngle(rawTargetYaw - Math.atan2(vx, vz));
+    const turnAngle = Math.abs(signedTurn);
+    if (turnAngle > 2.4) {
+      if (advanceEnvelope) this.cutEnvelope = 0;
+      return { sharpCut: 0, cutDir: 0, outsidePlanted: false };
+    }
+    const curDir: -1 | 1 = signedTurn >= 0 ? 1 : -1;
+    const agBoost = clamp(this.agility, 0.5, 2.0);
+    // Ambang masuk histeresis `>= 64°` (`1.12..1.24 rad`) agar zig-zag `W+A ↔ W+D` (`±45°`) tetap kompak & tenang,
+    // sedangkan banting arah tajam (`>= 75°..135°`, mis. `W -> A/D`) langsung meledak 100% di frame pertama dan tuntas sampai `6°`!
+    const entryThresh = lerp(1.24, 1.12, clamp((agBoost - 0.5) / 1.5, 0, 1));
+    const entryVal = smoothstep(entryThresh, entryThresh + 0.32, turnAngle);
+
+    let env = this.cutEnvelope;
+    if (this.cutActiveDir !== 0 && curDir !== this.cutActiveDir) {
+      env = 0; // bila mendadak banting balik arah (zig-zag spam), batalkan sisa envelope arah lama!
+    }
+    const followVal = env * smoothstep(0.09, 0.52, turnAngle);
+    const sharpCut = Math.max(entryVal, followVal);
+
+    if (advanceEnvelope) {
+      if (entryVal >= env) {
+        this.cutEnvelope = entryVal;
+        if (entryVal > 0.05) this.cutActiveDir = curDir;
+      } else {
+        this.cutEnvelope = Math.max(entryVal, env * Math.exp(-3.2 * dt)) * smoothstep(0.06, 0.35, turnAngle);
+        if (this.cutEnvelope < 0.02) this.cutActiveDir = 0;
+      }
+    }
+    if (sharpCut < 0.02) {
+      return { sharpCut: 0, cutDir: 0, outsidePlanted: false };
+    }
+    const outsideLeg = curDir > 0 ? this.legs[1] : this.legs[0];
+    const insideLeg = curDir > 0 ? this.legs[0] : this.legs[1];
+    const outsideReady = outsideLeg.mode === 'stance' || (sp > 2.8 && insideLeg.mode !== 'stance');
+    return { sharpCut, cutDir: curDir, outsidePlanted: outsideReady };
+  }
+
   private computeVelCoupledWantYaw(rawWant: number, vx: number, vz: number, sp: number): number {
     if (this.reversalActive || this.cmd.mode === 'target') return rawWant;
     const trackW = smoothstep(0.4, 1.05, sp);
@@ -1054,9 +1145,12 @@ export class Locomotion {
     const velYaw = Math.atan2(vx, vz);
     const toCmd = wrapAngle(rawWant - velYaw);
     if (Math.abs(toCmd) >= 2.38) return rawWant;
-    // Saat jalan maupun lari sambil bermanuver kiri/kanan, hadap panggul mengikuti kurva kecepatan aktual dengan antisipasi rapat (~6°–8°),
-    // bukan membanting ±45°–75° mendahului lintasan sehingga panggul & kaki tumpu tidak terpelintir menyilang!
-    const maxVelLead = lerp(0.15, 0.1, smoothstep(1.2, 5.2, sp));
+    // Saat weave kecil (<= 48°): panggul dikunci rapat (~6°–8°) ke kurva kecepatan agar kaki 0% kusut.
+    // Saat Sidestep Plant-and-Cut tajam (> 52°) & kaki luar SUDAH menancap (`outsidePlanted`): buka ruang pivot panggul (~18°–24°)!
+    const cut = this.computeSharpCutState(vx, vz, sp, rawWant);
+    const baseLead = lerp(0.15, 0.1, smoothstep(1.2, 5.2, sp));
+    const cutLead = cut.outsidePlanted ? 0.22 * cut.sharpCut * clamp(this.agility, 0.6, 1.8) : 0.05 * cut.sharpCut;
+    const maxVelLead = Math.min(0.46, baseLead + cutLead);
     const curvedWant = wrapAngle(velYaw + clamp(toCmd, -maxVelLead, maxVelLead));
     return wrapAngle(rawWant + wrapAngle(curvedWant - rawWant) * trackW);
   }
@@ -1124,7 +1218,14 @@ export class Locomotion {
         diff += this.reversalDir * TAU;
       }
 
-      const omega = this.cmd.mode === 'target' ? 15.0 : 13.5;
+      const cutNow = this.computeSharpCutState(this.vx, this.vz, sp, this.rawWantYaw, true, dt);
+      const ag = clamp(this.agility, 0.5, 2.0);
+      const omega =
+        this.cmd.mode === 'target'
+          ? 15.0
+          : this.reversalActive
+            ? 14.5 + 2.5 * ag
+            : 13.5 + (cutNow.outsidePlanted ? 5.5 * cutNow.sharpCut * ag : 0);
       const maxLead =
         this.cmd.mode === 'target'
           ? lerp(1.28, 0.92, smoothstep(3.0, GAIT.maxSpeed, sp))
@@ -1139,13 +1240,23 @@ export class Locomotion {
     this.heading = wrapAngle(this.headingS.value);
     this.yawRate = this.headingS.vel;
 
-    // Banking sentripetal alami sefase dengan belokan lintasan (~3°–4° saat jalan, ~7°–9° saat sprint, tidak terlambat fase!)
-    const effOmega = 0.85 * this.turnRateS.value + 0.15 * clamp(this.yawRate, -5, 5);
-    const maxBankBySp = lerp(0.075, 0.16, smoothstep(1.8, 4.8, sp));
+    // Sinyal antisipasi atas-ke-bawah (`Head -> Chest -> Pelvis`): begitu tombol belok ditekan (`cmd.vx/vz`), kepala & bahu langsung memimpin di frame ke-1!
+    const trueIntentYaw =
+      this.cmd.mode === 'vel' && Math.hypot(this.cmd.vx, this.cmd.vz) > 0.1 ? Math.atan2(this.cmd.vx, this.cmd.vz) : this.rawWantYaw;
+    const rawIntentDiff =
+      this.cmd.mode === 'vel' && this.effectiveFaceYaw === null && trueIntentYaw !== null && sp > 0.35
+        ? clamp(wrapAngle(trueIntentYaw - this.heading), -1.65, 1.65)
+        : 0;
+    this.intentLeadS.update(rawIntentDiff, 20, dt);
+
+    // Banking sentripetal alami sefase dengan belokan lintasan (~3°–6° saat jalan, ~7°–12° saat sprint/cut tajam!)
+    const agBank = clamp(this.agility, 0.5, 2.0);
+    const effOmega = 0.82 * this.turnRateS.value + 0.18 * clamp(this.yawRate, -6, 6);
+    const maxBankBySp = lerp(0.085, 0.185, smoothstep(1.6, 4.8, sp)) * lerp(0.85, 1.12, clamp((agBank - 0.5) / 1.5, 0, 1));
     const rawBank = this.reversalActive
       ? 0
-      : clamp(Math.atan((sp * effOmega) / G) * 0.38, -maxBankBySp, maxBankBySp);
-    this.bankS.update(rawBank * smoothstep(0.85, 2.1, sp), 16, dt);
+      : clamp(Math.atan((sp * effOmega) / G) * 0.42, -maxBankBySp, maxBankBySp);
+    this.bankS.update(rawBank * smoothstep(0.8, 2.0, sp), 17, dt);
 
     let cl = 0;
     if (sp > 0.2) {
@@ -1266,36 +1377,67 @@ export class Locomotion {
       let linAx = adx - vPerpX * 7.5;
       let linAz = adz - vPerpZ * 7.5;
       if (turnCarve > 0.02 && sp0 > 0.65) {
-        // Gaya belok sentripetal tegak lurus vektor kecepatan aktual `(vx, vz)` + dorongan tangensial:
-        // memutar vektor kecepatan secara mulus pada jalan maupun lari tanpa kehilangan laju & tanpa banting samping berlebihan!
+        // Gaya belok sentripetal 2-tingkat:
+        //  1) Weave halus (<= 48°): kurva mulus natural (`aLatMax ~ 4.8..10.6 m/s²`).
+        //  2) Sidestep Plant-and-Cut tajam (> 52°) saat KAKI LUAR menancap (`outsidePlanted`):
+        //     ledakan gaya tolak kaki luar (`2x–2.4x` lebih tajam!) membelokkan lintasan dalam ~0.22–0.30s tanpa menyilangkan kaki!
         const velYaw = Math.atan2(vx, vz);
-        const cmdYaw = Math.atan2(cmdVx, cmdVz);
+        const trueCmdYaw =
+          this.cmd.mode === 'vel' && Math.hypot(this.cmd.vx, this.cmd.vz) > 0.1
+            ? Math.atan2(this.cmd.vx, this.cmd.vz)
+            : Math.atan2(cmdVx, cmdVz);
+        const cutState = this.computeSharpCutState(vx, vz, sp0, trueCmdYaw);
+        const baseCmdYaw = Math.atan2(cmdVx, cmdVz);
+        const cmdYaw = wrapAngle(baseCmdYaw + wrapAngle(trueCmdYaw - baseCmdYaw) * cutState.sharpCut);
         const dYaw = wrapAngle(cmdYaw - velYaw);
-        const aLatMax = lerp(4.8, 10.6, smoothstep(1.8, 5.4, sp0));
-        const maxTurnOmega = Math.min(4.8, aLatMax / Math.max(sp0, 1.15));
-        const omegaTurn = clamp(dYaw * 5.8, -maxTurnOmega, maxTurnOmega);
+        const ag = clamp(this.agility, 0.5, 2.0);
+        const isLiveTick = vx === this.vx && vz === this.vz;
+        const cutDrive = cutState.outsidePlanted ? cutState.sharpCut * ag : cutState.sharpCut * 0.58 * ag;
+        if (isLiveTick) {
+          this.cutPlantIntensity = lerp(
+            this.cutPlantIntensity,
+            cutState.outsidePlanted ? cutState.sharpCut * clamp(ag, 0.7, 1.6) : cutState.sharpCut * 0.3,
+            0.28
+          );
+        }
+        const baseLatMax = lerp(4.8, 10.6, smoothstep(1.8, 5.4, sp0)) * lerp(0.78, 1.15, clamp((ag - 0.5) / 1.5, 0, 1));
+        const cutLatBonus = lerp(8.6, 17.8, smoothstep(1.8, 5.4, sp0)) * cutDrive;
+        const aLatMax = baseLatMax + cutLatBonus;
+        const maxTurnOmega = Math.min(5.6 + 3.0 * cutDrive, aLatMax / Math.max(sp0, 0.95));
+        const omegaGain = 6.2 + 4.4 * cutDrive;
+        const omegaTurn = clamp(dYaw * omegaGain, -maxTurnOmega, maxTurnOmega);
         const uxV = vx / sp0;
         const uzV = vz / sp0;
-        const aTang = clamp((vdm - sp0) * K_VEL, -A_BRAKE, A_ACCEL);
+        // Fase 1->2->3 CoD Biomekanika Nyata:
+        // Saat sprint kencang & banting tajam (`90°–135°`), serap momentum di pijakan tumpu (~42% saat sprint) agar radius tikungan
+        // menyempit drastis (`r = v²/a` turun 2.8x!), lalu begitu arah terbuka (`|dYaw| < 45°`) langsung akselerasi penuh keluar tikungan!
+        const sprintCutAbsorb = lerp(0.08, 0.44, smoothstep(2.3, 5.5, sp0));
+        const cutSpeedDip =
+          cutState.sharpCut > 0.2 ? 1 - sprintCutAbsorb * cutState.sharpCut * smoothstep(0.5, 1.35, Math.abs(dYaw)) : 1;
+        const cutBrakeGain = cutSpeedDip < 0.92 && sp0 > vdm * cutSpeedDip ? K_VEL * 1.9 : K_VEL;
+        const aTang = clamp((vdm * cutSpeedDip - sp0) * cutBrakeGain, -A_BRAKE * 1.45, A_ACCEL * (1 + 0.32 * cutDrive));
         const aCentX = uzV * sp0 * omegaTurn;
         const aCentZ = -uxV * sp0 * omegaTurn;
         const carveAx = uxV * aTang + aCentX;
         const carveAz = uzV * aTang + aCentZ;
-        linAx = lerp(linAx, carveAx, turnCarve);
-        linAz = lerp(linAz, carveAz, turnCarve);
+        linAx = lerp(linAx, carveAx, Math.max(turnCarve, cutState.sharpCut));
+        linAz = lerp(linAz, carveAz, Math.max(turnCarve, cutState.sharpCut));
+      } else if (vx === this.vx && vz === this.vz) {
+        this.cutPlantIntensity = lerp(this.cutPlantIntensity, 0, 0.22);
       }
       adx = linAx;
       adz = linAz;
 
       // Fisika tumpuan kaki nyata saat manuver WASD (`vel` mode):
-      // Panggul tidak boleh didorong menyamping melewati kaki tumpu bagian dalam (mencegah silang 'X')
-      // ataupun menjauhi kaki tumpu bagian luar melebihi bukaan panggul alami (mencegah ngangkang lebar)!
+      //  - Kaki DALAM selalu terlindungi ketat (`>= 5.5 cm` -> MUSTAHIL silang 'X'!).
+      //  - Kaki LUAR saat Sidestep Cut tajam diizinkan membuka kuda-kuda tolak atletis hingga `~22.5 cm` (bukan split 45 cm!)!
       if (this.cmd.mode === 'vel' && !this.stopAnchor.active && vx === this.vx && vz === this.vz) {
         const csH = Math.cos(heading);
         const snH = Math.sin(heading);
         const aFwd = adx * snH + adz * csH;
         let aLeft = adx * csH - adz * snH;
         const vLeft = vx * csH - vz * snH;
+        const outerBraceLim = lerp(0.175, 0.232, clamp(this.cutPlantIntensity, 0, 1));
         let posGate = 1;
         let negGate = 1;
         for (let i = 0; i < 2; i++) {
@@ -1304,9 +1446,9 @@ export class Locomotion {
           const lat = (stLeg.ankle.x - this.x) * csH - (stLeg.ankle.z - this.z) * snH;
           if (stLeg.side > 0) {
             posGate = Math.min(posGate, smoothstep(0.055, 0.105, lat));
-            negGate = Math.min(negGate, smoothstep(-0.175, -0.12, -lat));
+            negGate = Math.min(negGate, smoothstep(-outerBraceLim, -(outerBraceLim - 0.055), -lat));
           } else {
-            posGate = Math.min(posGate, smoothstep(-0.175, -0.12, lat));
+            posGate = Math.min(posGate, smoothstep(-outerBraceLim, -(outerBraceLim - 0.055), lat));
             negGate = Math.min(negGate, smoothstep(0.055, 0.105, -lat));
           }
         }
@@ -1317,14 +1459,18 @@ export class Locomotion {
         adx = aFwd * snH + aLeft * csH;
         adz = aFwd * csH - aLeft * snH;
       }
+    } else if (vx === this.vx && vz === this.vz) {
+      this.cutPlantIntensity = lerp(this.cutPlantIntensity, 0, 0.22);
     }
 
     const dotAV = adx * vx + adz * vz;
     const braking = reversingBrake || vdm < 0.05 || (turnCarve < 0.15 && dotAV < -0.22 * sp0);
+    const agLim = clamp(this.agility, 0.5, 2.0);
     const brakeDecel = reversingBrake
-      ? lerp(A_BRAKE, 14.5, smoothstep(2.8, GAIT.maxSpeed, sp0))
+      ? lerp(A_BRAKE, 14.5, smoothstep(2.8, GAIT.maxSpeed, sp0)) * lerp(0.88, 1.22, clamp((agLim - 0.5) / 1.5, 0, 1))
       : lerp(9.5, 12.2, smoothstep(2.4, GAIT.maxSpeed, sp0));
-    const aLim = braking ? brakeDecel : lerp(A_ACCEL, 13.4, turnCarve);
+    const cutLimBoost = this.cmd.mode === 'vel' ? lerp(6.8, 15.5, smoothstep(2.2, 5.5, sp0)) * clamp(this.cutPlantIntensity, 0, 1.5) : 0;
+    const aLim = braking ? brakeDecel : lerp(A_ACCEL, 13.4, turnCarve) + cutLimBoost;
     const adm = Math.hypot(adx, adz);
     if (adm > aLim) {
       adx *= aLim / adm;
@@ -1666,13 +1812,17 @@ export class Locomotion {
         lam: vCadence / effF,
       };
     } else if (this.cmd.mode === 'vel' && this.effectiveFaceYaw === null && v > 0.5) {
-      // Saat bermanuver kiri/kanan (`W+A ↔ W+D`), tingkatkan kesigapan irama langkah (~+28%) agar kaki tumpu cepat berpindah
-      // mengikuti belokan tanpa tertinggal menyilang atau mengangkang di garis lintasan lama! (0% efek saat jalan/lari lurus!)
+      // Saat bermanuver kiri/kanan (`W+A ↔ W+D`), tingkatkan kesigapan irama langkah (~+28%);
+      // dan khusus saat hendak banting arah tajam (`sharpCut > 0`) tetapi yang masih menapak adalah KAKI DALAM (`!outsidePlanted`),
+      // percepat langkah transisi (~+55%) agar KAKI LUAR segera menancap di tanah dan meledakkan Plant-and-Cut!
       const cmdTurn = this.rawWantYaw !== null ? Math.abs(wrapAngle(this.rawWantYaw - Math.atan2(this.vx, this.vz))) : 0;
+      const cutSt = this.computeSharpCutState(this.vx, this.vz, v, this.rawWantYaw);
+      const ag = clamp(this.agility, 0.5, 2.0);
+      const quickOutsidePlant = !cutSt.outsidePlanted ? 0.65 * cutSt.sharpCut * clamp(ag, 0.7, 1.8) : 0.22 * cutSt.sharpCut;
       const turnAgility = clamp(Math.max(Math.abs(this.turnRateS.value) / 2.2, smoothstep(0.18, 0.85, cmdTurn)), 0, 1);
-      if (turnAgility > 0.02) {
-        const effF = this.gp.f * (1 + 0.28 * turnAgility);
-        const effBeta = Math.max(0.46, this.gp.beta - 0.055 * turnAgility);
+      if (turnAgility > 0.02 || quickOutsidePlant > 0.01) {
+        const effF = this.gp.f * (1 + 0.28 * turnAgility + quickOutsidePlant);
+        const effBeta = Math.max(0.43, this.gp.beta - 0.055 * turnAgility - 0.05 * cutSt.sharpCut);
         this.gp = {
           f: effF,
           beta: effBeta,
@@ -1866,7 +2016,8 @@ export class Locomotion {
     }
 
     const rawStep = wrapAngle(wantYaw - leg.plantedYaw);
-    const maxStep = 12.5 * dt; // batas kecepatan putar telapak mulus (anti lonjakan 1-tick)
+    const pivotBoost = 1 + 0.6 * clamp(this.cutPlantIntensity, 0, 1.2);
+    const maxStep = 12.5 * pivotBoost * dt; // ujung depan kaki (toe) tetap terkunci 0.0mm sementara tumit memivot responsif saat cut!
     const appliedStep = clamp(rawStep, -maxStep, maxStep);
     const deltaYaw = Math.abs(appliedStep);
 
@@ -1916,13 +2067,23 @@ export class Locomotion {
           const effFace = this.effectiveFaceYaw;
           const spNow = this.speed;
           const strafeCrossed = effFace !== null && other.mode === 'stance' && leg.side * localX < 0.015;
-          const otherTurnReady = other.mode === 'stance' || (other.mode === 'swing' && other.s > 0.78);
+          const readyS = this.cutPlantIntensity > 0.22 ? 0.65 : 0.78;
+          const otherTurnReady = other.mode === 'stance' || (other.mode === 'swing' && other.s > readyS);
+          // Saat Sidestep Plant-and-Cut aktif dan KAKI LUAR (`other`) sudah menancap di tanah, SEGERA angkat KAKI DALAM (`leg`)
+          // agar kaki dalam langsung membuka ke arah baru dan tidak menahan dorongan sentripetal kaki luar!
+          const cutRelSt = this.computeSharpCutState(this.vx, this.vz, spNow, this.rawWantYaw);
+          const cutInsideRelease =
+            cutRelSt.sharpCut > 0.18 &&
+            q > beta * 0.52 &&
+            other.mode === 'stance' &&
+            leg.side === cutRelSt.cutDir;
           const turnCrossed =
             effFace === null &&
             !this.stopAnchor.active &&
             otherTurnReady &&
             spNow > 0.35 &&
-            (leg.side * localX < 0.055 ||
+            (cutInsideRelease ||
+              leg.side * localX < 0.055 ||
               leg.side * localX > 0.175 ||
               (localZ < -0.06 && Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.48));
           const alongVel =
@@ -2245,14 +2406,17 @@ export class Locomotion {
         moveDirX = this.vdx / vdm;
         moveDirZ = this.vdz / vdm;
       }
-      // Saat belok di kecepatan tinggi ke sisi TERBUKA kaki ayun, dorong sedikit searah belokan (JANGAN pernah menarik melintasi kaki tumpu!)
-      if (vdm > 0.5 && sp > 2.2) {
+      const cutPlan = this.computeSharpCutState(simVx, simVz, Math.max(sp, endSpeed), rawSimWant);
+      const isOutsideCutLeg = cutPlan.sharpCut > 0.05 && leg.side === -cutPlan.cutDir;
+      // Saat belok ke sisi TERBUKA kaki ayun, arahkan langkah langsung membuka jalur baru (JANGAN pernah menarik melintasi kaki tumpu!)
+      if (vdm > 0.5 && sp > 1.2) {
         const cmdDirX = this.vdx / vdm;
         const cmdDirZ = this.vdz / vdm;
         const openTurn = (cmdDirX * cs - cmdDirZ * sn) * leg.side;
         if (openTurn > 0) {
-          moveDirX = lerp(moveDirX, cmdDirX, 0.12);
-          moveDirZ = lerp(moveDirZ, cmdDirZ, 0.12);
+          const openLead = 0.12 + 0.16 * cutPlan.sharpCut;
+          moveDirX = lerp(moveDirX, cmdDirX, openLead);
+          moveDirZ = lerp(moveDirZ, cmdDirZ, openLead);
           const mm = Math.hypot(moveDirX, moveDirZ) || 1;
           moveDirX /= mm;
           moveDirZ /= mm;
@@ -2289,20 +2453,25 @@ export class Locomotion {
       const maxReach = lerp(flatMaxReach, lerp(0.31, 0.35, runBias), stepReachGate);
       const reach = Math.min(p.beta * (reachSpeed / p.f) * frontFraction, maxReach);
 
-      // Jaga lebar jalur anatomi kiri/kanan (batas dalam & batas luar ketat agar tidak menyilang 'X' maupun ngangkang lebar!)
+      // Jaga lebar jalur anatomi kiri/kanan; khusus KAKI LUAR saat Sidestep Plant-and-Cut (`isOutsideCutLeg`),
+      // tancapkan sedikit lebih lebar (~13.5–16.5 cm dari tengah panggul) untuk kuda-kuda tolak tajam yang kokoh!
       const turnBankAmt = clamp(Math.abs(this.bankS.value) / 0.16, 0, 1);
-      const sideX = leg.side * DIM.hipHalf * (1 + 0.1 * turnBankAmt);
+      const outsidePlantBrace = isOutsideCutLeg ? 0.42 * cutPlan.sharpCut : 0;
+      const sideX = leg.side * DIM.hipHalf * (1 + 0.1 * turnBankAmt + outsidePlantBrace);
       rlx = sideX * cs + moveDirX * reach;
       rlz = -sideX * sn + moveDirZ * reach;
       const chkLocalX = rlx * cs - rlz * sn;
       const minHipLat = DIM.hipHalf * 0.82;
-      const maxHipLat = DIM.hipHalf * 1.48;
+      const maxHipLat = DIM.hipHalf * (1.48 + (isOutsideCutLeg ? 0.32 * cutPlan.sharpCut : 0));
       const clampedLocalX =
         leg.side > 0 ? clamp(chkLocalX, minHipLat, maxHipLat) : clamp(chkLocalX, -maxHipLat, -minHipLat);
       if (clampedLocalX !== chkLocalX) {
         const fix = clampedLocalX - chkLocalX;
         rlx += fix * cs;
         rlz -= fix * sn;
+      }
+      if (isOutsideCutLeg) {
+        brakeHeelDig = Math.max(brakeHeelDig, 0.12 * cutPlan.sharpCut);
       }
     }
     if (effFace !== null || (maxBrake > 0.15 && sp > 1.6)) {
@@ -2577,7 +2746,9 @@ export class Locomotion {
       const csL = Math.cos(lyaw);
       const snL = Math.sin(lyaw);
       const hipLat = leg.side * (candRelX * csL - candRelZ * snL);
-      const clampedHipLat = clamp(hipLat, 0.078, 0.142);
+      const postCut = this.computeSharpCutState(simVx, simVz, Math.max(sp, endSpeed), rawSimWant);
+      const postMaxLat = leg.side === -postCut.cutDir ? lerp(0.142, 0.172, postCut.sharpCut) : 0.142;
+      const clampedHipLat = clamp(hipLat, 0.078, postMaxLat);
       if (Math.abs(clampedHipLat - hipLat) > 1e-4) {
         const dLat = leg.side * (clampedHipLat - hipLat);
         blX += csL * dLat;
@@ -3282,6 +3453,17 @@ export class Locomotion {
     const stepDownSquat = this.stepDownSquatS;
     const stepDownGate = clamp(Math.max(activeStepSlope, stepDownSquat / 0.055), 0, 1);
     const brakeCrouch = 0.038 * this.brakeIntensity;
+    // CoM Squat atletis saat Sidestep Plant-and-Cut (~2.6–5.6 cm sesuai kecepatan & agility):
+    // merendahkan titik berat tepat saat kaki luar menancap agar lutut menekuk menyerap & meledakkan dorongan ke arah baru!
+    const targetCutSquat =
+      this.state === 'moving' && !this.stopAnchor.active
+        ? clamp(this.cutPlantIntensity, 0, 1.35) * lerp(0.024, 0.048, runFactor)
+        : 0;
+    this.cutSquatS =
+      targetCutSquat > 0.0005 || this.cutSquatS > 0.0005
+        ? lerp(this.cutSquatS, targetCutSquat, Math.min(1, (targetCutSquat > this.cutSquatS ? 22 : 14) * dt))
+        : 0;
+    const cutSquatGate = clamp(this.cutSquatS / 0.052, 0, 1);
     // Redam halus osilasi `bob` & `walkLoadingYield` begitu kaki jangkar berhenti sudah tertanam (`anchorPlanted`),
     // sehingga panggul TIDAK mengayun turun-naik menyentak lutut kedua saat kaki penutup mendarat!
     const stopCalm =
@@ -3290,17 +3472,17 @@ export class Locomotion {
     // Saat idle (`moveF === 0`), `naturalHipDrop = 0` sehingga `h0 === DIM.L` penuh (LUTUT LURUS ~1°)!
     // Saat lari (`runFactor`), panggul sedikit merendah atletis (~3.0 cm) agar mid-stance menyerap ~32° persis video mocap lari!
     const naturalHipDrop = (0.002 * smoothstep(0.1, vW, v) + 0.03 * runFactor) * moveF + walkLoadingYield * moveF;
-    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat;
+    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS;
 
     const { bob, hop } = this.bobAt();
-    this.bob = bob * moveF * (1 - 0.65 * stepDownGate);
-    this.hopY = hop * moveF * (1 - 0.9 * stepDownGate);
+    this.bob = bob * moveF * (1 - 0.65 * stepDownGate) * (1 - 0.45 * cutSquatGate);
+    this.hopY = hop * moveF * (1 - 0.9 * stepDownGate) * (1 - 0.65 * cutSquatGate);
 
     let y = G_s + DIM.ankleH + h0 + climbPushUp + this.bob + this.hopY;
 
     // Saat idle: `softRatio = 0.9999` (lutut berdiri lurus!). Saat jalan: `0.9992` (~5° lurus bersih). Saat lari: `0.996`.
     const flatSoftRatio = lerp(0.9999, lerp(0.9992, 0.996, runFactor), moveF);
-    const softRatio = lerp(flatSoftRatio, 0.988, stepDownGate * moveF);
+    const softRatio = lerp(flatSoftRatio, 0.988, Math.max(stepDownGate, cutSquatGate * 0.85) * moveF);
     const lmax = DIM.L * softRatio;
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);

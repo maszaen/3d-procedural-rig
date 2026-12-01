@@ -36,6 +36,8 @@ import {
   IconView3D,
 } from './studio/ui/BlenderIcons';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
+import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
+import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
 import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import type { JointLabStore } from './studio/jointLab/jointLabCases';
@@ -56,14 +58,17 @@ declare global {
     jointLab?: {
       store: JointLabStore;
     };
+    horseLab?: {
+      store: HorseLabStore;
+    };
   }
 }
 
-type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab';
+type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab' | 'horselab';
 type TopMenuId = 'file' | 'edit' | 'view' | 'add' | 'vpView' | null;
 type ShadingSphereId = 'wire' | 'solid' | 'material' | 'rendered';
 
-const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v1';
+const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v3';
 
 interface PersistedAppUi {
   workspace?: WorkspaceId;
@@ -102,7 +107,7 @@ export function App() {
   } | null>(null);
 
   const [initUi] = useState<PersistedAppUi>(() => loadAppUi());
-  const [workspace, setWorkspace] = useState<WorkspaceId>(() => initUi.workspace ?? 'cinema');
+  const [workspace, setWorkspace] = useState<WorkspaceId>(() => initUi.workspace ?? 'playtest');
   const [openMenu, setOpenMenu] = useState<TopMenuId>(null);
   const [rightOpen, setRightOpen] = useState<boolean>(() => initUi.rightOpen ?? true);
   const [rightWidth, setRightWidth] = useState<number>(() => initUi.rightWidth ?? 338);
@@ -117,7 +122,21 @@ export function App() {
     mouseLook: boolean;
     follow: boolean;
     preset: CameraPresetId;
-  }>({ mouseLook: false, follow: true, preset: 'tps' });
+    actorMode: 'human' | 'horse';
+    rideState: string;
+    canMount: boolean;
+    horseDist: number;
+    horseGait: string;
+  }>({
+    mouseLook: false,
+    follow: true,
+    preset: 'tps',
+    actorMode: 'human',
+    rideState: 'unmounted',
+    canMount: false,
+    horseDist: 2.0,
+    horseGait: 'idle',
+  });
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
   useEffect(() => {
@@ -132,16 +151,16 @@ export function App() {
     if (!el) return;
     const engine = new Engine(el);
     const session = new RigmoSession();
-    // Sinkronkan workspace tersimpan dengan studioMode session agar refresh di Playtest / Joint Lab / Cinema tetap konsisten 100%
+    // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
     if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
       session.setStudioMode('playtest');
     } else if (savedUi.workspace === 'jointlab' && session.studioMode !== 'jointlab') {
       session.setStudioMode('jointlab');
-    } else if (savedUi.workspace && savedUi.workspace !== 'playtest' && session.studioMode === 'playtest') {
-      setWorkspace('playtest');
-    } else if (savedUi.workspace && savedUi.workspace !== 'jointlab' && session.studioMode === 'jointlab') {
-      setWorkspace('jointlab');
+    } else if (savedUi.workspace === 'horselab' && session.studioMode !== 'horselab') {
+      session.setStudioMode('horselab');
+    } else if (!savedUi.workspace && session.studioMode === 'horselab') {
+      setWorkspace('horselab');
     } else if (!savedUi.workspace && session.studioMode === 'playtest') {
       setWorkspace('playtest');
     } else if (!savedUi.workspace && session.studioMode === 'jointlab') {
@@ -163,6 +182,9 @@ export function App() {
     window.jointLab = {
       store: stage.jointLabStore,
     };
+    window.horseLab = {
+      store: stage.horseLabStore,
+    };
 
     const inst = { engine, session, stage };
     studioRef.current = inst;
@@ -183,6 +205,11 @@ export function App() {
         mouseLook: tel.mouseLookActive,
         follow: s.follow,
         preset: s.cameraPreset,
+        actorMode: tel.playtestMode,
+        rideState: tel.rideState,
+        canMount: tel.canMountHorse,
+        horseDist: tel.horseDistance,
+        horseGait: tel.horseGait,
       });
     };
 
@@ -203,9 +230,11 @@ export function App() {
       if (!studio) return () => {};
       const u1 = studio.session.subscribe(cb);
       const u2 = studio.stage.jointLabStore.subscribe(cb);
+      const u3 = studio.stage.horseLabStore.subscribe(cb);
       return () => {
         u1();
         u2();
+        u3();
       };
     },
     [studio]
@@ -222,7 +251,7 @@ export function App() {
           studio.session.project.cinematography
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.stage.jointLabStore.selectedCaseId
-        }`
+        }|${studio.stage.horseLabStore.getSnapshotKey()}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -257,6 +286,12 @@ export function App() {
     if (ws === 'playtest') {
       session.setStudioMode('playtest');
       stage.enterPlaytestImmediately();
+    } else if (ws === 'horselab') {
+      engine.exitMouseLook();
+      if (session.file.map.theme !== 'light') session.setMapTheme('light');
+      session.setStudioMode('horselab');
+      setRightOpen(true);
+      setRightWidth((w) => Math.max(348, w));
     } else if (ws === 'jointlab') {
       engine.exitMouseLook();
       if (session.file.map.base !== 'arena') {
@@ -742,10 +777,11 @@ export function App() {
                 { id: 'curves', label: 'Graph & Curves' },
                 { id: 'playtest', label: 'Playtest' },
                 { id: 'jointlab', label: '★ Motion Review Lab' },
+                { id: 'horselab', label: '🐎 Horse Model Lab' },
               ] as Array<{ id: WorkspaceId; label: string }>
             ).map((ws) => {
               const active = workspace === ws.id;
-              const isJointLab = ws.id === 'jointlab';
+              const isSpecial = ws.id === 'jointlab' || ws.id === 'horselab';
               return (
                 <button
                   key={ws.id}
@@ -753,12 +789,16 @@ export function App() {
                   onClick={() => switchWorkspace(ws.id)}
                   className={`h-[23px] cursor-pointer rounded-t-[4px] px-3 text-[11.5px] transition-colors ${
                     active
-                      ? isJointLab
+                      ? ws.id === 'horselab'
+                        ? 'bg-[#059669] font-semibold text-white'
+                        : isSpecial
                         ? 'bg-[#B45309] font-semibold text-white'
                         : 'bg-[#2D2D2D] font-medium text-white'
-                      : isJointLab
-                        ? 'bg-[#3A2614] font-medium text-[#FCD34D] hover:bg-[#52351B] hover:text-white'
-                        : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
+                      : ws.id === 'horselab'
+                      ? 'bg-[#15382B] font-medium text-[#6EE7B7] hover:bg-[#1E4E3C] hover:text-white'
+                      : isSpecial
+                      ? 'bg-[#3A2614] font-medium text-[#FCD34D] hover:bg-[#52351B] hover:text-white'
+                      : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
                   }`}
                 >
                   {ws.label}
@@ -1395,7 +1435,87 @@ export function App() {
 
                 {/* Perekam Input Keyboard Playtest (Opt-In, Harus Klik Aktifkan / F8 Dulu!) */}
                 {session.studioMode === 'playtest' && studio && (
-                  <PlaytestInputLogOverlay engine={studio.engine} />
+                  <>
+                    <PlaytestInputLogOverlay engine={studio.engine} />
+
+                    {/* HUD Kontekstual Playtest RDR2: Ganti Mode Manusia/Kuda [V] + Prompt Naik/Turun/Siul [E/H] */}
+                    {playtestHud.follow && (
+                      <div
+                        onPointerDown={(e) => e.stopPropagation()}
+                        className="pointer-events-auto absolute bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#3B3B3B] bg-[#161618]/88 px-3.5 py-1 text-[11px] text-[#EFEFEF] shadow-lg backdrop-blur-sm"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => studio.engine.setPlaytestMode('human')}
+                          className={`cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                            playtestHud.actorMode === 'human'
+                              ? 'bg-[#4772B3] font-semibold text-white'
+                              : 'text-[#B5B5B5] hover:bg-[#2B2B2E] hover:text-white'
+                          }`}
+                        >
+                          🤠 Manusia
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => studio.engine.setPlaytestMode('horse')}
+                          className={`cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                            playtestHud.actorMode === 'horse'
+                              ? 'bg-[#059669] font-semibold text-white'
+                              : 'text-[#B5B5B5] hover:bg-[#2B2B2E] hover:text-white'
+                          }`}
+                        >
+                          🐎 Kuda Mandiri
+                        </button>
+
+                        <span className="h-3.5 w-[1px] bg-[#3A3A3A]" />
+
+                        {playtestHud.actorMode === 'human' ? (
+                          playtestHud.rideState === 'mounted' ? (
+                            <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                              <button
+                                type="button"
+                                onClick={() => studio.engine.interactMountOrDismount()}
+                                className="cursor-pointer rounded bg-[#B45309] px-2 py-0.5 font-semibold text-white hover:bg-[#D97706]"
+                              >
+                                [E] Turun Kuda
+                              </button>
+                              <span className="text-[#D4D4D8]">
+                                [WASD] Jalan/Putar · [Shift] Lari · [Ctrl] Rem/Mundur · [Space] Rear/Jump
+                              </span>
+                            </div>
+                          ) : playtestHud.rideState === 'approaching' ? (
+                            <button
+                              type="button"
+                              onClick={() => studio.engine.interactMountOrDismount()}
+                              className="cursor-pointer rounded bg-[#D97706] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white hover:bg-[#F59E0B]"
+                            >
+                              Menghampiri Kuda... ({playtestHud.horseDist.toFixed(1)}m · [E] Batal)
+                            </button>
+                          ) : playtestHud.canMount ? (
+                            <button
+                              type="button"
+                              onClick={() => studio.engine.interactMountOrDismount()}
+                              className="cursor-pointer rounded bg-[#059669] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white hover:bg-[#10B981]"
+                            >
+                              [E] Naik Kuda ({playtestHud.horseDist.toFixed(1)}m)
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => studio.engine.interactMountOrDismount()}
+                              className="cursor-pointer rounded bg-[#323236] px-2.5 py-0.5 font-mono text-[10.5px] text-[#FCD34D] hover:bg-[#424248]"
+                            >
+                              [E] Panggil & Naik 90:10 ({playtestHud.horseDist.toFixed(1)}m)
+                            </button>
+                          )
+                        ) : (
+                          <span className="font-mono text-[10.5px] text-[#6EE7B7]">
+                            Gait: {playtestHud.horseGait.toUpperCase()} · [WASD] Jalan/Putar · [Shift] Lari · [Ctrl] Rem/Mundur · [Space] Rear/Jump
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* Subtitle Dialog */}
@@ -1442,6 +1562,13 @@ export function App() {
             {session.studioMode === 'playtest' ? (
               <PlaytestInspector
                 engine={studio.engine}
+                session={session}
+                widthPx={rightWidth}
+              />
+            ) : session.studioMode === 'horselab' ? (
+              <HorseLabInspector
+                store={stage.horseLabStore}
+                stage3d={stage.horseLabStage}
                 session={session}
                 widthPx={rightWidth}
               />
@@ -1514,7 +1641,14 @@ export function App() {
       {/* ═══════════════════════ 4. BLENDER BOTTOM STATUS BAR (`22px`, `#181818`) ═══════════════════════ */}
       <footer className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
         <div className="flex items-center gap-4 truncate">
-          {session?.studioMode === 'jointlab' ? (
+          {session?.studioMode === 'horselab' ? (
+            <>
+              <span>[MMB / RMB Drag] Putar Orbit 360°</span>
+              <span>[Scroll] Zoom Dekat/Jauh</span>
+              <span>[WASD + E/Q] Geser Fokus</span>
+              <span>[Sidebar Kanan] Gaya Tungkai Stickman · Pelana · Pose</span>
+            </>
+          ) : session?.studioMode === 'jointlab' ? (
             <>
               <span>[1] 0.1x SlowMo</span>
               <span>[2] 0.2x</span>
@@ -1538,13 +1672,13 @@ export function App() {
               </>
             ) : playtestHud.preset === 'tps' ? (
               <>
-                <span>[Mouse] Rotate Camera</span>
-                <span>[Esc] Unlock Mouse</span>
-                <span>[Click 3D] Resume Rotate</span>
+                <span>[V] Ganti Manusia/Kuda</span>
+                <span>[E] Naik/Turun Kuda</span>
+                <span>[H] Siul Kuda</span>
                 <span>[WASD] Move</span>
-                <span>[Shift] Sprint</span>
-                <span>[Space] Jump</span>
-                <span>[Scroll] Distance</span>
+                <span>[Ctrl] Walk · [Shift] Sprint/Gallop</span>
+                <span>[Space] Jump / Rear-Up</span>
+                <span>[Scroll] Jarak Kamera</span>
               </>
             ) : (
               <>

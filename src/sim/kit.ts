@@ -458,6 +458,32 @@ export class Kit {
     const ng = g.index ? g.toNonIndexed() : g;
     if (ng !== g) g.dispose();
     for (const k of Object.keys(ng.attributes)) if (k !== 'position' && k !== 'normal') ng.deleteAttribute(k);
+    // Proyeksi UV triplanar ruang-dunia (1 ulangan per 2.2 meter):
+    // menjamin papan dinding, bata Sheriff, lantai Saloon, boardwalk, & dermaga tersambung 1:1 tanpa pernah melar!
+    const posAttr = ng.getAttribute('position') as THREE.BufferAttribute;
+    const normAttr = ng.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    const vCount = posAttr.count;
+    const uvArr = new Float32Array(vCount * 2);
+    const invScale = 1 / 2.2;
+    for (let i = 0; i < vCount; i++) {
+      const px = posAttr.getX(i);
+      const py = posAttr.getY(i);
+      const pz = posAttr.getZ(i);
+      const nx = normAttr ? Math.abs(normAttr.getX(i)) : 0;
+      const ny = normAttr ? Math.abs(normAttr.getY(i)) : 1;
+      const nz = normAttr ? Math.abs(normAttr.getZ(i)) : 0;
+      if (ny >= nx && ny >= nz) {
+        uvArr[i * 2] = px * invScale;
+        uvArr[i * 2 + 1] = pz * invScale;
+      } else if (nx >= nz) {
+        uvArr[i * 2] = pz * invScale;
+        uvArr[i * 2 + 1] = py * invScale;
+      } else {
+        uvArr[i * 2] = px * invScale;
+        uvArr[i * 2 + 1] = py * invScale;
+      }
+    }
+    ng.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
     ng.clearGroups();
     let list = this.geos.get(mat);
     if (!list) this.geos.set(mat, (list = []));
