@@ -1897,15 +1897,15 @@ export class HorseModel {
       );
 
       // Pergeseran Anatomis Tulang Belikat (Scapular Glide) & Panggul (Pelvic Reach) di dalam kontur badan:
-      // Memungkinkan jangkauan langkah panjang (±45 cm) tanpa sendi pangkal keluar dari siluet dada/bokong!
+      // Memungkinkan jangkauan langkah penuh (±46 cm) tanpa sendi pangkal keluar dari siluet dada/bokong & tanpa menyeret kuku di tanah!
       const baseSockZ = isFront ? HORSE_DIM.frontShoulderZ : HORSE_DIM.hindHipZ;
       const dzStride = fetLocal.z - baseSockZ;
       const glideZ = isFront
-        ? THREE.MathUtils.clamp(dzStride * 0.22, -0.095, 0.052)
-        : THREE.MathUtils.clamp(dzStride * 0.22, -0.055, 0.095);
+        ? THREE.MathUtils.clamp(dzStride * 0.26, -0.115, 0.085)
+        : THREE.MathUtils.clamp(dzStride * 0.26, -0.085, 0.115);
       const taperInwardX = isFront
-        ? Math.max(0, glideZ) * 0.24
-        : Math.max(0, -glideZ) * 0.26;
+        ? Math.max(0, glideZ) * 0.22
+        : Math.max(0, -glideZ) * 0.24;
 
       const sockUnbentX = side * ((isFront ? HORSE_DIM.frontShoulderX : HORSE_DIM.hindHipX) - taperInwardX);
       const sockUnbentZ = baseSockZ + glideZ;
@@ -1919,28 +1919,28 @@ export class HorseModel {
 
       const localTop = new THREE.Vector3(
         sockArc.x * HORSE_DIM.bodyScaleX,
-        (isFront ? HORSE_DIM.frontShoulderY : HORSE_DIM.hindHipY) - HORSE_DIM.barrelCenterY + 0.014,
+        (isFront ? HORSE_DIM.frontShoulderY : HORSE_DIM.hindHipY) - HORSE_DIM.barrelCenterY + 0.012,
         sockArc.z * HORSE_DIM.bodyScaleZ
       )
         .applyQuaternion(this.bodyGroup.quaternion)
         .add(this.bodyGroup.position);
 
-      // Ekstensi skapula-humerus / femur saat langkah membuka lebar (tulang kering bawah tetap proporsional!)
-      const strideOpen = THREE.MathUtils.smoothstep(Math.abs(dzStride), 0.10, 0.50);
-      const upperLen = baseUpperLen * (1 + strideOpen * 0.30);
-      const lowerLen = baseLowerLen * (1 + strideOpen * 0.08);
+      // Ekstensi skapula-humerus / femur proporsional halus agar seluruh sapuan Walk/Trot/Canter/Gallop 100% dalam jangkauan IK (`0.0mm` selip tanah!):
+      const dxFromTop = fetLocal.x - localTop.x;
+      const dzFromTop = fetLocal.z - localTop.z;
+      const planarSpan = Math.hypot(dzFromTop, dxFromTop * 1.1);
+      const strideOpen = THREE.MathUtils.smoothstep(planarSpan, 0.10, 0.50);
+      const upperLen = baseUpperLen * (1 + strideOpen * 0.21);
+      const lowerLen = baseLowerLen * (1 + strideOpen * 0.09);
 
-      // Anatomi Scapula Kuda Asli (Stay-Apparatus):
-      // Saat kuku DEPAN sedang menapak tanah (`hoofLocal.y < 0.025`), tulang kering + lengan bawah kuda
-      // terkunci LURUS menopang beban (lutut depan tidak menekuk ke depan saat berdiri/menumpu!),
-      // sedangkan tulang belikat (scapula) di dalam dada yang naik-turun meredam pegas!
+      // Redaman Skapula Kuda Halus:
       if (isFront) {
-        const stanceBlend = 1 - THREE.MathUtils.smoothstep(hoofLocal.y, 0.008, 0.055);
+        const stanceBlend = 1 - THREE.MathUtils.smoothstep(hoofLocal.y, 0.015, 0.15);
         if (stanceBlend > 0.01) {
           const curSpan = fetLocal.distanceTo(localTop);
-          const straightLen = (upperLen + lowerLen) * 0.997;
-          if (curSpan < straightLen) {
-            localTop.y += Math.min(0.075, (straightLen - curSpan) * stanceBlend * 0.92);
+          const poisedLen = (upperLen + lowerLen) * 0.988;
+          if (curSpan < poisedLen) {
+            localTop.y += Math.min(0.032, (poisedLen - curSpan) * stanceBlend * 0.65);
           }
         }
       }
@@ -1951,10 +1951,10 @@ export class HorseModel {
       const maxReach = (upperLen + lowerLen) * 0.998;
       const minReach = Math.abs(upperLen - lowerLen) + 0.04;
 
-      // Bila kuku sedang menapak tanah (`hoofLocal.y < 0.03`), JANGAN PERNAH mengangkat kuku dari tanah —
-      // tarik sedikit sendi pangkal di dalam dada/pinggul agar tapak 100% menempel rata di tanah!
-      if (rawDist > maxReach && rawDist > 1e-5 && hoofLocal.y < 0.03) {
-        const pull = Math.min(0.055, rawDist - maxReach);
+      // Bila kuku sedang menapak tanah (`hoofLocal.y < 0.035`), JANGAN PERNAH menarik/menggeser kuku dari titik tanahnya —
+      // serap sisa regangan melalui pergeseran skapula/pinggul internal agar tapak 100% terkunci rata di tanah (`0.0mm` footslide)!
+      if (rawDist > maxReach && rawDist > 1e-5 && hoofLocal.y < 0.035) {
+        const pull = Math.min(0.11, rawDist - maxReach);
         localTop.addScaledVector(toFet, pull / rawDist);
         toFet.copy(fetLocal).sub(localTop);
         rawDist = toFet.length();
@@ -1980,18 +1980,20 @@ export class HorseModel {
       );
       const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
 
-      // Pole vector anatomis:
-      //  • Foreleg carpus mengarah ke +Z saat berjalan, dan bertransisi ke ATAS-DEPAN (+Y/+Z) saat berdiri 2 kaki (Ferrari Rear-Up)
-      //    agar lutut depan selalu terangkat gagah di depan dada tanpa pernah terbalik kolinear!
-      //  • Hindleg hock mengarah ke -Z (sedikit keluar samping tipis 0.05)
+      // Pole vector anatomis mengikuti arah singgung tulang belakang yang sedang melengkung (`sockArc.yaw`):
+      //  • Foreleg carpus menekuk murni ke DEPAN searah dada yang berbelok (tidak pernah pengkor ke samping `< >`!)
+      //  • Hindleg hock menekuk murni ke BELAKANG searah pinggul yang berbelok
       const highFrontLift = isFront ? THREE.MathUtils.smoothstep(hoofLocal.y, 0.30, 0.75) : 0;
-      const poleRaw = isFront
-        ? new THREE.Vector3(
-            side * 0.05,
-            THREE.MathUtils.lerp(0.14, 0.88, highFrontLift),
-            THREE.MathUtils.lerp(1.0, 0.48, highFrontLift)
-          ).normalize()
-        : new THREE.Vector3(side * 0.05, 0.08, -1.0).normalize();
+      const cy = Math.cos(sockArc.yaw);
+      const sy = Math.sin(sockArc.yaw);
+      const localPoleZ = isFront ? THREE.MathUtils.lerp(1.0, 0.48, highFrontLift) : -1.0;
+      const localPoleY = isFront ? THREE.MathUtils.lerp(0.14, 0.88, highFrontLift) : 0.08;
+      const localPoleX = side * 0.03;
+      const poleRaw = new THREE.Vector3(
+        localPoleX * cy + localPoleZ * sy,
+        localPoleY,
+        -localPoleX * sy + localPoleZ * cy
+      ).normalize();
 
       // Proyeksi tegak lurus pole terhadap `dir`
       const bendAxis = poleRaw.sub(dir.clone().multiplyScalar(poleRaw.dot(dir)));
@@ -2040,6 +2042,74 @@ export class HorseModel {
    * dudukan pelana (`seat`), pijakan sanggurdi kiri & kanan (`stirrupL`, `stirrupR`),
    * pegangan kendali di atas tanduk pelana (`reinsGrip`), dan orientasi badan kuda (`bodyQuatWorld`).
    */
+  private invBodyTmp = new THREE.Matrix4();
+  private invNeckTmp = new THREE.Matrix4();
+  private colPtTmp = new THREE.Vector3();
+
+  /**
+   * Mendorong titik sendi/badan manusia (`worldPt`) agar 100% berada DI LUAR volume 3D perut/pelana/bokong
+   * (`bodyGroup`) maupun leher kuda (`neckGroup`) — menjamin 0.0mm tembus mesh saat Mount, Dismount, Lompat, & Rear!
+   */
+  pushPointOutsideHorseBody(worldPt: THREE.Vector3, radiusMeters: number, preferSide = 1) {
+    this.invBodyTmp.copy(this.bodyGroup.matrixWorld).invert();
+    const p = this.colPtTmp.copy(worldPt).applyMatrix4(this.invBodyTmp);
+    const rxPad = radiusMeters / HORSE_DIM.bodyScaleX;
+    const ryPad = radiusMeters / HORSE_DIM.bodyScaleY;
+    const rzPad = radiusMeters / HORSE_DIM.bodyScaleZ;
+
+    if (p.z > -0.48 - rzPad && p.z < 0.48 + rzPad) {
+      const endTaper =
+        THREE.MathUtils.smoothstep(p.z, -0.52, -0.34) *
+        (1 - THREE.MathUtils.smoothstep(p.z, 0.34, 0.52));
+      const effTaper = 0.38 + 0.62 * endTaper;
+      const saddleZone =
+        THREE.MathUtils.smoothstep(p.z, -0.26, -0.16) *
+        (1 - THREE.MathUtils.smoothstep(p.z, 0.10, 0.22));
+      const sideR = THREE.MathUtils.lerp(0.218, 0.234, saddleZone) * effTaper + rxPad;
+      const topR = THREE.MathUtils.lerp(0.240, 0.258, saddleZone) * effTaper + ryPad;
+      const botR = 0.236 * effTaper + ryPad;
+      const cy = 0.042;
+      const dy = p.y - cy;
+      const ry = dy >= 0 ? topR : botR;
+
+      const nx = p.x / sideR;
+      const ny = dy / ry;
+      const r2 = nx * nx + ny * ny;
+      if (r2 < 1.0) {
+        if (r2 < 1e-5) {
+          p.x = preferSide * sideR * 0.7071;
+          p.y = cy + topR * 0.7071;
+        } else {
+          const invR = 1 / Math.sqrt(r2);
+          p.x = nx * invR * sideR;
+          p.y = cy + ny * invR * ry;
+        }
+        worldPt.copy(p).applyMatrix4(this.bodyGroup.matrixWorld);
+      }
+    }
+
+    // Tolak juga terhadap silinder berotot leher kuda (terutama saat kuda berdiri Ferrari Rear / melompat +29°!)
+    this.invNeckTmp.copy(this.neckGroup.matrixWorld).invert();
+    p.copy(worldPt).applyMatrix4(this.invNeckTmp);
+    if (p.y > -0.04 && p.y < HORSE_DIM.neckLen * 1.14) {
+      const rxN = 0.132 + rxPad;
+      const rzN = 0.162 + rzPad;
+      const nx = p.x / rxN;
+      const nz = (p.z - 0.01) / rzN;
+      const r2 = nx * nx + nz * nz;
+      if (r2 < 1.0) {
+        if (r2 < 1e-5) {
+          p.z = 0.01 - rzN;
+        } else {
+          const invR = 1 / Math.sqrt(r2);
+          p.x = nx * invR * rxN;
+          p.z = 0.01 + nz * invR * rzN;
+        }
+        worldPt.copy(p).applyMatrix4(this.neckGroup.matrixWorld);
+      }
+    }
+  }
+
   getRiderWorldAnchors(out: {
     seat: THREE.Vector3;
     stirrupL: THREE.Vector3;
@@ -2047,6 +2117,8 @@ export class HorseModel {
     reinsGrip: THREE.Vector3;
     pommel: THREE.Vector3;
     cantle: THREE.Vector3;
+    croupTop: THREE.Vector3;
+    neckMid: THREE.Vector3;
     bodyQuat: THREE.Quaternion;
   }) {
     this.group.updateMatrixWorld(true);
@@ -2055,7 +2127,9 @@ export class HorseModel {
     out.seat.set(0, 0.255, -0.03).applyMatrix4(this.bodyGroup.matrixWorld);
     out.pommel.set(0, 0.365, 0.145).applyMatrix4(this.bodyGroup.matrixWorld);
     out.cantle.set(0, 0.335, -0.165).applyMatrix4(this.bodyGroup.matrixWorld);
+    out.croupTop.set(0, 0.310, -0.340).applyMatrix4(this.bodyGroup.matrixWorld);
     out.reinsGrip.set(0, 0.395, 0.155).applyMatrix4(this.bodyGroup.matrixWorld);
+    out.neckMid.set(0, HORSE_DIM.neckLen * 0.52, 0.02).applyMatrix4(this.neckGroup.matrixWorld);
 
     // Titik pijakan telapak sepatu bot di sanggurdi kiri (+X) & kanan (-X)
     out.stirrupL.set(0.012, -0.245, 0.01).applyMatrix4(this.stirrupLeftGroup.matrixWorld);

@@ -127,6 +127,7 @@ export function App() {
     canMount: boolean;
     horseDist: number;
     horseGait: string;
+    horsePaceProgress: number;
   }>({
     mouseLook: false,
     follow: true,
@@ -136,6 +137,7 @@ export function App() {
     canMount: false,
     horseDist: 2.0,
     horseGait: 'idle',
+    horsePaceProgress: 0,
   });
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
@@ -210,6 +212,7 @@ export function App() {
         canMount: tel.canMountHorse,
         horseDist: tel.horseDistance,
         horseGait: tel.horseGait,
+        horsePaceProgress: tel.horsePaceProgress,
       });
     };
 
@@ -1477,10 +1480,36 @@ export function App() {
                                 onClick={() => studio.engine.interactMountOrDismount()}
                                 className="cursor-pointer rounded bg-[#B45309] px-2 py-0.5 font-semibold text-white hover:bg-[#D97706]"
                               >
-                                [E] Turun Kuda
+                                [E] Turun
                               </button>
+                              <span className="font-semibold text-[#6EE7B7]">
+                                {playtestHud.horseGait.toUpperCase()}
+                              </span>
+                              <div
+                                title="Shift Progress: Tahan untuk tahan pace, klik terus naik Trot -> Canter -> Gallop"
+                                className="relative h-2 w-24 overflow-hidden rounded-full bg-[#2A2A2E]"
+                              >
+                                <div
+                                  style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
+                                  className={`h-full transition-[width] duration-75 ${
+                                    playtestHud.horsePaceProgress >= 0.72
+                                      ? 'bg-[#EF4444]'
+                                      : playtestHud.horsePaceProgress >= 0.42
+                                      ? 'bg-[#F59E0B]'
+                                      : playtestHud.horsePaceProgress >= 0.14
+                                      ? 'bg-[#10B981]'
+                                      : 'bg-[#60A5FA]'
+                                  }`}
+                                />
+                                <span className="pointer-events-none absolute top-0 left-[14%] h-full w-[1px] bg-white/40" />
+                                <span className="pointer-events-none absolute top-0 left-[42%] h-full w-[1px] bg-white/40" />
+                                <span className="pointer-events-none absolute top-0 left-[72%] h-full w-[1px] bg-white/40" />
+                              </div>
+                              <span className="w-8 text-right text-[#A1A1AA]">
+                                {Math.round(playtestHud.horsePaceProgress * 100)}%
+                              </span>
                               <span className="text-[#D4D4D8]">
-                                [WASD] Jalan/Putar · [Shift] Lari · [Ctrl] Rem/Mundur · [Space] Rear/Jump
+                                [Shift] Klik/Tahan · [Ctrl] Rem · [Space] Jump/Rear
                               </span>
                             </div>
                           ) : playtestHud.rideState === 'approaching' ? (
@@ -1509,9 +1538,37 @@ export function App() {
                             </button>
                           )
                         ) : (
-                          <span className="font-mono text-[10.5px] text-[#6EE7B7]">
-                            Gait: {playtestHud.horseGait.toUpperCase()} · [WASD] Jalan/Putar · [Shift] Lari · [Ctrl] Rem/Mundur · [Space] Rear/Jump
-                          </span>
+                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                            <span className="font-semibold text-[#6EE7B7]">
+                              {playtestHud.horseGait.toUpperCase()}
+                            </span>
+                            <div
+                              title="Shift Progress: Tahan untuk tahan pace, klik terus naik Trot -> Canter -> Gallop"
+                              className="relative h-2 w-24 overflow-hidden rounded-full bg-[#2A2A2E]"
+                            >
+                              <div
+                                style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
+                                className={`h-full transition-[width] duration-75 ${
+                                  playtestHud.horsePaceProgress >= 0.72
+                                    ? 'bg-[#EF4444]'
+                                    : playtestHud.horsePaceProgress >= 0.42
+                                    ? 'bg-[#F59E0B]'
+                                    : playtestHud.horsePaceProgress >= 0.14
+                                    ? 'bg-[#10B981]'
+                                    : 'bg-[#60A5FA]'
+                                }`}
+                              />
+                              <span className="pointer-events-none absolute top-0 left-[14%] h-full w-[1px] bg-white/40" />
+                              <span className="pointer-events-none absolute top-0 left-[42%] h-full w-[1px] bg-white/40" />
+                              <span className="pointer-events-none absolute top-0 left-[72%] h-full w-[1px] bg-white/40" />
+                            </div>
+                            <span className="w-8 text-right text-[#A1A1AA]">
+                              {Math.round(playtestHud.horsePaceProgress * 100)}%
+                            </span>
+                            <span className="text-[#D4D4D8]">
+                              [Shift] Klik/Tahan · [Ctrl] Turun/Rem · [Space] Rear/Jump
+                            </span>
+                          </div>
                         )}
                       </div>
                     )}

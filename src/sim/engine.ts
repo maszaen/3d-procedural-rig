@@ -175,6 +175,7 @@ export interface Telemetry {
   horseDistance: number;
   horseSpeed: number;
   horseGait: HorseGaitLabel;
+  horsePaceProgress: number;
   horseAutoRoam: boolean;
 }
 
@@ -273,6 +274,12 @@ export class Engine {
   private raf = 0;
   private keys = new Set<string>();
   private keyDownPerf = new Map<string, number>();
+  /** Sistem Progress Pace Dinamis `Shift` (`0.00..1.00`):
+   *   • `0..14%` Walk · `15..42%` Trot/Jog · `43..72%` Canter/Lope · `73..100%` Gallop
+   *   • Klik `Shift` menaikkan progress dinamis; tahan `Shift` menyimpan progress saat itu; lepas `Shift` melambat realistis! */
+  horsePaceProgress = 0;
+  private horseShiftReleasedSec = 0;
+  private horseCtrlHeldSec = 0;
   inputLogEnabled = false;
   inputLogs: PlaytestInputLogEntry[] = [];
   private inputLogStartPerf = 0;
@@ -905,6 +912,7 @@ export class Engine {
       horseDistance: horseDist,
       horseSpeed: this.horseLoco.speed,
       horseGait: this.horseLoco.gaitLabel,
+      horsePaceProgress: this.horsePaceProgress,
       horseAutoRoam: this.horseLoco.autonomousRoam,
     };
   }
@@ -1223,8 +1231,25 @@ export class Engine {
       const mapped = mapPlayKey(e, onForm);
       const wasDown = mapped ? this.keys.has(mapped.norm) : false;
 
-      if (e.key === 'Shift') this.keys.add('shift');
-      if (e.key === 'Control') this.keys.add('ctrl');
+      if (e.key === 'Shift') {
+        this.keys.add('shift');
+        if (!e.repeat && !this.timeline?.drivesActor()) {
+          if (this.isDrivingHorse()) {
+            // Sistem Progress `Shift` Dinamis: tiap klik menaikkan threshold (`22%` Trot -> `44%` Canter -> `66%` -> `88%`/`100%` Gallop),
+            // dan selama `Shift` ditahan progressnya disimpan sampai dilepas!
+            this.horseShiftReleasedSec = 0;
+            this.horsePaceProgress =
+              this.horsePaceProgress < 0.16 ? 0.22 : Math.min(1.0, this.horsePaceProgress + 0.22);
+          }
+          if (this.mountCtrl.isMounted) {
+            this.mountCtrl.triggerSpurBurst();
+          }
+        }
+      }
+      if (e.key === 'Control') {
+        if (!e.repeat) this.horseCtrlHeldSec = 0;
+        this.keys.add('ctrl');
+      }
 
       if (!e.repeat && !this.timeline?.drivesActor() && this.cam.follow) {
         if (k === 'v') {
@@ -1283,7 +1308,13 @@ export class Engine {
       const wasDown = mapped ? this.keys.has(mapped.norm) : false;
 
       if (e.key === 'Shift') this.keys.delete('shift');
-      if (e.key === 'Control') this.keys.delete('ctrl');
+      if (e.key === 'Control') {
+        if (this.keys.has('ctrl') && this.isDrivingHorse() && this.horseCtrlHeldSec < 0.24 && this.horsePaceProgress > 0) {
+          // Tap singkat `Ctrl` -> turunkan progress kecepatan ~1 tahap (`Gallop -> Canter -> Trot -> Walk`)!
+          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - 0.24);
+        }
+        this.keys.delete('ctrl');
+      }
       if (k === ' ') {
         this.keys.delete('space');
         this.actions.setJumpHeld(false);
@@ -1517,7 +1548,7 @@ export class Engine {
   }
 
   /** WASD relatif kamera + drag mouse pada badan → perintah tingkat badan (Manusia atau Kuda RDR2!) */
-  private applyManual() {
+  private applyManual(frameDt = 1 / 60) {
     this.loco.frontRefYaw = this.cam.sYaw;
     const drivingHorse = this.isDrivingHorse();
     const mountTransition = this.mountCtrl.state === 'mounting' || this.mountCtrl.state === 'dismounting';
@@ -1533,13 +1564,52 @@ export class Engine {
     const baseSp = this.settings.speed;
     const sp = this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
 
-    // Skema Kontrol Kuda Otentik RDR2:
-    //   • `WASD`               = Maju Walk Alami (`2.05 m/s`) & Putar Balik 180° bila klik `S` (0% mundur dari WASD!)
-    //   • `Shift` + WASD       = Gallop / Lari (`7.35 m/s`, berakselerasi mulus melewati Trot)
-    //   • `Ctrl` (Left Ctrl)   = Rem Kendali Aktif saat sedang maju -> Mundur Sangat Pelan (`~0.58 m/s`, Rein-Back) saat diam!
-    const horseSp = this.keys.has('shift')
-      ? Math.max(this.settings.horseSpeed * 2.4, 7.35)
-      : this.settings.horseSpeed;
+    // Skema Progress `Shift` Dinamis (`horsePaceProgress ∈ [0.00..1.00]`):
+    //   • `0..14%`   : `Walk` (`1.85..2.25 m/s`)
+    //   • `15..42%`  : `Trot / Jog` (`2.65..4.10 m/s`, hold `Shift` 1x di ~22% -> Trot/Jog konstan!)
+    //   • `43..72%`  : `Canter / Lope` (`4.45..6.15 m/s`, klik `Shift` 2–3x -> Canter!)
+    //   • `73..100%` : `Gallop` (`6.50..8.10 m/s`, klik `Shift` terus -> Gallop penuh!)
+    //   • Selama `Shift` ditahan -> progress DISIMPAN; saat dilepas -> jeda 0.55s lalu melambat realistis (bukan langsung berhenti!)
+    const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
+    if (drivingHorse) {
+      if (this.keys.has('ctrl')) {
+        this.horseCtrlHeldSec += frameDt;
+        if (this.horseCtrlHeldSec >= 0.22) {
+          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - frameDt * 2.4);
+        }
+      }
+      if (this.keys.has('shift') && anyWasd) {
+        // Menahan `Shift` menyimpan progress; bila mulai dari Walk (`< 22%`) otomatis naik ke ~22% (Trot/Jog)
+        this.horseShiftReleasedSec = 0;
+        if (this.horsePaceProgress < 0.22) {
+          this.horsePaceProgress = 0.22;
+        }
+      } else {
+        this.horseShiftReleasedSec += frameDt;
+        if (this.horseShiftReleasedSec >= 0.55) {
+          // Lepas `Shift` tidak otomatis menyetop kuda: progress turun halus realistis (`~0.14/dtk`)!
+          const decayRate = anyWasd ? 0.14 : 0.26;
+          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - decayRate * frameDt);
+        }
+        if (!anyWasd && this.horseLoco.speed < 0.25) {
+          this.horsePaceProgress = 0;
+        }
+      }
+    } else {
+      this.horsePaceProgress = 0;
+    }
+
+    const p = this.horsePaceProgress;
+    let horseSp = 1.85;
+    if (p <= 0.14) {
+      horseSp = 1.85 + (p / 0.14) * 0.40;
+    } else if (p <= 0.42) {
+      horseSp = 2.65 + ((p - 0.14) / 0.28) * 1.45;
+    } else if (p <= 0.72) {
+      horseSp = 4.45 + ((p - 0.42) / 0.30) * 1.70;
+    } else {
+      horseSp = 6.50 + ((p - 0.72) / 0.28) * 1.60;
+    }
 
     // Selama karakter manusia sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop
     const bodyBusy =
@@ -1598,8 +1668,11 @@ export class Engine {
       this.cam.flyInput = { f: 0, r: 0, u: 0 };
     }
 
-    const ctrlReinHeld = drivingHorse && this.cam.follow && this.keys.has('ctrl');
+    const ctrlReinHeld = drivingHorse && this.cam.follow && this.keys.has('ctrl') && this.horseCtrlHeldSec >= 0.20;
     this.horseLoco.setReinControl(ctrlReinHeld, rgt);
+    this.mountCtrl.setSpurState(
+      drivingHorse && !ctrlReinHeld && this.cam.follow && this.horsePaceProgress >= 0.72 && (f !== 0 || rgt !== 0)
+    );
 
     if (ctrlReinHeld) {
       // `Ctrl` di RDR2 mengesampingkan gas maju WASD untuk mengerem aktif lalu mundur sangat pelan!
@@ -1655,7 +1728,7 @@ export class Engine {
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
     if (live) {
-      this.applyManual();
+      this.applyManual(dt);
     } else if (!this.cam.follow) {
       let f = 0, rgt = 0, u = 0;
       if (this.keys.has('w')) f += 1;
@@ -1809,8 +1882,8 @@ export class Engine {
       } else if (this.mountCtrl.isActive) {
         focusX = this.renderPose.pelvis.x;
         focusZ = this.renderPose.pelvis.z;
-        charBaseY = this.horseView.group.position.y;
-        pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.76 : 1.35;
+        charBaseY = this.renderPose.pelvis.y - 0.95;
+        pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.48 : 1.05;
       } else {
         focusX = this.renderPose.pelvis.x;
         focusZ = this.renderPose.pelvis.z;
