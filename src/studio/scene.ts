@@ -5,6 +5,8 @@ import type { Settings } from '../sim/engine';
 import type { HeadSpec, LimbName, LimbSpec } from '../sim/rig';
 import type { BakedPoseFrame, BakedRagdollClip, Q4Tuple, V3Tuple } from '../sim/ragdollBaker';
 import type { RestOrientation } from '../sim/ragdoll';
+import type { HorseCoatId } from '../sim/horseModel';
+import type { DismountVariant } from '../sim/horseRider';
 
 export const FPS = 24;
 export type V3 = [number, number, number];
@@ -12,6 +14,14 @@ export interface Placement { x: number; z: number; y?:number; heading: number }
 export type Overrides = Partial<Record<LimbName,LimbSpec>> & {head?:HeadSpec};
 export interface Acting { pose: Gesture; expression: Expression; left: number; right: number; head: number; overrides?:Overrides }
 export interface Actor extends Placement, Acting { id: string; character: string; name: string }
+/** Aktor Kuda 3D prosedural di panggung film Rigmo Max (terhubung penuh ke HorseLocomotion + HorseRagdoll + HorseMountController!). */
+export interface HorseActor extends Placement {
+  id: string;
+  name: string;
+  coat: HorseCoatId;
+  /** Bila diisi, aktor manusia ini langsung duduk mantap di pelana pada frame 0. */
+  initialRider?: string;
+}
 interface Key { id: string; frame: number }
 export interface Move extends Key, Placement { kind:'move'; actor:string }
 export interface PoseKey extends Key, Acting { kind:'pose'; actor:string }
@@ -27,6 +37,43 @@ export interface RagdollKey extends Key {
   fatal?:boolean;
   baked?:BakedRagdollClip;
 }
+/** Perintah gerak kuda prosedural di timeline film (Walk / Trot / Canter / Gallop / Stop). */
+export interface HorseMoveKey extends Key {
+  kind: 'horseMove';
+  horse: string;
+  x: number;
+  z: number;
+  /** Target kecepatan kuda (m/s): ~1.8 Walk, ~3.8 Trot, ~6.8 Canter, ~11.5 Gallop, 0 = berhenti. */
+  speed: number;
+  /** Bila true, gunakan perintah kecepatan langsung (`setVelocityCommand`) sampai titik tujuan tanpa rem awal. */
+  directVelocity?: boolean;
+  /** Bila true, picu animasi memacu kuda (`Rein Snap + Heel Spur`) pada penunggang. */
+  spur?: boolean;
+}
+/** Aksi spesial kuda di timeline film: berdiri Ferrari (`rear`), lompat (`jump`), rem Western Sliding Stop (`slidingStop`), atau crash 14-partikel (`ragdoll`). */
+export interface HorseActionKey extends Key {
+  kind: 'horseAction';
+  horse: string;
+  action: 'rear' | 'jump' | 'slidingStop' | 'ragdoll' | 'stop';
+  normalX?: number;
+  normalZ?: number;
+}
+/** Perintah aktor manusia naik ke kuda (Standing Stirrup Mount / Running Two-Hand Vault Mount). */
+export interface MountKey extends Key {
+  kind: 'mount';
+  actor: string;
+  horse: string;
+  mode: 'standing' | 'running' | 'immediate';
+}
+/** Perintah aktor manusia turun dari kuda (Rear Vault-Off / Front Scissor Slide / Moving Canter / Gallop Ragdoll). */
+export interface DismountKey extends Key {
+  kind: 'dismount';
+  actor: string;
+  horse: string;
+  variant?: DismountVariant;
+  hasThrottle?: boolean;
+  isBraking?: boolean;
+}
 export type Lens = Pick<Settings,'projection'|'roll'|'aperture'|'focusDist'|'autoFocus'|'aspect'|'letterbox'|'exposure'>;
 /** Kamera bisa diam (cut) atau bergerak mulus ke `to` sampai cut berikutnya (dolly, crane, push-in). */
 export interface Shot { eye:V3; target:V3; fov:number }
@@ -34,8 +81,19 @@ export interface Cut extends Key, Shot { kind:'camera'; label:string; lens?:Lens
 export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number }
 /** Satu baris dialog: subtitle + gerak mulut, tanpa suara. */
 export interface Line extends Key { kind:'line'; actor:string; text:string }
-export type SceneKey = Move | PoseKey | JumpKey | RagdollKey | Cut | Cue | Line;
-export interface Film { version:1; map:MapId; title:string; duration:number; actors:Actor[]; keys:SceneKey[] }
+export type SceneKey =
+  | Move
+  | PoseKey
+  | JumpKey
+  | RagdollKey
+  | HorseMoveKey
+  | HorseActionKey
+  | MountKey
+  | DismountKey
+  | Cut
+  | Cue
+  | Line;
+export interface Film { version:1; map:MapId; title:string; duration:number; actors:Actor[]; horses?:HorseActor[]; keys:SceneKey[] }
 export const rest: Acting = {pose:'idle',expression:'neutral',left:0,right:0,head:0};
 export const startCamera = {label:'Wide',eye:[3.2,2.25,5.7] as V3,target:[0,1.03,0] as V3,fov:36};
 export const id = () => crypto.randomUUID();
@@ -53,6 +111,8 @@ export function linesAt(film:Film,frame:number){
 }
 export function lane(k:SceneKey) {
   if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';
+  if(k.kind==='mount'||k.kind==='dismount') return k.actor+'/ride';
+  if(k.kind==='horseMove'||k.kind==='horseAction') return k.horse+'/'+k.kind;
   return 'actor' in k ? k.actor+'/'+k.kind : k.kind;
 }
 export function keyOrder(a:SceneKey,b:SceneKey){return a.frame-b.frame || a.id.localeCompare(b.id);}

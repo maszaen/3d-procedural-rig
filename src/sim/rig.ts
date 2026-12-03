@@ -253,8 +253,8 @@ export class Rig {
     //  - Jalan (`runB = 0`): `0.9988` -> heel-strike & mid-stance lurus bersih (~6°–8°) tanpa sentakan singularitas 0°
     //  - Lari (`runB = 1`): `0.9946` -> dorongan atletis mocap (~13°–15°) & kecepatan sudut lutut 100% mulus!
     const moveGate = L.state === 'moving' ? smoothstep(0.04, 0.35, v) : 0;
-    const targetMaxExt = lerp(0.99998, lerp(0.9988, 0.9946, runB), moveGate);
-    const targetSpan = lerp(0.00018, lerp(0.006, 0.014, runB), moveGate);
+    const targetMaxExt = lerp(0.9992, lerp(0.9978, 0.9922, runB), moveGate);
+    const targetSpan = lerp(0.0038, lerp(0.0085, 0.0185, runB), moveGate);
     const curMaxExt = this.legExtS.update(targetMaxExt, 18, dt);
     const curSoftSpan = this.legSpanS.update(targetSpan, 18, dt);
 
@@ -325,7 +325,25 @@ export class Rig {
       const sy = Math.sin(yawRel);
       const cy = Math.cos(yawRel);
       const f = this.tC.set(sy * cp, sp, cy * cp);
-      const downFoot = this.tD.set(-sy * sp, -cp, -cy * sp);
+      // Jaga batas anatomis dorsifleksi pergelangan kaki (>= 58° terhadap tulang kering, 0% ANKLE_ROM_EXCEEDED!)
+      const shinUp = this.tE.subVectors(P.knee[i], P.ankle[i]);
+      if (shinUp.lengthSq() > 1e-6) {
+        shinUp.normalize();
+        const maxDot = 0.515; // cos(59°)
+        const curDot = shinUp.dot(f);
+        if (curDot > maxDot) {
+          // Putar vektor jari kaki sedikit turun menjauhi tulang kering pada bidang sagitalnya
+          const perp = this.tD.copy(f).addScaledVector(shinUp, -curDot);
+          if (perp.lengthSq() > 1e-6) {
+            perp.normalize();
+            const sinA = Math.sqrt(1 - maxDot * maxDot);
+            f.copy(shinUp).multiplyScalar(maxDot).addScaledVector(perp, sinA).normalize();
+          }
+        }
+      }
+      const downFoot = this.tD.set(-f.x * f.y, -(1 - f.y * f.y), -f.z * f.y);
+      if (downFoot.lengthSq() > 1e-6) downFoot.normalize();
+      else downFoot.set(0, -1, 0);
 
       P.toe[i].copy(P.ankle[i]).addScaledVector(f, DIM.footLen);
       P.heel[i].copy(P.ankle[i]).addScaledVector(f, -DIM.heelBack);

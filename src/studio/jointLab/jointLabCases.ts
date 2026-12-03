@@ -16,6 +16,7 @@ import { FIXED_DT } from '../../sim/engine';
 import { HorseLocomotion } from '../../sim/horseLocomotion';
 import { HorseModel } from '../../sim/horseModel';
 import { HorseMountController, type DismountVariant } from '../../sim/horseRider';
+import { mountAnomalyLog } from '../../sim/mountAnomalyDetector';
 import { Locomotion } from '../../sim/locomotion';
 import { clamp, mulberry32 } from '../../sim/mathx';
 import { Rig } from '../../sim/rig';
@@ -904,6 +905,7 @@ export class JointLabStore {
   /* ═══════════════════ MESIN SIMULASI DETERMINISTIK REAL-TIME + INSTANT SEEK ═══════════════════ */
 
   private resetSimulationAtZero(terrain: Terrain, spec: JointLabCaseSpec) {
+    mountAnomalyLog.resetCooldowns();
     const restoreRandom = Math.random;
     Math.random = mulberry32(hashCaseSeed(spec.id));
     try {
@@ -1094,7 +1096,8 @@ export class JointLabStore {
             this.actions,
             this.horseLoco,
             this.simHorseModel,
-            this.horseLoco.heading + Math.PI
+            this.horseLoco.heading + Math.PI,
+            { source: spec.code, simTimeSec: tAfter }
           );
         } else {
           this.actions.step(FIXED_DT, undefined, tAfter);
@@ -1106,7 +1109,8 @@ export class JointLabStore {
               this.actions,
               this.horseLoco,
               this.simHorseModel,
-              this.activeSimTerrain!
+              this.activeSimTerrain!,
+              { source: spec.code, simTimeSec: tAfter }
             );
             if (started && this.mountCtrl.isActive) {
               this.mountCtrl.step(
@@ -1116,7 +1120,8 @@ export class JointLabStore {
                 this.actions,
                 this.horseLoco,
                 this.simHorseModel,
-                this.horseLoco.heading + Math.PI
+                this.horseLoco.heading + Math.PI,
+                { source: spec.code, simTimeSec: tAfter }
               );
             }
           }

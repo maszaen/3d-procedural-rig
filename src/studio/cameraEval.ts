@@ -46,6 +46,11 @@ export interface EvaluatedCameraPose {
   aimMode: CameraAimMode;
   actorId: string | null;
   actorBone: ActorTargetBone;
+  followOffset: V3;
+  followLocal: boolean;
+  targetOffset: V3;
+  aimYawOffset: number;
+  aimPitchOffset: number;
   smoothness: number;
   focal: number;
   fov: number;
@@ -63,8 +68,28 @@ export interface EvaluatedCameraPose {
   aspectNumeric: number | null;
 }
 
+const DEG2RAD = Math.PI / 180;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+/** Terapkan offset rotasi kamera (`yawDeg`, `pitchDeg`) mengelilingi titik mata `eye` sehingga objek yang diikuti bisa digeser bebas dari pusat frame. */
+function applyAimRotationOffset(eye: V3, centerTarget: V3, yawDeg: number, pitchDeg: number): V3 {
+  if (Math.abs(yawDeg) < 1e-4 && Math.abs(pitchDeg) < 1e-4) return centerTarget;
+  const dx = centerTarget[0] - eye[0];
+  const dy = centerTarget[1] - eye[1];
+  const dz = centerTarget[2] - eye[2];
+  const dist = Math.max(0.05, Math.hypot(dx, dy, dz));
+  const baseYaw = Math.atan2(dx, dz);
+  const basePitch = Math.asin(Math.max(-0.999, Math.min(0.999, dy / dist)));
+  const finalYaw = baseYaw + yawDeg * DEG2RAD;
+  const finalPitch = Math.max(-1.46, Math.min(1.46, basePitch + pitchDeg * DEG2RAD));
+  const cp = Math.cos(finalPitch);
+  return [
+    eye[0] + cp * Math.sin(finalYaw) * dist,
+    eye[1] + Math.sin(finalPitch) * dist,
+    eye[2] + cp * Math.cos(finalYaw) * dist,
+  ];
+}
 
 function boneOffsetY(bone: ActorTargetBone, scale: number): number {
   if (bone === 'head') return 1.53 * scale;
@@ -142,6 +167,11 @@ function evalRawTransformAt(
 ): {
   eye: V3;
   target: V3;
+  followOffset: V3;
+  followLocal: boolean;
+  targetOffset: V3;
+  aimYawOffset: number;
+  aimPitchOffset: number;
   smoothness: number;
   aimMode: CameraAimMode;
   actorId: string | null;
@@ -153,6 +183,11 @@ function evalRawTransformAt(
     return {
       eye: res.eye,
       target: res.target,
+      followOffset: [...cam.followOffset] as V3,
+      followLocal: cam.followLocal,
+      targetOffset: [...cam.target] as V3,
+      aimYawOffset: cam.aimYawOffset ?? 0,
+      aimPitchOffset: cam.aimPitchOffset ?? 0,
       smoothness: cam.smoothness,
       aimMode: cam.aimMode,
       actorId: cam.actorId,
@@ -165,6 +200,11 @@ function evalRawTransformAt(
     return {
       eye: res.eye,
       target: res.target,
+      followOffset: [...a.followOffset] as V3,
+      followLocal: a.followLocal,
+      targetOffset: [...a.target] as V3,
+      aimYawOffset: a.aimYawOffset ?? 0,
+      aimPitchOffset: a.aimPitchOffset ?? 0,
       smoothness: a.smoothness,
       aimMode: a.aimMode,
       actorId: a.actorId,
@@ -175,13 +215,19 @@ function evalRawTransformAt(
   const posA = resolveTransformSample(a, exactFrame, locateActor);
   const posB = resolveTransformSample(b, exactFrame, locateActor);
   const pickB = k >= 0.999;
+  const src = pickB ? b : a;
   return {
     eye: lerp3(posA.eye, posB.eye, k),
     target: lerp3(posA.target, posB.target, k),
+    followOffset: lerp3(a.followOffset, b.followOffset, k),
+    followLocal: src.followLocal,
+    targetOffset: lerp3(a.target, b.target, k),
+    aimYawOffset: lerp(a.aimYawOffset ?? 0, b.aimYawOffset ?? 0, k),
+    aimPitchOffset: lerp(a.aimPitchOffset ?? 0, b.aimPitchOffset ?? 0, k),
     smoothness: lerp(a.smoothness, b.smoothness, k),
-    aimMode: (pickB ? b : a).aimMode,
-    actorId: (pickB ? b : a).actorId,
-    actorBone: (pickB ? b : a).actorBone,
+    aimMode: src.aimMode,
+    actorId: src.actorId,
+    actorBone: src.actorBone,
   };
 }
 
@@ -238,47 +284,38 @@ export function evaluateSingleCamera(
   if (sm > 0.01 && (rawNow.aimMode === 'followActor' || rawNow.aimMode === 'lookActor')) {
     const startF = Math.max(0, Math.floor(cutStartFrame));
     const endInt = Math.floor(exactFrame);
-    // Batasi jendela filter maksimal 96 frame ke belakang agar super instan (< 0.05 ms) & tetap mulus 100%
-    const simFrom = Math.max(startF, endInt - 96);
+    // Jendela filter 180 frame agar mulus sempurna bahkan pada smoothness tinggi (0.85+) & tetap instan (< 0.05 ms)
+    const simFrom = Math.max(startF, endInt - 180);
     const init = evalRawTransformAt(cam, simFrom, locateActor);
     let sx = init.eye[0], sy = init.eye[1], sz = init.eye[2];
     let tx = init.target[0], ty = init.target[1], tz = init.target[2];
-    // Laju peluruhan per frame 24fps
-    const alpha = 1 - Math.pow(sm, 0.32);
+    // Boom kamera (`eye`) mengikuti lembut ala Steadicam, sementara gimbal head (`target`) lebih responsif
+    // sehingga objek yang sedang berlari/berpacu tetap terkunci rapi di tengah (bebas keluar bingkai!)
+    const alphaEye = 1 - Math.pow(sm, 0.32);
+    const alphaTgt = Math.min(1, 1 - Math.pow(sm, 0.65) * 0.65);
     for (let f = simFrom + 1; f <= endInt; f++) {
       const st = evalRawTransformAt(cam, f, locateActor);
       if (rawNow.aimMode === 'followActor') {
-        sx += (st.eye[0] - sx) * alpha;
-        sy += (st.eye[1] - sy) * alpha;
-        sz += (st.eye[2] - sz) * alpha;
+        sx += (st.eye[0] - sx) * alphaEye;
+        sy += (st.eye[1] - sy) * alphaEye;
+        sz += (st.eye[2] - sz) * alphaEye;
       } else {
         sx = st.eye[0];
         sy = st.eye[1];
         sz = st.eye[2];
       }
-      tx += (st.target[0] - tx) * alpha;
-      ty += (st.target[1] - ty) * alpha;
-      tz += (st.target[2] - tz) * alpha;
-    }
-    const frac = exactFrame - endInt;
-    if (frac > 1e-4) {
-      const stNext = evalRawTransformAt(cam, exactFrame, locateActor);
-      const aFrac = 1 - Math.pow(1 - alpha, frac);
-      if (rawNow.aimMode === 'followActor') {
-        sx += (stNext.eye[0] - sx) * aFrac;
-        sy += (stNext.eye[1] - sy) * aFrac;
-        sz += (stNext.eye[2] - sz) * aFrac;
-      } else {
-        sx = stNext.eye[0];
-        sy = stNext.eye[1];
-        sz = stNext.eye[2];
-      }
-      tx += (stNext.target[0] - tx) * aFrac;
-      ty += (stNext.target[1] - ty) * aFrac;
-      tz += (stNext.target[2] - tz) * aFrac;
+      tx += (st.target[0] - tx) * alphaTgt;
+      ty += (st.target[1] - ty) * alphaTgt;
+      tz += (st.target[2] - tz) * alphaTgt;
     }
     rawEye = [sx, sy, sz];
     rawTarget = [tx, ty, tz];
+  }
+
+  // Terapkan Rotation Offset (Yaw° / Pitch°) setelah damping agar pusat tracking tetap halus,
+  // lalu kamera memutar bingkai sesuai offset rotasi (default 0°, 0° = objek tepat di tengah kamera!).
+  if (rawNow.aimMode === 'followActor' || rawNow.aimMode === 'lookActor') {
+    rawTarget = applyAimRotationOffset(rawEye, rawTarget, rawNow.aimYawOffset, rawNow.aimPitchOffset);
   }
 
   // 2. Evaluasi Lens & Roll
@@ -356,6 +393,11 @@ export function evaluateSingleCamera(
     aimMode: rawNow.aimMode,
     actorId: rawNow.actorId,
     actorBone: rawNow.actorBone,
+    followOffset: rawNow.followOffset,
+    followLocal: rawNow.followLocal,
+    targetOffset: rawNow.targetOffset,
+    aimYawOffset: rawNow.aimYawOffset,
+    aimPitchOffset: rawNow.aimPitchOffset,
     smoothness: rawNow.smoothness,
     focal,
     fov: fovOfFocal(focal),

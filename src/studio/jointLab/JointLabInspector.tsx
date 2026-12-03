@@ -1,12 +1,26 @@
 /**
- * JointLabInspector.tsx — Sidebar Review 24 Case Rintangan + Sudut Kamera + Indikator Sendi + Telemetri Sudut Sendi Live.
+ * JointLabInspector.tsx — Outliner 36 Case + Properties Editor bergaya autentik Blender 4.2.
+ * Seragam penuh dengan `RightInspector`: Outliner filter dropdown (tanpa deretan chip emoji)
+ * + vertical semantic tab rail (`Review`, `Camera & Overlays`, `Telemetry`) + native `BlenderWidgets`.
  */
 import { useState, useSyncExternalStore } from 'react';
 import type { Terrain } from '../../sim/terrain';
 import {
+  IconCamera,
+  IconObjectTransform,
+  IconOutliner,
+  IconScene,
+  IconSearch,
+} from '../ui/BlenderIcons';
+import {
+  BlenderCheck,
+  BlenderPropRow,
+  BlenderScrub,
+  BlenderSection,
+} from '../ui/BlenderWidgets';
+import {
   type CaseCategory,
   type JointLabStore,
-  type ReviewCameraMode,
   type ReviewStatus,
 } from './jointLabCases';
 
@@ -17,13 +31,26 @@ interface Props {
 }
 
 type FilterId = 'all' | CaseCategory;
+type JointLabTab = 'review' | 'display' | 'telemetry';
 
 export function JointLabInspector({ store, terrain, widthPx }: Props) {
   useSyncExternalStore(store.subscribe, () => store.getSnapshotKey());
 
   const [filter, setFilter] = useState<FilterId>('all');
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<JointLabTab>('review');
+
   const specs = store.allSpecs;
-  const filtered = filter === 'all' ? specs : specs.filter((s) => s.category === filter);
+  const q = query.trim().toLowerCase();
+  const filtered = specs.filter((s) => {
+    if (filter !== 'all' && s.category !== filter) return false;
+    if (!q) return true;
+    return (
+      s.code.toLowerCase().includes(q) ||
+      s.title.toLowerCase().includes(q) ||
+      s.obstacleLabel.toLowerCase().includes(q)
+    );
+  });
 
   const curSpec = store.currentSpec;
   const curReview = store.getCaseReview(curSpec.id);
@@ -40,258 +67,288 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
   return (
     <aside
       style={{ width: `${widthPx}px` }}
-      className="flex shrink-0 select-none flex-col overflow-y-auto bg-[#232323] text-[11.5px] text-[#E5E5E5]"
+      className="flex h-full shrink-0 select-none flex-col bg-[#303030] text-[#E6E6E6]"
     >
-      {/* ═══════════════════ 1. DAFTAR LENGKAP 36 CASE (KUDA, NAIK/TURUN, RAGDOLL & RINTANGAN) ═══════════════════ */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[11px] font-bold tracking-wide text-[#FBBF24]">
-            MOTION REVIEW LAB ({specs.length} CASE + SLOW-MO)
+      {/* ═══════════════════════ 1. BLENDER OUTLINER: 36 TEST CASES ═══════════════════════ */}
+      <div className="flex h-[275px] shrink-0 flex-col border-b-[3px] border-[#161616] bg-[#282828]">
+        {/* Header Outliner: Category Dropdown + Search */}
+        <div className="flex h-[28px] shrink-0 items-center gap-1.5 border-b border-[#1A1A1A] bg-[#2D2D2D] px-2 text-[11.5px]">
+          <span className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#D9D9D9]">
+            <IconOutliner width={13} height={13} />
           </span>
-          <span className="font-mono text-[10px] text-[#A3A3A3]">
-            ✓{okCount} · Revisi:{fixCount}
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as FilterId)}
+            aria-label="Filter Category"
+            className="h-[20px] min-w-0 flex-1 cursor-pointer truncate rounded-[3px] bg-[#1D1D1D] px-1.5 text-[11px] text-[#E6E6E6] outline-none focus:ring-1 focus:ring-[#4772B3]"
+          >
+            <option value="all" className="bg-[#242424]">All Cases ({specs.length})</option>
+            <option value="horse_mount" className="bg-[#242424]">Horse Mount / Dismount (7)</option>
+            <option value="horse_action" className="bg-[#242424]">Horse Action &amp; Ragdoll (3)</option>
+            <option value="ragdoll_revive" className="bg-[#242424]">Human Ragdoll &amp; Revive (2)</option>
+            <option value="flat" className="bg-[#242424]">Flat Locomotion (3)</option>
+            <option value="terraces" className="bg-[#242424]">Terraces (4)</option>
+            <option value="curbs" className="bg-[#242424]">Platforms / Curbs (4)</option>
+            <option value="stairs" className="bg-[#242424]">Stairs (4)</option>
+            <option value="prosotan" className="bg-[#242424]">Slides / Ramps (4)</option>
+            <option value="special" className="bg-[#242424]">Jump &amp; Bridge (5)</option>
+          </select>
+          <span className="shrink-0 font-mono text-[10px] text-[#9E9E9E]">
+            {okCount}/{specs.length}
           </span>
         </div>
 
-        {/* Filter Kategori */}
-        <div className="mb-2 flex flex-wrap gap-1">
-          {(
-            [
-              { id: 'all', label: `Semua (${specs.length})` },
-              { id: 'horse_mount', label: '🐎 Naik/Turun Kuda (7)' },
-              { id: 'horse_action', label: '🐴 Aksi & Ragdoll Kuda (3)' },
-              { id: 'ragdoll_revive', label: '🤸 Ragdoll & Bangun (2)' },
-              { id: 'flat', label: 'Flat (3)' },
-              { id: 'terraces', label: 'Teras (4)' },
-              { id: 'curbs', label: 'Platform (4)' },
-              { id: 'stairs', label: 'Tangga (4)' },
-              { id: 'prosotan', label: 'Prosotan (4)' },
-              { id: 'special', label: 'Jump/Bridge (5)' },
-            ] as Array<{ id: FilterId; label: string }>
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`cursor-pointer rounded-[3px] px-1.5 py-0.5 text-[10px] ${
-                filter === f.id
-                  ? 'bg-[#2563EB] font-semibold text-white'
-                  : 'bg-[#303030] text-[#B5B5B5] hover:bg-[#3C3C3C]'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        {/* Search bar tipis */}
+        <div className="border-b border-[#1D1D1D] bg-[#262626] px-2 py-1">
+          <div className="relative flex items-center">
+            <IconSearch width={11} height={11} className="pointer-events-none absolute left-2 text-[#8E8E8E]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter cases..."
+              className="h-[20px] w-full rounded-[3px] bg-[#1D1D1D] pl-6 pr-2 text-[11px] text-[#E6E6E6] placeholder-[#7A7A7A] outline-none focus:ring-1 focus:ring-[#4772B3]"
+            />
+          </div>
         </div>
 
-        {/* List 24 Case */}
-        <div className="max-h-[245px] space-y-1 overflow-y-auto rounded-[4px] border border-[#171717] bg-[#181818] p-1">
-          {filtered.map((sp) => {
+        {/* Daftar Case bergaya Outliner Blender (alternating row `#262626` / `#292929`) */}
+        <div className="flex-1 overflow-y-auto text-[11.5px]">
+          {filtered.map((sp, idx) => {
             const active = store.selectedCaseId === sp.id;
             const rev = store.getCaseReview(sp.id);
             return (
-              <button
+              <div
                 key={sp.id}
-                type="button"
                 onClick={() => store.selectCase(sp.id, terrain)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-[3px] px-2 py-1.5 text-left transition-colors ${
+                className={`flex h-[22px] cursor-pointer items-center justify-between gap-2 px-2.5 ${
                   active
-                    ? 'bg-[#253B5E] text-white ring-1 ring-[#60A5FA]'
-                    : 'bg-[#222222] text-[#D4D4D4] hover:bg-[#2C2C2C]'
+                    ? 'bg-[#334D80] text-white'
+                    : idx % 2 === 0
+                      ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
+                      : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
                 }`}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-[2px] bg-[#111] px-1.5 py-0.2 font-mono text-[10px] font-bold text-[#FBBF24]">
-                      {sp.code}
-                    </span>
-                    <span className="truncate text-[11px] font-medium">{sp.title}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[9.5px] text-[#9CA3AF]">
-                    <span className="uppercase font-semibold text-[#93C5FD]">{sp.gaitType}</span>
-                    <span>•</span>
-                    <span className="truncate">{sp.obstacleLabel}</span>
-                  </div>
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="w-[34px] shrink-0 font-mono text-[10px] text-[#9E9E9E]">
+                    {sp.code}
+                  </span>
+                  <span className="truncate">{sp.title}</span>
                 </div>
-
                 {rev.status !== 'unreviewed' && (
                   <span
-                    className={`shrink-0 rounded-[3px] px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                    className={`shrink-0 rounded-[2px] px-1 font-mono text-[9.5px] ${
                       rev.status === 'good'
-                        ? 'bg-[#15803D] text-white'
-                        : 'bg-[#DC2626] text-white'
+                        ? 'bg-[#2E4E3A] text-[#A7F3D0]'
+                        : 'bg-[#5A2B2B] text-[#FECACA]'
                     }`}
                   >
-                    {rev.status === 'good' ? '✓ OK' : 'REVISI'}
+                    {rev.status === 'good' ? 'OK' : 'FIX'}
                   </span>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>
-
-        {/* Status & Catatan Singkat Case Aktif */}
-        <div className="mt-2 rounded-[4px] border border-[#323232] bg-[#1B1B1B] p-2">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-bold text-[#FCD34D]">
-              [{curSpec.code}] {curSpec.title}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[10px] leading-snug text-[#A3A3A3]">{curSpec.description}</p>
-
-          <div className="mt-2 grid grid-cols-3 gap-1">
-            {(
-              [
-                { id: 'unreviewed', label: 'Belum Cek', cls: 'bg-[#333] text-[#CFCFCF]' },
-                { id: 'needs_fix', label: '⚠ Perlu Revisi', cls: 'bg-[#7F1D1D] text-[#FECACA]' },
-                { id: 'good', label: '✓ Sudah Bagus', cls: 'bg-[#14532D] text-[#BBF7D0]' },
-              ] as Array<{ id: ReviewStatus; label: string; cls: string }>
-            ).map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => store.setReviewStatus(curSpec.id, st.id)}
-                className={`cursor-pointer rounded-[3px] py-1 text-[10px] font-semibold ${
-                  curReview.status === st.id ? `${st.cls} ring-1 ring-white` : 'bg-[#292929] text-[#9E9E9E] hover:bg-[#353535]'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
-          </div>
-
-          <textarea
-            rows={2}
-            value={curReview.note}
-            onChange={(e) => store.setReviewNote(curSpec.id, e.target.value)}
-            placeholder={`Catatan revisi ${curSpec.code} (tersimpan otomatis di localStorage)...`}
-            className="mt-1.5 w-full resize-none rounded-[3px] border border-[#343434] bg-[#121212] px-2 py-1 text-[10.5px] text-white outline-none focus:border-[#3B82F6]"
-          />
-        </div>
       </div>
 
-      {/* ═══════════════════ 2. SUDUT KAMERA REVIEW & INDIKATOR SENDI 3D ═══════════════════ */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 text-[11px] font-bold tracking-wide text-[#93C5FD]">
-          KAMERA FOLLOW &amp; INDIKATOR SENDI
-        </div>
-
-        <div className="grid grid-cols-3 gap-1">
+      {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
+      <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label="Motion Lab Properties Tabs"
+          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
+        >
           {(
             [
-              { id: 'sideRight', label: 'Samping Kanan' },
-              { id: 'sideLeft', label: 'Samping Kiri' },
-              { id: 'front34', label: '3/4 Depan' },
-              { id: 'back34', label: '3/4 Belakang' },
-              { id: 'free', label: 'Bebas (WASD)' },
-            ] as Array<{ id: ReviewCameraMode; label: string }>
-          ).map((cm) => (
-            <button
-              key={cm.id}
-              type="button"
-              onClick={() => store.setCameraMode(cm.id)}
-              className={`cursor-pointer rounded-[3px] py-1 text-[10px] font-medium ${
-                store.cameraMode === cm.id
-                  ? 'bg-[#2563EB] text-white'
-                  : 'bg-[#303030] text-[#CCCCCC] hover:bg-[#3D3D3D]'
-              }`}
-            >
-              {cm.label}
-            </button>
-          ))}
-        </div>
-
-        {store.cameraMode !== 'free' && (
-          <div className="mt-2 flex items-center justify-between gap-2 text-[10.5px]">
-            <span className="text-[#A3A3A3]">Jarak Kamera:</span>
-            <input
-              type="range"
-              min={1.6}
-              max={8.5}
-              step={0.1}
-              value={store.cameraDist}
-              onChange={(e) => store.setCameraDist(Number(e.target.value))}
-              className="flex-1 cursor-pointer accent-[#3B82F6]"
-            />
-            <span className="w-[34px] text-right font-mono text-[10px]">{store.cameraDist.toFixed(1)}m</span>
-          </div>
-        )}
-
-        <div className="mt-2.5 space-y-1.5">
-          {(
-            [
-              { key: 'showJointDots', label: 'Titik Sendi Berwarna (15 Sendi)', color: '#F59E0B' },
-              { key: 'showDirectionArrows', label: 'Panah Arah Tekuk Lutut/Siku/Badan', color: '#38BDF8' },
-              { key: 'showMotionTrails', label: 'Garis Jejak Ayunan Tangan & Kaki', color: '#60A5FA' },
-              { key: 'showFootTargets', label: 'Cincin Tumpuan & Target Pijakan', color: '#10B981' },
+              { id: 'review', title: 'Case Review & Notes', Icon: IconScene, color: 'text-[#D9D9D9]' },
+              { id: 'display', title: 'Camera Distance & Joint Overlays', Icon: IconCamera, color: 'text-[#57B87B]' },
+              { id: 'telemetry', title: 'Live Joint Angles Telemetry', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
             ] as const
-          ).map((item) => (
-            <label
-              key={item.key}
-              className="flex cursor-pointer items-center justify-between rounded-[3px] bg-[#1B1B1B] px-2 py-1 text-[10.5px] hover:bg-[#262626]"
-            >
-              <span className="flex items-center gap-1.5">
-                <span style={{ backgroundColor: item.color }} className="h-2 w-2 rounded-full" />
-                <span>{item.label}</span>
-              </span>
-              <input
-                type="checkbox"
-                checked={store.indicators[item.key]}
-                onChange={(e) => store.setIndicators({ [item.key]: e.target.checked })}
-                className="accent-[#3B82F6]"
-              />
-            </label>
-          ))}
-        </div>
-      </div>
+          ).map(({ id, title, Icon, color }) => {
+            const on = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => setTab(id)}
+                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] transition-colors ${
+                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
+                } ${color}`}
+              >
+                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
+                <Icon width={14} height={14} />
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* ═══════════════════ 3. TELEMETRI SUDUT SENDI LIVE (MEMUDAHKAN LAPORAN REVISI) ═══════════════════ */}
-      <div className="p-2.5">
-        <div className="mb-1.5 text-[11px] font-bold tracking-wide text-[#34D399]">
-          DATA SENDI PADA DETIK {store.currentTimeSec.toFixed(2)}s
-        </div>
-
-        <div className="grid grid-cols-2 gap-1.5 rounded-[4px] border border-[#2E2E2E] bg-[#181818] p-2 font-mono text-[10px]">
-          <div>
-            <span className="text-[#8E8E8E]">Mode:</span>{' '}
-            <span className="font-bold text-white">{tel.gaitLabel}</span> ({tel.speed} m/s)
-          </div>
-          <div>
-            <span className="text-[#8E8E8E]">Tanah:</span>{' '}
-            <span className="text-[#FBBF24]">+{tel.groundY.toFixed(2)}m</span>
-          </div>
-          <div>
-            <span className="text-[#34D399]">Lutut Kiri:</span>{' '}
-            <span className="text-white">{tel.kneeLDeg}°</span>
-          </div>
-          <div>
-            <span className="text-[#FB7185]">Lutut Kanan:</span>{' '}
-            <span className="text-white">{tel.kneeRDeg}°</span>
-          </div>
-          <div>
-            <span className="text-[#60A5FA]">Siku Kiri:</span>{' '}
-            <span className="text-white">{tel.elbowLDeg}°</span>
-          </div>
-          <div>
-            <span className="text-[#C084FC]">Siku Kanan:</span>{' '}
-            <span className="text-white">{tel.elbowRDeg}°</span>
-          </div>
-          <div>
-            <span className="text-[#8E8E8E]">Condong Badan:</span>{' '}
-            <span className="text-white">{tel.torsoPitchDeg}°</span>
-          </div>
-          <div>
-            <span className="text-[#8E8E8E]">Miring/Twist:</span>{' '}
-            <span className="text-white">
-              {tel.torsoRollDeg}° / {tel.torsoTwistDeg}°
+        <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
+          {/* Breadcrumb Case Aktif */}
+          <div className="flex h-[26px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11px]">
+            <span className="truncate font-medium text-[#EAEAEA]">
+              {curSpec.code} · {curSpec.title}
+            </span>
+            <span className="ml-2 shrink-0 font-mono text-[10px] text-[#9E9E9E]">
+              {store.currentTimeSec.toFixed(2)}s
             </span>
           </div>
-          <div className={tel.leftStance ? 'text-[#34D399]' : 'text-[#737373]'}>
-            Kaki Kiri: {tel.leftStance ? '● MENAPAK' : '○ AYUN'}
-          </div>
-          <div className={tel.rightStance ? 'text-[#FB7185]' : 'text-[#737373]'}>
-            Kaki Kanan: {tel.rightStance ? '● MENAPAK' : '○ AYUN'}
-          </div>
+
+          {/* TAB 1: REVIEW & NOTES */}
+          {tab === 'review' && (
+            <div>
+              <BlenderSection title="Case Info">
+                <p className="text-[11px] leading-snug text-[#BDBDBD]">{curSpec.description}</p>
+                <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-[#9E9E9E]">
+                  <span>Gait: {curSpec.gaitType.toUpperCase()}</span>
+                  <span>
+                    OK: {okCount} · Fix: {fixCount}
+                  </span>
+                </div>
+              </BlenderSection>
+
+              <BlenderSection title="Review Status">
+                <div className="grid grid-cols-3 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                  {(
+                    [
+                      { id: 'unreviewed', label: 'Unchecked' },
+                      { id: 'needs_fix', label: 'Needs Fix' },
+                      { id: 'good', label: 'Approved' },
+                    ] as Array<{ id: ReviewStatus; label: string }>
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => store.setReviewStatus(curSpec.id, st.id)}
+                      className={`h-[22px] cursor-pointer text-[11px] ${
+                        curReview.status === st.id
+                          ? 'bg-[#4772B3] font-medium text-white'
+                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={3}
+                  value={curReview.note}
+                  onChange={(e) => store.setReviewNote(curSpec.id, e.target.value)}
+                  placeholder={`Review notes for ${curSpec.code}...`}
+                  className="mt-1.5 w-full resize-y rounded-[3px] bg-[#222222] p-2 text-[11px] text-[#EAEAEA] placeholder-[#7A7A7A] outline-none focus:ring-1 focus:ring-[#4772B3]"
+                />
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* TAB 2: CAMERA DISTANCE & JOINT OVERLAYS (Preset sudut kamera ada di Viewport Header dropdown) */}
+          {tab === 'display' && (
+            <div>
+              {store.cameraMode !== 'free' && (
+                <BlenderSection title="Follow Camera">
+                  <BlenderPropRow label="Distance">
+                    <BlenderScrub
+                      label=""
+                      value={store.cameraDist}
+                      min={1.6}
+                      max={8.5}
+                      step={0.1}
+                      digits={1}
+                      unit=" m"
+                      onChange={(v) => store.setCameraDist(v)}
+                    />
+                  </BlenderPropRow>
+                </BlenderSection>
+              )}
+
+              <BlenderSection title="3D Joint Indicators">
+                <div className="space-y-1">
+                  {(
+                    [
+                      { key: 'showJointDots', label: 'Joint Dots (15 Points)' },
+                      { key: 'showDirectionArrows', label: 'Knee / Elbow Bend Arrows' },
+                      { key: 'showMotionTrails', label: 'Limb Swing Trails' },
+                      { key: 'showFootTargets', label: 'Foot Stance & Step Rings' },
+                    ] as const
+                  ).map((item) => (
+                    <BlenderPropRow key={item.key} label="">
+                      <BlenderCheck
+                        label={item.label}
+                        checked={store.indicators[item.key]}
+                        onChange={(v) => store.setIndicators({ [item.key]: v })}
+                      />
+                    </BlenderPropRow>
+                  ))}
+                </div>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* TAB 3: LIVE JOINT TELEMETRY */}
+          {tab === 'telemetry' && (
+            <div>
+              <BlenderSection title="Locomotion State">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[3px] bg-[#242424] px-2.5 py-2 font-mono text-[10.5px]">
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Gait</span>
+                    <span className="text-[#EAEAEA]">{tel.gaitLabel}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Speed</span>
+                    <span className="text-[#EAEAEA]">{tel.speed} m/s</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Ground Y</span>
+                    <span className="text-[#EAEAEA]">+{tel.groundY.toFixed(2)}m</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Pitch</span>
+                    <span className="text-[#EAEAEA]">{tel.torsoPitchDeg}°</span>
+                  </div>
+                  <div className="col-span-2 flex justify-between border-t border-[#303030] pt-1">
+                    <span className="text-[#8E8E8E]">Roll / Twist</span>
+                    <span className="text-[#EAEAEA]">
+                      {tel.torsoRollDeg}° / {tel.torsoTwistDeg}°
+                    </span>
+                  </div>
+                </div>
+              </BlenderSection>
+
+              <BlenderSection title="Joint Angles & Contact">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[3px] bg-[#242424] px-2.5 py-2 font-mono text-[10.5px]">
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Knee L</span>
+                    <span className="text-[#EAEAEA]">{tel.kneeLDeg}°</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Knee R</span>
+                    <span className="text-[#EAEAEA]">{tel.kneeRDeg}°</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Elbow L</span>
+                    <span className="text-[#EAEAEA]">{tel.elbowLDeg}°</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8E8E8E]">Elbow R</span>
+                    <span className="text-[#EAEAEA]">{tel.elbowRDeg}°</span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#303030] pt-1">
+                    <span className="text-[#8E8E8E]">Foot L</span>
+                    <span className={tel.leftStance ? 'text-[#EAEAEA]' : 'text-[#7A7A7A]'}>
+                      {tel.leftStance ? 'STANCE' : 'SWING'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#303030] pt-1">
+                    <span className="text-[#8E8E8E]">Foot R</span>
+                    <span className={tel.rightStance ? 'text-[#EAEAEA]' : 'text-[#7A7A7A]'}>
+                      {tel.rightStance ? 'STANCE' : 'SWING'}
+                    </span>
+                  </div>
+                </div>
+              </BlenderSection>
+            </div>
+          )}
         </div>
       </div>
     </aside>

@@ -302,10 +302,23 @@ export class SceneCameraManager3D {
     locateActor?: ActorLocator
   ) {
     const sig = JSON.stringify({
-      tk: cam.transformKeys.map((k) => [k.frame, k.eye, k.target, k.followOffset, k.aimMode, k.actorId, k.curve]),
+      tk: cam.transformKeys.map((k) => [
+        k.frame,
+        k.eye,
+        k.target,
+        k.followOffset,
+        k.followLocal,
+        k.aimMode,
+        k.actorId,
+        k.aimYawOffset ?? 0,
+        k.aimPitchOffset ?? 0,
+        k.curve,
+      ]),
       eye: cam.eye,
       aim: cam.aimMode,
       act: cam.actorId,
+      yaw: cam.aimYawOffset ?? 0,
+      pitch: cam.aimPitchOffset ?? 0,
       dur: duration,
     });
     if (this.lastPathSig.get(cam.id) === sig) return;

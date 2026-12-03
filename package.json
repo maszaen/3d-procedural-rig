@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bake-ragdoll": "esbuild scripts/bake-ragdoll.ts --bundle --platform=node --outfile=scripts/.bake-ragdoll.cjs --log-level=warning && node scripts/.bake-ragdoll.cjs"
+    "bake-ragdoll": "esbuild scripts/bake-ragdoll.ts --bundle --platform=node --outfile=scripts/.bake-ragdoll.cjs --log-level=warning && node scripts/.bake-ragdoll.cjs",
+    "render:film": "node scripts/render-youtube-film.mjs --full",
+    "render:audio": "node scripts/render-youtube-film.mjs --audio-only"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

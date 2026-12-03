@@ -340,7 +340,12 @@ export class Engine {
     this.horseLoco = new HorseLocomotion(this.terrain);
     this.horseLoco.nav = this.loco.nav;
     this.horseView = new HorseModel();
-    this.horseView.setTack({ ...DEFAULT_HORSE_TACK, saddlebag: true, lantern: true, bedroll: true });
+    this.horseView.setTack({
+      ...DEFAULT_HORSE_TACK,
+      saddlebagStyle: 'leather',
+      lantern: true,
+      bedrollStyle: 'canvas',
+    });
     this.scene.add(this.horseView.group);
     this.scene.add(this.horseDust.group);
     this.placeHorseBesidePlayer(sp0.x, sp0.z, sp0Rad, 0);
@@ -1922,7 +1927,8 @@ export class Engine {
           this.actions,
           this.horseLoco,
           this.horseView,
-          this.cam.sYaw
+          this.cam.sYaw,
+          { source: 'Playtest', simTimeSec: this.simTime }
         );
       } else {
         this.director.tick(FIXED_DT);
@@ -1951,13 +1957,15 @@ export class Engine {
 
         // Bila pemain menekan `[E]` dari jarak menengah/jauh, pandu langkah mendekat sampai menyentuh sanggurdi lalu mulai memanjat!
         if (this.mountCtrl.isApproaching) {
+          this.horseLoco.applyToModel(this.horseView, 1);
           const startedClimb = this.mountCtrl.stepApproach(
             FIXED_DT,
             this.loco,
             this.actions,
             this.horseLoco,
             this.horseView,
-            this.terrain
+            this.terrain,
+            { source: 'Playtest', simTimeSec: this.simTime }
           );
           if (startedClimb && this.cam.follow && this.settings.cameraPreset === 'tps' && this.cam.dist < 3.6) {
             this.cam.dist = 3.75;

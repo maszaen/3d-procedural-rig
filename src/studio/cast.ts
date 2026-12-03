@@ -73,5 +73,16 @@ export const GESTURES: Record<Gesture,string> = {
   shockBack:'Tersentak kaget',
   badge:'Tunjukkan koin/lencana',
 };
-export const SOUNDS = {bell:'Bel', whistle:'Peluit', click:'Klik', tap:'Ketuk'};
+export const SOUNDS = {
+  bell: 'Bel',
+  whistle: 'Peluit',
+  click: 'Klik',
+  tap: 'Ketuk',
+  trainWhistle: 'Peluit Kereta Uap',
+  horseWhinny: 'Ringkikan Kuda',
+  impact: 'Benturan / Jatuh',
+  doorSlam: 'Banting Pintu',
+  thunder: 'Guntur / Dinamit',
+  chime: 'Lonceng Kota',
+} as const;
 export type Sound = keyof typeof SOUNDS;

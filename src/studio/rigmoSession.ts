@@ -10,7 +10,6 @@ import { activeCutAt, evaluateSingleCamera, type ActorLocator } from './cameraEv
 import {
   BUILTIN_PACKS,
   CAM_PALETTE,
-  buildTownRigmoPack,
   createDefaultCamera,
   makeCurve,
   parseRigmoJson,
@@ -34,7 +33,7 @@ import {
 } from './rigmoFormat';
 import { FPS, type V3 } from './scene';
 
-const STORAGE_KEY = 'rigmo.max.pack.v5';
+const STORAGE_KEY = 'rigmo.max.pack.v6';
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
 const MAX_HISTORY = 50;
 
@@ -75,6 +74,8 @@ export class RigmoSession {
 
   exactFrame = 0;
   playing = false;
+  /** Bila true, saat memutar film multi-scene sampai ujung scene otomatis lanjut mulus ke scene berikutnya (Full Film 21+ Menit!). */
+  autoAdvanceScenes = true;
   selectedCameraId: string | null = null;
   selectedItem: SelectedTimelineItem = null;
   defaultNewKeyCurve: CurveSpec = makeCurve('cubicInOut');
@@ -183,7 +184,7 @@ export class RigmoSession {
     } catch {
       // Gunakan paket bawaan bila penyimpanan lokal kosong / korup
     }
-    return buildTownRigmoPack();
+    return BUILTIN_PACKS[0].build();
   }
 
   get project(): RigmoProject {
@@ -505,12 +506,43 @@ export class RigmoSession {
     const [inF, outF] = this.project.workArea;
     const next = this.exactFrame + dt * FPS;
     if (next >= outF) {
-      // Loop di dalam Work Area seperti After Effects!
-      this.exactFrame = inF;
+      const curIdx = this.file.projects.findIndex((p) => p.id === this.project.id);
+      const isFullScenePlay = inF === 0 && outF >= this.project.duration - 1;
+      if (this.autoAdvanceScenes && isFullScenePlay && curIdx >= 0 && curIdx < this.file.projects.length - 1) {
+        const nextProj = this.file.projects[curIdx + 1];
+        this.file.activeProjectId = nextProj.id;
+        this.exactFrame = 0;
+        this.selectedCameraId = nextProj.cinematography.cameras[0]?.id ?? null;
+        this.selectedItem = null;
+        this.playPrevNow = now;
+      } else {
+        // Loop di dalam Work Area seperti After Effects!
+        this.exactFrame = inF;
+      }
     } else {
       this.exactFrame = next;
     }
     this.notify();
+  }
+
+  setAutoAdvanceScenes(enabled: boolean) {
+    this.autoAdvanceScenes = enabled;
+    this.notify();
+  }
+
+  /** Total durasi seluruh scene dalam file `.rigmo` saat ini (dalam detik). */
+  get totalFilmSeconds(): number {
+    return this.file.projects.reduce((acc, p) => acc + p.duration / FPS, 0);
+  }
+
+  /** Waktu kumulatif global (detik) posisi playhead saat ini di dalam film multi-scene. */
+  get globalFilmTimeSec(): number {
+    let acc = 0;
+    for (const p of this.file.projects) {
+      if (p.id === this.project.id) return acc + this.exactFrame / FPS;
+      acc += p.duration / FPS;
+    }
+    return this.exactFrame / FPS;
   }
 
   setStudioMode(mode: StudioModeId) {
@@ -729,6 +761,8 @@ export class RigmoSession {
       followLocal: boolean;
       actorId: string | null;
       actorBone: ActorTargetBone;
+      aimYawOffset: number;
+      aimPitchOffset: number;
       smoothness: number;
     }>,
     opts: { forceKey?: boolean; recordUndo?: boolean } = {}
@@ -752,35 +786,70 @@ export class RigmoSession {
         ? ([...existing.target] as V3)
         : aimMode === 'point'
           ? ([...curPose.rawTarget] as V3)
-          : [0, 0, 0];
+          : ([...curPose.targetOffset] as V3);
     let followOffset: V3 = patch.followOffset
       ? ([...patch.followOffset] as V3)
       : existing
         ? ([...existing.followOffset] as V3)
-        : ([...cam.followOffset] as V3);
-    const followLocal = patch.followLocal ?? existing?.followLocal ?? cam.followLocal;
+        : ([...curPose.followOffset] as V3);
+    let followLocal = patch.followLocal ?? existing?.followLocal ?? curPose.followLocal;
+    let aimYawOffset = patch.aimYawOffset ?? existing?.aimYawOffset ?? curPose.aimYawOffset;
+    let aimPitchOffset = patch.aimPitchOffset ?? existing?.aimPitchOffset ?? curPose.aimPitchOffset;
     const smoothness = patch.smoothness ?? existing?.smoothness ?? curPose.smoothness;
 
-    // Transisi pintar ketika user mengganti Aim Mode agar kamera tidak melompat liar!
-    if (patch.aimMode && patch.aimMode !== curPose.aimMode) {
+    const switchedMode = Boolean(patch.aimMode && patch.aimMode !== curPose.aimMode);
+
+    // Transisi pintar ketika user mengganti Aim Mode:
+    //  • `followActor` & `lookActor` default mengunci objek TEPAT DI TENGAH (`target = [0, 0, 0]`, `aimYawOffset = 0°`, `aimPitchOffset = 0°`)!
+    if (switchedMode) {
       if ((patch.aimMode === 'lookActor' || patch.aimMode === 'followActor') && !actorId) {
-        actorId = this.project.aiStage.actors[0]?.id ?? null;
+        actorId = this.project.aiStage.actors[0]?.id ?? this.project.aiStage.horses?.[0]?.id ?? null;
       }
       if (patch.aimMode === 'point') {
-        eye = [...curPose.rawEye] as V3;
-        target = [...curPose.rawTarget] as V3;
+        if (patch.eye === undefined) eye = [...curPose.rawEye] as V3;
+        if (patch.target === undefined) target = [...curPose.rawTarget] as V3;
+        if (patch.aimYawOffset === undefined) aimYawOffset = 0;
+        if (patch.aimPitchOffset === undefined) aimPitchOffset = 0;
       } else if (patch.aimMode === 'lookActor') {
-        eye = [...curPose.rawEye] as V3;
-        target = [0, 0, 0];
-      } else if (patch.aimMode === 'followActor' && actorId && this.actorLocator) {
-        const act = this.actorLocator(actorId, this.exactFrame);
-        if (act) {
-          followOffset = [
-            +(curPose.rawEye[0] - act.x).toFixed(2),
-            +(curPose.rawEye[1] - act.y).toFixed(2),
-            +(curPose.rawEye[2] - act.z).toFixed(2),
-          ];
-          target = [0, 0, 0];
+        if (patch.eye === undefined) eye = [...curPose.rawEye] as V3;
+        if (patch.target === undefined) target = [0, 0, 0];
+        if (patch.aimYawOffset === undefined) aimYawOffset = 0;
+        if (patch.aimPitchOffset === undefined) aimPitchOffset = 0;
+      } else if (patch.aimMode === 'followActor') {
+        if (patch.target === undefined) target = [0, 0, 0];
+        if (patch.aimYawOffset === undefined) aimYawOffset = 0;
+        if (patch.aimPitchOffset === undefined) aimPitchOffset = 0;
+        if (patch.followLocal === undefined) followLocal = false;
+        if (patch.followOffset === undefined && actorId && this.actorLocator) {
+          const act = this.actorLocator(actorId, this.exactFrame);
+          if (act) {
+            const dx = curPose.rawEye[0] - act.x;
+            const dy = curPose.rawEye[1] - act.y;
+            const dz = curPose.rawEye[2] - act.z;
+            const horiz = Math.hypot(dx, dz);
+            if (horiz < 0.8 || horiz > 32) {
+              followOffset = [-2.5, 1.85, 4.5];
+            } else {
+              followOffset = [+dx.toFixed(2), +Math.max(0.8, Math.min(18, dy)).toFixed(2), +dz.toFixed(2)];
+            }
+          }
+        }
+      }
+    }
+
+    // Jika user mengubah `followLocal`, konversi `followOffset` agar posisi kamera di viewport tidak melompat!
+    if (patch.followLocal !== undefined && patch.followLocal !== curPose.followLocal && aimMode === 'followActor' && actorId && this.actorLocator) {
+      const act = this.actorLocator(actorId, this.exactFrame);
+      if (act) {
+        const c = Math.cos(act.headingRad);
+        const s = Math.sin(act.headingRad);
+        const [ox, oy, oz] = followOffset;
+        if (patch.followLocal) {
+          // World -> Local: inversi rotasi (+heading)
+          followOffset = [+(ox * c - oz * s).toFixed(2), oy, +(ox * s + oz * c).toFixed(2)];
+        } else {
+          // Local -> World
+          followOffset = [+(ox * c + oz * s).toFixed(2), oy, +(-ox * s + oz * c).toFixed(2)];
         }
       }
     }
@@ -793,7 +862,28 @@ export class RigmoSession {
     cam.followLocal = followLocal;
     cam.actorId = actorId;
     cam.actorBone = actorBone;
+    cam.aimYawOffset = aimYawOffset;
+    cam.aimPitchOffset = aimPitchOffset;
     cam.smoothness = smoothness;
+
+    // Saat mengganti mode constraint (`point <-> lookActor <-> followActor`), sinkronkan keyframe yang ada pada kamera ini
+    // agar keyframe ujung shot lama tidak menarik kamera kembali ke koordinat `point` lama!
+    if (switchedMode && cam.transformKeys.length > 0) {
+      for (const k of cam.transformKeys) {
+        k.aimMode = aimMode;
+        k.actorId = actorId;
+        k.actorBone = actorBone;
+        k.followLocal = followLocal;
+        if (aimMode !== 'point') {
+          k.target = [0, 0, 0];
+          k.aimYawOffset = 0;
+          k.aimPitchOffset = 0;
+          if (aimMode === 'followActor') {
+            k.followOffset = [...followOffset] as V3;
+          }
+        }
+      }
+    }
 
     if (opts.forceKey || existing || (this.autoKey && cam.transformKeys.length > 0) || (this.autoKey && opts.forceKey !== false)) {
       if (existing) {
@@ -804,6 +894,8 @@ export class RigmoSession {
         existing.followLocal = followLocal;
         existing.actorId = actorId;
         existing.actorBone = actorBone;
+        existing.aimYawOffset = aimYawOffset;
+        existing.aimPitchOffset = aimPitchOffset;
         existing.smoothness = smoothness;
         this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: existing.id };
       } else if (opts.forceKey || this.autoKey) {
@@ -817,12 +909,31 @@ export class RigmoSession {
           followLocal,
           actorId,
           actorBone,
+          aimYawOffset,
+          aimPitchOffset,
           smoothness,
           curve: structuredClone(this.defaultNewKeyCurve),
         };
         cam.transformKeys.push(nk);
         cam.transformKeys.sort((a, b) => a.frame - b.frame);
         this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: nk.id };
+      }
+    } else if (cam.transformKeys.length > 0) {
+      // Auto-Key OFF di antara keyframe: perbarui properti yang diubah user pada keyframe agar langsung terasa di viewport!
+      const single = cam.transformKeys.length === 1;
+      for (const k of cam.transformKeys) {
+        if (patch.actorId !== undefined) k.actorId = actorId;
+        if (patch.actorBone !== undefined) k.actorBone = actorBone;
+        if (patch.followLocal !== undefined) {
+          k.followLocal = followLocal;
+          k.followOffset = [...followOffset] as V3;
+        }
+        if (patch.smoothness !== undefined) k.smoothness = smoothness;
+        if (patch.aimYawOffset !== undefined) k.aimYawOffset = aimYawOffset;
+        if (patch.aimPitchOffset !== undefined) k.aimPitchOffset = aimPitchOffset;
+        if (patch.followOffset !== undefined) k.followOffset = [...followOffset] as V3;
+        if (patch.target !== undefined && (single || aimMode !== 'point')) k.target = [...target] as V3;
+        if (patch.eye !== undefined && single) k.eye = [...eye] as V3;
       }
     }
     this.commit(false);
@@ -1185,11 +1296,13 @@ export class RigmoSession {
         frame: startFrame,
         eye: [...pStart.rawEye] as V3,
         aimMode: pStart.aimMode,
-        target: pStart.aimMode === 'point' ? ([...pStart.rawTarget] as V3) : ([...cam.target] as V3),
-        followOffset: [...cam.followOffset] as V3,
-        followLocal: cam.followLocal,
+        target: pStart.aimMode === 'point' ? ([...pStart.rawTarget] as V3) : ([...pStart.targetOffset] as V3),
+        followOffset: [...pStart.followOffset] as V3,
+        followLocal: pStart.followLocal,
         actorId: pStart.actorId,
         actorBone: pStart.actorBone,
+        aimYawOffset: pStart.aimYawOffset,
+        aimPitchOffset: pStart.aimPitchOffset,
         smoothness: pStart.smoothness,
         curve: makeCurve('cubicInOut'),
       });
@@ -1204,11 +1317,13 @@ export class RigmoSession {
         frame: endFrame,
         eye: [...pEnd.rawEye] as V3,
         aimMode: pEnd.aimMode,
-        target: pEnd.aimMode === 'point' ? ([...pEnd.rawTarget] as V3) : ([...cam.target] as V3),
-        followOffset: [...cam.followOffset] as V3,
-        followLocal: cam.followLocal,
+        target: pEnd.aimMode === 'point' ? ([...pEnd.rawTarget] as V3) : ([...pEnd.targetOffset] as V3),
+        followOffset: [...pEnd.followOffset] as V3,
+        followLocal: pEnd.followLocal,
         actorId: pEnd.actorId,
         actorBone: pEnd.actorBone,
+        aimYawOffset: pEnd.aimYawOffset,
+        aimPitchOffset: pEnd.aimPitchOffset,
         smoothness: pEnd.smoothness,
         curve: makeCurve('hold'),
       });

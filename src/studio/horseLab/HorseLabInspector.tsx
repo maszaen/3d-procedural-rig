@@ -1,329 +1,415 @@
 /**
- * HorseLabInspector.tsx — Panel Inspeksi Model Kuda 3D (`Rigmo Max`):
- *   • Sudut Kamera Turnaround (`3/4 Hero`, `Front`, `Side Left`, `Side Right`, `Rear`, `Head Detail`, `Saddle Detail`)
- *   • Gaya Tungkai (`Stickman + Hooves` [Default], `Hybrid`, `Full Coat`)
- *   • Palet Bulu Kuda (`Chestnut Frontier`, `Mustang Buckskin`, `Midnight Stallion`, `Silver Plains`)
- *   • Perlengkapan Koboi Modular (`Saddle`, `Blanket`, `Bridle`, `Breastcollar`, `Saddlebag`, `Lantern`, `Bedroll`)
- *   • Pose Referensi (`Stand`, `Grazing`, `Gallop Pose`, `Trot Pose`, `Alert`) & Uji Artikulasi Sendi Manual
+ * HorseLabInspector.tsx — Panel Kustomisasi Kuda 3D bergaya autentik Blender 4.2.
+ *   • Tab 1 (Coat & Hair): 14 Coat polos & bercorak + Mane, Tail & Hair Color
+ *   • Tab 2 (Saddle & Tack): Saddle, Horn, Stirrups, Blanket, Bridle, Saddlebags, Bedroll, Breastcollar & Lantern
+ *   • Tab 3 (Pose & Joints): Preset Pose & Articulation Scrubbers
+ *   • Tab 4 (Display): Turntable, Cowboy Scale, Rig Joint Dots & Idle Breathing
  */
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   HORSE_COATS,
+  HORSE_HAIR_COLORS,
+  type HorseBedrollStyle,
+  type HorseBlanketStyle,
+  type HorseBridleStyle,
   type HorseCoatId,
-  type HorseLegStyle,
+  type HorseHairColorId,
+  type HorseHornStyle,
+  type HorseManeStyle,
   type HorsePresetPoseId,
+  type HorseSaddleStyle,
+  type HorseSaddlebagStyle,
+  type HorseStirrupStyle,
+  type HorseTailStyle,
 } from '../../sim/horseModel';
-import type { RigmoSession } from '../rigmoSession';
-import type {
-  HorseCamPresetId,
-  HorseLabStage3D,
-  HorseLabStore,
-} from './horseLabStage3D';
+import {
+  IconActor,
+  IconCamera,
+  IconCurve,
+  IconObjectTransform,
+  IconOutliner,
+} from '../ui/BlenderIcons';
+import {
+  BlenderCheck,
+  BlenderPropRow,
+  BlenderScrub,
+  BlenderSection,
+} from '../ui/BlenderWidgets';
+import type { HorseLabStore } from './horseLabStage3D';
+
+type HorseLabTab = 'coat' | 'tack' | 'pose' | 'display';
 
 interface Props {
   store: HorseLabStore;
-  stage3d: HorseLabStage3D;
-  session: RigmoSession;
   widthPx: number;
 }
 
-export function HorseLabInspector({ store, stage3d, session, widthPx }: Props) {
+const SELECT_CLS =
+  'h-[22px] w-full cursor-pointer rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#EAEAEA] outline-none focus:ring-1 focus:ring-[#4772B3]';
+
+export function HorseLabInspector({ store, widthPx }: Props) {
   useSyncExternalStore(store.subscribe, () => store.getSnapshotKey());
+  const [tab, setTab] = useState<HorseLabTab>('coat');
 
-  const selectCam = (id: HorseCamPresetId) => {
-    store.setCamPreset(id);
-    stage3d.applyCameraPresetNow(id);
-  };
-
-  const switchBackdrop = (mode: 'wildwest' | 'studio') => {
-    store.setBackdrop(mode);
-    if (mode === 'wildwest') {
-      if (session.file.map.base !== 'town') session.loadBuiltinPack('town');
-      if (session.file.map.theme !== 'light') session.setMapTheme('light');
-    } else {
-      if (session.file.map.theme !== 'light') session.setMapTheme('light');
-    }
-    requestAnimationFrame(() => stage3d.applyCameraPresetNow());
-  };
+  const classicCoats = Object.values(HORSE_COATS).filter((c) => c.group === 'classic');
+  const patternedCoats = Object.values(HORSE_COATS).filter((c) => c.group === 'patterned');
+  const hasSaddle = store.tack.saddleStyle !== 'none';
 
   return (
     <aside
       style={{ width: `${widthPx}px` }}
-      className="flex shrink-0 select-none flex-col overflow-y-auto bg-[#232323] text-[11.5px] text-[#E5E5E5]"
+      className="flex h-full shrink-0 select-none flex-col bg-[#303030] text-[#E6E6E6]"
     >
-      {/* 1. HEADER & MODE LATAR */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-[11.5px] font-bold tracking-wide text-[#FBBF24]">
-            HORSE 3D MODEL INSPECTOR
+      {/* 1. HEADER COMPACT */}
+      <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2.5 text-[11.5px]">
+        <div className="flex items-center gap-1.5">
+          <span className="flex h-[20px] w-[20px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E48A3C]">
+            <IconOutliner width={13} height={13} />
           </span>
-          <span className="rounded bg-[#3A2817] px-1.5 py-0.5 font-mono text-[9.5px] text-[#FCD34D]">
-            Semi-Real + Stickman
-          </span>
+          <span className="font-medium text-[#EAEAEA]">Horse Model Lab</span>
         </div>
-        <p className="mb-2 text-[10.5px] leading-snug text-[#A8A8A8]">
-          Model kuda Wild West sesuai referensi: badan, leher, kepala, surai, ekor &amp; pelana 3D semi-realistis + keempat tungkai Stickman &amp; kuku 3D.
-        </p>
-
-        <div className="grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            onClick={() => switchBackdrop('wildwest')}
-            className={`cursor-pointer rounded-[3px] py-1 text-[10.5px] font-medium ${
-              store.backdrop === 'wildwest'
-                ? 'bg-[#B45309] text-white'
-                : 'bg-[#303030] text-[#BDBDBD] hover:bg-[#3A3A3A]'
-            }`}
-          >
-            Wild West Street
-          </button>
-          <button
-            type="button"
-            onClick={() => switchBackdrop('studio')}
-            className={`cursor-pointer rounded-[3px] py-1 text-[10.5px] font-medium ${
-              store.backdrop === 'studio'
-                ? 'bg-[#4772B3] text-white'
-                : 'bg-[#303030] text-[#BDBDBD] hover:bg-[#3A3A3A]'
-            }`}
-          >
-            Studio Turnaround
-          </button>
-        </div>
+        <span className="font-mono text-[10px] text-[#9E9E9E]">19 Joints</span>
       </div>
 
-      {/* 2. KAMERA TURNAROUND REFERENSI */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#B5B5B5]">
-            Sudut Kamera Turnaround
-          </span>
-          <label className="flex cursor-pointer items-center gap-1 text-[10.5px] text-[#D4D4D4]">
-            <input
-              type="checkbox"
-              checked={store.turntable}
-              onChange={(e) => store.setTurntable(e.target.checked)}
-              className="accent-[#F59E0B]"
-            />
-            <span>Auto-Putar 360°</span>
-          </label>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          {(
-            [
-              { id: 'hero34', label: '3/4 Hero' },
-              { id: 'front', label: 'Depan' },
-              { id: 'sideLeft', label: 'Samping Kiri' },
-              { id: 'rear', label: 'Belakang' },
-              { id: 'sideRight', label: 'Samping Kanan' },
-              { id: 'headClose', label: 'Detail Kepala' },
-              { id: 'tackClose', label: 'Detail Pelana' },
-            ] as Array<{ id: HorseCamPresetId; label: string }>
-          ).map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => selectCam(c.id)}
-              className={`cursor-pointer rounded-[3px] px-1.5 py-1 text-[10.5px] ${
-                store.camPreset === c.id
-                  ? 'bg-[#4772B3] font-semibold text-white'
-                  : 'bg-[#303030] text-[#C4C4C4] hover:bg-[#3C3C3C]'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. GAYA KAKI (STICKMAN DEFAULT VS HYBRID/COATED) & PALET WARNA */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#B5B5B5]">
-          Gaya Tungkai Kuda (4 Kaki)
-        </div>
-        <div className="mb-2.5 grid grid-cols-3 gap-1">
-          {(
-            [
-              { id: 'stickman', label: 'Stickman (Utama)' },
-              { id: 'hybrid', label: 'Hybrid Paha' },
-              { id: 'coated', label: 'Full Bulu' },
-            ] as Array<{ id: HorseLegStyle; label: string }>
-          ).map((ls) => (
-            <button
-              key={ls.id}
-              type="button"
-              onClick={() => store.setLegStyle(ls.id)}
-              className={`cursor-pointer rounded-[3px] px-1.5 py-1 text-[10.5px] ${
-                store.legStyle === ls.id
-                  ? 'bg-[#059669] font-semibold text-white'
-                  : 'bg-[#303030] text-[#C4C4C4] hover:bg-[#3C3C3C]'
-              }`}
-            >
-              {ls.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#B5B5B5]">
-          Warna Bulu &amp; Surai
-        </div>
-        <select
-          value={store.coatId}
-          onChange={(e) => store.setCoat(e.target.value as HorseCoatId)}
-          className="w-full cursor-pointer rounded-[3px] border border-[#3C3C3C] bg-[#1B1B1B] px-2 py-1 text-[11px] text-[#EAEAEA] outline-none"
+      {/* 2. BLENDER PROPERTIES EDITOR + LEFT SEMANTIC TAB RAIL */}
+      <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label="Horse Lab Tabs"
+          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
         >
-          {Object.values(HORSE_COATS).map((ct) => (
-            <option key={ct.id} value={ct.id}>
-              {ct.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* 4. PERLENGKAPAN KOBOI MODULAR (SESUAI BREAKDOWN REFERENSI) */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#B5B5B5]">
-            Western Tack &amp; Props
-          </span>
-          <div className="flex gap-1">
-            <button
-              type="button"
-              onClick={() => store.applyTackBundle('reference')}
-              className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[9.5px] hover:bg-[#444]"
-            >
-              Standar
-            </button>
-            <button
-              type="button"
-              onClick={() => store.applyTackBundle('fullAdventure')}
-              className="cursor-pointer rounded bg-[#3A2817] px-1.5 py-0.5 text-[9.5px] text-[#FCD34D] hover:bg-[#4F3720]"
-            >
-              +Full Props
-            </button>
-            <button
-              type="button"
-              onClick={() => store.applyTackBundle('bareback')}
-              className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[9.5px] hover:bg-[#444]"
-            >
-              Polos
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[11px]">
           {(
             [
-              ['saddle', 'Pelana + Sanggurdi'],
-              ['blanket', 'Kain Merah Berlian'],
-              ['bridle', 'Kekang + Kendali'],
-              ['breastcollar', 'Sabuk Dada'],
-              ['saddlebag', 'Tas Pelana Kulit'],
-              ['lantern', 'Lentera Mini'],
-              ['bedroll', 'Gulungan Selimut'],
+              { id: 'coat', title: 'Coat, Mane & Tail', Icon: IconActor, color: 'text-[#E48A3C]' },
+              { id: 'tack', title: 'Saddle, Bridle & Gear', Icon: IconObjectTransform, color: 'text-[#57B87B]' },
+              { id: 'pose', title: 'Pose Presets & Joint Articulation', Icon: IconCurve, color: 'text-[#5A8CE6]' },
+              { id: 'display', title: 'Turnaround & Viewport Overlays', Icon: IconCamera, color: 'text-[#D9D9D9]' },
             ] as const
-          ).map(([k, label]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-1.5 text-[#DCDCDC]">
-              <input
-                type="checkbox"
-                checked={store.tack[k]}
-                onChange={(e) => store.patchTack({ [k]: e.target.checked })}
-                className="accent-[#4772B3]"
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+          ).map(({ id, title, Icon, color }) => {
+            const on = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => setTab(id)}
+                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] transition-colors ${
+                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
+                } ${color}`}
+              >
+                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
+                <Icon width={14} height={14} />
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* 5. POSE UJI MODEL & ARTIKULASI SENDI */}
-      <div className="border-b border-[#161616] p-2.5">
-        <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#B5B5B5]">
-          Pose Uji Referensi (Statis)
-        </div>
-        <div className="mb-2.5 grid grid-cols-2 gap-1">
-          {(
-            [
-              { id: 'stand', label: 'Stand (Turnaround)' },
-              { id: 'graze', label: 'Grazing (Merumput)' },
-              { id: 'gallopPose', label: 'Gallop Pose (Lari)' },
-              { id: 'trotPose', label: 'Trot Pose' },
-              { id: 'alert', label: 'Alert (Siaga)' },
-            ] as Array<{ id: HorsePresetPoseId; label: string }>
-          ).map((pp) => (
-            <button
-              key={pp.id}
-              type="button"
-              onClick={() => store.applyPresetPose(pp.id)}
-              className={`cursor-pointer rounded-[3px] px-2 py-1 text-left text-[10.5px] ${
-                store.presetPose === pp.id
-                  ? 'bg-[#B45309] font-semibold text-white'
-                  : 'bg-[#303030] text-[#C8C8C8] hover:bg-[#3C3C3C]'
-              }`}
-            >
-              {pp.label}
-            </button>
-          ))}
-        </div>
+        <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
+          {/* TAB 1: COAT & HAIR (MANE / TAIL / COLOR) */}
+          {tab === 'coat' && (
+            <div>
+              <BlenderSection title="Horse Coat">
+                <BlenderPropRow label="Coat">
+                  <select
+                    value={store.coatId}
+                    onChange={(e) => store.setCoat(e.target.value as HorseCoatId)}
+                    className={SELECT_CLS}
+                  >
+                    <optgroup label="Classic & Dun Coats" className="bg-[#242424]">
+                      {classicCoats.map((ct) => (
+                        <option key={ct.id} value={ct.id} className="bg-[#242424]">
+                          {ct.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Patterned, Pinto & Spotted" className="bg-[#242424]">
+                      {patternedCoats.map((ct) => (
+                        <option key={ct.id} value={ct.id} className="bg-[#242424]">
+                          {ct.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </BlenderPropRow>
+              </BlenderSection>
 
-        <div className="space-y-1.5">
-          {(
-            [
-              { label: 'Sudut Leher (Pitch)', key: 'neckPitch', min: 10, max: 132 },
-              { label: 'Toleh Leher (Yaw)', key: 'neckYaw', min: -42, max: 42 },
-              { label: 'Angguk Kepala', key: 'headPitch', min: -45, max: 35 },
-              { label: 'Telinga Siaga', key: 'earPerk', min: -25, max: 25 },
-              { label: 'Angkat Ekor', key: 'tailLift', min: -10, max: 55 },
-              { label: 'Kibas Ekor', key: 'tailSwish', min: -35, max: 35 },
-            ] as const
-          ).map((sl) => (
-            <div key={sl.key} className="flex items-center justify-between gap-2">
-              <span className="w-[116px] text-[10.5px] text-[#BDBDBD]">{sl.label}</span>
-              <input
-                type="range"
-                min={sl.min}
-                max={sl.max}
-                step={1}
-                value={store.pose[sl.key]}
-                onChange={(e) => store.patchPose({ [sl.key]: Number(e.target.value) })}
-                className="h-1.5 flex-1 cursor-pointer accent-[#4772B3]"
-              />
-              <span className="w-[34px] text-right font-mono text-[10px] text-[#E5E5E5]">
-                {Math.round(store.pose[sl.key])}°
-              </span>
+              <BlenderSection title="Mane & Tail">
+                <BlenderPropRow label="Mane Style">
+                  <select
+                    value={store.hair.maneStyle}
+                    onChange={(e) => store.patchHair({ maneStyle: e.target.value as HorseManeStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="flowing" className="bg-[#242424]">Natural Flowing</option>
+                    <option value="long" className="bg-[#242424]">Long Mustang</option>
+                    <option value="short" className="bg-[#242424]">Short Trimmed</option>
+                    <option value="braided" className="bg-[#242424]">Braided Knots</option>
+                    <option value="mohawk" className="bg-[#242424]">Roached Mohawk</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Tail Style">
+                  <select
+                    value={store.hair.tailStyle}
+                    onChange={(e) => store.patchHair({ tailStyle: e.target.value as HorseTailStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="natural" className="bg-[#242424]">Natural Full</option>
+                    <option value="long" className="bg-[#242424]">Long Sweeping</option>
+                    <option value="short" className="bg-[#242424]">Short Working</option>
+                    <option value="braided" className="bg-[#242424]">Braided Tie</option>
+                    <option value="wild" className="bg-[#242424]">Wild Tousled</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Hair Color">
+                  <select
+                    value={store.hair.hairColor}
+                    onChange={(e) => store.patchHair({ hairColor: e.target.value as HorseHairColorId })}
+                    className={SELECT_CLS}
+                  >
+                    {(Object.keys(HORSE_HAIR_COLORS) as HorseHairColorId[]).map((cid) => (
+                      <option key={cid} value={cid} className="bg-[#242424]">
+                        {HORSE_HAIR_COLORS[cid].label}
+                      </option>
+                    ))}
+                  </select>
+                </BlenderPropRow>
+              </BlenderSection>
             </div>
-          ))}
-        </div>
-      </div>
+          )}
 
-      {/* 6. OVERLAY SKELETON & PEMBANDING SKALA MANUSIA */}
-      <div className="space-y-1.5 p-2.5">
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-[#E0E0E0]">
-          <input
-            type="checkbox"
-            checked={store.showCowboyScale}
-            onChange={(e) => store.setShowCowboyScale(e.target.checked)}
-            className="accent-[#F59E0B]"
-          />
-          <span>Tampilkan Pembanding Skala Koboi (Sheriff Walt)</span>
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-[#E0E0E0]">
-          <input
-            type="checkbox"
-            checked={store.showJointDots}
-            onChange={(e) => store.setShowJointDots(e.target.checked)}
-            className="accent-[#10B981]"
-          />
-          <span>Tampilkan 19 Titik Sendi Rig Kuda</span>
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-[#E0E0E0]">
-          <input
-            type="checkbox"
-            checked={store.subtleBreath}
-            onChange={(e) => store.setSubtleBreath(e.target.checked)}
-            className="accent-[#4772B3]"
-          />
-          <span>Napas, Kedip &amp; Gerak Telinga Halus</span>
-        </label>
+          {/* TAB 2: SADDLE, HORN, STIRRUPS, BLANKET, BRIDLE, BAGS & BEDROLL */}
+          {tab === 'tack' && (
+            <div>
+              <BlenderSection title="Tack Loadout">
+                <div className="grid grid-cols-5 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                  {(
+                    [
+                      { id: 'frontier', label: 'Frontier' },
+                      { id: 'vaquero', label: 'Vaquero' },
+                      { id: 'cavalry', label: 'Cavalry' },
+                      { id: 'outlaw', label: 'Outlaw' },
+                      { id: 'bareback', label: 'None' },
+                    ] as const
+                  ).map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => store.applyTackBundle(b.id)}
+                      className="h-[21px] cursor-pointer bg-[#545454] text-[10px] text-[#E6E6E6] hover:bg-[#656565]"
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+              </BlenderSection>
+
+              <BlenderSection title="Saddle & Riding Gear">
+                <BlenderPropRow label="Saddle">
+                  <select
+                    value={store.tack.saddleStyle}
+                    onChange={(e) => store.patchTack({ saddleStyle: e.target.value as HorseSaddleStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="none" className="bg-[#242424]">None (Bareback)</option>
+                    <option value="frontier" className="bg-[#242424]">Western Frontier</option>
+                    <option value="vaquero" className="bg-[#242424]">Ornate Vaquero (Silver)</option>
+                    <option value="cavalry" className="bg-[#242424]">McClellan Cavalry</option>
+                    <option value="rancher" className="bg-[#242424]">Heavy Roping Rancher</option>
+                    <option value="outlaw" className="bg-[#242424]">Dark Outlaw (Studded)</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Saddle Horn">
+                  <select
+                    value={store.tack.hornStyle}
+                    disabled={!hasSaddle}
+                    onChange={(e) => store.patchTack({ hornStyle: e.target.value as HorseHornStyle })}
+                    className={`${SELECT_CLS} disabled:opacity-45`}
+                  >
+                    <option value="none" className="bg-[#242424]">None (Hornless)</option>
+                    <option value="classic" className="bg-[#242424]">Classic Leather</option>
+                    <option value="brass" className="bg-[#242424]">Polished Brass</option>
+                    <option value="silver" className="bg-[#242424]">Engraved Silver</option>
+                    <option value="roping" className="bg-[#242424]">Rawhide Roping</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Stirrups">
+                  <select
+                    value={store.tack.stirrupStyle}
+                    disabled={!hasSaddle}
+                    onChange={(e) => store.patchTack({ stirrupStyle: e.target.value as HorseStirrupStyle })}
+                    className={`${SELECT_CLS} disabled:opacity-45`}
+                  >
+                    <option value="none" className="bg-[#242424]">None</option>
+                    <option value="brass" className="bg-[#242424]">Polished Brass</option>
+                    <option value="wood" className="bg-[#242424]">Bent Wood Western</option>
+                    <option value="iron" className="bg-[#242424]">Forged Dark Iron</option>
+                    <option value="hooded" className="bg-[#242424]">Hooded Tapadero</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Blanket">
+                  <select
+                    value={store.tack.blanketStyle}
+                    onChange={(e) => store.patchTack({ blanketStyle: e.target.value as HorseBlanketStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="none" className="bg-[#242424]">None</option>
+                    <option value="navajo_red" className="bg-[#242424]">Navajo Crimson Diamond</option>
+                    <option value="turquoise_stripe" className="bg-[#242424]">Turquoise Stripe</option>
+                    <option value="ochre_sun" className="bg-[#242424]">Desert Ochre Geometric</option>
+                    <option value="cavalry_blue" className="bg-[#242424]">Cavalry Navy Wool</option>
+                    <option value="sheepskin" className="bg-[#242424]">Sheepskin Fleece</option>
+                  </select>
+                </BlenderPropRow>
+              </BlenderSection>
+
+              <BlenderSection title="Bridle, Bags & Camp Gear">
+                <BlenderPropRow label="Bridle">
+                  <select
+                    value={store.tack.bridleStyle}
+                    onChange={(e) => store.patchTack({ bridleStyle: e.target.value as HorseBridleStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="none" className="bg-[#242424]">None</option>
+                    <option value="classic" className="bg-[#242424]">Classic Leather</option>
+                    <option value="silver" className="bg-[#242424]">Silver Concho Show</option>
+                    <option value="rope_halter" className="bg-[#242424]">Hemp Rope Halter</option>
+                    <option value="cavalry" className="bg-[#242424]">Brass Cavalry Bridle</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Saddlebags">
+                  <select
+                    value={store.tack.saddlebagStyle}
+                    onChange={(e) => store.patchTack({ saddlebagStyle: e.target.value as HorseSaddlebagStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="none" className="bg-[#242424]">None</option>
+                    <option value="leather" className="bg-[#242424]">Classic Leather</option>
+                    <option value="studded" className="bg-[#242424]">Studded Outlaw</option>
+                    <option value="canvas" className="bg-[#242424]">Tan Canvas</option>
+                    <option value="collector" className="bg-[#242424]">Collector + Map Tube</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Bedroll">
+                  <select
+                    value={store.tack.bedrollStyle}
+                    onChange={(e) => store.patchTack({ bedrollStyle: e.target.value as HorseBedrollStyle })}
+                    className={SELECT_CLS}
+                  >
+                    <option value="none" className="bg-[#242424]">None</option>
+                    <option value="canvas" className="bg-[#242424]">Tan Canvas Roll</option>
+                    <option value="plaid_red" className="bg-[#242424]">Red Wool Plaid</option>
+                    <option value="oilskin" className="bg-[#242424]">Dark Oilskin Slicker</option>
+                    <option value="pelt" className="bg-[#242424]">Frontier Fur Pelt</option>
+                  </select>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Breastcollar"
+                    checked={store.tack.breastcollar}
+                    onChange={(v) => store.patchTack({ breastcollar: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Side Lantern"
+                    checked={store.tack.lantern}
+                    onChange={(v) => store.patchTack({ lantern: v })}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* TAB 3: POSE & JOINT ARTICULATION */}
+          {tab === 'pose' && (
+            <div>
+              <BlenderSection title="Reference Pose">
+                <BlenderPropRow label="Preset">
+                  <select
+                    value={store.presetPose}
+                    onChange={(e) => store.applyPresetPose(e.target.value as HorsePresetPoseId)}
+                    className={SELECT_CLS}
+                  >
+                    <option value="stand" className="bg-[#242424]">Stand (Turnaround)</option>
+                    <option value="graze" className="bg-[#242424]">Grazing</option>
+                    <option value="trotPose" className="bg-[#242424]">Trot Pose</option>
+                    <option value="gallopPose" className="bg-[#242424]">Gallop Pose</option>
+                    <option value="alert" className="bg-[#242424]">Alert</option>
+                  </select>
+                </BlenderPropRow>
+              </BlenderSection>
+
+              <BlenderSection title="Joint Articulation">
+                {(
+                  [
+                    { label: 'Neck Pitch', key: 'neckPitch', min: 10, max: 132 },
+                    { label: 'Neck Yaw', key: 'neckYaw', min: -42, max: 42 },
+                    { label: 'Head Pitch', key: 'headPitch', min: -45, max: 35 },
+                    { label: 'Ear Perk', key: 'earPerk', min: -25, max: 25 },
+                    { label: 'Tail Lift', key: 'tailLift', min: -10, max: 55 },
+                    { label: 'Tail Swish', key: 'tailSwish', min: -35, max: 35 },
+                  ] as const
+                ).map((sl) => (
+                  <BlenderPropRow key={sl.key} label={sl.label}>
+                    <BlenderScrub
+                      label=""
+                      value={store.pose[sl.key]}
+                      min={sl.min}
+                      max={sl.max}
+                      step={1}
+                      digits={0}
+                      unit="°"
+                      onChange={(v) => store.patchPose({ [sl.key]: v })}
+                    />
+                  </BlenderPropRow>
+                ))}
+              </BlenderSection>
+            </div>
+          )}
+
+          {/* TAB 4: DISPLAY & TURNTABLE */}
+          {tab === 'display' && (
+            <div>
+              <BlenderSection title="Viewport Overlays">
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Auto-Turntable 360°"
+                    checked={store.turntable}
+                    onChange={(v) => store.setTurntable(v)}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Cowboy Scale Reference"
+                    checked={store.showCowboyScale}
+                    onChange={(v) => store.setShowCowboyScale(v)}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Rig Joint Dots (19)"
+                    checked={store.showJointDots}
+                    onChange={(v) => store.setShowJointDots(v)}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Subtle Breathing & Blink"
+                    checked={store.subtleBreath}
+                    onChange={(v) => store.setSubtleBreath(v)}
+                  />
+                </BlenderPropRow>
+              </BlenderSection>
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );

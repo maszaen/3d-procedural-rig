@@ -10,7 +10,8 @@ import type { RigmoMapSpec } from '../sim/customMap';
 import { MAP_INFO, buildTerrain } from '../sim/world';
 import { bakeRagdollClip } from '../sim/ragdollBaker';
 import { buildEpisode1WildWestPack } from './episode1WildWest';
-import { FPS, type Actor, type Film, type SceneKey, type V3 } from './scene';
+import { buildNo9LongFormFilmPack } from './filmNo9';
+import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
 export const RIGMO_VERSION = 2 as const;
@@ -124,7 +125,7 @@ export interface CamTransformKey {
   frame: number;
   eye: V3;
   aimMode: CameraAimMode;
-  /** Saat `point` = koordinat dunia target; saat `lookActor`/`followActor` = offset pada titik bidik aktor. */
+  /** Saat `point` = koordinat dunia target; saat `lookActor`/`followActor` = offset posisi (m) terhadap pusat tulang aktor (default `[0,0,0]` = tepat di tengah). */
   target: V3;
   /** Offset posisi kamera terhadap aktor saat `followActor`. */
   followOffset: V3;
@@ -132,6 +133,10 @@ export interface CamTransformKey {
   followLocal: boolean;
   actorId: string | null;
   actorBone: ActorTargetBone;
+  /** Offset rotasi horizontal bidikan kamera (derajat, `0°` = objek tepat di tengah horizontal; `+` geser kamera kiri -> objek ke kanan frame). */
+  aimYawOffset?: number;
+  /** Offset rotasi vertikal bidikan kamera (derajat, `0°` = objek tepat di tengah vertikal; `+` kamera mendongak -> objek ke bawah frame). */
+  aimPitchOffset?: number;
   /** Kelembutan / redaman gerak kamera (0 = instan tajam, 0.85 = sangat berbobot / floating). */
   smoothness: number;
   curve: CurveSpec;
@@ -181,6 +186,9 @@ export interface RigmoCamera {
   followLocal: boolean;
   actorId: string | null;
   actorBone: ActorTargetBone;
+  /** Offset rotasi bidikan (derajat) saat `followActor`/`lookActor` agar objek bisa ditaruh di luar tengah frame (`0, 0` = center). */
+  aimYawOffset?: number;
+  aimPitchOffset?: number;
   smoothness: number;
   focal: number;
   roll: number;
@@ -233,8 +241,11 @@ export interface RigmoProject {
   /** Koreografi panggung buatan AI (dipisahkan aman dari kamera agar revisi AI tidak menimpa kamera user!). */
   aiStage: {
     actors: Actor[];
+    horses?: HorseActor[];
     keys: SceneKey[];
   };
+  /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
+  audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
   /** 100% kontrol penuh sinematografi milik User. */
   cinematography: RigmoCinematography;
 }
@@ -278,7 +289,9 @@ export function createDefaultCamera(
     followOffset: [-2.5, 1.6, 4.5],
     followLocal: false,
     actorId: null,
-    actorBone: 'head',
+    actorBone: 'chest',
+    aimYawOffset: 0,
+    aimPitchOffset: 0,
     smoothness: 0.18,
     focal,
     roll: 0,
@@ -592,7 +605,7 @@ export function buildArenaRigmoPack(): RigmoFile {
   };
 
   // Scene 2 Arena: Balapan Teras Bertingkat
-  const sc2Cam1 = createDefaultCamera('cam_chase', 'Cam 01 · Follow Chase Rig', CAM_PALETTE[2], [-9.5, 2.2, 18.5], [-4.0, 1.2, 14.5], 28);
+  const sc2Cam1 = createDefaultCamera('cam_chase', 'Cam 01 · Follow Chase Rig', CAM_PALETTE[2], [-9.5, 2.2, 18.5], [0, 0, 0], 28);
   sc2Cam1.aimMode = 'followActor';
   sc2Cam1.actorId = 'jack';
   sc2Cam1.actorBone = 'chest';
@@ -810,7 +823,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
     },
   };
 
-  const camRoof = createDefaultCamera('cam_roof', 'Cam 01 · Gang & Atap Gudang', CAM_PALETTE[3], [7.2, 2.0, 7.6], [12.5, 2.2, -1.8], 35);
+  const camRoof = createDefaultCamera('cam_roof', 'Cam 01 · Gang & Atap Gudang', CAM_PALETTE[3], [7.2, 2.0, 7.6], [0, 0, 0], 35);
   camRoof.aimMode = 'lookActor';
   camRoof.actorId = 'walt';
   camRoof.actorBone = 'chest';
@@ -858,6 +871,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 }
 
 export const BUILTIN_PACKS = [
+  { id: 'no9_film', label: 'NO. 9 TO NOWHERE — Film 21:40 (10 Scenes)', build: buildNo9LongFormFilmPack },
   { id: 'town', label: 'Blackwater 1899 — EP01: Misteri Lonceng Ke-13 (80s)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },

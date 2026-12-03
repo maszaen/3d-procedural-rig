@@ -5,7 +5,7 @@
  *     `#5A8CE6` Constraint, `#E6A835` Curve, `#D86B6B` World) di atas permukaan abu-abu netral `#303030`
  *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
 import type { Projection } from '../../sim/cameraRig';
 import type { ActorTargetBone, CameraAimMode, CompositionGuide } from '../rigmoFormat';
@@ -71,13 +71,11 @@ export function RightInspector({
   const [renamingCamId, setRenamingCamId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const proj = session.project;
   const cam = session.selectedCamera;
   const activeCamAtPlayhead = session.activeCameraAtPlayhead;
   const evalPose = session.evalCameraAtCurrentFrame(cam.id);
-  const shotRange = session.getActiveShotRange();
 
   const hasTk = session.hasKeyAtFrame(cam.id, 'transform');
   const hasLk = session.hasKeyAtFrame(cam.id, 'lens');
@@ -93,6 +91,7 @@ export function RightInspector({
   const q = searchQuery.trim().toLowerCase();
   const filteredCameras = session.cameras.filter((c) => !q || c.name.toLowerCase().includes(q));
   const filteredActors = proj.aiStage.actors.filter((a) => !q || a.name.toLowerCase().includes(q));
+  const filteredHorses = (proj.aiStage.horses ?? []).filter((h) => !q || h.name.toLowerCase().includes(q));
 
   return (
     <aside
@@ -287,35 +286,62 @@ export function RightInspector({
                   >
                     <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCastOpen ? '▾' : '▸'}</span>
                     <IconCollection width={12} height={12} className="text-[#E48A3C]" />
-                    <span>Characters ({proj.aiStage.actors.length})</span>
+                    <span>Cast ({proj.aiStage.actors.length + (proj.aiStage.horses?.length ?? 0)})</span>
                   </button>
                 </div>
 
-                {outlinerCastOpen &&
-                  filteredActors.map((a, idx) => {
-                    const isActorSel = selectedActorId === a.id;
-                    return (
-                      <div
-                        key={a.id}
-                        onClick={() => setSelectedActorId(a.id)}
-                        onDoubleClick={() => stage.focusWorkCameraOnActor(a.id)}
-                        title="Character Rig (AI Driven · Double-click to frame in Viewport)"
-                        className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
-                          isActorSel
-                            ? 'bg-[#334D80] text-white'
-                            : idx % 2 === 0
-                              ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
-                              : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <IconActor width={12} height={12} className="shrink-0 text-[#E48A3C]" />
-                          <span className="truncate">{a.name}</span>
+                {outlinerCastOpen && (
+                  <>
+                    {filteredActors.map((a, idx) => {
+                      const isActorSel = selectedActorId === a.id;
+                      return (
+                        <div
+                          key={a.id}
+                          onClick={() => setSelectedActorId(a.id)}
+                          onDoubleClick={() => stage.focusWorkCameraOnActor(a.id)}
+                          title="Character Rig · Double-click to frame in Viewport"
+                          className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
+                            isActorSel
+                              ? 'bg-[#334D80] text-white'
+                              : idx % 2 === 0
+                                ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
+                                : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <IconActor width={12} height={12} className="shrink-0 text-[#E48A3C]" />
+                            <span className="truncate">{a.name}</span>
+                          </div>
+                          <span className="font-mono text-[9.5px] text-[#7A7A7A]">Rig</span>
                         </div>
-                        <span className="font-mono text-[9.5px] text-[#7A7A7A]">AI Rig</span>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                    {filteredHorses.map((h, idx) => {
+                      const isHorseSel = selectedActorId === h.id;
+                      return (
+                        <div
+                          key={h.id}
+                          onClick={() => setSelectedActorId(h.id)}
+                          onDoubleClick={() => stage.focusWorkCameraOnActor(h.id)}
+                          title="Horse Rig · Double-click to frame in Viewport"
+                          className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
+                            isHorseSel
+                              ? 'bg-[#334D80] text-white'
+                              : (filteredActors.length + idx) % 2 === 0
+                                ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
+                                : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <IconActor width={12} height={12} className="shrink-0 text-[#57B87B]" />
+                            <span className="truncate">{h.name}</span>
+                          </div>
+                          <span className="font-mono text-[9.5px] text-[#7A7A7A]">Horse</span>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
               </div>
             </>
           )}
@@ -404,75 +430,9 @@ export function RightInspector({
             </span>
           </div>
 
-          {/* ────────── TAB: OBJECT TRANSFORM & SHOT START/END WORKFLOW ────────── */}
+          {/* ────────── TAB: OBJECT TRANSFORM (MURNI TRANSFORM — TANPA TOMBOL DUPLIKAT) ────────── */}
           {activeTab === 'rig' && (
             <div>
-              {/* Panel Workflow Cepat Start Position -> End Position untuk Shot Aktif! */}
-              <BlenderSection title={`Active Shot (${shotRange.startFrame}f – ${shotRange.endFrame}f)`}>
-                <div className="grid grid-cols-3 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => session.seek(shotRange.startFrame)}
-                    title="Jump Playhead to First Frame of Current Shot"
-                    className={`h-[22px] cursor-pointer rounded-[3px] px-1.5 font-mono text-[10.5px] ${
-                      session.frame === shotRange.startFrame
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
-                    }`}
-                  >
-                    ◀ Start ({shotRange.startFrame})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => session.ensureShotStartEndKeys(cam.id)}
-                    title="Create Start & End Keyframes on this Shot for smooth A -> B movement"
-                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-1.5 text-[10.5px] font-medium text-[#FFAF29] hover:bg-[#656565]"
-                  >
-                    + Start/End
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => session.seek(shotRange.endFrame)}
-                    title="Jump Playhead to Last Frame of Current Shot"
-                    className={`h-[22px] cursor-pointer rounded-[3px] px-1.5 font-mono text-[10.5px] ${
-                      session.frame === shotRange.endFrame
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
-                    }`}
-                  >
-                    End ({shotRange.endFrame}) ▶
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-1 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => session.toggleViewfinder()}
-                    className={`h-[22px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                      session.viewMode === 'viewfinder'
-                        ? 'bg-[#4772B3] font-medium text-white'
-                        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
-                    }`}
-                  >
-                    {session.viewMode === 'viewfinder' ? 'Exit Camera (0)' : 'Camera View (0)'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stage.alignSelectedCameraToWorkView()}
-                    title="Ctrl+Alt+0: Snap Selected Camera to Current Spectator View"
-                    className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
-                  >
-                    Align to View
-                  </button>
-                </div>
-
-                <BlenderCheck
-                  label="Lock Camera to View (Navigate Inside 0)"
-                  checked={session.lockCameraToView}
-                  onChange={(v) => session.setLockCameraToView(v)}
-                />
-              </BlenderSection>
-
               <BlenderSection
                 title="Transform"
                 rightSlot={
@@ -493,7 +453,7 @@ export function RightInspector({
                         axis="x"
                         join="top"
                         keyed={hasTk}
-                        value={cam.followOffset[0]}
+                        value={evalPose.followOffset[0]}
                         min={-40}
                         max={40}
                         step={0.05}
@@ -501,7 +461,7 @@ export function RightInspector({
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
                           session.updateCameraTransform(cam.id, {
-                            followOffset: [v, cam.followOffset[1], cam.followOffset[2]],
+                            followOffset: [v, evalPose.followOffset[1], evalPose.followOffset[2]],
                           })
                         }
                       />
@@ -510,7 +470,7 @@ export function RightInspector({
                         axis="y"
                         join="mid"
                         keyed={hasTk}
-                        value={cam.followOffset[1]}
+                        value={evalPose.followOffset[1]}
                         min={-5}
                         max={35}
                         step={0.05}
@@ -518,7 +478,7 @@ export function RightInspector({
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
                           session.updateCameraTransform(cam.id, {
-                            followOffset: [cam.followOffset[0], v, cam.followOffset[2]],
+                            followOffset: [evalPose.followOffset[0], v, evalPose.followOffset[2]],
                           })
                         }
                       />
@@ -527,7 +487,7 @@ export function RightInspector({
                         axis="z"
                         join="bot"
                         keyed={hasTk}
-                        value={cam.followOffset[2]}
+                        value={evalPose.followOffset[2]}
                         min={-40}
                         max={40}
                         step={0.05}
@@ -535,7 +495,7 @@ export function RightInspector({
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
                           session.updateCameraTransform(cam.id, {
-                            followOffset: [cam.followOffset[0], cam.followOffset[1], v],
+                            followOffset: [evalPose.followOffset[0], evalPose.followOffset[1], v],
                           })
                         }
                       />
@@ -604,14 +564,14 @@ export function RightInspector({
                       axis="x"
                       join="top"
                       keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[0] : cam.target[0]}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[0] : evalPose.targetOffset[0]}
                       min={evalPose.aimMode === 'point' ? -200 : -6}
                       max={evalPose.aimMode === 'point' ? 200 : 6}
                       step={0.05}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
                         session.updateCameraTransform(cam.id, { target: [v, b[1], b[2]] });
                       }}
                     />
@@ -620,14 +580,14 @@ export function RightInspector({
                       axis="y"
                       join="mid"
                       keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[1] : cam.target[1]}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[1] : evalPose.targetOffset[1]}
                       min={evalPose.aimMode === 'point' ? -5 : -3}
                       max={evalPose.aimMode === 'point' ? 60 : 4}
                       step={0.05}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
                         session.updateCameraTransform(cam.id, { target: [b[0], v, b[2]] });
                       }}
                     />
@@ -636,14 +596,14 @@ export function RightInspector({
                       axis="z"
                       join="bot"
                       keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[2] : cam.target[2]}
+                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[2] : evalPose.targetOffset[2]}
                       min={evalPose.aimMode === 'point' ? -220 : -6}
                       max={evalPose.aimMode === 'point' ? 200 : 6}
                       step={0.05}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : cam.target;
+                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
                         session.updateCameraTransform(cam.id, { target: [b[0], b[1], v] });
                       }}
                     />
@@ -711,6 +671,11 @@ export function RightInspector({
                             {a.name}
                           </option>
                         ))}
+                        {(proj.aiStage.horses ?? []).map((h) => (
+                          <option key={h.id} value={h.id} className="bg-[#242424]">
+                            {h.name} (Horse)
+                          </option>
+                        ))}
                       </select>
                     </BlenderPropRow>
 
@@ -732,11 +697,55 @@ export function RightInspector({
                       </select>
                     </BlenderPropRow>
 
+                    <BlenderPropRow label="Rot. Offset" alignTop>
+                      <div>
+                        <BlenderScrub
+                          label="Yaw (Kiri/Kanan)"
+                          axis="y"
+                          join="top"
+                          keyed={hasTk}
+                          value={evalPose.aimYawOffset}
+                          min={-75}
+                          max={75}
+                          step={0.25}
+                          unit="°"
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => session.updateCameraTransform(cam.id, { aimYawOffset: v })}
+                        />
+                        <BlenderScrub
+                          label="Pitch (Atas/Bawah)"
+                          axis="x"
+                          join="bot"
+                          keyed={hasTk}
+                          value={evalPose.aimPitchOffset}
+                          min={-45}
+                          max={45}
+                          step={0.25}
+                          unit="°"
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => session.updateCameraTransform(cam.id, { aimPitchOffset: v })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            session.updateCameraTransform(
+                              cam.id,
+                              { aimYawOffset: 0, aimPitchOffset: 0, target: [0, 0, 0] },
+                              { recordUndo: true }
+                            )
+                          }
+                          className="mt-1 h-[20px] w-full cursor-pointer rounded-[3px] bg-[#3A3A3A] text-[10.5px] text-[#D8D8D8] hover:bg-[#4B4B4B]"
+                        >
+                          Center Object (0°, 0°)
+                        </button>
+                      </div>
+                    </BlenderPropRow>
+
                     {evalPose.aimMode === 'followActor' && (
                       <BlenderPropRow label="">
                         <BlenderCheck
                           label="Follow Actor Heading"
-                          checked={cam.followLocal}
+                          checked={evalPose.followLocal}
                           onChange={(v) =>
                             session.updateCameraTransform(cam.id, { followLocal: v }, { recordUndo: true })
                           }
@@ -1182,44 +1191,9 @@ export function RightInspector({
                   rows={3}
                   value={proj.summary}
                   onChange={(e) => session.updateProjectMeta(proj.id, { summary: e.target.value })}
-                  placeholder="AI Stage Summary / Revision Notes..."
+                  placeholder="Scene notes..."
                   className="mt-1 w-full resize-y rounded-[3px] bg-[#282828] p-2 text-[11px] leading-relaxed text-[#D9D9D9] outline-none focus:ring-1 focus:ring-[#4772B3]"
                 />
-              </BlenderSection>
-
-              <BlenderSection title=".rigmo File Pack">
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => session.exportRigmoDownload()}
-                    className="h-[24px] cursor-pointer rounded-[3px] bg-[#4772B3] px-2 text-[11px] font-medium text-white hover:bg-[#5682C4]"
-                  >
-                    Export .rigmo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="h-[24px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-white hover:bg-[#656565]"
-                  >
-                    Import .rigmo
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".rigmo,.json"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (!f) return;
-                      try {
-                        session.importRigmoText(await f.text());
-                      } catch (err) {
-                        alert(err instanceof Error ? err.message : 'Invalid .rigmo file');
-                      }
-                    }}
-                  />
-                </div>
               </BlenderSection>
             </div>
           )}

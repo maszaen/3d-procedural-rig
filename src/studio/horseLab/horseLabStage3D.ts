@@ -9,11 +9,12 @@
 import * as THREE from 'three';
 import type { Engine } from '../../sim/engine';
 import {
+  DEFAULT_HORSE_HAIR,
   DEFAULT_HORSE_TACK,
   HorseModel,
   makeHorsePresetPose,
   type HorseCoatId,
-  type HorseLegStyle,
+  type HorseHairConfig,
   type HorsePoseParams,
   type HorsePresetPoseId,
   type HorseTackConfig,
@@ -34,17 +35,14 @@ export type HorseCamPresetId =
   | 'tackClose'
   | 'free';
 
-export type HorseBackdropMode = 'wildwest' | 'studio';
-
 export class HorseLabStore {
-  legStyle: HorseLegStyle = 'stickman';
   coatId: HorseCoatId = 'chestnut';
   presetPose: HorsePresetPoseId = 'stand';
   pose: HorsePoseParams = makeHorsePresetPose('stand');
   tack: HorseTackConfig = { ...DEFAULT_HORSE_TACK };
+  hair: HorseHairConfig = { ...DEFAULT_HORSE_HAIR };
 
   camPreset: HorseCamPresetId = 'hero34';
-  backdrop: HorseBackdropMode = 'wildwest';
   turntable = false;
   subtleBreath = true;
   showJointDots = false;
@@ -59,17 +57,12 @@ export class HorseLabStore {
   };
 
   getSnapshotKey(): string {
-    return `${this.rev}|${this.legStyle}|${this.coatId}|${this.presetPose}|${this.camPreset}|${this.backdrop}|${this.turntable}|${this.subtleBreath}|${this.showJointDots}|${this.showCowboyScale}`;
+    return `${this.rev}|${this.coatId}|${this.presetPose}|${this.camPreset}|${this.turntable}|${this.subtleBreath}|${this.showJointDots}|${this.showCowboyScale}|${this.hair.maneStyle}|${this.hair.tailStyle}|${this.hair.hairColor}|${this.tack.saddleStyle}|${this.tack.hornStyle}|${this.tack.stirrupStyle}|${this.tack.blanketStyle}|${this.tack.bridleStyle}|${this.tack.saddlebagStyle}|${this.tack.bedrollStyle}`;
   }
 
   private bump() {
     this.rev++;
     this.listeners.forEach((fn) => fn());
-  }
-
-  setLegStyle(s: HorseLegStyle) {
-    this.legStyle = s;
-    this.bump();
   }
 
   setCoat(c: HorseCoatId) {
@@ -93,28 +86,61 @@ export class HorseLabStore {
     this.bump();
   }
 
-  applyTackBundle(bundle: 'reference' | 'fullAdventure' | 'bareback') {
-    if (bundle === 'reference') {
+  patchHair(patch: Partial<HorseHairConfig>) {
+    this.hair = { ...this.hair, ...patch };
+    this.bump();
+  }
+
+  applyTackBundle(bundle: 'frontier' | 'vaquero' | 'cavalry' | 'outlaw' | 'bareback') {
+    if (bundle === 'frontier') {
       this.tack = { ...DEFAULT_HORSE_TACK };
-    } else if (bundle === 'fullAdventure') {
+    } else if (bundle === 'vaquero') {
       this.tack = {
-        saddle: true,
-        blanket: true,
-        bridle: true,
+        saddleStyle: 'vaquero',
+        hornStyle: 'silver',
+        stirrupStyle: 'hooded',
+        blanketStyle: 'turquoise_stripe',
+        saddlebagStyle: 'collector',
+        bedrollStyle: 'plaid_red',
+        bridleStyle: 'silver',
         breastcollar: true,
-        saddlebag: true,
+        lantern: false,
+      };
+    } else if (bundle === 'cavalry') {
+      this.tack = {
+        saddleStyle: 'cavalry',
+        hornStyle: 'brass',
+        stirrupStyle: 'brass',
+        blanketStyle: 'cavalry_blue',
+        saddlebagStyle: 'canvas',
+        bedrollStyle: 'canvas',
+        bridleStyle: 'cavalry',
+        breastcollar: true,
+        lantern: false,
+      };
+    } else if (bundle === 'outlaw') {
+      this.tack = {
+        saddleStyle: 'outlaw',
+        hornStyle: 'roping',
+        stirrupStyle: 'iron',
+        blanketStyle: 'ochre_sun',
+        saddlebagStyle: 'studded',
+        bedrollStyle: 'oilskin',
+        bridleStyle: 'classic',
+        breastcollar: true,
         lantern: true,
-        bedroll: true,
       };
     } else {
       this.tack = {
-        saddle: false,
-        blanket: false,
-        bridle: false,
+        saddleStyle: 'none',
+        hornStyle: 'none',
+        stirrupStyle: 'none',
+        blanketStyle: 'none',
+        saddlebagStyle: 'none',
+        bedrollStyle: 'none',
+        bridleStyle: 'none',
         breastcollar: false,
-        saddlebag: false,
         lantern: false,
-        bedroll: false,
       };
     }
     this.bump();
@@ -122,11 +148,6 @@ export class HorseLabStore {
 
   setCamPreset(c: HorseCamPresetId) {
     this.camPreset = c;
-    this.bump();
-  }
-
-  setBackdrop(b: HorseBackdropMode) {
-    this.backdrop = b;
     this.bump();
   }
 
@@ -154,10 +175,6 @@ export class HorseLabStore {
 export class HorseLabStage3D {
   readonly rootGroup = new THREE.Group();
   readonly horse = new HorseModel();
-  private studioFloorMesh: THREE.Mesh;
-  private savedWorldBg: THREE.Scene['background'] = null;
-  private savedFog: THREE.Scene['fog'] = null;
-  private studioBgColor = new THREE.Color(0x8e8a87);
   private dotsGroup = new THREE.Group();
   private jointDots: THREE.Mesh[] = [];
 
@@ -166,8 +183,8 @@ export class HorseLabStage3D {
   private cowboyLoco: Locomotion | null = null;
   private cowboyRig: Rig | null = null;
 
-  private anchorX = -12.5;
-  private anchorZ = 1.6;
+  private anchorX = -10.5;
+  private anchorZ = 1.4;
   private anchorY = 0;
   private turntableAngle = 0;
   private lastNow = 0;
@@ -179,16 +196,7 @@ export class HorseLabStage3D {
     this.rootGroup.name = 'HorseLabStage3D';
     this.rootGroup.visible = false;
 
-    const floorGeo = new THREE.CircleGeometry(18, 48);
-    floorGeo.rotateX(-Math.PI / 2);
-    this.studioFloorMesh = new THREE.Mesh(
-      floorGeo,
-      new THREE.MeshStandardMaterial({ color: 0x8f8b88, roughness: 0.96, metalness: 0 })
-    );
-    this.studioFloorMesh.receiveShadow = true;
-    this.studioFloorMesh.visible = false;
-
-    this.rootGroup.add(this.studioFloorMesh, this.horse.group, this.dotsGroup);
+    this.rootGroup.add(this.horse.group, this.dotsGroup);
     engine.scene.add(this.rootGroup);
 
     // 19 Titik Sendi Kuda untuk verifikasi kerangka rig
@@ -230,53 +238,19 @@ export class HorseLabStage3D {
 
   setVisible(vis: boolean) {
     this.rootGroup.visible = vis;
-    if (!vis) {
-      this.restoreWorldEnvironment();
-    }
-  }
-
-  private restoreWorldEnvironment() {
-    if (this.studioFloorMesh.visible) {
-      this.studioFloorMesh.visible = false;
-      this.engine.world.group.visible = true;
-      if (this.savedWorldBg !== null) {
-        this.engine.scene.background = this.savedWorldBg;
-        this.savedWorldBg = null;
-      }
-      if (this.savedFog !== null) {
-        this.engine.scene.fog = this.savedFog;
-        this.savedFog = null;
-      }
-    }
   }
 
   syncPlacementWithMap() {
-    if (this.store.backdrop === 'studio') {
-      if (!this.studioFloorMesh.visible) {
-        this.savedWorldBg = this.engine.scene.background;
-        this.savedFog = this.engine.scene.fog;
-      }
-      this.engine.world.group.visible = false;
-      this.studioFloorMesh.visible = true;
-      this.engine.scene.background = this.studioBgColor;
-      this.engine.scene.fog = null;
-      this.anchorX = 0;
-      this.anchorZ = 0;
-      this.anchorY = 0;
-      this.studioFloorMesh.position.set(0, 0, 0);
+    const isTown = this.engine.settings.map === 'town';
+    if (isTown) {
+      this.anchorX = -10.5;
+      this.anchorZ = 1.4;
+      this.anchorY = this.engine.terrain.heightAt(this.anchorX, this.anchorZ);
     } else {
-      this.restoreWorldEnvironment();
-      const isTown = this.engine.settings.map === 'town';
-      if (isTown) {
-        // Di tengah Main Street Wild West menghadap serong hangat ke matahari pagi (seperti foto kiri-atas referensi!)
-        this.anchorX = -10.5;
-        this.anchorZ = 1.4;
-        this.anchorY = this.engine.terrain.heightAt(this.anchorX, this.anchorZ);
-      } else {
-        this.anchorX = 0;
-        this.anchorZ = 0;
-        this.anchorY = 0;
-      }
+      const sp = this.engine.activeMapSpec?.spawn;
+      this.anchorX = sp ? sp.x : 0;
+      this.anchorZ = sp ? sp.z : 0;
+      this.anchorY = this.engine.terrain.heightAt(this.anchorX, this.anchorZ, sp?.y ?? 0);
     }
     this.horse.group.position.set(this.anchorX, this.anchorY, this.anchorZ);
   }
@@ -350,7 +324,7 @@ export class HorseLabStage3D {
 
     this.horse.setTheme(this.engine.settings.theme);
     this.horse.setCoat(this.store.coatId);
-    this.horse.setLegStyle(this.store.legStyle);
+    this.horse.setHair(this.store.hair);
     this.horse.setTack(this.store.tack);
 
     // Pose hidup sangat halus (hanya napas dada, kedip mata berkala & gerak telinga lembut bila diaktifkan)

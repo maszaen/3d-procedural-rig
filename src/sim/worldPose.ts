@@ -232,29 +232,25 @@ export function rebuildDerivedJoints(wp: WorldPose) {
   }
 }
 
-function enforceSegmentLength(root: THREE.Vector3, end: THREE.Vector3, len: number) {
-  _dir.subVectors(end, root);
-  const d = _dir.length();
-  if (d > 1e-6) {
-    end.copy(root).addScaledVector(_dir, len / d);
-  } else {
-    end.copy(root).setY(root.y - len);
-  }
-}
-
 const _poleBlend = new THREE.Vector3();
 const _midBlend = new THREE.Vector3();
+const _qaBlend = new THREE.Quaternion();
+const _qbBlend = new THREE.Quaternion();
 
 /**
- * Memadukan dua `WorldPose` dengan parameter `t ∈ [0, 1]` menggunakan Two-Bone IK pada tungkai:
- *  - Menjaga posisi telapak kaki (`ankle`) tetap di jalur lurus bebas-tembus-lantai (anti-foot-dip & anti-slide!).
+ * Memadukan dua `WorldPose` dengan parameter `t ∈ [0, 1]` menggunakan Two-Bone IK pada tungkai & lengan:
+ *  - Aman terhadap aliasing (`a === out` maupun `b === out`) tanpa merusak quaternion sebelum `slerp`!
  *  - Menjaga panjang segmen tulang (`thigh`, `shin`, `upperArm`, `foreArm`) eksak 0.0mm error di setiap `t`.
  */
 export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
   const u = clamp(t, 0, 1);
   out.pelvis.lerpVectors(a.pelvis, b.pelvis, u);
-  out.torsoQ.copy(a.torsoQ).slerp(b.torsoQ, u);
-  out.headQ.copy(a.headQ).slerp(b.headQ, u);
+  _qaBlend.copy(a.torsoQ);
+  _qbBlend.copy(b.torsoQ);
+  out.torsoQ.copy(_qaBlend).slerp(_qbBlend, u);
+  _qaBlend.copy(a.headQ);
+  _qbBlend.copy(b.headQ);
+  out.headQ.copy(_qaBlend).slerp(_qbBlend, u);
   out.groundY = lerp(a.groundY, b.groundY, u);
 
   for (let i = 0; i < 2; i++) {
@@ -278,10 +274,15 @@ export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: Worl
     }
     solveTwoBone(out.hip[i], out.ankle[i], DIM.thigh, DIM.shin, _poleBlend, out.knee[i], out.ankle[i]);
 
-    // Lengan: pertahankan panjang segmen eksak dari bahu/yoke -> siku -> tangan
-    const armRoot = out.yoke[i][YOKE_N - 1];
-    enforceSegmentLength(armRoot, out.elbow[i], DIM.upperArm - 0.03);
-    enforceSegmentLength(out.elbow[i], out.hand[i], DIM.foreArm);
+    // Lengan: pakai Two-Bone IK eksak dari shoulder -> hand agar panjang tulang upperArm & foreArm 100% presisi (0.0mm stretch!)
+    _midBlend.addVectors(out.shoulder[i], out.hand[i]).multiplyScalar(0.5);
+    _poleBlend.subVectors(out.elbow[i], _midBlend);
+    if (_poleBlend.lengthSq() < 1e-6) {
+      _poleBlend.set(i === 0 ? 0.35 : -0.35, -0.75, -0.55).applyQuaternion(out.torsoQ).normalize();
+    } else {
+      _poleBlend.normalize();
+    }
+    solveTwoBone(out.shoulder[i], out.hand[i], DIM.upperArm, DIM.foreArm, _poleBlend, out.elbow[i], out.hand[i]);
   }
   rebuildDerivedJoints(out);
   return out;

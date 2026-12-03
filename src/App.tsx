@@ -22,7 +22,6 @@ import {
   IconCursor,
   IconDuplicate,
   IconGridOrtho,
-  IconLock,
   IconMove,
   IconOverlays,
   IconPiP,
@@ -43,6 +42,8 @@ import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
+import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
+import { mountAnomalyLog } from './sim/mountAnomalyDetector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
 import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
@@ -65,7 +66,7 @@ declare global {
 }
 
 type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab' | 'horselab';
-type TopMenuId = 'file' | 'edit' | 'view' | 'add' | 'vpView' | null;
+type TopMenuId = 'file' | 'edit' | 'window' | 'workspace' | 'vpView' | 'vpAdd' | 'ptCam' | 'jlCam' | 'hlCam' | null;
 type ShadingSphereId = 'wire' | 'solid' | 'material' | 'rendered';
 
 const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v3';
@@ -187,6 +188,7 @@ export function App() {
     window.horseLab = {
       store: stage.horseLabStore,
     };
+    (window as unknown as { rigmoAnomalyLog?: typeof mountAnomalyLog }).rigmoAnomalyLog = mountAnomalyLog;
 
     const inst = { engine, session, stage };
     studioRef.current = inst;
@@ -254,7 +256,7 @@ export function App() {
           studio.session.project.cinematography
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.stage.jointLabStore.selectedCaseId
-        }|${studio.stage.horseLabStore.getSnapshotKey()}`
+        }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -516,31 +518,62 @@ export function App() {
   const activeBuiltinId =
     BUILTIN_PACKS.find(
       (bp) =>
+        (bp.id === 'no9_film' && session?.file.map.id === 'no9_film') ||
         (bp.id === 'town' && session?.file.map.id === 'town') ||
         (bp.id === 'arena' && session?.file.map.id === 'arena') ||
         (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night')
     )?.id ?? '';
 
+  const effectiveWorkspace: WorkspaceId =
+    session?.studioMode === 'playtest'
+      ? 'playtest'
+      : session?.studioMode === 'jointlab'
+        ? 'jointlab'
+        : session?.studioMode === 'horselab'
+          ? 'horselab'
+          : timelineMode === 'graph'
+            ? 'curves'
+            : 'cinema';
+
+  const workspaceLabel: Record<WorkspaceId, string> = {
+    cinema: 'Studio',
+    layout: 'Studio',
+    curves: 'Graph Editor',
+    playtest: 'Playtest',
+    jointlab: 'Motion Review Lab',
+    horselab: 'Horse Model Lab',
+  };
+
+  const playtestCameraLabel = !playtestHud.follow
+    ? 'Spectator'
+    : playtestHud.preset === 'tps'
+      ? 'Third Person'
+      : playtestHud.preset === 'moba'
+        ? 'MOBA 35mm'
+        : playtestHud.preset === 'side'
+          ? 'Side 50mm'
+          : playtestHud.preset === 'cinema85'
+            ? 'Cinema 85mm'
+            : 'Ortho Top';
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#161616] text-[#E6E6E6]">
-      {/* ═══════════════════════ 1. BLENDER 4.2 TOPBAR (MENUS + WORKSPACE TABS + SCENE PILLS) ═══════════════════════ */}
-      <header className="relative z-40 flex h-[27px] shrink-0 items-center justify-between bg-[#181818] px-2 text-[11.5px]">
-        {/* Kiri: Logo + Native Menus + Workspace Tabs */}
-        <div className="flex h-full items-center gap-1">
-          <div className="flex items-center gap-1.5 px-1.5 font-medium text-[#EAEAEA]">
-            <IconBlenderLogo width={15} height={15} />
-            <span>Rigmo Max</span>
+      {/* ═══════════════════════ 1. BLENDER 4.2 TOPBAR (CLEAN MENUS + WORKSPACE DROPDOWN + DATA-BLOCKS) ═══════════════════════ */}
+      <header className="relative z-40 flex h-[27px] shrink-0 items-center justify-between gap-2 bg-[#181818] px-2 text-[11.5px]">
+        {/* Kiri: Logo + Menu Native (`File`, `Edit`, `Window`) + Dropdown `Workspace` */}
+        <div className="flex h-full min-w-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5 px-1.5 font-medium text-[#EAEAEA]">
+            <IconBlenderLogo width={14} height={14} />
+            <span>Rigmo</span>
           </div>
 
-          {/* Native Dropdown Menus ala Blender (`File`, `Edit`, `View`, `Add`) */}
           {session && stage && (
-            <div onPointerDown={(e) => e.stopPropagation()} className="relative flex items-center">
+            <div onPointerDown={(e) => e.stopPropagation()} className="relative flex items-center gap-0.5">
               {(
                 [
                   { id: 'file', label: 'File' },
                   { id: 'edit', label: 'Edit' },
-                  { id: 'view', label: 'View' },
-                  { id: 'add', label: 'Add' },
+                  { id: 'window', label: 'Window' },
                 ] as const
               ).map((m) => (
                 <button
@@ -557,8 +590,75 @@ export function App() {
                 </button>
               ))}
 
+              <div className="mx-1 h-3.5 w-[1px] bg-[#303030]" />
+
+              {/* Workspace Dropdown (menggantikan deretan tab penuh warna yang meluber) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenMenu(openMenu === 'workspace' ? null : 'workspace')}
+                  className={`flex h-[21px] cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[11.5px] ${
+                    openMenu === 'workspace'
+                      ? 'border-[#4772B3] bg-[#4772B3] text-white'
+                      : 'border-[#323232] bg-[#262626] text-[#EAEAEA] hover:bg-[#323232]'
+                  }`}
+                >
+                  <span>{workspaceLabel[effectiveWorkspace]}</span>
+                  <span className="text-[9px] opacity-75">▾</span>
+                </button>
+
+                {openMenu === 'workspace' && (
+                  <div className="absolute left-0 top-[24px] z-50 w-[200px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                    {(
+                      [
+                        { id: 'cinema', label: 'Studio (Cinematography)' },
+                        { id: 'curves', label: 'Graph Editor' },
+                        { id: 'playtest', label: 'Playtest (Live Sandbox)' },
+                      ] as Array<{ id: WorkspaceId; label: string }>
+                    ).map((ws) => {
+                      const active = effectiveWorkspace === ws.id;
+                      return (
+                        <button
+                          key={ws.id}
+                          type="button"
+                          onClick={() => {
+                            switchWorkspace(ws.id);
+                            setOpenMenu(null);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11.5px] hover:bg-[#4772B3] hover:text-white"
+                        >
+                          <span>{ws.label}</span>
+                          {active && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
+                        </button>
+                      );
+                    })}
+                    <div className="my-1 h-[1px] bg-[#383838]" />
+                    <div className="px-3 py-0.5 text-[10px] text-[#969696]">Inspection Labs</div>
+                    {(
+                      [
+                        { id: 'jointlab', label: 'Motion Review Lab' },
+                        { id: 'horselab', label: 'Horse Model Lab' },
+                      ] as Array<{ id: WorkspaceId; label: string }>
+                    ).map((ws) => (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        onClick={() => {
+                          switchWorkspace(ws.id);
+                          setOpenMenu(null);
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11.5px] hover:bg-[#4772B3] hover:text-white"
+                      >
+                        <span>{ws.label}</span>
+                        {effectiveWorkspace === ws.id && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {openMenu === 'file' && (
-                <div className="absolute left-0 top-[24px] w-[230px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <div className="absolute left-0 top-[24px] z-50 w-[230px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -598,7 +698,7 @@ export function App() {
               )}
 
               {openMenu === 'edit' && (
-                <div className="absolute left-[38px] top-[24px] w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <div className="absolute left-[38px] top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
                   <button
                     type="button"
                     disabled={!session.canUndo}
@@ -649,42 +749,8 @@ export function App() {
                 </div>
               )}
 
-              {openMenu === 'view' && (
-                <div className="absolute left-[76px] top-[24px] w-[240px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.toggleViewfinder();
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
-                  >
-                    <span>Toggle Active Camera</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Numpad 0</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stage.alignSelectedCameraToWorkView();
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
-                  >
-                    <span>Align Active Camera to View</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Alt+0</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
-                  >
-                    <span>Go to Selected Camera</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">.</span>
-                  </button>
-                  <div className="my-1 h-[1px] bg-[#383838]" />
+              {openMenu === 'window' && (
+                <div className="absolute left-[76px] top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -693,7 +759,7 @@ export function App() {
                     }}
                     className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
                   >
-                    <span>Toggle Toolbar</span>
+                    <span>{toolShelfOpen ? '✓ ' : ''}Toolbar</span>
                     <span className="font-mono text-[10px] text-[#9E9E9E]">T</span>
                   </button>
                   <button
@@ -704,50 +770,18 @@ export function App() {
                     }}
                     className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
                   >
-                    <span>Toggle Sidebar</span>
+                    <span>{rightOpen ? '✓ ' : ''}Sidebar</span>
                     <span className="font-mono text-[10px] text-[#9E9E9E]">N</span>
                   </button>
-                </div>
-              )}
-
-              {openMenu === 'add' && (
-                <div className="absolute left-[118px] top-[24px] w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => {
-                      const cp = stage.engine.cam.camera.position;
-                      const tgt = stage.engine.cam.sTarget;
-                      session.addCamera(
-                        [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
-                        [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
-                        35
-                      );
+                      session.setShowPiP(!session.showPiP);
                       setOpenMenu(null);
                     }}
                     className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
                   >
-                    <span>Camera (at Current View)</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Shift+A</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.splitShotAtPlayhead(true);
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
-                  >
-                    <span>Split Shot + New Camera</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.createProject();
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
-                  >
-                    <span>New Scene in Map</span>
+                    <span>{session.showPiP ? '✓ ' : ''}PiP Monitor</span>
                   </button>
                 </div>
               )}
@@ -770,64 +804,24 @@ export function App() {
               }
             }}
           />
-
-          {/* BLENDER WORKSPACE TABS */}
-          <div className="ml-3 flex h-full items-end gap-[2px]">
-            {(
-              [
-                { id: 'layout', label: 'Layout' },
-                { id: 'cinema', label: 'Cinematography' },
-                { id: 'curves', label: 'Graph & Curves' },
-                { id: 'playtest', label: 'Playtest' },
-                { id: 'jointlab', label: '★ Motion Review Lab' },
-                { id: 'horselab', label: '🐎 Horse Model Lab' },
-              ] as Array<{ id: WorkspaceId; label: string }>
-            ).map((ws) => {
-              const active = workspace === ws.id;
-              const isSpecial = ws.id === 'jointlab' || ws.id === 'horselab';
-              return (
-                <button
-                  key={ws.id}
-                  type="button"
-                  onClick={() => switchWorkspace(ws.id)}
-                  className={`h-[23px] cursor-pointer rounded-t-[4px] px-3 text-[11.5px] transition-colors ${
-                    active
-                      ? ws.id === 'horselab'
-                        ? 'bg-[#059669] font-semibold text-white'
-                        : isSpecial
-                        ? 'bg-[#B45309] font-semibold text-white'
-                        : 'bg-[#2D2D2D] font-medium text-white'
-                      : ws.id === 'horselab'
-                      ? 'bg-[#15382B] font-medium text-[#6EE7B7] hover:bg-[#1E4E3C] hover:text-white'
-                      : isSpecial
-                      ? 'bg-[#3A2614] font-medium text-[#FCD34D] hover:bg-[#52351B] hover:text-white'
-                      : 'bg-[#202020] text-[#9E9E9E] hover:bg-[#262626] hover:text-[#DFDFDF]'
-                  }`}
-                >
-                  {ws.label}
-                </button>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Kanan: Blender Data-Block Selectors (`Map` & `Scene`) */}
+        {/* Kanan: Blender Data-Block Selectors (`Map` & `Scene`) — kompak & tidak meluber */}
         {session && proj && (
-          <div className="flex items-center gap-2">
-            {/* Map Pack Data-Block */}
-            <div className="flex h-[20px] items-center rounded-[3px] bg-[#282828] px-2 text-[11px] border border-[#333]">
-              <span className="mr-1.5 text-[#969696]">Map:</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex h-[20px] items-center rounded-[3px] border border-[#333] bg-[#282828] px-1.5 text-[11px]">
+              <span className="mr-1 text-[#969696]">Map</span>
               <select
                 value={activeBuiltinId}
                 onChange={(e) => {
                   const id = e.target.value as (typeof BUILTIN_PACKS)[number]['id'];
                   if (id) session.loadBuiltinPack(id);
                 }}
-                className="cursor-pointer bg-transparent text-[#EAEAEA] outline-none"
+                className="max-w-[165px] cursor-pointer truncate bg-transparent text-[#EAEAEA] outline-none"
               >
                 {!activeBuiltinId && (
                   <option value="" className="bg-[#242424]">
-                    {session.file.map.name} (.rigmo)
+                    {session.file.map.name}
                   </option>
                 )}
                 {BUILTIN_PACKS.map((bp) => (
@@ -838,45 +832,40 @@ export function App() {
               </select>
             </div>
 
-            {/* Blender Scene Data-Block (`[Icon] SceneName [Dup] [+]`) */}
-            <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
-              <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
-                <IconScene width={12} height={12} />
-              </span>
-              <select
-                value={proj.id}
-                onChange={(e) => {
-                  session.selectProject(e.target.value);
-                  if (session.studioMode === 'playtest') {
-                    session.setStudioMode('animate');
-                    setWorkspace('cinema');
-                  }
-                }}
-                className="max-w-[200px] cursor-pointer bg-transparent px-2 text-[#EAEAEA] outline-none"
-              >
-                {session.file.projects.map((p) => (
-                  <option key={p.id} value={p.id} className="bg-[#242424]">
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => session.duplicateProject(proj.id)}
-                title="Duplicate Scene"
-                className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-              >
-                <IconDuplicate width={11} height={11} />
-              </button>
-              <button
-                type="button"
-                onClick={() => session.createProject()}
-                title="New Scene"
-                className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-              >
-                <IconPlus width={11} height={11} />
-              </button>
-            </div>
+            {session.studioMode === 'animate' && (
+              <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
+                <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
+                  <IconScene width={12} height={12} />
+                </span>
+                <select
+                  value={proj.id}
+                  onChange={(e) => session.selectProject(e.target.value)}
+                  className="max-w-[190px] cursor-pointer truncate bg-transparent px-1.5 text-[#EAEAEA] outline-none"
+                >
+                  {session.file.projects.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-[#242424]">
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => session.duplicateProject(proj.id)}
+                  title="Duplicate Scene"
+                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+                >
+                  <IconDuplicate width={11} height={11} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => session.createProject()}
+                  title="New Scene"
+                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+                >
+                  <IconPlus width={11} height={11} />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -885,108 +874,102 @@ export function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden border-t-[2px] border-[#111111]">
         {/* 3D VIEWPORT EDITOR */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#1D1D1D]">
-          {/* Blender 3D Viewport Header (`#2D2D2D`, 28px) */}
+          {/* Blender 3D Viewport Header (`#2D2D2D`, 28px) — Murni Dropdown Native, Tanpa Tombol Redundan */}
           {session && stage && (
             <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2 text-[11.5px]">
-              {/* Kiri: Editor Type Icon + Interaction Mode + Operator Buttons */}
-              <div className="flex items-center gap-1.5">
-                <span className="flex h-[20px] w-[22px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E6E6E6]">
+              {/* Kiri: Editor Icon + Dropdown Kontekstual */}
+              <div onPointerDown={(e) => e.stopPropagation()} className="flex items-center gap-1">
+                <span className="mr-0.5 flex h-[20px] w-[22px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E6E6E6]">
                   <IconView3D width={13} height={13} />
                 </span>
 
-                <select
-                  value={session.studioMode}
-                  onChange={(e) => {
-                    const m = e.target.value as 'animate' | 'playtest' | 'jointlab';
-                    if (m === 'jointlab') {
-                      switchWorkspace('jointlab');
-                    } else if (m === 'playtest') {
-                      switchWorkspace('playtest');
-                    } else {
-                      stage.engine.exitMouseLook();
-                      session.setStudioMode('animate');
-                      if (workspace === 'playtest' || workspace === 'jointlab') setWorkspace('cinema');
-                    }
-                  }}
-                  className="h-[20px] cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 text-[11px] font-medium text-[#EAEAEA] outline-none hover:bg-[#4A4A4A]"
-                >
-                  <option value="animate" className="bg-[#242424]">Object / Camera Mode</option>
-                  <option value="playtest" className="bg-[#242424]">Live Sandbox Mode</option>
-                  <option value="jointlab" className="bg-[#242424]">Motion Review Lab (Slow-Mo 36 Case)</option>
-                </select>
-
                 {session.studioMode === 'playtest' && (
-                  <>
-                    <div className="mx-0.5 h-3.5 w-[1px] bg-[#3E3E3E]" />
-                    {(
-                      [
-                        {
-                          id: 'tps',
-                          label: 'Third Person',
-                          active: playtestHud.follow && playtestHud.preset === 'tps',
-                          onClick: () => {
-                            stage.engine.applyCameraPreset('tps');
-                            stage.engine.requestMouseLook();
-                          },
-                        },
-                        {
-                          id: 'spectator',
-                          label: 'Spectator',
-                          active: !playtestHud.follow,
-                          onClick: () => {
-                            stage.engine.cam.setFollow(false);
-                            stage.engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
-                            stage.engine.requestMouseLook();
-                          },
-                        },
-                        {
-                          id: 'moba',
-                          label: 'MOBA 35mm',
-                          active: playtestHud.follow && playtestHud.preset === 'moba',
-                          onClick: () => stage.engine.applyCameraPreset('moba'),
-                        },
-                        {
-                          id: 'side',
-                          label: 'Side 50mm',
-                          active: playtestHud.follow && playtestHud.preset === 'side',
-                          onClick: () => stage.engine.applyCameraPreset('side'),
-                        },
-                        {
-                          id: 'cinema85',
-                          label: 'Cinema 85mm',
-                          active: playtestHud.follow && playtestHud.preset === 'cinema85',
-                          onClick: () => stage.engine.applyCameraPreset('cinema85'),
-                        },
-                        {
-                          id: 'orthoTop',
-                          label: 'Ortho Top',
-                          active: playtestHud.follow && playtestHud.preset === 'orthoTop',
-                          onClick: () => stage.engine.applyCameraPreset('orthoTop'),
-                        },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={m.onClick}
-                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                          m.active
-                            ? 'bg-[#4772B3] font-medium text-white'
-                            : 'text-[#CCCCCC] hover:bg-[#3E3E3E] hover:text-white'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setOpenMenu(openMenu === 'ptCam' ? null : 'ptCam')}
+                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
+                        openMenu === 'ptCam'
+                          ? 'bg-[#4772B3] text-white'
+                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
+                      }`}
+                    >
+                      <span>Camera: {playtestCameraLabel}</span>
+                      <span className="text-[9px] opacity-75">▾</span>
+                    </button>
+                    {openMenu === 'ptCam' && (
+                      <div className="absolute left-0 top-[24px] z-50 w-[185px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                        {(
+                          [
+                            {
+                              id: 'tps',
+                              label: 'Third Person',
+                              active: playtestHud.follow && playtestHud.preset === 'tps',
+                              onClick: () => {
+                                stage.engine.applyCameraPreset('tps');
+                                stage.engine.requestMouseLook();
+                              },
+                            },
+                            {
+                              id: 'spectator',
+                              label: 'Spectator (Free Fly)',
+                              active: !playtestHud.follow,
+                              onClick: () => {
+                                stage.engine.cam.setFollow(false);
+                                stage.engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
+                                stage.engine.requestMouseLook();
+                              },
+                            },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              m.onClick();
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>{m.label}</span>
+                            {m.active && <span className="text-[10px]">✓</span>}
+                          </button>
+                        ))}
+                        <div className="my-1 h-[1px] bg-[#383838]" />
+                        <div className="px-3 py-0.5 text-[10px] text-[#969696]">Fixed Angle Presets</div>
+                        {(
+                          [
+                            { id: 'moba', label: 'MOBA 35mm' },
+                            { id: 'side', label: 'Side 50mm' },
+                            { id: 'cinema85', label: 'Cinema 85mm' },
+                            { id: 'orthoTop', label: 'Ortho Top' },
+                          ] as const
+                        ).map((m) => {
+                          const active = playtestHud.follow && playtestHud.preset === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                stage.engine.applyCameraPreset(m.id);
+                                setOpenMenu(null);
+                              }}
+                              className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                            >
+                              <span>{m.label}</span>
+                              {active && <span className="text-[10px]">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {session.studioMode === 'animate' && (
                   <>
-                    <div className="mx-0.5 h-3.5 w-[1px] bg-[#3E3E3E]" />
-
-                    {/* Menu Navigasi View & Lokasi Peta (di tempat semestinya: Viewport Header, BUKAN di Outliner!) */}
-                    <div onPointerDown={(e) => e.stopPropagation()} className="relative">
+                    {/* Dropdown View khas 3D Viewport Blender */}
+                    <div className="relative">
                       <button
                         type="button"
                         onClick={() => setOpenMenu(openMenu === 'vpView' ? null : 'vpView')}
@@ -1033,6 +1016,16 @@ export function App() {
                             <span>Align Active Camera to View</span>
                             <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Alt+0</span>
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              session.setLockCameraToView(!session.lockCameraToView);
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>{session.lockCameraToView ? '✓ ' : ''}Lock Camera to View</span>
+                          </button>
                           {(session.file.map.teleports ?? []).length > 0 && (
                             <>
                               <div className="my-1 h-[1px] bg-[#383838]" />
@@ -1060,43 +1053,213 @@ export function App() {
                       )}
                     </div>
 
+                    {/* Dropdown Add khas 3D Viewport Blender */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenu(openMenu === 'vpAdd' ? null : 'vpAdd')}
+                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                          openMenu === 'vpAdd'
+                            ? 'bg-[#4772B3] text-white'
+                            : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
+                        }`}
+                      >
+                        Add
+                      </button>
+                      {openMenu === 'vpAdd' && (
+                        <div className="absolute left-0 top-[24px] z-50 w-[215px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cp = stage.engine.cam.camera.position;
+                              const tgt = stage.engine.cam.sTarget;
+                              session.addCamera(
+                                [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
+                                [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
+                                35
+                              );
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>Camera (at Current View)</span>
+                            <span className="font-mono text-[10px] text-[#9E9E9E]">Shift+A</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              session.splitShotAtPlayhead(true);
+                              setOpenMenu(null);
+                            }}
+                            className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            Split Shot + New Camera
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              session.createProject();
+                              setOpenMenu(null);
+                            }}
+                            className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                          >
+                            New Scene in Map
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {session.lockCameraToView && (
+                      <button
+                        type="button"
+                        onClick={() => session.setLockCameraToView(false)}
+                        title="Camera to View is Locked — click to unlock"
+                        className="ml-1 h-[19px] cursor-pointer rounded-[3px] bg-[#4772B3] px-1.5 text-[10px] font-medium text-white"
+                      >
+                        Camera Lock
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {session.studioMode === 'jointlab' && (
+                  <div className="relative">
                     <button
                       type="button"
-                      onClick={() => {
-                        const cp = stage.engine.cam.camera.position;
-                        const tgt = stage.engine.cam.sTarget;
-                        session.addCamera(
-                          [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
-                          [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
-                          35
-                        );
-                      }}
-                      className="h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white"
-                    >
-                      Add Camera
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stage.alignSelectedCameraToWorkView()}
-                      title="Ctrl+Alt+0: Snap Selected Camera to Current View"
-                      className="h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white"
-                    >
-                      Align Camera to View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => session.setLockCameraToView(!session.lockCameraToView)}
-                      title="When enabled inside Camera View (0), rotating/panning moves the Active Camera"
-                      className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-2 text-[11px] ${
-                        session.lockCameraToView
+                      onClick={() => setOpenMenu(openMenu === 'jlCam' ? null : 'jlCam')}
+                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
+                        openMenu === 'jlCam'
                           ? 'bg-[#4772B3] text-white'
-                          : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4A4A4A]'
+                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
                       }`}
                     >
-                      <IconLock width={11} height={11} locked={session.lockCameraToView} />
-                      <span>Camera to View</span>
+                      <span>
+                        Camera:{' '}
+                        {stage.jointLabStore.cameraMode === 'sideRight'
+                          ? 'Side Right'
+                          : stage.jointLabStore.cameraMode === 'sideLeft'
+                            ? 'Side Left'
+                            : stage.jointLabStore.cameraMode === 'front34'
+                              ? '3/4 Front'
+                              : stage.jointLabStore.cameraMode === 'back34'
+                                ? '3/4 Back'
+                                : 'Free (WASD)'}
+                      </span>
+                      <span className="text-[9px] opacity-75">▾</span>
                     </button>
-                  </>
+                    {openMenu === 'jlCam' && (
+                      <div className="absolute left-0 top-[24px] z-50 w-[175px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                        {(
+                          [
+                            { id: 'sideRight', label: 'Side Right' },
+                            { id: 'sideLeft', label: 'Side Left' },
+                            { id: 'front34', label: '3/4 Front' },
+                            { id: 'back34', label: '3/4 Back' },
+                            { id: 'free', label: 'Free (WASD)' },
+                          ] as const
+                        ).map((cm) => (
+                          <button
+                            key={cm.id}
+                            type="button"
+                            onClick={() => {
+                              stage.jointLabStore.setCameraMode(cm.id);
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>{cm.label}</span>
+                            {stage.jointLabStore.cameraMode === cm.id && <span className="text-[10px]">✓</span>}
+                          </button>
+                        ))}
+                        <div className="my-1 h-[1px] bg-[#383838]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stage.jointLabStage.focusCameraOnCharacterNow();
+                            setOpenMenu(null);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                        >
+                          <span>Focus Character</span>
+                          <span className="font-mono text-[10px] text-[#9E9E9E]">F</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {session.studioMode === 'horselab' && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setOpenMenu(openMenu === 'hlCam' ? null : 'hlCam')}
+                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
+                        openMenu === 'hlCam'
+                          ? 'bg-[#4772B3] text-white'
+                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
+                      }`}
+                    >
+                      <span>
+                        Camera:{' '}
+                        {stage.horseLabStore.camPreset === 'hero34'
+                          ? '3/4 Hero'
+                          : stage.horseLabStore.camPreset === 'front'
+                            ? 'Front'
+                            : stage.horseLabStore.camPreset === 'sideLeft'
+                              ? 'Side Left'
+                              : stage.horseLabStore.camPreset === 'sideRight'
+                                ? 'Side Right'
+                                : stage.horseLabStore.camPreset === 'rear'
+                                  ? 'Rear'
+                                  : stage.horseLabStore.camPreset === 'headClose'
+                                    ? 'Head Detail'
+                                    : stage.horseLabStore.camPreset === 'tackClose'
+                                      ? 'Saddle Detail'
+                                      : 'Free Orbit'}
+                      </span>
+                      <span className="text-[9px] opacity-75">▾</span>
+                    </button>
+                    {openMenu === 'hlCam' && (
+                      <div className="absolute left-0 top-[24px] z-50 w-[180px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                        {(
+                          [
+                            { id: 'hero34', label: '3/4 Hero' },
+                            { id: 'front', label: 'Front' },
+                            { id: 'sideLeft', label: 'Side Left' },
+                            { id: 'sideRight', label: 'Side Right' },
+                            { id: 'rear', label: 'Rear' },
+                            { id: 'headClose', label: 'Head Detail' },
+                            { id: 'tackClose', label: 'Saddle Detail' },
+                          ] as const
+                        ).map((cm) => (
+                          <button
+                            key={cm.id}
+                            type="button"
+                            onClick={() => {
+                              stage.horseLabStore.setCamPreset(cm.id);
+                              stage.horseLabStage.applyCameraPresetNow(cm.id);
+                              setOpenMenu(null);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                          >
+                            <span>{cm.label}</span>
+                            {stage.horseLabStore.camPreset === cm.id && <span className="text-[10px]">✓</span>}
+                          </button>
+                        ))}
+                        <div className="my-1 h-[1px] bg-[#383838]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stage.horseLabStore.setTurntable(!stage.horseLabStore.turntable);
+                            setOpenMenu(null);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                        >
+                          <span>{stage.horseLabStore.turntable ? '✓ ' : ''}Auto-Turntable 360°</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -1227,9 +1390,11 @@ export function App() {
                           : `Live Sandbox · Preset (${playtestHud.preset.toUpperCase()})`
                       : session.studioMode === 'jointlab'
                         ? `Motion Review [${stage.jointLabStore.currentSpec.code}] · ${stage.jointLabStore.currentSpec.title}`
-                        : session.viewMode === 'viewfinder' && activePose
-                          ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
-                          : 'User Perspective (Spectator)'}
+                        : session.studioMode === 'horselab'
+                          ? `Horse Model Lab · ${session.file.map.name}`
+                          : session.viewMode === 'viewfinder' && activePose
+                            ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
+                            : 'User Perspective (Spectator)'}
                   </div>
                   {session.studioMode === 'playtest' ? (
                     <div
@@ -1248,8 +1413,12 @@ export function App() {
                         : 'Fixed Angle Preset (No Rotate / Pan)'}
                     </div>
                   ) : session.studioMode === 'jointlab' ? (
-                    <div className="text-[#FCD34D]">
-                      Slow-Mo {stage.jointLabStore.playbackRate.toFixed(2)}x · [1]=0.1x [2]=0.2x [3]=0.5x [4]=1.0x · [Space] Play/Pause · [R] Ulang
+                    <div className="text-[#BDBDBD]">
+                      Speed {stage.jointLabStore.playbackRate.toFixed(2)}× · [1-4] Slow-Mo · [Space] Play · [R] Restart
+                    </div>
+                  ) : session.studioMode === 'horselab' ? (
+                    <div className="text-[#BDBDBD]">
+                      Coat: {stage.horseLabStore.coatId} · Saddle: {stage.horseLabStore.tack.saddleStyle} · Mane: {stage.horseLabStore.hair.maneStyle}
                     </div>
                   ) : (
                     <div className={selCamHasKeyNow ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}>
@@ -1436,139 +1605,78 @@ export function App() {
                   </div>
                 )}
 
+                {/* Detektor & Log Anomali Biomekanis Naik–Turun Kuda Real-Time (Layar + File logs/mount_anomalies.log) */}
+                <MountAnomalyOverlay visible={session.studioMode === 'playtest' || session.studioMode === 'jointlab'} />
+
                 {/* Perekam Input Keyboard Playtest (Opt-In, Harus Klik Aktifkan / F8 Dulu!) */}
                 {session.studioMode === 'playtest' && studio && (
                   <>
                     <PlaytestInputLogOverlay engine={studio.engine} />
 
-                    {/* HUD Kontekstual Playtest RDR2: Ganti Mode Manusia/Kuda [V] + Prompt Naik/Turun/Siul [E/H] */}
+                    {/* HUD Kontekstual Playtest minimalis — tanpa tombol duplikat atau emoji */}
                     {playtestHud.follow && (
                       <div
                         onPointerDown={(e) => e.stopPropagation()}
-                        className="pointer-events-auto absolute bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#3B3B3B] bg-[#161618]/88 px-3.5 py-1 text-[11px] text-[#EFEFEF] shadow-lg backdrop-blur-sm"
+                        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[4px] border border-[#333333] bg-[#1D1D1D]/90 px-2.5 py-1 text-[11px] text-[#E6E6E6] shadow-md"
                       >
-                        <button
-                          type="button"
-                          onClick={() => studio.engine.setPlaytestMode('human')}
-                          className={`cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-                            playtestHud.actorMode === 'human'
-                              ? 'bg-[#4772B3] font-semibold text-white'
-                              : 'text-[#B5B5B5] hover:bg-[#2B2B2E] hover:text-white'
-                          }`}
-                        >
-                          🤠 Manusia
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => studio.engine.setPlaytestMode('horse')}
-                          className={`cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-                            playtestHud.actorMode === 'horse'
-                              ? 'bg-[#059669] font-semibold text-white'
-                              : 'text-[#B5B5B5] hover:bg-[#2B2B2E] hover:text-white'
-                          }`}
-                        >
-                          🐎 Kuda Mandiri
-                        </button>
-
-                        <span className="h-3.5 w-[1px] bg-[#3A3A3A]" />
-
                         {playtestHud.actorMode === 'human' ? (
                           playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
                             <div className="flex items-center gap-2 font-mono text-[10.5px]">
                               <button
                                 type="button"
                                 onClick={() => studio.engine.interactMountOrDismount()}
-                                className="cursor-pointer rounded bg-[#B45309] px-2 py-0.5 font-semibold text-white hover:bg-[#D97706]"
+                                className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-medium text-white hover:bg-[#5682C4]"
                               >
-                                {playtestHud.rideState === 'dismount_braking' ? 'Mengerem Turun...' : '[E] Turun'}
+                                {playtestHud.rideState === 'dismount_braking' ? 'Dismounting...' : '[E] Dismount'}
                               </button>
-                              <span className="font-semibold text-[#6EE7B7]">
+                              <span className="font-medium text-[#E6E6E6]">
                                 {playtestHud.horseGait.toUpperCase()}
                               </span>
-                              <div
-                                title="Shift Progress: Klik kecil -> Trot/Jog terkunci sampai lepas WASD; klik terus -> Canter/Gallop"
-                                className="relative h-2 w-24 overflow-hidden rounded-full bg-[#2A2A2E]"
-                              >
+                              <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-[#333333]">
                                 <div
                                   style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
-                                  className={`h-full transition-[width] duration-75 ${
-                                    playtestHud.horsePaceProgress >= 0.72
-                                      ? 'bg-[#EF4444]'
-                                      : playtestHud.horsePaceProgress >= 0.42
-                                      ? 'bg-[#F59E0B]'
-                                      : playtestHud.horsePaceProgress >= 0.14
-                                      ? 'bg-[#10B981]'
-                                      : 'bg-[#60A5FA]'
-                                  }`}
+                                  className="h-full bg-[#4772B3] transition-[width] duration-75"
                                 />
-                                <span className="pointer-events-none absolute top-0 left-[14%] h-full w-[1px] bg-white/40" />
-                                <span className="pointer-events-none absolute top-0 left-[42%] h-full w-[1px] bg-white/40" />
-                                <span className="pointer-events-none absolute top-0 left-[72%] h-full w-[1px] bg-white/40" />
                               </div>
-                              <span className="w-8 text-right text-[#A1A1AA]">
+                              <span className="w-7 text-right text-[#A1A1AA]">
                                 {Math.round(playtestHud.horsePaceProgress * 100)}%
-                              </span>
-                              <span className="text-[#D4D4D8]">
-                                [Shift] Jog/Pacu · [Ctrl] Rem/Skid · [Space] Jump/Rear
                               </span>
                             </div>
                           ) : playtestHud.rideState === 'approaching' || playtestHud.rideState === 'running_mount' ? (
                             <button
                               type="button"
                               onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer rounded bg-[#D97706] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white hover:bg-[#F59E0B]"
+                              className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white"
                             >
                               {playtestHud.rideState === 'running_mount'
-                                ? `Berlari Naik Kuda... (${playtestHud.horseDist.toFixed(1)}m)`
-                                : `Menghampiri Kuda... (${playtestHud.horseDist.toFixed(1)}m · [E] Batal)`}
-                            </button>
-                          ) : playtestHud.canMount ? (
-                            <button
-                              type="button"
-                              onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer rounded bg-[#059669] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white hover:bg-[#10B981]"
-                            >
-                              [E] Naik Kuda ({playtestHud.horseDist.toFixed(1)}m)
+                                ? `Mounting... (${playtestHud.horseDist.toFixed(1)}m)`
+                                : `Approaching Horse (${playtestHud.horseDist.toFixed(1)}m · [E] Cancel)`}
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer rounded bg-[#323236] px-2.5 py-0.5 font-mono text-[10.5px] text-[#FCD34D] hover:bg-[#424248]"
+                              className="cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 py-0.5 font-mono text-[10.5px] text-[#E6E6E6] hover:bg-[#4D4D4D]"
                             >
-                              [E] Panggil & Naik 90:10 ({playtestHud.horseDist.toFixed(1)}m)
+                              {playtestHud.canMount
+                                ? `[E] Mount Horse (${playtestHud.horseDist.toFixed(1)}m)`
+                                : `[E] Call & Mount (${playtestHud.horseDist.toFixed(1)}m)`}
                             </button>
                           )
                         ) : (
                           <div className="flex items-center gap-2 font-mono text-[10.5px]">
-                            <span className="font-semibold text-[#6EE7B7]">
+                            <span className="text-[#9E9E9E]">Horse</span>
+                            <span className="font-medium text-[#E6E6E6]">
                               {playtestHud.horseGait.toUpperCase()}
                             </span>
-                            <div
-                              title="Shift Progress: Tahan untuk tahan pace, klik terus naik Trot -> Canter -> Gallop"
-                              className="relative h-2 w-24 overflow-hidden rounded-full bg-[#2A2A2E]"
-                            >
+                            <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-[#333333]">
                               <div
                                 style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
-                                className={`h-full transition-[width] duration-75 ${
-                                  playtestHud.horsePaceProgress >= 0.72
-                                    ? 'bg-[#EF4444]'
-                                    : playtestHud.horsePaceProgress >= 0.42
-                                    ? 'bg-[#F59E0B]'
-                                    : playtestHud.horsePaceProgress >= 0.14
-                                    ? 'bg-[#10B981]'
-                                    : 'bg-[#60A5FA]'
-                                }`}
+                                className="h-full bg-[#4772B3] transition-[width] duration-75"
                               />
-                              <span className="pointer-events-none absolute top-0 left-[14%] h-full w-[1px] bg-white/40" />
-                              <span className="pointer-events-none absolute top-0 left-[42%] h-full w-[1px] bg-white/40" />
-                              <span className="pointer-events-none absolute top-0 left-[72%] h-full w-[1px] bg-white/40" />
                             </div>
-                            <span className="w-8 text-right text-[#A1A1AA]">
+                            <span className="w-7 text-right text-[#A1A1AA]">
                               {Math.round(playtestHud.horsePaceProgress * 100)}%
-                            </span>
-                            <span className="text-[#D4D4D8]">
-                              [Shift] Klik/Tahan · [Ctrl] Turun/Rem · [Space] Rear/Jump
                             </span>
                           </div>
                         )}
@@ -1627,8 +1735,6 @@ export function App() {
             ) : session.studioMode === 'horselab' ? (
               <HorseLabInspector
                 store={stage.horseLabStore}
-                stage3d={stage.horseLabStage}
-                session={session}
                 widthPx={rightWidth}
               />
             ) : session.studioMode === 'jointlab' ? (

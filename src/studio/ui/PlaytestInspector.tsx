@@ -8,7 +8,7 @@
  *   • 4 Preset Tetap (`MOBA 35mm`, `Side 50mm`, `Cinema 85mm`, `Ortho Top`): Sudut terkunci (TANPA rotasi & TANPA panning).
  */
 import { useEffect, useState } from 'react';
-import type { CameraPresetId, Engine, Settings, Telemetry } from '../../sim/engine';
+import type { Engine, Settings, Telemetry } from '../../sim/engine';
 import type { RigmoSession } from '../rigmoSession';
 import {
   IconActor,
@@ -26,13 +26,6 @@ import {
 
 type PlaytestTab = 'physics' | 'camera' | 'world';
 const PLAYTEST_UI_KEY = 'rigmo.max.playtestUi.v1';
-
-const FIXED_PRESETS: Array<{ id: Exclude<CameraPresetId, 'tps'>; label: string }> = [
-  { id: 'moba', label: 'MOBA 35mm' },
-  { id: 'side', label: 'Side 50mm' },
-  { id: 'cinema85', label: 'Cinema 85mm' },
-  { id: 'orthoTop', label: 'Ortho Top' },
-];
 
 export function PlaytestInspector({
   engine,
@@ -87,22 +80,11 @@ export function PlaytestInspector({
     setSettings(engine.getSettings());
   };
 
-  const selectThirdPersonGta = () => {
-    engine.applyCameraPreset('tps');
-    setSettings(engine.getSettings());
-    engine.requestMouseLook();
-  };
-
   const selectSpectator = () => {
     engine.cam.setFollow(false);
     engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
     setSettings(engine.getSettings());
     engine.requestMouseLook();
-  };
-
-  const selectFixedPreset = (id: Exclude<CameraPresetId, 'tps'>) => {
-    engine.applyCameraPreset(id);
-    setSettings(engine.getSettings());
   };
 
   const teleports = session.file.map.teleports ?? [];
@@ -114,148 +96,27 @@ export function PlaytestInspector({
       style={{ width: `${widthPx}px` }}
       className="flex h-full shrink-0 flex-col bg-[#303030] text-[#E6E6E6] select-none"
     >
-      {/* ═══════════════════════ 1. SANDBOX STAGE STATUS & TELEMETRY (TOP) ═══════════════════════ */}
+      {/* ═══════════════════════ 1. SANDBOX TELEMETRY (CLEAN & COMPACT) ═══════════════════════ */}
       <div className="flex shrink-0 flex-col border-b-[3px] border-[#161616] bg-[#282828]">
         <div className="flex h-[28px] items-center justify-between border-b border-[#1A1A1A] bg-[#2D2D2D] px-2.5 text-[11.5px]">
           <div className="flex items-center gap-1.5">
             <span className="flex h-[20px] w-[20px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E48A3C]">
               <IconOutliner width={13} height={13} />
             </span>
-            <span className="font-medium text-[#EAEAEA]">Sandbox Entities</span>
+            <span className="font-medium text-[#EAEAEA]">Sandbox Telemetry</span>
           </div>
-          <span className="font-mono text-[10.5px] text-[#9E9E9E]">{session.file.map.name}</span>
+          <span className="truncate pl-2 font-mono text-[10.5px] text-[#9E9E9E]">{session.file.map.name}</span>
         </div>
 
         <div className="py-1 text-[11.5px]">
-          {/* BAR KECEPATAN SLOW-MO INSTAN PLAYTEST (`[T]` Toggle 0.2x <-> 1.0x) */}
-          <div className="border-b border-[#1A1A1A] bg-[#1E1E1E] px-2.5 py-1.5">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                Slow-Mo Speed [T]
-              </span>
-              <span className="font-mono text-[10px] font-semibold text-[#FBBF24]">
-                {settings.timeScale.toFixed(2)}×
-              </span>
-            </div>
-            <div className="grid grid-cols-5 gap-1">
-              {[0.1, 0.2, 0.35, 0.5, 1.0].map((rate) => {
-                const active = Math.abs(settings.timeScale - rate) < 0.02;
-                return (
-                  <button
-                    key={rate}
-                    type="button"
-                    onClick={() => upd({ timeScale: rate })}
-                    className={`cursor-pointer rounded-[3px] py-1 font-mono text-[10px] font-semibold transition-colors ${
-                      active
-                        ? 'bg-[#0284C7] text-white ring-1 ring-[#7DD3FC]'
-                        : 'bg-[#2E2E2E] text-[#C8C8C8] hover:bg-[#3A3A3A]'
-                    }`}
-                  >
-                    {rate === 1 ? '1.0×' : `${rate}×`}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* PILIHAN 2 MODE PLAYTEST ALA RDR2: MODE MANUSIA VS MODE KUDA MANDIRI */}
-          <div className="border-b border-[#1A1A1A] bg-[#242424] px-2.5 py-2">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#FBBF24]">
-                Playtest Control Mode [V]
-              </span>
-              <span className="font-mono text-[9.5px] text-[#A3A3A3]">RDR2 Dual Mode</span>
-            </div>
-            <div className="grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  engine.setPlaytestMode('human');
-                  setSettings(engine.getSettings());
-                }}
-                className={`cursor-pointer rounded-[3px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
-                  settings.playtestMode === 'human'
-                    ? 'bg-[#4772B3] font-semibold text-white'
-                    : 'bg-[#333333] text-[#C8C8C8] hover:bg-[#3E3E3E]'
-                }`}
-              >
-                🤠 Mode Manusia
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  engine.setPlaytestMode('horse');
-                  setSettings(engine.getSettings());
-                }}
-                className={`cursor-pointer rounded-[3px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
-                  settings.playtestMode === 'horse'
-                    ? 'bg-[#059669] font-semibold text-white'
-                    : 'bg-[#333333] text-[#C8C8C8] hover:bg-[#3E3E3E]'
-                }`}
-              >
-                🐎 Mode Kuda
-              </button>
-            </div>
-
-            {settings.playtestMode === 'human' ? (
-              <div className="mt-1.5 grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  onClick={() => engine.interactMountOrDismount()}
-                  className={`cursor-pointer rounded-[3px] px-2 py-1 text-[10.5px] font-semibold ${
-                    tel.rideState === 'mounted'
-                      ? 'bg-[#B45309] text-white hover:bg-[#D97706]'
-                      : tel.canMountHorse
-                      ? 'bg-[#059669] text-white hover:bg-[#10B981]'
-                      : 'bg-[#383838] text-[#DDDDDD] hover:bg-[#464646]'
-                  }`}
-                >
-                  {tel.rideState === 'mounted'
-                    ? '[E] Turun Kuda'
-                    : tel.canMountHorse
-                    ? '[E] Naik Kuda'
-                    : `[H] Siul (${tel.horseDistance.toFixed(1)}m)`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => upd({ horseAutoRoam: !settings.horseAutoRoam })}
-                  className={`cursor-pointer rounded-[3px] px-2 py-1 text-[10.5px] ${
-                    settings.horseAutoRoam
-                      ? 'bg-[#7C3AED] font-semibold text-white'
-                      : 'bg-[#383838] text-[#CCCCCC] hover:bg-[#464646]'
-                  }`}
-                >
-                  {settings.horseAutoRoam ? 'AI Kuda: Jalan [G]' : 'AI Kuda: Diam [G]'}
-                </button>
-              </div>
-            ) : (
-              <div className="mt-1.5 grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  onClick={() => engine.horseLoco.triggerSpaceAction()}
-                  className="cursor-pointer rounded-[3px] bg-[#B45309] px-2 py-1 text-[10.5px] font-semibold text-white hover:bg-[#D97706]"
-                >
-                  [Space] Rear / Jump
-                </button>
-                <button
-                  type="button"
-                  onClick={() => engine.placeHorseBesidePlayer()}
-                  className="cursor-pointer rounded-[3px] bg-[#383838] px-2 py-1 text-[10.5px] text-[#DDDDDD] hover:bg-[#464646]"
-                >
-                  Ke Samping Koboi
-                </button>
-              </div>
-            )}
-          </div>
-
           <div className="flex h-[22px] items-center justify-between bg-[#334D80] px-3 text-white">
             <div className="flex items-center gap-1.5">
               <IconActor width={12} height={12} className="text-[#FFAF29]" />
               <span className="font-medium">
                 {settings.playtestMode === 'horse'
-                  ? 'Frontier Horse (Mandiri)'
+                  ? 'Horse (Free Control)'
                   : tel.rideState === 'mounted'
-                  ? 'Rider + Horse (Mounted)'
+                  ? 'Rider + Horse'
                   : 'Player Stickman'}
               </span>
             </div>
@@ -277,30 +138,20 @@ export function PlaytestInspector({
             </div>
             <div className="flex justify-between">
               <span className="text-[#8A8A8A]">Horse:</span>
-              <span className="text-[#FCD34D]">{tel.horseGait.toUpperCase()}</span>
+              <span className="text-[#E6E6E6]">{tel.horseGait.toUpperCase()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#8A8A8A]">Speed:</span>
               <span className="text-[#EAEAEA]">{tel.speed.toFixed(2)} m/s</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#8A8A8A]">Ground:</span>
-              <span className="text-[#EAEAEA]">+{tel.ground.toFixed(2)}m</span>
+              <span className="text-[#8A8A8A]">Time:</span>
+              <span className="text-[#EAEAEA]">{settings.timeScale.toFixed(2)}×</span>
             </div>
             <div className="col-span-2 flex justify-between">
               <span className="text-[#8A8A8A]">Pos:</span>
               <span className="text-[#EAEAEA]">
-                ({tel.x.toFixed(1)}, {tel.z.toFixed(1)}) · Jarak Kuda {tel.horseDistance.toFixed(1)}m
-              </span>
-            </div>
-            <div className="col-span-2 flex justify-between border-t border-[#2E2E2E] pt-1">
-              <span className="text-[#8A8A8A]">Mouse:</span>
-              <span className={tel.mouseLookActive ? 'text-[#57B87B]' : 'text-[#CCCCCC]'}>
-                {isTps || isSpectator
-                  ? tel.mouseLookActive
-                    ? 'Rotating (Esc = Cursor)'
-                    : 'Cursor Mode (Click 3D)'
-                  : 'Preset Locked'}
+                ({tel.x.toFixed(1)}, {tel.z.toFixed(1)}) · Horse {tel.horseDistance.toFixed(1)}m
               </span>
             </div>
             <div className="col-span-2 flex items-center justify-between border-t border-[#2E2E2E] pt-1.5">
@@ -318,13 +169,13 @@ export function PlaytestInspector({
                 <button
                   type="button"
                   onClick={() => engine.setInputLogEnabled(!logOn)}
-                  className={`cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`cursor-pointer rounded-[3px] px-2 py-0.5 text-[10px] font-medium ${
                     logOn
-                      ? 'bg-[#DC2626] text-white hover:bg-[#EF4444]'
-                      : 'bg-[#334D80] text-white hover:bg-[#4772B3]'
+                      ? 'bg-[#4772B3] text-white hover:bg-[#5682C4]'
+                      : 'bg-[#3D3D3D] text-[#D8D8D8] hover:bg-[#4D4D4D]'
                   }`}
                 >
-                  {logOn ? '● Matikan Log' : 'Aktifkan Log'}
+                  {logOn ? 'Recording' : 'Off'}
                 </button>
               </div>
             </div>
@@ -364,74 +215,25 @@ export function PlaytestInspector({
         </nav>
 
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
-          {/* ────────── TAB 1: PLAYTEST CAMERA (GTA THIRD PERSON + SPECTATOR + 4 FIXED PRESETS) ────────── */}
+          {/* ────────── TAB 1: PLAYTEST CAMERA OPTICS (Preset ada di dropdown Viewport Header) ────────── */}
           {tab === 'camera' && (
             <div>
-              <BlenderSection title="Playtest Camera Mode">
-                <BlenderCheck
-                  label="Follow Player Character"
-                  checked={settings.follow}
-                  onChange={(v) => {
-                    if (v) {
-                      engine.applyCameraPreset(settings.cameraPreset);
-                      setSettings(engine.getSettings());
-                      if (settings.cameraPreset === 'tps') engine.requestMouseLook();
-                    } else {
-                      selectSpectator();
-                    }
-                  }}
-                />
-
-                {/* Mode Utama: Third Person (GTA Default) & Spectator */}
-                <div className="grid grid-cols-2 gap-1 pt-1">
-                  <button
-                    type="button"
-                    onClick={selectThirdPersonGta}
-                    className={`h-[24px] cursor-pointer rounded-[3px] px-2 text-[11px] font-medium ${
-                      isTps
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
-                    }`}
-                  >
-                    Third Person
-                  </button>
-                  <button
-                    type="button"
-                    onClick={selectSpectator}
-                    className={`h-[24px] cursor-pointer rounded-[3px] px-2 text-[11px] font-medium ${
-                      isSpectator
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
-                    }`}
-                  >
-                    Spectator
-                  </button>
-                </div>
-
-                {/* 4 Mode Preset Sudut Tetap (Tanpa Rotasi & Tanpa Panning) */}
-                <div className="pt-1.5 text-[10.5px] text-[#9E9E9E]">Fixed Angle Presets (No Rotate / Pan)</div>
-                <div className="grid grid-cols-2 gap-1">
-                  {FIXED_PRESETS.map((p) => {
-                    const active = settings.follow && settings.cameraPreset === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => selectFixedPreset(p.id)}
-                        className={`h-[22px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                          active
-                            ? 'bg-[#4772B3] font-medium text-white'
-                            : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </BlenderSection>
-
               <BlenderSection title="Lens, FOV & Sensitivity">
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Follow Player Character"
+                    checked={settings.follow}
+                    onChange={(v) => {
+                      if (v) {
+                        engine.applyCameraPreset(settings.cameraPreset);
+                        setSettings(engine.getSettings());
+                        if (settings.cameraPreset === 'tps') engine.requestMouseLook();
+                      } else {
+                        selectSpectator();
+                      }
+                    }}
+                  />
+                </BlenderPropRow>
                 <BlenderPropRow label="Field of View">
                   <BlenderScrub
                     label=""
@@ -510,6 +312,85 @@ export function PlaytestInspector({
           {/* ────────── TAB 2: LOCOMOTION, STUNTS & TELEPORT ────────── */}
           {tab === 'physics' && (
             <div>
+              <BlenderSection title="Actor & Horse Control">
+                <BlenderPropRow label="Control [V]">
+                  <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        engine.setPlaytestMode('human');
+                        setSettings(engine.getSettings());
+                      }}
+                      className={`h-[22px] cursor-pointer text-[11px] ${
+                        settings.playtestMode === 'human'
+                          ? 'bg-[#4772B3] font-medium text-white'
+                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                      }`}
+                    >
+                      Human
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        engine.setPlaytestMode('horse');
+                        setSettings(engine.getSettings());
+                      }}
+                      className={`h-[22px] cursor-pointer text-[11px] ${
+                        settings.playtestMode === 'horse'
+                          ? 'bg-[#4772B3] font-medium text-white'
+                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                      }`}
+                    >
+                      Horse
+                    </button>
+                  </div>
+                </BlenderPropRow>
+
+                {settings.playtestMode === 'human' ? (
+                  <div className="grid grid-cols-2 gap-1 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => engine.interactMountOrDismount()}
+                      className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    >
+                      {tel.rideState === 'mounted'
+                        ? 'Dismount [E]'
+                        : tel.canMountHorse
+                        ? 'Mount Horse [E]'
+                        : 'Whistle [H]'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => upd({ horseAutoRoam: !settings.horseAutoRoam })}
+                      className={`h-[22px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                        settings.horseAutoRoam
+                          ? 'bg-[#4772B3] text-white'
+                          : 'bg-[#545454] text-[#EAEAEA] hover:bg-[#656565]'
+                      }`}
+                    >
+                      {settings.horseAutoRoam ? 'Horse AI: On [G]' : 'Horse AI: Off [G]'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-1 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => engine.horseLoco.triggerSpaceAction()}
+                      className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    >
+                      Rear / Jump [Space]
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => engine.placeHorseBesidePlayer()}
+                      className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    >
+                      Bring to Rider
+                    </button>
+                  </div>
+                )}
+              </BlenderSection>
+
               <BlenderSection title="Locomotion & Simulation">
                 <BlenderPropRow label="Human Speed">
                   <BlenderScrub
@@ -569,7 +450,7 @@ export function PlaytestInspector({
                     );
                   })}
                 </div>
-                <BlenderPropRow label="Time Scale">
+                <BlenderPropRow label="Time Scale [T]">
                   <BlenderScrub
                     label=""
                     value={settings.timeScale}
@@ -580,6 +461,25 @@ export function PlaytestInspector({
                     onChange={(v) => upd({ timeScale: v })}
                   />
                 </BlenderPropRow>
+                <div className="grid grid-cols-4 gap-1 pb-0.5">
+                  {[0.1, 0.2, 0.5, 1.0].map((rate) => {
+                    const active = Math.abs(settings.timeScale - rate) < 0.02;
+                    return (
+                      <button
+                        key={rate}
+                        type="button"
+                        onClick={() => upd({ timeScale: rate })}
+                        className={`h-[20px] cursor-pointer rounded-[3px] font-mono text-[10px] ${
+                          active
+                            ? 'bg-[#4772B3] font-medium text-white'
+                            : 'bg-[#484848] text-[#DCDCDC] hover:bg-[#5A5A5A]'
+                        }`}
+                      >
+                        {rate === 1 ? '1.0×' : `${rate}×`}
+                      </button>
+                    );
+                  })}
+                </div>
                 <BlenderPropRow label="">
                   <BlenderCheck
                     label="Click Floor to Move (Fixed Presets)"

@@ -12,7 +12,12 @@
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
 import { FIXED_DT, type Engine } from '../sim/engine';
+import { HorseDustVFX } from '../sim/horseDust';
+import { HorseLocomotion } from '../sim/horseLocomotion';
+import { HorseModel } from '../sim/horseModel';
+import { HorseMountController } from '../sim/horseRider';
 import { Locomotion } from '../sim/locomotion';
+import { mulberry32 } from '../sim/mathx';
 import { NavSystem, NAV_R } from '../sim/nav';
 import { sampleBakedClip, unpackWorldPose } from '../sim/ragdollBaker';
 import { Rig, type LimbName } from '../sim/rig';
@@ -25,6 +30,7 @@ import {
 } from './cameraEntity';
 import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
+import { CinemaAudioEngine } from './cinemaAudio';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
@@ -36,9 +42,14 @@ import {
   lineFrames,
   type Acting,
   type Actor,
+  type DismountKey,
   type Film,
+  type HorseActionKey,
+  type HorseActor,
+  type HorseMoveKey,
   type JumpKey,
   type Line,
+  type MountKey,
   type Move,
   type PoseKey,
   type RagdollKey,
@@ -293,10 +304,40 @@ interface StageActorSlot {
   lines: Line[];
   jumps: JumpKey[];
   ragdolls: RagdollKey[];
+  mounts: MountKey[];
+  dismounts: DismountKey[];
   commands: Map<number, Move>;
   gestures: Map<number, Acting>;
   jumpMap: Map<number, JumpKey>;
   ragdollMap: Map<number, RagdollKey>;
+  mountMap: Map<number, MountKey>;
+  dismountMap: Map<number, DismountKey>;
+}
+
+interface StageHorseSlot {
+  id: string;
+  spec: HorseActor;
+  loco: HorseLocomotion;
+  model: HorseModel;
+  mountCtrl: HorseMountController;
+  dust: HorseDustVFX;
+  riderId: string | null;
+  activeDirectMove: HorseMoveKey | null;
+  frame: number;
+  signature: string;
+  moves: HorseMoveKey[];
+  actions: HorseActionKey[];
+  moveMap: Map<number, HorseMoveKey>;
+  actionMap: Map<number, HorseActionKey>;
+}
+
+function hashStageSeed(str: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h || 1;
 }
 
 export class RigmoStage {
@@ -305,15 +346,18 @@ export class RigmoStage {
   readonly jointLabStage: JointLabStage3D;
   readonly horseLabStore: HorseLabStore;
   readonly horseLabStage: HorseLabStage3D;
+  readonly cinemaAudio = new CinemaAudioEngine();
   lastEvaluatedShot: EvaluatedCameraPose | null = null;
   /** Bila aktif (`Rendered` shading sphere di header viewport), PostFX DoF juga dipratinjau penuh. */
   previewPostFxInFree = false;
 
   private slots = new Map<string, StageActorSlot>();
+  private horseSlots = new Map<string, StageHorseSlot>();
+  /** Riwayat posisi aktual per frame integer untuk setiap aktor manusia & kuda agar Steadicam smoothing & Follow Object 100% stabil bebas goyang! */
+  private actorHistory = new Map<string, ActorPoseSample[]>();
   private sharedStageNav: NavSystem | null = null;
   private raycaster = new THREE.Raycaster();
   private scratchPose = createWorldPose();
-  private audioCtx: AudioContext | null = null;
   private prevSoundFrame = -1;
   private prevMapHash = '';
   private prevProjectId = '';
@@ -329,6 +373,8 @@ export class RigmoStage {
     startPlanePt: THREE.Vector3;
     freePlane: THREE.Plane;
     startValue: V3;
+    followLocal: boolean;
+    actorHeadingRad: number;
   } | null = null;
 
   private lockedViewDrag: 'none' | 'orbit' = 'none';
@@ -528,18 +574,131 @@ export class RigmoStage {
     this.engine.cam.setAngles(yaw, pitch, this.engine.cam.dist, false);
   }
 
+  private recordActorHistoryFrame(frameIdx: number, isNearTarget = true) {
+    for (const a of this.slots.values()) {
+      let arr = this.actorHistory.get(a.id);
+      if (!arr) {
+        arr = [];
+        this.actorHistory.set(a.id, arr);
+      }
+      const boundH = this.findBoundHorseForActor(a.id);
+      let xVal = a.loco.x;
+      let yVal = a.loco.groundS.value;
+      let zVal = a.loco.z;
+      let headVal = a.loco.heading;
+      if (boundH && boundH.mountCtrl.isActive) {
+        headVal = boundH.loco.heading;
+        if (!isNearTarget && boundH.mountCtrl.state === 'mounted') {
+          xVal = boundH.loco.x;
+          yVal = boundH.loco.groundY + 0.62;
+          zVal = boundH.loco.z;
+        } else {
+          xVal = boundH.mountCtrl.curRiderPose.pelvis.x;
+          yVal = boundH.mountCtrl.curRiderPose.pelvis.y - 0.92;
+          zVal = boundH.mountCtrl.curRiderPose.pelvis.z;
+        }
+      } else if (a.actions.state !== 'grounded') {
+        xVal = a.actions.curWorldPose.pelvis.x;
+        yVal = a.actions.curWorldPose.pelvis.y - 0.90;
+        zVal = a.actions.curWorldPose.pelvis.z;
+      }
+      arr[frameIdx] = {
+        x: xVal,
+        y: yVal,
+        z: zVal,
+        headingRad: headVal,
+        scale: a.scale,
+      };
+    }
+    for (const h of this.horseSlots.values()) {
+      let arr = this.actorHistory.get(h.id);
+      if (!arr) {
+        arr = [];
+        this.actorHistory.set(h.id, arr);
+      }
+      arr[frameIdx] = h.loco.isRagdolling
+        ? {
+            x: h.loco.curSnap.x,
+            y: h.loco.curSnap.barrelY - 1.15,
+            z: h.loco.curSnap.z,
+            headingRad: h.loco.curSnap.heading,
+            scale: 1.18,
+          }
+        : {
+            x: h.loco.x,
+            y: h.loco.groundY,
+            z: h.loco.z,
+            headingRad: h.loco.heading,
+            scale: 1.18,
+          };
+    }
+  }
+
   locateActor = (actorId: string, exactFrame: number): ActorPoseSample | null => {
     const proj = this.session.project;
+
+    // 0) PRIORITAS UTAMA: Gunakan riwayat simulasi aktual per-frame (`actorHistory`) sinkron dengan frame aktor
+    //    yang dirender (`Math.floor(this.session.exactFrame)`), menghilangkan 100% goyang/teleport/beat-judder!
+    if (this.session.studioMode === 'animate') {
+      const hist = this.actorHistory.get(actorId);
+      if (hist && hist.length > 0) {
+        const maxRenderIdx = Math.min(hist.length - 1, Math.max(0, Math.floor(this.session.exactFrame)));
+        const clamped = Math.max(0, Math.min(maxRenderIdx, exactFrame));
+        const i0 = Math.floor(clamped);
+        const i1 = Math.min(maxRenderIdx, i0 + 1);
+        const p0 = hist[i0];
+        const p1 = hist[i1] ?? p0;
+        if (p0) {
+          const t = clamped - i0;
+          if (t <= 1e-4 || i0 === i1 || !p1) return { ...p0 };
+          let dHead = p1.headingRad - p0.headingRad;
+          while (dHead > Math.PI) dHead -= Math.PI * 2;
+          while (dHead < -Math.PI) dHead += Math.PI * 2;
+          return {
+            x: p0.x + (p1.x - p0.x) * t,
+            y: p0.y + (p1.y - p0.y) * t,
+            z: p0.z + (p1.z - p0.z) * t,
+            headingRad: p0.headingRad + dHead * t,
+            scale: p0.scale,
+          };
+        }
+      }
+    }
+
+    // 1) Fallback sebelum frame 0 selesai disimulasikan (mis. saat mengganti scene/mode)
+    const hSlot = this.horseSlots.get(actorId);
+    if (hSlot && this.session.studioMode === 'animate') {
+      return {
+        x: hSlot.loco.x,
+        y: hSlot.loco.groundY,
+        z: hSlot.loco.z,
+        headingRad: hSlot.loco.heading,
+        scale: 1.18,
+      };
+    }
+    const hSpec = (proj.aiStage.horses ?? []).find((h) => h.id === actorId);
+    if (hSpec) {
+      const y = hSpec.y ?? this.engine.terrain.heightAt(hSpec.x, hSpec.z, 0);
+      return { x: hSpec.x, y, z: hSpec.z, headingRad: hSpec.heading * rad, scale: 1.18 };
+    }
+
     const spec = proj.aiStage.actors.find((a) => a.id === actorId);
     if (!spec) return null;
     const look = CAST.find((c) => c.id === spec.character);
     const scale = look?.scale ?? 1;
 
     const slot = this.slots.get(actorId);
-    if (slot && Math.abs(exactFrame - this.session.exactFrame) < 0.08 && this.session.studioMode === 'animate') {
+    if (slot && this.session.studioMode === 'animate') {
+      const boundHorse = this.findBoundHorseForActor(actorId);
+      const yVal =
+        boundHorse && boundHorse.mountCtrl.isActive
+          ? boundHorse.mountCtrl.curRiderPose.pelvis.y - 0.92
+          : slot.actions.state !== 'grounded'
+            ? slot.actions.curWorldPose.pelvis.y - 0.90
+            : slot.loco.groundS.value;
       return {
         x: slot.loco.x,
-        y: slot.loco.groundS.value,
+        y: yVal,
         z: slot.loco.z,
         headingRad: slot.loco.heading,
         scale: slot.scale,
@@ -664,6 +823,43 @@ export class RigmoStage {
       disposeTree(s.view.group);
     }
     this.slots.clear();
+    for (const h of this.horseSlots.values()) {
+      this.engine.scene.remove(h.model.group);
+      disposeTree(h.model.group);
+      this.engine.scene.remove(h.dust.group);
+      h.dust.dispose();
+    }
+    this.horseSlots.clear();
+    this.actorHistory.clear();
+  }
+
+  private findBoundHorseForActor(actorId: string): StageHorseSlot | undefined {
+    for (const h of this.horseSlots.values()) {
+      if (h.riderId === actorId) return h;
+    }
+    return undefined;
+  }
+
+  private rebuildHorseSlot(h: StageHorseSlot) {
+    if (!this.sharedStageNav) {
+      this.sharedStageNav = new NavSystem(
+        this.engine.terrain,
+        this.engine.activeMapSpec?.navBounds ?? { x0: -170, z0: -215, x1: 135, z1: 60 },
+        NAV_R
+      );
+    }
+    h.loco = new HorseLocomotion(this.engine.terrain);
+    h.loco.nav = this.sharedStageNav;
+    h.loco.autonomousRoam = false;
+    h.loco.reset(h.spec.x, h.spec.z, h.spec.heading * rad, h.spec.y ?? 0);
+    h.loco.autonomousRoam = false;
+    h.mountCtrl = new HorseMountController();
+    h.riderId = null;
+    h.activeDirectMove = null;
+    h.model.setCoat(h.spec.coat);
+    h.model.setTheme(this.engine.settings.theme);
+    h.loco.applyToModel(h.model, 1);
+    h.frame = 0;
   }
 
   private findActiveBaked(a: StageActorSlot, frame: number): RagdollKey | undefined {
@@ -805,7 +1001,8 @@ export class RigmoStage {
 
   private advanceAllSlotsToFrame(targetIntFrame: number) {
     const slotList = [...this.slots.values()];
-    if (slotList.length === 0) return;
+    const horseList = [...this.horseSlots.values()];
+    if (slotList.length === 0 && horseList.length === 0) return;
 
     let needRebuild = false;
     for (const a of slotList) {
@@ -814,8 +1011,37 @@ export class RigmoStage {
         break;
       }
     }
+    if (!needRebuild) {
+      for (const h of horseList) {
+        if (targetIntFrame < h.frame || h.frame < 0) {
+          needRebuild = true;
+          break;
+        }
+      }
+    }
+
+    const projSeed = hashStageSeed(this.session.project.id);
     if (needRebuild) {
-      for (const a of slotList) this.rebuildSlot(a);
+      this.actorHistory.clear();
+      const origRand = Math.random;
+      Math.random = mulberry32(projSeed);
+      try {
+        for (const a of slotList) this.rebuildSlot(a);
+        for (const h of horseList) this.rebuildHorseSlot(h);
+        // Pasang penunggang awal (`initialRider`) duduk mantap di pelana pada frame 0!
+        for (const h of horseList) {
+          if (h.spec.initialRider) {
+            const rider = this.slots.get(h.spec.initialRider);
+            if (rider) {
+              h.riderId = rider.id;
+              h.mountCtrl.setMountedImmediate(rider.loco, rider.rig, rider.actions, h.loco, h.model);
+            }
+          }
+        }
+        this.recordActorHistoryFrame(0);
+      } finally {
+        Math.random = origRand;
+      }
     }
 
     if (targetIntFrame === 0) {
@@ -828,15 +1054,295 @@ export class RigmoStage {
           writeWorldPoseToRig(a.actions.curWorldPose, a.loco, a.rig);
         }
       }
+      for (const h of horseList) h.loco.applyToModel(h.model, 1);
+      this.recordActorHistoryFrame(0);
       return;
     }
 
     let minFrame = Infinity;
     for (const a of slotList) if (a.frame < minFrame) minFrame = a.frame;
-    for (let f = minFrame; f < targetIntFrame; f++) {
-      for (const a of slotList) {
-        if (a.frame <= f) this.stepSlotSingleFrame(a, f, targetIntFrame);
+    for (const h of horseList) if (h.frame < minFrame) minFrame = h.frame;
+
+    const origRand = Math.random;
+    try {
+      for (let f = minFrame; f < targetIntFrame; f++) {
+        Math.random = mulberry32((projSeed ^ Math.imul(f + 1, 2654435761)) >>> 0);
+        if (horseList.length === 0) {
+          for (const a of slotList) {
+            if (a.frame <= f) this.stepSlotSingleFrame(a, f, targetIntFrame);
+          }
+          this.recordActorHistoryFrame(f + 1, true);
+        } else {
+          this.stepCombinedFrameWithHorses(slotList, horseList, f, targetIntFrame);
+          this.recordActorHistoryFrame(f + 1, f + 1 >= targetIntFrame - 12);
+        }
       }
+    } finally {
+      Math.random = origRand;
+    }
+  }
+
+  /**
+   * Simulasi sinkron 1 frame (5 tick × 120Hz) untuk seluruh aktor manusia DAN kuda bersamaan,
+   * sehingga Naik Kuda, Turun Kuda, Lompat, Sliding Stop, Ragdoll Kuda + Ejeksi Penunggang, & Bangun Biomekanis 100% deterministik!
+   */
+  private stepCombinedFrameWithHorses(
+    slotList: StageActorSlot[],
+    horseList: StageHorseSlot[],
+    f: number,
+    targetIntFrame: number
+  ) {
+    // 1) Dispatch event kuda pada frame `f`
+    for (const h of horseList) {
+      if (h.frame > f) continue;
+      const hm = h.moveMap.get(f);
+      if (hm) {
+        if (hm.speed <= 0.05) {
+          h.activeDirectMove = null;
+          h.loco.stopCommand();
+          h.mountCtrl.setSpurState(false);
+        } else if (hm.directVelocity) {
+          h.activeDirectMove = hm;
+          h.mountCtrl.setSpurState(!!hm.spur);
+          if (hm.spur) h.mountCtrl.triggerSpurBurst();
+        } else {
+          h.activeDirectMove = null;
+          h.loco.moveTo(hm.x, hm.z, hm.speed);
+          h.mountCtrl.setSpurState(!!hm.spur);
+          if (hm.spur) h.mountCtrl.triggerSpurBurst();
+        }
+      }
+      const ha = h.actionMap.get(f);
+      if (ha) {
+        if (ha.action === 'stop') {
+          h.activeDirectMove = null;
+          h.loco.stopCommand();
+        } else if (ha.action === 'rear') {
+          h.activeDirectMove = null;
+          h.loco.stopCommand();
+          h.loco.vx = 0;
+          h.loco.vz = 0;
+          h.loco.speed = 0;
+          h.loco.triggerSpaceAction();
+        } else if (ha.action === 'jump') {
+          h.loco.triggerSpaceAction();
+        } else if (ha.action === 'slidingStop') {
+          h.activeDirectMove = null;
+          h.loco.triggerSlidingStop();
+        } else if (ha.action === 'ragdoll') {
+          h.activeDirectMove = null;
+          h.loco.triggerRagdoll(ha.normalX ?? 0, ha.normalZ ?? 0);
+        }
+      }
+    }
+
+    // 2) Dispatch event manusia (`mount`, `dismount`, `move`, `jump`, `ragdoll`, `pose`) pada frame `f`
+    const skipBaked = new Set<string>();
+    for (const a of slotList) {
+      if (a.frame > f) continue;
+      const bk = this.findActiveBaked(a, f);
+      if (bk?.baked) {
+        skipBaked.add(a.id);
+        this.stepSlotSingleFrame(a, f, targetIntFrame);
+        continue;
+      }
+
+      const mk = a.mountMap.get(f);
+      if (mk) {
+        const h = this.horseSlots.get(mk.horse);
+        if (h) {
+          h.riderId = a.id;
+          h.loco.applyToModel(h.model, 1);
+          if (mk.mode === 'immediate') {
+            h.mountCtrl.setMountedImmediate(a.loco, a.rig, a.actions, h.loco, h.model);
+          } else {
+            h.mountCtrl.tryMount(a.loco, a.actions, h.loco, h.model, mk.mode === 'running');
+          }
+        }
+      }
+
+      const dk = a.dismountMap.get(f);
+      if (dk) {
+        const h = this.horseSlots.get(dk.horse);
+        if (h && h.riderId === a.id) {
+          h.mountCtrl.forceNextDismountVariant = dk.variant ?? null;
+          h.mountCtrl.tryDismount(h.loco, this.engine.terrain, !!dk.hasThrottle, !!dk.isBraking);
+        }
+      }
+
+      const boundH = this.findBoundHorseForActor(a.id);
+      const isRidingOrApproaching = !!boundH && (boundH.mountCtrl.isActive || boundH.mountCtrl.isApproaching);
+      if (!isRidingOrApproaching) {
+        const to = a.commands.get(f);
+        if (to) {
+          const l = a.loco;
+          const dist = Math.hypot(to.x - l.x, to.z - l.z);
+          a.targetHeadingRad = to.heading * rad;
+          if (dist > 8.5 && to.frame - f <= 2) {
+            l.reset(to.x, to.z, to.heading * rad, to.y);
+            l.faceTo(to.heading * rad);
+          } else if (dist > 0.2) {
+            l.faceTo(null);
+            l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
+          } else {
+            l.stopCommand();
+            l.faceTo(to.heading * rad);
+          }
+        }
+        if (a.loco.cmd.mode === 'none' && a.targetHeadingRad !== null) {
+          a.loco.faceTo(a.targetHeadingRad);
+        }
+        const jk = a.jumpMap.get(f);
+        if (jk) a.actions.triggerJump({ height: jk.height, power: jk.power, toX: jk.toX, toZ: jk.toZ });
+        const rk = a.ragdollMap.get(f);
+        if (rk && !rk.baked) {
+          a.actions.config.autoRevive = rk.includeRevive;
+          a.actions.config.autoReviveFatal = rk.includeRevive && !!rk.fatal;
+          const wp = a.actions.curWorldPose;
+          a.actions.applyImpact({
+            vx: rk.impulse[0],
+            vy: rk.impulse[1],
+            vz: rk.impulse[2],
+            hitPoint: rk.hitPointOffset
+              ? [wp.pelvis.x + rk.hitPointOffset[0], wp.pelvis.y + rk.hitPointOffset[1], wp.pelvis.z + rk.hitPointOffset[2]]
+              : undefined,
+            forceRagdoll: true,
+            fatal: rk.fatal,
+          });
+        }
+      }
+
+      const pNext = a.gestures.get(f + 1);
+      let exprChanged = false;
+      if (pNext) {
+        exprChanged = pNext.expression !== a.curActing.expression;
+        if (pNext.pose !== a.curActing.pose) a.poseStartFrame = f + 1;
+        a.curActing = pNext;
+      }
+      const nearTarget = f + 1 >= targetIntFrame - 12;
+      if (nearTarget) {
+        if (!boundH || !boundH.mountCtrl.isActive) {
+          applyRigActing(a, this.slots.values(), f + 1, (f + 1) / FPS, exprChanged);
+        } else {
+          a.rig.face.setExpression(a.curActing.expression);
+        }
+      }
+    }
+
+    const nearTarget = f + 1 >= targetIntFrame - 12;
+
+    // 3) Jalankan 5 sub-tick 120Hz tersinkron (Kuda -> Ejeksi Ragdoll -> Penunggang / Manusia)
+    for (let tick = 1; tick <= 5; tick++) {
+      const tSec = (f + tick / 5) / FPS;
+      for (const h of horseList) {
+        if (h.frame > f) continue;
+        if (h.activeDirectMove && !h.mountCtrl.isHorseControlLocked && !h.loco.isRagdolling) {
+          const dx = h.activeDirectMove.x - h.loco.x;
+          const dz = h.activeDirectMove.z - h.loco.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 1.1) {
+            h.activeDirectMove = null;
+            h.loco.stopCommand();
+            h.mountCtrl.setSpurState(false);
+          } else {
+            h.loco.setVelocityCommand((dx / dist) * h.activeDirectMove.speed, (dz / dist) * h.activeDirectMove.speed);
+          }
+        }
+        h.loco.step(FIXED_DT);
+        if (f + 1 >= targetIntFrame - 48) {
+          const dustTel = h.loco.getDustTelemetry();
+          h.dust.updateFromHorse(
+            FIXED_DT,
+            h.loco.curSnap.hooves,
+            h.loco.vx,
+            h.loco.vz,
+            dustTel.slideIntensity,
+            dustTel.brakeIntensity,
+            dustTel.gallopIntensity
+          );
+        }
+        if (h.loco.justEnteredRagdoll) {
+          h.loco.justEnteredRagdoll = false;
+          if (h.riderId && h.mountCtrl.isActive) {
+            const rider = this.slots.get(h.riderId);
+            if (rider) {
+              // Pastikan curRiderPose segar tepat pada tick crash meski sedang fast-seek!
+              h.loco.applyToModel(h.model, 1);
+              h.mountCtrl.step(FIXED_DT, rider.loco, rider.rig, rider.actions, h.loco, h.model, h.loco.heading + Math.PI);
+              const p = h.mountCtrl.curRiderPose;
+              const rGround = this.engine.terrain.heightAt(p.pelvis.x, p.pelvis.z, h.loco.groundY);
+              h.mountCtrl.forceUnmounted(h.loco);
+              h.riderId = null;
+              rider.loco.handoffFromExternal({
+                x: p.pelvis.x,
+                z: p.pelvis.z,
+                y: rGround,
+                vx: h.loco.ragdollCrashPreVx,
+                vz: h.loco.ragdollCrashPreVz,
+                heading: h.loco.heading,
+                leftAnkle: { x: p.ankle[0].x, z: p.ankle[0].z },
+                rightAnkle: { x: p.ankle[1].x, z: p.ankle[1].z },
+              });
+              rider.actions.state = 'grounded';
+              copyWorldPose(rider.actions.curWorldPose, p);
+              copyWorldPose(rider.actions.prevWorldPose, p);
+              writeWorldPoseToRig(p, rider.loco, rider.rig);
+              rider.actions.applyImpact({ vx: 0, vy: 0, vz: 0, forceRagdoll: true });
+            }
+          }
+        }
+      }
+
+      for (const a of slotList) {
+        if (a.frame > f || skipBaked.has(a.id)) continue;
+        const h = this.findBoundHorseForActor(a.id);
+        if (h && h.mountCtrl.isActive) {
+          // Saat fast-forward jauh dari target frame dan penunggang sekadar duduk tenang (`mounted`),
+          // lewati `applyToModel` + IK lengan/kaki penuh — cukup ikuti posisi & heading kuda (10× lebih cepat saat scrub!)
+          if (!nearTarget && h.mountCtrl.state === 'mounted') {
+            a.loco.x = h.loco.x;
+            a.loco.z = h.loco.z;
+            a.loco.groundS.value = h.loco.groundY;
+            a.loco.heading = h.loco.heading;
+            a.loco.vx = h.loco.vx;
+            a.loco.vz = h.loco.vz;
+          } else {
+            h.loco.applyToModel(h.model, 1);
+            h.mountCtrl.step(FIXED_DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
+            if (h.mountCtrl.state === 'unmounted') {
+              h.riderId = null;
+            }
+          }
+        } else {
+          a.actions.step(FIXED_DT, undefined, tSec);
+          if (h && h.mountCtrl.isApproaching) {
+            h.loco.applyToModel(h.model, 1);
+            const started = h.mountCtrl.stepApproach(FIXED_DT, a.loco, a.actions, h.loco, h.model, this.engine.terrain);
+            if (started && h.mountCtrl.isActive) {
+              h.mountCtrl.step(FIXED_DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
+            }
+          }
+        }
+      }
+    }
+
+    for (const a of slotList) {
+      if (a.frame > f || skipBaked.has(a.id)) continue;
+      if (nearTarget) {
+        const h = this.findBoundHorseForActor(a.id);
+        if ((!h || !h.mountCtrl.isActive) && a.actions.state === 'grounded') {
+          a.rig.face.sampleAt((f + 1) / FPS);
+          a.rig.update(FIXED_DT, (f + 1) / FPS);
+        } else {
+          a.rig.face.sampleAt((f + 1) / FPS);
+        }
+      }
+      a.frame = f + 1;
+    }
+    for (const h of horseList) {
+      if (h.frame > f) continue;
+      if (nearTarget) h.loco.applyToModel(h.model, 1);
+      h.frame = f + 1;
     }
   }
 
@@ -859,6 +1365,8 @@ export class RigmoStage {
       const lines = keys.filter((k): k is Line => k.kind === 'line' && k.actor === spec.id).sort((x, y) => x.frame - y.frame);
       const jumps = keys.filter((k): k is JumpKey => k.kind === 'jump' && k.actor === spec.id).sort((x, y) => x.frame - y.frame);
       const ragdolls = keys.filter((k): k is RagdollKey => k.kind === 'ragdoll' && k.actor === spec.id).sort((x, y) => x.frame - y.frame);
+      const mounts = keys.filter((k): k is MountKey => k.kind === 'mount' && k.actor === spec.id).sort((x, y) => x.frame - y.frame);
+      const dismounts = keys.filter((k): k is DismountKey => k.kind === 'dismount' && k.actor === spec.id).sort((x, y) => x.frame - y.frame);
 
       const sig = JSON.stringify([
         spec,
@@ -866,6 +1374,8 @@ export class RigmoStage {
         poses,
         lines,
         jumps,
+        mounts,
+        dismounts,
         ragdolls.map((r) => [r.id, r.frame, r.impulse, r.includeRevive, r.fatal, r.baked?.durationFrames]),
       ]);
 
@@ -897,10 +1407,14 @@ export class RigmoStage {
           lines,
           jumps,
           ragdolls,
+          mounts,
+          dismounts,
           commands: new Map(),
           gestures: new Map(),
           jumpMap: new Map(),
           ragdollMap: new Map(),
+          mountMap: new Map(),
+          dismountMap: new Map(),
         };
         this.slots.set(spec.id, a);
       }
@@ -912,6 +1426,8 @@ export class RigmoStage {
         a.lines = lines;
         a.jumps = jumps;
         a.ragdolls = ragdolls;
+        a.mounts = mounts;
+        a.dismounts = dismounts;
         a.signature = sig;
         a.commands = new Map();
         let begin = 0;
@@ -922,34 +1438,73 @@ export class RigmoStage {
         a.gestures = new Map(poses.map((p) => [p.frame, p]));
         a.jumpMap = new Map(jumps.map((j) => [j.frame, j]));
         a.ragdollMap = new Map(ragdolls.map((r) => [r.frame, r]));
+        a.mountMap = new Map(mounts.map((m) => [m.frame, m]));
+        a.dismountMap = new Map(dismounts.map((d) => [d.frame, d]));
         a.frame = -1;
+      }
+    }
+
+    // Sinkronisasi Aktor Kuda Panggung (`proj.aiStage.horses`)
+    const horses = proj.aiStage.horses ?? [];
+    for (const [id, hSlot] of this.horseSlots) {
+      if (horses.some((x) => x.id === id)) continue;
+      this.engine.scene.remove(hSlot.model.group);
+      disposeTree(hSlot.model.group);
+      this.engine.scene.remove(hSlot.dust.group);
+      hSlot.dust.dispose();
+      this.horseSlots.delete(id);
+    }
+
+    for (const hSpec of horses) {
+      let h = this.horseSlots.get(hSpec.id);
+      const hMoves = keys.filter((k): k is HorseMoveKey => k.kind === 'horseMove' && k.horse === hSpec.id).sort((x, y) => x.frame - y.frame);
+      const hActions = keys.filter((k): k is HorseActionKey => k.kind === 'horseAction' && k.horse === hSpec.id).sort((x, y) => x.frame - y.frame);
+      const sig = JSON.stringify([hSpec, hMoves, hActions]);
+
+      if (!h) {
+        const model = new HorseModel();
+        model.setCoat(hSpec.coat);
+        model.setTheme(this.engine.settings.theme);
+        this.engine.scene.add(model.group);
+        const loco = new HorseLocomotion(this.engine.terrain);
+        loco.autonomousRoam = false;
+        const mountCtrl = new HorseMountController();
+        const dust = new HorseDustVFX();
+        dust.setTheme(this.engine.settings.theme);
+        this.engine.scene.add(dust.group);
+        h = {
+          id: hSpec.id,
+          spec: hSpec,
+          loco,
+          model,
+          mountCtrl,
+          dust,
+          riderId: null,
+          activeDirectMove: null,
+          frame: -1,
+          signature: '',
+          moves: hMoves,
+          actions: hActions,
+          moveMap: new Map(),
+          actionMap: new Map(),
+        };
+        this.horseSlots.set(hSpec.id, h);
+      }
+
+      if (sig !== h.signature || forceRebuild) {
+        h.spec = hSpec;
+        h.moves = hMoves;
+        h.actions = hActions;
+        h.moveMap = new Map(hMoves.map((m) => [m.frame, m]));
+        h.actionMap = new Map(hActions.map((ac) => [ac.frame, ac]));
+        h.signature = sig;
+        h.frame = -1;
       }
     }
   }
 
-  private playSoundEffect(sound: Sound) {
-    if (this.session.muted) return;
-    try {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!this.audioCtx) this.audioCtx = new Ctx();
-      const ctx = this.audioCtx;
-      if (ctx.state === 'suspended') ctx.resume();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const t0 = ctx.currentTime;
-      const freqMap: Record<Sound, number> = { bell: 880, whistle: 1320, click: 420, tap: 240 };
-      osc.type = sound === 'bell' ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freqMap[sound] ?? 520, t0);
-      gain.gain.setValueAtTime(0.09, t0);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.17);
-    } catch {
-      // Audio belum diizinkan browser
-    }
+  private playSoundEffect(sound: Sound, gain = 0.85) {
+    this.cinemaAudio.triggerCue(sound, gain, this.session.muted);
   }
 
   /* ═══════════════════════ SIKLUS FRAME ENGINE ═══════════════════════ */
@@ -1032,6 +1587,7 @@ export class RigmoStage {
       this.engine.view.group.visible = true;
       this.engine.horseView.group.visible = true;
       for (const s of this.slots.values()) s.view.group.visible = false;
+      for (const h of this.horseSlots.values()) h.model.group.visible = false;
       return;
     }
 
@@ -1041,6 +1597,7 @@ export class RigmoStage {
       this.jointLabStage.setVisible(false);
       this.engine.view.group.visible = false;
       for (const s of this.slots.values()) s.view.group.visible = false;
+      for (const h of this.horseSlots.values()) h.model.group.visible = false;
       this.horseLabStage.setVisible(true);
       this.horseLabStage.update(now);
       return;
@@ -1056,6 +1613,7 @@ export class RigmoStage {
     if (this.session.studioMode === 'jointlab') {
       this.horseLabStage.setVisible(false);
       for (const s of this.slots.values()) s.view.group.visible = false;
+      for (const h of this.horseSlots.values()) h.model.group.visible = false;
       this.jointLabStage.update(now, this.session.showOverlays);
       return;
     }
@@ -1072,12 +1630,29 @@ export class RigmoStage {
       s.view.group.visible = true;
       s.view.setTheme(this.engine.settings.theme);
     }
+    for (const h of this.horseSlots.values()) {
+      h.model.group.visible = true;
+      h.model.setTheme(this.engine.settings.theme);
+      h.dust.setTheme(this.engine.settings.theme);
+    }
     this.advanceAllSlotsToFrame(targetIntFrame);
+
+    let maxHorseSpd = 0;
+    for (const h of this.horseSlots.values()) {
+      if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
+    }
+    this.cinemaAudio.tickPlayback(
+      this.session.playing,
+      this.session.muted,
+      this.session.globalFilmTimeSec,
+      this.session.project.audioMood ?? 'frontier',
+      maxHorseSpd
+    );
 
     if (this.session.playing && targetIntFrame !== this.prevSoundFrame) {
       this.prevSoundFrame = targetIntFrame;
       for (const k of this.session.project.aiStage.keys) {
-        if (k.kind === 'sound' && k.frame === targetIntFrame) this.playSoundEffect(k.sound);
+        if (k.kind === 'sound' && k.frame === targetIntFrame) this.playSoundEffect(k.sound, k.gain);
       }
     }
   }
@@ -1085,8 +1660,18 @@ export class RigmoStage {
   afterPose() {
     if (this.session.studioMode !== 'animate') return;
     for (const s of this.slots.values()) {
-      s.view.apply(s.loco, s.rig, 'idle');
+      const boundH = this.findBoundHorseForActor(s.id);
+      if (boundH && boundH.mountCtrl.isActive) {
+        s.view.applyWorldPose(boundH.mountCtrl.curRiderPose, s.rig, 'idle');
+      } else if (s.actions.state !== 'grounded') {
+        s.view.applyWorldPose(s.actions.curWorldPose, s.rig, 'idle');
+      } else {
+        s.view.apply(s.loco, s.rig, 'idle');
+      }
       s.wardrobe?.update(s.rig);
+    }
+    for (const h of this.horseSlots.values()) {
+      h.loco.applyToModel(h.model, 1);
     }
   }
 
@@ -1223,10 +1808,11 @@ export class RigmoStage {
             targetMode === 'target'
               ? pose.aimMode === 'point'
                 ? ([...pose.rawTarget] as V3)
-                : ([...this.session.selectedCamera.target] as V3)
+                : ([...pose.targetOffset] as V3)
               : pose.aimMode === 'followActor'
-                ? ([...this.session.selectedCamera.followOffset] as V3)
+                ? ([...pose.followOffset] as V3)
                 : ([...pose.rawEye] as V3);
+          const actorSample = pose.actorId ? this.locateActor(pose.actorId, this.session.exactFrame) : null;
 
           const axisDir =
             hit.axis === 'x'
@@ -1255,6 +1841,8 @@ export class RigmoStage {
             startPlanePt,
             freePlane,
             startValue,
+            followLocal: pose.aimMode === 'followActor' && pose.followLocal,
+            actorHeadingRad: actorSample?.headingRad ?? 0,
           };
           domEl.setPointerCapture(e.pointerId);
           return true;
@@ -1282,6 +1870,19 @@ export class RigmoStage {
     if (this.lockedViewDrag !== 'none') {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
+
+      // Pada mode Follow Object / Track To, drag langsung mengatur Rotation Offset (Yaw/Pitch) tanpa memutus tracking!
+      if (pose.aimMode === 'followActor' || pose.aimMode === 'lookActor') {
+        const nextYaw = Math.max(-75, Math.min(75, +(pose.aimYawOffset - dx * 0.25).toFixed(2)));
+        const nextPitch = Math.max(-45, Math.min(45, +(pose.aimPitchOffset - dy * 0.22).toFixed(2)));
+        this.session.updateCameraTransform(activeCam.id, {
+          aimYawOffset: nextYaw,
+          aimPitchOffset: nextPitch,
+        });
+        this.camManager.invalidatePaths();
+        return true;
+      }
+
       const eye = new THREE.Vector3(...pose.rawEye);
       const tgt = new THREE.Vector3(...pose.rawTarget);
 
@@ -1319,16 +1920,26 @@ export class RigmoStage {
         delta.copy(gd.axisDir).multiplyScalar(curScalar - gd.startScalar);
       }
 
+      let dxLocal = delta.x;
+      let dzLocal = delta.z;
+      if (gd.targetMode === 'eye' && gd.followLocal) {
+        const c = Math.cos(gd.actorHeadingRad);
+        const s = Math.sin(gd.actorHeadingRad);
+        dxLocal = delta.x * c - delta.z * s;
+        dzLocal = delta.x * s + delta.z * c;
+      }
+
       const nextVal: V3 = [
-        +(gd.startValue[0] + delta.x).toFixed(2),
+        +(gd.startValue[0] + dxLocal).toFixed(2),
         +(gd.startValue[1] + delta.y).toFixed(2),
-        +(gd.startValue[2] + delta.z).toFixed(2),
+        +(gd.startValue[2] + dzLocal).toFixed(2),
       ];
       const cam = this.session.cameras.find((c) => c.id === gd.cameraId);
       if (cam) {
+        const curPose = this.session.evalCameraAtCurrentFrame(cam.id);
         if (gd.targetMode === 'target') {
           this.session.updateCameraTransform(cam.id, { target: nextVal });
-        } else if (cam.aimMode === 'followActor') {
+        } else if (curPose.aimMode === 'followActor') {
           this.session.updateCameraTransform(cam.id, { followOffset: nextVal });
         } else {
           this.session.updateCameraTransform(cam.id, { eye: nextVal });
@@ -1366,6 +1977,18 @@ export class RigmoStage {
     if (this.session.viewMode === 'viewfinder' && this.session.lockCameraToView) {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
+      if (pose.aimMode === 'followActor') {
+        const factor = Math.max(0.75, Math.min(1.25, 1 + delta * 0.001));
+        const [ox, oy, oz] = pose.followOffset;
+        const len = Math.max(0.01, Math.hypot(ox, oy, oz));
+        const nextLen = Math.max(1.2, Math.min(40, len * factor));
+        const sc = nextLen / len;
+        this.session.updateCameraTransform(activeCam.id, {
+          followOffset: [+(ox * sc).toFixed(2), +(oy * sc).toFixed(2), +(oz * sc).toFixed(2)],
+        });
+        this.camManager.invalidatePaths();
+        return true;
+      }
       const eye = new THREE.Vector3(...pose.rawEye);
       const tgt = new THREE.Vector3(...pose.rawTarget);
       const fwd = tgt.clone().sub(eye).normalize();

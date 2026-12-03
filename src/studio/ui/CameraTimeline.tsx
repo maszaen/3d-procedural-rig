@@ -131,14 +131,18 @@ export function CameraTimeline({
   const [showAllCameras, setShowAllCameras] = useState(false);
   const [expandedCams, setExpandedCams] = useState<Record<string, boolean>>({});
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState>(null);
+  const [openTlMenu, setOpenTlMenu] = useState<'editor' | 'view' | 'key' | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!ctxMenu) return;
-    const close = () => setCtxMenu(null);
+    if (!ctxMenu && !openTlMenu) return;
+    const close = () => {
+      setCtxMenu(null);
+      setOpenTlMenu(null);
+    };
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
-  }, [ctxMenu]);
+  }, [ctxMenu, openTlMenu]);
 
   const proj = session.project;
   const duration = proj.duration;
@@ -238,92 +242,178 @@ export function CameraTimeline({
       }}
       className="relative flex shrink-0 flex-col bg-[#1D1D1D] text-[#E6E6E6] select-none"
     >
-      {/* ═══════════════════════ 1. EDITOR HEADER BAR (`#2D2D2D`) ═══════════════════════ */}
+      {/* ═══════════════════════ 1. BLENDER TIMELINE HEADER BAR (`#2D2D2D`) ═══════════════════════ */}
       <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2">
-        {/* Kiri: Switcher Dope Sheet <-> Graph Editor + Filter + Aksi Cepat */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center overflow-hidden rounded-[3px] bg-[#1A1A1A] gap-[1px]">
+        {/* Kiri: Editor Switcher Dropdown + View & Key Dropdowns (Autentik Blender) */}
+        <div onPointerDown={(e) => e.stopPropagation()} className="flex items-center gap-1">
+          {/* Editor Mode Dropdown */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setEditorMode('dopesheet')}
-              className={`flex h-[20px] cursor-pointer items-center gap-1.5 px-2 text-[11px] ${
-                editorMode === 'dopesheet'
-                  ? 'bg-[#4772B3] font-medium text-white'
-                  : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4D4D4D]'
+              onClick={() => setOpenTlMenu(openTlMenu === 'editor' ? null : 'editor')}
+              className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
+                openTlMenu === 'editor'
+                  ? 'bg-[#4772B3] text-white'
+                  : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
               }`}
             >
-              <IconDopeSheet width={12} height={12} />
-              <span>Dope Sheet</span>
+              {editorMode === 'dopesheet' ? <IconDopeSheet width={12} height={12} /> : <IconCurve width={12} height={12} />}
+              <span>{editorMode === 'dopesheet' ? 'Dope Sheet' : 'Graph Editor'}</span>
+              <span className="text-[9px] opacity-75">▾</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setEditorMode('graph')}
-              className={`flex h-[20px] cursor-pointer items-center gap-1.5 px-2 text-[11px] ${
-                editorMode === 'graph'
-                  ? 'bg-[#4772B3] font-medium text-white'
-                  : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4D4D4D]'
-              }`}
-            >
-              <IconCurve width={12} height={12} />
-              <span>Graph Editor</span>
-            </button>
+            {openTlMenu === 'editor' && (
+              <div className="absolute left-0 top-[24px] z-50 w-[160px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorMode('dopesheet');
+                    setOpenTlMenu(null);
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  <span>Dope Sheet</span>
+                  {editorMode === 'dopesheet' && <span className="text-[10px]">✓</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorMode('graph');
+                    setOpenTlMenu(null);
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  <span>Graph Editor</span>
+                  {editorMode === 'graph' && <span className="text-[10px]">✓</span>}
+                </button>
+              </div>
+            )}
           </div>
 
-          {editorMode === 'dopesheet' && (
+          {/* View Dropdown */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setShowAllCameras((v) => !v)}
-              title="Toggle showing only Active/Selected Camera vs All Cameras in Scene"
+              onClick={() => setOpenTlMenu(openTlMenu === 'view' ? null : 'view')}
               className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                showAllCameras
+                openTlMenu === 'view'
                   ? 'bg-[#4772B3] text-white'
-                  : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4D4D4D]'
+                  : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
               }`}
             >
-              {showAllCameras ? `All Cameras (${session.cameras.length})` : 'Focused Camera'}
+              View
             </button>
-          )}
+            {openTlMenu === 'view' && (
+              <div className="absolute left-0 top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                {editorMode === 'dopesheet' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAllCameras((v) => !v);
+                      setOpenTlMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                  >
+                    <span>{showAllCameras ? '✓ ' : ''}Show All Cameras ({session.cameras.length})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1);
+                    setOpenTlMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  Frame Full Scene (Fit)
+                </button>
+                {session.file.projects.length > 1 && (
+                  <>
+                    <div className="my-1 h-[1px] bg-[#383838]" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        session.setAutoAdvanceScenes(!session.autoAdvanceScenes);
+                        setOpenTlMenu(null);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                    >
+                      <span>{session.autoAdvanceScenes ? '✓ ' : ''}Auto-Advance Scenes</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
-          <div className="mx-0.5 h-3.5 w-[1px] bg-[#3E3E3E]" />
-
-          <button
-            type="button"
-            onClick={() => session.insertFullKeyframeOnSelected()}
-            title="Insert Keyframe on Selected Camera (Shortcut: I)"
-            className="h-[20px] cursor-pointer rounded-[3px] bg-[#424242] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#545454]"
-          >
-            + Key (I)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => session.ensureShotStartEndKeys(selectedCam.id)}
-            title="Create Start & End Keyframes for Current Shot Range"
-            className="h-[20px] cursor-pointer rounded-[3px] bg-[#424242] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#545454]"
-          >
-            Start→End Keys
-          </button>
-
-          <button
-            type="button"
-            onClick={() => session.splitShotAtPlayhead(true)}
-            title="Split Shot at Playhead & Spawn New Camera Angle"
-            className="flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] bg-[#424242] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#545454]"
-          >
-            <IconScissors width={11} height={11} />
-            <span>Split Shot</span>
-          </button>
-
-          {session.selectedItem && (
+          {/* Key Dropdown */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => session.deleteSelectedTimelineItem()}
-              title="Delete Selected Keyframe / Cut (Delete)"
-              className="flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] bg-[#424242] px-2 text-[11px] text-[#CCCCCC] hover:bg-[#545454] hover:text-white"
+              onClick={() => setOpenTlMenu(openTlMenu === 'key' ? null : 'key')}
+              className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
+                openTlMenu === 'key'
+                  ? 'bg-[#4772B3] text-white'
+                  : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
+              }`}
             >
-              <IconTrash width={11} height={11} />
+              Key
             </button>
-          )}
+            {openTlMenu === 'key' && (
+              <div className="absolute left-0 top-[24px] z-50 w-[220px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.insertFullKeyframeOnSelected();
+                    setOpenTlMenu(null);
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  <span>Insert Keyframe</span>
+                  <span className="font-mono text-[10px] text-[#9E9E9E]">I</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.ensureShotStartEndKeys(selectedCam.id);
+                    setOpenTlMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  Create Shot Start→End Keys
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.splitShotAtPlayhead(true);
+                    setOpenTlMenu(null);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  <IconScissors width={11} height={11} />
+                  <span>Split Shot + New Camera</span>
+                </button>
+                {session.selectedItem && (
+                  <>
+                    <div className="my-1 h-[1px] bg-[#383838]" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        session.deleteSelectedTimelineItem();
+                        setOpenTlMenu(null);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                    >
+                      <span className="flex items-center gap-2">
+                        <IconTrash width={11} height={11} />
+                        <span>Delete Selected</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-[#9E9E9E]">Del</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Tengah: Transport Controls + Auto-Keying */}
@@ -387,8 +477,8 @@ export function CameraTimeline({
           </div>
         </div>
 
-        {/* Kanan: Timecode + Frame Range + Zoom */}
-        <div className="flex items-center gap-2">
+        {/* Kanan: Timecode + Mute + Zoom */}
+        <div className="flex items-center gap-1.5">
           <div className="flex h-[20px] items-center gap-1.5 rounded-[3px] bg-[#212121] px-2 font-mono text-[11px] tabular-nums text-[#EAEAEA]">
             <span>{formatTimecode(session.frame)}</span>
             <span className="text-[#606060]">|</span>
@@ -399,21 +489,13 @@ export function CameraTimeline({
           <button
             type="button"
             onClick={() => session.toggleMute()}
-            title={session.muted ? 'Unmute SFX' : 'Mute SFX'}
+            title={session.muted ? 'Unmute Audio' : 'Mute Audio'}
             className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center rounded-[3px] bg-[#424242] text-[#CCCCCC] hover:bg-[#545454] hover:text-white"
           >
             <IconSound width={12} height={12} muted={session.muted} />
           </button>
 
-          <div className="flex items-center gap-1 text-[11px] text-[#9E9E9E]">
-            <button
-              type="button"
-              onClick={() => setZoom(1)}
-              title="Fit Full Scene Duration"
-              className="h-[20px] cursor-pointer rounded-[3px] bg-[#3D3D3D] px-1.5 font-mono text-[10px] text-[#CCCCCC] hover:bg-[#4F4F4F]"
-            >
-              Fit
-            </button>
+          <div className="flex items-center gap-1 text-[10.5px] text-[#9E9E9E]">
             <input
               type="range"
               min={1}
@@ -421,9 +503,9 @@ export function CameraTimeline({
               step={0.5}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="h-1 w-[60px] cursor-pointer accent-[#4772B3]"
+              className="h-1 w-[56px] cursor-pointer accent-[#4772B3]"
             />
-            <span className="w-6 font-mono text-[10px]">{zoom}×</span>
+            <span className="w-5 font-mono text-[10px]">{zoom}×</span>
           </div>
         </div>
       </div>
