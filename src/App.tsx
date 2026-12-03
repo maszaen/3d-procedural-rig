@@ -1473,20 +1473,20 @@ export function App() {
                         <span className="h-3.5 w-[1px] bg-[#3A3A3A]" />
 
                         {playtestHud.actorMode === 'human' ? (
-                          playtestHud.rideState === 'mounted' ? (
+                          playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
                             <div className="flex items-center gap-2 font-mono text-[10.5px]">
                               <button
                                 type="button"
                                 onClick={() => studio.engine.interactMountOrDismount()}
                                 className="cursor-pointer rounded bg-[#B45309] px-2 py-0.5 font-semibold text-white hover:bg-[#D97706]"
                               >
-                                [E] Turun
+                                {playtestHud.rideState === 'dismount_braking' ? 'Mengerem Turun...' : '[E] Turun'}
                               </button>
                               <span className="font-semibold text-[#6EE7B7]">
                                 {playtestHud.horseGait.toUpperCase()}
                               </span>
                               <div
-                                title="Shift Progress: Tahan untuk tahan pace, klik terus naik Trot -> Canter -> Gallop"
+                                title="Shift Progress: Klik kecil -> Trot/Jog terkunci sampai lepas WASD; klik terus -> Canter/Gallop"
                                 className="relative h-2 w-24 overflow-hidden rounded-full bg-[#2A2A2E]"
                               >
                                 <div
@@ -1509,16 +1509,18 @@ export function App() {
                                 {Math.round(playtestHud.horsePaceProgress * 100)}%
                               </span>
                               <span className="text-[#D4D4D8]">
-                                [Shift] Klik/Tahan · [Ctrl] Rem · [Space] Jump/Rear
+                                [Shift] Jog/Pacu · [Ctrl] Rem/Skid · [Space] Jump/Rear
                               </span>
                             </div>
-                          ) : playtestHud.rideState === 'approaching' ? (
+                          ) : playtestHud.rideState === 'approaching' || playtestHud.rideState === 'running_mount' ? (
                             <button
                               type="button"
                               onClick={() => studio.engine.interactMountOrDismount()}
                               className="cursor-pointer rounded bg-[#D97706] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white hover:bg-[#F59E0B]"
                             >
-                              Menghampiri Kuda... ({playtestHud.horseDist.toFixed(1)}m · [E] Batal)
+                              {playtestHud.rideState === 'running_mount'
+                                ? `Berlari Naik Kuda... (${playtestHud.horseDist.toFixed(1)}m)`
+                                : `Menghampiri Kuda... (${playtestHud.horseDist.toFixed(1)}m · [E] Batal)`}
                             </button>
                           ) : playtestHud.canMount ? (
                             <button

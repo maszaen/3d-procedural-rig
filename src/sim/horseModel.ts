@@ -2038,6 +2038,97 @@ export class HorseModel {
   }
 
   /**
+   * Menerapkan pose Ragdoll 3D Kuda penuh (badan bebas berguling 3D, leher/kepala mengayun, & 4 kaki bebas terpelanting!)
+   */
+  applyRagdollWorldPose(params: {
+    bodyPos: THREE.Vector3;
+    bodyQuat: THREE.Quaternion;
+    groundY: number;
+    neckDirWorld: THREE.Vector3;
+    headDirWorld: THREE.Vector3;
+    midsWorld: ReadonlyArray<THREE.Vector3>;
+    hoovesWorld: ReadonlyArray<THREE.Vector3>;
+  }) {
+    this.applySpineBendDeformation(0);
+    this.group.position.set(params.bodyPos.x, params.groundY, params.bodyPos.z);
+    this.group.rotation.set(0, 0, 0);
+    this.bodyGroup.position.set(0, params.bodyPos.y - params.groundY, 0);
+    this.bodyGroup.quaternion.copy(params.bodyQuat);
+
+    // Arahkan leher & kepala mengikuti vektor partikel fisika lokal terhadap badan kuda
+    const invBodyQ = params.bodyQuat.clone().invert();
+    const neckLoc = params.neckDirWorld.clone().applyQuaternion(invBodyQ).normalize();
+    const neckPitch = THREE.MathUtils.clamp(Math.atan2(neckLoc.z, Math.max(0.12, neckLoc.y)), -0.35, 1.35);
+    const neckYaw = THREE.MathUtils.clamp(Math.atan2(neckLoc.x, Math.max(0.15, Math.hypot(neckLoc.y, neckLoc.z))), -0.85, 0.85);
+    this.neckGroup.rotation.set(neckPitch, neckYaw, 0, 'YXZ');
+
+    const headLoc = params.headDirWorld.clone().applyQuaternion(invBodyQ).normalize();
+    const headPitch = THREE.MathUtils.clamp(Math.atan2(-headLoc.y, Math.max(0.15, headLoc.z)) - neckPitch * 0.55, -0.5, 1.1);
+    const headYaw = THREE.MathUtils.clamp(Math.atan2(headLoc.x, Math.max(0.15, headLoc.z)) - neckYaw * 0.6, -0.7, 0.7);
+    this.headGroup.rotation.set(headPitch, headYaw, 0, 'YXZ');
+    this.tailGroup.rotation.set(0.35, 0, 0, 'YXZ');
+    this.stirrupLeftGroup.rotation.x = 0.25;
+    this.stirrupRightGroup.rotation.x = 0.25;
+
+    this.group.updateMatrixWorld(true);
+    const invGroup = this.reinInvRoot.copy(this.group.matrixWorld).invert();
+
+    for (let i = 0; i < 4; i++) {
+      const isFront = i < 2;
+      const side = i % 2 === 0 ? 1 : -1;
+      const localTop = new THREE.Vector3(
+        side * (isFront ? HORSE_DIM.frontShoulderX : HORSE_DIM.hindHipX),
+        (isFront ? HORSE_DIM.frontShoulderY : HORSE_DIM.hindHipY) - HORSE_DIM.barrelCenterY,
+        isFront ? HORSE_DIM.frontShoulderZ : HORSE_DIM.hindHipZ
+      )
+        .applyQuaternion(this.bodyGroup.quaternion)
+        .add(this.bodyGroup.position);
+
+      const midRaw = params.midsWorld[i].clone().applyMatrix4(invGroup);
+      const hoofRaw = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
+      const upLen = isFront ? HORSE_DIM.frontUpperLen : HORSE_DIM.hindUpperLen;
+      const loLen = isFront ? HORSE_DIM.frontLowerLen : HORSE_DIM.hindLowerLen;
+
+      // Pertahankan panjang tulang kaki eksak sambil mengikuti arah bebas partikel ragdoll!
+      const d1 = midRaw.sub(localTop);
+      if (d1.lengthSq() < 1e-6) d1.set(0, -1, 0);
+      else d1.normalize();
+      const midLocal = localTop.clone().addScaledVector(d1, upLen);
+
+      const d2 = hoofRaw.sub(midLocal);
+      if (d2.lengthSq() < 1e-6) d2.set(0, -1, 0);
+      else d2.normalize();
+      const fetLocal = midLocal.clone().addScaledVector(d2, loLen);
+      const hoofLocal = fetLocal.clone().addScaledVector(d2, isFront ? HORSE_DIM.frontHoofH : HORSE_DIM.hindHoofH);
+
+      this.computedJoints.top[i].copy(localTop);
+      this.computedJoints.mid[i].copy(midLocal);
+      this.computedJoints.fetlock[i].copy(fetLocal);
+      this.computedJoints.hoof[i].copy(hoofLocal);
+
+      const R = HORSE_DIM.stickRodR;
+      this.setSegment(this.legUpperRod[i], localTop, midLocal, R * 1.08);
+      this.setSegment(this.legLowerRod[i], midLocal, fetLocal, R * 0.96);
+      this.jointTop[i].position.copy(localTop);
+      this.jointMid[i].position.copy(midLocal);
+      this.jointFetlock[i].position.copy(fetLocal);
+
+      this.setSegment(this.legCoatUpper[i], localTop, midLocal, 0.064, 0.072, 0.02);
+      this.setSegment(this.legCoatUpperOut[i], localTop, midLocal, 0.064, 0.072, 0.024);
+      this.setSegment(this.legCoatLower[i], midLocal, fetLocal, 0.046, 0.050, 0.02);
+      this.setSegment(this.legCoatLowerOut[i], midLocal, fetLocal, 0.046, 0.050, 0.024);
+
+      this.hooves[i].position.copy(hoofLocal);
+      this.hooves[i].rotation.set(0, 0, 0);
+    }
+
+    this.contactShadow.position.set(0, 0.008, 0);
+    this.contactShadow.scale.set(0.75, 1, 0.92);
+    this.shadowMat.opacity = 0.28;
+    this.updateDynamicReins();
+  }
+
+  /**
    * Mengembalikan titik jangkar dunia (`World Space`) untuk pengendara manusia (Rider IK):
    * dudukan pelana (`seat`), pijakan sanggurdi kiri & kanan (`stirrupL`, `stirrupR`),
    * pegangan kendali di atas tanduk pelana (`reinsGrip`), dan orientasi badan kuda (`bodyQuatWorld`).
@@ -2047,28 +2138,37 @@ export class HorseModel {
   private colPtTmp = new THREE.Vector3();
 
   /**
-   * Mendorong titik sendi/badan manusia (`worldPt`) agar 100% berada DI LUAR volume 3D perut/pelana/bokong
-   * (`bodyGroup`) maupun leher kuda (`neckGroup`) — menjamin 0.0mm tembus mesh saat Mount, Dismount, Lompat, & Rear!
+   * Mendorong titik sendi/badan manusia (`worldPt`) agar 100% berada DI LUAR volume 3D perut/pelana/tas-pelana/bokong
+   * (`bodyGroup`) maupun leher & surai kuda (`neckGroup`) — menjamin 0.0mm tembus mesh saat Mount, Dismount, Lompat, & Rear!
+   * Mengembalikan `true` bila titik sempat menyentuh/masuk volume kuda dan didorong keluar.
    */
-  pushPointOutsideHorseBody(worldPt: THREE.Vector3, radiusMeters: number, preferSide = 1) {
+  pushPointOutsideHorseBody(worldPt: THREE.Vector3, radiusMeters: number, preferSide = 1): boolean {
+    let pushed = false;
     this.invBodyTmp.copy(this.bodyGroup.matrixWorld).invert();
     const p = this.colPtTmp.copy(worldPt).applyMatrix4(this.invBodyTmp);
     const rxPad = radiusMeters / HORSE_DIM.bodyScaleX;
     const ryPad = radiusMeters / HORSE_DIM.bodyScaleY;
     const rzPad = radiusMeters / HORSE_DIM.bodyScaleZ;
 
-    if (p.z > -0.48 - rzPad && p.z < 0.48 + rzPad) {
+    if (p.z > -0.50 - rzPad && p.z < 0.49 + rzPad) {
       const endTaper =
-        THREE.MathUtils.smoothstep(p.z, -0.52, -0.34) *
+        THREE.MathUtils.smoothstep(p.z, -0.54, -0.34) *
         (1 - THREE.MathUtils.smoothstep(p.z, 0.34, 0.52));
-      const effTaper = 0.38 + 0.62 * endTaper;
+      const effTaper = 0.42 + 0.58 * endTaper;
       const saddleZone =
-        THREE.MathUtils.smoothstep(p.z, -0.26, -0.16) *
-        (1 - THREE.MathUtils.smoothstep(p.z, 0.10, 0.22));
-      const sideR = THREE.MathUtils.lerp(0.218, 0.234, saddleZone) * effTaper + rxPad;
-      const topR = THREE.MathUtils.lerp(0.240, 0.258, saddleZone) * effTaper + ryPad;
-      const botR = 0.236 * effTaper + ryPad;
-      const cy = 0.042;
+        THREE.MathUtils.smoothstep(p.z, -0.32, -0.18) *
+        (1 - THREE.MathUtils.smoothstep(p.z, 0.12, 0.26));
+      const bagZone =
+        THREE.MathUtils.smoothstep(p.z, -0.35, -0.24) *
+        (1 - THREE.MathUtils.smoothstep(p.z, -0.14, -0.06));
+      // Lebar mencakup barrel + kain pelana + tas pelana (saddlebag) agar lutut & betis tidak pernah menembus sisi kuda!
+      const sideR = (THREE.MathUtils.lerp(0.228, 0.252, saddleZone) + bagZone * 0.032) * effTaper + rxPad;
+      const croupZone =
+        THREE.MathUtils.smoothstep(p.z, -0.44, -0.32) *
+        (1 - THREE.MathUtils.smoothstep(p.z, -0.16, -0.06));
+      const topR = (THREE.MathUtils.lerp(0.248, 0.272, saddleZone) + croupZone * 0.028) * effTaper + ryPad;
+      const botR = 0.244 * effTaper + ryPad;
+      const cy = 0.044;
       const dy = p.y - cy;
       const ry = dy >= 0 ? topR : botR;
 
@@ -2085,29 +2185,33 @@ export class HorseModel {
           p.y = cy + ny * invR * ry;
         }
         worldPt.copy(p).applyMatrix4(this.bodyGroup.matrixWorld);
+        pushed = true;
       }
     }
 
-    // Tolak juga terhadap silinder berotot leher kuda (terutama saat kuda berdiri Ferrari Rear / melompat +29°!)
+    // Tolak juga terhadap silinder berotot leher + surai kuda (mane menjuntai ke -Z lokal leher)
     this.invNeckTmp.copy(this.neckGroup.matrixWorld).invert();
     p.copy(worldPt).applyMatrix4(this.invNeckTmp);
-    if (p.y > -0.04 && p.y < HORSE_DIM.neckLen * 1.14) {
-      const rxN = 0.132 + rxPad;
-      const rzN = 0.162 + rzPad;
+    if (p.y > -0.08 && p.y < HORSE_DIM.neckLen * 1.18) {
+      const rxN = 0.150 + rxPad;
+      const rzN = 0.205 + rzPad;
+      const czN = -0.035;
       const nx = p.x / rxN;
-      const nz = (p.z - 0.01) / rzN;
+      const nz = (p.z - czN) / rzN;
       const r2 = nx * nx + nz * nz;
       if (r2 < 1.0) {
         if (r2 < 1e-5) {
-          p.z = 0.01 - rzN;
+          p.z = czN - rzN;
         } else {
           const invR = 1 / Math.sqrt(r2);
           p.x = nx * invR * rxN;
-          p.z = 0.01 + nz * invR * rzN;
+          p.z = czN + nz * invR * rzN;
         }
         worldPt.copy(p).applyMatrix4(this.neckGroup.matrixWorld);
+        pushed = true;
       }
     }
+    return pushed;
   }
 
   getRiderWorldAnchors(out: {

@@ -33,12 +33,13 @@ import { ActionMachine, type ActionState, type LandingVariant } from './actionMa
 import type { ActionConfig } from './actionConfig';
 import type { DynamicCollider } from './ragdoll';
 import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
-import { blendWorldPoses, createWorldPose, writeWorldPoseToRig } from './worldPose';
+import { blendWorldPoses, copyWorldPose, createWorldPose, writeWorldPoseToRig } from './worldPose';
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
 import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
 import { HorseMountController, type RideState } from './horseRider';
+import { HorseDustVFX } from './horseDust';
 
 export type PlaytestActorMode = 'human' | 'horse';
 
@@ -217,6 +218,7 @@ export class Engine {
   view: StickmanView;
   horseLoco: HorseLocomotion;
   horseView: HorseModel;
+  horseDust = new HorseDustVFX();
   mountCtrl = new HorseMountController();
   world: World;
   arenaNpcs: ArenaNpcManager | null = null;
@@ -276,8 +278,9 @@ export class Engine {
   private keyDownPerf = new Map<string, number>();
   /** Sistem Progress Pace Dinamis `Shift` (`0.00..1.00`):
    *   • `0..14%` Walk · `15..42%` Trot/Jog · `43..72%` Canter/Lope · `73..100%` Gallop
-   *   • Klik `Shift` menaikkan progress dinamis; tahan `Shift` menyimpan progress saat itu; lepas `Shift` melambat realistis! */
+   *   • Klik `Shift` menaikkan progress dinamis & mengunci lantai Trot/Jog (`horseJogLatched`) sampai user melepas `WASD` (atau `Ctrl`)! */
   horsePaceProgress = 0;
+  private horseJogLatched = false;
   private horseShiftReleasedSec = 0;
   private horseCtrlHeldSec = 0;
   inputLogEnabled = false;
@@ -339,6 +342,7 @@ export class Engine {
     this.horseView = new HorseModel();
     this.horseView.setTack({ ...DEFAULT_HORSE_TACK, saddlebag: true, lantern: true, bedroll: true });
     this.scene.add(this.horseView.group);
+    this.scene.add(this.horseDust.group);
     this.placeHorseBesidePlayer(sp0.x, sp0.z, sp0Rad, 0);
     this.horseLoco.applyToModel(this.horseView, 1);
     if (this.settings.map === 'arena') {
@@ -601,6 +605,7 @@ export class Engine {
     this.world.setTheme(this.scene, this.renderer, theme);
     this.view.setTheme(theme);
     this.horseView.setTheme(theme);
+    this.horseDust.setTheme(theme);
     this.arenaNpcs?.setTheme(theme);
   }
 
@@ -825,16 +830,32 @@ export class Engine {
    */
   interactMountOrDismount(): boolean {
     if (this.settings.playtestMode !== 'human') return false;
-    if (this.mountCtrl.state === 'mounted') {
-      return this.mountCtrl.tryDismount(this.horseLoco, this.terrain);
+    if (this.mountCtrl.state === 'mounted' || this.mountCtrl.state === 'dismount_braking') {
+      const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
+      const isBraking = this.keys.has('ctrl') || this.horseLoco.isSlidingStopActive;
+      const ok = this.mountCtrl.tryDismount(this.horseLoco, this.terrain, anyWasd, isBraking);
+      if (ok && this.mountCtrl.state === 'dismount_braking') {
+        this.horsePaceProgress = 0;
+        this.horseJogLatched = false;
+      }
+      return ok;
+    }
+    if (this.mountCtrl.state === 'running_mount') {
+      // Spam klik [E] saat berlari naik kuda memperkuat perintah (TIDAK membatalkan!)
+      return true;
     }
     if (this.mountCtrl.state === 'approaching') {
+      const playerRunning = this.keys.has('shift') || this.loco.speed >= 2.55;
+      if (playerRunning) {
+        return this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView, true);
+      }
       this.mountCtrl.cancelApproach(this.horseLoco);
       this.loco.stopCommand();
       return true;
     }
     if (this.mountCtrl.state === 'unmounted') {
-      const ok = this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView);
+      const playerRunning = this.keys.has('shift') || this.loco.speed >= 2.55;
+      const ok = this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView, playerRunning);
       if (ok && this.mountCtrl.isActive && this.cam.follow && this.settings.cameraPreset === 'tps' && this.cam.dist < 3.6) {
         this.cam.dist = 3.75;
         this.settings.distance = 3.75;
@@ -1234,10 +1255,13 @@ export class Engine {
       if (e.key === 'Shift') {
         this.keys.add('shift');
         if (!e.repeat && !this.timeline?.drivesActor()) {
-          if (this.isDrivingHorse()) {
-            // Sistem Progress `Shift` Dinamis: tiap klik menaikkan threshold (`22%` Trot -> `44%` Canter -> `66%` -> `88%`/`100%` Gallop),
-            // dan selama `Shift` ditahan progressnya disimpan sampai dilepas!
+          if (this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked) {
+            // Sistem Progress `Shift` Dinamis + Latch Trot/Jog:
+            //  • Klik Shift kecil pertama -> masuk `22%` (Trot/Jog) dan DIKUNCI di Trot/Jog sampai user melepas WASD (atau Ctrl)!
+            //  • Klik Shift terus -> naik `44%` -> `66%` (Canter) -> `88%`/`100%` (Gallop); tahan Shift menyimpan progressnya!
             this.horseShiftReleasedSec = 0;
+            this.horseJogLatched = true;
+            this.horseLoco.cancelSlidingStop();
             this.horsePaceProgress =
               this.horsePaceProgress < 0.16 ? 0.22 : Math.min(1.0, this.horsePaceProgress + 0.22);
           }
@@ -1247,7 +1271,15 @@ export class Engine {
         }
       }
       if (e.key === 'Control') {
-        if (!e.repeat) this.horseCtrlHeldSec = 0;
+        if (!e.repeat) {
+          this.horseCtrlHeldSec = 0;
+          if (this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked && this.horseLoco.speed >= 4.0) {
+            // Klik `Ctrl` saat kuda sedang kencang (>= 4.0 m/s) -> langsung picu Western Sliding Stop (nyeret kaki belakang + debu)!
+            this.horseLoco.triggerSlidingStop();
+            this.horsePaceProgress = 0;
+            this.horseJogLatched = false;
+          }
+        }
         this.keys.add('ctrl');
       }
 
@@ -1270,6 +1302,11 @@ export class Engine {
         if (k === 'g') {
           e.preventDefault();
           this.set({ horseAutoRoam: !this.settings.horseAutoRoam });
+          return;
+        }
+        if (k === 'k') {
+          e.preventDefault();
+          this.horseLoco.triggerRagdoll();
           return;
         }
       }
@@ -1309,9 +1346,12 @@ export class Engine {
 
       if (e.key === 'Shift') this.keys.delete('shift');
       if (e.key === 'Control') {
-        if (this.keys.has('ctrl') && this.isDrivingHorse() && this.horseCtrlHeldSec < 0.24 && this.horsePaceProgress > 0) {
-          // Tap singkat `Ctrl` -> turunkan progress kecepatan ~1 tahap (`Gallop -> Canter -> Trot -> Walk`)!
+        if (this.keys.has('ctrl') && this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked && this.horseCtrlHeldSec < 0.24 && this.horsePaceProgress > 0) {
+          // Tap singkat `Ctrl` saat kecepatan pelan/sedang -> turunkan progress kecepatan ~1 tahap (bila turun ke Walk, lepas latch Jog!)
           this.horsePaceProgress = Math.max(0, this.horsePaceProgress - 0.24);
+          if (this.horsePaceProgress < 0.15) {
+            this.horseJogLatched = false;
+          }
         }
         this.keys.delete('ctrl');
       }
@@ -1551,45 +1591,60 @@ export class Engine {
   private applyManual(frameDt = 1 / 60) {
     this.loco.frontRefYaw = this.cam.sYaw;
     const drivingHorse = this.isDrivingHorse();
-    const mountTransition = this.mountCtrl.state === 'mounting' || this.mountCtrl.state === 'dismounting';
+    const lockedRideFlow = this.mountCtrl.isHorseControlLocked || (drivingHorse && this.horseLoco.isRagdolling);
 
-    if (mountTransition) {
+    if (lockedRideFlow) {
+      // Saat `dismount_braking` (tunggu berhenti otomatis lalu turun), `mounting` (termasuk Running Mount yang terus jalan!),
+      // `dismounting`, atau `bail_dismount`: kunci input pemain agar kuda tidak bisa dikendalikan manual!
       this.manualMove = false;
       this.loco.stopCommand();
       this.horseLoco.setReinControl(false, 0);
-      this.horseLoco.stopCommand();
+      if (!this.mountCtrl.isRunningMountClimbing && this.mountCtrl.state !== 'dismount_braking') {
+        this.horseLoco.stopCommand();
+      }
       return;
     }
 
     const baseSp = this.settings.speed;
     const sp = this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
 
-    // Skema Progress `Shift` Dinamis (`horsePaceProgress ∈ [0.00..1.00]`):
-    //   • `0..14%`   : `Walk` (`1.85..2.25 m/s`)
-    //   • `15..42%`  : `Trot / Jog` (`2.65..4.10 m/s`, hold `Shift` 1x di ~22% -> Trot/Jog konstan!)
-    //   • `43..72%`  : `Canter / Lope` (`4.45..6.15 m/s`, klik `Shift` 2–3x -> Canter!)
-    //   • `73..100%` : `Gallop` (`6.50..8.10 m/s`, klik `Shift` terus -> Gallop penuh!)
-    //   • Selama `Shift` ditahan -> progress DISIMPAN; saat dilepas -> jeda 0.55s lalu melambat realistis (bukan langsung berhenti!)
+    // Skema Progress `Shift` Dinamis + Latch `Trot / Jog`:
+    //   • `0..14%`   : `Walk` (`1.42..1.85 m/s`)
+    //   • `15..42%`  : `Trot / Jog` (`2.90..4.40 m/s` — klik `Shift` kecil mengunci di Trot/Jog sampai user melepas WASD!)
+    //   • `43..72%`  : `Canter / Lope` (`4.90..6.95 m/s`)
+    //   • `73..100%` : `Gallop` (`7.50..10.60 m/s`)
     const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
     if (drivingHorse) {
+      if (this.mountCtrl.justFinishedRunningMount) {
+        // Selesai naik sambil lari (`running_mount`): langsung warisi momentum Trot/Jog (atau Canter jika Shift masih ditahan!)
+        this.mountCtrl.justFinishedRunningMount = false;
+        this.horseJogLatched = true;
+        this.horsePaceProgress = Math.max(this.horsePaceProgress, this.keys.has('shift') ? 0.36 : 0.24);
+      }
+      if (!anyWasd) {
+        // Begitu user melepas energi kuda (`WASD` dilepas), lepas latch Trot/Jog agar nanti mulai dari Walk lagi!
+        this.horseJogLatched = false;
+      }
       if (this.keys.has('ctrl')) {
         this.horseCtrlHeldSec += frameDt;
-        if (this.horseCtrlHeldSec >= 0.22) {
-          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - frameDt * 2.4);
+        if (this.horseCtrlHeldSec >= 0.20) {
+          this.horseJogLatched = false;
+          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - frameDt * 2.6);
         }
       }
-      if (this.keys.has('shift') && anyWasd) {
-        // Menahan `Shift` menyimpan progress; bila mulai dari Walk (`< 22%`) otomatis naik ke ~22% (Trot/Jog)
+      if (this.keys.has('shift') && anyWasd && !this.keys.has('ctrl')) {
         this.horseShiftReleasedSec = 0;
+        this.horseJogLatched = true;
         if (this.horsePaceProgress < 0.22) {
           this.horsePaceProgress = 0.22;
         }
       } else {
         this.horseShiftReleasedSec += frameDt;
         if (this.horseShiftReleasedSec >= 0.55) {
-          // Lepas `Shift` tidak otomatis menyetop kuda: progress turun halus realistis (`~0.14/dtk`)!
-          const decayRate = anyWasd ? 0.14 : 0.26;
-          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - decayRate * frameDt);
+          // Jika `WASD` masih ditekan & sudah masuk Trot/Jog (`horseJogLatched`), JANGAN turun balik ke Walk — tahan di lantai `22%`!
+          const floorPace = anyWasd && this.horseJogLatched ? 0.22 : 0;
+          const decayRate = anyWasd ? 0.14 : 0.28;
+          this.horsePaceProgress = Math.max(floorPace, this.horsePaceProgress - decayRate * frameDt);
         }
         if (!anyWasd && this.horseLoco.speed < 0.25) {
           this.horsePaceProgress = 0;
@@ -1597,22 +1652,23 @@ export class Engine {
       }
     } else {
       this.horsePaceProgress = 0;
+      this.horseJogLatched = false;
     }
 
     const p = this.horsePaceProgress;
-    let horseSp = 1.42;
+    let horseSp = 1.50;
     if (p <= 0.14) {
-      // Walk santai gagah (`1.42..1.85 m/s`, ~1.05 Hz langkah tenang panjang!)
-      horseSp = 1.42 + (p / 0.14) * 0.43;
+      // Walk santai gagah (`1.50..2.15 m/s`)
+      horseSp = 1.50 + (p / 0.14) * 0.65;
     } else if (p <= 0.42) {
-      // Trot / Jog pegas ringan (`2.90..4.40 m/s`, ~1.46 Hz — 1x hold Shift 22% = ~3.33 m/s!)
-      horseSp = 2.90 + ((p - 0.14) / 0.28) * 1.50;
+      // Trot / Jog pegas ringan (`3.60..5.80 m/s` — 1x klik Shift 22% = ~4.23 m/s!)
+      horseSp = 3.60 + ((p - 0.14) / 0.28) * 2.20;
     } else if (p <= 0.72) {
-      // Canter / Lope berayun (`4.90..6.95 m/s`, ~1.85 Hz langkah panjang berayun!)
-      horseSp = 4.90 + ((p - 0.42) / 0.30) * 2.05;
+      // Canter / Lope bertenaga (`6.80..10.50 m/s`)
+      horseSp = 6.80 + ((p - 0.42) / 0.30) * 3.70;
     } else {
-      // Gallop lari kencang penuh (`7.50..10.60 m/s`, ~2.18..2.40 Hz dengan fase melayang panjang!)
-      horseSp = 7.50 + ((p - 0.72) / 0.28) * 3.10;
+      // Gallop lari kencang asli kuda pacu (`11.50..16.50 m/s` ≈ 60 km/jam!)
+      horseSp = 11.50 + ((p - 0.72) / 0.28) * 5.00;
     }
 
     // Selama karakter manusia sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop
@@ -1697,6 +1753,17 @@ export class Engine {
         vz = (vz / m) * horseSp;
         this.horseLoco.setVelocityCommand(vx, vz);
         this.loco.stopCommand();
+      } else if (this.mountCtrl.state === 'running_mount') {
+        // JANGAN batalkan `running_mount` saat pemain masih menahan `W+Shift`!
+        // Izinkan W/A/D mengarahkan arah kuda secara halus; hanya batalkan jika pemain sengaja menekan `S` (mundur menjauh)!
+        if (f < 0 && rgt === 0) {
+          this.mountCtrl.cancelApproach(this.horseLoco);
+          vx = (vx / m) * sp;
+          vz = (vz / m) * sp;
+          this.loco.setVelocity(vx, vz);
+        } else {
+          this.mountCtrl.steerRunningMount(Math.atan2(vx, vz));
+        }
       } else {
         this.mountCtrl.cancelApproach(this.horseLoco);
         vx = (vx / m) * sp;
@@ -1707,7 +1774,7 @@ export class Engine {
       this.manualMove = true;
     } else if (this.manualMove) {
       this.manualMove = false;
-      this.loco.stopCommand();
+      if (!this.mountCtrl.isApproaching) this.loco.stopCommand();
       if (drivingHorse) this.horseLoco.stopCommand();
     }
 
@@ -1753,8 +1820,87 @@ export class Engine {
         evalArenaHazards(this.simTime, this.hazardCols);
       }
 
-      // 1) Step fisika & animasi prediktif Kuda (selalu hidup: baik dikendarai, mode kuda mandiri, maupun menunggu/merumput!)
+      // 1) Step fisika & animasi prediktif Kuda + VFX Debu Tanah proporsional kecepatan rem/skid!
+      if (this.settings.playtestMode === 'human' && this.mountCtrl.state === 'unmounted' && !this.director.running) {
+        this.mountCtrl.stepUrgentAutoAlign(FIXED_DT, this.loco, this.actions, this.horseLoco, this.terrain);
+      }
       this.horseLoco.step(FIXED_DT);
+      const dustTel = this.horseLoco.getDustTelemetry();
+      this.horseDust.updateFromHorse(
+        FIXED_DT,
+        this.horseLoco.curSnap.hooves,
+        this.horseLoco.vx,
+        this.horseLoco.vz,
+        dustTel.slideIntensity,
+        dustTel.brakeIntensity,
+        dustTel.gallopIntensity
+      );
+      // Debu tanah halus saat karakter ragdoll keseret di atas tanah dengan momentum kencang!
+      if (this.actions.state === 'ragdoll') {
+        const rp = this.actions.curWorldPose.pelvis;
+        const rpp = this.actions.prevWorldPose.pelvis;
+        const rgY = this.terrain.heightAt(rp.x, rp.z, rp.y);
+        const rvx = (rp.x - rpp.x) / FIXED_DT;
+        const rvz = (rp.z - rpp.z) / FIXED_DT;
+        const rSpd = Math.hypot(rvx, rvz);
+        if (rp.y - rgY < 0.44 && rSpd > 1.8 && Math.random() < Math.min(0.42, rSpd * 0.05)) {
+          this.horseDust.emitPuff(
+            rp.x + (Math.random() - 0.5) * 0.25,
+            rgY + 0.06,
+            rp.z + (Math.random() - 0.5) * 0.25,
+            -rvx * 0.14 + (Math.random() - 0.5) * 0.7,
+            0.45 + Math.random() * 0.55,
+            -rvz * 0.14 + (Math.random() - 0.5) * 0.7,
+            0.38,
+            1.65 + Math.random() * 0.6,
+            0.45 + Math.random() * 0.25,
+            0.34
+          );
+        }
+      }
+
+      // 2) Jika kuda baru saja tabrakan/jatuh masuk Ragdoll saat ada penunggang -> lontarkan penunggang ke Ragdoll FISIKA MURNI 1.0x!
+      if (this.horseLoco.justEnteredRagdoll) {
+        this.horseLoco.justEnteredRagdoll = false;
+        this.horsePaceProgress = 0;
+        this.horseJogLatched = false;
+        if (this.mountCtrl.isActive) {
+          const p = this.mountCtrl.curRiderPose;
+          const rGround = this.terrain.heightAt(p.pelvis.x, p.pelvis.z, this.horseLoco.groundY);
+          this.mountCtrl.forceUnmounted(this.horseLoco);
+          this.loco.handoffFromExternal({
+            x: p.pelvis.x,
+            z: p.pelvis.z,
+            y: rGround,
+            vx: this.horseLoco.ragdollCrashPreVx,
+            vz: this.horseLoco.ragdollCrashPreVz,
+            heading: this.horseLoco.heading,
+            leftAnkle: { x: p.ankle[0].x, z: p.ankle[0].z },
+            rightAnkle: { x: p.ankle[1].x, z: p.ankle[1].z },
+          });
+          this.actions.state = 'grounded';
+          copyWorldPose(this.actions.curWorldPose, p);
+          copyWorldPose(this.actions.prevWorldPose, p);
+          writeWorldPoseToRig(p, this.loco, this.rig);
+          this.actions.applyImpact({ vx: 0, vy: 0, vz: 0, forceRagdoll: true });
+        }
+      }
+
+      // Debu tanah saat ragdoll kuda terpelanting/keseret kencang
+      if (this.horseLoco.isRagdolling && this.horseLoco.speed > 1.8 && Math.random() < 0.35) {
+        this.horseDust.emitPuff(
+          this.horseLoco.x + (Math.random() - 0.5) * 0.5,
+          this.horseLoco.groundY + 0.12,
+          this.horseLoco.z + (Math.random() - 0.5) * 0.5,
+          -this.horseLoco.vx * 0.12,
+          0.55 + Math.random() * 0.5,
+          -this.horseLoco.vz * 0.12,
+          0.55,
+          2.0,
+          0.60,
+          0.38
+        );
+      }
 
       // 2) Step Manusia: bila sedang memanjat/duduk/turun pelana -> dikendalikan `mountCtrl`;
       //    bila di tanah (termasuk saat `approaching` berjalan menghampiri sanggurdi!) -> `actions.step` normal!
@@ -2019,6 +2165,7 @@ export class Engine {
     cancelAnimationFrame(this.raf);
     this.disposeFns.forEach((f) => f());
     this.horseView.dispose();
+    this.horseDust.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

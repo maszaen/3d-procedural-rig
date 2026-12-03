@@ -117,21 +117,21 @@ export class RagdollSim {
       1.0, // HandL
       1.0, // HandR
     ];
-    const torsoDepthR = DIM.torsoR * DIM.torsoDepth; // 0.105m
+    const torsoDepthR = DIM.torsoR * DIM.torsoDepth * 1.12; // 0.118m (mencakup ketebalan kapsul badan + outline!)
     const radii = [
       torsoDepthR,        // HipL
       torsoDepthR,        // HipR
-      torsoDepthR * 1.04, // ShoulderL
-      torsoDepthR * 1.04, // ShoulderR
-      DIM.headR * 0.92,   // Head
-      0.048,              // KneeL
-      0.048,              // KneeR
+      torsoDepthR * 1.08, // ShoulderL
+      torsoDepthR * 1.08, // ShoulderR
+      DIM.headR * 1.02,   // Head (0% kepala masuk tanah!)
+      0.052,              // KneeL
+      0.052,              // KneeR
       DIM.ankleH,         // AnkleL
       DIM.ankleH,         // AnkleR
-      0.032,              // ToeL
-      0.032,              // ToeR
-      0.042,              // ElbowL
-      0.042,              // ElbowR
+      0.035,              // ToeL
+      0.035,              // ToeR
+      0.045,              // ElbowL
+      0.045,              // ElbowR
       DIM.handR,          // HandL
       DIM.handR,          // HandR
     ];
@@ -331,7 +331,7 @@ export class RagdollSim {
 
     _relV.subVectors(b.v, a.v);
     const vn = _relV.dot(_d);
-    const impulseMag = vn * (1 + velRestitution) * 0.96;
+    const impulseMag = vn * (1 + velRestitution) * 0.88;
     a.v.addScaledVector(_d, impulseMag * (a.w / wSum));
     b.v.addScaledVector(_d, -impulseMag * (b.w / wSum));
   }
@@ -538,13 +538,16 @@ export class RagdollSim {
     if (pt.p.y <= minY + 0.002) {
       if (pt.p.y < minY) pt.p.y = minY;
 
-      // Matikan pantulan vertikal ke atas: tubuh jatuh gedebuk berat di lantai!
+      // Kontak permukaan tanah RAGDOLL BEBAS realistis (diseret & berguling alami membawa inersia asli):
+      const preHSpd = Math.hypot(pt.v.x, pt.v.z);
       if (pt.v.y < 0) {
         const impactSpd = -pt.v.y;
-        const impactGrip = clamp(impactSpd * 0.035, 0.02, 0.22);
+        // Cengkeraman kontak awal ringan agar tidak lengket seperti lem — anggota badan terpental, berguling, & terseret bebas!
+        const impactGrip = preHSpd > 2.8 ? clamp(impactSpd * 0.012, 0.008, 0.055) : clamp(impactSpd * 0.025, 0.015, 0.14);
         pt.v.x *= 1 - impactGrip;
         pt.v.z *= 1 - impactGrip;
-        pt.v.y = 0;
+        // Pantulan alami saat menghantam tanah dengan kecepatan tinggi agar tubuh bisa terpelanting & berguling bebas:
+        pt.v.y = preHSpd > 2.8 && impactSpd > 1.6 ? Math.min(2.4, impactSpd * 0.28) : 0;
       }
 
       // Kemiringan lokal untuk luncuran wajar di tangga/batu curam
@@ -560,16 +563,17 @@ export class RagdollSim {
         0.9
       );
       if (Math.abs(gx) > 0.18 || Math.abs(gz) > 0.18) {
-        pt.v.x -= gx * 3.2 * h;
-        pt.v.z -= gz * 3.2 * h;
+        pt.v.x -= gx * 3.8 * h;
+        pt.v.z -= gz * 3.8 * h;
       }
 
-      // Gesekan luncur Coulomb + viskos yang INDEPENDEN dari jumlah substep `h` (meluncur alami ~20-35cm lalu berhenti,
-      // TIDAK mengelem kepala ke tanah dalam 5ms yang dulu memicu jungkir-balik handstand!)
+      // Gesekan kinetik tanah realistis dengan variasi kekasaran kerikil/tanah alami (murni disipatif, memicu gulingan & variasi pose organik!):
       const hSpd = Math.hypot(pt.v.x, pt.v.z);
       if (hSpd > 1e-5) {
-        const coulombDrop = 6.2 * h;
-        const newSpd = Math.max(0, hSpd - coulombDrop) * Math.exp(-3.6 * h);
+        const dirtRoughness = 1.0 + 0.24 * Math.sin(pt.p.x * 6.7 + pt.p.z * 5.3);
+        const coulombDrop = (hSpd > 2.2 ? 2.55 : 4.2) * dirtRoughness * h;
+        const viscDecay = hSpd > 2.2 ? Math.exp(-0.16 * h) : Math.exp(-1.1 * h);
+        const newSpd = Math.max(0, hSpd - coulombDrop) * viscDecay;
         const scale = newSpd / hSpd;
         pt.v.x *= scale;
         pt.v.z *= scale;
@@ -583,9 +587,9 @@ export class RagdollSim {
     const SUB = 8;
     const h = dt / SUB;
     const g = config.gravity;
-    const stiff = clamp(config.ragdollJointStiffness, 0.5, 1.0);
-    const airDamp = Math.exp(-0.85 * h);
-    const subJointDamp = Math.exp(-Math.max(4.5, config.ragdollDamping) * h);
+    // Ragdoll FISIKA MURNI BEBAS: hambatan udara & redaman sendi super tipis agar lengan, kaki, kepala, & badan berguling/terseret alami!
+    const airDamp = Math.exp(-0.06 * h);
+    const subJointDamp = Math.exp(-clamp(config.ragdollDamping, 0.12, 0.45) * h);
 
     const dampPair = (ia: number, ib: number, factor: number) => {
       const a = this.pts[ia];
@@ -598,7 +602,7 @@ export class RagdollSim {
     };
 
     for (let s = 0; s < SUB; s++) {
-      // 1) Integrasi kecepatan & posisi eksplisit murni di bawah gravitasi (ZERO turunan (p - prev)/h!)
+      // 1) Integrasi kecepatan & posisi eksplisit murni di bawah gravitasi
       for (let i = 0; i < PIdx.COUNT; i++) {
         const pt = this.pts[i];
         pt.prev.copy(pt.p);
@@ -607,75 +611,55 @@ export class RagdollSim {
         pt.p.addScaledVector(pt.v, h);
       }
 
-      // 2) Proyeksi panjang tulang & kecepatan radial non-regang (ΔKE <= 0 di setiap iterasi!)
+      // 2) Proyeksi panjang tulang agar sendi tetap utuh (tidak pernah melar/putus)
       for (let iter = 0; iter < 4; iter++) {
         for (const lk of this.links) {
           this.solveDistPassive(this.pts[lk.a], this.pts[lk.b], lk.len, 1.0, 0.0);
         }
       }
 
-      // 3) Batas sudut anatomis & self-collision SECARA PASIF/DISIPATIF
-      for (let iter = 0; iter < 2; iter++) {
-        this.updateTorsoBasis();
+      // 3) RAGDOLL FISIKA MURNI (ZERO tarikan tangan ke depan dada! Bahu & panggul 100% bebas 360° mengikuti gravitasi & inersia!):
+      //    Hanya cegah patah terbalik mustahil pada engsel lutut & leher masuk ke dalam dada — selebihnya 100% fisika bebas!
+      this.updateTorsoBasis();
 
-        // Leher & Kepala terhadap bahu
-        this.clampConePassive(this.pts[PIdx.ShoulderL], this.pts[PIdx.Head], _yAxis, this.links[6].len, 0.85, stiff);
-        this.clampConePassive(this.pts[PIdx.ShoulderR], this.pts[PIdx.Head], _yAxis, this.links[7].len, 0.85, stiff);
+      // Hanya cegah kepala tembus masuk ke dalam rongga dada (`maxAngle = 1.65 rad` sangat luas bebas)
+      this.clampConePassive(this.pts[PIdx.ShoulderL], this.pts[PIdx.Head], _yAxis, this.links[6].len, 1.65, 0.22);
+      this.clampConePassive(this.pts[PIdx.ShoulderR], this.pts[PIdx.Head], _yAxis, this.links[7].len, 1.65, 0.22);
 
-        for (let i = 0; i < 2; i++) {
-          const side = i === 0 ? 1 : -1;
-          const hip = this.pts[i === 0 ? PIdx.HipL : PIdx.HipR];
-          const knee = this.pts[i === 0 ? PIdx.KneeL : PIdx.KneeR];
-          const ankle = this.pts[i === 0 ? PIdx.AnkleL : PIdx.AnkleR];
-          const toe = this.pts[i === 0 ? PIdx.ToeL : PIdx.ToeR];
+      for (let i = 0; i < 2; i++) {
+        const hip = this.pts[i === 0 ? PIdx.HipL : PIdx.HipR];
+        const knee = this.pts[i === 0 ? PIdx.KneeL : PIdx.KneeR];
+        const ankle = this.pts[i === 0 ? PIdx.AnkleL : PIdx.AnkleR];
+        const toe = this.pts[i === 0 ? PIdx.ToeL : PIdx.ToeR];
 
-          _pole
-            .copy(_yAxis)
-            .multiplyScalar(-0.88)
-            .addScaledVector(_zAxis, 0.42)
-            .addScaledVector(_xAxis, side * 0.16)
-            .normalize();
-          this.clampConePassive(hip, knee, _pole, DIM.thigh, 1.14, stiff);
+        // Engsel lutut: HANYA mencegah betis patah ke depan (`cBend < 0`), tanpa membekukan ayunan panggul/kaki!
+        _pole.copy(_zAxis).negate();
+        this.solveHingePassive(hip, knee, ankle, DIM.shin, _pole, 0.0, 2.65, 0.22);
 
-          _pole.copy(_zAxis).negate();
-          this.solveHingePassive(hip, knee, ankle, DIM.shin, _pole, 0.0, 2.35, stiff);
-
-          _u1.subVectors(ankle.p, knee.p).normalize();
-          _pole.copy(_zAxis).multiplyScalar(0.6).addScaledVector(_u1, 0.8).normalize();
-          this.clampConePassive(ankle, toe, _pole, DIM.footLen, 0.98, stiff * 0.75);
-
-          const sh = this.pts[i === 0 ? PIdx.ShoulderL : PIdx.ShoulderR];
-          const elbow = this.pts[i === 0 ? PIdx.ElbowL : PIdx.ElbowR];
-          const hand = this.pts[i === 0 ? PIdx.HandL : PIdx.HandR];
-
-          _pole
-            .copy(_yAxis)
-            .multiplyScalar(-0.55)
-            .addScaledVector(_zAxis, 0.45)
-            .addScaledVector(_xAxis, side * 0.65)
-            .normalize();
-          this.clampConePassive(sh, elbow, _pole, DIM.upperArm, 1.42, stiff);
-
-          _pole.copy(_zAxis).addScaledVector(_xAxis, -side * 0.35).normalize();
-          this.solveHingePassive(sh, elbow, hand, DIM.foreArm, _pole, 0.02, 2.35, stiff);
-        }
+        // Pergelangan kaki: batas sangat longgar agar sepatu ikut berguling alami
+        _u1.subVectors(ankle.p, knee.p).normalize();
+        _pole.copy(_zAxis).multiplyScalar(0.5).addScaledVector(_u1, 0.85).normalize();
+        this.clampConePassive(ankle, toe, _pole, DIM.footLen, 1.45, 0.16);
       }
 
+      // Self-collision murni (hanya mencegah kepala/lutut/tangan saling tembus menumpuk di satu titik)
       this.solveSelfCollisionPassive(this.pts[PIdx.Head], this.pts[PIdx.HandL]);
       this.solveSelfCollisionPassive(this.pts[PIdx.Head], this.pts[PIdx.HandR]);
       this.solveSelfCollisionPassive(this.pts[PIdx.Head], this.pts[PIdx.KneeL]);
       this.solveSelfCollisionPassive(this.pts[PIdx.Head], this.pts[PIdx.KneeR]);
       this.solveSelfCollisionPassive(this.pts[PIdx.KneeL], this.pts[PIdx.KneeR]);
       this.solveSelfCollisionPassive(this.pts[PIdx.AnkleL], this.pts[PIdx.AnkleR]);
+      this.solveSelfCollisionPassive(this.pts[PIdx.HipL], this.pts[PIdx.HandL]);
+      this.solveSelfCollisionPassive(this.pts[PIdx.HipR], this.pts[PIdx.HandR]);
 
-      // 4) Kolisi tanah, dinding, & rintangan bergerak (langsung meredam `pt.v` secara inelastik!)
+      // 4) Kolisi tanah, dinding, & rintangan bergerak
       for (let i = 0; i < PIdx.COUNT; i++) {
         this.collideEnvironment(this.pts[i], terrain, h, dynColliders);
         const vm = this.pts[i].v.length();
-        if (vm > 16) this.pts[i].v.multiplyScalar(16 / vm);
+        if (vm > 30) this.pts[i].v.multiplyScalar(30 / vm);
       }
 
-      // 5) Perataan akhir panjang tulang + jaminan lantai (murni disipatif!)
+      // 5) Perataan akhir panjang tulang + jaminan lantai
       for (let iter = 0; iter < 2; iter++) {
         for (const lk of this.links) {
           this.solveDistPassive(this.pts[lk.a], this.pts[lk.b], lk.len, 1.0, 0.0);
@@ -691,7 +675,7 @@ export class RagdollSim {
         }
       }
 
-      // 6) Redaman viskos sendi agar gerakan sisa lemas cepat tenang seperti beban mati
+      // 6) Redaman sendi super ringan agar anggota badan tetap terayun bebas alami sebelum tenang sendiri
       for (const lk of this.links) {
         dampPair(lk.a, lk.b, subJointDamp);
       }

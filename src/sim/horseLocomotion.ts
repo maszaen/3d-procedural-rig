@@ -16,7 +16,9 @@
  *   5. `Space` Kontekstual ala RDR2: saat diam -> **Standing Rear-Up** (berdiri 2 kaki belakang & mengais udara);
  *      saat berlari -> **Equine Hurdle Jump** (melompati rintangan dengan *bascule* kaki depan menekuk).
  */
+import * as THREE from 'three';
 import { HORSE_DIM, type HorseModel } from './horseModel';
+import { HorseRagdollSim } from './horseRagdoll';
 import { clamp, lerp, smoothstep, wrapAngle } from './mathx';
 import type { NavSystem } from './nav';
 import type { Terrain } from './terrain';
@@ -26,7 +28,7 @@ const GRAVITY = 18.5;
 /** Tinggi undakan maksimum yang boleh dinaiki kuda (tangga/trotoar <= 0.42m boleh, platform tinggi ditahan!). */
 const MAX_HORSE_STEP_UP = 0.42;
 
-export type HorseGaitLabel = 'idle' | 'graze' | 'back' | 'walk' | 'trot' | 'canter' | 'gallop' | 'rear' | 'jump';
+export type HorseGaitLabel = 'idle' | 'graze' | 'back' | 'walk' | 'trot' | 'canter' | 'gallop' | 'rear' | 'jump' | 'ragdoll';
 
 export interface HoofState {
   mode: 'stance' | 'swing';
@@ -245,13 +247,44 @@ export class HorseLocomotion {
   simTime = 0;
   gaitLabel: HorseGaitLabel = 'idle';
 
-  private specialState: 'none' | 'rear' | 'jump_runup' | 'jump_gather' | 'jump_push' | 'jump' | 'jump_land' = 'none';
+  private specialState:
+    | 'none'
+    | 'rear'
+    | 'jump_runup'
+    | 'jump_gather'
+    | 'jump_push'
+    | 'jump'
+    | 'jump_land'
+    | 'ragdoll'
+    | 'ragdoll_revive' = 'none';
   private specialTimer = 0;
   private airY = 0;
   private airVy = 0;
-  private jumpLaunchVy = 4.6;
+  private jumpApexY = 0;
+  private jumpLaunchVy = 5.4;
   private preJumpSpeed = 5.5;
   private jumpPushProgress = 0;
+
+  /** Simulasi Ragdoll Kuda Fisika Murni 14-Partikel + transisi bangkit berdiri */
+  readonly ragdoll = new HorseRagdollSim();
+  private ragdollRestWait = 0;
+  private ragReviveStartPos = new THREE.Vector3();
+  private ragReviveStartQuat = new THREE.Quaternion();
+  private ragReviveTargetQuat = new THREE.Quaternion();
+  private ragReviveHeading = 0;
+  private ragReviveRender = {
+    bodyPos: new THREE.Vector3(),
+    bodyQuat: new THREE.Quaternion(),
+    groundY: 0,
+    neckDirWorld: new THREE.Vector3(0, 1, 0.4),
+    headDirWorld: new THREE.Vector3(0, -0.2, 1),
+    midsWorld: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+    hoovesWorld: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+  };
+  /** Flag 1-tick saat kuda baru saja masuk ragdoll (tabrakan/jatuh) agar `engine.ts` melontarkan penunggang ke ragdoll murni 1.0x! */
+  justEnteredRagdoll = false;
+  ragdollCrashPreVx = 0;
+  ragdollCrashPreVz = 0;
   /** Keadaan masuk mulus saat tolakan lompat (`jump_gather -> jump_push`) & pendaratan (`jump -> jump_land`) agar 0.0mm patah/kedutan! */
   private pushStartFront: Array<{ x: number; y: number; z: number; pitchRad: number }> = [
     { x: 0, y: 0, z: 0, pitchRad: 0 },
@@ -321,6 +354,11 @@ export class HorseLocomotion {
   private wasBrakingFromForward = false;
   private inUTurnLatch = false;
   private uTurnSign: 1 | -1 = 1;
+  /** Western Sliding Stop saat klik/tahan `Ctrl` pada kecepatan tinggi (>= 4.2 m/s) -> kuku belakang menyeret tanah + kepulan debu! */
+  private slidingStopActive = false;
+  private autoBrakeForDismount = false;
+  private slideBrakeIntensityS = 0;
+  private normalBrakeIntensityS = 0;
 
   readonly hooves: [HoofState, HoofState, HoofState, HoofState] = [
     this.makeHoof(),
@@ -467,6 +505,10 @@ export class HorseLocomotion {
     this.reinStoppedTimer = 0;
     this.wasBrakingFromForward = false;
     this.inUTurnLatch = false;
+    this.slidingStopActive = false;
+    this.autoBrakeForDismount = false;
+    this.slideBrakeIntensityS = 0;
+    this.normalBrakeIntensityS = 0;
     this.walkWarmupTimer = 0;
     this.wTrotS = 0;
     this.wCanterS = 0;
@@ -529,6 +571,54 @@ export class HorseLocomotion {
     }
     this.reinCtrlHeld = held;
     this.reinSteerInput = clamp(steerRight, -1, 1);
+  }
+
+  /** Picu rem gesek Western Sliding Stop saat klik/tahan `Ctrl` pada kecepatan tinggi (`>= 4.2 m/s`)! */
+  triggerSlidingStop() {
+    if (this.specialState !== 'none') return;
+    if (this.signedForwardSpeed >= 4.0) {
+      this.slidingStopActive = true;
+      this.wasBrakingFromForward = true;
+      this.stopCommand();
+    }
+  }
+
+  cancelSlidingStop() {
+    this.slidingStopActive = false;
+  }
+
+  /** Kunci rem otomatis ketika user menekan `[E]` saat kuda melaju pelan / tanpa gas agar kuda berhenti dulu lalu turun otomatis! */
+  setAutoBrakeForDismount(active: boolean) {
+    this.autoBrakeForDismount = active;
+    if (active) {
+      this.stopCommand();
+      if (this.signedForwardSpeed >= 4.2) {
+        this.slidingStopActive = true;
+      }
+    } else {
+      this.slidingStopActive = false;
+    }
+  }
+
+  get isSlidingStopActive(): boolean {
+    return this.slideBrakeIntensityS > 0.22;
+  }
+
+  /** Intensitas emisi debu tanah berdasarkan status rem (Sliding Stop kencang vs rem sedang/lambat vs gallop tajam). */
+  getDustTelemetry() {
+    const isAir = this.specialState === 'jump' || this.specialState === 'rear';
+    if (isAir) {
+      return { slideIntensity: 0, brakeIntensity: 0, gallopIntensity: 0 };
+    }
+    const gallopCentripetal =
+      this.speed >= 6.8
+        ? clamp((this.speed - 6.8) / 4.0 * 0.45 + Math.abs(this.centripetalAccelS) / 14 * 0.55, 0, 1)
+        : 0;
+    return {
+      slideIntensity: this.slideBrakeIntensityS,
+      brakeIntensity: this.normalBrakeIntensityS,
+      gallopIntensity: gallopCentripetal,
+    };
   }
 
   /** Jalan mandiri menggunakan A* Pathfinding `NavSystem` (dipakai untuk siulan `[H]`, klik lantai, & jelajah AI). */
@@ -620,17 +710,45 @@ export class HorseLocomotion {
         this.hooves[hi].y = this.hoofGroundAt(safe.x, safe.z, this.groundY);
         this.hooves[hi].pitchRad = 0;
       }
-    } else if (this.speed >= 3.60) {
-      // Sudah berlari (Canter / Gallop) -> lanjutkan langkah asli apa adanya (`jump_gather`) sampai kaki belakang pas lalu tolak lompat!
-      this.preJumpSpeed = this.speed;
+    } else {
+      // Sedang bergerak pada kecepatan APA PUN (Walk, Trot, Canter, maupun Gallop) -> SELALU melompat responsif!
+      this.preJumpSpeed = Math.max(this.speed, 2.4);
       this.specialState = 'jump_gather';
       this.specialTimer = 0;
-    } else if (cmdSpd >= 4.5) {
-      // Pemain sedang menahan lari (`Shift + WASD`) namun baru mulai berakselerasi -> pacu lari panjang dulu baru lompat!
-      this.specialState = 'jump_runup';
-      this.specialTimer = 0;
     }
-    // Bila sedang berjalan santai (`WASD` tanpa `Shift`, `speed < 3.85`), kuda TIDAK melompat & TIDAK membuat langkah cepat buatan!
+  }
+
+  /** Picu Ragdoll Kuda Fisika Murni (otomatis saat menabrak dinding kencang / jatuh tinggi, atau manual tombol `[K]`!) */
+  triggerRagdoll(crashNormalX = 0, crashNormalZ = 0) {
+    if (this.specialState === 'ragdoll' || this.specialState === 'ragdoll_revive') return;
+    this.ragdollCrashPreVx = this.vx;
+    this.ragdollCrashPreVz = this.vz;
+    const barrelY = Math.max(this.curSnap.barrelY, this.groundY + HORSE_DIM.barrelCenterY * 0.85);
+    const vy = this.specialState === 'jump' ? this.airVy : 0;
+    this.ragdoll.activate(
+      this.x,
+      barrelY,
+      this.z,
+      this.heading,
+      this.vx,
+      vy,
+      this.vz,
+      this.curSnap.hooves,
+      crashNormalX,
+      crashNormalZ
+    );
+    this.specialState = 'ragdoll';
+    this.specialTimer = 0;
+    this.ragdollRestWait = 0;
+    this.gaitLabel = 'ragdoll';
+    this.justEnteredRagdoll = true;
+    this.stopCommand();
+    this.slidingStopActive = false;
+    this.autoBrakeForDismount = false;
+  }
+
+  get isRagdolling(): boolean {
+    return this.specialState === 'ragdoll' || this.specialState === 'ragdoll_revive';
   }
 
   get isAirborne(): boolean {
@@ -662,15 +780,89 @@ export class HorseLocomotion {
     this.mountDipMTarget = clamp(dipMeters, 0, 0.045);
   }
 
-  /** Dipanggil saat variasi turun depan (`front_slide`) agar leher/kepala kuda merunduk kooperatif memberi ruang ayunan kaki. */
-  setDismountNeckBow(extraDownDeg: number) {
-    this.dismountNeckBowTarget = clamp(extraDownDeg, 0, 80);
+  /** Kepala kuda selalu alami tegak saat penunggang turun (tidak pernah menunduk secara tidak logis!). */
+  setDismountNeckBow(_extraDownDeg: number) {
+    this.dismountNeckBowTarget = 0;
   }
 
   /* ─────────────────── STEP SIMULASI FISIKA & GAIT PREDIKTIF (120 Hz) ─────────────────── */
   step(dt: number) {
     copySnapshot(this.prevSnap, this.curSnap);
     this.simTime += dt;
+
+    // 0. Mode Ragdoll Kuda Fisika Murni 14-Partikel & Bangkit Berdiri Otomatis
+    if (this.specialState === 'ragdoll') {
+      this.gaitLabel = 'ragdoll';
+      this.specialTimer += dt;
+      this.ragdoll.step(dt, this.terrain);
+      const rs = this.ragdoll.renderState;
+      this.vx = (rs.bodyPos.x - this.x) / Math.max(dt, 1e-4);
+      this.vz = (rs.bodyPos.z - this.z) / Math.max(dt, 1e-4);
+      this.x = rs.bodyPos.x;
+      this.z = rs.bodyPos.z;
+      this.groundY = rs.groundY;
+      this.speed = Math.hypot(this.vx, this.vz);
+      this.heading = this.ragdoll.getHeadingFromBody();
+      if (this.ragdoll.settled) {
+        this.ragdollRestWait += dt;
+        if (this.ragdollRestWait >= 0.95) {
+          this.specialState = 'ragdoll_revive';
+          this.specialTimer = 0;
+          this.ragReviveStartPos.copy(rs.bodyPos);
+          this.ragReviveStartQuat.copy(rs.bodyQuat);
+          this.ragReviveHeading = this.ragdoll.getHeadingFromBody();
+          this.ragReviveTargetQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.ragReviveHeading);
+        }
+      }
+      return;
+    }
+
+    if (this.specialState === 'ragdoll_revive') {
+      const REV_DUR = 1.45;
+      this.specialTimer += dt;
+      const u = clamp(this.specialTimer / REV_DUR, 0, 1);
+      const s = u * u * (3 - 2 * u);
+      const gHere = this.terrain.heightAt(this.ragReviveStartPos.x, this.ragReviveStartPos.z, this.groundY);
+      const rr = this.ragReviveRender;
+      rr.groundY = gHere;
+      rr.bodyPos.set(
+        this.ragReviveStartPos.x,
+        lerp(this.ragReviveStartPos.y, gHere + HORSE_DIM.barrelCenterY, smoothstep(0.18, 0.96, u)),
+        this.ragReviveStartPos.z
+      );
+      rr.bodyQuat.copy(this.ragReviveStartQuat).slerp(this.ragReviveTargetQuat, s);
+      const snR = Math.sin(this.ragReviveHeading);
+      const csR = Math.cos(this.ragReviveHeading);
+      rr.neckDirWorld.set(snR * 0.45, 0.88, csR * 0.45).normalize();
+      rr.headDirWorld.set(snR * 0.85, -0.35, csR * 0.85).normalize();
+
+      this.x = rr.bodyPos.x;
+      this.z = rr.bodyPos.z;
+      this.groundY = gHere;
+      this.heading = this.ragReviveHeading;
+      this.vx = 0;
+      this.vz = 0;
+      this.speed = 0;
+
+      for (let i = 0; i < 4; i++) {
+        const rw = this.restHoofWorld(i);
+        rr.hoovesWorld[i].lerpVectors(this.ragdoll.renderState.hoovesWorld[i], new THREE.Vector3(rw.x, rw.y, rw.z), s);
+        const topApprox = new THREE.Vector3(
+          rr.bodyPos.x + (i % 2 === 0 ? 1 : -1) * csR * 0.16 + (i < 2 ? 1 : -1) * snR * 0.40,
+          rr.bodyPos.y - 0.18,
+          rr.bodyPos.z - (i % 2 === 0 ? 1 : -1) * snR * 0.16 + (i < 2 ? 1 : -1) * csR * 0.40
+        );
+        const midTarget = topApprox.clone().lerp(rr.hoovesWorld[i], 0.5);
+        midTarget.x += (i < 2 ? snR : -snR) * 0.08 * Math.sin(s * Math.PI);
+        midTarget.z += (i < 2 ? csR : -csR) * 0.08 * Math.sin(s * Math.PI);
+        rr.midsWorld[i].lerpVectors(this.ragdoll.renderState.midsWorld[i], midTarget, s);
+      }
+
+      if (u >= 1) {
+        this.reset(this.x, this.z, this.ragReviveHeading, this.groundY);
+      }
+      return;
+    }
 
     // 1. Jelajah AI Mandiri (bila diaktifkan dan kuda sedang tidak ditunggangi / tidak diberi perintah)
     if (this.autonomousRoam && !this.isMountedOrBusy && this.cmdMode === 'none' && this.specialState === 'none') {
@@ -760,23 +952,38 @@ export class HorseLocomotion {
     const prevVx = this.vx;
     const prevVz = this.vz;
 
-    if (this.reinCtrlHeld && this.specialState === 'none') {
+    if (this.slidingStopActive && (curSignedFwd <= 0.35 || this.specialState !== 'none')) {
+      this.slidingStopActive = false;
+    }
+    if (this.reinCtrlHeld && curSignedFwd >= 4.2 && this.specialState === 'none') {
+      this.slidingStopActive = true;
+    }
+
+    const activeHardBrake =
+      this.specialState === 'none' &&
+      (this.reinCtrlHeld || this.slidingStopActive || this.autoBrakeForDismount);
+
+    if (activeHardBrake) {
       this.inUTurnLatch = false;
       this.walkWarmupTimer = Math.max(0, this.walkWarmupTimer - dt * 2.5);
-      this.reinPullBlendS = lerp(this.reinPullBlendS, 1, Math.min(1, dt * 9));
+      this.reinPullBlendS = lerp(this.reinPullBlendS, 1, Math.min(1, dt * 10));
 
       if (curSignedFwd > 0.08) {
         this.wasBrakingFromForward = true;
         this.reinStoppedTimer = 0;
-        const turnDelta = clamp(-this.turnRate, -4.0 * dt, 4.0 * dt);
+        const turnDelta = clamp(-this.turnRate, -4.5 * dt, 4.5 * dt);
         this.turnRate += turnDelta;
-        const activeBrakeDecel = 4.2 + 1.25 * curSignedFwd;
+        // Rem kencang Western Sliding Stop (`slidingStopActive`) vs rem biasa pada kecepatan lambat/sedang:
+        const activeBrakeDecel = this.slidingStopActive
+          ? 5.8 + 0.72 * curSignedFwd
+          : 3.6 + 0.85 * curSignedFwd;
         const nextFwd = Math.max(0, curSignedFwd - activeBrakeDecel * dt);
         this.vx = fwdX * nextFwd;
         this.vz = fwdZ * nextFwd;
       } else {
+        this.slidingStopActive = false;
         this.reinStoppedTimer += dt;
-        if (this.wasBrakingFromForward && this.reinStoppedTimer < 0.16) {
+        if (!this.reinCtrlHeld || this.autoBrakeForDismount || (this.wasBrakingFromForward && this.reinStoppedTimer < 0.16)) {
           this.vx = 0;
           this.vz = 0;
           this.turnRate = lerp(this.turnRate, 0, Math.min(1, dt * 10));
@@ -822,11 +1029,11 @@ export class HorseLocomotion {
       //  • Kuda yang berlari membawa vektor momentum nyata `(vx, vz)`.
       //  • Batas kecepatan sudut (`maxTurnRate`) diselaraskan dengan panjang tumpuan kaki di tanah agar kuku tetap 100% terkunci
       //    di titik pijakan (tidak pernah meluncur seperti es dan tidak pernah memelintir kaki 45° ke samping!).
-      const speedFlex = 1 - smoothstep(1.20, 7.20, this.speed);
+      const speedFlex = 1 - smoothstep(1.40, 12.50, this.speed);
       const agiFactor = clamp(0.95 + (this.agility - 1.0) * 0.16, 0.90, 1.15);
-      const maxCentripetalGrip = (9.2 + 1.4 * speedFlex) * agiFactor;
-      const tractionTurnCap = maxCentripetalGrip / Math.max(2.35, this.speed);
-      const maxTurnRate = Math.min(lerp(1.55, 1.72, speedFlex), tractionTurnCap) * agiFactor;
+      const maxCentripetalGrip = (12.8 + 1.8 * speedFlex) * agiFactor;
+      const tractionTurnCap = maxCentripetalGrip / Math.max(2.60, this.speed);
+      const maxTurnRate = Math.min(lerp(1.48, 1.72, speedFlex), tractionTurnCap) * agiFactor;
       const desiredTurnRate = clamp(rawDiff * lerp(3.2, 4.0, speedFlex) * agiFactor, -maxTurnRate, maxTurnRate);
       const maxTurnAccel = lerp(8.5, 9.5, speedFlex) * agiFactor;
       this.turnRate += clamp(desiredTurnRate - this.turnRate, -maxTurnAccel * dt, maxTurnAccel * dt);
@@ -880,16 +1087,16 @@ export class HorseLocomotion {
       } else if (targetFwd >= momFwd) {
         const maxAccel =
           this.specialState === 'jump_runup'
-            ? 6.5
+            ? 7.5
             : isSprintOrRunup
-            ? lerp(4.2, 6.2, smoothstep(0.2, 5.0, momFwd))
-            : 3.4;
+            ? lerp(5.4, 8.6, smoothstep(0.4, 8.5, momFwd))
+            : 3.6;
         nextVFwd = Math.min(targetFwd, momFwd + maxAccel * dt);
       } else {
         // Saat pemain melepas Shift (lurus melambat alami): turun mulus bertahap Gallop -> Canter -> Trot -> Walk!
         // Saat banting belok tajam (`runCutbackLoad > 0`): kuda mengerem momentum dengan kuat memakai kaki belakang!
-        const naturalSlowDecel = 1.90 + 0.28 * momFwd;
-        const maxDecel = naturalSlowDecel + 5.2 * runCutbackLoad;
+        const naturalSlowDecel = 2.15 + 0.24 * momFwd;
+        const maxDecel = naturalSlowDecel + 5.8 * runCutbackLoad;
         nextVFwd = Math.max(targetFwd, momFwd - maxDecel * dt);
       }
 
@@ -951,10 +1158,14 @@ export class HorseLocomotion {
     const bodyColR = 0.39;
 
     // 1) Dada depan (+0.36m): tolak dinding padat (`solids`) & sisi vertikal platform tinggi (`BoxPrim` > +0.42m)
+    const preColX = nextX;
+    const preColZ = nextZ;
     const f1 = this.terrain.collideCircle(nextX + sn * 0.36, nextZ + cs * 0.36, bodyColR);
     const f2 = this.terrain.collideElevatedBoxes(f1.x, f1.z, bodyColR, stepRefY, stepAllow, undefined, 1.65);
-    nextX += f2.x - (nextX + sn * 0.36);
-    nextZ += f2.z - (nextZ + cs * 0.36);
+    const frontHitDx = f2.x - (nextX + sn * 0.36);
+    const frontHitDz = f2.z - (nextZ + cs * 0.36);
+    nextX += frontHitDx;
+    nextZ += frontHitDz;
 
     // 2) Pinggul belakang (-0.36m)
     const r1 = this.terrain.collideCircle(nextX - sn * 0.36, nextZ - cs * 0.36, bodyColR);
@@ -967,6 +1178,22 @@ export class HorseLocomotion {
     const c2 = this.terrain.collideElevatedBoxes(c1.x, c1.z, bodyColR, stepRefY, stepAllow, undefined, 1.65);
     nextX = c2.x;
     nextZ = c2.z;
+
+    // Deteksi TABRAKAN KERAS DINDING / BANGUNAN SAAT BERLARI KENCANG (`>= 7.2 m/s` langsung menghantam tembok!) -> RAGDOLL KUDA!
+    const pushDx = nextX - preColX;
+    const pushDz = nextZ - preColZ;
+    const pushMag = Math.hypot(pushDx, pushDz);
+    if (pushMag > 0.015 && this.speed >= 7.2) {
+      const nx = pushDx / pushMag;
+      const nz = pushDz / pushMag;
+      const impactIntoWall = -(this.vx * nx + this.vz * nz);
+      if (impactIntoWall >= 6.8) {
+        this.x = nextX;
+        this.z = nextZ;
+        this.triggerRagdoll(nx, nz);
+        return;
+      }
+    }
 
     // Cek beda ketinggian tebing curam saat di darat (jangan naik tembok tinggi > 0.42m tanpa tangga!)
     const candGround = this.terrain.heightAt(nextX, nextZ, this.terrain.refY);
@@ -1029,13 +1256,26 @@ export class HorseLocomotion {
     }
     this.idleHeadTossEnv = Math.max(0, this.idleHeadTossEnv - dt * 1.25);
 
-    const longBrakeSquat =
-      this.signedForwardSpeed > 0.8 && decelRate > 2.2
-        ? clamp((decelRate - 2.2) * 0.011 + (this.reinCtrlHeld ? 0.022 : 0), 0, 0.072)
+    // Intensitas Western Sliding Stop (rem kencang menyeret kaki belakang + debu) vs rem sedang/lambat (sedikit debu):
+    const wantSlideIntensity =
+      this.slidingStopActive && this.signedForwardSpeed > 0.65
+        ? clamp(smoothstep(0.65, 4.4, this.signedForwardSpeed), 0, 1)
         : 0;
+    const wantNormalBrakeDust =
+      !this.slidingStopActive && activeHardBrake && this.signedForwardSpeed > 1.35
+        ? clamp(smoothstep(1.35, 3.8, this.signedForwardSpeed) * 0.45, 0, 0.45)
+        : 0;
+    this.slideBrakeIntensityS = lerp(this.slideBrakeIntensityS, wantSlideIntensity, Math.min(1, dt * 14));
+    this.normalBrakeIntensityS = lerp(this.normalBrakeIntensityS, wantNormalBrakeDust, Math.min(1, dt * 12));
+
+    const longBrakeSquat =
+      this.signedForwardSpeed > 0.6 && decelRate > 2.0
+        ? clamp((decelRate - 2.0) * 0.012 + (this.reinCtrlHeld ? 0.022 : 0), 0, 0.078)
+        : 0;
+    const slidingStopSquat = this.slideBrakeIntensityS * 0.132;
     const centripetalMomentumSquat = this.momentumCollectS * 0.044;
-    const wantSquat = clamp(Math.max(longBrakeSquat, centripetalMomentumSquat), 0, 0.072);
-    this.brakeSquatS = lerp(this.brakeSquatS, wantSquat, Math.min(1, dt * 11));
+    const wantSquat = clamp(Math.max(longBrakeSquat, slidingStopSquat, centripetalMomentumSquat), 0, 0.135);
+    this.brakeSquatS = lerp(this.brakeSquatS, wantSquat, Math.min(1, dt * 12));
 
     // Kemiringan tanjakan permukaan tanah di bawah dada depan vs pinggul belakang (gunakan `hoofGroundAt` agar anti-platform!)
     const frontGround = this.hoofGroundAt(this.x + sn * 0.36, this.z + cs * 0.36, this.groundY);
@@ -1253,7 +1493,8 @@ export class HorseLocomotion {
       this.specialState = 'jump';
       this.specialTimer = 0;
       this.airY = this.groundY + 0.14;
-      this.jumpLaunchVy = 2.85 + clamp(this.preJumpSpeed, 3.8, 7.8) * 0.33;
+      this.jumpApexY = this.airY;
+      this.jumpLaunchVy = 4.55 + clamp(this.preJumpSpeed, 1.5, 16.5) * 0.17;
       this.airVy = this.jumpLaunchVy;
     }
   }
@@ -1265,6 +1506,7 @@ export class HorseLocomotion {
 
     this.airVy -= GRAVITY * dt;
     this.airY += this.airVy * dt;
+    if (this.airY > this.jumpApexY) this.jumpApexY = this.airY;
 
     const sn = Math.sin(this.heading);
     const cs = Math.cos(this.heading);
@@ -1317,6 +1559,11 @@ export class HorseLocomotion {
     }
 
     if (this.specialTimer > 0.14 && this.airY <= this.groundY + 0.14 && this.airVy <= 0) {
+      const fallDist = Math.max(0, this.jumpApexY - this.groundY);
+      if (fallDist >= 3.2) {
+        this.triggerRagdoll(0, 0);
+        return;
+      }
       const archLift = Math.sin(uAir * Math.PI) * 0.05;
       const ballisticPitch = clamp(Math.atan2(this.airVy * 0.92, Math.max(3.8, this.preJumpSpeed)) * RAD2DEG, -20.0, 27.5);
 
@@ -1465,9 +1712,9 @@ export class HorseLocomotion {
       const keepSpd = Math.max(this.speed, this.preJumpSpeed);
       this.phase = 0.99;
       this.wasMovingCycle = true;
-      this.wTrotS = smoothstep(2.35, 3.05, keepSpd);
-      this.wCanterS = smoothstep(4.45, 5.25, keepSpd);
-      this.wGallopS = smoothstep(6.95, 7.95, keepSpd);
+      this.wTrotS = smoothstep(2.65, 3.65, keepSpd);
+      this.wCanterS = smoothstep(5.90, 7.10, keepSpd);
+      this.wGallopS = smoothstep(10.40, 12.00, keepSpd);
     }
   }
 
@@ -1482,20 +1729,20 @@ export class HorseLocomotion {
       this.gaitLabel = 'idle';
     } else if (isReversing) {
       this.gaitLabel = 'back';
-    } else if (gaitRefSpd < 2.55) {
+    } else if (gaitRefSpd < 2.85) {
       this.gaitLabel = 'walk';
-    } else if (gaitRefSpd < 4.65) {
+    } else if (gaitRefSpd < 6.20) {
       this.gaitLabel = 'trot';
-    } else if (gaitRefSpd < 7.20) {
+    } else if (gaitRefSpd < 10.90) {
       this.gaitLabel = 'canter';
     } else {
       this.gaitLabel = 'gallop';
     }
 
-    const wantWTrot = isReversing ? 0 : smoothstep(2.35, 3.05, gaitRefSpd);
-    const wantWCanter = isReversing ? 0 : smoothstep(4.45, 5.25, gaitRefSpd);
-    const wantWGallop = isReversing ? 0 : smoothstep(6.95, 7.95, gaitRefSpd);
-    const maxGaitSlew = (spd < 0.06 ? 2.8 : 2.2) * dt;
+    const wantWTrot = isReversing ? 0 : smoothstep(2.65, 3.65, gaitRefSpd);
+    const wantWCanter = isReversing ? 0 : smoothstep(5.90, 7.10, gaitRefSpd);
+    const wantWGallop = isReversing ? 0 : smoothstep(10.40, 12.00, gaitRefSpd);
+    const maxGaitSlew = (spd < 0.06 ? 2.8 : 2.6) * dt;
     this.wTrotS += clamp(wantWTrot - this.wTrotS, -maxGaitSlew, maxGaitSlew);
     this.wCanterS += clamp(wantWCanter - this.wCanterS, -maxGaitSlew, maxGaitSlew);
     this.wGallopS += clamp(wantWGallop - this.wGallopS, -maxGaitSlew, maxGaitSlew);
@@ -1507,28 +1754,28 @@ export class HorseLocomotion {
     const wTrot = this.wTrotS;
     const wCanter = this.wCanterS;
     const wGallop = this.wGallopS;
-    const wRun = smoothstep(2.6, 6.2, gaitRefSpd);
+    const wRun = smoothstep(3.2, 8.8, gaitRefSpd);
 
     const lowSpdStrideScale = clamp(0.74 + 0.26 * (spd / 1.45), 0.74, 1.0);
 
-    // Duty factor otentik kuda asli (mengontrol panjang langkah & durasi melayang -> langkah tenang panjang, BUKAN cepat pendek!):
-    //  • Walk(0.62/0.61)      -> langkah tenang panjang ~1.05 Hz pada 1.42 m/s (selalu menapak kuat!)
-    //  • Trot/Jog(0.38/0.37)  -> 2-beat diagonal rileks-memantul ~1.46 Hz pada 3.30 m/s (+ fase melayang ringan!)
-    //  • Canter(0.30/0.29)    -> 3-beat panjang berayun ~1.85 Hz pada 5.60 m/s
-    //  • Gallop(0.215/0.205)  -> 4-beat sprint panjang bertenaga ~2.18..2.38 Hz pada 9.5..10.6 m/s (melayang jauh!)
+    // Duty factor otentik kuda pacu (menjaga sapuan tapak <= 0.94m -> 0.0mm selip tanah bahkan pada Gallop 16.5 m/s ≈ 60 km/jam!):
+    //  • Walk(0.62/0.61)      -> langkah tenang panjang ~1.11 Hz pada 1.50 m/s
+    //  • Trot/Jog(0.34/0.33)  -> 2-beat diagonal pegas ringan ~1.40..2.20 Hz pada 3.6..5.8 m/s
+    //  • Canter(0.24/0.23)    -> 3-beat cepat bertenaga ~1.80..2.65 Hz pada 6.8..10.5 m/s
+    //  • Gallop(0.15/0.145)   -> 4-beat sprint kuda asli ~2.10..2.65 Hz pada 11.5..16.5 m/s (fase melayang jauh!)
     const dutyFront = isReversing
       ? 0.66
-      : lerp(lerp(lerp(0.62, 0.38, wTrot), 0.30, wCanter), 0.215, wGallop);
+      : lerp(lerp(lerp(0.62, 0.34, wTrot), 0.24, wCanter), 0.150, wGallop);
     const dutyHind = isReversing
       ? 0.66
-      : lerp(lerp(lerp(0.61, 0.37, wTrot), 0.29, wCanter), 0.205, wGallop);
+      : lerp(lerp(lerp(0.61, 0.33, wTrot), 0.23, wCanter), 0.145, wGallop);
 
     // Panjang sapuan tapak PENUH proporsional tungkai (`0.84m..0.94m`, 100% di dalam jangkauan IK -> 0.0mm selip tanah!):
-    //  • Walk(0.84m -> stride 1.35m) · Trot(0.86m -> stride 2.26m) · Canter(0.90m -> stride 3.00m) · Gallop(0.94m -> stride 4.37m!)
+    //  • Walk(0.84m -> stride 1.35m) · Trot(0.88m -> stride 2.59m) · Canter(0.91m -> stride 3.79m) · Gallop(0.94m -> stride 6.27m!)
     const collectSweepScale = lerp(1.0, 0.88, this.momentumCollectS);
     const desiredStanceSweep = isReversing
       ? 0.36
-      : lerp(lerp(lerp(0.84 * lowSpdStrideScale, 0.86, wTrot), 0.90, wCanter), 0.94, wGallop) * collectSweepScale;
+      : lerp(lerp(lerp(0.84 * lowSpdStrideScale, 0.88, wTrot), 0.91, wCanter), 0.94, wGallop) * collectSweepScale;
     const naturalStrideLen = desiredStanceSweep / dutyFront;
 
     const freq =
@@ -1538,7 +1785,7 @@ export class HorseLocomotion {
         ? clamp(spd / naturalStrideLen, 0.52, 1.15)
         : turningInPlace
         ? 0.76
-        : clamp(spd / naturalStrideLen, 0.55, 2.55);
+        : clamp(spd / naturalStrideLen, 0.55, 2.82);
 
     // Tinggi angkatan kuku PROPORSIONAL panjang kaki stickman (`0.65m`) agar ayunan lutut mengalir alami (0% lipatan kotak 90°!):
     //  • Walk: 7.4cm · Trot/Jog: 12.2cm · Canter: 14.8cm · Gallop: 18.0cm
@@ -1571,9 +1818,36 @@ export class HorseLocomotion {
       const leftAxX = Math.cos(this.heading);
       const leftAxZ = -Math.sin(this.heading);
 
-      // 100% WORLD-SPACE HOOF LOCKING: Kuku `stance` TIDAK PERNAH diputar atau diseret di tanah!
+      // 100% WORLD-SPACE HOOF LOCKING saat gerak normal; KHUSUS Western Sliding Stop (`slideBrakeIntensityS > 0.28`):
+      // kedua kaki belakang (`HL`, `HR`) menancap jauh ke depan di bawah perut & MENYERET TANAH meredam kecepatan tinggi,
+      // sementara kedua kaki depan (`FL`, `FR`) melangkah ringan menjaga keseimbangan!
+      const isHindSkidding = this.slideBrakeIntensityS > 0.28 && !isReversing && spd > 0.75;
+      const snSkid = Math.sin(this.heading);
+      const csSkid = Math.cos(this.heading);
+
       for (let i = 0; i < 4; i++) {
         const isFrontLeg = i < 2;
+        if (isHindSkidding && !isFrontLeg) {
+          const h = this.hooves[i];
+          const rw = this.restHoofWorld(i);
+          const sideSign = i === 2 ? 1 : -1;
+          const skidFwd = (i === 2 ? 0.34 : 0.26) * this.slideBrakeIntensityS;
+          const skidWide = sideSign * 0.025 * this.slideBrakeIntensityS;
+          const tgtX = rw.x + snSkid * skidFwd + csSkid * skidWide;
+          const tgtZ = rw.z + csSkid * skidFwd - snSkid * skidWide;
+          const safeSkid = this.clampHoofXZAgainstObstacles(tgtX, tgtZ, this.groundY, 0.13);
+          const blendRate = Math.min(1, dt * 16);
+          h.mode = 'stance';
+          h.x = lerp(h.x, safeSkid.x, blendRate);
+          h.z = lerp(h.z, safeSkid.z, blendRate);
+          h.y = this.hoofGroundAt(h.x, h.z, this.groundY);
+          // Tumit menancap dalam & ujung kuku agak mendongak menyeret tanah!
+          h.pitchRad = -0.28 * this.slideBrakeIntensityS;
+          h.swingT = 0;
+          h.stanceAge = 0.2;
+          h.landLocked = false;
+          continue;
+        }
         const sideSign = i % 2 === 0 ? 1 : -1;
         const legBraceLat = centripetalBraceLat + sideSign * braceWideSpread;
         const legDuty = isFrontLeg ? dutyFront : dutyHind;
@@ -1818,9 +2092,9 @@ export class HorseLocomotion {
     const s = this.curSnap;
     const spd = this.speed;
     const wWalk = smoothstep(0.12, 0.75, spd);
-    const wTrot = smoothstep(2.35, 3.05, spd);
-    const wCanter = smoothstep(4.45, 5.25, spd);
-    const wGallop = smoothstep(6.95, 7.95, spd);
+    const wTrot = smoothstep(2.65, 3.65, spd);
+    const wCanter = smoothstep(5.90, 7.10, spd);
+    const wGallop = smoothstep(10.40, 12.00, spd);
     const tau = Math.PI * 2;
 
     s.x = this.x;
@@ -2064,8 +2338,16 @@ export class HorseLocomotion {
     }
   }
 
-  /** Terapkan snapshot terinterpolasi (`prevSnap` -> `curSnap`) langsung ke `HorseModel` pada 60–144 Hz! */
+  /** Terapkan snapshot terinterpolasi (`prevSnap` -> `curSnap`) atau pose Ragdoll 3D langsung ke `HorseModel`! */
   applyToModel(model: HorseModel, alpha = 1) {
+    if (this.specialState === 'ragdoll') {
+      model.applyRagdollWorldPose(this.ragdoll.renderState);
+      return;
+    }
+    if (this.specialState === 'ragdoll_revive') {
+      model.applyRagdollWorldPose(this.ragReviveRender);
+      return;
+    }
     blendHorseSnapshots(this.prevSnap, this.curSnap, alpha, this.renderScratch);
     model.applyLocomotionWorldIK({
       x: this.renderScratch.x,

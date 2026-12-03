@@ -90,12 +90,12 @@ export const DEFAULT_ACTION_CONFIG: ActionConfig = {
   airCollisionImpulseMin: 0.7,
   wallSlamSpeedMin: 9.5,
 
-  ragdollJointStiffness: 0.82,
-  ragdollDamping: 4.2,
-  ragdollSettleSpeed: 0.15,
-  autoReviveDelay: 0.65,
+  ragdollJointStiffness: 0.55,
+  ragdollDamping: 0.45,
+  ragdollSettleSpeed: 0.18,
+  autoReviveDelay: 0.75,
   autoRevive: true,
   autoReviveFatal: false,
-  ragdollMaxDuration: 4.0,
-  reviveDuration: 1.48,
+  ragdollMaxDuration: 8.0,
+  reviveDuration: 1.55,
 };
