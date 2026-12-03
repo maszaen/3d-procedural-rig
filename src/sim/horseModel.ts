@@ -1901,8 +1901,8 @@ export class HorseModel {
       const baseSockZ = isFront ? HORSE_DIM.frontShoulderZ : HORSE_DIM.hindHipZ;
       const dzStride = fetLocal.z - baseSockZ;
       const glideZ = isFront
-        ? THREE.MathUtils.clamp(dzStride * 0.26, -0.115, 0.085)
-        : THREE.MathUtils.clamp(dzStride * 0.26, -0.085, 0.115);
+        ? THREE.MathUtils.clamp(dzStride * 0.28, -0.125, 0.105)
+        : THREE.MathUtils.clamp(dzStride * 0.28, -0.105, 0.125);
       const taperInwardX = isFront
         ? Math.max(0, glideZ) * 0.22
         : Math.max(0, -glideZ) * 0.24;
@@ -1925,13 +1925,13 @@ export class HorseModel {
         .applyQuaternion(this.bodyGroup.quaternion)
         .add(this.bodyGroup.position);
 
-      // Ekstensi skapula-humerus / femur proporsional halus agar seluruh sapuan Walk/Trot/Canter/Gallop 100% dalam jangkauan IK (`0.0mm` selip tanah!):
+      // Ekstensi skapula-humerus / femur proporsional halus agar seluruh sapuan panjang Walk/Trot/Canter/Gallop 100% dalam jangkauan IK (`0.0mm` selip tanah!):
       const dxFromTop = fetLocal.x - localTop.x;
       const dzFromTop = fetLocal.z - localTop.z;
       const planarSpan = Math.hypot(dzFromTop, dxFromTop * 1.1);
-      const strideOpen = THREE.MathUtils.smoothstep(planarSpan, 0.10, 0.50);
-      const upperLen = baseUpperLen * (1 + strideOpen * 0.21);
-      const lowerLen = baseLowerLen * (1 + strideOpen * 0.09);
+      const strideOpen = THREE.MathUtils.smoothstep(planarSpan, 0.10, 0.52);
+      const upperLen = baseUpperLen * (1 + strideOpen * 0.24);
+      const lowerLen = baseLowerLen * (1 + strideOpen * 0.11);
 
       // Redaman Skapula Kuda Halus:
       if (isFront) {
@@ -1954,7 +1954,7 @@ export class HorseModel {
       // Bila kuku sedang menapak tanah (`hoofLocal.y < 0.035`), JANGAN PERNAH menarik/menggeser kuku dari titik tanahnya —
       // serap sisa regangan melalui pergeseran skapula/pinggul internal agar tapak 100% terkunci rata di tanah (`0.0mm` footslide)!
       if (rawDist > maxReach && rawDist > 1e-5 && hoofLocal.y < 0.035) {
-        const pull = Math.min(0.11, rawDist - maxReach);
+        const pull = Math.min(0.135, rawDist - maxReach);
         localTop.addScaledVector(toFet, pull / rawDist);
         toFet.copy(fetLocal).sub(localTop);
         rawDist = toFet.length();

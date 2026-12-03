@@ -608,11 +608,11 @@ export class HorseMountController {
     }
 
     const spd = horseLoco.speed;
-    const wWalk = smoothstep(0.12, 0.85, spd);
-    const wTrot = smoothstep(2.25, 2.95, spd);
-    const wCanter = smoothstep(4.15, 4.90, spd);
-    const wGallop = smoothstep(6.20, 7.05, spd);
-    const sustainedSprint = this.spurHeld ? smoothstep(5.5, 7.4, spd) : 0;
+    const wWalk = smoothstep(0.12, 0.75, spd);
+    const wTrot = smoothstep(2.35, 3.05, spd);
+    const wCanter = smoothstep(4.45, 5.25, spd);
+    const wGallop = smoothstep(6.95, 7.95, spd);
+    const sustainedSprint = this.spurHeld ? smoothstep(6.8, 9.2, spd) : 0;
 
     if (spd < 0.08 && Math.abs(horseLoco.turnRate) < 0.08 && info.specialState === 'none' && info.reinPull < 0.05 && this.spurSnapTimer <= 0) {
       this.calmMountedTimer += dt;
@@ -722,7 +722,8 @@ export class HorseMountController {
     this.smoothTwistRad = lerp(this.smoothTwistRad, rawTwistRad, Math.min(1, dt * 14));
 
     const gallopHalfSeatWave = !isJumpOrRear
-      ? wGallop * (0.5 - 0.5 * Math.cos(horseLoco.phase * Math.PI * 2)) * (0.018 + sustainedSprint * 0.018)
+      ? wGallop * (0.5 - 0.5 * Math.cos(horseLoco.phase * Math.PI * 2)) * (0.018 + sustainedSprint * 0.018) +
+        wTrot * (1 - wCanter) * Math.max(0, -Math.sin((horseLoco.phase - 0.02) * Math.PI * 4)) * 0.028
       : 0;
 
     out.groundY = horseLoco.groundY;

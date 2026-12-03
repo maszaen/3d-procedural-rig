@@ -1600,15 +1600,19 @@ export class Engine {
     }
 
     const p = this.horsePaceProgress;
-    let horseSp = 1.85;
+    let horseSp = 1.42;
     if (p <= 0.14) {
-      horseSp = 1.85 + (p / 0.14) * 0.40;
+      // Walk santai gagah (`1.42..1.85 m/s`, ~1.05 Hz langkah tenang panjang!)
+      horseSp = 1.42 + (p / 0.14) * 0.43;
     } else if (p <= 0.42) {
-      horseSp = 2.65 + ((p - 0.14) / 0.28) * 1.45;
+      // Trot / Jog pegas ringan (`2.90..4.40 m/s`, ~1.46 Hz — 1x hold Shift 22% = ~3.33 m/s!)
+      horseSp = 2.90 + ((p - 0.14) / 0.28) * 1.50;
     } else if (p <= 0.72) {
-      horseSp = 4.45 + ((p - 0.42) / 0.30) * 1.70;
+      // Canter / Lope berayun (`4.90..6.95 m/s`, ~1.85 Hz langkah panjang berayun!)
+      horseSp = 4.90 + ((p - 0.42) / 0.30) * 2.05;
     } else {
-      horseSp = 6.50 + ((p - 0.72) / 0.28) * 1.60;
+      // Gallop lari kencang penuh (`7.50..10.60 m/s`, ~2.18..2.40 Hz dengan fase melayang panjang!)
+      horseSp = 7.50 + ((p - 0.72) / 0.28) * 3.10;
     }
 
     // Selama karakter manusia sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop
