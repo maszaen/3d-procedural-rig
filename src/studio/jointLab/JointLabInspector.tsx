@@ -42,11 +42,11 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
       style={{ width: `${widthPx}px` }}
       className="flex shrink-0 select-none flex-col overflow-y-auto bg-[#232323] text-[11.5px] text-[#E5E5E5]"
     >
-      {/* ═══════════════════ 1. DAFTAR LENGKAP 24 CASE RINTANGAN ═══════════════════ */}
+      {/* ═══════════════════ 1. DAFTAR LENGKAP 36 CASE (KUDA, NAIK/TURUN, RAGDOLL & RINTANGAN) ═══════════════════ */}
       <div className="border-b border-[#161616] p-2.5">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] font-bold tracking-wide text-[#FBBF24]">
-            DAFTAR TOTAL CASE ({specs.length} RINTANGAN)
+            MOTION REVIEW LAB ({specs.length} CASE + SLOW-MO)
           </span>
           <span className="font-mono text-[10px] text-[#A3A3A3]">
             ✓{okCount} · Revisi:{fixCount}
@@ -58,12 +58,15 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
           {(
             [
               { id: 'all', label: `Semua (${specs.length})` },
+              { id: 'horse_mount', label: '🐎 Naik/Turun Kuda (7)' },
+              { id: 'horse_action', label: '🐴 Aksi & Ragdoll Kuda (3)' },
+              { id: 'ragdoll_revive', label: '🤸 Ragdoll & Bangun (2)' },
               { id: 'flat', label: 'Flat (3)' },
-              { id: 'terraces', label: 'Teras Panjang (4)' },
-              { id: 'curbs', label: 'Platform Kecil (4)' },
-              { id: 'stairs', label: 'Tangga 9x (4)' },
+              { id: 'terraces', label: 'Teras (4)' },
+              { id: 'curbs', label: 'Platform (4)' },
+              { id: 'stairs', label: 'Tangga (4)' },
               { id: 'prosotan', label: 'Prosotan (4)' },
-              { id: 'special', label: 'Jembatan/Jump (5)' },
+              { id: 'special', label: 'Jump/Bridge (5)' },
             ] as Array<{ id: FilterId; label: string }>
           ).map((f) => (
             <button

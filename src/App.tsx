@@ -912,7 +912,7 @@ export function App() {
                 >
                   <option value="animate" className="bg-[#242424]">Object / Camera Mode</option>
                   <option value="playtest" className="bg-[#242424]">Live Sandbox Mode</option>
-                  <option value="jointlab" className="bg-[#242424]">Motion Review Lab (Slow-Mo 24 Case)</option>
+                  <option value="jointlab" className="bg-[#242424]">Motion Review Lab (Slow-Mo 36 Case)</option>
                 </select>
 
                 {session.studioMode === 'playtest' && (

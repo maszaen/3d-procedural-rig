@@ -241,6 +241,9 @@ export class JointLabStage3D {
 
   setVisible(vis: boolean) {
     this.rootGroup.visible = vis;
+    if (!vis) {
+      this.engine.horseView.group.visible = false;
+    }
   }
 
   private updateTrailLine(line: THREE.Line, pts: THREE.Vector3[]) {
@@ -264,41 +267,51 @@ export class JointLabStage3D {
     return out.copy(this.tmpB).normalize();
   }
 
-  /** Posisikan kamera sesuai mode `sideRight` / `sideLeft` / `front34` / `back34` mengikuti karakter secara mulus! */
+  /** Posisikan kamera sesuai mode `sideRight` / `sideLeft` / `front34` / `back34` mengikuti karakter/kuda secara mulus! */
   applyTrackingCamera(wp: WorldPose, headingRad: number) {
     const mode = this.store.cameraMode;
     if (mode === 'free') return;
 
-    const dist = this.store.cameraDist;
+    const spec = this.store.currentSpec;
+    const hasHorse = !!spec.horse;
+    const focusHorse = !!spec.horse?.focusHorseOnly;
+    const dist = hasHorse ? Math.max(this.store.cameraDist, 2.8) : this.store.cameraDist;
     let angleOffset = Math.PI * 0.5;
     let heightOffset = 0.25;
     switch (mode) {
       case 'sideRight':
         angleOffset = -Math.PI * 0.5;
-        heightOffset = 0.18;
+        heightOffset = hasHorse ? 0.24 : 0.18;
         break;
       case 'sideLeft':
         angleOffset = Math.PI * 0.5;
-        heightOffset = 0.18;
+        heightOffset = hasHorse ? 0.24 : 0.18;
         break;
       case 'front34':
         angleOffset = 0.68;
-        heightOffset = 0.38;
+        heightOffset = hasHorse ? 0.42 : 0.38;
         break;
       case 'back34':
         angleOffset = Math.PI - 0.68;
-        heightOffset = 0.48;
+        heightOffset = hasHorse ? 0.52 : 0.48;
         break;
     }
 
-    const camAngle = headingRad + angleOffset;
-    const lookY = wp.pelvis.y + 0.06;
+    // Pada case kuda, kunci azimut kamera ke heading kuda agar kamera tidak berputar liar saat badan koboi berputar naik/turun!
+    const refHeading = hasHorse ? this.store.horseLoco.heading : headingRad;
+    const camAngle = refHeading + angleOffset;
+    const targetX = focusHorse ? this.engine.horseView.group.position.x : wp.pelvis.x;
+    const targetZ = focusHorse ? this.engine.horseView.group.position.z : wp.pelvis.z;
+    const lookY = focusHorse
+      ? this.engine.horseView.group.position.y + 0.88
+      : wp.pelvis.y + (hasHorse ? -0.04 : 0.06);
+
     const eye: [number, number, number] = [
-      wp.pelvis.x + Math.sin(camAngle) * dist,
+      targetX + Math.sin(camAngle) * dist,
       lookY + heightOffset,
-      wp.pelvis.z + Math.cos(camAngle) * dist,
+      targetZ + Math.cos(camAngle) * dist,
     ];
-    const look: [number, number, number] = [wp.pelvis.x, lookY, wp.pelvis.z];
+    const look: [number, number, number] = [targetX, lookY, targetZ];
     this.engine.cam.freeOrbitPivot = null;
     this.engine.cam.setFollow(false);
     this.engine.settings.follow = false;
@@ -307,9 +320,10 @@ export class JointLabStage3D {
 
   focusCameraOnCharacterNow() {
     const wp = this.store.renderPose;
-    const hRad = this.store.loco.heading;
+    const hasHorse = !!this.store.currentSpec.horse;
+    const hRad = hasHorse ? this.store.horseLoco.heading : this.store.loco.heading;
     const camAngle = hRad - Math.PI * 0.42;
-    const d = this.store.cameraDist;
+    const d = hasHorse ? Math.max(this.store.cameraDist, 3.2) : this.store.cameraDist;
     this.engine.cam.freeOrbitPivot = null;
     this.engine.cam.setFollow(false);
     this.engine.settings.follow = false;
@@ -325,6 +339,14 @@ export class JointLabStage3D {
     const wp = this.store.renderPose;
     const loco = this.store.loco;
     const rig = this.store.rig;
+    const hasHorse = !!this.store.currentSpec.horse;
+
+    // 0. Render Kuda (bila case melibatkan kuda) menggunakan interpolasi sub-tick `subTickAlpha` (100% mulus di 0.05x–0.2x slow-mo!)
+    this.engine.horseView.group.visible = hasHorse;
+    if (hasHorse) {
+      this.engine.horseView.setTheme(this.engine.settings.theme);
+      this.store.horseLoco.applyToModel(this.engine.horseView, this.store.subTickAlpha);
+    }
 
     // 1. Render Karakter Utama menggunakan WorldPose ter-interpolasi (100% mulus di 0.1x slow-mo!)
     this.engine.view.group.visible = true;

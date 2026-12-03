@@ -1283,6 +1283,15 @@ export class Engine {
         this.keys.add('ctrl');
       }
 
+      if (!e.repeat && !this.timeline?.drivesActor()) {
+        if (k === 't') {
+          e.preventDefault();
+          const nextScale = this.settings.timeScale < 0.95 ? 1.0 : 0.2;
+          this.set({ timeScale: nextScale });
+          return;
+        }
+      }
+
       if (!e.repeat && !this.timeline?.drivesActor() && this.cam.follow) {
         if (k === 'v') {
           e.preventDefault();
@@ -1799,7 +1808,7 @@ export class Engine {
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
     if (live) {
-      this.applyManual(dt);
+      this.applyManual(dt * this.settings.timeScale);
     } else if (!this.cam.follow) {
       let f = 0, rgt = 0, u = 0;
       if (this.keys.has('w')) f += 1;

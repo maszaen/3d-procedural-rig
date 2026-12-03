@@ -2039,6 +2039,8 @@ export class HorseModel {
 
   /**
    * Menerapkan pose Ragdoll 3D Kuda penuh (badan bebas berguling 3D, leher/kepala mengayun, & 4 kaki bebas terpelanting!)
+   * Serta mendukung mode `useAnatomicalIK = true` (dipakai khusus saat `ragdoll_revive` agar kuku 100% terkunci di tanah
+   * dan tekukan Carpus/Hock 100% anatomis seperti kuda asli yang bangun dari kaki depan terlebih dulu!).
    */
   applyRagdollWorldPose(params: {
     bodyPos: THREE.Vector3;
@@ -2048,6 +2050,9 @@ export class HorseModel {
     headDirWorld: THREE.Vector3;
     midsWorld: ReadonlyArray<THREE.Vector3>;
     hoovesWorld: ReadonlyArray<THREE.Vector3>;
+    useAnatomicalIK?: boolean;
+    headRollRad?: number;
+    tailLiftRad?: number;
   }) {
     this.applySpineBendDeformation(0);
     this.group.position.set(params.bodyPos.x, params.groundY, params.bodyPos.z);
@@ -2058,20 +2063,25 @@ export class HorseModel {
     // Arahkan leher & kepala mengikuti vektor partikel fisika lokal terhadap badan kuda
     const invBodyQ = params.bodyQuat.clone().invert();
     const neckLoc = params.neckDirWorld.clone().applyQuaternion(invBodyQ).normalize();
-    const neckPitch = THREE.MathUtils.clamp(Math.atan2(neckLoc.z, Math.max(0.12, neckLoc.y)), -0.35, 1.35);
-    const neckYaw = THREE.MathUtils.clamp(Math.atan2(neckLoc.x, Math.max(0.15, Math.hypot(neckLoc.y, neckLoc.z))), -0.85, 0.85);
+    const neckPitch = THREE.MathUtils.clamp(Math.atan2(neckLoc.z, Math.max(0.08, neckLoc.y)), -0.35, 1.48);
+    const neckYaw = THREE.MathUtils.clamp(Math.atan2(neckLoc.x, Math.max(0.15, Math.hypot(neckLoc.y, neckLoc.z))), -0.95, 0.95);
     this.neckGroup.rotation.set(neckPitch, neckYaw, 0, 'YXZ');
 
     const headLoc = params.headDirWorld.clone().applyQuaternion(invBodyQ).normalize();
-    const headPitch = THREE.MathUtils.clamp(Math.atan2(-headLoc.y, Math.max(0.15, headLoc.z)) - neckPitch * 0.55, -0.5, 1.1);
-    const headYaw = THREE.MathUtils.clamp(Math.atan2(headLoc.x, Math.max(0.15, headLoc.z)) - neckYaw * 0.6, -0.7, 0.7);
-    this.headGroup.rotation.set(headPitch, headYaw, 0, 'YXZ');
-    this.tailGroup.rotation.set(0.35, 0, 0, 'YXZ');
-    this.stirrupLeftGroup.rotation.x = 0.25;
-    this.stirrupRightGroup.rotation.x = 0.25;
+    const headPitch = THREE.MathUtils.clamp(Math.atan2(-headLoc.y, Math.max(0.15, headLoc.z)) - neckPitch * 0.55, -0.5, 1.15);
+    const headYaw = THREE.MathUtils.clamp(Math.atan2(headLoc.x, Math.max(0.15, headLoc.z)) - neckYaw * 0.6, -0.75, 0.75);
+    this.headGroup.rotation.set(headPitch, headYaw, params.headRollRad ?? 0, 'YXZ');
+    this.tailGroup.rotation.set(params.tailLiftRad ?? 0.35, 0, 0, 'YXZ');
+    this.stirrupLeftGroup.rotation.x = 0.20;
+    this.stirrupRightGroup.rotation.x = 0.20;
 
     this.group.updateMatrixWorld(true);
     const invGroup = this.reinInvRoot.copy(this.group.matrixWorld).invert();
+
+    const bodyFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this.bodyGroup.quaternion);
+    const bodyUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.bodyGroup.quaternion);
+    const bodyLeft = new THREE.Vector3(1, 0, 0).applyQuaternion(this.bodyGroup.quaternion);
+    const bodyHeading = Math.atan2(bodyFwd.x, bodyFwd.z);
 
     for (let i = 0; i < 4; i++) {
       const isFront = i < 2;
@@ -2084,22 +2094,89 @@ export class HorseModel {
         .applyQuaternion(this.bodyGroup.quaternion)
         .add(this.bodyGroup.position);
 
-      const midRaw = params.midsWorld[i].clone().applyMatrix4(invGroup);
-      const hoofRaw = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
       const upLen = isFront ? HORSE_DIM.frontUpperLen : HORSE_DIM.hindUpperLen;
       const loLen = isFront ? HORSE_DIM.frontLowerLen : HORSE_DIM.hindLowerLen;
+      const hoofH = isFront ? HORSE_DIM.frontHoofH : HORSE_DIM.hindHoofH;
 
-      // Pertahankan panjang tulang kaki eksak sambil mengikuti arah bebas partikel ragdoll!
-      const d1 = midRaw.sub(localTop);
-      if (d1.lengthSq() < 1e-6) d1.set(0, -1, 0);
-      else d1.normalize();
-      const midLocal = localTop.clone().addScaledVector(d1, upLen);
+      let midLocal: THREE.Vector3;
+      let fetLocal: THREE.Vector3;
+      let hoofLocal: THREE.Vector3;
 
-      const d2 = hoofRaw.sub(midLocal);
-      if (d2.lengthSq() < 1e-6) d2.set(0, -1, 0);
-      else d2.normalize();
-      const fetLocal = midLocal.clone().addScaledVector(d2, loLen);
-      const hoofLocal = fetLocal.clone().addScaledVector(d2, isFront ? HORSE_DIM.frontHoofH : HORSE_DIM.hindHoofH);
+      if (params.useAnatomicalIK) {
+        // Mode IK 2-Tulang Anatomis Eksak untuk `ragdoll_revive` (0.0mm selip kuku, 0% lutut terbalik, 0% masuk tanah!)
+        hoofLocal = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
+        if (hoofLocal.y < 0.0) hoofLocal.y = 0.0;
+
+        // Pergelangan fetlock tepat di atas kuku (miring ringan saat terlipat rendah di tanah)
+        const lowTuck = 1 - THREE.MathUtils.smoothstep(localTop.y, 0.22, 0.56);
+        fetLocal = new THREE.Vector3(
+          hoofLocal.x - bodyFwd.x * (isFront ? -0.02 : 0.03) * lowTuck,
+          hoofLocal.y + hoofH * (1 - lowTuck * 0.22),
+          hoofLocal.z - bodyFwd.z * (isFront ? -0.02 : 0.03) * lowTuck
+        );
+
+        const toFet = fetLocal.clone().sub(localTop);
+        const rawDist = toFet.length();
+        // Skapula & panggul lentur ringan saat menjulur jauh ke depan (sama persis dengan `applyLocomotionWorldIK`)
+        const strideStretch = THREE.MathUtils.smoothstep(rawDist, 0.55, 0.78);
+        const effUp = upLen * (1 + strideStretch * 0.20);
+        const effLo = loLen * (1 + strideStretch * 0.10);
+        const minReach = Math.abs(effUp - effLo) + 0.035;
+        const maxReach = (effUp + effLo) * 0.992;
+        const dClamped = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
+
+        const dir = rawDist > 1e-5 ? toFet.clone().divideScalar(rawDist) : new THREE.Vector3(0, -1, 0);
+        if (rawDist > maxReach && rawDist > 1e-5) {
+          fetLocal.copy(localTop).addScaledVector(dir, maxReach);
+          hoofLocal.set(fetLocal.x, Math.max(0, fetLocal.y - hoofH), fetLocal.z);
+        }
+
+        const cosAlpha = THREE.MathUtils.clamp(
+          (effUp * effUp + dClamped * dClamped - effLo * effLo) / (2 * effUp * dClamped),
+          -1,
+          1
+        );
+        const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+
+        // Pole anatomis kuda: Carpus depan menekuk ke DEPAN (+bodyFwd), Hock belakang menekuk ke BELAKANG (-bodyFwd)!
+        const poleRaw = new THREE.Vector3()
+          .addScaledVector(bodyFwd, isFront ? 0.95 : -0.95)
+          .addScaledVector(bodyUp, isFront ? 0.26 : 0.22)
+          .addScaledVector(bodyLeft, side * (0.14 + lowTuck * 0.32))
+          .normalize();
+        const bendAxis = poleRaw.sub(dir.clone().multiplyScalar(poleRaw.dot(dir)));
+        if (bendAxis.lengthSq() < 1e-6) bendAxis.copy(bodyFwd).multiplyScalar(isFront ? 1 : -1);
+        bendAxis.normalize();
+
+        midLocal = localTop
+          .clone()
+          .addScaledVector(dir, effUp * cosAlpha)
+          .addScaledVector(bendAxis, effUp * sinAlpha);
+
+        // Pastikan sendi carpus/hock tidak pernah masuk bawah tanah saat kuda bangkit!
+        if (midLocal.y < 0.048) {
+          midLocal.y = 0.048;
+          const mDir = midLocal.clone().sub(localTop);
+          if (mDir.lengthSq() > 1e-5) {
+            midLocal.copy(localTop).addScaledVector(mDir.normalize(), effUp);
+            if (midLocal.y < 0.048) midLocal.y = 0.048;
+          }
+        }
+      } else {
+        // Mode Ragdoll Murni: pertahankan panjang tulang kaki eksak sambil mengikuti arah bebas partikel fisika!
+        const midRaw = params.midsWorld[i].clone().applyMatrix4(invGroup);
+        const hoofRaw = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
+        const d1 = midRaw.sub(localTop);
+        if (d1.lengthSq() < 1e-6) d1.set(0, -1, 0);
+        else d1.normalize();
+        midLocal = localTop.clone().addScaledVector(d1, upLen);
+
+        const d2 = hoofRaw.sub(midLocal);
+        if (d2.lengthSq() < 1e-6) d2.set(0, -1, 0);
+        else d2.normalize();
+        fetLocal = midLocal.clone().addScaledVector(d2, loLen);
+        hoofLocal = fetLocal.clone().addScaledVector(d2, hoofH);
+      }
 
       this.computedJoints.top[i].copy(localTop);
       this.computedJoints.mid[i].copy(midLocal);
@@ -2119,12 +2196,12 @@ export class HorseModel {
       this.setSegment(this.legCoatLowerOut[i], midLocal, fetLocal, 0.046, 0.050, 0.024);
 
       this.hooves[i].position.copy(hoofLocal);
-      this.hooves[i].rotation.set(0, 0, 0);
+      this.hooves[i].rotation.set(0, params.useAnatomicalIK ? bodyHeading : 0, 0, 'YXZ');
     }
 
     this.contactShadow.position.set(0, 0.008, 0);
-    this.contactShadow.scale.set(0.75, 1, 0.92);
-    this.shadowMat.opacity = 0.28;
+    this.contactShadow.scale.set(params.useAnatomicalIK ? 0.56 : 0.75, 1, 0.90);
+    this.shadowMat.opacity = 0.26;
     this.updateDynamicReins();
   }
 

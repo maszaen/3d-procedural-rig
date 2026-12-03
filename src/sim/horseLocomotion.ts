@@ -265,12 +265,20 @@ export class HorseLocomotion {
   private preJumpSpeed = 5.5;
   private jumpPushProgress = 0;
 
-  /** Simulasi Ragdoll Kuda Fisika Murni 14-Partikel + transisi bangkit berdiri */
+  /** Simulasi Ragdoll Kuda Fisika Murni 14-Partikel + transisi bangkit berdiri 5-Fase Biomekanis Asli Kuda */
   readonly ragdoll = new HorseRagdollSim();
   private ragdollRestWait = 0;
   private ragReviveStartPos = new THREE.Vector3();
   private ragReviveStartQuat = new THREE.Quaternion();
-  private ragReviveTargetQuat = new THREE.Quaternion();
+  private ragReviveStartNeckDir = new THREE.Vector3(0, 1, 0.4);
+  private ragReviveStartHeadDir = new THREE.Vector3(0, -0.2, 1);
+  private ragReviveStartHooves: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
+  private ragReviveRollSide = 1;
   private ragReviveHeading = 0;
   private ragReviveRender = {
     bodyPos: new THREE.Vector3(),
@@ -280,6 +288,9 @@ export class HorseLocomotion {
     headDirWorld: new THREE.Vector3(0, -0.2, 1),
     midsWorld: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
     hoovesWorld: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+    useAnatomicalIK: true,
+    headRollRad: 0,
+    tailLiftRad: 0.25,
   };
   /** Flag 1-tick saat kuda baru saja masuk ragdoll (tabrakan/jatuh) agar `engine.ts` melontarkan penunggang ke ragdoll murni 1.0x! */
   justEnteredRagdoll = false;
@@ -805,36 +816,133 @@ export class HorseLocomotion {
       this.heading = this.ragdoll.getHeadingFromBody();
       if (this.ragdoll.settled) {
         this.ragdollRestWait += dt;
-        if (this.ragdollRestWait >= 0.95) {
+        if (this.ragdollRestWait >= 0.90) {
           this.specialState = 'ragdoll_revive';
           this.specialTimer = 0;
           this.ragReviveStartPos.copy(rs.bodyPos);
           this.ragReviveStartQuat.copy(rs.bodyQuat);
+          this.ragReviveStartNeckDir.copy(rs.neckDirWorld).normalize();
+          this.ragReviveStartHeadDir.copy(rs.headDirWorld).normalize();
+          for (let i = 0; i < 4; i++) {
+            this.ragReviveStartHooves[i].copy(rs.hoovesWorld[i]);
+          }
           this.ragReviveHeading = this.ragdoll.getHeadingFromBody();
-          this.ragReviveTargetQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.ragReviveHeading);
+          // Deteksi kuda rebahan miring ke kiri atau kanan agar ayunan leher penyeimbang 100% searah guling!
+          const bUp = new THREE.Vector3(0, 1, 0).applyQuaternion(rs.bodyQuat);
+          const wLeft = new THREE.Vector3(Math.cos(this.ragReviveHeading), 0, -Math.sin(this.ragReviveHeading));
+          this.ragReviveRollSide = bUp.dot(wLeft) >= 0 ? 1 : -1;
+          // Inisialisasi langsung `ragReviveRender` pada tick transisi agar 0 frame kosong (`y=0`) di u=0!
+          this.ragReviveRender.bodyPos.copy(rs.bodyPos);
+          this.ragReviveRender.bodyQuat.copy(rs.bodyQuat);
+          this.ragReviveRender.groundY = rs.groundY;
+          this.ragReviveRender.neckDirWorld.copy(rs.neckDirWorld);
+          this.ragReviveRender.headDirWorld.copy(rs.headDirWorld);
+          this.ragReviveRender.headRollRad = 0;
+          this.ragReviveRender.tailLiftRad = 0.25;
+          for (let i = 0; i < 4; i++) {
+            this.ragReviveRender.hoovesWorld[i].copy(rs.hoovesWorld[i]);
+            this.ragReviveRender.midsWorld[i].copy(rs.midsWorld[i]);
+          }
         }
       }
       return;
     }
 
     if (this.specialState === 'ragdoll_revive') {
-      const REV_DUR = 1.45;
+      // ═══════════════════════════════════════════════════════════════════════════════════════════════
+      //  BIOMEKANIKA BANGKIT KUDA ASLI 5-FASE (`2.20s` — 0% Melayang! Kaki Depan Duluan seperti Kuda Nyata!)
+      //   1. `0.00..0.24` : Ayun leher penyeimbang -> guling dari sisi ke dada/sternum (badan TETAP di tanah!) + lipat 4 kaki
+      //   2. `0.24..0.46` : Julurkan KEDUA KAKI DEPAN JAUH KE DEPAN (+0.92m, bergantian FL lalu FR!) menancap kuat di tanah,
+      //                     kaki belakang terlipat rapat di bawah perut, leher merunduk maju siap tumpu!
+      //   3. `0.44..0.70` : DADA NAIK DULUAN! ("Dog-Sitting" pitch +29°, bokong MASIH RENDAH dekat tanah, kuku depan terkunci!)
+      //   4. `0.68..0.89` : LEDAKAN OTOT PINGGUL BELAKANG -> bokong terangkat penuh + dorongan maju + langkah penyeimbang!
+      //   5. `0.88..1.00` : Stabilisasi bobot + kibasan kepala/leher alami membersihkan debu -> transisi mulus ke `idle`!
+      // ═══════════════════════════════════════════════════════════════════════════════════════════════
+      const REV_DUR = 2.20;
       this.specialTimer += dt;
       const u = clamp(this.specialTimer / REV_DUR, 0, 1);
-      const s = u * u * (3 - 2 * u);
-      const gHere = this.terrain.heightAt(this.ragReviveStartPos.x, this.ragReviveStartPos.z, this.groundY);
-      const rr = this.ragReviveRender;
-      rr.groundY = gHere;
-      rr.bodyPos.set(
-        this.ragReviveStartPos.x,
-        lerp(this.ragReviveStartPos.y, gHere + HORSE_DIM.barrelCenterY, smoothstep(0.18, 0.96, u)),
-        this.ragReviveStartPos.z
-      );
-      rr.bodyQuat.copy(this.ragReviveStartQuat).slerp(this.ragReviveTargetQuat, s);
+
       const snR = Math.sin(this.ragReviveHeading);
       const csR = Math.cos(this.ragReviveHeading);
-      rr.neckDirWorld.set(snR * 0.45, 0.88, csR * 0.45).normalize();
-      rr.headDirWorld.set(snR * 0.85, -0.35, csR * 0.85).normalize();
+      const fwdX = snR, fwdZ = csR;
+      const leftX = csR, leftZ = -snR;
+
+      const sSternal = smoothstep(0.0, 0.24, u);        // Guling ke dada di tanah (y tetap rendah!)
+      const sReachFL = smoothstep(0.20, 0.40, u);       // Kaki depan kiri menjulur jauh ke depan duluan!
+      const sReachFR = smoothstep(0.26, 0.46, u);       // Kaki depan kanan menyusul menancap kuat!
+      const sFrontRise = smoothstep(0.44, 0.70, u);     // FASE IKONIK KUDA: Dada terangkat tinggi dulu (+29°), bokong masih rendah!
+      const sHindThrust = smoothstep(0.68, 0.89, u);    // FASE 4: Otot paha belakang meledak mengangkat bokong + dorong maju!
+      const sSettle = smoothstep(0.87, 1.0, u);
+
+      // Pergeseran maju alami akibat tolakan kaki belakang (+0.34m), aman dari tembok!
+      const fwdShift = lerp(lerp(0.0, 0.14, sFrontRise), 0.34, sHindThrust);
+      const rawX = this.ragReviveStartPos.x + fwdX * fwdShift;
+      const rawZ = this.ragReviveStartPos.z + fwdZ * fwdShift;
+      const safeBody = this.clampHoofXZAgainstObstacles(rawX, rawZ, this.groundY, 0.42);
+      const gHere = this.terrain.heightAt(safeBody.x, safeBody.z, this.groundY);
+
+      // Tinggi pusat barrel: TETAP di tanah (`0.36m`) saat guling & julur kaki depan -> naik separuh (`0.68m`) saat dog-sit -> penuh (`0.97m`) saat bokong naik!
+      const startRelY = Math.max(0.32, this.ragReviveStartPos.y - gHere);
+      const settleDip = -Math.sin(sSettle * Math.PI) * 0.018;
+      const barrelRelY =
+        lerp(
+          lerp(
+            lerp(startRelY, 0.37, sSternal),
+            0.68,
+            sFrontRise
+          ),
+          HORSE_DIM.barrelCenterY,
+          sHindThrust
+        ) + settleDip;
+
+      // Pitch badan kuda (`+deg` = DADA/HIDUNG NAIK, BOKONG RENDAH -> di Three.js pakai `-pitchDeg * DEG` pada X lokal!)
+      // Puncak `+29°` pada `u = 0.66` (dada tegak oleh kaki depan lurus, bokong masih dekat tanah!) -> datar `0°` saat bokong naik!
+      const frontUpPitchDeg =
+        lerp(
+          lerp(2.0, 29.0, sFrontRise),
+          -2.5,
+          sHindThrust
+        ) * (1 - sSettle);
+      const rollSwayDeg = Math.sin(sFrontRise * Math.PI) * (this.ragReviveRollSide * 3.5);
+
+      const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.ragReviveHeading);
+      const qPitchRoll = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(-frontUpPitchDeg * (Math.PI / 180), 0, rollSwayDeg * (Math.PI / 180), 'YXZ')
+      );
+      const qProc = qYaw.clone().multiply(qPitchRoll);
+
+      const rr = this.ragReviveRender;
+      rr.groundY = gHere;
+      rr.bodyPos.set(safeBody.x, gHere + barrelRelY, safeBody.z);
+      // Guling mulus dari `ragReviveStartQuat` (rebahan samping) -> `qProc` (dada di tanah -> dog-sit -> berdiri!)
+      rr.bodyQuat.copy(this.ragReviveStartQuat).slerp(qProc, sSternal);
+
+      // Arah Leher & Kepala sebagai Bandul Penyeimbang Berat (dimulai PERSIS dari `ragReviveStartNeckDir` — 0% patah!)
+      //  • Fase 1: Mengayun ke sisi guling membantu menggulingkan barrel 500kg
+      //  • Fase 2–3: Merunduk & menjulur maju (`nod`) untuk mengungkit dada naik di atas kaki depan!
+      //  • Fase 4–5: Tegak gagah (`32°`) + kibasan kepala alami (`headRoll`) membersihkan debu!
+      const heaveBell = Math.sin(sSternal * Math.PI);
+      const nodDown = Math.sin(smoothstep(0.32, 0.72, u) * Math.PI);
+      const neckFwd = lerp(lerp(0.45, 0.88, smoothstep(0.22, 0.56, u)), 0.52, sHindThrust) + nodDown * 0.14;
+      const neckUp = lerp(lerp(0.55, 0.42, smoothstep(0.22, 0.56, u)), 0.86, sHindThrust) - nodDown * 0.20;
+      const neckLat = -this.ragReviveRollSide * heaveBell * 0.48;
+      const procNeckDir = new THREE.Vector3(
+        fwdX * neckFwd + leftX * neckLat,
+        Math.max(0.15, neckUp),
+        fwdZ * neckFwd + leftZ * neckLat
+      ).normalize();
+      rr.neckDirWorld.copy(this.ragReviveStartNeckDir).lerp(procNeckDir, smoothstep(0.0, 0.24, u)).normalize();
+
+      const shakeEnv = smoothstep(0.84, 0.90, u) * (1 - smoothstep(0.95, 1.0, u));
+      const headShakeWave = Math.sin((u - 0.84) * Math.PI * 10) * shakeEnv;
+      const procHeadDir = new THREE.Vector3(
+        fwdX * 0.90 + leftX * (headShakeWave * 0.26 + neckLat * 0.35),
+        lerp(-0.42, -0.26, sHindThrust) - nodDown * 0.12,
+        fwdZ * 0.90 + leftZ * (headShakeWave * 0.26 + neckLat * 0.35)
+      ).normalize();
+      rr.headDirWorld.copy(this.ragReviveStartHeadDir).lerp(procHeadDir, smoothstep(0.0, 0.24, u)).normalize();
+      rr.headRollRad = headShakeWave * 0.22;
+      rr.tailLiftRad = 0.20 + Math.sin(sHindThrust * Math.PI) * 0.38;
 
       this.x = rr.bodyPos.x;
       this.z = rr.bodyPos.z;
@@ -844,18 +952,54 @@ export class HorseLocomotion {
       this.vz = 0;
       this.speed = 0;
 
+      // Hitung posisi kuku tiap fase dalam ruang dunia (0.0mm selip selama fase dorong!):
+      const bx0 = this.ragReviveStartPos.x;
+      const bz0 = this.ragReviveStartPos.z;
+      const gAt = (px: number, pz: number) => this.hoofGroundAt(px, pz, gHere);
+
       for (let i = 0; i < 4; i++) {
-        const rw = this.restHoofWorld(i);
-        rr.hoovesWorld[i].lerpVectors(this.ragdoll.renderState.hoovesWorld[i], new THREE.Vector3(rw.x, rw.y, rw.z), s);
-        const topApprox = new THREE.Vector3(
-          rr.bodyPos.x + (i % 2 === 0 ? 1 : -1) * csR * 0.16 + (i < 2 ? 1 : -1) * snR * 0.40,
-          rr.bodyPos.y - 0.18,
-          rr.bodyPos.z - (i % 2 === 0 ? 1 : -1) * snR * 0.16 + (i < 2 ? 1 : -1) * csR * 0.40
-        );
-        const midTarget = topApprox.clone().lerp(rr.hoovesWorld[i], 0.5);
-        midTarget.x += (i < 2 ? snR : -snR) * 0.08 * Math.sin(s * Math.PI);
-        midTarget.z += (i < 2 ? csR : -csR) * 0.08 * Math.sin(s * Math.PI);
-        rr.midsWorld[i].lerpVectors(this.ragdoll.renderState.midsWorld[i], midTarget, s);
+        const isFront = i < 2;
+        const side = i % 2 === 0 ? 1 : -1;
+        const standW = this.restHoofWorld(i);
+        const startH = this.ragReviveStartHooves[i];
+
+        if (isFront) {
+          // 1) Lipat di bawah dada saat berguling ke sternum (`u = 0..0.24`)
+          const tuckX = bx0 + fwdX * 0.22 + leftX * (side * 0.21);
+          const tuckZ = bz0 + fwdZ * 0.22 + leftZ * (side * 0.21);
+          const tuckP = new THREE.Vector3(tuckX, gAt(tuckX, tuckZ) + 0.02, tuckZ);
+
+          // 2) Julurkan JAUH KE DEPAN & KUNCI DI TANAH (`FL: +0.92m`, `FR: +0.84m`)!
+          const reachDist = i === 0 ? 0.92 : 0.84;
+          const plantX = bx0 + fwdX * reachDist + leftX * (side * 0.175);
+          const plantZ = bz0 + fwdZ * reachDist + leftZ * (side * 0.175);
+          const plantP = new THREE.Vector3(plantX, gAt(plantX, plantZ), plantZ);
+
+          // 3) Langkah penyeimbang singkat ke `standW` saat bokong terangkat penuh (`u = 0.76..0.92`)
+          const tReach = i === 0 ? sReachFL : sReachFR;
+          const tBalStep = i === 0 ? smoothstep(0.80, 0.93, u) : smoothstep(0.75, 0.89, u);
+
+          const p = new THREE.Vector3().lerpVectors(startH, tuckP, sSternal);
+          p.lerp(plantP, tReach);
+          const reachArc = Math.sin(tReach * Math.PI) * 0.075;
+          p.lerp(new THREE.Vector3(standW.x, standW.y, standW.z), tBalStep);
+          const balArc = Math.sin(tBalStep * Math.PI) * 0.085;
+          p.y = gAt(p.x, p.z) + reachArc + balArc;
+          rr.hoovesWorld[i].copy(p);
+        } else {
+          // Kaki Belakang: Terlipat rapat di bawah perut/panggul (`-0.24m`) -> terkunci menjejak saat tolakan paha -> langkah rapi ke `standW`!
+          const coilDist = i === 2 ? -0.24 : -0.32;
+          const coilX = bx0 + fwdX * coilDist + leftX * (side * 0.21);
+          const coilZ = bz0 + fwdZ * coilDist + leftZ * (side * 0.21);
+          const coilP = new THREE.Vector3(coilX, gAt(coilX, coilZ), coilZ);
+
+          const tHindStep = i === 2 ? smoothstep(0.78, 0.92, u) : smoothstep(0.83, 0.96, u);
+          const p = new THREE.Vector3().lerpVectors(startH, coilP, smoothstep(0.0, 0.34, u));
+          p.lerp(new THREE.Vector3(standW.x, standW.y, standW.z), tHindStep);
+          const stepArc = Math.sin(tHindStep * Math.PI) * 0.08;
+          p.y = gAt(p.x, p.z) + stepArc;
+          rr.hoovesWorld[i].copy(p);
+        }
       }
 
       if (u >= 1) {

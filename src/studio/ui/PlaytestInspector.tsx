@@ -127,6 +127,37 @@ export function PlaytestInspector({
         </div>
 
         <div className="py-1 text-[11.5px]">
+          {/* BAR KECEPATAN SLOW-MO INSTAN PLAYTEST (`[T]` Toggle 0.2x <-> 1.0x) */}
+          <div className="border-b border-[#1A1A1A] bg-[#1E1E1E] px-2.5 py-1.5">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                Slow-Mo Speed [T]
+              </span>
+              <span className="font-mono text-[10px] font-semibold text-[#FBBF24]">
+                {settings.timeScale.toFixed(2)}×
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {[0.1, 0.2, 0.35, 0.5, 1.0].map((rate) => {
+                const active = Math.abs(settings.timeScale - rate) < 0.02;
+                return (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => upd({ timeScale: rate })}
+                    className={`cursor-pointer rounded-[3px] py-1 font-mono text-[10px] font-semibold transition-colors ${
+                      active
+                        ? 'bg-[#0284C7] text-white ring-1 ring-[#7DD3FC]'
+                        : 'bg-[#2E2E2E] text-[#C8C8C8] hover:bg-[#3A3A3A]'
+                    }`}
+                  >
+                    {rate === 1 ? '1.0×' : `${rate}×`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* PILIHAN 2 MODE PLAYTEST ALA RDR2: MODE MANUSIA VS MODE KUDA MANDIRI */}
           <div className="border-b border-[#1A1A1A] bg-[#242424] px-2.5 py-2">
             <div className="mb-1 flex items-center justify-between">
