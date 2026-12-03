@@ -28,11 +28,11 @@ import {
 } from './worldPose';
 
 const DEG2RAD = Math.PI / 180;
-const MOUNT_DURATION = 1.98;
-const RUNNING_MOUNT_DURATION = 1.48;
-const DISMOUNT_REAR_DURATION = 1.74;
-const DISMOUNT_FRONT_SLIDE_DURATION = 1.74;
-const DISMOUNT_FRONT_SLIDE_FAST_DURATION = 1.48;
+const MOUNT_DURATION = 1.88;
+const RUNNING_MOUNT_DURATION = 0.96;
+const DISMOUNT_REAR_DURATION = 1.44;
+const DISMOUNT_FRONT_SLIDE_DURATION = 1.44;
+const DISMOUNT_FRONT_SLIDE_FAST_DURATION = 1.30;
 const BAIL_DISMOUNT_DURATION = 0.24;
 const REIN_SNAP_DURATION = 0.50;
 
@@ -70,8 +70,8 @@ export interface FrontRiderFeedback {
   bodyYaw: number;
 }
 
-/** Jangkauan langsung ke sanggurdi (`<= 0.52m`) agar saat berdiri di samping kuda langsung naik mulus tanpa jeda langkah kecil! */
-export const DIRECT_STIRRUP_REACH = 0.52;
+/** Jangkauan langsung ke sanggurdi (`<= 0.36m`) agar karakter selalu berjalan mendekat rapat ke samping pelana sebelum naik! */
+export const DIRECT_STIRRUP_REACH = 0.36;
 /** Batas radius dekat di mana koboi berjalan menghampiri kuda yang menunggu (di atas ini -> panggil 90% kuda : 10% manusia!). */
 export const MOUNT_INTERACT_RADIUS = 4.2;
 
@@ -355,6 +355,8 @@ export class HorseMountController {
   private tmpProbeC = new THREE.Vector3();
   private tmpProbeD = new THREE.Vector3();
   private tmpWp0 = new THREE.Vector3();
+  private tmpWp1 = new THREE.Vector3();
+  private tmpWp2 = new THREE.Vector3();
   private tmpTorsoA = new THREE.Vector3();
   private tmpTorsoB = new THREE.Vector3();
   private tmpFkAnkle = new THREE.Vector3();
@@ -689,7 +691,7 @@ export class HorseMountController {
       this.tmpKneeAnt.normalize();
     }
 
-    // Blend arah jari dengan `fallbackFwd` secara lembut saat di sanggurdi/darat agar ujung sepatu tidak menusuk rusuk kuda
+    // Blend arah jari dengan `fallbackFwd` secara lembut & jaga ujung sepatu tidak mencuat ke langit (`dirY <= 0.26`)
     let theta = clamp(plantarRad, -0.14, 0.56);
     if (this.tmpShinDown.y < -0.12) {
       const testY = Math.cos(theta) * this.tmpKneeAnt.y + Math.sin(theta) * this.tmpShinDown.y;
@@ -697,6 +699,9 @@ export class HorseMountController {
         const neededTheta = Math.atan2(this.tmpKneeAnt.y - 0.035, -this.tmpShinDown.y);
         theta = clamp(Math.max(theta, neededTheta), -0.14, 0.56);
       }
+    } else if (this.tmpKneeAnt.y > 0.24) {
+      // Saat betis terangkat horizontal (mis. front slide melewati pommel), plantarflex alami agar ujung sepatu tidak mencuat ke langit!
+      theta = clamp(Math.max(theta, 0.36), -0.14, 0.56);
     }
 
     const cP = Math.cos(theta);
@@ -707,15 +712,40 @@ export class HorseMountController {
       .addScaledVector(this.tmpShinDown, sP)
       .normalize();
 
+    if (this.tmpFootDir.y > 0.26) {
+      const horiz = Math.hypot(this.tmpFootDir.x, this.tmpFootDir.z);
+      const tgtHoriz = Math.sqrt(1 - 0.26 * 0.26);
+      if (horiz > 1e-4) {
+        this.tmpFootDir.set((this.tmpFootDir.x / horiz) * tgtHoriz, 0.26, (this.tmpFootDir.z / horiz) * tgtHoriz).normalize();
+      }
+    }
+    // Pastikan sudut ankle selalu anatomis (`>= 60°` terhadap betis naik `-tmpShinDown`)
+    const initShinUpDot = -this.tmpShinDown.dot(this.tmpFootDir);
+    if (initShinUpDot > 0.48) {
+      this.tmpFootDir.addScaledVector(this.tmpShinDown, initShinUpDot - 0.48).normalize();
+    }
+
     out.toe[legIdx].copy(out.ankle[legIdx]).addScaledVector(this.tmpFootDir, DIM.footLen);
 
-    // 1) Anti-Tembus Kuda pada ujung sepatu (`TOE`): dorong arah jari keluar dari permukaan pelana/leher kuda!
+    // 1) Anti-Tembus Kuda pada ujung sepatu (`TOE`): dorong arah jari keluar dari permukaan pelana/leher kuda tanpa melipat ankle (<60°) atau mencuat ke langit!
     if (horseModel) {
       this.tmpProbeA.copy(out.toe[legIdx]);
       if (horseModel.pushPointOutsideHorseBody(this.tmpProbeA, 0.032, preferSide)) {
         this.tmpFootDir.subVectors(this.tmpProbeA, out.ankle[legIdx]);
         if (this.tmpFootDir.lengthSq() > 1e-6) {
           this.tmpFootDir.normalize();
+          if (this.tmpFootDir.y > 0.28) {
+            const hL = Math.hypot(this.tmpFootDir.x, this.tmpFootDir.z);
+            const tH = Math.sqrt(1 - 0.28 * 0.28);
+            if (hL > 1e-4) {
+              this.tmpFootDir.set((this.tmpFootDir.x / hL) * tH, 0.28, (this.tmpFootDir.z / hL) * tH).normalize();
+            }
+          }
+          // Cegah sudut pergelangan kaki terjepit < 60° terhadap tulang kering (`-tmpShinDown` = arah naik ke lutut)
+          const shinUpDot = -this.tmpShinDown.dot(this.tmpFootDir);
+          if (shinUpDot > 0.48) {
+            this.tmpFootDir.addScaledVector(this.tmpShinDown, shinUpDot - 0.48).normalize();
+          }
           out.toe[legIdx].copy(out.ankle[legIdx]).addScaledVector(this.tmpFootDir, DIM.footLen);
         }
       }
@@ -883,13 +913,13 @@ export class HorseMountController {
     const preferSide: 1 | -1 = dx * cs - dz * sn >= 0 ? 1 : -1;
     const order: [1 | -1, 1 | -1] = [preferSide, preferSide === 1 ? -1 : 1];
 
-    let chosenX = horseLoco.x + cs * preferSide * 0.58 - sn * 0.05;
-    let chosenZ = horseLoco.z - sn * preferSide * 0.58 - cs * 0.05;
+    let chosenX = horseLoco.x + cs * preferSide * 0.92 - sn * 0.06;
+    let chosenZ = horseLoco.z - sn * preferSide * 0.92 - cs * 0.06;
     let chosenSide: 1 | -1 = preferSide;
 
     for (const s of order) {
-      const sx = horseLoco.x + cs * s * 0.58 - sn * 0.05;
-      const sz = horseLoco.z - sn * s * 0.58 - cs * 0.05;
+      const sx = horseLoco.x + cs * s * 0.92 - sn * 0.06;
+      const sz = horseLoco.z - sn * s * 0.92 - cs * 0.06;
       terrain.refY = horseLoco.groundY;
       const c1 = terrain.collideCircle(sx, sz, 0.28);
       const c2 = terrain.collideElevatedBoxes(c1.x, c1.z, 0.28, horseLoco.groundY, 0.42);
@@ -920,9 +950,16 @@ export class HorseMountController {
     if (dy >= 0.85 || horseLoco.speed > 4.5) return false;
     const moving = horseLoco.speed >= 0.45;
     const centerDist = Math.hypot(humanLoco.x - horseLoco.x, humanLoco.z - horseLoco.z);
-    if (centerDist > (moving ? 1.32 : 1.12)) return false;
+    if (centerDist > (moving ? 0.96 : 1.18)) return false;
     const spot = this.getBestStirrupSpot(humanLoco.x, humanLoco.z, horseLoco, terrain);
-    return spot.distToSpot <= (moving ? 0.72 : DIRECT_STIRRUP_REACH);
+    if (moving) {
+      const hCs = Math.cos(horseLoco.heading);
+      const hSn = Math.sin(horseLoco.heading);
+      const runSpotX = horseLoco.x + hCs * spot.side * 0.66 - hSn * 0.04;
+      const runSpotZ = horseLoco.z - hSn * spot.side * 0.66 - hCs * 0.04;
+      return Math.hypot(humanLoco.x - runSpotX, humanLoco.z - runSpotZ) <= 0.34;
+    }
+    return spot.distToSpot <= DIRECT_STIRRUP_REACH;
   }
 
   canMountNow(humanLoco: Locomotion, humanActions: ActionMachine, horseLoco: HorseLocomotion): boolean {
@@ -1202,8 +1239,9 @@ export class HorseMountController {
       const dzS = spot.z - humanLoco.z;
       const dS = Math.hypot(dxS, dzS);
       if (dS > 0.08) {
-        const approachSpd = spot.distToSpot > 1.7 ? 3.2 : 2.15;
-        humanLoco.setVelocity((dxS / dS) * approachSpd, (dzS / dS) * approachSpd);
+        const curSpd = Math.hypot(humanLoco.vx, humanLoco.vz);
+        const startSpd = Math.max(curSpd, 1.15);
+        humanLoco.setVelocity((dxS / dS) * startSpd, (dzS / dS) * startSpd);
       }
     }
     return true;
@@ -1263,30 +1301,34 @@ export class HorseMountController {
       }
 
       const spot = this.getBestStirrupSpot(humanLoco.x, humanLoco.z, horseLoco, terrain);
-      const distToStirrup = Math.hypot(humanLoco.x - spot.x, humanLoco.z - spot.z);
+      const hCs = Math.cos(horseLoco.heading);
+      const hSn = Math.sin(horseLoco.heading);
+      // Titik tolak Running Vault HARUS rapat di samping pelana (`0.66m`), BUKAN jauh (`0.92m` standing)!
+      const runSpotX = horseLoco.x + hCs * spot.side * 0.66 - hSn * 0.04;
+      const runSpotZ = horseLoco.z - hSn * spot.side * 0.66 - hCs * 0.04;
+      const distToStirrup = Math.hypot(humanLoco.x - runSpotX, humanLoco.z - runSpotZ);
 
       const yawAlignErr = Math.abs(wrapAngle(moveYaw - horseLoco.heading));
-      // Kuda mulai jalan sigap menyambut (1.65..2.35 m/s), SELALU lebih pelan daripada lari penuh karakter (~5.6 m/s) agar karakter langsung menyusul cepat tanpa mengejar kuda kabur!
-      const closeBoost = smoothstep(2.0, 0.9, distToStirrup) * 0.45;
-      const maxReceptiveHorseSpd = Math.max(1.6, Math.min(2.65, this.runningMountHumanSpd - 2.4));
-      const desiredHorseSpd = clamp(1.65 + closeBoost, 1.55, maxReceptiveHorseSpd);
-      const horseWalkSpd = yawAlignErr > 0.85 ? Math.max(1.55, desiredHorseSpd * 0.82) : desiredHorseSpd;
+      const closeBoost = smoothstep(2.0, 0.85, distToStirrup) * 0.40;
+      const maxReceptiveHorseSpd = Math.max(1.35, Math.min(2.15, this.runningMountHumanSpd - 2.8));
+      const desiredHorseSpd = clamp(1.30 + closeBoost, 1.25, maxReceptiveHorseSpd);
+      const horseWalkSpd = yawAlignErr > 0.85 ? Math.max(1.25, desiredHorseSpd * 0.82) : desiredHorseSpd;
       horseLoco.setVelocityCommand(Math.sin(moveYaw) * horseWalkSpd, Math.cos(moveYaw) * horseWalkSpd);
 
-      if (horseLoco.speed >= 0.80) {
+      if (horseLoco.speed >= 0.70) {
         this.runningMountWalkTime += dt;
       }
 
-      // Kejar sigap sejajar sanggurdi agar karakter langsung menyusul kuda yang mulai berjalan dan melompat naik tanpa tertinggal!
-      const leadX = spot.x + horseLoco.vx * 0.14;
-      const leadZ = spot.z + horseLoco.vz * 0.14;
+      // Kejar sigap tepat ke samping pelana (`0.66m`) sebelum menolak lompat!
+      const leadX = runSpotX + horseLoco.vx * 0.10;
+      const leadZ = runSpotZ + horseLoco.vz * 0.10;
       const dxLead = leadX - humanLoco.x;
       const dzLead = leadZ - humanLoco.z;
       const dLead = Math.hypot(dxLead, dzLead);
       const targetRunSpd = clamp(
-        Math.max(this.runningMountHumanSpd, horseLoco.speed + 2.4, 5.5),
-        4.8,
-        6.2
+        Math.max(this.runningMountHumanSpd, horseLoco.speed + 2.4, 5.4),
+        4.6,
+        5.9
       );
       if (dLead > 0.08) {
         humanLoco.setVelocity((dxLead / dLead) * targetRunSpd, (dzLead / dLead) * targetRunSpd);
@@ -1294,10 +1336,12 @@ export class HorseMountController {
         humanLoco.setVelocity(Math.sin(horseLoco.heading) * targetRunSpd, Math.cos(horseLoco.heading) * targetRunSpd);
       }
 
-      // Begitu karakter benar-benar SEJAJAR di samping pelana (`<= 0.64m`) & kuda sudah berjalan, langsung lompat vault (0% Superman dive dari jauh!)
+      // Wajib lari sampai RAPAT & SEJAJAR tepat di samping pelana (`<= 0.34m`, `|fwdErr| <= 0.28m`) — ZERO lompat dari jauh!
+      const fwdErr = (humanLoco.x - runSpotX) * hSn + (humanLoco.z - runSpotZ) * hCs;
       const readyMovingMount =
-        distToStirrup <= 0.64 &&
-        ((this.runningMountWalkTime >= 0.12 && horseLoco.speed >= 0.80) || this.approachTimeout >= 1.25);
+        distToStirrup <= 0.34 &&
+        Math.abs(fwdErr) <= 0.28 &&
+        ((this.runningMountWalkTime >= 0.10 && horseLoco.speed >= 0.65) || this.approachTimeout >= 1.40);
       if (readyMovingMount) {
         this.beginClimbImmediate(humanLoco, humanActions, horseLoco, horseModel, spot.side, true);
         return true;
@@ -1332,9 +1376,9 @@ export class HorseMountController {
         const dzL = leadZ - humanLoco.z;
         const dL = Math.hypot(dxL, dzL);
         if (dL > 0.06) {
-          const targetWalkSpd = spot.distToSpot > 1.65 ? 2.8 : lerp(1.65, 2.25, clamp((spot.distToSpot - 0.5) / 1.15, 0, 1));
+          const targetWalkSpd = spot.distToSpot > 1.55 ? 2.35 : lerp(1.25, 2.20, clamp((spot.distToSpot - 0.32) / 1.20, 0, 1));
           const curHumanSpd = Math.hypot(humanLoco.vx, humanLoco.vz);
-          const approachSpd = lerp(curHumanSpd, targetWalkSpd, clamp(dt * 5.5, 0, 1));
+          const approachSpd = lerp(curHumanSpd, targetWalkSpd, clamp(dt * 4.8, 0, 1));
           humanLoco.setVelocity((dxL / dL) * approachSpd, (dzL / dL) * approachSpd);
         }
       }
@@ -1927,24 +1971,24 @@ export class HorseMountController {
     // 2 Titik Pegangan Berjarak 100% DI LUAR Leher & Pelana & Di Depan Sumbu Bahu (ZERO `SHOULDER_DISLOCATED_BACK` / `HORSE_CLIP`!):
     const gripPommelNear = this.tmpGripFront
       .copy(pommel)
-      .addScaledVector(this.tmpSide, side * 0.16)
-      .addScaledVector(this.tmpFwd, -0.02)
-      .setY(pommel.y + 0.065);
-    horseModel.pushPointOutsideHorseBody(gripPommelNear, 0.048, side);
+      .addScaledVector(this.tmpSide, side * (isRunVault ? 0.17 : 0.22))
+      .addScaledVector(this.tmpFwd, -0.04)
+      .setY(pommel.y + 0.068);
+    horseModel.pushPointOutsideHorseBody(gripPommelNear, 0.056, side);
 
     const gripCantle = this.tmpGripRear
       .copy(cantle)
-      .addScaledVector(this.tmpSide, side * 0.20)
-      .addScaledVector(this.tmpFwd, 0.05)
-      .setY(cantle.y + 0.095);
-    horseModel.pushPointOutsideHorseBody(gripCantle, 0.048, side);
+      .addScaledVector(this.tmpSide, side * (isRunVault ? 0.26 : 0.28))
+      .addScaledVector(this.tmpFwd, isRunVault ? 0.19 : 0.10)
+      .setY(cantle.y + 0.125);
+    horseModel.pushPointOutsideHorseBody(gripCantle, 0.056, side);
 
     const gripPommelFar = new THREE.Vector3()
       .copy(pommel)
-      .addScaledVector(this.tmpSide, -side * 0.16)
-      .addScaledVector(this.tmpFwd, -0.02)
-      .setY(pommel.y + 0.072);
-    horseModel.pushPointOutsideHorseBody(gripPommelFar, 0.048, -side);
+      .addScaledVector(this.tmpSide, -side * 0.17)
+      .addScaledVector(this.tmpFwd, -0.04)
+      .setY(pommel.y + 0.082);
+    horseModel.pushPointOutsideHorseBody(gripPommelFar, 0.056, -side);
 
     const horseShiftX = isRunVault ? horseLoco.x - this.mountStartHorseX : 0;
     const horseShiftZ = isRunVault ? horseLoco.z - this.mountStartHorseZ : 0;
@@ -1953,18 +1997,14 @@ export class HorseMountController {
     const seatedYaw = wrapAngle(hYaw + this.smoothTwistRad);
 
     if (!isRunVault) {
-      /* ═══════════════════════ A. STANDING STIRRUP MOUNT (1.98s — 100% TUMPUAN FISIK NYATA, ZERO MELAYANG!) ═══════════════════════
-       *  • Fase 1 (0.00..0.30): Kaki kanan TERKUNCI di tanah menopang berat badan, pinggul TETAP di tanah + menekuk ancang (-4.5cm),
-       *    kedua tangan mencengkeram pommel & cantle, kaki kiri naik & MENUMPU PAS di besi sanggurdi (`0.0mm` melayang!).
-       *  • Fase 2 (0.28..0.58): Kaki kanan MENOLAK tanah + kaki kiri MELURUSKAN LUTUT berdiri di atas sanggurdi + kedua tangan menarik naik!
-       *    Tinggi pinggul dibatasi eksak dalam panjang tungkai (`<= stirrup.y + 0.87*L`) & jangkauan lengan agar sepatu & tangan 100% menempel!
-       *  • Fase 3 (0.50..0.84): Tangan kanan pindah cantle -> pommel jauh, kaki kanan ayun melintasi croup dengan lutut menekuk alami (`~48°`),
-       *    sementara kaki kiri tetap terkunci di sanggurdi.
-       *  • Fase 4 (0.74..1.00): Lutut kiri menekuk mulus menurunkan pinggul duduk ke pelana -> kaki kanan masuk sanggurdi -> tangan ke kendali. */
-      // Hadap serong ~45° ke arah bahu/sanggurdi dulu agar lutut kiri mengarah KE DEPAN saat masuk sanggurdi (0% HIP_OVER_ABDUCTION!),
-      // baru putar sedikit saat berdiri & mengayun kaki kanan dengan lutut menekuk alami (`~50°`) melintasi atas croup!
-      const faceStirrupYaw = wrapAngle(hYaw - side * 0.74);
-      const faceMountYaw = wrapAngle(hYaw - side * 1.04);
+      /* ═══════════════════════ A. STANDING STIRRUP MOUNT (1.88s — DEKAT & HADAP KUDA DULU, BARU NAIK BERTUMPU SANGGURDI!) ═══════════════════════
+       *  • Fase 0 (0.00..0.24): Melangkah rapat ke samping pelana (`0.68m`) & MEMUTAR BADAN LANGSUNG MENGHADAP KUDA (`-77°`) dulu!
+       *  • Fase 1 (0.14..0.38): Kaki kanan terkunci rata di tanah, kedua tangan meraih pommel & cantle lurus di depan dada,
+       *    kaki kiri masuk TEPAT ke besi sanggurdi (`0.0mm` melayang, lutut mengarah ke bahu kuda -> 0% HIP_OVER_ABDUCTION!).
+       *  • Fase 2 (0.36..0.66): Tolak tanah & luruskan lutut kiri berdiri di atas sanggurdi sambil kedua tangan menarik naik.
+       *  • Fase 3 (0.42..0.94): Kaki kanan mengayun tinggi bersih di atas croup, tangan kanan pindah di depan dada setinggi pelana,
+       *    badan berputar menghadap depan -> duduk mulus ke pelana & ambil tali kendali. */
+      const faceHorseYaw = wrapAngle(hYaw - side * 1.34);
 
       // Titik kontak eksak sepatu bot di atas besi sanggurdi (bola kaki duduk tepat di palang besi sanggurdi!)
       const stirrupAnchorNear = this.tmpFootNear
@@ -1973,28 +2013,38 @@ export class HorseMountController {
         .addScaledVector(this.tmpFwd, -0.042)
         .setY(nearStirrup.y + DIM.ankleH * 0.85);
 
-      // Fase 1 (u <= 0.28): pinggul TETAP di tinggi berdiri + crouch tipis (-2.8cm) agar kaki kanan menumpu kuat & lutut kiri bebas abduksi ekstrem!
-      const uCrouch = bellC2(clamp((u - 0.14) / 0.22, 0, 1));
-      const uStandStirrup = weightedSwingEase(0.28, 0.58, u);
-      const uSlideInSeat = weightedSwingEase(0.52, 0.86, u);
-      const uSitDown = weightedSwingEase(0.74, 0.96, u);
-      const sitCushion = bellC2(clamp((u - 0.82) / 0.18, 0, 1)) * 0.012;
+      // Fase 0 (0.00..0.28): Berdiri cukup jauh (`0.94m`) di samping pelana sambil menghadap langsung ke kuda agar kaki masuk sanggurdi LURUS ke depan (ZERO miring!)
+      const closeX = seat.x + this.tmpSide.x * (side * 0.94) - this.tmpFwd.x * 0.06;
+      const closeZ = seat.z + this.tmpSide.z * (side * 0.94) - this.tmpFwd.z * 0.06;
+      const uClose = weightedSwingEase(0.0, 0.28, u);
+      const closePelvisX = lerp(startPelvisX, closeX, uClose);
+      const closePelvisZ = lerp(startPelvisZ, closeZ, uClose);
 
-      // Geser titik berat tipis ke atas kaki kanan yang menapak tanah saat mengangkat kaki kiri ke sanggurdi (`0.04..0.28`)
-      const balanceOverRight = bellC2(clamp((u - 0.02) / 0.28, 0, 1));
-      const groundWaitX = startPelvisX + (this.startFootPose.ankle[farFoot].x - startPelvisX) * 0.35 * balanceOverRight;
-      const groundWaitZ = startPelvisZ + (this.startFootPose.ankle[farFoot].z - startPelvisZ) * 0.35 * balanceOverRight;
+      // Titik pijakan kaki kanan (tumpuan tanah) yang mantap & terbuka (`0.98m` dari sumbu kuda)
+      const plantedFarX = closeX + this.tmpSide.x * (side * 0.04) - this.tmpFwd.x * 0.12;
+      const plantedFarZ = closeZ + this.tmpSide.z * (side * 0.04) - this.tmpFwd.z * 0.12;
 
-      // Posisi berdiri tegak tepat di atas sanggurdi (jarak hip -> stirrup <= 0.80m < 0.90m, 100% tercapai tungkai & lengan!)
-      const stirrupStandX = seat.x + this.tmpSide.x * (side * 0.27) - this.tmpFwd.x * 0.02;
-      const stirrupStandZ = seat.z + this.tmpSide.z * (side * 0.27) - this.tmpFwd.z * 0.02;
-      const stirrupStandY = Math.min(this.seatedPose.pelvis.y + 0.215, stirrupAnchorNear.y + DIM.L * 0.88);
+      const uCrouch = bellC2(clamp((u - 0.26) / 0.16, 0, 1));
+      const uStandStirrup = weightedSwingEase(0.36, 0.66, u);
+      const uSlideInSeat = weightedSwingEase(0.60, 0.90, u);
+      const uSitDown = weightedSwingEase(0.78, 0.96, u);
+      const sitCushion = bellC2(clamp((u - 0.84) / 0.16, 0, 1)) * 0.014;
+
+      // Geser titik berat halus ke atas kaki kanan penumpu tanah saat mengangkat kaki kiri ke sanggurdi (`0.12..0.38`)
+      const balanceOverRight = bellC2(clamp((u - 0.12) / 0.26, 0, 1));
+      const groundWaitX = closePelvisX + (plantedFarX - closePelvisX) * 0.18 * balanceOverRight;
+      const groundWaitZ = closePelvisZ + (plantedFarZ - closePelvisZ) * 0.18 * balanceOverRight;
+
+      // Posisi berdiri tegak tepat di atas sanggurdi (dorong naik & masuk dari `0.94m` -> `0.30m` bertumpu penuh pada kaki kiri!)
+      const stirrupStandX = seat.x + this.tmpSide.x * (side * 0.30) - this.tmpFwd.x * 0.02;
+      const stirrupStandZ = seat.z + this.tmpSide.z * (side * 0.30) - this.tmpFwd.z * 0.02;
+      const stirrupStandY = Math.min(this.seatedPose.pelvis.y + 0.235, stirrupAnchorNear.y + DIM.L * 0.89);
 
       const px = lerp(lerp(groundWaitX, stirrupStandX, uStandStirrup), this.seatedPose.pelvis.x, uSlideInSeat);
       const pz = lerp(lerp(groundWaitZ, stirrupStandZ, uStandStirrup), this.seatedPose.pelvis.z, uSlideInSeat);
       const py =
         lerp(
-          lerp(this.startFootPose.pelvis.y - uCrouch * 0.028, stirrupStandY, uStandStirrup),
+          lerp(this.startFootPose.pelvis.y - uCrouch * 0.036, stirrupStandY, uStandStirrup),
           this.seatedPose.pelvis.y,
           uSitDown
         ) - sitCushion;
@@ -2002,244 +2052,313 @@ export class HorseMountController {
       out.groundY = horseLoco.groundY;
       out.pelvis.set(px, py, pz);
 
-      const yawPhase1 = this.startYaw + wrapAngle(faceStirrupYaw - this.startYaw) * weightedSwingEase(0.0, 0.26, u);
-      const yawPhase2 = wrapAngle(yawPhase1 + wrapAngle(faceMountYaw - yawPhase1) * weightedSwingEase(0.28, 0.50, u));
-      const worldYaw = wrapAngle(yawPhase2 + wrapAngle(seatedYaw - yawPhase2) * weightedSwingEase(0.54, 0.88, u));
-      const standLeanBell = smootherstep(0.24, 0.48, u) * (1 - smootherstep(0.72, 0.96, u));
+      // Putar badan MENGHADAP KUDA dulu (`0.00..0.24`) dengan condong dada maju natural meraih pelana (`+0.30 rad`), BARU putar lurus ke depan (`0.50..0.94`)!
+      const yawPhase1 = this.startYaw + wrapAngle(faceHorseYaw - this.startYaw) * weightedSwingEase(0.0, 0.24, u);
+      const worldYaw = wrapAngle(yawPhase1 + wrapAngle(seatedYaw - yawPhase1) * weightedSwingEase(0.50, 0.94, u));
+      const standLeanBell = smootherstep(0.32, 0.56, u) * (1 - smootherstep(0.74, 0.96, u));
+      const prepFaceLean = bellC2(clamp((u - 0.10) / 0.32, 0, 1)) * 0.30;
       const pitchFwd =
-        lerp(0.05, this.smoothLeanRad, smootherstep(0.74, 1.0, u)) + uCrouch * 0.10 + standLeanBell * 0.48;
-      const roll = lerp(0, this.smoothRollRad, smootherstep(0.74, 1.0, u)) - side * standLeanBell * 0.06;
+        lerp(0.04, this.smoothLeanRad, smootherstep(0.76, 1.0, u)) + prepFaceLean + standLeanBell * 0.44;
+      const roll = lerp(0, this.smoothRollRad, smootherstep(0.76, 1.0, u)) - side * standLeanBell * 0.05;
 
       this.curBodyYaw = worldYaw;
       this.setBodyWorldQuat(worldYaw, pitchFwd, roll, out.torsoQ);
       this.setBodyWorldQuat(worldYaw, lerp(0.06, 0.05, u) + standLeanBell * 0.10, 0, out.headQ);
-      out.headQ.slerp(this.seatedPose.headQ, smootherstep(0.82, 1.0, u));
+      out.headQ.slerp(this.seatedPose.headQ, smootherstep(0.84, 1.0, u));
       rebuildDerivedJoints(out);
 
-      const bodyFwdVec = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
+      const sCos = Math.cos(worldYaw);
+      const sSin = Math.sin(worldYaw);
+      const bodyFwdVec = new THREE.Vector3(sSin, 0, sCos);
+      const bodyLeftVec = new THREE.Vector3(sCos, 0, -sSin);
 
-      // 1) KAKI DEKAT (`nearFoot`): Masuk TEPAT ke besi sanggurdi (`0.04..0.30`) dengan lutut mengarah ke DEPAN badan (0% HIP_OVER_ABDUCTION!)
-      const sNearIn = weightedSwingEase(0.04, 0.30, u);
-      const sNearSeat = smootherstep(0.76, 0.98, u);
+      // 1) KAKI DEKAT (`nearFoot`): Masuk lurus sejajar arah hadap badan (`bodyFwdVec`) ke besi sanggurdi (0% lutut/kaki miring ke samping!)
+      const sNearIn = weightedSwingEase(0.12, 0.40, u);
+      const sNearSeat = smootherstep(0.78, 0.98, u);
       this.tmpTarget.lerpVectors(this.startFootPose.ankle[nearFoot], stirrupAnchorNear, sNearIn);
-      this.tmpTarget.y += Math.sin(sNearIn * Math.PI) * 0.038;
+      this.tmpTarget.y += Math.sin(sNearIn * Math.PI) * 0.032;
       this.tmpTarget.lerp(this.seatedPose.ankle[nearFoot], sNearSeat);
 
-      const uKneeToSeated = weightedSwingEase(0.44, 0.86, u);
+      const uKneeToSeated = weightedSwingEase(0.58, 0.92, u);
+      // Pole lutut LURUS KE DEPAN sesuai arah hadap badan (`bodyFwdVec` + sedikit ke atas) sepanjang masuk sanggurdi & berdiri naik!
+      const straightForwardNearPole = new THREE.Vector3(
+        bodyFwdVec.x * 0.72,
+        0.69,
+        bodyFwdVec.z * 0.72
+      ).normalize();
       const seatedNearPole = new THREE.Vector3()
         .copy(this.tmpFwd)
         .multiplyScalar(0.82)
         .addScaledVector(this.tmpSide, side * 0.56)
         .setY(0.14)
         .normalize();
-      const desiredNearPole = new THREE.Vector3()
-        .copy(bodyFwdVec)
-        .multiplyScalar(0.92)
-        .addScaledVector(this.tmpFwd, 0.24)
-        .setY(0.08)
-        .normalize()
+      const desiredNearPole = straightForwardNearPole
         .lerp(seatedNearPole, uKneeToSeated)
         .normalize();
-      this.dampPoleDir(this.nearLegPoleS, desiredNearPole, 0.036);
+      this.dampPoleDir(this.nearLegPoleS, desiredNearPole, 0.045);
       this.tmpPole.copy(this.nearLegPoleS);
       this.solveLegOutsideHorse(nearFoot, this.tmpTarget, this.tmpPole, horseModel, side, out, 0.036, horseLoco.terrain);
       this.nearLegPoleS.copy(this.tmpPole);
+      // Arah ujung sepatu sejajar lutut (`bodyFwdVec`) saat masuk & naik sanggurdi, baru belok sejajar badan kuda saat duduk!
       const stirrupToeDir = new THREE.Vector3()
         .copy(bodyFwdVec)
-        .lerp(this.tmpFwd, lerp(0.45, 1.0, sNearIn))
+        .lerp(this.tmpFwd, uKneeToSeated)
         .normalize();
       this.setAnatomicalFootToe(nearFoot, this.tmpPole, stirrupToeDir, -0.04, out, horseLoco.terrain, horseModel, side);
 
-      // 2) KAKI JAUH (`farFoot`): TERKUNCI di tanah (`0.00..0.28`) -> tolak bola kaki -> naik mulus di sisi luar (`0.28..0.60`) ->
-      //    ayun lutut tekuk alami (`~52°`) melintas bersih di atas croup (`0.38..0.90`) -> masuk sanggurdi kanan (`0.68..0.98`)!
+      // 2) KAKI JAUH (`farFoot`): Melangkah rapat & menapak rata saat menghadap kuda (`0.00..0.22`) -> terkunci di tanah (`0.22..0.34`)
+      //    -> tolak tanah -> ayun tinggi bersih melintas atas croup (`0.36..0.96`) -> masuk sanggurdi kanan (`0.68..0.98`)!
       const startFar = this.startFootPose.ankle[farFoot];
       const endFar = this.seatedPose.ankle[farFoot];
-      const pushOffPt = this.tmpWp0.copy(startFar);
-      const pushOffLift = smootherstep(0.24, 0.34, u);
-      pushOffPt.y = Math.max(startFar.y + pushOffLift * 0.045, horseLoco.groundY + DIM.ankleH);
+      const plantedFarPt = new THREE.Vector3(
+        plantedFarX,
+        Math.max(startFar.y, horseLoco.groundY + DIM.ankleH),
+        plantedFarZ
+      );
+      const farStepDist = Math.hypot(plantedFarPt.x - startFar.x, plantedFarPt.z - startFar.z);
+      const sStepFar = weightedSwingEase(0.0, 0.22, u);
+      const pushOffPt = this.tmpWp0.lerpVectors(startFar, plantedFarPt, sStepFar);
+      const stepArcLift = Math.sin(sStepFar * Math.PI) * Math.min(0.042, farStepDist * 0.24);
+      const pushOffLift = smootherstep(0.32, 0.42, u);
+      pushOffPt.y = Math.max(pushOffPt.y + stepArcLift + pushOffLift * 0.044, horseLoco.groundY + DIM.ankleH);
 
-      const uLiftM = weightedSwingEase(0.28, 0.62, u);
-      const uSwingM = weightedSwingEase(0.36, 0.90, u);
+      const uLiftM = weightedSwingEase(0.32, 0.72, u);
+      const uSwingM = weightedSwingEase(0.36, 0.96, u);
       const arch = Math.sin(uSwingM * Math.PI);
       const fkFlexDeg = this.rearFeedback.rearOccupied
         ? lerp(6, 48, uSwingM) + arch * 32
-        : lerp(-10, 46, uSwingM) - arch * 6;
+        : lerp(-8, 46, uSwingM) - arch * 4;
       const fkAbdDeg = this.rearFeedback.rearOccupied
-        ? lerp(8, 22, uSwingM) + arch * 38
-        : lerp(8, 22, uSwingM) + arch * 44;
-      const fkExtRotDeg = lerp(6, 16, uSwingM) + arch * 18;
-      // Jaga lutut menekuk alami (~52°) sepanjang puncak croup agar betis menggantung natural (bukan lurus kaku ke samping!)
+        ? lerp(8, 22, uSwingM) + arch * 40
+        : lerp(10, 22, uSwingM) + arch * 52;
+      const fkExtRotDeg = lerp(8, 16, uSwingM) + arch * 30;
+      // Jaga lutut menekuk alami (~46°) TANPA tambahan `+Y` yang meluruskan kaki kaku (`0%` straight-knee lock & `0%` croup snap!)
       const fkKneeBendDeg = this.rearFeedback.rearOccupied
-        ? lerp(24, 68, uSwingM) + arch * 24
-        : lerp(24, 68, uSwingM) + Math.sin(uLiftM * Math.PI) * 20 + arch * 22;
+        ? lerp(24, 68, uSwingM) + arch * 22
+        : lerp(24, 66, uSwingM) + Math.sin(uLiftM * Math.PI) * 14 + arch * 6;
 
       this.evalAnatomicalFKLeg(farFoot, fkFlexDeg, fkAbdDeg, fkExtRotDeg, fkKneeBendDeg, out, this.tmpFkAnkle, this.tmpFkPole);
 
-      const sFromStart = weightedSwingEase(0.28, 0.60, u);
-      const sToEnd = weightedSwingEase(0.68, 0.98, u);
+      const sFromStart = weightedSwingEase(0.32, 0.74, u);
+      const sToEnd = weightedSwingEase(0.72, 0.98, u);
+      const liftArcM = Math.sin(sFromStart * Math.PI);
       this.tmpTarget.lerpVectors(pushOffPt, this.tmpFkAnkle, sFromStart);
-      this.tmpTarget.addScaledVector(this.tmpSide, side * Math.sin(sFromStart * Math.PI) * 0.11);
+      this.tmpTarget.addScaledVector(this.tmpSide, side * liftArcM * 0.12);
+      this.tmpTarget.y += liftArcM * 0.07;
       this.tmpTarget.lerp(endFar, sToEnd);
 
-      this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.032);
+      this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.036);
       this.tmpPole.copy(this.farLegPoleS);
-      const farPrefSide = u < 0.56 ? side : -side;
+      const farPrefSide = u < 0.58 ? side : -side;
       this.solveLegOutsideHorse(farFoot, this.tmpTarget, this.tmpPole, horseModel, farPrefSide, out, 0.042, horseLoco.terrain);
-      const pushPlantar = bellC2(clamp((u - 0.24) / 0.14, 0, 1)) * 0.24;
-      const plantarFar = u < 0.24 ? 0.0 : pushPlantar + arch * 0.14 + lerp(0.0, -0.04, smootherstep(0.84, 1.0, u));
+      const pushPlantar = bellC2(clamp((u - 0.32) / 0.14, 0, 1)) * 0.24;
+      const plantarFar = u < 0.32 ? 0.0 : pushPlantar + arch * 0.14 + lerp(0.0, -0.04, smootherstep(0.86, 1.0, u));
       this.setAnatomicalFootToe(farFoot, this.tmpPole, bodyFwdVec, plantarFar, out, horseLoco.terrain, horseModel, farPrefSide);
 
-      // 3) KEDUA TANGAN: Jangkau mulus (`0..0.34`, bebas whip 7 m/s!), tahan beban saat berdiri, pindah cantle -> pommel jauh -> kendali!
-      const sGrab = weightedSwingEase(0.0, 0.34, u);
-      const sRearShift = weightedSwingEase(0.48, 0.72, u);
-      const sToReins = weightedSwingEase(0.78, 0.98, u);
+      // 3) KEDUA TANGAN: Jangkau lurus ke depan dada begitu badan menghadap kuda (`0.04..0.44` -> 0% SHOULDER_DISLOCATED_BACK & 0% HAND whip!),
+      //    lalu tangan belakang pindah cantle -> pommel jauh melengkung di DEPAN DADA setinggi pelana (0% FOREARM_CLIP_TORSO!)
+      const sGrab = weightedSwingEase(0.04, 0.44, u);
+      const sRearShift = weightedSwingEase(0.54, 0.84, u);
+      const sToReins = weightedSwingEase(0.82, 0.98, u);
       const grabArc = Math.sin(sGrab * Math.PI);
+      const shiftArcM = Math.sin(sRearShift * Math.PI);
 
       const dstFront = frontHand === 0 ? this.tmpHandL : this.tmpHandR;
       dstFront.lerpVectors(this.startFootPose.hand[frontHand], gripPommelNear, sGrab);
-      dstFront.addScaledVector(this.tmpSide, side * grabArc * 0.05);
-      dstFront.y += grabArc * 0.04;
+      dstFront.addScaledVector(this.tmpSide, side * grabArc * 0.09);
+      dstFront.y += grabArc * 0.06;
       dstFront.lerp(this.seatedPose.hand[frontHand], sToReins);
 
       const dstRear = rearHand === 0 ? this.tmpHandL : this.tmpHandR;
       dstRear.lerpVectors(this.startFootPose.hand[rearHand], gripCantle, sGrab);
-      dstRear.addScaledVector(this.tmpSide, side * grabArc * 0.06);
-      dstRear.y += grabArc * 0.05;
+      dstRear.addScaledVector(this.tmpSide, side * grabArc * 0.14);
+      dstRear.y += grabArc * 0.08;
       dstRear.lerp(gripPommelFar, sRearShift);
-      dstRear.addScaledVector(this.tmpSide, side * Math.sin(sRearShift * Math.PI) * 0.10);
-      dstRear.y += Math.sin(sRearShift * Math.PI) * 0.10;
+      // Melengkung ke DEPAN dada (`+bodyFwdVec`) & ke SISI LUAR bahu belakang (`-bodyLeftVec * side`) setinggi pelana (BUKAN naik menembus dada!)
+      dstRear.addScaledVector(bodyFwdVec, shiftArcM * 0.16);
+      dstRear.addScaledVector(bodyLeftVec, -side * shiftArcM * 0.12);
+      dstRear.y += shiftArcM * 0.04;
       dstRear.lerp(this.seatedPose.hand[rearHand], sToReins);
 
-      const sCos = Math.cos(worldYaw);
-      const sSin = Math.sin(worldYaw);
-      this.tmpPoleL.set(sCos * 0.58 - sSin * 0.42, -0.70, -sSin * 0.58 - sCos * 0.42).normalize();
-      this.tmpPoleR.set(-sCos * 0.58 - sSin * 0.42, -0.70, sSin * 0.58 - sCos * 0.42).normalize();
+      const rearOutW = smootherstep(0.18, 0.36, u) * (1 - smootherstep(0.58, 0.80, u));
+      this.tmpPoleL.set(sCos * 0.72 - sSin * 0.36, -0.68, -sSin * 0.72 - sCos * 0.36).normalize();
+      this.tmpPoleR.set(-sCos * 0.72 - sSin * 0.36, -0.68, sSin * 0.72 - sCos * 0.36).normalize();
+      const rearPole = rearHand === 0 ? this.tmpPoleL : this.tmpPoleR;
+      rearPole
+        .lerp(
+          new THREE.Vector3(this.tmpSide.x * side * 0.86 - this.tmpFwd.x * 0.36, 0.14, this.tmpSide.z * side * 0.86 - this.tmpFwd.z * 0.36).normalize(),
+          rearOutW
+        )
+        .normalize();
       this.solveArmsClean(out, this.tmpHandL, this.tmpHandR, this.tmpPoleL, this.tmpPoleR, horseModel, side);
 
-      if (u < 0.12) {
-        blendWorldPoses(this.startFootPose, out, smootherstep(0.0, 0.12, u), out);
+      if (u < 0.10) {
+        blendWorldPoses(this.startFootPose, out, smootherstep(0.0, 0.10, u), out);
       } else if (u > 0.88) {
         blendWorldPoses(out, this.seatedPose, smootherstep(0.88, 1.0, u), out);
       }
       return;
     }
 
-    /* ═══════════════════════ B. RUNNING VAULT MOUNT (1.48s — TUMPU 2 TANGAN + TOLAKAN LOMPAT NYATA, ZERO MELAYANG!) ═══════════════════════ */
-    const vaultYaw = wrapAngle(hYaw - side * 1.00);
-    // Fase tolakan di tanah (`0.00..0.18`, crouch -4.2cm) sambil kedua tangan mengunci pommel & cantle, BARU melompat bertumpu lengan!
-    const uPushOff = bellC2(clamp(u / 0.20, 0, 1));
-    const uVaultRise = weightedSwingEase(0.14, 0.46, u);
-    const uVaultIn = weightedSwingEase(0.38, 0.80, u);
-    const uSeatDrop = weightedSwingEase(0.66, 0.92, u);
-    const vaultCushion = bellC2(clamp((u - 0.78) / 0.22, 0, 1)) * 0.015;
+    /* ═══════════════════════ B. RUNNING VAULT MOUNT (0.96s — LOMPAT SUNGGUHAN: JONGKOK -15cm -> TOLAK KAKI PENUH -> PARABOLA GRAVITASI -9.81 m/s²!) ═══════════════════════ */
+    const vaultYaw = wrapAngle(hYaw - side * 1.24);
+    const launchU = 0.16;  // Akhir jongkok dalam (`-15cm`) & momen tolakan eksplosif!
+    const toeOffU = 0.24;  // Kaki penumpu baru lepas tanah setelah melurus penuh (`triple extension`!)
+    const apexU = 0.58;    // Puncak parabola gravitasi bumi (`0.40s` naik, `-9.81 m/s²`!)
+    const seatHitU = 0.78; // Jatuh gravitasi bumi (`0.19s` turun, `-9.81 m/s²`!) tepat ke pelana!
 
-    const edgeVaultX = seat.x + this.tmpSide.x * (side * 0.30) - this.tmpFwd.x * 0.03;
-    const edgeVaultZ = seat.z + this.tmpSide.z * (side * 0.30) - this.tmpFwd.z * 0.03;
-    // Tinggi vault `+21.5cm` (bahu tetap dalam jangkauan penuh kedua lengan yang menekan pommel & cantle!)
-    const vaultPeakY = this.seatedPose.pelvis.y + 0.215;
+    const edgeVaultX = seat.x + this.tmpSide.x * (side * 0.24) - this.tmpFwd.x * 0.02;
+    const edgeVaultZ = seat.z + this.tmpSide.z * (side * 0.24) - this.tmpFwd.z * 0.02;
+    const vaultPeakY = this.seatedPose.pelvis.y + 0.185;
+    const crouchY = this.startFootPose.pelvis.y - 0.15;
 
-    const px = lerp(lerp(startPelvisX, edgeVaultX, weightedSwingEase(0.06, 0.36, u)), this.seatedPose.pelvis.x, uVaultIn);
-    const pz = lerp(lerp(startPelvisZ, edgeVaultZ, weightedSwingEase(0.06, 0.36, u)), this.seatedPose.pelvis.z, uVaultIn);
-    const py =
-      lerp(
-        lerp(this.startFootPose.pelvis.y - uPushOff * 0.042, vaultPeakY, uVaultRise),
-        this.seatedPose.pelvis.y,
-        uSeatDrop
-      ) - vaultCushion;
+    // Horizontal: diam di titik tolak saat jongkok (`0..0.16`), lalu meluncur konstan balistik (linear, bukan melayang!) ke pelana!
+    const tAirHoriz = clamp((u - launchU) / (seatHitU - launchU), 0, 1);
+    const uToEdgeV = clamp(tAirHoriz / 0.58, 0, 1);
+    const uVaultIn = smootherstep(0.45, 1.0, tAirHoriz);
+    const px = lerp(lerp(startPelvisX, edgeVaultX, uToEdgeV), this.seatedPose.pelvis.x, uVaultIn);
+    const pz = lerp(lerp(startPelvisZ, edgeVaultZ, uToEdgeV), this.seatedPose.pelvis.z, uVaultIn);
+
+    // Vertikal — 100% FISIKA LOMPAT NYATA:
+    //  1) Jongkok dalam -15cm (`0..0.16`)
+    //  2) Parabola gravitasi bumi murni NAIK: `peak - (peak - crouch) * (1 - t)²` (kecepatan MAX saat kaki menolak tanah, melambat oleh gravitasi!)
+    //  3) Parabola gravitasi bumi murni TURUN: `peak - (peak - seat) * t²` (percepatan penuh `-9.81 m/s²` sampai pantat menghantam pelana!)
+    //  4) Redaman hempasan duduk `-3.5cm` C¹ di kulit pelana (`0.78..1.00`)!
+    let py: number;
+    let seatCushionV = 0;
+    if (u < launchU) {
+      const sC = smootherstep(0.0, launchU, u);
+      py = lerp(this.startFootPose.pelvis.y, crouchY, sC);
+    } else if (u < apexU) {
+      const tUp = clamp((u - launchU) / (apexU - launchU), 0, 1);
+      const omt = 1 - tUp;
+      py = vaultPeakY - (vaultPeakY - crouchY) * omt * omt;
+    } else if (u < seatHitU) {
+      const tDn = clamp((u - apexU) / (seatHitU - apexU), 0, 1);
+      py = vaultPeakY - (vaultPeakY - this.seatedPose.pelvis.y) * tDn * tDn;
+    } else {
+      const sA = clamp((u - seatHitU) / (1.0 - seatHitU), 0, 1);
+      const impactSlope = 2.0 * (vaultPeakY - this.seatedPose.pelvis.y) * ((1.0 - seatHitU) / (seatHitU - apexU));
+      seatCushionV = Math.min(0.24, impactSlope) * sA * (1 - sA) * (1 - sA);
+      py = this.seatedPose.pelvis.y - seatCushionV;
+    }
 
     out.groundY = horseLoco.groundY;
     out.pelvis.set(px, py, pz);
 
-    const yawToVault = this.startYaw + wrapAngle(vaultYaw - this.startYaw) * weightedSwingEase(0.0, 0.26, u);
-    const worldYaw = wrapAngle(yawToVault + wrapAngle(seatedYaw - yawToVault) * weightedSwingEase(0.44, 0.86, u));
-    const vaultLeanBell = smootherstep(0.10, 0.38, u) * (1 - smootherstep(0.66, 0.92, u));
-    const pitchFwd = lerp(0.10, this.smoothLeanRad, smootherstep(0.66, 1.0, u)) + vaultLeanBell * 0.46;
-    const roll = lerp(0, this.smoothRollRad, smootherstep(0.66, 1.0, u)) - side * vaultLeanBell * 0.06;
+    const yawToVault = this.startYaw + wrapAngle(vaultYaw - this.startYaw) * weightedSwingEase(0.0, 0.22, u);
+    const worldYaw = wrapAngle(yawToVault + wrapAngle(seatedYaw - yawToVault) * weightedSwingEase(0.46, 0.84, u));
+    const crouchLeanV = smootherstep(0.0, launchU, u) * (1 - smootherstep(launchU, 0.34, u)) * 0.34;
+    const vaultLeanBell = smootherstep(0.14, 0.34, u) * (1 - smootherstep(0.64, 0.90, u));
+    const impactNodV = clamp(seatCushionV / 0.035, 0, 1) * 0.14;
+    const pitchFwd = lerp(0.10, this.smoothLeanRad, smootherstep(0.66, 1.0, u)) + crouchLeanV + vaultLeanBell * 0.38 + impactNodV;
+    const roll = lerp(0, this.smoothRollRad, smootherstep(0.66, 1.0, u)) - side * vaultLeanBell * 0.05;
 
     this.curBodyYaw = worldYaw;
     this.setBodyWorldQuat(worldYaw, pitchFwd, roll, out.torsoQ);
-    this.setBodyWorldQuat(worldYaw, lerp(0.08, 0.05, u) + vaultLeanBell * 0.08, 0, out.headQ);
-    out.headQ.slerp(this.seatedPose.headQ, smootherstep(0.76, 1.0, u));
+    this.setBodyWorldQuat(worldYaw, lerp(0.08, 0.05, u) + vaultLeanBell * 0.08 + impactNodV * 0.5, 0, out.headQ);
+    out.headQ.slerp(this.seatedPose.headQ, smootherstep(0.80, 1.0, u));
     rebuildDerivedJoints(out);
 
-    const bodyFwdVec = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
+    const sCos = Math.cos(worldYaw);
+    const sSin = Math.sin(worldYaw);
+    const bodyFwdVec = new THREE.Vector3(sSin, 0, sCos);
+    const bodyLeftVec = new THREE.Vector3(sCos, 0, -sSin);
 
-    // 1) KAKI DEKAT (`nearFoot`): Menolak tanah dulu (`0..0.16`), ditekuk rapi di samping pelana, baru masuk sanggurdi setelah duduk!
-    const nearCarryFrac = smootherstep(0.12, 0.34, u);
-    const startNearV = this.startFootPose.ankle[nearFoot].clone();
-    startNearV.x += horseShiftX * nearCarryFrac;
-    startNearV.z += horseShiftZ * nearCarryFrac;
+    // 1) KAKI PENUMPU TOLAKAN (`nearFoot`): MENAPAK TETAP DI TANAH (0% terseret di belakang!) selama jongkok (`0..0.16`)
+    //    & MELURUS PENUH MENDORONG TANAH (`triple extension`, `0.16..0.24`), BARU terangkat lepas tanah (`toe-off`) menekuk rapi di udara!
+    const plantGroundY = horseLoco.groundY + DIM.ankleH;
+    // Titik pijakan tanah eksak tepat di bawah pinggul saat jongkok (`u=0.14`) -> kaki di bawah badan lalu lurus mendorong ke belakang-bawah saat meluncur!
+    const takeoffFootX = startPelvisX - this.tmpFwd.x * (clamp((u - 0.10) / 0.16, 0, 1) * 0.14);
+    const takeoffFootZ = startPelvisZ - this.tmpFwd.z * (clamp((u - 0.10) / 0.16, 0, 1) * 0.14);
+    const plantNearV = new THREE.Vector3(
+      lerp(this.startFootPose.ankle[nearFoot].x + horseShiftX, takeoffFootX, smootherstep(0.0, 0.12, u)),
+      lerp(this.startFootPose.ankle[nearFoot].y, plantGroundY, smootherstep(0.0, 0.10, u)),
+      lerp(this.startFootPose.ankle[nearFoot].z + horseShiftZ, takeoffFootZ, smootherstep(0.0, 0.12, u))
+    );
     const tuckNearPt = this.tmpFootNear
       .copy(seat)
-      .addScaledVector(this.tmpSide, side * 0.42)
-      .addScaledVector(this.tmpFwd, 0.10)
-      .setY(nearStirrup.y + 0.14);
+      .addScaledVector(this.tmpSide, side * 0.44)
+      .addScaledVector(this.tmpFwd, 0.16)
+      .setY(nearStirrup.y + 0.12);
 
-    const sNearTuck = weightedSwingEase(0.14, 0.44, u);
-    const sNearFindStirrup = weightedSwingEase(0.62, 0.92, u);
-    this.tmpTarget.lerpVectors(startNearV, tuckNearPt, sNearTuck);
+    const sNearTuck = weightedSwingEase(toeOffU, 0.60, u);
+    const sNearFindStirrup = weightedSwingEase(0.64, 0.96, u);
+    this.tmpTarget.lerpVectors(plantNearV, tuckNearPt, sNearTuck);
     this.tmpTarget.lerp(this.seatedPose.ankle[nearFoot], sNearFindStirrup);
-    this.tmpTarget.y += Math.sin(sNearFindStirrup * Math.PI) * 0.03;
 
     const desiredNearVPole = new THREE.Vector3()
-      .copy(this.tmpFwd)
-      .multiplyScalar(0.84)
-      .addScaledVector(this.tmpSide, side * lerp(0.48, 0.60, sNearFindStirrup))
-      .setY(lerp(0.20, 0.14, sNearFindStirrup))
+      .copy(bodyFwdVec)
+      .lerp(
+        new THREE.Vector3()
+          .copy(this.tmpFwd)
+          .multiplyScalar(0.84)
+          .addScaledVector(this.tmpSide, side * 0.56)
+          .setY(0.14)
+          .normalize(),
+        smootherstep(0.36, 0.86, u)
+      )
       .normalize();
-    this.dampPoleDir(this.nearLegPoleS, desiredNearVPole, 0.040);
+    this.dampPoleDir(this.nearLegPoleS, desiredNearVPole, 0.044);
     this.tmpPole.copy(this.nearLegPoleS);
-    this.solveLegOutsideHorse(nearFoot, this.tmpTarget, this.tmpPole, horseModel, side, out, 0.042, horseLoco.terrain);
+    this.solveLegOutsideHorse(nearFoot, this.tmpTarget, this.tmpPole, horseModel, side, out, 0.040, horseLoco.terrain);
     this.nearLegPoleS.copy(this.tmpPole);
-    this.setAnatomicalFootToe(nearFoot, this.tmpPole, this.tmpFwd, Math.sin(sNearTuck * Math.PI) * 0.14 - 0.04 * sNearFindStirrup, out, horseLoco.terrain, horseModel, side);
+    // Dorongan ujung jari kaki keras ke bawah (`+0.44 rad`) tepat saat `toe-off` (`0.16..0.30`)!
+    const nearKickPlantar = bellC2(clamp((u - launchU) / 0.18, 0, 1)) * 0.44;
+    this.setAnatomicalFootToe(nearFoot, this.tmpPole, this.tmpFwd, nearKickPlantar + Math.sin(sNearTuck * Math.PI) * 0.12 - 0.04 * sNearFindStirrup, out, horseLoco.terrain, horseModel, side);
 
-    // 2) KAKI JAUH (`farFoot`): Menolak tanah dulu (`0..0.16`), angkat di sisi luar, lalu ayun lutut tekuk alami (`~48°`) di atas croup!
-    const farCarryFrac = smootherstep(0.12, 0.34, u);
-    const startFarV = this.startFootPose.ankle[farFoot].clone();
-    startFarV.x += horseShiftX * farCarryFrac;
-    startFarV.z += horseShiftZ * farCarryFrac;
+    // 2) KAKI AYUN / LEAD LEG (`farFoot`): Mendorong naik kuat lebih dulu (`0.12..0.52`) membantu momentum lompatan melintasi croup -> masuk sanggurdi jauh!
+    const plantFarV = new THREE.Vector3(
+      this.startFootPose.ankle[farFoot].x + horseShiftX,
+      lerp(this.startFootPose.ankle[farFoot].y, plantGroundY, smootherstep(0.0, 0.10, u)),
+      this.startFootPose.ankle[farFoot].z + horseShiftZ
+    );
 
-    const uLiftV = weightedSwingEase(0.16, 0.48, u);
-    const uSwingV = weightedSwingEase(0.28, 0.86, u);
+    const uLiftV = weightedSwingEase(0.12, 0.50, u);
+    const uSwingV = weightedSwingEase(0.22, 0.86, u);
     const archV = Math.sin(uSwingV * Math.PI);
     const fkFlexV = this.rearFeedback.rearOccupied
       ? lerp(8, 48, uSwingV) + archV * 32
-      : lerp(-12, 46, uSwingV) - archV * 6;
+      : lerp(-10, 46, uSwingV) - archV * 4;
     const fkAbdV = this.rearFeedback.rearOccupied
-      ? lerp(8, 22, uSwingV) + archV * 38
-      : lerp(8, 22, uSwingV) + archV * 46;
-    const fkExtRotV = lerp(8, 16, uSwingV) + archV * 20;
+      ? lerp(8, 22, uSwingV) + archV * 40
+      : lerp(10, 22, uSwingV) + archV * 52;
+    const fkExtRotV = lerp(8, 16, uSwingV) + archV * 28;
     const fkBendV = this.rearFeedback.rearOccupied
-      ? lerp(22, 68, uSwingV) + archV * 24
-      : lerp(22, 68, uSwingV) + Math.sin(uLiftV * Math.PI) * 30 + archV * 12;
+      ? lerp(22, 68, uSwingV) + archV * 22
+      : lerp(24, 66, uSwingV) + Math.sin(uLiftV * Math.PI) * 14 + archV * 6;
 
     this.evalAnatomicalFKLeg(farFoot, fkFlexV, fkAbdV, fkExtRotV, fkBendV, out, this.tmpFkAnkle, this.tmpFkPole);
 
-    const sFromStartV = weightedSwingEase(0.14, 0.40, u);
-    const sToEndV = weightedSwingEase(0.70, 0.96, u);
-    this.tmpTarget.lerpVectors(startFarV, this.tmpFkAnkle, sFromStartV);
-    this.tmpTarget.addScaledVector(this.tmpSide, side * Math.sin(sFromStartV * Math.PI) * 0.11);
+    const sFromStartV = weightedSwingEase(0.14, 0.54, u);
+    const sToEndV = weightedSwingEase(0.64, 0.96, u);
+    this.tmpTarget.lerpVectors(plantFarV, this.tmpFkAnkle, sFromStartV);
+    this.tmpTarget.addScaledVector(this.tmpSide, side * Math.sin(sFromStartV * Math.PI) * 0.12);
+    this.tmpTarget.addScaledVector(this.tmpFwd, -Math.sin(sFromStartV * Math.PI) * 0.08);
+    this.tmpTarget.y += Math.sin(sFromStartV * Math.PI) * 0.05;
     this.tmpTarget.lerp(this.seatedPose.ankle[farFoot], sToEndV);
 
-    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.032);
+    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.036);
     this.tmpPole.copy(this.farLegPoleS);
-    const farPrefSideV = u < 0.48 ? side : -side;
+    const farPrefSideV = u < 0.54 ? side : -side;
     this.solveLegOutsideHorse(farFoot, this.tmpTarget, this.tmpPole, horseModel, farPrefSideV, out, 0.042, horseLoco.terrain);
-    this.setAnatomicalFootToe(farFoot, this.tmpPole, bodyFwdVec, archV * 0.14 - 0.04 * sToEndV, out, horseLoco.terrain, horseModel, farPrefSideV);
+    const farKickPlantar = bellC2(clamp((u - 0.12) / 0.14, 0, 1)) * 0.36;
+    this.setAnatomicalFootToe(farFoot, this.tmpPole, bodyFwdVec, farKickPlantar + archV * 0.14 - 0.04 * sToEndV, out, horseLoco.terrain, horseModel, farPrefSideV);
 
-    // 3) KEDUA TANGAN VAULT: Cengkeram cepat & mantap (`0..0.22`) SEBELUM lompat, tahan berat badan, pindah mulus -> kendali!
+    // 3) KEDUA TANGAN VAULT: Langsung mengunci pommel & cantle saat jongkok (`0..0.22`) untuk mendorong tubuh naik!
     const sGrabV = weightedSwingEase(0.0, 0.22, u);
-    const sShiftV = weightedSwingEase(0.36, 0.70, u);
-    const sReinsV = weightedSwingEase(0.74, 0.98, u);
+    const sShiftV = weightedSwingEase(0.42, 0.78, u);
+    const sReinsV = weightedSwingEase(0.76, 0.98, u);
     const grabArcV = Math.sin(sGrabV * Math.PI);
+    const shiftArcV = Math.sin(sShiftV * Math.PI);
 
     const startHFront = this.startFootPose.hand[frontHand].clone();
     startHFront.x += horseShiftX;
     startHFront.z += horseShiftZ;
     const dstFrontV = frontHand === 0 ? this.tmpHandL : this.tmpHandR;
     dstFrontV.lerpVectors(startHFront, gripPommelNear, sGrabV);
-    dstFrontV.addScaledVector(this.tmpSide, side * grabArcV * 0.10);
-    dstFrontV.y += grabArcV * 0.07;
+    dstFrontV.addScaledVector(this.tmpSide, side * grabArcV * 0.12);
+    dstFrontV.y += grabArcV * 0.08;
     dstFrontV.lerp(this.seatedPose.hand[frontHand], sReinsV);
 
     const startHRear = this.startFootPose.hand[rearHand].clone();
@@ -2247,22 +2366,30 @@ export class HorseMountController {
     startHRear.z += horseShiftZ;
     const dstRearV = rearHand === 0 ? this.tmpHandL : this.tmpHandR;
     dstRearV.lerpVectors(startHRear, gripCantle, sGrabV);
-    dstRearV.addScaledVector(this.tmpSide, side * grabArcV * 0.14);
+    dstRearV.addScaledVector(bodyFwdVec, grabArcV * 0.14);
+    dstRearV.addScaledVector(this.tmpSide, side * grabArcV * 0.18);
     dstRearV.y += grabArcV * 0.08;
     dstRearV.lerp(gripPommelFar, sShiftV);
-    dstRearV.addScaledVector(this.tmpSide, side * Math.sin(sShiftV * Math.PI) * 0.14);
-    dstRearV.y += Math.sin(sShiftV * Math.PI) * 0.14;
+    dstRearV.addScaledVector(bodyFwdVec, shiftArcV * 0.20);
+    dstRearV.addScaledVector(bodyLeftVec, -side * shiftArcV * 0.18);
+    dstRearV.y += shiftArcV * 0.03;
     dstRearV.lerp(this.seatedPose.hand[rearHand], sReinsV);
 
-    const sCos = Math.cos(worldYaw);
-    const sSin = Math.sin(worldYaw);
-    this.tmpPoleL.set(sCos * 0.58 - sSin * 0.42, -0.70, -sSin * 0.58 - sCos * 0.42).normalize();
-    this.tmpPoleR.set(-sCos * 0.58 - sSin * 0.42, -0.70, sSin * 0.58 - sCos * 0.42).normalize();
+    const rearOutV = smootherstep(0.10, 0.28, u) * (1 - smootherstep(0.56, 0.78, u));
+    this.tmpPoleL.set(sCos * 0.72 - sSin * 0.36, -0.68, -sSin * 0.72 - sCos * 0.36).normalize();
+    this.tmpPoleR.set(-sCos * 0.72 - sSin * 0.36, -0.68, sSin * 0.72 - sCos * 0.36).normalize();
+    const rearPoleV = rearHand === 0 ? this.tmpPoleL : this.tmpPoleR;
+    rearPoleV
+      .lerp(
+        new THREE.Vector3(this.tmpSide.x * side * 0.86 - this.tmpFwd.x * 0.36, 0.14, this.tmpSide.z * side * 0.86 - this.tmpFwd.z * 0.36).normalize(),
+        rearOutV
+      )
+      .normalize();
     this.solveArmsClean(out, this.tmpHandL, this.tmpHandR, this.tmpPoleL, this.tmpPoleR, horseModel, side);
 
-    if (u < 0.16) {
+    if (u < 0.12) {
       this.shiftWorldPoseXZ(this.startFootPose, horseShiftX, horseShiftZ, this.shiftedStartPose);
-      blendWorldPoses(this.shiftedStartPose, out, smootherstep(0.0, 0.16, u), out);
+      blendWorldPoses(this.shiftedStartPose, out, smootherstep(0.0, 0.12, u), out);
     } else if (u > 0.88) {
       blendWorldPoses(out, this.seatedPose, smootherstep(0.88, 1.0, u), out);
     }
@@ -2319,42 +2446,62 @@ export class HorseMountController {
       .setY(pommel.y + 0.065);
     horseModel.pushPointOutsideHorseBody(gripFarPommel, 0.048, -side);
 
-    // 1) Lintasan Panggul KONTINU: tahan panggul TINGGI (`+25.5cm`) SELAMA kaki jauh melintasi atas croup (`u = 0.22..0.54`),
-    //    BARU lepas turun C¹-mulus di `detachU = 0.56` setelah kaki sudah di sisi luar! (ZERO nabrak croup & ZERO landing kink!)
-    const detachU = 0.56;
+    // 1) Lintasan Panggul KONTINU: ayun kaki atas croup mulus (`0.00..0.60` = 0.86s) -> jatuh gravitasi bumi nyata (`0.60..0.84` = 0.345s!)
+    //    -> pendaratan bola-kaki-ke-tumit + redaman jongkok lutut C¹ lentur (`0.84..1.00`) tanpa kink & tanpa slow-mo!
+    const detachU = 0.60;
+    const landU = 0.84;
     const uToEdge = weightedSwingEase(0.10, detachU, u);
-    // Tinggi tumpuan tangan di pommel (`+20.5cm`) agar kedua lengan 100% menumpu kuat & kaki kanan bebas melintasi croup!
-    const armLift = smootherstep(0.06, 0.24, u) * (1 - smootherstep(0.48, 0.62, u)) * 0.205;
-    const tDrop = clamp((u - detachU) / (0.90 - detachU), 0, 1);
-    const gravFrac = tDrop * tDrop * (3 - 2 * tDrop);
-    const horizOut = weightedSwingEase(detachU, 0.90, u);
-    const landDip = bellC2(clamp((u - 0.76) / 0.24, 0, 1)) * 0.062;
+    const armLift = smootherstep(0.06, 0.26, u) * (1 - smootherstep(0.48, detachU, u)) * 0.225;
+    const preDetachLower = smootherstep(0.48, detachU, u) * 0.060;
+    const durFall = landU - detachU;
+    const durLand = 1.0 - landU;
+    const tDrop = clamp((u - detachU) / durFall, 0, 1);
+    const horizOut = weightedSwingEase(detachU, landU, u);
 
     const liveEdgeX = seat.x + this.tmpSide.x * (side * 0.30 * uToEdge) - this.tmpFwd.x * 0.02;
     const liveEdgeZ = seat.z + this.tmpSide.z * (side * 0.30 * uToEdge) - this.tmpFwd.z * 0.02;
-    const liveEdgeY = seat.y + 0.135 + armLift;
+    const liveEdgeY = seat.y + 0.125 + armLift - preDetachLower;
     const detachBaseX = this.dismountDetached ? this.dismountDetachPos.x : liveEdgeX;
     const detachBaseZ = this.dismountDetached ? this.dismountDetachPos.z : liveEdgeZ;
     const detachBaseY = this.dismountDetached ? this.dismountDetachPos.y : liveEdgeY;
 
     const px = u < detachU ? liveEdgeX : lerp(detachBaseX, landStand.pelvis.x, horizOut);
     const pz = u < detachU ? liveEdgeZ : lerp(detachBaseZ, landStand.pelvis.z, horizOut);
-    const py = (u < detachU ? liveEdgeY : lerp(detachBaseY, landStand.pelvis.y, gravFrac)) - landDip;
+    // Jatuh gravitasi bumi cepat (`0.345s`) menuju lutut lentur pra-tekuk (`-5.8cm`) agar bebas singularitas lutut lurus (`<480°/s`),
+    // lalu bersambung C¹ eksak ke redaman jongkok atletis (`-10cm`) dan berdiri tegak!
+    const touchOffset = 0.058;
+    const touchPelvisY = landStand.pelvis.y - touchOffset;
+    const fallH = Math.max(0.05, detachBaseY - touchPelvisY);
+    const fallExp = 1.65;
+    let py: number;
+    let landDip = 0;
+    if (u < detachU) {
+      py = liveEdgeY;
+    } else if (u < landU) {
+      py = detachBaseY - fallH * Math.pow(tDrop, fallExp);
+    } else {
+      const sAbs = clamp((u - landU) / durLand, 0, 1);
+      const m0 = Math.min(0.40, fallExp * fallH * (durLand / durFall));
+      const hermiteH0 = 1 - 3 * sAbs * sAbs + 2 * sAbs * sAbs * sAbs;
+      landDip = touchOffset * hermiteH0 + m0 * sAbs * (1 - sAbs) * (1 - sAbs);
+      py = landStand.pelvis.y - landDip;
+    }
 
-    out.groundY = lerp(horseLoco.groundY, this.dismountLandY, smootherstep(0.52, 0.88, u));
+    out.groundY = lerp(horseLoco.groundY, this.dismountLandY, smootherstep(detachU, landU, u));
     out.pelvis.set(px, py, pz);
 
-    // Putar dada KE DALAM menghadap pelana (`-62°`) SEIRING kaki kanan membuka & menekuk alami melewati croup!
+    // Putar dada KE DALAM menghadap pelana (`-62°`) SEIRING kaki kanan membuka & melintas bersih di atas croup!
     const faceSaddleYaw = wrapAngle(hYaw - side * 1.08);
     const worldYaw =
-      u < 0.56
-        ? wrapAngle(hYaw + wrapAngle(faceSaddleYaw - hYaw) * weightedSwingEase(0.06, 0.44, u))
-        : wrapAngle(faceSaddleYaw + wrapAngle(this.dismountYaw - faceSaddleYaw) * weightedSwingEase(0.56, 0.94, u));
+      u < detachU
+        ? wrapAngle(hYaw + wrapAngle(faceSaddleYaw - hYaw) * weightedSwingEase(0.06, 0.50, u))
+        : wrapAngle(faceSaddleYaw + wrapAngle(this.dismountYaw - faceSaddleYaw) * weightedSwingEase(detachU, 0.92, u));
 
-    const armShiftLean = smootherstep(0.06, 0.24, u) * (1 - smootherstep(0.54, 0.82, u)) * 0.46;
-    const landAbsorbLean = bellC2(clamp((u - 0.74) / 0.26, 0, 1)) * 0.14;
+    const armShiftLean = smootherstep(0.06, 0.26, u) * (1 - smootherstep(0.54, 0.80, u)) * 0.44;
+    const landBell = bellC2(clamp((u - landU) / durLand, 0, 1));
+    const landAbsorbLean = landBell * 0.20;
     const pitchFwd = lerp(this.smoothLeanRad, 0.0, smootherstep(0.58, 0.96, u)) + armShiftLean + landAbsorbLean;
-    const roll = lerp(this.smoothRollRad, 0, smootherstep(0.0, 0.86, u)) - side * Math.sin(horizOut * Math.PI) * 0.06;
+    const roll = lerp(this.smoothRollRad, 0, smootherstep(0.0, 0.86, u)) - side * Math.sin(horizOut * Math.PI) * 0.05;
 
     this.curBodyYaw = worldYaw;
     this.setBodyWorldQuat(worldYaw, pitchFwd, roll, out.torsoQ);
@@ -2362,8 +2509,11 @@ export class HorseMountController {
     rebuildDerivedJoints(out);
 
     const bodyFwdVec = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
+    // Pendaratan bola-kaki-ke-tumit alami (`3.6cm` tumit turun mulus melewati `landU`, ZERO sentakan lutut!)
+    const heelDrop =
+      smootherstep(detachU + 0.08, landU - 0.03, u) * (1 - smootherstep(landU - 0.02, landU + 0.05, u)) * 0.036;
 
-    // 2) KAKI DEKAT (`nearFoot`): Lepas sanggurdi AGAK KE DEPAN (`+fwd*0.08`) -> meluncur C¹ mulus ke tanah
+    // 2) KAKI DEKAT (`nearFoot`): Lepas sanggurdi AGAK KE DEPAN (`+fwd*0.08`) -> jatuh gravitasi mendarat empuk bola-kaki dulu
     const startNear = this.seatedPose.ankle[nearFoot];
     const clearStirrupNear = this.tmpFootNear
       .copy(nearStirrup)
@@ -2371,16 +2521,17 @@ export class HorseMountController {
       .addScaledVector(this.tmpFwd, 0.08)
       .setY(nearStirrup.y + 0.06);
 
-    const sClearNear = weightedSwingEase(0.0, 0.26, u);
-    const sDropNear = clamp((u - detachU) / (0.90 - detachU), 0, 1);
-    const dropNearGrav = sDropNear * sDropNear * (3 - 2 * sDropNear);
+    const sClearNear = weightedSwingEase(0.0, 0.28, u);
+    const sDropNear = clamp((u - detachU) / durFall, 0, 1);
+    const dropNearGrav = 0.28 * sDropNear + 0.72 * sDropNear * sDropNear;
     this.tmpTarget.lerpVectors(startNear, clearStirrupNear, sClearNear);
     this.tmpTarget.lerp(landStand.ankle[nearFoot], dropNearGrav);
-    if (u >= 0.90) {
+    if (u >= landU) {
       this.tmpTarget.copy(landStand.ankle[nearFoot]);
     }
+    this.tmpTarget.y += heelDrop;
 
-    const uPoleLand = weightedSwingEase(0.54, 0.90, u);
+    const uPoleLand = weightedSwingEase(detachU, landU, u);
     const desiredNearDisPole = new THREE.Vector3()
       .copy(this.tmpFwd)
       .multiplyScalar(lerp(0.72, 0.18, uPoleLand))
@@ -2388,56 +2539,60 @@ export class HorseMountController {
       .addScaledVector(bodyFwdVec, lerp(0.24, 0.92, uPoleLand))
       .setY(0.14)
       .normalize();
-    this.dampPoleDir(this.nearLegPoleS, desiredNearDisPole, 0.038);
+    this.dampPoleDir(this.nearLegPoleS, desiredNearDisPole, 0.044);
     this.tmpPole.copy(this.nearLegPoleS);
     this.solveLegOutsideHorse(nearFoot, this.tmpTarget, this.tmpPole, horseModel, side, out, 0.044, horseLoco.terrain);
     this.nearLegPoleS.copy(this.tmpPole);
-    const nearPlantar = Math.sin(smootherstep(0.52, 0.88, u) * Math.PI) * 0.14;
+    const nearPlantar = Math.sin(smootherstep(detachU, landU + 0.04, u) * Math.PI) * 0.18;
     this.setAnatomicalFootToe(nearFoot, this.tmpPole, bodyFwdVec, nearPlantar, out, horseLoco.terrain, horseModel, side);
 
-    // 3) KAKI JAUH (`farFoot` — CERMINAN STANDING MOUNT: LEPAS HALUS DARI SANGGURDI -> LUTUT TEKUK 52° MELINTASI ATAS CROUP!):
+    // 3) KAKI JAUH (`farFoot` — AYUNAN TINGGI BERSIH DI ATAS CROUP `0.04..0.64` -> JATUH GRAVITASI CEPAT KE TANAH!):
     const startFar = this.seatedPose.ankle[farFoot];
     const endFar = landStand.ankle[farFoot];
-    const uSwingD = weightedSwingEase(0.14, 0.72, u);
+    const uSwingD = weightedSwingEase(0.04, 0.64, u);
     const archD = Math.sin(uSwingD * Math.PI);
-    const fkFlexD = lerp(52, -8, uSwingD) - archD * 8;
-    const fkAbdD = lerp(24, 10, uSwingD) + archD * 42;
-    const fkExtRotD = lerp(16, 8, uSwingD) + archD * 18;
-    const fkBendD = lerp(70, 28, uSwingD) + archD * 16;
+    const fkFlexD = lerp(48, -6, uSwingD) - archD * 4;
+    const fkAbdD = lerp(22, 10, uSwingD) + archD * 40;
+    const fkExtRotD = lerp(16, 8, uSwingD) + archD * 22;
+    const fkBendD = lerp(66, 26, uSwingD) + archD * 8;
 
     this.evalAnatomicalFKLeg(farFoot, fkFlexD, fkAbdD, fkExtRotD, fkBendD, out, this.tmpFkAnkle, this.tmpFkPole);
 
-    const sFromSeatedD = weightedSwingEase(0.04, 0.44, u);
-    const sToGroundD = weightedSwingEase(0.60, 0.92, u);
+    const sFromSeatedD = weightedSwingEase(0.04, 0.52, u);
+    const sDropFarD = clamp((u - detachU) / durFall, 0, 1);
+    const sToGroundD = 0.28 * sDropFarD + 0.72 * sDropFarD * sDropFarD;
+    const liftOutD = Math.sin(sFromSeatedD * Math.PI);
     this.tmpTarget.lerpVectors(startFar, this.tmpFkAnkle, sFromSeatedD);
+    this.tmpTarget.addScaledVector(this.tmpSide, -side * liftOutD * 0.08);
+    this.tmpTarget.y += liftOutD * 0.07 + archD * 0.06;
     this.tmpTarget.lerp(endFar, sToGroundD);
-    if (u >= 0.92) {
+    if (u >= landU) {
       this.tmpTarget.copy(endFar);
     }
+    this.tmpTarget.y += heelDrop;
 
-    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.032);
+    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.036);
     this.tmpPole.copy(this.farLegPoleS);
-    const farPrefSideD = u < 0.36 ? -side : side;
+    const farPrefSideD = u < 0.40 ? -side : side;
     this.solveLegOutsideHorse(farFoot, this.tmpTarget, this.tmpPole, horseModel, farPrefSideD, out, 0.042, horseLoco.terrain);
-    const farPlantar = archD * 0.14 + Math.sin(sToGroundD * Math.PI) * 0.08;
+    const farPlantar = archD * 0.14 + Math.sin(smootherstep(detachU, landU + 0.04, u) * Math.PI) * 0.14;
     this.setAnatomicalFootToe(farFoot, this.tmpPole, bodyFwdVec, farPlantar, out, horseLoco.terrain, horseModel, farPrefSideD);
 
-    // 4) TANGAN PENGEREM & COUNTERBALANCE MENDARAT (`weightedSwingEase` mulus -> ZERO HAND_R whip!)
+    // 4) TANGAN PENGEREM & COUNTERBALANCE MENDARAT (pakai `landBell` C¹ tanpa lonjakan turunan di `landU` -> ZERO HAND whip!)
     const wCos = Math.cos(worldYaw);
     const wSin = Math.sin(worldYaw);
-    const sGrip = weightedSwingEase(0.0, 0.24, u);
-    const sRelease = weightedSwingEase(0.54, 0.96, u);
+    const sGrip = weightedSwingEase(0.0, 0.30, u);
+    const sRelease = weightedSwingEase(detachU - 0.04, 0.94, u);
     const releaseOut = Math.sin(sRelease * Math.PI);
-    const dipFrac = landDip / 0.064;
     for (let i = 0; i < 2; i++) {
       const sH = i === 0 ? 1 : -1;
       const gripPt = i === frontHand ? gripFront : gripFarPommel;
       const dstH = i === 0 ? this.tmpHandL : this.tmpHandR;
       dstH.lerpVectors(this.seatedPose.hand[i], gripPt, sGrip);
       dstH.lerp(landStand.hand[i], sRelease);
-      dstH.x += wCos * sH * (0.12 * releaseOut + 0.07 * dipFrac) + wSin * 0.10 * dipFrac;
-      dstH.y += releaseOut * 0.12 - landDip * 0.80;
-      dstH.z += -wSin * sH * (0.12 * releaseOut + 0.07 * dipFrac) + wCos * 0.10 * dipFrac;
+      dstH.x += wCos * sH * (0.10 * releaseOut + 0.07 * landBell) + wSin * 0.08 * landBell;
+      dstH.y += releaseOut * 0.08 - landBell * 0.06;
+      dstH.z += -wSin * sH * (0.10 * releaseOut + 0.07 * landBell) + wCos * 0.08 * landBell;
     }
 
     this.tmpPoleL.set(wCos * 0.58 - wSin * 0.42, -0.72, -wSin * 0.58 - wCos * 0.42).normalize();
@@ -2488,20 +2643,22 @@ export class HorseMountController {
     const slideWeight = Math.sin(smootherstep(0.10, 0.72, u) * Math.PI);
     horseLoco.setMountWeightReaction(-side * 4.0 * slideWeight, 0.020 * slideWeight);
 
-    // 1) Lintasan Panggul 2-TAHAP: Angkat & mundur tipis (-8cm dari pommel!) dulu di `u = 0.05..0.50`,
-    //    BARU lepas C¹-mulus di `detachU = 0.52` setelah kaki kanan sudah 100% melintasi atas pommel ke sisi kiri!
-    const detachU = 0.52;
+    // 1) Lintasan Panggul 2-TAHAP: ayun kaki atas pommel BEHIND neck (`0..detachU`) -> jatuh gravitasi cepat (`0.34s`!)
+    //    -> pendaratan bola-kaki-ke-tumit + redaman jongkok lutut C¹ lentur (`-10cm`)!
+    const detachU = this.dismountMoving ? 0.58 : 0.60;
+    const landU = 0.84;
     const uToEdge = weightedSwingEase(0.14, detachU, u);
-    const reclineEnv = smootherstep(0.05, 0.24, u) * (1 - smootherstep(0.46, 0.62, u));
-    const tDrop = clamp((u - detachU) / (0.90 - detachU), 0, 1);
-    const gravFrac = tDrop * tDrop * (3 - 2 * tDrop);
-    const horizOut = weightedSwingEase(detachU, 0.90, u);
-    const pushArcY = Math.sin(tDrop * Math.PI) * (this.dismountMoving ? 0.042 : 0.022);
-    const landDip = this.dismountRagdollOnLand ? 0 : bellC2(clamp((u - 0.74) / 0.26, 0, 1)) * 0.058;
+    const reclineEnv = smootherstep(0.05, 0.22, u) * (1 - smootherstep(0.46, detachU, u));
+    const preDetachLowerF = smootherstep(0.46, detachU, u) * 0.060;
+    const durFall = landU - detachU;
+    const durLand = 1.0 - landU;
+    const tDrop = clamp((u - detachU) / durFall, 0, 1);
+    const horizOut = weightedSwingEase(detachU, landU, u);
 
-    const liveEdgeX = seat.x + this.tmpSide.x * (side * 0.26 * uToEdge) - this.tmpFwd.x * (0.05 + 0.09 * reclineEnv);
-    const liveEdgeZ = seat.z + this.tmpSide.z * (side * 0.26 * uToEdge) - this.tmpFwd.z * (0.05 + 0.09 * reclineEnv);
-    const liveEdgeY = seat.y + 0.135 + reclineEnv * 0.190;
+    const liveEdgeX = seat.x + this.tmpSide.x * (side * 0.34 * uToEdge) - this.tmpFwd.x * (0.04 + 0.24 * reclineEnv);
+    const liveEdgeZ = seat.z + this.tmpSide.z * (side * 0.34 * uToEdge) - this.tmpFwd.z * (0.04 + 0.24 * reclineEnv);
+    // Mulai tepat dari tinggi duduk `seat.y + 0.125` (0% drop di u=5..8%!), naik `+24cm` saat kaki melintas pommel, baru turun tipis menjelang lepas!
+    const liveEdgeY = seat.y + 0.125 + reclineEnv * 0.245 - preDetachLowerF;
     const detachBaseX = this.dismountDetached ? this.dismountDetachPos.x : liveEdgeX;
     const detachBaseZ = this.dismountDetached ? this.dismountDetachPos.z : liveEdgeZ;
     const detachBaseY = this.dismountDetached ? this.dismountDetachPos.y : liveEdgeY;
@@ -2512,7 +2669,7 @@ export class HorseMountController {
       px = liveEdgeX;
       pz = liveEdgeZ;
     } else if (this.dismountMoving && this.dismountDetached) {
-      const sideClear = weightedSwingEase(detachU, 0.90, u) * 0.56;
+      const sideClear = weightedSwingEase(detachU, landU, u) * 0.56;
       px = this.dismountFreeX + this.dismountSideBaseX * sideClear;
       pz = this.dismountFreeZ + this.dismountSideBaseZ * sideClear;
     } else {
@@ -2521,23 +2678,38 @@ export class HorseMountController {
     }
     const groundAtP = horseLoco.terrain.heightAt(px, pz, horseLoco.groundY);
     const targetPelvisY = this.dismountMoving ? groundAtP + DIM.ankleH + DIM.L - 0.014 : landStand.pelvis.y;
-    const py = (u < detachU ? liveEdgeY : lerp(detachBaseY, targetPelvisY, gravFrac)) + pushArcY - landDip;
+    const touchOffset = this.dismountRagdollOnLand ? 0.0 : 0.058;
+    const touchPelvisY = targetPelvisY - touchOffset;
+    const fallH = Math.max(0.05, detachBaseY - touchPelvisY);
+    const fallExp = 1.65;
+    let py: number;
+    let landDip = 0;
+    if (u < detachU) {
+      py = liveEdgeY;
+    } else if (u < landU) {
+      py = detachBaseY - fallH * Math.pow(tDrop, fallExp);
+    } else {
+      const sAbs = clamp((u - landU) / durLand, 0, 1);
+      const m0 = this.dismountRagdollOnLand ? 0 : Math.min(0.40, fallExp * fallH * (durLand / durFall));
+      const hermiteH0 = 1 - 3 * sAbs * sAbs + 2 * sAbs * sAbs * sAbs;
+      landDip = touchOffset * hermiteH0 + m0 * sAbs * (1 - sAbs) * (1 - sAbs);
+      py = targetPelvisY - landDip;
+    }
 
-    out.groundY = lerp(horseLoco.groundY, groundAtP, smootherstep(0.50, 0.88, u));
+    out.groundY = lerp(horseLoco.groundY, groundAtP, smootherstep(detachU, landU, u));
     out.pelvis.set(px, py, pz);
 
-    // Putar panggul keluar sisi turun (`+54°`) LEBIH AWAL (`u = 0.06..0.50`) SEIRING kaki kanan terangkat di sisi luar bahu ->
-    // melintas bersih di atas pommel 18cm DI BELAKANG LEHER (0% nabrak leher, 0% flip 61 m/s!)
-    const sideTurnYaw = wrapAngle(hYaw + side * (this.dismountMoving ? 0.78 : 0.98));
+    const sideTurnYaw = wrapAngle(hYaw + side * (this.dismountMoving ? 0.78 : 0.96));
     const worldYaw =
       u < detachU
         ? wrapAngle(hYaw + wrapAngle(sideTurnYaw - hYaw) * weightedSwingEase(0.06, detachU, u))
-        : wrapAngle(sideTurnYaw + wrapAngle(this.dismountYaw - sideTurnYaw) * weightedSwingEase(detachU, 0.90, u));
+        : wrapAngle(sideTurnYaw + wrapAngle(this.dismountYaw - sideTurnYaw) * weightedSwingEase(detachU, 0.92, u));
 
+    const landBell = bellC2(clamp((u - landU) / durLand, 0, 1));
     const dropLeanFwd =
-      smootherstep(0.54, 0.78, u) * (1 - smootherstep(0.88, 1.0, u)) * (this.dismountMoving ? 0.28 : 0.16) +
-      bellC2(clamp((u - 0.74) / 0.26, 0, 1)) * (this.dismountRagdollOnLand ? 0.06 : 0.12);
-    const reclineAngle = this.rearFeedback.rearOccupied ? 0.18 : 0.34;
+      smootherstep(detachU, landU, u) * (1 - smootherstep(0.90, 1.0, u)) * (this.dismountMoving ? 0.26 : 0.14) +
+      landBell * (this.dismountRagdollOnLand ? 0.06 : 0.18);
+    const reclineAngle = this.rearFeedback.rearOccupied ? 0.22 : 0.42;
     const pitchFwd =
       lerp(this.smoothLeanRad, this.dismountRagdollOnLand ? 0.24 : 0.0, smootherstep(0.58, 0.96, u)) -
       reclineEnv * reclineAngle +
@@ -2555,6 +2727,10 @@ export class HorseMountController {
     const bodyFwdVec = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
     const wCos = Math.cos(worldYaw);
     const wSin = Math.sin(worldYaw);
+    const heelDropF =
+      this.dismountRagdollOnLand
+        ? 0
+        : smootherstep(detachU + 0.08, landU - 0.03, u) * (1 - smootherstep(landU - 0.02, landU + 0.05, u)) * 0.036;
 
     const strideStagger = this.dismountMoving ? 0.16 : 0.0;
     const dynNearLand = new THREE.Vector3(
@@ -2570,21 +2746,22 @@ export class HorseMountController {
     const targetNearLand = this.dismountMoving ? dynNearLand : landStand.ankle[nearFoot];
     const targetFarLand = this.dismountMoving ? dynFarLand : landStand.ankle[farFoot];
 
-    // 2) KAKI DEKAT (`nearFoot`): Lepas sanggurdi AGAK KE BELAKANG (`-fwd*0.14`) -> meluncur C¹ mulus ke tanah
+    // 2) KAKI DEKAT (`nearFoot`): Lepas sanggurdi mundur & keluar (`+side*0.24, -fwd*0.20`) agar >35cm terpisah dari kaki jauh (ZERO SHINS_CROSSED!)
     const clearNear = this.tmpFootNear
       .copy(nearStirrup)
-      .addScaledVector(this.tmpSide, side * 0.16)
-      .addScaledVector(this.tmpFwd, -0.14)
+      .addScaledVector(this.tmpSide, side * 0.24)
+      .addScaledVector(this.tmpFwd, -0.20)
       .setY(nearStirrup.y + 0.05);
 
-    const sClearN = weightedSwingEase(0.0, 0.26, u);
-    const tDropN = clamp((u - detachU) / (0.90 - detachU), 0, 1);
-    const gDropN = tDropN * tDropN * (3 - 2 * tDropN);
+    const sClearN = weightedSwingEase(0.0, 0.30, u);
+    const tDropN = clamp((u - detachU) / durFall, 0, 1);
+    const gDropN = 0.28 * tDropN + 0.72 * tDropN * tDropN;
     this.tmpTarget.lerpVectors(this.seatedPose.ankle[nearFoot], clearNear, sClearN);
     this.tmpTarget.lerp(targetNearLand, gDropN);
-    if (!this.dismountMoving && u >= 0.90) {
+    if (!this.dismountMoving && u >= landU) {
       this.tmpTarget.copy(targetNearLand);
     }
+    this.tmpTarget.y += heelDropF;
 
     const desiredNearFPole = new THREE.Vector3()
       .copy(bodyFwdVec)
@@ -2592,52 +2769,52 @@ export class HorseMountController {
       .addScaledVector(this.tmpSide, side * 0.26)
       .setY(0.14)
       .normalize();
-    this.dampPoleDir(this.nearLegPoleS, desiredNearFPole, 0.038);
+    this.dampPoleDir(this.nearLegPoleS, desiredNearFPole, 0.044);
     this.tmpPole.copy(this.nearLegPoleS);
     this.solveLegOutsideHorse(nearFoot, this.tmpTarget, this.tmpPole, horseModel, side, out, 0.044, horseLoco.terrain);
     this.nearLegPoleS.copy(this.tmpPole);
-    this.setAnatomicalFootToe(nearFoot, this.tmpPole, bodyFwdVec, Math.sin(tDropN * Math.PI) * 0.12, out, horseLoco.terrain, horseModel, side);
+    this.setAnatomicalFootToe(nearFoot, this.tmpPole, bodyFwdVec, Math.sin(smootherstep(detachU, landU + 0.04, u) * Math.PI) * 0.16, out, horseLoco.terrain, horseModel, side);
 
-    // 3) KAKI JAUH (`farFoot` — ANGKAT DI SISI LUAR BAHU KANAN DULU DENGAN LUTUT KOMPAK ~68° -> LINTAS ATAS POMMEL DI BELAKANG LEHER!):
-    //    Tidak pernah menusuk lurus ke leher kuda di `u=18..26%` (ZERO flip 61 m/s & ZERO HIP_OVER_ABDUCTION 175°!)
+    // 3) KAKI JAUH (`farFoot` — ANATOMICAL FK HURDLER `flex<=60°, extRot=+44°, bend=70°`: LUTUT DI ATAS BETIS, BETIS KE BAWAH-SAMPING, 0% CLIP NECK & 0% ROM!):
     const startFar = this.seatedPose.ankle[farFoot];
-    const uLiftF = weightedSwingEase(0.06, 0.36, u);
-    const uCrossF = weightedSwingEase(0.24, 0.60, u);
-    const uDropF = weightedSwingEase(0.52, 0.92, u);
-    const archF = Math.sin(clamp((u - 0.06) / 0.56, 0, 1) * Math.PI);
-    const sideOutArc = Math.sin(clamp((u - 0.04) / 0.34, 0, 1) * Math.PI);
+    const uLiftF = weightedSwingEase(0.04, 0.44, u);
+    const uSettleSideF = weightedSwingEase(0.44, detachU, u);
+    const archF = Math.sin(clamp((u - 0.04) / (detachU - 0.04), 0, 1) * Math.PI);
 
-    const fkFlexF = lerp(lerp(48, 66, uLiftF), 16, uDropF);
-    const fkAbdF = lerp(lerp(28, 36, uLiftF) + sideOutArc * 12, 10, uCrossF);
-    const fkExtRotF = lerp(16, 6, uCrossF);
-    // Jaga lutut kompak (~66°) saat naik di sisi kanan lalu buka lembut saat sudah melintas ke sisi kiri (jauh dari leher!)
-    const fkBendF = lerp(lerp(72, 62, uLiftF), 22, uDropF);
+    const fkFlexF = lerp(lerp(46, 58, uLiftF), 26, uSettleSideF);
+    const fkAbdF = lerp(lerp(22, 18, uLiftF), 10, uSettleSideF);
+    const fkExtRotF = lerp(16, 10, uSettleSideF) + archF * 28;
+    const fkBendF = lerp(lerp(68, 70, uLiftF), 28, uSettleSideF);
 
     this.evalAnatomicalFKLeg(farFoot, fkFlexF, fkAbdF, fkExtRotF, fkBendF, out, this.tmpFkAnkle, this.tmpFkPole);
 
-    const sFromSeatedF = weightedSwingEase(0.04, 0.38, u);
-    const sToGroundF = weightedSwingEase(0.58, 0.92, u);
+    const sFromSeatedF = weightedSwingEase(0.04, 0.44, u);
+    const outArcF = Math.sin(sFromSeatedF * Math.PI);
     this.tmpTarget.lerpVectors(startFar, this.tmpFkAnkle, sFromSeatedF);
-    this.tmpTarget.addScaledVector(this.tmpSide, -side * Math.sin(sFromSeatedF * Math.PI) * 0.14);
-    this.tmpTarget.y += Math.sin(sFromSeatedF * Math.PI) * 0.08;
+    // Angkat halus ke luar-kanan (`-side * 0.10`) + atas (`+0.06`) agar 0% HIP_OVER_ABDUCTION & 0% menyenggol leher!
+    this.tmpTarget.addScaledVector(this.tmpSide, -side * outArcF * 0.10);
+    this.tmpTarget.y += outArcF * 0.06;
+
+    const tDropF = clamp((u - detachU) / durFall, 0, 1);
+    const sToGroundF = 0.28 * tDropF + 0.72 * tDropF * tDropF;
     this.tmpTarget.lerp(targetFarLand, sToGroundF);
-    if (!this.dismountMoving && u >= 0.92) {
+    if (!this.dismountMoving && u >= landU) {
       this.tmpTarget.copy(targetFarLand);
     }
+    this.tmpTarget.y += heelDropF;
 
-    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.032);
+    this.dampPoleDir(this.farLegPoleS, this.tmpFkPole, 0.040);
     this.tmpPole.copy(this.farLegPoleS);
-    const farPrefSideF = u < 0.32 ? -side : side;
+    const farPrefSideF = u < 0.26 ? -side : side;
     this.solveLegOutsideHorse(farFoot, this.tmpTarget, this.tmpPole, horseModel, farPrefSideF, out, 0.042, horseLoco.terrain);
-    const toeRefDir = new THREE.Vector3().copy(bodyFwdVec).addScaledVector(this.tmpSide, side * archF * 0.24).normalize();
-    this.setAnatomicalFootToe(farFoot, this.tmpPole, toeRefDir, archF * 0.10 + Math.sin(sToGroundF * Math.PI) * 0.08, out, horseLoco.terrain, horseModel, farPrefSideF);
+    const toeRefDir = new THREE.Vector3().copy(bodyFwdVec).addScaledVector(this.tmpSide, side * archF * 0.18).normalize();
+    this.setAnatomicalFootToe(farFoot, this.tmpPole, toeRefDir, archF * 0.16 + Math.sin(smootherstep(detachU, landU + 0.04, u) * Math.PI) * 0.12, out, horseLoco.terrain, horseModel, farPrefSideF);
 
-    // 4) TANGAN: Saat badan berputar keluar (+side), tangan DEKAT menumpu tepi luar CANTLE (`side * 0.26`),
-    //    tangan JAUH menumpu POMMEL mundur (`fwd - 0.11`, jauh dari leher!) -> 0% CLIP NECK & 0% FOREARM TORSO!
+    // 4) TANGAN: Menumpu tepi pelana agak ke luar (`side * 0.30` -> 0% FOREARM_L CLIP_TORSO!) -> lepas halus pakai `landBell` C¹!
     const cantleNearBrace = this.tmpGripRear
-      .copy(cantle)
-      .addScaledVector(this.tmpSide, side * 0.26)
-      .addScaledVector(this.tmpFwd, 0.02)
+      .copy(seat)
+      .addScaledVector(this.tmpSide, side * 0.30)
+      .addScaledVector(this.tmpFwd, -0.08)
       .setY(cantle.y + 0.085);
     horseModel.pushPointOutsideHorseBody(cantleNearBrace, 0.052, side);
     const pommelFarBrace = this.tmpGripFront
@@ -2647,10 +2824,9 @@ export class HorseMountController {
       .setY(pommel.y + 0.085);
     horseModel.pushPointOutsideHorseBody(pommelFarBrace, 0.052, side);
 
-    const sTouch = weightedSwingEase(0.0, 0.28, u);
-    const sReleaseHands = weightedSwingEase(0.52, 0.96, u);
+    const sTouch = weightedSwingEase(0.0, 0.34, u);
+    const sReleaseHands = weightedSwingEase(0.46, 0.94, u);
     const releaseOutF = Math.sin(sReleaseHands * Math.PI);
-    const dipFrac = landDip / 0.064;
 
     for (let i = 0; i < 2; i++) {
       const sH = i === 0 ? 1 : -1;
@@ -2666,16 +2842,16 @@ export class HorseMountController {
 
       dstH.lerpVectors(this.seatedPose.hand[i], braceTarget, sTouch);
       dstH.lerp(endH, sReleaseHands);
-      dstH.x += wCos * sH * (0.10 * releaseOutF + 0.07 * dipFrac) + wSin * 0.10 * dipFrac;
-      dstH.y -= landDip * 0.80;
-      dstH.z += -wSin * sH * (0.10 * releaseOutF + 0.07 * dipFrac) + wCos * 0.10 * dipFrac;
+      dstH.x += wCos * sH * (0.09 * releaseOutF + 0.07 * landBell) + wSin * 0.08 * landBell;
+      dstH.y -= landBell * 0.06;
+      dstH.z += -wSin * sH * (0.09 * releaseOutF + 0.07 * landBell) + wCos * 0.08 * landBell;
     }
 
     this.tmpPoleL.set(wCos * 0.58 - wSin * 0.42, -0.72, -wSin * 0.58 - wCos * 0.42).normalize();
     this.tmpPoleR.set(-wCos * 0.58 - wSin * 0.42, -0.72, wSin * 0.58 - wCos * 0.42).normalize();
     this.solveArmsClean(out, this.tmpHandL, this.tmpHandR, this.tmpPoleL, this.tmpPoleR, horseModel, side);
 
-    if (u < 0.16) {
+    if (u < 0.10) {
       if (this.dismountMoving) {
         this.shiftWorldPoseXZ(
           this.dismountStartPose,
@@ -2683,9 +2859,9 @@ export class HorseMountController {
           horseLoco.z - this.dismountStartHorseZ,
           this.shiftedStartPose
         );
-        blendWorldPoses(this.shiftedStartPose, out, smootherstep(0.0, 0.16, u), out);
+        blendWorldPoses(this.shiftedStartPose, out, smootherstep(0.0, 0.10, u), out);
       } else {
-        blendWorldPoses(this.dismountStartPose, out, smootherstep(0.0, 0.16, u), out);
+        blendWorldPoses(this.dismountStartPose, out, smootherstep(0.0, 0.10, u), out);
       }
     } else if (u > 0.90 && !this.dismountMoving) {
       blendWorldPoses(out, landStand, smootherstep(0.90, 1.0, u), out);
@@ -2877,7 +3053,7 @@ export class HorseMountController {
           : DISMOUNT_REAR_DURATION;
       const u = clamp(this.timer / dismountDur, 0, 1);
       const dismountLabel = `dismount:${this.dismountVariant}${this.dismountMoving ? '_moving' : ''}`;
-      const detachU = this.dismountVariant === 'front_slide' ? 0.52 : 0.56;
+      const detachU = this.dismountVariant === 'front_slide' ? (this.dismountMoving ? 0.58 : 0.60) : 0.60;
 
       // INTEGRASI MOMENTUM BALISTIK MURNI 1.0x (ZERO TAMBAHAN MOMENTUM / ZERO LONJAKAN `smootherstep`!):
       //  • Sebelum `detachU` (`u < 0.54`): karakter masih duduk di pelana mengikuti 100% gerak kuda.
@@ -2941,7 +3117,7 @@ export class HorseMountController {
       // KHUSUS GALLOP KENCANG (`dismountRagdollOnLand`):
       // Ragdoll baru aktif TEPAT saat kaki mau menyentuh tanah (`u >= 0.83`), dengan ZERO impuls tambahan (`vx=0, vy=0, vz=0`) —
       // 100% murni inersia kecepatan yang sudah ada (`<= 1.0x` kuda), sehingga gesekan tanah pada sepatu yang menyandung tubuh jatuh alami!
-      if (this.dismountRagdollOnLand && u >= 0.83) {
+      if (this.dismountRagdollOnLand && u >= 0.85) {
         this.state = 'unmounted';
         this.dismountRagdollOnLand = false;
         horseLoco.isMountedOrBusy = false;
