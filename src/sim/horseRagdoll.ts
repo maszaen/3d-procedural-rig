@@ -58,6 +58,10 @@ const _relV = new THREE.Vector3();
 const _xAx = new THREE.Vector3();
 const _yAx = new THREE.Vector3();
 const _zAx = new THREE.Vector3();
+const _u1 = new THREE.Vector3();
+const _u2 = new THREE.Vector3();
+const _pole = new THREE.Vector3();
+const _loc = new THREE.Vector3();
 const _m4 = new THREE.Matrix4();
 const _col = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
 
@@ -306,15 +310,119 @@ export class HorseRagdollSim {
       }
       const hSpd = Math.hypot(pt.v.x, pt.v.z);
       if (hSpd > 1e-5) {
-        const rough = 1.0 + 0.18 * Math.sin(pt.p.x * 5.2 + pt.p.z * 4.7);
-        const drop = (hSpd > 2.0 ? 2.85 : 4.6) * rough * h;
-        const decay = hSpd > 2.0 ? Math.exp(-0.20 * h) : Math.exp(-1.3 * h);
+        const rough = 1.0 + 0.16 * Math.sin(pt.p.x * 5.2 + pt.p.z * 4.7);
+        const drop = (hSpd > 1.8 ? 1.75 : 2.95) * rough * h;
+        const decay = hSpd > 1.8 ? Math.exp(-0.10 * h) : Math.exp(-0.68 * h);
         const next = Math.max(0, hSpd - drop) * decay;
         const sc = next / hSpd;
         pt.v.x *= sc;
         pt.v.z *= sc;
       }
       pt.grounded = true;
+    }
+  }
+
+  private clampConePassive(parent: HParticle, child: HParticle, axis: THREE.Vector3, segLen: number, maxAngleRad: number, stiff: number) {
+    _d.subVectors(child.p, parent.p);
+    const len = _d.length();
+    if (len < 1e-6) return;
+    _d.multiplyScalar(1 / len);
+    const cosMax = Math.cos(maxAngleRad);
+    const c = _d.dot(axis);
+    if (c >= cosMax) return;
+    _u1.copy(_d).addScaledVector(axis, -c);
+    const pLen = _u1.length();
+    if (pLen < 1e-6) return;
+    _u1.multiplyScalar(1 / pLen);
+    _u2.copy(axis).multiplyScalar(cosMax).addScaledVector(_u1, Math.sin(maxAngleRad)).normalize();
+    _loc.copy(parent.p).addScaledVector(_u2, segLen).sub(child.p).multiplyScalar(stiff * 0.72);
+    const wSum = parent.w + child.w;
+    if (wSum < 1e-7) return;
+    child.p.addScaledVector(_loc, child.w / wSum);
+    parent.p.addScaledVector(_loc, -parent.w / wSum);
+    _relV.subVectors(child.v, parent.v);
+    const vOut = _relV.dot(_u1);
+    if (vOut > 0) {
+      child.v.addScaledVector(_u1, (-vOut * child.w) / wSum);
+      parent.v.addScaledVector(_u1, (vOut * parent.w) / wSum);
+    }
+  }
+
+  private solveHingePassive(root: HParticle, mid: HParticle, end: HParticle, l2: number, bendDir: THREE.Vector3, minFlexRad: number, maxFlexRad: number, stiff: number) {
+    _u1.subVectors(mid.p, root.p);
+    if (_u1.lengthSq() < 1e-8) return;
+    _u1.normalize();
+    _u2.subVectors(end.p, mid.p);
+    if (_u2.lengthSq() < 1e-8) return;
+    _u2.normalize();
+    _pole.copy(bendDir).addScaledVector(_u1, -bendDir.dot(_u1));
+    if (_pole.lengthSq() < 1e-6) return;
+    _pole.normalize();
+    const cAlong = Math.max(-1, Math.min(1, _u2.dot(_u1)));
+    const cBend = _u2.dot(_pole);
+    _d.copy(_u2).addScaledVector(_u1, -cAlong).addScaledVector(_pole, -cBend);
+    const latMag = _d.length();
+    const maxLat = 0.14;
+    const curFlex = Math.atan2(Math.max(0, cBend), cAlong);
+    if (cBend < -0.005 || curFlex < minFlexRad || curFlex > maxFlexRad || latMag > maxLat) {
+      const targetFlex = cBend < 0 ? minFlexRad : Math.max(minFlexRad, Math.min(maxFlexRad, curFlex));
+      const clampedLat = Math.min(latMag, maxLat);
+      const planeScale = Math.sqrt(Math.max(0, 1 - clampedLat * clampedLat));
+      if (latMag > 1e-6) _d.multiplyScalar(clampedLat / latMag);
+      else _d.set(0, 0, 0);
+      _d.addScaledVector(_u1, Math.cos(targetFlex) * planeScale).addScaledVector(_pole, Math.sin(targetFlex) * planeScale).normalize();
+      _loc.copy(mid.p).addScaledVector(_d, l2).sub(end.p);
+      const corrLen = _loc.length();
+      if (corrLen > 1e-6) {
+        const wSum = mid.w + end.w;
+        const step = stiff * 0.72;
+        end.p.addScaledVector(_loc, (step * end.w) / wSum);
+        mid.p.addScaledVector(_loc, (-step * mid.w) / wSum);
+        _u2.copy(_loc).multiplyScalar(1 / corrLen);
+        _relV.subVectors(end.v, mid.v);
+        const vAg = _relV.dot(_u2);
+        if (vAg < 0) {
+          end.v.addScaledVector(_u2, (-vAg * end.w) / wSum);
+          mid.v.addScaledVector(_u2, (vAg * mid.w) / wSum);
+        }
+      }
+    }
+  }
+
+  private enforceHorseLimits(stiff = 0.88) {
+    this.updateBodyBasis();
+    // 1) Leher & Kepala: tidak pernah terlipat ke punggung/rusuk
+    _pole.copy(_zAx).multiplyScalar(0.68).addScaledVector(_yAx, 0.73).normalize();
+    this.clampConePassive(this.pts[HP.ChestL], this.pts[HP.NeckTop], _pole, this.links[6].len, 0.92, stiff);
+    this.clampConePassive(this.pts[HP.ChestR], this.pts[HP.NeckTop], _pole, this.links[7].len, 0.92, stiff);
+    _u1.subVectors(this.pts[HP.NeckTop].p, this.bodyPos);
+    if (_u1.lengthSq() > 1e-6) {
+      _u1.normalize();
+      _pole.copy(_zAx).multiplyScalar(0.75).addScaledVector(_yAx, -0.35).addScaledVector(_u1, 0.45).normalize();
+      this.clampConePassive(this.pts[HP.NeckTop], this.pts[HP.HeadTip], _pole, 0.42, 0.88, stiff);
+    }
+    // 2) Kaki Depan (lutut depan menekuk ke BELAKANG `-_zAx`) & Kaki Belakang (hock belakang menekuk ke DEPAN `+_zAx`)
+    const upF = HORSE_DIM.frontUpperLen + 0.14;
+    const loF = HORSE_DIM.frontLowerLen + HORSE_DIM.frontHoofH;
+    const upH = HORSE_DIM.hindUpperLen + 0.14;
+    const loH = HORSE_DIM.hindLowerLen + HORSE_DIM.hindHoofH;
+    const fRoots = [HP.ChestL, HP.ChestR];
+    const fMids = [HP.MidFL, HP.MidFR];
+    const fHooves = [HP.HoofFL, HP.HoofFR];
+    for (let i = 0; i < 2; i++) {
+      _pole.copy(_yAx).multiplyScalar(-0.90).addScaledVector(_zAx, 0.30).normalize();
+      this.clampConePassive(this.pts[fRoots[i]], this.pts[fMids[i]], _pole, upF, 1.10, stiff);
+      _pole.copy(_zAx).negate();
+      this.solveHingePassive(this.pts[fRoots[i]], this.pts[fMids[i]], this.pts[fHooves[i]], loF, _pole, 0.02, 2.28, stiff);
+    }
+    const hRoots = [HP.CroupL, HP.CroupR];
+    const hMids = [HP.MidHL, HP.MidHR];
+    const hHooves = [HP.HoofHL, HP.HoofHR];
+    for (let i = 0; i < 2; i++) {
+      _pole.copy(_yAx).multiplyScalar(-0.92).addScaledVector(_zAx, -0.18).normalize();
+      this.clampConePassive(this.pts[hRoots[i]], this.pts[hMids[i]], _pole, upH, 1.05, stiff);
+      _pole.copy(_zAx);
+      this.solveHingePassive(this.pts[hRoots[i]], this.pts[hMids[i]], this.pts[hHooves[i]], loH, _pole, 0.02, 2.20, stiff);
     }
   }
 
@@ -347,8 +455,8 @@ export class HorseRagdollSim {
     this.elapsed += dt;
     const SUB = 8;
     const h = dt / SUB;
-    const airDamp = Math.exp(-0.07 * h);
-    const linkDamp = Math.exp(-0.42 * h);
+    const airDamp = Math.exp(-0.035 * h);
+    const linkDamp = Math.exp(-0.26 * h);
 
     for (let s = 0; s < SUB; s++) {
       for (let i = 0; i < HP.COUNT; i++) {
@@ -363,6 +471,7 @@ export class HorseRagdollSim {
           this.solveDist(this.pts[lk.a], this.pts[lk.b], lk.len);
         }
       }
+      this.enforceHorseLimits(0.82);
 
       for (let i = 0; i < HP.COUNT; i++) {
         this.collideParticle(this.pts[i], terrain, h);
@@ -370,6 +479,7 @@ export class HorseRagdollSim {
         if (vm > 28) this.pts[i].v.multiplyScalar(28 / vm);
       }
 
+      this.enforceHorseLimits(0.92);
       for (let iter = 0; iter < 2; iter++) {
         for (const lk of this.links) {
           this.solveDist(this.pts[lk.a], this.pts[lk.b], lk.len);
