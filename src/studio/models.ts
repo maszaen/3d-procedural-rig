@@ -128,6 +128,13 @@ export class Wardrobe {
         for(let k=-3;k<=3;k++){const m=b.box(j,BRASS,Math.sin(0.62)*k*-0.042,0.02+Math.cos(0.62)*k*0.042,front+0.014,0.008,0.022,0.008);m.rotation.z=0.62;}
         break;
       }
+      case 'cole': {
+        hat('#3b2f27','#1e1814',{brim:0.36,crown:0.14,tilt:-0.08,roll:0.05});
+        belt('#2a2020','#a8a29a');holster(1);
+        const bando=b.box(j,'#3e3027',0,0.02,front+0.006,0.034,0.42,0.012);bando.rotation.z=-0.62;
+        for(let k=-3;k<=3;k++){const m=b.box(j,BRASS,Math.sin(-0.62)*k*-0.042,0.02+Math.cos(0.62)*k*0.042,front+0.014,0.008,0.022,0.008);m.rotation.z=-0.62;}
+        break;
+      }
       case 'hank': {
         b.box(j,LEATHER,0,-0.07,front+0.004,0.2,0.34,0.012);
         for(const s of [-1,1])b.box(j,LEATHER,s*0.07,0.13,front-0.004,0.022,0.12,0.02);

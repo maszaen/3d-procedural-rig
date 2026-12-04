@@ -46,6 +46,25 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
 
   if (!visible) return null;
 
+  if (!mountAnomalyLog.enabled) {
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-auto absolute bottom-3 right-2.5 z-30 flex items-center gap-1.5 rounded-[4px] border border-[#181818] bg-[#1A1A1A]/90 px-2 py-1 text-[10.5px] text-[#A1A1AA]"
+      >
+        <span className="inline-block h-2 w-2 rounded-full bg-[#52525B]" />
+        <span>Mount Anomaly Detector: OFF</span>
+        <button
+          type="button"
+          onClick={() => mountAnomalyLog.setEnabled(true)}
+          className="cursor-pointer rounded bg-[#333333] px-1.5 py-0.5 text-[10px] text-[#E5E7EB] hover:bg-[#464646]"
+        >
+          Aktifkan
+        </button>
+      </div>
+    );
+  }
+
   const downloadLog = () => {
     const blob = new Blob([mountAnomalyLog.exportText()], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -84,6 +103,14 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
         </div>
 
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => mountAnomalyLog.setEnabled(false)}
+            title="Matikan detektor (audit per tick berhenti, tidak lag)"
+            className="cursor-pointer rounded bg-[#4A1D1D] px-1.5 py-0.5 text-[10px] text-[#FCA5A5] hover:bg-[#5E2525]"
+          >
+            OFF
+          </button>
           <button
             type="button"
             onClick={downloadLog}

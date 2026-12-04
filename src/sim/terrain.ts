@@ -64,7 +64,23 @@ export interface DomePrim extends PrimBase {
   flatExp?: number;
 }
 
-export type Prim = BoxPrim | RampPrim | DomePrim;
+/**
+ * Medan analitik (gelombang gurun): tinggi = fn(x, z) di dalam persegi panjang [cx±hu, cz±hv] (yaw selalu 0).
+ * Biaya O(1) per sampel — menggantikan ratusan kubah kecil.
+ */
+export interface FieldPrim extends PrimBase {
+  kind: 'field';
+  hu: number;
+  hv: number;
+  fn: (x: number, z: number) => number;
+}
+
+export type Prim = BoxPrim | RampPrim | DomePrim | FieldPrim;
+
+/** Ukuran sel indeks spasial (m) & margin solid untuk query lingkaran kecil. */
+const GRID_CELL = 8;
+const SOLID_MARGIN = 2.5;
+const gridKey = (ix: number, iz: number) => (ix + 32768) * 65536 + (iz + 32768);
 
 /** Faktor radius tak-bulat batu: 1 + 0.14·sin(3θ+φ) + 0.08·sin(5θ+2φ) → bentuk batu organik deterministik. */
 export const rockWobble = (theta: number, ph: number) =>
@@ -127,7 +143,7 @@ export interface CollideResult {
 
 export interface SurfaceProbe {
   y: number;
-  kind: 'ground' | 'box' | 'ramp' | 'dome';
+  kind: 'ground' | 'box' | 'ramp' | 'dome' | 'field';
   isSmooth: boolean;
   tag?: PrimBase['tag'];
 }
@@ -177,9 +193,68 @@ export class Terrain {
    */
   refY = 0;
 
+  /* ───────── indeks spasial (urutan indeks menaik → hasil identik dengan loop penuh) ───────── */
+  private gridDirty = true;
+  private gridPrimCount = -1;
+  private gridSolidCount = -1;
+  private primGrid = new Map<number, number[]>();
+  private solidGrid = new Map<number, number[]>();
+  private colState = { x: 0, z: 0 };
+
+  private gridBuilt = false;
+
+  private putGrid(grid: Map<number, number[]>, i: number, x0: number, z0: number, x1: number, z1: number) {
+    const ix0 = Math.floor(x0 / GRID_CELL);
+    const ix1 = Math.floor(x1 / GRID_CELL);
+    const iz0 = Math.floor(z0 / GRID_CELL);
+    const iz1 = Math.floor(z1 / GRID_CELL);
+    for (let ix = ix0; ix <= ix1; ix++) {
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const k = gridKey(ix, iz);
+        const arr = grid.get(k);
+        if (arr) arr.push(i);
+        else grid.set(k, [i]);
+      }
+    }
+  }
+  /** Indeks baru selalu terbesar → push mempertahankan urutan menaik di tiap sel. */
+  private indexPrim(i: number) {
+    const p = this.prims[i];
+    if (p.kind === 'field') this.putGrid(this.primGrid, i, p.cx - p.hu, p.cz - p.hv, p.cx + p.hu, p.cz + p.hv);
+    else this.putGrid(this.primGrid, i, p.cx - p.rad, p.cz - p.rad, p.cx + p.rad, p.cz + p.rad);
+  }
+  private indexSolid(i: number) {
+    const s = this.solids[i];
+    const r = s.rad + SOLID_MARGIN;
+    this.putGrid(this.solidGrid, i, s.cx - r, s.cz - r, s.cx + r, s.cz + r);
+  }
+  private rebuildGrid() {
+    if (this.gridBuilt && !this.gridDirty && this.gridPrimCount === this.prims.length && this.gridSolidCount === this.solids.length) return;
+    this.primGrid.clear();
+    this.solidGrid.clear();
+    for (let i = 0; i < this.prims.length; i++) this.indexPrim(i);
+    for (let i = 0; i < this.solids.length; i++) this.indexSolid(i);
+    this.gridBuilt = true;
+    this.gridDirty = false;
+    this.gridPrimCount = this.prims.length;
+    this.gridSolidCount = this.solids.length;
+  }
+  private primsNear(x: number, z: number) {
+    this.rebuildGrid();
+    return this.primGrid.get(gridKey(Math.floor(x / GRID_CELL), Math.floor(z / GRID_CELL)));
+  }
+  private solidsNear(x: number, z: number) {
+    this.rebuildGrid();
+    return this.solidGrid.get(gridKey(Math.floor(x / GRID_CELL), Math.floor(z / GRID_CELL)));
+  }
+
   /** y0..y1 = rentang tinggi tabrakan; default dari y0 setinggi h atau 2.7 m (perabot/tiang). */
   addSolid(cx: number, cz: number, w: number, d: number, yaw = 0, h = 0, room?: string, y0 = 0, y1?: number) {
     this.solids.push({ cx, cz, yaw, hu: w / 2, hv: d / 2, rad: Math.hypot(w, d) / 2, h, room, y0, y1: y1 ?? Math.max(h, y0 + 2.7) });
+    if (this.gridBuilt) {
+      this.indexSolid(this.solids.length - 1);
+      this.gridSolidCount = this.solids.length;
+    }
     return this;
   }
 
@@ -290,68 +365,100 @@ export class Terrain {
    * (dua dinding bertemu). Deterministik: urutan solid tetap.
    */
   collideCircle(x: number, z: number, r: number, out: CollideResult = { x: 0, z: 0, nx: 0, nz: 0, hit: false }, y = this.refY) {
-    let px = x;
-    let pz = z;
+    const st = this.colState;
+    st.x = x;
+    st.z = z;
     let hit = false;
+    const n = this.solids.length;
+    const useGrid = r <= SOLID_MARGIN * 0.5;
+    const lim2 = (SOLID_MARGIN - r) * (SOLID_MARGIN - r);
     for (let iter = 0; iter < 3; iter++) {
       let moved = false;
-      for (let i = 0; i < this.solids.length; i++) {
-        const s = this.solids[i];
-        if (!this.solidActive(s, y)) continue;
-        const dx = px - s.cx;
-        const dz = pz - s.cz;
-        const lim = s.rad + r;
-        if (dx * dx + dz * dz > lim * lim) continue;
-        const c = Math.cos(s.yaw);
-        const sn = Math.sin(s.yaw);
-        const u = dx * c - dz * sn;
-        const v = dx * sn + dz * c;
-        const qu = Math.max(-s.hu, Math.min(s.hu, u));
-        const qv = Math.max(-s.hv, Math.min(s.hv, v));
-        let du = u - qu;
-        let dv = v - qv;
-        const d2 = du * du + dv * dv;
-        let nu: number;
-        let nv: number;
-        let pen: number;
-        if (d2 > 1e-12) {
-          const d = Math.sqrt(d2);
-          if (d >= r) continue;
-          nu = du / d;
-          nv = dv / d;
-          pen = r - d;
-        } else {
-          // pusat di dalam tapak: keluar lewat sisi terdekat
-          const eu = s.hu - Math.abs(u);
-          const ev = s.hv - Math.abs(v);
-          if (eu < ev) {
-            nu = u >= 0 ? 1 : -1;
-            nv = 0;
-            pen = eu + r;
-          } else {
-            nu = 0;
-            nv = v >= 0 ? 1 : -1;
-            pen = ev + r;
+      const list = useGrid ? this.solidsNear(st.x, st.z) : undefined;
+      if (useGrid) {
+        // Hanya solid di sel indeks; bila titik terdorong melewati margin, lanjutkan loop penuh dari indeks berikutnya
+        // (urutan & hasil identik dengan loop penuh).
+        const ox = st.x;
+        const oz = st.z;
+        let from = -1;
+        if (list) {
+          for (let k = 0; k < list.length; k++) {
+            const i = list[k];
+            if (this.pushOutSolid(this.solids[i], r, y, st)) {
+              hit = moved = true;
+              const ex = st.x - ox;
+              const ez = st.z - oz;
+              if (ex * ex + ez * ez > lim2) {
+                from = i + 1;
+                break;
+              }
+            }
           }
         }
-        du = nu * pen;
-        dv = nv * pen;
-        // lokal → dunia (invers rotasi u,v)
-        px += du * c + dv * sn;
-        pz += -du * sn + dv * c;
-        hit = moved = true;
+        if (from >= 0) {
+          for (let i = from; i < n; i++) if (this.pushOutSolid(this.solids[i], r, y, st)) hit = moved = true;
+        }
+      } else {
+        for (let i = 0; i < n; i++) if (this.pushOutSolid(this.solids[i], r, y, st)) hit = moved = true;
       }
       if (!moved) break;
     }
-    out.x = px;
-    out.z = pz;
-    const mx = px - x;
-    const mz = pz - z;
+    out.x = st.x;
+    out.z = st.z;
+    const mx = st.x - x;
+    const mz = st.z - z;
     const m = Math.hypot(mx, mz);
     out.nx = m > 1e-9 ? mx / m : 0;
     out.nz = m > 1e-9 ? mz / m : 0;
     out.hit = hit;
     return out;
+  }
+
+  /** Dorong titik st keluar dari satu solid (true bila terdorong). */
+  private pushOutSolid(s: Solid, r: number, y: number, st: { x: number; z: number }) {
+    if (!this.solidActive(s, y)) return false;
+    const dx = st.x - s.cx;
+    const dz = st.z - s.cz;
+    const lim = s.rad + r;
+    if (dx * dx + dz * dz > lim * lim) return false;
+    const c = Math.cos(s.yaw);
+    const sn = Math.sin(s.yaw);
+    const u = dx * c - dz * sn;
+    const v = dx * sn + dz * c;
+    const qu = Math.max(-s.hu, Math.min(s.hu, u));
+    const qv = Math.max(-s.hv, Math.min(s.hv, v));
+    let du = u - qu;
+    let dv = v - qv;
+    const d2 = du * du + dv * dv;
+    let nu: number;
+    let nv: number;
+    let pen: number;
+    if (d2 > 1e-12) {
+      const d = Math.sqrt(d2);
+      if (d >= r) return false;
+      nu = du / d;
+      nv = dv / d;
+      pen = r - d;
+    } else {
+      // pusat di dalam tapak: keluar lewat sisi terdekat
+      const eu = s.hu - Math.abs(u);
+      const ev = s.hv - Math.abs(v);
+      if (eu < ev) {
+        nu = u >= 0 ? 1 : -1;
+        nv = 0;
+        pen = eu + r;
+      } else {
+        nu = 0;
+        nv = v >= 0 ? 1 : -1;
+        pen = ev + r;
+      }
+    }
+    du = nu * pen;
+    dv = nv * pen;
+    // lokal → dunia (invers rotasi u,v)
+    st.x += du * c + dv * sn;
+    st.z += -du * sn + dv * c;
+    return true;
   }
 
   /**
@@ -471,6 +578,10 @@ export class Terrain {
 
   add(p: Prim) {
     this.prims.push(p);
+    if (this.gridBuilt) {
+      this.indexPrim(this.prims.length - 1);
+      this.gridPrimCount = this.prims.length;
+    }
     return this;
   }
 
@@ -531,6 +642,7 @@ export class Terrain {
     if (p.kind === 'box' && p.y0 !== undefined && refY < p.h - LEVEL_TOL) return 0;
     const dx = x - p.cx;
     const dz = z - p.cz;
+    if (p.kind === 'field') return Math.abs(dx) <= p.hu && Math.abs(dz) <= p.hv ? Math.max(0, p.fn(x, z)) : 0;
     if (dx * dx + dz * dz > p.rad * p.rad) return 0;
     const c = Math.cos(p.yaw);
     const s = Math.sin(p.yaw);
@@ -550,11 +662,20 @@ export class Terrain {
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number, refY = this.refY): number {
     let best = 0;
-    for (let i = 0; i < this.prims.length; i++) {
-      const h = this.primHeight(this.prims[i], x, z, refY);
+    const list = this.primsNear(x, z);
+    if (!list) return 0;
+    for (let k = 0; k < list.length; k++) {
+      const h = this.primHeight(this.prims[list[k]], x, z, refY);
       if (h > best) best = h;
     }
     return best;
+  }
+
+  /** Tambah medan analitik (gelombang gurun) pada persegi panjang [x0..x1]×[z0..z1]. */
+  addField(x0: number, z0: number, x1: number, z1: number, fn: (x: number, z: number) => number) {
+    const hu = (x1 - x0) / 2;
+    const hv = (z1 - z0) / 2;
+    return this.add({ kind: 'field', cx: x0 + hu, cz: z0 + hv, yaw: 0, hu, hv, rad: Math.hypot(hu, hv), fn });
   }
 
   /** Probe tipe permukaan pemenang di `(x, z)` (membedakan prosotan mulus `ramp`/`dome` vs kotak platform/tangga `box`). */
@@ -566,8 +687,9 @@ export class Terrain {
   ): SurfaceProbe {
     let best = 0;
     let winner: Prim | null = null;
-    for (let i = 0; i < this.prims.length; i++) {
-      const p = this.prims[i];
+    const list = this.primsNear(x, z) ?? [];
+    for (let k = 0; k < list.length; k++) {
+      const p = this.prims[list[k]];
       const h = this.primHeight(p, x, z, refY);
       if (h > best) {
         best = h;
@@ -581,7 +703,7 @@ export class Terrain {
       out.tag = undefined;
     } else {
       out.kind = winner.kind;
-      out.isSmooth = winner.kind === 'ramp' || winner.kind === 'dome';
+      out.isSmooth = winner.kind === 'ramp' || winner.kind === 'dome' || winner.kind === 'field';
       out.tag = winner.tag;
     }
     return out;

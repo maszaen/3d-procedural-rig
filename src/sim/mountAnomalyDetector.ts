@@ -146,7 +146,24 @@ function formatLine(e: MountAnomalyEntry): string {
 
 export class MountAnomalyStore {
   entries: MountAnomalyEntry[] = [];
-  enabled = true;
+  /** Default OFF (audit 120Hz berat). Dinyalakan manual lewat toggle di overlay; pilihan disimpan di localStorage. */
+  enabled = (() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('rigmo.mountAnomaly.enabled') === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    try {
+      localStorage.setItem('rigmo.mountAnomaly.enabled', on ? '1' : '0');
+    } catch {
+      // abaikan
+    }
+    this.notify();
+  }
   fileSyncEnabled = true;
   fileSyncStatus: 'idle' | 'synced' | 'error' = 'idle';
   lastLogFilePath = 'logs/mount_anomalies.log';

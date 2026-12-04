@@ -8,6 +8,10 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
+import { FRONTIER_ROADS } from './frontier';
+import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline } from './desert';
+import { BELLE, CITY_STREETS } from './belleRive';
+import { BAYOU, BAYOU_TRAILS, BAYOU_WATER, bayouMask, swampHeight } from './bayou';
 import { buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
 import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
 import { applyDeclarativeElements, buildSpecTerrain, createCustomSpecWorld, type RigmoMapSpec } from './customMap';
@@ -298,7 +302,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
   town: {
     label: 'TOWN',
     spawn: { x: 0, z: 0, headingDeg: 90 },
-    nav: { x0: -170, z0: -215, x1: 135, z1: 60 },
+    nav: { x0: -170, z0: -215, x1: 305, z1: 60 },
     teleports: [
       { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
       { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
@@ -321,11 +325,31 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
       { id: 'camp', label: 'Perkemahan', x: 5, z: -145.5, headingDeg: 180 },
       { id: 'cave', label: '▣ Gua', x: -55.7, z: -127.5, headingDeg: 180 },
       { id: 'mine', label: '▣ Tambang Tua', x: 45, z: -141, headingDeg: 180 },
+      { id: 'redroad', label: 'Jalan Redrock (Perlintasan Rel)', x: 76, z: 22.5, headingDeg: 90 },
+      { id: 'redbridge', label: 'Jembatan Besar Redrock', x: 156, z: 22.5, headingDeg: 90, y: 3.2 },
+      { id: 'canyon', label: 'Ngarai Redrock', x: 219.5, z: 0, headingDeg: 180 },
+      { id: 'fort', label: 'Benteng Redrock', x: 219.5, z: -88, headingDeg: 180 },
+      { id: 'desert', label: 'Gurun Luas', x: 520, z: 22.5, headingDeg: 90 },
+      { id: 'oasis', label: 'Oasis Besar', x: 604, z: -350, headingDeg: 180 },
+      { id: 'belle', label: 'Gerbang Port Belle Rive', x: 885, z: 22.5, headingDeg: 90 },
+      { id: 'belleSquare', label: 'Alun-alun Katedral (Belle Rive)', x: 987.5, z: -50, headingDeg: 180, y: 0.15 },
+      { id: 'belleDocks', label: 'Dermaga Port Belle Rive', x: 1134, z: 0, headingDeg: 90, y: 0.4 },
+      { id: 'bayou', label: 'Rawa Bayou (Jalur)', x: 1070, z: 200, headingDeg: 0, y: 0.32 },
+      { id: 'campHill', label: 'Kamp Bukit', x: 700, z: 291, headingDeg: 0, y: 6 },
+      { id: 'campValley', label: 'Kamp Lembah', x: 1022, z: 410, headingDeg: 0, y: 0.32 },
     ],
   },
 };
 
 export { buildSpecTerrain, createCustomSpecWorld, applyDeclarativeElements, type RigmoMapSpec };
+
+/** Batas nav efektif untuk spec: base `town` selalu mencakup seluruh peta kota terbaru (file lama menyimpan batas lama). */
+export function navBoundsForSpec(spec: RigmoMapSpec): NavBounds {
+  const b = spec.navBounds;
+  if (spec.base !== 'town') return b;
+  const t = MAP_INFO.town.nav;
+  return { x0: Math.min(b.x0, t.x0), z0: Math.min(b.z0, t.z0), x1: Math.max(b.x1, t.x1), z1: Math.max(b.z1, t.z1) };
+}
 
 export function buildTerrain(map: MapId): Terrain {
   if (map === 'arena') return buildDemoTerrain();
@@ -476,7 +500,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
       mesh.position.set(p.cx, 0, p.cz);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), edgeMat);
       mesh.add(edges);
-    } else {
+    } else if (p.kind === 'dome') {
       const geo = domeGeometry(p.rx, p.rz, p.h, p.ph, p.flatExp ?? 0.6);
       const mat = p.tag === 'boulder' ? boulderMat : rockMat;
       mesh = new THREE.Mesh(geo, mat);
@@ -487,6 +511,8 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
       const outMesh = new THREE.Mesh(outGeo, hullMat);
       outMesh.position.y = -0.004;
       mesh.add(outMesh);
+    } else {
+      continue;
     }
     mesh.rotation.y = p.yaw;
     mesh.castShadow = true;
@@ -640,6 +666,10 @@ const TOWN_COLORS: Record<MatKey, number> = {
   rail: 0x4b4e53,
   plaza: 0xcdbfa3,
   water: 0x6a9db3,
+  redRock: 0xb5603f,
+  redRockDark: 0x8a432e,
+  sand: 0xd3ac7c,
+  cactus: 0x5f7f46,
 };
 
 /** Tekstur bintik prosedural (rumput kering / tanah jalan) — deterministik. */
@@ -665,7 +695,9 @@ function makeSpeckleTexture(base: string, specks: string[], seed: number, densit
 }
 
 /** Ukuran tanah dunia (m) — tekstur rumput 1 ubin per 6 m. */
-const GROUND = 900;
+const GROUND = 3600;
+/** Lebar danau selatan (tetap seperti peta asli; tanah diperluas untuk Gurun Luas). */
+const LAKE_W = 900;
 
 /**
  * Mesh bukit dari primitif kubah yang SAMA dengan height-field (profil & tepi bergelombang identik),
@@ -738,7 +770,7 @@ function createTownWorld(scene: THREE.Scene): World {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  ROADS.forEach(([x0, z0, x1, z1], i) => {
+  [...ROADS, ...FRONTIER_ROADS, ...DESERT_ROADS].forEach(([x0, z0, x1, z1], i) => {
     const w = x1 - x0;
     const d = z1 - z0;
     const geo = new THREE.PlaneGeometry(w, d);
@@ -757,19 +789,174 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(m);
   });
 
+  // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; pantai turun ke bawah air danau
+  const sandTex = makeSpeckleTexture('#cfa676', ['#b88c5e', '#ddb987', '#a97b52', '#e4c597'], 23);
+  const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
+  {
+    const { x0: sx0, z0: sz0, x1: sx1, z1: sz1 } = DESERT;
+    const W = sx1 - sx0;
+    const D = sz1 - sz0;
+    const segX = Math.ceil(W / 4);
+    const segZ = Math.ceil(D / 4);
+    sandTex.repeat.set(W / 6, D / 6);
+    const geo = new THREE.PlaneGeometry(W, D, segX, segZ);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const cx = (sx0 + sx1) / 2;
+    const cz = (sz0 + sz1) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + cx;
+      const z = pos.getZ(i) + cz;
+      pos.setY(i, duneVisualY(x, z) - 0.9 * bayouMask(x, z));
+    }
+    geo.computeVertexNormals();
+    // Pewarnaan gelombang: lekukan lebih gelap, puncak & lereng menghadap matahari lebih terang
+    const nrm = geo.attributes.normal as THREE.BufferAttribute;
+    const col = new Float32Array(pos.count * 3);
+    const L = new THREE.Vector3(0.55, 0.45, 0.7).normalize();
+    for (let i = 0; i < pos.count; i++) {
+      const h = Math.max(0, pos.getY(i));
+      const lit = nrm.getX(i) * L.x + nrm.getY(i) * L.y + nrm.getZ(i) * L.z;
+      const k = Math.min(1.15, Math.max(0.7, 0.97 + 0.06 * Math.min(1, h / 3) + 2.6 * (lit - 0.451)));
+      col[i * 3] = k;
+      col[i * 3 + 1] = k;
+      col[i * 3 + 2] = k * 0.98;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const sand = new THREE.Mesh(geo, sandMat);
+    sand.position.set(cx, 0, cz);
+    sand.receiveShadow = true;
+    group.add(sand);
+    walkables.push(sand);
+  }
+
   // Danau beriak prosedural
   const waterTex = makeLakeWaterTexture(404);
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, 400), waterMat);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(LAKE_W, 400), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, 0.03, WATER_Z + 200);
   water.receiveShadow = true;
   group.add(water);
   const shoreMat = new THREE.MeshStandardMaterial({ color: 0x8f7d5f, roughness: 1 });
-  const shore = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, 1.2), shoreMat);
+  const shore = new THREE.Mesh(new THREE.PlaneGeometry(LAKE_W, 1.2), shoreMat);
   shore.rotation.x = -Math.PI / 2;
   shore.position.set(0, 0.02, WATER_Z - 0.2);
   group.add(shore);
+
+  // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
+  const swampTex = makeSpeckleTexture('#5f6a3c', ['#4d5632', '#73804a', '#6a5a3a', '#829156'], 57, 3400);
+  const swampMat = new THREE.MeshStandardMaterial({ map: swampTex, roughness: 1, metalness: 0, vertexColors: true });
+  const bayouWaterMat = waterMat.clone();
+  bayouWaterMat.color.setHex(0x3c5a5e);
+  bayouWaterMat.polygonOffset = true;
+  bayouWaterMat.polygonOffsetFactor = -0.2;
+  bayouWaterMat.polygonOffsetUnits = -0.2;
+  {
+    const x0 = BAYOU.x0 - 40;
+    const x1 = BAYOU.x1;
+    const z0 = BAYOU.z0 - 40;
+    const z1 = BAYOU.z1 + 40;
+    const W = x1 - x0;
+    const D = z1 - z0;
+    swampTex.repeat.set(W / 5, D / 5);
+    const geo = new THREE.PlaneGeometry(W, D, Math.ceil(W / 3), Math.ceil(D / 3));
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + cx;
+      const z = pos.getZ(i) + cz;
+      const m = bayouMask(x, z);
+      const h = swampHeight(x, z);
+      pos.setY(i, h + 0.006 - 0.9 * (1 - m));
+      // lumpur basah gelap di dekat air, rumput lebih terang di gundukan
+      const k = 0.72 + 0.55 * Math.min(1, Math.max(0, (h - BAYOU.waterY) / 0.35));
+      col[i * 3] = k * 1.02;
+      col[i * 3 + 1] = k;
+      col[i * 3 + 2] = k * 0.9;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const swamp = new THREE.Mesh(geo, swampMat);
+    swamp.position.set(cx, 0, cz);
+    swamp.receiveShadow = true;
+    group.add(swamp);
+    walkables.push(swamp);
+    const [wx0, wz0, wx1, wz1] = BAYOU_WATER;
+    const bw = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wz1 - wz0), bayouWaterMat);
+    bw.rotation.x = -Math.PI / 2;
+    bw.position.set((wx0 + wx1) / 2, BAYOU.waterY, (wz0 + wz1) / 2);
+    bw.receiveShadow = true;
+    group.add(bw);
+    BAYOU_TRAILS.forEach(([tx0, tz0, tx1, tz1], i) => {
+      const w = tx1 - tx0;
+      const d = tz1 - tz0;
+      const g = new THREE.PlaneGeometry(w, d);
+      const uv = g.attributes.uv as THREE.BufferAttribute;
+      const alongX = w >= d;
+      for (let k = 0; k < uv.count; k++) {
+        const ux = (uv.getX(k) * w) / 6.5;
+        const uy = (uv.getY(k) * d) / 6.5;
+        uv.setXY(k, alongX ? ux : uy, alongX ? uy : ux);
+      }
+      const m = new THREE.Mesh(g, roadMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((tx0 + tx1) / 2, BAYOU.dryY + 0.012 + i * 0.002, (tz0 + tz1) / 2);
+      m.receiveShadow = true;
+      group.add(m);
+      walkables.push(m);
+    });
+  }
+
+  // Oasis berbentuk alami: cincin pasir basah + air
+  const wetMat = new THREE.MeshStandardMaterial({ color: 0x9c7a52, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const pondMat = waterMat.clone();
+  pondMat.polygonOffset = true;
+  pondMat.polygonOffsetFactor = -3;
+  pondMat.polygonOffsetUnits = -6;
+  for (const p of PONDS) {
+    for (const [scale, mat, y] of [
+      [1.14, wetMat, 0.012],
+      [1.0, pondMat, 0.06],
+    ] as const) {
+      const pts = pondOutline(p, scale).map(([x, z]) => new THREE.Vector2(x - p.x, -(z - p.z)));
+      const g = new THREE.ShapeGeometry(new THREE.Shape(pts), 1);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(p.x, y, p.z);
+      m.receiveShadow = true;
+      group.add(m);
+      walkables.push(m);
+    }
+  }
+  // Sungai besar di timur Port Belle Rive
+  {
+    const rw = 360;
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(rw, 1700), waterMat);
+    river.rotation.x = -Math.PI / 2;
+    river.position.set(BELLE.riverX + rw / 2, 0.03, -150);
+    river.receiveShadow = true;
+    group.add(river);
+  }
+  // Jalan batu kota Port Belle Rive
+  const cobbleTex = makeSpeckleTexture('#8f8678', ['#7a7266', '#a39a8c', '#6d665c', '#b3aa9a'], 41, 4200);
+  const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  CITY_STREETS.forEach(([x0, z0, x1, z1], i) => {
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const g = new THREE.PlaneGeometry(w, d);
+    const uv = g.attributes.uv as THREE.BufferAttribute;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * w) / 4, (uv.getY(k) * d) / 4);
+    const m = new THREE.Mesh(g, cobbleMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, 0.01 + (i % 8) * 0.002, (z0 + z1) / 2);
+    m.receiveShadow = true;
+    group.add(m);
+    walkables.push(m);
+  });
 
   // Bangunan, interior, boardwalk & dermaga dengan tekstur prosedural frontier 1:1
   const townTexPack = buildTownMaterialTextures(TOWN_COLORS);
@@ -821,6 +1008,7 @@ function createTownWorld(scene: THREE.Scene): World {
       mats.glass.emissive.setHex(0xffb35a);
       mats.glass.emissiveIntensity = 0.95;
       waterMat.color.setHex(0x2a4459);
+      pondMat.color.copy(waterMat.color);
       edgeMat.color.setHex(0x0b0d12);
     } else {
       // Siang hangat berdebu
@@ -836,6 +1024,7 @@ function createTownWorld(scene: THREE.Scene): World {
       mats.glass.emissive.setHex(0x000000);
       mats.glass.emissiveIntensity = 0;
       waterMat.color.setHex(0x6a9db3);
+      pondMat.color.copy(waterMat.color);
       edgeMat.color.setHex(0x101218);
     }
   };
@@ -844,6 +1033,11 @@ function createTownWorld(scene: THREE.Scene): World {
   const dispose = (scn: THREE.Scene) => {
     gradMap.dispose();
     grassTex.dispose();
+    sandTex.dispose();
+    cobbleTex.dispose();
+    pondMat.dispose();
+    swampTex.dispose();
+    bayouWaterMat.dispose();
     roadTex.dispose();
     waterTex.dispose();
     townTexPack.disposeAll();

@@ -79,8 +79,10 @@ export type Lens = Pick<Settings,'projection'|'roll'|'aperture'|'focusDist'|'aut
 export interface Shot { eye:V3; target:V3; fov:number }
 export interface Cut extends Key, Shot { kind:'camera'; label:string; lens?:Lens; to?:Shot }
 export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number }
-/** Satu baris dialog: subtitle + gerak mulut, tanpa suara. */
-export interface Line extends Key { kind:'line'; actor:string; text:string }
+/** Klip suara dialog (path relatif terhadap folder `public/`). */
+export interface LineVoice { src:string; duration:number; gain?:number; levels?:number[] }
+/** Satu baris dialog: subtitle + gerak mulut, + suara opsional (`voice`). */
+export interface Line extends Key { kind:'line'; actor:string; text:string; voice?:LineVoice }
 export type SceneKey =
   | Move
   | PoseKey
@@ -101,13 +103,16 @@ export function emptyFilm(map:MapId='town'): Film {
   return {version:1,map,title:'Scene baru',duration:288,actors:[],keys:[]};
 }
 /** Lama subtitle tampil: durasi ucapan + jeda baca. */
-export function lineFrames(text:string){return Math.round((speechSeconds(text)+0.7)*FPS);}
+export function lineFrames(text:string, voiceDuration?:number){
+  if(voiceDuration&&voiceDuration>0)return Math.max(1,Math.round((voiceDuration+0.25)*FPS));
+  return Math.round((speechSeconds(text)+0.7)*FPS);
+}
 /** Durasi rentang segmen ragdoll di timeline (menggunakan durasi pasti bila sudah di-bake). */
 export function ragdollFrames(k:RagdollKey){
   return k.baked ? Math.max(1, k.baked.durationFrames) : Math.round((k.includeRevive ? 3.4 : 1.8) * FPS);
 }
 export function linesAt(film:Film,frame:number){
-  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text)).sort(keyOrder);
+  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration)).sort(keyOrder);
 }
 export function lane(k:SceneKey) {
   if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';
@@ -216,7 +221,14 @@ export function parseFilm(raw:unknown): Film {
       else if(k.kind==='line'){
         const text=typeof k.text==='string'?k.text.trim():'';
         if(!text||text.length>240)fail('Dialog kosong atau lebih dari 240 huruf.');
-        key={...base,kind:'line',actor,text};
+        const lk:Line={...base,kind:'line',actor,text};
+        key=lk;
+        if(k.voice!==undefined){
+          const v=obj(k.voice);
+          const src=typeof v.src==='string'&&/^[\w\-./]+\.(wav|mp3|ogg)$/i.test(v.src)&&!v.src.includes('..')?v.src:fail('Path suara tidak valid.');
+          const levels=Array.isArray(v.levels)?v.levels.map(n=>num(n,0,3)):undefined;
+          lk.voice={src,duration:num(v.duration,0.05,120),...(v.gain===undefined?{}:{gain:num(v.gain,0,4)}),...(levels?{levels}:{})};
+        }
       }
       else if(k.kind==='jump'){
         key={

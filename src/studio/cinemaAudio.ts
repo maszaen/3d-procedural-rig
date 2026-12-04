@@ -35,12 +35,31 @@ function semiToHz(rootHz: number, semis: number): number {
 }
 
 export class CinemaAudioEngine {
-  private ctx: AudioContext | null = null;
+  private ctx: BaseAudioContext | null = null;
+  /** Bila diisi (render offline), semua penjadwalan memakai waktu ini alih-alih `ctx.currentTime`. */
+  timeBase: number | null = null;
+  private offline = false;
+
+  private now(): number {
+    return this.timeBase ?? this.ctx?.currentTime ?? 0;
+  }
+
+  /** Pasang mesin ke `OfflineAudioContext` untuk render audio film (tanpa speaker). */
+  attachOffline(ctx: BaseAudioContext) {
+    this.ctx = ctx;
+    this.offline = true;
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = 0.24;
+    this.masterGain.connect(ctx.destination);
+    this.voiceOut = ctx.createGain();
+    this.voiceOut.connect(ctx.destination);
+  }
   private masterGain: GainNode | null = null;
   private lastBeatIndex = -1;
   private lastHoofTime = 0;
 
-  private ensureCtx(): AudioContext | null {
+  private ensureCtx(): BaseAudioContext | null {
+    if (this.offline) return this.ctx;
     if (typeof window === 'undefined') return null;
     try {
       const Ctx =
@@ -53,7 +72,7 @@ export class CinemaAudioEngine {
         this.masterGain.gain.value = 0.24;
         this.masterGain.connect(this.ctx.destination);
       }
-      if (this.ctx.state === 'suspended') {
+      if (this.ctx.state === 'suspended' && this.ctx instanceof AudioContext) {
         void this.ctx.resume();
       }
       return this.ctx;
@@ -66,7 +85,7 @@ export class CinemaAudioEngine {
     const ctx = this.ctx;
     const out = this.masterGain;
     if (!ctx || !out) return;
-    const t0 = ctx.currentTime;
+    const t0 = this.now();
     const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
@@ -101,7 +120,124 @@ export class CinemaAudioEngine {
     const g = ctx.createGain();
     g.gain.value = vol;
     src.connect(filt).connect(g).connect(out);
-    src.start();
+    src.start(this.now());
+  }
+
+  /* ═══════════ TRACK SUARA DIALOG (klip WAV, sinkron timeline) ═══════════ */
+  private voiceBuffers = new Map<string, AudioBuffer | 'loading' | 'error'>();
+  private activeVoices = new Map<string, { src: AudioBufferSourceNode; gain: GainNode; ctxStart: number; offset: number }>();
+  private voiceOut: GainNode | null = null;
+
+  /** Muat (cache) buffer audio suara; aman dipanggil berulang. */
+  preloadVoices(urls: string[]) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    for (const url of urls) {
+      if (this.voiceBuffers.has(url)) continue;
+      this.voiceBuffers.set(url, 'loading');
+      fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.arrayBuffer();
+        })
+        .then((ab) => ctx.decodeAudioData(ab))
+        .then((buf) => this.voiceBuffers.set(url, buf))
+        .catch(() => this.voiceBuffers.set(url, 'error'));
+    }
+  }
+
+  private stopVoice(key: string) {
+    const v = this.activeVoices.get(key);
+    if (!v) return;
+    try {
+      v.src.stop();
+    } catch {
+      // sudah berhenti
+    }
+    v.src.disconnect();
+    v.gain.disconnect();
+    this.activeVoices.delete(key);
+  }
+
+  stopAllVoices() {
+    for (const key of [...this.activeVoices.keys()]) this.stopVoice(key);
+  }
+
+  /**
+   * Sinkronkan klip suara terhadap waktu scene `timeSec`. Klip dimulai pada offset yang benar (seek di tengah kalimat),
+   * dihentikan saat pause / di luar rentang, dan di-restart bila drift terhadap timeline > 120 ms.
+   */
+  syncVoices(
+    playing: boolean,
+    muted: boolean,
+    timeSec: number,
+    clips: Array<{ key: string; url: string; startSec: number; duration: number; gain: number }>
+  ) {
+    if (!playing || muted) {
+      this.stopAllVoices();
+      this.setMusicDuck(false);
+      return;
+    }
+    const ctx = this.ensureCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    if (!this.voiceOut) {
+      this.voiceOut = ctx.createGain();
+      this.voiceOut.gain.value = 1;
+      this.voiceOut.connect(ctx.destination);
+    }
+    const wanted = new Set<string>();
+    for (const c of clips) {
+      const local = timeSec - c.startSec;
+      if (local < 0 || local >= c.duration - 0.02) continue;
+      wanted.add(c.key);
+      const buf = this.voiceBuffers.get(c.url);
+      if (!buf) {
+        this.preloadVoices([c.url]);
+        continue;
+      }
+      if (buf === 'loading' || buf === 'error') continue;
+      const act = this.activeVoices.get(c.key);
+      if (act) {
+        const pos = ctx.currentTime - act.ctxStart + act.offset;
+        if (Math.abs(pos - local) <= 0.12) continue;
+        this.stopVoice(c.key);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = c.gain;
+      src.connect(g).connect(this.voiceOut);
+      const offset = Math.min(Math.max(0, local), Math.max(0, buf.duration - 0.01));
+      src.start(ctx.currentTime, offset);
+      this.activeVoices.set(c.key, { src, gain: g, ctxStart: ctx.currentTime, offset });
+    }
+    for (const key of [...this.activeVoices.keys()]) if (!wanted.has(key)) this.stopVoice(key);
+    this.setMusicDuck(wanted.size > 0);
+  }
+
+  /** Render offline: jadwalkan satu klip suara dialog pada waktu absolut `atSec`. */
+  scheduleVoiceOffline(buf: AudioBuffer, atSec: number, gain: number) {
+    if (!this.ctx || !this.voiceOut) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(this.voiceOut);
+    src.start(Math.max(0, atSec));
+  }
+
+  /** Render offline: set duck musik pada waktu `timeBase` saat ini. */
+  setMusicDuckAt(on: boolean) {
+    this.setMusicDuck(on);
+  }
+
+  private ducked = false;
+  private setMusicDuck(on: boolean) {
+    if (on === this.ducked || !this.ctx || !this.masterGain) return;
+    this.ducked = on;
+    const t = this.now();
+    this.masterGain.gain.cancelScheduledValues(t);
+    this.masterGain.gain.setTargetAtTime(on ? 0.1 : 0.24, t, on ? 0.08 : 0.35);
   }
 
   /** Dipanggil per frame saat film diputar di Rigmo Max untuk menggerakkan skor musik & Foley derap kuku kuda! */
@@ -111,7 +247,7 @@ export class CinemaAudioEngine {
       return;
     }
     const ctx = this.ensureCtx();
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || (!this.offline && ctx.state !== 'running')) return;
 
     const cfg = MOOD_SCALES[mood] ?? MOOD_SCALES.frontier;
     const beatDur = 60 / cfg.bpm;
@@ -176,7 +312,7 @@ export class CinemaAudioEngine {
         break;
       }
       case 'horseWhinny': {
-        const t0 = ctx.currentTime;
+        const t0 = this.now();
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sawtooth';
@@ -218,7 +354,7 @@ export class CinemaAudioEngine {
         break;
       }
       case 'whistle': {
-        const t0 = ctx.currentTime;
+        const t0 = this.now();
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sine';
@@ -231,6 +367,35 @@ export class CinemaAudioEngine {
         osc.connect(g).connect(this.masterGain!);
         osc.start(t0);
         osc.stop(t0 + 0.38);
+        break;
+      }
+      case 'gunshot': {
+        // Letusan tajam (crack) + dentum rendah + gema lembah panjang
+        this.playNoiseBurst(0.09, 0.55 * v, 2600, 0.5);
+        this.playNoiseBurst(0.16, 0.42 * v, 900, 0.7);
+        this.playPluck(58, 0.32, 0.42 * v, 'sine');
+        const ctx2 = this.ctx!;
+        const t0 = this.now();
+        const len = Math.floor(ctx2.sampleRate * 1.6);
+        const buf = ctx2.createBuffer(1, len, ctx2.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+        const src = ctx2.createBufferSource();
+        src.buffer = buf;
+        const lp = ctx2.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 700;
+        const g = ctx2.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.12 * v, t0 + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+        src.connect(lp).connect(g).connect(this.masterGain!);
+        src.start(t0 + 0.05);
+        break;
+      }
+      case 'punch': {
+        this.playPluck(84, 0.16, 0.34 * v, 'sine');
+        this.playNoiseBurst(0.07, 0.28 * v, 520, 1.0);
         break;
       }
       case 'click':

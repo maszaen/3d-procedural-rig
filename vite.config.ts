@@ -78,9 +78,112 @@ function mountAnomalyDiskLoggerPlugin(): Plugin {
   };
 }
 
+
+/**
+ * Plugin Dev Server: render film frame-baked. Browser mengirim piksel RGBA mentah per frame yang langsung
+ * di-stream ke stdin ffmpeg (H.264), lalu audio WAV per scene di-mux menjadi `renders/<job>/<job>.mp4` (+ SRT).
+ */
+function rigmoFilmRenderPlugin(): Plugin {
+  const root = path.resolve(__dirname, "renders");
+  type Job = {
+    state: string;
+    log: string;
+    out?: string;
+    stream?: fs.WriteStream;
+    frames: number;
+  };
+  const jobs = new Map<string, Job>();
+  const safe = (v: string | null) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
+  const readBody = (req: import("http").IncomingMessage) =>
+    new Promise<Buffer>((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("error", reject);
+    });
+  return {
+    name: "rigmo-film-render",
+    configureServer(server) {
+      server.middlewares.use("/__rigmo_render", async (req, res) => {
+        const url = new URL(req.url ?? "/", "http://x");
+        const job = safe(url.searchParams.get("job"));
+        const send = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (!job) return send(400, { error: "job tidak valid" });
+        const dir = path.join(root, job);
+        const { spawn } = await import("child_process");
+        try {
+          if (url.pathname === "/start" && req.method === "POST") {
+            jobs.get(job)?.stream?.end();
+            fs.rmSync(dir, { recursive: true, force: true });
+            fs.mkdirSync(dir, { recursive: true });
+            const stream = fs.createWriteStream(path.join(dir, "video.h264"));
+            jobs.set(job, { state: "rendering", log: "", stream, frames: 0 });
+            return send(200, { ok: true, dir });
+          }
+          const entry = jobs.get(job);
+          if (url.pathname === "/chunk" && req.method === "POST") {
+            if (!entry?.stream) return send(409, { error: "job belum dimulai" });
+            const body = await readBody(req);
+            if (!entry.stream.write(body)) await new Promise<void>((r) => entry.stream!.once("drain", () => r()));
+            entry.frames++;
+            return send(200, { ok: true });
+          }
+          if (url.pathname === "/file" && req.method === "POST") {
+            const name = url.searchParams.get("name");
+            if (!name || !/^(audio_\d{3}\.wav|subtitles\.srt|snap_[\w-]{1,60}\.png)$/.test(name)) return send(400, { error: "nama file" });
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, name), await readBody(req));
+            return send(200, { ok: true });
+          }
+          if (url.pathname === "/finish" && req.method === "POST") {
+            if (!entry?.stream) return send(409, { error: "job belum dimulai" });
+            const fps = Number(url.searchParams.get("fps")) || 24;
+            const out = path.join(dir, `${job}.mp4`);
+            entry.state = "encoding";
+            entry.out = out;
+            await new Promise((r) => entry.stream!.end(r));
+            const args = ["-y", "-framerate", String(fps), "-f", "h264", "-i", path.join(dir, "video.h264")];
+            const parts = fs.readdirSync(dir).filter((f) => /^audio_\d{3}\.wav$/.test(f)).sort();
+            if (parts.length) {
+              const list = path.join(dir, "audio_list.txt");
+              fs.writeFileSync(list, parts.map((f) => `file '${path.join(dir, f).split(path.sep).join("/")}'`).join("\n"));
+              args.push("-f", "concat", "-safe", "0", "-i", list, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k");
+            }
+            args.push("-c:v", "copy", "-movflags", "+faststart", out);
+            const mux = spawn("ffmpeg", args, { windowsHide: true });
+            mux.stderr.on("data", (d: Buffer) => {
+              entry.log = (entry.log + String(d)).slice(-4000);
+            });
+            mux.on("close", (c: number) => {
+              entry.state = c === 0 ? "done" : `error ${c}`;
+              if (c === 0) fs.rmSync(path.join(dir, "video.h264"), { force: true });
+            });
+            return send(200, { ok: true, out });
+          }
+          if (url.pathname === "/cancel" && req.method === "POST") {
+            entry?.stream?.end();
+            if (entry) entry.state = "cancelled";
+            return send(200, { ok: true });
+          }
+          if (url.pathname === "/status") {
+            return send(200, entry ? { state: entry.state, out: entry.out, log: entry.log, frames: entry.frames } : { state: "unknown" });
+          }
+          return send(404, { error: "endpoint" });
+        } catch (err) {
+          return send(500, { error: String(err) });
+        }
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin()],
+  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

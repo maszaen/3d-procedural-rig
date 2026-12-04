@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-04T13:30:00.000Z",
+  "bible": {
+    "seriesId": "iron-ledger-blackwater",
+    "title": "THE IRON LEDGER",
+    "tagline": "Every debt in Blackwater is written in brass or blood.",
+    "logline": "When an armored express railcar arrives in 1899 Blackwater missing its federal gold ledger, an aging frontier sheriff and his idealistic deputy uncover a municipal conspiracy binding the mayor, a railroad syndicate, and a ghost-bandit they thought died five years ago.",
+    "genre": ["Neo-Western", "Mystery Thriller", "Ensemble Drama"],
+    "tonePillars": [
+      "Tactile frontier realism over glossy heroics",
+      "Fair-play investigative suspense where every clue is staged in-frame",
+      "Moral ambiguity where law and survival collide"
+    ],
+    "visualIdentity": {
+      "aspectRatio": "2.39:1",
+      "themePreference": "mixed",
+      "colorPalette": ["ochre dust #d8c39a", "weathered timber #7b5b3f", "saloon crimson #9c2f2b", "moonlit slate #141b27", "lantern amber #ffb35a"],
+      "lensPhilosophy": "28-35mm wide staging in depth for public spaces; 50-85mm shallow-DOF isolation (aperture 4-8) as secrets close in.",
+      "audioMoodSignature": ["frontier", "mystery", "saloon", "chase", "mine", "climax", "epilogue"]
+    },
+    "premiseEngine": "Each episode resolves one concrete civic crime or vanished witness in Blackwater while peeling back one layer of the stolen federal ledger conspiracy.",
+    "centralDramaticQuestion": "Can Sheriff Walt expose the conspiracy that built Blackwater without burning down the only town his deputy still believes in?",
+    "differentiationHooks": [
+      "Grounded 1899 financial/railroad forensics instead of generic shootout-of-the-week Western tropes",
+      "Spatial continuity across 10 interconnected Frontier Town districts so town geography itself functions as evidence"
+    ],
+    "targetSeasonCount": 3,
+    "episodesPerSeason": 8
+  },
+  "characters": [
+    {
+      "id": "walt",
+      "rigmoCastId": "walt",
+      "name": "Sheriff Walt Harlan",
+      "role": "Town Sheriff / Reluctant Investigator",
+      "alive": true,
+      "personalityTraits": ["observant", "weary", "methodical", "secretly guilt-ridden"],
+      "coreWant": "Keep Blackwater peaceful until retirement without federal marshals seizing jurisdiction.",
+      "deepNeed": "Confront his own silent complicity in the 1894 Silver Creek cover-up.",
+      "fatalFlaw": "Mistakes keeping order for serving justice.",
+      "secrets": ["Signed the 1894 coroner affidavit declaring Silas Kane dead without inspecting the body."],
+      "speechPattern": "Clipped, dry, economical sentences; asks quiet second questions after people think the conversation ended.",
+      "costumeContinuity": {
+        "defaultOutfit": "Rompi kulit, bintang kuningan, topi krem",
+        "currentOutfit": "Rompi kulit, bintang kuningan, topi krem",
+        "damageOrMarks": ["Scuffed left boot from Episode 1 station rail jump"],
+        "signatureProps": ["prop_brass_badge", "prop_ledger_key"]
+      },
+      "currentLocationId": "loc_sheriff_office",
+      "arcMilestones": [
+        { "episodeId": "S01E01", "beat": "Refuses to alert federal marshals; keeps missing ledger quiet", "emotionalState": "guarded", "status": "established_canon" },
+        { "episodeId": "S01E02", "beat": "Confronts Mayor Vance privately over the fake station manifest", "emotionalState": "conflicted", "status": "planned_event" }
+      ],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01",
+      "lastUpdatedInEpisode": "S01E01"
+    },
+    {
+      "id": "eli",
+      "rigmoCastId": "eli",
+      "name": "Deputy Eli Mercer",
+      "role": "Idealistic Deputy",
+      "alive": true,
+      "personalityTraits": ["earnest", "quick-footed", "incorruptible", "impulsive"],
+      "coreWant": "Prove he deserves to wear the sheriff's star legitimately.",
+      "deepNeed": "Learn to distinguish legal procedure from moral courage when institutions rot.",
+      "fatalFlaw": "Trusts authority figures until betrayal blindsides him.",
+      "secrets": ["Secretly copied the telegraph ribbon from Train No. 9 before Mayor Vance ordered it burned."],
+      "speechPattern": "Direct, energetic, asks clarifying questions; hesitates when contradicting Walt.",
+      "costumeContinuity": {
+        "defaultOutfit": "Kemeja merah, rompi hitam, lencana kecil",
+        "currentOutfit": "Kemeja merah, rompi hitam, lencana kecil",
+        "damageOrMarks": [],
+        "signatureProps": ["prop_telegraph_ribbon"]
+      },
+      "currentLocationId": "loc_train_station",
+      "arcMilestones": [
+        { "episodeId": "S01E01", "beat": "Recovers the half-burned telegraph ribbon at the depot siding", "emotionalState": "determined", "status": "established_canon" }
+      ],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01",
+      "lastUpdatedInEpisode": "S01E01"
+    },
+    {
+      "id": "silas",
+      "rigmoCastId": "silas",
+      "name": "Silas Kane",
+      "role": "Presumed-Dead Enforcer / Shadow Broker",
+      "alive": true,
+      "personalityTraits": ["calculating", "patient", "theatrical", "unforgiving"],
+      "coreWant": "Force Mayor Vance and Walt to pay publicly for the 1894 Silver Creek mine collapse.",
+      "deepNeed": "Uncover who actually ordered the dynamite charge that buried his brother.",
+      "fatalFlaw": "Treats innocent townspeople as acceptable leverage.",
+      "secrets": ["Hides the iron ledger in the flooded shaft of the old northern mine."],
+      "speechPattern": "Measured cadence, biblical and accounting metaphors, never raises his voice.",
+      "costumeContinuity": {
+        "defaultOutfit": "Jubah duster hitam panjang, topi pendeta lebar, syal merah tua",
+        "currentOutfit": "Jubah duster hitam panjang, topi pendeta lebar, syal merah tua",
+        "damageOrMarks": ["Facial scar across cheek"],
+        "signatureProps": ["prop_iron_ledger"]
+      },
+      "currentLocationId": "loc_old_mine",
+      "arcMilestones": [
+        { "episodeId": "S01E01", "beat": "Leaves a brass coin stamped 1894 on the empty gold crate", "emotionalState": "cold_triumph", "status": "established_canon" }
+      ],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01",
+      "lastUpdatedInEpisode": "S01E01"
+    },
+    {
+      "id": "vance",
+      "rigmoCastId": "vance",
+      "name": "Mayor Alistair Vance",
+      "role": "Civic Architect & Syndicate Collaborator",
+      "alive": true,
+      "personalityTraits": ["polished", "ambitious", "pragmatic", "ruthless under pressure"],
+      "coreWant": "Secure the transcontinental spur contract before the state auditor arrives.",
+      "deepNeed": "Accept that Blackwater's prosperity cannot outrun its buried crimes.",
+      "fatalFlaw": "Believes every human loyalty has a clean market price.",
+      "secrets": ["Funded City Hall's masonry with skimmed mine-insurance payouts."],
+      "speechPattern": "Polite civic rhetoric laced with veiled legal threats.",
+      "costumeContinuity": {
+        "defaultOutfit": "Topi tinggi sutra, rompi beludru marun, rantai jam emas",
+        "currentOutfit": "Topi tinggi sutra, rompi beludru marun, rantai jam emas",
+        "damageOrMarks": [],
+        "signatureProps": ["prop_gold_watch"]
+      },
+      "currentLocationId": "loc_city_hall",
+      "arcMilestones": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01",
+      "lastUpdatedInEpisode": "S01E01"
+    },
+    {
+      "id": "clara",
+      "rigmoCastId": "clara",
+      "name": "Clara Vance-Holt",
+      "role": "Rancher & Eyewitness",
+      "alive": true,
+      "personalityTraits": ["self-reliant", "skeptical", "fiercely protective"],
+      "coreWant": "Protect her western creek ranch from railroad eminent-domain seizure.",
+      "deepNeed": "Stop isolating herself and trust an ally before the syndicate isolates her.",
+      "fatalFlaw": "Withholds crucial evidence out of distrust for the badge.",
+      "secrets": ["Saw a black-coated rider crossing the western bridge on a blue roan horse at midnight."],
+      "speechPattern": "Blunt, practical, zero tolerance for evasiveness.",
+      "costumeContinuity": {
+        "defaultOutfit": "Kemeja kotak, jins, topi cokelat",
+        "currentOutfit": "Kemeja kotak, jins, topi cokelat",
+        "damageOrMarks": [],
+        "signatureProps": []
+      },
+      "currentLocationId": "loc_ranch",
+      "arcMilestones": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01",
+      "lastUpdatedInEpisode": "S01E01"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel_walt_eli",
+      "fromCharacterId": "walt",
+      "toCharacterId": "eli",
+      "type": "mentor",
+      "trustLevel": 72,
+      "tensionLevel": 28,
+      "publicDynamic": "Veteran sheriff grooming his loyal deputy.",
+      "hiddenSubtext": "Walt hides his 1894 sin to keep Eli's respect; Eli begins noticing Walt's evasions.",
+      "turningPoints": [
+        { "episodeId": "S01E01", "shift": "Eli withholds the copied telegraph ribbon after Walt shuts down the inquiry." }
+      ],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "rel_walt_silas",
+      "fromCharacterId": "walt",
+      "toCharacterId": "silas",
+      "type": "antagonist",
+      "trustLevel": -90,
+      "tensionLevel": 95,
+      "publicDynamic": "Sheriff versus a man officially buried five years ago.",
+      "hiddenSubtext": "Mutual guilt over the Silver Creek shaft binds them more tightly than hatred.",
+      "turningPoints": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "rel_vance_walt",
+      "fromCharacterId": "vance",
+      "toCharacterId": "walt",
+      "type": "secret_pact",
+      "trustLevel": -20,
+      "tensionLevel": 78,
+      "publicDynamic": "Cordial civic partners.",
+      "hiddenSubtext": "Vance holds Walt's signed 1894 coroner affidavit as quiet leverage.",
+      "turningPoints": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc_main_street",
+      "name": "Blackwater Main Street",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Main Street",
+      "coordinates": [0, 0, 0],
+      "defaultTheme": "light",
+      "atmosphereNotes": "Wide dusty frontier boulevard flanked by boardwalks, Saloon, General Store, and Sheriff's Office.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_train_station",
+      "name": "Blackwater Rail Depot & Siding",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Stasiun Kereta",
+      "coordinates": [82.0, 0, -0.5],
+      "defaultTheme": "light",
+      "atmosphereNotes": "Eastern edge of town where Express No. 9 pulls onto TRACK_X=85.2.",
+      "physicalStateChanges": [{ "episodeId": "S01E01", "change": "Freight crate #4 cracked open with 1894 brass token left inside." }],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_sheriff_office",
+      "name": "Sheriff's Office & Jail",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Sheriff + Penjara",
+      "coordinates": [37.5, 0, -10.2],
+      "defaultTheme": "light",
+      "atmosphereNotes": "Enterable two-story interior with cell block on ground floor and ledger desk upstairs.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_saloon",
+      "name": "Red Mesa Saloon",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Saloon",
+      "coordinates": [-12.5, 0, 10.0],
+      "defaultTheme": "dark",
+      "atmosphereNotes": "Two-story interior hub for whispered deals and public confrontations.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_city_hall",
+      "name": "Blackwater City Hall Plaza",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Balai Kota",
+      "coordinates": [8.4, 0, -29.2],
+      "defaultTheme": "light",
+      "atmosphereNotes": "Stone plaza and civic steps projecting Vance's municipal authority.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_ranch",
+      "name": "Holt Creek Ranch",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Peternakan",
+      "coordinates": [-96, 0, 0],
+      "defaultTheme": "light",
+      "atmosphereNotes": "Western ranch across Creek Bridge (-71.5, 0, 0); horse corral and windmill landmark.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "loc_old_mine",
+      "name": "Silver Creek Old Mine",
+      "rigmoMapBase": "town",
+      "districtOrZone": "Tambang Tua",
+      "coordinates": [45, 0, -144],
+      "defaultTheme": "dark",
+      "atmosphereNotes": "Enterable northern mine shaft — site of the 1894 collapse and Silas Kane's vault.",
+      "physicalStateChanges": [],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "props": [
+    {
+      "id": "prop_brass_token_1894",
+      "name": "1894 Silver Creek Assay Token",
+      "rigmoRepresentation": "Actor 'badge' gesture holding brass token + ECU reaction framing",
+      "narrativeRole": "clue",
+      "currentOwnerId": "walt",
+      "currentLocationId": "loc_sheriff_office",
+      "condition": "Soot-stained along right rim",
+      "plantedInEpisode": "S01E01",
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "prop_telegraph_ribbon",
+      "name": "Singed Telegraph Dispatch #09",
+      "rigmoRepresentation": "Actor 'inspect' / 'hold' gesture + 'reading' expression",
+      "narrativeRole": "chekhov_gun",
+      "currentOwnerId": "eli",
+      "currentLocationId": "loc_train_station",
+      "condition": "Half-burned; serial number 09-V still legible",
+      "plantedInEpisode": "S01E01",
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "prop_iron_ledger",
+      "name": "The Iron-Bound Federal Gold Ledger",
+      "rigmoRepresentation": "Stage crate/prop + 'hold' gesture",
+      "narrativeRole": "macguffin",
+      "currentOwnerId": "silas",
+      "currentLocationId": "loc_old_mine",
+      "condition": "Sealed with bent iron clasp",
+      "plantedInEpisode": "S01E01",
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "worldRules": [
+    {
+      "id": "rule_rail_schedule",
+      "category": "geographic",
+      "statement": "Express Train No. 9 passes Blackwater once every 72 hours; telegraph lines run parallel to the eastern track.",
+      "narrativeConsequence": "Creates hard 3-day ticking clocks before federal auditors or outside reinforcements can arrive.",
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "rule_physical_realism",
+      "category": "physics",
+      "statement": "No supernatural powers; injuries, horse fatigue, fall heights, and travel distances across districts obey realistic 1899 physical limits.",
+      "narrativeConsequence": "Every escape, stunt, and confrontation must use grounded locomotion, horsemanship, and spatial geography.",
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "rule_spec_pinkerton_branch",
+      "category": "legal",
+      "statement": "A hidden Pinkerton telegraph relay might exist inside the Church belfry.",
+      "narrativeConsequence": "Unconfirmed writers'-room idea for Season 2.",
+      "status": "speculative_idea"
+    }
+  ],
+  "historicalEvents": [
+    {
+      "id": "hist_1894_collapse",
+      "eraOrDate": "October 1894",
+      "title": "The Silver Creek Mine Collapse",
+      "summary": "A blast sealed Shaft 3 of the northern mine, killing seven miners and supposedly Silas Kane; insurance funds financed Blackwater's Main Street expansion.",
+      "affectedCharacterIds": ["walt", "silas", "vance"],
+      "publicKnowledge": true,
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "seasons": [
+    {
+      "seasonNumber": 1,
+      "subtitle": "The Missing Manifest",
+      "seasonQuestion": "Who stole the Iron Ledger from Train No. 9, and what crime from 1894 does it prove?",
+      "openingEquilibrium": "Blackwater thrives on the eve of the railroad spur vote under Sheriff Walt's uneasy peace.",
+      "midpointReversal": "Eli discovers Walt's own signature on the 1894 forged coroner affidavit, fracturing their partnership.",
+      "lowPointCrisis": "Silas traps Vance and Eli in the northern mine while federal marshals arrive to arrest Walt.",
+      "seasonClimax": "Walt rides into the mine to expose both Vance's graft and Silas's sabotage, choosing truth over his badge.",
+      "newEquilibrium": "The ledger reaches the federal judge, Vance is indicted, and Silas escapes north leaving a list of three territorial syndicates.",
+      "episodeIds": ["S01E01", "S01E02", "S01E03", "S01E04", "S01E05", "S01E06", "S01E07", "S01E08"],
+      "status": "planned_event"
+    }
+  ],
+  "episodes": [
+    {
+      "episodeId": "S01E01",
+      "seasonNumber": 1,
+      "episodeNumber": 1,
+      "title": "Dead Man's Manifest",
+      "logline": "When Train No. 9 arrives with an unlocked strongbox, Sheriff Walt races to recover a stolen shipment before Mayor Vance shuts down the depot.",
+      "timelineDayOffset": 0,
+      "coldOpenHook": "A riderless blue roan horse gallops down Main Street at dawn with an empty saddlebag dripping wet coal dust.",
+      "aPlotSummary": "Walt and Eli trace the missing depot clerk from the Rail Station through the Saloon to Creek Bridge.",
+      "bPlotSummary": "Eli clashes with Mayor Vance over locking down the telegraph office.",
+      "episodeResolution": "Walt rescues the bound depot clerk at Creek Bridge and confirms the gold itself was never on the train — only the Iron Ledger.",
+      "closingHook": "Inside the empty strongbox Walt finds an 1894 Silver Creek assay token, while a figure in a black duster watches from the northern ridge.",
+      "hookType": "mystery_reframe",
+      "importantEvents": [
+        {
+          "eventId": "ev_ep1_token",
+          "sceneId": "ep1_sc04",
+          "summary": "Walt finds the 1894 assay token and recognizes Silas Kane's signature mark.",
+          "characterIds": ["walt", "eli"],
+          "locationId": "loc_train_station",
+          "permanentConsequence": "Walt realizes Silas Kane survived 1894."
+        }
+      ],
+      "rigmoProjectIds": [
+        "ep1_sc01_cold_open",
+        "ep1_sc02_rail_station",
+        "ep1_sc03_saloon_witness",
+        "ep1_sc04_creek_bridge",
+        "ep1_sc05_token_fracture",
+        "ep1_sc06_mine_button"
+      ],
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "plotlines": [
+    {
+      "id": "plot_s1_ledger",
+      "tier": "season_arc",
+      "title": "Hunt for the Iron Ledger",
+      "summary": "Race between Walt, Eli, Vance, and Silas to control the 1894 accounting ledger.",
+      "startEpisode": "S01E01",
+      "targetResolutionEpisode": "S01E08",
+      "resolved": false,
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    },
+    {
+      "id": "plot_s1_mentor_trust",
+      "tier": "B_plot",
+      "title": "Walt & Eli's Fracturing Trust",
+      "summary": "Eli uncovers pieces of Walt's 1894 compromise while trying to remain loyal.",
+      "startEpisode": "S01E01",
+      "targetResolutionEpisode": "S01E07",
+      "resolved": false,
+      "status": "planned_event"
+    }
+  ],
+  "mysteries": [
+    {
+      "id": "mys_who_ordered_blast",
+      "question": "Who actually ordered the dynamite charge in Silver Creek Shaft 3 in 1894?",
+      "trueAnswer": "Mayor Vance's railroad financier wired the order using Vance's private cipher '09-V', which Vance later covered up with Walt's silence.",
+      "openedInEpisode": "S01E01",
+      "plannedRevealEpisode": "S01E06",
+      "cluesPlanted": [
+        {
+          "clueId": "clue_01",
+          "episodeId": "S01E01",
+          "sceneId": "ep1_sc02",
+          "description": "Half-burned telegraph ribbon bears cipher stamp '09-V'.",
+          "fairPlayVisible": true
+        },
+        {
+          "clueId": "clue_02",
+          "episodeId": "S01E01",
+          "sceneId": "ep1_sc04",
+          "description": "1894 Silver Creek assay token matches the gold-watch fob chain worn by Mayor Vance.",
+          "fairPlayVisible": true
+        }
+      ],
+      "redHerrings": ["Bandit Jack's gang seen near the station siding at dawn"],
+      "payoffDelivered": false,
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "foreshadowing": [
+    {
+      "id": "fore_creek_bridge",
+      "plantedInEpisode": "S01E01",
+      "sceneId": "ep1_sc01",
+      "signal": "Clara mentions the northern mine drainage turned Creek Bridge runoff rust-red after last night's tremor.",
+      "intendedPayoff": "Reveals Silas moved heavy iron crates inside Shaft 3, breaking the old timber dam.",
+      "payoffEpisode": "S01E05",
+      "delivered": false,
+      "status": "established_canon",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "unresolvedQuestions": [
+    {
+      "id": "uq_blue_roan_rider",
+      "question": "Who saddled the riderless blue roan horse with wet coal dust?",
+      "targetEpisode": "S01E02",
+      "status": "unresolved_question",
+      "introducedInEpisode": "S01E01"
+    }
+  ],
+  "speculativeIdeas": [
+    {
+      "id": "spec_doc_past",
+      "note": "Doc might have been the second witness at the 1894 coroner inquiry — explore in writers' room before canonizing.",
+      "authorSkill": "CREATIVE_BRAINSTORMING",
+      "createdAt": "2026-12-04T13:30:00.000Z"
+    }
+  ],
+  "retconLog": [
+    {
+      "id": "retcon_example_0",
+      "targetId": "hist_1894_collapse_pilot_draft0",
+      "oldValue": "Originally pitched as a bank robbery in 1891",
+      "newValue": "Revised to the 1894 Silver Creek Mine Collapse to utilize Rigmo Max's enterable northern mine interior.",
+      "authorizedBy": "MASTER_FILMMAKER",
+      "reason": "Aligns series mythology directly with verified Frontier Town 1899 enterable mine set.",
+      "date": "2026-12-04T13:30:00.000Z"
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import { NavSystem, NAV_R } from '../sim/nav';
 import { sampleBakedClip, unpackWorldPose } from '../sim/ragdollBaker';
 import { Rig, type LimbName } from '../sim/rig';
 import { StickmanView } from '../sim/view';
+import { MAP_INFO, navBoundsForSpec } from '../sim/world';
 import { copyWorldPose, createWorldPose, writeWorldPoseToRig } from '../sim/worldPose';
 import {
   projectRayOntoAxisLine,
@@ -30,6 +31,7 @@ import {
 } from './cameraEntity';
 import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
+import { FilmRenderJob, type FilmRenderOptions } from './filmRender';
 import { CinemaAudioEngine } from './cinemaAudio';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
@@ -57,9 +59,14 @@ import {
 } from './scene';
 
 const rad = Math.PI / 180;
+/**
+ * Mode film: seek/render mensimulasikan setiap frame dengan fidelitas penuh (IK penunggang, rig, debu, riwayat posisi)
+ * sehingga frame hasil seek identik dengan frame saat diputar berurutan (tanpa jalan pintas fast-seek).
+ */
+const FILM_FULL_FIDELITY = true;
 const LIMBS: LimbName[] = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 
-const MOBILE_POSES = new Set<Acting['pose']>(['wave', 'point', 'handsUp', 'hold', 'lantern', 'badge', 'draw']);
+const MOBILE_POSES = new Set<Acting['pose']>(['wave', 'point', 'handsUp', 'hold', 'lantern', 'badge', 'draw', 'sneak', 'aim', 'aimFwd']);
 
 function applyRigActing(
   slot: StageActorSlot,
@@ -72,6 +79,8 @@ function applyRigActing(
   const l = slot.loco;
   const p = slot.curActing;
   const blend = 0.28;
+  // Pose `sneak` = jongkok mengendap prosedural (panggul turun + dada condong); pose lain berdiri kembali.
+  l.crouchTarget = p.pose === 'sneak' ? 1 : 0;
 
   if (exprChanged) {
     r.face.setExpression(p.expression, 1, atSec);
@@ -146,6 +155,10 @@ function applyRigActing(
       hand('leftArm', 0.2, 0.93 + 0.006 * breath, 0.01);
       hand('rightArm', -0.2, 0.93 + 0.006 * breath, 0.01);
       break;
+    case 'aim':
+    case 'aimFwd':
+      hand('rightArm', -0.12, 1.38, 0.62);
+      break;
     case 'draw':
       hand('rightArm', -0.21, 0.84 + 0.008 * breath, 0.08);
       arm('leftArm', 14, 16, 28);
@@ -170,6 +183,11 @@ function applyRigActing(
     case 'hold':
       hand('leftArm', 0.11, 1.06 + 0.008 * breath, 0.27);
       hand('rightArm', -0.11, 1.06 + 0.008 * breath, 0.27);
+      break;
+    case 'sneak':
+      // tas didekap rapat di dada saat badan merunduk
+      hand('leftArm', 0.1, 0.82 + 0.006 * breath, 0.24);
+      hand('rightArm', -0.1, 0.82 + 0.006 * breath, 0.24);
       break;
     case 'handshake': {
       // Jabat tangan 2 karakter interaktif di ruang dunia nyata + ayunan genggaman 3x alami!
@@ -636,6 +654,11 @@ export class RigmoStage {
 
   locateActor = (actorId: string, exactFrame: number): ActorPoseSample | null => {
     const proj = this.session.project;
+    if (actorId === 'bullet') {
+      // kamera membidik 'chest' (+1.22 m): turunkan agar target tepat di peluru
+      const bl = this.bulletAt(exactFrame);
+      return bl ? { ...bl, y: bl.y - 1.22 } : null;
+    }
 
     // 0) PRIORITAS UTAMA: Gunakan riwayat simulasi aktual per-frame (`actorHistory`) sinkron dengan frame aktor
     //    yang dirender (`Math.floor(this.session.exactFrame)`), menghilangkan 100% goyang/teleport/beat-judder!
@@ -844,7 +867,7 @@ export class RigmoStage {
     if (!this.sharedStageNav) {
       this.sharedStageNav = new NavSystem(
         this.engine.terrain,
-        this.engine.activeMapSpec?.navBounds ?? { x0: -170, z0: -215, x1: 135, z1: 60 },
+        this.engine.activeMapSpec ? navBoundsForSpec(this.engine.activeMapSpec) : MAP_INFO.town.nav,
         NAV_R
       );
     }
@@ -875,7 +898,7 @@ export class RigmoStage {
     if (!this.sharedStageNav) {
       this.sharedStageNav = new NavSystem(
         this.engine.terrain,
-        this.engine.activeMapSpec?.navBounds ?? { x0: -170, z0: -215, x1: 135, z1: 60 },
+        this.engine.activeMapSpec ? navBoundsForSpec(this.engine.activeMapSpec) : MAP_INFO.town.nav,
         NAV_R
       );
     }
@@ -885,7 +908,14 @@ export class RigmoStage {
     a.targetHeadingRad = start.heading * rad;
     a.view.face.invalidate();
     a.rig = new Rig(a.loco);
-    a.rig.face.setScript(a.lines.map((l) => ({ text: l.text, start: l.frame / FPS })));
+    a.rig.face.setScript(
+      a.lines.map((l) => ({
+        text: l.text,
+        start: l.frame / FPS,
+        duration: l.voice?.duration,
+        levels: l.voice?.levels,
+      }))
+    );
     a.curActing = a.gestures.get(0) ?? a.spec;
     a.poseStartFrame = 0;
     applyRigActing(a, this.slots.values(), 0, 0, true);
@@ -1074,7 +1104,7 @@ export class RigmoStage {
           this.recordActorHistoryFrame(f + 1, true);
         } else {
           this.stepCombinedFrameWithHorses(slotList, horseList, f, targetIntFrame);
-          this.recordActorHistoryFrame(f + 1, f + 1 >= targetIntFrame - 12);
+          this.recordActorHistoryFrame(f + 1, FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12);
         }
       }
     } finally {
@@ -1086,12 +1116,71 @@ export class RigmoStage {
    * Simulasi sinkron 1 frame (5 tick × 120Hz) untuk seluruh aktor manusia DAN kuda bersamaan,
    * sehingga Naik Kuda, Turun Kuda, Lompat, Sliding Stop, Ragdoll Kuda + Ejeksi Penunggang, & Bangun Biomekanis 100% deterministik!
    */
+  /** Laju waktu simulasi di frame f (slow-motion dari `aiStage.timeWarp`). */
+  private timeRate(f: number) {
+    for (const [a, b, r] of this.session.project.aiStage.timeWarp ?? []) if (f >= a && f < b) return r;
+    return 1;
+  }
+
+  /** Posisi peluru (aktor virtual 'bullet') pada frame tertentu. */
+  private bulletAt(exactFrame: number): ActorPoseSample | null {
+    const fx = (this.session.project.aiStage.fx ?? []).find((q) => q.kind === 'bullet');
+    if (!fx) return null;
+    const muzzle = (fr: number) => {
+      const o = this.locateActor(fx.from, fr);
+      if (!o) return null;
+      const fx_ = Math.sin(o.headingRad), fz = Math.cos(o.headingRad);
+      return { x: o.x - fx_ * 0.5 - fz * 0.55, y: o.y + 2.08, z: o.z - fz * 0.5 + fx_ * 0.55 };
+    };
+    const hit = (fr: number) => {
+      const t = this.locateActor(fx.to, fr);
+      if (!t) return null;
+      return { x: t.x + Math.sin(t.headingRad) * 0.85, y: t.y + 1.35, z: t.z + Math.cos(t.headingRad) * 0.85 };
+    };
+    const o = muzzle(Math.min(exactFrame, fx.f0));
+    const h = hit(Math.min(exactFrame, fx.f1));
+    if (!o || !h) return null;
+    const u = Math.max(0, Math.min(1, (exactFrame - fx.f0) / Math.max(1e-3, fx.f1 - fx.f0)));
+    const p = { x: o.x + (h.x - o.x) * u, y: o.y + (h.y - o.y) * u, z: o.z + (h.z - o.z) * u };
+    return { x: p.x, y: p.y, z: p.z, headingRad: Math.atan2(h.x - o.x, h.z - o.z), scale: 1 };
+  }
+
+  private bulletMesh: THREE.Group | null = null;
+  private updateBulletMesh(exactFrame: number) {
+    const fx = (this.session.project.aiStage.fx ?? []).find((q) => q.kind === 'bullet');
+    const on = !!fx && exactFrame >= fx.f0 && exactFrame <= fx.f1;
+    if (!on) {
+      if (this.bulletMesh) this.bulletMesh.visible = false;
+      return;
+    }
+    if (!this.bulletMesh) {
+      const g = new THREE.Group();
+      const slug = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.04, 4, 8), new THREE.MeshStandardMaterial({ color: 0xc8a24a, metalness: 0.9, roughness: 0.25, emissive: 0x3a2a08 }));
+      slug.rotation.x = Math.PI / 2;
+      const trail = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.006, 0.0, 1.4, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      trail.rotation.x = -Math.PI / 2;
+      trail.position.z = -0.72;
+      g.add(slug, trail);
+      this.engine.scene.add(g);
+      this.bulletMesh = g;
+    }
+    const b = this.bulletAt(exactFrame);
+    if (!b) return;
+    this.bulletMesh.visible = true;
+    this.bulletMesh.position.set(b.x, b.y, b.z);
+    this.bulletMesh.rotation.set(0, b.headingRad, 0);
+  }
+
   private stepCombinedFrameWithHorses(
     slotList: StageActorSlot[],
     horseList: StageHorseSlot[],
     f: number,
     targetIntFrame: number
   ) {
+    const DT = FIXED_DT * this.timeRate(f);
     // 1) Dispatch event kuda pada frame `f`
     for (const h of horseList) {
       if (h.frame > f) continue;
@@ -1219,17 +1308,21 @@ export class RigmoStage {
         if (pNext.pose !== a.curActing.pose) a.poseStartFrame = f + 1;
         a.curActing = pNext;
       }
-      const nearTarget = f + 1 >= targetIntFrame - 12;
+      const nearTarget = FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12;
       if (nearTarget) {
+        const aiming = a.curActing.pose === 'aim' || a.curActing.pose === 'aimFwd';
+        a.view.gunVisible = aiming;
         if (!boundH || !boundH.mountCtrl.isActive) {
           applyRigActing(a, this.slots.values(), f + 1, (f + 1) / FPS, exprChanged);
         } else {
+          boundH.mountCtrl.aimTarget = aiming ? 1 : 0;
+          if (aiming) boundH.mountCtrl.aimForward = a.curActing.pose === 'aimFwd';
           a.rig.face.setExpression(a.curActing.expression);
         }
       }
     }
 
-    const nearTarget = f + 1 >= targetIntFrame - 12;
+    const nearTarget = FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12;
 
     // 3) Jalankan 5 sub-tick 120Hz tersinkron (Kuda -> Ejeksi Ragdoll -> Penunggang / Manusia)
     for (let tick = 1; tick <= 5; tick++) {
@@ -1248,11 +1341,11 @@ export class RigmoStage {
             h.loco.setVelocityCommand((dx / dist) * h.activeDirectMove.speed, (dz / dist) * h.activeDirectMove.speed);
           }
         }
-        h.loco.step(FIXED_DT);
-        if (f + 1 >= targetIntFrame - 48) {
+        h.loco.step(DT);
+        if (FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 48) {
           const dustTel = h.loco.getDustTelemetry();
           h.dust.updateFromHorse(
-            FIXED_DT,
+            DT,
             h.loco.curSnap.hooves,
             h.loco.vx,
             h.loco.vz,
@@ -1268,7 +1361,7 @@ export class RigmoStage {
             if (rider) {
               // Pastikan curRiderPose segar tepat pada tick crash meski sedang fast-seek!
               h.loco.applyToModel(h.model, 1);
-              h.mountCtrl.step(FIXED_DT, rider.loco, rider.rig, rider.actions, h.loco, h.model, h.loco.heading + Math.PI);
+              h.mountCtrl.step(DT, rider.loco, rider.rig, rider.actions, h.loco, h.model, h.loco.heading + Math.PI);
               const p = h.mountCtrl.curRiderPose;
               const rGround = this.engine.terrain.heightAt(p.pelvis.x, p.pelvis.z, h.loco.groundY);
               h.mountCtrl.forceUnmounted(h.loco);
@@ -1308,18 +1401,18 @@ export class RigmoStage {
             a.loco.vz = h.loco.vz;
           } else {
             h.loco.applyToModel(h.model, 1);
-            h.mountCtrl.step(FIXED_DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
+            h.mountCtrl.step(DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
             if (h.mountCtrl.state === 'unmounted') {
               h.riderId = null;
             }
           }
         } else {
-          a.actions.step(FIXED_DT, undefined, tSec);
+          a.actions.step(DT, undefined, tSec);
           if (h && h.mountCtrl.isApproaching) {
             h.loco.applyToModel(h.model, 1);
-            const started = h.mountCtrl.stepApproach(FIXED_DT, a.loco, a.actions, h.loco, h.model, this.engine.terrain);
+            const started = h.mountCtrl.stepApproach(DT, a.loco, a.actions, h.loco, h.model, this.engine.terrain);
             if (started && h.mountCtrl.isActive) {
-              h.mountCtrl.step(FIXED_DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
+              h.mountCtrl.step(DT, a.loco, a.rig, a.actions, h.loco, h.model, h.loco.heading + Math.PI);
             }
           }
         }
@@ -1332,7 +1425,7 @@ export class RigmoStage {
         const h = this.findBoundHorseForActor(a.id);
         if ((!h || !h.mountCtrl.isActive) && a.actions.state === 'grounded') {
           a.rig.face.sampleAt((f + 1) / FPS);
-          a.rig.update(FIXED_DT, (f + 1) / FPS);
+          a.rig.update(DT, (f + 1) / FPS);
         } else {
           a.rig.face.sampleAt((f + 1) / FPS);
         }
@@ -1503,13 +1596,80 @@ export class RigmoStage {
     }
   }
 
+  private voiceClipCache: { keysRef: unknown; projectId: string; clips: Array<{ key: string; url: string; startSec: number; duration: number; gain: number }> } | null = null;
+
+  /** Track suara dialog: kumpulkan klip `line.voice` scene aktif lalu sinkronkan ke waktu playhead. */
+  private syncVoiceTrack() {
+    const proj = this.session.project;
+    const keys = proj.aiStage.keys;
+    if (!this.voiceClipCache || this.voiceClipCache.keysRef !== keys || this.voiceClipCache.projectId !== proj.id) {
+      const base = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/?$/, '/');
+      const clips = keys
+        .filter((k): k is Line => k.kind === 'line' && !!k.voice)
+        .map((k) => ({
+          key: `${proj.id}:${k.id}`,
+          url: base + k.voice!.src.replace(/^\/+/, ''),
+          startSec: k.frame / FPS,
+          duration: k.voice!.duration,
+          gain: k.voice!.gain ?? 1,
+        }));
+      this.voiceClipCache = { keysRef: keys, projectId: proj.id, clips };
+      this.cinemaAudio.stopAllVoices();
+      if (clips.length) this.cinemaAudio.preloadVoices(clips.map((c) => c.url));
+    }
+    this.cinemaAudio.syncVoices(
+      this.session.playing,
+      this.session.muted,
+      this.session.exactFrame / FPS,
+      this.voiceClipCache.clips
+    );
+  }
+
   private playSoundEffect(sound: Sound, gain = 0.85) {
     this.cinemaAudio.triggerCue(sound, gain, this.session.muted);
   }
 
   /* ═══════════════════════ SIKLUS FRAME ENGINE ═══════════════════════ */
 
+  /** Job render film aktif (frame-baked). */
+  renderJob: FilmRenderJob | null = null;
+
+  /** Mulai render film deterministik ke `renders/<job>/<job>.mp4` (butuh dev server Vite). */
+  async startFilmRender(opts: FilmRenderOptions): Promise<FilmRenderJob> {
+    if (this.renderJob && (this.renderJob.state === 'rendering' || this.renderJob.state === 'audio' || this.renderJob.state === 'encoding')) {
+      throw new Error('Masih ada render yang berjalan.');
+    }
+    this.session.pause();
+    const job = new FilmRenderJob(this.session, opts);
+    await job.start();
+    this.session.studioMode = 'animate';
+    this.session.viewMode = 'viewfinder';
+    this.cinemaAudio.stopAllVoices();
+    this.engine.fixedRenderDt = 1 / FPS;
+    this.engine.setRenderOverride(job.innerSize());
+    this.engine.onAfterRender = (canvas) => job.onAfterRender(canvas);
+    const off = job.subscribe(() => {
+      this.session.notify();
+      if (job.state !== 'rendering') {
+        this.engine.onAfterRender = null;
+        this.engine.fixedRenderDt = null;
+        this.engine.setRenderOverride(null);
+        if (job.state === 'done' || job.state === 'error' || job.state === 'cancelled') off();
+      }
+    });
+    this.renderJob = job;
+    this.session.notify();
+    return job;
+  }
+
   beforeFrame(now: number) {
+    const job = this.renderJob;
+    if (job && job.active) {
+      job.applyPlayhead();
+      const inner = job.innerSize();
+      const ro = this.engine.renderOverride;
+      if (!ro || ro.w !== inner.w || ro.h !== inner.h) this.engine.setRenderOverride(inner);
+    }
     let mapReloaded = false;
     const { theme: _mapTheme, ...mapGeomOnly } = this.session.file.map;
     const curMapHash = JSON.stringify(mapGeomOnly);
@@ -1543,6 +1703,7 @@ export class RigmoStage {
     if (this.session.studioMode !== this.prevStudioMode) {
       const prev = this.prevStudioMode;
       this.prevStudioMode = this.session.studioMode;
+      this.cinemaAudio.stopAllVoices();
       this.engine.director.cancel();
       this.engine.world.targetMarker.visible = false;
       if (prev === 'jointlab') {
@@ -1636,11 +1797,13 @@ export class RigmoStage {
       h.dust.setTheme(this.engine.settings.theme);
     }
     this.advanceAllSlotsToFrame(targetIntFrame);
+    this.updateBulletMesh(this.session.exactFrame);
 
     let maxHorseSpd = 0;
     for (const h of this.horseSlots.values()) {
       if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
     }
+    if (job && job.active) job.recordAudioFrame(maxHorseSpd);
     this.cinemaAudio.tickPlayback(
       this.session.playing,
       this.session.muted,
@@ -1648,6 +1811,8 @@ export class RigmoStage {
       this.session.project.audioMood ?? 'frontier',
       maxHorseSpd
     );
+
+    this.syncVoiceTrack();
 
     if (this.session.playing && targetIntFrame !== this.prevSoundFrame) {
       this.prevSoundFrame = targetIntFrame;
@@ -1728,6 +1893,8 @@ export class RigmoStage {
         pipCamera: null,
         dofFocus: activeShot.resolvedFocusDist,
         dofAperture: activeShot.aperture,
+        dofFstop: activeShot.fstop,
+        dofFocal: activeShot.focal,
         motionBlur: activeShot.motionBlur,
         exposure: activeShot.exposure,
       };
@@ -1738,6 +1905,8 @@ export class RigmoStage {
       pipCamera: this.session.showPiP ? activeThreeCam : null,
       dofFocus: activeShot.resolvedFocusDist,
       dofAperture: this.previewPostFxInFree ? activeShot.aperture : 0,
+      dofFstop: this.previewPostFxInFree ? activeShot.fstop : undefined,
+      dofFocal: activeShot.focal,
       motionBlur: 0,
       exposure: 0.1,
       hideHelpersForShot: (hidden: boolean) => {

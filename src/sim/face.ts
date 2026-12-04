@@ -22,11 +22,14 @@ export type Expression =
   | 'focus'
   | 'lookUp'
   | 'reading'
-  | 'angry';
+  | 'angry'
+  | 'serious'
+  | 'fear'
+  | 'tense';
 
 export type Viseme = 'rest' | 'A' | 'I' | 'U' | 'E' | 'O' | 'M';
 
-export const EXPRESSIONS: Expression[] = ['neutral', 'smile', 'excited', 'smirk', 'sad', 'shock', 'surprise', 'focus', 'lookUp', 'reading', 'angry'];
+export const EXPRESSIONS: Expression[] = ['neutral', 'smile', 'excited', 'smirk', 'sad', 'shock', 'surprise', 'focus', 'lookUp', 'reading', 'angry', 'serious', 'fear', 'tense'];
 export const VISEMES: Viseme[] = ['A', 'I', 'U', 'E', 'O', 'M', 'rest'];
 
 /** Semua parameter wajah (satuan ternormalisasi; digambar di FaceView). */
@@ -133,6 +136,21 @@ const PRESETS: Record<Expression, Partial<FaceParams>> = {
     mouthW: 0.23, mouthOpen: 0.24, mouthCurve: 0.52, pitch: -6,
   },
   angry: { browTiltL: -1, browTiltR: -1, browYL: -0.45, browYR: -0.45, browCurve: 0.1, mouthW: 0.4, mouthOpen: 0, mouthCurve: -0.55 },
+  /** Serius & bertekad: alis turun lurus, mata sedikit menyipit, mulut datar tertutup (tanpa senyum, tanpa marah berlebihan). */
+  serious: {
+    lidL: 0.82, lidR: 0.82, browTiltL: -0.45, browTiltR: -0.45, browYL: -0.25, browYR: -0.25, browCurve: 0,
+    mouthW: 0.34, mouthOpen: 0, mouthCurve: -0.18,
+  },
+  /** Takut/terancam: alis dalam terangkat, mata melebar, mulut sedikit terbuka datar. */
+  fear: {
+    lidL: 0, lidR: 0, eyeSize: 1.06, browTiltL: 0.9, browTiltR: 0.9, browYL: 0.5, browYR: 0.5,
+    mouthW: 0.3, mouthOpen: 0.22, mouthCurve: -0.35,
+  },
+  /** Tegang & waspada (mengendap): pandangan tajam ke samping, rahang mengatup, alis menekan. */
+  tense: {
+    lidL: 0.78, lidR: 0.78, lookX: 0.35, browTiltL: -0.3, browTiltR: -0.3, browYL: -0.12, browYR: -0.12,
+    mouthW: 0.28, mouthOpen: 0, mouthCurve: -0.3,
+  },
 };
 
 /** Bentuk mulut tiap vokal/konsonan (lebar, bukaan, kebulatan, gigi). */
@@ -187,11 +205,29 @@ export interface ScriptLine {
   text: string;
   start: number;
   rate?: number;
+  /** Durasi audio suara asli (detik). Bila diisi, viseme diregangkan tepat ke durasi ini. */
+  duration?: number;
+  /** Envelope energi audio per 20 ms (0..3). Bila diisi, bukaan mulut mengikuti suara (tertutup saat jeda). */
+  levels?: number[];
 }
 interface TimedSpeech {
   start: number;
   end: number;
   frames: SpeechFrame[];
+  levels?: number[];
+}
+const LEVEL_BIN_SEC = 0.02;
+/** Envelope 0..1 dihaluskan (rata-rata 3 bin) pada waktu lokal ucapan. */
+function envelopeAt(levels: number[], local: number) {
+  const i = Math.floor(local / LEVEL_BIN_SEC);
+  let sum = 0;
+  let n = 0;
+  for (let j = i - 1; j <= i + 1; j++) {
+    if (j < 0 || j >= levels.length) continue;
+    sum += levels[j];
+    n++;
+  }
+  return n ? sum / n / 3 : 0;
 }
 
 export class FaceRig {
@@ -254,6 +290,11 @@ export class FaceRig {
   /** Dialog timeline: dibaca sampleAt() berdasarkan waktu scene, jadi bisa diloncati ke frame mana pun. */
   setScript(lines: ScriptLine[]) {
     this.script = lines.map((l) => {
+      if (l.duration && l.duration > 0.1) {
+        const natural = speechFrames(l.text, 1).length;
+        const { frames } = speechFrames(l.text, natural / l.duration);
+        return { start: l.start, end: l.start + l.duration, frames, levels: l.levels };
+      }
       const { frames, length } = speechFrames(l.text, l.rate);
       return { start: l.start, end: l.start + length, frames };
     });
@@ -352,7 +393,13 @@ export class FaceRig {
       const cur = VISEME_SHAPE[line.frames[i].v], prev = VISEME_SHAPE[i > 0 ? line.frames[i - 1].v : 'rest'];
       const k = smoothstep(0, 0.06, local - line.frames[i].t);
       const vw = smoothstep(0, 0.05, local) * (1 - smoothstep(line.end - line.start - 0.08, line.end - line.start, local));
-      const shape = (key: 'w' | 'open' | 'round' | 'teeth') => lerp(prev[key], cur[key], k);
+      // Dengan envelope audio: jeda = bibir hampir rapat, suara keras = bukaan penuh.
+      const env = line.levels ? envelopeAt(line.levels, local) : 1;
+      const openMul = line.levels ? (env < 0.05 ? 0.08 : 0.35 + 0.75 * env) : 1;
+      const shape = (key: 'w' | 'open' | 'round' | 'teeth') => {
+        const v = lerp(prev[key], cur[key], k);
+        return key === 'open' ? v * openMul : v;
+      };
       // Bentuk mulut ucapan sedikit lebih kecil dari mulut ekspresi agar tidak mendominasi wajah.
       t.mouthW = lerp(t.mouthW, shape('w') * 0.8, vw);
       t.mouthOpen = lerp(t.mouthOpen, shape('open') * 0.62, vw);

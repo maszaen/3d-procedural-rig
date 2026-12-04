@@ -518,7 +518,7 @@ export function App() {
   const activeBuiltinId =
     BUILTIN_PACKS.find(
       (bp) =>
-        (bp.id === 'no9_film' && session?.file.map.id === 'no9_film') ||
+        (bp.id === 'wild_west' && session?.file.map.id === 'wild_west') ||
         (bp.id === 'town' && session?.file.map.id === 'town') ||
         (bp.id === 'arena' && session?.file.map.id === 'arena') ||
         (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night')
@@ -831,6 +831,22 @@ export function App() {
                 ))}
               </select>
             </div>
+
+            {session.studioMode === 'animate' && stage && (
+              <button
+                type="button"
+                disabled={!!stage.renderJob && ['rendering', 'audio', 'encoding'].includes(stage.renderJob.state)}
+                onClick={() => {
+                  const slug = (session.file.title || 'film').replace(/[^\w-]+/g, '_').slice(0, 40);
+                  const job = `${slug}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
+                  stage.startFilmRender({ job, scope: 'all' }).catch((err) => alert(String(err)));
+                }}
+                title="Render seluruh scene (frame-baked, 1920×1080) ke renders/<job>/<job>.mp4"
+                className="flex h-[20px] cursor-pointer items-center rounded-[3px] border border-[#333] bg-[#3A2A1E] px-2 text-[11px] text-[#F2D3B0] hover:bg-[#4A3526] disabled:cursor-default disabled:opacity-50"
+              >
+                Render Film
+              </button>
+            )}
 
             {session.studioMode === 'animate' && (
               <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
@@ -1683,6 +1699,43 @@ export function App() {
                       </div>
                     )}
                   </>
+                )}
+
+                {/* Progres Render Film */}
+                {stage?.renderJob && stage.renderJob.state !== 'cancelled' && (
+                  <div className="pointer-events-auto absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-[4px] border border-[#3A3A3A] bg-[#161616]/92 px-3 py-2 text-[11.5px] text-[#EAEAEA] shadow-lg">
+                    <div className="flex items-center gap-3">
+                      <span className="font-semibold">Render Film</span>
+                      <span className="font-mono text-[#BDBDBD]">
+                        {stage.renderJob.globalIndex}/{stage.renderJob.total} · {(stage.renderJob.progress * 100).toFixed(1)}%
+                        {stage.renderJob.state === 'rendering' && ` · ETA ${Math.round(stage.renderJob.etaSec / 60)}m`}
+                      </span>
+                      {['rendering', 'audio'].includes(stage.renderJob.state) ? (
+                        <button
+                          type="button"
+                          onClick={() => stage.renderJob?.cancel()}
+                          className="cursor-pointer rounded bg-[#4A1D1D] px-1.5 py-0.5 text-[10px] text-[#FCA5A5] hover:bg-[#5E2525]"
+                        >
+                          Batal
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stage.renderJob = null;
+                            session?.notify();
+                          }}
+                          className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]"
+                        >
+                          Tutup
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded bg-[#333]">
+                      <div className="h-full bg-[#C9853F]" style={{ width: `${stage.renderJob.progress * 100}%` }} />
+                    </div>
+                    {stage.renderJob.message && <div className="mt-1 max-w-[520px] truncate text-[10.5px] text-[#A1A1AA]">{stage.renderJob.message}</div>}
+                  </div>
                 )}
 
                 {/* Subtitle Dialog */}

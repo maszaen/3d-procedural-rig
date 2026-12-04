@@ -1,0 +1,746 @@
+{
+ "episode": "ww_ep01",
+ "cast": {
+  "nora": {
+   "voice": "Kore",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator."
+  },
+  "toby": {
+   "voice": "Puck",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue."
+  },
+  "hank": {
+   "voice": "Orus",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue."
+  },
+  "mara": {
+   "voice": "Aoede",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue."
+  },
+  "doc": {
+   "voice": "Iapetus",
+   "style": "Spoken Indonesian. Aging doctor, half-drunk, tired and ashamed, slow rough delivery. Natural film dialogue."
+  },
+  "silas": {
+   "voice": "Algieba",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue."
+  },
+  "jack": {
+   "voice": "Algenib",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue."
+  },
+  "gang1": {
+   "voice": "Fenrir",
+   "style": "Spoken Indonesian. Young outlaw rider, loud, excitable, shouting over gunfire and hooves. Natural film dialogue."
+  },
+  "gang2": {
+   "voice": "Umbriel",
+   "style": "Spoken Indonesian. Grizzled outlaw guard, rough and gravelly, yelling alarms. Natural film dialogue."
+  },
+  "walt": {
+   "voice": "Schedar",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue."
+  }
+ },
+ "looks": {
+  "nora": {
+   "name": "Nora Vale",
+   "look": "clara"
+  },
+  "toby": {
+   "name": "Toby",
+   "look": "billy"
+  },
+  "hank": {
+   "name": "Hank Dorsey",
+   "look": "eli"
+  },
+  "mara": {
+   "name": "Mara Quinn",
+   "look": "mara"
+  },
+  "doc": {
+   "name": "Doc",
+   "look": "doc"
+  },
+  "silas": {
+   "name": "Silas Kane",
+   "look": "silas"
+  },
+  "jack": {
+   "name": "Jack",
+   "look": "jack"
+  },
+  "gang1": {
+   "name": "Penunggang Geng",
+   "look": "moe"
+  },
+  "gang2": {
+   "name": "Penjaga Benteng",
+   "look": "cole"
+  },
+  "walt": {
+   "name": "Walt Vale",
+   "look": "walt"
+  }
+ },
+ "lines": [
+  {
+   "id": "s01_01",
+   "speaker": "gang2",
+   "text": "Hei! Berhenti! Brankas Tuan Kane terbuka! Dia bawa tasnya!",
+   "style": "Spoken Indonesian. Grizzled outlaw guard, rough and gravelly, yelling alarms. Natural film dialogue. Acting direction for this line: berteriak dari menara, panik marah."
+  },
+  {
+   "id": "s01_02",
+   "speaker": "gang1",
+   "text": "Kejar! Jangan biarkan dia sampai jembatan!",
+   "style": "Spoken Indonesian. Young outlaw rider, loud, excitable, shouting over gunfire and hooves. Natural film dialogue. Acting direction for this line: berteriak sambil memacu kuda."
+  },
+  {
+   "id": "s01_03",
+   "speaker": "jack",
+   "text": "Tembak kudanya! Aku mau tas itu utuh, perempuan itu terserah!",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: berteriak, kasar."
+  },
+  {
+   "id": "s01_04",
+   "speaker": "nora",
+   "text": "Ayo... ayo, jangan sekarang. Jangan sekarang!",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: terengah, menggertakkan gigi, ke kudanya."
+  },
+  {
+   "id": "s01_05",
+   "speaker": "gang1",
+   "text": "Kau nggak bakal keluar dari ngarai ini hidup-hidup!",
+   "style": "Spoken Indonesian. Young outlaw rider, loud, excitable, shouting over gunfire and hooves. Natural film dialogue. Acting direction for this line: berteriak dari balik batu."
+  },
+  {
+   "id": "s01_06",
+   "speaker": "nora",
+   "text": "Kalian sudah bilang begitu ke ayahku.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: dingin, napas berat, lalu menembak."
+  },
+  {
+   "id": "s01_07",
+   "speaker": "jack",
+   "text": "Jangan biarkan dia sampai kota!",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: berteriak di jembatan, marah."
+  },
+  {
+   "id": "s01_08",
+   "speaker": "toby",
+   "text": "Nona?! Siapa yang ngejar—",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: kaget, berbisik keras saat Nora menerobos masuk kandang."
+  },
+  {
+   "id": "s01_09",
+   "speaker": "nora",
+   "text": "Tutup pintunya. Sekarang.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: terengah, memotong."
+  },
+  {
+   "id": "s02_01",
+   "speaker": "toby",
+   "text": "Peluru cuma lewat. Nona beruntung. Kuda Nona juga.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: cepat, gugup tapi sigap."
+  },
+  {
+   "id": "s02_02",
+   "speaker": "nora",
+   "text": "Kau tahu namaku.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: menatapnya curiga."
+  },
+  {
+   "id": "s02_03",
+   "speaker": "toby",
+   "text": "Semua orang kenal anak Sheriff Vale. Fotonya masih nempel di kantor sheriff.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: santai, terlalu cepat."
+  },
+  {
+   "id": "s02_04",
+   "speaker": "nora",
+   "text": "Siapa namamu?"
+  },
+  {
+   "id": "s02_05",
+   "speaker": "toby",
+   "text": "Toby. Cuma Toby."
+  },
+  {
+   "id": "s02_06",
+   "speaker": "nora",
+   "text": "Toby siapa?"
+  },
+  {
+   "id": "s02_07",
+   "speaker": "toby",
+   "text": "Toby yang nyembunyiin buronan di kandang kuda. Itu nama lengkap saya malam ini.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: tersenyum, menghindar."
+  },
+  {
+   "id": "s02_08",
+   "speaker": "nora",
+   "text": "Kau selalu mengetuk-ngetuk begitu?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: melirik jarinya."
+  },
+  {
+   "id": "s02_09",
+   "speaker": "toby",
+   "text": "Kebiasaan. Dulu saya kerja di stasiun. Bunyi rel bikin tangan nggak bisa diam.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: menghentikan tangannya, tertawa kecil."
+  },
+  {
+   "id": "s02_10",
+   "speaker": "nora",
+   "text": "Buku besar Bank Kane. Enam tahun lalu. Malam perampokan itu brankas dibuka pakai kunci, bukan dinamit.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: membuka buku besar, berbisik."
+  },
+  {
+   "id": "s02_11",
+   "speaker": "toby",
+   "text": "Maksudnya... orang dalam?",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: pelan."
+  },
+  {
+   "id": "s02_12",
+   "speaker": "nora",
+   "text": "Dan surat ini. Untuk Silas Kane. \"Kiriman bulan ini untuk W.V. sudah sampai di Kamp Lembah, rawa Belle Rive.\"",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: membuka surat, suaranya berubah."
+  },
+  {
+   "id": "s02_13",
+   "speaker": "toby",
+   "text": "W.V.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: nyaris tak terdengar."
+  },
+  {
+   "id": "s02_14",
+   "speaker": "nora",
+   "text": "Seminggu lalu aku dapat telegram ini. \"Mereka menggantung orang yang salah. Pulanglah. W.\" Sehari kemudian, peta Benteng Redrock ini. Tanpa nama pengirim.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: gemetar, mengeluarkan telegram & peta."
+  },
+  {
+   "id": "s02_15",
+   "speaker": "nora",
+   "text": "Ayahku mati enam tahun lalu. Aku sendiri yang melempar tanah ke peti matinya.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: getir."
+  },
+  {
+   "id": "s03_01",
+   "speaker": "hank",
+   "text": "Taruh tasnya di tanah, Nora. Pelan-pelan.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: berat, dingin."
+  },
+  {
+   "id": "s03_02",
+   "speaker": "nora",
+   "text": "Cepat sekali kau sampai, Hank. Siapa yang kasih tahu? Kane?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: tidak bergerak, revolver terangkat."
+  },
+  {
+   "id": "s03_03",
+   "speaker": "hank",
+   "text": "Kau merampok benteng orang. Di kotaku, itu namanya pencurian."
+  },
+  {
+   "id": "s03_04",
+   "speaker": "nora",
+   "text": "Di kotamu, orang nggak bersalah digantung. Itu namanya apa?"
+  },
+  {
+   "id": "s03_05",
+   "speaker": "hank",
+   "text": "Jonah Reed ditangkap dengan uang curian di sakunya. Dia digantung. Kasus selesai.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: rahang mengeras."
+  },
+  {
+   "id": "s03_06",
+   "speaker": "toby",
+   "text": "Sheriff, kalau ada yang nembak di sini, kuda-kudanya yang paling rugi.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: tangan terangkat, suara bergetar, berusaha melucu."
+  },
+  {
+   "id": "s03_07",
+   "speaker": "hank",
+   "text": "Kau nggak tahu apa yang kau pegang, Nora. Bakar tas itu. Pulang ke Denver.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: lebih pelan, nyaris memohon."
+  },
+  {
+   "id": "s03_08",
+   "speaker": "nora",
+   "text": "Kau tahu siapa W.V.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: menatap matanya."
+  },
+  {
+   "id": "s03_09",
+   "speaker": "hank",
+   "text": "Kane bakal datang sebelum tengah malam. Jangan ada di kota ini waktu dia sampai.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: lama diam, lalu menurunkan senapan."
+  },
+  {
+   "id": "s04_01",
+   "speaker": "jack",
+   "text": "Nona Vale! Lemparkan tasnya, dan bocah itu bisa tetap hidup!",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: berteriak dari atas kuda."
+  },
+  {
+   "id": "s04_02",
+   "speaker": "nora",
+   "text": "Datang ambil sendiri, Jack!",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: berteriak balik dari balik gerobak."
+  },
+  {
+   "id": "s04_03",
+   "speaker": "gang1",
+   "text": "Atas! Di balkon! Ada penembak di—",
+   "style": "Spoken Indonesian. Young outlaw rider, loud, excitable, shouting over gunfire and hooves. Natural film dialogue. Acting direction for this line: berteriak, panik."
+  },
+  {
+   "id": "s04_04",
+   "speaker": "mara",
+   "text": "Selamat malam, nak. Kau baru saja membuat hadiah kepalamu naik dua kali lipat.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: dari balkon, santai, sambil mengisi peluru."
+  },
+  {
+   "id": "s04_05",
+   "speaker": "jack",
+   "text": "Sialan kau, Quinn! Ini bukan urusanmu!",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: terjatuh, mengumpat, merangkak ke gang."
+  },
+  {
+   "id": "s04_06",
+   "speaker": "mara",
+   "text": "Semua yang ada harga kepalanya, urusanku."
+  },
+  {
+   "id": "s04_07",
+   "speaker": "silas",
+   "text": "Cukup. Kita bukan binatang. Setidaknya, belum sebelum makan malam.",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue. Acting direction for this line: halus, tenang, dari beranda saloon."
+  },
+  {
+   "id": "s04_08",
+   "speaker": "silas",
+   "text": "Nona Vale. Ayahmu orang baik. Aku hadir di pemakamannya. Aku bahkan membayar petinya."
+  },
+  {
+   "id": "s04_09",
+   "speaker": "nora",
+   "text": "Kau membayar banyak hal di kota ini.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: revolver masih terarah."
+  },
+  {
+   "id": "s04_10",
+   "speaker": "silas",
+   "text": "Kota ini butuh banyak hal dibayar. Jalan. Gereja. Ketenangan.",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue. Acting direction for this line: tersenyum."
+  },
+  {
+   "id": "s04_11",
+   "speaker": "silas",
+   "text": "Kau punya sesuatu milikku. Fajar besok, aku akan mengambilnya. Dengan atau tanpa tanganmu.",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue. Acting direction for this line: dingin, sangat pelan."
+  },
+  {
+   "id": "s04_12",
+   "speaker": "mara",
+   "text": "Kane nggak pernah mengancam dua kali. Kalau kau mau hidup sampai fajar, kita berangkat sekarang.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: turun ke jalan, ke Nora."
+  },
+  {
+   "id": "s05_01",
+   "speaker": "mara",
+   "text": "Telegrammu. Boleh kulihat?",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: berkuda, tanpa menoleh."
+  },
+  {
+   "id": "s05_02",
+   "speaker": "nora",
+   "text": "Kau bisa baca kode dari kertas?"
+  },
+  {
+   "id": "s05_03",
+   "speaker": "mara",
+   "text": "Dua puluh tahun aku duduk di depan mesin telegraf sebelum memburu kepala orang. Kertas pun punya logat.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: tersenyum tipis."
+  },
+  {
+   "id": "s05_04",
+   "speaker": "mara",
+   "text": "Jedanya rapi. Terlalu rapi. Tangannya berat di titik. Ini bukan operator kota. Ini gaya orang yang belajar di rel kereta.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: membaca, berpikir."
+  },
+  {
+   "id": "s05_05",
+   "speaker": "nora",
+   "text": "Ayahku nggak bisa kode Morse.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: pelan."
+  },
+  {
+   "id": "s05_06",
+   "speaker": "mara",
+   "text": "Siapa pun yang mengirim ini, dia ingin kau pulang. Tapi dia nggak mau kau tahu dia siapa.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: melipat telegram, mengembalikannya."
+  },
+  {
+   "id": "s05_07",
+   "speaker": "gang1",
+   "text": "Sekarang! Habisi mereka!",
+   "style": "Spoken Indonesian. Young outlaw rider, loud, excitable, shouting over gunfire and hooves. Natural film dialogue. Acting direction for this line: berteriak dari balik pohon oasis."
+  },
+  {
+   "id": "s05_08",
+   "speaker": "mara",
+   "text": "Turun! Ke balik pohon!",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: berteriak."
+  },
+  {
+   "id": "s05_09",
+   "speaker": "nora",
+   "text": "Toby, kudanya! Pegang kudanya!",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: berteriak ke Toby."
+  },
+  {
+   "id": "s05_10",
+   "speaker": "mara",
+   "text": "Dia lari ke Belle Rive. Kane sudah ada di depan kita.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: melihat penunggang yang kabur, dingin."
+  },
+  {
+   "id": "s06_01",
+   "speaker": "doc",
+   "text": "Nora kecil. Kukira kau akan datang. Orang yang mencari Kamp Lembah selalu lewat alun-alun ini dulu.",
+   "style": "Spoken Indonesian. Aging doctor, half-drunk, tired and ashamed, slow rough delivery. Natural film dialogue. Acting direction for this line: lelah, setengah mabuk, tanpa menoleh."
+  },
+  {
+   "id": "s06_02",
+   "speaker": "nora",
+   "text": "Kau yang menandatangani surat kematian ayahku."
+  },
+  {
+   "id": "s06_03",
+   "speaker": "doc",
+   "text": "Aku nggak pernah melihat jasadnya. Hank menaruh sebutir peluru di mejaku. Katanya, ini dari dada Walt.",
+   "style": "Spoken Indonesian. Aging doctor, half-drunk, tired and ashamed, slow rough delivery. Natural film dialogue. Acting direction for this line: diam lama, lalu pelan."
+  },
+  {
+   "id": "s06_04",
+   "speaker": "doc",
+   "text": "Peluru itu bersih, Nora. Nggak ada darah. Nggak ada serat baju. Seperti baru keluar dari kotaknya.",
+   "style": "Spoken Indonesian. Aging doctor, half-drunk, tired and ashamed, slow rough delivery. Natural film dialogue. Acting direction for this line: getir."
+  },
+  {
+   "id": "s06_05",
+   "speaker": "doc",
+   "text": "Dan Abe, si pengurus jenazah, bilang petinya terlalu ringan. Seminggu kemudian Abe jatuh dari kudanya. Lehernya patah."
+  },
+  {
+   "id": "s06_06",
+   "speaker": "nora",
+   "text": "Lalu kenapa kau diam?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: menahan marah."
+  },
+  {
+   "id": "s06_07",
+   "speaker": "doc",
+   "text": "Karena seminggu setelah itu, Silas Kane melunasi semua utangku. Hadiah di negeri ini selalu datang bersama tagihannya.",
+   "style": "Spoken Indonesian. Aging doctor, half-drunk, tired and ashamed, slow rough delivery. Natural film dialogue. Acting direction for this line: pelan, malu."
+  },
+  {
+   "id": "s06_08",
+   "speaker": "toby",
+   "text": "Nona! Di persimpangan!",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: tiba-tiba, menunjuk."
+  },
+  {
+   "id": "s06_09",
+   "speaker": "mara",
+   "text": "Pergi! Lewat jalan selatan ke rawa! Aku tahan mereka di sini!",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: menarik revolver, ke Nora."
+  },
+  {
+   "id": "s06_10",
+   "speaker": "nora",
+   "text": "Mara—"
+  },
+  {
+   "id": "s06_11",
+   "speaker": "mara",
+   "text": "Pergi. Aku dibayar per kepala, bukan per pelukan.",
+   "style": "Spoken Indonesian. Bounty hunter in her forties, former telegraph operator; dry wit, fearless, warm toward Nora. Natural film dialogue. Acting direction for this line: tersenyum miring."
+  },
+  {
+   "id": "s07_01",
+   "speaker": "nora",
+   "text": "Ayahku mengajariku menembak. Botol di atas tiang. Katanya, jangan pernah tarik pelatuk kalau kau belum siap menanggung siapa yang jatuh.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: pelan, waspada."
+  },
+  {
+   "id": "s07_02",
+   "speaker": "nora",
+   "text": "Ayahmu sendiri?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: melirik Toby, pelan."
+  },
+  {
+   "id": "s07_03",
+   "speaker": "toby",
+   "text": "Ayah saya digan— meninggal. Waktu saya tiga belas.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: jeda, tersendat, keceplosan."
+  },
+  {
+   "id": "s07_04",
+   "speaker": "toby",
+   "text": "Orang bilang dia pemabuk. Itu benar. Tapi dia pemabuk yang membacakan saya buku setiap malam.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: pelan."
+  },
+  {
+   "id": "s07_05",
+   "speaker": "nora",
+   "text": "Maaf.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: pelan."
+  },
+  {
+   "id": "s07_06",
+   "speaker": "toby",
+   "text": "Jejak kuda Sheriff. Masih baru. Dia ke selatan, ke arah bukit.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: berjongkok, menyentuh jejak di lumpur."
+  },
+  {
+   "id": "s07_07",
+   "speaker": "nora",
+   "text": "Kau pandai membaca jejak."
+  },
+  {
+   "id": "s07_08",
+   "speaker": "toby",
+   "text": "Anak kandang belajar membaca kuda sebelum membaca buku, Nona.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: senyum kaku."
+  },
+  {
+   "id": "s08_01",
+   "speaker": "jack",
+   "text": "Kau keras kepala persis bapakmu, Vale! Dan lihat dia sekarang!",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: berteriak dari puncak."
+  },
+  {
+   "id": "s08_02",
+   "speaker": "nora",
+   "text": "Kau sendiri yang bilang, Jack. Lihat dia sekarang!",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: berteriak, berlari."
+  },
+  {
+   "id": "s08_03",
+   "speaker": "jack",
+   "text": "Kau pikir kau mau ketemu siapa di bawah sana? Hantu?",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: terengah, mencengkeram kerah Nora."
+  },
+  {
+   "id": "s08_04",
+   "speaker": "nora",
+   "text": "Aku mau ketemu orang yang kalian kubur hidup-hidup.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: dingin, sebelum memukul."
+  },
+  {
+   "id": "s08_05",
+   "speaker": "toby",
+   "text": "Itu Sheriff. Dia turun ke lembah. Dia yang akan membawa kita langsung ke sana.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: menunjuk ke lembah, suaranya aneh tenang."
+  },
+  {
+   "id": "s09_01",
+   "speaker": "hank",
+   "text": "Dia sudah membuka brankas benteng, Walt. Dia pegang buku besar itu. Kane akan sampai di sini malam ini.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: gelisah."
+  },
+  {
+   "id": "s09_02",
+   "speaker": "walt",
+   "text": "Aku tahu. Kau sudah bilang dia di kota sejak kemarin. Enam tahun aku menunggu hari ini... dan enam tahun aku berdoa hari ini nggak pernah datang.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: berat, lelah."
+  },
+  {
+   "id": "s09_03",
+   "speaker": "nora",
+   "text": "Ayah.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: suara pecah."
+  },
+  {
+   "id": "s09_04",
+   "speaker": "walt",
+   "text": "Nora... kau nggak seharusnya ada di sini.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: lirih, terguncang."
+  },
+  {
+   "id": "s09_05",
+   "speaker": "nora",
+   "text": "Kau mengirimiku telegram. Kau memanggilku pulang."
+  },
+  {
+   "id": "s09_06",
+   "speaker": "walt",
+   "text": "Telegram? Aku nggak pernah mengirim apa pun. Enam tahun aku nggak berani menulis namamu.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: bingung."
+  },
+  {
+   "id": "s09_07",
+   "speaker": "nora",
+   "text": "Brankas itu dibuka pakai kunci, bukan dinamit. Cuma dua orang di kota yang pegang kunci cadangan bank. Kane... dan sheriff.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: menunjuk buku besar, dingin."
+  },
+  {
+   "id": "s09_08",
+   "speaker": "nora",
+   "text": "Kane nggak perlu membuka brankas itu sendiri. Dia butuh tangan orang lain di sana. Tangan yang bisa dikubur.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: dingin, menahan getar."
+  },
+  {
+   "id": "s09_09",
+   "speaker": "nora",
+   "text": "Peluru di surat kematianmu bersih. Petimu terlalu ringan. Dan setiap bulan, Kane mengirim \"kiriman\" ke rawa ini.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: melangkah mendekat."
+  },
+  {
+   "id": "s09_10",
+   "speaker": "nora",
+   "text": "Bilang aku salah, Ayah. Bilang satu saja yang salah.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: nyaris berbisik."
+  },
+  {
+   "id": "s09_11",
+   "speaker": "walt",
+   "text": "...Utang judiku sudah lebih besar dari gaji sheriff seumur hidup.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: lama diam, tak sanggup menatapnya."
+  },
+  {
+   "id": "s09_12",
+   "speaker": "nora",
+   "text": "Dan Jonah Reed?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: gemetar."
+  },
+  {
+   "id": "s09_13",
+   "speaker": "hank",
+   "text": "Kota butuh seseorang untuk digantung.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: menunduk, pelan."
+  },
+  {
+   "id": "s09_14",
+   "speaker": "nora",
+   "text": "Kalian menggantung orang yang nggak bersalah. Dan aku menonton. Aku melempar tanah ke peti kosong.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: hancur."
+  },
+  {
+   "id": "s09_15",
+   "speaker": "walt",
+   "text": "Aku melakukannya supaya kau tetap hidup, Nora. Kane akan mengambilmu kalau aku nggak membayar.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: pecah."
+  },
+  {
+   "id": "s09_16",
+   "speaker": "nora",
+   "text": "Jangan pakai aku sebagai alasan!",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: berteriak."
+  },
+  {
+   "id": "s09_17",
+   "speaker": "nora",
+   "text": "Kalau bukan kau yang mengirim telegram itu... lalu siapa?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: tiba-tiba sadar, pelan."
+  },
+  {
+   "id": "s10_01",
+   "speaker": "toby",
+   "text": "Saya.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: tenang, dingin, suara berbeda dari sebelumnya."
+  },
+  {
+   "id": "s10_02",
+   "speaker": "nora",
+   "text": "Toby...?",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: tak percaya."
+  },
+  {
+   "id": "s10_03",
+   "speaker": "toby",
+   "text": "Enam tahun dia pindah-pindah. Rawa, gunung, rawa lagi. Setiap kabar yang saya tangkap di stasiun selalu terlambat seminggu."
+  },
+  {
+   "id": "s10_04",
+   "speaker": "toby",
+   "text": "Lalu saya sadar. Walt Vale nggak akan keluar untuk siapa pun di dunia ini... kecuali untuk satu orang."
+  },
+  {
+   "id": "s10_05",
+   "speaker": "toby",
+   "text": "Peta benteng yang sampai ke Nona tanpa nama pengirim? Itu dari saya. Maaf, Nona. Nona umpan terbaik yang pernah saya punya.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: menatap Nora, getir."
+  },
+  {
+   "id": "s10_06",
+   "speaker": "hank",
+   "text": "Turunkan pistolnya, Nak.",
+   "style": "Spoken Indonesian. Small-town sheriff in his fifties; heavy, clipped, weary authority, a guilty man pretending to be calm. Natural film dialogue. Acting direction for this line: tangan perlahan ke sabuk."
+  },
+  {
+   "id": "s10_07",
+   "speaker": "toby",
+   "text": "Umur tiga belas saya berdiri di depan tiang gantungan. Dan Tuan yang menarik tuasnya.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: setelah menembak tanah, dingin."
+  },
+  {
+   "id": "s10_08",
+   "speaker": "toby",
+   "text": "Saya bisa menembakmu dari semak-semak tadi. Tapi orang mati nggak bisa mengaku. Saya mau dengar dari mulutmu. Di depan dia. Di depan orang yang menarik tuas itu.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: ke Walt, setiap kata pelan."
+  },
+  {
+   "id": "s10_09",
+   "speaker": "toby",
+   "text": "Nama saya Toby Reed. Katakan. Jonah Reed nggak bersalah.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: suara bergetar."
+  },
+  {
+   "id": "s10_10",
+   "speaker": "walt",
+   "text": "Jonah Reed nggak bersalah. Aku tahu siapa kau, Nak. Matamu mata dia.",
+   "style": "Spoken Indonesian. Former sheriff in his sixties, hiding for six years; deep, broken, tender toward his daughter, crushed by guilt. Natural film dialogue. Acting direction for this line: lirih, pasrah, menatap Toby."
+  },
+  {
+   "id": "s10_11",
+   "speaker": "nora",
+   "text": "Toby, dengar aku. Kau sudah dapat pengakuannya. Kalau kau tarik pelatuk itu, kau sama seperti dia.",
+   "style": "Spoken Indonesian. Woman in her mid-twenties, frontier rider; low, controlled, guarded voice with grief underneath; breathless and sharp in action. Natural film dialogue, never a narrator. Acting direction for this line: melangkah di antara mereka."
+  },
+  {
+   "id": "s10_12",
+   "speaker": "toby",
+   "text": "Ayah Nona bilang, jangan tarik pelatuk kalau belum siap menanggung siapa yang jatuh.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: suara pecah."
+  },
+  {
+   "id": "s10_13",
+   "speaker": "toby",
+   "text": "Saya sudah siap enam tahun, Nona.",
+   "style": "Spoken Indonesian. Nineteen-year-old stable hand; warm, quick, a little cheeky and polite, hiding something heavy. Natural film dialogue. Acting direction for this line: berbisik."
+  },
+  {
+   "id": "s11_01",
+   "speaker": "silas",
+   "text": "Kau dengar itu, Jack?",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue. Acting direction for this line: menoleh ke lembah, tersenyum tipis."
+  },
+  {
+   "id": "s11_02",
+   "speaker": "jack",
+   "text": "Dari lembah, Tuan.",
+   "style": "Spoken Indonesian. Rough hired gunman, Silas's right hand; gravelly, mocking, aggressive, shouting in fights. Natural film dialogue. Acting direction for this line: terengah, basah."
+  },
+  {
+   "id": "s11_03",
+   "speaker": "silas",
+   "text": "Siapkan orang-orang. Sepertinya orang-orang mati di negeri ini mulai bangun dari kuburnya.",
+   "style": "Spoken Indonesian. Wealthy, soft-spoken, menacing man; smooth, unhurried, every word a polite threat. Natural film dialogue. Acting direction for this line: pelan, nyaris senang."
+  }
+ ]
+}

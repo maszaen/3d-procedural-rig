@@ -24,6 +24,9 @@ import {
 } from './rigmoFormat';
 import { FPS, type V3 } from './scene';
 
+/** Tinggi sensor (mm) — sama dengan `SENSOR_H` di cameraRig (fov = 2·atan(H/2f)). */
+const AUTOZOOM_SENSOR_H = 24;
+
 export interface ActorPoseSample {
   x: number;
   y: number;
@@ -62,6 +65,8 @@ export interface EvaluatedCameraPose {
   focusDist: number;
   resolvedFocusDist: number;
   aperture: number;
+  /** f-stop lensa fisik (undefined = model blur lama). */
+  fstop?: number;
   motionBlur: number;
   exposure: number;
   aspect: AspectKey;
@@ -331,6 +336,13 @@ export function evaluateSingleCamera(
     projection = (k >= 0.999 ? b : a).projection;
   }
 
+  // 2b. Zoom otomatis berdasarkan jarak (gaya kamera siaran F1)
+  if (cam.autoZoom && cam.autoZoom.frameHeight > 0 && (rawNow.aimMode === 'lookActor' || rawNow.aimMode === 'followActor')) {
+    const d = Math.max(0.5, Math.hypot(rawEye[0] - rawTarget[0], rawEye[1] - rawTarget[1], rawEye[2] - rawTarget[2]));
+    const want = (AUTOZOOM_SENSOR_H * d) / cam.autoZoom.frameHeight;
+    focal = Math.max(cam.autoZoom.min ?? 14, Math.min(cam.autoZoom.max ?? 260, want));
+  }
+
   // 3. Evaluasi Camera Shake
   let shake = cam.shake;
   let shakeFreq = cam.shakeFreq;
@@ -409,6 +421,7 @@ export function evaluateSingleCamera(
     focusDist,
     resolvedFocusDist,
     aperture,
+    fstop: cam.fstop,
     motionBlur,
     exposure,
     aspect,

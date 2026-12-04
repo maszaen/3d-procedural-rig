@@ -1,0 +1,9 @@
+{
+  "episode": "config_test",
+  "cast": {
+    "nora": { "voice": "Kore", "style": "Spoken Indonesian. A low, controlled female frontier rider, tired but determined; natural film dialogue, never a narrator." }
+  },
+  "lines": [
+    { "id": "t01", "speaker": "nora", "text": "Enam tahun aku pergi. Kota ini masih bau mesiu dan kebohongan." }
+  ]
+}

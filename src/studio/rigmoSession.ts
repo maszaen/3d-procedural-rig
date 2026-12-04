@@ -180,7 +180,11 @@ export class RigmoSession {
   private loadInitialFile(): RigmoFile {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return parseRigmoJson(saved);
+      if (saved) {
+        const parsed = parseRigmoJson(saved);
+        // Paket lama "NO. 9 TO NOWHERE" sudah dihapus: ganti dengan paket Wild West autentik.
+        if (parsed.map.id !== 'no9_film') return parsed;
+      }
     } catch {
       // Gunakan paket bawaan bila penyimpanan lokal kosong / korup
     }

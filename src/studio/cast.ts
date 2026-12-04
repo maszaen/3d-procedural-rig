@@ -15,6 +15,8 @@ export const CAST: Look[] = [
     face:{beard:'#7a4a2c', brow:'#5a3420'} },
   { id:'clara', name:'Clara', role:'Peternak', outfit:'Kemeja kotak, jins, topi cokelat', shirt:'#b5543f', trim:'#e8d9b5', pants:'#3c5373', hair:'#a8673c', skin:'#f6d6b8', scale:0.97,
     face:{lashes:true} },
+  { id:'mara', name:'Mara Quinn', role:'Pemburu bayaran', outfit:'Duster kelabu, syal merah tua, sabuk peluru, topi hitam lebar', shirt:'#4a4b4b', trim:'#8f3028', pants:'#302f31', hair:'#392a25', skin:'#e2b899', scale:0.99,
+    face:{lashes:true, brow:'#392a25', scar:true} },
   { id:'abe', name:'Abe', role:'Penambang tua', outfit:'Baju lusuh, suspender, topi kempis', shirt:'#9c9583', trim:'#6a4b33', pants:'#5a5244', hair:'#e7e2d8', skin:'#e2b48f', scale:0.94,
     face:{beard:'#eeeae2', mustache:'#f6f3ec', brow:'#d8d3ca'} },
   { id:'billy', name:'Billy', role:'Loper koran', outfit:'Topi pet, kemeja garis, celana pendek', shirt:'#e6e0cf', trim:'#56708a', pants:'#5b4b3e', hair:'#c4813f', skin:'#fbdcc0', scale:0.82,
@@ -29,6 +31,8 @@ export const CAST: Look[] = [
     face:{scar:true, stubble:'rgba(34,30,36,0.52)', brow:'#1b191c'} },
   { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
     face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
+  { id:'cole', name:'Cole', role:'Penjaga benteng', outfit:'Kemeja kelabu, rompi kulit gelap, sabuk peluru', shirt:'#6f7378', trim:'#3a2b22', pants:'#3b3630', hair:'#4a3a2e', skin:'#d9ad88', scale:1.03,
+    face:{beard:'#3e3027', brow:'#33261d'} },
 ];
 export const POSES = [
   'idle',
@@ -50,6 +54,9 @@ export const POSES = [
   'whisper',
   'shockBack',
   'badge',
+  'sneak',
+  'aim',
+  'aimFwd',
 ] as const;
 export type Gesture = typeof POSES[number];
 export const GESTURES: Record<Gesture,string> = {
@@ -72,6 +79,9 @@ export const GESTURES: Record<Gesture,string> = {
   whisper:'Berbisik rahasia',
   shockBack:'Tersentak kaget',
   badge:'Tunjukkan koin/lencana',
+  sneak:'Mengendap (jongkok, dekap tas)',
+  aim:'Membidik pistol (di pelana: ke belakang-kanan)',
+  aimFwd:'Membidik pistol ke depan (dari pelana)',
 };
 export const SOUNDS = {
   bell: 'Bel',
@@ -84,5 +94,7 @@ export const SOUNDS = {
   doorSlam: 'Banting Pintu',
   thunder: 'Guntur / Dinamit',
   chime: 'Lonceng Kota',
+  gunshot: 'Tembakan Revolver',
+  punch: 'Pukulan',
 } as const;
 export type Sound = keyof typeof SOUNDS;

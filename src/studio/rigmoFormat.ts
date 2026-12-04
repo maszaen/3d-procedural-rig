@@ -9,8 +9,8 @@ import { focalFromFov, fovFromFocal } from '../sim/cameraRig';
 import type { RigmoMapSpec } from '../sim/customMap';
 import { MAP_INFO, buildTerrain } from '../sim/world';
 import { bakeRagdollClip } from '../sim/ragdollBaker';
-import { buildEpisode1WildWestPack } from './episode1WildWest';
-import { buildNo9LongFormFilmPack } from './filmNo9';
+import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
+import { buildWildWestPack } from './wildWestPack';
 import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -205,6 +205,13 @@ export interface RigmoCamera {
   lensKeys: CamLensKey[];
   shakeKeys: CamShakeKey[];
   opticsKeys: CamOpticsKey[];
+  /**
+   * Zoom otomatis ala siaran F1: focal dihitung dari jarak kamera→aktor agar subjek selalu mengisi `frameHeight` meter
+   * tinggi bingkai (jauh = zoom in, dekat = zoom out). Hanya untuk `lookActor`/`followActor`; menimpa lens key.
+   */
+  autoZoom?: { frameHeight: number; min?: number; max?: number };
+  /** f-stop lensa asli → DOF fisik (CoC dari focal, f-stop, jarak fokus). Kosong = model blur lama (`aperture`). */
+  fstop?: number;
 }
 
 export interface CamCut {
@@ -243,6 +250,10 @@ export interface RigmoProject {
     actors: Actor[];
     horses?: HorseActor[];
     keys: SceneKey[];
+    /** Slow-motion: [frame awal, frame akhir, laju waktu simulasi (0.1 = 10×lebih lambat)]. */
+    timeWarp?: Array<[number, number, number]>;
+    /** Efek peluru: ditembakkan dari kuda/aktor `from` di frame `f0`, mengenai `to` di frame `f1` (bisa diikuti kamera sebagai aktor 'bullet'). */
+    fx?: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string }>;
   };
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
@@ -478,7 +489,7 @@ export function convertLegacyFilmToProject(film: Film, idOverride?: string, summ
 /* ═══════════════════════ 4. TIGA PAKET MAP `.rigmo` BAWAAN ═══════════════════════ */
 
 export function buildTownRigmoPack(): RigmoFile {
-  return buildEpisode1WildWestPack();
+  return buildSumbuTerakhir20mPack();
 }
 
 export function buildArenaRigmoPack(): RigmoFile {
@@ -871,8 +882,8 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 }
 
 export const BUILTIN_PACKS = [
-  { id: 'no9_film', label: 'NO. 9 TO NOWHERE — Film 21:40 (10 Scenes)', build: buildNo9LongFormFilmPack },
-  { id: 'town', label: 'Blackwater 1899 — EP01: Misteri Lonceng Ke-13 (80s)', build: buildTownRigmoPack },
+  { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
+  { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },
 ] as const;

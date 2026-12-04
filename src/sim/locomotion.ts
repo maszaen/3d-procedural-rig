@@ -191,6 +191,9 @@ export class Locomotion {
   turnRateS = new Spring(0);
   private prevVelYaw: number | null = null;
   lean = new Spring2();
+  /** Target jongkok/mengendap 0..1 (diset oleh pose `sneak`) & nilai halusnya. */
+  crouchTarget = 0;
+  crouchS = 0;
   climbLean = new Spring(0);
   bankS = new Spring(0);
   /** Responsivitas manuver belok tajam (`0.5` santai .. `1.25` atletis sinematik .. `2.0` aksi agresif). */
@@ -380,6 +383,10 @@ export class Locomotion {
   }
   get leanF() {
     return this.lean.x.value * Math.sin(this.heading) + this.lean.z.value * Math.cos(this.heading);
+  }
+  /** Condong dada ke depan saat jongkok/mengendap (radian). */
+  get crouchLean() {
+    return 0.42 * this.crouchS;
   }
   get leanL() {
     return this.lean.x.value * Math.cos(this.heading) - this.lean.z.value * Math.sin(this.heading);
@@ -3472,7 +3479,11 @@ export class Locomotion {
     // Saat idle (`moveF === 0`), `naturalHipDrop = 0` sehingga `h0 === DIM.L` penuh (LUTUT LURUS ~1°)!
     // Saat lari (`runFactor`), panggul sedikit merendah atletis (~3.0 cm) agar mid-stance menyerap ~32° persis video mocap lari!
     const naturalHipDrop = (0.002 * smoothstep(0.1, vW, v) + 0.03 * runFactor) * moveF + walkLoadingYield * moveF;
-    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS;
+    // Jongkok mengendap: panggul turun halus hingga 0.32 m; lutut menekuk otomatis lewat IK kaki.
+    this.crouchS = lerp(this.crouchS, this.crouchTarget, Math.min(1, 3.5 * dt));
+    if (this.crouchS < 0.002 && this.crouchTarget === 0) this.crouchS = 0;
+    const crouchDrop = 0.32 * this.crouchS;
+    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop;
 
     const { bob, hop } = this.bobAt();
     this.bob = bob * moveF * (1 - 0.65 * stepDownGate) * (1 - 0.45 * cutSquatGate);

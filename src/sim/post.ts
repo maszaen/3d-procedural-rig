@@ -35,6 +35,7 @@ uniform float nearClip;
 uniform float farClip;
 uniform float focus;
 uniform float aspect;
+uniform float physical;
 #include <packing>
 const int TAPS = ${taps.length};
 const vec2 OFFSETS[TAPS] = vec2[TAPS](
@@ -55,6 +56,11 @@ float getViewZ(const in float depth) {
 }
 // Jari-jari blur (satuan UV) di titik p: sebanding dengan jarak dari bidang fokus.
 float coc(const in vec2 p) {
+  if (physical > 0.5) {
+    // Lensa fisik: CoC ∝ |S2 − S1| / S2 → jenuh di kejauhan (latar jauh tidak kabur tanpa batas / tidak "miniatur").
+    float z = max(-getViewZ(getDepth(p)), 1e-3);
+    return min(maxblur, aperture * abs(z - focus) / z);
+  }
   return abs(clamp((focus + getViewZ(getDepth(p))) * aperture, -maxblur, maxblur));
 }
 void main() {
@@ -143,6 +149,7 @@ export class PostFX {
     this.renderPass = new RenderPass(scene, camera);
     this.bokeh = new BokehPass(scene, camera, { focus: 15, aperture: 0, maxblur: 0.02 });
     this.bokeh.materialBokeh.fragmentShader = bokehShader();
+    this.bokeh.materialBokeh.uniforms.physical = { value: 0 };
     this.bokeh.materialBokeh.needsUpdate = true;
     this.bokeh.enabled = false;
     this.motion.enabled = false;
@@ -160,12 +167,28 @@ export class PostFX {
     this.composer.setPixelRatio(pr);
     this.composer.setSize(w, h);
   }
-  setDof(focus: number, amount: number) {
-    // aperture (1/m): blur ∝ aperture·|jarak − fokus|, dibatasi maxblur
-    const on = amount > 0.5;
-    this.bokeh.enabled = on;
+  /**
+   * DOF. Mode lama: `amount` = kekuatan blur (blur ∝ amount·|jarak − fokus|).
+   * Mode fisik (bila `phys` diisi): CoC lensa asli = f²/(N·(S1−f)) · |S2−S1|/S2, dinormalisasi ke tinggi sensor 24 mm,
+   * dikonversi ke satuan UV lebar layar (`aspect` = lebar/tinggi).
+   */
+  setDof(focus: number, amount: number, phys?: { fstop: number; focalMm: number; aspect: number }) {
     const u = this.bokeh.uniforms as Record<string, { value: number }>;
     u.focus.value = focus;
+    if (phys && phys.fstop > 0) {
+      const f = Math.max(0.008, phys.focalMm / 1000);
+      const s1 = Math.max(focus, f + 0.05);
+      const cocFrame = (f * f) / (phys.fstop * (s1 - f)) / 0.024; // diameter CoC di jarak tak hingga, pecahan tinggi bingkai
+      const k = (1.25 * cocFrame) / Math.max(0.2, phys.aspect);
+      this.bokeh.enabled = k > 0.00025;
+      if (u.physical) u.physical.value = 1;
+      u.aperture.value = k;
+      u.maxblur.value = 0.03;
+      return;
+    }
+    const on = amount > 0.5;
+    this.bokeh.enabled = on;
+    if (u.physical) u.physical.value = 0;
     u.aperture.value = amount * 0.0002;
     u.maxblur.value = 0.025;
   }

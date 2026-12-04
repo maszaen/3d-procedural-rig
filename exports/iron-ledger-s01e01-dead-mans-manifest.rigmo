@@ -1,0 +1,5183 @@
+{
+  "format": "rigmo-max",
+  "version": 2,
+  "savedAt": "2026-12-04T08:09:30.644Z",
+  "title": "THE IRON LEDGER — S01E01: Dead Man's Manifest",
+  "map": {
+    "id": "town_ai_pack",
+    "name": "Frontier Town 1899 (10 Districts)",
+    "base": "town",
+    "groundStyle": "grass",
+    "theme": "dark",
+    "navBounds": {
+      "x0": -170,
+      "z0": -215,
+      "x1": 135,
+      "z1": 60
+    },
+    "spawn": {
+      "x": 0,
+      "z": 0,
+      "headingDeg": 90
+    },
+    "teleports": [
+      {
+        "id": "main",
+        "label": "Main Street",
+        "x": 0,
+        "z": 0,
+        "headingDeg": 90
+      },
+      {
+        "id": "saloon",
+        "label": "▣ Saloon",
+        "x": -12.5,
+        "z": 10,
+        "headingDeg": 0
+      },
+      {
+        "id": "saloon2",
+        "label": "▣ Saloon Lt. 2",
+        "x": -12.5,
+        "z": 13.2,
+        "headingDeg": 0,
+        "y": 3.46
+      },
+      {
+        "id": "sheriff",
+        "label": "▣ Sheriff + Penjara",
+        "x": 37.5,
+        "z": -10.2,
+        "headingDeg": 180
+      },
+      {
+        "id": "sheriff2",
+        "label": "▣ Sheriff Lt. 2",
+        "x": 37.6,
+        "z": -12.5,
+        "headingDeg": 180,
+        "y": 3.5
+      },
+      {
+        "id": "store",
+        "label": "▣ General Store",
+        "x": -19,
+        "z": -9.8,
+        "headingDeg": 180
+      },
+      {
+        "id": "house",
+        "label": "▣ Rumah Keluarga",
+        "x": -14.8,
+        "z": -51,
+        "headingDeg": 180
+      },
+      {
+        "id": "school",
+        "label": "▣ Sekolah",
+        "x": -57.4,
+        "z": -41,
+        "headingDeg": -90
+      },
+      {
+        "id": "fire",
+        "label": "▣ Pos Pemadam",
+        "x": -13.5,
+        "z": -30.4,
+        "headingDeg": -90
+      },
+      {
+        "id": "park",
+        "label": "Taman Kota",
+        "x": -45,
+        "z": -69.5,
+        "headingDeg": 180
+      },
+      {
+        "id": "hall",
+        "label": "Balai Kota",
+        "x": 8.4,
+        "z": -29.2,
+        "headingDeg": 90
+      },
+      {
+        "id": "oak",
+        "label": "Perumahan",
+        "x": 0,
+        "z": -41,
+        "headingDeg": 90
+      },
+      {
+        "id": "church",
+        "label": "Gereja",
+        "x": 0,
+        "z": -80,
+        "headingDeg": 180
+      },
+      {
+        "id": "station",
+        "label": "Stasiun Kereta",
+        "x": 82,
+        "z": -0.5,
+        "headingDeg": 180
+      },
+      {
+        "id": "pier",
+        "label": "Dermaga",
+        "x": 12,
+        "z": 47,
+        "headingDeg": 0
+      },
+      {
+        "id": "prom",
+        "label": "Promenade",
+        "x": -20,
+        "z": 28.2,
+        "headingDeg": 90
+      },
+      {
+        "id": "bridge",
+        "label": "Jembatan Sungai",
+        "x": -71.5,
+        "z": 0,
+        "headingDeg": -90
+      },
+      {
+        "id": "ranch",
+        "label": "Peternakan",
+        "x": -96,
+        "z": 0,
+        "headingDeg": -90
+      },
+      {
+        "id": "camp",
+        "label": "Perkemahan",
+        "x": 5,
+        "z": -145.5,
+        "headingDeg": 180
+      },
+      {
+        "id": "cave",
+        "label": "▣ Gua",
+        "x": -55.7,
+        "z": -127.5,
+        "headingDeg": 180
+      },
+      {
+        "id": "mine",
+        "label": "▣ Tambang Tua",
+        "x": 45,
+        "z": -141,
+        "headingDeg": 180
+      }
+    ],
+    "hazards": false,
+    "arenaNpcs": false,
+    "elements": []
+  },
+  "customCurvePresets": [
+    {
+      "id": "cinematic_settle",
+      "name": "Cinematic Settle",
+      "bezier": [
+        0.22,
+        1,
+        0.36,
+        1
+      ]
+    },
+    {
+      "id": "tension_creep",
+      "name": "Tension Creep",
+      "bezier": [
+        0.42,
+        0,
+        0.58,
+        1
+      ]
+    }
+  ],
+  "activeProjectId": "ep1_sc01_cold_open",
+  "projects": [
+    {
+      "id": "ep1_sc01_cold_open",
+      "title": "SC01 · Cold Open: The Riderless Roan",
+      "summary": "Predawn on Blackwater Main Street: a riderless blue roan horse emerges from the night mist dripping wet coal dust and skids to a halt outside Sheriff Walt Harlan’s office.",
+      "fps": 24,
+      "duration": 576,
+      "workArea": [
+        0,
+        576
+      ],
+      "audioMood": "mystery",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Sheriff Walt Harlan",
+            "x": 30.5,
+            "z": -1,
+            "heading": -1.5707963267948966,
+            "pose": "lantern",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Deputy Eli Mercer",
+            "x": 32.2,
+            "z": -1.6,
+            "heading": -1.5707963267948966,
+            "pose": "idle",
+            "expression": "neutral",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [
+          {
+            "id": "h_roan",
+            "name": "Riderless Blue Roan",
+            "coat": "blueRoan",
+            "x": -14,
+            "z": -0.4,
+            "heading": 1.5707963267948966
+          }
+        ],
+        "keys": [
+          {
+            "kind": "horseMove",
+            "id": "ep1_sc01_cold_open_hm_2",
+            "frame": 5,
+            "horse": "h_roan",
+            "x": 21.5,
+            "z": -0.4,
+            "speed": 7.4,
+            "spur": true
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc01_cold_open_fx_1",
+            "frame": 10,
+            "sound": "trainWhistle",
+            "gain": 0.34
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc01_cold_open_fx_3",
+            "frame": 53,
+            "sound": "bell",
+            "gain": 0.26
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc01_cold_open_ha_4",
+            "frame": 132,
+            "horse": "h_roan",
+            "action": "slidingStop"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc01_cold_open_fx_5",
+            "frame": 134,
+            "sound": "impact",
+            "gain": 0.5
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc01_cold_open_fx_6",
+            "frame": 142,
+            "sound": "horseWhinny",
+            "gain": 0.68
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc01_cold_open_ps_7",
+            "frame": 144,
+            "actor": "eli",
+            "pose": "shockBack",
+            "expression": "shock",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc01_cold_open_mv_8",
+            "frame": 154,
+            "actor": "walt",
+            "x": 26.2,
+            "z": -0.8,
+            "heading": -1.5707963267948966
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc01_cold_open_mv_9",
+            "frame": 168,
+            "actor": "eli",
+            "x": 27.6,
+            "z": -1.4,
+            "heading": -1.4207963267948966
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc01_cold_open_ps_10",
+            "frame": 235,
+            "actor": "walt",
+            "pose": "inspect",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": -0.15
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc01_cold_open_ps_11",
+            "frame": 245,
+            "actor": "eli",
+            "pose": "inspect",
+            "expression": "surprise",
+            "left": 0,
+            "right": 0,
+            "head": -0.1
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc01_cold_open_ln_12",
+            "frame": 264,
+            "actor": "eli",
+            "text": "No rider. Wet coal dust on the stirrups."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc01_cold_open_ps_13",
+            "frame": 365,
+            "actor": "walt",
+            "pose": "fold",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0.2
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc01_cold_open_fx_14",
+            "frame": 372,
+            "sound": "trainWhistle",
+            "gain": 0.42
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc01_cold_open_ln_15",
+            "frame": 384,
+            "actor": "walt",
+            "text": "Express Nine just hit the siding. Ride."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc01_cold_open_ps_16",
+            "frame": 494,
+            "actor": "eli",
+            "pose": "listen",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            25,
+            3.8,
+            9
+          ],
+          "yaw": 0,
+          "pitch": 0.257,
+          "dist": 9.82,
+          "target": [
+            25,
+            1.3,
+            -0.5
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc01_cold_open_sc1_wide",
+            "name": "1A WS Fog Emergence",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              24,
+              1.75,
+              5.2
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "h_roan",
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 28,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 24.62,
+            "aperture": 2,
+            "motionBlur": 0,
+            "exposure": -0.15,
+            "transformKeys": [
+              {
+                "id": "ep1_sc01_cold_open_tk_17",
+                "frame": 0,
+                "eye": [
+                  24,
+                  1.75,
+                  5.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "h_roan",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_tk_18",
+                "frame": 125,
+                "eye": [
+                  20.5,
+                  1.65,
+                  4.6
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "h_roan",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc01_cold_open_sc1_skid",
+            "name": "1B MS Sliding Stop & Lantern",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              28.5,
+              1.45,
+              3.4
+            ],
+            "aimMode": "point",
+            "target": [
+              24,
+              1.25,
+              -0.5
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 45,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 5.96,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc01_cold_open_tk_20",
+                "frame": 125,
+                "eye": [
+                  28.5,
+                  1.45,
+                  3.4
+                ],
+                "aimMode": "point",
+                "target": [
+                  24,
+                  1.25,
+                  -0.5
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_tk_21",
+                "frame": 250,
+                "eye": [
+                  27.2,
+                  1.48,
+                  3
+                ],
+                "aimMode": "point",
+                "target": [
+                  25.8,
+                  1.28,
+                  -0.8
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [
+              {
+                "id": "ep1_sc01_cold_open_sk_22",
+                "frame": 125,
+                "shake": 0,
+                "shakeFreq": 3,
+                "curve": {
+                  "preset": "linear",
+                  "bezier": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_sk_23",
+                "frame": 132,
+                "shake": 0,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_sk_24",
+                "frame": 134,
+                "shake": 0.2,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_sk_25",
+                "frame": 152,
+                "shake": 0,
+                "shakeFreq": 4,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc01_cold_open_sc1_eli",
+            "name": "1C MCU Eli Coal Dust Clue",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              25.6,
+              1.56,
+              1.8
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "eli",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 70,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 25.71,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc01_cold_open_tk_27",
+                "frame": 250,
+                "eye": [
+                  25.6,
+                  1.56,
+                  1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_tk_28",
+                "frame": 374,
+                "eye": [
+                  25.6,
+                  1.56,
+                  1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc01_cold_open_sc1_walt",
+            "name": "1D CU Walt Turns East",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              24.2,
+              1.58,
+              1.4
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 24.29,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc01_cold_open_tk_30",
+                "frame": 374,
+                "eye": [
+                  24.2,
+                  1.58,
+                  1.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc01_cold_open_tk_31",
+                "frame": 576,
+                "eye": [
+                  24.7,
+                  1.58,
+                  1
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc01_cold_open_cut_19",
+            "frame": 0,
+            "cameraId": "ep1_sc01_cold_open_sc1_wide",
+            "label": "1A WS Fog Emergence"
+          },
+          {
+            "id": "ep1_sc01_cold_open_cut_26",
+            "frame": 125,
+            "cameraId": "ep1_sc01_cold_open_sc1_skid",
+            "label": "1B MS Sliding Stop & Lantern"
+          },
+          {
+            "id": "ep1_sc01_cold_open_cut_29",
+            "frame": 250,
+            "cameraId": "ep1_sc01_cold_open_sc1_eli",
+            "label": "1C MCU Eli Coal Dust Clue"
+          },
+          {
+            "id": "ep1_sc01_cold_open_cut_32",
+            "frame": 374,
+            "cameraId": "ep1_sc01_cold_open_sc1_walt",
+            "label": "1D CU Walt Turns East"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ep1_sc02_rail_station",
+      "title": "SC02 · Act 1: Express No. 9 & Cipher 09-V",
+      "summary": "Beside Locomotive No. 9 at Blackwater Rail Depot, Eli secretly pockets a singed telegraph ribbon marked 09-V before Mayor Alistair Vance orders the station sealed.",
+      "fps": 24,
+      "duration": 720,
+      "workArea": [
+        0,
+        720
+      ],
+      "audioMood": "frontier",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Sheriff Walt Harlan",
+            "x": 86.4,
+            "z": 0.6,
+            "heading": 3.141592653589793,
+            "pose": "lantern",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Deputy Eli Mercer",
+            "x": 86.2,
+            "z": -1.8,
+            "heading": 0.25,
+            "pose": "inspect",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "vance",
+            "character": "vance",
+            "name": "Mayor Alistair Vance",
+            "x": 86.5,
+            "z": 6.4,
+            "heading": 3.141592653589793,
+            "pose": "idle",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [],
+        "keys": [
+          {
+            "kind": "sound",
+            "id": "ep1_sc02_rail_station_fx_1",
+            "frame": 14,
+            "sound": "trainWhistle",
+            "gain": 0.38
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_2",
+            "frame": 58,
+            "actor": "eli",
+            "pose": "inspect",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": -0.2
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc02_rail_station_ln_3",
+            "frame": 72,
+            "actor": "eli",
+            "text": "Strongbox latch was picked. No pry marks."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_4",
+            "frame": 178,
+            "actor": "eli",
+            "pose": "hold",
+            "expression": "reading",
+            "left": 0,
+            "right": 0,
+            "head": -0.15
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc02_rail_station_fx_5",
+            "frame": 187,
+            "sound": "tap",
+            "gain": 0.45
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc02_rail_station_ln_6",
+            "frame": 197,
+            "actor": "eli",
+            "text": "Half-burned wire ribbon. Stamp zero-nine-V."
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc02_rail_station_mv_7",
+            "frame": 274,
+            "actor": "vance",
+            "x": 86.5,
+            "z": 3.1,
+            "heading": 3.141592653589793
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_8",
+            "frame": 293,
+            "actor": "eli",
+            "pose": "fold",
+            "expression": "neutral",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc02_rail_station_mv_9",
+            "frame": 302,
+            "actor": "walt",
+            "x": 86.4,
+            "z": 0.9,
+            "heading": 0
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc02_rail_station_fx_10",
+            "frame": 307,
+            "sound": "doorSlam",
+            "gain": 0.52
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_11",
+            "frame": 322,
+            "actor": "vance",
+            "pose": "hips",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc02_rail_station_ln_12",
+            "frame": 336,
+            "actor": "vance",
+            "text": "Seal this depot, Sheriff. No rumors."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_13",
+            "frame": 451,
+            "actor": "walt",
+            "pose": "badge",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc02_rail_station_ln_14",
+            "frame": 466,
+            "actor": "walt",
+            "text": "A federal strongbox is empty, Alistair."
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc02_rail_station_fx_15",
+            "frame": 571,
+            "sound": "click",
+            "gain": 0.48
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_16",
+            "frame": 576,
+            "actor": "vance",
+            "pose": "point",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc02_rail_station_ln_17",
+            "frame": 590,
+            "actor": "vance",
+            "text": "The rail vote opens Friday. Keep it quiet."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc02_rail_station_ps_18",
+            "frame": 682,
+            "actor": "walt",
+            "pose": "fold",
+            "expression": "sad",
+            "left": 0,
+            "right": 0,
+            "head": -0.1
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            79.5,
+            3.4,
+            1.5
+          ],
+          "yaw": -1.438,
+          "pitch": 0.258,
+          "dist": 7.83,
+          "target": [
+            87,
+            1.4,
+            0.5
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc02_rail_station_sc2_wide",
+            "name": "2A WS Express No. 9 Depot",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              81.6,
+              2,
+              2.2
+            ],
+            "aimMode": "point",
+            "target": [
+              87.5,
+              1.5,
+              -0.5
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 28,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.51,
+            "aperture": 2,
+            "motionBlur": 0,
+            "exposure": -0.15,
+            "transformKeys": [
+              {
+                "id": "ep1_sc02_rail_station_tk_19",
+                "frame": 0,
+                "eye": [
+                  81.6,
+                  2,
+                  2.2
+                ],
+                "aimMode": "point",
+                "target": [
+                  87.5,
+                  1.5,
+                  -0.5
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc02_rail_station_tk_20",
+                "frame": 178,
+                "eye": [
+                  82,
+                  1.85,
+                  1.2
+                ],
+                "aimMode": "point",
+                "target": [
+                  87.2,
+                  1.45,
+                  -1
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc02_rail_station_sc2_ribbon",
+            "name": "2B MCU Eli Telegraph Ribbon",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.6,
+              1.52,
+              -1.8
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "eli",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 75,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.63,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc02_rail_station_tk_22",
+                "frame": 178,
+                "eye": [
+                  83.6,
+                  1.52,
+                  -1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc02_rail_station_tk_23",
+                "frame": 317,
+                "eye": [
+                  83.6,
+                  1.52,
+                  -1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc02_rail_station_sc2_vance_in",
+            "name": "2C MS Mayor Vance Arrives",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              82.8,
+              1.58,
+              3.6
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "vance",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 50,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 82.89,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc02_rail_station_tk_25",
+                "frame": 317,
+                "eye": [
+                  82.8,
+                  1.58,
+                  3.6
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "vance",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc02_rail_station_tk_26",
+                "frame": 456,
+                "eye": [
+                  83.2,
+                  1.58,
+                  3.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "vance",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc02_rail_station_sc2_walt_cu",
+            "name": "2D CU Walt Pushes Back",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.5,
+              1.58,
+              1.3
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.53,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc02_rail_station_tk_28",
+                "frame": 456,
+                "eye": [
+                  83.5,
+                  1.58,
+                  1.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc02_rail_station_tk_29",
+                "frame": 581,
+                "eye": [
+                  83.5,
+                  1.58,
+                  1.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc02_rail_station_sc2_vance_cu",
+            "name": "2E CU Vance Veiled Threat",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.8,
+              1.58,
+              2.9
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "vance",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.87,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc02_rail_station_tk_31",
+                "frame": 581,
+                "eye": [
+                  83.8,
+                  1.58,
+                  2.9
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "vance",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc02_rail_station_tk_32",
+                "frame": 720,
+                "eye": [
+                  84.2,
+                  1.58,
+                  2.9
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "vance",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc02_rail_station_cut_21",
+            "frame": 0,
+            "cameraId": "ep1_sc02_rail_station_sc2_wide",
+            "label": "2A WS Express No. 9 Depot"
+          },
+          {
+            "id": "ep1_sc02_rail_station_cut_24",
+            "frame": 178,
+            "cameraId": "ep1_sc02_rail_station_sc2_ribbon",
+            "label": "2B MCU Eli Telegraph Ribbon"
+          },
+          {
+            "id": "ep1_sc02_rail_station_cut_27",
+            "frame": 317,
+            "cameraId": "ep1_sc02_rail_station_sc2_vance_in",
+            "label": "2C MS Mayor Vance Arrives"
+          },
+          {
+            "id": "ep1_sc02_rail_station_cut_30",
+            "frame": 456,
+            "cameraId": "ep1_sc02_rail_station_sc2_walt_cu",
+            "label": "2D CU Walt Pushes Back"
+          },
+          {
+            "id": "ep1_sc02_rail_station_cut_33",
+            "frame": 581,
+            "cameraId": "ep1_sc02_rail_station_sc2_vance_cu",
+            "label": "2E CU Vance Veiled Threat"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ep1_sc03_saloon_witness",
+      "title": "SC03 · Act 2: Red Mesa Counterpoint & Clara’s Tip",
+      "summary": "Outside the glowing Red Mesa Saloon under ironic ragtime music, Vance leverages Walt’s 1894 secret—until rancher Clara Vance-Holt rides in with a midnight eyewitness lead.",
+      "fps": 24,
+      "duration": 720,
+      "workArea": [
+        0,
+        720
+      ],
+      "audioMood": "saloon",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Sheriff Walt Harlan",
+            "x": -10.5,
+            "z": 0.4,
+            "heading": 1.5707963267948966,
+            "pose": "fold",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "vance",
+            "character": "vance",
+            "name": "Mayor Alistair Vance",
+            "x": -7.6,
+            "z": 0.4,
+            "heading": -1.5707963267948966,
+            "pose": "hips",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Deputy Eli Mercer",
+            "x": -11.9,
+            "z": 1.5,
+            "heading": 1.2707963267948965,
+            "pose": "listen",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "clara",
+            "character": "clara",
+            "name": "Clara Vance-Holt",
+            "x": -34,
+            "z": -0.4,
+            "heading": 1.5707963267948966,
+            "pose": "idle",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [
+          {
+            "id": "h_clara",
+            "name": "Buckskin (Clara Mount)",
+            "coat": "buckskin",
+            "x": -34,
+            "z": -0.4,
+            "heading": 1.5707963267948966,
+            "initialRider": "clara"
+          }
+        ],
+        "keys": [
+          {
+            "kind": "pose",
+            "id": "ep1_sc03_saloon_witness_ps_1",
+            "frame": 19,
+            "actor": "vance",
+            "pose": "whisper",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc03_saloon_witness_ln_2",
+            "frame": 34,
+            "actor": "vance",
+            "text": "Your ink sits on that ninety-four affidavit."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc03_saloon_witness_ps_3",
+            "frame": 139,
+            "actor": "walt",
+            "pose": "point",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc03_saloon_witness_ln_4",
+            "frame": 163,
+            "actor": "walt",
+            "text": "And your mine payout built City Hall."
+          },
+          {
+            "kind": "horseMove",
+            "id": "ep1_sc03_saloon_witness_hm_7",
+            "frame": 221,
+            "horse": "h_clara",
+            "x": -15.2,
+            "z": -0.4,
+            "speed": 5.6
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc03_saloon_witness_mv_5",
+            "frame": 254,
+            "actor": "vance",
+            "x": -1.8,
+            "z": 0.4,
+            "heading": 1.5707963267948966
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc03_saloon_witness_fx_6",
+            "frame": 259,
+            "sound": "doorSlam",
+            "gain": 0.4
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc03_saloon_witness_ha_8",
+            "frame": 302,
+            "horse": "h_clara",
+            "action": "slidingStop"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc03_saloon_witness_fx_9",
+            "frame": 310,
+            "sound": "horseWhinny",
+            "gain": 0.56
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc03_saloon_witness_mv_10",
+            "frame": 312,
+            "actor": "walt",
+            "x": -10.8,
+            "z": 0.3,
+            "heading": -1.5707963267948966
+          },
+          {
+            "kind": "dismount",
+            "id": "ep1_sc03_saloon_witness_dm_11",
+            "frame": 343,
+            "actor": "clara",
+            "horse": "h_clara",
+            "variant": "front_slide",
+            "hasThrottle": false,
+            "isBraking": true
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc03_saloon_witness_mv_12",
+            "frame": 384,
+            "actor": "clara",
+            "x": -13.1,
+            "z": 0.2,
+            "heading": 1.5707963267948966
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc03_saloon_witness_ps_13",
+            "frame": 394,
+            "actor": "clara",
+            "pose": "point",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc03_saloon_witness_ln_14",
+            "frame": 408,
+            "actor": "clara",
+            "text": "Black duster crossed Creek Bridge at midnight."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc03_saloon_witness_ps_15",
+            "frame": 514,
+            "actor": "eli",
+            "pose": "shockBack",
+            "expression": "surprise",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc03_saloon_witness_ln_16",
+            "frame": 533,
+            "actor": "clara",
+            "text": "Jack trailed him west. Ride now."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc03_saloon_witness_ps_17",
+            "frame": 624,
+            "actor": "walt",
+            "pose": "badge",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc03_saloon_witness_fx_18",
+            "frame": 629,
+            "sound": "whistle",
+            "gain": 0.52
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc03_saloon_witness_ln_19",
+            "frame": 638,
+            "actor": "walt",
+            "text": "Creek Bridge. Move, Eli."
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            -11,
+            3.6,
+            -7.5
+          ],
+          "yaw": -3.142,
+          "pitch": 0.283,
+          "dist": 8.23,
+          "target": [
+            -11,
+            1.3,
+            0.4
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc03_saloon_witness_sc3_standoff",
+            "name": "3A MS Saloon Blackmail",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -9,
+              1.65,
+              -4.4
+            ],
+            "aimMode": "point",
+            "target": [
+              -9,
+              1.35,
+              0.4
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 35,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 4.81,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.12,
+            "transformKeys": [
+              {
+                "id": "ep1_sc03_saloon_witness_tk_20",
+                "frame": 0,
+                "eye": [
+                  -9,
+                  1.65,
+                  -4.4
+                ],
+                "aimMode": "point",
+                "target": [
+                  -9,
+                  1.35,
+                  0.4
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc03_saloon_witness_tk_21",
+                "frame": 154,
+                "eye": [
+                  -9.2,
+                  1.62,
+                  -3.8
+                ],
+                "aimMode": "point",
+                "target": [
+                  -9.1,
+                  1.35,
+                  0.4
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_sc3_walt_counter",
+            "name": "3B CU Walt Counter-Threat",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -8.6,
+              1.58,
+              -1.8
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 8.93,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc03_saloon_witness_tk_23",
+                "frame": 154,
+                "eye": [
+                  -8.6,
+                  1.58,
+                  -1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc03_saloon_witness_tk_24",
+                "frame": 293,
+                "eye": [
+                  -8.6,
+                  1.58,
+                  -1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_sc3_clara_arrive",
+            "name": "3C MS Clara Rides In",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -14.2,
+              1.52,
+              -4.6
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "clara",
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 45,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 15,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc03_saloon_witness_tk_26",
+                "frame": 293,
+                "eye": [
+                  -14.2,
+                  1.52,
+                  -4.6
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "clara",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc03_saloon_witness_tk_27",
+                "frame": 403,
+                "eye": [
+                  -13.5,
+                  1.54,
+                  -4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "clara",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_sc3_clara_tip",
+            "name": "3D MCU Clara Eyewitness",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -11.8,
+              1.56,
+              -2.4
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "clara",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 70,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 12.14,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc03_saloon_witness_tk_29",
+                "frame": 403,
+                "eye": [
+                  -11.8,
+                  1.56,
+                  -2.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "clara",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc03_saloon_witness_tk_30",
+                "frame": 619,
+                "eye": [
+                  -11.8,
+                  1.56,
+                  -2.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "clara",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_sc3_walt_rally",
+            "name": "3E MCU Walt Mobilizes",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -10,
+              1.58,
+              -2.2
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 65,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 10.36,
+            "aperture": 6,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc03_saloon_witness_tk_32",
+                "frame": 619,
+                "eye": [
+                  -10,
+                  1.58,
+                  -2.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc03_saloon_witness_tk_33",
+                "frame": 720,
+                "eye": [
+                  -10,
+                  1.58,
+                  -2.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc03_saloon_witness_cut_22",
+            "frame": 0,
+            "cameraId": "ep1_sc03_saloon_witness_sc3_standoff",
+            "label": "3A MS Saloon Blackmail"
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_cut_25",
+            "frame": 154,
+            "cameraId": "ep1_sc03_saloon_witness_sc3_walt_counter",
+            "label": "3B CU Walt Counter-Threat"
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_cut_28",
+            "frame": 293,
+            "cameraId": "ep1_sc03_saloon_witness_sc3_clara_arrive",
+            "label": "3C MS Clara Rides In"
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_cut_31",
+            "frame": 403,
+            "cameraId": "ep1_sc03_saloon_witness_sc3_clara_tip",
+            "label": "3D MCU Clara Eyewitness"
+          },
+          {
+            "id": "ep1_sc03_saloon_witness_cut_34",
+            "frame": 619,
+            "cameraId": "ep1_sc03_saloon_witness_sc3_walt_rally",
+            "label": "3E MCU Walt Mobilizes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ep1_sc04_creek_bridge",
+      "title": "SC04 · Act 3: Pursuit at Creek Bridge",
+      "summary": "Walt and Eli run down Bandit Jack along the western Creek Bridge road, exposing the red herring and learning no gold was ever on Train No. 9—only the Iron Ledger.",
+      "fps": 24,
+      "duration": 768,
+      "workArea": [
+        0,
+        768
+      ],
+      "audioMood": "chase",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "jack",
+            "character": "jack",
+            "name": "Bandit Jack",
+            "x": -46,
+            "z": 0.4,
+            "heading": -1.5707963267948966,
+            "pose": "idle",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Sheriff Walt Harlan",
+            "x": -36,
+            "z": -0.6,
+            "heading": -1.5707963267948966,
+            "pose": "idle",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Deputy Eli Mercer",
+            "x": -38,
+            "z": 1.4,
+            "heading": -1.5707963267948966,
+            "pose": "idle",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [
+          {
+            "id": "h_jack",
+            "name": "Chestnut (Jack Mount)",
+            "coat": "chestnut",
+            "x": -46,
+            "z": 0.4,
+            "heading": -1.5707963267948966,
+            "initialRider": "jack"
+          },
+          {
+            "id": "h_walt",
+            "name": "Bay (Walt Mount)",
+            "coat": "bay",
+            "x": -36,
+            "z": -0.6,
+            "heading": -1.5707963267948966,
+            "initialRider": "walt"
+          },
+          {
+            "id": "h_eli",
+            "name": "Palomino (Eli Mount)",
+            "coat": "palomino",
+            "x": -38,
+            "z": 1.4,
+            "heading": -1.5707963267948966,
+            "initialRider": "eli"
+          }
+        ],
+        "keys": [
+          {
+            "kind": "horseMove",
+            "id": "ep1_sc04_creek_bridge_hm_1",
+            "frame": 2,
+            "horse": "h_jack",
+            "x": -66.5,
+            "z": 0.4,
+            "speed": 7.8,
+            "spur": true
+          },
+          {
+            "kind": "horseMove",
+            "id": "ep1_sc04_creek_bridge_hm_2",
+            "frame": 2,
+            "horse": "h_walt",
+            "x": -61.5,
+            "z": -0.6,
+            "speed": 8.6,
+            "spur": true
+          },
+          {
+            "kind": "horseMove",
+            "id": "ep1_sc04_creek_bridge_hm_3",
+            "frame": 5,
+            "horse": "h_eli",
+            "x": -62.5,
+            "z": 1.4,
+            "speed": 8.2,
+            "spur": true
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc04_creek_bridge_ha_4",
+            "frame": 108,
+            "horse": "h_jack",
+            "action": "slidingStop"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc04_creek_bridge_fx_5",
+            "frame": 110,
+            "sound": "impact",
+            "gain": 0.56
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc04_creek_bridge_ha_6",
+            "frame": 125,
+            "horse": "h_jack",
+            "action": "rear"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc04_creek_bridge_fx_7",
+            "frame": 130,
+            "sound": "horseWhinny",
+            "gain": 0.72
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc04_creek_bridge_ha_8",
+            "frame": 146,
+            "horse": "h_walt",
+            "action": "slidingStop"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc04_creek_bridge_fx_9",
+            "frame": 149,
+            "sound": "impact",
+            "gain": 0.6
+          },
+          {
+            "kind": "horseAction",
+            "id": "ep1_sc04_creek_bridge_ha_10",
+            "frame": 151,
+            "horse": "h_eli",
+            "action": "slidingStop"
+          },
+          {
+            "kind": "dismount",
+            "id": "ep1_sc04_creek_bridge_dm_11",
+            "frame": 178,
+            "actor": "jack",
+            "horse": "h_jack",
+            "variant": "front_slide",
+            "hasThrottle": false,
+            "isBraking": true
+          },
+          {
+            "kind": "dismount",
+            "id": "ep1_sc04_creek_bridge_dm_12",
+            "frame": 192,
+            "actor": "walt",
+            "horse": "h_walt",
+            "variant": "front_slide",
+            "hasThrottle": false,
+            "isBraking": true
+          },
+          {
+            "kind": "dismount",
+            "id": "ep1_sc04_creek_bridge_dm_13",
+            "frame": 199,
+            "actor": "eli",
+            "horse": "h_eli",
+            "variant": "rear_hop",
+            "hasThrottle": false,
+            "isBraking": true
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc04_creek_bridge_mv_14",
+            "frame": 230,
+            "actor": "jack",
+            "x": -66,
+            "z": 0.2,
+            "heading": 1.5707963267948966
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc04_creek_bridge_mv_15",
+            "frame": 235,
+            "actor": "walt",
+            "x": -63,
+            "z": 0,
+            "heading": -1.5707963267948966
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc04_creek_bridge_mv_16",
+            "frame": 240,
+            "actor": "eli",
+            "x": -63.6,
+            "z": 1.3,
+            "heading": -1.9207963267948966
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc04_creek_bridge_fx_17",
+            "frame": 259,
+            "sound": "click",
+            "gain": 0.68
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_18",
+            "frame": 262,
+            "actor": "walt",
+            "pose": "draw",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_19",
+            "frame": 264,
+            "actor": "jack",
+            "pose": "handsUp",
+            "expression": "shock",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_20",
+            "frame": 266,
+            "actor": "eli",
+            "pose": "point",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc04_creek_bridge_ln_21",
+            "frame": 278,
+            "actor": "walt",
+            "text": "Hands high, Jack! Where is the gold?"
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_22",
+            "frame": 384,
+            "actor": "jack",
+            "pose": "shrug",
+            "expression": "surprise",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc04_creek_bridge_ln_23",
+            "frame": 394,
+            "actor": "jack",
+            "text": "No gold on Nine! Just an iron ledger!"
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_24",
+            "frame": 509,
+            "actor": "eli",
+            "pose": "point",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc04_creek_bridge_ln_25",
+            "frame": 523,
+            "actor": "eli",
+            "text": "Who crossed this bridge with it?"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc04_creek_bridge_fx_26",
+            "frame": 624,
+            "sound": "thunder",
+            "gain": 0.72
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_27",
+            "frame": 629,
+            "actor": "jack",
+            "pose": "handsUp",
+            "expression": "sad",
+            "left": 0,
+            "right": 0,
+            "head": -0.1
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc04_creek_bridge_ln_28",
+            "frame": 638,
+            "actor": "jack",
+            "text": "Black duster. Ghost from ninety-four."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc04_creek_bridge_ps_29",
+            "frame": 708,
+            "actor": "walt",
+            "pose": "idle",
+            "expression": "shock",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            -62,
+            3.8,
+            9
+          ],
+          "yaw": 0.113,
+          "pitch": 0.275,
+          "dist": 9.2,
+          "target": [
+            -63,
+            1.3,
+            0.2
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc04_creek_bridge_sc4_chase",
+            "name": "4A Tracking Horse Chase",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -40,
+              1.75,
+              5.2
+            ],
+            "aimMode": "followActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              -4.2,
+              1.55,
+              5.2
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.16,
+            "focal": 32,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 40.37,
+            "aperture": 2,
+            "motionBlur": 0,
+            "exposure": -0.12,
+            "transformKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_tk_30",
+                "frame": 0,
+                "eye": [
+                  -40,
+                  1.75,
+                  5.2
+                ],
+                "aimMode": "followActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  -4.2,
+                  1.55,
+                  5.2
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.16,
+                "curve": {
+                  "preset": "linear",
+                  "bezier": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_tk_31",
+                "frame": 106,
+                "eye": [
+                  -40,
+                  1.75,
+                  5.2
+                ],
+                "aimMode": "followActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  -4.2,
+                  1.55,
+                  5.2
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.16,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_sk_32",
+                "frame": 0,
+                "shake": 0,
+                "shakeFreq": 3,
+                "curve": {
+                  "preset": "linear",
+                  "bezier": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_33",
+                "frame": 34,
+                "shake": 0,
+                "shakeFreq": 8,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_34",
+                "frame": 36,
+                "shake": 0.1,
+                "shakeFreq": 8,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_35",
+                "frame": 54,
+                "shake": 0,
+                "shakeFreq": 4,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_sc4_rear",
+            "name": "4B Low MS Rear & Skid",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -68,
+              1.15,
+              4.8
+            ],
+            "aimMode": "point",
+            "target": [
+              -63.5,
+              1.45,
+              0.2
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 35,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.44,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_tk_37",
+                "frame": 106,
+                "eye": [
+                  -68,
+                  1.15,
+                  4.8
+                ],
+                "aimMode": "point",
+                "target": [
+                  -63.5,
+                  1.45,
+                  0.2
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_tk_38",
+                "frame": 182,
+                "eye": [
+                  -67.2,
+                  1.25,
+                  4.4
+                ],
+                "aimMode": "point",
+                "target": [
+                  -63,
+                  1.4,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_sk_39",
+                "frame": 106,
+                "shake": 0,
+                "shakeFreq": 3,
+                "curve": {
+                  "preset": "linear",
+                  "bezier": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_40",
+                "frame": 108,
+                "shake": 0,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_41",
+                "frame": 110,
+                "shake": 0.24,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_42",
+                "frame": 128,
+                "shake": 0,
+                "shakeFreq": 4,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_43",
+                "frame": 147,
+                "shake": 0,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_44",
+                "frame": 149,
+                "shake": 0.22,
+                "shakeFreq": 14,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_sk_45",
+                "frame": 167,
+                "shake": 0,
+                "shakeFreq": 4,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_sc4_dismounts",
+            "name": "4C MS Closing In",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -64,
+              1.55,
+              4.5
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 50,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 64.18,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_tk_47",
+                "frame": 182,
+                "eye": [
+                  -64,
+                  1.55,
+                  4.5
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_tk_48",
+                "frame": 269,
+                "eye": [
+                  -64.4,
+                  1.55,
+                  3.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_sc4_jack_confess",
+            "name": "4D CU Jack Spills Truth",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -62.6,
+              1.56,
+              2.4
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "jack",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 75,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 62.67,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_tk_50",
+                "frame": 269,
+                "eye": [
+                  -62.6,
+                  1.56,
+                  2.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "jack",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_tk_51",
+                "frame": 514,
+                "eye": [
+                  -62.6,
+                  1.56,
+                  2.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "jack",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_sc4_walt_ghost",
+            "name": "4E CU Walt Hears 1894",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -65.6,
+              1.56,
+              2.2
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 65.66,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc04_creek_bridge_tk_53",
+                "frame": 514,
+                "eye": [
+                  -65.6,
+                  1.56,
+                  2.2
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc04_creek_bridge_tk_54",
+                "frame": 768,
+                "eye": [
+                  -65,
+                  1.56,
+                  1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc04_creek_bridge_cut_36",
+            "frame": 0,
+            "cameraId": "ep1_sc04_creek_bridge_sc4_chase",
+            "label": "4A Tracking Horse Chase"
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_cut_46",
+            "frame": 106,
+            "cameraId": "ep1_sc04_creek_bridge_sc4_rear",
+            "label": "4B Low MS Rear & Skid"
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_cut_49",
+            "frame": 182,
+            "cameraId": "ep1_sc04_creek_bridge_sc4_dismounts",
+            "label": "4C MS Closing In"
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_cut_52",
+            "frame": 269,
+            "cameraId": "ep1_sc04_creek_bridge_sc4_jack_confess",
+            "label": "4D CU Jack Spills Truth"
+          },
+          {
+            "id": "ep1_sc04_creek_bridge_cut_55",
+            "frame": 514,
+            "cameraId": "ep1_sc04_creek_bridge_sc4_walt_ghost",
+            "label": "4E CU Walt Hears 1894"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ep1_sc05_token_fracture",
+      "title": "SC05 · Act 4: The 1894 Token & The Fracture",
+      "summary": "Back beside Express No. 9, Walt pulls a soot-stained 1894 Silver Creek assay token from the empty strongbox—and refuses Eli’s plea to wire federal marshals, cracking their bond.",
+      "fps": 24,
+      "duration": 720,
+      "workArea": [
+        0,
+        720
+      ],
+      "audioMood": "epilogue",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "walt",
+            "character": "walt",
+            "name": "Sheriff Walt Harlan",
+            "x": 86.4,
+            "z": -0.6,
+            "heading": 0,
+            "pose": "inspect",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "id": "eli",
+            "character": "eli",
+            "name": "Deputy Eli Mercer",
+            "x": 86.2,
+            "z": 2,
+            "heading": 3.141592653589793,
+            "pose": "listen",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [],
+        "keys": [
+          {
+            "kind": "sound",
+            "id": "ep1_sc05_token_fracture_fx_1",
+            "frame": 34,
+            "sound": "click",
+            "gain": 0.52
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_2",
+            "frame": 38,
+            "actor": "walt",
+            "pose": "badge",
+            "expression": "shock",
+            "left": 0,
+            "right": 0,
+            "head": -0.1
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc05_token_fracture_ln_3",
+            "frame": 48,
+            "actor": "walt",
+            "text": "Jack told the truth. Just this brass coin."
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc05_token_fracture_mv_4",
+            "frame": 154,
+            "actor": "eli",
+            "x": 86.2,
+            "z": 1.1,
+            "heading": 3.141592653589793
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_5",
+            "frame": 168,
+            "actor": "eli",
+            "pose": "point",
+            "expression": "surprise",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc05_token_fracture_ln_6",
+            "frame": 178,
+            "actor": "eli",
+            "text": "Silver Creek ninety-four. Silas Kane lives."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_7",
+            "frame": 298,
+            "actor": "eli",
+            "pose": "talk",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc05_token_fracture_ln_8",
+            "frame": 312,
+            "actor": "eli",
+            "text": "Wire federal marshals right now, Walt."
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc05_token_fracture_fx_9",
+            "frame": 422,
+            "sound": "chime",
+            "gain": 0.42
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_10",
+            "frame": 427,
+            "actor": "walt",
+            "pose": "fold",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc05_token_fracture_ln_11",
+            "frame": 437,
+            "actor": "walt",
+            "text": "No wires. I police Blackwater alone."
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_12",
+            "frame": 538,
+            "actor": "eli",
+            "pose": "hold",
+            "expression": "sad",
+            "left": 0,
+            "right": 0,
+            "head": -0.12
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc05_token_fracture_ln_13",
+            "frame": 557,
+            "actor": "eli",
+            "text": "What did you bury in ninety-four, Sheriff?"
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc05_token_fracture_fx_14",
+            "frame": 662,
+            "sound": "trainWhistle",
+            "gain": 0.28
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc05_token_fracture_ps_15",
+            "frame": 667,
+            "actor": "walt",
+            "pose": "idle",
+            "expression": "sad",
+            "left": 0,
+            "right": 0,
+            "head": -0.15
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            80,
+            2.8,
+            0.8
+          ],
+          "yaw": -1.524,
+          "pitch": 0.215,
+          "dist": 6.56,
+          "target": [
+            86.4,
+            1.4,
+            0.5
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc05_token_fracture_sc5_token",
+            "name": "5A MS The 1894 Assay Token",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.2,
+              1.54,
+              -0.6
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 45,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.22,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc05_token_fracture_tk_16",
+                "frame": 0,
+                "eye": [
+                  83.2,
+                  1.54,
+                  -0.6
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc05_token_fracture_tk_17",
+                "frame": 173,
+                "eye": [
+                  83.8,
+                  1.54,
+                  -0.6
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc05_token_fracture_sc5_eli_plea",
+            "name": "5B MCU Eli Confronts Mentor",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.6,
+              1.56,
+              0.3
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "eli",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 70,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.62,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.05,
+            "transformKeys": [
+              {
+                "id": "ep1_sc05_token_fracture_tk_19",
+                "frame": 173,
+                "eye": [
+                  83.6,
+                  1.56,
+                  0.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc05_token_fracture_tk_20",
+                "frame": 418,
+                "eye": [
+                  83.6,
+                  1.56,
+                  0.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc05_token_fracture_sc5_walt_shut",
+            "name": "5C CU Walt Refuses Wire",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.8,
+              1.58,
+              0.3
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "walt",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.82,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc05_token_fracture_tk_22",
+                "frame": 418,
+                "eye": [
+                  83.8,
+                  1.58,
+                  0.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc05_token_fracture_tk_23",
+                "frame": 547,
+                "eye": [
+                  84.2,
+                  1.58,
+                  0.1
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "walt",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc05_token_fracture_sc5_eli_crack",
+            "name": "5D CU Fracture Pull-Back",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              83.8,
+              1.56,
+              1.8
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "eli",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 83.83,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.1,
+            "transformKeys": [
+              {
+                "id": "ep1_sc05_token_fracture_tk_25",
+                "frame": 547,
+                "eye": [
+                  83.8,
+                  1.56,
+                  1.8
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc05_token_fracture_tk_26",
+                "frame": 720,
+                "eye": [
+                  83,
+                  1.58,
+                  2.3
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "eli",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc05_token_fracture_cut_18",
+            "frame": 0,
+            "cameraId": "ep1_sc05_token_fracture_sc5_token",
+            "label": "5A MS The 1894 Assay Token"
+          },
+          {
+            "id": "ep1_sc05_token_fracture_cut_21",
+            "frame": 173,
+            "cameraId": "ep1_sc05_token_fracture_sc5_eli_plea",
+            "label": "5B MCU Eli Confronts Mentor"
+          },
+          {
+            "id": "ep1_sc05_token_fracture_cut_24",
+            "frame": 418,
+            "cameraId": "ep1_sc05_token_fracture_sc5_walt_shut",
+            "label": "5C CU Walt Refuses Wire"
+          },
+          {
+            "id": "ep1_sc05_token_fracture_cut_27",
+            "frame": 547,
+            "cameraId": "ep1_sc05_token_fracture_sc5_eli_crack",
+            "label": "5D CU Fracture Pull-Back"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ep1_sc06_mine_button",
+      "title": "SC06 · Closing Button: The Ghost of Silver Creek",
+      "summary": "At the northern Silver Creek Old Mine portal, presumed-dead Silas Kane emerges from the dark tunnel clutching the Iron Ledger beside his steel-grey mount.",
+      "fps": 24,
+      "duration": 624,
+      "workArea": [
+        0,
+        624
+      ],
+      "audioMood": "mine",
+      "aiStage": {
+        "actors": [
+          {
+            "id": "silas",
+            "character": "silas",
+            "name": "Silas Kane",
+            "x": 45,
+            "z": -144.6,
+            "heading": 0,
+            "pose": "hold",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          }
+        ],
+        "horses": [
+          {
+            "id": "h_silas",
+            "name": "Ash (Grulla Mount)",
+            "coat": "grulla",
+            "x": 48.2,
+            "z": -140.4,
+            "heading": -0.45
+          }
+        ],
+        "keys": [
+          {
+            "kind": "sound",
+            "id": "ep1_sc06_mine_button_fx_1",
+            "frame": 24,
+            "sound": "tap",
+            "gain": 0.38
+          },
+          {
+            "kind": "move",
+            "id": "ep1_sc06_mine_button_mv_2",
+            "frame": 34,
+            "actor": "silas",
+            "x": 45,
+            "z": -141,
+            "heading": 0
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc06_mine_button_fx_3",
+            "frame": 130,
+            "sound": "click",
+            "gain": 0.5
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc06_mine_button_ps_4",
+            "frame": 149,
+            "actor": "silas",
+            "pose": "hold",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc06_mine_button_ps_5",
+            "frame": 254,
+            "actor": "silas",
+            "pose": "lantern",
+            "expression": "focus",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc06_mine_button_ln_6",
+            "frame": 264,
+            "actor": "silas",
+            "text": "Seven men buried in Shaft Three."
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc06_mine_button_fx_7",
+            "frame": 365,
+            "sound": "horseWhinny",
+            "gain": 0.44
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc06_mine_button_ps_8",
+            "frame": 374,
+            "actor": "silas",
+            "pose": "draw",
+            "expression": "angry",
+            "left": 0,
+            "right": 0,
+            "head": 0
+          },
+          {
+            "kind": "line",
+            "id": "ep1_sc06_mine_button_ln_9",
+            "frame": 384,
+            "actor": "silas",
+            "text": "Time to collect the debt, Blackwater."
+          },
+          {
+            "kind": "sound",
+            "id": "ep1_sc06_mine_button_fx_10",
+            "frame": 485,
+            "sound": "thunder",
+            "gain": 0.88
+          },
+          {
+            "kind": "pose",
+            "id": "ep1_sc06_mine_button_ps_11",
+            "frame": 504,
+            "actor": "silas",
+            "pose": "fold",
+            "expression": "smirk",
+            "left": 0,
+            "right": 0,
+            "head": -0.1
+          }
+        ]
+      },
+      "cinematography": {
+        "aspect": "2.39:1",
+        "passepartout": 0.92,
+        "guides": "thirds",
+        "workCamera": {
+          "eye": [
+            46,
+            2.8,
+            -134
+          ],
+          "yaw": 0.1,
+          "pitch": 0.172,
+          "dist": 8.16,
+          "target": [
+            45.2,
+            1.4,
+            -142
+          ]
+        },
+        "cameras": [
+          {
+            "id": "ep1_sc06_mine_button_sc6_portal",
+            "name": "6A WS Silver Creek Mine Portal",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              48.2,
+              1.85,
+              -134.2
+            ],
+            "aimMode": "point",
+            "target": [
+              45,
+              1.55,
+              -143.5
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 28,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 9.84,
+            "aperture": 2,
+            "motionBlur": 0,
+            "exposure": -0.18,
+            "transformKeys": [
+              {
+                "id": "ep1_sc06_mine_button_tk_12",
+                "frame": 0,
+                "eye": [
+                  48.2,
+                  1.85,
+                  -134.2
+                ],
+                "aimMode": "point",
+                "target": [
+                  45,
+                  1.55,
+                  -143.5
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_tk_13",
+                "frame": 156,
+                "eye": [
+                  47.2,
+                  1.72,
+                  -135.8
+                ],
+                "aimMode": "point",
+                "target": [
+                  45,
+                  1.48,
+                  -142
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc06_mine_button_sc6_ledger",
+            "name": "6B MS Silas Holds The Ledger",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              46.6,
+              1.52,
+              -138
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "silas",
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 50,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 145.66,
+            "aperture": 4,
+            "motionBlur": 0,
+            "exposure": -0.12,
+            "transformKeys": [
+              {
+                "id": "ep1_sc06_mine_button_tk_15",
+                "frame": 156,
+                "eye": [
+                  46.6,
+                  1.52,
+                  -138
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "silas",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_tk_16",
+                "frame": 269,
+                "eye": [
+                  46.6,
+                  1.52,
+                  -138
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "silas",
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc06_mine_button_sc6_vow",
+            "name": "6C CU Silas Closing Vow",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              45.8,
+              1.58,
+              -138.4
+            ],
+            "aimMode": "lookActor",
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": "silas",
+            "actorBone": "head",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 85,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 145.79,
+            "aperture": 8,
+            "motionBlur": 0,
+            "exposure": -0.08,
+            "transformKeys": [
+              {
+                "id": "ep1_sc06_mine_button_tk_18",
+                "frame": 269,
+                "eye": [
+                  45.8,
+                  1.58,
+                  -138.4
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "silas",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "cubicInOut",
+                  "bezier": [
+                    0.65,
+                    0,
+                    0.35,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_tk_19",
+                "frame": 485,
+                "eye": [
+                  45.4,
+                  1.58,
+                  -139
+                ],
+                "aimMode": "lookActor",
+                "target": [
+                  0,
+                  0,
+                  0
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": "silas",
+                "actorBone": "head",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "ep1_sc06_mine_button_sc6_silhouette",
+            "name": "6D WS Gothic Thunder Pull-Back",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              42,
+              1.75,
+              -135
+            ],
+            "aimMode": "point",
+            "target": [
+              46.2,
+              1.45,
+              -141.5
+            ],
+            "followOffset": [
+              0,
+              2.2,
+              5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.22,
+            "focal": 32,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 7.74,
+            "aperture": 2,
+            "motionBlur": 0,
+            "exposure": -0.15,
+            "transformKeys": [
+              {
+                "id": "ep1_sc06_mine_button_tk_21",
+                "frame": 485,
+                "eye": [
+                  42,
+                  1.75,
+                  -135
+                ],
+                "aimMode": "point",
+                "target": [
+                  46.2,
+                  1.45,
+                  -141.5
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "sineInOut",
+                  "bezier": [
+                    0.37,
+                    0,
+                    0.63,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_tk_22",
+                "frame": 624,
+                "eye": [
+                  40.8,
+                  1.95,
+                  -133.5
+                ],
+                "aimMode": "point",
+                "target": [
+                  46,
+                  1.55,
+                  -141.8
+                ],
+                "followOffset": [
+                  0,
+                  2.2,
+                  5
+                ],
+                "followLocal": false,
+                "actorId": null,
+                "actorBone": "chest",
+                "aimYawOffset": 0,
+                "aimPitchOffset": 0,
+                "smoothness": 0.22,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [
+              {
+                "id": "ep1_sc06_mine_button_sk_23",
+                "frame": 485,
+                "shake": 0,
+                "shakeFreq": 3,
+                "curve": {
+                  "preset": "linear",
+                  "bezier": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_sk_24",
+                "frame": 485,
+                "shake": 0,
+                "shakeFreq": 12,
+                "curve": {
+                  "preset": "expoOut",
+                  "bezier": [
+                    0.16,
+                    1,
+                    0.3,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_sk_25",
+                "frame": 485,
+                "shake": 0.18,
+                "shakeFreq": 12,
+                "curve": {
+                  "preset": "cubicOut",
+                  "bezier": [
+                    0.33,
+                    1,
+                    0.68,
+                    1
+                  ]
+                }
+              },
+              {
+                "id": "ep1_sc06_mine_button_sk_26",
+                "frame": 503,
+                "shake": 0,
+                "shakeFreq": 4,
+                "curve": {
+                  "preset": "hold",
+                  "bezier": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "ep1_sc06_mine_button_cut_14",
+            "frame": 0,
+            "cameraId": "ep1_sc06_mine_button_sc6_portal",
+            "label": "6A WS Silver Creek Mine Portal"
+          },
+          {
+            "id": "ep1_sc06_mine_button_cut_17",
+            "frame": 156,
+            "cameraId": "ep1_sc06_mine_button_sc6_ledger",
+            "label": "6B MS Silas Holds The Ledger"
+          },
+          {
+            "id": "ep1_sc06_mine_button_cut_20",
+            "frame": 269,
+            "cameraId": "ep1_sc06_mine_button_sc6_vow",
+            "label": "6C CU Silas Closing Vow"
+          },
+          {
+            "id": "ep1_sc06_mine_button_cut_27",
+            "frame": 485,
+            "cameraId": "ep1_sc06_mine_button_sc6_silhouette",
+            "label": "6D WS Gothic Thunder Pull-Back"
+          }
+        ]
+      }
+    }
+  ]
+}

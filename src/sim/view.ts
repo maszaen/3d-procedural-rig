@@ -104,6 +104,35 @@ export class StickmanView {
   yokeRods: THREE.Mesh[][] = [[], []];
   yokeBalls: THREE.Mesh[][] = [[], []];
   hands: THREE.Mesh[] = [];
+  /** Revolver di tangan kanan (muncul saat penunggang membidik). */
+  gunVisible = false;
+  readonly gun: THREE.Group = (() => {
+    const g = new THREE.Group();
+    // Revolver single-action: laras panjang, silinder beralur, rangka, pelatuk + pelindung, gagang kayu melengkung.
+    // Sumbu +Z = arah laras, +Y = atas; titik asal = genggaman (telapak tangan).
+    const metal = new THREE.MeshStandardMaterial({ color: 0x3a3b40, metalness: 0.85, roughness: 0.3 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1d1d21, metalness: 0.6, roughness: 0.45 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.75 });
+    const add = (m: THREE.Mesh, x: number, y: number, z: number, rx = 0) => {
+      m.position.set(x, y, z);
+      m.rotation.x = rx;
+      g.add(m);
+      return m;
+    };
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.16, 12), metal), 0, 0.052, 0.13, Math.PI / 2); // laras
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 8), dark), 0, 0.036, 0.125, Math.PI / 2); // batang ejector
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.009, 0.006), dark), 0, 0.064, 0.205); // pejera depan
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.045, 6), metal), 0, 0.045, 0.03, Math.PI / 2); // silinder
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.07), dark), 0, 0.042, 0.0); // rangka
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.02, 0.012), dark), 0, 0.07, -0.03, -0.5); // hammer
+    add(new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0025, 6, 12, Math.PI), dark), 0, 0.016, 0.01, 0).rotation.set(0, Math.PI / 2, Math.PI); // pelindung pelatuk
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.016, 0.004), dark), 0, 0.016, 0.006); // pelatuk
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.032), wood), 0, -0.006, -0.032, 0.32); // gagang
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 10), wood), 0, -0.04, -0.044, 0).rotation.z = Math.PI / 2; // ujung gagang
+    g.visible = false;
+    return g;
+  })();
+  private gunDir = new THREE.Vector3();
   handOutlines: THREE.Mesh[] = [];
 
   private a = new THREE.Vector3();
@@ -326,7 +355,11 @@ export class StickmanView {
    * tanpa memutasi state simulasi `loco` / `rig` sedikit pun → 100% bebas judder di layar 60Hz/75Hz/144Hz/165Hz!
    */
   applyWorldPose(wp: WorldPose, rig: Rig, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
-    this.group.position.set(0, 0, 0);
+    // Pose dunia ditulis dalam koordinat dunia ke anak-anak grup. Bila grup diskala (tinggi badan per karakter, mis. 1.04),
+    // pusat skala harus di pelvis — bukan titik asal dunia — agar tubuh tidak bergeser sejauh (skala−1)×jarak ke origin
+    // (bug penunggang terlepas beberapa meter dari pelana / ragdoll melayang jauh dari titik jatuh).
+    const s = this.group.scale.x;
+    this.group.position.set(wp.pelvis.x * (1 - s), wp.pelvis.y * (1 - s), wp.pelvis.z * (1 - s));
     this.group.rotation.y = 0;
 
     const R = DIM.limbR;
@@ -388,6 +421,18 @@ export class StickmanView {
       this.elbows[i].position.copy(wp.elbow[i]);
       this.hands[i].position.copy(wp.hand[i]);
       this.handOutlines[i].position.copy(wp.hand[i]);
+    }
+    this.gun.visible = this.gunVisible;
+    if (this.gunVisible) {
+      if (this.gun.parent !== this.group) this.group.add(this.gun);
+      this.gun.position.copy(wp.hand[1]);
+      // Laras searah lengan bawah (lengan lurus saat membidik); gagang tegak ke bawah (tanpa roll miring).
+      this.gunDir.subVectors(wp.hand[1], wp.elbow[1]).normalize();
+      const gx = new THREE.Vector3(0, 1, 0).cross(this.gunDir);
+      if (gx.lengthSq() < 1e-6) gx.set(1, 0, 0);
+      gx.normalize();
+      const gy = new THREE.Vector3().crossVectors(this.gunDir, gx).normalize();
+      this.gun.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(gx, gy, this.gunDir));
     }
   }
 }

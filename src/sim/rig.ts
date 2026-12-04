@@ -240,7 +240,7 @@ export class Rig {
     const supDiff = clamp(L.legs[0].support - L.legs[1].support, -1, 1);
     const hipRoll = lerp(0.034, 0.042, runB) * supDiff * fwdGate;
     const preRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22) + hipRoll - 1.5 * L.extSway;
-    const prePitch = L.leanF + L.climbLean.value;
+    const prePitch = L.leanF + L.climbLean.value + L.crouchLean;
     this.te.set(prePitch, this.twistS.value, -preRoll, 'YXZ');
     this.tq.setFromEuler(this.te);
 
@@ -414,7 +414,7 @@ export class Rig {
     const chestIntentLead = clamp(L.intentLeadS.value * 0.14, -0.17, 0.17);
     const turnTwistLead = clamp(L.turnRateS.value * 0.026 + chestIntentLead, -0.2, 0.2) * fwdGate;
     let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.3, 0.3);
-    let tPitch = L.leanF + L.climbLean.value + gaitNod - 0.35 * kick;
+    let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick;
     const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
     const tRoll = turnRoll + hipRoll - 1.5 * L.extSway;
 

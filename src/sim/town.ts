@@ -12,6 +12,10 @@
  */
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
+import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
+import { buildDesert, DESERT, PONDS } from './desert';
+import { buildBelleRive, BELLE } from './belleRive';
+import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
 import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, rowboat, steamboat, tree } from './props';
 import {
   Inner,
@@ -350,7 +354,9 @@ export function buildTown(kit: Kit) {
     if (reserved.some((r) => inRect(x, z, r, 1.5))) continue;
     if (Math.abs(x) < 7 && z > CHURCH_Z - 14) continue;
     if (kit.terrain.collideCircle(x, z, 2.2).hit) continue;
-    tree(kit, x, z, s, pine, rnd());
+    // Area Redrock: pohon dilewati tanpa mengubah urutan acak pohon lain (rnd tetap dikonsumsi).
+    const tr = rnd();
+    if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 2.2))) tree(kit, x, z, s, pine, tr);
     placed++;
   }
   // semak kecil di sela-sela
@@ -359,7 +365,9 @@ export function buildTown(kit: Kit) {
     const z = -190 + rnd() * 214;
     if (z > WATER_Z - 3 || ROADS.some((r) => inRect(x, z, r, 1.2)) || reserved.some((r) => inRect(x, z, r, 0.3))) continue;
     if (kit.terrain.collideCircle(x, z, 1.0).hit) continue;
-    kit.blob('leaf', x, kit.groundAt(x, z) + 0.35, z, 0.55 + rnd() * 0.35, 0.7, 0);
+    const gy = kit.groundAt(x, z);
+    const br = 0.55 + rnd() * 0.35;
+    if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 1.2))) kit.blob('leaf', x, gy + 0.35, z, br, 0.7, 0);
   }
 
   /* ═════════ PEGUNUNGAN JAUH (visual saja) ═════════ */
@@ -369,8 +377,20 @@ export function buildTown(kit: Kit) {
     const dist = 330 + rm() * 80;
     const r = 60 + rm() * 40;
     const h = 60 + rm() * 60;
-    kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist, -1, Math.cos(ang) * dist, r, h, 7, rm() * 3);
+    const ry = rm() * 3;
+    // gunung di sektor timur kini berada di dalam Gurun Luas → tidak digambar (urutan acak tetap sama)
+    if (Math.sin(ang) * dist > 180) continue;
+    kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist, -1, Math.cos(ang) * dist, r, h, 7, ry);
   }
+
+  /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
+  buildFrontier(kit, (k, w, d, wall, roof, ridge, seed, interiorId) =>
+    house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined)
+  );
+  /* ═════════ GURUN LUAS (bergelombang, oasis) & KOTA PELABUHAN PORT BELLE RIVE ═════════ */
+  buildDesert(kit);
+  buildBayou(kit);
+  buildBelleRive(kit, (k, w, d, wall, roof, ridge, seed) => house(k, w, d, wall, roof, ridge, seed));
 
 }
 
@@ -820,6 +840,31 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (z >= PROM_Z0 && z <= WATER_Z && Math.abs(x) <= 46) return 'Promenade Danau';
   if (inR(STATION_X - 1, -27, TRACK_X + 8, 14)) return groundY > 0.3 ? 'Peron Stasiun' : 'Stasiun Kereta';
   if (x > TRACK_X - 3 && x < TRACK_X + 8) return 'Rel Kereta';
+  if (x >= BELLE.x0 - 6 && x <= BELLE.riverX + 1 && z >= BELLE.z0 - 4 && z <= BELLE.z1 + 4) {
+    if (x > BELLE.x1) return 'Dermaga Port Belle Rive';
+    if (x >= 965 && x <= 1010 && z >= -145 && z <= -100) return 'Katedral Port Belle Rive';
+    if (x >= 965 && x <= 1010 && z >= -90 && z <= -45) return 'Alun-alun Katedral';
+    if (Math.abs(z - BELLE.blvdZ) <= 8) return 'Boulevard Port Belle Rive';
+    return 'Port Belle Rive';
+  }
+  if (bayouMask(x, z) > 0.5) {
+    if (Math.hypot(x - CAMP_HILL.x, z - CAMP_HILL.z) < 22) return 'Kamp Bukit';
+    if (Math.hypot(x - CAMP_VALLEY.x, z - CAMP_VALLEY.z) < 30) return 'Kamp Lembah';
+    return 'Rawa Bayou';
+  }
+  if (x > DESERT.flatX && x < BELLE.riverX && z > DESERT.z0 && z < DESERT.z1) {
+    for (const p of PONDS) if (Math.hypot(x - p.x, z - p.z) < p.r * 2) return 'Oasis';
+    if (Math.abs(z - DESERT.roadZ) <= 3) return 'Jalan Gurun';
+    return 'Gurun Luas';
+  }
+  {
+    const K = REDROCK;
+    if (groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Jembatan Besar Redrock';
+    if (inR(K.riverX0 - 3, K.riverZ0, K.riverX1 + 3, K.riverZ1)) return 'Tepi Sungai Redrock';
+    if (inR(K.fortX0, K.fortZ0, K.fortX1, K.fortZ1)) return groundY > 0.3 ? 'Pos Benteng Redrock' : 'Benteng Redrock';
+    if (x > K.riverX1 + 3) return Math.abs(x - K.canyonX) < 14 && z > K.fortZ1 && z < 16 ? 'Ngarai Redrock' : 'Gurun Redrock';
+    if (x > K.roadX0 && Math.abs(z - K.roadZ) <= K.roadHalf + 0.5) return 'Jalan Redrock';
+  }
   if (inR(RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1)) return 'Peternakan';
   if (inR(CREEK.x0 - 3, -250, CREEK.x1 + 3, 30)) return groundY > 0.2 ? 'Jembatan Sungai' : 'Tepi Sungai';
   if (inR(PARK.x0, PARK.z0, PARK.x1, PARK.z1)) return groundY > 0.3 ? 'Gazebo Taman' : 'Taman Kota';

@@ -69,7 +69,12 @@ export type MatKey =
   | 'gravel'
   | 'rail'
   | 'plaza'
-  | 'water';
+  | 'water'
+  /* perluasan Redrock */
+  | 'redRock'
+  | 'redRockDark'
+  | 'sand'
+  | 'cactus';
 
 const ONE = new THREE.Vector3(1, 1, 1);
 

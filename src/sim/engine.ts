@@ -21,6 +21,7 @@ import {
   createWorldFromSpec,
   describeZone,
   MAP_INFO,
+  navBoundsForSpec,
   MapId,
   SceneTheme,
   World,
@@ -197,6 +198,9 @@ export class Engine {
       pipCamera: THREE.Camera | null;
       dofFocus: number;
       dofAperture: number;
+      /** f-stop & focal lensa fisik (opsional) → DOF fisik. */
+      dofFstop?: number;
+      dofFocal?: number;
       motionBlur: number;
       exposure: number;
       hideHelpersForShot?: (hidden: boolean) => void;
@@ -565,7 +569,7 @@ export class Engine {
     }
     this.terrain = buildSpecTerrain(spec);
     this.loco.terrain = this.terrain;
-    this.loco.nav = new NavSystem(this.terrain, spec.navBounds, NAV_R);
+    this.loco.nav = new NavSystem(this.terrain, navBoundsForSpec(spec), NAV_R);
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = createWorldFromSpec(this.scene, this.terrain, spec);
@@ -1099,9 +1103,38 @@ export class Engine {
   }
 
   /* ───────── layout: aspect ratio + letterbox ───────── */
+  /** Render film: ukuran output piksel tetap (mis. 1920×1080). null = ikuti ukuran viewport. */
+  renderOverride: { w: number; h: number } | null = null;
+  /** Render film: dt tetap per frame (1/24) agar post-processing deterministik. */
+  fixedRenderDt: number | null = null;
+  /** Dipanggil tepat setelah frame studio selesai digambar (untuk menangkap canvas saat render film). */
+  onAfterRender: ((canvas: HTMLCanvasElement) => void) | null = null;
+
+  setRenderOverride(size: { w: number; h: number } | null) {
+    this.renderOverride = size;
+    this.layout();
+  }
+
   layout() {
     const cw = this.container.clientWidth || window.innerWidth;
     const ch = this.container.clientHeight || window.innerHeight;
+    const el = this.renderer.domElement;
+    if (this.renderOverride) {
+      const { w, h } = this.renderOverride;
+      this.frame = { w, h };
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(w, h, false);
+      const fit = Math.min(cw / w, ch / h);
+      const dw = Math.round(w * fit);
+      const dh = Math.round(h * fit);
+      el.style.width = `${dw}px`;
+      el.style.height = `${dh}px`;
+      el.style.left = `${Math.round((cw - dw) / 2)}px`;
+      el.style.top = `${Math.round((ch - dh) / 2)}px`;
+      this.post.setSize(w, h, 1);
+      this.cam.aspect = w / h;
+      return;
+    }
     const ar = ASPECTS[this.settings.aspect];
     let w = cw;
     let h = ch;
@@ -1113,7 +1146,6 @@ export class Engine {
     const pr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
-    const el = this.renderer.domElement;
     el.style.width = `${w}px`;
     el.style.height = `${h}px`;
     el.style.left = `${Math.round((cw - w) / 2)}px`;
@@ -1806,7 +1838,7 @@ export class Engine {
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
     const rawDt = (now - this.last) / 1000;
-    const dt = Math.min(Math.max(rawDt, 0.0005), 0.1);
+    const dt = this.fixedRenderDt ?? Math.min(Math.max(rawDt, 0.0005), 0.1);
     this.last = now;
     this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(rawDt, 0.001)) * 0.08;
 
@@ -2098,7 +2130,14 @@ export class Engine {
         this.lastPostCamera = studioRender.mainCamera;
       }
       this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure);
-      this.post.setDof(studioRender.dofFocus, studioRender.dofAperture);
+      const cv = this.renderer.domElement;
+      this.post.setDof(
+        studioRender.dofFocus,
+        studioRender.dofAperture,
+        studioRender.dofFstop && studioRender.dofFocal
+          ? { fstop: studioRender.dofFstop, focalMm: studioRender.dofFocal, aspect: cv.width / Math.max(1, cv.height) }
+          : undefined
+      );
       this.post.setMotion(studioRender.motionBlur);
       this.post.render(dt);
 
@@ -2135,6 +2174,7 @@ export class Engine {
         sun.target.position.set(anchorX, anchorY, anchorZ);
         sun.target.updateMatrixWorld();
       }
+      this.onAfterRender?.(this.renderer.domElement);
       return;
     }
 

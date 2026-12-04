@@ -260,6 +260,12 @@ export class HorseMountController {
   private spurSnapTimer = 0;
   private mountedTime = 0;
   private calmMountedTimer = 0;
+  /** Target membidik ke belakang-kanan dari pelana (0..1), diset oleh sutradara (pose 'aim'). */
+  aimTarget = 0;
+  /** true = membidik ke depan (pengejar), false = ke belakang-kanan dari pelana. */
+  aimForward = false;
+  /** Nilai halus membidik (0..1). */
+  aimS = 0;
   private smoothLeanRad = 5 * DEG2RAD;
   private smoothRollRad = 0;
   private smoothTwistRad = 0;
@@ -1638,6 +1644,7 @@ export class HorseMountController {
     this.riderBounceY = clamp(this.riderBounceY + this.riderBounceVel * dt, -0.042, 0.052);
 
     this.mountedTime += dt;
+    this.aimS += (this.aimTarget - this.aimS) * Math.min(1, 7 * dt);
     if (this.spurSnapTimer > 0) {
       this.spurSnapTimer = Math.max(0, this.spurSnapTimer - dt);
     }
@@ -1794,7 +1801,7 @@ export class HorseMountController {
         : this.rearFeedback.rearDismounting
           ? this.rearFeedback.rearDismountSide * 0.45
           : 0;
-    const headYawWorld = wrapAngle(hYaw + lookDiff * 0.60 * (1 - helpB) + turnLook - patEnv * 0.12 + buddyLookOffset);
+    const headYawWorld = wrapAngle(hYaw + (lookDiff * 0.60 * (1 - helpB) + turnLook - patEnv * 0.12 + buddyLookOffset) * (1 - this.aimS) - (this.aimForward ? 0.18 : 2.25) * this.aimS);
     this.setBodyWorldQuat(headYawWorld, headPitchWorld, clamp(-horseLoco.turnRate * 0.06, -0.10, 0.10), out.headQ);
     rebuildDerivedJoints(out);
 
@@ -1886,6 +1893,22 @@ export class HorseMountController {
         .addScaledVector(this.tmpSide, -(0.065 + reinSnapWide + info.reinPull * 0.025))
         .addScaledVector(this.tmpFwd, crestReleaseFwd + reinSnapFwd + gallopHandFollowFwd - info.reinPull * 0.12 - turnPullR)
         .setY(this.anchors.reinsGrip.y + 0.032 + reinSnapUp + gallopHandFollowUp + crestReleaseFwd * 0.25 + info.reinPull * 0.03);
+    }
+
+    // Membidik ke belakang-kanan dari pelana: tangan kanan lepas kendali, lengan lurus ke arah pengejar
+    if (this.aimS > 0.01) {
+      // Lengan lurus penuh (bahu → tangan ≈ 97% jangkauan) searah garis bidik
+      const reach = (DIM.upperArm + DIM.foreArm) * 0.965;
+      const fw = this.aimForward ? 0.94 : -0.83;
+      const sd = this.aimForward ? -0.22 : -0.5;
+      const up = this.aimForward ? 0.08 : 0.1;
+      const n = Math.hypot(fw, sd, up);
+      this.tmpProbeA
+        .copy(out.shoulder[1])
+        .addScaledVector(this.tmpSide, (sd / n) * reach)
+        .addScaledVector(this.tmpFwd, (fw / n) * reach);
+      this.tmpProbeA.y = out.shoulder[1].y + (up / n) * reach;
+      this.tmpHandR.lerp(this.tmpProbeA, this.aimS);
     }
 
     // Siku menghadap alami ke BAWAH-BELAKANG (`-Y`) — rapat rileks di samping rusuk koboi!
