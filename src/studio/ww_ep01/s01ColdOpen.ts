@@ -137,7 +137,8 @@ export function buildS01(): RigmoProject {
   cast(b, 'guard', { x: 214.1, z: -74.2, y: 5.8, heading: 0, pose: 'fold', expression: 'neutral' });
   // geng mengobrol di belakang kuda yang ditambat (saling berhadapan, membelakangi pagar selatan)
   for (const m of GANG) cast(b, m.id, { x: m.x, z: m.z, heading: m.heading, pose: 'idle', expression: 'smile' });
-  cast(b, 'toby', { x: 30.0, z: 10.5, heading: 180, pose: 'idle', expression: 'neutral' });
+  // Toby: bocah kandang, sedang bekerja di halaman belakang istal (lorong belakang Main Street)
+  cast(b, 'toby', { x: 45.4, z: 18.9, heading: 180, pose: 'inspect', expression: 'neutral' });
   horse(b, 'noraH', { x: 219.8, z: -65.6, heading: 0 });
   // kuda ditambat menghadap tiang tambat di depan pagar halaman
   horse(b, 'jackH', { x: 214.6, z: -91.4, heading: 180 });
@@ -242,11 +243,17 @@ export function buildS01(): RigmoProject {
   b.horseDo('noraH', TS - 0.9, 'slidingStop', -1);
   b.dismount('nora', 'noraH', TS + 0.1, 'front_slide');
   // Toby menunggu di celah sempit antar bangunan (tertutup dari jembatan & jalan belakang), lalu memanggil Nora
-  b.act('toby', 0, 'idle', 'neutral', 0);
-  b.move('toby', TS - 1.6, 30.0, 10.5, 180);
-  b.act('toby', TS - 1.5, 'shockBack', 'surprise', 0);
-  b.move('toby', TS - 0.2, 30.0, 16.6, 180);
-  b.act('toby', TS + 0.2, 'wave', 'fear', 0);
+  // Toby mendengar tembakan dari jembatan → berbalik ke timur, cemas; melihat Nora datang → melambai, lari mendahului ke celah
+  b.act('toby', 0, 'inspect', 'neutral', 0);
+  b.act('toby', T(D_BRIDGE) + 0.25, 'shockBack', 'surprise', 0);
+  b.move('toby', T(D_BRIDGE) + 1.0, 45.6, 19.2, 90);
+  b.act('toby', T(D_BRIDGE) + 1.2, 'listen', 'fear', 0);
+  b.act('toby', TS - 5.0, 'wave', 'surprise', 0);
+  b.move('toby', TS - 4.2, 45.6, 19.2, 90); // jangkar
+  b.act('toby', TS - 4.1, 'hold', 'fear', 0);
+  b.move('toby', TS - 1.1, 30.7, 17.9, 90);
+  b.act('toby', TS - 1.0, 'wave', 'fear', 0);
+  b.move('toby', TS + 1.3, 30.7, 17.9, 90); // jangkar di mulut celah
   // Nora turun, menepuk kudanya agar lari terus ke barat (umpan), lalu segera menyusup ke celah
   b.ride('noraH', TS + 2.7, -6.0, 19.6, GALLOP, true);
   b.move('nora', TS + 1.15, 33.0, 19.6, -110); // jangkar setelah turun
@@ -260,9 +267,9 @@ export function buildS01(): RigmoProject {
   b.act('toby', TS + 2.6, 'sneak', 'fear', 25);
   const tTobyEnd = b.say('toby', TS + 3.9, 's01_08');
   T_TOBY_END = tTobyEnd;
-  b.say('nora', tTobyEnd + 0.1, 's01_09');
-  b.act('nora', tTobyEnd + 1.0, 'sneak', 'tense', 10);
-  b.act('nora', tTobyEnd - 0.4, 'sneak', 'tense', -35); // menoleh ke Toby saat menjawab
+  // Nora memotong Toby dengan isyarat diam (tanpa kata)
+  b.act('nora', tTobyEnd + 1.4, 'sneak', 'tense', 10);
+  b.act('nora', tTobyEnd - 0.25, 'whisper', 'serious', -35); // menoleh ke Toby: isyarat diam
 
   /* ───────── kamera ───────── */
   // A · establishing statis dari pojok kanan-bawah, di atas pagar (durasi panjang) — tajam
@@ -380,62 +387,69 @@ export function buildS01(): RigmoProject {
     ],
   });
   // L · third-person — menuju jembatan
-  b.shot(33.4, {
+  b.shot(T_ALARM + 17.2, {
     label: 'Third-person — menuju jembatan',
     focal: 24,
     aperture: 11,
     shake: 0.18,
     shakeFreq: 8.5,
-    keys: [{ at: 33.4, mode: 'follow', actor: 'nora', offset: [4.8, 1.4, 1.0], smooth: 0.35 }],
+    keys: [{ at: T_ALARM + 17.2, mode: 'follow', actor: 'nora', offset: [4.8, 1.4, 1.0], smooth: 0.35 }],
   });
   // M · F1 — kamera di tengah jembatan, mengunci Nora, zoom otomatis menurut jarak
-  b.shot(36.4, {
+  b.shot(T_ALARM + 20.2, {
     label: 'Jembatan — kamera F1',
     focal: 60,
     aperture: 16,
     autoZoom: { frameHeight: 4.2, min: 16, max: 220 },
-    jolts: [[36.6, 0.15, 12], [37.1, 0.15, 12]],
-    keys: [{ at: 36.4, mode: 'look', actor: 'nora', eye: [156.0, 4.6, 24.9], smooth: 0.15 }],
+    jolts: [[T_ALARM + 20.4, 0.15, 12], [T_ALARM + 20.9, 0.15, 12]],
+    keys: [{ at: T_ALARM + 20.2, mode: 'look', actor: 'nora', eye: [156.0, 4.6, 24.9], smooth: 0.15 }],
   });
   // N · pengejar di jembatan — tracking samping rendah, sejajar derap
-  b.shot(42.9, {
+  b.shot(T_ALARM + 26.7, {
     label: 'Pengejar di jembatan — tracking samping',
     focal: 32,
     aperture: 8,
     shake: 0.18,
     shakeFreq: 8.5,
-    keys: [{ at: 42.9, mode: 'follow', actor: 'jack', offset: [1.2, 0.9, -4.6], bone: 'chest', smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 26.7, mode: 'follow', actor: 'jack', offset: [1.2, 0.9, -4.6], bone: 'chest', smooth: 0.3 }],
   });
   // O · crane tinggi dari tepi sungai — jembatan & dua pengejar utuh, tajam
-  b.shot(44.7, {
+  b.shot(T_ALARM + 28.5, {
     label: 'Crane tinggi — jembatan',
     focal: 60,
     aperture: 16,
-    keys: [{ at: 44.7, mode: 'look', actor: 'jack', eye: [142.0, 15.0, 50.0], smooth: 0.25 }],
+    keys: [{ at: T_ALARM + 28.5, mode: 'look', actor: 'jack', eye: [142.0, 15.0, 50.0], smooth: 0.25 }],
+  });
+  // O2 · insert: Toby di belakang istal mendengar tembakan, menatap ke arah jembatan
+  b.shot(T_ALARM + 29.8, {
+    label: 'Toby di belakang istal',
+    focal: 40,
+    aperture: 5.6,
+    keys: [{ at: T_ALARM + 29.8, mode: 'look', actor: 'toby', eye: [48.8, 1.5, 21.0], bone: 'head', smooth: 0.2 }],
   });
   // P · ultrawide depan — menuju kota
-  b.shot(47.4, {
+  b.shot(T_ALARM + 31.2, {
     label: 'Ultrawide depan — menuju kota',
     focal: 18,
     aperture: 11,
     shake: 0.25,
     shakeFreq: 8.5,
-    keys: [{ at: 47.4, mode: 'follow', actor: 'nora', offset: [-5.0, 0.5, 0.6], smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 31.2, mode: 'follow', actor: 'nora', offset: [-5.0, 0.5, 0.6], smooth: 0.3 }],
   });
   // Q · masuk gang belakang kandang — wide tajam, rem penuh
-  b.shot(50.6, {
+  b.shot(T_ALARM + 34.4, {
     label: 'Rem penuh di gang belakang kandang',
     focal: 28,
     aperture: 16,
-    keys: [{ at: 50.6, mode: 'look', actor: 'nora', eye: [24.5, 1.8, 23.5], smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 34.4, mode: 'look', actor: 'nora', eye: [24.5, 1.8, 23.5], smooth: 0.3 }],
   });
   // R · ultrawide rendah di sisi utara lorong: kuda Nora melesat, rem keras sambil drift menghadap celah, Nora turun
-  b.shot(53.6, {
+  b.shot(T_ALARM + 37.4, {
     label: 'Drift & turun — ultrawide rendah',
     focal: 20,
     aperture: 8,
-    jolts: [[54.1, 0.25, 12]],
-    keys: [{ at: 53.6, mode: 'look', actor: 'nora', eye: [35.5, 0.7, 23.2], smooth: 0.2 }],
+    jolts: [[T_ALARM + 37.9, 0.25, 12]],
+    keys: [{ at: T_ALARM + 37.4, mode: 'look', actor: 'nora', eye: [35.5, 0.7, 23.2], smooth: 0.2 }],
   });
   // S1 · Toby di mulut celah memanggil — dari lorong, wajah Toby, Nora masuk bingkai
   b.shot(TS_SCR + 1.2, {
@@ -480,23 +494,23 @@ export function buildS01(): RigmoProject {
     keys: [{ at: T_TOBY_END + 3.8, mode: 'point', eye: [30.25, 1.25, 14.7], target: [30.4, 1.0, 1.0] }],
   });
   // U · Jack melintas di Main Street — wide tajam
-  b.shot(68.0, {
+  b.shot(T_ALARM + 51.8, {
     label: 'Statis Main Street — pengejar melintas & menjauh',
     focal: 28,
     aperture: 16,
-    keys: [{ at: 68.0, mode: 'point', eye: [20.5, 1.5, -4.0], target: [33.0, 1.7, 1.0] }],
+    keys: [{ at: T_ALARM + 51.8, mode: 'point', eye: [20.5, 1.5, -4.0], target: [33.0, 1.7, 1.0] }],
   });
   // V · close-up penutup, lalu hitam
-  b.shot(72.0, {
+  b.shot(T_ALARM + 55.8, {
     label: 'Close-up Nora — hitam',
     focal: 55,
     aperture: 2.8,
     exposureKeys: [
-      [74.0, 0],
-      [75.4, -9],
+      [T_ALARM + 57.8, 0],
+      [T_ALARM + 59.2, -9],
     ],
-    keys: [{ at: 72.0, mode: 'look', actor: 'nora', eye: [29.9, 1.0, 12.1], bone: 'chest', smooth: 0.25 }],
+    keys: [{ at: T_ALARM + 55.8, mode: 'look', actor: 'nora', eye: [29.9, 1.0, 12.1], bone: 'chest', smooth: 0.25 }],
   });
 
-  return b.build(75.6, { aspect: '2.39:1', mood: 'chase', summary: 'Cold open: Nora menyelinap keluar dari Benteng Redrock membawa tas, dikejar geng Kane sampai ke kota.' });
+  return b.build(T_ALARM + 59.4, { aspect: '2.39:1', mood: 'chase', summary: 'Cold open: Nora menyelinap keluar dari Benteng Redrock membawa tas, dikejar geng Kane sampai ke kota.' });
 }

@@ -80,7 +80,7 @@ function applyRigActing(
   const p = slot.curActing;
   const blend = 0.28;
   // Pose `sneak` = jongkok mengendap prosedural (panggul turun + dada condong); pose lain berdiri kembali.
-  l.crouchTarget = p.pose === 'sneak' ? 1 : 0;
+  l.crouchTarget = p.pose === 'sneak' || (p.pose === 'whisper' && l.crouchS > 0.5) ? 1 : 0; // isyarat diam sambil tetap merunduk
 
   if (exprChanged) {
     r.face.setExpression(p.expression, 1, atSec);
