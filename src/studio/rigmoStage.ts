@@ -100,6 +100,7 @@ function applyRigActing(
 
   // Cek apakah aktor ini sedang berbicara pada frame ini (untuk ritme gestur bicara hidup!)
   const isSpeakingNow = slot.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text));
+  r.face.mumble = p.pose === 'talk' && !isSpeakingNow ? 1 : 0;
   const phaseSeed = slot.id.charCodeAt(0) * 1.37 + (slot.id.charCodeAt(1) || 0) * 0.73;
   const breath = Math.sin(atSec * 1.9 + phaseSeed);
   const talkWaveA = Math.sin(atSec * 6.4 + phaseSeed);
@@ -1217,7 +1218,7 @@ export class RigmoStage {
           h.loco.triggerSpaceAction();
         } else if (ha.action === 'slidingStop') {
           h.activeDirectMove = null;
-          h.loco.triggerSlidingStop();
+          h.loco.triggerSlidingStop(ha.normalX ?? 0);
         } else if (ha.action === 'ragdoll') {
           h.activeDirectMove = null;
           h.loco.triggerRagdoll(ha.normalX ?? 0, ha.normalZ ?? 0);

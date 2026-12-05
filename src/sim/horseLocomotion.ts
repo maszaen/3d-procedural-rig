@@ -367,6 +367,13 @@ export class HorseLocomotion {
   private uTurnSign: 1 | -1 = 1;
   /** Western Sliding Stop saat klik/tahan `Ctrl` pada kecepatan tinggi (>= 4.2 m/s) -> kuku belakang menyeret tanah + kepulan debu! */
   private slidingStopActive = false;
+  /** Drift saat sliding stop: arah luncur terkunci, badan berputar (±1 = kiri/kanan, 0 = lurus). */
+  private driftSign = 0;
+  private driftDirX = 0;
+  private driftDirZ = 0;
+  private driftSpeed = 0;
+  private driftYaw = 0;
+  private driftHeading0 = 0;
   private autoBrakeForDismount = false;
   private slideBrakeIntensityS = 0;
   private normalBrakeIntensityS = 0;
@@ -585,12 +592,20 @@ export class HorseLocomotion {
   }
 
   /** Picu rem gesek Western Sliding Stop saat klik/tahan `Ctrl` pada kecepatan tinggi (`>= 4.2 m/s`)! */
-  triggerSlidingStop() {
+  triggerSlidingStop(drift = 0) {
     if (this.specialState !== 'none') return;
     if (this.signedForwardSpeed >= 4.0) {
       this.slidingStopActive = true;
       this.wasBrakingFromForward = true;
       this.stopCommand();
+      if (drift !== 0) {
+        this.driftSign = Math.sign(drift);
+        this.driftSpeed = Math.hypot(this.vx, this.vz);
+        this.driftDirX = this.vx / Math.max(1e-4, this.driftSpeed);
+        this.driftDirZ = this.vz / Math.max(1e-4, this.driftSpeed);
+        this.driftYaw = 0;
+        this.driftHeading0 = this.heading;
+      }
     }
   }
 
@@ -1096,7 +1111,7 @@ export class HorseLocomotion {
     const prevVx = this.vx;
     const prevVz = this.vz;
 
-    if (this.slidingStopActive && (curSignedFwd <= 0.35 || this.specialState !== 'none')) {
+    if (this.slidingStopActive && this.driftSign === 0 && (curSignedFwd <= 0.35 || this.specialState !== 'none')) {
       this.slidingStopActive = false;
     }
     if (this.reinCtrlHeld && curSignedFwd >= 4.2 && this.specialState === 'none') {
@@ -1112,7 +1127,26 @@ export class HorseLocomotion {
       this.walkWarmupTimer = Math.max(0, this.walkWarmupTimer - dt * 2.5);
       this.reinPullBlendS = lerp(this.reinPullBlendS, 1, Math.min(1, dt * 10));
 
-      if (curSignedFwd > 0.08) {
+      if (this.driftSign !== 0 && this.slidingStopActive) {
+        // Drift: luncur searah datang, badan memutar sampai ±65°, rem keras seperti sliding stop
+        this.wasBrakingFromForward = true;
+        this.reinStoppedTimer = 0;
+        const decel = 5.4 + 0.6 * this.driftSpeed;
+        this.driftSpeed = Math.max(0, this.driftSpeed - decel * dt);
+        this.driftYaw = Math.min(1.13, this.driftYaw + dt * (0.9 + 0.32 * this.driftSpeed));
+        const prevH = this.heading;
+        this.heading = wrapAngle(this.driftHeading0 + this.driftSign * this.driftYaw);
+        this.turnRate = wrapAngle(this.heading - prevH) / Math.max(dt, 1e-4);
+        this.vx = this.driftDirX * this.driftSpeed;
+        this.vz = this.driftDirZ * this.driftSpeed;
+        if (this.driftSpeed <= 0.05) {
+          this.vx = 0;
+          this.vz = 0;
+          this.turnRate = 0;
+          this.slidingStopActive = false;
+          this.driftSign = 0;
+        }
+      } else if (curSignedFwd > 0.08) {
         this.wasBrakingFromForward = true;
         this.reinStoppedTimer = 0;
         const turnDelta = clamp(-this.turnRate, -4.5 * dt, 4.5 * dt);

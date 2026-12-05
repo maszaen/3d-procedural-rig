@@ -241,6 +241,8 @@ export class FaceRig {
   private exprW = 1;
   private viseme: Viseme = 'rest';
   private visemeW = 0;
+  /** Obrolan tanpa suara (0..1): mulut bergerak prosedural seperti sedang bicara. */
+  mumble = 0;
   private speech: SpeechFrame[] = [];
   private speechT = 0;
   private speechEnd = 0;
@@ -415,6 +417,17 @@ export class FaceRig {
       const lift = vw * 0.12 * shape('open');
       t.browYL += lift;
       t.browYR += lift;
+    } else if (this.mumble > 0.01) {
+      // Bicara tanpa audio: bukaan mulut berirama suku kata + jeda antar-frasa, anggukan kecil.
+      const syl = Math.abs(Math.sin(seconds * 10.7) * Math.sin(seconds * 3.9 + 0.6));
+      const phrase = smoothstep(-0.35, 0.2, Math.sin(seconds * 1.25 + 0.4));
+      const w = this.mumble * phrase;
+      t.mouthOpen = lerp(t.mouthOpen, 0.12 + 0.4 * syl, w);
+      t.mouthW = lerp(t.mouthW, 0.72 + 0.18 * Math.sin(seconds * 6.1), w);
+      t.mouthCurve *= 1 - 0.3 * w;
+      t.pitch += w * (2.0 * Math.sin(seconds * 9.3) + 1.1 * Math.sin(seconds * 3.7));
+      t.browYL += w * 0.06 * syl;
+      t.browYR += w * 0.06 * syl;
     }
     const blink = this.blinkAmount(seconds) * (1 - clamp(t.happy, 0, 1));
     t.eyeOpen *= 1 - 0.94 * blink;
