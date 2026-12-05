@@ -1126,7 +1126,7 @@ export class RigmoStage {
   /** Posisi peluru (aktor virtual 'bullet') pada frame tertentu. */
   private bulletAt(exactFrame: number): ActorPoseSample | null {
     const fx = (this.session.project.aiStage.fx ?? []).find((q) => q.kind === 'bullet');
-    if (!fx) return null;
+    if (!fx || fx.kind !== 'bullet') return null;
     const muzzle = (fr: number) => {
       const o = this.locateActor(fx.from, fr);
       if (!o) return null;
@@ -1148,6 +1148,16 @@ export class RigmoStage {
 
   private bulletMesh: THREE.Group | null = null;
   private updateBulletMesh(exactFrame: number) {
+    // pintu geser (FX): posisi deterministik menurut frame → aman saat scrubbing
+    for (const d of this.session.project.aiStage.fx ?? []) {
+      if (d.kind !== 'slideDoor') continue;
+      const o = this.engine.scene.getObjectByName(d.name);
+      if (!o) continue;
+      if (o.userData.baseZ === undefined) o.userData.baseZ = o.position.z;
+      const u = Math.max(0, Math.min(1, (exactFrame - d.f0) / Math.max(1, d.f1 - d.f0)));
+      const e = u * u * (3 - 2 * u);
+      o.position.z = o.userData.baseZ + d.dz * e;
+    }
     const fx = (this.session.project.aiStage.fx ?? []).find((q) => q.kind === 'bullet');
     const on = !!fx && exactFrame >= fx.f0 && exactFrame <= fx.f1;
     if (!on) {

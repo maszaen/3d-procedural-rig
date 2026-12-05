@@ -33,8 +33,22 @@ export const EP01_HORSES = {
   maraH: { coat: 'grulla', name: 'Kuda Mara' },
   tobyH: { coat: 'palomino', name: 'Kuda Toby' },
   hankH: { coat: 'blueRoan', name: 'Kuda Hank' },
+  // kuda-kuda penghuni kandang peternakan (STABLES), di biliknya masing-masing
+  dustyH: { coat: 'pintoTobiano', name: 'Dusty' },
+  belleH: { coat: 'cremello', name: 'Belle' },
+  rangerH: { coat: 'appaloosaLeopard', name: 'Ranger' },
+  rosieH: { coat: 'strawberryRoan', name: 'Rosie' },
 } as const satisfies Record<string, { coat: HorseCoatId; name: string }>;
 export type HorseId = keyof typeof EP01_HORSES;
+
+/** Kuda kandang di bilik lumbung peternakan (−126, −2; pintu menghadap timur), badan menyamping sejajar lorong. */
+export const BARN_STALL_HORSES: Array<[HorseId, CastState]> = [
+  // menyamping (badan sejajar lorong) di tengah bilik: aman dari palung (sisi luar) & pintu setengah (sisi lorong)
+  ['dustyH', { x: -128.75, z: 1.2, heading: 90 }],
+  ['belleH', { x: -132.45, z: 1.2, heading: -90 }],
+  ['rangerH', { x: -128.75, z: -5.2, heading: -90 }],
+  ['rosieH', { x: -132.45, z: -5.2, heading: 90 }],
+];
 
 /** Posisi/arah pemeran pada akhir sebuah scene (titik mulai scene berikutnya). */
 export interface CastState {

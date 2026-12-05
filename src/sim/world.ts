@@ -302,7 +302,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
   town: {
     label: 'TOWN',
     spawn: { x: 0, z: 0, headingDeg: 90 },
-    nav: { x0: -170, z0: -215, x1: 305, z1: 60 },
+    nav: { x0: -330, z0: -215, x1: 305, z1: 60 },
     teleports: [
       { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
       { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
@@ -322,6 +322,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
       { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
       { id: 'bridge', label: 'Jembatan Sungai', x: -71.5, z: 0, headingDeg: -90 },
       { id: 'ranch', label: 'Peternakan', x: -96, z: 0, headingDeg: -90 },
+      { id: 'pinecrest', label: 'Pinecrest (Kota Pegunungan)', x: -168, z: -42, headingDeg: -90 },
       { id: 'camp', label: 'Perkemahan', x: 5, z: -145.5, headingDeg: 180 },
       { id: 'cave', label: '▣ Gua', x: -55.7, z: -127.5, headingDeg: 180 },
       { id: 'mine', label: '▣ Tambang Tua', x: 45, z: -141, headingDeg: 180 },

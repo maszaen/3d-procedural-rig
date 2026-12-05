@@ -20,7 +20,7 @@ export const STATION_X = 72;
 export const TRACK_X = 85.2;
 export const SIDING_X = 90.4;
 export const TRACK_Z0 = -176;
-export const CREEK = { x0: -80.5, x1: -75.5, z0: -250, bridgeZ: 0, footZ: -60 };
+export const CREEK = { x0: -80.5, x1: -75.5, z0: -250, bridgeZ: 0, footZ: -60, northBridgeZ: -45 };
 export const RANCH = { x0: -146, x1: -84, z0: -32, z1: 26 };
 export const CAVE = { x: -56, z: -130 };
 export const MINE = { x: 45, z: -144 };
@@ -918,8 +918,10 @@ export function buildCreek(kit: Kit) {
   kit.box('water', cx, 0, (z0 + z1) / 2, w, 0.03, z1 - z0, 0, 0);
   for (const bx of [x0 - 0.35, x1 + 0.35]) kit.box('soil', bx, 0, (z0 + z1) / 2, 0.7, 0.035, z1 - z0, 0, 0);
   // dinding air (padat) dengan celah jembatan & titian
+  // urut z naik: titian (−60), jembatan utara ke Coalridge (−45), jembatan Main Street (0)
   const gaps: Array<[number, number]> = [
     [CREEK.footZ - 0.9, CREEK.footZ + 0.9],
+    [CREEK.northBridgeZ - 2.3, CREEK.northBridgeZ + 2.3],
     [CREEK.bridgeZ - 3.3, CREEK.bridgeZ + 3.3],
   ];
   let from = z0;
@@ -1001,7 +1003,8 @@ export function buildRanch(kit: Kit, house: (kit: Kit) => void) {
   outhouse(kit, -97, -15, -Math.PI / 2);
   wagon(kit, -116, 3.8, 1.3);
   woodpile(kit, -100.5, -21.5);
-  // ladang
+  // ladang (frame dunia — sebelumnya ikut frame tumpukan kayu sehingga tergambar di (−236, −5))
+  kit.setFrame(0, 0, 0);
   kit.box('soil', -136, 0, 16, 16, 0.03, 16, 0, 0);
   for (let i = 0; i < 9; i++) {
     const x = -143.4 + i * 1.85;
@@ -1015,19 +1018,45 @@ export function buildRanch(kit: Kit, house: (kit: Kit) => void) {
 }
 
 function barn(kit: Kit, x: number, z: number) {
+  // Lumbung/kandang kuda peternakan — BERONGGA. Lokal: x = kiri↔kanan muka depan, z = 0 di muka depan (menghadap timur),
+  // makin negatif makin ke dalam (ke barat). Dunia: x_dunia = x + lz, z_dunia = z − lx.
   kit.setFrame(x, z, Math.PI / 2);
   const w = 11;
   const d = 14;
   const H = 4.6;
-  kit.box('wallRed', 0, 0, -d / 2, w, H, d);
-  // ── atap gambrel dari SATU profil: tepi (±w/2, H) → lipatan (±kx, H+ky) → bubungan (0, H+ry)
+  const F = 0.06;
+  const door = { x: 0, w: 3.6, y0: 0, h: 3.6 };
+  const backDoor = { x: 0, w: 1.2, y0: 0, h: 2.3 };
+  const sideWin = [-2.8, -6.4, -10.6];
+  shell(
+    kit,
+    {
+      id: 'ranchBarn',
+      w,
+      d,
+      F,
+      wallH: H,
+      wall: 'wallRed',
+      lining: 'floorDark',
+      floor: 'soil',
+      front: { z: -0.1, t: 0.2, h: H, openings: [door] },
+      back: [backDoor],
+      left: sideWin.map((zz) => ({ x: zz, w: 1.0, y0: 2.0, h: 0.8 })),
+      right: sideWin.map((zz) => ({ x: zz, w: 1.0, y0: 2.0, h: 0.8 })),
+    },
+    (r) => furnishBarn(kit, r, H),
+    () => barnExterior(kit, w, d, H)
+  );
+}
+
+/** Atap gambrel, rel & daun pintu geser, trim, jendela luar, jerami di samping pintu. */
+function barnExterior(kit: Kit, w: number, d: number, H: number) {
   const kx = w / 2 - 1.5;
   const ky = 2.1;
   const ry = 3.3;
-  const ov = 0.4; // tritisan memanjang (depan = belakang, simetris)
+  const ov = 0.4;
   const len = d + 2 * ov;
   const cz = -d / 2;
-  // dinding pelana depan & belakang memakai profil yang sama (rata dengan muka dinding)
   const prof: Array<[number, number]> = [
     [-w / 2, 0],
     [w / 2, 0],
@@ -1037,33 +1066,253 @@ function barn(kit: Kit, x: number, z: number) {
   ];
   for (const zz of [-0.1, -d + 0.1]) kit.poly('wallRed', 0, H, zz, prof, 0.2);
   for (const s of [-1, 1]) {
-    // lereng bawah diperpanjang keluar sebagai tritisan; kedua lempeng saling menutup di lipatan
     const ex = s * (w / 2);
     const dx = ex - s * kx;
     const dy = -ky;
     const L = Math.hypot(dx, dy);
-    const eaveX = ex + (dx / L) * 0.45;
-    const eaveY = H + (dy / L) * 0.45;
-    kit.roofSpan('roofDark', eaveX, eaveY, s * kx - (dx / L) * 0.08, H + ky - (dy / L) * 0.08, cz, len, 0.14);
+    kit.roofSpan('roofDark', ex + (dx / L) * 0.45, H + (dy / L) * 0.45, s * kx - (dx / L) * 0.08, H + ky - (dy / L) * 0.08, cz, len, 0.14);
     kit.roofSpan('roofDark', s * (kx + 0.05), H + ky - 0.03, 0, H + ry, cz, len, 0.14);
   }
-  kit.box('roofDark', 0, H + ry + 0.04, cz, 0.36, 0.14, len); // tutup bubungan
-  // pintu besar (gelap) + palang X putih + pintu loteng jerami
-  kit.box('void', 0, 0, 0.01, 3.6, 3.6, 0.04, 0, 0);
-  for (const s of [-1, 1]) {
-    kit.box('trim', s * 1.9, 0, 0.04, 0.16, 3.7, 0.08);
-    kit.box('wallRed', s * 2.85, 0, 0.6, 1.8, 3.6, 0.1);
-    kit.boxC('trim', s * 2.85, 1.8, 0.66, 0.12, 3.9, 0.04, 0, 0, s * 0.46, 0);
-    kit.solid(s * 2.85, 0.6, 1.9, 0.2);
-  }
+  kit.box('roofDark', 0, H + ry + 0.04, cz, 0.36, 0.14, len);
+  // bingkai pintu besar + rel geser di atasnya
   kit.box('trim', 0, 3.6, 0.04, 4.0, 0.16, 0.08);
+  for (const s of [-1, 1]) kit.box('trim', s * 1.9, 0, 0.04, 0.16, 3.7, 0.08);
+  kit.box('metal', 0, 3.86, 0.14, 7.6, 0.08, 0.06); // rel
+  for (const rx of [-3.6, -2.0, 2.0, 3.6]) kit.box('metal', rx, 3.78, 0.14, 0.1, 0.16, 0.1); // roda gantung
+  // daun pintu geser (mesh bernama, posisi TERBUKA; bisa digeser menutup oleh sutradara)
+  for (const s of [-1, 1]) kit.namedBox(s < 0 ? 'ranchBarnDoorL' : 'ranchBarnDoorR', 0x8e3326, s * 3.65, 0.05, 0.2, 1.85, 3.55, 0.08);
+  // pintu loteng jerami + katrol
   kit.box('void', 0, H + 0.7, 0.02, 1.4, 1.3, 0.04, 0, 0);
+  kit.box('trim', 0, H + 0.62, 0.05, 1.6, 0.1, 0.06);
   kit.box('trim', 0, H + 2.25, 0.06, 0.12, 0.12, 0.8);
+  kit.cylC('metal', 0, H + 2.18, 0.72, 0.09, 0.06, Math.PI / 2, 0, 0, 10);
+  kit.box('cloth', 0, H + 0.3, 0.72, 0.025, 1.85, 0.025); // tali
   for (const s of [-1, 1]) kit.box('trim', s * (w / 2), 0, 0.01, 0.16, H, 0.16);
-  hay(kit, -1.0, 2.0, 1.0);
-  hay(kit, 1.2, 2.4, 1.0);
-  kit.solid(0, -d / 2, w + 0.1, d + 0.1, 0, H + ry);
+  // jendela luar samping
+  for (const s of [-1, 1]) {
+    kit.withLocal(s * (w / 2), 0, (s * Math.PI) / 2, () => {
+      for (const zz of [-2.8, -6.4, -10.6]) kit.win(s > 0 ? -zz : zz, 2.0, 0, 1.0, 0.8);
+    });
+  }
+  // jerami di SAMPING pintu (jalur kuda bebas), papan nama
+  hay(kit, -4.3, 1.4, 1.0);
+  hay(kit, -4.1, 2.3, 0.9);
+  hay(kit, -4.2, 1.85, 0.9, 0.7);
+  hay(kit, 4.4, 1.6, 1.0);
+  kit.sign('STABLES', 0, H + 2.9, 0.12, 2.6, 0.5);
+  // lentera di samping pintu
+  for (const s of [-1, 1]) lantern(kit, s * 2.35, 2.75, 0.32);
+  kit.box('soil', 0, 0, 2.2, 4.6, 0.03, 4.4, 0, 0); // tanah injak depan pintu
 }
+
+/** Lentera minyak gantung (kaca berpendar + rangka kuningan). y = dasar lentera. */
+function lantern(kit: Kit, x: number, y: number, z: number, chain = 0) {
+  if (chain > 0) kit.box('metal', x, y + 0.42, z, 0.02, chain, 0.02, 0, 0);
+  kit.box('brass', x, y, z, 0.2, 0.04, 0.2, 0, 0);
+  kit.box('glass', x, y + 0.04, z, 0.16, 0.26, 0.16, 0, 0);
+  kit.blob('goodsYellow', x, y + 0.16, z, 0.05, 1.3, 0);
+  kit.cone('brass', x, y + 0.3, z, 0.13, 0.1, 4, Math.PI / 4, 0);
+  kit.box('brass', x, y + 0.4, z, 0.03, 0.05, 0.03, 0, 0);
+}
+
+/** Bilik kuda: sisi s (−1 kiri / +1 kanan), rentang z [z0 (dekat pintu), z1 (dalam)]. */
+function stall(kit: Kit, s: number, z0: number, z1: number, xa: number, xb: number, F: number, nameTag: string) {
+  const xIn = s * xa; // sisi lorong
+  const xOut = s * xb; // dinding luar
+  const cx = (xIn + xOut) / 2;
+  const sw = Math.abs(xOut - xIn);
+  const cz = (z0 + z1) / 2;
+  const sd = Math.abs(z1 - z0);
+  // sekat antarbilik (papan bawah + jeruji atas) pada z0 & z1
+  for (const zz of [z0, z1]) {
+    kit.box('floorDark', cx, F, zz, sw, 1.35, 0.06);
+    kit.box('trimDark', cx, F + 1.35, zz, sw, 0.08, 0.1);
+    for (let i = 0; i < 9; i++) kit.cyl('metal', xIn + s * (0.25 + (i * (sw - 0.5)) / 8), F + 1.43, zz, 0.012, 0.75, 6);
+    kit.box('trimDark', cx, F + 2.18, zz, sw, 0.07, 0.09);
+    kit.solid(cx, zz, sw, 0.1);
+  }
+  // muka bilik ke lorong: dinding rendah + pintu setengah di tengah + jeruji
+  const gw = 1.3;
+  for (const t of [-1, 1]) {
+    const segC = cz + t * (gw / 2 + (sd - gw) / 4);
+    const segL = (sd - gw) / 2;
+    kit.box('floorDark', xIn, F, segC, 0.07, 1.3, segL);
+    kit.solid(xIn, segC, 0.1, segL);
+  }
+  kit.box('floorDark', xIn, F + 0.12, cz, 0.06, 1.12, gw - 0.04); // pintu setengah (tertutup)
+  kit.box('trimDark', xIn, F + 0.66, cz, 0.08, 0.08, gw - 0.1, 0, 0);
+  kit.boxC('trimDark', xIn, F + 0.68, cz, 0.05, 0.05, Math.hypot(gw - 0.1, 1.0), Math.atan2(1.0, gw - 0.1), 0, 0, 0);
+  kit.cylC('metal', xIn + s * 0.04, F + 0.95, cz + gw / 2 - 0.15, 0.03, 0.08, 0, 0, Math.PI / 2, 8, 0); // grendel
+  kit.solid(xIn, cz, 0.1, gw);
+  kit.box('trimDark', xIn, F + 1.3, cz, 0.1, 0.08, sd);
+  for (let i = 0; i < 12; i++) kit.cyl('metal', xIn, F + 1.38, z0 - Math.sign(z0 - z1) * (0.2 + (i * (sd - 0.4)) / 11), 0.012, 0.8, 6);
+  kit.box('trimDark', xIn, F + 2.18, cz, 0.1, 0.07, sd);
+  // isi bilik: alas jerami, palung pakan, rak jerami di dinding luar, ember air, papan nama kuda
+  kit.box('hay', cx, F, cz, sw - 0.15, 0.05, sd - 0.12, 0, 0);
+  for (let i = 0; i < 6; i++) kit.blob('hay', cx + s * ((i % 3) - 1) * 0.7, F + 0.05, cz + ((i % 2) - 0.5) * (sd * 0.5), 0.3, 0.18, 1);
+  const xm = xOut - s * 0.32;
+  kit.box('floorDark', xm, F + 0.75, cz + sd * 0.22, 0.5, 0.35, 1.2); // palung pakan
+  kit.box('hay', xm, F + 1.05, cz + sd * 0.22, 0.4, 0.08, 1.05, 0, 0);
+  kit.box('trimDark', xm, F + 1.55, cz - sd * 0.18, 0.55, 0.06, 1.1, 0, 0); // rak jerami (hay rack)
+  for (let i = 0; i < 6; i++) kit.box('metal', xm - s * 0.2, F + 1.55, cz - sd * 0.18 - 0.5 + i * 0.2, 0.02, 0.7, 0.02, 0, 0);
+  kit.blob('hay', xm, F + 1.95, cz - sd * 0.18, 0.4, 0.55, 0);
+  bucket(kit, xOut - s * 0.35, cz - sd * 0.38, F, 'metal');
+  kit.solid(xm, cz + sd * 0.22, 0.5, 1.2);
+  kit.box('paper', xIn + s * 0.045, F + 1.62, cz - 0.95, 0.01, 0.16, 0.36, 0, 0); // papan nama kuda
+  kit.withLocal(xIn + s * 0.05, cz - 0.95, (s * Math.PI) / 2, () => kit.poster('notice', 0, F + 1.62, 0, 0.36, 0.16, nameTag.length));
+}
+
+function bucket(kit: Kit, x: number, z: number, F: number, mat: MatKey) {
+  kit.cyl(mat, x, F, z, 0.15, 0.3, 10, 0.18, 0);
+  kit.cyl('water', x, F + 0.24, z, 0.15, 0.02, 10, 0.15, 0);
+}
+
+function saddleOnRack(kit: Kit, x: number, y: number, z: number, ry: number, col: MatKey) {
+  kit.withLocal(x, z, ry, () => {
+    kit.box('floorDark', 0, y - 0.1, 0, 0.12, 0.1, 0.55, 0, 0); // palang rak
+    kit.blob(col, 0, y + 0.05, 0, 0.3, 0.42, 0); // dudukan pelana
+    kit.boxC(col, 0, y + 0.16, 0.22, 0.12, 0.2, 0.1, 0.4, 0, 0, 0); // tanduk
+    kit.box('cloth', 0, y - 0.32, 0, 0.62, 0.3, 0.5, 0, 0); // selimut pelana
+    for (const s of [-1, 1]) kit.box('metal', s * 0.3, y - 0.55, 0, 0.04, 0.12, 0.1, 0, 0); // sanggurdi
+  });
+}
+
+function pitchfork(kit: Kit, x: number, z: number, F: number, lean: number, ry: number) {
+  kit.withLocal(x, z, ry, () => {
+    kit.boxC('trunk', 0, F + 0.8, 0, 0.04, 1.6, 0.04, lean, 0, 0, 0);
+    for (let i = 0; i < 3; i++) kit.boxC('metal', -0.08 + i * 0.08, F + 1.62, Math.sin(lean) * 0.8, 0.015, 0.3, 0.015, lean, 0, 0, 0);
+  });
+}
+
+/** Isi kandang: lorong tengah, 4 bilik, ruang pelana, gudang jerami, loteng, rangka atap, lentera, perkakas. */
+function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: number; F: number }, H: number) {
+  const F = r.F;
+  const aisle = 1.75; // setengah lebar lorong
+  const xb = r.x1; // dinding dalam (±5.3)
+  const zLoft = -9.1;
+  // ── 4 bilik kuda (2 kiri, 2 kanan) ──
+  const bands: Array<[number, number]> = [
+    [-0.9, -4.6],
+    [-4.6, -8.3],
+  ];
+  const names = ['DUSTY', 'BELLE', 'RANGER', 'ROSIE'];
+  let k = 0;
+  for (const s of [-1, 1]) for (const [z0, z1] of bands) stall(kit, s, z0, z1, aisle, xb, F, names[k++]);
+  // ── tiang struktural & balok melintang + kuda-kuda atap terlihat dari dalam ──
+  for (const zz of [-0.9, -4.6, -8.3, -11.2]) {
+    for (const s of [-1, 1]) {
+      kit.box('trunk', s * aisle, F, zz, 0.22, H - F, 0.22);
+      kit.solid(s * aisle, zz, 0.24, 0.24);
+    }
+    kit.box('trunk', 0, H - 0.25, zz, 2 * xb, 0.24, 0.2); // balok melintang
+    for (const s of [-1, 1]) {
+      kit.boxC('trunk', s * 2.6, H + 1.0, zz, 0.16, 2.3, 0.16, 0, 0, s * 0.62, 0); // kuda-kuda miring
+      kit.boxC('trunk', s * 1.3, H + 2.55, zz, 0.14, 1.75, 0.14, 0, 0, s * 1.05, 0);
+    }
+    kit.box('trunk', 0, H, zz, 0.14, 3.2, 0.14); // tiang raja
+  }
+  kit.box('trunk', 0, H + 3.05, (r.zF + r.zB) / 2, 0.18, 0.18, r.zF - r.zB); // bubungan dalam
+  for (const s of [-1, 1]) kit.box('trunk', s * 3.9, H + 1.9, (r.zF + r.zB) / 2, 0.14, 0.14, r.zF - r.zB); // gording
+  // ── lorong: jerami tercecer, jejak lumpur ──
+  const rs = mulberry32(4471);
+  for (let i = 0; i < 90; i++) {
+    // helai & gumpalan jerami tipis tercecer acak (lebih rapat dekat bilik & pintu)
+    const xx = (rs() - 0.5) * 2 * (aisle - 0.15);
+    const zz = -0.3 - rs() * 8.6;
+    kit.box('hay', xx, F + 0.005, zz, 0.04 + rs() * 0.5, 0.012, 0.03 + rs() * 0.08, rs() * Math.PI, 0);
+  }
+  for (let i = 0; i < 26; i++) kit.blob('hay', (rs() - 0.5) * 2.7, F - 0.03, -0.4 - rs() * 8.4, 0.16 + rs() * 0.22, 0.12, 1); // gumpalan
+  // ── lentera gantung di balok (4) + lentera dinding ──
+  for (const zz of [-2.7, -6.4]) lantern(kit, 0, H - 1.55, zz, 1.1);
+  for (const s of [-1, 1]) lantern(kit, s * (aisle + 0.18), 2.0, -0.9 + -0.25 * s);
+  // ── ruang pelana (kiri belakang, di bawah loteng) ──
+  const tx0 = -xb;
+  const tx1 = -aisle;
+  kit.box('floorDark', (tx0 + tx1) / 2, F, zLoft + 0.02, tx1 - tx0, 2.6, 0.08); // sekat depan
+  kit.solid((tx0 + tx1) / 2, zLoft, tx1 - tx0, 0.1);
+  kit.box('floorDark', tx1, F, (zLoft + r.zB) / 2 + 0.7, 0.08, 2.6, (zLoft - r.zB) - 1.4); // sekat lorong (sisakan pintu)
+  kit.solid(tx1, (zLoft + r.zB) / 2 + 0.7, 0.1, (zLoft - r.zB) - 1.4);
+  kit.door(tx1 + 0.05, F, r.zB + 0.7, 1.0, 2.1, false, true);
+  saddleOnRack(kit, -4.4, F + 1.15, -10.3, Math.PI / 2, 'goodsRed');
+  saddleOnRack(kit, -4.4, F + 1.15, -11.6, Math.PI / 2, 'floorDark');
+  saddleOnRack(kit, -4.4, F + 1.15, -12.9, Math.PI / 2, 'goodsRed');
+  for (let i = 0; i < 6; i++) {
+    // pasak + kekang/tali kekang tergantung di dinding sekat
+    const px = -4.6 + i * 0.5;
+    kit.box('trimDark', px, F + 1.75, zLoft - 0.08, 0.04, 0.04, 0.12, 0, 0);
+    kit.box(i % 2 ? 'floorDark' : 'cloth', px, F + 1.15, zLoft - 0.12, 0.05, 0.6, 0.02, 0, 0);
+    kit.cylC('metal', px, F + 1.1, zLoft - 0.13, 0.06, 0.01, Math.PI / 2, 0, 0, 10, 0);
+  }
+  kit.withLocal(-xb + 0.03, -12.2, Math.PI / 2, () => {
+    for (let i = 0; i < 5; i++) kit.cylC('metal', -0.8 + i * 0.4, F + 2.0, 0, 0.12, 0.02, Math.PI / 2, 0, 0, 12, 0); // tapal kuda
+    kit.poster('notice', 0, F + 1.4, 0, 0.8, 0.5, 11);
+  });
+  kit.box('floorDark', -2.6, F, -13.1, 1.2, 0.8, 0.55); // peti obat & sikat
+  kit.box('goodsBlue', -2.6, F + 0.8, -13.1, 0.4, 0.12, 0.2, 0, 0);
+  kit.solid(-2.6, -13.1, 1.2, 0.55);
+  // ── gudang jerami (kanan belakang) : tumpukan bertingkat ──
+  for (let row = 0; row < 3; row++) {
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 2; j++) {
+        if (row === 2 && (i + j) % 2) continue;
+        hay(kit, 2.6 + i * 1.14, zLoft - 0.9 - j * 1.6 - (row % 2) * 0.1, 1.0, F + row * 0.7);
+      }
+    }
+  }
+  kit.solid(3.75, zLoft - 1.7, 3.6, 3.4);
+  // karung gandum + tong pakan + sekop
+  for (let i = 0; i < 4; i++) kit.blob('cloth', 2.3 + i * 0.55, F + 0.32, r.zB + 0.45, 0.3, 1.15, 0);
+  barrel(kit, 4.7, F, r.zB + 0.6);
+  barrel(kit, 4.7, F, r.zB + 1.4);
+  // ── loteng jerami (separuh belakang) + tangga + pagar ──
+  const loftTop = 2.9;
+  kit.slab('floor', 0, (zLoft + r.zB) / 2, 2 * xb, zLoft - r.zB, loftTop, 0.14, 'floor');
+  for (let i = 0; i <= 10; i++) kit.box('trimDark', -xb + i * ((2 * xb) / 10), loftTop - 0.36, zLoft + 0.02, 0.08, 0.22, 0.08); // ujung gelagar
+  kit.box('trimDark', 0, loftTop + 0.9, zLoft + 0.06, 2 * xb, 0.08, 0.08); // pagar atas
+  for (let i = 0; i <= 12; i++) {
+    const px = -xb + i * ((2 * xb) / 12);
+    if (Math.abs(px + 0.9) < 0.45) continue; // celah tangga
+    kit.box('trimDark', px, loftTop, zLoft + 0.06, 0.06, 0.9, 0.06);
+  }
+  for (const s of [-1, 1]) kit.box('trunk', -0.9 + s * 0.28, F, zLoft + 0.55, 0.07, loftTop + 0.9, 0.07, 0, 0); // tangga
+  for (let i = 0; i < 8; i++) kit.box('trunk', -0.9, F + 0.35 + i * 0.37, zLoft + 0.55, 0.56, 0.05, 0.06, 0, 0);
+  for (let i = 0; i < 5; i++) hay(kit, -3.8 + i * 1.2, zLoft - 1.6 - (i % 2) * 1.4, 1.0, loftTop);
+  for (let i = 0; i < 3; i++) hay(kit, -3.2 + i * 1.6, zLoft - 2.4, 1.0, loftTop + 0.7);
+  kit.blob('hay', 2.5, loftTop + 0.05, zLoft - 1.1, 0.9, 0.45, 0);
+  pitchfork(kit, 3.6, zLoft - 0.6, loftTop, -0.25, 0.3);
+  // ── area depan: gerobak dorong, garpu jerami, ember, sadel di kuda-kudaan, gulungan tali, pompa air ──
+  kit.withLocal(2.2, -0.55, 0.5, () => {
+    kit.box('floorDark', 0, F + 0.35, 0, 0.6, 0.3, 0.9); // bak gerobak
+    kit.blob('hay', 0, F + 0.62, 0, 0.32, 0.4, 0);
+    kit.cylC('trimDark', 0, F + 0.18, 0.55, 0.18, 0.06, 0, 0, Math.PI / 2, 12);
+    for (const s of [-1, 1]) kit.boxC('trunk', s * 0.25, F + 0.45, -0.75, 0.04, 0.04, 0.9, 0.35, 0, 0, 0);
+  });
+  pitchfork(kit, -2.0, -0.35, F, 0.18, 0);
+  pitchfork(kit, 1.95, -8.7, F, -0.2, Math.PI);
+  bucket(kit, -2.25, -8.75, F, 'metal');
+  bucket(kit, 2.1, -0.15, F, 'trimDark');
+  kit.withLocal(-0.95, -12.6, 0, () => {
+    // sawhorse dengan pelana
+    kit.box('trunk', 0, F + 0.8, 0, 0.12, 0.12, 1.2, 0, 0);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) kit.boxC('trunk', t * 0.2, F + 0.4, s * 0.5, 0.06, 0.85, 0.06, 0, 0, t * 0.25, 0);
+    kit.solid(0, 0, 0.6, 1.3);
+  });
+  saddleOnRack(kit, -0.95, F + 0.98, -12.6, 0, 'floorDark');
+  kit.cylC('cloth', 1.0, F + 1.6, r.zB + 0.07, 0.3, 0.07, 0, 0, 0, 14, 0); // gulungan tali di dinding belakang
+  kit.withLocal(1.6, r.zB + 0.35, 0, () => {
+    // pompa air tangan + bak
+    kit.cyl('metal', 0, F, 0, 0.09, 1.05, 8);
+    kit.boxC('metal', 0.18, F + 1.0, 0, 0.45, 0.04, 0.04, 0, 0, -0.35, 0);
+    kit.box('floorDark', 0, F, 0.45, 0.9, 0.45, 0.5);
+    kit.box('water', 0, F + 0.38, 0.45, 0.8, 0.02, 0.4, 0, 0);
+    kit.solid(0, 0.25, 0.9, 0.8);
+  });
+  crate(kit, -4.6, F, -0.5, 0.7);
+  crate(kit, -4.0, F, -0.45, 0.55);
+  // tulisan aturan kandang di dinding depan dalam
+  kit.withLocal(3.4, r.zF - 0.02, Math.PI, () => kit.poster('notice', 0, F + 1.7, 0, 0.9, 0.6, 7));
+}
+
 function hay(kit: Kit, x: number, z: number, s: number, y0 = 0) {
   kit.box('hay', x, y0, z, 1.1 * s, 0.7 * s, 0.75 * s);
   kit.box('goodsYellow', x, y0 + 0.2 * s, z, 1.12 * s, 0.05, 0.77 * s, 0, 0);

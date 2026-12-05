@@ -439,6 +439,18 @@ export class Kit {
     mesh.position.set(x, yc, z + 0.012);
     this.addExtra(mesh);
   }
+  /**
+   * Kotak bernama sebagai mesh terpisah (tidak digabung) — untuk objek yang digerakkan sutradara (mis. daun pintu geser).
+   * Dasar di y0. Bisa dicari lewat scene.getObjectByName(name).
+   */
+  namedBox(name: string, color: number, x: number, y0: number, z: number, w: number, h: number, d: number) {
+    if (!this.visual) return;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+    mesh.position.set(x, y0 + h / 2, z);
+    mesh.name = name;
+    this.addExtra(mesh);
+    mesh.castShadow = true;
+  }
   private addExtra(mesh: THREE.Mesh) {
     mesh.updateMatrix();
     mesh.matrix.premultiply(this.frameM);

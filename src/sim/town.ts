@@ -13,6 +13,7 @@
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
+import { buildPinecrest, PINECREST_CLEAR, PINECREST_ROADS } from './pinecrest';
 import { buildDesert, DESERT, PONDS } from './desert';
 import { buildBelleRive, BELLE } from './belleRive';
 import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
@@ -80,6 +81,7 @@ export const ROADS: Array<[number, number, number, number]> = [
   [-56, OAK_Z0, 52, OAK_Z1],
   [-64, WF_Z0, 64, PROM_Z0],
   ...EXTRA_ROADS,
+  ...PINECREST_ROADS,
 ];
 
 export type InteriorKind = 'saloon' | 'sheriff' | 'store';
@@ -337,6 +339,8 @@ export function buildTown(kit: Kit) {
   buildCave(kit);
   buildMine(kit);
   buildCamp(kit);
+  buildPinecrest(kit);
+  for (const z of PINECREST_CLEAR) reserved.push(z);
   for (const z of CLEAR_ZONES) reserved.push(z);
 
   /* ═════════ POHON (deterministik, menghindari jalan/bangunan/danau) ═════════ */
@@ -380,6 +384,11 @@ export function buildTown(kit: Kit) {
     const ry = rm() * 3;
     // gunung di sektor timur kini berada di dalam Gurun Luas → tidak digambar (urutan acak tetap sama)
     if (Math.sin(ang) * dist > 180) continue;
+    // sektor barat dekat kini ditempati Pinecrest → gunung digeser jauh ke barat
+    if (Math.sin(ang) * dist < -200 && Math.abs(Math.cos(ang) * dist) < 260) {
+      kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist - 160, -1, Math.cos(ang) * dist, r, h, 7, ry);
+      continue;
+    }
     kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist, -1, Math.cos(ang) * dist, r, h, 7, ry);
   }
 

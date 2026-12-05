@@ -130,7 +130,7 @@ export class SceneBuilder {
     return fr(this.warp(t));
   }
   private slowWindows: Array<[number, number, number]> = [];
-  private fxList: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string }> = [];
+  private fxList: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string } | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }> = [];
 
   /** Slow-motion sungguhan: detik skrip [t0, t1] diputar dengan laju `rate` (simulasi ikut melambat). Panggil sebelum key lain. */
   slowmo(t0: number, t1: number, rate: number) {
@@ -141,6 +141,12 @@ export class SceneBuilder {
       for (const [a, b, r] of wins) if (t > a) o += (Math.min(t, b) - a) * (1 / r - 1);
       return o;
     };
+    return this;
+  }
+
+  /** Geser daun pintu bernama (mesh peta) sejauh dz meter di sumbu z dunia, dari detik t0 ke t1. */
+  slideDoor(name: string, t0: number, t1: number, dz: number) {
+    this.fxList.push({ kind: 'slideDoor', f0: this.f(t0), f1: this.f(t1), name, dz });
     return this;
   }
 

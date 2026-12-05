@@ -253,7 +253,11 @@ export interface RigmoProject {
     /** Slow-motion: [frame awal, frame akhir, laju waktu simulasi (0.1 = 10×lebih lambat)]. */
     timeWarp?: Array<[number, number, number]>;
     /** Efek peluru: ditembakkan dari kuda/aktor `from` di frame `f0`, mengenai `to` di frame `f1` (bisa diikuti kamera sebagai aktor 'bullet'). */
-    fx?: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string }>;
+    fx?: Array<
+      | { kind: 'bullet'; f0: number; f1: number; from: string; to: string }
+      /** Geser mesh bernama (mis. daun pintu kandang) sejauh dz (sumbu z dunia) dari frame f0 ke f1. */
+      | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }
+    >;
   };
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
