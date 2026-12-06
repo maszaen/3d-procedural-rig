@@ -1080,7 +1080,8 @@ function barnExterior(kit: Kit, w: number, d: number, H: number) {
   kit.box('metal', 0, 3.86, 0.14, 7.6, 0.08, 0.06); // rel
   for (const rx of [-3.6, -2.0, 2.0, 3.6]) kit.box('metal', rx, 3.78, 0.14, 0.1, 0.16, 0.1); // roda gantung
   // daun pintu geser (mesh bernama, posisi TERBUKA; bisa digeser menutup oleh sutradara)
-  for (const s of [-1, 1]) kit.namedBox(s < 0 ? 'ranchBarnDoorL' : 'ranchBarnDoorR', 0x8e3326, s * 3.65, 0.05, 0.2, 1.85, 3.55, 0.08);
+  // posisi terbuka: tepi depan rata kusen (±1.8) sehingga bisa dicengkeram dari dalam; menutup = geser ±1.65 m
+  for (const s of [-1, 1]) kit.namedBox(s < 0 ? 'ranchBarnDoorL' : 'ranchBarnDoorR', 0x8e3326, s * 2.75, 0.05, 0.2, 1.85, 3.55, 0.08);
   // pintu loteng jerami + katrol
   kit.box('void', 0, H + 0.7, 0.02, 1.4, 1.3, 0.04, 0, 0);
   kit.box('trim', 0, H + 0.62, 0.05, 1.6, 0.1, 0.06);

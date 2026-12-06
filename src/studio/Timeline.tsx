@@ -64,7 +64,7 @@ export default function Timeline({s,report}:{s:StudioSession;report:(err:unknown
       <div className="track-body" onPointerDown={e=>{if(e.target===e.currentTarget)scrub(e);}}>
       {keys.map((k,i)=>{
         const frame=ghost?.id===k.id?ghost.frame:k.frame, segment=k.kind==='camera'||k.kind==='line'||k.kind==='ragdoll';
-        const rawSpan=k.kind==='line'?lineFrames(k.text):k.kind==='ragdoll'?ragdollFrames(k):Infinity;
+        const rawSpan=k.kind==='line'?lineFrames(k.text,k.voice?.duration??k.dur):k.kind==='ragdoll'?ragdollFrames(k):Infinity;
         const span=Math.min(rawSpan,(keys[i+1]?.frame??duration)-frame);
         return <button key={k.id} data-key={k.id} aria-label={keyName(k)+' · frame '+k.frame} title={keyName(k)+' · '+k.frame+' f'}
           className={'tl-key '+(segment?'segment ':'marker ')+(s.keyId===k.id?'chosen':'')}

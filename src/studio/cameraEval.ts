@@ -19,6 +19,8 @@ import {
   type CamShakeKey,
   type CamTransformKey,
   type CameraAimMode,
+  type ChannelCurves,
+  type CurveSpec,
   type RigmoCamera,
   type RigmoCinematography,
 } from './rigmoFormat';
@@ -52,6 +54,8 @@ export interface EvaluatedCameraPose {
   followOffset: V3;
   followLocal: boolean;
   targetOffset: V3;
+  /** Rotasi kamera efektif [X tilt, Y pan, Z roll] derajat (mode apa pun; mode `rotation` = nilai key). */
+  rot: V3;
   aimYawOffset: number;
   aimPitchOffset: number;
   smoothness: number;
@@ -75,7 +79,26 @@ export interface EvaluatedCameraPose {
 
 const DEG2RAD = Math.PI / 180;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+/** Progres kurva kanal `ch` (kurva kanal bila ada, selain itu kurva key). */
+const chK = (u: number, key: { curve: CurveSpec; chCurves?: ChannelCurves }, ch: string) => evalCurve(u, key.chCurves?.[ch] ?? key.curve);
+/** lerp sudut (derajat) lewat jalur terpendek */
+const lerpDeg = (a: number, b: number, t: number) => a + (((((b - a) % 360) + 540) % 360) - 180) * t;
+/** Arah pandang dari rotasi X (tilt, + = mendongak) & Y (pan, 0° = +z, 90° = +x). */
+export function dirOfRot(rotX: number, rotY: number): V3 {
+  const p = Math.max(-89.5, Math.min(89.5, rotX)) * DEG2RAD;
+  const y = rotY * DEG2RAD;
+  return [Math.cos(p) * Math.sin(y), Math.sin(p), Math.cos(p) * Math.cos(y)];
+}
+/** Rotasi X/Y (derajat) dari vektor eye→target. */
+export function rotOfDir(eye: V3, target: V3): [number, number] {
+  const dx = target[0] - eye[0];
+  const dy = target[1] - eye[1];
+  const dz = target[2] - eye[2];
+  const h = Math.hypot(dx, dz);
+  return [Math.atan2(dy, Math.max(1e-6, h)) / DEG2RAD, Math.atan2(dx, dz) / DEG2RAD];
+}
+/** Jarak titik bidik virtual mode `rotation` (untuk fokus otomatis & gizmo). */
+const ROT_AIM_DIST = 12;
 
 /** Terapkan offset rotasi kamera (`yawDeg`, `pitchDeg`) mengelilingi titik mata `eye` sehingga objek yang diikuti bisa digeser bebas dari pusat frame. */
 function applyAimRotationOffset(eye: V3, centerTarget: V3, yawDeg: number, pitchDeg: number): V3 {
@@ -131,10 +154,17 @@ function resolveTransformSample(
     followLocal: boolean;
     actorId: string | null;
     actorBone: ActorTargetBone;
+    rot?: V3;
   },
   exactFrame: number,
   locateActor?: ActorLocator
 ): { eye: V3; target: V3 } {
+  if (sample.aimMode === 'rotation') {
+    const r = sample.rot ?? [0, 0, 0];
+    const d = dirOfRot(r[0], r[1]);
+    const e = sample.eye;
+    return { eye: [...e] as V3, target: [e[0] + d[0] * ROT_AIM_DIST, e[1] + d[1] * ROT_AIM_DIST, e[2] + d[2] * ROT_AIM_DIST] };
+  }
   if ((sample.aimMode === 'lookActor' || sample.aimMode === 'followActor') && sample.actorId && locateActor) {
     const act = locateActor(sample.actorId, exactFrame);
     if (act) {
@@ -181,58 +211,83 @@ function evalRawTransformAt(
   aimMode: CameraAimMode;
   actorId: string | null;
   actorBone: ActorTargetBone;
+  rot: V3;
 } {
   const br = bracketKeys<CamTransformKey>(cam.transformKeys, exactFrame);
-  if (!br) {
-    const res = resolveTransformSample(cam, exactFrame, locateActor);
+  const single = (src: RigmoCamera | CamTransformKey) => {
+    const res = resolveTransformSample(src, exactFrame, locateActor);
     return {
       eye: res.eye,
       target: res.target,
-      followOffset: [...cam.followOffset] as V3,
-      followLocal: cam.followLocal,
-      targetOffset: [...cam.target] as V3,
-      aimYawOffset: cam.aimYawOffset ?? 0,
-      aimPitchOffset: cam.aimPitchOffset ?? 0,
-      smoothness: cam.smoothness,
-      aimMode: cam.aimMode,
-      actorId: cam.actorId,
-      actorBone: cam.actorBone,
+      followOffset: [...src.followOffset] as V3,
+      followLocal: src.followLocal,
+      targetOffset: [...src.target] as V3,
+      aimYawOffset: src.aimYawOffset ?? 0,
+      aimPitchOffset: src.aimPitchOffset ?? 0,
+      smoothness: src.smoothness,
+      aimMode: src.aimMode,
+      actorId: src.actorId,
+      actorBone: src.actorBone,
+      rot: [...(src.rot ?? [0, 0, 0])] as V3,
     };
-  }
+  };
+  if (!br) return single(cam);
   const { a, b, u } = br;
-  if (a === b || u <= 0) {
-    const res = resolveTransformSample(a, exactFrame, locateActor);
-    return {
-      eye: res.eye,
-      target: res.target,
-      followOffset: [...a.followOffset] as V3,
-      followLocal: a.followLocal,
-      targetOffset: [...a.target] as V3,
-      aimYawOffset: a.aimYawOffset ?? 0,
-      aimPitchOffset: a.aimPitchOffset ?? 0,
-      smoothness: a.smoothness,
-      aimMode: a.aimMode,
-      actorId: a.actorId,
-      actorBone: a.actorBone,
-    };
-  }
+  if (a === b || u <= 0) return single(a);
+  // progres TIAP KANAL dengan kurvanya sendiri (posisi X/Y/Z, rotasi X/Y/Z, bidik X/Y/Z)
+  const kx = chK(u, a, 'px');
+  const ky = chK(u, a, 'py');
+  const kz = chK(u, a, 'pz');
+  const ktx = chK(u, a, 'tx');
+  const kty = chK(u, a, 'ty');
+  const ktz = chK(u, a, 'tz');
+  const krx = chK(u, a, 'rx');
+  const kry = chK(u, a, 'ry');
+  const krz = chK(u, a, 'rz');
   const k = evalCurve(u, a.curve);
   const posA = resolveTransformSample(a, exactFrame, locateActor);
   const posB = resolveTransformSample(b, exactFrame, locateActor);
   const pickB = k >= 0.999;
   const src = pickB ? b : a;
+  const ra = a.rot ?? [0, 0, 0];
+  const rb = b.rot ?? [0, 0, 0];
+  const rot: V3 = [lerp(ra[0], rb[0], krx), lerpDeg(ra[1], rb[1], kry), lerp(ra[2], rb[2], krz)];
+  const eye: V3 = [lerp(posA.eye[0], posB.eye[0], kx), lerp(posA.eye[1], posB.eye[1], ky), lerp(posA.eye[2], posB.eye[2], kz)];
+  let target: V3;
+  if (a.aimMode === 'rotation' && b.aimMode === 'rotation') {
+    // dua key rotasi: arah pandang dari rotasi yang diinterpolasi per kanal (bukan lerp titik bidik)
+    const d = dirOfRot(rot[0], rot[1]);
+    target = [eye[0] + d[0] * ROT_AIM_DIST, eye[1] + d[1] * ROT_AIM_DIST, eye[2] + d[2] * ROT_AIM_DIST];
+  } else if (
+    (a.chCurves?.rx || a.chCurves?.ry) &&
+    (a.aimMode === 'point' || a.aimMode === 'rotation') &&
+    (b.aimMode === 'point' || b.aimMode === 'rotation')
+  ) {
+    // segmen Free Aim / Rotation dengan kurva Rot X/Y milik user: arah pandang = rotasi key A → key B diinterpolasi
+    // per kanal (sama persis dengan kurva di Graph Editor). Mode ikut-aktor memakai Framing Offset (kurva yang sama).
+    const [axr, ayr] = rotOfDir(posA.eye, posA.target);
+    const [bxr, byr] = rotOfDir(posB.eye, posB.target);
+    const dA = Math.hypot(posA.target[0] - posA.eye[0], posA.target[1] - posA.eye[1], posA.target[2] - posA.eye[2]);
+    const dB = Math.hypot(posB.target[0] - posB.eye[0], posB.target[1] - posB.eye[1], posB.target[2] - posB.eye[2]);
+    const dist = Math.max(0.05, lerp(dA, dB, k));
+    const d = dirOfRot(lerp(axr, bxr, krx), lerpDeg(ayr, byr, kry));
+    target = [eye[0] + d[0] * dist, eye[1] + d[1] * dist, eye[2] + d[2] * dist];
+  } else {
+    target = [lerp(posA.target[0], posB.target[0], ktx), lerp(posA.target[1], posB.target[1], kty), lerp(posA.target[2], posB.target[2], ktz)];
+  }
   return {
-    eye: lerp3(posA.eye, posB.eye, k),
-    target: lerp3(posA.target, posB.target, k),
-    followOffset: lerp3(a.followOffset, b.followOffset, k),
+    eye,
+    target,
+    followOffset: [lerp(a.followOffset[0], b.followOffset[0], kx), lerp(a.followOffset[1], b.followOffset[1], ky), lerp(a.followOffset[2], b.followOffset[2], kz)],
     followLocal: src.followLocal,
-    targetOffset: lerp3(a.target, b.target, k),
-    aimYawOffset: lerp(a.aimYawOffset ?? 0, b.aimYawOffset ?? 0, k),
-    aimPitchOffset: lerp(a.aimPitchOffset ?? 0, b.aimPitchOffset ?? 0, k),
+    targetOffset: [lerp(a.target[0], b.target[0], ktx), lerp(a.target[1], b.target[1], kty), lerp(a.target[2], b.target[2], ktz)],
+    aimYawOffset: lerp(a.aimYawOffset ?? 0, b.aimYawOffset ?? 0, kry),
+    aimPitchOffset: lerp(a.aimPitchOffset ?? 0, b.aimPitchOffset ?? 0, krx),
     smoothness: lerp(a.smoothness, b.smoothness, k),
     aimMode: src.aimMode,
     actorId: src.actorId,
     actorBone: src.actorBone,
+    rot,
   };
 }
 
@@ -331,8 +386,8 @@ export function evaluateSingleCamera(
   if (brLens) {
     const { a, b, u } = brLens;
     const k = a === b ? 0 : evalCurve(u, a.curve);
-    focal = lerp(a.focal, b.focal, k);
-    roll = lerp(a.roll, b.roll, k);
+    focal = lerp(a.focal, b.focal, a === b ? 0 : chK(u, a, 'focal'));
+    roll = lerp(a.roll, b.roll, a === b ? 0 : chK(u, a, 'roll'));
     projection = (k >= 0.999 ? b : a).projection;
   }
 
@@ -349,9 +404,9 @@ export function evaluateSingleCamera(
   const brShake = bracketKeys<CamShakeKey>(cam.shakeKeys, exactFrame);
   if (brShake) {
     const { a, b, u } = brShake;
-    const k = a === b ? 0 : evalCurve(u, a.curve);
-    shake = Math.max(0, lerp(a.shake, b.shake, k));
-    shakeFreq = Math.max(0.5, lerp(a.shakeFreq, b.shakeFreq, k));
+    const same = a === b;
+    shake = Math.max(0, lerp(a.shake, b.shake, same ? 0 : chK(u, a, 'shake')));
+    shakeFreq = Math.max(0.5, lerp(a.shakeFreq, b.shakeFreq, same ? 0 : chK(u, a, 'shakeFreq')));
   }
 
   // 4. Evaluasi Optics & Bokeh DoF
@@ -363,13 +418,18 @@ export function evaluateSingleCamera(
   const brOpt = bracketKeys<CamOpticsKey>(cam.opticsKeys, exactFrame);
   if (brOpt) {
     const { a, b, u } = brOpt;
-    const k = a === b ? 0 : evalCurve(u, a.curve);
+    const same = a === b;
+    const k = same ? 0 : evalCurve(u, a.curve);
     autoFocus = (k >= 0.5 ? b : a).autoFocus;
-    focusDist = lerp(a.focusDist, b.focusDist, k);
-    aperture = lerp(a.aperture, b.aperture, k);
-    motionBlur = lerp(a.motionBlur, b.motionBlur, k);
-    exposure = lerp(a.exposure, b.exposure, k);
+    focusDist = lerp(a.focusDist, b.focusDist, same ? 0 : chK(u, a, 'focusDist'));
+    aperture = lerp(a.aperture, b.aperture, same ? 0 : chK(u, a, 'aperture'));
+    motionBlur = lerp(a.motionBlur, b.motionBlur, same ? 0 : chK(u, a, 'motionBlur'));
+    exposure = lerp(a.exposure, b.exposure, same ? 0 : chK(u, a, 'exposure'));
   }
+
+  // Mode rotation: roll Z dari rotasi (ditambah dutch roll lensa)
+  if (rawNow.aimMode === 'rotation') roll += rawNow.rot[2];
+  const [effRotX, effRotY] = rawNow.aimMode === 'rotation' ? [rawNow.rot[0], rawNow.rot[1]] : rotOfDir(rawEye, rawTarget);
 
   // Terapkan Trauma / Handheld Shake Deterministik pada eye, target, & roll
   let eye: V3 = [...rawEye] as V3;
@@ -408,6 +468,7 @@ export function evaluateSingleCamera(
     followOffset: rawNow.followOffset,
     followLocal: rawNow.followLocal,
     targetOffset: rawNow.targetOffset,
+    rot: [effRotX, effRotY, rawNow.aimMode === 'rotation' ? rawNow.rot[2] : roll],
     aimYawOffset: rawNow.aimYawOffset,
     aimPitchOffset: rawNow.aimPitchOffset,
     smoothness: rawNow.smoothness,
@@ -421,7 +482,13 @@ export function evaluateSingleCamera(
     focusDist,
     resolvedFocusDist,
     aperture,
-    fstop: cam.fstop,
+    // kamera ber-f-stop fisik: key Aperture (kekuatan blur) menggerakkan f-stop (kebalikan fstopToBlur: blur = 17/N − 1.06)
+    fstop:
+      cam.fstop === undefined
+        ? undefined
+        : cam.opticsKeys.length === 0 || Math.abs(aperture - Math.max(0, 17 / Math.max(1, cam.fstop) - 1.06)) < 0.01
+          ? cam.fstop
+          : Math.max(1, Math.min(32, 17 / (Math.max(0, aperture) + 1.06))),
     motionBlur,
     exposure,
     aspect,

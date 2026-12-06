@@ -284,6 +284,70 @@ export function PlaytestInspector({
                     onChange={(v) => upd({ mouseSensitivity: v })}
                   />
                 </BlenderPropRow>
+                <BlenderPropRow label="Sens Horiz." >
+                  <BlenderScrub
+                    label="X"
+                    axis="x"
+                    value={settings.mouseSensX ?? 1}
+                    min={0.1}
+                    max={4.0}
+                    step={0.05}
+                    digits={2}
+                    unit="×"
+                    disabled={!isTps && !isSpectator}
+                    onChange={(v) => upd({ mouseSensX: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Sens Vert.">
+                  <BlenderScrub
+                    label="Y"
+                    axis="y"
+                    value={settings.mouseSensY ?? 1}
+                    min={0.1}
+                    max={4.0}
+                    step={0.05}
+                    digits={2}
+                    unit="×"
+                    disabled={!isTps && !isSpectator}
+                    onChange={(v) => upd({ mouseSensY: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck label="Invert Y (pitch)" checked={!!settings.invertY} onChange={(v) => upd({ invertY: v })} />
+                </BlenderPropRow>
+                <BlenderPropRow label="">
+                  <BlenderCheck
+                    label="Follow Character Rotation"
+                    checked={!!settings.followRotation}
+                    onChange={(v) => upd({ followRotation: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Re-follow After">
+                  <BlenderScrub
+                    label=""
+                    value={settings.followRotationDelay ?? 2}
+                    min={0.2}
+                    max={10}
+                    step={0.1}
+                    digits={1}
+                    unit=" s"
+                    disabled={!settings.followRotation || !isTps}
+                    onChange={(v) => upd({ followRotationDelay: v })}
+                  />
+                </BlenderPropRow>
+                <BlenderPropRow label="Re-follow Speed">
+                  <BlenderScrub
+                    label=""
+                    value={settings.followRotationSpeed ?? 1}
+                    min={0.2}
+                    max={4}
+                    step={0.05}
+                    digits={2}
+                    unit="×"
+                    disabled={!settings.followRotation || !isTps}
+                    onChange={(v) => upd({ followRotationSpeed: v })}
+                  />
+                </BlenderPropRow>
                 <BlenderPropRow label="Smoothing">
                   <BlenderScrub
                     label=""

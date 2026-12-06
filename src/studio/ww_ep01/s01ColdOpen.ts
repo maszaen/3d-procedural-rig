@@ -17,59 +17,93 @@ import { BARN_STALL_HORSES, cast, horse, type SceneEndState } from './cast';
 /** Titik akhir S01 — S02 dimulai tepat dari sini (objek yang sama, kontinu). */
 export const S01_END: SceneEndState = {
   actors: {
-    nora: { x: -129.4, z: -2.9, heading: 90, pose: 'hold', expression: 'tense' },
-    toby: { x: -127.0, z: -1.6, heading: -90, pose: 'hold', expression: 'fear' },
+    nora: { x: -127.8, z: -3.3, heading: 90, pose: 'hold', expression: 'tense' },
+    toby: { x: -126.4, z: -2.0, heading: 90, pose: 'hold', expression: 'fear' }, // mengintip di celah dua daun pintu
   },
   horses: {
-    noraH: { x: -131.2, z: -2.0, heading: -90 },
+    noraH: { x: -131.8, z: -2.05, heading: -90 },
   },
 };
 
-const GALLOP = 7.6;
+/** Gallop penuh = batas atas playtest (engine.ts 11.5…16.5 m/s). Pengejar sedikit lebih lambat (kuda berbeda). */
+/** Toby menyapu jerami di depan pintu timur kandang (sejak awal adegan). */
+const TOBY0 = { x: -122.4, z: 2.6, heading: 200 };
+/** Garis berdiri di dalam kusen pintu kandang (dinding timur x −126.1). */
+const DOOR_IN_X = -126.45;
+const GALLOP = 16.5;
+const RIDER_V = 16.0;
+const JACK_V = 15.6;
+const R2_V = 15.0;
+/** Lintasan berkelok di antara stasiun & rel: canter cepat. */
+const TOWN_V = 8.5;
+/** Masuk halaman peternakan & lorong kandang: diturunkan bertahap agar sliding stop muat di lorong. */
+const BARN_V = 9.0;
 /** [x, z, kecepatan, lead opsional (detik; negatif = tunggu lebih lama sebelum waypoint berikutnya)] */
 type Leg = [number, number, number, number?];
 /** Jalur berpacu: ngarai lurus ke selatan → tikungan → jembatan → perlintasan → Jalan Tepi Danau. */
 const CANYON_ROUTE: Leg[] = [
-  [219.6, 8.0, GALLOP],
-  [204.0, 22.4, GALLOP],
-  [86.0, 22.5, GALLOP],
+  // mulut ngarai: lurus melewati batu (215.4, 6) & bongkah barat (x 197…212, z −6…14), lalu belok lebar ke jalan danau
+  [219.6, 2.0, GALLOP, 0.3],
+  [218.8, 14.5, GALLOP, 0.3],
+  [211.0, 21.2, GALLOP, 0.3],
+  [204.0, 22.5, GALLOP, 0.3],
+  [190.0, 22.5, GALLOP, 0.2], // pelurus: masuk tanjakan timur tepat di tengah jalur
+  [134.0, 22.5, GALLOP, 0.2], // ujung barat dek (tengah, z 22.5)
+  [118.0, 22.5, GALLOP],
 ];
 /**
  * Nora: ngarai → jembatan → perlintasan → Jalan Tepi Danau → belok ke jalan silang (x≈0) → Main Street ke barat →
  * jembatan sungai kecil → peternakan → melesat masuk KANDANG (pintu timur, (−126, −2)) → rem penuh di lorong.
  */
 const NORA_ROUTE: Leg[] = [
-  ...CANYON_ROUTE,
-  [40.0, 22.4, GALLOP],
-  [9.0, 22.2, GALLOP, 1.0],
-  [1.6, 13.5, 6.4, 0.5],
-  [-0.4, 2.6, 6.6, 0.5],
-  [-14.0, 0.8, GALLOP],
+  [219.4, -42.0, GALLOP, 0.3], // pelurus di tengah ngarai: menjauhi batu (223.4, −47) di sisi timur
+  ...CANYON_ROUTE.slice(0, 6),
+  // keluar jembatan langsung belok kanan ke kota: seberangi rel di selatan ujung kereta parkir (z 15.5),
+  // lewat selatan gedung stasiun (x 72…80, z −7…7), masuk Main Street
+  [104.0, 21.8, GALLOP, 0.4],
+  [87.0, 20.4, TOWN_V, 0.4], // belok kiri ke kota: menjauhi tiang (81.0, 18.8) & (82.9, 12.0)
+  [75.0, 12.0, TOWN_V, 0.4],
+  [64.0, 3.5, TOWN_V, 0.4],
+  [50.0, 0.4, GALLOP],
+  [-14.0, 0.4, GALLOP],
   [-50.0, 0.0, GALLOP, 0.6],
   [-71.0, 0.0, GALLOP, 0.3],
-  [-90.0, 0.0, GALLOP, 0.3],
-  [-112.0, -1.7, GALLOP],
-  [-134.0, -2.0, GALLOP],
+  [-90.0, 0.0, 11.0, 0.3],
+  [-112.0, -1.9, BARN_V],
+  // lurus menembus pintu timur (x −126.1) ke ujung lorong — TANPA rem otomatis; sliding stop dipicu di ambang pintu
+  [-139.0, -2.05, BARN_V],
 ];
-/** Pengejar setelah ngarai: tepi danau → kehilangan jejak di simpang jalan silang (melambat mencari) → lanjut ke barat. */
-const LAKE_SEARCH: Leg[] = [
-  [12.0, 22.4, 3.6, 0.4],
-  [-2.0, 22.6, 2.0, 0.3],
-  [-14.0, 22.4, 2.6, 0.4],
+/**
+ * Pengejar keluar jembatan → simpang (ragu sejenak: Nora hilang dari pandangan di balik stasiun) → yakin lurus,
+ * memacu penuh di Jalan Tepi Danau → ujung barat di depan peternakan: kehilangan jejak, melambat & menyisir.
+ */
+/** Simpang ujung jembatan: ragu sebentar (Nora lenyap di balik stasiun), menoleh ke kota, lalu yakin lurus. */
+const FORK = (dz: number): Leg[] => [
+  [104.0, 22.4 + dz, 5.0],
+  [90.0, 22.4 + dz, 2.8],
+];
+const LAKE_CHASE = (v: number): Leg[] => [
+  [86.0, 22.5, v, 0.3],
+  [40.0, 22.6, v],
+  // gerobak parkir (x −9.7…−5.5, z 21.7…23.5) & tangga luar (z ≤ 17.2): lewati lajur selatan z 19.6
+  [6.0, 19.6, v],
+  [-16.0, 19.6, v],
+  [-46.0, 22.3, v],
 ];
 /**
  * Pengejar dari tepi danau barat → ujung barat Main Street → LANGSUNG ke utara lewat jalur hutan (tidak menyeberang
  * jembatan peternakan) → jembatan sungai utara (z −45) → Jalan Utara Peternakan → kota pegunungan Pinecrest. Mereka kehilangan jejak Nora.
  */
 const TO_COAL = (v: number, dz = 0): Leg[] => [
-  [-56.0, 21.0 + dz, v],
-  [-65.5, 8.0 + dz * 0.5, v, 0.4],
+  [-55.0, 20.6 + dz * 0.5, 3.4, 0.3], // ujung barat tepi danau, di seberang peternakan: kehilangan jejak
+  [-62.0, 12.0 + dz * 0.5, 2.6, 0.4], // menyisir di depan peternakan (pintu kandang sudah tertutup)
+  [-66.0, 4.0 + dz * 0.5, 3.0, 0.4],
   [-68.4, -4.0, v, 0.4],
-  [-68.4, -38.0, v, 0.5],
+  [-68.4, -38.0, Math.min(v, 9.0), 0.5], // melambat sebelum belok tajam ke jembatan sungai utara (sempit)
 ];
 /** Dari jalur hutan (−68.4, −38): belok barat menyeberang jembatan sungai utara → Pinecrest. */
 const TO_COAL_WEST = (v: number, dz = 0): Leg[] => [
-  [-72.0, -45.0 + dz * 0.3, v, 0.3],
+  [-72.0, -45.0 + dz * 0.3, 7.0, 0.3],
   [-90.0, -45.0 + dz * 0.3, v, 0.3],
   [-148.0, -45.0 + dz * 0.3, v, 0.5],
   [-166.0, -41.0, v, 0.5],
@@ -136,35 +170,59 @@ function chatter(b: SceneBuilder, members: ReadonlyArray<{ id: string; x: number
 const OPEN = 13.0;
 const T_ALARM = 16.2 + OPEN;
 /** Offset kejadian dari T_ALARM — diukur dari simulasi kejar-kejaran (bukan diatur demi kamera). */
-const D_CRASH1 = 13.8;
-const D_BRIDGE = 25.4;
-const D_STOP = 62.0;
-const D_JACK_RESUME = 48.2;
-const D_R2_RESUME = 49.4;
-/** Masuk Main Street sampai titik tengah jalan; perintah lurus ke barat dikirim saat benar-benar tiba (D_JACK_MAIN / D_R2_MAIN). */
-const TOWN_IN: Leg[] = [[60.0, 0.2, GALLOP]];
-const PURSUIT_ROUTE: Leg[] = [...CANYON_ROUTE, ...TOWN_IN];
+const D_CRASH1 = 10.65;
+/** Jack di dek jembatan (terukur): tembakan terakhir ke arah Nora yang menghilang ke kota. */
+const D_BRIDGE = 18.7;
+/** Detik (relatif T_ALARM) kuda Nora berhenti penuh di lorong kandang — TERUKUR dari sampling (rute pacu 16.5 m/s). */
+const D_STOP = 40.18;
+const PURSUIT_ROUTE = (v: number): Leg[] => CANYON_ROUTE.map(([x, z, , l]) => [x, z, v, l] as Leg);
+
+/** Waktu tempuh satu leg dengan profil fisika kuda: akselerasi ≈7 m/s², rem lintasan ≈4.2 m/s² (lihat horseLocomotion). */
+function legTime(d: number, v0: number, vmax: number, v1: number) {
+  const A = 7.0;
+  const B = 4.2;
+  v0 = Math.min(v0, vmax);
+  v1 = Math.min(v1, vmax);
+  const dAcc = (vmax * vmax - v0 * v0) / (2 * A);
+  const dDec = (vmax * vmax - v1 * v1) / (2 * B);
+  if (dAcc + dDec <= d) return (vmax - v0) / A + (vmax - v1) / B + (d - dAcc - dDec) / vmax;
+  const vp = Math.max(v0, v1, Math.sqrt(Math.max(0, (2 * A * B * d + B * v0 * v0 + A * v1 * v1) / (A + B))));
+  return Math.max((vp - v0) / A + (vp - v1) / B, d / Math.max(0.5, vp));
+}
 
 /**
- * Kirim waypoint berurutan; waypoint berikutnya dikirim `lead` detik SEBELUM perkiraan tiba di waypoint sekarang,
- * sehingga kuda tidak pernah mengerem di tengah jalan. Mengembalikan perkiraan detik tiba di waypoint terakhir.
+ * Kirim SELURUH lintasan dalam satu key (kuda mengambil titik berikutnya begitu melewati titik sekarang — tak bergantung
+ * jadwal). Kecepatan lewat tiap titik dibatasi cengkeraman lateral pada sudut belok. Mengembalikan perkiraan detik tiba
+ * di titik terakhir (profil fisika) untuk menjadwalkan kejadian lain.
  */
-function route(b: SceneBuilder, h: string, t0: number, from: [number, number], legs: Leg[], lead = 1.5, until = Infinity) {
+function route(b: SceneBuilder, h: string, t0: number, from: [number, number], legs: Leg[], v0 = 0, carryLast = 0) {
   let t = t0;
   let [px, pz] = from;
-  legs.forEach(([x, z, v, legLead], i) => {
-    if (t < until) b.ride(h, t, x, z, v, v > 5);
-    const d = Math.hypot(x - px, z - pz);
-    t += d / v - (i < legs.length - 1 ? legLead ?? lead : 0);
+  let vIn = v0;
+  const pts: Array<[number, number, number, number]> = [];
+  legs.forEach(([x, z, v], i) => {
+    let exit = i === legs.length - 1 ? carryLast : 0;
+    const nx = legs[i + 1];
+    if (nx) {
+      const a0 = Math.atan2(x - px, z - pz);
+      const a1 = Math.atan2(nx[0] - x, nx[1] - z);
+      let th = Math.abs(a1 - a0) % (2 * Math.PI);
+      if (th > Math.PI) th = 2 * Math.PI - th;
+      const vCorner = th < 0.05 ? 99 : Math.sqrt(9 * Math.max(2.5, 6 / Math.tan(th / 2)));
+      exit = Math.max(2.0, Math.min(v, nx[2], vCorner));
+    }
+    pts.push([x, z, v, exit]);
+    t += legTime(Math.hypot(x - px, z - pz), vIn, v, exit);
+    vIn = exit;
     px = x;
     pz = z;
   });
+  const [p0, ...rest] = pts;
+  b.ride(h, t0, p0[0], p0[1], p0[2], p0[2] > 5, p0[3], rest);
   return t;
 }
 
 let TS_SCR = 0;
-let T_TOBY_END = 0;
-let T_NORA_END = 0;
 
 export function buildS01(): RigmoProject {
   const b = new SceneBuilder('ww01_s01', 'S01 · Cold Open — Kabur dari Redrock', manifest as unknown as VoiceManifest);
@@ -180,8 +238,8 @@ export function buildS01(): RigmoProject {
   cast(b, 'guard', { x: 214.1, z: -74.2, y: 5.8, heading: 0, pose: 'fold', expression: 'neutral' });
   // geng mengobrol di belakang kuda yang ditambat (saling berhadapan, membelakangi pagar selatan)
   for (const m of GANG) cast(b, m.id, { x: m.x, z: m.z, heading: m.heading, pose: 'idle', expression: 'smile' });
-  // Toby: bocah kandang, sedang bekerja di halaman belakang istal (lorong belakang Main Street)
-  cast(b, 'toby', { x: 45.4, z: 18.9, heading: 180, pose: 'inspect', expression: 'neutral' });
+  // Toby: bocah kandang, menyapu jerami di depan pintu timur kandang peternakan
+  cast(b, 'toby', { ...TOBY0, pose: 'inspect', expression: 'neutral' });
   horse(b, 'noraH', { x: 219.8, z: -65.6, heading: 0 });
   for (const [id, st] of BARN_STALL_HORSES) horse(b, id, st);
   // kuda ditambat menghadap tiang tambat di depan pagar halaman
@@ -219,10 +277,16 @@ export function buildS01(): RigmoProject {
   b.act('nora', T(0.9), 'hold', 'serious', 0);
   b.move('nora', T(1.4), 219.6, -67.4, 0);
   b.mount('nora', 'noraH', T(1.0), 'running');
-  b.act('guard', T(2.4), 'draw', 'angry', 30);
-  b.act('guard', T(3.1), 'point', 'angry', 30);
-  b.sfx(T(3.6), 'gunshot', 1.0);
-  b.sfx(T(4.6), 'gunshot', 0.95);
+  // penjaga: berteriak sambil menunjuk (lepas otomatis) → meraih pistol → membidik → dua tembakan → menurunkan pistol
+  b.act('guard', T(2.0), 'draw', 'angry', 28);
+  b.act('guard', T(2.7), 'aimFwd', 'angry', 28);
+  b.sfx(T(3.6), 'gunshot', 1.0, 'guard');
+  // tembakan penjaga mengagetkan kuda Nora: berdiri dua kaki (1.5 s) sebelum Nora berhasil memacunya — geng memperkecil jarak
+  b.horseDo('noraH', T(3.62), 'rear');
+  b.sfx(T(4.6), 'gunshot', 0.95, 'guard');
+  b.act('guard', T(5.3), 'idle', 'angry', 18); // pistol diturunkan, menatap debu ke arah ngarai
+  b.act('nora', T(3.62), 'hold', 'fear', 0); // menahan kekang saat kuda berdiri kaget
+  b.act('nora', T(5.1), 'hold', 'serious', 0);
   for (const [m, h, hx, hz, react] of [
     [GANG[0], 'jackH', 213.8, -91.4, 0.35],
     [GANG[1], 'riderH', 215.8, -91.4, 0.25],
@@ -240,27 +304,22 @@ export function buildS01(): RigmoProject {
 
   /* ───────── satu kejadian berkelanjutan: semua berpacu begitu duduk di pelana ───────── */
   for (const dt of [3.8, 4.4]) b.ride('noraH', T(dt), NORA_ROUTE[0][0], NORA_ROUTE[0][1], GALLOP, true);
-  route(b, 'noraH', T(5.0), [221.6, -59.7], NORA_ROUTE);
-  b.act('nora', T(3.8), 'hold', 'serious', 0);
+  route(b, 'noraH', T(5.0), [221.6, -59.7], NORA_ROUTE, 8, BARN_V);
   // mundur dari tiang tambat lalu memutar ke gerbang
-  const GATE_IN: Leg = [219.5, -80.0, 3.2, -0.6];
-  const GATE_OUT: Leg = [219.5, -66.0, 6.4, 0];
-  route(b, 'riderH', T(3.1), [216.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE], 1.2, T(D_CRASH1));
-  route(b, 'jackH', T(3.9), [214.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE], 1.2, T(D_CRASH1));
-  route(b, 'rider2H', T(4.6), [218.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE], 1.2, T(D_CRASH1));
+  const GATE_IN: Leg = [219.5, -80.0, 4.6];
+  const GATE_OUT: Leg = [219.5, -66.0, 10.0];
+  route(b, 'riderH', T(3.1), [216.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE(RIDER_V)]);
+  route(b, 'jackH', T(3.9), [214.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE(JACK_V)]);
+  route(b, 'rider2H', T(4.6), [218.6, -91.4], [GATE_IN, GATE_OUT, ...PURSUIT_ROUTE(R2_V)]);
   b.say('jack', T(4.2), 's01_03');
 
   /* ───────── tembak-menembak sambil berpacu; kuda penunggang 1 tumbang → yang di belakang mengerem & memutar ───────── */
-  // pengejar membalas tembak sambil berpacu
-  b.act('rider', T(6.3), 'aimFwd', 'angry', 0);
-  b.sfx(T(6.8), 'gunshot', 0.8);
-  b.sfx(T(7.4), 'gunshot', 0.75);
-  b.act('rider', T(7.9), 'hold', 'angry', 0);
-  b.act('jack', T(8.8), 'aimFwd', 'angry', 0);
-  b.sfx(T(9.3), 'gunshot', 0.85);
-  b.sfx(T(10.1), 'gunshot', 0.8);
-  b.act('jack', T(10.6), 'hold', 'serious', 0);
-  b.act('nora', T(9.4), 'hold', 'tense', 0);
+  // pengejar baru menembak setelah benar-benar memacu keluar gerbang (rider ≥ 12 m/s sejak T+8.8)
+  b.act('rider', T(8.0), 'aimFwd', 'angry', 0);
+  b.sfx(T(8.6), 'gunshot', 0.8, 'rider');
+  b.sfx(T(9.2), 'gunshot', 0.75, 'rider');
+  b.act('jack', T(9.3), 'aimFwd', 'angry', 0);
+  b.sfx(T(9.8), 'gunshot', 0.85, 'jack');
   b.say('rider', T(6.3), 's01_05');
   b.act('nora', T(11.2), 'hold', 'angry', 0);
   b.say('nora', T(11.4), 's01_06');
@@ -269,63 +328,88 @@ export function buildS01(): RigmoProject {
   b.sfx(T(D_CRASH1 - 0.8), 'gunshot', 0.95);
   b.sfx(T_FIRE, 'gunshot', 1.0);
   b.horseDo('riderH', T(D_CRASH1), 'ragdoll', 1, 0.1);
+  b.act('jack', T(D_CRASH1 + 0.25), 'hold', 'surprise', 0); // turunkan pistol: dua tangan ke tali kekang untuk mengerem
   b.act('nora', T(D_CRASH1 + 0.4), 'hold', 'serious', 0);
-  const afterCanyon = (v: number): Leg[] => [[219.6, 8.0, v], [204.0, 22.4, v], [86.0, 22.5, v], [40.0, 22.6, v]];
-  // keduanya mengerem penuh hampir bersamaan (jarak antar kuda tetap terjaga), diam sejenak, lalu memutar lebar
-  // menghindari kuda tumbang (≈220.2, −26.9), penunggang terlempar (≈219.6, −31.5) & batu (215.2, −35) / (223.1, −17)
-  // TANPA berhenti: Jack langsung membelok ke kanan (timur), rider2 ke kiri (barat) melewati kuda tumbang & penunggang
-  // terlempar, lalu kembali ke tengah ngarai dan terus memacu
-  route(b, 'jackH', T(D_CRASH1 + 0.15), [219.5, -45.0], [[223.4, -37.0, 6.6, 0.3], [223.3, -24.5, 6.8, 0.1], [220.0, -15.5, 7.2], ...afterCanyon(7.2)]);
-  route(b, 'rider2H', T(D_CRASH1 + 0.35), [219.6, -48.5], [[217.5, -40.0, 6.6, 0.5], [217.5, -24.0, 6.8, 0.5], [219.0, -14.0, 6.9], ...afterCanyon(6.9)]);
+  // setelah ngarai → jembatan: berdampingan di tengah jalur (Jack z 21.6, rider2 z 23.4) → ujung jembatan
+  const afterCanyon = (v: number, dz: number): Leg[] => [
+    [219.6, 2.0, v, 0.3],
+    [218.8 + dz * 0.5, 14.5, v, 0.3],
+    [211.0, 21.2 + dz, v, 0.3],
+    [204.0, 22.5 + dz, v, 0.3],
+    [190.0, 22.5 + dz, v, 0.2],
+    [134.0, 22.5 + dz, v, 0.2],
+    [100.0, 22.5 + dz, v],
+  ];
+
+  // kuda penunggang 1 tumbang di z ≈ −34 dan terseret ke (221.4, −17.8), penunggang terlempar ke (219.6, −18.7), batu timur
+  // (223, −17): Jack & rider2 mengerem keras di lajur tengah, lewat batu (215.1, −35), lalu menyelinap di lajur barat
+  // (x ≈ 217.8) antara batu-batu barat dan bangkai kuda + penunggang
+  // satu rantai kontinu per pengejar: hindari kuda tumbang → ngarai → jembatan → simpang (ragu) → tepi danau →
+  // kehilangan jejak di depan peternakan → jalur hutan utara → Pinecrest. Waktu tiap waypoint dari profil fisika.
+  const lakeOn = (v: number, dz: number): Leg[] => [...afterCanyon(v, dz).slice(0, -1), ...FORK(dz), ...LAKE_CHASE(v)];
+  route(b, 'jackH', T(D_CRASH1 + 0.15), [219.5, -45.0],
+    [[219.5, -42.0, 7.0], [217.9, -30.0, 7.5], [217.7, -18.0, 8.0], [218.7, -8.0, 11.0], ...lakeOn(JACK_V, -0.9), ...TO_COAL(JACK_V, 0), ...TO_COAL_WEST(JACK_V, 0)],
+    JACK_V);
+  route(b, 'rider2H', T(D_CRASH1 + 0.35), [219.6, -48.5],
+    [[219.5, -44.0, 9.0], [218.0, -30.0, 8.0], [217.8, -18.0, 8.5], [218.9, -8.0, 11.0], ...lakeOn(R2_V, 0.9), ...TO_COAL(R2_V, 1.6), ...TO_COAL_WEST(R2_V, 1.6)],
+    R2_V);
   b.say('jack', T(D_CRASH1 + 1.6), 's01_07');
-  // kehilangan jejak di simpang tepi danau → memacu lagi ke barat menuju jembatan sungai & peternakan
-  route(b, 'jackH', T(D_JACK_RESUME), [40.0, 22.6], [...LAKE_SEARCH, ...TO_COAL(GALLOP, 0)], 1.5, T(80.8));
-  route(b, 'rider2H', T(D_R2_RESUME), [40.0, 22.6], [...LAKE_SEARCH, ...TO_COAL(7.1, 1.6)], 1.5, T(82.8));
-  route(b, 'jackH', T(80.8), [-68.4, -38.0], TO_COAL_WEST(GALLOP, 0));
-  route(b, 'rider2H', T(82.8), [-68.4, -38.0], TO_COAL_WEST(7.1, 1.6));
 
   /* ───────── Jembatan: Jack menembak sambil berpacu dari tanjakan, Nora memacu kudanya ───────── */
-  b.sfx(T(D_BRIDGE), 'gunshot', 0.9);
-  b.sfx(T(D_BRIDGE + 0.5), 'gunshot', 0.85);
+  b.sfx(T(D_BRIDGE), 'gunshot', 0.9, 'jack');
+  b.sfx(T(D_BRIDGE + 0.5), 'gunshot', 0.85, 'jack');
   b.say('nora', T(D_BRIDGE + 0.8), 's01_04');
 
-  /* ───────── KANDANG peternakan: Toby di depan pintu, Nora melesat masuk, rem penuh di lorong, Toby menarik pintu ───────── */
-  const TS = T(D_STOP); // detik kuda Nora berhenti penuh di lorong kandang
+  /* ───────── KANDANG peternakan: Toby di depan pintu, Nora melesat masuk, sliding stop di lorong, keduanya menarik pintu ───────── */
+  const TS = T(D_STOP); // detik kuda Nora berhenti penuh di lorong kandang (terukur: sliding stop dari ambang pintu)
   TS_SCR = TS;
   b.horseDo('noraH', TS - 1.0, 'slidingStop');
   b.dismount('nora', 'noraH', TS + 0.2, 'front_slide');
-  // Toby: bocah kandang, menyapu jerami di depan pintu kandang; dengar tembakan jauh dari jembatan; lihat Nora datang
+  b.sfx(TS - 0.9, 'snort', 0.7, 'noraH');
+  b.sfx(TS - 0.4, 'horseWhinny', 0.75, 'dustyH'); // kuda kandang kaget
+  // Toby: bocah kandang menyapu jerami di depan pintu sejak awal; tembakan jauh dari jembatan membuatnya waspada
   b.act('toby', 0, 'inspect', 'neutral', 0);
   b.act('toby', T(D_BRIDGE) + 0.4, 'shockBack', 'surprise', 0);
-  b.move('toby', T(D_BRIDGE) + 1.2, -122.6, 2.4, 90);
-  b.act('toby', T(D_BRIDGE) + 1.4, 'listen', 'fear', 0);
-  b.act('toby', TS - 7.0, 'wave', 'surprise', 0);
-  b.move('toby', TS - 3.2, -122.6, 2.4, 90); // jangkar
-  b.act('toby', TS - 3.1, 'wave', 'fear', 0); // menyuruh masuk
-  // Nora melesat masuk → Toby menyusul ke ambang pintu
-  b.move('toby', TS + 0.6, -125.9, -0.6, -90);
-  b.act('toby', TS + 0.7, 'hold', 'fear', 0);
+  b.move('toby', T(D_BRIDGE) + 1.0, TOBY0.x, TOBY0.z, TOBY0.heading); // jangkar
+  b.move('toby', T(D_BRIDGE) + 1.8, TOBY0.x, TOBY0.z, 90); // menoleh ke arah kota
+  b.act('toby', T(D_BRIDGE) + 1.6, 'idle', 'fear', 0);
+  // Nora muncul di ujung jalan: Toby menunjuk, lalu menepi dari jalur kuda sambil melambai menyuruh masuk
+  b.act('toby', TS - 6.4, 'point', 'surprise', 0);
+  b.move('toby', TS - 4.2, TOBY0.x, TOBY0.z, 90); // jangkar
+  b.move('toby', TS - 2.8, -122.2, 4.4, 90);
+  b.act('toby', TS - 3.0, 'wave', 'fear', 0);
+  // kuda lewat → Toby menyusul masuk ke kusen utara, berbalik menghadap daun pintu kiri
+  b.move('toby', TS - 0.4, -122.2, 4.4, 200); // jangkar
+  b.move('toby', TS + 1.3, DOOR_IN_X, -0.45, 90);
+  const tTobyEnd = b.say('toby', TS + 0.2, 's01_08');
+  const tNoraEnd = b.say('nora', tTobyEnd + 0.12, 's01_09'); // memotong tepat di akhir kalimat Toby, tanpa tumpang-tindih
+  // Toby: cengkeram tepi daun kiri dengan dua tangan, kuda-kuda menarik, melangkah menyamping bersama pintu
+  const tL0 = Math.max(TS + 1.6, tTobyEnd + 0.5);
+  const tL1 = tL0 + 1.5;
+  b.act('toby', tL0 - 0.35, 'doorPull', 'fear', 0);
+  b.move('toby', tL0, DOOR_IN_X, -0.45, 90); // jangkar
+  b.slideDoor('ranchBarnDoorL', tL0, tL1, -1.65);
+  b.move('toby', tL1, DOOR_IN_X, -1.45, 90, undefined, true);
+  b.sfx(tL0, 'barnDoor', 0.8, 'toby');
+  b.sfx(tL1, 'impact', 0.3, 'toby');
+  b.act('toby', tL1 + 0.35, 'hold', 'fear', 0);
+  // Nora: lepas dari kuda, bergegas ke kusen selatan, tarik daun kanan
   b.move('nora', TS + 1.5, -131.3, -1.1, 90); // jangkar setelah turun
-  b.move('nora', TS + 2.6, -129.4, -2.9, 90); // melangkah ke depan kuda, menghadap pintu
+  const tR0 = Math.max(TS + 3.3, tNoraEnd + 0.2);
+  const tR1 = tR0 + 1.4;
+  b.move('nora', tR0 - 0.1, DOOR_IN_X, -3.55, 90);
   b.act('nora', TS + 1.5, 'hold', 'tense', 0);
-  const tTobyEnd = b.say('toby', TS + 1.8, 's01_08');
-  T_TOBY_END = tTobyEnd;
-  const tNoraEnd = b.say('nora', tTobyEnd + 0.05, 's01_09');
-  T_NORA_END = tNoraEnd;
-  // Toby menarik daun pintu kiri lalu kanan sampai rapat
-  b.move('toby', tNoraEnd + 0.5, -126.0, 0.0, 180);
-  b.act('toby', tNoraEnd + 0.3, 'hold', 'fear', 0);
-  b.slideDoor('ranchBarnDoorL', tNoraEnd + 0.6, tNoraEnd + 1.8, -2.55);
-  b.move('toby', tNoraEnd + 2.4, -126.0, -3.6, 0);
-  b.slideDoor('ranchBarnDoorR', tNoraEnd + 2.5, tNoraEnd + 3.6, 2.55);
-  b.move('toby', tNoraEnd + 4.6, -127.0, -1.6, -90);
-  b.act('toby', tNoraEnd + 4.5, 'hold', 'fear', 0);
-  // derap mendekat: Toby merapat ke celah pintu, mengintip
-  b.move('toby', tNoraEnd + 7.6, -126.55, -2.0, 90);
-  b.act('toby', tNoraEnd + 7.7, 'listen', 'fear', 0);
-  b.act('nora', tNoraEnd + 3.8, 'hold', 'tense', 90);
-  b.sfx(tNoraEnd + 3.6, 'impact', 0.35); // daun pintu rapat
-  b.sfx(TS - 0.4, 'horseWhinny', 0.8); // kuda kandang kaget
+  b.act('nora', tR0 - 0.4, 'doorPull', 'serious', 0);
+  b.slideDoor('ranchBarnDoorR', tR0, tR1, 1.65);
+  b.move('nora', tR1, DOOR_IN_X, -2.55, 90, undefined, true);
+  b.sfx(tR0, 'barnDoor', 0.85, 'nora');
+  b.sfx(tR1, 'impact', 0.35, 'nora');
+  b.act('nora', tR1 + 0.3, 'hold', 'tense', 0);
+  // mundur selangkah dari pintu; Toby merapat ke celah di antara dua daun, mengintip jalan
+  b.move('nora', tR1 + 0.5, DOOR_IN_X, -2.55, 90); // jangkar
+  b.move('nora', tR1 + 1.6, -127.8, -3.3, 90); // = S01_END.nora
+  b.move('toby', tR1 + 0.7, DOOR_IN_X, -1.45, 90); // jangkar
+  b.move('toby', tR1 + 1.8, -126.4, -2.0, 90); // = S01_END.toby (celah pintu)
 
   /* ───────── kamera ───────── */
   // O · PEMBUKA: third-person close-up dari balik bahu Nora yang jongkok di sisi pos komando; kamera zoom telefoto
@@ -485,144 +569,135 @@ export function buildS01(): RigmoProject {
     jolts: [[T_ALARM + 20.4, 0.15, 12], [T_ALARM + 20.9, 0.15, 12]],
     keys: [{ at: T_ALARM + 20.2, mode: 'look', actor: 'nora', eye: [156.0, 4.6, 24.9], smooth: 0.15 }],
   });
-  // N · pengejar di jembatan — tracking samping rendah, sejajar derap
-  b.shot(T_ALARM + 26.7, {
+  // Q0 · Nora keluar jembatan & langsung belok kanan ke kota — dari perlintasan rel (cut tepat saat ia meninggalkan dek)
+  b.shot(T_ALARM + 26.5, {
+    label: 'Keluar jembatan — belok kanan ke kota',
+    focal: 28,
+    aperture: 11,
+    shake: 0.06,
+    shakeFreq: 4,
+    keys: [{ at: T_ALARM + 26.5, mode: 'look', actor: 'nora', eye: [80.0, 2.0, 16.5], bone: 'chest', smooth: 0.2 }],
+  });
+  // N · pengejar di jembatan — tracking samping rendah, berdampingan di tengah dek
+  b.shot(T_ALARM + 30.4, {
     label: 'Pengejar di jembatan — tracking samping',
     focal: 32,
     aperture: 8,
     shake: 0.18,
     shakeFreq: 8.5,
-    keys: [{ at: T_ALARM + 26.7, mode: 'follow', actor: 'jack', offset: [1.2, 0.9, -4.6], bone: 'chest', smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 30.4, mode: 'follow', actor: 'jack', offset: [1.2, 0.9, -5.2], bone: 'chest', smooth: 0.3 }],
   });
-  // O · crane tinggi dari tepi sungai — jembatan & dua pengejar utuh, tajam
-  b.shot(T_ALARM + 28.5, {
-    label: 'Crane tinggi — jembatan',
-    focal: 60,
-    aperture: 16,
-    keys: [{ at: T_ALARM + 28.5, mode: 'look', actor: 'jack', eye: [142.0, 15.0, 50.0], smooth: 0.25 }],
-  });
-  // O2 · insert: Toby di depan kandang peternakan mendengar tembakan dari jembatan, menatap ke timur
-  b.shot(T_ALARM + 29.8, {
+  // O2 · insert: Toby di depan kandang peternakan mendengar tembakan, menatap ke timur
+  b.shot(T_ALARM + 33.4, {
     label: 'Toby di depan kandang — dengar tembakan',
     focal: 40,
     aperture: 4,
-    keys: [{ at: T_ALARM + 29.8, mode: 'look', actor: 'toby', eye: [-118.6, 1.5, 3.6], bone: 'head', smooth: 0.2 }],
+    keys: [{ at: T_ALARM + 33.4, mode: 'look', actor: 'toby', eye: [-118.6, 1.5, 3.6], bone: 'head', smooth: 0.2 }],
   });
   // P · ultrawide depan — menuju kota
-  b.shot(T_ALARM + 31.2, {
+  b.shot(T_ALARM + 34.9, {
     label: 'Ultrawide depan — menuju kota',
     focal: 18,
     aperture: 11,
     shake: 0.25,
     shakeFreq: 8.5,
-    keys: [{ at: T_ALARM + 31.2, mode: 'follow', actor: 'nora', offset: [-5.0, 0.5, 0.6], smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 34.9, mode: 'follow', actor: 'nora', offset: [-5.0, 0.5, 0.6], smooth: 0.3 }],
   });
-  // Q1 · tepi danau — rendah dari promenade, Nora melesat melintas
-  b.shot(T_ALARM + 35.8, {
-    label: 'Tepi danau — Nora melesat',
-    focal: 24,
-    aperture: 11,
-    keys: [{ at: T_ALARM + 35.8, mode: 'look', actor: 'nora', eye: [25.0, 1.5, 25.4], smooth: 0.25 }],
+  // P1 · simpang ujung jembatan: pengejar ragu — Nora lenyap di balik stasiun (telefoto dari sisi stasiun)
+  b.shot(T_ALARM + 38.9, {
+    label: 'Simpang — pengejar kehilangan pandangan',
+    focal: 70,
+    aperture: 8,
+    keys: [{ at: T_ALARM + 38.9, mode: 'look', actor: 'jack', eye: [76.0, 2.4, 27.0], bone: 'chest', smooth: 0.3 }],
   });
-  // Q2 · tikungan jalan silang: Nora turun dari tepi danau lalu banting ke barat tepat di depan kamera
-  b.shot(T_ALARM + 42.2, {
-    label: 'Tikungan jalan silang',
-    focal: 20,
-    aperture: 11,
-    shake: 0.08,
-    shakeFreq: 6,
-    keys: [{ at: T_ALARM + 42.2, mode: 'look', actor: 'nora', eye: [-4.4, 1.3, 6.2], smooth: 0.2 }],
-  });
-  // Q3 · Main Street ke barat — tracking samping
-  b.shot(T_ALARM + 46.4, {
+  // Q3 · Main Street ke barat — tracking samping Nora
+  b.shot(T_ALARM + 44.4, {
     label: 'Main Street — tracking',
     focal: 28,
     aperture: 8,
     shake: 0.2,
     shakeFreq: 8.5,
-    keys: [{ at: T_ALARM + 46.4, mode: 'follow', actor: 'nora', offset: [0.6, 1.0, -4.6], bone: 'chest', smooth: 0.3 }],
+    keys: [{ at: T_ALARM + 44.4, mode: 'follow', actor: 'nora', offset: [0.6, 1.0, -4.6], bone: 'chest', smooth: 0.3 }],
   });
-  // P1 · pengejar kehilangan jejak di simpang tepi danau — melambat, menoleh mencari
-  b.shot(T_ALARM + 49.8, {
-    label: 'Pengejar kehilangan jejak',
-    focal: 85,
+  // LK · pengejar memacu yakin di Jalan Tepi Danau (masih membawa momentum kejar)
+  b.shot(T_ALARM + 48.9, {
+    label: 'Pengejar memacu di tepi danau',
+    focal: 28,
     aperture: 8,
-    keys: [{ at: T_ALARM + 49.8, mode: 'look', actor: 'jack', eye: [-3.0, 1.8, 26.2], bone: 'chest', smooth: 0.3 }],
+    shake: 0.2,
+    shakeFreq: 8.5,
+    keys: [{ at: T_ALARM + 48.9, mode: 'follow', actor: 'jack', offset: [-1.5, 0.9, -4.8], bone: 'chest', smooth: 0.3 }],
   });
-  // N1 · jembatan sungai kecil — low angle dari tepi sungai
-  b.shot(T_ALARM + 53.4, {
-    label: 'Jembatan sungai — low angle',
+  // N1 · jembatan sungai kecil — Nora menyeberang
+  b.shot(T_ALARM + 52.4, {
+    label: 'Jembatan sungai',
     focal: 24,
     aperture: 11,
-    jolts: [[T_ALARM + 54.8, 0.15, 12]],
-    keys: [{ at: T_ALARM + 53.4, mode: 'look', actor: 'nora', eye: [-69.5, 2.1, -7.6], smooth: 0.2 }],
+    keys: [{ at: T_ALARM + 52.4, mode: 'look', actor: 'nora', eye: [-69.5, 2.1, -7.6], smooth: 0.2 }],
   });
-  // T1 · dari balik bahu Toby: Nora datang menembus gerbang peternakan, Toby melambai menyuruh masuk
-  b.shot(T_ALARM + 56.6, {
+  // T1 · dari balik bahu Toby: Nora datang menembus gerbang peternakan
+  b.shot(T_ALARM + 56.2, {
     label: 'Toby melihat Nora datang',
     focal: 35,
     aperture: 5.6,
-    keys: [{ at: T_ALARM + 56.6, mode: 'look', actor: 'nora', eye: [-124.4, 1.75, 3.9], bone: 'chest', smooth: 0.2 }],
+    keys: [{ at: T_ALARM + 56.2, mode: 'look', actor: 'nora', eye: [-124.4, 1.75, 3.9], bone: 'chest', smooth: 0.2 }],
   });
-  // N2 · dari dalam kandang: Nora melesat masuk lewat pintu besar, rem penuh di lorong menghadap kamera
+  // N2 · dari dalam kandang: Nora melesat masuk, rem penuh di lorong
   b.shot(T_ALARM + 59.4, {
     label: 'Melesat masuk kandang — dari dalam',
     focal: 24,
     aperture: 5.6,
-    jolts: [[T_ALARM + 61.2, 0.25, 12]],
+    jolts: [[TS_SCR - 0.6, 0.25, 12]],
     keys: [{ at: T_ALARM + 59.4, mode: 'look', actor: 'nora', eye: [-137.2, 1.7, -2.3], bone: 'chest', smooth: 0.15 }],
   });
-  // D1 · Toby menyusul ke ambang pintu: "Nona?! Siapa yang ngejar—" (dari sisi Nora)
-  b.shot(TS_SCR + 1.6, {
-    label: 'Toby: Nona?!',
+  // D1 · Toby menarik daun pintu kiri sambil berbisik keras "Nona?! Siapa yang ngejar—"
+  b.shot(TS_SCR + 0.6, {
+    label: 'Toby: Nona?! — menarik pintu',
     focal: 40,
     aperture: 4,
-    keys: [{ at: TS_SCR + 1.6, mode: 'look', actor: 'toby', eye: [-130.4, 1.55, -3.5], bone: 'head', smooth: 0.2 }],
+    keys: [{ at: TS_SCR + 0.6, mode: 'look', actor: 'toby', eye: [-130.4, 1.55, -3.5], bone: 'head', smooth: 0.2 }],
   });
-  // D2 · Nora memotong: "Tutup pintunya. Sekarang." (reverse)
-  b.shot(T_TOBY_END, {
-    label: 'Nora: tutup pintunya',
-    focal: 50,
-    aperture: 2.8,
-    keys: [{ at: T_TOBY_END, mode: 'look', actor: 'nora', eye: [-127.5, 1.55, -3.6], bone: 'head', smooth: 0.2 }],
-  });
-  // D3 · Toby menarik pintu geser — cahaya senja menyempit
-  b.shot(T_NORA_END + 0.3, {
+  // D3 · wide dari dalam: Nora memotong "Tutup pintunya. Sekarang." — daun kanan dibanting rapat
+  b.shot(TS_SCR + 2.55, {
     label: 'Pintu kandang ditutup',
     focal: 24,
     aperture: 8,
-    keys: [{ at: T_NORA_END + 0.3, mode: 'point', eye: [-133.6, 2.0, -2.0], target: [-126.0, 1.6, -2.0] }],
+    keys: [{ at: TS_SCR + 2.55, mode: 'point', eye: [-133.6, 2.0, -2.0], target: [-126.0, 1.6, -2.0] }],
   });
-  // D4 · hening di dalam: Nora mendekap tas, kuda-kuda gelisah
-  b.shot(T_NORA_END + 4.1, {
-    label: 'Hening di dalam kandang',
-    focal: 55,
+  // D2 · close-up Nora sesudahnya: napas tersengal, mendekap tas
+  b.shot(TS_SCR + 4.6, {
+    label: 'Nora — napas tertahan',
+    focal: 50,
     aperture: 2.8,
-    keys: [{ at: T_NORA_END + 4.1, mode: 'look', actor: 'nora', eye: [-127.9, 1.5, -4.0], bone: 'head', smooth: 0 }],
+    keys: [{ at: TS_SCR + 4.6, mode: 'look', actor: 'nora', eye: [-127.5, 1.55, -3.6], bone: 'head', smooth: 0 }],
   });
-  // O3 · POV Toby lewat celah pintu kandang (telefoto): geng sampai ujung barat kota, lalu banting ke utara — tak menoleh ke peternakan
-  b.shot(T_ALARM + 73.0, {
-    label: 'POV celah pintu — geng berbelok ke utara',
+  // O3 · POV Toby lewat celah pintu: geng di ujung tepi danau, melambat & menyisir di seberang peternakan
+  b.shot(T_ALARM + 68.4, {
+    label: 'POV celah pintu — geng menyisir',
     focal: 85,
     aperture: 5.6,
-    keys: [
-      { at: T_ALARM + 73.0, mode: 'point', eye: [-126.75, 1.62, -2.0], target: [-70.0, 2.0, 4.0] },
-      { at: T_ALARM + 79.0, mode: 'point', eye: [-126.75, 1.62, -2.0], target: [-70.0, 2.2, -12.0] },
-    ],
+    keys: [{ at: T_ALARM + 68.4, mode: 'look', actor: 'jack', eye: [-126.75, 1.62, -2.27], bone: 'chest', smooth: 0.4 }],
   });
-  // D5 · di dalam: Toby menempel di celah pintu, Nora menahan napas mendekap tas
-  b.shot(T_ALARM + 79.0, {
+  // D5 · di dalam: Toby menempel di celah pintu, Nora menahan napas
+  b.shot(T_ALARM + 73.0, {
     label: 'Menahan napas — two-shot',
     focal: 35,
     aperture: 4,
-    keys: [{ at: T_ALARM + 79.0, mode: 'point', eye: [-133.2, 1.7, -3.7], target: [-127.4, 1.35, -2.3] }],
+    keys: [{ at: T_ALARM + 73.0, mode: 'point', eye: [-133.2, 1.7, -3.7], target: [-127.2, 1.35, -2.2] }],
+  });
+  // V1 · close-up Nora mendengar derap menjauh ke utara
+  b.shot(T_ALARM + 77.0, {
+    label: 'Nora mendengar derap menjauh',
+    focal: 55,
+    aperture: 2.8,
+    keys: [{ at: T_ALARM + 77.0, mode: 'look', actor: 'nora', eye: [-127.9, 1.5, -4.0], bone: 'head', smooth: 0 }],
   });
   // O4 · wide tinggi dari sisi kandang: geng melintas jauh di jalan utara, pintu kandang tetap rapat
-  b.shot(T_ALARM + 84.0, {
+  b.shot(T_ALARM + 81.0, {
     label: 'Geng melintas di jalan utara — kandang tertutup',
     focal: 45,
     aperture: 11,
-    keys: [{ at: T_ALARM + 84.0, mode: 'point', eye: [-118.0, 7.0, 12.0], target: [-112.0, 1.5, -45.0] }],
+    keys: [{ at: T_ALARM + 81.0, mode: 'point', eye: [-118.0, 7.0, 12.0], target: [-112.0, 1.5, -45.0] }],
   });
   // V · close-up penutup Nora mendengar derap menjauh → hitam
   b.shot(T_ALARM + 90.0, {

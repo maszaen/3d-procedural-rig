@@ -115,7 +115,7 @@ export function App() {
   const [toolShelfOpen, setToolShelfOpen] = useState<boolean>(() => initUi.toolShelfOpen ?? true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(() => initUi.inspectorTab ?? 'rig');
   const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>(() => initUi.timelineMode ?? 'dopesheet');
-  const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 248);
+  const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 300);
   const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
   const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'solid');
   const [fpsDisplay, setFpsDisplay] = useState(60);
@@ -315,10 +315,10 @@ export function App() {
         setTimelineHeight(175);
       } else if (ws === 'cinema') {
         setTimelineMode('dopesheet');
-        setTimelineHeight(252);
+        setTimelineHeight(310);
       } else if (ws === 'curves') {
         setTimelineMode('graph');
-        setTimelineHeight(290);
+        setTimelineHeight(360);
         setInspectorTab('curve');
       }
     }
@@ -1829,7 +1829,7 @@ export function App() {
               const el = e.currentTarget;
               el.setPointerCapture(e.pointerId);
               const onMove = (ev: PointerEvent) => {
-                setTimelineHeight(Math.max(150, Math.min(500, startH - (ev.clientY - startY))));
+                setTimelineHeight(Math.max(150, Math.min(Math.round(window.innerHeight * 0.75), startH - (ev.clientY - startY))));
               };
               const onUp = (ev: PointerEvent) => {
                 if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);

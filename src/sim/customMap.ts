@@ -52,7 +52,7 @@ export type MapElement =
   | { kind: 'boulder'; x: number; z: number; rx: number; rz: number; h: number; phase?: number }
   | {
       kind: 'prop';
-      prop: 'lamp' | 'barrel' | 'crate' | 'bench' | 'fence' | 'wagon' | 'tree' | 'pine';
+      prop: 'lamp' | 'barrel' | 'crate' | 'bench' | 'fence' | 'wagon' | 'tree' | 'pine' | 'hitch' | 'trough' | 'groundBench' | 'sack' | 'seatCrate';
       x: number;
       z: number;
       y0?: number;
@@ -308,6 +308,42 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
           case 'pine':
             kit.setFrame(0, 0, 0);
             tree(kit, el.x, el.z, el.size ?? 1.05, true, Math.round(Math.abs(el.x * 17 + el.z * 11)));
+            break;
+          case 'hitch': {
+            // tiang tambat kuda (sejajar sumbu x lokal), panjang `size` m
+            const len = el.size ?? 3;
+            for (const sx of [-1, 1]) kit.box('post', (sx * len) / 2, y0, 0, 0.14, 1.05, 0.14);
+            kit.box('post', 0, y0 + 0.95, 0, len + 0.2, 0.1, 0.1);
+            kit.solid(0, 0, len + 0.2, 0.18);
+            break;
+          }
+          case 'trough':
+            kit.box('deckDark', 0, y0, 0, 2.2, 0.6, 0.7);
+            kit.box('glass', 0, y0 + 0.5, 0, 2.0, 0.06, 0.5);
+            kit.solid(0, 0, 2.2, 0.7);
+            break;
+          case 'groundBench': {
+            // bangku kayu di permukaan tanah/trotoar: dudukan setinggi 0.46 m, sandaran di sisi −z lokal
+            kit.box('deck', 0, y0 + 0.42, 0, 1.7, 0.06, 0.44);
+            kit.box('deck', 0, y0 + 0.62, -0.2, 1.7, 0.32, 0.05);
+            for (const sx of [-1, 1]) {
+              kit.box('deckDark', sx * 0.74, y0, 0.14, 0.07, 0.42, 0.07);
+              kit.box('deckDark', sx * 0.74, y0, -0.18, 0.07, 0.84, 0.07);
+            }
+            kit.solid(0, -0.08, 1.7, 0.28);
+            break;
+          }
+          case 'seatCrate': {
+            // peti duduk: visual saja + inti padat kecil di belakang (aktor bisa duduk di bibir depannya)
+            const sz = el.size ?? 0.5;
+            kit.box('deck', 0, y0, 0, sz, sz, sz);
+            kit.boxC('deckDark', 0, y0 + sz / 2, sz / 2 + 0.005, sz * 1.3, 0.07, 0.02, 0, 0, Math.PI / 4, 0);
+            kit.solid(0, -sz * 0.3, sz, sz * 0.35);
+            break;
+          }
+          case 'sack':
+            kit.box('cloth', 0, y0, 0, 0.5, 0.42 * (el.size ?? 1), 0.35);
+            kit.solid(0, 0, 0.5, 0.35);
             break;
         }
         break;

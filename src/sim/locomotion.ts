@@ -194,6 +194,10 @@ export class Locomotion {
   /** Target jongkok/mengendap 0..1 (diset oleh pose `sneak`) & nilai halusnya. */
   crouchTarget = 0;
   crouchS = 0;
+  /** Duduk: tinggi permukaan dudukan di atas tanah (0 = berdiri) & progres duduk halus 0..1. */
+  seatH = 0;
+  sitS = 0;
+  private seatHeld = 0.45;
   climbLean = new Spring(0);
   bankS = new Spring(0);
   /** Responsivitas manuver belok tajam (`0.5` santai .. `1.25` atletis sinematik .. `2.0` aksi agresif). */
@@ -3516,7 +3520,13 @@ export class Locomotion {
       const yMax = leg.ankle.y + Math.sqrt(Math.max(0.04, lmax * lmax - d * d));
       if (y > yMax) y = lerp(y, yMax, kClamp);
     }
-    const yMin = Math.min(this.terrain.heightAt(this.x, this.z, G_s), G_s) + DIM.ankleH + 0.44;
+    // Duduk: panggul turun pelan ke dudukan (±1 s, seperti orang menurunkan badan), bangkit sedikit lebih cepat.
+    if (this.seatH > 0) this.seatHeld = this.seatH;
+    const sitT = this.seatH > 0 ? 1 : 0;
+    this.sitS += clamp(sitT - this.sitS, -dt / 0.75, dt / 1.0);
+    const sitE = this.sitS * this.sitS * (3 - 2 * this.sitS);
+    if (sitE > 0.001) y = lerp(y, G_s + this.seatHeld + 0.1, sitE);
+    const yMin = Math.min(this.terrain.heightAt(this.x, this.z, G_s), G_s) + DIM.ankleH + 0.44 * (1 - sitE) + 0.2 * sitE;
     if (y < yMin) y = yMin;
 
     // Pegas kritis C¹ (`omega = 28`) pada `pelvisY`

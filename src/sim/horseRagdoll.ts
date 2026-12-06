@@ -311,7 +311,8 @@ export class HorseRagdollSim {
       const hSpd = Math.hypot(pt.v.x, pt.v.z);
       if (hSpd > 1e-5) {
         const rough = 1.0 + 0.16 * Math.sin(pt.p.x * 5.2 + pt.p.z * 4.7);
-        const drop = (hSpd > 1.8 ? 1.75 : 2.95) * rough * h;
+        // gesek luncur badan kuda di tanah kering μ≈0.66 (tumbang dari gallop 16 m/s berhenti ±15–20 m, bukan meluncur 70 m)
+        const drop = (hSpd > 1.8 ? 6.5 : 2.95) * rough * h;
         const decay = hSpd > 1.8 ? Math.exp(-0.10 * h) : Math.exp(-0.68 * h);
         const next = Math.max(0, hSpd - drop) * decay;
         const sc = next / hSpd;

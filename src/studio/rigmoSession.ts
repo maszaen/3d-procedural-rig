@@ -6,7 +6,7 @@ import type { AspectKey } from '../sim/engine';
 import type { Projection } from '../sim/cameraRig';
 import type { SceneTheme } from '../sim/world';
 import type { CameraGizmoMode } from './cameraEntity';
-import { activeCutAt, evaluateSingleCamera, type ActorLocator } from './cameraEval';
+import { activeCutAt, evaluateSingleCamera, rotOfDir, type ActorLocator } from './cameraEval';
 import {
   BUILTIN_PACKS,
   CAM_PALETTE,
@@ -28,14 +28,26 @@ import {
   type CurveSpec,
   type CustomCurvePreset,
   type RigmoCamera,
+  type RigmoCinematography,
   type RigmoFile,
   type RigmoProject,
+  type TimeWarp,
 } from './rigmoFormat';
+import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type V3 } from './scene';
 
 const STORAGE_KEY = 'rigmo.max.pack.v6';
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
 const MAX_HISTORY = 50;
+
+/** Tanda tangan sinematografi milik user (tanpa penanda simpan & kamera kerja viewport). */
+function cineSig(p: RigmoProject) {
+  const { userEdited: _u, savedAt: _s, workCamera: _w, ...rest } = p.cinematography;
+  void _u;
+  void _s;
+  void _w;
+  return JSON.stringify(rest);
+}
 
 export type StudioModeId = 'animate' | 'playtest' | 'jointlab' | 'horselab';
 
@@ -56,6 +68,7 @@ interface PersistedSessionUi {
 export type SelectedTimelineItem =
   | { kind: 'camKey'; cameraId: string; channel: CamChannel; keyId: string }
   | { kind: 'cut'; cutId: string }
+  | { kind: 'warp'; warpId: string }
   | null;
 
 export class RigmoSession {
@@ -86,6 +99,13 @@ export class RigmoSession {
   /** Dipanggil tepat saat keluar dari `viewfinder` -> `free` agar Spectator ditaruh persis di posisi kamera aktif! */
   onExitViewfinderToFree?: (stepBack: boolean) => void;
   private copiedKeyClipboard: { channel: CamChannel; payload: string } | null = null;
+  /** Tanda tangan sinematografi saat dimuat/disimpan per proyek (deteksi edit user). */
+  private cineBaseline = new Map<string, string>();
+  /** Override sinematografi user dari file proyek `cine/<id>.json` (dev server). */
+  private cineRepo: Record<string, { cinematography?: RigmoCinematography }> = {};
+  private cinePostTimer: number | null = null;
+  /** Status penyimpanan override kamera ke file proyek (ditampilkan di UI). */
+  cineSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
 
   private listeners = new Set<() => void>();
   private undoStack: string[] = [];
@@ -95,6 +115,7 @@ export class RigmoSession {
 
   constructor() {
     this.file = this.loadInitialFile();
+    if (typeof window !== 'undefined') void this.syncCineFromRepo();
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
     this.loadSessionUi();
@@ -168,6 +189,7 @@ export class RigmoSession {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
+    this.detectCineEdits();
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
@@ -182,13 +204,126 @@ export class RigmoSession {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = parseRigmoJson(saved);
+        // Paket Wild West dibangun dari kode (scene film = sumber kebenaran di src/studio/ww_ep01): selalu muat versi
+        // terbaru agar simpanan lokal lama (mis. hanya "Scene 01" kosong) tidak menutupi scene episode.
+        if (parsed.map.id === 'wild_west') {
+          const fresh = BUILTIN_PACKS.find((b) => b.id === 'wild_west')!.build();
+          if (fresh.projects.some((p) => p.id === parsed.activeProjectId)) fresh.activeProjectId = parsed.activeProjectId;
+          // koreografi dari kode, KAMERA/CUT/SLOW-MO milik user (bila sudah diedit) dipertahankan
+          this.applyCineOverrides(fresh, parsed);
+          return fresh;
+        }
         // Paket lama "NO. 9 TO NOWHERE" sudah dihapus: ganti dengan paket Wild West autentik.
         if (parsed.map.id !== 'no9_film') return parsed;
       }
     } catch {
       // Gunakan paket bawaan bila penyimpanan lokal kosong / korup
     }
-    return BUILTIN_PACKS[0].build();
+    const first = BUILTIN_PACKS[0].build();
+    this.applyCineOverrides(first);
+    return first;
+  }
+
+  /* ───────── override sinematografi milik user (kamera, cut, slow-mo) ───────── */
+
+  /**
+   * Terapkan override user ke file hasil build dari kode: sumber = simpanan lokal (`local`) & file proyek `cine/`
+   * (yang terbaru menang). Key panggung di-retime dari slow-mo kode ke slow-mo user agar aksi tetap sinkron.
+   */
+  private applyCineOverrides(fresh: RigmoFile, local?: RigmoFile) {
+    for (const p of fresh.projects) {
+      const cands = [local?.projects.find((q) => q.id === p.id)?.cinematography, this.cineRepo[p.id]?.cinematography].filter(
+        (c): c is RigmoCinematography => !!c?.userEdited
+      );
+      if (cands.length) {
+        const best = cands.sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
+        if (best.timeWarps) retimeProject(p, best.timeWarps, false);
+        p.cinematography = structuredClone(best);
+      }
+      this.cineBaseline.set(p.id, cineSig(p));
+    }
+  }
+
+  /** Muat override dari file proyek (async, setelah start) — bila lebih baru dari yang sedang terbuka, terapkan. */
+  private async syncCineFromRepo() {
+    try {
+      const res = await fetch('/__rigmo_cine');
+      if (!res.ok) return;
+      this.cineRepo = (await res.json()) as typeof this.cineRepo;
+    } catch {
+      return; // build produksi / tanpa dev server
+    }
+    if (this.file.map.id !== 'wild_west') return;
+    const newer = this.file.projects.some((p) => {
+      const r = this.cineRepo[p.id]?.cinematography;
+      return !!r?.userEdited && (!p.cinematography.userEdited || (r.savedAt ?? '') > (p.cinematography.savedAt ?? ''));
+    });
+    if (!newer) return;
+    const fresh = BUILTIN_PACKS.find((b) => b.id === 'wild_west')!.build();
+    fresh.activeProjectId = this.file.activeProjectId;
+    this.applyCineOverrides(fresh, this.file);
+    this.file = fresh;
+    this.ensureValidSelection();
+    this.flushFileSave();
+    this.notify();
+  }
+
+  /** Deteksi edit sinematografi (dipanggil saat autosave) → tandai milik user & simpan ke file proyek. */
+  private detectCineEdits() {
+    for (const p of this.file.projects) {
+      const sig = cineSig(p);
+      const base = this.cineBaseline.get(p.id);
+      if (base === undefined) {
+        this.cineBaseline.set(p.id, sig);
+        continue;
+      }
+      if (base === sig) continue;
+      this.cineBaseline.set(p.id, sig);
+      p.cinematography.userEdited = true;
+      p.cinematography.savedAt = new Date().toISOString();
+      this.postCine(p);
+    }
+  }
+
+  private postCine(p: RigmoProject) {
+    if (this.cinePostTimer !== null) window.clearTimeout(this.cinePostTimer);
+    this.cineSaveState = 'saving';
+    const id = p.id;
+    this.cinePostTimer = window.setTimeout(async () => {
+      this.cinePostTimer = null;
+      const proj = this.file.projects.find((q) => q.id === id);
+      if (!proj) return;
+      try {
+        const res = await fetch(`/__rigmo_cine?project=${encodeURIComponent(id)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectId: id, title: proj.title, cinematography: proj.cinematography }, null, 1),
+        });
+        this.cineSaveState = res.ok ? 'saved' : 'error';
+      } catch {
+        this.cineSaveState = 'error';
+      }
+      this.notify();
+    }, 700);
+  }
+
+  /** Buang override user untuk scene ini → kamera, cut & slow-mo kembali ke versi kode. */
+  async resetCinematographyToCode(projectId = this.project.id) {
+    this.pushUndoSnapshot();
+    try {
+      await fetch(`/__rigmo_cine?project=${encodeURIComponent(projectId)}`, { method: 'DELETE' });
+    } catch {
+      // tanpa dev server: cukup lokal
+    }
+    delete this.cineRepo[projectId];
+    const pack = BUILTIN_PACKS.find((b) => b.id === this.file.map.id);
+    const fresh = pack?.build().projects.find((q) => q.id === projectId);
+    const idx = this.file.projects.findIndex((q) => q.id === projectId);
+    if (!fresh || idx < 0) return;
+    this.file.projects[idx] = fresh;
+    this.cineBaseline.set(projectId, cineSig(fresh));
+    this.ensureValidSelection();
+    this.commit(true, true);
   }
 
   get project(): RigmoProject {
@@ -245,6 +380,7 @@ export class RigmoSession {
     if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
+      this.detectCineEdits();
       try {
         localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
       } catch {
@@ -263,7 +399,11 @@ export class RigmoSession {
     }
   }
 
+  /** naik tiap ada perubahan data (untuk memo UI seperti Graph Editor) */
+  editRev = 0;
+
   private commit(recordHistory = true, immediate = false) {
+    this.editRev++;
     if (immediate) this.flushFileSave();
     else if (recordHistory) this.scheduleSave();
     else this.scheduleSave();
@@ -312,6 +452,7 @@ export class RigmoSession {
     this.pushUndoSnapshot();
     this.pause();
     this.file = found.build();
+    this.applyCineOverrides(this.file);
     this.exactFrame = 0;
     this.selectedItem = null;
     this.ensureValidSelection();
@@ -768,12 +909,16 @@ export class RigmoSession {
       aimYawOffset: number;
       aimPitchOffset: number;
       smoothness: number;
+      /** rotasi [X tilt, Y pan, Z roll] derajat (mode `rotation`) */
+      rot: V3;
     }>,
     opts: { forceKey?: boolean; recordUndo?: boolean } = {}
   ) {
     const cam = this.cameras.find((c) => c.id === cameraId);
     if (!cam || cam.locked) return;
     if (opts.recordUndo) this.pushUndoSnapshot();
+    // mengedit rotasi pada kamera non-rotasi → beralih ke mode Rotation XYZ (arah pandang saat ini dipertahankan)
+    if (patch.rot && !patch.aimMode && this.evalCameraAtCurrentFrame(cameraId).aimMode !== 'rotation') patch = { ...patch, aimMode: 'rotation' };
 
     const f = this.frame;
     const curPose = this.evalCameraAtCurrentFrame(cameraId);
@@ -800,6 +945,12 @@ export class RigmoSession {
     let aimYawOffset = patch.aimYawOffset ?? existing?.aimYawOffset ?? curPose.aimYawOffset;
     let aimPitchOffset = patch.aimPitchOffset ?? existing?.aimPitchOffset ?? curPose.aimPitchOffset;
     const smoothness = patch.smoothness ?? existing?.smoothness ?? curPose.smoothness;
+    let rot: V3 = patch.rot ? ([...patch.rot] as V3) : existing?.rot ? ([...existing.rot] as V3) : ([...curPose.rot] as V3);
+    // mode Rotation: menggeser titik bidik (gizmo/inspector) = memutar kamera ke arah titik itu
+    if (aimMode === 'rotation' && patch.target && !patch.rot) {
+      const [rx, ry] = rotOfDir(eye, patch.target);
+      rot = [rx, ry, rot[2]];
+    }
 
     const switchedMode = Boolean(patch.aimMode && patch.aimMode !== curPose.aimMode);
 
@@ -819,6 +970,13 @@ export class RigmoSession {
         if (patch.target === undefined) target = [0, 0, 0];
         if (patch.aimYawOffset === undefined) aimYawOffset = 0;
         if (patch.aimPitchOffset === undefined) aimPitchOffset = 0;
+      } else if (patch.aimMode === 'rotation') {
+        // dari mode apa pun: posisi & arah pandang saat ini dibekukan jadi Rotation XYZ (tanpa lompatan)
+        if (patch.eye === undefined) eye = [...curPose.rawEye] as V3;
+        if (patch.rot === undefined) rot = [...curPose.rot] as V3;
+        target = [...curPose.rawTarget] as V3;
+        aimYawOffset = 0;
+        aimPitchOffset = 0;
       } else if (patch.aimMode === 'followActor') {
         if (patch.target === undefined) target = [0, 0, 0];
         if (patch.aimYawOffset === undefined) aimYawOffset = 0;
@@ -869,16 +1027,22 @@ export class RigmoSession {
     cam.aimYawOffset = aimYawOffset;
     cam.aimPitchOffset = aimPitchOffset;
     cam.smoothness = smoothness;
+    cam.rot = [...rot] as V3;
 
     // Saat mengganti mode constraint (`point <-> lookActor <-> followActor`), sinkronkan keyframe yang ada pada kamera ini
     // agar keyframe ujung shot lama tidak menarik kamera kembali ke koordinat `point` lama!
     if (switchedMode && cam.transformKeys.length > 0) {
       for (const k of cam.transformKeys) {
+        if (aimMode === 'rotation' && k.aimMode !== 'rotation') {
+          // key lama: arah pandangnya sendiri → rotasi (eye tetap)
+          const [rx, ry] = k.aimMode === 'point' ? rotOfDir(k.eye, k.target) : [rot[0], rot[1]];
+          k.rot = [rx, ry, 0];
+        }
         k.aimMode = aimMode;
         k.actorId = actorId;
         k.actorBone = actorBone;
         k.followLocal = followLocal;
-        if (aimMode !== 'point') {
+        if (aimMode !== 'point' && aimMode !== 'rotation') {
           k.target = [0, 0, 0];
           k.aimYawOffset = 0;
           k.aimPitchOffset = 0;
@@ -901,6 +1065,7 @@ export class RigmoSession {
         existing.aimYawOffset = aimYawOffset;
         existing.aimPitchOffset = aimPitchOffset;
         existing.smoothness = smoothness;
+        existing.rot = [...rot] as V3;
         this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: existing.id };
       } else if (opts.forceKey || this.autoKey) {
         const nk: CamTransformKey = {
@@ -916,6 +1081,7 @@ export class RigmoSession {
           aimYawOffset,
           aimPitchOffset,
           smoothness,
+          rot: [...rot] as V3,
           curve: structuredClone(this.defaultNewKeyCurve),
         };
         cam.transformKeys.push(nk);
@@ -938,6 +1104,7 @@ export class RigmoSession {
         if (patch.followOffset !== undefined) k.followOffset = [...followOffset] as V3;
         if (patch.target !== undefined && (single || aimMode !== 'point')) k.target = [...target] as V3;
         if (patch.eye !== undefined && single) k.eye = [...eye] as V3;
+        if (patch.rot !== undefined && single) k.rot = [...rot] as V3;
       }
     }
     this.commit(false);
@@ -1019,6 +1186,160 @@ export class RigmoSession {
       this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'shake', keyId: nk.id };
     }
     this.commit(false);
+  }
+
+  /* ───────── kurva per kanal ───────── */
+
+  /** Key kamera berdasarkan track & id. */
+  findCamKey(cameraId: string, channel: CamChannel, keyId: string) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam) return null;
+    const list = (
+      channel === 'transform' ? cam.transformKeys : channel === 'lens' ? cam.lensKeys : channel === 'shake' ? cam.shakeKeys : cam.opticsKeys
+    ) as Array<{ id: string; frame: number; curve: CurveSpec; chCurves?: Partial<Record<string, CurveSpec>> }>;
+    return list.find((k) => k.id === keyId) ?? null;
+  }
+
+  /**
+   * Kurva kanal tertentu (mis. 'px', 'rx', 'focal') dari key ini ke key berikutnya. `curve = null` = ikuti kurva default key.
+   */
+  setKeyChannelCurve(cameraId: string, channel: CamChannel, keyId: string, ch: string, curve: CurveSpec | null, recordUndo = false) {
+    const key = this.findCamKey(cameraId, channel, keyId);
+    if (!key) return;
+    if (recordUndo) this.pushUndoSnapshot();
+    if (curve) key.chCurves = { ...(key.chCurves ?? {}), [ch]: structuredClone(curve) };
+    else if (key.chCurves) {
+      const next = { ...key.chCurves };
+      delete next[ch];
+      key.chCurves = Object.keys(next).length ? next : undefined;
+    }
+    this.commit(false);
+  }
+
+  /** Pose kamera hasil evaluasi pada frame tertentu (tanpa smoothing riwayat). */
+  evalCameraAt(cameraId: string, frame: number) {
+    const cam = this.cameras.find((c) => c.id === cameraId) ?? this.selectedCamera;
+    return evaluateSingleCamera(cam, frame, this.project.cinematography.aspect, this.actorLocator, 0);
+  }
+
+  /**
+   * Ubah nilai SATU kanal pada satu key (Graph Editor). Kanal rotasi pada key non-rotasi mengubah key itu ke mode
+   * Rotation (arah pandang dibekukan dulu agar tidak melompat). Kembalikan false bila kanal tidak berlaku di key itu.
+   */
+  setKeyChannelValue(cameraId: string, channel: CamChannel, keyId: string, ch: string, value: number, recordUndo = false): boolean {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    const key = this.findCamKey(cameraId, channel, keyId) as Record<string, unknown> | null;
+    if (!cam || cam.locked || !key || !Number.isFinite(value)) return false;
+    if (recordUndo) this.pushUndoSnapshot();
+    const v3 = (name: string, i: number) => {
+      const arr = [...((key[name] as V3 | undefined) ?? [0, 0, 0])] as V3;
+      arr[i] = value;
+      key[name] = arr;
+    };
+    if (channel === 'transform') {
+      const tk = key as unknown as CamTransformKey;
+      const axis = { x: 0, y: 1, z: 2 }[ch[1] as 'x' | 'y' | 'z'];
+      if (ch === 'oyaw' || ch === 'opitch') {
+        if (tk.aimMode !== 'lookActor' && tk.aimMode !== 'followActor') return false;
+        if (ch === 'oyaw') tk.aimYawOffset = value;
+        else tk.aimPitchOffset = value;
+      } else if (ch[0] === 'p') {
+        v3(tk.aimMode === 'followActor' ? 'followOffset' : 'eye', axis);
+      } else if (ch[0] === 'r') {
+        if (tk.aimMode !== 'rotation') {
+          if (tk.aimMode !== 'point') return false;
+          const [rx, ry] = rotOfDir(tk.eye, tk.target);
+          tk.rot = [rx, ry, 0];
+          tk.aimMode = 'rotation';
+        }
+        v3('rot', axis);
+      } else if (ch[0] === 't') {
+        if (tk.aimMode === 'rotation') return false;
+        v3('target', axis);
+      } else return false;
+    } else {
+      if (typeof key[ch] !== 'number') return false;
+      key[ch] = value;
+      // jarak fokus diatur manual → auto-focus key ini dimatikan (kalau tidak, nilainya diabaikan)
+      if (ch === 'focusDist' && channel === 'optics') key.autoFocus = false;
+    }
+    this.commit(false);
+    return true;
+  }
+
+  /* ───────── slow-motion / speed ramp (milik user, retime otomatis) ───────── */
+
+  private warpEditBase: RigmoProject | null = null;
+  private warpEditTimer: number | null = null;
+  /** Saat slow-mo diubah, key kamera & cut ikut di-retime (default ya). */
+  retimeCamerasOnWarp = true;
+  setRetimeCamerasOnWarp(v: boolean) {
+    this.retimeCamerasOnWarp = v;
+    this.notify();
+  }
+
+  get timeWarps(): TimeWarp[] {
+    return warpsOf(this.project);
+  }
+
+  /** Sisipkan slow-mo di playhead (default 2 detik film, laju 0.25, ramp 6 frame). */
+  addTimeWarpAtPlayhead(retimeCameras = true) {
+    const f = this.frame;
+    const list = this.timeWarps.map((w) => ({ ...w }));
+    if (list.some((w) => f >= w.f0 - w.rampIn && f < w.f1 + w.rampOut)) return;
+    const w = makeTimeWarp(f, f + 2 * FPS, 0.25);
+    w.rampIn = 6;
+    w.rampOut = 6;
+    list.push(w);
+    list.sort((a, b) => a.f0 - b.f0);
+    this.pushUndoSnapshot();
+    retimeProject(this.project, list, retimeCameras);
+    this.selectedItem = { kind: 'warp', warpId: w.id };
+    this.commit(true, true);
+  }
+
+  /**
+   * Ubah region slow-mo. Semua key panggung (aksi, dialog, efek, audio) di-retime agar tetap sinkron; `retimeCameras`
+   * = key kamera & cut ikut bergeser (matikan bila kamera sudah ditata untuk durasi baru).
+   */
+  updateTimeWarp(warpId: string, patch: Partial<Omit<TimeWarp, 'id'>>, retimeCameras = true, recordUndo = false) {
+    // retime selalu dihitung dari keadaan SEBELUM rangkaian edit (drag slider) agar pembulatan frame tidak menumpuk
+    const p = this.project;
+    const list = this.timeWarps.map((w) => ({ ...w })); // nilai terkini (akumulasi edit), sebelum dikembalikan ke basis
+    if (!this.warpEditBase || this.warpEditBase.id !== p.id) this.warpEditBase = structuredClone(p);
+    else {
+      const base = structuredClone(this.warpEditBase);
+      p.aiStage = base.aiStage;
+      p.duration = base.duration;
+      p.workArea = base.workArea;
+      p.cinematography.timeWarps = base.cinematography.timeWarps;
+      p.cinematography.cuts = base.cinematography.cuts;
+      p.cinematography.cameras = base.cinematography.cameras;
+    }
+    if (this.warpEditTimer !== null) window.clearTimeout(this.warpEditTimer);
+    this.warpEditTimer = window.setTimeout(() => {
+      this.warpEditBase = null;
+      this.warpEditTimer = null;
+    }, 900);
+    const w = list.find((q) => q.id === warpId);
+    if (!w) return;
+    if (recordUndo) this.pushUndoSnapshot();
+    Object.assign(w, patch);
+    w.f0 = Math.max(0, Math.round(w.f0));
+    w.f1 = Math.max(w.f0 + 1, Math.round(w.f1));
+    w.rate = Math.max(0.02, Math.min(4, w.rate));
+    w.rampIn = Math.max(0, Math.round(w.rampIn));
+    w.rampOut = Math.max(0, Math.round(w.rampOut));
+    retimeProject(this.project, list, retimeCameras);
+    this.commit(false);
+  }
+
+  deleteTimeWarp(warpId: string, retimeCameras = true) {
+    const list = this.timeWarps.filter((w) => w.id !== warpId).map((w) => ({ ...w }));
+    this.pushUndoSnapshot();
+    retimeProject(this.project, list, retimeCameras);
+    if (this.selectedItem?.kind === 'warp') this.selectedItem = null;
+    this.commit(true, true);
   }
 
   /** Preset kilat: sisipkan amplop mulai-puncak-berhenti Camera Shake tepat di Playhead! */
@@ -1217,6 +1538,7 @@ export class RigmoSession {
   deleteSelectedTimelineItem() {
     if (!this.selectedItem) return;
     if (this.selectedItem.kind === 'cut') this.deleteCut(this.selectedItem.cutId);
+    else if (this.selectedItem.kind === 'warp') this.deleteTimeWarp(this.selectedItem.warpId);
     else this.deleteChannelKey(this.selectedItem.cameraId, this.selectedItem.channel, this.selectedItem.keyId);
   }
 
@@ -1308,6 +1630,7 @@ export class RigmoSession {
         aimYawOffset: pStart.aimYawOffset,
         aimPitchOffset: pStart.aimPitchOffset,
         smoothness: pStart.smoothness,
+        rot: [...pStart.rot] as V3,
         curve: makeCurve('cubicInOut'),
       });
     } else {
@@ -1329,6 +1652,7 @@ export class RigmoSession {
         aimYawOffset: pEnd.aimYawOffset,
         aimPitchOffset: pEnd.aimPitchOffset,
         smoothness: pEnd.smoothness,
+        rot: [...pEnd.rot] as V3,
         curve: makeCurve('hold'),
       });
     }

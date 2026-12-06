@@ -181,9 +181,74 @@ function rigmoFilmRenderPlugin(): Plugin {
   };
 }
 
+/**
+ * Plugin Dev Server: override sinematografi milik USER (kamera, cut, slow-mo) per scene → `cine/<projectId>.json`.
+ * Build ulang scene dari kode tidak pernah menimpa file ini; hapus file (atau tombol "Reset ke versi kode") untuk kembali.
+ */
+function rigmoCineOverridePlugin(): Plugin {
+  const dir = path.resolve(__dirname, "cine");
+  const safe = (v: string | null) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
+  return {
+    name: "rigmo-cine-override",
+    configureServer(server) {
+      server.middlewares.use("/__rigmo_cine", (req, res) => {
+        const url = new URL(req.url ?? "/", "http://x");
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(body));
+        };
+        try {
+          if (req.method === "GET") {
+            const out: Record<string, unknown> = {};
+            if (fs.existsSync(dir)) {
+              for (const f of fs.readdirSync(dir)) {
+                if (!f.endsWith(".json")) continue;
+                try {
+                  out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+                } catch {
+                  // file rusak: lewati
+                }
+              }
+            }
+            return send(200, out);
+          }
+          const project = safe(url.searchParams.get("project"));
+          if (!project) return send(400, { error: "project" });
+          const file = path.join(dir, `${project}.json`);
+          if (req.method === "DELETE") {
+            fs.rmSync(file, { force: true });
+            return send(200, { ok: true });
+          }
+          if (req.method === "POST") {
+            let body = "";
+            req.on("data", (c) => (body += String(c)));
+            req.on("end", () => {
+              try {
+                JSON.parse(body);
+                fs.mkdirSync(dir, { recursive: true });
+                fs.writeFileSync(file, body, "utf8");
+                send(200, { ok: true, file });
+              } catch (err) {
+                send(400, { error: String(err) });
+              }
+            });
+            return;
+          }
+          return send(405, { error: "method" });
+        } catch (err) {
+          return send(500, { error: String(err) });
+        }
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin()],
+  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin()],
+  // override kamera user ditulis saat mengedit — jangan memicu reload halaman
+  server: { watch: { ignored: ["**/cine/**", "**/renders/**", "**/logs/**"] } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

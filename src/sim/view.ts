@@ -133,6 +133,35 @@ export class StickmanView {
     return g;
   })();
   private gunDir = new THREE.Vector3();
+  /** Barang kecil di tangan kanan (apel, koin, sikat kuda). */
+  heldProp: 'apple' | 'coin' | 'brush' | null = null;
+  /** Koin dilempar-tangkap: tinggi lempar 0..1 & sudut putar (rad). */
+  coinToss = 0;
+  coinSpin = 0;
+  private readonly propMeshes: Record<'apple' | 'coin' | 'brush', THREE.Object3D> = (() => {
+    const apple = new THREE.Group();
+    const skin = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.45 }));
+    skin.scale.set(1, 0.92, 1);
+    apple.add(skin);
+    const bite = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf1e2b3, roughness: 0.8 }));
+    bite.position.set(0.026, 0.008, 0.012);
+    bite.scale.set(0.5, 1, 1);
+    apple.add(bite);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.003, 0.018, 5), new THREE.MeshStandardMaterial({ color: 0x4a3320 }));
+    stem.position.y = 0.038;
+    apple.add(stem);
+    const coin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.003, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd6b25a, metalness: 0.85, roughness: 0.25 }),
+    );
+    const brush = new THREE.Group();
+    brush.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.15), new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.7 })));
+    const bristle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.025, 0.14), new THREE.MeshStandardMaterial({ color: 0x2b2520, roughness: 1 }));
+    bristle.position.y = -0.026;
+    brush.add(bristle);
+    for (const o of [apple, coin, brush]) o.visible = false;
+    return { apple, coin, brush };
+  })();
   handOutlines: THREE.Mesh[] = [];
 
   private a = new THREE.Vector3();
@@ -348,6 +377,30 @@ export class StickmanView {
       this.hands[i].position.copy(P.hand[i]);
       this.handOutlines[i].position.copy(P.hand[i]);
     }
+    this.updateProps(P.hand[1], P.elbow[1]);
+  }
+
+  /** Barang di tangan kanan: posisi di telapak (ruang grup), koin dilempar, sikat searah lengan bawah. */
+  private updateProps(hand: THREE.Vector3, elbow: THREE.Vector3) {
+    for (const k of ['apple', 'coin', 'brush'] as const) {
+      const m = this.propMeshes[k];
+      const on = this.heldProp === k;
+      m.visible = on;
+      if (!on) continue;
+      if (m.parent !== this.group) this.group.add(m);
+      this.gunDir.subVectors(hand, elbow).normalize();
+      m.position.copy(hand).addScaledVector(this.gunDir, 0.03);
+      if (k === 'coin') {
+        m.position.y += this.coinToss * 0.3;
+        m.rotation.set(this.coinSpin, 0, 0);
+      } else if (k === 'brush') {
+        const gx = new THREE.Vector3(0, 1, 0).cross(this.gunDir);
+        if (gx.lengthSq() < 1e-6) gx.set(1, 0, 0);
+        gx.normalize();
+        const gy = new THREE.Vector3().crossVectors(this.gunDir, gx).normalize();
+        m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(gx, gy, this.gunDir));
+      }
+    }
   }
 
   /**
@@ -434,5 +487,6 @@ export class StickmanView {
       const gy = new THREE.Vector3().crossVectors(this.gunDir, gx).normalize();
       this.gun.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(gx, gy, this.gunDir));
     }
+    this.updateProps(wp.hand[1], wp.elbow[1]);
   }
 }

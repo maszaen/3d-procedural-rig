@@ -6,9 +6,11 @@
  *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
  */
 import { useState } from 'react';
+import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, type EaseGroup } from './EasePicker';
+import { FPS } from '../scene';
 import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
 import type { Projection } from '../../sim/cameraRig';
-import type { ActorTargetBone, CameraAimMode, CompositionGuide } from '../rigmoFormat';
+import { CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone, type CameraAimMode, type CompositionGuide, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BezierCurveEditor } from './BezierCurveEditor';
@@ -433,6 +435,7 @@ export function RightInspector({
           {/* ────────── TAB: OBJECT TRANSFORM (MURNI TRANSFORM — TANPA TOMBOL DUPLIKAT) ────────── */}
           {activeTab === 'rig' && (
             <div>
+              <MotionEasePanel session={session} cam={cam} onInvalidate={() => stage.camManager.invalidatePaths()} />
               <BlenderSection
                 title="Transform"
                 rightSlot={
@@ -557,6 +560,39 @@ export function RightInspector({
                   )}
                 </BlenderPropRow>
 
+                <BlenderPropRow label="Rotation" alignTop>
+                  <div>
+                    {(['X (tilt)', 'Y (pan)', 'Z (roll)'] as const).map((lab, i) => (
+                      <BlenderScrub
+                        key={lab}
+                        label={lab}
+                        axis={(['x', 'y', 'z'] as const)[i]}
+                        join={i === 0 ? 'top' : i === 1 ? 'mid' : 'bot'}
+                        keyed={hasTk}
+                        value={evalPose.rot[i]}
+                        min={i === 0 ? -89 : -360}
+                        max={i === 0 ? 89 : 360}
+                        step={0.25}
+                        digits={1}
+                        unit="°"
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) => {
+                          const r: [number, number, number] = [evalPose.rot[0], evalPose.rot[1], evalPose.rot[2]];
+                          r[i] = v;
+                          session.updateCameraTransform(cam.id, { rot: r });
+                        }}
+                      />
+                    ))}
+                    {evalPose.aimMode !== 'rotation' && (
+                      <div className="mt-1 text-[10px] leading-snug text-[#8C8C8C]">
+                        Nilai turunan dari mode {evalPose.aimMode === 'point' ? 'Free Aim' : evalPose.aimMode === 'lookActor' ? 'Track To' : 'Follow Rig'}. Menggeser
+                        rotasi mengubah kamera ke mode Rotation XYZ tanpa lompatan.
+                      </div>
+                    )}
+                  </div>
+                </BlenderPropRow>
+
+                {evalPose.aimMode !== 'rotation' && (
                 <BlenderPropRow label={evalPose.aimMode === 'point' ? 'Aim Target' : 'Aim Offset'} alignTop>
                   <div>
                     <BlenderScrub
@@ -609,6 +645,7 @@ export function RightInspector({
                     />
                   </div>
                 </BlenderPropRow>
+                )}
               </BlenderSection>
             </div>
           )}
@@ -626,10 +663,11 @@ export function RightInspector({
                 }
               >
                 <BlenderPropRow label="Mode">
-                  <div className="grid grid-cols-3 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                  <div className="grid grid-cols-4 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
                     {(
                       [
                         { id: 'point', label: 'Free Aim' },
+                        { id: 'rotation', label: 'Rotation' },
                         { id: 'lookActor', label: 'Track To' },
                         { id: 'followActor', label: 'Follow Rig' },
                       ] as Array<{ id: CameraAimMode; label: string }>
@@ -652,7 +690,7 @@ export function RightInspector({
                   </div>
                 </BlenderPropRow>
 
-                {evalPose.aimMode !== 'point' && (
+                {evalPose.aimMode !== 'point' && evalPose.aimMode !== 'rotation' && (
                   <>
                     <BlenderPropRow label="Target Actor">
                       <select
@@ -1042,6 +1080,12 @@ export function RightInspector({
                   onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)}
                 />
               </BlenderSection>
+
+              {selItem?.kind === 'camKey' && (
+                <ChannelCurvesPanel session={session} cameraId={selItem.cameraId} channel={selItem.channel} keyId={selItem.keyId} />
+              )}
+
+              {selItem?.kind === 'warp' && <TimeWarpPanel session={session} warpId={selItem.warpId} />}
             </div>
           )}
 
@@ -1094,6 +1138,41 @@ export function RightInspector({
                     <option value="none" className="bg-[#242424]">None</option>
                   </select>
                 </BlenderPropRow>
+              </BlenderSection>
+
+              <BlenderSection title="Kepemilikan Kamera & Slow-Mo">
+                <div className="space-y-1.5 px-3 py-1 text-[11px] leading-snug text-[#CFCFCF]">
+                  {proj.cinematography.userEdited ? (
+                    <>
+                      <div>
+                        <span className="font-medium text-[#FFAF29]">Milik kamu</span> — kamera, cut & slow-mo scene ini sudah diedit; build ulang
+                        dari kode TIDAK menimpanya.
+                      </div>
+                      <div className="font-mono text-[10px] text-[#9E9E9E]">
+                        cine/{proj.id}.json ·{' '}
+                        {session.cineSaveState === 'saving'
+                          ? 'menyimpan…'
+                          : session.cineSaveState === 'error'
+                            ? 'GAGAL simpan ke file (tersimpan lokal)'
+                            : `tersimpan ${proj.cinematography.savedAt ? new Date(proj.cinematography.savedAt).toLocaleTimeString() : ''}`}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm('Buang semua edit kamera, cut & slow-mo scene ini dan kembali ke versi kode?')) void session.resetCinematographyToCode(proj.id);
+                        }}
+                        className="h-[22px] w-full cursor-pointer rounded-[3px] bg-[#5A2F2F] text-[11px] text-[#F0D0D0] hover:bg-[#6E3838]"
+                      >
+                        Reset ke versi kode
+                      </button>
+                    </>
+                  ) : (
+                    <div>
+                      <span className="font-medium text-[#8FB8F0]">Versi kode</span> — edit apa pun pada kamera, cut atau slow-mo otomatis
+                      menjadikannya milik kamu dan tersimpan ke <span className="font-mono">cine/{proj.id}.json</span>.
+                    </div>
+                  )}
+                </div>
               </BlenderSection>
 
               <BlenderSection title="Frame Range">
@@ -1200,5 +1279,237 @@ export function RightInspector({
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Dropdown kurva: "Default (kurva key)" + preset + preset kustom. */
+function CurveSelect({
+  session,
+  value,
+  allowDefault,
+  onPick,
+}: {
+  session: RigmoSession;
+  value: CurveSpec | undefined;
+  allowDefault: boolean;
+  onPick: (c: CurveSpec | null) => void;
+}) {
+  const cur = value ? (value.preset === 'custom' ? `custom:${value.customId ?? ''}` : value.preset) : '__default';
+  return (
+    <select
+      value={cur}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === '__default') return onPick(null);
+        if (v.startsWith('custom:')) {
+          const cp = session.file.customCurvePresets.find((c) => `custom:${c.id}` === v);
+          if (cp) onPick({ preset: 'custom', bezier: [...cp.bezier] as CurveSpec['bezier'], customId: cp.id });
+          return;
+        }
+        onPick(makeCurve(v as Exclude<CurveSpec['preset'], 'custom'>));
+      }}
+      className="h-[22px] w-full rounded-[3px] bg-[#282828] px-1.5 text-[11px] text-[#E6E6E6] outline-none"
+    >
+      {allowDefault && <option value="__default" className="bg-[#242424]">Default (kurva key)</option>}
+      {CURVE_PRESETS.map((p) => (
+        <option key={p.id} value={p.id} className="bg-[#242424]">
+          {p.label}
+        </option>
+      ))}
+      {session.file.customCurvePresets.map((c) => (
+        <option key={c.id} value={`custom:${c.id}`} className="bg-[#242424]">
+          ★ {c.name}
+        </option>
+      ))}
+      {value?.preset === 'custom' && !value.customId && <option value="custom:" className="bg-[#242424]">Custom (diedit)</option>}
+    </select>
+  );
+}
+
+/**
+ * Kurva PER KANAL untuk key terpilih (dari key ini ke key berikutnya): Pos X/Y/Z, Rot X/Y/Z, Aim X/Y/Z, Focal, Roll, …
+ * Kanal tanpa kurva sendiri mengikuti kurva default key (panel di atas).
+ */
+function ChannelCurvesPanel({ session, cameraId, channel, keyId }: { session: RigmoSession; cameraId: string; channel: 'transform' | 'lens' | 'shake' | 'optics'; keyId: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const key = session.findCamKey(cameraId, channel, keyId);
+  if (!key) return null;
+  const chans = CHANNELS_OF[channel];
+  return (
+    <BlenderSection title={`Per-Channel Curves (${channel} · f${key.frame} → key berikut)`}>
+      <div className="space-y-1 px-1">
+        {chans.map((c) => {
+          const own = key.chCurves?.[c.id];
+          return (
+            <div key={c.id} className="rounded-[3px] bg-[#2A2A2A]">
+              <div className="flex items-center gap-1.5 px-1.5 py-1">
+                <span className={`w-[78px] shrink-0 text-[11px] ${own ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}`}>{c.label}</span>
+                <div className="min-w-0 flex-1">
+                  <CurveSelect
+                    session={session}
+                    value={own}
+                    allowDefault
+                    onPick={(cv) => session.setKeyChannelCurve(cameraId, channel, keyId, c.id, cv, true)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  title="Edit bezier kanal ini"
+                  onClick={() => setOpen(open === c.id ? null : c.id)}
+                  className={`h-[22px] w-[24px] shrink-0 cursor-pointer rounded-[3px] text-[11px] ${open === c.id ? 'bg-[#4772B3] text-white' : 'bg-[#3A3A3A] text-[#DADADA] hover:bg-[#474747]'}`}
+                >
+                  ✎
+                </button>
+              </div>
+              {open === c.id && (
+                <div className="px-1 pb-1.5">
+                  <BezierCurveEditor
+                    curve={own ?? key.curve}
+                    customPresets={session.file.customCurvePresets}
+                    onChangeStart={() => session.pushUndoSnapshot()}
+                    onChange={(next) => session.setKeyChannelCurve(cameraId, channel, keyId, c.id, next)}
+                    onSaveCustom={(name, bz) => session.saveCustomCurvePreset(name, bz)}
+                    onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div className="px-1 pt-1 text-[10px] leading-snug text-[#8C8C8C]">
+          Oranye = kanal punya kurva sendiri. "Default" = ikut kurva key di atas.
+        </div>
+      </div>
+    </BlenderSection>
+  );
+}
+
+/** Editor slow-mo / speed ramp terpilih: rentang, laju, ramp masuk/keluar + kurvanya, retime kamera. */
+function TimeWarpPanel({ session, warpId }: { session: RigmoSession; warpId: string }) {
+  const [edit, setEdit] = useState<'in' | 'out' | null>(null);
+  const w = session.timeWarps.find((q) => q.id === warpId);
+  if (!w) return null;
+  const rc = session.retimeCamerasOnWarp;
+  const upd = (patch: Parameters<RigmoSession['updateTimeWarp']>[1]) => session.updateTimeWarp(w.id, patch, rc);
+  const dur = (w.f1 - w.f0) / FPS;
+  return (
+    <BlenderSection title={`Slow-Mo / Speed Ramp (${w.f0}f – ${w.f1}f)`}>
+      <BlenderPropRow label="Start">
+        <BlenderScrub label="" value={w.f0} min={0} max={session.project.duration} step={1} digits={0} unit=" f" onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => upd({ f0: v })} />
+      </BlenderPropRow>
+      <BlenderPropRow label="End">
+        <BlenderScrub label="" value={w.f1} min={w.f0 + 1} max={session.project.duration} step={1} digits={0} unit=" f" onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => upd({ f1: v })} />
+      </BlenderPropRow>
+      <BlenderPropRow label="Speed">
+        <BlenderScrub label="" value={w.rate} min={0.02} max={4} step={0.01} digits={2} unit="×" onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => upd({ rate: v })} />
+      </BlenderPropRow>
+      <div className="px-3 pb-1 text-[10px] text-[#8C8C8C]">
+        {w.rate < 1 ? `${(1 / w.rate).toFixed(1)}× lebih lambat` : w.rate > 1 ? `${w.rate.toFixed(1)}× lebih cepat` : 'normal'} · tahan {dur.toFixed(2)} s film ·
+        waktu cerita {((w.f1 - w.f0) * w.rate / FPS).toFixed(2)} s
+      </div>
+      <BlenderPropRow label="Ramp In">
+        <BlenderScrub label="" value={w.rampIn} min={0} max={120} step={1} digits={0} unit=" f" onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => upd({ rampIn: v })} />
+      </BlenderPropRow>
+      <BlenderPropRow label="Curve In">
+        <div className="flex gap-1">
+          <div className="min-w-0 flex-1">
+            <CurveSelect session={session} value={w.curveIn} allowDefault={false} onPick={(c) => c && session.updateTimeWarp(w.id, { curveIn: c }, rc, true)} />
+          </div>
+          <button type="button" onClick={() => setEdit(edit === 'in' ? null : 'in')} className={`h-[22px] w-[24px] rounded-[3px] text-[11px] ${edit === 'in' ? 'bg-[#4772B3] text-white' : 'bg-[#3A3A3A] text-[#DADADA]'}`}>✎</button>
+        </div>
+      </BlenderPropRow>
+      {edit === 'in' && (
+        <div className="px-2 pb-1.5">
+          <BezierCurveEditor curve={w.curveIn} customPresets={session.file.customCurvePresets} onChangeStart={() => session.pushUndoSnapshot()} onChange={(c) => upd({ curveIn: c })} onSaveCustom={(n, bz) => session.saveCustomCurvePreset(n, bz)} onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)} />
+        </div>
+      )}
+      <BlenderPropRow label="Ramp Out">
+        <BlenderScrub label="" value={w.rampOut} min={0} max={120} step={1} digits={0} unit=" f" onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => upd({ rampOut: v })} />
+      </BlenderPropRow>
+      <BlenderPropRow label="Curve Out">
+        <div className="flex gap-1">
+          <div className="min-w-0 flex-1">
+            <CurveSelect session={session} value={w.curveOut} allowDefault={false} onPick={(c) => c && session.updateTimeWarp(w.id, { curveOut: c }, rc, true)} />
+          </div>
+          <button type="button" onClick={() => setEdit(edit === 'out' ? null : 'out')} className={`h-[22px] w-[24px] rounded-[3px] text-[11px] ${edit === 'out' ? 'bg-[#4772B3] text-white' : 'bg-[#3A3A3A] text-[#DADADA]'}`}>✎</button>
+        </div>
+      </BlenderPropRow>
+      {edit === 'out' && (
+        <div className="px-2 pb-1.5">
+          <BezierCurveEditor curve={w.curveOut} customPresets={session.file.customCurvePresets} onChangeStart={() => session.pushUndoSnapshot()} onChange={(c) => upd({ curveOut: c })} onSaveCustom={(n, bz) => session.saveCustomCurvePreset(n, bz)} onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)} />
+        </div>
+      )}
+      <BlenderPropRow label="">
+        <BlenderCheck label="Geser key kamera & cut ikut retime" checked={rc} onChange={(v) => session.setRetimeCamerasOnWarp(v)} />
+      </BlenderPropRow>
+      <div className="flex gap-1 px-3 pt-1">
+        <button type="button" onClick={() => session.seek(Math.max(0, w.f0 - w.rampIn - 12))} className="h-[22px] flex-1 rounded-[3px] bg-[#3A3A3A] text-[11px] text-[#DADADA] hover:bg-[#474747]">
+          Lompat ke awal
+        </button>
+        <button type="button" onClick={() => session.deleteTimeWarp(w.id, rc)} className="h-[22px] flex-1 rounded-[3px] bg-[#5A2F2F] text-[11px] text-[#F0D0D0] hover:bg-[#6E3838]">
+          Hapus slow-mo
+        </button>
+      </div>
+      <div className="px-3 pt-1.5 text-[10px] leading-snug text-[#8C8C8C]">
+        Mengubah slow-mo me-retime semua aksi, dialog, efek & audio agar tetap sinkron
+        {rc ? ', termasuk key kamera & cut.' : '. Key kamera & cut TIDAK digeser.'}
+      </div>
+    </BlenderSection>
+  );
+}
+
+/** Easing gerak kamera di segmen playhead — Lokasi & Rotasi terpisah, satu klik. */
+function MotionEasePanel({ session, cam, onInvalidate }: { session: RigmoSession; cam: RigmoCamera; onInvalidate: () => void }) {
+  const ks = cam.transformKeys;
+  let a = -1;
+  for (let i = 0; i < ks.length; i++) if (ks[i].frame <= session.frame) a = i;
+  if (a === ks.length - 1 && a > 0) a -= 1; // di/after key terakhir → segmen terakhir
+  if (a < 0 && ks.length >= 2) a = 0;
+  const k = ks[a];
+  const nk = ks[a + 1];
+  return (
+    <BlenderSection title="Easing Gerak (Lokasi & Rotasi)">
+      {k && nk ? (
+        <div className="space-y-2 px-1 pb-1">
+          <div className="flex items-center justify-between text-[10.5px] text-[#9E9E9E]">
+            <span>
+              Segmen key f{k.frame} → f{nk.frame}
+            </span>
+            <span className="flex gap-1">
+              <button type="button" disabled={a <= 0} onClick={() => session.seek(ks[a - 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+                ◀
+              </button>
+              <button type="button" disabled={a + 2 >= ks.length} onClick={() => session.seek(ks[a + 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+                ▶
+              </button>
+            </span>
+          </div>
+          {(['loc', 'rot'] as EaseGroup[]).map((g) => (
+            <div key={g}>
+              <div className="mb-1 text-[10.5px] font-medium text-[#D6D6D6]">{GROUP_LABEL[g]}</div>
+              <EaseGrid
+                current={groupCurve(k, g)}
+                onPick={(id) => {
+                  applyGroupEase(session, cam.id, k.id, g, id);
+                  onInvalidate();
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-1.5 px-1 pb-1 text-[10.5px] text-[#A8A8A8]">
+          <div>Kamera ini belum bergerak (key Location &amp; Aim kurang dari 2), jadi belum ada easing yang bisa diatur.</div>
+          <button
+            type="button"
+            onClick={() => session.ensureShotStartEndKeys(cam.id)}
+            className="w-full cursor-pointer rounded-[3px] border border-dashed border-[#4772B3] px-2 py-1 text-[#9DB6DE] hover:bg-[#4772B3]/25"
+          >
+            + Buat key awal &amp; akhir shot
+          </button>
+          <div className="text-[10px] text-[#7E7E7E]">Lalu ke key akhir, geser posisi/rotasi kamera — easing muncul di sini.</div>
+        </div>
+      )}
+    </BlenderSection>
   );
 }

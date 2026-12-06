@@ -192,6 +192,11 @@ export class Terrain {
    * heightAt/collideCircle memakainya untuk memilih lantai & dinding di level yang benar.
    */
   refY = 0;
+  /**
+   * Alur sungai yang MENCEKUNG permukaan tanah (bukit/medan/tanah datar, bukan platform box): dasar datar selebar
+   * 2·halfBed sedalam `depth`, tebing melandai mulus sampai tepi atas 2·halfTop.
+   */
+  channels: Array<{ xs: Float32Array; zs: Float32Array; halfBed: number; halfTop: number; depth: number; x0: number; x1: number; z0: number; z1: number }> = [];
 
   /* ───────── indeks spasial (urutan indeks menaik → hasil identik dengan loop penuh) ───────── */
   private gridDirty = true;
@@ -661,14 +666,55 @@ export class Terrain {
 
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number, refY = this.refY): number {
+    const carve = this.channels.length ? this.carveAt(x, z) : 0;
     let best = 0;
+    let boxBest = -Infinity;
     const list = this.primsNear(x, z);
-    if (!list) return 0;
-    for (let k = 0; k < list.length; k++) {
-      const h = this.primHeight(this.prims[list[k]], x, z, refY);
-      if (h > best) best = h;
+    if (list) {
+      for (let k = 0; k < list.length; k++) {
+        const p = this.prims[list[k]];
+        const h = this.primHeight(p, x, z, refY);
+        if (carve > 0 && p.kind === 'box') {
+          if (h > boxBest && h > 0) boxBest = h;
+        } else if (h > best) best = h;
+      }
     }
-    return best;
+    return carve > 0 ? Math.max(boxBest, best - carve) : best;
+  }
+
+  /** Daftarkan alur sungai (polyline rapat). */
+  addChannel(pts: ReadonlyArray<{ x: number; z: number }>, halfBed: number, halfTop: number, depth: number) {
+    const xs = new Float32Array(pts.map((p) => p.x));
+    const zs = new Float32Array(pts.map((p) => p.z));
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of pts) {
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
+    }
+    this.channels.push({ xs, zs, halfBed, halfTop, depth, x0: x0 - halfTop, x1: x1 + halfTop, z0: z0 - halfTop, z1: z1 + halfTop });
+  }
+
+  /** Kedalaman cekungan alur di (x, z) (0 = di luar alur). */
+  carveAt(x: number, z: number): number {
+    let out = 0;
+    for (const c of this.channels) {
+      if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) continue;
+      let d2 = Infinity;
+      for (let i = 0; i < c.xs.length - 1; i++) {
+        const ax = c.xs[i], az = c.zs[i];
+        const bx = c.xs[i + 1] - ax, bz = c.zs[i + 1] - az;
+        const L2 = bx * bx + bz * bz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2));
+        const ex = x - ax - bx * t, ez = z - az - bz * t;
+        const e2 = ex * ex + ez * ez;
+        if (e2 < d2) d2 = e2;
+      }
+      const d = Math.sqrt(d2);
+      if (d >= c.halfTop) continue;
+      const u = Math.max(0, Math.min(1, (d - c.halfBed) / (c.halfTop - c.halfBed)));
+      const v = c.depth * (1 - u * u * (3 - 2 * u));
+      if (v > out) out = v;
+    }
+    return out;
   }
 
   /** Tambah medan analitik (gelombang gurun) pada persegi panjang [x0..x1]×[z0..z1]. */
@@ -696,7 +742,7 @@ export class Terrain {
         winner = p;
       }
     }
-    out.y = best;
+    out.y = this.channels.length ? this.heightAt(x, z, refY) : best;
     if (!winner || best <= 1e-4) {
       out.kind = 'ground';
       out.isSmooth = false;

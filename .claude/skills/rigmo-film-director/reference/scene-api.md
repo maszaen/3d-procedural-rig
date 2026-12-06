@@ -63,3 +63,18 @@ b.shot(T_ALARM + 10.4, {
 - Kejar-kejaran: tracking samping rendah, crane tinggi, ultrawide depan kuda, kamera F1 di tengah jembatan.
 - Sembunyi/dialog: insert pengenalan tokoh, shot-reverse close-up, extreme close-up mata, POV lewat celah/bahu, statis dari sisi pengejar.
 - Akhir: close-up hero lalu `exposureKeys` ke −9 (hitam).
+
+## Tambahan (series DEAD EYE, `src/studio/de_ep01/`, pack `dead_eye`)
+- `b.line(actor, t, text, cps=15)` — dialog subtitle TANPA audio; durasi = `SceneBuilder.talkSec` (±15 huruf/s + jeda "..." 0.45 s,
+  ?/! 0.15 s). Disimpan sebagai `Line.dur` (dipakai mulut, subtitle, timeline). Mengembalikan detik selesai.
+- `b.act(actor, t, pose, expr, head, left, right, { seat?, prop?, pitch? })`:
+  `seat` = tinggi dudukan (m di atas tanah aktor) → panggul turun & mundur 0.2 m, kaki di depan (peti `seatCrate` 0.5, `groundBench` 0.48);
+  `prop` = 'apple' | 'coin' | 'brush' di tangan kanan; `pitch` = tunduk kepala (− = menunduk; −40 = topi menutup muka).
+  Semua key berikutnya harus membawa seat/prop yang sama (scene memakai helper state `S[id]`).
+- Pose baru: `eat` (gigit tiap ±7 s, mengunyah), `coin` (lempar-tangkap), `brush` (menyikat kuda), `hoof` (jongkok pegang kaki
+  depan kuda terdekat), `feed` (tangan ke mulut kuda terdekat; kuda menjulurkan kepala lewat `HorseLocomotion.reach`), `doze`
+  (tangan bertaut di perut, kaki selonjor bila duduk).
+- Properti peta baru (`MapElement` prop): `hitch` (size = panjang), `trough`, `groundBench`, `seatCrate`, `sack`.
+- Look baru: `de_cole`, `de_benny` (tanpa sepatu), `de_abe`, `de_walt` (Wardrobe di `models.ts`).
+- Pack `dead_eye` memperluas nav sampai x 1135 (Port Belle Rive). Simulasi berat: ±0.5 s komputasi per detik scene.
+- Kamera pack ini MILIK USER — scene hanya punya satu kamera placeholder.

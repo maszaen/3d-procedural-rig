@@ -29,9 +29,10 @@ import {
   SceneCameraManager3D,
   type GizmoAxis,
 } from './cameraEntity';
+import { rateAt, warpsOf } from './timeWarp';
 import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
-import { FilmRenderJob, type FilmRenderOptions } from './filmRender';
+import { FilmRenderJob, type FilmRenderOptions, type AudioSnapshot } from './filmRender';
 import { CinemaAudioEngine } from './cinemaAudio';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
@@ -66,7 +67,16 @@ const rad = Math.PI / 180;
 const FILM_FULL_FIDELITY = true;
 const LIMBS: LimbName[] = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 
-const MOBILE_POSES = new Set<Acting['pose']>(['wave', 'point', 'handsUp', 'hold', 'lantern', 'badge', 'draw', 'sneak', 'aim', 'aimFwd']);
+/** Lama alami gestur sesaat (detik) sebelum lengan dilepas otomatis. */
+const MOMENTARY_POSE_SEC: Partial<Record<Acting['pose'], number>> = {
+  point: 1.8,
+  wave: 2.4,
+  shockBack: 1.1,
+  cheer: 2.6,
+  shrug: 1.3,
+  tip: 1.4,
+};
+const MOBILE_POSES = new Set<Acting['pose']>(['wave', 'point', 'handsUp', 'hold', 'lantern', 'badge', 'draw', 'sneak', 'aim', 'aimFwd', 'doorPull', 'eat', 'coin', 'feed']);
 
 function applyRigActing(
   slot: StageActorSlot,
@@ -77,10 +87,28 @@ function applyRigActing(
 ) {
   const r = slot.rig;
   const l = slot.loco;
-  const p = slot.curActing;
-  const blend = 0.28;
+  // Gestur sesaat (menunjuk, melambai, kaget, …) dilepas otomatis setelah durasi alaminya: lengan turun pelan ke sisi
+  // badan, kepala & ekspresi tetap. Pose tahan (hold/aim/fold/sneak/…) bertahan sampai key berikutnya.
+  const rawP = slot.curActing;
+  const elapsed0 = Math.max(0, (frameNum - slot.poseStartFrame) / FPS);
+  const life = MOMENTARY_POSE_SEC[rawP.pose];
+  const expired = life !== undefined && elapsed0 > life;
+  const p: Acting = expired ? { ...rawP, pose: 'idle', left: 0, right: 0 } : rawP;
+  // naik ke pose ±0.42 s (antisipasi manusia), turun setelah gestur selesai ±0.7 s
+  const blend = expired ? 0.7 : 0.42;
   // Pose `sneak` = jongkok mengendap prosedural (panggul turun + dada condong); pose lain berdiri kembali.
-  l.crouchTarget = p.pose === 'sneak' || (p.pose === 'whisper' && l.crouchS > 0.5) ? 1 : 0; // isyarat diam sambil tetap merunduk
+  l.crouchTarget =
+    p.pose === 'sneak' || (p.pose === 'whisper' && l.crouchS > 0.5)
+      ? 1 // isyarat diam sambil tetap merunduk
+      : p.pose === 'doorPull'
+        ? 0.32 // kuda-kuda menarik: lutut menekuk, badan condong ke belakang tumpuan
+        : p.pose === 'hoof'
+          ? 0.95 // jongkok di samping kaki depan kuda
+          : 0;
+  // duduk di dudukan setinggi `seat` m (panggul turun & mundur; telapak kaki di depan)
+  l.seatH = p.seat ?? 0;
+  // barang di tangan kanan
+  slot.view.heldProp = p.prop ?? null;
 
   if (exprChanged) {
     r.face.setExpression(p.expression, 1, atSec);
@@ -99,7 +127,7 @@ function applyRigActing(
   }
 
   // Cek apakah aktor ini sedang berbicara pada frame ini (untuk ritme gestur bicara hidup!)
-  const isSpeakingNow = slot.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text));
+  const isSpeakingNow = slot.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text, ln.voice?.duration ?? ln.dur));
   r.face.mumble = p.pose === 'talk' && !isSpeakingNow ? 1 : 0;
   const phaseSeed = slot.id.charCodeAt(0) * 1.37 + (slot.id.charCodeAt(1) || 0) * 0.73;
   const breath = Math.sin(atSec * 1.9 + phaseSeed);
@@ -260,22 +288,103 @@ function applyRigActing(
       }
       break;
     }
+    case 'doorPull': {
+      // dua tangan mencengkeram tepi depan daun pintu (titik dunia dari stage), atas & bawah, kepala menatap pegangan
+      const g = slot.grip;
+      if (g) {
+        handWorld('rightArm', g[0], g[1] + 1.22, g[2], 0.22);
+        handWorld('leftArm', g[0], g[1] + 0.94, g[2], 0.22);
+        if (!p.overrides?.head) {
+          r.setHead({ lookAt: [g[0], g[1] + 1.1, g[2]], weight: 0.75, blendTime: 0.25 });
+          autoHeadHandled = true;
+        }
+      } else {
+        hand('leftArm', 0.14, 1.12, 0.42);
+        hand('rightArm', -0.14, 1.32, 0.42);
+      }
+      break;
+    }
     case 'badge': {
       hand('rightArm', -0.05, 1.24 + 0.008 * breath, 0.36, 0.2);
       arm('leftArm', 14, 12, 30, 0.24);
       break;
     }
+    case 'eat': {
+      // gigit ±tiap 7 s: angkat ke mulut (0.0–1.3 s), lalu turun santai sambil mengunyah
+      const cyc = (poseElapsed + phaseSeed) % 7.0;
+      const biting = cyc < 1.3;
+      const seatY = (l.seatH > 0 ? -0.42 : 0);
+      if (biting) hand('rightArm', -0.03, 1.5 + seatY, 0.17, 0.32);
+      else hand('rightArm', -0.2, 1.0 + seatY + 0.006 * breath, 0.2, 0.45);
+      if (!isSpeakingNow) r.face.mumble = cyc > 1.0 && cyc < 3.6 ? 0.55 : 0;
+      break;
+    }
+    case 'coin': {
+      // koin dilempar-tangkap dengan jentikan ibu jari ±tiap 2.4 s
+      const cyc = (poseElapsed + phaseSeed) % 2.4;
+      const u = cyc / 0.62;
+      const toss = u < 1 ? 4 * u * (1 - u) : 0;
+      slot.view.coinToss = toss;
+      slot.view.coinSpin = u < 1 ? u * Math.PI * 6 : 0;
+      const flick = u < 0.15 ? 0.03 * (1 - u / 0.15) : 0;
+      const seatY = (l.seatH > 0 ? -0.42 : 0);
+      hand('rightArm', -0.17, 1.02 + seatY + flick, 0.27, 0.25);
+      break;
+    }
+    case 'brush': {
+      // sapuan panjang searah bulu di sisi badan kuda (depan → belakang), tangan kiri bertumpu
+      const stroke = Math.sin(atSec * 2.4 + phaseSeed);
+      hand('rightArm', -0.1 + 0.05 * stroke, 1.2 + 0.05 * Math.cos(atSec * 2.4 + phaseSeed), 0.46, 0.18);
+      hand('leftArm', 0.22, 1.28, 0.45, 0.35);
+      break;
+    }
+    case 'hoof': {
+      const g = slot.grip;
+      if (g) {
+        handWorld('rightArm', g[0], g[1] + 0.32, g[2], 0.3);
+        handWorld('leftArm', g[0], g[1] + 0.5, g[2], 0.3);
+        if (!p.head && !p.pitch && !p.overrides?.head) {
+          r.setHead({ lookAt: [g[0], g[1] + 0.3, g[2]], weight: 0.8, blendTime: 0.3 });
+          autoHeadHandled = true;
+        }
+      } else {
+        hand('rightArm', -0.08, 0.5, 0.42);
+        hand('leftArm', 0.1, 0.62, 0.42);
+      }
+      break;
+    }
+    case 'doze': {
+      // tangan bertaut di perut, napas pelan
+      const yB = (l.seatH > 0 ? l.seatH + 0.26 : 1.0) + 0.01 * breath;
+      const zB = l.seatH > 0 ? 0.0 : 0.15;
+      hand('leftArm', 0.05, yB, zB + 0.05, 0.6);
+      hand('rightArm', -0.04, yB + 0.025, zB + 0.06, 0.6);
+      break;
+    }
+    case 'feed': {
+      const g = slot.grip;
+      if (g) handWorld('rightArm', g[0], g[1], g[2], 0.45);
+      else hand('rightArm', -0.08, 1.2, 0.55);
+      break;
+    }
   }
 
-  if (p.head) {
-    r.setHead({ yaw: p.head + (isSpeakingNow ? 2.5 * talkWaveB : 0), pitch: isSpeakingNow ? -2 * Math.abs(talkWaveA) : 0, blendTime: blend });
+  // duduk: telapak kaki menapak di depan dudukan, lutut menekuk
+  if (l.sitS > 0.02 && l.seatH > 0) {
+    const fwd = p.pose === 'doze' ? 0.5 : 0.34;
+    r.setLimb(l.legs[0].side > 0 ? 'leftLeg' : 'rightLeg', { target: [0.15, 0, fwd], space: 'body', blendTime: 0.6, footPitch: 0 });
+    r.setLimb(l.legs[0].side > 0 ? 'rightLeg' : 'leftLeg', { target: [-0.13, 0, fwd + 0.04], space: 'body', blendTime: 0.6, footPitch: 0 });
+  }
+
+  if (p.head || p.pitch) {
+    r.setHead({ yaw: p.head + (isSpeakingNow ? 2.5 * talkWaveB : 0), pitch: (p.pitch ?? 0) + (isSpeakingNow ? -2 * Math.abs(talkWaveA) : 0), blendTime: Math.max(blend, 0.5) });
   } else if (!autoHeadHandled && !p.overrides?.head) {
     // Kontak mata otomatis alami: saat ada lawan bicara sedang mengucapkan dialog di dekatnya (<= 6.5m), tolehkan pandangan secara halus!
     let activeSpeaker: StageActorSlot | null = null;
     let bestSpkDist = 6.5;
     for (const other of allSlots) {
       if (other.id === slot.id) continue;
-      const speaking = other.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text));
+      const speaking = other.lines.some((ln) => frameNum >= ln.frame && frameNum < ln.frame + lineFrames(ln.text, ln.voice?.duration ?? ln.dur));
       if (!speaking) continue;
       const d = Math.hypot(other.loco.x - l.x, other.loco.z - l.z);
       if (d < bestSpkDist) {
@@ -316,6 +425,10 @@ interface StageActorSlot {
   frame: number;
   signature: string;
   curActing: Acting;
+  /** Titik pegangan dunia [x, lantai, z] untuk pose `doorPull` (tepi depan daun pintu geser terdekat). */
+  grip?: [number, number, number] | null;
+  /** Kuda yang sedang disuapi (kepalanya menjulur ke tangan aktor). */
+  feedHorse?: StageHorseSlot | null;
   poseStartFrame: number;
   targetHeadingRad: number | null;
   moves: Move[];
@@ -653,6 +766,74 @@ export class RigmoStage {
     }
   }
 
+  /**
+   * Titik pegangan tepi depan daun pintu geser (FX `slideDoor`) terdekat dari aktor pada frame film: sisi DALAM daun,
+   * beberapa cm dari tepi yang bergerak. Dihitung analitik dari kunci FX (sinkron persis dengan gerak pintu).
+   */
+  /** Titik pegangan dunia untuk pose yang berinteraksi dengan benda/kuda di dekatnya. */
+  private poseGrip(a: StageActorSlot, frame: number): [number, number, number] | null {
+    const pose = a.curActing.pose;
+    if (pose !== 'feed' && a.feedHorse) {
+      a.feedHorse.loco.reach = null;
+      a.feedHorse = null;
+    }
+    if (pose === 'doorPull') return this.doorGrip(a, frame);
+    if (pose !== 'hoof' && pose !== 'feed') return null;
+    let best: StageHorseSlot | null = null;
+    let bd = 3.2;
+    for (const h of this.horseSlots.values()) {
+      const d = Math.hypot(h.loco.x - a.loco.x, h.loco.z - a.loco.z);
+      if (d < bd) {
+        bd = d;
+        best = h;
+      }
+    }
+    if (!best) return null;
+    const L = best.loco;
+    const fx = Math.sin(L.heading);
+    const fz = Math.cos(L.heading);
+    const rx = -Math.cos(L.heading);
+    const rz = Math.sin(L.heading);
+    if (pose === 'feed') {
+      // kuda menjulurkan kepala ke tangan (apel); tangan menuju mulut kuda yang sebenarnya
+      best.loco.reach = { x: a.loco.x, y: 1.3, z: a.loco.z };
+      a.feedHorse = best;
+      const hg = best.model.headGroup;
+      hg.updateWorldMatrix(true, false);
+      const m = hg.localToWorld(new THREE.Vector3(0, -0.07, 0.27));
+      return [m.x, m.y, m.z];
+    }
+    // kaki depan di sisi tempat aktor berada
+    const side = Math.sign((a.loco.x - L.x) * rx + (a.loco.z - L.z) * rz) || 1;
+    return [L.x + fx * 0.62 + rx * side * 0.2, L.groundY, L.z + fz * 0.62 + rz * side * 0.2];
+  }
+
+  private doorGrip(a: StageActorSlot, frame: number): [number, number, number] | null {
+    let best: [number, number, number] | null = null;
+    let bestD = 2.2;
+    for (const d of this.session.project.aiStage.fx ?? []) {
+      if (d.kind !== 'slideDoor') continue;
+      const o = this.engine.scene.getObjectByName(d.name) as THREE.Mesh | undefined;
+      if (!o) continue;
+      if (o.userData.baseZ === undefined) o.userData.baseZ = o.position.z;
+      if (o.userData.halfZ === undefined) {
+        const bb = new THREE.Box3().setFromObject(o);
+        o.userData.halfZ = (bb.max.z - bb.min.z) / 2;
+        o.userData.innerX = bb.min.x - o.position.x; // offset sisi barat (dalam kandang) dari pusat
+      }
+      const u = Math.max(0, Math.min(1, (frame - d.f0) / Math.max(1, d.f1 - d.f0)));
+      const zc = o.userData.baseZ + d.dz * (u * u * (3 - 2 * u));
+      const edgeZ = zc + Math.sign(d.dz) * (o.userData.halfZ - 0.07);
+      const gx = o.position.x + o.userData.innerX - 0.03;
+      const dist = Math.hypot(gx - a.loco.x, edgeZ - a.loco.z);
+      if (dist < bestD) {
+        bestD = dist;
+        best = [gx, a.loco.groundS.value, edgeZ];
+      }
+    }
+    return best;
+  }
+
   locateActor = (actorId: string, exactFrame: number): ActorPoseSample | null => {
     const proj = this.session.project;
     if (actorId === 'bullet') {
@@ -913,7 +1094,7 @@ export class RigmoStage {
       a.lines.map((l) => ({
         text: l.text,
         start: l.frame / FPS,
-        duration: l.voice?.duration,
+        duration: l.voice?.duration ?? l.dur,
         levels: l.voice?.levels,
       }))
     );
@@ -973,7 +1154,7 @@ export class RigmoStage {
       } else if (dist > 0.2) {
         // PENTING: Selama berjalan/berlari menuju titik tujuan, biarkan `faceYaw = null` sehingga karakter
         // menggunakan 100% algoritma jalan, lari, belok tajam, & berhenti sinkron alami (BUKAN jalan kepiting/mundur)!
-        l.faceTo(null);
+        l.faceTo(to.strafe ? to.heading * rad : null);
         l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
       } else {
         l.stopCommand();
@@ -1018,6 +1199,7 @@ export class RigmoStage {
       a.curActing = pNext;
     }
 
+    a.grip = this.poseGrip(a, f + 1);
     applyRigActing(a, this.slots.values(), f + 1, (f + 1) / FPS, exprChanged);
 
     for (let tick = 1; tick <= 5; tick++) {
@@ -1119,8 +1301,8 @@ export class RigmoStage {
    */
   /** Laju waktu simulasi di frame f (slow-motion dari `aiStage.timeWarp`). */
   private timeRate(f: number) {
-    for (const [a, b, r] of this.session.project.aiStage.timeWarp ?? []) if (f >= a && f < b) return r;
-    return 1;
+    // slow-mo / speed ramp milik user (dengan ramp & kurva), fallback format lama aiStage.timeWarp
+    return rateAt(warpsOf(this.session.project), f + 0.5);
   }
 
   /** Posisi peluru (aktor virtual 'bullet') pada frame tertentu. */
@@ -1207,7 +1389,14 @@ export class RigmoStage {
           if (hm.spur) h.mountCtrl.triggerSpurBurst();
         } else {
           h.activeDirectMove = null;
-          h.loco.moveTo(hm.x, hm.z, hm.speed);
+          if (hm.path?.length) {
+            h.loco.followPath([
+              { x: hm.x, z: hm.z, v: hm.speed, exit: hm.exitSpeed ?? 0 },
+              ...hm.path.map(([x, z, v, exit]) => ({ x, z, v, exit })),
+            ]);
+          } else {
+            h.loco.moveTo(hm.x, hm.z, hm.speed, 0.65, hm.exitSpeed ?? 0);
+          }
           h.mountCtrl.setSpurState(!!hm.spur);
           if (hm.spur) h.mountCtrl.triggerSpurBurst();
         }
@@ -1282,7 +1471,7 @@ export class RigmoStage {
             l.reset(to.x, to.z, to.heading * rad, to.y);
             l.faceTo(to.heading * rad);
           } else if (dist > 0.2) {
-            l.faceTo(null);
+            l.faceTo(to.strafe ? to.heading * rad : null);
             l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
           } else {
             l.stopCommand();
@@ -1324,6 +1513,7 @@ export class RigmoStage {
         const aiming = a.curActing.pose === 'aim' || a.curActing.pose === 'aimFwd';
         a.view.gunVisible = aiming;
         if (!boundH || !boundH.mountCtrl.isActive) {
+          a.grip = this.poseGrip(a, f + 1);
           applyRigActing(a, this.slots.values(), f + 1, (f + 1) / FPS, exprChanged);
         } else {
           boundH.mountCtrl.aimTarget = aiming ? 1 : 0;
@@ -1814,7 +2004,23 @@ export class RigmoStage {
     for (const h of this.horseSlots.values()) {
       if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
     }
-    if (job && job.active) job.recordAudioFrame(maxHorseSpd);
+    if (job && job.active) {
+      const snap: AudioSnapshot = { horses: {}, actors: {} };
+      const camPose = evaluateActiveShot(this.session.project.cinematography, this.session.exactFrame, this.locateActor);
+      if (camPose) {
+        const fx = camPose.target[0] - camPose.eye[0];
+        const fz = camPose.target[2] - camPose.eye[2];
+        const fl = Math.hypot(fx, fz) || 1;
+        snap.cam = { x: camPose.eye[0], y: camPose.eye[1], z: camPose.eye[2], fx: fx / fl, fz: fz / fl };
+      }
+      for (const [id, h] of this.horseSlots) {
+        snap.horses![id] = { x: h.loco.x, y: h.loco.groundY + 1.2, z: h.loco.z, v: h.loco.speed };
+      }
+      for (const [id, s] of this.slots) {
+        snap.actors![id] = { x: s.loco.x, y: s.loco.groundS.value + 1.5, z: s.loco.z };
+      }
+      job.recordAudioFrame(maxHorseSpd, snap);
+    }
     this.cinemaAudio.tickPlayback(
       this.session.playing,
       this.session.muted,

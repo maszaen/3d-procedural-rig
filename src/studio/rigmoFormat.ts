@@ -11,6 +11,7 @@ import { MAP_INFO, buildTerrain } from '../sim/world';
 import { bakeRagdollClip } from '../sim/ragdollBaker';
 import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
 import { buildWildWestPack } from './wildWestPack';
+import { buildDeadEyePack } from './deadEyePack';
 import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -115,15 +116,54 @@ export function evalCurve(t: number, curve: CurveSpec | undefined): number {
 
 /* ═══════════════════════ 2. SKEMA SINEMATOGRAFI MULTI-CHANNEL ═══════════════════════ */
 
-export type CameraAimMode = 'point' | 'lookActor' | 'followActor';
+/** `rotation` = orientasi bebas langsung dari rotasi X (tilt), Y (pan), Z (roll) dalam derajat — tanpa titik bidik. */
+export type CameraAimMode = 'point' | 'lookActor' | 'followActor' | 'rotation';
 export type ActorTargetBone = 'head' | 'chest' | 'pelvis';
 export type CamChannel = 'transform' | 'lens' | 'shake' | 'optics';
 export type CompositionGuide = 'none' | 'thirds' | 'center' | 'golden';
+
+/**
+ * Kurva per kanal: kunci = nama kanal (lihat `CHANNELS_OF`), nilai = kurva transisi dari key ini ke key berikutnya.
+ * Kanal tanpa entri memakai `curve` milik key (kurva default).
+ */
+export type ChannelCurves = Partial<Record<string, CurveSpec>>;
+
+/** Kanal yang bisa diberi kurva sendiri, per jenis track. */
+export const CHANNELS_OF: Record<CamChannel, Array<{ id: string; label: string }>> = {
+  transform: [
+    { id: 'px', label: 'Pos X' },
+    { id: 'py', label: 'Pos Y' },
+    { id: 'pz', label: 'Pos Z' },
+    { id: 'rx', label: 'Rot X (tilt)' },
+    { id: 'ry', label: 'Rot Y (pan)' },
+    { id: 'rz', label: 'Rot Z (roll)' },
+    { id: 'tx', label: 'Aim X' },
+    { id: 'ty', label: 'Aim Y' },
+    { id: 'tz', label: 'Aim Z' },
+  ],
+  lens: [
+    { id: 'focal', label: 'Focal' },
+    { id: 'roll', label: 'Dutch Roll' },
+  ],
+  shake: [
+    { id: 'shake', label: 'Amplitude' },
+    { id: 'shakeFreq', label: 'Frequency' },
+  ],
+  optics: [
+    { id: 'focusDist', label: 'Focus Dist' },
+    { id: 'aperture', label: 'Aperture' },
+    { id: 'motionBlur', label: 'Motion Blur' },
+    { id: 'exposure', label: 'Exposure' },
+  ],
+};
 
 export interface CamTransformKey {
   id: string;
   frame: number;
   eye: V3;
+  /** Rotasi kamera [X tilt, Y pan, Z roll] derajat — dipakai saat `aimMode === 'rotation'`. Y 0° = menghadap +z. */
+  rot?: V3;
+  chCurves?: ChannelCurves;
   aimMode: CameraAimMode;
   /** Saat `point` = koordinat dunia target; saat `lookActor`/`followActor` = offset posisi (m) terhadap pusat tulang aktor (default `[0,0,0]` = tepat di tengah). */
   target: V3;
@@ -149,6 +189,7 @@ export interface CamLensKey {
   roll: number;
   projection: Projection;
   curve: CurveSpec;
+  chCurves?: ChannelCurves;
 }
 
 export interface CamShakeKey {
@@ -159,6 +200,7 @@ export interface CamShakeKey {
   /** Frekuensi getaran Hz (mis. 2.5 = handheld dokumenter, 14 = benturan keras / ledakan) */
   shakeFreq: number;
   curve: CurveSpec;
+  chCurves?: ChannelCurves;
 }
 
 export interface CamOpticsKey {
@@ -170,6 +212,7 @@ export interface CamOpticsKey {
   motionBlur: number;
   exposure: number;
   curve: CurveSpec;
+  chCurves?: ChannelCurves;
 }
 
 export interface RigmoCamera {
@@ -180,6 +223,8 @@ export interface RigmoCamera {
   locked: boolean;
   /* Nilai dasar ketika channel terkait belum punya keyframe */
   eye: V3;
+  /** Rotasi dasar [X tilt, Y pan, Z roll] derajat (mode `rotation`). */
+  rot?: V3;
   aimMode: CameraAimMode;
   target: V3;
   followOffset: V3;
@@ -229,13 +274,47 @@ export interface WorkCameraState {
   target: V3;
 }
 
+/**
+ * Slow-motion / speed ramp milik user (frame FILM). Laju simulasi turun dari 1 ke `rate` selama `rampIn` frame sebelum
+ * `f0` (mengikuti `curveIn`), tahan `rate` di [f0, f1], lalu naik kembali ke 1 selama `rampOut` frame (`curveOut`).
+ */
+export interface TimeWarp {
+  id: string;
+  f0: number;
+  f1: number;
+  /** laju waktu simulasi (0.1 = 10× lebih lambat; 1 = normal; >1 = dipercepat) */
+  rate: number;
+  rampIn: number;
+  rampOut: number;
+  curveIn: CurveSpec;
+  curveOut: CurveSpec;
+  label?: string;
+}
+
 export interface RigmoCinematography {
+  /** true = kamera/cut/slow-mo sudah diedit user → build ulang dari kode TIDAK menimpanya (override disimpan). */
+  userEdited?: boolean;
+  /** ISO waktu simpan override user (untuk memilih versi terbaru lokal vs file proyek). */
+  savedAt?: string;
+  /** Slow-mo / speed ramp (milik user; dari kode bila belum diedit). Menggantikan `aiStage.timeWarp`. */
+  timeWarps?: TimeWarp[];
   aspect: AspectKey;
   passepartout: number;
   guides: CompositionGuide;
   workCamera: WorkCameraState;
   cameras: RigmoCamera[];
   cuts: CamCut[];
+}
+
+export interface AudioTrack {
+  url: string;
+  f0: number;
+  f1: number;
+  gain: number;
+  fadeIn: number;
+  fadeOut: number;
+  /** mulai dari detik ke-n di dalam file */
+  offset?: number;
 }
 
 export interface RigmoProject {
@@ -258,6 +337,9 @@ export interface RigmoProject {
       /** Geser mesh bernama (mis. daun pintu kandang) sejauh dz (sumbu z dunia) dari frame f0 ke f1. */
       | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }
     >;
+    /** Trek audio rekaman (render film): musik (ikut duck saat dialog) & ambience. Frame awal/akhir, fade (detik). */
+    music?: AudioTrack[];
+    ambience?: AudioTrack[];
   };
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
@@ -887,6 +969,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 
 export const BUILTIN_PACKS = [
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
+  { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },

@@ -66,6 +66,13 @@ export class Wardrobe {
       else b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
       // Sepatu bot koboi: batang bot di tulang kering dan kaki berujung lancip.
       const boot=id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
+      if(id==='de_benny'){
+        // tanpa sepatu: ujung celana digulung, telapak kaki telanjang berdebu
+        b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
+        b.oval(this.shoes[i],look.skin,0,0.024,0.012,0.04,0.03,0.1);
+        b.oval(this.shoes[i],'#9c7a5a',0,0.006,0.012,0.041,0.01,0.1);
+        continue;
+      }
       if(id!=='billy'&&id!=='rosa'&&id!=='doc'&&id!=='moe')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);
       b.oval(this.shoes[i],boot,0,0.03,0.012,0.046,0.042,0.112);
       b.oval(this.shoes[i],SOLE,0,0.010,0.012,0.048,0.016,0.114);
@@ -110,6 +117,28 @@ export class Wardrobe {
       if(mask)b.oval(h,color,0,-0.09,0.12,0.16,0.07,0.09);
     };
     switch(id){
+      case 'de_cole':
+        hat('#3b2f27','#1e1814',{brim:0.34,crown:0.14,tilt:-0.04,roll:0.03});
+        vest(look.trim);belt('#2a2020','#a8a29a');holster(1);
+        break;
+      case 'de_benny': {
+        // topi didorong ke belakang kepala, suspender, tanpa sabuk pistol
+        hat('#b89a6a','#6b4a2c',{brim:0.3,crown:0.12,tilt:-0.32,y:0.118});
+        for(const s of [-1,1]){const m=b.box(j,look.trim,s*0.06,0.02,front+0.004,0.024,0.39,0.01);m.rotation.z=s*0.06;}
+        b.box(j,look.trim,0,-0.17,0.128,0.03,0.03,0.01);
+        break;
+      }
+      case 'de_abe':
+        hat('#2e2a26','#5a4a3a',{brim:0.31,crown:0.1,tilt:0.12,dent:false});
+        vest(look.trim);belt('#3a2a1e');holster(-1);
+        break;
+      case 'de_walt':
+        hat('#d6c7a2','#6b4a2c',{brim:0.36,crown:0.15,tilt:0.06});
+        vest(look.trim);belt('#3e2a1e');holster(-1);
+        // dasi bolo
+        b.tube(j,'#2b2420',0,0.15,front-0.01,0.006,0.006,0.12);
+        b.oval(j,'#8fb3b0',0,0.11,front+0.008,0.018,0.018,0.006);
+        break;
       case 'walt':
         hat('#d8c49a','#5b3b25',{brim:0.32,crown:0.14});
         vest(look.trim);star(0.07,0.06,0.03);belt('#3e2a1e');holster(-1);

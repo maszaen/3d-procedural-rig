@@ -233,7 +233,9 @@ export class Rig {
     const fwdDirSign = signedFwd >= -0.05 ? 1 : -0.65;
     const runB = smoothstep(V_WALK_MAX * 0.85, V_WALK_MAX * 1.35, v);
     const fwdGate = smoothstep(0.08, 0.55, absFwd);
-    const pelvis = P.pelvis.set(L.sway, L.pelvisY, 0);
+    // duduk: panggul mundur ke atas dudukan (telapak kaki tetap di depan)
+    const sitE = L.sitS * L.sitS * (3 - 2 * L.sitS);
+    const pelvis = P.pelvis.set(L.sway, L.pelvisY, -0.2 * sitE);
 
     // Hitung kemiringan seluruh badan (whole-body bank dari tumpuan kaki -> panggul -> dada -> kepala)
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)

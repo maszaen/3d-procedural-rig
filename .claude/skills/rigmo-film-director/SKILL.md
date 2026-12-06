@@ -30,6 +30,16 @@ Naskah: `naskah/ww_ep01.md`. VO: `scripts/tts/ww_ep01.manifest.json` (dibuat `ge
 6. **Efisien.** JANGAN render penuh untuk mengecek beberapa frame — pakai sampling + snapshot. Kerjakan langsung, ringkas.
 7. Revisi pengguna 100% valid. Perbaiki animasi/koreografi, jangan longgarkan detektor (`mountAnomalyDetector.ts`).
 
+## Kamera & slow-mo MILIK USER (override) — baca sebelum mengubah kamera
+- Edit kamera/cut/slow-mo di UI otomatis jadi override: `cinematography.userEdited = true`, disimpan ke localStorage DAN
+  `cine/<projectId>.json` (dev server `/__rigmo_cine`). Build ulang dari kode: koreografi dari kode, kamera dari override
+  (key panggung di-retime ke slow-mo user). **Jika `cine/<id>.json` ada, JANGAN ubah kamera lewat kode (`b.shot`) — tidak akan
+  terpakai.** Revisi kamera = edit JSON itu (format RigmoCinematography) atau minta user menekan "Reset ke versi kode" (tab Output).
+- Fitur kamera: mode `rotation` (rot [X tilt, Y pan, Z roll] derajat, Y 0° = +z), `chCurves` per kanal di tiap key
+  (transform: px py pz rx ry rz tx ty tz; lens: focal roll; shake: shake shakeFreq; optics: focusDist aperture motionBlur exposure).
+- Slow-mo = `cinematography.timeWarps` {f0,f1 (frame film), rate, rampIn/rampOut (frame), curveIn/curveOut}; ubah lewat
+  `session.updateTimeWarp` (retime otomatis semua key panggung ± kamera). `aiStage.timeWarp` = format lama (fallback).
+
 ## Alur kerja standar satu scene / revisi
 1. Baca `map-explainer` + naskah adegan. Tentukan rute & lokasi dengan koordinat nyata (bukan tebakan).
 2. Tulis koreografi di file scene (`b.cast/horse/move/act/ride/mount/...`), waktu relatif ke jangkar (mis. `T_ALARM`, `TS`).

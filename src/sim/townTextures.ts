@@ -474,3 +474,26 @@ export function buildTownMaterialTextures(colors: Record<MatKey, number>): {
     },
   };
 }
+
+/** Tekstur bintik prosedural (lumpur, tanah) — deterministik, berulang. */
+export function makeSpeckleTex(base: string, specks: string[], seed: number, density = 2600): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, 256, 256);
+  let st = seed >>> 0;
+  const rnd = () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < density; i++) {
+    g.fillStyle = specks[Math.floor(rnd() * specks.length)];
+    g.globalAlpha = 0.25 + rnd() * 0.45;
+    const sz = 1 + rnd() * 3.5;
+    g.fillRect(rnd() * 256, rnd() * 256, sz, sz * (0.6 + rnd()));
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}

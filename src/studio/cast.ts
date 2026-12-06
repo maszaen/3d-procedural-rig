@@ -31,6 +31,15 @@ export const CAST: Look[] = [
     face:{scar:true, stubble:'rgba(34,30,36,0.52)', brow:'#1b191c'} },
   { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
     face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
+  // ── DEAD EYE (series) ──
+  { id:'de_cole', name:'Cole', role:'Perencana rombongan', outfit:'Kemeja kelabu-biru, rompi kulit, topi cokelat tua', shirt:'#5e6670', trim:'#3a2b22', pants:'#3b3630', hair:'#3a2c22', skin:'#d9ad88', scale:1.02,
+    face:{stubble:'rgba(50,38,30,0.5)', brow:'#2e2219'} },
+  { id:'de_benny', name:'Benny', role:'Si bawel', outfit:'Kemeja mustard, suspender, topi didorong ke belakang, TANPA SEPATU', shirt:'#c9a24a', trim:'#7a3b2a', pants:'#4a5568', hair:'#b8743a', skin:'#f1cfb0', scale:0.97,
+    face:{freckles:true} },
+  { id:'de_abe', name:'Abe', role:'Badan besar, pendiam', outfit:'Kemeja cokelat, rompi gelap, topi pipih', shirt:'#7d5a44', trim:'#2e2a26', pants:'#3a3530', hair:'#2b2420', skin:'#c8956d', scale:1.1,
+    face:{beard:'#2b2420', brow:'#241c18'} },
+  { id:'de_walt', name:'Walt', role:'Pria tua yang tenang', outfit:'Kemeja krem, rompi cokelat, topi lebar krem, dasi bolo', shirt:'#cfc6b0', trim:'#8a6a48', pants:'#4a4038', hair:'#9a958e', skin:'#e6bc98', scale:1.03,
+    face:{mustache:'#bdb7ae', brow:'#8a857e'} },
   { id:'cole', name:'Cole', role:'Penjaga benteng', outfit:'Kemeja kelabu, rompi kulit gelap, sabuk peluru', shirt:'#6f7378', trim:'#3a2b22', pants:'#3b3630', hair:'#4a3a2e', skin:'#d9ad88', scale:1.03,
     face:{beard:'#3e3027', brow:'#33261d'} },
 ];
@@ -57,6 +66,13 @@ export const POSES = [
   'sneak',
   'aim',
   'aimFwd',
+  'doorPull',
+  'eat',
+  'coin',
+  'brush',
+  'hoof',
+  'feed',
+  'doze',
 ] as const;
 export type Gesture = typeof POSES[number];
 export const GESTURES: Record<Gesture,string> = {
@@ -82,6 +98,13 @@ export const GESTURES: Record<Gesture,string> = {
   sneak:'Mengendap (jongkok, dekap tas)',
   aim:'Membidik pistol (di pelana: ke belakang-kanan)',
   aimFwd:'Membidik pistol ke depan (dari pelana)',
+  doorPull:'Menarik pintu geser (dua tangan di tepi daun pintu, badan condong)',
+  eat:'Makan (gigit sesekali, mengunyah)',
+  coin:'Main koin (lempar-tangkap)',
+  brush:'Menyikat kuda',
+  hoof:'Memeriksa kaki kuda (jongkok, pegang kaki depan)',
+  feed:'Menyuapi kuda (tangan ke mulut kuda)',
+  doze:'Tidur-tiduran (tangan bertaut di perut, kaki selonjor)',
 };
 export const SOUNDS = {
   bell: 'Bel',
@@ -96,5 +119,9 @@ export const SOUNDS = {
   chime: 'Lonceng Kota',
   gunshot: 'Tembakan Revolver',
   punch: 'Pukulan',
+  barnDoor: 'Pintu Kandang Kayu',
+  gunCock: 'Kokang Revolver',
+  snort: 'Dengus Kuda',
+  rifle: 'Tembakan Bergema',
 } as const;
 export type Sound = keyof typeof SOUNDS;

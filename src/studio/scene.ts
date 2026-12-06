@@ -12,7 +12,15 @@ export const FPS = 24;
 export type V3 = [number, number, number];
 export interface Placement { x: number; z: number; y?:number; heading: number }
 export type Overrides = Partial<Record<LimbName,LimbSpec>> & {head?:HeadSpec};
-export interface Acting { pose: Gesture; expression: Expression; left: number; right: number; head: number; overrides?:Overrides }
+/** Barang kecil di tangan kanan aktor. */
+export type HandProp = 'apple' | 'coin' | 'brush';
+export interface Acting { pose: Gesture; expression: Expression; left: number; right: number; head: number; overrides?:Overrides;
+  /** duduk: tinggi permukaan dudukan (m di atas tanah); kosong/0 = berdiri */
+  seat?: number;
+  /** barang di tangan kanan */
+  prop?: HandProp;
+  /** angguk/tunduk kepala (derajat, − = menunduk) */
+  pitch?: number }
 export interface Actor extends Placement, Acting { id: string; character: string; name: string }
 /** Aktor Kuda 3D prosedural di panggung film Rigmo Max (terhubung penuh ke HorseLocomotion + HorseRagdoll + HorseMountController!). */
 export interface HorseActor extends Placement {
@@ -23,7 +31,7 @@ export interface HorseActor extends Placement {
   initialRider?: string;
 }
 interface Key { id: string; frame: number }
-export interface Move extends Key, Placement { kind:'move'; actor:string }
+export interface Move extends Key, Placement { kind:'move'; actor:string; /** melangkah menyamping/mundur dengan hadap badan terkunci ke `heading` */ strafe?:boolean }
 export interface PoseKey extends Key, Acting { kind:'pose'; actor:string }
 /** Lompatan prosedural ringan di timeline (tidak perlu di-bake). */
 export interface JumpKey extends Key { kind:'jump'; actor:string; height?:number; power?:number; toX?:number; toZ?:number }
@@ -49,6 +57,10 @@ export interface HorseMoveKey extends Key {
   directVelocity?: boolean;
   /** Bila true, picu animasi memacu kuda (`Rein Snap + Heel Spur`) pada penunggang. */
   spur?: boolean;
+  /** Kecepatan saat melewati titik ini (>0 = waypoint lintasan; kuda tidak mengerem penuh). */
+  exitSpeed?: number;
+  /** Lintasan lanjutan [x, z, kecepatan, kecepatan lewat] — kuda mengambil titik berikutnya begitu melewati titik ini. */
+  path?: Array<[number, number, number, number]>;
 }
 /** Aksi spesial kuda di timeline film: berdiri Ferrari (`rear`), lompat (`jump`), rem Western Sliding Stop (`slidingStop`), atau crash 14-partikel (`ragdoll`). */
 export interface HorseActionKey extends Key {
@@ -78,11 +90,11 @@ export type Lens = Pick<Settings,'projection'|'roll'|'aperture'|'focusDist'|'aut
 /** Kamera bisa diam (cut) atau bergerak mulus ke `to` sampai cut berikutnya (dolly, crane, push-in). */
 export interface Shot { eye:V3; target:V3; fov:number }
 export interface Cut extends Key, Shot { kind:'camera'; label:string; lens?:Lens; to?:Shot }
-export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number }
+export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number; /** aktor/kuda sumber suara (spasial) */ from?:string }
 /** Klip suara dialog (path relatif terhadap folder `public/`). */
 export interface LineVoice { src:string; duration:number; gain?:number; levels?:number[] }
 /** Satu baris dialog: subtitle + gerak mulut, + suara opsional (`voice`). */
-export interface Line extends Key { kind:'line'; actor:string; text:string; voice?:LineVoice }
+export interface Line extends Key { kind:'line'; actor:string; text:string; voice?:LineVoice; /** durasi ucapan (s) untuk dialog tanpa audio */ dur?:number }
 export type SceneKey =
   | Move
   | PoseKey
@@ -112,7 +124,7 @@ export function ragdollFrames(k:RagdollKey){
   return k.baked ? Math.max(1, k.baked.durationFrames) : Math.round((k.includeRevive ? 3.4 : 1.8) * FPS);
 }
 export function linesAt(film:Film,frame:number){
-  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration)).sort(keyOrder);
+  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration??k.dur)).sort(keyOrder);
 }
 export function lane(k:SceneKey) {
   if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';

@@ -8,6 +8,7 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
+import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { FRONTIER_ROADS } from './frontier';
 import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
@@ -983,6 +984,35 @@ function createTownWorld(scene: THREE.Scene): World {
     m.receiveShadow = true;
     group.add(m);
     walkables.push(m);
+  }
+
+  // Pinecrest: jalan berkelok & sungai lereng sebagai mesh pita menerus yang menempel ke mesh bukit yang dirender
+  {
+    // tinggi PERMUKAAN YANG DIRENDER (mesh bukit 22 cincin, linear antar-cincin) dihitung langsung — tanpa raycast (cepat)
+    const RINGS = 22;
+    const hills = kit.terrain.prims.filter((q): q is DomePrim => q.kind === 'dome' && q.tag === 'hill');
+    const surf = (x: number, z: number) => {
+      let best = 0;
+      for (const p of hills) {
+        const dx = x - p.cx;
+        const dz = z - p.cz;
+        if (dx * dx + dz * dz > p.rad * p.rad) continue;
+        const c = Math.cos(p.yaw);
+        const sn = Math.sin(p.yaw);
+        const a = (dx * c - dz * sn) / p.rx;
+        const b = (dx * sn + dz * c) / p.rz;
+        const rho = Math.hypot(a, b) / rockWobble(Math.atan2(b, a), p.ph);
+        if (rho >= 1) continue;
+        const f = rho * RINGS;
+        const i0 = Math.floor(f);
+        const fe = p.flatExp ?? 0.6;
+        const y = p.h * (rockProfile(i0 / RINGS, fe) + (rockProfile(Math.min(1, (i0 + 1) / RINGS), fe) - rockProfile(i0 / RINGS, fe)) * (f - i0));
+        if (y > best) best = y;
+      }
+      return best;
+    };
+    const pine = buildPinecrestSurfaces(group, surf, { roadTex, waterTex, groundMat, carve: (x, z) => kit.terrain.carveAt(x, z) });
+    for (const pm of pine.meshes) walkables.push(pm);
   }
 
   const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];

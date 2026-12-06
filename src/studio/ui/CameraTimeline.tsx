@@ -38,6 +38,8 @@ import {
   IconTrash,
 } from './BlenderIcons';
 import type { InspectorTab } from './RightInspector';
+import { GraphEditor } from './GraphEditor';
+import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, groupCurve, groupLabel, type EaseGroup } from './EasePicker';
 
 export function formatTimecode(frame: number): string {
   const f = Math.max(0, Math.round(frame));
@@ -131,18 +133,38 @@ export function CameraTimeline({
   const [showAllCameras, setShowAllCameras] = useState(false);
   const [expandedCams, setExpandedCams] = useState<Record<string, boolean>>({});
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState>(null);
+  /** drag region slow-mo (pratinjau lokal; retime baru dijalankan saat dilepas) */
+  const [warpDrag, setWarpDrag] = useState<{ id: string; edge: 'f0' | 'f1' | 'move'; x0: number; f0: number; f1: number; base0: number; base1: number } | null>(null);
   const [openTlMenu, setOpenTlMenu] = useState<'editor' | 'view' | 'key' | null>(null);
+  /** popover easing Lokasi/Rotasi */
+  const [easeMenu, setEaseMenu] = useState<{ x: number; y: number; cameraId: string; keyId: string; group: EaseGroup } | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  /** zoom & scroll waktu agar rentang [f0, f1] memenuhi lebar track (Graph Editor ▸ Shot) */
+  const frameRange = (f0: number, f1: number) => {
+    const dur = session.project.duration;
+    const span = Math.max(12, f1 - f0);
+    const pad = span * 0.06;
+    const z = Math.max(1, Math.min(80, +(dur / (span + pad * 2)).toFixed(2)));
+    setZoom(z);
+    requestAnimationFrame(() => {
+      const el = scrollerRef.current;
+      if (!el) return;
+      const trackW = el.scrollWidth - 232;
+      el.scrollLeft = Math.max(0, ((f0 - pad) / dur) * trackW);
+    });
+  };
 
   useEffect(() => {
-    if (!ctxMenu && !openTlMenu) return;
+    if (!ctxMenu && !openTlMenu && !easeMenu) return;
     const close = () => {
       setCtxMenu(null);
       setOpenTlMenu(null);
+      setEaseMenu(null);
     };
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
-  }, [ctxMenu, openTlMenu]);
+  }, [ctxMenu, openTlMenu, easeMenu]);
 
   const proj = session.project;
   const duration = proj.duration;
@@ -153,7 +175,10 @@ export function CameraTimeline({
   const snapPoints = useMemo(() => {
     const pts = new Set<number>([0, duration, session.frame, workIn, workOut]);
     session.cuts.forEach((c) => pts.add(c.frame));
-    proj.aiStage.keys.forEach((k) => pts.add(k.frame));
+    proj.aiStage.keys.forEach((k) => {
+      if (k.kind !== 'move' && k.kind !== 'pose' && k.kind !== 'horseMove') pts.add(k.frame);
+    });
+    (proj.aiStage.fx ?? []).forEach((fx) => pts.add(fx.f0));
     return [...pts];
   }, [duration, session.frame, workIn, workOut, session.cuts, proj.aiStage.keys]);
 
@@ -230,6 +255,51 @@ export function CameraTimeline({
 
   const selectedCam = session.selectedCamera;
 
+  /* lebar piksel area track (untuk memutuskan isi label blok shot) */
+  const [trackPx, setTrackPx] = useState(800);
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTrackPx(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* navigasi shot */
+  const cutsSorted = session.cuts;
+  let curShot = -1;
+  for (let i = 0; i < cutsSorted.length; i++) if (cutsSorted[i].frame <= session.frame) curShot = i;
+  const shotSpan = (i: number): [number, number] => [cutsSorted[i].frame, cutsSorted[i + 1]?.frame ?? duration];
+  const goShot = (i: number) => {
+    if (i < 0 || i >= cutsSorted.length) return;
+    const c = cutsSorted[i];
+    session.seek(c.frame);
+    session.selectCamera(c.cameraId);
+    session.selectTimelineItem({ kind: 'cut', cutId: c.id });
+    if (zoom > 1.5) frameRange(...shotSpan(i));
+  };
+  const shotHue = (i: number) => `hsl(${(i * 47) % 360} 45% 52%)`;
+
+  /* marker kejadian cerita (untuk menyelaraskan cut & key kamera) */
+  const storyEvents = useMemo(() => {
+    const st = proj.aiStage;
+    const nameOf = (id: string) => st.actors.find((a) => a.id === id)?.name ?? st.horses?.find((h) => h.id === id)?.name ?? id;
+    const out: Array<{ f: number; label: string; color: string; icon: string }> = [];
+    for (const k of st.keys) {
+      if (k.kind === 'ragdoll') out.push({ f: k.frame, label: `${nameOf(k.actor)} jatuh${k.fatal ? ' (fatal)' : ''}`, color: '#F06464', icon: '✖' });
+      else if (k.kind === 'jump') out.push({ f: k.frame, label: `${nameOf(k.actor)} lompat`, color: '#8FD06A', icon: '⤒' });
+      else if (k.kind === 'horseAction') out.push({ f: k.frame, label: `${nameOf(k.horse)} · ${k.action}`, color: '#E6A835', icon: '♞' });
+      else if (k.kind === 'mount') out.push({ f: k.frame, label: `${nameOf(k.actor)} naik ${nameOf(k.horse)}`, color: '#6FB7F0', icon: '↑' });
+      else if (k.kind === 'dismount') out.push({ f: k.frame, label: `${nameOf(k.actor)} turun`, color: '#6FB7F0', icon: '↓' });
+      else if (k.kind === 'sound') out.push({ f: k.frame, label: `SFX ${k.sound}${k.from ? ` · ${nameOf(k.from)}` : ''}`, color: '#B48CF0', icon: '♪' });
+    }
+    for (const fx of st.fx ?? []) {
+      if (fx.kind === 'bullet') out.push({ f: fx.f0, label: `Tembakan ${nameOf(fx.from)} → ${nameOf(fx.to)}`, color: '#FF8A3D', icon: '✸' });
+      else out.push({ f: fx.f0, label: `Pintu ${fx.name}`, color: '#C9A36B', icon: '▭' });
+    }
+    return out.sort((a, b) => a.f - b.f);
+  }, [proj.aiStage]);
+
   return (
     <section
       style={{ height: `${heightPx}px` }}
@@ -237,7 +307,7 @@ export function CameraTimeline({
       onWheel={(e) => {
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault();
-          setZoom((z) => Math.max(1, Math.min(10, +(z * (e.deltaY < 0 ? 1.15 : 0.87)).toFixed(2))));
+          setZoom((z) => Math.max(1, Math.min(80, +(z * (e.deltaY < 0 ? 1.15 : 0.87)).toFixed(2))));
         }
       }}
       className="relative flex shrink-0 flex-col bg-[#1D1D1D] text-[#E6E6E6] select-none"
@@ -414,6 +484,54 @@ export function CameraTimeline({
               </div>
             )}
           </div>
+
+          {/* Navigasi shot */}
+          {cutsSorted.length > 0 && (
+            <div className="ml-1 flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
+              <button
+                type="button"
+                title="Shot sebelumnya"
+                onClick={() => goShot(curShot - 1)}
+                disabled={curShot <= 0}
+                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
+              >
+                ◀
+              </button>
+              <span
+                title={curShot >= 0 ? cutsSorted[curShot].label : ''}
+                className="flex h-[20px] min-w-[54px] items-center justify-center bg-[#2C2C2C] px-1.5 font-mono text-[10.5px] text-[#EAEAEA]"
+              >
+                Shot {curShot + 1}/{cutsSorted.length}
+              </span>
+              <button
+                type="button"
+                title="Shot berikutnya"
+                onClick={() => goShot(curShot + 1)}
+                disabled={curShot >= cutsSorted.length - 1}
+                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
+              >
+                ▶
+              </button>
+              <button
+                type="button"
+                title="Zoom timeline ke shot ini"
+                onClick={() => curShot >= 0 && frameRange(...shotSpan(curShot))}
+                className="flex h-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] px-1.5 text-[10px] text-[#DDD] hover:bg-[#4772B3]"
+              >
+                ⤢ Zoom
+              </button>
+              {zoom > 1 && (
+                <button
+                  type="button"
+                  title="Kembali ke seluruh scene"
+                  onClick={() => setZoom(1)}
+                  className="flex h-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] px-1.5 text-[10px] text-[#DDD] hover:bg-[#4772B3]"
+                >
+                  Semua
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Tengah: Transport Controls + Auto-Keying */}
@@ -499,7 +617,7 @@ export function CameraTimeline({
             <input
               type="range"
               min={1}
-              max={10}
+              max={80}
               step={0.5}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
@@ -511,8 +629,8 @@ export function CameraTimeline({
       </div>
 
       {/* ═══════════════════════ 2. TIMELINE / GRAPH SCROLLABLE WORKSHEET ═══════════════════════ */}
-      <div className="flex min-h-0 flex-1 overflow-x-auto overflow-y-auto">
-        <div className="flex min-w-full flex-col" style={{ width: `${Math.max(100, zoom * 100)}%` }}>
+      <div ref={scrollerRef} className="flex min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+        <div className="flex min-w-full shrink-0 flex-col" style={{ width: `${Math.max(100, zoom * 100)}%` }}>
           {/* ─── A. STICKY RULER + WORK AREA BAR + MASTER CAMERA SWITCHER ─── */}
           <div className="sticky top-0 z-30 border-b border-[#161616] bg-[#242424]">
             {/* Baris Ruler + Draggable Work Area In/Out */}
@@ -606,7 +724,7 @@ export function CameraTimeline({
             </div>
 
             {/* Pinned Master Camera Switcher Track */}
-            <div className="flex h-[25px] bg-[#252525]">
+            <div className="flex h-[36px] bg-[#252525]">
               <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
                 <div className="flex items-center gap-1.5">
                   <IconMarkerCut width={12} height={12} className="text-[#57B87B]" />
@@ -630,6 +748,8 @@ export function CameraTimeline({
                     session.selectedItem?.kind === 'cut' && session.selectedItem.cutId === cut.id;
                   const isCurrentShot =
                     session.exactFrame >= cut.frame && session.exactFrame < nextF;
+                  const px = (span / duration) * trackPx;
+                  const title = cut.label || camObj?.name || 'Shot';
 
                   return (
                     <div
@@ -638,6 +758,7 @@ export function CameraTimeline({
                         left: pct(cut.frame),
                         width: `${(span / duration) * 100}%`,
                       }}
+                      title={`#${idx + 1} · ${title}\nKamera: ${camObj?.name ?? '-'}\n${cut.frame}f–${nextF}f · ${(span / FPS).toFixed(1)} s\nKlik: pilih · Klik ganda: ke shot & edit kamera · Drag tepi kiri: geser cut (Shift = snap ke kejadian)`}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -647,6 +768,7 @@ export function CameraTimeline({
                       onClick={(e) => {
                         e.stopPropagation();
                         session.selectTimelineItem({ kind: 'cut', cutId: cut.id });
+                        session.selectCamera(cut.cameraId);
                       }}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
@@ -654,7 +776,7 @@ export function CameraTimeline({
                         session.selectCamera(cut.cameraId);
                         onOpenInspectorTab('rig');
                       }}
-                      className={`absolute inset-y-[2px] flex cursor-pointer items-center justify-between overflow-hidden rounded-[2px] border px-2 text-[10.5px] ${
+                      className={`absolute inset-y-[2px] flex cursor-pointer flex-col justify-center overflow-hidden rounded-[2px] border pl-[7px] pr-1 leading-tight ${
                         isChosen
                           ? 'border-[#FFAF29] bg-[#3E3A32] text-white'
                           : isCurrentShot
@@ -684,13 +806,22 @@ export function CameraTimeline({
                         />
                       )}
 
-                      <span className="truncate">
-                        {camObj?.name ?? 'Camera'}{' '}
-                        <span className="text-[#969696]">· {cut.label}</span>
-                      </span>
-                      <span className="ml-1 shrink-0 font-mono text-[9.5px] text-[#8E8E8E]">
-                        {cut.frame}
-                      </span>
+                      <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px]" style={{ background: shotHue(idx) }} />
+                      {px < 30 ? (
+                        <span className="text-center font-mono text-[9.5px] font-semibold text-[#EEE]">{idx + 1}</span>
+                      ) : (
+                        <>
+                          <span className="flex min-w-0 items-center gap-1 text-[10.5px]">
+                            <span className="shrink-0 rounded-[2px] bg-black/35 px-[3px] font-mono text-[9.5px] font-semibold">{idx + 1}</span>
+                            {px >= 60 && <span className="truncate">{title}</span>}
+                          </span>
+                          {px >= 60 && (
+                            <span className="truncate font-mono text-[9px] text-[#9A9A9A]">
+                              {(span / FPS).toFixed(1)}s · {cut.frame}f{camObj && cut.label && camObj.name !== cut.label ? ` · ${camObj.name}` : ''}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </div>
                   );
                 })}
@@ -700,6 +831,134 @@ export function CameraTimeline({
                   className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Slow-Mo / Speed Ramp Track (milik user; edit = retime aksi, dialog, efek, audio & — opsional — kamera) */}
+          <div className="flex h-[25px] border-t border-[#161616] bg-[#252525]">
+            <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
+              <span title="Slow-motion / speed ramp — ramp masuk/keluar dengan kurva masing-masing">Slow-Mo / Speed Ramp</span>
+              <button
+                type="button"
+                title="Tambah slow-mo di playhead (2 detik, 0.25×, ramp 6f). Double-click lane juga bisa."
+                onClick={() => session.addTimeWarpAtPlayhead(session.retimeCamerasOnWarp)}
+                className="h-[18px] cursor-pointer rounded-[3px] bg-[#3A3A3A] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3]"
+              >
+                + Slow-Mo
+              </button>
+            </div>
+            <div
+              className="relative flex-1 bg-[#1E1E1E]"
+              onDoubleClick={(e) => {
+                session.seek(clientXToFrame(e.clientX, true));
+                session.addTimeWarpAtPlayhead(session.retimeCamerasOnWarp);
+                onOpenInspectorTab('curve');
+              }}
+            >
+              {session.timeWarps.map((w) => {
+                const dr = warpDrag?.id === w.id ? warpDrag : null;
+                const f0 = dr ? dr.f0 : w.f0;
+                const f1 = dr ? dr.f1 : w.f1;
+                const a = f0 - w.rampIn;
+                const b = f1 + w.rampOut;
+                const sel = session.selectedItem?.kind === 'warp' && session.selectedItem.warpId === w.id;
+                const total = Math.max(1, b - a);
+                const startDrag = (edge: 'f0' | 'f1' | 'move') => (e: React.PointerEvent) => {
+                  e.stopPropagation();
+                  if (e.button !== 0) return;
+                  session.selectTimelineItem({ kind: 'warp', warpId: w.id });
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setWarpDrag({ id: w.id, edge, x0: e.clientX, f0: w.f0, f1: w.f1, base0: w.f0, base1: w.f1 });
+                };
+                return (
+                  <div
+                    key={w.id}
+                    title={`Slow-mo ${w.rate}× · ${f0}f–${f1}f · ramp ${w.rampIn}f/${w.rampOut}f — drag tepi/badan, klik untuk edit`}
+                    style={{ left: pct(a), width: `${(total / duration) * 100}%`, minWidth: 30 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      session.selectTimelineItem({ kind: 'warp', warpId: w.id });
+                      onOpenInspectorTab('curve');
+                    }}
+                    onPointerDown={startDrag('move')}
+                    onPointerMove={(e) => {
+                      if (!warpDrag || warpDrag.id !== w.id || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                      const df = clientXToFrame(e.clientX, e.shiftKey) - clientXToFrame(warpDrag.x0, false);
+                      if (warpDrag.edge === 'move') setWarpDrag({ ...warpDrag, f0: warpDrag.base0 + df, f1: warpDrag.base1 + df });
+                      else if (warpDrag.edge === 'f0') setWarpDrag({ ...warpDrag, f0: Math.min(warpDrag.base1 - 1, warpDrag.base0 + df) });
+                      else setWarpDrag({ ...warpDrag, f1: Math.max(warpDrag.base0 + 1, warpDrag.base1 + df) });
+                    }}
+                    onPointerUp={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+                      if (warpDrag && warpDrag.id === w.id && (warpDrag.f0 !== w.f0 || warpDrag.f1 !== w.f1)) {
+                        session.updateTimeWarp(w.id, { f0: warpDrag.f0, f1: warpDrag.f1 }, session.retimeCamerasOnWarp, true);
+                      }
+                      setWarpDrag(null);
+                    }}
+                    className={`absolute inset-y-[2px] cursor-grab overflow-hidden rounded-[2px] border ${sel ? 'border-[#FFAF29]' : 'border-[#7A5A2E]'}`}
+                  >
+                    {/* ramp in · tahan · ramp out */}
+                    <div className="absolute inset-0 flex">
+                      <div style={{ width: `${(w.rampIn / total) * 100}%`, background: 'linear-gradient(90deg, rgba(230,168,53,0.05), rgba(230,168,53,0.45))' }} />
+                      <div className="flex flex-1 items-center justify-center bg-[#E6A835]/45 text-[10px] font-medium text-white">
+                        {w.rate < 1 ? `${(1 / w.rate).toFixed(1)}× slow` : `${w.rate.toFixed(2)}×`}
+                      </div>
+                      <div style={{ width: `${(w.rampOut / total) * 100}%`, background: 'linear-gradient(90deg, rgba(230,168,53,0.45), rgba(230,168,53,0.05))' }} />
+                    </div>
+                    <div
+                      title="Drag: awal slow-mo"
+                      onPointerDown={startDrag('f0')}
+                      style={{ left: `${(w.rampIn / total) * 100}%` }}
+                      className="absolute inset-y-0 z-10 w-[5px] -translate-x-1/2 cursor-ew-resize bg-white/0 hover:bg-white/40"
+                    />
+                    <div
+                      title="Drag: akhir slow-mo"
+                      onPointerDown={startDrag('f1')}
+                      style={{ left: `${((f1 - a) / total) * 100}%` }}
+                      className="absolute inset-y-0 z-10 w-[5px] -translate-x-1/2 cursor-ew-resize bg-white/0 hover:bg-white/40"
+                    />
+                  </div>
+                );
+              })}
+              <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+            </div>
+          </div>
+
+          {/* Kejadian cerita: titik acuan untuk cut & key kamera (Shift saat drag = snap ke sini) */}
+          <div className="flex h-[22px] border-t border-[#161616] bg-[#232323]">
+            <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
+              <span title="Kejadian dari koreografi: jatuh, aksi kuda, naik/turun kuda, tembakan, pintu, SFX. Klik = lompat ke frame.">Story Events</span>
+              <span className="font-mono text-[10px] text-[#8C8C8C]">{storyEvents.length}</span>
+            </div>
+            <div
+              className="relative flex-1 bg-[#1C1C1C]"
+              onPointerDown={(e) => {
+                if (e.target === e.currentTarget && e.button === 0) session.seek(clientXToFrame(e.clientX, true));
+              }}
+            >
+              {storyEvents.map((ev, i) => {
+                const nextPx = i + 1 < storyEvents.length ? ((storyEvents[i + 1].f - ev.f) / duration) * trackPx : 999;
+                return (
+                  <button
+                    key={`${ev.f}_${i}`}
+                    type="button"
+                    title={`${ev.label} @ ${ev.f}f (${formatTimecode(ev.f)})`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      session.seek(ev.f);
+                    }}
+                    style={{ left: pct(ev.f), maxWidth: Math.max(12, nextPx - 2) }}
+                    className="absolute inset-y-[2px] flex cursor-pointer items-center gap-[3px] overflow-hidden whitespace-nowrap border-l-2 pl-[2px] pr-1 text-[9.5px] text-[#DADADA] hover:bg-white/10"
+                  >
+                    <span style={{ color: ev.color }} className="shrink-0 text-[10px] leading-none">
+                      {ev.icon}
+                    </span>
+                    {nextPx > 46 && <span className="truncate">{ev.label}</span>}
+                    <span className="pointer-events-none absolute inset-y-0 left-[-2px] w-[2px]" style={{ background: ev.color }} />
+                  </button>
+                );
+              })}
+              <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
             </div>
           </div>
 
@@ -830,8 +1089,8 @@ export function CameraTimeline({
                         const hasAtCur = keys.some((k) => k.frame === session.frame);
 
                         return (
+                          <div key={ch.id}>
                           <div
-                            key={ch.id}
                             className={`flex h-[22px] border-t border-[#1B1B1B] ${
                               chIdx % 2 === 0 ? 'bg-[#1E1E1E]' : 'bg-[#212121]'
                             }`}
@@ -1037,6 +1296,62 @@ export function CameraTimeline({
                               />
                             </div>
                           </div>
+                          {ch.id === 'transform' &&
+                            (['loc', 'rot'] as EaseGroup[]).map((g) => (
+                              <div key={g} className="flex h-[24px] border-t border-[#1B1B1B] bg-[#1A1D22]">
+                                <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center gap-1.5 border-r border-[#161616] bg-[#23272E] pl-9 pr-2 text-[10.5px] text-[#B9C6DA]">
+                                  <span>↳ Easing {GROUP_LABEL[g]}</span>
+                                </div>
+                                <div className="relative flex-1">
+                                  {keys.length < 2 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        session.selectCamera(cam.id);
+                                        session.ensureShotStartEndKeys(cam.id);
+                                      }}
+                                      title="Easing butuh minimal 2 key Location & Aim (awal & akhir gerak). Klik untuk membuat key di awal & akhir shot kamera ini."
+                                      style={{ left: pct(keys[0]?.frame ?? session.frame) }}
+                                      className="absolute inset-y-[3px] ml-2 cursor-pointer whitespace-nowrap rounded-[3px] border border-dashed border-[#4772B3]/70 px-2 text-[10px] text-[#9DB6DE] hover:bg-[#4772B3]/25"
+                                    >
+                                      + Buat key awal & akhir shot (untuk gerak/easing)
+                                    </button>
+                                  ) : (
+                                    (keys as typeof cam.transformKeys).slice(0, -1).map((k, idx) => {
+                                      const nk = keys[idx + 1];
+                                      const spanF = nk.frame - k.frame;
+                                      if (spanF <= 0) return null;
+                                      const c = groupCurve(k, g);
+                                      const wPx = (spanF / duration) * trackPx;
+                                      const isOpen = easeMenu?.keyId === k.id && easeMenu.group === g;
+                                      return (
+                                        <button
+                                          key={k.id}
+                                          type="button"
+                                          title={`Easing ${GROUP_LABEL[g]} f${k.frame} → f${nk.frame}: ${groupLabel(k, g)} — klik untuk ganti`}
+                                          onPointerDown={(e) => e.stopPropagation()}
+                                          onClick={(e) => {
+                                            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                            session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: k.id });
+                                            setEaseMenu(isOpen ? null : { x: r.left + Math.min(r.width / 2, 120), y: r.top, cameraId: cam.id, keyId: k.id, group: g });
+                                          }}
+                                          style={{ left: pct(k.frame), width: `${(spanF / duration) * 100}%` }}
+                                          className={`absolute inset-y-[2px] flex cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-[3px] border px-1 text-[10px] ${
+                                            isOpen ? 'border-[#FFAF29] bg-[#3E3A32] text-white' : 'border-[#34445E] bg-[#26324A]/70 text-[#D6E2F5] hover:bg-[#33466A]'
+                                          }`}
+                                        >
+                                          {c && wPx > 34 && <EaseThumb curve={c} w={26} h={16} />}
+                                          {wPx > 70 && <span className="truncate">{groupLabel(k, g)}</span>}
+                                          {wPx > 70 && <span className="text-[9px] opacity-60">▾</span>}
+                                        </button>
+                                      );
+                                    })
+                                  )}
+                                  <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         );
                       })}
                   </div>
@@ -1063,7 +1378,7 @@ export function CameraTimeline({
                     .map((k) => {
                       const span =
                         k.kind === 'line'
-                          ? lineFrames(k.text)
+                          ? lineFrames(k.text, k.voice?.duration ?? k.dur)
                           : k.kind === 'ragdoll'
                             ? ragdollFrames(k)
                             : 14;
@@ -1104,147 +1419,56 @@ export function CameraTimeline({
               </div>
             </>
           ) : (
-            /* ─── B2. DEDICATED FULL GRAPH EDITOR VIEW (BLENDER / AE F-CURVE CANVAS) ─── */
-            <div className="flex min-h-[150px] flex-1">
-              {/* Legenda Channel Kiri Graph Editor */}
-              <div className="sticky left-0 z-20 flex w-[232px] shrink-0 flex-col justify-between border-r border-[#161616] bg-[#252525] p-2.5 text-[11px]">
-                <div className="space-y-1.5">
-                  <div className="font-medium text-[#E6E6E6]">{selectedCam.name}</div>
-                  <div className="flex items-center gap-1.5 text-[#CCCCCC]">
-                    <span className="h-2 w-2 rounded-full bg-[#E48A3C]" />
-                    <span>Location Transition Progress</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[#CCCCCC]">
-                    <span className="h-2 w-2 rounded-full bg-[#57B87B]" />
-                    <span>Focal Length (12–140mm)</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[#CCCCCC]">
-                    <span className="h-2 w-2 rounded-full bg-[#E6A835]" />
-                    <span>Camera Shake Envelope (%)</span>
-                  </div>
-                </div>
-                <div className="text-[10px] text-[#8E8E8E]">
-                  Click keyframe point to edit Bezier handles in Properties ▸ Curve tab.
-                </div>
-              </div>
-
-              {/* Kanvas SVG F-Curve Sepanjang Durasi Scene */}
-              <div
-                onPointerDown={(e) => {
-                  if (e.target === e.currentTarget && e.button === 0) {
-                    session.seek(clientXToFrame(e.clientX, e.shiftKey));
-                  }
-                }}
-                className="relative flex-1 bg-[#1B1B1B]"
-              >
-                <svg
-                  viewBox="0 0 1000 140"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                >
-                  {[0.25, 0.5, 0.75].map((g) => (
-                    <line
-                      key={g}
-                      x1="0"
-                      y1={140 * g}
-                      x2="1000"
-                      y2={140 * g}
-                      stroke="#292929"
-                      strokeWidth="1"
-                    />
-                  ))}
-
-                  {/* Kurva 1: Amplop Camera Shake (%) */}
-                  {(() => {
-                    const poly = buildShakeEnvelopePolygon(selectedCam, 132);
-                    return poly ? (
-                      <>
-                        <polygon points={poly} fill="rgba(230, 168, 53, 0.12)" />
-                        <polyline points={poly} fill="none" stroke="#E6A835" strokeWidth="1.6" />
-                      </>
-                    ) : null;
-                  })()}
-
-                  {/* Kurva 2: Focal Length (mm) */}
-                  {selectedCam.lensKeys.length >= 2 && (
-                    <polyline
-                      fill="none"
-                      stroke="#57B87B"
-                      strokeWidth="1.6"
-                      points={Array.from({ length: 121 }, (_, idx) => {
-                        const f = (idx / 120) * duration;
-                        const pose = session.evalCameraAtCurrentFrame(selectedCam.id);
-                        void pose;
-                        let focal = selectedCam.focal;
-                        const ks = selectedCam.lensKeys;
-                        if (f <= ks[0].frame) focal = ks[0].focal;
-                        else if (f >= ks[ks.length - 1].frame) focal = ks[ks.length - 1].focal;
-                        else {
-                          for (let j = 0; j < ks.length - 1; j++) {
-                            if (f >= ks[j].frame && f <= ks[j + 1].frame) {
-                              const u = (f - ks[j].frame) / Math.max(1e-5, ks[j + 1].frame - ks[j].frame);
-                              focal = ks[j].focal + (ks[j + 1].focal - ks[j].focal) * evalCurve(u, ks[j].curve);
-                              break;
-                            }
-                          }
-                        }
-                        const norm = Math.max(0, Math.min(1, (focal - 12) / 128));
-                        return `${((idx / 120) * 1000).toFixed(1)},${(128 - norm * 114).toFixed(1)}`;
-                      }).join(' ')}
-                    />
-                  )}
-
-                  {/* Kurva 3: S-Curve Transisi Antar Keyframe Location */}
-                  {selectedCam.transformKeys.slice(0, -1).map((k, idx) => {
-                    const nextK = selectedCam.transformKeys[idx + 1];
-                    const span = nextK.frame - k.frame;
-                    if (span <= 0) return null;
-                    const pts = Array.from({ length: 33 }, (_, sIdx) => {
-                      const u = sIdx / 32;
-                      const f = k.frame + u * span;
-                      const v = evalCurve(u, k.curve);
-                      return `${((f / duration) * 1000).toFixed(1)},${(126 - v * 110).toFixed(1)}`;
-                    }).join(' ');
-                    return <polyline key={k.id} fill="none" stroke="#E48A3C" strokeWidth="2" points={pts} />;
-                  })}
-                </svg>
-
-                {/* Titik Keyframe Interaktif di atas Graph */}
-                {selectedCam.transformKeys.map((k) => {
-                  const chosen =
-                    session.selectedItem?.kind === 'camKey' && session.selectedItem.keyId === k.id;
-                  return (
-                    <button
-                      key={k.id}
-                      type="button"
-                      style={{ left: pct(k.frame), bottom: '12px' }}
-                      title={`Transform Key @ ${k.frame}f (${curveShortLabel(k.curve)})`}
-                      onClick={() => {
-                        session.seek(k.frame);
-                        session.selectTimelineItem({
-                          kind: 'camKey',
-                          cameraId: selectedCam.id,
-                          channel: 'transform',
-                          keyId: k.id,
-                        });
-                        onOpenInspectorTab('curve');
-                      }}
-                      className={`absolute z-20 -ml-[5px] h-2.5 w-2.5 cursor-pointer rounded-full border border-[#111] ${
-                        chosen ? 'bg-[#FFAF29] scale-125' : 'bg-[#E48A3C]'
-                      }`}
-                    />
-                  );
-                })}
-
-                <div
-                  style={{ left: pct(session.exactFrame) }}
-                  className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
-                />
-              </div>
-            </div>
+            <GraphEditor session={session} stage={stage} cam={selectedCam} duration={duration} onOpenInspectorTab={onOpenInspectorTab} onFrameRange={frameRange} />
           )}
         </div>
       </div>
+
+      {/* Popover easing Lokasi / Rotasi */}
+      {easeMenu &&
+        (() => {
+          const cam = session.cameras.find((c) => c.id === easeMenu.cameraId);
+          const key = cam?.transformKeys.find((k) => k.id === easeMenu.keyId);
+          if (!cam || !key) return null;
+          const nk = cam.transformKeys[cam.transformKeys.indexOf(key) + 1];
+          return (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              style={{ left: Math.max(8, Math.min(window.innerWidth - 330, easeMenu.x - 160)), top: Math.max(8, easeMenu.y - 150) }}
+              className="fixed z-50 w-[320px] rounded-[5px] border border-[#111] bg-[#262626] p-2 text-[11px] text-[#E6E6E6] shadow-2xl"
+            >
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="font-medium">
+                  Easing {GROUP_LABEL[easeMenu.group]} <span className="text-[#8E8E8E]">f{key.frame} → f{nk?.frame ?? '–'}</span>
+                </span>
+                <button type="button" onClick={() => setEaseMenu(null)} className="px-1 text-[#999] hover:text-white">
+                  ✕
+                </button>
+              </div>
+              <EaseGrid
+                current={groupCurve(key, easeMenu.group)}
+                onPick={(id) => {
+                  applyGroupEase(session, cam.id, key.id, easeMenu.group, id);
+                  stage.camManager.invalidatePaths();
+                }}
+              />
+              <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#8E8E8E]">
+                <span>Lokasi & rotasi bisa beda easing.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: key.id });
+                    setEditorMode('graph');
+                    setEaseMenu(null);
+                  }}
+                  className="text-[#7FA7E6] hover:underline"
+                >
+                  Atur manual di Graph Editor →
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* ═══════════════════════ 3. RIGHT-CLICK CONTEXT MENU (BLENDER POPUP STYLE) ═══════════════════════ */}
       {ctxMenu && (

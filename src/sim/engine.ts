@@ -101,6 +101,15 @@ export interface Settings {
   showFocusPlane: boolean;
   cameraPreset: CameraPresetId;
   mouseSensitivity: number;
+  /** Pengali sensitivitas sumbu horizontal (yaw) & vertikal (pitch) mouse-look. */
+  mouseSensX: number;
+  mouseSensY: number;
+  invertY: boolean;
+  /** Kamera TPS ikut rotasi karakter: gerak mouse melepas follow, kembali setelah `followRotationDelay` detik tanpa mouse. */
+  followRotation: boolean;
+  followRotationDelay: number;
+  /** Laju kembali ke belakang karakter (1 = normal). */
+  followRotationSpeed: number;
   follow: boolean;
   focal: number;
   fov: number;
@@ -247,6 +256,12 @@ export class Engine {
     showFocusPlane: false,
     cameraPreset: 'tps',
     mouseSensitivity: 1.0,
+    mouseSensX: 1.0,
+    mouseSensY: 1.0,
+    invertY: false,
+    followRotation: false,
+    followRotationDelay: 2.0,
+    followRotationSpeed: 1.0,
     follow: true,
     focal: 21,
     fov: fovFromFocal(21),
@@ -1080,6 +1095,29 @@ export class Engine {
     this.schedulePersist();
   }
 
+  /** Waktu (performance.now) gerak mouse-look terakhir — follow rotasi karakter dilepas selama mouse aktif. */
+  private lastMouseLookMs = -Infinity;
+
+  /**
+   * Follow Character Rotation (TPS): setelah `followRotationDelay` detik tanpa gerak mouse, yaw kamera kembali mulus ke
+   * belakang arah hadap karakter/kuda yang sedang bergerak. Gerak mouse apa pun langsung melepasnya lagi.
+   */
+  private applyFollowRotation(dt: number) {
+    const st = this.settings;
+    if (!st.followRotation || !this.cam.follow || st.cameraPreset !== 'tps') return;
+    if (this.timeline?.drivesActor()) return;
+    if ((performance.now() - this.lastMouseLookMs) / 1000 < (st.followRotationDelay ?? 2)) return;
+    const riding = st.playtestMode === 'horse' || this.mountCtrl.isActive;
+    const heading = riding ? this.horseLoco.heading : this.loco.heading;
+    const speed = riding ? this.horseLoco.speed : this.loco.speed;
+    if (speed < 0.3) return; // diam: biarkan sudut kamera pemain
+    const want = heading + Math.PI;
+    const d = Math.atan2(Math.sin(want - this.cam.yaw), Math.cos(want - this.cam.yaw));
+    // makin cepat bergerak makin cepat kamera menyusul; kurva eksponensial (tanpa sentakan)
+    const rate = 1 - Math.exp(-dt * (0.9 + Math.min(speed, 12) * 0.22) * (st.followRotationSpeed ?? 1));
+    this.cam.yaw += d * rate;
+  }
+
   resetCharacter() {
     this.director.cancel();
     this.mountCtrl.forceUnmounted(this.horseLoco);
@@ -1512,7 +1550,9 @@ export class Engine {
         const dx = document.pointerLockElement === el ? e.movementX : rawDx;
         const dy = document.pointerLockElement === el ? e.movementY : rawDy;
         if (Math.abs(dx) < 350 && Math.abs(dy) < 350) {
-          this.cam.orbit(dx, dy, 0.0034 * this.settings.mouseSensitivity);
+          const st = this.settings;
+          this.cam.orbit(dx * (st.mouseSensX ?? 1), dy * (st.mouseSensY ?? 1) * (st.invertY ? -1 : 1), 0.0034 * st.mouseSensitivity);
+          if (Math.abs(dx) + Math.abs(dy) > 0.5) this.lastMouseLookMs = performance.now();
           this.schedulePersist();
         }
         return;
@@ -2096,6 +2136,7 @@ export class Engine {
 
     this.focusPt.set(focusX, charBaseY + pivotOffsetY, focusZ);
     this.timeline?.beforeCamera();
+    if (live) this.applyFollowRotation(dt);
     this.cam.update(dt, this.simTime, this.focusPt);
 
     const s = this.settings;

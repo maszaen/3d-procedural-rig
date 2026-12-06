@@ -37,8 +37,17 @@ export type FilmRenderState = 'rendering' | 'audio' | 'encoding' | 'done' | 'err
 interface FrameAudio {
   mood: CinemaAudioMood;
   horseSpeed: number;
-  cues: Array<{ sound: Sound; gain: number }>;
+  cues: Array<{ sound: Sound; gain: number; from?: string }>;
+  /** pendengar = kamera film pada frame ini (mata + arah pandang di bidang xz) */
+  cam?: { x: number; y: number; z: number; fx: number; fz: number };
+  /** posisi & kecepatan tiap kuda */
+  horses?: Record<string, { x: number; y: number; z: number; v: number }>;
+  /** posisi tiap aktor (untuk suara dialog & efek berasal dari aktor) */
+  actors?: Record<string, { x: number; y: number; z: number }>;
 }
+
+/** Snapshot spasial satu frame, diisi oleh stage. */
+export type AudioSnapshot = Pick<FrameAudio, 'cam' | 'horses' | 'actors'>;
 
 const SAMPLE_RATE = 48000;
 
@@ -185,12 +194,12 @@ export class FilmRenderJob {
   }
 
   /** Dipanggil setelah simulasi panggung maju ke frame ini: rekam data audio frame. */
-  recordAudioFrame(horseSpeed: number) {
+  recordAudioFrame(horseSpeed: number, snap?: AudioSnapshot) {
     if (this.waiting) return;
     const keys = this.project.aiStage.keys;
     const cues: FrameAudio['cues'] = [];
-    for (const k of keys) if (k.kind === 'sound' && k.frame === this.frame) cues.push({ sound: k.sound, gain: k.gain });
-    this.audio[this.globalIndex] = { mood: this.project.audioMood ?? 'frontier', horseSpeed, cues };
+    for (const k of keys) if (k.kind === 'sound' && k.frame === this.frame) cues.push({ sound: k.sound, gain: k.gain, from: k.from });
+    this.audio[this.globalIndex] = { mood: this.project.audioMood ?? 'frontier', horseSpeed, cues, ...(snap ?? {}) };
   }
 
   private activeSubtitle(): string {
@@ -198,7 +207,7 @@ export class FilmRenderJob {
     let best: Line | null = null;
     for (const k of keys) {
       if (k.kind !== 'line') continue;
-      if (k.frame <= this.frame && this.frame < k.frame + lineFrames(k.text, k.voice?.duration)) {
+      if (k.frame <= this.frame && this.frame < k.frame + lineFrames(k.text, k.voice?.duration ?? k.dur)) {
         if (!best || k.frame > best.frame) best = k;
       }
     }
@@ -336,6 +345,7 @@ function wrapText(g: CanvasRenderingContext2D, text: string, maxW: number): stri
 
 /** Render audio satu scene secara offline: musik prosedural + foley derap + SFX + dialog. */
 async function renderSceneAudio(p: RigmoProject, frames: FrameAudio[], globalStartSec: number): Promise<Blob> {
+  if (p.aiStage.music?.length || p.aiStage.ambience?.length) return renderSceneAudioRecorded(p, frames);
   const dur = p.duration / FPS;
   const ctx = new OfflineAudioContext(2, Math.ceil(dur * SAMPLE_RATE), SAMPLE_RATE);
   const eng = new CinemaAudioEngine();
@@ -419,10 +429,194 @@ function buildSrt(projects: RigmoProject[]): string {
     const lines = p.aiStage.keys.filter((k): k is Line => k.kind === 'line').sort((a, b) => a.frame - b.frame);
     for (const l of lines) {
       const a = base + l.frame / FPS;
-      const b = a + lineFrames(l.text, l.voice?.duration) / FPS;
+      const b = a + lineFrames(l.text, l.voice?.duration ?? l.dur) / FPS;
       out.push(String(n++), `${srtTime(a)} --> ${srtTime(b)}`, l.text, '');
     }
     base += p.duration / FPS;
   }
   return out.join('\n');
+}
+
+
+/* ═══════════════════════ MIXER REKAMAN (musik asli, ambience, foley spasial, dialog spasial) ═══════════════════════ */
+
+/** Pemetaan efek suara timeline → file rekaman (public/audio/sfx) + gain dasar. */
+const SFX_FILES: Partial<Record<Sound, Array<{ url: string; gain: number; delay?: number; rate?: number }>>> = {
+  gunshot: [
+    { url: '/audio/sfx/revolver_357_shot.mp3', gain: 0.9 },
+    { url: '/audio/sfx/rifle_shot_echo.mp3', gain: 0.35, delay: 0.02, rate: 0.9 },
+  ],
+  rifle: [{ url: '/audio/sfx/rifle_shot_echo.mp3', gain: 0.9 }],
+  horseWhinny: [{ url: '/audio/sfx/horse_neigh_3.mp3', gain: 0.8 }],
+  snort: [{ url: '/audio/sfx/horse_snort.mp3', gain: 0.8 }],
+  gunCock: [{ url: '/audio/sfx/pistol_cock_hammer.mp3', gain: 0.9 }],
+  doorSlam: [{ url: '/audio/sfx/door_slam_wood.mp3', gain: 0.8 }],
+  impact: [{ url: '/audio/sfx/door_slam_wood.mp3', gain: 0.55, rate: 0.8 }],
+  barnDoor: [{ url: '/audio/sfx/wooden_barn_door.mp3', gain: 0.85 }],
+};
+const HOOF = {
+  walk: '/audio/sfx/horse_walk_path.mp3',
+  trot: '/audio/sfx/horse_trot.mp3',
+  gallop: '/audio/sfx/horse_gallop_dirt.mp3',
+};
+
+type Vec3 = { x: number; y: number; z: number };
+
+/** Volume & pan sumber terhadap kamera: invers jarak (ref, minimum), pan dari sudut kiri/kanan pandang. */
+function spatial(cam: FrameAudio['cam'], src: Vec3 | undefined, ref: number, floor: number): { g: number; pan: number } {
+  if (!cam || !src) return { g: 1, pan: 0 };
+  const dx = src.x - cam.x;
+  const dy = src.y - cam.y;
+  const dz = src.z - cam.z;
+  const d = Math.max(0.01, Math.hypot(dx, dy, dz));
+  const g = Math.max(floor, Math.min(1, ref / Math.max(ref, d)));
+  const fl = Math.hypot(cam.fx, cam.fz) || 1;
+  const rx = -cam.fz / fl;
+  const rz = cam.fx / fl;
+  const pan = Math.max(-0.85, Math.min(0.85, ((dx * rx + dz * rz) / d) * 0.9));
+  return { g, pan };
+}
+
+async function renderSceneAudioRecorded(p: RigmoProject, frames: FrameAudio[]): Promise<Blob> {
+  const dur = p.duration / FPS;
+  const ctx = new OfflineAudioContext(2, Math.ceil(dur * SAMPLE_RATE), SAMPLE_RATE);
+  const cache = new Map<string, AudioBuffer | null>();
+  const load = async (url: string) => {
+    if (cache.has(url)) return cache.get(url)!;
+    try {
+      const ab = await (await fetch(url)).arrayBuffer();
+      const b = await ctx.decodeAudioData(ab);
+      cache.set(url, b);
+      return b;
+    } catch {
+      cache.set(url, null);
+      return null;
+    }
+  };
+  const master = ctx.createGain();
+  master.gain.value = 0.9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 3;
+  master.connect(comp).connect(ctx.destination);
+  const musicBus = ctx.createGain();
+  musicBus.connect(master);
+  const fxBus = ctx.createGain();
+  fxBus.connect(master);
+
+  // ── dialog (spasial menurut posisi pembicara di frame mulai ucapan), jendela untuk duck musik ──
+  const voices = p.aiStage.keys.filter((k): k is Line => k.kind === 'line' && !!k.voice);
+  const voiceWindows: Array<[number, number]> = [];
+  for (const v of voices) {
+    const buf = await load('/' + v.voice!.src.replace(/^\/+/, ''));
+    if (!buf) continue;
+    const at = v.frame / FPS;
+    const fa = frames[v.frame];
+    const sp = spatial(fa?.cam, fa?.actors?.[v.actor], 5, 0.5);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = (v.voice!.gain ?? 1) * 1.15 * sp.g;
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = sp.pan * 0.6;
+    src.connect(g).connect(pan).connect(master);
+    src.start(Math.max(0, at));
+    voiceWindows.push([at, at + buf.duration]);
+  }
+
+  // ── musik & ambience (fade, loop bila perlu) ──
+  const playTrack = async (t: { url: string; f0: number; f1: number; gain: number; fadeIn: number; fadeOut: number; offset?: number }, bus: AudioNode, loop: boolean) => {
+    const buf = await load(t.url);
+    if (!buf) return;
+    const a = t.f0 / FPS;
+    const b = Math.min(dur, t.f1 / FPS);
+    if (b <= a) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = loop;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, a);
+    g.gain.linearRampToValueAtTime(t.gain, a + Math.max(0.05, t.fadeIn));
+    g.gain.setValueAtTime(t.gain, Math.max(a + t.fadeIn, b - t.fadeOut));
+    g.gain.linearRampToValueAtTime(0.0001, b);
+    src.connect(g).connect(bus);
+    src.start(a, (t.offset ?? 0) % buf.duration);
+    src.stop(b + 0.05);
+  };
+  for (const t of p.aiStage.music ?? []) await playTrack(t, musicBus, false);
+  for (const t of p.aiStage.ambience ?? []) await playTrack(t, master, true);
+  // duck musik saat dialog
+  for (let f = 0; f < p.duration; f += 2) {
+    const t = f / FPS;
+    const speaking = voiceWindows.some(([a, b]) => t >= a - 0.15 && t < b + 0.2);
+    musicBus.gain.setTargetAtTime(speaking ? 0.38 : 1, t, 0.12);
+  }
+
+  // ── derap kuda: loop rekaman jalan/trot/gallop per kuda, volume/pan/pitch per frame ──
+  const walkB = await load(HOOF.walk);
+  const trotB = await load(HOOF.trot);
+  const galB = await load(HOOF.gallop);
+  const horseIds = new Set<string>();
+  for (const fa of frames) for (const id of Object.keys(fa?.horses ?? {})) horseIds.add(id);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const id of horseIds) {
+    const layers: Array<{ buf: AudioBuffer | null; band: (v: number) => number; base: number; rate: (v: number) => number }> = [
+      { buf: walkB, band: (v) => (v < 0.4 ? 0 : v < 2.6 ? 1 : Math.max(0, 1 - (v - 2.6) / 1.2)), base: 0.55, rate: (v) => 0.8 + v * 0.12 },
+      { buf: trotB, band: (v) => (v < 2.2 ? 0 : v < 5.5 ? Math.min(1, (v - 2.2) / 1.0) : Math.max(0, 1 - (v - 5.5) / 1.5)), base: 0.6, rate: (v) => 0.8 + (v - 2.2) * 0.08 },
+      { buf: galB, band: (v) => (v < 5 ? 0 : Math.min(1, (v - 5) / 1.5)), base: 0.75, rate: (v) => Math.min(1.45, 0.85 + (v - 6) * 0.07) },
+    ];
+    for (const L of layers) {
+      if (!L.buf) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = L.buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      const pan = ctx.createStereoPanner();
+      src.connect(g).connect(pan).connect(fxBus);
+      src.start(0, rnd() * L.buf.duration);
+      for (let f = 0; f < p.duration; f += 2) {
+        const fa = frames[f];
+        const h = fa?.horses?.[id];
+        const t = f / FPS;
+        if (!h) {
+          g.gain.setTargetAtTime(0, t, 0.05);
+          continue;
+        }
+        const sp = spatial(fa.cam, h, 6, 0.0);
+        const w = L.band(h.v);
+        g.gain.setTargetAtTime(w * L.base * sp.g, t, 0.06);
+        pan.pan.setTargetAtTime(sp.pan, t, 0.06);
+        if (w > 0) src.playbackRate.setTargetAtTime(Math.max(0.6, L.rate(h.v)), t, 0.1);
+      }
+    }
+  }
+
+  // ── efek suara timeline (spasial bila punya sumber) ──
+  for (let f = 0; f < p.duration; f++) {
+    const fa = frames[f];
+    for (const c of fa?.cues ?? []) {
+      const files = SFX_FILES[c.sound];
+      if (!files) continue;
+      const pos = c.from ? fa.actors?.[c.from] ?? fa.horses?.[c.from] : undefined;
+      const sp = spatial(fa.cam, pos, 8, 0.25);
+      for (const fl of files) {
+        const buf = await load(fl.url);
+        if (!buf) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        if (fl.rate) src.playbackRate.value = fl.rate;
+        const g = ctx.createGain();
+        g.gain.value = fl.gain * c.gain * sp.g;
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = sp.pan;
+        src.connect(g).connect(pan).connect(fxBus);
+        src.start(f / FPS + (fl.delay ?? 0));
+      }
+    }
+  }
+
+  const rendered = await ctx.startRendering();
+  return encodeWav(rendered);
 }

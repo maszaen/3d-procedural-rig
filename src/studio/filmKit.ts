@@ -19,10 +19,11 @@ import {
   type CamCut,
   type CamTransformKey,
   type CurvePresetId,
+  type AudioTrack,
   type RigmoCamera,
   type RigmoProject,
 } from './rigmoFormat';
-import { FPS, type Actor, type HorseActor, type SceneKey, type V3 } from './scene';
+import { FPS, lineFrames, type Actor, type HandProp, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export interface VoiceEntry {
   id: string;
@@ -177,15 +178,47 @@ export class SceneBuilder {
   }
 
   /** Aktor tiba di (x,z) tepat pada detik `t` (berangkat dari key move sebelumnya). */
-  move(actor: string, t: number, x: number, z: number, heading: number, y?: number) {
-    this.keys.push({ id: this.kid('mv'), kind: 'move', frame: this.f(t), actor, x, z, y, heading });
+  move(actor: string, t: number, x: number, z: number, heading: number, y?: number, strafe = false) {
+    this.keys.push({ id: this.kid('mv'), kind: 'move', frame: this.f(t), actor, x, z, y, heading, ...(strafe ? { strafe } : {}) });
     return this;
   }
 
   /** Akting: pose tubuh, ekspresi wajah, arah kepala (derajat), angkat lengan kiri/kanan opsional. */
-  act(actor: string, t: number, pose: Gesture, expression: Expression, head = 0, left = 0, right = 0) {
-    this.keys.push({ id: this.kid('ps'), kind: 'pose', frame: this.f(t), actor, pose, expression, head, left, right });
+  act(
+    actor: string,
+    t: number,
+    pose: Gesture,
+    expression: Expression,
+    head = 0,
+    left = 0,
+    right = 0,
+    opts: { seat?: number; prop?: HandProp; pitch?: number } = {},
+  ) {
+    this.keys.push({ id: this.kid('ps'), kind: 'pose', frame: this.f(t), actor, pose, expression, head, left, right, ...opts });
     return this;
+  }
+
+  /** Dialog teks (subtitle) tanpa audio: mulut bergerak menurut teks. Mengembalikan detik saat ucapan selesai. */
+  line(actor: string, t: number, text: string, cps = 15) {
+    const dur = SceneBuilder.talkSec(text, cps);
+    this.keys.push({ id: this.kid('ln'), kind: 'line', frame: this.f(t), actor, text, dur });
+    return t + dur;
+  }
+  /**
+   * Durasi ucapan obrolan santai: ±15 huruf/detik + jeda nyata untuk "..." (0.45 s), tanda tanya/seru (0.15 s)
+   * dan titik/koma di tengah kalimat (0.2/0.1 s) — sesuai intonasi naskah untuk TTS nanti.
+   */
+  static talkSec(text: string, cps = 15) {
+    const letters = text.replace(/[^\p{L}\p{N}]/gu, '').length;
+    const ell = (text.match(/\.\.\.+|…/g) ?? []).length;
+    const qx = (text.match(/[?!]+/g) ?? []).length;
+    const dots = (text.replace(/\.\.\.+|…/g, '').match(/\.(?=\s)/g) ?? []).length;
+    const commas = (text.match(/,/g) ?? []).length;
+    return Math.max(0.6, letters / cps + ell * 0.45 + qx * 0.15 + dots * 0.2 + commas * 0.1 + 0.15);
+  }
+  /** Lama tampil subtitle (detik) untuk teks. */
+  lineLen(text: string) {
+    return lineFrames(text) / FPS;
   }
 
   /** Dialog bersuara dari manifest. Mengembalikan detik saat ucapan selesai. */
@@ -210,8 +243,12 @@ export class SceneBuilder {
   }
 
   /** Perintah kuda menuju (x,z) dengan kecepatan m/s (≈1.8 jalan, 3.8 trot, 7.6 gallop; 0 = berhenti). */
-  ride(horse: string, t: number, x: number, z: number, speed: number, spur = false) {
-    this.keys.push({ id: this.kid('hm'), kind: 'horseMove', frame: this.f(t), horse, x, z, speed, spur });
+  ride(horse: string, t: number, x: number, z: number, speed: number, spur = false, exitSpeed = 0, path?: Array<[number, number, number, number]>) {
+    this.keys.push({
+      id: this.kid('hm'), kind: 'horseMove', frame: this.f(t), horse, x, z, speed, spur,
+      ...(exitSpeed > 0 ? { exitSpeed } : {}),
+      ...(path?.length ? { path } : {}),
+    });
     return this;
   }
   horseDo(horse: string, t: number, action: 'rear' | 'jump' | 'slidingStop' | 'ragdoll' | 'stop', normalX?: number, normalZ?: number) {
@@ -234,8 +271,20 @@ export class SceneBuilder {
     this.keys.push({ id: this.kid('jp'), kind: 'jump', frame: this.f(t), actor, height });
     return this;
   }
-  sfx(t: number, sound: Sound, gain = 0.9) {
-    this.keys.push({ id: this.kid('sx'), kind: 'sound', frame: this.f(t), sound, gain });
+  sfx(t: number, sound: Sound, gain = 0.9, from?: string) {
+    this.keys.push({ id: this.kid('sx'), kind: 'sound', frame: this.f(t), sound, gain, ...(from ? { from } : {}) });
+    return this;
+  }
+  private musicTracks: AudioTrack[] = [];
+  private ambienceTracks: AudioTrack[] = [];
+  /** Musik rekaman (detik skrip t0→t1), fade masuk/keluar (detik), offset di dalam file. */
+  music(t0: number, t1: number, url: string, gain = 0.6, fadeIn = 1.5, fadeOut = 2.0, offset = 0) {
+    this.musicTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
+    return this;
+  }
+  /** Ambience rekaman (angin, jangkrik, keramaian), di-loop bila lebih pendek dari rentang. */
+  ambience(t0: number, t1: number, url: string, gain = 0.35, fadeIn = 2, fadeOut = 2, offset = 0) {
+    this.ambienceTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
     return this;
   }
 
@@ -268,8 +317,9 @@ export class SceneBuilder {
         actors: this.actors,
         horses: this.horses,
         keys: [...this.keys].sort((a, b) => a.frame - b.frame),
-        ...(this.slowWindows.length ? { timeWarp: this.slowWindows.map(([a, b, r]) => [this.f(a), this.f(b), r] as [number, number, number]) } : {}),
         ...(this.fxList.length ? { fx: this.fxList } : {}),
+        ...(this.musicTracks.length ? { music: this.musicTracks } : {}),
+        ...(this.ambienceTracks.length ? { ambience: this.ambienceTracks } : {}),
       },
       audioMood: opts.mood,
       cinematography: {
@@ -279,6 +329,21 @@ export class SceneBuilder {
         workCamera: { eye: first ? [...first.eye] as V3 : [0, 3, 8], yaw: 0, pitch: 0.25, dist: 6, target: first ? [...first.target] as V3 : [0, 1, 0] },
         cameras,
         cuts,
+        // slow-mo dari skrip → region yang bisa diedit user (frame film; tanpa ramp)
+        ...(this.slowWindows.length
+          ? {
+              timeWarps: this.slowWindows.map(([a, b, r], i) => ({
+                id: `tw_${this.id}_${i}`,
+                f0: this.f(a),
+                f1: this.f(b),
+                rate: r,
+                rampIn: 0,
+                rampOut: 0,
+                curveIn: makeCurve('sineInOut'),
+                curveOut: makeCurve('sineInOut'),
+              })),
+            }
+          : {}),
       },
     };
   }

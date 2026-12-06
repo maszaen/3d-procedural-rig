@@ -220,7 +220,13 @@ export class HorseLocomotion {
 
   /** Kecepatan jalan alami (Walk 4-beat), Trot, & kecepatan Sprint (Gallop 4-beat) */
   walkTrotSpeed = 2.05;
-  gallopMaxSpeed = 7.6;
+  /** Batas pacu = gallop penuh playtest (engine.ts: 11.5…16.5 m/s). */
+  gallopMaxSpeed = 16.5;
+  /** Kepala menjulur ke titik dunia (mis. apel di tangan orang) saat diam; null = bebas. */
+  reach: { x: number; y: number; z: number } | null = null;
+  private reachS = 0;
+  private reachLastT = 0;
+  private reachYawHold = 0;
   agility = 1.25;
   private wasMovingCycle = false;
 
@@ -232,6 +238,8 @@ export class HorseLocomotion {
   private targetZ = 0;
   private targetSpeed = 3.8;
   private targetStopRadius = 0.55;
+  /** Kecepatan saat melewati titik tujuan (0 = berhenti di sana; >0 = waypoint lintasan, kuda tidak mengerem penuh). */
+  private targetExitSpeed = 0;
   private navWaypoints: Array<{ x: number; z: number }> = [];
   private navWpIdx = 0;
   private navReplanTimer = 0;
@@ -569,6 +577,7 @@ export class HorseLocomotion {
   }
 
   stopCommand() {
+    this.pathQueue.length = 0;
     if (this.cmdMode !== 'none') {
       this.cmdMode = 'none';
       this.cmdVx = 0;
@@ -648,11 +657,30 @@ export class HorseLocomotion {
   }
 
   /** Jalan mandiri menggunakan A* Pathfinding `NavSystem` (dipakai untuk siulan `[H]`, klik lantai, & jelajah AI). */
-  moveTo(tx: number, tz: number, speed = 4.5, stopRadius = 0.65) {
+  moveTo(tx: number, tz: number, speed = 4.5, stopRadius = 0.65, exitSpeed = 0) {
+    this.pathQueue.length = 0;
+    this.setTarget(tx, tz, speed, stopRadius, exitSpeed);
+  }
+
+  /**
+   * Ikuti lintasan waypoint (film): titik tengah dilewati pada kecepatan `exit` lalu kuda langsung mengambil titik
+   * berikutnya — tidak bergantung jadwal waktu, jadi tak pernah kebablasan di tikungan atau berhenti di tengah rute.
+   */
+  followPath(pts: ReadonlyArray<{ x: number; z: number; v: number; exit: number }>) {
+    if (!pts.length) return;
+    this.pathQueue = pts.slice(1).map((p) => ({ ...p }));
+    const p0 = pts[0];
+    this.setTarget(p0.x, p0.z, p0.v, 0.65, p0.exit);
+  }
+
+  private pathQueue: Array<{ x: number; z: number; v: number; exit: number }> = [];
+
+  private setTarget(tx: number, tz: number, speed: number, stopRadius: number, exitSpeed: number) {
     this.cmdMode = 'target';
     this.targetX = tx;
     this.targetZ = tz;
     this.targetSpeed = clamp(speed, 1.2, this.gallopMaxSpeed);
+    this.targetExitSpeed = clamp(exitSpeed, 0, this.targetSpeed);
     this.targetStopRadius = Math.max(0.35, stopRadius);
     this.replanPath();
   }
@@ -1046,23 +1074,68 @@ export class HorseLocomotion {
       desVz = this.cmdVz;
     } else if (this.cmdMode === 'target') {
       const distGoal = Math.hypot(this.targetX - this.x, this.targetZ - this.z);
-      if (distGoal <= this.targetStopRadius) {
-        this.stopCommand();
+      const passThrough = this.targetExitSpeed > 0.5;
+      // waypoint lintasan: radius lolos membesar dengan kecepatan (kuda pacu memotong tikungan, tak mengejar titik 0.75 m)
+      const passR = passThrough ? clamp(this.speed * 0.16, 1.0, 2.4) : this.targetStopRadius;
+      if (distGoal <= passR) {
+        const nextLeg = passThrough ? this.pathQueue.shift() : undefined;
+        if (nextLeg) {
+          this.setTarget(nextLeg.x, nextLeg.z, nextLeg.v, 0.65, nextLeg.exit);
+          const ndx = nextLeg.x - this.x;
+          const ndz = nextLeg.z - this.z;
+          const ndm = Math.max(1e-4, Math.hypot(ndx, ndz));
+          const hold = Math.max(this.targetExitSpeed, Math.min(this.speed, nextLeg.v));
+          desVx = (ndx / ndm) * hold;
+          desVz = (ndz / ndm) * hold;
+        } else if (passThrough) {
+          // lewat terus searah laju sampai perintah berikutnya datang (tidak pernah mengerem di tengah rute)
+          const hx = Math.sin(this.heading);
+          const hz = Math.cos(this.heading);
+          this.cmdMode = 'velocity';
+          this.cmdVx = hx * this.targetExitSpeed;
+          this.cmdVz = hz * this.targetExitSpeed;
+          this.navWaypoints.length = 0;
+          desVx = this.cmdVx;
+          desVz = this.cmdVz;
+        } else {
+          this.stopCommand();
+        }
       } else {
         this.navReplanTimer -= dt;
         if (this.navReplanTimer <= 0 && this.nav) this.replanPath();
+        const wpAccept = clamp(this.speed * 0.12, 0.75, 1.8);
         while (this.navWpIdx < this.navWaypoints.length - 1) {
           const wp = this.navWaypoints[this.navWpIdx];
-          if (Math.hypot(wp.x - this.x, wp.z - this.z) < 0.75) this.navWpIdx++;
+          if (Math.hypot(wp.x - this.x, wp.z - this.z) < wpAccept) this.navWpIdx++;
           else break;
         }
         const wp = this.navWaypoints[this.navWpIdx] ?? { x: this.targetX, z: this.targetZ };
         const dx = wp.x - this.x;
         const dz = wp.z - this.z;
         const dm = Math.max(1e-4, Math.hypot(dx, dz));
-        // Kurva pengereman antisipatif v = sqrt(2·a·d) agar inersia kuda berhenti tepat di titik tujuan tanpa kelewatan!
-        const remDist = Math.max(0, distGoal - this.targetStopRadius * 0.55);
-        const spd = Math.min(this.targetSpeed, Math.max(0.85, Math.sqrt(2 * 2.35 * remDist)));
+        // Kurva pengereman antisipatif v = sqrt(v_keluar² + 2·a·d): berhenti tepat di tujuan, atau hanya melambat ke
+        // kecepatan lintasan bila titik ini sekadar waypoint.
+        const remDist = Math.max(0, distGoal - (passThrough ? passR : this.targetStopRadius * 0.55));
+        const brakeA = passThrough ? 4.2 : 2.35;
+        let spd = Math.min(this.targetSpeed, Math.max(0.85, Math.sqrt(this.targetExitSpeed ** 2 + 2 * brakeA * remDist)));
+        // Tikungan jalur A*: melambat sebelum belokan sesuai batas cengkeraman lateral kuku (a_lat ≈ 11 m/s²)
+        if (this.navWpIdx < this.navWaypoints.length - 1) {
+          const nx = this.navWaypoints[this.navWpIdx + 1];
+          const ax = Math.atan2(dx, dz);
+          const bx = Math.atan2(nx.x - wp.x, nx.z - wp.z);
+          const theta = Math.abs(wrapAngle(bx - ax));
+          if (theta > 0.12) {
+            const rTurn = Math.max(2.5, wpAccept / Math.max(0.05, Math.tan(theta * 0.5)));
+            const vCorner = Math.sqrt(11 * rTurn);
+            spd = Math.min(spd, Math.max(2.4, Math.sqrt(vCorner * vCorner + 2 * 4.2 * Math.max(0, dm - wpAccept))));
+          }
+        }
+        // Anti-orbit: titik tujuan di dalam lingkaran belok → turunkan kecepatan sampai radius belok muat (r = d / 2·sin α)
+        const alpha = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.heading));
+        if (alpha > 0.3) {
+          const rNeed = dm / (2 * Math.sin(Math.min(alpha, Math.PI / 2)));
+          spd = Math.min(spd, Math.max(2.2, Math.sqrt(10 * rNeed)));
+        }
         desVx = (dx / dm) * spd;
         desVz = (dz / dm) * spd;
       }
@@ -2481,6 +2554,24 @@ export class HorseLocomotion {
       s.headPitchDeg = activeHeadPitch;
       s.headYawDeg = this.headYawDegS + idleLookYaw * 0.65 + walkLookYaw * 0.5;
       s.headRollDeg = clamp(-this.neckYawDegS * 0.14 + idleFactor * Math.sin(tSim * 0.71) * 3.8 + tossWave * 5.5 * this.idleHeadTossSign, -9, 9);
+
+      // Menjulurkan kepala ke makanan di tangan orang: leher menoleh & memanjang ke depan, moncong maju
+      const rdt = clamp(tSim - this.reachLastT, 0, 0.1);
+      this.reachLastT = tSim;
+      this.reachS = clamp(this.reachS + (this.reach ? rdt / 0.8 : -rdt / 1.1), 0, 1);
+      if (this.reach) {
+        let yaw = ((Math.atan2(this.reach.x - this.x, this.reach.z - this.z) - this.heading) * 180) / Math.PI;
+        yaw = ((((yaw + 540) % 360) + 360) % 360) - 180;
+        this.reachYawHold = clamp(yaw, -40, 40);
+      }
+      if (this.reachS > 0.001) {
+        const e = this.reachS * this.reachS * (3 - 2 * this.reachS) * idleFactor;
+        // (yaw model: + = ke kanan kuda; pitch leher + = menjulur ke depan-bawah)
+        s.neckYawDeg = lerp(s.neckYawDeg, -this.reachYawHold * 0.7, e);
+        s.headYawDeg = lerp(s.headYawDeg, -this.reachYawHold * 0.3, e);
+        s.neckPitchDeg += 16 * e;
+        s.headPitchDeg -= 6 * e;
+      }
 
       // Telinga hidup siaga & berkedut responsif (maju saat penasaran/diam, sedikit rebah saat dipacu cepat/gallop!)
       const earFlick = Math.sin(tSim * 2.3) * 2.8 + Math.sin(tSim * 5.7) * 1.4;

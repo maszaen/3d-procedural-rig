@@ -63,14 +63,28 @@ Area x −146…−84, z −32…26. Gerbang papan RANCH di (−83.8, 0).
 ## PINECREST — kota pegunungan kayu (lereng barat peternakan) · `src/sim/pinecrest.ts`
 - Akses: ujung barat Main Street (x −64) → jalur hutan barat x −70…−67 ke utara → **jembatan sungai utara** z −45 (dek x −82.5…−73.5) → **Jalan Utara Peternakan** z −47…−43 (x −150…−82.5) → **gerbang kayu PINECREST** (−150, −45).
 - Bukit dasar `PINE_HILL` (−265, −112) rx125 rz95 h18 (landai ±8°). Tinggi tanah: gerbang 0 · alun-alun bawah 0 · tikungan jembatan ≈2.8 · teras tengah ≈5.9 · puncak/lodge ≈12–14.
-- Jalan utama berkelok `PINE_ROAD` (lebar ±5.6, mengikuti kontur): (−150,−45) → (−166,−41) → (−186,−34) → **alun-alun bawah (−205,−32)** (sumur beratap, palung, papan pengumuman) → (−221,−39) → **jembatan kayu di atas sungai ≈(−228,−48)** → (−232,−53) → putaran balik (−226,−66) → (−208,−73) → (−191,−82) → putaran (−197,−95) → **lodge di puncak (−216,−101)**.
+- Jalan utama berkelok `PINE_ROAD` = titik kendali kurva Catmull-Rom sentripetal (`pineCurve`), dirender sebagai MESH PITA menerus
+  (`pinecrestSurfaces.ts`: inti 5.8 m bertekstur alur roda + bahu memudar 1.6 m; tinggi verteks = raycast ke mesh bukit yang dirender):
+  (−150,−45) → (−166,−41) → (−186,−34) → **alun-alun bawah (−205,−32)** (sumur beratap, palung, papan pengumuman) → (−221,−39) →
+  (−232,−53) → putaran balik (−226,−66) → (−208,−73) → (−191,−82) → putaran (−197,−95) → **lodge di puncak (−216,−101)**.
+  Jalan utama TIDAK menyeberangi sungai. Bangunan otomatis dimundurkan dari kurva jalan/sungai (`frameBeside`/`frameClear`).
+  Pagar kayu hanya di sisi luar tikungan yang menurun; lampu tiap ±24 m.
 - Bangunan (gaya: kabin gelondong, chalet berbalkon berfondasi batu, papan nama gantung; semua tanpa interior):
   - Teras bawah: TRADING POST (chalet), BLACKSMITH (bengkel terbuka), POST & TELEGRAPH (kabin), BAKERY (kabin), DOCTOR (chalet).
   - Teras tengah: BATHHOUSE, kapel kayu bermenara lonceng (sisi luar tikungan), SHERIFF (chalet batu), OUTFITTER, kabin.
   - Teras atas: ASSAY (kabin), kabin-kabin; **PINECREST LODGE** 3 lantai + 2 sayap kabin + tiang bendera di (−220, −112).
   - 6 kabin tersebar di lereng.
-- **Sungai gunung** dari (−238,−122) menuruni lereng (air terjun kecil di patahan curam) lewat bawah jembatan kayu, ke danau di (−248, 30).
-- **Penggergajian** di tepi sungai (−242, −26): kincir air + talang, kereta gergaji, tumpukan gelondong; **kolam gelondong** (−252, 2).
+- **Sungai gunung** `PINE_STREAM` (−238,−122) → (−241,−100) → (−247,−80) → (−247,−61) → (−243,−45) → (−237,−31) → … → danau (−248, 30),
+  di BARAT tikungan tajam jalan. Alur benar-benar CEKUNG: `Terrain.addChannel` (fisika: `heightAt` dikurangi `carveAt`, platform box
+  tidak) + tanah/bukit dilubangi shader (discard) + mesh tebing/dasar/air. Penampang `PINE_CH`: dasar datar ±2.2 m, bibir ±4.3 m,
+  dalam 1.1 m, air 0.55 m di atas dasar (lebar muka air ±6.3 m).
+- **Penggergajian** di tepi BARAT sungai dekat (−238, −27) (dihitung dari kurva sungai, `placeSawmill`): kincir undershot di tengah
+  alur, poros masuk gudang, muka gudang menghadap hilir; **jalan cabang** dari jalan utama → **jembatan gerobak** tegak lurus aliran
+  (14 m di hilir kincir, dek 4 × ±11 m, kepala jembatan batu) → halaman gudang (`PINE_SPURS`). **Kolam gelondong** (−252, 2).
+- **Akses bangunan**: lantai = tanah muka depan + 0.25 (sisi lereng terbenam ≤ 0.6 m), anak tangga otomatis (`frontSteps`, ≤ ±1.3 m);
+  penempatan menolak tapak yang menabrak jalan/sungai/bangunan lain atau terlalu curam. Tiap pintu (`PINE_DOORS`, 23) punya
+  **jalan setapak** (`PINE_PATHS`) hasil A* nav (jarak bebas 0.7 m) ke jalan/cabang terdekat; menyeberang sungai lewat **jembatan
+  papan** tegak lurus aliran. Inspeksi di preview: `globalThis.__pinecrest` = { doors, paths }.
 - Hutan pinus lebat mengelilingi kota. Nav kota x −330…305.
 - Peternakan **berpagar keliling** (x −146…−84, z −32…26); satu-satunya jalan masuk = gerbang RANCH x −84 (tiang z ±3.4).
 
