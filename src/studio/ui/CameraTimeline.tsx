@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CURVE_PRESETS,
+  cutEndFrame,
   evalCurve,
   type BezierTuple,
   type CamChannel,
@@ -139,6 +140,10 @@ export function CameraTimeline({
   /** popover easing Lokasi/Rotasi */
   const [easeMenu, setEaseMenu] = useState<{ x: number; y: number; cameraId: string; keyId: string; group: EaseGroup } | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  /** Magnet: drag shot/key/slow-mo menempel ke playhead, awal/akhir shot, key & kejadian. Shift = sementara lepas. */
+  const [magnet, setMagnet] = useState<boolean>(() => localStorage.getItem('rigmo.timeline.magnet') !== '0');
+  useEffect(() => localStorage.setItem('rigmo.timeline.magnet', magnet ? '1' : '0'), [magnet]);
+  const snapFor = (e: { shiftKey: boolean }) => (magnet ? !e.shiftKey : e.shiftKey);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   /** zoom & scroll waktu agar rentang [f0, f1] memenuhi lebar track (Graph Editor ▸ Shot) */
   const frameRange = (f0: number, f1: number) => {
@@ -171,16 +176,43 @@ export function CameraTimeline({
   const [workIn, workOut] = proj.workArea;
 
   const pct = (f: number) => `${(Math.max(0, Math.min(duration, f)) / duration) * 100}%`;
+  // Selama play App tidak dirender ulang tiap frame → playhead/frame/timecode digeser langsung di DOM (murah).
+  useEffect(() => {
+    if (!session.playing) return;
+    let raf = 0;
+    const upd = () => {
+      raf = 0;
+      const left = `${(Math.max(0, Math.min(duration, session.exactFrame)) / duration) * 100}%`;
+      const fr = String(session.frame);
+      const tc = formatTimecode(session.frame);
+      document.querySelectorAll<HTMLElement>('[data-ph]').forEach((e) => (e.style.left = left));
+      document.querySelectorAll<HTMLElement>('[data-fr]').forEach((e) => (e.textContent = fr));
+      document.querySelectorAll<HTMLElement>('[data-tc]').forEach((e) => (e.textContent = tc));
+    };
+    const unsub = session.subscribe(() => {
+      if (!raf) raf = requestAnimationFrame(upd);
+    });
+    return () => {
+      unsub();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [session, session.playing, duration]);
 
   const snapPoints = useMemo(() => {
     const pts = new Set<number>([0, duration, session.frame, workIn, workOut]);
-    session.cuts.forEach((c) => pts.add(c.frame));
+    session.cuts.forEach((c, i) => {
+      pts.add(c.frame);
+      pts.add(cutEndFrame(session.cuts, i, duration));
+    });
+    const sc = session.selectedCamera;
+    for (const list of [sc.transformKeys, sc.lensKeys, sc.shakeKeys, sc.opticsKeys] as Array<Array<{ frame: number }>>) list.forEach((k) => pts.add(k.frame));
     proj.aiStage.keys.forEach((k) => {
       if (k.kind !== 'move' && k.kind !== 'pose' && k.kind !== 'horseMove') pts.add(k.frame);
     });
     (proj.aiStage.fx ?? []).forEach((fx) => pts.add(fx.f0));
     return [...pts];
-  }, [duration, session.frame, workIn, workOut, session.cuts, proj.aiStage.keys]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duration, session.frame, workIn, workOut, session.cuts, proj.aiStage.keys, session.selectedCamera, session.editRev]);
 
   const clientXToFrame = (clientX: number, snap = false): number => {
     const el = sheetRef.current;
@@ -190,7 +222,8 @@ export function CameraTimeline({
     const clamped = Math.max(0, Math.min(duration, raw));
     if (!snap) return clamped;
     let best = clamped;
-    let minDiff = 3;
+    // jangkauan magnet ±8 px di layar (bukan frame tetap) → terasa sama di zoom berapa pun
+    let minDiff = Math.max(1, (8 / Math.max(1, rect.width)) * duration);
     for (const p of snapPoints) {
       const d = Math.abs(p - clamped);
       if (d < minDiff) {
@@ -209,9 +242,8 @@ export function CameraTimeline({
   const activeCamId = session.activeCameraAtPlayhead.id;
   const visibleCameras = showAllCameras
     ? session.cameras
-    : session.cameras.filter(
-        (c) => c.id === session.selectedCameraId || c.id === activeCamId
-      );
+    : // hanya kamera SHOT AKTIF di playhead (keyframe shot lain tidak ditampilkan)
+      session.cameras.filter((c) => c.id === activeCamId);
 
   const isExpanded = (camId: string) =>
     expandedCams[camId] ?? (camId === session.selectedCameraId || camId === activeCamId);
@@ -269,7 +301,7 @@ export function CameraTimeline({
   const cutsSorted = session.cuts;
   let curShot = -1;
   for (let i = 0; i < cutsSorted.length; i++) if (cutsSorted[i].frame <= session.frame) curShot = i;
-  const shotSpan = (i: number): [number, number] => [cutsSorted[i].frame, cutsSorted[i + 1]?.frame ?? duration];
+  const shotSpan = (i: number): [number, number] => [cutsSorted[i].frame, cutEndFrame(cutsSorted, i, duration)];
   const goShot = (i: number) => {
     if (i < 0 || i >= cutsSorted.length) return;
     const c = cutsSorted[i];
@@ -538,14 +570,47 @@ export function CameraTimeline({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
+            title="Spectator Positioning — W/A/S/D gerak, Q/E turun/naik, Shift cepat; geser mouse di viewfinder = arah bidik"
+            className={`flex h-[20px] cursor-pointer items-center justify-center rounded-[3px] px-1.5 text-[10px] font-semibold ${
+              session.spectatorPositioning ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
+            }`}
+          >
+            SPECTATOR
+          </button>
+          <button
+            type="button"
             onClick={() => session.setAutoKey(!session.autoKey)}
-            title="Auto Keying (Record Camera Adjustments Automatically)"
-            className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center rounded-[3px] ${
-              session.autoKey ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
+            title={
+              session.autoKey
+                ? 'Record ON — setiap perubahan kamera tercatat di playhead (key yang ada diperbarui, atau satu key baru)'
+                : 'Record OFF — perubahan hanya pratinjau; play / pindah playhead mengembalikan kamera. Klik untuk mencatat posisi sekarang.'
+            }
+            className={`flex h-[20px] cursor-pointer items-center justify-center gap-1 rounded-[3px] px-1.5 text-[10px] font-semibold ${
+              session.autoKey ? 'bg-[#C0392B] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
             }`}
           >
             <span className="h-[7px] w-[7px] rounded-full bg-current" />
+            REC
           </button>
+          <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
+            <button
+              type="button"
+              title="Keyframe sebelumnya di shot aktif"
+              onClick={() => session.jumpKeyInActiveShot(-1)}
+              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+            >
+              ◀◆
+            </button>
+            <button
+              type="button"
+              title="Keyframe berikutnya di shot aktif"
+              onClick={() => session.jumpKeyInActiveShot(1)}
+              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+            >
+              ◆▶
+            </button>
+          </div>
 
           <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
             <button
@@ -598,9 +663,9 @@ export function CameraTimeline({
         {/* Kanan: Timecode + Mute + Zoom */}
         <div className="flex items-center gap-1.5">
           <div className="flex h-[20px] items-center gap-1.5 rounded-[3px] bg-[#212121] px-2 font-mono text-[11px] tabular-nums text-[#EAEAEA]">
-            <span>{formatTimecode(session.frame)}</span>
+            <span data-tc="1">{formatTimecode(session.frame)}</span>
             <span className="text-[#606060]">|</span>
-            <span>{session.frame}</span>
+            <span data-fr="1">{session.frame}</span>
             <span className="text-[#858585]">/ {duration}</span>
           </div>
 
@@ -613,6 +678,16 @@ export function CameraTimeline({
             <IconSound width={12} height={12} muted={session.muted} />
           </button>
 
+          <button
+            type="button"
+            onClick={() => setMagnet((v) => !v)}
+            title={magnet ? 'Snap NYALA: drag shot/key menempel ke playhead, awal/akhir shot, key & kejadian (tahan Shift = lepas sementara)' : 'Snap MATI (tahan Shift = snap sementara)'}
+            className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 text-[10.5px] ${
+              magnet ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#BBBBBB] hover:bg-[#545454]'
+            }`}
+          >
+            ⊓ Snap
+          </button>
           <div className="flex items-center gap-1 text-[10.5px] text-[#9E9E9E]">
             <input
               type="range"
@@ -700,6 +775,14 @@ export function CameraTimeline({
                   />
                 </div>
 
+                {/* Area hasil simulasi yang sudah ter-cache (playback & seek di sini ringan) */}
+                {session.simCachedUpTo > 0 && (
+                  <div
+                    title={`Simulasi ter-cache 0–${session.simCachedUpTo}f (diisi otomatis saat idle)`}
+                    style={{ left: 0, width: `${(Math.min(session.simCachedUpTo, duration) / duration) * 100}%` }}
+                    className="pointer-events-none absolute bottom-0 h-[3px] bg-[#5FAF5F]/80"
+                  />
+                )}
                 {rulerTicks.map((f) => (
                   <div
                     key={f}
@@ -712,10 +795,10 @@ export function CameraTimeline({
 
                 {/* Playhead Pill Biru Blender (`#4772B3`) */}
                 <div
-                  style={{ left: pct(session.exactFrame) }}
+                  data-ph="1" style={{ left: pct(session.exactFrame) }}
                   className="pointer-events-none absolute inset-y-0 z-30 -translate-x-1/2 flex flex-col items-center"
                 >
-                  <div className="rounded-[2px] bg-[#4772B3] px-1.5 py-[1px] font-mono text-[10px] font-medium leading-tight text-white shadow">
+                  <div className="rounded-[2px] bg-[#4772B3] px-1.5 py-[1px] font-mono text-[10px] font-medium leading-tight text-white shadow" data-fr="1">
                     {session.frame}
                   </div>
                   <div className="w-[1.5px] flex-1 bg-[#4772B3]" />
@@ -730,18 +813,39 @@ export function CameraTimeline({
                   <IconMarkerCut width={12} height={12} className="text-[#57B87B]" />
                   <span>Camera Switcher</span>
                 </div>
-                <span className="font-mono text-[10px] text-[#8C8C8C]">{session.cuts.length} shots</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] text-[#8C8C8C]">{session.cuts.length}</span>
+                  <button
+                    type="button"
+                    title="Buat KAMERA BARU tepat di pandangan viewport sekarang + SHOT 3 detik mulai di playhead (dipotong shot berikutnya). Atur dulu pandangan di viewport, lalu klik."
+                    onClick={() => {
+                      stage.addShotFromView(3);
+                      onOpenInspectorTab('rig');
+                    }}
+                    className="h-[18px] cursor-pointer rounded-[3px] bg-[#2F5A3A] px-1.5 text-[10px] font-semibold text-white hover:bg-[#3D7A4D]"
+                  >
+                    ＋ Shot
+                  </button>
+                </span>
               </div>
 
               <div
+                title="Klik ganda: shot baru di sini (kamera terpilih; bila belum ada kamera → kamera dari pandangan viewport)"
                 onDoubleClick={(e) => {
                   const f = clientXToFrame(e.clientX, true);
-                  session.bindCutAtFrame(f, session.selectedCamera.id);
+                  const real = session.cameras.find((c) => c.id === session.selectedCamera.id);
+                  if (real) {
+                    const nextStart = session.cuts.find((c) => c.frame > f)?.frame ?? duration;
+                    session.bindCutAtFrame(f, real.id, undefined, Math.min(f + 3 * FPS, nextStart));
+                  } else {
+                    session.seek(f);
+                    stage.addShotFromView(3);
+                  }
                 }}
                 className="relative flex-1 bg-[#1E1E1E]"
               >
                 {session.cuts.map((cut, idx) => {
-                  const nextF = session.cuts[idx + 1]?.frame ?? duration;
+                  const nextF = cutEndFrame(session.cuts, idx, duration);
                   const span = Math.max(1, nextF - cut.frame);
                   const camObj = session.cameras.find((c) => c.id === cut.cameraId) ?? session.cameras[0];
                   const isChosen =
@@ -758,7 +862,7 @@ export function CameraTimeline({
                         left: pct(cut.frame),
                         width: `${(span / duration) * 100}%`,
                       }}
-                      title={`#${idx + 1} · ${title}\nKamera: ${camObj?.name ?? '-'}\n${cut.frame}f–${nextF}f · ${(span / FPS).toFixed(1)} s\nKlik: pilih · Klik ganda: ke shot & edit kamera · Drag tepi kiri: geser cut (Shift = snap ke kejadian)`}
+                      title={`#${idx + 1} · ${title}\nKamera: ${camObj?.name ?? '-'}\n${cut.frame}f–${nextF}f · ${(span / FPS).toFixed(1)} s\nKlik: pilih · Klik ganda: ke shot & edit kamera · Drag tepi KIRI = mulai, tepi KANAN = selesai (menempel ke playhead & kejadian bila Snap nyala; Shift = kebalikannya) · Klik kanan: akhiri/mulai di playhead`}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -784,9 +888,9 @@ export function CameraTimeline({
                             : 'border-[#363636] bg-[#2B2B2B] text-[#CCCCCC] hover:bg-[#343434]'
                       }`}
                     >
-                      {idx > 0 && (
+                      {(
                         <div
-                          title="Drag to adjust Cut timing (Hold Shift to Snap)"
+                          title={`Drag: MULAI shot (${magnet ? "Shift = lepas snap" : "Shift = snap"})`}
                           onPointerDown={(e) => {
                             e.stopPropagation();
                             if (e.button !== 0) return;
@@ -795,16 +899,34 @@ export function CameraTimeline({
                           }}
                           onPointerMove={(e) => {
                             if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                            session.moveCut(cut.id, clientXToFrame(e.clientX, e.shiftKey));
+                            session.moveCut(cut.id, clientXToFrame(e.clientX, snapFor(e)));
                           }}
                           onPointerUp={(e) => {
                             if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                               e.currentTarget.releasePointerCapture(e.pointerId);
                             }
                           }}
-                          className="absolute inset-y-0 left-0 w-2.5 cursor-ew-resize bg-white/0 hover:bg-white/25"
+                          className="absolute inset-y-0 left-0 z-10 w-2.5 cursor-ew-resize bg-white/0 hover:bg-white/25"
                         />
                       )}
+                      {/* tepi kanan: SELESAI shot (durasi) */}
+                      <div
+                        title={`Drag: SELESAI shot / durasi (${magnet ? "Shift = lepas snap" : "Shift = snap"})`}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          if (e.button !== 0) return;
+                          session.pushUndoSnapshot();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                          session.setCutEnd(cut.id, clientXToFrame(e.clientX, snapFor(e)));
+                        }}
+                        onPointerUp={(e) => {
+                          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+                        }}
+                        className="absolute inset-y-0 right-0 z-10 w-2.5 cursor-ew-resize bg-white/10 hover:bg-white/40"
+                      />
 
                       <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px]" style={{ background: shotHue(idx) }} />
                       {px < 30 ? (
@@ -827,7 +949,7 @@ export function CameraTimeline({
                 })}
 
                 <div
-                  style={{ left: pct(session.exactFrame) }}
+                  data-ph="1" style={{ left: pct(session.exactFrame) }}
                   className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
                 />
               </div>
@@ -883,7 +1005,7 @@ export function CameraTimeline({
                     onPointerDown={startDrag('move')}
                     onPointerMove={(e) => {
                       if (!warpDrag || warpDrag.id !== w.id || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                      const df = clientXToFrame(e.clientX, e.shiftKey) - clientXToFrame(warpDrag.x0, false);
+                      const df = clientXToFrame(e.clientX, snapFor(e)) - clientXToFrame(warpDrag.x0, false);
                       if (warpDrag.edge === 'move') setWarpDrag({ ...warpDrag, f0: warpDrag.base0 + df, f1: warpDrag.base1 + df });
                       else if (warpDrag.edge === 'f0') setWarpDrag({ ...warpDrag, f0: Math.min(warpDrag.base1 - 1, warpDrag.base0 + df) });
                       else setWarpDrag({ ...warpDrag, f1: Math.max(warpDrag.base0 + 1, warpDrag.base1 + df) });
@@ -920,7 +1042,7 @@ export function CameraTimeline({
                   </div>
                 );
               })}
-              <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+              <div data-ph="1" style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
             </div>
           </div>
 
@@ -958,7 +1080,7 @@ export function CameraTimeline({
                   </button>
                 );
               })}
-              <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+              <div data-ph="1" style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
             </div>
           </div>
 
@@ -1052,7 +1174,7 @@ export function CameraTimeline({
                             onPointerMove={(e) => {
                               if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
                               const fromF = Number(e.currentTarget.dataset.startFrame ?? sf);
-                              const toF = clientXToFrame(e.clientX, e.shiftKey);
+                              const toF = clientXToFrame(e.clientX, snapFor(e));
                               if (toF !== fromF) {
                                 session.moveSummaryKeysAtFrame(cam.id, fromF, toF);
                                 e.currentTarget.dataset.startFrame = String(toF);
@@ -1076,7 +1198,7 @@ export function CameraTimeline({
                         ))}
 
                         <div
-                          style={{ left: pct(session.exactFrame) }}
+                          data-ph="1" style={{ left: pct(session.exactFrame) }}
                           className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
                         />
                       </div>
@@ -1264,7 +1386,7 @@ export function CameraTimeline({
                                     }}
                                     onPointerMove={(e) => {
                                       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                                      const nf = clientXToFrame(e.clientX, e.shiftKey);
+                                      const nf = clientXToFrame(e.clientX, snapFor(e));
                                       session.moveChannelKey(cam.id, ch.id, k.id, nf);
                                       stage.camManager.invalidatePaths();
                                     }}
@@ -1291,7 +1413,7 @@ export function CameraTimeline({
                               })}
 
                               <div
-                                style={{ left: pct(session.exactFrame) }}
+                                data-ph="1" style={{ left: pct(session.exactFrame) }}
                                 className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
                               />
                             </div>
@@ -1347,7 +1469,7 @@ export function CameraTimeline({
                                       );
                                     })
                                   )}
-                                  <div style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+                                  <div data-ph="1" style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
                                 </div>
                               </div>
                             ))}
@@ -1412,7 +1534,7 @@ export function CameraTimeline({
                     })}
 
                   <div
-                    style={{ left: pct(session.exactFrame) }}
+                    data-ph="1" style={{ left: pct(session.exactFrame) }}
                     className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
                   />
                 </div>
@@ -1580,18 +1702,48 @@ export function CameraTimeline({
               >
                 Split Shot at Playhead
               </button>
-              {session.cuts.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    session.deleteCut(ctxMenu.cutId);
-                    setCtxMenu(null);
-                  }}
-                  className="block w-full cursor-pointer px-3 py-1 text-left text-[#F09898] hover:bg-[#4772B3] hover:text-white"
-                >
-                  Delete Shot Cut
-                </button>
-              )}
+              <div className="my-1 h-[1px] bg-[#363636]" />
+              <button
+                type="button"
+                onClick={() => {
+                  session.pushUndoSnapshot();
+                  session.moveCut(ctxMenu.cutId, session.frame);
+                  setCtxMenu(null);
+                }}
+                className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+              >
+                Mulai shot di playhead ({session.frame}f)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  session.setCutEnd(ctxMenu.cutId, session.frame, true);
+                  setCtxMenu(null);
+                }}
+                className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+              >
+                Akhiri shot di playhead ({session.frame}f)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  session.setCutEnd(ctxMenu.cutId, null, true);
+                  setCtxMenu(null);
+                }}
+                className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+              >
+                Sampai shot berikutnya (tanpa akhir)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  session.deleteCut(ctxMenu.cutId);
+                  setCtxMenu(null);
+                }}
+                className="block w-full cursor-pointer px-3 py-1 text-left text-[#F09898] hover:bg-[#4772B3] hover:text-white"
+              >
+                Hapus shot
+              </button>
             </>
           )}
 

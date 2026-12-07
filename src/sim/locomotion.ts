@@ -194,8 +194,12 @@ export class Locomotion {
   /** Target jongkok/mengendap 0..1 (diset oleh pose `sneak`) & nilai halusnya. */
   crouchTarget = 0;
   crouchS = 0;
+  /** kedalaman jongkok penuh (m): 0.32 mengendap, ±0.52 jongkok koboi / periksa kaki kuda */
+  crouchDepth = 0.32;
   /** Duduk: tinggi permukaan dudukan di atas tanah (0 = berdiri) & progres duduk halus 0..1. */
   seatH = 0;
+  /** condong badan ke depan saat duduk (rad): dudukan tanpa sandaran → dada maju, siku di paha */
+  seatLean = 0.3;
   sitS = 0;
   private seatHeld = 0.45;
   climbLean = new Spring(0);
@@ -3486,7 +3490,7 @@ export class Locomotion {
     // Jongkok mengendap: panggul turun halus hingga 0.32 m; lutut menekuk otomatis lewat IK kaki.
     this.crouchS = lerp(this.crouchS, this.crouchTarget, Math.min(1, 3.5 * dt));
     if (this.crouchS < 0.002 && this.crouchTarget === 0) this.crouchS = 0;
-    const crouchDrop = 0.32 * this.crouchS;
+    const crouchDrop = this.crouchDepth * this.crouchS;
     const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop;
 
     const { bob, hop } = this.bobAt();

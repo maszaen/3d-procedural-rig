@@ -44,8 +44,15 @@ export function ViewportAxisGizmo({
 
   useEffect(() => {
     let raf = 0;
+    // re-render HANYA saat arah kamera berubah (bukan tiap frame) — hemat kerja React selama playback
+    let last = '';
     const step = () => {
-      setTick((t) => (t + 1) % 1000000);
+      const q = getCamera()?.quaternion;
+      const key = q ? `${q.x.toFixed(3)},${q.y.toFixed(3)},${q.z.toFixed(3)},${q.w.toFixed(3)}` : '';
+      if (key !== last) {
+        last = key;
+        setTick((t) => (t + 1) % 1000000);
+      }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

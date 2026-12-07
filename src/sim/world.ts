@@ -2,12 +2,13 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
+import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
 import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
-import { buildTown, describeTownZone, ROADS, WATER_Z } from './town';
+import { buildTown, buildTownSteps, describeTownZone, ROADS, WATER_Z } from './town';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { FRONTIER_ROADS } from './frontier';
 import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline } from './desert';
@@ -361,10 +362,15 @@ export function buildTerrain(map: MapId): Terrain {
 }
 
 export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): World {
+  return runSteps(createWorldFromSpecSteps(scene, terrain, spec));
+}
+
+/** Versi bertahap `createWorldFromSpec` (loader berprogres). */
+export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): BuildSteps<World> {
   if (spec.base === 'empty') {
     return createCustomSpecWorld(scene, terrain, spec);
   }
-  const baseWorld = createWorld(scene, terrain, spec.base);
+  const baseWorld = yield* createWorldSteps(scene, terrain, spec.base);
   if (spec.elements && spec.elements.length > 0) {
     const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
     // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
@@ -453,6 +459,12 @@ function disposer(group: THREE.Group, lights: THREE.Object3D[]) {
 
 export function createWorld(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): World {
   return map === 'town' ? createTownWorld(scene) : createArenaWorld(scene, terrain);
+}
+
+/** Versi bertahap `createWorld`. */
+export function* createWorldSteps(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): BuildSteps<World> {
+  if (map === 'town') return yield* createTownWorldSteps(scene);
+  return createArenaWorld(scene, terrain);
 }
 
 /* ═════════════════════════ ARENA UJI (peta lama) ═════════════════════════ */
@@ -746,6 +758,12 @@ function hillGeometry(p: DomePrim) {
 }
 
 function createTownWorld(scene: THREE.Scene): World {
+  return runSteps(createTownWorldSteps(scene));
+}
+
+/** Versi bertahap `createTownWorld` (yield label tiap tahap besar) untuk loader berprogres. */
+export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
+  yield 'Tanah & jalan';
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
@@ -791,6 +809,7 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(m);
   });
 
+  yield 'Pasir gurun';
   // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; pantai turun ke bawah air danau
   const sandTex = makeSpeckleTexture('#cfa676', ['#b88c5e', '#ddb987', '#a97b52', '#e4c597'], 23);
   const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
@@ -832,6 +851,7 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(sand);
   }
 
+  yield 'Danau';
   // Danau beriak prosedural
   const waterTex = makeLakeWaterTexture(404);
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
@@ -846,6 +866,7 @@ function createTownWorld(scene: THREE.Scene): World {
   shore.position.set(0, 0.02, WATER_Z - 0.2);
   group.add(shore);
 
+  yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
   const swampTex = makeSpeckleTexture('#5f6a3c', ['#4d5632', '#73804a', '#6a5a3a', '#829156'], 57, 3400);
   const swampMat = new THREE.MeshStandardMaterial({ map: swampTex, roughness: 1, metalness: 0, vertexColors: true });
@@ -960,6 +981,7 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(m);
   });
 
+  yield 'Tekstur bangunan';
   // Bangunan, interior, boardwalk & dermaga dengan tekstur prosedural frontier 1:1
   const townTexPack = buildTownMaterialTextures(TOWN_COLORS);
   const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
@@ -974,7 +996,7 @@ function createTownWorld(scene: THREE.Scene): World {
   mats.water = waterMat;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
   const kit = new Kit(new Terrain(), true);
-  buildTown(kit);
+  yield* buildTownSteps(kit);
 
   // Bukit memakai material tanah yang sama
   for (const p of kit.terrain.prims) {
@@ -986,6 +1008,7 @@ function createTownWorld(scene: THREE.Scene): World {
     walkables.push(m);
   }
 
+  yield 'Permukaan Pinecrest';
   // Pinecrest: jalan berkelok & sungai lereng sebagai mesh pita menerus yang menempel ke mesh bukit yang dirender
   {
     // tinggi PERMUKAAN YANG DIRENDER (mesh bukit 22 cincin, linear antar-cincin) dihitung langsung — tanpa raycast (cepat)
@@ -1016,6 +1039,7 @@ function createTownWorld(scene: THREE.Scene): World {
   }
 
   const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];
+  yield 'Menggabungkan mesh & garis';
   for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
     if (!notClickable.includes(key)) walkables.push(mesh);
   }

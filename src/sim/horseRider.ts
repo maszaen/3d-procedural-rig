@@ -266,6 +266,11 @@ export class HorseMountController {
   aimForward = false;
   /** Nilai halus membidik (0..1). */
   aimS = 0;
+  /** Authored head angles in degrees, relative to the saddle. Negative pitch looks down. */
+  gazeYaw = 0;
+  gazePitch = 0;
+  private smoothGazeYaw = 0;
+  private smoothGazePitch = 0;
   private smoothLeanRad = 5 * DEG2RAD;
   private smoothRollRad = 0;
   private smoothTwistRad = 0;
@@ -1794,14 +1799,17 @@ export class HorseMountController {
     const patCycle = this.calmMountedTimer > 3.5 ? (this.calmMountedTimer - 3.5) % 8.0 : -1;
     const patEnv = patCycle >= 0 && patCycle < 2.0 ? bellC2(patCycle / 2.0) : 0;
 
-    const headPitchWorld = 0.06 + snapHeadNod + patEnv * 0.18 - info.reinPull * 0.14;
+    const gazeBlend = 1 - Math.exp(-7 * dt);
+    this.smoothGazeYaw = lerp(this.smoothGazeYaw, clamp(this.gazeYaw, -68, 68) * DEG2RAD, gazeBlend);
+    this.smoothGazePitch = lerp(this.smoothGazePitch, -clamp(this.gazePitch, -35, 25) * DEG2RAD, gazeBlend);
+    const headPitchWorld = 0.06 + snapHeadNod + patEnv * 0.18 - info.reinPull * 0.14 + this.smoothGazePitch * (1 - this.aimS);
     const buddyLookOffset =
       helpB > 0.01
         ? this.rearFeedback.buddyMountSide * helpB * 0.72
         : this.rearFeedback.rearDismounting
           ? this.rearFeedback.rearDismountSide * 0.45
           : 0;
-    const headYawWorld = wrapAngle(hYaw + (lookDiff * 0.60 * (1 - helpB) + turnLook - patEnv * 0.12 + buddyLookOffset) * (1 - this.aimS) - (this.aimForward ? 0.18 : 2.25) * this.aimS);
+    const headYawWorld = wrapAngle(hYaw + ((lookDiff * 0.60 + this.smoothGazeYaw) * (1 - helpB) + turnLook - patEnv * 0.12 + buddyLookOffset) * (1 - this.aimS) - (this.aimForward ? 0.18 : 2.25) * this.aimS);
     this.setBodyWorldQuat(headYawWorld, headPitchWorld, clamp(-horseLoco.turnRate * 0.06, -0.10, 0.10), out.headQ);
     rebuildDerivedJoints(out);
 

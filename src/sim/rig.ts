@@ -144,8 +144,34 @@ export class Rig {
     this.update(1 / 120);
   }
 
+  /**
+   * Crossfade antar POSE: blending bobot (gerak otomatis ↔ pose) sudah ada, tetapi pergantian pose A → B saat bobot
+   * sudah penuh membuat lengan/kepala MELOMPAT dalam satu frame. Bila spesifikasi berubah besar, siku+tangan
+   * (ruang lokal torso) & rotasi kepala diblend ease-in-out dari posisi frame sebelumnya.
+   */
+  private armXf = [0, 1].map(() => ({ pending: false, t: 1, dur: 0.35, fromH: new THREE.Vector3(), fromE: new THREE.Vector3(), lastH: new THREE.Vector3(), lastE: new THREE.Vector3(), has: false }));
+  private headXf = { pending: false, t: 1, dur: 0.45, from: new THREE.Quaternion(), last: new THREE.Quaternion(), has: false };
+  private static limbJump(a: LimbSpec | null, b: LimbSpec) {
+    if (!a) return false;
+    if (!!a.target !== !!b.target || (a.space ?? 'body') !== (b.space ?? 'body')) return true;
+    if (a.target && b.target) return Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) > 0.1;
+    return Math.abs((a.pitch ?? 0) - (b.pitch ?? 0)) > 15 || Math.abs((a.abduct ?? 0) - (b.abduct ?? 0)) > 15 || Math.abs((a.flex ?? 0) - (b.flex ?? 0)) > 20;
+  }
+  private static headJump(a: HeadSpec | null, b: HeadSpec) {
+    if (!a) return false;
+    if (!!a.lookAt !== !!b.lookAt) return true;
+    if (a.lookAt && b.lookAt) return Math.hypot(a.lookAt[0] - b.lookAt[0], a.lookAt[1] - b.lookAt[1], a.lookAt[2] - b.lookAt[2]) > 0.5;
+    return Math.abs((a.yaw ?? 0) - (b.yaw ?? 0)) > 15 || Math.abs((a.pitch ?? 0) - (b.pitch ?? 0)) > 12;
+  }
+
   setLimb(name: LimbName, spec: LimbSpec) {
     const o = this.ovr[name];
+    const ai = name === 'leftArm' ? 0 : name === 'rightArm' ? 1 : -1;
+    if (ai >= 0 && o.we > 0.05 && Rig.limbJump(o.spec as LimbSpec | null, spec)) {
+      const xf = this.armXf[ai];
+      xf.pending = true;
+      xf.dur = Math.max(0.3, (spec.blendTime ?? 0.25) * 1.4);
+    }
     o.spec = { ...spec };
     o.target = clamp(spec.weight ?? 1, 0, 1);
     o.blend = Math.max(0.01, spec.blendTime ?? 0.25);
@@ -157,6 +183,10 @@ export class Rig {
   }
   setHead(spec: HeadSpec) {
     const o = this.headOvr;
+    if (o.we > 0.05 && Rig.headJump(o.spec as HeadSpec | null, spec)) {
+      this.headXf.pending = true;
+      this.headXf.dur = Math.max(0.35, (spec.blendTime ?? 0.25) * 1.3);
+    }
     o.spec = { ...spec };
     o.target = clamp(spec.weight ?? 1, 0, 1);
     o.blend = Math.max(0.01, spec.blendTime ?? 0.25);
@@ -416,7 +446,8 @@ export class Rig {
     const chestIntentLead = clamp(L.intentLeadS.value * 0.14, -0.17, 0.17);
     const turnTwistLead = clamp(L.turnRateS.value * 0.026 + chestIntentLead, -0.2, 0.2) * fwdGate;
     let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.3, 0.3);
-    let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick;
+    // duduk: paha terangkat BUKAN tendangan (jangan tarik dada ke belakang); dudukan tanpa sandaran → condong ke depan
+    let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick * (1 - sitE) + L.seatLean * sitE;
     const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
     const tRoll = turnRoll + hipRoll - 1.5 * L.extSway;
 
@@ -606,6 +637,25 @@ export class Rig {
         }
         for (const p of yk) p.applyQuaternion(R).add(pelvis);
       }
+      // crossfade pose lengan (ruang lokal torso): dari posisi frame sebelumnya ke solusi baru, ease in-out
+      {
+        const xf = this.armXf[i];
+        if (xf.pending && xf.has) {
+          xf.fromH.copy(xf.lastH);
+          xf.fromE.copy(xf.lastE);
+          xf.t = 0;
+        }
+        xf.pending = false;
+        if (xf.t < xf.dur) {
+          xf.t += dt;
+          const k = smoothstep(0, 1, Math.min(1, xf.t / xf.dur));
+          handT = handT.clone().lerpVectors(xf.fromH, handT, k);
+          elbowT = elbowT.clone().lerpVectors(xf.fromE, elbowT, k);
+        }
+        xf.lastH.copy(handT);
+        xf.lastE.copy(elbowT);
+        xf.has = true;
+      }
       P.elbow[i].copy(elbowT).applyQuaternion(R).add(pelvis);
       P.hand[i].copy(handT).applyQuaternion(R).add(pelvis);
     }
@@ -622,6 +672,22 @@ export class Rig {
       this.te.set(-hOvrPitch, hOvrYaw, -hOvrRoll, 'YXZ');
       const qO = new THREE.Quaternion().setFromEuler(this.te);
       qHeadAuto.slerp(qO, ho.we);
+    }
+    // crossfade arah kepala antar pose / titik pandang
+    {
+      const xf = this.headXf;
+      if (xf.pending && xf.has) {
+        xf.from.copy(xf.last);
+        xf.t = 0;
+      }
+      xf.pending = false;
+      if (xf.t < xf.dur) {
+        xf.t += dt;
+        const k = smoothstep(0, 1, Math.min(1, xf.t / xf.dur));
+        qHeadAuto.copy(xf.from.clone().slerp(qHeadAuto, k));
+      }
+      xf.last.copy(qHeadAuto);
+      xf.has = true;
     }
     P.headQ.copy(qHeadAuto);
     P.neckTop.set(0, DIM.neck, 0).applyQuaternion(R).add(P.neckBase);

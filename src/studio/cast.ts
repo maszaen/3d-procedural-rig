@@ -73,6 +73,7 @@ export const POSES = [
   'hoof',
   'feed',
   'doze',
+  'squat',
 ] as const;
 export type Gesture = typeof POSES[number];
 export const GESTURES: Record<Gesture,string> = {
@@ -105,6 +106,7 @@ export const GESTURES: Record<Gesture,string> = {
   hoof:'Memeriksa kaki kuda (jongkok, pegang kaki depan)',
   feed:'Menyuapi kuda (tangan ke mulut kuda)',
   doze:'Tidur-tiduran (tangan bertaut di perut, kaki selonjor)',
+  squat:'Jongkok gaya koboi (lengan bertumpu di lutut)',
 };
 export const SOUNDS = {
   bell: 'Bel',

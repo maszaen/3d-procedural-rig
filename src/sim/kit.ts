@@ -77,6 +77,8 @@ export type MatKey =
   | 'cactus';
 
 const ONE = new THREE.Vector3(1, 1, 1);
+/** cache garis tepi lokal per bentuk (lihat `put`) */
+const EDGE_CACHE = new Map<string, Float32Array>();
 
 interface Frame {
   x: number;
@@ -465,13 +467,25 @@ export class Kit {
     this.q.setFromEuler(this.e);
     this.p.set(x, y, z);
     this.m.compose(this.p, this.q, ONE).premultiply(this.frameM);
-    g.applyMatrix4(this.m);
     if (edge > 0) {
-      const eg = new THREE.EdgesGeometry(g, edge);
-      const a = eg.attributes.position.array;
-      for (let i = 0; i < a.length; i++) this.edgePos.push(a[i]);
-      eg.dispose();
+      // Garis tepi dihitung SEKALI per bentuk lokal (box/silinder/kerucut berparameter sama) lalu ditransformasi —
+      // transformasi kaku tidak mengubah sudut antar-muka, jadi hasilnya identik dengan menghitung ulang tiap objek.
+      const prm = (g as unknown as { parameters?: object }).parameters;
+      const key = prm && (g.type === 'BoxGeometry' || g.type === 'CylinderGeometry' || g.type === 'ConeGeometry') ? `${g.type}|${edge}|${JSON.stringify(prm)}` : '';
+      let local = key ? EDGE_CACHE.get(key) : undefined;
+      if (!local) {
+        const eg = new THREE.EdgesGeometry(g, edge);
+        local = (eg.attributes.position.array as Float32Array).slice();
+        eg.dispose();
+        if (key) EDGE_CACHE.set(key, local);
+      }
+      const e = this.m.elements;
+      for (let i = 0; i < local.length; i += 3) {
+        const x0 = local[i], y0 = local[i + 1], z0 = local[i + 2];
+        this.edgePos.push(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
+      }
     }
+    g.applyMatrix4(this.m);
     const ng = g.index ? g.toNonIndexed() : g;
     if (ng !== g) g.dispose();
     for (const k of Object.keys(ng.attributes)) if (k !== 'position' && k !== 'normal') ng.deleteAttribute(k);
@@ -507,25 +521,63 @@ export class Kit {
     list.push(ng);
   }
 
-  /** Gabungkan semua geometri per material → satu mesh per material. */
+  /**
+   * Gabungkan geometri per material DAN per petak ruang (`TILE` m) → beberapa mesh per material.
+   * Satu mesh raksasa per material (berpusat di 0,0,0 & mencakup seluruh peta) membuat frustum culling tak berguna:
+   * seluruh kota tetap digambar (kamera utama, bayangan, PiP) walau hanya sepotong jalan yang terlihat.
+   * Dengan petak, three.js otomatis melewati petak di luar layar / di luar kotak bayangan.
+   */
   finish(group: THREE.Group, mats: Record<MatKey, THREE.Material>, edgeMat: THREE.LineBasicMaterial, noShadow: MatKey[] = []) {
+    const TILE = 90; // cukup besar agar jumlah objek (beban CPU per frame) tetap rendah, cukup kecil agar culling efektif
+    const tileOf = (x: number, z: number) => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     const meshes: MatMesh[] = [];
+    const box = new THREE.Box3();
+    const c = new THREE.Vector3();
     for (const [k, list] of this.geos) {
-      const merged = mergeGeometries(list, false);
-      for (const g of list) g.dispose();
-      if (!merged) continue;
-      merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, mats[k]);
-      mesh.castShadow = !noShadow.includes(k);
-      mesh.receiveShadow = true;
-      group.add(mesh);
-      meshes.push({ key: k, mesh });
+      const tiles = new Map<string, THREE.BufferGeometry[]>();
+      for (const g of list) {
+        g.computeBoundingBox();
+        box.copy(g.boundingBox!).getCenter(c);
+        // geometri datar (jalan, trotoar, lantai, decal) tidak perlu menggambar bayangan → petak terpisah tanpa castShadow
+        // (hanya yang menempel di tanah: atap/kanopi tipis yang tinggi tetap menggambar bayangan)
+        const flat = box.max.y - box.min.y < 0.25 && box.max.y < 0.6;
+        const key = tileOf(c.x, c.z) + (flat ? '|flat' : '');
+        let arr = tiles.get(key);
+        if (!arr) tiles.set(key, (arr = []));
+        arr.push(g);
+      }
+      for (const [tkey, part] of tiles) {
+        const merged = mergeGeometries(part, false);
+        for (const g of part) g.dispose();
+        if (!merged) continue;
+        merged.computeBoundingSphere();
+        const mesh = new THREE.Mesh(merged, mats[k]);
+        mesh.castShadow = !noShadow.includes(k) && !tkey.endsWith('|flat');
+        mesh.receiveShadow = true;
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+        meshes.push({ key: k, mesh });
+      }
     }
     this.geos.clear();
     if (this.edgePos.length) {
-      const eg = new THREE.BufferGeometry();
-      eg.setAttribute('position', new THREE.Float32BufferAttribute(this.edgePos, 3));
-      group.add(new THREE.LineSegments(eg, edgeMat));
+      // garis tepi juga dipetakan per petak (titik tengah segmen)
+      const ep = this.edgePos;
+      const parts = new Map<string, number[]>();
+      for (let i = 0; i + 5 < ep.length; i += 6) {
+        const key = tileOf((ep[i] + ep[i + 3]) * 0.5, (ep[i + 2] + ep[i + 5]) * 0.5);
+        let arr = parts.get(key);
+        if (!arr) parts.set(key, (arr = []));
+        arr.push(ep[i], ep[i + 1], ep[i + 2], ep[i + 3], ep[i + 4], ep[i + 5]);
+      }
+      for (const arr of parts.values()) {
+        const eg = new THREE.BufferGeometry();
+        eg.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+        eg.computeBoundingSphere();
+        const ls = new THREE.LineSegments(eg, edgeMat);
+        ls.matrixAutoUpdate = false;
+        group.add(ls);
+      }
       this.edgePos = [];
     }
     for (const x of this.extras) group.add(x);

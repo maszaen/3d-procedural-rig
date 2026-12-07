@@ -171,6 +171,8 @@ export interface CamTransformKey {
   followOffset: V3;
   /** Bila true, `followOffset` ikut berputar mengikuti arah hadap aktor. */
   followLocal: boolean;
+  /** Time offset follow (detik): kamera mengikuti posisi aktor `followLag` detik sebelumnya (operator bereaksi telat), bidikan 35% dari itu. */
+  followLag?: number;
   actorId: string | null;
   actorBone: ActorTargetBone;
   /** Offset rotasi horizontal bidikan kamera (derajat, `0°` = objek tepat di tengah horizontal; `+` geser kamera kiri -> objek ke kanan frame). */
@@ -229,6 +231,7 @@ export interface RigmoCamera {
   target: V3;
   followOffset: V3;
   followLocal: boolean;
+  followLag?: number;
   actorId: string | null;
   actorBone: ActorTargetBone;
   /** Offset rotasi bidikan (derajat) saat `followActor`/`lookActor` agar objek bisa ditaruh di luar tengah frame (`0, 0` = center). */
@@ -261,9 +264,18 @@ export interface RigmoCamera {
 
 export interface CamCut {
   id: string;
+  /** frame mulai shot */
   frame: number;
+  /** frame selesai (eksklusif); kosong = sampai shot berikutnya / akhir scene. Di luar shot = tanpa kamera. */
+  end?: number;
   cameraId: string;
   label: string;
+}
+
+/** Frame selesai efektif shot ke-i (eksklusif): `end` bila diisi, dibatasi awal shot berikutnya & durasi scene. */
+export function cutEndFrame(cuts: CamCut[], i: number, duration: number) {
+  const next = cuts[i + 1]?.frame ?? duration;
+  return Math.max(cuts[i].frame + 1, Math.min(cuts[i].end ?? next, next));
 }
 
 export interface WorkCameraState {
@@ -296,6 +308,8 @@ export interface RigmoCinematography {
   userEdited?: boolean;
   /** ISO waktu simpan override user (untuk memilih versi terbaru lokal vs file proyek). */
   savedAt?: string;
+  /** Tanda tangan kamera KODE saat override user dibuat: bila kode berubah sesudahnya, versi kode yang dipakai. */
+  codeSig?: string;
   /** Slow-mo / speed ramp (milik user; dari kode bila belum diedit). Menggantikan `aiStage.timeWarp`. */
   timeWarps?: TimeWarp[];
   aspect: AspectKey;
@@ -1017,14 +1031,10 @@ export function parseRigmoJson(raw: string): RigmoFile {
       Math.max(0, Math.min(p.duration - 1, Math.round(p.workArea[0]))),
       Math.max(1, Math.min(p.duration, Math.round(p.workArea[1]))),
     ];
-    if (!p.cinematography.cameras?.length) {
-      const def = createDefaultCamera('cam_1', 'Cam 01 · Main', CAM_PALETTE[0]);
-      p.cinematography.cameras = [def];
-      p.cinematography.cuts = [{ id: rigmoId('cut'), frame: 0, cameraId: def.id, label: 'Main Shot' }];
-    }
-    if (!p.cinematography.cuts?.length) {
-      p.cinematography.cuts = [{ id: rigmoId('cut'), frame: 0, cameraId: p.cinematography.cameras[0].id, label: 'Main Shot' }];
-    }
+    // Project boleh TANPA kamera & shot (user menyutradarai sendiri dari nol) — jangan sisipkan kamera otomatis.
+    // Shot juga hanya ada bila dibuat user (tanpa "Main Shot" otomatis sepanjang durasi).
+    if (!p.cinematography.cameras?.length) p.cinematography.cameras = [];
+    if (!p.cinematography.cuts?.length) p.cinematography.cuts = [];
     p.cinematography.cuts.sort((a, b) => a.frame - b.frame);
     for (const c of p.cinematography.cameras) {
       c.transformKeys = (c.transformKeys ?? []).sort((a, b) => a.frame - b.frame);

@@ -7,6 +7,7 @@
  */
 import { useState } from 'react';
 import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, type EaseGroup } from './EasePicker';
+import { cutEndFrame } from '../rigmoFormat';
 import { FPS } from '../scene';
 import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
 import type { Projection } from '../../sim/cameraRig';
@@ -435,7 +436,6 @@ export function RightInspector({
           {/* ────────── TAB: OBJECT TRANSFORM (MURNI TRANSFORM — TANPA TOMBOL DUPLIKAT) ────────── */}
           {activeTab === 'rig' && (
             <div>
-              <MotionEasePanel session={session} cam={cam} onInvalidate={() => stage.camManager.invalidatePaths()} />
               <BlenderSection
                 title="Transform"
                 rightSlot={
@@ -452,6 +452,8 @@ export function RightInspector({
                   {evalPose.aimMode === 'followActor' ? (
                     <div>
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="X"
                         axis="x"
                         join="top"
@@ -459,7 +461,7 @@ export function RightInspector({
                         value={evalPose.followOffset[0]}
                         min={-40}
                         max={40}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -469,6 +471,8 @@ export function RightInspector({
                         }
                       />
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="Y"
                         axis="y"
                         join="mid"
@@ -476,7 +480,7 @@ export function RightInspector({
                         value={evalPose.followOffset[1]}
                         min={-5}
                         max={35}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -486,6 +490,8 @@ export function RightInspector({
                         }
                       />
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="Z"
                         axis="z"
                         join="bot"
@@ -493,7 +499,7 @@ export function RightInspector({
                         value={evalPose.followOffset[2]}
                         min={-40}
                         max={40}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -506,6 +512,8 @@ export function RightInspector({
                   ) : (
                     <div>
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="X"
                         axis="x"
                         join="top"
@@ -513,7 +521,7 @@ export function RightInspector({
                         value={evalPose.rawEye[0]}
                         min={-200}
                         max={200}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -523,6 +531,8 @@ export function RightInspector({
                         }
                       />
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="Y"
                         axis="y"
                         join="mid"
@@ -530,7 +540,7 @@ export function RightInspector({
                         value={evalPose.rawEye[1]}
                         min={0.15}
                         max={80}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -540,6 +550,8 @@ export function RightInspector({
                         }
                       />
                       <BlenderScrub
+                        unbounded
+                        perPx={0.01}
                         label="Z"
                         axis="z"
                         join="bot"
@@ -547,7 +559,7 @@ export function RightInspector({
                         value={evalPose.rawEye[2]}
                         min={-220}
                         max={200}
-                        step={0.05}
+                        step={0.01}
                         unit=" m"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) =>
@@ -564,6 +576,8 @@ export function RightInspector({
                   <div>
                     {(['X (tilt)', 'Y (pan)', 'Z (roll)'] as const).map((lab, i) => (
                       <BlenderScrub
+                        unbounded={i !== 0}
+                        perPx={0.25}
                         key={lab}
                         label={lab}
                         axis={(['x', 'y', 'z'] as const)[i]}
@@ -596,6 +610,8 @@ export function RightInspector({
                 <BlenderPropRow label={evalPose.aimMode === 'point' ? 'Aim Target' : 'Aim Offset'} alignTop>
                   <div>
                     <BlenderScrub
+                      unbounded
+                      perPx={0.01}
                       label="X"
                       axis="x"
                       join="top"
@@ -603,7 +619,7 @@ export function RightInspector({
                       value={evalPose.aimMode === 'point' ? evalPose.rawTarget[0] : evalPose.targetOffset[0]}
                       min={evalPose.aimMode === 'point' ? -200 : -6}
                       max={evalPose.aimMode === 'point' ? 200 : 6}
-                      step={0.05}
+                      step={0.01}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
@@ -612,6 +628,8 @@ export function RightInspector({
                       }}
                     />
                     <BlenderScrub
+                      unbounded
+                      perPx={0.01}
                       label="Y"
                       axis="y"
                       join="mid"
@@ -619,7 +637,7 @@ export function RightInspector({
                       value={evalPose.aimMode === 'point' ? evalPose.rawTarget[1] : evalPose.targetOffset[1]}
                       min={evalPose.aimMode === 'point' ? -5 : -3}
                       max={evalPose.aimMode === 'point' ? 60 : 4}
-                      step={0.05}
+                      step={0.01}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
@@ -628,6 +646,8 @@ export function RightInspector({
                       }}
                     />
                     <BlenderScrub
+                      unbounded
+                      perPx={0.01}
                       label="Z"
                       axis="z"
                       join="bot"
@@ -635,7 +655,7 @@ export function RightInspector({
                       value={evalPose.aimMode === 'point' ? evalPose.rawTarget[2] : evalPose.targetOffset[2]}
                       min={evalPose.aimMode === 'point' ? -220 : -6}
                       max={evalPose.aimMode === 'point' ? 200 : 6}
-                      step={0.05}
+                      step={0.01}
                       unit=" m"
                       onDragStart={() => session.pushUndoSnapshot()}
                       onChange={(v) => {
@@ -647,6 +667,8 @@ export function RightInspector({
                 </BlenderPropRow>
                 )}
               </BlenderSection>
+              <ShotPanel session={session} stage={stage} cam={cam} />
+              <MotionEasePanel session={session} cam={cam} onInvalidate={() => stage.camManager.invalidatePaths()} />
             </div>
           )}
 
@@ -1510,6 +1532,112 @@ function MotionEasePanel({ session, cam, onInvalidate }: { session: RigmoSession
           <div className="text-[10px] text-[#7E7E7E]">Lalu ke key akhir, geser posisi/rotasi kamera — easing muncul di sini.</div>
         </div>
       )}
+    </BlenderSection>
+  );
+}
+
+/** Shot milik kamera terpilih: mulai / selesai / durasi (detik) bisa diketik; tambah, lompat, hapus. */
+function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: RigmoStage; cam: RigmoCamera }) {
+  const dur = session.project.duration;
+  const isReal = session.cameras.some((c) => c.id === cam.id);
+  const rows = session.cuts.map((c, i) => ({ c, i })).filter((r) => r.c.cameraId === cam.id);
+  const sec = (f: number) => (f / FPS).toFixed(2);
+  const num = (label: string, value: number, onCommit: (v: number) => void, key: string) => (
+    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-[9.5px] text-[#8E8E8E]">{label}</span>
+      <input
+        key={key}
+        defaultValue={sec(value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        }}
+        onBlur={(e) => {
+          const v = parseFloat(e.target.value);
+          if (Number.isFinite(v)) onCommit(Math.round(v * FPS));
+        }}
+        className="w-full rounded-[3px] border border-[#3A3A3A] bg-[#1E1E1E] px-1 py-[2px] font-mono text-[11px] text-white"
+      />
+    </label>
+  );
+  return (
+    <BlenderSection title="Shot (kapan kamera ini dipakai)">
+      <div className="space-y-2 px-1 pb-1 text-[10.5px] text-[#CFCFCF]">
+        {!isReal ? (
+          <div className="space-y-1.5">
+            <div className="text-[#A8A8A8]">Belum ada kamera. Atur pandangan di viewport, lalu:</div>
+            <button
+              type="button"
+              onClick={() => stage.addShotFromView(3)}
+              className="w-full rounded-[3px] bg-[#2F5A3A] px-2 py-1 font-semibold text-white hover:bg-[#3D7A4D]"
+            >
+              ＋ Kamera &amp; Shot dari pandangan (mulai di playhead, 3 dtk)
+            </button>
+          </div>
+        ) : (
+          <>
+            {rows.length === 0 && <div className="text-[#A8A8A8]">Kamera ini belum dipakai di shot mana pun.</div>}
+            {rows.map(({ c, i }) => {
+              const end = cutEndFrame(session.cuts, i, dur);
+              const k = `${c.id}_${c.frame}_${end}`;
+              return (
+                <div key={c.id} className="space-y-1 rounded-[3px] border border-[#333] bg-[#232323] p-1.5">
+                  <div className="flex items-center gap-1">
+                    <span className="rounded-[2px] bg-black/40 px-1 font-mono text-[10px]">#{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-[#E6E6E6]">{c.label}</span>
+                    <button type="button" title="Lompat ke awal shot" onClick={() => session.seek(c.frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3]">
+                      ▶
+                    </button>
+                    <button type="button" title="Hapus shot" onClick={() => session.deleteCut(c.id)} className="rounded-[3px] bg-[#333] px-1.5 text-[#F09898] hover:bg-[#7A2E2E]">
+                      ✕
+                    </button>
+                  </div>
+                  <div className="flex gap-1">
+                    {num('Mulai (s)', c.frame, (f) => session.moveCut(c.id, f, true), 'a' + k)}
+                    {num('Selesai (s)', end, (f) => session.setCutEnd(c.id, f, true), 'b' + k)}
+                    {num('Durasi (s)', end - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), true), 'c' + k)}
+                  </div>
+                  <select
+                    value={c.cameraId}
+                    onChange={(e) => session.updateCut(c.id, { cameraId: e.target.value })}
+                    className="w-full rounded-[3px] border border-[#3A3A3A] bg-[#1E1E1E] px-1 text-[10.5px] text-white"
+                  >
+                    {session.cameras.map((cc) => (
+                      <option key={cc.id} value={cc.id}>
+                        Kamera: {cc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })}
+            <div className="flex gap-1">
+              <button
+                type="button"
+                title="Shot baru dengan kamera INI, mulai di playhead, 3 detik (dipotong shot berikutnya)"
+                onClick={() => {
+                  const f = session.frame;
+                  const nextStart = session.cuts.find((x) => x.frame > f)?.frame ?? dur;
+                  session.bindCutAtFrame(f, cam.id, undefined, Math.min(f + 3 * FPS, nextStart));
+                }}
+                className="flex-1 rounded-[3px] bg-[#2F5A3A] px-2 py-1 font-semibold text-white hover:bg-[#3D7A4D]"
+              >
+                ＋ Shot kamera ini di playhead
+              </button>
+              <button
+                type="button"
+                title="Kamera BARU dari pandangan viewport + shot di playhead"
+                onClick={() => stage.addShotFromView(3)}
+                className="rounded-[3px] bg-[#333] px-2 py-1 hover:bg-[#4772B3]"
+              >
+                ＋ Dari pandangan
+              </button>
+            </div>
+            <div className="text-[9.5px] leading-snug text-[#7E7E7E]">
+              Di timeline: tepi kiri blok shot = mulai, tepi kanan = selesai. Di luar shot = tanpa kamera.
+            </div>
+          </>
+        )}
+      </div>
     </BlenderSection>
   );
 }

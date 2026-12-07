@@ -53,7 +53,12 @@ export function BlenderScrub({
   onToggleKey,
   onDragStart,
   onChange,
+  unbounded = false,
+  perPx,
 }: {
+  /** Slider tanpa batas ala Blender: tanpa min/max, kepekaan tetap `perPx` per piksel (Shift ×0.1, Ctrl ×10), kursor dikunci saat drag. */
+  unbounded?: boolean;
+  perPx?: number;
   label: string;
   value: number;
   min: number;
@@ -72,7 +77,7 @@ export function BlenderScrub({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const dragState = useRef<{ startX: number; startVal: number; moved: boolean } | null>(null);
+  const dragState = useRef<{ startX: number; startVal: number; moved: boolean; acc: number; locked: boolean } | null>(null);
 
   useEffect(() => {
     if (editing) inputRef.current?.select();
@@ -80,7 +85,7 @@ export function BlenderScrub({
 
   const clampSnap = (v: number, fine: boolean) => {
     const effStep = fine ? step * 0.1 : step;
-    const clamped = Math.min(max, Math.max(min, v));
+    const clamped = unbounded ? v : Math.min(max, Math.max(min, v));
     const snapped = Math.round(clamped / effStep) * effStep;
     return +snapped.toFixed(Math.max(digits + (fine ? 1 : 0), 3));
   };
@@ -90,11 +95,11 @@ export function BlenderScrub({
     const num = Number.parseFloat(draft);
     if (Number.isFinite(num)) {
       onDragStart?.();
-      onChange(Math.min(max, Math.max(min, num)));
+      onChange(unbounded ? num : Math.min(max, Math.max(min, num)));
     }
   };
 
-  const pct = Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100));
+  const pct = unbounded ? 0 : Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100));
 
   const radiusCls =
     join === 'top'
@@ -118,25 +123,42 @@ export function BlenderScrub({
         onPointerDown={(e) => {
           if (editing || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          dragState.current = { startX: e.clientX, startVal: value, moved: false };
+          dragState.current = { startX: e.clientX, startVal: value, moved: false, acc: 0, locked: false };
         }}
         onPointerMove={(e) => {
           const st = dragState.current;
           if (!st) return;
-          const dx = e.clientX - st.startX;
+          // akumulasi gerak relatif → drag tak terbatas (kursor dikunci, tidak mentok tepi layar);
+          // bila kunci kursor ditolak browser, pakai posisi kursor biasa
+          const lockedNow = st.locked && document.pointerLockElement === e.currentTarget;
+          if (lockedNow) st.acc += e.movementX;
+          else st.acc = e.clientX - st.startX;
+          const dx = st.acc;
           if (!st.moved && Math.abs(dx) > 3) {
             st.moved = true;
             onDragStart?.();
+            if (unbounded) {
+              st.acc = dx;
+              st.locked = true;
+              try {
+                const req = (e.currentTarget as HTMLElement).requestPointerLock?.() as unknown as Promise<void> | undefined;
+                req?.catch?.(() => undefined); // ditolak (mis. di dalam iframe) → tetap jalan pakai posisi kursor
+              } catch {
+                /* abaikan */
+              }
+            }
           }
           if (st.moved) {
-            const span = max - min;
-            const sens = (span / 220) * (e.shiftKey ? 0.1 : 1);
+            const sens = unbounded
+              ? (perPx ?? 0.01) * (e.shiftKey ? 0.1 : e.ctrlKey ? 10 : 1)
+              : ((max - min) / 220) * (e.shiftKey ? 0.1 : 1);
             onChange(clampSnap(st.startVal + dx * sens, e.shiftKey));
           }
         }}
         onPointerUp={(e) => {
           const st = dragState.current;
           dragState.current = null;
+          if (st?.locked && document.pointerLockElement) document.exitPointerLock();
           if (e.currentTarget.hasPointerCapture(e.pointerId)) {
             e.currentTarget.releasePointerCapture(e.pointerId);
           }

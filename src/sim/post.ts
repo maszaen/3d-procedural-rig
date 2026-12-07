@@ -8,7 +8,6 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
@@ -136,21 +135,71 @@ export class MotionBlurPass extends Pass {
   }
 }
 
+/**
+ * DOF yang membaca DEPTH TEXTURE dari render utama (bukan BokehPass three.js yang merender ulang seluruh scene
+ * + peta bayangan dengan material kedalaman setiap frame — itu menggandakan draw call mode film).
+ */
+export class DofPass extends Pass {
+  camera: THREE.Camera;
+  readonly materialBokeh: THREE.ShaderMaterial;
+  readonly uniforms: Record<string, THREE.IUniform>;
+  private quad: FullScreenQuad;
+  constructor(camera: THREE.Camera) {
+    super();
+    this.camera = camera;
+    this.uniforms = {
+      tColor: { value: null },
+      tDepth: { value: null },
+      focus: { value: 15 },
+      aspect: { value: 1 },
+      aperture: { value: 0 },
+      maxblur: { value: 0.02 },
+      nearClip: { value: 0.1 },
+      farClip: { value: 1000 },
+      physical: { value: 0 },
+    };
+    this.materialBokeh = new THREE.ShaderMaterial({
+      defines: { DEPTH_PACKING: 0, PERSPECTIVE_CAMERA: 1 },
+      uniforms: this.uniforms,
+      vertexShader: VS,
+      fragmentShader: bokehShader(),
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.quad = new FullScreenQuad(this.materialBokeh);
+  }
+  setSize(w: number, h: number) {
+    this.uniforms.aspect.value = w / Math.max(1, h);
+  }
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    const cam = this.camera as THREE.PerspectiveCamera;
+    const persp = cam.isPerspectiveCamera ? 1 : 0;
+    if (this.materialBokeh.defines.PERSPECTIVE_CAMERA !== persp) {
+      this.materialBokeh.defines.PERSPECTIVE_CAMERA = persp;
+      this.materialBokeh.needsUpdate = true;
+    }
+    this.uniforms.tColor.value = readBuffer.texture;
+    this.uniforms.tDepth.value = readBuffer.depthTexture;
+    this.uniforms.nearClip.value = cam.near;
+    this.uniforms.farClip.value = cam.far;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.quad.render(renderer);
+  }
+}
+
 export class PostFX {
   composer: EffectComposer;
   renderPass: RenderPass;
-  bokeh: BokehPass;
+  bokeh: DofPass;
   motion = new MotionBlurPass();
   output = new OutputPass();
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, w: number, h: number) {
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+    // depth texture ikut di-resolve dari MSAA → dipakai DOF tanpa render ulang scene
+    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     this.composer = new EffectComposer(renderer, rt);
     this.renderPass = new RenderPass(scene, camera);
-    this.bokeh = new BokehPass(scene, camera, { focus: 15, aperture: 0, maxblur: 0.02 });
-    this.bokeh.materialBokeh.fragmentShader = bokehShader();
-    this.bokeh.materialBokeh.uniforms.physical = { value: 0 };
-    this.bokeh.materialBokeh.needsUpdate = true;
+    this.bokeh = new DofPass(camera);
     this.bokeh.enabled = false;
     this.motion.enabled = false;
     this.composer.addPass(this.renderPass);
@@ -173,7 +222,7 @@ export class PostFX {
    * dikonversi ke satuan UV lebar layar (`aspect` = lebar/tinggi).
    */
   setDof(focus: number, amount: number, phys?: { fstop: number; focalMm: number; aspect: number }) {
-    const u = this.bokeh.uniforms as Record<string, { value: number }>;
+    const u = this.bokeh.uniforms as unknown as Record<string, { value: number }>;
     u.focus.value = focus;
     if (phys && phys.fstop > 0) {
       const f = Math.max(0.008, phys.focalMm / 1000);

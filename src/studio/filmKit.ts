@@ -80,6 +80,8 @@ export interface TKFollow extends TKBase {
   mode: 'follow';
   actor: string;
   offset: V3;
+  /** time offset (detik): posisi kamera tertinggal dari aktor seperti operator sungguhan */
+  lag?: number;
   bone?: ActorTargetBone;
   aim?: V3;
   yaw?: number;
@@ -115,6 +117,8 @@ export interface ShotSpec {
 interface PendingShot {
   start: number;
   spec: ShotSpec;
+  /** shot di dalam jeda sisipan (`gapShot`): indeks jeda; `start` & waktu key = detik relatif awal jeda */
+  gap?: number;
 }
 
 /* ───────── builder ───────── */
@@ -127,8 +131,65 @@ export class SceneBuilder {
   private shots: PendingShot[] = [];
   /** Pemetaan waktu (detik skrip → detik scene), mis. menyisipkan jeda tanpa menulis ulang semua angka. */
   warp: (t: number) => number = (t) => t;
+  /** konverter waktu khusus (dipakai saat membangun kamera shot di dalam jeda sisipan) */
+  private fo: ((t: number) => number) | null = null;
   private f(t: number): number {
-    return fr(this.warp(t));
+    return this.fo ? this.fo(t) : fr(this.warp(t));
+  }
+  /** Jeda sisipan: detik skrip `at`, lama `dur` detik (dalam urutan dipanggil). */
+  private gaps: Array<{ at: number; dur: number }> = [];
+  private rebuildWarp() {
+    const wins = [...this.slowWindows];
+    const gaps = [...this.gaps];
+    this.warp = (t) => {
+      let o = t;
+      for (const [a, b, r] of wins) if (t > a) o += (Math.min(t, b) - a) * (1 / r - 1);
+      for (const g of gaps) if (t >= g.at && t > 0) o += g.dur;
+      return o;
+    };
+  }
+  /** Frame awal jeda ke-i di timeline akhir. */
+  private gapStartF(i: number): number {
+    const g = this.gaps[i];
+    let o = g.at;
+    for (const [a, b, r] of this.slowWindows) if (g.at > a) o += (Math.min(g.at, b) - a) * (1 / r - 1);
+    this.gaps.forEach((h, j) => {
+      if (h.at < g.at || (h.at === g.at && j < i)) o += h.dur;
+    });
+    return fr(o);
+  }
+  /**
+   * SISIPKAN WAKTU tanpa mengubah angka lain: semua kejadian pada detik skrip ≥ `at` (kecuali keadaan awal t=0)
+   * mundur `dur` detik — termasuk key yang SUDAH ditulis sebelum panggilan ini. Selama jeda, adegan diam di keadaannya
+   * (aktor idle); isi jeda dengan `gapShot`. `at = 0` → memperpanjang intro, `at = durasi` → menambah di akhir.
+   * Sisipkan di antara aksi (bukan di tengah jalan/ucapan) agar gerak tidak melar.
+   */
+  insert(at: number, dur: number) {
+    const outF = this.f(at);
+    const df = fr(dur);
+    const moved = (frame: number) => frame >= outF && frame > 0;
+    for (const k of this.keys) if (moved(k.frame)) k.frame += df;
+    for (const x of this.fxList) {
+      if (moved(x.f0)) x.f0 += df;
+      if (moved(x.f1)) x.f1 += df;
+    }
+    for (const a of [...this.musicTracks, ...this.ambienceTracks]) {
+      if (moved(a.f0)) a.f0 += df;
+      if (moved(a.f1)) a.f1 += df;
+    }
+    this.gaps.push({ at, dur });
+    this.rebuildWarp();
+    return this.gaps.length - 1;
+  }
+  /** Shot di dalam jeda sisipan pada detik skrip `at` (indeks jeda terakhir di titik itu); waktu key = detik sejak awal jeda. */
+  gapShot(at: number, offset: number, spec: ShotSpec) {
+    let gi = -1;
+    this.gaps.forEach((g, i) => {
+      if (g.at === at) gi = i;
+    });
+    if (gi < 0) throw new Error(`gapShot: tidak ada insert() pada detik ${at}`);
+    this.shots.push({ start: offset, spec, gap: gi });
+    return this;
   }
   private slowWindows: Array<[number, number, number]> = [];
   private fxList: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string } | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }> = [];
@@ -136,12 +197,7 @@ export class SceneBuilder {
   /** Slow-motion sungguhan: detik skrip [t0, t1] diputar dengan laju `rate` (simulasi ikut melambat). Panggil sebelum key lain. */
   slowmo(t0: number, t1: number, rate: number) {
     this.slowWindows.push([t0, t1, rate]);
-    const wins = [...this.slowWindows];
-    this.warp = (t) => {
-      let o = t;
-      for (const [a, b, r] of wins) if (t > a) o += (Math.min(t, b) - a) * (1 / r - 1);
-      return o;
-    };
+    this.rebuildWarp();
     return this;
   }
 
@@ -294,16 +350,21 @@ export class SceneBuilder {
     return this;
   }
 
-  build(durationSec: number, opts: { aspect?: AspectKey; mood?: Mood; summary?: string } = {}): RigmoProject {
+  build(durationSec: number, opts: { aspect?: AspectKey; mood?: Mood; summary?: string; workEye?: V3; workTarget?: V3 } = {}): RigmoProject {
     const duration = this.f(durationSec);
-    const shots = [...this.shots].sort((a, b) => a.start - b.start);
+    const conv = (s: PendingShot) => (s.gap === undefined ? null : ((base: number) => (t: number) => base + fr(t))(this.gapStartF(s.gap)));
+    const shots = this.shots
+      .map((s, n) => ({ s, n, f0: s.gap === undefined ? this.f(s.start) : conv(s)!(s.start) }))
+      .sort((a, b) => a.f0 - b.f0 || a.n - b.n);
     const cameras: RigmoCamera[] = [];
     const cuts: CamCut[] = [];
-    shots.forEach((s, i) => {
-      const end = i + 1 < shots.length ? shots[i + 1].start : durationSec;
-      const cam = this.makeCamera(`${this.id}_cam${String(i + 1).padStart(2, '0')}`, s, end, i);
+    shots.forEach(({ s, f0 }, i) => {
+      const endF = i + 1 < shots.length ? shots[i + 1].f0 : duration;
+      this.fo = conv(s);
+      const cam = this.makeCamera(`${this.id}_cam${String(i + 1).padStart(2, '0')}`, s, endF, i);
+      this.fo = null;
       cameras.push(cam);
-      cuts.push({ id: `${this.id}_cut${i + 1}`, frame: this.f(s.start), cameraId: cam.id, label: s.spec.label });
+      cuts.push({ id: `${this.id}_cut${i + 1}`, frame: f0, cameraId: cam.id, label: s.spec.label });
     });
     const first = cameras[0];
     return {
@@ -326,7 +387,7 @@ export class SceneBuilder {
         aspect: opts.aspect ?? '2.39:1',
         passepartout: 0.86,
         guides: 'thirds',
-        workCamera: { eye: first ? [...first.eye] as V3 : [0, 3, 8], yaw: 0, pitch: 0.25, dist: 6, target: first ? [...first.target] as V3 : [0, 1, 0] },
+        workCamera: { eye: opts.workEye ?? (first ? [...first.eye] as V3 : [0, 3, 8]), yaw: 0, pitch: 0.25, dist: 6, target: opts.workTarget ?? (first ? [...first.target] as V3 : [0, 1, 0]) },
         cameras,
         cuts,
         // slow-mo dari skrip → region yang bisa diedit user (frame film; tanpa ramp)
@@ -348,7 +409,7 @@ export class SceneBuilder {
     };
   }
 
-  private makeCamera(id: string, s: PendingShot, endSec: number, idx: number): RigmoCamera {
+  private makeCamera(id: string, s: PendingShot, endF: number, idx: number): RigmoCamera {
     const sp = s.spec;
     const k0 = sp.keys[0];
     const eye0: V3 = k0.mode === 'follow' ? [0, 0, 0] : k0.eye;
@@ -380,7 +441,7 @@ export class SceneBuilder {
     if (sp.focalTo !== undefined) {
       cam.lensKeys = [
         { id: `${id}_l0`, frame: this.f(s.start), focal: sp.focal, roll: cam.roll, projection: 'perspective', curve: makeCurve('sineInOut') },
-        { id: `${id}_l1`, frame: this.f(endSec), focal: sp.focalTo, roll: cam.roll, projection: 'perspective', curve: makeCurve('sineInOut') },
+        { id: `${id}_l1`, frame: endF, focal: sp.focalTo, roll: cam.roll, projection: 'perspective', curve: makeCurve('sineInOut') },
       ];
     }
     if (sp.focalKeys?.length) {
@@ -454,6 +515,7 @@ export class SceneBuilder {
       aimMode: 'followActor',
       target: k.aim ?? [0, 0, 0],
       followOffset: k.offset,
+      ...(k.lag ? { followLag: k.lag } : {}),
       actorId: k.actor,
       actorBone: k.bone ?? 'chest',
       aimYawOffset: k.yaw ?? 0,

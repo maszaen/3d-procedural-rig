@@ -11,7 +11,7 @@
  *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ASPECTS, Engine, type CameraPresetId } from './sim/engine';
+import { ASPECTS, Engine, pipSize, type CameraPresetId } from './sim/engine';
 import { BUILTIN_PACKS, serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
@@ -92,6 +92,49 @@ function loadAppUi(): PersistedAppUi {
   }
 }
 
+/** Loader viewport: tampil selama peta dibangun bertahap (label tahap + bar), membaca `engine.mapLoad` sendiri. */
+function MapLoadOverlay({ engine }: { engine: Engine | null }) {
+  const [st, setSt] = useState({ active: true, label: 'Menyiapkan', progress: 0 });
+  useEffect(() => {
+    if (!engine) return;
+    const id = window.setInterval(() => {
+      const m = engine.mapLoad;
+      setSt((p) => (p.active === m.active && p.label === m.label && p.progress === m.progress ? p : { ...m }));
+      if (!m.active) window.clearInterval(id);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [engine]);
+  if (!engine || !st.active) return null;
+  const pct = Math.round(st.progress * 100);
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#151515]">
+      <div className="w-[320px] max-w-[80%]">
+        <div className="mb-2 flex items-baseline justify-between text-[12px] text-[#D9D9D9]">
+          <span className="font-semibold">Memuat peta</span>
+          <span className="font-mono tabular-nums text-[#9E9E9E]">{pct}%</span>
+        </div>
+        <div className="h-[6px] w-full overflow-hidden rounded-full bg-[#2A2A2A]">
+          <div className="h-full rounded-full bg-[#4772B3] transition-[width] duration-150" style={{ width: `${Math.max(3, pct)}%` }} />
+        </div>
+        <div className="mt-2 truncate text-[11px] text-[#858585]">{st.label}…</div>
+      </div>
+    </div>
+  );
+}
+
+/** Angka FPS status bar: memperbarui DOM-nya sendiri tiap 250 ms (tidak memicu render ulang App). */
+function FpsLabel({ engine }: { engine: Engine | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!engine) return;
+    const id = window.setInterval(() => {
+      if (ref.current) ref.current.textContent = `${Math.round(engine.getTelemetry().fps)} FPS`;
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [engine]);
+  return <span ref={ref}>-- FPS</span>;
+}
+
 export function App() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const fileOpenRef = useRef<HTMLInputElement | null>(null);
@@ -117,8 +160,7 @@ export function App() {
   const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>(() => initUi.timelineMode ?? 'dopesheet');
   const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 300);
   const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
-  const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'solid');
-  const [fpsDisplay, setFpsDisplay] = useState(60);
+  const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'material');
   const [playtestHud, setPlaytestHud] = useState<{
     mouseLook: boolean;
     follow: boolean;
@@ -152,7 +194,7 @@ export function App() {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const engine = new Engine(el);
+    const engine = new Engine(el, { deferMap: true });
     const session = new RigmoSession();
     // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
@@ -170,10 +212,8 @@ export function App() {
       setWorkspace('jointlab');
     }
     const stage = new RigmoStage(engine, session);
-    stage.previewPostFxInFree = !!savedUi.postFxFree;
-    if (savedUi.shadingSphere === 'wire') {
-      engine.scene.overrideMaterial = null;
-    }
+    stage.viewportShading = savedUi.shadingSphere ?? 'material';
+    stage.previewPostFxInFree = stage.viewportShading === 'rendered';
 
     window.rigmo = {
       session,
@@ -201,11 +241,14 @@ export function App() {
     ro.observe(el);
     setVpSize({ w: el.clientWidth || 1, h: el.clientHeight || 1 });
 
+    // HUD hanya di-set bila nilainya berubah: objek baru tiap 120 ms membuat SELURUH App dirender ulang terus
+    let lastHud = '';
     const syncHud = () => {
       const tel = engine.getTelemetry();
       const s = engine.getSettings();
-      setFpsDisplay(tel.fps);
-      setPlaytestHud({
+      // angka FPS di status bar digambar oleh <FpsLabel> sendiri (tanpa merender ulang App)
+      if (session.studioMode !== 'playtest') return;
+      const hud = {
         mouseLook: tel.mouseLookActive,
         follow: s.follow,
         preset: s.cameraPreset,
@@ -215,7 +258,11 @@ export function App() {
         horseDist: tel.horseDistance,
         horseGait: tel.horseGait,
         horsePaceProgress: tel.horsePaceProgress,
-      });
+      };
+      const key = JSON.stringify(hud);
+      if (key === lastHud) return;
+      lastHud = key;
+      setPlaytestHud(hud);
     };
 
     const fpsTimer = window.setInterval(syncHud, 120);
@@ -233,10 +280,35 @@ export function App() {
   const subscribe = useCallback(
     (cb: () => void) => {
       if (!studio) return () => {};
-      const u1 = studio.session.subscribe(cb);
+      // Selama playback, UI (timeline, inspector, graph) cukup diperbarui ±7×/detik — viewport 3D tetap jalan penuh.
+      // Saat berhenti / mengedit, notifikasi langsung diteruskan (tanpa jeda).
+      let lastUi = 0;
+      let pendingUi = 0;
+      const throttled = () => {
+        if (!studio.session.playing) {
+          if (pendingUi) window.clearTimeout(pendingUi);
+          pendingUi = 0;
+          lastUi = performance.now();
+          cb();
+          return;
+        }
+        const now = performance.now();
+        if (now - lastUi >= 140) {
+          lastUi = now;
+          cb();
+        } else if (!pendingUi) {
+          pendingUi = window.setTimeout(() => {
+            pendingUi = 0;
+            lastUi = performance.now();
+            cb();
+          }, 140 - (now - lastUi));
+        }
+      };
+      const u1 = studio.session.subscribe(throttled);
       const u2 = studio.stage.jointLabStore.subscribe(cb);
       const u3 = studio.stage.horseLabStore.subscribe(cb);
       return () => {
+        if (pendingUi) window.clearTimeout(pendingUi);
         u1();
         u2();
         u3();
@@ -244,18 +316,26 @@ export function App() {
     },
     [studio]
   );
+  // Selama PLAY: UI tidak dirender ulang tiap frame (pohon React besar = lag). Snapshot hanya berubah saat
+  // subtitle / shot aktif berganti; playhead & timecode timeline digerakkan langsung lewat DOM (CameraTimeline).
+  const playKey = () => {
+    const s = studio!.session;
+    const p = s.project;
+    const ln = linesAt({ version: 1, map: 'town', title: p.title, duration: p.duration, actors: p.aiStage.actors, keys: p.aiStage.keys }, s.exactFrame)[0];
+    return `play:${ln ? `${ln.actor}@${ln.frame}` : '-'}:${s.activeCameraAtPlayhead.id}`;
+  };
   const getSnap = () =>
     studio
-      ? `${studio.session.file.savedAt}|${studio.session.file.activeProjectId}|${studio.session.exactFrame.toFixed(2)}|${
+      ? `${studio.session.file.savedAt}|${studio.session.file.activeProjectId}|${studio.session.playing ? playKey() : studio.session.exactFrame.toFixed(2)}|${
           studio.session.playing
         }|${studio.session.viewMode}|${studio.session.studioMode}|${studio.session.lockCameraToView}|${
           studio.session.showPiP
-        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${
+        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.previewActive}|${
           studio.session.selectedCameraId
         }|${JSON.stringify(studio.session.selectedItem)}|${JSON.stringify(
           studio.session.project.cinematography
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
-          studio.stage.jointLabStore.selectedCaseId
+          studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
         }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
@@ -406,12 +486,12 @@ export function App() {
         if (session.pasteKeyAtPlayhead()) e.preventDefault();
         return;
       }
-      if (e.shiftKey && e.key.toLowerCase() === 'd' && session.selectedItem?.kind === 'camKey') {
+      if (e.shiftKey && e.key.toLowerCase() === 'd' && session.selectedItem?.kind === 'camKey' && !session.spectatorPositioning) {
         e.preventDefault();
         session.duplicateSelectedKey(12);
         return;
       }
-      if (e.shiftKey && e.key.toLowerCase() === 'a' && session.studioMode === 'animate') {
+      if (e.shiftKey && e.key.toLowerCase() === 'a' && session.studioMode === 'animate' && !session.spectatorPositioning) {
         e.preventDefault();
         const cp = stage.engine.cam.camera.position;
         const tgt = stage.engine.cam.sTarget;
@@ -486,8 +566,9 @@ export function App() {
   const gateLeft = Math.round((vpSize.w - gateW) / 2);
   const gateTop = Math.round((vpSize.h - gateH) / 2);
 
-  const pipW = Math.round(Math.min(288, Math.max(180, vpSize.w * 0.25)));
-  const pipH = Math.round((pipW * 9) / 16);
+  // monitor PiP mengikuti rasio film (sama persis dengan yang dirender engine)
+  const pipAspect = (proj ? ASPECTS[proj.cinematography.aspect] : null) ?? vpSize.w / Math.max(1, vpSize.h);
+  const { w: pipW, h: pipH } = pipSize(vpSize.w, pipAspect);
 
   const activeSubtitle =
     proj && session?.studioMode === 'animate'
@@ -1296,81 +1377,47 @@ export function App() {
                   </button>
                 )}
 
-                {/* 4 Bola Viewport Shading khas Blender 4.2 */}
+                {/* 4 mode shading viewport ala Blender (HANYA tampilan; tidak mengubah scene) + waktu scene terpisah */}
                 <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1D1D1D]">
-                  <button
-                    type="button"
-                    title="Wireframe / Minimal Overlays"
-                    onClick={() => {
-                      session.setShowOverlays(true);
-                      session.setMapTheme('dark');
-                      stage.engine.set({ theme: 'dark' });
-                      stage.previewPostFxInFree = false;
-                      setPostFxFree(false);
-                      setShadingSphere('wire');
-                    }}
-                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                      shadingSphere === 'wire' && session.file.map.theme === 'dark' && !postFxFree
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
-                    }`}
-                  >
-                    <IconShadingWire width={13} height={13} />
-                  </button>
-                  <button
-                    type="button"
-                    title="Solid Studio Dark"
-                    onClick={() => {
-                      session.setMapTheme('dark');
-                      stage.engine.set({ theme: 'dark' });
-                      stage.previewPostFxInFree = false;
-                      setPostFxFree(false);
-                      setShadingSphere('solid');
-                    }}
-                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                      shadingSphere !== 'wire' && session.file.map.theme === 'dark' && !postFxFree
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
-                    }`}
-                  >
-                    <IconShadingSolid width={13} height={13} />
-                  </button>
-                  <button
-                    type="button"
-                    title="Material Daylight"
-                    onClick={() => {
-                      session.setMapTheme('light');
-                      stage.engine.set({ theme: 'light' });
-                      stage.previewPostFxInFree = false;
-                      setPostFxFree(false);
-                      setShadingSphere('material');
-                    }}
-                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                      session.file.map.theme === 'light' && !postFxFree
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
-                    }`}
-                  >
-                    <IconShadingMaterial width={13} height={13} />
-                  </button>
-                  <button
-                    type="button"
-                    title="Rendered (Full Bokeh Depth of Field Preview)"
-                    onClick={() => {
-                      const next = !postFxFree;
-                      stage.previewPostFxInFree = next;
-                      setPostFxFree(next);
-                      setShadingSphere(next ? 'rendered' : session.file.map.theme === 'light' ? 'material' : 'solid');
-                    }}
-                    className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                      postFxFree
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
-                    }`}
-                  >
-                    <IconShadingRendered width={13} height={13} />
-                  </button>
+                  {(
+                    [
+                      ['wire', 'Wireframe — garis kerangka, bisa melihat tembus tembok (untuk posisi kamera/aktor di balik bangunan)', IconShadingWire],
+                      ['solid', 'Solid — abu-abu polos tanpa tekstur, untuk blocking (sedikit lebih ringan dari Material)', IconShadingSolid],
+                      ['material', 'Material Preview — tekstur & warna, tanpa efek kamera', IconShadingMaterial],
+                      ['rendered', 'Rendered — tampilan final: DOF, exposure & motion blur kamera (paling berat, ±2× lebih lambat)', IconShadingRendered],
+                    ] as const
+                  ).map(([id, title, Icon]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      title={title}
+                      onClick={() => {
+                        stage.viewportShading = id;
+                        stage.previewPostFxInFree = id === 'rendered';
+                        setPostFxFree(id === 'rendered');
+                        setShadingSphere(id);
+                      }}
+                      className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
+                        shadingSphere === id ? 'bg-[#4772B3] text-white' : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
+                      }`}
+                    >
+                      <Icon width={13} height={13} />
+                    </button>
+                  ))}
                 </div>
+                <select
+                  title="Waktu scene (siang/malam) — pengaturan scene, tersimpan di file"
+                  value={session.file.map.theme}
+                  onChange={(e) => {
+                    const th = e.target.value as 'light' | 'dark';
+                    session.setMapTheme(th);
+                    stage.engine.set({ theme: th });
+                  }}
+                  className="h-[20px] cursor-pointer rounded-[3px] border border-[#2A2A2A] bg-[#3D3D3D] px-1 text-[10.5px] text-[#E6E6E6]"
+                >
+                  <option value="light">Siang</option>
+                  <option value="dark">Malam</option>
+                </select>
               </div>
             </div>
           )}
@@ -1547,7 +1594,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => session.setShowPiP(!session.showPiP)}
-                          title="Toggle Picture-in-Picture Camera Monitor"
+                          title={session.showPiP ? 'Monitor kamera (PiP): NYALA — klik untuk mematikan (viewport lebih ringan)' : 'Monitor kamera (PiP): MATI — klik untuk menyalakan'}
                           className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full ${
                             session.showPiP
                               ? 'bg-[#4772B3] text-white'
@@ -1614,9 +1661,23 @@ export function App() {
                     title="Click to enter Active Camera View (0)"
                     className="pointer-events-auto absolute z-10 cursor-pointer border border-[#484848] hover:border-[#FFAF29]"
                   >
-                    <div className="flex items-center justify-between bg-[#1A1A1A]/85 px-2 py-0.5 text-[10px] text-[#E0E0E0]">
+                    <div className="flex items-center justify-between gap-1 bg-[#1A1A1A]/85 px-2 py-0.5 text-[10px] text-[#E0E0E0]">
                       <span className="truncate">{activePose?.cameraName ?? 'Active Camera'}</span>
-                      <span className="font-mono text-[#9E9E9E]">[0]</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="font-mono text-[#9E9E9E]">[0]</span>
+                        <button
+                          type="button"
+                          title="Matikan monitor kamera (tidak dirender lagi, viewport lebih ringan). Nyalakan lagi lewat tombol PiP di kolom ikon kanan atas."
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            session.setShowPiP(false);
+                          }}
+                          className="flex h-[14px] w-[14px] cursor-pointer items-center justify-center rounded-[2px] bg-[#3A3A3A] text-[10px] leading-none text-[#DDD] hover:bg-[#B33A3A] hover:text-white"
+                        >
+                          ✕
+                        </button>
+                      </span>
                     </div>
                   </div>
                 )}
@@ -1737,6 +1798,24 @@ export function App() {
                     {stage.renderJob.message && <div className="mt-1 max-w-[520px] truncate text-[10.5px] text-[#A1A1AA]">{stage.renderJob.message}</div>}
                   </div>
                 )}
+
+                <MapLoadOverlay engine={studio?.engine ?? null} />
+
+                {/* Status Spectator / Record / Pratinjau kamera */}
+                {session.studioMode === 'animate' && !session.playing && (session.spectatorPositioning || session.previewActive || session.autoKey) && (() => {
+                  const camId = session.activeCameraAtPlayhead.id;
+                  const onKey = (['transform', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
+                  const [txt, col] = session.autoKey
+                    ? [`● REC — perubahan dicatat di frame ${session.frame} (${onKey ? 'memperbarui key yang ada' : 'key baru'})`, '#C0392B']
+                    : session.previewActive
+                      ? ['PRATINJAU — belum tercatat · Play / geser playhead = batal · klik REC = simpan', '#C9853F']
+                      : ['SPECTATOR — W/A/S/D gerak · Q/E turun/naik · Shift cepat · seret mouse = arah bidik', '#4772B3'];
+                  return (
+                    <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
+                      {txt}
+                    </div>
+                  );
+                })()}
 
                 {/* Subtitle Dialog */}
                 {activeSubtitle && (
@@ -1927,7 +2006,7 @@ export function App() {
             <span>|</span>
             <span>Cast: {proj.aiStage.actors.length}</span>
             <span>|</span>
-            <span>{fpsDisplay} FPS</span>
+            <FpsLabel engine={studio?.engine ?? null} />
             <span>|</span>
             <span>Rigmo Max 2.0</span>
           </div>

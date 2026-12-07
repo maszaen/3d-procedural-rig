@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rig } from '../sim/rig';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
@@ -15,6 +16,8 @@ export function disposeTree(root:THREE.Object3D) {
 
 class Shapes {
   private palette=new Map<string,THREE.MeshStandardMaterial>();
+  /** semua mesh kostum yang dibuat (statis relatif induknya) — digabung di akhir oleh `mergeStatic` */
+  readonly made:THREE.Mesh[]=[];
   material(hex:string){
     let m=this.palette.get(hex);
     if(!m){m=new THREE.MeshStandardMaterial({color:hex,roughness:0.88});this.palette.set(hex,m);}
@@ -22,7 +25,7 @@ class Shapes {
   }
   mesh(parent:THREE.Object3D,g:THREE.BufferGeometry,c:string,x=0,y=0,z=0){
     const mesh=new THREE.Mesh(g,this.material(c));mesh.position.set(x,y,z);
-    mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+    mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);this.made.push(mesh);return mesh;
   }
   box(p:THREE.Object3D,c:string,x:number,y:number,z:number,w:number,h:number,d:number){
     return this.mesh(p,new THREE.BoxGeometry(w,h,d),c,x,y,z);
@@ -32,6 +35,35 @@ class Shapes {
   }
   tube(p:THREE.Object3D,c:string,x:number,y:number,z:number,top:number,bottom:number,h:number,depth=1){
     const m=this.mesh(p,new THREE.CylinderGeometry(top,bottom,h,32),c,x,y,z);m.scale.z=depth;return m;
+  }
+}
+
+/**
+ * Gabungkan mesh kostum statis per (induk × material × bayangan) jadi satu mesh → draw call per aktor turun drastis.
+ * Aman karena potongan kostum tidak pernah dianimasikan sendiri: semuanya ikut gerak induknya (tulang/jaket/topi).
+ */
+function mergeStatic(meshes:THREE.Mesh[]){
+  const groups=new Map<string,THREE.Mesh[]>();
+  const ids=new Map<THREE.Object3D,number>();
+  for(const m of meshes){
+    if(!m.parent||!m.visible)continue;
+    if(!ids.has(m.parent))ids.set(m.parent,ids.size);
+    const mat=m.material as THREE.Material;
+    const k=`${ids.get(m.parent)}|${mat.uuid}|${m.castShadow?1:0}|${m.receiveShadow?1:0}`;
+    let arr=groups.get(k);if(!arr){arr=[];groups.set(k,arr);}arr.push(m);
+  }
+  for(const arr of groups.values()){
+    if(arr.length<2)continue;
+    const parts=arr.map(m=>{m.updateMatrix();const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());g.applyMatrix4(m.matrix);
+      for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);g.clearGroups();return g;});
+    const merged=mergeGeometries(parts,false);
+    for(const g of parts)g.dispose();
+    if(!merged)continue;
+    const first=arr[0], parent=first.parent!;
+    const out=new THREE.Mesh(merged,first.material);
+    out.castShadow=first.castShadow;out.receiveShadow=first.receiveShadow;out.name='WardrobeMerged';
+    for(const m of arr){parent.remove(m);m.geometry.dispose();}
+    parent.add(out);
   }
 }
 
@@ -67,10 +99,8 @@ export class Wardrobe {
       // Sepatu bot koboi: batang bot di tulang kering dan kaki berujung lancip.
       const boot=id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
       if(id==='de_benny'){
-        // tanpa sepatu: ujung celana digulung, telapak kaki telanjang berdebu
+        // tanpa sepatu: ujung celana digulung; kaki = mesh kaki bawaan karakter (tanpa mesh tambahan)
         b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
-        b.oval(this.shoes[i],look.skin,0,0.024,0.012,0.04,0.03,0.1);
-        b.oval(this.shoes[i],'#9c7a5a',0,0.006,0.012,0.041,0.01,0.1);
         continue;
       }
       if(id!=='billy'&&id!=='rosa'&&id!=='doc'&&id!=='moe')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);
@@ -283,6 +313,7 @@ export class Wardrobe {
         break;
       }
     }
+    mergeStatic(b.made);
   }
   update(r:Rig) {
     this.jacket.position.copy(r.pose.pelvis).lerp(r.pose.neckBase,0.5);this.jacket.quaternion.copy(r.pose.torsoQ);

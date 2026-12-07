@@ -10,6 +10,7 @@
  *
  * Semua bangunan/tiang/pagar = dinding padat (Terrain.solids). Boardwalk/teras/dermaga = lantai pijak.
  */
+import { runSteps, type BuildSteps } from './steps';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
@@ -151,6 +152,12 @@ const SOUTH_DEPTH = 9;
 type Rect = [number, number, number, number];
 
 export function buildTown(kit: Kit) {
+  runSteps(buildTownSteps(kit));
+}
+
+/** Versi bertahap `buildTown` (untuk loader berprogres). */
+export function* buildTownSteps(kit: Kit): BuildSteps<void> {
+  yield 'Kota inti';
   const reserved: Rect[] = [];
   const reserve = (lx0: number, lz0: number, lx1: number, lz1: number) => {
     const pts = [kit.toWorld(lx0, lz0), kit.toWorld(lx1, lz0), kit.toWorld(lx0, lz1), kit.toWorld(lx1, lz1)];
@@ -327,6 +334,7 @@ export function buildTown(kit: Kit) {
   reserve(-4, -4, 4, 4);
 
   /* ═════════ DISTRIK BARU ═════════ */
+  yield 'Bukit, alun-alun & fasilitas kota';
   buildHills(kit);
   buildPlaza(kit);
   buildPark(kit);
@@ -334,16 +342,19 @@ export function buildTown(kit: Kit) {
   buildFirehouse(kit);
   buildSchool(kit);
   buildStation(kit);
+  yield 'Sungai kecil, peternakan, gua & tambang';
   buildCreek(kit);
   buildRanch(kit, (k) => house(k, 8, 8, 'wallWhite', 'roofDark', true, 1));
   buildCave(kit);
   buildMine(kit);
   buildCamp(kit);
+  yield 'Pinecrest';
   buildPinecrest(kit);
   for (const z of PINECREST_CLEAR) reserved.push(z);
   for (const z of CLEAR_ZONES) reserved.push(z);
 
   /* ═════════ POHON (deterministik, menghindari jalan/bangunan/danau) ═════════ */
+  yield 'Pohon & vegetasi';
   kit.setFrame(0, 0, 0);
   const rnd = mulberry32(18990606);
   const inRect = (x: number, z: number, r: Rect, m: number) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
@@ -393,12 +404,16 @@ export function buildTown(kit: Kit) {
   }
 
   /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
+  yield 'Frontier';
   buildFrontier(kit, (k, w, d, wall, roof, ridge, seed, interiorId) =>
     house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined)
   );
   /* ═════════ GURUN LUAS (bergelombang, oasis) & KOTA PELABUHAN PORT BELLE RIVE ═════════ */
+  yield 'Gurun';
   buildDesert(kit);
+  yield 'Rawa Bayou';
   buildBayou(kit);
+  yield 'Port Belle Rive';
   buildBelleRive(kit, (k, w, d, wall, roof, ridge, seed) => house(k, w, d, wall, roof, ridge, seed));
 
 }

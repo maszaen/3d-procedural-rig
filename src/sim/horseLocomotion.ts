@@ -363,6 +363,34 @@ export class HorseLocomotion {
   /** Percepatan/perlambatan longitudinal terhaluskan untuk reaksi leher/pinggul organik (tidak monoton!) */
   private longAccelS = 0;
   private idleGestureTimer = 4.5;
+  /**
+   * Persona idle per kuda (deterministik dari id): tanpa ini semua kuda memakai jam `simTime` yang sama sehingga
+   * napas, toleh, kibas telinga/ekor, & kedipnya SERENTAK seperti salinan.
+   */
+  idlePersona = { tOff: 0, rate: 1, lookAmp: 1, lookBias: 0, tailRate: 1, tailAmp: 1, earRate: 1, blinkPeriod: 4.5, tossEvery: 1, rollBias: 0 };
+  /** Pasang persona idle dari seed (0..1) — dipanggil sekali saat kuda dibuat. */
+  setIdlePersona(seed: number) {
+    let x = Math.floor(seed * 4294967295) >>> 0;
+    const rnd = () => {
+      x = (x + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(x ^ (x >>> 15), 1 | x);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    this.idlePersona = {
+      tOff: rnd() * 60,
+      rate: 0.82 + rnd() * 0.38,
+      lookAmp: 0.55 + rnd() * 0.8,
+      lookBias: (rnd() - 0.5) * 12,
+      tailRate: 0.75 + rnd() * 0.6,
+      tailAmp: 0.7 + rnd() * 0.7,
+      earRate: 0.7 + rnd() * 0.7,
+      blinkPeriod: 3.4 + rnd() * 2.6,
+      tossEvery: 0.75 + rnd() * 0.7,
+      rollBias: (rnd() - 0.5) * 1.6,
+    };
+    this.idleGestureTimer = 1.5 + rnd() * 7;
+  }
   private idleHeadTossEnv = 0;
   private idleHeadTossSign = 1;
 
@@ -524,7 +552,7 @@ export class HorseLocomotion {
     this.lateralSlipVelS = 0;
     this.momentumCollectS = 0;
     this.longAccelS = 0;
-    this.idleGestureTimer = 4.2;
+    this.idleGestureTimer = 1.5 + ((this.idlePersona.tOff * 7.31) % 7);
     this.idleHeadTossEnv = 0;
     this.reinCtrlHeld = false;
     this.reinSteerInput = 0;
@@ -1502,7 +1530,7 @@ export class HorseLocomotion {
       if (this.idleGestureTimer <= 0) {
         this.idleHeadTossEnv = 1.0;
         this.idleHeadTossSign = this.idleHeadTossSign > 0 ? -1 : 1;
-        this.idleGestureTimer = 5.5 + ((Math.sin(this.simTime * 1.9) * 0.5 + 0.5) * 3.2);
+        this.idleGestureTimer = (5.5 + ((Math.sin((this.simTime + this.idlePersona.tOff) * 1.9) * 0.5 + 0.5) * 3.2)) * this.idlePersona.tossEvery;
       }
     }
     this.idleHeadTossEnv = Math.max(0, this.idleHeadTossEnv - dt * 1.25);
@@ -2468,8 +2496,11 @@ export class HorseLocomotion {
     } else {
       // Variasi organik hidup non-monoton (pernapasan dada, toleh rasa ingin tahu, kibas kepala sesekali, & respon pacu/rem!)
       const tSim = this.simTime;
-      const breath = Math.sin(tSim * 1.85) + 0.28 * Math.sin(tSim * 0.72);
-      const organicMod = 1.0 + 0.06 * Math.sin(tSim * 1.43) + 0.04 * Math.cos(tSim * 2.67);
+      // jam idle milik kuda ini (offset & tempo persona) → gerak diam tiap kuda tidak serempak
+      const IP = this.idlePersona;
+      const tIdle = (tSim + IP.tOff) * IP.rate;
+      const breath = Math.sin(tIdle * 1.85) + 0.28 * Math.sin(tIdle * 0.72);
+      const organicMod = 1.0 + 0.06 * Math.sin(tIdle * 1.43) + 0.04 * Math.cos(tIdle * 2.67);
       const accelSurge = clamp(this.longAccelS / 4.2, -1.0, 1.0);
       const tossWave =
         this.idleHeadTossEnv > 0
@@ -2514,7 +2545,7 @@ export class HorseLocomotion {
         this.bodyRollDegS +
         this.mountRollDegS +
         wWalk * (1 - wGallop) * Math.sin(this.phase * tau) * 1.2 +
-        idleFactor * Math.sin(tSim * 0.53) * 0.65;
+        idleFactor * (Math.sin(tIdle * 0.53) * 0.65 + IP.rollBias);
 
       // Postur Kepala & Leher Gagah Hidup (TIDAK PERNAH nunduk mati! Dinamis mengikuti pacu, rem, belok, & rasa ingin tahu!):
       const baseNeck = clamp(
@@ -2533,8 +2564,9 @@ export class HorseLocomotion {
       const gallopScoop = -Math.sin((this.phase + 0.05) * tau) * 6.5 * organicMod;
       const neckWave = wWalk * lerp(lerp(lerp(walkNod, trotNod, wTrot), canterScoop, wCanter), gallopScoop, wGallop);
 
-      const idleLookYaw = idleFactor * (Math.sin(tSim * 0.43) * 10.5 + Math.sin(tSim * 1.13) * 4.5 + tossWave * 9.0 * this.idleHeadTossSign);
-      const walkLookYaw = wWalk * (1 - wTrot) * Math.sin(tSim * 0.58) * 3.2;
+      const idleLookYaw =
+        idleFactor * ((Math.sin(tIdle * 0.43) * 10.5 + Math.sin(tIdle * 1.13) * 4.5) * IP.lookAmp + IP.lookBias + tossWave * 9.0 * this.idleHeadTossSign);
+      const walkLookYaw = wWalk * (1 - wTrot) * Math.sin(tIdle * 0.58) * 3.2;
       s.neckPitchDeg = baseNeck + neckWave + idleFactor * (breath * 1.1 - Math.abs(tossWave) * 4.8) + this.dismountNeckBowS;
       s.neckYawDeg = this.neckYawDegS + idleLookYaw + walkLookYaw;
 
@@ -2553,7 +2585,7 @@ export class HorseLocomotion {
         this.dismountNeckBowS * 0.35;
       s.headPitchDeg = activeHeadPitch;
       s.headYawDeg = this.headYawDegS + idleLookYaw * 0.65 + walkLookYaw * 0.5;
-      s.headRollDeg = clamp(-this.neckYawDegS * 0.14 + idleFactor * Math.sin(tSim * 0.71) * 3.8 + tossWave * 5.5 * this.idleHeadTossSign, -9, 9);
+      s.headRollDeg = clamp(-this.neckYawDegS * 0.14 + idleFactor * Math.sin(tIdle * 0.71) * 3.8 + tossWave * 5.5 * this.idleHeadTossSign, -9, 9);
 
       // Menjulurkan kepala ke makanan di tangan orang: leher menoleh & memanjang ke depan, moncong maju
       const rdt = clamp(tSim - this.reachLastT, 0, 0.1);
@@ -2574,14 +2606,16 @@ export class HorseLocomotion {
       }
 
       // Telinga hidup siaga & berkedut responsif (maju saat penasaran/diam, sedikit rebah saat dipacu cepat/gallop!)
-      const earFlick = Math.sin(tSim * 2.3) * 2.8 + Math.sin(tSim * 5.7) * 1.4;
+      const tEar = (tSim + IP.tOff * 1.7) * IP.earRate;
+      const earFlick = Math.sin(tEar * 2.3) * 2.8 + Math.sin(tEar * 5.7) * 1.4;
       s.earPerkDeg =
         lerp(lerp(11 + earFlick, 12 + earFlick * 0.6, wTrot), -11, wGallop) -
         Math.max(0, accelSurge) * 6.5;
 
       // Ekor mengalir organik sesuai 4 tingkat kecepatan + hentakan pacu + kibasan alami non-periodik:
       const wRunSnap = smoothstep(2.4, 5.5, spd);
-      const idleTailSwish = Math.sin(tSim * 1.35) * 4.2 + Math.pow(Math.max(0, Math.sin(tSim * 0.47)), 5) * 14.0 * Math.sin(tSim * 4.8);
+      const tTail = (tSim + IP.tOff * 2.3) * IP.tailRate;
+      const idleTailSwish = (Math.sin(tTail * 1.35) * 4.2 + Math.pow(Math.max(0, Math.sin(tTail * 0.47)), 5) * 14.0 * Math.sin(tTail * 4.8)) * IP.tailAmp;
       s.tailLiftDeg =
         lerp(lerp(lerp(8, 21, wTrot), 32, wCanter), 44, wGallop) +
         Math.max(0, accelSurge) * 5.5 +
@@ -2596,8 +2630,9 @@ export class HorseLocomotion {
     }
 
     // Kedipan mata hidup setiap ~4.5 detik
-    const blinkCyc = this.simTime % 4.5;
-    s.blink = blinkCyc > 4.32 ? Math.sin(((blinkCyc - 4.32) / 0.18) * Math.PI) : 0;
+    const bp = this.idlePersona.blinkPeriod;
+    const blinkCyc = (this.simTime + this.idlePersona.tOff) % bp;
+    s.blink = blinkCyc > bp - 0.18 ? Math.sin(((blinkCyc - (bp - 0.18)) / 0.18) * Math.PI) : 0;
 
     for (let i = 0; i < 4; i++) {
       s.hooves[i].x = this.hooves[i].x;

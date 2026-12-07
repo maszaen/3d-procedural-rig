@@ -37,6 +37,9 @@ function makeToonGradient(smooth = false): THREE.DataTexture {
   return tex;
 }
 
+/** Radius bola tangan yang digambar (m); fisika/ragdoll tetap memakai DIM.handR. */
+const HAND_VIS_R = 0.03;
+
 export class StickmanView {
   group = new THREE.Group();
   pickables: THREE.Object3D[] = [];
@@ -133,6 +136,7 @@ export class StickmanView {
     return g;
   })();
   private gunDir = new THREE.Vector3();
+  private tmpV = new THREE.Vector3();
   /** Barang kecil di tangan kanan (apel, koin, sikat kuda). */
   heldProp: 'apple' | 'coin' | 'brush' | null = null;
   /** Koin dilempar-tangkap: tinggi lempar 0..1 & sudut putar (rad). */
@@ -140,15 +144,15 @@ export class StickmanView {
   coinSpin = 0;
   private readonly propMeshes: Record<'apple' | 'coin' | 'brush', THREE.Object3D> = (() => {
     const apple = new THREE.Group();
-    const skin = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.45 }));
+    const skin = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.45 }));
     skin.scale.set(1, 0.92, 1);
     apple.add(skin);
     const bite = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf1e2b3, roughness: 0.8 }));
-    bite.position.set(0.026, 0.008, 0.012);
+    bite.position.set(0.031, 0.008, 0.014);
     bite.scale.set(0.5, 1, 1);
     apple.add(bite);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.003, 0.018, 5), new THREE.MeshStandardMaterial({ color: 0x4a3320 }));
-    stem.position.y = 0.038;
+    stem.position.y = 0.044;
     apple.add(stem);
     const coin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.016, 0.016, 0.003, 16),
@@ -265,10 +269,11 @@ export class StickmanView {
       for (let k = 0; k < nY; k++) this.yokeBalls[i].push(inkJoint(R * 0.95));
       this.elbows.push(inkJoint(R * 1.02));
 
+      // ukuran TAMPILAN tangan (lebih kecil dari radius fisika DIM.handR agar tidak terlihat seperti bola besar)
       const hand = addMesh(this.sph, this.bodyFillMat, true, true);
-      hand.scale.setScalar(DIM.handR);
+      hand.scale.setScalar(HAND_VIS_R);
       const handOut = addMesh(this.sph, this.outlineMat, false, false);
-      handOut.scale.setScalar(DIM.handR + 0.015);
+      handOut.scale.setScalar(HAND_VIS_R + 0.01);
       this.hands.push(hand);
       this.handOutlines.push(handOut);
     }
@@ -389,7 +394,17 @@ export class StickmanView {
       if (!on) continue;
       if (m.parent !== this.group) this.group.add(m);
       this.gunDir.subVectors(hand, elbow).normalize();
-      m.position.copy(hand).addScaledVector(this.gunDir, 0.03);
+      // apel digenggam di atas kepalan (lebih besar dari tangan) — barang lain di telapak
+      m.position.copy(hand).addScaledVector(this.gunDir, k === 'apple' ? 0.05 : 0.03);
+      if (k === 'apple') {
+        // saat digigit (kepalan dekat kepala): apel berada DI ANTARA kepalan & mulut agar terlihat dari depan
+        const head = this.headGroup.position;
+        const d = hand.distanceTo(head);
+        if (d < 0.34) {
+          this.tmpV.subVectors(head, hand).normalize();
+          m.position.copy(hand).addScaledVector(this.tmpV, 0.055);
+        }
+      }
       if (k === 'coin') {
         m.position.y += this.coinToss * 0.3;
         m.rotation.set(this.coinSpin, 0, 0);

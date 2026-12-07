@@ -10,6 +10,7 @@
 import { ASPECTS, type AspectKey } from '../sim/engine';
 import type { Projection } from '../sim/cameraRig';
 import {
+  createDefaultCamera,
   evalCurve,
   fovOfFocal,
   type ActorTargetBone,
@@ -152,6 +153,7 @@ function resolveTransformSample(
     target: V3;
     followOffset: V3;
     followLocal: boolean;
+    followLag?: number;
     actorId: string | null;
     actorBone: ActorTargetBone;
     rot?: V3;
@@ -166,8 +168,11 @@ function resolveTransformSample(
     return { eye: [...e] as V3, target: [e[0] + d[0] * ROT_AIM_DIST, e[1] + d[1] * ROT_AIM_DIST, e[2] + d[2] * ROT_AIM_DIST] };
   }
   if ((sample.aimMode === 'lookActor' || sample.aimMode === 'followActor') && sample.actorId && locateActor) {
-    const act = locateActor(sample.actorId, exactFrame);
-    if (act) {
+    // time offset follow: bidikan (gimbal) bereaksi lebih cepat dari posisi kamera (boom/kendaraan)
+    const lagF = sample.aimMode === 'followActor' ? Math.max(0, sample.followLag ?? 0) * 24 : 0;
+    const act = locateActor(sample.actorId, Math.max(0, exactFrame - lagF * 0.35));
+    const actEye = lagF > 0 ? locateActor(sample.actorId, Math.max(0, exactFrame - lagF)) ?? act : act;
+    if (act && actEye) {
       const anchorY = act.y + boneOffsetY(sample.actorBone, act.scale);
       const tgt: V3 = [
         act.x + sample.target[0],
@@ -179,13 +184,13 @@ function resolveTransformSample(
         let wx = ox;
         let wz = oz;
         if (sample.followLocal) {
-          const c = Math.cos(act.headingRad);
-          const s = Math.sin(act.headingRad);
+          const c = Math.cos(actEye.headingRad);
+          const s = Math.sin(actEye.headingRad);
           wx = ox * c + oz * s;
           wz = -ox * s + oz * c;
         }
         return {
-          eye: [act.x + wx, act.y + oy, act.z + wz],
+          eye: [actEye.x + wx, actEye.y + oy, actEye.z + wz],
           target: tgt,
         };
       }
@@ -315,14 +320,18 @@ function stringSeed(id: string): number {
 }
 
 /** Cari cut kamera yang aktif pada `exactFrame`. */
+/** Shot yang aktif di frame ini; null = di luar shot mana pun (sebelum shot pertama / setelah `end`) → tanpa kamera. */
 export function activeCutAt(cuts: CamCut[], exactFrame: number): CamCut | null {
-  if (cuts.length === 0) return null;
-  let chosen = cuts[0];
-  for (const c of cuts) {
-    if (c.frame <= exactFrame + 1e-5) chosen = c;
+  let idx = -1;
+  for (let i = 0; i < cuts.length; i++) {
+    if (cuts[i].frame <= exactFrame + 1e-5) idx = i;
     else break;
   }
-  return chosen;
+  if (idx < 0) return null;
+  const c = cuts[idx];
+  const nextStart = cuts[idx + 1]?.frame ?? Infinity;
+  const end = Math.min(c.end ?? Infinity, nextStart);
+  return exactFrame < end - 1e-5 ? c : null;
 }
 
 /** Evaluasi satu `RigmoCamera` secara deterministik pada `exactFrame`. */
@@ -497,13 +506,25 @@ export function evaluateSingleCamera(
 }
 
 /** Evaluasi kamera aktif berdasarkan `cinematography.cuts` pada `exactFrame`. */
+/** Project tanpa kamera: kamera maya dari pandangan kerja (tidak disimpan, tidak muncul di daftar). */
+let noCamCache: { key: string; cam: RigmoCamera } | null = null;
+export function noCameraFallback(cin: RigmoCinematography): RigmoCamera {
+  const w = cin.workCamera;
+  const key = JSON.stringify([w?.eye, w?.target]);
+  if (!noCamCache || noCamCache.key !== key) {
+    noCamCache = { key, cam: createDefaultCamera('__no_camera__', 'Belum ada kamera', '#888888', w?.eye ?? [0, 3, 8], w?.target ?? [0, 1, 0]) };
+  }
+  return noCamCache.cam;
+}
+
 export function evaluateActiveShot(
   cin: RigmoCinematography,
   exactFrame: number,
   locateActor?: ActorLocator
 ): EvaluatedCameraPose {
   const cut = activeCutAt(cin.cuts, exactFrame);
-  const cam = cin.cameras.find((c) => c.id === cut?.cameraId) ?? cin.cameras[0];
+  // di luar shot = tanpa kamera (pandangan kerja), bukan kamera pertama
+  const cam = (cut && cin.cameras.find((c) => c.id === cut.cameraId)) || noCameraFallback(cin);
   return evaluateSingleCamera(
     cam,
     exactFrame,

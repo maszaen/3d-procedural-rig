@@ -21,6 +21,8 @@ export const DE_CAST = {
   riderIn: { character: 'hank', name: 'Pengelana' },
   riderOut: { character: 'eli', name: 'Kurir' },
   oldTimer: { character: 'abe', name: 'Penambang tua' },
+  walkerA: { character: 'mara', name: 'Perempuan berjas' },
+  walkerB: { character: 'clara', name: 'Gadis peternak' },
 } as const;
 export type DeCastId = keyof typeof DE_CAST;
 

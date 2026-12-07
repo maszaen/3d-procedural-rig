@@ -6,6 +6,7 @@
  *      director.tick → loco.step (badan) → rig.update (anggota tubuh)
  * Render hanya MEMBACA hasil. Frame-rate render tidak mempengaruhi hasil simulasi sama sekali.
  */
+import { runSteps, runStepsAsync, type BuildSteps } from './steps';
 import * as THREE from 'three';
 import { Terrain } from './terrain';
 import { Locomotion, V_WALK_MAX } from './locomotion';
@@ -18,7 +19,7 @@ import {
   buildTerrain,
   buildSpecTerrain,
   createWorld,
-  createWorldFromSpec,
+  createWorldFromSpecSteps,
   describeZone,
   MAP_INFO,
   navBoundsForSpec,
@@ -81,6 +82,18 @@ export const ASPECTS: Record<AspectKey, number | null> = {
   '1:1': 1,
   '9:16': 9 / 16,
 };
+
+/** Ukuran monitor PiP (px) mengikuti rasio film: lebar 180–288 (25% viewport) untuk landscape, tinggi ≤ 200 untuk portrait. */
+export function pipSize(viewW: number, aspect: number) {
+  const a = Math.max(0.3, aspect || 16 / 9);
+  let w = Math.round(Math.min(288, Math.max(180, viewW * 0.25)));
+  let h = Math.round(w / a);
+  if (h > 200) {
+    h = 200;
+    w = Math.round(h * a);
+  }
+  return { w, h };
+}
 
 export type ClickFloorMode = 'move' | 'waypoint' | 'off';
 export type CameraPresetId = 'tps' | 'moba' | 'side' | 'cinema85' | 'orthoTop';
@@ -213,6 +226,10 @@ export class Engine {
       motionBlur: number;
       exposure: number;
       hideHelpersForShot?: (hidden: boolean) => void;
+      /** Mode shading viewport (hanya tampilan): wire/solid memakai material pengganti sementara. */
+      shading?: 'wire' | 'solid' | 'material' | 'rendered';
+      /** Rasio film untuk monitor PiP (lebar/tinggi). */
+      pipAspect?: number;
     } | null;
     onViewportPointerDown?(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean;
     onViewportPointerMove?(e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, frameH: number): boolean;
@@ -220,6 +237,11 @@ export class Engine {
     onViewportWheel?(delta: number): boolean;
   } | null = null;
   activeMapSpec: RigmoMapSpec | null = null;
+  /** Material pengganti viewport (mode shading Wireframe / Solid). */
+  private shadeWireMat = new THREE.MeshBasicMaterial({ color: 0xa9b4c2, wireframe: true, transparent: true, opacity: 0.45 });
+  private shadeSolidMat = new THREE.MeshLambertMaterial({ color: 0xbdbdbd });
+  private shadeWireBg = new THREE.Color(0x232323);
+  private shadeSolidBg = new THREE.Color(0x3c3c3c);
   private lastPostCamera: THREE.Camera | null = null;
   container: HTMLElement;
   renderer: THREE.WebGLRenderer;
@@ -331,7 +353,12 @@ export class Engine {
   private restoredHorse: PersistedEngineState['horse'] | null = null;
   private restoredCam: Omit<PersistedEngineState, 'settings' | 'player' | 'horse'> | null = null;
 
-  constructor(container: HTMLElement) {
+  /** Status pemuatan peta bertahap (loader viewport). `active` = loop simulasi/render dijeda. */
+  mapLoad = { active: false, label: '', progress: 0 };
+  private queuedMapSpec: RigmoMapSpec | null = null;
+
+  /** `deferMap`: jangan bangun peta berat di konstruktor (arena ringan sebagai pengganti) — peta asli dimuat lewat `loadMapSpecAsync`. */
+  constructor(container: HTMLElement, opts: { deferMap?: boolean } = {}) {
     this.container = container;
     this.loadPersistedSettings();
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }));
@@ -344,11 +371,12 @@ export class Engine {
     container.appendChild(r.domElement);
     container.style.background = '#000';
 
-    this.terrain = buildTerrain(this.settings.map);
-    this.world = createWorld(this.scene, this.terrain, this.settings.map);
+    const initMap: MapId = opts.deferMap ? 'arena' : this.settings.map;
+    this.terrain = buildTerrain(initMap);
+    this.world = createWorld(this.scene, this.terrain, initMap);
     this.loco = new Locomotion(this.terrain);
-    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[this.settings.map].nav, NAV_R);
-    const sp0 = MAP_INFO[this.settings.map].spawn;
+    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[initMap].nav, NAV_R);
+    const sp0 = MAP_INFO[initMap].spawn;
     const sp0Rad = (sp0.headingDeg * Math.PI) / 180;
     this.loco.reset(sp0.x, sp0.z, sp0Rad);
     this.rig = new Rig(this.loco);
@@ -369,7 +397,7 @@ export class Engine {
     this.scene.add(this.horseDust.group);
     this.placeHorseBesidePlayer(sp0.x, sp0.z, sp0Rad, 0);
     this.horseLoco.applyToModel(this.horseView, 1);
-    if (this.settings.map === 'arena') {
+    if (this.settings.map === 'arena' && !opts.deferMap) {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
     }
@@ -572,6 +600,44 @@ export class Engine {
 
   /** Muat spesifikasi Map deklaratif dari file `.rigmo` (`empty`, `arena`, atau `town` + elemen tambahan). */
   loadMapSpec(spec: RigmoMapSpec) {
+    // pemuatan bertahap sedang berjalan → antrekan (dimuat begitu yang sekarang selesai), jangan bentrok
+    if (this.mapLoad.active) {
+      this.queuedMapSpec = spec;
+      return;
+    }
+    runSteps(this.loadMapSpecSteps(spec));
+  }
+
+  /**
+   * Muat peta BERTAHAP: browser sempat menggambar UI & loader di antara tahap (tidak layar hitam membeku).
+   * Selama memuat, loop simulasi/render dijeda (`mapLoad.active`). `onDone` dipanggil setelah peta siap.
+   */
+  async loadMapSpecAsync(spec: RigmoMapSpec, onDone?: () => void) {
+    if (this.mapLoad.active) {
+      this.queuedMapSpec = spec;
+      return;
+    }
+    const KEY = 'rigmo.mapLoadSteps';
+    const total = Math.max(4, Number(localStorage.getItem(KEY)) || 20);
+    this.mapLoad = { active: true, label: 'Menyiapkan medan', progress: 0 };
+    let n = 0;
+    try {
+      await runStepsAsync(this.loadMapSpecSteps(spec), (label, i) => {
+        n = i;
+        this.mapLoad = { active: true, label, progress: Math.min(0.97, i / total) };
+      });
+      localStorage.setItem(KEY, String(n));
+    } finally {
+      this.mapLoad = { active: false, label: '', progress: 1 };
+      this.last = performance.now();
+    }
+    const q = this.queuedMapSpec;
+    this.queuedMapSpec = null;
+    if (q) runSteps(this.loadMapSpecSteps(q));
+    onDone?.();
+  }
+
+  private *loadMapSpecSteps(spec: RigmoMapSpec): BuildSteps<void> {
     this.director.cancel();
     this.mountCtrl.forceUnmounted(this.horseLoco);
     this.arenaNpcs?.dispose(this.scene);
@@ -587,7 +653,7 @@ export class Engine {
     this.loco.nav = new NavSystem(this.terrain, navBoundsForSpec(spec), NAV_R);
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
-    this.world = createWorldFromSpec(this.scene, this.terrain, spec);
+    this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
     if (spec.base === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(!!spec.arenaNpcs);
@@ -1877,6 +1943,11 @@ export class Engine {
   /* ───────── loop utama (Fixed 120Hz Simulation + Smooth Render) ───────── */
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
+    // peta sedang dibangun bertahap → jangan simulasi/render (dunia belum lengkap); loader viewport yang tampil
+    if (this.mapLoad.active) {
+      this.last = now;
+      return;
+    }
     const rawDt = (now - this.last) / 1000;
     const dt = this.fixedRenderDt ?? Math.min(Math.max(rawDt, 0.0005), 0.1);
     this.last = now;
@@ -2180,7 +2251,19 @@ export class Engine {
           : undefined
       );
       this.post.setMotion(studioRender.motionBlur);
+      // Mode shading viewport ala Blender: wire/solid = material pengganti SEMENTARA (data scene tidak berubah)
+      const shading = studioRender.shading ?? 'rendered';
+      const prevBg = this.scene.background;
+      const prevFog = this.scene.fog;
+      if (shading === 'wire' || shading === 'solid') {
+        this.scene.overrideMaterial = shading === 'wire' ? this.shadeWireMat : this.shadeSolidMat;
+        this.scene.background = shading === 'wire' ? this.shadeWireBg : this.shadeSolidBg;
+        this.scene.fog = null;
+      }
       this.post.render(dt);
+      this.scene.overrideMaterial = null;
+      this.scene.background = prevBg;
+      this.scene.fog = prevFog;
 
       if (studioRender.pipCamera) {
         studioRender.hideHelpersForShot?.(true);
@@ -2190,12 +2273,28 @@ export class Engine {
         const pxAnchor = pipPos.x + this.tmpCamDir.x * 12;
         const pzAnchor = pipPos.z + this.tmpCamDir.z * 12;
         const pyAnchor = this.terrain.heightAt(pxAnchor, pzAnchor, 0);
-        sun.position.set(pxAnchor + 14, pyAnchor + 26, pzAnchor + 10);
-        sun.target.position.set(pxAnchor, pyAnchor, pzAnchor);
-        sun.target.updateMatrixWorld();
+        // PiP melihat area yang hampir sama dengan viewport → pakai ulang shadow map render utama (hemat 1 pass bayangan penuh)
+        const reuseShadow = Math.hypot(pxAnchor - anchorX, pzAnchor - anchorZ) < 6;
+        const prevShadowAuto = this.renderer.shadowMap.autoUpdate;
+        if (reuseShadow) {
+          this.renderer.shadowMap.autoUpdate = false;
+        } else {
+          sun.position.set(pxAnchor + 14, pyAnchor + 26, pzAnchor + 10);
+          sun.target.position.set(pxAnchor, pyAnchor, pzAnchor);
+          sun.target.updateMatrixWorld();
+        }
 
-        const pw = Math.round(Math.min(288, Math.max(180, this.frame.w * 0.25)));
-        const ph = Math.round((pw * 9) / 16);
+        const pa = studioRender.pipAspect ?? 16 / 9;
+        const { w: pw, h: ph } = pipSize(this.frame.w, pa);
+        // proyeksi kamera PiP dikunci ke rasio film (tidak gepeng), dikembalikan sesudah render
+        const pipPersp = (studioRender.pipCamera as THREE.PerspectiveCamera).isPerspectiveCamera
+          ? (studioRender.pipCamera as THREE.PerspectiveCamera)
+          : null;
+        const oldAspect = pipPersp?.aspect ?? 1;
+        if (pipPersp) {
+          pipPersp.aspect = pa;
+          pipPersp.updateProjectionMatrix();
+        }
         const pad = 14;
         const px = Math.max(8, this.frame.w - pw - pad);
         const py = pad;
@@ -2206,6 +2305,11 @@ export class Engine {
         this.renderer.setScissorTest(true);
         this.renderer.clearDepth();
         this.renderer.render(this.scene, studioRender.pipCamera);
+        this.renderer.shadowMap.autoUpdate = prevShadowAuto;
+        if (pipPersp) {
+          pipPersp.aspect = oldAspect;
+          pipPersp.updateProjectionMatrix();
+        }
         this.renderer.setScissorTest(false);
         this.renderer.setViewport(0, 0, this.frame.w, this.frame.h);
         this.renderer.autoClear = prevAutoClear;

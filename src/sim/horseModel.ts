@@ -1870,6 +1870,12 @@ export class HorseModel {
       this.leatherStrapMat
     );
     this.reinLeftMesh.castShadow = this.reinRightMesh.castShadow = true;
+    // Tali kekang murni visual: dibentuk ulang SEKALI tepat sebelum digambar (bukan tiap tick fisika 120 Hz).
+    const flush = () => this.flushReins();
+    this.reinLeftMesh.onBeforeRender = flush;
+    this.reinRightMesh.onBeforeRender = flush;
+    this.reinLeftMesh.onBeforeShadow = flush;
+    this.reinRightMesh.onBeforeShadow = flush;
     this.group.add(this.reinLeftMesh, this.reinRightMesh);
 
     // ── E. LENTERA GANTUNG MINI ──
@@ -2933,7 +2939,23 @@ export class HorseModel {
   private reinTmpSide = new THREE.Vector3();
   private reinTmpUp = new THREE.Vector3();
 
+  private reinsDirty = true;
+  /** Tandai tali perlu dibentuk ulang (murah; dipanggil tiap update pose). */
   private updateDynamicReins() {
+    this.reinsDirty = true;
+    const showReins = this.curTack.bridleStyle !== 'none';
+    this.reinLeftMesh.visible = showReins;
+    this.reinRightMesh.visible = showReins;
+  }
+
+  /** Bentuk ulang tali kekang bila kotor — dipanggil dari onBeforeRender/onBeforeShadow mesh tali. */
+  flushReins() {
+    if (!this.reinsDirty) return;
+    this.reinsDirty = false;
+    this.rebuildReins();
+  }
+
+  private rebuildReins() {
     const showReins = this.curTack.bridleStyle !== 'none';
     this.reinLeftMesh.visible = showReins;
     this.reinRightMesh.visible = showReins;

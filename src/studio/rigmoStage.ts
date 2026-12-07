@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
-import { FIXED_DT, type Engine } from '../sim/engine';
+import { ASPECTS, FIXED_DT, type Engine } from '../sim/engine';
 import { HorseDustVFX } from '../sim/horseDust';
 import { HorseLocomotion } from '../sim/horseLocomotion';
 import { HorseModel } from '../sim/horseModel';
@@ -38,6 +38,7 @@ import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
+import { SimFrameCache, type CacheActorSlot } from './simCache';
 import type { RigmoSession, StudioModeId } from './rigmoSession';
 import {
   actorAt,
@@ -68,6 +69,25 @@ const FILM_FULL_FIDELITY = true;
 const LIMBS: LimbName[] = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 
 /** Lama alami gestur sesaat (detik) sebelum lengan dilepas otomatis. */
+/**
+ * Bagian sangat kecil (mata, kancing, cincin, tali, gesper; radius < 7 cm) tidak ikut menggambar bayangan:
+ * dengan shadow map 2048 px untuk area 60 m (±3 cm/texel) bayangannya praktis tak terlihat, padahal tiap
+ * bagian = 1 draw call ekstra di pass bayangan. Tetap tampil & tetap MENERIMA bayangan.
+ */
+function pruneTinyShadowCasters(root: THREE.Object3D, minRadius = 0.07) {
+  root.updateMatrixWorld(true);
+  const sc = new THREE.Vector3();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.castShadow) return;
+    const g = m.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    sc.setFromMatrixScale(m.matrixWorld);
+    const r = (g.boundingSphere?.radius ?? 1) * Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z));
+    if (r < minRadius) m.castShadow = false;
+  });
+}
+
 const MOMENTARY_POSE_SEC: Partial<Record<Acting['pose'], number>> = {
   point: 1.8,
   wave: 2.4,
@@ -102,11 +122,13 @@ function applyRigActing(
       ? 1 // isyarat diam sambil tetap merunduk
       : p.pose === 'doorPull'
         ? 0.32 // kuda-kuda menarik: lutut menekuk, badan condong ke belakang tumpuan
-        : p.pose === 'hoof'
-          ? 0.95 // jongkok di samping kaki depan kuda
+        : p.pose === 'hoof' || p.pose === 'squat'
+          ? 0.95 // jongkok (di samping kaki kuda / gaya koboi)
           : 0;
+  l.crouchDepth = p.pose === 'hoof' || p.pose === 'squat' ? 0.52 : 0.32;
   // duduk di dudukan setinggi `seat` m (panggul turun & mundur; telapak kaki di depan)
   l.seatH = p.seat ?? 0;
+  l.seatLean = p.pose === 'doze' ? 0.06 : 0.3;
   // barang di tangan kanan
   slot.view.heldProp = p.prop ?? null;
 
@@ -165,7 +187,8 @@ function applyRigActing(
       break;
     }
     case 'point':
-      arm('rightArm', 84 + p.right + 2.5 * breath, 13, 9);
+      // saat duduk badan condong ke depan → kompensasi agar lengan tetap lurus setinggi bahu (menunjuk, bukan meraih ke bawah)
+      arm('rightArm', 84 + p.right + (l.seatH > 0 ? 22 : 0) + 2.5 * breath, 13, 9);
       break;
     case 'listen':
       arm('leftArm', 32 + p.left, 16, 101 + 2 * breath);
@@ -312,9 +335,14 @@ function applyRigActing(
     case 'eat': {
       // gigit ±tiap 7 s: angkat ke mulut (0.0–1.3 s), lalu turun santai sambil mengunyah
       const cyc = (poseElapsed + phaseSeed) % 7.0;
-      const biting = cyc < 1.3;
+      // tidak menggigit saat bicara atau 0.8 s sebelum baris dialognya dimulai (orang tidak makan sambil ngomong)
+      const speakingSoon = slot.lines.some(
+        (ln) => frameNum >= ln.frame - Math.round(0.8 * FPS) && frameNum < ln.frame + lineFrames(ln.text, ln.voice?.duration ?? ln.dur),
+      );
+      const biting = cyc < 1.3 && !speakingSoon;
       const seatY = (l.seatH > 0 ? -0.42 : 0);
-      if (biting) hand('rightArm', -0.03, 1.5 + seatY, 0.17, 0.32);
+      // tangan berhenti di depan dagu; apel (di atas kepalan) menempel di mulut — bukan masuk ke dalam kepala
+      if (biting) hand('rightArm', -0.09, 1.36 + seatY, 0.24, 0.32);
       else hand('rightArm', -0.2, 1.0 + seatY + 0.006 * breath, 0.2, 0.45);
       if (!isSpeakingNow) r.face.mumble = cyc > 1.0 && cyc < 3.6 ? 0.55 : 0;
       break;
@@ -328,7 +356,8 @@ function applyRigActing(
       slot.view.coinSpin = u < 1 ? u * Math.PI * 6 : 0;
       const flick = u < 0.15 ? 0.03 * (1 - u / 0.15) : 0;
       const seatY = (l.seatH > 0 ? -0.42 : 0);
-      hand('rightArm', -0.17, 1.02 + seatY + flick, 0.27, 0.25);
+      if (l.seatH > 0) hand('rightArm', -0.12, l.seatH + 0.1 + flick, 0.38, 0.25); // lengan bawah di paha, koin dimainkan di depan lutut
+      else hand('rightArm', -0.17, 1.02 + seatY + flick, 0.27, 0.25);
       break;
     }
     case 'brush': {
@@ -353,6 +382,12 @@ function applyRigActing(
       }
       break;
     }
+    case 'squat': {
+      // lengan bawah bertumpu di lutut, tangan menggantung santai di depan
+      hand('leftArm', 0.13, 0.6 + 0.006 * breath, 0.36, 0.45);
+      hand('rightArm', -0.13, 0.62 + 0.006 * breath, 0.38, 0.45);
+      break;
+    }
     case 'doze': {
       // tangan bertaut di perut, napas pelan
       const yB = (l.seatH > 0 ? l.seatH + 0.26 : 1.0) + 0.01 * breath;
@@ -366,6 +401,18 @@ function applyRigActing(
       if (g) handWorld('rightArm', g[0], g[1], g[2], 0.45);
       else hand('rightArm', -0.08, 1.2, 0.55);
       break;
+    }
+  }
+
+  // duduk santai di dudukan tanpa sandaran: badan condong, siku bertumpu di paha, tangan di depan lutut.
+  // Saat bicara satu tangan (kanan) hidup mengikuti intonasi; tangan kiri tetap bertumpu.
+  if (l.sitS > 0.5 && l.seatH > 0 && (p.pose === 'idle' || p.pose === 'talk' || p.pose === 'coin')) {
+    const restY = l.seatH + 0.02;
+    const restZ = 0.36;
+    hand('leftArm', 0.1, restY + 0.004 * breath, restZ, 0.5);
+    if (p.pose !== 'coin') {
+      if (isSpeakingNow) hand('rightArm', -0.17 + 0.04 * talkWaveB, restY + 0.3 + 0.07 * talkWaveA, restZ + 0.06 + 0.03 * talkWaveB, 0.3);
+      else hand('rightArm', -0.1, restY + 0.004 * breath, restZ, 0.5);
     }
   }
 
@@ -399,7 +446,26 @@ function applyRigActing(
         blendTime: 0.3,
       });
     } else if (isSpeakingNow) {
-      r.setHead({ yaw: 3 * talkWaveA, pitch: -2.2 * Math.abs(talkWaveB), blendTime: 0.24 });
+      // pembicara menatap lawan bicaranya (tokoh terdekat ≤ 4.5 m), bukan menatap kosong — eyeline konsisten untuk shot-reverse-shot
+      let listener: StageActorSlot | null = null;
+      let bestL = 4.5;
+      for (const other of allSlots) {
+        if (other.id === slot.id) continue;
+        const d = Math.hypot(other.loco.x - l.x, other.loco.z - l.z);
+        if (d < bestL) {
+          bestL = d;
+          listener = other;
+        }
+      }
+      if (listener && l.speed < 0.25) {
+        r.setHead({
+          lookAt: [listener.loco.x, listener.loco.groundS.value + 1.4 + 0.06 * talkWaveA, listener.loco.z],
+          weight: 0.7,
+          blendTime: 0.35,
+        });
+      } else {
+        r.setHead({ yaw: 3 * talkWaveA, pitch: -2.2 * Math.abs(talkWaveB), blendTime: 0.24 });
+      }
     } else {
       r.clearHead(0.32);
     }
@@ -482,11 +548,22 @@ export class RigmoStage {
   lastEvaluatedShot: EvaluatedCameraPose | null = null;
   /** Bila aktif (`Rendered` shading sphere di header viewport), PostFX DoF juga dipratinjau penuh. */
   previewPostFxInFree = false;
+  /** Mode shading viewport ala Blender (hanya tampilan, tidak mengubah scene). Render film selalu 'rendered'. */
+  viewportShading: 'wire' | 'solid' | 'material' | 'rendered' = 'material';
 
   private slots = new Map<string, StageActorSlot>();
   private horseSlots = new Map<string, StageHorseSlot>();
   /** Riwayat posisi aktual per frame integer untuk setiap aktor manusia & kuda agar Steadicam smoothing & Follow Object 100% stabil bebas goyang! */
   private actorHistory = new Map<string, ActorPoseSample[]>();
+  /** Cache hasil simulasi per frame (playback/seek instan); dikosongkan tiap input simulasi berubah. */
+  readonly simCache = new SimFrameCache();
+  /** Frame yang sedang ditampilkan dari cache (−1 = tampilan dari simulasi langsung). */
+  private replayFrame = -1;
+  private warpKey = '';
+  /** Pengisian cache di latar (saat idle) sedang berjalan → efek visual simulasi (debu) dilewati. */
+  private bgFilling = false;
+  private lastInputAt = 0;
+  private lastCacheNotify = 0;
   private sharedStageNav: NavSystem | null = null;
   private raycaster = new THREE.Raycaster();
   private scratchPose = createWorldPose();
@@ -521,6 +598,29 @@ export class RigmoStage {
     this.horseLabStore = new HorseLabStore();
     this.horseLabStage = new HorseLabStage3D(engine, this.horseLabStore);
     session.actorLocator = this.locateActor;
+    // input user → jeda pengisian cache latar sebentar agar edit tetap responsif
+    const markInput = () => {
+      this.lastInputAt = performance.now();
+    };
+    window.addEventListener('pointerdown', markInput, true);
+    window.addEventListener('keydown', markInput, true);
+    // Spectator Positioning: lacak W/A/S/D/Q/E/Shift (diabaikan saat mengetik di kolom input)
+    const specKey = (e: KeyboardEvent, down: boolean) => {
+      const t = e.target as HTMLElement | null;
+      const tag = t?.tagName;
+      if (down && (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (t as HTMLInputElement).type !== 'range' && (t as HTMLInputElement).type !== 'checkbox'))) return;
+      const k = e.key === 'Shift' ? 'shift' : e.key.toLowerCase();
+      if (!'wasdqe'.includes(k) && k !== 'shift') return;
+      if (down) this.specKeys.add(k);
+      else this.specKeys.delete(k);
+    };
+    window.addEventListener('keydown', (e) => specKey(e, true), true);
+    window.addEventListener('keyup', (e) => specKey(e, false), true);
+    window.addEventListener('blur', () => this.specKeys.clear());
+    window.addEventListener('wheel', markInput, { capture: true, passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (e.buttons) markInput();
+    }, true);
 
     const mapGeomHash = (m: typeof session.file.map) => {
       const { theme: _theme, ...rest } = m;
@@ -572,7 +672,8 @@ export class RigmoStage {
       session.file.map.theme = 'light';
     }
 
-    this.engine.loadMapSpec(session.file.map);
+    // peta dimuat BERTAHAP: UI tampil dulu, viewport menampilkan loader berprogres sampai peta siap
+    void this.engine.loadMapSpecAsync(session.file.map, () => this.camManager.invalidatePaths());
     this.prevMapHash = mapGeomHash(session.file.map);
     this.prevProjectId = session.project.id;
     this.prevStudioMode = session.studioMode;
@@ -999,6 +1100,28 @@ export class RigmoStage {
   }
 
   /** Blender `Ctrl + Alt + 0`: Pindahkan kamera terpilih persis ke posisi & arah pandang Spectator saat ini! */
+  /**
+   * Kamera baru tepat di pandangan viewport sekarang (posisi, arah, lensa) + shot mulai di playhead.
+   * Durasi default `durSec` detik, dipotong oleh shot berikutnya / akhir scene.
+   */
+  addShotFromView(durSec = 3) {
+    const cam3 = this.engine.cam.camera as THREE.PerspectiveCamera;
+    const cp = cam3.position;
+    const fwd = new THREE.Vector3();
+    cam3.getWorldDirection(fwd);
+    const dist = 6.0;
+    const eye: V3 = [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)];
+    const tgt: V3 = [+(cp.x + fwd.x * dist).toFixed(2), +(cp.y + fwd.y * dist).toFixed(2), +(cp.z + fwd.z * dist).toFixed(2)];
+    const fovDeg = cam3.fov ?? 50;
+    const focal = Math.round(Math.max(12, Math.min(200, 12 / Math.tan((fovDeg * Math.PI) / 360))));
+    const cam = this.session.addCamera(eye, tgt, focal);
+    const f = this.session.frame;
+    const nextStart = this.session.cuts.find((c) => c.frame > f)?.frame ?? this.session.project.duration;
+    const end = Math.min(f + Math.round(durSec * FPS), nextStart, this.session.project.duration);
+    this.session.bindCutAtFrame(f, cam.id, cam.name, end);
+    return cam;
+  }
+
   alignSelectedCameraToWorkView() {
     const cam = this.session.selectedCamera;
     if (!cam) return;
@@ -1023,6 +1146,7 @@ export class RigmoStage {
   /* ═══════════════════════ SIMULASI KARAKTER PANGGUNG AI ═══════════════════════ */
 
   private clearStageActors() {
+    this.simCache.invalidate();
     for (const s of this.slots.values()) {
       this.engine.scene.remove(s.view.group);
       disposeTree(s.view.group);
@@ -1212,6 +1336,73 @@ export class RigmoStage {
     a.frame = f + 1;
   }
 
+  /**
+   * Saat idle (pause, tanpa input ±0.4 s, bukan render film), majukan simulasi beberapa frame per loop (±12 ms)
+   * dari frame terjauhnya dan rekam ke cache. Frame yang TAMPIL tetap diambil dari cache, jadi gambar tidak berubah.
+   */
+  private backgroundFill(target: number, filming: boolean) {
+    const s = this.session;
+    if (s.playing || filming || !this.simCache.enabled || s.studioMode !== 'animate') return this.syncCacheIndicator();
+    if (performance.now() - this.lastInputAt < 400) return this.syncCacheIndicator();
+    const actors = [...this.slots.values()];
+    const horses = [...this.horseSlots.values()];
+    if (actors.length === 0 && horses.length === 0) return;
+    if (!this.simCache.has(target, actors, horses)) return this.syncCacheIndicator();
+    let front = Infinity;
+    for (const a of actors) front = Math.min(front, a.frame);
+    for (const h of horses) front = Math.min(front, h.frame);
+    const dur = s.project.duration;
+    if (!(front >= 0) || front >= dur || this.simCache.isFull) return this.syncCacheIndicator();
+    this.bgFilling = true;
+    const t0 = performance.now();
+    // jatah waktu per loop: kecil sesaat setelah input, lebih besar bila user benar-benar diam (>2 s)
+    const budget = t0 - this.lastInputAt > 2000 ? 40 : 12;
+    try {
+      while (front < dur && performance.now() - t0 < budget && !this.simCache.isFull) {
+        this.advanceAllSlotsToFrame(front + 1);
+        front++;
+      }
+    } finally {
+      this.bgFilling = false;
+    }
+    this.replayFrame = target;
+    this.syncCacheIndicator();
+  }
+
+  /** Indikator "sudah ter-cache sampai frame X" untuk timeline (UI diberi tahu maksimal 1×/detik). */
+  private syncCacheIndicator() {
+    const up = this.simCache.cachedUpTo;
+    if (up === this.session.simCachedUpTo) return;
+    const now = performance.now();
+    const big = up < this.session.simCachedUpTo; // dikosongkan (edit) → langsung tampil
+    this.session.simCachedUpTo = up;
+    if (big || now - this.lastCacheNotify > 1000) {
+      this.lastCacheNotify = now;
+      if (!this.session.playing) this.session.notify();
+    }
+  }
+
+  /** Rekam state tampilan frame `frame` ke cache (dipanggil tepat setelah frame itu disimulasikan). */
+  private recordSimCache(frame: number) {
+    const actors = [...this.slots.values()];
+    if (actors.length === 0 && this.horseSlots.size === 0) return;
+    const sample = actors[0]?.actions.curWorldPose;
+    if (!sample) return;
+    this.simCache.record(
+      frame,
+      actors,
+      [...this.horseSlots.values()],
+      (c) => {
+        const s = c as StageActorSlot;
+        const h = this.findBoundHorseForActor(s.id);
+        if (h && h.mountCtrl.isActive) return h.mountCtrl.curRiderPose;
+        if (s.actions.state !== 'grounded') return s.actions.curWorldPose;
+        return null;
+      },
+      sample,
+    );
+  }
+
   private advanceAllSlotsToFrame(targetIntFrame: number) {
     const slotList = [...this.slots.values()];
     const horseList = [...this.horseSlots.values()];
@@ -1269,8 +1460,10 @@ export class RigmoStage {
       }
       for (const h of horseList) h.loco.applyToModel(h.model, 1);
       this.recordActorHistoryFrame(0);
+      this.recordSimCache(0);
       return;
     }
+    if (needRebuild) this.recordSimCache(0);
 
     let minFrame = Infinity;
     for (const a of slotList) if (a.frame < minFrame) minFrame = a.frame;
@@ -1285,9 +1478,11 @@ export class RigmoStage {
             if (a.frame <= f) this.stepSlotSingleFrame(a, f, targetIntFrame);
           }
           this.recordActorHistoryFrame(f + 1, true);
+          if (FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12) this.recordSimCache(f + 1);
         } else {
           this.stepCombinedFrameWithHorses(slotList, horseList, f, targetIntFrame);
           this.recordActorHistoryFrame(f + 1, FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12);
+          if (FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 12) this.recordSimCache(f + 1);
         }
       }
     } finally {
@@ -1518,7 +1713,9 @@ export class RigmoStage {
         } else {
           boundH.mountCtrl.aimTarget = aiming ? 1 : 0;
           if (aiming) boundH.mountCtrl.aimForward = a.curActing.pose === 'aimFwd';
-          a.rig.face.setExpression(a.curActing.expression);
+          boundH.mountCtrl.gazeYaw = a.curActing.head;
+          boundH.mountCtrl.gazePitch = a.curActing.pitch ?? 0;
+          a.rig.face.setExpression(a.curActing.expression, 1, (f + 1) / FPS);
         }
       }
     }
@@ -1543,7 +1740,7 @@ export class RigmoStage {
           }
         }
         h.loco.step(DT);
-        if (FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 48) {
+        if (!this.bgFilling && (FILM_FULL_FIDELITY || f + 1 >= targetIntFrame - 48)) {
           const dustTel = h.loco.getDustTelemetry();
           h.dust.updateFromHorse(
             DT,
@@ -1650,6 +1847,7 @@ export class RigmoStage {
       this.engine.scene.remove(slot.view.group);
       disposeTree(slot.view.group);
       this.slots.delete(id);
+      this.simCache.invalidate();
     }
 
     for (const spec of actors) {
@@ -1678,6 +1876,7 @@ export class RigmoStage {
         view.setTheme(this.engine.settings.theme);
         const look = CAST.find((c) => c.id === spec.character);
         const wardrobe = look ? new Wardrobe(look, view) : undefined;
+        pruneTinyShadowCasters(view.group, 0.1);
         this.engine.scene.add(view.group);
         const loco = new Locomotion(this.engine.terrain);
         const rig = new Rig(loco);
@@ -1714,6 +1913,7 @@ export class RigmoStage {
       }
 
       if (sig !== a.signature || forceRebuild) {
+        this.simCache.invalidate();
         a.spec = spec;
         a.moves = moves;
         a.poses = poses;
@@ -1747,6 +1947,7 @@ export class RigmoStage {
       this.engine.scene.remove(hSlot.dust.group);
       hSlot.dust.dispose();
       this.horseSlots.delete(id);
+      this.simCache.invalidate();
     }
 
     for (const hSpec of horses) {
@@ -1759,9 +1960,12 @@ export class RigmoStage {
         const model = new HorseModel();
         model.setCoat(hSpec.coat);
         model.setTheme(this.engine.settings.theme);
+        pruneTinyShadowCasters(model.group);
         this.engine.scene.add(model.group);
         const loco = new HorseLocomotion(this.engine.terrain);
         loco.autonomousRoam = false;
+        // persona idle unik per kuda (deterministik dari id)
+        loco.setIdlePersona((hashStageSeed(hSpec.id) % 100000) / 100000);
         const mountCtrl = new HorseMountController();
         const dust = new HorseDustVFX();
         dust.setTheme(this.engine.settings.theme);
@@ -1786,6 +1990,7 @@ export class RigmoStage {
       }
 
       if (sig !== h.signature || forceRebuild) {
+        this.simCache.invalidate();
         h.spec = hSpec;
         h.moves = hMoves;
         h.actions = hActions;
@@ -1863,7 +2068,57 @@ export class RigmoStage {
     return job;
   }
 
+  /* ───────── Spectator Positioning ───────── */
+  private specKeys = new Set<string>();
+  private specLast = 0;
+  private specMoving = false;
+  /**
+   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Q/E turun-naik, Shift = cepat.
+   * Menggerakkan kamera shot aktif lewat `updateCameraTransform` → ikut aturan Record/pratinjau; tidak pernah saat play.
+   */
+  private spectatorStep(now: number) {
+    const s = this.session;
+    const dt = this.specLast ? Math.min(0.1, (now - this.specLast) / 1000) : 0;
+    this.specLast = now;
+    const k = this.specKeys;
+    const fwd = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0);
+    const right = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0);
+    const up = (k.has('e') ? 1 : 0) - (k.has('q') ? 1 : 0);
+    const active = s.spectatorPositioning && s.studioMode === 'animate' && s.viewMode === 'viewfinder' && !s.playing;
+    if (!active || (!fwd && !right && !up) || dt <= 0) {
+      this.specMoving = false;
+      return;
+    }
+    const cam = s.activeCameraAtPlayhead;
+    if (!cam || cam.locked) return;
+    if (!this.specMoving) {
+      this.specMoving = true;
+      s.pushUndoSnapshot();
+    }
+    const pose = s.evalCameraAtCurrentFrame(cam.id);
+    const step = (k.has('shift') ? 6 : 1.5) * dt;
+    const e = pose.rawEye;
+    const t = pose.rawTarget;
+    let fx = t[0] - e[0];
+    let fz = t[2] - e[2];
+    const fl = Math.hypot(fx, fz) || 1;
+    fx /= fl;
+    fz /= fl;
+    // kanan layar = (−Fz, Fx)
+    const d: V3 = [(fx * fwd - fz * right) * step, up * step, (fz * fwd + fx * right) * step];
+    const add = (v: V3): V3 => [+(v[0] + d[0]).toFixed(3), +(v[1] + d[1]).toFixed(3), +(v[2] + d[2]).toFixed(3)];
+    if (pose.aimMode === 'followActor') {
+      s.updateCameraTransform(cam.id, { followOffset: add(pose.followOffset as V3) });
+    } else if (pose.aimMode === 'point') {
+      s.updateCameraTransform(cam.id, { eye: add(e as V3), target: add(t as V3) });
+    } else {
+      s.updateCameraTransform(cam.id, { eye: add(e as V3) });
+    }
+    this.camManager.invalidatePaths();
+  }
+
   beforeFrame(now: number) {
+    this.spectatorStep(now);
     const job = this.renderJob;
     if (job && job.active) {
       job.applyPlayhead();
@@ -1997,12 +2252,31 @@ export class RigmoStage {
       h.model.setTheme(this.engine.settings.theme);
       h.dust.setTheme(this.engine.settings.theme);
     }
-    this.advanceAllSlotsToFrame(targetIntFrame);
+    // slow-mo/speed ramp mengubah hasil simulasi → cache lama tidak berlaku
+    const wk = JSON.stringify(warpsOf(this.session.project));
+    if (wk !== this.warpKey) {
+      this.warpKey = wk;
+      this.simCache.invalidate();
+    }
+    const cacheActors = [...this.slots.values()] as CacheActorSlot[];
+    const cacheHorses = [...this.horseSlots.values()];
+    // render film selalu memakai simulasi asli (audio & telemetri butuh state penuh)
+    if (!(job && job.active) && this.simCache.has(targetIntFrame, cacheActors, cacheHorses)) {
+      this.replayFrame = targetIntFrame;
+    } else {
+      this.replayFrame = -1;
+      this.advanceAllSlotsToFrame(targetIntFrame);
+    }
+    this.backgroundFill(targetIntFrame, !!(job && job.active));
     this.updateBulletMesh(this.session.exactFrame);
 
     let maxHorseSpd = 0;
-    for (const h of this.horseSlots.values()) {
-      if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
+    if (this.replayFrame >= 0) {
+      maxHorseSpd = this.simCache.maxHorseSpeed(this.replayFrame, cacheActors.length);
+    } else {
+      for (const h of this.horseSlots.values()) {
+        if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
+      }
     }
     if (job && job.active) {
       const snap: AudioSnapshot = { horses: {}, actors: {} };
@@ -2041,6 +2315,8 @@ export class RigmoStage {
 
   afterPose() {
     if (this.session.studioMode !== 'animate') return;
+    if (this.replayFrame >= 0 && this.simCache.apply(this.replayFrame, [...this.slots.values()], [...this.horseSlots.values()])) return;
+    this.simCache.noteLiveFrame(Math.floor(this.session.exactFrame));
     for (const s of this.slots.values()) {
       const boundH = this.findBoundHorseForActor(s.id);
       if (boundH && boundH.mountCtrl.isActive) {
@@ -2104,16 +2380,22 @@ export class RigmoStage {
       this.camManager.scaleGizmoForViewer(this.engine.cam.camera);
     }
 
+    // render film = selalu tampilan final; selain itu mengikuti mode shading viewport
+    const filmRendering = this.renderJob?.state === 'rendering';
+    const shading = filmRendering ? 'rendered' : this.viewportShading;
+    const fx = shading === 'rendered';
+
     if (this.session.viewMode === 'viewfinder') {
       return {
         mainCamera: activeThreeCam,
         pipCamera: null,
         dofFocus: activeShot.resolvedFocusDist,
-        dofAperture: activeShot.aperture,
-        dofFstop: activeShot.fstop,
+        dofAperture: fx ? activeShot.aperture : 0,
+        dofFstop: fx ? activeShot.fstop : undefined,
         dofFocal: activeShot.focal,
-        motionBlur: activeShot.motionBlur,
-        exposure: activeShot.exposure,
+        motionBlur: fx ? activeShot.motionBlur : 0,
+        exposure: shading === 'wire' || shading === 'solid' ? 0.1 : activeShot.exposure,
+        shading,
       };
     }
 
@@ -2121,11 +2403,13 @@ export class RigmoStage {
       mainCamera: this.engine.cam.camera,
       pipCamera: this.session.showPiP ? activeThreeCam : null,
       dofFocus: activeShot.resolvedFocusDist,
-      dofAperture: this.previewPostFxInFree ? activeShot.aperture : 0,
-      dofFstop: this.previewPostFxInFree ? activeShot.fstop : undefined,
+      dofAperture: fx ? activeShot.aperture : 0,
+      dofFstop: fx ? activeShot.fstop : undefined,
       dofFocal: activeShot.focal,
       motionBlur: 0,
-      exposure: 0.1,
+      exposure: fx ? activeShot.exposure : 0.1,
+      shading,
+      pipAspect: ASPECTS[this.session.project.cinematography.aspect] ?? viewportAspect,
       hideHelpersForShot: (hidden: boolean) => {
         this.camManager.helperGroup.visible = hidden ? false : showHelpersInFree;
       },
