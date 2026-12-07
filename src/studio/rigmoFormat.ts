@@ -12,6 +12,7 @@ import { bakeRagdollClip } from '../sim/ragdollBaker';
 import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
 import { buildWildWestPack } from './wildWestPack';
 import { buildDeadEyePack } from './deadEyePack';
+import { buildGoldMinePack } from './goldMinePack';
 import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -998,6 +999,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 export const BUILTIN_PACKS = [
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
+  { id: 'gold_mine', label: 'Tambang Emas (Konten 9:16)', build: buildGoldMinePack },
   { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },

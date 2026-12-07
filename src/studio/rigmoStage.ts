@@ -9,6 +9,8 @@
  *      persis di titik mata kamera saat keluar via rotasi mouse) — TIDAK PERNAH terlempar jauh ke lokasi lain!
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
+import { runFilmAnimators } from '../sim/filmAnimators';
+import { overlayFor } from './filmOverlay';
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
 import { ASPECTS, FIXED_DT, type Engine } from '../sim/engine';
@@ -2394,6 +2396,11 @@ export class RigmoStage {
     }
     this.backgroundFill(targetIntFrame, !!(job && job.active));
     this.updateBulletMesh(this.session.exactFrame);
+    // animasi objek peta (alat berat dsb.) + layer 2D motion konten — keduanya menurut WAKTU FILM
+    const filmSec = this.session.exactFrame / (this.session.project.fps || 24);
+    runFilmAnimators(filmSec);
+    const ovDraw = overlayFor(this.session.project.id);
+    this.engine.filmOverlay = ovDraw && (this.session.viewMode === 'viewfinder' || (job && job.active)) ? { draw: ovDraw, t: filmSec } : null;
 
     let maxHorseSpd = 0;
     if (this.replayFrame >= 0) {

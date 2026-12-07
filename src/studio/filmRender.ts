@@ -90,8 +90,9 @@ export class FilmRenderJob {
       if (p.id === this.projects[0]?.id) break;
       this.absStartFrame += p.duration;
     }
-    this.width = opts.width ?? 1920;
-    this.height = opts.height ?? 1080;
+    const portrait = this.projects[0]?.cinematography.aspect === '9:16';
+    this.width = opts.width ?? (portrait ? 1080 : 1920);
+    this.height = opts.height ?? (portrait ? 1920 : 1080);
     this.outCanvas = document.createElement('canvas');
     this.outCanvas.width = this.width;
     this.outCanvas.height = this.height;

@@ -1,0 +1,11 @@
+/**
+ * filmAnimators.ts — Registry animasi objek peta yang digerakkan WAKTU FILM (deterministik, aman di-scrub).
+ * Peta mendaftarkan fungsi saat dibangun dan melepasnya saat dispose; stage memanggil semua tiap frame.
+ */
+export type FilmAnimator = (filmSec: number) => void;
+
+export const filmAnimators = new Set<FilmAnimator>();
+
+export function runFilmAnimators(filmSec: number) {
+  for (const f of filmAnimators) f(filmSec);
+}

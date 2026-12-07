@@ -182,6 +182,8 @@ export const createPathScanResult = (): PathScanResult => ({
 });
 
 export class Terrain {
+  /** Permukaan dasar analitik (boleh negatif, mis. pit tambang). Tanpa ini dasar = 0. Prim lain tetap digabung `max`. */
+  baseFn: ((x: number, z: number) => number) | null = null;
   prims: Prim[] = [];
   solids: Solid[] = [];
   rooms: Room[] = [];
@@ -667,7 +669,7 @@ export class Terrain {
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number, refY = this.refY): number {
     const carve = this.channels.length ? this.carveAt(x, z) : 0;
-    let best = 0;
+    let best = this.baseFn ? this.baseFn(x, z) : 0;
     let boxBest = -Infinity;
     const list = this.primsNear(x, z);
     if (list) {
@@ -731,7 +733,8 @@ export class Terrain {
     refY = this.refY,
     out: SurfaceProbe = { y: 0, kind: 'ground', isSmooth: false }
   ): SurfaceProbe {
-    let best = 0;
+    const base = this.baseFn ? this.baseFn(x, z) : 0;
+    let best = base;
     let winner: Prim | null = null;
     const list = this.primsNear(x, z) ?? [];
     for (let k = 0; k < list.length; k++) {
@@ -743,9 +746,9 @@ export class Terrain {
       }
     }
     out.y = this.channels.length ? this.heightAt(x, z, refY) : best;
-    if (!winner || best <= 1e-4) {
+    if (!winner || best <= base + 1e-4) {
       out.kind = 'ground';
-      out.isSmooth = false;
+      out.isSmooth = !!this.baseFn;
       out.tag = undefined;
     } else {
       out.kind = winner.kind;

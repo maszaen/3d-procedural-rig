@@ -2,6 +2,7 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
+import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
 import { buildMountainMesh } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
@@ -368,6 +369,10 @@ export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: 
 
 /** Versi bertahap `createWorldFromSpec` (loader berprogres). */
 export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): BuildSteps<World> {
+  if (spec.id === GOLD_MINE_MAP_ID) {
+    yield 'Tambang emas';
+    return createGoldMineWorld(scene, spec);
+  }
   if (spec.base === 'empty') {
     return createCustomSpecWorld(scene, terrain, spec);
   }
@@ -400,6 +405,8 @@ export interface World {
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
   updateDynamic?: (simTime: number) => void;
+  /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
+  setFilmMode?: (on: boolean) => void;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
   /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;

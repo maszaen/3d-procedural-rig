@@ -8,6 +8,7 @@
  * Dengan ini 1 file `.rigmo` benar-benar mandiri membawa 1 Map penuh + seluruh Project List-nya
  * tanpa perlu hardcode map baru di kode aplikasi untuk tiap episode baru.
  */
+import { GOLD_MINE_MAP_ID, mineGround } from './goldMine';
 import * as THREE from 'three';
 import { Kit, type MatKey, type Opening } from './kit';
 import { Terrain } from './terrain';
@@ -368,6 +369,7 @@ export function buildSpecTerrain(spec: RigmoMapSpec): Terrain {
     return t;
   }
   const t = new Terrain();
+  if (spec.id === GOLD_MINE_MAP_ID) t.baseFn = mineGround;
   applyDeclarativeElements(new Kit(t, false), spec.elements);
   return t;
 }

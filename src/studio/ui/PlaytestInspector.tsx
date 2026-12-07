@@ -379,36 +379,63 @@ export function PlaytestInspector({
               <BlenderSection title="Actor & Horse Control">
                 <BlenderPropRow label="Control [V]">
                   <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        engine.setPlaytestMode('human');
-                        setSettings(engine.getSettings());
-                      }}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        settings.playtestMode === 'human'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Human
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        engine.setPlaytestMode('horse');
-                        setSettings(engine.getSettings());
-                      }}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        settings.playtestMode === 'horse'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Horse
-                    </button>
+                    {engine.controlTargets().map((c) => {
+                      const on = engine.currentControl() === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          title={c.kind === 'human' || c.kind === 'horse' ? c.label : `Naik ${c.label} (animasi naik penuh)`}
+                          onClick={() => {
+                            engine.selectControl(c.id);
+                            setSettings(engine.getSettings());
+                          }}
+                          className={`h-[22px] cursor-pointer truncate px-1 text-[11px] ${
+                            on ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
+                          }`}
+                        >
+                          {c.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </BlenderPropRow>
+
+                {(() => {
+                  const rv = engine.riderVehicle();
+                  if (!rv) return null;
+                  const hud = rv.hud();
+                  const st = tel.riderState;
+                  return (
+                    <div className="mt-1 rounded-[3px] bg-[#232323] px-2 py-1.5 text-[11px] text-[#DADADA]">
+                      <div className="mb-1 flex items-center justify-between">
+                        <span className="font-medium text-[#F2B705]">{rv.label}</span>
+                        <span className="font-mono text-[10px] uppercase text-[#9E9E9E]">
+                          {st === 'approach' ? 'jalan ke kendaraan' : st === 'boarding' ? 'naik' : st === 'exiting' ? 'turun' : 'mengemudi'}
+                        </span>
+                      </div>
+                      <div className="mb-1 grid grid-cols-3 gap-1 font-mono text-[10.5px] text-[#BDBDBD]">
+                        <span>{hud.speedKmh.toFixed(0)} km/h</span>
+                        <span>Gigi {hud.gear}</span>
+                        <span>{hud.kind === 'pickup' ? `${Math.round(hud.rpm)} rpm` : `${hud.payloadT.toFixed(1)} t`}</span>
+                      </div>
+                      <div className="mb-1 truncate text-[10px] text-[#9E9E9E]">{hud.extra}</div>
+                      {rv.tunables().map((t) => (
+                        <BlenderPropRow key={t.key} label={t.label}>
+                          <BlenderScrub label="" value={t.get()} min={t.min} max={t.max} step={t.step} unit={` ${t.unit}`} onChange={(v) => { t.set(v); setTel(engine.getTelemetry()); }} />
+                        </BlenderPropRow>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={st !== 'seated'}
+                        onClick={() => engine.requestExitVehicle()}
+                        className="mt-1 h-[22px] w-full cursor-pointer rounded-[3px] bg-[#545454] text-[11px] text-[#EAEAEA] hover:bg-[#656565] disabled:cursor-default disabled:opacity-50"
+                      >
+                        Turun [E]
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {settings.playtestMode === 'human' ? (
                   <div className="grid grid-cols-2 gap-1 pt-0.5">

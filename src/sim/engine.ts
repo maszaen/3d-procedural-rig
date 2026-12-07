@@ -8,6 +8,10 @@
  */
 import { runSteps, runStepsAsync, type BuildSteps } from './steps';
 import * as THREE from 'three';
+import { VehicleManager, type VehicleHud, type Vehicle } from './vehicles/vehicleManager';
+import { VehicleRider, type RiderState } from './vehicles/riderAnim';
+import { GOLD_MINE_MAP_ID, GM_VEHICLE_SPAWNS, GM_COLLIDERS } from './goldMine';
+import { OverlayCompositor, type OverlayDraw, type OverlayResult } from '../studio/filmOverlay';
 import { DIM, IDLE_HIP_H } from './dims';
 import { Terrain } from './terrain';
 import { BODY_R, Locomotion, V_WALK_MAX } from './locomotion';
@@ -36,7 +40,7 @@ import { ActionMachine, type ActionState, type LandingVariant } from './actionMa
 import type { ActionConfig } from './actionConfig';
 import type { DynamicCollider } from './ragdoll';
 import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
-import { blendWorldPoses, copyWorldPose, createWorldPose, writeWorldPoseToRig } from './worldPose';
+import { blendWorldPoses, captureWorldPose, copyWorldPose, createWorldPose, writeWorldPoseToRig } from './worldPose';
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
@@ -202,6 +206,12 @@ export interface Telemetry {
   horseGait: HorseGaitLabel;
   horsePaceProgress: number;
   horseAutoRoam: boolean;
+  /** kendaraan yang sedang dikemudikan (null = jalan kaki) */
+  vehicle: VehicleHud | null;
+  /** nama kendaraan terdekat yang bisa dinaiki (tekan E) */
+  vehicleNear: string | null;
+  /** status pengemudi kendaraan */
+  riderState: RiderState;
 }
 
 export class Engine {
@@ -362,7 +372,7 @@ export class Engine {
   constructor(container: HTMLElement, opts: { deferMap?: boolean } = {}) {
     this.container = container;
     this.loadPersistedSettings();
-    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }));
+    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true }));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
@@ -657,6 +667,7 @@ export class Engine {
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
+    this.setupVehicles(spec.id === GOLD_MINE_MAP_ID ? GM_VEHICLE_SPAWNS : null);
     if (spec.base === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(!!spec.arenaNpcs);
@@ -685,6 +696,7 @@ export class Engine {
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = createWorld(this.scene, this.terrain, map);
+    this.setupVehicles(null);
     if (map === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
@@ -1032,6 +1044,12 @@ export class Engine {
       horseGait: this.horseLoco.gaitLabel,
       horsePaceProgress: this.horsePaceProgress,
       horseAutoRoam: this.horseLoco.autonomousRoam,
+      vehicle: this.rider.state !== 'none' ? (this.riderVehicle()?.hud() ?? null) : null,
+      vehicleNear:
+        this.vehicles && this.rider.state === 'none' && this.settings.playtestMode === 'human' && !this.mountCtrl.isActive
+          ? (this.vehicles.nearest(this.loco.x, this.loco.z)?.label ?? null)
+          : null,
+      riderState: this.rider.state,
     };
   }
 
@@ -1176,14 +1194,145 @@ export class Engine {
    * Follow Character Rotation (TPS): setelah `followRotationDelay` detik tanpa gerak mouse, yaw kamera kembali mulus ke
    * belakang arah hadap karakter/kuda yang sedang bergerak. Gerak mouse apa pun langsung melepasnya lagi.
    */
+  private setupVehicles(spawns: typeof GM_VEHICLE_SPAWNS | null) {
+    if (this.rider.state !== 'none') this.finishExit(true);
+    this.vehicles?.dispose();
+    this.vehicles = null;
+    if (!spawns) return;
+    const terrain = this.terrain;
+    this.vehicles = new VehicleManager(this.scene, { heightAt: (x, z) => terrain.heightAt(x, z) }, spawns, GM_COLLIDERS);
+  }
+
+  /** Daftar objek yang bisa dikendalikan di playtest (dipakai panel "Control [V]" & tombol V). */
+  controlTargets(): Array<{ id: string; label: string; kind: 'human' | 'horse' | 'truck' | 'pickup' | 'excavator' }> {
+    const list: Array<{ id: string; label: string; kind: 'human' | 'horse' | 'truck' | 'pickup' | 'excavator' }> = [
+      { id: 'human', label: 'Human', kind: 'human' },
+      { id: 'horse', label: 'Horse', kind: 'horse' },
+    ];
+    for (const v of this.vehicles?.vehicles ?? []) list.push({ id: v.id, label: v.label, kind: v.kind });
+    return list;
+  }
+  /** Objek yang sedang dikendalikan (id dari `controlTargets`). */
+  currentControl(): string {
+    if (this.rider.state !== 'none' && this.rider.state !== 'approach' && this.riderTarget) return this.riderTarget;
+    return this.settings.playtestMode;
+  }
+  /** Pilih objek kendali: kendaraan = dinaiki (animasi naik penuh), human/horse = mode lama. */
+  selectControl(id: string) {
+    if (this.timeline?.drivesActor()) return;
+    const cur = this.currentControl();
+    if (cur === id) return;
+    const v = this.vehicles?.byId(id) ?? null;
+    if (this.rider.state === 'boarding' || this.rider.state === 'exiting') return;
+    if (this.rider.state === 'seated') {
+      // turun dulu; tujuan berikutnya dijalankan setelah selesai turun
+      this.pendingControl = id;
+      this.requestExitVehicle();
+      return;
+    }
+    if (v) {
+      if (this.settings.playtestMode !== 'human') this.setPlaytestMode('human');
+      if (this.mountCtrl.isActive) this.interactMountOrDismount();
+      this.boardVehicle(v, false);
+      return;
+    }
+    if (id === 'human' || id === 'horse') this.setPlaytestMode(id);
+  }
+  private pendingControl: string | null = null;
+  cycleControl() {
+    const list = this.controlTargets();
+    const i = list.findIndex((c) => c.id === this.currentControl());
+    this.selectControl(list[(i + 1) % list.length].id);
+  }
+
+  /** Tombol E / tombol HUD: naik-turun objek terdekat (kendaraan atau kuda). */
+  interact() {
+    if (this.timeline?.drivesActor()) return;
+    if (this.rider.state === 'seated') {
+      this.requestExitVehicle();
+      return;
+    }
+    if (this.rider.state !== 'none') return; // sedang jalan ke / naik / turun kendaraan
+    const v = this.settings.playtestMode === 'human' && !this.mountCtrl.isActive ? this.vehicles?.nearest(this.loco.x, this.loco.z) : null;
+    const horseD = Math.hypot(this.horseLoco.x - this.loco.x, this.horseLoco.z - this.loco.z);
+    if (v && this.vehicles) {
+      const bp = this.vehicles.boardPoint(v);
+      if (Math.hypot(bp.x - this.loco.x, bp.z - this.loco.z) < horseD) {
+        this.boardVehicle(v, true);
+        return;
+      }
+    }
+    this.interactMountOrDismount();
+  }
+  /** Kendaraan yang sedang dinaiki/dituju pengemudi (untuk panel). */
+  riderVehicle() {
+    return this.vehicles?.byId(this.riderTarget) ?? null;
+  }
+
+  /** Naik kendaraan: jalan ke titik naik (walk) atau langsung diletakkan di titik naik, lalu animasi naik. */
+  boardVehicle(v: Vehicle, walk: boolean) {
+    const vm = this.vehicles;
+    if (!vm || this.rider.state !== 'none') return;
+    this.cancelRestPose();
+    this.director.cancel();
+    this.loco.stance = 'stand';
+    const bp = vm.boardPoint(v);
+    const dist = Math.hypot(bp.x - this.loco.x, bp.z - this.loco.z);
+    this.riderTarget = v.id;
+    if (walk && dist > 0.45) {
+      this.rider.state = 'approach';
+      this.approachT = 0;
+      this.loco.moveTo(bp.x, bp.z, Math.min(this.settings.speed, 1.6), false, bp.y);
+      return;
+    }
+    if (dist > 0.05) {
+      this.loco.reset(bp.x, bp.z, this.rider.startYaw(v.access), bp.y);
+      this.actions.reset();
+    }
+    this.startBoarding(v);
+  }
+  private startBoarding(v: Vehicle) {
+    this.loco.stopCommand();
+    captureWorldPose(this.loco, this.rig, this.riderFrom);
+    this.rider.begin(v.id, v.access, this.riderFrom);
+    this.camDistBeforeVehicle = this.cam.dist;
+    this.cam.dist = Math.max(this.cam.dist, v.camDist * 0.55);
+  }
+  /** Minta turun: kendaraan dihentikan / house diluruskan dulu, baru animasi turun. */
+  requestExitVehicle() {
+    if (this.rider.state !== 'seated') return;
+    this.exitPending = true;
+    this.vehicles?.release();
+  }
+  private finishExit(force = false) {
+    const p = this.rider.cur;
+    if (this.rider.state !== 'none' && !force) {
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(p.torsoQ);
+      const h = Math.atan2(fwd.x, fwd.z);
+      const gy = this.terrain.heightAt(p.pelvis.x, p.pelvis.z);
+      this.loco.reset(p.pelvis.x, p.pelvis.z, h, gy);
+      this.actions.reset();
+    }
+    this.rider.clear();
+    this.riderTarget = null;
+    this.exitPending = false;
+    this.vehicles?.release();
+    this.cam.dist = this.camDistBeforeVehicle;
+    const next = this.pendingControl;
+    this.pendingControl = null;
+    if (next && !force) this.selectControl(next);
+  }
+
   private applyFollowRotation(dt: number) {
     const st = this.settings;
     if (!st.followRotation || !this.cam.follow || st.cameraPreset !== 'tps') return;
     if (this.timeline?.drivesActor()) return;
     if ((performance.now() - this.lastMouseLookMs) / 1000 < (st.followRotationDelay ?? 2)) return;
     const riding = st.playtestMode === 'horse' || this.mountCtrl.isActive;
-    const heading = riding ? this.horseLoco.heading : this.loco.heading;
-    const speed = riding ? this.horseLoco.speed : this.loco.speed;
+    const veh = this.rider.seated ? (this.vehicles?.driving ?? null) : null;
+    // kendaraan mundur: kamera tetap di belakang badan (bukan berbalik ke arah gerak)
+    const heading = veh ? veh.heading() : riding ? this.horseLoco.heading : this.loco.heading;
+    const speed = veh ? Math.abs(veh.speed()) * 1.4 : riding ? this.horseLoco.speed : this.loco.speed;
     if (speed < 0.3) return; // diam: biarkan sudut kamera pemain
     const want = heading + Math.PI;
     const d = Math.atan2(Math.sin(want - this.cam.yaw), Math.cos(want - this.cam.yaw));
@@ -1222,6 +1371,21 @@ export class Engine {
   fixedRenderDt: number | null = null;
   /** Dipanggil tepat setelah frame studio selesai digambar (untuk menangkap canvas saat render film). */
   onAfterRender: ((canvas: HTMLCanvasElement) => void) | null = null;
+  /** Layer 2D motion konten aktif (diisi stage tiap frame; null = tanpa overlay). */
+  filmOverlay: { draw: OverlayDraw; t: number } | null = null;
+  /** Kendaraan playtest (peta tambang). */
+  vehicles: VehicleManager | null = null;
+  private camDistBeforeVehicle = 2.85;
+  /** pengemudi kendaraan (animasi naik/duduk/turun) */
+  rider = new VehicleRider();
+  private riderTarget: string | null = null;
+  private approachT = 0;
+  private exitPending = false;
+  private riderFrom = createWorldPose();
+  private vehicleTarget = new THREE.Vector3();
+  private overlayComp: OverlayCompositor | null = null;
+  private overlaySize = new THREE.Vector2();
+  private tmpClear = new THREE.Color();
 
   setRenderOverride(size: { w: number; h: number } | null) {
     this.renderOverride = size;
@@ -1445,14 +1609,18 @@ export class Engine {
       if (!e.repeat && !this.timeline?.drivesActor() && this.cam.follow) {
         if (k === 'v') {
           e.preventDefault();
-          this.setPlaytestMode(this.settings.playtestMode === 'human' ? 'horse' : 'human');
+          // V = ganti objek kendali: manusia → kuda → tiap kendaraan di peta → manusia
+          if (this.vehicles) this.cycleControl();
+          else this.setPlaytestMode(this.settings.playtestMode === 'human' ? 'horse' : 'human');
           return;
         }
         if (k === 'e') {
           e.preventDefault();
-          this.interactMountOrDismount();
+          this.interact();
           return;
         }
+        // saat di kendaraan, tombol aksi karakter tidak berlaku (huruf dipakai kontrol kendaraan)
+        if (this.rider.state !== 'none' && this.rider.state !== 'approach') return;
         // F = duduk (kursi/peti/tepian terdekat, atau di tanah), R = nyender ke tembok terdekat. Tekan lagi / WASD = berdiri.
         if ((k === 'f' || k === 'r') && !this.isDrivingHorse() && !this.mountCtrl.isActive) {
           e.preventDefault();
@@ -1707,7 +1875,8 @@ export class Engine {
         this.schedulePersist();
       } else if (this.settings.cameraPreset === 'tps') {
         // Third Person (GTA): scroll mengatur jarak dekat-sedang kamera di belakang karakter (1.4m .. 7.5m)
-        this.cam.dist = Math.min(7.5, Math.max(1.4, this.cam.dist * Math.exp(delta * 0.001)));
+        const maxD = this.vehicles?.driving ? 45 : 7.5;
+        this.cam.dist = Math.min(maxD, Math.max(1.4, this.cam.dist * Math.exp(delta * 0.001)));
         this.settings.distance = this.cam.dist;
         this.schedulePersist();
       }
@@ -2343,9 +2512,47 @@ export class Engine {
         );
       }
 
+      // 1b) Kendaraan (physics sendiri; tidak jalan saat film) + pengemudi
+      const filmDriven = !!this.timeline?.drivesActor();
+      const vm = this.vehicles;
+      if (vm && !filmDriven) {
+        vm.inputEnabled = this.rider.seated && this.cam.follow;
+        const rv = vm.byId(this.riderTarget);
+        if (this.exitPending && rv && rv.prepareExit(FIXED_DT)) {
+          this.exitPending = false;
+          this.rider.beginExit();
+        }
+        vm.step(FIXED_DT);
+        if (rv) {
+          this.rider.steer = rv.steerVis();
+          this.rider.sticks = rv.stickVis();
+        }
+        if (this.rider.state === 'approach' && rv) {
+          this.approachT += FIXED_DT;
+          const bp = vm.boardPoint(rv);
+          const d = Math.hypot(bp.x - this.loco.x, bp.z - this.loco.z);
+          if (d < 0.35 || this.approachT > 12 || (this.loco.cmd.mode === 'none' && d < 1.2)) {
+            if (d > 0.05) this.loco.reset(bp.x, bp.z, this.rider.startYaw(rv.access), bp.y);
+            this.rider.state = 'none';
+            this.startBoarding(rv);
+          }
+        }
+        if (this.rider.active) {
+          const r = this.rider.step(FIXED_DT);
+          if (this.rider.seated && rv && vm.driving !== rv && !this.exitPending) vm.enter(rv);
+          // karakter mengikuti kendaraan (posisi logis untuk ruang/kamera)
+          this.loco.x = this.rider.cur.pelvis.x;
+          this.loco.z = this.rider.cur.pelvis.z;
+          if (r === 'exited') this.finishExit();
+        }
+      }
+      const inVehicle = this.rider.active;
+
       // 2) Step Manusia: bila sedang memanjat/duduk/turun pelana -> dikendalikan `mountCtrl`;
       //    bila di tanah (termasuk saat `approaching` berjalan menghampiri sanggurdi!) -> `actions.step` normal!
-      if (this.mountCtrl.isActive) {
+      if (inVehicle) {
+        // karakter "duduk di kabin": dibekukan & disembunyikan selama mengemudi
+      } else if (this.mountCtrl.isActive) {
         this.horseLoco.applyToModel(this.horseView, 1);
         this.mountCtrl.step(
           FIXED_DT,
@@ -2460,7 +2667,10 @@ export class Engine {
       const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
       this.horseLoco.applyToModel(this.horseView, alpha);
 
-      if (this.mountCtrl.isActive) {
+      if (this.rider.active) {
+        blendWorldPoses(this.rider.prev, this.rider.cur, alpha, this.renderPose);
+        this.view.applyWorldPose(this.renderPose, this.rig, 'idle');
+      } else if (this.mountCtrl.isActive) {
         blendWorldPoses(this.mountCtrl.prevRiderPose, this.mountCtrl.curRiderPose, alpha, this.renderPose);
         this.view.applyWorldPose(this.renderPose, this.rig, 'idle');
       } else {
@@ -2473,7 +2683,7 @@ export class Engine {
         focusZ = this.horseView.group.position.z;
         charBaseY = this.horseView.group.position.y;
         pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.38 : 1.05;
-      } else if (this.mountCtrl.isActive) {
+      } else if (this.mountCtrl.isActive || this.rider.active) {
         focusX = this.renderPose.pelvis.x;
         focusZ = this.renderPose.pelvis.z;
         charBaseY = this.renderPose.pelvis.y - 0.95;
@@ -2492,6 +2702,20 @@ export class Engine {
       }
     }
     this.timeline?.afterPose();
+
+    if (this.vehicles) {
+      const film = !!this.timeline?.drivesActor();
+      this.vehicles.setVisible(!film);
+      this.world.setFilmMode?.(film);
+      this.vehicles.sync();
+      if (live && this.rider.seated && this.vehicles.driving) {
+        this.vehicles.cameraTarget(this.vehicleTarget);
+        focusX = this.vehicleTarget.x;
+        focusZ = this.vehicleTarget.z;
+        charBaseY = this.vehicleTarget.y;
+        pivotOffsetY = 0;
+      }
+    }
 
     this.focusPt.set(focusX, charBaseY + pivotOffsetY, focusZ);
     this.timeline?.beforeCamera();
@@ -2548,10 +2772,27 @@ export class Engine {
         this.scene.background = shading === 'wire' ? this.shadeWireBg : this.shadeSolidBg;
         this.scene.fog = null;
       }
-      this.post.render(dt);
+      // Overlay 2D: gambar dulu → bila hide3D, lewati render 3D (segmen 2D murni = ringan)
+      let ov: OverlayResult | null = null;
+      if (this.filmOverlay) {
+        this.overlayComp ??= new OverlayCompositor();
+        this.renderer.getDrawingBufferSize(this.overlaySize);
+        ov = this.overlayComp.draw(this.filmOverlay.draw, this.overlaySize.x, this.overlaySize.y, this.filmOverlay.t, studioRender.mainCamera);
+      }
+      if (ov?.hide3D) {
+        this.renderer.setRenderTarget(null);
+        const pc = this.renderer.getClearColor(this.tmpClear);
+        const pa = this.renderer.getClearAlpha();
+        this.renderer.setClearColor(ov.clear ?? 0x000000, 1);
+        this.renderer.clear(true, true, false);
+        this.renderer.setClearColor(pc, pa);
+      } else {
+        this.post.render(dt);
+      }
       this.scene.overrideMaterial = null;
       this.scene.background = prevBg;
       this.scene.fog = prevFog;
+      if (ov && this.overlayComp) this.overlayComp.composite(this.renderer);
 
       if (studioRender.pipCamera) {
         studioRender.hideHelpersForShot?.(true);
@@ -2653,6 +2894,8 @@ export class Engine {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.vehicles?.dispose();
+    this.vehicles = null;
     this.disposeFns.forEach((f) => f());
     this.horseView.dispose();
     this.horseDust.dispose();

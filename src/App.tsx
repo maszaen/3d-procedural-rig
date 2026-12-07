@@ -171,6 +171,9 @@ export function App() {
     horseDist: number;
     horseGait: string;
     horsePaceProgress: number;
+    vehicle: import('./sim/vehicles/vehicleManager').VehicleHud | null;
+    vehicleNear: string | null;
+    riderState: string;
   }>({
     mouseLook: false,
     follow: true,
@@ -181,8 +184,22 @@ export function App() {
     horseDist: 2.0,
     horseGait: 'idle',
     horsePaceProgress: 0,
+    vehicle: null,
+    vehicleNear: null,
+    riderState: 'none',
   });
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
+
+  // Dropdown <select> melepas fokus setelah dipilih: kalau tidak, tombol huruf (WASD dll.) memicu "ketik untuk memilih"
+  // di dropdown itu (mis. W → "Wild West") sehingga peta/scene berganti diam-diam.
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t && t.tagName === 'SELECT') (t as HTMLSelectElement).blur();
+    };
+    document.addEventListener('change', onChange, true);
+    return () => document.removeEventListener('change', onChange, true);
+  }, []);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -258,6 +275,11 @@ export function App() {
         horseDist: tel.horseDistance,
         horseGait: tel.horseGait,
         horsePaceProgress: tel.horsePaceProgress,
+        vehicle: tel.vehicle
+          ? { ...tel.vehicle, speedKmh: Math.round(tel.vehicle.speedKmh), rpm: Math.round(tel.vehicle.rpm / 50) * 50, payloadT: Math.round(tel.vehicle.payloadT * 10) / 10 }
+          : null,
+        vehicleNear: tel.vehicleNear,
+        riderState: tel.riderState,
       };
       const key = JSON.stringify(hud);
       if (key === lastHud) return;
@@ -602,7 +624,8 @@ export function App() {
         (bp.id === 'wild_west' && session?.file.map.id === 'wild_west') ||
         (bp.id === 'town' && session?.file.map.id === 'town') ||
         (bp.id === 'arena' && session?.file.map.id === 'arena') ||
-        (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night')
+        (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night') ||
+        session?.file.map.id === bp.id
     )?.id ?? '';
 
   const effectiveWorkspace: WorkspaceId =
@@ -1690,13 +1713,59 @@ export function App() {
                   <>
                     <PlaytestInputLogOverlay engine={studio.engine} />
 
+                    {/* HUD kendaraan (mengemudi) / prompt naik kendaraan */}
+                    {playtestHud.vehicle ? (
+                      <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg">
+                        <div className="flex items-baseline gap-3">
+                          <span className="text-[11px] font-semibold text-[#F2B705]">{playtestHud.vehicle.label}</span>
+                          <span className="text-[22px] font-bold tabular-nums">{playtestHud.vehicle.speedKmh}</span>
+                          <span className="text-[11px] text-[#9A9A9A]">km/h</span>
+                          <span className="rounded bg-[#2A2A2A] px-1.5 text-[12px] font-bold tabular-nums">{playtestHud.vehicle.gear}</span>
+                          {playtestHud.vehicle.kind !== 'excavator' && <span className="text-[11px] tabular-nums text-[#9A9A9A]">{playtestHud.vehicle.rpm} rpm</span>}
+                          {playtestHud.vehicle.kind !== 'pickup' && <span className="text-[11px] tabular-nums">Muatan {playtestHud.vehicle.payloadT} t</span>}
+                          <span className="text-[11px] text-[#BDBDBD]">{playtestHud.vehicle.extra}</span>
+                        </div>
+                        <div className="mt-1 text-[10.5px] text-[#9A9A9A]">{playtestHud.vehicle.hint}</div>
+                      </div>
+                    ) : null}
+
                     {/* HUD Kontekstual Playtest minimalis — tanpa tombol duplikat atau emoji */}
                     {playtestHud.follow && (
                       <div
                         onPointerDown={(e) => e.stopPropagation()}
                         className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[4px] border border-[#333333] bg-[#1D1D1D]/90 px-2.5 py-1 text-[11px] text-[#E6E6E6] shadow-md"
                       >
-                        {playtestHud.actorMode === 'human' ? (
+                        {playtestHud.riderState !== 'none' ? (
+                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                            <span className="text-[#F2B705]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
+                            <span className="text-[#BDBDBD]">
+                              {playtestHud.riderState === 'approach'
+                                ? 'jalan ke kendaraan…'
+                                : playtestHud.riderState === 'boarding'
+                                  ? 'naik…'
+                                  : playtestHud.riderState === 'exiting'
+                                    ? 'turun…'
+                                    : `${playtestHud.vehicle?.speedKmh ?? 0} km/h · ${playtestHud.vehicle?.gear ?? ''}`}
+                            </span>
+                            {playtestHud.riderState === 'seated' && (
+                              <button
+                                type="button"
+                                onClick={() => studio.engine.interact()}
+                                className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 text-white hover:bg-[#5682C4]"
+                              >
+                                [E] Turun
+                              </button>
+                            )}
+                          </div>
+                        ) : playtestHud.actorMode === 'human' && playtestHud.vehicleNear && playtestHud.rideState === 'unmounted' ? (
+                          <button
+                            type="button"
+                            onClick={() => studio.engine.interact()}
+                            className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white hover:bg-[#5682C4]"
+                          >
+                            [E] Naik {playtestHud.vehicleNear}
+                          </button>
+                        ) : playtestHud.actorMode === 'human' ? (
                           playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
                             <div className="flex items-center gap-2 font-mono text-[10.5px]">
                               <button
@@ -1973,10 +2042,34 @@ export function App() {
                 <span>[Shift] Fast Fly</span>
                 <span>[Scroll] Fly Speed</span>
               </>
+            ) : playtestHud.vehicle && playtestHud.riderState === 'seated' ? (
+              playtestHud.vehicle.kind === 'excavator' ? (
+                <>
+                  <span>[W/S] Jalan</span>
+                  <span>[A/D] Belok</span>
+                  <span>[I/K] Boom</span>
+                  <span>[J/L] Swing</span>
+                  <span>[U/O] Stick</span>
+                  <span>[N/M] Bucket</span>
+                  <span>[E] Turun</span>
+                  <span>[V] Ganti Objek</span>
+                </>
+              ) : (
+                <>
+                  <span>[W] Gas</span>
+                  <span>[S] Rem / Mundur</span>
+                  <span>[A/D] Setir</span>
+                  <span>[Space] Rem Tangan</span>
+                  {playtestHud.vehicle.kind === 'truck' && <span>[B/N] Bak Naik/Turun</span>}
+                  <span>[E] Turun</span>
+                  <span>[V] Ganti Objek</span>
+                  <span>[Scroll] Jarak Kamera</span>
+                </>
+              )
             ) : playtestHud.preset === 'tps' ? (
               <>
-                <span>[V] Ganti Manusia/Kuda</span>
-                <span>[E] Naik/Turun Kuda</span>
+                <span>[V] Ganti Objek (Manusia/Kuda/Kendaraan)</span>
+                <span>[E] Naik/Turun Kuda & Kendaraan</span>
                 <span>[H] Siul Kuda</span>
                 <span>[WASD] Move</span>
                 <span>[Ctrl] Walk · [Shift] Sprint/Gallop</span>
