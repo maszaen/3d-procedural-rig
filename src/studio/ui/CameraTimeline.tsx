@@ -571,7 +571,7 @@ export function CameraTimeline({
           <button
             type="button"
             onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
-            title="Spectator Positioning — W/A/S/D gerak, Q/E turun/naik, Shift cepat; geser mouse di viewfinder = arah bidik"
+            title="Spectator Positioning — W/A/S/D gerak, Shift naik, Ctrl turun (atau E/Q); seret mouse di viewfinder = arah bidik"
             className={`flex h-[20px] cursor-pointer items-center justify-center rounded-[3px] px-1.5 text-[10px] font-semibold ${
               session.spectatorPositioning ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
             }`}
@@ -596,6 +596,14 @@ export function CameraTimeline({
           <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
             <button
               type="button"
+              title="Frame pertama shot aktif"
+              onClick={() => session.jumpShotEdge(-1)}
+              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+            >
+              ⇤ Shot
+            </button>
+            <button
+              type="button"
               title="Keyframe sebelumnya di shot aktif"
               onClick={() => session.jumpKeyInActiveShot(-1)}
               className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
@@ -609,6 +617,14 @@ export function CameraTimeline({
               className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
             >
               ◆▶
+            </button>
+            <button
+              type="button"
+              title="Frame terakhir shot aktif"
+              onClick={() => session.jumpShotEdge(1)}
+              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+            >
+              Shot ⇥
             </button>
           </div>
 

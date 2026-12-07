@@ -265,7 +265,16 @@ export class Rig {
     const fwdGate = smoothstep(0.08, 0.55, absFwd);
     // duduk: panggul mundur ke atas dudukan (telapak kaki tetap di depan)
     const sitE = L.sitS * L.sitS * (3 - 2 * L.sitS);
-    const pelvis = P.pelvis.set(L.sway, L.pelvisY, -0.2 * sitE);
+    const support = L.restSupport;
+    const rest = L.restWeight;
+    const wall = support?.kind === 'wall' ? rest : 0;
+    const seated = rest - wall;
+    const crouch = L.stanceCrouchS;
+    const still = 1 - smoothstep(0.08, 0.9, v);
+    const breath = Math.sin(L.time * 1.55);
+    const crouchIdle = crouch * still;
+    const hipBack = (support?.back ?? 0) * rest + crouch * (lerp(0.072, 0.112, still) - 0.035 * L.crouchRest);
+    const pelvis = P.pelvis.set(L.sway + 0.033 * wall + 0.036 * crouchIdle, L.pelvisY, -0.2 * sitE - hipBack);
 
     // Hitung kemiringan seluruh badan (whole-body bank dari tumpuan kaki -> panggul -> dada -> kepala)
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)
@@ -297,10 +306,30 @@ export class Rig {
       const ankle = this.tA;
       this.toLocal(leg.ankle.x, leg.ankle.z, ankle);
       ankle.y = leg.ankle.y;
+      // On a high seat the shins hang below the knees, independent of where
+      // collision made the actor stop. Keep feet planted on ordinary chairs.
+      if (support?.kind === 'seat') {
+        const hipY = support.surfaceY + DIM.torsoR;
+        const hang = seated * smoothstep(0.60, 0.80, hipY - leg.planted.y);
+        ankle.z = lerp(ankle.z, pelvis.z + DIM.thigh + side * 0.034, hang);
+        ankle.y += hang * Math.max(0, hipY - DIM.shin - 0.055 - ankle.y);
+      }
       let pitch = leg.pitch;
       let yawRel = clamp(wrapAngle(leg.yaw - L.heading), -0.65, 0.65);
+      if (side < 0 && crouchIdle > 0) {
+        // Pivot the unloading heel around the toe already on the ground.
+        const next = lerp(pitch, -0.78, crouchIdle);
+        const ds = Math.sin(next) - Math.sin(pitch);
+        const dc = Math.cos(next) - Math.cos(pitch);
+        const shift = ds * soleDrop - dc * DIM.footLen;
+        ankle.x += Math.sin(yawRel) * shift;
+        ankle.z += Math.cos(yawRel) * shift;
+        ankle.y += dc * soleDrop - ds * DIM.footLen;
+        pitch = next;
+      }
 
-      const poleYaw = yawRel * 0.5;
+      const floorSit = support?.kind === 'floor' ? seated : 0;
+      const poleYaw = yawRel * 0.5 + side * (0.14 * crouch + 0.10 * seated + (side > 0 ? 0.45 : 0.16) * floorSit);
       const pole = this.tB.set(Math.sin(poleYaw), 0.04, Math.cos(poleYaw)).normalize();
 
       const o = this.ovr[legOvr[i]];
@@ -448,8 +477,12 @@ export class Rig {
     let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.3, 0.3);
     // duduk: paha terangkat BUKAN tendangan (jangan tarik dada ke belakang); dudukan tanpa sandaran → condong ke depan
     let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick * (1 - sitE) + L.seatLean * sitE;
+    // Shift the trunk forward as the hips travel back, then settle over the support.
+    tPitch += 0.24 * wall + (support?.kind === 'floor' ? 0.12 : 0.18) * seated
+      + 0.24 * Math.sin(Math.PI * seated) + 0.012 * breath * Math.max(crouchIdle, rest);
     const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
-    const tRoll = turnRoll + hipRoll - 1.5 * L.extSway;
+    const tRoll = turnRoll + hipRoll - 1.5 * L.extSway + 0.045 * wall - 0.021 * crouch * still;
+    twist += 0.065 * wall + 0.032 * crouch * still;
 
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
@@ -541,10 +574,14 @@ export class Rig {
       // Lari (mocap suit Person_running_in_mocap_suit): kompak ritmis (+30° depan, -36° belakang, TIDAK terlempar liar!)
       const fwdAmp = lerp(0.43, 0.56, runB);
       const backAmp = lerp(0.39, 0.66, runB);
-      const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate;
+      // jongkok: ayunan kecil, tangan maju dekat lutut; mengendap: siku menekuk ke depan, ayunan minim (menjaga keseimbangan)
+      const kC = L.stanceCrouchS;
+      const kS = L.stanceSneakS;
+      const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate * (1 - 0.26 * kC) * (1 - 0.72 * kS);
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
-      const swingT = contraSignal - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch;
+      const swingT = contraSignal - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch
+        + (0.12 + side * 0.15 * still) * kC + 0.3 * kS + wall * (0.17 + side * 0.06);
       const th = this.armSwing[i].update(swingT, ARM_SWING_W, dt);
 
       // Jalan (mocap suit): lengan jatuh panjang & rileks (~7.5° hampir lurus di belakang → ~19.5° tekuk lembut di depan, ~4° saat idle!)
@@ -554,7 +591,9 @@ export class Rig {
       const runFwdT = smoothstep(-0.65, 0.75, flexWave);
       const runFlexTarget = armGate * lerp(1.36, 1.78, runFwdT) + 0.1 * (1 - armGate);
       const turnBalanceAbd = 0.04 * clamp(Math.abs(L.bankS.value) / 0.18, 0, 1);
-      const flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.06, 1.88);
+      let flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.06, 1.88);
+      const crouchFlex = lerp(0.55 + side * 0.14 * still, 1.18 + 0.27 * flexWave, smoothstep(0.9, 2.8, v));
+      flexTarget = lerp(lerp(flexTarget, crouchFlex, kC), 1.25, kS) + wall * (side > 0 ? 0.33 : 0.62);
       const flex = this.armFlex[i].update(flexTarget, ARM_FLEX_W, dt);
       const abd =
         0.092 +
@@ -563,7 +602,9 @@ export class Rig {
         turnBalanceAbd +
         0.06 * pivotBalance +
         0.11 * strafeOut +
-        0.2 * brakeArmBrace;
+        0.2 * brakeArmBrace +
+        0.05 * kC +
+        0.17 * kS;
       P.elbowFlex[i] = flex;
 
       rootT.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);
@@ -574,6 +615,22 @@ export class Rig {
       fore.normalize();
       const elbowA = up.clone().multiplyScalar(DIM.upperArm).add(rootT);
       const handA = fore.clone().multiplyScalar(DIM.foreArm).add(elbowA);
+      const handRest = Math.max(seated, side > 0 ? crouchIdle : 0);
+      if (handRest > 0) {
+        const target = this.tC;
+        if (support?.kind === 'floor' && side < 0) {
+          // Open palm beside and just behind the hip props up the seated trunk.
+          target.set(pelvis.x - 0.25, support.surfaceY + DIM.handR, pelvis.z - 0.14);
+        } else {
+          target.lerpVectors(P.hip[i], P.knee[i], side > 0 ? 0.81 : 0.65);
+          target.y += DIM.handR + DIM.limbR;
+        }
+        target.sub(pelvis).applyQuaternion(inv);
+        handA.lerp(target, handRest);
+        const pole = this.tA.copy(elbowA).sub(rootT).normalize();
+        pole.lerp(this.tE.set(side * 0.34, -1, -0.48).normalize(), handRest);
+        solveTwoBone(rootT, handA, DIM.upperArm, DIM.foreArm, pole, elbowA, handA);
+      }
 
       const o = this.ovr[armNames[i]];
       let elbowT = elbowA;

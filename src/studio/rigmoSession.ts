@@ -243,12 +243,11 @@ export class RigmoSession {
    */
   private applyCineOverrides(fresh: RigmoFile, local?: RigmoFile) {
     for (const p of fresh.projects) {
-      // kamera kode berubah sejak override dibuat → versi kode menang (tanpa perlu reset manual)
-      const code = cineSig(p);
-      this.codeSigs.set(p.id, code);
-      const legacyOk = fresh.map.id === 'wild_west';
+      // Kamera hasil edit USER selalu menang atas kamera kode — tidak pernah dibuang otomatis walau kode berubah.
+      // (Kembali ke versi kode hanya lewat "Reset to Code" yang diklik user sendiri.)
+      this.codeSigs.set(p.id, cineSig(p));
       const cands = [local?.projects.find((q) => q.id === p.id)?.cinematography, this.cineRepo[p.id]?.cinematography].filter(
-        (c): c is RigmoCinematography => !!c?.userEdited && (c.codeSig === undefined ? legacyOk : c.codeSig === code)
+        (c): c is RigmoCinematography => !!c?.userEdited
       );
       if (cands.length) {
         const best = cands.sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
@@ -1008,6 +1007,10 @@ export class RigmoSession {
       smoothness: number;
       /** rotasi [X tilt, Y pan, Z roll] derajat (mode `rotation`) */
       rot: V3;
+      /** Follow Rig: ikut membidik objek (Track To) */
+      followTrack: boolean;
+      /** Track Smoothness 0..0.95 */
+      trackSmoothness: number;
     }>,
     opts: { forceKey?: boolean; recordUndo?: boolean } = {}
   ) {
@@ -1044,6 +1047,9 @@ export class RigmoSession {
     let aimYawOffset = patch.aimYawOffset ?? existing?.aimYawOffset ?? curPose.aimYawOffset;
     let aimPitchOffset = patch.aimPitchOffset ?? existing?.aimPitchOffset ?? curPose.aimPitchOffset;
     const smoothness = patch.smoothness ?? existing?.smoothness ?? curPose.smoothness;
+    const followTrack = patch.followTrack ?? (existing ? existing.followTrack !== false : curPose.followTrack);
+    const trackSmoothness: number | undefined =
+      patch.trackSmoothness ?? existing?.trackSmoothness ?? (curPose.trackSmoothness >= 0 ? curPose.trackSmoothness : undefined);
     let rot: V3 = patch.rot ? ([...patch.rot] as V3) : existing?.rot ? ([...existing.rot] as V3) : ([...curPose.rot] as V3);
     // mode Rotation: menggeser titik bidik (gizmo/inspector) = memutar kamera ke arah titik itu
     if (aimMode === 'rotation' && patch.target && !patch.rot) {
@@ -1126,6 +1132,8 @@ export class RigmoSession {
     cam.aimYawOffset = aimYawOffset;
     cam.aimPitchOffset = aimPitchOffset;
     cam.smoothness = smoothness;
+    cam.followTrack = followTrack;
+    if (trackSmoothness !== undefined) cam.trackSmoothness = trackSmoothness;
     cam.rot = [...rot] as V3;
 
     // Saat mengganti mode constraint (`point <-> lookActor <-> followActor`), sinkronkan keyframe yang ada pada kamera ini
@@ -1164,6 +1172,8 @@ export class RigmoSession {
         existing.aimYawOffset = aimYawOffset;
         existing.aimPitchOffset = aimPitchOffset;
         existing.smoothness = smoothness;
+        existing.followTrack = followTrack;
+        if (trackSmoothness !== undefined) existing.trackSmoothness = trackSmoothness;
         existing.rot = [...rot] as V3;
         this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: existing.id };
       } else if (opts.forceKey || this.autoKey) {
@@ -1180,6 +1190,8 @@ export class RigmoSession {
           aimYawOffset,
           aimPitchOffset,
           smoothness,
+          followTrack,
+          ...(trackSmoothness !== undefined ? { trackSmoothness } : {}),
           rot: [...rot] as V3,
           curve: structuredClone(this.defaultNewKeyCurve),
         };
@@ -1852,6 +1864,124 @@ export class RigmoSession {
   }
 
   /** Loncat ke keyframe / cut sebelum atau sesudah playhead (`J` / `K` ala After Effects). */
+  /* ───────── Eyedropper objek / mesh (Track-Follow & Focus) ───────── */
+  /** Mode eyedropper aktif: klik objek/mesh di viewport mengisi target kamera ini. */
+  pickMode: { purpose: 'track' | 'focus'; cameraId: string } | null = null;
+  /** Nama tampilan "Aktor › Bagian" untuk target mesh — dipasang oleh stage. */
+  partLabeler: ((actorId: string, part: string) => string) | null = null;
+
+  setPickMode(m: { purpose: 'track' | 'focus'; cameraId: string } | null) {
+    this.pickMode = m;
+    this.notify();
+  }
+
+  /** Label objek target: nama aktor/kuda, plus bagian mesh bila `part:`. */
+  targetLabel(actorId: string | null, bone?: string | null): string {
+    if (!actorId) return '—';
+    const p = this.project;
+    const name = p.aiStage.actors.find((a) => a.id === actorId)?.name ?? (p.aiStage.horses ?? []).find((h) => h.id === actorId)?.name ?? actorId;
+    if (bone && bone.startsWith('part:')) return `${name} › ${this.partLabeler?.(actorId, bone.slice(5)) ?? bone.slice(5)}`;
+    if (bone === 'head') return `${name} › Kepala`;
+    if (bone === 'chest') return `${name} › Dada`;
+    if (bone === 'pelvis') return `${name} › Pinggul`;
+    return name;
+  }
+
+  /**
+   * Ganti OBJEK TARGET Track/Follow untuk seluruh key kamera ini. Pada Follow, offset tiap key dikoreksi agar posisi
+   * kamera di frame key itu tidak melompat (kamera lalu ikut gerak objek/mesh baru, mis. tangan).
+   */
+  setTrackTarget(cameraId: string, actorId: string, bone: ActorTargetBone) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked) return;
+    if (!this.beginCamEdit(cam, false)) return;
+    this.pushUndoSnapshot();
+    const keys = cam.transformKeys;
+    const frames = keys.length ? keys.map((k) => k.frame) : [this.frame];
+    const before = frames.map((f) => this.evalCameraAt(cameraId, f).rawEye);
+    for (const k of keys) {
+      k.actorId = actorId;
+      k.actorBone = bone;
+    }
+    cam.actorId = actorId;
+    cam.actorBone = bone;
+    const fixKey = (o: { followOffset: V3; followLocal: boolean; aimMode: CameraAimMode }, f: number, i: number) => {
+      if (o.aimMode !== 'followActor') return;
+      const after = this.evalCameraAt(cameraId, f).rawEye;
+      let dx = before[i][0] - after[0];
+      const dy = before[i][1] - after[1];
+      let dz = before[i][2] - after[2];
+      if (o.followLocal) {
+        const h = this.actorLocator?.(actorId, f)?.headingRad ?? 0;
+        const c = Math.cos(h);
+        const sn = Math.sin(h);
+        [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
+      }
+      o.followOffset = [+(o.followOffset[0] + dx).toFixed(3), +(o.followOffset[1] + dy).toFixed(3), +(o.followOffset[2] + dz).toFixed(3)];
+    };
+    if (keys.length) keys.forEach((k, i) => fixKey(k, k.frame, i));
+    else fixKey(cam, this.frame, 0);
+    this.commit(false);
+  }
+
+  /**
+   * Menu Follow Object: dua toggle. Follow Position ON → kamera ikut posisi objek; Track To ON → selalu membidik objek.
+   * ON+ON = Follow Rig penuh, ON+OFF = ikut posisi dengan arah pandang tetap, OFF+ON = Track To (kamera diam),
+   * OFF+OFF = bidik bebas. Arah pandang tiap key dipertahankan saat Track To dimatikan (tanpa lompatan).
+   */
+  setFollowToggles(cameraId: string, pos: boolean, track: boolean) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked) return;
+    if (!this.beginCamEdit(cam, false)) return;
+    this.pushUndoSnapshot();
+    const cur = this.evalCameraAtCurrentFrame(cameraId);
+    const lookVec = (f: number): V3 => {
+      const p = this.evalCameraAt(cameraId, f);
+      return [+(p.rawTarget[0] - p.rawEye[0]).toFixed(4), +(p.rawTarget[1] - p.rawEye[1]).toFixed(4), +(p.rawTarget[2] - p.rawEye[2]).toFixed(4)];
+    };
+    const before = new Map<number, V3>(cam.transformKeys.map((k) => [k.frame, lookVec(k.frame)]));
+    const curVec = lookVec(this.frame);
+    const free: CameraAimMode = cur.aimMode === 'rotation' ? 'rotation' : 'point';
+    const mode: CameraAimMode = pos ? 'followActor' : track ? 'lookActor' : free;
+    if (mode !== cur.aimMode) this.updateCameraTransform(cameraId, { aimMode: mode });
+    if (mode === 'followActor') {
+      const apply = (o: { followTrack?: boolean; target: V3 }, vec: V3) => {
+        const was = o.followTrack !== false;
+        o.followTrack = track;
+        if (!track) o.target = [...vec] as V3;
+        else if (!was) o.target = [0, 0, 0];
+      };
+      for (const k of cam.transformKeys) apply(k, before.get(k.frame) ?? curVec);
+      apply(cam, curVec);
+    }
+    this.commit(false);
+  }
+
+  /** Objek fokus Auto-Focus (`null` = titik bidik, `__smart__`, `aktor`, `aktor|part:…`) — mengikuti aturan REC/pratinjau. */
+  setFocusObject(cameraId: string, obj: string | null) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked) return;
+    if (!this.beginCamEdit(cam, false)) return;
+    this.pushUndoSnapshot();
+    cam.focusObject = obj;
+    if (obj) {
+      cam.autoFocus = true;
+      for (const k of cam.opticsKeys) k.autoFocus = true;
+    }
+    this.commit(false);
+  }
+
+  /** Loncat ke frame AWAL (−1) atau AKHIR (+1) shot aktif di playhead. */
+  jumpShotEdge(dir: -1 | 1) {
+    const cuts = [...this.cuts].sort((a, b) => a.frame - b.frame);
+    const cur = this.frame;
+    let ci = 0;
+    for (let i = 0; i < cuts.length; i++) if (cuts[i].frame <= cur) ci = i;
+    if (!cuts[ci]) return;
+    const end = ci + 1 < cuts.length ? cuts[ci + 1].frame - 1 : this.project.duration;
+    this.seek(dir < 0 ? cuts[ci].frame : end);
+  }
+
   setSpectatorPositioning(v: boolean) {
     this.spectatorPositioning = v;
     if (v) {

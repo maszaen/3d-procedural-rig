@@ -8,8 +8,9 @@
  */
 import { runSteps, runStepsAsync, type BuildSteps } from './steps';
 import * as THREE from 'three';
+import { DIM, IDLE_HIP_H } from './dims';
 import { Terrain } from './terrain';
-import { Locomotion, V_WALK_MAX } from './locomotion';
+import { BODY_R, Locomotion, V_WALK_MAX } from './locomotion';
 import { NAV_R } from './nav';
 import { NavSystem } from './nav';
 import { Rig } from './rig';
@@ -576,6 +577,7 @@ export class Engine {
     this.applyAll();
     if (p && p.mapKey === this.currentMapKey) {
       this.mountCtrl.forceUnmounted(this.horseLoco);
+      this.cancelRestPose();
       this.loco.reset(p.x, p.z, p.heading, p.y);
       this.actions.reset();
       if (rh && rh.mapKey === this.currentMapKey && Math.hypot(rh.x - p.x, rh.z - p.z) < 35) {
@@ -638,6 +640,7 @@ export class Engine {
   }
 
   private *loadMapSpecSteps(spec: RigmoMapSpec): BuildSteps<void> {
+    this.cancelRestPose();
     this.director.cancel();
     this.mountCtrl.forceUnmounted(this.horseLoco);
     this.arenaNpcs?.dispose(this.scene);
@@ -881,6 +884,8 @@ export class Engine {
   /** Ganti mode kontrol Playtest (`human` = Manusia + Bisa Naik Kuda ala RDR2; `horse` = Kendali Kuda Mandiri). */
   setPlaytestMode(mode: PlaytestActorMode) {
     if (this.settings.playtestMode === mode) return;
+    this.cancelRestPose();
+    this.loco.stance = 'stand';
     if (mode === 'horse' && this.mountCtrl.isActive) {
       // Turunkan manusia secara rapi di sebelah kuda agar kuda bergerak mandiri tanpa penunggang!
       this.mountCtrl.forceUnmounted(this.horseLoco);
@@ -944,6 +949,8 @@ export class Engine {
       return true;
     }
     if (this.mountCtrl.state === 'unmounted') {
+      this.cancelRestPose();
+      this.loco.stance = 'stand';
       const playerRunning = this.keys.has('shift') || this.loco.speed >= 2.55;
       const ok = this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView, playerRunning);
       if (ok && this.mountCtrl.isActive && this.cam.follow && this.settings.cameraPreset === 'tps' && this.cam.dist < 3.6) {
@@ -1131,6 +1138,7 @@ export class Engine {
   }
 
   teleportTo(x: number, z: number, headingDeg: number, y = 0) {
+    this.cancelRestPose();
     this.director.cancel();
     const wasMounted = this.mountCtrl.state === 'mounted';
     this.mountCtrl.forceUnmounted(this.horseLoco);
@@ -1185,6 +1193,7 @@ export class Engine {
   }
 
   resetCharacter() {
+    this.cancelRestPose();
     this.director.cancel();
     this.mountCtrl.forceUnmounted(this.horseLoco);
     this.rig.clearAll(0.01);
@@ -1444,6 +1453,20 @@ export class Engine {
           this.interactMountOrDismount();
           return;
         }
+        // F = duduk (kursi/peti/tepian terdekat, atau di tanah), R = nyender ke tembok terdekat. Tekan lagi / WASD = berdiri.
+        if ((k === 'f' || k === 'r') && !this.isDrivingHorse() && !this.mountCtrl.isActive) {
+          e.preventDefault();
+          this.toggleRest(k === 'f' ? 'sit' : 'lean');
+          return;
+        }
+        // C = jongkok, X = mengendap (toggle; menekan lagi = berdiri). Tidak berlaku saat menunggang kuda.
+        if ((k === 'c' || k === 'x') && !this.isDrivingHorse() && !this.mountCtrl.isActive && this.actions.state === 'grounded') {
+          e.preventDefault();
+          this.cancelRestPose();
+          const want = k === 'c' ? 'crouch' : 'sneak';
+          this.loco.stance = this.loco.stance === want ? 'stand' : want;
+          return;
+        }
         if (k === 'h') {
           e.preventDefault();
           this.whistleCallHorse();
@@ -1470,6 +1493,8 @@ export class Engine {
             this.horseLoco.triggerSpaceAction();
           } else if (!this.mountCtrl.isActive) {
             this.mountCtrl.cancelApproach(this.horseLoco);
+            this.loco.stance = 'stand';
+            this.cancelRestPose();
             this.actions.triggerJump();
           }
         }
@@ -1492,6 +1517,7 @@ export class Engine {
     const ku = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       const mapped = mapPlayKey(e, false);
+      if (mapped) this.restHeldKeys.delete(mapped.norm);
       const wasDown = mapped ? this.keys.has(mapped.norm) : false;
 
       if (e.key === 'Shift') this.keys.delete('shift');
@@ -1520,6 +1546,7 @@ export class Engine {
       }
     };
     const blur = () => {
+      this.restHeldKeys.clear();
       if (this.inputLogEnabled && this.keys.size > 0) {
         const active = Array.from(this.keys);
         this.keys.clear();
@@ -1660,6 +1687,7 @@ export class Engine {
               if (this.isDrivingHorse()) {
                 this.horseLoco.moveTo(tx, tz, this.settings.horseSpeed);
               } else if (!this.mountCtrl.isActive) {
+                this.cancelRestPose();
                 this.loco.moveTo(tx, tz, this.settings.speed, false, pt.y);
               }
             }
@@ -1740,6 +1768,249 @@ export class Engine {
   }
 
   /** WASD relatif kamera + drag mouse pada badan → perintah tingkat badan (Manusia atau Kuda RDR2!) */
+  /* ───────── Duduk & Nyender (playtest) ───────── */
+  /** Pose istirahat aktif: dekati titik → berbalik → tahan pose. */
+  private restPose: {
+    kind: 'sit' | 'lean';
+    phase: 'approach' | 'turn' | 'hold';
+    x: number;
+    z: number;
+    yaw: number;
+    seat?: { h: number; back: number };
+    wall?: { px: number; pz: number; nx: number; nz: number };
+    t: number;
+  } | null = null;
+  private restRay = new THREE.Raycaster();
+  private restHeldKeys = new Set<string>();
+  /**
+   * Salin SEKALI segitiga dunia di sekitar (cx, cz) ±r (tinggi y0..y1) ke satu mesh kecil sementara.
+   * Raycast ke mesh peta gabungan (puluhan ribu segitiga per ubin) ratusan kali = layar membeku beberapa detik;
+   * dengan mesh lokal ini seluruh pencarian dudukan/tembok cukup beberapa milidetik.
+   */
+  private localCollisionMesh(cx: number, cz: number, r: number, y0: number, y1: number) {
+    const roots = this.world.supportGeometry ?? [this.world.group];
+    const qb = new THREE.Box3(new THREE.Vector3(cx - r, y0, cz - r), new THREE.Vector3(cx + r, y1, cz + r));
+    const wb = new THREE.Box3();
+    const tb = new THREE.Box3();
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const out: number[] = [];
+    for (const root of roots) {
+      root.updateWorldMatrix(true, true);
+      root.traverseVisible((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || m === this.world.targetMarker || !m.geometry?.attributes?.position) return;
+        const g = m.geometry;
+        if (!g.boundingBox) g.computeBoundingBox();
+        wb.copy(g.boundingBox!).applyMatrix4(m.matrixWorld);
+        if (!wb.intersectsBox(qb)) return;
+        const pos = g.attributes.position;
+        const idx = g.index;
+        const n = idx ? idx.count : pos.count;
+        const mw = m.matrixWorld;
+        for (let k = 0; k + 2 < n; k += 3) {
+          const i0 = idx ? idx.getX(k) : k;
+          const i1 = idx ? idx.getX(k + 1) : k + 1;
+          const i2 = idx ? idx.getX(k + 2) : k + 2;
+          a.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+          b.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+          c.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+          tb.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+          if (!tb.intersectsBox(qb)) continue;
+          out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+        }
+      });
+    }
+    if (!out.length) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  }
+  private rayHit(mesh: THREE.Mesh, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number) {
+    this.restRay.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx, dy, dz));
+    this.restRay.far = far;
+    const h = this.restRay.intersectObject(mesh, false)[0];
+    if (!h || !h.face) return null;
+    return { p: h.point.clone(), n: h.face.normal.clone(), d: h.distance };
+  }
+  /** Find an accessible edge with a level patch wide enough to support both hips. */
+  private findSeat() {
+    const L = this.loco;
+    const g = L.groundS.value;
+    const mesh = this.localCollisionMesh(L.x, L.z, 2.3, g + 0.15, g + 1.55);
+    if (!mesh) return null;
+    const down = (x: number, z: number) => {
+      const hit = this.rayHit(mesh, x, g + 1.45, z, 0, -1, 0, 1.5);
+      return hit && Math.abs(hit.n.y) > 0.82 ? hit.p.y - g : null;
+    };
+    const radius = BODY_R * 0.8;
+    const col = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
+    const blocked = (x: number, z: number, r: number) =>
+      this.terrain.collideCircle(x, z, r, col, g).hit ||
+      this.terrain.collideElevatedBoxes(x, z, r, g, 0.55, col).hit;
+    const clearPath = (x: number, z: number) => {
+      const steps = Math.ceil(Math.hypot(x - L.x, z - L.z) / 0.12);
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        if (blocked(L.x + (x - L.x) * t, L.z + (z - L.z) * t, radius)) return false;
+      }
+      return true;
+    };
+    // A chair back can hide the edge nearest the player. Try the two sides as well.
+    const edgeAngles = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2];
+    try {
+      for (let r = 0.20; r <= 1.85; r += 0.09) {
+        // Keep sample spacing tighter than half a stool seat, even on the outer rings.
+        const samples = Math.max(24, Math.ceil(2 * Math.PI * r / 0.12));
+        for (let k = 0; k < samples; k++) {
+          const ang = L.heading + k * 2 * Math.PI / samples;
+          const x = L.x + Math.sin(ang) * r, z = L.z + Math.cos(ang) * r;
+          const h = down(x, z);
+          if (h === null || h < 0.25 || h > 1.01) continue;
+          for (const offset of edgeAngles) {
+            const fx = -Math.sin(ang + offset), fz = -Math.cos(ang + offset);
+            const front = down(x + fx * 0.17, z + fz * 0.17);
+            if (front !== null && front > h - 0.16) continue;
+            const sx = x - fx * 0.09, sz = z - fz * 0.09;
+            const fits = [-0.105, 0.105].every(side =>
+              [-0.065, 0.065].every(depth => {
+                const y = down(sx + side * fz + depth * fx, sz - side * fx + depth * fz);
+                return y !== null && Math.abs(y - h) < 0.035;
+              })
+            );
+            if (!fits) continue;
+            // moveTo reserves another 4 cm around the body. Find a real standing
+            // point outside that clearance while keeping the hip on this surface.
+            for (let back = 0.39; back <= 0.60; back += 0.04) {
+              const tx = sx + fx * back, tz = sz + fz * back;
+              if (!blocked(tx, tz, radius + 0.045) && clearPath(tx, tz)) {
+                return { x: tx, z: tz, h: g + h, yaw: Math.atan2(fx, fz), back };
+              }
+            }
+          }
+        }
+      }
+      return null;
+    } finally {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
+  /** Tembok terdekat (permukaan tegak) dalam 1.3 m setinggi dada; normal menghadap ke pemain. */
+  private findWall(): { px: number; pz: number; nx: number; nz: number; d: number } | null {
+    const L = this.loco;
+    const g = L.groundS.value;
+    const mesh = this.localCollisionMesh(L.x, L.z, 1.5, g + 0.9, g + 1.45);
+    if (!mesh) return null;
+    const y = g + 1.15;
+    let best: { px: number; pz: number; nx: number; nz: number; d: number } | null = null;
+    for (let k = 0; k < 36; k++) {
+      const ang = (k / 36) * Math.PI * 2;
+      const dx = Math.sin(ang);
+      const dz = Math.cos(ang);
+      const hit = this.rayHit(mesh, L.x, y, L.z, dx, 0, dz, 1.3);
+      if (!hit || Math.abs(hit.n.y) > 0.35) continue;
+      let nx = hit.n.x;
+      let nz = hit.n.z;
+      const nl = Math.hypot(nx, nz) || 1;
+      nx /= nl;
+      nz /= nl;
+      if (nx * dx + nz * dz > 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      if (!best || hit.d < best.d) best = { px: hit.p.x, pz: hit.p.z, nx, nz, d: hit.d };
+    }
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    return best;
+  }
+  /** F / R: mulai duduk / nyender, atau berdiri bila pose yang sama sedang aktif. */
+  toggleRest(kind: 'sit' | 'lean') {
+    if (this.restPose?.kind === kind) {
+      this.cancelRestPose();
+      return;
+    }
+    if (this.actions.state !== 'grounded' || this.isDrivingHorse() || this.mountCtrl.isActive) return;
+    const L = this.loco;
+    const wall = kind === 'lean' ? this.findWall() : null;
+    if (kind === 'lean' && !wall) return;
+    const seat = kind === 'sit' ? this.findSeat() : null;
+    this.cancelRestPose();
+    this.director.cancel();
+    L.stopCommand();
+    L.stance = 'stand';
+    if (wall) {
+      this.restPose = { kind, phase: 'approach', x: wall.px + wall.nx * 0.41, z: wall.pz + wall.nz * 0.41,
+        yaw: Math.atan2(wall.nx, wall.nz), wall, t: 0 };
+    } else if (seat) {
+      this.restPose = { kind, phase: 'approach', x: seat.x, z: seat.z,
+        yaw: seat.yaw, seat, t: 0 };
+    } else {
+      this.restPose = { kind, phase: 'turn', x: L.x, z: L.z, yaw: L.heading, t: 0 };
+    }
+    L.bodyRScale = 0.8;
+    this.manualMove = false;
+    this.restHeldKeys = new Set([...this.keys].filter(k => ['w', 'a', 's', 'd'].includes(k)));
+  }
+
+  cancelRestPose() {
+    if (!this.restPose) return;
+    const L = this.loco;
+    L.resting = false;
+    L.bodyRScale = 1;
+    L.faceTo(null);
+    L.stopCommand();
+    this.restPose = null;
+    this.restHeldKeys.clear();
+  }
+
+  private updateRestPose(dt: number) {
+    const rp = this.restPose;
+    if (!rp) return;
+    const L = this.loco;
+    if (this.actions.state !== 'grounded' || this.isDrivingHorse() || this.mountCtrl.isActive) {
+      this.cancelRestPose();
+      return;
+    }
+    if (rp.phase === 'approach') {
+      if (rp.t === 0) L.moveTo(rp.x, rp.z, 0.95, true);
+      const d = Math.hypot(L.x - rp.x, L.z - rp.z);
+      rp.t += dt;
+      if (d < 0.055 || (rp.t > 0.75 && L.speed < 0.03 && d < 0.095)) {
+        L.stopCommand();
+        rp.phase = 'turn';
+      } else if (rp.t > 5) {
+        this.cancelRestPose();
+      }
+      return;
+    }
+    L.faceTo(rp.yaw);
+    if (rp.phase === 'hold') return;
+    const dyaw = rp.yaw - L.heading;
+    if (Math.abs(Math.atan2(Math.sin(dyaw), Math.cos(dyaw))) > 0.055 || L.speed > 0.07 || L.restWeight > 0) return;
+    // Correct for the actual stopping point so contact stays on the chosen surface.
+    const forwardError = (L.x - rp.x) * Math.sin(rp.yaw) + (L.z - rp.z) * Math.cos(rp.yaw);
+    if (rp.wall) {
+      L.restSupport = { kind: 'wall', surfaceY: L.groundS.value, back: 0.41 + forwardError - DIM.torsoR * DIM.torsoDepth };
+    } else if (rp.seat) {
+      L.restSupport = { kind: 'seat', surfaceY: rp.seat.h, back: rp.seat.back + forwardError };
+    } else {
+      let back = 0.31;
+      let y = this.terrain.heightAt(L.x - Math.sin(rp.yaw) * back, L.z - Math.cos(rp.yaw) * back, L.groundS.value);
+      if (Math.abs(y - L.groundS.value) > 0.16) {
+        back = 0;
+        y = this.terrain.heightAt(L.x, L.z, L.groundS.value);
+      }
+      L.restSupport = { kind: 'floor', surfaceY: y, back };
+    }
+    L.resting = true;
+    rp.phase = 'hold';
+  }
+
   private applyManual(frameDt = 1 / 60) {
     this.loco.frontRefYaw = this.cam.sYaw;
     const drivingHorse = this.isDrivingHorse();
@@ -1758,7 +2029,14 @@ export class Engine {
     }
 
     const baseSp = this.settings.speed;
-    const sp = this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
+    // jongkok: jalan pelan / Shift = lari jongkok; mengendap: selalu pelan & hati-hati
+    const stance = this.loco.stance;
+    const sp =
+      stance === 'crouch'
+        ? this.keys.has('shift') ? 2.8 : Math.min(baseSp, 1.05)
+        : stance === 'sneak'
+          ? Math.min(baseSp, 0.72)
+          : this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
 
     // Skema Progress `Shift` Dinamis + Latch `Trot / Jog`:
     //   • `0..14%`   : `Walk` (`1.42..1.85 m/s`)
@@ -1840,6 +2118,7 @@ export class Engine {
     }
 
     if (this.dragging && !drivingHorse) {
+      this.cancelRestPose();
       this.ray.setFromCamera(this.lastPointer, this.cam.camera);
       const p = this.rayToPlane();
       if (p) {
@@ -1857,10 +2136,10 @@ export class Engine {
 
     let f = 0;
     let rgt = 0;
-    if (this.keys.has('w')) f += 1;
-    if (this.keys.has('s')) f -= 1;
-    if (this.keys.has('d')) rgt += 1;
-    if (this.keys.has('a')) rgt -= 1;
+    if (this.keys.has('w') && !this.restHeldKeys.has('w')) f += 1;
+    if (this.keys.has('s') && !this.restHeldKeys.has('s')) f -= 1;
+    if (this.keys.has('d') && !this.restHeldKeys.has('d')) rgt += 1;
+    if (this.keys.has('a') && !this.restHeldKeys.has('a')) rgt -= 1;
 
     // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter.
     if (!this.cam.follow) {
@@ -1917,6 +2196,9 @@ export class Engine {
           this.mountCtrl.steerRunningMount(Math.atan2(vx, vz));
         }
       } else {
+        this.cancelRestPose();
+        // Keep the planted feet under the body until it can carry its own weight.
+        if (this.loco.restWeight > 0.40) return;
         this.mountCtrl.cancelApproach(this.horseLoco);
         vx = (vx / m) * sp;
         vz = (vz / m) * sp;
@@ -1930,8 +2212,9 @@ export class Engine {
       if (drivingHorse) this.horseLoco.stopCommand();
     }
 
+
     // Tampilkan cincin target saat sedang menuju titik klik-lantai
-    if (!drivingHorse && !this.dragging && !this.director.running && this.loco.cmd.mode === 'target') {
+    if (!drivingHorse && !this.dragging && !this.director.running && this.loco.cmd.mode === 'target' && !this.restPose) {
       const c = this.loco.cmd;
       this.world.targetMarker.visible = true;
       this.world.targetMarker.position.set(c.tx, this.terrain.heightAt(c.tx, c.tz) + 0.03, c.tz);
@@ -1971,6 +2254,7 @@ export class Engine {
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
+      this.updateRestPose(FIXED_DT);
       this.hazardCols.length = 0;
       const hasHazards = this.activeMapSpec ? !!this.activeMapSpec.hazards : this.settings.map === 'arena';
       if (hasHazards) {
@@ -2197,6 +2481,10 @@ export class Engine {
       } else {
         focusX = this.renderPose.pelvis.x;
         focusZ = this.renderPose.pelvis.z;
+        if (this.actions.state === 'grounded') {
+          const posture = Math.max(this.loco.stanceCrouchS, this.loco.stanceSneakS, this.loco.restWeight);
+          pivotOffsetY += posture * Math.min(0, this.renderPose.pelvis.y - this.renderPose.groundY - IDLE_HIP_H);
+        }
         charBaseY =
           this.actions.state === 'grounded'
             ? this.renderPose.groundY

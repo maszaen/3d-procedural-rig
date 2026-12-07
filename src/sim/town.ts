@@ -10,6 +10,7 @@
  *
  * Semua bangunan/tiang/pagar = dinding padat (Terrain.solids). Boardwalk/teras/dermaga = lantai pijak.
  */
+import { buildMountain, inMountainFootprint } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
@@ -350,6 +351,8 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   buildCamp(kit);
   yield 'Pinecrest';
   buildPinecrest(kit);
+  yield 'Gunung Pinecrest';
+  buildMountain(kit);
   for (const z of PINECREST_CLEAR) reserved.push(z);
   for (const z of CLEAR_ZONES) reserved.push(z);
 
@@ -395,6 +398,8 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     const ry = rm() * 3;
     // gunung di sektor timur kini berada di dalam Gurun Luas → tidak digambar (urutan acak tetap sama)
     if (Math.sin(ang) * dist > 180) continue;
+    // kerucut latar yang bertumpuk dengan Gunung Pinecrest (yang bisa didaki) tidak digambar
+    if (inMountainFootprint(Math.sin(ang) * dist - 160, Math.cos(ang) * dist, r) || inMountainFootprint(Math.sin(ang) * dist, Math.cos(ang) * dist, r)) continue;
     // sektor barat dekat kini ditempati Pinecrest → gunung digeser jauh ke barat
     if (Math.sin(ang) * dist < -200 && Math.abs(Math.cos(ang) * dist) < 260) {
       kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist - 160, -1, Math.cos(ang) * dist, r, h, 7, ry);

@@ -2,6 +2,7 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
+import { buildMountainMesh } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
@@ -375,6 +376,7 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
     const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
     // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
     scene.remove(extraWorld.hemi, extraWorld.sun, extraWorld.sun.target, extraWorld.rim);
+    baseWorld.supportGeometry = [baseWorld.group, extraWorld.group];
     const oldDispose = baseWorld.dispose;
     baseWorld.dispose = (scn: THREE.Scene) => {
       extraWorld.dispose(scn);
@@ -390,6 +392,8 @@ export function describeZone(map: MapId, x: number, z: number, groundY: number, 
 
 export interface World {
   group: THREE.Group;
+  /** Static map roots used to look for seats and walls in a composite map. */
+  supportGeometry?: THREE.Group[];
   walkables: THREE.Object3D[];
   hemi: THREE.HemisphereLight;
   sun: THREE.DirectionalLight;
@@ -1008,6 +1012,13 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     walkables.push(m);
   }
 
+  // Gunung Pinecrest: mesh dari grid tinggi yang sama dengan fisika (kaki selalu tepat di permukaan terlihat)
+  {
+    const mtn = buildMountainMesh(makeSpeckleTexture('#f1efea', ['#d9d5cc', '#fbfaf7', '#c9c4b9', '#e8e4dc'], 77, 4200), gradMap);
+    group.add(mtn);
+    walkables.push(mtn);
+  }
+
   yield 'Permukaan Pinecrest';
   // Pinecrest: jalan berkelok & sungai lereng sebagai mesh pita menerus yang menempel ke mesh bukit yang dirender
   {
@@ -1048,11 +1059,26 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   group.add(targetMarker);
 
 
+  // Langit siang 360° (equirect, tanpa matahari) — Poly Haven "Kloofendal 43d Clear Pure Sky" (CC0), matahari dihapus.
+  let skyTex: THREE.Texture | null = null;
+  let skyScene: THREE.Scene | null = null;
+  const SKY_SPIN = (Math.PI * 2) / 1800; // 1 putaran / 30 menit
+  const getSky = () => {
+    if (!skyTex) {
+      skyTex = new THREE.TextureLoader().load('/sky/sky_day_4k.jpg');
+      skyTex.mapping = THREE.EquirectangularReflectionMapping;
+      skyTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    return skyTex;
+  };
+
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
+    skyScene = scn;
     if (theme === 'dark') {
       // Malam: cahaya bulan kebiruan + jendela & lentera menyala hangat
       const bg = 0x141b27;
       renderer.setClearColor(bg);
+      if (scn.background === skyTex) scn.background = null;
       scn.fog = new THREE.Fog(bg, 50, 430);
       hemi.color.setHex(0x8193b8);
       hemi.groundColor.setHex(0x2a241e);
@@ -1066,9 +1092,10 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       pondMat.color.copy(waterMat.color);
       edgeMat.color.setHex(0x0b0d12);
     } else {
-      // Siang hangat berdebu
-      const bg = 0xd3dfe6;
+      // Siang cerah: langit 360° + kabut sewarna horizon langit
+      const bg = 0xebeff2;
       renderer.setClearColor(bg);
+      scn.background = getSky();
       scn.fog = new THREE.Fog(bg, 90, 520);
       hemi.color.setHex(0xf6f1e6);
       hemi.groundColor.setHex(0x6b5a45);
@@ -1085,7 +1112,16 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   };
 
   const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
+  const updateDynamic = (simTime: number) => {
+    if (skyScene && skyTex && skyScene.background === skyTex) skyScene.backgroundRotation.y = simTime * SKY_SPIN;
+  };
+
   const dispose = (scn: THREE.Scene) => {
+    if (skyTex) {
+      if (scn.background === skyTex) scn.background = null;
+      skyTex.dispose();
+      skyTex = null;
+    }
     gradMap.dispose();
     grassTex.dispose();
     sandTex.dispose();
@@ -1099,5 +1135,5 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, updateDynamic, dispose };
 }

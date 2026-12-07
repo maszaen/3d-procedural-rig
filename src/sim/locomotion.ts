@@ -194,6 +194,23 @@ export class Locomotion {
   /** Target jongkok/mengendap 0..1 (diset oleh pose `sneak`) & nilai halusnya. */
   crouchTarget = 0;
   crouchS = 0;
+  /**
+   * Gaya gerak playtest: `stand` biasa, `crouch` (jongkok diam/jalan/lari), `sneak` (jalan mengendap-endap).
+   * Dihaluskan ke `stanceCrouchS` / `stanceSneakS` (0..1) yang memodulasi tinggi panggul, condong badan, irama &
+   * panjang langkah, fase menapak, tinggi ayun kaki, serta lengan (rig) — semua lewat solver langkah prediktif yang sama.
+   */
+  stance: 'stand' | 'crouch' | 'sneak' = 'stand';
+  stanceCrouchS = 0;
+  stanceSneakS = 0;
+  private crouchIdleTime = 0;
+  crouchRest = 0;
+  /** Playtest support in world height and body-local distance behind the feet. Retained while getting up. */
+  restSupport: { kind: 'seat' | 'floor' | 'wall'; surfaceY: number; back: number } | null = null;
+  resting = false;
+  private restProgress = 0;
+  get restWeight() { return smoothstep(0, 1, this.restProgress); }
+  /** Skala radius tabrakan badan (duduk/nyender: badan boleh mendekat ke dudukan/tembok). */
+  bodyRScale = 1;
   /** kedalaman jongkok penuh (m): 0.32 mengendap, ±0.52 jongkok koboi / periksa kaki kuda */
   crouchDepth = 0.32;
   /** Duduk: tinggi permukaan dudukan di atas tanah (0 = berdiri) & progres duduk halus 0..1. */
@@ -370,6 +387,7 @@ export class Locomotion {
   private tmpA = { y: 0, pitch: 0 };
   private colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
   private clampTmp = new THREE.Vector2();
+  private restTarget = new THREE.Vector3();
 
   /** grid pencarian jalan (opsional); bila ada, moveTo() otomatis memutari dinding */
   nav: NavSystem | null = null;
@@ -394,7 +412,8 @@ export class Locomotion {
   }
   /** Condong dada ke depan saat jongkok/mengendap (radian). */
   get crouchLean() {
-    return 0.42 * this.crouchS;
+    const runish = smoothstep(1.2, 2.8, this.speed);
+    return 0.42 * this.crouchS + this.stanceCrouchS * lerp(0.38, 0.46, runish) + this.stanceSneakS * 0.24;
   }
   get leanL() {
     return this.lean.x.value * Math.cos(this.heading) - this.lean.z.value * Math.sin(this.heading);
@@ -423,7 +442,7 @@ export class Locomotion {
       Math.hypot(x - this.stopAnchor.origTx, z - this.stopAnchor.origTz) > 0.04;
     // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
     if (this.terrain.solids.length) {
-      const col = this.terrain.collideCircle(x, z, BODY_R + 0.04, this.colTmp, y ?? this.groundS.value);
+      const col = this.terrain.collideCircle(x, z, BODY_R * this.bodyRScale + 0.04, this.colTmp, y ?? this.groundS.value);
       x = col.x;
       z = col.z;
     }
@@ -497,6 +516,13 @@ export class Locomotion {
 
   /** y = level lantai tempat karakter ditaruh (lantai 2); default tanah. */
   reset(x: number, z: number, heading: number, y = 0) {
+    this.stance = 'stand';
+    this.stanceCrouchS = this.stanceSneakS = 0;
+    this.crouchIdleTime = this.crouchRest = 0;
+    this.restSupport = null;
+    this.resting = false;
+    this.restProgress = 0;
+    this.bodyRScale = 1;
     this.terrain.refY = y;
     this.x = x;
     this.z = z;
@@ -702,9 +728,17 @@ export class Locomotion {
   }
 
   private restAnkle(leg: Leg, out: THREE.Vector3) {
-    const off = leg.side * DIM.hipHalf;
-    out.x = this.x + off * Math.cos(this.heading);
-    out.z = this.z - off * Math.sin(this.heading);
+    const crouch = this.stance === 'crouch';
+    const kind = this.resting ? this.restSupport?.kind : null;
+    const width = kind ? 0.133 : crouch ? 0.125 : DIM.hipHalf;
+    let stagger = crouch ? (leg.side > 0 ? 0.15 : -0.35) : 0;
+    if (kind === 'wall') stagger = leg.side * 0.095;
+    if (kind === 'seat') stagger = 0.045 + leg.side * 0.055;
+    if (kind === 'floor') stagger = leg.side > 0 ? 0.10 : 0.42;
+    const cs = Math.cos(this.heading);
+    const sn = Math.sin(this.heading);
+    out.x = this.x + leg.side * width * cs + stagger * sn;
+    out.z = this.z - leg.side * width * sn + stagger * cs;
     out.y = 0;
   }
 
@@ -848,7 +882,8 @@ export class Locomotion {
     const hasPush = this.isOmniPush || Math.hypot(this.pushVx, this.pushVz) > 0.04;
 
     // 1. Batalkan seketika bila ada input gerak baru atau dorongan eksternal
-    if (hasPush) {
+    // The standing stop closes the feet together. Crouching brakes into a staggered stance.
+    if (hasPush || (this.stance === 'crouch' && c.mode === 'none')) {
       this.clearStopAnchor();
       return;
     }
@@ -1695,7 +1730,7 @@ export class Locomotion {
 
     // 1) Sisi vertikal platform tinggi & tanjakan (> refY + maxClimb): dorong silinder badan/kepala agar TIDAK nembus dinding blok!
     {
-      const elevCol = t.collideElevatedBoxes(this.x, this.z, BODY_R, h0, GAIT.maxClimb, this.colTmp);
+      const elevCol = t.collideElevatedBoxes(this.x, this.z, BODY_R * this.bodyRScale, h0, GAIT.maxClimb, this.colTmp);
       if (elevCol.hit) {
         this.x = elevCol.x;
         this.z = elevCol.z;
@@ -1712,7 +1747,7 @@ export class Locomotion {
 
     // 2) Dinding padat (bangunan/tiang/pagar): dorong badan keluar & buang komponen kecepatan yang menembus dinding
     if (t.solids.length) {
-      const col = t.collideCircle(this.x, this.z, BODY_R, this.colTmp, h0);
+      const col = t.collideCircle(this.x, this.z, BODY_R * this.bodyRScale, this.colTmp, h0);
       if (col.hit) {
         this.x = col.x;
         this.z = col.z;
@@ -1794,7 +1829,19 @@ export class Locomotion {
     // agar selalu ada 1 kaki menapak stabil saat kecepatan badan masih rendah!
     const pivotFloor = vdm > 0.1 ? Math.min(vdm, V_WALK_MAX * 0.68) : 0;
     const vCadence = Math.max(v, pivotFloor);
-    const baseGp = gaitParams(vCadence);
+    let baseGp = gaitParams(vCadence);
+    // Short steps in a low stance, with double support at a walk and a brief flight at a run.
+    const kC = this.stanceCrouchS;
+    const kS = this.stanceSneakS;
+    if (kC > 0.01 || kS > 0.01) {
+      const tS = 1 - 0.26 * kC - 0.26 * kS;
+      const fCap = GAIT.fMax * (1 + 0.42 * kC) * (1 - 0.18 * kS);
+      const fFloor = GAIT.fMin * (1 - 0.22 * kS);
+      const f = clamp(vCadence / Math.max(baseGp.lam * tS, 1e-4), fFloor, Math.max(fFloor, fCap));
+      const crouchDuty = lerp(0.65, 0.47, smoothstep(1.1, 2.8, vCadence));
+      const beta = lerp(baseGp.beta, crouchDuty, kC) + (Math.max(baseGp.beta, 0.72) - baseGp.beta) * kS * (1 - kC);
+      baseGp = { f, beta, lam: vCadence / f };
+    }
     // HANYA pada deretan tangga sempit (`pathScan.isStaircase === true`, bukan prosotan mulus & bukan platform panjang!)
     // sesuaikan irama `f` secara lembut; di prosotan & platform panjang biarkan langkah 100% alami penuh (`baseGp`)!
     let stepTerrainGate = 0;
@@ -1894,12 +1941,12 @@ export class Locomotion {
     if (this.isFree(leg) || leg.mode !== 'stance') return false;
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
-    const localX = (leg.planted.x - this.x) * cs - (leg.planted.z - this.z) * sn;
-    const localZ = (leg.planted.x - this.x) * sn + (leg.planted.z - this.z) * cs;
-    const sideX = leg.side * localX;
-    // Posisi idle manusia berdiri tegak lurus: kedua telapak sejajar rapi di bawah panggul sehingga LUTUT LURUS (~1°)!
-    const crossedOrWide = sideX < DIM.hipHalf * 0.72 || sideX > DIM.hipHalf * 1.34;
-    const tooStretchedZ = Math.abs(localZ) > 0.055;
+    this.restAnkle(leg, this.restTarget);
+    const dx = leg.planted.x - this.restTarget.x;
+    const dz = leg.planted.z - this.restTarget.z;
+    const sideError = leg.side * (dx * cs - dz * sn);
+    const crossedOrWide = sideError < -DIM.hipHalf * 0.28 || sideError > DIM.hipHalf * 0.34;
+    const tooStretchedZ = Math.abs(dx * sn + dz * cs) > 0.055;
     const twistedYaw = Math.abs(wrapAngle(this.heading - leg.plantedYaw)) > 0.20;
     return crossedOrWide || tooStretchedZ || twistedYaw;
   }
@@ -2858,7 +2905,8 @@ export class Locomotion {
       leg.H = 0.024;
       return;
     }
-    let H = Math.min(h0, 0.16);
+    const crouchLift = lerp(0.72, 1, smoothstep(1.1, 2.8, this.speed));
+    let H = Math.min(h0, 0.16) * lerp(1, crouchLift, this.stanceCrouchS);
     const t = this.terrain;
     const floorY = Math.min(leg.lo.y, leg.land.y) - DIM.ankleH;
     const maxTargetStepY = Math.max(leg.loGroundY, landGroundY);
@@ -2880,7 +2928,7 @@ export class Locomotion {
       const need = (g + DIM.ankleH + margin - base) / Math.max(0.55, Math.sin(Math.PI * s));
       if (need > H) H = need;
     }
-    leg.H = Math.min(H, 0.25);
+    leg.H = Math.min(H * lerp(1, 1.8, this.stanceSneakS), 0.27);
   }
 
   /**
@@ -3491,11 +3539,28 @@ export class Locomotion {
     this.crouchS = lerp(this.crouchS, this.crouchTarget, Math.min(1, 3.5 * dt));
     if (this.crouchS < 0.002 && this.crouchTarget === 0) this.crouchS = 0;
     const crouchDrop = this.crouchDepth * this.crouchS;
-    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop;
+    // stance playtest dihaluskan (transisi berdiri ↔ jongkok ±0.35 s, ↔ mengendap ±0.45 s)
+    this.stanceCrouchS = lerp(this.stanceCrouchS, this.stance === 'crouch' ? 1 : 0, Math.min(1, 4.2 * dt));
+    this.stanceSneakS = lerp(this.stanceSneakS, this.stance === 'sneak' ? 1 : 0, Math.min(1, 3.2 * dt));
+    if (this.stanceCrouchS < 0.002 && this.stance !== 'crouch') this.stanceCrouchS = 0;
+    if (this.stanceSneakS < 0.002 && this.stance !== 'sneak') this.stanceSneakS = 0;
+    this.restProgress = clamp(this.restProgress + (this.resting ? dt / 0.9 : -dt / 0.64), 0, 1);
+    if (!this.resting && this.restProgress === 0) this.restSupport = null;
+    // Count from release of movement intent, including the braking steps.
+    const cmd = this.cmd;
+    const noMove = cmd.mode === 'none' || (cmd.mode === 'vel' && Math.hypot(cmd.vx, cmd.vz) < 0.01)
+      || (cmd.mode === 'target' && Math.hypot(cmd.tx - this.x, cmd.tz - this.z) <= ARRIVE_R);
+    this.crouchIdleTime = this.stance === 'crouch' && noMove ? Math.min(0.82, this.crouchIdleTime + dt) : 0;
+    const restTarget = smoothstep(0.5, 0.82, this.crouchIdleTime) * (1 - smoothstep(0.15, 0.85, v));
+    this.crouchRest = Math.max(restTarget, this.crouchRest - dt / 0.18, 0);
+    const stanceDrop = this.stanceCrouchS * (lerp(0.325, 0.245, smoothstep(0.3, 2.8, v)) + 0.115 * this.crouchRest)
+      + this.stanceSneakS * 0.12;
+    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop - stanceDrop;
 
     const { bob, hop } = this.bobAt();
-    this.bob = bob * moveF * (1 - 0.65 * stepDownGate) * (1 - 0.45 * cutSquatGate);
-    this.hopY = hop * moveF * (1 - 0.9 * stepDownGate) * (1 - 0.65 * cutSquatGate);
+    const stanceCalm = (1 - 0.5 * this.stanceCrouchS) * (1 - 0.6 * this.stanceSneakS);
+    this.bob = bob * moveF * (1 - 0.65 * stepDownGate) * (1 - 0.45 * cutSquatGate) * stanceCalm;
+    this.hopY = hop * moveF * (1 - 0.9 * stepDownGate) * (1 - 0.65 * cutSquatGate) * (1 - 0.7 * this.stanceCrouchS);
 
     let y = G_s + DIM.ankleH + h0 + climbPushUp + this.bob + this.hopY;
 
@@ -3530,7 +3595,13 @@ export class Locomotion {
     this.sitS += clamp(sitT - this.sitS, -dt / 0.75, dt / 1.0);
     const sitE = this.sitS * this.sitS * (3 - 2 * this.sitS);
     if (sitE > 0.001) y = lerp(y, G_s + this.seatHeld + 0.1, sitE);
-    const yMin = Math.min(this.terrain.heightAt(this.x, this.z, G_s), G_s) + DIM.ankleH + 0.44 * (1 - sitE) + 0.2 * sitE;
+    let yMin = Math.min(this.terrain.heightAt(this.x, this.z, G_s), G_s) + DIM.ankleH + 0.44 * (1 - sitE) + 0.2 * sitE;
+    if (this.restSupport) {
+      const w = this.restWeight;
+      const restY = this.restSupport.kind === 'wall' ? G_s + 0.82 : this.restSupport.surfaceY + DIM.torsoR;
+      y = lerp(y, restY, w);
+      yMin = lerp(yMin, Math.min(yMin, restY), w);
+    }
     if (y < yMin) y = yMin;
 
     // Pegas kritis C¹ (`omega = 28`) pada `pelvisY`

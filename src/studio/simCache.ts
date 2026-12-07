@@ -68,7 +68,7 @@ const HORSE_FIELDS = [
   'headPitchDeg', 'headYawDeg', 'headRollDeg', 'earPerkDeg', 'tailLiftDeg', 'tailSwishDeg', 'blink', 'stirrupSwingRad',
 ] as const;
 const HORSE_FLOATS = HORSE_FIELDS.length + 16 + 6; // + 4 kuku × 4 + (speed, vx, vz, slide, brake, gallop)
-const ACTOR_HEAD = 9; // mode, x, z, heading, groundY, prop, coinToss, coinSpin, faceVersion
+const ACTOR_HEAD = 9; // mode, x, z, heading, groundY, prop, coinFlightS, coinCycle, faceVersion
 
 export interface CacheActorSlot {
   id: string;
@@ -188,8 +188,8 @@ export class SimFrameCache {
       buf[i++] = a.loco.heading;
       buf[i++] = a.loco.groundS.value;
       buf[i++] = Math.max(0, PROPS.indexOf(a.view.heldProp ?? null));
-      buf[i++] = a.view.coinToss;
-      buf[i++] = a.view.coinSpin;
+      buf[i++] = a.view.coinFlightS;
+      buf[i++] = a.view.coinCycle;
       buf[i++] = a.rig.face.version;
       i = readNums(a.rig.pose as unknown as Obj, buf, i);
       i = readNums(a.rig.face.p as unknown as Obj, buf, i);
@@ -258,8 +258,8 @@ export class SimFrameCache {
       L.heading = buf[i++];
       L.groundS.value = buf[i++];
       a.view.heldProp = PROPS[buf[i++] | 0] ?? null;
-      a.view.coinToss = buf[i++];
-      a.view.coinSpin = buf[i++];
+      a.view.coinFlightS = buf[i++];
+      a.view.coinCycle = buf[i++];
       // versi wajah negatif & unik per epoch → selalu digambar ulang saat seek (tidak bentrok dengan versi simulasi)
       p.ghostRig.face.version = -(buf[i++] + 1) - this.epoch * 1e6;
       i = writeNums(p.ghostRig.pose as unknown as Obj, buf, i);

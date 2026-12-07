@@ -33,21 +33,26 @@ const TIED = {
 const mountSpot = (h: { x: number; z: number }) => ({ x: h.x + 0.78, z: h.z - 0.2 });
 
 /** Properti peta adegan (dipasang di spesifikasi peta pack). */
+/** Tinggi permukaan trotoar (terukur 0.150 m). Prop di trotoar wajib beralas di sini — default `y0` membaca medan
+ *  peta tambahan yang tidak mengenal trotoar kota (= 0) sehingga prop tenggelam 15 cm & tokoh tampak duduk melayang. */
+const WALK_Y = 0.15;
+
 export const DE01_S01_PROPS: MapElement[] = [
   { kind: 'prop', prop: 'hitch', x: 923.5, z: RAIL_Z, size: 4.4 },
   { kind: 'prop', prop: 'hitch', x: 929.5, z: RAIL_Z, size: 4.4 },
   { kind: 'prop', prop: 'trough', x: 919.0, z: 29.45 },
   // peti duduk Benny (muka menghadap jalan) & bangku Walt (sandaran ke dinding toko)
-  { kind: 'prop', prop: 'seatCrate', x: 922.6, z: 31.75, yaw: 180, size: 0.5 },
-  { kind: 'prop', prop: 'groundBench', x: 931.6, z: 33.0, yaw: 180 },
+  // tepat di bawah pinggul Benny yang duduk menghadap Cole (heading 105°): pinggul ±0.2 m di belakang titik kakinya
+  { kind: 'prop', prop: 'seatCrate', x: 922.36, z: 31.45, yaw: 105, size: 0.43, y0: WALK_Y }, // puncak 0.58 = dasar pinggul Benny
+  { kind: 'prop', prop: 'groundBench', x: 931.6, z: 32.95, yaw: 180, y0: WALK_Y, solid: 'back' }, // hanya sandaran padat → pinggul Walt di tengah dudukan
   // barang dagangan & tong di depan toko
-  { kind: 'prop', prop: 'barrel', x: 915.6, z: 33.05 },
-  { kind: 'prop', prop: 'sack', x: 916.5, z: 33.25 },
-  { kind: 'prop', prop: 'sack', x: 916.9, z: 32.75, size: 0.8 },
-  { kind: 'prop', prop: 'crate', x: 920.0, z: 33.2, size: 0.6 },
+  { kind: 'prop', prop: 'barrel', x: 915.6, z: 33.05, y0: WALK_Y },
+  { kind: 'prop', prop: 'sack', x: 916.5, z: 33.25, y0: WALK_Y },
+  { kind: 'prop', prop: 'sack', x: 916.9, z: 32.75, size: 0.8, y0: WALK_Y },
+  { kind: 'prop', prop: 'crate', x: 920.0, z: 33.2, size: 0.6, y0: WALK_Y },
   { kind: 'prop', prop: 'crate', x: 920.0, z: 33.2, y0: 0.75, size: 0.45 },
-  { kind: 'prop', prop: 'barrel', x: 939.8, z: 33.05 },
-  { kind: 'prop', prop: 'crate', x: 940.8, z: 33.15, size: 0.7 },
+  { kind: 'prop', prop: 'barrel', x: 939.8, z: 33.05, y0: WALK_Y },
+  { kind: 'prop', prop: 'crate', x: 940.8, z: 33.15, size: 0.7, y0: WALK_Y },
   // gerobak terparkir di seberang (depan hotel)
   { kind: 'prop', prop: 'wagon', x: 950.5, z: 16.6, yaw: 90 },
 ];
@@ -143,7 +148,7 @@ export function buildDE01S01(): RigmoProject {
     benny: { seat: 0.5, prop: 'coin', rest: 'coin', expr: 'smirk', head: 0 },
     cole: { prop: 'apple', rest: 'eat', expr: 'neutral', head: 0 },
     abe: { prop: 'brush', rest: 'brush', expr: 'neutral', head: 4 },
-    walt: { seat: 0.48, rest: 'doze', expr: 'neutral', head: 0, pitch: -40 },
+    walt: { seat: 0.51, rest: 'doze', expr: 'neutral', head: 0, pitch: -40 },
   };
   const A = (id: DeCastId, t: number, pose?: Gesture, expr?: Expression, head?: number, pitch?: number) => {
     const s = S[id];
@@ -292,9 +297,15 @@ export function buildDE01S01(): RigmoProject {
   }
   {
     // Benny kembali duduk di petinya sambil membalas santai
-    const l = say('benny', 'Lah, wong dia nyarinya sendirian kok... mikir lah', { gap: 0.35, pose: 'shrug', expr: 'smirk', afterExpr: 'smirk', noAfter: true });
-    walk('benny', l.t + 0.2, l.t + 1.6, P.benny, true); // mundur ke peti sambil tetap menghadap Cole
-    setRest('benny', l.t + 1.7, { seat: 0.5, rest: 'coin', expr: 'smirk' });
+    // gestur bicara kecil (bukan angkat bahu lebar): Benny berdiri tepat di samping palang & kuda
+    const l = say('benny', 'Lah, wong dia nyarinya sendirian kok... mikir lah', { gap: 0.35, pose: 'talk', expr: 'smirk', afterExpr: 'smirk', noAfter: true });
+    // berbalik menghadap peti → jalan maju ke peti → berbalik lagi menghadap Cole → duduk (tidak berjalan mundur)
+    const toSeat = (Math.atan2(P.benny.x - BENNY_UP.x, P.benny.z - BENNY_UP.z) * 180) / Math.PI;
+    A('benny', l.t + 0.2, 'idle', 'smirk', 0); // angkat bahu selesai sebelum berbalik → tangan tidak menyapu palang/kuda
+    walk('benny', l.t + 0.2, l.t + 0.6, { ...BENNY_UP, heading: toSeat });
+    walk('benny', l.t + 0.6, l.t + 1.45, { x: P.benny.x, z: P.benny.z, heading: toSeat });
+    walk('benny', l.t + 1.5, l.t + 2.0, P.benny);
+    setRest('benny', l.t + 2.05, { seat: 0.5, rest: 'coin', expr: 'smirk' });
   }
 
   // koin jatuh dari tangan Benny → ia membungkuk memungutnya

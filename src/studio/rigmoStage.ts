@@ -21,7 +21,7 @@ import { mulberry32 } from '../sim/mathx';
 import { NavSystem, NAV_R } from '../sim/nav';
 import { sampleBakedClip, unpackWorldPose } from '../sim/ragdollBaker';
 import { Rig, type LimbName } from '../sim/rig';
-import { StickmanView } from '../sim/view';
+import { COIN_APEX, StickmanView } from '../sim/view';
 import { MAP_INFO, navBoundsForSpec } from '../sim/world';
 import { copyWorldPose, createWorldPose, writeWorldPoseToRig } from '../sim/worldPose';
 import {
@@ -30,7 +30,7 @@ import {
   type GizmoAxis,
 } from './cameraEntity';
 import { rateAt, warpsOf } from './timeWarp';
-import { evaluateActiveShot, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
+import { evaluateActiveShot, setFocusCandidates, setPartLocator, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { CAST, type Sound } from './cast';
 import { FilmRenderJob, type FilmRenderOptions, type AudioSnapshot } from './filmRender';
 import { CinemaAudioEngine } from './cinemaAudio';
@@ -176,9 +176,15 @@ function applyRigActing(
   switch (p.pose) {
     case 'idle':
       if (isSpeakingNow && !p.left && !p.right) {
-        // Saat bicara dalam keadaan santai, tangan sedikit hidup mengikuti intonasi kalimat (tidak mematung!)
-        arm('rightArm', 18 + 9 * talkWaveA, 11 + 3 * talkWaveB, 52 + 10 * talkWaveB, 0.22);
-        arm('leftArm', 8 - 5 * talkWaveB, 10, 28 + 6 * talkWaveA, 0.24);
+        if (Math.abs(l.yawRate) > 1.0 || l.speed > 0.12) {
+          // sedang berbalik / melangkah sambil bicara → lengan ikut gerak tubuh (bukan gestur yang terangkat ke depan)
+          r.clearLimb('leftArm', 0.24);
+          r.clearLimb('rightArm', 0.24);
+        } else {
+          // Saat bicara dalam keadaan santai, tangan sedikit hidup mengikuti intonasi kalimat (tidak mematung!)
+          arm('rightArm', 18 + 9 * talkWaveA, 11 + 3 * talkWaveB, 52 + 10 * talkWaveB, 0.22);
+          arm('leftArm', 8 - 5 * talkWaveB, 10, 28 + 6 * talkWaveA, 0.24);
+        }
       }
       break;
     case 'wave': {
@@ -348,16 +354,18 @@ function applyRigActing(
       break;
     }
     case 'coin': {
-      // koin dilempar-tangkap dengan jentikan ibu jari ±tiap 2.4 s
-      const cyc = (poseElapsed + phaseSeed) % 2.4;
-      const u = cyc / 0.62;
-      const toss = u < 1 ? 4 * u * (1 - u) : 0;
-      slot.view.coinToss = toss;
-      slot.view.coinSpin = u < 1 ? u * Math.PI * 6 : 0;
-      const flick = u < 0.15 ? 0.03 * (1 - u / 0.15) : 0;
+      // koin dijentik, TERBANG lepas dari tangan sambil berputar, lalu ditangkap — tiap ±2.4 s
+      const COIN_T = 2 * Math.sqrt((2 * COIN_APEX) / 9.81); // lama terbang balistik dari tinggi puncak
+      const cycAbs = poseElapsed + phaseSeed;
+      const cyc = cycAbs % 2.4;
+      slot.view.coinCycle = Math.floor(cycAbs / 2.4);
+      slot.view.coinFlightS = cyc < COIN_T ? cyc / COIN_T : -1;
+      // jentik: tangan terangkat cepat saat melepas; tangkap: tangan sedikit turun menahan koin yang jatuh
+      const flick = cyc < 0.07 ? 0.035 * (cyc / 0.07) : cyc < 0.2 ? 0.035 * (1 - (cyc - 0.07) / 0.13) : 0;
+      const dip = cyc >= COIN_T - 0.04 && cyc < COIN_T + 0.22 ? -0.022 * Math.sin((Math.PI * (cyc - COIN_T + 0.04)) / 0.26) : 0;
       const seatY = (l.seatH > 0 ? -0.42 : 0);
-      if (l.seatH > 0) hand('rightArm', -0.12, l.seatH + 0.1 + flick, 0.38, 0.25); // lengan bawah di paha, koin dimainkan di depan lutut
-      else hand('rightArm', -0.17, 1.02 + seatY + flick, 0.27, 0.25);
+      if (l.seatH > 0) hand('rightArm', -0.12, l.seatH + 0.1 + flick + dip, 0.38, 0.12); // lengan bawah di paha, koin dimainkan di depan lutut
+      else hand('rightArm', -0.17, 1.02 + seatY + flick + dip, 0.27, 0.12);
       break;
     }
     case 'brush': {
@@ -598,6 +606,16 @@ export class RigmoStage {
     this.horseLabStore = new HorseLabStore();
     this.horseLabStage = new HorseLabStage3D(engine, this.horseLabStore);
     session.actorLocator = this.locateActor;
+    // target kamera ke mesh mana pun (eyedropper) + kandidat Smart Focus + label bagian
+    setPartLocator((id, part, frame, root) => this.locatePart(id, part, frame, root));
+    setFocusCandidates(() => [
+      ...this.session.project.aiStage.actors.map((a): [string, number] => [a.id, 1.53]),
+      ...(this.session.project.aiStage.horses ?? []).map((h): [string, number] => [h.id, 1.3]),
+    ]);
+    session.partLabeler = (id, part) => this.partLabel(id, part);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.session.pickMode) this.session.setPickMode(null);
+    });
     // input user → jeda pengisian cache latar sebentar agar edit tetap responsif
     const markInput = () => {
       this.lastInputAt = performance.now();
@@ -609,11 +627,20 @@ export class RigmoStage {
       const t = e.target as HTMLElement | null;
       const tag = t?.tagName;
       if (down && (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (t as HTMLInputElement).type !== 'range' && (t as HTMLInputElement).type !== 'checkbox'))) return;
-      const k = e.key === 'Shift' ? 'shift' : e.key.toLowerCase();
-      if (!'wasdqe'.includes(k) && k !== 'shift') return;
+      const k = e.key === 'Shift' ? 'shift' : e.key === 'Control' ? 'ctrl' : e.key.toLowerCase();
+      // Spectator aktif: Ctrl+W/A/S/D jangan memicu simpan halaman / bookmark / select-all / pintasan app
+      if (down && this.session.spectatorPositioning && e.ctrlKey && 'wasdqe'.includes(k) && k.length === 1) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (k.length !== 1 ? k !== 'shift' && k !== 'ctrl' : !'wasdqe'.includes(k)) return;
       if (down) this.specKeys.add(k);
       else this.specKeys.delete(k);
     };
+    // Ctrl+W (maju sambil turun) = tutup tab di Chrome & tidak bisa diblok → minta konfirmasi browser selama Spectator aktif
+    window.addEventListener('beforeunload', (e) => {
+      if (this.session.spectatorPositioning) e.preventDefault();
+    });
     window.addEventListener('keydown', (e) => specKey(e, true), true);
     window.addEventListener('keyup', (e) => specKey(e, false), true);
     window.addEventListener('blur', () => this.specKeys.clear());
@@ -2068,12 +2095,110 @@ export class RigmoStage {
     return job;
   }
 
+  /* ───────── Eyedropper & target mesh ───────── */
+  /** Kamera yang sedang menggambar viewport (untuk raycast eyedropper). */
+  private pickCamera: THREE.Camera | null = null;
+
+  private ownerRoot(id: string): THREE.Object3D | null {
+    return this.slots.get(id)?.view.group ?? this.horseSlots.get(id)?.model.group ?? null;
+  }
+  private resolvePart(id: string, part: string): THREE.Object3D | null {
+    let o: THREE.Object3D | null | undefined = this.ownerRoot(id);
+    for (const s of part.split('.')) {
+      if (!o) return null;
+      o = o.children[Number(s)];
+    }
+    return o ?? null;
+  }
+  /**
+   * Posisi dunia mesh target. Frame yang sedang tampil → posisi mesh sesungguhnya; frame lain (jalur kamera, dsb.)
+   * → offset mesh relatif aktor saat ini dibawa ke pose aktor di frame itu (perkiraan).
+   */
+  private locatePart(id: string, part: string, frame: number, root: ActorPoseSample): [number, number, number] | null {
+    const o = this.resolvePart(id, part);
+    if (!o) return null;
+    o.updateWorldMatrix(true, false);
+    const w = o.getWorldPosition(new THREE.Vector3());
+    if (Math.abs(frame - this.session.exactFrame) < 0.51) return [w.x, w.y, w.z];
+    const now = this.locateActor(id, this.session.exactFrame);
+    if (!now) return [w.x, w.y, w.z];
+    const dx = w.x - now.x;
+    const dz = w.z - now.z;
+    const a = root.headingRad - now.headingRad;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    return [root.x + dx * c + dz * sn, root.y + (w.y - now.y), root.z - dx * sn + dz * c];
+  }
+  /** Nama bagian mesh yang mudah dibaca (mis. "Tangan kanan"); mesh tanpa nama → nama bagian induk terdekat. */
+  partLabel(id: string, part: string): string {
+    const o = this.resolvePart(id, part);
+    if (!o) return `mesh ${part}`;
+    const slot = this.slots.get(id);
+    if (!slot) return `bagian ${part}`;
+    const v = slot.view;
+    const names = new Map<THREE.Object3D, string>();
+    const side = ['kiri', 'kanan'];
+    const arr = (list: THREE.Object3D[], label: string) => list.forEach((m, i) => names.set(m, `${label} ${side[i] ?? i}`));
+    arr(v.hands, 'Tangan');
+    arr(v.handOutlines, 'Tangan');
+    arr(v.fore, 'Lengan bawah');
+    arr(v.upper, 'Lengan atas');
+    arr(v.elbows, 'Siku');
+    arr(v.shoulders, 'Bahu');
+    arr(v.thigh, 'Paha');
+    arr(v.shin, 'Betis');
+    arr(v.knees, 'Lutut');
+    arr(v.foot, 'Kaki');
+    arr(v.ankles, 'Pergelangan kaki');
+    arr(v.toes, 'Ujung kaki');
+    arr(v.heels, 'Tumit');
+    arr(v.hips, 'Pinggul');
+    for (const [m, n] of [
+      [v.headBall, 'Kepala'], [v.headOutline, 'Kepala'], [v.headGroup, 'Kepala'], [v.torsoCyl, 'Badan'], [v.torsoOutCyl, 'Badan'],
+      [v.chestCap, 'Dada'], [v.chestOutCap, 'Dada'], [v.pelvisCap, 'Panggul'], [v.pelvisOutCap, 'Panggul'], [v.gun, 'Pistol'],
+    ] as Array<[THREE.Object3D, string]>) names.set(m, n);
+    let cur: THREE.Object3D | null = o;
+    while (cur && cur !== v.group) {
+      const n = names.get(cur);
+      if (n) return cur === o ? n : `${n} (aksesori)`;
+      cur = cur.parent;
+    }
+    return o.name === 'WardrobeMerged' ? 'Kostum' : o.name || `mesh ${part}`;
+  }
+  /** Klik eyedropper: raycast ke semua mesh aktor & kuda → (id, jalur indeks anak) mesh terkena. */
+  private pickPartAt(ndc: THREE.Vector2): { id: string; part: string } | null {
+    const cam = this.pickCamera ?? this.engine.cam.camera;
+    this.raycaster.setFromCamera(ndc, cam);
+    const owners: Array<[string, THREE.Object3D]> = [
+      ...[...this.slots].map(([id, s]): [string, THREE.Object3D] => [id, s.view.group]),
+      ...[...this.horseSlots].map(([id, h]): [string, THREE.Object3D] => [id, h.model.group]),
+    ];
+    const targets: THREE.Object3D[] = [];
+    const excl = new Set<THREE.Object3D>();
+    for (const s of this.slots.values()) excl.add(s.view.contactShadow).add(s.view.selectRing);
+    for (const [, g] of owners) g.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && !excl.has(o)) targets.push(o); });
+    const hit = this.raycaster.intersectObjects(targets, false)[0];
+    if (!hit) return null;
+    for (const [id, g] of owners) {
+      const idx: number[] = [];
+      let cur: THREE.Object3D | null = hit.object;
+      while (cur && cur !== g) {
+        const p: THREE.Object3D | null = cur.parent;
+        if (!p) break;
+        idx.unshift(p.children.indexOf(cur));
+        cur = p;
+      }
+      if (cur === g) return { id, part: idx.join('.') };
+    }
+    return null;
+  }
+
   /* ───────── Spectator Positioning ───────── */
   private specKeys = new Set<string>();
   private specLast = 0;
   private specMoving = false;
   /**
-   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Q/E turun-naik, Shift = cepat.
+   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Shift / E = naik, Ctrl / Q = turun.
    * Menggerakkan kamera shot aktif lewat `updateCameraTransform` → ikut aturan Record/pratinjau; tidak pernah saat play.
    */
   private spectatorStep(now: number) {
@@ -2083,7 +2208,7 @@ export class RigmoStage {
     const k = this.specKeys;
     const fwd = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0);
     const right = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0);
-    const up = (k.has('e') ? 1 : 0) - (k.has('q') ? 1 : 0);
+    const up = (k.has('e') || k.has('shift') ? 1 : 0) - (k.has('q') || k.has('ctrl') ? 1 : 0);
     const active = s.spectatorPositioning && s.studioMode === 'animate' && s.viewMode === 'viewfinder' && !s.playing;
     if (!active || (!fwd && !right && !up) || dt <= 0) {
       this.specMoving = false;
@@ -2096,7 +2221,7 @@ export class RigmoStage {
       s.pushUndoSnapshot();
     }
     const pose = s.evalCameraAtCurrentFrame(cam.id);
-    const step = (k.has('shift') ? 6 : 1.5) * dt;
+    const step = 2 * dt;
     const e = pose.rawEye;
     const t = pose.rawTarget;
     let fx = t[0] - e[0];
@@ -2362,7 +2487,7 @@ export class RigmoStage {
     this.lastEvaluatedShot = activeShot;
 
     const showHelpersInFree = this.session.viewMode === 'free' && this.session.showOverlays;
-    const activeThreeCam = this.camManager.sync({
+    const activeThreeCam = (this.pickCamera = this.camManager.sync({
       cameras: cin.cameras,
       activePose: activeShot,
       selectedCameraId: this.session.selectedCameraId,
@@ -2374,7 +2499,8 @@ export class RigmoStage {
       showOverlays: showHelpersInFree,
       darkTheme: this.session.file.map.theme === 'dark',
       locateActor: this.locateActor,
-    });
+    }));
+    if (this.session.viewMode !== 'viewfinder') this.pickCamera = this.engine.cam.camera;
     this.camManager.helperGroup.visible = showHelpersInFree;
     if (showHelpersInFree) {
       this.camManager.scaleGizmoForViewer(this.engine.cam.camera);
@@ -2438,6 +2564,21 @@ export class RigmoStage {
         }
         return false;
       }
+      return true;
+    }
+
+    // Eyedropper aktif: klik kiri memilih objek/mesh sebagai target kamera
+    const pm = this.session.pickMode;
+    if (pm && e.button === 0) {
+      e.preventDefault();
+      const got = this.pickPartAt(ndc);
+      if (got) {
+        const bone = `part:${got.part}` as const;
+        if (pm.purpose === 'track') this.session.setTrackTarget(pm.cameraId, got.id, bone);
+        else this.session.setFocusObject(pm.cameraId, `${got.id}|${bone}`);
+        this.camManager.invalidatePaths();
+      }
+      this.session.setPickMode(null);
       return true;
     }
 

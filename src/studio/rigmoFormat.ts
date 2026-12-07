@@ -118,7 +118,8 @@ export function evalCurve(t: number, curve: CurveSpec | undefined): number {
 
 /** `rotation` = orientasi bebas langsung dari rotasi X (tilt), Y (pan), Z (roll) dalam derajat — tanpa titik bidik. */
 export type CameraAimMode = 'point' | 'lookActor' | 'followActor' | 'rotation';
-export type ActorTargetBone = 'head' | 'chest' | 'pelvis';
+/** Titik target pada aktor/kuda: tulang baku, atau `part:<jalur indeks anak>` = mesh mana pun (dipilih lewat eyedropper). */
+export type ActorTargetBone = 'head' | 'chest' | 'pelvis' | `part:${string}`;
 export type CamChannel = 'transform' | 'lens' | 'shake' | 'optics';
 export type CompositionGuide = 'none' | 'thirds' | 'center' | 'golden';
 
@@ -173,6 +174,10 @@ export interface CamTransformKey {
   followLocal: boolean;
   /** Time offset follow (detik): kamera mengikuti posisi aktor `followLag` detik sebelumnya (operator bereaksi telat), bidikan 35% dari itu. */
   followLag?: number;
+  /** Follow Position TANPA Track To: arah pandang tetap = `target` sebagai vektor relatif dari mata. Default true. */
+  followTrack?: boolean;
+  /** Track Smoothness (peredaman arah bidik) 0..0.95; kosong = turunan `smoothness` (perilaku lama). */
+  trackSmoothness?: number;
   actorId: string | null;
   actorBone: ActorTargetBone;
   /** Offset rotasi horizontal bidikan kamera (derajat, `0°` = objek tepat di tengah horizontal; `+` geser kamera kiri -> objek ke kanan frame). */
@@ -232,6 +237,10 @@ export interface RigmoCamera {
   followOffset: V3;
   followLocal: boolean;
   followLag?: number;
+  /** Follow Position TANPA Track To: arah pandang tetap = `target` sebagai vektor relatif dari mata. Default true. */
+  followTrack?: boolean;
+  /** Track Smoothness (peredaman arah bidik) 0..0.95; kosong = turunan `smoothness` (perilaku lama). */
+  trackSmoothness?: number;
   actorId: string | null;
   actorBone: ActorTargetBone;
   /** Offset rotasi bidikan (derajat) saat `followActor`/`lookActor` agar objek bisa ditaruh di luar tengah frame (`0, 0` = center). */
@@ -243,6 +252,11 @@ export interface RigmoCamera {
   projection: Projection;
   shake: number;
   shakeFreq: number;
+  /**
+   * Objek fokus untuk Auto-Focus: `null` = titik bidik; `aktorId` (kepala); `aktorId|part:<jalur>` = mesh tertentu;
+   * `__smart__` = otomatis memilih subjek paling dominan di frame.
+   */
+  focusObject?: string | null;
   autoFocus: boolean;
   focusDist: number;
   aperture: number;

@@ -39,6 +39,8 @@ function makeToonGradient(smooth = false): THREE.DataTexture {
 
 /** Radius bola tangan yang digambar (m); fisika/ragdoll tetap memakai DIM.handR. */
 const HAND_VIS_R = 0.03;
+/** Tinggi puncak lemparan koin (m) — lama terbang di rigmoStage diturunkan dari ini lewat gravitasi. */
+export const COIN_APEX = 0.22;
 
 export class StickmanView {
   group = new THREE.Group();
@@ -140,8 +142,12 @@ export class StickmanView {
   /** Barang kecil di tangan kanan (apel, koin, sikat kuda). */
   heldProp: 'apple' | 'coin' | 'brush' | null = null;
   /** Koin dilempar-tangkap: tinggi lempar 0..1 & sudut putar (rad). */
-  coinToss = 0;
-  coinSpin = 0;
+  /** Lemparan koin: progres terbang 0..1 (−1 = koin diam di telapak) & nomor siklus lemparan (diisi stage tiap frame). */
+  coinFlightS = -1;
+  coinCycle = 0;
+  /** Titik lepas koin (ruang grup) — direkam saat lemparan siklus ini dimulai; koin terbang lepas dari tangan. */
+  private coinLaunch = new THREE.Vector3();
+  private coinLaunchCycle = -1;
   private readonly propMeshes: Record<'apple' | 'coin' | 'brush', THREE.Object3D> = (() => {
     const apple = new THREE.Group();
     const skin = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.45 }));
@@ -155,7 +161,7 @@ export class StickmanView {
     stem.position.y = 0.044;
     apple.add(stem);
     const coin = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.003, 16),
+      new THREE.CylinderGeometry(0.026, 0.026, 0.0045, 28),
       new THREE.MeshStandardMaterial({ color: 0xd6b25a, metalness: 0.85, roughness: 0.25 }),
     );
     const brush = new THREE.Group();
@@ -406,8 +412,24 @@ export class StickmanView {
         }
       }
       if (k === 'coin') {
-        m.position.y += this.coinToss * 0.3;
-        m.rotation.set(this.coinSpin, 0, 0);
+        // diam: rebah di atas telapak/kepalan. Terbang: lepas dari titik lempar, lintasan parabola (setara gravitasi,
+        // puncak COIN_APEX) menuju telapak saat ini (ditangkap), berputar 3 putaran penuh → mendarat rata kembali.
+        this.tmpV.copy(hand);
+        this.tmpV.y += HAND_VIS_R + 0.006;
+        if (this.coinFlightS < 0) {
+          m.position.copy(this.tmpV);
+          m.rotation.set(0, 0, 0);
+        } else {
+          if (this.coinLaunchCycle !== this.coinCycle) {
+            this.coinLaunch.copy(this.tmpV);
+            this.coinLaunchCycle = this.coinCycle;
+          }
+          const sF = this.coinFlightS;
+          m.position.lerpVectors(this.coinLaunch, this.tmpV, sF);
+          m.position.y += COIN_APEX * 4 * sF * (1 - sF);
+          // 3 putaran (±108°/frame di 24 fps): putaran terbaca jelas — 5 putaran = ±180°/frame → tampak berkedip (stroboskop)
+          m.rotation.set(sF * Math.PI * 2 * 3, 0, 0);
+        }
       } else if (k === 'brush') {
         const gx = new THREE.Vector3(0, 1, 0).cross(this.gunDir);
         if (gx.lengthSq() < 1e-6) gx.set(1, 0, 0);

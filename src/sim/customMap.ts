@@ -58,6 +58,8 @@ export type MapElement =
       y0?: number;
       yaw?: number;
       size?: number;
+      /** Benda padat tempat duduk: 'full' (bawaan), 'back' = hanya sandaran (tokoh bisa duduk di tengah dudukan), 'none'. */
+      solid?: 'full' | 'back' | 'none';
       x2?: number;
       z2?: number;
     };
@@ -330,7 +332,8 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
               kit.box('deckDark', sx * 0.74, y0, 0.14, 0.07, 0.42, 0.07);
               kit.box('deckDark', sx * 0.74, y0, -0.18, 0.07, 0.84, 0.07);
             }
-            kit.solid(0, -0.08, 1.7, 0.28);
+            if (el.solid === 'back') kit.solid(0, -0.2, 1.7, 0.08);
+            else if (el.solid !== 'none') kit.solid(0, -0.08, 1.7, 0.28);
             break;
           }
           case 'seatCrate': {

@@ -330,7 +330,7 @@ export function App() {
           studio.session.playing
         }|${studio.session.viewMode}|${studio.session.studioMode}|${studio.session.lockCameraToView}|${
           studio.session.showPiP
-        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.previewActive}|${
+        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.previewActive}|${JSON.stringify(studio.session.pickMode)}|${
           studio.session.selectedCameraId
         }|${JSON.stringify(studio.session.selectedItem)}|${JSON.stringify(
           studio.session.project.cinematography
@@ -1801,6 +1801,12 @@ export function App() {
 
                 <MapLoadOverlay engine={studio?.engine ?? null} />
 
+                {session.pickMode && (
+                  <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-[3px] bg-[#4772B3] px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+                    EYEDROPPER — klik objek / mesh di viewport untuk {session.pickMode.purpose === 'track' ? 'target Track/Follow' : 'Focus Object'} · Esc = batal
+                  </div>
+                )}
+
                 {/* Status Spectator / Record / Pratinjau kamera */}
                 {session.studioMode === 'animate' && !session.playing && (session.spectatorPositioning || session.previewActive || session.autoKey) && (() => {
                   const camId = session.activeCameraAtPlayhead.id;
@@ -1809,7 +1815,7 @@ export function App() {
                     ? [`● REC — perubahan dicatat di frame ${session.frame} (${onKey ? 'memperbarui key yang ada' : 'key baru'})`, '#C0392B']
                     : session.previewActive
                       ? ['PRATINJAU — belum tercatat · Play / geser playhead = batal · klik REC = simpan', '#C9853F']
-                      : ['SPECTATOR — W/A/S/D gerak · Q/E turun/naik · Shift cepat · seret mouse = arah bidik', '#4772B3'];
+                      : ['SPECTATOR — W/A/S/D gerak · Shift naik · Ctrl turun · seret mouse = arah bidik', '#4772B3'];
                   return (
                     <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
                       {txt}
@@ -1975,6 +1981,7 @@ export function App() {
                 <span>[WASD] Move</span>
                 <span>[Ctrl] Walk · [Shift] Sprint/Gallop</span>
                 <span>[Space] Jump / Rear-Up</span>
+                <span>[C] Jongkok (+Shift lari) · [X] Mengendap · [F] Duduk · [R] Nyender</span>
                 <span>[Scroll] Jarak Kamera</span>
               </>
             ) : (
@@ -1982,6 +1989,7 @@ export function App() {
                 <span>[WASD] Move Player</span>
                 <span>[Shift] Sprint</span>
                 <span>[Space] Jump</span>
+                <span>[C] Jongkok (+Shift lari) · [X] Mengendap · [F] Duduk · [R] Nyender</span>
                 <span>[LMB] Click Floor / Grab Body</span>
                 <span>Preset Angle Locked (No Rotate / Pan)</span>
               </>
