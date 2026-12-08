@@ -3,7 +3,7 @@
  * Sumbu lokal: +z depan, +y atas, +x = KIRI kendaraan (kabin operator alat berat ada di kiri).
  *   • Haul truck kaku kelas 40 t  (panjang ±9.2 m, lebar ±4.6 m, tinggi kanopi ±4.3 m, ban ±1.8 m)
  *   • Pickup tambang 4×4 double cab (±5.3 × 1.9 × 1.9 m) — bendera buggy-whip, beacon, snorkel, bull bar
- *   • Excavator rantai kelas 70 t (rantai 5.7 m, gauge 2.9 m, boom 7 m, stick 3.4 m, bucket ±4.5 m³)
+ *   • Excavator rantai kelas 70 t (rantai 5.7 m, gauge 2.9 m, boom 7 m, stick 3.4 m, bucket ±4.5 m³ + 4-bar linkage)
  */
 import * as THREE from 'three';
 import {
@@ -19,10 +19,11 @@ function makeMats() {
     yellow: texMat(paintTex(0xe8a81a, 0.75, 'y'), { rough: 0.5, metal: 0.25, bump: pb, bumpScale: 0.4 }),
     yellowClean: texMat(paintTex(0xeab021, 0.3, 'yc'), { rough: 0.45, metal: 0.25, bump: pb, bumpScale: 0.3 }),
     white: texMat(paintTex(0xeeeeea, 0.85, 'w'), { rough: 0.4, metal: 0.3, bump: pb, bumpScale: 0.3 }),
-    black: texMat(paintTex(0x232527, 0.9, 'k'), { rough: 0.75, metal: 0.3 }),
-    steel: texMat(steelTex(false), { rough: 0.45, metal: 0.65 }),
-    steelDark: texMat(steelTex(true), { rough: 0.55, metal: 0.55 }),
-    chrome: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.18, metalness: 1.0 }),
+    black: texMat(paintTex(0x2d3136, 0.9, 'k'), { rough: 0.75, metal: 0.3 }),
+    steel: texMat(steelTex(false), { rough: 0.42, metal: 0.58 }),
+    steelDark: texMat(steelTex(true), { rough: 0.52, metal: 0.52 }),
+    // Batang piston krom mengilap terang walau tanpa cubemap environment (tidak pernah tampak hitam legam)
+    chrome: new THREE.MeshStandardMaterial({ color: 0xe6ecf2, emissive: 0x181c20, roughness: 0.2, metalness: 0.52 }),
     deck: texMat(diamondPlate(), { rough: 0.5, metal: 0.6, bump: diamondBump(), bumpScale: 1.5, repeat: [3, 3] }),
     glass: (() => {
       const g = texMat(glassTex(), { rough: 0.06, metal: 0.5 });
@@ -75,6 +76,15 @@ function tube(m: THREE.Material, r: number, a: THREE.Vector3, b: THREE.Vector3, 
   me.position.copy(a).add(b).multiplyScalar(0.5);
   me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
   me.castShadow = true;
+  p.add(me);
+  return me;
+}
+/** Pipa melengkung halus melalui titik-titik kontrol 3D (untuk selang/pipa hidrolik). */
+function curvedPipe(m: THREE.Material, r: number, pts: THREE.Vector3[], p: THREE.Object3D, tubularSeg = 20, radialSeg = 8) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const me = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSeg, r, radialSeg, false), m);
+  me.castShadow = true;
+  me.receiveShadow = true;
   p.add(me);
   return me;
 }
@@ -159,35 +169,50 @@ export interface VehicleAccess {
   door: THREE.Object3D;
   /** sudut buka pintu (rad, tanda sesuai arah engsel) */
   doorOpen: number;
+  /** jalur naik (tanah → tangga/pijakan → buka pintu → masuk → duduk → tutup pintu) */
   board: BoardKey[];
+  /** jalur turun khusus maju (buka pintu dari dalam → keluar menghadap luar → tutup pintu → jalan/turun tangga menghadap depan) */
+  exit: BoardKey[];
   /** setir (roda) atau null; tangan di setir mengikuti sudut kemudi */
   wheel: { pivot: THREE.Object3D; center: V3; r: number } | null;
   /** joystick excavator [kiri, kanan] (pivot condong menurut input) */
   sticks: [THREE.Object3D, THREE.Object3D] | null;
 }
 const STAND = 0.95; // tinggi panggul berdiri di atas pijakan
-/** Langkah berjalan di permukaan datar (kaki bergantian), arah hadap konstan. */
-function walkKeys(t0: number, from: [number, number], to: [number, number], y: number, yaw: number, stride = 0.55, dt = 0.42): BoardKey[] {
+
+/** Sepasang kaki berdiri sejajar [kiri, kanan] sesuai yaw tanpa pernah menyilang.
+ *  Konvensi WorldPose: maju = (sin yaw, 0, cos yaw), kiri [0] = (+cos yaw, 0, -sin yaw), kanan [1] = (-cos yaw, 0, +sin yaw). */
+function standFeet(cx: number, y: number, cz: number, yaw: number, half = 0.11): [V3, V3] {
+  const lx = Math.cos(yaw) * half;
+  const lz = -Math.sin(yaw) * half;
+  return [
+    [cx + lx, y, cz + lz],
+    [cx - lx, y, cz - lz],
+  ];
+}
+
+/** Langkah berjalan maju di permukaan datar (kaki bergantian, tangan natural, tanpa menyilang). */
+function walkKeys(t0: number, from: [number, number], to: [number, number], y: number, yaw: number, stride = 0.56, dt = 0.27): BoardKey[] {
   const keys: BoardKey[] = [];
   const dx = to[0] - from[0];
   const dz = to[1] - from[1];
   const L = Math.hypot(dx, dz);
   const n = Math.max(1, Math.ceil(L / stride));
-  const sx = Math.cos(yaw) * 0.11; // setengah lebar langkah (kanan tubuh = (−cos, sin))
-  const sz = -Math.sin(yaw) * 0.11;
-  let fl: V3 = [from[0] + sx, y, from[1] + sz];
-  let fr: V3 = [from[0] - sx, y, from[1] - sz];
+  const lx = Math.cos(yaw) * 0.11;
+  const lz = -Math.sin(yaw) * 0.11;
+  let fl: V3 = [from[0] + lx, y, from[1] + lz];
+  let fr: V3 = [from[0] - lx, y, from[1] - lz];
   for (let i = 1; i <= n; i++) {
     const u = i / n;
     const cx = from[0] + dx * u;
     const cz = from[1] + dz * u;
-    if (i % 2) fl = [cx + sx, y, cz + sz];
-    else fr = [cx - sx, y, cz - sz];
+    if (i % 2) fl = [cx + lx, y, cz + lz];
+    else fr = [cx - lx, y, cz - lz];
     if (i === n) {
-      fl = [cx + sx, y, cz + sz];
-      fr = [cx - sx, y, cz - sz];
+      fl = [cx + lx, y, cz + lz];
+      fr = [cx - lx, y, cz - lz];
     }
-    keys.push({ t: t0 + i * dt, pelvis: [cx, y + STAND - 0.03, cz], yaw, hands: [null, null], feet: [fl, fr] });
+    keys.push({ t: t0 + i * dt, pelvis: [cx, y + STAND - 0.03, cz], yaw, pitch: 0.04, hands: [null, null], feet: [fl, fr] });
   }
   return keys;
 }
@@ -242,7 +267,6 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
   bx(M.deck, 4.4, 0.1, 2.2, 0, D - 0.05, 3.0, body);
   bx(M.yellow, 4.4, 0.22, 0.1, 0, D - 0.16, 4.1, body); // lis depan dek
   bx(M.yellow, 4.4, 0.22, 0.1, 0, D - 0.16, 1.9, body);
-  // spakbor depan menyatu dengan dek
   // spakbor depan: lengkung tipis di atas ban (bukan blok)
   for (const sx of [-1, 1]) {
     const band: Array<[number, number]> = [];
@@ -321,7 +345,8 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
   bx(M.yellow, 0.06, 0.55, 1.0, 0, 0.36, 0.5, door);
   bx(M.glass, 0.03, CH - 0.6, 0.86, 0, 0.98, 0.5, door);
   bx(M.yellow, 0.06, 0.08, 1.0, 0, CH - 0.06, 0.5, door);
-  bx(M.chrome, 0.05, 0.04, 0.14, -0.04, 0.72, 0.88, door); // gagang
+  bx(M.chrome, 0.05, 0.04, 0.14, -0.04, 0.72, 0.88, door); // gagang luar
+  bx(M.chrome, 0.04, 0.04, 0.12, 0.04, 0.72, 0.82, door); // gagang dalam
   // cermin & beacon & antena
   tube(M.black, 0.03, new THREE.Vector3(CW / 2, 1.1, 0.7), new THREE.Vector3(CW / 2 + 0.75, 1.25, 1.1), cab);
   bx(M.black, 0.08, 0.5, 0.32, CW / 2 + 0.78, 1.25, 1.1, cab);
@@ -348,25 +373,22 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
   addWheel(-HAUL.front.x, HAUL.front.z, false);
   addWheel(HAUL.rear.x - 0.33, HAUL.rear.z, true);
   addWheel(-HAUL.rear.x + 0.33, HAUL.rear.z, true);
-  // ── bak tambang (pivot di belakang gandar belakang). z lokal bak = z truk + 3.0; headboard di z 5.0 (= z truk 2.0, tepat di belakang kabin)
+  // ── bak tambang (pivot di belakang gandar belakang)
   const bed = new THREE.Group();
   bed.position.copy(HAUL.bedPivot);
   body.add(bed);
   const BW = 4.2;
-  // lantai: ekor miring naik di belakang, lantai utama naik landai ke depan
   const floorP: Array<[number, number]> = [[-1.45, 0.95], [-1.3, 1.05], [0.1, 0.32], [5.0, 0.5], [5.0, 0.3], [0.05, 0.12], [-1.45, 0.78]];
   profile(M.yellow, floorP, BW - 0.1, bed, 0.03);
-  // dinding samping melebar ke atas (dua pelat: bawah tegak + atas miring keluar)
-  const sideTop = (z: number) => 1.75 + (z + 1.4) * (2.42 - 1.75) / 6.4;
+  const sideTop = (z: number) => 1.75 + ((z + 1.4) * (2.42 - 1.75)) / 6.4;
   for (const sx of [-1, 1]) {
     const lower = profile(M.yellow, [[-1.42, 0.9], [-1.25, 1.45], [5.0, 1.45], [5.0, 0.42], [0.1, 0.28]], 0.12, bed, 0.02);
     lower.position.x = sx * (BW / 2);
     const upper = new THREE.Group();
     upper.position.set(sx * (BW / 2), 1.42, 0);
-    upper.rotation.z = sx * -0.12; // melebar keluar
+    upper.rotation.z = sx * -0.12;
     bed.add(upper);
     profile(M.yellow, [[-1.25, 0], [5.0, 0], [5.0, sideTop(5) - 1.42], [-1.3, sideTop(-1.3) - 1.42]], 0.12, upper, 0.02);
-    // rel atas kotak & rusuk luar vertikal
     const top = new THREE.Group();
     top.position.set(sx * (BW / 2 + 0.17), 0, 0);
     bed.add(top);
@@ -375,21 +397,18 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
       const z = -0.7 + i * 1.08;
       bx(M.yellowClean, 0.14, sideTop(z) - 0.5, 0.16, sx * (BW / 2 + 0.08), (sideTop(z) + 0.5) / 2, z, bed);
     }
-    bx(M.yellowClean, 0.16, 0.18, 6.3, sx * (BW / 2 + 0.08), 1.42, 1.8, bed); // rusuk horizontal
+    bx(M.yellowClean, 0.16, 0.18, 6.3, sx * (BW / 2 + 0.08), 1.42, 1.8, bed);
     bx(M.reflect, 0.02, 0.12, 2.2, sx * (BW / 2 + 0.25), 1.1, 0.2, bed);
   }
-  // dinding depan (headboard) + kanopi lebar di atas kabin & dek
   bx(M.yellow, BW + 0.4, 2.1, 0.16, 0, 1.45, 5.05, bed);
   for (let i = 0; i < 5; i++) bx(M.yellowClean, 0.16, 1.9, 0.18, -1.6 + i * 0.8, 1.45, 5.18, bed);
-  const canopyY = 4.3 - HAUL.bedPivot.y; // bawah kanopi ±4.2 m (di atas atap kabin 4.02 m)
+  const canopyY = 4.3 - HAUL.bedPivot.y;
   profile(M.yellow, [[5.0, canopyY - 0.05], [7.3, canopyY - 0.05], [7.4, canopyY + 0.1], [5.0, canopyY + 0.12]], BW + 0.5, bed, 0.02);
   for (let i = 0; i < 7; i++) bx(M.yellowClean, BW + 0.5, 0.12, 0.12, 0, canopyY - 0.11, 5.2 + i * 0.35, bed);
   bx(M.yellow, BW + 0.4, canopyY - 2.4, 0.14, 0, (canopyY + 2.4) / 2, 5.05, bed);
-  // balok bawah bak & engsel pivot
   for (const sx of [-0.55, 0.55]) bx(M.black, 0.26, 0.3, 5.8, sx, -0.02, 2.1, bed);
   for (let i = 0; i < 5; i++) bx(M.black, 3.4, 0.22, 0.18, 0, 0.0, 0.5 + i * 1.1, bed);
   cy(M.steelDark, 0.16, 1.5, 0, 0, 0, bed, 'x', 12);
-  // pita reflektif belakang & nomor unit di sisi
   bx(M.reflect, 3.9, 0.12, 0.02, 0, 0.9, -1.47, bed, -0.4);
   const num = texMat(unitNumber(unit), { rough: 0.5, metal: 0.2 });
   for (const sx of [-1, 1]) {
@@ -398,7 +417,6 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
     plate.rotation.y = (sx * Math.PI) / 2;
     bed.add(plate);
   }
-  // muatan bijih (skala-y = isi)
   const lg = new THREE.SphereGeometry(1, 30, 12, 0, Math.PI * 2, 0, Math.PI / 2);
   const lp = lg.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < lp.count; i++) {
@@ -439,72 +457,279 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
   };
   updateHoists();
 
-  // ── jalur naik: kaki tangga → naik 7 anak tangga (dua tangan di pegangan) → dek → pintu kabin → duduk
-  const yawUp = Math.PI / 2; // menghadap +x (arah naik tangga)
+  // ── JALUR NAIK (DIPERCEPAT, kaki tidak menyilang): tanah → tangga cepat → jalan dek → buka pintu → duduk → tutup pintu
+  const yawUp = Math.PI / 2; // menghadap +x (kiri = -z [4.31/4.15], kanan = +z [4.53/4.69])
   const railAt = (x: number, z: number): V3 => {
     const u = Math.max(0, Math.min(1, (x + 1.95) / 2.25));
     return [x, 1.4 + u * (D + 0.9 - 1.4), z];
   };
-  const board: BoardKey[] = [];
-  const start: V3 = [-2.25, 0, 4.42];
-  board.push({ t: 0, pelvis: [start[0], STAND - 0.03, start[2]], yaw: yawUp, hands: [null, null], feet: [[start[0], 0, 4.53], [start[0], 0, 4.31]] });
-  board.push({ t: 0.45, pelvis: [start[0] + 0.05, STAND - 0.05, start[2]], yaw: yawUp, pitch: 0.12, hands: [railAt(-1.6, 4.15), railAt(-1.6, 4.69)], feet: [[start[0], 0, 4.53], [start[0], 0, 4.31]] });
-  let fl: V3 = [start[0], 0, 4.53];
-  let fr: V3 = [start[0], 0, 4.31];
-  let t = 0.45;
-  for (let i = 0; i < treads.length; i++) {
-    t += 0.55;
-    const tr = treads[i];
-    if (i % 2 === 0) fl = [tr[0], tr[1], 4.53];
-    else fr = [tr[0], tr[1], 4.31];
-    const hi = Math.max(fl[1], fr[1]);
-    const px = (fl[0] + fr[0]) / 2 + 0.05;
-    board.push({ t, pelvis: [px, hi + STAND - 0.12, 4.42], yaw: yawUp, pitch: 0.18, head: 0.15, hands: [railAt(px + 0.35, 4.15), railAt(px + 0.35, 4.69)], feet: [fl, fr] });
-  }
-  t += 0.55;
-  fl = [landing[0] - 0.05, D, 4.53];
-  board.push({ t, pelvis: [landing[0] - 0.1, D + STAND - 0.1, 4.42], yaw: yawUp, pitch: 0.1, hands: [railAt(0.3, 4.15), [0.9, D + 0.9, 4.69]], feet: [fl, fr] });
-  t += 0.45;
-  fr = [landing[0] + 0.05, D, 4.31];
-  board.push({ t, pelvis: [landing[0], D + STAND - 0.03, 4.42], yaw: yawUp, hands: [null, [1.0, D + 0.9, 4.69]], feet: [fl, fr] });
-  // berbalik & jalan di dek ke depan pintu kabin
-  t += 0.4;
-  board.push({ t, pelvis: [0.55, D + STAND - 0.03, 4.25], yaw: Math.PI * 0.9, hands: [null, null], feet: [[0.62, D, 4.32], [0.45, D, 4.2]] });
-  board.push(...walkKeys(t, [0.4, 4.0], [0.0, 3.0], D, Math.PI));
-  t = board[board.length - 1].t + 0.35;
-  board.push({ t, pelvis: [0.0, D + STAND - 0.03, 2.95], yaw: Math.PI / 2, hands: [null, null], feet: [[0.04, D, 3.06], [-0.04, D, 2.84]] });
-  // buka pintu: tangan kanan ke gagang, pintu berayun keluar (engsel belakang di x −CW/2+1.3 = 0.55, z 2.33)
   const hinge = { x: 1.3 - CW / 2, z: 2.95 - 0.62 };
-  const handle = (open: number): V3 => {
-    const a = -1.45 * open; // sudut pintu (rad)
+  const handleOut = (open: number): V3 => {
+    const a = -1.45 * open;
     const lx = -0.04;
     const lz = 0.88;
     return [hinge.x + lx * Math.cos(a) + lz * Math.sin(a), D + 0.72, hinge.z - lx * Math.sin(a) + lz * Math.cos(a)];
   };
-  for (const [dt, o] of [[0.45, 0], [0.35, 0.35], [0.35, 0.75], [0.3, 1]] as const) {
-    t += dt;
-    board.push({ t, pelvis: [-0.05 - o * 0.2, D + STAND - 0.04, 2.95], yaw: Math.PI / 2 + o * 0.4, pitch: 0.06, hands: [null, handle(o)], feet: [[0.0 - o * 0.2, D, 3.06], [-0.08 - o * 0.2, D, 2.84]], door: o });
-  }
-  // melangkah masuk (kaki kanan dulu), pegangan pilar pintu
-  t += 0.5;
-  board.push({ t, pelvis: [0.25, D + STAND - 0.08, 2.9], yaw: Math.PI / 2, pitch: 0.15, head: 0.1, hands: [[0.58, D + 1.3, 3.75], null], feet: [[-0.1, D, 3.0], [0.8, D + 0.12, 2.85]], door: 1 });
-  t += 0.5;
-  board.push({ t, pelvis: [0.85, D + 0.12 + STAND - 0.1, 2.85], yaw: Math.PI / 4, pitch: 0.1, hands: [[0.9, D + 1.3, 3.7], null], feet: [[0.95, D + 0.12, 3.05], [0.8, D + 0.12, 2.75]], door: 1 });
-  // duduk menghadap depan
+  const handleIn = (open: number): V3 => {
+    const a = -1.45 * open;
+    const lx = 0.04;
+    const lz = 0.82;
+    return [hinge.x + lx * Math.cos(a) + lz * Math.sin(a), D + 0.72, hinge.z - lx * Math.sin(a) + lz * Math.cos(a)];
+  };
   const seatP: V3 = [1.3, D + 0.65, 2.68];
   const feetDrive: [V3, V3] = [[1.42, D + 0.12, 3.35], [1.18, D + 0.12, 3.35]];
-  t += 0.6;
-  board.push({ t, pelvis: [1.25, D + 0.85, 2.75], yaw: 0, pitch: 0.25, hands: [[1.6, D + 0.9, 2.6], null], feet: feetDrive, door: 1, sit: true });
-  t += 0.5;
-  board.push({ t, pelvis: seatP, yaw: 0, pitch: 0.05, hands: [null, null], feet: feetDrive, door: 1, sit: true });
-  // tutup pintu dengan tangan kanan
-  t += 0.45;
-  board.push({ t, pelvis: seatP, yaw: -0.25, pitch: 0.1, hands: [null, handle(0.55)], feet: feetDrive, door: 0.55, sit: true });
-  t += 0.4;
-  board.push({ t, pelvis: seatP, yaw: 0, hands: [null, handle(0)], feet: feetDrive, door: 0, sit: true });
-  t += 0.35;
   const wc: V3 = [1.3, D + 0.98, 3.3];
-  board.push({ t, pelvis: seatP, yaw: 0, hands: [[wc[0] + 0.17, wc[1] + 0.06, wc[2] - 0.03], [wc[0] - 0.17, wc[1] + 0.06, wc[2] - 0.03]], feet: feetDrive, door: 0, sit: true });
+  const wheelHands: [V3, V3] = [
+    [wc[0] + 0.17, wc[1] + 0.06, wc[2] - 0.03],
+    [wc[0] - 0.17, wc[1] + 0.06, wc[2] - 0.03],
+  ];
+
+  const board: BoardKey[] = [];
+  const start: V3 = [-2.25, 0, 4.42];
+  board.push({ t: 0, pelvis: [start[0], STAND - 0.03, start[2]], yaw: yawUp, hands: [null, null], feet: standFeet(start[0], 0, start[2], yawUp), door: 0 });
+  board.push({
+    t: 0.24,
+    pelvis: [start[0] + 0.06, STAND - 0.05, start[2]],
+    yaw: yawUp,
+    pitch: 0.14,
+    hands: [railAt(-1.6, 4.15), railAt(-1.6, 4.69)],
+    feet: standFeet(start[0], 0, start[2], yawUp),
+  });
+  let fl: V3 = [start[0], 0, 4.31];
+  let fr: V3 = [start[0], 0, 4.53];
+  let t = 0.24;
+  for (let i = 0; i < treads.length; i++) {
+    t += 0.28; // naik tangga sigap (±2× lebih cepat dari 0.55 s)
+    const tr = treads[i];
+    if (i % 2 === 0) fl = [tr[0], tr[1], 4.31];
+    else fr = [tr[0], tr[1], 4.53];
+    const hi = Math.max(fl[1], fr[1]);
+    const px = (fl[0] + fr[0]) / 2 + 0.06;
+    board.push({
+      t,
+      pelvis: [px, hi + STAND - 0.12, 4.42],
+      yaw: yawUp,
+      pitch: 0.2,
+      head: 0.12,
+      hands: [railAt(px + 0.36, 4.15), railAt(px + 0.36, 4.69)],
+      feet: [fl, fr],
+    });
+  }
+  t += 0.28;
+  fl = [landing[0] - 0.04, D, 4.31];
+  board.push({
+    t,
+    pelvis: [landing[0] - 0.08, D + STAND - 0.08, 4.42],
+    yaw: yawUp,
+    pitch: 0.1,
+    hands: [railAt(0.3, 4.15), [0.9, D + 0.9, 4.69]],
+    feet: [fl, fr],
+  });
+  t += 0.25;
+  fr = [landing[0] + 0.04, D, 4.53];
+  board.push({ t, pelvis: [landing[0], D + STAND - 0.03, 4.42], yaw: yawUp, hands: [null, [1.0, D + 0.9, 4.69]], feet: [fl, fr] });
+  // berbalik & berjalan maju sigap di dek menuju pintu kabin
+  t += 0.24;
+  board.push({ t, pelvis: [0.54, D + STAND - 0.03, 4.24], yaw: Math.PI * 0.92, hands: [null, null], feet: standFeet(0.54, D, 4.24, Math.PI * 0.92) });
+  board.push(...walkKeys(t, [0.42, 4.0], [0.02, 3.0], D, Math.PI, 0.56, 0.26));
+  t = board[board.length - 1].t + 0.22;
+  board.push({ t, pelvis: [0.0, D + STAND - 0.03, 2.95], yaw: yawUp, hands: [null, null], feet: standFeet(0.0, D, 2.95, yawUp) });
+  // buka pintu dari luar dengan tangan kanan
+  for (const [dt, o] of [[0.24, 0], [0.22, 0.4], [0.22, 0.8], [0.18, 1]] as const) {
+    t += dt;
+    const px = -0.05 - o * 0.18;
+    const yw = yawUp + o * 0.35;
+    board.push({
+      t,
+      pelvis: [px, D + STAND - 0.04, 2.95],
+      yaw: yw,
+      pitch: 0.06,
+      hands: [null, handleOut(o)],
+      feet: standFeet(px, D, 2.95, yw),
+      door: o,
+    });
+  }
+  // melangkah masuk kabin & duduk
+  t += 0.32;
+  board.push({
+    t,
+    pelvis: [0.3, D + STAND - 0.08, 2.9],
+    yaw: yawUp,
+    pitch: 0.15,
+    head: 0.1,
+    hands: [[0.58, D + 1.3, 3.72], null],
+    feet: [[0.8, D + 0.12, 2.82], [-0.08, D, 3.04]],
+    door: 1,
+  });
+  t += 0.32;
+  board.push({
+    t,
+    pelvis: [0.88, D + 0.12 + STAND - 0.1, 2.85],
+    yaw: Math.PI / 4,
+    pitch: 0.1,
+    hands: [[0.92, D + 1.28, 3.68], null],
+    feet: standFeet(0.88, D + 0.12, 2.88, Math.PI / 4),
+    door: 1,
+  });
+  t += 0.36;
+  board.push({ t, pelvis: [1.25, D + 0.82, 2.74], yaw: 0, pitch: 0.22, hands: [[1.58, D + 0.9, 2.62], null], feet: feetDrive, door: 1, sit: true });
+  t += 0.28;
+  board.push({ t, pelvis: seatP, yaw: 0, pitch: 0.05, hands: [null, null], feet: feetDrive, door: 1, sit: true });
+  // tarik pintu tertutup dengan tangan kanan
+  t += 0.26;
+  board.push({ t, pelvis: seatP, yaw: -0.25, pitch: 0.1, hands: [null, handleIn(0.55)], feet: feetDrive, door: 0.55, sit: true });
+  t += 0.24;
+  board.push({ t, pelvis: seatP, yaw: 0, hands: [null, handleIn(0)], feet: feetDrive, door: 0, sit: true });
+  t += 0.22;
+  board.push({ t, pelvis: seatP, yaw: 0, hands: wheelHands, feet: feetDrive, door: 0, sit: true });
+
+  // ── JALUR TURUN KHUSUS (MAJU NATURAL — BUKAN REVERSE!):
+  //    duduk → dorong buka pintu dari dalam → putar badan keluar (-x) → melangkah maju keluar kabin →
+  //    balik tutup pintu dari luar → jalan MAJU (+z) ke kepala tangga → turun tangga MENGHADAP DEPAN (-x) pegang 2 rail
+  const yawDown = -Math.PI / 2; // menghadap -x (arah turun tangga: kiri [0] = +z [4.53/4.69], kanan [1] = -z [4.31/4.15])
+  const exit: BoardKey[] = [];
+  let te = 0;
+  exit.push({ t: te, pelvis: seatP, yaw: 0, hands: wheelHands, feet: feetDrive, door: 0, sit: true });
+  // 1) Tangan kanan meraih gagang dalam & mendorong pintu terbuka ke luar
+  for (const [dt, o] of [[0.2, 0.05], [0.22, 0.45], [0.22, 0.85], [0.18, 1]] as const) {
+    te += dt;
+    exit.push({
+      t: te,
+      pelvis: [seatP[0] - o * 0.06, seatP[1], seatP[2] + o * 0.04],
+      yaw: -o * 0.32,
+      pitch: 0.08,
+      hands: [null, handleIn(o)],
+      feet: feetDrive,
+      door: o,
+      sit: true,
+    });
+  }
+  // 2) Putar badan menghadap pintu keluar (-x), berdiri & melangkah MAJU keluar kabin ke dek
+  te += 0.3;
+  exit.push({
+    t: te,
+    pelvis: [0.95, D + 0.12 + STAND - 0.12, 2.86],
+    yaw: -Math.PI * 0.42,
+    pitch: 0.14,
+    hands: [null, [0.58, D + 1.28, 3.68]],
+    feet: [[0.92, D + 0.12, 2.98], [0.68, D + 0.12, 2.78]],
+    door: 1,
+  });
+  te += 0.32;
+  exit.push({
+    t: te,
+    pelvis: [0.38, D + STAND - 0.06, 2.95],
+    yaw: yawDown,
+    pitch: 0.1,
+    hands: [null, [0.56, D + 1.25, 3.68]],
+    feet: [[0.58, D + 0.12, 3.05], [0.05, D, 2.85]],
+    door: 1,
+  });
+  te += 0.28;
+  exit.push({
+    t: te,
+    pelvis: [-0.12, D + STAND - 0.03, 2.98],
+    yaw: yawDown,
+    hands: [null, null],
+    feet: standFeet(-0.12, D, 2.98, yawDown),
+    door: 1,
+  });
+  // 3) Putar menghadap pintu & dorong pintu tertutup rapat dari luar
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [-0.22, D + STAND - 0.04, 2.92],
+    yaw: Math.PI * 0.62,
+    pitch: 0.08,
+    hands: [null, handleOut(0.95)],
+    feet: standFeet(-0.22, D, 2.92, Math.PI * 0.62),
+    door: 0.95,
+  });
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [-0.14, D + STAND - 0.04, 2.98],
+    yaw: Math.PI * 0.52,
+    pitch: 0.1,
+    hands: [null, handleOut(0.4)],
+    feet: standFeet(-0.14, D, 2.98, Math.PI * 0.52),
+    door: 0.4,
+  });
+  te += 0.22;
+  exit.push({
+    t: te,
+    pelvis: [-0.04, D + STAND - 0.03, 3.04],
+    yaw: yawUp,
+    pitch: 0.05,
+    hands: [null, handleOut(0)],
+    feet: standFeet(-0.04, D, 3.04, yawUp),
+    door: 0,
+  });
+  // 4) Berbalik menghadap depan truk (+z) & berjalan MAJU melintasi dek menuju bordes tangga
+  const yawToLanding = 0.34; // menghadap maju-kiri dari (0.0, 3.1) ke (0.52, 4.35)
+  te += 0.22;
+  exit.push({
+    t: te,
+    pelvis: [0.04, D + STAND - 0.03, 3.16],
+    yaw: yawToLanding,
+    hands: [null, null],
+    feet: standFeet(0.04, D, 3.16, yawToLanding),
+    door: 0,
+  });
+  exit.push(...walkKeys(te, [0.06, 3.2], [0.54, 4.34], D, yawToLanding, 0.56, 0.26));
+  te = exit[exit.length - 1].t + 0.24;
+  // 5) Putar menghadap arah turun tangga (-x, yawDown) di bordes atas & pegang kedua handrail
+  exit.push({
+    t: te,
+    pelvis: [landing[0] - 0.05, D + STAND - 0.04, 4.42],
+    yaw: yawDown,
+    pitch: 0.1,
+    head: 0.2,
+    hands: [[0.55, D + 0.9, 4.69], railAt(0.3, 4.15)],
+    feet: standFeet(landing[0] - 0.05, D, 4.42, yawDown),
+  });
+  let efl: V3 = [landing[0] - 0.05, D, 4.53]; // kiri = +z saat menghadap -x
+  let efr: V3 = [landing[0] - 0.05, D, 4.31]; // kanan = -z saat menghadap -x
+  for (let i = treads.length - 1; i >= 0; i--) {
+    te += 0.27;
+    const tr = treads[i];
+    if ((treads.length - 1 - i) % 2 === 0) efl = [tr[0], tr[1], 4.53];
+    else efr = [tr[0], tr[1], 4.31];
+    const lo = Math.min(efl[1], efr[1]);
+    const px = (efl[0] + efr[0]) / 2 - 0.04;
+    const hx = Math.max(-1.85, px - 0.22);
+    exit.push({
+      t: te,
+      pelvis: [px, lo + STAND - 0.04, 4.42],
+      yaw: yawDown,
+      pitch: 0.12,
+      head: 0.22,
+      hands: [railAt(hx, 4.69), railAt(hx, 4.15)],
+      feet: [efl, efr],
+    });
+  }
+  // 6) Melangkah turun ke tanah menghadap depan (-x, menjauhi tangga)
+  te += 0.28;
+  efr = [-2.18, 0, 4.31];
+  exit.push({
+    t: te,
+    pelvis: [-2.05, STAND - 0.05, 4.42],
+    yaw: yawDown,
+    pitch: 0.08,
+    head: 0.1,
+    hands: [railAt(-1.9, 4.69), railAt(-1.9, 4.15)],
+    feet: [efl, efr],
+  });
+  te += 0.26;
+  const endOut: V3 = [-2.35, 0, 4.42];
+  exit.push({
+    t: te,
+    pelvis: [endOut[0], STAND - 0.03, endOut[2]],
+    yaw: yawDown,
+    hands: [null, null],
+    feet: standFeet(endOut[0], 0, endOut[2], yawDown),
+    door: 0,
+  });
 
   root.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) o.castShadow = true;
@@ -518,7 +743,7 @@ export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
     hoists,
     beacon,
     updateHoists,
-    access: { frame: body, door, doorOpen: -1.45, board, wheel: { pivot: wheelPivot, center: wc, r: 0.2 }, sticks: null },
+    access: { frame: body, door, doorOpen: -1.45, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.2 }, sticks: null },
   };
 }
 
@@ -547,7 +772,6 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
     }
     return pts;
   };
-  // bodi bawah (profil samping, lengkung spakbor), bak terbuka di belakang kabin
   const outline: Array<[number, number]> = [
     [-2.62, 0.5], [-2.62, 0.7], [-1.0, 0.7], [-1.0, 1.12], [1.05, 1.12], [2.3, 1.02], [2.62, 0.95], [2.7, 0.6], [2.55, 0.42],
     ...arch(PICKUP.front.z, 0.5), [0.1, 0.42], ...arch(PICKUP.rear.z, 0.5), [-2.45, 0.42],
@@ -560,15 +784,14 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
   }
   bx(M.white, W, 0.42, 0.06, 0, 0.9, -2.6, body);
   bx(M.black, W, 0.04, 0.1, 0, 1.12, -2.6, body);
-  // kabin: pilar + atap + kaca (bukan blok padat → interior terlihat)
   const roofY = 1.8;
   bx(M.white, W - 0.1, 0.06, 1.3, 0, roofY, -0.3, body);
   for (const sx of [-1, 1]) {
-    tube(M.white, 0.045, new THREE.Vector3(sx * 0.86, 1.12, 1.05), new THREE.Vector3(sx * 0.84, roofY, 0.38), body); // pilar A
-    tube(M.white, 0.04, new THREE.Vector3(sx * 0.87, 1.12, 0.28), new THREE.Vector3(sx * 0.86, roofY, 0.25), body); // pilar B
-    tube(M.white, 0.06, new THREE.Vector3(sx * 0.87, 1.12, -0.97), new THREE.Vector3(sx * 0.86, roofY, -0.95), body); // pilar C
+    tube(M.white, 0.045, new THREE.Vector3(sx * 0.86, 1.12, 1.05), new THREE.Vector3(sx * 0.84, roofY, 0.38), body);
+    tube(M.white, 0.04, new THREE.Vector3(sx * 0.87, 1.12, 0.28), new THREE.Vector3(sx * 0.86, roofY, 0.25), body);
+    tube(M.white, 0.06, new THREE.Vector3(sx * 0.87, 1.12, -0.97), new THREE.Vector3(sx * 0.86, roofY, -0.95), body);
   }
-  bx(M.white, W - 0.1, 0.36, 0.05, 0, 0.95, -0.99, body); // dinding belakang kabin bawah
+  bx(M.white, W - 0.1, 0.36, 0.05, 0, 0.95, -0.99, body);
   const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.24, 0.86), M.glass);
   ws.position.set(0, 1.46, 0.73);
   ws.rotation.x = -0.79;
@@ -577,9 +800,8 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
   rw.position.set(0, 1.46, -0.99);
   rw.rotation.y = Math.PI;
   body.add(rw);
-  // interior: lantai, dasbor, 2 kursi depan, kursi belakang, setir KANAN
   bx(M.black, W - 0.2, 0.04, 1.9, 0, 0.42, 0.05, body);
-  bx(M.black, W - 0.15, 0.28, 0.32, 0, 0.98, 0.93, body); // dasbor
+  bx(M.black, W - 0.15, 0.28, 0.32, 0, 0.98, 0.93, body);
   for (const sx of [-0.42, 0.42]) {
     bx(M.seat, 0.48, 0.12, 0.48, sx, 0.62, 0.11, body);
     bx(M.seat, 0.48, 0.62, 0.1, sx, 0.98, -0.15, body, -0.15);
@@ -592,7 +814,6 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
   wheelPivot.add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 24), M.black));
   bx(M.black, 0.34, 0.035, 0.03, 0, 0, 0, wheelPivot);
   tube(M.black, 0.03, new THREE.Vector3(-0.42, 1.06, 0.69), new THREE.Vector3(-0.42, 0.95, 0.88), body);
-  // pintu: depan kanan (pengemudi) berengsel di depan, pintu lain tetap
   const doorPanel = (parent: THREE.Object3D, len: number) => {
     const sh: Array<[number, number]> = [[0, 0.45], [-len, 0.45], [-len, 1.12], [0, 1.12]];
     const pn = profile(M.white, sh, 0.06, parent, 0.01);
@@ -614,8 +835,8 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
   door.position.set(-W / 2, 0, 0.99);
   body.add(door);
   doorPanel(door, 0.68);
-  bx(M.steelDark, 0.04, 0.04, 0.16, -0.04, 1.0, -0.56, door); // gagang
-  bx(M.black, 0.22, 0.15, 0.06, -0.12, 1.24, -0.04, door); // spion
+  bx(M.steelDark, 0.04, 0.04, 0.16, -0.04, 1.0, -0.56, door);
+  bx(M.black, 0.22, 0.15, 0.06, -0.12, 1.24, -0.04, door);
   for (const [sx, z0, len] of [[1, 0.99, 0.68], [1, 0.29, 0.85], [-1, 0.29, 0.85]] as const) {
     const g = new THREE.Group();
     g.position.set((sx * W) / 2, 0, z0);
@@ -629,9 +850,8 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
     n.position.set(sx * (W / 2 + 0.04), 0.8, -1.6);
     n.rotation.y = (sx * Math.PI) / 2;
     body.add(n);
-    bx(M.steelDark, 0.16, 0.05, 1.7, sx * (W / 2 + 0.06), 0.38, 0.15, body); // side step
+    bx(M.steelDark, 0.16, 0.05, 1.7, sx * (W / 2 + 0.06), 0.38, 0.15, body);
   }
-  // atap: light bar + beacon; depan: gril, lampu, bull bar; snorkel kiri (sisi penumpang)
   bx(M.black, 1.2, 0.08, 0.22, 0, roofY + 0.07, 0.1, body);
   const beacon = cy(M.beacon, 0.09, 0.14, 0.35, roofY + 0.16, 0.1, body, 'y', 12);
   cy(M.beacon, 0.09, 0.14, -0.35, roofY + 0.16, 0.1, body, 'y', 12);
@@ -656,39 +876,171 @@ export function buildPickup(unit = 'LV 12'): PickupModel {
     root.add(w.steer);
     wheels.push(w);
   }
-  // ── jalur naik (sisi kanan): berdiri di samping pintu → buka → masuk (kaki kiri dulu) → duduk → tutup pintu
+
+  // ── JALUR NAIK PICKUP (DIPERCEPAT): berdiri samping pintu kanan → tarik buka → masuk duduk → tutup pintu
   const hx = -W / 2;
   const hz = 0.99;
-  const handle = (o: number): V3 => {
+  const handleOut = (o: number): V3 => {
     const a = 1.15 * o;
     const lx = -0.04;
     const lz = -0.56;
     return [hx + lx * Math.cos(a) + lz * Math.sin(a), 1.0, hz - lx * Math.sin(a) + lz * Math.cos(a)];
   };
+  const handleIn = (o: number): V3 => {
+    const a = 1.15 * o;
+    const lx = 0.04;
+    const lz = -0.5;
+    return [hx + lx * Math.cos(a) + lz * Math.sin(a), 0.96, hz - lx * Math.sin(a) + lz * Math.cos(a)];
+  };
   const yIn = Math.PI / 2; // menghadap +x (ke arah mobil)
-  const board: BoardKey[] = [];
-  let t = 0;
-  board.push({ t, pelvis: [-1.55, STAND - 0.03, 0.03], yaw: yIn, hands: [null, null], feet: [[-1.55, 0, -0.09], [-1.55, 0, 0.15]] });
-  for (const [dt, o] of [[0.45, 0], [0.3, 0.4], [0.3, 0.8], [0.25, 1]] as const) {
-    t += dt;
-    board.push({ t, pelvis: [-1.5 - o * 0.08, STAND - 0.04, 0.03 + o * 0.05], yaw: yIn + o * 0.35, pitch: 0.06, hands: [handle(o), null], feet: [[-1.55, 0, -0.09], [-1.55, 0, 0.15]], door: o });
-  }
   const seat: V3 = [-0.42, 0.72, 0.13];
   const feetD: [V3, V3] = [[-0.3, 0.44, 0.78], [-0.54, 0.44, 0.78]];
-  t += 0.45; // berbalik membelakangi kursi, kaki kiri masuk
-  board.push({ t, pelvis: [-1.25, STAND - 0.1, 0.13], yaw: Math.PI * 0.15, pitch: 0.2, hands: [[-0.88, 1.72, 0.43], null], feet: [[-0.75, 0.44, 0.53], [-1.45, 0, 0.08]], door: 1 });
-  t += 0.55; // duduk turun ke kursi
-  board.push({ t, pelvis: [-0.75, 0.82, 0.13], yaw: 0.25, pitch: 0.25, hands: [[-0.86, 1.6, 0.48], null], feet: [[-0.55, 0.44, 0.63], [-1.3, 0, 0.23]], door: 1, sit: true });
-  t += 0.5; // kaki kanan ikut masuk
-  board.push({ t, pelvis: seat, yaw: 0, pitch: 0.05, hands: [null, null], feet: feetD, door: 1, sit: true });
-  t += 0.4; // tutup pintu (tangan kanan)
-  board.push({ t, pelvis: seat, yaw: -0.3, pitch: 0.12, hands: [null, handle(0.6)], feet: feetD, door: 0.6, sit: true });
-  t += 0.35;
-  board.push({ t, pelvis: seat, yaw: 0, hands: [null, handle(0)], feet: feetD, door: 0, sit: true });
-  t += 0.35;
   const wc: V3 = [-0.42, 1.06, 0.69];
-  board.push({ t, pelvis: seat, yaw: 0, hands: [[wc[0] + 0.16, wc[1] + 0.05, wc[2] - 0.03], [wc[0] - 0.16, wc[1] + 0.05, wc[2] - 0.03]], feet: feetD, door: 0, sit: true });
-  return { root, body, wheels, flag: fg, beacon, access: { frame: body, door, doorOpen: 1.15, board, wheel: { pivot: wheelPivot, center: wc, r: 0.19 }, sticks: null } };
+  const wheelHands: [V3, V3] = [
+    [wc[0] + 0.16, wc[1] + 0.05, wc[2] - 0.03],
+    [wc[0] - 0.16, wc[1] + 0.05, wc[2] - 0.03],
+  ];
+
+  const board: BoardKey[] = [];
+  let t = 0;
+  board.push({ t, pelvis: [-1.55, STAND - 0.03, 0.03], yaw: yIn, hands: [null, null], feet: standFeet(-1.55, 0, 0.03, yIn), door: 0 });
+  for (const [dt, o] of [[0.24, 0], [0.2, 0.45], [0.2, 0.85], [0.16, 1]] as const) {
+    t += dt;
+    board.push({
+      t,
+      pelvis: [-1.5 - o * 0.08, STAND - 0.04, 0.03 + o * 0.05],
+      yaw: yIn + o * 0.35,
+      pitch: 0.06,
+      hands: [handleOut(o), null],
+      feet: standFeet(-1.52, 0, 0.04, yIn),
+      door: o,
+    });
+  }
+  t += 0.32;
+  board.push({
+    t,
+    pelvis: [-1.18, STAND - 0.22, 0.13],
+    yaw: Math.PI * 0.18,
+    pitch: 0.28,
+    head: 0.24,
+    hands: [[-0.88, 1.48, 0.46], null],
+    feet: [[-0.75, 0.44, 0.53], [-1.42, 0, 0.08]],
+    door: 1,
+  });
+  t += 0.36;
+  board.push({
+    t,
+    pelvis: [-0.74, 0.76, 0.13],
+    yaw: 0.2,
+    pitch: 0.26,
+    head: 0.18,
+    hands: [[-0.86, 1.42, 0.5], null],
+    feet: [[-0.52, 0.44, 0.65], [-1.25, 0, 0.22]],
+    door: 1,
+    sit: true,
+  });
+  t += 0.32;
+  board.push({ t, pelvis: seat, yaw: 0, pitch: 0.05, hands: [null, null], feet: feetD, door: 1, sit: true });
+  t += 0.26;
+  board.push({ t, pelvis: seat, yaw: -0.28, pitch: 0.12, hands: [null, handleIn(0.55)], feet: feetD, door: 0.55, sit: true });
+  t += 0.24;
+  board.push({ t, pelvis: seat, yaw: 0, hands: [null, handleIn(0)], feet: feetD, door: 0, sit: true });
+  t += 0.22;
+  board.push({ t, pelvis: seat, yaw: 0, hands: wheelHands, feet: feetD, door: 0, sit: true });
+
+  // ── JALUR TURUN KHUSUS PICKUP (MAJU NATURAL — BUKAN REVERSE!):
+  //    duduk → dorong buka pintu kanan dari dalam → putar panggul menghadap luar (-x) → kaki kanan turun & berdiri keluar →
+  //    putar badan dorong pintu tertutup dari luar → berdiri siap menghadap luar (-x)
+  const yOut = -Math.PI / 2;
+  const exit: BoardKey[] = [];
+  let te = 0;
+  exit.push({ t: te, pelvis: seat, yaw: 0, hands: wheelHands, feet: feetD, door: 0, sit: true });
+  for (const [dt, o] of [[0.18, 0.08], [0.2, 0.5], [0.2, 0.9], [0.16, 1]] as const) {
+    te += dt;
+    exit.push({
+      t: te,
+      pelvis: [seat[0] - o * 0.06, seat[1], seat[2]],
+      yaw: -o * 0.38,
+      pitch: 0.08,
+      hands: [null, handleIn(o)],
+      feet: feetD,
+      door: o,
+      sit: true,
+    });
+  }
+  // Putar duduk di jok menghadap pintu luar (-x), kaki kanan menapak tanah terlebih dahulu
+  te += 0.3;
+  exit.push({
+    t: te,
+    pelvis: [-0.74, 0.76, 0.12],
+    yaw: -Math.PI * 0.42,
+    pitch: 0.26,
+    head: 0.2,
+    hands: [[wc[0] + 0.05, wc[1] + 0.06, wc[2]], [-0.88, 1.38, 0.52]],
+    feet: [[-0.55, 0.44, 0.58], [-1.32, 0, 0.12]],
+    door: 1,
+    sit: true,
+  });
+  // Berdiri & melangkah MAJU keluar kabin menghadap luar (-x)
+  te += 0.34;
+  exit.push({
+    t: te,
+    pelvis: [-1.46, STAND - 0.04, 0.06],
+    yaw: yOut,
+    pitch: 0.06,
+    hands: [null, null],
+    feet: [[-1.36, 0, 0.18], [-1.52, 0, -0.04]],
+    door: 1,
+  });
+  // Putar kanan sedikit ke arah pintu depan (+z/+x) & dorong pintu tertutup rapat dengan tangan kanan
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [-1.56, STAND - 0.04, 0.06],
+    yaw: -0.35,
+    pitch: 0.08,
+    hands: [null, handleOut(0.85)],
+    feet: standFeet(-1.56, 0, 0.06, -0.35),
+    door: 0.85,
+  });
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [-1.54, STAND - 0.03, 0.08],
+    yaw: 0.35,
+    pitch: 0.08,
+    hands: [null, handleOut(0.32)],
+    feet: standFeet(-1.54, 0, 0.08, 0.35),
+    door: 0.32,
+  });
+  te += 0.22;
+  exit.push({
+    t: te,
+    pelvis: [-1.52, STAND - 0.03, 0.08],
+    yaw: 0.65,
+    hands: [null, handleOut(0)],
+    feet: standFeet(-1.52, 0, 0.08, 0.65),
+    door: 0,
+  });
+  // Kembali menghadap luar-depan (-x) siap berjalan menjauh
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [-1.62, STAND - 0.03, 0.1],
+    yaw: -1.15,
+    hands: [null, null],
+    feet: standFeet(-1.62, 0, 0.1, -1.15),
+    door: 0,
+  });
+
+  return {
+    root,
+    body,
+    wheels,
+    flag: fg,
+    beacon,
+    access: { frame: body, door, doorOpen: 1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.19 }, sticks: null },
+  };
 }
 
 /* ═══════════════════════ Excavator backhoe (kelas 70 t) ═══════════════════════ */
@@ -712,13 +1064,14 @@ export const EXC = {
   trackH: 1.2,
   shoeW: 0.75,
   housePivotY: 1.42,
-  boomPivot: new THREE.Vector3(0.35, 0.95, 1.6),
+  // Kaki boom tepat di kanal tengah mainframe [−0.40 .. +0.50] sehingga bebas 100% dari kabin kiri maupun tangki kanan
+  boomPivot: new THREE.Vector3(0.02, 0.98, 1.45),
   boomL: 7.0,
   stickL: 3.4,
 };
-/** Titik lokal bucket: ujung gigi (dipakai physics gali) & titik berat bucket. */
-export const BUCKET_TIP = new THREE.Vector3(0, -0.95, 1.62);
-export const BUCKET_COM = new THREE.Vector3(0, -0.15, 0.9);
+/** Titik lokal bucket backhoe asli: 5 gigi pahat menghadap -Z (ke arah mesin) & pusat massa mangkuk bucket. */
+export const BUCKET_TIP = new THREE.Vector3(0, -1.12, -0.68);
+export const BUCKET_COM = new THREE.Vector3(0, -0.55, 0.32);
 /** Rantai berbentuk stadion (dua setengah lingkaran + lurus), UV u sepanjang keliling. */
 function trackLoop(len: number, r: number, w: number): { geo: THREE.BufferGeometry; perim: number } {
   const half = len / 2 - r;
@@ -779,6 +1132,24 @@ function trackLoop(len: number, r: number, w: number): { geo: THREE.BufferGeomet
   geo.setIndex(idx);
   return { geo, perim };
 }
+
+/** Buat batang link mekanis berpahatan (dua ujung membulat berlubang pin + badan mengecil halus di tengah). */
+function buildRoundedLinkShape(len: number, rEnd: number, halfMid: number): Array<[number, number]> {
+  const pts: Array<[number, number]> = [];
+  const seg = 10;
+  for (let i = 0; i <= seg; i++) {
+    const a = Math.PI / 2 + (i / seg) * Math.PI;
+    pts.push([Math.cos(a) * rEnd, Math.sin(a) * rEnd]);
+  }
+  pts.push([len * 0.25, -halfMid], [len * 0.75, -halfMid]);
+  for (let i = 0; i <= seg; i++) {
+    const a = -Math.PI / 2 + (i / seg) * Math.PI;
+    pts.push([len + Math.cos(a) * rEnd, Math.sin(a) * rEnd]);
+  }
+  pts.push([len * 0.75, halfMid], [len * 0.25, halfMid]);
+  return pts;
+}
+
 export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
   const M = vehicleMats();
   const root = new THREE.Group();
@@ -838,12 +1209,13 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
     }
     tracks.push({ mat, len: perim, spinners });
   }
-  // pijakan naik di rangka rantai kiri (depan kabin)
-  bx(M.deck, 0.4, 0.05, 0.5, EXC.gauge / 2 + 0.55, 0.62, 0.7, under);
-  bx(M.black, 0.06, 0.62, 0.06, EXC.gauge / 2 + 0.55, 0.31, 0.47, under);
-  bx(M.black, 0.06, 0.62, 0.06, EXC.gauge / 2 + 0.55, 0.31, 0.93, under);
+  // pijakan naik menyatu dengan rangka rantai kiri (depan kabin)
+  bx(M.deck, 0.36, 0.05, 0.52, EXC.gauge / 2 + 0.52, 0.62, 0.7, under);
+  tube(M.steelDark, 0.032, new THREE.Vector3(EXC.gauge / 2 + 0.22, 0.52, 0.47), new THREE.Vector3(EXC.gauge / 2 + 0.66, 0.6, 0.47), under);
+  tube(M.steelDark, 0.032, new THREE.Vector3(EXC.gauge / 2 + 0.22, 0.52, 0.93), new THREE.Vector3(EXC.gauge / 2 + 0.66, 0.6, 0.93), under);
   bx(M.black, 2.4, 0.55, 2.6, 0, 0.95, 0, under);
   cy(M.steelDark, 1.25, 0.2, 0, 1.3, 0, under, 'y', 32);
+
   // ── house
   const house = new THREE.Group();
   house.position.y = EXC.housePivotY;
@@ -865,11 +1237,42 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
   for (const x of [-1.55, 0.6]) {
     tube(M.yellowClean, 0.03, new THREE.Vector3(x, 1.45, -2.2), new THREE.Vector3(x, 2.05, -2.2), house);
     tube(M.yellowClean, 0.03, new THREE.Vector3(x, 1.45, -0.2), new THREE.Vector3(x, 2.05, -0.2), house);
-    tube(M.yellowClean, 0.03, new THREE.Vector3(x, 2.05, -2.2), new THREE.Vector3(x, 2.05, -0.2), house);
+    tube(M.yellowClean, 0.03, new THREE.Vector3(x, 1.45 + 0.6, -2.2), new THREE.Vector3(x, 2.05, -0.2), house);
   }
   bx(M.yellow, 1.2, 1.0, 1.4, -1.0, 0.75, 1.05, house);
   bx(M.deck, 1.25, 0.04, 1.45, -1.0, 1.27, 1.05, house);
-  // kabin kiri-depan (rangka + kaca, interior terlihat) + FOPS
+
+  // ── Menara A-Frame Kaki Boom & Dudukan Clevis Depan di Mainframe (kanal tengah x = 0.02, bebas 100% dari kabin!)
+  const bpX = EXC.boomPivot.x;
+  const bpY = EXC.boomPivot.y;
+  const bpZ = EXC.boomPivot.z;
+  for (const sx of [-1, 1]) {
+    const towerCheek = profile(
+      M.yellow,
+      [
+        [0.1, 0.22],
+        [1.92, 0.22],
+        [1.96, 0.56],
+        [bpZ + 0.24, bpY + 0.24],
+        [bpZ - 0.26, bpY + 0.28],
+      ],
+      0.06,
+      house,
+      0.012
+    );
+    towerCheek.position.x = bpX + sx * 0.36;
+  }
+  // Pelat pengaku melintang menara boom & telinga trunnion silinder boom di hidung mainframe (z = 1.78, y = 0.42)
+  bx(M.steelDark, 0.68, 0.22, 0.85, bpX, 0.34, 1.42, house);
+  for (const cxOff of [-0.22, 0.22]) {
+    for (const ear of [-0.075, 0.075]) {
+      const earMesh = profile(M.yellow, [[1.55, 0.24], [1.92, 0.28], [1.92, 0.56], [1.58, 0.58]], 0.028, house, 0.005);
+      earMesh.position.x = bpX + cxOff + ear;
+    }
+  }
+  cy(M.steelDark, 0.075, 0.74, bpX, 0.42, 1.78, house, 'x', 14);
+
+  // ── kabin kiri-depan (rangka + kaca, interior terlihat) + FOPS
   const cab = new THREE.Group();
   cab.position.set(1.05, 0.25, 1.05);
   house.add(cab);
@@ -910,7 +1313,8 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
   bx(M.glass, 0.03, CH - 0.75, 0.8, 0.02, 1.15, -0.45, door);
   bx(M.yellow, 0.05, 0.08, 0.9, 0.02, CH - 0.06, -0.45, door);
   bx(M.chrome, 0.05, 0.04, 0.14, 0.06, 0.85, -0.8, door);
-  tube(M.yellowClean, 0.025, new THREE.Vector3(CW / 2 + 0.06, 0.4, -CD / 2 + 0.05), new THREE.Vector3(CW / 2 + 0.06, 1.5, -CD / 2 + 0.05), cab); // pegangan pilar belakang
+  bx(M.chrome, 0.04, 0.04, 0.12, -0.02, 0.85, -0.76, door);
+  tube(M.yellowClean, 0.025, new THREE.Vector3(CW / 2 + 0.06, 0.4, -CD / 2 + 0.05), new THREE.Vector3(CW / 2 + 0.06, 1.5, -CD / 2 + 0.05), cab);
   for (let i = 0; i < 4; i++) bx(M.black, CW + 0.05, 0.05, 0.06, 0, CH + 0.1, -0.75 + i * 0.5, cab);
   for (const sx of [-0.55, 0.55]) bx(M.black, 0.06, 0.05, CD, sx, CH + 0.1, 0, cab);
   const beacon = cy(M.beacon, 0.1, 0.16, -0.3, CH + 0.2, -0.5, cab, 'y', 12);
@@ -919,70 +1323,416 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
   num.position.set(0, 0.95, -3.37);
   num.rotation.y = Math.PI;
   house.add(num);
-  // ── boom (box section melengkung)
+
+  // ═══════════════════════ LENGAN EXCAVATOR PAHATAN PRESISI (GOOSENECK BOOM + STICK + 4-BAR LINKAGE + ROCK BUCKET) ═══════════════════════
+  // 1) GOOSENECK BOOM (box-section melengkung halus, lebar 0.58 m + bevel → luar 0.65 m, clevis garpu di ujung hidung)
   const boom = new THREE.Group();
   boom.position.copy(EXC.boomPivot);
   house.add(boom);
-  profile(M.yellow, [[-0.35, -0.3], [3.6, 0.85], [EXC.boomL + 0.25, 0.05], [EXC.boomL + 0.25, -0.5], [EXC.boomL - 0.2, -0.55], [3.5, 0.2], [-0.2, -0.75]], 0.85, boom, 0.05);
-  cy(M.steelDark, 0.25, 1.05, 0, 0, 0, boom, 'x', 14);
-  cy(M.steelDark, 0.22, 0.95, 0, -0.1, EXC.boomL, boom, 'x', 14);
-  // ── stick (pangkal + ekor di atas pivot untuk silinder stick)
+  const boomTopCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.3, -0.24),
+    new THREE.Vector3(0, 0.56, 1.05),
+    new THREE.Vector3(0, 0.98, 2.55),
+    new THREE.Vector3(0, 1.02, 3.35),
+    new THREE.Vector3(0, 0.72, 4.75),
+    new THREE.Vector3(0, 0.28, 6.2),
+    new THREE.Vector3(0, 0.14, 6.68),
+  ]);
+  const boomBotCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.18, 6.68),
+    new THREE.Vector3(0, -0.2, 6.05),
+    new THREE.Vector3(0, 0.06, 4.55),
+    new THREE.Vector3(0, 0.28, 3.25),
+    new THREE.Vector3(0, 0.1, 1.95),
+    new THREE.Vector3(0, -0.18, 0.75),
+    new THREE.Vector3(0, -0.3, -0.18),
+  ]);
+  const boomPts: Array<[number, number]> = [];
+  for (const v of boomTopCurve.getPoints(20)) boomPts.push([v.z, v.y]);
+  for (const v of boomBotCurve.getPoints(20)) boomPts.push([v.z, v.y]);
+  profile(M.yellow, boomPts, 0.58, boom, 0.035);
+
+  // Bos pangkal boom + poros pin baja utama (lebar 0.88 m > menara 0.78 m sehingga nol z-fighting)
+  cy(M.yellowClean, 0.28, 0.66, 0, 0, 0, boom, 'x', 20);
+  cy(M.steelDark, 0.17, 0.88, 0, 0, 0, boom, 'x', 18);
+  for (const sx of [-0.45, 0.45]) cy(M.steel, 0.21, 0.03, sx, 0, 0, boom, 'x', 16);
+
+  // Garpu Clevis Hidung Boom (memeluk pangkal stick lebar 0.48 m dari sisi luar x = ±0.295 → NOL z-fighting!)
+  for (const sx of [-0.295, 0.295]) {
+    const fork = profile(
+      M.yellow,
+      [
+        [6.42, 0.18],
+        [EXC.boomL + 0.22, 0.12],
+        [EXC.boomL + 0.26, -0.1],
+        [EXC.boomL + 0.18, -0.32],
+        [6.42, -0.22],
+      ],
+      0.08,
+      boom,
+      0.015
+    );
+    fork.position.x = sx;
+    cy(M.yellowClean, 0.22, 0.1, sx, -0.1, EXC.boomL, boom, 'x', 18);
+  }
+  cy(M.steelDark, 0.135, 0.76, 0, -0.1, EXC.boomL, boom, 'x', 18);
+  for (const sx of [-0.39, 0.39]) cy(M.steel, 0.165, 0.025, sx, -0.1, EXC.boomL, boom, 'x', 16);
+
+  // Telinga Clevis Bawah Boom untuk Sepasang Silinder Angkat Boom (x = ±0.22, y = +0.14, z = 3.15 — menyatu rapi!)
+  for (const cxOff of [-0.22, 0.22]) {
+    for (const ear of [-0.072, 0.072]) {
+      const clevis = profile(M.yellowClean, [[2.78, 0.28], [3.48, 0.34], [3.34, 0.03], [2.98, 0.03]], 0.028, boom, 0.006);
+      clevis.position.x = cxOff + ear;
+    }
+    cy(M.steelDark, 0.072, 0.2, cxOff, 0.14, 3.15, boom, 'x', 14);
+  }
+
+  // Sadel Atas Punggung Boom untuk Silinder Stick (y = +1.06, z = 3.20)
+  for (const sx of [-0.14, 0.14]) {
+    const saddle = profile(M.yellowClean, [[2.88, 0.94], [3.52, 0.96], [3.38, 1.18], [3.02, 1.18]], 0.036, boom, 0.008);
+    saddle.position.x = sx;
+  }
+  cy(M.steelDark, 0.08, 0.38, 0, 1.06, 3.2, boom, 'x', 14);
+
+  // Rusuk pengaku samping, pipa hidrolik baja sepanjang punggung boom & lampu kerja kembar di boom
+  for (const sx of [-1, 1]) {
+    bx(M.yellowClean, 0.03, 0.42, 0.09, sx * 0.325, 0.6, 3.25, boom, 0.18);
+    bx(M.yellowClean, 0.03, 0.34, 0.08, sx * 0.325, 0.38, 4.9, boom, -0.2);
+    for (const dy of [0.06, -0.04]) {
+      curvedPipe(
+        M.steelDark,
+        0.022,
+        [
+          new THREE.Vector3(sx * 0.34, 0.18 + dy, 0.45),
+          new THREE.Vector3(sx * 0.34, 0.62 + dy, 1.9),
+          new THREE.Vector3(sx * 0.34, 0.8 + dy, 3.35),
+          new THREE.Vector3(sx * 0.34, 0.5 + dy, 4.95),
+          new THREE.Vector3(sx * 0.34, 0.12 + dy, 6.45),
+        ],
+        boom,
+        18,
+        7
+      );
+    }
+    // Lampu sorot kerja di sisi boom
+    tube(M.steelDark, 0.02, new THREE.Vector3(sx * 0.32, 0.46, 3.7), new THREE.Vector3(sx * 0.45, 0.42, 3.75), boom);
+    bx(M.black, 0.12, 0.13, 0.11, sx * 0.47, 0.42, 3.78, boom, 0.35);
+    bx(M.headlight, 0.1, 0.1, 0.02, sx * 0.47, 0.4, 3.84, boom, 0.35);
+  }
+
+  // 2) DIPPER STICK (box-section mengecil ke ujung, tanduk belakang presisi di (-0.86, +0.20) + sadel silinder bucket)
   const stick = new THREE.Group();
   stick.position.set(0, -0.1, EXC.boomL);
   boom.add(stick);
-  profile(M.yellow, [[-0.85, 0.45], [-0.55, 0.7], [EXC.stickL, 0.2], [EXC.stickL + 0.12, -0.12], [EXC.stickL - 0.2, -0.3], [-0.5, -0.32]], 0.62, stick, 0.04);
-  cy(M.steelDark, 0.16, 0.8, 0, 0, EXC.stickL, stick, 'x', 12);
-  // ── bucket BACKHOE: bukaan menghadap mesin (−y lokal saat stick tegak), gigi di ujung menghadap ke mesin saat ditekuk
+  const stickPts: Array<[number, number]> = [
+    [-0.96, 0.12],
+    [-0.92, 0.3],
+    [-0.45, 0.46],
+    [0.25, 0.46],
+    [1.35, 0.34],
+    [2.65, 0.24],
+    [EXC.stickL + 0.1, 0.14],
+    [EXC.stickL + 0.14, -0.02],
+    [EXC.stickL + 0.06, -0.16],
+    [2.5, -0.2],
+    [0.8, -0.26],
+    [-0.18, -0.24],
+    [-0.62, -0.04],
+  ];
+  profile(M.yellow, stickPts, 0.42, stick, 0.03); // lebar total 0.48 m → masuk pas di sela garpu boom (±0.295)!
+
+  // Clevis tanduk ekor stick untuk ujung batang silinder stick (0, +0.20, -0.86)
+  for (const sx of [-0.12, 0.12]) {
+    cy(M.yellowClean, 0.13, 0.036, sx, 0.2, -0.86, stick, 'x', 14);
+  }
+  cy(M.steelDark, 0.072, 0.34, 0, 0.2, -0.86, stick, 'x', 14);
+
+  // Sadel punggung stick untuk pangkal silinder bucket (0, +0.62, 0.22)
+  for (const sx of [-0.12, 0.12]) {
+    const bSaddle = profile(M.yellowClean, [[-0.06, 0.44], [0.5, 0.42], [0.38, 0.72], [0.06, 0.72]], 0.034, stick, 0.006);
+    bSaddle.position.x = sx;
+  }
+  cy(M.steelDark, 0.068, 0.34, 0, 0.62, 0.22, stick, 'x', 14);
+
+  // Pelat aus samping ujung stick + bos pin idler G(0, +0.18, 2.76) & pin ujung bucket P(0, 0, 3.40)
+  const G_Z = 2.76;
+  const G_Y = 0.18;
+  for (const sx of [-0.25, 0.25]) {
+    const tipPlate = profile(
+      M.yellowClean,
+      [
+        [2.52, 0.26],
+        [EXC.stickL + 0.12, 0.15],
+        [EXC.stickL + 0.15, -0.02],
+        [EXC.stickL + 0.08, -0.16],
+        [2.52, -0.2],
+      ],
+      0.024,
+      stick,
+      0.005
+    );
+    tipPlate.position.x = sx;
+  }
+  cy(M.steelDark, 0.072, 0.68, 0, G_Y, G_Z, stick, 'x', 14);
+  cy(M.steelDark, 0.095, 0.7, 0, 0, EXC.stickL, stick, 'x', 16);
+  for (const sx of [-0.36, 0.36]) cy(M.steel, 0.12, 0.022, sx, 0, EXC.stickL, stick, 'x', 14);
+
+  // Pipa hidrolik stick + selang fleksibel melengkung dari boom ke stick
+  for (const sx of [-1, 1]) {
+    curvedPipe(
+      M.steelDark,
+      0.018,
+      [
+        new THREE.Vector3(sx * 0.25, 0.34, -0.15),
+        new THREE.Vector3(sx * 0.25, 0.42, 0.35),
+        new THREE.Vector3(sx * 0.22, 0.56, 0.28),
+      ],
+      stick,
+      12,
+      6
+    );
+  }
+
+  // 3) HEAVY ROCK MINING BACKHOE BUCKET (±4.5 m³ asli: punggung melengkung rapat ke pin, lantai & 5 gigi menghadap -Z ke arah mesin!)
   const bucket = new THREE.Group();
   bucket.position.set(0, 0, EXC.stickL);
   stick.add(bucket);
-  // profil (z, y): punggung di +y, melengkung di ujung, bibir & gigi di sisi −y
-  const shell: Array<[number, number]> = [];
-  const arc = (a: number, r: number): [number, number] => [0.75 + Math.cos(a) * r, 0.05 + Math.sin(a) * r];
-  const a0 = 1.95;
-  const a1 = -1.2;
-  for (let i = 0; i <= 18; i++) shell.push(arc(a0 + (a1 - a0) * (i / 18), 0.95));
-  for (let i = 18; i >= 0; i--) shell.push(arc(a0 + (a1 - a0) * (i / 18), 0.86));
-  const side: Array<[number, number]> = [[0.0, 0.0]];
-  for (let i = 0; i <= 18; i++) side.push(arc(a0 + (a1 - a0) * (i / 18), 0.95));
-  const bucketM = texMat(steelTex(true), { rough: 0.6, metal: 0.6 });
-  profile([bucketM, M.yellow], shell, 1.9, bucket, 0.02);
-  for (const sx of [-0.96, 0.96]) {
-    const sp = profile(M.yellow, side, 0.06, bucket, 0.01);
+
+  // Profil kurva cangkang punggung-ke-lantai kontinu di bidang [z, y]:
+  // Dari balok atas rapat ke telinga pin (0.04, 0.14) -> melengkung ke tumit belakang (+0.96, -0.42) -> lantai datar -> bibir potong (-0.26, -1.14)
+  const shellOuterPts: Array<[number, number]> = [
+    [-0.08, 0.14],
+    [0.24, 0.18],
+    [0.58, 0.06],
+    [0.84, -0.16],
+    [0.98, -0.46],
+    [0.95, -0.78],
+    [0.78, -1.04],
+    [0.48, -1.16],
+    [-0.26, -1.14],
+  ];
+  const shellInnerPts: Array<[number, number]> = [
+    [-0.26, -1.05],
+    [0.45, -1.07],
+    [0.71, -0.97],
+    [0.86, -0.74],
+    [0.89, -0.47],
+    [0.76, -0.21],
+    [0.53, -0.02],
+    [0.22, 0.09],
+    [-0.08, 0.06],
+  ];
+  const shell: Array<[number, number]> = [...shellOuterPts, ...shellInnerPts];
+  const bucketM = texMat(steelTex(true), { rough: 0.56, metal: 0.58 });
+  profile([bucketM, M.yellow], shell, 1.82, bucket, 0.015);
+
+  // Sabuk pelindung aus luar (heel wear shrouds) menempel rapat di punggung lengkung bucket
+  const wearOuter: Array<[number, number]> = [
+    [0.56, 0.09],
+    [0.86, -0.14],
+    [1.02, -0.46],
+    [0.99, -0.80],
+    [0.80, -1.08],
+    [0.48, -1.20],
+    [0.46, -1.15],
+    [0.76, -1.03],
+    [0.93, -0.78],
+    [0.96, -0.46],
+    [0.82, -0.16],
+    [0.54, 0.04],
+  ];
+  for (const wx of [-0.64, 0, 0.64]) {
+    const wbMesh = profile(M.steelDark, wearOuter, 0.24, bucket, 0.008);
+    wbMesh.position.x = wx;
+  }
+  // Balok penguat torsi atas punggung bucket menyatu dengan pelat atas & telinga
+  cy(M.yellowClean, 0.13, 1.88, 0, 0.10, 0.14, bucket, 'x', 16);
+
+  // Dinding samping penuh tertutup (closed side cheeks) mengikuti persis kontur luar cangkang + tepi side-cutter depan (-Z)
+  const side: Array<[number, number]> = [
+    [-0.14, 0.12],
+    [0.24, 0.18],
+    [0.58, 0.06],
+    [0.84, -0.16],
+    [0.98, -0.46],
+    [0.95, -0.78],
+    [0.78, -1.04],
+    [0.48, -1.16],
+    [-0.26, -1.14],
+    [-0.28, -0.88],
+    [-0.14, -0.42],
+    [-0.16, -0.06],
+  ];
+  for (const sx of [-0.92, 0.92]) {
+    const sp = profile(M.yellow, side, 0.065, bucket, 0.012);
     sp.position.x = sx;
+    // Pelat baja side-cutter di bibir samping depan (-Z)
+    const cutter = profile(
+      M.steelDark,
+      [
+        [-0.24, -1.13],
+        [-0.34, -0.88],
+        [-0.22, -0.52],
+        [-0.14, -0.55],
+        [-0.24, -0.88],
+        [-0.16, -1.08],
+      ],
+      0.082,
+      bucket,
+      0.008
+    );
+    cutter.position.x = sx;
   }
-  // linkage: telinga bucket, H-link & dogbone di punggung (+y)
-  for (const sx of [-0.4, 0.4]) bx(M.yellow, 0.08, 0.45, 0.6, sx, 0.25, 0.05, bucket);
-  const lip = arc(a1, 0.9);
-  bx(M.steelDark, 1.96, 0.1, 0.32, 0, lip[1] - 0.05, lip[0] + 0.05, bucket, 0.9);
+
+  // Telinga Ganda Punggung Bucket menyatu langsung ke pelat atas cangkang (pin utama (0,0,0) & pin H-link E(0, +0.44, +0.16))
+  const E_LOCAL = new THREE.Vector3(0, 0.44, 0.16);
+  const earShape: Array<[number, number]> = [
+    [-0.18, -0.12],
+    [-0.16, 0.22],
+    [0.02, 0.56],
+    [0.28, 0.56],
+    [0.48, 0.14],
+    [0.34, 0.06],
+    [-0.08, 0.06],
+  ];
+  for (const sx of [-0.28, 0.28]) {
+    const earPlate = profile(M.yellow, earShape, 0.058, bucket, 0.01);
+    earPlate.position.x = sx;
+    cy(M.yellowClean, 0.13, 0.08, sx, 0, 0, bucket, 'x', 14);
+    cy(M.yellowClean, 0.11, 0.08, sx, E_LOCAL.y, E_LOCAL.z, bucket, 'x', 14);
+  }
+  cy(M.steelDark, 0.075, 0.72, 0, E_LOCAL.y, E_LOCAL.z, bucket, 'x', 14);
+
+  // Pisau Bibir Pemotong Baja (Cutting Lip rata lantai mengarah ke -Z!)
+  const bladePts: Array<[number, number]> = [
+    [-0.22, -1.05],
+    [-0.22, -1.15],
+    [-0.44, -1.15],
+    [-0.46, -1.11],
+    [-0.36, -1.06],
+  ];
+  profile(M.steelDark, bladePts, 1.88, bucket, 0.008);
+
+  // 5 Gigi Ripper Pahatan Runcing mengarah ke -Z menuju BUCKET_TIP (0, -1.12, -0.68)!
+  const toothPts: Array<[number, number]> = [
+    [-0.24, -1.03],
+    [-0.42, -1.05],
+    [BUCKET_TIP.z, BUCKET_TIP.y + 0.015],
+    [BUCKET_TIP.z - 0.02, BUCKET_TIP.y - 0.015],
+    [-0.44, -1.17],
+    [-0.24, -1.16],
+  ];
   for (let i = 0; i < 5; i++) {
-    const tooth = bx(M.steelDark, 0.15, 0.13, 0.42, -0.76 + i * 0.38, BUCKET_TIP.y + 0.12, BUCKET_TIP.z - 0.12, bucket, 0.9);
-    tooth.castShadow = true;
+    const tooth = profile(M.steelDark, toothPts, 0.13, bucket, 0.01);
+    tooth.position.x = -0.74 + i * 0.37;
   }
-  const bl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 1), M.ore);
-  bl.scale.set(1.05, 0.65, 0.85);
-  bl.position.set(0, -0.35, 0.85);
+
+  // Muatan bijih duduk rapi DI DALAM mangkuk bucket (tidak pernah menembus punggung!)
+  const bl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 1), M.ore);
+  bl.scale.set(1.08, 0.68, 0.74);
+  bl.position.set(0, -0.56, 0.28);
   bl.visible = false;
   bucket.add(bl);
-  const link = cy(M.yellowClean, 0.07, 0.75, 0, 0, 0, bucket, 'y', 8);
-  link.position.set(0, 0.45, -0.1);
-  // ── silinder hidrolik
-  const cyls: Array<{ pa: THREE.Object3D; a: THREE.Vector3; pb: THREE.Object3D; b: THREE.Vector3; barrel: THREE.Mesh; rod: THREE.Mesh; bl: number }> = [];
+
+  // 4) MEKANISME 4-BAR BUCKET LINKAGE AKTIF (2× Guide Link + Power H-Link + Pin Mengambang K)
+  const L_GUIDE = 0.72;
+  const L_POWER = 0.74;
+  // Guide Link (berporos di G pada stick, berputar mengelilingi sumbu X menuju pin K)
+  const guideGroup = new THREE.Group();
+  guideGroup.position.set(0, G_Y, G_Z);
+  stick.add(guideGroup);
+  const guideShape = buildRoundedLinkShape(L_GUIDE, 0.105, 0.068);
+  for (const sx of [-0.295, 0.295]) {
+    const gl = profile(M.yellowClean, guideShape, 0.044, guideGroup, 0.008);
+    gl.position.x = sx;
+  }
+  // Pin silang mengambang K di ujung Guide Link (z lokal guideGroup = L_GUIDE, y = 0)
+  cy(M.steelDark, 0.072, 0.72, 0, 0, L_GUIDE, guideGroup, 'x', 14);
+  for (const sx of [-0.37, 0.37]) cy(M.steel, 0.092, 0.02, sx, 0, L_GUIDE, guideGroup, 'x', 12);
+
+  // Power H-Link (berporos di K yang bergerak di ruang stick, mengarah ke pin telinga bucket E)
+  const powerGroup = new THREE.Group();
+  stick.add(powerGroup);
+  const powerShape = buildRoundedLinkShape(L_POWER, 0.11, 0.078);
+  for (const sx of [-0.205, 0.205]) {
+    const pl = profile(M.yellowClean, powerShape, 0.052, powerGroup, 0.01);
+    pl.position.x = sx;
+  }
+  // Palang tengah H-Link (membuat bentuk huruf H kaku asli alat berat!)
+  cy(M.yellowClean, 0.072, 0.38, 0, 0, L_POWER * 0.48, powerGroup, 'x', 12);
+
+  // Target dinamis ujung batang silinder bucket (diisi tiap updateCylinders oleh titik K hasil solusi 4-bar!)
+  const knucklePinStick = new THREE.Object3D();
+  stick.add(knucklePinStick);
+
+  // 5) SILINDER HIDROLIK BER-DETAIL INDUSTRI (tabung + kerah gland baja + mata trunnion + piston krom mengilap)
+  interface HydCyl {
+    pa: THREE.Object3D;
+    a: THREE.Vector3;
+    pb: THREE.Object3D;
+    b: THREE.Vector3;
+    barrel: THREE.Mesh;
+    gland: THREE.Mesh;
+    rod: THREE.Mesh;
+    eyeA: THREE.Mesh;
+    eyeB: THREE.Mesh;
+    bl: number;
+  }
+  const cyls: HydCyl[] = [];
   const mkCyl = (pa: THREE.Object3D, a: THREE.Vector3, pb: THREE.Object3D, b: THREE.Vector3, r: number, blen: number) => {
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), M.yellowClean);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 1, 12), M.chrome);
-    barrel.castShadow = rod.castShadow = true;
-    house.add(barrel, rod);
-    cyls.push({ pa, a, pb, b, barrel, rod, bl: blen });
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 16), M.yellowClean);
+    const gland = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.09, r * 1.09, 0.18, 16), M.steelDark);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.58, r * 0.58, 1, 14), M.chrome);
+    const eyeA = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, r * 1.45, 14), M.steelDark);
+    const eyeB = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.76, r * 0.76, r * 1.35, 14), M.steelDark);
+    eyeA.rotation.z = Math.PI / 2;
+    eyeB.rotation.z = Math.PI / 2;
+    barrel.castShadow = gland.castShadow = rod.castShadow = eyeA.castShadow = eyeB.castShadow = true;
+    house.add(barrel, gland, rod, eyeA, eyeB);
+    cyls.push({ pa, a, pb, b, barrel, gland, rod, eyeA, eyeB, bl: blen });
   };
-  for (const sx of [-0.52, 0.52]) mkCyl(house, new THREE.Vector3(0.35 + sx, 0.35, 0.9), boom, new THREE.Vector3(sx, -0.6, 3.1), 0.17, 2.3);
-  mkCyl(boom, new THREE.Vector3(0, 0.95, 3.4), stick, new THREE.Vector3(0, 0.65, -0.75), 0.18, 2.6);
-  mkCyl(stick, new THREE.Vector3(0, 0.6, -0.3), bucket, new THREE.Vector3(0, 0.6, -0.1), 0.15, 2.0);
+  // Sepasang Silinder Angkat Boom (dari trunnion depan mainframe ke clevis bawah lengkung boom — tidak pernah melayang atau kena kabin!)
+  for (const cxOff of [-0.22, 0.22]) {
+    mkCyl(house, new THREE.Vector3(bpX + cxOff, 0.42, 1.78), boom, new THREE.Vector3(cxOff, 0.14, 3.15), 0.135, 2.15);
+  }
+  // Silinder Stick (dari sadel punggung boom ke tanduk ekor stick)
+  mkCyl(boom, new THREE.Vector3(0, 1.06, 3.2), stick, new THREE.Vector3(0, 0.2, -0.86), 0.155, 2.65);
+  // Silinder Bucket (dari sadel punggung stick ke pin mengambang K pada 4-bar linkage!)
+  mkCyl(stick, new THREE.Vector3(0, 0.62, 0.22), knucklePinStick, new THREE.Vector3(0, 0, 0), 0.135, 1.95);
+
   const wa = new THREE.Vector3();
   const wb = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const inv = new THREE.Matrix4();
+  const invStick = new THREE.Matrix4();
+  const eInStick = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+
   const updateCylinders = () => {
+    // A) Hitung kinematika eksak 4-bar bucket linkage di bidang (z, y) lokal `stick`
+    root.updateMatrixWorld(true);
+    invStick.copy(stick.matrixWorld).invert();
+    eInStick.copy(E_LOCAL).applyMatrix4(bucket.matrixWorld).applyMatrix4(invStick);
+    const dz = eInStick.z - G_Z;
+    const dy = eInStick.y - G_Y;
+    const dRaw = Math.hypot(dz, dy);
+    const d = Math.max(0.08, Math.min(L_GUIDE + L_POWER - 0.01, dRaw));
+    const ux = dz / Math.max(1e-5, dRaw);
+    const uy = dy / Math.max(1e-5, dRaw);
+    const aDist = (L_GUIDE * L_GUIDE - L_POWER * L_POWER + d * d) / (2 * d);
+    const hDist = Math.sqrt(Math.max(0, L_GUIDE * L_GUIDE - aDist * aDist));
+    // Pilih titik potong sisi punggung (+y dorsal): normal (-uy, +ux)
+    const kZ = G_Z + aDist * ux - hDist * uy;
+    const kY = G_Y + aDist * uy + hDist * ux;
+
+    knucklePinStick.position.set(0, kY, kZ);
+    // Arahkan Guide Link dari G(G_Z, G_Y) ke K(kZ, kY): di ruang lokal, +z diputar sekitar +x sebesar -atan2(dy, dz)
+    guideGroup.rotation.x = -Math.atan2(kY - G_Y, kZ - G_Z);
+    // Arahkan Power H-Link dari K(kZ, kY) ke E(eInStick.z, eInStick.y)
+    powerGroup.position.set(0, kY, kZ);
+    powerGroup.rotation.x = -Math.atan2(eInStick.y - kY, eInStick.z - kZ);
+
+    // B) Perbarui seluruh silinder hidrolik di ruang `house`
     root.updateMatrixWorld(true);
     inv.copy(house.matrixWorld).invert();
     for (const c of cyls) {
@@ -990,16 +1740,22 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
       wb.copy(c.b).applyMatrix4(c.pb.matrixWorld).applyMatrix4(inv);
       const L = wa.distanceTo(wb);
       dir.subVectors(wb, wa).normalize();
-      const blen = Math.min(L - 0.1, c.bl);
-      c.barrel.scale.set(1, Math.max(0.05, blen), 1);
+      const blen = Math.max(0.2, Math.min(L - 0.16, c.bl));
+      c.barrel.scale.set(1, blen, 1);
       c.barrel.position.copy(wa).addScaledVector(dir, blen / 2);
-      c.barrel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      const rlen = Math.max(0.1, L - blen + 0.25);
+      c.barrel.quaternion.setFromUnitVectors(UP, dir);
+      c.gland.position.copy(wa).addScaledVector(dir, blen - 0.05);
+      c.gland.quaternion.copy(c.barrel.quaternion);
+      const rlen = Math.max(0.12, L - blen + 0.25);
       c.rod.scale.set(1, rlen, 1);
       c.rod.position.copy(wb).addScaledVector(dir, -rlen / 2);
       c.rod.quaternion.copy(c.barrel.quaternion);
+      c.eyeA.position.copy(wa);
+      c.eyeB.position.copy(wb);
     }
   };
+  updateCylinders();
+
   const bucketTip = (out: THREE.Vector3) => {
     root.updateMatrixWorld(true);
     return out.copy(BUCKET_TIP).applyMatrix4(bucket.matrixWorld);
@@ -1010,56 +1766,257 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
       o.receiveShadow = true;
     }
   });
-  // ── jalur naik (frame = house; house harus lurus ke depan): tanah → pijakan rangka → atas rantai → kabin → duduk
-  // titik dalam ruang house: y_house = y_dunia − housePivotY
+
+  // ── JALUR NAIK EXCAVATOR (DIPERCEPAT, TANPA MENYILANG, BUKA PINTU DARI ATAS RANTAI SEJAJAR DADA!):
+  //    tanah → pijakan rangka → berdiri di atas rantai kiri → tarik buka pintu kabin → masuk duduk → tutup pintu
   const Y = (y: number) => y - EXC.housePivotY;
-  const dX = 1.05 + CW / 2; // muka pintu (x)
-  const hingeZ = 1.05 + CD / 2 - 0.05;
-  const handle = (o: number): V3 => {
-    const a = -1.7 * o;
+  const dX = 1.05 + CW / 2; // muka pintu (x = 1.60)
+  const hingeZ = 1.05 + CD / 2 - 0.05; // z = 1.90
+  const doorOpenAng = -1.55;
+  const handleOut = (o: number): V3 => {
+    const a = doorOpenAng * o;
     const lx = 0.06;
     const lz = -0.8;
     return [dX + lx * Math.cos(a) + lz * Math.sin(a), Y(1.42 + 0.25 + 0.85), hingeZ - lx * Math.sin(a) + lz * Math.cos(a)];
   };
-  const grabRear: V3 = [dX + 0.06, Y(1.42 + 0.25 + 1.2), 1.05 - CD / 2 + 0.05];
-  const yIn = -Math.PI / 2; // menghadap −x (ke mesin)
-  const stepP: V3 = [EXC.gauge / 2 + 0.55, Y(0.62), 0.7];
-  const trackTop: V3 = [EXC.gauge / 2 + 0.05, Y(EXC.trackH), 0.6];
+  const handleIn = (o: number): V3 => {
+    const a = doorOpenAng * o;
+    const lx = -0.02;
+    const lz = -0.76;
+    return [dX + lx * Math.cos(a) + lz * Math.sin(a), Y(1.42 + 0.25 + 0.85), hingeZ - lx * Math.sin(a) + lz * Math.cos(a)];
+  };
+  // Saat menghadap -x (yIn = -π/2): tangan KIRI [0] ada di sisi +z (depan), tangan KANAN [1] ada di sisi -z (pilar belakang z=0.20)
+  const grabRear: V3 = [dX + 0.06, Y(1.42 + 0.25 + 0.88), 1.05 - CD / 2 + 0.05];
+  const yIn = -Math.PI / 2;
+  const stepP: V3 = [EXC.gauge / 2 + 0.52, Y(0.62), 0.7];
+  const trackTopY = Y(EXC.trackH);
   const floorY = Y(1.42 + 0.25 + 0.08);
-  const board: BoardKey[] = [];
-  let t = 0;
-  board.push({ t, pelvis: [2.6, Y(STAND - 0.03), 0.6], yaw: yIn, hands: [null, null], feet: [[2.6, Y(0), 0.48], [2.6, Y(0), 0.72]] });
-  for (const [dt, o] of [[0.45, 0], [0.3, 0.45], [0.3, 0.85], [0.25, 1]] as const) {
-    t += dt;
-    board.push({ t, pelvis: [2.6 + o * 0.05, Y(STAND - 0.04), 0.6], yaw: yIn - o * 0.3, pitch: 0.08, hands: [handle(o), null], feet: [[2.6, Y(0), 0.48], [2.6, Y(0), 0.72]], door: o });
-  }
-  t += 0.55; // tangan ke pegangan pilar, kaki kanan ke pijakan rangka (3 titik kontak)
-  board.push({ t, pelvis: [2.45, Y(0.62 + STAND - 0.3), 0.62], yaw: yIn, pitch: 0.2, head: -0.1, hands: [grabRear, [dX + 0.06, Y(2.3), hingeZ - 0.05]], feet: [[2.62, Y(0), 0.48], [stepP[0], stepP[1], 0.78]], door: 1 });
-  t += 0.6; // kaki kiri naik ke atas rantai
-  board.push({ t, pelvis: [2.2, Y(EXC.trackH + STAND - 0.25), 0.6], yaw: yIn, pitch: 0.18, hands: [grabRear, [dX + 0.06, Y(2.4), hingeZ - 0.05]], feet: [[trackTop[0] + 0.15, trackTop[1], 0.45], [stepP[0], stepP[1], 0.78]], door: 1 });
-  t += 0.55; // kaki kanan ke atas rantai, berdiri
-  board.push({ t, pelvis: [1.95, Y(EXC.trackH + STAND - 0.06), 0.62], yaw: yIn, pitch: 0.1, hands: [grabRear, [dX + 0.06, Y(2.45), hingeZ - 0.05]], feet: [[trackTop[0] + 0.15, trackTop[1], 0.45], [trackTop[0], trackTop[1], 0.75]], door: 1 });
-  t += 0.6; // melangkah masuk lantai kabin
-  board.push({ t, pelvis: [1.55, floorY + STAND - 0.28, 0.65], yaw: yIn, pitch: 0.4, head: 0.3, hands: [[dX - 0.05, Y(3.1), 0.4], null], feet: [[trackTop[0] + 0.1, trackTop[1], 0.45], [1.2, floorY, 0.75]], door: 1 });
-  t += 0.5;
-  board.push({ t, pelvis: [1.15, floorY + STAND - 0.15, 0.7], yaw: -Math.PI / 4, pitch: 0.15, hands: [null, null], feet: [[1.35, floorY, 0.5], [1.0, floorY, 0.85]], door: 1 });
-  // duduk menghadap depan
   const seat: V3 = [1.05, Y(1.42 + 0.25 + 0.62), 0.78];
   const feetD: [V3, V3] = [[1.17, floorY, 1.5], [0.93, floorY, 1.5]];
-  t += 0.55;
-  board.push({ t, pelvis: [1.05, seat[1] + 0.2, 0.85], yaw: 0, pitch: 0.25, hands: [null, null], feet: feetD, door: 1, sit: true });
-  t += 0.45;
-  board.push({ t, pelvis: seat, yaw: 0, hands: [null, null], feet: feetD, door: 1, sit: true });
-  // tutup pintu (tangan kiri — pintu di kiri operator)
-  t += 0.45;
-  board.push({ t, pelvis: seat, yaw: 0.35, pitch: 0.12, hands: [handle(0.55), null], feet: feetD, door: 0.55, sit: true });
-  t += 0.4;
-  board.push({ t, pelvis: seat, yaw: 0, hands: [handle(0), null], feet: feetD, door: 0, sit: true });
-  t += 0.35;
   const knob = (sx: number): V3 => [1.05 + sx * 0.36, Y(1.42 + 0.25 + 0.66 + 0.2), 1.05 + 0.02];
-  board.push({ t, pelvis: seat, yaw: 0, hands: [knob(1), knob(-1)], feet: feetD, door: 0, sit: true });
+  const stickHands: [V3, V3] = [knob(1), knob(-1)];
+
+  const board: BoardKey[] = [];
+  let t = 0;
+  board.push({ t, pelvis: [2.56, Y(STAND - 0.03), 0.7], yaw: yIn, hands: [null, null], feet: standFeet(2.56, Y(0), 0.7, yIn), door: 0 });
+  // 1) Naik pijakan samping & ke atas rantai kiri dengan 3 titik kontak (tangan tidak menyilang)
+  t += 0.34;
+  board.push({
+    t,
+    pelvis: [2.32, Y(0.62 + STAND - 0.26), 0.7],
+    yaw: yIn,
+    pitch: 0.2,
+    head: -0.08,
+    hands: [[1.85, Y(1.32), 0.96], [1.85, Y(1.32), 0.44]],
+    feet: [[stepP[0], stepP[1], 0.8], [2.52, Y(0), 0.58]],
+    door: 0,
+  });
+  t += 0.36;
+  board.push({
+    t,
+    pelvis: [2.04, trackTopY + STAND - 0.18, 0.72],
+    yaw: yIn,
+    pitch: 0.16,
+    hands: [handleOut(0), grabRear],
+    feet: [[stepP[0], stepP[1], 0.8], [1.62, trackTopY, 0.58]],
+    door: 0,
+  });
+  t += 0.3;
+  board.push({
+    t,
+    pelvis: [1.9, trackTopY + STAND - 0.04, 0.76],
+    yaw: yIn,
+    pitch: 0.08,
+    hands: [handleOut(0), grabRear],
+    feet: standFeet(1.9, trackTopY, 0.76, yIn),
+    door: 0,
+  });
+  // 2) Berdiri di atas rantai (z = 0.76, di belakang sapuan pintu z = 1.0..2.0!) → tangan kiri tarik buka pintu kabin
+  for (const [dt, o] of [[0.22, 0.45], [0.22, 0.88], [0.16, 1]] as const) {
+    t += dt;
+    board.push({
+      t,
+      pelvis: [1.92, trackTopY + STAND - 0.04, 0.82 + o * 0.06],
+      yaw: yIn - o * 0.28,
+      pitch: 0.08,
+      hands: [handleOut(o), grabRear],
+      feet: standFeet(1.92, trackTopY, 0.82, yIn),
+      door: o,
+    });
+  }
+  // 3) Melangkah masuk ke lantai kabin & duduk menghadap depan
+  t += 0.36;
+  board.push({
+    t,
+    pelvis: [1.52, floorY + STAND - 0.24, 0.74],
+    yaw: yIn,
+    pitch: 0.34,
+    head: 0.24,
+    hands: [[dX - 0.04, Y(2.85), 1.45], grabRear],
+    feet: [[1.22, floorY, 0.84], [1.76, trackTopY, 0.62]],
+    door: 1,
+  });
+  t += 0.32;
+  board.push({
+    t,
+    pelvis: [1.14, floorY + STAND - 0.14, 0.76],
+    yaw: -Math.PI / 4,
+    pitch: 0.15,
+    hands: [null, null],
+    feet: standFeet(1.14, floorY, 0.76, -Math.PI / 4),
+    door: 1,
+  });
+  t += 0.34;
+  board.push({ t, pelvis: [1.05, seat[1] + 0.18, 0.84], yaw: 0, pitch: 0.22, hands: [null, null], feet: feetD, door: 1, sit: true });
+  t += 0.26;
+  board.push({ t, pelvis: seat, yaw: 0, pitch: 0.05, hands: [null, null], feet: feetD, door: 1, sit: true });
+  // 4) Tarik pintu tertutup dengan tangan kiri & pegang kedua joystick
+  t += 0.26;
+  board.push({ t, pelvis: seat, yaw: 0.32, pitch: 0.12, hands: [handleIn(0.55), null], feet: feetD, door: 0.55, sit: true });
+  t += 0.24;
+  board.push({ t, pelvis: seat, yaw: 0, hands: [handleIn(0), null], feet: feetD, door: 0, sit: true });
+  t += 0.22;
+  board.push({ t, pelvis: seat, yaw: 0, hands: stickHands, feet: feetD, door: 0, sit: true });
+
+  // ── JALUR TURUN KHUSUS EXCAVATOR (MAJU NATURAL — BUKAN REVERSE!):
+  //    duduk → dorong buka pintu kiri dari dalam → putar badan keluar (+x) → melangkah maju ke atas rantai →
+  //    tutup pintu kabin selagi masih di atas rantai (sejajar dada!) → turun pijakan & tanah MENGHADAP DEPAN (+x)!
+  const yOut = Math.PI / 2; // menghadap +x keluar (kiri [0] = -z [belakang], kanan [1] = +z [depan])
+  const exit: BoardKey[] = [];
+  let te = 0;
+  exit.push({ t: te, pelvis: seat, yaw: 0, hands: stickHands, feet: feetD, door: 0, sit: true });
+  // 1) Tangan kiri membuka pintu kabin dari dalam
+  for (const [dt, o] of [[0.18, 0.08], [0.22, 0.5], [0.2, 0.9], [0.16, 1]] as const) {
+    te += dt;
+    exit.push({
+      t: te,
+      pelvis: [seat[0] + o * 0.05, seat[1], seat[2]],
+      yaw: o * 0.36,
+      pitch: 0.08,
+      hands: [handleIn(o), null],
+      feet: feetD,
+      door: o,
+      sit: true,
+    });
+  }
+  // 2) Berdiri & memutar badan menghadap luar (+x), melangkah MAJU keluar ke atas rantai kiri
+  te += 0.32;
+  exit.push({
+    t: te,
+    pelvis: [1.18, floorY + STAND - 0.16, 0.78],
+    yaw: Math.PI * 0.38,
+    pitch: 0.18,
+    hands: [grabRear, [dX - 0.04, Y(2.85), 1.45]],
+    feet: [[1.15, floorY, 0.68], [1.32, floorY, 0.88]],
+    door: 1,
+  });
+  te += 0.34;
+  exit.push({
+    t: te,
+    pelvis: [1.58, floorY + STAND - 0.24, 0.76],
+    yaw: yOut,
+    pitch: 0.26,
+    head: 0.2,
+    hands: [grabRear, null],
+    feet: [[1.28, floorY, 0.66], [1.84, trackTopY, 0.84]],
+    door: 1,
+  });
+  te += 0.3;
+  exit.push({
+    t: te,
+    pelvis: [1.9, trackTopY + STAND - 0.04, 0.76],
+    yaw: yOut,
+    pitch: 0.06,
+    hands: [null, null],
+    feet: standFeet(1.9, trackTopY, 0.76, yOut),
+    door: 1,
+  });
+  // 3) Putar menghadap kabin di atas rantai & dorong pintu tertutup rapat (jangkauan tangan realistis!)
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [1.92, trackTopY + STAND - 0.04, 0.84],
+    yaw: yIn - 0.25,
+    pitch: 0.08,
+    hands: [handleOut(0.85), grabRear],
+    feet: standFeet(1.92, trackTopY, 0.84, yIn - 0.25),
+    door: 0.85,
+  });
+  te += 0.24;
+  exit.push({
+    t: te,
+    pelvis: [1.9, trackTopY + STAND - 0.04, 0.8],
+    yaw: yIn,
+    pitch: 0.08,
+    hands: [handleOut(0.35), grabRear],
+    feet: standFeet(1.9, trackTopY, 0.8, yIn),
+    door: 0.35,
+  });
+  te += 0.2;
+  exit.push({
+    t: te,
+    pelvis: [1.88, trackTopY + STAND - 0.04, 0.76],
+    yaw: yIn,
+    hands: [handleOut(0), grabRear],
+    feet: standFeet(1.88, trackTopY, 0.76, yIn),
+    door: 0,
+  });
+  // 4) Putar menghadap luar (+x) & melangkah MAJU menuruni pijakan rangka ke tanah
+  te += 0.26;
+  exit.push({
+    t: te,
+    pelvis: [1.92, trackTopY + STAND - 0.05, 0.72],
+    yaw: yOut,
+    pitch: 0.1,
+    head: 0.22,
+    hands: [null, null],
+    feet: standFeet(1.92, trackTopY, 0.72, yOut),
+    door: 0,
+  });
+  te += 0.32;
+  exit.push({
+    t: te,
+    pelvis: [2.14, Y(0.62 + STAND - 0.04), 0.7],
+    yaw: yOut,
+    pitch: 0.14,
+    head: 0.22,
+    hands: [null, null],
+    feet: [[1.86, trackTopY, 0.6], [stepP[0], stepP[1], 0.8]],
+    door: 0,
+  });
+  te += 0.34;
+  exit.push({
+    t: te,
+    pelvis: [2.46, Y(STAND - 0.05), 0.7],
+    yaw: yOut,
+    pitch: 0.08,
+    head: 0.1,
+    hands: [null, null],
+    feet: [[2.52, Y(0), 0.6], [stepP[0], stepP[1], 0.8]],
+    door: 0,
+  });
+  te += 0.28;
+  exit.push({
+    t: te,
+    pelvis: [2.66, Y(STAND - 0.03), 0.7],
+    yaw: yOut,
+    hands: [null, null],
+    feet: standFeet(2.66, Y(0), 0.7, yOut),
+    door: 0,
+  });
+
   return {
-    root, under, house, boom, stick, bucket, bucketLoad: bl, tracks, beacon, updateCylinders, bucketTip,
-    access: { frame: house, door, doorOpen: -1.7, board, wheel: null, sticks: [sticks[0], sticks[1]] },
+    root,
+    under,
+    house,
+    boom,
+    stick,
+    bucket,
+    bucketLoad: bl,
+    tracks,
+    beacon,
+    updateCylinders,
+    bucketTip,
+    access: { frame: house, door, doorOpen: doorOpenAng, board, exit, wheel: null, sticks: [sticks[0], sticks[1]] },
   };
 }

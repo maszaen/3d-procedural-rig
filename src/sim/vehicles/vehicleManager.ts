@@ -10,6 +10,7 @@
  * excavator 70 t (rantai 5.7 m, gauge 2.9 m, 5 km/h, swing ±7 rpm, bucket ±4.5 m³ ≈ 8 t batuan lepas).
  */
 import * as THREE from 'three';
+import { stallJitter, type ArmAngles } from './excavatorIK';
 import { WheeledPhysics, TrackedPhysics, type WheeledSpec, type TrackedSpec, type GroundQuery, type StaticCollider } from './vehiclePhysics';
 import { buildHaulTruck, buildPickup, buildExcavator, HAUL, PICKUP, EXC, BUCKET_COM, type HaulTruckModel, type PickupModel, type ExcavatorModel, type VehicleAccess } from './vehicleModels';
 
@@ -21,7 +22,7 @@ function wheelMountY(restCenterY: number, travel: number, hz: number) {
   const sag = 9.81 / Math.pow(2 * Math.PI * hz, 2);
   return restCenterY + travel - sag;
 }
-const TRUCK_SPEC: WheeledSpec = (() => {
+export const TRUCK_SPEC: WheeledSpec = (() => {
   const travel = 0.35;
   const hz = 1.4;
   const y = wheelMountY(HAUL.wheelR, travel, hz);
@@ -61,7 +62,7 @@ const TRUCK_SPEC: WheeledSpec = (() => {
     antiRoll: 0.6,
   };
 })();
-const PICKUP_SPEC: WheeledSpec = (() => {
+export const PICKUP_SPEC: WheeledSpec = (() => {
   const travel = 0.25;
   const hz = 1.5;
   const y = wheelMountY(PICKUP.wheelR, travel, hz);
@@ -103,7 +104,7 @@ const PICKUP_SPEC: WheeledSpec = (() => {
 // bucket 4,5 m³ × batuan lepas ±1,8 t/m³ ≈ 8 t; counterweight 14 t → beban samping ±12 t di 8 m masih stabil (margin ±30%)
 const ARM_MOMENT_MAX = 1.9e6;
 const EXC_MASS = { total: 70000, boom: 6500, stick: 3200, bucket: 4000, cw: 14000, loadMax: 8000 };
-const EXC_SPEC: TrackedSpec = (() => {
+export const EXC_SPEC: TrackedSpec = (() => {
   const travel = 0.08;
   const hz = 3;
   const sag = 9.81 / Math.pow(2 * Math.PI * hz, 2);
@@ -132,8 +133,8 @@ const EXC_SPEC: TrackedSpec = (() => {
 })();
 
 /* ═══════════════════════ Input ═══════════════════════ */
-const CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyB', 'KeyN', 'KeyM', 'KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyU', 'KeyO', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
-type Code = (typeof CODES)[number];
+export const CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyB', 'KeyN', 'KeyM', 'KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyU', 'KeyO', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
+export type Code = (typeof CODES)[number];
 
 export interface VehicleHud {
   label: string;
@@ -187,7 +188,7 @@ const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 
 /* ═══════════════════════ Kendaraan roda ═══════════════════════ */
-class WheeledVehicle implements VehicleBase {
+export class WheeledVehicle implements VehicleBase {
   phys: WheeledPhysics;
   bedTilt = 0; // rad
   constructor(
@@ -284,8 +285,7 @@ class WheeledVehicle implements VehicleBase {
       const pm = m as PickupModel;
       pm.flag.rotation.z = Math.sin(performance.now() / 120) * Math.min(0.5, Math.abs(this.phys.speed) * 0.04);
     }
-    const blink = Math.sin(performance.now() / 160) > 0;
-    m.beacon.visible = blink || this.phys.speed === 0;
+    m.beacon.visible = true;
   }
   heading() {
     return this.phys.body.heading();
@@ -320,14 +320,18 @@ class WheeledVehicle implements VehicleBase {
 }
 
 /* ═══════════════════════ Excavator ═══════════════════════ */
-class ExcavatorVehicle implements VehicleBase {
+export class ExcavatorVehicle implements VehicleBase {
   kind = 'excavator' as const;
   phys: TrackedPhysics;
   swing = 0;
   boom = 25;
   stick = -95;
-  bucket = 70;
+  bucket = -20;
   fill = 0; // 0..1 isi bucket
+  /** debug: penyebab gerak lengan ditahan pada step terakhir */
+  lastBlock = '';
+  /** Batas penetrasi tanah/batuan per lokasi (m): batuan keras utuh ~0.06 m (stall), muckpile hasil ledakan ~1.1 m. */
+  maxDigPenetration?: (x: number, z: number) => number;
   private prevTipY = 0;
   private prevBucket = 70;
   private prevStick = -95;
@@ -338,6 +342,13 @@ class ExcavatorVehicle implements VehicleBase {
   stickRate = 34;
   bucketRate = 62;
   private axes: [number, number, number, number] = [0, 0, 0, 0];
+  /** Target sendi analog (dari IK path ujung bucket); null = kendali joystick/keyboard. */
+  armTarget: ArmAngles | null = null;
+  /** Perintah rantai analog (dari IK auto-travel); null = keyboard. */
+  driveCmd: { throttle: number; steer: number } | null = null;
+  /** Getaran hidrolik 0..1 saat lengan tertahan (stall / relief valve). */
+  shudder = 0;
+  private jitterT = 0;
   camH = 2.6;
   camDist = 15;
   constructor(
@@ -365,11 +376,30 @@ class ExcavatorVehicle implements VehicleBase {
     const prev = [this.swing, this.boom, this.stick, this.bucket];
     const penOld = ground.heightAt(this.tip.x, this.tip.z) - this.tip.y;
     // joystick ISO: kiri = swing (X) & stick (Z), kanan = bucket (X) & boom (Z)
-    this.axes = [ax('KeyL', 'KeyJ'), ax('KeyO', 'KeyU'), ax('KeyM', 'KeyN'), ax('KeyK', 'KeyI')];
-    this.swing += ax('KeyJ', 'KeyL') * this.swingRate * T;
-    this.boom = clamp(this.boom + ax('KeyI', 'KeyK') * this.boomRate * T, -40, 62);
-    this.stick = clamp(this.stick + ax('KeyO', 'KeyU') * this.stickRate * T, -155, -28);
-    this.bucket = clamp(this.bucket + ax('KeyN', 'KeyM') * this.bucketRate * T, -65, 105);
+    let stalled = false;
+    let wanted = [0, 0, 0, 0];
+    if (this.armTarget) {
+      // servo proporsional dengan batas laju hidrolik (tanpa bang-bang → gerak halus)
+      const A = this.armTarget;
+      const sv = (err: number, rate: number, zone: number) => clamp(err / zone, -1, 1) * rate * T;
+      const dSw = sv(Math.atan2(Math.sin(A.swing - this.swing), Math.cos(A.swing - this.swing)), this.swingRate, 0.25);
+      const dBm = sv(A.boom - this.boom, this.boomRate, 6);
+      const dSt = sv(A.stick - this.stick, this.stickRate, 8);
+      const dBk = sv(A.bucket - this.bucket, this.bucketRate, 10);
+      wanted = [dSw, dBm, dSt, dBk];
+      this.swing += dSw;
+      this.boom = clamp(this.boom + dBm, -40, 62);
+      this.stick = clamp(this.stick + dSt, -155, -28);
+      this.bucket = clamp(this.bucket + dBk, -170, 5);
+      this.axes = [clamp(-dSw / (this.swingRate * T + 1e-9), -1, 1), clamp(dSt / (this.stickRate * T + 1e-9), -1, 1), clamp(-dBk / (this.bucketRate * T + 1e-9), -1, 1), clamp(-dBm / (this.boomRate * T + 1e-9), -1, 1)];
+    } else {
+      this.axes = [ax('KeyL', 'KeyJ'), ax('KeyO', 'KeyU'), ax('KeyM', 'KeyN'), ax('KeyK', 'KeyI')];
+      this.swing += ax('KeyJ', 'KeyL') * this.swingRate * T;
+      this.boom = clamp(this.boom + ax('KeyI', 'KeyK') * this.boomRate * T, -40, 62);
+      this.stick = clamp(this.stick + ax('KeyO', 'KeyU') * this.stickRate * T, -155, -28);
+      this.bucket = clamp(this.bucket + ax('KeyN', 'KeyM') * this.bucketRate * T, -170, 5);
+      wanted = [this.swing - prev[0], this.boom - prev[1], this.stick - prev[2], this.bucket - prev[3]];
+    }
     // batas gaya hidrolik: gerak yang mendorong ujung bucket menembus batuan keras (di bawah lapisan lepas) tertahan (stall)
     this.applyArm();
     const penNew = ground.heightAt(this.tip.x, this.tip.z) - this.tip.y;
@@ -377,7 +407,9 @@ class ExcavatorVehicle implements VehicleBase {
     // + LMI (load moment indicator): rasio momen guling/penahan terhadap garis guling di arah lengan ≤ 85%
     const mNew = this.armMoment();
     const sNew = this.tipRatio();
+    this.lastBlock = '';
     if ((mNew > ARM_MOMENT_MAX && mNew > this.lastMoment + 1) || (sNew > 0.85 && sNew > this.lastTip + 1e-4)) {
+      this.lastBlock += mNew > ARM_MOMENT_MAX ? 'moment ' : 'lmi ';
       if (this.boom > prev[1]) this.boom = prev[1];
       if (this.stick > prev[2]) this.stick = prev[2];
       this.swing = prev[0]; // swing ke arah yang lebih labil juga ditahan
@@ -385,29 +417,118 @@ class ExcavatorVehicle implements VehicleBase {
     }
     this.lastMoment = this.armMoment();
     this.lastTip = this.tipRatio();
-    if (penNew > 1.0 && penNew > penOld + 1e-4) {
-      // yang tertahan hanya dorongan ke dalam (boom turun, stick julur, swing); tekuk bucket & tarik stick = menyendok
-      this.swing = prev[0];
-      if (this.boom < prev[1]) this.boom = prev[1];
-      if (this.stick > prev[2]) this.stick = prev[2];
+    const surfaceNy = (x: number, z: number) => {
+      const e = 0.5;
+      const hx = ground.heightAt(x + e, z) - ground.heightAt(x - e, z);
+      const hz = ground.heightAt(x, z + e) - ground.heightAt(x, z - e);
+      return (2 * e) / Math.hypot(hx, 2 * e, hz);
+    };
+    const nyNew = surfaceNy(this.tip.x, this.tip.z);
+    const maxPen = this.maxDigPenetration ? this.maxDigPenetration(this.tip.x, this.tip.z) : 1.0;
+    // penetrasi tegak lurus maksimum dari gigi + lambung bucket (batuan keras tak boleh ditembus bagian bucket mana pun)
+    const probe = (): number => {
+      let worst = (ground.heightAt(this.tip.x, this.tip.z) - this.tip.y) * surfaceNy(this.tip.x, this.tip.z);
+      if (maxPen < 0.25) {
+        const m = this.model;
+        m.root.updateMatrixWorld(true);
+        for (const q of BUCKET_PROBES) {
+          _v.copy(q).applyMatrix4(m.bucket.matrixWorld);
+          worst = Math.max(worst, (ground.heightAt(_v.x, _v.z) - _v.y) * surfaceNy(_v.x, _v.z) - 0.1);
+        }
+      }
+      return worst;
+    };
+    const perpPenNew = maxPen < 0.25 ? probe() : penNew * nyNew;
+    let perpPenOld = penOld * nyNew;
+    if (maxPen < 0.25 && perpPenNew > maxPen) {
+      const keep = [this.swing, this.boom, this.stick, this.bucket];
+      [this.swing, this.boom, this.stick, this.bucket] = prev;
+      this.applyArm();
+      perpPenOld = probe();
+      [this.swing, this.boom, this.stick, this.bucket] = keep;
       this.applyArm();
     }
-    const input = { throttle: ax('KeyW', 'KeyS'), steer: ax('KeyD', 'KeyA') };
+    if (perpPenNew > maxPen && perpPenNew > perpPenOld + 1e-4) {
+      if (maxPen < 0.25) {
+        // Batuan keras utuh: uji tiap sendi satu per satu dari pose sebelumnya — hanya gerak yang TIDAK menambah penetrasi
+        // yang diterima → gigi menempel & menggaruk menyusuri permukaan, dorongan ke dalam tertahan (stall).
+        const want = [this.swing, this.boom, this.stick, this.bucket];
+        const cur = [...prev];
+        [this.swing, this.boom, this.stick, this.bucket] = cur;
+        this.applyArm();
+        let base = probe();
+        for (const j of [3, 2, 1, 0]) {
+          const trial = [...cur];
+          trial[j] = want[j];
+          [this.swing, this.boom, this.stick, this.bucket] = trial;
+          this.applyArm();
+          const pv = probe();
+          if (pv <= maxPen || pv <= base + 1e-4) {
+            cur[j] = want[j];
+            base = pv;
+          }
+        }
+        [this.swing, this.boom, this.stick, this.bucket] = cur;
+      } else {
+        // material lunak: dorongan berlebih ke dalam tanah ditahan (boom turun, stick julur, swing)
+        this.swing = prev[0];
+        if (this.boom < prev[1]) this.boom = prev[1];
+        if (this.stick > prev[2]) this.stick = prev[2];
+      }
+      this.applyArm();
+      stalled = true;
+      this.lastBlock += 'dig ';
+    }
+    // Pencegah tabrakan 3D bucket & stick terhadap kabin, kanopi, dan dinding bak Haul Truck
+    if (this.hitsAnyTruck(all)) {
+      // Tabrakan dengan truk: uji tiap sendi satu per satu dari pose sebelumnya (boom naik dulu) — terima hanya gerak
+      // yang tidak menabrak (atau, bila sudah menempel, yang membawa keluar) → lengan mengangkat lalu berayun keluar, tak terkunci.
+      const want = [this.swing, this.boom, this.stick, this.bucket];
+      const cur = [...prev];
+      [this.swing, this.boom, this.stick, this.bucket] = cur;
+      this.applyArm();
+      const hitPrev = this.hitsAnyTruck(all);
+      for (const j of [1, 2, 3, 0]) {
+        const trial = [...cur];
+        trial[j] = want[j];
+        if (hitPrev && j === 1 && want[1] < cur[1]) continue; // saat menempel, boom tidak boleh turun
+        [this.swing, this.boom, this.stick, this.bucket] = trial;
+        this.applyArm();
+        if (!this.hitsAnyTruck(all) || hitPrev) cur[j] = want[j];
+      }
+      [this.swing, this.boom, this.stick, this.bucket] = cur;
+      this.lastBlock += hitPrev ? 'truckIn ' : 'truck ';
+      this.applyArm();
+    }
+    const postPerpPen = (ground.heightAt(this.tip.x, this.tip.z) - this.tip.y) * surfaceNy(this.tip.x, this.tip.z);
+    // tekanan hidrolik ditahan relief valve → lengan bergetar (amplitudo naik cepat, turun pelan)
+    const pushing = Math.abs(wanted[0]) + Math.abs(wanted[1]) + Math.abs(wanted[2]) + Math.abs(wanted[3]) > 1e-4;
+    const tgt = stalled && pushing ? 1 : 0;
+    this.shudder += (tgt - this.shudder) * Math.min(1, T * (tgt > this.shudder ? 9 : 3.5));
+    this.jitterT += T;
+    let throttle = this.driveCmd ? this.driveCmd.throttle : ax('KeyW', 'KeyS');
+    // Cegah rantai crawler mendorong paksa ujung bucket menembus tebing batu keras
+    if (maxPen < 0.25 && postPerpPen > maxPen && throttle > 0) throttle = 0;
+    const input = { throttle, steer: this.driveCmd ? this.driveCmd.steer : ax('KeyD', 'KeyA') };
     for (let i = 0; i < SUBSTEPS; i++) {
       this.applyArm();
       this.armForces(dt, ground);
       this.phys.step(dt, input, ground, colliders);
     }
-    // gali: ujung bucket di bawah tanah sambil menekuk → bucket terisi
+    // gali: ujung bucket di bawah tanah sambil menekuk → bucket terisi (hanya bila material lepas/terfragmentasi: maxPen >= 0.35 m)
     const pen = ground.heightAt(this.tip.x, this.tip.z) - this.tip.y;
     const curlRate = (this.bucket - this.prevBucket) / T;
-    const dragRate = (this.prevStick - this.stick) / T; // stick ditarik masuk = menyeret bucket di tanah
-    if (pen > 0.15 && (curlRate > 5 || dragRate > 5)) this.fill = Math.min(1, this.fill + (Math.max(0, curlRate) * 0.55 + Math.max(0, dragRate) * 0.35) * D2R * T * Math.min(1, pen / 0.6));
+    const dragRate = (this.prevStick - this.stick) / T;
+    if (maxPen >= 0.35 && pen > 0.15 && (curlRate > 5 || dragRate > 5)) {
+      this.fill = Math.min(1, this.fill + (Math.max(0, curlRate) * 1.5 + Math.max(0, dragRate) * 1.0) * D2R * T * Math.min(1, pen / 0.6));
+    }
     this.prevStick = this.stick;
-    // tumpah: bucket dibuka
-    if (this.fill > 0 && this.bucket < 25) {
-      // makin terbuka makin deras (bucket penuh tumpah ±1 s saat terbuka penuh)
-      const out = Math.min(this.fill, (0.4 + 1.6 * Math.min(1, (25 - this.bucket) / 60)) * T);
+    // tumpah: MULUT bucket (−z lokal) menghadap ke bawah di dunia
+    this.model.bucket.updateMatrixWorld(true);
+    const mouthY = _mouth.set(0, 0, -1).transformDirection(this.model.bucket.matrixWorld).y;
+    if (this.fill > 0 && mouthY < -0.25) {
+      // makin menghadap bawah makin deras (bucket penuh tumpah ±1 s saat terbuka penuh)
+      const out = Math.min(this.fill, (0.4 + 1.6 * Math.min(1, (-mouthY - 0.25) / 0.6)) * T);
       this.fill -= out;
       for (const v of all) {
         if (v instanceof WheeledVehicle && v.bedContains(this.tip)) {
@@ -423,11 +544,37 @@ class ExcavatorVehicle implements VehicleBase {
     m.house.rotation.y = this.swing;
     m.boom.rotation.x = -this.boom * D2R;
     m.stick.rotation.x = -this.stick * D2R;
-    m.bucket.rotation.x = this.bucket * D2R; // backhoe: tekuk (+) = gigi ke arah mesin
+    m.bucket.rotation.x = this.bucket * D2R; // + = tekuk ke arah mesin, − = buka/curah (ROM −170…+5)
     const b = this.phys.body;
     m.root.position.copy(b.pos);
     m.root.quaternion.copy(b.quat);
     m.bucketTip(this.tip);
+  }
+  private hitsAnyTruck(all: Vehicle[]): boolean {
+    const m = this.model;
+    m.root.updateMatrixWorld(true);
+    const probePts: THREE.Vector3[] = [
+      this.tip.clone(),
+      new THREE.Vector3(0, -0.85, 0.55).applyMatrix4(m.bucket.matrixWorld),
+      new THREE.Vector3(0.88, -0.65, 0.45).applyMatrix4(m.bucket.matrixWorld),
+      new THREE.Vector3(-0.88, -0.65, 0.45).applyMatrix4(m.bucket.matrixWorld),
+      new THREE.Vector3(0, 0, 0).applyMatrix4(m.bucket.matrixWorld),
+    ];
+    for (const v of all) {
+      if (!(v instanceof WheeledVehicle) || v.kind !== 'truck') continue;
+      v.model.root.updateMatrixWorld(true);
+      for (const wp of probePts) {
+        _v.copy(wp);
+        v.model.root.worldToLocal(_v);
+        if (Math.abs(_v.x) > 2.48 || _v.z < -4.65 || _v.z > 4.85 || _v.y > 4.85 || _v.y < 0.2) continue;
+        // Area kabin & kanopi pelindung depan (z > 1.35): padat penuh sampai y = 4.85 m!
+        if (_v.z > 1.35) return true;
+        // Lantai bak dalam (y < 2.25) atau dinding samping bak (|x| > 1.72, y < 4.15)
+        if (_v.y < 2.25) return true;
+        if (Math.abs(_v.x) > 1.72 && _v.y < 4.15) return true;
+      }
+    }
+    return false;
   }
   /** Momen berat (Nm) stick + bucket + muatan + boom terhadap kaki boom (jarak horizontal). */
   private armMoment() {
@@ -488,15 +635,31 @@ class ExcavatorVehicle implements VehicleBase {
     const vy = (this.tip.y - this.prevTipY) / dt;
     this.prevTipY = this.tip.y;
     if (pen > 0) {
-      // tanah lepas/hasil ledakan: bucket bisa masuk ±1.2 m dengan tahanan tanah; lebih dalam = batuan keras (kaku)
-      const soil = 6.0e4 * Math.min(pen, 1.6) + (pen > 1.6 ? 3.0e6 * (pen - 1.6) : 0);
-      const f = Math.max(0, soil - 6e4 * vy);
-      ex.push({ f: new THREE.Vector3(0, Math.min(f, 9e5), 0), p: this.tip.clone() });
+      // Hitung normal permukaan 3D dan penetrasi tegak lurus bidang agar kontak tebing miring mendorong keluar normal
+      // permukaan (tidak mengangkat sasis 70 ton ke atas seperti dongkrak vertikal!)
+      const e = 0.5;
+      const hx = ground.heightAt(this.tip.x + e, this.tip.z) - ground.heightAt(this.tip.x - e, this.tip.z);
+      const hz = ground.heightAt(this.tip.x, this.tip.z + e) - ground.heightAt(this.tip.x, this.tip.z - e);
+      const invL = 1 / Math.hypot(hx, 2 * e, hz);
+      const nx = -hx * invL;
+      const ny = 2 * e * invL;
+      const nz = -hz * invL;
+      const perpPen = pen * ny;
+      const soil = 4.2e4 * Math.min(perpPen, 1.4);
+      const f = Math.min(1.35e5, Math.max(0, soil - 3.5e4 * vy * ny));
+      ex.push({ f: new THREE.Vector3(nx * f, ny * f, nz * f), p: this.tip.clone() });
     }
   }
   sync() {
     this.applyArm();
     const m = this.model;
+    if (this.shudder > 1e-3) {
+      const j = stallJitter(this.jitterT, this.shudder);
+      m.house.rotation.y += j[0];
+      m.boom.rotation.x -= j[1] * D2R;
+      m.stick.rotation.x -= j[2] * D2R;
+      m.bucket.rotation.x += j[3] * D2R;
+    }
     m.updateCylinders();
     m.bucketLoad.visible = this.fill > 0.04;
     m.bucketLoad.scale.set(1.05, 0.2 + 0.5 * this.fill, 0.85);
@@ -508,7 +671,7 @@ class ExcavatorVehicle implements VehicleBase {
       if (t.mat.bumpMap) t.mat.bumpMap.offset.x = map.offset.x;
       t.spinners.forEach((s, j) => (s.rotation.x = d / (j < 2 ? EXC.trackH / 2 : 0.15)));
     });
-    m.beacon.visible = Math.sin(performance.now() / 160) > 0;
+    m.beacon.visible = true;
   }
   get access() {
     return this.model.access;
@@ -564,6 +727,9 @@ class ExcavatorVehicle implements VehicleBase {
     };
   }
 }
+/** Titik lambung bucket (lokal bucket) untuk uji tembus batuan keras. */
+const _mouth = new THREE.Vector3();
+const BUCKET_PROBES = [new THREE.Vector3(0, -0.85, 0.55), new THREE.Vector3(0.85, -0.65, 0.45), new THREE.Vector3(-0.85, -0.65, 0.45), new THREE.Vector3(0, -0.2, 0.9), new THREE.Vector3(0.8, -1.05, -0.55), new THREE.Vector3(-0.8, -1.05, -0.55)];
 function clamp(x: number, a: number, b: number) {
   return Math.max(a, Math.min(b, x));
 }

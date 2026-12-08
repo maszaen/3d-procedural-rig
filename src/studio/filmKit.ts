@@ -20,6 +20,8 @@ import {
   type CamTransformKey,
   type CurvePresetId,
   type AudioTrack,
+  type MotionClip2D,
+  type MotionClipMode,
   type RigmoCamera,
   type RigmoProject,
 } from './rigmoFormat';
@@ -193,6 +195,23 @@ export class SceneBuilder {
   }
   private slowWindows: Array<[number, number, number]> = [];
   private fxList: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string } | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }> = [];
+  private pendingMotion2D: Array<{ gap?: number; t0: number; t1: number; sceneId: string; label: string; mode: MotionClipMode; color?: string }> = [];
+
+  /**
+   * Sisipkan klip Full 2D / 2.5D pada detik simulasi 3D `at` selama `dur` detik (otomatis menggeser shot & aksi 3D
+   * sesudahnya lewat `insert(at, dur)` sehingga kamera 3D tetap 100% sinkron dengan simulasi peta; selama klip aktif, 3D tidak dirender).
+   */
+  insert2D(at: number, dur: number, sceneId: string, label: string, color?: string) {
+    const gi = this.insert(at, dur);
+    this.pendingMotion2D.push({ gap: gi, t0: 0, t1: dur, sceneId, label, mode: 'full2d', color });
+    return this;
+  }
+
+  /** Tambahkan klip motion `overlay3d` (atau `full2d` tanpa ripple) pada rentang detik skrip `[t0, t1]`. */
+  motionClip(t0: number, t1: number, sceneId: string, label: string, mode: MotionClipMode = 'overlay3d', color?: string) {
+    this.pendingMotion2D.push({ t0, t1, sceneId, label, mode, color });
+    return this;
+  }
 
   /** Slow-motion sungguhan: detik skrip [t0, t1] diputar dengan laju `rate` (simulasi ikut melambat). Panggil sebelum key lain. */
   slowmo(t0: number, t1: number, rate: number) {
@@ -366,6 +385,19 @@ export class SceneBuilder {
       cameras.push(cam);
       cuts.push({ id: `${this.id}_cut${i + 1}`, frame: f0, cameraId: cam.id, label: s.spec.label });
     });
+    const motionClips: MotionClip2D[] = this.pendingMotion2D.map((m, i) => {
+      const f0 = m.gap !== undefined ? this.gapStartF(m.gap) + fr(m.t0) : this.f(m.t0);
+      const f1 = m.gap !== undefined ? this.gapStartF(m.gap) + fr(m.t1) : this.f(m.t1);
+      return {
+        id: `${this.id}_mc${i + 1}`,
+        sceneId: m.sceneId,
+        label: m.label,
+        mode: m.mode,
+        f0,
+        f1: Math.max(f0 + 1, f1),
+        ...(m.color ? { color: m.color } : {}),
+      };
+    });
     const first = cameras[0];
     return {
       id: this.id,
@@ -390,6 +422,7 @@ export class SceneBuilder {
         workCamera: { eye: opts.workEye ?? (first ? [...first.eye] as V3 : [0, 3, 8]), yaw: 0, pitch: 0.25, dist: 6, target: opts.workTarget ?? (first ? [...first.target] as V3 : [0, 1, 0]) },
         cameras,
         cuts,
+        ...(motionClips.length ? { motionClips } : {}),
         // slow-mo dari skrip → region yang bisa diedit user (frame film; tanpa ramp)
         ...(this.slowWindows.length
           ? {

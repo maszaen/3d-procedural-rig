@@ -3,8 +3,8 @@
  *
  * Pose dibangun dari `BoardKey` (ruang lokal frame kendaraan → dunia) dengan IK dua tulang (`solveTwoBone`):
  *   panggul + arah hadap + condong badan → sendi turunan (bahu, pinggul) → kaki ke titik pijakan, tangan ke pegangan.
- * Prinsip "3 titik kontak": jalur naik di model menaruh dua tangan di pegangan saat satu kaki berpindah.
- * Turun = jalur naik diputar mundur (pintu dibuka dari dalam, keluar, pintu ditutup dari luar, turun tangga).
+ * Naik memakai `access.board` yang sigap; turun memakai jalur maju khusus `access.exit` (buka pintu dari dalam,
+ * memutar badan keluar kabin, menutup pintu dari luar, berjalan maju, dan menuruni tangga menghadap depan).
  */
 import * as THREE from 'three';
 import { DIM } from '../dims';
@@ -49,19 +49,25 @@ interface Sample {
   sit: number;
 }
 
-/** Interpolasi kunci pada waktu t (kaki yang berpindah diangkat melengkung). */
+/** Interpolasi kunci pada waktu t (kaki yang berpindah diangkat melengkung melewati bibir anak tangga). */
 export function sampleKeys(keys: BoardKey[], t: number): Sample {
   let k = 0;
   while (k < keys.length - 2 && keys[k + 1].t <= t) k++;
   const A = keys[k];
   const B = keys[Math.min(keys.length - 1, k + 1)];
   const span = Math.max(1e-4, B.t - A.t);
-  const u = A === B ? 0 : smooth((t - A.t) / span);
+  const rawU = A === B ? 0 : Math.max(0, Math.min(1, (t - A.t) / span));
+  const u = smooth(rawU);
   const L = (a: V3, b: V3, w: number): V3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
   const feet: [V3, V3] = [L(A.feet[0], B.feet[0], u), L(A.feet[1], B.feet[1], u)];
   for (let i = 0; i < 2; i++) {
-    const moved = Math.hypot(B.feet[i][0] - A.feet[i][0], B.feet[i][1] - A.feet[i][1], B.feet[i][2] - A.feet[i][2]);
-    if (moved > 0.04) feet[i][1] += Math.sin(Math.PI * u) * Math.min(0.18, 0.06 + moved * 0.25);
+    const dy = B.feet[i][1] - A.feet[i][1];
+    const moved = Math.hypot(B.feet[i][0] - A.feet[i][0], dy, B.feet[i][2] - A.feet[i][2]);
+    if (moved > 0.04) {
+      // Saat turun tangga kaki diangkat lebih awal agar tumit bebas dari bibir pijakan atas; saat naik puncak di akhir.
+      const phase = dy < -0.08 ? Math.pow(u, 0.74) : dy > 0.08 ? Math.pow(u, 1.18) : u;
+      feet[i][1] += Math.sin(Math.PI * phase) * Math.min(0.2, 0.065 + moved * 0.25);
+    }
   }
   const hands: [V3 | null, V3 | null] = [null, null];
   const handW: [number, number] = [0, 0];
@@ -138,7 +144,7 @@ export function buildPose(frame: THREE.Object3D, s: Sample, out: WorldPose) {
   return out;
 }
 
-/** Pengemudi satu kendaraan: state machine naik → duduk → turun. */
+/** Pengemudi satu kendaraan: state machine naik → duduk → turun (jalur maju terpisah, bukan reverse). */
 export class VehicleRider {
   state: RiderState = 'none';
   access: VehicleAccess | null = null;
@@ -152,9 +158,17 @@ export class VehicleRider {
   /** input tampilan untuk tangan di setir/joystick */
   steer = 0;
   sticks: [number, number, number, number] = [0, 0, 0, 0];
-  get duration() {
+
+  get boardDuration() {
     const k = this.access?.board;
     return k && k.length ? k[k.length - 1].t : 0;
+  }
+  get exitDuration() {
+    const k = this.access?.exit;
+    return k && k.length ? k[k.length - 1].t : 0;
+  }
+  get duration() {
+    return this.state === 'exiting' ? this.exitDuration : this.boardDuration;
   }
   get seated() {
     return this.state === 'seated';
@@ -183,22 +197,24 @@ export class VehicleRider {
     copyWorldPose(this.from, fromPose);
     copyWorldPose(this.prev, fromPose);
     copyWorldPose(this.cur, fromPose);
-    this.blendIn = 0.35;
+    this.blendIn = 0.25;
   }
   /** Langsung duduk (tanpa animasi). */
   seatNow(id: string, access: VehicleAccess) {
     this.vehicleId = id;
     this.access = access;
     this.state = 'seated';
-    this.t = this.duration;
+    this.t = this.boardDuration;
     this.blendIn = 0;
     this.pose(this.cur);
     copyWorldPose(this.prev, this.cur);
   }
   beginExit() {
-    if (this.state !== 'seated') return;
+    if (this.state !== 'seated' || !this.access) return;
+    copyWorldPose(this.from, this.cur);
     this.state = 'exiting';
-    this.t = this.duration;
+    this.t = 0;
+    this.blendIn = 0.18;
   }
   /** Maju satu langkah. Mengembalikan 'exited' saat selesai turun. */
   step(dt: number): 'exited' | null {
@@ -206,21 +222,21 @@ export class VehicleRider {
     copyWorldPose(this.prev, this.cur);
     if (this.state === 'boarding') {
       this.t += dt;
-      if (this.t >= this.duration) {
-        this.t = this.duration;
+      if (this.t >= this.boardDuration) {
+        this.t = this.boardDuration;
         this.state = 'seated';
       }
     } else if (this.state === 'exiting') {
-      this.t -= dt;
-      if (this.t <= 0) {
-        this.t = 0;
+      this.t += dt;
+      if (this.t >= this.exitDuration) {
+        this.t = this.exitDuration;
         this.pose(this.cur);
         this.applyDoor(0);
         return 'exited';
       }
     }
     this.pose(this.cur);
-    if (this.blendIn > 0 && this.state === 'boarding') {
+    if (this.blendIn > 0 && (this.state === 'boarding' || this.state === 'exiting') && this.t < this.blendIn) {
       const u = Math.min(1, this.t / this.blendIn);
       blendWorldPoses(this.from, this.cur, smooth(u), this.tmp);
       copyWorldPose(this.cur, this.tmp);
@@ -233,32 +249,37 @@ export class VehicleRider {
   /** Pose pada waktu t saat ini (+ tangan di setir/joystick saat duduk). */
   pose(out: WorldPose) {
     const a = this.access!;
-    const s = sampleKeys(a.board, this.t);
+    const keys = this.state === 'exiting' ? a.exit : a.board;
+    const s = sampleKeys(keys, this.t);
     this.applyDoor(s.door);
-    const atEnd = this.t >= this.duration - 0.36;
-    if (atEnd && a.wheel) {
-      // putar setir & tangan mengikuti lingkar setir
+    const bDur = this.boardDuration;
+    const trackControls = this.state === 'seated' || (this.state === 'boarding' && this.t >= bDur - 0.28);
+    if (trackControls && a.wheel) {
       const rot = -this.steer * 2.4;
       a.wheel.pivot.rotation.z = rot;
       a.wheel.pivot.updateWorldMatrix(true, false);
       const inv = new THREE.Matrix4().copy(a.frame.matrixWorld).invert();
+      const wBlend = this.state === 'seated' ? 1 : smooth((this.t - (bDur - 0.28)) / 0.28);
       for (let i = 0; i < 2; i++) {
         const ang = (i === 0 ? 0.55 : Math.PI - 0.55) + rot;
-        const w = new THREE.Vector3(Math.cos(ang) * a.wheel.r, Math.sin(ang) * a.wheel.r, 0.03).applyMatrix4(a.wheel.pivot.matrixWorld).applyMatrix4(inv);
+        const w = new THREE.Vector3(Math.cos(ang) * a.wheel.r, Math.sin(ang) * a.wheel.r, 0.03)
+          .applyMatrix4(a.wheel.pivot.matrixWorld)
+          .applyMatrix4(inv);
         s.hands[i] = [w.x, w.y, w.z];
-        s.handW[i] = Math.max(s.handW[i], smooth((this.t - (this.duration - 0.36)) / 0.36));
+        s.handW[i] = Math.max(s.handW[i], wBlend);
       }
     }
-    if (atEnd && a.sticks) {
+    if (trackControls && a.sticks) {
       const [lx, lz, rx, rz] = this.sticks;
       a.sticks[0].rotation.set(lz * 0.35, 0, -lx * 0.35);
       a.sticks[1].rotation.set(rz * 0.35, 0, -rx * 0.35);
       const inv = new THREE.Matrix4().copy(a.frame.matrixWorld).invert();
+      const wBlend = this.state === 'seated' ? 1 : smooth((this.t - (bDur - 0.28)) / 0.28);
       for (let i = 0; i < 2; i++) {
         a.sticks[i].updateWorldMatrix(true, false);
         const w = new THREE.Vector3(0, 0.2, 0).applyMatrix4(a.sticks[i].matrixWorld).applyMatrix4(inv);
         s.hands[i] = [w.x, w.y, w.z];
-        s.handW[i] = Math.max(s.handW[i], smooth((this.t - (this.duration - 0.36)) / 0.36));
+        s.handW[i] = Math.max(s.handW[i], wBlend);
       }
     }
     return buildPose(a.frame, s, out);

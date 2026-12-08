@@ -42,6 +42,13 @@ export const CAST: Look[] = [
     face:{mustache:'#bdb7ae', brow:'#8a857e'} },
   { id:'cole', name:'Cole', role:'Penjaga benteng', outfit:'Kemeja kelabu, rompi kulit gelap, sabuk peluru', shirt:'#6f7378', trim:'#3a2b22', pants:'#3b3630', hair:'#4a3a2e', skin:'#d9ad88', scale:1.03,
     face:{beard:'#3e3027', brow:'#33261d'} },
+  // ── MINING ENGINEERING & BLASTING PPE CREW ──
+  { id:'mine_eng', name:'Ir. Raka', role:'Blast Engineer', outfit:'Helm proyek putih ber-headlamp, rompi high-vis kuning-hijau reflektif, radio bahu, sepatu safety', shirt:'#263447', trim:'#c8e620', pants:'#2b313a', hair:'#2a2624', skin:'#e0b692', scale:1.03,
+    face:{brow:'#26201d'} },
+  { id:'mine_geo', name:'Sari', role:'Geotechnical Engineer', outfit:'Helm proyek putih, rompi high-vis oranye reflektif, kemeja lapangan biru-abu, sepatu safety', shirt:'#3c526b', trim:'#f26419', pants:'#292f38', hair:'#261d1a', skin:'#ecc5a4', scale:0.97,
+    face:{lashes:true, brow:'#261d1a'} },
+  { id:'mine_crew', name:'Budi', role:'Blasting Specialist', outfit:'Helm kuning + earmuff pelindung telinga, rompi blaster merah-oranye reflektif, sabuk kerja', shirt:'#32363d', trim:'#ff5714', pants:'#272b32', hair:'#231f1e', skin:'#d8ab85', scale:1.02,
+    face:{stubble:'rgba(40,34,30,0.45)', brow:'#231f1e'} },
 ];
 export const POSES = [
   'idle',

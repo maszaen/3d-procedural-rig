@@ -110,6 +110,10 @@ export function retimeProject(p: RigmoProject, next: TimeWarp[], withCameras = t
   if (withCameras) {
     const cin = p.cinematography;
     for (const c of cin.cuts) c.frame = mapI(c.frame);
+    for (const mc of cin.motionClips ?? []) {
+      mc.f0 = mapI(mc.f0);
+      mc.f1 = Math.max(mc.f0 + 1, mapI(mc.f1));
+    }
     for (const cam of cin.cameras) {
       for (const list of [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys] as Array<Array<{ frame: number }>>) {
         for (const k of list) k.frame = mapI(k.frame);

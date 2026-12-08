@@ -318,6 +318,23 @@ export interface TimeWarp {
   label?: string;
 }
 
+/**
+ * Klip konten motion 2D / 2.5D pada Timeline:
+ *   • `full2d`   : layar penuh 2D/2.5D — engine melewati render 3D sepenuhnya (`hide3D: true`, ringan) & menjeda jam simulasi 3D selama klip berlangsung sehingga klip bisa di-insert/shift/append tanpa merusak sinkronisasi kamera 3D.
+ *   • `overlay3d`: motion grafis / HUD / callout 2D yang digambar transparan di atas render 3D aktif.
+ */
+export type MotionClipMode = 'full2d' | 'overlay3d';
+
+export interface MotionClip2D {
+  id: string;
+  sceneId: string;
+  label: string;
+  mode: MotionClipMode;
+  f0: number;
+  f1: number;
+  color?: string;
+}
+
 export interface RigmoCinematography {
   /** true = kamera/cut/slow-mo sudah diedit user → build ulang dari kode TIDAK menimpanya (override disimpan). */
   userEdited?: boolean;
@@ -327,6 +344,8 @@ export interface RigmoCinematography {
   codeSig?: string;
   /** Slow-mo / speed ramp (milik user; dari kode bila belum diedit). Menggantikan `aiStage.timeWarp`. */
   timeWarps?: TimeWarp[];
+  /** Daftar klip motion 2D / 2.5D di timeline (bisa digeser, di-trim, di-insert shift, atau di-append di akhir). */
+  motionClips?: MotionClip2D[];
   aspect: AspectKey;
   passepartout: number;
   guides: CompositionGuide;
@@ -999,7 +1018,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 export const BUILTIN_PACKS = [
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
-  { id: 'gold_mine', label: 'Tambang Emas (Konten 9:16)', build: buildGoldMinePack },
+  { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },
   { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },

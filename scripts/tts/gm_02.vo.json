@@ -1,0 +1,106 @@
+{
+  "episode": "gm_02",
+  "cast": {
+    "narrator": {
+      "voice": "Orus",
+      "style": "Spoken Indonesian. Calm, authoritative, clear engineering documentary narrator (like National Geographic or Discovery Channel). Natural pacing, crisp articulation of technical mining terms like excavator, blasting, bench, blasthole drill, stemming, flyrock, and haul truck."
+    }
+  },
+  "lines": [
+    {
+      "id": "s01_1",
+      "speaker": "narrator",
+      "text": "Bayangkan sebuah excavator raksasa harus menggali batuan yang sangat keras, bahkan satu bongkahnya bisa berukuran beberapa meter."
+    },
+    {
+      "id": "s01_2",
+      "speaker": "narrator",
+      "text": "Menggunakan excavator saja tidak selalu cukup. Di sinilah teknologi blasting digunakan. Tapi bagaimana sebenarnya proses ini bekerja?"
+    },
+    {
+      "id": "s02_1",
+      "speaker": "narrator",
+      "text": "Batuan memiliki kekuatan dan struktur yang berbeda-beda. Pada beberapa kondisi, batuan sangat keras sehingga sulit digali secara langsung."
+    },
+    {
+      "id": "s02_2",
+      "speaker": "narrator",
+      "text": "Blasting membantu memecah massa batuan menjadi bagian-bagian yang lebih kecil, sehingga excavator dapat memuatnya dan kendaraan tambang dapat mengangkutnya dengan lebih efisien."
+    },
+    {
+      "id": "s03_1",
+      "speaker": "narrator",
+      "text": "Sebelum ledakan dilakukan, engineer terlebih dahulu mempelajari kondisi batuan dan merancang area yang akan diledakkan."
+    },
+    {
+      "id": "s03_2",
+      "speaker": "narrator",
+      "text": "Mereka menentukan pola pengeboran berdasarkan karakteristik geologi, bentuk bench, dan ukuran fragmentasi yang dibutuhkan. Setiap area memiliki perencanaan tersendiri."
+    },
+    {
+      "id": "s04_1",
+      "speaker": "narrator",
+      "text": "Setelah perencanaan selesai, proses pengeboran dimulai. Mesin khusus bernama blasthole drill digunakan untuk membuat lubang-lubang pada batuan."
+    },
+    {
+      "id": "s04_2",
+      "speaker": "narrator",
+      "text": "Lubang ini menjadi tempat penempatan material peledak. Pengeboran harus mengikuti desain yang telah ditentukan agar hasil pemecahan batuan sesuai dengan kebutuhan."
+    },
+    {
+      "id": "s05_1",
+      "speaker": "narrator",
+      "text": "Setelah lubang selesai dibuat dan diperiksa, tim blasting melakukan pengisian material peledak menggunakan prosedur khusus."
+    },
+    {
+      "id": "s05_2",
+      "speaker": "narrator",
+      "text": "Sistem inisiasi juga dipersiapkan untuk mengendalikan urutan ledakan. Tahap ini hanya dilakukan oleh personel yang kompeten dengan pengamanan area yang ketat."
+    },
+    {
+      "id": "s06_1",
+      "speaker": "narrator",
+      "text": "Ketika seluruh persiapan selesai dan area telah dipastikan aman, ledakan dilakukan dari jarak yang terkendali. Energi yang dilepaskan menghasilkan tekanan sangat tinggi di dalam lubang bor."
+    },
+    {
+      "id": "s06_2",
+      "speaker": "narrator",
+      "text": "Tekanan ini merambat melalui massa batuan, membentuk dan memperluas retakan hingga batuan terfragmentasi dan bergerak menuju area bebas."
+    },
+    {
+      "id": "s07_1",
+      "speaker": "narrator",
+      "text": "Setelah ledakan, area tidak langsung digunakan kembali. Tim yang berwenang terlebih dahulu memeriksa kondisi lokasi, memastikan tidak ada bahaya tersisa, serta mengevaluasi hasil fragmentasi."
+    },
+    {
+      "id": "s07_2",
+      "speaker": "narrator",
+      "text": "Ukuran dan distribusi batuan menjadi salah satu indikator penting keberhasilan blasting."
+    },
+    {
+      "id": "s08_1",
+      "speaker": "narrator",
+      "text": "Setelah area dinyatakan aman, material hasil blasting siap ditangani. Excavator mengambil pecahan batuan menggunakan bucket, lalu memuatnya ke dalam haul truck."
+    },
+    {
+      "id": "s08_2",
+      "speaker": "narrator",
+      "text": "Ukuran fragmentasi yang tepat membuat proses penggalian, pemuatan, hingga pengangkutan menjadi lebih efektif."
+    },
+    {
+      "id": "s09_1",
+      "speaker": "narrator",
+      "text": "Blasting yang baik bukan berarti menghasilkan ledakan terbesar."
+    },
+    {
+      "id": "s09_2",
+      "speaker": "narrator",
+      "text": "Tujuannya adalah mendapatkan ukuran batuan yang sesuai, menjaga kestabilan dinding tambang, dan meminimalkan dampak yang tidak diinginkan seperti getaran berlebih dan flyrock."
+    },
+    {
+      "id": "s10_1",
+      "speaker": "narrator",
+      "text": "Jadi, blasting adalah salah satu tahap penting yang menghubungkan batuan keras dengan proses penambangan modern."
+    }
+  ]
+}

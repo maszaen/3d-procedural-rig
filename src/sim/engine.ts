@@ -214,6 +214,32 @@ export interface Telemetry {
   riderState: RiderState;
 }
 
+/**
+ * Kunci pusat kamera bayangan matahari ke grid texel shadow map (di ruang cahaya). Tanpa ini, kotak bayangan yang mengikuti
+ * kamera bergeser sub-texel tiap frame → tepi bayangan & shadow acne di dinding curam berkedip di tempat yang sama.
+ */
+const _snapOut = new THREE.Vector3();
+const _snapD = new THREE.Vector3();
+const _snapU = new THREE.Vector3();
+const _snapV = new THREE.Vector3();
+function snapShadowAnchor(sun: THREE.DirectionalLight, x: number, y: number, z: number, ox: number, oy: number, oz: number): THREE.Vector3 {
+  const sc = sun.shadow.camera;
+  const texel = Math.max(1e-4, (sc.right - sc.left) / Math.max(1, sun.shadow.mapSize.x));
+  _snapD.set(ox, oy, oz).normalize();
+  _snapU.set(0, 1, 0).cross(_snapD);
+  if (_snapU.lengthSq() < 1e-8) _snapU.set(1, 0, 0);
+  _snapU.normalize();
+  _snapV.copy(_snapD).cross(_snapU).normalize();
+  _snapOut.set(x, y, z);
+  const pu = _snapOut.dot(_snapU);
+  const pv = _snapOut.dot(_snapV);
+  const pd = _snapOut.dot(_snapD);
+  const su = Math.round(pu / texel) * texel;
+  const sv = Math.round(pv / texel) * texel;
+  const sd = Math.round(pd / (texel * 8)) * texel * 8;
+  return _snapOut.set(0, 0, 0).addScaledVector(_snapU, su).addScaledVector(_snapV, sv).addScaledVector(_snapD, sd);
+}
+
 export class Engine {
   openTimeline?:()=>void;
   timeline: {
@@ -1373,6 +1399,8 @@ export class Engine {
   onAfterRender: ((canvas: HTMLCanvasElement) => void) | null = null;
   /** Layer 2D motion konten aktif (diisi stage tiap frame; null = tanpa overlay). */
   filmOverlay: { draw: OverlayDraw; t: number } | null = null;
+  /** Mode shading viewport aktif (berlaku di Studio maupun Playtest). */
+  viewportShading: 'wire' | 'solid' | 'material' | 'rendered' = 'material';
   /** Kendaraan playtest (peta tambang). */
   vehicles: VehicleManager | null = null;
   private camDistBeforeVehicle = 2.85;
@@ -2743,9 +2771,17 @@ export class Engine {
       const anchorY = this.terrain.heightAt(anchorX, anchorZ, 0);
       this.room = this.terrain.roomAt(vPos.x, vPos.z, Math.max(0, vPos.y - 1.2));
 
+      const shading = studioRender.shading ?? this.viewportShading;
+      const isFinalLook = shading === 'rendered';
       const sun = this.world.sun;
-      sun.position.set(anchorX + 14, anchorY + 26, anchorZ + 10);
-      sun.target.position.set(anchorX, anchorY, anchorZ);
+      sun.castShadow = isFinalLook;
+      const sScale = Math.max(1, Math.abs(sun.shadow.camera.right) / 22);
+      const sx = isFinalLook ? 22 : 12;
+      const sy = isFinalLook ? 15.5 : 30;
+      const sz = isFinalLook ? 14 : 10;
+      const snapped = snapShadowAnchor(sun, anchorX, anchorY, anchorZ, sx, sy, sz);
+      sun.position.set(snapped.x + sx * sScale, snapped.y + sy * sScale, snapped.z + sz * sScale);
+      sun.target.position.copy(snapped);
       sun.target.updateMatrixWorld();
 
       if (this.lastPostCamera !== studioRender.mainCamera) {
@@ -2753,7 +2789,10 @@ export class Engine {
         this.post.motion.fresh = true;
         this.lastPostCamera = studioRender.mainCamera;
       }
-      this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure);
+      this.renderer.toneMapping = isFinalLook ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+      this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure) * (isFinalLook ? 0.98 : 0.95);
+      this.scene.environmentIntensity = isFinalLook ? 0.70 : shading === 'material' ? 0.18 : 0;
+      this.post.setCinematic(isFinalLook);
       const cv = this.renderer.domElement;
       this.post.setDof(
         studioRender.dofFocus,
@@ -2764,7 +2803,6 @@ export class Engine {
       );
       this.post.setMotion(studioRender.motionBlur);
       // Mode shading viewport ala Blender: wire/solid = material pengganti SEMENTARA (data scene tidak berubah)
-      const shading = studioRender.shading ?? 'rendered';
       const prevBg = this.scene.background;
       const prevFog = this.scene.fog;
       if (shading === 'wire' || shading === 'solid') {
@@ -2808,7 +2846,7 @@ export class Engine {
         if (reuseShadow) {
           this.renderer.shadowMap.autoUpdate = false;
         } else {
-          sun.position.set(pxAnchor + 14, pyAnchor + 26, pzAnchor + 10);
+          sun.position.set(pxAnchor + 14 * sScale, pyAnchor + 26 * sScale, pzAnchor + 10 * sScale);
           sun.target.position.set(pxAnchor, pyAnchor, pzAnchor);
           sun.target.updateMatrixWorld();
         }
@@ -2844,8 +2882,9 @@ export class Engine {
         this.renderer.autoClear = prevAutoClear;
         studioRender.hideHelpersForShot?.(false);
 
-        sun.position.set(anchorX + 14, anchorY + 26, anchorZ + 10);
-        sun.target.position.set(anchorX, anchorY, anchorZ);
+        const reSnap = snapShadowAnchor(sun, anchorX, anchorY, anchorZ, sx, sy, sz);
+        sun.position.set(reSnap.x + sx * sScale, reSnap.y + sy * sScale, reSnap.z + sz * sScale);
+        sun.target.position.copy(reSnap);
         sun.target.updateMatrixWorld();
       }
       this.onAfterRender?.(this.renderer.domElement);
@@ -2854,6 +2893,7 @@ export class Engine {
 
     // Mode Live Sandbox / Playtest: bayangan matahari mengikuti pemain (atau 12m di depan mata Spectator bila Follow mati)
     const sun = this.world.sun;
+    const sScalePlay = Math.max(1, Math.abs(sun.shadow.camera.right) / 22);
     this.cam.camera.updateMatrixWorld();
     let playAnchorX = focusX;
     let playAnchorZ = focusZ;
@@ -2864,9 +2904,6 @@ export class Engine {
       playAnchorZ = this.cam.camera.position.z + this.tmpCamDir.z * 12;
       playAnchorY = this.terrain.heightAt(playAnchorX, playAnchorZ, 0);
     }
-    sun.position.set(playAnchorX + 14, playAnchorY + 26, playAnchorZ + 10);
-    sun.target.position.set(playAnchorX, playAnchorY, playAnchorZ);
-    sun.target.updateMatrixWorld();
 
     // Gizmo diagnostik matematika di kaki player hanya tampil bila dinyalakan eksplisit oleh user di Playtest Toolbar!
     this.gizmos.group.visible = s.showGaitGizmos || s.showWaypoints || s.showFocusPlane;
@@ -2887,9 +2924,33 @@ export class Engine {
       this.post.motion.fresh = true;
       this.lastPostCamera = this.cam.camera;
     }
-    this.post.setDof(focus, s.aperture);
-    this.post.setMotion(s.motionBlur);
+    const pShade = this.viewportShading;
+    const isPlayFinal = pShade === 'rendered';
+    sun.castShadow = isPlayFinal;
+    const psx = isPlayFinal ? 22 : 12;
+    const psy = isPlayFinal ? 15.5 : 30;
+    const psz = isPlayFinal ? 14 : 10;
+    const pSnap = snapShadowAnchor(sun, playAnchorX, playAnchorY, playAnchorZ, psx, psy, psz);
+    sun.position.set(pSnap.x + psx * sScalePlay, pSnap.y + psy * sScalePlay, pSnap.z + psz * sScalePlay);
+    sun.target.position.copy(pSnap);
+    sun.target.updateMatrixWorld();
+    this.renderer.toneMapping = isPlayFinal ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = Math.pow(2, s.exposure) * (isPlayFinal ? 0.98 : 0.95);
+    this.scene.environmentIntensity = isPlayFinal ? 0.70 : pShade === 'material' ? 0.18 : 0;
+    this.post.setCinematic(isPlayFinal);
+    this.post.setDof(focus, isPlayFinal ? s.aperture : 0);
+    this.post.setMotion(isPlayFinal ? s.motionBlur : 0);
+    const prevBgP = this.scene.background;
+    const prevFogP = this.scene.fog;
+    if (pShade === 'wire' || pShade === 'solid') {
+      this.scene.overrideMaterial = pShade === 'wire' ? this.shadeWireMat : this.shadeSolidMat;
+      this.scene.background = pShade === 'wire' ? this.shadeWireBg : this.shadeSolidBg;
+      this.scene.fog = null;
+    }
     this.post.render(dt);
+    this.scene.overrideMaterial = null;
+    this.scene.background = prevBgP;
+    this.scene.fog = prevFogP;
   };
 
   dispose() {

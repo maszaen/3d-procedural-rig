@@ -21,6 +21,7 @@ import {
 } from '../rigmoFormat';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
+import { listMotionScenes } from '../filmOverlay';
 import { FPS, lineFrames, ragdollFrames } from '../scene';
 import {
   IconCamera,
@@ -113,6 +114,13 @@ type ContextMenuState =
       channel: CamChannel;
       frame: number;
     }
+  | {
+      x: number;
+      y: number;
+      kind: 'motion2d';
+      clipId: string;
+      frame: number;
+    }
   | null;
 
 export function CameraTimeline({
@@ -136,6 +144,8 @@ export function CameraTimeline({
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState>(null);
   /** drag region slow-mo (pratinjau lokal; retime baru dijalankan saat dilepas) */
   const [warpDrag, setWarpDrag] = useState<{ id: string; edge: 'f0' | 'f1' | 'move'; x0: number; f0: number; f1: number; base0: number; base1: number } | null>(null);
+  const [motionDrag, setMotionDrag] = useState<{ id: string; edge: 'f0' | 'f1' | 'move'; x0: number; base0: number; base1: number } | null>(null);
+  const [openMotionPicker, setOpenMotionPicker] = useState<{ action: 'append' | 'insert'; x: number; y: number } | null>(null);
   const [openTlMenu, setOpenTlMenu] = useState<'editor' | 'view' | 'key' | null>(null);
   /** popover easing Lokasi/Rotasi */
   const [easeMenu, setEaseMenu] = useState<{ x: number; y: number; cameraId: string; keyId: string; group: EaseGroup } | null>(null);
@@ -161,15 +171,16 @@ export function CameraTimeline({
   };
 
   useEffect(() => {
-    if (!ctxMenu && !openTlMenu && !easeMenu) return;
+    if (!ctxMenu && !openTlMenu && !easeMenu && !openMotionPicker) return;
     const close = () => {
       setCtxMenu(null);
       setOpenTlMenu(null);
       setEaseMenu(null);
+      setOpenMotionPicker(null);
     };
     window.addEventListener('pointerdown', close);
     return () => window.removeEventListener('pointerdown', close);
-  }, [ctxMenu, openTlMenu, easeMenu]);
+  }, [ctxMenu, openTlMenu, easeMenu, openMotionPicker]);
 
   const proj = session.project;
   const duration = proj.duration;
@@ -972,6 +983,134 @@ export function CameraTimeline({
             </div>
           </div>
 
+          {/* 2D / 2.5D Motion Track (Full 2D = skip render 3D biar ringan; bisa di-insert ripple-shift atau di-append di akhir timeline) */}
+          <div className="flex h-[28px] border-t border-[#161616] bg-[#242428]">
+            <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2931] px-2.5 text-[11px] font-medium text-[#E4E0F5]">
+              <span title="Segmen 2D / 2.5D Motion Graphics — mode 2D FULL otomatis mematikan render 3D agar ringan!">
+                2D / 2.5D Motion
+              </span>
+              <span className="flex items-center gap-1">
+                <button
+                  type="button"
+                  title="Sisipkan klip 2D/2.5D di Playhead & geser (shift) shot 3D sesudahnya otomatis"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setOpenMotionPicker({ action: 'insert', x: r.left, y: r.bottom + 4 });
+                  }}
+                  className="h-[18px] cursor-pointer rounded-[3px] bg-[#4A3B78] px-1.5 text-[9.5px] font-semibold text-white hover:bg-[#5F4B9B]"
+                >
+                  + Shift
+                </button>
+                <button
+                  type="button"
+                  title="Append klip 2D/2.5D baru di ujung akhir timeline"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setOpenMotionPicker({ action: 'append', x: r.left, y: r.bottom + 4 });
+                  }}
+                  className="h-[18px] cursor-pointer rounded-[3px] bg-[#2C5E6B] px-1.5 text-[9.5px] font-semibold text-white hover:bg-[#38798A]"
+                >
+                  + Append
+                </button>
+              </span>
+            </div>
+            <div
+              title="Double-click: sisipkan klip 2D/2.5D di titik ini (dengan timeline shift)"
+              className="relative flex-1 bg-[#1B1A20]"
+              onDoubleClick={(e) => {
+                session.seek(clientXToFrame(e.clientX, true));
+                session.insertMotionClipAtPlayhead(undefined, true);
+              }}
+            >
+              {session.motionClips.map((mc) => {
+                const span = Math.max(1, mc.f1 - mc.f0);
+                const sel = session.selectedItem?.kind === 'motion2d' && session.selectedItem.clipId === mc.id;
+                const isFull = mc.mode === 'full2d';
+                const accent = mc.color ?? (isFull ? '#8B5CF6' : '#06B6D4');
+                const startMcDrag = (edge: 'f0' | 'f1' | 'move') => (e: React.PointerEvent) => {
+                  e.stopPropagation();
+                  if (e.button !== 0) return;
+                  session.selectTimelineItem({ kind: 'motion2d', clipId: mc.id });
+                  session.pushUndoSnapshot();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setMotionDrag({ id: mc.id, edge, x0: e.clientX, base0: mc.f0, base1: mc.f1 });
+                };
+                return (
+                  <div
+                    key={mc.id}
+                    title={`${mc.label}\nMode: ${isFull ? 'FULL 2D/2.5D (Render 3D OFF / Ringan)' : 'OVERLAY di atas 3D'}\n${mc.f0}f–${mc.f1}f (${(span / FPS).toFixed(1)}s)\nDrag badan = geser · Drag tepi = ubah durasi · Klik kanan = opsi mode/hapus`}
+                    style={{
+                      left: pct(mc.f0),
+                      width: `${(span / duration) * 100}%`,
+                      minWidth: 26,
+                      backgroundColor: isFull ? 'rgba(109, 68, 198, 0.42)' : 'rgba(14, 148, 178, 0.28)',
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      session.selectTimelineItem({ kind: 'motion2d', clipId: mc.id });
+                      setCtxMenu({ x: e.clientX, y: e.clientY, kind: 'motion2d', clipId: mc.id, frame: mc.f0 });
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      session.selectTimelineItem({ kind: 'motion2d', clipId: mc.id });
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      session.seek(mc.f0);
+                    }}
+                    onPointerDown={startMcDrag('move')}
+                    onPointerMove={(e) => {
+                      if (!motionDrag || motionDrag.id !== mc.id || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                      const df = clientXToFrame(e.clientX, snapFor(e)) - clientXToFrame(motionDrag.x0, false);
+                      if (motionDrag.edge === 'move') {
+                        const nf0 = Math.max(0, motionDrag.base0 + df);
+                        session.updateMotionClip(mc.id, { f0: nf0, f1: nf0 + (motionDrag.base1 - motionDrag.base0) });
+                      } else if (motionDrag.edge === 'f0') {
+                        session.updateMotionClip(mc.id, { f0: Math.min(motionDrag.base1 - 6, Math.max(0, motionDrag.base0 + df)) });
+                      } else {
+                        session.updateMotionClip(mc.id, { f1: Math.max(motionDrag.base0 + 6, motionDrag.base1 + df) });
+                      }
+                    }}
+                    onPointerUp={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+                      setMotionDrag(null);
+                    }}
+                    className={`absolute inset-y-[2px] flex cursor-grab items-center gap-1.5 overflow-hidden rounded-[2px] border pl-2 pr-1 text-[10px] text-white ${
+                      sel ? 'border-[#FFAF29]' : isFull ? 'border-[#9F7AEA]/80' : 'border-[#22D3EE]/70'
+                    }`}
+                  >
+                    <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px]" style={{ background: accent }} />
+                    <span
+                      className={`shrink-0 rounded-[2px] px-1 py-[0.5px] font-mono text-[8.5px] font-bold ${
+                        isFull ? 'bg-[#8B5CF6] text-white' : 'bg-[#0891B2] text-white'
+                      }`}
+                    >
+                      {isFull ? '2D·3D OFF' : '3D·OVL'}
+                    </span>
+                    <span className="truncate font-medium">{mc.label}</span>
+                    <span className="ml-auto shrink-0 font-mono text-[9px] text-white/75">{(span / FPS).toFixed(1)}s</span>
+                    <div
+                      title="Drag: ubah awal klip 2D"
+                      onPointerDown={startMcDrag('f0')}
+                      className="absolute inset-y-0 left-0 z-10 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30"
+                    />
+                    <div
+                      title="Drag: ubah akhir klip 2D"
+                      onPointerDown={startMcDrag('f1')}
+                      className="absolute inset-y-0 right-0 z-10 w-2 cursor-ew-resize bg-white/0 hover:bg-white/30"
+                    />
+                  </div>
+                );
+              })}
+              <div data-ph="1" style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />
+            </div>
+          </div>
+
           {/* Slow-Mo / Speed Ramp Track (milik user; edit = retime aksi, dialog, efek, audio & — opsional — kamera) */}
           <div className="flex h-[25px] border-t border-[#161616] bg-[#252525]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
@@ -1608,6 +1747,46 @@ export function CameraTimeline({
           );
         })()}
 
+      {/* Popover Pemilih Template Motion 2D / 2.5D (+ Shift di Playhead atau + Append di Akhir) */}
+      {openMotionPicker && (
+        <div
+          style={{
+            left: `${Math.min(window.innerWidth - 260, openMotionPicker.x)}px`,
+            top: `${Math.min(window.innerHeight - 240, openMotionPicker.y)}px`,
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="fixed z-50 w-[252px] overflow-hidden rounded-[4px] border border-[#121212] bg-[#25242C] py-1 text-[11px] text-[#E6E6E6] shadow-2xl"
+        >
+          <div className="border-b border-[#363442] px-3 py-1.5 text-[10.5px] font-semibold text-[#C4B5FD]">
+            {openMotionPicker.action === 'append'
+              ? 'Append 2D/2.5D di Akhir Timeline'
+              : `Insert & Shift 2D/2.5D @ ${session.frame}f`}
+          </div>
+          {listMotionScenes().length === 0 ? (
+            <div className="px-3 py-2 text-[10.5px] text-[#9E9E9E]">Belum ada template 2D terdaftar untuk paket ini.</div>
+          ) : (
+            listMotionScenes().map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  if (openMotionPicker.action === 'append') session.appendMotionClip(sc.id);
+                  else session.insertMotionClipAtPlayhead(sc.id, true);
+                  setOpenMotionPicker(null);
+                }}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-[#4772B3] hover:text-white"
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: sc.color }} />
+                  <span className="truncate">{sc.label}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[9.5px] text-white/70">{sc.defaultSec}s</span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+
       {/* ═══════════════════════ 3. RIGHT-CLICK CONTEXT MENU (BLENDER POPUP STYLE) ═══════════════════════ */}
       {ctxMenu && (
         <div
@@ -1762,6 +1941,60 @@ export function CameraTimeline({
               </button>
             </>
           )}
+
+          {ctxMenu.kind === 'motion2d' && (() => {
+            const mc = session.motionClips.find((x) => x.id === ctxMenu.clipId);
+            if (!mc) return null;
+            const isFull = mc.mode === 'full2d';
+            return (
+              <>
+                <div className="border-b border-[#363636] px-3 py-1 text-[10.5px] font-medium text-[#C4B5FD]">
+                  2D Motion · {mc.label}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.updateMotionClip(mc.id, { mode: isFull ? 'overlay3d' : 'full2d' }, true);
+                    setCtxMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                >
+                  {isFull ? 'Ubah ke Overlay di atas 3D' : 'Ubah ke Full 2D (Matikan Render 3D)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.appendMotionClip(mc.sceneId, (mc.f1 - mc.f0) / FPS);
+                    setCtxMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                >
+                  Duplikat & Append ke Akhir Timeline
+                </button>
+                <div className="my-1 h-[1px] bg-[#363636]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.deleteMotionClip(mc.id, true);
+                    setCtxMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left text-[#F09898] hover:bg-[#4772B3] hover:text-white"
+                >
+                  Hapus & Rapatkan Timeline (Ripple)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    session.deleteMotionClip(mc.id, false);
+                    setCtxMenu(null);
+                  }}
+                  className="block w-full cursor-pointer px-3 py-1 text-left text-[#F09898] hover:bg-[#4772B3] hover:text-white"
+                >
+                  Hapus Klip Saja
+                </button>
+              </>
+            );
+          })()}
 
           {ctxMenu.kind === 'track' && (
             <>

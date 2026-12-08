@@ -9,8 +9,8 @@
  *      persis di titik mata kamera saat keluar via rotasi mouse) — TIDAK PERNAH terlempar jauh ke lokasi lain!
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
-import { runFilmAnimators } from '../sim/filmAnimators';
-import { overlayFor } from './filmOverlay';
+import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
+import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
 import { ASPECTS, FIXED_DT, type Engine } from '../sim/engine';
@@ -2370,8 +2370,10 @@ export class RigmoStage {
     this.syncStageActors(mapReloaded);
 
     const targetIntFrame = Math.floor(this.session.exactFrame);
+    const actorVis = actorVisibility.get(this.session.project.id);
+    const filmSecNow = this.session.exactFrame / FPS;
     for (const s of this.slots.values()) {
-      s.view.group.visible = true;
+      s.view.group.visible = actorVis ? actorVis(s.id, filmSecNow) : true;
       s.view.setTheme(this.engine.settings.theme);
     }
     for (const h of this.horseSlots.values()) {
@@ -2396,11 +2398,15 @@ export class RigmoStage {
     }
     this.backgroundFill(targetIntFrame, !!(job && job.active));
     this.updateBulletMesh(this.session.exactFrame);
-    // animasi objek peta (alat berat dsb.) + layer 2D motion konten — keduanya menurut WAKTU FILM
-    const filmSec = this.session.exactFrame / (this.session.project.fps || 24);
-    runFilmAnimators(filmSec);
-    const ovDraw = overlayFor(this.session.project.id);
-    this.engine.filmOverlay = ovDraw && (this.session.viewMode === 'viewfinder' || (job && job.active)) ? { draw: ovDraw, t: filmSec } : null;
+    // animasi objek peta (alat berat dsb.) memakai waktu 3D efektif (otomatis dijeda selama klip `full2d` aktif!)
+    const fps = this.session.project.fps || 24;
+    const threeDSec = threeDFrameAt(this.session.project.cinematography.motionClips, this.session.exactFrame) / fps;
+    runFilmAnimators(threeDSec);
+    const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame);
+    this.engine.filmOverlay =
+      resolvedOv && (this.session.viewMode === 'viewfinder' || (job && job.active))
+        ? { draw: resolvedOv.draw, t: resolvedOv.threeDSec }
+        : null;
 
     let maxHorseSpd = 0;
     if (this.replayFrame >= 0) {

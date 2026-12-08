@@ -229,7 +229,9 @@ export function App() {
       setWorkspace('jointlab');
     }
     const stage = new RigmoStage(engine, session);
-    stage.viewportShading = savedUi.shadingSphere ?? 'material';
+    const initShade = savedUi.shadingSphere ?? 'material';
+    stage.viewportShading = initShade;
+    engine.viewportShading = initShade;
     stage.previewPostFxInFree = stage.viewportShading === 'rendered';
 
     window.rigmo = {
@@ -1406,8 +1408,8 @@ export function App() {
                     [
                       ['wire', 'Wireframe — garis kerangka, bisa melihat tembus tembok (untuk posisi kamera/aktor di balik bangunan)', IconShadingWire],
                       ['solid', 'Solid — abu-abu polos tanpa tekstur, untuk blocking (sedikit lebih ringan dari Material)', IconShadingSolid],
-                      ['material', 'Material Preview — tekstur & warna, tanpa efek kamera', IconShadingMaterial],
-                      ['rendered', 'Rendered — tampilan final: DOF, exposure & motion blur kamera (paling berat, ±2× lebih lambat)', IconShadingRendered],
+                      ['material', 'Material Preview — tekstur & warna kerja cepat tanpa post-FX berat', IconShadingMaterial],
+                      ['rendered', 'Rendered (Final Look) — Contact AO, Sunlight Bloom, IBL Reflections, Filmic Color Grading, DOF & Motion Blur', IconShadingRendered],
                     ] as const
                   ).map(([id, title, Icon]) => (
                     <button
@@ -1416,6 +1418,7 @@ export function App() {
                       title={title}
                       onClick={() => {
                         stage.viewportShading = id;
+                        stage.engine.viewportShading = id;
                         stage.previewPostFxInFree = id === 'rendered';
                         setPostFxFree(id === 'rendered');
                         setShadingSphere(id);

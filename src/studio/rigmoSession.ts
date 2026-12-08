@@ -27,12 +27,15 @@ import {
   type CompositionGuide,
   type CurveSpec,
   type CustomCurvePreset,
+  type MotionClip2D,
+  type MotionClipMode,
   type RigmoCamera,
   type RigmoCinematography,
   type RigmoFile,
   type RigmoProject,
   type TimeWarp,
 } from './rigmoFormat';
+import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type V3 } from './scene';
 
@@ -70,6 +73,7 @@ export type SelectedTimelineItem =
   | { kind: 'camKey'; cameraId: string; channel: CamChannel; keyId: string }
   | { kind: 'cut'; cutId: string }
   | { kind: 'warp'; warpId: string }
+  | { kind: 'motion2d'; clipId: string }
   | null;
 
 export class RigmoSession {
@@ -1457,6 +1461,147 @@ export class RigmoSession {
     this.commit(true, true);
   }
 
+  /* ═══════════════════════ 5b. KLIP MOTION 2D / 2.5D TIMELINE (APPEND, INSERT SHIFT, TRIM, TOGGLE 3D OFF) ═══════════════════════ */
+
+  get motionClips(): MotionClip2D[] {
+    return this.project.cinematography.motionClips ?? [];
+  }
+
+  private shiftTimelineAfter(fromFrame: number, deltaFrames: number, skipClipId?: string) {
+    if (deltaFrames === 0) return;
+    const p = this.project;
+    const shiftF = (f: number) => (f >= fromFrame && f > 0 ? Math.max(fromFrame, f + deltaFrames) : f);
+    for (const c of p.cinematography.cuts) {
+      if (c.frame >= fromFrame && c.frame > 0) c.frame = Math.max(0, c.frame + deltaFrames);
+      if (c.end !== undefined && c.end > fromFrame) c.end = Math.max(c.frame + 1, c.end + deltaFrames);
+    }
+    for (const cam of p.cinematography.cameras) {
+      for (const list of [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys] as Array<Array<{ frame: number }>>) {
+        for (const k of list) k.frame = shiftF(k.frame);
+        list.sort((a, b) => a.frame - b.frame);
+      }
+    }
+    for (const k of p.aiStage.keys) k.frame = shiftF(k.frame);
+    for (const mc of p.cinematography.motionClips ?? []) {
+      if (mc.id === skipClipId) continue;
+      if (mc.f0 >= fromFrame) {
+        mc.f0 = Math.max(0, mc.f0 + deltaFrames);
+        mc.f1 = Math.max(mc.f0 + 1, mc.f1 + deltaFrames);
+      } else if (mc.f1 > fromFrame) {
+        mc.f1 = Math.max(mc.f0 + 1, mc.f1 + deltaFrames);
+      }
+    }
+    const wasFullWork = p.workArea[1] >= p.duration - 1;
+    p.duration = Math.max(FPS, p.duration + deltaFrames);
+    p.workArea = [
+      Math.min(p.workArea[0], p.duration - 1),
+      wasFullWork ? p.duration : Math.max(1, Math.min(p.duration, p.workArea[1] + (p.workArea[1] > fromFrame ? deltaFrames : 0))),
+    ];
+  }
+
+  /** Append klip motion 2D / 2.5D tepat di ujung akhir timeline (memperpanjang durasi project secara otomatis). */
+  appendMotionClip(sceneId?: string, durSec?: number): MotionClip2D | null {
+    const scenes = listMotionScenes();
+    const spec = (sceneId ? getMotionScene(sceneId) : scenes[0]) ?? scenes[0];
+    if (!spec) return null;
+    this.pushUndoSnapshot();
+    const p = this.project;
+    const f0 = p.duration;
+    const df = Math.max(FPS, Math.round((durSec ?? spec.defaultSec) * FPS));
+    const clip: MotionClip2D = {
+      id: rigmoId('mc'),
+      sceneId: spec.id,
+      label: spec.label,
+      mode: 'full2d',
+      f0,
+      f1: f0 + df,
+      color: spec.color,
+    };
+    p.cinematography.motionClips = [...this.motionClips, clip].sort((a, b) => a.f0 - b.f0);
+    const wasFullWork = p.workArea[1] >= p.duration - 1;
+    p.duration = f0 + df;
+    if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
+    this.selectedItem = { kind: 'motion2d', clipId: clip.id };
+    this.seek(f0);
+    this.commit(true, true);
+    return clip;
+  }
+
+  /**
+   * Sisipkan klip motion 2D / 2.5D di Playhead.
+   * Bila `rippleShift` true dan mode `full2d`, seluruh shot & key sesudah playhead digeser maju sehingga adegan 3D tetap sinkron!
+   */
+  insertMotionClipAtPlayhead(sceneId?: string, rippleShift = true, modeOverride?: MotionClipMode, durSec?: number): MotionClip2D | null {
+    const scenes = listMotionScenes();
+    const spec = (sceneId ? getMotionScene(sceneId) : scenes[0]) ?? scenes[0];
+    if (!spec) return null;
+    this.pushUndoSnapshot();
+    const p = this.project;
+    const f0 = this.frame;
+    const df = Math.max(12, Math.round((durSec ?? spec.defaultSec) * FPS));
+    const mode = modeOverride ?? spec.defaultMode;
+    if (rippleShift && mode === 'full2d') {
+      this.shiftTimelineAfter(f0, df);
+    } else if (f0 + df > p.duration) {
+      const wasFullWork = p.workArea[1] >= p.duration - 1;
+      p.duration = f0 + df;
+      if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
+    }
+    const clip: MotionClip2D = {
+      id: rigmoId('mc'),
+      sceneId: spec.id,
+      label: spec.label,
+      mode,
+      f0,
+      f1: f0 + df,
+      color: spec.color,
+    };
+    p.cinematography.motionClips = [...this.motionClips, clip].sort((a, b) => a.f0 - b.f0);
+    this.selectedItem = { kind: 'motion2d', clipId: clip.id };
+    this.commit(true, true);
+    return clip;
+  }
+
+  updateMotionClip(clipId: string, patch: Partial<Omit<MotionClip2D, 'id'>>, recordUndo = false) {
+    const p = this.project;
+    const list = this.motionClips;
+    const c = list.find((x) => x.id === clipId);
+    if (!c) return;
+    if (recordUndo) this.pushUndoSnapshot();
+    Object.assign(c, patch);
+    c.f0 = Math.max(0, Math.round(c.f0));
+    c.f1 = Math.max(c.f0 + 6, Math.round(c.f1));
+    if (patch.sceneId) {
+      const sp = getMotionScene(patch.sceneId);
+      if (sp && !patch.label) c.label = sp.label;
+      if (sp && !patch.color) c.color = sp.color;
+    }
+    if (c.f1 > p.duration) {
+      const wasFullWork = p.workArea[1] >= p.duration - 1;
+      p.duration = c.f1;
+      if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
+    }
+    list.sort((a, b) => a.f0 - b.f0);
+    this.commit(false);
+  }
+
+  deleteMotionClip(clipId: string, rippleClose = false) {
+    const p = this.project;
+    const c = this.motionClips.find((x) => x.id === clipId);
+    if (!c) return;
+    this.pushUndoSnapshot();
+    const span = c.f1 - c.f0;
+    const f0 = c.f0;
+    p.cinematography.motionClips = this.motionClips.filter((x) => x.id !== clipId);
+    if (rippleClose && c.mode === 'full2d' && span > 0) {
+      this.shiftTimelineAfter(f0, -span);
+    }
+    if (this.selectedItem?.kind === 'motion2d' && this.selectedItem.clipId === clipId) {
+      this.selectedItem = null;
+    }
+    this.commit(true, true);
+  }
+
   /** Preset kilat: sisipkan amplop mulai-puncak-berhenti Camera Shake tepat di Playhead! */
   insertShakePresetAtPlayhead(cameraId: string, kind: 'impact' | 'handheld' | 'tremor' | 'stop') {
     const cam = this.cameras.find((c) => c.id === cameraId);
@@ -1656,6 +1801,7 @@ export class RigmoSession {
     if (!this.selectedItem) return;
     if (this.selectedItem.kind === 'cut') this.deleteCut(this.selectedItem.cutId);
     else if (this.selectedItem.kind === 'warp') this.deleteTimeWarp(this.selectedItem.warpId);
+    else if (this.selectedItem.kind === 'motion2d') this.deleteMotionClip(this.selectedItem.clipId, true);
     else this.deleteChannelKey(this.selectedItem.cameraId, this.selectedItem.channel, this.selectedItem.keyId);
   }
 

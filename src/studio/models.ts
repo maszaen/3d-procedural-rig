@@ -312,6 +312,52 @@ export class Wardrobe {
         belt('#242228',BRASS);
         break;
       }
+      case 'mine_eng':
+      case 'mine_geo':
+      case 'mine_crew': {
+        // Helm Keselamatan Tambang (Safety Hard Hat): kubah pelindung, rusuk penguat atas, visor depan, headlamp & earmuff PPE
+        const helmCol = id === 'mine_crew' ? '#f4b41a' : '#f2f5f8';
+        const g = new THREE.Group(); h.add(g); g.position.set(0, 0.105, 0.004); g.rotation.x = -0.04;
+        // Kubah utama helm + rusuk tengah (central crown rib) + bibir pelindung keliling + visor depan
+        const dome = b.mesh(g, new THREE.SphereGeometry(0.184, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), helmCol, 0, 0.005, -0.004);
+        dome.scale.set(0.95, 0.90, 1.04);
+        b.oval(g, helmCol, 0, 0.145, -0.005, 0.036, 0.035, 0.165); // rusuk penguat puncak
+        b.tube(g, helmCol, 0, 0.008, -0.004, 0.186, 0.194, 0.024, 1.05); // bibir bawah helm
+        b.oval(g, helmCol, 0, 0.002, 0.165, 0.125, 0.012, 0.072); // visor depan
+        // Pita strap & modul lampu kepala (headlamp)
+        b.tube(g, '#2e333b', 0, 0.026, -0.004, 0.188, 0.189, 0.020, 1.05);
+        b.box(g, '#2b3038', 0, 0.056, 0.184, 0.056, 0.038, 0.028);
+        b.oval(g, '#dceeff', 0, 0.056, 0.198, 0.020, 0.014, 0.008);
+        // Kacamata safety pelindung mata (safety visor bening gelap)
+        for (const s of [-1, 1]) {
+          b.oval(h, '#37424f', s * 0.052, 0.008, 0.164, 0.044, 0.024, 0.012);
+        }
+        b.box(h, '#282d34', 0, 0.012, 0.169, 0.026, 0.007, 0.008);
+        // Pelindung telinga (earmuffs PPE) khusus spesialis blasting
+        if (id === 'mine_crew') {
+          for (const s of [-1, 1]) {
+            b.oval(g, '#d9381e', s * 0.182, -0.075, -0.005, 0.028, 0.058, 0.045);
+            b.oval(g, '#262a30', s * 0.168, -0.075, -0.005, 0.018, 0.062, 0.048);
+            b.box(g, '#2e333b', s * 0.178, -0.022, -0.005, 0.010, 0.055, 0.016);
+          }
+        }
+        // Rompi High-Visibility Keselamatan Tambang + Pita Reflektif Perak (H-pattern depan & belakang)
+        vest(look.trim);
+        const refl = '#e2e8f0';
+        b.tube(j, refl, 0, -0.035, -0.010, 0.149, 0.153, 0.032, 0.81);
+        b.tube(j, refl, 0, -0.105, -0.010, 0.152, 0.155, 0.028, 0.81);
+        for (const s of [-1, 1]) {
+          const stripF = b.box(j, refl, s * 0.062, 0.045, front + 0.008, 0.024, 0.25, 0.006);
+          stripF.rotation.z = s * 0.04;
+          const stripB = b.box(j, refl, s * 0.062, 0.045, -front + 0.004, 0.024, 0.25, 0.006);
+          stripB.rotation.z = -s * 0.04;
+        }
+        // Radio HT di bahu kiri + sabuk kerja & sepatu bot safety ujung baja
+        b.box(j, '#22262e', 0.088, 0.135, front + 0.014, 0.032, 0.056, 0.022);
+        b.tube(j, '#1c2026', 0.094, 0.182, front + 0.014, 0.004, 0.005, 0.052);
+        belt('#262a30', '#9aa4b2');
+        break;
+      }
     }
     mergeStatic(b.made);
   }
