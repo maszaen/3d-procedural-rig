@@ -191,6 +191,8 @@ const _w = new THREE.Vector3();
 export class WheeledVehicle implements VehicleBase {
   phys: WheeledPhysics;
   bedTilt = 0; // rad
+  /** Perintah kemudi analog (autopilot film) — bila ada, menggantikan gas/rem/setir dari tombol. */
+  driveCmd: { throttle: number; brake: number; steer: number } | null = null;
   constructor(
     public id: string,
     public kind: 'truck' | 'pickup',
@@ -245,7 +247,12 @@ export class WheeledVehicle implements VehicleBase {
       steer: (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0),
       handbrake: k.has('Space'),
     };
-    const park = !keys; // tanpa pengemudi aktif → parkir (rem penuh semua roda)
+    if (this.driveCmd) {
+      input.throttle = this.driveCmd.throttle;
+      input.brake = this.driveCmd.brake;
+      input.steer = this.driveCmd.steer;
+    }
+    const park = !keys && !this.driveCmd; // tanpa pengemudi aktif → parkir (rem penuh semua roda)
     // bak truk (hidrolik hoist)
     if (this.kind === 'truck') {
       const max = 52 * D2R;

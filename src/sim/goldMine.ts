@@ -127,15 +127,16 @@ export const GM02_T = {
   pass2Dur: 8.0,
   totalPasses: 2,
   truckDepart: 113.4,
-  shot5End: 120.0,
+  shot5End: 125.0,
 
   // SHOT 6 (120.0 .. 138.0 s) — [TIME SHIFT] HT 09 mundur di ROM Pad & curah penuh 52° ke sunken Crusher -> Seismograf di bibir pit -> Closing
-  shot6Start: 120.0,
-  crusherStop: 122.4,
-  crusherDump0: 122.5,
-  crusherDumpPeak: 128.4,
-  seismoPan: 128.6,
-  shot6End: 138.0,
+  shot6Start: 125.0,
+  // HT 09 muncul di pucuk tanjakan ROM pad → belok kanan → belok kiri (putar) → mundur ke lubang crusher (seperti parkir)
+  crusherStop: 138.4,
+  crusherDump0: 138.5,
+  crusherDumpPeak: 144.4,
+  seismoPan: 144.6,
+  shot6End: 154.0,
 
   // Alias kompatibilitas
   s01End: 22.0,
@@ -151,6 +152,30 @@ export const GM02_T = {
   excMoveIn1: 97.2,
   loadStart: 97.2,
   passNextDur: 8.0,
+};
+
+/**
+ * Jendela waktu SIM yang dipangkas dari film: [a, b) → film langsung melompat dari a ke b.
+ *   1) ekor shot 1 (cut ke shot 2)  2) jeda hening antara evakuasi & hitung mundur (shot 3–4 satu kamera kontinu).
+ * Seluruh angka GM02_T / GM02_CHG / bake tetap dalam detik SIM; film memakai pemetaan ini.
+ */
+export const GM02_SKIPS: ReadonlyArray<readonly [number, number]> = [
+  [13.5, 22.0],
+  [65.6, 68.6],
+];
+export const GM02_CUT1 = GM02_SKIPS[0][0];
+export const gm02FilmToSim = (t: number) => {
+  let s = t;
+  for (const [a, b] of GM02_SKIPS) if (s >= a) s += b - a;
+  return s;
+};
+export const gm02SimToFilm = (s: number) => {
+  let off = 0;
+  for (const [a, b] of GM02_SKIPS) {
+    if (s >= b) off += b - a;
+    else if (s > a) return a - off;
+  }
+  return s - off;
 };
 
 export const GM_T = {
@@ -527,7 +552,7 @@ export const GM02_CHG = {
   tieNet0: 56.6, // tampak atas: jaringan tunda dirangkai
   tieNet1: 62.6,
   wide0: 63.6, // gambaran besar pola terisi
-  countdown0: 68.4, // hitung mundur shot 4
+  countdown0: 68.7, // hitung mundur shot 4
 };
 
 export const GM02_BENCH = {
@@ -587,7 +612,6 @@ export const GM_COLLIDERS: Col[] = [
   boxC(206, -17.5, 16, 13, -1, 6.1),
   boxC(191.5, -24.2, 14.5, 1.4, -1, 7.6),
   boxC(220.5, -24.2, 14.5, 1.4, -1, 7.6),
-  boxC(206, -24.5, 12.4, 0.88, -1, 6.65),
   ...[-14, 14].flatMap((sx) => [-10, 10].map((sz) => boxC(206 + sx, 76 + sz, 0.8, 0.8, -1, 18))),
   boxC(206, 76, 26, 18, -1, 1.2),
   ...[0, 1].flatMap((r) =>
@@ -1157,8 +1181,8 @@ function buildCrusher(M: Mats, g: THREE.Group) {
   const mantleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 14), M.steel);
   mantleCap.position.set(206, 3.15, -20.2);
   g.add(mantleCap);
-  box(M.yellowDark, 7.6, 0.55, 0.85, 206, 4.15, -20.2, g); // lengan spider
-  cyl(M.orange, 0.72, 0.55, 206, 4.55, -20.2, g, 16, 0.45); // tutup spider
+  box(M.steelDark, 7.6, 0.42, 0.62, 206, 4.15, -20.2, g); // lengan spider (baja)
+  cyl(M.steel, 0.62, 0.5, 206, 4.5, -20.2, g, 16, 0.45); // tutup spider (baja)
   // Lampu sorot bawah atap crusher (menerangi bagian dalam hopper)
   const lamp = new THREE.PointLight(0xfff0d8, 320, 24, 1.6);
   lamp.position.set(206, 13.2, -20.2);
@@ -1166,13 +1190,18 @@ function buildCrusher(M: Mats, g: THREE.Group) {
   g.add(lamp);
 
   // Balok Tire-Stop Bumper Pengganjal Ban Belakang Haul Truck di ROM Pad (z = -24.5, y = 6.41 m)
-  box(M.orange, 12.4, 0.82, 0.88, 206, 6.41, -24.5, g);
   for (const sx of [-7.4, 7.4]) {
     box(M.steel, 0.58, 9.0, 0.58, 206 + sx, 10.5, -20.2, g);
     box(M.yellow, 0.76, 1.5, 0.76, 206 + sx, 6.75, -20.2, g);
   }
   box(M.yellow, 15.8, 0.78, 0.82, 206, 15.0, -20.2, g);
   box(M.roofTin, 16.6, 0.24, 9.6, 206, 15.5, -20.2, g);
+  // Bongkahan OVERSIZE 1,9 m di ROM pad (tidak muat celah crusher → menunggu rock breaker)
+  const ov = new THREE.Mesh(buildFracturedRockGeo(977, 1.9, 1.45, 1.7, 2), makeRockVariantMat(0x6f6a66, 'ovc'));
+  ov.position.set(214.2, 6.95, -29.6);
+  ov.rotation.set(0.2, 0.7, 0.1);
+  ov.castShadow = ov.receiveShadow = true;
+  g.add(ov);
   return { mantle, mantleCap, lamp };
 }
 
@@ -1382,6 +1411,8 @@ interface BakedFleetTimeline {
   exc02: ExcSnap[];
   ht09: WheeledSnap[];
   ht07: WheeledSnap[];
+  ht11: WheeledSnap[];
+  ht14: WheeledSnap[];
   lv12: WheeledSnap[];
   dr01: DrillSnap[];
   mmu04: MmuSnap[];
@@ -1483,6 +1514,67 @@ function driveWheeledWaypoints(
   }
 }
 
+/** Polilin dirapatkan tiap ±1 m (untuk pengemudi pure-pursuit). */
+function densifyPath(pts: ReadonlyArray<[number, number]>): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i];
+    const [bx, bz] = pts[i + 1];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az)));
+    for (let k = 0; k < n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+  }
+  out.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+  return out;
+}
+
+/**
+ * Pengemudi pure-pursuit kecepatan tinggi (kemudi analog): titik bidik makin jauh saat makin cepat, kecepatan dibatasi
+ * kelengkungan jalur di depan & jarak berhenti. Mengisi `veh.driveCmd`; berhenti + rem tangan di ujung jalur.
+ */
+function drivePursuit(veh: WheeledVehicle, path: Array<[number, number]>, vmax: number, st: { i: number }, keys: Set<Code>, aLat = 4): void {
+  keys.clear();
+  const p = veh.position();
+  const spd = veh.speed();
+  let best = st.i;
+  let bd = 1e9;
+  for (let k = st.i; k < Math.min(path.length, st.i + 60); k++) {
+    const d = Math.hypot(path[k][0] - p.x, path[k][1] - p.z);
+    if (d < bd) {
+      bd = d;
+      best = k;
+    }
+  }
+  st.i = best;
+  const remain = path.length - 1 - best;
+  if (remain < 2 && Math.abs(spd) < 1.2) {
+    veh.driveCmd = { throttle: 0, brake: 1, steer: 0 };
+    keys.add('Space');
+    return;
+  }
+  const look = Math.min(path.length - 1, best + Math.round(5 + 0.45 * Math.abs(spd)));
+  const [tx, tz] = path[look];
+  const err = wrapAngle(Math.atan2(tx - p.x, tz - p.z) - veh.heading());
+  // kelengkungan ±25 m di depan → batas kecepatan menikung
+  const iA = Math.min(path.length - 2, best + 3);
+  const iB = Math.min(path.length - 1, best + 28);
+  let vT = vmax;
+  if (iB > iA + 3) {
+    const h0 = Math.atan2(path[iA + 1][0] - path[iA][0], path[iA + 1][1] - path[iA][1]);
+    const h1 = Math.atan2(path[iB][0] - path[iB - 1][0], path[iB][1] - path[iB - 1][1]);
+    const dth = Math.abs(wrapAngle(h1 - h0));
+    if (dth > 0.02) vT = Math.min(vT, Math.sqrt((aLat * (iB - iA)) / dth)); // a_lat ≤ 4 m/s² (truk tambang tinggi → mudah terguling)
+  }
+  vT = Math.min(vT, Math.sqrt(2 * 5.5 * Math.max(0, remain - 1.5)));
+  const steer = clamp(-err * 2.4, -1, 1);
+  const dv = vT - spd;
+  veh.driveCmd = {
+    // gas dibatasi saat pelan agar hidung truk tidak terangkat (roda depan tetap menapak → bisa belok)
+    throttle: dv > 0 ? Math.min(clamp(dv * 0.6, 0, 1), clamp(0.3 + Math.abs(spd) * 0.07, 0.3, 1)) : 0,
+    brake: dv < -1.2 ? clamp(-dv * 0.25, 0, 1) : 0,
+    steer,
+  };
+}
+
 /** Servo sendi hidrolik Excavator menggunakan input joystick ISO Playtest (`KeyI/K/J/L/U/O/N/M`). */
 function servoExcavatorArm(
   exc: ExcavatorVehicle,
@@ -1507,12 +1599,71 @@ function servoExcavatorArm(
 }
 
 const MMU_BOOM_YAW = 1.74;
+/** Truk film: mesin "super" — akselerasi brutal & top speed ±33 m/s agar perjalanan angkut tidak bertele-tele (sengaja lucu). */
+const FILM_TRUCK_SPEC: WheeledSpec = {
+  ...TRUCK_SPEC,
+  engine: { ...TRUCK_SPEC.engine, maxTorque: 36000, maxPower: 20_000_000, redline: 2600 },
+  gears: [2.6, 1.5, 1.0],
+  finalDrive: 9.0,
+  topSpeed: 34,
+  mu: 1.0,
+  brakeTorque: 300000,
+};
+/** Antrean muat di belakang EX 03: titik muat & 2 titik antre segaris (truk mundur lurus ke titik muat). */
+const LOAD_SPOT: [number, number] = [-39.6, -7.4];
+/** Shot 6: HT 11 berangkat dari jalan tambang & berhenti antre di tepi ROM pad saat HT 09 mencurah. */
+const HT11_GO = 137.6;
+const HT11_QUEUE_ROUTE: Array<[number, number]> = [
+  [158.0, -44.0],
+  [184.0, -43.0],
+  [193.5, -44.5],
+];
+/** Antrean di BELAKANG truk yang sedang dimuat (sisi selatan, jauh dari jalur keluar), hidung menghadap area muat. */
+const QUEUE_1: [number, number] = [-42.0, -25.0];
+const QUEUE_1_H = Math.atan2(2.0, 13.0);
+const QUEUE_2: [number, number] = [-30.0, -39.0];
+const QUEUE_2_H = Math.atan2(-12.0, 14.0);
+const LOAD_SPOT_H = 1.22;
+/** HT 11: maju dari antrean, menikung ke depan titik muat sejajar sumbunya, lalu mundur lurus ke titik muat. */
+const HT11_SPOT_PATH: Array<[number, number]> = [
+  QUEUE_1,
+  [-41.6, -19.0],
+  [-39.8, -13.5],
+  [-36.2, -8.2],
+  [LOAD_SPOT[0] + 8 * Math.sin(LOAD_SPOT_H), LOAD_SPOT[1] + 8 * Math.cos(LOAD_SPOT_H)],
+  [LOAD_SPOT[0] + 12.5 * Math.sin(LOAD_SPOT_H), LOAD_SPOT[1] + 12.5 * Math.cos(LOAD_SPOT_H)],
+];
+/** Shot 6: pucuk tanjakan ROM pad → kanan (ke utara) → kiri memutar → lurus ke selatan, lalu mundur ke lubang crusher. */
+const PAD_R = 11.0;
+const PAD_A = Math.PI / 4; // sudut belok kanan
+const PAD_X0 = 206.0 - PAD_R - 2 * PAD_R * Math.sin(PAD_A); // awal belok kanan
+const HT09_PAD_PATH: Array<[number, number]> = (() => {
+  const pts: Array<[number, number]> = [[173.0, -43.3], [PAD_X0, -43.0]];
+  // kanan PAD_A: timur → condong ke +z (pusat di (PAD_X0, -43 + R))
+  for (let k = 1; k <= 5; k++) {
+    const a = (k / 5) * PAD_A;
+    pts.push([PAD_X0 + PAD_R * Math.sin(a), -43.0 + PAD_R * (1 - Math.cos(a))]);
+  }
+  // kiri (90° + PAD_A): berakhir menghadap −z tepat di sumbu lubang x = 206
+  const cx = PAD_X0 + 2 * PAD_R * Math.sin(PAD_A);
+  const cz = -43.0 + PAD_R - 2 * PAD_R * Math.cos(PAD_A);
+  const a0 = Math.PI - PAD_A; // sudut titik awal terhadap pusat kiri
+  for (let k = 1; k <= 12; k++) {
+    const a = a0 - (k / 12) * (Math.PI - PAD_A);
+    pts.push([cx + PAD_R * Math.cos(a), cz + PAD_R * Math.sin(a)]);
+  }
+  pts.push([206.0, cz - 1.5]);
+  return pts;
+})();
+const PAD_STOP_Z = -26.85;
 function bakePlaytestFleet(
   exc03Model: ExcavatorModel,
   exc02Model: ExcavatorModel,
   ht09Model: HaulTruckModel,
   ht07Model: HaulTruckModel,
-  lv12Model: PickupModel
+  lv12Model: PickupModel,
+  ht11Model: HaulTruckModel,
+  ht14Model: HaulTruckModel
 ): BakedFleetTimeline {
   let simTime = 0;
   GM_DIGS.length = 0;
@@ -1562,7 +1713,7 @@ function bakePlaytestFleet(
     'truck',
     'Haul Truck HT-09',
     ht09Model,
-    TRUCK_SPEC,
+    FILM_TRUCK_SPEC,
     20.0,
     -34.0,
     -Math.PI * 0.72,
@@ -1584,6 +1735,8 @@ function bakePlaytestFleet(
     17
   );
   ht07.phys.setPayload(16000);
+  const ht11 = new WheeledVehicle('ht11', 'truck', 'Haul Truck HT-11', ht11Model, FILM_TRUCK_SPEC, 96.0, -72.0, 0, liveGround, 3.2, 17);
+  const ht14 = new WheeledVehicle('ht14', 'truck', 'Haul Truck HT-14', ht14Model, FILM_TRUCK_SPEC, 104.0, -72.0, 0, liveGround, 3.2, 17);
 
   const lv12 = new WheeledVehicle(
     'lv12',
@@ -1605,7 +1758,7 @@ function bakePlaytestFleet(
   const drPhys = new TrackedPhysics(DRILL_TRACK_SPEC, -69.5, 31.0, Math.PI + 0.34, liveGround);
   const mmuPhys = new WheeledPhysics(MMU_SPEC, 134.0, 22.0, -Math.PI / 2, liveGround);
 
-  const allPlaytestVehicles: Vehicle[] = [exc03, exc02, ht09, ht07, lv12];
+  const allPlaytestVehicles: Vehicle[] = [exc03, exc02, ht09, ht07, lv12, ht11, ht14];
   const colliders = GM_COLLIDERS as unknown as StaticCollider[];
 
   const out: BakedFleetTimeline = {
@@ -1613,6 +1766,8 @@ function bakePlaytestFleet(
     exc02: [],
     ht09: [],
     ht07: [],
+    ht11: [],
+    ht14: [],
     lv12: [],
     dr01: [],
     mmu04: [],
@@ -1622,7 +1777,8 @@ function bakePlaytestFleet(
   const kExc03 = new Set<Code>();
   const kExc02 = new Set<Code>();
   const kHt09 = new Set<Code>();
-  const kHt07 = new Set<Code>();
+  const kHt11 = new Set<Code>();
+  const kHt14 = new Set<Code>();
   const kLv12 = new Set<Code>();
 
   const EVAC_BENCH_WAYPOINTS: Array<[number, number]> = [
@@ -1644,6 +1800,9 @@ function bakePlaytestFleet(
     [46.0, -54.0],
     [66.0, -54.0],
     [118.0, -55.0],
+    [142.0, -52.0],
+    [158.0, -44.0],
+    [186.0, -43.0],
   ];
 
   /* ── SHOT 1: path ujung gigi bucket EX 03 (IK otomatis) — muka tebing bench: kaki x ≈ −59.2 (y −15.3) → bibir x ≈ −63.4 (y −7.5) ── */
@@ -1680,6 +1839,18 @@ function bakePlaytestFleet(
   const shot1Tip = new TipPathDriver(tipKeys, { ground: liveGround });
   const SHOT1_GIVEUP = 12.4;
   let loadTip: TipPathDriver | null = null;
+  let loadTip2: TipPathDriver | null = null;
+  const HT09_PATH = densifyPath([LOAD_SPOT, ...HT09_DEPART_WAYPOINTS]);
+  const ht09Pursuit = { i: 0 };
+  const HT11_PATH = densifyPath([[142.0, -52.0], ...HT11_QUEUE_ROUTE]);
+  const ht11Pursuit = { i: 0 };
+  const HT11_SPOT = densifyPath(HT11_SPOT_PATH);
+  const ht11SpotSt = { i: 0, rev: false };
+  const HT14_UP = densifyPath([QUEUE_2, [-37.0, -31.0], QUEUE_1]);
+  const ht14UpSt = { i: 0 };
+  const HT09_PAD = densifyPath(HT09_PAD_PATH);
+  const ht09PadSt = { i: 0, rev: false, parked: false };
+  const LOAD2_T0 = GM02_T.truckDepart + 3.6;
   // mulai LANGSUNG di depan tebing dengan gigi sudah menempel (hook detik 0) — jarak alat dihitung otomatis oleh IK
   {
     const k0 = tipKeys[0];
@@ -1764,17 +1935,26 @@ function bakePlaytestFleet(
       ht09.phys.place(-33.4, -5.2, 1.22, liveGround);
       ht09.phys.setPayload(0);
       ht09.bedTilt = 0;
+      // 2 truk kosong antre segaris di belakang titik muat
+      ht11.phys.place(QUEUE_1[0], QUEUE_1[1], QUEUE_1_H, liveGround);
+      ht11.phys.setPayload(0);
+      ht14.phys.place(QUEUE_2[0], QUEUE_2[1], QUEUE_2_H, liveGround);
+      ht14.phys.setPayload(0);
     }
 
     if (!placedShot6 && simTime >= GM02_T.shot6Start) {
       placedShot6 = true;
       // Time-shift ke ROM Pad (y = +6.0 m): HT 09 mundur menuju tire-stop bumper (z = -24.5) di depan sunken Primary Crusher
-      ht09.phys.place(206.0, -29.8, Math.PI, liveGround);
+      ht09.phys.place(HT09_PAD_PATH[0][0], HT09_PAD_PATH[0][1], Math.PI / 2, liveGround);
+      ht09.phys.body.vel.set(9.0, 0, 0); // sedang melaju menanjak saat muncul di pucuk
       ht09.phys.setPayload(34500);
       ht09.bedTilt = 0;
-      // HT 07 mendaki haul ramp di latar belakang pit untuk panorama penutup yang hidup!
-      ht07.phys.place(14.0, -41.0, 1.18, liveGround);
-      ht07.phys.setPayload(33000);
+      // HT 07 parkir jauh (tidak dipakai di shot 6)
+      ht07.phys.place(96.0, -80.0, 0, liveGround);
+      // HT 11 (sudah dimuat penuh selama time-shift) di jalan tambang, segera menyusul ke ROM pad & antre
+      ht11.phys.place(142.0, -52.0, Math.atan2(16, 8), liveGround);
+      ht11.phys.setPayload(33500);
+      ht11.bedTilt = 0;
     }
 
     /* ── 1) AUTOPILOT PLAYTEST `EX 03` (`ExcavatorVehicle`) ── */
@@ -1843,7 +2023,33 @@ function bakePlaytestFleet(
           loadTip = new TipPathDriver(keys, { autoTravel: false });
         }
         if (simTime < GM02_T.truckDepart) loadTip.update(exc03, simTime);
-        else exc03.armTarget = { swing: 0, boom: 28, stick: -96, bucket: -15 }; // siap untuk truk berikutnya
+        else if (simTime >= LOAD2_T0 && Math.hypot(ht11.position().x - LOAD_SPOT[0], ht11.position().z - LOAD_SPOT[1]) < 1.5) {
+          // HT 11 sudah di titik muat → siklus gali pertama untuk truk kedua dimulai
+          if (!loadTip2) {
+            const ep = exc03.position();
+            const hd = exc03.heading();
+            const fx = Math.sin(hd);
+            const fz = Math.cos(hd);
+            const lat = -1.2; // jalur gali ketiga
+            const d = (dist: number, dy: number): [number, number, number] => {
+              const x = ep.x + fx * dist - fz * lat;
+              const z = ep.z + fz * dist + fx * lat;
+              return [x, liveGround.heightAt(x, z) + dy, z];
+            };
+            const t0 = simTime;
+            GM_DIGS.push({ ax: d(9.6, 0)[0], az: d(9.6, 0)[2], bx: d(6.6, 0)[0], bz: d(6.6, 0)[2], depth: 0.4, hw: 1.05, t0: t0 + 0.55, t1: t0 + 2.1 });
+            loadTip2 = new TipPathDriver(
+              [
+                { at: t0, p: d(9.4, 0.6), teeth: -80 },
+                { at: t0 + 0.8, p: d(8.8, -1.05), teeth: -100 },
+                { at: t0 + 2.1, p: d(6.8, -0.85), teeth: -200 },
+                { at: t0 + 3.0, p: d(7.0, 3.4), teeth: -250 },
+              ],
+              { autoTravel: false }
+            );
+          }
+          loadTip2.update(exc03, simTime);
+        } else exc03.armTarget = { swing: 0, boom: 28, stick: -96, bucket: -15 }; // siap untuk truk berikutnya
       }
     }
 
@@ -1871,39 +2077,80 @@ function bakePlaytestFleet(
       ht09Keys = kHt09;
     } else if (simTime >= GM02_T.truckDepart && simTime < GM02_T.shot6Start) {
       // Berangkat penuh muatan dengan kemudi roda depan & perpindahan gigi otomatis menuju Haul Ramp!
-      driveWheeledWaypoints(ht09, HT09_DEPART_WAYPOINTS, 8.8, kHt09);
+      drivePursuit(ht09, HT09_PATH, 30, ht09Pursuit, kHt09); // mesin super: tancap gas menanjak ramp
       ht09Keys = kHt09;
     } else if (simTime >= GM02_T.shot6Start) {
-      // Di ROM Pad (y = +6.0 m): mundur pelan sampai z = -26.85 (tepat di depan tire-stop bumper z = -24.5), rem, lalu angkat bak 52° penuh!
-      kHt09.clear();
-      if (simTime < GM02_T.crusherStop && ht09.position().z < -26.85) {
-        if (ht09.speed() > -2.4) kHt09.add('KeyS');
+      // ROM Pad (y = +6 m): manuver parkir maju (kanan → kiri) lalu mundur lurus ke bibir lubang crusher, rem, angkat bak 52°
+      if (!ht09PadSt.rev) {
+        drivePursuit(ht09, HT09_PAD, 12, ht09PadSt, kHt09, 2.2);
+        if (ht09PadSt.i >= HT09_PAD.length - 3 && Math.abs(ht09.speed()) < 0.5) ht09PadSt.rev = true;
       } else {
-        kHt09.add('Space');
-        if (simTime >= GM02_T.crusherDump0 && simTime < 129.4) {
-          kHt09.add('KeyB');
-        } else if (simTime >= 129.4) {
-          kHt09.add('KeyN');
+        kHt09.clear();
+        const p = ht09.position();
+        const brakeDist = (ht09.speed() * ht09.speed()) / (2 * 8.0);
+        if (!ht09PadSt.parked && p.z + brakeDist < PAD_STOP_Z && simTime < GM02_T.crusherDump0) {
+          // mundur sambil menjaga sumbu x = 206 (kemudi dibalik saat mundur)
+          const latErr = p.x - 206.0;
+          const hErr = wrapAngle(ht09.heading() - Math.PI);
+          const vRev = Math.min(5.5, 0.6 + Math.sqrt(2 * 1.5 * Math.max(0, PAD_STOP_Z - p.z)));
+          ht09.driveCmd = {
+            throttle: 0,
+            brake: ht09.speed() > -vRev ? 1 : 0,
+            steer: clamp(-(hErr * 2.2 + latErr * 0.35), -1, 1),
+          };
+        } else {
+          ht09PadSt.parked = true;
+          ht09.driveCmd = null;
+          kHt09.add('Space');
+          if (simTime >= GM02_T.crusherDump0 && simTime < GM02_T.crusherDump0 + 6.9) kHt09.add('KeyB');
+          else if (simTime >= GM02_T.crusherDump0 + 6.9) kHt09.add('KeyN');
         }
       }
       ht09Keys = kHt09;
     }
 
-    /* ── 4) AUTOPILOT PLAYTEST `HT 07` (`WheeledVehicle` Kedua) ── */
-    let ht07Keys: Set<Code> | null = null;
-    if (simTime >= GM02_T.shot6Start) {
-      driveWheeledWaypoints(
-        ht07,
-        [
-          [46.0, -54.0],
-          [64.0, -54.0],
-          [118.0, -55.0],
-          [148.0, -48.0],
-        ],
-        8.5,
-        kHt07
-      );
-      ht07Keys = kHt07;
+    if (!(simTime >= GM02_T.truckDepart)) ht09.driveCmd = null;
+    /* ── 4) AUTOPILOT HT 07 (latar shot 1 saja) + ANTREAN HT 11 / HT 14 ── */
+    const ht07Keys: Set<Code> | null = null;
+    const reverseTo = (v: WheeledVehicle, keys: Set<Code>, tx: number, tz: number, vMax = 3.0) => {
+      keys.clear();
+      v.driveCmd = null;
+      const p = v.position();
+      const d = Math.hypot(p.x - tx, p.z - tz);
+      // proyeksi ke arah mundur: masih di depan titik target → terus mundur pelan (maks 3 m/s)
+      const back = -(Math.sin(v.heading()) * (tx - p.x) + Math.cos(v.heading()) * (tz - p.z));
+      if (d > 0.45 && back > 0) {
+        if (v.speed() > -Math.min(vMax, 0.9 + Math.sqrt(2 * 1.4 * d))) keys.add('KeyS');
+      } else keys.add('Space');
+    };
+    let ht11Keys: Set<Code> | null = null;
+    let ht14Keys: Set<Code> | null = null;
+    if (simTime >= GM02_T.shot5Start && simTime < GM02_T.shot6Start) {
+      // HT 11: maju dari antrean → menikung sejajar sumbu titik muat → mundur lurus ke titik muat
+      if (simTime < GM02_T.truckDepart + 0.6) {
+        kHt11.clear();
+        kHt11.add('Space');
+        ht11.driveCmd = null;
+      } else if (!ht11SpotSt.rev) {
+        drivePursuit(ht11, HT11_SPOT, 11, ht11SpotSt, kHt11, 3.5);
+        if (ht11SpotSt.i >= HT11_SPOT.length - 3 && Math.abs(ht11.speed()) < 0.5) ht11SpotSt.rev = true;
+      } else reverseTo(ht11, kHt11, LOAD_SPOT[0], LOAD_SPOT[1], 6.0);
+      ht11Keys = kHt11;
+      // HT 14: maju mengisi posisi antre pertama
+      if (simTime < GM02_T.truckDepart + 2.4) {
+        kHt14.clear();
+        kHt14.add('Space');
+        ht14.driveCmd = null;
+      } else drivePursuit(ht14, HT14_UP, 6, ht14UpSt, kHt14);
+      ht14Keys = kHt14;
+    } else if (simTime >= GM02_T.shot6Start) {
+      if (simTime < HT11_GO) {
+        kHt11.clear();
+        kHt11.add('Space');
+        ht11.driveCmd = null;
+      } else drivePursuit(ht11, HT11_PATH, 22, ht11Pursuit, kHt11);
+      ht14.driveCmd = null;
+      ht11Keys = kHt11;
     }
 
     /* ── 5) AUTOPILOT PLAYTEST `Pickup LV 12` (`WheeledVehicle` 4WD Evakuasi Kru di Bench Lingkaran -7.5 m) ── */
@@ -1918,6 +2165,8 @@ function bakePlaytestFleet(
     exc02.step(SUB_DT, kExc02.size ? kExc02 : null, liveGround, colliders, allPlaytestVehicles);
     ht09.step(SUB_DT, ht09Keys, liveGround, colliders);
     ht07.step(SUB_DT, ht07Keys, liveGround, colliders);
+    ht11.step(SUB_DT, ht11Keys, liveGround, colliders);
+    ht14.step(SUB_DT, ht14Keys, liveGround, colliders);
     lv12.step(SUB_DT, lv12Keys, liveGround, colliders);
     for (const v of allPlaytestVehicles) v.sync();
 
@@ -2054,6 +2303,8 @@ function bakePlaytestFleet(
       const h9 = snapWheeled(ht09);
       out.ht09.push(h9);
       out.ht07.push(snapWheeled(ht07));
+      out.ht11.push(snapWheeled(ht11));
+      out.ht14.push(snapWheeled(ht14));
       out.lv12.push(snapWheeled(lv12));
 
       out.dr01.push({
@@ -2432,30 +2683,6 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   const matDarkRock = makeRockVariantMat(0x686d76, 'dk');
   const rockMats = [matSlateRock, matOchreRock, matDarkRock];
 
-  // Safety Berm di Tepi Luar Haul Ramp
-  const bermMesh = new THREE.InstancedMesh(outcropVariants[0], matOchreRock, 140);
-  bermMesh.castShadow = true;
-  bermMesh.receiveShadow = true;
-  let bn = 0;
-  for (let seg = 0; seg < RAMP_PTS.length - 1; seg++) {
-    const [ax, az] = RAMP_PTS[seg];
-    const [bx, bz] = RAMP_PTS[seg + 1];
-    const rvx = bx - ax;
-    const rvz = bz - az;
-    const rLen = Math.hypot(rvx, rvz);
-    for (let s = 3; s < rLen - 2 && bn < 135; s += 2.8) {
-      const u = s / rLen;
-      const bxP = ax + rvx * u + (rvz / rLen) * (RAMP_HALF + 0.4);
-      const bzP = az + rvz * u - (rvx / rLen) * (RAMP_HALF + 0.4);
-      pv.set(bxP, mineGround(bxP, bzP) + 0.44, bzP);
-      q.setFromAxisAngle(upAxis, s * 1.7 + seg);
-      mtx.compose(pv, q, sv.set(1.0, 0.82, 1.0));
-      bermMesh.setMatrixAt(bn++, mtx);
-    }
-  }
-  bermMesh.count = bn;
-  group.add(bermMesh);
-
   // Singkapan Batu Kecil di Dinding Atas Pit (tidak mengganggu pelataran lingkaran d ∈ [0.64, 0.93]!)
   const rTal = rnd(313);
   const talusAxis = new THREE.Vector3(0.35, 0.86, 0.36).normalize();
@@ -2789,6 +3016,10 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   group.add(truck.root);
   const truck2 = buildHaulTruck('HT 07');
   group.add(truck2.root);
+  const truck3 = buildHaulTruck('HT 11');
+  group.add(truck3.root);
+  const truck4 = buildHaulTruck('HT 14');
+  group.add(truck4.root);
   const pickup = buildPickup('LV 12');
   group.add(pickup.root);
   const drillRig = buildBlastholeDrillRig('DR 01');
@@ -2797,7 +3028,7 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   group.add(mmuTruck.root);
 
   // Jalankan pra-simulasi fisika Playtest 120 Hz sekali saat inisialisasi world (~35 ms)
-  const bakedFleet = bakePlaytestFleet(exc, excSectorB, truck, truck2, pickup);
+  const bakedFleet = bakePlaytestFleet(exc, excSectorB, truck, truck2, pickup, truck3, truck4);
 
   // Pasang Operator Manusia Ber-APD di Kursi Kemudi & Joystick (`StickmanView` + `Wardrobe` + `VehicleRider`)
   const opExc03 = makeCabOperator('mine_crew', group);
@@ -2808,6 +3039,10 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   opHt09.rider.seatNow('ht09', truck.access);
   const opHt07 = makeCabOperator('mine_crew', group);
   opHt07.rider.seatNow('ht07', truck2.access);
+  const opHt11 = makeCabOperator('mine_crew', group);
+  opHt11.rider.seatNow('ht11', truck3.access);
+  const opHt14 = makeCabOperator('mine_crew', group);
+  opHt14.rider.seatNow('ht14', truck4.access);
   const opLv12 = makeCabOperator('mine_eng', group); // Ir. Raka naik ke kabin LV 12 di Shot 3!
 
   // 2 Unit Stasiun Seismograf Pemantau Getaran 3D (Bibir Selatan Pit & Overlook ROM Pad Timur)
@@ -3051,8 +3286,9 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   let filmModeActive = true;
   let lastFilmT = 0;
 
-  const animate: FilmAnimator = (t: number) => {
-    lastFilmT = t;
+  const animate: FilmAnimator = (filmT: number) => {
+    lastFilmT = filmT;
+    const t = gm02FilmToSim(filmT);
     const rowProg = blastRowProgressAt(t);
 
     /* ── 1. UPDATE DEFORMASI VERTEX 3D `GoldMineTerrain` & MUCKPILE FRAGMENTS ── */
@@ -3201,7 +3437,23 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
         syncCabOperator(opHt09);
       }
 
-      const showH7 = t < GM02_T.shot3Start || t >= GM02_T.shot6Start;
+      // Antrean muat: HT 11 (shot 5–6) & HT 14 (shot 5)
+      const showH11 = t >= GM02_T.shot5Start;
+      truck3.root.visible = opHt11.view.group.visible = showH11;
+      if (showH11) {
+        const s11 = applyWheeledSnap(truck3, 'truck', TRUCK_SPEC, bakedFleet.ht11, t);
+        opHt11.rider.steer = s11.steerVis;
+        syncCabOperator(opHt11);
+      }
+      const showH14 = t >= GM02_T.shot5Start && t < GM02_T.shot6Start;
+      truck4.root.visible = opHt14.view.group.visible = showH14;
+      if (showH14) {
+        const s14 = applyWheeledSnap(truck4, 'truck', TRUCK_SPEC, bakedFleet.ht14, t);
+        opHt14.rider.steer = s14.steerVis;
+        syncCabOperator(opHt14);
+      }
+
+      const showH7 = t < GM02_T.shot3Start;
       truck2.root.visible = showH7;
       opHt07.view.group.visible = showH7;
       if (showH7) {
@@ -3745,6 +3997,8 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
         excSectorB.root,
         truck.root,
         truck2.root,
+        truck3.root,
+        truck4.root,
         pickup.root,
         drillRig.root,
         mmuTruck.root,
@@ -3755,6 +4009,8 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
         opExc02.view.group,
         opHt09.view.group,
         opHt07.view.group,
+        opHt11.view.group,
+        opHt14.view.group,
         opLv12.view.group,
       ]) {
         o.visible = false;
