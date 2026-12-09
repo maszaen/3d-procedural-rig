@@ -94,11 +94,11 @@ export const GM02_T = {
   // SHOT 2 (22.0 .. 46.0 s) — [TIME SHIFT] Pola 20 lubang di bench lingkaran -7.5 m + Ir. Raka inspeksi -> DR 01 mengebor 6.8 m & pindah lubang
   shot2Start: 22.0,
   drillTouch: 24.0,
-  drillDeepDone: 36.4,
-  drillRetractDone: 38.6,
-  drillMoveNext: 38.8,
+  drillDeepDone: 32.4,
+  drillRetractDone: 34.6,
+  drillMoveNext: 34.8,
   cutawayOpen: 26.6,
-  cutawayClose: 38.5,
+  cutawayClose: 34.5,
   shot2End: 46.0,
 
   // SHOT 3 (46.0 .. 68.0 s) — [TIME SHIFT] MMU 04 mengisi peledak + stemming 3D + trunkline -> kru naik LV 12 & seluruh unit evakuasi keluar zona
@@ -135,11 +135,11 @@ export const GM02_T = {
   // SHOT 6 (120.0 .. 138.0 s) — [TIME SHIFT] HT 09 mundur di ROM Pad & curah penuh 52° ke sunken Crusher -> Seismograf di bibir pit -> Closing
   shot6Start: 125.0,
   // HT 09 muncul di pucuk tanjakan ROM pad → belok kanan → belok kiri (putar) → mundur ke lubang crusher (seperti parkir)
-  crusherStop: 140.1,
-  crusherDump0: 140.2,
-  crusherDumpPeak: 146.1,
-  seismoPan: 146.3,
-  shot6End: 155.7,
+  crusherStop: 139.2,
+  crusherDump0: 139.3,
+  crusherDumpPeak: 145.2,
+  seismoPan: 145.4,
+  shot6End: 151.8,
 
   // Alias kompatibilitas
   s01End: 22.0,
@@ -164,10 +164,11 @@ export const GM02_T = {
  */
 export const GM02_SKIPS: ReadonlyArray<readonly [number, number]> = [
   [13.5, 22.0],
-  [41.0, 46.0], // ekor shot 2 (rig merayap ke lubang berikutnya)
+  [37.0, 46.0], // ekor shot 2 (rig merayap ke lubang berikutnya)
+  [61.0, 63.5], // tampak atas statis setelah tie-in selesai (kendaraan sudah di luar frame)
   [65.6, 68.6],
-  [94.0, 94.0 + 77 / 24], // awal shot 5 (alat masuk posisi) — 77 frame
-  [117.5, 125.0], // ekor shot 5 (truk pertama sudah jauh di jalan angkut)
+  [87.0, 94.0 + 77 / 24], // ekor shot 4 (inspeksi) + awal shot 5 (alat masuk posisi)
+  [113.5, 125.0], // ekor shot 5 (truk pertama sudah jauh di jalan angkut)
 ];
 export const GM02_CUT1 = GM02_SKIPS[0][0];
 export const gm02FilmToSim = (t: number) => {
@@ -556,7 +557,7 @@ export const GM02_CHG = {
   stem1: 55.3,
   cut1: 56.2, // cutaway ditutup
   tieNet0: 56.6, // tampak atas: jaringan tunda dirangkai
-  tieNet1: 62.6,
+  tieNet1: 60.6,
   wide0: 63.6, // gambaran besar pola terisi
   countdown0: 68.7, // hitung mundur shot 4
 };
@@ -1613,7 +1614,7 @@ const FILM_TRUCK_SPEC: WheeledSpec = {
 /** Antrean muat di belakang EX 03: titik muat & 2 titik antre segaris (truk mundur lurus ke titik muat). */
 const LOAD_SPOT: [number, number] = [-39.6, -6.9];
 /** Shot 6: HT 11 berangkat dari jalan tambang & berhenti antre di tepi ROM pad saat HT 09 mencurah. */
-const HT11_GO = 139.3;
+const HT11_GO = 138.4;
 const HT11_QUEUE_ROUTE: Array<[number, number]> = [
   [158.0, -44.0],
   [184.0, -43.0],
@@ -1657,7 +1658,7 @@ const HT09_PAD_PATH: Array<[number, number]> = (() => {
     const a = a0 - (k / 12) * (Math.PI - PAD_A);
     pts.push([cx + PAD_R * Math.cos(a), cz + PAD_R * Math.sin(a)]);
   }
-  pts.push([206.0, cz - 1.5]);
+  pts.push([206.0, cz - 0.5]);
   return pts;
 })();
 const PAD_STOP_Z = -26.85;
@@ -2084,8 +2085,8 @@ function bakePlaytestFleet(
     } else if (simTime >= GM02_T.shot6Start) {
       // ROM Pad (y = +6 m): manuver parkir maju (kanan → kiri) lalu mundur lurus ke bibir lubang crusher, rem, angkat bak 52°
       if (!ht09PadSt.rev) {
-        drivePursuit(ht09, HT09_PAD, 12, ht09PadSt, kHt09, 2.2, 1.6);
-        if (ht09PadSt.i >= HT09_PAD.length - 3 && Math.abs(ht09.speed()) < 0.5) ht09PadSt.rev = true;
+        drivePursuit(ht09, HT09_PAD, 13, ht09PadSt, kHt09, 3.2, 2.3);
+        if (ht09PadSt.i >= HT09_PAD.length - 3 && Math.abs(ht09.speed()) < 0.35) ht09PadSt.rev = true;
       } else {
         kHt09.clear();
         const p = ht09.position();
@@ -2094,7 +2095,7 @@ function bakePlaytestFleet(
           // mundur sambil menjaga sumbu x = 206 (kemudi dibalik saat mundur); profil perlambatan halus ±1.1 m/s²
           const latErr = p.x - 206.0;
           const hErr = wrapAngle(ht09.heading() - Math.PI);
-          const vRev = Math.min(5.5, 0.3 + Math.sqrt(2 * 1.2 * Math.max(0, dRem)));
+          const vRev = Math.min(7.0, 0.3 + Math.sqrt(2 * 1.45 * Math.max(0, dRem)));
           const vNow = -ht09.speed();
           const over = vNow - vRev;
           // di gigi mundur: brake = gas mundur, throttle = rem (proporsional, lembut)

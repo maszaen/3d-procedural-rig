@@ -144,35 +144,35 @@ export function buildGM02Blasting(): RigmoProject {
   b.move('budi', 55.5, -73.8, -24.6, 75, BENCH_A_Y);
 
   // SHOT 4: setelah debu menipis, Sari berjalan masuk dari sisi utara lantai pit (−15.5 m) ke kaki muckpile & bongkahan oversize
-  b.move('sari', 78.0, -30.0, 22.0, -160, FLOOR_Y); // berdiri menunggu sampai t = 78 (jalan dimulai dari key sebelumnya)
-  b.move('sari', 88.4, -36.4, 7.6, -100, FLOOR_Y);
-  b.act('sari', 88.6, 'inspect', 'focus', -8);
-  b.act('sari', 91.0, 'point', 'focus', 10);
-  b.move('sari', 92.4, -36.4, 7.6, -100, FLOOR_Y);
+  b.move('sari', 75.6, -30.0, 22.0, -160, FLOOR_Y); // berdiri menunggu sampai t = 75.6 (jalan dimulai dari key sebelumnya)
+  b.move('sari', 83.4, -36.4, 7.6, -100, FLOOR_Y);
+  b.act('sari', 83.6, 'inspect', 'focus', -8);
+  b.act('sari', 85.4, 'point', 'focus', 10);
+  b.move('sari', 86.8, -36.4, 7.6, -100, FLOOR_Y);
   // SHOT 5: menjauh ke posisi pengawas aman di luar radius ayun excavator
-  b.move('sari', 112.0, -20.0, 21.0, -125, FLOOR_Y);
+  b.move('sari', 96.0, -20.0, 21.0, -125, FLOOR_Y); // sudah di posisi pengawas aman saat shot 5 dibuka
 
   // SHOT 6: kru ROM pad (y = +6 m). Spotter di KANAN lubang crusher (sisi +x, dari kursi sopir yang mundur) memberi aba-aba.
   const PAD_Y = 6.0;
   b.actor('spotter', 'mine_crew', 'Spotter ROM Pad', 211.8, -27.2, -146, 'fold', 'focus', 0, PAD_Y);
-  b.act('spotter', 128.6, 'point', 'focus', 10); // tunjuk posisi parkir saat truk memutar
-  b.act('spotter', 131.6, 'fold', 'focus', 0);
-  b.act('spotter', 135.1, 'wave', 'focus', 0); // "terus mundur..."
-  b.move('spotter', 136.9, 211.8, -27.2, -125, PAD_Y);
-  b.act('spotter', 137.1, 'wave', 'focus', 0);
-  b.move('spotter', 138.7, 211.8, -27.2, -100, PAD_Y);
-  b.act('spotter', 139.6, 'handsUp', 'focus', 0); // STOP
-  b.sfx(139.6, 'whistle', 0.7);
-  b.act('spotter', 141.3, 'point', 'focus', -15); // tunjuk mulut hopper saat bak naik
-  b.act('spotter', 144.2, 'fold', 'focus', 0);
+  b.act('spotter', 127.7, 'point', 'focus', 10); // tunjuk posisi parkir saat truk memutar
+  b.act('spotter', 130.7, 'fold', 'focus', 0);
+  b.act('spotter', 134.2, 'wave', 'focus', 0); // "terus mundur..."
+  b.move('spotter', 136.0, 211.8, -27.2, -125, PAD_Y);
+  b.act('spotter', 136.2, 'wave', 'focus', 0);
+  b.move('spotter', 137.8, 211.8, -27.2, -100, PAD_Y);
+  b.act('spotter', 138.7, 'handsUp', 'focus', 0); // STOP
+  b.sfx(138.7, 'whistle', 0.7);
+  b.act('spotter', 140.4, 'point', 'focus', -15); // tunjuk mulut hopper saat bak naik
+  b.act('spotter', 143.3, 'fold', 'focus', 0);
   // pekerja lain lalu-lalang di pad (jauh dari jalur truk)
   b.actor('wkA', 'mine_crew', 'Kru ROM Pad', 225.0, -54.0, 0, 'idle', 'focus', 0, PAD_Y);
-  b.move('wkA', 140.7, 225.0, -36.0, 0, PAD_Y);
-  b.move('wkA', 147.7, 216.8, -31.2, -44, PAD_Y);
-  b.act('wkA', 148.0, 'point', 'focus', 0); // menunjuk mulut hopper ke rekan
+  b.move('wkA', 139.8, 225.0, -36.0, 0, PAD_Y);
+  b.move('wkA', 146.8, 216.8, -31.2, -44, PAD_Y);
+  b.act('wkA', 147.1, 'point', 'focus', 0); // menunjuk mulut hopper ke rekan
   b.actor('wkB', 'mine_eng', 'Pengawas ROM Pad', 190.0, -59.0, 90, 'idle', 'focus', 0, PAD_Y);
-  b.move('wkB', 144.7, 214.0, -59.0, 90, PAD_Y);
-  b.move('wkB', 149.7, 220.0, -55.0, 50, PAD_Y);
+  b.move('wkB', 143.8, 214.0, -59.0, 90, PAD_Y);
+  b.move('wkB', 148.8, 220.0, -55.0, 50, PAD_Y);
 
   // SHOT 6: Sari memeriksa seismograf di bibir timur pit
   b.act('sari_rim', 129.0, 'inspect', 'focus', -12);
@@ -223,13 +223,13 @@ export function buildGM02Blasting(): RigmoProject {
       [26.6, [-60.4, -6.2, 2.8], [-66.7, -7.6, -0.6]],
       // 3) perspektif lain: potongan penampang terbuka — kamera turun mengikuti mata bor sampai 6,8 m
       [28.0, [-56.8, -9.6, 3.2], [-66.6, -9.4, 0.0]],
-      [31.0, [-57.2, -11.2, 1.6], [-66.6, -10.9, -0.2]],
-      [34.0, [-56.6, -12.8, -0.2], [-66.6, -12.7, -0.4]],
-      [36.4, [-59.8, -14.6, 1.8], [-66.6, -12.6, -0.5]],
-      [38.4, [-58.4, -5.6, 5.6], [-66.6, -8.2, -0.4]],
-      // 4) kembali ke gambaran besar: rig merayap ke lubang berikutnya (ekor 41–46 dipangkas)
-      [39.8, [-51.0, -3.0, -15.0], [-67.5, -7.4, 1.0]],
-      [41.0, [-47.0, 2.5, -20.5], [-70.0, -7.8, 3.5]],
+      [29.6, [-57.2, -11.2, 1.6], [-66.6, -10.9, -0.2]],
+      [31.2, [-56.6, -12.8, -0.2], [-66.6, -12.7, -0.4]],
+      [32.6, [-59.8, -14.6, 1.8], [-66.6, -12.6, -0.5]],
+      [34.4, [-58.4, -5.6, 5.6], [-66.6, -8.2, -0.4]],
+      // 4) kembali ke gambaran besar: rig merayap ke lubang berikutnya (ekor dipangkas)
+      [35.8, [-51.0, -3.0, -15.0], [-67.5, -7.4, 1.0]],
+      [37.0, [-47.0, 2.5, -20.5], [-70.0, -7.8, 3.5]],
     ]),
   });
 
@@ -270,23 +270,22 @@ export function buildGM02Blasting(): RigmoProject {
       [74.8, [-38.0, 3.0, -24.0], [-61.0, -10.0, 1.0]],
       // 6) perspektif lain: menyapu menembus debu dari selatan ke utara muckpile
       [77.0, [-29.0, -7.5, -17.0], [-55.0, -12.0, 0.0]],
-      [80.5, [-31.0, -9.5, 2.0], [-52.0, -13.0, 1.0]],
-      [84.0, [-30.5, -12.0, 12.5], [-41.0, -14.3, 5.8]],
-      [88.0, [-33.5, -12.8, 12.0], [-41.5, -14.6, 6.0]],
-      // 7) kembali ke gambaran besar muckpile
-      [91.0, [-26.0, -8.0, 18.0], [-52.0, -12.5, 0.0]],
-      [94.0, [-20.0, -4.0, 22.0], [-55.0, -11.5, -2.0]],
+      [79.8, [-31.0, -9.5, 2.0], [-52.0, -13.0, 1.0]],
+      [82.4, [-30.5, -12.0, 12.5], [-41.0, -14.3, 5.8]],
+      [85.0, [-33.5, -12.8, 12.0], [-41.5, -14.6, 6.0]],
+      // 7) kembali ke gambaran besar muckpile (ekor dipangkas → cut ke shot 5)
+      [87.0, [-26.0, -8.0, 18.0], [-52.0, -12.5, 0.0]],
     ]),
   });
 
   // ══ SHOT 5 (94 .. 117.5 s) — EX 03 gali muckpile & muat HT 09 → truk berangkat ══
-  b.shot(GM02_SKIPS[3][1], {
+  b.shot(GM02_SKIPS[4][1], {
     label: 'Shot 5 · Penggalian Muckpile & Pemuatan',
     focal: 20,
     aperture: 16,
     keys: camPath([
       // 1) gambaran besar (awal 94–97.2 dipangkas: langsung siklus muat pertama)
-      [GM02_SKIPS[3][1], [-18.0, -5.0, 15.0], [-44.0, -13.0, -3.0]],
+      [GM02_SKIPS[4][1], [-18.0, -5.0, 15.0], [-44.0, -13.0, -3.0]],
       // 2) sorot: bucket menyerok muckpile (siklus 1: 97.2 .. 102.8)
       [98.4, [-41.5, -9.8, 8.0], [-48.8, -13.8, -0.5]],
       [99.4, [-43.0, -10.8, 6.5], [-48.8, -14.0, -0.5]],
@@ -300,15 +299,11 @@ export function buildGM02Blasting(): RigmoProject {
       [109.7, [-20.0, -6.0, -6.0], [-30.0, -14.5, -12.0]],
       [110.9, [-9.0, -8.0, -12.0], [-17.0, -14.5, -21.0]],
       [112.0, [2.0, -8.0, -22.0], [-3.0, -14.0, -34.0]],
-      [113.1, [11.0, -6.0, -31.0], [15.0, -12.0, -42.0]],
-      [114.1, [22.0, -3.0, -35.0], [30.0, -10.0, -43.0]],
-      // 5) berbalik ke area muat: HT 11 mundur ke titik muat & mulai diisi, HT 14 maju antre
-      [116.0, [26.0, 9.0, -30.0], [-22.0, -13.0, -12.0]],
-      [117.5, [18.0, 12.0, -24.0], [-36.0, -13.5, -8.0]],
+      [113.5, [13.0, -5.5, -32.0], [18.0, -11.5, -42.5]],
     ]),
   });
 
-  // ══ SHOT 6 (125 .. 154 s) — Curah ke crusher → seismograf di bibir pit → panorama penutup ══
+  // ══ SHOT 6 (125 .. 151.8 s) — Curah ke crusher → seismograf di bibir pit → panorama penutup ══
   b.shot(GM02_T.shot6Start, {
     label: 'Shot 6 · Crusher, Seismograf & Penutup',
     focal: 20,
@@ -316,17 +311,17 @@ export function buildGM02Blasting(): RigmoProject {
     keys: camPath([
       // 1) gambaran besar ROM pad: HT 09 muncul di pucuk tanjakan → belok kanan → kiri → mundur dipandu spotter
       [125.0, [186.0, 17.0, -46.0], [196.0, 6.0, -38.0]],
-      [130.0, [188.0, 16.0, -52.0], [204.0, 6.0, -38.0]],
-      [136.2, [193.0, 15.0, -47.0], [206.0, 6.0, -30.0]],
+      [129.1, [188.0, 16.0, -52.0], [204.0, 6.0, -38.0]],
+      [135.3, [193.0, 15.0, -47.0], [206.0, 6.0, -30.0]],
       // 2) sorot: bak terangkat & bijih tercurah ke mulut crusher (ukuran celah vs fragmen)
-      [140.7, [199.0, 12.5, -39.0], [206.0, 5.0, -23.0]],
-      [143.7, [202.0, 11.5, -37.5], [206.0, 4.0, -21.5]],
+      [139.8, [199.0, 12.5, -39.0], [206.0, 5.0, -23.0]],
+      [142.8, [202.0, 11.5, -37.5], [206.0, 4.0, -21.5]],
       // 3) perspektif lain: sisi seberang — mantel meremukkan batu; mundur memperlihatkan HT 11 antre di tepi pad
-      [146.3, [216.0, 11.0, -36.0], [205.5, 3.5, -22.0]],
-      [148.7, [223.0, 14.0, -37.0], [205.0, 5.0, -27.0]],
-      [151.7, [198.0, 38.0, -90.0], [151.7, -2.0, -40.0]],
+      [145.4, [216.0, 11.0, -36.0], [205.5, 3.5, -22.0]],
+      [146.6, [223.0, 14.0, -37.0], [205.0, 5.0, -27.0]],
+      [148.6, [198.0, 38.0, -90.0], [150.0, -2.0, -40.0]],
       // 4) kembali ke gambaran besar: panorama pit dari ketinggian (hero shot penutup)
-      [155.7, [75.0, 48.0, -78.0], [-25.0, -9.0, 0.0]],
+      [151.8, [75.0, 48.0, -78.0], [-25.0, -9.0, 0.0]],
     ]),
   });
 
@@ -365,7 +360,7 @@ export function buildGM02Blasting(): RigmoProject {
     sec = gm02FilmToSim(sec);
     if (id === 'raka') return sec < GM02_T.pickupBoard0; // sudah di kabin (operator kabin)
     if (id === 'budi') return sec < GM02_T.pickupBoard0 + 0.5;
-    if (id === 'sari') return sec >= 60.0 && sec < GM02_T.shot6Start; // sudah menunggu di lantai utara sebelum kamera mundur
+    if (id === 'sari') return sec >= 60.0 && sec < GM02_SKIPS[4][0]; // menunggu di lantai utara → inspeksi; tidak tampil di shot 5
     if (id === 'spotter' || id === 'wkA' || id === 'wkB') return sec >= GM02_T.shot6Start;
     if (id === 'sari_rim') return false; // seismograf dipindah ke shot 4 (overlay rekaman)
     return true;
@@ -381,112 +376,96 @@ interface SubtitleCue {
 }
 
 const SUBTITLES: SubtitleCue[] = [
-  // Shot 1 (0..13.5s)
-  {
-    t0: 0.4,
-    t1: 4.6,
-    text: 'Bayangkan excavator 70 ton harus menggali dinding batuan tambang yang menyatu dan sangat keras.',
-  },
-  {
-    t0: 4.8,
-    t1: 9.6,
-    text: 'Gigi bucket tertahan di batuan utuh—tenaga hidrolik saja tidak mampu memecahnya.',
-  },
-  {
-    t0: 9.8,
-    t1: 13.3,
-    text: 'Karena itu batuan dipecah secara terkendali dengan Drilling & Blasting.',
-  },
-
-  // Shot 2 (22..46s)
-  {
-    t0: 22.3,
-    t1: 28.6,
-    text: 'Engineer merancang pola 20 lubang bor berjarak presisi di atas bench melingkar sesuai struktur geologi.',
-  },
-  {
-    t0: 28.8,
-    t1: 37.4,
-    text: 'Mesin Blasthole Drill memutar mata bor tricone dan menembus batuan keras hingga kedalaman 6,8 meter.',
-  },
-  {
-    t0: 37.6,
-    t1: 40.9,
-    text: 'Setiap lubang selesai meninggalkan silinder borehole vertikal, lalu rig merayap ke titik bor berikutnya.',
-  },
-
-  // Shot 3 (46..68s)
-  {
-    t0: 46.3,
-    t1: 54.8,
-    text: 'Truk MMU mengisi kolom peledak di dasar lubang, ditutup lapisan stemming pengunci energi dan jalur tunda.',
-  },
-  {
-    t0: 55.0,
-    t1: 61.8,
-    text: 'Setelah rangkaian inisiasi terpasang, seluruh kru naik ke kendaraan dan meninggalkan area bench.',
-  },
-  {
-    t0: 62.0,
-    t1: 65.5,
-    text: 'Seluruh unit dan personel wajib berada di luar radius pengamanan sebelum peledakan dimulai.',
-  },
-
-  // Shot 4 (68..94s)
-  {
-    t0: 68.7,
-    t1: 75.5,
-    text: 'Inisiasi beruntun empat baris melepaskan gelombang tekanan tinggi yang meretakkan dan mendorong batuan ke free-face.',
-  },
-  {
-    t0: 75.8,
-    t1: 84.4,
-    text: 'Seismograf di bibir pit merekam getaran tiap lubang yang meledak bergiliran—nilai PPV tetap di bawah batas izin.',
-  },
-  {
-    t0: 84.7,
-    t1: 93.6,
-    text: 'Tim geoteknik memeriksa keamanan lereng, distribusi fragmen target, serta bongkahan oversize di kaki tumpukan.',
-  },
-
-  // Shot 5 (94..120s)
-  {
-    t0: 97.4,
-    t1: 100.9,
-    text: 'Kini batuan hasil blasting mudah digali—bucket terisi penuh sekali serok.',
-  },
-  {
-    t0: 101.1,
-    t1: 107.3,
-    text: 'Boom diangkat tinggi melewati dinding bak Haul Truck, mencurahkan muatan yang menekan suspensi sasis.',
-  },
-  {
-    t0: 107.6,
-    t1: 117.3,
-    text: 'Truk penuh langsung tancap gas mendaki ramp, sementara truk berikutnya mundur ke posisi muat.',
-  },
-
-  // Shot 6 (125..154s)
-  {
-    t0: 125.4,
-    t1: 137.5,
-    text: 'Di ROM Pad, truk memutar lalu mundur perlahan dipandu spotter sampai tepat di bibir hopper crusher.',
-  },
-  {
-    t0: 138.0,
-    t1: 146.9,
-    text: 'Di ROM Pad, bijih dicurahkan ke Primary Gyratory Crusher—fragmen 0,4–0,8 m langsung lolos celah peremuk.',
-  },
-  {
-    t0: 147.2,
-    t1: 153.7,
-    text: 'Fragmentasi yang tepat membuat crusher tidak macet, sementara truk berikutnya sudah antre—tambang terus berjalan.',
-  },
+  // Shot 1 · mengapa batuan harus diledakkan (detik SIM)
+  { t0: 0.4, t1: 6.6, text: 'Batuan di tambang ini padat dan menyatu, terlalu keras untuk langsung digali excavator.' },
+  { t0: 6.8, t1: 13.3, text: 'Gigi bucket hanya menggores permukaan. Karena itu batuan harus dipecah dulu lewat pengeboran dan peledakan.' },
+  // Shot 2 · desain & pengeboran (detik SIM)
+  { t0: 22.3, t1: 28.4, text: 'Engineer merancang pola lubang bor—jaraknya dihitung agar energi ledakan memecah batuan secara merata.' },
+  { t0: 28.6, t1: 36.9, text: 'Mesin bor membuat lubang sedalam 6,8 meter. Kedalaman ini menentukan setebal apa lapisan batuan yang akan terpecah.' },
+  // Shot 3 · pengisian & pengamanan (detik SIM)
+  { t0: 46.3, t1: 53.4, text: 'Lubang diisi bahan peledak emulsi, lalu bagian atasnya ditutup kerikil agar energi tidak terbuang ke udara.' },
+  { t0: 53.6, t1: 60.8, text: 'Lubang-lubang dihubungkan detonator berjeda, jadi meledak bergiliran: getaran lebih kecil, batuan pecah lebih rata.' },
+  { t0: 63.5, t1: 70.4, text: 'Sebelum peledakan, area wajib dikosongkan dari orang dan alat berat.' },
+  // Shot 4 · ledakan & hasil (detik SIM)
+  { t0: 70.6, t1: 76.6, text: 'Ledakan berlangsung dalam hitungan milidetik, mendorong batuan ke sisi lereng yang terbuka.' },
+  { t0: 76.8, t1: 81.6, text: 'Seismograf mencatat getaran untuk memastikan tetap di bawah batas aman.' },
+  { t0: 81.8, t1: 86.8, text: 'Hasilnya, batuan pecah menjadi bongkahan berukuran pas untuk digali dan diangkut.' },
+  // Shot 5 · pemuatan (detik SIM)
+  { t0: 97.4, t1: 103.8, text: 'Batuan yang sudah terpecah kini mudah diserok—bucket terisi penuh dalam sekali gerakan.' },
+  { t0: 104.0, t1: 113.3, text: 'Truk angkut lalu membawa batuan dari lantai tambang menuju mesin penghancur di permukaan.' },
+  // Shot 6 · crusher (fungsi, bukan proses truk) (detik SIM)
+  { t0: 125.4, t1: 134.6, text: 'Di permukaan, batuan masuk ke crusher—mesin penghancur yang menjadi tahap pertama pengolahan bijih.' },
+  { t0: 134.8, t1: 143.0, text: 'Karena peledakan menghasilkan ukuran yang pas, batuan langsung masuk celah crusher tanpa perlu dipecah lagi.' },
+  { t0: 143.2, t1: 150.6, text: 'Dari sini, batuan dihancurkan semakin halus agar kandungan emasnya bisa diambil.' },
 ];
 
 
 /* ═══════════════════════ INFOGRAFIS 3D-TERPROYEKSI: DESAIN POLA, PENGISIAN, JARINGAN TUNDA, DETONASI, SEISMOGRAF ═══════════════════════ */
 const FONT = '"Segoe UI", Inter, Arial, sans-serif';
+/* ── UI teks bergaya iOS: font sistem, kaca gelap tipis, sudut lembut, huruf kalimat ── */
+const UI_FONT = '-apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif';
+const UI_MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace';
+const UI_TEXT = 'rgba(255,255,255,0.96)';
+const UI_MUTED = 'rgba(235,235,245,0.62)';
+function glass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, sc: number, fill = 'rgba(28,28,30,0.62)') {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.28)';
+  ctx.shadowBlur = 14 * sc;
+  ctx.shadowOffsetY = 2 * sc;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+  ctx.lineWidth = Math.max(0.6, 0.8 * sc);
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r);
+  ctx.stroke();
+  ctx.restore();
+}
+/** kapsul teks kecil (label dimensi) */
+function uiPill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, sc: number, color = UI_TEXT) {
+  ctx.save();
+  ctx.font = `600 ${Math.round(10 * sc)}px ${UI_FONT}`;
+  const tw = ctx.measureText(text).width;
+  const ph = Math.round(20 * sc);
+  glass(ctx, x - tw / 2 - 9 * sc, y - ph / 2, tw + 18 * sc, ph, ph / 2, sc);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+/** kartu judul tengah kecil: judul + keterangan */
+function uiCard(ctx: CanvasRenderingContext2D, w: number, cy: number, sc: number, a: number, title: string, sub: string, big = false) {
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  const tSize = Math.round((big ? 19 : 14) * sc);
+  const sSize = Math.round((big ? 11 : 10.5) * sc);
+  ctx.font = `600 ${tSize}px ${UI_FONT}`;
+  const tw = ctx.measureText(title).width;
+  ctx.font = `400 ${sSize}px ${UI_FONT}`;
+  const sw = sub ? ctx.measureText(sub).width : 0;
+  const cw = Math.max(tw, sw) + 36 * sc;
+  const ch = (sub ? tSize + sSize + 26 * sc : tSize + 20 * sc);
+  const x = w / 2 - cw / 2;
+  const y = cy - ch / 2;
+  glass(ctx, x, y, cw, ch, 16 * sc, sc);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = UI_TEXT;
+  ctx.font = `600 ${tSize}px ${UI_FONT}`;
+  ctx.fillText(title, w / 2, y + 11 * sc);
+  if (sub) {
+    ctx.fillStyle = UI_MUTED;
+    ctx.font = `400 ${sSize}px ${UI_FONT}`;
+    ctx.fillText(sub, w / 2, y + 11 * sc + tSize + 5 * sc);
+  }
+  ctx.restore();
+}
 const _pv2 = new THREE.Vector3();
 function P(project: OverlayProject, x: number, y: number, z: number) {
   return project(_pv2.set(x, y, z));
@@ -528,29 +507,8 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y + 0.5);
 }
-function titleCard(ctx: CanvasRenderingContext2D, w: number, h: number, sc: number, a: number, title: string, sub: string, accent: string, yFrac = 0.14) {
-  if (a <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = a;
-  const cw = Math.round(400 * sc);
-  const ch = Math.round(58 * sc);
-  const x = w / 2 - cw / 2;
-  const y = h * yFrac;
-  ctx.fillStyle = 'rgba(9, 13, 20, 0.82)';
-  ctx.beginPath();
-  ctx.roundRect(x, y, cw, ch, 7 * sc);
-  ctx.fill();
-  ctx.fillStyle = accent;
-  ctx.fillRect(x, y, cw, Math.round(3 * sc));
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = `900 ${Math.round(17 * sc)}px ${FONT}`;
-  ctx.fillText(title, w / 2, y + 10 * sc);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `600 ${Math.round(10.5 * sc)}px ${FONT}`;
-  ctx.fillText(sub, w / 2, y + 34 * sc);
-  ctx.restore();
+function titleCard(ctx: CanvasRenderingContext2D, w: number, h: number, sc: number, a: number, title: string, sub: string, _accent: string, yFrac = 0.14) {
+  uiCard(ctx, w, h * yFrac + 26 * sc, sc, a, title, sub);
 }
 /** garis dimensi berpanah di bidang bench antara dua titik dunia */
 function dimLine(ctx: CanvasRenderingContext2D, project: OverlayProject, a: [number, number, number], b: [number, number, number], label: string, sc: number, color: string, alpha: number) {
@@ -580,7 +538,7 @@ function dimLine(ctx: CanvasRenderingContext2D, project: OverlayProject, a: [num
     ctx.closePath();
     ctx.fill();
   }
-  pill(ctx, (pa.x + pb.x) / 2, (pa.y + pb.y) / 2, label, sc, 'rgba(9,13,20,0.85)', color, 10);
+  uiPill(ctx, (pa.x + pb.x) / 2, (pa.y + pb.y) / 2, label, sc);
   ctx.restore();
 }
 
@@ -921,18 +879,18 @@ function drawInfographics(ctx: CanvasRenderingContext2D, w: number, h: number, t
   if (t >= 22.0 && t < 24.5) {
     const a = fadeWindow(t, 22.0, 24.5, 0.25, 0.35);
     drawPlan(ctx, w, h, t, project, sc, 'design', a);
-    titleCard(ctx, w, h, sc, a, 'BLAST DESIGN', '20 LUBANG Ø165 mm · KEDALAMAN 6,8 m · POLA STAGGERED', '#38bdf8');
+    titleCard(ctx, w, h, sc, a, 'Desain peledakan', '20 lubang · Ø165 mm · kedalaman 6,8 m', '');
   }
   // SHOT 2: penggaris kedalaman mata bor
-  if (t >= 27.6 && t < 37.4) {
-    const dep = Math.min(6.8, Math.max(0, ((t - 24.0) / (36.4 - 24.0)) * 6.8));
-    drawHoleRuler(ctx, t, project, sc, fadeWindow(t, 27.6, 37.4), 'drill', dep);
+  if (t >= 27.6 && t < 33.4) {
+    const dep = Math.min(6.8, Math.max(0, ((t - GM02_T.drillTouch) / (GM02_T.drillDeepDone - GM02_T.drillTouch)) * 6.8));
+    drawHoleRuler(ctx, t, project, sc, fadeWindow(t, 27.6, 33.4), 'drill', dep);
   }
   // SHOT 3: denah pengisian dari atas
   if (t >= C.planTop0 && t < C.cut0 + 0.3) {
     const a = fadeWindow(t, C.planTop0, C.cut0 + 0.3, 0.2, 0.4);
     drawPlan(ctx, w, h, t, project, sc, 'plan', a);
-    titleCard(ctx, w, h, sc, a, 'CHARGING PLAN', '19 LUBANG TERISI · LUBANG A3 SEDANG DIISI MMU', '#f59e0b');
+    titleCard(ctx, w, h, sc, a, 'Rencana pengisian', '19 lubang terisi · lubang A3 sedang diisi', '');
   }
   // SHOT 3: cutaway isi lubang
   if (t >= C.primer0 && t < C.cut1) {
@@ -942,60 +900,71 @@ function drawInfographics(ctx: CanvasRenderingContext2D, w: number, h: number, t
   if (t >= C.tieNet0 - 0.3 && t < C.wide0 + 0.6) {
     const a = fadeWindow(t, C.tieNet0 - 0.3, C.wide0 + 0.6, 0.3, 0.5);
     drawPlan(ctx, w, h, t, project, sc, 'tie', a);
-    titleCard(ctx, w, h, sc, a, 'TIE-IN · JARINGAN TUNDA', 'SETIAP LUBANG MELEDAK BERGILIR, BUKAN BERSAMAAN', '#a78bfa');
+    titleCard(ctx, w, h, sc, a, 'Jaringan tunda', 'Setiap lubang meledak bergiliran', '');
   }
   // SHOT 4: hitung mundur
-  if (t >= C.countdown0 && t < GM02_T.blast0 + 0.35) {
-    const a = fadeWindow(t, C.countdown0, GM02_T.blast0 + 0.35, 0.2, 0.2);
+  if (t >= C.countdown0 && t < GM02_T.blast0) {
+    const a = fadeWindow(t, C.countdown0, GM02_T.blast0, 0.2, 0.15);
     const left = GM02_T.blast0 - t;
     const digit = left > 2 ? '3' : left > 1 ? '2' : left > 0 ? '1' : 'FIRE';
     const local = left > 0 ? 1 - (left % 1) : 0;
     ctx.save();
     ctx.globalAlpha = a;
-    const blink = Math.floor(t * 3) % 2 === 0;
-    ctx.fillStyle = blink ? 'rgba(220, 38, 38, 0.9)' : 'rgba(245, 158, 11, 0.9)';
+    // kapsul status kecil dengan titik merah berdenyut
+    ctx.font = `600 ${Math.round(11 * sc)}px ${UI_FONT}`;
+    const label = 'Sirene peledakan · area steril';
+    const lw = ctx.measureText(label).width;
+    const bw = lw + 40 * sc;
+    const bh = 26 * sc;
+    const bx = w / 2 - bw / 2;
+    const by = h * 0.13;
+    glass(ctx, bx, by, bw, bh, bh / 2, sc);
+    ctx.fillStyle = `rgba(255,69,58,${0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 2))})`;
     ctx.beginPath();
-    ctx.roundRect(w / 2 - 150 * sc, h * 0.14, 300 * sc, 30 * sc, 15 * sc);
+    ctx.arc(bx + 15 * sc, by + bh / 2, 3.5 * sc, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = `900 ${Math.round(12.5 * sc)}px ${FONT}`;
-    ctx.textAlign = 'center';
+    ctx.fillStyle = UI_TEXT;
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('⚠ SIRENE PELEDAKAN · AREA STERIL', w / 2, h * 0.14 + 15 * sc);
-    ctx.globalAlpha = a * (digit === 'FIRE' ? 1 : 1 - 0.55 * local);
-    ctx.font = `900 ${Math.round((digit === 'FIRE' ? 64 : 120) * sc * (1 + 0.25 * (1 - local)))}px ${FONT}`;
-    ctx.lineWidth = 6 * sc;
-    ctx.strokeStyle = 'rgba(9,13,20,0.85)';
-    ctx.strokeText(digit, w / 2, h * 0.36);
-    ctx.fillStyle = digit === 'FIRE' ? '#fbbf24' : '#f8fafc';
-    ctx.fillText(digit, w / 2, h * 0.36);
+    ctx.fillText(label, bx + 26 * sc, by + bh / 2 + 0.5);
+    // angka tipis besar
+    ctx.globalAlpha = a * (digit === 'FIRE' ? 1 : 1 - 0.5 * local);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 18 * sc;
+    ctx.font = `${digit === 'FIRE' ? 300 : 200} ${Math.round((digit === 'FIRE' ? 40 : 96) * sc * (1 + 0.12 * (1 - local)))}px ${UI_FONT}`;
+    ctx.fillStyle = UI_TEXT;
+    if (digit !== 'FIRE') ctx.fillText(digit, w / 2, h * 0.34);
     ctx.restore();
   }
   // SHOT 4: replay urutan detonasi + pencacah ms nyata
   if (t >= GM02_T.blast0 - 0.2 && t < GM02_T.blast0 + 3.4) {
     const a = fadeWindow(t, GM02_T.blast0 - 0.2, GM02_T.blast0 + 3.4, 0.2, 0.6);
     drawPlan(ctx, w, h, t, project, sc, 'fire', a);
+  }
+  if (t >= GM02_T.blast0 && t < GM02_T.blast0 + 3.4) {
+    const a = fadeWindow(t, GM02_T.blast0, GM02_T.blast0 + 3.4, 0.15, 0.6);
     const msReal = Math.max(0, ((t - GM02_T.blast0) * 1000) / BLAST_SLOWMO);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(9,13,20,0.85)';
-    ctx.beginPath();
-    ctx.roundRect(w / 2 - 110 * sc, h * 0.14, 220 * sc, 46 * sc, 8 * sc);
-    ctx.fill();
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = `900 ${Math.round(24 * sc)}px Consolas, "Segoe UI", monospace`;
+    const txt = `T + ${String(Math.min(999, Math.round(msReal))).padStart(3, '0')} ms`;
+    ctx.font = `500 ${Math.round(14 * sc)}px ${UI_MONO}`;
+    const tw = ctx.measureText(txt).width;
+    const bh = 30 * sc;
+    glass(ctx, w / 2 - tw / 2 - 16 * sc, h * 0.13, tw + 32 * sc, bh, bh / 2, sc);
+    ctx.fillStyle = UI_TEXT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`T + ${String(Math.min(999, Math.round(msReal))).padStart(3, '0')} ms`, w / 2, h * 0.14 + 23 * sc);
+    ctx.fillText(txt, w / 2, h * 0.13 + bh / 2 + 0.5);
     ctx.restore();
   }
   // SHOT 6: panel seismograf
   drawSeismoPanel(ctx, w, h, t, sc, GM02_T.blast0 + 3.2, 82.0);
   // SHOT 6: ukuran celah crusher vs fragmen & oversize
-  if (t >= 142.3 && t < 148.9) {
-    const a = fadeWindow(t, 142.3, 148.9, 0.35, 0.4);
-    dimLine(ctx, project, [207.35, 3.0, -20.2], [208.55, 3.0, -20.2], 'CELAH ±1,1 m', sc, '#fbbf24', a);
-    drawCalloutPin3D(ctx, project, [205.6, 5.4, -21.6], 'FRAGMEN 0,4–0,8 m ✓', 'Lolos celah peremuk tanpa tersangkut', a, -30, -40, '#22c55e');
+  if (t >= 141.4 && t < 147.6) {
+    const a = fadeWindow(t, 141.4, 147.6, 0.35, 0.4);
+    dimLine(ctx, project, [207.35, 3.0, -20.2], [208.55, 3.0, -20.2], 'Celah ±1,1 m', sc, 'rgba(255,255,255,0.85)', a);
+    drawCalloutPin3D(ctx, project, [205.6, 5.4, -21.6], 'Fragmen 0,4–0,8 m', 'Lolos celah tanpa tersangkut', a, -30, -40, '#30d158');
   }
 }
 
@@ -1018,59 +987,55 @@ function drawCalloutPin3D(
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   if (p.x < 8 || p.x > cw - 8 || p.y < 8 || p.y > ch - 8) return;
+  const sc = Math.min(cw / 540, ch / 960);
   ctx.save();
   ctx.globalAlpha = alpha;
-
-  // Kotak label teknikal ringkas (dijaga 100% di dalam batas aman layar portrait 9:16!)
-  ctx.font = '700 13px "Segoe UI", Inter, Arial, sans-serif';
+  const fL = `600 ${Math.round(11 * sc)}px ${UI_FONT}`;
+  const fS = `400 ${Math.round(9.5 * sc)}px ${UI_FONT}`;
+  ctx.font = fL;
   const w1 = ctx.measureText(label).width;
-  ctx.font = '500 11px "Segoe UI", Inter, Arial, sans-serif';
+  ctx.font = fS;
   const w2 = sub ? ctx.measureText(sub).width : 0;
-  const bw = Math.max(w1, w2) + 20;
-  const bh = sub ? 38 : 24;
-
-  const rawRx = dx >= 0 ? p.x + dx : p.x + dx - bw;
-  const rawRy = p.y + dy - bh * 0.5;
-  const rx = Math.max(14, Math.min(cw - bw - 14, rawRx));
-  const ry = Math.max(88, Math.min(ch - bh - 124, rawRy));
+  const padL = 20 * sc;
+  const bw = Math.max(w1, w2) + padL + 11 * sc;
+  const bh = (sub ? 36 : 24) * sc;
+  const rawRx = dx >= 0 ? p.x + dx * sc : p.x + dx * sc - bw;
+  const rawRy = p.y + dy * sc - bh * 0.5;
+  const rx = Math.max(14 * sc, Math.min(cw - bw - 14 * sc, rawRx));
+  const ry = Math.max(70 * sc, Math.min(ch - bh - 175 * sc, rawRy));
   const anchorX = p.x < rx ? rx : p.x > rx + bw ? rx + bw : rx + bw * 0.5;
   const anchorY = ry + bh * 0.5;
-
-  // Titik target 3D
-  ctx.fillStyle = accent;
+  // titik target: inti putih + cincin halus
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, 7 * sc, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Garis penunjuk bersih ke tepi terdekat kotak yang sudah ter-clamp aman
-  ctx.strokeStyle = 'rgba(248,250,252,0.78)';
-  ctx.lineWidth = 1.5;
+  ctx.arc(p.x, p.y, 3 * sc, 0, Math.PI * 2);
+  ctx.fill();
+  // garis rambut
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = Math.max(0.8, 1 * sc);
   ctx.beginPath();
   ctx.moveTo(p.x, p.y);
   ctx.lineTo(anchorX, anchorY);
   ctx.stroke();
-
-  ctx.fillStyle = 'rgba(15, 20, 28, 0.84)';
-  ctx.beginPath();
-  ctx.roundRect(rx, ry, bw, bh, 5);
-  ctx.fill();
+  glass(ctx, rx, ry, bw, bh, 10 * sc, sc);
+  // titik aksen kecil
   ctx.fillStyle = accent;
-  ctx.fillRect(rx, ry, 3.5, bh);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 13px "Segoe UI", Inter, Arial, sans-serif';
+  ctx.beginPath();
+  ctx.arc(rx + 11 * sc, ry + (sub ? 12 * sc : bh / 2), 3 * sc, 0, Math.PI * 2);
+  ctx.fill();
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(label, rx + 10, ry + 5);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = UI_TEXT;
+  ctx.font = fL;
+  ctx.fillText(label, rx + padL, ry + (sub ? 12 * sc : bh / 2) + 0.5);
   if (sub) {
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 11px "Segoe UI", Inter, Arial, sans-serif';
-    ctx.fillText(sub, rx + 10, ry + 21);
+    ctx.fillStyle = UI_MUTED;
+    ctx.font = fS;
+    ctx.fillText(sub, rx + padL, ry + 25 * sc);
   }
   ctx.restore();
 }
@@ -1078,42 +1043,40 @@ function drawCalloutPin3D(
 const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   const t = gm02FilmToSim(tFilm); // semua jadwal overlay dalam detik SIM
   const scale = Math.min(w / 540, h / 960);
-  const padX = Math.round(22 * scale);
-  const topY = Math.round(26 * scale);
 
-  // 1) Header Tahap Operasi 3D (Pojok Kiri Atas — Bersih, Tanpa Kedipan)
+  // 1) Header tahap: kapsul kecil kiri atas (nomor redup + judul)
   const phases: Array<[number, number, string, string]> = [
-    [0.0, GM02_CUT1, '01 · HARD ROCK LIMITATION', 'UJI GALI BATUAN UTUH · BENCH LINGKARAN -7.5 M'],
-    [22.0, 41.0, '02 · BLAST PLANNING & DRILLING', 'POLA 20 LUBANG · ROTARY TRICONE DRILL 6.8 M'],
-    [46.0, GM02_SKIPS[1][0], '03 · EXPLOSIVE LOADING & EVACUATION', 'EMULSI CURAH · STEMMING PENGUNCI · ZONA AMAN'],
-    [GM02_SKIPS[1][1], 94.0, '04 · SEQUENTIAL BLAST & FRAGMENTATION', 'DETONASI POLA V · SEISMOGRAF · INSPEKSI GEOTEKNIK'],
-    [GM02_SKIPS[3][1], GM02_SKIPS[4][0], '05 · EXCAVATION & HAULING', 'SIKLUS MUAT BEBAS KOLISI · REAKSI SUSPENSI'],
-    [GM02_T.shot6Start, 154.1, '06 · PRIMARY CRUSHING & HAULING CYCLE', 'ROM PAD HOPPER · ANTREAN TRUK ANGKUT'],
+    [0.0, GM02_CUT1, '01', 'Batuan terlalu keras'],
+    [22.0, GM02_SKIPS[1][0], '02', 'Desain & pengeboran'],
+    [46.0, GM02_SKIPS[3][0], '03', 'Pengisian bahan peledak'],
+    [GM02_SKIPS[3][1], GM02_SKIPS[4][0], '04', 'Peledakan'],
+    [GM02_SKIPS[4][1], GM02_SKIPS[5][0], '05', 'Pemuatan'],
+    [GM02_T.shot6Start, GM02_T.shot6End - 1.6, '06', 'Penghancuran primer'],
   ];
-
-  for (const [p0, p1, tag, desc] of phases) {
+  for (const [p0, p1, num, title] of phases) {
     if (t >= p0 && t < p1) {
       const a = fadeWindow(t, p0, p1, 0.3, 0.3);
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.fillStyle = 'rgba(13, 18, 26, 0.76)';
-      const boxW = Math.round(335 * scale);
-      const boxH = Math.round(48 * scale);
-      ctx.beginPath();
-      ctx.roundRect(padX, topY, boxW, boxH, 6 * scale);
-      ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(padX, topY, Math.round(4 * scale), boxH);
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = `800 ${Math.round(13 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
+      const fN = `600 ${Math.round(11 * scale)}px ${UI_FONT}`;
+      const fT = `600 ${Math.round(12 * scale)}px ${UI_FONT}`;
+      ctx.font = fN;
+      const nw = ctx.measureText(num).width;
+      ctx.font = fT;
+      const tw = ctx.measureText(title).width;
+      const bh = 28 * scale;
+      const bx = 18 * scale;
+      const by = 20 * scale;
+      const bw = 14 * scale + nw + 8 * scale + tw + 14 * scale;
+      glass(ctx, bx, by, bw, bh, bh / 2, scale);
       ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(tag, padX + Math.round(13 * scale), topY + Math.round(8 * scale));
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = `600 ${Math.round(10.5 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
-      ctx.fillText(desc, padX + Math.round(13 * scale), topY + Math.round(27 * scale));
+      ctx.textBaseline = 'middle';
+      ctx.font = fN;
+      ctx.fillStyle = UI_MUTED;
+      ctx.fillText(num, bx + 14 * scale, by + bh / 2 + 0.5);
+      ctx.font = fT;
+      ctx.fillStyle = UI_TEXT;
+      ctx.fillText(title, bx + 14 * scale + nw + 8 * scale, by + bh / 2 + 0.5);
       ctx.restore();
       break;
     }
@@ -1126,52 +1089,32 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       ctx,
       project,
       [-59.2, -13.6, -0.8],
-      'INTACT ROCK MASS',
-      'Penetrasi gigi tertahan · Bucket 0% terisi',
+      'Batuan utuh',
+      'Gigi bucket tak bisa menembus',
       fadeWindow(t, 4.8, 10.4),
       26,
       -34,
-      '#ef4444'
+      '#ff453a'
     );
   }
   if (t >= 10.6 && t < GM02_CUT1) {
-    const a = fadeWindow(t, 10.6, GM02_CUT1, 0.35, 0.2);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(12, 16, 24, 0.72)';
-    const cw = Math.round(390 * scale);
-    const ch = Math.round(78 * scale);
-    ctx.beginPath();
-    ctx.roundRect(w * 0.5 - cw * 0.5, h * 0.17 - ch * 0.5, cw, ch, 8 * scale);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = `900 ${Math.round(24 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
-    ctx.fillText('DRILLING & BLASTING', w * 0.5, h * 0.17 - Math.round(10 * scale));
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = `600 ${Math.round(11.5 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
-    ctx.fillText('OPEN-PIT ROCK FRAGMENTATION ENGINEERING', w * 0.5, h * 0.17 + Math.round(16 * scale));
-    ctx.restore();
+    uiCard(ctx, w, h * 0.17, scale, fadeWindow(t, 10.6, GM02_CUT1, 0.35, 0.2), 'Drilling & Blasting', 'Pemecahan batuan terkendali di tambang terbuka', true);
   }
 
   // Shot 2: Pola 20 Lubang & Penetrasi Tricone Bit 3D 6.8 m
   const h2 = GM02_HOLES[2];
-  if (t >= 28.8 && t < 37.2) {
-    const dep = Math.min(6.8, Math.max(0, ((t - 24.0) / (36.4 - 24.0)) * 6.8)).toFixed(1);
+  if (t >= 28.8 && t < 33.4) {
+    const dep = Math.min(6.8, Math.max(0, ((t - GM02_T.drillTouch) / (GM02_T.drillDeepDone - GM02_T.drillTouch)) * 6.8)).toFixed(1).replace('.', ',');
     drawCalloutPin3D(
       ctx,
       project,
       [h2.x, BENCH_A_Y + 0.35, h2.z],
-      `TRICONE DRILL BIT · ${dep} m`,
-      'Silinder borehole 3D & dust-skirt collar',
-      fadeWindow(t, 28.8, 37.2),
+      `Mata bor · ${dep} m`,
+      'Menembus batuan keras',
+      fadeWindow(t, 28.8, 33.4),
       32,
       -28,
-      '#f59e0b'
+      '#ff9f0a'
     );
   }
 
@@ -1180,39 +1123,39 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       ctx,
       project,
       [-71.0, BENCH_A_Y + 0.5, 0.0],
-      'EXCLUSION ZONE CLEARED',
-      '0 personel & 0 unit di area ledakan',
+      'Area aman',
+      'Tidak ada orang & alat di zona ledakan',
       fadeWindow(t, 64.4, 67.6),
       24,
       -34,
-      '#22c55e'
+      '#30d158'
     );
   }
 
   // Shot 4: Urutan Baris Blast & Evaluasi 3 Kelas Fragmentasi 3D di Muckpile
-  if (t >= 86.2 && t < 93.7) {
-    const a = fadeWindow(t, 86.2, 93.7);
+  if (t >= 82.0 && t < GM02_SKIPS[4][0]) {
+    const a = fadeWindow(t, 82.0, GM02_SKIPS[4][0]);
     drawCalloutPin3D(
       ctx,
       project,
       [-48.5, -12.2, 2.0],
-      'TARGET FRAGMENTATION',
-      '0.4 – 0.8 m · Optimal untuk bucket & crusher',
+      'Fragmen ideal',
+      '0,4–0,8 m · mudah diserok',
       a,
       -24,
       -46,
-      '#22c55e'
+      '#30d158'
     );
     drawCalloutPin3D(
       ctx,
       project,
       [GM02_BENCH.oversizePos.x, FLOOR_Y + 1.2, GM02_BENCH.oversizePos.z],
-      'OVERSIZE BOULDER (> 1.9 m)',
-      'Butuh secondary breakage sebelum crusher',
+      'Bongkahan besar',
+      'Lebih dari 1,9 m · perlu dipecah lagi',
       a,
       26,
       -32,
-      '#ef4444'
+      '#ff453a'
     );
   }
 
@@ -1224,51 +1167,31 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       ctx,
       project,
       [tp.x, tp.y + 3.8, tp.z],
-      `HAUL TRUCK HT-09 · ${tons} TON`,
-      'Pegas suspensi 6-DOF bereaksi terhadap beban',
+      `Muatan · ${tons} ton`,
+      'Haul truck HT 09',
       fadeWindow(t, 98.5, GM02_T.truckDepart + 0.6),
       -26,
       -40,
-      '#38bdf8'
+      '#0a84ff'
     );
   }
 
   // Shot 6: Primary Crusher & Seismograf Pemantau Getaran 3D + Closing Card
-  if (t >= 140.1 && t < 146.2) {
+  if (t >= 139.2 && t < 145.3) {
     drawCalloutPin3D(
       ctx,
       project,
       [206.0, 6.2, -20.2],
-      'PRIMARY GYRATORY CRUSHER',
-      'Curah langsung ke hopper rata lantai ROM Pad',
-      fadeWindow(t, 140.1, 146.2),
+      'Crusher primer',
+      'Mulut hopper di lantai ROM pad',
+      fadeWindow(t, 139.2, 145.3),
       28,
       -34,
       '#f59e0b'
     );
   }
-  if (t >= 150.9 && t <= 155.1) {
-    const a = fadeWindow(t, 150.9, 155.1, 0.6, 0.6);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(10, 14, 22, 0.72)';
-    const cw = Math.round(420 * scale);
-    const ch = Math.round(84 * scale);
-    ctx.beginPath();
-    ctx.roundRect(w * 0.5 - cw * 0.5, h * 0.46 - ch * 0.5, cw, ch, 8 * scale);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = `900 ${Math.round(21 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
-    ctx.fillText('BREAKING ROCK. POWERING MINING.', w * 0.5, h * 0.46 - Math.round(10 * scale));
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = `600 ${Math.round(11.5 * scale)}px "Segoe UI", Inter, Arial, sans-serif`;
-    ctx.fillText('CONTROLLED DRILLING & BLASTING ENGINEERING', w * 0.5, h * 0.46 + Math.round(16 * scale));
-    ctx.restore();
+  if (t >= GM02_T.shot6End - 3.6 && t <= GM02_T.shot6End - 0.3) {
+    uiCard(ctx, w, h * 0.46, scale, fadeWindow(t, GM02_T.shot6End - 3.6, GM02_T.shot6End - 0.3, 0.5, 0.5), 'Breaking rock. Powering mining.', 'Controlled drilling & blasting', true);
   }
 
   drawInfographics(ctx, w, h, t, project, scale);
@@ -1279,9 +1202,9 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       const a = fadeWindow(t, cue.t0, cue.t1, 0.22, 0.22);
       ctx.save();
       ctx.globalAlpha = a;
-      const fontPx = Math.round(15.5 * scale);
-      ctx.font = `600 ${fontPx}px "Segoe UI", Inter, Arial, sans-serif`;
-      const maxW = w - Math.round(64 * scale);
+      const fontPx = Math.round(14 * scale);
+      ctx.font = `500 ${fontPx}px ${UI_FONT}`;
+      const maxW = w * 0.8;
       const words = cue.text.split(' ');
       const lines: string[] = [];
       let cur = '';
@@ -1295,26 +1218,19 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
         }
       }
       if (cur) lines.push(cur);
-
-      const lh = Math.round(22 * scale);
-      const bh = lines.length * lh + Math.round(18 * scale);
-      const bw = Math.min(
-        w - Math.round(36 * scale),
-        Math.max(...lines.map((l) => ctx.measureText(l).width)) + Math.round(30 * scale)
-      );
+      const lh = Math.round(19.5 * scale);
+      const padX = 16 * scale;
+      const padY = 10 * scale;
+      const bh = lines.length * lh + padY * 2;
+      const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2;
       const bx = (w - bw) * 0.5;
-      const by = h - bh - Math.round(54 * scale);
-
-      ctx.fillStyle = 'rgba(10, 14, 20, 0.80)';
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 7 * scale);
-      ctx.fill();
-
-      ctx.fillStyle = '#f8fafc';
+      const by = h - bh - 72 * scale;
+      glass(ctx, bx, by, bw, bh, 14 * scale, scale);
+      ctx.fillStyle = UI_TEXT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       lines.forEach((ln, idx) => {
-        ctx.fillText(ln, w * 0.5, by + Math.round(9 * scale) + idx * lh);
+        ctx.fillText(ln, w * 0.5, by + padY + idx * lh + 1 * scale);
       });
       ctx.restore();
       break;
