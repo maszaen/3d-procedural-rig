@@ -207,7 +207,7 @@ export class FilmRenderJob {
     const keys = this.project.aiStage.keys;
     let best: Line | null = null;
     for (const k of keys) {
-      if (k.kind !== 'line') continue;
+      if (k.kind !== 'line' || k.caption === false) continue;
       if (k.frame <= this.frame && this.frame < k.frame + lineFrames(k.text, k.voice?.duration ?? k.dur)) {
         if (!best || k.frame > best.frame) best = k;
       }
@@ -427,7 +427,7 @@ function buildSrt(projects: RigmoProject[]): string {
   let base = 0;
   let n = 1;
   for (const p of projects) {
-    const lines = p.aiStage.keys.filter((k): k is Line => k.kind === 'line').sort((a, b) => a.frame - b.frame);
+    const lines = p.aiStage.keys.filter((k): k is Line => k.kind === 'line' && k.caption !== false).sort((a, b) => a.frame - b.frame);
     for (const l of lines) {
       const a = base + l.frame / FPS;
       const b = a + lineFrames(l.text, l.voice?.duration ?? l.dur) / FPS;

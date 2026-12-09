@@ -3,104 +3,114 @@
   "cast": {
     "narrator": {
       "voice": "Orus",
-      "style": "Spoken Indonesian. Calm, authoritative, clear engineering documentary narrator (like National Geographic or Discovery Channel). Natural pacing, crisp articulation of technical mining terms like excavator, blasting, bench, blasthole drill, stemming, flyrock, and haul truck."
+      "style": "Spoken Indonesian (Bahasa Indonesia baku tapi santai). Warm, friendly, clear documentary narrator explaining mining engineering to a general audience. Natural conversational pacing, not rushed, gentle emphasis on key numbers. Pronounce 'excavator' and 'crusher' in English; read '6,8 meter' as 'enam koma delapan meter'."
     }
   },
   "lines": [
     {
-      "id": "s01_1",
+      "id": "n01",
       "speaker": "narrator",
-      "text": "Bayangkan sebuah excavator raksasa harus menggali batuan yang sangat keras, bahkan satu bongkahnya bisa berukuran beberapa meter."
+      "text": "Batuan di tambang ini padat dan menyatu, terlalu keras untuk langsung digali excavator.",
+      "simT0": 0.4,
+      "simT1": 6.6
     },
     {
-      "id": "s01_2",
+      "id": "n02",
       "speaker": "narrator",
-      "text": "Menggunakan excavator saja tidak selalu cukup. Di sinilah teknologi blasting digunakan. Tapi bagaimana sebenarnya proses ini bekerja?"
+      "text": "Gigi bucket hanya menggores permukaan. Karena itu batuan harus dipecah dulu lewat pengeboran dan peledakan.",
+      "simT0": 6.8,
+      "simT1": 13.3
     },
     {
-      "id": "s02_1",
+      "id": "n03",
       "speaker": "narrator",
-      "text": "Batuan memiliki kekuatan dan struktur yang berbeda-beda. Pada beberapa kondisi, batuan sangat keras sehingga sulit digali secara langsung."
+      "text": "Engineer merancang pola lubang bor—jaraknya dihitung agar energi ledakan memecah batuan secara merata.",
+      "simT0": 22.3,
+      "simT1": 28.4
     },
     {
-      "id": "s02_2",
+      "id": "n04",
       "speaker": "narrator",
-      "text": "Blasting membantu memecah massa batuan menjadi bagian-bagian yang lebih kecil, sehingga excavator dapat memuatnya dan kendaraan tambang dapat mengangkutnya dengan lebih efisien."
+      "text": "Mesin bor membuat lubang sedalam 6,8 meter. Kedalaman ini menentukan setebal apa lapisan batuan yang akan terpecah.",
+      "simT0": 28.6,
+      "simT1": 36.9
     },
     {
-      "id": "s03_1",
+      "id": "n05",
       "speaker": "narrator",
-      "text": "Sebelum ledakan dilakukan, engineer terlebih dahulu mempelajari kondisi batuan dan merancang area yang akan diledakkan."
+      "text": "Lubang diisi bahan peledak emulsi, lalu bagian atasnya ditutup kerikil agar energi tidak terbuang ke udara.",
+      "simT0": 46.3,
+      "simT1": 53.4
     },
     {
-      "id": "s03_2",
+      "id": "n06",
       "speaker": "narrator",
-      "text": "Mereka menentukan pola pengeboran berdasarkan karakteristik geologi, bentuk bench, dan ukuran fragmentasi yang dibutuhkan. Setiap area memiliki perencanaan tersendiri."
+      "text": "Lubang-lubang dihubungkan detonator berjeda, jadi meledak bergiliran: getaran lebih kecil, batuan pecah lebih rata.",
+      "simT0": 53.6,
+      "simT1": 60.8
     },
     {
-      "id": "s04_1",
+      "id": "n07",
       "speaker": "narrator",
-      "text": "Setelah perencanaan selesai, proses pengeboran dimulai. Mesin khusus bernama blasthole drill digunakan untuk membuat lubang-lubang pada batuan."
+      "text": "Sebelum peledakan, area wajib dikosongkan dari orang dan alat berat.",
+      "simT0": 63.5,
+      "simT1": 70.4
     },
     {
-      "id": "s04_2",
+      "id": "n08",
       "speaker": "narrator",
-      "text": "Lubang ini menjadi tempat penempatan material peledak. Pengeboran harus mengikuti desain yang telah ditentukan agar hasil pemecahan batuan sesuai dengan kebutuhan."
+      "text": "Ledakan berlangsung dalam hitungan milidetik, mendorong batuan ke sisi lereng yang terbuka.",
+      "simT0": 70.6,
+      "simT1": 76.6
     },
     {
-      "id": "s05_1",
+      "id": "n09",
       "speaker": "narrator",
-      "text": "Setelah lubang selesai dibuat dan diperiksa, tim blasting melakukan pengisian material peledak menggunakan prosedur khusus."
+      "text": "Seismograf mencatat getaran untuk memastikan tetap di bawah batas aman.",
+      "simT0": 76.8,
+      "simT1": 81.6
     },
     {
-      "id": "s05_2",
+      "id": "n10",
       "speaker": "narrator",
-      "text": "Sistem inisiasi juga dipersiapkan untuk mengendalikan urutan ledakan. Tahap ini hanya dilakukan oleh personel yang kompeten dengan pengamanan area yang ketat."
+      "text": "Hasilnya, batuan pecah menjadi bongkahan berukuran pas untuk digali dan diangkut.",
+      "simT0": 81.8,
+      "simT1": 86.8
     },
     {
-      "id": "s06_1",
+      "id": "n11",
       "speaker": "narrator",
-      "text": "Ketika seluruh persiapan selesai dan area telah dipastikan aman, ledakan dilakukan dari jarak yang terkendali. Energi yang dilepaskan menghasilkan tekanan sangat tinggi di dalam lubang bor."
+      "text": "Batuan yang sudah terpecah kini mudah diserok—bucket terisi penuh dalam sekali gerakan.",
+      "simT0": 97.4,
+      "simT1": 103.8
     },
     {
-      "id": "s06_2",
+      "id": "n12",
       "speaker": "narrator",
-      "text": "Tekanan ini merambat melalui massa batuan, membentuk dan memperluas retakan hingga batuan terfragmentasi dan bergerak menuju area bebas."
+      "text": "Truk angkut lalu membawa batuan dari lantai tambang menuju mesin penghancur di permukaan.",
+      "simT0": 104.0,
+      "simT1": 113.3
     },
     {
-      "id": "s07_1",
+      "id": "n13",
       "speaker": "narrator",
-      "text": "Setelah ledakan, area tidak langsung digunakan kembali. Tim yang berwenang terlebih dahulu memeriksa kondisi lokasi, memastikan tidak ada bahaya tersisa, serta mengevaluasi hasil fragmentasi."
+      "text": "Di permukaan, batuan masuk ke crusher—mesin penghancur yang menjadi tahap pertama pengolahan bijih.",
+      "simT0": 125.4,
+      "simT1": 134.6
     },
     {
-      "id": "s07_2",
+      "id": "n14",
       "speaker": "narrator",
-      "text": "Ukuran dan distribusi batuan menjadi salah satu indikator penting keberhasilan blasting."
+      "text": "Karena peledakan menghasilkan ukuran yang pas, batuan langsung masuk celah crusher tanpa perlu dipecah lagi.",
+      "simT0": 134.8,
+      "simT1": 143.0
     },
     {
-      "id": "s08_1",
+      "id": "n15",
       "speaker": "narrator",
-      "text": "Setelah area dinyatakan aman, material hasil blasting siap ditangani. Excavator mengambil pecahan batuan menggunakan bucket, lalu memuatnya ke dalam haul truck."
-    },
-    {
-      "id": "s08_2",
-      "speaker": "narrator",
-      "text": "Ukuran fragmentasi yang tepat membuat proses penggalian, pemuatan, hingga pengangkutan menjadi lebih efektif."
-    },
-    {
-      "id": "s09_1",
-      "speaker": "narrator",
-      "text": "Blasting yang baik bukan berarti menghasilkan ledakan terbesar."
-    },
-    {
-      "id": "s09_2",
-      "speaker": "narrator",
-      "text": "Tujuannya adalah mendapatkan ukuran batuan yang sesuai, menjaga kestabilan dinding tambang, dan meminimalkan dampak yang tidak diinginkan seperti getaran berlebih dan flyrock."
-    },
-    {
-      "id": "s10_1",
-      "speaker": "narrator",
-      "text": "Jadi, blasting adalah salah satu tahap penting yang menghubungkan batuan keras dengan proses penambangan modern."
+      "text": "Dari sini, batuan dihancurkan semakin halus agar kandungan emasnya bisa diambil.",
+      "simT0": 143.2,
+      "simT1": 150.6
     }
   ]
 }

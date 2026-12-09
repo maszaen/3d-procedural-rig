@@ -1,0 +1,137 @@
+{
+  "episode": "gm_02_v2",
+  "version": 2,
+  "note": "film0 = detik FILM mulai kalimat (film 104,6 s, setelah potong truk). Kalimat digeser otomatis bila kalimat sebelumnya belum selesai. `lock` = kalimat terkunci ke kejadian visual (tidak boleh maju dari film0).",
+  "cast": {
+    "narrator": {
+      "voice": "Charon",
+      "style": "Spoken Indonesian, santai tapi tetap rapi. Warm, very friendly documentary narrator talking to a curious friend: smile in the voice, relaxed natural pace, light emphasis on key numbers, never rushed. Pronounce 'excavator', 'crusher', 'engineer' in English."
+    }
+  },
+  "lines": [
+    {
+      "id": "v2_01",
+      "speaker": "narrator",
+      "film0": 0.3,
+      "text": "Coba lihat excavator ini. Sekuat apa pun dia menggali, batuannya cuma tergores sedikit."
+    },
+    {
+      "id": "v2_02",
+      "speaker": "narrator",
+      "film0": 6.4,
+      "text": "Batuannya terlalu padat dan keras. Jadi sebelum bisa diangkut, batuan ini harus dipecah dulu."
+    },
+    {
+      "id": "v2_03",
+      "speaker": "narrator",
+      "film0": 13.0,
+      "text": "Pertama, engineer merancang pola lubangnya: jarak dan kedalamannya."
+    },
+    {
+      "id": "v2_04",
+      "speaker": "narrator",
+      "film0": 18.2,
+      "text": "Lalu bor masuk enam koma delapan meter."
+    },
+    {
+      "id": "v2_05",
+      "speaker": "narrator",
+      "film0": 23.4,
+      "text": "Satu lubang beres, bornya ditarik pelan-pelan, lalu pindah ke titik berikutnya."
+    },
+    {
+      "id": "v2_06",
+      "speaker": "narrator",
+      "film0": 27.45,
+      "text": "Lalu lubang diisi. Primer diturunkan lebih dulu ke dasar.",
+      "lock": true
+    },
+    {
+      "id": "v2_07",
+      "speaker": "narrator",
+      "film0": 33.3,
+      "text": "Lalu emulsi dipompa masuk, dan atasnya ditutup kerikil."
+    },
+    {
+      "id": "v2_08",
+      "speaker": "narrator",
+      "film0": 38.3,
+      "text": "Semua lubang dirangkai detonator, masing-masing dengan jeda waktu berbeda."
+    },
+    {
+      "id": "v2_09",
+      "speaker": "narrator",
+      "film0": 43.05,
+      "text": "Area sudah steril. Semua orang menjauh, dan sirene pun berbunyi.",
+      "lock": true
+    },
+    {
+      "id": "v2_10",
+      "speaker": "narrator",
+      "film0": 48.65,
+      "text": "Lubangnya meledak bergiliran, selisih milidetik, mendorong batuan ke sisi yang terbuka.",
+      "lock": true
+    },
+    {
+      "id": "v2_11",
+      "speaker": "narrator",
+      "film0": 54.8,
+      "text": "Getarannya cuma dua koma empat milimeter per detik. Aman."
+    },
+    {
+      "id": "v2_12",
+      "speaker": "narrator",
+      "film0": 59.7,
+      "text": "Hasilnya? Bongkahan berukuran pas, gampang diserok."
+    },
+    {
+      "id": "v2_13",
+      "speaker": "narrator",
+      "film0": 64.2,
+      "text": "Nah, sekarang excavator kerjanya ringan. Sekali serok, bucket langsung penuh, lalu dituang ke truk."
+    },
+    {
+      "id": "v2_14",
+      "speaker": "narrator",
+      "film0": 70.3,
+      "text": "Dua kali tuang, truk sudah terisi sekitar enam belas ton.",
+      "lock": true
+    },
+    {
+      "id": "v2_15",
+      "speaker": "narrator",
+      "film0": 74.6,
+      "text": "Truk pun berangkat ke crusher di permukaan."
+    },
+    {
+      "id": "v2_16",
+      "speaker": "narrator",
+      "film0": 78.1,
+      "text": "Di atas, truk berbelok dulu, sementara seorang pemandu memberi aba-aba supaya posisinya pas."
+    },
+    {
+      "id": "v2_17",
+      "speaker": "narrator",
+      "film0": 84.4,
+      "text": "Begitu lurus, truk mundur pelan, ikut isyarat tangan, sampai berhenti di bibir lubang."
+    },
+    {
+      "id": "v2_18",
+      "speaker": "narrator",
+      "film0": 91.2,
+      "text": "Nah, lubang inilah mulut crusher, mesin penghancur primer."
+    },
+    {
+      "id": "v2_19",
+      "speaker": "narrator",
+      "film0": 95.5,
+      "text": "Ukurannya sudah pas, jadi batuan langsung lolos ke celah crusher."
+    },
+    {
+      "id": "v2_20",
+      "speaker": "narrator",
+      "film0": 99.8,
+      "text": "Dari sini, batuan diolah sampai emasnya diambil."
+    }
+  ]
+}

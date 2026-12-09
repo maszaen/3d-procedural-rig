@@ -16,6 +16,8 @@ import {
   type ActorTargetBone,
   type CamCut,
   type CamLensKey,
+  type CamSmoothKey,
+  type CamTrackKey,
   type CamOpticsKey,
   type CamShakeKey,
   type CamTransformKey,
@@ -269,7 +271,7 @@ function resolveTransformSample(
   return { eye: [...sample.eye] as V3, target: [...sample.target] as V3 };
 }
 
-function evalRawTransformAt(
+export function evalRawTransformAt(
   cam: RigmoCamera,
   exactFrame: number,
   locateActor?: ActorLocator
@@ -353,6 +355,53 @@ function evalRawTransformAt(
   } else {
     target = [lerp(posA.target[0], posB.target[0], ktx), lerp(posA.target[1], posB.target[1], kty), lerp(posA.target[2], posB.target[2], ktz)];
   }
+  // kurva efektif kanal: Lokasi (px) menentukan spline posisi, Rotasi/bidikan (tx) menentukan spline titik bidik
+  const isSP = (k: CamTransformKey, ch: string) => (k.chCurves?.[ch] ?? k.curve).preset === 'smoothPath';
+  const spEye = isSP(a, 'px');
+  const spTgt = isSP(a, 'tx');
+  if (spEye || spTgt) {
+    // Smooth Path: spline Catmull-Rom berbasis WAKTU melewati semua key — kamera tidak berhenti di key tengah.
+    // Kecepatan nol hanya di ujung rantai (key pertama/terakhir, atau tetangga yang bukan Smooth Path) = ease lembut.
+    const ks = cam.transformKeys;
+    const ia = ks.indexOf(a);
+    const ib = ia + 1;
+    if (ia >= 0 && ks[ib] === b) {
+      const P = (i: number) => resolveTransformSample(ks[i], exactFrame, locateActor);
+      const smoothSeg = (i: number, ch: string) => i >= 0 && i + 1 < ks.length && isSP(ks[i], ch);
+      const tangent = (i: number): { eye: V3; target: V3 } => {
+        const okE = smoothSeg(i - 1, 'px') && smoothSeg(i, 'px');
+        const okT = smoothSeg(i - 1, 'tx') && smoothSeg(i, 'tx');
+        if (!okE && !okT) return { eye: [0, 0, 0], target: [0, 0, 0] };
+        const p0 = i - 1 === ia ? posA : P(i - 1);
+        const p1 = i + 1 === ib ? posB : P(i + 1);
+        const dt = Math.max(1e-6, ks[i + 1].frame - ks[i - 1].frame);
+        const d = (x: V3, y: V3, ok: boolean): V3 => (ok ? [(y[0] - x[0]) / dt, (y[1] - x[1]) / dt, (y[2] - x[2]) / dt] : [0, 0, 0]);
+        return { eye: d(p0.eye, p1.eye, okE), target: d(p0.target, p1.target, okT) };
+      };
+      const mA = tangent(ia);
+      const mB = tangent(ib);
+      const span = b.frame - a.frame;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      const h00 = 2 * u3 - 3 * u2 + 1;
+      const h10 = (u3 - 2 * u2 + u) * span;
+      const h01 = -2 * u3 + 3 * u2;
+      const h11 = (u3 - u2) * span;
+      const herm = (pa: V3, ma: V3, pb: V3, mb: V3): V3 => [
+        h00 * pa[0] + h10 * ma[0] + h01 * pb[0] + h11 * mb[0],
+        h00 * pa[1] + h10 * ma[1] + h01 * pb[1] + h11 * mb[1],
+        h00 * pa[2] + h10 * ma[2] + h01 * pb[2] + h11 * mb[2],
+      ];
+      const e = herm(posA.eye, mA.eye, posB.eye, mB.eye);
+      const t = herm(posA.target, mA.target, posB.target, mB.target);
+      if (spEye) {
+        eye[0] = e[0];
+        eye[1] = e[1];
+        eye[2] = e[2];
+      }
+      if (spTgt) target = t;
+    }
+  }
   return {
     eye,
     target,
@@ -413,6 +462,131 @@ export function activeCutAt(cuts: CamCut[], exactFrame: number): CamCut | null {
 }
 
 /** Evaluasi satu `RigmoCamera` secara deterministik pada `exactFrame`. */
+/* ───────── Track Tracking & Smoothness (keyframe sendiri, terpisah dari key kamera) ───────── */
+
+export interface TrackState {
+  aim: number;
+  follow: number;
+  actorId: string | null;
+  actorBone: ActorTargetBone;
+  followOffset: V3;
+  followLocal: boolean;
+  aimYawOffset: number;
+  aimPitchOffset: number;
+}
+
+/** Nilai Tracking terinterpolasi di frame itu (null = kamera belum punya key Tracking). */
+export function evalTrackStateAt(cam: RigmoCamera, frame: number): TrackState | null {
+  const br = bracketKeys<CamTrackKey>(cam.trackKeys ?? [], frame);
+  if (!br) return null;
+  const { a, b, u } = br;
+  const one = a === b || u <= 0;
+  const ka = one ? 0 : chK(u, a, 'aim');
+  const kf = one ? 0 : chK(u, a, 'follow');
+  const k = one ? 0 : evalCurve(u, a.curve);
+  const pick = k >= 0.5 ? b : a;
+  return {
+    aim: lerp(a.aim, b.aim, ka),
+    follow: lerp(a.follow, b.follow, kf),
+    actorId: pick.actorId ?? a.actorId ?? b.actorId,
+    actorBone: pick.actorId ? pick.actorBone : a.actorId ? a.actorBone : b.actorBone,
+    followOffset: [lerp(a.followOffset[0], b.followOffset[0], kf), lerp(a.followOffset[1], b.followOffset[1], kf), lerp(a.followOffset[2], b.followOffset[2], kf)],
+    followLocal: pick.followLocal,
+    aimYawOffset: lerp(a.aimYawOffset, b.aimYawOffset, ka),
+    aimPitchOffset: lerp(a.aimPitchOffset, b.aimPitchOffset, ka),
+  };
+}
+
+/** Nilai Smoothness terinterpolasi di frame itu (0/0 bila belum ada key). */
+export function evalSmoothAt(cam: RigmoCamera, frame: number): { position: number; track: number } {
+  const br = bracketKeys<CamSmoothKey>(cam.smoothKeys ?? [], frame);
+  if (!br) return { position: 0, track: 0 };
+  const { a, b, u } = br;
+  const one = a === b || u <= 0;
+  return {
+    position: one ? a.position : lerp(a.position, b.position, chK(u, a, 'smoothPos')),
+    track: one ? a.track : lerp(a.track, b.track, chK(u, a, 'smoothTrack')),
+  };
+}
+
+/** Titik bidik objek milik satu key Tracking (null = tanpa objek / objek tak ditemukan). */
+function trackAimPoint(k: CamTrackKey, frame: number, locate?: ActorLocator): V3 | null {
+  if (!k.actorId || !locate) return null;
+  const act = locate(k.actorId, frame);
+  return act ? anchorOf(k.actorId, k.actorBone, frame, act) : null;
+}
+
+/** Posisi kamera saat Follow untuk satu key Tracking = objek + offset (ikut arah hadap bila `followLocal`). */
+export function trackFollowEye(k: Pick<CamTrackKey, 'actorId' | 'actorBone' | 'followOffset' | 'followLocal'>, frame: number, locate?: ActorLocator): V3 | null {
+  if (!k.actorId || !locate) return null;
+  const act = locate(k.actorId, frame);
+  if (!act) return null;
+  const base: V3 = k.actorBone.startsWith('part:') ? anchorOf(k.actorId, k.actorBone, frame, act) : [act.x, act.y, act.z];
+  let [ox, oy, oz] = k.followOffset;
+  if (k.followLocal) {
+    const c = Math.cos(act.headingRad);
+    const sn = Math.sin(act.headingRad);
+    [ox, oz] = [ox * c + oz * sn, -ox * sn + oz * c];
+  }
+  return [base[0] + ox, base[1] + oy, base[2] + oz];
+}
+
+/** Arah dari `eye`: campur arah bebas `freeVec` ke arah objek `pt` dengan bobot `w` (putar mulus, bukan lompat). */
+function blendAim(eye: V3, freeVec: V3, pt: V3, w: number): V3 {
+  const tv: V3 = [pt[0] - eye[0], pt[1] - eye[1], pt[2] - eye[2]];
+  const lf = Math.hypot(freeVec[0], freeVec[1], freeVec[2]) || 1;
+  const lt = Math.hypot(tv[0], tv[1], tv[2]) || 1;
+  const fa: V3 = [freeVec[0] / lf, freeVec[1] / lf, freeVec[2] / lf];
+  const ta: V3 = [tv[0] / lt, tv[1] / lt, tv[2] / lt];
+  const dot = Math.max(-1, Math.min(1, fa[0] * ta[0] + fa[1] * ta[1] + fa[2] * ta[2]));
+  const ang = Math.acos(dot);
+  let d: V3;
+  if (ang < 1e-4) d = ta;
+  else {
+    const sA = Math.sin(ang);
+    const w0 = Math.sin((1 - w) * ang) / sA;
+    const w1 = Math.sin(w * ang) / sA;
+    d = [fa[0] * w0 + ta[0] * w1, fa[1] * w0 + ta[1] * w1, fa[2] * w0 + ta[2] * w1];
+  }
+  const dist = lerp(lf, lt, w);
+  return [eye[0] + d[0] * dist, eye[1] + d[1] * dist, eye[2] + d[2] * dist];
+}
+
+/** Pose sebelum peredaman: key kamera (bebas) lalu dicampur Tracking (follow → posisi, aim → arah). */
+function rawAimAt(cam: RigmoCamera, frame: number, locate?: ActorLocator): { eye: V3; target: V3; aimW: number; yaw: number; pitch: number } {
+  const r = evalRawTransformAt(cam, frame, locate);
+  const freeVec: V3 = [r.target[0] - r.eye[0], r.target[1] - r.eye[1], r.target[2] - r.eye[2]];
+  const br = bracketKeys<CamTrackKey>(cam.trackKeys ?? [], frame);
+  if (!br) return { eye: r.eye, target: r.target, aimW: 0, yaw: 0, pitch: 0 };
+  const { a, b, u } = br;
+  const one = a === b || u <= 0;
+  const ka = one ? 0 : chK(u, a, 'aim');
+  const kf = one ? 0 : chK(u, a, 'follow');
+  const aimW = Math.max(0, Math.min(1, lerp(a.aim, b.aim, ka)));
+  const folW = Math.max(0, Math.min(1, lerp(a.follow, b.follow, kf)));
+  let eye: V3 = r.eye;
+  if (folW > 0.0001) {
+    const fa = trackFollowEye(a, frame, locate);
+    const fb = one ? fa : trackFollowEye(b, frame, locate);
+    const fe = fa && fb ? ([lerp(fa[0], fb[0], kf), lerp(fa[1], fb[1], kf), lerp(fa[2], fb[2], kf)] as V3) : fa ?? fb;
+    if (fe) eye = [lerp(r.eye[0], fe[0], folW), lerp(r.eye[1], fe[1], folW), lerp(r.eye[2], fe[2], folW)];
+  }
+  let target: V3 = [eye[0] + freeVec[0], eye[1] + freeVec[1], eye[2] + freeVec[2]];
+  if (aimW > 0.0001) {
+    const ta = trackAimPoint(a, frame, locate);
+    const tb = one ? ta : trackAimPoint(b, frame, locate);
+    const pt = ta && tb ? ([lerp(ta[0], tb[0], ka), lerp(ta[1], tb[1], ka), lerp(ta[2], tb[2], ka)] as V3) : ta ?? tb;
+    if (pt) target = blendAim(eye, freeVec, pt, aimW);
+  }
+  return {
+    eye,
+    target,
+    aimW,
+    yaw: lerp(a.aimYawOffset, b.aimYawOffset, ka),
+    pitch: lerp(a.aimPitchOffset, b.aimPitchOffset, ka),
+  };
+}
+
 export function evaluateSingleCamera(
   cam: RigmoCamera,
   exactFrame: number,
@@ -427,44 +601,80 @@ export function evaluateSingleCamera(
   let rawEye = rawNow.eye;
   let rawTarget = rawNow.target;
 
-  const sm = Math.max(0, Math.min(0.95, rawNow.smoothness));
-  const tsm = rawNow.trackSmoothness >= 0 ? Math.min(0.95, rawNow.trackSmoothness) : -1;
-  if ((sm > 0.01 || tsm > 0.01) && (rawNow.aimMode === 'followActor' || rawNow.aimMode === 'lookActor')) {
-    const startF = Math.max(0, Math.floor(cutStartFrame));
-    const endInt = Math.floor(exactFrame);
-    // Jendela filter 180 frame agar mulus sempurna bahkan pada smoothness tinggi (0.85+) & tetap instan (< 0.05 ms)
-    const simFrom = Math.max(startF, endInt - 180);
-    const init = evalRawTransformAt(cam, simFrom, locateActor);
-    let sx = init.eye[0], sy = init.eye[1], sz = init.eye[2];
-    let tx = init.target[0], ty = init.target[1], tz = init.target[2];
-    // Boom kamera (`eye`) mengikuti lembut ala Steadicam, sementara gimbal head (`target`) lebih responsif
-    // sehingga objek yang sedang berlari/berpacu tetap terkunci rapi di tengah (bebas keluar bingkai!)
-    const alphaEye = 1 - Math.pow(sm, 0.32);
-    // Track Smoothness terpisah (bila diisi) — kurva sama dengan posisi; kosong = perilaku lama (turunan smoothness)
-    const alphaTgt = tsm >= 0 ? 1 - Math.pow(tsm, 0.32) : Math.min(1, 1 - Math.pow(sm, 0.65) * 0.65);
-    for (let f = simFrom + 1; f <= endInt; f++) {
-      const st = evalRawTransformAt(cam, f, locateActor);
-      if (rawNow.aimMode === 'followActor') {
-        sx += (st.eye[0] - sx) * alphaEye;
-        sy += (st.eye[1] - sy) * alphaEye;
-        sz += (st.eye[2] - sz) * alphaEye;
-      } else {
-        sx = st.eye[0];
-        sy = st.eye[1];
-        sz = st.eye[2];
+  const newTracking = !!(cam.trackKeys?.length || cam.smoothKeys?.length);
+  if (newTracking) {
+    // Sistem baru: key kamera = posisi/arah BEBAS; track Tracking & Smoothness punya keyframe sendiri.
+    const now = rawAimAt(cam, exactFrame, locateActor);
+    rawEye = now.eye;
+    rawTarget = now.target;
+    const sks = cam.smoothKeys ?? [];
+    if (sks.some((k) => k.position > 0.01 || k.track > 0.01)) {
+      const startF = Math.max(0, Math.floor(cutStartFrame));
+      const endInt = Math.floor(exactFrame);
+      const simFrom = Math.max(startF, endInt - 180);
+      const init = rawAimAt(cam, simFrom, locateActor);
+      let sx = init.eye[0], sy = init.eye[1], sz = init.eye[2];
+      let tx = init.target[0], ty = init.target[1], tz = init.target[2];
+      for (let f = simFrom + 1; f <= endInt; f++) {
+        const st = rawAimAt(cam, f, locateActor);
+        const sv = evalSmoothAt(cam, f);
+        const aE = 1 - Math.pow(Math.max(0, Math.min(0.95, sv.position)), 0.32);
+        const aT = 1 - Math.pow(Math.max(0, Math.min(0.95, sv.track)), 0.32);
+        sx += (st.eye[0] - sx) * aE;
+        sy += (st.eye[1] - sy) * aE;
+        sz += (st.eye[2] - sz) * aE;
+        tx += (st.target[0] - tx) * aT;
+        ty += (st.target[1] - ty) * aT;
+        tz += (st.target[2] - tz) * aT;
       }
-      tx += (st.target[0] - tx) * alphaTgt;
-      ty += (st.target[1] - ty) * alphaTgt;
-      tz += (st.target[2] - tz) * alphaTgt;
+      if (endInt >= simFrom + 1) {
+        rawEye = [sx, sy, sz];
+        rawTarget = [tx, ty, tz];
+      }
     }
-    rawEye = [sx, sy, sz];
-    rawTarget = [tx, ty, tz];
-  }
+    if (now.aimW > 0.001 && (now.yaw || now.pitch)) {
+      rawTarget = applyAimRotationOffset(rawEye, rawTarget, now.yaw * now.aimW, now.pitch * now.aimW);
+    }
+  } else {
+    const sm = Math.max(0, Math.min(0.95, rawNow.smoothness));
+    const tsm = rawNow.trackSmoothness >= 0 ? Math.min(0.95, rawNow.trackSmoothness) : -1;
+    if ((sm > 0.01 || tsm > 0.01) && (rawNow.aimMode === 'followActor' || rawNow.aimMode === 'lookActor')) {
+      const startF = Math.max(0, Math.floor(cutStartFrame));
+      const endInt = Math.floor(exactFrame);
+      // Jendela filter 180 frame agar mulus sempurna bahkan pada smoothness tinggi (0.85+) & tetap instan (< 0.05 ms)
+      const simFrom = Math.max(startF, endInt - 180);
+      const init = evalRawTransformAt(cam, simFrom, locateActor);
+      let sx = init.eye[0], sy = init.eye[1], sz = init.eye[2];
+      let tx = init.target[0], ty = init.target[1], tz = init.target[2];
+      // Boom kamera (`eye`) mengikuti lembut ala Steadicam, sementara gimbal head (`target`) lebih responsif
+      // sehingga objek yang sedang berlari/berpacu tetap terkunci rapi di tengah (bebas keluar bingkai!)
+      const alphaEye = 1 - Math.pow(sm, 0.32);
+      // Track Smoothness terpisah (bila diisi) — kurva sama dengan posisi; kosong = perilaku lama (turunan smoothness)
+      const alphaTgt = tsm >= 0 ? 1 - Math.pow(tsm, 0.32) : Math.min(1, 1 - Math.pow(sm, 0.65) * 0.65);
+      for (let f = simFrom + 1; f <= endInt; f++) {
+        const st = evalRawTransformAt(cam, f, locateActor);
+        if (rawNow.aimMode === 'followActor') {
+          sx += (st.eye[0] - sx) * alphaEye;
+          sy += (st.eye[1] - sy) * alphaEye;
+          sz += (st.eye[2] - sz) * alphaEye;
+        } else {
+          sx = st.eye[0];
+          sy = st.eye[1];
+          sz = st.eye[2];
+        }
+        tx += (st.target[0] - tx) * alphaTgt;
+        ty += (st.target[1] - ty) * alphaTgt;
+        tz += (st.target[2] - tz) * alphaTgt;
+      }
+      rawEye = [sx, sy, sz];
+      rawTarget = [tx, ty, tz];
+    }
 
-  // Terapkan Rotation Offset (Yaw° / Pitch°) setelah damping agar pusat tracking tetap halus,
-  // lalu kamera memutar bingkai sesuai offset rotasi (default 0°, 0° = objek tepat di tengah kamera!).
-  if ((rawNow.aimMode === 'followActor' && rawNow.followTrack) || rawNow.aimMode === 'lookActor') {
-    rawTarget = applyAimRotationOffset(rawEye, rawTarget, rawNow.aimYawOffset, rawNow.aimPitchOffset);
+    // Terapkan Rotation Offset (Yaw° / Pitch°) setelah damping agar pusat tracking tetap halus,
+    // lalu kamera memutar bingkai sesuai offset rotasi (default 0°, 0° = objek tepat di tengah kamera!).
+    if ((rawNow.aimMode === 'followActor' && rawNow.followTrack) || rawNow.aimMode === 'lookActor') {
+      rawTarget = applyAimRotationOffset(rawEye, rawTarget, rawNow.aimYawOffset, rawNow.aimPitchOffset);
+    }
   }
 
   // 2. Evaluasi Lens & Roll

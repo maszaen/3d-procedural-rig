@@ -11,7 +11,10 @@
  *   • 100% EASE-OUT CAMERA (`cubicOut`): Seluruh keyframe kamera menggunakan kurva `cubicOut` (tanpa `sineInOut` / `cubicInOut`).
  */
 import * as THREE from 'three';
-import { SceneBuilder, type TK } from '../filmKit';
+import { SceneBuilder, type TK, type VoiceManifest } from '../filmKit';
+// VO narasi: ElevenLabs (diimpor dari ElevenLabs_v01.mp3, dipotong per kalimat, atempo 1,06). Cadangan Gemini: gm_02_v3.*
+import voManifest from '../../../scripts/tts/gm_02_el.manifest.json';
+import voScript from '../../../scripts/tts/gm_02_el.vo.json';
 import { actorVisibility } from '../../sim/filmAnimators';
 import { makeCurve, type RigmoProject } from '../rigmoFormat';
 import {
@@ -109,7 +112,7 @@ export function buildGM02Blasting(): RigmoProject {
   const b = new SceneBuilder(
     GM02_ID,
     'Drilling & Blasting · Mengapa Batuan di Tambang Harus Diledakkan?',
-    { lines: {} }
+    voManifest as unknown as VoiceManifest
   );
   // Semua angka di file ini = detik SIM; ekor shot 1 dipangkas → detik film dipetakan (cut langsung ke shot 2).
   b.warp = gm02SimToFilm;
@@ -330,6 +333,8 @@ export function buildGM02Blasting(): RigmoProject {
   b.sfx(10.2, 'impact', 0.68);
   b.sfx(24.2, 'tap', 0.55);
   b.sfx(GM02_T.blastSignal, 'gunCock', 0.55);
+  // Narasi VO (suara narator, tanpa subtitle bawaan — caption per kata digambar overlay)
+  for (const n of NARRATION) b.say('narrator', gm02FilmToSim(n.film0), n.id, { caption: false });
   b.sfx(GM02_T.blast0, 'thunder', 1.0);
   b.sfx(GM02_T.blast0 + 0.42, 'thunder', 0.96);
   b.sfx(GM02_T.blast0 + 0.84, 'thunder', 0.92);
@@ -398,6 +403,243 @@ const SUBTITLES: SubtitleCue[] = [
   { t0: 134.8, t1: 143.0, text: 'Karena peledakan menghasilkan ukuran yang pas, batuan langsung masuk celah crusher tanpa perlu dipecah lagi.' },
   { t0: 143.2, t1: 150.6, text: 'Dari sini, batuan dihancurkan semakin halus agar kandungan emasnya bisa diambil.' },
 ];
+
+/* ═══════════════════════ NARASI VO + CAPTION PER KATA (3–5 kata, kata aktif di-highlight) ═══════════════════════ */
+interface VoManLine {
+  duration: number;
+  speechEnd: number;
+  levels: number[];
+  text: string;
+}
+interface CapWord {
+  w: string;
+  t0: number;
+  t1: number;
+}
+interface CapChunk {
+  words: CapWord[];
+  t0: number;
+  t1: number;
+}
+const LEVEL_DT = 0.02;
+const isPunct = (w: string) => /[,.;:?!—]$/.test(w);
+
+/** Timing tiap kata (detik relatif awal klip) dari amplop suara: jeda nyata dicocokkan ke tanda baca, kata dibagi menurut panjangnya. */
+function wordTimes(text: string, v: VoManLine): CapWord[] {
+  const words = text.replace(/—/g, '— ').split(/\s+/).filter(Boolean);
+  const lv = v.levels ?? [];
+  let first = lv.findIndex((x) => x > 0);
+  if (first < 0) first = 0;
+  const s0 = first * LEVEL_DT;
+  const s1 = Math.max(s0 + 0.3, v.speechEnd);
+  // jeda senyap ≥ 160 ms di dalam ucapan
+  const gaps: Array<[number, number]> = [];
+  let run = -1;
+  for (let i = first; i * LEVEL_DT < s1; i++) {
+    if ((lv[i] ?? 0) === 0) {
+      if (run < 0) run = i;
+    } else if (run >= 0) {
+      if ((i - run) * LEVEL_DT >= 0.16) gaps.push([run * LEVEL_DT, i * LEVEL_DT]);
+      run = -1;
+    }
+  }
+  // perkiraan proporsional (huruf + jeda tanda baca)
+  const wt = words.map((w) => w.replace(/[^\p{L}\p{N}]/gu, '').length + 2);
+  const pause: number[] = words.map((w) => (isPunct(w) ? 5 : 0));
+  const total = wt.reduce((x, y) => x + y, 0) + pause.slice(0, -1).reduce((x, y) => x + y, 0);
+  const est: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < words.length; i++) {
+    est.push(s0 + (acc / total) * (s1 - s0));
+    acc += wt[i] + (i < words.length - 1 ? pause[i] : 0);
+  }
+  // batas frasa (setelah tanda baca) → tempelkan ke jeda nyata terdekat (≤ 0.5 s), tiap jeda dipakai sekali
+  const used = new Set<number>();
+  const bounds: Array<{ after: number; end: number; next: number }> = [];
+  for (let i = 0; i < words.length - 1; i++) {
+    if (!isPunct(words[i])) continue;
+    const guess = (est[i] + est[i + 1]) / 2 + 0.1;
+    let best = -1;
+    let bd = 0.5;
+    gaps.forEach(([g0, g1], gi) => {
+      const d = Math.abs((g0 + g1) / 2 - guess);
+      if (!used.has(gi) && d < bd) {
+        bd = d;
+        best = gi;
+      }
+    });
+    if (best >= 0) {
+      used.add(best);
+      bounds.push({ after: i, end: gaps[best][0], next: gaps[best][1] });
+    }
+  }
+  bounds.sort((x, y) => x.after - y.after);
+  // bagi kata dalam tiap frasa menurut panjangnya
+  const out: CapWord[] = [];
+  let i0 = 0;
+  let t0 = s0;
+  for (const seg of [...bounds, { after: words.length - 1, end: s1, next: s1 }]) {
+    const ws = words.slice(i0, seg.after + 1);
+    const ww = wt.slice(i0, seg.after + 1);
+    const sum = ww.reduce((x, y) => x + y, 0);
+    let t = t0;
+    ws.forEach((w, k) => {
+      const d = ((seg.end - t0) * ww[k]) / sum;
+      out.push({ w, t0: t, t1: t + d });
+      t += d;
+    });
+    i0 = seg.after + 1;
+    t0 = seg.next;
+  }
+  return out;
+}
+
+/** Potong jadi tampilan 3–5 kata: frasa (dipisah tanda baca) < 3 kata digabung ke tetangganya, lalu dibagi rata (tanpa sisa 1–2 kata). */
+function chunkWords(words: CapWord[]): CapChunk[] {
+  const phrases: CapWord[][] = [];
+  let cur: CapWord[] = [];
+  for (const w of words) {
+    cur.push(w);
+    if (isPunct(w.w)) {
+      phrases.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) phrases.push(cur);
+  // gabung frasa pendek ke frasa berikutnya (atau sebelumnya bila paling akhir)
+  const groups: CapWord[][] = [];
+  for (let i = 0; i < phrases.length; i++) {
+    const ph = phrases[i];
+    if (ph.length < 3 && i + 1 < phrases.length) phrases[i + 1] = [...ph, ...phrases[i + 1]];
+    else if (ph.length < 3 && groups.length) groups[groups.length - 1].push(...ph);
+    else groups.push(ph);
+  }
+  const out: CapChunk[] = [];
+  for (const g of groups) {
+    const k = Math.max(1, Math.ceil(g.length / 5));
+    const base = Math.floor(g.length / k);
+    let extra = g.length % k;
+    let i = 0;
+    for (let c = 0; c < k; c++) {
+      const n = base + (extra > 0 ? 1 : 0);
+      if (extra > 0) extra--;
+      const ws = g.slice(i, i + n);
+      i += n;
+      out.push({ words: ws, t0: ws[0].t0, t1: ws[ws.length - 1].t1 });
+    }
+  }
+  return out;
+}
+
+/** Jeda bicara antar kalimat yang diinginkan (detik) — dibuat serata mungkin. */
+const VO_TARGET_GAP = 0.3;
+/** Jeda bicara minimal antar kalimat (detik). */
+const VO_MIN_GAP = 0.2;
+/** Kalimat boleh maju dari jadwal visualnya paling jauh segini (detik) demi jeda yang rata. */
+const VO_MAX_PULL = 1.3;
+
+/**
+ * Jadwal narasi (detik FILM). Tiap kalimat punya jadwal visual `film0`; ucapan dimulai ±0,55 s setelah kalimat
+ * sebelumnya selesai (boleh maju ≤ 1,3 s dari jadwal), tidak pernah < 0,35 s dari kalimat sebelumnya.
+ */
+const NARRATION: Array<{ id: string; film0: number; end: number; chunks: CapChunk[] }> = (() => {
+  const man = (voManifest as unknown as { lines: Record<string, VoManLine> }).lines;
+  const out: Array<{ id: string; film0: number; end: number; chunks: CapChunk[] }> = [];
+  let prevEnd = -1;
+  for (const l of (voScript as unknown as { lines: Array<{ id: string; text: string; film0?: number; simT0?: number; lock?: boolean }> }).lines) {
+    const v = man[l.id];
+    if (!v) continue;
+    const plan = l.film0 ?? gm02SimToFilm(l.simT0 ?? 0);
+    const lv = v.levels ?? [];
+    const lead = Math.max(0, lv.findIndex((x) => x > 0)) * LEVEL_DT;
+    let speech = plan + lead;
+    const pull = l.lock ? 0 : VO_MAX_PULL; // kalimat terkunci ke kejadian visual tidak boleh maju
+    if (prevEnd >= 0) speech = Math.max(prevEnd + VO_MIN_GAP, Math.max(plan + lead - pull, Math.min(speech, prevEnd + VO_TARGET_GAP)));
+    const film0 = +Math.max(0, speech - lead).toFixed(3);
+    const words = wordTimes(v.text, v).map((w) => ({ w: w.w, t0: film0 + w.t0, t1: film0 + w.t1 }));
+    const chunks = chunkWords(words);
+    out.push({ id: l.id, film0, end: film0 + v.speechEnd, chunks });
+    prevEnd = film0 + v.speechEnd;
+  }
+  return out;
+})();
+const CAPTION_CHUNKS: CapChunk[] = NARRATION.flatMap((n) => n.chunks);
+/** Jadwal narasi (untuk inspeksi / alat lain). */
+export const GM02_NARRATION = NARRATION;
+
+/** Caption per kata: tampilan 3–5 kata, kata yang sedang diucapkan di-highlight (kapsul kuning). */
+function drawWordCaption(ctx: CanvasRenderingContext2D, w: number, h: number, tFilm: number, sc: number) {
+  let ci = -1;
+  for (let i = 0; i < CAPTION_CHUNKS.length; i++) {
+    const c = CAPTION_CHUNKS[i];
+    const next = CAPTION_CHUNKS[i + 1];
+    const holdEnd = Math.min(c.t1 + 0.45, next ? next.t0 : Infinity);
+    if (tFilm >= c.t0 - 0.04 && tFilm < holdEnd) {
+      ci = i;
+      break;
+    }
+  }
+  if (ci < 0) return;
+  const c = CAPTION_CHUNKS[ci];
+  const a = clamp01((tFilm - (c.t0 - 0.04)) / 0.08);
+  const fs = Math.round(22 * sc);
+  ctx.save();
+  ctx.font = `700 ${fs}px ${UI_FONT}`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const space = fs * 0.42;
+  const widths = c.words.map((x) => ctx.measureText(x.w).width);
+  const maxW = w * 0.92;
+  // susun baris (biasanya 1 baris; 2 baris bila terlalu lebar)
+  const rows: number[][] = [[]];
+  let rw = 0;
+  widths.forEach((ww, i) => {
+    const add = (rows[rows.length - 1].length ? space : 0) + ww;
+    if (rw + add > maxW && rows[rows.length - 1].length) {
+      rows.push([i]);
+      rw = ww;
+    } else {
+      rows[rows.length - 1].push(i);
+      rw += add;
+    }
+  });
+  const lh = fs * 1.32;
+  const baseY = h * 0.8 - ((rows.length - 1) * lh) / 2;
+  rows.forEach((row, ri) => {
+    const totalW = row.reduce((x, i, k) => x + widths[i] + (k ? space : 0), 0);
+    let x = (w - totalW) / 2;
+    const y = baseY + ri * lh;
+    for (const i of row) {
+      const word = c.words[i];
+      const active = tFilm >= word.t0 && tFilm < word.t1;
+      const spoken = tFilm >= word.t1;
+      ctx.globalAlpha = a;
+      if (active) {
+        const padX = 6 * sc;
+        const padY = 4 * sc;
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 10 * sc;
+        ctx.fillStyle = '#FFD60A';
+        ctx.beginPath();
+        ctx.roundRect(x - padX, y - fs / 2 - padY, widths[i] + padX * 2, fs + padY * 2, 8 * sc);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#111111';
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 8 * sc;
+        ctx.shadowOffsetY = 1.5 * sc;
+        ctx.fillStyle = spoken ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.82)';
+      }
+      ctx.fillText(word.w, x, y + 1 * sc);
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      x += widths[i] + space;
+    }
+  });
+  ctx.restore();
+}
+
 
 
 /* ═══════════════════════ INFOGRAFIS 3D-TERPROYEKSI: DESAIN POLA, PENGISIAN, JARINGAN TUNDA, DETONASI, SEISMOGRAF ═══════════════════════ */
@@ -786,90 +1028,251 @@ function drawHoleRuler(ctx: CanvasRenderingContext2D, t: number, project: Overla
   ctx.restore();
 }
 
-/** panel rekaman seismograf (3 sumbu) dengan ledakan beruntun sesuai waktu tunda tiap lubang */
-function drawSeismoPanel(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, sc: number, t0: number, t1: number) {
-  const a = fadeWindow(t, t0, t1, 0.4, 0.4);
-  if (a <= 0.01) return;
-  const pw = Math.round(w - 48 * sc);
-  const ph = Math.round(196 * sc);
-  const px = Math.round(24 * sc);
-  const py = Math.round(h * 0.47);
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(8, 12, 19, 0.88)';
-  ctx.beginPath();
-  ctx.roundRect(px, py, pw, ph, 8 * sc);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(56,189,248,0.55)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.fillStyle = '#7dd3fc';
-  ctx.font = `800 ${Math.round(11 * sc)}px ${FONT}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText('REKAMAN SEISMOGRAF · BLAST #A-07', px + 12 * sc, py + 9 * sc);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `600 ${Math.round(9 * sc)}px ${FONT}`;
-  ctx.fillText('Jarak 185 m · Geophone triaksial · 0–600 ms', px + 12 * sc, py + 25 * sc);
-  const reveal = clamp01((t - t0 - 0.3) / 2.2);
-  const gx = px + 34 * sc;
-  const gw = pw - 46 * sc;
-  const chans: Array<[string, number, string]> = [
-    ['TRAN', 1.0, '#38bdf8'],
-    ['VERT', 0.78, '#a78bfa'],
-    ['LONG', 0.9, '#34d399'],
-  ];
-  const lane = 40 * sc;
-  const limitAmp = 0.62;
-  chans.forEach(([name, gain, color], ci) => {
-    const cy = py + 62 * sc + ci * lane;
-    ctx.strokeStyle = 'rgba(148,163,184,0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(gx, cy);
-    ctx.lineTo(gx + gw, cy);
-    ctx.stroke();
-    ctx.setLineDash([4 * sc, 3 * sc]);
-    ctx.strokeStyle = 'rgba(239,68,68,0.55)';
-    for (const sgn of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(gx, cy + sgn * limitAmp * lane * 0.5);
-      ctx.lineTo(gx + gw, cy + sgn * limitAmp * lane * 0.5);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.fillStyle = color;
-    ctx.font = `800 ${Math.round(8.5 * sc)}px ${FONT}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(name, gx - 5 * sc, cy);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.4 * sc;
-    ctx.beginPath();
-    const N = 420;
-    for (let k = 0; k <= N * reveal; k++) {
-      const ms = (k / N) * 600;
+/* ───────── Panel seismograf pasca-peledakan (gaya widget Apple: kartu kaca, angka besar, metrik ringkas) ───────── */
+const SEIS_N = 360;
+const SEIS_WIN_MS = 700;
+let seisCache: { traces: number[][]; peakIdx: number[] } | null = null;
+/** Jejak 3 sumbu (sekali hitung): superposisi getaran tiap lubang sesuai waktu tundanya. */
+function seisTraces() {
+  if (seisCache) return seisCache;
+  const traces: number[][] = [];
+  const peakIdx: number[] = [];
+  for (let ci = 0; ci < 3; ci++) {
+    const arr: number[] = [];
+    for (let k = 0; k <= SEIS_N; k++) {
+      const ms = (k / SEIS_N) * SEIS_WIN_MS;
       let v = 0;
       for (const hh of GM02_HOLES) {
-        const d = ms - 60 - holeDelayMs(hh) * 1.0;
+        const d = ms - 40 - holeDelayMs(hh);
         if (d < 0) continue;
         const env = Math.exp(-d / 38) * (1 - Math.exp(-d / 4));
         v += env * Math.sin(d * (0.21 + ci * 0.03) + hh.index * 1.7) * (0.12 + 0.04 * ((hh.index * 7) % 3));
       }
-      v += Math.sin(ms * 1.7 + ci) * 0.012;
-      const yy = cy - v * gain * lane * 0.9;
-      const xx = gx + (k / N) * gw;
-      if (k === 0) ctx.moveTo(xx, yy);
+      arr.push(v + Math.sin(ms * 1.7 + ci) * 0.01);
+    }
+    traces.push(arr);
+  }
+  // indeks running-peak gabungan (untuk angka PPV yang naik mengikuti jejak)
+  let best = 0;
+  const mag = traces[0].map((_, k) => Math.hypot(traces[0][k], traces[1][k] * 0.78, traces[2][k] * 0.9));
+  const maxMag = Math.max(...mag);
+  for (let k = 0; k <= SEIS_N; k++) {
+    best = Math.max(best, mag[k] / maxMag);
+    peakIdx.push(best);
+  }
+  seisCache = { traces, peakIdx };
+  return seisCache;
+}
+
+function drawSeismoPanel(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, sc: number, t0: number, t1: number) {
+  const a = fadeWindow(t, t0, t1, 0.45, 0.45);
+  if (a <= 0.01) return;
+  const PPV = 2.4; // mm/s puncak
+  const LIMIT = 5.0; // mm/s batas izin
+  const FREQ = 18; // Hz frekuensi dominan
+  const lastDelay = Math.max(...GM02_HOLES.map((hh) => holeDelayMs(hh)));
+  const durS = (lastDelay + 160) / 1000;
+  const { traces, peakIdx } = seisTraces();
+
+  const reveal = clamp01((t - t0 - 0.35) / 2.4);
+  const done = clamp01((t - t0 - 2.75) / 0.35);
+  const rise = 1 - Math.pow(1 - clamp01((t - t0) / 0.45), 3);
+
+  const pw = w - 32 * sc;
+  const px = 16 * sc;
+  const ph = 318 * sc;
+  const py = h * 0.36 + (1 - rise) * 10 * sc;
+  const pad = 18 * sc;
+
+  ctx.save();
+  ctx.globalAlpha = a;
+  glass(ctx, px, py, pw, ph, 24 * sc, sc, 'rgba(28,28,30,0.74)');
+
+  // — header: ikon gelombang + judul (aksen) · lokasi (redup)
+  const hx = px + pad;
+  let y = py + pad;
+  ctx.strokeStyle = '#64d2ff';
+  ctx.lineWidth = 2 * sc;
+  ctx.lineCap = 'round';
+  const bars = [0.35, 0.8, 0.5, 1, 0.45];
+  bars.forEach((v, i) => {
+    const bx = hx + i * 3.6 * sc + 1 * sc;
+    ctx.beginPath();
+    ctx.moveTo(bx, y + 7 * sc - v * 5.5 * sc);
+    ctx.lineTo(bx, y + 7 * sc + v * 5.5 * sc);
+    ctx.stroke();
+  });
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = `600 ${Math.round(12.5 * sc)}px ${UI_FONT}`;
+  ctx.fillStyle = '#64d2ff';
+  ctx.fillText('Getaran tanah', hx + 22 * sc, y + 7 * sc);
+  ctx.textAlign = 'right';
+  ctx.font = `500 ${Math.round(11 * sc)}px ${UI_FONT}`;
+  ctx.fillStyle = UI_MUTED;
+  ctx.fillText('Seismograf · 185 m dari ledakan', px + pw - pad, y + 7 * sc);
+
+  // — angka besar PPV (naik mengikuti jejak) + status
+  y += 26 * sc;
+  const k = Math.min(SEIS_N, Math.floor(reveal * SEIS_N));
+  const ppvNow = PPV * (peakIdx[k] ?? 0);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `600 ${Math.round(40 * sc)}px ${UI_FONT}`;
+  ctx.fillStyle = UI_TEXT;
+  const num = ppvNow.toFixed(1).replace('.', ',');
+  ctx.fillText(num, hx, y + 36 * sc);
+  const nw = ctx.measureText(num).width;
+  ctx.font = `500 ${Math.round(16 * sc)}px ${UI_FONT}`;
+  ctx.fillStyle = UI_MUTED;
+  ctx.fillText('mm/s', hx + nw + 6 * sc, y + 36 * sc);
+  ctx.font = `500 ${Math.round(11.5 * sc)}px ${UI_FONT}`;
+  ctx.fillText('Kecepatan getaran puncak (PPV)', hx, y + 54 * sc);
+
+  // status kapsul "Aman" (muncul setelah rekaman selesai)
+  if (done > 0) {
+    ctx.save();
+    ctx.globalAlpha = a * done;
+    ctx.font = `600 ${Math.round(12 * sc)}px ${UI_FONT}`;
+    const lbl = 'Aman';
+    const lw = ctx.measureText(lbl).width;
+    const cw = lw + 34 * sc;
+    const chh = 26 * sc;
+    const cx = px + pw - pad - cw;
+    const cy = y + 14 * sc;
+    ctx.fillStyle = 'rgba(48,209,88,0.18)';
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cw, chh, chh / 2);
+    ctx.fill();
+    ctx.strokeStyle = '#30d158';
+    ctx.lineWidth = 1.8 * sc;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + 11 * sc, cy + chh / 2);
+    ctx.lineTo(cx + 14.5 * sc, cy + chh / 2 + 3.5 * sc);
+    ctx.lineTo(cx + 20.5 * sc, cy + chh / 2 - 4 * sc);
+    ctx.stroke();
+    ctx.fillStyle = '#30d158';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, cx + 25 * sc, cy + chh / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // — bar pengukur terhadap batas izin
+  y += 68 * sc;
+  const gw = pw - pad * 2;
+  const gh = 6 * sc;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.roundRect(hx, y, gw, gh, gh / 2);
+  ctx.fill();
+  const fillW = Math.max(gh, gw * Math.min(1, ppvNow / LIMIT));
+  const grad = ctx.createLinearGradient(hx, 0, hx + gw, 0);
+  grad.addColorStop(0, '#30d158');
+  grad.addColorStop(0.75, '#ffd60a');
+  grad.addColorStop(1, '#ff453a');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(hx, y, fillW, gh, gh / 2);
+  ctx.fill();
+  ctx.font = `500 ${Math.round(10 * sc)}px ${UI_FONT}`;
+  ctx.fillStyle = UI_MUTED;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText('0', hx, y + gh + 5 * sc);
+  ctx.textAlign = 'right';
+  ctx.fillText(`Batas izin ${LIMIT.toFixed(1).replace('.', ',')} mm/s`, hx + gw, y + gh + 5 * sc);
+
+  // — grafik 3 sumbu (jalur rapi, hairline, sumbu waktu)
+  y += 30 * sc;
+  const labW = 76 * sc;
+  const gx = hx + labW;
+  const cw2 = gw - labW;
+  const lane = 30 * sc;
+  const chans: Array<[string, number, string]> = [
+    ['Transversal', 1.0, '#64d2ff'],
+    ['Vertikal', 0.78, '#bf5af2'],
+    ['Longitudinal', 0.9, '#30d158'],
+  ];
+  const ampMax = Math.max(...traces.flat().map(Math.abs));
+  chans.forEach(([name, gain, color], ci) => {
+    const cy = y + lane * 0.5 + ci * lane;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx, cy);
+    ctx.lineTo(gx + cw2, cy);
+    ctx.stroke();
+    ctx.fillStyle = UI_MUTED;
+    ctx.font = `500 ${Math.round(10 * sc)}px ${UI_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, hx, cy);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4 * sc;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const tr = traces[ci];
+    for (let i = 0; i <= k; i++) {
+      const xx = gx + (i / SEIS_N) * cw2;
+      const yy = cy - (tr[i] / ampMax) * gain * lane * 0.44;
+      if (i === 0) ctx.moveTo(xx, yy);
       else ctx.lineTo(xx, yy);
     }
     ctx.stroke();
+    if (reveal < 1 && k > 0) {
+      const xx = gx + (k / SEIS_N) * cw2;
+      const yy = cy - (tr[k] / ampMax) * gain * lane * 0.44;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(xx, yy, 2.4 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    }
   });
-  // ringkasan PPV
-  const ppvA = clamp01((t - t0 - 2.4) / 0.4);
-  if (ppvA > 0) {
-    ctx.globalAlpha = a * ppvA;
-    pill(ctx, px + pw - 92 * sc, py + 17 * sc, 'PPV 2,4 mm/s ✓ DI BAWAH BATAS', sc, 'rgba(21,128,61,0.92)', '#dcfce7', 9.5);
+  // sumbu waktu
+  const ay = y + lane * 3 + 4 * sc;
+  ctx.fillStyle = 'rgba(235,235,245,0.45)';
+  ctx.font = `500 ${Math.round(9 * sc)}px ${UI_FONT}`;
+  ctx.textBaseline = 'top';
+  for (const ms of [0, 200, 400, 600]) {
+    const xx = gx + (ms / SEIS_WIN_MS) * cw2;
+    ctx.textAlign = ms === 0 ? 'left' : 'center';
+    ctx.fillText(ms === 600 ? '600 ms' : String(ms), xx, ay);
   }
+
+  // — baris metrik
+  const my = ay + 22 * sc;
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(hx, my - 6 * sc);
+  ctx.lineTo(hx + gw, my - 6 * sc);
+  ctx.stroke();
+  const metrics: Array<[string, string]> = [
+    ['Frekuensi', `${FREQ} Hz`],
+    ['Durasi getaran', `${durS.toFixed(2).replace('.', ',')} s`],
+    ['Lubang beruntun', `${GM02_HOLES.length}`],
+  ];
+  const colW = gw / metrics.length;
+  metrics.forEach(([lbl, val], i) => {
+    const mx = hx + i * colW;
+    if (i > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.beginPath();
+      ctx.moveTo(mx - 8 * sc, my);
+      ctx.lineTo(mx - 8 * sc, my + 34 * sc);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = UI_MUTED;
+    ctx.font = `500 ${Math.round(10 * sc)}px ${UI_FONT}`;
+    ctx.fillText(lbl, mx, my);
+    ctx.fillStyle = UI_TEXT;
+    ctx.font = `600 ${Math.round(15 * sc)}px ${UI_FONT}`;
+    ctx.fillText(val, mx, my + 14 * sc);
+  });
   ctx.restore();
 }
 
@@ -1040,6 +1443,12 @@ function drawCalloutPin3D(
   ctx.restore();
 }
 
+/** Saklar overlay: header tahap kiri atas & subtitle dimatikan sampai VO jadi (subtitle nanti disinkronkan ke VO). */
+const SHOW_PHASE_HEADER = false;
+const SHOW_SUBTITLES = false;
+/** Caption per kata yang disinkronkan ke VO narasi. */
+const SHOW_WORD_CAPTIONS = true;
+
 const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   const t = gm02FilmToSim(tFilm); // semua jadwal overlay dalam detik SIM
   const scale = Math.min(w / 540, h / 960);
@@ -1053,7 +1462,7 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
     [GM02_SKIPS[4][1], GM02_SKIPS[5][0], '05', 'Pemuatan'],
     [GM02_T.shot6Start, GM02_T.shot6End - 1.6, '06', 'Penghancuran primer'],
   ];
-  for (const [p0, p1, num, title] of phases) {
+  for (const [p0, p1, num, title] of SHOW_PHASE_HEADER ? phases : []) {
     if (t >= p0 && t < p1) {
       const a = fadeWindow(t, p0, p1, 0.3, 0.3);
       ctx.save();
@@ -1197,7 +1606,7 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   drawInfographics(ctx, w, h, t, project, scale);
 
   // 3) Subtitle Narasi Bahasa Indonesia (Bawah Layar 9:16, Terbaca Tajam & Bersih)
-  for (const cue of SUBTITLES) {
+  for (const cue of SHOW_SUBTITLES ? SUBTITLES : []) {
     if (t >= cue.t0 && t <= cue.t1) {
       const a = fadeWindow(t, cue.t0, cue.t1, 0.22, 0.22);
       ctx.save();
@@ -1236,6 +1645,8 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       break;
     }
   }
+
+  if (SHOW_WORD_CAPTIONS) drawWordCaption(ctx, w, h, tFilm, scale);
 
   // 4) Fade to Black Halus di Penutup Film (1.5 dtk terakhir)
   if (t > GM02_T.shot6End - 1.5) {

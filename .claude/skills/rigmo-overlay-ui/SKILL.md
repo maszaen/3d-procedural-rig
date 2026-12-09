@@ -1,0 +1,39 @@
+---
+name: rigmo-overlay-ui
+description: Bahasa desain overlay TEKS film Rigmo Max yang disetujui user — gaya iPhone/Apple (kapsul & kartu kaca gelap kecil, font sistem, huruf kalimat), panel data ala widget Apple (angka besar + status + bar + metrik), callout pin 3D, caption per kata, dan apa yang TIDAK boleh ada. Baca SEBELUM membuat/mengubah overlay, kartu judul, callout, atau caption film.
+---
+
+# Overlay teks gaya Apple (disetujui user)
+
+User menolak overlay "AI slop" (kotak besar berbilah tebal, HURUF KAPITAL, warna neon, info sesak).
+Yang disetujui: **kecil, elegan, seperti iPhone**. Grafis "bom"/infografis teknis (denah pola, urutan detonasi,
+penampang lubang) **jangan diubah gayanya** kecuali diminta — permintaan "overlay" = overlay TEKS.
+
+Kode referensi: `src/studio/gm_02/drillingBlastingDoc.ts` — `UI_FONT`, `UI_MONO`, `UI_TEXT`, `UI_MUTED`,
+`glass()`, `uiPill()`, `uiCard()`, `drawCalloutPin3D()`, `drawSeismoPanel()`, `drawWordCaption()`.
+
+## Token
+- Font: `-apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui`; mono `ui-monospace, "SF Mono"…`.
+- Teks utama `rgba(255,255,255,0.96)`, sekunder `rgba(235,235,245,0.62)`.
+- Kaca: `rgba(28,28,30,0.62–0.74)` + bayangan blur 14·sc + garis rambut `rgba(255,255,255,0.13)`.
+- Aksen iOS: merah `#ff453a`, hijau `#30d158`, oranye `#ff9f0a`, biru `#0a84ff`, cyan `#64d2ff`, ungu `#bf5af2`, kuning `#FFD60A`.
+- Skala `sc = min(w/540, h/960)`; ukuran teks 9,5–15·sc (angka besar 40·sc); radius kapsul = tinggi/2, kartu 10–24·sc.
+- Huruf kalimat (sentence case), bukan KAPITAL. Sedikit kata.
+
+## Komponen
+- **Callout pin 3D**: titik putih bercincin + garis rambut + kartu kaca kecil (titik aksen, judul 11·sc/600,
+  keterangan 9,5·sc redup). Jaga di atas area caption (clamp `ch − bh − 175·sc`).
+- **Kartu judul/pembuka/penutup**: kartu kaca di tengah, judul + subjudul redup, tanpa garis aksen tebal.
+- **Hitung mundur**: kapsul "Sirene peledakan · area steril" + titik merah berdenyut; angka tipis besar (weight 200, 96·sc); tanpa kata "FIRE".
+- **Pencacah waktu** (T + ms): kapsul mono kecil; tidak tumpang tindih dengan hitung mundur.
+- **Panel data ala widget Apple** (contoh panel getaran): header (ikon + judul aksen + lokasi redup), **angka
+  besar + satuan redup + label**, kapsul status hijau "✓ Aman" setelah data selesai, bar pengukur vs batas
+  (gradien hijau→kuning→merah), grafik jalur rapi (hairline, label sumbu kecil), baris metrik 3 kolom
+  dengan pemisah rambut. Angka naik mengikuti animasi data.
+- **Caption per kata**: lihat skill `elevenlabs-narration` §7 (3–5 kata, kata aktif kapsul kuning, 0,80·h).
+
+## Tata letak 9:16
+- Tidak ada header/label di kiri atas (user minta dihapus; saklar `SHOW_PHASE_HEADER=false`).
+- Caption di 0,80·h; panel besar harus selesai di atas ±0,76·h; kartu judul di sepertiga atas/tengah.
+- Satu fokus per momen: jangan tumpuk callout + panel + kartu sekaligus.
+- Angka di overlay harus sama dengan yang diucapkan narasi pada saat yang sama.

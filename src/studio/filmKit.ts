@@ -297,7 +297,7 @@ export class SceneBuilder {
   }
 
   /** Dialog bersuara dari manifest. Mengembalikan detik saat ucapan selesai. */
-  say(actor: string, t: number, lineId: string) {
+  say(actor: string, t: number, lineId: string, opts: { caption?: boolean } = {}) {
     const v = this.vo.lines[lineId];
     if (!v) throw new Error(`baris suara ${lineId} tidak ada di manifest`);
     this.keys.push({
@@ -307,6 +307,7 @@ export class SceneBuilder {
       actor,
       text: v.text,
       voice: { src: v.src, duration: v.duration, gain: v.gain, levels: v.levels },
+      ...(opts.caption === false ? { caption: false } : {}),
     });
     return t + v.speechEnd;
   }

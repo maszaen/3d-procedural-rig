@@ -168,7 +168,7 @@ export const GM02_SKIPS: ReadonlyArray<readonly [number, number]> = [
   [61.0, 63.5], // tampak atas statis setelah tie-in selesai (kendaraan sudah di luar frame)
   [65.6, 68.6],
   [87.0, 94.0 + 77 / 24], // ekor shot 4 (inspeksi) + awal shot 5 (alat masuk posisi)
-  [113.5, 125.0], // ekor shot 5 (truk pertama sudah jauh di jalan angkut)
+  [111.0, 125.0], // ekor shot 5: dipotong mulai frame film 1867 (setelah pemuatan, sebelum truk pergi jauh)
 ];
 export const GM02_CUT1 = GM02_SKIPS[0][0];
 export const gm02FilmToSim = (t: number) => {
@@ -1231,6 +1231,7 @@ function buildConveyor(M: Mats, g: THREE.Group): ConveyorRig {
   }
   const chunks = new THREE.InstancedMesh(buildFracturedRockGeo(71, 0.36, 0.28, 0.34, 1), M.ore, 70);
   chunks.castShadow = true;
+  chunks.frustumCulled = false; // batu berjalan di conveyor → bounding sphere awal basi
   g.add(chunks);
   return { chunks, a, b };
 }
@@ -2975,6 +2976,7 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
     const im = new THREE.InstancedMesh(g, rockMats[k], 80);
     im.castShadow = true;
     im.receiveShadow = true;
+    im.frustumCulled = false; // instans diposisikan ulang tiap frame (diserok/ditambang) → bounding sphere awal basi
     muckGroup.add(im);
     return im;
   });
@@ -3150,6 +3152,8 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   );
   heavyBlastMesh.castShadow = medBlastMesh.castShadow = true;
   heavyBlastMesh.count = medBlastMesh.count = fineBlastMesh.count = 0;
+  // instans terlempar jauh dari bounding sphere awal (dihitung sekali oleh three) → tanpa culling, agar tidak berkedip
+  heavyBlastMesh.frustumCulled = medBlastMesh.frustumCulled = fineBlastMesh.frustumCulled = false;
   group.add(heavyBlastMesh, medBlastMesh, fineBlastMesh);
 
   const rDeb = rnd(409);
@@ -3201,6 +3205,7 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
   );
   bucketDropRocks.castShadow = true;
   bucketDropRocks.count = 0;
+  bucketDropRocks.frustumCulled = false;
   group.add(bucketDropRocks);
 
   const POUR_N = 48;

@@ -2,18 +2,87 @@
  * EasePicker.tsx — pemilih easing SEDERHANA untuk gerak kamera: Lokasi & Rotasi terpisah, satu klik.
  * Lokasi = kanal px/py/pz. Rotasi = rx/ry/rz + titik bidik tx/ty/tz (arah pandang mode Free Aim / Track To).
  */
-import { CURVE_PRESETS, evalCurve, makeCurve, type CamTransformKey, type CurveSpec } from '../rigmoFormat';
+import { CURVE_PRESETS, evalCurve, makeCurve, type CamChannel, type ChannelCurves, type CurveSpec } from '../rigmoFormat';
 import type { RigmoSession } from '../rigmoSession';
 
-export type EaseGroup = 'loc' | 'rot';
+export type EaseGroup =
+  | 'loc'
+  | 'rot'
+  | 'focal'
+  | 'roll'
+  | 'shake'
+  | 'shakeFreq'
+  | 'focusDist'
+  | 'aperture'
+  | 'motionBlur'
+  | 'exposure'
+  | 'aim'
+  | 'follow'
+  | 'smoothPos'
+  | 'smoothTrack';
 export const GROUP_CH: Record<EaseGroup, string[]> = {
   loc: ['px', 'py', 'pz'],
   rot: ['rx', 'ry', 'rz', 'tx', 'ty', 'tz'],
+  focal: ['focal'],
+  roll: ['roll'],
+  shake: ['shake'],
+  shakeFreq: ['shakeFreq'],
+  focusDist: ['focusDist'],
+  aperture: ['aperture'],
+  motionBlur: ['motionBlur'],
+  exposure: ['exposure'],
+  aim: ['aim'],
+  follow: ['follow'],
+  smoothPos: ['smoothPos'],
+  smoothTrack: ['smoothTrack'],
 };
-export const GROUP_LABEL: Record<EaseGroup, string> = { loc: 'Lokasi', rot: 'Rotasi / Arah' };
+export const GROUP_LABEL: Record<EaseGroup, string> = {
+  loc: 'Lokasi',
+  rot: 'Rotasi / Arah',
+  focal: 'Focal Length',
+  roll: 'Dutch Roll',
+  shake: 'Kekuatan Shake',
+  shakeFreq: 'Frekuensi Shake',
+  focusDist: 'Jarak Fokus',
+  aperture: 'Aperture',
+  motionBlur: 'Motion Blur',
+  exposure: 'Exposure',
+  aim: 'Track To (bidik)',
+  follow: 'Follow Position',
+  smoothPos: 'Smooth Posisi',
+  smoothTrack: 'Smooth Bidik',
+};
+/** Track (kanal keyframe) pemilik tiap grup easing. */
+export const GROUP_TRACK: Record<EaseGroup, CamChannel> = {
+  loc: 'transform',
+  rot: 'transform',
+  focal: 'lens',
+  roll: 'lens',
+  shake: 'shake',
+  shakeFreq: 'shake',
+  focusDist: 'optics',
+  aperture: 'optics',
+  motionBlur: 'optics',
+  exposure: 'optics',
+  aim: 'track',
+  follow: 'track',
+  smoothPos: 'smooth',
+  smoothTrack: 'smooth',
+};
+/** Baris easing yang tampil di bawah tiap track timeline. */
+export const TRACK_GROUPS: Record<CamChannel, EaseGroup[]> = {
+  transform: ['loc', 'rot'],
+  lens: ['focal', 'roll'],
+  shake: ['shake', 'shakeFreq'],
+  optics: ['focusDist', 'aperture', 'motionBlur', 'exposure'],
+  track: ['aim', 'follow'],
+  smooth: ['smoothPos', 'smoothTrack'],
+};
+type CurvedKey = { curve: CurveSpec; chCurves?: ChannelCurves };
 
 type PresetId = Exclude<CurveSpec['preset'], 'custom'>;
 export const EASES: Array<{ id: PresetId; label: string; hint: string }> = [
+  { id: 'smoothPath', label: 'Smooth Path', hint: 'melengkung lewat semua key tanpa berhenti' },
   { id: 'linear', label: 'Linear', hint: 'kecepatan konstan' },
   { id: 'cubicInOut', label: 'Ease In-Out', hint: 'mulai pelan, akhir pelan' },
   { id: 'cubicIn', label: 'Ease In', hint: 'mulai pelan, akhir cepat' },
@@ -30,19 +99,19 @@ const nameOf = (c: CurveSpec) =>
   c.preset === 'custom' ? 'Custom' : EASES.find((e) => e.id === c.preset)?.label ?? CURVE_PRESETS.find((p) => p.id === c.preset)?.label ?? c.preset;
 
 /** Kurva efektif grup pada key (null = kanal-kanalnya berbeda). */
-export function groupCurve(key: CamTransformKey, g: EaseGroup): CurveSpec | null {
+export function groupCurve(key: CurvedKey, g: EaseGroup): CurveSpec | null {
   const cs = GROUP_CH[g].map((ch) => key.chCurves?.[ch] ?? key.curve);
   const s0 = JSON.stringify(cs[0]);
   return cs.every((c) => JSON.stringify(c) === s0) ? cs[0] : null;
 }
-export function groupLabel(key: CamTransformKey, g: EaseGroup) {
+export function groupLabel(key: CurvedKey, g: EaseGroup) {
   const c = groupCurve(key, g);
   return c ? nameOf(c) : 'Campuran';
 }
 
 /** Terapkan preset ke semua kanal grup pada key (satu langkah undo). */
 export function applyGroupEase(session: RigmoSession, cameraId: string, keyId: string, g: EaseGroup, id: PresetId) {
-  GROUP_CH[g].forEach((ch, i) => session.setKeyChannelCurve(cameraId, 'transform', keyId, ch, makeCurve(id), i === 0));
+  GROUP_CH[g].forEach((ch, i) => session.setKeyChannelCurve(cameraId, GROUP_TRACK[g], keyId, ch, makeCurve(id), i === 0));
 }
 
 export function EaseThumb({ curve, w = 34, h = 22, color = '#E6E6E6' }: { curve: CurveSpec; w?: number; h?: number; color?: string }) {
@@ -60,10 +129,21 @@ export function EaseThumb({ curve, w = 34, h = 22, color = '#E6E6E6' }: { curve:
 }
 
 /** Kisi tombol preset bergambar. */
-export function EaseGrid({ current, onPick, cols = 5 }: { current: CurveSpec | null; onPick: (id: PresetId) => void; cols?: number }) {
+export function EaseGrid({
+  current,
+  onPick,
+  cols = 5,
+  allowSmoothPath = true,
+}: {
+  current: CurveSpec | null;
+  onPick: (id: PresetId) => void;
+  cols?: number;
+  /** Smooth Path hanya bermakna untuk gerak posisi/bidikan kamera. */
+  allowSmoothPath?: boolean;
+}) {
   return (
     <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-      {EASES.map((e) => {
+      {EASES.filter((e) => allowSmoothPath || e.id !== 'smoothPath').map((e) => {
         const on = current?.preset === e.id;
         return (
           <button

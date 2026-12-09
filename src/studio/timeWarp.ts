@@ -9,6 +9,7 @@
  * sinkron (kejadian sesudah slow-mo ikut bergeser, kejadian di dalamnya ikut memanjang/memendek).
  */
 import { evalCurve, makeCurve, rigmoId, type RigmoProject, type TimeWarp } from './rigmoFormat';
+import { allCamKeyLists } from './rigmoFormat';
 
 export function makeTimeWarp(f0: number, f1: number, rate = 0.25): TimeWarp {
   return {
@@ -115,7 +116,7 @@ export function retimeProject(p: RigmoProject, next: TimeWarp[], withCameras = t
       mc.f1 = Math.max(mc.f0 + 1, mapI(mc.f1));
     }
     for (const cam of cin.cameras) {
-      for (const list of [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys] as Array<Array<{ frame: number }>>) {
+      for (const list of allCamKeyLists(cam)) {
         for (const k of list) k.frame = mapI(k.frame);
         list.sort((a, b) => a.frame - b.frame);
       }

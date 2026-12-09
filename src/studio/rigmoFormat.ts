@@ -34,6 +34,7 @@ export type CurvePresetId =
   | 'expoOut'
   | 'expoInOut'
   | 'backOut'
+  | 'smoothPath'
   | 'custom';
 
 export type BezierTuple = [number, number, number, number];
@@ -56,6 +57,7 @@ export const CURVE_PRESETS: Array<{ id: Exclude<CurvePresetId, 'custom'>; label:
   { id: 'sineInOut', label: 'Sine In-Out', group: 'Smooth', bezier: [0.37, 0.0, 0.63, 1.0] },
   { id: 'sineOut', label: 'Sine Out', group: 'Smooth', bezier: [0.61, 1.0, 0.88, 1.0] },
   { id: 'sineIn', label: 'Sine In', group: 'Smooth', bezier: [0.12, 0.0, 0.39, 0.0] },
+  { id: 'smoothPath', label: 'Smooth Path (Spline)', group: 'Cinema', bezier: [0.0, 0.0, 1.0, 1.0] },
   { id: 'cubicInOut', label: 'Cubic In-Out', group: 'Cinema', bezier: [0.65, 0.0, 0.35, 1.0] },
   { id: 'cubicOut', label: 'Cubic Out', group: 'Cinema', bezier: [0.33, 1.0, 0.68, 1.0] },
   { id: 'cubicIn', label: 'Cubic In', group: 'Cinema', bezier: [0.32, 0.0, 0.67, 0.0] },
@@ -111,7 +113,7 @@ export function evalCubicBezier(t: number, [x1, y1, x2, y2]: BezierTuple): numbe
 export function evalCurve(t: number, curve: CurveSpec | undefined): number {
   if (!curve) return t;
   if (curve.preset === 'hold') return t >= 1 ? 1 : 0;
-  if (curve.preset === 'linear') return Math.max(0, Math.min(1, t));
+  if (curve.preset === 'linear' || curve.preset === 'smoothPath') return Math.max(0, Math.min(1, t));
   return evalCubicBezier(Math.max(0, Math.min(1, t)), curve.bezier);
 }
 
@@ -121,7 +123,7 @@ export function evalCurve(t: number, curve: CurveSpec | undefined): number {
 export type CameraAimMode = 'point' | 'lookActor' | 'followActor' | 'rotation';
 /** Titik target pada aktor/kuda: tulang baku, atau `part:<jalur indeks anak>` = mesh mana pun (dipilih lewat eyedropper). */
 export type ActorTargetBone = 'head' | 'chest' | 'pelvis' | `part:${string}`;
-export type CamChannel = 'transform' | 'lens' | 'shake' | 'optics';
+export type CamChannel = 'transform' | 'lens' | 'shake' | 'optics' | 'track' | 'smooth';
 export type CompositionGuide = 'none' | 'thirds' | 'center' | 'golden';
 
 /**
@@ -156,6 +158,14 @@ export const CHANNELS_OF: Record<CamChannel, Array<{ id: string; label: string }
     { id: 'aperture', label: 'Aperture' },
     { id: 'motionBlur', label: 'Motion Blur' },
     { id: 'exposure', label: 'Exposure' },
+  ],
+  track: [
+    { id: 'aim', label: 'Track To (bidik)' },
+    { id: 'follow', label: 'Follow Position' },
+  ],
+  smooth: [
+    { id: 'smoothPos', label: 'Smooth Posisi' },
+    { id: 'smoothTrack', label: 'Smooth Bidik' },
   ],
 };
 
@@ -223,6 +233,40 @@ export interface CamOpticsKey {
   chCurves?: ChannelCurves;
 }
 
+/**
+ * Key TRACKING (track sendiri, terpisah dari key kamera): kamera dihitung dulu dari key kamera (posisi & arah bebas),
+ * lalu dicampur ke objek sesuai bobot — `aim` (Track To: arah membidik objek) & `follow` (posisi ikut objek).
+ * Bobot diinterpolasi dengan kurva antar key → masuk/lepas tracking mulus.
+ */
+export interface CamTrackKey {
+  id: string;
+  frame: number;
+  /** 0 = arah bebas (ikut key kamera), 1 = membidik objek penuh */
+  aim: number;
+  /** 0 = posisi bebas (ikut key kamera), 1 = posisi ikut objek penuh */
+  follow: number;
+  actorId: string | null;
+  actorBone: ActorTargetBone;
+  /** Offset posisi kamera terhadap objek saat follow (m); `followLocal` = ikut arah hadap objek. */
+  followOffset: V3;
+  followLocal: boolean;
+  /** Offset rotasi bidikan (derajat) saat Track To — objek bisa ditaruh di luar tengah frame. */
+  aimYawOffset: number;
+  aimPitchOffset: number;
+  curve: CurveSpec;
+  chCurves?: ChannelCurves;
+}
+
+/** Key SMOOTHNESS (track sendiri): peredaman gerak posisi & arah bidik kamera (0 = tajam … 0.92 = sangat berbobot). */
+export interface CamSmoothKey {
+  id: string;
+  frame: number;
+  position: number;
+  track: number;
+  curve: CurveSpec;
+  chCurves?: ChannelCurves;
+}
+
 export interface RigmoCamera {
   id: string;
   name: string;
@@ -268,6 +312,10 @@ export interface RigmoCamera {
   lensKeys: CamLensKey[];
   shakeKeys: CamShakeKey[];
   opticsKeys: CamOpticsKey[];
+  /** Track Tracking (Track To / Follow) — kosong = perilaku lama (mode di key kamera). */
+  trackKeys?: CamTrackKey[];
+  /** Track Smoothness — kosong = perilaku lama (smoothness di key kamera). */
+  smoothKeys?: CamSmoothKey[];
   /**
    * Zoom otomatis ala siaran F1: focal dihitung dari jarak kamera→aktor agar subjek selalu mengisi `frameHeight` meter
    * tinggi bingkai (jauh = zoom in, dekat = zoom out). Hanya untuk `lookActor`/`followActor`; menimpa lens key.
@@ -275,6 +323,23 @@ export interface RigmoCamera {
   autoZoom?: { frameHeight: number; min?: number; max?: number };
   /** f-stop lensa asli → DOF fisik (CoC dari focal, f-stop, jarak fokus). Kosong = model blur lama (`aperture`). */
   fstop?: number;
+}
+
+/** Semua kanal keyframe kamera (urutan tampilan timeline). */
+export const CAM_CHANNELS: CamChannel[] = ['transform', 'lens', 'shake', 'optics', 'track', 'smooth'];
+export type AnyCamKey = { id: string; frame: number; curve: CurveSpec; chCurves?: ChannelCurves };
+/** Array key milik kanal (Tracking/Smoothness dibuat bila belum ada) — dimutasi langsung. */
+export function camKeysOf(cam: RigmoCamera, ch: CamChannel): AnyCamKey[] {
+  if (ch === 'transform') return cam.transformKeys;
+  if (ch === 'lens') return cam.lensKeys;
+  if (ch === 'shake') return cam.shakeKeys;
+  if (ch === 'optics') return cam.opticsKeys;
+  if (ch === 'track') return (cam.trackKeys ??= []);
+  return (cam.smoothKeys ??= []);
+}
+/** Semua daftar key kamera (tanpa membuat array baru) — untuk geser/retime/lompat keyframe. */
+export function allCamKeyLists(cam: RigmoCamera): Array<Array<{ frame: number }>> {
+  return [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys, cam.trackKeys ?? [], cam.smoothKeys ?? []];
 }
 
 export interface CamCut {
@@ -1076,6 +1141,8 @@ export function parseRigmoJson(raw: string): RigmoFile {
       c.lensKeys = (c.lensKeys ?? []).sort((a, b) => a.frame - b.frame);
       c.shakeKeys = (c.shakeKeys ?? []).sort((a, b) => a.frame - b.frame);
       c.opticsKeys = (c.opticsKeys ?? []).sort((a, b) => a.frame - b.frame);
+      if (c.trackKeys) c.trackKeys.sort((a, b) => a.frame - b.frame);
+      if (c.smoothKeys) c.smoothKeys.sort((a, b) => a.frame - b.frame);
     }
   }
 
@@ -1094,5 +1161,5 @@ export function serializeRigmoFile(file: RigmoFile): string {
 }
 
 export function fovOfFocal(focalMm: number): number {
-  return fovFromFocal(Math.max(10, Math.min(260, focalMm)));
+  return fovFromFocal(Math.max(5, Math.min(260, focalMm)));
 }

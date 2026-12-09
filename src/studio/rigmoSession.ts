@@ -3,10 +3,23 @@
  *                   Multi-Channel Camera Keyframing, Custom Bezier Presets, Undo/Redo, & Autosave).
  */
 import type { AspectKey } from '../sim/engine';
+import { PersistentUndo } from './undoStore';
+import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
 import type { SceneTheme } from '../sim/world';
 import type { CameraGizmoMode } from './cameraEntity';
-import { activeCutAt, evaluateSingleCamera, noCameraFallback, rotOfDir, type ActorLocator } from './cameraEval';
+import {
+  activeCutAt,
+  evalRawTransformAt,
+  evalSmoothAt,
+  evalTrackStateAt,
+  evaluateSingleCamera,
+  noCameraFallback,
+  rotOfDir,
+  trackFollowEye,
+  type ActorLocator,
+  type TrackState,
+} from './cameraEval';
 import {
   BUILTIN_PACKS,
   CAM_PALETTE,
@@ -22,6 +35,7 @@ import {
   type CamLensKey,
   type CamOpticsKey,
   type CamShakeKey,
+  type CamTrackKey,
   type CamTransformKey,
   type CameraAimMode,
   type CompositionGuide,
@@ -71,6 +85,8 @@ interface PersistedSessionUi {
 
 export type SelectedTimelineItem =
   | { kind: 'camKey'; cameraId: string; channel: CamChannel; keyId: string }
+  /** diamond baris ringkasan kamera = semua key kamera itu di satu frame */
+  | { kind: 'camFrame'; cameraId: string; frame: number }
   | { kind: 'cut'; cutId: string }
   | { kind: 'warp'; warpId: string }
   | { kind: 'motion2d'; clipId: string }
@@ -124,12 +140,14 @@ export class RigmoSession {
   private listeners = new Set<() => void>();
   private undoStack: string[] = [];
   private redoStack: string[] = [];
+  /** Salinan riwayat Undo/Redo di IndexedDB → tetap bisa Ctrl+Z setelah refresh. */
+  private undoPersist = new PersistentUndo();
   private playPrevNow = 0;
   private saveTimer: number | null = null;
 
   constructor() {
     this.file = this.loadInitialFile();
-    if (typeof window !== 'undefined') void this.syncCineFromRepo();
+    if (typeof window !== 'undefined') void this.syncCineFromRepo().finally(() => this.restoreUndoHistory());
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
     this.loadSessionUi();
@@ -139,6 +157,27 @@ export class RigmoSession {
         this.saveSessionUi();
       });
     }
+  }
+
+  /**
+   * Isi file untuk sidik riwayat undo = bagian yang BENAR-BENAR dibawa lintas refresh: peta + sinematografi tiap
+   * proyek (kamera, cut, slow-mo). Koreografi dibangun ulang dari kode tiap start, jadi tidak ikut dihitung.
+   */
+  private undoHeadJson(): string {
+    return JSON.stringify([this.file.map.id, this.file.projects.map((p) => [p.id, p.cinematography])]);
+  }
+
+  /** Setelah start & sinkron file cine: pulihkan riwayat undo tersimpan bila isi file masih sama persis. */
+  private async restoreUndoHistory() {
+    const got = await this.undoPersist.restore(this.undoHeadJson());
+    if (got && !this.undoStack.length && !this.redoStack.length) {
+      this.undoStack = got.undo;
+      this.redoStack = got.redo;
+      this.notify();
+      return;
+    }
+    // ada edit sebelum restore selesai / riwayat lama tidak cocok → simpan riwayat yang sedang berjalan
+    if (this.undoStack.length || this.redoStack.length) this.undoPersist.seed(this.undoStack, this.redoStack, this.undoHeadJson());
   }
 
   private loadSessionUi() {
@@ -204,6 +243,7 @@ export class RigmoSession {
       this.saveTimer = null;
     }
     this.detectCineEdits();
+    this.undoPersist.setHead(this.undoHeadJson());
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
@@ -460,6 +500,7 @@ export class RigmoSession {
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
       this.detectCineEdits();
+      this.undoPersist.setHead(this.undoHeadJson());
       try {
         localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
       } catch {
@@ -473,8 +514,10 @@ export class RigmoSession {
     const snap = JSON.stringify(this.file);
     if (this.undoStack[this.undoStack.length - 1] !== snap) {
       this.undoStack.push(snap);
-      if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
+      const dropped = this.undoStack.length > MAX_HISTORY ? 1 : 0;
+      if (dropped) this.undoStack.shift();
       this.redoStack.length = 0;
+      this.undoPersist.pushUndo(snap, dropped);
     }
   }
 
@@ -493,7 +536,9 @@ export class RigmoSession {
   undo() {
     if (!this.undoStack.length) return;
     const prevMapId = this.file.map.id;
-    this.redoStack.push(JSON.stringify(this.file));
+    const cur = JSON.stringify(this.file);
+    this.redoStack.push(cur);
+    this.undoPersist.undo(cur);
     this.file = JSON.parse(this.undoStack.pop()!) as RigmoFile;
     this.ensureValidSelection();
     if (this.file.map.id !== prevMapId) this.onMapReloadNeeded?.(this.file);
@@ -503,7 +548,9 @@ export class RigmoSession {
   redo() {
     if (!this.redoStack.length) return;
     const prevMapId = this.file.map.id;
-    this.undoStack.push(JSON.stringify(this.file));
+    const cur = JSON.stringify(this.file);
+    this.undoStack.push(cur);
+    this.undoPersist.redo(cur);
     this.file = JSON.parse(this.redoStack.pop()!) as RigmoFile;
     this.ensureValidSelection();
     if (this.file.map.id !== prevMapId) this.onMapReloadNeeded?.(this.file);
@@ -885,6 +932,8 @@ export class RigmoSession {
     copy.lensKeys.forEach((k) => (k.id = rigmoId('clk')));
     copy.shakeKeys.forEach((k) => (k.id = rigmoId('csk')));
     copy.opticsKeys.forEach((k) => (k.id = rigmoId('cok')));
+    copy.trackKeys?.forEach((k) => (k.id = rigmoId('ctr')));
+    copy.smoothKeys?.forEach((k) => (k.id = rigmoId('csm')));
     this.cameras.push(copy);
     this.selectedCameraId = copy.id;
     this.commit();
@@ -1239,7 +1288,7 @@ export class RigmoSession {
     const cur = this.evalCameraAtCurrentFrame(cameraId);
     const existing = cam.lensKeys.find((k) => k.frame === f);
 
-    const focal = Math.max(12, Math.min(240, patch.focal ?? existing?.focal ?? cur.focal));
+    const focal = Math.max(5, Math.min(240, patch.focal ?? existing?.focal ?? cur.focal));
     const roll = Math.max(-90, Math.min(90, patch.roll ?? existing?.roll ?? cur.roll));
     const projection = patch.projection ?? existing?.projection ?? cur.projection;
 
@@ -1313,9 +1362,7 @@ export class RigmoSession {
   findCamKey(cameraId: string, channel: CamChannel, keyId: string) {
     const cam = this.cameras.find((c) => c.id === cameraId);
     if (!cam) return null;
-    const list = (
-      channel === 'transform' ? cam.transformKeys : channel === 'lens' ? cam.lensKeys : channel === 'shake' ? cam.shakeKeys : cam.opticsKeys
-    ) as Array<{ id: string; frame: number; curve: CurveSpec; chCurves?: Partial<Record<string, CurveSpec>> }>;
+    const list = camKeysOf(cam, channel);
     return list.find((k) => k.id === keyId) ?? null;
   }
 
@@ -1476,7 +1523,7 @@ export class RigmoSession {
       if (c.end !== undefined && c.end > fromFrame) c.end = Math.max(c.frame + 1, c.end + deltaFrames);
     }
     for (const cam of p.cinematography.cameras) {
-      for (const list of [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys] as Array<Array<{ frame: number }>>) {
+      for (const list of allCamKeyLists(cam)) {
         for (const k of list) k.frame = shiftF(k.frame);
         list.sort((a, b) => a.frame - b.frame);
       }
@@ -1698,10 +1745,7 @@ export class RigmoSession {
   }
 
   private getChannelArray(cam: RigmoCamera, channel: CamChannel) {
-    if (channel === 'transform') return cam.transformKeys;
-    if (channel === 'lens') return cam.lensKeys;
-    if (channel === 'shake') return cam.shakeKeys;
-    return cam.opticsKeys;
+    return camKeysOf(cam, channel);
   }
 
   hasKeyAtFrame(cameraId: string, channel: CamChannel, frame = this.frame): boolean {
@@ -1725,6 +1769,8 @@ export class RigmoSession {
     if (channel === 'transform') this.updateCameraTransform(cameraId, {}, { forceKey: true });
     else if (channel === 'lens') this.updateCameraLens(cameraId, {}, { forceKey: true });
     else if (channel === 'shake') this.updateCameraShake(cameraId, {}, { forceKey: true });
+    else if (channel === 'track') this.setTrackAt(cameraId, {});
+    else if (channel === 'smooth') this.setSmoothAt(cameraId, {});
     else this.updateCameraOptics(cameraId, {}, { forceKey: true });
   }
 
@@ -1766,7 +1812,7 @@ export class RigmoSession {
     if (!cam || cam.locked) return;
     const f = Math.max(0, Math.min(this.project.duration, Math.round(toFrame)));
     if (f === fromFrame) return;
-    const channels: CamChannel[] = ['transform', 'lens', 'shake', 'optics'];
+    const channels: CamChannel[] = CAM_CHANNELS;
     for (const ch of channels) {
       const arr = this.getChannelArray(cam, ch);
       if (arr.some((k) => k.frame === f)) return;
@@ -1786,14 +1832,27 @@ export class RigmoSession {
     const cam = this.cameras.find((c) => c.id === cameraId);
     if (!cam || cam.locked) return;
     this.pushUndoSnapshot();
-    if (channel === 'transform') cam.transformKeys = cam.transformKeys.filter((k) => k.id !== keyId);
-    else if (channel === 'lens') cam.lensKeys = cam.lensKeys.filter((k) => k.id !== keyId);
-    else if (channel === 'shake') cam.shakeKeys = cam.shakeKeys.filter((k) => k.id !== keyId);
-    else cam.opticsKeys = cam.opticsKeys.filter((k) => k.id !== keyId);
+    const arr = camKeysOf(cam, channel);
+    const at = arr.findIndex((k) => k.id === keyId);
+    if (at >= 0) arr.splice(at, 1);
 
     if (this.selectedItem?.kind === 'camKey' && this.selectedItem.keyId === keyId) {
       this.selectedItem = null;
     }
+    this.commit();
+  }
+
+  /** Hapus SEMUA key kamera (transform/lens/shake/optics) di satu frame — diamond baris ringkasan. */
+  deleteCameraKeysAtFrame(cameraId: string, frame: number) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked) return;
+    this.pushUndoSnapshot();
+    for (const ch of CAM_CHANNELS) {
+      const arr = camKeysOf(cam, ch);
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i].frame === frame) arr.splice(i, 1);
+    }
+    this.selectedItem = null;
+    this.camPreview.delete(cam.id);
     this.commit();
   }
 
@@ -1802,6 +1861,7 @@ export class RigmoSession {
     if (this.selectedItem.kind === 'cut') this.deleteCut(this.selectedItem.cutId);
     else if (this.selectedItem.kind === 'warp') this.deleteTimeWarp(this.selectedItem.warpId);
     else if (this.selectedItem.kind === 'motion2d') this.deleteMotionClip(this.selectedItem.clipId, true);
+    else if (this.selectedItem.kind === 'camFrame') this.deleteCameraKeysAtFrame(this.selectedItem.cameraId, this.selectedItem.frame);
     else this.deleteChannelKey(this.selectedItem.cameraId, this.selectedItem.channel, this.selectedItem.keyId);
   }
 
@@ -1867,6 +1927,65 @@ export class RigmoSession {
     const startFrame = cut?.frame ?? 0;
     const endFrame = Math.max(startFrame + 1, (cuts[idx + 1]?.frame ?? this.project.duration) - 1);
     return { cut, startFrame, endFrame };
+  }
+
+  /**
+   * Reset keyframe SHOT AKTIF: semua key kamera shot itu (transform/lens/shake/optics) di rentang shot dihapus,
+   * disisakan SATU key transform di frame awal shot = pose kamera saat itu (lens/optics/shake: nilai yang berlaku
+   * di awal shot, kalau kanalnya punya key). Key di luar rentang shot tidak disentuh. Bisa di-undo.
+   */
+  resetShotKeys() {
+    const { cut, startFrame, endFrame } = this.getActiveShotRange();
+    if (!cut) return;
+    const cam = this.cameras.find((c) => c.id === cut.cameraId);
+    if (!cam || cam.locked || this.playing) return;
+    this.pushUndoSnapshot();
+    this.camPreview.delete(cam.id);
+    const p = evaluateSingleCamera(cam, startFrame, this.project.cinematography.aspect, this.actorLocator, 0);
+    // Key milik kamera ini setelah akhir shot (mis. key tepat di frame cut berikutnya) tetap memengaruhi interpolasi
+    // shot ini → ikut dihapus, sampai cut berikutnya yang MEMAKAI kamera yang sama (key shot itu tidak disentuh).
+    const nextSameCam = this.cuts
+      .filter((c) => c.cameraId === cam.id && c.frame > startFrame)
+      .reduce((m, c) => Math.min(m, c.frame), Infinity);
+    const upTo = Math.max(endFrame, nextSameCam - 1);
+    const inShot = (f: number) => f >= startFrame && f <= upTo;
+    const lastAtStart = <K extends { frame: number }>(arr: K[]): K | undefined => {
+      const s = [...arr].sort((a, b) => a.frame - b.frame);
+      return [...s].reverse().find((k) => k.frame <= startFrame) ?? s.find((k) => inShot(k.frame));
+    };
+    const resetCh = <K extends { id: string; frame: number }>(arr: K[], pre: string): K[] => {
+      if (!arr.some((k) => inShot(k.frame))) return arr;
+      const src = lastAtStart(arr);
+      const kept = arr.filter((k) => !inShot(k.frame));
+      if (src) kept.push({ ...structuredClone(src), id: rigmoId(pre), frame: startFrame });
+      return kept.sort((a, b) => a.frame - b.frame);
+    };
+    cam.lensKeys = resetCh(cam.lensKeys, 'clk');
+    cam.shakeKeys = resetCh(cam.shakeKeys, 'csk');
+    cam.opticsKeys = resetCh(cam.opticsKeys, 'cok');
+    if (cam.trackKeys) cam.trackKeys = resetCh(cam.trackKeys, 'ctr');
+    if (cam.smoothKeys) cam.smoothKeys = resetCh(cam.smoothKeys, 'csm');
+    cam.transformKeys = cam.transformKeys.filter((k) => !inShot(k.frame));
+    cam.transformKeys.push({
+      id: rigmoId('ctk'),
+      frame: startFrame,
+      eye: [...p.rawEye] as V3,
+      aimMode: p.aimMode,
+      target: p.aimMode === 'point' ? ([...p.rawTarget] as V3) : ([...p.targetOffset] as V3),
+      followOffset: [...p.followOffset] as V3,
+      followLocal: p.followLocal,
+      actorId: p.actorId,
+      actorBone: p.actorBone,
+      aimYawOffset: p.aimYawOffset,
+      aimPitchOffset: p.aimPitchOffset,
+      smoothness: p.smoothness,
+      rot: [...p.rot] as V3,
+      curve: makeCurve('cubicInOut'),
+    });
+    cam.transformKeys.sort((a, b) => a.frame - b.frame);
+    this.selectedItem = null;
+    this.seek(startFrame);
+    this.commit();
   }
 
   /** Buat pasangan keyframe Awal (First Position) & Akhir (End Position) pada rentang Shot aktif! */
@@ -1974,22 +2093,11 @@ export class RigmoSession {
     const cloned = JSON.parse(this.copiedKeyClipboard.payload);
     cloned.id = rigmoId('cpk');
     cloned.frame = f;
-    if (ch === 'transform') {
-      cam.transformKeys = cam.transformKeys.filter((k) => k.frame !== f);
-      cam.transformKeys.push(cloned);
-      cam.transformKeys.sort((a, b) => a.frame - b.frame);
-    } else if (ch === 'lens') {
-      cam.lensKeys = cam.lensKeys.filter((k) => k.frame !== f);
-      cam.lensKeys.push(cloned);
-      cam.lensKeys.sort((a, b) => a.frame - b.frame);
-    } else if (ch === 'shake') {
-      cam.shakeKeys = cam.shakeKeys.filter((k) => k.frame !== f);
-      cam.shakeKeys.push(cloned);
-      cam.shakeKeys.sort((a, b) => a.frame - b.frame);
-    } else {
-      cam.opticsKeys = cam.opticsKeys.filter((k) => k.frame !== f);
-      cam.opticsKeys.push(cloned);
-      cam.opticsKeys.sort((a, b) => a.frame - b.frame);
+    {
+      const arr = camKeysOf(cam, ch);
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i].frame === f) arr.splice(i, 1);
+      arr.push(cloned);
+      arr.sort((a, b) => a.frame - b.frame);
     }
     this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: ch, keyId: cloned.id };
     this.commit();
@@ -2024,6 +2132,10 @@ export class RigmoSession {
   /** Label objek target: nama aktor/kuda, plus bagian mesh bila `part:`. */
   targetLabel(actorId: string | null, bone?: string | null): string {
     if (!actorId) return '—';
+    if (actorId.startsWith('world:')) {
+      const part = bone && bone.startsWith('part:') ? bone.slice(5) : '';
+      return this.partLabeler?.(actorId, part) ?? actorId.slice(6).replace(/_/g, ' ');
+    }
     const p = this.project;
     const name = p.aiStage.actors.find((a) => a.id === actorId)?.name ?? (p.aiStage.horses ?? []).find((h) => h.id === actorId)?.name ?? actorId;
     if (bone && bone.startsWith('part:')) return `${name} › ${this.partLabeler?.(actorId, bone.slice(5)) ?? bone.slice(5)}`;
@@ -2037,70 +2149,194 @@ export class RigmoSession {
    * Ganti OBJEK TARGET Track/Follow untuk seluruh key kamera ini. Pada Follow, offset tiap key dikoreksi agar posisi
    * kamera di frame key itu tidak melompat (kamera lalu ikut gerak objek/mesh baru, mis. tangan).
    */
-  setTrackTarget(cameraId: string, actorId: string, bone: ActorTargetBone) {
-    const cam = this.cameras.find((c) => c.id === cameraId);
-    if (!cam || cam.locked) return;
-    if (!this.beginCamEdit(cam, false)) return;
-    this.pushUndoSnapshot();
-    const keys = cam.transformKeys;
-    const frames = keys.length ? keys.map((k) => k.frame) : [this.frame];
-    const before = frames.map((f) => this.evalCameraAt(cameraId, f).rawEye);
-    for (const k of keys) {
-      k.actorId = actorId;
-      k.actorBone = bone;
-    }
-    cam.actorId = actorId;
-    cam.actorBone = bone;
-    const fixKey = (o: { followOffset: V3; followLocal: boolean; aimMode: CameraAimMode }, f: number, i: number) => {
-      if (o.aimMode !== 'followActor') return;
-      const after = this.evalCameraAt(cameraId, f).rawEye;
-      let dx = before[i][0] - after[0];
-      const dy = before[i][1] - after[1];
-      let dz = before[i][2] - after[2];
-      if (o.followLocal) {
-        const h = this.actorLocator?.(actorId, f)?.headingRad ?? 0;
-        const c = Math.cos(h);
-        const sn = Math.sin(h);
-        [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
-      }
-      o.followOffset = [+(o.followOffset[0] + dx).toFixed(3), +(o.followOffset[1] + dy).toFixed(3), +(o.followOffset[2] + dz).toFixed(3)];
+  /* ───────── Tracking & Smoothness: track keyframe SENDIRI (terpisah dari key kamera) ───────── */
+
+  /**
+   * Kamera lama (mode Track To / Follow tersimpan di key kamera) → pindahkan ke track Tracking & Smoothness sekali,
+   * tanpa mengubah hasil gambar di frame key: key kamera jadi posisi/arah bebas (pose yang sama), mode → key Tracking.
+   */
+  private migrateLegacyTracking(cam: RigmoCamera) {
+    if (cam.trackKeys?.length || cam.smoothKeys?.length) return;
+    const src: CamTransformKey[] | RigmoCamera[] = cam.transformKeys.length ? cam.transformKeys : [cam];
+    const legacy = (src as Array<{ aimMode: CameraAimMode }>).some((k) => k.aimMode === 'lookActor' || k.aimMode === 'followActor');
+    if (!legacy) return;
+    const aspect = this.project.cinematography.aspect;
+    const frames = cam.transformKeys.length ? cam.transformKeys.map((k) => k.frame) : [this.frame];
+    // pose sebelum konversi (tanpa peredaman: cutStart = frame itu sendiri)
+    const poses = frames.map((f) => evaluateSingleCamera(cam, f, aspect, this.actorLocator, f));
+    const list = src as Array<CamTransformKey | RigmoCamera>;
+    cam.trackKeys = list.map((k, i) => ({
+      id: rigmoId('ctr'),
+      frame: frames[i],
+      aim: k.aimMode === 'lookActor' || (k.aimMode === 'followActor' && k.followTrack !== false) ? 1 : 0,
+      follow: k.aimMode === 'followActor' ? 1 : 0,
+      actorId: k.actorId ?? cam.actorId,
+      actorBone: k.actorBone ?? cam.actorBone,
+      followOffset: [...k.followOffset] as V3,
+      followLocal: k.followLocal,
+      aimYawOffset: k.aimYawOffset ?? 0,
+      aimPitchOffset: k.aimPitchOffset ?? 0,
+      curve: structuredClone('curve' in k && k.curve ? k.curve : makeCurve('cubicInOut')),
+    }));
+    // peredaman lama → key Smoothness (lama: posisi hanya diredam saat Follow; bidik turunan `smoothness` bila kosong)
+    const derivTrack = (sm: number) => Math.pow(Math.min(0.999, Math.pow(Math.max(0, Math.min(0.95, sm)), 0.65) * 0.65), 1 / 0.32);
+    const smooth = list.map((k, i) => ({
+      id: rigmoId('csm'),
+      frame: frames[i],
+      position: k.aimMode === 'followActor' ? k.smoothness : 0,
+      track: k.aimMode === 'lookActor' || k.aimMode === 'followActor' ? (k.trackSmoothness !== undefined && k.trackSmoothness >= 0 ? k.trackSmoothness : derivTrack(k.smoothness)) : 0,
+      curve: makeCurve('linear'),
+    }));
+    if (smooth.some((k) => k.position > 0.01 || k.track > 0.01)) cam.smoothKeys = smooth;
+    list.forEach((k, i) => {
+      if (k.aimMode !== 'lookActor' && k.aimMode !== 'followActor') return;
+      k.aimMode = 'point';
+      k.eye = [...poses[i].rawEye] as V3;
+      k.target = [...poses[i].rawTarget] as V3;
+      k.followTrack = undefined;
+    });
+    if (cam.transformKeys.length && (cam.aimMode === 'lookActor' || cam.aimMode === 'followActor')) cam.aimMode = 'point';
+  }
+
+  /** Nilai Tracking efektif di playhead (kamera lama: diturunkan dari mode di key kamera). */
+  evalTrackState(cameraId: string, frame = this.exactFrame): TrackState {
+    const cam = this.cameras.find((c) => c.id === cameraId) ?? this.selectedCamera;
+    const st = evalTrackStateAt(cam, frame);
+    if (st) return st;
+    const p = this.evalCameraAt(cam.id, frame);
+    return {
+      aim: p.aimMode === 'lookActor' || (p.aimMode === 'followActor' && p.followTrack) ? 1 : 0,
+      follow: p.aimMode === 'followActor' ? 1 : 0,
+      actorId: p.actorId,
+      actorBone: p.actorBone,
+      followOffset: [...p.followOffset] as V3,
+      followLocal: p.followLocal,
+      aimYawOffset: p.aimYawOffset,
+      aimPitchOffset: p.aimPitchOffset,
     };
-    if (keys.length) keys.forEach((k, i) => fixKey(k, k.frame, i));
-    else fixKey(cam, this.frame, 0);
-    this.commit(false);
+  }
+
+  /** Nilai Smoothness efektif di playhead (kamera lama: dari key kamera). */
+  evalSmoothState(cameraId: string, frame = this.exactFrame): { position: number; track: number } {
+    const cam = this.cameras.find((c) => c.id === cameraId) ?? this.selectedCamera;
+    if (cam.smoothKeys?.length || cam.trackKeys?.length) return evalSmoothAt(cam, frame);
+    const p = this.evalCameraAt(cam.id, frame);
+    return { position: p.smoothness, track: p.trackSmoothness < 0 ? 0 : p.trackSmoothness };
+  }
+
+  /** Pose BEBAS dari key kamera saja (tanpa Tracking/peredaman) — dasar untuk memutar arah bebas di viewport. */
+  evalFreeTransform(cameraId: string, frame = this.exactFrame): { eye: V3; target: V3 } {
+    const cam = this.cameras.find((c) => c.id === cameraId) ?? this.selectedCamera;
+    const r = evalRawTransformAt(cam, frame, this.actorLocator);
+    return { eye: r.eye, target: r.target };
+  }
+
+  /** Kamera memakai track Tracking/Smoothness baru. */
+  usesTrackKeys(cameraId: string): boolean {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    return !!(cam?.trackKeys?.length || cam?.smoothKeys?.length);
   }
 
   /**
-   * Menu Follow Object: dua toggle. Follow Position ON → kamera ikut posisi objek; Track To ON → selalu membidik objek.
-   * ON+ON = Follow Rig penuh, ON+OFF = ikut posisi dengan arah pandang tetap, OFF+ON = Track To (kamera diam),
-   * OFF+OFF = bidik bebas. Arah pandang tiap key dipertahankan saat Track To dimatikan (tanpa lompatan).
+   * Ubah Tracking di PLAYHEAD = buat / perbarui SATU key Tracking di frame ini (key lain & key kamera tidak disentuh).
+   * Menyalakan Follow / ganti objek saat Follow → offset dihitung agar kamera tetap di tempatnya (tanpa lompatan).
+   */
+  setTrackAt(cameraId: string, patch: Partial<Omit<CamTrackKey, 'id' | 'frame' | 'curve' | 'chCurves'>>, recordUndo = true) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked || this.playing) return;
+    if (recordUndo) this.pushUndoSnapshot();
+    const f = this.frame;
+    const eyeBefore = this.evalCameraAt(cam.id, f).rawEye;
+    const cur = this.evalTrackState(cam.id, f);
+    this.migrateLegacyTracking(cam);
+    const ks = (cam.trackKeys ??= []);
+    let k = ks.find((x) => x.frame === f);
+    if (!k) {
+      k = {
+        id: rigmoId('ctr'),
+        frame: f,
+        aim: cur.aim,
+        follow: cur.follow,
+        actorId: cur.actorId,
+        actorBone: cur.actorBone,
+        followOffset: [...cur.followOffset] as V3,
+        followLocal: cur.followLocal,
+        aimYawOffset: cur.aimYawOffset,
+        aimPitchOffset: cur.aimPitchOffset,
+        curve: makeCurve('cubicInOut'),
+      };
+      ks.push(k);
+      ks.sort((a, b) => a.frame - b.frame);
+    }
+    const nextActor = patch.actorId !== undefined ? patch.actorId : k.actorId;
+    const nextBone = patch.actorBone ?? k.actorBone;
+    const nextLocal = patch.followLocal ?? k.followLocal;
+    const nextFollow = patch.follow ?? k.follow;
+    const keepEye =
+      !patch.followOffset &&
+      nextFollow > 0.001 &&
+      !!nextActor &&
+      (k.follow <= 0.001 || nextActor !== k.actorId || nextBone !== k.actorBone || nextLocal !== k.followLocal);
+    Object.assign(k, patch);
+    if (patch.followOffset) k.followOffset = [...patch.followOffset] as V3;
+    if (keepEye && nextActor) {
+      const base = trackFollowEye({ actorId: nextActor, actorBone: nextBone, followOffset: [0, 0, 0], followLocal: false }, f, this.actorLocator);
+      if (base) {
+        let dx = eyeBefore[0] - base[0];
+        const dy = eyeBefore[1] - base[1];
+        let dz = eyeBefore[2] - base[2];
+        if (nextLocal) {
+          const h = this.actorLocator?.(nextActor, f)?.headingRad ?? 0;
+          const c = Math.cos(h);
+          const sn = Math.sin(h);
+          [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
+        }
+        k.followOffset = [+dx.toFixed(3), +dy.toFixed(3), +dz.toFixed(3)];
+      }
+    }
+    k.aim = Math.max(0, Math.min(1, k.aim));
+    k.follow = Math.max(0, Math.min(1, k.follow));
+    this.camPreview.delete(cam.id);
+    this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'track', keyId: k.id };
+    this.commit();
+  }
+
+  /** Ubah Smoothness di PLAYHEAD = buat / perbarui SATU key Smoothness di frame ini. */
+  setSmoothAt(cameraId: string, patch: Partial<{ position: number; track: number }>, recordUndo = true) {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam || cam.locked || this.playing) return;
+    if (recordUndo) this.pushUndoSnapshot();
+    const f = this.frame;
+    const cur = this.evalSmoothState(cam.id, f);
+    this.migrateLegacyTracking(cam);
+    const ks = (cam.smoothKeys ??= []);
+    let k = ks.find((x) => x.frame === f);
+    if (!k) {
+      k = { id: rigmoId('csm'), frame: f, position: cur.position, track: cur.track, curve: makeCurve('linear') };
+      ks.push(k);
+      ks.sort((a, b) => a.frame - b.frame);
+    }
+    if (patch.position !== undefined) k.position = Math.max(0, Math.min(0.92, patch.position));
+    if (patch.track !== undefined) k.track = Math.max(0, Math.min(0.92, patch.track));
+    this.camPreview.delete(cam.id);
+    this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: 'smooth', keyId: k.id };
+    this.commit();
+  }
+
+  /** Eyedropper Track To: ganti objek di key Tracking playhead (bila tracking belum aktif → Track To dinyalakan). */
+  setTrackTarget(cameraId: string, actorId: string, bone: ActorTargetBone) {
+    const st = this.evalTrackState(cameraId, this.frame);
+    this.setTrackAt(cameraId, { actorId, actorBone: bone, ...(st.aim < 0.5 && st.follow < 0.5 ? { aim: 1 } : {}) });
+  }
+
+  /**
+   * Menu Follow Object: dua toggle di key Tracking PLAYHEAD. Follow Position → posisi ikut objek; Track To → arah
+   * membidik objek. Key sebelumnya/sesudahnya tidak berubah; transisi antar key mengikuti kurva (mulus).
    */
   setFollowToggles(cameraId: string, pos: boolean, track: boolean) {
-    const cam = this.cameras.find((c) => c.id === cameraId);
-    if (!cam || cam.locked) return;
-    if (!this.beginCamEdit(cam, false)) return;
-    this.pushUndoSnapshot();
-    const cur = this.evalCameraAtCurrentFrame(cameraId);
-    const lookVec = (f: number): V3 => {
-      const p = this.evalCameraAt(cameraId, f);
-      return [+(p.rawTarget[0] - p.rawEye[0]).toFixed(4), +(p.rawTarget[1] - p.rawEye[1]).toFixed(4), +(p.rawTarget[2] - p.rawEye[2]).toFixed(4)];
-    };
-    const before = new Map<number, V3>(cam.transformKeys.map((k) => [k.frame, lookVec(k.frame)]));
-    const curVec = lookVec(this.frame);
-    const free: CameraAimMode = cur.aimMode === 'rotation' ? 'rotation' : 'point';
-    const mode: CameraAimMode = pos ? 'followActor' : track ? 'lookActor' : free;
-    if (mode !== cur.aimMode) this.updateCameraTransform(cameraId, { aimMode: mode });
-    if (mode === 'followActor') {
-      const apply = (o: { followTrack?: boolean; target: V3 }, vec: V3) => {
-        const was = o.followTrack !== false;
-        o.followTrack = track;
-        if (!track) o.target = [...vec] as V3;
-        else if (!was) o.target = [0, 0, 0];
-      };
-      for (const k of cam.transformKeys) apply(k, before.get(k.frame) ?? curVec);
-      apply(cam, curVec);
-    }
-    this.commit(false);
+    const st = this.evalTrackState(cameraId, this.frame);
+    this.setTrackAt(cameraId, { follow: pos ? 1 : 0, aim: track ? 1 : 0 });
+    if ((pos || track) && !st.actorId) this.setPickMode({ purpose: 'track', cameraId });
   }
 
   /** Objek fokus Auto-Focus (`null` = titik bidik, `__smart__`, `aktor`, `aktor|part:…`) — mengikuti aturan REC/pratinjau. */
@@ -2149,7 +2385,7 @@ export class RigmoSession {
     const cam = this.cameras.find((c) => c.id === cut.cameraId);
     if (!cam) return;
     const pts = new Set<number>();
-    for (const arr of [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys]) for (const k of arr) if (k.frame >= cut.frame && k.frame <= end) pts.add(k.frame);
+    for (const arr of allCamKeyLists(cam)) for (const k of arr) if (k.frame >= cut.frame && k.frame <= end) pts.add(k.frame);
     const sorted = [...pts].sort((a, b) => a - b);
     const to = dir > 0 ? sorted.find((f) => f > cur) : [...sorted].reverse().find((f) => f < cur);
     if (to !== undefined) this.seek(to);
@@ -2160,10 +2396,7 @@ export class RigmoSession {
     const pts = new Set<number>([0, this.project.duration]);
     for (const c of this.cuts) pts.add(c.frame);
     if (cam) {
-      cam.transformKeys.forEach((k) => pts.add(k.frame));
-      cam.lensKeys.forEach((k) => pts.add(k.frame));
-      cam.shakeKeys.forEach((k) => pts.add(k.frame));
-      cam.opticsKeys.forEach((k) => pts.add(k.frame));
+      for (const arr of allCamKeyLists(cam)) arr.forEach((k) => pts.add(k.frame));
     }
     const sorted = [...pts].sort((a, b) => a - b);
     const cur = this.frame;

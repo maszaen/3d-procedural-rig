@@ -240,7 +240,7 @@ export const HAUL = {
 export function buildHaulTruck(unit = 'HT 07'): HaulTruckModel {
   const M = vehicleMats();
   const root = new THREE.Group();
-  root.name = 'HaulTruck';
+  root.name = `HaulTruck_${unit.replace(/\s+/g, '')}`;
   const body = new THREE.Group();
   root.add(body);
   const D = HAUL.deckY;
@@ -760,7 +760,7 @@ export const PICKUP = { wheelR: 0.39, front: { x: 0.8, z: 1.55 }, rear: { x: 0.8
 export function buildPickup(unit = 'LV 12'): PickupModel {
   const M = vehicleMats();
   const root = new THREE.Group();
-  root.name = 'MinePickup';
+  root.name = `MinePickup_${unit.replace(/\s+/g, '')}`;
   const body = new THREE.Group();
   root.add(body);
   const W = 1.82;
@@ -1153,7 +1153,7 @@ function buildRoundedLinkShape(len: number, rEnd: number, halfMid: number): Arra
 export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
   const M = vehicleMats();
   const root = new THREE.Group();
-  root.name = 'Excavator';
+  root.name = `Excavator_${unit.replace(/\s+/g, '')}`;
   const under = new THREE.Group();
   root.add(under);
   const R = EXC.trackH / 2;
@@ -2005,6 +2005,13 @@ export function buildExcavator(unit = 'EX 03'): ExcavatorModel {
     door: 0,
   });
 
+  // nama unik per unit → bisa dipilih sebagai target kamera (eyedropper Track To / Focus) dengan label terbaca
+  const tag = root.name;
+  under.name = `${tag}_Undercarriage`;
+  house.name = `${tag}_Kabin`;
+  boom.name = `${tag}_Boom`;
+  stick.name = `${tag}_Arm`;
+  bucket.name = `${tag}_Bucket`;
   return {
     root,
     under,

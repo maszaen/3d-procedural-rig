@@ -79,6 +79,7 @@ interface PersistedAppUi {
   inspectorTab?: InspectorTab;
   timelineMode?: 'dopesheet' | 'graph';
   timelineHeight?: number;
+  portraitVpWidth?: number;
   postFxFree?: boolean;
   shadingSphere?: ShadingSphereId;
 }
@@ -159,6 +160,16 @@ export function App() {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(() => initUi.inspectorTab ?? 'rig');
   const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>(() => initUi.timelineMode ?? 'dopesheet');
   const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 300);
+  // Layout portrait (video tegak): lebar kolom viewport kiri; timeline mengisi tengah
+  const [portraitVpWidth, setPortraitVpWidth] = useState<number>(
+    () => initUi.portraitVpWidth ?? Math.round(((window.innerHeight - 110) * 9) / 16) + 24
+  );
+  const [winW, setWinW] = useState<number>(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
   const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
   const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'material');
   const [playtestHud, setPlaytestHud] = useState<{
@@ -366,7 +377,7 @@ export function App() {
 
   useEffect(() => {
     studio?.engine.layout();
-  }, [studio, rightOpen, rightWidth, timelineHeight]);
+  }, [studio, rightOpen, rightWidth, timelineHeight, portraitVpWidth, winW, studio?.session.project.cinematography.aspect]);
 
   useEffect(() => {
     try {
@@ -378,6 +389,7 @@ export function App() {
         inspectorTab,
         timelineMode,
         timelineHeight,
+        portraitVpWidth,
         postFxFree,
         shadingSphere,
       };
@@ -385,7 +397,7 @@ export function App() {
     } catch {
       // Abaikan
     }
-  }, [workspace, rightOpen, rightWidth, toolShelfOpen, inspectorTab, timelineMode, timelineHeight, postFxFree, shadingSphere]);
+  }, [workspace, rightOpen, rightWidth, toolShelfOpen, inspectorTab, timelineMode, timelineHeight, portraitVpWidth, postFxFree, shadingSphere]);
 
   const switchWorkspace = (ws: WorkspaceId) => {
     setWorkspace(ws);
@@ -541,8 +553,8 @@ export function App() {
       } else if ((e.key === '.' || e.code === 'NumpadDecimal') && session.studioMode === 'animate') {
         e.preventDefault();
         stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
-      } else if (e.key === ' ' && session.studioMode === 'animate') {
-        // Bila tidak sedang menahan klik kanan terbang, Space menjalankan Play/Pause Timeline
+      } else if (e.key === ' ' && session.studioMode === 'animate' && !session.spectatorPositioning) {
+        // Bila tidak sedang menahan klik kanan terbang, Space menjalankan Play/Pause Timeline (Spectator: Space = naik)
         e.preventDefault();
         session.togglePlay();
       } else if (e.key.toLowerCase() === 'i' && session.studioMode === 'animate') {
@@ -581,6 +593,9 @@ export function App() {
 
   const cin = proj?.cinematography;
   const ar = cin ? ASPECTS[cin.aspect] : null;
+  /** Video tegak + layar lebar → viewport kiri setinggi penuh, timeline di tengah (bisa digeser kiri-kanan), right bar penuh. */
+  const portraitLayout = !!(session && stage && session.studioMode === 'animate' && ar && ar < 1 && winW >= 1100);
+  const vpColW = Math.max(260, Math.min(portraitVpWidth, winW - 560));
   let gateW = vpSize.w;
   let gateH = vpSize.h;
   if (ar && session?.viewMode === 'viewfinder') {
@@ -995,7 +1010,10 @@ export function App() {
       {/* ═══════════════════════ 2. MAIN WORKSPACE AREA (3D VIEWPORT + RESIZABLE RIGHT SIDEBAR) ═══════════════════════ */}
       <div className="flex min-h-0 flex-1 overflow-hidden border-t-[2px] border-[#111111]">
         {/* 3D VIEWPORT EDITOR */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#1D1D1D]">
+        <div
+          className={`flex min-w-0 flex-col overflow-hidden bg-[#1D1D1D] ${portraitLayout ? 'shrink-0' : 'flex-1'}`}
+          style={portraitLayout ? { width: `${vpColW}px` } : undefined}
+        >
           {/* Blender 3D Viewport Header (`#2D2D2D`, 28px) — Murni Dropdown Native, Tanpa Tombol Redundan */}
           {session && stage && (
             <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2 text-[11.5px]">
@@ -1887,7 +1905,7 @@ export function App() {
                     ? [`● REC — perubahan dicatat di frame ${session.frame} (${onKey ? 'memperbarui key yang ada' : 'key baru'})`, '#C0392B']
                     : session.previewActive
                       ? ['PRATINJAU — belum tercatat · Play / geser playhead = batal · klik REC = simpan', '#C9853F']
-                      : ['SPECTATOR — W/A/S/D gerak · Shift naik · Ctrl turun · seret mouse = arah bidik', '#4772B3'];
+                      : ['SPECTATOR — W/A/S/D gerak · Space naik · Alt turun · Shift cepat · seret mouse = arah bidik', '#4772B3'];
                   return (
                     <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
                       {txt}
@@ -1911,8 +1929,84 @@ export function App() {
           </div>
         </div>
 
+        {/* LAYOUT PORTRAIT: splitter kiri-kanan + timeline mengisi kolom tengah setinggi penuh */}
+        {portraitLayout && session && stage && (
+          <>
+            <div
+              title="Geser untuk mengatur lebar viewport / timeline"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                const startX = e.clientX;
+                const startW = vpColW;
+                const el = e.currentTarget;
+                el.setPointerCapture(e.pointerId);
+                const onMove = (ev: PointerEvent) => {
+                  setPortraitVpWidth(Math.max(260, Math.round(startW + (ev.clientX - startX))));
+                };
+                const onUp = (ev: PointerEvent) => {
+                  if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+                  el.removeEventListener('pointermove', onMove);
+                  el.removeEventListener('pointerup', onUp);
+                };
+                el.addEventListener('pointermove', onMove);
+                el.addEventListener('pointerup', onUp);
+              }}
+              className="w-[3px] shrink-0 cursor-ew-resize bg-[#161616] hover:bg-[#4772B3]"
+            />
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              {rightOpen && (
+                <>
+                  <div className="flex min-h-0 flex-1 overflow-hidden">
+                    <RightInspector
+                      session={session}
+                      stage={stage}
+                      widthPx={rightWidth}
+                      activeTab={inspectorTab}
+                      setActiveTab={setInspectorTab}
+                      fill
+                    />
+                  </div>
+                  <div
+                    title="Drag to resize Timeline height"
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      const startY = e.clientY;
+                      const startH = timelineHeight;
+                      const el = e.currentTarget;
+                      el.setPointerCapture(e.pointerId);
+                      const onMove = (ev: PointerEvent) => {
+                        setTimelineHeight(Math.max(150, Math.min(Math.round(window.innerHeight * 0.8), startH - (ev.clientY - startY))));
+                      };
+                      const onUp = (ev: PointerEvent) => {
+                        if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+                        el.removeEventListener('pointermove', onMove);
+                        el.removeEventListener('pointerup', onUp);
+                      };
+                      el.addEventListener('pointermove', onMove);
+                      el.addEventListener('pointerup', onUp);
+                    }}
+                    className="h-[3px] shrink-0 cursor-ns-resize bg-[#161616] hover:bg-[#4772B3]"
+                  />
+                </>
+              )}
+              <CameraTimeline
+                session={session}
+                stage={stage}
+                editorMode={timelineMode}
+                setEditorMode={setTimelineMode}
+                onOpenInspectorTab={(t) => {
+                  setRightOpen(true);
+                  setInspectorTab(t);
+                }}
+                heightPx={timelineHeight}
+                fill={!rightOpen}
+              />
+            </div>
+          </>
+        )}
+
         {/* VERTICAL SPLITTER + RIGHT BLENDER SIDEBAR */}
-        {rightOpen && session && stage && (
+        {rightOpen && session && stage && !portraitLayout && (
           <>
             <div
               title="Drag to resize Right Sidebar width"
@@ -1975,7 +2069,7 @@ export function App() {
         />
       )}
 
-      {session && stage && session.studioMode === 'animate' && (
+      {session && stage && session.studioMode === 'animate' && !portraitLayout && (
         <>
           <div
             title="Drag to resize Timeline height"

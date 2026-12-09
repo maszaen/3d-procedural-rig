@@ -10,6 +10,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  allCamKeyLists,
+  camKeysOf,
   CURVE_PRESETS,
   cutEndFrame,
   evalCurve,
@@ -41,7 +43,7 @@ import {
 } from './BlenderIcons';
 import type { InspectorTab } from './RightInspector';
 import { GraphEditor } from './GraphEditor';
-import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, groupCurve, groupLabel, type EaseGroup } from './EasePicker';
+import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, GROUP_TRACK, groupCurve, groupLabel, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 
 export function formatTimecode(frame: number): string {
   const f = Math.max(0, Math.round(frame));
@@ -56,6 +58,8 @@ const CHANNELS: Array<{ id: CamChannel; label: string; dotColor: string }> = [
   { id: 'lens', label: 'Focal Length & Roll', dotColor: '#57B87B' },
   { id: 'shake', label: 'Camera Shake', dotColor: '#E6A835' },
   { id: 'optics', label: 'Depth of Field', dotColor: '#5A8CE6' },
+  { id: 'track', label: 'Tracking (Track To / Follow)', dotColor: '#D65DB1' },
+  { id: 'smooth', label: 'Smoothness', dotColor: '#2EC4B6' },
 ];
 
 function curveShortLabel(c: CurveSpec): string {
@@ -130,6 +134,7 @@ export function CameraTimeline({
   setEditorMode,
   onOpenInspectorTab,
   heightPx,
+  fill = false,
 }: {
   session: RigmoSession;
   stage: RigmoStage;
@@ -137,6 +142,8 @@ export function CameraTimeline({
   setEditorMode: (m: 'dopesheet' | 'graph') => void;
   onOpenInspectorTab: (tab: InspectorTab) => void;
   heightPx: number;
+  /** true = isi tinggi kontainer (layout portrait: timeline di samping viewport). */
+  fill?: boolean;
 }) {
   const [zoom, setZoom] = useState(1);
   const [showAllCameras, setShowAllCameras] = useState(false);
@@ -216,7 +223,7 @@ export function CameraTimeline({
       pts.add(cutEndFrame(session.cuts, i, duration));
     });
     const sc = session.selectedCamera;
-    for (const list of [sc.transformKeys, sc.lensKeys, sc.shakeKeys, sc.opticsKeys] as Array<Array<{ frame: number }>>) list.forEach((k) => pts.add(k.frame));
+    for (const list of allCamKeyLists(sc)) list.forEach((k) => pts.add(k.frame));
     proj.aiStage.keys.forEach((k) => {
       if (k.kind !== 'move' && k.kind !== 'pose' && k.kind !== 'horseMove') pts.add(k.frame);
     });
@@ -259,12 +266,7 @@ export function CameraTimeline({
   const isExpanded = (camId: string) =>
     expandedCams[camId] ?? (camId === session.selectedCameraId || camId === activeCamId);
 
-  const getChannelKeys = (cam: RigmoCamera, ch: CamChannel) => {
-    if (ch === 'transform') return cam.transformKeys;
-    if (ch === 'lens') return cam.lensKeys;
-    if (ch === 'shake') return cam.shakeKeys;
-    return cam.opticsKeys;
-  };
+  const getChannelKeys = (cam: RigmoCamera, ch: CamChannel) => camKeysOf(cam, ch);
 
   const buildShakeEnvelopePolygon = (cam: RigmoCamera, h = 22): string | null => {
     if (cam.shakeKeys.length === 0 && cam.shake <= 0.005) return null;
@@ -345,7 +347,7 @@ export function CameraTimeline({
 
   return (
     <section
-      style={{ height: `${heightPx}px` }}
+      style={fill ? { height: '100%', minHeight: 0 } : { height: `${heightPx}px` }}
       aria-label="Camera Timeline and Graph Editor"
       onWheel={(e) => {
         if (e.ctrlKey || e.metaKey) {
@@ -636,6 +638,16 @@ export function CameraTimeline({
               className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
             >
               Shot ⇥
+            </button>
+            <button
+              type="button"
+              title="Reset keyframe shot ini — hapus semua keyframe kamera di shot aktif, sisakan satu di awal shot (Ctrl+Z untuk batal)"
+              onClick={() => {
+                if (window.confirm('Reset semua keyframe kamera di shot ini? Hanya tersisa satu keyframe di awal shot.')) session.resetShotKeys();
+              }}
+              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#7A3A32] hover:text-white"
+            >
+              ⟲ Reset
             </button>
           </div>
 
@@ -1249,10 +1261,7 @@ export function CameraTimeline({
 
                 const summaryFrames = [
                   ...new Set([
-                    ...cam.transformKeys.map((k) => k.frame),
-                    ...cam.lensKeys.map((k) => k.frame),
-                    ...cam.shakeKeys.map((k) => k.frame),
-                    ...cam.opticsKeys.map((k) => k.frame),
+                    ...allCamKeyLists(cam).flatMap((l) => l.map((k) => k.frame)),
                   ]),
                 ].sort((a, b) => a - b);
 
@@ -1312,16 +1321,21 @@ export function CameraTimeline({
                         }}
                         className="relative flex-1 bg-[#252525]"
                       >
-                        {summaryFrames.map((sf) => (
+                        {summaryFrames.map((sf) => {
+                          const selSum =
+                            session.selectedItem?.kind === 'camFrame' && session.selectedItem.cameraId === cam.id && session.selectedItem.frame === sf;
+                          return (
                           <button
                             key={sf}
                             type="button"
-                            title={`Summary Keyframes @ ${sf}f (Drag to shift all channels together)`}
+                            title={`Semua keyframe kamera @ ${sf}f · klik = pilih (Delete/Backspace = hapus) · drag = geser semua kanal`}
                             style={{ left: pct(sf) }}
                             onPointerDown={(e) => {
                               e.stopPropagation();
-                              if (e.button !== 0 || cam.locked) return;
+                              if (e.button !== 0) return;
                               session.selectCamera(cam.id);
+                              session.selectTimelineItem({ kind: 'camFrame', cameraId: cam.id, frame: sf });
+                              if (cam.locked) return;
                               session.pushUndoSnapshot();
                               e.currentTarget.dataset.startFrame = String(sf);
                               e.currentTarget.setPointerCapture(e.pointerId);
@@ -1333,6 +1347,7 @@ export function CameraTimeline({
                               if (toF !== fromF) {
                                 session.moveSummaryKeysAtFrame(cam.id, fromF, toF);
                                 e.currentTarget.dataset.startFrame = String(toF);
+                                session.selectTimelineItem({ kind: 'camFrame', cameraId: cam.id, frame: toF });
                               }
                             }}
                             onPointerUp={(e) => {
@@ -1344,13 +1359,16 @@ export function CameraTimeline({
                               e.stopPropagation();
                               session.seek(sf);
                             }}
-                            className="absolute top-1/2 z-10 -ml-[5px] -mt-[5px] flex h-2.5 w-2.5 cursor-grab items-center justify-center text-[#BDBDBD] hover:text-white active:cursor-grabbing"
+                            className={`absolute top-1/2 z-10 flex cursor-grab items-center justify-center active:cursor-grabbing ${
+                              selSum ? '-ml-[6px] -mt-[6px] h-3 w-3 text-[#FFAF29]' : '-ml-[5px] -mt-[5px] h-2.5 w-2.5 text-[#BDBDBD] hover:text-white'
+                            }`}
                           >
-                            <svg width="9" height="9" viewBox="0 0 10 10">
+                            <svg width={selSum ? 12 : 9} height={selSum ? 12 : 9} viewBox="0 0 10 10">
                               <path d="M5 1L9 5L5 9L1 5Z" fill="currentColor" stroke="#141414" strokeWidth="1" />
                             </svg>
                           </button>
-                        ))}
+                          );
+                        })}
 
                         <div
                           data-ph="1" style={{ left: pct(session.exactFrame) }}
@@ -1573,14 +1591,17 @@ export function CameraTimeline({
                               />
                             </div>
                           </div>
-                          {ch.id === 'transform' &&
-                            (['loc', 'rot'] as EaseGroup[]).map((g) => (
+                          {TRACK_GROUPS[ch.id].map((g) => (
                               <div key={g} className="flex h-[24px] border-t border-[#1B1B1B] bg-[#1A1D22]">
                                 <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center gap-1.5 border-r border-[#161616] bg-[#23272E] pl-9 pr-2 text-[10.5px] text-[#B9C6DA]">
                                   <span>↳ Easing {GROUP_LABEL[g]}</span>
                                 </div>
                                 <div className="relative flex-1">
-                                  {keys.length < 2 ? (
+                                  {keys.length < 2 && ch.id !== 'transform' ? (
+                                    <span className="absolute inset-y-0 left-2 flex items-center whitespace-nowrap text-[10px] text-[#6E7A8C]">
+                                      Butuh minimal 2 keyframe {GROUP_LABEL[g]} untuk easing
+                                    </span>
+                                  ) : keys.length < 2 ? (
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -1594,7 +1615,7 @@ export function CameraTimeline({
                                       + Buat key awal & akhir shot (untuk gerak/easing)
                                     </button>
                                   ) : (
-                                    (keys as typeof cam.transformKeys).slice(0, -1).map((k, idx) => {
+                                    keys.slice(0, -1).map((k, idx) => {
                                       const nk = keys[idx + 1];
                                       const spanF = nk.frame - k.frame;
                                       if (spanF <= 0) return null;
@@ -1609,7 +1630,7 @@ export function CameraTimeline({
                                           onPointerDown={(e) => e.stopPropagation()}
                                           onClick={(e) => {
                                             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                            session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: k.id });
+                                            session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: GROUP_TRACK[g], keyId: k.id });
                                             setEaseMenu(isOpen ? null : { x: r.left + Math.min(r.width / 2, 120), y: r.top, cameraId: cam.id, keyId: k.id, group: g });
                                           }}
                                           style={{ left: pct(k.frame), width: `${(spanF / duration) * 100}%` }}
@@ -1705,9 +1726,11 @@ export function CameraTimeline({
       {easeMenu &&
         (() => {
           const cam = session.cameras.find((c) => c.id === easeMenu.cameraId);
-          const key = cam?.transformKeys.find((k) => k.id === easeMenu.keyId);
-          if (!cam || !key) return null;
-          const nk = cam.transformKeys[cam.transformKeys.indexOf(key) + 1];
+          const track = GROUP_TRACK[easeMenu.group];
+          const arr = cam ? camKeysOf(cam, track) : undefined;
+          const key = arr?.find((k) => k.id === easeMenu.keyId);
+          if (!cam || !arr || !key) return null;
+          const nk = arr[arr.indexOf(key) + 1];
           return (
             <div
               onPointerDown={(e) => e.stopPropagation()}
@@ -1723,6 +1746,7 @@ export function CameraTimeline({
                 </button>
               </div>
               <EaseGrid
+                allowSmoothPath={track === 'transform'}
                 current={groupCurve(key, easeMenu.group)}
                 onPick={(id) => {
                   applyGroupEase(session, cam.id, key.id, easeMenu.group, id);
@@ -1730,11 +1754,11 @@ export function CameraTimeline({
                 }}
               />
               <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#8E8E8E]">
-                <span>Lokasi & rotasi bisa beda easing.</span>
+                <span>Tiap properti bisa beda easing.</span>
                 <button
                   type="button"
                   onClick={() => {
-                    session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: 'transform', keyId: key.id });
+                    session.selectTimelineItem({ kind: 'camKey', cameraId: cam.id, channel: track, keyId: key.id });
                     setEditorMode('graph');
                     setEaseMenu(null);
                   }}

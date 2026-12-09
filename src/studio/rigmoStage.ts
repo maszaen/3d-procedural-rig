@@ -124,10 +124,14 @@ function applyRigActing(
       ? 1 // isyarat diam sambil tetap merunduk
       : p.pose === 'doorPull'
         ? 0.32 // kuda-kuda menarik: lutut menekuk, badan condong ke belakang tumpuan
-        : p.pose === 'hoof' || p.pose === 'squat'
-          ? 0.95 // jongkok (di samping kaki kuda / gaya koboi)
+        : p.pose === 'hoof'
+          ? 0.95 // jongkok di samping kaki kuda
           : 0;
-  l.crouchDepth = p.pose === 'hoof' || p.pose === 'squat' ? 0.52 : 0.32;
+  l.crouchDepth = p.pose === 'hoof' ? 0.52 : 0.32;
+  // `squat` = jongkok LOGIC PLAYTEST (tombol C): stance crouch Locomotion — panggul turun & mundur, badan condong,
+  // kaki staggered, lengan prosedural; setelah ±0,8 s diam tangan bertumpu di lutut (`crouchRest`). Transisi ±0,35 s.
+  if (p.pose === 'squat') l.stance = 'crouch';
+  else if (l.stance === 'crouch') l.stance = 'stand';
   // duduk di dudukan setinggi `seat` m (panggul turun & mundur; telapak kaki di depan)
   l.seatH = p.seat ?? 0;
   l.seatLean = p.pose === 'doze' ? 0.06 : 0.3;
@@ -392,12 +396,9 @@ function applyRigActing(
       }
       break;
     }
-    case 'squat': {
-      // lengan bawah bertumpu di lutut, tangan menggantung santai di depan
-      hand('leftArm', 0.13, 0.6 + 0.006 * breath, 0.36, 0.45);
-      hand('rightArm', -0.13, 0.62 + 0.006 * breath, 0.38, 0.45);
+    case 'squat':
+      // lengan dari rig prosedural jongkok playtest (tidak ditimpa)
       break;
-    }
     case 'doze': {
       // tangan bertaut di perut, napas pelan
       const yB = (l.seatH > 0 ? l.seatH + 0.26 : 1.0) + 0.01 * breath;
@@ -624,25 +625,25 @@ export class RigmoStage {
     };
     window.addEventListener('pointerdown', markInput, true);
     window.addEventListener('keydown', markInput, true);
-    // Spectator Positioning: lacak W/A/S/D/Q/E/Shift (diabaikan saat mengetik di kolom input)
+    // Spectator Positioning: W/A/S/D gerak, Space naik, Alt turun, Shift cepat (Q/E cadangan turun/naik).
+    // Diabaikan saat mengetik di kolom input. Ctrl/Cmd TIDAK dipakai untuk gerak → Ctrl+Z / Ctrl+S dll. tetap normal.
     const specKey = (e: KeyboardEvent, down: boolean) => {
       const t = e.target as HTMLElement | null;
       const tag = t?.tagName;
       if (down && (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (t as HTMLInputElement).type !== 'range' && (t as HTMLInputElement).type !== 'checkbox'))) return;
-      const k = e.key === 'Shift' ? 'shift' : e.key === 'Control' ? 'ctrl' : e.key.toLowerCase();
-      // Spectator aktif: Ctrl+W/A/S/D jangan memicu simpan halaman / bookmark / select-all / pintasan app
-      if (down && this.session.spectatorPositioning && e.ctrlKey && 'wasdqe'.includes(k) && k.length === 1) {
-        e.preventDefault();
-        e.stopPropagation();
+      const k = e.key === 'Shift' ? 'shift' : e.key === 'Alt' ? 'alt' : e.key === ' ' ? 'space' : e.key.toLowerCase();
+      const spec = this.session.spectatorPositioning;
+      // Alt sendirian di Chrome/Windows memfokuskan menu browser; Space menggulir halaman → blok selama spectator aktif
+      if (spec && (k === 'alt' || (k === 'space' && !e.ctrlKey && !e.metaKey))) e.preventDefault();
+      if (k.length !== 1 ? k !== 'shift' && k !== 'alt' && k !== 'space' : !'wasdqe'.includes(k)) return;
+      // pintasan Ctrl/Cmd (Ctrl+Z, Ctrl+S, …) tidak menggerakkan kamera
+      if (down && (e.ctrlKey || e.metaKey)) {
+        this.specKeys.clear();
+        return;
       }
-      if (k.length !== 1 ? k !== 'shift' && k !== 'ctrl' : !'wasdqe'.includes(k)) return;
       if (down) this.specKeys.add(k);
       else this.specKeys.delete(k);
     };
-    // Ctrl+W (maju sambil turun) = tutup tab di Chrome & tidak bisa diblok → minta konfirmasi browser selama Spectator aktif
-    window.addEventListener('beforeunload', (e) => {
-      if (this.session.spectatorPositioning) e.preventDefault();
-    });
     window.addEventListener('keydown', (e) => specKey(e, true), true);
     window.addEventListener('keyup', (e) => specKey(e, false), true);
     window.addEventListener('blur', () => this.specKeys.clear());
@@ -965,6 +966,7 @@ export class RigmoStage {
   }
 
   locateActor = (actorId: string, exactFrame: number): ActorPoseSample | null => {
+    if (actorId.startsWith('world:')) return this.locateWorld(actorId);
     const proj = this.session.project;
     if (actorId === 'bullet') {
       // kamera membidik 'chest' (+1.22 m): turunkan agar target tepat di peluru
@@ -1142,7 +1144,7 @@ export class RigmoStage {
     const eye: V3 = [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)];
     const tgt: V3 = [+(cp.x + fwd.x * dist).toFixed(2), +(cp.y + fwd.y * dist).toFixed(2), +(cp.z + fwd.z * dist).toFixed(2)];
     const fovDeg = cam3.fov ?? 50;
-    const focal = Math.round(Math.max(12, Math.min(200, 12 / Math.tan((fovDeg * Math.PI) / 360))));
+    const focal = Math.round(Math.max(5, Math.min(200, 12 / Math.tan((fovDeg * Math.PI) / 360))));
     const cam = this.session.addCamera(eye, tgt, focal);
     const f = this.session.frame;
     const nextStart = this.session.cuts.find((c) => c.frame > f)?.frame ?? this.session.project.duration;
@@ -2102,11 +2104,24 @@ export class RigmoStage {
   private pickCamera: THREE.Camera | null = null;
 
   private ownerRoot(id: string): THREE.Object3D | null {
+    // target objek dunia (kendaraan, bangunan, properti…): `world:<nama objek induk unik>`
+    if (id.startsWith('world:')) return this.engine.scene.getObjectByName(id.slice(6)) ?? null;
     return this.slots.get(id)?.view.group ?? this.horseSlots.get(id)?.model.group ?? null;
+  }
+  /** Pose objek dunia (`world:…`) di frame yang sedang tampil — dipakai sebagai "aktor" untuk Track To / Focus. */
+  private locateWorld(id: string): ActorPoseSample | null {
+    const r = this.ownerRoot(id);
+    if (!r) return null;
+    r.updateWorldMatrix(true, false);
+    const p = r.getWorldPosition(new THREE.Vector3());
+    const f = new THREE.Vector3(0, 0, 1).transformDirection(r.matrixWorld);
+    return { x: p.x, y: p.y, z: p.z, headingRad: Math.atan2(f.x, f.z), scale: 1 };
   }
   private resolvePart(id: string, part: string): THREE.Object3D | null {
     let o: THREE.Object3D | null | undefined = this.ownerRoot(id);
-    for (const s of part.split('.')) {
+    const path = part.split('@')[0];
+    if (path === '') return o ?? null;
+    for (const s of path.split('.')) {
       if (!o) return null;
       o = o.children[Number(s)];
     }
@@ -2120,7 +2135,12 @@ export class RigmoStage {
     const o = this.resolvePart(id, part);
     if (!o) return null;
     o.updateWorldMatrix(true, false);
-    const w = o.getWorldPosition(new THREE.Vector3());
+    // `jalur@x,y,z` = titik persis yang diklik, dalam koordinat lokal mesh → ikut gerak/rotasi mesh itu
+    const at = part.split('@')[1]?.split(',').map(Number);
+    const w =
+      at && at.length === 3 && at.every(Number.isFinite)
+        ? o.localToWorld(new THREE.Vector3(at[0], at[1], at[2]))
+        : o.getWorldPosition(new THREE.Vector3());
     if (Math.abs(frame - this.session.exactFrame) < 0.51) return [w.x, w.y, w.z];
     const now = this.locateActor(id, this.session.exactFrame);
     if (!now) return [w.x, w.y, w.z];
@@ -2135,6 +2155,13 @@ export class RigmoStage {
   partLabel(id: string, part: string): string {
     const o = this.resolvePart(id, part);
     if (!o) return `mesh ${part}`;
+    if (id.startsWith('world:')) {
+      const root = id.slice(6).replace(/_/g, ' ');
+      let cur: THREE.Object3D | null = o;
+      while (cur && !cur.name && cur.parent) cur = cur.parent;
+      const sub = cur && cur.name && cur.name !== id.slice(6) ? cur.name.replace(/_/g, ' ') : '';
+      return sub ? `${root} › ${sub}` : root;
+    }
     const slot = this.slots.get(id);
     if (!slot) return `bagian ${part}`;
     const v = slot.view;
@@ -2167,7 +2194,10 @@ export class RigmoStage {
     }
     return o.name === 'WardrobeMerged' ? 'Kostum' : o.name || `mesh ${part}`;
   }
-  /** Klik eyedropper: raycast ke semua mesh aktor & kuda → (id, jalur indeks anak) mesh terkena. */
+  /**
+   * Klik eyedropper: raycast ke SEMUA mesh terlihat di scene (aktor, kuda, kendaraan, bangunan, properti) → mesh
+   * terdepan. Aktor/kuda → (id aktor, jalur indeks anak). Objek lain → (`world:<nama induk unik terdekat>`, jalur).
+   */
   private pickPartAt(ndc: THREE.Vector2): { id: string; part: string } | null {
     const cam = this.pickCamera ?? this.engine.cam.camera;
     this.raycaster.setFromCamera(ndc, cam);
@@ -2178,9 +2208,21 @@ export class RigmoStage {
     const targets: THREE.Object3D[] = [];
     const excl = new Set<THREE.Object3D>();
     for (const s of this.slots.values()) excl.add(s.view.contactShadow).add(s.view.selectRing);
-    for (const [, g] of owners) g.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && !excl.has(o)) targets.push(o); });
+    const helpers = this.camManager.helperGroup;
+    this.engine.scene.traverseVisible((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || excl.has(o)) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      if (mats.some((mt) => mt && (mt.side === THREE.BackSide || (mt.transparent && mt.opacity < 0.05)))) return;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === helpers) return;
+      targets.push(o);
+    });
     const hit = this.raycaster.intersectObjects(targets, false)[0];
     if (!hit) return null;
+    // titik klik dalam koordinat lokal mesh — tanpa objek bantu di scene
+    hit.object.updateWorldMatrix(true, false);
+    const lp = hit.object.worldToLocal(hit.point.clone());
+    const at = `@${lp.x.toFixed(3)},${lp.y.toFixed(3)},${lp.z.toFixed(3)}`;
     for (const [id, g] of owners) {
       const idx: number[] = [];
       let cur: THREE.Object3D | null = hit.object;
@@ -2190,7 +2232,20 @@ export class RigmoStage {
         idx.unshift(p.children.indexOf(cur));
         cur = p;
       }
-      if (cur === g) return { id, part: idx.join('.') };
+      if (cur === g) return { id, part: `${idx.join('.')}${at}` };
+    }
+    // objek dunia: induk BERNAMA & UNIK terdekat dari mesh yang terkena (mis. `Excavator_EX03`)
+    const scene = this.engine.scene;
+    for (let anc: THREE.Object3D | null = hit.object; anc && anc !== scene; anc = anc.parent) {
+      if (!anc.name || scene.getObjectByName(anc.name) !== anc) continue;
+      const idx: number[] = [];
+      for (let cur: THREE.Object3D = hit.object; cur !== anc; ) {
+        const p = cur.parent;
+        if (!p) return null;
+        idx.unshift(p.children.indexOf(cur));
+        cur = p;
+      }
+      return { id: `world:${anc.name}`, part: `${idx.join('.')}${at}` };
     }
     return null;
   }
@@ -2200,7 +2255,8 @@ export class RigmoStage {
   private specLast = 0;
   private specMoving = false;
   /**
-   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Shift / E = naik, Ctrl / Q = turun.
+   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Space / E = naik, Alt / Q = turun,
+   * Shift = 4× lebih cepat.
    * Menggerakkan kamera shot aktif lewat `updateCameraTransform` → ikut aturan Record/pratinjau; tidak pernah saat play.
    */
   private spectatorStep(now: number) {
@@ -2210,7 +2266,7 @@ export class RigmoStage {
     const k = this.specKeys;
     const fwd = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0);
     const right = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0);
-    const up = (k.has('e') || k.has('shift') ? 1 : 0) - (k.has('q') || k.has('ctrl') ? 1 : 0);
+    const up = (k.has('e') || k.has('space') ? 1 : 0) - (k.has('q') || k.has('alt') ? 1 : 0);
     const active = s.spectatorPositioning && s.studioMode === 'animate' && s.viewMode === 'viewfinder' && !s.playing;
     if (!active || (!fwd && !right && !up) || dt <= 0) {
       this.specMoving = false;
@@ -2223,7 +2279,7 @@ export class RigmoStage {
       s.pushUndoSnapshot();
     }
     const pose = s.evalCameraAtCurrentFrame(cam.id);
-    const step = 2 * dt;
+    const step = (k.has('shift') ? 20 : 5) * dt;
     const e = pose.rawEye;
     const t = pose.rawTarget;
     let fx = t[0] - e[0];
@@ -2695,6 +2751,23 @@ export class RigmoStage {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
 
+      // Track Tracking baru: Track To aktif → drag mengatur offset bidik di key Tracking playhead (key kamera tak disentuh)
+      if (this.session.usesTrackKeys(activeCam.id)) {
+        const ts = this.session.evalTrackState(activeCam.id);
+        if (ts.aim >= 0.5) {
+          this.session.setTrackAt(
+            activeCam.id,
+            {
+              aimYawOffset: Math.max(-75, Math.min(75, +(ts.aimYawOffset - dx * 0.25).toFixed(2))),
+              aimPitchOffset: Math.max(-45, Math.min(45, +(ts.aimPitchOffset - dy * 0.22).toFixed(2))),
+            },
+            false
+          );
+          this.camManager.invalidatePaths();
+          return true;
+        }
+      }
+
       // Pada mode Follow Object / Track To, drag langsung mengatur Rotation Offset (Yaw/Pitch) tanpa memutus tracking!
       if (pose.aimMode === 'followActor' || pose.aimMode === 'lookActor') {
         const nextYaw = Math.max(-75, Math.min(75, +(pose.aimYawOffset - dx * 0.25).toFixed(2)));
@@ -2707,8 +2780,10 @@ export class RigmoStage {
         return true;
       }
 
-      const eye = new THREE.Vector3(...pose.rawEye);
-      const tgt = new THREE.Vector3(...pose.rawTarget);
+      // track Tracking baru: putar arah BEBAS dari key kamera (bukan pose hasil tracking/peredaman)
+      const freePose = this.session.usesTrackKeys(activeCam.id) ? this.session.evalFreeTransform(activeCam.id) : null;
+      const eye = new THREE.Vector3(...(freePose?.eye ?? pose.rawEye));
+      const tgt = new THREE.Vector3(...(freePose?.target ?? pose.rawTarget));
 
       // Putar arah pandang langsung dari titik mata kamera (First-Person Camera Look — tanpa panning!)
       const fwd = tgt.clone().sub(eye);

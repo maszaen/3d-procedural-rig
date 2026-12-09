@@ -1,0 +1,136 @@
+{
+  "episode": "gm_02_v3",
+  "version": 3,
+  "note": "film0 = detik FILM rencana mulai (film 104,6 s). lock = terkunci ke kejadian visual. Hening awal tiap klip dipangkas (trim_lead.py).",
+  "cast": {
+    "narrator": {
+      "voice": "Orus",
+      "style": "Spoken Indonesian (Bahasa Indonesia baku tapi santai). Warm, friendly, clear documentary narrator explaining mining engineering to a general audience. Natural conversational pacing, not rushed, gentle emphasis on key numbers. Pronounce 'excavator' and 'crusher' in English; read '6,8 meter' as 'enam koma delapan meter'."
+    }
+  },
+  "lines": [
+    {
+      "id": "v3_01",
+      "speaker": "narrator",
+      "film0": 0.0,
+      "text": "Batuan di tambang ini sangat padat. Bahkan excavator berkapasitas besar hanya mampu menggores permukaannya.",
+      "lock": true
+    },
+    {
+      "id": "v3_02",
+      "speaker": "narrator",
+      "film0": 7.0,
+      "text": "Karena itu, batuan harus dipecah dulu melalui pengeboran dan peledakan."
+    },
+    {
+      "id": "v3_03",
+      "speaker": "narrator",
+      "film0": 12.9,
+      "text": "Tahap pertama adalah merancang pola lubang ledak: jarak, susunan, dan kedalamannya."
+    },
+    {
+      "id": "v3_04",
+      "speaker": "narrator",
+      "film0": 18.5,
+      "text": "Mesin bor kemudian membuat lubang hingga kedalaman enam koma delapan meter."
+    },
+    {
+      "id": "v3_05",
+      "speaker": "narrator",
+      "film0": 24.0,
+      "text": "Setelah satu lubang selesai, mata bor ditarik dan berpindah ke titik berikutnya."
+    },
+    {
+      "id": "v3_06",
+      "speaker": "narrator",
+      "film0": 29.2,
+      "text": "Selanjutnya, primer berisi detonator diturunkan hingga ke dasar lubang."
+    },
+    {
+      "id": "v3_07",
+      "speaker": "narrator",
+      "film0": 33.9,
+      "text": "Emulsi peledak dipompa ke dalam lubang, lalu bagian atasnya ditutup material stemming."
+    },
+    {
+      "id": "v3_08",
+      "speaker": "narrator",
+      "film0": 39.0,
+      "text": "Setiap lubang dirangkai detonator berjeda, agar meledak secara berurutan."
+    },
+    {
+      "id": "v3_09",
+      "speaker": "narrator",
+      "film0": 43.9,
+      "text": "Sebelum peledakan, area dikosongkan dari pekerja dan alat, lalu sirene dibunyikan."
+    },
+    {
+      "id": "v3_10",
+      "speaker": "narrator",
+      "film0": 48.8,
+      "text": "Lubang-lubang meledak berurutan dalam hitungan milidetik, mendorong batuan ke arah bidang bebas.",
+      "lock": true
+    },
+    {
+      "id": "v3_11",
+      "speaker": "narrator",
+      "film0": 55.1,
+      "text": "Seismograf mencatat getaran dua koma empat milimeter per detik, di bawah batas aman."
+    },
+    {
+      "id": "v3_12",
+      "speaker": "narrator",
+      "film0": 60.9,
+      "text": "Hasilnya, batuan terpecah menjadi ukuran yang ideal."
+    },
+    {
+      "id": "v3_13",
+      "speaker": "narrator",
+      "film0": 64.2,
+      "text": "Dengan fragmen seukuran ini, excavator dapat mengisi bucket secara penuh dalam satu kali gerakan."
+    },
+    {
+      "id": "v3_14",
+      "speaker": "narrator",
+      "film0": 70.0,
+      "text": "Dalam dua siklus, haul truck terisi sekitar enam belas ton material."
+    },
+    {
+      "id": "v3_15",
+      "speaker": "narrator",
+      "film0": 75.4,
+      "text": "Truk kemudian membawanya ke crusher di permukaan."
+    },
+    {
+      "id": "v3_16",
+      "speaker": "narrator",
+      "film0": 78.7,
+      "text": "Di ROM pad, truk bermanuver untuk menyelaraskan posisinya, sementara seorang pemandu mengarahkan dari samping hopper."
+    },
+    {
+      "id": "v3_17",
+      "speaker": "narrator",
+      "film0": 85.2,
+      "text": "Truk lalu mundur perlahan mengikuti aba-aba, hingga berhenti di tepi hopper crusher.",
+      "lock": true
+    },
+    {
+      "id": "v3_18",
+      "speaker": "narrator",
+      "film0": 89.8,
+      "text": "Crusher primer adalah tahap pertama pengolahan bijih."
+    },
+    {
+      "id": "v3_19",
+      "speaker": "narrator",
+      "film0": 93.3,
+      "text": "Karena ukurannya sudah sesuai, batuan langsung masuk ke celah crusher tanpa perlu dipecah ulang."
+    },
+    {
+      "id": "v3_20",
+      "speaker": "narrator",
+      "film0": 99.5,
+      "text": "Dari sini, bijih dihancurkan lebih halus agar emasnya dapat diekstraksi."
+    }
+  ]
+}

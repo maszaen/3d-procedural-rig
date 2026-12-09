@@ -94,7 +94,7 @@ export interface Cue extends Key { kind:'sound'; sound:Sound; gain:number; /** a
 /** Klip suara dialog (path relatif terhadap folder `public/`). */
 export interface LineVoice { src:string; duration:number; gain?:number; levels?:number[] }
 /** Satu baris dialog: subtitle + gerak mulut, + suara opsional (`voice`). */
-export interface Line extends Key { kind:'line'; actor:string; text:string; voice?:LineVoice; /** durasi ucapan (s) untuk dialog tanpa audio */ dur?:number }
+export interface Line extends Key { kind:'line'; actor:string; text:string; voice?:LineVoice; /** durasi ucapan (s) untuk dialog tanpa audio */ dur?:number; /** false = jangan tampil di subtitle bawaan (mis. narasi dengan caption per kata buatan overlay) */ caption?:boolean }
 export type SceneKey =
   | Move
   | PoseKey
@@ -124,7 +124,7 @@ export function ragdollFrames(k:RagdollKey){
   return k.baked ? Math.max(1, k.baked.durationFrames) : Math.round((k.includeRevive ? 3.4 : 1.8) * FPS);
 }
 export function linesAt(film:Film,frame:number){
-  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration??k.dur)).sort(keyOrder);
+  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.caption!==false&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration??k.dur)).sort(keyOrder);
 }
 export function lane(k:SceneKey) {
   if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';

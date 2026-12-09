@@ -6,12 +6,12 @@
  *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
  */
 import { useRef, useState } from 'react';
-import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, type EaseGroup } from './EasePicker';
+import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 import { cutEndFrame } from '../rigmoFormat';
 import { FPS } from '../scene';
 import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
 import type { Projection } from '../../sim/cameraRig';
-import { CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone, type CameraAimMode, type CompositionGuide, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
+import { camKeysOf, CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone, type CameraAimMode, type CamChannel, type CompositionGuide, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BezierCurveEditor } from './BezierCurveEditor';
@@ -51,13 +51,23 @@ export function RightInspector({
   widthPx,
   activeTab,
   setActiveTab,
+  fill = false,
 }: {
   session: RigmoSession;
   stage: RigmoStage;
   widthPx: number;
   activeTab: InspectorTab;
   setActiveTab: (t: InspectorTab) => void;
+  /** true = selebar kontainer (layout portrait: right bar di atas timeline) — outliner & properties berdampingan. */
+  fill?: boolean;
 }) {
+  const [outlinerWidth, setOutlinerWidth] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem('rigmo.max.outlinerW.v1')) || 340;
+    } catch {
+      return 340;
+    }
+  });
   const [outlinerHeight, setOutlinerHeight] = useState<number>(() => {
     try {
       const v = Number(localStorage.getItem('rigmo.max.outlinerH.v1'));
@@ -98,11 +108,14 @@ export function RightInspector({
 
   return (
     <aside
-      style={{ width: `${widthPx}px` }}
-      className="flex h-full shrink-0 flex-col bg-[#303030] text-[#E6E6E6] select-none"
+      style={fill ? { width: '100%' } : { width: `${widthPx}px` }}
+      className={`flex h-full min-h-0 shrink-0 bg-[#303030] text-[#E6E6E6] select-none ${fill ? 'flex-row' : 'flex-col'}`}
     >
       {/* ═══════════════════════ 1. MURNI BLENDER OUTLINER (SCENE OBJECT TREE ONLY!) ═══════════════════════ */}
-      <div style={{ height: `${outlinerHeight}px` }} className="flex shrink-0 flex-col bg-[#282828]">
+      <div
+        style={fill ? { width: `${outlinerWidth}px` } : { height: `${outlinerHeight}px` }}
+        className="flex min-h-0 shrink-0 flex-col bg-[#282828]"
+      >
         {/* Header Editor Outliner + Search Filter */}
         <div className="flex h-[28px] shrink-0 items-center gap-1.5 border-b border-[#1A1A1A] bg-[#2D2D2D] px-2 text-[11.5px]">
           <span className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#D9D9D9]">
@@ -353,14 +366,26 @@ export function RightInspector({
 
       {/* Splitter Pembatas Outliner <-> Properties */}
       <div
-        title="Drag to resize Outliner height"
+        title={fill ? 'Drag to resize Outliner width' : 'Drag to resize Outliner height'}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           const startY = e.clientY;
+          const startX = e.clientX;
           const startH = outlinerHeight;
+          const startW = outlinerWidth;
           const el = e.currentTarget;
           el.setPointerCapture(e.pointerId);
           const onMove = (ev: PointerEvent) => {
+            if (fill) {
+              const nw = Math.max(200, Math.min(700, startW + (ev.clientX - startX)));
+              setOutlinerWidth(nw);
+              try {
+                localStorage.setItem('rigmo.max.outlinerW.v1', String(nw));
+              } catch {
+                // Abaikan
+              }
+              return;
+            }
             const nh = Math.max(110, Math.min(440, startH + (ev.clientY - startY)));
             setOutlinerHeight(nh);
             try {
@@ -377,11 +402,11 @@ export function RightInspector({
           el.addEventListener('pointermove', onMove);
           el.addEventListener('pointerup', onUp);
         }}
-        className="h-[3px] shrink-0 cursor-ns-resize bg-[#161616] hover:bg-[#4772B3]"
+        className={`shrink-0 bg-[#161616] hover:bg-[#4772B3] ${fill ? 'w-[3px] cursor-ew-resize' : 'h-[3px] cursor-ns-resize'}`}
       />
 
       {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1">
         {/* Vertical Tab Rail dengan Warna Ikon Semantik Asli Blender 4.2! */}
         <nav
           aria-label="Properties Tabs"
@@ -669,238 +694,228 @@ export function RightInspector({
               </BlenderSection>
               <ShotPanel session={session} stage={stage} cam={cam} />
               <MotionEasePanel session={session} cam={cam} onInvalidate={() => stage.camManager.invalidatePaths()} />
+              <PropEasePanel session={session} cam={cam} track="lens" title="Easing Lensa (Focal & Roll)" />
+              <PropEasePanel session={session} cam={cam} track="optics" title="Easing Depth of Field (Fokus, Aperture, Blur, Exposure)" />
+              <PropEasePanel session={session} cam={cam} track="shake" title="Easing Camera Shake" />
             </div>
           )}
 
-          {/* ────────── TAB: TRACKING CONSTRAINTS & SMOOTHNESS ────────── */}
-          {activeTab === 'tracking' && (
-            <div>
-              <BlenderSection
-                title="Follow Object"
-                rightSlot={
-                  <KeyDiamondBtn
-                    active={hasTk}
-                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'transform')}
-                  />
-                }
-              >
-                {(() => {
-                  const posOn = evalPose.aimMode === 'followActor';
-                  const trackOn = evalPose.aimMode === 'lookActor' || (posOn && evalPose.followTrack);
-                  const tgl = (on: boolean) =>
-                    `h-[22px] cursor-pointer text-[11px] ${on ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'}`;
-                  return (
-                    <>
-                      <BlenderPropRow label="Objek">
-                        <ObjectPickField
-                          label={session.targetLabel(evalPose.actorId, evalPose.actorBone)}
-                          picking={session.pickMode?.purpose === 'track' && session.pickMode.cameraId === cam.id}
-                          onPick={() =>
-                            session.setPickMode(
-                              session.pickMode?.purpose === 'track' ? null : { purpose: 'track', cameraId: cam.id }
-                            )
-                          }
-                        />
-                      </BlenderPropRow>
-                      <BlenderPropRow label="Follow">
-                        <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                          <button type="button" className={tgl(posOn)} title="Posisi kamera ikut objek" onClick={() => session.setFollowToggles(cam.id, !posOn, trackOn)}>
-                            Follow Position
-                          </button>
-                          <button type="button" className={tgl(trackOn)} title="Arah kamera selalu membidik objek" onClick={() => session.setFollowToggles(cam.id, posOn, !trackOn)}>
-                            Track To
-                          </button>
-                        </div>
-                      </BlenderPropRow>
-                      {!posOn && !trackOn && (
-                        <BlenderPropRow label="Bidik Bebas">
-                          <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                            {([
-                              { id: 'point', label: 'Titik Bidik' },
-                              { id: 'rotation', label: 'Rotasi XYZ' },
-                            ] as Array<{ id: CameraAimMode; label: string }>).map((m) => (
-                              <button key={m.id} type="button" className={tgl(evalPose.aimMode === m.id)} onClick={() => session.updateCameraTransform(cam.id, { aimMode: m.id }, { recordUndo: true })}>
-                                {m.label}
-                              </button>
-                            ))}
-                          </div>
-                        </BlenderPropRow>
-                      )}
-                    </>
-                  );
-                })()}
-
-                {evalPose.aimMode !== 'point' && evalPose.aimMode !== 'rotation' && (
-                  <>
-                    <BlenderPropRow label="Target Actor">
-                      <select
-                        value={evalPose.actorId ?? ''}
-                        onChange={(e) =>
-                          session.updateCameraTransform(
-                            cam.id,
-                            { actorId: e.target.value || null },
-                            { recordUndo: true }
-                          )
-                        }
-                        className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
-                      >
-                        {proj.aiStage.actors.map((a) => (
-                          <option key={a.id} value={a.id} className="bg-[#242424]">
-                            {a.name}
-                          </option>
-                        ))}
-                        {(proj.aiStage.horses ?? []).map((h) => (
-                          <option key={h.id} value={h.id} className="bg-[#242424]">
-                            {h.name} (Horse)
-                          </option>
-                        ))}
-                      </select>
+          {/* ────────── TAB: TRACKING & SMOOTHNESS — keyframe SENDIRI, terpisah dari key kamera ────────── */}
+          {activeTab === 'tracking' &&
+            (() => {
+              const ts = session.evalTrackState(cam.id);
+              const sv = session.evalSmoothState(cam.id);
+              const hasTrk = session.hasKeyAtFrame(cam.id, 'track');
+              const hasSm = session.hasKeyAtFrame(cam.id, 'smooth');
+              const posOn = ts.follow >= 0.5;
+              const trackOn = ts.aim >= 0.5;
+              const tgl = (on: boolean) =>
+                `h-[22px] cursor-pointer text-[11px] ${on ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'}`;
+              const setT = (patch: Parameters<typeof session.setTrackAt>[1], undo = true) => session.setTrackAt(cam.id, patch, undo);
+              return (
+                <div>
+                  <BlenderSection
+                    title="Tracking (keyframe sendiri)"
+                    rightSlot={<KeyDiamondBtn active={hasTrk} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'track')} />}
+                  >
+                    <div className="px-3 pb-1.5 text-[10px] leading-snug text-[#8C8C8C]">
+                      Setiap perubahan di sini = keyframe Tracking di frame {session.frame}. Keyframe kamera &amp; keyframe Tracking lain
+                      tidak berubah. Masuk/lepas tracking antar key mengikuti easing (mulus).
+                    </div>
+                    <BlenderPropRow label="Objek">
+                      <ObjectPickField
+                        label={session.targetLabel(ts.actorId, ts.actorBone)}
+                        picking={session.pickMode?.purpose === 'track' && session.pickMode.cameraId === cam.id}
+                        onPick={() => session.setPickMode(session.pickMode?.purpose === 'track' ? null : { purpose: 'track', cameraId: cam.id })}
+                      />
                     </BlenderPropRow>
-
-                    <BlenderPropRow label="Target Bone">
-                      <select
-                        value={evalPose.actorBone}
-                        onChange={(e) =>
-                          session.updateCameraTransform(
-                            cam.id,
-                            { actorBone: e.target.value as ActorTargetBone },
-                            { recordUndo: true }
-                          )
-                        }
-                        className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
-                      >
-                        <option value="head" className="bg-[#242424]">Head</option>
-                        <option value="chest" className="bg-[#242424]">Chest</option>
-                        <option value="pelvis" className="bg-[#242424]">Pelvis</option>
-                        {evalPose.actorBone.startsWith('part:') && (
-                          <option value={evalPose.actorBone} className="bg-[#242424]">
-                            Mesh: {session.targetLabel(evalPose.actorId, evalPose.actorBone).split(' › ').pop()}
-                          </option>
-                        )}
-                      </select>
-                    </BlenderPropRow>
-
-                    {(evalPose.aimMode === 'lookActor' || evalPose.followTrack) && (
-                      <>
-                    <BlenderPropRow label="Rot. Offset" alignTop>
-                      <div>
-                        <BlenderScrub
-                          label="Yaw (Kiri/Kanan)"
-                          axis="y"
-                          join="top"
-                          keyed={hasTk}
-                          value={evalPose.aimYawOffset}
-                          min={-75}
-                          max={75}
-                          step={0.25}
-                          unit="°"
-                          onDragStart={() => session.pushUndoSnapshot()}
-                          onChange={(v) => session.updateCameraTransform(cam.id, { aimYawOffset: v })}
-                        />
-                        <BlenderScrub
-                          label="Pitch (Atas/Bawah)"
-                          axis="x"
-                          join="bot"
-                          keyed={hasTk}
-                          value={evalPose.aimPitchOffset}
-                          min={-45}
-                          max={45}
-                          step={0.25}
-                          unit="°"
-                          onDragStart={() => session.pushUndoSnapshot()}
-                          onChange={(v) => session.updateCameraTransform(cam.id, { aimPitchOffset: v })}
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            session.updateCameraTransform(
-                              cam.id,
-                              { aimYawOffset: 0, aimPitchOffset: 0, target: [0, 0, 0] },
-                              { recordUndo: true }
-                            )
-                          }
-                          className="mt-1 h-[20px] w-full cursor-pointer rounded-[3px] bg-[#3A3A3A] text-[10.5px] text-[#D8D8D8] hover:bg-[#4B4B4B]"
-                        >
-                          Center Object (0°, 0°)
+                    <BlenderPropRow label="Mode">
+                      <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                        <button type="button" className={tgl(posOn)} title="Posisi kamera ikut objek" onClick={() => session.setFollowToggles(cam.id, !posOn, trackOn)}>
+                          Follow Position
+                        </button>
+                        <button type="button" className={tgl(trackOn)} title="Arah kamera membidik objek" onClick={() => session.setFollowToggles(cam.id, posOn, !trackOn)}>
+                          Track To
                         </button>
                       </div>
                     </BlenderPropRow>
-
+                    <BlenderPropRow label="Bobot" alignTop>
+                      <div>
+                        <BlenderScrub
+                          label="Track To"
+                          join="top"
+                          keyed={hasTrk}
+                          value={ts.aim}
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => setT({ aim: v }, false)}
+                        />
+                        <BlenderScrub
+                          label="Follow"
+                          join="bot"
+                          keyed={hasTrk}
+                          value={ts.follow}
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => setT({ follow: v }, false)}
+                        />
+                      </div>
+                    </BlenderPropRow>
+                    {ts.actorId && !ts.actorId.startsWith('world:') && (
+                      <BlenderPropRow label="Target">
+                        <select
+                          value={ts.actorBone.startsWith('part:') ? ts.actorBone : ts.actorBone}
+                          onChange={(e) => setT({ actorBone: e.target.value as ActorTargetBone })}
+                          className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
+                        >
+                          <option value="head" className="bg-[#242424]">Kepala</option>
+                          <option value="chest" className="bg-[#242424]">Dada</option>
+                          <option value="pelvis" className="bg-[#242424]">Pinggul</option>
+                          {ts.actorBone.startsWith('part:') && (
+                            <option value={ts.actorBone} className="bg-[#242424]">
+                              Mesh: {session.targetLabel(ts.actorId, ts.actorBone).split(' › ').pop()}
+                            </option>
+                          )}
+                        </select>
+                      </BlenderPropRow>
+                    )}
+                    {ts.aim > 0.001 && (
+                      <BlenderPropRow label="Offset Bidik" alignTop>
+                        <div>
+                          <BlenderScrub
+                            label="Yaw (Kiri/Kanan)"
+                            axis="y"
+                            join="top"
+                            keyed={hasTrk}
+                            value={ts.aimYawOffset}
+                            min={-75}
+                            max={75}
+                            step={0.25}
+                            unit="°"
+                            onDragStart={() => session.pushUndoSnapshot()}
+                            onChange={(v) => setT({ aimYawOffset: v }, false)}
+                          />
+                          <BlenderScrub
+                            label="Pitch (Atas/Bawah)"
+                            axis="x"
+                            join="bot"
+                            keyed={hasTrk}
+                            value={ts.aimPitchOffset}
+                            min={-45}
+                            max={45}
+                            step={0.25}
+                            unit="°"
+                            onDragStart={() => session.pushUndoSnapshot()}
+                            onChange={(v) => setT({ aimPitchOffset: v }, false)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setT({ aimYawOffset: 0, aimPitchOffset: 0 })}
+                            className="mt-1 h-[20px] w-full cursor-pointer rounded-[3px] bg-[#3A3A3A] text-[10.5px] text-[#D8D8D8] hover:bg-[#4B4B4B]"
+                          >
+                            Objek di tengah (0°, 0°)
+                          </button>
+                        </div>
+                      </BlenderPropRow>
+                    )}
+                    {ts.follow > 0.001 && (
+                      <>
+                        <BlenderPropRow label="Offset Posisi" alignTop>
+                          <div>
+                            {(['X', 'Y', 'Z'] as const).map((ax, i) => (
+                              <BlenderScrub
+                                key={ax}
+                                unbounded
+                                perPx={0.01}
+                                label={ax}
+                                axis={ax.toLowerCase() as 'x' | 'y' | 'z'}
+                                join={i === 0 ? 'top' : i === 2 ? 'bot' : 'mid'}
+                                keyed={hasTrk}
+                                value={ts.followOffset[i]}
+                                min={-40}
+                                max={40}
+                                step={0.01}
+                                unit=" m"
+                                onDragStart={() => session.pushUndoSnapshot()}
+                                onChange={(v) => {
+                                  const o = [...ts.followOffset] as [number, number, number];
+                                  o[i] = v;
+                                  setT({ followOffset: o }, false);
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </BlenderPropRow>
+                        <BlenderPropRow label="">
+                          <BlenderCheck label="Ikut arah hadap objek" checked={ts.followLocal} onChange={(v) => setT({ followLocal: v })} />
+                        </BlenderPropRow>
                       </>
                     )}
-
-                    {evalPose.aimMode === 'followActor' && (
-                      <BlenderPropRow label="Position Offset" alignTop>
-                        <div>
-                          {(['X', 'Y', 'Z'] as const).map((ax, i) => (
-                            <BlenderScrub
-                              key={ax}
-                              unbounded
-                              perPx={0.01}
-                              label={ax}
-                              axis={ax.toLowerCase() as 'x' | 'y' | 'z'}
-                              join={i === 0 ? 'top' : i === 2 ? 'bot' : 'mid'}
-                              keyed={hasTk}
-                              value={evalPose.followOffset[i]}
-                              min={-40}
-                              max={40}
-                              step={0.01}
-                              unit=" m"
-                              onDragStart={() => session.pushUndoSnapshot()}
-                              onChange={(v) => {
-                                const o = [...evalPose.followOffset] as [number, number, number];
-                                o[i] = v;
-                                session.updateCameraTransform(cam.id, { followOffset: o });
-                              }}
-                            />
+                    {!trackOn && (
+                      <BlenderPropRow label="Arah Bebas">
+                        <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                          {([
+                            { id: 'point', label: 'Titik Bidik' },
+                            { id: 'rotation', label: 'Rotasi XYZ' },
+                          ] as Array<{ id: CameraAimMode; label: string }>).map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              className={tgl(evalPose.aimMode === m.id)}
+                              onClick={() => session.updateCameraTransform(cam.id, { aimMode: m.id }, { recordUndo: true })}
+                            >
+                              {m.label}
+                            </button>
                           ))}
                         </div>
                       </BlenderPropRow>
                     )}
+                  </BlenderSection>
 
-                    {evalPose.aimMode === 'followActor' && (
-                      <BlenderPropRow label="">
-                        <BlenderCheck
-                          label="Follow Actor Heading"
-                          checked={evalPose.followLocal}
-                          onChange={(v) =>
-                            session.updateCameraTransform(cam.id, { followLocal: v }, { recordUndo: true })
-                          }
+                  <BlenderSection
+                    title="Smoothness (keyframe sendiri)"
+                    rightSlot={<KeyDiamondBtn active={hasSm} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'smooth')} />}
+                  >
+                    <BlenderPropRow label="Smoothing" alignTop>
+                      <div>
+                        <BlenderScrub
+                          label="Posisi"
+                          join="top"
+                          keyed={hasSm}
+                          value={sv.position}
+                          min={0}
+                          max={0.92}
+                          step={0.01}
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => session.setSmoothAt(cam.id, { position: v }, false)}
                         />
-                      </BlenderPropRow>
-                    )}
-                  </>
-                )}
+                        <BlenderScrub
+                          label="Bidik"
+                          join="bot"
+                          keyed={hasSm}
+                          value={sv.track}
+                          min={0}
+                          max={0.92}
+                          step={0.01}
+                          onDragStart={() => session.pushUndoSnapshot()}
+                          onChange={(v) => session.setSmoothAt(cam.id, { track: v }, false)}
+                        />
+                      </div>
+                    </BlenderPropRow>
+                    <div className="px-3 pb-1 text-[10px] leading-snug text-[#8C8C8C]">
+                      0 = tajam/instan · 0.5 = steadicam · 0.85+ = sangat berbobot. Keyframe sendiri — bisa naik-turun sepanjang shot.
+                    </div>
+                  </BlenderSection>
 
-                <BlenderPropRow label="Smoothing" alignTop>
-                  <div>
-                    <BlenderScrub
-                      label="Position"
-                      join="top"
-                      keyed={hasTk}
-                      value={evalPose.smoothness}
-                      min={0}
-                      max={0.92}
-                      step={0.01}
-                      onDragStart={() => session.pushUndoSnapshot()}
-                      onChange={(v) => session.updateCameraTransform(cam.id, { smoothness: v })}
-                    />
-                    <BlenderScrub
-                      label={evalPose.trackSmoothness < 0 ? 'Track (auto)' : 'Track'}
-                      join="bot"
-                      keyed={hasTk}
-                      value={evalPose.trackSmoothness < 0 ? 0 : evalPose.trackSmoothness}
-                      min={0}
-                      max={0.92}
-                      step={0.01}
-                      onDragStart={() => session.pushUndoSnapshot()}
-                      onChange={(v) => session.updateCameraTransform(cam.id, { trackSmoothness: v })}
-                    />
-                  </div>
-                </BlenderPropRow>
-              </BlenderSection>
-            </div>
-          )}
+                  <PropEasePanel session={session} cam={cam} track="track" title="Easing Tracking (masuk / lepas tracking)" />
+                  <PropEasePanel session={session} cam={cam} track="smooth" title="Easing Smoothness" />
+                </div>
+              );
+            })()}
 
           {/* ────────── TAB: CAMERA DATA (LENS, SHAKE & DOF) ────────── */}
           {activeTab === 'lens' && (
@@ -936,7 +951,7 @@ export function RightInspector({
                     label=""
                     keyed={hasLk}
                     value={evalPose.focal}
-                    min={12}
+                    min={5}
                     max={240}
                     step={1}
                     digits={0}
@@ -1466,7 +1481,7 @@ function CurveSelect({
  * Kurva PER KANAL untuk key terpilih (dari key ini ke key berikutnya): Pos X/Y/Z, Rot X/Y/Z, Aim X/Y/Z, Focal, Roll, …
  * Kanal tanpa kurva sendiri mengikuti kurva default key (panel di atas).
  */
-function ChannelCurvesPanel({ session, cameraId, channel, keyId }: { session: RigmoSession; cameraId: string; channel: 'transform' | 'lens' | 'shake' | 'optics'; keyId: string }) {
+function ChannelCurvesPanel({ session, cameraId, channel, keyId }: { session: RigmoSession; cameraId: string; channel: CamChannel; keyId: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const key = session.findCamKey(cameraId, channel, keyId);
   if (!key) return null;
@@ -1644,6 +1659,50 @@ function MotionEasePanel({ session, cam, onInvalidate }: { session: RigmoSession
             + Buat key awal &amp; akhir shot
           </button>
           <div className="text-[10px] text-[#7E7E7E]">Lalu ke key akhir, geser posisi/rotasi kamera — easing muncul di sini.</div>
+        </div>
+      )}
+    </BlenderSection>
+  );
+}
+
+/** Easing properti kamera selain gerak (lensa / DOF / shake) di segmen playhead — tiap properti terpisah, satu klik. */
+function PropEasePanel({ session, cam, track, title }: { session: RigmoSession; cam: RigmoCamera; track: 'lens' | 'optics' | 'shake' | 'track' | 'smooth'; title: string }) {
+  const ks = camKeysOf(cam, track);
+  let a = -1;
+  for (let i = 0; i < ks.length; i++) if (ks[i].frame <= session.frame) a = i;
+  if (a === ks.length - 1 && a > 0) a -= 1;
+  if (a < 0 && ks.length >= 2) a = 0;
+  const k = ks[a];
+  const nk = ks[a + 1];
+  const rowName =
+    track === 'lens' ? 'Focal Length & Roll' : track === 'optics' ? 'Depth of Field' : track === 'track' ? 'Tracking' : track === 'smooth' ? 'Smoothness' : 'Camera Shake';
+  return (
+    <BlenderSection title={title} defaultOpen={ks.length >= 2}>
+      {k && nk ? (
+        <div className="space-y-2 px-1 pb-1">
+          <div className="flex items-center justify-between text-[10.5px] text-[#9E9E9E]">
+            <span>
+              Segmen key f{k.frame} → f{nk.frame}
+            </span>
+            <span className="flex gap-1">
+              <button type="button" disabled={a <= 0} onClick={() => session.seek(ks[a - 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+                ◀
+              </button>
+              <button type="button" disabled={a + 2 >= ks.length} onClick={() => session.seek(ks[a + 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+                ▶
+              </button>
+            </span>
+          </div>
+          {TRACK_GROUPS[track].map((g: EaseGroup) => (
+            <div key={g}>
+              <div className="mb-1 text-[10.5px] font-medium text-[#D6D6D6]">{GROUP_LABEL[g]}</div>
+              <EaseGrid allowSmoothPath={false} current={groupCurve(k, g)} onPick={(id) => applyGroupEase(session, cam.id, k.id, g, id)} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="px-1 pb-1 text-[10.5px] leading-snug text-[#A8A8A8]">
+          Butuh minimal 2 keyframe di track {rowName} (mis. focal 24 mm di awal, 50 mm di akhir). Setelah itu pilihan easing muncul di sini.
         </div>
       )}
     </BlenderSection>

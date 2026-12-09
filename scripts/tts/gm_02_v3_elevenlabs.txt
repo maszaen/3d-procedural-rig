@@ -1,0 +1,39 @@
+[calm, confident] Batuan di tambang ini sangat padat. Bahkan excavator berkapasitas besar hanya mampu menggores permukaannya.
+
+[matter-of-fact] Karena itu, batuan harus dipecah dulu melalui pengeboran dan peledakan.
+
+[informative] Tahap pertama adalah merancang pola lubang ledak: jarak, susunan, dan kedalamannya.
+
+[steady] Mesin bor kemudian membuat lubang hingga kedalaman [emphasis] enam koma delapan meter.
+
+[calm] Setelah satu lubang selesai, mata bor ditarik dan berpindah ke titik berikutnya.
+
+[informative] Selanjutnya, primer berisi detonator diturunkan hingga ke dasar lubang.
+
+[steady] Emulsi peledak dipompa ke dalam lubang, lalu bagian atasnya ditutup material stemming.
+
+[precise] Setiap lubang dirangkai detonator berjeda, agar meledak secara berurutan.
+
+[serious, slightly tense] Sebelum peledakan, area dikosongkan dari pekerja dan alat, lalu sirene dibunyikan.
+
+[intense, building] Lubang-lubang meledak berurutan dalam hitungan milidetik, mendorong batuan ke arah bidang bebas.
+
+[calm, reassuring] Seismograf mencatat getaran dua koma empat milimeter per detik, [relieved] di bawah batas aman.
+
+[satisfied] Hasilnya, batuan terpecah menjadi ukuran yang ideal.
+
+[confident] Dengan fragmen seukuran ini, excavator dapat mengisi bucket secara penuh dalam satu kali gerakan.
+
+[informative] Dalam dua siklus, haul truck terisi sekitar enam belas ton material.
+
+[light] Truk kemudian membawanya ke crusher di permukaan.
+
+[descriptive] Di ROM pad, truk bermanuver untuk menyelaraskan posisinya, sementara seorang pemandu mengarahkan dari samping hopper.
+
+[calm, careful] Truk lalu mundur perlahan mengikuti aba-aba, hingga berhenti di tepi hopper crusher.
+
+[informative] Crusher primer adalah tahap pertama pengolahan bijih.
+
+[confident] Karena ukurannya sudah sesuai, batuan langsung masuk ke celah crusher tanpa perlu dipecah ulang.
+
+[warm, concluding] Dari sini, bijih dihancurkan lebih halus agar emasnya dapat diekstraksi.
