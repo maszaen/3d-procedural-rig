@@ -6,7 +6,7 @@
  *   • 100% 3D VISUALIZATION (0% Animasi 2D): Seluruh konsep geologi, penetrasi mata bor tricone 6,8 m, kolom peledak
  *     emulsi & pengunci stemming, rambatan gelombang kejut & retakan batuan, 3 kelas ukuran fragmentasi + oversize,
  *     kompresi suspensi truk, hingga stasiun seismograf ditampilkan langsung pada objek 3D di dunia tambang.
- *   • CUT HANYA SAAT TIME SHIFT (5 Long-Take Kontinu selama 2m 23s / 142.5 dtk): Setiap adegan berjalan terus-menerus
+ *   • CUT HANYA SAAT TIME SHIFT (5 Long-Take Kontinu selama 2m 16s / 135 dtk): Setiap adegan berjalan terus-menerus
  *     tanpa potongan kamera di tengah aksi; perpindahan shot hanya terjadi saat lompatan waktu operasional.
  *   • 100% EASE-OUT CAMERA (`cubicOut`): Seluruh keyframe kamera menggunakan kurva `cubicOut` (tanpa `sineInOut` / `cubicInOut`).
  */
@@ -157,22 +157,22 @@ export function buildGM02Blasting(): RigmoProject {
   b.actor('spotter', 'mine_crew', 'Spotter ROM Pad', 211.8, -27.2, -146, 'fold', 'focus', 0, PAD_Y);
   b.act('spotter', 128.6, 'point', 'focus', 10); // tunjuk posisi parkir saat truk memutar
   b.act('spotter', 131.6, 'fold', 'focus', 0);
-  b.act('spotter', 133.4, 'wave', 'focus', 0); // "terus mundur..."
-  b.move('spotter', 135.2, 211.8, -27.2, -125, PAD_Y);
-  b.act('spotter', 135.4, 'wave', 'focus', 0);
-  b.move('spotter', 137.0, 211.8, -27.2, -100, PAD_Y);
-  b.act('spotter', 137.9, 'handsUp', 'focus', 0); // STOP
-  b.sfx(137.9, 'whistle', 0.7);
-  b.act('spotter', 139.6, 'point', 'focus', -15); // tunjuk mulut hopper saat bak naik
-  b.act('spotter', 142.5, 'fold', 'focus', 0);
+  b.act('spotter', 135.1, 'wave', 'focus', 0); // "terus mundur..."
+  b.move('spotter', 136.9, 211.8, -27.2, -125, PAD_Y);
+  b.act('spotter', 137.1, 'wave', 'focus', 0);
+  b.move('spotter', 138.7, 211.8, -27.2, -100, PAD_Y);
+  b.act('spotter', 139.6, 'handsUp', 'focus', 0); // STOP
+  b.sfx(139.6, 'whistle', 0.7);
+  b.act('spotter', 141.3, 'point', 'focus', -15); // tunjuk mulut hopper saat bak naik
+  b.act('spotter', 144.2, 'fold', 'focus', 0);
   // pekerja lain lalu-lalang di pad (jauh dari jalur truk)
   b.actor('wkA', 'mine_crew', 'Kru ROM Pad', 225.0, -54.0, 0, 'idle', 'focus', 0, PAD_Y);
-  b.move('wkA', 139.0, 225.0, -36.0, 0, PAD_Y);
-  b.move('wkA', 146.0, 216.8, -31.2, -58, PAD_Y);
-  b.act('wkA', 146.3, 'inspect', 'focus', -6); // memeriksa bongkahan oversize
+  b.move('wkA', 140.7, 225.0, -36.0, 0, PAD_Y);
+  b.move('wkA', 147.7, 216.8, -31.2, -44, PAD_Y);
+  b.act('wkA', 148.0, 'point', 'focus', 0); // menunjuk mulut hopper ke rekan
   b.actor('wkB', 'mine_eng', 'Pengawas ROM Pad', 190.0, -59.0, 90, 'idle', 'focus', 0, PAD_Y);
-  b.move('wkB', 143.0, 214.0, -59.0, 90, PAD_Y);
-  b.move('wkB', 148.0, 220.0, -55.0, 50, PAD_Y);
+  b.move('wkB', 144.7, 214.0, -59.0, 90, PAD_Y);
+  b.move('wkB', 149.7, 220.0, -55.0, 50, PAD_Y);
 
   // SHOT 6: Sari memeriksa seismograf di bibir timur pit
   b.act('sari_rim', 129.0, 'inspect', 'focus', -12);
@@ -227,9 +227,9 @@ export function buildGM02Blasting(): RigmoProject {
       [34.0, [-56.6, -12.8, -0.2], [-66.6, -12.7, -0.4]],
       [36.4, [-59.8, -14.6, 1.8], [-66.6, -12.6, -0.5]],
       [38.4, [-58.4, -5.6, 5.6], [-66.6, -8.2, -0.4]],
-      // 4) kembali ke gambaran besar: rig merayap ke lubang berikutnya
-      [40.6, [-51.0, -3.0, -15.0], [-67.5, -7.4, 1.0]],
-      [46.0, [-47.0, 2.5, -20.5], [-70.0, -7.8, 3.5]],
+      // 4) kembali ke gambaran besar: rig merayap ke lubang berikutnya (ekor 41–46 dipangkas)
+      [39.8, [-51.0, -3.0, -15.0], [-67.5, -7.4, 1.0]],
+      [41.0, [-47.0, 2.5, -20.5], [-70.0, -7.8, 3.5]],
     ]),
   });
 
@@ -279,32 +279,32 @@ export function buildGM02Blasting(): RigmoProject {
     ]),
   });
 
-  // ══ SHOT 5 (94 .. 125 s) — EX 03 gali muckpile & muat HT 09 → truk berangkat ══
-  b.shot(GM02_T.shot5Start, {
+  // ══ SHOT 5 (94 .. 117.5 s) — EX 03 gali muckpile & muat HT 09 → truk berangkat ══
+  b.shot(GM02_SKIPS[3][1], {
     label: 'Shot 5 · Penggalian Muckpile & Pemuatan',
     focal: 20,
     aperture: 16,
     keys: camPath([
-      // 1) gambaran besar
-      [94.0, [-18.0, -5.0, 15.0], [-44.0, -13.0, -3.0]],
-      // 2) sorot: bucket menembus muckpile
-      [97.4, [-41.5, -9.8, 8.0], [-48.8, -13.8, -0.5]],
-      [100.0, [-43.0, -10.8, 6.5], [-48.8, -14.0, -0.5]],
-      // 3) perspektif lain: di atas bak truk saat curah, lalu memutari pasangan alat
-      [102.5, [-33.5, -3.5, -16.0], [-41.5, -11.5, -6.5]],
-      [105.5, [-29.5, -6.5, -8.0], [-42.0, -12.0, -4.0]],
-      [109.0, [-37.0, -7.0, -19.0], [-42.0, -12.5, -5.0]],
-      [112.5, [-47.0, -8.5, -17.0], [-41.5, -12.5, -6.0]],
-      // 4) truk 1 tancap gas → kamera mengejar menanjak ramp, truk 2 mundur ke titik muat → gambaran besar pit
-      [114.2, [-30.0, -3.0, -1.0], [-37.0, -14.0, -9.0]],
-      [115.6, [-20.0, -6.0, -6.0], [-30.0, -14.5, -12.0]],
-      [116.8, [-9.0, -8.0, -12.0], [-17.0, -14.5, -21.0]],
-      [117.9, [2.0, -8.0, -22.0], [-3.0, -14.0, -34.0]],
-      [119.0, [11.0, -6.0, -31.0], [15.0, -12.0, -42.0]],
-      [120.0, [22.0, -3.0, -35.0], [30.0, -10.0, -43.0]],
-      // 5) berbalik ke area muat: HT 11 mundur ke titik muat, HT 14 maju antre
-      [122.5, [26.0, 9.0, -30.0], [-22.0, -13.0, -12.0]],
-      [125.0, [18.0, 12.0, -24.0], [-36.0, -13.5, -8.0]],
+      // 1) gambaran besar (awal 94–97.2 dipangkas: langsung siklus muat pertama)
+      [GM02_SKIPS[3][1], [-18.0, -5.0, 15.0], [-44.0, -13.0, -3.0]],
+      // 2) sorot: bucket menyerok muckpile (siklus 1: 97.2 .. 102.8)
+      [98.4, [-41.5, -9.8, 8.0], [-48.8, -13.8, -0.5]],
+      [99.4, [-43.0, -10.8, 6.5], [-48.8, -14.0, -0.5]],
+      // 3) perspektif lain: di atas bak truk saat curah, lalu memutari pasangan alat (siklus 2: 102.8 .. 108.4)
+      [100.6, [-33.5, -3.5, -16.0], [-41.5, -11.5, -6.5]],
+      [103.0, [-29.5, -6.5, -8.0], [-42.0, -12.0, -4.0]],
+      [105.0, [-37.0, -7.0, -19.0], [-42.0, -12.5, -5.0]],
+      [106.8, [-47.0, -8.5, -17.0], [-41.5, -12.5, -6.0]],
+      // 4) truk 1 tancap gas → kamera mengejar menanjak ramp
+      [108.3, [-30.0, -3.0, -1.0], [-37.0, -14.0, -9.0]],
+      [109.7, [-20.0, -6.0, -6.0], [-30.0, -14.5, -12.0]],
+      [110.9, [-9.0, -8.0, -12.0], [-17.0, -14.5, -21.0]],
+      [112.0, [2.0, -8.0, -22.0], [-3.0, -14.0, -34.0]],
+      [113.1, [11.0, -6.0, -31.0], [15.0, -12.0, -42.0]],
+      [114.1, [22.0, -3.0, -35.0], [30.0, -10.0, -43.0]],
+      // 5) berbalik ke area muat: HT 11 mundur ke titik muat & mulai diisi, HT 14 maju antre
+      [116.0, [26.0, 9.0, -30.0], [-22.0, -13.0, -12.0]],
+      [117.5, [18.0, 12.0, -24.0], [-36.0, -13.5, -8.0]],
     ]),
   });
 
@@ -317,16 +317,16 @@ export function buildGM02Blasting(): RigmoProject {
       // 1) gambaran besar ROM pad: HT 09 muncul di pucuk tanjakan → belok kanan → kiri → mundur dipandu spotter
       [125.0, [186.0, 17.0, -46.0], [196.0, 6.0, -38.0]],
       [130.0, [188.0, 16.0, -52.0], [204.0, 6.0, -38.0]],
-      [134.5, [193.0, 15.0, -47.0], [206.0, 6.0, -30.0]],
+      [136.2, [193.0, 15.0, -47.0], [206.0, 6.0, -30.0]],
       // 2) sorot: bak terangkat & bijih tercurah ke mulut crusher (ukuran celah vs fragmen)
-      [139.0, [199.0, 12.5, -39.0], [206.0, 5.0, -23.0]],
-      [142.0, [202.0, 11.5, -37.5], [206.0, 4.0, -21.5]],
+      [140.7, [199.0, 12.5, -39.0], [206.0, 5.0, -23.0]],
+      [143.7, [202.0, 11.5, -37.5], [206.0, 4.0, -21.5]],
       // 3) perspektif lain: sisi seberang — mantel meremukkan batu; mundur memperlihatkan HT 11 antre di tepi pad
-      [144.6, [216.0, 11.0, -36.0], [205.5, 3.5, -22.0]],
-      [147.0, [223.0, 14.0, -37.0], [205.0, 5.0, -27.0]],
-      [150.0, [198.0, 38.0, -90.0], [150.0, -2.0, -40.0]],
+      [146.3, [216.0, 11.0, -36.0], [205.5, 3.5, -22.0]],
+      [148.7, [223.0, 14.0, -37.0], [205.0, 5.0, -27.0]],
+      [151.7, [198.0, 38.0, -90.0], [151.7, -2.0, -40.0]],
       // 4) kembali ke gambaran besar: panorama pit dari ketinggian (hero shot penutup)
-      [154.0, [75.0, 48.0, -78.0], [-25.0, -9.0, 0.0]],
+      [155.7, [75.0, 48.0, -78.0], [-25.0, -9.0, 0.0]],
     ]),
   });
 
@@ -349,7 +349,7 @@ export function buildGM02Blasting(): RigmoProject {
     workEye: [-18, 12, -46],
     workTarget: [-62, -8.5, 0],
     summary:
-      'Dokumenter engineering 100% 3D 9:16 (2m 23s, 5 shot kontinu hanya potong saat time shift, kamera murni ease-out, fisika kendaraan Playtest 120 Hz): mengapa batuan keras tambang harus diledakkan, perencanaan bench lingkaran, pengeboran tricone 6,8 m, pengisian peledak & stemming 3D, detonasi 4 baris sekuensial, inspeksi fragmentasi, penggalian bebas kolisi, curah crusher, dan pemantauan seismograf.',
+      'Dokumenter engineering 100% 3D 9:16 (2m 16s, 5 shot kontinu hanya potong saat time shift, kamera murni ease-out, fisika kendaraan Playtest 120 Hz): mengapa batuan keras tambang harus diledakkan, perencanaan bench lingkaran, pengeboran tricone 6,8 m, pengisian peledak & stemming 3D, detonasi 4 baris sekuensial, inspeksi fragmentasi, penggalian bebas kolisi, curah crusher, dan pemantauan seismograf.',
   });
 
   // Pastikan 100% seluruh kurva keyframe pada semua track kamera adalah Ease-Out (`cubicOut`)!
@@ -411,7 +411,7 @@ const SUBTITLES: SubtitleCue[] = [
   },
   {
     t0: 37.6,
-    t1: 45.6,
+    t1: 40.9,
     text: 'Setiap lubang selesai meninggalkan silinder borehole vertikal, lalu rig merayap ke titik bor berikutnya.',
   },
 
@@ -451,35 +451,35 @@ const SUBTITLES: SubtitleCue[] = [
 
   // Shot 5 (94..120s)
   {
-    t0: 94.3,
-    t1: 102.5,
-    text: 'Kini batuan hasil blasting mudah digali—bucket menembus muckpile dan terisi penuh dalam sekali ayun.',
+    t0: 97.4,
+    t1: 100.9,
+    text: 'Kini batuan hasil blasting mudah digali—bucket terisi penuh sekali serok.',
   },
   {
-    t0: 102.8,
-    t1: 113.8,
+    t0: 101.1,
+    t1: 107.3,
     text: 'Boom diangkat tinggi melewati dinding bak Haul Truck, mencurahkan muatan yang menekan suspensi sasis.',
   },
   {
-    t0: 114.1,
-    t1: 124.6,
+    t0: 107.6,
+    t1: 117.3,
     text: 'Truk penuh langsung tancap gas mendaki ramp, sementara truk berikutnya mundur ke posisi muat.',
   },
 
   // Shot 6 (125..154s)
   {
     t0: 125.4,
-    t1: 135.8,
+    t1: 137.5,
     text: 'Di ROM Pad, truk memutar lalu mundur perlahan dipandu spotter sampai tepat di bibir hopper crusher.',
   },
   {
-    t0: 136.3,
-    t1: 145.2,
+    t0: 138.0,
+    t1: 146.9,
     text: 'Di ROM Pad, bijih dicurahkan ke Primary Gyratory Crusher—fragmen 0,4–0,8 m langsung lolos celah peremuk.',
   },
   {
-    t0: 145.5,
-    t1: 152.0,
+    t0: 147.2,
+    t1: 153.7,
     text: 'Fragmentasi yang tepat membuat crusher tidak macet, sementara truk berikutnya sudah antre—tambang terus berjalan.',
   },
 ];
@@ -487,8 +487,6 @@ const SUBTITLES: SubtitleCue[] = [
 
 /* ═══════════════════════ INFOGRAFIS 3D-TERPROYEKSI: DESAIN POLA, PENGISIAN, JARINGAN TUNDA, DETONASI, SEISMOGRAF ═══════════════════════ */
 const FONT = '"Segoe UI", Inter, Arial, sans-serif';
-/** bongkahan oversize di ROM pad dekat hopper (harus sama dengan goldMine) */
-const OVERSIZE_CRUSH: [number, number, number] = [214.2, 6.95, -29.6];
 const _pv2 = new THREE.Vector3();
 function P(project: OverlayProject, x: number, y: number, z: number) {
   return project(_pv2.set(x, y, z));
@@ -994,11 +992,10 @@ function drawInfographics(ctx: CanvasRenderingContext2D, w: number, h: number, t
   // SHOT 6: panel seismograf
   drawSeismoPanel(ctx, w, h, t, sc, GM02_T.blast0 + 3.2, 82.0);
   // SHOT 6: ukuran celah crusher vs fragmen & oversize
-  if (t >= 140.6 && t < 147.2) {
-    const a = fadeWindow(t, 140.6, 147.2, 0.35, 0.4);
+  if (t >= 142.3 && t < 148.9) {
+    const a = fadeWindow(t, 142.3, 148.9, 0.35, 0.4);
     dimLine(ctx, project, [207.35, 3.0, -20.2], [208.55, 3.0, -20.2], 'CELAH ±1,1 m', sc, '#fbbf24', a);
     drawCalloutPin3D(ctx, project, [205.6, 5.4, -21.6], 'FRAGMEN 0,4–0,8 m ✓', 'Lolos celah peremuk tanpa tersangkut', a, -30, -40, '#22c55e');
-    drawCalloutPin3D(ctx, project, [OVERSIZE_CRUSH[0], OVERSIZE_CRUSH[1] + 1.0, OVERSIZE_CRUSH[2]], 'OVERSIZE 1,9 m ✗', 'Tidak muat — dipecah rock breaker dulu', a, 28, -30, '#ef4444');
   }
 }
 
@@ -1087,11 +1084,11 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   // 1) Header Tahap Operasi 3D (Pojok Kiri Atas — Bersih, Tanpa Kedipan)
   const phases: Array<[number, number, string, string]> = [
     [0.0, GM02_CUT1, '01 · HARD ROCK LIMITATION', 'UJI GALI BATUAN UTUH · BENCH LINGKARAN -7.5 M'],
-    [22.0, 46.0, '02 · BLAST PLANNING & DRILLING', 'POLA 20 LUBANG · ROTARY TRICONE DRILL 6.8 M'],
+    [22.0, 41.0, '02 · BLAST PLANNING & DRILLING', 'POLA 20 LUBANG · ROTARY TRICONE DRILL 6.8 M'],
     [46.0, GM02_SKIPS[1][0], '03 · EXPLOSIVE LOADING & EVACUATION', 'EMULSI CURAH · STEMMING PENGUNCI · ZONA AMAN'],
     [GM02_SKIPS[1][1], 94.0, '04 · SEQUENTIAL BLAST & FRAGMENTATION', 'DETONASI POLA V · SEISMOGRAF · INSPEKSI GEOTEKNIK'],
-    [94.0, GM02_T.shot5End, '05 · EXCAVATION & HAULING', 'SIKLUS MUAT BEBAS KOLISI · REAKSI SUSPENSI'],
-    [GM02_T.shot6Start, 152.4, '06 · PRIMARY CRUSHING & HAULING CYCLE', 'ROM PAD HOPPER · ANTREAN TRUK ANGKUT'],
+    [GM02_SKIPS[3][1], GM02_SKIPS[4][0], '05 · EXCAVATION & HAULING', 'SIKLUS MUAT BEBAS KOLISI · REAKSI SUSPENSI'],
+    [GM02_T.shot6Start, 154.1, '06 · PRIMARY CRUSHING & HAULING CYCLE', 'ROM PAD HOPPER · ANTREAN TRUK ANGKUT'],
   ];
 
   for (const [p0, p1, tag, desc] of phases) {
@@ -1220,7 +1217,7 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   }
 
   // Shot 5: Muatan & Reaksi Suspensi Playtest Haul Truck HT 09
-  if (t >= 98.5 && t < 114.2) {
+  if (t >= 98.5 && t < GM02_T.truckDepart + 0.6) {
     const tp = truckPose(t);
     const tons = Math.round(tp.fill * 36);
     drawCalloutPin3D(
@@ -1229,7 +1226,7 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
       [tp.x, tp.y + 3.8, tp.z],
       `HAUL TRUCK HT-09 · ${tons} TON`,
       'Pegas suspensi 6-DOF bereaksi terhadap beban',
-      fadeWindow(t, 98.5, 114.2),
+      fadeWindow(t, 98.5, GM02_T.truckDepart + 0.6),
       -26,
       -40,
       '#38bdf8'
@@ -1237,21 +1234,21 @@ const drawGM02Overlay: OverlayDraw = (ctx, w, h, tFilm, project) => {
   }
 
   // Shot 6: Primary Crusher & Seismograf Pemantau Getaran 3D + Closing Card
-  if (t >= 138.4 && t < 144.5) {
+  if (t >= 140.1 && t < 146.2) {
     drawCalloutPin3D(
       ctx,
       project,
       [206.0, 6.2, -20.2],
       'PRIMARY GYRATORY CRUSHER',
       'Curah langsung ke hopper rata lantai ROM Pad',
-      fadeWindow(t, 138.4, 144.5),
+      fadeWindow(t, 140.1, 146.2),
       28,
       -34,
       '#f59e0b'
     );
   }
-  if (t >= 149.2 && t <= 153.4) {
-    const a = fadeWindow(t, 149.2, 153.4, 0.6, 0.6);
+  if (t >= 150.9 && t <= 155.1) {
+    const a = fadeWindow(t, 150.9, 155.1, 0.6, 0.6);
     ctx.save();
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';

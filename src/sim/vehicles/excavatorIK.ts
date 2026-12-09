@@ -401,6 +401,64 @@ export class TipPathDriver {
   }
 }
 
+/** Key pose sendi (swing rad; boom/stick/bucket derajat) pada detik `at`. */
+export interface JointKey {
+  at: number;
+  j: ArmAngles;
+}
+
+/**
+ * Driver siklus kerja di RUANG SENDI: semua sendi bergerak bersamaan (seperti operator memainkan 2 joystick sekaligus).
+ * Karena sudut absolut bucket = kombinasi linear boom+stick+bucket, dua key dengan orientasi bucket sama → bucket tetap
+ * sejajar sepanjang segmen (mis. diangkat & diayun dengan mulut tetap menghadap atas).
+ */
+export class JointPathDriver {
+  keys: JointKey[];
+  constructor(keys: JointKey[]) {
+    this.keys = [...keys].sort((a, b) => a.at - b.at);
+  }
+  get t1() {
+    return this.keys[this.keys.length - 1].at;
+  }
+  sample(t: number): ArmAngles {
+    const K = this.keys;
+    if (t <= K[0].at) return { ...K[0].j };
+    if (t >= K[K.length - 1].at) return { ...K[K.length - 1].j };
+    let i = 0;
+    while (i < K.length - 2 && t > K[i + 1].at) i++;
+    const a = K[i];
+    const b = K[i + 1];
+    const h = Math.max(1e-6, b.at - a.at);
+    const s = (t - a.at) / h;
+    // Hermite MONOTON (tanpa overshoot): kemiringan 0 di titik balik / segmen datar, jadi sendi tidak kebablasan
+    const val = (k: keyof ArmAngles, key: JointKey) =>
+      k === 'swing' ? a.j.swing + Math.atan2(Math.sin(key.j.swing - a.j.swing), Math.cos(key.j.swing - a.j.swing)) : key.j[k];
+    const slope = (k: keyof ArmAngles, idx: number) => {
+      if (idx <= 0 || idx >= K.length - 1) return 0;
+      const dPrev = (val(k, K[idx]) - val(k, K[idx - 1])) / Math.max(1e-6, K[idx].at - K[idx - 1].at);
+      const dNext = (val(k, K[idx + 1]) - val(k, K[idx])) / Math.max(1e-6, K[idx + 1].at - K[idx].at);
+      if (dPrev * dNext <= 0) return 0;
+      return (2 * dPrev * dNext) / (dPrev + dNext);
+    };
+    const f = (k: keyof ArmAngles) => {
+      const y0 = val(k, a);
+      const y1 = val(k, b);
+      const m0 = slope(k, i);
+      const m1 = slope(k, i + 1);
+      const s2 = s * s;
+      const s3 = s2 * s;
+      return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1;
+    };
+    return { swing: f('swing'), boom: f('boom'), stick: f('stick'), bucket: f('bucket') };
+  }
+  update(exc: ArmServoTarget, t: number): ArmAngles {
+    const j = this.sample(t);
+    exc.armTarget = j;
+    exc.driveCmd = { throttle: 0, steer: 0 };
+    return j;
+  }
+}
+
 /** Getaran hidrolik saat stall (relief valve chatter): offset sudut (deg) deterministik dari waktu & amplitudo 0..1. */
 export function stallJitter(t: number, amp: number): [number, number, number, number] {
   if (amp <= 1e-3) return [0, 0, 0, 0];
