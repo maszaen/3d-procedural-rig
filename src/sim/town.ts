@@ -546,7 +546,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
 function turnaroundGrounds(k: Kit) {
   k.setFrame(0, 0, 0);
   const rnd = mulberry32(3581);
-  for (const [x, z] of [[-365, GRANITE_Z + 7], [1148, LINE_Z - 7]]) {
+  for (const [x, z] of [[-350, GRANITE_Z + 8], [1132, LINE_Z - 10]]) {
     k.withLocal(x, z, 0, () => {
       waterTower(k);
       barrel(k, 3.2, 0, -1.2);
@@ -555,10 +555,10 @@ function turnaroundGrounds(k: Kit) {
     });
   }
   for (const [cx, cz, spread, count] of [
-    [-464, 862, 21, 29], [-496, 892, 15, 16], [-446, 901, 9, 7],
-    [-512, 826, 19, 18], [-418, 937, 22, 26], [-395, 835, 19, 14],
-    [1256, -246, 21, 17], [1236, -282, 13, 8], [1183, -321, 35, 15],
-    [1189, -226, 29, 14], [1298, -330, 28, 19],
+    [-407, 919, 18, 13], [-418, 1017, 15, 16], [-377, 1055, 9, 7],
+    [-399, 994, 19, 18], [-418, 937, 22, 26], [-395, 835, 19, 14],
+    [1170, -243, 21, 12], [1176, -375, 13, 8], [1190, -331, 28, 15],
+    [1189, -226, 29, 14], [1236, -331, 22, 12],
   ]) {
     for (let i = 0; i < count; i++) {
       const a = rnd() * Math.PI * 2, d = spread * Math.sqrt(rnd());
@@ -568,7 +568,7 @@ function turnaroundGrounds(k: Kit) {
       else tree(k, x, z, 0.7 + rnd() * 0.72, x < 0 && rnd() < 0.85, rnd());
     }
   }
-  for (let z = -385; z < -178; z += 1.5 + rnd() * 3.6) {
+  for (let z = -426; z < -178; z += 1.5 + rnd() * 3.6) {
     const x = portBank(z) - 4 - rnd() * 9;
     if (railDistance(x, z) < 7) continue;
     if (rnd() < 0.25) tree(k, x, z, 0.84 + rnd() * 0.52, false, rnd());

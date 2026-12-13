@@ -9,7 +9,7 @@
  *
  * Dipanggil SETELAH buildFrontier (yang dipanggil setelah pohon kota) → tata letak kota lama tak berubah.
  */
-import { LINE_Z } from './railway';
+import { LINE_Z, foothillZ } from './railway';
 import { BELLE } from './belleRive';
 import { bayouMask } from './bayou';
 import { Kit, MatKey } from './kit';
@@ -89,7 +89,7 @@ export function duneHeight(x: number, z: number): number {
   // koridor jalan gurun
   if (x < BELLE.x0 + 10) a *= ss(7, 32, Math.abs(z - DESERT.roadZ));
   // Emplasemen, tanggul rel dan akses jalan pelabuhan.
-  if (x < 1136) a *= ss(10, 28, Math.abs(z - LINE_Z));
+  a *= ss(10, 28, Math.min(Math.abs(z - LINE_Z), Math.abs(z - foothillZ(x))));
   if (x > 1000 && z > LINE_Z) a *= 1 - ss(1000, 1028, x);
   a *= ss(0, 16, Math.hypot(Math.max(0, Math.abs(x - 550) - 21), Math.max(0, Math.abs(z - LINE_Z) - 17)));
   if (x > 420 && x < 590 && z >= MESA_START - 5 && z < DESERT.roadZ) {
@@ -120,8 +120,8 @@ export function duneVisualY(x: number, z: number): number {
 
 // Dataran aluvial memanjang di utara dermaga, berbagi batas dengan muara.
 export function portBank(z: number) {
-  const reach = 212 + 8 * Math.sin(z / 22) + 4 * Math.sin(z / 9);
-  return BELLE.riverX + reach * ss(-465, -315, z) * (1 - ss(-226, -145, z));
+  const reach = 124 + 9 * Math.sin(z / 27) + 4 * Math.sin(z / 10);
+  return BELLE.riverX + reach * ss(-465, -398, z) * (1 - ss(-256, -145, z));
 }
 
 export function buildDesert(kit: Kit) {

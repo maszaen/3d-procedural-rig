@@ -2,6 +2,7 @@
  * +z ke jurang. Jarak sepanjang rel dalam meter, diukur dari sambungan jalur selatan.
  */
 import { Kit } from './kit';
+import { RailCurve } from './railCurve';
 import { crate, barrel, lamp, wagon } from './props';
 
 export const TRACK_X = 85.2;
@@ -22,7 +23,7 @@ const BEND_Z = -145;
 const RADIUS = 120;
 const BEND_X = TRACK_X + RADIUS;
 export const LINE_Z = BEND_Z - RADIUS;
-const PORT_X = 1124;
+const PORT_X = 1148; // Lokomotif masih di ruas lurus saat berhenti di Port Freight.
 const tangent = END_Z - BEND_Z;
 const curveEnd = tangent + Math.PI * RADIUS / 2;
 export const LINE_LENGTH = curveEnd + PORT_X - BEND_X;
@@ -41,11 +42,8 @@ export function mainLine(s: number): Point {
   return { x: BEND_X - RADIUS * Math.cos(a), z: BEND_Z - RADIUS * Math.sin(a) };
 }
 
-/** Jarak ke garis tengah, untuk menyisihkan ruang sepanjang tikungan. */
-export function railDistance(x: number, z: number) {
-  if (x > PORT_X) return loopDistance(x - PORT_X, Math.abs(z - LINE_Z));
-  if (x < yardEnd && z > TURN_Z) return loopDistance(yardEnd - x, Math.abs(z - GRANITE_Z));
-  const north = x >= BEND_X ? Math.abs(z - LINE_Z)
+function mainDistance(x: number, z: number) {
+  const north = x >= BEND_X ? Math.hypot(Math.max(0, x - PORT_X), z - LINE_Z)
     : z < BEND_Z ? Math.abs(Math.hypot(x - BEND_X, z - BEND_Z) - RADIUS) : Infinity;
   const south = x <= centerX ? Math.hypot(Math.max(0, yardEnd - x), z - GRANITE_Z)
     : z > TURN_Z ? Math.abs(Math.hypot(x - centerX, z - TURN_Z) - TURN_R) : Infinity;
@@ -81,9 +79,14 @@ function section(kit: Kit, a: Point, b: Point, branch = false, suspended = false
     for (let i = 0; i < n; i++) {
       const z = len * ((i + 0.5) / n - 0.5);
       const p = kit.toWorld(0, z);
-      const offset = railDistance(p.x, p.z);
-      if (branch && offset < 0.35) continue;
-      kit.box('deckDark', 0, branch ? 0.058 : 0.06, z, 2.6, 0.08, 0.24, 0, 0);
+      const turnout = p.z > TURN_Z && p.z < TURN_Z + 36 && Math.abs(p.x - TRACK_X) < 10
+        ? graniteReturn : p.x > REDROCK_JOIN && p.x < REDROCK_JOIN + 36 && Math.abs(p.z - LINE_Z) < 10
+        ? portReturn : null;
+      if (branch && mainDistance(p.x, p.z) < (turnout ? 2.6 : 0.35)) continue;
+      // Satu deret bantalan memanjang di bawah kedua pasang rel hingga berpisah.
+      const gap = !branch && turnout ? turnout.distance(p.x, p.z, 2.6) : 0;
+      const extra = gap < 2.6 ? gap : 0;
+      kit.box('deckDark', extra / 2, branch ? 0.058 : 0.06, z, 2.6 + extra, 0.08, 0.24, 0, 0);
     }
     for (const side of [-1, 1]) {
       kit.box('rail', side * 0.72, branch ? 0.138 : 0.14, 0, 0.08, 0.12, len + 0.04, 0, 0);
@@ -91,61 +94,59 @@ function section(kit: Kit, a: Point, b: Point, branch = false, suspended = false
   });
 }
 
-// Dua balon rel. Tiga busur bersinggungan 60°, 300°, 60° menutup
-// lintasan di wesel yang sama dengan arah berlawanan.
-const lead = 37, radius = 54, arc = radius * Math.PI / 3;
-export const BALLOON = 2 * lead + 7 * arc;
-// Jarak ke tiga ruas dalam setengah putaran. Sisi seberang dicerminkan.
-function loopDistance(u: number, v: number) {
-  const x = u - lead;
-  const a = Math.min(Math.PI / 3, Math.atan2(Math.max(0, x), radius - v));
-  const dx = x - radius * Math.sqrt(3);
-  const b = Math.min(5 * Math.PI / 6, Math.atan2(v, dx));
-  return Math.min(Math.hypot(Math.max(0, x), v),
-    Math.hypot(x - radius * Math.sin(a), v - radius * (1 - Math.cos(a))),
-    Math.hypot(dx - radius * Math.cos(b), v - radius * Math.sin(b)));
+// Dari peron Granite City arah barat, kiri masinis adalah +z. Lewati
+// kampung barat, kebun selatan, lalu kembali dari timur ke mulut terowongan.
+// Pasangan titik kendali segaris menjaga tangen di setiap sambungan.
+const graniteReturn = new RailCurve(southLine(SOUTH_LENGTH), [
+  [-407, GRANITE_Z, -452, 921, -452, 981],
+  [-452, 1046, -397, 1098, -296, 1098],
+  [-225, 1098, -145, 1106, -52, 1096],
+  [59.6, 1084, 123, 1026, 123, 934],
+  [123, 853, TRACK_X, TURN_Z + 71, TRACK_X, TURN_Z],
+]);
+
+// Keluar dari terminal timur menuju kiri (-z) di sepanjang muara.
+// Lengkung mengikuti kaki bukit dan melewati sisi selatan oasis.
+export const REDROCK_JOIN = NORTH_BORE.end + 34;
+const redrockApproach = LINE_LENGTH - (PORT_X - REDROCK_JOIN);
+const portReturn = new RailCurve(mainLine(LINE_LENGTH), [
+  [1194, LINE_Z, 1230, -305, 1230, -354],
+  [1230, -412, 1176, -443, 1111, -443],
+  [1031, -443, 978, -399, 879, -399],
+  [761, -399, 730, -334, 618, -334],
+  [497, -334, REDROCK_JOIN + 101, LINE_Z, REDROCK_JOIN, LINE_Z],
+]);
+export const foothillZ = portReturn.northernEdge(REDROCK_JOIN, 1140, LINE_Z);
+
+export function railDistance(x: number, z: number) {
+  const d = mainDistance(x, z);
+  return z > 0 ? graniteReturn.distance(x, z, d) : portReturn.distance(x, z, d);
 }
 
-export function balloon(s: number, east: boolean): Point {
-  const d = Math.min(s, BALLOON - s);
-  let u = d, v = 0;
-  if (d > lead) {
-    const a = (d - lead) / radius;
-    if (d <= lead + arc) {
-      u = lead + radius * Math.sin(a);
-      v = radius * (1 - Math.cos(a));
-    } else {
-      const b = 5 * Math.PI / 6 - (a - Math.PI / 3);
-      u = lead + radius * (Math.sqrt(3) + Math.cos(b));
-      v = radius * Math.sin(b);
-    }
-  }
-  if (s > BALLOON / 2) v = -v;
-  return east ? { x: PORT_X + u, z: LINE_Z + v } : { x: yardEnd - u, z: GRANITE_Z - v };
-}
-
-export const ROUTE_LENGTH = 2 * (LINE_LENGTH + SOUTH_LENGTH + BALLOON);
-const back = 2 * LINE_LENGTH + BALLOON;
+// Satu jalur melalui setiap terowongan. Di tiap kota, kereta
+// hanya sekali melalui peron sebelum kembali ke wesel masuk.
+export const REDROCK_MERGE = LINE_LENGTH + portReturn.length;
+export const SOUTH_START = REDROCK_MERGE + redrockApproach;
+export const GRANITE_MERGE = SOUTH_START + SOUTH_LENGTH + graniteReturn.length;
+export const ROUTE_LENGTH = GRANITE_MERGE + straight;
 export function railPoint(distance: number) {
-  let d = ((distance % ROUTE_LENGTH) + ROUTE_LENGTH) % ROUTE_LENGTH;
+  const d = ((distance % ROUTE_LENGTH) + ROUTE_LENGTH) % ROUTE_LENGTH;
   if (d <= LINE_LENGTH) return mainLine(d);
-  if (d < LINE_LENGTH + BALLOON) return balloon(d - LINE_LENGTH, true);
-  if (d <= back) return mainLine(back - d);
-  d -= back;
-  if (d <= SOUTH_LENGTH) return southLine(d);
-  if (d < SOUTH_LENGTH + BALLOON) return balloon(d - SOUTH_LENGTH, false);
-  return southLine(2 * SOUTH_LENGTH + BALLOON - d);
+  if (d < REDROCK_MERGE) return portReturn.at(d - LINE_LENGTH);
+  if (d <= SOUTH_START) return mainLine(SOUTH_START - d);
+  if (d <= SOUTH_START + SOUTH_LENGTH) return southLine(d - SOUTH_START);
+  if (d < GRANITE_MERGE) return graniteReturn.at(d - SOUTH_START - SOUTH_LENGTH);
+  return southLine(ROUTE_LENGTH - d);
 }
 
 export const STOPS: [string, number][] = [
   ['Dust Creek', END_Z], ['Silver Cut', END_Z + 130],
   ...([['Dry Mesa', 551], ['Belle Rive', 1050], ['Port Freight', 1094]] as const)
     .map(([name, x]): [string, number] => [name, LINE_LENGTH - (PORT_X - x)]),
+  ['Silver Cut', SOUTH_START - END_Z - 130],
+  ['Dust Creek', SOUTH_START - END_Z],
+  ['Granite City', SOUTH_START + SOUTH_LENGTH - 134],
 ];
-for (const [name, d] of [...STOPS].reverse()) STOPS.push([name, back - d]);
-// Kembali melewati peron yang sama setelah mengitari ujung barat.
-const granite = back + SOUTH_LENGTH;
-STOPS.push(['Granite City', granite - 134], ['Granite City', granite + BALLOON + 134]);
 
 export const DWELL = 60;
 const acceleration = 0.68;
@@ -199,6 +200,21 @@ function depot(kit: Kit, x: number, z: number, text: string, freight: boolean) {
   });
 }
 
+// Tuas dan penanda wesel di tepi jalur tunggal, di luar ruang bebas gerbong.
+function switchStand(kit: Kit, x: number, z: number, yaw: number) {
+  kit.withLocal(x, z, yaw, () => {
+    for (const dz of [-0.28, 0.28]) kit.box('deckDark', 2.04, 0, dz, 1.98, 0.13, 0.2);
+    kit.box('metal', 1.65, 0.13, 0, 2.2, 0.05, 0.09);
+    kit.box('metal', 2.63, 0.13, 0, 0.51, 0.46, 0.63);
+    kit.cyl('rail', 2.63, 0.59, 0, 0.05, 1.17, 8);
+    kit.boxC('metal', 2.63, 0.74, 0.28, 0.09, 0.91, 0.08, 0.94);
+    kit.blob('brass', 2.63, 1.03, 0.66, 0.11, 1, 1);
+    kit.box('fireRed', 2.63, 1.36, 0, 0.64, 0.31, 0.075);
+    kit.box('trim', 2.63, 1.36, 0, 0.12, 0.31, 0.09);
+    kit.solid(2.63, 0, 0.53, 0.65, 0, 1.76);
+  });
+}
+
 export function buildRailway(kit: Kit) {
   kit.setFrame(0, 0, 0);
   section(kit, mainLine(0), mainLine(tangent));
@@ -221,13 +237,18 @@ export function buildRailway(kit: Kit) {
     section(kit, at(i), at(i + 1));
   }
   section(kit, southLine(exitArc), southLine(SOUTH_LENGTH));
-  for (const east of [true, false]) {
-    section(kit, balloon(0, east), balloon(lead, east));
-    for (let i = 0; i < 210; i++) {
-      const at = (j: number) => balloon(lead + 7 * arc * j / 210, east);
-      section(kit, at(i), at(i + 1));
+  for (const curve of [graniteReturn, portReturn]) {
+    const count = Math.ceil(curve.length / 2);
+    let a = curve.at(0);
+    for (let i = 1; i <= count; i++) {
+      const b = curve.at(curve.length * i / count);
+      // Dekati wesel dengan bantalan bersama dan hindari bidang bertumpuk.
+      section(kit, a, b, i > count - 18);
+      a = b;
     }
   }
+  switchStand(kit, TRACK_X, TURN_Z - 1.5, 0);
+  switchStand(kit, REDROCK_JOIN - 1.5, LINE_Z, Math.PI / 2);
   // Sepur langsir untuk memindahkan lokomotif di terminal tanpa memutar kereta.
   const yard = (x: number) => {
     const t = Math.min(1, (x + 332) / 55, (-90 - x) / 55);

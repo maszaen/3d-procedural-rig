@@ -2,7 +2,7 @@
  * Mesh dan elevasi tanah memakai fungsi yang sama. Alur mata air terhubung ke punggung utara.
  */
 import * as THREE from 'three';
-import { TRACK_X, BORE, GRANITE_Z } from './railway';
+import { TRACK_X, BORE, GRANITE_Z, LINE_Z, foothillZ } from './railway';
 import type { Kit } from './kit';
 import { EAST, WEST, SOURCE_RUN } from './watershed';
 
@@ -28,8 +28,14 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 function height(r: Range, x: number, z: number) {
   const west = r.axis === 'west';
   const u = west ? z : x;
-  const v = west ? (r.x1 - x) / (r.x1 - r.x0)
-    : r.axis === 'north' ? (r.z1 - z) / (r.z1 - r.z0) : (z - r.z0) / (r.z1 - r.z0);
+  // Lereng barat mengikuti kampung di atas lembah. Di utara, pertahankan
+  // punggung jauh dan geser kaki gunung mengikuti jalur balik dari pelabuhan.
+  const edgeX = r.yard ? r.x1 - 87 * Math.exp(-(((z - GRANITE_Z - 103) / 166) ** 2)) : r.x1;
+  const retreat = r.axis === 'north' ? LINE_Z - foothillZ(x) : 0;
+  const depth = r.z1 - r.z0 - retreat;
+  if (depth <= 0) return 0;
+  const v = west ? (edgeX - x) / (edgeX - r.x0)
+    : r.axis === 'north' ? (r.z1 - retreat - z) / depth : (z - r.z0) / depth;
   const end = west ? Math.min(z - r.z0, r.z1 - z) : Math.min(x - r.x0, r.x1 - x);
   const a = u + r.seed * 112;
   const fold = v - 0.49 - 0.09 * Math.sin(a / 53) - 0.029 * Math.cos(a / 23);
@@ -48,10 +54,7 @@ function height(r: Range, x: number, z: number) {
       spring *= clamp((dist - 29) / 22);
     }
   }
-  // Pelana di barat Granite City memberi ruang untuk rel putar.
-  const pass = r.yard ? clamp((Math.hypot(Math.max(0, -x - 476), z - GRANITE_Z)
-    - 79 + 6 * Math.sin(x / 19 + z / 21) + 4 * Math.cos(z / 11)) / 76) : 1;
-  const y = pass * spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
+  const y = clamp(depth / 110) * spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
   // Pada kedua portal, muka batu berbentuk trapesium setinggi 12 m.
   return r.tunnel ? Math.max(y, 12 * clamp((24 - Math.abs(x - TRACK_X)) / 12)) : y;
 }

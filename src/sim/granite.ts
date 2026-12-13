@@ -5,7 +5,7 @@ import { lane, addTrails } from './trails';
 import { Kit, type MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { FLOOR } from './gorge';
-import { GRANITE_Z, TRACK_X, TURN_R, TURN_Z } from './railway';
+import { GRANITE_Z, TRACK_X, railDistance } from './railway';
 import { lamp, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
 
 const walls: MatKey[] = ['wallRed', 'wallCream', 'wallGreen', 'wallBlue', 'wallMustard', 'wallWhite', 'wallTan'];
@@ -625,10 +625,7 @@ export function buildGraniteCity(k: Kit) {
   for (let i = 0; i < 1350; i++) {
     const x = -428 + rnd() * 653, z = 465 + rnd() * 645;
     if (x > -368 && x < -60 && z > 795 && z < 1083) continue;
-    if (x <= -346 && Math.abs(z - GRANITE_Z) < 63) continue;
-    if (z < 727 && Math.abs(x - TRACK_X) < 32) continue;
-    if (z >= TURN_Z && x > TRACK_X - TURN_R && Math.abs(Math.hypot(x - TRACK_X + TURN_R, z - TURN_Z) - TURN_R - 9) < 24) continue;
-    if (x <= TRACK_X - TURN_R && Math.abs(z - GRANITE_Z) < 28) continue;
+    if (railDistance(x, z) < 8 || (z < 727 && Math.abs(x - TRACK_X) < 32)) continue;
     const y = k.groundAt(x, z);
     // Hindari juga jalur terowongan yang secara fisik berada di bawah puncak.
     if (y > 0.04 || (z < 695 && z >= 468) || k.groundAt(x + 2, z) > 0.28 || k.groundAt(x - 2, z) > 0.28) continue;

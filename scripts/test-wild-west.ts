@@ -4,7 +4,12 @@ import { buildTown, TOWN_INFO } from '../src/sim/town';
 import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
 import { FLOOR, CEDAR_DECK, CUT, streamAt, canyonY, descent } from '../src/sim/gorge';
-import { ROUTE_LENGTH, PERIOD, DWELL, timetable, railPoint, serviceAt, SOUTH_LENGTH, southLine, BORE, NORTH_BORE, LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X } from '../src/sim/railway';
+import { CARS, CarFrame } from '../src/sim/train';
+import {
+  GRANITE_Z, GRANITE_MERGE, REDROCK_JOIN, REDROCK_MERGE, SOUTH_START, ROUTE_LENGTH,
+  PERIOD, DWELL, timetable, railPoint, serviceAt, SOUTH_LENGTH, southLine, BORE, NORTH_BORE,
+  LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X,
+} from '../src/sim/railway';
 import { EAST, WEST, LAKE_Z, SOURCE_RUN, sectionAt } from '../src/sim/watershed';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 import { Locomotion } from '../src/sim/locomotion';
@@ -22,16 +27,53 @@ for (let s = 0; s < ROUTE_LENGTH; s += 0.5) {
   const a = railPoint(s), b = railPoint(s + 0.5), c = railPoint(s + 1);
   assert.ok(railDistance(a.x, a.z) < 1e-6);
   assert.ok(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 0.5) < 0.001);
-  assert.ok(Math.hypot(a.x + c.x - 2 * b.x, a.z + c.z - 2 * b.z) < 0.006);
+  assert.ok(Math.hypot(a.x + c.x - 2 * b.x, a.z + c.z - 2 * b.z) < 0.0036);
   assert.ok(!terrain.collideCircle(a.x, a.z, 1.56, undefined, 0).hit, 'Rel putar terhalang ' + JSON.stringify(a));
   assert.ok(Math.abs(terrain.heightAt(a.x, a.z, 0) - 0.15) < 0.12, 'Alas rel ' + JSON.stringify(a));
 }
-assert.equal(timetable.length, 12);
+// Kiri sesudah tiap peron terminal. Lewati tepi luar dan masuk ke wesel
+// dengan arah yang sama seperti jalur terowongan, tanpa melewati peron lagi.
+const west = SOUTH_START + SOUTH_LENGTH;
+assert.ok(railPoint(west + 50).z > GRANITE_Z + 5);
+assert.ok(railPoint(LINE_LENGTH + 50).z < LINE_Z - 5);
+for (let s = west; s < GRANITE_MERGE; s++) {
+  const { x, z } = railPoint(s);
+  assert.ok(x < -368 || z > 1083 || x > -60 || z < 897, 'Melintasi permukiman Granite City');
+  if (x > -250 && x < -110) assert.ok(z > 1085);
+}
+for (let s = LINE_LENGTH + 30; s < REDROCK_MERGE - 60; s++) {
+  const { x, z } = railPoint(s);
+  assert.ok(z < LINE_Z - 3 && x > REDROCK_JOIN);
+}
+for (const [s, x, z, dx, dz] of [
+  [GRANITE_MERGE, TRACK_X, TURN_Z, 0, -1],
+  [REDROCK_MERGE, REDROCK_JOIN, LINE_Z, -1, 0],
+]) {
+  for (const d of [-0.5, 0, 0.5, 40]) {
+    const p = railPoint(s + d);
+    assert.ok(Math.hypot(p.x - x - d * dx, p.z - z - d * dz) < 0.002);
+  }
+}
+// Ujung badan menyapu sisi luar, sedangkan bagian tengah memotong tikungan.
+const coach = new CarFrame(CARS.find(car => car.kind === 'coach')!);
+for (const [start, end] of [[west, GRANITE_MERGE], [LINE_LENGTH, REDROCK_MERGE]]) {
+  for (let s = start - 10; s < end + 10; s += 0.5) {
+    coach.place(s - coach.car.offset);
+    for (const v of [-coach.car.length / 2, 0, coach.car.length / 2]) {
+      const x = coach.x + Math.sin(coach.yaw) * v, z = coach.z + Math.cos(coach.yaw) * v;
+      assert.ok(!terrain.collideCircle(x, z, 1.65, undefined, 0).hit, 'Gerbong terhalang di ' + s);
+    }
+  }
+}
+assert.deepEqual(timetable.map(t => t.name), [
+  'Dust Creek', 'Silver Cut', 'Dry Mesa', 'Belle Rive', 'Port Freight', 'Silver Cut', 'Dust Creek', 'Granite City',
+]);
 for (const stop of timetable) {
-  const visits = timetable.filter(t => t.name === stop.name);
-  assert.equal(visits.length, 2);
-  const p = railPoint(visits[0].start), q = railPoint(visits[1].start);
-  assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-6);
+  if (stop.name === 'Port Freight' || stop.name === 'Granite City') {
+    const engine = CARS[0];
+    const nose = railPoint(stop.start + engine.offset + engine.length / 2);
+    assert.equal(nose.z, railPoint(stop.start).z, 'Lokomotif melewati awal tikungan sebelum berangkat');
+  }
   const begin = serviceAt(stop.arrival);
   const end = serviceAt(stop.arrival + 59.999);
   assert.equal(begin.stop, stop.name);
