@@ -362,7 +362,7 @@ function sawmill(kit: Kit, wheelOff = 1.4) {
   // kincir air undershot di tengah alur sungai (sisi kanan): tercelup ±0.35 m di aliran, poros menembus dinding gudang
   const wx = w / 2 + wheelOff;
   const bed = kit.groundAt(wx, 0);
-  const wy = bed + 0.2 + 2.2;
+  const wy = Math.max(bed + PINE_CH.water, 0.08) - 0.35 + 2.2;
   kit.cylC('trunk', wx, wy, 0, 2.2, 0.9, 0, 0, Math.PI / 2, 16);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -602,6 +602,14 @@ function buildStream(kit: Kit) {
   kit.setFrame(0, 0, 0);
   // air & tepi lumpur = mesh pita menerus (pinecrestSurfaces.ts); di sini hanya batu, air terjun, jembatan
   const rr = rndOf(4417);
+  // Mata air di celah batu, menutup ujung atas potongan tanah.
+  const [sx, sz] = PINE_STREAM[0];
+  const spring = kit.groundAt(sx, sz);
+  for (let i = -3; i <= 3; i++) {
+    const x = sx + i * 1.45, z = sz - 1.8 + 0.25 * i * i;
+    kit.rock('rockDark', x, spring + 0.7, z, 1.8, 2.5 - Math.abs(i) * 0.35, 2.2, i, 0);
+    kit.solid(x, z, 2, 2, 0, 0, [spring - 1, spring + 3]);
+  }
   for (let i = 0; i < PINE_STREAM.length - 1; i++) {
     const p0 = PINE_STREAM[i];
     const p1 = PINE_STREAM[i + 1];

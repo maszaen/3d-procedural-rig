@@ -87,7 +87,7 @@ export function PlaytestInspector({
     engine.requestMouseLook();
   };
 
-  const teleports = session.file.map.teleports ?? [];
+  const teleports = session.mapTeleports;
   const isTps = settings.follow && settings.cameraPreset === 'tps';
   const isSpectator = !settings.follow;
 

@@ -15,9 +15,11 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { buildTown, buildTownSteps, describeTownZone, ROADS, WATER_Z } from './town';
+import { addRanges } from './ranges';
+import { addWatersheds, EAST, WEST } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { FRONTIER_ROADS } from './frontier';
-import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline } from './desert';
+import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
 import { BAYOU, BAYOU_TRAILS, BAYOU_WATER, bayouMask, swampHeight } from './bayou';
 import { buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
@@ -310,7 +312,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
   town: {
     label: 'TOWN',
     spawn: { x: 0, z: 0, headingDeg: 90 },
-    nav: { x0: -330, z0: -215, x1: 305, z1: 60 },
+    nav: { x0: -365, z0: -302, x1: 1140, z1: 60 },
     teleports: [
       { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
       { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
@@ -326,6 +328,13 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
       { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
       { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
       { id: 'station', label: 'Stasiun Kereta', x: 82.0, z: -0.5, headingDeg: 180 },
+      { id: 'union', label: 'Pasar Union', x: 40, z: -74, headingDeg: 180 },
+      { id: 'silver', label: 'Silver Cut · Muat Bijih', x: 74, z: -129, headingDeg: 90 },
+      { id: 'railBend', label: 'Jalur Kereta · Celah Utara', x: 119, z: -223, headingDeg: 130 },
+      { id: 'dryMesa', label: 'Halte Dry Mesa', x: 540, z: -258, headingDeg: 110 },
+      { id: 'railPort', label: 'Terminal Port Belle Rive', x: 1070, z: -252, headingDeg: 180 },
+      { id: 'cedarFalls', label: 'Air Terjun Cedar', x: -65, z: -148, headingDeg: -145 },
+      { id: 'redFalls', label: 'Air Terjun Redrock', x: 136.5, z: -129, headingDeg: 130, y: 0.3 },
       { id: 'pier', label: 'Dermaga', x: 12, z: 47, headingDeg: 0 },
       { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
       { id: 'bridge', label: 'Jembatan Sungai', x: -71.5, z: 0, headingDeg: -90 },
@@ -836,6 +845,27 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     walkables.push(m);
   });
 
+  // Lebar jalur ke halte mengikuti arah perjalanan agar seragam di belokan.
+  {
+    const rows = 150;
+    const geo = new THREE.PlaneGeometry(4.8, 1, 1, rows);
+    const pos = geo.getAttribute('position'), uv = geo.getAttribute('uv');
+    for (let i = 0; i <= rows; i++) {
+      const z = MESA_START + (DESERT.roadZ - 2.5 - MESA_START) * i / rows;
+      const slope = (mesaRoadX(z + 0.2) - mesaRoadX(z - 0.2)) / 0.4;
+      for (const j of [0, 1]) {
+        const k = i * 2 + j, dx = pos.getX(k) / Math.hypot(1, slope);
+        pos.setXYZ(k, mesaRoadX(z) + dx, 0.025, z - slope * dx);
+        uv.setXY(k, (z - MESA_START) / 6.5, j * 4.8 / 6.5);
+      }
+    }
+    geo.computeVertexNormals();
+    const trail = new THREE.Mesh(geo, roadMat);
+    trail.receiveShadow = true;
+    group.add(trail);
+    walkables.push(trail);
+  }
+
   yield 'Pasir gurun';
   // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; pantai turun ke bawah air danau
   const sandTex = makeSpeckleTexture('#cfa676', ['#b88c5e', '#ddb987', '#a97b52', '#e4c597'], 23);
@@ -853,8 +883,11 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     const cx = (sx0 + sx1) / 2;
     const cz = (sz0 + sz1) / 2;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + cx;
       const z = pos.getZ(i) + cz;
+      // Sisi pasir mengikuti teras timur sungai, bukan garis batas persegi.
+      const fade = Math.max(0, 1 - (pos.getX(i) + W / 2) / 32);
+      const x = pos.getX(i) + cx + fade * (5 + 3 * Math.sin(z * 0.107) + 1.8 * Math.sin(z * 0.28));
+      pos.setX(i, x - cx);
       pos.setY(i, duneVisualY(x, z) - 0.9 * bayouMask(x, z));
     }
     geo.computeVertexNormals();
@@ -881,6 +914,8 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   yield 'Danau';
   // Danau beriak prosedural
   const waterTex = makeLakeWaterTexture(404);
+  addRanges(group, walkables);
+  const updateRivers = addWatersheds(group, walkables, waterTex);
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(LAKE_W, 400), waterMat);
   water.rotation.x = -Math.PI / 2;
@@ -888,10 +923,14 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   water.receiveShadow = true;
   group.add(water);
   const shoreMat = new THREE.MeshStandardMaterial({ color: 0x8f7d5f, roughness: 1 });
-  const shore = new THREE.Mesh(new THREE.PlaneGeometry(LAKE_W, 1.2), shoreMat);
-  shore.rotation.x = -Math.PI / 2;
-  shore.position.set(0, 0.02, WATER_Z - 0.2);
-  group.add(shore);
+  // Sisakan muara bebas, termasuk saluran yang dipahat di Pinecrest.
+  for (const [a, b] of [[-LAKE_W / 2, -252], [-244, WEST.x - WEST.half],
+    [WEST.x + WEST.half, EAST.x - EAST.half], [EAST.x + EAST.half, LAKE_W / 2]]) {
+    const shore = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 1.2), shoreMat);
+    shore.rotation.x = -Math.PI / 2;
+    shore.position.set((a + b) / 2, 0.02, WATER_Z - 0.2);
+    group.add(shore);
+  }
 
   yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
@@ -984,10 +1023,23 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   }
   // Sungai besar di timur Port Belle Rive
   {
-    const rw = 360;
-    const river = new THREE.Mesh(new THREE.PlaneGeometry(rw, 1700), waterMat);
-    river.rotation.x = -Math.PI / 2;
-    river.position.set(BELLE.riverX + rw / 2, 0.03, -150);
+    // Muara lebar di luar lembah. Pertahankan sisi barat di dermaga,
+    // kelokkan tepian di hulu dan lanjutkan arus sampai batas dunia.
+    const estuary = new THREE.PlaneGeometry(360, GROUND, 1, 180);
+    estuary.rotateX(-Math.PI / 2);
+    const pos = estuary.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      const width = 310 + 25 * Math.sin(z / 92) + 22 * Math.cos(z / 59);
+      const shift = Math.max(0, Math.min(1, (-z - 330) / 480)) * 66 * Math.sin(z / 105);
+      pos.setX(i, BELLE.riverX + shift + (pos.getX(i) > 0 ? width : 0));
+    }
+    const riverMat = waterMat.clone();
+    riverMat.color = waterMat.color;
+    riverMat.map = waterTex.clone();
+    riverMat.map.repeat.set(20, 204);
+    const river = new THREE.Mesh(estuary, riverMat);
+    river.position.y = 0.03;
     river.receiveShadow = true;
     group.add(river);
   }
@@ -1043,6 +1095,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   }
 
   yield 'Permukaan Pinecrest';
+  let pineFlow: THREE.Texture;
   // Pinecrest: jalan berkelok & sungai lereng sebagai mesh pita menerus yang menempel ke mesh bukit yang dirender
   {
     // tinggi PERMUKAAN YANG DIRENDER (mesh bukit 22 cincin, linear antar-cincin) dihitung langsung — tanpa raycast (cepat)
@@ -1069,6 +1122,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       return best;
     };
     const pine = buildPinecrestSurfaces(group, surf, { roadTex, waterTex, groundMat, carve: (x, z) => kit.terrain.carveAt(x, z) });
+    pineFlow = pine.waterTex;
     for (const pm of pine.meshes) walkables.push(pm);
   }
 
@@ -1119,7 +1173,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       const bg = 0xebeff2;
       renderer.setClearColor(bg);
       scn.background = getSky();
-      scn.fog = new THREE.Fog(bg, 90, 520);
+      scn.fog = new THREE.Fog(bg, 105, 655);
       hemi.color.setHex(0xf6f1e6);
       hemi.groundColor.setHex(0x6b5a45);
       hemi.intensity = 1.1;
@@ -1137,6 +1191,8 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
   const updateDynamic = (simTime: number) => {
     if (skyScene && skyTex && skyScene.background === skyTex) skyScene.backgroundRotation.y = simTime * SKY_SPIN;
+    updateRivers(simTime);
+    pineFlow.offset.x = -simTime * 0.19;
   };
 
   const dispose = (scn: THREE.Scene) => {

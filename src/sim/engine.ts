@@ -248,6 +248,7 @@ export class Engine {
   timeline: {
     beforeFrame(now:number):void;
     drivesActor():boolean;
+    filmTimeSec?(): number;
     afterPose():void;
     beforeCamera():void;
     getDynamicColliders?():DynamicCollider[];
@@ -2675,7 +2676,10 @@ export class Engine {
       this.schedulePersist();
     }
 
-    this.world.updateDynamic?.(this.simTime);
+    // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
+    const filmTime = !live && (this.activeMapSpec?.base ?? this.settings.map) === 'town'
+      ? this.timeline?.filmTimeSec?.() : undefined;
+    this.world.updateDynamic?.(filmTime ?? this.simTime);
     this.arenaNpcs?.updateViews(live);
 
     const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;

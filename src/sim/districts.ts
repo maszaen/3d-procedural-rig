@@ -7,20 +7,21 @@
  *
  * Semua fungsi memasang frame sendiri (kit.setFrame) sehingga bisa dipanggil dalam urutan apa pun.
  */
+import { CREEK, WEST } from './watershed';
+import { buildRailway, TRACK_X, SIDING_X, RAIL_ROADS } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { barrel, crate, lamp, trough, wagon, tree } from './props';
 import { shell, furnishFirehouse, furnishSchool } from './interiors';
+
+export { TRACK_X, SIDING_X, CREEK };
 
 /* ───────── konstanta denah ───────── */
 export const PLAZA = { x0: -12, x1: 12, z0: -37.9, z1: -20.8, cx: 0, cz: -29.2 };
 /** Taman kota berpagar di blok barat gereja. */
 export const PARK = { x0: -66, x1: -24, z0: -100, z1: -64, cx: -45, cz: -82 };
 export const STATION_X = 72;
-export const TRACK_X = 85.2;
-export const SIDING_X = 90.4;
-export const TRACK_Z0 = -176;
-export const CREEK = { x0: -80.5, x1: -75.5, z0: -250, bridgeZ: 0, footZ: -60, northBridgeZ: -45 };
+
 export const RANCH = { x0: -146, x1: -84, z0: -32, z1: 26 };
 export const CAVE = { x: -56, z: -130 };
 export const MINE = { x: 45, z: -144 };
@@ -28,6 +29,7 @@ export const CAMP = { x: 5, z: -150 };
 
 /** Jalan tanah tambahan [x0, z0, x1, z1]. */
 export const EXTRA_ROADS: Array<[number, number, number, number]> = [
+  ...RAIL_ROADS,
   [-74, -3.5, -64, 3.5], // Main Street → jembatan sungai
   [-100, -2.5, -82.5, 2.5], // jembatan → peternakan
   [64, -6, STATION_X, 6], // Main Street → stasiun
@@ -43,8 +45,8 @@ export const EXTRA_ROADS: Array<[number, number, number, number]> = [
 
 /** Area bebas pohon (selain jalan): rel, sungai, ladang, dsb. */
 export const CLEAR_ZONES: Array<[number, number, number, number]> = [
-  [STATION_X - 2, TRACK_Z0, SIDING_X + 3, 30],
-  [CREEK.x0 - 2, CREEK.z0, CREEK.x1 + 2, 30],
+  [STATION_X - 2, -145, SIDING_X + 3, 30],
+  [CREEK.x0 - 2, WEST.lip, CREEK.x1 + 2, 30],
   [RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1],
   [PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1],
   [PARK.x0 - 1, PARK.z0 - 1, PARK.x1 + 1, PARK.z1 + 1],
@@ -663,9 +665,19 @@ export function buildStation(kit: Kit) {
   const w = 14;
   const d = 8;
   const H = 4.2;
-  kit.box('stone', 0, 0, -d / 2, w + 0.1, 0.35, d + 0.1);
-  kit.box('wallMustard', 0, 0.35, -d / 2, w, H - 0.35, d);
-  kit.box('trimDark', 0, 0.35, -d / 2, w + 0.04, 1.0, d + 0.04, 0, 0);
+  // Dua sayap mengapit selasar tembus Main Street → peron (juga jalur kuda).
+  kit.walk('stone', 0, -d / 2, w, d, 0.35, 'floor');
+  for (const side of [-1, 1]) {
+    const cx = side * 4.85;
+    kit.box('wallMustard', cx, 0.35, -d / 2, 4.3, H - 0.35, d);
+    kit.box('trimDark', cx, 0.35, -d / 2, 4.32, 1, d + 0.03, 0, 0);
+    kit.solid(cx, -d / 2, 4.3, d, 0, H + 1.5);
+    kit.withLocal(side * 2.69, -4, -side * Math.PI / 2, () => {
+      kit.win(0, 1.3, 0, 2.6, 1.3);
+      kit.sign(side < 0 ? 'TICKETS' : 'BAGGAGE', 0, 3, 0.02, 2.7, 0.46, 'gold');
+    });
+  }
+  kit.box('deckDark', 0, H - 0.22, -d / 2, 5.4, 0.22, d);
   kit.gable('wallMustard', 'roof', 0, -d / 2, w, d, H, 2.0, 1.6, false);
   for (const zz of [0, -d]) {
     for (let i = 0; i < 6; i++) {
@@ -675,17 +687,13 @@ export function buildStation(kit: Kit) {
   }
   for (const face of [0, 1]) {
     kit.withLocal(0, face === 0 ? 0 : -d, face === 0 ? 0 : Math.PI, () => {
-      kit.door(0, 0.35, 0, 1.8, 2.5, true);
-      kit.sign('STATION', 0, H + 0.6, 0.02, 3.4, 0.55);
-      for (const x of [-5.0, -2.8, 2.8, 5.0]) kit.win(x, 1.25, 0, 1.1, 1.6);
+      kit.door(-4, 0.35, 0, 1.6, 2.5, true);
+      kit.box('trimDark', 0, 3.36, 1.58, 6.6, 0.21, 0.16);
+      kit.sign('DUST CREEK', 0, 3.58, 1.68, 5.7, 0.68, 'gold');
+      for (const x of [-5.9, 3.7, 5.8]) kit.win(x, 1.25, 0, 1.1, 1.6);
     });
   }
-  // jendela telegraf menjorok di sisi rel
-  kit.box('wallMustard', 3.2, 0.35, -d - 0.5, 2.4, 3.2, 1.0);
-  kit.withLocal(3.2, -d - 1.0, Math.PI, () => kit.win(0, 1.3, 0, 1.6, 1.5));
-  kit.solid(0, -d / 2, w + 0.1, d + 0.1, 0, H + 1.5);
-  kit.solid(3.2, -d - 0.5, 2.4, 1.0, 0, 3.5);
-  kit.walk('stone', 0, 0.5, 4.0, 1.0, 0.35, 'step');
+  kit.walk('stone', 0, 0.5, 5.4, 1.0, 0.18, 'step');
 
   // peron
   kit.setFrame(0, 0, 0);
@@ -705,7 +713,7 @@ export function buildStation(kit: Kit) {
     });
   }
   // kereta bagasi + koper
-  kit.withLocal(pX0 + 1.6, 6.5, 0, () => {
+  kit.withLocal(pX0 + 0.65, 5.6, 0, () => {
     kit.box('deck', 0, 0.75, 0, 1.0, 0.08, 1.8);
     for (const s of [-1, 1]) for (const zz of [-0.6, 0.6]) kit.cylC('metal', s * 0.52, 0.62, zz, 0.2, 0.06, 0, 0, Math.PI / 2, 10);
     kit.box('goodsRed', 0, 0.83, 0.3, 0.7, 0.35, 0.5);
@@ -715,68 +723,26 @@ export function buildStation(kit: Kit) {
   });
   crate(kit, pX0 + 0.6, 0.4, -6.0, 0.7);
   crate(kit, pX0 + 0.6, 1.1, -6.0, 0.55);
-  barrel(kit, pX0 + 1.5, 0.4, -6.2);
+  barrel(kit, pX0 + 0.55, 0.4, -5.0);
   // jam peron
-  kit.withLocal(pX0 + 2.4, -2.5, 0, () => {
+  kit.withLocal(pX0 + 0.25, -2.5, 0, () => {
     kit.cyl('metal', 0, 0.4, 0, 0.07, 2.8, 8);
     kit.cylC('paper', 0, 3.4, 0, 0.32, 0.12, Math.PI / 2, Math.PI / 2, 0, 16);
     kit.solid(0, 0, 0.2, 0.2);
   });
 
-  // rel utama + sepur simpang + jembatan rel di atas danau
-  track(kit, TRACK_X, TRACK_Z0, 30, true);
-  track(kit, SIDING_X, -56, 18, true);
-  trestle(kit, TRACK_X, 30, 330);
-  kit.walk('gravel', (TRACK_X + SIDING_X) / 2, -19, SIDING_X - TRACK_X, 74, 0.06, 'deck', true);
-  // kereta parkir di sepur simpang (menghadap selatan)
-  train(kit, SIDING_X, 15.5);
-  // gudang barang
+  buildRailway(kit);
+  // Peron pulau di sisi gerbong penumpang, diakses lewat lintasan sebidang.
+  const islandX = (TRACK_X + SIDING_X) / 2;
+  kit.walk('deck', islandX, -14, 1.75, 36, 0.42, 'boardwalk');
+  kit.walk('deck', TRACK_X, 0, 3.6, 2.5, 0.23, 'step');
+  kit.withLocal(0, 0, 0, () => train(kit, SIDING_X, 15.5), 0.24);
   freightDepot(kit);
   rrWaterTank(kit, STATION_X + 9.6, -38);
-  tunnelPortal(kit, TRACK_X, TRACK_Z0 + 1);
-  // tiang telegraf sepanjang rel
-  for (let z = TRACK_Z0 + 10; z < 26; z += 32) telegraphPole(kit, TRACK_X - 2.4, z, z + 32 < 26 ? 32 : 0);
-}
-
-/** Mulut terowongan batu tempat rel masuk ke bukit utara (menghadap selatan). */
-function tunnelPortal(kit: Kit, x: number, z: number) {
-  kit.setFrame(x, z, 0);
-  kit.box('stone', -3.6, 0, -0.6, 2.4, 7.0, 1.4);
-  kit.box('stone', 3.6, 0, -0.6, 2.4, 7.0, 1.4);
-  kit.box('stone', 0, 5.0, -0.6, 4.8, 2.0, 1.4);
-  kit.cylC('stone', 0, 5.0, -0.6, 2.4, 1.4, Math.PI / 2, 0, 0, 16);
-  kit.box('void', 0, 0, -0.9, 4.8, 5.0, 0.8, 0, 0);
-  kit.cylC('void', 0, 5.0, -0.92, 2.3, 0.8, Math.PI / 2, 0, 0, 16, 0);
-  kit.box('stone', 0, 7.0, -0.6, 9.8, 0.4, 1.6);
-  kit.box('stone', 0, 7.0, 0.15, 1.0, 1.0, 0.1, 0, 0);
-  const rnd = mulberry32(9090);
-  for (let i = 0; i < 10; i++) {
-    const side = i % 2 ? 1 : -1;
-    kit.rock(i % 3 ? 'rock' : 'rockDark', side * (5.5 + rnd() * 3), 1.5 + rnd() * 3, -1.5 - rnd() * 2, 2 + rnd() * 1.5, 2.5 + rnd() * 2, 2 + rnd(), rnd() * 6);
-  }
-  for (const s of [-1, 1]) kit.solid(s * 3.6, -0.6, 2.4, 1.4);
-  kit.solid(0, -1.2, 4.8, 0.6);
-}
-
-function track(kit: Kit, x: number, z0: number, z1: number, ballast: boolean) {
-  const len = z1 - z0;
-  const zc = (z0 + z1) / 2;
-  if (ballast) kit.walk('gravel', x, zc, 3.4, len, 0.06, 'deck');
-  for (let z = z0 + 0.3; z < z1; z += 0.65) kit.box('deckDark', x, 0.06, z, 2.6, 0.08, 0.24, 0, 0);
-  for (const s of [-1, 1]) kit.box('rail', x + s * 0.72, 0.14, zc, 0.08, 0.12, len, 0, 0);
-}
-
-function trestle(kit: Kit, x: number, z0: number, z1: number) {
-  const len = z1 - z0;
-  const zc = (z0 + z1) / 2;
-  kit.box('deckDark', x, -0.12, zc, 3.0, 0.18, len, 0, 0);
-  for (let z = z0 + 0.3; z < z1; z += 0.65) kit.box('deckDark', x, 0.06, z, 2.6, 0.08, 0.24, 0, 0);
-  for (const s of [-1, 1]) kit.box('rail', x + s * 0.72, 0.14, zc, 0.08, 0.12, len, 0, 0);
-  for (let z = z0 + 2; z < z1; z += 5) {
-    for (const s of [-1, 1]) kit.cyl('post', x + s * 1.35, -1.6, z, 0.15, 1.5, 6, 0.15, 0);
-    kit.box('post', x, -0.4, z, 3.0, 0.2, 0.2, 0, 0);
-  }
-  for (const s of [-1, 1]) kit.box('post', x + s * 1.45, 0.06, zc, 0.1, 0.5, len, 0, 0);
+  rrWaterTank(kit, 535, -261.4, Math.PI / 2);
+  kit.setFrame(0, 0, 0);
+  for (let z = -145; z < 15; z += 32) telegraphPole(kit, SIDING_X + 3, z, 32);
+  telegraphPole(kit, SIDING_X + 3, 15, 0);
 }
 
 function telegraphPole(kit: Kit, x: number, z: number, span: number) {
@@ -815,11 +781,11 @@ function train(kit: Kit, x: number, zHead: number) {
       kit.boxC('fireRed', 0, 0.55, 4.9, 2.0, 0.7, 0.9, -0.6, 0, 0); // penghalau sapi
       for (const s of [-1, 1]) {
         for (const wz of [-1.2, 0.6]) {
-          kit.cylC('fireRed', s * 0.85, 0.8, wz, 0.8, 0.12, 0, 0, Math.PI / 2, 16);
-          kit.cylC('brass', s * 0.92, 0.8, wz, 0.16, 0.06, 0, 0, Math.PI / 2, 8, 0);
+          kit.cylC('fireRed', s * 0.72, 0.8, wz, 0.8, 0.12, 0, 0, Math.PI / 2, 16);
+          kit.cylC('brass', s * 0.79, 0.8, wz, 0.16, 0.06, 0, 0, Math.PI / 2, 8, 0);
         }
-        for (const wz of [2.6, 3.6]) kit.cylC('fireRed', s * 0.8, 0.45, wz, 0.45, 0.1, 0, 0, Math.PI / 2, 12);
-        kit.box('metal', s * 0.97, 0.75, -0.3, 0.06, 0.1, 2.0, 0, 0); // batang penggerak
+        for (const wz of [2.6, 3.6]) kit.cylC('fireRed', s * 0.72, 0.45, wz, 0.45, 0.1, 0, 0, Math.PI / 2, 12);
+        kit.box('metal', s * 0.86, 0.75, -0.3, 0.06, 0.1, 2.0, 0, 0); // batang penggerak
       }
     });
   });
@@ -830,7 +796,7 @@ function train(kit: Kit, x: number, zHead: number) {
       kit.box('fireRed', 0, 0.85, 0, 2.6, 1.6, 5.4);
       kit.box('void', 0, 2.45, 0.6, 2.3, 0.35, 3.6, 0, 0);
       for (const s of [-1, 1]) kit.withLocal(s * 1.31, 0, (s * Math.PI) / 2, () => kit.sign('No. 9', 0, 1.75, 0, 1.6, 0.5));
-      for (const s of [-1, 1]) for (const wz of [-1.8, -0.8, 0.8, 1.8]) kit.cylC('metal', s * 0.8, 0.45, wz, 0.42, 0.1, 0, 0, Math.PI / 2, 12);
+      for (const s of [-1, 1]) for (const wz of [-1.8, -0.8, 0.8, 1.8]) kit.cylC('metal', s * 0.72, 0.45, wz, 0.42, 0.1, 0, 0, Math.PI / 2, 12);
     });
   });
   const coach = (len: number, wall: MatKey, kind: 'pass' | 'box' | 'caboose') => {
@@ -857,7 +823,7 @@ function train(kit: Kit, x: number, zHead: number) {
           kit.box('roofDark', 0, 4.47, -0.8, 2.0, 0.1, 2.4);
           for (const s of [-1, 1]) kit.withLocal(s * 1.36, 0, (s * Math.PI) / 2, () => kit.win(0, 1.9, 0, 0.75, 0.85, false));
         }
-        for (const s of [-1, 1]) for (const wz of [-(len / 2 - 1.4), -(len / 2 - 2.4), len / 2 - 2.4, len / 2 - 1.4]) kit.cylC('metal', s * 0.8, 0.42, wz, 0.4, 0.1, 0, 0, Math.PI / 2, 12);
+        for (const s of [-1, 1]) for (const wz of [-(len / 2 - 1.4), -(len / 2 - 2.4), len / 2 - 2.4, len / 2 - 1.4]) kit.cylC('metal', s * 0.72, 0.42, wz, 0.4, 0.1, 0, 0, Math.PI / 2, 12);
       });
     });
   };
@@ -892,8 +858,8 @@ function freightDepot(kit: Kit) {
   kit.solid(0, -d / 2, w + 0.1, d + 0.1, 0, 4.0);
 }
 
-function rrWaterTank(kit: Kit, x: number, z: number) {
-  kit.setFrame(x, z, 0);
+function rrWaterTank(kit: Kit, x: number, z: number, yaw = 0) {
+  kit.setFrame(x, z, yaw);
   const L = 1.4;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
@@ -911,31 +877,9 @@ function rrWaterTank(kit: Kit, x: number, z: number) {
 /* ═══════════════════════ SUNGAI KECIL + JEMBATAN ═══════════════════════ */
 export function buildCreek(kit: Kit) {
   kit.setFrame(0, 0, 0);
-  const { x0, x1, z0 } = CREEK;
-  const z1 = 30;
+  const { x0, x1 } = CREEK;
   const cx = (x0 + x1) / 2;
   const w = x1 - x0;
-  kit.box('water', cx, 0, (z0 + z1) / 2, w, 0.03, z1 - z0, 0, 0);
-  for (const bx of [x0 - 0.35, x1 + 0.35]) kit.box('soil', bx, 0, (z0 + z1) / 2, 0.7, 0.035, z1 - z0, 0, 0);
-  // dinding air (padat) dengan celah jembatan & titian
-  // urut z naik: titian (−60), jembatan utara ke Coalridge (−45), jembatan Main Street (0)
-  const gaps: Array<[number, number]> = [
-    [CREEK.footZ - 0.9, CREEK.footZ + 0.9],
-    [CREEK.northBridgeZ - 2.3, CREEK.northBridgeZ + 2.3],
-    [CREEK.bridgeZ - 3.3, CREEK.bridgeZ + 3.3],
-  ];
-  let from = z0;
-  for (const [g0, g1] of gaps) {
-    kit.solid(cx, (from + g0) / 2, w, g0 - from);
-    from = g1;
-  }
-  kit.solid(cx, (from + z1) / 2, w, z1 - from);
-  const rnd = mulberry32(5150);
-  for (let z = z0 + 4; z < z1 - 2; z += 7 + rnd() * 6) {
-    if (gaps.some(([a, b]) => z > a - 3 && z < b + 3)) continue;
-    const side = rnd() < 0.5 ? x0 - 0.5 : x1 + 0.5;
-    kit.rock('rock', side, 0.15, z, 0.5 + rnd() * 0.5, 0.35 + rnd() * 0.3, 0.6 + rnd() * 0.6, rnd() * 3);
-  }
 
   // jembatan jalan (kayu, berpagar)
   const bx0 = x0 - 2.0;
@@ -1396,12 +1340,12 @@ function scarecrow(kit: Kit, x: number, z: number) {
 export function buildHills(kit: Kit) {
   kit.setFrame(0, 0, 0);
   const hills: Array<[number, number, number, number, number, number]> = [
-    [-110, -205, 70, 40, 18, 0.7],
-    [0, -228, 85, 42, 22, 2.1],
-    [110, -205, 70, 45, 20, 3.4],
+    [-137, -205, 40, 48, 23, 0.7],
+    [0, -228, 65, 42, 22, 2.1],
+    [69, -264, 39, 46, 18, 3.4],
     [-180, -105, 40, 70, 16, 4.2],
-    [155, -95, 40, 70, 16, 5.1],
-    [-88, -168, 28, 22, 7, 1.3],
+    [116, -88, 11, 40, 12, 5.1],
+    [-111, -155, 15, 21, 7, 1.3],
     [45, -184, 24, 15, 7.5, 2.6],
     [-25, -120, 18, 14, 3.5, 0.4],
     [22, -118, 16, 12, 3, 5.6],

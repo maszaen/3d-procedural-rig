@@ -6,7 +6,7 @@ import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
 import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
-import type { SceneTheme } from '../sim/world';
+import { MAP_INFO, type SceneTheme } from '../sim/world';
 import type { CameraGizmoMode } from './cameraEntity';
 import {
   activeCutAt,
@@ -841,6 +841,16 @@ export class RigmoSession {
       acc += p.duration / FPS;
     }
     return this.exactFrame / FPS;
+  }
+
+  /** File lama menyimpan daftar spot sendiri. Tambah lokasi baru hanya di UI,
+   * tanpa mengganti koordinat sutradara atau mengubah file saat dibuka. */
+  get mapTeleports() {
+    const map = this.file.map;
+    const saved = map.teleports ?? [];
+    if (map.base !== 'town') return saved;
+    const ids = new Set(saved.map((spot) => spot.id));
+    return [...saved, ...MAP_INFO.town.teleports.filter((spot) => !ids.has(spot.id))];
   }
 
   setStudioMode(mode: StudioModeId) {

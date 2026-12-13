@@ -1,7 +1,7 @@
 /**
  * frontier.ts — Perluasan timur "Redrock" untuk peta Wild West (base `town`), di selatan & timur bukit timur:
  *   · Jalan Redrock: lanjutan Jalan Tepi Danau (z = 22.5) ke timur, menyeberangi rel lewat perlintasan.
- *   · Sungai Redrock (lebar 32 m, x 140–172) keluar dari kaki bukit timur dan bermuara ke danau.
+ *   · Sungai Redrock dari tebing utara (watershed.ts) melebar menjadi 32 m di bawah jembatan.
  *   · Jembatan Besar Redrock: dek kayu +3.2 m sepanjang 44 m di atas pilar batu, rangka lengkung baja
  *     setinggi 9 m di atas dek, gerbang menara batu di kedua ujung, tanjakan batu 12 m di kedua sisi.
  *   · Ngarai Redrock: jalan berbelok ke utara (x = 219.5) di antara dinding mesa batu merah berlapis
@@ -11,6 +11,8 @@
  *
  * WAJIB dipanggil SETELAH penempatan pohon/semak kota agar tata letak pohon lama tidak berubah.
  */
+import { EAST, nearRiver } from './watershed';
+import { TRACK_X } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { barrel, crate, hitchRail, trough } from './props';
@@ -21,10 +23,10 @@ export const REDROCK = {
   roadZ: 22.5,
   roadHalf: 2.5,
   roadX0: 64,
-  trackX: 85.2,
+  trackX: TRACK_X,
   riverX0: 140,
   riverX1: 172,
-  riverZ0: -28,
+  riverZ0: EAST.lip,
   riverZ1: 30,
   deckX0: 134,
   deckX1: 178,
@@ -67,8 +69,8 @@ export type FrontierHouseFn = (kit: Kit, w: number, d: number, wall: MatKey, roo
 
 export function buildFrontier(kit: Kit, house: FrontierHouseFn) {
   kit.setFrame(0, 0, 0);
-  railCrossing(kit);
-  river(kit);
+  railCrossing(kit, RZ);
+  railCrossing(kit, -119.5);
   grandBridge(kit);
   canyon(kit);
   fort(kit, house);
@@ -87,46 +89,17 @@ function beam(kit: Kit, mat: MatKey, ax: number, ay: number, bx: number, by: num
 
 /* ───────── perlintasan rel ───────── */
 
-function railCrossing(kit: Kit) {
+function railCrossing(kit: Kit, roadZ: number) {
   const x = R.trackX;
-  for (let z = RZ - RH; z <= RZ + RH + 0.01; z += 0.5) kit.box('deck', x, 0.07, z, 3.0, 0.16, 0.42, 0, 0);
+  kit.walk('deck', x, roadZ, 3.4, RH * 2, 0.23, 'deck', false);
+  for (let z = roadZ - RH; z <= roadZ + RH + 0.01; z += 0.5) kit.box('deck', x, 0.07, z, 3.0, 0.16, 0.42, 0, 0);
   for (const [px, pz, face] of [
-    [x - 4.2, RZ - RH - 1.2, -1],
-    [x + 4.2, RZ + RH + 1.2, 1],
+    [x - 4.2, roadZ - RH - 1.2, -1],
+    [x + 4.2, roadZ + RH + 1.2, 1],
   ] as const) {
     kit.cyl('post', px, 0, pz, 0.08, 3.2, 6);
     for (const s of [-1, 1]) kit.boxC('trim', px + face * 0.08, 2.85, pz, 0.05, 0.22, 1.5, s * 0.62, 0, 0);
     kit.solid(px, pz, 0.25, 0.25);
-  }
-}
-
-/* ───────── sungai ───────── */
-
-function river(kit: Kit) {
-  const { riverX0: x0, riverX1: x1, riverZ0: z0, riverZ1: z1 } = R;
-  const cx = (x0 + x1) / 2;
-  const w = x1 - x0;
-  kit.box('water', cx, 0, (z0 + z1) / 2, w, 0.03, z1 - z0, 0, 0);
-  for (const bx of [x0 - 0.4, x1 + 0.4]) kit.box('soil', bx, 0, (z0 + z1) / 2, 0.8, 0.035, z1 - z0, 0, 0);
-  // dinding air padat, celah tepat di bawah dek (dek sendiri setinggi 3.2 m → tak bisa turun ke air)
-  const g0 = RZ - R.deckHalf;
-  const g1 = RZ + R.deckHalf;
-  kit.solid(cx, (z0 + g0) / 2, w, g0 - z0);
-  kit.solid(cx, (g1 + z1) / 2, w, z1 - g1);
-  kit.solid(cx, z0 - 0.5, w + 2, 1);
-  const rnd = mulberry32(6061);
-  for (let z = z0 + 3; z < z1 - 3; z += 4 + rnd() * 5) {
-    if (z > g0 - 5 && z < g1 + 3) continue;
-    for (const side of [x0 - 0.6, x1 + 0.6]) {
-      if (rnd() < 0.4) continue;
-      kit.rock('rock', side, 0.2, z, 0.6 + rnd() * 0.7, 0.4 + rnd() * 0.4, 0.8 + rnd() * 0.9, rnd() * 3);
-    }
-  }
-  // mata air: tumpukan batu besar tempat sungai keluar dari kaki bukit
-  for (let i = 0; i < 12; i++) {
-    const x = x0 - 2 + rnd() * (w + 4);
-    const s = 1.6 + rnd() * 2.2;
-    kit.rock(i % 3 ? 'rock' : 'rockDark', x, s * 0.45, z0 - 1 - rnd() * 3, s * 1.2, s, s, rnd() * 3);
   }
 }
 
@@ -465,7 +438,7 @@ function desert(kit: Kit) {
     const z = -125 + rnd() * 150;
     const h = 2.0 + rnd() * 2.4;
     const arms = Math.floor(rnd() * 3);
-    if (blocked.some((r) => inR(x, z, r)) || !flat(x, z)) continue;
+    if (nearRiver(EAST, x, z, 2) || blocked.some((r) => inR(x, z, r)) || !flat(x, z)) continue;
     cactus(kit, x, z, h, arms, rnd);
     add(x, z, 1.5, 1.5);
     placed++;
@@ -474,7 +447,7 @@ function desert(kit: Kit) {
     const x = R.riverX1 + 3 + rnd() * 135;
     const z = -130 + rnd() * 157;
     const r = 0.35 + rnd() * 0.35;
-    if (blocked.some((b) => inR(x, z, b)) || !flat(x, z)) continue;
+    if (nearRiver(EAST, x, z, 2) || blocked.some((b) => inR(x, z, b)) || !flat(x, z)) continue;
     kit.blob('hay', x, r * 0.5, z, r, 0.6, 0);
   }
 }

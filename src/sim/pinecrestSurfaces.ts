@@ -290,6 +290,7 @@ export function buildPinecrestSurfaces(group: THREE.Group, surf: SurfaceAt, m: P
   // muka air: datar melintang per baris (tinggi = dasar di sumbu + kedalaman air), lebih lebar dari dasar → menyentuh tebing
   const waterTex = m.waterTex.clone();
   waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(1, 1);
   waterTex.needsUpdate = true;
   const waterMat = new THREE.MeshStandardMaterial({
     map: waterTex, vertexColors: true, transparent: true, opacity: 0.82, depthWrite: false,
@@ -303,6 +304,7 @@ export function buildPinecrestSurfaces(group: THREE.Group, surf: SurfaceAt, m: P
     const uv: number[] = [];
     const col: number[] = [];
     let sAcc = 0;
+    let upstream = Infinity;
     for (let i = 0; i < path.length; i++) {
       const p = path[i];
       const a = path[Math.max(0, i - 1)];
@@ -311,7 +313,10 @@ export function buildPinecrestSurfaces(group: THREE.Group, surf: SurfaceAt, m: P
       const nx = -(b.z - a.z) / L;
       const nz = (b.x - a.x) / L;
       if (i > 0) sAcc += Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z);
-      const y = carved(p.x, p.z) + C.water;
+      // Tahan muka air di elevasi danau pada hilir. Lewati tonjolan kecil
+      // di mata air tanpa membalik arah aliran.
+      const y = Math.max(0.03 + (30 - p.z) * 0.0009, Math.min(upstream, carved(p.x, p.z) + C.water));
+      upstream = y;
       for (const o of wo) {
         pos.push(p.x + nx * o, y, p.z + nz * o);
         uv.push(sAcc / 4, o / 4);

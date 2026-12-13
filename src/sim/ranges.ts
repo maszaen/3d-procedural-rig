@@ -1,0 +1,81 @@
+/** Pegunungan berlapis. Sumbu u sepanjang punggung gunung, v melintang.
+ * Mesh dan elevasi tanah memakai fungsi yang sama. Celah utara dibiarkan
+ * terbuka untuk rel, sedangkan sisi barat/selatan membentuk batas danau.
+ */
+import * as THREE from 'three';
+import type { Kit } from './kit';
+import { EAST, WEST } from './watershed';
+
+interface Range {
+  x0: number; x1: number; z0: number; z1: number;
+  axis: 'north' | 'west' | 'south';
+  scale: number;
+  seed: number;
+  springX?: number;
+}
+const ranges: Range[] = [
+  { x0: 131, x1: 346, z0: -245, z1: -110, axis: 'north', scale: 44, seed: 2, springX: EAST.x },
+  { x0: -205, x1: 40, z0: -278, z1: -157, axis: 'north', scale: 48, seed: 4, springX: WEST.x },
+  { x0: -660, x1: 1140, z0: -588, z1: -279, axis: 'north', scale: 153, seed: 5 },
+  { x0: -600, x1: 1140, z0: -457, z1: -276, axis: 'north', scale: 82, seed: 1 },
+  { x0: -665, x1: -339, z0: -490, z1: 575, axis: 'west', scale: 146, seed: 9 },
+  { x0: -537, x1: -328, z0: -406, z1: 497, axis: 'west', scale: 71, seed: 12 },
+  { x0: -590, x1: 520, z0: 295, z1: 634, axis: 'south', scale: 137, seed: 15 },
+  { x0: -530, x1: 492, z0: 232, z1: 493, axis: 'south', scale: 67, seed: 7 },
+];
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
+function height(r: Range, x: number, z: number) {
+  const west = r.axis === 'west';
+  const u = west ? z : x;
+  const v = west ? (r.x1 - x) / (r.x1 - r.x0)
+    : r.axis === 'north' ? (r.z1 - z) / (r.z1 - r.z0) : (z - r.z0) / (r.z1 - r.z0);
+  const end = west ? Math.min(z - r.z0, r.z1 - z) : Math.min(x - r.x0, r.x1 - x);
+  const a = u + r.seed * 112;
+  const fold = v - 0.49 - 0.09 * Math.sin(a / 53) - 0.029 * Math.cos(a / 23);
+  const ridge = clamp(1 - 2.3 * Math.abs(fold));
+  const spine = a + 31 * Math.abs(fold) + 4 * Math.sin(a / 18 + v * 10);
+  const peaks = 0.94 - 0.32 * Math.abs(Math.sin(spine / 57)) + 0.11 * Math.sin(spine / 19)
+    - 0.085 * Math.abs(Math.sin(spine / 7)) + 0.032 * Math.sin(spine / 3.5);
+  const rim = clamp(Math.min(v * 12, (1 - v) * 12, end / 95));
+  // Lembah oasis tetap terbuka ke jalur selatan.
+  const valley = r.axis === 'north' ? clamp((Math.hypot(x - 604, z + 398) - 49) / 80) : 1;
+  // Kaki gunung berhenti sebelum bibir air, lintasan dan dataran tambang.
+  const spring = r.springX !== undefined ? clamp((Math.abs(x - r.springX) - 16) / 19) : 1;
+  return spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
+}
+
+export function buildRanges(kit: Kit) {
+  for (const r of ranges) kit.terrain.addField(r.x0, r.z0, r.x1, r.z1, (x, z) => height(r, x, z));
+}
+
+export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {
+  const mat = new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 1 });
+  const foothill = new THREE.Color(0x636749);
+  const shale = new THREE.Color(0x695957);
+  const granite = new THREE.Color(0x827b78);
+  const snow = new THREE.Color(0xe8edf1);
+  const color = new THREE.Color();
+  for (const r of ranges) {
+    const w = r.x1 - r.x0, d = r.z1 - r.z0;
+    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 6), Math.ceil(d / 6));
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((r.x0 + r.x1) / 2, 0, (r.z0 + r.z1) / 2);
+    const pos = geo.getAttribute('position');
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), y = height(r, x, z);
+      pos.setY(i, y - 0.04);
+      const line = y + Math.sin(x / 7 + z / 5) * 5 + Math.sin(z * 0.84) * 2;
+      color.copy(foothill).lerp(shale, clamp((line - 9) / 22))
+        .lerp(granite, clamp((line - 42) / 33)).lerp(snow, clamp((line - 82) / 11));
+      color.multiplyScalar(0.93 + 0.07 * Math.cos(y * 0.81 + x * 0.027));
+      color.toArray(col, i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'Frontier range ' + r.seed;
+    group.add(mesh);
+    walkables.push(mesh);
+  }
+}

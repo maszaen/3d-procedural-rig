@@ -10,10 +10,13 @@
  *
  * Semua bangunan/tiang/pagar = dinding padat (Terrain.solids). Boardwalk/teras/dermaga = lantai pijak.
  */
-import { buildMountain, inMountainFootprint } from './mountain';
+import { buildMountain } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
+import { buildRanges } from './ranges';
+import { buildWatersheds, WEST, EAST, nearRiver, sectionAt, LAKE_Z } from './watershed';
+import { railDistance, LINE_Z } from './railway';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
 import { buildPinecrest, PINECREST_CLEAR, PINECREST_ROADS } from './pinecrest';
 import { buildDesert, DESERT, PONDS } from './desert';
@@ -54,7 +57,6 @@ import {
   PARK,
   STATION_X,
   TRACK_X,
-  CREEK,
   RANCH,
   CAVE,
   MINE,
@@ -70,7 +72,7 @@ export const OAK_Z0 = -44;
 export const OAK_Z1 = -38;
 export const WF_Z0 = 19;
 export const PROM_Z0 = 26.5;
-export const WATER_Z = 30;
+export const WATER_Z = LAKE_Z;
 export const PIER_X0 = 10;
 export const PIER_X1 = 14;
 export const PIER_Z1 = 52;
@@ -82,6 +84,28 @@ export const ROADS: Array<[number, number, number, number]> = [
   [-CROSS_HALF, CHURCH_Z + 2, CROSS_HALF, PROM_Z0],
   [-56, OAK_Z0, 52, OAK_Z1],
   [-64, WF_Z0, 64, PROM_Z0],
+  // Lingkar distribusi: gudang → pasar → Oak → stasiun → jalan dermaga.
+  [57, -96, 63, 20],
+  [49, -44, 58, -38],
+  [62, -23, 72, -15],
+  [62, -10, 72, 10],
+  [72, -10, 80, -7],
+  [72, 7, 80, 10],
+  [-68, -23.1, 58, -20.2], // gang servis belakang ruko
+  [-61, -21, -56, 20],
+  [22, -95, 27, -44],
+  [24, -95, 58, -90],
+  [24, -77, 58, -71],
+  [24, -65, 58, -60],
+  [37, -90, 43, -65],
+  [57, -81, 73, -75],
+  [65, -79, 69, -23], // jalur gerobak belakang gudang
+  [61, -122, 103, -117], // akses ke lembah air terjun
+  [99, -132, 103, 20],
+  [100, -132, 134, -129],
+  [130, -130, 134, -123],
+  [-70, -149, -66, -125],
+  [-74.8, -61, -66, -59],
   ...EXTRA_ROADS,
   ...PINECREST_ROADS,
 ];
@@ -181,6 +205,17 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
       const cx = row.dir * (along + sh.w / 2);
       kit.setFrame(cx, zFront, yaw);
       buildShop(kit, sh, depth);
+      // Fasad kedua terlihat dari dermaga dan gang servis. Hindari ruang
+      // cutaway pada bangunan berinterior.
+      if (!sh.interior) kit.withLocal(0, -depth - 0.02, Math.PI, () => {
+        kit.door(0, 0.05, 0, 1.4, 2.35, true);
+        kit.boxC('roofTin', 0, 2.67, 0.55, 2.45, 0.1, 1.25, 0.21);
+        for (const side of [-1, 1]) {
+          kit.win(side * sh.w * 0.32, 1.25, 0, 0.95, 1.15);
+          if (sh.kind !== 'false1') kit.win(side * sh.w * 0.25, 4.15, 0, 1.1, 1.36);
+        }
+        if (!row.north && sh.w >= 8) kit.sign(sh.sign, 0, 3.36, 0.025, sh.w * 0.65, 0.66);
+      });
       along += sh.w + (sh.gapAfter ? 2.2 : 0.2);
       bounds.push(along);
     }
@@ -337,14 +372,24 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   /* ═════════ DISTRIK BARU ═════════ */
   yield 'Bukit, alun-alun & fasilitas kota';
   buildHills(kit);
+  buildRanges(kit);
   buildPlaza(kit);
   buildPark(kit);
   buildTownHall(kit);
   buildFirehouse(kit);
   buildSchool(kit);
   buildStation(kit);
+  buildTradeDistricts(kit);
+  reserved.push([21, -99, 78, -59], [48, -42, 75, 20], [-66, -22, -49, 19]);
   yield 'Sungai kecil, peternakan, gua & tambang';
   buildCreek(kit);
+  buildWatersheds(kit);
+  // Ujung jalan lembah: tempat menambatkan kuda dan dek menghadap terjunan.
+  kit.setFrame(0, 0, 0);
+  kit.walk('deck', 136.5, -129, 5, 6, 0.3, 'boardwalk');
+  hitchRail(kit, 132, -123, 3);
+  bench(kit, 136, -126.6);
+  lamp(kit, 134.35, -126.5, 0.3);
   buildRanch(kit, (k) => house(k, 8, 8, 'wallWhite', 'roofDark', true, 1));
   buildCave(kit);
   buildMine(kit);
@@ -367,6 +412,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     const z = -215 + rnd() * 241;
     const pine = rnd() < (z < -110 ? 0.8 : 0.45);
     const s = 0.8 + rnd() * 0.6;
+    if (railDistance(x, z) < 4 || nearRiver(WEST, x, z, 3) || nearRiver(EAST, x, z, 3)) continue;
     if (z > WATER_Z - 4) continue;
     if (ROADS.some((r) => inRect(x, z, r, 2.2))) continue;
     if (reserved.some((r) => inRect(x, z, r, 1.5))) continue;
@@ -377,35 +423,38 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 2.2))) tree(kit, x, z, s, pine, tr);
     placed++;
   }
+  // Pinus di celah rel. Sisakan garis pandang sepanjang tikungan.
+  const pass = mulberry32(991);
+  for (let i = 0; i < 175; i++) {
+    const x = 15 + pass() * 187, z = -218 - pass() * 72;
+    if (railDistance(x, z) < 6 || kit.terrain.collideCircle(x, z, 2).hit) continue;
+    const h = kit.groundAt(x, z);
+    if (h > 37 || Math.abs(kit.groundAt(x + 1, z) - h) > 0.7) continue;
+    tree(kit, x, z, 1.1 + pass() * 0.9, true, pass());
+  }
+  // Rumpun riparian pada sisi gurun. Sisakan bidang pandang dari jalur
+  // barat ke air terjun dan jangan mendekati tanjakan jembatan.
+  const grove = mulberry32(411);
+  for (let z = -128; z < 10; z += 2 + grove() * 5) {
+    const section = sectionAt(EAST, z);
+    for (const side of [-1, 1]) {
+      if (side === -1 && z < -94) continue;
+      const px = section.x + side * (section.w + 2 + grove() * 3.5);
+      if (px > 183 || kit.terrain.collideCircle(px, z, 1.7).hit) continue;
+      if (grove() < 0.45) tree(kit, px, z, 0.85 + grove() * 0.5, z < -81, grove());
+      else kit.blob('leaf', px, kit.groundAt(px, z) + 0.32, z, 1.12, 0.7, 0);
+    }
+  }
   // semak kecil di sela-sela
   for (let i = 0; i < 160; i++) {
     const x = -150 + rnd() * 270;
     const z = -190 + rnd() * 214;
+    if (railDistance(x, z) < 3 || nearRiver(WEST, x, z, 2) || nearRiver(EAST, x, z, 2)) continue;
     if (z > WATER_Z - 3 || ROADS.some((r) => inRect(x, z, r, 1.2)) || reserved.some((r) => inRect(x, z, r, 0.3))) continue;
     if (kit.terrain.collideCircle(x, z, 1.0).hit) continue;
     const gy = kit.groundAt(x, z);
     const br = 0.55 + rnd() * 0.35;
     if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 1.2))) kit.blob('leaf', x, gy + 0.35, z, br, 0.7, 0);
-  }
-
-  /* ═════════ PEGUNUNGAN JAUH (visual saja) ═════════ */
-  const rm = mulberry32(777);
-  for (let i = 0; i < 30; i++) {
-    const ang = (i / 30) * Math.PI * 2 + rm() * 0.2;
-    const dist = 330 + rm() * 80;
-    const r = 60 + rm() * 40;
-    const h = 60 + rm() * 60;
-    const ry = rm() * 3;
-    // gunung di sektor timur kini berada di dalam Gurun Luas → tidak digambar (urutan acak tetap sama)
-    if (Math.sin(ang) * dist > 180) continue;
-    // kerucut latar yang bertumpuk dengan Gunung Pinecrest (yang bisa didaki) tidak digambar
-    if (inMountainFootprint(Math.sin(ang) * dist - 160, Math.cos(ang) * dist, r) || inMountainFootprint(Math.sin(ang) * dist, Math.cos(ang) * dist, r)) continue;
-    // sektor barat dekat kini ditempati Pinecrest → gunung digeser jauh ke barat
-    if (Math.sin(ang) * dist < -200 && Math.abs(Math.cos(ang) * dist) < 260) {
-      kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist - 160, -1, Math.cos(ang) * dist, r, h, 7, ry);
-      continue;
-    }
-    kit.cone(i % 2 ? 'mountain' : 'mountainFar', Math.sin(ang) * dist, -1, Math.cos(ang) * dist, r, h, 7, ry);
   }
 
   /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
@@ -438,6 +487,114 @@ const INSIDE: Record<InteriorKind, Inside> = {
   },
   store: { id: 'store', furnish: furnishStore },
 };
+
+/** Kawasan niaga di simpang jalan hasil bumi, bukan perluasan ruko sepanjang Main Street. */
+function buildTradeDistricts(kit: Kit) {
+  // Di tiap blok, serambi & pintu menghadap jalur pembeli, belakang untuk bongkar muat.
+  const shop = (x: number, z: number, yaw: number, width: number, depth: number, sign: string, wall: MatKey, floors = 1) => {
+    kit.setFrame(x, z, yaw);
+    kit.walk('deck', 0, 1.2, width, 2.4, BW_H, 'boardwalk');
+    kit.walk('deck', 0, 2.62, 2.4, 0.44, 0.15, 'step');
+    falseFront(kit, width, depth, floors, wall, sign);
+  };
+  // Peralatan peternakan di pintu barat, kantor angkutan dan pos di sisi stasiun.
+  shop(-63.5, -9, 0, 7, 9, 'SADDLERY', 'wallTan');
+  shop(-52, 9, Math.PI, 7, 8, 'FEED & GRAIN', 'wallGreen');
+  shop(53, -9, 0, 7, 9, 'EXPRESS', 'wallRed', 2);
+  shop(53, 9, Math.PI, 7, 8, 'COACH OFFICE', 'wallBlue');
+  shop(70, 13, Math.PI, 9, 5, 'PARCELS', 'wallCream');
+
+  // Sisi pasar mengapit dua koridor bebas selebar enam meter.
+  shop(32, -85, 0, 8, 5, 'COFFEE', 'wallCream', 2);
+  shop(48, -85, 0, 8, 5, 'DRY GOODS', 'wallBlue');
+  shop(31.5, -68, Math.PI, 7, 3, 'LEATHER', 'wallTan');
+  shop(48.5, -68, Math.PI, 7, 3, 'BAKERY', 'wallRed');
+  kit.setFrame(0, 0, 0);
+  kit.box('plaza', 42, 0, -78, 29, 0.034, 18, 0, 0);
+  // Kampung pelabuhan, halaman peti dan jalur gerobak terpisah dari penumpang.
+  for (let i = 0; i < 4; i++) {
+    kit.setFrame(1031 + 10 * i, -241, Math.PI);
+    house(kit, 7.6, 8, i % 2 ? 'wallWhite' : 'wallMustard', 'roofDark', i % 2 === 0, i + 13);
+  }
+  kit.setFrame(0, 0, 0);
+  for (let x = 1030; x <= 1064; x += 11) tree(kit, x, -245, 1.25, false, x / 1128);
+  for (const x of [1065, 1075, 1112]) for (const z of [-239, -225, -211, -199]) lamp(kit, x, z, 0);
+  for (const x of [1081, 1102]) {
+    kit.box('brick', x, 0, -231, 14, 6, 24);
+    kit.solid(x, -231, 14, 24, 0, 7);
+    kit.gable('brick', 'roofTin', x, -231, 14, 24, 6, 2, 0.5);
+    kit.withLocal(x, -243, Math.PI, () => {
+      kit.door(0, 0, 0, 5, 4, true);
+      kit.sign(x === 1081 ? 'COTTON' : 'TIMBER', 0, 4.9, 0.04, 6.2, 0.95);
+    });
+    for (const side of [-1, 1]) kit.withLocal(x + side * 7, -231, side * Math.PI / 2, () => {
+      for (let i = -9; i <= 9; i += 4.5) kit.win(i, 2, 0, 2, 2.5);
+    });
+    for (let i = 0; i < 4; i++) crate(kit, x + 5, 0, -244.5 - i * 0.98, 0.91);
+  }
+  for (const [x, z] of [[28, -83], [53, -83], [28, -69], [53, -69], [55.8, -45], [64, -11], [64, 11], [-55, -6], [-55, 6]]) {
+    lamp(kit, x, z, 0);
+  }
+  for (const x of [35.9, 44.1]) {
+    kit.box('post', x, 0, -81, 0.22, 5.1, 0.22);
+    kit.solid(x, -81, 0.26, 0.26);
+    kit.boxC('post', x + (40 - x) * 0.15, 3.9, -81, 0.12, 1.8, 0.15, 0, 0, x < 40 ? -0.75 : 0.75);
+  }
+  kit.box('post', 40, 4.4, -81, 9, 0.25, 0.22);
+  kit.sign('UNION MARKET', 40, 4.46, -80.86, 6.4, 0.94, 'gold');
+  kit.withLocal(40, -81, Math.PI, () => kit.sign('UNION MARKET', 0, 4.46, 0.14, 6.4, 0.94, 'gold'));
+
+  const stall = (x: number, z: number, yaw: number, color: MatKey) => kit.withLocal(x, z, yaw, () => {
+    for (const side of [-1, 1]) {
+      kit.box('post', side * 1.7, 0, -0.74, 0.09, 2.55, 0.09);
+      kit.solid(side * 1.7, -0.74, 0.15, 0.15);
+    }
+    for (let i = -4; i <= 4; i++) {
+      kit.boxC(i % 2 ? 'wallCream' : color, i * 0.44, 2.37, 0, 0.442, 0.055, 2.35, 0.19, 0, 0, 0);
+      kit.box(i % 2 ? 'wallCream' : color, i * 0.44, 1.96, 1.14, 0.442, 0.2, 0.04, 0, 0);
+    }
+    kit.box('post', 0, 0, 0.32, 3.5, 0.83, 1);
+    kit.solid(0, 0.32, 3.5, 1);
+    for (let i = -1; i <= 1; i++) {
+      kit.box('deck', i * 1.08, 0.83, 0.32, 1, 0.13, 0.8);
+      for (let j = 0; j < 12; j++) {
+        kit.blob(i ? 'goodsYellow' : 'goodsRed', i * 1.08 + (j % 4 - 1.5) * 0.21,
+          1.01, 0.32 + (Math.floor(j / 4) - 1) * 0.21, 0.115, 0.88, 0);
+      }
+    }
+  });
+  for (const x of [31, 47, 52]) stall(x, -78.7, 0, x === 47 ? 'clothGreen' : 'wallRed');
+  hitchRail(kit, 54, -59.3, 4);
+  wagon(kit, 55, -88, 0);
+  wagon(kit, 64.6, -28, 0);
+  // Sumbu pohon peneduh di depan pelataran stasiun dan promenade.
+  for (const x of [-43, -27, -11, 21, 37]) tree(kit, x, 25.8, 0.88, false, x / 47);
+  for (const z of [-13, 13]) {
+    tree(kit, 64.6, z, 1.15, false, 0.33);
+    hitchRail(kit, 54, z > 0 ? 18.2 : -19, 3.5);
+  }
+  for (const x of [29, 36, 44, 51]) tree(kit, x, -96.5, 1.15, false, x / 52);
+
+  // Rumah pekerja rel menghadap jalan menuju gudang.
+  for (let i = 0; i < 4; i++) {
+    kit.setFrame(72, -31 - i * 11, -Math.PI / 2);
+    house(kit, 7, 6.5, i % 2 ? 'wallGreen' : 'wallCream', i % 2 ? 'roofDark' : 'roofTin', i % 2 === 1, i);
+  }
+  kit.setFrame(0, 0, 0);
+  for (const z of [-36.5, -47.5, -58.5, -69.5]) tree(kit, 70, z, 0.96, false, Math.abs(z) / 75);
+  // Papan arah di tepi simpang, di luar jalur kuda.
+  for (const [x, z, top, bottom] of [
+    [56, -6.4, 'UNION MARKET ↑', 'STATION →'],
+    [-54.5, 6.6, '← RANCH', 'PIER →'],
+    [55, -37, 'SILVER CUT ↑', '← SCHOOL'],
+  ] as const) {
+    kit.box('post', x, 0, z, 0.13, 3, 0.13);
+    kit.sign(top, x, 2.62, z + 0.08, 2.65, 0.44);
+    kit.sign(bottom, x, 2.04, z + 0.08, 2.45, 0.44);
+    kit.solid(x, z, 0.18, 0.18);
+  }
+}
+
 
 function buildShop(kit: Kit, sh: ShopSpec, depth: number) {
   const inside = sh.interior ? INSIDE[sh.interior] : undefined;
@@ -868,7 +1025,15 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (x >= PIER_X0 && x <= PIER_X1 && z > WATER_Z) return 'Dermaga';
   if (z >= PROM_Z0 && z <= WATER_Z && Math.abs(x) <= 46) return 'Promenade Danau';
   if (inR(STATION_X - 1, -27, TRACK_X + 8, 14)) return groundY > 0.3 ? 'Peron Stasiun' : 'Stasiun Kereta';
-  if (x > TRACK_X - 3 && x < TRACK_X + 8) return 'Rel Kereta';
+  if (inR(1036, LINE_Z - 9, 1128, LINE_Z + 17)) return 'Terminal Port Belle Rive';
+  if (inR(530, LINE_Z - 4, 565, LINE_Z + 13)) return 'Dry Mesa';
+  if (inR(73, -141, 85, -119)) return 'Silver Cut';
+  if (railDistance(x, z) < 3 || inR(TRACK_X, -114, TRACK_X + 8, 18)) return 'Rel Kereta';
+  if (inR(22, -98, 59, -60)) return 'Pasar Union';
+  if (inR(49, -38, 71, 18)) return 'Distrik Stasiun';
+  if (inR(-67, -21, -52, 19)) return 'Gerbang Peternakan';
+  if (Math.abs(x - WEST.x) < 26 && Math.abs(z - WEST.lip) < 25) return 'Air Terjun Cedar';
+  if (Math.abs(x - EAST.x) < 30 && Math.abs(z - EAST.lip) < 30) return 'Air Terjun Redrock';
   if (x >= BELLE.x0 - 6 && x <= BELLE.riverX + 1 && z >= BELLE.z0 - 4 && z <= BELLE.z1 + 4) {
     if (x > BELLE.x1) return 'Dermaga Port Belle Rive';
     if (x >= 965 && x <= 1010 && z >= -145 && z <= -100) return 'Katedral Port Belle Rive';
@@ -889,13 +1054,13 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   {
     const K = REDROCK;
     if (groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Jembatan Besar Redrock';
-    if (inR(K.riverX0 - 3, K.riverZ0, K.riverX1 + 3, K.riverZ1)) return 'Tepi Sungai Redrock';
+    if (nearRiver(EAST, x, z, 3)) return 'Tepi Sungai Redrock';
     if (inR(K.fortX0, K.fortZ0, K.fortX1, K.fortZ1)) return groundY > 0.3 ? 'Pos Benteng Redrock' : 'Benteng Redrock';
     if (x > K.riverX1 + 3) return Math.abs(x - K.canyonX) < 14 && z > K.fortZ1 && z < 16 ? 'Ngarai Redrock' : 'Gurun Redrock';
     if (x > K.roadX0 && Math.abs(z - K.roadZ) <= K.roadHalf + 0.5) return 'Jalan Redrock';
   }
   if (inR(RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1)) return 'Peternakan';
-  if (inR(CREEK.x0 - 3, -250, CREEK.x1 + 3, 30)) return groundY > 0.2 ? 'Jembatan Sungai' : 'Tepi Sungai';
+  if (nearRiver(WEST, x, z, 3)) return groundY > 0.2 ? 'Jembatan Sungai' : 'Tepi Sungai';
   if (inR(PARK.x0, PARK.z0, PARK.x1, PARK.z1)) return groundY > 0.3 ? 'Gazebo Taman' : 'Taman Kota';
   if (inR(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)) return 'Pelataran Balai Kota';
   if (inR(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 9, PLAZA.z1)) return 'Balai Kota';

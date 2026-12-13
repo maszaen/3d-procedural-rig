@@ -1151,14 +1151,14 @@ export function App() {
                           >
                             <span>{session.lockCameraToView ? '✓ ' : ''}Lock Camera to View</span>
                           </button>
-                          {(session.file.map.teleports ?? []).length > 0 && (
+                          {session.mapTeleports.length > 0 && (
                             <>
                               <div className="my-1 h-[1px] bg-[#383838]" />
                               <div className="px-3 py-0.5 text-[10px] text-[#969696]">
                                 Move Spectator to Map Area
                               </div>
                               <div className="max-h-[210px] overflow-y-auto">
-                                {(session.file.map.teleports ?? []).map((tp) => (
+                                {session.mapTeleports.map((tp) => (
                                   <button
                                     key={tp.id}
                                     type="button"

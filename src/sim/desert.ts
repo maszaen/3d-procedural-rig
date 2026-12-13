@@ -9,6 +9,7 @@
  *
  * Dipanggil SETELAH buildFrontier (yang dipanggil setelah pohon kota) → tata letak kota lama tak berubah.
  */
+import { LINE_Z } from './railway';
 import { BELLE } from './belleRive';
 import { bayouMask } from './bayou';
 import { Kit, MatKey } from './kit';
@@ -67,6 +68,13 @@ const ss = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+// Jalan pengumpan halte: mengikuti sisi timur oasis pertama lalu berbelok
+// ke selatan, menyatu dengan jalan besar Redrock–Belle Rive.
+export const MESA_START = LINE_Z + 12;
+export function mesaRoadX(z: number) {
+  return 551 - 90 * ss(MESA_START, -135, z) + 8 * Math.sin((z + 135) / 31) * ss(-135, -80, z);
+}
+
 /** Tinggi gelombang gurun (m) — dipakai fisika (FieldPrim) & mesh visual. */
 export function duneHeight(x: number, z: number): number {
   if (x < DESERT.flatX || x > DESERT.x1 || z < DESERT.z0 || z > DESERT.z1) return 0;
@@ -78,6 +86,13 @@ export function duneHeight(x: number, z: number): number {
   a *= 1 - ss(BELLE.riverX - 40, BELLE.riverX - 8, x);
   // koridor jalan gurun
   if (x < BELLE.x0 + 10) a *= ss(7, 32, Math.abs(z - DESERT.roadZ));
+  // Emplasemen, tanggul rel dan akses jalan pelabuhan.
+  if (x < 1136) a *= ss(10, 28, Math.abs(z - LINE_Z));
+  if (x > 1000 && z > LINE_Z) a *= 1 - ss(1000, 1028, x);
+  a *= ss(0, 16, Math.hypot(Math.max(0, Math.abs(x - 550) - 21), Math.max(0, Math.abs(z - LINE_Z) - 17)));
+  if (x > 420 && x < 590 && z >= MESA_START - 5 && z < DESERT.roadZ) {
+    a *= ss(9, 24, Math.abs(x - mesaRoadX(z)));
+  }
   // tepi danau (barat x≈450)
   if (z > -10) a *= 1 - ss(-10, 24, z) * (1 - ss(440, 485, x));
   // oasis: cekungan rata + bibir landai alami
@@ -168,6 +183,10 @@ function desertRoad(kit: Kit) {
     }
     prev = x;
   }
+  const turn = mesaRoadX(z) + 4;
+  kit.cyl('post', turn, 0, z - 3.8, 0.11, 2.8);
+  kit.solid(turn, z - 3.8, 0.25, 0.25);
+  kit.sign('DRY MESA ↑', turn, 2.35, z - 3.68, 2.7, 0.6);
   // papan penunjuk di simpang ngarai
   const sx = DESERT.roadX0 + 8;
   const sz = z + 4.2;
@@ -202,6 +221,10 @@ function cactusAt(kit: Kit, x: number, z: number, h: number, arms: number, rnd: 
 function scatter(kit: Kit) {
   const rnd = mulberry32(73019);
   const blocked = (x: number, z: number, m: number) => {
+    if (z < LINE_Z - 9 && z > -588) return true;
+    if (Math.abs(z - LINE_Z) < 12 + m || (x > 1020 && z > LINE_Z && z < BELLE.z0)) return true;
+    if (x > 528 && x < 566 && Math.abs(z - LINE_Z) < 18) return true;
+    if (z > MESA_START - 5 && z < DESERT.roadZ && Math.abs(x - mesaRoadX(z)) < 7 + m) return true;
     if (x < 312 || x > BELLE.riverX - 30) return true;
     if (x < BELLE.x0 + 10 && Math.abs(z - DESERT.roadZ) < 7 + m) return true;
     if (x > BELLE.x0 - 20 - m && z > BELLE.z0 - 20 - m && z < BELLE.z1 + 20 + m) return true;

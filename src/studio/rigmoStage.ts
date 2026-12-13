@@ -730,6 +730,7 @@ export class RigmoStage {
     }
 
     engine.timeline = {
+      filmTimeSec: () => this.session.globalFilmTimeSec,
       beforeFrame: (now) => this.beforeFrame(now),
       drivesActor: () => this.session.studioMode !== 'playtest',
       afterPose: () => this.afterPose(),
