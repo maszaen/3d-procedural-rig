@@ -549,6 +549,12 @@ function hashStageSeed(str: string): number {
   return h || 1;
 }
 
+// Tema dan visibilitas figuran dapat berubah tanpa membangun ulang medan.
+function mapGeomHash(m: RigmoSession['file']['map']) {
+  const { theme: _theme, townExtras: _extras, ...geometry } = m;
+  return JSON.stringify(geometry);
+}
+
 export class RigmoStage {
   readonly camManager: SceneCameraManager3D;
   readonly jointLabStore: JointLabStore;
@@ -652,10 +658,6 @@ export class RigmoStage {
       if (e.buttons) markInput();
     }, true);
 
-    const mapGeomHash = (m: typeof session.file.map) => {
-      const { theme: _theme, ...rest } = m;
-      return JSON.stringify(rest);
-    };
 
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);
@@ -2331,8 +2333,8 @@ export class RigmoStage {
       if (!ro || ro.w !== inner.w || ro.h !== inner.h) this.engine.setRenderOverride(inner);
     }
     let mapReloaded = false;
-    const { theme: _mapTheme, ...mapGeomOnly } = this.session.file.map;
-    const curMapHash = JSON.stringify(mapGeomOnly);
+    const curMapHash = mapGeomHash(this.session.file.map);
+    if (this.engine.world.townCast) this.engine.world.townCast.visible = this.session.file.map.townExtras !== false;
     if (curMapHash !== this.prevMapHash) {
       this.clearStageActors();
       this.sharedStageNav = null;

@@ -645,9 +645,10 @@ export class RigmoSession {
     this.commit(true, true);
   }
 
-  setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; title?: string }) {
+  setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; townExtras?: boolean; title?: string }) {
     this.pushUndoSnapshot();
     if (patch.hazards !== undefined) this.file.map.hazards = patch.hazards;
+    if (patch.townExtras !== undefined) this.file.map.townExtras = patch.townExtras;
     if (patch.arenaNpcs !== undefined) this.file.map.arenaNpcs = patch.arenaNpcs;
     if (patch.title !== undefined) this.file.title = patch.title;
     this.commit(true, true);
@@ -850,7 +851,9 @@ export class RigmoSession {
     const saved = map.teleports ?? [];
     if (map.base !== 'town') return saved;
     const ids = new Set(saved.map((spot) => spot.id));
-    return [...saved, ...MAP_INFO.town.teleports.filter((spot) => !ids.has(spot.id))];
+    const spots = saved.map(spot => spot.id === 'pier' && spot.label === 'Dermaga'
+      ? { ...spot, label: 'Gardu Pandang Willow' } : spot);
+    return [...spots, ...MAP_INFO.town.teleports.filter((spot) => !ids.has(spot.id))];
   }
 
   setStudioMode(mode: StudioModeId) {

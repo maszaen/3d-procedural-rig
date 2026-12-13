@@ -1,12 +1,22 @@
-/** Dust Creek → celah tambang → Dry Mesa → gudang pelabuhan Belle Rive.
- * +z ke danau. Jarak sepanjang rel dalam meter, diukur dari sepur buntu selatan.
+/** Granite City → Dust Creek → celah tambang → Dry Mesa → pelabuhan Belle Rive.
+ * +z ke jurang. Jarak sepanjang rel dalam meter, diukur dari sambungan jalur selatan.
  */
 import { Kit } from './kit';
 import { crate, barrel, lamp, wagon } from './props';
 
 export const TRACK_X = 85.2;
 export const SIDING_X = TRACK_X + 5.2;
-const END_Z = 28;
+export const END_Z = 28;
+export const VIADUCT = { start: 50, end: 446, spans: 9 };
+export const BORE = { start: 468, end: 692 };
+export const TURN_Z = 728;
+export const TURN_R = 154;
+export const GRANITE_Z = TURN_Z + TURN_R;
+const centerX = TRACK_X - TURN_R;
+const yardEnd = -346;
+const straight = TURN_Z - END_Z;
+const exitArc = straight + TURN_R * Math.PI / 2;
+export const SOUTH_LENGTH = exitArc + centerX - yardEnd;
 const BEND_Z = -145;
 const RADIUS = 120;
 const BEND_X = TRACK_X + RADIUS;
@@ -32,9 +42,21 @@ export function mainLine(s: number): Point {
 
 /** Jarak ke garis tengah, untuk menyisihkan ruang sepanjang tikungan. */
 export function railDistance(x: number, z: number) {
-  if (x >= BEND_X) return Math.hypot(Math.max(0, x - PORT_X), z - LINE_Z);
-  if (z >= BEND_Z) return Math.hypot(x - TRACK_X, Math.max(0, z - END_Z));
-  return Math.abs(Math.hypot(x - BEND_X, z - BEND_Z) - RADIUS);
+  const north = x >= BEND_X ? Math.hypot(Math.max(0, x - PORT_X), z - LINE_Z)
+    : z < BEND_Z ? Math.abs(Math.hypot(x - BEND_X, z - BEND_Z) - RADIUS) : Infinity;
+  const south = x <= centerX ? Math.hypot(Math.max(0, yardEnd - x), z - GRANITE_Z)
+    : z > TURN_Z ? Math.abs(Math.hypot(x - centerX, z - TURN_Z) - TURN_R) : Infinity;
+  const middle = Math.hypot(x - TRACK_X, Math.max(0, BEND_Z - z, z - TURN_Z));
+  return Math.min(north, middle, south);
+}
+
+/** Dari Dust Creek ke selatan (+z), kanan pengemudi = barat (−x).
+ * Titik singgung menerus posisi dan arah, jarak s dalam meter. */
+export function southLine(s: number): Point {
+  if (s <= straight) return { x: TRACK_X, z: END_Z + s };
+  if (s >= exitArc) return { x: centerX - (s - exitArc), z: GRANITE_Z };
+  const a = (s - straight) / TURN_R;
+  return { x: centerX + TURN_R * Math.cos(a), z: TURN_Z + TURN_R * Math.sin(a) };
 }
 
 export function sidingX(z: number) {
@@ -44,11 +66,14 @@ export function sidingX(z: number) {
 
 // Seksi pendek pada kurva, batangan panjang di lintasan lurus. Semua balok
 // mengikuti sumbu +z lokal. Bantalan wesel berbagi alas dengan jalur utama.
-function section(kit: Kit, a: Point, b: Point, branch = false) {
+function section(kit: Kit, a: Point, b: Point, branch = false, suspended = false) {
   const len = Math.hypot(b.x - a.x, b.z - a.z);
   kit.withLocal((a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z), () => {
-    kit.walk('gravel', 0, 0, 3.6, len + 0.08, branch ? 0.058 : 0.06, 'deck', false);
-    kit.box('gravel', 0, 0, 0, 3.6, branch ? 0.058 : 0.06, len + 0.08, 0, 0);
+    if (suspended) kit.slab('deckDark', 0, 0, 4.2, len, 0.06, 0.38, 'deck');
+    else {
+      kit.walk('gravel', 0, 0, 3.6, len + 0.08, branch ? 0.058 : 0.06, 'deck', false);
+      kit.box('gravel', 0, 0, 0, 3.6, branch ? 0.058 : 0.06, len + 0.08, 0, 0);
+    }
     const n = Math.round(len / 0.66);
     for (let i = 0; i < n; i++) {
       const z = len * ((i + 0.5) / n - 0.5);
@@ -110,7 +135,22 @@ export function buildRailway(kit: Kit) {
     section(kit, { x: sidingX(z), z }, { x: sidingX(z + 2), z: z + 2 }, true);
   }
   section(kit, { x: SIDING_X, z: -54 }, { x: SIDING_X, z: 18 }, true);
-  buffer(kit, TRACK_X, END_Z - 1, 0);
+  const atZ = (z: number) => ({ x: TRACK_X, z });
+  section(kit, atZ(END_Z), atZ(VIADUCT.start));
+  section(kit, atZ(VIADUCT.start), atZ(VIADUCT.end), false, true);
+  section(kit, atZ(VIADUCT.end), atZ(TURN_Z));
+  for (let i = 0; i < 100; i++) {
+    const at = (n: number) => southLine(straight + (exitArc - straight) * n / 100);
+    section(kit, at(i), at(i + 1));
+  }
+  section(kit, southLine(exitArc), southLine(SOUTH_LENGTH));
+  buffer(kit, yardEnd + 1, GRANITE_Z, -Math.PI / 2);
+  // Sepur langsir untuk memindahkan lokomotif di terminal tanpa memutar kereta.
+  const yard = (x: number) => {
+    const t = Math.min(1, (x + 332) / 55, (-90 - x) / 55);
+    return { x, z: GRANITE_Z - 5.5 * t * t * (3 - 2 * t) };
+  };
+  for (let x = -332; x < -90; x += 2) section(kit, yard(x), yard(x + 2), true);
   buffer(kit, SIDING_X, 17, 0);
   buffer(kit, PORT_X - 1, LINE_Z, Math.PI / 2);
 

@@ -723,6 +723,13 @@ export function PlaytestInspector({
                   </div>
                 </BlenderPropRow>
 
+                {session.file.map.base === 'town' && (
+                  <BlenderCheck
+                    label="Wild West · Background Extras"
+                    checked={session.file.map.townExtras !== false}
+                    onChange={(v) => session.setMapFlags({ townExtras: v })}
+                  />
+                )}
                 {session.file.map.base === 'arena' && (
                   <BlenderCheck
                     label="Roaming Arena NPCs"

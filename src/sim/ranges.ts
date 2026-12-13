@@ -1,8 +1,9 @@
 /** Pegunungan berlapis. Sumbu u sepanjang punggung gunung, v melintang.
  * Mesh dan elevasi tanah memakai fungsi yang sama. Celah utara dibiarkan
- * terbuka untuk rel, sedangkan sisi barat/selatan membentuk batas danau.
+ * terbuka untuk rel, sedangkan sisi barat/selatan membentuk batas lembah.
  */
 import * as THREE from 'three';
+import { TRACK_X, BORE } from './railway';
 import type { Kit } from './kit';
 import { EAST, WEST } from './watershed';
 
@@ -12,6 +13,7 @@ interface Range {
   scale: number;
   seed: number;
   springX?: number;
+  tunnel?: boolean;
 }
 const ranges: Range[] = [
   { x0: 131, x1: 346, z0: -245, z1: -110, axis: 'north', scale: 44, seed: 2, springX: EAST.x },
@@ -20,8 +22,10 @@ const ranges: Range[] = [
   { x0: -600, x1: 1140, z0: -457, z1: -276, axis: 'north', scale: 82, seed: 1 },
   { x0: -665, x1: -339, z0: -490, z1: 575, axis: 'west', scale: 146, seed: 9 },
   { x0: -537, x1: -328, z0: -406, z1: 497, axis: 'west', scale: 71, seed: 12 },
-  { x0: -590, x1: 520, z0: 295, z1: 634, axis: 'south', scale: 137, seed: 15 },
-  { x0: -530, x1: 492, z0: 232, z1: 493, axis: 'south', scale: 67, seed: 7 },
+  { x0: TRACK_X - 828, x1: TRACK_X + 552, z0: BORE.start, z1: BORE.end, axis: 'south', scale: 206, seed: 15, tunnel: true },
+  { x0: -780, x1: -392, z0: 363, z1: 1430, axis: 'west', scale: 148, seed: 7 },
+  { x0: -714, x1: 669, z0: 1112, z1: 1479, axis: 'south', scale: 172, seed: 6 },
+  { x0: 182, x1: 516, z0: 534, z1: 1390, axis: 'west', scale: 131, seed: 3 },
 ];
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 function height(r: Range, x: number, z: number) {
@@ -41,11 +45,13 @@ function height(r: Range, x: number, z: number) {
   const valley = r.axis === 'north' ? clamp((Math.hypot(x - 604, z + 398) - 49) / 80) : 1;
   // Kaki gunung berhenti sebelum bibir air, lintasan dan dataran tambang.
   const spring = r.springX !== undefined ? clamp((Math.abs(x - r.springX) - 16) / 19) : 1;
-  return spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
+  const y = spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
+  // Pada kedua portal, muka batu berbentuk trapesium setinggi 12 m.
+  return r.tunnel ? Math.max(y, 12 * clamp((24 - Math.abs(x - TRACK_X)) / 12)) : y;
 }
 
 export function buildRanges(kit: Kit) {
-  for (const r of ranges) kit.terrain.addField(r.x0, r.z0, r.x1, r.z1, (x, z) => height(r, x, z));
+  for (const r of ranges) kit.terrain.addField(r.x0, r.z0, r.x1, r.z1, (x, z) => r.tunnel && Math.abs(x - TRACK_X) < 5 ? 0 : height(r, x, z));
 }
 
 export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {

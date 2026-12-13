@@ -43,7 +43,7 @@ export class NavGrid {
   private heapN = 0;
 
   /** refY = level grid (0 = tanah; lantai 2 = tinggi lantainya) */
-  constructor(terrain: Terrain, b: NavBounds, bodyR: number, refY = 0) {
+  constructor(terrain: Terrain, b: NavBounds, bodyR: number, refY = 0, private readonly nodeBudget = 150000) {
     this.x0 = b.x0;
     this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / CELL);
@@ -76,6 +76,16 @@ export class NavGrid {
         if (h > this.h[i]) this.h[i] = h;
       });
     }
+
+    // Hanya rasterisasi cekungan di petaknya. Nol di luar primitif bukan lantai
+    // yang menutupi lembah. Ketinggian ini juga memilih dinding desa yang aktif.
+    const basin = terrain.basin;
+    if (basin) this.forCells(basin.x0, basin.z0, basin.x1, basin.z1, (i) => {
+      if (this.h[i] !== 0) return;
+      const x = this.x0 + ((i % this.nx) + 0.5) * CELL;
+      const z = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL;
+      this.h[i] = basin.height(x, z);
+    });
 
     // 2) dinding padat diperbesar radius badan
     const inflate = bodyR + 0.02;
@@ -213,7 +223,7 @@ export class NavGrid {
    * Jalur dari (sx,sz) ke (tx,tz). Hasil: titik-titik belok (tanpa titik awal), titik terakhir = tujuan
    * (atau titik bebas terdekat). null bila tidak terjangkau / di luar grid. maxNodes membatasi biaya.
    */
-  findPath(sx: number, sz: number, tx: number, tz: number, maxNodes = 150000): Array<{ x: number; z: number }> | null {
+  findPath(sx: number, sz: number, tx: number, tz: number, maxNodes = this.nodeBudget): Array<{ x: number; z: number }> | null {
     const s = this.nearestFree(this.cellOf(sx, sz));
     const t = this.nearestFree(this.cellOf(tx, tz));
     if (s < 0 || t < 0) return null;
@@ -296,7 +306,10 @@ export class NavGrid {
  */
 export class NavSystem {
   readonly ground: NavGrid;
-  readonly levels: Array<{ room: Room; grid: NavGrid; link: { x: number; z: number }; b: NavBounds }> = [];
+  readonly levels: Array<{
+    grid: NavGrid; link: { x: number; z: number }; b: NavBounds;
+    room?: Room; accepts?: (x: number, z: number, y: number) => boolean;
+  }> = [];
   private terrain: Terrain;
 
   constructor(terrain: Terrain, bounds: NavBounds, bodyR: number) {
@@ -312,6 +325,10 @@ export class NavSystem {
       const b = { x0: room.cx - ex, z0: room.cz - ez, x1: room.cx + ex, z1: room.cz + ez };
       this.levels.push({ room, grid: new NavGrid(terrain, b, bodyR, room.floor), link: { x: l.x, z: l.z }, b });
     }
+    for (const b of terrain.districts) {
+      if (b.link.x < bounds.x0 || b.link.x >= bounds.x1 || b.link.z < bounds.z0 || b.link.z >= bounds.z1) continue;
+      this.levels.push({ b, grid: new NavGrid(terrain, b, bodyR, b.floor, 300000), link: b.link, accepts: b.accepts });
+    }
   }
 
   /** Garis lurus (x,z)→(bx,bz) di level y bebas dinding & tanpa beda tinggi curam (untuk memotong titik belok). */
@@ -320,13 +337,13 @@ export class NavSystem {
     return (l < 0 ? this.ground : this.levels[l].grid).lineClear(x, z, bx, bz);
   }
 
-  /** Indeks lantai atas yang memuat titik (termasuk balkon di sekitarnya), atau −1 = tanah. */
+  /** Indeks lantai atas atau kawasan dengan akses khusus, −1 = grid utama. */
   levelOf(x: number, z: number, y: number) {
     for (let i = 0; i < this.levels.length; i++) {
       const L = this.levels[i];
-      if (Math.abs(y - L.room.floor) > 0.9) continue;
       if (x < L.b.x0 || x > L.b.x1 || z < L.b.z0 || z > L.b.z1) continue;
-      if (this.terrain.heightAt(x, z, L.room.floor) > L.room.floor - 0.7) return i;
+      if (L.accepts?.(x, z, y)) return i;
+      if (L.room && Math.abs(y - L.room.floor) <= 0.9 && this.terrain.heightAt(x, z, L.room.floor) > L.room.floor - 0.7) return i;
     }
     return -1;
   }
@@ -338,8 +355,11 @@ export class NavSystem {
   findPath(sx: number, sz: number, sy: number, tx: number, tz: number, ty?: number) {
     const ls = this.levelOf(sx, sz, sy);
     let lt: number;
-    if (ty === undefined) lt = ls >= 0 && this.levelOf(tx, tz, sy) === ls ? ls : -1;
-    else lt = this.levelOf(tx, tz, ty);
+    if (ty === undefined) {
+      const same = ls >= 0 && this.levelOf(tx, tz, sy) === ls;
+      const target = same ? ls : this.levelOf(tx, tz, this.terrain.heightAt(tx, tz, 0));
+      lt = same || this.levels[target]?.accepts ? target : -1;
+    } else lt = this.levelOf(tx, tz, ty);
     const gridOf = (i: number) => (i < 0 ? this.ground : this.levels[i].grid);
     if (ls === lt) return gridOf(ls).findPath(sx, sz, tx, tz);
     const out: Array<{ x: number; z: number }> = [];

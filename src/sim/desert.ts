@@ -1,7 +1,7 @@
 /**
  * desert.ts — Gurun Luas di timur & utara Redrock (peta Wild West, base `town`):
  *   · Tanah bergelombang halus (medan analitik `duneHeight`, maks ±1.8 m, kemiringan ≤ ~3°) —
- *     rata di Redrock, di jalan gurun, di sekitar oasis, di tepi danau, dan di kota Port Belle Rive.
+ *     rata di Redrock, di jalan gurun, di sekitar oasis, di tepi jurang, dan di kota Port Belle Rive.
  *   · 4 oasis berbentuk alami (tepi bergelombang, bukan kotak) dengan alang-alang & pepohonan.
  *   · Hanya batu kecil, kaktus, dan semak kering (tanpa batu besar).
  *   · Jalan gurun lurus Redrock → Port Belle Rive (z = 22.5) dengan tiang telegraf & papan penunjuk.
@@ -93,7 +93,7 @@ export function duneHeight(x: number, z: number): number {
   if (x > 420 && x < 590 && z >= MESA_START - 5 && z < DESERT.roadZ) {
     a *= ss(9, 24, Math.abs(x - mesaRoadX(z)));
   }
-  // tepi danau (barat x≈450)
+  // tepi jurang (barat x≈450)
   if (z > -10) a *= 1 - ss(-10, 24, z) * (1 - ss(440, 485, x));
   // oasis: cekungan rata + bibir landai alami
   for (const p of PONDS) {
@@ -111,11 +111,9 @@ export function duneHeight(x: number, z: number): number {
   return a * D * 2.4;
 }
 
-/** Tinggi visual mesh pasir: gelombang + pantai menurun ke bawah air di tepi danau timur (garis pantai alami). */
+/** Permukaan pasir sedikit di atas rumput pada sambungan datar. */
 export function duneVisualY(x: number, z: number): number {
-  const xs = 432 + 12 * Math.sin(z * 0.029) + 6 * Math.sin(z * 0.077 + 1.3);
-  const drop = 0.5 * (1 - ss(xs - 10, xs + 2, x)) * ss(29.2, 31.5, z);
-  return duneHeight(x, z) + 0.004 - drop;
+  return duneHeight(x, z) + 0.004;
 }
 
 export function buildDesert(kit: Kit) {
@@ -282,7 +280,7 @@ function farRanges(kit: Kit) {
     const r = 70 + rnd() * 50;
     kit.cone(rnd() < 0.5 ? 'mountain' : 'mountainFar', x, -1, -900 - rnd() * 70, r, 60 + rnd() * 80, 7, rnd() * 3);
   }
-  // selatan gurun (menutup ujung danau)
+  // selatan gurun (menutup ujung jurang)
   for (let x = 480; x < 1140; x += 55 + rnd() * 30) {
     const r = 60 + rnd() * 40;
     kit.cone(rnd() < 0.5 ? 'mountain' : 'mountainFar', x, -1, 610 + rnd() * 60, r, 50 + rnd() * 60, 7, rnd() * 3);

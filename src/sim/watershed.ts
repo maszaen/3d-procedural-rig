@@ -1,4 +1,4 @@
-/** Hulu → ambang batu → kolam terjun → dataran banjir → danau.
+/** Hulu → ambang batu → kolam terjun → dataran banjir → bibir jurang.
  * Satu penampang tiap z dipakai oleh renderer, batas air dan penempatan objek.
  */
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { tree } from './props';
 
+/** Sambungan ke lereng selatan. Nama lama masih dipakai oleh berkas adegan. */
 export const LAKE_Z = 30;
 export const CREEK = { x0: -80.5, x1: -75.5, bridgeZ: 0, footZ: -60, northBridgeZ: -45 };
 export const WEST = { x: -78, lip: -168, rise: 19, half: 2.5, seed: 5150 };
@@ -107,7 +108,7 @@ export function buildWatersheds(kit: Kit) {
 }
 
 // Mesh menghadap ke atas, baris dari hulu sampai hilir.
-function grid(nx: number, nz: number, sample: (i: number, j: number) => number[]) {
+export function riverGrid(nx: number, nz: number, sample: (i: number, j: number) => number[]) {
   const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const [x, y, z, u, v, red, green, blue] = sample(i, j);
@@ -135,8 +136,9 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
   const land = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
   const sprayUpdates: Array<(time: number) => void> = [];
   for (const r of [WEST, EAST]) {
-    sprayUpdates.push(addSpray(group, r));
-    const plateau = grid(96, 102, (i, j) => {
+    const impact = sectionAt(r, r.lip + fallRun);
+    sprayUpdates.push(addSpray(group, impact.x, impact.y, r.lip + fallRun, impact.w, r.seed + 1));
+    const plateau = riverGrid(96, 102, (i, j) => {
       const x = r.x + (i - 48) * 2 / 3, z = r.lip - 54 + j * 2 / 3;
       const y = headland(r, x, z);
       const f = 0.78 + 0.12 * Math.sin(4 * y) + 0.08 * Math.sin(x * 2 + z);
@@ -149,7 +151,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
     walkables.push(hill);
     const start = r.lip - sourceRun;
     const rows = (LAKE_Z - start) * 4;
-    const river = grid(24, rows, (i, j) => {
+    const river = riverGrid(24, rows, (i, j) => {
       const z = start + j / 4;
       const { x, y, w, fall, pool } = sectionAt(r, z);
       const u = i / 12 - 1;
@@ -163,7 +165,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
     });
     group.add(new THREE.Mesh(river, water));
     for (const side of [-1, 1]) {
-      const bank = grid(5, rows, (i, j) => {
+      const bank = riverGrid(5, rows, (i, j) => {
         const z = start + j / 4;
         const { x, y, w } = sectionAt(r, z);
         const t = (side === 1 ? i : 5 - i) / 5;
@@ -188,10 +190,8 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
 
 /** Buih di kaki terjunan, satu draw call per sungai. Posisi fungsi waktu
  * absolut, agar scrub dan render ulang menghasilkan percikan yang sama. */
-function addSpray(group: THREE.Group, r: River) {
-  const z = r.lip + fallRun;
-  const { x, y, w } = sectionAt(r, z);
-  const rnd = mulberry32(r.seed + 1);
+export function addSpray(group: THREE.Group, x: number, y: number, z: number, w: number, seed: number, scale = 1) {
+  const rnd = mulberry32(seed);
   const drops = Array.from({ length: 240 }, (_, i) => ({
     u: rnd() * 2 - 1, phase: rnd(), drift: rnd() - 0.5,
     speed: 2 + rnd() * 3, lift: 2 + rnd() * 4, size: i < 70 ? 0.24 + rnd() * 0.32 : 0.035 + rnd() * 0.08,
@@ -199,6 +199,7 @@ function addSpray(group: THREE.Group, r: River) {
   const spray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
     new THREE.MeshBasicMaterial({ color: 0xe4f7f8, transparent: true, opacity: 0.53, depthWrite: false }), drops.length);
   spray.position.set(x, y, z);
+  spray.scale.setScalar(scale);
   spray.boundingSphere = new THREE.Sphere(new THREE.Vector3(), w + 9);
   spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(spray);
@@ -210,7 +211,7 @@ function addSpray(group: THREE.Group, r: River) {
       const size = p.size * (1 - t / life);
       const h = p.lift * t - 4.905 * t * t;
       m.makeScale(size * 1.6, size, size);
-      m.setPosition(p.u * w + p.drift * t, i < 70 ? h * 0.22 : h, t * p.speed);
+      m.setPosition(p.u * w / scale + p.drift * t, i < 70 ? h * 0.22 : h, t * p.speed);
       spray.setMatrixAt(i, m);
     });
     spray.instanceMatrix.needsUpdate = true;

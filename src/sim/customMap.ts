@@ -77,6 +77,7 @@ export interface RigmoMapSpec {
   spawn: { x: number; z: number; headingDeg: number; y?: number };
   hazards?: boolean;
   arenaNpcs?: boolean;
+  townExtras?: boolean;
   teleports?: TeleportSpot[];
   elements?: MapElement[];
 }

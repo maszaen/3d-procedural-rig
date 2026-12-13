@@ -194,6 +194,14 @@ export class Terrain {
    * heightAt/collideCircle memakainya untuk memilih lantai & dinding di level yang benar.
    */
   refY = 0;
+  /** Area mandiri dengan pintu masuk bersama grid utama (lembah, dataran di balik gunung). */
+  districts: Array<{
+    x0: number; z0: number; x1: number; z1: number; floor: number;
+    link: { x: number; z: number }; accepts: (x: number, z: number, y: number) => boolean;
+  }> = [];
+  /** Permukaan di bawah datum nol. Lantai positif seperti dek jembatan tetap menang. */
+  basin?: { x0: number; z0: number; x1: number; z1: number; height: (x: number, z: number) => number };
+
   /**
    * Alur sungai yang MENCEKUNG permukaan tanah (bukit/medan/tanah datar, bukan platform box): dasar datar selebar
    * 2·halfBed sedalam `depth`, tebing melandai mulus sampai tepi atas 2·halfTop.
@@ -681,6 +689,7 @@ export class Terrain {
         } else if (h > best) best = h;
       }
     }
+    if (best === 0 && this.basin) best = this.basin.height(x, z);
     return carve > 0 ? Math.max(boxBest, best - carve) : best;
   }
 
@@ -745,7 +754,7 @@ export class Terrain {
         winner = p;
       }
     }
-    out.y = this.channels.length ? this.heightAt(x, z, refY) : best;
+    out.y = this.channels.length || this.basin ? this.heightAt(x, z, refY) : best;
     if (!winner || best <= base + 1e-4) {
       out.kind = 'ground';
       out.isSmooth = !!this.baseFn;

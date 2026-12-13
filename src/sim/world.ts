@@ -14,9 +14,12 @@ import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './te
 import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
-import { buildTown, buildTownSteps, describeTownZone, ROADS, WATER_Z } from './town';
+import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS } from './town';
 import { addRanges } from './ranges';
-import { addWatersheds, EAST, WEST } from './watershed';
+import { townExtras } from './townExtras';
+import { GRANITE_ROADS } from './granite';
+import { CUT, addGorge } from './gorge';
+import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { FRONTIER_ROADS } from './frontier';
 import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
@@ -309,54 +312,7 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
     teleports: TELEPORT_SPOTS,
     nav: { x0: -32, z0: -32, x1: 32, z1: 32 },
   },
-  town: {
-    label: 'TOWN',
-    spawn: { x: 0, z: 0, headingDeg: 90 },
-    nav: { x0: -365, z0: -302, x1: 1140, z1: 60 },
-    teleports: [
-      { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
-      { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
-      { id: 'saloon2', label: '▣ Saloon Lt. 2', x: -12.5, z: 13.2, headingDeg: 0, y: 3.46 },
-      { id: 'sheriff', label: '▣ Sheriff + Penjara', x: 37.5, z: -10.2, headingDeg: 180 },
-      { id: 'sheriff2', label: '▣ Sheriff Lt. 2', x: 37.6, z: -12.5, headingDeg: 180, y: 3.5 },
-      { id: 'store', label: '▣ General Store', x: -19.0, z: -9.8, headingDeg: 180 },
-      { id: 'house', label: '▣ Rumah Keluarga', x: -14.8, z: -51.0, headingDeg: 180 },
-      { id: 'school', label: '▣ Sekolah', x: -57.4, z: -41, headingDeg: -90 },
-      { id: 'fire', label: '▣ Pos Pemadam', x: -13.5, z: -30.4, headingDeg: -90 },
-      { id: 'park', label: 'Taman Kota', x: -45, z: -69.5, headingDeg: 180 },
-      { id: 'hall', label: 'Balai Kota', x: 8.4, z: -29.2, headingDeg: 90 },
-      { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
-      { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
-      { id: 'station', label: 'Stasiun Kereta', x: 82.0, z: -0.5, headingDeg: 180 },
-      { id: 'union', label: 'Pasar Union', x: 40, z: -74, headingDeg: 180 },
-      { id: 'silver', label: 'Silver Cut · Muat Bijih', x: 74, z: -129, headingDeg: 90 },
-      { id: 'railBend', label: 'Jalur Kereta · Celah Utara', x: 119, z: -223, headingDeg: 130 },
-      { id: 'dryMesa', label: 'Halte Dry Mesa', x: 540, z: -258, headingDeg: 110 },
-      { id: 'railPort', label: 'Terminal Port Belle Rive', x: 1070, z: -252, headingDeg: 180 },
-      { id: 'cedarFalls', label: 'Air Terjun Cedar', x: -65, z: -148, headingDeg: -145 },
-      { id: 'redFalls', label: 'Air Terjun Redrock', x: 136.5, z: -129, headingDeg: 130, y: 0.3 },
-      { id: 'pier', label: 'Dermaga', x: 12, z: 47, headingDeg: 0 },
-      { id: 'prom', label: 'Promenade', x: -20, z: 28.2, headingDeg: 90 },
-      { id: 'bridge', label: 'Jembatan Sungai', x: -71.5, z: 0, headingDeg: -90 },
-      { id: 'ranch', label: 'Peternakan', x: -96, z: 0, headingDeg: -90 },
-      { id: 'pinecrest', label: 'Pinecrest (Kota Pegunungan)', x: -168, z: -42, headingDeg: -90 },
-      { id: 'camp', label: 'Perkemahan', x: 5, z: -145.5, headingDeg: 180 },
-      { id: 'cave', label: '▣ Gua', x: -55.7, z: -127.5, headingDeg: 180 },
-      { id: 'mine', label: '▣ Tambang Tua', x: 45, z: -141, headingDeg: 180 },
-      { id: 'redroad', label: 'Jalan Redrock (Perlintasan Rel)', x: 76, z: 22.5, headingDeg: 90 },
-      { id: 'redbridge', label: 'Jembatan Besar Redrock', x: 156, z: 22.5, headingDeg: 90, y: 3.2 },
-      { id: 'canyon', label: 'Ngarai Redrock', x: 219.5, z: 0, headingDeg: 180 },
-      { id: 'fort', label: 'Benteng Redrock', x: 219.5, z: -88, headingDeg: 180 },
-      { id: 'desert', label: 'Gurun Luas', x: 520, z: 22.5, headingDeg: 90 },
-      { id: 'oasis', label: 'Oasis Besar', x: 604, z: -350, headingDeg: 180 },
-      { id: 'belle', label: 'Gerbang Port Belle Rive', x: 885, z: 22.5, headingDeg: 90 },
-      { id: 'belleSquare', label: 'Alun-alun Katedral (Belle Rive)', x: 987.5, z: -50, headingDeg: 180, y: 0.15 },
-      { id: 'belleDocks', label: 'Dermaga Port Belle Rive', x: 1134, z: 0, headingDeg: 90, y: 0.4 },
-      { id: 'bayou', label: 'Rawa Bayou (Jalur)', x: 1070, z: 200, headingDeg: 0, y: 0.32 },
-      { id: 'campHill', label: 'Kamp Bukit', x: 700, z: 291, headingDeg: 0, y: 6 },
-      { id: 'campValley', label: 'Kamp Lembah', x: 1022, z: 410, headingDeg: 0, y: 0.32 },
-    ],
-  },
+  town: TOWN_INFO,
 };
 
 export { buildSpecTerrain, createCustomSpecWorld, applyDeclarativeElements, type RigmoMapSpec };
@@ -402,6 +358,7 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
     return createCustomSpecWorld(scene, terrain, spec);
   }
   const baseWorld = yield* createWorldSteps(scene, terrain, spec.base);
+  if (baseWorld.townCast) baseWorld.townCast.visible = spec.townExtras !== false;
   if (spec.elements && spec.elements.length > 0) {
     const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
     // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
@@ -429,6 +386,7 @@ export interface World {
   sun: THREE.DirectionalLight;
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
+  townCast?: THREE.Group;
   updateDynamic?: (simTime: number) => void;
   /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
   setFilmMode?: (on: boolean) => void;
@@ -480,6 +438,7 @@ function disposer(group: THREE.Group, lights: THREE.Object3D[]) {
     const mats = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
+      if (m instanceof THREE.InstancedMesh) m.dispose();
       if (m.geometry) m.geometry.dispose();
       const mm = m.material as THREE.Material | THREE.Material[] | undefined;
       if (Array.isArray(mm)) mm.forEach((x) => mats.add(x));
@@ -746,8 +705,7 @@ function makeSpeckleTexture(base: string, specks: string[], seed: number, densit
 
 /** Ukuran tanah dunia (m) — tekstur rumput 1 ubin per 6 m. */
 const GROUND = 3600;
-/** Lebar danau selatan (tetap seperti peta asli; tanah diperluas untuk Gurun Luas). */
-const LAKE_W = 900;
+
 
 /**
  * Mesh bukit dari primitif kubah yang SAMA dengan height-field (profil & tepi bergelombang identik),
@@ -810,11 +768,23 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const grassTex = makeSpeckleTexture('#a9a46f', ['#8f915a', '#bdb684', '#96a063', '#7f7a4e'], 11);
   grassTex.repeat.set(GROUND / 6, GROUND / 6);
   const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  group.add(ground);
-  walkables.push(ground);
+  // Potong tanah secara geometris agar sinar kamera dan klik juga dapat
+  // mencapai dasar lembah. Pertahankan UV tanah dalam satuan dunia.
+  const limit = GROUND / 2;
+  for (const [x0, z0, x1, z1] of [
+    [-limit, -limit, limit, CUT.z0], [-limit, CUT.z1, limit, limit],
+    [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
+  ]) {
+    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) geo.attributes.uv.setXY(i, pos.getX(i) / GROUND + 0.5, 0.5 - pos.getZ(i) / GROUND);
+    const ground = new THREE.Mesh(geo, groundMat);
+    ground.receiveShadow = true;
+    group.add(ground);
+    walkables.push(ground);
+  }
 
   // Jalan tanah frontier bertekstur alur roda kereta & kerikil (UV dalam meter → tekstur tidak melar)
   const roadTex = makeFrontierRoadTexture(1899);
@@ -826,7 +796,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  [...ROADS, ...FRONTIER_ROADS, ...DESERT_ROADS].forEach(([x0, z0, x1, z1], i) => {
+  [...ROADS, ...FRONTIER_ROADS, ...DESERT_ROADS, ...GRANITE_ROADS].forEach(([x0, z0, x1, z1], i) => {
     const w = x1 - x0;
     const d = z1 - z0;
     const geo = new THREE.PlaneGeometry(w, d);
@@ -867,7 +837,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   }
 
   yield 'Pasir gurun';
-  // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; pantai turun ke bawah air danau
+  // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; akhiri lapisan pasir di tepi jurang
   const sandTex = makeSpeckleTexture('#cfa676', ['#b88c5e', '#ddb987', '#a97b52', '#e4c597'], 23);
   const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
   {
@@ -904,6 +874,13 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       col[i * 3 + 2] = k * 0.98;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const idx = geo.getIndex()!;
+    const keep: number[] = [];
+    for (let i = 0; i < idx.count; i += 3) {
+      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+      if (pos.getX(a) + cx > CUT.x1 + 3 || pos.getZ(a) + cz < CUT.z0) keep.push(a, b, c);
+    }
+    geo.setIndex(keep);
     const sand = new THREE.Mesh(geo, sandMat);
     sand.position.set(cx, 0, cz);
     sand.receiveShadow = true;
@@ -911,26 +888,13 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     walkables.push(sand);
   }
 
-  yield 'Danau';
-  // Danau beriak prosedural
+  yield 'Jurang Willow dan sungai';
   const waterTex = makeLakeWaterTexture(404);
   addRanges(group, walkables);
   const updateRivers = addWatersheds(group, walkables, waterTex);
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(LAKE_W, 400), waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, 0.03, WATER_Z + 200);
-  water.receiveShadow = true;
-  group.add(water);
-  const shoreMat = new THREE.MeshStandardMaterial({ color: 0x8f7d5f, roughness: 1 });
-  // Sisakan muara bebas, termasuk saluran yang dipahat di Pinecrest.
-  for (const [a, b] of [[-LAKE_W / 2, -252], [-244, WEST.x - WEST.half],
-    [WEST.x + WEST.half, EAST.x - EAST.half], [EAST.x + EAST.half, LAKE_W / 2]]) {
-    const shore = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 1.2), shoreMat);
-    shore.rotation.x = -Math.PI / 2;
-    shore.position.set((a + b) / 2, 0.02, WATER_Z - 0.2);
-    group.add(shore);
-  }
+  const updateGorge = addGorge(group, walkables, waterTex);
+  const cast = townExtras(group);
 
   yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
@@ -1173,7 +1137,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       const bg = 0xebeff2;
       renderer.setClearColor(bg);
       scn.background = getSky();
-      scn.fog = new THREE.Fog(bg, 105, 655);
+      scn.fog = new THREE.Fog(bg, 155, 795);
       hemi.color.setHex(0xf6f1e6);
       hemi.groundColor.setHex(0x6b5a45);
       hemi.intensity = 1.1;
@@ -1192,6 +1156,8 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const updateDynamic = (simTime: number) => {
     if (skyScene && skyTex && skyScene.background === skyTex) skyScene.backgroundRotation.y = simTime * SKY_SPIN;
     updateRivers(simTime);
+    updateGorge(simTime);
+    cast.update(simTime);
     pineFlow.offset.x = -simTime * 0.19;
   };
 
@@ -1214,5 +1180,5 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, updateDynamic, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, updateDynamic, dispose };
 }
