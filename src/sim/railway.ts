@@ -8,6 +8,7 @@ export const TRACK_X = 85.2;
 export const SIDING_X = TRACK_X + 5.2;
 export const END_Z = 28;
 export const VIADUCT = { start: 50, end: 446, spans: 9 };
+export const NORTH_BORE = { start: 212, end: 316 };
 export const BORE = { start: 468, end: 692 };
 export const TURN_Z = 728;
 export const TURN_R = 154;

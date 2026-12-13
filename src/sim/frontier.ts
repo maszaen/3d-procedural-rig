@@ -4,9 +4,7 @@
  *   · Sungai Redrock dari tebing utara (watershed.ts) melebar menjadi 32 m di bawah jembatan.
  *   · Jembatan Besar Redrock: dek kayu +3.2 m sepanjang 44 m di atas pilar batu, rangka lengkung baja
  *     setinggi 9 m di atas dek, gerbang menara batu di kedua ujung, tanjakan batu 12 m di kedua sisi.
- *   · Ngarai Redrock: jalan berbelok ke utara (x = 219.5) di antara dinding mesa batu merah berlapis
- *     (koridor tersempit 18 m), batu-batu besar & kereta terguling sebagai perlindungan tembak-tembakan.
- *   · Benteng Redrock di ujung ngarai: pagar kayu runcing 34×34 m, menara gerbang kembar, pos komando, barak.
+ *   · Ngarai, benteng dan permukiman dagang di Redrock.
  *   · Gurun: butte, hoodoo, kaktus, semak kering.
  *
  * WAJIB dipanggil SETELAH penempatan pohon/semak kota agar tata letak pohon lama tidak berubah.
@@ -15,7 +13,8 @@ import { EAST, nearRiver } from './watershed';
 import { TRACK_X } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { barrel, crate, hitchRail, trough } from './props';
+import { buildSandstone } from './sandstone';
+import { barrel, crate, hitchRail, trough, wagon, fence, lamp } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -34,9 +33,9 @@ export const REDROCK = {
   deckHalf: 4,
   rampLen: 12,
   canyonX: 219.5,
-  fortX0: 202.5,
-  fortX1: 236.5,
-  fortZ0: -108,
+  fortX0: 191,
+  fortX1: 265,
+  fortZ0: -139,
   fortZ1: -74,
   gateHalf: 3.5,
 } as const;
@@ -51,7 +50,11 @@ export const FRONTIER_ROADS: Rect[] = [
   [R.roadX0, RZ - RH, R.deckX0 - R.rampLen, RZ + RH], // ujung Jalan Tepi Danau → tanjakan barat
   [R.deckX1 + R.rampLen, RZ - RH, CX + RH, RZ + RH], // tanjakan timur → tikungan ngarai
   [CX - RH, R.fortZ1 - 0.5, CX + RH, RZ - RH], // ngarai ke utara → gerbang benteng
-  [R.fortX0, R.fortZ0, R.fortX1, R.fortZ1], // halaman benteng
+  [CX - 3, -120, CX + 3, R.fortZ1],
+  [205, -111, 338, -105], // gerbang timur → pasar
+  [301, -136, 307, 22],
+  [274, -67, 343, -61], [277, -29, 334, -24],
+  [275, -107, 280, -26], [332, -108, 337, -26],
 ];
 
 /** Area di mana pohon/semak kota lama dilewati (tanpa mengubah urutan acak pohon lain). */
@@ -75,6 +78,7 @@ export function buildFrontier(kit: Kit, house: FrontierHouseFn) {
   canyon(kit);
   fort(kit, house);
   kit.setFrame(0, 0, 0);
+  settlement(kit, house);
   desert(kit);
   kit.setFrame(0, 0, 0);
 }
@@ -196,60 +200,6 @@ function grandBridge(kit: Kit) {
 
 /* ───────── Ngarai Redrock ───────── */
 
-/**
- * Dinding mesa memanjang searah sumbu z (a0..a1), muka tebing di x = face, menjorok `depth` ke arah
- * dir (−1 barat, +1 timur). Berlapis: badan, pita gelap, puncak, tutup pasir + pilar & longsoran di muka.
- */
-function mesaWall(kit: Kit, a0: number, a1: number, face: number, depth: number, h: number, dir: -1 | 1, rnd: () => number) {
-  const zc = (a0 + a1) / 2;
-  const len = Math.abs(a1 - a0);
-  const za = Math.min(a0, a1);
-  const xc = face + (dir * depth) / 2;
-  kit.box('redRock', xc, 0, zc, depth, h * 0.6, len);
-  kit.box('redRockDark', xc + dir * 0.6, h * 0.6, zc, depth - 1.2, h * 0.14, len - 0.8);
-  kit.box('redRock', xc + dir * 1.2, h * 0.74, zc, depth - 2.4, h * 0.26, len - 1.8);
-  kit.box('sand', xc + dir * 1.2, h, zc, depth - 3, 0.3, len - 2.4);
-  for (let z = za + 0.8; z < za + len - 0.8; z += 2.2 + rnd() * 2.2) {
-    const pw = 1.6 + rnd() * 2.2;
-    const pd = 0.8 + rnd() * 1.6;
-    const ph = h * (0.45 + rnd() * 0.5);
-    kit.box(rnd() < 0.35 ? 'redRockDark' : 'redRock', face - dir * (pd / 2 - 0.3), 0, z, pd, ph, pw);
-  }
-  for (let i = 0; i < Math.round(len / 3); i++) {
-    const z = za + rnd() * len;
-    const s = 0.5 + rnd() * 1.0;
-    kit.rock(rnd() < 0.5 ? 'redRock' : 'redRockDark', face - dir * (0.8 + rnd() * 1.2), s * 0.4, z, s * 1.1, s, s * 1.3, rnd() * 3);
-  }
-  kit.solid(face + (dir * (depth - 2.2)) / 2, zc, depth + 2.2, len, 0, h);
-}
-
-/** Butte / batu menjulang berdiri sendiri. */
-function butte(kit: Kit, x: number, z: number, w: number, d: number, h: number, rnd: () => number) {
-  kit.box('redRock', x, 0, z, w, h * 0.55, d);
-  kit.box('redRockDark', x, h * 0.55, z, w * 0.86, h * 0.15, d * 0.86);
-  kit.box('redRock', x, h * 0.7, z, w * 0.74, h * 0.3, d * 0.74);
-  kit.box('sand', x, h, z, w * 0.66, 0.3, d * 0.66);
-  for (let i = 0; i < 6; i++) {
-    const a = rnd() * Math.PI * 2;
-    const s = 0.7 + rnd() * 1.2;
-    kit.rock('redRock', x + Math.cos(a) * (w / 2 + 0.6), s * 0.4, z + Math.sin(a) * (d / 2 + 0.6), s * 1.3, s, s, rnd() * 3);
-  }
-  kit.solid(x, z, w + 1.6, d + 1.6, 0, h);
-}
-
-function hoodoo(kit: Kit, x: number, z: number, h: number) {
-  let y = 0;
-  const segs = 4;
-  for (let i = 0; i < segs; i++) {
-    const r = 1.3 - i * 0.18;
-    const sh = h / segs;
-    kit.rock(i % 2 ? 'redRockDark' : 'redRock', x, y + sh / 2, z, r, sh / 2 + 0.2, r, i * 0.9);
-    y += sh;
-  }
-  kit.rock('sand', x, y + 0.2, z, 1.4, 0.45, 1.4, 0.3);
-  kit.solid(x, z, 2.4, 2.4, 0, h);
-}
-
 function boulder(kit: Kit, x: number, z: number, s: number, ry: number) {
   kit.rock('redRockDark', x, s * 0.55, z, s * 1.25, s * 0.85, s, ry);
   kit.rock('redRock', x + s * 0.5, s * 0.35, z + s * 0.3, s * 0.6, s * 0.5, s * 0.55, ry + 1);
@@ -257,15 +207,14 @@ function boulder(kit: Kit, x: number, z: number, s: number, ry: number) {
 }
 
 function canyon(kit: Kit) {
+  buildSandstone(kit);
   const rnd = mulberry32(42189);
-  // dinding barat (dir −1) & timur (dir +1) sepanjang jalan utara; koridor tersempit 18 m di tengah
-  mesaWall(kit, 14, -6, CX - 10, 12, 16, -1, rnd);
-  mesaWall(kit, -6, -30, CX - 9, 13, 24, -1, rnd);
-  mesaWall(kit, -30, -54, CX - 11, 11, 19, -1, rnd);
-  mesaWall(kit, 12, -8, CX + 10, 14, 14, 1, rnd);
-  mesaWall(kit, -8, -32, CX + 9, 16, 22, 1, rnd);
-  mesaWall(kit, -32, -56, CX + 11, 12, 17, 1, rnd);
-  // batu-batu besar di jalan (perlindungan saat tembak-tembakan)
+  for (const side of [-1, 1]) for (let i = 0; i < 140; i++) {
+    const z = 10 - rnd() * 65;
+    const x = CX + side * (4.2 + rnd() * 6.7 + Math.sin(z / 5));
+    const r = 0.12 + rnd() ** 3 * 1.15;
+    kit.rock(i % 3 ? 'redRockDark' : 'redRock', x, r * 0.21, z, 1.21 * r, 0.67 * r, r, rnd() * 3, 0);
+  }
   // di tepi jalan (jalur kuda x 218–221 tetap bersih agar kuda yang berpacu tidak menabrak)
   boulder(kit, CX - 4.1, 6, 1.2, 0.4);
   boulder(kit, CX + 4.6, -9, 1.5, 1.9);
@@ -344,7 +293,13 @@ function fort(kit: Kit, house: FrontierHouseFn) {
   palisade(kit, x0, z1, x1, z1, [[CX - gh - x0, CX + gh - x0]]); // dinding selatan + gerbang
   palisade(kit, x0, z0, x1, z0);
   palisade(kit, x0, z0, x0, z1);
-  palisade(kit, x1, z0, x1, z1);
+  palisade(kit, x1, z0, x1, z1, [[-112 - z0, -104 - z0]]);
+  for (const x of [x0, x1]) for (const z of [z0, z1]) watchTower(kit, x, z);
+  kit.withLocal(x1, -108, Math.PI / 2, () => {
+    for (const s of [-1, 1]) kit.box('post', s * 4.12, 0, 0, 0.54, 5.5, 0.6);
+    kit.box('deckDark', 0, 5.31, 0, 10, 0.84, 0.92);
+    kit.sign('TRADING GATE', 0, 5.71, 0.47, 7, 1.1, 'gold');
+  });
   watchTower(kit, CX - gh - 1.9, z1 - 0.2);
   watchTower(kit, CX + gh + 1.9, z1 - 0.2);
   // balok gerbang + papan nama (menghadap selatan) + daun pintu terbuka menempel di dalam pagar
@@ -357,19 +312,42 @@ function fort(kit: Kit, house: FrontierHouseFn) {
     kit.box('deckDark', dx, 0, z1 - 0.5, 3.5, 4.0, 0.22);
     for (const y of [0.8, 3.0]) kit.box('trunk', dx, y, z1 - 0.66, 3.3, 0.2, 0.08);
   }
-  // pos komando (menghadap selatan ke halaman) & barak di sisi timur (menghadap barat)
-  kit.setFrame(212, z0 + 8, 0);
-  house(kit, 9, 7, 'wallTan', 'roofDark', true, 3);
-  kit.setFrame(x1 - 7, -92, -Math.PI / 2);
-  house(kit, 12, 6, 'wallGray', 'roofTin', false, 4);
-  kit.setFrame(0, 0, 0);
+  // Rumah utama batu di atas teras, dua sayap dan halaman pengiriman.
+  kit.withLocal(CX, -126, 0, () => {
+    kit.box('stone', 0, 0, 0, 19, 8.2, 13);
+    kit.solid(0, 0, 19, 13, 0, 8.2);
+    kit.gable('plaster', 'roofDark', 0, 0, 19, 13, 8.2, 3.31, 0.69, false);
+    for (const s of [-1, 1]) {
+      const x = s * 9;
+      kit.box('stone', x, 0, 4.5, 5.3, 11.43, 6);
+      kit.solid(x, 4.5, 5.3, 6, 0, 11.43);
+      kit.cone('roof', x, 11.43, 4.5, 4.72, 4.2, 4, Math.PI / 4);
+      kit.box('trim', x, 10.75, 4.5, 5.71, 0.5, 6.42);
+      for (const y of [1.45, 5.12, 8.25]) kit.win(x, y, 7.52, 1.52, 2.1);
+      for (const y of [1.45, 5.37]) kit.win(s * 4.25, y, 6.51, 1.84, 1.94);
+      for (const a of [2, 5.92]) kit.box('post', s * a, 0, 9.45, 0.31, 4.1, 0.31);
+    }
+    kit.box('deckDark', 0, 4.04, 8, 13, 0.33, 3.5);
+    kit.door(0, 0, 6.54, 3.14, 3.22, true);
+    kit.sign('FORT REDROCK', 0, 5.9, 6.62, 5.7, 1.02, 'gold');
+  });
+  for (const [x, z, yaw, w, d] of [[203, -89, 1, 14, 8], [203, -121, 1, 14, 7],
+    [253, -91, -1, 17, 7], [253, -121, -1, 12, 8], [241, -128, 0, 11, 7]]) {
+    kit.withLocal(x, z, yaw * Math.PI / 2, () => house(kit, w, d, yaw > 0 ? 'wallGray' : 'wallTan', 'roofTin', false, w));
+  }
+  fence(kit, 231, -97, 245, -97);
+  fence(kit, 245, -97, 245, -81);
+  fence(kit, 231, -81, 245, -81);
+  trough(kit, 242, -94);
+  wagon(kit, 247, -101, Math.PI / 2);
+  for (let i = 0; i < 8; i++) crate(kit, 233 + i % 4, 0, -84 - Math.floor(i / 4), 0.88);
   // tiang tambat kuda di depan pagar halaman pos komando
-  hitchRail(kit, 216.6, -93.6, 6.0);
-  kit.solid(216.6, -93.6, 6.2, 0.25, 0, 1.1);
+  hitchRail(kit, 210, -93.6, 6.0);
+  kit.solid(210, -93.6, 6.2, 0.25, 0, 1.1);
   // tiang bendera, sumur, palung, perbekalan
-  kit.cyl('metal', 222, 0, z0 + 4, 0.09, 10, 8);
-  kit.box('fireRed', 222, 8.4, z0 + 4.95, 0.04, 1.1, 1.8, 0, 0);
-  kit.solid(222, z0 + 4, 0.3, 0.3);
+  kit.cyl('metal', 235, 0, z0 + 19, 0.09, 10, 8);
+  kit.box('fireRed', 235, 8.4, z0 + 19.95, 0.04, 1.1, 1.8, 0, 0);
+  kit.solid(235, z0 + 19, 0.3, 0.3);
   const wx = 228;
   const wz = z1 - 8;
   kit.cyl('stone', wx, 0, wz, 1.1, 0.9, 12);
@@ -402,30 +380,89 @@ function cactus(kit: Kit, x: number, z: number, h: number, arms: number, rnd: ()
   kit.solid(x, z, 0.5, 0.5);
 }
 
+function settlement(k: Kit, house: FrontierHouseFn) {
+  const rnd = mulberry32(1937);
+  const names = ['REDROCK POST', 'TEXTILES', 'TRADING CO.', 'POTTERY', 'DRY GOODS', 'INN', 'GROCER', 'LIVERY'];
+  // Fasad tanah liat, balok atap terbuka, teras teduh di sepanjang jalan dagang.
+  for (const side of [-1, 1]) {
+    for (const [i, z] of [-125, -91, -76, -46].entries()) {
+      const w = 10 + rnd() * 3, d = 9 + rnd() * 3;
+      k.withLocal(304 + side * 13.4, z, -side * Math.PI / 2, () => {
+        const wall = i % 2 ? 'plaster' : 'wallCream';
+        k.box(wall, 0, 0, 0, w, 4.54, d);
+        k.solid(0, 0, w, d, 0, 4.54);
+        k.box('deckDark', 0, 4.53, 0, w - 0.4, 0.14, d - 0.42);
+        if ((i + side) % 3 !== 0) {
+          k.box(wall, 0, 4.58, -1, w - 1, 3.61, d - 2.8);
+          for (const a of [-1, 0, 1]) k.win(a * 3.12, 5.45, d / 2 - 2.39, 1.55, 1.77);
+          k.box('trimDark', 0, 8.07, -1, w - 0.5, 0.24, d - 2.23);
+        }
+        for (const a of [-1, 1]) k.withLocal(a * w / 2, 0, a * Math.PI / 2, () => {
+          for (const dx of [-2.4, 2.4]) k.win(dx, 1.27, 0, 1.39, 1.69);
+          k.box('stone', 0, 0, 0, d, 0.42, 0.19);
+          if ((i + side) % 3 !== 0) {
+            for (const dx of [-2.4, 0.9]) k.win(dx, 5.57, -0.5, 1.21, 1.56);
+          }
+        });
+        k.withLocal(0, d / 2, 0, () => {
+          k.door(0, 0, 0, 1.71, 2.57);
+          k.boxC(i % 2 ? 'clothGreen' : 'cloth', 0, 3.21, 1.56, w, 0.15, 3.55, 0.16);
+          for (const a of [-1, 1]) {
+            k.win(a * 3.44, 0.91, 0, 1.74, 1.42);
+            k.box('post', a * (w / 2 - 0.4), 0, 3, 0.23, 3.01, 0.23);
+            k.solid(a * (w / 2 - 0.4), 3, 0.24, 0.24);
+          }
+          for (let j = -4; j <= 4; j++) k.box('trunk', j * w / 10, 4.06, 0, 0.26, 0.19, 0.71);
+          k.sign(names[i + (side > 0 ? 4 : 0)], 0, 3.36, 3.22, w * 0.69, 0.89);
+          for (let j = 0; j < 3; j++) barrel(k, 2 + j * 0.88, 0, 1.25);
+        });
+      });
+    }
+    for (const [i, z] of [-130, -112, -91, -76, -49, -37, -13, 4].entries()) {
+      if (side < 0 && (z < -71 || z > -25)) continue;
+      const x = side < 0 ? 272 : 342;
+      k.withLocal(x, z, -side * Math.PI / 2 + rnd() * 0.23 - 0.115, () =>
+        house(k, 8 + i % 3, 7.5, i % 2 ? 'wallTan' : 'wallWhite', i % 3 ? 'roof' : 'roofTin', i % 2 === 0, i));
+    }
+    for (const z of [-100, -71, -55, -36, -15]) lamp(k, 304 + side * 4, z, 0);
+    for (const z of [-13, 3]) k.withLocal(304 + side * 9, z, -side * Math.PI / 2, () =>
+      house(k, 11, 9, side > 0 ? 'wallMustard' : 'wallBlue', 'roofDark', false, z));
+  }
+  // Area teduh tempat gerobak menunggu, dengan pagar dan tumpukan kiriman.
+  for (const side of [-1, 1]) {
+    k.withLocal(304 + side * 18, -18, 0, () => {
+      fence(k, -4, 0, 4, 0);
+      for (let i = 0; i < 5; i++) crate(k, i * 1.18 - 2.5, 0, -1.2, 0.91);
+    });
+    k.withLocal(304 + side * 16, -114, 0, () => {
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        k.box('post', a * 5.4, 0, b * 2.06, 0.16, 3.47, 0.16);
+        k.solid(a * 5.4, b * 2.06, 0.17, 0.17);
+      }
+      k.gable('wallTan', 'roofTin', 0, 0, 11.3, 4.6, 3.38, 1.33, 0.52, false);
+      for (let i = -4; i <= 4; i++) crate(k, 1.09 * i, 0, 0.72, 1.03);
+      k.solid(0, 0.72, 9.75, 1.08);
+    });
+  }
+  for (const [x, z] of [[274, -17], [295, 12], [312, -58], [296, -70], [326, -99], [330, -115],
+    [279, -136], [293, -138], [279, -55], [318, -24], [346, -64], [315, 14], [350, -32]]) {
+    if (x !== 318) cactus(k, x, z, 2.4 + rnd() * 1.51, 2, rnd);
+    for (let j = 0; j < 6; j++) k.blob(j % 3 ? 'hay' : 'leaf', x + rnd() * 2 - 1, 0.14, z + rnd() * 2 - 1, 0.24 + rnd() * 0.42, 0.74, 0);
+  }
+  wagon(k, 320, -59, 1.32);
+  wagon(k, 286, -101, 1.71);
+  k.cyl('stone', 324, 0, -91, 1.53, 0.93, 12);
+  k.cyl('water', 324, 0.93, -91, 1.19, 0.06, 12);
+  k.solid(324, -91, 3, 3);
+  k.box('post', 324, 0, -89, 0.18, 3.72, 0.19);
+  k.box('post', 324, 3.67, -90.6, 0.21, 0.21, 3.55);
+}
+
 function desert(kit: Kit) {
   const rnd = mulberry32(98213);
   const blocked: Rect[] = [];
   const add = (x: number, z: number, w: number, d: number) => blocked.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
-  for (const [x, z, w, d, h] of [
-    [262, -20, 16, 12, 18],
-    [283, -60, 12, 14, 14],
-    [258, 8, 14, 10, 11],
-    [290, 0, 14, 16, 20],
-    [270, -100, 18, 12, 24],
-    [250, -78, 10, 10, 15],
-  ] as const) {
-    butte(kit, x, z, w, d, h, rnd);
-    add(x, z, w + 4, d + 4);
-  }
-  for (const [x, z, h] of [
-    [248, -40, 9],
-    [296, -30, 11],
-    [245, -105, 10],
-    [193, -48, 8],
-  ] as const) {
-    hoodoo(kit, x, z, h);
-    add(x, z, 4, 4);
-  }
+  blocked.push([270, -153, 351, 16], [185, -58, 267, 14]);
   blocked.push([R.riverX1, RZ - 8, 330, RZ + 8]); // jalan tepi danau & awal jalan gurun
   blocked.push([CX - 24, -58, CX + 27, 16]); // ngarai
   blocked.push([CX - 9, R.fortZ1 - 1, CX + 9, -54]); // pelataran depan benteng

@@ -20,7 +20,7 @@ import { buildGraniteCity, buildWillow } from './granite';
 import { buildCrossing } from './highBridge';
 import { buildRanges } from './ranges';
 import { buildWatersheds, WEST, EAST, nearRiver, sectionAt, LAKE_Z } from './watershed';
-import { railDistance, LINE_Z } from './railway';
+import { NORTH_BORE, railDistance, LINE_Z } from './railway';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
 import { buildPinecrest, PINECREST_CLEAR, PINECREST_ROADS } from './pinecrest';
 import { buildDesert, DESERT, PONDS } from './desert';
@@ -100,8 +100,9 @@ export const TOWN_INFO: MapInfo = {
     { id: 'railBend', label: 'Jalur Kereta · Celah Utara', x: 119, z: -223, headingDeg: 130 },
     { id: 'dryMesa', label: 'Halte Dry Mesa', x: 540, z: -258, headingDeg: 110 },
     { id: 'railPort', label: 'Terminal Port Belle Rive', x: 1070, z: -252, headingDeg: 180 },
-    { id: 'cedarFalls', label: 'Air Terjun Cedar', x: -65, z: -148, headingDeg: -145 },
-    { id: 'redFalls', label: 'Air Terjun Redrock', x: 136.5, z: -129, headingDeg: 130, y: 0.3 },
+    { id: 'cedarFalls', label: 'Air Terjun Cedar', x: -59, z: -268, headingDeg: -142 },
+    { id: 'redTunnel', label: 'Terowongan Redrock', x: 200, z: -263, headingDeg: 100 },
+    { id: 'redFalls', label: 'Air Terjun Redrock', x: 232, z: -205, headingDeg: 127 },
     { id: 'trestle', label: 'Jembatan · Iron Crown', x: 82.5, z: 176, headingDeg: 0, y: 0.1 },
     { id: 'switchback', label: 'Jalan Turun Willow', x: -220, z: 56, headingDeg: 0 },
     { id: 'willow', label: 'Desa Willow Bend', x: 0, z: 206, headingDeg: 90, y: FLOOR },
@@ -122,6 +123,7 @@ export const TOWN_INFO: MapInfo = {
     { id: 'redroad', label: 'Jalan Redrock (Perlintasan Rel)', x: 76, z: 22.5, headingDeg: 90 },
     { id: 'redbridge', label: 'Jembatan Besar Redrock', x: 156, z: 22.5, headingDeg: 90, y: 3.2 },
     { id: 'canyon', label: 'Ngarai Redrock', x: 219.5, z: 0, headingDeg: 180 },
+    { id: 'redMarket', label: 'Pasar Redrock', x: 304, z: -64, headingDeg: 180 },
     { id: 'fort', label: 'Benteng Redrock', x: 219.5, z: -88, headingDeg: 180 },
     { id: 'desert', label: 'Gurun Luas', x: 520, z: 22.5, headingDeg: 90 },
     { id: 'oasis', label: 'Oasis Besar', x: 604, z: -350, headingDeg: 180 },
@@ -1091,6 +1093,7 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   const inR = (x0: number, z0: number, x1: number, z1: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
   if (inR(PIER_X0, WATER_Z, PIER_X1, PIER_Z1)) return 'Gardu Pandang Willow';
   if (inR(81, 50, 89, 446) && groundY > -1) return 'Jembatan Iron Crown';
+  if (groundY < 9 && inR(NORTH_BORE.start, LINE_Z - 5, NORTH_BORE.end, LINE_Z + 5)) return 'Terowongan Redrock';
   if (inR(80, 468, 91, 692)) return 'Terowongan Granite Pass';
   if (inR(-240, 40, -100, 174)) return 'Jalan Turun Willow';
   if (inR(-98, 151, 66, 272)) return 'Desa Willow Bend';
@@ -1107,8 +1110,8 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (inR(22, -98, 59, -60)) return 'Pasar Union';
   if (inR(49, -38, 71, 18)) return 'Distrik Stasiun';
   if (inR(-67, -21, -52, 19)) return 'Gerbang Peternakan';
-  if (Math.abs(x - WEST.x) < 26 && Math.abs(z - WEST.lip) < 25) return 'Air Terjun Cedar';
-  if (Math.abs(x - EAST.x) < 30 && Math.abs(z - EAST.lip) < 30) return 'Air Terjun Redrock';
+  if (Math.abs(x - WEST.fallX) < 26 && Math.abs(z - WEST.lip) < 25) return 'Air Terjun Cedar';
+  if (Math.abs(x - EAST.fallX) < 36 && Math.abs(z - EAST.lip) < 30) return 'Air Terjun Redrock';
   if (x >= BELLE.x0 - 6 && x <= BELLE.riverX + 1 && z >= BELLE.z0 - 4 && z <= BELLE.z1 + 4) {
     if (x > BELLE.x1) return 'Dermaga Port Belle Rive';
     if (x >= 965 && x <= 1010 && z >= -145 && z <= -100) return 'Katedral Port Belle Rive';
@@ -1121,6 +1124,7 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
     if (Math.hypot(x - CAMP_VALLEY.x, z - CAMP_VALLEY.z) < 30) return 'Kamp Lembah';
     return 'Rawa Bayou';
   }
+  if (inR(266, -141, 354, 12)) return 'Pasar Redrock';
   if (x > DESERT.flatX && x < BELLE.riverX && z > DESERT.z0 && z < DESERT.z1) {
     for (const p of PONDS) if (Math.hypot(x - p.x, z - p.z) < p.r * 2) return 'Oasis';
     if (Math.abs(z - DESERT.roadZ) <= 3) return 'Jalan Gurun';

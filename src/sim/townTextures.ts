@@ -341,6 +341,50 @@ export function makeWovenFabricTexture(baseHex: number, seed: number): THREE.Can
   return finishRepeatTex(c);
 }
 
+/** Noise periodik berlapis dari belang tanah sampai butiran halus. */
+export function makeEarthTexture(base: number, seed: number, stones = 900) {
+  const size = 512, rnd = mulberry32(seed);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const image = ctx.createImageData(size, size);
+  const [red, green, blue] = hexToRgb(base);
+  const shade = new Float32Array(size * size);
+  for (let n = 4; n <= 256; n *= 2) {
+    const grid = Float32Array.from({ length: n * n }, () => rnd() - 0.5);
+    const value = (i: number, j: number) => grid[i % n + (j % n) * n];
+    const ease = (u: number) => u * u * (3 - 2 * u);
+    for (let j = 0; j < size; j++) {
+      const y = j * n / size, b = Math.floor(y), v = ease(y - b);
+      for (let i = 0; i < size; i++) {
+        const x = i * n / size, a = Math.floor(x), u = ease(x - a);
+        shade[i + j * size] += ((1 - v) * ((1 - u) * value(a, b) + u * value(a + 1, b))
+          + v * ((1 - u) * value(a, b + 1) + u * value(a + 1, b + 1))) * ((n < 16 ? 0.12 : 0.28) / n ** 0.27);
+      }
+    }
+  }
+  for (let i = 0; i < shade.length; i++) {
+    const f = 1 + shade[i] + (rnd() - 0.5) * 0.18;
+    image.data[i * 4] = red * f;
+    image.data[i * 4 + 1] = green * f;
+    image.data[i * 4 + 2] = blue * f;
+    image.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  // Kelompok kerikil kecil dengan satu sisi terang dan bayangan kontak.
+  for (let i = 0; i < stones; i++) {
+    const x = 6 + rnd() * (size - 12), y = 6 + rnd() * (size - 12);
+    const r = 0.55 + rnd() ** 3 * 3.2, a = rnd() * Math.PI;
+    for (const h of [1, 0]) {
+      ctx.fillStyle = tint(base, h ? 0.46 : 0.77 + rnd() * 0.62, 0, h ? 0.5 : 0.83);
+      ctx.beginPath();
+      ctx.ellipse(x, y + h * r * 0.46, r, r * 0.64, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return finishRepeatTex(canvas);
+}
+
 /** 7. Jalan Tanah Frontier Berdebu dengan Alur Roda Kereta & Kerikil */
 export function makeFrontierRoadTexture(seed = 1899): THREE.CanvasTexture {
   const S = 512;
@@ -349,8 +393,9 @@ export function makeFrontierRoadTexture(seed = 1899): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const rnd = mulberry32(seed);
 
-  g.fillStyle = '#b49a73';
-  g.fillRect(0, 0, S, S);
+  const earth = makeEarthTexture(0xb49a73, seed);
+  g.drawImage(earth.image, 0, 0);
+  earth.dispose();
 
   // Bercak variasi tanah liat & pasir kering
   for (let i = 0; i < 240; i++) {
@@ -444,7 +489,11 @@ export function buildTownMaterialTextures(colors: Record<MatKey, number>): {
   textures.brick = makeBrickTexture(colors.brick, 307);
   textures.stone = makeStoneBlockTexture(colors.stone, 409);
   textures.plaza = makeStoneBlockTexture(colors.plaza, 419);
-  textures.gravel = makeStoneBlockTexture(colors.gravel, 431);
+  textures.gravel = makeEarthTexture(colors.gravel, 431, 3300);
+  textures.soil = makeEarthTexture(colors.soil, 991);
+  textures.sand = makeEarthTexture(colors.sand, 422, 650);
+  textures.redRock = makeEarthTexture(colors.redRock, 125, 340);
+  textures.redRockDark = makeEarthTexture(colors.redRockDark, 126, 340);
 
   textures.deck = makeWoodPlankTexture(colors.deck, 503, 6, true);
   textures.deckDark = makeWoodPlankTexture(colors.deckDark, 521, 5, true);

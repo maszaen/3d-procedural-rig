@@ -5,6 +5,7 @@ import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { EAST, WEST, LAKE_Z, riverGrid, addSpray } from './watershed';
 import { tree } from './props';
+import { lane, addTrails } from './trails';
 import { TRACK_X } from './railway';
 
 export const FLOOR = -160;
@@ -49,18 +50,33 @@ function rockFace(x: number, z: number) {
     + 0.18 * ease((f - 0.54) / 0.19) + 0.18 * ease((f - 0.7) / 0.3));
 }
 
-const left = -218, right = -110;
-const roadZ = (i: number) => 62 + i * 22;
+// Jalan gerobak mengikuti punggung bukit, dengan lima lintasan yang berbeda
+// panjangnya. Tinggi mengikuti jarak tempuh, termasuk di tikungan balik.
+export const descent = lane(6.6, [-220, 30], [-220, 55], [-215, 62], [-197, 63], [-163, 57],
+  [-135, 60], [-112, 57], [-104, 62], [-105, 70], [-115, 75], [-143, 82], [-176, 80],
+  [-200, 87], [-215, 89], [-222, 96], [-219, 102], [-206, 106], [-184, 103], [-150, 109],
+  [-122, 99], [-111, 102], [-108, 111], [-115, 118], [-134, 122], [-156, 130], [-193, 125],
+  [-208, 130], [-210, 139], [-200, 146], [-179, 153], [-151, 151], [-125, 157], [-111, 168],
+  [-114, 186], [-111, 201], [-104, 205], [-95, 206]);
+const grade = descent.line.map(p => FLOOR * clamp((p.s - 30) / (descent.length - 86)));
 function cutRoad(x: number, z: number, y: number) {
-  if (x < left - 18 || x > right + 18 || z > 174) return y;
-  const a = clamp((x - left) / (right - left));
-  const run = (i: number) => FLOOR / 5 * (i + (i % 2 ? 1 - a : a));
-  const i = Math.floor((z - roadZ(0)) / 22);
-  const top = i < 0 ? 0 : run(i);
-  const bottom = i >= 4 ? FLOOR : run(i + 1);
-  const side = Math.sin(x / 3.8 + z / 7) + 0.35 * Math.sin(x / 1.7);
-  const h = i < -1 ? 0 : i > 4 ? FLOOR : mix(top, bottom, ease((z - roadZ(i) - 6 + side * 1.25) / 10));
-  return mix(y, h, ease((Math.min(x - left, right - x) + 18) / 12));
+  if (x < -244 || x > -83 || z > 193) return y;
+  let nearest = 22 ** 2, bed = y, sum = 0, weights = 0;
+  for (let i = 0; i < descent.line.length; i++) {
+    const p = descent.line[i];
+    const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (d >= 22 ** 2) continue;
+    if (d < nearest) { nearest = d; bed = grade[i]; }
+    const weight = (1 - d / 22 ** 2) ** 2;
+    weights += weight;
+    sum += grade[i] * weight;
+  }
+  if (!weights) return y;
+  const distance = Math.sqrt(nearest);
+  const ledge = ease((distance - 4.7) / 5.4);
+  const rock = Math.sin(x / 2.9 + z / 4) + 0.4 * Math.sin(x / 1.7 - z * 1.15);
+  const hillside = mix(sum / weights, y, ease((distance - 6) / 14)) + 2 * rock;
+  return mix(bed, hillside, ledge);
 }
 
 function elevation(x: number, z: number) {
@@ -106,8 +122,8 @@ export function canyonY(x: number, z: number) {
 export function buildGorge(k: Kit) {
   k.setFrame(0, 0, 0);
   k.terrain.districts.push({
-    x0: -272, z0: 51, x1: 266, z1: 342, floor: FLOOR, link: { x: left - 2, z: 56 },
-    accepts: (x, z, y) => y < -0.6 || (x >= left - 7 && x <= right + 7 && z >= 56),
+    x0: -272, z0: 51, x1: 266, z1: 342, floor: FLOOR, link: { x: -220, z: 56 },
+    accepts: (x, z, y) => y < -0.6 || (x >= -228 && x <= -98 && z >= 56),
   });
   // Jembatan kecil di atas Cedar menyambung jalan turun ke pasar desa.
   k.terrain.basin = { ...CUT, height: (x, z) =>
@@ -144,13 +160,34 @@ export function buildGorge(k: Kit) {
   }
   // Patok jalan setapak dan batuan runtuh di luar lebar jalan.
   const rnd = mulberry32(1944);
-  for (let i = 0; i < 5; i++) {
-    for (let x = left + 9; x < right - 5; x += 7) {
-      const z = roadZ(i) + 3.4, y = canyonY(x, z);
-      k.cyl('trunk', x, y - 0.32, z, 0.16, 1.38, 7);
-      k.cyl('trim', x, y + 0.73, z, 0.164, 0.18, 7);
-      const d = 0.72 + rnd() * 2;
-      k.rock('rockDark', x, canyonY(x, z - 10) - 0.4, z - 10, 1.8 * d, 1.6 * d, d, 0, 0);
+  // Batu penahan dan pagar di kedua bahu mencegah rute memotong jurang.
+  for (let i = 32; i < descent.line.length - 72; i += 4) {
+    const a = descent.line[i], b = descent.line[i + 4];
+    for (const side of [-3.65, 3.65]) {
+      const x = a.x + side * a.dx, z = a.z + side * a.dz;
+      const u = b.x + side * b.dx - x, v = b.z + side * b.dz - z;
+      k.solid(x + u / 2, z + v / 2, Math.hypot(u, v) + 0.12, 0.34, Math.atan2(-v, u), 0, [FLOOR - 1, 2]);
+      const y = canyonY(x, z);
+      k.rock(i % 12 ? 'rockDark' : 'rock', x, y - 0.24, z, 0.54, 0.54 + rnd() * 0.4, 0.64, i, 0);
+    }
+  }
+  for (let i = 60; i < descent.line.length - 95; i += 9) {
+    const { x, z, dx, dz } = descent.line[i];
+    const outer = canyonY(x + 6 * dx, z + 6 * dz) < canyonY(x - 6 * dx, z - 6 * dz) ? 1 : -1;
+    const px = x + outer * dx * 3.4, pz = z + outer * dz * 3.4;
+    const py = canyonY(px, pz);
+    if (py - canyonY(px + outer * dx * 4, pz + outer * dz * 4) > 2) {
+      k.cyl('trunk', px, py - 0.45, pz, 0.13, 1.44, 7);
+      k.cyl('trim', px, py + 0.64, pz, 0.14, 0.16, 7);
+    }
+    const d = outer * (5.3 + rnd() * 2.5);
+    const u = x - d * dx, v = z - d * dz;
+    const size = 0.65 + rnd() * 1.12;
+    k.rock(rnd() < 0.6 ? 'rockDark' : 'rock', u, canyonY(u, v) - 0.36, v, size, size * 1.27, size, rnd() * 3, 0);
+    for (let j = 0; j < 4; j++) {
+      const a = px + outer * dx * rnd() * 1.2 + rnd() - 0.5;
+      const b = pz + outer * dz * rnd() * 1.2 + rnd() - 0.5;
+      k.blob(j % 2 ? 'crop' : 'leaf', a, canyonY(a, b), b, 0.17 + rnd() * 0.48, 0.8, 0);
     }
   }
   // Semak di jalur pandang antara promenade dan jurang.
@@ -180,7 +217,7 @@ export function buildGorge(k: Kit) {
   }
 }
 
-export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], texture: THREE.Texture) {
+export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], texture: THREE.Texture, road: THREE.Texture, detail: THREE.Texture) {
   const h = data();
   const grass = new THREE.Color(0xa9a46f), shale = new THREE.Color(0x59473f);
   const stone = new THREE.Color(0xad8461), pine = new THREE.Color(0x778049);
@@ -193,29 +230,23 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     color.copy(grass).lerp(pine, ease(-y / 120))
       .lerp(tint.copy(shale).lerp(stone, strata), ease(steep / 2.4));
     color.multiplyScalar(0.97 + 0.063 * Math.sin(z * 1.18 + x * 1.76) * Math.cos(4.82 * z) + 0.1 * Math.cos(x / 15 + Math.sin(z / 6)) * Math.cos(z / 14));
-    return [x, y, z, 0, 0, color.r, color.g, color.b];
+    return [x, y, z, (x + 0.27 * y) / 6, (z - y * 0.73) / 6, color.r, color.g, color.b];
   });
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 }));
   ground.receiveShadow = true;
   ground.name = 'Willow Gorge';
   group.add(ground);
   walkables.push(ground);
 
-  const road = new THREE.MeshStandardMaterial({ color: 0xad855b, roughness: 1 });
-  const trail = (x0: number, z0: number, x1: number, z1: number) => {
-    const g = riverGrid(x1 - x0, z1 - z0, (i, j) => {
-      const x = x0 + i, z = z0 + j;
-      return [x, canyonY(x, z) + 0.039, z, 0, 0, 1, 1, 1];
-    });
-    group.add(new THREE.Mesh(g, road));
-  };
-  trail(left - 4, 30, left + 2, 59);
-  for (let i = 0; i < 5; i++) {
-    const x = i % 2 ? left - 4 : right;
-    trail(left - 4, roadZ(i) - 3, right + 4, roadZ(i) + 3);
-    trail(x, roadZ(i) + 3, x + 4, i === 4 ? 203 : roadZ(i + 1) - 3);
-  }
-  trail(right, 203, -96, 209);
+  addTrails(group, road, [
+    descent,
+    lane(8, [-67, 206], [-44, 205.7], [-25, 206], [22, 206], [46, 206.6], [71, 206]),
+    lane(4.5, [-61, 231], [-45, 226], [-36, 207], [-38, 188], [-28, 177], [-9, 175], [8, 180], [34, 178], [56, 172]),
+    lane(5, [-57, 205], [-60, 214], [-58, 232], [-44, 242], [-12, 241], [3, 245], [31, 237], [50, 241]),
+    lane(5.5, [-9, 165], [-3, 182], [0, 206], [-2, 229], [3, 246], [1, 258]),
+    lane(4, [31, 164], [35, 180], [34, 206], [37, 223], [31, 239], [22, 256]),
+    lane(3.5, [58, 173], [53, 191], [58, 206], [56, 232], [45, 250]),
+  ], canyonY);
 
   const flow = texture.clone();
   flow.repeat.set(1, 1);

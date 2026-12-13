@@ -1,23 +1,19 @@
 /** Pegunungan berlapis. Sumbu u sepanjang punggung gunung, v melintang.
- * Mesh dan elevasi tanah memakai fungsi yang sama. Celah utara dibiarkan
- * terbuka untuk rel, sedangkan sisi barat/selatan membentuk batas lembah.
+ * Mesh dan elevasi tanah memakai fungsi yang sama. Alur mata air terhubung ke punggung utara.
  */
 import * as THREE from 'three';
 import { TRACK_X, BORE } from './railway';
 import type { Kit } from './kit';
-import { EAST, WEST } from './watershed';
+import { EAST, WEST, SOURCE_RUN } from './watershed';
 
 interface Range {
   x0: number; x1: number; z0: number; z1: number;
   axis: 'north' | 'west' | 'south';
   scale: number;
   seed: number;
-  springX?: number;
   tunnel?: boolean;
 }
 const ranges: Range[] = [
-  { x0: 131, x1: 346, z0: -245, z1: -110, axis: 'north', scale: 44, seed: 2, springX: EAST.x },
-  { x0: -205, x1: 40, z0: -278, z1: -157, axis: 'north', scale: 48, seed: 4, springX: WEST.x },
   { x0: -660, x1: 1140, z0: -588, z1: -279, axis: 'north', scale: 153, seed: 5 },
   { x0: -600, x1: 1140, z0: -457, z1: -276, axis: 'north', scale: 82, seed: 1 },
   { x0: -665, x1: -339, z0: -490, z1: 575, axis: 'west', scale: 146, seed: 9 },
@@ -44,14 +40,20 @@ function height(r: Range, x: number, z: number) {
   // Lembah oasis tetap terbuka ke jalur selatan.
   const valley = r.axis === 'north' ? clamp((Math.hypot(x - 604, z + 398) - 49) / 80) : 1;
   // Kaki gunung berhenti sebelum bibir air, lintasan dan dataran tambang.
-  const spring = r.springX !== undefined ? clamp((Math.abs(x - r.springX) - 16) / 19) : 1;
+  let spring = 1;
+  if (r.axis === 'north') {
+    for (const river of [WEST, EAST]) {
+      const dist = Math.hypot(x - river.fallX, Math.max(0, river.lip - SOURCE_RUN - z));
+      spring *= clamp((dist - 29) / 22);
+    }
+  }
   const y = spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
   // Pada kedua portal, muka batu berbentuk trapesium setinggi 12 m.
   return r.tunnel ? Math.max(y, 12 * clamp((24 - Math.abs(x - TRACK_X)) / 12)) : y;
 }
 
 export function buildRanges(kit: Kit) {
-  for (const r of ranges) kit.terrain.addField(r.x0, r.z0, r.x1, r.z1, (x, z) => r.tunnel && Math.abs(x - TRACK_X) < 5 ? 0 : height(r, x, z));
+  for (const r of ranges) kit.terrain.addField(r.x0, r.z0, r.x1, r.z1, (x, z, refY) => r.tunnel && refY < 9 && Math.abs(x - TRACK_X) < 5 ? 0 : height(r, x, z));
 }
 
 export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {

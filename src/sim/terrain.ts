@@ -72,7 +72,7 @@ export interface FieldPrim extends PrimBase {
   kind: 'field';
   hu: number;
   hv: number;
-  fn: (x: number, z: number) => number;
+  fn: (x: number, z: number, refY: number) => number;
 }
 
 export type Prim = BoxPrim | RampPrim | DomePrim | FieldPrim;
@@ -657,7 +657,7 @@ export class Terrain {
     if (p.kind === 'box' && p.y0 !== undefined && refY < p.h - LEVEL_TOL) return 0;
     const dx = x - p.cx;
     const dz = z - p.cz;
-    if (p.kind === 'field') return Math.abs(dx) <= p.hu && Math.abs(dz) <= p.hv ? Math.max(0, p.fn(x, z)) : 0;
+    if (p.kind === 'field') return Math.abs(dx) <= p.hu && Math.abs(dz) <= p.hv ? Math.max(0, p.fn(x, z, refY)) : 0;
     if (dx * dx + dz * dz > p.rad * p.rad) return 0;
     const c = Math.cos(p.yaw);
     const s = Math.sin(p.yaw);
@@ -729,7 +729,7 @@ export class Terrain {
   }
 
   /** Tambah medan analitik (gelombang gurun) pada persegi panjang [x0..x1]×[z0..z1]. */
-  addField(x0: number, z0: number, x1: number, z1: number, fn: (x: number, z: number) => number) {
+  addField(x0: number, z0: number, x1: number, z1: number, fn: FieldPrim['fn']) {
     const hu = (x1 - x0) / 2;
     const hv = (z1 - z0) / 2;
     return this.add({ kind: 'field', cx: x0 + hu, cz: z0 + hv, yaw: 0, hu, hv, rad: Math.hypot(hu, hv), fn });

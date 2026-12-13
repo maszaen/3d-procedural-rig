@@ -1,6 +1,6 @@
 /** Jembatan gelagar rangka di atas menara baja dan terowongan batu berpelengkung. */
 import { Kit, type MatKey } from './kit';
-import { TRACK_X, VIADUCT, BORE } from './railway';
+import { TRACK_X, VIADUCT, BORE, NORTH_BORE, LINE_Z } from './railway';
 import { lamp, crate, barrel } from './props';
 
 type XYZ = [number, number, number];
@@ -76,7 +76,7 @@ function trestle(k: Kit) {
   }
 }
 
-function portal(k: Kit) {
+function portal(k: Kit, name: string) {
   // Lengan tebing menutup kedua ujung mesh gunung, menyisakan lubang asli.
   for (const s of [-1, 1]) {
     k.poly('rockDark', 0, -0.03, -0.05, [[s * 8, 0], [s * 24, 0], [s * 12, 12], [s * 8, 12]], 0.45);
@@ -102,7 +102,7 @@ function portal(k: Kit) {
   k.poly('rock', 0, 0, 0, cut, 2.4);
   k.box('stone', 0, 11.55, 0, 17.9, 0.61, 3.6);
   k.box('trimDark', 0, 9.48, 1.28, 9.4, 1.7, 0.25);
-  k.sign('GRANITE PASS   ·   1887', 0, 10.34, 1.44, 9, 1.32, 'gold');
+  k.sign(name, 0, 10.34, 1.44, 9, 1.32, 'gold');
   crate(k, 7, 0, 4.2, 0.85);
   barrel(k, 7.8, 0, 4.8);
 }
@@ -110,10 +110,16 @@ function portal(k: Kit) {
 export function buildCrossing(k: Kit) {
   k.setFrame(TRACK_X, 0, 0);
   trestle(k);
-  const { start, end } = BORE;
+  tunnel(k, BORE, 'GRANITE PASS   ·   1887');
+  k.setFrame(0, LINE_Z, Math.PI / 2);
+  tunnel(k, NORTH_BORE, 'REDROCK   ·   1884');
+  k.setFrame(0, 0, 0);
+}
+
+function tunnel(k: Kit, { start, end }: typeof BORE, name: string) {
   const mid = (start + end) / 2;
-  k.withLocal(0, start, Math.PI, () => portal(k));
-  k.withLocal(0, end, 0, () => portal(k));
+  k.withLocal(0, start, Math.PI, () => portal(k, name));
+  k.withLocal(0, end, 0, () => portal(k, name));
   for (const s of [-1, 1]) {
     k.box('rockDark', 4.59 * s, 0, mid, 0.98, 4.55, end - start);
     k.solid(4 * s, mid, 0.85, end - start, 0, 9);
@@ -135,5 +141,4 @@ export function buildCrossing(k: Kit) {
       k.box('metal', s * 3.58, 3.18, z, 0.43, 0.1, 0.38);
     }
   }
-  k.setFrame(0, 0, 0);
 }

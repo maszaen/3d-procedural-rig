@@ -15,17 +15,19 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS } from './town';
+import { addSandstone } from './sandstone';
 import { addRanges } from './ranges';
 import { townExtras } from './townExtras';
-import { GRANITE_ROADS } from './granite';
+import { GRANITE_ROADS, addGraniteLanes } from './granite';
 import { CUT, addGorge } from './gorge';
 import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
+import { addTrails, lane } from './trails';
 import { FRONTIER_ROADS } from './frontier';
 import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
 import { BAYOU, BAYOU_TRAILS, BAYOU_WATER, bayouMask, swampHeight } from './bayou';
-import { buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
+import { makeEarthTexture, buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
 import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
 import { applyDeclarativeElements, buildSpecTerrain, createCustomSpecWorld, type RigmoMapSpec } from './customMap';
 
@@ -765,7 +767,8 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const gradMap = makeEnvGradient();
 
   // Tanah rumput kering
-  const grassTex = makeSpeckleTexture('#a9a46f', ['#8f915a', '#bdb684', '#96a063', '#7f7a4e'], 11);
+  const grassTex = makeEarthTexture(0xa9a46f, 11, 450);
+  const detail = makeEarthTexture(0xe9e9e9, 937, 1200);
   grassTex.repeat.set(GROUND / 6, GROUND / 6);
   const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 });
   // Potong tanah secara geometris agar sinar kamera dan klik juga dapat
@@ -796,7 +799,13 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  [...ROADS, ...FRONTIER_ROADS, ...DESERT_ROADS, ...GRANITE_ROADS].forEach(([x0, z0, x1, z1], i) => {
+  // Pinggir tanah berpasir membaur ke halaman, termasuk kedua bahu jalan ngarai.
+  addTrails(group, roadTex, FRONTIER_ROADS.map(([x0, z0, x1, z1]) => {
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    return x1 - x0 > z1 - z0 ? lane(z1 - z0 + 1, [x0 - 1, z], [x1 + 1, z])
+      : lane(x1 - x0 + 1, [x, z0 - 1], [x, z1 + 1]);
+  }));
+  [...ROADS, ...DESERT_ROADS, ...GRANITE_ROADS].forEach(([x0, z0, x1, z1], i) => {
     const w = x1 - x0;
     const d = z1 - z0;
     const geo = new THREE.PlaneGeometry(w, d);
@@ -838,7 +847,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
 
   yield 'Pasir gurun';
   // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; akhiri lapisan pasir di tepi jurang
-  const sandTex = makeSpeckleTexture('#cfa676', ['#b88c5e', '#ddb987', '#a97b52', '#e4c597'], 23);
+  const sandTex = makeEarthTexture(0xcfa676, 23, 620);
   const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
   {
     const { x0: sx0, z0: sz0, x1: sx1, z1: sz1 } = DESERT;
@@ -891,9 +900,11 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   yield 'Jurang Willow dan sungai';
   const waterTex = makeLakeWaterTexture(404);
   addRanges(group, walkables);
-  const updateRivers = addWatersheds(group, walkables, waterTex);
+  addSandstone(group, detail);
+  addGraniteLanes(group, roadTex);
+  const updateRivers = addWatersheds(group, walkables, waterTex, detail);
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const updateGorge = addGorge(group, walkables, waterTex);
+  const updateGorge = addGorge(group, walkables, waterTex, roadTex, detail);
   const cast = townExtras(group);
 
   yield 'Tanah rawa';
@@ -1168,6 +1179,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
       skyTex = null;
     }
     gradMap.dispose();
+    detail.dispose();
     grassTex.dispose();
     sandTex.dispose();
     cobbleTex.dispose();

@@ -851,8 +851,16 @@ export class RigmoSession {
     const saved = map.teleports ?? [];
     if (map.base !== 'town') return saved;
     const ids = new Set(saved.map((spot) => spot.id));
-    const spots = saved.map(spot => spot.id === 'pier' && spot.label === 'Dermaga'
-      ? { ...spot, label: 'Gardu Pandang Willow' } : spot);
+    const spots = saved.map(spot => {
+      if (spot.id === 'pier' && spot.label === 'Dermaga') return { ...spot, label: 'Gardu Pandang Willow' };
+      // Hanya pindahkan titik lama yang masih di lokasi bawaan.
+      if ((spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) ||
+          (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129)) {
+        const current = MAP_INFO.town.teleports.find(t => t.id === spot.id);
+        if (current) return { ...current, label: spot.label };
+      }
+      return spot;
+    });
     return [...spots, ...MAP_INFO.town.teleports.filter((spot) => !ids.has(spot.id))];
   }
 

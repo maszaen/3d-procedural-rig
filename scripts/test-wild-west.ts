@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { buildTown, TOWN_INFO } from '../src/sim/town';
 import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
-import { FLOOR, streamAt, canyonY } from '../src/sim/gorge';
-import { SOUTH_LENGTH, southLine, BORE, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X } from '../src/sim/railway';
-import { EAST, WEST, LAKE_Z, sectionAt } from '../src/sim/watershed';
+import { FLOOR, streamAt, canyonY, descent } from '../src/sim/gorge';
+import { SOUTH_LENGTH, southLine, BORE, NORTH_BORE, LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X } from '../src/sim/railway';
+import { EAST, WEST, LAKE_Z, SOURCE_RUN, sectionAt } from '../src/sim/watershed';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 import { Locomotion } from '../src/sim/locomotion';
 
@@ -27,13 +27,13 @@ for (let s = 3; s <= LINE_LENGTH - 3; s += 0.5) {
 console.log('OK rel utama Dust Creek–Belle Rive, sambungan sepur parkir');
 
 for (const r of [WEST, EAST]) {
-  const start = r.lip - 34;
+  const start = r.lip - SOURCE_RUN;
   let prev = Infinity;
   for (let z = start; z <= LAKE_Z; z += 0.25) {
     const { x, w, y } = sectionAt(r, z);
     assert.ok(w > 0 && y <= prev, 'Air naik di z=' + z);
     prev = y;
-    const h = terrain.heightAt(x, z);
+    const h = terrain.heightAt(x, z, y);
     const bridge = r === WEST ? Math.abs(z) <= 3 || Math.abs(z + 45) <= 2.5 || Math.abs(z + 60) <= 0.75
       : Math.abs(z - 22.5) <= 4;
     if (bridge) {
@@ -41,12 +41,35 @@ for (const r of [WEST, EAST]) {
       // Pagar berada tepat di kedua tepi dek, periksa koridor tengahnya.
       if ([0, -45, -60, 22.5].includes(z)) assert.ok(!terrain.collideCircle(x, z, 0.45).hit, 'Lintasan ' + z);
     } else if (z > start + 4 && z < LAKE_Z) {
-      assert.ok(h < y && terrain.collideCircle(x, z, 0.02).hit, 'Alur terputus ' + z);
+      assert.ok(h < y && terrain.collideCircle(x, z, 0.02, undefined, y).hit, 'Alur terputus ' + z);
     }
   }
   assert.equal(prev, 0.03);
   console.log('OK aliran dari hulu ke bibir jurang, tinggi terjunan', r.rise);
 }
+
+const crossing = sectionAt(EAST, LINE_Z);
+assert.ok(crossing.x > NORTH_BORE.start && crossing.x < NORTH_BORE.end);
+assert.ok(terrain.heightAt(crossing.x, LINE_Z, crossing.y) > crossing.y - 1);
+assert.ok(terrain.collideCircle(crossing.x, LINE_Z, 0.25, undefined, crossing.y).hit);
+for (let x = NORTH_BORE.start; x <= NORTH_BORE.end; x++) {
+  assert.ok(terrain.heightAt(x, LINE_Z, 20) > 10);
+  assert.ok(terrain.heightAt(x, LINE_Z, 0) < 0.3);
+  assert.ok(!terrain.collideCircle(x, LINE_Z, 1.8, undefined, 0).hit);
+}
+console.log('OK rel Redrock dan aliran di atas terowongan');
+
+let lastY = 0;
+for (const { x, z, dx, dz } of descent.line) {
+  const y = canyonY(x, z);
+  assert.ok(Math.abs(y - lastY) < 0.42, 'Undakan di jalan turun ' + x + ', ' + z);
+  for (const side of [-2, 0, 2]) {
+    assert.ok(!terrain.collideCircle(x + dx * side, z + dz * side, 0.35, undefined, y).hit, 'Lebar jalan di ' + x + ', ' + z);
+  }
+  lastY = y;
+}
+assert.ok(Math.abs(lastY - FLOOR) < 0.01);
+console.log('OK lebar dan sambungan jalan turun Willow');
 
 for (let s = 0; s < SOUTH_LENGTH - 3; s += 0.5) {
   const a = southLine(s), b = southLine(s + 0.5), c = southLine(s + 1);
@@ -74,7 +97,7 @@ for (const r of [WEST, EAST, { x: -248, half: 3.15 }]) {
   console.log('OK dari bibir jurang ke lembah', r.x);
 }
 
-for (const id of ['union', 'cedarFalls', 'redFalls', 'silver', 'railBend', 'dryMesa', 'railPort',
+for (const id of ['union', 'cedarFalls', 'redFalls', 'redTunnel', 'redMarket', 'fort', 'canyon', 'silver', 'railBend', 'dryMesa', 'railPort',
   'pier', 'trestle', 'switchback', 'willowCreek', 'willow', 'willowFalls', 'granitePass', 'graniteExit', 'graniteStation', 'graniteSquare']) {
   const tp = TOWN_INFO.teleports.find((spot) => spot.id === id)!;
   assert.ok(tp && !terrain.collideCircle(tp.x, tp.z, 0.45, undefined, tp.y ?? 0).hit, id);
@@ -88,8 +111,9 @@ for (const id of ['union', 'cedarFalls', 'redFalls', 'silver', 'railBend', 'dryM
 }
 
 for (const [sx, sz, x, z] of [
+  [206, LINE_Z, 322, LINE_Z], [219.5, 18, 219.5, -88], [232, -108, 304, -108],
   [82.5, 35, 82.5, 144], [82.5, 431, 82.5, 485], [82.5, 633, 82.5, 706],
-  [-218, 62, -110, 62], [-107, 206, -12, 206], [-12, 206, 52, 206], [62, 206, 107, 206],
+  [-215, 62, -112, 57], [-107, 206, -12, 206], [-12, 206, 52, 206], [62, 206, 107, 206],
   [-212, 887, -212, 951], [-260, 944, -174, 944],
   [59, -2, 82, 0], [82, 0, 87.8, -8], [40, -62, 40, -91],
   [-70, 0, -87, 0], [120, 22.5, 193, 22.5], [1070, -252, 1070, -172],
@@ -110,6 +134,17 @@ for (const [x, z, y] of [[0, 206, FLOOR], [-212, 951, 0.15], [130, 160, FLOOR]])
   actor.reset(0, 0, 0, 0);
   actor.moveTo(x, z, 4, false, y);
   for (let i = 0; i < 120 * 460 && actor.cmd.mode === 'target'; i++) actor.step(1 / 120);
-  assert.ok(Math.hypot(actor.x - x, actor.z - z, actor.groundS.value - y) < 0.5);
+  assert.ok(Math.hypot(actor.x - x, actor.z - z, actor.groundS.value - y) < 0.5,
+    `Perjalanan ke ${x}, ${z} tertahan di ${actor.x}, ${actor.z}`);
   console.log('OK perjalanan penuh ke', x, z);
 }
+
+// Naik kembali dari dasar lembah, termasuk sambungan dengan grid kota utama.
+const climb = new Locomotion(terrain);
+climb.nav = nav;
+climb.reset(0, 206, 0, FLOOR);
+climb.moveTo(-220, 40, 4, false, 0);
+for (let i = 0; i < 120 * 320 && climb.cmd.mode === 'target'; i++) climb.step(1 / 120);
+assert.ok(Math.hypot(climb.x + 220, climb.z - 40, climb.groundS.value) < 0.5,
+  `Jalan naik tertahan di ${climb.x}, ${climb.z}`);
+console.log('OK perjalanan naik dari Willow');

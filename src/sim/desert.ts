@@ -79,6 +79,8 @@ export function mesaRoadX(z: number) {
 export function duneHeight(x: number, z: number): number {
   if (x < DESERT.flatX || x > DESERT.x1 || z < DESERT.z0 || z > DESERT.z1) return 0;
   let a = ss(DESERT.flatX, DESERT.rampX, x);
+  // Dataran Redrock dan kaki mesa.
+  a *= ss(0, 45, Math.hypot(Math.max(0, x - 434), Math.max(0, -210 - z)));
   // kota Port Belle Rive & sungai: rata
   const ox = Math.max(BELLE.x0 - 12 - x, 0, x - (BELLE.x1 + 12));
   const oz = Math.max(BELLE.z0 - 12 - z, 0, z - (BELLE.z1 + 12));
@@ -223,6 +225,7 @@ function scatter(kit: Kit) {
     if (Math.abs(z - LINE_Z) < 12 + m || (x > 1020 && z > LINE_Z && z < BELLE.z0)) return true;
     if (x > 528 && x < 566 && Math.abs(z - LINE_Z) < 18) return true;
     if (z > MESA_START - 5 && z < DESERT.roadZ && Math.abs(x - mesaRoadX(z)) < 7 + m) return true;
+    if (x < 434 && z > -211) return true;
     if (x < 312 || x > BELLE.riverX - 30) return true;
     if (x < BELLE.x0 + 10 && Math.abs(z - DESERT.roadZ) < 7 + m) return true;
     if (x > BELLE.x0 - 20 - m && z > BELLE.z0 - 20 - m && z < BELLE.z1 + 20 + m) return true;

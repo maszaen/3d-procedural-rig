@@ -1,27 +1,39 @@
 /** Permukiman sepanjang jalur selatan. Willow Bend tumbuh di jalan turun,
  * Granite City tumbuh dari emplasemen barang dan alun-alun pengadilan. */
+import type * as THREE from 'three';
+import { lane, addTrails } from './trails';
 import { Kit, type MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { FLOOR } from './gorge';
 import { GRANITE_Z, TRACK_X, TURN_R, TURN_Z } from './railway';
-import { lamp, wagon, tree, crate, barrel, hitchRail, trough } from './props';
+import { lamp, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
 
 const walls: MatKey[] = ['wallRed', 'wallCream', 'wallGreen', 'wallBlue', 'wallMustard', 'wallWhite', 'wallTan'];
 const roofs: MatKey[] = ['roofDark', 'roof', 'roofTin'];
 const π = Math.PI;
 
 function cottage(k: Kit, x: number, z: number, yaw: number, n: number, sign?: string) {
-  const w = 7 + n % 3, d = 8, h = sign && n % 2 ? 6.4 : 3.4;
+  const w = 6.8 + n % 4, d = 8, h = sign && n % 2 ? 6.4 : 3.35 + n % 4 * 0.21;
   const wall = walls[n % walls.length];
   k.withLocal(x, z, yaw, () => {
     k.box(wall, 0, 0, 0, w, h, d);
     k.solid(0, 0, w, d, 0, h);
     k.box('rockDark', 0, 0, 0, w + 0.18, 0.36, d + 0.18);
-    k.gable(wall, roofs[n % 3], 0, 0, w, d, h, 1.85, 0.48, n % 3 !== 0);
+    k.gable(wall, roofs[n % 3], 0, 0, w, d, h, 1.35 + n % 4 * 0.48, 0.48, n % 3 !== 0);
     k.box('brick', w * 0.24, h, -2, 0.66, 2.56, 0.78);
     k.box('trim', w * 0.24, h + 2.5, -2, 0.8, 0.22, 0.9);
     k.door(0, 0.1, 4, 1.34, 2.23);
-    k.boxC('deckDark', 0, 2.89, 5, w + 0.32, 0.15, 2.35, 0.14);
+    k.boxC(n % 4 === 0 ? 'roofTin' : 'deckDark', 0, 2.89, 5, w + 0.32, 0.15, 2.35, 0.14);
+    if (n % 3 === 0) {
+      k.box(wall, 0, h - 0.1, 2.83, 2.8, 1.52, 2.72);
+      k.gable(wall, roofs[n % 3], 0, 2.83, 2.8, 2.8, h + 1.41, 0.94, 0.21, true);
+      k.win(0, h + 0.12, 4.2, 1.04, 1.11);
+    } else if (!sign) {
+      for (const s of [-1, 1]) {
+        k.box('post', s * w * 0.31, 0.68, 5.92, w * 0.31, 0.1, 0.11);
+        for (let j = 0; j < 6; j++) k.box('trim', s * (w * 0.155 + j * w * 0.057), 0, 5.92, 0.07, 0.7, 0.07);
+      }
+    }
     for (const s of [-1, 1]) {
       k.win(s * w * 0.32, 0.92, 4, 1.25, 1.39);
       k.withLocal(s * w * 0.23, -4, π, () => k.win(0, 1, 0, 1.18, 1.31, false));
@@ -55,35 +67,114 @@ function stall(k: Kit, x: number, z: number, yaw: number, n: number) {
   });
 }
 
+/** Oven pengering, lumbung, dan penggilingan di tikungan Cedar. */
+function mill(k: Kit) {
+  k.withLocal(-71, 233, 0, () => {
+    k.box('wallTan', 0, 0, 0, 11, 7.6, 12);
+    k.solid(0, 0, 11, 12, 0, FLOOR + 8);
+    k.gable('wallTan', 'roofDark', 0, 0, 11, 12, 7.6, 3.6, 0.58, true);
+    for (const s of [-1, 1]) k.withLocal(0, 6 * s, s < 0 ? π : 0, () => {
+      k.door(0, 0.05, 0, 3.4, 3.6, true);
+      for (const dx of [-3.9, 0, 3.9]) k.win(dx, 4.84, 0, 1.52, 1.84);
+      k.box('post', 0, 4.02, 0, 11, 0.32, 0.28);
+      k.sign('CEDAR MILL', 0, 7.42, 0.12, 7.4, 1.26, 'gold');
+    });
+    for (const s of [-1, 1]) k.withLocal(s * 5.51, 0, s * π / 2, () => {
+      k.box('post', 0, 4.02, 0, 12, 0.32, 0.28);
+      for (const u of [-5.84, -1.98, 1.98, 5.84]) k.box('trunk', u, 0, 0, 0.22, 7.66, 0.26);
+      for (const u of [-3.9, 0, 3.9]) k.win(u, 4.84, 0, 1.49, 1.95);
+    });
+    k.box('post', -8, 2.63, 0, 5.8, 0.49, 0.49);
+    k.solid(-8.4, 0, 5.8, 7.5);
+    for (let i = 0; i < 20; i++) {
+      const a = i * π / 10;
+      const y = 2.87 + 3.39 * Math.cos(a), z = 3.39 * Math.sin(a);
+      k.boxC('deck', -9.54, y, z, 2.26, 0.62, 0.14, a);
+      for (const side of [-10.43, -8.65]) {
+        k.boxC('trimDark', side, y, z, 0.2, 0.26, 1.14, a);
+        if (i % 2 === 0) k.boxC('post', side, 2.87, 0, 0.16, 6.8, 0.18, a);
+      }
+    }
+  });
+}
+
+function barn(k: Kit, x: number, z: number, yaw: number) {
+  k.withLocal(x, z, yaw, () => {
+    k.box('wallRed', 0, 0, 0, 12, 5.82, 15);
+    k.solid(0, 0, 12, 15);
+    k.gable('wallRed', 'roofTin', 0, 0, 12, 15, 5.82, 4.23, 0.58, true);
+    k.box('wallWhite', 0, 9, 0, 2.6, 2.24, 2.6);
+    k.cone('roofDark', 0, 11.24, 0, 2.43, 1.95, 4, π / 4);
+    for (const s of [-1, 1]) k.withLocal(0, s * 7.52, s > 0 ? 0 : π, () => {
+      k.door(0, 0, 0, 5, 4.12, true);
+      for (const a of [-1, 1]) {
+        k.boxC('trim', 0, 2.08, 0.13, 6.46, 0.15, 0.09, 0, 0, a * 0.68);
+        k.win(a * 4.25, 1.8, 0, 1.27, 1.4);
+        k.box('trim', a * 5.84, 0, 0, 0.22, 5.85, 0.22);
+      }
+      k.win(0, 6, 0, 1.72, 1.94);
+    });
+    for (const s of [-1, 1]) k.withLocal(s * 6, 0, s * π / 2, () => {
+      for (const u of [-6, -3, 0, 3, 6]) k.win(u, 2.76, 0, 1.4, 1.48, false);
+      for (const u of [-7.37, 7.37]) k.box('trim', u, 0, 0, 0.21, 5.83, 0.24);
+    });
+    for (let i = 0; i < 7; i++) k.box('hay', 7.4, i > 4 ? 0.9 : 0, -4 + (i % 5) * 1.55, 2, 0.91, 1.48);
+  });
+}
+
 export function buildWillow(k: Kit) {
   k.setFrame(0, 0, 0);
   const rnd = mulberry32(7203);
   k.atLevel(FLOOR, () => k.withLocal(0, 0, 0, () => {
-    // Semua objek di sini bertumpu di dasar lembah.
-    for (const z of [176, 206, 236])
-      k.box('soil', z === 206 ? -3 : 0, -0.06, z, z === 206 ? 126 : 105, 0.09, z === 206 ? 8 : 5, 0, 0);
-    for (const x of [-34, 0, 34]) k.box('soil', x, -0.04, 214, 5, 0.09, 83, 0, 0);
+    mill(k);
+    barn(k, 46, 166, -0.17);
+    barn(k, -42, 254, π - 0.24);
+    // Rumah menghadap percabangan jalan, menyisakan halaman kerja di belakang.
+    const plots = [
+      [-52, 193, 0.28], [-44, 173, 0.74], [-23, 164, -0.16], [4, 166, -0.35], [21, 169, 0.22],
+      [46, 190, -0.31], [65, 183, -1.31], [-47, 217, π - 0.3], [48, 220, π + 0.21],
+      [-18, 252, π - 0.22], [13, 256, π + 0.29], [38, 254, π - 0.47], [60, 247, -1.93],
+      [-62, 177, 0.35], [-52, 232, 1.26], [64, 225, -1.5],
+    ];
+    plots.forEach(([x, z, yaw], i) => {
+      cottage(k, x, z, yaw, i + 2);
+      if (i % 2 === 0) k.withLocal(x, z, yaw, () => {
+        fence(k, -5.7, -5.6, 5.7, -5.6);
+        for (const a of [-2.5, 2.5]) k.box('post', a, 0, -5, 0.1, 2.58, 0.1);
+        k.box('metal', 0, 2.36, -5, 5, 0.04, 0.04);
+        for (let j = 0; j < 4; j++) k.box(j % 2 ? 'clothGreen' : 'paper', j - 1.5, 1.26, -5, 0.82, 1.1, 0.06);
+      });
+    });
+    for (const [x, z, yaw] of [[-54, 161, 0.12], [17, 232, -0.19], [-22, 233, 0.15], [62, 163, 0.11], [57, 262, 0.3]]) {
+      k.withLocal(x, z, yaw, () => {
+        k.box('soil', 0, -0.04, 0, 13, 0.09, 8);
+        for (let i = -5; i <= 5; i++) {
+          k.box('soil', i * 1.1, 0, 0, 0.72, 0.16, 7.6);
+          for (let j = -4; j <= 4; j++) k.blob(x > 0 ? 'crop' : 'hay', i * 1.1, 0.17, 0.82 * j, 0.26 + rnd() * 0.16, 1.12, 0);
+        }
+        for (const a of [-1, 1]) fence(k, a * 6.57, -4, a * 6.57, 4);
+      });
+    }
     const shops = ['FEED & SEED', 'BAKERY', 'WILLOW INN', 'COBBLER', 'POST', 'GROCER', 'DOCTOR', 'TAILOR'];
     let n = 0;
     for (const s of [-1, 1]) {
-      for (const x of [-53, -42, -24, -12, 12, 24, 42, 53]) {
-        const shop = Math.abs(x) < 30;
-        cottage(k, x, 206 + s * (shop ? 14 : 12), s < 0 ? 0 : π, ++n, shop ? shops.shift() : undefined);
-        if (!shop) hitchRail(k, x, 206 + s * 4.8, 3.7);
-      }
-      for (const x of [-50, -25, -11, 11, 25, 49]) {
-        cottage(k, x, 206 + s * (40 + rnd() * 3), s < 0 ? 0 : π, ++n);
-        k.withLocal(x, 206 + s * 50, 0, () => {
-          k.box('soil', 0, -0.04, 0, 8, 0.08, 4);
-          for (let i = 0; i < 6; i++) k.box(i % 2 ? 'crop' : 'hay', i * 1.2 - 3, 0, 0, 0.62, 0.32, 3.76);
-        });
+      for (const x of [-25, -12, 11, 24]) {
+        cottage(k, x + rnd() - 0.5, 206 + s * (14 + rnd() * 2), (s < 0 ? 0 : π) + rnd() * 0.24 - 0.12, ++n, shops.shift());
       }
       for (const x of [-25, -18, -11, 11, 18, 25]) stall(k, x, 206 + s * 5.6, s < 0 ? 0 : π, ++n);
       for (const x of [-29, -6, 6, 29]) lamp(k, x, 206 + s * 4.5, 0);
-      wagon(k, s * 41, 206 + s * 5.3, s * π / 2);
+      wagon(k, s * 44, 206 + s * 5.3, s * π / 2);
       trough(k, s * 50, 206 + s * 6.65);
       barrel(k, s * 31, 0, 200);
     }
+    // Sumur dan atap sirap di simpang ladang.
+    k.cyl('stone', 7, 0, 232, 1.44, 0.97, 12);
+    k.cyl('void', 7, 0.97, 232, 1.14, 0.04, 12);
+    k.solid(7, 232, 2.9, 2.9);
+    for (const x of [5.6, 8.4]) k.box('post', x, 0, 232, 0.18, 3.23, 0.22);
+    k.gable('deck', 'roof', 7, 232, 3.5, 2.95, 3.21, 1.18, 0.34, true);
+    k.box('post', 7, 2.15, 232, 3.4, 0.19, 0.2);
+    k.box('metal', 7, 0.98, 232, 0.05, 1.22, 0.05);
     // Pintu pasar di tengah alun-alun. Lebar bersih untuk gerobak 8 m.
     k.withLocal(-57, 206, -π / 2, () => {
       for (const s of [-1, 1]) {
@@ -103,27 +194,45 @@ export function buildWillow(k: Kit) {
       barrel(k, 55, 0, 215 + i);
     }
   }, FLOOR));
-  for (const z of [164, 188, 220, 247, 262]) for (const x of [-61, -33, -5, 32, 61]) {
-    if (z === 262 && x === -5) continue;
-    const px = x + rnd() * 1.8;
-    if (Math.abs(Math.abs(px) - 34) < 3.5 && z < 258) continue;
-    k.atLevel(FLOOR, () => tree(k, px, z, 1.2 + rnd() * 0.8, z === 164, rnd()));
+  for (let i = 0; i < 180; i++) {
+    const x = rnd() * 135 - 66, z = rnd() * 110 + 154;
+    if (Math.abs(z - 206) < 11 || (Math.abs(x) < 59 && z > 158 && z < 259)) continue;
+    for (let j = 0; j < 4; j++) k.blob(j % 2 ? 'crop' : 'leaf', x + rnd() * 2, FLOOR + 0.14, z + rnd(), rnd() * 0.46 + 0.23, 0.8, 0);
+  }
+  for (const [x, z] of [[-60, 192], [-50, 181], [-33, 164], [-53, 246], [-29, 251], [11, 182],
+    [38, 190], [65, 196], [-8, 236], [34, 249], [25, 263], [-8, 263], [63, 236], [18, 246],
+    [-40, 232], [-12, 184], [49, 232], [-35, 264], [58, 189], [-17, 171], [28, 190]]) {
+    k.atLevel(FLOOR, () => tree(k, x, z, 1.12 + rnd() * 0.86, z < 180, rnd()));
   }
 }
 
 const CX = -212;
-const streets = [902, 944, 986, 1028, 1070];
-const avenues = [-350, -304, -258, CX, -166, -120, -74];
+const streets = [902, 944, 986, 1028];
+const avenues = [-304, -258, CX, -166, -120];
 export const GRANITE_ROADS: Array<[number, number, number, number]> = [
-  ...streets.map((z): [number, number, number, number] => [-354, z - 4, -70, z + 4]),
-  ...avenues.map((x): [number, number, number, number] => [x - 4, x === CX ? 897 : 898, x + 4, x === CX ? 944 : 1070]),
+  ...streets.map((z): [number, number, number, number] => [z <= 944 ? -354 : -308, z - 4, z <= 944 ? -70 : -116, z + 4]),
+  ...avenues.map((x): [number, number, number, number] => [x - 4, x === CX ? 897 : 898, x + 4, x === CX ? 944 : 1028]),
   [-354, 822, -69, 830], [-354, 854, -69, 862],
-  [-354, 824, -346, 900], [-78, 824, -70, 900], [-262, 858, -254, 902], [-170, 858, -162, 902],
-  [-216, 1028, -208, 1070],
+  [-354, 824, -346, 943], [-78, 824, -70, 943], [-262, 858, -254, 902], [-170, 858, -162, 902],
 ];
 
+export function addGraniteLanes(group: THREE.Group, map: THREE.Texture) {
+  addTrails(group, map, [
+    lane(5, [TRACK_X + 2, 712], [93, 713], [103, 711], [107, 708]),
+    lane(6, [-350, 942], [-344, 968], [-333, 1004], [-320, 1020], [-302, 1028]),
+    lane(5, [-304, 986], [-317, 992], [-337, 991]),
+    lane(6, [-74, 942], [-87, 973], [-92, 1005], [-110, 1025], [-120, 1028]),
+    lane(5, [-120, 986], [-101, 982], [-86, 981]),
+    lane(6, [-305, 1027], [-281, 1049], [-244, 1063], [-210, 1055], [-160, 1066], [-136, 1056], [-119, 1026]),
+    lane(4, [-212, 1028], [-213, 1043], [-210, 1057]),
+    lane(4, [-304, 965], [-281, 966], [-258, 959]),
+    lane(4, [-282, 946], [-276, 968], [-282, 986]),
+    lane(5, [-338, 829], [-324, 812], [-284, 812], [-233, 821], [-211, 827]),
+  ]);
+}
+
 const storefronts = ['SADDLERY', 'TELEGRAPH', 'STATIONERS', 'GENERAL STORE', 'PRINT WORKS', 'APOTHECARY',
-  'GRANITE HOTEL', 'BOOKS', 'BANK & TRUST', 'HARDWARE', 'MINERS UNION', 'DRESSMAKER', 'GRAND THEATRE', 'BARBER'];
+  'FLORIST', 'BOOKS', 'BANK & TRUST', 'HARDWARE', 'MINERS UNION', 'DRESSMAKER', 'MILLINERY', 'BARBER'];
 
 // Bangunan sudut memiliki fasad samping. Halaman belakang terhubung gang servis.
 function building(k: Kit, x: number, z: number, yaw: number, width: number, depth: number, floors: number, n: number) {
@@ -137,12 +246,28 @@ function building(k: Kit, x: number, z: number, yaw: number, width: number, dept
     for (const y of [3.48, h - 0.18]) k.box(trim, 0, y, 0, width + 0.44, 0.32, depth + 0.44);
     k.box('roofDark', 0, h, 0, width, 0.14, depth);
     k.box('brick', width * 0.31, h, -depth * 0.25, 0.94, 1.56, 1.17);
-    k.box(wall, 0, h, depth / 2 - 0.22, width, 0.84, 0.44);
-    k.box(trim, 0, h + 0.84, depth / 2 - 0.22, width + 0.36, 0.21, 0.76);
+    if (n % 4 === 1) {
+      k.gable(wall, 'roofDark', 0, 0, width, depth, h, 3.7, 0.2, true);
+      k.win(0, h + 0.45, depth / 2, 1.42, 1.73);
+    } else if (n % 4 === 2) {
+      for (let i = 0; i < 3; i++) {
+        const w = width * (1 - i * 0.27);
+        k.box(wall, 0, h + i * 0.58, depth / 2 - 0.22, w, 0.66, 0.44);
+        k.box(trim, 0, h + i * 0.58 + 0.54, depth / 2 - 0.22, w + 0.36, 0.16, 0.66);
+      }
+    } else {
+      k.box(wall, 0, h, depth / 2 - 0.22, width, 0.84, 0.44);
+      k.box(trim, 0, h + 0.84, depth / 2 - 0.22, width + 0.36, 0.21, 0.76);
+      for (let i = -5; i <= 5; i++) k.box(trim, i * width / 11, h + 0.52, depth / 2, 0.26, 0.37, 0.46);
+    }
     k.withLocal(0, depth / 2, 0, () => {
       k.door(0, 0.2, 0, 1.84, 2.4, true);
       for (const s of [-1, 1]) k.win(s * width * 0.307, 0.84, 0, width * 0.28, 1.82, true);
-      k.boxC(n % 2 ? 'cloth' : 'clothGreen', 0, 3.17, 1.07, width - 0.56, 0.13, 2.56, 0.23);
+      if (n % 3 === 2) {
+        for (const x of [-1, 1]) k.boxC('roofTin', x * width * 0.3, 3.17, 0.71, width * 0.33, 0.16, 1.64, 0.35);
+      } else if (n % 3 === 1) {
+        for (let i = -7; i <= 7; i++) k.boxC(i % 2 ? 'trim' : 'clothGreen', i * width / 16, 3.17, 1.07, width / 16, 0.13, 2.56, 0.23);
+      } else k.boxC('cloth', 0, 3.17, 1.07, width - 0.56, 0.13, 2.56, 0.23);
       k.sign(storefronts[n % storefronts.length], 0, 4.08, 0.12, width - 1, 0.88, 'gold');
       for (let f = 1; f < floors; f++) {
         for (const a of [-1, 0, 1]) k.win(width * a * 0.314, f * 3.54 + 1.22, 0, 1.34, 1.84);
@@ -262,7 +387,7 @@ function station(k: Kit) {
     k.prism('roofDark', 0, 6.12, 10, 14, 2.95, 8.22);
     for (let i = 0; i < 5; i++) crate(k, 32 + i * 1.22, 0.36, 11, 1);
   });
-  for (const x of [-326, -283, -235, -189, -141, -97]) {
+  for (const x of [-326, -235, -141]) {
     k.withLocal(x, GRANITE_Z - 16, 0, () => {
       k.walk('deckDark', 0, 1.35, 31.5, 10.71, 0.38);
       k.box('wallTan', 0, 0, 0, 27, 5.4, 8);
@@ -272,23 +397,150 @@ function station(k: Kit) {
       for (let i = 0; i < 3; i++) crate(k, i * 1.2 + 4, 0.38, 5.6, 1.02);
     });
   }
-  // Pabrik, cerobong & barisan silo di sisi bongkar muat.
-  for (let i = 0; i < 5; i++) {
-    const x = -326 + i * 56;
-    k.box('brick', x, 0, 842, 35, 7.65, 16);
-    k.solid(x, 842, 35, 16, 0, 8);
-    k.gable('wallTan', 'roofDark', x, 842, 35, 16, 7.65, 3, 0.57, false);
-    for (let w = -4; w <= 4; w++) {
-      k.win(x + w * 3.75, 4, 850.02, 2.6, 2.5, false);
-      if (w % 3 === 0) k.door(x + w * 3.75, 0, 850, 2.7, 3.6, true);
+  // Penumpukan kayu terbuka, lalu gudang distribusi di seberang stasiun.
+  for (const x of [-283, -190, -98]) {
+    k.walk('gravel', x, 867, 28, 9, 0.1);
+    for (let i = 0; i < 6; i++) {
+      const px = x - 11 + i * 3.7;
+      if (x === -283) {
+        for (let j = 0; j < 4; j++) k.box('deck', px, 0.1 + j * 0.36, 867, 2.9, 0.32, 6.45);
+      } else {
+        for (let j = 0; j <= (i * 97) % 3; j++) crate(k, px, 0.1 + j * 1.36, 866, 1.36);
+        barrel(k, px, 0.1, 868);
+      }
     }
-    k.cyl('brick', x + 12, 7.65, 840, 2.36, 13 + i, 12, 1.28);
-    k.cyl('stone', x + 12, 20.65 + i, 840, 1.57, 0.97, 12);
-    for (const dx of [-8, 0, 8]) {
-      k.cyl('wallGray', x + dx, 0, 813, 3.7, 11, 14);
-      k.cone('roofTin', x + dx, 11, 813, 3.9, 3, 14);
-      k.solid(x + dx, 813, 7.4, 7.4, 0, 14);
+  }
+  for (const [x, w, h] of [[-320, 32, 7], [-242, 44, 12], [-183, 27, 8], [-117, 33, 6]]) {
+    k.box('brick', x, 0, 842, w, h, 16);
+    k.solid(x, 842, w, 16, 0, h);
+    k.gable('wallTan', 'roofDark', x, 842, w, 16, h, 3, 0.57, false);
+    for (let i = -3; i <= 3; i++) {
+      k.win(x + i * w / 8, h - 2.4, 850.02, 2.6, 2, false);
+      if (i % 3 === 0) k.door(x + i * w / 8, 0, 850, 2.7, 3.41, true);
     }
+    if (h >= 8) {
+      k.cyl('brick', x + 9, h, 840, 2.36, 16, 12, 1.28);
+      k.cyl('stone', x + 9, 16 + h, 840, 1.57, 0.97, 12);
+    }
+  }
+  for (const x of [-168, -160, -152, -144]) {
+    k.cyl('wallGray', x, 0, 813, 3.7, 11, 14);
+    k.cone('roofTin', x, 11, 813, 3.9, 3, 14);
+    k.solid(x, 813, 7.4, 7.4, 0, 14);
+  }
+  barn(k, -287, 840, 0.16);
+  barn(k, -249, 801, -0.09);
+  for (let i = 0; i < 6; i++) {
+    cottage(k, -324 + 13 * i, 800, 0.09 * i, 8 + i);
+    tree(k, -319 + 13 * i, 805, 1.2, false, i / 6);
+  }
+  for (const [x, z] of [[-215, 807], [-194, 815], [-130, 804], [-94, 813], [-335, 810]]) tree(k, x, z, 1.6, true, 0);
+}
+
+function hotel(k: Kit) {
+  k.withLocal(-235, 923, π / 2, () => {
+    k.box('brick', 0, 0, -1, 28, 15.9, 22);
+    k.solid(0, -1, 28, 22, 0, 16);
+    k.gable('brick', 'roofDark', 0, -1, 28, 22, 15.9, 4, 0.52, false);
+    for (const s of [-1, 1]) {
+      k.withLocal(0, s * 11 - 1, s > 0 ? 0 : π, () => {
+        for (let f = 0; f < 4; f++) {
+          const y = f * 3.89;
+          for (let i = -3; i <= 3; i++) {
+            if (i || f > 0) k.win(i * 3.76, y + 1.13, 0, 1.75, 2.26);
+          }
+          k.box('stone', 0, y + 0.35, 0, 28.43, 0.42, 0.44);
+          if (s < 0) continue;
+          k.box('deckDark', 0, y + 3.85, 1.44, 28, 0.27, 3.21);
+          if (f > 0) {
+            k.box('trim', 0, y + 1.34, 2.8, 28, 0.1, 0.16);
+            for (let i = -33; i <= 33; i++) k.box('metal', i * 0.42, y, 2.8, 0.06, 1.34, 0.07, 0, 0);
+          }
+        }
+        k.door(0, 0.2, 0, 3.07, 3.1, true);
+      });
+      k.withLocal(s * 14, -1, s * π / 2, () => {
+        for (let f = 0; f < 4; f++) for (let i = -2; i <= 2; i++)
+          k.win(i * 3.84, 1.22 + f * 3.89, 0, 1.68, 2.25, false);
+      });
+    }
+    for (const x of [-13.5, -9.65, -5.8, -1.95, 1.95, 5.8, 9.65, 13.5]) {
+      k.cyl('trim', x, 0, 12.79, 0.2, 15.9, 8);
+      k.solid(x, 12.79, 0.42, 0.42);
+    }
+    k.sign('GRANITE HOTEL', 0, 4.12, 13.23, 13, 1.54, 'gold');
+    k.cyl('wallCream', -12, 0, 9.5, 4.22, 20.3, 8);
+    k.solid(-12, 9.5, 7.6, 7.6, 0, 20.3);
+    for (let i = 0; i < 8; i++) k.withLocal(-12, 9.5, (i + 0.5) * π / 4, () => {
+      k.win(0, 16.72, 3.92, 1.48, 2.47);
+      if (i < 2 || i === 7) for (const y of [1.33, 5.27, 9.21, 13.11]) {
+        k.win(0, y, 3.94, 1.38, 2.14);
+        k.box('stone', 0, y - 0.12, 4, 1.88, 0.16, 0.33);
+      }
+    });
+    for (const y of [0.2, 4.23, 8.21, 12.07, 15.92, 20.1]) k.cyl('stone', -12, y, 9.5, 4.49, 0.27, 8);
+    k.cone('roofDark', -12, 20.3, 9.5, 4.94, 7.64, 8);
+    k.cyl('brass', -12, 27.8, 9.5, 0.09, 1.85);
+    k.blob('brass', -12, 29.56, 9.5, 0.37, 1);
+  });
+}
+
+function theatre(k: Kit) {
+  k.withLocal(-143, 965, -π / 2, () => {
+    k.box('brick', 0, 0, -1, 24, 11, 24);
+    k.solid(0, -1, 24, 24, 0, 12);
+    k.gable('brick', 'roofTin', 0, -1, 24, 24, 11, 3.61, 0.37, true);
+    k.box('plaster', 0, 0, 11, 25, 13.46, 1.17);
+    k.prism('stone', 0, 13.45, 11, 26.2, 3.33, 1.85);
+    for (const a of [-1, 0, 1]) k.door(4.5 * a, 0.2, 11.62, 3.2, 3.4, true);
+    for (let a = -3; a <= 3; a++) k.win(3.12 * a, 7.74, 11.61, 1.64, 3.33);
+    for (const x of [-11.52, -8.12, 8.12, 11.52]) k.cyl('stone', x, 0, 12, 0.59, 12.75, 10);
+    k.box('stone', 0, 12.56, 11, 26.3, 0.72, 3.48);
+    k.box('trimDark', 0, 4.25, 13.76, 16.7, 0.41, 5.27);
+    k.box('wallRed', 0, 4.43, 16.23, 16.58, 2.16, 0.36);
+    k.sign('GRAND THEATRE', 0, 5.48, 16.45, 14.3, 1.56, 'gold');
+    for (const y of [4.49, 6.52]) for (let i = -14; i <= 14; i++)
+      k.blob('goodsYellow', 0.56 * i, y, 16.49, 0.1, 1, 0);
+    for (const s of [-1, 1]) k.withLocal(12 * s, 0, s * π / 2, () => {
+      for (let j = -2; j <= 2; j++) k.win(j * 4, 3.74, 0, 1.82, 4.34, false);
+    });
+  });
+}
+
+function parkAndChapel(k: Kit) {
+  k.withLocal(-281, 1006, π, () => {
+    k.box('wallWhite', 0, 0, 0, 14, 7.9, 22);
+    k.solid(0, 0, 14, 22, 0, 10);
+    k.gable('wallWhite', 'roofDark', 0, 0, 14, 22, 7.9, 5.8, 0.72, true);
+    k.box('wallWhite', 0, 0, 10, 5.3, 15.68, 6);
+    k.solid(0, 10, 5.3, 6, 0, 16);
+    k.door(0, 0, 13.01, 2.84, 3.5, true);
+    k.win(0, 6, 13.01, 1.42, 3.48);
+    for (let i = 0; i < 4; i++) k.withLocal(0, 10, i * π / 2, () => {
+      k.box('void', 0, 12.4, i % 2 ? 2.66 : 3.01, 2.45, 2.4, 0.08);
+    });
+    k.cone('roofDark', 0, 15.68, 10, 4.88, 11.5, 4, π / 4);
+    for (const s of [-1, 1]) k.withLocal(s * 7, 0, s * π / 2, () => {
+      for (const x of [-8, -4, 0, 4, 8]) k.win(x, 2, 0, 1.47, 4.2);
+    });
+  });
+  // Kios musik di samping persimpangan setapak.
+  k.cyl('deck', -290, 0, 975, 5.4, 0.65, 8);
+  k.solid(-290, 975, 9.8, 9.8);
+  k.cone('roof', -290, 5.24, 975, 6.1, 3.2, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = i * π / 4;
+    k.cyl('trim', -290 + 5 * Math.cos(a), 0.6, 975 + 5 * Math.sin(a), 0.14, 4.68);
+  }
+  for (const [x, z] of [[-296, 954], [-288, 956], [-272, 953], [-265, 974], [-270, 967], [-272, 978], [-300, 975]]) {
+    tree(k, x, z, 1.9, false, Math.sin(x) ** 2);
+    k.blob('leaf', x + 1, 0.51, z, 1.29, 0.87, 0);
+  }
+  for (const x of [-294, -286, -267]) {
+    k.box('deckDark', x, 0.48, 961, 3.1, 0.14, 0.75);
+    k.box('deck', x, 0.68, 960.65, 3.1, 0.49, 0.11);
+    for (const a of [-1, 1]) k.box('post', x + a * 1.28, 0, 961, 0.15, 0.56, 0.44);
+    k.solid(x, 961, 3.1, 0.83);
   }
 }
 
@@ -301,43 +553,71 @@ export function buildGraniteCity(k: Kit) {
   });
   station(k);
   civicCenter(k);
+  parkAndChapel(k);
   let lot = 0;
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) {
-    if ((j === 1 || j === 2) && (i === 2 || i === 3)) continue;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
+    if (j && i !== 3) continue;
     const x = avenues[i] + 23, z = streets[j] + 21;
-    if (j === 3 || (i === 0 && j !== 0)) {
-      for (const s of [-1, 1]) for (const a of [-1, 1]) {
-        cottage(k, x + 8.4 * s, z + a * 7.84, a < 0 ? π : 0, ++lot);
-        tree(k, x + 15 * s, z + a * 12, 0.9 + rnd() * 0.65, false, rnd());
+    k.walk('stone', x, z, 38, 34, 0.18, 'curb');
+    if (j === 0 && i === 1) hotel(k);
+    else if (j === 1) theatre(k);
+    else {
+      // Lebar dan jarak antarfasad mengikuti ukuran tiap persil.
+      const boulevard = i === 2;
+      for (const side of [-1, 1]) {
+        const widths = boulevard ? [8.6, 11.2, 9.3] : (i + j + side + 3) % 3 === 0 ? [15, 17] : [11, 9, 12.5];
+        let edge = boulevard ? -15 : -17;
+        for (const w of widths) {
+          const yaw = boulevard ? side * π / 2 : side < 0 ? π : 0;
+          const height = (boulevard ? 3 : 2) + Math.floor(rnd() * (j === 2 ? 2 : 3));
+          const along = edge + w * 0.5;
+          const off = side * ((boulevard ? 9.7 : 8.5) + rnd() * 0.66);
+          building(k, x + (boulevard ? off : along), z + (boulevard ? along : off),
+            yaw, w, (boulevard ? 12 : 9.6) + rnd() * 1.95, height, lot++);
+          edge += w + 0.35;
+        }
       }
-      k.box('soil', x, 0, z, 3.15, 0.03, 34);
-    } else {
-      k.walk('stone', x, z, 38, 34, 0.18, 'curb');
-      const boulevard = j === 0 && (i === 2 || i === 3);
-      for (const side of [-1, 1]) for (const a of [-1, 0, 1]) {
-        const yaw = boulevard ? side * π / 2 : side < 0 ? π : 0;
-        const height = (boulevard ? 4 : 2) + Math.floor(rnd() * 3);
-        const b = boulevard ? 9.61 : 11.25;
-        building(k, x + (boulevard ? side * 9.5 : a * b), z + (boulevard ? a * b : side * 8.52),
-          yaw, b - 0.59, boulevard ? 13.5 : 11.2, height, ++lot);
-      }
-      for (const s of [-1, 1]) lamp(k, x + 17.91 * s, z - 15.44, 0.18);
     }
+    for (const s of [-1, 1]) lamp(k, x + 17.91 * s, z - 15.44, 0.18);
   }
+  k.walk('stone', -97, 914, 38, 16, 0.18, 'curb');
+  building(k, -106, 914, π, 14, 12, 3, 10);
+  building(k, -88, 914, π, 15, 12, 2, 12);
+  // Rumah pekerja, sekolah, dan halaman di sepanjang jalan luar.
+  const lots = [
+    [-339, 918, 0.08], [-324, 917, 0.3], [-318, 932, 0.1], [-337, 934, 0.14],
+    [-108, 930, 0.25], [-94, 931, 0.04], [-83, 932, -0.12],
+    [-355, 967, 1.27], [-333, 964, -1.39], [-322, 978, -1.76], [-346, 995, 1.13],
+    [-318, 1004, -1.76], [-331, 1021, 2.31], [-312, 1041, 2.22],
+    [-79, 978, -1.61], [-102, 967, 1.8], [-78, 1001, -1.45], [-107, 1000, 1.59], [-97, 1026, -2.46],
+    [-292, 1057, 2.14], [-271, 1041, -0.32], [-264, 1068, 2.97], [-240, 1050, 0.14],
+    [-226, 1070, -2.91], [-196, 1043, 0.04], [-183, 1073, 3.04], [-164, 1051, -0.18],
+    [-142, 1072, -2.8], [-122, 1055, -2.1],
+  ];
+  lots.forEach(([x, z, yaw], i) => {
+    cottage(k, x, z, yaw, i + 1, i === 2 ? 'SCHOOL' : i === 5 ? 'LAUNDRY' : undefined);
+    if (i % 2) k.withLocal(x, z, yaw, () => fence(k, -5.3, -6, 5.3, -6));
+  });
+  for (const [x, z] of [[-322, 959], [-335, 979], [-344, 1008], [-309, 1017], [-93, 952], [-112, 973],
+    [-103, 1016], [-90, 1011], [-286, 1067], [-255, 1043], [-231, 1044], [-205, 1071], [-154, 1040], [-139, 1040]]) {
+    tree(k, x, z, 1.72, false, rnd());
+  }
+  // Kebun, pohon peneduh dan pagar memperjelas batas belakang tiap halaman.
+  for (const [x, z, yaw] of lots) k.withLocal(x, z, yaw, () => {
+    const side = x % 2 ? -1 : 1;
+    for (let j = -2; j <= 2; j++) k.blob(j % 2 ? 'crop' : 'leaf', side * 5.7, 0.36, 1.1 * j, 0.65 + rnd() * 0.39, 0.83, 0);
+    if (z > 1030 || x < -345) {
+      fence(k, side * 6.2, -5.5, side * 6.2, 4.6);
+      k.box('soil', 0, -0.05, -6.8, 7, 0.08, 3.2);
+      for (let i = -3; i <= 3; i++) k.box('crop', i, 0, -6.8, 0.44, 0.32, 2.77);
+    }
+  });
   for (const x of [-258, -166]) k.walk('deck', x, 879, 8, 10, 0.22, 'step');
   for (const x of [-342, -306, -232, -179, -124, -91]) {
     wagon(k, x, 899, π / 2);
     lamp(k, x, 897, 0);
   }
   for (const z of [909, 918, 928, 938]) for (const s of [-1, 1]) lamp(k, CX + s * 4.41, z, 0.18);
-  // Jalan pos mengikuti sisi luar tikungan lalu masuk jalan depan stasiun.
-  for (let i = 0; i < 65; i++) {
-    const a = (i + 0.5) * π / 130;
-    k.box('soil', TRACK_X - TURN_R + 174 * Math.cos(a), 0, TURN_Z + 174 * Math.sin(a),
-      4.52, 0.072 + (i % 2) * 0.003, 6.6, -π / 2 - a, 0);
-  }
-  k.box('soil', TRACK_X + 20, 0, 720, 6.6, 0.04, 16);
-  k.box('soil', TRACK_X + 10, 0, 712, 22, 0.04, 6.6);
   cottage(k, TRACK_X + 17, 703, 0, 1, 'PASS LODGE');
   hitchRail(k, TRACK_X + 7, 706, 4.2);
   wagon(k, TRACK_X + 14, 716.5, π / 2);
