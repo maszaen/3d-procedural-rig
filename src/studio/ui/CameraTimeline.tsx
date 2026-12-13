@@ -21,7 +21,7 @@ import {
   type CurveSpec,
   type RigmoCamera,
 } from '../rigmoFormat';
-import type { RigmoSession } from '../rigmoSession';
+import { keyRefToken, type KeyRef, type RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { listMotionScenes } from '../filmOverlay';
 import { FPS, lineFrames, ragdollFrames } from '../scene';
@@ -156,6 +156,9 @@ export function CameraTimeline({
   const [openTlMenu, setOpenTlMenu] = useState<'editor' | 'view' | 'key' | null>(null);
   /** popover easing Lokasi/Rotasi */
   const [easeMenu, setEaseMenu] = useState<{ x: number; y: number; cameraId: string; keyId: string; group: EaseGroup } | null>(null);
+  /** Kotak seleksi Box Select (koordinat viewport fixed, dipotong ke batas scrollerRef) */
+  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const suppressNextKeyClickRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   /** Magnet: drag shot/key/slow-mo menempel ke playhead, awal/akhir shot, key & kejadian. Shift = sementara lepas. */
   const [magnet, setMagnet] = useState<boolean>(() => localStorage.getItem('rigmo.timeline.magnet') !== '0');
@@ -215,6 +218,256 @@ export function CameraTimeline({
       if (raf) cancelAnimationFrame(raf);
     };
   }, [session, session.playing, duration]);
+
+  const selectedKeyTokens = useMemo(
+    () => new Set(session.selectedKeys.map(keyRefToken)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session.selectedKeys, session.selectedKeys.length]
+  );
+
+  /**
+   * Drag keyframe berbasis `window` + snapshot `origFrame`:
+   *   • Tidak pernah terlepas saat melewati key lain atau saat React memindahkan/mengganti DOM tombol diamond.
+   *   • Otomatis menggeser seluruh grup seleksi (`selectedKeys`) bersama-sama dengan jarak frame relatif terjaga.
+   *   • Mengecualikan frame key yang sedang diseret dari titik snap agar seretan terasa mulus tanpa lengket ke diri sendiri.
+   */
+  const startKeyDrag = (
+    e: React.PointerEvent,
+    clickedRefs: KeyRef[],
+    anchorOrigFrame: number,
+    onNoMoveClick?: () => void
+  ) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+
+    if (e.shiftKey) {
+      if (clickedRefs.length === 1) session.toggleKeySelection(clickedRefs[0]);
+      else if (clickedRefs.length > 1) session.toggleSummaryFrameSelection(clickedRefs[0].cameraId, anchorOrigFrame);
+      suppressNextKeyClickRef.current = true;
+      setTimeout(() => {
+        suppressNextKeyClickRef.current = false;
+      }, 0);
+      return;
+    }
+
+    const curSet = new Set(session.selectedKeys.map(keyRefToken));
+    const isAlreadyInMulti =
+      session.selectedKeys.length > 1 && clickedRefs.some((r) => curSet.has(keyRefToken(r)));
+    const activeRefs = isAlreadyInMulti ? [...session.selectedKeys] : clickedRefs;
+    if (!isAlreadyInMulti) {
+      session.setSelectedKeys(clickedRefs, false);
+    }
+
+    const items: Array<KeyRef & { origFrame: number }> = [];
+    const movingTokens = new Set<string>();
+    for (const ref of activeRefs) {
+      const cam = session.cameras.find((c) => c.id === ref.cameraId);
+      if (!cam || cam.locked) continue;
+      const k = camKeysOf(cam, ref.channel).find((x) => x.id === ref.keyId);
+      if (!k) continue;
+      items.push({ ...ref, origFrame: k.frame });
+      movingTokens.add(keyRefToken(ref));
+    }
+    if (items.length === 0) {
+      onNoMoveClick?.();
+      return;
+    }
+
+    const dragSnaps = new Set<number>([0, duration, session.frame, workIn, workOut]);
+    session.cuts.forEach((c, i) => {
+      dragSnaps.add(c.frame);
+      dragSnaps.add(cutEndFrame(session.cuts, i, duration));
+    });
+    for (const cam of session.cameras) {
+      for (const ch of ['transform', 'lens', 'shake', 'optics', 'track', 'smooth'] as const) {
+        for (const k of camKeysOf(cam, ch)) {
+          if (!movingTokens.has(keyRefToken({ cameraId: cam.id, channel: ch, keyId: k.id }))) {
+            dragSnaps.add(k.frame);
+          }
+        }
+      }
+    }
+    const snapArr = [...dragSnaps];
+
+    const startX = e.clientX;
+    const sheetEl0 = sheetRef.current;
+    const rect0 = sheetEl0?.getBoundingClientRect();
+    const startPtrFrame = rect0
+      ? Math.max(0, Math.min(duration, Math.round(((startX - rect0.left) / Math.max(1, rect0.width)) * duration)))
+      : anchorOrigFrame;
+    const grabOffset = anchorOrigFrame - startPtrFrame;
+
+    let moved = false;
+    let undoPushed = false;
+    const prevCursor = document.body.style.cursor;
+    const prevUserSelect = document.body.style.userSelect;
+
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - startX) < 3) return;
+      if (!moved) {
+        moved = true;
+        suppressNextKeyClickRef.current = true;
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+      }
+      if (!undoPushed) {
+        session.pushUndoSnapshot();
+        undoPushed = true;
+      }
+      const el = sheetRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const rawPtr = Math.round(((ev.clientX - rect.left) / Math.max(1, rect.width)) * duration);
+      let desiredAnchor = Math.max(0, Math.min(duration, rawPtr + grabOffset));
+      const doSnap = magnet ? !ev.shiftKey : ev.shiftKey;
+      if (doSnap) {
+        let best = desiredAnchor;
+        let minDiff = Math.max(1, (8 / Math.max(1, rect.width)) * duration);
+        for (const p of snapArr) {
+          const d = Math.abs(p - desiredAnchor);
+          if (d <= minDiff) {
+            minDiff = d;
+            best = p;
+          }
+        }
+        desiredAnchor = best;
+      }
+      const df = desiredAnchor - anchorOrigFrame;
+      if (session.moveKeysFromSnapshot(items, df)) {
+        stage.camManager.invalidatePaths();
+      }
+    };
+
+    const finish = () => {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', finish, true);
+      window.removeEventListener('blur', finish);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevUserSelect;
+      if (!moved) {
+        onNoMoveClick?.();
+      } else {
+        setTimeout(() => {
+          suppressNextKeyClickRef.current = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
+    window.addEventListener('blur', finish);
+  };
+
+  /**
+   * Box Select (Marquee) di area kosong Dope Sheet:
+   *   • Klik biasa (< 4 px): hapus multi-seleksi & geser playhead ke posisi klik.
+   *   • Klik + seret (≥ 4 px): gambar kotak biru & pilih semua keyframe (channel maupun ringkasan) yang disentuh kotak.
+   *   • Tahan Shift saat box select = tambah ke seleksi yang sudah ada.
+   */
+  const startTrackBoxSelect = (
+    e: React.PointerEvent,
+    cameraIdForSelect?: string,
+    onNoDragClick?: () => void
+  ) => {
+    if (e.target !== e.currentTarget || e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const additive = e.shiftKey;
+    const baseSelection = additive ? [...session.selectedKeys] : [];
+    let dragging = false;
+    let lastSig = '';
+    const prevUserSelect = document.body.style.userSelect;
+
+    const collectHits = (xA: number, yA: number, xB: number, yB: number): KeyRef[] => {
+      const root = scrollerRef.current;
+      if (!root) return [];
+      const minX = Math.min(xA, xB);
+      const maxX = Math.max(xA, xB);
+      const minY = Math.min(yA, yB);
+      const maxY = Math.max(yA, yB);
+      const hits: KeyRef[] = [];
+
+      root.querySelectorAll<HTMLElement>('[data-kf-id]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.right >= minX && r.left <= maxX && r.bottom >= minY && r.top <= maxY) {
+          const cameraId = el.dataset.kfCam;
+          const channel = el.dataset.kfCh as CamChannel | undefined;
+          const keyId = el.dataset.kfId;
+          if (cameraId && channel && keyId) hits.push({ cameraId, channel, keyId });
+        }
+      });
+
+      root.querySelectorAll<HTMLElement>('[data-sf-frame]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.right >= minX && r.left <= maxX && r.bottom >= minY && r.top <= maxY) {
+          const cameraId = el.dataset.sfCam;
+          const frame = Number(el.dataset.sfFrame);
+          if (cameraId && Number.isFinite(frame)) {
+            hits.push(...session.getCameraKeyRefsAtFrame(cameraId, frame));
+          }
+        }
+      });
+
+      return hits;
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      if (!dragging) {
+        dragging = true;
+        document.body.style.userSelect = 'none';
+      }
+      const scRect = scrollerRef.current?.getBoundingClientRect();
+      const x1 = scRect ? Math.max(scRect.left + 232, Math.min(scRect.right, ev.clientX)) : ev.clientX;
+      const y1 = scRect ? Math.max(scRect.top, Math.min(scRect.bottom, ev.clientY)) : ev.clientY;
+      setMarquee({ x0: startX, y0: startY, x1, y1 });
+      const hits = collectHits(startX, startY, x1, y1);
+      const combined = additive ? [...baseSelection, ...hits] : hits;
+      const sig = combined.map(keyRefToken).sort().join(';');
+      if (sig !== lastSig) {
+        lastSig = sig;
+        session.setSelectedKeys(combined, false);
+      }
+    };
+
+    const onBlur = () => finish();
+    const finish = (ev?: PointerEvent) => {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', finish, true);
+      window.removeEventListener('blur', onBlur);
+      document.body.style.userSelect = prevUserSelect;
+      setMarquee(null);
+      if (!dragging) {
+        if (onNoDragClick) {
+          onNoDragClick();
+        } else {
+          if (!additive) session.clearSelectedKeys();
+          if (cameraIdForSelect) session.selectCamera(cameraIdForSelect);
+          session.seek(clientXToFrame(ev?.clientX ?? startX, ev?.shiftKey ?? additive));
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
+    window.addEventListener('blur', onBlur);
+  };
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && session.selectedKeys.length > 1) {
+        session.clearSelectedKeys();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [session]);
 
   const snapPoints = useMemo(() => {
     const pts = new Set<number>([0, duration, session.frame, workIn, workOut]);
@@ -577,6 +830,30 @@ export function CameraTimeline({
               )}
             </div>
           )}
+          {session.selectedKeys.length > 1 && (
+            <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] border border-[#FFAF29]/45 bg-[#1A1A1A]">
+              <span className="flex h-[20px] items-center bg-[#3A2F1A] px-1.5 font-mono text-[10px] font-semibold text-[#FFD27D]">
+                {session.selectedKeys.length} keys
+              </span>
+              <button
+                type="button"
+                title="Hapus semua keyframe yang terpilih (Delete / Backspace)"
+                onClick={() => session.deleteSelectedKeys()}
+                className="flex h-[20px] cursor-pointer items-center gap-1 bg-[#4A2525] px-1.5 text-[10px] text-[#FCA5A5] hover:bg-[#6E2D2D] hover:text-white"
+              >
+                <IconTrash width={10} height={10} />
+                <span>Hapus</span>
+              </button>
+              <button
+                type="button"
+                title="Lepas seleksi"
+                onClick={() => session.clearSelectedKeys()}
+                className="flex h-[20px] w-[18px] cursor-pointer items-center justify-center bg-[#333333] text-[10px] text-[#CCCCCC] hover:bg-[#4A4A4A]"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Tengah: Transport Controls + Auto-Keying */}
@@ -584,7 +861,7 @@ export function CameraTimeline({
           <button
             type="button"
             onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
-            title="Spectator Positioning — W/A/S/D gerak, Shift naik, Ctrl turun (atau E/Q); seret mouse di viewfinder = arah bidik"
+            title="Spectator Positioning — W/A/S/D gerak, Space/E naik, Alt/Q turun, Shift cepat; seret mouse di viewfinder = arah bidik"
             className={`flex h-[20px] cursor-pointer items-center justify-center rounded-[3px] px-1.5 text-[10px] font-semibold ${
               session.spectatorPositioning ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
             }`}
@@ -1313,54 +1590,38 @@ export function CameraTimeline({
                       </div>
 
                       <div
-                        onPointerDown={(e) => {
-                          if (e.target === e.currentTarget && e.button === 0) {
-                            session.selectCamera(cam.id);
-                            session.seek(clientXToFrame(e.clientX, e.shiftKey));
-                          }
-                        }}
+                        onPointerDown={(e) => startTrackBoxSelect(e, cam.id)}
                         className="relative flex-1 bg-[#252525]"
                       >
                         {summaryFrames.map((sf) => {
-                          const selSum =
-                            session.selectedItem?.kind === 'camFrame' && session.selectedItem.cameraId === cam.id && session.selectedItem.frame === sf;
+                          const frameRefs = session.getCameraKeyRefsAtFrame(cam.id, sf);
+                          const selAllSum = frameRefs.length > 0 && frameRefs.every((r) => selectedKeyTokens.has(keyRefToken(r)));
+                          const selPartSum = !selAllSum && frameRefs.some((r) => selectedKeyTokens.has(keyRefToken(r)));
+                          const selSum = selAllSum || selPartSum;
                           return (
                           <button
                             key={sf}
                             type="button"
-                            title={`Semua keyframe kamera @ ${sf}f · klik = pilih (Delete/Backspace = hapus) · drag = geser semua kanal`}
+                            data-sf-cam={cam.id}
+                            data-sf-frame={sf}
+                            title={`Semua keyframe kamera @ ${sf}f · klik = pilih · Shift+klik = tambah seleksi · drag = geser · Del = hapus`}
                             style={{ left: pct(sf) }}
                             onPointerDown={(e) => {
-                              e.stopPropagation();
-                              if (e.button !== 0) return;
                               session.selectCamera(cam.id);
-                              session.selectTimelineItem({ kind: 'camFrame', cameraId: cam.id, frame: sf });
-                              if (cam.locked) return;
-                              session.pushUndoSnapshot();
-                              e.currentTarget.dataset.startFrame = String(sf);
-                              e.currentTarget.setPointerCapture(e.pointerId);
-                            }}
-                            onPointerMove={(e) => {
-                              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                              const fromF = Number(e.currentTarget.dataset.startFrame ?? sf);
-                              const toF = clientXToFrame(e.clientX, snapFor(e));
-                              if (toF !== fromF) {
-                                session.moveSummaryKeysAtFrame(cam.id, fromF, toF);
-                                e.currentTarget.dataset.startFrame = String(toF);
-                                session.selectTimelineItem({ kind: 'camFrame', cameraId: cam.id, frame: toF });
-                              }
-                            }}
-                            onPointerUp={(e) => {
-                              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                                e.currentTarget.releasePointerCapture(e.pointerId);
-                              }
+                              startKeyDrag(e, frameRefs, sf, () => {
+                                session.seek(sf);
+                              });
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
-                              session.seek(sf);
+                              if (suppressNextKeyClickRef.current) return;
                             }}
                             className={`absolute top-1/2 z-10 flex cursor-grab items-center justify-center active:cursor-grabbing ${
-                              selSum ? '-ml-[6px] -mt-[6px] h-3 w-3 text-[#FFAF29]' : '-ml-[5px] -mt-[5px] h-2.5 w-2.5 text-[#BDBDBD] hover:text-white'
+                              selAllSum
+                                ? '-ml-[6px] -mt-[6px] h-3 w-3 text-[#FFAF29]'
+                                : selPartSum
+                                  ? '-ml-[6px] -mt-[6px] h-3 w-3 text-[#E5C07B]'
+                                  : '-ml-[5px] -mt-[5px] h-2.5 w-2.5 text-[#BDBDBD] hover:text-white'
                             }`}
                           >
                             <svg width={selSum ? 12 : 9} height={selSum ? 12 : 9} viewBox="0 0 10 10">
@@ -1411,11 +1672,7 @@ export function CameraTimeline({
                             </div>
 
                             <div
-                              onPointerDown={(e) => {
-                                if (e.target === e.currentTarget && e.button === 0) {
-                                  session.seek(clientXToFrame(e.clientX, e.shiftKey));
-                                }
-                              }}
+                              onPointerDown={(e) => startTrackBoxSelect(e, cam.id)}
                               onDoubleClick={(e) => {
                                 const f = clientXToFrame(e.clientX, true);
                                 session.seek(f);
@@ -1467,16 +1724,17 @@ export function CameraTimeline({
                                       left: pct(k.frame),
                                       width: `${(spanF / duration) * 100}%`,
                                     }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      session.selectTimelineItem({
-                                        kind: 'camKey',
-                                        cameraId: cam.id,
-                                        channel: ch.id,
-                                        keyId: k.id,
-                                      });
-                                      onOpenInspectorTab('curve');
-                                    }}
+                                    onPointerDown={(e) =>
+                                      startTrackBoxSelect(e, cam.id, () => {
+                                        session.selectTimelineItem({
+                                          kind: 'camKey',
+                                          cameraId: cam.id,
+                                          channel: ch.id,
+                                          keyId: k.id,
+                                        });
+                                        onOpenInspectorTab('curve');
+                                      })
+                                    }
                                     onContextMenu={(e) => {
                                       e.preventDefault();
                                       e.stopPropagation();
@@ -1515,24 +1773,28 @@ export function CameraTimeline({
                               })}
 
                               {keys.map((k) => {
-                                const isChosen =
-                                  session.selectedItem?.kind === 'camKey' &&
-                                  session.selectedItem.keyId === k.id;
+                                const ref: KeyRef = { cameraId: cam.id, channel: ch.id, keyId: k.id };
+                                const isChosen = selectedKeyTokens.has(keyRefToken(ref));
                                 return (
                                   <button
                                     key={k.id}
                                     type="button"
+                                    data-kf-cam={cam.id}
+                                    data-kf-ch={ch.id}
+                                    data-kf-id={k.id}
                                     style={{ left: pct(k.frame) }}
-                                    title={`${ch.label} @ ${k.frame}f · ${curveShortLabel(k.curve)} (Right-Click for Menu)`}
+                                    title={`${ch.label} @ ${k.frame}f · ${curveShortLabel(k.curve)} (Drag = geser · Shift+Klik = multi-pilih · Klik kanan = menu)`}
                                     onContextMenu={(e) => {
                                       e.preventDefault();
                                       e.stopPropagation();
-                                      session.selectTimelineItem({
-                                        kind: 'camKey',
-                                        cameraId: cam.id,
-                                        channel: ch.id,
-                                        keyId: k.id,
-                                      });
+                                      if (!isChosen || session.selectedKeys.length <= 1) {
+                                        session.selectTimelineItem({
+                                          kind: 'camKey',
+                                          cameraId: cam.id,
+                                          channel: ch.id,
+                                          keyId: k.id,
+                                        });
+                                      }
                                       setCtxMenu({
                                         x: e.clientX,
                                         y: e.clientY,
@@ -1544,39 +1806,13 @@ export function CameraTimeline({
                                       });
                                     }}
                                     onPointerDown={(e) => {
-                                      e.stopPropagation();
-                                      if (e.button !== 0) return;
-                                      session.selectTimelineItem({
-                                        kind: 'camKey',
-                                        cameraId: cam.id,
-                                        channel: ch.id,
-                                        keyId: k.id,
+                                      startKeyDrag(e, [ref], k.frame, () => {
+                                        session.seek(k.frame);
                                       });
-                                      if (!cam.locked) {
-                                        session.pushUndoSnapshot();
-                                        e.currentTarget.setPointerCapture(e.pointerId);
-                                      }
-                                    }}
-                                    onPointerMove={(e) => {
-                                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                                      const nf = clientXToFrame(e.clientX, snapFor(e));
-                                      session.moveChannelKey(cam.id, ch.id, k.id, nf);
-                                      stage.camManager.invalidatePaths();
-                                    }}
-                                    onPointerUp={(e) => {
-                                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                                        e.currentTarget.releasePointerCapture(e.pointerId);
-                                      }
                                     }}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      session.seek(k.frame);
-                                      session.selectTimelineItem({
-                                        kind: 'camKey',
-                                        cameraId: cam.id,
-                                        channel: ch.id,
-                                        keyId: k.id,
-                                      });
+                                      if (suppressNextKeyClickRef.current) return;
                                     }}
                                     className="absolute top-1/2 z-20 -ml-[5.5px] -mt-[5.5px] flex h-3 w-3 cursor-grab items-center justify-center active:cursor-grabbing"
                                   >
@@ -1596,7 +1832,10 @@ export function CameraTimeline({
                                 <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center gap-1.5 border-r border-[#161616] bg-[#23272E] pl-9 pr-2 text-[10.5px] text-[#B9C6DA]">
                                   <span>↳ Easing {GROUP_LABEL[g]}</span>
                                 </div>
-                                <div className="relative flex-1">
+                                <div
+                                  onPointerDown={(e) => startTrackBoxSelect(e, cam.id)}
+                                  className="relative flex-1"
+                                >
                                   {keys.length < 2 && ch.id !== 'transform' ? (
                                     <span className="absolute inset-y-0 left-2 flex items-center whitespace-nowrap text-[10px] text-[#6E7A8C]">
                                       Butuh minimal 2 keyframe {GROUP_LABEL[g]} untuk easing
@@ -1664,11 +1903,7 @@ export function CameraTimeline({
                 </div>
 
                 <div
-                  onPointerDown={(e) => {
-                    if (e.target === e.currentTarget && e.button === 0) {
-                      session.seek(clientXToFrame(e.clientX, e.shiftKey));
-                    }
-                  }}
+                  onPointerDown={(e) => startTrackBoxSelect(e)}
                   className="relative flex-1"
                 >
                   {proj.aiStage.keys
@@ -1709,6 +1944,19 @@ export function CameraTimeline({
                       );
                     })}
 
+                  <div
+                    data-ph="1" style={{ left: pct(session.exactFrame) }}
+                    className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
+                  />
+                </div>
+              </div>
+              {/* Ruang kosong bawah Dope Sheet agar Box Select bisa dimulai dari bawah baris terakhir */}
+              <div className="flex min-h-[32px] flex-1 bg-[#1B1B1B]">
+                <div className="sticky left-0 z-20 w-[232px] shrink-0 border-r border-[#161616] bg-[#222222]" />
+                <div
+                  onPointerDown={(e) => startTrackBoxSelect(e)}
+                  className="relative flex-1"
+                >
                   <div
                     data-ph="1" style={{ left: pct(session.exactFrame) }}
                     className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]"
@@ -1875,22 +2123,15 @@ export function CameraTimeline({
               <button
                 type="button"
                 onClick={() => {
-                  session.duplicateSelectedKey(12);
-                  setCtxMenu(null);
-                }}
-                className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-              >
-                Duplicate (+12f)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  session.deleteChannelKey(ctxMenu.cameraId, ctxMenu.channel, ctxMenu.keyId);
+                  if (session.selectedKeys.length > 1) session.deleteSelectedKeys();
+                  else session.deleteChannelKey(ctxMenu.cameraId, ctxMenu.channel, ctxMenu.keyId);
                   setCtxMenu(null);
                 }}
                 className="block w-full cursor-pointer px-3 py-1 text-left text-[#F09898] hover:bg-[#4772B3] hover:text-white"
               >
-                Delete Keyframe
+                {session.selectedKeys.length > 1
+                  ? `Delete ${session.selectedKeys.length} Keyframes (Del)`
+                  : 'Delete Keyframe'}
               </button>
             </>
           )}
@@ -2072,6 +2313,19 @@ export function CameraTimeline({
             </>
           )}
         </div>
+      )}
+
+      {/* Kotak Marquee Box Select */}
+      {marquee && (
+        <div
+          style={{
+            left: Math.min(marquee.x0, marquee.x1),
+            top: Math.min(marquee.y0, marquee.y1),
+            width: Math.abs(marquee.x1 - marquee.x0),
+            height: Math.abs(marquee.y1 - marquee.y0),
+          }}
+          className="pointer-events-none fixed z-50 border border-[#5B8DEF] bg-[#4772B3]/25 shadow-[0_0_0_1px_rgba(91,141,239,0.2)]"
+        />
       )}
     </section>
   );

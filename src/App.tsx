@@ -35,6 +35,7 @@ import {
   IconView3D,
 } from './studio/ui/BlenderIcons';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
+import { BlenderScrub } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
 import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
@@ -66,7 +67,7 @@ declare global {
 }
 
 type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab' | 'horselab';
-type TopMenuId = 'file' | 'edit' | 'window' | 'workspace' | 'vpView' | 'vpAdd' | 'ptCam' | 'jlCam' | 'hlCam' | null;
+type TopMenuId = 'file' | 'edit' | 'window' | 'workspace' | 'vpView' | 'vpAdd' | 'ptCam' | 'jlCam' | 'hlCam' | 'specSpeed' | null;
 type ShadingSphereId = 'wire' | 'solid' | 'material' | 'rendered';
 
 const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v3';
@@ -365,9 +366,9 @@ export function App() {
           studio.session.playing
         }|${studio.session.viewMode}|${studio.session.studioMode}|${studio.session.lockCameraToView}|${
           studio.session.showPiP
-        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.previewActive}|${JSON.stringify(studio.session.pickMode)}|${
+        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.spectatorSpeed}|${studio.session.spectatorShiftSpeed}|${studio.session.previewActive}|${JSON.stringify(studio.session.pickMode)}|${
           studio.session.selectedCameraId
-        }|${JSON.stringify(studio.session.selectedItem)}|${JSON.stringify(
+        }|${JSON.stringify(studio.session.selectedItem)}|${studio.session.selectedKeys.map((k) => k.keyId).join(',')}|${JSON.stringify(
           studio.session.project.cinematography
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
@@ -522,22 +523,6 @@ export function App() {
         if (session.pasteKeyAtPlayhead()) e.preventDefault();
         return;
       }
-      if (e.shiftKey && e.key.toLowerCase() === 'd' && session.selectedItem?.kind === 'camKey' && !session.spectatorPositioning) {
-        e.preventDefault();
-        session.duplicateSelectedKey(12);
-        return;
-      }
-      if (e.shiftKey && e.key.toLowerCase() === 'a' && session.studioMode === 'animate' && !session.spectatorPositioning) {
-        e.preventDefault();
-        const cp = stage.engine.cam.camera.position;
-        const tgt = stage.engine.cam.sTarget;
-        session.addCamera(
-          [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
-          [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
-          35
-        );
-        return;
-      }
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -567,7 +552,7 @@ export function App() {
         e.preventDefault();
         session.stepToAdjacentKey(1);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && session.studioMode === 'animate') {
-        if (session.selectedItem) {
+        if (session.selectedKeys.length > 0 || session.selectedItem) {
           e.preventDefault();
           session.deleteSelectedTimelineItem();
         }
@@ -1223,7 +1208,6 @@ export function App() {
                             className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
                           >
                             <span>Camera (at Current View)</span>
-                            <span className="font-mono text-[10px] text-[#9E9E9E]">Shift+A</span>
                           </button>
                           <button
                             type="button"
@@ -1403,8 +1387,98 @@ export function App() {
                 )}
               </div>
 
-              {/* Kanan: Overlays + 4 Iconic Blender Viewport Shading Spheres! */}
+              {/* Kanan: Kecepatan Spectator + Overlays + 4 Iconic Blender Viewport Shading Spheres! */}
               <div className="flex items-center gap-1.5">
+                {(session.studioMode === 'animate' || session.studioMode === 'playtest') && (
+                  <div className="relative" onPointerDown={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenMenu(openMenu === 'specSpeed' ? null : 'specSpeed')}
+                      title="Atur kecepatan Spectator (tanpa Shift & dengan Shift) — berlaku untuk Spectator bebas maupun Spectator kamera"
+                      className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 font-mono text-[10px] tabular-nums ${
+                        openMenu === 'specSpeed'
+                          ? 'bg-[#4772B3] text-white'
+                          : 'bg-[#3D3D3D] text-[#DCDCDC] hover:bg-[#4D4D4D]'
+                      }`}
+                    >
+                      <span>Speed {session.spectatorSpeed}</span>
+                      <span className="opacity-55">/</span>
+                      <span>⇧{session.spectatorShiftSpeed}</span>
+                      <span className="text-[8.5px] opacity-75">▾</span>
+                    </button>
+                    {openMenu === 'specSpeed' && (
+                      <div className="absolute right-0 top-[24px] z-50 w-[252px] rounded-[4px] border border-[#111] bg-[#282828] p-2.5 text-[11px] text-[#E6E6E6] shadow-xl">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="font-semibold text-[#F0F0F0]">Kecepatan Spectator</span>
+                          <span className="font-mono text-[9.5px] text-[#9E9E9E]">m/detik</span>
+                        </div>
+                        <div className="mb-2.5 grid grid-cols-4 gap-1">
+                          {(
+                            [
+                              ['Presisi', 2, 8],
+                              ['Sedang', 12, 45],
+                              ['Cepat', 32, 120],
+                              ['Turbo', 70, 280],
+                            ] as const
+                          ).map(([lbl, n, sh]) => {
+                            const active =
+                              Math.abs(session.spectatorSpeed - n) < 0.05 &&
+                              Math.abs(session.spectatorShiftSpeed - sh) < 0.05;
+                            return (
+                              <button
+                                key={lbl}
+                                type="button"
+                                onClick={() => {
+                                  session.setSpectatorSpeed(n, sh);
+                                  stage.engine.cam.flySpeed = n;
+                                  stage.engine.cam.flyShiftSpeed = sh;
+                                }}
+                                className={`cursor-pointer rounded-[3px] px-1 py-1 text-center text-[10px] font-medium ${
+                                  active
+                                    ? 'bg-[#4772B3] text-white'
+                                    : 'bg-[#3A3A3A] text-[#D0D0D0] hover:bg-[#4A4A4A]'
+                                }`}
+                              >
+                                {lbl}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="space-y-1.5">
+                          <BlenderScrub
+                            label="Tanpa Shift"
+                            value={session.spectatorSpeed}
+                            min={0.5}
+                            max={250}
+                            step={0.5}
+                            digits={1}
+                            unit=" m/s"
+                            onChange={(v) => {
+                              session.setSpectatorSpeed(v, undefined);
+                              stage.engine.cam.flySpeed = v;
+                            }}
+                          />
+                          <BlenderScrub
+                            label="Dengan Shift"
+                            value={session.spectatorShiftSpeed}
+                            min={1}
+                            max={600}
+                            step={1}
+                            digits={1}
+                            unit=" m/s"
+                            onChange={(v) => {
+                              session.setSpectatorSpeed(undefined, v);
+                              stage.engine.cam.flyShiftSpeed = v;
+                            }}
+                          />
+                        </div>
+                        <div className="mt-2 text-[9.5px] leading-snug text-[#969696]">
+                          Berlaku untuk Spectator bebas (tanpa kamera) &amp; Spectator kamera (SPECTATOR). Geser atau klik angka untuk ketik presisi.
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {(session.studioMode === 'animate' || session.studioMode === 'jointlab') && (
                   <button
                     type="button"

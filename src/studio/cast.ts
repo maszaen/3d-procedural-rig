@@ -49,6 +49,15 @@ export const CAST: Look[] = [
     face:{lashes:true, brow:'#261d1a'} },
   { id:'mine_crew', name:'Budi', role:'Blasting Specialist', outfit:'Helm kuning + earmuff pelindung telinga, rompi blaster merah-oranye reflektif, sabuk kerja', shirt:'#32363d', trim:'#ff5714', pants:'#272b32', hair:'#231f1e', skin:'#d8ab85', scale:1.02,
     face:{stubble:'rgba(40,34,30,0.45)', brow:'#231f1e'} },
+  // ── METROPOLIS BILLIONAIRE & URBAN DRIVERS (NUCLEON METRO) ──
+  { id:'nw_billionaire', name:'Triliuner', role:'Pemilik Grand Tourer V12', outfit:'Jas blazer Italia charcoal, kemeja sutra terang, saputangan saku biru es, jam tangan platinum', shirt:'#1a202c', trim:'#f1f5f9', pants:'#161b24', hair:'#1e1b18', skin:'#e8c19e', scale:1.02,
+    face:{stubble:'rgba(34,30,28,0.35)', brow:'#1e1b18'} },
+  { id:'nw_sales', name:'Konsultan Nucleon', role:'Private Showroom Concierge', outfit:'Setelan jas navy modern, kemeja putih, dasi biru-perak', shirt:'#172554', trim:'#f8fafc', pants:'#111827', hair:'#26221e', skin:'#ecc7a6', scale:1.0,
+    face:{brow:'#26221e'} },
+  { id:'nw_civ_a', name:'Pengemudi Bensin', role:'Pemilik Sedan Bensin', outfit:'Jaket bomber abu-biru urban, kaus putih, celana denim gelap', shirt:'#334155', trim:'#e2e8f0', pants:'#1e293b', hair:'#2b221e', skin:'#e2b994', scale:1.0,
+    face:{brow:'#2b221e'} },
+  { id:'nw_civ_b', name:'Pengemudi EV', role:'Pemilik Mobil Listrik', outfit:'Jaket kasual slate, kaus abu terang, celana chino gelap', shirt:'#475569', trim:'#cbd5e1', pants:'#27272a', hair:'#3a2920', skin:'#f0ccb0', scale:0.98,
+    face:{brow:'#3a2920'} },
 ];
 export const POSES = [
   'idle',

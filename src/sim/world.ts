@@ -3,6 +3,10 @@
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
 import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
+import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
+import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
+import { createNp01World } from './np01/np01World';
+import { NP01_MAP_ID } from './np01/timeline';
 import { buildMountainMesh } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
@@ -372,6 +376,18 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
   if (spec.id === GOLD_MINE_MAP_ID) {
     yield 'Tambang emas';
     return createGoldMineWorld(scene, spec);
+  }
+  if (spec.id === NUCLEON_WORLD_MAP_ID) {
+    yield 'Kota metropolis, gunung mansion, tol & bandara';
+    return createNucleonWorld(scene, spec);
+  }
+  if (spec.id === NP01_MAP_ID) {
+    yield 'Otak, neuron & sinaps (np01)';
+    return createNp01World(scene, spec);
+  }
+  if (spec.id === ASSET_LAB_MAP_ID) {
+    yield 'Lab aset glb';
+    return createAssetLabWorld(scene, terrain, spec);
   }
   if (spec.base === 'empty') {
     return createCustomSpecWorld(scene, terrain, spec);

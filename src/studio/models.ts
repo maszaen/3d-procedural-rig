@@ -96,17 +96,18 @@ export class Wardrobe {
       b.tube(v.thigh[i],look.pants,0,0,0,1.62,1.40,1.02);
       if(id==='billy'){b.tube(v.thigh[i],look.pants,0,-0.1,0,1.75,1.7,0.8);b.tube(v.shin[i],'#e8e2d2',0,0.28,0,1.35,1.3,0.42);}
       else b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
-      // Sepatu bot koboi: batang bot di tulang kering dan kaki berujung lancip.
-      const boot=id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
+      // Sepatu bot koboi (atau pantofel/sneaker modern untuk warga Nucleon Metro).
+      const isModernUrban = id.startsWith('nw_');
+      const boot=isModernUrban?'#18181b':id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
       if(id==='de_benny'){
         // tanpa sepatu: ujung celana digulung; kaki = mesh kaki bawaan karakter (tanpa mesh tambahan)
         b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
         continue;
       }
-      if(id!=='billy'&&id!=='rosa'&&id!=='doc'&&id!=='moe')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);
+      if(!isModernUrban&&id!=='billy'&&id!=='rosa'&&id!=='doc'&&id!=='moe')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);
       b.oval(this.shoes[i],boot,0,0.03,0.012,0.046,0.042,0.112);
-      b.oval(this.shoes[i],SOLE,0,0.010,0.012,0.048,0.016,0.114);
-      if(id==='walt'||id==='jack'||id==='eli')b.box(this.shoes[i],SOLE,0,0.012,-0.08,0.03,0.03,0.025);
+      b.oval(this.shoes[i],isModernUrban?'#27272a':SOLE,0,0.010,0.012,0.048,0.016,0.114);
+      if(!isModernUrban&&(id==='walt'||id==='jack'||id==='eli'))b.box(this.shoes[i],SOLE,0,0.012,-0.08,0.03,0.03,0.025);
     }
     // Badan dasar dan kerah.
     b.tube(j,look.shirt,0,0,0,0.139,0.148,0.395,0.80);
@@ -356,6 +357,37 @@ export class Wardrobe {
         b.box(j, '#22262e', 0.088, 0.135, front + 0.014, 0.032, 0.056, 0.022);
         b.tube(j, '#1c2026', 0.094, 0.182, front + 0.014, 0.004, 0.005, 0.052);
         belt('#262a30', '#9aa4b2');
+        break;
+      }
+      case 'nw_billionaire':
+      case 'nw_sales': {
+        // Rambut klimis eksekutif modern + setelan jas Italia dengan lapel, kemeja sutra & jam tangan platinum
+        b.oval(h, look.hair, 0, 0.082, -0.01, 0.195, 0.126, 0.198);
+        b.oval(h, look.hair, 0.04, 0.135, 0.03, 0.13, 0.048, 0.14);
+        b.box(j, look.trim, 0, 0.065, front + 0.002, 0.068, 0.25, 0.006);
+        for (const s of [-1, 1]) {
+          const lapel = b.box(j, look.shirt, s * 0.046, 0.11, front + 0.008, 0.036, 0.16, 0.01);
+          lapel.rotation.z = -s * 0.28;
+        }
+        if (id === 'nw_billionaire') {
+          // Saputangan saku biru es & jam tangan kronometer platinum di pergelangan kiri
+          b.box(j, '#38bdf8', 0.066, 0.095, front + 0.011, 0.032, 0.014, 0.006);
+          b.tube(v.fore[0], '#d4dde6', 0, 0.34, 0, 1.48, 1.48, 0.06);
+          b.box(v.fore[0], '#0f172a', 0.04, 0.34, 0.02, 0.022, 0.042, 0.012);
+        } else {
+          // Dasi ramping biru-perak konsultan showroom
+          b.box(j, '#0284c7', 0, 0.06, front + 0.007, 0.022, 0.18, 0.006);
+        }
+        belt('#14161b', '#cbd5e1');
+        break;
+      }
+      case 'nw_civ_a':
+      case 'nw_civ_b': {
+        // Rambut kasual modern + jaket urban beritsleting di atas kaus
+        b.oval(h, look.hair, 0, 0.08, -0.01, 0.196, 0.124, 0.198);
+        b.box(j, look.trim, 0, 0.05, front + 0.002, 0.072, 0.28, 0.005);
+        b.box(j, '#94a3b8', 0, 0.01, front + 0.007, 0.008, 0.34, 0.006);
+        belt('#1f2937', '#64748b');
         break;
       }
     }

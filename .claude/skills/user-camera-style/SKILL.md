@@ -57,6 +57,24 @@ Catatan referensi: `cine/backups/gm02_blasting_3d_20261209_1707_kamera_user.json
 - Shot panjang (13–27 s, satu kamera per shot), cut hanya di lompatan waktu adegan. Narasi boleh mulai sedikit
   sebelum cut (J-cut).
 
+## Pola np01 (dokumenter neuroplastisitas — revisi awal shot user, Des 2026)
+
+Sumber: `cine/np01_s01_not_fixed.json`, `cine/np01_s02_meet_neurons.json` (key frame 0–228 kamera A).
+
+### 8. Luar ruangan TIDAK PERNAH masuk frame
+- Set interior (ruang klasik S1, lab S2) dibangun 3 sisi + sisi terbuka ke kamera. Dari key pertama sampai
+  terakhir, tepi dinding/plafon/lantai, langit dan dunia luar tidak boleh tampak. Wajib dicek di awal SETIAP shot.
+- Caranya bukan memotong set: pilih focal cukup panjang (± 40 mm) saat kamera masih di luar bukaan, atau mulai
+  kamera sudah di dalam ruangan dengan lensa lebar.
+
+### 9. Pembuka = gerak posisi berlawanan arah dengan focal (dolly-zoom estetik)
+- S1: mulai DI DALAM ruangan dekat dinding, 9 mm ultra-wide → kamera MUNDUR ± 3,5 m sambil focal naik
+  9 → 27 mm (frame 110 ≈ 3,7 s) → 40 mm (frame 175) mendekati pianis. Ruang terasa "menarik napas".
+- S2: mulai di bukaan depan lab dengan 41 mm (bingkai ketat, luar ruangan tak terlihat) → kamera MAJU ± 7 m ke
+  tabung sambil focal turun 41 → 18 mm (frame 134 ≈ 4,5 s) → lalu 43 mm saat mendarat di ilmuwan.
+- Key 0 Cubic Out, key berikutnya Smooth Path; focal sineInOut. 3 key dalam ± 7,5 s pertama.
+- Posisi awal kode boleh dipertahankan; yang user ubah terutama FOCAL + arah gerak relatif terhadap focal.
+
 ## Cara memakai skill ini
 
 - Saat user minta saran kamera / aku harus membuat kamera kode sementara: ikuti pola di atas (sedikit key di beat,
@@ -70,3 +88,4 @@ Catatan referensi: `cine/backups/gm02_blasting_3d_20261209_1707_kamera_user.json
 
 ## Riwayat
 - 2026-12-09 — dibuat dari gm02 (shot 1, 2, 5, 6 buatan user; shot 3–4 masih jalur kode).
+- 2026-12-13 — tambah pola np01 (§8 luar ruangan tak pernah masuk frame, §9 dolly-zoom pembuka) dari revisi awal shot S1 & S2.

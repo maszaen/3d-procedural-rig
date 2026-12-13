@@ -69,6 +69,16 @@ function cineSig(p: RigmoProject) {
 
 export type StudioModeId = 'animate' | 'playtest' | 'jointlab' | 'horselab';
 
+export interface KeyRef {
+  cameraId: string;
+  channel: CamChannel;
+  keyId: string;
+}
+
+export function keyRefToken(r: KeyRef): string {
+  return `${r.cameraId}|${r.channel}|${r.keyId}`;
+}
+
 interface PersistedSessionUi {
   studioMode?: StudioModeId;
   viewMode?: 'free' | 'viewfinder';
@@ -106,8 +116,11 @@ export class RigmoSession {
   gizmoMode: CameraGizmoMode = 'moveEye';
   /** RECORD: OFF (default) = perubahan kamera hanya pratinjau; ON = tiap perubahan tercatat di playhead. */
   autoKey = false;
-  /** Spectator Positioning: W/A/S/D/Q/E (+Shift) menggerakkan kamera shot aktif di viewfinder (tidak saat play). */
+  /** Spectator Positioning: W/A/S/D/Space/Alt (+Shift) menggerakkan kamera shot aktif di viewfinder (tidak saat play). */
   spectatorPositioning = false;
+  /** Kecepatan gerak Spectator (tanpa Shift & dengan Shift, m/s) — berlaku untuk Free Spectator & Spectator Kamera. */
+  spectatorSpeed = 32;
+  spectatorShiftSpeed = 120;
   /** Cadangan kamera selama pratinjau (Record OFF) — dipulihkan saat play / seek / ganti proyek. */
   private camPreview = new Map<string, { frame: number; projectId: string; cam: RigmoCamera }>();
   timelineCurveView = false;
@@ -119,6 +132,8 @@ export class RigmoSession {
   autoAdvanceScenes = true;
   selectedCameraId: string | null = null;
   selectedItem: SelectedTimelineItem = null;
+  /** Multi-seleksi keyframe di Timeline (Box Select / Shift+Click) untuk seret & hapus massal. */
+  selectedKeys: KeyRef[] = [];
   defaultNewKeyCurve: CurveSpec = makeCurve('cubicInOut');
 
   /** Diisi oleh RigmoStage agar perubahan mode bidik (`lookActor` / `followActor`) bisa membaca posisi aktor. */
@@ -151,6 +166,18 @@ export class RigmoSession {
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
     this.loadSessionUi();
+    try {
+      const rawSpd = localStorage.getItem('rigmo.spectatorSpeed.v1');
+      if (rawSpd) {
+        const parsed = JSON.parse(rawSpd) as { normal?: number; shift?: number };
+        if (typeof parsed.normal === 'number' && Number.isFinite(parsed.normal)) {
+          this.spectatorSpeed = +Math.max(0.5, Math.min(250, parsed.normal)).toFixed(1);
+        }
+        if (typeof parsed.shift === 'number' && Number.isFinite(parsed.shift)) {
+          this.spectatorShiftSpeed = +Math.max(1, Math.min(600, parsed.shift)).toFixed(1);
+        }
+      }
+    } catch {}
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', () => {
         this.flushFileSave();
@@ -1783,14 +1810,185 @@ export class RigmoSession {
     this.updateCameraLens(cam.id, {}, { forceKey: true });
   }
 
+  /** Ambil semua referensi keyframe milik satu kamera pada frame tertentu lintas semua channel. */
+  getCameraKeyRefsAtFrame(cameraId: string, frame: number): KeyRef[] {
+    const cam = this.cameras.find((c) => c.id === cameraId);
+    if (!cam) return [];
+    const out: KeyRef[] = [];
+    for (const ch of CAM_CHANNELS) {
+      for (const k of camKeysOf(cam, ch)) {
+        if (k.frame === frame) out.push({ cameraId, channel: ch, keyId: k.id });
+      }
+    }
+    return out;
+  }
+
   selectTimelineItem(item: SelectedTimelineItem) {
     this.selectedItem = item;
-    if (item?.kind === 'camKey') this.selectedCameraId = item.cameraId;
-    else if (item?.kind === 'cut') {
-      const c = this.cuts.find((x) => x.id === item.cutId);
-      if (c) this.selectedCameraId = c.cameraId;
+    if (item?.kind === 'camKey') {
+      this.selectedCameraId = item.cameraId;
+      this.selectedKeys = [{ cameraId: item.cameraId, channel: item.channel, keyId: item.keyId }];
+    } else if (item?.kind === 'camFrame') {
+      this.selectedCameraId = item.cameraId;
+      this.selectedKeys = this.getCameraKeyRefsAtFrame(item.cameraId, item.frame);
+    } else {
+      this.selectedKeys = [];
+      if (item?.kind === 'cut') {
+        const c = this.cuts.find((x) => x.id === item.cutId);
+        if (c) this.selectedCameraId = c.cameraId;
+      }
     }
     this.notify();
+  }
+
+  /** Tetapkan daftar multi-seleksi keyframe (dipakai Box Select / Shift+Box Select). */
+  setSelectedKeys(refs: KeyRef[], additive = false) {
+    const map = new Map<string, KeyRef>();
+    if (additive) {
+      for (const r of this.selectedKeys) map.set(keyRefToken(r), r);
+    }
+    for (const r of refs) map.set(keyRefToken(r), r);
+    this.selectedKeys = [...map.values()];
+    if (this.selectedKeys.length > 0) {
+      const first = this.selectedKeys[0];
+      this.selectedItem = { kind: 'camKey', cameraId: first.cameraId, channel: first.channel, keyId: first.keyId };
+      this.selectedCameraId = first.cameraId;
+    } else if (this.selectedItem?.kind === 'camKey' || this.selectedItem?.kind === 'camFrame') {
+      this.selectedItem = null;
+    }
+    this.notify();
+  }
+
+  /** Toggle satu keyframe di dalam multi-seleksi (Shift+Click pada diamond keyframe). */
+  toggleKeySelection(ref: KeyRef) {
+    const tok = keyRefToken(ref);
+    const exists = this.selectedKeys.some((r) => keyRefToken(r) === tok);
+    if (exists) {
+      this.setSelectedKeys(this.selectedKeys.filter((r) => keyRefToken(r) !== tok), false);
+    } else {
+      this.setSelectedKeys([ref], true);
+    }
+  }
+
+  /** Toggle seluruh keyframe pada satu frame ringkasan kamera (Shift+Click pada diamond ringkasan). */
+  toggleSummaryFrameSelection(cameraId: string, frame: number) {
+    const refs = this.getCameraKeyRefsAtFrame(cameraId, frame);
+    if (refs.length === 0) return;
+    const curSet = new Set(this.selectedKeys.map(keyRefToken));
+    const allIn = refs.every((r) => curSet.has(keyRefToken(r)));
+    if (allIn) {
+      const drop = new Set(refs.map(keyRefToken));
+      this.setSelectedKeys(this.selectedKeys.filter((r) => !drop.has(keyRefToken(r))), false);
+    } else {
+      this.setSelectedKeys(refs, true);
+    }
+  }
+
+  clearSelectedKeys() {
+    if (this.selectedKeys.length === 0 && !this.selectedItem) return;
+    this.selectedKeys = [];
+    if (this.selectedItem?.kind === 'camKey' || this.selectedItem?.kind === 'camFrame') {
+      this.selectedItem = null;
+    }
+    this.notify();
+  }
+
+  /**
+   * Geser sekelompok keyframe berdasarkan snapshot `origFrame` + delta frame eksak.
+   * Menjaga jarak relatif antar keyframe, tidak pernah drift saat melewati key lain, dan aman terhadap batas `[0, duration]`.
+   */
+  moveKeysFromSnapshot(items: Array<KeyRef & { origFrame: number }>, deltaFrames: number): boolean {
+    if (items.length === 0) return false;
+    const dur = this.project.duration;
+    let minOrig = Infinity;
+    let maxOrig = -Infinity;
+    for (const it of items) {
+      if (it.origFrame < minOrig) minOrig = it.origFrame;
+      if (it.origFrame > maxOrig) maxOrig = it.origFrame;
+    }
+    const df = Math.max(-minOrig, Math.min(dur - maxOrig, Math.round(deltaFrames)));
+
+    // Kumpulkan id key yang sedang ikut digeser per (cameraId|channel) agar tidak dianggap tabrakan dengan sesama grup
+    const movingByBucket = new Map<string, Set<string>>();
+    const touchedCams = new Set<string>();
+    const resolved: Array<{ arr: Array<{ id: string; frame: number }>; key: { id: string; frame: number }; target: number; camId: string }> = [];
+
+    for (const it of items) {
+      const cam = this.cameras.find((c) => c.id === it.cameraId);
+      if (!cam || cam.locked) continue;
+      const arr = this.getChannelArray(cam, it.channel);
+      const key = arr.find((k) => k.id === it.keyId);
+      if (!key) continue;
+      const bKey = `${it.cameraId}|${it.channel}`;
+      let s = movingByBucket.get(bKey);
+      if (!s) {
+        s = new Set();
+        movingByBucket.set(bKey, s);
+      }
+      s.add(it.keyId);
+      touchedCams.add(cam.id);
+      resolved.push({ arr, key, target: it.origFrame + df, camId: cam.id });
+    }
+    if (resolved.length === 0) return false;
+
+    // Cek apakah posisi target sudah sama persis (hindari commit tak perlu)
+    let anyChange = false;
+    for (const r of resolved) {
+      if (r.key.frame !== r.target) {
+        anyChange = true;
+        break;
+      }
+    }
+    if (!anyChange) return false;
+
+    // Pastikan tidak ada key yang menimpa key LAIN (di luar grup seleksi) pada channel yang sama
+    for (const r of resolved) {
+      const movingIds = movingByBucket.get(`${r.camId}|${items.find((x) => x.keyId === r.key.id && x.cameraId === r.camId)?.channel ?? ''}`);
+      if (r.arr.some((k) => k.frame === r.target && !movingIds?.has(k.id))) {
+        return false;
+      }
+    }
+
+    const sortedArrs = new Set<Array<{ id: string; frame: number }>>();
+    for (const r of resolved) {
+      r.key.frame = r.target;
+      sortedArrs.add(r.arr);
+    }
+    for (const arr of sortedArrs) arr.sort((a, b) => a.frame - b.frame);
+    for (const cid of touchedCams) this.camPreview.delete(cid);
+    this.commit(false);
+    return true;
+  }
+
+  /** Hapus seluruh keyframe dalam `selectedKeys` dalam 1 langkah Undo. */
+  deleteSelectedKeys() {
+    if (this.selectedKeys.length === 0) return;
+    const byBucket = new Map<string, { camId: string; channel: CamChannel; ids: Set<string> }>();
+    for (const ref of this.selectedKeys) {
+      const cam = this.cameras.find((c) => c.id === ref.cameraId);
+      if (!cam || cam.locked) continue;
+      const bk = `${ref.cameraId}|${ref.channel}`;
+      let entry = byBucket.get(bk);
+      if (!entry) {
+        entry = { camId: ref.cameraId, channel: ref.channel, ids: new Set() };
+        byBucket.set(bk, entry);
+      }
+      entry.ids.add(ref.keyId);
+    }
+    if (byBucket.size === 0) return;
+    this.pushUndoSnapshot();
+    for (const { camId, channel, ids } of byBucket.values()) {
+      const cam = this.cameras.find((c) => c.id === camId);
+      if (!cam) continue;
+      const arr = camKeysOf(cam, channel);
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (ids.has(arr[i].id)) arr.splice(i, 1);
+      }
+      this.camPreview.delete(camId);
+    }
+    this.selectedKeys = [];
+    this.selectedItem = null;
+    this.commit();
   }
 
   moveChannelKey(cameraId: string, channel: CamChannel, keyId: string, toFrame: number) {
@@ -1836,6 +2034,7 @@ export class RigmoSession {
     const at = arr.findIndex((k) => k.id === keyId);
     if (at >= 0) arr.splice(at, 1);
 
+    this.selectedKeys = this.selectedKeys.filter((r) => !(r.cameraId === cameraId && r.channel === channel && r.keyId === keyId));
     if (this.selectedItem?.kind === 'camKey' && this.selectedItem.keyId === keyId) {
       this.selectedItem = null;
     }
@@ -1847,16 +2046,27 @@ export class RigmoSession {
     const cam = this.cameras.find((c) => c.id === cameraId);
     if (!cam || cam.locked) return;
     this.pushUndoSnapshot();
+    const removedIds = new Set<string>();
     for (const ch of CAM_CHANNELS) {
       const arr = camKeysOf(cam, ch);
-      for (let i = arr.length - 1; i >= 0; i--) if (arr[i].frame === frame) arr.splice(i, 1);
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i].frame === frame) {
+          removedIds.add(arr[i].id);
+          arr.splice(i, 1);
+        }
+      }
     }
+    this.selectedKeys = this.selectedKeys.filter((r) => !(r.cameraId === cameraId && removedIds.has(r.keyId)));
     this.selectedItem = null;
     this.camPreview.delete(cam.id);
     this.commit();
   }
 
   deleteSelectedTimelineItem() {
+    if (this.selectedKeys.length > 0) {
+      this.deleteSelectedKeys();
+      return;
+    }
     if (!this.selectedItem) return;
     if (this.selectedItem.kind === 'cut') this.deleteCut(this.selectedItem.cutId);
     else if (this.selectedItem.kind === 'warp') this.deleteTimeWarp(this.selectedItem.warpId);
@@ -2104,19 +2314,6 @@ export class RigmoSession {
     return true;
   }
 
-  duplicateSelectedKey(offsetFrames = 12) {
-    if (!this.copySelectedKey()) return;
-    const sel = this.selectedItem;
-    if (sel?.kind !== 'camKey') return;
-    const cam = this.cameras.find((c) => c.id === sel.cameraId);
-    if (!cam) return;
-    const arr = this.getChannelArray(cam, sel.channel);
-    const orig = arr.find((x) => x.id === sel.keyId);
-    if (!orig) return;
-    this.seek(Math.min(this.project.duration, orig.frame + offsetFrames));
-    this.pasteKeyAtPlayhead(cam.id);
-  }
-
   /** Loncat ke keyframe / cut sebelum atau sesudah playhead (`J` / `K` ala After Effects). */
   /* ───────── Eyedropper objek / mesh (Track-Follow & Focus) ───────── */
   /** Mode eyedropper aktif: klik objek/mesh di viewport mengisi target kamera ini. */
@@ -2281,7 +2478,7 @@ export class RigmoSession {
     if (patch.followOffset) k.followOffset = [...patch.followOffset] as V3;
     if (keepEye && nextActor) {
       const base = trackFollowEye({ actorId: nextActor, actorBone: nextBone, followOffset: [0, 0, 0], followLocal: false }, f, this.actorLocator);
-      if (base) {
+      if (base && base.every(Number.isFinite)) {
         let dx = eyeBefore[0] - base[0];
         const dy = eyeBefore[1] - base[1];
         let dz = eyeBefore[2] - base[2];
@@ -2291,7 +2488,9 @@ export class RigmoSession {
           const sn = Math.sin(h);
           [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
         }
-        k.followOffset = [+dx.toFixed(3), +dy.toFixed(3), +dz.toFixed(3)];
+        if (Number.isFinite(dx) && Number.isFinite(dy) && Number.isFinite(dz)) {
+          k.followOffset = [+dx.toFixed(3), +dy.toFixed(3), +dz.toFixed(3)];
+        }
       }
     }
     k.aim = Math.max(0, Math.min(1, k.aim));
@@ -2370,6 +2569,23 @@ export class RigmoSession {
       if (this.viewMode !== 'viewfinder') this.setViewMode('viewfinder', false);
       if (!this.lockCameraToView) this.setLockCameraToView(true);
     }
+    this.notify();
+  }
+
+  /** Atur kecepatan gerak Spectator tanpa Shift & dengan Shift (m/s) lalu simpan ke localStorage. */
+  setSpectatorSpeed(normal?: number, shift?: number) {
+    if (normal !== undefined && Number.isFinite(normal)) {
+      this.spectatorSpeed = +Math.max(0.5, Math.min(250, normal)).toFixed(1);
+    }
+    if (shift !== undefined && Number.isFinite(shift)) {
+      this.spectatorShiftSpeed = +Math.max(1, Math.min(600, shift)).toFixed(1);
+    }
+    try {
+      localStorage.setItem(
+        'rigmo.spectatorSpeed.v1',
+        JSON.stringify({ normal: this.spectatorSpeed, shift: this.spectatorShiftSpeed })
+      );
+    } catch {}
     this.notify();
   }
 

@@ -800,7 +800,14 @@ export class RigmoStage {
     this.engine.settings.follow = false;
 
     const wc = this.session.project.cinematography.workCamera;
-    if (wc?.eye) {
+    if (
+      wc?.eye &&
+      wc.eye.length === 3 &&
+      wc.eye.every((v) => typeof v === 'number' && Number.isFinite(v)) &&
+      wc.target &&
+      wc.target.length === 3 &&
+      wc.target.every((v) => typeof v === 'number' && Number.isFinite(v))
+    ) {
       this.engine.cam.placeSpectator(wc.eye, wc.target);
       return;
     }
@@ -812,10 +819,12 @@ export class RigmoStage {
     const wc = this.session.project.cinematography.workCamera;
     const p = this.engine.cam.flyPos;
     const t = this.engine.cam.sTarget;
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return;
+    if (!Number.isFinite(t.x) || !Number.isFinite(t.y) || !Number.isFinite(t.z)) return;
     wc.eye = [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)];
     wc.target = [+t.x.toFixed(2), +t.y.toFixed(2), +t.z.toFixed(2)];
-    wc.yaw = +this.engine.cam.yaw.toFixed(3);
-    wc.pitch = +this.engine.cam.pitch.toFixed(3);
+    wc.yaw = Number.isFinite(this.engine.cam.yaw) ? +this.engine.cam.yaw.toFixed(3) : 0;
+    wc.pitch = Number.isFinite(this.engine.cam.pitch) ? +this.engine.cam.pitch.toFixed(3) : 0;
   }
 
   /** Putar arah pandang Spectator ke sumbu kardinal saat klik bola sumbu X/Y/Z di pojok kanan atas Viewport! */
@@ -2114,8 +2123,10 @@ export class RigmoStage {
     if (!r) return null;
     r.updateWorldMatrix(true, false);
     const p = r.getWorldPosition(new THREE.Vector3());
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return null;
     const f = new THREE.Vector3(0, 0, 1).transformDirection(r.matrixWorld);
-    return { x: p.x, y: p.y, z: p.z, headingRad: Math.atan2(f.x, f.z), scale: 1 };
+    const headingRad = Number.isFinite(f.x) && Number.isFinite(f.z) ? Math.atan2(f.x, f.z) : 0;
+    return { x: p.x, y: p.y, z: p.z, headingRad, scale: 1 };
   }
   private resolvePart(id: string, part: string): THREE.Object3D | null {
     let o: THREE.Object3D | null | undefined = this.ownerRoot(id);
@@ -2217,7 +2228,11 @@ export class RigmoStage {
       for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === helpers) return;
       targets.push(o);
     });
-    const hit = this.raycaster.intersectObjects(targets, false)[0];
+    const rawHits = this.raycaster
+      .intersectObjects(targets, false)
+      .filter((h) => Number.isFinite(h.distance) && Number.isFinite(h.point.x) && Number.isFinite(h.point.y) && Number.isFinite(h.point.z));
+    rawHits.sort((a, b) => a.distance - b.distance);
+    const hit = rawHits[0];
     if (!hit) return null;
     // titik klik dalam koordinat lokal mesh — tanpa objek bantu di scene
     hit.object.updateWorldMatrix(true, false);
@@ -2279,7 +2294,7 @@ export class RigmoStage {
       s.pushUndoSnapshot();
     }
     const pose = s.evalCameraAtCurrentFrame(cam.id);
-    const step = (k.has('shift') ? 20 : 5) * dt;
+    const step = (k.has('shift') ? s.spectatorShiftSpeed : s.spectatorSpeed) * dt;
     const e = pose.rawEye;
     const t = pose.rawTarget;
     let fx = t[0] - e[0];
@@ -2301,6 +2316,11 @@ export class RigmoStage {
   }
 
   beforeFrame(now: number) {
+    // Sinkronkan kecepatan Free Spectator (tanpa kamera) dengan pengaturan kecepatan Spectator di session
+    if (this.session.studioMode === 'animate' || !this.engine.cam.follow) {
+      this.engine.cam.flySpeed = this.session.spectatorSpeed;
+      this.engine.cam.flyShiftSpeed = this.session.spectatorShiftSpeed;
+    }
     this.spectatorStep(now);
     const job = this.renderJob;
     if (job && job.active) {
@@ -2457,7 +2477,7 @@ export class RigmoStage {
     // animasi objek peta (alat berat dsb.) memakai waktu 3D efektif (otomatis dijeda selama klip `full2d` aktif!)
     const fps = this.session.project.fps || 24;
     const threeDSec = threeDFrameAt(this.session.project.cinematography.motionClips, this.session.exactFrame) / fps;
-    runFilmAnimators(threeDSec);
+    runFilmAnimators(threeDSec, this.session.project.id);
     const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame);
     this.engine.filmOverlay =
       resolvedOv && (this.session.viewMode === 'viewfinder' || (job && job.active))

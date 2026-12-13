@@ -1,0 +1,1465 @@
+{
+ "projectId": "np01_s01_not_fixed",
+ "title": "Scene 01 · The Brain Is Not Fixed",
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "none",
+  "workCamera": {
+   "eye": [
+    0,
+    2.2,
+    9
+   ],
+   "yaw": 0,
+   "pitch": 0.25,
+   "dist": 6,
+   "target": [
+    0,
+    1.4,
+    0
+   ]
+  },
+  "cameras": [
+   {
+    "id": "np01_s01_not_fixed_cam01",
+    "name": "A · Ruang klasik → pianis → kepala X-ray → otak",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     0.562,
+     2.15,
+     -0.475
+    ],
+    "aimMode": "point",
+    "target": [
+     3.162,
+     1.15,
+     -10.275
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 9,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 10.19,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s01_not_fixed_tk8",
+      "frame": 0,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       0.562,
+       2.15,
+       -0.475
+      ],
+      "aimMode": "point",
+      "target": [
+       3.162,
+       1.15,
+       -10.275
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "followTrack": true,
+      "rot": [
+       -5.63279256199188,
+       165.14138555207535,
+       0
+      ]
+     },
+     {
+      "id": "np01_s01_not_fixed_tk9",
+      "frame": 110,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       0.31,
+       1.78,
+       2.938
+      ],
+      "aimMode": "point",
+      "target": [
+       1.91,
+       1.2,
+       -2.962
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "followTrack": true,
+      "rot": [
+       -5.419896309389847,
+       164.82708465447473,
+       0
+      ]
+     },
+     {
+      "id": "np01_s01_not_fixed_tk10",
+      "frame": 175,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.25,
+       1.55,
+       1.05
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5124544755407474,
+       1.108413117379146,
+       -0.8950174436919673
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk11",
+      "frame": 211,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.52,
+       1.47,
+       -0.3
+      ],
+      "aimMode": "point",
+      "target": [
+       1.507199303378998,
+       1.1577981480559831,
+       -0.8937598823884579
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk12",
+      "frame": 250,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5,
+       1.44,
+       -0.62
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5044863558516244,
+       1.1896915852666137,
+       -0.7816374982296603
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk13",
+      "frame": 283,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5409114407508449,
+       1.2176539370151869,
+       -0.7375344527513781
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5228358096667869,
+       1.185657491902583,
+       -0.7849633370000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s01_not_fixed_cam01_lk0",
+      "frame": 0,
+      "focal": 9,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam01_lk1",
+      "frame": 110,
+      "focal": 27,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam01_lk2",
+      "frame": 175,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam01_lk3",
+      "frame": 211,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam01_lk4",
+      "frame": 283,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4,
+    "trackKeys": [],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -5.63279256199188,
+     165.14138555207535,
+     0
+    ]
+   },
+   {
+    "id": "np01_s01_not_fixed_cam02",
+    "name": "B · Menembus korteks → neuron & sinaps → jaringan menata ulang",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     1.5409114407508449,
+     1.2176539370151869,
+     -0.7375344527513781
+    ],
+    "aimMode": "point",
+    "target": [
+     1.5228358096667869,
+     1.185657491902583,
+     -0.7849633370000001
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 50,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 0.06,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s01_not_fixed_tk14",
+      "frame": 283,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5409114407508449,
+       1.2176539370151869,
+       -0.7375344527513781
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5228358096667869,
+       1.185657491902583,
+       -0.7849633370000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk15",
+      "frame": 295,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5294380773864549,
+       1.1973381265989198,
+       -0.7675283694577599
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227841556498753,
+       1.1855292311147658,
+       -0.7851415227600637
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk16",
+      "frame": 306,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5250604091593307,
+       1.1895458828109162,
+       -0.7789464492214
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227783811997815,
+       1.1854821837039335,
+       -0.7851993245261273
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk17",
+      "frame": 316,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.523519285159614,
+       1.186796300200116,
+       -0.7829559540843111
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227780686028802,
+       1.185444804552266,
+       -0.7852427948643339
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk18",
+      "frame": 324,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5228295959485354,
+       1.185570711299881,
+       -0.7846822452585185
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227507593369174,
+       1.1853964632564418,
+       -0.7853144520036195
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk19",
+      "frame": 336,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5227356822139606,
+       1.185443666719273,
+       -0.7849277132937519
+      ],
+      "aimMode": "point",
+      "target": [
+       1.522753333965063,
+       1.1853826078101903,
+       -0.7853290214587942
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk20",
+      "frame": 350,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5227578599229934,
+       1.1853317693651457,
+       -0.7853476111519014
+      ],
+      "aimMode": "point",
+      "target": [
+       1.522770105828166,
+       1.1853363766364284,
+       -0.7853604321317018
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk21",
+      "frame": 377,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5227631607627723,
+       1.185332183186338,
+       -0.7853485344043042
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227697328763494,
+       1.185336821232837,
+       -0.7853601312215056
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk22",
+      "frame": 400,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5227744035645716,
+       1.1853248786789299,
+       -0.7853440400544698
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227806289872727,
+       1.185333796193151,
+       -0.7853597678796173
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk23",
+      "frame": 449,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.522795174319169,
+       1.1853222620673596,
+       -0.7853419817257112
+      ],
+      "aimMode": "point",
+      "target": [
+       1.522791955794513,
+       1.1853307970311648,
+       -0.7853591274302646
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk24",
+      "frame": 492,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5228146851225328,
+       1.185300010213401,
+       -0.7853568173803341
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5228115899504153,
+       1.1853180489918935,
+       -0.7853643667798672
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk25",
+      "frame": 533,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.522762673214331,
+       1.1850450347850234,
+       -0.7849442996961816
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227019152550856,
+       1.1853468280756256,
+       -0.785399964516127
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk26",
+      "frame": 562,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5229247356022895,
+       1.1848552339976792,
+       -0.7844193122137283
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5226697693297329,
+       1.1853635768239714,
+       -0.7853990124068567
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk27",
+      "frame": 581,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5233251413993838,
+       1.186280601069885,
+       -0.7835461048024057
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5227025404488883,
+       1.1854215863789606,
+       -0.7853130238397139
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk28",
+      "frame": 598,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.524592445419553,
+       1.188754346057274,
+       -0.7801316952729803
+      ],
+      "aimMode": "point",
+      "target": [
+       1.522757158980814,
+       1.1855182689706092,
+       -0.7851697095611426
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk29",
+      "frame": 617,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.53006606210041,
+       1.1984560699476245,
+       -0.7659917833005513
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5228358096667869,
+       1.185657491902583,
+       -0.7849633370000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk30",
+      "frame": 638,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5454303485218592,
+       1.2256530482933377,
+       -0.7256772316892226
+      ],
+      "aimMode": "point",
+      "target": [
+       1.4952082603644932,
+       1.1626020550345422,
+       -0.9000000000000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s01_not_fixed_cam02_lk0",
+      "frame": 283,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk1",
+      "frame": 312,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk2",
+      "frame": 324,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk3",
+      "frame": 350,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk4",
+      "frame": 400,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk5",
+      "frame": 449,
+      "focal": 34,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk6",
+      "frame": 492,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk7",
+      "frame": 533,
+      "focal": 24,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk8",
+      "frame": 581,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam02_lk9",
+      "frame": 638,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "np01_s01_not_fixed_cam03",
+    "name": "C · Kembali ke ruang: pianis terus bermain",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     1.5454303485218592,
+     1.2256530482933377,
+     -0.7256772316892226
+    ],
+    "aimMode": "point",
+    "target": [
+     1.4952082603644932,
+     1.1626020550345422,
+     -0.9000000000000001
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 0.19,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s01_not_fixed_tk31",
+      "frame": 638,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.5454303485218592,
+       1.2256530482933377,
+       -0.7256772316892226
+      ],
+      "aimMode": "point",
+      "target": [
+       1.4952082603644932,
+       1.1626020550345422,
+       -0.9000000000000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk32",
+      "frame": 686,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.6,
+       1.5,
+       0.75
+      ],
+      "aimMode": "point",
+      "target": [
+       1.4813585456978076,
+       1.1161409591431035,
+       -0.8998842208183148
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk33",
+      "frame": 768,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       0.4,
+       1.7,
+       3.4
+      ],
+      "aimMode": "point",
+      "target": [
+       1.5,
+       1.2,
+       -0.9
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s01_not_fixed_tk34",
+      "frame": 864,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -0.6,
+       1.95,
+       5.6
+      ],
+      "aimMode": "point",
+      "target": [
+       1.2,
+       1.25,
+       -0.9
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s01_not_fixed_cam03_lk0",
+      "frame": 638,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam03_lk1",
+      "frame": 686,
+      "focal": 34,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam03_lk2",
+      "frame": 768,
+      "focal": 28,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam03_lk3",
+      "frame": 864,
+      "focal": 26,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [
+     {
+      "id": "np01_s01_not_fixed_cam03_o0",
+      "frame": 638,
+      "exposure": 0,
+      "autoFocus": true,
+      "focusDist": 0.19,
+      "aperture": 1.98,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam03_o1",
+      "frame": 850,
+      "exposure": 0,
+      "autoFocus": true,
+      "focusDist": 0.19,
+      "aperture": 1.98,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s01_not_fixed_cam03_o2",
+      "frame": 864,
+      "exposure": -9,
+      "autoFocus": true,
+      "focusDist": 0.19,
+      "aperture": 1.98,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "fstop": 5.6,
+    "trackKeys": [],
+    "smoothKeys": []
+   }
+  ],
+  "cuts": [
+   {
+    "id": "np01_s01_not_fixed_cut1",
+    "frame": 0,
+    "cameraId": "np01_s01_not_fixed_cam01",
+    "label": "A · Ruang klasik → pianis → kepala X-ray → otak"
+   },
+   {
+    "id": "np01_s01_not_fixed_cut2",
+    "frame": 283,
+    "cameraId": "np01_s01_not_fixed_cam02",
+    "label": "B · Menembus korteks → neuron & sinaps → jaringan menata ulang"
+   },
+   {
+    "id": "np01_s01_not_fixed_cut3",
+    "frame": 638,
+    "cameraId": "np01_s01_not_fixed_cam03",
+    "label": "C · Kembali ke ruang: pianis terus bermain"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-13T02:09:02.922Z",
+  "codeSig": "{\"aspect\":\"16:9\",\"passepartout\":0.86,\"guides\":\"none\",\"cameras\":[{\"id\":\"np01_s01_not_fixed_cam01\",\"name\":\"A · Ruang klasik → pianis → kepala X-ray → otak\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[-1.9,2.15,8.8],\"aimMode\":\"point\",\"target\":[0.7,1.15,-1],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":10.19,\"aperture\":3.19,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s01_not_fixed_tk8\",\"frame\":0,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[-1.9,2.15,8.8],\"aimMode\":\"point\",\"target\":[0.7,1.15,-1],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk9\",\"frame\":110,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-0.25,1.78,5],\"aimMode\":\"point\",\"target\":[1.35,1.2,-0.9],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk10\",\"frame\":175,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.25,1.55,1.05],\"aimMode\":\"point\",\"target\":[1.5124544755407474,1.108413117379146,-0.8950174436919673],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk11\",\"frame\":211,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.52,1.47,-0.3],\"aimMode\":\"point\",\"target\":[1.507199303378998,1.1577981480559831,-0.8937598823884579],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk12\",\"frame\":250,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5,1.44,-0.62],\"aimMode\":\"point\",\"target\":[1.5044863558516244,1.1896915852666137,-0.7816374982296603],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk13\",\"frame\":283,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[1.5409114407508449,1.2176539370151869,-0.7375344527513781],\"aimMode\":\"point\",\"target\":[1.5228358096667869,1.185657491902583,-0.7849633370000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s01_not_fixed_cam01_lk0\",\"frame\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam01_lk1\",\"frame\":110,\"focal\":27,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam01_lk2\",\"frame\":175,\"focal\":40,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam01_lk3\",\"frame\":211,\"focal\":48,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam01_lk4\",\"frame\":283,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":4},{\"id\":\"np01_s01_not_fixed_cam02\",\"name\":\"B · Menembus korteks → neuron & sinaps → jaringan menata ulang\",\"color\":\"#A6A6A6\",\"visible\":true,\"locked\":false,\"eye\":[1.5409114407508449,1.2176539370151869,-0.7375344527513781],\"aimMode\":\"point\",\"target\":[1.5228358096667869,1.185657491902583,-0.7849633370000001],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":0.06,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s01_not_fixed_tk14\",\"frame\":283,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[1.5409114407508449,1.2176539370151869,-0.7375344527513781],\"aimMode\":\"point\",\"target\":[1.5228358096667869,1.185657491902583,-0.7849633370000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk15\",\"frame\":295,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5294380773864549,1.1973381265989198,-0.7675283694577599],\"aimMode\":\"point\",\"target\":[1.5227841556498753,1.1855292311147658,-0.7851415227600637],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk16\",\"frame\":306,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5250604091593307,1.1895458828109162,-0.7789464492214],\"aimMode\":\"point\",\"target\":[1.5227783811997815,1.1854821837039335,-0.7851993245261273],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk17\",\"frame\":316,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.523519285159614,1.186796300200116,-0.7829559540843111],\"aimMode\":\"point\",\"target\":[1.5227780686028802,1.185444804552266,-0.7852427948643339],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk18\",\"frame\":324,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5228295959485354,1.185570711299881,-0.7846822452585185],\"aimMode\":\"point\",\"target\":[1.5227507593369174,1.1853964632564418,-0.7853144520036195],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk19\",\"frame\":336,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5227356822139606,1.185443666719273,-0.7849277132937519],\"aimMode\":\"point\",\"target\":[1.522753333965063,1.1853826078101903,-0.7853290214587942],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk20\",\"frame\":350,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5227578599229934,1.1853317693651457,-0.7853476111519014],\"aimMode\":\"point\",\"target\":[1.522770105828166,1.1853363766364284,-0.7853604321317018],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk21\",\"frame\":377,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5227631607627723,1.185332183186338,-0.7853485344043042],\"aimMode\":\"point\",\"target\":[1.5227697328763494,1.185336821232837,-0.7853601312215056],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk22\",\"frame\":400,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5227744035645716,1.1853248786789299,-0.7853440400544698],\"aimMode\":\"point\",\"target\":[1.5227806289872727,1.185333796193151,-0.7853597678796173],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk23\",\"frame\":449,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.522795174319169,1.1853222620673596,-0.7853419817257112],\"aimMode\":\"point\",\"target\":[1.522791955794513,1.1853307970311648,-0.7853591274302646],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk24\",\"frame\":492,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5228146851225328,1.185300010213401,-0.7853568173803341],\"aimMode\":\"point\",\"target\":[1.5228115899504153,1.1853180489918935,-0.7853643667798672],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk25\",\"frame\":533,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.522762673214331,1.1850450347850234,-0.7849442996961816],\"aimMode\":\"point\",\"target\":[1.5227019152550856,1.1853468280756256,-0.785399964516127],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk26\",\"frame\":562,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5229247356022895,1.1848552339976792,-0.7844193122137283],\"aimMode\":\"point\",\"target\":[1.5226697693297329,1.1853635768239714,-0.7853990124068567],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk27\",\"frame\":581,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.5233251413993838,1.186280601069885,-0.7835461048024057],\"aimMode\":\"point\",\"target\":[1.5227025404488883,1.1854215863789606,-0.7853130238397139],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk28\",\"frame\":598,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.524592445419553,1.188754346057274,-0.7801316952729803],\"aimMode\":\"point\",\"target\":[1.522757158980814,1.1855182689706092,-0.7851697095611426],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk29\",\"frame\":617,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.53006606210041,1.1984560699476245,-0.7659917833005513],\"aimMode\":\"point\",\"target\":[1.5228358096667869,1.185657491902583,-0.7849633370000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk30\",\"frame\":638,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[1.5454303485218592,1.2256530482933377,-0.7256772316892226],\"aimMode\":\"point\",\"target\":[1.4952082603644932,1.1626020550345422,-0.9000000000000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s01_not_fixed_cam02_lk0\",\"frame\":283,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk1\",\"frame\":312,\"focal\":40,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk2\",\"frame\":324,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk3\",\"frame\":350,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk4\",\"frame\":400,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk5\",\"frame\":449,\"focal\":34,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk6\",\"frame\":492,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk7\",\"frame\":533,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk8\",\"frame\":581,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam02_lk9\",\"frame\":638,\"focal\":40,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"np01_s01_not_fixed_cam03\",\"name\":\"C · Kembali ke ruang: pianis terus bermain\",\"color\":\"#969696\",\"visible\":true,\"locked\":false,\"eye\":[1.5454303485218592,1.2256530482933377,-0.7256772316892226],\"aimMode\":\"point\",\"target\":[1.4952082603644932,1.1626020550345422,-0.9000000000000001],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":40,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":0.19,\"aperture\":1.98,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s01_not_fixed_tk31\",\"frame\":638,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[1.5454303485218592,1.2256530482933377,-0.7256772316892226],\"aimMode\":\"point\",\"target\":[1.4952082603644932,1.1626020550345422,-0.9000000000000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk32\",\"frame\":686,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.6,1.5,0.75],\"aimMode\":\"point\",\"target\":[1.4813585456978076,1.1161409591431035,-0.8998842208183148],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk33\",\"frame\":768,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[0.4,1.7,3.4],\"aimMode\":\"point\",\"target\":[1.5,1.2,-0.9],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s01_not_fixed_tk34\",\"frame\":864,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-0.6,1.95,5.6],\"aimMode\":\"point\",\"target\":[1.2,1.25,-0.9],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s01_not_fixed_cam03_lk0\",\"frame\":638,\"focal\":40,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam03_lk1\",\"frame\":686,\"focal\":34,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam03_lk2\",\"frame\":768,\"focal\":28,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam03_lk3\",\"frame\":864,\"focal\":26,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[{\"id\":\"np01_s01_not_fixed_cam03_o0\",\"frame\":638,\"exposure\":0,\"autoFocus\":true,\"focusDist\":0.19,\"aperture\":1.98,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam03_o1\",\"frame\":850,\"exposure\":0,\"autoFocus\":true,\"focusDist\":0.19,\"aperture\":1.98,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s01_not_fixed_cam03_o2\",\"frame\":864,\"exposure\":-9,\"autoFocus\":true,\"focusDist\":0.19,\"aperture\":1.98,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"fstop\":5.6}],\"cuts\":[{\"id\":\"np01_s01_not_fixed_cut1\",\"frame\":0,\"cameraId\":\"np01_s01_not_fixed_cam01\",\"label\":\"A · Ruang klasik → pianis → kepala X-ray → otak\"},{\"id\":\"np01_s01_not_fixed_cut2\",\"frame\":283,\"cameraId\":\"np01_s01_not_fixed_cam02\",\"label\":\"B · Menembus korteks → neuron & sinaps → jaringan menata ulang\"},{\"id\":\"np01_s01_not_fixed_cut3\",\"frame\":638,\"cameraId\":\"np01_s01_not_fixed_cam03\",\"label\":\"C · Kembali ke ruang: pianis terus bermain\"}]}"
+ }
+}

@@ -1,0 +1,6 @@
+american_vintage_house.glb
+  Title  : American vintage house ( with interior )
+  Author : Katydid — https://sketchfab.com/Katydid.
+  Source : https://sketchfab.com/3d-models/american-vintage-house-with-interior-5a9e087fbd3a4ae79b4c51d6279f0466
+  License: CC-BY-NC-4.0 — NON-KOMERSIAL. Hanya untuk uji coba map (asset_lab).
+           JANGAN dipakai di video/konten yang dimonetisasi atau kerja klien berbayar.

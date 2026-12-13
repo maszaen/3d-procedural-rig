@@ -174,7 +174,7 @@ export function RightInspector({
                           35
                         );
                       }}
-                      title="New Camera Object (Shift+A)"
+                      title="New Camera Object"
                       className="flex h-[17px] w-[17px] cursor-pointer items-center justify-center rounded-[2px] text-[#BDBDBD] hover:bg-[#454545] hover:text-white"
                     >
                       <IconPlus width={11} height={11} />

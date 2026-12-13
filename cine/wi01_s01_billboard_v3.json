@@ -1,0 +1,2007 @@
+{
+ "projectId": "wi01_s01_billboard_v3",
+ "title": "Scene 01 · Billboard di Pinggir Jalan (00:00–01:06)",
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "none",
+  "workCamera": {
+   "eye": [
+    4,
+    13,
+    -284
+   ],
+   "yaw": 3.493,
+   "pitch": 0.047,
+   "dist": 6,
+   "target": [
+    26,
+    10,
+    -224
+   ]
+  },
+  "cameras": [
+   {
+    "id": "wi01_s01_billboard_v3_cam01",
+    "name": "1.1 Kokpit Mewah & Tol 80 km/jam",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     9.219994287790117,
+     1.0888067921280815,
+     -1274.5977298175353
+    ],
+    "aimMode": "point",
+    "target": [
+     8.859995053650751,
+     0.8643881370067984,
+     -1272.3571636349259
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 25,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 2.28,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk8",
+      "frame": 0,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       9.219994287790117,
+       1.0888067921280815,
+       -1274.5977298175353
+      ],
+      "aimMode": "point",
+      "target": [
+       8.859995053650751,
+       0.8643881370067984,
+       -1272.3571636349259
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk9",
+      "frame": 221,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       9.100000000070665,
+       1.0802853235856995,
+       -1078.7440275242334
+      ],
+      "aimMode": "point",
+      "target": [
+       9.04000000009611,
+       0.9355214878015159,
+       -1060.5642078487842
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam01_l0",
+      "frame": 0,
+      "focal": 25,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam01_l1",
+      "frame": 221,
+      "focal": 23,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam02",
+    "name": "1.2A Chase Rig Billionaire GT",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     5.650000000064776,
+     1.2260334806572504,
+     -1082.96383290774
+    ],
+    "aimMode": "point",
+    "target": [
+     9.300000000074393,
+     0.9166349011612807,
+     -1076.0642479550825
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 7.81,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk10",
+      "frame": 221,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       5.650000000064776,
+       1.2260334806572504,
+       -1082.96383290774
+      ],
+      "aimMode": "point",
+      "target": [
+       9.300000000074393,
+       0.9166349011612807,
+       -1076.0642479550825
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk11",
+      "frame": 317,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       6.250000000116123,
+       1.3243988200991448,
+       -996.3190771187959
+      ],
+      "aimMode": "point",
+      "target": [
+       10.200000000126975,
+       1.1336941714391298,
+       -981.1193227873307
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam02_l0",
+      "frame": 221,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam02_l1",
+      "frame": 317,
+      "focal": 28,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam03",
+    "name": "1.2B Hero Billboard NUCLEON X-1",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     11.5,
+     6.2,
+     -276
+    ],
+    "aimMode": "point",
+    "target": [
+     28.2,
+     15.2,
+     -220
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 22,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 59.13,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk12",
+      "frame": 317,
+      "smoothness": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       11.5,
+       6.2,
+       -276
+      ],
+      "aimMode": "point",
+      "target": [
+       28.2,
+       15.2,
+       -220
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk13",
+      "frame": 451,
+      "smoothness": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       15.5,
+       11.2,
+       -264
+      ],
+      "aimMode": "point",
+      "target": [
+       28.6,
+       15.6,
+       -220
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam03_l0",
+      "frame": 317,
+      "focal": 22,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam03_l1",
+      "frame": 451,
+      "focal": 20,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam04",
+    "name": "1.3A Mansion Bukit Crestwood",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     211,
+     51.2,
+     -326
+    ],
+    "aimMode": "point",
+    "target": [
+     261,
+     46.4,
+     -349
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 22,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 55.25,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk14",
+      "frame": 451,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       211,
+       51.2,
+       -326
+      ],
+      "aimMode": "point",
+      "target": [
+       261,
+       46.4,
+       -349
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk15",
+      "frame": 523,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       213,
+       53.4,
+       -346
+      ],
+      "aimMode": "point",
+      "target": [
+       261,
+       46.4,
+       -352
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam04_l0",
+      "frame": 451,
+      "focal": 22,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam04_l1",
+      "frame": 523,
+      "focal": 21,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam05",
+    "name": "1.3B Jet Pribadi VIP Bandara",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -344,
+     3.2,
+     -350
+    ],
+    "aimMode": "point",
+    "target": [
+     -326.5,
+     2.3,
+     -332.5
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 24,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 24.77,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk16",
+      "frame": 523,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -344,
+       3.2,
+       -350
+      ],
+      "aimMode": "point",
+      "target": [
+       -326.5,
+       2.3,
+       -332.5
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk17",
+      "frame": 595,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -336.5,
+       4.4,
+       -354
+      ],
+      "aimMode": "point",
+      "target": [
+       -326,
+       2.5,
+       -331.5
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam05_l0",
+      "frame": 523,
+      "focal": 24,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam05_l1",
+      "frame": 595,
+      "focal": 23,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam06",
+    "name": "1.3C Superyacht 70 Meter",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -419.4990813497522,
+     8.2,
+     -794.5644510987976
+    ],
+    "aimMode": "point",
+    "target": [
+     -471.4990813497522,
+     5.6,
+     -812.5644510987976
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 26,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 55.09,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk18",
+      "frame": 595,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -419.4990813497522,
+       8.2,
+       -794.5644510987976
+      ],
+      "aimMode": "point",
+      "target": [
+       -471.4990813497522,
+       5.6,
+       -812.5644510987976
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk19",
+      "frame": 667,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -416.65622828722223,
+       10.6,
+       -813.0117637317167
+      ],
+      "aimMode": "point",
+      "target": [
+       -468.65622828722223,
+       5.8,
+       -805.0117637317167
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam06_l0",
+      "frame": 595,
+      "focal": 26,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam06_l1",
+      "frame": 667,
+      "focal": 25,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam07",
+    "name": "1.3D Pulau Tropis Pribadi",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -542,
+     11,
+     -968
+    ],
+    "aimMode": "point",
+    "target": [
+     -658,
+     4.8,
+     -935
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 22,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 120.76,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk20",
+      "frame": 667,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -542,
+       11,
+       -968
+      ],
+      "aimMode": "point",
+      "target": [
+       -658,
+       4.8,
+       -935
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk21",
+      "frame": 749,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -566,
+       20.5,
+       -986
+      ],
+      "aimMode": "point",
+      "target": [
+       -693,
+       5,
+       -935
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam07_l0",
+      "frame": 667,
+      "focal": 22,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam07_l1",
+      "frame": 749,
+      "focal": 20,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam08",
+    "name": "1.3E Ekspresi Triliuner di Kemudi",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     7.660000036138687,
+     1.2271522217714281,
+     -606.4984057659509
+    ],
+    "aimMode": "point",
+    "target": [
+     8.580000037048624,
+     0.9803399037952341,
+     -608.8387441342261
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 2.53,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk22",
+      "frame": 749,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       7.660000036138687,
+       1.2271522217714281,
+       -606.4984057659509
+      ],
+      "aimMode": "point",
+      "target": [
+       8.580000037048624,
+       0.9803399037952341,
+       -608.8387441342261
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk23",
+      "frame": 864,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       7.859999991102551,
+       1.2069615381182408,
+       -503.82488677273756
+      ],
+      "aimMode": "point",
+      "target": [
+       8.579999991913256,
+       0.9803399038791227,
+       -506.30519776810235
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam08_l0",
+      "frame": 749,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam08_l1",
+      "frame": 864,
+      "focal": 35,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam09",
+    "name": "1.4A Penguasa Jalan #1: SPBU",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -69,
+     2.35,
+     143
+    ],
+    "aimMode": "point",
+    "target": [
+     -60.5,
+     1.85,
+     160.5
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 24,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 19.46,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk24",
+      "frame": 864,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -69,
+       2.35,
+       143
+      ],
+      "aimMode": "point",
+      "target": [
+       -60.5,
+       1.85,
+       160.5
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk25",
+      "frame": 996,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -66.5,
+       2.3,
+       149.5
+      ],
+      "aimMode": "point",
+      "target": [
+       -60.2,
+       1.8,
+       162.5
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam09_l0",
+      "frame": 864,
+      "focal": 24,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam09_l1",
+      "frame": 996,
+      "focal": 23,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam10",
+    "name": "1.4B Penguasa Jalan #2: EV Charger",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -54.5,
+     2.2,
+     230
+    ],
+    "aimMode": "point",
+    "target": [
+     -64.5,
+     1.55,
+     242
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 24,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 15.63,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk26",
+      "frame": 996,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -54.5,
+       2.2,
+       230
+      ],
+      "aimMode": "point",
+      "target": [
+       -64.5,
+       1.55,
+       242
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk27",
+      "frame": 1128,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -56.8,
+       2.2,
+       236.5
+      ],
+      "aimMode": "point",
+      "target": [
+       -65.2,
+       1.5,
+       246
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam10_l0",
+      "frame": 996,
+      "focal": 24,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam10_l1",
+      "frame": 1128,
+      "focal": 23,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam11",
+    "name": "1.5A Menepi & Rem Fisik Bawah Billboard",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     6.903696880939389,
+     1.5928626979729814,
+     -285.21340889695585
+    ],
+    "aimMode": "point",
+    "target": [
+     25.5,
+     9.8,
+     -220
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 22,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 68.31,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk28",
+      "frame": 1128,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       6.903696880939389,
+       1.5928626979729814,
+       -285.21340889695585
+      ],
+      "aimMode": "point",
+      "target": [
+       25.5,
+       9.8,
+       -220
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk29",
+      "frame": 1219,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       11.89688317147061,
+       1.7003848834702124,
+       -257.4736552740813
+      ],
+      "aimMode": "point",
+      "target": [
+       27.5,
+       10.8,
+       -220
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam11_l0",
+      "frame": 1128,
+      "focal": 22,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam11_l1",
+      "frame": 1229,
+      "focal": 20,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam12",
+    "name": "1.5B Telepon Showroom di Ponsel",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     16.473384553478038,
+     1.0407480437395846,
+     -250.32183772981026
+    ],
+    "aimMode": "point",
+    "target": [
+     16.206171748881772,
+     0.9599708794780981,
+     -249.80941957361975
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 0.58,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk30",
+      "frame": 1229,
+      "smoothness": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       16.473384553478038,
+       1.0407480437395846,
+       -250.32183772981026
+      ],
+      "aimMode": "point",
+      "target": [
+       16.206171748881772,
+       0.9599708794780981,
+       -249.80941957361975
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk31",
+      "frame": 1358,
+      "smoothness": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       16.427066462435494,
+       1.0305900356651612,
+       -250.23902238993188
+      ],
+      "aimMode": "point",
+      "target": [
+       16.206203839502116,
+       0.9599537840788055,
+       -249.80875477349667
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam12_l0",
+      "frame": 1229,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam12_l1",
+      "frame": 1358,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cam13",
+    "name": "1.6 Crane Pullback Era Nuklir",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     10.870631562064418,
+     2.2127699039777413,
+     -258.03510999570534
+    ],
+    "aimMode": "point",
+    "target": [
+     27.5,
+     10.2,
+     -220
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 20,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 42.27,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_tk32",
+      "frame": 1358,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       10.870631562064418,
+       2.2127699039777413,
+       -258.03510999570534
+      ],
+      "aimMode": "point",
+      "target": [
+       27.5,
+       10.2,
+       -220
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "wi01_s01_billboard_v3_tk33",
+      "frame": 1584,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -14,
+       46,
+       -356
+      ],
+      "aimMode": "point",
+      "target": [
+       72,
+       18,
+       50
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "wi01_s01_billboard_v3_cam13_l0",
+      "frame": 1358,
+      "focal": 20,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "wi01_s01_billboard_v3_cam13_l1",
+      "frame": 1584,
+      "focal": 16,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   }
+  ],
+  "cuts": [
+   {
+    "id": "wi01_s01_billboard_v3_cut1",
+    "frame": 0,
+    "cameraId": "wi01_s01_billboard_v3_cam01",
+    "label": "1.1 Kokpit Mewah & Tol 80 km/jam"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut2",
+    "frame": 221,
+    "cameraId": "wi01_s01_billboard_v3_cam02",
+    "label": "1.2A Chase Rig Billionaire GT"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut3",
+    "frame": 317,
+    "cameraId": "wi01_s01_billboard_v3_cam03",
+    "label": "1.2B Hero Billboard NUCLEON X-1"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut4",
+    "frame": 451,
+    "cameraId": "wi01_s01_billboard_v3_cam04",
+    "label": "1.3A Mansion Bukit Crestwood"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut5",
+    "frame": 523,
+    "cameraId": "wi01_s01_billboard_v3_cam05",
+    "label": "1.3B Jet Pribadi VIP Bandara"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut6",
+    "frame": 595,
+    "cameraId": "wi01_s01_billboard_v3_cam06",
+    "label": "1.3C Superyacht 70 Meter"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut7",
+    "frame": 667,
+    "cameraId": "wi01_s01_billboard_v3_cam07",
+    "label": "1.3D Pulau Tropis Pribadi"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut8",
+    "frame": 749,
+    "cameraId": "wi01_s01_billboard_v3_cam08",
+    "label": "1.3E Ekspresi Triliuner di Kemudi"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut9",
+    "frame": 864,
+    "cameraId": "wi01_s01_billboard_v3_cam09",
+    "label": "1.4A Penguasa Jalan #1: SPBU"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut10",
+    "frame": 996,
+    "cameraId": "wi01_s01_billboard_v3_cam10",
+    "label": "1.4B Penguasa Jalan #2: EV Charger"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut11",
+    "frame": 1128,
+    "cameraId": "wi01_s01_billboard_v3_cam11",
+    "label": "1.5A Menepi & Rem Fisik Bawah Billboard"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut12",
+    "frame": 1229,
+    "cameraId": "wi01_s01_billboard_v3_cam12",
+    "label": "1.5B Telepon Showroom di Ponsel"
+   },
+   {
+    "id": "wi01_s01_billboard_v3_cut13",
+    "frame": 1358,
+    "cameraId": "wi01_s01_billboard_v3_cam13",
+    "label": "1.6 Crane Pullback Era Nuklir"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-10T18:20:32.248Z",
+  "codeSig": "{\"aspect\":\"16:9\",\"passepartout\":0.86,\"guides\":\"none\",\"cameras\":[{\"id\":\"wi01_s01_billboard_v3_cam01\",\"name\":\"1.1 Kokpit Mewah & Tol 80 km/jam\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[9.219994287790117,1.0888067921280815,-1274.5977298175353],\"aimMode\":\"point\",\"target\":[8.859995053650751,0.8643881370067984,-1272.3571636349259],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":25,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":2.28,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk8\",\"frame\":0,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[9.219994287790117,1.0888067921280815,-1274.5977298175353],\"aimMode\":\"point\",\"target\":[8.859995053650751,0.8643881370067984,-1272.3571636349259],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk9\",\"frame\":221,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[9.100000000070665,1.0802853235856995,-1078.7440275242334],\"aimMode\":\"point\",\"target\":[9.04000000009611,0.9355214878015159,-1060.5642078487842],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam01_l0\",\"frame\":0,\"focal\":25,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam01_l1\",\"frame\":221,\"focal\":23,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam02\",\"name\":\"1.2A Chase Rig Billionaire GT\",\"color\":\"#A6A6A6\",\"visible\":true,\"locked\":false,\"eye\":[5.650000000064776,1.2260334806572504,-1082.96383290774],\"aimMode\":\"point\",\"target\":[9.300000000074393,0.9166349011612807,-1076.0642479550825],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":7.81,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk10\",\"frame\":221,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[5.650000000064776,1.2260334806572504,-1082.96383290774],\"aimMode\":\"point\",\"target\":[9.300000000074393,0.9166349011612807,-1076.0642479550825],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk11\",\"frame\":317,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[6.250000000116123,1.3243988200991448,-996.3190771187959],\"aimMode\":\"point\",\"target\":[10.200000000126975,1.1336941714391298,-981.1193227873307],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam02_l0\",\"frame\":221,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam02_l1\",\"frame\":317,\"focal\":28,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam03\",\"name\":\"1.2B Hero Billboard NUCLEON X-1\",\"color\":\"#969696\",\"visible\":true,\"locked\":false,\"eye\":[11.5,6.2,-276],\"aimMode\":\"point\",\"target\":[28.2,15.2,-220],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":59.13,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk12\",\"frame\":317,\"smoothness\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]},\"followLocal\":false,\"eye\":[11.5,6.2,-276],\"aimMode\":\"point\",\"target\":[28.2,15.2,-220],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk13\",\"frame\":451,\"smoothness\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]},\"followLocal\":false,\"eye\":[15.5,11.2,-264],\"aimMode\":\"point\",\"target\":[28.6,15.6,-220],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam03_l0\",\"frame\":317,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam03_l1\",\"frame\":451,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam04\",\"name\":\"1.3A Mansion Bukit Crestwood\",\"color\":\"#C4C4C4\",\"visible\":true,\"locked\":false,\"eye\":[211,51.2,-326],\"aimMode\":\"point\",\"target\":[261,46.4,-349],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":55.25,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk14\",\"frame\":451,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[211,51.2,-326],\"aimMode\":\"point\",\"target\":[261,46.4,-349],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk15\",\"frame\":523,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[213,53.4,-346],\"aimMode\":\"point\",\"target\":[261,46.4,-352],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam04_l0\",\"frame\":451,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam04_l1\",\"frame\":523,\"focal\":21,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam05\",\"name\":\"1.3B Jet Pribadi VIP Bandara\",\"color\":\"#8A8A8A\",\"visible\":true,\"locked\":false,\"eye\":[-344,3.2,-350],\"aimMode\":\"point\",\"target\":[-326.5,2.3,-332.5],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":24.77,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk16\",\"frame\":523,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-344,3.2,-350],\"aimMode\":\"point\",\"target\":[-326.5,2.3,-332.5],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk17\",\"frame\":595,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-336.5,4.4,-354],\"aimMode\":\"point\",\"target\":[-326,2.5,-331.5],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam05_l0\",\"frame\":523,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam05_l1\",\"frame\":595,\"focal\":23,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam06\",\"name\":\"1.3C Superyacht 70 Meter\",\"color\":\"#B0B0B0\",\"visible\":true,\"locked\":false,\"eye\":[-419.4990813497522,8.2,-794.5644510987976],\"aimMode\":\"point\",\"target\":[-471.4990813497522,5.6,-812.5644510987976],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":26,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":55.09,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk18\",\"frame\":595,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-419.4990813497522,8.2,-794.5644510987976],\"aimMode\":\"point\",\"target\":[-471.4990813497522,5.6,-812.5644510987976],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk19\",\"frame\":667,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-416.65622828722223,10.6,-813.0117637317167],\"aimMode\":\"point\",\"target\":[-468.65622828722223,5.8,-805.0117637317167],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam06_l0\",\"frame\":595,\"focal\":26,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam06_l1\",\"frame\":667,\"focal\":25,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam07\",\"name\":\"1.3D Pulau Tropis Pribadi\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[-542,11,-968],\"aimMode\":\"point\",\"target\":[-658,4.8,-935],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":120.76,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk20\",\"frame\":667,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-542,11,-968],\"aimMode\":\"point\",\"target\":[-658,4.8,-935],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk21\",\"frame\":749,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-566,20.5,-986],\"aimMode\":\"point\",\"target\":[-693,5,-935],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam07_l0\",\"frame\":667,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam07_l1\",\"frame\":749,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam08\",\"name\":\"1.3E Ekspresi Triliuner di Kemudi\",\"color\":\"#A6A6A6\",\"visible\":true,\"locked\":false,\"eye\":[7.660000036138687,1.2271522217714281,-606.4984057659509],\"aimMode\":\"point\",\"target\":[8.580000037048624,0.9803399037952341,-608.8387441342261],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":38,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":2.53,\"aperture\":1.06,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk22\",\"frame\":749,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[7.660000036138687,1.2271522217714281,-606.4984057659509],\"aimMode\":\"point\",\"target\":[8.580000037048624,0.9803399037952341,-608.8387441342261],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk23\",\"frame\":864,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[7.859999991102551,1.2069615381182408,-503.82488677273756],\"aimMode\":\"point\",\"target\":[8.579999991913256,0.9803399038791227,-506.30519776810235],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam08_l0\",\"frame\":749,\"focal\":38,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam08_l1\",\"frame\":864,\"focal\":35,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":8},{\"id\":\"wi01_s01_billboard_v3_cam09\",\"name\":\"1.4A Penguasa Jalan #1: SPBU\",\"color\":\"#969696\",\"visible\":true,\"locked\":false,\"eye\":[-69,2.35,143],\"aimMode\":\"point\",\"target\":[-60.5,1.85,160.5],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":19.46,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk24\",\"frame\":864,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-69,2.35,143],\"aimMode\":\"point\",\"target\":[-60.5,1.85,160.5],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk25\",\"frame\":996,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-66.5,2.3,149.5],\"aimMode\":\"point\",\"target\":[-60.2,1.8,162.5],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam09_l0\",\"frame\":864,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam09_l1\",\"frame\":996,\"focal\":23,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam10\",\"name\":\"1.4B Penguasa Jalan #2: EV Charger\",\"color\":\"#C4C4C4\",\"visible\":true,\"locked\":false,\"eye\":[-54.5,2.2,230],\"aimMode\":\"point\",\"target\":[-64.5,1.55,242],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":15.63,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk26\",\"frame\":996,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-54.5,2.2,230],\"aimMode\":\"point\",\"target\":[-64.5,1.55,242],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk27\",\"frame\":1128,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-56.8,2.2,236.5],\"aimMode\":\"point\",\"target\":[-65.2,1.5,246],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam10_l0\",\"frame\":996,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam10_l1\",\"frame\":1128,\"focal\":23,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam11\",\"name\":\"1.5A Menepi & Rem Fisik Bawah Billboard\",\"color\":\"#8A8A8A\",\"visible\":true,\"locked\":false,\"eye\":[6.903696880939389,1.5928626979729814,-285.21340889695585],\"aimMode\":\"point\",\"target\":[25.5,9.8,-220],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":68.31,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk28\",\"frame\":1128,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[6.903696880939389,1.5928626979729814,-285.21340889695585],\"aimMode\":\"point\",\"target\":[25.5,9.8,-220],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk29\",\"frame\":1219,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[11.89688317147061,1.7003848834702124,-257.4736552740813],\"aimMode\":\"point\",\"target\":[27.5,10.8,-220],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam11_l0\",\"frame\":1128,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam11_l1\",\"frame\":1229,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"wi01_s01_billboard_v3_cam12\",\"name\":\"1.5B Telepon Showroom di Ponsel\",\"color\":\"#B0B0B0\",\"visible\":true,\"locked\":false,\"eye\":[16.473384553478038,1.0407480437395846,-250.32183772981026],\"aimMode\":\"point\",\"target\":[16.206171748881772,0.9599708794780981,-249.80941957361975],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":0.58,\"aperture\":1.06,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk30\",\"frame\":1229,\"smoothness\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]},\"followLocal\":false,\"eye\":[16.473384553478038,1.0407480437395846,-250.32183772981026],\"aimMode\":\"point\",\"target\":[16.206171748881772,0.9599708794780981,-249.80941957361975],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk31\",\"frame\":1358,\"smoothness\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]},\"followLocal\":false,\"eye\":[16.427066462435494,1.0305900356651612,-250.23902238993188],\"aimMode\":\"point\",\"target\":[16.206203839502116,0.9599537840788055,-249.80875477349667],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam12_l0\",\"frame\":1229,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam12_l1\",\"frame\":1358,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":8},{\"id\":\"wi01_s01_billboard_v3_cam13\",\"name\":\"1.6 Crane Pullback Era Nuklir\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[10.870631562064418,2.2127699039777413,-258.03510999570534],\"aimMode\":\"point\",\"target\":[27.5,10.2,-220],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":42.27,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"wi01_s01_billboard_v3_tk32\",\"frame\":1358,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[10.870631562064418,2.2127699039777413,-258.03510999570534],\"aimMode\":\"point\",\"target\":[27.5,10.2,-220],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"wi01_s01_billboard_v3_tk33\",\"frame\":1584,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[-14,46,-356],\"aimMode\":\"point\",\"target\":[72,18,50],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"wi01_s01_billboard_v3_cam13_l0\",\"frame\":1358,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"wi01_s01_billboard_v3_cam13_l1\",\"frame\":1584,\"focal\":16,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16}],\"cuts\":[{\"id\":\"wi01_s01_billboard_v3_cut1\",\"frame\":0,\"cameraId\":\"wi01_s01_billboard_v3_cam01\",\"label\":\"1.1 Kokpit Mewah & Tol 80 km/jam\"},{\"id\":\"wi01_s01_billboard_v3_cut2\",\"frame\":221,\"cameraId\":\"wi01_s01_billboard_v3_cam02\",\"label\":\"1.2A Chase Rig Billionaire GT\"},{\"id\":\"wi01_s01_billboard_v3_cut3\",\"frame\":317,\"cameraId\":\"wi01_s01_billboard_v3_cam03\",\"label\":\"1.2B Hero Billboard NUCLEON X-1\"},{\"id\":\"wi01_s01_billboard_v3_cut4\",\"frame\":451,\"cameraId\":\"wi01_s01_billboard_v3_cam04\",\"label\":\"1.3A Mansion Bukit Crestwood\"},{\"id\":\"wi01_s01_billboard_v3_cut5\",\"frame\":523,\"cameraId\":\"wi01_s01_billboard_v3_cam05\",\"label\":\"1.3B Jet Pribadi VIP Bandara\"},{\"id\":\"wi01_s01_billboard_v3_cut6\",\"frame\":595,\"cameraId\":\"wi01_s01_billboard_v3_cam06\",\"label\":\"1.3C Superyacht 70 Meter\"},{\"id\":\"wi01_s01_billboard_v3_cut7\",\"frame\":667,\"cameraId\":\"wi01_s01_billboard_v3_cam07\",\"label\":\"1.3D Pulau Tropis Pribadi\"},{\"id\":\"wi01_s01_billboard_v3_cut8\",\"frame\":749,\"cameraId\":\"wi01_s01_billboard_v3_cam08\",\"label\":\"1.3E Ekspresi Triliuner di Kemudi\"},{\"id\":\"wi01_s01_billboard_v3_cut9\",\"frame\":864,\"cameraId\":\"wi01_s01_billboard_v3_cam09\",\"label\":\"1.4A Penguasa Jalan #1: SPBU\"},{\"id\":\"wi01_s01_billboard_v3_cut10\",\"frame\":996,\"cameraId\":\"wi01_s01_billboard_v3_cam10\",\"label\":\"1.4B Penguasa Jalan #2: EV Charger\"},{\"id\":\"wi01_s01_billboard_v3_cut11\",\"frame\":1128,\"cameraId\":\"wi01_s01_billboard_v3_cam11\",\"label\":\"1.5A Menepi & Rem Fisik Bawah Billboard\"},{\"id\":\"wi01_s01_billboard_v3_cut12\",\"frame\":1229,\"cameraId\":\"wi01_s01_billboard_v3_cam12\",\"label\":\"1.5B Telepon Showroom di Ponsel\"},{\"id\":\"wi01_s01_billboard_v3_cut13\",\"frame\":1358,\"cameraId\":\"wi01_s01_billboard_v3_cam13\",\"label\":\"1.6 Crane Pullback Era Nuklir\"}]}"
+ }
+}

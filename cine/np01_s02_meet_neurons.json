@@ -1,0 +1,1772 @@
+{
+ "projectId": "np01_s02_meet_neurons",
+ "title": "Scene 02 · Meet the Neurons",
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "none",
+  "workCamera": {
+   "eye": [
+    0,
+    2.4,
+    -31
+   ],
+   "yaw": 0,
+   "pitch": 0.25,
+   "dist": 6,
+   "target": [
+    0,
+    1.4,
+    -40
+   ]
+  },
+  "cameras": [
+   {
+    "id": "np01_s02_meet_neurons_cam01",
+    "name": "A · Laboratorium → otak di tabung → ilmuwan di mikroskop",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -1.4,
+     2.9,
+     -30.7
+    ],
+    "aimMode": "point",
+    "target": [
+     0,
+     1.52,
+     -39.8
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 25,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 9.31,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s02_meet_neurons_tk5",
+      "frame": 0,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -1.4,
+       2.9,
+       -30.7
+      ],
+      "aimMode": "point",
+      "target": [
+       0,
+       1.52,
+       -39.8
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk6",
+      "frame": 134,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.05,
+       1.78,
+       -37.65
+      ],
+      "aimMode": "point",
+      "target": [
+       0,
+       1.52,
+       -39.8
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk7",
+      "frame": 228,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -1.9,
+       1.75,
+       -37.3
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.05,
+       1.12,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk8",
+      "frame": 293,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -3.62,
+       1.36,
+       -37.98
+      ],
+      "aimMode": "point",
+      "target": [
+       -3.82,
+       1.24,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk9",
+      "frame": 336,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.154,
+       1.0943,
+       -38.85
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s02_meet_neurons_cam01_lk0",
+      "frame": 0,
+      "focal": 41,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam01_lk1",
+      "frame": 134,
+      "focal": 18,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam01_lk2",
+      "frame": 228,
+      "focal": 43,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam01_lk3",
+      "frame": 293,
+      "focal": 25,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam01_lk4",
+      "frame": 336,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "np01_s02_meet_neurons_cam02",
+    "name": "B · Irisan Golgi → neuron → potensial aksi → sinaps nano",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -4.154,
+     1.0943,
+     -38.85
+    ],
+    "aimMode": "point",
+    "target": [
+     -4.135,
+     1.0774000000000001,
+     -38.85
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 32,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 0.03,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s02_meet_neurons_tk10",
+      "frame": 336,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.154,
+       1.0943,
+       -38.85
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk11",
+      "frame": 365,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.144,
+       1.0815000000000001,
+       -38.85
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk12",
+      "frame": 391,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1376,
+       1.0789000000000002,
+       -38.84996
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk13",
+      "frame": 413,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1357,
+       1.0777500000000002,
+       -38.849940000000004
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.1349,
+       1.0774000000000001,
+       -38.849920000000004
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk14",
+      "frame": 456,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13538,
+       1.0775800000000002,
+       -38.8499
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13488,
+       1.0774000000000001,
+       -38.84988
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk15",
+      "frame": 514,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.135339999999999,
+       1.07756,
+       -38.85008
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13504,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk16",
+      "frame": 576,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13514,
+       1.0774800000000002,
+       -38.85022
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13506,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk17",
+      "frame": 648,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1348199999999995,
+       1.0775000000000001,
+       -38.85014
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.1349,
+       1.0774000000000001,
+       -38.84996
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk18",
+      "frame": 720,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134939999999999,
+       1.0775200000000003,
+       -38.84986
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13476,
+       1.0774000000000001,
+       -38.84978
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk19",
+      "frame": 804,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1348199999999995,
+       1.07746,
+       -38.84976
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.1347,
+       1.0774000000000001,
+       -38.84969
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk20",
+      "frame": 864,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13498,
+       1.0774400000000002,
+       -38.850030000000004
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13495,
+       1.0774000000000001,
+       -38.84999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk21",
+      "frame": 950,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134951349279943,
+       1.077432910048004,
+       -38.84998765964797
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.134916349279943,
+       1.077402910048004,
+       -38.849972659647975
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk22",
+      "frame": 970,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134846153509474,
+       1.0774281538012633,
+       -38.84989961501053
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.134811153509474,
+       1.0773981538012634,
+       -38.84988461501053
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk23",
+      "frame": 994,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134758115183686,
+       1.0774249739830444,
+       -38.84976552033911
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.134726115183686,
+       1.0773989739830445,
+       -38.849750520339114
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk24",
+      "frame": 1018,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134692025153748,
+       1.077422,
+       -38.84963747445509
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.134664025153747,
+       1.0774000000000001,
+       -38.849625474455095
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk25",
+      "frame": 1042,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134671,
+       1.0774080000000001,
+       -38.84961012
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960512
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk26",
+      "frame": 1061,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1346622,
+       1.0774003,
+       -38.84960411
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960451
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk27",
+      "frame": 1085,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.1346611,
+       1.0774001500000001,
+       -38.849604310000004
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960451
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk28",
+      "frame": 1104,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13466062,
+       1.0774000600000002,
+       -38.849604410000005
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960447
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk29",
+      "frame": 1142,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13466044,
+       1.0774000400000001,
+       -38.84960445
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.849604490000004
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk30",
+      "frame": 1176,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13466034,
+       1.0774000400000001,
+       -38.84960453
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000200000002,
+       -38.84960451
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk31",
+      "frame": 1212,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13466036,
+       1.0774000300000002,
+       -38.84960459
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960453
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk32",
+      "frame": 1248,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134661299999999,
+       1.0774002200000001,
+       -38.84960481
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13466,
+       1.0774000000000001,
+       -38.84960455
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk33",
+      "frame": 1284,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.134715,
+       1.0774260000000002,
+       -38.849623120000004
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.13456,
+       1.0774000000000001,
+       -38.8496
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk34",
+      "frame": 1344,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.13472,
+       1.0775200000000003,
+       -38.8497
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.134539999999999,
+       1.0774000000000001,
+       -38.8496
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk35",
+      "frame": 1404,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.138999999999999,
+       1.0785000000000002,
+       -38.8499
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk36",
+      "frame": 1452,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.154,
+       1.0943,
+       -38.85
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk0",
+      "frame": 336,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk1",
+      "frame": 391,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk2",
+      "frame": 413,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk3",
+      "frame": 514,
+      "focal": 28,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk4",
+      "frame": 648,
+      "focal": 26,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk5",
+      "frame": 864,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk6",
+      "frame": 1027,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk7",
+      "frame": 1061,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk8",
+      "frame": 1212,
+      "focal": 34,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk9",
+      "frame": 1284,
+      "focal": 28,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk10",
+      "frame": 1404,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam02_lk11",
+      "frame": 1452,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "np01_s02_meet_neurons_cam03",
+    "name": "C · Ilmuwan menoleh ke tabung → wide lab",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     -4.154,
+     1.0943,
+     -38.85
+    ],
+    "aimMode": "point",
+    "target": [
+     -4.135,
+     1.0774000000000001,
+     -38.85
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 50,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 0.03,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "np01_s02_meet_neurons_tk37",
+      "frame": 1452,
+      "smoothness": 0,
+      "curve": {
+       "preset": "cubicOut",
+       "bezier": [
+        0.33,
+        1,
+        0.68,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -4.154,
+       1.0943,
+       -38.85
+      ],
+      "aimMode": "point",
+      "target": [
+       -4.135,
+       1.0774000000000001,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk38",
+      "frame": 1512,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -2.35,
+       1.46,
+       -39.28
+      ],
+      "aimMode": "point",
+      "target": [
+       -3.35,
+       1.32,
+       -38.85
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk39",
+      "frame": 1584,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       -0.9,
+       1.9,
+       -35.4
+      ],
+      "aimMode": "point",
+      "target": [
+       0,
+       1.52,
+       -39.8
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "np01_s02_meet_neurons_tk40",
+      "frame": 1680,
+      "smoothness": 0,
+      "curve": {
+       "preset": "smoothPath",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       1.6,
+       2.5,
+       -32.1
+      ],
+      "aimMode": "point",
+      "target": [
+       0,
+       1.45,
+       -39.8
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "np01_s02_meet_neurons_cam03_lk0",
+      "frame": 1452,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam03_lk1",
+      "frame": 1512,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam03_lk2",
+      "frame": 1584,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam03_lk3",
+      "frame": 1680,
+      "focal": 24,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [
+     {
+      "id": "np01_s02_meet_neurons_cam03_o0",
+      "frame": 1452,
+      "exposure": 0,
+      "autoFocus": true,
+      "focusDist": 0.03,
+      "aperture": 3.19,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam03_o1",
+      "frame": 1666,
+      "exposure": 0,
+      "autoFocus": true,
+      "focusDist": 0.03,
+      "aperture": 3.19,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     },
+     {
+      "id": "np01_s02_meet_neurons_cam03_o2",
+      "frame": 1680,
+      "exposure": -9,
+      "autoFocus": true,
+      "focusDist": 0.03,
+      "aperture": 3.19,
+      "motionBlur": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      }
+     }
+    ],
+    "fstop": 4,
+    "trackKeys": [],
+    "smoothKeys": []
+   }
+  ],
+  "cuts": [
+   {
+    "id": "np01_s02_meet_neurons_cut1",
+    "frame": 0,
+    "cameraId": "np01_s02_meet_neurons_cam01",
+    "label": "A · Laboratorium → otak di tabung → ilmuwan di mikroskop"
+   },
+   {
+    "id": "np01_s02_meet_neurons_cut2",
+    "frame": 336,
+    "cameraId": "np01_s02_meet_neurons_cam02",
+    "label": "B · Irisan Golgi → neuron → potensial aksi → sinaps nano"
+   },
+   {
+    "id": "np01_s02_meet_neurons_cut3",
+    "frame": 1452,
+    "cameraId": "np01_s02_meet_neurons_cam03",
+    "label": "C · Ilmuwan menoleh ke tabung → wide lab"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-13T02:18:23.493Z",
+  "codeSig": "{\"aspect\":\"16:9\",\"passepartout\":0.86,\"guides\":\"none\",\"cameras\":[{\"id\":\"np01_s02_meet_neurons_cam01\",\"name\":\"A · Laboratorium → otak di tabung → ilmuwan di mikroskop\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[-1.4,2.9,-30.7],\"aimMode\":\"point\",\"target\":[0,1.52,-39.8],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":9.31,\"aperture\":3.19,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s02_meet_neurons_tk5\",\"frame\":0,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[-1.4,2.9,-30.7],\"aimMode\":\"point\",\"target\":[0,1.52,-39.8],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk6\",\"frame\":134,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.05,1.78,-37.65],\"aimMode\":\"point\",\"target\":[0,1.52,-39.8],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk7\",\"frame\":228,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-1.9,1.75,-37.3],\"aimMode\":\"point\",\"target\":[-4.05,1.12,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk8\",\"frame\":293,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-3.62,1.36,-37.98],\"aimMode\":\"point\",\"target\":[-3.82,1.24,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk9\",\"frame\":336,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s02_meet_neurons_cam01_lk0\",\"frame\":0,\"focal\":22,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam01_lk1\",\"frame\":134,\"focal\":34,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam01_lk2\",\"frame\":228,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam01_lk3\",\"frame\":293,\"focal\":45,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam01_lk4\",\"frame\":336,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":4},{\"id\":\"np01_s02_meet_neurons_cam02\",\"name\":\"B · Irisan Golgi → neuron → potensial aksi → sinaps nano\",\"color\":\"#A6A6A6\",\"visible\":true,\"locked\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":0.03,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s02_meet_neurons_tk10\",\"frame\":336,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk11\",\"frame\":365,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.144,1.0815000000000001,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk12\",\"frame\":391,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1376,1.0789000000000002,-38.84996],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk13\",\"frame\":413,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1357,1.0777500000000002,-38.849940000000004],\"aimMode\":\"point\",\"target\":[-4.1349,1.0774000000000001,-38.849920000000004],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk14\",\"frame\":456,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13538,1.0775800000000002,-38.8499],\"aimMode\":\"point\",\"target\":[-4.13488,1.0774000000000001,-38.84988],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk15\",\"frame\":514,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.135339999999999,1.07756,-38.85008],\"aimMode\":\"point\",\"target\":[-4.13504,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk16\",\"frame\":576,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13514,1.0774800000000002,-38.85022],\"aimMode\":\"point\",\"target\":[-4.13506,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk17\",\"frame\":648,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1348199999999995,1.0775000000000001,-38.85014],\"aimMode\":\"point\",\"target\":[-4.1349,1.0774000000000001,-38.84996],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk18\",\"frame\":720,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134939999999999,1.0775200000000003,-38.84986],\"aimMode\":\"point\",\"target\":[-4.13476,1.0774000000000001,-38.84978],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk19\",\"frame\":804,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1348199999999995,1.07746,-38.84976],\"aimMode\":\"point\",\"target\":[-4.1347,1.0774000000000001,-38.84969],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk20\",\"frame\":864,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13498,1.0774400000000002,-38.850030000000004],\"aimMode\":\"point\",\"target\":[-4.13495,1.0774000000000001,-38.84999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk21\",\"frame\":950,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134951349279943,1.077432910048004,-38.84998765964797],\"aimMode\":\"point\",\"target\":[-4.134916349279943,1.077402910048004,-38.849972659647975],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk22\",\"frame\":970,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134846153509474,1.0774281538012633,-38.84989961501053],\"aimMode\":\"point\",\"target\":[-4.134811153509474,1.0773981538012634,-38.84988461501053],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk23\",\"frame\":994,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134758115183686,1.0774249739830444,-38.84976552033911],\"aimMode\":\"point\",\"target\":[-4.134726115183686,1.0773989739830445,-38.849750520339114],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk24\",\"frame\":1018,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134692025153748,1.077422,-38.84963747445509],\"aimMode\":\"point\",\"target\":[-4.134664025153747,1.0774000000000001,-38.849625474455095],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk25\",\"frame\":1042,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134671,1.0774080000000001,-38.84961012],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960512],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk26\",\"frame\":1061,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1346622,1.0774003,-38.84960411],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960451],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk27\",\"frame\":1085,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.1346611,1.0774001500000001,-38.849604310000004],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960451],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk28\",\"frame\":1104,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13466062,1.0774000600000002,-38.849604410000005],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960447],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk29\",\"frame\":1142,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13466044,1.0774000400000001,-38.84960445],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.849604490000004],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk30\",\"frame\":1176,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13466034,1.0774000400000001,-38.84960453],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000200000002,-38.84960451],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk31\",\"frame\":1212,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13466036,1.0774000300000002,-38.84960459],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960453],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk32\",\"frame\":1248,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134661299999999,1.0774002200000001,-38.84960481],\"aimMode\":\"point\",\"target\":[-4.13466,1.0774000000000001,-38.84960455],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk33\",\"frame\":1284,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.134715,1.0774260000000002,-38.849623120000004],\"aimMode\":\"point\",\"target\":[-4.13456,1.0774000000000001,-38.8496],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk34\",\"frame\":1344,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.13472,1.0775200000000003,-38.8497],\"aimMode\":\"point\",\"target\":[-4.134539999999999,1.0774000000000001,-38.8496],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk35\",\"frame\":1404,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-4.138999999999999,1.0785000000000002,-38.8499],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk36\",\"frame\":1452,\"smoothness\":0,\"curve\":{\"preset\":\"cubicInOut\",\"bezier\":[0.65,0,0.35,1]},\"followLocal\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s02_meet_neurons_cam02_lk0\",\"frame\":336,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk1\",\"frame\":391,\"focal\":36,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk2\",\"frame\":413,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk3\",\"frame\":514,\"focal\":28,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk4\",\"frame\":648,\"focal\":26,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk5\",\"frame\":864,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk6\",\"frame\":1027,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk7\",\"frame\":1061,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk8\",\"frame\":1212,\"focal\":34,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk9\",\"frame\":1284,\"focal\":28,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk10\",\"frame\":1404,\"focal\":36,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam02_lk11\",\"frame\":1452,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"np01_s02_meet_neurons_cam03\",\"name\":\"C · Ilmuwan menoleh ke tabung → wide lab\",\"color\":\"#969696\",\"visible\":true,\"locked\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":0.03,\"aperture\":3.19,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"np01_s02_meet_neurons_tk37\",\"frame\":1452,\"smoothness\":0,\"curve\":{\"preset\":\"cubicOut\",\"bezier\":[0.33,1,0.68,1]},\"followLocal\":false,\"eye\":[-4.154,1.0943,-38.85],\"aimMode\":\"point\",\"target\":[-4.135,1.0774000000000001,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk38\",\"frame\":1512,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-2.35,1.46,-39.28],\"aimMode\":\"point\",\"target\":[-3.35,1.32,-38.85],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk39\",\"frame\":1584,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[-0.9,1.9,-35.4],\"aimMode\":\"point\",\"target\":[0,1.52,-39.8],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"np01_s02_meet_neurons_tk40\",\"frame\":1680,\"smoothness\":0,\"curve\":{\"preset\":\"smoothPath\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[1.6,2.5,-32.1],\"aimMode\":\"point\",\"target\":[0,1.45,-39.8],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[{\"id\":\"np01_s02_meet_neurons_cam03_lk0\",\"frame\":1452,\"focal\":50,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam03_lk1\",\"frame\":1512,\"focal\":38,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam03_lk2\",\"frame\":1584,\"focal\":30,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam03_lk3\",\"frame\":1680,\"focal\":24,\"roll\":0,\"projection\":\"perspective\",\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"shakeKeys\":[],\"opticsKeys\":[{\"id\":\"np01_s02_meet_neurons_cam03_o0\",\"frame\":1452,\"exposure\":0,\"autoFocus\":true,\"focusDist\":0.03,\"aperture\":3.19,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam03_o1\",\"frame\":1666,\"exposure\":0,\"autoFocus\":true,\"focusDist\":0.03,\"aperture\":3.19,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}},{\"id\":\"np01_s02_meet_neurons_cam03_o2\",\"frame\":1680,\"exposure\":-9,\"autoFocus\":true,\"focusDist\":0.03,\"aperture\":3.19,\"motionBlur\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]}}],\"fstop\":4}],\"cuts\":[{\"id\":\"np01_s02_meet_neurons_cut1\",\"frame\":0,\"cameraId\":\"np01_s02_meet_neurons_cam01\",\"label\":\"A · Laboratorium → otak di tabung → ilmuwan di mikroskop\"},{\"id\":\"np01_s02_meet_neurons_cut2\",\"frame\":336,\"cameraId\":\"np01_s02_meet_neurons_cam02\",\"label\":\"B · Irisan Golgi → neuron → potensial aksi → sinaps nano\"},{\"id\":\"np01_s02_meet_neurons_cut3\",\"frame\":1452,\"cameraId\":\"np01_s02_meet_neurons_cam03\",\"label\":\"C · Ilmuwan menoleh ke tabung → wide lab\"}]}"
+ }
+}

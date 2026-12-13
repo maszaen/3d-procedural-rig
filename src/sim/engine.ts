@@ -7,10 +7,13 @@
  * Render hanya MEMBACA hasil. Frame-rate render tidak mempengaruhi hasil simulasi sama sekali.
  */
 import { runSteps, runStepsAsync, type BuildSteps } from './steps';
+import { runPreRenderHooks } from './filmAnimators';
 import * as THREE from 'three';
 import { VehicleManager, type VehicleHud, type Vehicle } from './vehicles/vehicleManager';
 import { VehicleRider, type RiderState } from './vehicles/riderAnim';
 import { GOLD_MINE_MAP_ID, GM_VEHICLE_SPAWNS, GM_COLLIDERS } from './goldMine';
+import { NUCLEON_WORLD_MAP_ID, NW_VEHICLE_SPAWNS, NW_COLLIDERS } from './nucleonWorld';
+import type { StaticCollider } from './vehicles/vehiclePhysics';
 import { OverlayCompositor, type OverlayDraw, type OverlayResult } from '../studio/filmOverlay';
 import { DIM, IDLE_HIP_H } from './dims';
 import { Terrain } from './terrain';
@@ -693,7 +696,13 @@ export class Engine {
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
-    this.setupVehicles(spec.id === GOLD_MINE_MAP_ID ? GM_VEHICLE_SPAWNS : null);
+    if (spec.id === GOLD_MINE_MAP_ID) {
+      this.setupVehicles(GM_VEHICLE_SPAWNS, GM_COLLIDERS);
+    } else if (spec.id === NUCLEON_WORLD_MAP_ID) {
+      this.setupVehicles(NW_VEHICLE_SPAWNS, NW_COLLIDERS);
+    } else {
+      this.setupVehicles(null);
+    }
     if (spec.base === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(!!spec.arenaNpcs);
@@ -897,7 +906,8 @@ export class Engine {
     const c = this.cam;
     c.fov = s.fov;
     c.near = s.near;
-    c.far = Math.max(s.far, s.near + 1);
+    const minFar = this.activeMapSpec?.id === NUCLEON_WORLD_MAP_ID ? 3800 : 1;
+    c.far = Math.max(s.far, minFar, s.near + 1);
     c.rollDeg = s.roll;
     c.shake = s.shake;
     c.smoothing = s.smoothing;
@@ -1220,13 +1230,13 @@ export class Engine {
    * Follow Character Rotation (TPS): setelah `followRotationDelay` detik tanpa gerak mouse, yaw kamera kembali mulus ke
    * belakang arah hadap karakter/kuda yang sedang bergerak. Gerak mouse apa pun langsung melepasnya lagi.
    */
-  private setupVehicles(spawns: typeof GM_VEHICLE_SPAWNS | null) {
+  private setupVehicles(spawns: typeof GM_VEHICLE_SPAWNS | typeof NW_VEHICLE_SPAWNS | null, colliders: StaticCollider[] = GM_COLLIDERS) {
     if (this.rider.state !== 'none') this.finishExit(true);
     this.vehicles?.dispose();
     this.vehicles = null;
     if (!spawns) return;
     const terrain = this.terrain;
-    this.vehicles = new VehicleManager(this.scene, { heightAt: (x, z) => terrain.heightAt(x, z) }, spawns, GM_COLLIDERS);
+    this.vehicles = new VehicleManager(this.scene, { heightAt: (x, z) => terrain.heightAt(x, z) }, spawns, colliders);
   }
 
   /** Daftar objek yang bisa dikendalikan di playtest (dipakai panel "Control [V]" & tombol V). */
@@ -2825,6 +2835,7 @@ export class Engine {
         this.renderer.clear(true, true, false);
         this.renderer.setClearColor(pc, pa);
       } else {
+        if (!this.scene.overrideMaterial) runPreRenderHooks(this.renderer, this.scene);
         this.post.render(dt);
       }
       this.scene.overrideMaterial = null;

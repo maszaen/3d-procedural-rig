@@ -13,6 +13,9 @@ import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
 import { buildWildWestPack } from './wildWestPack';
 import { buildDeadEyePack } from './deadEyePack';
 import { buildGoldMinePack } from './goldMinePack';
+import { buildNucleonWorldPack } from './nucleonWorldPack';
+import { buildNp01Pack } from './np01Pack';
+import { buildAssetLabPack } from './assetLabPack';
 import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -1081,12 +1084,15 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 }
 
 export const BUILTIN_PACKS = [
+  { id: 'np01_brain', label: 'NP01 · Your Brain Can Literally Rewire Itself (Neuroplasticity, 16:9)', build: buildNp01Pack },
+  { id: 'nucleon_metro', label: 'WHAT IF · Mobil Tenaga Nuklir (Scene 01 + Open World)', build: buildNucleonWorldPack },
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },
   { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },
+  { id: 'asset_lab', label: 'LAB · Uji Aset glb (Rumah Vintage)', build: buildAssetLabPack },
 ] as const;
 
 /* ═══════════════════════ 5. PARSER & VALIDATOR FILE `.rigmo` (+ MIGRASI V1) ═══════════════════════ */

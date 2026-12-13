@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { stallJitter, type ArmAngles } from './excavatorIK';
 import { WheeledPhysics, TrackedPhysics, type WheeledSpec, type TrackedSpec, type GroundQuery, type StaticCollider } from './vehiclePhysics';
-import { buildHaulTruck, buildPickup, buildExcavator, HAUL, PICKUP, EXC, BUCKET_COM, type HaulTruckModel, type PickupModel, type ExcavatorModel, type VehicleAccess } from './vehicleModels';
+import { buildHaulTruck, buildPickup, buildExcavator, HAUL, PICKUP, EXC, BUCKET_COM, type HaulTruckModel, type PickupModel, type ExcavatorModel, type VehicleAccess, type WheelVis } from './vehicleModels';
 
 const D2R = Math.PI / 180;
 const SUBSTEPS = 2;
@@ -188,6 +188,14 @@ const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 
 /* ═══════════════════════ Kendaraan roda ═══════════════════════ */
+export interface CustomWheeledModel {
+  root: THREE.Group;
+  body: THREE.Group;
+  wheels: WheelVis[];
+  access: VehicleAccess;
+  beacon?: THREE.Mesh;
+}
+
 export class WheeledVehicle implements VehicleBase {
   phys: WheeledPhysics;
   bedTilt = 0; // rad
@@ -197,7 +205,7 @@ export class WheeledVehicle implements VehicleBase {
     public id: string,
     public kind: 'truck' | 'pickup',
     public label: string,
-    public model: HaulTruckModel | PickupModel,
+    public model: HaulTruckModel | PickupModel | CustomWheeledModel,
     spec: WheeledSpec,
     x: number,
     z: number,
@@ -280,19 +288,19 @@ export class WheeledVehicle implements VehicleBase {
       w.steer.rotation.y = -st.steerAngle;
       w.spin.rotation.x = st.spin;
     });
-    if (this.kind === 'truck') {
+    if (this.kind === 'truck' && 'bed' in m && 'updateHoists' in m) {
       const t = m as HaulTruckModel;
       t.bed.rotation.x = -this.bedTilt;
       t.updateHoists();
       const f = this.phys.payload / 36000;
       t.load.visible = f > 0.01;
       t.load.scale.set(1, Math.max(0.02, f), 1);
-    } else {
+    } else if ('flag' in m && m.flag) {
       // bendera buggy-whip bergoyang menurut kecepatan
       const pm = m as PickupModel;
       pm.flag.rotation.z = Math.sin(performance.now() / 120) * Math.min(0.5, Math.abs(this.phys.speed) * 0.04);
     }
-    m.beacon.visible = true;
+    if (m.beacon) m.beacon.visible = true;
   }
   heading() {
     return this.phys.body.heading();
@@ -748,6 +756,12 @@ export interface VehicleSpawn {
   z: number;
   headingDeg: number;
   label?: string;
+  customWheeled?: {
+    build: () => CustomWheeledModel;
+    spec: WheeledSpec;
+    camH: number;
+    camDist: number;
+  };
 }
 export class VehicleManager {
   vehicles: Vehicle[] = [];
@@ -784,7 +798,21 @@ export class VehicleManager {
       const h = s.headingDeg * D2R;
       const id = `veh${n++}`;
       let v: Vehicle;
-      if (s.kind === 'truck') {
+      if (s.customWheeled) {
+        v = new WheeledVehicle(
+          id,
+          'pickup',
+          s.label ?? s.customWheeled.spec.name,
+          s.customWheeled.build(),
+          s.customWheeled.spec,
+          s.x,
+          s.z,
+          h,
+          ground,
+          s.customWheeled.camH,
+          s.customWheeled.camDist
+        );
+      } else if (s.kind === 'truck') {
         v = new WheeledVehicle(id, 'truck', s.label ?? 'Haul Truck 40 t', buildHaulTruck((s.label ?? 'HT 07').replace(/^.*?([A-Z]+)-?(\d+)$/, '$1 $2')), TRUCK_SPEC, s.x, s.z, h, ground, 3.2, 17);
       } else if (s.kind === 'pickup') {
         v = new WheeledVehicle(id, 'pickup', s.label ?? 'Pickup 4×4', buildPickup(), PICKUP_SPEC, s.x, s.z, h, ground, 1.5, 7.5);

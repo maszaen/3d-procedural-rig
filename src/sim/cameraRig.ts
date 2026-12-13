@@ -66,8 +66,9 @@ export class CameraRig {
   /** input gerak ternormalisasi: f = maju/mundur (searah pandang), r = kanan/kiri, u = naik/turun (vertikal dunia) */
   flyInput = { f: 0, r: 0, u: 0 };
   flyFast = false;
-  /** kecepatan terbang dasar (m/s); scroll mengubahnya, Shift ×3 */
-  flySpeed = 8;
+  /** kecepatan terbang dasar tanpa Shift (m/s) & saat menahan Shift (m/s) */
+  flySpeed = 32;
+  flyShiftSpeed = 120;
   flyPos = new THREE.Vector3(0, 8, 12);
   private flyVel = new THREE.Vector3();
   private tA = new THREE.Vector3();
@@ -123,7 +124,7 @@ export class CameraRig {
       return;
     }
     // spectator: scroll = kecepatan terbang (seperti Minecraft)
-    if (!this.follow) this.flySpeed = clamp(this.flySpeed * Math.exp(-deltaY * 0.0015), 1, 60);
+    if (!this.follow) this.flySpeed = clamp(this.flySpeed * Math.exp(-deltaY * 0.0015), 0.5, 250);
     else this.dist = clamp(this.dist * Math.exp(deltaY * 0.0012), 0.6, 150);
   }
 
@@ -244,7 +245,7 @@ export class CameraRig {
       this.sDist += (this.dist - this.sDist) * kO;
       this.basis();
       if (this.flyInput.f !== 0 || this.flyInput.r !== 0 || this.flyInput.u !== 0) {
-        const sp = Math.max(5, this.sDist * 0.85) * (this.flyFast ? 2.5 : 1);
+        const sp = this.flyFast ? this.flyShiftSpeed : this.flySpeed;
         const flatFwd = this.tB.set(-Math.sin(this.sYaw), 0, -Math.cos(this.sYaw));
         this.freeOrbitPivot
           .addScaledVector(flatFwd, this.flyInput.f * sp * dt)
@@ -259,7 +260,7 @@ export class CameraRig {
       this.sPitch += (this.pitch - this.sPitch) * kO;
       this.sDist += (this.dist - this.sDist) * kO;
       this.basis();
-      const sp = this.flySpeed * (this.flyFast ? 3 : 1);
+      const sp = this.flyFast ? this.flyShiftSpeed : this.flySpeed;
       const want = this.tA
         .copy(this.fwd)
         .multiplyScalar(this.flyInput.f)

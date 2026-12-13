@@ -1,0 +1,48 @@
+{
+  "project": "wi01_s01_billboard",
+  "voice": "ElevenLabs v3",
+  "lines": [
+    {
+      "id": "s01_01",
+      "film0": 0.4,
+      "lock": true,
+      "text": "Kamu adalah seorang triliuner. Siang ini kamu sedang mengemudi santai melewati pusat kota,"
+    },
+    {
+      "id": "s01_02",
+      "film0": 9.2,
+      "lock": true,
+      "text": "lalu matamu menangkap sebuah billboard raksasa di pinggir jalan: MASA DEPAN SUDAH TIBA. LUPAKAN SPBU. LUPAKAN CHARGING STATION. SAMBUT ERA NUKLIR! NUCLEON X-1!"
+    },
+    {
+      "id": "s01_03",
+      "film0": 18.8,
+      "lock": true,
+      "text": "Kamu sudah memiliki segalanya — rumah mewah bernilai ratusan miliar, jet pribadi yang selalu siap terbang, kapal pesiar, bahkan pulau sendiri."
+    },
+    {
+      "id": "s01_04",
+      "film0": 31.2,
+      "lock": true,
+      "text": "Kalau rumah miliaran saja bisa kamu beli, apa kamu akan memikirkan lagi untuk membeli hal receh seperti yang tertera di iklan ini?"
+    },
+    {
+      "id": "s01_05",
+      "film0": 36.2,
+      "lock": true,
+      "text": "Sebuah mobil yang secara terang-terangan menantang dua penguasa jalan raya hari ini: mobil bensin yang harus bolak-balik ke SPBU, dan mobil listrik yang harus menunggu lama di charging station."
+    },
+    {
+      "id": "s01_06",
+      "film0": 47.2,
+      "lock": true,
+      "text": "Tanpa menunda satu detik pun, kamu menepikan mobilmu sebentar, bergegas meraih ponselmu, lalu menelepon nomor sales showroom yang tertera di billboard tadi."
+    },
+    {
+      "id": "s01_07",
+      "film0": 56.6,
+      "lock": true,
+      "text": "Saat itu juga, kamu memesan jadwal kunjungan privat untuk esok pagi — karena di pikiranmu, tidak ada alasan bagi orang sepertimu untuk ketinggalan memiliki masa depan lebih dulu daripada siapa pun di kota ini."
+    }
+  ]
+}

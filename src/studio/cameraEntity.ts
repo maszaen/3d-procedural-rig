@@ -14,6 +14,7 @@ import type { ActorLocator, EvaluatedCameraPose } from './cameraEval';
 import { evaluateSingleCamera } from './cameraEval';
 import type { RigmoCamera } from './rigmoFormat';
 import type { V3 } from './scene';
+import { filmCameraClip } from '../sim/filmAnimators';
 
 export type CameraGizmoMode = 'select' | 'moveEye' | 'moveTarget';
 export type GizmoAxis = 'x' | 'y' | 'z' | 'free';
@@ -495,8 +496,9 @@ export class SceneCameraManager3D {
 
     this.activePersp.fov = activePose.fov;
     this.activePersp.aspect = effAspect;
-    this.activePersp.near = 0.1;
-    this.activePersp.far = 850;
+    const autoClip = filmCameraClip.auto ? filmCameraClip.auto(this.tmpEye) : null;
+    this.activePersp.near = autoClip?.near ?? filmCameraClip.near ?? 0.1;
+    this.activePersp.far = autoClip?.far ?? filmCameraClip.far ?? 3800;
     this.activePersp.position.copy(this.tmpEye);
     this.activePersp.up.copy(this.tmpUp);
     this.activePersp.lookAt(this.tmpTgt);
