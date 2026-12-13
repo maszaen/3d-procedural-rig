@@ -15,6 +15,8 @@ import { mulberry32 } from './mathx';
 import { Kit, MatKey } from './kit';
 import type { NavBounds } from './nav';
 import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS } from './town';
+import { Train } from './train';
+import { addTrain } from './trainModel';
 import { addSandstone } from './sandstone';
 import { addRanges } from './ranges';
 import { townExtras } from './townExtras';
@@ -24,7 +26,7 @@ import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { addTrails, lane } from './trails';
 import { FRONTIER_ROADS } from './frontier';
-import { DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
+import { portBank, DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
 import { BAYOU, BAYOU_TRAILS, BAYOU_WATER, bayouMask, swampHeight } from './bayou';
 import { makeEarthTexture, buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
@@ -389,6 +391,7 @@ export interface World {
   rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
   townCast?: THREE.Group;
+  train?: Train;
   updateDynamic?: (simTime: number) => void;
   /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
   setFilmMode?: (on: boolean) => void;
@@ -455,12 +458,12 @@ function disposer(group: THREE.Group, lights: THREE.Object3D[]) {
 }
 
 export function createWorld(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): World {
-  return map === 'town' ? createTownWorld(scene) : createArenaWorld(scene, terrain);
+  return map === 'town' ? createTownWorld(scene, terrain) : createArenaWorld(scene, terrain);
 }
 
 /** Versi bertahap `createWorld`. */
 export function* createWorldSteps(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): BuildSteps<World> {
-  if (map === 'town') return yield* createTownWorldSteps(scene);
+  if (map === 'town') return yield* createTownWorldSteps(scene, terrain);
   return createArenaWorld(scene, terrain);
 }
 
@@ -753,12 +756,12 @@ function hillGeometry(p: DomePrim) {
   return g;
 }
 
-function createTownWorld(scene: THREE.Scene): World {
-  return runSteps(createTownWorldSteps(scene));
+function createTownWorld(scene: THREE.Scene, terrain: Terrain): World {
+  return runSteps(createTownWorldSteps(scene, terrain));
 }
 
 /** Versi bertahap `createTownWorld` (yield label tiap tahap besar) untuk loader berprogres. */
-export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
+export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain()): BuildSteps<World> {
   yield 'Tanah & jalan';
   const group = new THREE.Group();
   scene.add(group);
@@ -770,7 +773,8 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const grassTex = makeEarthTexture(0xa9a46f, 11, 450);
   const detail = makeEarthTexture(0xe9e9e9, 937, 1200);
   grassTex.repeat.set(GROUND / 6, GROUND / 6);
-  const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 });
+  // Dorong bidang dasar saja agar pasir dan bantalan rel tetap berurutan di kamera udara.
+  const groundMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetUnits: 2 });
   // Potong tanah secara geometris agar sinar kamera dan klik juga dapat
   // mencapai dasar lembah. Pertahankan UV tanah dalam satuan dunia.
   const limit = GROUND / 2;
@@ -848,7 +852,7 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   yield 'Pasir gurun';
   // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; akhiri lapisan pasir di tepi jurang
   const sandTex = makeEarthTexture(0xcfa676, 23, 620);
-  const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
+  const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true });
   {
     const { x0: sx0, z0: sz0, x1: sx1, z1: sz1 } = DESERT;
     const W = sx1 - sx0;
@@ -906,6 +910,10 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
   const updateGorge = addGorge(group, walkables, waterTex, roadTex, detail);
   const cast = townExtras(group);
+  yield 'Copper Valley Limited';
+  const train = new Train(terrain);
+  const syncTrain = addTrain(group, train);
+  syncTrain(0);
 
   yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
@@ -1000,16 +1008,30 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
   {
     // Muara lebar di luar lembah. Pertahankan sisi barat di dermaga,
     // kelokkan tepian di hulu dan lanjutkan arus sampai batas dunia.
-    const estuary = new THREE.PlaneGeometry(360, GROUND, 1, 180);
+    const apron = new THREE.PlaneGeometry(1, 320, 1, 64);
+    apron.rotateX(-Math.PI / 2);
+    for (let i = 0; i < apron.attributes.position.count; i++) {
+      const z = apron.attributes.position.getZ(i) - 305;
+      const x = i % 2 ? portBank(z) : BELLE.riverX;
+      apron.attributes.position.setXYZ(i, x, 0.004, z);
+      apron.attributes.uv.setXY(i, (x - DESERT.x0) / (DESERT.x1 - DESERT.x0), (DESERT.z1 - z) / (DESERT.z1 - DESERT.z0));
+    }
+    const terrace = new THREE.Mesh(apron, new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1 }));
+    terrace.receiveShadow = true;
+    group.add(terrace);
+    walkables.push(terrace);
+    const estuary = new THREE.PlaneGeometry(360, GROUND, 1, 720);
     estuary.rotateX(-Math.PI / 2);
     const pos = estuary.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       const z = pos.getZ(i);
       const width = 310 + 25 * Math.sin(z / 92) + 22 * Math.cos(z / 59);
-      const shift = Math.max(0, Math.min(1, (-z - 330) / 480)) * 66 * Math.sin(z / 105);
-      pos.setX(i, BELLE.riverX + shift + (pos.getX(i) > 0 ? width : 0));
+      const shift = Math.max(0, Math.min(1, (-z - 465) / 350)) * 66 * Math.sin(z / 105);
+      pos.setX(i, (pos.getX(i) > 0 ? BELLE.riverX + width : portBank(z)) + shift);
     }
     const riverMat = waterMat.clone();
+    riverMat.polygonOffset = true;
+    riverMat.polygonOffsetUnits = -3;
     riverMat.color = waterMat.color;
     riverMat.map = waterTex.clone();
     riverMat.map.repeat.set(20, 204);
@@ -1169,10 +1191,12 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     updateRivers(simTime);
     updateGorge(simTime);
     cast.update(simTime);
+    syncTrain(simTime);
     pineFlow.offset.x = -simTime * 0.19;
   };
 
   const dispose = (scn: THREE.Scene) => {
+    if (terrain.moving === train.frames) terrain.moving = [];
     if (skyTex) {
       if (scn.background === skyTex) scn.background = null;
       skyTex.dispose();
@@ -1192,5 +1216,5 @@ export function* createTownWorldSteps(scene: THREE.Scene): BuildSteps<World> {
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, updateDynamic, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateDynamic, dispose };
 }

@@ -197,6 +197,11 @@ export class Kit {
     const y1 = yRange ? yRange[1] : Math.max(h, this.levelY + 2.7);
     this.terrain.addSolid(c.x, c.z, w, d, this.f.yaw + ry, h, this.roomId ?? undefined, y0, y1);
   }
+  obstacle(kind: 'fence' | 'box', x: number, z: number, w: number, d: number, bottom: number, height: number) {
+    const y = this.f.y + bottom;
+    this.solid(x, z, w, d, 0, y + height, [y, y + height]);
+    this.terrain.solids[this.terrain.solids.length - 1].climb = kind;
+  }
   /** Lantai pijak setinggi h dari tanah, sekaligus digambar dengan material mat. */
   walk(mat: MatKey, lx: number, lz: number, w: number, d: number, h: number, tag: PrimBase['tag'] = 'deck', visual = true) {
     const c = this.toWorld(lx, lz);

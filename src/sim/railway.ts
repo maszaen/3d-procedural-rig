@@ -43,7 +43,9 @@ export function mainLine(s: number): Point {
 
 /** Jarak ke garis tengah, untuk menyisihkan ruang sepanjang tikungan. */
 export function railDistance(x: number, z: number) {
-  const north = x >= BEND_X ? Math.hypot(Math.max(0, x - PORT_X), z - LINE_Z)
+  if (x > PORT_X) return loopDistance(x - PORT_X, Math.abs(z - LINE_Z));
+  if (x < yardEnd && z > TURN_Z) return loopDistance(yardEnd - x, Math.abs(z - GRANITE_Z));
+  const north = x >= BEND_X ? Math.abs(z - LINE_Z)
     : z < BEND_Z ? Math.abs(Math.hypot(x - BEND_X, z - BEND_Z) - RADIUS) : Infinity;
   const south = x <= centerX ? Math.hypot(Math.max(0, yardEnd - x), z - GRANITE_Z)
     : z > TURN_Z ? Math.abs(Math.hypot(x - centerX, z - TURN_Z) - TURN_R) : Infinity;
@@ -89,15 +91,89 @@ function section(kit: Kit, a: Point, b: Point, branch = false, suspended = false
   });
 }
 
-function buffer(kit: Kit, x: number, z: number, yaw: number) {
-  kit.withLocal(x, z, yaw, () => {
-    for (const s of [-1, 1]) {
-      kit.box('post', s * 0.72, 0, 0, 0.23, 1.16, 0.25);
-      kit.boxC('metal', s * 0.72, 0.65, 0.44, 0.14, 1.24, 0.14, -0.83);
+// Dua balon rel. Tiga busur bersinggungan 60°, 300°, 60° menutup
+// lintasan di wesel yang sama dengan arah berlawanan.
+const lead = 37, radius = 54, arc = radius * Math.PI / 3;
+export const BALLOON = 2 * lead + 7 * arc;
+// Jarak ke tiga ruas dalam setengah putaran. Sisi seberang dicerminkan.
+function loopDistance(u: number, v: number) {
+  const x = u - lead;
+  const a = Math.min(Math.PI / 3, Math.atan2(Math.max(0, x), radius - v));
+  const dx = x - radius * Math.sqrt(3);
+  const b = Math.min(5 * Math.PI / 6, Math.atan2(v, dx));
+  return Math.min(Math.hypot(Math.max(0, x), v),
+    Math.hypot(x - radius * Math.sin(a), v - radius * (1 - Math.cos(a))),
+    Math.hypot(dx - radius * Math.cos(b), v - radius * Math.sin(b)));
+}
+
+export function balloon(s: number, east: boolean): Point {
+  const d = Math.min(s, BALLOON - s);
+  let u = d, v = 0;
+  if (d > lead) {
+    const a = (d - lead) / radius;
+    if (d <= lead + arc) {
+      u = lead + radius * Math.sin(a);
+      v = radius * (1 - Math.cos(a));
+    } else {
+      const b = 5 * Math.PI / 6 - (a - Math.PI / 3);
+      u = lead + radius * (Math.sqrt(3) + Math.cos(b));
+      v = radius * Math.sin(b);
     }
-    kit.box('fireRed', 0, 0.82, 0, 2.35, 0.29, 0.23);
-    kit.solid(0, 0.3, 2.4, 1);
-  });
+  }
+  if (s > BALLOON / 2) v = -v;
+  return east ? { x: PORT_X + u, z: LINE_Z + v } : { x: yardEnd - u, z: GRANITE_Z - v };
+}
+
+export const ROUTE_LENGTH = 2 * (LINE_LENGTH + SOUTH_LENGTH + BALLOON);
+const back = 2 * LINE_LENGTH + BALLOON;
+export function railPoint(distance: number) {
+  let d = ((distance % ROUTE_LENGTH) + ROUTE_LENGTH) % ROUTE_LENGTH;
+  if (d <= LINE_LENGTH) return mainLine(d);
+  if (d < LINE_LENGTH + BALLOON) return balloon(d - LINE_LENGTH, true);
+  if (d <= back) return mainLine(back - d);
+  d -= back;
+  if (d <= SOUTH_LENGTH) return southLine(d);
+  if (d < SOUTH_LENGTH + BALLOON) return balloon(d - SOUTH_LENGTH, false);
+  return southLine(2 * SOUTH_LENGTH + BALLOON - d);
+}
+
+export const STOPS: [string, number][] = [
+  ['Dust Creek', END_Z], ['Silver Cut', END_Z + 130],
+  ...([['Dry Mesa', 551], ['Belle Rive', 1050], ['Port Freight', 1094]] as const)
+    .map(([name, x]): [string, number] => [name, LINE_LENGTH - (PORT_X - x)]),
+];
+for (const [name, d] of [...STOPS].reverse()) STOPS.push([name, back - d]);
+// Kembali melewati peron yang sama setelah mengitari ujung barat.
+const granite = back + SOUTH_LENGTH;
+STOPS.push(['Granite City', granite - 134], ['Granite City', granite + BALLOON + 134]);
+
+export const DWELL = 60;
+const acceleration = 0.68;
+let duration = 0;
+export const timetable = STOPS.map(([name, start], i) => {
+  const distance = (STOPS[i + 1]?.[1] ?? ROUTE_LENGTH + STOPS[0][1]) - start;
+  const speed = Math.min(10, Math.sqrt(acceleration * distance));
+  const ramp = speed / acceleration;
+  const run = distance / speed + ramp;
+  const arrival = duration;
+  duration += DWELL + run;
+  return { name, start, arrival, distance, speed, ramp, run };
+});
+export const PERIOD = duration;
+
+/** Titik acuan di tengah rangkaian penumpang. Dapat di-scrub tanpa integrasi per frame. */
+export function serviceAt(seconds: number) {
+  const lap = Math.floor(seconds / PERIOD);
+  const time = seconds - lap * PERIOD;
+  let i = timetable.length - 1;
+  while (i && time < timetable[i].arrival) i--;
+  const { arrival, start, name, speed, distance, ramp, run } = timetable[i];
+  const t = time - arrival - DWELL;
+  const s = start + lap * ROUTE_LENGTH;
+  if (t <= 0) return { s, speed: 0, stop: name, remaining: -t };
+  const u = Math.min(t, run - t);
+  const travel = u < ramp ? 0.5 * acceleration * u * u : speed * (u - ramp / 2);
+  return { s: s + (t < run / 2 ? travel : distance - travel), speed: Math.min(speed, acceleration * u), stop: null, remaining: 0 };
 }
 
 function depot(kit: Kit, x: number, z: number, text: string, freight: boolean) {
@@ -145,15 +221,22 @@ export function buildRailway(kit: Kit) {
     section(kit, at(i), at(i + 1));
   }
   section(kit, southLine(exitArc), southLine(SOUTH_LENGTH));
-  buffer(kit, yardEnd + 1, GRANITE_Z, -Math.PI / 2);
+  for (const east of [true, false]) {
+    section(kit, balloon(0, east), balloon(lead, east));
+    for (let i = 0; i < 210; i++) {
+      const at = (j: number) => balloon(lead + 7 * arc * j / 210, east);
+      section(kit, at(i), at(i + 1));
+    }
+  }
   // Sepur langsir untuk memindahkan lokomotif di terminal tanpa memutar kereta.
   const yard = (x: number) => {
     const t = Math.min(1, (x + 332) / 55, (-90 - x) / 55);
     return { x, z: GRANITE_Z - 5.5 * t * t * (3 - 2 * t) };
   };
   for (let x = -332; x < -90; x += 2) section(kit, yard(x), yard(x + 2), true);
-  buffer(kit, SIDING_X, 17, 0);
-  buffer(kit, PORT_X - 1, LINE_Z, Math.PI / 2);
+  kit.box('fireRed', SIDING_X, 0.82, 17, 2.35, 0.29, 0.23);
+  for (const s of [-1, 1]) kit.box('post', SIDING_X + s * 0.72, 0, 17, 0.23, 1.16, 0.25);
+  kit.solid(SIDING_X, 17, 2.4, 1);
 
   // Lengkung balik untuk langsir di sisi utara terminal pelabuhan.
   const loop = (x: number) => {

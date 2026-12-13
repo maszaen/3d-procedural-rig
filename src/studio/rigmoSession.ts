@@ -854,7 +854,8 @@ export class RigmoSession {
     const spots = saved.map(spot => {
       if (spot.id === 'pier' && spot.label === 'Dermaga') return { ...spot, label: 'Gardu Pandang Willow' };
       // Hanya pindahkan titik lama yang masih di lokasi bawaan.
-      if ((spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) ||
+      if ((spot.id === 'willowCreek' && spot.x === -82 && spot.z === 206) ||
+          (spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) ||
           (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129)) {
         const current = MAP_INFO.town.teleports.find(t => t.id === spot.id);
         if (current) return { ...current, label: spot.label };

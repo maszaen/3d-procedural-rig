@@ -10,6 +10,7 @@ import { TRACK_X } from './railway';
 
 export const FLOOR = -160;
 export const CUT = { x0: -320, x1: 420, z0: LAKE_Z, z1: 464 };
+export const CEDAR_DECK = FLOOR + 1.1;
 const STEP = 2;
 const nx = (CUT.x1 - CUT.x0) / STEP, nz = (CUT.z1 - CUT.z0) / STEP;
 const streams = [{ x: -248, half: 3.15 }, WEST, EAST];
@@ -57,7 +58,7 @@ export const descent = lane(6.6, [-220, 30], [-220, 55], [-215, 62], [-197, 63],
   [-200, 87], [-215, 89], [-222, 96], [-219, 102], [-206, 106], [-184, 103], [-150, 109],
   [-122, 99], [-111, 102], [-108, 111], [-115, 118], [-134, 122], [-156, 130], [-193, 125],
   [-208, 130], [-210, 139], [-200, 146], [-179, 153], [-151, 151], [-125, 157], [-111, 168],
-  [-114, 186], [-111, 201], [-104, 205], [-95, 206]);
+  [-114, 186], [-111, 201], [-104, 205], [-96, 206]);
 const grade = descent.line.map(p => FLOOR * clamp((p.s - 30) / (descent.length - 86)));
 function cutRoad(x: number, z: number, y: number) {
   if (x < -244 || x > -83 || z > 193) return y;
@@ -96,7 +97,20 @@ function elevation(x: number, z: number) {
     const bottom = riverY(x) - 1.35;
     y = mix(Math.min(y, bottom), y, ease((edge + 1.5) / 2.5));
   }
-  return y;
+  // Pangkal jembatan bertumpu di dua timbunan tanah. Rendahkan kedua
+  // bibir aliran di bawah dek agar lapisan rumput tidak muncul di lantai.
+  const end = Math.min(Math.abs(x + 96), Math.abs(x + 66));
+  if (end <= 12 && Math.abs(z - 206) < 12) {
+    const approach = ease((12 - end) / 11);
+    const inner = x > -96 && x < -66;
+    const embankment = inner ? Math.min(y, FLOOR + 0.25) : FLOOR;
+    const mound = mix(embankment, CEDAR_DECK - 0.03, inner ? ease(1 - end / 5) : approach);
+    y = mix(y, mound, ease((12 - Math.abs(z - 206)) / 7));
+  }
+  if (x > -96 && x < -66 && Math.abs(z - 206) < 5) y = Math.min(y, CEDAR_DECK - 0.24);
+  // Kunci seluruh perimeter grid ke bidang dataran luar, termasuk sisi jalan.
+  const edge = Math.min(x - CUT.x0, CUT.x1 - x, z - CUT.z0, CUT.z1 - z);
+  return y * ease(edge / 6);
 }
 
 // Simpan grid sekali untuk visual, tabrakan dan navigasi.
@@ -127,13 +141,14 @@ export function buildGorge(k: Kit) {
   });
   // Jembatan kecil di atas Cedar menyambung jalan turun ke pasar desa.
   k.terrain.basin = { ...CUT, height: (x, z) =>
-    x >= -96 && x <= -66 && Math.abs(z - 206) < 3 ? FLOOR + 0.19 : canyonY(x, z) };
-  k.box('deck', -81, FLOOR - 0.28, 206, 30, 0.47, 6);
+    x >= -96 && x <= -66 && Math.abs(z - 206) < 3 ? CEDAR_DECK : canyonY(x, z) };
+  k.box('deck', -81, CEDAR_DECK - 0.46, 206, 30, 0.46, 6);
+  for (const x of [-94.8, -67.2]) k.box('stone', x, FLOOR - 1.7, 206, 2.4, 2.38, 6.32);
   for (const s of [-1, 1]) {
-    k.box('post', -81, FLOOR + 1.04, 206 + s * 2.9, 30, 0.14, 0.14);
-    k.solid(-81, 206 + s * 2.9, 30, 0.18, 0, 0, [FLOOR, FLOOR + 1.5]);
+    k.box('post', -81, CEDAR_DECK + 0.97, 206 + s * 2.9, 30, 0.14, 0.14);
+    k.solid(-81, 206 + s * 2.9, 30, 0.18, 0, 0, [FLOOR, CEDAR_DECK + 1.5]);
     for (let x = -95; x < -66; x += 2.8)
-      k.cyl('trunk', x, FLOOR - 2.3, 206 + s * 2.9, 0.17, 3.53, 7);
+      k.cyl('trunk', x, FLOOR - 2.3, 206 + s * 2.9, 0.17, 4.47, 7);
   }
   for (const r of streams) {
     for (let z = LAKE_Z + 1; z < trunk(r.x); z += 2) {

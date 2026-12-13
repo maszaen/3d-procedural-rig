@@ -14,6 +14,7 @@
  *   - Revive 4-tahap adaptif orientasi (`prone`, `supine`, `side`) kembali ke `Locomotion`.
  */
 import * as THREE from 'three';
+import { probeTraversal, traversalPose, type Traversal } from './traversal';
 import { DIM, IDLE_HIP_H } from './dims';
 import { GAIT, type Locomotion } from './locomotion';
 import type { Rig } from './rig';
@@ -34,6 +35,7 @@ import {
 export type ActionState =
   | 'grounded'
   | 'stumble'
+  | 'traversal'
   | 'jump_anticipation'
   | 'airborne'
   | 'landing'
@@ -80,6 +82,8 @@ const _colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
 export class ActionMachine {
   config: ActionConfig = { ...DEFAULT_ACTION_CONFIG };
   state: ActionState = 'grounded';
+  traversal: Traversal | null = null;
+  private stepJump?: { x: number; y: number; z: number };
   lastLanding: LandingVariant = 'none';
 
   readonly ragdoll = new RagdollSim();
@@ -146,6 +150,8 @@ export class ActionMachine {
     switch (this.state) {
       case 'grounded':
         return this.loco.gaitLabel;
+      case 'traversal':
+        return this.traversal?.kind ?? 'climb';
       case 'stumble':
         return 'stumble';
       case 'jump_anticipation':
@@ -162,6 +168,8 @@ export class ActionMachine {
   }
 
   reset() {
+    this.stepJump = undefined;
+    this.traversal = null;
     this.state = 'grounded';
     this.landingVariant = 'none';
     this.fatal = false;
@@ -177,6 +185,49 @@ export class ActionMachine {
   }
 
   /* ═══════════════════════ API AKSI & TRIGGER EKSTERNAL ═══════════════════════ */
+
+  /** Khusus input Playtest. Lompatan terprogram di timeline tetap balistik. */
+  jumpOrClimb(power?: number) {
+    if (this.state === 'grounded') {
+      // Euler semi-implisit pada 120 Hz mencapai puncak sedikit di bawah parabola kontinu.
+      const v = this.config.jumpMaxVelY, g = this.config.gravity;
+      const dt = 1 / 120, ticks = Math.floor(v / (dt * g));
+      const apex = ticks * dt * (v - (ticks + 1) * dt * g / 2);
+      const p = probeTraversal(this.loco, apex);
+      if (p?.kind === 'step') {
+        const x = p.x + Math.sin(p.heading) * p.land, z = p.z + Math.cos(p.heading) * p.land;
+        this.stepJump = { x, y: p.finishY, z };
+        return this.triggerJump({ height: v * v / (2 * g), toX: x, toZ: z });
+      }
+      if (p) {
+        this.traversal = p;
+        this.state = 'traversal';
+        this.stateTimer = 0;
+        copyWorldPose(this.entryPose, this.curWorldPose);
+        this.loco.stopCommand();
+        return true;
+      }
+    }
+    return this.triggerJump(power === undefined ? {} : { power });
+  }
+
+  private stepTraversal(dt: number) {
+    const p = this.traversal!;
+    this.stateTimer += dt;
+    const t = Math.min(1, this.stateTimer / p.duration);
+    traversalPose(p, t, this.outPose);
+    if (t < 0.16) blendWorldPoses(this.entryPose, this.outPose, smoothstep(0, 0.16, t), this.curWorldPose);
+    else copyWorldPose(this.curWorldPose, this.outPose);
+    this.syncLocoRootToWorldPose(this.curWorldPose);
+    writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
+    if (t >= 1) {
+      this.loco.reset(this.loco.x, this.loco.z, p.heading, p.finishY);
+      this.traversal = null;
+      this.state = 'grounded';
+      this.stateTimer = 0;
+      this.startPostBlend(0.15);
+    }
+  }
 
   triggerJump(opts: JumpOptions = {}): boolean {
     const canJump =
@@ -403,6 +454,8 @@ export class ActionMachine {
   }
 
   private enterRagdoll(extraImpulse: THREE.Vector3, hitPoint?: THREE.Vector3, fatal = false) {
+    this.traversal = null;
+    this.stepJump = undefined;
     if (this.state === 'airborne') {
       _baseVel.set(this.airVx, this.airVy, this.airVz);
     } else {
@@ -565,6 +618,9 @@ export class ActionMachine {
     }
 
     switch (this.state) {
+      case 'traversal':
+        this.stepTraversal(dt);
+        break;
       case 'grounded':
         this.stepGrounded(dt, faceTime);
         break;
@@ -836,6 +892,17 @@ export class ActionMachine {
     const drag = Math.exp(-this.config.airDrag * dt);
     this.airVx *= drag;
     this.airVz *= drag;
+    if (this.stepJump) {
+      // Jarak yang tersisa setelah kaki bebas dari muka peti. Pertahankan
+      // balistik vertikal dan batasi koreksi kecepatan mendatar.
+      const g = this.config.gravity;
+      const disc = this.airVy ** 2 + 2 * g * (this.airY - this.stepJump.y);
+      const remaining = (this.airVy + Math.sqrt(Math.max(0, disc))) / g;
+      if (remaining > 0) {
+        this.airVx = clamp((this.stepJump.x - this.airX) / Math.max(dt, remaining), -5, 5);
+        this.airVz = clamp((this.stepJump.z - this.airZ) / Math.max(dt, remaining), -5, 5);
+      }
+    }
     this.airVy -= this.config.gravity * dt;
 
     const prevX = this.airX;
@@ -1085,6 +1152,10 @@ export class ActionMachine {
   }
 
   private handleTouchdown(floorY: number, fallDist: number) {
+    if (this.stepJump) {
+      this.stepJump = undefined;
+      if (this.loco.cmd.mode !== 'vel') this.airVx = this.airVz = 0;
+    }
     const hSpd = Math.hypot(this.airVx, this.airVz);
 
     if (fallDist >= this.config.fatalMinFall) {

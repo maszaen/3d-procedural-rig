@@ -514,6 +514,28 @@ export class Locomotion {
     return this.effectiveFaceYaw !== null;
   }
 
+  /** Pindahkan pijakan dan jangkar dalam kerangka gerbong. Kecepatan berjalan
+   * tetap relatif terhadap lantai, termasuk sewaktu kereta mengerem. */
+  carry(move: (point: { x: number; z: number }) => void, turn: number) {
+    move(this);
+    this.heading = wrapAngle(this.heading + turn);
+    this.headingS.value += turn;
+    if (this.stopAnchor.active) {
+      move(this.stopAnchor);
+      this.stopAnchor.heading += turn;
+    }
+    for (const leg of this.legs) {
+      move(leg.planted);
+      move(leg.ankle);
+      move(leg.lo);
+      move(leg.land);
+      leg.yaw += turn;
+      leg.plantedYaw += turn;
+      leg.loYaw += turn;
+      leg.landYaw += turn;
+    }
+  }
+
   /** y = level lantai tempat karakter ditaruh (lantai 2); default tanah. */
   reset(x: number, z: number, heading: number, y = 0) {
     this.stance = 'stand';

@@ -2,7 +2,7 @@
  * Mesh dan elevasi tanah memakai fungsi yang sama. Alur mata air terhubung ke punggung utara.
  */
 import * as THREE from 'three';
-import { TRACK_X, BORE } from './railway';
+import { TRACK_X, BORE, GRANITE_Z } from './railway';
 import type { Kit } from './kit';
 import { EAST, WEST, SOURCE_RUN } from './watershed';
 
@@ -12,6 +12,7 @@ interface Range {
   scale: number;
   seed: number;
   tunnel?: boolean;
+  yard?: boolean;
 }
 const ranges: Range[] = [
   { x0: -660, x1: 1140, z0: -588, z1: -279, axis: 'north', scale: 153, seed: 5 },
@@ -19,7 +20,7 @@ const ranges: Range[] = [
   { x0: -665, x1: -339, z0: -490, z1: 575, axis: 'west', scale: 146, seed: 9 },
   { x0: -537, x1: -328, z0: -406, z1: 497, axis: 'west', scale: 71, seed: 12 },
   { x0: TRACK_X - 828, x1: TRACK_X + 552, z0: BORE.start, z1: BORE.end, axis: 'south', scale: 206, seed: 15, tunnel: true },
-  { x0: -780, x1: -392, z0: 363, z1: 1430, axis: 'west', scale: 148, seed: 7 },
+  { x0: -780, x1: -392, z0: 363, z1: 1430, axis: 'west', scale: 148, seed: 7, yard: true },
   { x0: -714, x1: 669, z0: 1112, z1: 1479, axis: 'south', scale: 172, seed: 6 },
   { x0: 182, x1: 516, z0: 534, z1: 1390, axis: 'west', scale: 131, seed: 3 },
 ];
@@ -47,7 +48,10 @@ function height(r: Range, x: number, z: number) {
       spring *= clamp((dist - 29) / 22);
     }
   }
-  const y = spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
+  // Pelana di barat Granite City memberi ruang untuk rel putar.
+  const pass = r.yard ? clamp((Math.hypot(Math.max(0, -x - 476), z - GRANITE_Z)
+    - 79 + 6 * Math.sin(x / 19 + z / 21) + 4 * Math.cos(z / 11)) / 76) : 1;
+  const y = pass * spring * r.scale * rim * valley * ridge ** 1.25 * peaks;
   // Pada kedua portal, muka batu berbentuk trapesium setinggi 12 m.
   return r.tunnel ? Math.max(y, 12 * clamp((24 - Math.abs(x - TRACK_X)) / 12)) : y;
 }
@@ -72,7 +76,7 @@ export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {
     const col = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), y = height(r, x, z);
-      pos.setY(i, y - 0.04);
+      pos.setY(i, y - (y === 0 ? 0.34 : 0.04));
       const line = y + Math.sin(x / 7 + z / 5) * 5 + Math.sin(z * 0.84) * 2;
       color.copy(foothill).lerp(shale, clamp((line - 9) / 22))
         .lerp(granite, clamp((line - 42) / 33)).lerp(snow, clamp((line - 82) / 11));

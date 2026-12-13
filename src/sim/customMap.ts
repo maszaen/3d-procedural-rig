@@ -209,7 +209,7 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
         const y0 = el.y0 ?? 0;
         kit.setFrame(el.x, el.z, yaw);
         kit.box(el.mat ?? 'wallGray', 0, y0, 0, el.w, el.h, el.d);
-        kit.solid(0, 0, el.w, el.d, 0, y0 + el.h, [y0, y0 + el.h]);
+        kit.obstacle(Math.min(el.w, el.d) < 0.55 ? 'fence' : 'box', 0, 0, el.w, el.d, y0, el.h);
         break;
       }
 
@@ -320,7 +320,7 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
             const len = el.size ?? 3;
             for (const sx of [-1, 1]) kit.box('post', (sx * len) / 2, y0, 0, 0.14, 1.05, 0.14);
             kit.box('post', 0, y0 + 0.95, 0, len + 0.2, 0.1, 0.1);
-            kit.solid(0, 0, len + 0.2, 0.18);
+            kit.obstacle('fence', 0, 0, len + 0.2, 0.18, y0, 1.05);
             break;
           }
           case 'trough':

@@ -451,6 +451,9 @@ export class Engine {
     this.cam.occluder = (o, d, maxT) => {
       // dinding sekat ruangan sendiri tetap menghalangi (kamera tidak boleh tembus ke kamar sebelah)
       let free = this.terrain.raycastSolids(o.x, o.y, o.z, d.x, d.y, d.z, maxT);
+      if (d.y > 0.001 && this.world.train?.cabin(o.x, o.y, o.z)) {
+        free = Math.min(free, Math.max(0.28, (4.03 - o.y) / d.y));
+      }
       const info = this.room ? this.terrain.rooms.find((r) => r.id === this.room) : undefined;
       if (info) free = Math.min(free, this.terrain.roomExit(info, o.x, o.y, o.z, d.x, d.y, d.z));
       return free;
@@ -1099,7 +1102,7 @@ export class Engine {
   }
 
   triggerJump(power?: number) {
-    this.actions.triggerJump(power !== undefined ? { power } : { power: 0.65 });
+    this.actions.jumpOrClimb(power ?? 0.65);
   }
 
   triggerShove() {
@@ -1192,7 +1195,7 @@ export class Engine {
     });
   }
 
-  teleportTo(x: number, z: number, headingDeg: number, y = 0) {
+  teleportTo(x: number, z: number, headingDeg: number, y = 0, bringHorse = true) {
     this.cancelRestPose();
     this.director.cancel();
     const wasMounted = this.mountCtrl.state === 'mounted';
@@ -1211,7 +1214,7 @@ export class Engine {
         this.horseLoco.applyToModel(this.horseView, 1);
         this.mountCtrl.tryMount(this.loco, this.actions, this.horseLoco, this.horseView);
       }
-    } else {
+    } else if (bringHorse) {
       this.placeHorseBesidePlayer(x, z, hRad, y);
     }
     this.horseLoco.applyToModel(this.horseView, 1);
@@ -1702,7 +1705,7 @@ export class Engine {
             this.mountCtrl.cancelApproach(this.horseLoco);
             this.loco.stance = 'stand';
             this.cancelRestPose();
-            this.actions.triggerJump();
+            this.actions.jumpOrClimb();
           }
         }
       }
@@ -2462,6 +2465,7 @@ export class Engine {
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
+      this.world.train?.update(this.simTime + FIXED_DT, this.isDrivingHorse() || this.rider.active ? undefined : this.actions);
       this.updateRestPose(FIXED_DT);
       this.hazardCols.length = 0;
       const hasHazards = this.activeMapSpec ? !!this.activeMapSpec.hazards : this.settings.map === 'arena';
@@ -2689,8 +2693,9 @@ export class Engine {
     if (live) {
       this.room = this.terrain.roomAt(activeRoomX, activeRoomZ, activeRoomY);
       // di dalam ruangan kamera turun ke belakang bahu (pitch ≤ 0.42 rad ≈ 24°) agar isi ruangan terlihat di bawah plafon
-      this.cam.pitchLimit = this.room ? 0.42 : Infinity;
-      this.cam.allowLift = !this.room;
+      const inTrain = this.world.train?.cabin(activeRoomX, activeRoomY, activeRoomZ);
+      this.cam.pitchLimit = inTrain ? 0.28 : this.room ? 0.42 : Infinity;
+      this.cam.allowLift = !this.room && !inTrain;
     } else {
       this.cam.pitchLimit = Infinity;
       this.cam.allowLift = true;

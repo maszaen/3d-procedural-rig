@@ -15,15 +15,15 @@ import { runSteps, type BuildSteps } from './steps';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import type { MapInfo } from './world';
-import { FLOOR, buildGorge } from './gorge';
+import { FLOOR, CEDAR_DECK, buildGorge } from './gorge';
 import { buildGraniteCity, buildWillow } from './granite';
 import { buildCrossing } from './highBridge';
 import { buildRanges } from './ranges';
 import { buildWatersheds, WEST, EAST, nearRiver, sectionAt, LAKE_Z } from './watershed';
-import { NORTH_BORE, railDistance, LINE_Z } from './railway';
+import { NORTH_BORE, railDistance, LINE_Z, GRANITE_Z } from './railway';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
 import { buildPinecrest, PINECREST_CLEAR, PINECREST_ROADS } from './pinecrest';
-import { buildDesert, DESERT, PONDS } from './desert';
+import { buildDesert, DESERT, PONDS, portBank } from './desert';
 import { buildBelleRive, BELLE } from './belleRive';
 import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
 import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree } from './props';
@@ -106,7 +106,7 @@ export const TOWN_INFO: MapInfo = {
     { id: 'trestle', label: 'Jembatan · Iron Crown', x: 82.5, z: 176, headingDeg: 0, y: 0.1 },
     { id: 'switchback', label: 'Jalan Turun Willow', x: -220, z: 56, headingDeg: 0 },
     { id: 'willow', label: 'Desa Willow Bend', x: 0, z: 206, headingDeg: 90, y: FLOOR },
-    { id: 'willowCreek', label: 'Jembatan Desa', x: -82, z: 206, headingDeg: 90, y: FLOOR + 0.19 },
+    { id: 'willowCreek', label: 'Jembatan Desa', x: -82, z: 206, headingDeg: 90, y: CEDAR_DECK },
     { id: 'willowFalls', label: 'Dasar Air Terjun Redrock', x: 130, z: 160, headingDeg: 155, y: FLOOR },
     { id: 'granitePass', label: 'Terowongan · Granite Pass', x: 82.5, z: 452, headingDeg: 0 },
     { id: 'graniteExit', label: 'Granite Pass · Dataran Selatan', x: 82.5, z: 705, headingDeg: 0 },
@@ -538,7 +538,42 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   buildGraniteCity(kit);
   yield 'Port Belle Rive';
   buildBelleRive(kit, (k, w, d, wall, roof, ridge, seed) => house(k, w, d, wall, roof, ridge, seed));
+  turnaroundGrounds(kit);
+}
 
+// Cadangan air untuk lokomotif, rumpun pinus kaki bukit dan vegetasi
+// dataran banjir. Sisakan jarak untuk badan gerbong yang menyapu tikungan.
+function turnaroundGrounds(k: Kit) {
+  k.setFrame(0, 0, 0);
+  const rnd = mulberry32(3581);
+  for (const [x, z] of [[-365, GRANITE_Z + 7], [1148, LINE_Z - 7]]) {
+    k.withLocal(x, z, 0, () => {
+      waterTower(k);
+      barrel(k, 3.2, 0, -1.2);
+      crate(k, 3.45, 0, 0.36, 1.07);
+      lamp(k, -3.4, 0, 0);
+    });
+  }
+  for (const [cx, cz, spread, count] of [
+    [-464, 862, 21, 29], [-496, 892, 15, 16], [-446, 901, 9, 7],
+    [-512, 826, 19, 18], [-418, 937, 22, 26], [-395, 835, 19, 14],
+    [1256, -246, 21, 17], [1236, -282, 13, 8], [1183, -321, 35, 15],
+    [1189, -226, 29, 14], [1298, -330, 28, 19],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const a = rnd() * Math.PI * 2, d = spread * Math.sqrt(rnd());
+      const x = cx + d * Math.cos(a), z = cz + d * Math.sin(a);
+      if (railDistance(x, z) < 6 || x > portBank(z) - 6 || k.groundAt(x, z) > 0.08) continue;
+      if (i % 3 === 1) k.blob(x < 0 ? 'rock' : 'hay', x, 0.22, z, 0.6 + rnd(), 0.6, 1);
+      else tree(k, x, z, 0.7 + rnd() * 0.72, x < 0 && rnd() < 0.85, rnd());
+    }
+  }
+  for (let z = -385; z < -178; z += 1.5 + rnd() * 3.6) {
+    const x = portBank(z) - 4 - rnd() * 9;
+    if (railDistance(x, z) < 7) continue;
+    if (rnd() < 0.25) tree(k, x, z, 0.84 + rnd() * 0.52, false, rnd());
+    else k.blob('leaf', x, 0.2, z, 0.72 + rnd() * 1.3, 0.6, 1);
+  }
 }
 
 /* ───────────────────────── BANGUNAN ───────────────────────── */

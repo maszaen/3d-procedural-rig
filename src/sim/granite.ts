@@ -625,11 +625,13 @@ export function buildGraniteCity(k: Kit) {
   for (let i = 0; i < 1350; i++) {
     const x = -428 + rnd() * 653, z = 465 + rnd() * 645;
     if (x > -368 && x < -60 && z > 795 && z < 1083) continue;
+    if (x <= -346 && Math.abs(z - GRANITE_Z) < 63) continue;
     if (z < 727 && Math.abs(x - TRACK_X) < 32) continue;
     if (z >= TURN_Z && x > TRACK_X - TURN_R && Math.abs(Math.hypot(x - TRACK_X + TURN_R, z - TURN_Z) - TURN_R - 9) < 24) continue;
     if (x <= TRACK_X - TURN_R && Math.abs(z - GRANITE_Z) < 28) continue;
     const y = k.groundAt(x, z);
-    if (y > 66 || Math.abs(k.groundAt(x + 1, z) - y) > 0.69) continue;
+    // Hindari juga jalur terowongan yang secara fisik berada di bawah puncak.
+    if (y > 0.04 || (z < 695 && z >= 468) || k.groundAt(x + 2, z) > 0.28 || k.groundAt(x - 2, z) > 0.28) continue;
     k.atLevel(y, () => tree(k, x, z, 1 + 1.2 * rnd(), true, rnd()));
   }
 }

@@ -28,14 +28,14 @@ export function barrel(kit: Kit, x: number, y0: number, z: number) {
 export function crate(kit: Kit, x: number, y0: number, z: number, s: number) {
   kit.box('deck', x, y0, z, s, s, s);
   kit.boxC('deckDark', x, y0 + s / 2, z + s / 2 + 0.005, s * 1.3, 0.08, 0.02, 0, 0, Math.PI / 4, 0);
-  kit.solid(x, z, s + 0.02, s + 0.02);
+  kit.obstacle('box', x, z, s + 0.02, s + 0.02, y0, s);
 }
 
 export function hitchRail(kit: Kit, x: number, z: number, len: number) {
   if (len <= 0) return;
   for (const s of [-1, 1]) kit.box('post', x + (s * len) / 2, 0, z, 0.14, 1.05, 0.14);
   kit.box('post', x, 0.95, z, len + 0.2, 0.1, 0.1);
-  kit.solid(x, z, len + 0.2, 0.18);
+  kit.obstacle('fence', x, z, len + 0.2, 0.18, 0, 1.05);
 }
 
 export function trough(kit: Kit, x: number, z: number) {
@@ -80,7 +80,7 @@ export function fence(kit: Kit, x0: number, z0: number, x1: number, z1: number) 
       kit.box('trim', x, 0, 0.04, 0.09, 1.0, 0.03, 0, 0);
     }
     for (const s of [-1, 1]) kit.box('post', (s * len) / 2, 0, 0, 0.12, 1.1, 0.12);
-    kit.solid(0, 0, len + 0.1, 0.12);
+    kit.obstacle('fence', 0, 0, len + 0.1, 0.12, 0, 1);
   });
 }
 

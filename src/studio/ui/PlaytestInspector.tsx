@@ -91,6 +91,10 @@ export function PlaytestInspector({
   const isTps = settings.follow && settings.cameraPreset === 'tps';
   const isSpectator = !settings.follow;
 
+  const train = engine.world.train;
+  const boarding = train && settings.playtestMode === 'human' && tel.rideState === 'unmounted'
+    ? train.boardingSpot(engine.terrain) : undefined;
+
   return (
     <aside
       style={{ width: `${widthPx}px` }}
@@ -129,6 +133,25 @@ export function PlaytestInspector({
             </span>
           </div>
 
+          {train && (
+            <div className="flex items-center justify-between gap-1 px-3 py-1.5 text-[11px]">
+              <span className="truncate text-[#F1CB88]">
+                {train.service.stop
+                  ? `No. 27 · ${train.service.stop} · ${Math.ceil(train.service.remaining)}s`
+                  : `No. 27 · ${(train.service.speed * 3.6).toFixed(0)} km/h`}
+              </span>
+              {boarding && (
+                <button type="button" className="rounded bg-[#505050] px-2 py-1 hover:bg-[#636363]"
+                  title="Go to the platform, face the carriage, then press Space to climb aboard"
+                  onClick={() => {
+                    if (!settings.follow) engine.applyCameraPreset('tps');
+                    engine.teleportTo(boarding.x, boarding.z, boarding.heading, boarding.y, false);
+                  }}>
+                  Platform
+                </button>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 bg-[#232323] px-3 py-2 font-mono text-[10.5px] text-[#BDBDBD]">
             <div className="flex justify-between">
               <span className="text-[#8A8A8A]">Human:</span>
@@ -587,7 +610,7 @@ export function PlaytestInspector({
                     onClick={() => engine.triggerJump()}
                     className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
                   >
-                    Jump (Space)
+                    Jump / Climb (Space)
                   </button>
                   <button
                     type="button"

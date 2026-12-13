@@ -100,7 +100,13 @@ export function evalRampHeight(u: number, hu: number, h: number, smooth = true):
  * "menapak" di atap), hanya mendorong badan & titik pendaratan kaki keluar dari tapaknya.
  * Tapak = persegi panjang berotasi dengan konvensi sumbu sama seperti Prim (u = lokal x, v = lokal z).
  */
+export interface MovingFrame {
+  x: number; z: number; yaw: number; parts: Solid[];
+}
+
 export interface Solid {
+  climb?: 'fence' | 'box' | 'deck';
+  frame?: MovingFrame;
   cx: number;
   cz: number;
   yaw: number;
@@ -186,6 +192,8 @@ export class Terrain {
   baseFn: ((x: number, z: number) => number) | null = null;
   prims: Prim[] = [];
   solids: Solid[] = [];
+  // Benda bergerak tidak masuk indeks statis atau raster navigasi.
+  moving: MovingFrame[] = [];
   rooms: Room[] = [];
   /** penghubung antar-lantai: anak tangga pertama menuju ruangan atas `upper` */
   links: Array<{ upper: string; x: number; z: number }> = [];
@@ -314,9 +322,16 @@ export class Terrain {
     return Math.max(0, t);
   }
 
+  private supportTop(s: Solid, x: number, z: number, y: number) {
+    if (!s.climb || s.climb === 'fence' || y < s.y1 - 0.14) return -Infinity;
+    const dx = x - s.cx, dz = z - s.cz;
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    return Math.abs(c * dx - sn * dz) <= s.hu && Math.abs(sn * dx + c * dz) <= s.hv ? s.y1 : -Infinity;
+  }
+
   /** Apakah dinding padat s menahan karakter yang kakinya di ketinggian y. */
   solidActive(s: Solid, y: number) {
-    return !(y + 0.5 < s.y0 || y > s.y1 - 0.25);
+    return !(y + 0.5 < s.y0 || y > s.y1 - (s.climb ? 0.025 : 0.25));
   }
 
   /**
@@ -327,8 +342,8 @@ export class Terrain {
    */
   raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number, skipRoom: string | null = null) {
     let best = maxT;
-    for (let i = 0; i < this.solids.length; i++) {
-      const s = this.solids[i];
+    const groups = [this.solids, ...this.moving.map(frame => frame.parts)];
+    for (const solids of groups) for (const s of solids) {
       if (s.h < 2.0) continue;
       if (skipRoom !== null && s.room === skipRoom) continue;
       const c = Math.cos(s.yaw);
@@ -415,6 +430,10 @@ export class Terrain {
         }
       } else {
         for (let i = 0; i < n; i++) if (this.pushOutSolid(this.solids[i], r, y, st)) hit = moved = true;
+      }
+      for (const frame of this.moving) {
+        if (Math.abs(st.x - frame.x) > 10 + r || Math.abs(st.z - frame.z) > 10 + r) continue;
+        for (const s of frame.parts) if (this.pushOutSolid(s, r, y, st)) hit = moved = true;
       }
       if (!moved) break;
     }
@@ -690,6 +709,15 @@ export class Terrain {
       }
     }
     if (best === 0 && this.basin) best = this.basin.height(x, z);
+    const near = this.solidsNear(x, z);
+    if (near) for (const i of near) {
+      const s = this.solids[i];
+      if (s.climb) best = Math.max(best, this.supportTop(s, x, z, refY));
+    }
+    for (const frame of this.moving) {
+      if (Math.abs(x - frame.x) > 10 || Math.abs(z - frame.z) > 10) continue;
+      for (const s of frame.parts) if (s.climb) best = Math.max(best, this.supportTop(s, x, z, refY));
+    }
     return carve > 0 ? Math.max(boxBest, best - carve) : best;
   }
 
@@ -754,7 +782,7 @@ export class Terrain {
         winner = p;
       }
     }
-    out.y = this.channels.length || this.basin ? this.heightAt(x, z, refY) : best;
+    out.y = this.channels.length || this.basin || this.moving.length || this.solids.length ? this.heightAt(x, z, refY) : best;
     if (!winner || best <= base + 1e-4) {
       out.kind = 'ground';
       out.isSmooth = !!this.baseFn;

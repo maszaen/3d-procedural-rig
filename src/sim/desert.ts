@@ -118,11 +118,20 @@ export function duneVisualY(x: number, z: number): number {
   return duneHeight(x, z) + 0.004;
 }
 
+// Dataran aluvial memanjang di utara dermaga, berbagi batas dengan muara.
+export function portBank(z: number) {
+  const reach = 212 + 8 * Math.sin(z / 22) + 4 * Math.sin(z / 9);
+  return BELLE.riverX + reach * ss(-465, -315, z) * (1 - ss(-226, -145, z));
+}
+
 export function buildDesert(kit: Kit) {
   kit.setFrame(0, 0, 0);
   kit.terrain.addField(DESERT.flatX, DESERT.z0, DESERT.x1, DESERT.z1, duneHeight);
   // tepi sungai kota: tak bisa masuk ke air (dermaga punya pagar sendiri)
-  kit.solid(BELLE.riverX + 0.4, (DESERT.z0 + DESERT.z1) / 2, 0.8, DESERT.z1 - DESERT.z0);
+  for (let z = DESERT.z0; z < DESERT.z1; z += 5) {
+    const a = portBank(z), b = portBank(z + 5);
+    kit.solid((a + b) / 2 + 0.4, z + 2.5, 0.84, Math.hypot(5, b - a) + 0.3, Math.atan2(b - a, 5));
+  }
   for (const p of PONDS) oasis(kit, p);
   desertRoad(kit);
   scatter(kit);

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { buildTown, TOWN_INFO } from '../src/sim/town';
 import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
-import { FLOOR, streamAt, canyonY, descent } from '../src/sim/gorge';
-import { SOUTH_LENGTH, southLine, BORE, NORTH_BORE, LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X } from '../src/sim/railway';
+import { FLOOR, CEDAR_DECK, CUT, streamAt, canyonY, descent } from '../src/sim/gorge';
+import { ROUTE_LENGTH, PERIOD, DWELL, timetable, railPoint, serviceAt, SOUTH_LENGTH, southLine, BORE, NORTH_BORE, LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X } from '../src/sim/railway';
 import { EAST, WEST, LAKE_Z, SOURCE_RUN, sectionAt } from '../src/sim/watershed';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 import { Locomotion } from '../src/sim/locomotion';
@@ -12,6 +12,35 @@ import { Locomotion } from '../src/sim/locomotion';
 const terrain = new Terrain();
 buildTown(new Kit(terrain, false));
 const nav = new NavSystem(terrain, TOWN_INFO.nav, NAV_R);
+for (let x = CUT.x0; x <= CUT.x1; x++) assert.equal(Math.abs(canyonY(x, CUT.z0)), 0);
+for (const x of [-96, -66]) assert.ok(Math.abs(canyonY(x, 206) - CEDAR_DECK) < 0.05);
+for (let x = -95; x <= -67; x++) {
+  assert.ok(canyonY(x, 206) < CEDAR_DECK);
+  assert.equal(terrain.heightAt(x, 206, FLOOR), CEDAR_DECK);
+}
+for (let s = 0; s < ROUTE_LENGTH; s += 0.5) {
+  const a = railPoint(s), b = railPoint(s + 0.5), c = railPoint(s + 1);
+  assert.ok(railDistance(a.x, a.z) < 1e-6);
+  assert.ok(Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 0.5) < 0.001);
+  assert.ok(Math.hypot(a.x + c.x - 2 * b.x, a.z + c.z - 2 * b.z) < 0.006);
+  assert.ok(!terrain.collideCircle(a.x, a.z, 1.56, undefined, 0).hit, 'Rel putar terhalang ' + JSON.stringify(a));
+  assert.ok(Math.abs(terrain.heightAt(a.x, a.z, 0) - 0.15) < 0.12, 'Alas rel ' + JSON.stringify(a));
+}
+assert.equal(timetable.length, 12);
+for (const stop of timetable) {
+  const visits = timetable.filter(t => t.name === stop.name);
+  assert.equal(visits.length, 2);
+  const p = railPoint(visits[0].start), q = railPoint(visits[1].start);
+  assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-6);
+  const begin = serviceAt(stop.arrival);
+  const end = serviceAt(stop.arrival + 59.999);
+  assert.equal(begin.stop, stop.name);
+  assert.equal(begin.s, end.s);
+  assert.equal(DWELL, 60);
+  assert.ok(serviceAt(stop.arrival + 60.5).speed > 0);
+}
+assert.equal(serviceAt(PERIOD).s, serviceAt(0).s + ROUTE_LENGTH);
+console.log('OK Willow, putaran penuh dan durasi berhenti', PERIOD);
 assert.equal(sidingX(-114), TRACK_X);
 assert.equal(sidingX(-54), SIDING_X);
 assert.ok(LINE_LENGTH > 1200);
@@ -68,7 +97,7 @@ for (const { x, z, dx, dz } of descent.line) {
   }
   lastY = y;
 }
-assert.ok(Math.abs(lastY - FLOOR) < 0.01);
+assert.ok(Math.abs(lastY - CEDAR_DECK) < 0.2);
 console.log('OK lebar dan sambungan jalan turun Willow');
 
 for (let s = 0; s < SOUTH_LENGTH - 3; s += 0.5) {

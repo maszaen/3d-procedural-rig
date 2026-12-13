@@ -1,7 +1,7 @@
 /**
  * districts.ts — Perluasan kota 1899 di luar Main Street:
  *   Alun-alun (air mancur, gazebo, patung, tiang bendera) · Balai Kota · Pos Pemadam (interior)
- *   · Sekolah (interior) + halaman bermain · Stasiun kereta + rel + kereta parkir + gudang barang
+ *   · Sekolah (interior) + halaman bermain · Stasiun kereta + rel + kereta lintas kota + gudang barang
  *   · Peternakan (rumah, lumbung, kandang, kincir angin, ladang) · Sungai kecil + jembatan
  *   · Alam liar utara: bukit, gua (interior), tambang tua (interior), perkemahan.
  *
@@ -279,7 +279,7 @@ function ironFence(kit: Kit, ax: number, az: number, bx: number, bz: number, gap
         if (i % 2 === 0) kit.cone('metal', x, 1.55, 0, 0.05, 0.14, 4, 0, 0);
       }
       for (let x = -len / 2; x <= len / 2 + 0.01; x += Math.max(len / Math.round(len / 3.0), 0.5)) kit.box('metal', x, 0, 0, 0.1, 1.7, 0.1, 0, 0);
-      kit.solid(0, 0, len + 0.05, 0.1);
+      kit.obstacle('fence', 0, 0, len + 0.05, 0.1, 0, 1.69);
     });
   };
   for (const [g0, g1] of sorted) {
@@ -654,7 +654,7 @@ export function railFence(kit: Kit, x0: number, z0: number, x1: number, z1: numb
     for (let i = 0; i <= n; i++) kit.box('post', -len / 2 + (i * len) / n, 0, 0, 0.14, 1.15, 0.14);
     kit.box('deck', 0, 0.45, 0.06, len, 0.09, 0.05, 0, 0);
     kit.box('deck', 0, 0.9, 0.06, len, 0.09, 0.05, 0, 0);
-    kit.solid(0, 0, len + 0.1, 0.16);
+    kit.obstacle('fence', 0, 0, len + 0.1, 0.16, 0, 1.15);
   });
 }
 
@@ -736,7 +736,6 @@ export function buildStation(kit: Kit) {
   const islandX = (TRACK_X + SIDING_X) / 2;
   kit.walk('deck', islandX, -14, 1.75, 36, 0.42, 'boardwalk');
   kit.walk('deck', TRACK_X, 0, 3.6, 2.5, 0.23, 'step');
-  kit.withLocal(0, 0, 0, () => train(kit, SIDING_X, 15.5), 0.24);
   freightDepot(kit);
   rrWaterTank(kit, STATION_X + 9.6, -38);
   rrWaterTank(kit, 535, -261.4, Math.PI / 2);
@@ -751,86 +750,6 @@ function telegraphPole(kit: Kit, x: number, z: number, span: number) {
   for (const dx of [-0.6, 0, 0.6]) kit.box('glass', x + dx, 6.52, z, 0.06, 0.1, 0.06, 0, 0);
   if (span > 0) for (const dx of [-0.6, 0.6]) kit.box('metal', x + dx, 6.6, z + span / 2, 0.02, 0.02, span, 0, 0);
   kit.solid(x, z, 0.3, 0.3);
-}
-
-/** Kereta uap 4-4-0 + tender + 2 gerbong penumpang + gerbong barang + caboose, menghadap +z (kepala di zHead). */
-function train(kit: Kit, x: number, zHead: number) {
-  let z = zHead;
-  const car = (len: number, fn: (zc: number) => void) => {
-    const zc = z - len / 2;
-    fn(zc);
-    kit.solid(x, zc, 3.0, len);
-    z -= len + 0.8;
-  };
-  // lokomotif
-  car(9.6, (zc) => {
-    kit.withLocal(x, zc, 0, () => {
-      kit.box('metal', 0, 0.55, 0, 1.6, 0.35, 9.4);
-      kit.cylC('metal', 0, 2.05, 1.0, 0.78, 6.2, Math.PI / 2, 0, 0, 16);
-      for (const zz of [-0.8, 1.2, 3.2]) kit.cylC('brass', 0, 2.05, zz, 0.81, 0.12, Math.PI / 2, 0, 0, 16, 0);
-      kit.cylC('void', 0, 2.05, 4.12, 0.7, 0.04, Math.PI / 2, 0, 0, 16, 0);
-      kit.cyl('metal', 0, 2.7, 3.4, 0.22, 1.1, 10, 0.55); // cerobong corong
-      kit.cyl('metal', 0, 3.8, 3.4, 0.58, 0.15, 10);
-      kit.blob('brass', 0, 2.95, 1.2, 0.36, 1, 1); // kubah uap
-      kit.blob('brass', 0, 2.9, -0.4, 0.3, 1, 1);
-      kit.box('brass', 0, 2.75, 4.2, 0.5, 0.5, 0.5); // lampu depan
-      kit.box('glass', 0, 2.82, 4.46, 0.34, 0.34, 0.02, 0, 0);
-      kit.box('fireRed', 0, 0.8, -3.2, 2.5, 2.6, 2.6); // kabin
-      kit.box('roofDark', 0, 3.4, -3.2, 2.8, 0.14, 3.0);
-      for (const s of [-1, 1]) kit.withLocal(s * 1.26, -3.2, (s * Math.PI) / 2, () => kit.win(0, 1.9, 0, 1.2, 0.9, false));
-      kit.boxC('fireRed', 0, 0.55, 4.9, 2.0, 0.7, 0.9, -0.6, 0, 0); // penghalau sapi
-      for (const s of [-1, 1]) {
-        for (const wz of [-1.2, 0.6]) {
-          kit.cylC('fireRed', s * 0.72, 0.8, wz, 0.8, 0.12, 0, 0, Math.PI / 2, 16);
-          kit.cylC('brass', s * 0.79, 0.8, wz, 0.16, 0.06, 0, 0, Math.PI / 2, 8, 0);
-        }
-        for (const wz of [2.6, 3.6]) kit.cylC('fireRed', s * 0.72, 0.45, wz, 0.45, 0.1, 0, 0, Math.PI / 2, 12);
-        kit.box('metal', s * 0.86, 0.75, -0.3, 0.06, 0.1, 2.0, 0, 0); // batang penggerak
-      }
-    });
-  });
-  // tender
-  car(5.6, (zc) => {
-    kit.withLocal(x, zc, 0, () => {
-      kit.box('metal', 0, 0.55, 0, 1.6, 0.3, 5.4);
-      kit.box('fireRed', 0, 0.85, 0, 2.6, 1.6, 5.4);
-      kit.box('void', 0, 2.45, 0.6, 2.3, 0.35, 3.6, 0, 0);
-      for (const s of [-1, 1]) kit.withLocal(s * 1.31, 0, (s * Math.PI) / 2, () => kit.sign('No. 9', 0, 1.75, 0, 1.6, 0.5));
-      for (const s of [-1, 1]) for (const wz of [-1.8, -0.8, 0.8, 1.8]) kit.cylC('metal', s * 0.72, 0.45, wz, 0.42, 0.1, 0, 0, Math.PI / 2, 12);
-    });
-  });
-  const coach = (len: number, wall: MatKey, kind: 'pass' | 'box' | 'caboose') => {
-    car(len, (zc) => {
-      kit.withLocal(x, zc, 0, () => {
-        kit.box('metal', 0, 0.55, 0, 1.6, 0.3, len - 0.2);
-        kit.box(wall, 0, 0.85, 0, 2.7, 2.6, len - 0.4);
-        kit.box('trim', 0, 0.85, 0, 2.74, 0.14, len - 0.36, 0, 0);
-        kit.box('roofDark', 0, 3.45, 0, 3.0, 0.12, len);
-        if (kind === 'pass') {
-          kit.box('roofDark', 0, 3.57, 0, 1.4, 0.3, len - 1.6);
-          for (const s of [-1, 1]) {
-            kit.withLocal(s * 1.36, 0, (s * Math.PI) / 2, () => {
-              const n = Math.floor((len - 2) / 1.3);
-              for (let i = 0; i < n; i++) kit.win(-((n - 1) * 1.3) / 2 + i * 1.3, 1.9, 0, 0.75, 0.85, false);
-            });
-          }
-          for (const e of [-1, 1]) kit.box('deck', 0, 0.85, e * (len / 2 - 0.1), 2.2, 0.08, 0.4);
-        } else if (kind === 'box') {
-          for (const s of [-1, 1]) kit.box('trimDark', s * 1.36, 0.95, 0, 0.03, 2.2, 1.8, 0, 0);
-          for (const s of [-1, 1]) kit.withLocal(s * 1.36, 2.6, (s * Math.PI) / 2, () => kit.sign('CARGO', 0, 2.5, 0, 1.6, 0.45));
-        } else {
-          kit.box(wall, 0, 3.57, -0.8, 1.8, 0.9, 2.2);
-          kit.box('roofDark', 0, 4.47, -0.8, 2.0, 0.1, 2.4);
-          for (const s of [-1, 1]) kit.withLocal(s * 1.36, 0, (s * Math.PI) / 2, () => kit.win(0, 1.9, 0, 0.75, 0.85, false));
-        }
-        for (const s of [-1, 1]) for (const wz of [-(len / 2 - 1.4), -(len / 2 - 2.4), len / 2 - 2.4, len / 2 - 1.4]) kit.cylC('metal', s * 0.72, 0.42, wz, 0.4, 0.1, 0, 0, Math.PI / 2, 12);
-      });
-    });
-  };
-  coach(14, 'wallGreen', 'pass');
-  coach(14, 'wallGreen', 'pass');
-  coach(11, 'wallTan', 'box');
-  coach(8, 'fireRed', 'caboose');
 }
 
 function freightDepot(kit: Kit) {
