@@ -6,10 +6,12 @@ import { mulberry32 } from './mathx';
 import { EAST, WEST, LAKE_Z, riverGrid, addSpray } from './watershed';
 import { tree } from './props';
 import { lane, addTrails } from './trails';
+import { buildKarst, eastValley, MOUTH, valleyEdge } from './karst';
+import { addKarst } from './limestone';
 import { TRACK_X } from './railway';
 
 export const FLOOR = -160;
-export const CUT = { x0: -320, x1: 420, z0: LAKE_Z, z1: 464 };
+export const CUT = { x0: -320, x1: valleyEdge, z0: LAKE_Z, z1: 464 };
 export const CEDAR_DECK = FLOOR + 1.1;
 const STEP = 2;
 const nx = (CUT.x1 - CUT.x0) / STEP, nz = (CUT.z1 - CUT.z0) / STEP;
@@ -45,7 +47,7 @@ function rockFace(x: number, z: number) {
   const ribs = Math.sin(x / 9 + 0.4 * Math.cos(z / 8)) + 0.56 * Math.sin(x / 3.8 + Math.cos(z / 17));
   const rough = 0.064 * ribs + 0.025 * Math.sin(x / 2.5 + z / 6) + 0.009 * Math.cos(x * 4.76 - z * 2.37);
   const t = Math.min((z - near) / (151 - near), (far - z) / (far - 335),
-    (x + 320) / (50 + 6 * Math.sin(z / 23)), (420 - x) / (110 + 34 * Math.sin(z / 35)));
+    (x + 320) / (50 + 6 * Math.sin(z / 23)), (CUT.x1 - x) / (110 + 34 * Math.sin(z / 35)));
   const f = clamp(t + (rough + 0.017 * Math.sin(x / 19 + 0.8 * z)) * Math.sin(Math.PI * clamp(t)));
   return FLOOR * (0.22 * ease(f / 0.19) + 0.42 * ease((f - 0.21) / 0.3)
     + 0.18 * ease((f - 0.54) / 0.19) + 0.18 * ease((f - 0.7) / 0.3));
@@ -108,6 +110,13 @@ function elevation(x: number, z: number) {
     y = mix(y, mound, ease((12 - Math.abs(z - 206)) / 7));
   }
   if (x > -96 && x < -66 && Math.abs(z - 206) < 5) y = Math.min(y, CEDAR_DECK - 0.24);
+  if (x >= 126 && x <= 186 && Math.abs(z - 206) < 7) {
+    const dist = Math.abs(x - 156);
+    const shoulder = FLOOR + 1.12 * ease(1 - Math.abs(dist - 18) / 11);
+    const approach = dist < 17 ? Math.min(y, FLOOR + .28) : shoulder;
+    y = mix(y, approach, ease((7 - Math.abs(z - 206)) / 4));
+  }
+  y = eastValley(x, z, y);
   // Kunci seluruh perimeter grid ke bidang dataran luar, termasuk sisi jalan.
   const edge = Math.min(x - CUT.x0, CUT.x1 - x, z - CUT.z0, CUT.z1 - z);
   return y * ease(edge / 6);
@@ -135,13 +144,31 @@ export function canyonY(x: number, z: number) {
 
 export function buildGorge(k: Kit) {
   k.setFrame(0, 0, 0);
+  buildKarst(k);
   k.terrain.districts.push({
-    x0: -272, z0: 51, x1: 266, z1: 342, floor: FLOOR, link: { x: -220, z: 56 },
+    // Pencarian balik dari pintu timur menuju tikungan atas menjelajahi kedua tepi sungai.
+    maxNodes: 700000, x0: -272, z0: 51, x1: 537, z1: 342, floor: FLOOR, link: { x: -220, z: 56 },
     accepts: (x, z, y) => y < -0.6 || (x >= -228 && x <= -98 && z >= 56),
   });
   // Jembatan kecil di atas Cedar menyambung jalan turun ke pasar desa.
   k.terrain.basin = { ...CUT, height: (x, z) =>
+    x >= 138 && x <= 174 && Math.abs(z - 206) < 2.25 ? FLOOR + 1.12 :
     x >= -96 && x <= -66 && Math.abs(z - 206) < 3 ? CEDAR_DECK : canyonY(x, z) };
+  // Jembatan lintasan timur, dengan gelagar, kepala batu, dan tiang di sungai.
+  for (const x of [139, 173]) k.box('stone', x, FLOOR - 1.6, 206, 2.4, 2.28, 4.9);
+  for (let i = 0; i < 90; i++)
+    k.box(i % 8 === 0 ? 'deckDark' : 'deck', 138.2 + i * .4, FLOOR + .93, 206, .40, .19, 4.5, 0, 0);
+  for (const sign of [-1, 1]) {
+    const z = 206 + sign * 2.08;
+    k.box('trunk', 156, FLOOR + .57, z, 36, .36, .31);
+    for (let x = 138; x <= 174; x += 3) {
+      const foot = x % 6 === 0;
+      k.cyl('post', x, FLOOR + (foot ? -2.4 : .76), z, foot ? .18 : .10, foot ? 4.64 : 1.48, 8);
+      if (foot) k.box('metal', x, FLOOR + 1.95, z, .36, .11, .36);
+    }
+    for (const h of [1.52, 2.06]) k.box('post', 156, FLOOR + h, z, 36, .13, .15);
+    k.solid(156, z, 36, .22, 0, 0, [FLOOR - 2, FLOOR + 2.5]);
+  }
   k.box('deck', -81, CEDAR_DECK - 0.46, 206, 30, 0.46, 6);
   for (const x of [-94.8, -67.2]) k.box('stone', x, FLOOR - 1.7, 206, 2.4, 2.38, 6.32);
   for (const s of [-1, 1]) {
@@ -152,7 +179,7 @@ export function buildGorge(k: Kit) {
   }
   for (const r of streams) {
     for (let z = LAKE_Z + 1; z < trunk(r.x); z += 2) {
-      if (r === WEST && Math.abs(z - 206) <= 3) continue;
+      if ((r === WEST || r === EAST) && Math.abs(z - 206) <= 3) continue;
       const a = streamAt(r, z);
       k.solid(a.x, z, 2 * a.w, 2.02, 0, 0, [FLOOR - 4, 1]);
     }
@@ -213,11 +240,13 @@ export function buildGorge(k: Kit) {
     else k.blob(i % 3 ? 'leaf' : 'crop', x, 0.25, z, 0.37 + rnd() * 0.86, 0.72, 0);
   }
   for (let i = 0; i < 2330; i++) {
-    const x = CUT.x0 + rnd() * (CUT.x1 - CUT.x0), z = 31 + rnd() * 430;
+    const x = CUT.x0 + rnd() * (420 - CUT.x0), z = 31 + rnd() * 430;
     if (Math.abs(x - TRACK_X) < 17 || (x > -234 && x < -96 && z < 217)
       || (x > -73 && x < 69 && z < 277) || Math.abs(z - trunk(x)) < 13
       || streams.some(r => Math.abs(streamAt(r, z).x - x) < streamAt(r, z).w + 3)) continue;
     const y = canyonY(x, z);
+    if (x > 72 && Math.abs(z - (206 - 73 * ease((x - 220) / 202))) < 6) continue;
+    if (x > 399 && z > 146 && z < 198) continue;
     const slope = Math.abs(canyonY(x + 1, z) - y) + Math.abs(canyonY(x, z + 1) - y);
     if (slope > 0.65) {
       if (rnd() > 0.33) continue;
@@ -229,6 +258,15 @@ export function buildGorge(k: Kit) {
     } else if (x < 265 && rnd() < 0.68) {
       k.atLevel(y, () => tree(k, x, z, 0.63 + rnd() * 1.53, true, rnd()));
     }
+  }
+  for (let i = 0; i < 490; i++) {
+    const x = 258 + rnd() * 252, z = 102 + rnd() * 188, y = canyonY(x, z);
+    const track = 206 - 73 * ease((x - 220) / 202);
+    if (Math.abs(z - track) < 6 || (Math.abs(x - 452) < 32 && z > 123)
+      || Math.abs(y - canyonY(x + 1, z)) + Math.abs(y - canyonY(x, z + 1)) > .49) continue;
+    if (i % 4 === 0) k.atLevel(y, () => tree(k, x, z, .73 + rnd() * 1.2, true, rnd()));
+    else if (i % 3) k.blob('crop', x, y, z, .24 + rnd() * .76, .54, 1);
+    else k.rock('rock', x, y - .26, z, .8 + rnd(), .51 + rnd(), .8, i, 0);
   }
 }
 
@@ -245,8 +283,13 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     color.copy(grass).lerp(pine, ease(-y / 120))
       .lerp(tint.copy(shale).lerp(stone, strata), ease(steep / 2.4));
     color.multiplyScalar(0.97 + 0.063 * Math.sin(z * 1.18 + x * 1.76) * Math.cos(4.82 * z) + 0.1 * Math.cos(x / 15 + Math.sin(z / 6)) * Math.cos(z / 14));
+    if (x > 270) {
+      const d = Math.hypot((x - MOUTH.x) * .88, z - MOUTH.z);
+      color.lerp(tint.setHex(0x72665b), .86 * ease((65 - d) / 30));
+      color.multiplyScalar(1 - .84 * ease((49 - d) / 44));
+    }
     return [x, y, z, (x + 0.27 * y) / 6, (z - y * 0.73) / 6, color.r, color.g, color.b];
-  });
+  }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - 84 && x <= MOUTH.x + 84);
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 }));
   ground.receiveShadow = true;
   ground.name = 'Willow Gorge';
@@ -255,6 +298,9 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
 
   addTrails(group, road, [
     descent,
+    lane(4.2, [68,206], [90,206], [108,206], [127,206], [138,206]),
+    lane(3.4, [174,206], [218,206], [264,197], [307,176], [353,153], [399,135],
+      [425,133], [443,135], [456,146], [462,160], [462,181]),
     lane(8, [-67, 206], [-44, 205.7], [-25, 206], [22, 206], [46, 206.6], [71, 206]),
     lane(4.5, [-61, 231], [-45, 226], [-36, 207], [-38, 188], [-28, 177], [-9, 175], [8, 180], [34, 178], [56, 172]),
     lane(5, [-57, 205], [-60, 214], [-58, 232], [-44, 242], [-12, 241], [3, 245], [31, 237], [50, 241]),
@@ -263,6 +309,7 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     lane(3.5, [58, 173], [53, 191], [58, 206], [56, 232], [45, 250]),
   ], canyonY);
 
+  const updateCave = addKarst(group, walkables, detail, texture, canyonY);
   const flow = texture.clone();
   flow.repeat.set(1, 1);
   const water = new THREE.MeshStandardMaterial({ map: flow, side: THREE.DoubleSide, vertexColors: true, roughness: 0.4 });
@@ -289,6 +336,7 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
   });
   group.add(new THREE.Mesh(stream, water));
   return (seconds: number) => {
+    updateCave(seconds);
     flow.offset.y = -0.54 * seconds;
     for (const update of spray) update(seconds);
   };

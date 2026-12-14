@@ -594,6 +594,10 @@ export class Locomotion {
       leg.plantedPitch = this.tmpA.pitch;
       leg.loGroundY = leg.planted.y - DIM.ankleH;
       leg.ankle.copy(leg.planted);
+      // Saat teleport, IK harus membaca tinggi pijakan baru sejak frame pertama.
+      leg.land.copy(leg.planted);
+      leg.landYaw = heading;
+      leg.landPitch = leg.plantedPitch;
       leg.yaw = heading;
       leg.pitch = leg.plantedPitch;
       leg.mode = 'stance';

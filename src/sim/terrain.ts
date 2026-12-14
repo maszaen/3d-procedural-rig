@@ -206,8 +206,13 @@ export class Terrain {
   /** Area mandiri dengan pintu masuk bersama grid utama (lembah, dataran di balik gunung). */
   districts: Array<{
     x0: number; z0: number; x1: number; z1: number; floor: number;
-    link: { x: number; z: number }; accepts: (x: number, z: number, y: number) => boolean;
+    maxNodes?: number;
+    link: { x: number; z: number; y?: number }; accepts: (x: number, z: number, y: number) => boolean;
   }> = [];
+  /** Lapisan terpisah di bawah tanah, termasuk di bawah medan pegunungan. */
+  underground?: { x0: number; z0: number; x1: number; z1: number; below: number;
+    height: (x: number, z: number) => number | undefined;
+    ceiling: (x: number, z: number) => number | undefined };
   /** Permukaan di bawah datum nol. Lantai positif seperti dek jembatan tetap menang. */
   basin?: { x0: number; z0: number; x1: number; z1: number; height: (x: number, z: number) => number };
 
@@ -343,9 +348,24 @@ export class Terrain {
    */
   raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number, skipRoom: string | null = null) {
     let best = maxT;
+    const cave = this.underground;
+    const underground = cave && oy < cave.below && oy <= (cave.ceiling(ox, oz) ?? -Infinity);
+    if (underground) {
+      // Batasi kamera mengikuti penampang aktual. Arah keluar lewat mulut tetap terbuka.
+      for (let t = .16; t <= maxT + .16; t += .16) {
+        const x = ox + dx*t, z = oz + dz*t, y = oy + dy*t;
+        if (z < cave.z0) break;
+        const roof = cave.ceiling(x, z);
+        if (roof === undefined || y >= roof || y < (cave.height(x, z) ?? -Infinity)) {
+          best = Math.min(best, t);
+          break;
+        }
+      }
+    }
     const groups = [this.solids, ...this.moving.map(frame => frame.parts)];
     for (const solids of groups) for (const s of solids) {
-      if (s.h < 2.0) continue;
+      if (s.h < 2 && !(underground && s.h < 0)) continue;
+      if (Math.abs(s.cx-ox) > best+s.rad || Math.abs(s.cz-oz) > best+s.rad) continue;
       if (skipRoom !== null && s.room === skipRoom) continue;
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);
@@ -696,6 +716,10 @@ export class Terrain {
 
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number, refY = this.refY): number {
+    if (this.underground && refY < this.underground.below) {
+      const floor = this.underground.height(x, z);
+      if (floor !== undefined && refY <= (this.underground.ceiling(x, z) ?? -Infinity)) return floor;
+    }
     const carve = this.channels.length ? this.carveAt(x, z) : 0;
     let best = this.baseFn ? this.baseFn(x, z) : 0;
     let boxBest = -Infinity;

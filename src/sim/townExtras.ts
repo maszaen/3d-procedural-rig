@@ -1,7 +1,6 @@
 /** Figuran latar, tanpa tabrakan atau track aktor. Satu batch per bentuk
  * per lokasi, semua gerakan diambil dari waktu absolut film. */
 import * as THREE from 'three';
-import { FLOOR } from './gorge';
 
 type Part = [number, number, number];
 // Posisi relatif, arah (radian), panjang lintasan pergi-pulang (nol = diam).
@@ -11,20 +10,14 @@ const hats = [0x442f27, 0xc99a5c, 0x292529];
 
 export function townExtras(parent: THREE.Group) {
   const group = new THREE.Group();
-  group.name = 'Willow Bend & Granite City · background cast';
+  group.name = 'Granite City · background cast';
   parent.add(group);
-  const market: Extra[] = [], square: Extra[] = [];
+  const square: Extra[] = [];
   for (const s of [-1, 1]) {
-    for (const x of [-25, -18, -11, 11, 18, 25]) {
-      market.push([x + s * 0.42, s * 6.81, s > 0 ? Math.PI : 0, 0]);
-      if ((x + s) % 3 !== 0) market.push([x - 0.48, s * 4.27, s > 0 ? 0.24 : 2.9, 0]);
-    }
-    market.push([s * -26, s * 2.54, s * Math.PI / 2, 52], [s * 15, -s * 1.18, -s * Math.PI / 2, 27]);
     square.push([s * -34, s * 6.8, s * Math.PI / 2, 68], [s * 35, -s * 4, -s * Math.PI / 2, 19]);
     for (let i = 0; i < 4; i++) square.push([s * (17 + 6 * i), 1.57, 0.21, 0]);
   }
   const batches = [
-    crowd(group, 0, FLOOR + 0.035, 206, market),
     crowd(group, -212, 0.15, 965, square),
     crowd(group, -212, 0.18, 923, [[5.72, -13, 0, 26], [-5.78, 14, Math.PI, 28]]),
   ];

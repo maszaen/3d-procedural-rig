@@ -9,6 +9,7 @@
  *
  * Dipanggil SETELAH buildFrontier (yang dipanggil setelah pohon kota) → tata letak kota lama tak berubah.
  */
+import { valleyEdge } from './karst';
 import { LINE_Z, foothillZ } from './railway';
 import { BELLE } from './belleRive';
 import { bayouMask } from './bayou';
@@ -95,8 +96,8 @@ export function duneHeight(x: number, z: number): number {
   if (x > 420 && x < 590 && z >= MESA_START - 5 && z < DESERT.roadZ) {
     a *= ss(9, 24, Math.abs(x - mesaRoadX(z)));
   }
-  // tepi jurang (barat x≈450)
-  if (z > -10) a *= 1 - ss(-10, 24, z) * (1 - ss(440, 485, x));
+  // tepi timur jurang
+  if (z > -10) a *= 1 - ss(-10, 24, z) * (1 - ss(valleyEdge + 6, valleyEdge + 40, x));
   // oasis: cekungan rata + bibir landai alami
   for (const p of PONDS) {
     const d = Math.hypot(x - p.x, z - p.z);
@@ -238,7 +239,7 @@ function scatter(kit: Kit) {
     if (x < 312 || x > BELLE.riverX - 30) return true;
     if (x < BELLE.x0 + 10 && Math.abs(z - DESERT.roadZ) < 7 + m) return true;
     if (x > BELLE.x0 - 20 - m && z > BELLE.z0 - 20 - m && z < BELLE.z1 + 20 + m) return true;
-    if (z > 14 && x < 480) return true;
+    if (z > 14 && x < valleyEdge + 6) return true;
     for (const p of PONDS) if (Math.hypot(x - p.x, z - p.z) < p.r * 1.75 + m) return true;
     if (bayouMask(x, z) > 0.02) return true;
     return false;

@@ -819,7 +819,7 @@ export function PlaytestInspector({
 
                 {session.file.map.base === 'town' && (
                   <BlenderCheck
-                    label="Wild West · Background Extras"
+                    label="Granite City · Figuran"
                     checked={session.file.map.townExtras !== false}
                     onChange={(v) => session.setMapFlags({ townExtras: v })}
                   />

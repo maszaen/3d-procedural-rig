@@ -15,6 +15,7 @@ import { runSteps, type BuildSteps } from './steps';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import type { MapInfo } from './world';
+import { MOUTH, caveSpots, caveZone, insideKarst, valleyEdge } from './karst';
 import { FLOOR, CEDAR_DECK, buildGorge } from './gorge';
 import { buildGraniteCity, buildWillow } from './granite';
 import { buildCrossing } from './highBridge';
@@ -108,6 +109,8 @@ export const TOWN_INFO: MapInfo = {
     { id: 'willow', label: 'Desa Willow Bend', x: 0, z: 206, headingDeg: 90, y: FLOOR },
     { id: 'willowCreek', label: 'Jembatan Desa', x: -82, z: 206, headingDeg: 90, y: CEDAR_DECK },
     { id: 'willowFalls', label: 'Dasar Air Terjun Redrock', x: 130, z: 160, headingDeg: 155, y: FLOOR },
+    { id: 'karstMouth', label: 'Karst Timur · Mulut Gua', x: MOUTH.x, z: MOUTH.z - 50, headingDeg: 0, y: MOUTH.y },
+    ...caveSpots,
     { id: 'granitePass', label: 'Terowongan · Granite Pass', x: 82.5, z: 452, headingDeg: 0 },
     { id: 'graniteExit', label: 'Granite Pass · Dataran Selatan', x: 82.5, z: 705, headingDeg: 0 },
     { id: 'graniteStation', label: 'Granite City · Stasiun', x: -212, z: 887, headingDeg: 0, y: 0.36 },
@@ -1133,7 +1136,9 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (inR(80, 468, 91, 692)) return 'Terowongan Granite Pass';
   if (inR(-240, 40, -100, 174)) return 'Jalan Turun Willow';
   if (inR(-98, 151, 66, 272)) return 'Desa Willow Bend';
-  if (inR(-320, 31, 420, 464)) return 'Jurang Willow';
+  if (insideKarst(x, z, groundY)) return caveZone(z);
+  if (groundY < -160 && inR(190, 30, valleyEdge, 464)) return 'Lembah Timur';
+  if (inR(-320, 31, valleyEdge, 464)) return 'Jurang Willow';
   if (inR(-346, 869, -76, 900)) return 'Granite City · Stasiun';
   if (inR(-244, 941, -180, 992)) return 'Granite City · Alun-alun';
   if (inR(-368, 775, -55, 1090)) return 'Granite City';
