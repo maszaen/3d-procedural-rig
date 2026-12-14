@@ -14,8 +14,14 @@ book.add(spine); scene.add(book);
 spine.position.set(0,-239,175);
 const clamp=x=>Math.min(1,Math.max(0,x));
 const mix=(a,b,f)=>a+(b-a)*f;
-function ease(x,a,b){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
-function soft(x,a,b){const t=clamp((x-a)/(b-a));return t*t*t*(10+t*(-15+6*t))}
+// Ease out immediately. A short ramp rounds the start of hinged motion
+// without spending half the shot accelerating like a symmetric smoothstep.
+function out(t,start,end,power=3,ramp=0){
+  const dt=Math.max(0,t-start);
+  const elapsed=dt<ramp ? dt*dt/(2*ramp) : dt-ramp/2;
+  const u=clamp(elapsed/(end-start-ramp/2));
+  return 1-Math.pow(1-u,power);
+}
 const glassVertex=`
   uniform float index,spread,turn;
   uniform vec2 rear;
@@ -182,18 +188,27 @@ for(const ch of 'RIGMO STUDIO'){
 }
 total-=.356;
 function lettering(t){
-  if(t<3.07)return;
-  const f=clamp((t-3.07)/.98),zoom=1+.037*soft(t,4.04,4.88);
-  const x=(mix(-.123,1.15,ease(f,0,1)))*total;
-  ctx.save();ctx.translate(W*.5,744);ctx.scale(47.5*zoom,47.5*zoom);
+  const start=2.96,end=4.24;
+  if(t<=start)return;
+  const f=out(t,start,end,2.65);
+  const size=52*(1+.037*out(t,end,5.04,3.6,.055));
+  ctx.save();ctx.translate(W*.5,744);ctx.scale(size,size);
   ctx.translate(-total*.5,-.5);
-  const grad=ctx.createLinearGradient(x-1.86,0,x+1.55,.62);
-  grad.addColorStop(0,'white');grad.addColorStop(.48,'#f6faff');
-  grad.addColorStop(.80,'rgba(201,222,255,.28)');grad.addColorStop(1,'rgba(202,219,255,0)');
+
+  // Sweep a continuous feather across the whole line, including the space.
+  // The margins cover the tilted gradient and the outermost stroke caps.
+  const width=.90*total;
+  const front=mix(-.20,total+width+.20,f);
+  const grad=ctx.createLinearGradient(front-width,0,front,.82);
+  grad.addColorStop(0,'white');
+  grad.addColorStop(.14,'rgba(249,252,255,.95)');
+  grad.addColorStop(.38,'rgba(219,235,255,.72)');
+  grad.addColorStop(.63,'rgba(187,214,255,.37)');
+  grad.addColorStop(.84,'rgba(152,190,246,.10)');
+  grad.addColorStop(1,'rgba(152,190,246,0)');
   ctx.strokeStyle=f>=1?'white':grad;
   ctx.lineCap='square';ctx.lineJoin='round';
   for(let i=0;i<word.length;i++){
-
     ctx.lineWidth=i<5?.115:.078;
     ctx.stroke(word[i]);
   }
@@ -213,17 +228,18 @@ function size(w=1920){
 }
 function draw(t){
   const u=canvas.width/W;
-  const enter=1-Math.pow(1-clamp((t-.19)/1.94),3.03);
-  const opening=soft(t,.51,2.43);
-  const face=soft(t,.43,2.31);
-  const wipe=soft(t,.02,2.39),fade=soft(t,2.41,3.35);
-  const lock=soft(t,2.44,3.54);
-  const power=ease(t,.03,1.44)*(1-fade);
+  const enter=out(t,.14,2.13,4.35);
+  const face=out(t,.73,2.35,3.45,.095);
+  const wipe=out(t,.06,2.46,2.8);
+  const fade=out(t,2.42,3.32,2.85,.09);
+  const lock=out(t,2.44,3.50,3.5,.08);
+  const power=out(t,.06,1.36,3.3)*(1-fade);
   const scale=mix(.76,1,enter)*(1-.104*lock);
   uniforms.time.value=t;
   uniforms.white.value=fade;
-  uniforms.entry.value=soft(t,.2,1.5);
-  uniforms.sweep.value=mix(-1.48,1.48,wipe);
+  uniforms.entry.value=out(t,.21,1.5,2.8);
+  // The reflection trails the background light as the book enters the frame.
+  uniforms.sweep.value=mix(-1.48,1.48,out(t,.50,2.34,2.55));
   // Orient the whole bound volume in 3-D while the covers travel.
   book.rotation.order='YXZ';
   book.rotation.y=(-1.092+.16*enter)*(1-face);
@@ -233,10 +249,8 @@ function draw(t){
   book.position.set(-58*(1-face),mix(-829,60,enter)+8*Math.sin(Math.PI*enter)-18*lock,0);
   spine.children.forEach((mesh,i)=>{
     const m=Math.abs(i-3);
-    const start=.52+(3-m)*.102+(i<3?0:.055);
-    const end=2.245+(3-m)*.085+(i<3?0:.046);
-    const f=soft(t,start,end);
-    mesh.material.uniforms.spread.value=m?f:opening;
+    const delay=(3-m)*.072+(i>3?.032:0);
+    mesh.material.uniforms.spread.value=out(t,.75+delay,2.24+delay,3.4,.10);
   });
   ctx.setTransform(u,0,0,u,0,0);
   ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
@@ -245,16 +259,16 @@ function draw(t){
   ctx.fillStyle='#010115';ctx.fillRect(0,0,W,H);
   const lightX=W*mix(-.22,1.02,wipe);
   glow(lightX,H*1.18,W*.93,[[0,'#0057cb'],[.27,'#002685'],[.55,'#000939'],[1,'rgba(0,0,21,0)']]);
-  ctx.globalAlpha=power*(1-soft(t,1.28,2.64))*.54;
+  ctx.globalAlpha=power*(1-out(t,1.03,2.58,2.45,.12))*.54;
   ctx.save();ctx.translate(lightX,H*.96);ctx.rotate(.32);ctx.scale(.78,1.52);
   const wash=ctx.createRadialGradient(0,0,0,0,0,780);
   wash.addColorStop(0,'#d8f6ff');wash.addColorStop(.20,'#5eafff');
   wash.addColorStop(.48,'rgba(24,86,211,.85)');wash.addColorStop(1,'rgba(0,24,112,0)');
   ctx.fillStyle=wash;ctx.fillRect(-780,-780,1560,1560);ctx.restore();
-  ctx.globalAlpha=ease(t,.27,.83);
+  ctx.globalAlpha=out(t,.24,.82,2.8);
   renderer.render(scene,camera);
   ctx.drawImage(renderer.domElement,0,0,W,H);
-  if(!fade||fade<1){
+  if(fade<1){
     hc.clearRect(0,0,halo.width,halo.height);
     hc.drawImage(renderer.domElement,0,0,halo.width,halo.height);
     ctx.save();ctx.globalCompositeOperation='lighter';
@@ -265,7 +279,7 @@ function draw(t){
     }
     ctx.restore();
   }
-  ctx.globalAlpha=power*.22*ease(t,.76,1.75);
+  ctx.globalAlpha=power*.22*out(t,.68,1.86);
   glow(W/2,H*.68,152,[[0,'rgba(255,250,244,.48)'],[.16,'rgba(160,192,255,.23)'],[1,'rgba(51,92,255,0)']]);
   ctx.globalAlpha=1;
   lettering(t);
@@ -274,8 +288,9 @@ size(Math.min(1920,Math.ceil(innerWidth*devicePixelRatio/16)*16));
 let request;
 function play(){
   cancelAnimationFrame(request);
-  const start=performance.now();
+  let start;
   function frame(now){
+    start??=now;
     const t=Math.min(DURATION,(now-start)*.001);draw(t);
     if(t<DURATION)request=requestAnimationFrame(frame);
   }
@@ -283,6 +298,7 @@ function play(){
 }
 window.rigmo={draw,size,play,duration:DURATION};
 if(location.hash!=='#render'){
+  renderer.compile(scene,camera);
   window.addEventListener('click',play);
   window.addEventListener('keydown',e=>{if(['Space','KeyR','Enter'].includes(e.code))play()});
   play();

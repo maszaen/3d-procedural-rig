@@ -2,7 +2,7 @@
 
 ![Pratinjau animasi buku kaca Rigmo Studio](preview.gif)
 
-Unduh video 1080p 30 fps [dengan suara](Rigmo-Studio-Sound.mp4?raw=true) atau [tanpa suara](Rigmo-Studio.mp4?raw=true). Pratinjau GIF di atas diperkecil dan senyap.
+Unduh video 1080p 60 fps [dengan suara](Rigmo-Studio-Sound.mp4?raw=true) atau [tanpa suara](Rigmo-Studio.mp4?raw=true). Pratinjau GIF di atas diperkecil dan senyap.
 
 [Unduh HTML mandiri](Rigmo-Studio.html?raw=true) · [Unduh kode sumber lengkap dalam ZIP](Rigmo-Studio-source.zip?raw=true)
 
@@ -25,7 +25,7 @@ Pasang Python 3 dan FFmpeg dengan libx264. Jalankan dari folder ini.
     python -m playwright install chromium
     python render.py
 
-Proses ini menghasilkan MP4 H.264 berukuran 1920 × 1080 pada 30 fps. Jika berkas WAV ada, skrip juga membuat salinan dengan suara AAC stereo. Pindahkan hasil lama sebelum merender lagi karena FFmpeg dijalankan dengan opsi -n. Jika menggunakan Chromium yang sudah terpasang, arahkan variabel lingkungan CHROME_BIN ke program tersebut.
+Proses ini menghasilkan MP4 H.264 berukuran 1920 × 1080 pada 60 fps. Jika berkas WAV ada, skrip juga membuat salinan dengan suara AAC stereo. Pindahkan hasil lama sebelum merender lagi karena FFmpeg dijalankan dengan opsi -n. Jika menggunakan Chromium yang sudah terpasang, arahkan variabel lingkungan CHROME_BIN ke program tersebut.
 
 ## Suara
 

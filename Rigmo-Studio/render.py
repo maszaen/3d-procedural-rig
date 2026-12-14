@@ -6,7 +6,7 @@ import base64
 import os
 
 root=Path(__file__).resolve().parent
-fps=30
+fps=60
 width=1920
 with sync_playwright() as pl:
     browser=pl.chromium.launch(executable_path=os.getenv("CHROME_BIN"),headless=True,
