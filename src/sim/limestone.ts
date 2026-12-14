@@ -1,9 +1,10 @@
 /** Karst Timur — pelapisan batuan, speleotem, dan sungai bawah tanah.
  * Geometri statis dikelompokkan per permukaan agar bisa dipotong spatialChunks. */
 import * as THREE from 'three';
+import { lampShader, watchPost } from './watchPost';
 import { mulberry32 } from './mathx';
 import { riverGrid, addSpray } from './watershed';
-import { sections, bankX, pillars, COLS, MOUTH, smooth } from './karst';
+import { sections, passages, center, left, HALL, FORK, bankX, pillars, COLS, MOUTH, BROW, smooth } from './karst';
 
 const { abs, sin, cos, min, max, PI } = Math;
 const lerp = (a: number, b: number, t: number) => a + t * (b - a);
@@ -16,7 +17,7 @@ function rockMaterial(map: THREE.Texture) {
   mat.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 caveP;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n caveP = position;');
-    shader.fragmentShader = 'varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.fragmentShader = lampShader + 'varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec3 n = normalize(cross(dFdx(caveP),dFdy(caveP)));
       vec3 view = cameraPosition - caveP;
@@ -32,6 +33,7 @@ function rockMaterial(map: THREE.Texture) {
       vec3 fill = vec3(.15,.25,.35)*(.24+1.05*lambert)*bounce;
       fill += vec3(.027,.115,.127) * smoothstep(.32,.95, -n.y) * bounce;
       vec3 light = fill + vec3(.83,.61,.34)*warm;
+      if(caveP.z>2028.) light = (light + lamplight(caveP,n))*postShadow(caveP);
       light += daylight * (.16 + .73*lambert) * vec3(1.,.93,.79);
       float air = mix(.013,.003,daylight);
       float haze = 1.-exp(-max(d-12.,0.)*air);
@@ -97,7 +99,8 @@ function decorations(surface: (x: number, z: number) => number) {
         14 + random()*r.h*.47, 'mound');
     }
   });
-  for (const r of sections) {
+  for (const rows of passages) for (const r of rows) {
+    if (r.z >= HALL && r.z < FORK && rows !== sections) continue;
     if (random() < .57) {
       const i = 3 + Math.floor(random() * (COLS - 5));
       const x = bankX(r, uAt(i)), y = r.roof[i];
@@ -111,6 +114,7 @@ function decorations(surface: (x: number, z: number) => number) {
       }
     }
     for (const side of [-1, 1]) {
+      if (r.z >= HALL && r.z < FORK && side === 1) continue;
       const i = side < 0 ? 2 + Math.floor(random()*4) : COLS - 2 - Math.floor(random()*3);
       const x = bankX(r,uAt(i)), y = r.heights[i];
       const size = min(r.w * .112, .35 + random() * 1.75);
@@ -140,41 +144,46 @@ function decorations(surface: (x: number, z: number) => number) {
 export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture,
   water: THREE.Texture, surface: (x: number, z: number) => number) {
   const stone = rockMaterial(detail);
+  group.add(watchPost());
   function add(name: string, geo: THREE.BufferGeometry, material: THREE.Material = stone) {
     const mesh = new THREE.Mesh(geo, material);
     mesh.name = 'Karst Timur · ' + name;
     group.add(mesh);
     return mesh;
   }
-  const n = sections.length - 1;
-  const floor = add('Teras sungai', riverGrid(COLS, n, (i,j) => {
-    const r = sections[j], u = uAt(i);
-    const wet = smooth((r.half + .24 - abs(u - r.channel)) / .26) * smooth(r.half*10);
-    const path = smooth((.28 - abs(u - .43)) / .25);
-    return limestone(bankX(r,u), r.heights[i], r.z, .63 + .32*path - .21*abs(u), wet);
-  }));
-  walkables.push(floor);
-  add('Kubah karst', riverGrid(COLS,n,(i,j) => {
-    const r = sections[j], u = uAt(i);
-    const reflected = smooth((r.half+.55-abs(u-r.channel))/.64) * smooth(r.half*8);
-    return limestone(bankX(r,u), r.roof[i], r.z, .52 + .33*abs(u) + .25*sin(r.z*.078+u*6), reflected);
-  }));
-  const last = sections[n];
-  add('Buntu',riverGrid(COLS,12,(i,j) => {
-    const u = uAt(i), v = j/12;
-    return limestone(bankX(last,u),lerp(last.heights[i],last.roof[i],v),
-      last.z + (1-u*u)*sin(PI*v)*(4+2*sin(i)),.58);
-  }));
+  for (const rows of passages) {
+    const suffix = rows === center ? ' tengah' : rows === left ? ' kiri' : '';
+    const n = rows.length - 1;
+    const floor = add('Teras sungai'+suffix, riverGrid(COLS, n, (i,j) => {
+      const r = rows[j], u = uAt(i);
+      const wet = smooth((r.half + .24 - abs(u - r.channel)) / .26) * smooth(r.half*10);
+      const path = rows === sections ? smooth((.28 - abs(u - .43)) / .25) : .38*(1-u*u);
+      return limestone(bankX(r,u), r.heights[i], r.z, .63 + .32*path - .21*abs(u), wet);
+    }));
+    walkables.push(floor);
+    add('Kubah karst'+suffix, riverGrid(COLS,n,(i,j) => {
+      const r = rows[j], u = uAt(i);
+      const reflected = smooth((r.half+.55-abs(u-r.channel))/.64) * smooth(r.half*8);
+      return limestone(bankX(r,u), r.roof[i], r.z, .52 + .33*abs(u) + .25*sin(r.z*.078+u*6), reflected);
+    }));
+    const last = rows[n];
+    add('Buntu'+suffix,riverGrid(COLS,12,(i,j) => {
+      const u = uAt(i), v = j/12;
+      return limestone(bankX(last,u),lerp(last.heights[i],last.roof[i],v),
+        last.z + (1-u*u)*sin(PI*v)*(4+2*sin(i)),.58);
+    }));
+  }
+  const n = sections.length-1;
   // Satu baris terrain dihilangkan. Tepi atas mengikuti grid tebing persis,
-  // bibir bawah mengikuti stalaktit; rusuk mundur tidak menutup lorong.
+  // bibir bawah mengikuti kubah; rusuk mundur tidak menutup lorong.
   const first = sections[0];
-  add('Bibir tebing',riverGrid(84,42,(i,j) => {
-    const x = MOUTH.x - 84 + i*2, t = j/42, dx = x - MOUTH.x;
-    const bottom = abs(dx) <= MOUTH.half ? first.roof[i-26] : surface(x,MOUTH.z);
+  add('Bibir tebing',riverGrid(BROW,42,(i,j) => {
+    const x = MOUTH.x - BROW + i*2, t = j/42, dx = x - MOUTH.x;
+    const bottom = abs(dx) <= MOUTH.half ? first.roof[i-(BROW-MOUTH.half)/2] : surface(x,MOUTH.z);
     const y = lerp(bottom,surface(x,MOUTH.z+2),t);
     const ribs = 3.4*sin(x*.37+t*.8) + 1.6*cos(x*.71-2*t) + 1.3*sin(x*1.92+t*1.3);
     const beds = 1.3*sin(y*.38+x*.045) + .7*cos(y*.84+x*.053);
-    const strength = smooth((84-abs(dx))/31);
+    const strength = smooth((BROW-abs(dx))/24) * smooth((surface(x,MOUTH.z+2)-bottom)/36);
     const envelope = Math.pow(max(0,sin(t*PI)),.56) * strength;
     const bulge = 9 + ribs + beds + 8*smooth((abs(dx)-16)/22) + 3*sin(x/18+t*4);
     const wall = limestone(x,y,MOUTH.z+2*t-envelope*bulge,
@@ -225,7 +234,7 @@ export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail
       float x = streamP.x;
       float z = streamP.z - streamP.y;
       vec2 p = vec2(x,z);
-      float lake = smoothstep(1130.,1190.,streamP.z)*(1.-smoothstep(1260.,1310.,streamP.z));
+      float lake = step(1416.,streamP.z)*step(502.,streamP.x) + smoothstep(1130.,1190.,streamP.z)*(1.-smoothstep(1260.,1310.,streamP.z));
       float speed = mix(1.34,.17,lake)+fall*7.;
       float swell = eddy(p*vec2(.43,.9)-vec2(.09,speed)*t);
       float wave = eddy(p*vec2(1.8,5.)+vec2(swell,swell*2.-t*speed*2.));
@@ -242,6 +251,14 @@ export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail
     `);
   };
   add('Aliran',river,waterMat);
+  // Permukaan datar menembus tepian batu di seluruh keliling cekungan.
+  const shore = center.filter(r => r.z >= 1418 && r.z <= 1610);
+  add('Danau Cermin',riverGrid(32,shore.length-1,(i,j) => {
+    const r = shore[j], u = uAt(i);
+    const x = bankX(r, r.channel + u*(r.half+.15));
+    const glimmer = .79+.21*cos(x*.2+r.z*.1);
+    return [x,r.water,r.z,x*.12,r.z*.12,.014,.084*glimmer,.075*glimmer];
+  }),waterMat);
   const foot = sections[(854 - first.z)/2];
   const spray = addSpray(group,bankX(foot,foot.channel),foot.water,foot.z,foot.half*foot.w,370,.72);
   return (seconds: number) => {

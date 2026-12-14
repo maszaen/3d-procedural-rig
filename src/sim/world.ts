@@ -925,7 +925,8 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   bayouWaterMat.polygonOffsetFactor = -0.2;
   bayouWaterMat.polygonOffsetUnits = -0.2;
   {
-    const x0 = BAYOU.x0 - 40;
+    // Jangan bentangkan alas rawa yang tersembunyi melintasi tebing timur.
+    const x0 = Math.max(CUT.x1, BAYOU.x0 - 40);
     const x1 = BAYOU.x1;
     const z0 = BAYOU.z0 - 40;
     const z1 = BAYOU.z1 + 40;

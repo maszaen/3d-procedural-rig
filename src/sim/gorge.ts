@@ -6,7 +6,7 @@ import { mulberry32 } from './mathx';
 import { EAST, WEST, LAKE_Z, riverGrid, addSpray } from './watershed';
 import { tree } from './props';
 import { lane, addTrails } from './trails';
-import { buildKarst, eastValley, MOUTH, valleyEdge } from './karst';
+import { buildKarst, eastValley, MOUTH, BROW, valleyEdge, eastRim } from './karst';
 import { addKarst } from './limestone';
 import { TRACK_X } from './railway';
 
@@ -47,7 +47,7 @@ function rockFace(x: number, z: number) {
   const ribs = Math.sin(x / 9 + 0.4 * Math.cos(z / 8)) + 0.56 * Math.sin(x / 3.8 + Math.cos(z / 17));
   const rough = 0.064 * ribs + 0.025 * Math.sin(x / 2.5 + z / 6) + 0.009 * Math.cos(x * 4.76 - z * 2.37);
   const t = Math.min((z - near) / (151 - near), (far - z) / (far - 335),
-    (x + 320) / (50 + 6 * Math.sin(z / 23)), (CUT.x1 - x) / (110 + 34 * Math.sin(z / 35)));
+    (x + 320) / (50 + 6 * Math.sin(z / 23)), (eastRim(z) - x) / (93 + 23 * Math.sin(z / 35)));
   const f = clamp(t + (rough + 0.017 * Math.sin(x / 19 + 0.8 * z)) * Math.sin(Math.PI * clamp(t)));
   return FLOOR * (0.22 * ease(f / 0.19) + 0.42 * ease((f - 0.21) / 0.3)
     + 0.18 * ease((f - 0.54) / 0.19) + 0.18 * ease((f - 0.7) / 0.3));
@@ -259,6 +259,16 @@ export function buildGorge(k: Kit) {
       k.atLevel(y, () => tree(k, x, z, 0.63 + rnd() * 1.53, true, rnd()));
     }
   }
+  // Serpihan mengikuti kontur bibir, dengan blok lebih besar di lereng.
+  const scatter = mulberry32(139);
+  for (let i = 0; i < 740; i++) {
+    const z = 65 + scatter() * 356;
+    const x = eastRim(z) + 5 - scatter() * 38;
+    if (x < 514 || (z > 150 && z < 205 && x < 526)) continue;
+    const y = canyonY(x,z), size = (.38 + scatter() ** 2 * 3.6) * (y < -5 ? 1.45 : .6);
+    if (y > -1 && i % 3 === 0) k.blob('crop', x,y,z, size*.65,.42,1);
+    else k.rock(i % 4 ? 'rockDark' : 'rock', x,y-size*.6,z,size*1.34,size*1.15,size*.92,scatter()*3,0);
+  }
   for (let i = 0; i < 490; i++) {
     const x = 258 + rnd() * 252, z = 102 + rnd() * 188, y = canyonY(x, z);
     const track = 206 - 73 * ease((x - 220) / 202);
@@ -284,12 +294,14 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
       .lerp(tint.copy(shale).lerp(stone, strata), ease(steep / 2.4));
     color.multiplyScalar(0.97 + 0.063 * Math.sin(z * 1.18 + x * 1.76) * Math.cos(4.82 * z) + 0.1 * Math.cos(x / 15 + Math.sin(z / 6)) * Math.cos(z / 14));
     if (x > 270) {
+      const lip = ease((x - eastRim(z) + 12) / 18);
+      color.lerp(tint.setHex(0xb6a16d), lip * .85);
       const d = Math.hypot((x - MOUTH.x) * .88, z - MOUTH.z);
       color.lerp(tint.setHex(0x72665b), .86 * ease((65 - d) / 30));
       color.multiplyScalar(1 - .84 * ease((49 - d) / 44));
     }
     return [x, y, z, (x + 0.27 * y) / 6, (z - y * 0.73) / 6, color.r, color.g, color.b];
-  }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - 84 && x <= MOUTH.x + 84);
+  }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - BROW && x <= MOUTH.x + BROW);
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 }));
   ground.receiveShadow = true;
   ground.name = 'Willow Gorge';
@@ -299,8 +311,8 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
   addTrails(group, road, [
     descent,
     lane(4.2, [68,206], [90,206], [108,206], [127,206], [138,206]),
-    lane(3.4, [174,206], [218,206], [264,197], [307,176], [353,153], [399,135],
-      [425,133], [443,135], [456,146], [462,160], [462,181]),
+    { ...lane(2.45, [174,206], [218,206], [264,197], [307,176], [353,153], [399,135],
+      [425,133], [443,135], [456,146], [462,160], [462,181]), overgrown: true },
     lane(8, [-67, 206], [-44, 205.7], [-25, 206], [22, 206], [46, 206.6], [71, 206]),
     lane(4.5, [-61, 231], [-45, 226], [-36, 207], [-38, 188], [-28, 177], [-9, 175], [8, 180], [34, 178], [56, 172]),
     lane(5, [-57, 205], [-60, 214], [-58, 232], [-44, 242], [-12, 241], [3, 245], [31, 237], [50, 241]),

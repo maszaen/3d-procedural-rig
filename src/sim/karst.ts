@@ -1,6 +1,7 @@
 /** Gua Karst Timur. +Z ke selatan. Penampang sungai dan jalur kering
  * memakai baris yang sama untuk mesh, navigasi, dan pijakan karakter. */
 import type { Kit } from './kit';
+import { POST, postColliders } from './watchPost';
 
 export const MOUTH = { x: 452, z: 182, y: -218, half: 32 };
 export const END = 1682;
@@ -12,6 +13,10 @@ export function smooth(t: number) {
 }
 
 export const valleyEdge = 576;
+export const BROW = 58; // batas bidang transisi, kelipatan grid 2 m
+export function eastRim(z: number) {
+  return valleyEdge - 16 + 6*sin(z/31) + 5*cos(z/13) + 2*sin(z/4.6);
+}
 
 // Tikungan alur purba, setengah lebar, tinggi atap, kedalaman dasar dari mulut.
 // Di lubuk sungai jalur mengikuti teras kapur di atas muka air.
@@ -76,20 +81,117 @@ export type Section = typeof sections[number];
 export const bankX = (r: Section, u: number) => r.x + r.w * u;
 export const pathX = (r: Section) => bankX(r, .4375);
 
+// Menghadap selatan, +X di kiri. Dua penampang baru melebar dari
+// teras kering yang sama, lalu batuan di antaranya turun hingga lantai.
+export const HALL = 886, FORK = 950;
+
+const at = (rows: Section[], z: number) => rows[(z - rows[0].z) / STEP_Z];
+const lip = bankX(at(sections, FORK), 1);
+const splitY = at(sections, FORK).y;
+const centerline = [
+  [FORK, lip+14, 14, 21, splitY], [1000,489,10,14,-514], [1064,526,21,30,-533],
+  [1130,543,12,16,-548], [1210,557,22,29,-563], [1290,520,13,13,-578],
+  [1360,507,10,16,-599], [1416,548,29,37,-610], [1460,566,57,60,-610],
+  [1520,592,65,70,-610], [1576,590,46,43,-610], [1618,569,18,24,-610],
+];
+const leftline = [
+  [FORK,lip+40,12,15,splitY], [1016,551,8,12,-506], [1090,595,19,34,-532],
+  [1150,620,10,15,-547], [1220,661,24,34,-558], [1302,599,11,18,-583],
+  [1376,638,16,14,-603], [1444,701,13,18,-626], [1518,732,27,51,-641],
+  [1610,660,10,16,-658], [1684,625,18,21,-665], [1770,689,12,17,-681],
+  [1844,735,22,35,-685], [1910,684,9,14,-696], [1984,651,13,16,-705],
+  [2028,689,15,13,POST.y], [2050,POST.x,24,22,POST.y], [2080,POST.x,25,26,POST.y],
+  [2114,712,13,14,-708], [2156,730,9,10,-717], [2200,703,16,19,-724],
+];
+
+function passage(line: number[][], parent: Section[]) {
+  const middle = parent === sections;
+  const rows: Section[] = [];
+  let segment = 0;
+  for (let z = HALL; z <= line[line.length-1][0]; z += STEP_Z) {
+    while (z > line[segment+1][0]) segment++;
+    const a = line[segment], b = line[segment+1];
+    const t = max(0,(z-a[0])/(b[0]-a[0]));
+    const blend = (i: number) => a[i] + (b[i]-a[i])*smooth(t);
+    const bend = smooth((z-FORK)/35);
+    const flat = middle ? 0 : 1-smooth((abs(z-POST.z)-19)/17);
+    const lake = middle ? smooth((z-1418)/50) * smooth((1610-z)/48) : 0;
+    const half = lake * (.705 + .04*sin(z*.21) + .03*cos(z*.39));
+    const channel = .049*sin(z*.11);
+    let x = blend(1) + (1-flat)*bend*(2.1*sin(z/11)+.65*sin(z/4.2));
+    let w = blend(2) * (1 + bend*(.065*sin(z/9)+.025*cos(z/4)));
+    const h = blend(3) * (1 + bend*(.14*sin(z/13)+.05*cos(z/5)));
+    let y = a[4] + (b[4]-a[4])*t;
+    const fan = smooth((z-HALL)/(FORK-HALL));
+    const opening = smooth((z-HALL)/24)*smooth((FORK-z)/10);
+    const join = at(parent, min(z,FORK));
+    if (z <= FORK) {
+      w *= fan;
+      x = bankX(join,1)+w;
+      y = join.y;
+    }
+    const heights = new Float32Array(COLS+1), roof = new Float32Array(COLS+1);
+    for (let i=0; i<=COLS; i++) {
+      const u = i*2/COLS-1, px = x+u*w;
+      const edge = smooth((abs(u)-.64)/.36);
+      const strata = sin(px*.47+z*.28)+.65*cos(px*.96-z*.47);
+      const rim = edge * (u < 0 || middle ? 1-opening : 1);
+      const bank = smooth((half+.065-abs(u-channel))/.14)*lake;
+      const grade = (.07*strata + .22*strata*smooth(abs(u)*2)) * (1-flat);
+      heights[i] = y + fan * (grade + rim*(min(w*.19,5)+.7*strata) - bank*9);
+      const arch = Math.pow(max(0,1-u*u), .56);
+      const folds = 1+.094*sin(px*.52+z*.17)+.047*cos(z*.69-u*4)+.069*cos(11*u+z/8);
+      roof[i] = heights[i]+fan*arch*(h*folds+y-heights[i]);
+      if (z <= FORK) {
+        const apron = smooth((z-HALL)/26);
+        heights[i] = lerpEdge(join.heights[COLS], heights[i], apron*smooth(i/4));
+        roof[i] = lerpEdge(join.roof[COLS], roof[i], apron*smooth(i/8));
+        if (middle) roof[i] += opening*(18+1.7*cos(z*.58))*smooth((i-23)/9);
+        else if (i === COLS) roof[i] = heights[i];
+      }
+    }
+    rows.push({ x,y,z,w,h,heights,roof,water:y-.8,channel,half });
+  }
+  return rows;
+}
+function lerpEdge(a: number, b: number, t: number) { return a+(b-a)*t; }
+
+for (let z=HALL; z<=FORK; z+=STEP_Z) {
+  const r = at(sections,z);
+  const open = smooth((z-HALL)/22)*smooth((FORK-z)/10);
+  for (let i=COLS-5; i<=COLS; i++) {
+    const amount = open*smooth((i-COLS+5)/5);
+    r.heights[i] += (r.y-r.heights[i])*amount;
+    r.roof[i] += (23+1.7*sin(z*.4))*amount;
+  }
+}
+export const center = passage(centerline,sections);
+export const left = passage(leftline,center);
+export const passages = [sections,center,left];
+const farEnd = left[left.length-1].z;
+
 // Interpolasi dua segitiga pada sel trapesium, termasuk di bagian yang menyempit.
-function interpolate(x: number, z: number, key: 'heights' | 'roof') {
-  if (z < MOUTH.z || z > END || x < 360 || x > 530) return undefined;
-  const row = (z - MOUTH.z) / STEP_Z;
-  const k = min(sections.length - 2, Math.floor(row)), t = row - k;
-  const a = sections[k], b = sections[k + 1];
+function sample(rows: Section[], x: number, z: number, key: 'heights' | 'roof') {
+  if (z < rows[0].z || z > rows[rows.length-1].z) return undefined;
+  const row = (z - rows[0].z) / STEP_Z;
+  const k = min(rows.length - 2, Math.floor(row)), t = row - k;
+  const a = rows[k], b = rows[k + 1];
   const half = a.w + (b.w - a.w) * t;
-  const u = (x - (a.x + (b.x - a.x) * t)) / half;
-  if (abs(u) > 1) return undefined;
+  if (half <= 0) return undefined;
+  const offset = x - (a.x + (b.x - a.x) * t);
+  // Hindari celah pembulatan tepat pada rusuk yang dipakai dua penampang.
+  if (abs(offset) > half + 1e-8) return undefined;
+  const u = min(1,max(-1,offset/half));
   const p = (u + 1) * COLS * .5;
   const i = min(COLS - 1, Math.floor(p)), d = (p - i) * half;
-  const da = max(0, d - t * b.w) / a.w, db = min(t, d / b.w);
+  const da = a.w ? max(0, d - t * b.w) / a.w : 0, db = min(t, d / b.w);
   return (1 - t - da) * a[key][i] + da * a[key][i + 1]
     + (t - db) * b[key][i] + db * b[key][i + 1];
+}
+
+function interpolate(x: number, z: number, key: 'heights' | 'roof') {
+  if (x < 360 || x > 780 || z < MOUTH.z || z > farEnd) return undefined;
+  return sample(sections,x,z,key) ?? sample(center,x,z,key) ?? sample(left,x,z,key);
 }
 
 export const caveFloor = (x: number, z: number) => interpolate(x, z, 'heights');
@@ -101,25 +203,38 @@ export function insideKarst(x: number, z: number, y: number) {
 
 const places: [number, string][] = [
   [182, 'Mulut Gua'], [274, 'Lorong Senja'], [378, 'Aula Pilar'],
-  [550, 'Sungai Bawah Tanah'], [808, 'Tebing Air Terjun'], [1096, 'Danau Pucat'],
+  [550, 'Sungai Bawah Tanah'], [808, 'Tebing Air Terjun'], [HALL, 'Simpang Tiga'], [FORK, 'Lorong Barat'], [1096, 'Danau Pucat'],
   [1320, 'Celah Kapur'], [1460, 'Ruang Terdalam'],
 ];
-export function caveZone(z: number) {
+export function caveZone(z: number, x?: number) {
+  if (x !== undefined && z >= FORK) {
+    if (sample(center,x,z,'heights') !== undefined)
+      return 'Karst Timur · ' + (z < 1416 ? 'Lorong Tengah' : 'Danau Cermin');
+    if (sample(left,x,z,'heights') !== undefined)
+      return 'Karst Timur · ' + (z < 1530 ? 'Lorong Berliku' : z < 2028 ? 'Lengkung Timur' : z < 2100 ? 'Pos Penjaga' : 'Celah Sunyi');
+  }
   let i = places.length - 1;
   while (i && z < places[i][0]) i--;
   return 'Karst Timur · ' + places[i][1];
 }
-export const caveSpots = [300, 416, 650, 838, 1198, 1544].map(z => {
-  const i = (z - MOUTH.z) / STEP_Z, x = pathX(sections[i]);
-  const headingDeg = Math.atan2(pathX(sections[i + 5]) - x - 6, 10) * 180 / Math.PI;
+export const caveSpots = [300, 416, 650, 838, 922, 1198, 1544].map(z => {
+  const i = (z - MOUTH.z) / STEP_Z, x = z === 922 ? 464 : pathX(sections[i]);
+  const headingDeg = z === 922 ? 0 : Math.atan2(pathX(sections[i + 5]) - x - 6, 10) * 180 / Math.PI;
   return { id: 'karst' + z, label: caveZone(z), x, z, y: caveFloor(x, z)!, headingDeg };
 });
+
+for (const [rows,z] of [[center,1080],[center,1422],[left,1220],[left,1770],[left,2050],[left,2192]] as const) {
+  const r = at(rows,z), x = r.x;
+  const headingDeg = z === 2192 ? 160 : Math.atan2(at(rows,z+8).x-x, 8) * 180/Math.PI;
+  caveSpots.push({ id:'karst'+z, label:caveZone(z,x), x,z,y:caveFloor(x,z)!,headingDeg });
+}
 
 // Bentuk punggung di sebelah selatan pintu. Garis potong z=182/184
 // dijahit ke lengkungan batu di mesh, tanpa bidang yang melintang di mulut.
 export function eastValley(x: number, z: number, original: number) {
   if (x <= 184) return original;
   const dx = x - MOUTH.x;
+  const rim = eastRim(z);
   const depth = smooth((x - 184) / 244);
   const terrace = -160 - 58 * depth;
   const wave = 3 * sin(x / 9) + 7 * cos(x / 21) + 2.4 * cos(z / 5 + x / 4);
@@ -130,7 +245,7 @@ export function eastValley(x: number, z: number, original: number) {
   let y = terrace + depth * crag;
   y += max(shoulder, outcrop, south) * (50 + 4 * wave);
   y = original + (y - original) * smooth((x - 184) / 74) *
-    smooth((z - 60) / 65) * (1 - smooth((z - 288) / 82)) * (1 - smooth((x - 495) / 68));
+    smooth((z - 60) / 65) * (1 - smooth((z - 288) / 82)) * (1 - smooth((x - 495) / (rim - 502)));
   // Teras barat menuju gerbang, menghindari lereng utara dan jepitan tebing.
   const track = 206 - 73 * smooth((x - 220) / 202);
   const valley = smooth((x - 188) / 18) * (1 - smooth((x - 455) / 38)) * (1 - smooth((abs(z - track) - 6) / 14));
@@ -138,21 +253,17 @@ export function eastValley(x: number, z: number, original: number) {
   const edge = abs(dx);
   // Bentuk punggung lebar di belakang ambang; sisi luarnya turun bertahap
   // ke lereng, sehingga muka bukit tidak berhenti di kedua ujung kubah.
-  const near = (1 - smooth((edge - 46) / 76)) * (1 - smooth((z - 244) / 117));
-  const buttress = smooth((edge - 32) / 37);
+  const near = (1 - smooth((edge - 46) / (dx > 0 ? 47 : 76))) * (1 - smooth((z - 244) / 117));
+  const buttress = smooth((edge - MOUTH.half) / (BROW - MOUTH.half));
   const ridge = -126 + 8 * sin(dx / 12 + z / 24) + 1.35 * wave + 2 * sin(x)
     + 26 * smooth((z - 184) / 54);
-  const approach = smooth((z - 157 + 9 * buttress) / 25);
-  const ramp = smooth((z - 184) / 40);
-  const wall = 1 - smooth((edge - 46) / 40);
-  if (z <= MOUTH.z) {
-    const toe = edge <= MOUTH.half ? caveFloor(x, MOUTH.z)! : MOUTH.y + 5 + min(70,(edge - 32) * 1.4);
-    const lip = toe + buttress * (wave * .52 + 2 * crag);
-    y += (lip - y) * approach * near;
-    y += (ridge - y) * buttress * near * smooth((z - 150 - wave) / 40);
-  } else {
-    y += (ridge - y) * near * (wall + (1 - wall) * (.67 + .33 * ramp));
-  }
+  // Sisi luar memakai permukaan yang sama di kedua sisi sambungan.
+  // Di ujung bibir, pengaruh ambang dan tonjolan dinding habis bersamaan.
+  const base = y + (ridge - y) * near * smooth((z - 157 - wave * .45) / 23);
+  if (z > MOUTH.z || edge >= BROW) return base;
+  const toe = edge <= MOUTH.half ? caveFloor(x, MOUTH.z)! : MOUTH.y + 5 + (edge - MOUTH.half) * .55;
+  const approach = smooth((z - 157 + 8 * buttress) / (25 - 8 * buttress));
+  y = y + (toe - y) * approach * (1 - buttress) + (base - y) * buttress;
   return y;
 }
 
@@ -162,30 +273,45 @@ export function pillars(emit: (r: Section, u: number, radius: number) => void) {
     [490,.01,2.5], [504,.72,1.8], [712,-.65,2.1], [890,.78,2.4], [1184,-.79,2.4],
     [1226,-.53,3.8], [1256,.73,1.7], [1508,-.11,3.8], [1542,.73,2.2],
     [1582,-.64,4.1], [1604,.04,3.4], [1636,.73,2.8],
-  ]) emit(sections[(z - MOUTH.z) / STEP_Z], u, radius);
+  ]) emit(at(sections,z),u,radius);
+  // Pilar beralur di pangkal kedua penyekat lorong.
+  emit(at(sections,FORK),1,2.72);
+  emit(at(center,FORK),1,2.18);
+  for (const [z,u,radius] of [[1062,-.56,1.5],[1188,.71,1.7],[1474,.56,3.2],[1506,-.36,4.1],[1532,-.49,2.4],[1560,.29,3.8]])
+    emit(at(center,z),u,radius);
+  for (const [z,u,radius] of [[1090,.6,1.7],[1228,-.56,1.9],[1514,.53,2.3],[1530,-.59,2.4],[1688,.59,1.4],[1848,-.57,2.5],[2068,.77,1.8],[2078,-.7,2.2]])
+    emit(at(left,z),u,radius);
 }
 
 export function buildKarst(k: Kit) {
   const t = k.terrain;
-  t.underground = { height: caveFloor, ceiling: caveRoof, below: -188, x0: 360, x1: 530, z0: MOUTH.z, z1: END };
-  t.districts.push({ ...t.underground, z0: 178, floor: -220, link: { x: 462, z: 180, y: MOUTH.y },
+  t.underground = { height: caveFloor, ceiling: caveRoof, below: -188, x0: 360, x1: 780, z0: MOUTH.z, z1: farEnd };
+  t.districts.push({ ...t.underground, maxNodes: 600000, z0: 178, floor: -220, link: { x: 462, z: 180, y: MOUTH.y },
     accepts: (x, z, y) => insideKarst(x, z, y) });
   // Bentang kecil menutup dinding dan air dalam pada ketinggian lokal saja.
-  for (let j = 0; j < sections.length - 1; j++) {
-    const a = sections[j], b = sections[j + 1];
+  for (const rows of passages) addBoundaries(k,rows);
+  postColliders(k);
+  pillars((r, u, radius) => {
+    k.solid(bankX(r, u), r.z, radius * 2.1, radius * 2.1, 0, r.y + r.h + 2, [r.y - 18, r.y + r.h + 2]);
+  });
+}
+
+function addBoundaries(k: Kit, rows: Section[]) {
+  for (let j = 0; j < rows.length - 1; j++) {
+    const a = rows[j], b = rows[j + 1];
     for (const side of [-1, 1]) {
+      if (a.z >= HALL && a.z < FORK &&
+        !(rows === sections && side === -1 || rows === left && side === 1)) continue;
       const x = bankX(a, side) - side * 1.12, next = bankX(b, side) - side * 1.12;
       k.solid((x + next) / 2, a.z + 1, Math.hypot(next - x, 2) + .32, 1.18,
         Math.atan2(-2, next - x), 0, [a.y - 62, a.y + a.h + 2]);
     }
-    if (a.half > .07) {
+    if (a.half > (rows === center ? .04 : .07)) {
       const waterX = bankX(a, a.channel);
-      k.solid(waterX, a.z + 1, a.half * a.w * 2 + .56, 2.1, 0, 0, [a.water - 12, a.y + 5]);
+      const width = 2*a.w*(a.half + (rows === center ? .038 : 0));
+      k.solid(waterX, a.z + 1, width + .56, 2.1, 0, 0, [a.water - 12, a.y + 5]);
     }
   }
-  const end = sections[sections.length - 1];
-  k.solid(end.x, END - 1, end.w * 2 + 2, 2, 0, 0, [end.y - 10, end.y + 25]);
-  pillars((r, u, radius) => {
-    k.solid(bankX(r, u), r.z, radius * 2.1, radius * 2.1, 0, r.y + r.h + 2, [r.y - 18, r.y + r.h + 2]);
-  });
+  const end = rows[rows.length - 1];
+  k.solid(end.x, end.z - 1, end.w * 2 + 2, 2, 0, 0, [end.y - 10, end.y + 25]);
 }

@@ -1136,7 +1136,7 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (inR(80, 468, 91, 692)) return 'Terowongan Granite Pass';
   if (inR(-240, 40, -100, 174)) return 'Jalan Turun Willow';
   if (inR(-98, 151, 66, 272)) return 'Desa Willow Bend';
-  if (insideKarst(x, z, groundY)) return caveZone(z);
+  if (insideKarst(x, z, groundY)) return caveZone(z,x);
   if (groundY < -160 && inR(190, 30, valleyEdge, 464)) return 'Lembah Timur';
   if (inR(-320, 31, valleyEdge, 464)) return 'Jurang Willow';
   if (inR(-346, 869, -76, 900)) return 'Granite City · Stasiun';

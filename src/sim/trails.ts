@@ -14,11 +14,11 @@ export function lane(width: number, ...points: [number, number][]) {
   return { width, line, length };
 }
 
-export function addTrails(group: THREE.Group, map: THREE.Texture, paths: ReturnType<typeof lane>[],
+export function addTrails(group: THREE.Group, map: THREE.Texture, paths: (ReturnType<typeof lane> & { overgrown?: boolean })[],
   height: (x: number, z: number) => number = () => 0) {
   const xyz: number[] = [], uv: number[] = [], rgba: number[] = [], idx: number[] = [];
   const cols = 12;
-  paths.forEach(({ width, line, length }, path) => {
+  paths.forEach(({ width, line, length, overgrown }, path) => {
     line.forEach(({ x, z, dx, dz, s }, row) => {
       for (let j = 0; j <= cols; j++) {
         const v = 2 * j / cols - 1;
@@ -30,7 +30,11 @@ export function addTrails(group: THREE.Group, map: THREE.Texture, paths: ReturnT
         uv.push(s / 5.5, j / cols);
         const shade = 0.92 + 0.09 * Math.sin(x / 7 + z / 5) - v ** 4 * 0.24;
         const edge = Math.min(1, (1 - Math.abs(v)) * 3, s, length - s);
-        rgba.push(shade, shade, shade, edge * 0.99);
+        if (overgrown) {
+          // Jejak samar di rumput, tanpa garis roda terang di jalan sepi.
+          const wear = .30 + .092 * Math.sin(s*.28 + v) + .041 * ragged;
+          rgba.push(shade*.29, shade*.76, shade*.38, edge * wear * (1 - v*v));
+        } else rgba.push(shade, shade, shade, edge * 0.99);
         if (j && row) idx.push(k - cols - 2, k, k - 1, k - cols - 2, k - cols - 1, k);
       }
     });

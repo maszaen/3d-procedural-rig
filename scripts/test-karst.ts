@@ -1,13 +1,13 @@
 // node_modules/.bin/esbuild scripts/test-karst.ts --bundle --platform=node --outfile=/tmp/test-karst.cjs && node /tmp/test-karst.cjs
 import assert from 'node:assert/strict';
-import { Group, Raycaster, Texture, Vector3 } from 'three';
+import { Mesh, Group, Raycaster, Texture, Vector3 } from 'three';
 import { buildTown, TOWN_INFO } from '../src/sim/town';
 import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 import { Locomotion } from '../src/sim/locomotion';
 import { Rig } from '../src/sim/rig';
-import { MOUTH, END, sections, bankX, pathX, caveFloor, caveRoof } from '../src/sim/karst';
+import { MOUTH, BROW, END, sections, bankX, pathX, center, left, FORK, HALL, caveSpots, caveFloor, caveRoof } from '../src/sim/karst';
 import { addGorge, canyonY, FLOOR } from '../src/sim/gorge';
 import { townExtras } from '../src/sim/townExtras';
 
@@ -58,14 +58,55 @@ for (const [j, r] of sections.entries()) {
 }
 console.log('OK Karst Timur — bukaan, air, lantai, atap, kamera dan batas permukaan');
 
+// Ambang bertemu grid luar pada setiap simpul, termasuk ujung barat.
+const browPos = (brow as Mesh).geometry.attributes.position;
+const lastRow = browPos.count - BROW - 1;
+for (let i=0; i<=BROW; i++) {
+  const x = MOUTH.x - BROW + i*2;
+  const lip = caveRoof(x,MOUTH.z) ?? canyonY(x,MOUTH.z);
+  assert.ok(Math.abs(browPos.getY(i)-lip)<.001);
+  assert.ok(Math.abs(browPos.getY(lastRow+i)-canyonY(x,MOUTH.z+2))<.001);
+  if (Math.abs(x-MOUTH.x) < BROW - 2) assert.ok(browPos.getY(lastRow+i) >= lip - .001);
+}
+
 const nav = new NavSystem(terrain, TOWN_INFO.nav, NAV_R);
-const stops = TOWN_INFO.teleports.filter(p => p.id === 'willow' || p.id.startsWith('karst'));
-assert.equal(stops.length, 8);
+const all = TOWN_INFO.teleports.filter(p => p.id === 'willow' || p.id.startsWith('karst'));
+const [willow,mouth,twilight,hall,river,falls,fork,lake,deep,tunnel,shore,bend,arc,post,tail] = all;
+const stops = [willow,mouth,twilight,hall,river,falls,fork,lake,deep];
+assert.equal(all.length,15);
+assert.equal(caveSpots.length,13, "Sampling terrain tidak mengubah daftar teleport");
+for (const [a,b] of [[sections,center],[center,left]]) {
+  for (const r of a) {
+    if (r.z < HALL) continue;
+    const next = b[(r.z-HALL)/2];
+    if (r.z <= FORK) {
+      assert.ok(Math.abs(r.x+r.w-next.x+next.w)<.001);
+      assert.equal(r.heights[32],next.heights[0]);
+      assert.equal(r.roof[32],next.roof[0]);
+    } else if(next) assert.ok(r.x+r.w < next.x-next.w);
+  }
+}
+for (const rows of [center,left]) {
+  const suffix = rows === center ? ' tengah' : ' kiri';
+  const base = group.getObjectByName('Karst Timur · Teras sungai'+suffix)!;
+  const dome = group.getObjectByName('Karst Timur · Kubah karst'+suffix)!;
+  for (const [j,r] of rows.entries()) {
+    if (rows === left || r.z >= FORK) assert.equal(r.heights[32], r.roof[32]);
+    if (r.z < FORK || j%27 !== 0 || j === rows.length - 1) continue;
+    const x = r.x+.11, z = r.z+.24;
+    ray.set(new Vector3(x,r.y+1,z),new Vector3(0,-1,0));
+    assert.ok(Math.abs(ray.intersectObject(base)[0].point.y - caveFloor(x,z)!) < .001);
+    ray.ray.direction.set(0,1,0);
+    assert.ok(Math.abs(ray.intersectObject(dome)[0].point.y - caveRoof(x,z)!) < .001);
+  }
+}
+assert.ok(shore.y! > center[(shore.z-HALL)/2].water + .4, 'Teleport di bagian kering');
+assert.ok(terrain.collideCircle(post.x,post.z+20,.4,undefined,post.y).hit,'Pintu kurungan padat');
 assert.equal(canyonY(stops[1].x, stops[1].z), stops[1].y);
 const walker = new Locomotion(terrain);
 walker.nav = nav;
 const rig = new Rig(walker);
-for (const p of stops) {
+for (const p of all) {
   walker.reset(p.x, p.z, p.headingDeg * Math.PI / 180, p.y);
   rig.update(1/120);
   for (const foot of rig.pose.ankle) {
@@ -78,7 +119,8 @@ stops.push({id: 'ujung', label: 'Ujung', x: pathX(last), z: last.z, y: caveFloor
 const end = stops[stops.length - 1];
 assert.ok(nav.findPath(0, 0, 0, end.x, end.z, end.y), 'Kota ke ujung gua');
 assert.ok(nav.findPath(end.x, end.z, end.y!, 0, 0, 0), 'Ujung gua ke kota');
-for (const p of [...stops.slice(1), ...stops.slice(0,-1).reverse()]) {
+const routes = [...stops.slice(1), deep,lake,fork,tunnel,shore,tunnel,fork,bend,arc,post,tail,post,arc,bend,fork,falls,river,hall,twilight,mouth,willow];
+for (const p of routes) {
   assert.ok(!terrain.collideCircle(p.x, p.z, .55, undefined, p.y).hit);
   walker.moveTo(p.x, p.z, 4, false, p.y);
   for (let i = 0; i < 120*240 && walker.cmd.mode === 'target'; i++) walker.step(1/120);
