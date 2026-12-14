@@ -202,15 +202,20 @@ export class ActionMachine {
         return this.triggerJump({ height: v * v / (2 * g), toX: x, toZ: z });
       }
       if (p) {
-        this.traversal = p;
-        this.state = 'traversal';
-        this.stateTimer = 0;
-        copyWorldPose(this.entryPose, this.curWorldPose);
-        this.loco.stopCommand();
+        this.beginTraversal(p);
         return true;
       }
     }
     return this.triggerJump(power === undefined ? {} : { power });
+  }
+
+  beginTraversal(p: Traversal) {
+    this.traversal = p;
+    this.state = 'traversal';
+    this.stateTimer = 0;
+    this.postBlendDur = 0;
+    copyWorldPose(this.entryPose, this.curWorldPose);
+    this.loco.stopCommand();
   }
 
   // Pose acuan saat berangkat dari dek dan sesudah mendarat harus ikut
@@ -237,7 +242,7 @@ export class ActionMachine {
     this.stateTimer += dt;
     const t = Math.min(1, this.stateTimer / p.duration);
     traversalPose(p, t, this.outPose);
-    if (t < 0.09) blendWorldPoses(this.entryPose, this.outPose, smoothstep(0, 0.09, t), this.curWorldPose);
+    if (!p.launch && t < 0.09) blendWorldPoses(this.entryPose, this.outPose, smoothstep(0, 0.09, t), this.curWorldPose);
     else copyWorldPose(this.curWorldPose, this.outPose);
     this.syncLocoRootToWorldPose(this.curWorldPose);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);

@@ -392,6 +392,10 @@ export class HorseMountController {
     return this.state === 'approaching' || this.state === 'running_mount';
   }
 
+  get saddleSeat(): Readonly<THREE.Vector3> {
+    return this.anchors.seat;
+  }
+
   get isMounted(): boolean {
     return this.state === 'mounted';
   }

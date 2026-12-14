@@ -34,6 +34,7 @@ import {
   IconTarget,
   IconView3D,
 } from './studio/ui/BlenderIcons';
+import { SupplyJumpHint } from './studio/ui/SupplyJumpHint';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
 import { BlenderScrub } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
@@ -179,6 +180,7 @@ export function App() {
     preset: CameraPresetId;
     actorMode: 'human' | 'horse';
     rideState: string;
+    supplyJump: import('./sim/saddleTransfer').TransferPrompt | null;
     canMount: boolean;
     horseDist: number;
     horseGait: string;
@@ -192,6 +194,7 @@ export function App() {
     preset: 'tps',
     actorMode: 'human',
     rideState: 'unmounted',
+    supplyJump: null,
     canMount: false,
     horseDist: 2.0,
     horseGait: 'idle',
@@ -285,6 +288,7 @@ export function App() {
         preset: s.cameraPreset,
         actorMode: tel.playtestMode,
         rideState: tel.rideState,
+        supplyJump: tel.supplyJump,
         canMount: tel.canMountHorse,
         horseDist: tel.horseDistance,
         horseGait: tel.horseGait,
@@ -1824,6 +1828,9 @@ export function App() {
                       </div>
                     ) : null}
 
+                    {playtestHud.follow && playtestHud.supplyJump && (
+                      <SupplyJumpHint jump={playtestHud.supplyJump} />
+                    )}
                     {/* HUD Kontekstual Playtest minimalis — tanpa tombol duplikat atau emoji */}
                     {playtestHud.follow && (
                       <div

@@ -7,7 +7,10 @@ import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
 import { crate, fence } from '../src/sim/props';
 import { HorseLocomotion } from '../src/sim/horseLocomotion';
-import { Train, DECK, FAST, GUARD, REAR_BAR } from '../src/sim/train';
+import { HorseMountController } from '../src/sim/horseRider';
+import { SaddleTransfer, transferTarget } from '../src/sim/saddleTransfer';
+import { carPoint } from '../src/sim/trainBoarding';
+import { Train, DECK, FAST, GUARD, LOW_GRAB, REAR_BAR } from '../src/sim/train';
 import { PERIOD, railPoint, serviceAt, timetable } from '../src/sim/railway';
 import { DIM } from '../src/sim/dims';
 import { buildTown } from '../src/sim/town';
@@ -148,9 +151,12 @@ for (const time of [59.7, 63, 68, 75]) {
   const a = player(t, car.x - 2.2, car.z, Math.PI / 2);
   a.jumpOrClimb();
   assert.ok(a.traversal?.frame === car, 'supply at ' + time);
+  // Titik tangkap diprediksi dari kecepatan gerbong dan karakter.
+  const entry = car.local(a.traversal.x, a.traversal.z);
+  assert.ok(Math.abs(entry.v) < 1.3);
   finish(a, train, time);
   assert.ok(car.contains(a.loco.x, a.loco.z));
-  assert.ok(Math.abs(a.loco.z - car.z) < 0.02 && Math.abs(a.loco.groundS.value - DECK) < 0.03);
+  assert.ok(Math.abs(car.local(a.loco.x, a.loco.z).v - entry.v) < 0.02 && Math.abs(a.loco.groundS.value - DECK) < 0.03);
 }
 console.log('OK boarding during departure');
 
@@ -188,9 +194,9 @@ for (const time of [0, 68, 75]) {
       if (phase > 0.285 && phase < 0.45) {
         for (const hand of a.curWorldPose.hand) {
           const q = f.local(hand.x, hand.z);
-          assert.ok(Math.abs(hand.y - (f.tail ? REAR_BAR : GUARD) - 0.035) < 0.012, 'grip y ' + hand.y);
+          assert.ok(Math.abs(hand.y - (f.tail ? REAR_BAR : GUARD) - 0.035) < 0.012, 'grip y ' + [time, i, phase, hand.y, q.u, q.v]);
           if (f.tail) assert.ok(Math.abs(q.u) >= 0.68 && Math.abs(q.u) <= 1.46, 'hand missed rail');
-          assert.ok(Math.abs(f.tail ? q.v + 6.55 : Math.abs(q.u) - 1.36) < 0.01);
+          assert.ok(Math.abs(f.tail ? q.v + 6.55 : Math.abs(q.u) - 1.36) < 0.01, 'grip horizontal ' + [time, i, phase, hand.y, q.u, q.v]);
         }
       }
       if (kind === 'rail' && phase > 0.495 && phase < 0.585) {
@@ -220,9 +226,23 @@ for (const time of [0, 68]) {
       const hip = a.curWorldPose.pelvis;
       assert.ok(coach.local(hip.x, hip.z).v >= -7.71, 'sliding at takeoff');
     }
+    const pose = a.curWorldPose;
+    const onRoof = (pt: typeof pose.pelvis) => pt.y - coach.roof(pt.x, pt.z);
+    if (phase > 0.31 && phase < 0.553) {
+      for (const hand of pose.hand) {
+        assert.ok(Math.abs(coach.local(hand.x, hand.z).v + 6.706) < 0.022);
+        assert.ok(Math.abs(onRoof(hand) - DIM.handR) < 0.02, 'hands fixed through pull-up');
+      }
+    }
     if (phase > 0.59 && phase < 0.64) {
+      assert.ok(pose.ankle[0].y < 4.4 && pose.pelvis.y < 4.84);
+      assert.ok(coach.local(pose.hand[1].x, pose.hand[1].z).v > coach.local(pose.hand[0].x, pose.hand[0].z).v);
       const knee = a.curWorldPose.knee[1];
       assert.ok(Math.abs(knee.y - coach.roof(knee.x, knee.z)) < 0.08, 'knee contact ' + knee.y);
+    }
+    if (phase > 0.854 && phase < 0.864) {
+      assert.ok(pose.ankle.every(pt => Math.abs(onRoof(pt) - DIM.ankleH) < 0.025), 'both feet up before standing');
+      assert.ok(pose.pelvis.y < 4.84);
     }
   }
   assert.ok(Math.abs(a.loco.groundS.value - 4.455) < 0.03);
@@ -263,3 +283,145 @@ for (const mounted of [false, true]) for (const side of [-1, 1]) {
   }
 }
 console.log('OK train impact thresholds, side drag and front deflection');
+
+for (const time of [64.65, 64.75]) {
+  const g = new Terrain(), tr = new Train(g);
+  tr.update(time);
+  const car = tr.frames[9];
+  const a = player(g, car.x, car.z + 7.92, car.yaw + 0.58);
+  a.jumpOrClimb();
+  assert.equal(a.traversal?.kind, tr.service.speed < FAST ? 'mantle' : undefined);
+}
+console.log('OK rear opening across slow speed threshold');
+
+// Space tanpa input gerak. Sudut 70 derajat dari normal dan posisi di luar
+// jendela lama (5.72..6.17) harus tetap bisa mencapai semua balkon tengah.
+for (const time of [0, 68]) {
+  const g = new Terrain(), tr = new Train(g);
+  for (const i of [2, 3, 5, 6, 8, 9]) for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    tr.update(time);
+    const car = tr.frames[i];
+    const start = carPoint(car, 3.04 * side, end * 5.26);
+    const a = player(g, start.x, start.z, car.yaw - side * Math.PI / 9);
+    a.jumpOrClimb();
+    assert.equal(a.traversal?.kind, 'balcony', [time, i, side, end].join(','));
+    assert.equal(a.traversal.frame, car);
+    finish(a, tr, time);
+    const target = car.local(a.loco.x, a.loco.z);
+    assert.ok(Math.abs(target.v - end * 5.99) < 0.03 && Math.abs(target.u - side * 0.76) < 0.03);
+    assert.ok(Math.abs(a.loco.groundS.value - DECK) < 0.02);
+  }
+  console.log('OK both sides and ends of all passenger balconies', time);
+}
+
+for (const time of [0, 61.5, 68]) {
+  const ground = new Terrain(), tr = new Train(ground);
+  tr.update(time);
+  const car = tr.frames[7];
+  const start = carPoint(car, -2.65, 0.38);
+  const a = player(ground, start.x, start.z, car.yaw + 0.44);
+  a.jumpOrClimb();
+  const plan = a.traversal!;
+  assert.equal(plan.kind, 'rail');
+  const slow = tr.service.speed < FAST;
+  const sample = (phase: number) => {
+    while (a.stateTimer < plan.duration * phase) {
+      tr.update(time + a.stateTimer + dt, a);
+      a.step(dt);
+    }
+    return a.curWorldPose;
+  };
+  const reaching = sample(0.128);
+  if (slow) {
+    for (const hand of reaching.hand) {
+      assert.ok(Math.abs(hand.y - LOW_GRAB.height) < 0.05, 'lower rail first');
+      assert.ok(Math.abs(car.local(hand.x, hand.z).u + 1.36 + LOW_GRAB.outset) < 0.018);
+    }
+    assert.ok(reaching.ankle.every(ankle => ankle.y < 0.074), 'grip before toe off');
+    assert.ok(Math.abs(car.local(reaching.headC.x, reaching.headC.z).u) > 1.52 + DIM.headR, 'head inside deck');
+  } else {
+    assert.ok(reaching.ankle.every(ankle => ankle.y > 0.10), 'take off before grip');
+    assert.ok(reaching.hand.every(hand => hand.y < 1.55));
+  }
+  const hang = sample(0.276).pelvis.y;
+  const chest = sample(0.434);
+  assert.ok(chest.pelvis.y > hang + 0.41 && chest.ankle[1].y < DECK, 'arms pull before hooking');
+  const first = sample(0.502);
+  const x = first.pelvis.y;
+  const toe = car.local(first.toe[1].x, first.toe[1].z);
+  assert.ok(toe.u > -1.52 && toe.u < -1.36 && Math.abs(first.toe[1].y - DECK - DIM.ankleH) < 0.01);
+  assert.ok(sample(0.595).pelvis.y > x + 0.27, 'right foot drives hips');
+  const second = sample(0.635);
+  assert.ok(Math.abs(second.ankle[0].y - GUARD - DIM.ankleH) < 0.01);
+  assert.ok(second.ankle[1].y < DECK + 0.09);
+  assert.ok(sample(0.779).ankle.every(foot => Math.abs(foot.y - GUARD - DIM.ankleH) < 0.01));
+  assert.ok(sample(0.844).ankle.every(foot => foot.y > GUARD + 0.1));
+  console.log('OK ordered hand and foot contacts', time);
+}
+
+for (const side of [-1, 1]) {
+  const g = new Terrain(), tr = new Train(g), h = new HorseLocomotion(g);
+  const transfer = new SaddleTransfer(), mount = new HorseMountController();
+  const a = player(g);
+  let clock = 76;
+  tr.update(clock);
+  const car = tr.frames[7];
+  const resetHorse = (x: number) => {
+    h.reset(car.x - side * x, car.z, Math.PI);
+    h.vz = -tr.service.speed;
+    h.speed = h.signedForwardSpeed = tr.service.speed;
+  };
+  resetHorse(5);
+  assert.equal(transferTarget(h), undefined);
+  resetHorse(3.28);
+  mount.state = 'mounted';
+  const tick = () => {
+    clock += dt;
+    tr.update(clock, mount.isMounted ? undefined : a, h);
+    transfer.matchPace(h);
+    h.step(dt);
+    if (mount.isMounted) {
+      // Pelana sintetis di atas gait sebenarnya. Tes di browser memakai HorseModel.
+      mount.saddleSeat.set(h.x, 1.38, h.z);
+      transfer.step(dt, mount, h, a);
+    } else a.step(dt);
+  };
+  tick();
+  assert.equal(transfer.prompt?.supply, 'B');
+  assert.ok(transfer.press(h));
+  for (let j = 0; j < 75; j++) tick();
+  assert.ok(transfer.prompt!.progress > 0.3);
+  transfer.release();
+  assert.equal(transfer.prompt?.progress, 0);
+  assert.ok(transfer.press(h));
+  resetHorse(5);
+  tick();
+  assert.equal(transfer.prompt?.supply, undefined);
+  resetHorse(3.28);
+  assert.ok(transfer.press(h));
+  for (let j = 0; j < 239; j++) tick();
+  assert.equal(transfer.prompt?.launching, false);
+  tick();
+  assert.equal(transfer.prompt?.launching, true);
+  transfer.release();
+  let dip = Infinity, jumped = false, cleared = false;
+  for (let j = 0; j < 310; j++) {
+    tick();
+    const p = a.curWorldPose;
+    if (j > 54 && j < 85) dip = Math.min(dip, p.pelvis.y);
+    if (a.traversal?.kind === 'horseLeap') {
+      if (!jumped) assert.ok(p.pelvis.y > dip + 0.34);
+      jumped = true;
+      const { u } = car.local(p.pelvis.x, p.pelvis.z);
+      if (Math.abs(Math.abs(u) - 1.36) < 0.13) {
+        assert.ok(p.ankle.every(foot => foot.y > GUARD + DIM.ankleH), 'touching guard');
+        cleared = true;
+      }
+    }
+  }
+  assert.ok(jumped && cleared && !mount.isActive);
+  assert.equal(a.state, 'grounded');
+  assert.ok(car.contains(a.loco.x, a.loco.z) && Math.abs(a.loco.groundS.value - DECK) < 0.01);
+  assert.ok(!g.collideCircle(a.loco.x, a.loco.z, 0.37, undefined, DECK).hit);
+  console.log('OK mounted hold, cancel, leap, clearance and landing', side);
+}

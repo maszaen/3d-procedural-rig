@@ -4,7 +4,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { serviceAt } from './railway';
-import { BAYS, CARGO, DECK, GUARD, REAR_BAR, carPose, type Car, type Train } from './train';
+import { BAYS, CARGO, DECK, GUARD, LOW_GRAB, REAR_BAR, carPose, type Car, type Train } from './train';
 import { makeWoodPlankTexture } from './townTextures';
 import { mulberry32 } from './mathx';
 
@@ -260,7 +260,10 @@ function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor',
     }
     w.plate('C O P P E R    V A L L E Y     •     ' + name, side * 1.548, 3.914, 0, 7.31, 0.34, side * half);
     for (const end of [-1, 1]) {
-      // Vestibel terbuka, koridor bersih dan pegangan di luar pintu.
+      // Dua batang pegangan di kiri dan kanan tangga balkon.
+      for (const v of [5.55, 6.43]) {
+        w.rod(brass, [side * 1.48, DECK, end * v], [side * 1.48, 2.49, end * v], 0.028);
+      }
       w.box(paint, side * 1.04, 2.85, end * 5.36, 0.91, 2.58, 0.12);
       w.box(mahogany, side * 0.61, 2.61, end * 5.36, 0.075, 2.09, 0.17);
       w.rod(brass, [side * 1.44, 1.61, end * 6.55], [side * 1.44, 4.1, end * 6.55], 0.043);
@@ -270,6 +273,10 @@ function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor',
       for (const y of [1.17, 1.94]) w.box(iron, side * 1.065, y, end * 6.66, 0.68, 0.055, 0.23, 'metal');
       w.rod(brass, [side * 0.95, 4.43, end * 6.69], [side * 0.4, 4.47, end * 6.69], 0.035);
       if (rear && end < 0) {
+        const { height, outset } = LOW_GRAB;
+        w.rod(brass, [side * 0.68, height, -6.55 - outset], [side * 1.46, height, -6.55 - outset], 0.031);
+        for (const u of [0.68, 1.46])
+          w.rod(brass, [side * u, height, -6.55], [side * u, height, -6.55 - outset], 0.03);
         w.cyl(brass, side * 1.41, 2.88, -6.61, 0.145, 0.12, 'z');
         w.cyl(0xc21f14, side * 1.41, 2.88, -6.69, 0.111, 0.06, 'z');
       }
@@ -361,12 +368,15 @@ function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>) {
   }
   for (const side of [-1, 1]) {
     const u = side * 1.36;
+    const outside = u + side * LOW_GRAB.outset;
+    w.rod(brass, [outside, LOW_GRAB.height, -5.88], [outside, LOW_GRAB.height, 5.88], 0.029);
     w.box(mahogany, u, DECK + 0.12, 0, 0.09, 0.24, 11.84, 'timber');
     for (const y of [DECK + 0.44, GUARD - 0.036]) {
       w.box(y > 2.2 ? walnut : iron, u, y, 0, 0.113, 0.072, 11.86, 'paint', 0.021);
     }
     for (let i = -4; i <= 4; i++) {
       const v = i * 1.47;
+      w.rod(iron, [u, LOW_GRAB.height, v], [outside, LOW_GRAB.height, v], 0.025);
       w.box(iron, u, DECK + 0.33, v, 0.08, 0.74, 0.079, 'metal');
       w.cyl(brass, u + side * 0.05, DECK + 0.15, v, 0.034, 0.04, 'x');
     }

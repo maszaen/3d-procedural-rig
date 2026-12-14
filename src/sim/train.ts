@@ -18,6 +18,7 @@ export const CARS = [
   { kind: 'parlor', offset: -73.8, length: 13.6 },
 ] as const;
 export type Car = typeof CARS[number];
+export const LOW_GRAB = { height: DECK + 0.046, outset: 0.234 };
 export const GUARD = DECK + 0.74;
 export const REAR_BAR = DECK + 0.93;
 export const FAST = 3.2;

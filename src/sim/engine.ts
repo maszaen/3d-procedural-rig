@@ -48,6 +48,7 @@ import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
 import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
+import { SaddleTransfer, type TransferPrompt } from './saddleTransfer';
 import { HorseMountController, type RideState } from './horseRider';
 import { HorseDustVFX } from './horseDust';
 
@@ -203,6 +204,7 @@ export interface Telemetry {
   mouseLookActive: boolean;
   playtestMode: PlaytestActorMode;
   rideState: RideState;
+  supplyJump: TransferPrompt | null;
   canMountHorse: boolean;
   horseDistance: number;
   horseSpeed: number;
@@ -296,6 +298,7 @@ export class Engine {
   horseView: HorseModel;
   horseDust = new HorseDustVFX();
   mountCtrl = new HorseMountController();
+  private readonly transfer = new SaddleTransfer();
   world: World;
   arenaNpcs: ArenaNpcManager | null = null;
   director: Director;
@@ -1078,6 +1081,7 @@ export class Engine {
       mouseLookActive: this.isMouseLookActive(),
       playtestMode: this.settings.playtestMode,
       rideState: this.mountCtrl.state,
+      supplyJump: this.mountCtrl.isMounted && this.cam.follow ? this.transfer.prompt : null,
       canMountHorse: this.mountCtrl.canMountNow(L, this.actions, this.horseLoco),
       horseDistance: horseDist,
       horseSpeed: this.horseLoco.speed,
@@ -1198,6 +1202,7 @@ export class Engine {
   teleportTo(x: number, z: number, headingDeg: number, y = 0, bringHorse = true) {
     this.cancelRestPose();
     this.director.cancel();
+    this.transfer.reset();
     const wasMounted = this.mountCtrl.state === 'mounted';
     this.mountCtrl.forceUnmounted(this.horseLoco);
     const hRad = (headingDeg * Math.PI) / 180;
@@ -1700,7 +1705,8 @@ export class Engine {
         if (!e.repeat && !this.timeline?.drivesActor()) {
           this.director.cancel();
           if (this.isDrivingHorse()) {
-            this.horseLoco.triggerSpaceAction();
+            if (!this.mountCtrl.isMounted || !this.transfer.press(this.horseLoco))
+              this.horseLoco.triggerSpaceAction();
           } else if (!this.mountCtrl.isActive) {
             this.mountCtrl.cancelApproach(this.horseLoco);
             this.loco.stance = 'stand';
@@ -1743,6 +1749,7 @@ export class Engine {
       }
       if (k === ' ') {
         this.keys.delete('space');
+        this.transfer.release();
         this.actions.setJumpHeld(false);
       }
       this.keys.delete(k);
@@ -1756,6 +1763,7 @@ export class Engine {
       }
     };
     const blur = () => {
+      this.transfer.reset();
       this.restHeldKeys.clear();
       if (this.inputLogEnabled && this.keys.size > 0) {
         const active = Array.from(this.keys);
@@ -2315,7 +2323,7 @@ export class Engine {
     // Selama karakter manusia sedang terkapar ragdoll, sedang animasi bangkit (`revive`), atau sedang guling/heavy-drop
     const bodyBusy =
       !drivingHorse &&
-      (this.actions.state === 'ragdoll' ||
+      (this.actions.state === 'traversal' || this.actions.state === 'ragdoll' ||
         this.actions.state === 'revive' ||
         (this.actions.state === 'landing' && this.actions.landingVariant !== 'light'));
     if (bodyBusy && this.cam.follow) {
@@ -2462,6 +2470,7 @@ export class Engine {
       this.cam.flyInput = { f, r: rgt, u };
       this.cam.flyFast = this.keys.has('shift');
     }
+    if (!live || !this.cam.follow || !this.mountCtrl.isMounted) this.transfer.reset();
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
@@ -2478,6 +2487,8 @@ export class Engine {
       if (this.settings.playtestMode === 'human' && this.mountCtrl.state === 'unmounted' && !this.director.running) {
         this.mountCtrl.stepUrgentAutoAlign(FIXED_DT, this.loco, this.actions, this.horseLoco, this.terrain);
       }
+      if (this.keys.has('ctrl') || !this.mountCtrl.isMounted) this.transfer.reset();
+      else this.transfer.matchPace(this.horseLoco);
       this.horseLoco.step(FIXED_DT);
       const dustTel = this.horseLoco.getDustTelemetry();
       this.horseDust.updateFromHorse(
@@ -2608,6 +2619,8 @@ export class Engine {
           this.cam.sYaw,
           { source: 'Playtest', simTimeSec: this.simTime }
         );
+        if (this.cam.follow && this.settings.playtestMode === 'human')
+          this.transfer.step(FIXED_DT, this.mountCtrl, this.horseLoco, this.actions);
       } else {
         this.director.tick(FIXED_DT);
         this.actions.step(FIXED_DT, this.hazardCols);
