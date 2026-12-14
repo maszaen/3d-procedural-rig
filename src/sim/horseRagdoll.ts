@@ -273,7 +273,7 @@ export class HorseRagdollSim {
 
   private collideParticle(pt: HParticle, terrain: Terrain, h: number) {
     pt.grounded = false;
-    if (terrain.solids.length > 0) {
+    if (terrain.solids.length || terrain.moving.length) {
       const c = terrain.collideCircle(pt.p.x, pt.p.z, pt.r, _col, Math.max(0, pt.p.y - pt.r));
       if (c.hit) {
         pt.p.x = c.x;

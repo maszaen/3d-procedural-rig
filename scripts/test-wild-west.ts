@@ -1,5 +1,6 @@
 // Dari root: node_modules/.bin/esbuild scripts/test-wild-west.ts --bundle --platform=node --outfile=/tmp/west.cjs && node /tmp/west.cjs
 import assert from 'node:assert/strict';
+import { Group, Raycaster, Texture, Vector3 } from 'three';
 import { buildTown, TOWN_INFO } from '../src/sim/town';
 import { Terrain } from '../src/sim/terrain';
 import { Kit } from '../src/sim/kit';
@@ -10,9 +11,23 @@ import {
   PERIOD, DWELL, timetable, railPoint, serviceAt, SOUTH_LENGTH, southLine, BORE, NORTH_BORE,
   LINE_Z, TURN_Z, LINE_LENGTH, mainLine, railDistance, sidingX, SIDING_X, TRACK_X,
 } from '../src/sim/railway';
-import { EAST, WEST, LAKE_Z, SOURCE_RUN, sectionAt } from '../src/sim/watershed';
+import { addWatersheds, EAST, WEST, LAKE_Z, SOURCE_RUN, sectionAt } from '../src/sim/watershed';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 import { Locomotion } from '../src/sim/locomotion';
+
+// Periksa segitiga yang dirender, bukan hanya collider tanah. Sebelumnya
+// tepi telaga di atas terowongan membentuk tirai hingga ke rel.
+{
+  const rock = new Group();
+  addWatersheds(rock, [], new Texture(), new Texture());
+  rock.updateMatrixWorld();
+  for (const dz of [-1.6, 0, 1.6]) for (const y of [0.5, 2.5, 4.8, 6.5]) {
+    const ray = new Raycaster(new Vector3(NORTH_BORE.start + 1, y, LINE_Z + dz),
+      new Vector3(1, 0, 0), 0, NORTH_BORE.end - NORTH_BORE.start - 2);
+    assert.equal(ray.intersectObjects(rock.children).length, 0, 'blocked waterfall tunnel');
+  }
+  console.log('OK waterfall tunnel clearance');
+}
 
 const terrain = new Terrain();
 buildTown(new Kit(terrain, false));

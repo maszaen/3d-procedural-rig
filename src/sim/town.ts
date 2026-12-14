@@ -522,7 +522,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
   yield 'Frontier';
   buildFrontier(kit, (k, w, d, wall, roof, ridge, seed, interiorId) =>
-    house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined)
+    house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined, false)
   );
   /* ═════════ GURUN LUAS (bergelombang, oasis) & KOTA PELABUHAN PORT BELLE RIVE ═════════ */
   yield 'Gurun';
@@ -950,7 +950,7 @@ function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside
  * Rumah tinggal: fondasi batu, teras bertiang + tangga, cerobong, pagar kayu dengan gerbang.
  * inside → rumah berongga dengan interior (ruang tamu, dapur, kamar tidur).
  */
-export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey, ridgeAlongZ: boolean, seed: number, inside?: Inside) {
+export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey, ridgeAlongZ: boolean, seed: number, inside?: Inside, fenced = true) {
   const base = 0.35;
   const wallH = 3.1;
   const span = ridgeAlongZ ? w : d;
@@ -1016,6 +1016,7 @@ export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey
     kit.solid(0, -d / 2, w + 0.14, d + 0.14, 0, base + wallH);
   }
 
+  if (!fenced) return;
   // pagar halaman + gerbang selebar tangga teras
   const fz = 5;
   const fx = w / 2 + 1.5;

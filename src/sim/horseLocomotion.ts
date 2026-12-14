@@ -801,10 +801,10 @@ export class HorseLocomotion {
   }
 
   /** Picu Ragdoll Kuda Fisika Murni (otomatis saat menabrak dinding kencang / jatuh tinggi, atau manual tombol `[K]`!) */
-  triggerRagdoll(crashNormalX = 0, crashNormalZ = 0) {
+  triggerRagdoll(crashNormalX = 0, crashNormalZ = 0, impact?: { vx: number; vy: number; vz: number }) {
     if (this.specialState === 'ragdoll' || this.specialState === 'ragdoll_revive') return;
-    this.ragdollCrashPreVx = this.vx;
-    this.ragdollCrashPreVz = this.vz;
+    this.ragdollCrashPreVx = this.vx + (impact?.vx ?? 0);
+    this.ragdollCrashPreVz = this.vz + (impact?.vz ?? 0);
     const barrelY = Math.max(this.curSnap.barrelY, this.groundY + HORSE_DIM.barrelCenterY * 0.85);
     const vy = this.specialState === 'jump' ? this.airVy : 0;
     this.ragdoll.activate(
@@ -812,9 +812,9 @@ export class HorseLocomotion {
       barrelY,
       this.z,
       this.heading,
-      this.vx,
-      vy,
-      this.vz,
+      this.ragdollCrashPreVx,
+      vy + (impact?.vy ?? 0),
+      this.ragdollCrashPreVz,
       this.curSnap.hooves,
       crashNormalX,
       crashNormalZ

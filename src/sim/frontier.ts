@@ -14,7 +14,7 @@ import { TRACK_X } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { buildSandstone } from './sandstone';
-import { barrel, crate, hitchRail, trough, wagon, fence, lamp } from './props';
+import { barrel, crate, hitchRail, trough, wagon, lamp } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -335,15 +335,23 @@ function fort(kit: Kit, house: FrontierHouseFn) {
     [253, -91, -1, 17, 7], [253, -121, -1, 12, 8], [241, -128, 0, 11, 7]]) {
     kit.withLocal(x, z, yaw * Math.PI / 2, () => house(kit, w, d, yaw > 0 ? 'wallGray' : 'wallTan', 'roofTin', false, w));
   }
-  fence(kit, 231, -97, 245, -97);
-  fence(kit, 245, -97, 245, -81);
-  fence(kit, 231, -81, 245, -81);
+  // Pagar kandang dengan pintu masuk ke arah lapangan, jauh dari teras.
+  for (const [x, z, len, yaw] of [[238, -97, 14, 0], [238, -81, 14, 0],
+    [245, -89, 16, Math.PI / 2], [231, -94, 6, Math.PI / 2], [231, -84, 6, Math.PI / 2]]) {
+    kit.withLocal(x, z, yaw, () => {
+      for (let i = 0; i <= len; i += 2) kit.box('post', i - len / 2, 0, 0, 0.17, 1.34, 0.17);
+      for (const y of [0.39, 0.78, 1.16]) kit.box('deckDark', 0, y, 0, len, 0.12, 0.09);
+      kit.obstacle('fence', 0, 0, len, 0.18, 0, 1.28);
+    });
+  }
   trough(kit, 242, -94);
   wagon(kit, 247, -101, Math.PI / 2);
   for (let i = 0; i < 8; i++) crate(kit, 233 + i % 4, 0, -84 - Math.floor(i / 4), 0.88);
-  // tiang tambat kuda di depan pagar halaman pos komando
-  hitchRail(kit, 210, -93.6, 6.0);
-  kit.solid(210, -93.6, 6.2, 0.25, 0, 1.1);
+  // Tambatan sejajar teras barat. Biarkan jalur ke tangga dan sumur terbuka.
+  kit.withLocal(210, -94.5, Math.PI / 2, () => {
+    hitchRail(kit, 0, 0, 4.4);
+    trough(kit, 0, -1.1);
+  });
   // tiang bendera, sumur, palung, perbekalan
   kit.cyl('metal', 235, 0, z0 + 19, 0.09, 10, 8);
   kit.box('fireRed', 235, 8.4, z0 + 19.95, 0.04, 1.1, 1.8, 0, 0);
@@ -355,8 +363,7 @@ function fort(kit: Kit, house: FrontierHouseFn) {
   for (const s of [-1, 1]) kit.box('post', wx + s * 0.95, 0.9, wz, 0.12, 1.6, 0.12);
   kit.box('post', wx, 2.45, wz, 2.1, 0.12, 0.12);
   kit.solid(wx, wz, 2.3, 2.3);
-  trough(kit, 210, z1 - 7);
-  kit.solid(210, z1 - 7, 2.2, 0.7);
+
   crate(kit, x0 + 3, 0, z0 + 2.5, 0.8);
   crate(kit, x0 + 4, 0, z0 + 2.7, 0.65);
   crate(kit, x1 - 2.5, 0, z1 - 2.5, 0.8);
@@ -431,7 +438,7 @@ function settlement(k: Kit, house: FrontierHouseFn) {
   // Area teduh tempat gerobak menunggu, dengan pagar dan tumpukan kiriman.
   for (const side of [-1, 1]) {
     k.withLocal(304 + side * 18, -18, 0, () => {
-      fence(k, -4, 0, 4, 0);
+      hitchRail(k, 0, 0, 5.2);
       for (let i = 0; i < 5; i++) crate(k, i * 1.18 - 2.5, 0, -1.2, 0.91);
     });
     k.withLocal(304 + side * 16, -114, 0, () => {

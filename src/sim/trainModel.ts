@@ -3,7 +3,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BAYS, CARGO, DECK, type Car, type Train } from './train';
+import { serviceAt } from './railway';
+import { BAYS, CARGO, DECK, GUARD, REAR_BAR, carPose, type Car, type Train } from './train';
 import { makeWoodPlankTexture } from './townTextures';
 import { mulberry32 } from './mathx';
 
@@ -225,13 +226,14 @@ function engine(w: Workshop) {
   }
 }
 
-function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor') {
-  const [name, paint, fabric] = {
-    coach: ['01    •    HIGH PRAIRIE', green, 0x346653],
-    dining: ['02    •    GRAND DINER', oxblood, 0x913a2b],
-    sleeper: ['03    •    NIGHT STAR', 0x253951, 0x36546b],
-    parlor: ['04    •    GRANITE CLUB', 0x513845, 0x855359],
+function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor', number: number, rear: boolean) {
+  const [title, paint, fabric] = {
+    coach: ['HIGH PRAIRIE', green, 0x346653],
+    dining: ['GRAND DINER', oxblood, 0x913a2b],
+    sleeper: ['NIGHT STAR', 0x253951, 0x36546b],
+    parlor: ['GRANITE CLUB', 0x513845, 0x855359],
   }[kind] as [string, number, number];
+  const name = String(number).padStart(2, '0') + '    •    ' + title;
   w.arch(4.13, 13.52, 3.24, 0.325);
   w.box(iron, 0, 4.445, 0, 1.36, 0.23, 10.76);
   w.arch(4.59, 11, 1.52, 0.14);
@@ -262,8 +264,15 @@ function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor')
       w.box(paint, side * 1.04, 2.85, end * 5.36, 0.91, 2.58, 0.12);
       w.box(mahogany, side * 0.61, 2.61, end * 5.36, 0.075, 2.09, 0.17);
       w.rod(brass, [side * 1.44, 1.61, end * 6.55], [side * 1.44, 4.1, end * 6.55], 0.043);
-      for (const y of [1.81, 2.36, 2.56]) w.rod(brass, [side * 1.46, y, end * 6.55], [side * 0.68, y, end * 6.55], 0.032);
-      w.rod(brass, [side * 0.68, DECK, end * 6.55], [side * 0.68, 2.56, end * 6.55], 0.036);
+      for (const y of [1.81, 2.21, REAR_BAR]) w.rod(brass, [side * 1.46, y, end * 6.55], [side * 0.68, y, end * 6.55], 0.032);
+      w.rod(brass, [side * 0.68, DECK, end * 6.55], [side * 0.68, REAR_BAR, end * 6.55], 0.036);
+      // Dua anak tangga di bawah pegangan, sekaligus tumpuan menuju atap.
+      for (const y of [1.17, 1.94]) w.box(iron, side * 1.065, y, end * 6.66, 0.68, 0.055, 0.23, 'metal');
+      w.rod(brass, [side * 0.95, 4.43, end * 6.69], [side * 0.4, 4.47, end * 6.69], 0.035);
+      if (rear && end < 0) {
+        w.cyl(brass, side * 1.41, 2.88, -6.61, 0.145, 0.12, 'z');
+        w.cyl(0xc21f14, side * 1.41, 2.88, -6.69, 0.111, 0.06, 'z');
+      }
       for (let j = 0; j < 3; j++)
         w.box(iron, side * 1.43, 0.68 + 0.29 * j, end * 5.99, 0.38, 0.062, 0.94, 'metal');
     }
@@ -331,8 +340,8 @@ function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor')
   }
 }
 
-function freight(w: Workshop, tender: boolean) {
-  if (tender) {
+function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>) {
+  if (car.kind === 'tender') {
     w.box(green, 0, 2.41, 0, 2.99, 1.73, 7.65, 'paint', 0.14);
     for (const s of [-1, 1]) {
       for (const y of [1.75, 3.09]) w.box(brass, 1.5 * s, y, 0, 0.04, 0.05, 7.31);
@@ -350,19 +359,64 @@ function freight(w: Workshop, tender: boolean) {
     }
     return;
   }
-  for (const [x, z, width, d, h] of CARGO) {
-    w.box(walnut, x, DECK + h / 2, z, width, h, d, 'timber');
-    for (const s of [-1, 1]) {
-      for (const y of [0.072, h - 0.07]) w.box(mahogany, x, DECK + y, z, width + 0.069, 0.1, d + 0.062, 'timber');
-      w.box(iron, x, DECK + h / 2, z + s * d * 0.3, width + 0.087, h + 0.067, 0.047);
-      for (const end of [-1, 1]) {
-        w.box(walnut, x + s * width / 2, DECK + h / 2, z + end * (d / 2 - 0.05), 0.072, h, 0.1);
+  for (const side of [-1, 1]) {
+    const u = side * 1.36;
+    w.box(mahogany, u, DECK + 0.12, 0, 0.09, 0.24, 11.84, 'timber');
+    for (const y of [DECK + 0.44, GUARD - 0.036]) {
+      w.box(y > 2.2 ? walnut : iron, u, y, 0, 0.113, 0.072, 11.86, 'paint', 0.021);
+    }
+    for (let i = -4; i <= 4; i++) {
+      const v = i * 1.47;
+      w.box(iron, u, DECK + 0.33, v, 0.08, 0.74, 0.079, 'metal');
+      w.cyl(brass, u + side * 0.05, DECK + 0.15, v, 0.034, 0.04, 'x');
+    }
+    for (const z of [-4, 0, 4]) {
+      for (const y of [0.74, 1.1]) w.box(iron, side * 1.49, y, z, 0.29, 0.06, 1.3, 'metal');
+      for (const v of [-0.6, 0.6]) w.box(iron, side * 1.43, 1.1, z + v, 0.06, 0.78, 0.07);
+    }
+    w.plate('SUPPLIES   •   ' + (car.supply ? 'B' : 'A'), side * 1.45, 1.34, 0, 1.93, 0.22, side * half);
+  }
+  for (const [kind, x, z, width, d, h] of CARGO[car.supply]) {
+    const y = DECK + h / 2;
+    if (kind === 'barrel') {
+      w.cyl(walnut, x, y, z, width * 0.47, h, 'y', width * 0.47, 'timber');
+      for (const dy of [-0.41, 0, 0.41]) w.cyl(iron, x, y + dy * h, z, width * 0.5, 0.057);
+      w.cyl(black, x + 0.12, DECK + h, z, 0.048, 0.015);
+    } else if (kind === 'sacks') {
+      for (let j = 0; j < 3; j++) {
+        const g = new T.SphereGeometry(1, 16, 10).scale(width / 2, h * 0.29, d * 0.25);
+        g.rotateY(j === 2 ? 0.31 : -0.13);
+        w.put(g, j === 2 ? 0x9a7948 : 0xc8aa78, x, DECK + h * (j === 2 ? 0.71 : 0.264), z + (j === 2 ? 0 : (j - 0.5) * d * 0.48));
+      }
+    } else if (kind === 'canvas') {
+      // Lipatan kanvas tertarik pada kedua tali pengikat.
+      const g = new RoundedBoxGeometry(width, h, d, 5, 0.16);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const v = p.getZ(i), a = p.getY(i);
+        const wrinkle = 0.027 * Math.sin(v * 19 + a * 3) + 0.015 * Math.cos(v * 32 - a * 2);
+        const scale = 1 + wrinkle - 0.04 * Math.exp(-((Math.abs(v) - d * 0.29) ** 2) / 0.004);
+        p.setXYZ(i, p.getX(i) * scale, a + wrinkle * (a / h + 0.5), v);
+      }
+      g.computeVertexNormals();
+      w.put(g, car.supply ? 0x556d66 : 0x9d9166, x, y, z);
+      for (const s of [-1, 1]) {
+        const v = z + s * d * 0.29;
+        w.box(0x593823, x, DECK + h + 0.01, v, width, 0.031, 0.059);
+        for (const a of [-1, 1]) w.box(0x593823, x + a * width / 2, y, v, 0.035, h, 0.059);
+      }
+    } else {
+      const trunk = kind === 'trunk';
+      w.box(trunk ? 0x283c37 : walnut, x, y, z, width, h, d, trunk ? 'paint' : 'timber', trunk ? 0.065 : 0.01);
+      for (const dy of [0.06, h - 0.1])
+        w.box(trunk ? iron : mahogany, x, DECK + dy, z, width + 0.036, 0.07, d + 0.036);
+      for (const s of [-1, 1])
+        w.box(trunk ? brass : iron, x, y, z + s * d * 0.32, width + 0.049, h + 0.026, 0.045, 'metal');
+      if (trunk) {
+        w.box(brass, x - width / 2 - 0.021, DECK + h - 0.13, z, 0.034, 0.17, 0.13, 'metal');
+        w.plate('ARMORY', x - width / 2 - 0.024, y - 0.048, z, 0.48, 0.105, -half);
       }
     }
-  }
-  for (const s of [-1, 1]) {
-    w.cyl(iron, s * 1.28, 1.86, -5.64, 0.048, 0.67);
-    w.cyl(oxblood, s * 1.28, 2.24, -5.64, 0.111, 0.22, 'y', 0.111, 'light');
   }
 }
 
@@ -377,7 +431,8 @@ export function addTrain(parent: T.Group, train: Train) {
   const rolling: Array<{ wheel: T.Group; r: number }> = [];
   const cranks: Array<{ side: number; rod: T.Group; piston: T.Group }> = [];
   const small = axle(mats, 0.42), driver = axle(mats, 0.83);
-  const groups = train.frames.map(({ car }) => {
+  let number = 0;
+  const groups = train.frames.map(({ car, tail }) => {
     const w = new Workshop(mats);
     underframe(w, car);
     const wheels = (z: number, large = false) => {
@@ -401,8 +456,8 @@ export function addTrain(parent: T.Group, train: Train) {
       }
     } else {
       for (const sign of [-1, 1]) for (const a of [-1, 1]) wheels(sign * car.length * 0.33 + a * 0.82);
-      if (car.kind === 'tender' || car.kind === 'flat') freight(w, car.kind === 'tender');
-      else passenger(w, car.kind);
+      if (car.kind === 'tender' || car.kind === 'flat') freight(w, car);
+      else passenger(w, car.kind, ++number, tail);
     }
     const group = w.finish();
     group.name = 'Copper Valley No. 27 · ' + car.kind;
@@ -414,11 +469,12 @@ export function addTrain(parent: T.Group, train: Train) {
   smoke.frustumCulled = false;
   parent.add(smoke);
   const matrix = new T.Matrix4();
-  return (time: number) => {
-    train.update(time);
-    const { s, speed } = train.service;
+  return (physicsTime: number, time = physicsTime) => {
+    // Pisahkan posisi untuk tabrakan dari waktu render di antara dua tick.
+    train.update(physicsTime);
+    const { s, speed } = time === physicsTime ? train.service : serviceAt(time);
     groups.forEach((group, i) => {
-      const f = train.frames[i];
+      const f = carPose(train.frames[i].car, s);
       group.position.set(f.x, 0, f.z);
       group.rotation.y = f.yaw;
     });
@@ -431,7 +487,7 @@ export function addTrain(parent: T.Group, train: Train) {
       piston.rotation.x = Math.atan2(y - 1.21, dz);
       piston.position.set(side * 1.134, (y + 1.21) / 2, z - 0.19 + dz / 2);
     }
-    const f = train.frames[0];
+    const f = carPose(train.frames[0].car, s);
     for (let i = 0; i < smoke.count; i++) {
       const u = (time * 0.47 + i / smoke.count) % 1;
       const z = 4.39 - u * speed * 1.87;

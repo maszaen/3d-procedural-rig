@@ -240,7 +240,10 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
         const high = slope * (y - h) * (1 - smooth((t - 0.45) / 0.55));
         const k = 0.65 + 0.15 * Math.cos(z * 1.2 + i) + 0.15 * Math.sin(z * 3);
         const ridge = h + high - 0.12 + (0.17 + 0.29 * k) * Math.sin(Math.PI * t);
-        const height = atBridge(r, z, 1) ? Math.min(0.045, ridge) : ridge;
+        // Tepi telaga harus berakhir di batuan hulu, bukan menjuntai
+        // sampai dasar dunia dan memotong lorong rel di bawah air terjun.
+        const bed = z < r.lip ? headland(r, px, z) - 0.35 : -Infinity;
+        const height = atBridge(r, z, 1) ? Math.min(0.045, ridge) : Math.max(bed, ridge);
         return [px, height, z, px / 5, z / 5, 0.36 * k, 0.26 * k, 0.145 * k];
       });
       group.add(new THREE.Mesh(bank, land));

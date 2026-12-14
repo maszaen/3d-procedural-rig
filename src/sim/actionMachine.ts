@@ -77,6 +77,7 @@ const _baseVel = new THREE.Vector3();
 const _midSpine = new THREE.Vector3();
 const _localUp = new THREE.Vector3();
 const _localFwd = new THREE.Vector3();
+const _carryUp = new THREE.Vector3(0, 1, 0);
 const _colTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
 
 export class ActionMachine {
@@ -174,7 +175,8 @@ export class ActionMachine {
     this.landingVariant = 'none';
     this.fatal = false;
     this.stateTimer = 0;
-    this.postBlendTimer = 0;
+    this.postBlendTimer = this.postBlendDur = 0;
+    this.rig.update(0);
     this.coyoteTimer = 0;
     this.jumpHeld = false;
     this.pendingJumpOpts = null;
@@ -211,12 +213,31 @@ export class ActionMachine {
     return this.triggerJump(power === undefined ? {} : { power });
   }
 
+  // Pose acuan saat berangkat dari dek dan sesudah mendarat harus ikut
+  // bergerak. Pose frame sebelumnya tetap di dunia untuk interpolasi render.
+  carryBlend(move: (point: { x: number; z: number }) => void, turn: number) {
+    const p = this.traversal?.kind === 'roof' ? this.entryPose
+      : this.state === 'grounded' && this.postBlendDur > 0 ? this.postBlendFrom : null;
+    if (!p) return;
+    move(p.pelvis);
+    for (const pair of [p.elbow, p.hand, p.knee, p.ankle, p.toe]) {
+      move(pair[0]);
+      move(pair[1]);
+    }
+    if (turn) {
+      const q = new THREE.Quaternion().setFromAxisAngle(_carryUp, turn);
+      p.torsoQ.premultiply(q);
+      p.headQ.premultiply(q);
+    }
+    rebuildDerivedJoints(p);
+  }
+
   private stepTraversal(dt: number) {
     const p = this.traversal!;
     this.stateTimer += dt;
     const t = Math.min(1, this.stateTimer / p.duration);
     traversalPose(p, t, this.outPose);
-    if (t < 0.16) blendWorldPoses(this.entryPose, this.outPose, smoothstep(0, 0.16, t), this.curWorldPose);
+    if (t < 0.09) blendWorldPoses(this.entryPose, this.outPose, smoothstep(0, 0.09, t), this.curWorldPose);
     else copyWorldPose(this.curWorldPose, this.outPose);
     this.syncLocoRootToWorldPose(this.curWorldPose);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
@@ -924,7 +945,7 @@ export class ActionMachine {
     // 1) Kolisi silinder 3D udara terhadap dinding `Solid`
     // Hanya benturan eksternal super kencang (>= wallSlamSpeedMin = 9.5 m/s, di atas sprint WASD) yang memicu ragdoll dinding!
     const hardWallSlamMin = this.config.wallSlamSpeedMin;
-    if (t.solids.length > 0) {
+    if (t.solids.length || t.moving.length) {
       const col = t.collideCircle(this.airX, this.airZ, 0.37, _colTmp, this.airY);
       if (col.hit) {
         const vn = -(this.airVx * col.nx + this.airVz * col.nz);

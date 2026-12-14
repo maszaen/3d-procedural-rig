@@ -2465,7 +2465,8 @@ export class Engine {
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
-      this.world.train?.update(this.simTime + FIXED_DT, this.isDrivingHorse() || this.rider.active ? undefined : this.actions);
+      this.world.train?.update(this.simTime + FIXED_DT,
+        this.mountCtrl.isActive || this.rider.active ? undefined : this.actions, this.horseLoco);
       this.updateRestPose(FIXED_DT);
       this.hazardCols.length = 0;
       const hasHazards = this.activeMapSpec ? !!this.activeMapSpec.hazards : this.settings.map === 'arena';
@@ -2683,7 +2684,9 @@ export class Engine {
     // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
     const filmTime = !live && (this.activeMapSpec?.base ?? this.settings.map) === 'town'
       ? this.timeline?.filmTimeSec?.() : undefined;
-    this.world.updateDynamic?.(filmTime ?? this.simTime);
+    const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
+    const renderTime = Math.max(0, this.simTime - (1 - alpha) * FIXED_DT);
+    this.world.updateDynamic?.(filmTime ?? this.simTime, live ? renderTime : filmTime);
     this.arenaNpcs?.updateViews(live);
 
     const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;
@@ -2711,7 +2714,6 @@ export class Engine {
     let pivotOffsetY = this.settings.cameraPreset === 'tps' ? 1.52 : 1.02;
 
     if (live) {
-      const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
       this.horseLoco.applyToModel(this.horseView, alpha);
 
       if (this.rider.active) {

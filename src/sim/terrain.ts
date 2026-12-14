@@ -102,6 +102,7 @@ export function evalRampHeight(u: number, hu: number, h: number, smooth = true):
  */
 export interface MovingFrame {
   x: number; z: number; yaw: number; parts: Solid[];
+  roof?(x: number, z: number): number;
 }
 
 export interface Solid {
@@ -716,6 +717,7 @@ export class Terrain {
     }
     for (const frame of this.moving) {
       if (Math.abs(x - frame.x) > 10 || Math.abs(z - frame.z) > 10) continue;
+      if (refY >= 4 && frame.roof) best = Math.max(best, frame.roof(x, z));
       for (const s of frame.parts) if (s.climb) best = Math.max(best, this.supportTop(s, x, z, refY));
     }
     return carve > 0 ? Math.max(boxBest, best - carve) : best;

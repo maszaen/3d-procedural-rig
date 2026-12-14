@@ -392,7 +392,7 @@ export interface World {
   targetMarker: THREE.Mesh;
   townCast?: THREE.Group;
   train?: Train;
-  updateDynamic?: (simTime: number) => void;
+  updateDynamic?: (simTime: number, renderTime?: number) => void;
   /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
   setFilmMode?: (on: boolean) => void;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
@@ -1186,12 +1186,12 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   };
 
   const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
-  const updateDynamic = (simTime: number) => {
+  const updateDynamic = (simTime: number, renderTime = simTime) => {
     if (skyScene && skyTex && skyScene.background === skyTex) skyScene.backgroundRotation.y = simTime * SKY_SPIN;
     updateRivers(simTime);
     updateGorge(simTime);
     cast.update(simTime);
-    syncTrain(simTime);
+    syncTrain(simTime, renderTime);
     pineFlow.offset.x = -simTime * 0.19;
   };
 

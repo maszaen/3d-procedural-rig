@@ -469,7 +469,7 @@ export class RagdollSim {
     pt.grounded = false;
 
     // 1) Dinding Padat (`Solid` OBB) & Sisi Vertikal Platform Tinggi (`collideElevatedBoxes`)
-    if (terrain.solids.length > 0) {
+    if (terrain.solids.length || terrain.moving.length) {
       const col = terrain.collideCircle(pt.p.x, pt.p.z, pt.r, _colRes, Math.max(0, pt.p.y - pt.r));
       if (col.hit) {
         pt.p.x = col.x;

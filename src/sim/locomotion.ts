@@ -441,7 +441,7 @@ export class Locomotion {
       !this.stopAnchor.fromTarget ||
       Math.hypot(x - this.stopAnchor.origTx, z - this.stopAnchor.origTz) > 0.04;
     // Target di dalam dinding padat digeser ke titik terdekat yang bisa dicapai (tidak mentok selamanya)
-    if (this.terrain.solids.length) {
+    if (this.terrain.solids.length || this.terrain.moving.length) {
       const col = this.terrain.collideCircle(x, z, BODY_R * this.bodyRScale + 0.04, this.colTmp, y ?? this.groundS.value);
       x = col.x;
       z = col.z;
@@ -1768,7 +1768,7 @@ export class Locomotion {
     }
 
     // 2) Dinding padat (bangunan/tiang/pagar): dorong badan keluar & buang komponen kecepatan yang menembus dinding
-    if (t.solids.length) {
+    if (t.solids.length || t.moving.length) {
       const col = t.collideCircle(this.x, this.z, BODY_R * this.bodyRScale, this.colTmp, h0);
       if (col.hit) {
         this.x = col.x;
@@ -2674,7 +2674,7 @@ export class Locomotion {
       lx = predHipX + (dxHip / dHip) * maxHipRad;
       lz = predHipZ + (dzHip / dHip) * maxHipRad;
     }
-    if (this.terrain.solids.length) {
+    if (this.terrain.solids.length || this.terrain.moving.length) {
       const col = this.terrain.collideCircle(lx, lz, FOOT_R, this.colTmp);
       lx = col.x;
       lz = col.z;
@@ -2837,7 +2837,7 @@ export class Locomotion {
         const dLat = leg.side * (clampedHipLat - hipLat);
         blX += csL * dLat;
         blZ -= snL * dLat;
-        if (this.terrain.solids.length) {
+        if (this.terrain.solids.length || this.terrain.moving.length) {
           const colC = this.terrain.collideCircle(blX, blZ, FOOT_R, this.colTmp);
           blX = colC.x;
           blZ = colC.z;
@@ -3111,7 +3111,7 @@ export class Locomotion {
     const swingRefY = Math.max(this.groundS.value, leg.loGroundY, landG);
     const wallKeepOut = 1 - smoothstep(0.72, 0.96, s);
     if (wallKeepOut > 0.01) {
-      if (this.terrain.solids.length) {
+      if (this.terrain.solids.length || this.terrain.moving.length) {
         const c = this.terrain.collideCircle(leg.ankle.x, leg.ankle.z, FOOT_R, this.colTmp, swingRefY);
         leg.ankle.x = lerp(leg.ankle.x, c.x, wallKeepOut);
         leg.ankle.z = lerp(leg.ankle.z, c.z, wallKeepOut);
@@ -3705,7 +3705,7 @@ export class Locomotion {
       if (src) {
         let px = src.x;
         let pz = src.z;
-        if (this.terrain.solids.length) {
+        if (this.terrain.solids.length || this.terrain.moving.length) {
           const c = this.terrain.collideCircle(px, pz, FOOT_R, this.colTmp, g);
           px = c.x;
           pz = c.z;
