@@ -576,9 +576,43 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [studio]);
 
+  /* ───────── Fullscreen game mode (playtest) ───────── */
+  const vpShellRef = useRef<HTMLDivElement | null>(null);
+  const [gameFull, setGameFull] = useState(false);
+  useEffect(() => {
+    const onChange = () => {
+      const on = !!vpShellRef.current && document.fullscreenElement === vpShellRef.current;
+      setGameFull(on);
+      studio?.engine.setGameMode(on);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [studio]);
+
   const session = studio?.session;
   const stage = studio?.stage;
   const proj = session?.project;
+
+  const applyShading = (id: ShadingSphereId) => {
+    if (!stage) return;
+    stage.viewportShading = id;
+    stage.engine.viewportShading = id;
+    stage.previewPostFxInFree = id === 'rendered';
+    setPostFxFree(id === 'rendered');
+    setShadingSphere(id);
+  };
+
+  /** Masuk/keluar fullscreen: follow karakter utama (Third Person) bila belum aktif + shader Rendered + culling game. */
+  const toggleGameFullscreen = () => {
+    if (!stage || !vpShellRef.current) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    if (!stage.engine.getSettings().follow) stage.engine.applyCameraPreset('tps');
+    applyShading('rendered');
+    void vpShellRef.current.requestFullscreen().then(() => stage.engine.requestMouseLook()).catch(() => {});
+  };
 
   const cin = proj?.cinematography;
   const ar = cin ? ASPECTS[cin.aspect] : null;
@@ -1498,6 +1532,20 @@ export function App() {
                   </button>
                 )}
 
+                {session.studioMode === 'playtest' && (
+                  <button
+                    type="button"
+                    title="Fullscreen (mode game): kamera Third Person mengikuti karakter, shader Rendered, objek di luar layar & terlalu kecil tidak dirender. Esc untuk keluar."
+                    onClick={toggleGameFullscreen}
+                    className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 text-[10.5px] ${
+                      gameFull ? 'bg-[#4772B3] text-white' : 'bg-[#3D3D3D] text-[#E6E6E6] hover:bg-[#4E4E4E]'
+                    }`}
+                  >
+                    <span className="text-[12px] leading-none">⛶</span>
+                    Fullscreen
+                  </button>
+                )}
+
                 {/* 4 mode shading viewport ala Blender (HANYA tampilan; tidak mengubah scene) + waktu scene terpisah */}
                 <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1D1D1D]">
                   {(
@@ -1512,13 +1560,7 @@ export function App() {
                       key={id}
                       type="button"
                       title={title}
-                      onClick={() => {
-                        stage.viewportShading = id;
-                        stage.engine.viewportShading = id;
-                        stage.previewPostFxInFree = id === 'rendered';
-                        setPostFxFree(id === 'rendered');
-                        setShadingSphere(id);
-                      }}
+                      onClick={() => applyShading(id)}
                       className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
                         shadingSphere === id ? 'bg-[#4772B3] text-white' : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
                       }`}
@@ -1552,6 +1594,7 @@ export function App() {
                   ? `rgba(10, 10, 10, ${cin?.passepartout ?? 0.86})`
                   : '#1D1D1D',
             }}
+            ref={vpShellRef}
             className="relative min-h-0 flex-1 overflow-hidden"
           >
             <div ref={viewportRef} className="absolute inset-0 overflow-hidden" />

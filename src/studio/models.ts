@@ -393,6 +393,15 @@ export class Wardrobe {
     }
     mergeStatic(b.made);
   }
+  /** Versi pose DUNIA (playtest: view memakai `applyWorldPose`, grup di titik asal dunia). */
+  updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]}) {
+    this.jacket.position.copy(wp.pelvis).lerp(wp.neckBase,0.5);this.jacket.quaternion.copy(wp.torsoQ);
+    for(let i=0;i<2;i++){
+      const a=wp.soleAnkle[i],t=wp.soleToe[i];
+      this.shoes[i].position.copy(a).lerp(t,0.48);
+      this.shoes[i].rotation.y=Math.atan2(t.x-a.x,t.z-a.z);
+    }
+  }
   update(r:Rig) {
     this.jacket.position.copy(r.pose.pelvis).lerp(r.pose.neckBase,0.5);this.jacket.quaternion.copy(r.pose.torsoQ);
     for(let i=0;i<2;i++){

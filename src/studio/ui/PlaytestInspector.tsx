@@ -10,6 +10,8 @@
 import { useEffect, useState } from 'react';
 import type { Engine, Settings, Telemetry } from '../../sim/engine';
 import type { RigmoSession } from '../rigmoSession';
+import { CAST } from '../cast';
+import { HORSE_COATS, type HorseCoatId } from '../../sim/horseCustomization';
 import {
   IconActor,
   IconCamera,
@@ -26,6 +28,10 @@ import {
 
 type PlaytestTab = 'physics' | 'camera' | 'world';
 const PLAYTEST_UI_KEY = 'rigmo.max.playtestUi.v1';
+/** Kostum pemain & kuda pilihan terakhir di playtest (dipulihkan saat panel dibuka). */
+const PLAYTEST_LOOK_KEY = 'rigmo.max.playtestLook.v1';
+const SELECT_CLS =
+  'h-[22px] w-full cursor-pointer rounded-[3px] border border-[#2A2A2A] bg-[#545454] px-1 text-[11px] text-[#EAEAEA] hover:bg-[#656565]';
 
 export function PlaytestInspector({
   engine,
@@ -74,6 +80,31 @@ export function PlaytestInspector({
       window.clearInterval(id);
     };
   }, [engine]);
+
+  const [lookId, setLookId] = useState<string>(() => engine.playerLookId ?? '');
+  const [coatId, setCoatId] = useState<HorseCoatId>(() => engine.getHorseCoat());
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PLAYTEST_LOOK_KEY) || '{}') as { look?: string; coat?: HorseCoatId };
+      if (saved.look !== undefined) {
+        engine.setPlayerLook(saved.look || null);
+        setLookId(engine.playerLookId ?? '');
+      }
+      if (saved.coat && HORSE_COATS[saved.coat]) {
+        engine.setHorseCoat(saved.coat);
+        setCoatId(saved.coat);
+      }
+    } catch {
+      /* pilihan tersimpan rusak → abaikan */
+    }
+  }, [engine]);
+  const saveLook = (look: string, coat: HorseCoatId) => {
+    try {
+      localStorage.setItem(PLAYTEST_LOOK_KEY, JSON.stringify({ look, coat }));
+    } catch {
+      /* penyimpanan penuh → abaikan */
+    }
+  };
 
   const upd = (patch: Partial<Settings>) => {
     engine.set(patch);
@@ -422,6 +453,46 @@ export function PlaytestInspector({
                       );
                     })}
                   </div>
+                </BlenderPropRow>
+
+                <BlenderPropRow label="Character">
+                  <select
+                    title="Kostum pemain — karakter yang sudah dibuat untuk film"
+                    value={lookId}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      engine.setPlayerLook(v || null);
+                      setLookId(engine.playerLookId ?? '');
+                      saveLook(v, coatId);
+                    }}
+                    className={SELECT_CLS}
+                  >
+                    <option value="">Stickman (default)</option>
+                    {CAST.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} — {c.role}
+                      </option>
+                    ))}
+                  </select>
+                </BlenderPropRow>
+                <BlenderPropRow label="Horse">
+                  <select
+                    title="Warna & corak kuda"
+                    value={coatId}
+                    onChange={(e) => {
+                      const v = e.target.value as HorseCoatId;
+                      engine.setHorseCoat(v);
+                      setCoatId(v);
+                      saveLook(lookId, v);
+                    }}
+                    className={SELECT_CLS}
+                  >
+                    {(Object.keys(HORSE_COATS) as HorseCoatId[]).map((id) => (
+                      <option key={id} value={id}>
+                        {HORSE_COATS[id].label}
+                      </option>
+                    ))}
+                  </select>
                 </BlenderPropRow>
 
                 {(() => {

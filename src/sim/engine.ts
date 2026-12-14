@@ -47,6 +47,10 @@ import { blendWorldPoses, captureWorldPose, copyWorldPose, createWorldPose, writ
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
+import { chunkLargeMeshes, ScreenSizeCuller } from './spatialChunks';
+import { CAST } from '../studio/cast';
+import { Wardrobe, disposeTree } from '../studio/models';
+import type { HorseCoatId } from './horseCustomization';
 import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
 import { SaddleTransfer, type TransferPrompt } from './saddleTransfer';
 import { HorseMountController, type RideState } from './horseRider';
@@ -418,6 +422,7 @@ export class Engine {
     const initMap: MapId = opts.deferMap ? 'arena' : this.settings.map;
     this.terrain = buildTerrain(initMap);
     this.world = createWorld(this.scene, this.terrain, initMap);
+    this.partitionWorld();
     this.loco = new Locomotion(this.terrain);
     this.loco.nav = new NavSystem(this.terrain, MAP_INFO[initMap].nav, NAV_R);
     const sp0 = MAP_INFO[initMap].spawn;
@@ -703,6 +708,7 @@ export class Engine {
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
+    this.partitionWorld();
     if (spec.id === GOLD_MINE_MAP_ID) {
       this.setupVehicles(GM_VEHICLE_SPAWNS, GM_COLLIDERS);
     } else if (spec.id === NUCLEON_WORLD_MAP_ID) {
@@ -724,6 +730,49 @@ export class Engine {
     this.world.targetMarker.visible = false;
   }
 
+  /** Statistik partisi spasial peta aktif (mesh raksasa yang dipecah → potongan yang bisa di-cull per frustum). */
+  worldChunkStats = { meshes: 0, chunks: 0 };
+  /** Pecah mesh statis raksasa jadi potongan grid sekali per pemuatan peta: bagian di luar layar tidak dirender. */
+  private partitionWorld() {
+    this.worldChunkStats = chunkLargeMeshes(this.world.group);
+    this.screenCull.attach(this.world.group);
+  }
+
+  /** Culling ukuran-layar untuk mode game (fullscreen): objek kecil yang jauh (< 1.5 px) tidak digambar. */
+  readonly screenCull = new ScreenSizeCuller();
+  gameMode = false;
+  setGameMode(on: boolean) {
+    this.gameMode = on;
+    this.screenCull.setActive(on);
+  }
+
+  /* ───────── kostum pemain & kuda (playtest) ───────── */
+  playerLookId: string | null = null;
+  private playerWardrobe: Wardrobe | undefined;
+  /** Ganti kostum pemain ke karakter CAST (`null` = stickman polos). Hanya view yang ditukar; fisika/posisi tetap. */
+  setPlayerLook(id: string | null) {
+    const look = id ? CAST.find((c) => c.id === id) : undefined;
+    const nextId = look?.id ?? null;
+    if (nextId === this.playerLookId) return;
+    const old = this.view;
+    const v = new StickmanView();
+    v.setTheme(this.settings.theme);
+    this.playerWardrobe = look ? new Wardrobe(look, v) : undefined;
+    v.group.visible = old.group.visible;
+    this.scene.remove(old.group);
+    disposeTree(old.group);
+    this.scene.add(v.group);
+    this.view = v;
+    this.playerLookId = nextId;
+  }
+
+  getHorseCoat(): HorseCoatId {
+    return this.horseView.getCoat();
+  }
+  setHorseCoat(id: HorseCoatId) {
+    this.horseView.setCoat(id);
+  }
+
   /** Ganti peta: bangun ulang terrain (lantai + dinding padat) & visual, lalu taruh karakter di titik spawn. */
   private loadMap(map: MapId) {
     this.activeMapSpec = null;
@@ -738,6 +787,7 @@ export class Engine {
     this.horseLoco.terrain = this.terrain;
     this.horseLoco.nav = this.loco.nav;
     this.world = createWorld(this.scene, this.terrain, map);
+    this.partitionWorld();
     this.setupVehicles(null);
     if (map === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
@@ -2739,6 +2789,7 @@ export class Engine {
         blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose);
         this.view.applyWorldPose(this.renderPose, this.rig, interaction);
       }
+      this.playerWardrobe?.updateWorld(this.renderPose);
 
       if (this.settings.playtestMode === 'horse') {
         focusX = this.horseView.group.position.x;
@@ -2959,6 +3010,8 @@ export class Engine {
       this.post.motion.fresh = true;
       this.lastPostCamera = this.cam.camera;
     }
+    const pcam = this.cam.camera as THREE.PerspectiveCamera;
+    if (this.gameMode && pcam.isPerspectiveCamera) this.screenCull.update(pcam, this.renderer.domElement.height);
     const pShade = this.viewportShading;
     const isPlayFinal = pShade === 'rendered';
     sun.castShadow = isPlayFinal;
