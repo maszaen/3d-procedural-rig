@@ -2,6 +2,7 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
+import { createBlackwood } from './blackwood/world';
 import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
 import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
 import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
@@ -349,6 +350,10 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
   if (spec.id === NUCLEON_WORLD_MAP_ID) {
     yield 'Kota metropolis, gunung mansion, tol & bandara';
     return createNucleonWorld(scene, spec);
+  }
+  if (spec.id === 'blackwood') {
+    yield 'Willow Valley · Blackwood Mine · Eastern Caverns';
+    return createBlackwood(scene);
   }
   if (spec.id === NP01_MAP_ID) {
     yield 'Otak, neuron & sinaps (np01)';

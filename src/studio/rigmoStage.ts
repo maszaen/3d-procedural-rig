@@ -2062,6 +2062,14 @@ export class RigmoStage {
           duration: k.voice!.duration,
           gain: k.voice!.gain ?? 1,
         }));
+      if (proj.previewRecordedMix) {
+        for (const track of proj.aiStage.music ?? []) {
+          clips.push({
+            key: proj.id + ':mix:' + clips.length, url: base + track.url.replace(/^\/+/, ''),
+            startSec: track.f0 / FPS, duration: (track.f1 - track.f0) / FPS, gain: track.gain,
+          });
+        }
+      }
       this.voiceClipCache = { keysRef: keys, projectId: proj.id, clips };
       this.cinemaAudio.stopAllVoices();
       if (clips.length) this.cinemaAudio.preloadVoices(clips.map((c) => c.url));
@@ -2513,7 +2521,7 @@ export class RigmoStage {
       job.recordAudioFrame(maxHorseSpd, snap);
     }
     this.cinemaAudio.tickPlayback(
-      this.session.playing,
+      this.session.playing && !this.session.project.previewRecordedMix,
       this.session.muted,
       this.session.globalFilmTimeSec,
       this.session.project.audioMood ?? 'frontier',

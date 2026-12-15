@@ -12,6 +12,7 @@ import { bakeRagdollClip } from '../sim/ragdollBaker';
 import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
 import { buildWildWestPack } from './wildWestPack';
 import { buildDeadEyePack } from './deadEyePack';
+import { buildBlackwoodPack } from './blackwoodPack';
 import { buildGoldMinePack } from './goldMinePack';
 import { buildNucleonWorldPack } from './nucleonWorldPack';
 import { buildNp01Pack } from './np01Pack';
@@ -457,6 +458,8 @@ export interface RigmoProject {
     music?: AudioTrack[];
     ambience?: AudioTrack[];
   };
+  /** Play a premixed soundtrack in the viewport in place of procedural scoring. */
+  previewRecordedMix?: boolean;
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
   /** 100% kontrol penuh sinematografi milik User. */
@@ -1087,6 +1090,7 @@ export const BUILTIN_PACKS = [
   { id: 'np01_brain', label: 'NP01 · Your Brain Can Literally Rewire Itself (Neuroplasticity, 16:9)', build: buildNp01Pack },
   { id: 'nucleon_metro', label: 'WHAT IF · Mobil Tenaga Nuklir (Scene 01 + Open World)', build: buildNucleonWorldPack },
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
+  { id: 'blackwood', label: 'Dead or Alive? Preferably Alive. · Scenes 01–03', build: buildBlackwoodPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },
   { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
