@@ -1,23 +1,24 @@
 # Dead or Alive? Preferably Alive.
 
-Rigmo Studio • opening cut • 60 seconds • 24 fps • 2.39∶1
+Rigmo Studio • Wild West • 60 detik • 24 fps • 2.39∶1
 
-In **Studio**, pick **Dead or Alive? Preferably Alive. · Scenes 01–03** from the Map selector or File menu, switch to **Viewfinder**, and press Play. The three screenplay headings share one continuous timeline. Select individual cameras or scrub the cuts to inspect the blocking. Use Rendered mode for the final lighting pass. The standard Wild West map is unchanged.
+Di **Studio**, pilih **Wild West** lalu buka proyek **Dead or Alive? · 01–03 · The Red Ribbon**. Pilih **Viewfinder**, aktifkan **Rendered**, lalu tekan Play. Pintasan **Dead or Alive? Preferably Alive. · Scenes 01–03** juga membuka proyek ini di Wild West. Proyek lama `ww01_s01` tetap tersedia.
 
-| Time | First frame | Set | Review cue |
+Kalau pernah menyunting kamera versi set lama, impor berkas pembuka Wild West yang baru untuk meninjau kamera bawaan. Simpan dulu hasil suntingan sendiri. Studio mempertahankan kamera yang ditandai sebagai hasil edit pengguna saat memuat ulang paket.
+
+| Waktu | Frame | Lokasi di Wild West | Yang bisa diperiksa |
 | --- | ---: | --- | --- |
-| 00:00 | 0 | Willow Valley | Follow the one lit window and listen for the whistle. |
-| 00:10 | 240 | Blackwood Mine | Watch whose hand steadies the key, who takes the ledger, and where the ribbon ends up. |
-| 00:43 | 1032 | Eastern Caverns | Follow the spill of light over the ledge. The exterior is scene four and lies outside this cut. |
+| 00:00 | 0 | Jembatan Copper Valley | Sorot lampu gerbong, peluit dan judul Willow Valley, 1897. |
+| 00:10 | 240 | Pos penjaga di Karst Timur | Tangan pada kunci, kaki Samuel yang lemas, perpindahan buku dan pita merah. |
+| 00:43 | 1032 | Pertemuan tiga lorong dan tepi sungai | Lari dari lorong timur, kaki tergelincir, ayunan lentera di atas air dan langkah setelah pulih. |
 
-## Staging
+## Struktur proyek
 
-The tiny carriage window leads into a brass glint at the lock. The edit borrows the idea of two sequential points of light at different scales from Dan Rahmel's *Printing Trouble*. The exchange about her father plays over the same shot. A held reaction after the joke lets the absence of breathing register before Samuel speaks again. Stu Maschwitz's *Brick & Steel* uses a sustained pause to change the emotional meaning of a joke. Both sample scripts are distributed with [afterwriting 1.17.3](https://www.npmjs.com/package/afterwriting/v/1.17.3).
+- Ketiga bagian tersambung di satu timeline. Di `src/studio/blackwoodPack.ts` terdapat dua aktor terdaftar, kunci gerak, pose, target tangan dan kaki, tujuh dialog bahasa Inggris, serta 17 kamera. Gunakan timeline Rigmo untuk mengubah gerak dan kamera. Waktu peralihan properti dan teks layar mengikuti detik film yang ditetapkan di kode.
+- Samuel dan Lizzie memakai rig, wajah, sistem kostum, dan lokomosi yang sama dengan karakter Wild West. Kunci gerak panjang yang hanya berselisih satu frame berada di titik potong kamera sehingga aktor dapat pindah antarbagian gua. Kuda belum muncul di tiga bagian naskah ini.
+- Waktu kereta mengikuti jadwal Copper Valley. Perubahan permanen di pos penjaga berupa sel kayu dan batas tabrakannya di samping kurungan besi. Saat film aktif, buku dan pita mengikuti pose tangan yang sudah dievaluasi. Lentera menerangi batu kapur dan memberi pantulan pada permukaan basah. Langit, pencahayaan dan properti film dinonaktifkan saat masuk Playtest atau proyek lain.
+- Audio berisi suasana dan efek suara. Dialog memakai takarir sambil menunggu rekaman suara. MP3 tersedia di `public/audio/blackwood/opening.mp3`. Untuk membuat ulang audio, jalankan `python scripts/blackwood-sound.py` dengan NumPy, SciPy dan FFmpeg.
 
-The hand inserts and the choice to let sound reveal an unseen presence take cues from *A Man Escaped* (1956). The cavern sequence uses a change of scale and a moving practical light to establish exposure to a fall, informed by *The Descent* (2005). The viewer gets no clean look at the woman's face or the creature.
+## Pengujian
 
-## Editing and checks
-
-- Camera keys, shot labels and seven English subtitle cues live in `src/studio/blackwoodPack.ts`. Camera and cut edits can be saved in Rigmo. The two characters, props and gestures are procedural and live in `src/sim/blackwood/`. They do not use actor tracks.
-- The review mix has atmospheric sound and Foley. Dialogue is subtitled pending voice performances. Rebuild the stereo track with `python scripts/blackwood-sound.py` using NumPy, SciPy and FFmpeg. The bundled MP3 works without Python.
-- In a Vite dev tab, run `await import('/scripts/test-blackwood.ts')` in the console for the serialization, cut, camera, subtitle and sound checks. The saved .rigmo needs this build of Rigmo Max and its sound file.
+Di tab pengembangan Vite, jalankan `await import('/scripts/test-blackwood.ts')` dari konsol. Pengujian memeriksa berkas Rigmo setelah disimpan dan dibaca kembali, aktor, titik pijakan, sasaran tangan pada kunci, potongan kamera, jadwal kereta, takarir, dan berkas audio. Gunakan `scripts/test-karst.ts` dan `scripts/test-wild-west.ts` untuk menguji medan dan rute. Petunjuknya ada di awal tiap berkas.

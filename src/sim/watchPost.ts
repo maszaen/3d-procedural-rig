@@ -40,6 +40,8 @@ export function postColliders(k: Kit) {
     const wall = (x:number,z:number,w:number,d:number,h:number) =>
       k.solid(x,z,w,d,0,POST.y+h,[POST.y-.3, POST.y+h]);
     wall(0,13.5,7.8,7.4,5.3);
+    // Timber annex beside the iron cage. The door opens inward in the film.
+    wall(5.8,10.86,3.28,2.8,2.62);
     wall(-4.8,-.3,1.02,2.16,.9);
     wall(-6.23,-.32,.55,.52,1);
     wall(-7.25,2.24,2.32,1.06,.72);

@@ -6,7 +6,10 @@ import { BUILTIN_PACKS, parseRigmoJson, serializeRigmoFile } from '../src/studio
 import { evaluateActiveShot } from '../src/studio/cameraEval';
 import { dialogue } from '../src/studio/blackwoodPack';
 import { overlayFor } from '../src/studio/filmOverlay';
-import { runX } from '../src/sim/blackwood/cast';
+import { CROSSING, OPENING, cellPoint } from '../src/sim/blackwood/marks';
+import { serviceAt, railPoint, VIADUCT } from '../src/sim/railway';
+import { caveFloor } from '../src/sim/karst';
+import { CAST } from '../src/studio/cast';
 
 function check(value: unknown, message = 'Opening continuity check failed') {
   if (!value) throw new Error(message);
@@ -15,7 +18,31 @@ function check(value: unknown, message = 'Opening continuity check failed') {
 const original = BUILTIN_PACKS.find((p) => p.id === 'blackwood')!.build();
 const text = serializeRigmoFile(original);
 const file = parseRigmoJson(text);
-const [p] = file.projects;
+const p = file.projects.find((q) => q.id === file.activeProjectId)!;
+check(file.map.base === 'town' && file.map.id === 'wild_west');
+const west = BUILTIN_PACKS.find((pack) => pack.id === 'wild_west')!.build();
+check(p.id === OPENING && west.projects.some((project) => project.id === OPENING));
+check(west.projects.some((project) => project.id === 'ww01_s01'));
+check(west.map.id === file.map.id && west.map.theme === file.map.theme);
+check(p.aiStage.actors.length === 2);
+check(new Set(p.aiStage.keys.map((k) => k.id)).size === p.aiStage.keys.length, 'Duplicate timeline key');
+const grip = cellPoint([0, 1.17, 0.21]);
+for (const [actor, arm] of [
+  ['samuel', 'leftArm'],
+  ['lizzie', 'rightArm'],
+] as const) {
+  const pose = p.aiStage.keys.filter((k) => k.kind === 'pose' && k.actor === actor && k.frame <= 12.4 * p.fps).at(-1);
+  const target = pose?.kind === 'pose' ? pose.overrides?.[arm]?.target : undefined;
+  check(target && Math.hypot(...target.map((v, i) => v - grip[i])) < 0.065, actor + ' misses the key');
+}
+for (const a of p.aiStage.actors) {
+  check(CAST.some((c) => c.id === a.character));
+  check(caveFloor(a.x, a.z) === a.y);
+}
+check(p.aiStage.keys.filter((k) => k.kind === 'line').length === 7);
+for (const k of p.aiStage.keys)
+  if (k.kind === 'move') check(k.y === caveFloor(k.x, k.z), 'Move key is off the cave floor');
+
 check(p.id === file.activeProjectId);
 check(p.duration === 60 * p.fps);
 check(p.fps === 24);
@@ -38,15 +65,15 @@ for (const [i, cut] of cuts.entries()) {
   check(cameras.some((c) => c.id === cut.cameraId));
   check(!i || cut.frame > cuts[i - 1].frame);
 }
-let x = -Infinity;
+
 for (let frame = 0; frame < p.duration; frame++) {
   const { eye, target, fov } = evaluateActiveShot(p.cinematography, frame);
   check([...eye, ...target, fov].every(Number.isFinite));
   check(Math.hypot(...eye.map((n, i) => n - target[i])) > 0.1);
-  if (frame >= 1032) {
-    const position = runX(frame / p.fps);
-    check(position >= x && position < 11);
-    x = position;
+  if (frame < 240) {
+    const train = serviceAt(CROSSING + frame / p.fps);
+    const point = railPoint(train.s);
+    check(train.speed > 0 && point.z > VIADUCT.start && point.z < VIADUCT.end);
   }
 }
 check(dialogue.length === 7);

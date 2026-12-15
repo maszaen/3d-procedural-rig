@@ -1,9 +1,12 @@
 /**
- * wildWestPack.ts — Paket map Wild West autentik (base `town`, tanpa elemen tambahan) berisi scene Episode 1.
+ * wildWestPack.ts — Paket map Wild West autentik (base `town`, tanpa elemen tambahan) berisi Episode 1 dan pembuka Dead or Alive.
  */
 import { MAP_INFO } from '../sim/world';
 import { type RigmoFile } from './rigmoFormat';
 import { buildS01 } from './ww_ep01/s01ColdOpen';
+
+import { buildOpening } from './blackwoodPack';
+import { OPENING } from '../sim/blackwood/marks';
 
 export const WILD_WEST_MAP_ID = 'wild_west';
 
@@ -28,6 +31,13 @@ export function buildWildWestPack(): RigmoFile {
     },
     customCurvePresets: [],
     activeProjectId: 'ww01_s01',
-    projects: [buildS01()],
+    projects: [buildS01(), buildOpening()],
   };
+}
+
+// Backwards-compatible shortcut. Both menu entries now open the same Wild West file.
+export function buildBlackwoodPack(): RigmoFile {
+  const file = buildWildWestPack();
+  file.activeProjectId = OPENING;
+  return file;
 }

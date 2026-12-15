@@ -12,12 +12,13 @@ const uAt = (i: number) => 2 * i / COLS - 1;
 
 // Pencahayaan lokal mengikuti jarak ke kamera. Cahaya siang hanya masuk
 // sampai tikungan pertama. Di kedalaman, aliran air memberi warna pantulan.
-function rockMaterial(map: THREE.Texture) {
+function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide, fog: false });
   mat.onBeforeCompile = shader => {
+    shader.uniforms.handLamp = { value: lamp };
     shader.vertexShader = 'varying vec3 caveP;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n caveP = position;');
-    shader.fragmentShader = lampShader + 'varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.fragmentShader = lampShader + 'uniform vec4 handLamp; varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec3 n = normalize(cross(dFdx(caveP),dFdy(caveP)));
       vec3 view = cameraPosition - caveP;
@@ -32,12 +33,33 @@ function rockMaterial(map: THREE.Texture) {
       float bounce = .48 + .52 * smoothstep(-.82,.85, sin(caveP.z*.12 + caveP.x*.042));
       vec3 fill = vec3(.15,.25,.35)*(.24+1.05*lambert)*bounce;
       fill += vec3(.027,.115,.127) * smoothstep(.32,.95, -n.y) * bounce;
+      // Dim the explorer's camera light before applying local contact shadows.
+      if(handLamp.w>0.) warm*=.09;
       vec3 light = fill + vec3(.83,.61,.34)*warm;
       if(caveP.z>2028.) light = (light + lamplight(caveP,n))*postShadow(caveP);
+      // A single moving practical and moisture lobe, evaluated only on nearby
+      // limestone. No extra texture fetch or screen-space reflection pass.
+      vec3 glint=vec3(0.);
+      if(handLamp.w>0.){
+        vec3 l=handLamp.xyz-caveP;
+        float d2=dot(l,l);
+        if(d2<121.){
+          vec3 L=normalize(l), V=normalize(view);
+          if(dot(n,V)<0.) n=-n;
+          float wet=smoothstep(.47,.94,.68+grain*.16+.13*sin(11.*layer));
+          vec3 energy=vec3(1.,.49,.152)*handLamp.w*(1.-smoothstep(72.,121.,d2))/(.52+d2);
+          float facingLamp=max(dot(n,L),0.);
+          light+=energy*(.33+3.15*facingLamp);
+          float spec=pow(max(dot(n,normalize(L+V)),0.),mix(9.,46.,wet));
+          float fresnel=.05+.95*pow(1.-clamp(dot(n,V),0.,1.),4.);
+          glint=energy*spec*wet*(.12+fresnel)+vec3(.014,.039,.055)*fresnel*wet;
+          diffuseColor.rgb*=1.-.17*wet;
+        }
+      }
       light += daylight * (.16 + .73*lambert) * vec3(1.,.93,.79);
       float air = mix(.013,.003,daylight);
       float haze = 1.-exp(-max(d-12.,0.)*air);
-      diffuseColor.rgb = mix(diffuseColor.rgb * light * strata, vec3(.005,.014,.023), haze);
+      diffuseColor.rgb = mix(diffuseColor.rgb * light * strata + glint, vec3(.005,.014,.023), haze);
     `);
   };
   return mat;
@@ -143,7 +165,9 @@ function decorations(surface: (x: number, z: number) => number) {
 
 export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture,
   water: THREE.Texture, surface: (x: number, z: number) => number) {
-  const stone = rockMaterial(detail);
+  const lamp = new THREE.Vector4(0, 0, 0, 0);
+  group.userData.karstLamp = lamp;
+  const stone = rockMaterial(detail,lamp);
   group.add(watchPost());
   function add(name: string, geo: THREE.BufferGeometry, material: THREE.Material = stone) {
     const mesh = new THREE.Mesh(geo, material);

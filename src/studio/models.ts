@@ -76,6 +76,7 @@ function starShape(r:number){
 /** Kostum per karakter. Mesh di kepala ikut headGroup, mesh badan ikut `jacket` yang disalin dari pose torso. */
 export class Wardrobe {
   private jacket=new THREE.Group();
+  private hem?: { skirt: THREE.Mesh; inverse: THREE.Quaternion; knee: THREE.Vector3 };
   private shoes=[new THREE.Group(),new THREE.Group()];
   constructor(readonly look:Look, readonly view:StickmanView) {
     const v=view,b=new Shapes(),h=v.headGroup,j=this.jacket,id=look.id;
@@ -85,6 +86,38 @@ export class Wardrobe {
     for(const m of [v.torsoCyl,v.chestCap,v.pelvisCap])m.material=body;
     (v.headBall.material as THREE.MeshToonMaterial).color.set(look.skin);
     h.traverse(o=>{if(o instanceof THREE.Mesh && (o.name==='Ear'||o.name==='Hair'))o.material.color.set(o.name==='Ear'?look.skin:look.hair);});
+    if(id==='ww_samuel'||id==='ww_lizzie'){
+      const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshToonMaterial>;
+      // Keep the base hairstyle, remove the baked copper colour on the two new looks.
+      const base=hair.geometry.attributes.color;
+      for(let i=0;i<base.count;i++){
+        const shade=.34+1.8*base.getX(i);
+        base.setXYZ(i,shade,shade,shade);
+      }
+      // Keep Rigmo's face and expressions. Use soft wrap on the shadow side,
+      // with a grazing sheen on the wool. Both compile into the existing draw.
+      const face=v.headBall.material as THREE.MeshToonMaterial;
+      face.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight=outgoingLight*.66+diffuseColor.rgb*vec3(.049,.055,.072);
+          #include <opaque_fragment>
+        `);
+      };
+      for(const cloth of [body,pants]) cloth.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float nap=1.-abs(dot(normal,normalize(vViewPosition)));
+          outgoingLight+=diffuseColor.rgb*(.046+.25*nap*nap*nap)*vec3(.67,.85,1.);
+          #include <opaque_fragment>
+        `);
+      };
+      for(let i=0;i<2;i++){
+        const hand=v.hands[i];
+        v.handOutlines[i].scale.setScalar(.033);
+        // Parent scale is the rig's three-centimetre hand radius.
+        b.oval(hand,look.skin,(i?1:-1)*.72,.61,.27,.44,.51,.45);
+        for(let k=0;k<4;k++) b.oval(hand,look.skin,(k-1.5)*.387,-.15,.72,.252,.657-.03*k,.426);
+      }
+    }
     const rolled=id==='hank'||id==='rosa'||id==='billy';
     for(let i=0;i<2;i++){
       v.hands[i].material=skin;
@@ -95,10 +128,21 @@ export class Wardrobe {
       if(id==='walt'||id==='jack'||id==='doc'||id==='silas'||id==='vance')b.tube(v.fore[i],id==='doc'||id==='vance'?look.trim:look.shirt,0,0.36,0,1.5,1.5,0.1);
       b.tube(v.thigh[i],look.pants,0,0,0,1.62,1.40,1.02);
       if(id==='billy'){b.tube(v.thigh[i],look.pants,0,-0.1,0,1.75,1.7,0.8);b.tube(v.shin[i],'#e8e2d2',0,0.28,0,1.35,1.3,0.42);}
-      else b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
+      else if(id!=='ww_lizzie')b.tube(v.shin[i],look.pants,0,-0.02,0,1.39,1.2,0.97);
       // Sepatu bot koboi (atau pantofel/sneaker modern untuk warga Nucleon Metro).
       const isModernUrban = id.startsWith('nw_');
       const boot=isModernUrban?'#18181b':id==='billy'?'#4b3a30':id==='rosa'?'#2b1d1d':id==='doc'||id==='moe'?'#26211f':BOOT;
+      if(id==='ww_lizzie'){
+        v.shin[i].material=skin;
+        for(const part of [v.toes[i],v.ankles[i],v.foot[i],v.heels[i],v.ankleDrop[i],v.knees[i]])part.material=skin;
+        b.tube(v.shin[i],look.skin,0,-.08,0,1.12,1.33,.86);
+        b.oval(this.shoes[i],look.skin,0,.008,-.006,.045,.034,.099);
+        for(let toe=0;toe<5;toe++){
+          b.oval(this.shoes[i],look.skin,(i?1:-1)*(.032-toe*.016),-.004,.094-.005*toe,.011,.014,.019);
+        }
+        b.tube(v.fore[i],look.trim,0,.355,0,1.48,1.44,.13);
+        continue;
+      }
       if(id==='de_benny'){
         // tanpa sepatu: ujung celana digulung; kaki = mesh kaki bawaan karakter (tanpa mesh tambahan)
         b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
@@ -221,6 +265,47 @@ export class Wardrobe {
         for(let k=0;k<4;k++)b.oval(h,look.hair,0.0,-0.08-k*0.06,-0.19+k*0.005,0.038-k*0.003,0.036,0.034);
         b.tube(h,'#e8d9b5',0,-0.31,-0.175,0.02,0.02,0.02);
         break;
+      case 'ww_samuel':
+        belt('#48352a');
+        for(const sign of [-1,1]){
+          b.box(j,look.trim,sign*.075,-.01,.101,.032,.394,.02).rotation.z=-sign*.082;
+          b.box(j,BRASS,sign*.083,.043,.114,.038,.032,.01);
+          b.box(j,look.trim,sign*.083,.043,.12,.024,.016,.005);
+          b.tube(v.fore[sign>0?0:1],'#d7c2a4',0,.31,0,1.51,1.46,.21);
+          b.oval(h,look.hair,sign*.163,.016,-.03,.023,.054,.041);
+        }
+        for(let i=0;i<6;i++) b.oval(j,BRASS,0,.145-i*.051,.122,.006,.006,.004);
+        for(let i=0;i<11;i++) b.oval(j,BRASS,.076+i*.006,-.063-.064*Math.sin(i*.21),.114-i*.005,.005,.006,.006);
+        break;
+      case 'ww_lizzie': {
+        belt('#1e2d44');
+        for(let i=0;i<5;i++) b.oval(j,'#e4d6b8',0,.135-i*.059,.12,.008,.008,.005);
+        for(const side of [-1,1]){
+          b.oval(j,look.shirt,side*.15,.132,0,.074,.08,.069);
+          b.box(j,look.trim,side*.041,.145,.107,.034,.103,.023).rotation.z=-side*.85;
+        }
+        // Skirt flares around the existing rig. Unequal pleats and a frayed hem.
+        const dress=new THREE.CylinderGeometry(.15,.341,.52,64,8,true);
+        const pos=dress.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i), z=pos.getZ(i),a=Math.atan2(z,x),u=.5-pos.getY(i)/.52;
+          const fold=1+.085*u*Math.cos(a*16);
+          pos.setXYZ(i,x*fold,pos.getY(i)+u**5*(.028*Math.sin(13*a)+.024*Math.cos(9*a)),z*fold*(.86+.24*u));
+        }
+        dress.computeVertexNormals();
+        const skirt=b.mesh(j,dress,look.pants,0,-.412,0);
+        this.hem={skirt,inverse:new THREE.Quaternion(),knee:new THREE.Vector3()};
+        skirt.material.side=THREE.DoubleSide;
+        const locks=new THREE.Group(); locks.name='Whitmore hair';h.add(locks);
+        for(let k=-5;k<=5;k++){
+          const x=k*.031;
+          const path=new THREE.CatmullRomCurve3([
+            new THREE.Vector3(x,.075,-.128+x*x*2),new THREE.Vector3(x,-.07,-.168+x*x*2),
+            new THREE.Vector3(x*.85,-.19,-.155),new THREE.Vector3(x+.015*Math.cos(k),-.338+.04*Math.sin(k),-.181)]);
+          b.mesh(locks,new THREE.TubeGeometry(path,12,.029,8),k%2?look.hair:'#502b29',0,0,0);
+        }
+        break;
+      }
       case 'abe': {
         const g=hat('#7d7262','#5b4f42',{brim:0.27,crown:0.11,tilt:0.25,roll:0.12,dent:false});
         g.children[0].scale.y=0.02;
@@ -393,21 +478,34 @@ export class Wardrobe {
     }
     mergeStatic(b.made);
   }
+  private dressStride(){
+    if(!this.hem)return;
+    // Pivot at the waist, counter-rotate with the thighs and open the pleats
+    // over the leading knee. Works with cached and live poses alike.
+    const {skirt,inverse,knee}=this.hem;
+    inverse.copy(this.jacket.quaternion).invert();
+    const [left,right]=this.view.knees;
+    const spread=Math.max(0,left.position.distanceTo(right.position)-.19);
+    knee.copy(left.position).lerp(right.position,.5).sub(this.jacket.position).applyQuaternion(inverse);
+    const angle=-Math.atan2(knee.z,Math.max(.08,-knee.y-.152));
+    skirt.rotation.x=angle;
+    skirt.scale.z=1+spread*.71;
+    const length=.26*(1-spread*.182);
+    skirt.scale.y=length/.26;
+    skirt.position.set(0,-.152-length*Math.cos(angle),-length*Math.sin(angle));
+  }
   /** Versi pose DUNIA (playtest: view memakai `applyWorldPose`, grup di titik asal dunia). */
   updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]}) {
     this.jacket.position.copy(wp.pelvis).lerp(wp.neckBase,0.5);this.jacket.quaternion.copy(wp.torsoQ);
+    this.dressStride();
     for(let i=0;i<2;i++){
       const a=wp.soleAnkle[i],t=wp.soleToe[i];
       this.shoes[i].position.copy(a).lerp(t,0.48);
       this.shoes[i].rotation.y=Math.atan2(t.x-a.x,t.z-a.z);
+      if(this.hem)this.shoes[i].rotation.set(-Math.atan2(t.y-a.y,Math.hypot(t.x-a.x,t.z-a.z)),this.shoes[i].rotation.y,0,'YXZ');
     }
   }
   update(r:Rig) {
-    this.jacket.position.copy(r.pose.pelvis).lerp(r.pose.neckBase,0.5);this.jacket.quaternion.copy(r.pose.torsoQ);
-    for(let i=0;i<2;i++){
-      const a=r.pose.soleAnkle[i],t=r.pose.soleToe[i];
-      this.shoes[i].position.copy(a).lerp(t,0.48);
-      this.shoes[i].rotation.y=Math.atan2(t.x-a.x,t.z-a.z);
-    }
+    this.updateWorld(r.pose);
   }
 }

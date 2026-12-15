@@ -3,7 +3,6 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 export type V = [number, number, number];
 export const vec = (p: V) => new T.Vector3(...p);
-export const mix = (a: V, b: V, u: number): V => vec(a).lerp(vec(b), u).toArray();
 export const ease = (a: number, b: number, t: number) => T.MathUtils.smoothstep(t, a, b);
 export function random(seed: number) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;

@@ -31,6 +31,10 @@ export const CAST: Look[] = [
     face:{scar:true, stubble:'rgba(34,30,36,0.52)', brow:'#1b191c'} },
   { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
     face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
+  { id:'ww_samuel', name:'Samuel Vale', role:'Mandor Blackwood', outfit:'Kemeja tambang, suspender kulit, arloji saku', shirt:'#b69872', trim:'#654231', pants:'#50433f', hair:'#c1b7a3', skin:'#c58f69', scale:1,
+    face:{beard:'#c3b59e', mustache:'#ede1cb', brow:'#af9f8f'} },
+  { id:'ww_lizzie', name:'Elizabeth Whitmore', role:'Penumpang Willow Valley', outfit:'Gaun biru robek, pita merah, tanpa sepatu', shirt:'#416d93', trim:'#a1bfca', pants:'#294462', hair:'#44232a', skin:'#e6b18e', scale:1,
+    face:{lashes:true, freckles:true, brow:'#44232a'} },
   // ── DEAD EYE (series) ──
   { id:'de_cole', name:'Cole', role:'Perencana rombongan', outfit:'Kemeja kelabu-biru, rompi kulit, topi cokelat tua', shirt:'#5e6670', trim:'#3a2b22', pants:'#3b3630', hair:'#3a2c22', skin:'#d9ad88', scale:1.02,
     face:{stubble:'rgba(50,38,30,0.5)', brow:'#2e2219'} },

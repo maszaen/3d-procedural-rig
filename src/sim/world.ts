@@ -2,7 +2,7 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
-import { createBlackwood } from './blackwood/world';
+import { dressWatchPost } from './blackwood/world';
 import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
 import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
 import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
@@ -351,10 +351,6 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
     yield 'Kota metropolis, gunung mansion, tol & bandara';
     return createNucleonWorld(scene, spec);
   }
-  if (spec.id === 'blackwood') {
-    yield 'Willow Valley · Blackwood Mine · Eastern Caverns';
-    return createBlackwood(scene);
-  }
   if (spec.id === NP01_MAP_ID) {
     yield 'Otak, neuron & sinaps (np01)';
     return createNp01World(scene, spec);
@@ -397,6 +393,7 @@ export interface World {
   targetMarker: THREE.Mesh;
   townCast?: THREE.Group;
   train?: Train;
+  updateOpening?: ReturnType<typeof dressWatchPost>;
   updateDynamic?: (simTime: number, renderTime?: number) => void;
   /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
   setFilmMode?: (on: boolean) => void;
@@ -919,6 +916,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const train = new Train(terrain);
   const syncTrain = addTrain(group, train);
   syncTrain(0);
+  const updateOpening = dressWatchPost(group);
 
   yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
@@ -1222,5 +1220,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateDynamic, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateOpening, updateDynamic, dispose };
 }

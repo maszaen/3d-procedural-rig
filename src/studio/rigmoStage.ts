@@ -9,6 +9,7 @@
  *      persis di titik mata kamera saat keluar via rotasi mouse) — TIDAK PERNAH terlempar jauh ke lokasi lain!
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
+import { OPENING, CROSSING } from '../sim/blackwood/marks';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import * as THREE from 'three';
@@ -163,12 +164,14 @@ function applyRigActing(
   const talkWaveB = Math.cos(atSec * 4.3 + phaseSeed * 0.7);
   const poseElapsed = Math.max(0, (frameNum - slot.poseStartFrame) / FPS);
 
+  // An explicit IK target wins. Setting the gesture first would restart the
+  // rig's arm crossfade twice per tick, so a grip never settles on its target.
   const arm = (name: LimbName, pitch: number, abduct = 12, flex = 20, bTime = blend) =>
-    r.setLimb(name, { pitch, abduct, flex, blendTime: bTime });
+    !p.overrides?.[name] && r.setLimb(name, { pitch, abduct, flex, blendTime: bTime });
   const hand = (name: LimbName, x: number, y: number, z: number, bTime = blend) =>
-    r.setLimb(name, { target: [x, y, z], space: 'body', blendTime: bTime });
+    !p.overrides?.[name] && r.setLimb(name, { target: [x, y, z], space: 'body', blendTime: bTime });
   const handWorld = (name: LimbName, wx: number, wy: number, wz: number, bTime = 0.16) =>
-    r.setLimb(name, { target: [wx, wy, wz], space: 'world', blendTime: bTime });
+    !p.overrides?.[name] && r.setLimb(name, { target: [wx, wy, wz], space: 'world', blendTime: bTime });
 
   r.clearLimb('leftLeg', blend);
   r.clearLimb('rightLeg', blend);
@@ -732,7 +735,9 @@ export class RigmoStage {
     }
 
     engine.timeline = {
-      filmTimeSec: () => this.session.globalFilmTimeSec,
+      filmTimeSec: () => this.session.studioMode === 'animate' && this.session.project.id === OPENING
+        ? CROSSING + this.session.exactFrame / FPS
+        : this.session.globalFilmTimeSec,
       beforeFrame: (now) => this.beforeFrame(now),
       drivesActor: () => this.session.studioMode !== 'playtest',
       afterPose: () => this.afterPose(),
@@ -2350,9 +2355,11 @@ export class RigmoStage {
       this.prevMapHash = curMapHash;
       this.camManager.invalidatePaths();
       mapReloaded = true;
-    } else if (this.engine.settings.theme !== this.session.file.map.theme) {
-      this.engine.set({ theme: this.session.file.map.theme });
     }
+    const opening = this.session.studioMode === 'animate' && this.session.project.id === OPENING;
+    const theme = opening ? 'dark' : this.session.file.map.theme;
+    if (this.engine.settings.theme !== theme) this.engine.set({ theme });
+    if (!opening) this.engine.world.updateOpening?.(0);
 
     if (this.session.project.id !== this.prevProjectId) {
       this.prevProjectId = this.session.project.id;
@@ -2540,6 +2547,11 @@ export class RigmoStage {
 
   afterPose() {
     if (this.session.studioMode !== 'animate') return;
+    this.applyActorPoses();
+    if (this.session.project.id === OPENING) this.engine.world.updateOpening?.(this.session.exactFrame / FPS, this.slots);
+  }
+
+  private applyActorPoses() {
     if (this.replayFrame >= 0 && this.simCache.apply(this.replayFrame, [...this.slots.values()], [...this.horseSlots.values()])) return;
     this.simCache.noteLiveFrame(Math.floor(this.session.exactFrame));
     for (const s of this.slots.values()) {
@@ -2597,9 +2609,15 @@ export class RigmoStage {
       viewportAspect,
       gizmoMode: this.session.gizmoMode,
       showOverlays: showHelpersInFree,
-      darkTheme: this.session.file.map.theme === 'dark',
+      darkTheme: this.engine.settings.theme === 'dark',
       locateActor: this.locateActor,
     }));
+    // The mine is hundreds of metres below the surface. Cull the exterior
+    // for these shots only. The manager resets the projection on every shot.
+    if (this.session.project.id === OPENING && activeThreeCam instanceof THREE.PerspectiveCamera && activeThreeCam.position.y < -300) {
+      activeThreeCam.far = 135;
+      activeThreeCam.updateProjectionMatrix();
+    }
     if (this.session.viewMode !== 'viewfinder') this.pickCamera = this.engine.cam.camera;
     this.camManager.helperGroup.visible = showHelpersInFree;
     if (showHelpersInFree) {
