@@ -1,0 +1,150 @@
+{
+ "projectId": "doa_opening_01_03",
+ "title": "Dead or Alive? · 01A · Copper Valley Limited",
+ "cinematography": {
+  "aspect": "2.39:1",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "eye": [
+    224.2,
+    -16,
+    201
+   ],
+   "yaw": 0,
+   "pitch": 0.25,
+   "dist": 6,
+   "target": [
+    85.2,
+    4,
+    228
+   ]
+  },
+  "cameras": [
+   {
+    "id": "doa_opening_01_03_cam01",
+    "name": "01A · Copper Valley Limited",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     224.2,
+     -16,
+     201
+    ],
+    "aimMode": "point",
+    "target": [
+     85.2,
+     4,
+     228
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 39,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 143,
+    "aperture": 0.36,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "doa_opening_01_03_tk1",
+      "frame": 0,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       224.2,
+       -16,
+       201
+      ],
+      "aimMode": "point",
+      "target": [
+       85.2,
+       4,
+       228
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "doa_opening_01_03_tk2",
+      "frame": 240,
+      "smoothness": 0,
+      "curve": {
+       "preset": "sineInOut",
+       "bezier": [
+        0.37,
+        0,
+        0.63,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       187.2,
+       -5,
+       263
+      ],
+      "aimMode": "point",
+      "target": [
+       85.2,
+       2,
+       302
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 12,
+    "trackKeys": [],
+    "smoothKeys": []
+   }
+  ],
+  "cuts": [
+   {
+    "id": "doa_opening_01_03_cut1",
+    "frame": 0,
+    "cameraId": "doa_opening_01_03_cam01",
+    "label": "01A · Copper Valley Limited"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-16T01:22:59.271Z",
+  "codeSig": "{\"aspect\":\"2.39:1\",\"passepartout\":0.86,\"guides\":\"thirds\",\"cameras\":[{\"id\":\"doa_opening_01_03_cam01\",\"name\":\"01A · Copper Valley Limited\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[224.2,-16,201],\"aimMode\":\"point\",\"target\":[85.2,4,228],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":39,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":143,\"aperture\":0.36,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"doa_opening_01_03_tk1\",\"frame\":0,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[224.2,-16,201],\"aimMode\":\"point\",\"target\":[85.2,4,228],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"doa_opening_01_03_tk2\",\"frame\":240,\"smoothness\":0,\"curve\":{\"preset\":\"sineInOut\",\"bezier\":[0.37,0,0.63,1]},\"followLocal\":false,\"eye\":[187.2,-5,263],\"aimMode\":\"point\",\"target\":[85.2,2,302],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":12}],\"cuts\":[{\"id\":\"doa_opening_01_03_cut1\",\"frame\":0,\"cameraId\":\"doa_opening_01_03_cam01\",\"label\":\"01A · Copper Valley Limited\"}]}"
+ }
+}

@@ -40,12 +40,32 @@ export function carPose(car: Car, distance: number) {
 export const BAYS = [-4.2, -2.1, 0, 2.1, 4.2];
 type Part = Solid & { u: number; v: number };
 
+/** Gerbong datar pertama bisa diganti gerbong barang berharga untuk film (Before the Rope).
+ *  Playtest tetap memakai gerbong datar. Ukuran lokal: +u = kiri bila menghadap lokomotif. */
+export const EXPRESS_CAR = 4;
+export const EXPRESS = {
+  wall: 1.46, // muka luar dinding samping
+  inner: 1.36, // muka dalam dinding samping
+  ends: 5.82, // muka luar dinding ujung
+  eave: 4.02,
+  door: { half: 0.86, top: DECK + 2.0 }, // bukaan pintu geser, berpusat di v = 0
+  table: { u: -1.03, v: 0.55, w: 0.66, d: 1.9, top: DECK + 0.84 },
+  safe: { u: -1.0, v: -1.38, w: 0.74, d: 0.86, h: 1.08 },
+  cases: { u: -1.12, v: -3.9, w: 0.5, d: 3.2, h: 2.05 },
+  trunks: [[0.95, -3.35, 0.78, 2.6, 1.05], [0.98, 3.2, 0.72, 2.9, 0.92]] as const,
+  rack: { u: -1.16, v: 3.6, w: 0.42, d: 3.6, h: 1.55 },
+};
+
 export class CarFrame implements MovingFrame {
   x = 0;
   z = 0;
   yaw = 0;
   parts: Part[] = [];
   speed = 0;
+  /** Hanya untuk gerbong EXPRESS_CAR. */
+  express = false;
+  /** Bukaan pintu geser gerbong barang berharga: 0 tertutup, 1 terbuka penuh. */
+  door = 0;
   get tail() { return this.car === CARS[CARS.length - 1]; }
   get passenger() { return this.car.kind !== 'flat' && this.car.kind !== 'engine' && this.car.kind !== 'tender'; }
   local(x: number, z: number) {
@@ -61,10 +81,23 @@ export class CarFrame implements MovingFrame {
       : 4.13 + 0.325 * (1 - (u / 1.62) ** 2);
   }
   constructor(readonly car: Car) {
+    this.build();
+  }
+
+  setExpress(on: boolean) {
+    if (this.express === on || this.car !== CARS[EXPRESS_CAR]) return;
+    this.express = on;
+    this.door = 0;
+    this.build();
+  }
+
+  private build() {
+    this.parts = [];
     const block = (u: number, v: number, w: number, d: number, y0: number, h: number, climb?: Solid['climb']) => {
       this.parts.push({ u, v, cx: 0, cz: 0, hu: w / 2, hv: d / 2, yaw: 0, y0, y1: h, h,
         rad: Math.hypot(w, d) / 2, frame: this, climb });
     };
+    const { car } = this;
     const { kind, length } = car;
     if (kind === 'tender') {
       block(0, 0, 3.03, length, 0, 3.86);
@@ -78,6 +111,21 @@ export class CarFrame implements MovingFrame {
       return;
     }
     for (const side of [-1, 1]) block(0, side * length / 2, 1.32, 1.1, 0.99, DECK, 'deck');
+    if (this.express) {
+      const E = EXPRESS, top = E.eave, t = E.wall - E.inner;
+      const segment = (E.ends - E.door.half) / 2;
+      // Dinding kiri berpintu (u > 0), dinding kanan utuh, dua dinding ujung.
+      for (const s of [-1, 1]) block((E.wall - t / 2), s * (E.door.half + segment), t, segment * 2, DECK, top);
+      block(-(E.wall - t / 2), 0, t, E.ends * 2, DECK, top);
+      for (const s of [-1, 1]) block(0, s * (E.ends - 0.06), E.wall * 2, 0.12, DECK, top);
+      const { table, safe, cases, rack } = E;
+      block(table.u, table.v, table.w, table.d, DECK, table.top, 'box');
+      block(safe.u, safe.v, safe.w, safe.d, DECK, DECK + safe.h, 'box');
+      block(cases.u, cases.v, cases.w, cases.d, DECK, DECK + cases.h);
+      block(rack.u, rack.v, rack.w, rack.d, DECK, DECK + rack.h);
+      for (const [u, v, w, d, h] of E.trunks) block(u, v, w, d, DECK, DECK + h, 'box');
+      return;
+    }
     if (kind === 'flat') {
       for (const side of [-1, 1]) block(side * 1.36, 0, 0.075, 11.84, DECK, GUARD, 'fence');
       for (const [, x, z, w, d, h] of CARGO[car.supply]) block(x, z, w, d, DECK, DECK + h, 'box');
@@ -121,6 +169,16 @@ export class Train {
   constructor(terrain: Terrain) {
     terrain.moving = this.frames;
     this.update(0);
+  }
+
+  get expressFrame() { return this.frames[EXPRESS_CAR]; }
+
+  /** Pasang atau lepas gerbong barang berharga (blok tabrakan ikut diganti). */
+  setExpress(on: boolean) {
+    const frame = this.expressFrame;
+    if (frame.express === on) return;
+    frame.setExpress(on);
+    frame.place(this.service.s);
   }
 
   /** Cari tepi peron yang bebas di depan pintu terbuka saat kereta berhenti. */

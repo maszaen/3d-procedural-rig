@@ -7,6 +7,8 @@ import { buildS01 } from './ww_ep01/s01ColdOpen';
 
 import { buildOpening } from './blackwoodPack';
 import { OPENING } from '../sim/blackwood/marks';
+import { buildSilverCut } from './beforeTheRope/s01/scene';
+import { SILVER_CUT } from './beforeTheRope/s01/marks';
 
 export const WILD_WEST_MAP_ID = 'wild_west';
 
@@ -39,5 +41,19 @@ export function buildWildWestPack(): RigmoFile {
 export function buildBlackwoodPack(): RigmoFile {
   const file = buildWildWestPack();
   file.activeProjectId = OPENING;
+  return file;
+}
+
+// Before the Rope: proyek film sendiri di atas peta Wild West (base `town`), seperti Dead Eye.
+// `map.id` = id proyek; sesi mengenali proyek aktif dari id ini.
+export const BEFORE_THE_ROPE_ID = 'before_the_rope';
+export function buildBeforeTheRopePack(): RigmoFile {
+  const file = buildWildWestPack();
+  file.title = 'Before the Rope';
+  file.map.id = BEFORE_THE_ROPE_ID;
+  file.map.name = 'Wild West';
+  file.map.townExtras = false;
+  file.projects = [buildSilverCut()];
+  file.activeProjectId = SILVER_CUT;
   return file;
 }

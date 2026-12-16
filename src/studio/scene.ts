@@ -42,6 +42,8 @@ export interface RagdollKey extends Key {
   impulse:V3;
   hitPointOffset?:V3;
   includeRevive:boolean;
+  /** detik tergeletak sebelum bangkit otomatis (default 0.75) */
+  reviveDelay?:number;
   fatal?:boolean;
   baked?:BakedRagdollClip;
 }

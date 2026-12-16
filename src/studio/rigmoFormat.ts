@@ -10,7 +10,7 @@ import type { RigmoMapSpec } from '../sim/customMap';
 import { MAP_INFO, buildTerrain } from '../sim/world';
 import { bakeRagdollClip } from '../sim/ragdollBaker';
 import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
-import { buildWildWestPack, buildBlackwoodPack } from './wildWestPack';
+import { buildWildWestPack, buildBlackwoodPack, buildBeforeTheRopePack } from './wildWestPack';
 import { buildDeadEyePack } from './deadEyePack';
 import { buildGoldMinePack } from './goldMinePack';
 import { buildNucleonWorldPack } from './nucleonWorldPack';
@@ -1089,6 +1089,7 @@ export const BUILTIN_PACKS = [
   { id: 'np01_brain', label: 'NP01 · Your Brain Can Literally Rewire Itself (Neuroplasticity, 16:9)', build: buildNp01Pack },
   { id: 'nucleon_metro', label: 'WHAT IF · Mobil Tenaga Nuklir (Scene 01 + Open World)', build: buildNucleonWorldPack },
   { id: 'wild_west', label: 'Wild West', build: buildWildWestPack },
+  { id: 'before_the_rope', label: 'Before the Rope', build: buildBeforeTheRopePack },
   { id: 'blackwood', label: 'Dead or Alive? Preferably Alive. · Scenes 01–03', build: buildBlackwoodPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },

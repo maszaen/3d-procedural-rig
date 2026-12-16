@@ -17,7 +17,7 @@ export type TransferPrompt = { progress: number; supply: string; launching: bool
 export function transferTarget(h: HorseLocomotion, locked?: CarFrame): Target | undefined {
   if (h.getRiderActionInfo().specialState !== 'none' || h.groundY < -0.38 || h.groundY > 0.82) return;
   for (const f of h.terrain.moving) {
-    if (!(f instanceof CarFrame) || f.car.kind !== 'flat' || (locked && f !== locked)) continue;
+    if (!(f instanceof CarFrame) || f.car.kind !== 'flat' || f.express || (locked && f !== locked)) continue;
     const { u, v } = f.local(h.x, h.z);
     if (Math.abs(u) < 1.99 || Math.abs(u) > 4.38 || Math.abs(v) > 5.95) continue;
     const along = h.vx * Math.sin(f.yaw) + h.vz * Math.cos(f.yaw);

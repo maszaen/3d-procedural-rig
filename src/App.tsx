@@ -824,7 +824,7 @@ export function App() {
                     <span>Save / Export .rigmo</span>
                   </button>
                   <div className="my-1 h-[1px] bg-[#383838]" />
-                  <div className="px-3 py-0.5 text-[10px] text-[#969696]">Built-in Map Packs</div>
+                  <div className="px-3 py-0.5 text-[10px] text-[#969696]">Built-in Projects</div>
                   {BUILTIN_PACKS.map((bp) => (
                     <button
                       key={bp.id}
@@ -950,11 +950,11 @@ export function App() {
           />
         </div>
 
-        {/* Kanan: Blender Data-Block Selectors (`Map` & `Scene`) — kompak & tidak meluber */}
+        {/* Kanan: tiga pemilih berurutan Project → Map → Scene, lalu Render Film */}
         {session && proj && (
           <div className="flex shrink-0 items-center gap-1.5">
             <div className="flex h-[20px] items-center rounded-[3px] border border-[#333] bg-[#282828] px-1.5 text-[11px]">
-              <span className="mr-1 text-[#969696]">Map</span>
+              <span className="mr-1 text-[#969696]">Project</span>
               <select
                 value={activeBuiltinId}
                 onChange={(e) => {
@@ -976,6 +976,61 @@ export function App() {
               </select>
             </div>
 
+            <div
+              className="flex h-[20px] items-center rounded-[3px] border border-[#333] bg-[#282828] px-1.5 text-[11px]"
+              title="Map yang dipakai proyek ini"
+            >
+              <span className="mr-1 text-[#969696]">Map</span>
+              <select
+                value={session.file.map.id}
+                onChange={() => undefined}
+                className="max-w-[150px] cursor-pointer truncate bg-transparent text-[#EAEAEA] outline-none"
+              >
+                <option value={session.file.map.id} className="bg-[#242424]">
+                  {session.file.map.name}
+                </option>
+              </select>
+            </div>
+
+            {(
+              <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
+                <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
+                  <IconScene width={12} height={12} />
+                  <span className="ml-1 text-[#969696]">Scene</span>
+                </span>
+                <select
+                  value={proj.id}
+                  onChange={(e) => session.selectProject(e.target.value)}
+                  className="max-w-[190px] cursor-pointer truncate bg-transparent px-1.5 text-[#EAEAEA] outline-none"
+                >
+                  {session.file.projects.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-[#242424]">
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+                {session.studioMode === 'animate' && (
+                <button
+                  type="button"
+                  onClick={() => session.duplicateProject(proj.id)}
+                  title="Duplicate Scene"
+                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+                >
+                  <IconDuplicate width={11} height={11} />
+                </button>
+                )}
+                {session.studioMode === 'animate' && (
+                <button
+                  type="button"
+                  onClick={() => session.createProject()}
+                  title="New Scene"
+                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
+                >
+                  <IconPlus width={11} height={11} />
+                </button>
+                )}
+              </div>
+            )}
             {session.studioMode === 'animate' && stage && (
               <button
                 type="button"
@@ -992,40 +1047,6 @@ export function App() {
               </button>
             )}
 
-            {session.studioMode === 'animate' && (
-              <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
-                <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
-                  <IconScene width={12} height={12} />
-                </span>
-                <select
-                  value={proj.id}
-                  onChange={(e) => session.selectProject(e.target.value)}
-                  className="max-w-[190px] cursor-pointer truncate bg-transparent px-1.5 text-[#EAEAEA] outline-none"
-                >
-                  {session.file.projects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#242424]">
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => session.duplicateProject(proj.id)}
-                  title="Duplicate Scene"
-                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-                >
-                  <IconDuplicate width={11} height={11} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => session.createProject()}
-                  title="New Scene"
-                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-                >
-                  <IconPlus width={11} height={11} />
-                </button>
-              </div>
-            )}
           </div>
         )}
       </header>

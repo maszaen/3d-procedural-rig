@@ -11,6 +11,7 @@
  */
 import { OPENING, CROSSING } from '../sim/blackwood/marks';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
+import { filmSetSpec, type FilmSet } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
@@ -572,6 +573,8 @@ export class RigmoStage {
   viewportShading: 'wire' | 'solid' | 'material' | 'rendered' = 'material';
 
   private slots = new Map<string, StageActorSlot>();
+  /** Set film proyek aktif (lihat filmSets.ts), dibangun sekali per dunia. */
+  private filmSet?: { id: string; root: THREE.Group; set: FilmSet };
   private horseSlots = new Map<string, StageHorseSlot>();
   /** Riwayat posisi aktual per frame integer untuk setiap aktor manusia & kuda agar Steadicam smoothing & Follow Object 100% stabil bebas goyang! */
   private actorHistory = new Map<string, ActorPoseSample[]>();
@@ -735,9 +738,15 @@ export class RigmoStage {
     }
 
     engine.timeline = {
-      filmTimeSec: () => this.session.studioMode === 'animate' && this.session.project.id === OPENING
-        ? CROSSING + this.session.exactFrame / FPS
-        : this.session.globalFilmTimeSec,
+      filmTimeSec: () => {
+        if (this.session.studioMode === 'animate') {
+          const t = this.session.exactFrame / FPS;
+          if (this.session.project.id === OPENING) return CROSSING + t;
+          const spec = filmSetSpec(this.session.project.id);
+          if (spec?.worldTime) return spec.worldTime(t);
+        }
+        return this.session.globalFilmTimeSec;
+      },
       beforeFrame: (now) => this.beforeFrame(now),
       drivesActor: () => this.session.studioMode !== 'playtest',
       afterPose: () => this.afterPose(),
@@ -1346,6 +1355,7 @@ export class RigmoStage {
     if (rk && !rk.baked) {
       a.actions.config.autoRevive = rk.includeRevive;
       a.actions.config.autoReviveFatal = rk.includeRevive && !!rk.fatal;
+      a.actions.config.autoReviveDelay = rk.reviveDelay ?? 0.75;
       const wp = a.actions.curWorldPose;
       a.actions.applyImpact({
         vx: rk.impulse[0],
@@ -1730,6 +1740,7 @@ export class RigmoStage {
         if (rk && !rk.baked) {
           a.actions.config.autoRevive = rk.includeRevive;
           a.actions.config.autoReviveFatal = rk.includeRevive && !!rk.fatal;
+          a.actions.config.autoReviveDelay = rk.reviveDelay ?? 0.75;
           const wp = a.actions.curWorldPose;
           a.actions.applyImpact({
             vx: rk.impulse[0],
@@ -1916,7 +1927,7 @@ export class RigmoStage {
         jumps,
         mounts,
         dismounts,
-        ragdolls.map((r) => [r.id, r.frame, r.impulse, r.includeRevive, r.fatal, r.baked?.durationFrames]),
+        ragdolls.map((r) => [r.id, r.frame, r.impulse, r.includeRevive, r.reviveDelay, r.fatal, r.baked?.durationFrames]),
       ]);
 
       if (!a) {
@@ -2360,6 +2371,11 @@ export class RigmoStage {
     const theme = opening ? 'dark' : this.session.file.map.theme;
     if (this.engine.settings.theme !== theme) this.engine.set({ theme });
     if (!opening) this.engine.world.updateOpening?.(0);
+    if (this.filmSet && (this.session.studioMode !== 'animate' || this.session.project.id !== this.filmSet.id
+      || this.filmSet.root !== this.engine.world.group)) {
+      this.filmSet.set.hide();
+      this.filmSet = undefined;
+    }
 
     if (this.session.project.id !== this.prevProjectId) {
       this.prevProjectId = this.session.project.id;
@@ -2548,6 +2564,16 @@ export class RigmoStage {
   afterPose() {
     if (this.session.studioMode !== 'animate') return;
     this.applyActorPoses();
+    const spec = filmSetSpec(this.session.project.id);
+    if (spec && !this.engine.mapLoad.active) {
+      const world = this.engine.world;
+      this.filmSet ??= {
+        id: this.session.project.id,
+        root: world.group,
+        set: spec.build({ root: world.group, scene: this.engine.scene, train: world.train }),
+      };
+      this.filmSet.set.update(this.session.exactFrame / FPS, { actors: this.slots, horses: this.horseSlots });
+    }
     if (this.session.project.id === OPENING) this.engine.world.updateOpening?.(this.session.exactFrame / FPS, this.slots);
   }
 

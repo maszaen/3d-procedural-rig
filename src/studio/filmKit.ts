@@ -339,8 +339,9 @@ export class SceneBuilder {
     this.keys.push({ id: this.kid('dm'), kind: 'dismount', frame: this.f(t), actor, horse, variant, isBraking: braking });
     return this;
   }
-  ragdoll(actor: string, t: number, impulse: V3, revive = true) {
-    this.keys.push({ id: this.kid('rg'), kind: 'ragdoll', frame: this.f(t), actor, impulse, includeRevive: revive });
+  ragdoll(actor: string, t: number, impulse: V3, revive = true, reviveDelay?: number) {
+    this.keys.push({ id: this.kid('rg'), kind: 'ragdoll', frame: this.f(t), actor, impulse, includeRevive: revive,
+      ...(reviveDelay !== undefined ? { reviveDelay } : {}) });
     return this;
   }
   jump(actor: string, t: number, height = 0.5) {

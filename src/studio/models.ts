@@ -192,6 +192,64 @@ export class Wardrobe {
       if(mask)b.oval(h,color,0,-0.09,0.12,0.16,0.07,0.09);
     };
     switch(id){
+      // ── Before the Rope ──
+      case 'btr_billy': {
+        // Topi lusuh miring, rompi indigo dengan kantong jam kiri dan kancing kayu, bandana karat.
+        hat('#8a6236','#3c2a1c',{brim:0.3,crown:0.14,tilt:0.08,roll:-0.04});
+        vest(look.trim);belt('#4a3020','#8c7a5a');bandana('#9c3c22');
+        b.box(j,'#26394a',0.07,-0.06,front+0.004,0.075,0.07,0.012);
+        for(let k=0;k<4;k++)b.oval(j,'#6a4a30',-0.02,0.11-k*0.06,front+0.008,0.008,0.008,0.005);
+        break;
+      }
+      case 'btr_cole': {
+        // Mantel debu panjang terbuka di depan, topi lebar gelap, sarung pistol kanan.
+        hat('#2f2620','#16110e',{brim:0.36,crown:0.15,tilt:-0.03,roll:0.03});
+        vest(look.trim);belt('#2a1f19','#9a9288');holster(1);
+        for(const s of [-1,1]){
+          const coat=b.box(j,look.shirt,s*0.15,-0.08,0.0,0.03,0.62,0.3);coat.rotation.z=s*0.06;
+          b.box(j,look.shirt,s*0.1,-0.08,-0.135,0.12,0.62,0.03);
+          b.box(j,look.shirt,s*0.09,0.12,0.128,0.05,0.24,0.012).rotation.z=-s*0.35;
+        }
+        bandana('#3a2c24');
+        break;
+      }
+      case 'btr_murphy': case 'btr_don': {
+        // Topi pekerja rendah, suspender kulit, lengan kemeja digulung.
+        hat(id==='btr_murphy'?'#5f5040':'#6e5a44','#2e2219',{brim:0.24,crown:0.11,tilt:0.12,dent:false});
+        for(const s of [-1,1]){
+          b.box(j,look.trim,s*0.072,0.02,front,0.024,0.38,0.012).rotation.z=-s*0.08;
+          b.box(j,look.trim,s*0.072,0.02,-0.125,0.024,0.38,0.012).rotation.z=s*0.08;
+          b.box(j,BRASS,s*0.072,-0.15,front+0.004,0.026,0.018,0.006);
+        }
+        belt('#3a2a1e','#7d6f5a');
+        b.box(j,'#e8dcc0',0.0,0.12,front+0.003,0.03,0.05,0.006);
+        break;
+      }
+      case 'btr_thomas': case 'btr_jack': {
+        // Seragam pengawal: topi pet berpinggir pendek, jas berkancing kuningan, ikat pinggang kulit.
+        const chief=id==='btr_jack';
+        const cap=hat(look.trim,chief?'#b8954a':'#8f7a4a',{brim:0.2,crown:0.1,tilt:0.02,dent:false});
+        b.box(cap,BRASS,0,0.05,0.155,0.03,0.022,0.006);
+        for(const s of [-1,1]){
+          b.box(j,look.trim,s*0.06,0.0,front,0.06,0.38,0.012).rotation.z=s*0.04;
+          if(chief)b.box(j,'#b8954a',s*0.03,0.0,front+0.007,0.006,0.38,0.004);
+          b.tube(v.fore[s===1?0:1],look.trim,0,0.33,0,1.5,1.46,0.22);
+          if(chief)b.tube(v.fore[s===1?0:1],'#b8954a',0,0.28,0,1.53,1.5,0.03);
+        }
+        for(let k=0;k<5;k++)for(const x of chief?[-0.05,0.05]:[0])b.oval(j,BRASS,x,0.13-k*0.06,front+0.009,0.008,0.008,0.005);
+        belt('#2a1f19');holster(1);
+        if(chief)star(0.085,0.09,0.02);
+        else b.box(j,BRASS,0.085,0.09,front+0.006,0.035,0.022,0.004);
+        break;
+      }
+      case 'btr_ellis': case 'btr_lee': {
+        // Pekerja regu barat: topi lusuh, celemek kulit (Ellis) atau suspender (Lee).
+        hat(id==='btr_ellis'?'#7a6650':'#8a7458','#3a2a1c',{brim:0.27,crown:0.12,tilt:0.1});
+        if(id==='btr_ellis'){b.box(j,look.trim,0,-0.12,front+0.006,0.2,0.4,0.01);b.box(j,look.trim,0,0.1,front+0.006,0.1,0.1,0.008);}
+        else for(const s of [-1,1])b.box(j,look.trim,s*0.07,0.02,front,0.022,0.38,0.012).rotation.z=-s*0.07;
+        belt('#3a2a1e','#7d6f5a');
+        break;
+      }
       case 'de_cole':
         hat('#3b2f27','#1e1814',{brim:0.34,crown:0.14,tilt:-0.04,roll:0.03});
         vest(look.trim);belt('#2a2020','#a8a29a');holster(1);

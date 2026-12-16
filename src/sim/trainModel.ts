@@ -4,7 +4,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { serviceAt } from './railway';
-import { BAYS, CARGO, DECK, GUARD, LOW_GRAB, REAR_BAR, carPose, type Car, type Train } from './train';
+import { BAYS, CARGO, DECK, EXPRESS, GUARD, LOW_GRAB, REAR_BAR, carPose, type Car, type CarFrame, type Train } from './train';
 import { makeWoodPlankTexture } from './townTextures';
 import { mulberry32 } from './mathx';
 
@@ -56,7 +56,7 @@ class Workshop {
     this.put(g, color, p.x, p.y, p.z, 'metal');
   }
 
-  arch(y: number, d: number, w: number, rise: number, z = 0) {
+  arch(y: number, d: number, w: number, rise: number, z = 0, color = black, finish: Finish = 'metal') {
     const profile = new T.Shape();
     profile.moveTo(-w / 2, 0);
     profile.quadraticCurveTo(0, rise * 2, w / 2, 0);
@@ -64,7 +64,24 @@ class Workshop {
     profile.quadraticCurveTo(0, rise * 2 - 0.095, -w / 2, -0.095);
     profile.closePath();
     const g = new T.ExtrudeGeometry(profile, { depth: d, bevelEnabled: false, curveSegments: 24 });
-    this.put(g, black, 0, y, z - d / 2, 'metal');
+    this.put(g, color, 0, y, z - d / 2, finish);
+  }
+
+  /** Bidang bertekstur kanvas (papan tulis, label) yang tidak ikut batch. */
+  canvas(x: number, y: number, z: number, w: number, h: number, yaw: number, draw: (c: CanvasRenderingContext2D, W: number, H: number) => void) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = Math.round(1024 * h / w);
+    draw(canvas.getContext('2d')!, canvas.width, canvas.height);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.9 }));
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = yaw;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    return mesh;
   }
 
   plate(text: string, x: number, y: number, z: number, w: number, h: number, yaw: number) {
@@ -430,6 +447,272 @@ function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>) {
   }
 }
 
+// ── Gerbong barang berharga (express car) ──────────────────────────────────────
+// Badan papan vertikal bercat merah tuscan di atas rangka gerbong datar yang sama.
+// Pintu geser di sisi +x (kiri bila menghadap lokomotif = barat di Silver Cut arah utara).
+const tuscan = 0x7a3b22, pine = 0xb4875a;
+type Hole = { z0: number; z1: number; y0: number; y1: number };
+export const EXPRESS_LAMP = { x: -0.78, y: 3.3, z: 0.55 };
+export const EXPRESS_DOOR_SLIDE = 1.9;
+
+function planks(w: Workshop, rnd: () => number, x: number, thick: number, color: number,
+  from: number, to: number, y0: number, y1: number, holes: Hole[], finish: Finish = 'timber', along: 'z' | 'x' = 'z', fixed = 0) {
+  const width = 0.118, base = new T.Color(color), c = new T.Color();
+  for (let p = from + width / 2; p < to; p += width) {
+    let segs: Array<[number, number]> = [[y0, y1]];
+    for (const h of holes) {
+      if (p + width / 2 <= h.z0 || p - width / 2 >= h.z1) continue;
+      segs = segs.flatMap(([a, b]): Array<[number, number]> =>
+        [[a, Math.min(b, h.y0)], [Math.max(a, h.y1), b]].filter(([lo, hi]) => hi - lo > 0.01) as Array<[number, number]>);
+    }
+    c.copy(base).multiplyScalar(0.9 + rnd() * 0.18);
+    for (const [a, b] of segs) {
+      if (along === 'z') w.box(c.getHex(), x, (a + b) / 2, p, thick, b - a, width - 0.009, finish);
+      else w.box(c.getHex(), p, (a + b) / 2, fixed, width - 0.009, b - a, thick, finish);
+    }
+  }
+}
+
+function slidingLeaf(w: Workshop, rnd: () => number, x: number, side: number) {
+  const { half, top } = EXPRESS.door;
+  const lo = DECK + 0.02, hi = top + 0.1, len = half * 2 + 0.12;
+  planks(w, rnd, x, 0.05, tuscan, -len / 2, len / 2, lo, hi, []);
+  for (const y of [lo + 0.08, (lo + hi) / 2, hi - 0.08]) w.box(0x4b2414, x + side * 0.035, y, 0, 0.03, 0.13, len, 'timber');
+  // Kayu silang Z dari bawah ke atas, ditahan dua belas baut.
+  const diag = Math.hypot(len - 0.2, (hi - lo) / 2 - 0.16), a = Math.atan2((hi - lo) / 2 - 0.16, len - 0.2);
+  for (const k of [0, 1]) {
+    const g = new T.BoxGeometry(0.03, 0.12, diag);
+    g.rotateX(a);
+    w.put(g, 0x4b2414, x + side * 0.035, lo + (hi - lo) * (k ? 0.73 : 0.27), 0, 'timber');
+  }
+  for (let i = 0; i < 12; i++) w.cyl(iron, x + side * 0.055, lo + 0.08 + (i % 3) * ((hi - lo) / 2 - 0.08), -len / 2 + 0.15 + Math.floor(i / 3) * (len - 0.3) / 3, 0.017, 0.02, 'x');
+  for (const z of [-len / 2 + 0.22, len / 2 - 0.22]) {
+    w.box(iron, x, hi + 0.06, z, 0.04, 0.2, 0.09, 'metal');
+    w.cyl(iron, x, hi + 0.14, z, 0.055, 0.035, 'x');
+  }
+  // Pegangan, gembok dan pelat engsel kunci di tepi depan daun.
+  w.rod(iron, [x + side * 0.06, DECK + 0.88, -len / 2 + 0.12], [x + side * 0.06, DECK + 1.36, -len / 2 + 0.12], 0.016);
+  for (const y of [DECK + 0.88, DECK + 1.36]) w.rod(iron, [x + side * 0.025, y, -len / 2 + 0.12], [x + side * 0.06, y, -len / 2 + 0.12], 0.013);
+  w.box(iron, x + side * 0.04, DECK + 1.12, -len / 2 + 0.05, 0.02, 0.12, 0.1, 'metal');
+  w.box(brass, x + side * 0.07, DECK + 1.05, -len / 2 + 0.05, 0.03, 0.07, 0.055, 'metal', 0.008);
+}
+
+function expressCar(w: Workshop, leaf: Workshop) {
+  const E = EXPRESS, rnd = mulberry32(41887), { half: dh, top } = E.door;
+  const eave = E.eave, out = E.wall - 0.05, inner = E.inner + 0.01;
+  const windows = { left: [-3.6, 3.6], right: [-1.95, 4.0] };
+  const win = (z: number): Hole => ({ z0: z - 0.27, z1: z + 0.27, y0: 3.18, y1: 3.58 });
+  const doorHole: Hole = { z0: -dh, z1: dh, y0: DECK - 0.1, y1: top };
+  // Dinding samping: papan luar tuscan, papan dalam pinus, lubang pintu dan jendela sama.
+  for (const s of [-1, 1]) {
+    const holes = [...(s > 0 ? windows.left : windows.right).map(win), ...(s > 0 ? [doorHole] : [])];
+    planks(w, rnd, s * out, 0.1, tuscan, -E.ends, E.ends, DECK, eave, holes);
+    planks(w, rnd, s * inner, 0.02, pine, -E.ends + 0.12, E.ends - 0.12, DECK, eave - 0.02, holes);
+    for (const z of (s > 0 ? windows.left : windows.right)) {
+      for (const y of [3.15, 3.61]) w.box(walnut, s * (E.wall + 0.005), y, z, 0.05, 0.06, 0.66, 'timber');
+      for (const dz of [-0.3, 0.3]) w.box(walnut, s * (E.wall + 0.005), 3.38, z + dz, 0.05, 0.52, 0.06, 'timber');
+      for (const dz of [-0.14, 0, 0.14]) w.rod(iron, [s * (E.wall - 0.05), 3.18, z + dz], [s * (E.wall - 0.05), 3.58, z + dz], 0.012);
+    }
+    // Rangka: sill, sabuk, tiang sudut, lisplang atap.
+    w.box(0x4b2414, s * (E.wall + 0.012), DECK + 0.07, 0, 0.05, 0.16, E.ends * 2, 'timber');
+    w.box(0x4b2414, s * (E.wall + 0.012), eave - 0.05, 0, 0.05, 0.1, E.ends * 2, 'timber');
+    w.box(black, s * (E.wall + 0.03), eave + 0.02, 0, 0.08, 0.06, E.ends * 2 + 0.16, 'metal');
+    for (const e of [-1, 1]) {
+      w.box(0x4b2414, s * (E.wall - 0.04), (DECK + eave) / 2, e * (E.ends - 0.04), 0.14, eave - DECK, 0.14, 'timber');
+      for (let i = 0; i < 4; i++) w.rod(iron, [s * (E.wall + 0.03), DECK + 0.3 + i * 0.38, e * (E.ends - 0.24)], [s * (E.wall + 0.09), DECK + 0.3 + i * 0.38, e * (E.ends - 0.24)], 0.014);
+      w.rod(iron, [s * (E.wall + 0.09), DECK + 0.25, e * (E.ends - 0.24)], [s * (E.wall + 0.09), DECK + 1.5, e * (E.ends - 0.24)], 0.016);
+    }
+    for (let i = -2; i <= 2; i++) {
+      if (s > 0 && Math.abs(i * 2.15) < dh + 0.1) continue;
+      w.box(iron, s * (E.wall + 0.012), (DECK + eave) / 2, i * 2.15, 0.02, eave - DECK - 0.2, 0.05, 'metal');
+    }
+    w.plate('C O P P E R    V A L L E Y    E X P R E S S', s * (E.wall + 0.075), 3.92, 0, 6.4, 0.18, s * half);
+    w.plate('EXP.  4', s * (E.wall + 0.045), DECK + 0.42, s * 4.6, 0.86, 0.2, s * half);
+    // Rel pintu atas dan bawah, tangga pijak di bawah ambang.
+    for (const y of [DECK + 0.03, top + 0.27]) w.box(iron, s * (E.wall + 0.03), y, s > 0 ? 0.95 : 0, 0.04, 0.05, s > 0 ? 4.2 : 2.3, 'metal');
+    for (const dz of [-0.55, 0.55]) {
+      w.rod(iron, [s * (E.wall + 0.02), DECK - 0.02, dz - 0.18], [s * (E.wall + 0.08), DECK - 0.56, dz - 0.18], 0.014);
+      w.rod(iron, [s * (E.wall + 0.02), DECK - 0.02, dz + 0.18], [s * (E.wall + 0.08), DECK - 0.56, dz + 0.18], 0.014);
+      w.box(iron, s * (E.wall + 0.08), DECK - 0.57, dz, 0.24, 0.03, 0.4, 'metal');
+    }
+    for (const dz of s > 0 ? [-(dh + 0.17), 3.05] : [-(dh + 0.17), dh + 0.17]) w.rod(brass, [s * (E.wall + 0.07), DECK + 0.35, dz], [s * (E.wall + 0.07), DECK + 1.75, dz], 0.017);
+  }
+  // Pintu sisi kanan tertutup permanen, pintu kiri bergeser (daun terpisah).
+  slidingLeaf(w, rnd, -(E.wall + 0.07), -1);
+  slidingLeaf(leaf, rnd, E.wall + 0.07, 1);
+  for (const dz of [-(dh + 0.05), dh + 0.05]) w.box(0x4b2414, E.wall - 0.02, (DECK + top) / 2, dz, 0.16, top - DECK, 0.1, 'timber');
+  w.box(0x4b2414, E.wall - 0.02, top + 0.05, 0, 0.16, 0.1, dh * 2 + 0.2, 'timber');
+  w.box(walnut, E.wall - 0.05, DECK + 0.015, 0, 0.12, 0.03, dh * 2, 'timber');
+  // Dinding ujung dengan pintu ujung tertutup, roda rem dan tangga atap.
+  for (const e of [-1, 1]) {
+    planks(w, rnd, 0.1, 0.1, tuscan, -E.wall + 0.06, E.wall - 0.06, DECK, eave + 0.2, [], 'timber', 'x', e * (E.ends - 0.05));
+    planks(w, rnd, 0.02, 0.02, pine, -E.inner + 0.02, E.inner - 0.02, DECK, eave, [], 'timber', 'x', e * (E.ends - 0.11));
+    const z = e * (E.ends + 0.01);
+    for (const x of [-0.46, 0.46]) w.box(0x4b2414, x, DECK + 0.98, z, 0.07, 1.96, 0.03, 'timber');
+    w.box(0x4b2414, 0, DECK + 1.98, z, 0.99, 0.08, 0.03, 'timber');
+    w.cyl(brass, 0.33, DECK + 1.0, z + e * 0.02, 0.025, 0.04, 'z');
+    for (const y of [DECK + 0.3, DECK + 1.6]) w.box(iron, -0.42, y, z + e * 0.01, 0.16, 0.05, 0.02, 'metal');
+    for (let i = 0; i < 7; i++) w.rod(iron, [1.12, DECK + 0.35 + i * 0.38, z + e * 0.02], [1.38, DECK + 0.35 + i * 0.38, z + e * 0.02], 0.014);
+    if (e < 0) {
+      w.rod(iron, [-1.1, 1.3, z - 0.18], [-1.1, eave + 0.45, z - 0.18], 0.022);
+      w.put(new T.TorusGeometry(0.27, 0.018, 8, 32).rotateX(half), black, -1.1, eave + 0.45, z - 0.18, 'metal');
+      for (let j = 0; j < 4; j++) {
+        const a = j * pi / 4;
+        w.rod(black, [-1.1 - 0.27 * Math.cos(a), eave + 0.45, z - 0.18 - 0.27 * Math.sin(a)],
+          [-1.1 + 0.27 * Math.cos(a), eave + 0.45, z - 0.18 + 0.27 * Math.sin(a)], 0.012);
+      }
+    }
+  }
+  // Atap melengkung, langit-langit pinus di bawahnya, cerobong kompor dan kotak lampu ekor.
+  w.arch(eave + 0.06, E.ends * 2 + 0.3, 3.26, 0.3);
+  w.arch(eave - 0.01, E.ends * 2 - 0.24, E.inner * 2, 0.26, 0, pine, 'timber');
+  w.cyl(black, 0.95, eave + 0.55, -5.25, 0.085, 0.75);
+  w.cyl(black, 0.95, eave + 0.95, -5.25, 0.15, 0.08, 'y', 0.07);
+
+  // ── Interior ──
+  const { table, safe, cases, rack } = E;
+  // Meja hitung: daun walnut, laci, buku besar, baki koin, tempat tinta.
+  w.box(walnut, table.u, table.top - 0.025, table.v, table.w, 0.05, table.d, 'timber', 0.008);
+  w.box(mahogany, table.u, table.top - 0.1, table.v, table.w - 0.06, 0.1, table.d - 0.06, 'timber');
+  for (const du of [-1, 1]) for (const dv of [-1, 1])
+    w.box(mahogany, table.u + du * (table.w / 2 - 0.05), DECK + (table.top - DECK) / 2, table.v + dv * (table.d / 2 - 0.05), 0.06, table.top - DECK - 0.05, 0.06, 'timber');
+  w.box(mahogany, table.u, DECK + 0.12, table.v, 0.05, 0.05, table.d - 0.1, 'timber');
+  w.box(walnut, table.u + table.w / 2 - 0.015, table.top - 0.1, table.v + 0.35, 0.02, 0.075, 0.42, 'timber');
+  w.cyl(brass, table.u + table.w / 2 + 0.005, table.top - 0.1, table.v + 0.35, 0.013, 0.02, 'x');
+  // Buku besar: sampul kulit atas-bawah, punggung, blok halaman terlihat di tiga sisi.
+  const lu = table.u - 0.1, lv = table.v - 0.55, ly = table.top;
+  for (const dy of [0.004, 0.047]) w.box(0x3b2b1c, lu, ly + dy, lv, 0.3, 0.008, 0.42, 'paint', 0.002);
+  w.box(0xe9dcbc, lu + 0.006, ly + 0.0255, lv, 0.284, 0.035, 0.404);
+  w.box(0x3b2b1c, lu - 0.146, ly + 0.0255, lv, 0.016, 0.051, 0.42, 'paint', 0.006);
+  for (const dv of [-0.17, 0.17]) w.box(0x8a6a3a, lu - 0.12, ly + 0.0515, lv + dv, 0.06, 0.002, 0.06);
+  w.box(0x7a2418, lu + 0.04, ly + 0.0455, lv + 0.21, 0.012, 0.004, 0.06);
+  // Baki hitung koin: dasar, bibir empat sisi, lima sekat, tumpukan koin perak dan emas.
+  const tu = table.u - 0.12, tv = table.v + 0.6, ty = table.top;
+  w.box(walnut, tu, ty + 0.008, tv, 0.34, 0.016, 0.5, 'timber');
+  for (const s of [-1, 1]) {
+    w.box(mahogany, tu + s * 0.165, ty + 0.03, tv, 0.012, 0.04, 0.5, 'timber');
+    w.box(mahogany, tu, ty + 0.03, tv + s * 0.244, 0.34, 0.04, 0.012, 'timber');
+  }
+  for (let i = 1; i < 5; i++) w.box(mahogany, tu, ty + 0.03, tv - 0.25 + i * 0.1, 0.32, 0.034, 0.008, 'timber');
+  for (let i = 0; i < 5; i++) {
+    const gold = i < 2, stacks = 2 + (i % 2);
+    for (let k = 0; k < stacks; k++) {
+      const n = 3 + Math.floor(rnd() * 6);
+      for (let j = 0; j < n; j++)
+        w.cyl(gold ? 0xd9a441 : 0xc9ccc8, tu - 0.1 + k * 0.1 + (rnd() - 0.5) * 0.006, ty + 0.019 + j * 0.0032, tv - 0.2 + i * 0.1, 0.0155, 0.0028, 'y', 0.0155);
+    }
+  }
+  w.cyl(0x0c1112, table.u - 0.2, table.top + 0.035, table.v - 0.15, 0.035, 0.07, 'y', 0.028);
+  w.rod(ivory, [table.u - 0.18, table.top + 0.06, table.v - 0.13], [table.u - 0.1, table.top + 0.16, table.v - 0.08], 0.004);
+  // Bangku kecil di lorong.
+  w.cyl(walnut, -0.25, DECK + 0.6, 1.15, 0.17, 0.04, 'y', 0.17, 'timber');
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2 * pi / 3;
+    w.rod(mahogany, [-0.25 + 0.1 * Math.cos(a), DECK + 0.58, 1.15 + 0.1 * Math.sin(a)], [-0.25 + 0.17 * Math.cos(a), DECK, 1.15 + 0.17 * Math.sin(a)], 0.018);
+  }
+  // Brankas besi: pintu menghadap lorong, roda kombinasi kuningan, lis emas.
+  const sx = safe.u, sy = DECK + safe.h / 2;
+  w.box(0x15191a, sx, sy + 0.04, safe.v, safe.w, safe.h - 0.08, safe.d, 'metal', 0.04);
+  w.box(black, sx, DECK + 0.04, safe.v, safe.w + 0.04, 0.08, safe.d + 0.04, 'metal');
+  w.box(0x202829, sx + safe.w / 2 + 0.01, sy + 0.06, safe.v, 0.03, safe.h - 0.3, safe.d - 0.16, 'metal', 0.01);
+  for (const [dy, dz, l, d] of [[0.42, 0, 0.012, safe.d - 0.24], [-0.32, 0, 0.012, safe.d - 0.24]] as const)
+    w.box(brass, sx + safe.w / 2 + 0.028, sy + dy, safe.v + dz, 0.006, l, d, 'metal');
+  for (const dz of [-(safe.d / 2 - 0.12), safe.d / 2 - 0.12]) w.box(brass, sx + safe.w / 2 + 0.028, sy + 0.05, safe.v + dz, 0.006, 0.74, 0.012, 'metal');
+  w.cyl(brass, sx + safe.w / 2 + 0.04, sy + 0.14, safe.v, 0.075, 0.03, 'x');
+  w.cyl(nickel, sx + safe.w / 2 + 0.06, sy + 0.14, safe.v, 0.022, 0.03, 'x');
+  w.rod(brass, [sx + safe.w / 2 + 0.04, sy - 0.1, safe.v - 0.12], [sx + safe.w / 2 + 0.1, sy - 0.1, safe.v - 0.12], 0.014);
+  w.rod(brass, [sx + safe.w / 2 + 0.1, sy - 0.1, safe.v - 0.12], [sx + safe.w / 2 + 0.1, sy - 0.24, safe.v - 0.12], 0.014);
+  for (const dy of [0.28, -0.18]) w.cyl(iron, sx + safe.w / 2 + 0.03, sy + dy, safe.v + safe.d / 2 - 0.05, 0.028, 0.14);
+  w.plate('COPPER VALLEY R.R.', sx + safe.w / 2 + 0.032, sy + 0.32, safe.v, 0.46, 0.07, half);
+  // Lemari sortir berlubang dengan bundel surat.
+  const cx = cases.u, c0 = cases.v - cases.d / 2;
+  for (const dv of [0, cases.d]) w.box(walnut, cx, DECK + cases.h / 2, c0 + dv, cases.w, cases.h, 0.04, 'timber');
+  for (const y of [DECK + 0.04, DECK + 0.92, DECK + cases.h - 0.02]) w.box(walnut, cx, y, cases.v, cases.w, 0.04, cases.d, 'timber');
+  w.box(mahogany, cx - cases.w / 2 + 0.01, DECK + cases.h / 2, cases.v, 0.02, cases.h, cases.d, 'timber');
+  for (let r = 1; r < 5; r++) w.box(walnut, cx, DECK + 0.92 + r * 0.22, cases.v, cases.w - 0.02, 0.018, cases.d - 0.02, 'timber');
+  for (let k = 1; k < 10; k++) w.box(walnut, cx, DECK + 0.92 + 0.55, c0 + k * cases.d / 10, cases.w - 0.02, 1.1, 0.016, 'timber');
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 10; k++) {
+    if (rnd() < 0.35) continue;
+    const h = 0.05 + rnd() * 0.09;
+    w.box(rnd() < 0.7 ? ivory : 0xd9c39a, cx + 0.03, DECK + 0.95 + r * 0.22 + h / 2, c0 + (k + 0.5) * cases.d / 10, 0.3, h, 0.2 + rnd() * 0.06);
+    w.box(0x8a5a33, cx + 0.03, DECK + 0.95 + r * 0.22 + h / 2, c0 + (k + 0.5) * cases.d / 10, 0.31, 0.012, 0.02);
+  }
+  for (let k = 0; k < 4; k++) {
+    w.box(mahogany, cx + cases.w / 2 - 0.005, DECK + 0.48, c0 + (k + 0.5) * cases.d / 4, 0.02, 0.8, cases.d / 4 - 0.03, 'timber');
+    w.cyl(brass, cx + cases.w / 2 + 0.01, DECK + 0.62, c0 + (k + 0.5) * cases.d / 4 + (k % 2 ? -0.3 : 0.3), 0.014, 0.02, 'x');
+  }
+  // Rak paket dan karung surat di sisi kanan belakang.
+  for (const dv of [-rack.d / 2, 0, rack.d / 2]) w.box(walnut, rack.u, DECK + rack.h / 2, rack.v + dv, rack.w, rack.h, 0.05, 'timber');
+  for (const y of [DECK + 0.1, DECK + 0.85, DECK + rack.h - 0.03]) w.box(walnut, rack.u, y, rack.v, rack.w, 0.04, rack.d, 'timber');
+  for (let k = 0; k < 6; k++) {
+    const v = rack.v - rack.d / 2 + 0.35 + k * 0.58, y = k % 2 ? DECK + 0.87 : DECK + 0.12;
+    if (k % 3 === 2) {
+      const g = new T.SphereGeometry(1, 16, 10).scale(0.19, 0.24, 0.26);
+      w.put(g, 0xc7b58f, rack.u + 0.02, y + 0.24, v);
+      w.cyl(0x6b4a2a, rack.u + 0.02, y + 0.46, v, 0.035, 0.06);
+    } else {
+      const h = 0.2 + rnd() * 0.18;
+      w.box(0xa8875c, rack.u + 0.02, y + h / 2 + 0.02, v, 0.3, h, 0.36 + rnd() * 0.1, 'paint', 0.01);
+      w.box(0x5b3b20, rack.u + 0.02, y + h / 2 + 0.02, v, 0.31, h + 0.005, 0.012);
+      w.box(0x5b3b20, rack.u + 0.02, y + h + 0.025, v, 0.012, 0.006, 0.38);
+    }
+  }
+  // Rak senapan di dinding ujung depan: satu senapan laras ganda.
+  const gz = E.ends - 0.14;
+  for (const x of [-0.95, -0.35]) w.box(walnut, x, DECK + 1.55, gz, 0.08, 0.12, 0.1, 'timber');
+  w.cyl(0x22282a, -0.55, DECK + 1.63, gz - 0.03, 0.016, 0.72, 'x');
+  w.cyl(0x22282a, -0.55, DECK + 1.66, gz - 0.03, 0.016, 0.72, 'x');
+  w.box(0x5a301b, -1.02, DECK + 1.6, gz - 0.03, 0.4, 0.09, 0.05, 'timber', 0.02);
+  // Peti dan koper ekspres bertumpuk di sisi pintu, diikat tali.
+  for (const [u, v, tw, td, th] of E.trunks) {
+    const lower = th * 0.55, upper = th - lower;
+    w.box(0x283c37, u, DECK + lower / 2, v - td * 0.22, tw, lower, td * 0.52, 'paint', 0.03);
+    w.box(walnut, u, DECK + lower / 2, v + td * 0.27, tw - 0.04, lower, td * 0.44, 'timber', 0.01);
+    w.box(0x6b2c1c, u, DECK + lower + upper / 2, v - td * 0.1, tw - 0.1, upper, td * 0.6, 'paint', 0.03);
+    for (const dv of [-0.42, -0.02, 0.32]) w.box(brass, u, DECK + lower / 2, v - td * 0.22 + dv * td * 0.52, tw + 0.012, lower - 0.04, 0.03, 'metal');
+    for (const dv of [-0.3, 0.3]) w.box(0x9a7a4a, u, DECK + th / 2, v + dv * td * 0.5, tw + 0.02, th + 0.01, 0.025);
+  }
+  // Kompor perut-buncit dengan pipa ke cerobong atap, ember batu bara.
+  w.box(black, 0.95, DECK + 0.03, -5.25, 0.62, 0.06, 0.62, 'metal');
+  w.cyl(0x1d2122, 0.95, DECK + 0.45, -5.25, 0.23, 0.6, 'y', 0.19);
+  w.put(new T.SphereGeometry(0.25, 18, 12), 0x1d2122, 0.95, DECK + 0.62, -5.25, 'metal');
+  w.cyl(iron, 0.95, (DECK + 0.85 + eave) / 2 + 0.1, -5.25, 0.07, eave - DECK - 0.5);
+  w.box(0x3a1a10, 0.95 - 0.24, DECK + 0.42, -5.25, 0.02, 0.18, 0.2, 'metal');
+  w.cyl(0x2a2f30, 0.45, DECK + 0.18, -5.38, 0.16, 0.36, 'y', 0.13);
+  for (let i = 0; i < 9; i++) w.put(new T.IcosahedronGeometry(0.045 + rnd() * 0.03), 0x111111, 0.45 + (rnd() - 0.5) * 0.18, DECK + 0.37 + rnd() * 0.05, -5.38 + (rnd() - 0.5) * 0.18, 'metal');
+  // Lampu gantung di atas meja hitung (cahaya nyata ditambahkan oleh set film).
+  const L = EXPRESS_LAMP;
+  w.rod(iron, [L.x, eave + 0.18, L.z], [L.x, L.y + 0.42, L.z], 0.008);
+  w.cyl(brass, L.x, L.y + 0.4, L.z, 0.2, 0.025, 'y', 0.05);
+  w.cyl(brass, L.x, L.y + 0.18, L.z, 0.08, 0.12, 'y', 0.1);
+  w.cyl(0xfff1c4, L.x, L.y + 0.02, L.z, 0.045, 0.22, 'y', 0.03, 'light');
+  w.cyl(ivory, L.x, L.y + 0.34, L.z, 0.24, 0.05, 'y', 0.12, 'paint');
+  // Papan tugas berkapur di dinding kanan, tepat di atas meja hitung.
+  const bx = -E.inner + 0.03, bz = table.v + 0.05;
+  for (const dz of [-0.62, 0.62]) w.box(walnut, bx, 2.88, bz + dz, 0.04, 0.82, 0.05, 'timber');
+  for (const y of [2.49, 3.27]) w.box(walnut, bx, y, bz, 0.04, 0.05, 1.29, 'timber');
+  w.box(walnut, bx + 0.04, 2.44, bz, 0.08, 0.03, 1.2, 'timber');
+  w.canvas(bx + 0.015, 2.88, bz, 1.19, 0.74, half, (c, W, H) => {
+    c.fillStyle = '#242b28'; c.fillRect(0, 0, W, H);
+    const smear = c.createRadialGradient(W * 0.4, H * 0.5, 10, W * 0.5, H * 0.5, W * 0.7);
+    smear.addColorStop(0, 'rgba(210,210,200,0.09)'); smear.addColorStop(1, 'rgba(210,210,200,0)');
+    c.fillStyle = smear; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#e8e4d6'; c.textBaseline = 'middle';
+    c.font = 'bold ' + H * 0.1 + 'px Georgia, serif'; c.textAlign = 'center';
+    c.fillText('PAYROLL RUN  ·  SILVER CUT', W / 2, H * 0.14);
+    c.font = 'italic ' + H * 0.075 + 'px Georgia, serif';
+    c.fillText('Thursday, Sept. 15th, 1887', W / 2, H * 0.27);
+    c.strokeStyle = 'rgba(232,228,214,0.7)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(W * 0.08, H * 0.36); c.lineTo(W * 0.92, H * 0.36); c.stroke();
+    c.textAlign = 'left'; c.font = H * 0.09 + 'px Georgia, serif';
+    c.fillText('CHIEF GUARD  —  JACK MORGAN', W * 0.08, H * 0.52);
+    c.fillText('GUARD  —  THOMAS MILLER', W * 0.08, H * 0.7);
+    c.font = 'italic ' + H * 0.065 + 'px Georgia, serif';
+    c.fillText('6 crews  ·  count & sign before Silver Cut', W * 0.08, H * 0.87);
+  });
+  w.box(walnut, bx + 0.03, 3.36, bz - 0.5, 0.04, 0.03, 0.03, 'timber');
+}
+
 export function addTrain(parent: T.Group, train: Train) {
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64 });
   const mats: Materials = {
@@ -442,7 +725,9 @@ export function addTrain(parent: T.Group, train: Train) {
   const cranks: Array<{ side: number; rod: T.Group; piston: T.Group }> = [];
   const small = axle(mats, 0.42), driver = axle(mats, 0.83);
   let number = 0;
-  const groups = train.frames.map(({ car, tail }) => {
+  let dressed: { frame: CarFrame; load: T.Group; body: T.Group; leaf: T.Group } | undefined;
+  const groups = train.frames.map((frame) => {
+    const { car, tail } = frame;
     const w = new Workshop(mats);
     underframe(w, car);
     const wheels = (z: number, large = false) => {
@@ -466,7 +751,17 @@ export function addTrain(parent: T.Group, train: Train) {
       }
     } else {
       for (const sign of [-1, 1]) for (const a of [-1, 1]) wheels(sign * car.length * 0.33 + a * 0.82);
-      if (car.kind === 'tender' || car.kind === 'flat') freight(w, car);
+      if (frame === train.expressFrame && car.kind === 'flat') {
+        // Muatan gerbong datar dan badan gerbong barang berharga bergantian di rangka yang sama.
+        const load = new Workshop(mats), body = new Workshop(mats), leaf = new Workshop(mats);
+        freight(load, car);
+        expressCar(body, leaf);
+        body.group.name = 'Copper Valley No. 27 · express';
+        leaf.group.name = 'Copper Valley No. 27 · express door';
+        w.group.add(load.finish(), body.finish());
+        body.group.add(leaf.finish());
+        dressed = { frame, load: load.group, body: body.group, leaf: leaf.group };
+      } else if (car.kind === 'tender' || car.kind === 'flat') freight(w, car);
       else passenger(w, car.kind, ++number, tail);
     }
     const group = w.finish();
@@ -489,6 +784,12 @@ export function addTrain(parent: T.Group, train: Train) {
       group.rotation.y = f.yaw;
     });
     for (const { wheel, r } of rolling) wheel.rotation.x = s / r;
+    if (dressed) {
+      const on = dressed.frame.express;
+      dressed.load.visible = !on;
+      dressed.body.visible = on;
+      dressed.leaf.position.z = EXPRESS_DOOR_SLIDE * Math.min(1, Math.max(0, dressed.frame.door));
+    }
     for (const { side, rod, piston } of cranks) {
       const a = s / 0.83 + side * pi / 4;
       const y = 1.09 + Math.cos(a) * 0.345, z = Math.sin(a) * 0.345;
