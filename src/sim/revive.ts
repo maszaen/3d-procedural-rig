@@ -71,6 +71,10 @@ const ELBOW_GROUND_R = 0.048;
 export class ReviveController {
   startPose = createWorldPose();
   private procPose = createWorldPose();
+  private prevElbow = [new THREE.Vector3(), new THREE.Vector3()];
+  private prevHand = [new THREE.Vector3(), new THREE.Vector3()];
+  private prevKnee = [new THREE.Vector3(), new THREE.Vector3()];
+  private prevAnkle = [new THREE.Vector3(), new THREE.Vector3()];
   private terrainRef: Terrain | null = null;
 
   orientation: RestOrientation = 'supine';
@@ -135,6 +139,12 @@ export class ReviveController {
     duration: number
   ) {
     copyWorldPose(this.startPose, restPose);
+    for (let i = 0; i < 2; i++) {
+      this.prevElbow[i].copy(restPose.elbow[i]);
+      this.prevHand[i].copy(restPose.hand[i]);
+      this.prevKnee[i].copy(restPose.knee[i]);
+      this.prevAnkle[i].copy(restPose.ankle[i]);
+    }
     this.terrainRef = terrain;
     this.orientation = orientation;
     this.elapsed = 0;
@@ -555,7 +565,32 @@ export class ReviveController {
   /**
    * Penjaga Anti-Tembus Lantai & Badan (HANYA menggeser lembut tanpa pernah membalik lutut atau merusak pose berlutut!)
    */
-  private enforceGroundAndSelfClearance(out: WorldPose) {
+  /** The sweeping and kneeling solvers have different poles. Limit the travel at
+   * handover, then intersect the bone sphere with the ground plane. Clamping
+   * Y alone would shorten the thigh whenever the knee makes contact. */
+  private groundSegment(
+    root: THREE.Vector3, end: THREE.Vector3, prev: THREE.Vector3,
+    length: number, clearance: number, maxTravel: number
+  ) {
+    const travel = end.distanceTo(prev);
+    if (travel > maxTravel) end.lerp(prev, 1 - maxTravel / travel);
+    _tmpA.subVectors(end, root);
+    if (_tmpA.lengthSq() < 1e-10) _tmpA.set(0, -1, 0);
+    _tmpA.setLength(length);
+    const floor = (this.terrainRef?.heightAt(root.x + _tmpA.x, root.z + _tmpA.z, this.standGroundY)
+      ?? this.standGroundY) + clearance;
+    if (root.y + _tmpA.y < floor) {
+      const dy = Math.min(length, floor - root.y);
+      _tmpA.y = 0;
+      if (_tmpA.lengthSq() < 1e-10) _tmpA.copy(_fwd);
+      _tmpA.setLength(Math.sqrt(Math.max(0, length * length - dy * dy)));
+      _tmpA.y = dy;
+    }
+    end.copy(root).add(_tmpA);
+    prev.copy(end);
+  }
+
+  private enforceGroundAndSelfClearance(out: WorldPose, dt: number) {
     const terrain = this.terrainRef;
     const gAt = (x: number, z: number) => (terrain ? terrain.heightAt(x, z, this.standGroundY) : this.standGroundY);
 
@@ -585,34 +620,10 @@ export class ReviveController {
     }
 
     for (let i = 0; i < 2; i++) {
-      const gAnk = gAt(out.ankle[i].x, out.ankle[i].z);
-      const gKnee = gAt(out.knee[i].x, out.knee[i].z);
-
-      if (out.knee[i].y < gKnee + KNEE_GROUND_R - 0.002) {
-        // Angkat lutut persis ke permukaan tanah pada bola paha tanpa pernah membalik arah tekuk lutut!
-        out.knee[i].y = gKnee + KNEE_GROUND_R;
-        _tmpA.subVectors(out.knee[i], out.hip[i]);
-        const d1 = _tmpA.length();
-        if (d1 > 1e-5) {
-          out.knee[i].copy(out.hip[i]).addScaledVector(_tmpA, DIM.thigh / d1);
-          if (out.knee[i].y < gKnee + KNEE_GROUND_R) out.knee[i].y = gKnee + KNEE_GROUND_R;
-        }
-        _tmpB.subVectors(out.ankle[i], out.knee[i]);
-        const d2 = _tmpB.length();
-        if (d2 > 1e-5) {
-          out.ankle[i].copy(out.knee[i]).addScaledVector(_tmpB, DIM.shin / d2);
-        }
-      }
-
-      if (out.ankle[i].y < gAnk + DIM.ankleH) {
-        out.ankle[i].y = gAnk + DIM.ankleH;
-        _tmpB.subVectors(out.ankle[i], out.knee[i]);
-        const d2 = _tmpB.length();
-        if (d2 > 1e-5) {
-          out.ankle[i].copy(out.knee[i]).addScaledVector(_tmpB, DIM.shin / d2);
-          if (out.ankle[i].y < gAnk + DIM.ankleH) out.ankle[i].y = gAnk + DIM.ankleH;
-        }
-      }
+      _footDir.subVectors(out.toe[i], out.ankle[i]);
+      this.groundSegment(out.hip[i], out.knee[i], this.prevKnee[i], DIM.thigh, KNEE_GROUND_R, 4.2 * dt);
+      this.groundSegment(out.knee[i], out.ankle[i], this.prevAnkle[i], DIM.shin, DIM.ankleH, 5.4 * dt);
+      out.toe[i].copy(out.ankle[i]).add(_footDir);
 
       const gToe = gAt(out.toe[i].x, out.toe[i].z);
       if (out.toe[i].y < gToe + 0.032) {
@@ -628,28 +639,9 @@ export class ReviveController {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
       this.pushOutsideOwnTorso(out.hand[i], out, DIM.handR + 0.016, side);
-      const gHand = gAt(out.hand[i].x, out.hand[i].z);
-      if (out.hand[i].y < gHand + DIM.handR) {
-        out.hand[i].y = gHand + DIM.handR;
-      }
-
       this.pushOutsideOwnTorso(out.elbow[i], out, DIM.limbR + 0.020, side);
-      const gElb = gAt(out.elbow[i].x, out.elbow[i].z);
-      if (out.elbow[i].y < gElb + ELBOW_GROUND_R - 0.002) {
-        out.elbow[i].y = gElb + ELBOW_GROUND_R;
-        _tmpA.subVectors(out.elbow[i], out.shoulder[i]);
-        const d1 = _tmpA.length();
-        if (d1 > 1e-5) {
-          out.elbow[i].copy(out.shoulder[i]).addScaledVector(_tmpA, DIM.upperArm / d1);
-          if (out.elbow[i].y < gElb + ELBOW_GROUND_R) out.elbow[i].y = gElb + ELBOW_GROUND_R;
-        }
-        _tmpB.subVectors(out.hand[i], out.elbow[i]);
-        const d2 = _tmpB.length();
-        if (d2 > 1e-5) {
-          out.hand[i].copy(out.elbow[i]).addScaledVector(_tmpB, DIM.foreArm / d2);
-          if (out.hand[i].y < gHand + DIM.handR) out.hand[i].y = gHand + DIM.handR;
-        }
-      }
+      this.groundSegment(out.shoulder[i], out.elbow[i], this.prevElbow[i], DIM.upperArm, ELBOW_GROUND_R, 4.6 * dt);
+      this.groundSegment(out.elbow[i], out.hand[i], this.prevHand[i], DIM.foreArm, DIM.handR, 5.5 * dt);
     }
 
     rebuildDerivedJoints(out);
@@ -1393,7 +1385,7 @@ export class ReviveController {
       copyWorldPose(out, this.procPose);
     }
 
-    this.enforceGroundAndSelfClearance(out);
+    this.enforceGroundAndSelfClearance(out, dt);
     return u >= 1.0;
   }
 }

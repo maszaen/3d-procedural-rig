@@ -10,6 +10,8 @@ import { registerFilmSet, type FilmSet, type FilmSetActors, type FilmSetWorld } 
 import { EXPRESS } from '../../../sim/train';
 import { EXPRESS_LAMP } from '../../../sim/trainModel';
 import { planted, point, pulse, mix, promise, type Performer } from './acting';
+import { workDock } from './loading';
+import { attend } from '../../performance';
 import { rescue } from './rescue';
 import { vec, type V } from '../../../sim/blackwood/props';
 import {
@@ -71,7 +73,8 @@ function waterBarrel() {
     0.64,
     0,
   );
-  add(g, new THREE.CylinderGeometry(0.2, 0.2, 0.025, 28), std(0x7a5230, 0.85), 0.07, 0.735, 0.09).rotation.z = 0.04;
+  add(g, new THREE.CylinderGeometry(0.2, 0.2, 0.025, 28), std(0x7a5230, 0.85), 0.07, 0.735, 0.09).rotation.z =
+    0.04;
   const dipper = new THREE.Group();
   dipper.position.set(-0.16, 0.72, -0.05);
   dipper.rotation.z = 0.5;
@@ -100,6 +103,15 @@ function handTruck() {
 function ropeCoil() {
   const g = new THREE.Group();
   const rope = std(0x9a8059, 0.95);
+  g.name = 'Deck line';
+  const grip = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.14, 0.12, 0),
+    new THREE.Vector3(-0.08, 0.3, 0),
+    new THREE.Vector3(0, 0.32, 0),
+    new THREE.Vector3(0.08, 0.3, 0),
+    new THREE.Vector3(0.14, 0.12, 0),
+  ]);
+  add(g, new THREE.TubeGeometry(grip, 20, 0.014, 8), rope);
   for (let i = 0; i < 7; i++)
     add(
       g,
@@ -112,7 +124,7 @@ function ropeCoil() {
   const tail = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.19, 0.15, 0),
     new THREE.Vector3(0.3, 0.04, 0.1),
-    new THREE.Vector3(0.52, 0.014, 0.16),
+    new THREE.Vector3(0.16, 0.014, 0.16),
   ]);
   add(g, new THREE.TubeGeometry(tail, 16, 0.014, 8), rope);
   return g;
@@ -209,11 +221,11 @@ function buildSet(world: FilmSetWorld): FilmSet {
   set.add(rock);
   const crate = crateModel(9).group,
     apple = fruitModel();
-  set.add(crate, apple);
+  const coil = ropeCoil();
+  set.add(crate, apple, coil);
   for (const [o, x, z, r] of [
     [waterBarrel(), 79.95, -138.35, 0],
     [handTruck(), 81.45, -126.95, Math.PI],
-    [ropeCoil(), 81.7, -129.6, 0],
     [emptySacks(), 82.35, -131.9, 0.3],
     [pickaxe(), 79.13, -134.12, 0.4],
   ] as const) {
@@ -341,14 +353,14 @@ function buildSet(world: FilmSetWorld): FilmSet {
         );
 
       const raise = p(11.65, 12.67, 16.58, 17.56);
-      piece.open(p(12.27, 12.83, 16.58, 17.05));
+      piece.open(p(12.27, 12.83, 16.58, 17.05) + p(86, 86.56, 88.6, 89.04) + e(115, 116));
       const minute = 10 * 60 + 40 + Math.floor((t - DUE) / 60);
       piece.setTime(Math.floor(minute / 60), minute % 60, 0);
       const getApple = p(34.2, 35.8, 40, 41.6);
-      const jump = p(88, 88.17, 88.21, 88.81);
+      const jump = p(88.16, 88.32, 88.42, 88.96);
       const wipe = p(17.6, 18.26, 18.58, 19.2);
       const reach = p(89, 89.57, 90.74, 91.8);
-      watch.visible = raise > 0 || (t >= 116 && t < 135);
+      watch.visible = raise > 0 || (t >= 85.65 && t < 89.04) || (t >= 116 && t < 135);
       apple.visible = t >= 34.45 && t < 38.78;
       if (t < 94.05) {
         const chin = raise * 29 + wipe * 13 + getApple * 19 - 12 * jump + 8 * p(16.9, 17.12, 17.19, 17.47);
@@ -374,6 +386,7 @@ function buildSet(world: FilmSetWorld): FilmSet {
           58 * p(56, 57, 58, 59) +
           26 * p(78, 80, 88.1, 88.5);
         hand = mix(hand, [71.275, 1.13, -132.21], p(78, 80, 86, 88));
+        hand = mix(hand, [71.25, 1.27, -132.23], p(85.65, 86.48, 88.47, 89.04));
         hand = mix(hand, [71.371, 1.21, -132.326], jump);
         planted(
           B,
@@ -390,6 +403,8 @@ function buildSet(world: FilmSetWorld): FilmSet {
             [70.94, 0.048, -132.36],
           ],
         );
+        if (muzzle) attend(B, muzzle, t - 32.1, p(32.1, 32.4, 42.6, 43.4));
+        attend(B, point(M.view.headGroup), t - 86.52, p(86.52, 86.94, 88.14, 88.54));
         const grip = point(B.view.hands[1]);
         apple.position.copy(grip);
         apple.position.y += 0.017;
@@ -409,64 +424,14 @@ function buildSet(world: FilmSetWorld): FilmSet {
         ropes[i].mesh.visible = t < 89.1;
         if (t < 89.1) ropes[i].lay(a, end, 0.55 * (1 - slack));
       }
-      if (t < 94.4) {
-        const salute = p(56.67, 57.65, 58.82, 59.65);
-        const crouch = p(55.5, 56.4, 56.53, 57.37) + p(59.01, 59.89, 60.01, 60.95);
-        const tilt = p(88.22, 88.46, 89, 90);
-        const grip: V = [77.33, 0.586 + 1.035 * salute, -136.23];
-        pail.position.set(...grip);
-        pail.position.y -= 0.166;
-        pail.rotation.set(0.12 * salute, 0.38, 0);
-        tin.damage(0);
-        const grab = p(55.5, 56.45, 60, 60.9);
-        planted(
-          M,
-          [77.64, 1.35 - 0.394 * crouch - 0.062 * tilt, -136],
-          -61,
-          4 + 37 * crouch,
-          -61 - 38 * tilt,
-          4 + 24 * crouch,
-          0.42,
-          undefined,
-          mix([77.48, 1.11, -136.16], grip, grab),
-        );
-        const loader = actors.get('lee');
-        const down = e(59.9, 60.98);
-        if (loader) {
-          const chest = point(loader.view.torsoCyl);
-          const front = loader.view.group.getWorldQuaternion(new THREE.Quaternion());
-          crate.position
-            .copy(chest)
-            .add(vec([0, -0.41, 0.46]).applyQuaternion(front))
-            .lerp(vec([77.8, 0.42, -135.15]), down);
-          crate.rotation.set(0, 0, 0);
-          if (t >= 53 && t < 59.85) {
-            crate.quaternion.copy(front);
-            crate.position.y += 0.036;
-          }
-          if (t >= 59.85 && t < 62.15) {
-            const lift = p(59.85, 60.98, 61.19, 62.15);
-            crate.position.set(77.8, 1.06 - 0.64 * down, -135.15);
-            planted(
-              loader,
-              [78.4, 1.347 - 0.384 * lift, -135.15],
-              -90,
-              6 + 41 * lift,
-              -90,
-              23,
-              0.42,
-              [78.16, 1.31 - 0.64 * lift, -134.89],
-              [78.16, 1.31 - 0.64 * lift, -135.41],
-            );
-          }
-        }
-      }
+      workDock(t, cast, props, coil);
 
       inside(t, button, Tomas, J, C);
       if (t < 94.4) hem.mesh.visible = scrap.visible = false;
       else rescue(t, props, B, M, J, actors);
       chain.group.visible = watch.visible;
-      if (watch.visible) chain.lay(point(piece.bow), B.view.torsoCyl.localToWorld(vec([0.058, -0.083, 0.137])), 0.065);
+      if (watch.visible)
+        chain.lay(point(piece.bow), B.view.torsoCyl.localToWorld(vec([0.058, -0.083, 0.137])), 0.065);
     },
     hide() {
       train?.setExpress(false);

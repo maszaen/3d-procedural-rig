@@ -512,6 +512,13 @@ export class Rig {
     }
     this.twistS.update(twist, 28, dt);
     twist = this.twistS.value;
+    // Keep the chest over the support area on level walking strides. Don't
+    // apply the walking limit to intentional crouches, climbs or planted reaches.
+    if (L.state==='moving' && !L.crouchLean && !crouch && !rest && !sitE && !kick) {
+      const limit = .075 + Math.abs(L.climbLean.value);
+      const walk = moveGate * (1-runB);
+      tPitch = lerp(tPitch,clamp(tPitch,-limit,limit),walk);
+    }
     P.torsoPitch = tPitch;
     P.torsoRoll = tRoll;
     P.torsoTwist = twist;

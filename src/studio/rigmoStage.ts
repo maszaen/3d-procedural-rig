@@ -9,6 +9,7 @@
  *      persis di titik mata kamera saat keluar via rotasi mouse) — TIDAK PERNAH terlempar jauh ke lokasi lain!
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
+import { directWalk, type PathDrive } from './actorPath';
 import { OPENING, CROSSING } from '../sim/blackwood/marks';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { filmSetSpec, type FilmSet } from './filmSets';
@@ -520,6 +521,7 @@ interface StageActorSlot {
   mounts: MountKey[];
   dismounts: DismountKey[];
   commands: Map<number, Move>;
+  drive?: PathDrive;
   gestures: Map<number, Acting>;
   jumpMap: Map<number, JumpKey>;
   ragdollMap: Map<number, RagdollKey>;
@@ -1237,6 +1239,7 @@ export class RigmoStage {
     h.loco = new HorseLocomotion(this.engine.terrain);
     h.loco.nav = this.sharedStageNav;
     h.loco.autonomousRoam = false;
+    h.loco.setIdlePersona((hashStageSeed(h.spec.id) % 100000) / 100000);
     h.loco.reset(h.spec.x, h.spec.z, h.spec.heading * rad, h.spec.y ?? 0);
     h.loco.autonomousRoam = false;
     h.mountCtrl = new HorseMountController();
@@ -1265,6 +1268,7 @@ export class RigmoStage {
         NAV_R
       );
     }
+    a.drive = undefined;
     a.loco = new Locomotion(this.engine.terrain);
     a.loco.nav = this.sharedStageNav;
     a.loco.reset(start.x, start.z, start.heading * rad, start.y);
@@ -1323,31 +1327,7 @@ export class RigmoStage {
       return;
     }
 
-    const to = a.commands.get(f);
-    if (to) {
-      const l = a.loco;
-      const dist = Math.hypot(to.x - l.x, to.z - l.z);
-      a.targetHeadingRad = to.heading * rad;
-      if (dist > 8.5 && to.frame - f <= 2) {
-        // Reposisi antar-lokasi instan saat pergantian kamera adegan (0 lari tembus dinding!)
-        l.reset(to.x, to.z, to.heading * rad, to.y);
-        l.faceTo(to.heading * rad);
-      } else if (dist > 0.2) {
-        // PENTING: Selama berjalan/berlari menuju titik tujuan, biarkan `faceYaw = null` sehingga karakter
-        // menggunakan 100% algoritma jalan, lari, belok tajam, & berhenti sinkron alami (BUKAN jalan kepiting/mundur)!
-        l.faceTo(to.strafe ? to.heading * rad : null);
-        l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
-      } else {
-        l.stopCommand();
-        l.faceTo(to.heading * rad);
-      }
-    }
-
-    // Begitu tiba di titik tujuan (`cmd.mode === 'none'`), putar hadap badan secara alami ke `targetHeadingRad`!
-    if (a.loco.cmd.mode === 'none' && a.targetHeadingRad !== null) {
-      a.loco.faceTo(a.targetHeadingRad);
-    }
-
+    directWalk(a, f);
     const jk = a.jumpMap.get(f);
     if (jk) a.actions.triggerJump({ height: jk.height, power: jk.power, toX: jk.toX, toZ: jk.toZ });
 
@@ -1387,10 +1367,8 @@ export class RigmoStage {
     for (let tick = 1; tick <= 5; tick++) {
       a.actions.step(FIXED_DT, undefined, (f + tick / 5) / FPS);
     }
-    if (a.actions.state === 'grounded') {
-      a.rig.face.sampleAt((f + 1) / FPS);
-      a.rig.update(FIXED_DT, (f + 1) / FPS);
-    }
+    // ActionMachine.step already advances the rig (including face) once per physics tick.
+    if (a.actions.state !== 'grounded') a.rig.face.sampleAt((f + 1) / FPS);
     a.frame = f + 1;
   }
 
@@ -1715,25 +1693,7 @@ export class RigmoStage {
       const boundH = this.findBoundHorseForActor(a.id);
       const isRidingOrApproaching = !!boundH && (boundH.mountCtrl.isActive || boundH.mountCtrl.isApproaching);
       if (!isRidingOrApproaching) {
-        const to = a.commands.get(f);
-        if (to) {
-          const l = a.loco;
-          const dist = Math.hypot(to.x - l.x, to.z - l.z);
-          a.targetHeadingRad = to.heading * rad;
-          if (dist > 8.5 && to.frame - f <= 2) {
-            l.reset(to.x, to.z, to.heading * rad, to.y);
-            l.faceTo(to.heading * rad);
-          } else if (dist > 0.2) {
-            l.faceTo(to.strafe ? to.heading * rad : null);
-            l.moveTo(to.x, to.z, ((dist * FPS) / Math.max(1, to.frame - f)) * 1.15, false, to.y);
-          } else {
-            l.stopCommand();
-            l.faceTo(to.heading * rad);
-          }
-        }
-        if (a.loco.cmd.mode === 'none' && a.targetHeadingRad !== null) {
-          a.loco.faceTo(a.targetHeadingRad);
-        }
+        directWalk(a, f);
         const jk = a.jumpMap.get(f);
         if (jk) a.actions.triggerJump({ height: jk.height, power: jk.power, toX: jk.toX, toZ: jk.toZ });
         const rk = a.ragdollMap.get(f);
@@ -1880,10 +1840,7 @@ export class RigmoStage {
       if (a.frame > f || skipBaked.has(a.id)) continue;
       if (nearTarget) {
         const h = this.findBoundHorseForActor(a.id);
-        if ((!h || !h.mountCtrl.isActive) && a.actions.state === 'grounded') {
-          a.rig.face.sampleAt((f + 1) / FPS);
-          a.rig.update(DT, (f + 1) / FPS);
-        } else {
+        if (h?.mountCtrl.isActive || a.actions.state !== 'grounded') {
           a.rig.face.sampleAt((f + 1) / FPS);
         }
       }
@@ -2572,7 +2529,11 @@ export class RigmoStage {
         root: world.group,
         set: spec.build({ root: world.group, scene: this.engine.scene, train: world.train }),
       };
-      this.filmSet.set.update(this.session.exactFrame / FPS, { actors: this.slots, horses: this.horseSlots });
+      // A paused timeline may be simulating several seconds ahead. Give set IK and
+      // face drawing the exact same sampled rig used by the viewport.
+      const actors = this.replayFrame < 0 ? this.slots : new Map([...this.slots].map(([id, a], i) =>
+        [id, { view: a.view, wardrobe: a.wardrobe, rig: this.simCache.displayRig(i) }]));
+      this.filmSet.set.update(this.session.exactFrame / FPS, { actors, horses: this.horseSlots, locate: this.locateActor });
     }
     if (this.session.project.id === OPENING) this.engine.world.updateOpening?.(this.session.exactFrame / FPS, this.slots);
   }

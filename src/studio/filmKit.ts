@@ -258,6 +258,12 @@ export class SceneBuilder {
     return this;
   }
 
+  /** Drive a drawn route from the previous move mark. Intermediate bends do not stop the actor. */
+  path(actor: string, t: number, x: number, z: number, heading: number, path: import('./actorPath').ActorPath, y?: number) {
+    this.keys.push({ id: this.kid('mv'), kind: 'move', frame: this.f(t), actor, x, z, y, heading, path });
+    return this;
+  }
+
   /** Akting: pose tubuh, ekspresi wajah, arah kepala (derajat), angkat lengan kiri/kanan opsional. */
   act(
     actor: string,

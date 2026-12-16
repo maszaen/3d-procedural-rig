@@ -76,6 +76,7 @@ function starShape(r:number){
 /** Kostum per karakter. Mesh di kepala ikut headGroup, mesh badan ikut `jacket` yang disalin dari pose torso. */
 export class Wardrobe {
   private jacket=new THREE.Group();
+  private tails: THREE.Mesh<THREE.CylinderGeometry>[] = [];
   private hem?: { skirt: THREE.Mesh; inverse: THREE.Quaternion; knee: THREE.Vector3 };
   private shoes=[new THREE.Group(),new THREE.Group()];
   constructor(readonly look:Look, readonly view:StickmanView) {
@@ -205,10 +206,24 @@ export class Wardrobe {
         // Mantel debu panjang terbuka di depan, topi lebar gelap, sarung pistol kanan.
         hat('#2f2620','#16110e',{brim:0.36,crown:0.15,tilt:-0.03,roll:0.03});
         vest(look.trim);belt('#2a1f19','#9a9288');holster(1);
-        for(const s of [-1,1]){
-          const coat=b.box(j,look.shirt,s*0.15,-0.08,0.0,0.03,0.62,0.3);coat.rotation.z=s*0.06;
-          b.box(j,look.shirt,s*0.1,-0.08,-0.135,0.12,0.62,0.03);
-          b.box(j,look.shirt,s*0.09,0.12,0.128,0.05,0.24,0.012).rotation.z=-s*0.35;
+        // Open, curved duster. Split below the belt so each half can follow its thigh.
+        const wool=b.material(look.shirt).clone();
+        wool.side=THREE.DoubleSide;
+        for(const side of [1,-1]){
+          const arc = side === 1 ? 0.55 : -Math.PI;
+          const body=new THREE.Mesh(new THREE.CylinderGeometry(.157,.17,.4,22,3,true,arc,Math.PI-.55),wool);
+          body.scale.z=.88;
+          body.castShadow=body.receiveShadow=true;
+          j.add(body);
+          const skirt=new THREE.CylinderGeometry(.17,.205,.285,22,5,true,arc,Math.PI-.55);
+          skirt.translate(0,-.1425,0);
+          const tail=new THREE.Mesh(skirt,wool);
+          tail.position.y=-.192;
+          tail.scale.z=.88;
+          tail.castShadow=tail.receiveShadow=true;
+          j.add(tail);
+          this.tails.push(tail);
+          b.box(j,look.shirt,side*.085,.087,.13,.042,.19,.012).rotation.z=-side*.28;
         }
         bandana('#3a2c24');
         break;
@@ -556,6 +571,13 @@ export class Wardrobe {
   updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]}) {
     this.jacket.position.copy(wp.pelvis).lerp(wp.neckBase,0.5);this.jacket.quaternion.copy(wp.torsoQ);
     this.dressStride();
+    for(let i=0;i<this.tails.length;i++){
+      const knee=this.view.knees[i].position.clone().sub(this.jacket.position).applyQuaternion(wp.torsoQ.clone().invert());
+      const tail=this.tails[i];
+      const stride=Math.atan2(knee.z, Math.max(.12,-knee.y-.192));
+      tail.rotation.x=-THREE.MathUtils.clamp(stride*.6,-.62,.4);
+      tail.rotation.z=THREE.MathUtils.clamp((knee.x-(i?-.078:.078))*.85,-.18,.18);
+    }
     for(let i=0;i<2;i++){
       const a=wp.soleAnkle[i],t=wp.soleToe[i];
       this.shoes[i].position.copy(a).lerp(t,0.48);

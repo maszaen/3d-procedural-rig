@@ -51,7 +51,7 @@ import {
 } from './rigmoFormat';
 import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
-import { FPS, type V3 } from './scene';
+import { FPS, type Move, type V3 } from './scene';
 
 const STORAGE_KEY = 'rigmo.max.pack.v6';
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
@@ -325,6 +325,19 @@ export class RigmoSession {
         if (best.timeWarps) retimeProject(p, best.timeWarps, false);
         p.cinematography = structuredClone(best);
       }
+      // Restore only explicitly edited routes over a refreshed built-in pack.
+      let appended = false;
+      const keys = p.aiStage.keys;
+      for (const k of local?.projects.find(q => q.id === p.id)?.aiStage.keys ?? []) {
+        if (k.kind !== 'move' || !k.editedPath || !p.aiStage.actors.some(a => a.id === k.actor)) continue;
+        const i = keys.findIndex(m => m.kind === 'move' && m.actor === k.actor && m.frame === k.frame);
+        if (i >= 0) keys[i] = { ...structuredClone(k), id: keys[i].id };
+        else if (k.id.startsWith('route_') && k.frame <= p.duration) {
+          keys.push(structuredClone(k));
+          appended = true;
+        }
+      }
+      if (appended) keys.sort((a, b) => a.frame - b.frame);
       this.cineBaseline.set(p.id, cineSig(p));
     }
   }
@@ -784,6 +797,16 @@ export class RigmoSession {
     this.playing = false;
     this.exactFrame = Math.round(this.exactFrame);
     this.notify();
+  }
+
+  saveActorRoute(move: Move) {
+    const keys = this.project.aiStage.keys;
+    const index = keys.findIndex(k => k.kind === 'move' && k.id === move.id && k.actor === move.actor);
+    this.pushUndoSnapshot();
+    if (index >= 0) keys[index] = structuredClone(move);
+    else keys.push(structuredClone(move));
+    keys.sort((a, b) => a.frame - b.frame);
+    this.commit();
   }
 
   togglePlay() {

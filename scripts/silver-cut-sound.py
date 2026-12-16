@@ -212,8 +212,8 @@ add(
     -0.27,
 )
 brush(58.65, 4, 0.047, 0.45, 1220)
-thud(60.77, 0.163)
-metal(60.82, 195, 0.098)
+thud(57.8, 0.163)
+metal(57.85, 195, 0.098)
 # Cloth, watch, fruit and harness
 for a in [12.57, 14.5, 16.89, 117.32, 128, 131.65, 134.21]:
     metal(a, 1630, 0.059, -0.07, 0.13)
@@ -287,7 +287,7 @@ for a in [
     28.06,
     28.57,
     29.1,
-    60.78,
+    59.25,
     61.33,
     62.08,
     80.16,
@@ -311,7 +311,7 @@ for a in [*np.arange(89.8, 95, 0.36), *np.arange(134.65, 140.1, 0.368), *np.aran
     thud(a, 0.112, 0.47 * np.cos(a), 129)
 for a in [94.81, 95.33, 95.83, 96.13, 103.67, 123.57, 124, 139.57]:
     thud(a, 0.231, -0.15)
-for a in [95.57, 95.814, 95.94, 96.3]:
+for a in [95.016, 95.21, 95.34, 95.47]:
     metal(a, 418, 0.16, 0.29, 0.5)
 for a in [103.68, 123.45]:
     for j in range(17):
@@ -320,6 +320,11 @@ sample("running_tall_grass", 110.57, 0.023, 3.61, 2)
 for a in [144.49, 144.64, 144.76, 144.91, 144.97]:
     metal(a, 820, 0.12, 0, 0.17)
     thud(a, 0.083)
+# Silver Cut dock blocking. Footfalls under load sit below the wheel rhythm.
+for at in (47.04, 52.37, 57.89, 59.33):
+    brush(at, .32, .028, .17, 1250)
+for at in (49.07, 49.6, 50.16, 50.71, 51.3, 51.89, 52.47, 53.04, 53.59, 54.16, 54.74, 55.28, 55.79, 59.47, 60.03, 60.53):
+    thud(at, .056, .22, 120)
 mix = np.tanh(mix * 1.88) * 0.96
 mix[-r:] *= np.linspace(1, 0, r)[:, None]
 Path("public/audio/rope").mkdir(parents=True, exist_ok=True)

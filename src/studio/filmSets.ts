@@ -12,6 +12,7 @@ import type { HorseModel } from '../sim/horseModel';
 import type { Train } from '../sim/train';
 
 export interface FilmSetActors {
+  readonly locate: import('./cameraEval').ActorLocator;
   readonly actors: ReadonlyMap<string, { view: StickmanView; rig: Rig; wardrobe?: Wardrobe }>;
   readonly horses: ReadonlyMap<string, { model: HorseModel }>;
 }

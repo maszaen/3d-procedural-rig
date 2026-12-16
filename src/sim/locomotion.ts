@@ -2998,6 +2998,10 @@ export class Locomotion {
     const eStepDown = 1 - Math.pow(1 - sSmooth, 1.42);
     const e = lerp(lerp(eFlat, eClimbUp, kStepUp), eStepDown, kStepDown);
 
+    // A sideways/backward walking step travels between the actual footprints.
+    // A forward-running hip corridor would pull the foot through the support leg.
+    const shuffle = this.isOmniPush && this.speed < V_WALK_MAX && groundStepDiff < .04
+      ? 1 - smoothstep(.25,.85,this.forwardSpeed / Math.max(.01,this.speed)) : 0;
     const rearKickBack = -0.11 * runRun * stairSuppress * Math.sin(Math.PI * clamp(s / 0.5, 0, 1));
     let px = this.x + lerp(leg.relLo.x, leg.relLand.x, e) + sn * rearKickBack;
     let pz = this.z + lerp(leg.relLo.z, leg.relLand.z, e) + cs * rearKickBack;
@@ -3012,6 +3016,11 @@ export class Locomotion {
       const corrLx = lerp(lx, safeLx, blendMid);
       px = this.x + corrLx * cs + lz * sn;
       pz = this.z - corrLx * sn + lz * cs;
+    }
+
+    if (shuffle > 0) {
+      px = lerp(px,lerp(leg.lo.x,leg.land.x,sSmooth),shuffle);
+      pz = lerp(pz,lerp(leg.lo.z,leg.land.z,sSmooth),shuffle);
     }
 
     // HANYA saat semua tombol gerak dilepas (`vdm < 0.05`) di ujung akhir ayunan (`s > 0.84`), jaga jarak `leg.land` terhadap `predEndHip`
@@ -3056,7 +3065,7 @@ export class Locomotion {
     const behindAmt = clamp((-curLz - 0.04) / 0.34, 0, 1);
     const settleScale = leg.mode === 'settle' ? 0 : 1;
     const rearButtKick = 0.2 * runRun * stairSuppress * behindAmt * Math.sin(Math.PI * clamp(s / 0.58, 0, 1)) * settleScale;
-    const walkFoldArc = 0.044 * (1 - runRun) * stairSuppress * Math.sin(Math.PI * clamp(s / 0.62, 0, 1)) * settleScale;
+    const walkFoldArc = (0.03 - .026 * shuffle) * (1 - runRun) * stairSuppress * Math.sin(Math.PI * clamp(s / 0.62, 0, 1)) * settleScale;
     // Lipatan lutut & paha depan sesuai Person_running_in_mocap_suit (~86°–92° kompak mulus, 0 di s=0 & s=1!)
     const runRecoveryArc =
       0.21 *
@@ -3075,7 +3084,7 @@ export class Locomotion {
 
     const climbClearArc = (0.036 + 0.065 * clamp(groundRise, 0, 0.38)) * Math.sin(Math.PI * Math.pow(s, 0.85));
     const downNoseClear = 0.02 * Math.sin(Math.PI * clamp(s / 0.36, 0, 1));
-    const baseClearArc = lerp(lerp(leg.H * Math.sin(Math.PI * s), climbClearArc, kStepUp), downNoseClear, kStepDown);
+    const baseClearArc = lerp(lerp(leg.H * (1-.4*shuffle) * Math.sin(Math.PI * s), climbClearArc, kStepUp), downNoseClear, kStepDown);
 
     // Samakan tinggi target pendaratan `s = 1` dengan rocker ujung-kaki/tumit saat `touchDown` agar transisi s=1 -> stance 0.0mm mulus!
     const footR = DIM.limbR * 0.95;
@@ -3209,6 +3218,9 @@ export class Locomotion {
       : smoothstep(beta * lerp(0.58, 0.46, runRollDelay), beta, q) * smoothstep(0.08, 0.7, sp) * walkTrailGate;
     const m = Math.max(geomRoll, phaseRoll);
     let pushMax = lerp(0.62, 0.68, runRollDelay);
+    if (this.isOmniPush && sp < V_WALK_MAX) {
+      pushMax *= lerp(.22,1,smoothstep(.18,.85,this.forwardSpeed / Math.max(.01,sp)));
+    }
     const otherLeg = leg === this.legs[0] ? this.legs[1] : this.legs[0];
     if (!otherLeg.landOverAbyss) {
       const otherFloorY =

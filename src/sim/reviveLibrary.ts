@@ -360,14 +360,9 @@ export function selectBestReviveVariant(
     scored.push({ variant: v, cost, score });
   }
 
-  scored.sort((a, b) => a.cost - b.cost);
-
-  const bestCost = scored[0].cost;
-  let poolEnd = 1;
-  while (poolEnd < Math.min(3, scored.length) && scored[poolEnd].cost <= bestCost + 0.08) {
-    poolEnd++;
-  }
-  const pick = scored[Math.floor(Math.random() * poolEnd)];
+  // Identical pose and history must bake identically, including after a seek.
+  // The repetition penalty already varies consecutive recoveries for a live actor.
+  const pick = scored.reduce((best, item) => item.cost < best.cost ? item : best);
   return {
     variant: pick.variant,
     score: pick.score,

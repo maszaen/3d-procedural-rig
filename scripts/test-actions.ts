@@ -228,6 +228,10 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
     let maxReviveStep = 0;
     let minJointClearance = Infinity;
     const prevPelvis = A.curWorldPose.pelvis.clone();
+    const joints = ['knee', 'ankle', 'elbow', 'hand'] as const;
+    const prev = joints.flatMap(j => A.curWorldPose[j].map(v => v.clone()));
+    let maxJointStep = 0;
+    let maxReviveError = 0;
 
     for (let t = 0; t < 6.5; t += DT) {
       const prevState = A.state;
@@ -240,6 +244,20 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
       prevPelvis.copy(A.curWorldPose.pelvis);
 
       const wp = A.curWorldPose;
+      for (let side = 0; side < 2; side++) {
+        for (const [i, j] of joints.entries()) {
+          const v = wp[j][side], last = prev[2 * i + side];
+          if (A.state === 'revive') maxJointStep = Math.max(maxJointStep, v.distanceTo(last));
+          last.copy(v);
+        }
+        if (A.state === 'revive' && prevState === 'revive') {
+          maxReviveError = Math.max(maxReviveError,
+            Math.abs(wp.hip[side].distanceTo(wp.knee[side]) - DIM.thigh),
+            Math.abs(wp.knee[side].distanceTo(wp.ankle[side]) - DIM.shin),
+            Math.abs(wp.shoulder[side].distanceTo(wp.elbow[side]) - DIM.upperArm),
+            Math.abs(wp.elbow[side].distanceTo(wp.hand[side]) - DIM.foreArm));
+        }
+      }
       const gPel = T.heightAt(wp.pelvis.x, wp.pelvis.z, wp.groundY);
       const gHead = T.heightAt(wp.headC.x, wp.headC.z, wp.groundY);
       const gAnk0 = T.heightAt(wp.ankle[0].x, wp.ankle[0].z, wp.groundY);
@@ -259,6 +277,9 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
       if (sawRevive && A.state === 'grounded') break;
     }
 
+    check('6. Transisi sendi saat bangun (' + d.label + ')',
+      sawRevive && maxJointStep < 0.06 && maxReviveError < 0.001,
+      'maxStep=' + (maxJointStep * 100).toFixed(2) + 'cm, maxBoneError=' + (maxReviveError * 1000).toFixed(2) + 'mm');
     const standX = L.x;
     const standZ = L.z;
     L.moveTo(standX + 3.0, standZ, 2.2);

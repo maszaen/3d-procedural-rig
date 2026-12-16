@@ -5,6 +5,7 @@
  *     `#5A8CE6` Constraint, `#E6A835` Curve, `#D86B6B` World) di atas permukaan abu-abu netral `#303030`
  *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
  */
+import { ActorRoute } from './ActorRoute';
 import { useRef, useState } from 'react';
 import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 import { cutEndFrame } from '../rigmoFormat';
@@ -442,6 +443,9 @@ export function RightInspector({
 
         {/* Isi Panel Properties */}
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
+          {proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
+            <ActorRoute key={proj.id + actor.id} actor={actor} session={session} />
+          ))}
           {/* Context Breadcrumb Bar ala Blender */}
           <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
             <div className="flex min-w-0 flex-1 items-center gap-1.5">

@@ -16,6 +16,7 @@ import { buildGoldMinePack } from './goldMinePack';
 import { buildNucleonWorldPack } from './nucleonWorldPack';
 import { buildNp01Pack } from './np01Pack';
 import { buildAssetLabPack } from './assetLabPack';
+import { validActorPath } from './actorPath';
 import { FPS, type Actor, type Film, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
@@ -1134,6 +1135,12 @@ export function parseRigmoJson(raw: string): RigmoFile {
   if (!Array.isArray(file.customCurvePresets)) file.customCurvePresets = [];
 
   for (const p of file.projects) {
+    for (const key of p.aiStage?.keys ?? []) {
+      if (key.kind !== 'move' || key.path === undefined) continue;
+      if (!validActorPath(key.path) || ![key.x, key.z, key.heading, key.frame].every(Number.isFinite)) {
+        throw new Error('Jalur aktor tidak valid pada key ' + key.id);
+      }
+    }
     p.fps = FPS;
     p.duration = Math.max(FPS, Math.round(p.duration || FPS * 10));
     if (!Array.isArray(p.workArea) || p.workArea.length !== 2) p.workArea = [0, p.duration];

@@ -31,7 +31,7 @@ export interface HorseActor extends Placement {
   initialRider?: string;
 }
 interface Key { id: string; frame: number }
-export interface Move extends Key, Placement { kind:'move'; actor:string; /** melangkah menyamping/mundur dengan hadap badan terkunci ke `heading` */ strafe?:boolean }
+export interface Move extends Key, Placement { kind:'move'; actor:string; path?: import("./actorPath").ActorPath; editedPath?: boolean; /** melangkah menyamping/mundur dengan hadap badan terkunci ke `heading` */ strafe?:boolean }
 export interface PoseKey extends Key, Acting { kind:'pose'; actor:string }
 /** Lompatan prosedural ringan di timeline (tidak perlu di-bake). */
 export interface JumpKey extends Key { kind:'jump'; actor:string; height?:number; power?:number; toX?:number; toZ?:number }

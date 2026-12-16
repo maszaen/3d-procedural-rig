@@ -36,15 +36,19 @@ export function rescue(
     0.42 + edge * Math.sin(angle),
     -135.15 - 0.41 * hit + 0.23 * rip,
   );
-  o.crate.rotation.set(0, -0.125 * hit, -angle, 'YXZ');
-  const clank = e(95.05, 95.8);
+  o.crate.rotation.set(0, Math.PI - 0.125 * hit, angle, 'YXZ');
+  // The handle is still in Murphy's right hand on the cut. It slips free
+  // as he reaches for support, then hits the rock before it rolls onto its side.
+  const drop = Math.max(0, t - 94.61);
+  const flight = Math.min(drop, 0.406);
+  const clank = e(95.016, 95.31);
   o.pail.position.set(
-    77.33 - 0.88 * clank,
-    0.42 - 0.33 * clank + 0.122 * Math.sin(Math.PI * clank),
-    -136.23 - 0.63 * clank,
+    77.48 - 2.21 * flight - 0.133 * clank,
+    0.94 - 0.12 * flight - 4.905 * flight * flight + 0.053 * Math.sin(Math.PI * clank),
+    -136.16 - 1.43 * flight - 0.129 * clank,
   );
-  o.pail.rotation.set(0.5 * clank, 0.38 + 0.45 * clank, 1.57 * clank);
-  o.tin.damage(clank);
+  o.pail.rotation.set(0.5 * clank, -0.385 + 2.8 * flight, 2.96 * flight + 0.37 * clank);
+  o.tin.damage(e(95.016, 95.07));
   const pass = p(130.21, 131.43, 132.22, 133.25);
   const mHip: V = [
     77.64 - 0.222 * fall - 0.14 * sit - 0.043 * pass,
@@ -85,8 +89,9 @@ export function rescue(
   }
   // A folded hem runs taut from his side to the low corner, then snaps back.
   o.hem.mesh.visible = fall > 0.68 && rip < 1;
-  const anchor = o.crate.localToWorld(vec([-0.237, 0, -0.205]));
-  if (o.hem.mesh.visible) o.hem.lay(vec([77.265, 0.536 + 0.032 * strain, -136.287]), anchor, 0.055 - 0.047 * strain);
+  const anchor = o.crate.localToWorld(vec([0.237, 0, 0.205]));
+  if (o.hem.mesh.visible)
+    o.hem.lay(vec([77.265, 0.536 + 0.032 * strain, -136.287]), anchor, 0.055 - 0.047 * strain);
   o.scrap.visible = rip > 0;
   o.scrap.position.set(77.22, 0.425, -135.81);
   if (t < 114.5) return;
@@ -103,7 +108,7 @@ export function rescue(
   const get = p(130.45, 131.43, 134.97, 135.6);
   const hand = mix([76.46, 0.47, -136.067], xyz(o.watch.position), get);
   const lower = p(115.53, 118.52, 123.44, 124.19);
-  const corner = (z: number) => xyz(o.crate.localToWorld(vec([-0.322, 0.076, z])));
+  const corner = (z: number) => xyz(o.crate.localToWorld(vec([0.322, 0.076, -z])));
   const pulled = e(139.53, 140.51);
   const offer: V = [76.689 + 0.06 * pulled, 0.998 + 0.066 * pulled, -135.681];
   const support = mix([76.54, 0.19, -135.635], offer, bReach);
@@ -168,7 +173,18 @@ export function rescue(
           closeIn,
         ),
       ) as [V, V];
-      planted(a, root, i ? 21 : 165, 29 * takeHold, i ? 21 : 165, 25 + 20 * takeHold, 0, undefined, hand, feet);
+      planted(
+        a,
+        root,
+        i ? 21 : 165,
+        29 * takeHold,
+        i ? 21 : 165,
+        25 + 20 * takeHold,
+        0,
+        undefined,
+        hand,
+        feet,
+      );
     }
   }
 }

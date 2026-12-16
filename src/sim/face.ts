@@ -19,6 +19,7 @@ export type Expression =
   | 'sad'
   | 'shock'
   | 'surprise'
+  | 'attentive'
   | 'focus'
   | 'lookUp'
   | 'reading'
@@ -31,7 +32,7 @@ export type Expression =
 
 export type Viseme = 'rest' | 'A' | 'I' | 'U' | 'E' | 'O' | 'M';
 
-export const EXPRESSIONS: Expression[] = ['neutral', 'smile', 'excited', 'smirk', 'sad', 'shock', 'surprise', 'focus', 'lookUp', 'reading', 'angry', 'serious', 'fear', 'tense', 'faint'];
+export const EXPRESSIONS: Expression[] = ['neutral', 'smile', 'excited', 'smirk', 'sad', 'shock', 'surprise', 'attentive', 'focus', 'lookUp', 'reading', 'angry', 'serious', 'fear', 'tense', 'faint'];
 export const VISEMES: Viseme[] = ['A', 'I', 'U', 'E', 'O', 'M', 'rest'];
 
 /** Semua parameter wajah (satuan ternormalisasi; digambar di FaceView). */
@@ -125,6 +126,9 @@ const PRESETS: Record<Expression, Partial<FaceParams>> = {
   surprise: {
     lidL: 0, lidR: 0, eyeSize: 1.1, browYL: 0.88, browYR: 0.88, browTiltL: 0.85, browTiltR: 0.85,
     mouthW: 0.57, mouthOpen: 0.98, mouthRound: 1, mouthCurve: 0, teeth: 0.62, tongue: 0.8, roll: 7,
+  },
+  attentive: {
+    lidL: 0.44, lidR: 0.44, browYL: 0.08, browYR: 0.06, mouthW: 0.31, mouthOpen: 0, mouthCurve: -0.05,
   },
   focus: {
     lidL: 0, lidR: 0, lookY: 0.24, browYL: 0.26, browYR: 0.26, browCurve: 0.2,

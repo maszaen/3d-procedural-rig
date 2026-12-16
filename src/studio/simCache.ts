@@ -243,6 +243,11 @@ export class SimFrameCache {
   private hoovesScratch = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0, pitchRad: 0 })) as HorseSnapshot['hooves'];
   private snapScratch = {} as Record<string, number>;
 
+  /** Only valid during rendering, after apply(). Never pass the shadow rig to the simulation. */
+  displayRig(index: number) {
+    return this.plans[index].ghostRig as unknown as Rig;
+  }
+
   /** Terapkan frame cache ke tampilan (tanpa menyentuh state simulasi). */
   apply(frame: number, actors: CacheActorSlot[], horses: CacheHorseSlot[]) {
     const buf = this.frames.get(frame);
@@ -264,7 +269,8 @@ export class SimFrameCache {
       p.ghostRig.face.version = -(buf[i++] + 1) - this.epoch * 1e6;
       i = writeNums(p.ghostRig.pose as unknown as Obj, buf, i);
       i = writeNums(p.ghostRig.face.p as unknown as Obj, buf, i);
-      const rig = p.ghostRig as unknown as Rig;
+      const rig = this.displayRig(n);
+      rig.loco = L as unknown as Locomotion;
       if (mode > 0.5) {
         i = writeNums(p.ghostWP as unknown as Obj, buf, i);
         a.view.applyWorldPose(p.ghostWP, rig, 'idle');
