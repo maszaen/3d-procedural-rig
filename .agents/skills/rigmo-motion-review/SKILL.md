@@ -1,13 +1,31 @@
 ---
 name: rigmo-motion-review
-description: Review Rigmo film movement and camera continuity one complete shot at a time, including every frame after each motion change.
+description: Mandatory for creating, revising, or reviewing Rigmo film scenes. Plan motivated action and cinematography, inspect every frame one complete shot at a time, repeat after revisions, and deliver review evidence.
 ---
 
-# Pemeriksaan gerak film Rigmo
+# Standar wajib produksi dan pemeriksaan film Rigmo
 
-- Tetapkan alasan gerak, arah pandang, tumpuan, titik kontak, lintasan, dan akibatnya sebelum mengubah animasi.
+Terapkan pada setiap adegan baru dan setiap revisi, termasuk perubahan kecil. Gunakan [catatan Silver Cut](../../../docs/before-the-rope/scene01/Review-Silver-Cut.md) sebagai contoh tingkat pemeriksaan. Tentukan jumlah shot, durasi, dan fps sesuai proyek.
+
+## Sebelum mengubah adegan
+
+- Baca naskah dan periksa peta, karakter, rig, gerakan, properti, dan kamera yang tersedia. Gunakan aset proyek dan ukur ruang gerak di lokasi sebenarnya.
+- Untuk setiap aksi, tentukan pemicu yang bisa dipahami penonton, tujuan tokoh, urutan gerak, dan akibatnya. Pastikan tokoh hanya bereaksi pada hal yang bisa ia ketahui, lihat, atau dengar.
+- Petakan arah pandang, tumpuan, titik kontak dan lintasan sebelum mengubah animasi.
+- Tentukan informasi yang harus terbaca di setiap shot. Beri waktu untuk membaca petunjuk dan melihat reaksi. Pertahankan satu pengambilan selama aksinya jelas. Setiap potongan atau perpindahan kamera harus punya alasan cerita.
+
+## Pemeriksaan visual wajib per shot
+
 - Bagi timeline berdasarkan potongan kamera nyata. Untuk setiap shot, render semua frame dari frame pertama sampai satu frame sebelum potongan berikutnya pada fps proyek. Sertakan transisi masuk dan keluar.
 - Lihat **setiap frame secara berurutan**. Selesaikan satu shot sebelum meninjau shot berikutnya. Lembar urutan harus memuat seluruh frame tepat sekali, berurutan dengan nomor yang bisa ditelusuri. Cuplikan pilihan, interval sampling, playback cepat dan tes otomatis saja tidak cukup.
-- Periksa perpindahan berat, telapak kaki, kontak tangan dan properti, ekspresi, gerak kuda, kesinambungan arah, benda yang menutupi subjek, perubahan fokus dan lintasan kamera. Perbesar bagian yang meragukan.
-- Setiap perubahan motion membatalkan hasil pemeriksaan shot yang terpengaruh. Render dan lihat lagi semua frame pada shot tersebut beserta sambungannya. Jika perubahan dipakai bersama, periksa ulang semua shot pemakainya.
-- Catat versi, rentang frame, jenis render, temuan dan perbaikannya. Laporkan dengan jujur setiap frame yang belum diperiksa. Bedakan pemeriksaan gerak pada render kerja dari pengecekan gambar final.
+- Periksa perpindahan berat, telapak kaki, kontak tangan dan properti, ekspresi, gerak kuda, kesinambungan arah, benda yang menutupi subjek, perubahan fokus dan lintasan kamera.
+- Periksa pada kecepatan normal juga untuk menilai tempo, dialog, suara, dan kesinambungan antarpotongan. Pastikan penonton bisa mengikuti aksi tanpa membaca naskah.
+- Jika kontak meragukan atau subjek tertutup, perbesar frame terkait dan frame di sekitarnya. Ukur posisi dan lintasan di ruang 3D. Perbaiki penyebabnya pada gerak, penempatan, atau kamera.
+- Setiap perubahan gerak, kamera, waktu, atau elemen visual yang memengaruhi shot membatalkan hasil pemeriksaan sebelumnya. Render dan lihat lagi **seluruh frame shot terdampak** beserta sambungannya sebelum melanjutkan. Jika perubahan dipakai bersama, periksa ulang semua shot pemakainya.
+
+## Bukti wajib sebelum menyatakan selesai
+
+1. Catat versi proyek dan jenis render. Untuk setiap shot, catat rentang frame inklusif, aksi yang harus terbaca, temuan, perbaikan, status pemeriksaan ulang, dan masalah tersisa.
+2. Cocokkan fps, durasi, batas shot, serta jumlah frame video dengan proyek. Pastikan seluruh rentang tercakup tanpa celah atau duplikasi. Periksa juga audio dan subtitle bila ada. Untuk perubahan kode, jalankan build dan tes adegan yang relevan.
+3. Sertakan proyek yang dapat dibuka, video bergerak dengan kecepatan asli, dan lembar pemeriksaan bernomor per shot dari versi yang sama. Untuk Silver Cut, gunakan `python3 scripts/review-silver-cut.py film.rigmo film.mp4 review-baru` dari akar repo. Untuk proyek lain, baca ID dan batas shot proyek tersebut.
+4. **Jangan tandai selesai** jika ada frame yang belum dilihat, bukti belum lengkap, atau aksi penting masih tidak terbaca. Lanjutkan perbaikan dan pemeriksaan. Jika terhalang, laporkan bagian yang belum terverifikasi, rentang frame, dan kendalanya. Bedakan pemeriksaan gerak pada render kerja dari verifikasi pencahayaan, material, dan fokus pada render final.
