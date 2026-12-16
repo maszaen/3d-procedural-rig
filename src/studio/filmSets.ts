@@ -5,12 +5,14 @@
  * Data adegan (posisi, waktu) tetap di file adegan; set hanya menggambar dan menggerakkan properti.
  */
 import type * as THREE from 'three';
+import type { Rig } from '../sim/rig';
+import type { Wardrobe } from './models';
 import type { StickmanView } from '../sim/view';
 import type { HorseModel } from '../sim/horseModel';
 import type { Train } from '../sim/train';
 
 export interface FilmSetActors {
-  readonly actors: ReadonlyMap<string, { view: StickmanView }>;
+  readonly actors: ReadonlyMap<string, { view: StickmanView; rig: Rig; wardrobe?: Wardrobe }>;
   readonly horses: ReadonlyMap<string, { model: HorseModel }>;
 }
 

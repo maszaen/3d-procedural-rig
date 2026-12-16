@@ -1,7 +1,7 @@
 /**
  * Before the Rope — properti yang dipakai lintas adegan (jam saku Billy, kotak makan Murphy,
  * kantong upah, apel, peti, batu). Satuan meter. Setiap properti yang disentuh aktor punya bagian
- * bergerak sendiri (engsel, pengait, jarum) supaya kontak dan aksi bisa dibuat tepat.
+ * bergerak sendiri (engsel, pengait, angka) supaya kontak dan aksi bisa dibuat tepat.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -60,58 +60,33 @@ export interface PocketWatch {
   glint: THREE.Object3D;
 }
 
-function dialTexture() {
-  return texture(1024, 1024, (c, w) => {
-    const r = w / 2;
-    c.fillStyle = '#f7f1e3';
-    c.fillRect(0, 0, w, w);
-    const g = c.createRadialGradient(r, r, r * 0.2, r, r, r);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(1, 'rgba(176,160,128,0.35)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, w);
-    c.translate(r, r);
-    c.strokeStyle = '#1b1714';
-    c.lineWidth = 3;
-    c.beginPath(); c.arc(0, 0, r * 0.9, 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.arc(0, 0, r * 0.82, 0, Math.PI * 2); c.stroke();
-    for (let i = 0; i < 60; i++) {
-      const a = i / 60 * Math.PI * 2;
-      c.lineWidth = i % 5 ? 3 : 7;
-      c.beginPath();
-      c.moveTo(Math.sin(a) * r * 0.82, -Math.cos(a) * r * 0.82);
-      c.lineTo(Math.sin(a) * r * 0.9, -Math.cos(a) * r * 0.9);
-      c.stroke();
-    }
-    const roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    c.fillStyle = '#16120f';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = 'bold ' + r * 0.17 + 'px Georgia, serif';
-    roman.forEach((s, i) => {
-      if (i === 6) return; // tempat dial detik kecil
-      const a = i / 12 * Math.PI * 2;
-      c.save();
-      c.translate(Math.sin(a) * r * 0.66, -Math.cos(a) * r * 0.66);
-      c.rotate(a);
-      c.fillText(s, 0, 0);
-      c.restore();
-    });
-    // Dial detik kecil di posisi jam 6.
-    c.lineWidth = 2.5;
-    c.beginPath(); c.arc(0, r * 0.45, r * 0.19, 0, Math.PI * 2); c.stroke();
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2;
-      c.beginPath();
-      c.moveTo(Math.sin(a) * r * 0.15, r * 0.45 - Math.cos(a) * r * 0.15);
-      c.lineTo(Math.sin(a) * r * 0.19, r * 0.45 - Math.cos(a) * r * 0.19);
-      c.stroke();
-    }
-    c.font = 'italic ' + r * 0.075 + 'px Georgia, serif';
-    c.fillText('Copper Valley Watch Co.', 0, -r * 0.34);
-    c.font = r * 0.06 + 'px Georgia, serif';
-    c.fillText('RAILROAD GRADE · 17 JEWELS', 0, -r * 0.25);
-  });
+// Mechanical digital display. The two enamel windows share a brass escapement.
+function dialTexture(){
+ const dial=texture(512,512,()=>{});
+ let shown='';
+ function set(h:number,m:number){
+   const digits=[h,m].map(x=>String(x).padStart(2,'0'));
+   const key=digits.join(':');
+   if(key===shown)return;
+   shown=key;
+   const c=dial.image.getContext('2d')!;
+   c.fillStyle='#1a201f';c.fillRect(0,0,512,512);
+   c.lineWidth=5;c.strokeStyle='#c59b57';
+   c.beginPath();c.arc(256,256,239,0,Math.PI*2);c.stroke();
+   c.fillStyle='#e7c28c';c.textAlign='center';c.textBaseline='middle';
+   c.font='bold 29px Georgia';c.fillText('C O P P E R',256,120);
+   c.font='22px Georgia';c.fillText('VALLEY   •   R.R.',256,390);
+   for(const y of [226,286]){c.beginPath();c.arc(256,y,9,0,Math.PI*2);c.fill()}
+   for(const i of [0,1]){
+    const x=148+i*216;
+    c.fillStyle='#b08a47';c.fillRect(x-92,168,184,176);
+    c.fillStyle='#fff1cd';c.fillRect(x-87,173,174,166);
+    c.fillStyle='#161c1d';c.font='bold 147px monospace';c.fillText(digits[i],x,266,163);
+   }
+   dial.needsUpdate=true;
+ }
+ set(10,39);
+ return {map:dial,set};
 }
 
 function engravingTexture() {
@@ -156,31 +131,6 @@ function engravingTexture() {
   });
 }
 
-function guillocheTexture() {
-  return texture(512, 512, (c, w) => {
-    const r = w / 2;
-    c.fillStyle = '#d4a24a';
-    c.fillRect(0, 0, w, w);
-    c.translate(r, r);
-    c.strokeStyle = 'rgba(120,80,25,0.55)';
-    c.lineWidth = 1.2;
-    for (let k = 0; k < 36; k++) {
-      c.beginPath();
-      for (let i = 0; i <= 200; i++) {
-        const a = i / 200 * Math.PI * 2;
-        const rr = r * (0.3 + k * 0.018) + 4 * Math.sin(a * 24);
-        c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      }
-      c.stroke();
-    }
-    c.fillStyle = '#e6be6a';
-    c.beginPath(); c.arc(0, 0, r * 0.26, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(110,72,20,0.7)';
-    c.lineWidth = 3;
-    c.stroke();
-  });
-}
-
 export function pocketWatch(): PocketWatch {
   const R = WATCH_R;
   const group = new THREE.Group();
@@ -190,23 +140,9 @@ export function pocketWatch(): PocketWatch {
   mesh(group, lathe([[0, -0.0068], [0.008, -0.0066], [0.016, -0.006], [0.021, -0.0048], [0.0238, -0.003],
     [0.0249, -0.0012], [0.025, 0.0016], [0.0244, 0.0031], [0.0232, 0.0038], [0.0222, 0.0038], [0.022, 0.0031]], 64), gold);
   mesh(group, new THREE.TorusGeometry(0.0243, 0.0006, 8, 64).rotateX(Math.PI / 2), dark, [0, 0.0003, 0]);
-  // Muka enamel, jarum, kaca.
-  const dial = mesh(group, new THREE.CircleGeometry(R * 0.89, 64).rotateX(-Math.PI / 2),
-    std(0xffffff, 0.35, 0, { map: dialTexture() }), [0, 0.0031, 0]);
-  dial.castShadow = false;
-  const hand = (len: number, width: number, y: number, color = 0x0d0c10) => {
-    const pivot = new THREE.Group();
-    pivot.position.y = y;
-    const g = new THREE.BoxGeometry(width, 0.0003, len + 0.003);
-    g.translate(0, 0, -len / 2 + 0.0015);
-    mesh(pivot, g, std(color, 0.4, 0.5));
-    return pivot;
-  };
-  const hourHand = hand(0.0105, 0.0011, 0.0034), minuteHand = hand(0.0168, 0.0008, 0.0037);
-  const secondHand = hand(0.0042, 0.0003, 0.0034, 0x0d0c10);
-  secondHand.position.z = R * 0.89 * 0.45;
-  group.add(hourHand, minuteHand, secondHand);
-  mesh(group, new THREE.CylinderGeometry(0.0009, 0.0009, 0.001, 16), gold, [0, 0.0039, 0]);
+  const digits=dialTexture();
+  const dial=mesh(group,new THREE.CircleGeometry(R*.89,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:digits.map}),[0,.0031,0],'Digital time');
+  dial.castShadow=false;
   // Kaca kubah rendah: naik ±1 mm dari tepi bezel (y 0.0038) agar tutup tetap bisa mengatup.
   const dome = 0.277, theta = 0.085;
   const glass = mesh(group, new THREE.SphereGeometry(dome, 64, 6, 0, Math.PI * 2, 0, theta),
@@ -232,9 +168,9 @@ export function pocketWatch(): PocketWatch {
   lid.position.x = R;
   hinge.add(lid);
   mesh(lid, lathe([[0.022, 0], [0.0245, 0.0004], [0.0249, 0.0016], [0.0236, 0.0032], [0.018, 0.0046], [0.009, 0.0053], [0, 0.0055]], 64), gold);
-  const outer = mesh(lid, new THREE.CircleGeometry(0.0172, 48).rotateX(-Math.PI / 2), std(0xffffff, 0.3, 0.85, { map: guillocheTexture() }), [0, 0.00565, 0]);
+  const outer = mesh(lid, new THREE.CircleGeometry(0.0172, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: engravingTexture()}), [0, 0.00565, 0]);
   outer.castShadow = false;
-  const engraved = std(0xffffff, 0.32, 0.8, { map: engravingTexture() });
+  const engraved = new THREE.MeshBasicMaterial({map: engravingTexture()});
   const inside = mesh(lid, new THREE.CircleGeometry(0.0228, 64).rotateX(Math.PI / 2), engraved, [0, 0.0009, 0], 'Watch lid engraving');
   inside.castShadow = false;
   // Saat tutup terbuka ke kiri dan muka jam tegak bagi pemegangnya, ukiran harus terbaca "И N".
@@ -249,11 +185,7 @@ export function pocketWatch(): PocketWatch {
       const e = Math.min(1, Math.max(0, k));
       hinge.rotation.z = e * 2.88;
     },
-    setTime(h, m, s) {
-      hourHand.rotation.y = -((h % 12) + m / 60) / 12 * Math.PI * 2;
-      minuteHand.rotation.y = -(m + s / 60) / 60 * Math.PI * 2;
-      secondHand.rotation.y = -Math.floor(s) / 60 * Math.PI * 2;
-    },
+    setTime:digits.set,
   };
 }
 
@@ -414,7 +346,7 @@ export function lunchPail(): LunchPail {
   hinge.add(handle);
   for (const s of [-1, 1]) mesh(hinge, new RoundedBoxGeometry(0.014, 0.006, 0.012, 2, 0.002), tin, [s * 0.05, 0.016, D / 2]);
   mesh(handle, new THREE.TorusGeometry(0.05, 0.0022, 8, 32, Math.PI), tin);
-  handle.rotation.x = -Math.PI / 2 + 0.05;
+  handle.rotation.x = 0;
   // Penyok: dorong verteks di sekitar sudut depan-kiri-bawah ke dalam.
   const corner = new THREE.Vector3(-W / 2, 0.01, D / 2), centre = new THREE.Vector3(0, H / 2, 0);
   const base = walls.map(m => (m.geometry.attributes.position.array as Float32Array).slice());
