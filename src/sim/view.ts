@@ -444,7 +444,7 @@ export class StickmanView {
    * Render langsung dari `WorldPose` ter-interpolasi (`alpha = acc / FIXED_DT` di antara dua tick 120Hz)
    * tanpa memutasi state simulasi `loco` / `rig` sedikit pun → 100% bebas judder di layar 60Hz/75Hz/144Hz/165Hz!
    */
-  applyWorldPose(wp: WorldPose, rig: Rig, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
+  applyWorldPose(wp: WorldPose, rig: Pick<Rig, 'face'>, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
     // Pose dunia ditulis dalam koordinat dunia ke anak-anak grup. Bila grup diskala (tinggi badan per karakter, mis. 1.04),
     // pusat skala harus di pelvis — bukan titik asal dunia — agar tubuh tidak bergeser sejauh (skala−1)×jarak ke origin
     // (bug penunggang terlepas beberapa meter dari pelana / ragdoll melayang jauh dari titik jatuh).

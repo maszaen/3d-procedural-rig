@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { FaceRig } from '../../sim/face';
 import { registerFilmSet, type FilmSetWorld, type FilmSetActors } from '../filmSets';
 import { Terrain } from '../../sim/terrain';
 import { Train, EXPRESS_CAR, DECK } from '../../sim/train';
@@ -78,6 +79,10 @@ export function stage(world: FilmSetWorld) {
   box(pouch, 0, 0.083, 0, 0.136, 0.096, 0.263, 0x9a5131);
   box(pouch, 0, 0.015, 0, 0.15, 0.058, 0.056, brass);
 
+  // Studio replay supplies only sampled face parameters. Keep expression and
+  // speech evaluation local so neither the replay snapshot nor live rig is mutated.
+  const portrait = { face: new FaceRig() };
+  portrait.face.setScript([{ text: 'There you are.', start: 389 / 24, duration: 1.124 }]);
   let cache: ReturnType<typeof bake>, poses: ReturnType<typeof animate>;
   function update(t: number, cast: FilmSetActors) {
     for (const [o] of scheduled) o.visible = false;
@@ -97,11 +102,10 @@ export function stage(world: FilmSetWorld) {
     const p = f < 0 ? sample.ride : poses[f],
       h = sample.snap;
     horse.applyLocomotionWorldIK(h as never);
-    const { view, rig, wardrobe } = actor;
-    rig.face.setExpression(f > 375 && f < 445 ? 'smirk' : 'focus');
-    rig.face.setScript([{ text: 'There you are.', start: 389 / 24, duration: 1.124 }]);
-    rig.face.sampleAt(t);
-    view.applyWorldPose(p, rig);
+    const { view, wardrobe } = actor;
+    portrait.face.setExpression(f > 375 && f < 445 ? 'smirk' : 'focus');
+    portrait.face.sampleAt(t);
+    view.applyWorldPose(p, portrait);
     wardrobe?.updateWorld(p);
     const at = car(t);
     chest.rotation.y = at.yaw - Math.PI;
