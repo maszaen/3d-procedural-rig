@@ -194,6 +194,12 @@ export class Wardrobe {
     };
     switch(id){
       // ── Before the Rope ──
+      case 'bloom_ruth': {
+        b.oval(h,look.hair,0,.07,-.18,.123,.113,.091);
+        for(const s of [-1,1])b.oval(j,look.trim,.049*s,.151,front,.069,.045,.023);
+        b.oval(j,'#c8944b',0,.11,front+.009,.025,.025,.018);
+        break;
+      }
       case 'bloom_caleb': {
         v.pelvisCap.material=pants;
         hat('#492d20','#211811',{brim:0.333,crown:0.15,tilt:-0.055,roll:-0.036});

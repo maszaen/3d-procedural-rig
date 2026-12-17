@@ -287,7 +287,7 @@ export class RigmoSession {
         const parsed = parseRigmoJson(saved);
         // Paket Wild West dibangun dari kode (scene film = sumber kebenaran di src/studio/ww_ep01): selalu muat versi
         // terbaru agar simpanan lokal lama (mis. hanya "Scene 01" kosong) tidak menutupi scene episode.
-        const key = parsed.activeProjectId === 'last_bloom_s01' ? 'last_bloom' : parsed.map.id;
+        const key = parsed.activeProjectId?.startsWith('last_bloom_') ? 'last_bloom' : parsed.map.id;
         const pack = BUILTIN_PACKS.find((b) => b.id === key);
         if (pack) {
           const fresh = pack.build();

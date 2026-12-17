@@ -1,3 +1,4 @@
+import { buildHome } from './lastBloom/home/scene';
 /**
  * wildWestPack.ts — Paket map Wild West autentik (base `town`, tanpa elemen tambahan) berisi Episode 1 dan pembuka Dead or Alive.
  */
@@ -62,7 +63,7 @@ import { buildBloom } from './lastBloom/scene';
 export function buildLastBloomPack(): RigmoFile {
   const file = buildWildWestPack();
   file.title = 'The Last Bloom';
-  file.projects = [buildBloom()];
+  file.projects = [buildBloom(), buildHome()];
   file.activeProjectId = file.projects[0].id;
   return file;
 }

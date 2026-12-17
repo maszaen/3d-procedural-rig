@@ -32,6 +32,8 @@ export const CAST: Look[] = [
   { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
     face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
   // ── Before the Rope (Copper Valley, 1887) ──
+  { id:'bloom_ruth', name:'Ruth Hale', role:'Mother', outfit:'Sage blouse and linen collar', shirt:'#52847c', trim:'#f4dcb2', pants:'#48414b', hair:'#796459', skin:'#db9d7b', scale:1,
+    face:{lashes:true,brow:'#5b4135'} },
   { id:'bloom_caleb', name:'Caleb Hale', role:'Outlaw, 29', outfit:'Ivory work shirt, oxblood scarf and wide brim', shirt:'#edddb9', trim:'#67341d', pants:'#344151', hair:'#39261a', skin:'#dc996c', scale:1,
     face:{stubble:'rgba(77,43,25,0.42)', brow:'#332118'} },
   { id:'btr_billy', name:'Billy Hale', role:'Pegawai istal, 19', outfit:'Kemeja linen krem, rompi indigo pudar, bandana karat, topi lusuh', shirt:'#d8ccb0', trim:'#34485a', pants:'#5a4a3a', hair:'#7a4024', skin:'#f0c39e', scale:0.98,
