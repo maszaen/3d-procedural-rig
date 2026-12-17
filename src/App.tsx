@@ -230,7 +230,11 @@ export function App() {
     const session = new RigmoSession();
     // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
-    if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
+    if (session.project.id === 'last_bloom_s01' && new URLSearchParams(window.location.search).get('film') === 'last_bloom') {
+      session.setStudioMode('animate');
+      session.viewMode = 'viewfinder';
+      setWorkspace('cinema');
+    } else if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
       session.setStudioMode('playtest');
     } else if (savedUi.workspace === 'jointlab' && session.studioMode !== 'jointlab') {
       session.setStudioMode('jointlab');
@@ -659,7 +663,7 @@ export function App() {
       session.hasKeyAtFrame(session.selectedCamera.id, 'shake'));
 
   const activeBuiltinId =
-    BUILTIN_PACKS.find(
+    proj?.id === 'last_bloom_s01' ? 'last_bloom' : BUILTIN_PACKS.find(
       (bp) =>
         (bp.id === 'wild_west' && session?.file.map.id === 'wild_west') ||
         (bp.id === 'town' && session?.file.map.id === 'town') ||

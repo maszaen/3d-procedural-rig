@@ -194,6 +194,13 @@ export class Wardrobe {
     };
     switch(id){
       // ── Before the Rope ──
+      case 'bloom_caleb': {
+        v.pelvisCap.material=pants;
+        hat('#492d20','#211811',{brim:0.333,crown:0.15,tilt:-0.055,roll:-0.036});
+        vest(look.trim); belt('#331c14','#dfad51'); bandana('#b82b16');
+        for(let k=0;k<3;k++)b.oval(j,'#c49344',-0.017,0.07-k*0.067,front+0.008,0.01,0.01,0.006);
+        break;
+      }
       case 'btr_billy': {
         // Topi lusuh miring, rompi indigo dengan kantong jam kiri dan kancing kayu, bandana karat.
         hat('#8a6236','#3c2a1c',{brim:0.3,crown:0.14,tilt:0.08,roll:-0.04});

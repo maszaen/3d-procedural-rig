@@ -57,3 +57,12 @@ export function buildBeforeTheRopePack(): RigmoFile {
   file.activeProjectId = SILVER_CUT;
   return file;
 }
+
+import { buildBloom } from './lastBloom/scene';
+export function buildLastBloomPack(): RigmoFile {
+  const file = buildWildWestPack();
+  file.title = 'The Last Bloom';
+  file.projects = [buildBloom()];
+  file.activeProjectId = file.projects[0].id;
+  return file;
+}

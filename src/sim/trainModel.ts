@@ -364,7 +364,7 @@ function passenger(w: Workshop, kind: 'coach' | 'dining' | 'sleeper' | 'parlor',
   }
 }
 
-function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>) {
+function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>, openSide = false) {
   if (car.kind === 'tender') {
     w.box(green, 0, 2.41, 0, 2.99, 1.73, 7.65, 'paint', 0.14);
     for (const s of [-1, 1]) {
@@ -384,6 +384,7 @@ function freight(w: Workshop, car: Extract<Car, { kind: 'flat' | 'tender' }>) {
     return;
   }
   for (const side of [-1, 1]) {
+    if(openSide && side===-1)continue;
     const u = side * 1.36;
     const outside = u + side * LOW_GRAB.outset;
     w.rod(brass, [outside, LOW_GRAB.height, -5.88], [outside, LOW_GRAB.height, 5.88], 0.029);
@@ -713,7 +714,7 @@ function expressCar(w: Workshop, leaf: Workshop) {
   w.box(walnut, bx + 0.03, 3.36, bz - 0.5, 0.04, 0.03, 0.03, 'timber');
 }
 
-export function addTrain(parent: T.Group, train: Train) {
+export function addTrain(parent: T.Group, train: Train, filmRun?: (t:number) => {s:number;speed:number}) {
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64 });
   const mats: Materials = {
     paint,
@@ -754,7 +755,7 @@ export function addTrain(parent: T.Group, train: Train) {
       if (frame === train.expressFrame && car.kind === 'flat') {
         // Muatan gerbong datar dan badan gerbong barang berharga bergantian di rangka yang sama.
         const load = new Workshop(mats), body = new Workshop(mats), leaf = new Workshop(mats);
-        freight(load, car);
+        freight(load, car, !!filmRun);
         expressCar(body, leaf);
         body.group.name = 'Copper Valley No. 27 · express';
         leaf.group.name = 'Copper Valley No. 27 · express door';
@@ -771,13 +772,14 @@ export function addTrain(parent: T.Group, train: Train) {
   });
   const smoke = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1),
     new T.MeshBasicMaterial({ color: 0xaaa8a3, opacity: 0.21, transparent: true, depthWrite: false }), 32);
+  smoke.name = 'Copper Valley No. 27 · smoke';
   smoke.frustumCulled = false;
   parent.add(smoke);
   const matrix = new T.Matrix4();
   return (physicsTime: number, time = physicsTime) => {
     // Pisahkan posisi untuk tabrakan dari waktu render di antara dua tick.
     train.update(physicsTime);
-    const { s, speed } = time === physicsTime ? train.service : serviceAt(time);
+    const { s, speed } = filmRun ? filmRun(time) : time === physicsTime ? train.service : serviceAt(time);
     groups.forEach((group, i) => {
       const f = carPose(train.frames[i].car, s);
       group.position.set(f.x, 0, f.z);
@@ -800,7 +802,8 @@ export function addTrain(parent: T.Group, train: Train) {
     }
     const f = carPose(train.frames[0].car, s);
     for (let i = 0; i < smoke.count; i++) {
-      const u = (time * 0.47 + i / smoke.count) % 1;
+      const phase = time * 0.47 + i / smoke.count;
+      const u = phase - Math.floor(phase);
       const z = 4.39 - u * speed * 1.87;
       const size = (0.28 + u * 1.16) * Math.min(1, 4 * (1 - u));
       matrix.makeScale(size, size * 1.18, size);

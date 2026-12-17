@@ -287,7 +287,8 @@ export class RigmoSession {
         const parsed = parseRigmoJson(saved);
         // Paket Wild West dibangun dari kode (scene film = sumber kebenaran di src/studio/ww_ep01): selalu muat versi
         // terbaru agar simpanan lokal lama (mis. hanya "Scene 01" kosong) tidak menutupi scene episode.
-        const pack = BUILTIN_PACKS.find((b) => b.id === parsed.map.id);
+        const key = parsed.activeProjectId === 'last_bloom_s01' ? 'last_bloom' : parsed.map.id;
+        const pack = BUILTIN_PACKS.find((b) => b.id === key);
         if (pack) {
           const fresh = pack.build();
           if (fresh.projects.some((p) => p.id === parsed.activeProjectId)) fresh.activeProjectId = parsed.activeProjectId;
@@ -301,7 +302,9 @@ export class RigmoSession {
     } catch {
       // Gunakan paket bawaan bila penyimpanan lokal kosong / korup
     }
-    const first = BUILTIN_PACKS[0].build();
+    const openBloom = typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('film') === 'last_bloom';
+    const first = (openBloom ? BUILTIN_PACKS.find(b => b.id === 'last_bloom')! : BUILTIN_PACKS[0]).build();
     this.applyCineOverrides(first);
     return first;
   }
