@@ -8,6 +8,8 @@ import { StickmanView } from '../src/sim/view';
 import { createWorldPose } from '../src/sim/worldPose';
 import { SimFrameCache } from '../src/studio/simCache';
 import { stage } from '../src/studio/lastBloom/set';
+import { buildBloom } from '../src/studio/lastBloom/scene';
+import { evaluateActiveShot } from '../src/studio/cameraEval';
 import { bounds } from '../src/studio/lastBloom/marks';
 import { FPS } from '../src/studio/scene';
 
@@ -19,16 +21,35 @@ const live = { id: 'caleb', loco, rig: new Rig(loco), view: new StickmanView() }
 cache.record(0, [live], [], () => null, createWorldPose());
 if (!cache.apply(0, [live], [])) throw Error('Failed to prime Studio replay');
 const display = cache.displayRig(0);
-const movie = stage({ scene: new Scene(), root: new Group() });
+const scene = new Scene();
+const movie = stage({ scene, root: new Group() });
 const horses = new Map([['midnight', { model: new HorseModel() }]]);
 function sample(f: number, rig: Rig) {
   const actors = new Map([[live.id, { view: live.view, rig }]]);
   const data = movie.update(f / FPS, { actors, horses, locate: () => null });
   if (!data || !Number.isFinite(data.p.headC.y)) throw Error('Missing pose at ' + f);
+  return data;
 }
 const before = JSON.stringify([display.face, live.rig.face.p, live.rig.face.version]);
 const frames = bounds[bounds.length - 1];
+// The close-up camera is fixed to the moving freight car. Test subframes, not just export frames.
+const freight = scene.getObjectByName('Copper Valley No. 27 · flat')!;
+const cin = buildBloom().cinematography;
+let maxDrift = 0;
 try {
+  for (const hz of [30, 60, 90, 120, 144]) {
+    for (let i = 0; i < hz * 3; i++) {
+      const frame = 440 + (i * FPS) / hz;
+      const { h } = sample(frame, display);
+      const { eye } = evaluateActiveShot(cin, frame);
+      maxDrift = Math.max(
+        maxDrift,
+        Math.abs(eye[2] - freight.position.z + 2.069),
+        Math.abs(h.z - freight.position.z + 0.08),
+      );
+    }
+  }
+  if (maxDrift > 1e-5) throw Error('Drift in metres: ' + maxDrift);
   for (let f = 0; f < frames; f++) sample(f, display);
   for (const f of [465, 0, 778, 305, 465]) {
     sample(f, live.rig);
@@ -39,4 +60,4 @@ try {
 } finally {
   movie.hide();
 }
-export const result = { frames, seeks: 5 };
+export const result = { frames, seeks: 5, maxDrift };

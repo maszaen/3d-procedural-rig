@@ -1,3 +1,4 @@
+import { sampler } from './sample';
 import * as T from 'three';
 import { FaceRig } from '../../sim/face';
 import { registerFilmSet, type FilmSetWorld, type FilmSetActors } from '../filmSets';
@@ -83,6 +84,7 @@ export function stage(world: FilmSetWorld) {
   // speech evaluation local so neither the replay snapshot nor live rig is mutated.
   const portrait = { face: new FaceRig() };
   portrait.face.setScript([{ text: 'There you are.', start: 389 / 24, duration: 1.124 }]);
+  const between = sampler();
   let cache: ReturnType<typeof bake>, poses: ReturnType<typeof animate>;
   function update(t: number, cast: FilmSetActors) {
     for (const [o] of scheduled) o.visible = false;
@@ -95,13 +97,18 @@ export function stage(world: FilmSetWorld) {
       cache = bake(horse);
       poses = animate(cache);
     }
-    const f = Math.max(-approach, Math.min(648, Math.round(24 * t) - approach));
+    // Studio cameras sample fractional frames. Only the cache indices are integral.
+    const f = Math.max(-approach, Math.min(648, 24 * t - approach));
     t = f / 24;
     sync(t);
-    const sample = f < 0 ? cache.runIn[f + approach] : cache[f];
-    const p = f < 0 ? sample.ride : poses[f],
-      h = sample.snap;
-    horse.applyLocomotionWorldIK(h as never);
+    const i = Math.floor(f),
+      j = Math.min(i + 1, 648),
+      alpha = f - i;
+    const sample = i < 0 ? cache.runIn[i + approach] : cache[i];
+    const next = j < 0 ? cache.runIn[j + approach] : cache[j];
+    const p = between.rider(i < 0 ? sample.ride : poses[i], j < 0 ? next.ride : poses[j], alpha);
+    const h = between.horse(sample.snap, next.snap, alpha);
+    horse.applyLocomotionWorldIK(h);
     const { view, wardrobe } = actor;
     portrait.face.setExpression(f > 375 && f < 445 ? 'smirk' : 'focus');
     portrait.face.sampleAt(t);

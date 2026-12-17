@@ -1,3 +1,4 @@
+import { captureHorse } from './sample';
 import { HorseLocomotion } from '../../sim/horseLocomotion';
 import { HorseMountController } from '../../sim/horseRider';
 import { HorseModel } from '../../sim/horseModel';
@@ -47,7 +48,7 @@ export function bake(model: HorseModel) {
 
     const snap = horse.curSnap;
     const sample = {
-      snap: { ...snap, hoovesWorld: snap.hooves.map((p) => ({ ...p })) },
+      snap: captureHorse(snap),
       ride: copyWorldPose(createWorldPose(), mount.curRiderPose),
       speed: horse.speed,
     };
