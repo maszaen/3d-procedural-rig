@@ -35,7 +35,22 @@ const frames = bounds[bounds.length - 1];
 // The close-up camera is fixed to the moving freight car. Test subframes, not just export frames.
 const freight = scene.getObjectByName('Copper Valley No. 27 · flat')!;
 const cin = buildBloom().cinematography;
-let maxDrift = 0;
+let maxDrift = 0,
+  maxStepError = 0,
+  maxJointPop = 0;
+function joints(f: number) {
+  const { p, h } = sample(f, display);
+  return [
+    live.view.pelvisCap.position,
+    horses.get('midnight')!.model.group.position,
+    ...h.hoovesWorld,
+    p.headC,
+    ...p.hand,
+    ...p.ankle,
+    ...p.knee,
+    ...p.elbow,
+  ].flatMap((u) => [u.x, u.y, u.z]);
+}
 try {
   for (const hz of [30, 60, 90, 120, 144]) {
     for (let i = 0; i < hz * 3; i++) {
@@ -50,7 +65,24 @@ try {
     }
   }
   if (maxDrift > 1e-5) throw Error('Drift in metres: ' + maxDrift);
-  for (let f = 0; f < frames; f++) sample(f, display);
+  // At 96 Hz neither the mesh nor a planted hoof should jump to the nearest 24 fps pose.
+  let a = joints(0);
+  for (let f = 0; f < frames; f++) {
+    const b = joints(f + 1);
+    if (f < 720) {
+      for (const alpha of [0.25, 0.5, 0.75]) {
+        const c = joints(f + alpha);
+        for (let i = 0; i < 18; i++)
+          maxStepError = Math.max(maxStepError, Math.abs(c[i] - a[i] - (b[i] - a[i]) * alpha));
+      }
+      const c = joints(f + 1e-7),
+        d = joints(f + 1 - 1e-7);
+      for (let i = 0; i < c.length; i++)
+        maxJointPop = Math.max(maxJointPop, Math.abs(c[i] - a[i]), Math.abs(d[i] - b[i]));
+    }
+    a = b;
+  }
+  if (!(maxJointPop < 1e-5 && maxStepError < 1e-7)) throw Error(JSON.stringify({ maxJointPop, maxStepError }));
   for (const f of [465, 0, 778, 305, 465]) {
     sample(f, live.rig);
     sample(f, display);
@@ -60,4 +92,4 @@ try {
 } finally {
   movie.hide();
 }
-export const result = { frames, seeks: 5, maxDrift };
+export const result = { frames, seeks: 5, maxDrift, maxStepError, maxJointPop };

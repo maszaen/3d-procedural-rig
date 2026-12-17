@@ -237,12 +237,8 @@ const _midBlend = new THREE.Vector3();
 const _qaBlend = new THREE.Quaternion();
 const _qbBlend = new THREE.Quaternion();
 
-/**
- * Memadukan dua `WorldPose` dengan parameter `t ∈ [0, 1]` menggunakan Two-Bone IK pada tungkai & lengan:
- *  - Aman terhadap aliasing (`a === out` maupun `b === out`) tanpa merusak quaternion sebelum `slerp`!
- *  - Menjaga panjang segmen tulang (`thigh`, `shin`, `upperArm`, `foreArm`) eksak 0.0mm error di setiap `t`.
- */
-export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
+/** Replay already solved contacts, preserving the authored joint positions at both ends. */
+export function blendBakedWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
   const u = clamp(t, 0, 1);
   out.pelvis.lerpVectors(a.pelvis, b.pelvis, u);
   _qaBlend.copy(a.torsoQ);
@@ -262,6 +258,16 @@ export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: Worl
   }
 
   rebuildDerivedJoints(out);
+  return out;
+}
+
+/**
+ * Memadukan dua `WorldPose` dengan parameter `t ∈ [0, 1]` menggunakan Two-Bone IK pada tungkai & lengan:
+ *  - Aman terhadap aliasing (`a === out` maupun `b === out`) tanpa merusak quaternion sebelum `slerp`!
+ *  - Menjaga panjang segmen tulang (`thigh`, `shin`, `upperArm`, `foreArm`) eksak 0.0mm error di setiap `t`.
+ */
+export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
+  blendBakedWorldPoses(a, b, t, out);
 
   for (let i = 0; i < 2; i++) {
     // Kaki: gunakan Two-Bone IK dari hip -> ankle dengan arah pole dari posisi lutut ter-interpolasi
