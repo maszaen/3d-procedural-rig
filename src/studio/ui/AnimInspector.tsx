@@ -3,7 +3,7 @@
  */
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
-import { BASE_LAYER, chKey, controlDef, controlsOf, layerCh, layersOf, type AnimInterp, type ContactControl } from '../anim/animRig';
+import { BASE_LAYER, chKey, controlDef, controlsOf, layerCh, layersOf, type AnimInterp, type ContactControl, ANIM_INTERPS, ANIM_INTERP_LABEL } from '../anim/animRig';
 import { useEffect, useState } from 'react';
 import { BlenderCheck, BlenderScrub, BlenderSection } from './BlenderWidgets';
 import { takeEnd } from '../anim/takes';
@@ -34,7 +34,18 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
   const ctlKeyedAt = (id: string) => Object.keys(lch).some((k) => k.startsWith(id + '.') && lch[k].some((x) => x.f === f && !x.pin));
   const ctlAnimated = (id: string) => Object.keys(lch).some((k) => k.startsWith(id + '.'));
   const curInterp: AnimInterp | null = (() => {
-    if (!tr || !ctl) return null;
+    if (!tr) return null;
+    const sk = session.animSelKeys.find((x) => x.actorId === actorId);
+    if (sk && sk.control !== '__pose') {
+      for (const l of layersOf(tr)) {
+        for (const id in l.ch) {
+          if (sk.control && !id.startsWith(sk.control + '.')) continue;
+          const k = l.ch[id].find((x) => x.f === sk.frame);
+          if (k) return k.i ?? 'auto';
+        }
+      }
+    }
+    if (!ctl) return null;
     for (const c of ctl.channels) {
       const k = lch[chKey(ctl.id, c.id)]?.find((x) => x.f === f);
       if (k) return k.i ?? 'auto';
@@ -188,26 +199,14 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
           {rig === 'human' && /^(hand|foot)_[LR]$/.test(ctl.id) && (
             <ContactRow session={session} stage={stage} actorId={actorId} control={ctl.id as ContactControl} />
           )}
-          <div className="flex items-center gap-1 pt-1">
-            <span className="text-[10.5px] text-[#A8A8A8]">Interpolasi key ini:</span>
-            {(['auto', 'linear', 'step'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                disabled={!curInterp}
-                onClick={() => session.setAnimInterp(m)}
-                title={
-                  m === 'auto' ? 'Halus otomatis (tanpa overshoot)' : m === 'linear' ? 'Linear (kecepatan tetap)' : 'Tahan (lompat di key berikutnya)'
-                }
-                className={`h-[20px] cursor-pointer rounded-[3px] px-1.5 text-[10px] disabled:cursor-default disabled:opacity-40 ${
-                  curInterp === m ? 'bg-[#4772B3] text-white' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
-                }`}
-              >
-                {m === 'auto' ? 'Halus' : m === 'linear' ? 'Linear' : 'Tahan'}
-              </button>
-            ))}
-          </div>
+          <InterpRow session={session} cur={curInterp} />
         </BlenderSection>
+      )}
+
+      {!ctl && session.animSelKeys.length > 0 && (
+        <div className="px-2.5 pb-1">
+          <InterpRow session={session} cur={curInterp} label={`Interpolasi ${session.animSelKeys.length} key:`} />
+        </div>
       )}
 
       {!ctl && (
@@ -739,5 +738,48 @@ function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession;
         {busy && prog ? `Mengambil pose… ${prog.done}/${prog.total}` : `Import f${range[0]}–f${range[1]}`}
       </button>
     </BlenderSection>
+  );
+}
+
+/** Pilihan interpolasi untuk key di playhead / key terpilih. */
+function InterpRow({ session, cur, label = 'Interpolasi key ini:' }: { session: RigmoSession; cur: AnimInterp | null; label?: string }) {
+  return (
+    <div className="pt-1">
+      <div className="pb-1 text-[10.5px] text-[#A8A8A8]">{label}</div>
+      <div className="flex flex-wrap items-center gap-1">
+        {ANIM_INTERPS.map((m) => (
+          <button
+            key={m}
+            type="button"
+            disabled={!cur}
+            onClick={() => session.setAnimInterp(m)}
+            title={ANIM_INTERP_LABEL[m].hint}
+            className={`flex h-[22px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 text-[10px] disabled:cursor-default disabled:opacity-40 ${
+              cur === m ? 'bg-[#4772B3] text-white' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+            }`}
+          >
+            <InterpGlyph mode={m} />
+            {ANIM_INTERP_LABEL[m].label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Ikon kecil bentuk kurva. */
+function InterpGlyph({ mode }: { mode: AnimInterp }) {
+  const N = 12;
+  const f = (t: number) =>
+    mode === 'linear' ? t
+    : mode === 'step' ? (t < 1 ? 0 : 1)
+    : mode === 'easeOut' ? 1 - (1 - t) ** 3
+    : mode === 'easeInOut' ? (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+    : t * t * (3 - 2 * t);
+  const pts = mode === 'step' ? '1,11 13,11 13,1' : Array.from({ length: N + 1 }, (_, i) => `${1 + i},${11 - f(i / N) * 10}`).join(' ');
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" className="shrink-0">
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
   );
 }

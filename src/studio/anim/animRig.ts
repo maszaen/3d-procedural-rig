@@ -15,8 +15,23 @@ import type { PlacedTake, PoseKey, TakeClip } from './takes';
 /* ═══════════════════════ 1. FORMAT DATA ═══════════════════════ */
 
 export type AnimRigKind = 'human' | 'horse';
-/** Interpolasi dari key ini ke key berikutnya. `auto` = kurva halus auto-clamped (tanpa overshoot). */
-export type AnimInterp = 'auto' | 'linear' | 'step';
+/** Interpolasi dari key ini ke key berikutnya. `auto` = kurva halus auto-clamped (tanpa overshoot).
+ *  `easeOut` = mulai cepat lalu melambat masuk ke key berikutnya (cubic out).
+ *  `easeInOut` = mulai pelan, akhir pelan (cubic in-out). Ease In murni sengaja tidak disediakan. */
+export type AnimInterp = 'auto' | 'linear' | 'step' | 'easeOut' | 'easeInOut';
+export const ANIM_INTERPS: AnimInterp[] = ['auto', 'easeOut', 'easeInOut', 'linear', 'step'];
+export const ANIM_INTERP_LABEL: Record<AnimInterp, { label: string; hint: string }> = {
+  auto: { label: 'Halus', hint: 'Halus otomatis lewat semua key (tanpa overshoot)' },
+  easeOut: { label: 'Ease Out', hint: 'Mulai cepat, melambat masuk ke key berikutnya' },
+  easeInOut: { label: 'Ease In-Out', hint: 'Mulai pelan, akhir pelan' },
+  linear: { label: 'Linear', hint: 'Kecepatan tetap' },
+  step: { label: 'Tahan', hint: 'Diam, lalu lompat di key berikutnya' },
+};
+/** Fungsi easing 0..1 → 0..1 untuk mode ease. */
+export function easeT(mode: 'easeOut' | 'easeInOut', t: number): number {
+  if (mode === 'easeOut') return 1 - (1 - t) ** 3;
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
 
 export interface AnimKey {
   f: number;
@@ -243,6 +258,7 @@ export function evalKeys(k: AnimKey[] | undefined, f: number): number {
   const dt = Math.max(1e-6, b.f - a.f);
   const t = (f - a.f) / dt;
   if (mode === 'linear') return a.v + (b.v - a.v) * t;
+  if (mode === 'easeOut' || mode === 'easeInOut') return a.v + (b.v - a.v) * easeT(mode, t);
   const m0 = slopeAt(k, lo) * dt;
   const m1 = slopeAt(k, hi) * dt;
   const t2 = t * t;
