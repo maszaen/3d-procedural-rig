@@ -8,6 +8,8 @@
  *   4. `updateGizmo()` → pegangan kontrol aktor terpilih.
  */
 import * as THREE from 'three';
+import { solveTwoBone } from '../../sim/mathx';
+import { DIM } from '../../sim/dims';
 import type { StickmanView } from '../../sim/view';
 import type { HorseLocoIKParams, HorseModel } from '../../sim/horseModel';
 import { copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
@@ -41,7 +43,7 @@ import {
   type HumanFrames,
 } from './animRig';
 import { AnimGizmo, type AnimGizmoControl, type AnimGizmoHit } from './animGizmo';
-import { sampleBase, takeEnd, unpackHorse } from './takes';
+import { packHorse, sampleBase, takeBlendingAt, takeEnd, unpackHorse } from './takes';
 import { checkHumanPose, type AnimIssue } from './animCheck';
 
 export interface AnimHumanSlot {
@@ -119,7 +121,9 @@ export class AnimEditor {
     const tr = this.session.animTrack(id);
     let base = p;
     if (tr && !tr.muted && (tr.takes?.length || tr.poseKeys?.length)) {
-      if (sampleBase('horse', tr.takes, tr.poseKeys, this.session.project.actorAnim?.clips, f, null, this.horseBuf)) {
+      this.horseUnder.length = 0;
+      packHorse(p, this.horseUnder);
+      if (sampleBase('horse', tr.takes, tr.poseKeys, this.session.project.actorAnim?.clips, f, null, this.horseBuf, { packed: this.horseUnder })) {
         base = unpackHorse(this.horseBuf, 0, base);
       }
     }
@@ -146,6 +150,8 @@ export class AnimEditor {
   }
 
   private horseBuf: number[] = [];
+  /** Parameter procedural kuda (packed) sebagai sumber blend masuk/keluar take. */
+  private horseUnder: number[] = [];
   private baseBufs = new Map<string, WorldPose>();
   private followBuf = createWorldPose();
   private _m4 = new THREE.Matrix4();
@@ -169,7 +175,7 @@ export class AnimEditor {
     if (tr && !tr.muted && (tr.takes?.length || tr.poseKeys?.length)) {
       let buf = this.baseBufs.get(actorId);
       if (!buf) this.baseBufs.set(actorId, (buf = createWorldPose()));
-      if (sampleBase('human', tr.takes, tr.poseKeys, this.session.project.actorAnim?.clips, f, buf, null)) {
+      if (sampleBase('human', tr.takes, tr.poseKeys, this.session.project.actorAnim?.clips, f, buf, null, procBase ? { wp: procBase } : null)) {
         base = buf;
         changed = true;
       }
@@ -192,7 +198,90 @@ export class AnimEditor {
     }
     applyHumanAnim(base, trackHasAnyValue(v) ? v : {}, out, frames);
     if (tr?.contacts?.length && this.applyContacts(tr.contacts, f, out, horses)) changed = true;
+    // blend masuk/keluar take: interpolasi dua pose bisa melewati badan/leher kuda → tangan didorong keluar
+    if (tr?.takes?.length && takeBlendingAt(tr.takes, this.session.project.actorAnim?.clips, f) && this.keepLimbsOutOfHorses(out)) changed = true;
     return { changed, ridingHorse: riding };
+  }
+
+  private _armTgt = new THREE.Vector3();
+  private _legA = new THREE.Vector3();
+  private _legP = new THREE.Vector3();
+  private _legK = new THREE.Vector3();
+  private _legM = new THREE.Vector3();
+  private _legPole = new THREE.Vector3();
+  private _legInv = new THREE.Matrix4();
+  private _legShift = new THREE.Vector3();
+
+  /**
+   * Tangan & kaki yang masuk ke volume kuda mana pun (badan, pelana, leher) didorong ke permukaan + jarak aman,
+   * lalu lengan/tungkai di-IK ulang. Kaki didorong ke sisi kuda tempat pinggulnya berada (tidak menyapu pelana).
+   */
+  private keepLimbsOutOfHorses(out: WorldPose): boolean {
+    let any = false;
+    for (const { model } of this.horseState.values()) {
+      if (!model.group.visible) continue;
+      const lb = model.lastBaseIK as { x: number; z: number } | null;
+      if (lb && Math.hypot(lb.x - out.pelvis.x, lb.z - out.pelvis.z) > 4) continue;
+      for (let i = 0; i < 2; i++) {
+        const c = i === 0 ? 'hand_L' : 'hand_R';
+        this._armTgt.copy(out.hand[i]);
+        if (!model.pushPointOutsideHorseBody(this._armTgt, 0.05, i === 0 ? 1 : -1)) continue;
+        reachLimb(out, c, this._armTgt);
+        any = true;
+      }
+      this._legInv.copy(model.bodyGroup.matrixWorld).invert();
+      for (let i = 0; i < 2; i++) if (this.keepLegOutOfHorse(out, i as 0 | 1, model)) any = true;
+    }
+    if (any) {
+      this._hip0.copy(out.hip[0]);
+      this._hip1.copy(out.hip[1]);
+      rebuildDerivedJoints(out);
+      out.hip[0].copy(this._hip0);
+      out.hip[1].copy(this._hip1);
+    }
+    return any;
+  }
+
+  /** Satu tungkai keluar dari volume kuda (port `HorsePassengerController.solveLegOutsideHorse`). */
+  private keepLegOutOfHorse(out: WorldPose, i: 0 | 1, model: HorseModel): boolean {
+    const pad = 0.048;
+    const hip = out.hip[i];
+    const sideX = this._legP.copy(hip).applyMatrix4(this._legInv).x;
+    const side = Math.abs(sideX) > 1e-3 ? Math.sign(sideX) : i === 0 ? 1 : -1;
+    const ank = this._legA.copy(out.ankle[i]);
+    let hit = model.pushPointOutsideHorseBody(ank, pad, side);
+    if (model.pushPointOutsideHorseBody(this._legK.copy(out.knee[i]), pad, side)) hit = true;
+    if (model.pushPointOutsideHorseBody(this._legM.lerpVectors(out.knee[i], out.ankle[i], 0.5), pad, side)) hit = true;
+    if (!hit) return false;
+    const ankle0 = this._legShift.copy(out.ankle[i]);
+    // arah lutut awal = lutut sekarang relatif titik tengah pinggul–pergelangan
+    this._legM.addVectors(hip, ank).multiplyScalar(0.5);
+    this._legPole.subVectors(out.knee[i], this._legM);
+    if (this._legPole.lengthSq() < 1e-6) this._legPole.set(0, 0, 1).applyQuaternion(out.torsoQ);
+    this._legPole.normalize();
+    for (let it = 0; it < 4; it++) {
+      solveTwoBone(hip, ank, DIM.thigh, DIM.shin, this._legPole, out.knee[i], out.ankle[i]);
+      const k = this._legK.copy(out.knee[i]);
+      const hitK = model.pushPointOutsideHorseBody(k, pad, side);
+      const sh = this._legP.lerpVectors(out.knee[i], out.ankle[i], 0.5);
+      const hitS = model.pushPointOutsideHorseBody(sh, pad, side);
+      if (!hitK && !hitS) break;
+      const ref = hitK ? k : sh;
+      this._legM.addVectors(hip, ank).multiplyScalar(0.5);
+      this._legPole.subVectors(ref, this._legM);
+      if (this._legPole.lengthSq() > 1e-6) this._legPole.normalize();
+      // pergelangan ikut bergeser searah dorongan
+      const src = hitK ? out.knee[i] : this._legM.lerpVectors(out.knee[i], out.ankle[i], 0.5);
+      ank.x += (ref.x - src.x) * 0.55;
+      ank.y += Math.max(0, ref.y - src.y) * 0.45;
+      ank.z += (ref.z - src.z) * 0.55;
+      model.pushPointOutsideHorseBody(ank, pad, side);
+    }
+    // ujung kaki & tumit ikut pergelangan
+    this._legShift.subVectors(out.ankle[i], ankle0);
+    out.toe[i].add(this._legShift);
+    out.heel[i].add(this._legShift);
+    return true;
   }
 
   private _hip0 = new THREE.Vector3();
@@ -233,6 +322,9 @@ export class AnimEditor {
     this.framesActor = null;
     const f = this.session.exactFrame;
     this.syncIssueRev();
+    // kuda sudah diposekan untuk frame ini, tapi matriks dunianya baru diperbarui saat render → perbarui sekarang
+    // agar cek tembus kuda & dorongan tangan memakai posisi kuda frame INI, bukan frame yang tampil sebelumnya
+    for (const { model } of this.horseState.values()) model.group.updateMatrixWorld(true);
     for (const s of slots) {
       if (!s.view.group.visible || !s.view.baseFace) continue;
       const tracked = !!this.session.animTrack(s.id);
@@ -283,7 +375,15 @@ export class AnimEditor {
   /** naik setiap daftar anomali berubah (untuk UI) */
   issuesVersion = 0;
 
+  private issueProject = '';
   private syncIssueRev() {
+    // ganti proyek → hasil scan proyek lama (id aktor bisa sama) tidak boleh ikut tampil
+    const pid = this.session.file.activeProjectId;
+    if (pid !== this.issueProject) {
+      this.issueProject = pid;
+      this.scanned.clear();
+      this.issueRev = -1;
+    }
     if (this.session.editRev === this.issueRev) return;
     this.issueRev = this.session.editRev;
     this.live.clear();
@@ -432,13 +532,22 @@ export class AnimEditor {
         hs.set(hid, { base: horseBodyState(r.base), final: horseBodyState(r.final) });
         models.set(hid, r.final);
       }
+      // jendela blend take bergantung pada pose procedural (hasil simulasi) yang tidak tersedia saat scan →
+      // frame ini diperiksa live saat tampil, bukan ditebak dari take saja
+      if (takeBlendingAt(tr.takes, this.session.project.actorAnim?.clips, f)) {
+        havePrev = -2;
+        continue;
+      }
+      // kuda diposekan DULU (matriks frame ini), baru pose manusia dihitung & dicek terhadapnya
+      for (const [hid, prm] of models) {
+        const hm = horseSlots.get(hid)!.model;
+        hm.applyLocomotionWorldIK(prm as unknown as HorseLocoIKParams);
+        hm.group.updateMatrixWorld(true);
+      }
       const r = this.evalHuman(actorId, f, null, hs, cur);
       if (!r) continue;
       let horse: HorseModel | null = null;
-      if (r.ridingHorse && models.has(r.ridingHorse)) {
-        horse = horseSlots.get(r.ridingHorse)!.model;
-        horse.applyLocomotionWorldIK(models.get(r.ridingHorse)! as unknown as HorseLocoIKParams);
-      }
+      if (r.ridingHorse && models.has(r.ridingHorse)) horse = horseSlots.get(r.ridingHorse)!.model;
       const issues = checkHumanPose(cur, havePrev === f - 1 ? prev : null, { heightAt: this.heightAt, horse });
       if (issues.length) res.set(f, issues);
       copyWorldPose(prev, cur);
@@ -546,7 +655,7 @@ export class AnimEditor {
   ): boolean {
     _ray.setFromCamera(ndc, camera);
     const sel = this.session.animSel;
-    if (sel && this.lastControls) {
+    if (sel && sel.rig !== 'train' && this.lastControls) {
       const hit = this.gizmo.raycast(_ray);
       if (hit) {
         if (hit.kind === 'handle' && hit.control !== this.session.animControl) this.session.selectAnimControl(hit.control);

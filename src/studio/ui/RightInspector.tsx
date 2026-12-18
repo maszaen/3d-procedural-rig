@@ -8,6 +8,7 @@
 import { ActorRoute } from './ActorRoute';
 import { useEffect, useRef, useState } from 'react';
 import { AnimInspector } from './AnimInspector';
+import { TRAIN_ID } from '../anim/animRig';
 import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 import { cutEndFrame } from '../rigmoFormat';
 import { FPS } from '../scene';
@@ -26,6 +27,9 @@ import {
   IconCurve,
   IconDuplicate,
   IconEye,
+  IconHorse,
+  IconHuman,
+  IconTrain,
   IconObjectTransform,
   IconOutliner,
   IconOutput,
@@ -82,7 +86,7 @@ export function RightInspector({
   const [searchQuery, setSearchQuery] = useState('');
   const [outlinerSceneRootOpen, setOutlinerSceneRootOpen] = useState(true);
   const [outlinerCamsOpen, setOutlinerCamsOpen] = useState(true);
-  const [outlinerCastOpen, setOutlinerCastOpen] = useState(true);
+  const [outlinerGroupsClosed, setOutlinerGroupsClosed] = useState<Record<string, boolean>>({});
   const [renamingCamId, setRenamingCamId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
@@ -138,7 +142,7 @@ export function RightInspector({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Scene Collection..."
+              placeholder="Cari kamera, aktor, kendaraan…"
               className="h-[20px] w-full rounded-[3px] bg-[#1D1D1D] pl-6 pr-2 text-[11px] text-[#E6E6E6] placeholder-[#7A7A7A] outline-none focus:ring-1 focus:ring-[#4772B3]"
             />
           </div>
@@ -155,7 +159,7 @@ export function RightInspector({
             >
               <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerSceneRootOpen ? '▾' : '▸'}</span>
               <IconScene width={12} height={12} className="text-[#D9D9D9]" />
-              <span className="truncate font-medium">Scene Collection</span>
+              <span className="truncate font-medium">Isi scene</span>
             </button>
           </div>
 
@@ -171,7 +175,8 @@ export function RightInspector({
                   >
                     <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCamsOpen ? '▾' : '▸'}</span>
                     <IconCollection width={12} height={12} className="text-[#57B87B]" />
-                    <span>Cameras</span>
+                    <span>Kamera</span>
+                    <span className="text-[10px] text-[#7A7A7A]">{filteredCameras.length}</span>
                   </button>
                   <div className="flex items-center gap-0.5">
                     <button
@@ -303,81 +308,59 @@ export function RightInspector({
                   })}
               </div>
 
-              {/* Sub-Collection 2: Characters (Murni daftar objek karakter di dalam Scene!) */}
-              <div>
-                <div className="flex h-[21px] items-center justify-between bg-[#2A2A2A] pl-4 pr-2 text-[#D9D9D9] hover:bg-[#333333]">
-                  <button
-                    type="button"
-                    onClick={() => setOutlinerCastOpen((v) => !v)}
-                    className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
-                  >
-                    <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCastOpen ? '▾' : '▸'}</span>
-                    <IconCollection width={12} height={12} className="text-[#E48A3C]" />
-                    <span>Cast ({proj.aiStage.actors.length + (proj.aiStage.horses?.length ?? 0)})</span>
-                  </button>
-                </div>
-
-                {outlinerCastOpen && (
-                  <>
-                    {filteredActors.map((a, idx) => {
-                      const isActorSel = selectedActorId === a.id;
-                      return (
-                        <div
-                          key={a.id}
-                          onClick={() => {
-                            setSelectedActorId(a.id);
-                            session.selectAnimActor(a.id);
-                            setActiveTab('anim');
-                          }}
-                          onDoubleClick={() => stage.focusWorkCameraOnActor(a.id)}
-                          title="Character Rig · Double-click to frame in Viewport"
-                          className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
-                            isActorSel
-                              ? 'bg-[#334D80] text-white'
-                              : idx % 2 === 0
-                                ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
-                                : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <IconActor width={12} height={12} className="shrink-0 text-[#E48A3C]" />
-                            <span className="truncate">{a.name}</span>
+              {/* Objek animasi, dikelompokkan per jenis */}
+              {(
+                [
+                  { key: 'human', title: 'Karakter', Icon: IconHuman, color: 'text-[#E8A15A]', items: filteredActors.map((a) => ({ id: a.id, name: a.name })) },
+                  { key: 'horse', title: 'Kuda', Icon: IconHorse, color: 'text-[#7FC48F]', items: filteredHorses.map((h) => ({ id: h.id, name: h.name })) },
+                  {
+                    key: 'vehicle',
+                    title: 'Kendaraan',
+                    Icon: IconTrain,
+                    color: 'text-[#F1CB88]',
+                    items: session.trainAvailable && (!q || 'kereta no. 27'.includes(q)) ? [{ id: TRAIN_ID, name: 'Kereta No. 27' }] : [],
+                  },
+                ] as const
+              ).map((g) =>
+                g.items.length === 0 ? null : (
+                  <div key={g.key}>
+                    <div className="flex h-[21px] items-center bg-[#2A2A2A] pl-4 pr-2 text-[#D9D9D9] hover:bg-[#333333]">
+                      <button
+                        type="button"
+                        onClick={() => setOutlinerGroupsClosed((m) => ({ ...m, [g.key]: !m[g.key] }))}
+                        className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
+                      >
+                        <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerGroupsClosed[g.key] ? '▸' : '▾'}</span>
+                        <g.Icon width={12} height={12} className={g.color} />
+                        <span>{g.title}</span>
+                        <span className="text-[10px] text-[#7A7A7A]">{g.items.length}</span>
+                      </button>
+                    </div>
+                    {!outlinerGroupsClosed[g.key] &&
+                      g.items.map((it, idx) => {
+                        const isSel = selectedActorId === it.id;
+                        return (
+                          <div
+                            key={it.id}
+                            onClick={() => {
+                              setSelectedActorId(it.id);
+                              session.selectAnimActor(it.id);
+                              setActiveTab('anim');
+                            }}
+                            onDoubleClick={() => (g.key === 'vehicle' ? stage.focusAnimActor(it.id) : stage.focusWorkCameraOnActor(it.id))}
+                            title="Klik: pilih untuk dianimasikan · Klik ganda: bingkai di viewport"
+                            className={`flex h-[21px] cursor-pointer items-center gap-1.5 pl-7 pr-2 ${
+                              isSel ? 'bg-[#334D80] text-white' : idx % 2 === 0 ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]' : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
+                            }`}
+                          >
+                            <g.Icon width={12} height={12} className={`shrink-0 ${g.color}`} />
+                            <span className="truncate">{it.name}</span>
                           </div>
-                          <span className="font-mono text-[9.5px] text-[#7A7A7A]">Rig</span>
-                        </div>
-                      );
-                    })}
-                    {filteredHorses.map((h, idx) => {
-                      const isHorseSel = selectedActorId === h.id;
-                      return (
-                        <div
-                          key={h.id}
-                          onClick={() => {
-                            setSelectedActorId(h.id);
-                            session.selectAnimActor(h.id);
-                            setActiveTab('anim');
-                          }}
-                          onDoubleClick={() => stage.focusWorkCameraOnActor(h.id)}
-                          title="Horse Rig · Double-click to frame in Viewport"
-                          className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
-                            isHorseSel
-                              ? 'bg-[#334D80] text-white'
-                              : (filteredActors.length + idx) % 2 === 0
-                                ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]'
-                                : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <IconActor width={12} height={12} className="shrink-0 text-[#57B87B]" />
-                            <span className="truncate">{h.name}</span>
-                          </div>
-                          <span className="font-mono text-[9.5px] text-[#7A7A7A]">Horse</span>
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
-              </div>
+                        );
+                      })}
+                  </div>
+                ),
+              )}
             </>
           )}
         </div>
@@ -426,35 +409,43 @@ export function RightInspector({
 
       {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 min-w-0 flex-1">
-        {/* Vertical Tab Rail dengan Warna Ikon Semantik Asli Blender 4.2! */}
-        <nav
-          aria-label="Properties Tabs"
-          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
-        >
+        {/* Rail tab berlabel: Aktor | Kamera | Proyek */}
+        <nav aria-label="Tab properti" className="flex w-[54px] shrink-0 flex-col items-stretch gap-0.5 overflow-y-auto border-r border-[#1A1A1A] bg-[#222222] px-1 py-1.5">
           {(
             [
-              { id: 'output', title: 'Output & Format Properties', Icon: IconOutput, color: 'text-[#D9D9D9]' },
-              { id: 'world', title: 'World, Scene & .rigmo Pack', Icon: IconWorld, color: 'text-[#D86B6B]' },
-              { id: 'rig', title: 'Object Properties (Location & Shot Move)', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
-              { id: 'tracking', title: 'Camera Constraints (Track Actor & Smoothness)', Icon: IconConstraint, color: 'text-[#5A8CE6]' },
-              { id: 'lens', title: 'Camera Data (Lens, Shake & Depth of Field)', Icon: IconCamera, color: 'text-[#57B87B]' },
-              { id: 'curve', title: 'Keyframe Interpolation & Bezier Curve', Icon: IconCurve, color: 'text-[#E6A835]' },
-              { id: 'anim', title: 'Animasi Aktor (Keyframe Sendi)', Icon: IconActor, color: 'text-[#E48A3C]' },
+              { group: 'Aktor' },
+              { id: 'anim', label: 'Animasi', title: 'Animasi aktor, kuda & kereta', Icon: IconActor },
+              { group: 'Kamera' },
+              { id: 'rig', label: 'Posisi', title: 'Posisi & gerak kamera terpilih', Icon: IconObjectTransform },
+              { id: 'tracking', label: 'Ikuti', title: 'Kamera mengikuti / membidik aktor', Icon: IconConstraint },
+              { id: 'lens', label: 'Lensa', title: 'Lensa, goyangan & fokus kamera', Icon: IconCamera },
+              { id: 'curve', label: 'Kurva', title: 'Interpolasi & kurva keyframe kamera', Icon: IconCurve },
+              { group: 'Proyek' },
+              { id: 'world', label: 'Dunia', title: 'Dunia, scene & paket .rigmo', Icon: IconWorld },
+              { id: 'output', label: 'Output', title: 'Format & render', Icon: IconOutput },
             ] as const
-          ).map(({ id, title, Icon, color }) => {
-            const on = activeTab === id;
+          ).map((t, i) => {
+            if ('group' in t) {
+              return (
+                <div key={'g' + i} className={`px-0.5 pb-0.5 text-center text-[8.5px] uppercase tracking-wide text-[#6E6E6E] ${i ? 'mt-1.5 border-t border-[#333] pt-1.5' : ''}`}>
+                  {t.group}
+                </div>
+              );
+            }
+            const on = activeTab === t.id;
             return (
               <button
-                key={id}
+                key={t.id}
                 type="button"
-                title={title}
-                onClick={() => setActiveTab(id)}
-                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] transition-colors ${
-                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
-                } ${color}`}
+                title={t.title}
+                onClick={() => setActiveTab(t.id)}
+                className={`relative flex h-[38px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[4px] ${
+                  on ? 'bg-[#34405A] text-white' : 'text-[#A6A6A6] hover:bg-[#2C2C2C] hover:text-white'
+                }`}
               >
-                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
-                <Icon width={14} height={14} />
+                {on && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#4C8DF6]" />}
+                <t.Icon width={15} height={15} />
+                <span className="text-[9px] leading-none">{t.label}</span>
               </button>
             );
           })}

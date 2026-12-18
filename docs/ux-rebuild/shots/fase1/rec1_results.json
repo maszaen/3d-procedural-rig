@@ -1,0 +1,185 @@
+{
+  "load": "{\"p\":\"last_bloom_s01\",\"dur\":864,\"actors\":[\"caleb\"],\"horses\":[\"midnight\"],\"train\":true,\"subjects\":[{\"kind\":\"actor\",\"id\":\"caleb\",\"name\":\"Caleb Hale\"},{\"kind\":\"horse\",\"id\":\"midnight\",\"name\":\"Midnight\"},{\"kind\":\"train\",\"id\":\"__train\",\"name\":\"Kereta No. 27\"}]}",
+  "train_before_f189": "{\"s\":5918.929973101302,\"speed\":9.6}",
+  "click_rekam": "ok",
+  "click_opsi": "ok",
+  "opt_3dtk": "ok",
+  "opts": "{\"o\":{\"countdownSec\":3,\"startFrom\":\"playhead\",\"autoStop\":\"none\",\"camera\":\"follow\",\"others\":\"play\",\"after\":\"hold\",\"blend\":8},\"ls\":\"{\\\"countdownSec\\\":3,\\\"startFrom\\\":\\\"playhead\\\",\\\"autoStop\\\":\\\"none\\\",\\\"camera\\\":\\\"follow\\\",\\\"others\\\":\\\"play\\\",\\\"after\\\":\\\"hold\\\",\\\"blend\\\":8}\"}",
+  "click_rekam2": "ok",
+  "pick_train": "__train",
+  "start_train": "ok",
+  "train_possess": "{\"phase\":\"countdown\",\"driving\":true,\"s\":5918.929973101302,\"manual\":{\"s\":5918.929973101302,\"v\":9.6,\"throttle\":0,\"brake\":0},\"frame\":189}",
+  "train_rec_mid": "{\"frame\":303.2,\"s\":5966.81,\"v\":10.3}",
+  "train_result": "{\"res\":\"Kereta No. 27 terekam: f189–f306 (4.9 dtk). Ctrl+Z untuk membatalkan.\",\"nkeys\":7,\"first\":{\"f\":189,\"v\":5918.93,\"i\":\"linear\"},\"last\":{\"f\":306,\"v\":5967.502,\"i\":\"linear\"},\"frame\":189,\"rec\":false,\"playing\":false,\"follow\":false,\"persistLocked\":false,\"timeScale\":1}",
+  "train_after_f189": "{\"s\":5918.93,\"speed\":4.8224516129048425}",
+  "seek300": 300,
+  "caleb_pre": {
+    "x": 87.333,
+    "y": 2.605,
+    "z": -10.064,
+    "g": 1.56,
+    "yaw": -2.451
+  },
+  "caleb_riding_pre": "{\"ridingOf\":null,\"bound\":null,\"meta\":\"\"}",
+  "midnight_pre": "{\"x\":87.90282834509655,\"z\":-10.080072751089617,\"y\":0.4199999999999999,\"heading\":-3.1406865071372763}",
+  "caleb_possessed": {
+    "x": 87.33250290166728,
+    "y": 1.3679999999999999,
+    "z": -10.0637784775256,
+    "g": 0.42,
+    "yaw": -2.4505338614225924,
+    "mounted": "unmounted",
+    "horseId": null,
+    "horse": {
+      "x": 87.90282834509655,
+      "z": -10.080072751089617,
+      "h": -3.1406865071372763
+    },
+    "look": "bloom_caleb"
+  },
+  "possess_delta_cm": 123.7,
+  "layered_train_during_caleb": "{\"frame\":410.6,\"shown\":5967.502,\"keyed\":5967.502,\"keyedActive\":true}",
+  "caleb_takes": {
+    "res": "Caleb Hale terekam: f300–f428 (5.4 dtk). Ctrl+Z untuk membatalkan.",
+    "caleb": [
+      {
+        "id": "pt_mxt7s8ye_3",
+        "f0": 300,
+        "inF": 0,
+        "outF": 128,
+        "bi": 8,
+        "bo": 0,
+        "hold": true,
+        "link": false,
+        "src": "scene"
+      }
+    ],
+    "midnight": []
+  },
+  "caleb_poses": {
+    "299": {
+      "x": 87.439,
+      "y": 2.517,
+      "z": -9.661,
+      "g": 1.56,
+      "yaw": -2.508
+    },
+    "300": {
+      "x": 87.333,
+      "y": 2.562,
+      "z": -10.064,
+      "g": 1.521,
+      "yaw": -2.45
+    },
+    "301": {
+      "x": 87.263,
+      "y": 2.509,
+      "z": -10.411,
+      "g": 1.416,
+      "yaw": -2.398
+    },
+    "304": {
+      "x": 87.19,
+      "y": 1.952,
+      "z": -10.731,
+      "g": 0.895,
+      "yaw": -2.354
+    },
+    "308": {
+      "x": 87.261,
+      "y": 1.351,
+      "z": -10.167,
+      "g": 0.389,
+      "yaw": -2.414
+    },
+    "427": {
+      "x": 87.09,
+      "y": 1.368,
+      "z": -15.582,
+      "g": 0.42,
+      "yaw": -3.094
+    },
+    "428": {
+      "x": 87.09,
+      "y": 1.368,
+      "z": -15.582,
+      "g": 0.42,
+      "yaw": -3.094
+    },
+    "429": {
+      "x": 87.09,
+      "y": 1.368,
+      "z": -15.582,
+      "g": 0.42,
+      "yaw": -3.094
+    },
+    "468": {
+      "x": 87.09,
+      "y": 1.368,
+      "z": -15.582,
+      "g": 0.42,
+      "yaw": -3.094
+    }
+  },
+  "cont_f300_vs_pre_cm": 4.3,
+  "step_299_300_cm": 41.9,
+  "step_300_301_cm": 35.8,
+  "hold_end_vs_end40_cm": 0,
+  "hold_end_vs_end1_cm": 0,
+  "locate_follow_vs_pose_cm": 0,
+  "punch_seek": 343,
+  "punch_takes": {
+    "res": "Caleb Hale terekam: f343–f379 (1.5 dtk). Ctrl+Z untuk membatalkan.",
+    "caleb": [
+      {
+        "id": "pt_mxt7s8ye_3",
+        "f0": 300,
+        "inF": 0,
+        "outF": 50,
+        "end": 350,
+        "bi": 8,
+        "bo": 0,
+        "hold": false,
+        "src": "scene"
+      },
+      {
+        "id": "pt_mxt7sr4c_5",
+        "f0": 372,
+        "inF": 72,
+        "outF": 128,
+        "end": 428,
+        "bi": 0,
+        "bo": 0,
+        "hold": true,
+        "src": "scene"
+      },
+      {
+        "id": "pt_mxt7sr4c_6",
+        "f0": 343,
+        "inF": 0,
+        "outF": 36,
+        "end": 379,
+        "bi": 8,
+        "bo": 8,
+        "hold": false,
+        "src": "scene"
+      }
+    ],
+    "midnight": []
+  },
+  "cancel_unchanged": true,
+  "cancel_state": "{\"res\":\"Rekaman dibatalkan — tidak ada yang berubah.\",\"rec\":false,\"playing\":false,\"follow\":false,\"persistLocked\":false,\"look\":null,\"mode\":\"human\"}",
+  "undo": "{\"n0\":3,\"n1\":1,\"t\":[[300,428,true]]}",
+  "newproj": "{\"id\":\"prj_mxt7t09m_7\",\"actors\":[{\"id\":\"caleb\",\"x\":198.83,\"z\":23.5}],\"subjects\":[\"caleb\",\"__train\"]}",
+  "newproj_caleb_pose": {
+    "x": 198.83,
+    "y": 0.948,
+    "z": 23.5,
+    "g": 0,
+    "yaw": -1.571
+  },
+  "newproj_possess": "{\"horseId\":null,\"proxy\":null,\"locked\":true,\"mounted\":\"unmounted\"}",
+  "newproj_result": "{\"res\":\"Caleb Hale terekam: f24–f90 (2.8 dtk). Ctrl+Z untuk membatalkan.\",\"takes\":[{\"f0\":24,\"end\":90,\"bi\":8,\"bo\":0,\"hold\":true}]}",
+  "newproj_cont_cm": 0,
+  "newproj_walked_m": 3.28
+}

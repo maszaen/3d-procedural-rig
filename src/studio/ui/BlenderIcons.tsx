@@ -298,3 +298,159 @@ export const IconSound = ({ muted, ...p }: P & { muted?: boolean }) => (
     )}
   </svg>
 );
+
+/* ── Set ikon tambahan (garis 1.4, currentColor, grid 16) — pengganti simbol unicode di UI ── */
+const S = { stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export const IconKeyPrev = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M6 4L2.5 8L6 12" {...S} />
+    <path d="M11 4.5L14 8L11 11.5L8 8Z" fill="currentColor" />
+  </svg>
+);
+export const IconKeyNext = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M10 4L13.5 8L10 12" {...S} />
+    <path d="M5 4.5L8 8L5 11.5L2 8Z" fill="currentColor" />
+  </svg>
+);
+export const IconKey = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M8 2.5L13.5 8L8 13.5L2.5 8Z" fill="currentColor" />
+  </svg>
+);
+export const IconShotPrev = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3 3.5V12.5" {...S} />
+    <rect x="6" y="4.5" width="7.5" height="7" rx="1" {...S} />
+  </svg>
+);
+export const IconShotNext = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M13 3.5V12.5" {...S} />
+    <rect x="2.5" y="4.5" width="7.5" height="7" rx="1" {...S} />
+  </svg>
+);
+export const IconChevronLeft = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M10 3.5L5.5 8L10 12.5" {...S} />
+  </svg>
+);
+export const IconChevronRight = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M6 3.5L10.5 8L6 12.5" {...S} />
+  </svg>
+);
+export const IconZoomFit = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10" {...S} />
+  </svg>
+);
+export const IconMagnet = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3.5 2.5V8A4.5 4.5 0 0 0 12.5 8V2.5H10V8A2 2 0 0 1 6 8V2.5Z" {...S} />
+    <path d="M3.5 5H6M10 5H12.5" {...S} />
+  </svg>
+);
+export const IconReset = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3 8A5 5 0 1 0 4.6 4.3" {...S} />
+    <path d="M3 2.5V5.5H6" {...S} />
+  </svg>
+);
+export const IconRecord = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="8" r="4" fill="currentColor" />
+  </svg>
+);
+export const IconFly = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="8" r="5.5" {...S} />
+    <path d="M8 4.5V8L10.5 9.5" {...S} />
+    <path d="M8 1V2.5M15 8H13.5M8 15V13.5M1 8H2.5" {...S} />
+  </svg>
+);
+export const IconFocus = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M2.5 5.5V2.5H5.5M10.5 2.5H13.5V5.5M13.5 10.5V13.5H10.5M5.5 13.5H2.5V10.5" {...S} />
+    <circle cx="8" cy="8" r="2" {...S} />
+  </svg>
+);
+export const IconClose = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 4L12 12M12 4L4 12" {...S} />
+  </svg>
+);
+export const IconMirror = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M8 2V14" {...S} strokeDasharray="1.5 1.5" />
+    <path d="M6 4.5L2.5 11.5H6Z" {...S} />
+    <path d="M10 4.5L13.5 11.5H10Z" {...S} />
+  </svg>
+);
+export const IconMergeDown = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M8 2.5V10M4.5 7L8 10.5L11.5 7M3 13.5H13" {...S} />
+  </svg>
+);
+export const IconHuman = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="3.5" r="1.8" {...S} />
+    <path d="M8 5.5V10M4.5 7.5L8 6.8L11.5 7.5M8 10L5.5 14M8 10L10.5 14" {...S} />
+  </svg>
+);
+export const IconHorse = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3 13.5V9.5C3 8 4 7 5.5 7H9L11 3.5L12.2 4.5L13.5 4.5L13.8 6.5L12 7.2V9.5C12 10.5 11.5 11 11 11.3V13.5" {...S} />
+    <path d="M5 13.5V10.8M9.5 13.5V10.8" {...S} />
+  </svg>
+);
+export const IconTrain = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="2.5" width="10" height="9" rx="2" {...S} />
+    <path d="M3 7.5H13M5.5 14L6.5 11.5M10.5 14L9.5 11.5" {...S} />
+    <circle cx="6" cy="9.5" r="0.6" fill="currentColor" />
+    <circle cx="10" cy="9.5" r="0.6" fill="currentColor" />
+  </svg>
+);
+export const IconLayers = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M8 2.5L14 5.5L8 8.5L2 5.5Z" {...S} />
+    <path d="M2 8.5L8 11.5L14 8.5M2 11L8 14L14 11" {...S} />
+  </svg>
+);
+export const IconFilm = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="2.5" y="3" width="11" height="10" rx="1.2" {...S} />
+    <path d="M5 3V13M11 3V13M2.5 6H5M2.5 10H5M11 6H13.5M11 10H13.5" {...S} />
+  </svg>
+);
+export const IconBookmark = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4.5 2.5H11.5V13.5L8 11L4.5 13.5Z" {...S} />
+  </svg>
+);
+export const IconSliders = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3 4.5H13M3 8H13M3 11.5H13" {...S} />
+    <circle cx="6" cy="4.5" r="1.4" fill="#303030" {...S} />
+    <circle cx="10.5" cy="8" r="1.4" fill="#303030" {...S} />
+    <circle cx="5" cy="11.5" r="1.4" fill="#303030" {...S} />
+  </svg>
+);
+export const IconGear = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="8" r="2.2" {...S} />
+    <path d="M8 1.8V3.6M8 12.4V14.2M1.8 8H3.6M12.4 8H14.2M3.6 3.6L4.9 4.9M11.1 11.1L12.4 12.4M3.6 12.4L4.9 11.1M11.1 4.9L12.4 3.6" {...S} />
+  </svg>
+);
+export const IconChevronDown = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3.5 6L8 10.5L12.5 6" {...S} />
+  </svg>
+);
+export const IconStop = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="4" y="4" width="8" height="8" rx="1.2" fill="currentColor" />
+  </svg>
+);

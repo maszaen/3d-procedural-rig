@@ -167,10 +167,29 @@ export function PlaytestInspector({
           {train && (
             <div className="flex items-center justify-between gap-1 px-3 py-1.5 text-[11px]">
               <span className="truncate text-[#F1CB88]">
-                {train.service.stop
+                {train.drive === 'manual'
+                  ? `No. 27 · manual · ${Math.abs(train.service.speed * 3.6).toFixed(0)} km/h`
+                  : train.service.stop
                   ? `No. 27 · ${train.service.stop} · ${Math.ceil(train.service.remaining)}s`
                   : `No. 27 · ${(train.service.speed * 3.6).toFixed(0)} km/h`}
               </span>
+              {settings.playtestMode === 'human' && tel.rideState === 'unmounted' && !engine.trainDriving && (
+                <button type="button" className="shrink-0 rounded bg-[#4772B3] px-2 py-1 text-white hover:bg-[#5682C4]"
+                  title="Masuk ke kabin lokomotif dan jadi masinis (W gas · S rem/mundur · Spasi rem darurat · H peluit · E turun)"
+                  onClick={() => {
+                    if (!settings.follow) engine.applyCameraPreset('tps');
+                    engine.enterTrain();
+                  }}>
+                  Kemudikan
+                </button>
+              )}
+              {train.drive === 'manual' && (
+                <button type="button" className="shrink-0 rounded bg-[#505050] px-2 py-1 hover:bg-[#636363]"
+                  title="Lepas kendali manual: kereta kembali ikut jadwal stasiun"
+                  onClick={() => engine.trainToSchedule()}>
+                  Jadwal
+                </button>
+              )}
               {boarding && (
                 <button type="button" className="rounded bg-[#505050] px-2 py-1 hover:bg-[#636363]"
                   title="Go to the platform, face the carriage, then press Space to climb aboard"
@@ -239,17 +258,14 @@ export function PlaytestInspector({
 
       {/* ═══════════════════════ 2. PLAYTEST PROPERTIES TOOLBAR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 flex-1">
-        <nav
-          aria-label="Playtest Properties Tabs"
-          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
-        >
+        <nav aria-label="Tab Playtest" className="flex w-[54px] shrink-0 flex-col items-stretch gap-0.5 border-r border-[#1A1A1A] bg-[#222222] px-1 py-1.5">
           {(
             [
-              { id: 'camera', title: 'Playtest Camera Mode (Third Person, Spectator & Presets)', Icon: IconCamera, color: 'text-[#57B87B]' },
-              { id: 'physics', title: 'Locomotion, Physics Stunts & Teleport', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
-              { id: 'world', title: 'World & Algorithm Debug Gizmos', Icon: IconWorld, color: 'text-[#D86B6B]' },
+              { id: 'camera', label: 'Kamera', title: 'Kamera Playtest: lensa, FOV & sensitivitas mouse', Icon: IconCamera },
+              { id: 'physics', label: 'Gerak', title: 'Gerak karakter, stunt fisika & teleport', Icon: IconObjectTransform },
+              { id: 'world', label: 'Dunia', title: 'Dunia & gizmo debug', Icon: IconWorld },
             ] as const
-          ).map(({ id, title, Icon, color }) => {
+          ).map(({ id, label, title, Icon }) => {
             const on = tab === id;
             return (
               <button
@@ -257,12 +273,13 @@ export function PlaytestInspector({
                 type="button"
                 title={title}
                 onClick={() => setTab(id)}
-                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] ${
-                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
-                } ${color}`}
+                className={`relative flex h-[38px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[4px] ${
+                  on ? 'bg-[#34405A] text-white' : 'text-[#A6A6A6] hover:bg-[#2C2C2C] hover:text-white'
+                }`}
               >
-                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
-                <Icon width={14} height={14} />
+                {on && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#4C8DF6]" />}
+                <Icon width={15} height={15} />
+                <span className="text-[9px] leading-none">{label}</span>
               </button>
             );
           })}

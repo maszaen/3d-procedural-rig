@@ -7,7 +7,7 @@
  *  • Urutan pose dasar aktor per frame: take terpasang > pose key bake > procedural/film. Offset kontrol (Fase 1) di atasnya.
  */
 import * as THREE from 'three';
-import { blendWorldPoses, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
+import { blendWorldPoses, copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
 import type { HorseIKParams } from './animRig';
 
 export const TAKE_FPS = 24;
@@ -28,15 +28,20 @@ export interface TakeClip {
   horse?: number[];
   /** kuda ditunggangi saat merekam (take manusia+kuda saling terkait) */
   mounted?: boolean;
+  /** posisi kereta No. 27 per frame (m sepanjang rute) */
+  train?: number[];
+  /** kereta dikemudikan manual saat merekam → saat dipasang, gerak kereta ikut jadi key */
+  trainDriven?: boolean;
 }
 
-export type TakeSummary = Pick<TakeClip, 'id' | 'name' | 'createdAt' | 'n' | 'mounted'> & { hasHuman: boolean; hasHorse: boolean };
+export type TakeSummary = Pick<TakeClip, 'id' | 'name' | 'createdAt' | 'n' | 'mounted' | 'trainDriven'> & { hasHuman: boolean; hasHorse: boolean };
 export const summarizeTake = (c: TakeClip): TakeSummary => ({
   id: c.id,
   name: c.name,
   createdAt: c.createdAt,
   n: c.n,
   mounted: c.mounted,
+  trainDriven: c.trainDriven,
   hasHuman: !!c.human?.length,
   hasHorse: !!c.horse?.length,
 });
@@ -65,6 +70,14 @@ export interface PlacedTake {
   xf: TakeXf;
   /** id bersama untuk pasangan penunggang + kuda (dipindah / di-bake bersama) */
   link?: string;
+  /** Frame blend masuk: pose di bawahnya (take lama / procedural) berpindah mulus ke take ini. */
+  blendIn?: number;
+  /** Frame blend keluar: di ujung take, pose berpindah mulus ke isi sesudahnya (take/pose key/procedural). */
+  blendOut?: number;
+  /** Sesudah take berakhir, tahan pose frame terakhir sampai take berikutnya mulai (tidak kembali ke gerak lama). */
+  hold?: boolean;
+  /** Asal take: 'scene' = direkam langsung di scene (Rekam), selain itu dipasang dari pustaka. */
+  source?: 'scene' | 'library';
 }
 export const takeEnd = (t: PlacedTake) => t.f0 + (t.outF - t.inF);
 
@@ -72,6 +85,8 @@ export const takeEnd = (t: PlacedTake) => t.f0 + (t.outF - t.inF);
 export interface PoseKey {
   f: number;
   p: number[];
+  /** 1 = pose ini ditahan sesudah key terakhir (hasil bake take yang menahan pose). */
+  h?: 1;
 }
 
 /* ═══════════════════════ 2. PACK / UNPACK ═══════════════════════ */
@@ -238,7 +253,7 @@ function clipFrame(clip: TakeClip, part: 'human' | 'horse', i: number, xf: TakeX
   return out;
 }
 
-/** Cari take terpasang yang menutupi frame film `f`. */
+/** Cari take terpasang yang menutupi frame film `f` (take terakhir di daftar menang bila tumpang tindih). */
 export function takeAt(takes: PlacedTake[] | undefined, f: number): PlacedTake | undefined {
   if (!takes) return undefined;
   for (let i = takes.length - 1; i >= 0; i--) {
@@ -248,31 +263,162 @@ export function takeAt(takes: PlacedTake[] | undefined, f: number): PlacedTake |
   return undefined;
 }
 
+const hasPart = (t: PlacedTake, clips: Record<string, TakeClip> | undefined) => {
+  const c = clips?.[t.clip];
+  return !!c && !!(t.part === 'human' ? c.human : c.horse);
+};
+
+function coveringTake(takes: PlacedTake[] | undefined, clips: Record<string, TakeClip> | undefined, f: number, skip: PlacedTake[]) {
+  if (!takes) return undefined;
+  for (let i = takes.length - 1; i >= 0; i--) {
+    const t = takes[i];
+    if (f >= t.f0 && f <= takeEnd(t) && !skip.includes(t) && hasPart(t, clips)) return t;
+  }
+  return undefined;
+}
+
 /**
- * Pose dasar dari take / pose key di frame `f` (pecahan). Manusia → ditulis ke `outWP` (panjang tulang eksak
- * via IK). Kuda → array packed `outPacked`. Mengembalikan false bila frame tak tertutup take / pose key.
+ * Take ber-`hold` yang masih menahan pose di frame `f`: sudah berakhir sebelum `f` dan belum ada take lain yang
+ * mulai di antara akhirnya dan `f`. Yang berakhir paling akhir menang.
  */
-export function sampleBase(
+export function heldTakeAt(takes: PlacedTake[] | undefined, f: number, clips?: Record<string, TakeClip>, skip: PlacedTake[] = []): PlacedTake | undefined {
+  if (!takes) return undefined;
+  let best: PlacedTake | undefined;
+  for (const t of takes) {
+    if (!t.hold || skip.includes(t) || (clips && !hasPart(t, clips))) continue;
+    const e = takeEnd(t);
+    if (e >= f) continue;
+    if (best && takeEnd(best) >= e) continue;
+    best = t;
+  }
+  if (!best) return undefined;
+  const e = takeEnd(best);
+  for (const t of takes) if (t !== best && !skip.includes(t) && t.f0 > e && t.f0 <= f) return undefined;
+  return best;
+}
+
+/** Bobot take di frame `f` (0..1) dari blend masuk/keluar, kurva halus (smoothstep). */
+export function takeWeight(t: PlacedTake, f: number): number {
+  let w = 1;
+  const sm = (x: number) => {
+    const u = Math.max(0, Math.min(1, x));
+    return u * u * (3 - 2 * u);
+  };
+  if (t.blendIn && t.blendIn > 0) w = Math.min(w, sm((f - t.f0 + 1) / (t.blendIn + 1)));
+  if (t.blendOut && t.blendOut > 0) w = Math.min(w, sm((takeEnd(t) - f + 1) / (t.blendOut + 1)));
+  return w;
+}
+
+/** Frame `f` sedang berada di jendela blend masuk/keluar sebuah take (pose campuran dua sumber). */
+export function takeBlendingAt(takes: PlacedTake[] | undefined, clips: Record<string, TakeClip> | undefined, f: number): boolean {
+  const t = coveringTake(takes, clips, f, []);
+  return !!t && takeWeight(t, f) < 0.999;
+}
+
+/** Sumber gerak yang menentukan pose dasar di frame `f` (untuk label/tampilan timeline). */
+export type BaseSource = 'take' | 'pose' | 'hold' | 'procedural';
+export function baseSourceAt(
+  takes: PlacedTake[] | undefined,
+  poseKeys: PoseKey[] | undefined,
+  clips: Record<string, TakeClip> | undefined,
+  f: number
+): { kind: BaseSource; take?: PlacedTake } {
+  const t = coveringTake(takes, clips, f, []);
+  if (t) return { kind: 'take', take: t };
+  if (poseKeys && poseKeys.length && f >= poseKeys[0].f && f <= poseKeys[poseKeys.length - 1].f) return { kind: 'pose' };
+  const h = heldTakeAt(takes, f, clips);
+  if (h) return { kind: 'hold', take: h };
+  const lk = poseKeys && poseKeys.length ? poseKeys[poseKeys.length - 1] : null;
+  if (lk && lk.h === 1 && f > lk.f && !takes?.some((t) => t.f0 > lk.f && t.f0 <= f)) return { kind: 'hold' };
+  return { kind: 'procedural' };
+}
+
+/** Pose di bawah take/pose key (procedural) — dipakai untuk blend masuk/keluar ke/dari gerak procedural. */
+export interface BaseUnder {
+  wp?: WorldPose | null;
+  packed?: ArrayLike<number> | null;
+}
+
+const MAX_DEPTH = 4;
+const _layWP = Array.from({ length: MAX_DEPTH + 1 }, () => createWorldPose());
+const _layTake = Array.from({ length: MAX_DEPTH + 1 }, () => createWorldPose());
+const _layPk: number[][] = Array.from({ length: MAX_DEPTH + 1 }, () => []);
+const _layPkTake: number[][] = Array.from({ length: MAX_DEPTH + 1 }, () => []);
+
+/** Satu frame take (pecahan) → pose manusia / packed kuda. */
+function sampleTakeRaw(rig: 'human' | 'horse', t: PlacedTake, clip: TakeClip, local: number, outWP: WorldPose | null, outPacked: number[] | null) {
+  const i = Math.floor(local);
+  const u = local - i;
+  const a = clipFrame(clip, t.part, i, t.xf, _fa);
+  const b = clipFrame(clip, t.part, i + 1, t.xf, _fb);
+  writePose(rig, a, b, u, outWP, outPacked);
+}
+
+function writePose(rig: 'human' | 'horse', a: ArrayLike<number>, b: ArrayLike<number>, u: number, outWP: WorldPose | null, outPacked: number[] | null) {
+  if (rig === 'human') {
+    if (!outWP) return;
+    if (u < 1e-4) {
+      unpackHuman(a, 0, outWP);
+      return;
+    }
+    unpackHuman(a, 0, _A);
+    unpackHuman(b, 0, _B);
+    blendWorldPoses(_A, _B, u, outWP);
+    return;
+  }
+  if (outPacked) lerpPacked('horse', a, 0, b, 0, u, outPacked);
+}
+
+function sampleLayer(
   rig: 'human' | 'horse',
   takes: PlacedTake[] | undefined,
   poseKeys: PoseKey[] | undefined,
   clips: Record<string, TakeClip> | undefined,
   f: number,
   outWP: WorldPose | null,
-  outPacked: number[] | null
+  outPacked: number[] | null,
+  under: BaseUnder | null,
+  skip: PlacedTake[],
+  depth: number
 ): boolean {
-  const t = takeAt(takes, f);
-  const clip = t ? clips?.[t.clip] : undefined;
-  let a: number[] | null = null;
-  let b: number[] | null = null;
-  let u = 0;
-  if (t && clip && (t.part === 'human' ? clip.human : clip.horse)) {
-    const local = t.inF + (f - t.f0);
-    const i = Math.floor(local);
-    u = local - i;
-    a = clipFrame(clip, t.part, i, t.xf, _fa);
-    b = clipFrame(clip, t.part, i + 1, t.xf, _fb);
-  } else if (poseKeys && poseKeys.length && f >= poseKeys[0].f && f <= poseKeys[poseKeys.length - 1].f) {
+  const t = coveringTake(takes, clips, f, skip);
+  if (t) {
+    if (rig === 'human' && !outWP) return true;
+    const clip = clips![t.clip];
+    const w = takeWeight(t, f);
+    if (w >= 0.999 || depth >= MAX_DEPTH) {
+      sampleTakeRaw(rig, t, clip, t.inF + (f - t.f0), outWP, outPacked);
+      return true;
+    }
+    // take di atas pose di bawahnya (take lain / pose key / tahan / procedural)
+    const tw = _layTake[depth];
+    const tp = _layPkTake[depth];
+    sampleTakeRaw(rig, t, clip, t.inF + (f - t.f0), rig === 'human' ? tw : null, rig === 'horse' ? tp : null);
+    skip.push(t);
+    const uw = _layWP[depth];
+    const up = _layPk[depth];
+    let ok = sampleLayer(rig, takes, poseKeys, clips, f, rig === 'human' ? uw : null, rig === 'horse' ? up : null, under, skip, depth + 1);
+    skip.pop();
+    if (!ok && under) {
+      if (rig === 'human' && under.wp) {
+        copyWorldPose(uw, under.wp);
+        ok = true;
+      } else if (rig === 'horse' && under.packed) {
+        for (let k = 0; k < HORSE_FLOATS; k++) up[k] = under.packed[k];
+        ok = true;
+      }
+    }
+    if (rig === 'human') {
+      if (ok) blendWorldPoses(uw, tw, w, outWP!);
+      else copyWorldPose(outWP!, tw);
+    } else if (outPacked) {
+      if (ok) lerpPacked('horse', up, 0, tp, 0, w, outPacked);
+      else for (let k = 0; k < HORSE_FLOATS; k++) outPacked[k] = tp[k];
+    }
+    return true;
+  }
+  if (poseKeys && poseKeys.length && f >= poseKeys[0].f && f <= poseKeys[poseKeys.length - 1].f) {
+    if (rig === 'human' && !outWP) return true;
     let lo = 0;
     let hi = poseKeys.length - 1;
     while (hi - lo > 1) {
@@ -282,24 +428,79 @@ export function sampleBase(
     }
     const ka = poseKeys[lo];
     const kb = poseKeys[hi];
-    a = ka.p;
-    b = kb.p;
-    u = kb.f > ka.f ? Math.max(0, Math.min(1, (f - ka.f) / (kb.f - ka.f))) : 0;
-  } else return false;
-
-  if (rig === 'human') {
-    if (!outWP) return true;
-    unpackHuman(a, 0, _A);
-    if (u < 1e-4) {
-      unpackHuman(a, 0, outWP);
-      return true;
-    }
-    unpackHuman(b, 0, _B);
-    blendWorldPoses(_A, _B, u, outWP);
+    const u = kb.f > ka.f ? Math.max(0, Math.min(1, (f - ka.f) / (kb.f - ka.f))) : 0;
+    writePose(rig, ka.p, kb.p, u, outWP, outPacked);
     return true;
   }
-  if (outPacked) lerpPacked('horse', a, 0, b, 0, u, outPacked);
-  return true;
+  const h = heldTakeAt(takes, f, clips, skip);
+  const lastKey = poseKeys && poseKeys.length ? poseKeys[poseKeys.length - 1] : null;
+  const keyHold = !!lastKey && lastKey.h === 1 && f > lastKey.f && !takes?.some((t) => !skip.includes(t) && t.f0 > lastKey.f && t.f0 <= f);
+  if (keyHold && (!h || lastKey!.f >= takeEnd(h))) {
+    if (rig === 'human' && !outWP) return true;
+    writePose(rig, lastKey!.p, lastKey!.p, 0, outWP, outPacked);
+    return true;
+  }
+  if (h) {
+    if (rig === 'human' && !outWP) return true;
+    sampleTakeRaw(rig, h, clips![h.clip], h.outF, outWP, outPacked);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Pose dasar dari take / pose key di frame `f` (pecahan). Manusia → ditulis ke `outWP` (panjang tulang eksak
+ * via IK). Kuda → array packed `outPacked`. Mengembalikan false bila frame tak tertutup take / pose key / tahan.
+ * `under` = pose procedural di bawahnya, dipakai saat take sedang blend masuk/keluar dari gerak procedural.
+ * Urutan: take (terakhir di daftar menang, dengan blend) > pose key bake > tahan pose take sebelumnya > procedural.
+ */
+export function sampleBase(
+  rig: 'human' | 'horse',
+  takes: PlacedTake[] | undefined,
+  poseKeys: PoseKey[] | undefined,
+  clips: Record<string, TakeClip> | undefined,
+  f: number,
+  outWP: WorldPose | null,
+  outPacked: number[] | null,
+  under: BaseUnder | null = null
+): boolean {
+  return sampleLayer(rig, takes, poseKeys, clips, f, outWP, outPacked, under, [], 0);
+}
+
+/**
+ * Kosongkan rentang [f0, f1] untuk rekaman baru. Take lama yang tertutup penuh dibuang, yang menyeberang dipotong
+ * atau dipecah. Sisa kiri diperpanjang `blend` frame ke dalam rentang (sumber blend masuk take baru), sisa kanan
+ * dimulai `blend` frame sebelum f1 (sumber blend keluar). Mengembalikan daftar baru + apakah ada isi sesudah f1.
+ */
+export function carveTakes(
+  takes: PlacedTake[],
+  f0: number,
+  f1: number,
+  blend: number,
+  newId: () => string
+): { takes: PlacedTake[]; hasBefore: boolean; hasAfter: boolean } {
+  const out: PlacedTake[] = [];
+  let hasBefore = false;
+  let hasAfter = false;
+  for (const t of takes) {
+    const a = t.f0;
+    const b = takeEnd(t);
+    if (b < f0 || a > f1) {
+      out.push(t);
+      continue;
+    }
+    if (a < f0) {
+      hasBefore = true;
+      const keepTo = Math.min(b, f0 + blend - 1);
+      out.push({ ...t, outF: t.inF + (keepTo - a), hold: false, blendOut: 0 });
+    }
+    if (b > f1) {
+      hasAfter = true;
+      const from = Math.max(a, f1 + 1 - blend);
+      out.push({ ...t, id: newId(), f0: from, inF: t.inF + (from - a), blendIn: 0 });
+    }
+  }
+  return { takes: out, hasBefore, hasAfter };
 }
 
 /* ═══════════════════════ 5. PEREKAM ═══════════════════════ */
@@ -308,6 +509,7 @@ interface RawSample {
   t: number;
   h: number[] | null;
   k: number[] | null;
+  tr?: { s: number; manual: boolean } | null;
   mounted: boolean;
 }
 
@@ -329,26 +531,28 @@ export class TakeRecorder {
     return s.length ? s[s.length - 1].t - this.t0 : 0;
   }
 
-  sample(simTime: number, human: WorldPose | null, horse: HorseIKParams | null, mounted: boolean) {
+  sample(simTime: number, human: WorldPose | null, horse: HorseIKParams | null, mounted: boolean, train: { s: number; manual: boolean } | null = null) {
     if (!this.active) return;
     const last = this.samples[this.samples.length - 1];
     if (last && simTime <= last.t + 1e-6) return; // sim dijeda → jangan dobel
-    this.samples.push({ t: simTime, h: human ? packHuman(human) : null, k: horse ? packHorse(horse) : null, mounted });
+    this.samples.push({ t: simTime, h: human ? packHuman(human) : null, k: horse ? packHorse(horse) : null, mounted, tr: train });
   }
 
-  /** Hentikan & resample ke 24 fps. null bila terlalu pendek. */
-  stop(name: string, id: string): TakeClip | null {
+  /** Hentikan & resample ke 24 fps. null bila terlalu pendek. `maxSec` = potong rekaman di detik ini. */
+  stop(name: string, id: string, maxSec?: number): TakeClip | null {
     this.active = false;
     const s = this.samples;
     this.samples = [];
     if (s.length < 2) return null;
-    const dur = s[s.length - 1].t - s[0].t;
+    const dur = Math.min(s[s.length - 1].t - s[0].t, maxSec ?? Infinity);
     const n = Math.floor(dur * TAKE_FPS) + 1;
     if (n < 2) return null;
     const anyHuman = s.every((x) => x.h);
     const anyHorse = s.every((x) => x.k);
+    const anyTrain = s.every((x) => x.tr);
     const human: number[] = [];
     const horse: number[] = [];
+    const train: number[] = [];
     const buf: number[] = [];
     let j = 0;
     for (let i = 0; i < n; i++) {
@@ -365,6 +569,7 @@ export class TakeRecorder {
         lerpPacked('horse', A.k!, 0, B.k!, 0, u, buf);
         for (let k = 0; k < HORSE_FLOATS; k++) horse.push(r4(buf[k]));
       }
+      if (anyTrain) train.push(r4(A.tr!.s + (B.tr!.s - A.tr!.s) * u));
     }
     return {
       id,
@@ -374,8 +579,42 @@ export class TakeRecorder {
       human: anyHuman ? human : undefined,
       horse: anyHorse ? horse : undefined,
       mounted: s.some((x) => x.mounted),
+      train: anyTrain ? train : undefined,
+      trainDriven: anyTrain && s.some((x) => x.tr!.manual),
     };
   }
+}
+
+/**
+ * Kurva skalar per frame → key linear sesedikit mungkin (Ramer–Douglas–Peucker, galat ≤ `tol`).
+ * Dipakai untuk posisi kereta dari take: rel sudah memberi bentuk lintasan, cukup posisi-vs-waktu.
+ */
+export function reduceScalarKeys(vals: number[], f0: number, tol: number): Array<{ f: number; v: number; i: 'linear' }> {
+  const n = vals.length;
+  if (!n) return [];
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const stack: Array<[number, number]> = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    let worst = -1;
+    let wd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const lin = vals[a] + ((vals[b] - vals[a]) * (i - a)) / (b - a);
+      const d = Math.abs(vals[i] - lin);
+      if (d > wd) {
+        wd = d;
+        worst = i;
+      }
+    }
+    if (worst > 0) {
+      keep[worst] = 1;
+      stack.push([a, worst], [worst, b]);
+    }
+  }
+  const out: Array<{ f: number; v: number; i: 'linear' }> = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push({ f: f0 + i, v: +vals[i].toFixed(3), i: 'linear' });
+  return out;
 }
 
 /* ═══════════════════════ 6. BAKE + REDUKSI KEY ═══════════════════════ */

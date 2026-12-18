@@ -1,0 +1,244 @@
+{
+  "load": "last_bloom_s01",
+  "pre": {
+    "caleb": {
+      "x": 87.333,
+      "y": 2.605,
+      "z": -10.064,
+      "g": 1.56,
+      "yaw": -2.451
+    },
+    "midnight": {
+      "x": 87.903,
+      "y": 0.42,
+      "z": -10.08,
+      "h": -3.141
+    },
+    "riding": "midnight",
+    "meta": "naik Midnight"
+  },
+  "possessed": {
+    "x": 87.90288960058835,
+    "y": 1.8692499999999999,
+    "z": -10.012472778842842,
+    "g": 0.42,
+    "mounted": "mounted",
+    "horseId": "midnight",
+    "hl": {
+      "x": 87.90282834509655,
+      "z": -10.080072751089617,
+      "h": -3.1406865071372763,
+      "speed": 9.599808078655757
+    },
+    "coat": "grulla"
+  },
+  "possess_delta_cm": 93.2,
+  "horse_delta_cm": 0,
+  "on_train_idle": [
+    {
+      "f": 307.6,
+      "x": 87.89,
+      "z": -13.51,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 5970.21,
+      "coast": false
+    },
+    {
+      "f": 326.4,
+      "x": 87.9,
+      "z": -17.86,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 5977.73,
+      "coast": false
+    },
+    {
+      "f": 347.8,
+      "x": 87.89,
+      "z": -20.26,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 5985.65,
+      "coast": false
+    },
+    {
+      "f": 364.6,
+      "x": 87.9,
+      "z": -20.8,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 5992.85,
+      "coast": false
+    },
+    {
+      "f": 385,
+      "x": 87.9,
+      "z": -20.81,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 6000.53,
+      "coast": false
+    },
+    {
+      "f": 404.6,
+      "x": 87.9,
+      "z": -20.81,
+      "g": 0.42,
+      "st": "grounded",
+      "wt": 0,
+      "shown": 6008.37,
+      "coast": false
+    }
+  ],
+  "on_train_walk": {
+    "f": 471.4,
+    "x": 87.89,
+    "z": -22.43,
+    "g": 0.42,
+    "st": "grounded"
+  },
+  "takes": {
+    "res": "Caleb Hale + Midnight terekam: f300–f502 (8.5 dtk). Ctrl+Z untuk membatalkan.",
+    "caleb": [
+      {
+        "f0": 300,
+        "end": 502,
+        "bi": 8,
+        "bo": 0,
+        "hold": true,
+        "link": "link_mxt9avdl_2",
+        "part": "human"
+      }
+    ],
+    "midnight": [
+      {
+        "f0": 300,
+        "end": 502,
+        "bi": 8,
+        "bo": 0,
+        "hold": true,
+        "link": "link_mxt9avdl_2",
+        "part": "horse"
+      }
+    ]
+  },
+  "steps": {
+    "299->300": {
+      "caleb_cm": 41.5,
+      "horse_cm": 40
+    },
+    "300->301": {
+      "caleb_cm": 38.5,
+      "horse_cm": 38.9
+    },
+    "301->302": {
+      "caleb_cm": 38.1,
+      "horse_cm": 38.4
+    },
+    "302->304": {
+      "caleb_cm": 76.1,
+      "horse_cm": 73.3
+    },
+    "304->306": {
+      "caleb_cm": 72.3,
+      "horse_cm": 67
+    },
+    "306->308": {
+      "caleb_cm": 67.4,
+      "horse_cm": 63.3
+    },
+    "308->310": {
+      "caleb_cm": 65.2,
+      "horse_cm": 63.3
+    },
+    "502->503": {
+      "caleb_cm": 0,
+      "horse_cm": 0
+    }
+  },
+  "cont_f300_cm": 3.1,
+  "rider_on_horse_end30": 6.8,
+  "hold_caleb_cm": 0,
+  "hold_horse_cm": 0,
+  "issues_caleb": {
+    "n": 6,
+    "first": [
+      301,
+      302,
+      303,
+      304,
+      305,
+      306
+    ],
+    "cats": {
+      "JOINT_SNAP:WARN": 1,
+      "HORSE_CLIP:CRITICAL": 8,
+      "HORSE_CLIP:WARN": 1
+    },
+    "sample": [
+      "HAND_R melompat 31 cm dalam 1 frame"
+    ]
+  },
+  "train_orig": {
+    "0": {
+      "s": 5843.329973101301,
+      "speed": 9.6
+    },
+    "100": {
+      "s": 5883.329973101301,
+      "speed": 9.6
+    },
+    "189": {
+      "s": 5918.929973101302,
+      "speed": 9.6
+    }
+  },
+  "start_train": true,
+  "train_after": {
+    "0": {
+      "s": 5843.329973101301,
+      "speed": 9.6
+    },
+    "100": {
+      "s": 5883.329973101301,
+      "speed": 9.6
+    },
+    "189": {
+      "s": 5918.93,
+      "speed": 4.804421052635007
+    },
+    "250": {
+      "s": 5943.71,
+      "speed": 9.943999999995867
+    }
+  },
+  "train_hold": "{\"before\":false,\"after\":true}",
+  "train_f0_delta_m": 0,
+  "train_f100_delta_m": 0,
+  "train_f189_delta_m": 0,
+  "shot_range_600": {
+    "s": 540,
+    "e": 719,
+    "label": "04   Homeward"
+  },
+  "autostop_cfg": "{\"stop\":719,\"view\":\"viewfinder\"}",
+  "autostop": {
+    "stopped": true,
+    "res": "Caleb Hale + Midnight terekam: f600–f719 (5.0 dtk). Ctrl+Z untuk membatalkan.",
+    "view": "free"
+  },
+  "newproj": "{\"issues\":{\"n\":0,\"first\":[],\"cats\":{},\"sample\":[]}}",
+  "newproj_hud": "Jalan kaki · tidak ada kuda di dekat subjek",
+  "newproj_issues": {
+    "n": 0,
+    "first": [],
+    "cats": {},
+    "sample": []
+  }
+}

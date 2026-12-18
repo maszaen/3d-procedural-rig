@@ -45,6 +45,7 @@ import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
+import { SceneRecOverlay } from './studio/ui/SceneRecOverlay';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
@@ -189,6 +190,8 @@ export function App() {
     vehicle: import('./sim/vehicles/vehicleManager').VehicleHud | null;
     vehicleNear: string | null;
     riderState: string;
+    horseLocked: boolean;
+    train: { driving: boolean; near: boolean; mode: string; speedKmh: number; throttle: number; brake: number; nextStop: string | null; nextStopM: number | null; notice: string } | null;
   }>({
     mouseLook: false,
     follow: true,
@@ -203,6 +206,8 @@ export function App() {
     vehicle: null,
     vehicleNear: null,
     riderState: 'none',
+    horseLocked: false,
+    train: null,
   });
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
@@ -286,7 +291,7 @@ export function App() {
       const tel = engine.getTelemetry();
       const s = engine.getSettings();
       // angka FPS di status bar digambar oleh <FpsLabel> sendiri (tanpa merender ulang App)
-      if (session.studioMode !== 'playtest') return;
+      if (session.studioMode !== 'playtest' && !stage.recLive) return;
       const hud = {
         mouseLook: tel.mouseLookActive,
         follow: s.follow,
@@ -303,6 +308,16 @@ export function App() {
           : null,
         vehicleNear: tel.vehicleNear,
         riderState: tel.riderState,
+        horseLocked: engine.horseLocked,
+        train: tel.train
+          ? {
+              ...tel.train,
+              speedKmh: Math.round(tel.train.speedKmh),
+              throttle: Math.round(tel.train.throttle * 20) / 20,
+              brake: Math.round(tel.train.brake * 20) / 20,
+              nextStopM: tel.train.nextStopM === null ? null : Math.round(tel.train.nextStopM / 10) * 10,
+            }
+          : null,
       };
       const key = JSON.stringify(hud);
       if (key === lastHud) return;
@@ -381,7 +396,8 @@ export function App() {
           studio.session.project.cinematography
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
-        }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}`
+        }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
+          studio.session.sceneRecUiKey}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -463,6 +479,28 @@ export function App() {
         tag === 'SELECT' ||
         (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
       if (isTyping) return;
+
+      // Rekam di scene: F9 selesai, Backspace batal; pintasan Studio lain mati (Spasi = lompat, dst.)
+      if (session.sceneRec) {
+        if (e.key === 'F9' && !e.repeat) {
+          e.preventDefault();
+          stage.finishSceneRecording();
+        } else if (e.key === 'Backspace' && !e.repeat) {
+          e.preventDefault();
+          stage.cancelSceneRecording();
+        }
+        return;
+      }
+      // F9 di Studio: rekam aktor/kuda/kereta terpilih langsung di scene, atau buka panel pilih subjek
+      if (e.key === 'F9' && !e.repeat && session.studioMode === 'animate' && !stage.takeRecorder.active) {
+        e.preventDefault();
+        const subs = session.sceneRecSubjects();
+        const want = session.sceneRecPicker ? session.sceneRecPick : session.animSel?.actorId;
+        const subj = subs.find((x) => x.id === want);
+        if (subj) stage.beginSceneRecording(subj);
+        else session.setSceneRecPicker(true);
+        return;
+      }
 
       if (session.studioMode === 'jointlab') {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1961,10 +1999,45 @@ export function App() {
                 <MountAnomalyOverlay visible={session.studioMode === 'playtest' || session.studioMode === 'jointlab'} />
 
                 {/* Perekam Input Keyboard Playtest (Opt-In, Harus Klik Aktifkan / F8 Dulu!) */}
-                {session.studioMode === 'playtest' && studio && (
+                {/* Rekam langsung di scene: hitung mundur, HUD REC, notifikasi hasil */}
+                {session.studioMode === 'animate' && studio && <SceneRecOverlay session={session} stage={stage!} />}
+
+                {(session.studioMode === 'playtest' || !!stage?.recLive) && studio && (
                   <>
-                    <PlaytestInputLogOverlay engine={studio.engine} />
-                    <TakeRecorderOverlay session={session} stage={stage!} />
+                    {session.studioMode === 'playtest' && <PlaytestInputLogOverlay engine={studio.engine} />}
+                    {session.studioMode === 'playtest' && <TakeRecorderOverlay session={session} stage={stage!} />}
+
+                    {/* HUD masinis kereta No. 27 */}
+                    {playtestHud.train?.driving && (
+                      <div className="pointer-events-none absolute left-1/2 top-3 z-20 w-[300px] -translate-x-1/2 rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[11px] font-semibold text-[#F1CB88]">Kereta No. 27</span>
+                          <span className="ml-auto text-[24px] font-bold tabular-nums">{Math.abs(playtestHud.train.speedKmh)}</span>
+                          <span className="text-[11px] text-[#9A9A9A]">km/h{playtestHud.train.speedKmh < 0 ? ' mundur' : ''}</span>
+                        </div>
+                        {(
+                          [
+                            ['Gas', Math.max(0, playtestHud.train.throttle), '#57B87B'],
+                            ['Mundur', Math.max(0, -playtestHud.train.throttle), '#E5A43C'],
+                            ['Rem', Math.min(1, playtestHud.train.brake), '#E5484D'],
+                          ] as const
+                        ).map(([label, v, c]) => (
+                          <div key={label} className="mt-1 flex items-center gap-2 text-[10.5px]">
+                            <span className="w-[44px] text-[#9A9A9A]">{label}</span>
+                            <div className="h-[5px] flex-1 rounded-full bg-[#2A2A2A]">
+                              <div className="h-full rounded-full" style={{ width: `${v * 100}%`, background: c }} />
+                            </div>
+                          </div>
+                        ))}
+                        {playtestHud.train.nextStop && (
+                          <div className="mt-1.5 text-[10.5px] text-[#BDBDBD]">
+                            Stasiun berikut: <span className="text-[#F1CB88]">{playtestHud.train.nextStop}</span>
+                            {playtestHud.train.nextStopM !== null && ` · ${playtestHud.train.nextStopM >= 1000 ? (playtestHud.train.nextStopM / 1000).toFixed(1) + ' km' : playtestHud.train.nextStopM + ' m'}`}
+                          </div>
+                        )}
+                        {playtestHud.train.notice && <div className="mt-1 text-[10.5px] text-[#FFB86B]">{playtestHud.train.notice}</div>}
+                      </div>
+                    )}
 
                     {/* HUD kendaraan (mengemudi) / prompt naik kendaraan */}
                     {playtestHud.vehicle ? (
@@ -1991,7 +2064,26 @@ export function App() {
                         onPointerDown={(e) => e.stopPropagation()}
                         className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[4px] border border-[#333333] bg-[#1D1D1D]/90 px-2.5 py-1 text-[11px] text-[#E6E6E6] shadow-md"
                       >
-                        {playtestHud.riderState !== 'none' ? (
+                        {playtestHud.train?.driving ? (
+                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                            <span className="text-[#F1CB88]">Masinis No. 27</span>
+                            <button
+                              type="button"
+                              onClick={() => studio.engine.interact()}
+                              className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 text-white hover:bg-[#5682C4]"
+                            >
+                              [E] Turun
+                            </button>
+                          </div>
+                        ) : playtestHud.train?.near ? (
+                          <button
+                            type="button"
+                            onClick={() => studio.engine.interact()}
+                            className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white hover:bg-[#5682C4]"
+                          >
+                            [E] Kemudikan kereta
+                          </button>
+                        ) : playtestHud.riderState !== 'none' ? (
                           <div className="flex items-center gap-2 font-mono text-[10.5px]">
                             <span className="text-[#F2B705]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
                             <span className="text-[#BDBDBD]">
@@ -2054,6 +2146,8 @@ export function App() {
                                 ? `Mounting... (${playtestHud.horseDist.toFixed(1)}m)`
                                 : `Approaching Horse (${playtestHud.horseDist.toFixed(1)}m · [E] Cancel)`}
                             </button>
+                          ) : playtestHud.horseLocked ? (
+                            <span className="font-mono text-[10.5px] text-[#9A9A9A]">Jalan kaki · tidak ada kuda di dekat subjek</span>
                           ) : (
                             <button
                               type="button"
@@ -2373,6 +2467,16 @@ export function App() {
                 <span>[WASD + E/Q] Fly</span>
                 <span>[Shift] Fast Fly</span>
                 <span>[Scroll] Fly Speed</span>
+              </>
+            ) : playtestHud.train?.driving ? (
+              <>
+                <span>[W] Gas</span>
+                <span>[S] Rem / Mundur</span>
+                <span>[Space] Rem Darurat</span>
+                <span>[H] Peluit</span>
+                <span>[E] Turun (saat berhenti)</span>
+                <span>[F9] Rekam Take</span>
+                <span>[Scroll] Jarak Kamera</span>
               </>
             ) : playtestHud.vehicle && playtestHud.riderState === 'seated' ? (
               playtestHud.vehicle.kind === 'excavator' ? (

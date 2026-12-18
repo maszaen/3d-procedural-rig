@@ -4,7 +4,7 @@
  */
 import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
-import { bakeTakeToPoseKeys, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
+import { bakeTakeToPoseKeys, carveTakes, IDENTITY_XF, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
 import {
   BASE_LAYER,
   chKey,
@@ -25,6 +25,8 @@ import {
   type AnimRigKind,
   type ChannelValues,
   type ProjectActorAnim,
+  TRAIN_CH,
+  TRAIN_ID,
 } from './anim/animRig';
 import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
@@ -135,6 +137,57 @@ export type SelectedTimelineItem =
   | { kind: 'motion2d'; clipId: string }
   | null;
 
+/* ───────── Rekam langsung di scene ───────── */
+export type SceneRecKind = 'actor' | 'horse' | 'train';
+export interface SceneRecSubject {
+  kind: SceneRecKind;
+  id: string;
+  name: string;
+}
+export interface SceneRecOptions {
+  /** Hitung mundur sebelum rekam (detik). */
+  countdownSec: number;
+  /** Frame mulai: playhead atau awal shot yang sedang aktif. */
+  startFrom: 'playhead' | 'shotStart';
+  /** Berhenti otomatis di akhir shot / akhir work area, atau manual (F9). */
+  autoStop: 'none' | 'shotEnd' | 'workEnd';
+  /** Kamera selama rekam: kamera orang ketiga di belakang subjek, atau kamera shot (viewfinder). */
+  camera: 'follow' | 'shot';
+  /** Pemeran lain selama rekam: ikut main (take/procedural) atau disembunyikan. */
+  others: 'play' | 'hide';
+  /** Sesudah rekaman berakhir: tahan pose terakhir, atau kembali (blend) ke gerak sebelumnya. */
+  after: 'hold' | 'return';
+  /** Panjang blend di sambungan (frame). */
+  blend: number;
+}
+export const SCENE_REC_DEFAULTS: SceneRecOptions = {
+  countdownSec: 5,
+  startFrom: 'playhead',
+  autoStop: 'none',
+  camera: 'follow',
+  others: 'play',
+  after: 'hold',
+  blend: 8,
+};
+const SCENE_REC_KEY = 'rigmo.max.sceneRec.v1';
+export interface SceneRecState {
+  subject: SceneRecSubject;
+  startFrame: number;
+  /** Frame berhenti otomatis (null = manual). */
+  stopFrame: number | null;
+  /** prep = menunggu frame mulai tergambar; countdown = subjek sudah diambil alih, scene diam; recording = jalan. */
+  phase: 'prep' | 'countdown' | 'recording';
+  countdownEndsAt: number;
+  /** Kuda yang ditunggangi subjek (sejak awal atau naik selama rekam). */
+  horseId: string | null;
+}
+/** Ringkasan rekaman terakhir (untuk notifikasi di viewport). */
+export interface SceneRecResult {
+  ok: boolean;
+  text: string;
+  at: number;
+}
+
 export class RigmoSession {
   file: RigmoFile;
   /** Mode studio: `animate` = Kamera/Timeline; `playtest` = sandbox fisika WASD + Kuda RDR2; `jointlab` = Pose Lab; `horselab` = Model Kuda 3D */
@@ -225,6 +278,157 @@ export class RigmoSession {
   animClipboard: { rig: AnimRigKind; values: ChannelValues } | null = null;
   /** Pesan singkat untuk panel animasi (mis. layer bobot 0 tidak bisa diedit). */
   animNotice = '';
+
+  /** Opsi rekam di scene (tersimpan antar sesi). */
+  sceneRecOpts: SceneRecOptions = (() => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SCENE_REC_KEY) : null;
+      if (raw) return { ...SCENE_REC_DEFAULTS, ...(JSON.parse(raw) as Partial<SceneRecOptions>) };
+    } catch {
+      // abaikan
+    }
+    return { ...SCENE_REC_DEFAULTS };
+  })();
+  /** Rekaman yang sedang berjalan (null = tidak merekam). */
+  sceneRec: SceneRecState | null = null;
+  /** Panel pilih subjek rekam terbuka. */
+  sceneRecPicker = false;
+  /** Subjek terpilih di panel pilih rekam (id aktor / kuda / kereta). */
+  sceneRecPick: string | null = null;
+  /** Hasil rekaman terakhir (notifikasi). */
+  sceneRecResult: SceneRecResult | null = null;
+  /** Jam film eksternal selama rekam (frame dari waktu simulasi), menggantikan jam dinding di `tick`. */
+  recClock: (() => number) | null = null;
+
+  setSceneRecOpts(patch: Partial<SceneRecOptions>) {
+    const o = { ...this.sceneRecOpts, ...patch };
+    o.countdownSec = Math.max(0, Math.min(30, Math.round(o.countdownSec)));
+    o.blend = Math.max(0, Math.min(48, Math.round(o.blend)));
+    this.sceneRecOpts = o;
+    try {
+      localStorage.setItem(SCENE_REC_KEY, JSON.stringify(o));
+    } catch {
+      // abaikan
+    }
+    this.notify();
+  }
+
+  setSceneRecPicker(open: boolean) {
+    this.sceneRecPicker = open;
+    if (open) {
+      const subs = this.sceneRecSubjects();
+      const pref = this.animSel?.actorId;
+      if (!subs.some((x) => x.id === this.sceneRecPick)) this.sceneRecPick = subs.find((x) => x.id === pref)?.id ?? subs[0]?.id ?? null;
+      if (pref && subs.some((x) => x.id === pref)) this.sceneRecPick = pref;
+    }
+    this.notify();
+  }
+
+  setSceneRecPick(id: string | null) {
+    this.sceneRecPick = id;
+    this.notify();
+  }
+
+  /** Kunci UI untuk render ulang (status rekam). */
+  get sceneRecUiKey(): string {
+    const r = this.sceneRec;
+    return `${r ? `${r.phase}:${r.subject.id}:${r.horseId ?? ''}` : '-'}|${this.sceneRecPicker}:${this.sceneRecPick}|${this.sceneRecResult?.at ?? 0}|${JSON.stringify(this.sceneRecOpts)}`;
+  }
+
+  /** Daftar pemeran yang bisa direkam di scene ini. */
+  sceneRecSubjects(): SceneRecSubject[] {
+    const st = this.project.aiStage;
+    const out: SceneRecSubject[] = [];
+    for (const a of st.actors) out.push({ kind: 'actor', id: a.id, name: a.name || a.id });
+    for (const h of st.horses ?? []) out.push({ kind: 'horse', id: h.id, name: h.name || h.id });
+    if (this.trainAvailable) out.push({ kind: 'train', id: TRAIN_ID, name: 'Kereta No. 27' });
+    return out;
+  }
+
+  /**
+   * Terapkan hasil rekam di scene sebagai SATU langkah undo: klip disalin ke proyek, take dipasang tepat di
+   * `f0` tanpa penyelarasan, rentang lama dikosongkan (take dipotong/dipecah, pose key bake di tengah dibuang),
+   * sambungan diberi blend, dan sesudahnya pose ditahan (atau kembali ke gerak lama). Key kereta di rentang diganti.
+   */
+  applySceneRecording(a: {
+    f0: number;
+    clip: TakeClip;
+    parts: Array<{ actorId: string; part: 'human' | 'horse' }>;
+    trainKeys?: AnimKey[];
+    blend: number;
+    after: 'hold' | 'return';
+  }): { f1: number; takeIds: string[] } {
+    this.pushUndoSnapshot();
+    const p = this.project;
+    const f0 = a.f0;
+    const f1 = f0 + a.clip.n - 1;
+    p.actorAnim ??= { tracks: {} };
+    p.actorAnim.clips ??= {};
+    if (a.parts.length) p.actorAnim.clips[a.clip.id] = structuredClone(a.clip);
+    // rekaman melewati akhir scene → scene diperpanjang (work area ikut bila menempel di akhir)
+    if (f1 > p.duration) {
+      const atEnd = p.workArea[1] >= p.duration;
+      p.duration = f1 + 1;
+      if (atEnd) p.workArea = [p.workArea[0], p.duration];
+    }
+    const blend = Math.max(0, Math.min(Math.floor((f1 - f0) / 3), a.blend));
+    const link = a.parts.length > 1 ? rigmoId('link') : undefined;
+    const takeIds: string[] = [];
+    for (const part of a.parts) {
+      const rig = this.animRigOf(part.actorId);
+      if (!rig) continue;
+      const tr = this.ensureAnimTrack(part.actorId, rig);
+      const cut = carveTakes(tr.takes ?? [], f0, f1, blend, () => rigmoId('pt'));
+      let hasAfter = cut.hasAfter;
+      const pk = tr.poseKeys ?? [];
+      if (pk.length) {
+        const lo = f0 + blend;
+        const hi = f1 - blend;
+        if (pk[0].f <= f1 + 1 && pk[pk.length - 1].f >= f1 + 1) hasAfter = true;
+        tr.poseKeys = pk.filter((k) => k.f < lo || k.f > hi);
+        // tahan pose dari bake lama berakhir saat rekaman baru mulai
+        const last = tr.poseKeys[tr.poseKeys.length - 1];
+        if (last && last.h && last.f < f0) delete last.h;
+      }
+      const take: PlacedTake = {
+        id: rigmoId('pt'),
+        clip: a.clip.id,
+        name: a.clip.name,
+        part: part.part,
+        f0,
+        inF: 0,
+        outF: a.clip.n - 1,
+        xf: { ...IDENTITY_XF },
+        link,
+        blendIn: blend,
+        blendOut: hasAfter || a.after === 'return' ? blend : 0,
+        hold: !hasAfter && a.after === 'hold',
+        source: 'scene',
+      };
+      tr.takes = [...cut.takes, take];
+      takeIds.push(take.id);
+    }
+    if (a.trainKeys?.length && this.trainAvailable) {
+      const tr = this.ensureAnimTrack(TRAIN_ID, 'train');
+      const lo = a.trainKeys[0].f;
+      const hi = a.trainKeys[a.trainKeys.length - 1].f;
+      const old = tr.ch[TRAIN_CH] ?? [];
+      // rekaman pertama: gerak asli kereta sebelum rekaman dipertahankan (key tidak menahan ke belakang)
+      if (!old.length) tr.keyHold = { before: false, after: a.after === 'hold' };
+      const keep = old.filter((k) => k.f < lo || k.f > hi);
+      tr.ch[TRAIN_CH] = [...keep, ...a.trainKeys].sort((x, y) => x.f - y.f);
+    }
+    this.gcTakeClips();
+    if (a.parts.length && takeIds.length) this.animSelTake = { actorId: a.parts[0].actorId, takeId: takeIds[0] };
+    this.commit();
+    return { f1, takeIds };
+  }
+
+  /** Catat hasil rekam untuk notifikasi viewport. */
+  setSceneRecResult(ok: boolean, text: string) {
+    this.sceneRecResult = { ok, text, at: Date.now() };
+    this.notify();
+  }
 
   private listeners = new Set<() => void>();
   private undoStack: string[] = [];
@@ -758,6 +962,7 @@ export class RigmoSession {
 
   /** Jenis rig sebuah id aktor di proyek aktif (null = bukan aktor/kuda). */
   animRigOf(actorId: string): AnimRigKind | null {
+    if (actorId === TRAIN_ID) return this.trainAvailable ? 'train' : null;
     const st = this.project.aiStage;
     if (st.actors.some((a) => a.id === actorId)) return 'human';
     if ((st.horses ?? []).some((h) => h.id === actorId)) return 'horse';
@@ -803,7 +1008,26 @@ export class RigmoSession {
       ap && ap.actorId === actorId && ap.projectId === this.file.activeProjectId && Math.round(frame) === ap.frame
         ? ap.values
         : undefined;
-    return sampleTrack(this.animTrack(actorId), frame, prev);
+    const out = sampleTrack(this.animTrack(actorId), frame, prev);
+    // kereta: kanal absolut; tanpa key = posisi kereta yang sedang tampil (jadwal / film set)
+    if (actorId === TRAIN_ID && !(TRAIN_CH in out)) out[TRAIN_CH] = this.trainBaseS;
+    return out;
+  }
+
+  /** Peta punya kereta No. 27 (diisi stage). */
+  trainAvailable = false;
+  /** Posisi kereta yang tampil di playhead sebelum ada key (m sepanjang rute, diisi stage). */
+  trainBaseS = 0;
+
+  /** Hapus semua key kereta → kereta kembali ke gerak bawaan (jadwal / film set). */
+  clearTrainKeys() {
+    const p = this.project;
+    if (!p.actorAnim?.tracks[TRAIN_ID] || this.playing) return;
+    this.pushUndoSnapshot();
+    delete p.actorAnim.tracks[TRAIN_ID];
+    this.animSelKeys = this.animSelKeys.filter((k) => k.actorId !== TRAIN_ID);
+    if (this.animPreview?.actorId === TRAIN_ID) this.animPreview = null;
+    this.commit();
   }
 
   /** Ada key di channel ini tepat di playhead? */
@@ -875,7 +1099,8 @@ export class RigmoSession {
       lc[ch] = arr.filter((k) => k.f !== this.frame);
       if (!lc[ch].length) delete lc[ch];
     } else {
-      this.writeAnimKey(tr, ch, sampleLayer(tr, this.activeLayer(tr), this.exactFrame)[ch] ?? 0);
+      const v = rig === 'train' ? this.animValues(actorId)[ch] : sampleLayer(tr, this.activeLayer(tr), this.exactFrame)[ch];
+      this.writeAnimKey(tr, ch, v ?? 0);
     }
     this.commit();
   }
@@ -884,7 +1109,8 @@ export class RigmoSession {
   private writeAnimKey(tr: ActorAnimTrack, id: string, v: number) {
     const F = this.frame;
     const ch = layerCh(tr, this.activeLayer(tr));
-    const base = pinAround(ch[id] ?? [], F, this.animEditFalloff, this.project.duration);
+    // kereta: nilai absolut → tanpa pin edit lokal (pin bernilai 0 = melompat ke awal rute)
+    const base = tr.rig === 'train' ? ch[id] ?? [] : pinAround(ch[id] ?? [], F, this.animEditFalloff, this.project.duration);
     ch[id] = upsertKey(base, F, v);
   }
 
@@ -1205,13 +1431,21 @@ export class RigmoSession {
   }
 
   /** Pasang take (satu atau pasangan penunggang+kuda) ke track aktor. Klip disalin ke proyek. */
-  placeTakes(entries: Array<{ actorId: string; take: PlacedTake }>, clip: TakeClip) {
+  placeTakes(entries: Array<{ actorId: string; take: PlacedTake }>, clip: TakeClip, trainKeys?: AnimKey[]) {
     if (this.playing || !entries.length) return;
     this.pushUndoSnapshot();
     const p = this.project;
     p.actorAnim ??= { tracks: {} };
     p.actorAnim.clips ??= {};
     p.actorAnim.clips[clip.id] = structuredClone(clip);
+    if (trainKeys?.length && this.trainAvailable) {
+      // gerak kereta dari take masinis: ganti key kereta di rentang take
+      const tr = this.ensureAnimTrack(TRAIN_ID, 'train');
+      const a = trainKeys[0].f;
+      const b = trainKeys[trainKeys.length - 1].f;
+      const keep = (tr.ch[TRAIN_CH] ?? []).filter((k) => k.f < a || k.f > b);
+      tr.ch[TRAIN_CH] = [...keep, ...trainKeys].sort((x, y) => x.f - y.f);
+    }
     for (const e of entries) {
       const rig = this.animRigOf(e.actorId);
       if (!rig) continue;
@@ -1313,6 +1547,8 @@ export class RigmoSession {
       if (!clip || !tr) continue;
       const keys = bakeTakeToPoseKeys(e.take, clip, tolCm).filter((k) => k.f >= 0 && k.f <= this.project.duration);
       if (!keys.length) continue;
+      // take yang menahan pose terakhir → pose key terakhir ikut menahan (aktor tidak kembali ke gerak lama)
+      if (e.take.hold) keys[keys.length - 1].h = 1;
       const f0 = keys[0].f;
       const f1 = keys[keys.length - 1].f;
       tr.poseKeys = [...(tr.poseKeys ?? []).filter((k) => k.f < f0 || k.f > f1), ...keys].sort((x, y) => x.f - y.f);
@@ -1687,11 +1923,13 @@ export class RigmoSession {
   }
 
   togglePlay() {
+    if (this.sceneRec) return;
     if (this.playing) this.pause();
     else this.play();
   }
 
   seek(frame: number) {
+    if (this.sceneRec && this.sceneRec.phase !== 'prep') return;
     this.playing = false;
     this.exactFrame = Math.max(0, Math.min(this.project.duration, Math.round(frame)));
     this.saveSessionUi();
@@ -1700,6 +1938,13 @@ export class RigmoSession {
 
   tick(now: number) {
     if (!this.playing) return;
+    if (this.recClock) {
+      // rekam di scene: playhead mengikuti waktu simulasi (subjek & pemeran lain selalu sinkron)
+      this.exactFrame = this.recClock();
+      this.playPrevNow = now;
+      this.notify();
+      return;
+    }
     const dt = Math.min(0.1, Math.max(0, (now - this.playPrevNow) / 1000));
     this.playPrevNow = now;
     const [inF, outF] = this.project.workArea;

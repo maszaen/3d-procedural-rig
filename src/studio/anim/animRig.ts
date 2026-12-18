@@ -14,7 +14,11 @@ import type { PlacedTake, PoseKey, TakeClip } from './takes';
 
 /* ═══════════════════════ 1. FORMAT DATA ═══════════════════════ */
 
-export type AnimRigKind = 'human' | 'horse';
+export type AnimRigKind = 'human' | 'horse' | 'train';
+/** Id track kereta No. 27 di `actorAnim.tracks` (bukan aktor cast). */
+export const TRAIN_ID = '__train';
+/** Kanal posisi kereta: jarak sepanjang rute (m), nilai ABSOLUT (bukan offset). Tanpa key = ikut jadwal. */
+export const TRAIN_CH = 'train.s';
 /** Interpolasi dari key ini ke key berikutnya. `auto` = kurva halus auto-clamped (tanpa overshoot).
  *  `easeOut` = mulai cepat lalu melambat masuk ke key berikutnya (cubic out).
  *  `easeInOut` = mulai pelan, akhir pelan (cubic in-out). Ease In murni sengaja tidak disediakan. */
@@ -92,6 +96,11 @@ export interface ActorAnimTrack {
   layers?: AnimLayer[];
   /** kontak tangan/kaki (space switching) */
   contacts?: AnimContact[];
+  /**
+   * Track kereta: apakah key menahan nilainya sebelum key pertama / sesudah key terakhir (default ya).
+   * Rekaman kereta pertama menyetel `before: false` agar gerak asli (jadwal / film set) sebelum rekaman tetap utuh.
+   */
+  keyHold?: { before?: boolean; after?: boolean };
 }
 
 export const BASE_LAYER = 'edit';
@@ -215,8 +224,12 @@ export const HORSE_CONTROLS: AnimControlDef[] = [
   { id: 'hoof_HR', label: 'Kuku Belakang Kanan', kind: 'move', channels: T },
 ];
 
+export const TRAIN_CONTROLS: AnimControlDef[] = [
+  { id: 'train', label: 'Kereta di rel', kind: 'move', channels: [{ id: 's', label: 'Jarak di rel', unit: 'm' }] },
+];
+
 export function controlsOf(rig: AnimRigKind) {
-  return rig === 'human' ? HUMAN_CONTROLS : HORSE_CONTROLS;
+  return rig === 'human' ? HUMAN_CONTROLS : rig === 'train' ? TRAIN_CONTROLS : HORSE_CONTROLS;
 }
 export function controlDef(rig: AnimRigKind, id: string) {
   return controlsOf(rig).find((c) => c.id === id);

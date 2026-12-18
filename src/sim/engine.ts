@@ -10,6 +10,9 @@ import { runSteps, runStepsAsync, type BuildSteps } from './steps';
 import { runPreRenderHooks } from './filmAnimators';
 import * as THREE from 'three';
 import { VehicleManager, type VehicleHud, type Vehicle } from './vehicles/vehicleManager';
+import { DECK, DRIVE } from './train';
+import { carPoint } from './trainBoarding';
+import { ROUTE_LENGTH, STOPS } from './railway';
 import { VehicleRider, type RiderState } from './vehicles/riderAnim';
 import { GOLD_MINE_MAP_ID, GM_VEHICLE_SPAWNS, GM_COLLIDERS } from './goldMine';
 import { NUCLEON_WORLD_MAP_ID, NW_VEHICLE_SPAWNS, NW_COLLIDERS } from './nucleonWorld';
@@ -221,6 +224,22 @@ export interface Telemetry {
   vehicleNear: string | null;
   /** status pengemudi kendaraan */
   riderState: RiderState;
+  /** kereta No. 27 (null = peta tanpa kereta) */
+  train: TrainTelemetry | null;
+}
+
+export interface TrainTelemetry {
+  /** pemain sedang jadi masinis */
+  driving: boolean;
+  /** berdiri dekat kabin lokomotif & kereta diam → E untuk mengemudi */
+  near: boolean;
+  mode: 'schedule' | 'manual';
+  speedKmh: number;
+  throttle: number;
+  brake: number;
+  nextStop: string | null;
+  nextStopM: number | null;
+  notice: string;
 }
 
 /**
@@ -536,7 +555,11 @@ export class Engine {
     }, 150);
   }
 
+  /** Selama rekam di scene: state pemain sandbox Playtest TIDAK ditimpa ke localStorage. */
+  persistLocked = false;
+
   flushPersistedState() {
+    if (this.persistLocked) return;
     try {
       if (typeof localStorage === 'undefined') return;
       const livePlaytest = !this.timeline?.drivesActor();
@@ -1028,8 +1051,12 @@ export class Engine {
    *      - Jarak menengah (`<= 4.0m`) -> Koboi jalan mendekat dulu sampai menyentuh sanggurdi, baru animasi naik!
    *      - Jarak jauh (`> 4.0m`) -> Panggil `90% Kuda : 10% Manusia` menghampiri satu sama lain, lalu naik saat terjangkau!
    */
+  /** Kuda engine tidak mewakili kuda mana pun (rekam di scene tanpa kuda) → tidak bisa dipanggil/dinaiki. */
+  horseLocked = false;
+
   interactMountOrDismount(): boolean {
     if (this.settings.playtestMode !== 'human') return false;
+    if (this.horseLocked && this.mountCtrl.state === 'unmounted') return false;
     if (this.mountCtrl.state === 'mounted' || this.mountCtrl.state === 'dismount_braking') {
       const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
       const isBraking = this.keys.has('ctrl') || this.horseLoco.isSlidingStopActive;
@@ -1144,6 +1171,7 @@ export class Engine {
           ? (this.vehicles.nearest(this.loco.x, this.loco.z)?.label ?? null)
           : null,
       riderState: this.rider.state,
+      train: this.trainTelemetry(),
     };
   }
 
@@ -1343,6 +1371,14 @@ export class Engine {
   /** Tombol E / tombol HUD: naik-turun objek terdekat (kendaraan atau kuda). */
   interact() {
     if (this.timeline?.drivesActor()) return;
+    if (this.trainDriving) {
+      this.exitTrain();
+      return;
+    }
+    if (this.nearTrainCab()) {
+      this.enterTrain();
+      return;
+    }
     if (this.rider.state === 'seated') {
       this.requestExitVehicle();
       return;
@@ -1359,6 +1395,128 @@ export class Engine {
     }
     this.interactMountOrDismount();
   }
+  /* ───────── Kereta: masinis di kabin lokomotif ───────── */
+
+  /** Titik berdiri masinis di lantai kabin (sisi kanan menghadap depan). */
+  private trainCab() {
+    const train = this.world.train;
+    if (!train) return null;
+    const eng = train.frames[0];
+    const p = carPoint(eng, -0.72, -4.35);
+    return { ...p, y: DECK, yaw: eng.yaw, frame: eng };
+  }
+
+  /** Pemain (jalan kaki) dekat kabin & kereta hampir diam → bisa naik mengemudi. */
+  nearTrainCab() {
+    const cab = this.trainCab();
+    if (!cab || this.trainDriving || this.settings.playtestMode !== 'human' || this.mountCtrl.isActive) return false;
+    if (this.rider.state !== 'none' || this.actions.state !== 'grounded') return false;
+    if (Math.abs(this.world.train!.service.speed) > 1.2) return false;
+    return Math.hypot(cab.x - this.loco.x, cab.z - this.loco.z) < 4.2 && Math.abs(this.loco.groundS.value - DECK) < 2.2;
+  }
+
+  enterTrain() {
+    const train = this.world.train;
+    const cab = this.trainCab();
+    if (!train || !cab) return;
+    this.cancelRestPose();
+    this.director.cancel();
+    train.takeControl();
+    this.loco.stance = 'stand';
+    this.loco.reset(cab.x, cab.z, cab.yaw, DECK);
+    this.actions.reset();
+    this.trainDriving = true;
+    this.camDistBeforeTrain = this.cam.dist;
+    this.cam.dist = Math.max(this.cam.dist, 16);
+    this.cam.yaw = cab.yaw + Math.PI; // mulai dari belakang lokomotif, menghadap rel di depan
+    this.camPitchBeforeTrain = this.cam.pitch;
+    this.cam.pitch = 0.38; // dari atas atap gerbong, bukan setinggi kabin
+    this.trainNotice = '';
+  }
+
+  exitTrain(force = false) {
+    const train = this.world.train;
+    if (!this.trainDriving) return;
+    if (!force && train && Math.abs(train.manual.v) > 0.8) {
+      this.trainNotice = 'Rem dulu sampai berhenti (S / Spasi), baru turun.';
+      this.trainNoticeAt = performance.now();
+      return;
+    }
+    this.trainDriving = false;
+    this.cam.dist = this.camDistBeforeTrain || this.cam.dist;
+    this.cam.pitch = this.camPitchBeforeTrain;
+    if (train) {
+      train.manual.throttle = 0;
+      const eng = train.frames[0];
+      for (const side of [-1, 1]) {
+        const p = carPoint(eng, side * 2.45, -4.35);
+        const gy = this.terrain.heightAt(p.x, p.z, 0);
+        if (this.terrain.collideCircle(p.x, p.z, 0.37, undefined, gy).hit) continue;
+        this.loco.reset(p.x, p.z, eng.yaw + side * Math.PI / 2, gy);
+        this.actions.reset();
+        break;
+      }
+    }
+  }
+
+  /** Lepas kendali manual: kereta kembali ikut jadwal stasiun. */
+  trainToSchedule() {
+    if (this.trainDriving) this.exitTrain(true);
+    this.world.train?.releaseToSchedule();
+  }
+
+  private stepTrainDriver(dt: number) {
+    const train = this.world.train;
+    if (!train) return;
+    const l = this.loco;
+    const eng = train.frames[0];
+    if (!eng.contains(l.x, l.z) || Math.abs(l.groundS.value - DECK) > 0.5 || this.actions.state !== 'grounded') {
+      this.trainDriving = false; // jatuh / terlempar dari kabin
+      this.cam.dist = this.camDistBeforeTrain || this.cam.dist;
+      return;
+    }
+    const v = train.manual.v;
+    let throttle = 0, brake = 0;
+    if (this.keys.has('w')) {
+      if (v < -0.3) brake = 1;
+      else throttle = 1;
+    }
+    if (this.keys.has('s')) {
+      if (v > 0.3) brake = 1;
+      else throttle = -1;
+    }
+    if (this.keys.has('space')) {
+      brake = DRIVE.emergency / DRIVE.brake;
+      throttle = 0;
+    }
+    train.stepManual(dt, throttle, brake);
+  }
+
+  private trainTelemetry(): TrainTelemetry | null {
+    const train = this.world.train;
+    if (!train) return null;
+    const sv = train.service;
+    const dir = sv.speed < -0.05 ? -1 : 1;
+    let best: { name: string; d: number } | null = null;
+    const L = ROUTE_LENGTH;
+    for (const [name, at] of STOPS) {
+      const d = ((((at - sv.s) * dir) % L) + L) % L;
+      if (!best || d < best.d) best = { name, d };
+    }
+    if (this.trainNotice && performance.now() - this.trainNoticeAt > 3500) this.trainNotice = '';
+    return {
+      driving: this.trainDriving,
+      near: this.nearTrainCab(),
+      mode: train.drive,
+      speedKmh: sv.speed * 3.6,
+      throttle: train.manual.throttle,
+      brake: train.manual.brake,
+      nextStop: best?.name ?? null,
+      nextStopM: best ? best.d : null,
+      notice: this.trainNotice,
+    };
+  }
+
   /** Kendaraan yang sedang dinaiki/dituju pengemudi (untuk panel). */
   riderVehicle() {
     return this.vehicles?.byId(this.riderTarget) ?? null;
@@ -1425,9 +1583,10 @@ export class Engine {
     if ((performance.now() - this.lastMouseLookMs) / 1000 < (st.followRotationDelay ?? 2)) return;
     const riding = st.playtestMode === 'horse' || this.mountCtrl.isActive;
     const veh = this.rider.seated ? (this.vehicles?.driving ?? null) : null;
+    const loco27 = this.trainDriving ? this.world.train?.frames[0] : undefined;
     // kendaraan mundur: kamera tetap di belakang badan (bukan berbalik ke arah gerak)
-    const heading = veh ? veh.heading() : riding ? this.horseLoco.heading : this.loco.heading;
-    const speed = veh ? Math.abs(veh.speed()) * 1.4 : riding ? this.horseLoco.speed : this.loco.speed;
+    const heading = loco27 ? loco27.yaw : veh ? veh.heading() : riding ? this.horseLoco.heading : this.loco.heading;
+    const speed = loco27 ? Math.abs(this.world.train!.service.speed) * 1.4 : veh ? Math.abs(veh.speed()) * 1.4 : riding ? this.horseLoco.speed : this.loco.speed;
     if (speed < 0.3) return; // diam: biarkan sudut kamera pemain
     const want = heading + Math.PI;
     const d = Math.atan2(Math.sin(want - this.cam.yaw), Math.cos(want - this.cam.yaw));
@@ -1472,6 +1631,14 @@ export class Engine {
   viewportShading: 'wire' | 'solid' | 'material' | 'rendered' = 'material';
   /** Kendaraan playtest (peta tambang). */
   vehicles: VehicleManager | null = null;
+  /** Pemain sedang mengemudikan kereta dari kabin lokomotif. */
+  trainDriving = false;
+  private camDistBeforeTrain = 0;
+  private camPitchBeforeTrain = 0.15;
+  private trainNotice = '';
+  private trainNoticeAt = 0;
+  /** Dipanggil saat H ditekan di kabin (studio memutar peluit). */
+  onTrainWhistle: (() => void) | null = null;
   private camDistBeforeVehicle = 2.85;
   /** pengemudi kendaraan (animasi naik/duduk/turun) */
   rider = new VehicleRider();
@@ -1714,6 +1881,20 @@ export class Engine {
         if (k === 'e') {
           e.preventDefault();
           this.interact();
+          return;
+        }
+        if (this.trainDriving) {
+          if (k === 'h') {
+            e.preventDefault();
+            this.onTrainWhistle?.();
+          }
+          // di kabin: hanya gas/rem (W/S/panah/Spasi) yang dicatat; aksi karakter lain dimatikan
+          if (k === ' ') {
+            e.preventDefault();
+            this.keys.add('space');
+          } else if (k === 'w' || k === 's' || k === 'arrowup' || k === 'arrowdown') {
+            this.keys.add(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k);
+          }
           return;
         }
         // saat di kendaraan, tombol aksi karakter tidak berlaku (huruf dipakai kontrol kendaraan)
@@ -2508,7 +2689,10 @@ export class Engine {
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
     if (live) {
-      this.applyManual(dt * this.settings.timeScale);
+      if (this.trainDriving) {
+        this.manualMove = false;
+        this.loco.stopCommand();
+      } else this.applyManual(dt * this.settings.timeScale);
     } else if (!this.cam.follow) {
       let f = 0, rgt = 0, u = 0;
       if (this.keys.has('w')) f += 1;
@@ -2524,6 +2708,7 @@ export class Engine {
     this.acc = live ? this.acc + dt * this.settings.timeScale : 0;
     let n = 0;
     while (this.acc >= FIXED_DT && n < 24) {
+      if (this.trainDriving) this.stepTrainDriver(FIXED_DT);
       this.world.train?.update(this.simTime + FIXED_DT,
         this.mountCtrl.isActive || this.rider.active ? undefined : this.actions, this.horseLoco);
       this.updateRestPose(FIXED_DT);
@@ -2828,6 +3013,14 @@ export class Engine {
         charBaseY = this.vehicleTarget.y;
         pivotOffsetY = 0;
       }
+    }
+    if (live && this.trainDriving && this.world.train) {
+      // kamera masinis: ikuti lokomotif dari atas-belakang (bukan terjepit di dalam kabin)
+      const eng = this.world.train.frames[0];
+      focusX = eng.x;
+      focusZ = eng.z;
+      charBaseY = 5.2;
+      pivotOffsetY = 0;
     }
 
     this.focusPt.set(focusX, charBaseY + pivotOffsetY, focusZ);

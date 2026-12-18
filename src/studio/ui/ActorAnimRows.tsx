@@ -8,8 +8,9 @@
 import { useState } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
-import { controlsOf, framesOfControl, framesOfTrack, isPinFrame, layerCh, layersOf, type ActorAnimTrack } from '../anim/animRig';
+import { controlsOf, framesOfControl, framesOfTrack, isPinFrame, layerCh, layersOf, TRAIN_ID, type ActorAnimTrack, type AnimRigKind } from '../anim/animRig';
 import { takeEnd } from '../anim/takes';
+import { IconHorse, IconHuman, IconTrain } from './BlenderIcons';
 
 type Sel = RigmoSession['animSelKeys'][number];
 const tok = (s: Sel) => `${s.actorId}|${s.control}|${s.frame}`;
@@ -28,9 +29,10 @@ export function ActorAnimRows({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const proj = session.project;
   const tracks = proj.actorAnim?.tracks ?? {};
-  const cast: Array<{ id: string; name: string; rig: 'human' | 'horse' }> = [
+  const cast: Array<{ id: string; name: string; rig: AnimRigKind }> = [
     ...proj.aiStage.actors.map((a) => ({ id: a.id, name: a.name, rig: 'human' as const })),
     ...(proj.aiStage.horses ?? []).map((h) => ({ id: h.id, name: h.name, rig: 'horse' as const })),
+    ...(session.trainAvailable ? [{ id: TRAIN_ID, name: 'Kereta No. 27', rig: 'train' as const }] : []),
   ];
   const sel = session.animSel;
   const hasAnim = (t: ActorAnimTrack | undefined) =>
@@ -156,35 +158,77 @@ export function ActorAnimRows({
     window.addEventListener('pointerup', onUp);
   };
 
-  const takeStrips = (actorId: string, tr: ActorAnimTrack | undefined) =>
-    (tr?.takes ?? []).map((t) => {
+  const takeStrips = (actorId: string, tr: ActorAnimTrack | undefined) => {
+    const takes = tr?.takes ?? [];
+    return takes.flatMap((t) => {
       const on = session.animSelTake?.takeId === t.id;
-      const w = ((takeEnd(t) - t.f0) / duration) * 100;
-      return (
+      const end = takeEnd(t);
+      const len = Math.max(1, end - t.f0);
+      const w = (len / duration) * 100;
+      const rec = t.source === 'scene';
+      const els = [
         <div
           key={t.id}
+          data-take={t.id}
           onPointerDown={(e) => startTakeDrag(e, actorId, t.id, 'move')}
-          title={`${t.name} · f${t.f0}–${takeEnd(t)} — seret: geser · tepi: potong · B: bake · Delete: buang`}
+          title={`${rec ? 'Rekaman scene' : 'Take'} ${t.name} · f${t.f0}–${end}${t.blendIn ? ` · blend masuk ${t.blendIn} f` : ''}${
+            t.blendOut ? ` · blend keluar ${t.blendOut} f` : ''
+          }${t.hold ? ' · tahan pose terakhir' : ''} — seret: geser · tepi: potong · B: bake · Delete: buang`}
           style={{ left: pct(t.f0), width: `${Math.max(0.4, w)}%` }}
           className={`absolute inset-y-[3px] z-[5] flex cursor-grab items-center overflow-hidden rounded-[3px] border px-1.5 text-[10px] ${
-            on ? 'border-[#FFC46B] bg-[#8A5A1E] text-white' : 'border-[#7A5A2E] bg-[#5A4122]/90 text-[#F3DDB5]'
+            rec
+              ? on
+                ? 'border-[#FF9A8C] bg-[#8E3027] text-white'
+                : 'border-[#9E3B33] bg-[#5A2422]/90 text-[#F6D2CD]'
+              : on
+                ? 'border-[#FFC46B] bg-[#8A5A1E] text-white'
+                : 'border-[#7A5A2E] bg-[#5A4122]/90 text-[#F3DDB5]'
           }`}
         >
+          {!!t.blendIn && (
+            <span
+              className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-white/35 to-transparent"
+              style={{ width: `${Math.min(100, (t.blendIn / len) * 100)}%` }}
+            />
+          )}
+          {!!t.blendOut && (
+            <span
+              className="pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l from-white/35 to-transparent"
+              style={{ width: `${Math.min(100, (t.blendOut / len) * 100)}%` }}
+            />
+          )}
           <span
             onPointerDown={(e) => startTakeDrag(e, actorId, t.id, 'in')}
-            className="absolute inset-y-0 left-0 w-[5px] cursor-ew-resize hover:bg-white/30"
+            className="absolute inset-y-0 left-0 z-[1] w-[5px] cursor-ew-resize hover:bg-white/30"
           />
-          <span className="truncate pl-1">
-            {t.link ? '⛓ ' : ''}
+          <span className="relative truncate pl-1">
+            {t.link ? '+kuda · ' : ''}
             {t.name}
           </span>
           <span
             onPointerDown={(e) => startTakeDrag(e, actorId, t.id, 'out')}
-            className="absolute inset-y-0 right-0 w-[5px] cursor-ew-resize hover:bg-white/30"
+            className="absolute inset-y-0 right-0 z-[1] w-[5px] cursor-ew-resize hover:bg-white/30"
           />
-        </div>
-      );
+        </div>,
+      ];
+      if (t.hold) {
+        // ekor "tahan pose": sampai take berikutnya mulai atau akhir scene
+        const next = takes.filter((x) => x !== t && x.f0 > end).reduce((m, x) => Math.min(m, x.f0), duration);
+        if (next > end + 1) {
+          els.push(
+            <div
+              key={`${t.id}-hold`}
+              data-take-hold={t.id}
+              title={`Tahan pose terakhir ${t.name}: f${end + 1}–f${next}`}
+              style={{ left: pct(end), width: `${((next - end) / duration) * 100}%` }}
+              className="pointer-events-auto absolute top-1/2 z-[4] h-0 -translate-y-1/2 border-t-2 border-dashed border-[#9E3B33]/80"
+            />
+          );
+        }
+      }
+      return els;
     });
+  };
 
   const playhead = <div data-ph="1" style={{ left: pct(session.exactFrame) }} className="pointer-events-none absolute inset-y-0 z-20 w-[1.5px] bg-[#4772B3]" />;
 
@@ -204,6 +248,16 @@ export function ActorAnimRows({
       <div className="flex h-[20px] bg-[#202020]">
         <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#262626] px-2.5 text-[10.5px] text-[#BDBDBD]">
           <span className="font-medium">Animasi Aktor</span>
+          {session.trainAvailable && !shown.some((c) => c.id === TRAIN_ID) && (
+            <button
+              type="button"
+              onClick={() => session.selectAnimActor(TRAIN_ID)}
+              title="Pilih kereta No. 27 untuk ditaruh / dianimasikan di rel"
+              className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
+            >
+              + Kereta
+            </button>
+          )}
           <span className="font-mono text-[9px] text-[#7A7A7A]">
             {session.animSaveState === 'saving' ? 'menyimpan…' : session.animSaveState === 'error' ? 'gagal simpan' : 'keyframe sendi'}
           </span>
@@ -255,7 +309,9 @@ export function ActorAnimRows({
                 >
                   {open ? '▾' : '▸'}
                 </button>
-                <span className={c.rig === 'horse' ? 'text-[#57B87B]' : 'text-[#E48A3C]'}>{c.rig === 'horse' ? '♞' : '●'}</span>
+                <span className={c.rig === 'train' ? 'text-[#F1CB88]' : c.rig === 'horse' ? 'text-[#7FC48F]' : 'text-[#E8A15A]'}>
+                  {c.rig === 'train' ? <IconTrain width={12} height={12} /> : c.rig === 'horse' ? <IconHorse width={12} height={12} /> : <IconHuman width={12} height={12} />}
+                </span>
                 <span className="min-w-0 flex-1 truncate">
                   {c.name}
                   {layerName && <span className="ml-1 text-[9.5px] text-[#9DB6DE]">· {layerName}</span>}

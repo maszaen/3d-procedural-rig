@@ -162,13 +162,73 @@ export class CarFrame implements MovingFrame {
   }
 }
 
+export type TrainService = { s: number; speed: number; stop: string | null; remaining: number };
+
+/**
+ * Override posisi kereta dari film (keyframe di Animate). Berlaku untuk SEMUA kereta yang dirender
+ * (kereta jadwal maupun kereta khusus film set) dan menang atas jadwal, kendali manual, dan kurva film set.
+ * `shown` = posisi kereta yang terakhir tampil (untuk nilai dasar slider sebelum ada key).
+ */
+export const trainFilm: {
+  /** null dari fungsi = frame ini tidak dikunci key (kereta ikut jadwal / kurva film set aslinya). */
+  keyed: ((t: number) => { s: number; speed: number } | null) | null;
+  shown: { s: number; speed: number } | null;
+  /** Kereta yang terakhir tampil: kereta dunia (jadwal/fisika) atau kereta khusus film set (visual saja). */
+  shownBy: 'world' | 'set' | null;
+} = { keyed: null, shown: null, shownBy: null };
+
+/** Batas kendali manual lokomotif (m/s, m/s²). */
+export const DRIVE = { maxForward: 16, maxReverse: 4, accel: 0.62, brake: 1.5, emergency: 3.2, roll: 0.035 };
+
 export class Train {
   readonly frames = CARS.map(car => new CarFrame(car));
-  service = serviceAt(0);
+  service: TrainService = serviceAt(0);
   private positioned = false;
+  /** Sumber gerak: jadwal stasiun, atau kendali manual masinis (Playtest). */
+  drive: 'schedule' | 'manual' = 'schedule';
+  /** Posisi (m sepanjang rute) & kecepatan (m/s, negatif = mundur) saat dikemudikan manual. */
+  manual = { s: 0, v: 0, throttle: 0, brake: 0 };
   constructor(terrain: Terrain) {
     terrain.moving = this.frames;
     this.update(0);
+  }
+
+  serviceFor(t: number): TrainService {
+    const k = trainFilm.keyed?.(t);
+    if (k) return { s: k.s, speed: k.speed, stop: null, remaining: 0 };
+    if (this.drive === 'manual') return { s: this.manual.s, speed: this.manual.v, stop: null, remaining: 0 };
+    return serviceAt(t);
+  }
+
+  /** Ambil alih dari jadwal tanpa lompatan: mulai dari posisi & kecepatan saat ini. */
+  takeControl() {
+    if (this.drive === 'manual') return;
+    this.manual = { s: this.service.s, v: this.service.speed, throttle: 0, brake: 0 };
+    this.drive = 'manual';
+  }
+
+  /** Kembalikan kereta ke jadwal (posisi melompat ke jadwal waktu sekarang). */
+  releaseToSchedule() {
+    this.drive = 'schedule';
+    this.manual.throttle = this.manual.brake = 0;
+  }
+
+  /**
+   * Integrasi kendali manual. `throttle` −1..1 (negatif = mundur), `brake` 0..1.
+   * Rem & hambatan gulir selalu menarik kecepatan ke 0, tidak pernah membalik arah.
+   */
+  stepManual(dt: number, throttle: number, brake: number) {
+    const m = this.manual;
+    m.throttle += (throttle - m.throttle) * Math.min(1, dt * 2.2);
+    m.brake += (brake - m.brake) * Math.min(1, dt * 4);
+    // gas: maju melemah mendekati batas kecepatan; gas berlawanan arah gerak tidak bekerja (harus rem dulu)
+    const g = m.throttle;
+    if (g > 0 && m.v >= -0.05) m.v += g * DRIVE.accel * Math.max(0, 1 - m.v / DRIVE.maxForward) * dt;
+    else if (g < 0 && m.v <= 0.05) m.v += g * DRIVE.accel * 0.5 * Math.max(0, 1 + m.v / DRIVE.maxReverse) * dt;
+    const stop = (m.brake * DRIVE.brake + DRIVE.roll) * dt;
+    m.v = Math.abs(m.v) <= stop ? (Math.abs(g) > 0.02 && Math.sign(g) === Math.sign(m.v || g) ? m.v : 0) : m.v - Math.sign(m.v) * stop;
+    m.v = Math.max(-DRIVE.maxReverse, Math.min(DRIVE.maxForward, m.v));
+    m.s += m.v * dt;
   }
 
   get expressFrame() { return this.frames[EXPRESS_CAR]; }
@@ -223,7 +283,7 @@ export class Train {
   }
 
   private impacts(actor?: ActionMachine, horse?: HorseLocomotion) {
-    if (this.service.speed < FAST) return;
+    if (Math.abs(this.service.speed) < FAST) return;
     if (actor && !actor.traversal && actor.state !== 'ragdoll' && actor.state !== 'revive') {
       const l = actor.loco;
       const feet = actor.state === 'airborne' ? actor.airY : l.groundS.value;
@@ -243,8 +303,16 @@ export class Train {
     }
   }
 
+  /** Meluncur sendiri dengan `manual.v` tanpa masinis (kereta fisika mengikuti kereta film set saat rekam di scene). */
+  coast = false;
+  private coastT = -1;
+
   update(t: number, actor?: ActionMachine, horse?: HorseLocomotion) {
-    const next = serviceAt(t);
+    if (this.coast && this.drive === 'manual') {
+      if (this.coastT >= 0 && t > this.coastT) this.manual.s += this.manual.v * (t - this.coastT);
+      if (t > this.coastT) this.coastT = t;
+    } else this.coastT = -1;
+    const next = this.serviceFor(t);
     const l = actor?.loco;
     if (this.service.s === next.s && this.positioned) {
       this.service = next;

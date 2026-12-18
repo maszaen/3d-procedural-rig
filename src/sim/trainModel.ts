@@ -1,6 +1,7 @@
 /** Copper Valley Limited. Ukuran lokal dalam meter, +Z ke arah lokomotif.
  * Setiap badan gerbong dibatch per bahan. Roda dan batang penggerak punya pivot sendiri. */
 import * as T from 'three';
+import { trainFilm } from './train';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { serviceAt } from './railway';
@@ -779,7 +780,15 @@ export function addTrain(parent: T.Group, train: Train, filmRun?: (t:number) => 
   return (physicsTime: number, time = physicsTime) => {
     // Pisahkan posisi untuk tabrakan dari waktu render di antara dua tick.
     train.update(physicsTime);
-    const { s, speed } = filmRun ? filmRun(time) : time === physicsTime ? train.service : serviceAt(time);
+    const film = trainFilm.keyed?.(time);
+    const { s, speed } = film ? film
+      : filmRun ? filmRun(time)
+      : time === physicsTime || train.drive === 'manual' ? train.service
+      : serviceAt(time);
+    if (groups[0].visible && parent.visible) {
+      trainFilm.shown = { s, speed };
+      trainFilm.shownBy = filmRun ? 'set' : 'world';
+    }
     groups.forEach((group, i) => {
       const f = carPose(train.frames[i].car, s);
       group.position.set(f.x, 0, f.z);
@@ -804,7 +813,7 @@ export function addTrain(parent: T.Group, train: Train, filmRun?: (t:number) => 
     for (let i = 0; i < smoke.count; i++) {
       const phase = time * 0.47 + i / smoke.count;
       const u = phase - Math.floor(phase);
-      const z = 4.39 - u * speed * 1.87;
+      const z = 4.39 - u * Math.abs(speed) * 1.87;
       const size = (0.28 + u * 1.16) * Math.min(1, 4 * (1 - u));
       matrix.makeScale(size, size * 1.18, size);
       matrix.setPosition(f.x + Math.sin(f.yaw) * z + u * (1.6 + 0.51 * Math.sin(i)),

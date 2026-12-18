@@ -28,7 +28,7 @@ import { sampleBakedClip, unpackWorldPose } from '../sim/ragdollBaker';
 import { Rig, type LimbName } from '../sim/rig';
 import { COIN_APEX, StickmanView } from '../sim/view';
 import { MAP_INFO, navBoundsForSpec } from '../sim/world';
-import { copyWorldPose, createWorldPose, writeWorldPoseToRig } from '../sim/worldPose';
+import { copyWorldPose, createWorldPose, writeWorldPoseToRig, type WorldPose } from '../sim/worldPose';
 import {
   projectRayOntoAxisLine,
   SceneCameraManager3D,
@@ -45,10 +45,11 @@ import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
 import { AnimEditor } from './anim/animEditor';
-import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
-import { bodyYawQuat, horseBodyMatrix, mirrorPackedHuman, type HorseIKParams } from './anim/animRig';
+import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
+import { bodyYawQuat, evalKeys, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
+import { CARS, carPose, DECK, trainFilm } from '../sim/train';
 import { rigmoId } from './rigmoFormat';
-import type { RigmoSession, StudioModeId } from './rigmoSession';
+import type { RigmoSession, SceneRecSubject, StudioModeId } from './rigmoSession';
 import {
   actorAt,
   FPS,
@@ -749,6 +750,7 @@ export class RigmoStage {
       this.restoreWorkCameraFromProject();
     }
 
+    engine.onTrainWhistle = () => this.playSoundEffect('trainWhistle', 0.6);
     engine.timeline = {
       filmTimeSec: () => {
         if (this.session.studioMode === 'animate') {
@@ -760,7 +762,7 @@ export class RigmoStage {
         return this.session.globalFilmTimeSec;
       },
       beforeFrame: (now) => this.beforeFrame(now),
-      drivesActor: () => this.session.studioMode !== 'playtest',
+      drivesActor: () => this.session.studioMode !== 'playtest' && !this.recLive,
       afterPose: () => this.afterPose(),
       beforeCamera: () => this.beforeCamera(),
       resolveRenderCamera: (dt, vpAspect) => this.resolveRenderCamera(dt, vpAspect),
@@ -1003,6 +1005,29 @@ export class RigmoStage {
     return best;
   }
 
+  private locWP = createWorldPose();
+  private locPk: number[] = [];
+  /** Posisi aktor/kuda dari take / pose key / tahan pose di frame `f` (null bila frame itu procedural). */
+  private locateFromAnim(actorId: string, f: number): ActorPoseSample | null {
+    const tr = this.session.animTrack(actorId);
+    if (!tr || tr.muted || !(tr.takes?.length || tr.poseKeys?.length)) return null;
+    const clips = this.session.project.actorAnim?.clips;
+    if (tr.rig === 'human') {
+      if (!sampleBase('human', tr.takes, tr.poseKeys, clips, f, this.locWP, null)) return null;
+      const wp = this.locWP;
+      const fx = new THREE.Vector3(0, 0, 1).applyQuaternion(wp.torsoQ);
+      const spec = this.session.project.aiStage.actors.find((a) => a.id === actorId);
+      const sc = CAST.find((c) => c.id === spec?.character)?.scale ?? 1;
+      return { x: wp.pelvis.x, y: wp.groundY, z: wp.pelvis.z, headingRad: Math.atan2(fx.x, fx.z), scale: sc };
+    }
+    if (tr.rig === 'horse') {
+      if (!sampleBase('horse', tr.takes, tr.poseKeys, clips, f, null, this.locPk)) return null;
+      const k = this.locPk;
+      return { x: k[0], y: k[2], z: k[1], headingRad: k[3], scale: 1.18 };
+    }
+    return null;
+  }
+
   locateActor = (actorId: string, exactFrame: number): ActorPoseSample | null => {
     if (actorId.startsWith('world:')) return this.locateWorld(actorId);
     const proj = this.session.project;
@@ -1010,6 +1035,24 @@ export class RigmoStage {
       // kamera membidik 'chest' (+1.22 m): turunkan agar target tepat di peluru
       const bl = this.bulletAt(exactFrame);
       return bl ? { ...bl, y: bl.y - 1.22 } : null;
+    }
+
+    // 0a) Rekam di scene: subjek (dan kudanya) digerakkan pemain engine
+    const rec = this.session.sceneRec;
+    if (rec && this.recLive) {
+      const e = this.engine;
+      if (actorId === rec.subject.id && rec.subject.kind === 'actor') {
+        const sc = CAST.find((c) => c.id === this.slots.get(actorId)?.spec.character)?.scale ?? 1;
+        return { x: e.loco.x, y: e.loco.groundS.value, z: e.loco.z, headingRad: e.loco.heading, scale: sc };
+      }
+      if (this.recHorseTaken && actorId === rec.horseId) {
+        return { x: e.horseLoco.x, y: e.horseLoco.groundY, z: e.horseLoco.z, headingRad: e.horseLoco.heading, scale: 1.18 };
+      }
+    }
+    // 0b) Gerak dari take / pose key bake / tahan pose (hasil rekaman) → kamera Ikuti mengikuti posisi rekaman
+    if (this.session.studioMode === 'animate') {
+      const tk = this.locateFromAnim(actorId, exactFrame);
+      if (tk) return tk;
     }
 
     // 0) PRIORITAS UTAMA: Gunakan riwayat simulasi aktual per-frame (`actorHistory`) sinkron dengan frame aktor
@@ -1172,7 +1215,9 @@ export class RigmoStage {
     if (part === 'human' ? !clip.human : !clip.horse) return false;
     const f0 = this.session.frame;
     let xf: TakeXf = { ...IDENTITY_XF };
-    if (opts.align) {
+    // take masinis: kereta terikat rel → aktor dikunci di posisi dunia aslinya (tanpa penyelarasan)
+    const trainTake = !!clip.trainDriven && !!clip.train?.length && this.session.trainAvailable;
+    if (opts.align && !trainTake) {
       if (part === 'human') {
         const slot = this.slots.get(actorId);
         const a = slot?.view.baseWP;
@@ -1204,12 +1249,528 @@ export class RigmoStage {
     });
     const entries = [{ actorId, take: mk(part) }];
     if (link && opts.linkHorseId) entries.push({ actorId: opts.linkHorseId, take: mk('horse') });
-    this.session.placeTakes(entries, clip);
+    const trainKeys = trainTake ? reduceScalarKeys(clip.train!, f0, 0.03) : undefined;
+    this.session.placeTakes(entries, clip, trainKeys);
     return true;
+  }
+
+  /* ═══════════════════════ REKAM LANGSUNG DI SCENE ═══════════════════════
+   * Subjek (aktor / kuda / kereta) diambil alih tepat di pose & posisinya pada frame mulai, dikendalikan dengan
+   * kontrol Playtest penuh, sementara film berjalan real-time (jam = waktu simulasi) dan pemeran lain ikut main.
+   * Selesai (F9) → take langsung terpasang di frame mulai (tanpa penyelarasan), rentang lama diganti.
+   */
+
+  /** Subjek sudah diambil alih (engine menyimulasikan pemain), selama hitung mundur & rekam. */
+  get recLive(): boolean {
+    const r = this.session.sceneRec;
+    return !!r && r.phase !== 'prep';
+  }
+  private get recFollowCam(): boolean {
+    return this.recLive;
+  }
+  private recPrepFrames = 0;
+  /** Subjek berdiri di dek kereta khusus film set → kereta fisika mengikuti kereta yang tampil. */
+  private recOnTrain = false;
+  /** Lantai bergerak (kereta fisika) yang dinonaktifkan selama rekam (kereta fisika tak terlihat). */
+  private recSavedMoving: Engine['terrain']['moving'] | null = null;
+  private recPrevHorse = new Map<string, { x: number; z: number }>();
+  private recSimT0 = 0;
+  /** Kuda scene terdekat yang dicerminkan kuda engine (bisa dinaiki dengan E selama rekam). */
+  private recHorseProxy: string | null = null;
+  /** Kuda engine sedang mewakili kuda scene (ditunggangi sejak awal / dinaiki selama rekam / subjek kuda). */
+  private recHorseTaken = false;
+  private recSave: {
+    look: string | null;
+    coat: ReturnType<Engine['getHorseCoat']>;
+    mode: Engine['settings']['playtestMode'];
+    timeScale: number;
+    follow: boolean;
+    preset: Engine['settings']['cameraPreset'];
+    camDist: number;
+    viewMode: 'free' | 'viewfinder';
+    specPos: boolean;
+    trainDrive: 'schedule' | 'manual' | null;
+  } | null = null;
+
+  /** Mulai rekam subjek di scene (dari tombol Rekam / F9). False bila tidak bisa dimulai. */
+  beginSceneRecording(subject: SceneRecSubject): boolean {
+    const s = this.session;
+    if (s.sceneRec || s.studioMode !== 'animate' || this.engine.mapLoad.active || this.takeRecorder.active) return false;
+    if (this.renderJob?.active) return false;
+    let subj = subject;
+    // kuda yang sedang ditunggangi → rekam penunggangnya (kuda ikut terekam & terkait)
+    if (subj.kind === 'horse') {
+      const rider = this.riderOfHorse(subj.id);
+      if (rider) {
+        const a = s.project.aiStage.actors.find((x) => x.id === rider);
+        subj = { kind: 'actor', id: rider, name: a?.name || rider };
+      }
+    }
+    if (subj.kind === 'train' && !this.engine.world.train) return false;
+    if (subj.kind === 'actor' && !this.slots.has(subj.id)) return false;
+    if (subj.kind === 'horse' && !this.horseSlots.has(subj.id)) return false;
+    const o = s.sceneRecOpts;
+    s.pause();
+    let f0 = s.frame;
+    const shot = s.getActiveShotRange();
+    if (o.startFrom === 'shotStart') f0 = shot.startFrame;
+    let stop: number | null = null;
+    if (o.autoStop === 'shotEnd') stop = o.startFrom === 'shotStart' || (f0 >= shot.startFrame && f0 < shot.endFrame) ? shot.endFrame : null;
+    else if (o.autoStop === 'workEnd') stop = s.project.workArea[1];
+    if (stop !== null && stop <= f0 + 1) stop = null;
+    // frame sebelum mulai dulu (untuk kecepatan awal kuda), lalu frame mulai
+    s.seek(Math.max(0, f0 - 1));
+    s.sceneRecPicker = false;
+    s.sceneRec = { subject: subj, startFrame: f0, stopFrame: stop, phase: 'prep', countdownEndsAt: 0, horseId: null };
+    this.recPrepFrames = 0;
+    this.recHorseProxy = null;
+    this.recHorseTaken = false;
+    s.notify();
+    return true;
+  }
+
+  /** Keterangan singkat subjek di panel pilih rekam (berkuda / ditunggangi / jumlah rekaman). */
+  sceneRecMeta(subj: SceneRecSubject): string {
+    const s = this.session;
+    const horseName = (id: string) => (s.project.aiStage.horses ?? []).find((h) => h.id === id)?.name ?? id;
+    const actorName = (id: string) => s.project.aiStage.actors.find((a) => a.id === id)?.name ?? id;
+    const parts: string[] = [];
+    if (subj.kind === 'actor') {
+      const h = this.horseOfRider(subj.id);
+      if (h) parts.push(`naik ${horseName(h)}`);
+    } else if (subj.kind === 'horse') {
+      const r = this.riderOfHorse(subj.id);
+      if (r) parts.push(`ditunggangi ${actorName(r)}`);
+    }
+    if (subj.kind !== 'train') {
+      const n = (s.animTrack(subj.id)?.takes ?? []).filter((t) => t.source === 'scene').length;
+      if (n) parts.push(`${n} rekaman`);
+    } else {
+      const n = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH]?.length ?? 0;
+      if (n) parts.push(`${n} key`);
+    }
+    return parts.join(' · ');
+  }
+
+  /** Aktor yang menunggangi kuda `horseId` pada frame yang sedang tampil. */
+  private riderOfHorse(horseId: string): string | null {
+    const h = this.horseSlots.get(horseId);
+    if (h?.riderId && h.mountCtrl.isActive) return h.riderId;
+    for (const a of this.slots.keys()) if (this.horseOfRider(a) === horseId) return a;
+    return null;
+  }
+
+  /**
+   * Kuda yang ditunggangi aktor pada frame yang sedang tampil: dari sistem kuda stage, atau secara geometris
+   * (pinggul aktor tepat di pelana) — berlaku juga untuk tunggangan yang digerakkan film set / take / pose key.
+   */
+  private horseOfRider(actorId: string): string | null {
+    const h = this.findBoundHorseForActor(actorId);
+    if (h && h.mountCtrl.isActive) return h.id;
+    const slot = this.slots.get(actorId);
+    const wp = this.animEditor.finalPose(actorId) ?? slot?.view.baseWP;
+    if (!wp || !slot?.view.group.visible) return null;
+    for (const hs of this.horseSlots.values()) {
+      if (!hs.model.group.visible) continue;
+      const ik = (this.animEditor.horseFinalState(hs.id) ?? hs.model.lastIK) as HorseBodyState | null;
+      if (!ik) continue;
+      const st = horseBodyState(ik);
+      if (isRiding(wp.pelvis, st) || this.standsInStirrups(wp, st)) return hs.id;
+    }
+    return null;
+  }
+
+  /** Berdiri di sanggurdi / setengah berdiri di atas kuda: pinggul di atas pelana, kedua kaki terangkat dari tanah. */
+  private standsInStirrups(wp: WorldPose, st: HorseBodyState): boolean {
+    const sp = new THREE.Vector3(0, 0.3, -0.03).applyMatrix4(horseBodyMatrix(st, new THREE.Matrix4()));
+    const dxz = Math.hypot(wp.pelvis.x - sp.x, wp.pelvis.z - sp.z);
+    const dy = wp.pelvis.y - sp.y;
+    if (dxz > 0.75 || dy < -0.3 || dy > 1.2) return false;
+    for (let i = 0; i < 2; i++) {
+      const a = wp.ankle[i];
+      if (a.y - st.groundY < 0.45) return false; // kaki menapak tanah → berdiri di samping kuda
+      if (Math.hypot(a.x - sp.x, a.z - sp.z) > 0.95) return false;
+    }
+    return true;
+  }
+
+  /** Pose badan kuda scene yang sedang tampil (setelah take/offset bila ada). */
+  private horsePoseNow(horseId: string): { x: number; z: number; y: number; heading: number } | null {
+    const fs = this.animEditor.horseFinalState(horseId);
+    if (fs) return { x: fs.x, z: fs.z, y: fs.groundY, heading: fs.heading };
+    const h = this.horseSlots.get(horseId);
+    if (!h) return null;
+    const ik = h.model.lastIK as unknown as { x: number; z: number; groundY: number; heading: number } | null;
+    if (ik) return { x: ik.x, z: ik.z, y: ik.groundY, heading: ik.heading };
+    return { x: h.loco.x, z: h.loco.z, y: h.loco.groundY, heading: h.loco.heading };
+  }
+
+  /** Ambil alih subjek di pose yang sedang tampil (frame mulai) → hitung mundur. */
+  private possessSubject() {
+    const s = this.session;
+    const r = s.sceneRec!;
+    const e = this.engine;
+    const o = s.sceneRecOpts;
+    const train = e.world.train;
+    this.recSave = {
+      look: e.playerLookId,
+      coat: e.getHorseCoat(),
+      mode: e.settings.playtestMode,
+      timeScale: e.settings.timeScale,
+      follow: e.settings.follow,
+      preset: e.settings.cameraPreset,
+      camDist: e.cam.dist,
+      viewMode: s.viewMode,
+      specPos: s.spectatorPositioning,
+      trainDrive: train ? train.drive : null,
+    };
+    e.persistLocked = true;
+    if (s.spectatorPositioning) s.setSpectatorPositioning(false);
+    const toDeg = 180 / Math.PI;
+    const subj = r.subject;
+    if (subj.kind === 'train' && train) {
+      const shown = trainFilm.shown ?? { s: train.service.s, speed: train.service.speed };
+      trainFilm.keyed = null;
+      e.setPlayerLook(null);
+      if (e.settings.playtestMode !== 'human') e.setPlaytestMode('human');
+      // kereta fisika ditaruh tepat di posisi kereta yang tampil, lalu masinis masuk kabin
+      train.drive = 'manual';
+      train.manual = { s: shown.s, v: shown.speed, throttle: 0, brake: 0 };
+      train.update(e.simTime);
+      e.enterTrain();
+      this.parkEngineHorse();
+    } else if (subj.kind === 'horse') {
+      const hp = this.horsePoseNow(subj.id)!;
+      const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === subj.id);
+      if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+      e.setPlayerLook(null);
+      e.setPlaytestMode('horse');
+      e.teleportTo(hp.x, hp.z, hp.heading * toDeg, hp.y, false);
+      this.seedHorseVelocity(subj.id, hp);
+      this.recHorseTaken = true;
+      r.horseId = subj.id;
+    } else {
+      const slot = this.slots.get(subj.id)!;
+      const wp = this.animEditor.finalPose(subj.id) ?? slot.view.baseWP;
+      // kereta khusus film set hanya visual: kereta fisika dipakai bila subjek memang berdiri di deknya,
+      // selain itu kereta fisika (tak terlihat, posisi jadwal) dinonaktifkan agar tidak menabrak subjek
+      const ridingNow = this.horseOfRider(subj.id);
+      this.recOnTrain = trainFilm.shownBy === 'set' && !ridingNow && Math.abs(wp.groundY - DECK) < 0.25;
+      if (this.recOnTrain) this.syncPhysicsTrain(true);
+      else if (trainFilm.shownBy === 'set' && e.terrain.moving.length) {
+        this.recSavedMoving = e.terrain.moving;
+        e.terrain.moving = [];
+      }
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(wp.torsoQ);
+      const heading = Math.hypot(fwd.x, fwd.z) > 1e-3 ? Math.atan2(fwd.x, fwd.z) : slot.loco.heading;
+      e.setPlayerLook(slot.spec.character ?? null);
+      if (e.settings.playtestMode !== 'human') e.setPlaytestMode('human');
+      e.teleportTo(wp.pelvis.x, wp.pelvis.z, heading * toDeg, wp.groundY, false);
+      const riding = this.horseOfRider(subj.id);
+      const hp = riding ? this.horsePoseNow(riding) : null;
+      if (riding && hp) {
+        const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === riding);
+        if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+        e.horseLoco.reset(hp.x, hp.z, hp.heading, hp.y);
+        this.seedHorseVelocity(riding, hp);
+        e.horseLoco.applyToModel(e.horseView, 1);
+        e.mountCtrl.setMountedImmediate(e.loco, e.rig, e.actions, e.horseLoco, e.horseView);
+        this.recHorseTaken = true;
+        r.horseId = riding;
+      } else {
+        // kuda scene terdekat tanpa penunggang → bisa dinaiki dengan E selama rekam
+        let best: string | null = null;
+        let bd = 30;
+        for (const h of this.horseSlots.values()) {
+          if (this.riderOfHorse(h.id)) continue;
+          const p = this.horsePoseNow(h.id);
+          if (!p) continue;
+          const d = Math.hypot(p.x - wp.pelvis.x, p.z - wp.pelvis.z);
+          if (d < bd) {
+            bd = d;
+            best = h.id;
+          }
+        }
+        this.recHorseProxy = best;
+        if (best) {
+          const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === best);
+          if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+          this.mirrorProxyHorse();
+        } else this.parkEngineHorse();
+      }
+    }
+    // kamera: orang ketiga di belakang subjek (juga dipakai sebagai acuan arah WASD saat memakai kamera shot)
+    e.settings.follow = true;
+    e.cam.setFollow(true);
+    if (subj.kind !== 'train') {
+      e.settings.cameraPreset = 'tps';
+      const yaw = subj.kind === 'horse' || this.recHorseTaken ? e.horseLoco.heading : e.loco.heading;
+      e.applyCameraPreset('tps', yaw + Math.PI);
+    }
+    s.setViewMode(o.camera === 'shot' ? 'viewfinder' : 'free', false);
+    e.settings.timeScale = 0; // scene diam selama hitung mundur
+    r.phase = 'countdown';
+    r.countdownEndsAt = performance.now() + o.countdownSec * 1000;
+    e.requestMouseLook();
+    s.notify();
+  }
+
+  /** Kecepatan kuda scene di frame mulai diteruskan ke kuda engine (kuda yang sedang berlari tidak berhenti mendadak). */
+  private seedHorseVelocity(horseId: string, now: { x: number; z: number; heading: number }) {
+    const prev = this.recPrevHorse.get(horseId);
+    if (!prev) return;
+    const vx = (now.x - prev.x) * FPS;
+    const vz = (now.z - prev.z) * FPS;
+    const sp = Math.hypot(vx, vz);
+    if (sp < 0.3 || sp > 25) return;
+    const hl = this.engine.horseLoco;
+    hl.vx = vx;
+    hl.vz = vz;
+    hl.speed = sp;
+    hl.signedForwardSpeed = sp * Math.sign(vx * Math.sin(now.heading) + vz * Math.cos(now.heading) || 1);
+  }
+
+  /**
+   * Kereta yang tampil adalah kereta khusus film set (visual saja) → kereta fisika engine (dek yang bisa dipijak,
+   * tabrakan) dipindah ke posisinya setiap frame, agar subjek yang berdiri / berjalan di atas kereta tetap di dek.
+   */
+  private syncPhysicsTrain(placeNow = false) {
+    const e = this.engine;
+    const wt = e.world.train;
+    const sh = trainFilm.shown;
+    const r = this.session.sceneRec;
+    if (!wt || !sh || !this.recOnTrain || trainFilm.shownBy !== 'set' || e.trainDriving || r?.subject.kind === 'train') {
+      if (wt) wt.coast = false;
+      return;
+    }
+    // posisi tampil = frame film terakhir; kereta fisika sudah maju sejak itu → ekstrapolasi ke waktu simulasi kini
+    const shownSimT = r && r.phase === 'recording' ? this.recSimT0 + (this.session.exactFrame - r.startFrame) / FPS : e.simTime;
+    wt.drive = 'manual';
+    wt.coast = true;
+    wt.manual.s = sh.s + sh.speed * Math.max(0, e.simTime - shownSimT);
+    wt.manual.v = sh.speed;
+    wt.manual.throttle = 0;
+    wt.manual.brake = 0;
+    if (placeNow) wt.update(e.simTime);
+  }
+
+  /** Kuda engine tidak dipakai → jauhkan dari scene dan kunci (tidak bisa dipanggil / dinaiki tanpa terlihat). */
+  private parkEngineHorse() {
+    const e = this.engine;
+    e.horseLocked = true;
+    e.horseLoco.reset(e.loco.x + 4000, e.loco.z + 4000, 0, 0);
+    e.horseLoco.applyToModel(e.horseView, 1);
+  }
+
+  /** Kuda engine mengikuti kuda scene (proxy) sampai pemain mulai menaikinya. */
+  private mirrorProxyHorse() {
+    const id = this.recHorseProxy;
+    if (!id || this.recHorseTaken) return;
+    const p = this.horsePoseNow(id);
+    if (!p) return;
+    const e = this.engine;
+    e.horseLoco.reset(p.x, p.z, p.heading, p.y);
+    e.horseLoco.applyToModel(e.horseView, 1);
+  }
+
+  /** Dipanggil tiap frame Studio sebelum `session.tick` selama ada rekaman. */
+  private stepSceneRec(now: number) {
+    const s = this.session;
+    const r = s.sceneRec;
+    if (!r) return;
+    const e = this.engine;
+    if (s.studioMode !== 'animate' || e.mapLoad.active) {
+      this.cancelSceneRecording('Rekaman dibatalkan: mode/peta berganti.');
+      return;
+    }
+    if (r.phase === 'prep') {
+      const n = ++this.recPrepFrames;
+      if (n === 3) {
+        // pose kuda di frame sebelum mulai → kecepatan awal saat diambil alih
+        this.recPrevHorse.clear();
+        if (r.startFrame > 0) {
+          for (const h of this.horseSlots.keys()) {
+            const p = this.horsePoseNow(h);
+            if (p) this.recPrevHorse.set(h, { x: p.x, z: p.z });
+          }
+        }
+        s.seek(r.startFrame);
+        return;
+      }
+      if (n >= 6 && Math.round(s.exactFrame) === r.startFrame) this.possessSubject();
+      return;
+    }
+    this.syncPhysicsTrain();
+    if (r.phase === 'countdown') {
+      if (now < r.countdownEndsAt) return;
+      // mulai: jam film = waktu simulasi; sampel pertama tepat di frame mulai (t = 0)
+      e.settings.timeScale = this.recSave?.timeScale || 1;
+      this.recSimT0 = e.simTime;
+      this.takeRecorder.start(0);
+      this.sampleSceneRec();
+      const f0 = r.startFrame;
+      const t0 = this.recSimT0;
+      s.recClock = () => f0 + (e.simTime - t0) * FPS;
+      s.playing = true;
+      r.phase = 'recording';
+      s.notify();
+      return;
+    }
+    // recording
+    if (!this.recHorseTaken && this.recHorseProxy) {
+      if (e.mountCtrl.state !== 'unmounted') {
+        this.recHorseTaken = true;
+        r.horseId = this.recHorseProxy;
+        s.notify();
+      } else this.mirrorProxyHorse();
+    }
+    if (r.stopFrame !== null && s.exactFrame >= r.stopFrame) this.finishSceneRecording();
+  }
+
+  /** Visibilitas selama rekam: pemain engine menggantikan subjek, kuda engine menggantikan kuda subjek. */
+  private applySceneRecVisibility() {
+    const s = this.session;
+    const r = s.sceneRec;
+    if (!r || r.phase === 'prep') return;
+    const e = this.engine;
+    const hideOthers = s.sceneRecOpts.others === 'hide';
+    const kind = r.subject.kind;
+    e.view.group.visible = kind !== 'horse';
+    e.horseView.group.visible = this.recHorseTaken;
+    for (const sl of this.slots.values()) if (sl.id === r.subject.id || hideOthers) sl.view.group.visible = false;
+    for (const h of this.horseSlots.values()) {
+      if ((this.recHorseTaken && h.id === r.horseId) || hideOthers) h.model.group.visible = false;
+    }
+  }
+
+  /** Sampel satu frame rekaman (waktu relatif sejak mulai). */
+  private sampleSceneRec() {
+    const r = this.session.sceneRec;
+    if (!r || !this.takeRecorder.active) return;
+    const e = this.engine;
+    const kind = r.subject.kind;
+    const human = kind === 'actor' ? e.view.baseWP : null;
+    let horse: HorseIKParams | null = null;
+    if (kind === 'horse' || (kind === 'actor' && this.recHorseTaken)) horse = e.horseView.lastIK as unknown as HorseIKParams | null;
+    else if (kind === 'actor' && this.recHorseProxy) {
+      horse = (this.horseSlots.get(this.recHorseProxy)?.model.lastIK ?? null) as unknown as HorseIKParams | null;
+    }
+    // `manual` = benar-benar dikemudikan pemain (bukan sekadar kereta fisika yang disinkronkan ke kereta film set)
+    const train = e.world.train ? { s: e.world.train.service.s, manual: e.trainDriving || kind === 'train' } : null;
+    this.takeRecorder.sample(e.simTime - this.recSimT0, human, horse, e.mountCtrl.isActive, train);
+  }
+
+  /** Kembalikan engine ke keadaan sebelum rekam (Playtest sandbox tidak ikut berubah). */
+  private restoreEngineAfterRec() {
+    const e = this.engine;
+    const sv = this.recSave;
+    this.recSave = null;
+    const s = this.session;
+    s.recClock = null;
+    s.playing = false;
+    if (!sv) return;
+    e.settings.timeScale = sv.timeScale;
+    if (e.trainDriving) e.exitTrain(true);
+    const train = e.world.train;
+    if (train) train.coast = false;
+    if (this.recSavedMoving) {
+      e.terrain.moving = this.recSavedMoving;
+      this.recSavedMoving = null;
+    }
+    this.recOnTrain = false;
+    if (train && sv.trainDrive) {
+      if (sv.trainDrive === 'schedule') train.releaseToSchedule();
+      else train.drive = sv.trainDrive;
+    }
+    e.mountCtrl.forceUnmounted(e.horseLoco);
+    e.horseLocked = false;
+    if (e.settings.playtestMode !== sv.mode) e.setPlaytestMode(sv.mode);
+    e.setPlayerLook(sv.look);
+    e.setHorseCoat(sv.coat);
+    e.cam.setFollow(false);
+    e.settings.follow = sv.follow;
+    e.settings.cameraPreset = sv.preset;
+    e.cam.dist = sv.camDist;
+    e.exitMouseLook();
+    e.view.group.visible = false;
+    e.horseView.group.visible = false;
+    e.persistLocked = false;
+    s.setViewMode(sv.viewMode, false);
+    if (sv.specPos) s.setSpectatorPositioning(true);
+    this.restoreWorkCameraFromProject();
+  }
+
+  /** Selesai (F9 / tombol / berhenti otomatis): take terpasang di frame mulai, rentang lama diganti. */
+  finishSceneRecording() {
+    const s = this.session;
+    const r = s.sceneRec;
+    if (!r) return;
+    if (r.phase !== 'recording') {
+      this.cancelSceneRecording('Rekaman dibatalkan sebelum mulai — tidak ada yang berubah.');
+      return;
+    }
+    this.sampleSceneRec();
+    const subj = r.subject;
+    const f0 = r.startFrame;
+    // berhenti otomatis: rekaman dipotong tepat di frame berhenti (frame layar bisa melewatinya sedikit)
+    const maxSec = r.stopFrame !== null ? (r.stopFrame - f0) / FPS : undefined;
+    const clip = this.takeRecorder.stop(`${subj.name} · f${f0}`, rigmoId('take'), maxSec);
+    const horseId = r.horseId;
+    s.sceneRec = null;
+    this.restoreEngineAfterRec();
+    if (!clip) {
+      s.seek(f0);
+      s.setSceneRecResult(false, 'Rekaman terlalu pendek — tidak ada yang berubah.');
+      return;
+    }
+    const parts: Array<{ actorId: string; part: 'human' | 'horse' }> = [];
+    if (subj.kind === 'actor' && clip.human) parts.push({ actorId: subj.id, part: 'human' });
+    if (subj.kind === 'horse' && clip.horse) parts.push({ actorId: subj.id, part: 'horse' });
+    if (subj.kind === 'actor' && horseId && clip.horse) parts.push({ actorId: horseId, part: 'horse' });
+    if (subj.kind !== 'actor') delete clip.human;
+    if (!parts.some((p) => p.part === 'horse')) delete clip.horse;
+    const trainKeys = clip.train?.length && (subj.kind === 'train' || clip.trainDriven) ? reduceScalarKeys(clip.train, f0, 0.03) : undefined;
+    if (!trainKeys) delete clip.train;
+    if (!parts.length && !trainKeys?.length) {
+      s.seek(f0);
+      s.setSceneRecResult(false, 'Tidak ada gerak yang terekam — tidak ada yang berubah.');
+      return;
+    }
+    const res = s.applySceneRecording({ f0, clip, parts, trainKeys, blend: s.sceneRecOpts.blend, after: s.sceneRecOpts.after });
+    if (parts.length) s.addRecordedTake(clip);
+    s.seek(f0);
+    const names = parts.map((p) => (p.part === 'horse' ? (s.project.aiStage.horses ?? []).find((h) => h.id === p.actorId)?.name ?? p.actorId : subj.name));
+    if (trainKeys?.length) names.push('Kereta No. 27');
+    const sec = ((res.f1 - f0 + 1) / FPS).toFixed(1);
+    s.setSceneRecResult(true, `${names.join(' + ')} terekam: f${f0}–f${res.f1} (${sec} dtk). Ctrl+Z untuk membatalkan.`);
+  }
+
+  /** Batal (Backspace / tombol): tidak ada yang berubah di proyek. */
+  cancelSceneRecording(msg = 'Rekaman dibatalkan — tidak ada yang berubah.') {
+    const s = this.session;
+    const r = s.sceneRec;
+    if (!r) return;
+    if (this.takeRecorder.active) this.takeRecorder.stop('batal', 'batal');
+    s.sceneRec = null;
+    this.restoreEngineAfterRec();
+    s.seek(r.startFrame);
+    s.setSceneRecResult(false, msg);
   }
 
   /** Bingkai aktor/kuda yang sedang dianimasikan dari pose yang tampil di layar (film set, cache, atau sim). */
   focusAnimActor(actorId: string) {
+    if (actorId === TRAIN_ID) {
+      const sv = trainFilm.shown;
+      if (!sv) return;
+      const f = carPose(CARS[0], sv.s);
+      this.session.setViewMode('free', false);
+      this.engine.cam.freeOrbitPivot = null;
+      this.engine.cam.setFollow(false);
+      const a = f.yaw + Math.PI + 0.7;
+      const eye: V3 = [+(f.x + Math.sin(a) * 26).toFixed(2), 9, +(f.z + Math.cos(a) * 26).toFixed(2)];
+      this.engine.cam.placeSpectator(eye, [f.x, 2.4, f.z]);
+      return;
+    }
     const p = this.animEditor.focusPoint(actorId, this.slots, this.horseSlots);
     if (!p) return this.focusWorkCameraOnActor(actorId);
     this.session.setViewMode('free', false);
@@ -2390,7 +2951,56 @@ export class RigmoStage {
     this.camManager.invalidatePaths();
   }
 
+  /** Kereta No. 27 di Animate: key (atau pratinjau) track kereta → override posisi semua kereta yang tampil. */
+  private updateTrainFilm() {
+    const s = this.session;
+    s.trainAvailable = !!this.engine.world.train;
+    if (s.studioMode !== 'animate' || !s.trainAvailable) {
+      trainFilm.keyed = null;
+      return;
+    }
+    // rekam: kereta yang sedang dikemudikan (subjek kereta / aktor naik kabin) → SEMUA kereta yang tampil
+    // (termasuk kereta khusus film set) mengikuti kereta fisika yang dikemudikan, bukan key / kurva film
+    const rec = s.sceneRec;
+    const wt = this.engine.world.train;
+    if (rec && rec.phase !== 'prep' && wt && (rec.subject.kind === 'train' || this.engine.trainDriving)) {
+      trainFilm.keyed = () => ({ s: wt.manual.s, speed: wt.manual.v });
+      return;
+    }
+    const keys = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH];
+    const ap = s.animPreview;
+    const prev =
+      ap && ap.actorId === TRAIN_ID && ap.projectId === s.file.activeProjectId && Math.round(s.exactFrame) === ap.frame
+        ? ap.values[TRAIN_CH]
+        : undefined;
+    if (!keys?.length && prev === undefined) {
+      trainFilm.keyed = null;
+      if (trainFilm.shown) s.trainBaseS = trainFilm.shown.s;
+      return;
+    }
+    const hold = s.animTrack(TRAIN_ID)?.keyHold;
+    trainFilm.keyed = () => {
+      const f = s.exactFrame;
+      if (prev !== undefined) return { s: prev, speed: 0 };
+      if (!keys?.length) return null;
+      // di luar rentang key yang tidak ditahan → kereta ikut gerak aslinya (jadwal / kurva film set)
+      if (hold?.before === false && f < keys[0].f) return null;
+      if (hold?.after === false && f > keys[keys.length - 1].f) return null;
+      return { s: evalKeys(keys, f), speed: (evalKeys(keys, f + 0.5) - evalKeys(keys, f - 0.5)) * FPS };
+    };
+  }
+
+  /** Grup render kereta yang terlihat (kereta jadwal atau kereta film set). */
+  private visibleTrainGroups(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    this.engine.scene.traverseVisible((o) => {
+      if (o.name.startsWith('Copper Valley No. 27 · ') && o.parent && !o.parent.name.startsWith('Copper Valley No. 27')) out.push(o);
+    });
+    return out;
+  }
+
   beforeFrame(now: number) {
+    this.updateTrainFilm();
     // Sinkronkan kecepatan Free Spectator (tanpa kamera) dengan pengaturan kecepatan Spectator di session
     if (this.session.studioMode === 'animate' || !this.engine.cam.follow) {
       this.engine.cam.flySpeed = this.session.spectatorSpeed;
@@ -2507,7 +3117,7 @@ export class RigmoStage {
 
     // Di mode Studio & Joint Lab, Spectator MURNI berporos di mata kamera user sendiri (`follow = false`, `freeOrbitPivot = null`)!
     this.engine.cam.freeOrbitPivot = null;
-    if (this.engine.cam.follow) {
+    if (this.engine.cam.follow && !this.recFollowCam) {
       this.engine.cam.setFollow(false);
       this.engine.settings.follow = false;
     }
@@ -2524,6 +3134,7 @@ export class RigmoStage {
     this.horseLabStage.setVisible(false);
     this.engine.view.group.visible = false;
 
+    this.stepSceneRec(now);
     this.session.tick(now);
     this.syncStageActors(mapReloaded);
 
@@ -2539,6 +3150,7 @@ export class RigmoStage {
       h.model.setTheme(this.engine.settings.theme);
       h.dust.setTheme(this.engine.settings.theme);
     }
+    this.applySceneRecVisibility();
     // slow-mo/speed ramp mengubah hasil simulasi → cache lama tidak berlaku
     const wk = JSON.stringify(warpsOf(this.session.project));
     if (wk !== this.warpKey) {
@@ -2618,7 +3230,8 @@ export class RigmoStage {
           e.simTime,
           e.view.group.visible ? e.view.baseWP : null,
           e.horseView.group.visible ? (e.horseView.lastIK as unknown as HorseIKParams | null) : null,
-          e.mountCtrl.isActive
+          e.mountCtrl.isActive,
+          e.world.train ? { s: e.world.train.service.s, manual: e.world.train.drive === 'manual' } : null
         );
       }
       return;
@@ -2631,8 +3244,9 @@ export class RigmoStage {
     this.maybeScanAnim();
     const rendering = !!this.renderJob?.active;
     const showHelpers = !rendering && this.session.showOverlays && !this.session.playing;
-    this.animEditor.updateOnion(this.slots, this.horseSlots, showHelpers);
-    this.animEditor.updateGizmo(this.slots, this.horseSlots, this.pickCamera ?? this.engine.cam.camera, showHelpers);
+    this.animEditor.updateOnion(this.slots, this.horseSlots, showHelpers && !this.recLive);
+    this.animEditor.updateGizmo(this.slots, this.horseSlots, this.pickCamera ?? this.engine.cam.camera, showHelpers && !this.recLive);
+    if (this.session.sceneRec?.phase === 'recording') this.sampleSceneRec();
   }
 
   /** Gambar pose dasar semua aktor (sim / cache / film set) untuk frame `session.exactFrame`. */
@@ -2826,6 +3440,10 @@ export class RigmoStage {
       const h = ray.intersectObject(hs.model.group, true)[0];
       if (h && (!best || h.distance < best.d)) best = { id: hs.id, d: h.distance };
     }
+    if (this.session.trainAvailable) {
+      const h = ray.intersectObjects(this.visibleTrainGroups(), true)[0];
+      if (h && (!best || h.distance < best.d)) best = { id: TRAIN_ID, d: h.distance };
+    }
     return best?.id ?? null;
   };
 
@@ -2870,6 +3488,12 @@ export class RigmoStage {
         motionBlur: 0,
         exposure: 0.1,
       };
+    }
+
+    // rekam di scene dengan kamera ikut subjek → kamera orang ketiga engine
+    if (this.recLive && this.session.sceneRecOpts.camera === 'follow') {
+      this.camManager.helperGroup.visible = false;
+      return null;
     }
 
     const cin = this.session.project.cinematography;
@@ -2941,7 +3565,7 @@ export class RigmoStage {
   /* ═══════════════════════ INTERAKSI 3D VIEWPORT ═══════════════════════ */
 
   private onPointerDown(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean {
-    if (this.session.studioMode === 'playtest') return false;
+    if (this.session.studioMode === 'playtest' || this.recLive) return false;
 
     if (this.session.studioMode === 'horselab') {
       if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) {
@@ -3082,7 +3706,7 @@ export class RigmoStage {
   }
 
   private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
-    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab') {
+    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab' || this.recLive) {
       return false;
     }
 
@@ -3193,7 +3817,7 @@ export class RigmoStage {
   }
 
   private onPointerUp(_e: PointerEvent): boolean {
-    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab') {
+    if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab' || this.recLive) {
       return false;
     }
     if (this.lockedViewDrag !== 'none') {
@@ -3209,7 +3833,7 @@ export class RigmoStage {
   }
 
   private onWheel(delta: number): boolean {
-    if (this.session.studioMode === 'playtest' || this.session.studioMode === 'horselab') return false;
+    if (this.session.studioMode === 'playtest' || this.session.studioMode === 'horselab' || this.recLive) return false;
     if (this.session.studioMode === 'jointlab') {
       return this.jointLabStage.onWheel(delta);
     }

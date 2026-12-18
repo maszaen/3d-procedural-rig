@@ -28,6 +28,15 @@ import { listMotionScenes } from '../filmOverlay';
 import { FPS, lineFrames, ragdollFrames } from '../scene';
 import {
   IconCamera,
+  IconChevronLeft,
+  IconChevronRight,
+  IconFly,
+  IconKey,
+  IconKeyNext,
+  IconKeyPrev,
+  IconMagnet,
+  IconReset,
+  IconZoomFit,
   IconCurve,
   IconDopeSheet,
   IconJumpEnd,
@@ -38,12 +47,11 @@ import {
   IconPlay,
   IconScissors,
   IconSound,
-  IconStepNext,
-  IconStepPrev,
   IconTrash,
 } from './BlenderIcons';
 import type { InspectorTab } from './RightInspector';
 import { GraphEditor } from './GraphEditor';
+import { SceneRecButton } from './SceneRecControls';
 import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, GROUP_TRACK, groupCurve, groupLabel, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 
 export function formatTimecode(frame: number): string {
@@ -761,6 +769,17 @@ export function CameraTimeline({
                   <IconScissors width={11} height={11} />
                   <span>Split Shot + New Camera</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenTlMenu(null);
+                    if (window.confirm('Reset semua keyframe kamera di shot ini? Hanya tersisa satu keyframe di awal shot.')) session.resetShotKeys();
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                >
+                  <IconReset width={11} height={11} />
+                  <span>Reset Keyframe Shot Ini</span>
+                </button>
                 {session.selectedItem && (
                   <>
                     <div className="my-1 h-[1px] bg-[#383838]" />
@@ -794,7 +813,7 @@ export function CameraTimeline({
                 disabled={curShot <= 0}
                 className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
               >
-                ◀
+                <IconChevronLeft width={12} height={12} />
               </button>
               <span
                 title={curShot >= 0 ? cutsSorted[curShot].label : ''}
@@ -809,15 +828,15 @@ export function CameraTimeline({
                 disabled={curShot >= cutsSorted.length - 1}
                 className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
               >
-                ▶
+                <IconChevronRight width={12} height={12} />
               </button>
               <button
                 type="button"
                 title="Zoom timeline ke shot ini"
                 onClick={() => curShot >= 0 && frameRange(...shotSpan(curShot))}
-                className="flex h-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] px-1.5 text-[10px] text-[#DDD] hover:bg-[#4772B3]"
+                className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[#DDD] hover:bg-[#4772B3]"
               >
-                ⤢ Zoom
+                <IconZoomFit width={12} height={12} />
               </button>
               {zoom > 1 && (
                 <button
@@ -857,122 +876,71 @@ export function CameraTimeline({
           )}
         </div>
 
-        {/* Tengah: Transport Controls + Auto-Keying */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
-            title="Spectator Positioning — W/A/S/D gerak, Space/E naik, Alt/Q turun, Shift cepat; seret mouse di viewfinder = arah bidik"
-            className={`flex h-[20px] cursor-pointer items-center justify-center rounded-[3px] px-1.5 text-[10px] font-semibold ${
-              session.spectatorPositioning ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
-            }`}
-          >
-            SPECTATOR
-          </button>
-          <button
-            type="button"
-            onClick={() => session.setAutoKey(!session.autoKey)}
-            title={
-              session.autoKey
-                ? 'Record ON — setiap perubahan kamera tercatat di playhead (key yang ada diperbarui, atau satu key baru)'
-                : 'Record OFF — perubahan hanya pratinjau; play / pindah playhead mengembalikan kamera. Klik untuk mencatat posisi sekarang.'
-            }
-            className={`flex h-[20px] cursor-pointer items-center justify-center gap-1 rounded-[3px] px-1.5 text-[10px] font-semibold ${
-              session.autoKey ? 'bg-[#C0392B] text-white' : 'bg-[#424242] text-[#9E9E9E] hover:bg-[#545454]'
-            }`}
-          >
-            <span className="h-[7px] w-[7px] rounded-full bg-current" />
-            REC
-          </button>
-          <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
+        {/* Tengah: mode kamera + player (satu grup transport) */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              title="Frame pertama shot aktif"
-              onClick={() => session.jumpShotEdge(-1)}
-              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+              onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
+              title="Terbang: atur posisi kamera dengan W/A/S/D, Space/E naik, Q turun, Shift cepat; seret mouse di viewfinder = arah bidik"
+              className={`flex h-[22px] cursor-pointer items-center gap-1 rounded-[4px] px-2 text-[10.5px] ${
+                session.spectatorPositioning ? 'bg-[#4C8DF6] text-white' : 'bg-[#383838] text-[#BDBDBD] hover:bg-[#454545]'
+              }`}
             >
-              ⇤ Shot
+              <IconFly width={12} height={12} />
+              Terbang
             </button>
             <button
               type="button"
-              title="Keyframe sebelumnya di shot aktif"
-              onClick={() => session.jumpKeyInActiveShot(-1)}
-              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
+              onClick={() => session.setAutoKey(!session.autoKey)}
+              title={
+                session.autoKey
+                  ? 'Auto-key kamera NYALA: setiap perubahan kamera tercatat sebagai key di playhead'
+                  : 'Auto-key kamera MATI: perubahan kamera hanya pratinjau. Klik untuk mencatat.'
+              }
+              className={`flex h-[22px] cursor-pointer items-center gap-1 rounded-[4px] px-2 text-[10.5px] ${
+                session.autoKey ? 'bg-[#4C8DF6] text-white' : 'bg-[#383838] text-[#BDBDBD] hover:bg-[#454545]'
+              }`}
             >
-              ◀◆
-            </button>
-            <button
-              type="button"
-              title="Keyframe berikutnya di shot aktif"
-              onClick={() => session.jumpKeyInActiveShot(1)}
-              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#424242] text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
-            >
-              ◆▶
-            </button>
-            <button
-              type="button"
-              title="Frame terakhir shot aktif"
-              onClick={() => session.jumpShotEdge(1)}
-              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#565656]"
-            >
-              Shot ⇥
-            </button>
-            <button
-              type="button"
-              title="Reset keyframe shot ini — hapus semua keyframe kamera di shot aktif, sisakan satu di awal shot (Ctrl+Z untuk batal)"
-              onClick={() => {
-                if (window.confirm('Reset semua keyframe kamera di shot ini? Hanya tersisa satu keyframe di awal shot.')) session.resetShotKeys();
-              }}
-              className="flex h-[20px] cursor-pointer items-center justify-center bg-[#424242] px-1.5 text-[10px] text-[#D9D9D9] hover:bg-[#7A3A32] hover:text-white"
-            >
-              ⟲ Reset
+              <IconKey width={10} height={10} />
+              Auto-key
             </button>
           </div>
 
-          <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
-            <button
-              type="button"
-              title="Jump to Work Area Start"
-              onClick={() => session.seek(workIn)}
-              className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#424242] text-[#D9D9D9] hover:bg-[#565656]"
-            >
-              <IconJumpStart width={12} height={12} />
+          <SceneRecButton session={session} stage={stage} />
+
+          <div className="flex items-center overflow-hidden rounded-[5px] bg-[#383838]">
+            <button type="button" title="Ke awal area kerja (Shift+←)" onClick={() => session.seek(workIn)} className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white">
+              <IconJumpStart width={13} height={13} />
             </button>
             <button
               type="button"
-              title="Previous Keyframe (J)"
-              onClick={() => session.stepToAdjacentKey(-1)}
-              className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#424242] text-[#D9D9D9] hover:bg-[#565656]"
+              title={session.animSel ? 'Key animasi sebelumnya (J)' : 'Keyframe kamera sebelumnya (J)'}
+              onClick={() => (session.animSel ? session.stepAnimKey(-1) : session.stepToAdjacentKey(-1))}
+              className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white"
             >
-              <IconStepPrev width={12} height={12} />
+              <IconKeyPrev width={14} height={14} />
             </button>
             <button
               type="button"
-              title="Play / Pause (Space)"
+              title="Putar / jeda (Space)"
               onClick={() => session.togglePlay()}
-              className={`flex h-[20px] w-[28px] cursor-pointer items-center justify-center ${
-                session.playing
-                  ? 'bg-[#4772B3] text-white'
-                  : 'bg-[#424242] text-white hover:bg-[#565656]'
+              className={`flex h-[22px] w-[34px] cursor-pointer items-center justify-center ${
+                session.playing ? 'bg-[#4C8DF6] text-white' : 'bg-[#4A4A4A] text-white hover:bg-[#575757]'
               }`}
             >
-              {session.playing ? <IconPause width={12} height={12} /> : <IconPlay width={12} height={12} />}
+              {session.playing ? <IconPause width={13} height={13} /> : <IconPlay width={13} height={13} />}
             </button>
             <button
               type="button"
-              title="Next Keyframe (K)"
-              onClick={() => session.stepToAdjacentKey(1)}
-              className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#424242] text-[#D9D9D9] hover:bg-[#565656]"
+              title={session.animSel ? 'Key animasi berikutnya (K)' : 'Keyframe kamera berikutnya (K)'}
+              onClick={() => (session.animSel ? session.stepAnimKey(1) : session.stepToAdjacentKey(1))}
+              className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white"
             >
-              <IconStepNext width={12} height={12} />
+              <IconKeyNext width={14} height={14} />
             </button>
-            <button
-              type="button"
-              title="Jump to Work Area End"
-              onClick={() => session.seek(workOut)}
-              className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#424242] text-[#D9D9D9] hover:bg-[#565656]"
-            >
-              <IconJumpEnd width={12} height={12} />
+            <button type="button" title="Ke akhir area kerja (Shift+→)" onClick={() => session.seek(workOut)} className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white">
+              <IconJumpEnd width={13} height={13} />
             </button>
           </div>
         </div>
@@ -1003,7 +971,8 @@ export function CameraTimeline({
               magnet ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#BBBBBB] hover:bg-[#545454]'
             }`}
           >
-            ⊓ Snap
+            <IconMagnet width={12} height={12} />
+            Snap
           </button>
           <div className="flex items-center gap-1 text-[10.5px] text-[#9E9E9E]">
             <input
@@ -1128,7 +1097,7 @@ export function CameraTimeline({
               <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
                 <div className="flex items-center gap-1.5">
                   <IconMarkerCut width={12} height={12} className="text-[#57B87B]" />
-                  <span>Camera Switcher</span>
+                  <span>Shot kamera</span>
                 </div>
                 <span className="flex items-center gap-1.5">
                   <span className="font-mono text-[10px] text-[#8C8C8C]">{session.cuts.length}</span>
@@ -1139,9 +1108,9 @@ export function CameraTimeline({
                       stage.addShotFromView(3);
                       onOpenInspectorTab('rig');
                     }}
-                    className="h-[18px] cursor-pointer rounded-[3px] bg-[#2F5A3A] px-1.5 text-[10px] font-semibold text-white hover:bg-[#3D7A4D]"
+                    className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
                   >
-                    ＋ Shot
+                    + Shot
                   </button>
                 </span>
               </div>
@@ -1277,7 +1246,7 @@ export function CameraTimeline({
           <div className="flex h-[28px] border-t border-[#161616] bg-[#242428]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2931] px-2.5 text-[11px] font-medium text-[#E4E0F5]">
               <span title="Segmen 2D / 2.5D Motion Graphics — mode 2D FULL otomatis mematikan render 3D agar ringan!">
-                2D / 2.5D Motion
+                Grafis 2D
               </span>
               <span className="flex items-center gap-1">
                 <button
@@ -1289,9 +1258,9 @@ export function CameraTimeline({
                     const r = e.currentTarget.getBoundingClientRect();
                     setOpenMotionPicker({ action: 'insert', x: r.left, y: r.bottom + 4 });
                   }}
-                  className="h-[18px] cursor-pointer rounded-[3px] bg-[#4A3B78] px-1.5 text-[9.5px] font-semibold text-white hover:bg-[#5F4B9B]"
+                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
                 >
-                  + Shift
+                  + Sisip
                 </button>
                 <button
                   type="button"
@@ -1302,9 +1271,9 @@ export function CameraTimeline({
                     const r = e.currentTarget.getBoundingClientRect();
                     setOpenMotionPicker({ action: 'append', x: r.left, y: r.bottom + 4 });
                   }}
-                  className="h-[18px] cursor-pointer rounded-[3px] bg-[#2C5E6B] px-1.5 text-[9.5px] font-semibold text-white hover:bg-[#38798A]"
+                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
                 >
-                  + Append
+                  + Di akhir
                 </button>
               </span>
             </div>
@@ -1404,12 +1373,12 @@ export function CameraTimeline({
           {/* Slow-Mo / Speed Ramp Track (milik user; edit = retime aksi, dialog, efek, audio & — opsional — kamera) */}
           <div className="flex h-[25px] border-t border-[#161616] bg-[#252525]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
-              <span title="Slow-motion / speed ramp — ramp masuk/keluar dengan kurva masing-masing">Slow-Mo / Speed Ramp</span>
+              <span title="Slow-motion / speed ramp — ramp masuk/keluar dengan kurva masing-masing">Kecepatan (slow-mo)</span>
               <button
                 type="button"
                 title="Tambah slow-mo di playhead (2 detik, 0.25×, ramp 6f). Double-click lane juga bisa."
                 onClick={() => session.addTimeWarpAtPlayhead(session.retimeCamerasOnWarp)}
-                className="h-[18px] cursor-pointer rounded-[3px] bg-[#3A3A3A] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3]"
+                className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
               >
                 + Slow-Mo
               </button>
@@ -1494,7 +1463,7 @@ export function CameraTimeline({
           {/* Kejadian cerita: titik acuan untuk cut & key kamera (Shift saat drag = snap ke sini) */}
           <div className="flex h-[22px] border-t border-[#161616] bg-[#232323]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
-              <span title="Kejadian dari koreografi: jatuh, aksi kuda, naik/turun kuda, tembakan, pintu, SFX. Klik = lompat ke frame.">Story Events</span>
+              <span title="Kejadian dari koreografi: jatuh, aksi kuda, naik/turun kuda, tembakan, pintu, SFX. Klik = lompat ke frame.">Kejadian cerita</span>
               <span className="font-mono text-[10px] text-[#8C8C8C]">{storyEvents.length}</span>
             </div>
             <div
