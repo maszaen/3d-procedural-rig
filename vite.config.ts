@@ -244,11 +244,146 @@ function rigmoCineOverridePlugin(): Plugin {
   };
 }
 
+/**
+ * Plugin Dev Server: animasi aktor buatan USER (keyframe sendi) per scene → `actor-anim/<projectId>.json`.
+ * Sama seperti `cine/`: build ulang scene dari kode tidak pernah menimpa file ini.
+ */
+function rigmoAnimPlugin(): Plugin {
+  const dir = path.resolve(__dirname, "actor-anim");
+  const safe = (v: string | null) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
+  return {
+    name: "rigmo-actor-anim",
+    configureServer(server) {
+      server.middlewares.use("/__rigmo_anim", (req, res) => {
+        const url = new URL(req.url ?? "/", "http://x");
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(body));
+        };
+        try {
+          // Library pose → actor-anim/poses.json
+          if (url.searchParams.get("poses")) {
+            const pf = path.join(dir, "poses.json");
+            if (req.method === "GET") {
+              res.statusCode = 200;
+              res.setHeader("Content-Type", "application/json");
+              return res.end(fs.existsSync(pf) ? fs.readFileSync(pf, "utf8") : "[]");
+            }
+            if (req.method === "POST") {
+              let body = "";
+              req.on("data", (c) => (body += String(c)));
+              req.on("end", () => {
+                try {
+                  if (!Array.isArray(JSON.parse(body))) throw new Error("array");
+                  fs.mkdirSync(dir, { recursive: true });
+                  fs.writeFileSync(pf, body, "utf8");
+                  send(200, { ok: true });
+                } catch (err) {
+                  send(400, { error: String(err) });
+                }
+              });
+              return;
+            }
+          }
+          // Library take (rekaman Playtest) → actor-anim/takes/<id>.json
+          const takesDir = path.join(dir, "takes");
+          const takeId = safe(url.searchParams.get("take"));
+          if (req.method === "GET" && url.searchParams.get("takes")) {
+            const list: unknown[] = [];
+            if (fs.existsSync(takesDir)) {
+              for (const f of fs.readdirSync(takesDir)) {
+                if (!f.endsWith(".json")) continue;
+                try {
+                  const c = JSON.parse(fs.readFileSync(path.join(takesDir, f), "utf8"));
+                  list.push({ id: c.id, name: c.name, createdAt: c.createdAt, n: c.n, mounted: c.mounted, hasHuman: !!c.human?.length, hasHorse: !!c.horse?.length });
+                } catch {
+                  // rusak: lewati
+                }
+              }
+            }
+            return send(200, list);
+          }
+          if (takeId) {
+            const tf = path.join(takesDir, `${takeId}.json`);
+            if (req.method === "GET") {
+              if (!fs.existsSync(tf)) return send(404, { error: "take" });
+              res.statusCode = 200;
+              res.setHeader("Content-Type", "application/json");
+              return res.end(fs.readFileSync(tf, "utf8"));
+            }
+            if (req.method === "DELETE") {
+              // tidak dihapus permanen: dipindah ke takes/trash
+              if (fs.existsSync(tf)) {
+                fs.mkdirSync(path.join(takesDir, "trash"), { recursive: true });
+                fs.renameSync(tf, path.join(takesDir, "trash", `${takeId}.json`));
+              }
+              return send(200, { ok: true });
+            }
+            if (req.method === "POST") {
+              let body = "";
+              req.on("data", (c) => (body += String(c)));
+              req.on("end", () => {
+                try {
+                  JSON.parse(body);
+                  fs.mkdirSync(takesDir, { recursive: true });
+                  fs.writeFileSync(tf, body, "utf8");
+                  send(200, { ok: true });
+                } catch (err) {
+                  send(400, { error: String(err) });
+                }
+              });
+              return;
+            }
+          }
+          if (req.method === "GET") {
+            const out: Record<string, unknown> = {};
+            if (fs.existsSync(dir)) {
+              for (const f of fs.readdirSync(dir)) {
+                if (!f.endsWith(".json")) continue;
+                try {
+                  out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+                } catch {
+                  // file rusak: lewati
+                }
+              }
+            }
+            return send(200, out);
+          }
+          const project = safe(url.searchParams.get("project"));
+          if (!project) return send(400, { error: "project" });
+          const file = path.join(dir, `${project}.json`);
+          if (req.method === "POST") {
+            let body = "";
+            req.on("data", (c) => (body += String(c)));
+            req.on("end", () => {
+              try {
+                JSON.parse(body);
+                fs.mkdirSync(dir, { recursive: true });
+                // cadangan versi sebelumnya (satu langkah) agar tidak pernah kehilangan animasi
+                if (fs.existsSync(file)) fs.copyFileSync(file, file.replace(/\.json$/, ".prev.bak"));
+                fs.writeFileSync(file, body, "utf8");
+                send(200, { ok: true, file });
+              } catch (err) {
+                send(400, { error: String(err) });
+              }
+            });
+            return;
+          }
+          return send(405, { error: "method" });
+        } catch (err) {
+          return send(500, { error: String(err) });
+        }
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin()],
+  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin(), rigmoAnimPlugin()],
   // override kamera user ditulis saat mengedit — jangan memicu reload halaman
-  server: { watch: { ignored: ["**/cine/**", "**/renders/**", "**/logs/**"] } },
+  server: { watch: { ignored: ["**/cine/**", "**/actor-anim/**", "**/renders/**", "**/logs/**"] } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

@@ -44,6 +44,7 @@ import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
+import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
@@ -523,6 +524,18 @@ export function App() {
         session.bindCutAtFrame(session.frame, session.selectedCamera.id);
         return;
       }
+      // Pose aktor (editor animasi): Ctrl+C salin, Ctrl+V tempel, Ctrl+Shift+V tempel cermin
+      if ((e.ctrlKey || e.metaKey) && session.studioMode === 'animate' && session.animSel && !session.selectedKeys.length) {
+        const k = e.key.toLowerCase();
+        if (k === 'c' && session.copyAnimPose(session.animSel.actorId)) {
+          e.preventDefault();
+          return;
+        }
+        if (k === 'v' && session.pasteAnimPose(session.animSel.actorId, e.shiftKey)) {
+          e.preventDefault();
+          return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
         if (session.copySelectedKey()) e.preventDefault();
         return;
@@ -532,7 +545,79 @@ export function App() {
         return;
       }
 
+      // F9: rekam take procedural di Playtest (juga menghentikan rekaman bila mode sudah berganti)
+      if (e.key === 'F9' && !e.repeat && (session.studioMode === 'playtest' || stage.takeRecorder.active)) {
+        e.preventDefault();
+        stage.toggleTakeRecording();
+        return;
+      }
+
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // Take terpasang terpilih: B = bake, Delete = buang take
+      if (session.studioMode === 'animate' && session.animSelTake) {
+        if (e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          session.bakeTake(session.animSelTake.actorId, session.animSelTake.takeId);
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          session.removeSelectedTake();
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          session.selectTake(null);
+          return;
+        }
+      }
+
+      // Kontak terpilih: Delete = hapus kontak
+      if (session.studioMode === 'animate' && session.animSelContact && (e.key === 'Delete' || e.key === 'Backspace') && !session.animSelKeys.length) {
+        e.preventDefault();
+        session.deleteAnimContact(session.animSelContact.actorId, session.animSelContact.contactId);
+        return;
+      }
+
+      // Editor animasi aktor (keyframe sendi)
+      if (session.studioMode === 'animate' && (session.animSel || session.animSelKeys.length)) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (session.animSelKeys.length) session.setAnimSelKeys([]);
+          else if (session.animControl) session.selectAnimControl(null);
+          else session.selectAnimActor(null);
+          return;
+        }
+        if (e.key.toLowerCase() === 'i' && session.animSel && !e.shiftKey) {
+          e.preventDefault();
+          session.keyAnimControl(session.animSel.actorId, session.animControl);
+          return;
+        }
+        if (e.key.toLowerCase() === 'o' && session.animSel && !e.shiftKey) {
+          e.preventDefault();
+          session.setAnimOnion({ on: !session.animOnion.on });
+          return;
+        }
+        if (e.key.toLowerCase() === 'f' && session.animSel && !e.shiftKey) {
+          e.preventDefault();
+          stage.focusAnimActor(session.animSel.actorId);
+          return;
+        }
+        if (e.shiftKey && (e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'k')) {
+          e.preventDefault();
+          session.stepAnimKey(e.key.toLowerCase() === 'k' ? 1 : -1);
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          const camSel = session.selectedKeys.length > 0 || !!session.selectedItem;
+          if (session.animSelKeys.length || !camSel) {
+            e.preventDefault();
+            session.deleteAnimKeys();
+            return;
+          }
+        }
+      }
 
       if ((e.key === '0' || e.code === 'Numpad0') && session.studioMode === 'animate') {
         e.preventDefault();
@@ -1879,6 +1964,7 @@ export function App() {
                 {session.studioMode === 'playtest' && studio && (
                   <>
                     <PlaytestInputLogOverlay engine={studio.engine} />
+                    <TakeRecorderOverlay session={session} stage={stage!} />
 
                     {/* HUD kendaraan (mengemudi) / prompt naik kendaraan */}
                     {playtestHud.vehicle ? (

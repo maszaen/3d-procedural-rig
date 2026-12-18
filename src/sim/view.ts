@@ -19,7 +19,7 @@ import { FaceView } from './faceView';
 import { makeHeadTexture } from './headTexture';
 import { makeHair } from './hair';
 import { makeEarGeometry, shapeHead } from './headShape';
-import type { WorldPose } from './worldPose';
+import { captureWorldPose, copyWorldPose, createWorldPose, type WorldPose } from './worldPose';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const INK_HEX = 0x101218;
@@ -45,6 +45,12 @@ export const COIN_APEX = 0.22;
 export class StickmanView {
   group = new THREE.Group();
   pickables: THREE.Object3D[] = [];
+  /** Pose dunia dasar terakhir yang digambar (sebelum animasi user di-overlay) — dibaca editor animasi. */
+  readonly baseWP: WorldPose = createWorldPose();
+  /** Rig wajah dari gambar dasar terakhir (dipakai ulang saat menggambar ulang dengan animasi user). */
+  baseFace: Pick<Rig, 'face'> | null = null;
+  /** Naik setiap kali pose dasar digambar ulang. */
+  baseRev = 0;
 
   private unitCyl = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false);
   private sph = new THREE.SphereGeometry(1, 32, 24);
@@ -320,6 +326,9 @@ export class StickmanView {
   }
 
   apply(loco: Locomotion, rig: Rig, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
+    captureWorldPose(loco, rig, this.baseWP);
+    this.baseFace = rig;
+    this.baseRev++;
     const P = rig.pose;
     this.group.position.set(loco.x, 0, loco.z);
     this.group.rotation.y = loco.heading;
@@ -444,7 +453,18 @@ export class StickmanView {
    * Render langsung dari `WorldPose` ter-interpolasi (`alpha = acc / FIXED_DT` di antara dua tick 120Hz)
    * tanpa memutasi state simulasi `loco` / `rig` sedikit pun → 100% bebas judder di layar 60Hz/75Hz/144Hz/165Hz!
    */
-  applyWorldPose(wp: WorldPose, rig: Pick<Rig, 'face'>, interactionState: 'idle' | 'hover' | 'drag' = 'idle') {
+  applyWorldPose(
+    wp: WorldPose,
+    rig: Pick<Rig, 'face'>,
+    interactionState: 'idle' | 'hover' | 'drag' = 'idle',
+    /** true = gambar ulang hasil animasi user (pose dasar tidak ditimpa) */
+    animOverlay = false
+  ) {
+    if (!animOverlay) {
+      if (wp !== this.baseWP) copyWorldPose(this.baseWP, wp);
+      this.baseFace = rig;
+      this.baseRev++;
+    }
     // Pose dunia ditulis dalam koordinat dunia ke anak-anak grup. Bila grup diskala (tinggi badan per karakter, mis. 1.04),
     // pusat skala harus di pelvis — bukan titik asal dunia — agar tubuh tidak bergeser sejauh (skala−1)×jarak ke origin
     // (bug penunggang terlepas beberapa meter dari pelana / ragdoll melayang jauh dari titik jatuh).

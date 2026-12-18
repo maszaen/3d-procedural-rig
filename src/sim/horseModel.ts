@@ -504,8 +504,15 @@ function clearGroupMeshes(group: THREE.Object3D) {
 
 /* ═══════════════════════ KELAS MODEL UTAMA: `HorseModel` ═══════════════════════ */
 
+export type HorseLocoIKParams = Parameters<HorseModel['applyLocomotionWorldIK']>[0];
+
 export class HorseModel {
   readonly group = new THREE.Group();
+  /** Filter dari editor animasi studio (offset keyframe user). Hanya dipasang selama stage menggambar film. */
+  paramFilter: ((p: HorseLocoIKParams) => HorseLocoIKParams) | null = null;
+  /** Parameter IK dasar (sebelum filter) & akhir terakhir — dibaca gizmo animasi. */
+  lastBaseIK: HorseLocoIKParams | null = null;
+  lastIK: HorseLocoIKParams | null = null;
   readonly pickables: THREE.Object3D[] = [];
 
   readonly bodyGroup = new THREE.Group();
@@ -3047,6 +3054,9 @@ export class HorseModel {
       pitchRad: number;
     }>;
   }) {
+    this.lastBaseIK = params;
+    if (this.paramFilter) params = this.paramFilter(params);
+    this.lastIK = params;
     this.group.position.set(params.x, params.groundY, params.z);
     this.group.rotation.set(0, params.heading, 0);
 

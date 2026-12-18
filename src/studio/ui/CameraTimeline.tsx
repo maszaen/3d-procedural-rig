@@ -8,6 +8,7 @@
  *   • Menu Klik-Kanan Kontekstual Lengkap pada Keyframe, Shot Cut, maupun Ruang Track Kosong
  *   • `Ctrl + Scroll` Zoom, `Split Shot`, `Copy/Paste/Duplicate Keyframe`, & `Setup Start->End Move`
  */
+import { ActorAnimRows } from './ActorAnimRows';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   allCamKeyLists,
@@ -1531,6 +1532,8 @@ export function CameraTimeline({
           {/* ─── B1. MODE DOPE SHEET / MULTI-LAYER TRACKS ─── */}
           {editorMode === 'dopesheet' ? (
             <>
+              {/* Keyframe sendi aktor buatan user (di atas track kamera agar langsung terlihat) */}
+              <ActorAnimRows session={session} stage={stage} duration={duration} pct={pct} />
               {visibleCameras.map((cam) => {
                 const open = isExpanded(cam.id);
                 const isSelCam = cam.id === session.selectedCameraId;

@@ -4,6 +4,28 @@
  */
 import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
+import { bakeTakeToPoseKeys, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
+import {
+  BASE_LAYER,
+  chKey,
+  controlDef,
+  controlsOf,
+  layerCh,
+  layerWeight,
+  layersOf,
+  pinAround,
+  sampleLayer,
+  sampleTrack,
+  upsertKey,
+  mirrorValues,
+  type ActorAnimTrack,
+  type AnimContact,
+  type AnimInterp,
+  type AnimKey,
+  type AnimRigKind,
+  type ChannelValues,
+  type ProjectActorAnim,
+} from './anim/animRig';
 import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
 import { MAP_INFO, type SceneTheme } from '../sim/world';
@@ -65,6 +87,17 @@ function cineSig(p: RigmoProject) {
   void _w;
   void _c;
   return JSON.stringify(rest);
+}
+
+const POSE_LIB_KEY = 'rigmo.animPoseLib.v1';
+/** Pose tersimpan: nilai kontrol (offset) + opsional pose penuh packed (manusia 42 float). */
+export interface AnimPoseEntry {
+  id: string;
+  name: string;
+  rig: AnimRigKind;
+  values: ChannelValues;
+  full?: number[];
+  createdAt: string;
 }
 
 export type StudioModeId = 'animate' | 'playtest' | 'jointlab' | 'horselab';
@@ -151,6 +184,47 @@ export class RigmoSession {
   private cinePostTimer: number | null = null;
   /** Status penyimpanan override kamera ke file proyek (ditampilkan di UI). */
   cineSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
+
+  /* ───────── Animasi aktor buatan user (control rig + keyframe) ───────── */
+  /** Aktor/kuda yang sedang dianimasikan (dipilih di viewport / outliner). */
+  animSel: { actorId: string; rig: AnimRigKind } | null = null;
+  /** Kontrol sendi terpilih (mis. `hand_L`). */
+  animControl: string | null = null;
+  /** Auto-key animasi: ON = setiap ubah pose langsung jadi key di playhead. OFF = pratinjau sampai ditekan I. */
+  animAutoKey = true;
+  /** Nilai belum di-key (Auto-key OFF) — dibuang saat playhead pindah / play. */
+  animPreview: { projectId: string; frame: number; actorId: string; values: ChannelValues } | null = null;
+  /** Key animasi terpilih di timeline (`control` kosong = baris ringkasan aktor). */
+  animSelKeys: Array<{ actorId: string; control: string | null; frame: number }> = [];
+  private animBaseline = new Map<string, string>();
+  private animRepo: Record<string, { actorAnim?: ProjectActorAnim }> = {};
+  private animPostTimer: number | null = null;
+  animSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
+  /** Jangkauan edit lokal (frame): key baru memudar kembali ke animasi lama sejauh ini. 0 = global. */
+  animEditFalloff = 12;
+  /** Toleransi bake take → pose key (cm). */
+  animBakeTolCm = 1.5;
+  /** Library take rekaman Playtest (ringkasan). */
+  takeLibrary: TakeSummary[] = [];
+  private takeCache = new Map<string, TakeClip>();
+  /** Take terpasang yang dipilih di timeline. */
+  animSelTake: { actorId: string; takeId: string } | null = null;
+  /** Layer tujuan edit (id layer, `edit` = layer dasar). */
+  animLayerId: string = BASE_LAYER;
+  /** Kontak terpilih di timeline. */
+  animSelContact: { actorId: string; contactId: string } | null = null;
+  /** Onion skin: ghost pose ±count × step frame dari playhead (aktor terpilih). */
+  animOnion = { on: false, count: 2, step: 3 };
+  setAnimOnion(patch: Partial<RigmoSession['animOnion']>) {
+    this.animOnion = { ...this.animOnion, ...patch };
+    this.notify();
+  }
+  /** Library pose (disimpan di localStorage + `actor-anim/poses.json`). */
+  poseLib: AnimPoseEntry[] = [];
+  /** Clipboard pose (Ctrl+C / Ctrl+V / Ctrl+Shift+V). */
+  animClipboard: { rig: AnimRigKind; values: ChannelValues } | null = null;
+  /** Pesan singkat untuk panel animasi (mis. layer bobot 0 tidak bisa diedit). */
+  animNotice = '';
 
   private listeners = new Set<() => void>();
   private undoStack: string[] = [];
@@ -270,6 +344,7 @@ export class RigmoSession {
       this.saveTimer = null;
     }
     this.detectCineEdits();
+    this.detectAnimEdits();
     this.undoPersist.setHead(this.undoHeadJson());
     try {
       if (typeof localStorage !== 'undefined') {
@@ -342,11 +417,25 @@ export class RigmoSession {
       }
       if (appended) keys.sort((a, b) => a.frame - b.frame);
       this.cineBaseline.set(p.id, cineSig(p));
+      // Animasi aktor buatan user: versi terbaru (lokal vs file `anim/`) selalu menang atas kode.
+      const animCands = [local?.projects.find((q) => q.id === p.id)?.actorAnim, this.animRepo[p.id]?.actorAnim].filter(
+        (a): a is ProjectActorAnim => !!a?.userEdited
+      );
+      if (animCands.length) {
+        p.actorAnim = structuredClone(animCands.sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0]);
+      }
+      this.animBaseline.set(p.id, JSON.stringify(p.actorAnim?.tracks ?? {}));
     }
   }
 
   /** Muat override dari file proyek (async, setelah start) — bila lebih baru dari yang sedang terbuka, terapkan. */
   private async syncCineFromRepo() {
+    try {
+      const ra = await fetch('/__rigmo_anim');
+      if (ra.ok) this.animRepo = (await ra.json()) as typeof this.animRepo;
+    } catch {
+      // tanpa dev server
+    }
     try {
       const res = await fetch('/__rigmo_cine');
       if (!res.ok) return;
@@ -358,7 +447,11 @@ export class RigmoSession {
     if (!pack) return;
     const newer = this.file.projects.some((p) => {
       const r = this.cineRepo[p.id]?.cinematography;
-      return !!r?.userEdited && (!p.cinematography.userEdited || (r.savedAt ?? '') > (p.cinematography.savedAt ?? ''));
+      const a = this.animRepo[p.id]?.actorAnim;
+      return (
+        (!!r?.userEdited && (!p.cinematography.userEdited || (r.savedAt ?? '') > (p.cinematography.savedAt ?? ''))) ||
+        (!!a?.userEdited && (a.savedAt ?? '') > (p.actorAnim?.savedAt ?? ''))
+      );
     });
     if (!newer) return;
     const fresh = pack.build();
@@ -368,6 +461,47 @@ export class RigmoSession {
     this.ensureValidSelection();
     this.flushFileSave();
     this.notify();
+  }
+
+  /** Deteksi edit animasi aktor → tandai milik user & simpan ke `actor-anim/<projectId>.json`. */
+  private detectAnimEdits() {
+    for (const p of this.file.projects) {
+      const sig = JSON.stringify(p.actorAnim?.tracks ?? {});
+      const base = this.animBaseline.get(p.id);
+      if (base === undefined) {
+        this.animBaseline.set(p.id, sig);
+        continue;
+      }
+      if (base === sig) continue;
+      this.animBaseline.set(p.id, sig);
+      p.actorAnim ??= { tracks: {} };
+      p.actorAnim.userEdited = true;
+      p.actorAnim.savedAt = new Date().toISOString();
+      this.postAnim(p);
+    }
+  }
+
+  private postAnim(p: RigmoProject) {
+    if (this.animPostTimer !== null) window.clearTimeout(this.animPostTimer);
+    this.animSaveState = 'saving';
+    const id = p.id;
+    this.animPostTimer = window.setTimeout(async () => {
+      this.animPostTimer = null;
+      const proj = this.file.projects.find((q) => q.id === id);
+      if (!proj) return;
+      try {
+        const res = await fetch(`/__rigmo_anim?project=${encodeURIComponent(id)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projectId: id, title: proj.title, actorAnim: proj.actorAnim }, null, 1),
+        });
+        this.animSaveState = res.ok ? 'saved' : 'error';
+        if (res.ok) this.animRepo[id] = { actorAnim: structuredClone(proj.actorAnim) };
+      } catch {
+        this.animSaveState = 'error';
+      }
+      this.notify();
+    }, 600);
   }
 
   /** Deteksi edit sinematografi (dipanggil saat autosave) → tandai milik user & simpan ke file proyek. */
@@ -479,6 +613,8 @@ export class RigmoSession {
 
   notify() {
     if (this.camPreview.size) this.revertStalePreview();
+    const ap = this.animPreview;
+    if (ap && (this.playing || ap.frame !== this.frame || ap.projectId !== this.file.activeProjectId)) this.animPreview = null;
     this.followActiveShot();
     this.listeners.forEach((fn) => fn());
   }
@@ -543,6 +679,7 @@ export class RigmoSession {
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
       this.detectCineEdits();
+      this.detectAnimEdits();
       this.undoPersist.setHead(this.undoHeadJson());
       try {
         localStorage.setItem(STORAGE_KEY, serializeRigmoFile(this.file));
@@ -608,9 +745,746 @@ export class RigmoSession {
     if (!cams.some((c) => c.id === this.selectedCameraId)) {
       this.selectedCameraId = cams[0]?.id ?? null;
     }
+    if (this.animSel && !this.animRigOf(this.animSel.actorId)) {
+      this.animSel = null;
+      this.animControl = null;
+    }
     const [inF, outF] = this.project.workArea;
     this.exactFrame = Math.max(0, Math.min(this.project.duration, this.exactFrame));
     if (inF >= outF) this.project.workArea = [0, this.project.duration];
+  }
+
+  /* ═══════════════════════ ANIMASI AKTOR (CONTROL RIG) ═══════════════════════ */
+
+  /** Jenis rig sebuah id aktor di proyek aktif (null = bukan aktor/kuda). */
+  animRigOf(actorId: string): AnimRigKind | null {
+    const st = this.project.aiStage;
+    if (st.actors.some((a) => a.id === actorId)) return 'human';
+    if ((st.horses ?? []).some((h) => h.id === actorId)) return 'horse';
+    return null;
+  }
+
+  animTrack(actorId: string): ActorAnimTrack | undefined {
+    return this.project.actorAnim?.tracks[actorId];
+  }
+
+  private ensureAnimTrack(actorId: string, rig: AnimRigKind): ActorAnimTrack {
+    const p = this.project;
+    p.actorAnim ??= { tracks: {} };
+    return (p.actorAnim.tracks[actorId] ??= { rig, ch: {} });
+  }
+
+  selectAnimActor(actorId: string | null) {
+    const rig = actorId ? this.animRigOf(actorId) : null;
+    if (!actorId || !rig) {
+      this.animSel = null;
+      this.animControl = null;
+    } else if (this.animSel?.actorId !== actorId) {
+      this.animSel = { actorId, rig };
+      this.animControl = null;
+    }
+    this.notify();
+  }
+
+  selectAnimControl(control: string | null) {
+    this.animControl = control;
+    this.notify();
+  }
+
+  setAnimAutoKey(v: boolean) {
+    this.animAutoKey = v;
+    this.notify();
+  }
+
+  /** Nilai channel aktor di frame (default playhead), termasuk pratinjau yang belum di-key. */
+  animValues(actorId: string, frame = this.exactFrame): ChannelValues {
+    const ap = this.animPreview;
+    const prev =
+      ap && ap.actorId === actorId && ap.projectId === this.file.activeProjectId && Math.round(frame) === ap.frame
+        ? ap.values
+        : undefined;
+    return sampleTrack(this.animTrack(actorId), frame, prev);
+  }
+
+  /** Ada key di channel ini tepat di playhead? */
+  animHasKey(actorId: string, ch: string, frame = this.frame) {
+    const tr = this.animTrack(actorId);
+    return !!tr && !!layerCh(tr, this.activeLayer(tr))[ch]?.some((k) => k.f === frame);
+  }
+
+  /**
+   * Ubah nilai channel sebuah kontrol di playhead. Auto-key ON (atau `explicit`) → ditulis sebagai key,
+   * OFF → pratinjau. `history` = dorong snapshot undo (sekali per gestur, mis. awal drag).
+   */
+  setAnimValues(actorId: string, values: ChannelValues, opts: { explicit?: boolean; history?: boolean } = {}) {
+    if (this.playing) return;
+    const rig = this.animRigOf(actorId);
+    if (!rig) return;
+    if (this.animAutoKey || opts.explicit) {
+      if (opts.history) this.pushUndoSnapshot();
+      const tr = this.ensureAnimTrack(actorId, rig);
+      const lv = this.toLayerValues(actorId, tr, values);
+      if (!lv) return;
+      for (const id in lv) this.writeAnimKey(tr, id, lv[id]);
+      const ap = this.animPreview;
+      if (ap && ap.actorId === actorId) for (const id in values) delete ap.values[id];
+      this.commit();
+      return;
+    }
+    const ap = this.animPreview;
+    if (!ap || ap.actorId !== actorId || ap.frame !== this.frame || ap.projectId !== this.file.activeProjectId) {
+      this.animPreview = { projectId: this.file.activeProjectId, frame: this.frame, actorId, values: { ...values } };
+    } else Object.assign(ap.values, values);
+    this.editRev++;
+    this.notify();
+  }
+
+  /** I: key semua channel kontrol terpilih (atau seluruh kontrol aktor) dengan nilai saat ini di playhead. */
+  keyAnimControl(actorId: string, control: string | null = null) {
+    const rig = this.animRigOf(actorId);
+    if (!rig || this.playing) return;
+    this.pushUndoSnapshot();
+    const v = this.animValues(actorId);
+    const tr = this.ensureAnimTrack(actorId, rig);
+    const ch = layerCh(tr, this.activeLayer(tr));
+    const defs = control ? [controlDef(rig, control)].filter(Boolean) : controlsOf(rig);
+    const want: ChannelValues = {};
+    for (const d of defs) {
+      for (const c of d!.channels) {
+        const id = chKey(d!.id, c.id);
+        // Tanpa kontrol terpilih: hanya kontrol yang sudah dianimasikan / sedang diubah (jangan banjiri semua channel)
+        if (!control && !ch[id] && !(id in v)) continue;
+        want[id] = v[id] ?? 0;
+      }
+    }
+    const lv = this.toLayerValues(actorId, tr, want);
+    if (lv) for (const id in lv) this.writeAnimKey(tr, id, lv[id]);
+    this.animPreview = null;
+    this.commit();
+  }
+
+  /** Klik diamond channel di inspector: ada key di playhead → hapus, belum → buat. */
+  toggleAnimChannelKey(actorId: string, ch: string) {
+    const rig = this.animRigOf(actorId);
+    if (!rig || this.playing) return;
+    this.pushUndoSnapshot();
+    const tr = this.ensureAnimTrack(actorId, rig);
+    const lc = layerCh(tr, this.activeLayer(tr));
+    const arr = lc[ch] ?? [];
+    if (arr.some((k) => k.f === this.frame)) {
+      lc[ch] = arr.filter((k) => k.f !== this.frame);
+      if (!lc[ch].length) delete lc[ch];
+    } else {
+      this.writeAnimKey(tr, ch, sampleLayer(tr, this.activeLayer(tr), this.exactFrame)[ch] ?? 0);
+    }
+    this.commit();
+  }
+
+  /** Tulis key di playhead dengan edit lokal (pin di ±jangkauan bila sisi itu belum punya key nyata). */
+  private writeAnimKey(tr: ActorAnimTrack, id: string, v: number) {
+    const F = this.frame;
+    const ch = layerCh(tr, this.activeLayer(tr));
+    const base = pinAround(ch[id] ?? [], F, this.animEditFalloff, this.project.duration);
+    ch[id] = upsertKey(base, F, v);
+  }
+
+  /** Layer aktif yang valid untuk track ini. */
+  activeLayer(tr: ActorAnimTrack): string {
+    return this.animLayerId === BASE_LAYER || tr.layers?.some((l) => l.id === this.animLayerId) ? this.animLayerId : BASE_LAYER;
+  }
+
+  /**
+   * Nilai gabungan yang diinginkan → nilai untuk layer aktif: layer = (target − kontribusi layer lain) / bobot.
+   * null bila layer aktif berbobot 0 (di-mute / tidak solo) — tidak bisa diedit.
+   */
+  private toLayerValues(actorId: string, tr: ActorAnimTrack, target: ChannelValues): ChannelValues | null {
+    const L = this.activeLayer(tr);
+    const w = layerWeight(tr, L);
+    if (w < 1e-3) {
+      this.animNotice = 'Layer aktif di-mute / bobot 0 / bukan solo — aktifkan dulu untuk mengedit.';
+      this.notify();
+      return null;
+    }
+    this.animNotice = '';
+    const all = sampleTrack(tr, this.exactFrame);
+    const mine = sampleLayer(tr, L, this.exactFrame);
+    const out: ChannelValues = {};
+    for (const id in target) {
+      const others = (all[id] ?? 0) - w * (mine[id] ?? 0);
+      out[id] = (target[id] - others) / w;
+    }
+    void actorId;
+    return out;
+  }
+
+  /* ───────── Pose library & clipboard ───────── */
+
+  async loadPoseLib() {
+    try {
+      const raw = localStorage.getItem(POSE_LIB_KEY);
+      if (raw) this.poseLib = JSON.parse(raw) as AnimPoseEntry[];
+    } catch {
+      // abaikan
+    }
+    try {
+      const r = await fetch('/__rigmo_anim?poses=1');
+      if (r.ok) {
+        const disk = (await r.json()) as AnimPoseEntry[];
+        const ids = new Set(this.poseLib.map((p) => p.id));
+        this.poseLib = [...this.poseLib, ...disk.filter((p) => !ids.has(p.id))];
+      }
+    } catch {
+      // tanpa dev server
+    }
+    this.notify();
+  }
+
+  private savePoseLib() {
+    try {
+      localStorage.setItem(POSE_LIB_KEY, JSON.stringify(this.poseLib));
+    } catch {
+      // kuota
+    }
+    void fetch('/__rigmo_anim?poses=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(this.poseLib),
+    }).catch(() => undefined);
+    this.notify();
+  }
+
+  addPoseToLib(entry: Omit<AnimPoseEntry, 'id' | 'createdAt'>) {
+    this.poseLib = [{ ...entry, id: `pose_${Date.now().toString(36)}`, createdAt: new Date().toISOString() }, ...this.poseLib];
+    this.savePoseLib();
+  }
+
+  renamePose(id: string, name: string) {
+    this.poseLib = this.poseLib.map((p) => (p.id === id ? { ...p, name } : p));
+    this.savePoseLib();
+  }
+
+  removePose(id: string) {
+    this.poseLib = this.poseLib.filter((p) => p.id !== id);
+    this.savePoseLib();
+  }
+
+  /** Terapkan nilai kontrol pose (offset) di playhead — mengikuti Auto-key. */
+  applyPoseValues(actorId: string, values: ChannelValues, mirror = false) {
+    const rig = this.animRigOf(actorId);
+    if (!rig) return;
+    const v = mirror ? mirrorValues(rig, values) : values;
+    // channel yang dianimasikan tapi tidak ada di pose → kembali 0 agar pose utuh
+    const cur = this.animValues(actorId);
+    const full: ChannelValues = {};
+    for (const id in cur) if (Math.abs(cur[id]) > 1e-6) full[id] = 0;
+    Object.assign(full, v);
+    this.setAnimValues(actorId, full, { history: true });
+  }
+
+  copyAnimPose(actorId: string, control: string | null = this.animControl): boolean {
+    const rig = this.animRigOf(actorId);
+    if (!rig) return false;
+    const all = this.animValues(actorId);
+    const values: ChannelValues = {};
+    for (const id in all) if (!control || id.startsWith(control + '.')) values[id] = all[id];
+    if (control) for (const c of controlDef(rig, control)?.channels ?? []) values[chKey(control, c.id)] ??= 0;
+    this.animClipboard = { rig, values };
+    this.animNotice = `Pose disalin (${control ? controlDef(rig, control)?.label : 'semua kontrol'}) — Ctrl+V tempel, Ctrl+Shift+V tempel cermin.`;
+    this.notify();
+    return true;
+  }
+
+  pasteAnimPose(actorId: string, mirror = false): boolean {
+    const cb = this.animClipboard;
+    if (!cb || this.animRigOf(actorId) !== cb.rig) return false;
+    const v = mirror ? mirrorValues(cb.rig, cb.values) : cb.values;
+    this.setAnimValues(actorId, v, { history: true });
+    return true;
+  }
+
+  /** Sisipkan / ganti pose key penuh di playhead (lapisan dasar bake). */
+  insertPoseKey(actorId: string, packed: number[]) {
+    const rig = this.animRigOf(actorId);
+    if (!rig || this.playing) return;
+    this.pushUndoSnapshot();
+    const tr = this.ensureAnimTrack(actorId, rig);
+    const f = this.frame;
+    tr.poseKeys = [...(tr.poseKeys ?? []).filter((k) => k.f !== f), { f, p: packed.map((x) => +x.toFixed(4)) }].sort((a, b) => a.f - b.f);
+    this.commit();
+  }
+
+  /* ───────── Layer ───────── */
+
+  setAnimLayer(id: string) {
+    this.animLayerId = id;
+    this.notify();
+  }
+
+  addAnimLayer(actorId: string, name?: string) {
+    const rig = this.animRigOf(actorId);
+    if (!rig) return;
+    this.pushUndoSnapshot();
+    const tr = this.ensureAnimTrack(actorId, rig);
+    const id = `ly_${Date.now().toString(36)}`;
+    tr.layers = [...(tr.layers ?? []), { id, name: name ?? `Layer ${(tr.layers?.length ?? 0) + 1}`, ch: {} }];
+    this.animLayerId = id;
+    this.commit();
+  }
+
+  setAnimLayerProps(actorId: string, layerId: string, patch: { name?: string; muted?: boolean; solo?: boolean; weight?: number }, history = true) {
+    const tr = this.animTrack(actorId);
+    if (!tr) return;
+    if (history) this.pushUndoSnapshot();
+    if (layerId === BASE_LAYER) tr.base = { ...(tr.base ?? {}), ...patch };
+    else tr.layers = (tr.layers ?? []).map((l) => (l.id === layerId ? { ...l, ...patch } : l));
+    this.commit();
+  }
+
+  deleteAnimLayer(actorId: string, layerId: string) {
+    const tr = this.animTrack(actorId);
+    if (!tr || layerId === BASE_LAYER) return;
+    this.pushUndoSnapshot();
+    tr.layers = (tr.layers ?? []).filter((l) => l.id !== layerId);
+    if (this.animLayerId === layerId) this.animLayerId = BASE_LAYER;
+    this.commit();
+  }
+
+  /** Gabungkan layer ke layer dasar (nilai efektif dipertahankan per key frame). */
+  mergeAnimLayerDown(actorId: string, layerId: string) {
+    const tr = this.animTrack(actorId);
+    const l = tr?.layers?.find((x) => x.id === layerId);
+    if (!tr || !l) return;
+    this.pushUndoSnapshot();
+    const w = l.weight ?? 1;
+    const ids = new Set([...Object.keys(l.ch), ...Object.keys(tr.ch)]);
+    for (const id of ids) {
+      const frames = new Set<number>([...(tr.ch[id] ?? []).map((k) => k.f), ...(l.ch[id] ?? []).map((k) => k.f)]);
+      const merged: AnimKey[] = [...frames]
+        .sort((a, b) => a - b)
+        .map((f) => ({ f, v: +((sampleLayer(tr, BASE_LAYER, f)[id] ?? 0) + w * (sampleLayer(tr, layerId, f)[id] ?? 0)).toFixed(5) }));
+      tr.ch[id] = merged;
+    }
+    tr.layers = tr.layers!.filter((x) => x.id !== layerId);
+    if (this.animLayerId === layerId) this.animLayerId = BASE_LAYER;
+    this.commit();
+  }
+
+  /* ───────── Kontak (space switching tangan/kaki) ───────── */
+
+  addAnimContact(actorId: string, c: Omit<AnimContact, 'id'>) {
+    const rig = this.animRigOf(actorId);
+    if (rig !== 'human' || this.playing) return;
+    this.pushUndoSnapshot();
+    const tr = this.ensureAnimTrack(actorId, rig);
+    const id = `ct_${Date.now().toString(36)}`;
+    tr.contacts = [...(tr.contacts ?? []), { ...c, id }];
+    this.animSelContact = { actorId, contactId: id };
+    this.commit();
+  }
+
+  /** Kontak kontrol ini yang aktif di playhead. */
+  contactAt(actorId: string, control: string, f = this.frame): AnimContact | undefined {
+    return this.animTrack(actorId)?.contacts?.find((c) => c.control === control && f >= c.f0 && f <= c.f1);
+  }
+
+  /** Lepas kontak di playhead (akhir kontak = frame ini). */
+  releaseAnimContact(actorId: string, contactId: string) {
+    const c = this.animTrack(actorId)?.contacts?.find((x) => x.id === contactId);
+    if (!c) return;
+    this.pushUndoSnapshot();
+    c.f1 = Math.max(c.f0, this.frame);
+    this.commit();
+  }
+
+  setAnimContactProps(actorId: string, contactId: string, patch: Partial<Pick<AnimContact, 'f0' | 'f1' | 'blend'>>, history = true) {
+    const tr = this.animTrack(actorId);
+    const c = tr?.contacts?.find((x) => x.id === contactId);
+    if (!c) return;
+    if (history) this.pushUndoSnapshot();
+    Object.assign(c, patch);
+    if (c.f1 < c.f0) c.f1 = c.f0;
+    this.commit();
+  }
+
+  deleteAnimContact(actorId: string, contactId: string) {
+    const tr = this.animTrack(actorId);
+    if (!tr?.contacts) return;
+    this.pushUndoSnapshot();
+    tr.contacts = tr.contacts.filter((x) => x.id !== contactId);
+    if (this.animSelContact?.contactId === contactId) this.animSelContact = null;
+    this.commit();
+  }
+
+  selectAnimContact(sel: { actorId: string; contactId: string } | null) {
+    this.animSelContact = sel;
+    if (sel) {
+      this.animSelKeys = [];
+      this.animSelTake = null;
+    }
+    this.notify();
+  }
+
+  setAnimEditFalloff(n: number) {
+    this.animEditFalloff = Math.max(0, Math.min(240, Math.round(n)));
+    this.notify();
+  }
+
+  setAnimBakeTol(cm: number) {
+    this.animBakeTolCm = Math.max(0.2, Math.min(10, cm));
+    this.notify();
+  }
+
+  /* ───────── Take (rekaman procedural) ───────── */
+
+  async loadTakeLibrary() {
+    try {
+      const r = await fetch('/__rigmo_anim?takes=1');
+      if (!r.ok) return;
+      const list = (await r.json()) as TakeSummary[];
+      const local = this.takeLibrary.filter((t) => !list.some((x) => x.id === t.id));
+      this.takeLibrary = [...local, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      this.notify();
+    } catch {
+      // tanpa dev server: hanya take sesi ini
+    }
+  }
+
+  async getTakeClip(id: string): Promise<TakeClip | null> {
+    const c = this.takeCache.get(id);
+    if (c) return c;
+    try {
+      const r = await fetch(`/__rigmo_anim?take=${encodeURIComponent(id)}`);
+      if (!r.ok) return null;
+      const clip = (await r.json()) as TakeClip;
+      this.takeCache.set(id, clip);
+      return clip;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Take baru dari perekam Playtest → library (memori + file `actor-anim/takes/`). */
+  addRecordedTake(clip: TakeClip) {
+    this.takeCache.set(clip.id, clip);
+    this.takeLibrary = [summarizeTake(clip), ...this.takeLibrary.filter((t) => t.id !== clip.id)];
+    this.notify();
+    void this.postTake(clip);
+  }
+
+  private async postTake(clip: TakeClip) {
+    try {
+      await fetch(`/__rigmo_anim?take=${encodeURIComponent(clip.id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(clip),
+      });
+    } catch {
+      // tanpa dev server
+    }
+  }
+
+  async renameTake(id: string, name: string) {
+    const clip = await this.getTakeClip(id);
+    if (!clip) return;
+    clip.name = name;
+    this.takeLibrary = this.takeLibrary.map((t) => (t.id === id ? { ...t, name } : t));
+    this.notify();
+    void this.postTake(clip);
+  }
+
+  /** Buang take dari library (file dipindah ke `takes/trash`, tidak dihapus permanen). */
+  async removeTakeFromLibrary(id: string) {
+    this.takeLibrary = this.takeLibrary.filter((t) => t.id !== id);
+    this.takeCache.delete(id);
+    this.notify();
+    try {
+      await fetch(`/__rigmo_anim?take=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // tanpa dev server
+    }
+  }
+
+  /** Pasang take (satu atau pasangan penunggang+kuda) ke track aktor. Klip disalin ke proyek. */
+  placeTakes(entries: Array<{ actorId: string; take: PlacedTake }>, clip: TakeClip) {
+    if (this.playing || !entries.length) return;
+    this.pushUndoSnapshot();
+    const p = this.project;
+    p.actorAnim ??= { tracks: {} };
+    p.actorAnim.clips ??= {};
+    p.actorAnim.clips[clip.id] = structuredClone(clip);
+    for (const e of entries) {
+      const rig = this.animRigOf(e.actorId);
+      if (!rig) continue;
+      const tr = this.ensureAnimTrack(e.actorId, rig);
+      (tr.takes ??= []).push(e.take);
+    }
+    this.animSelTake = { actorId: entries[0].actorId, takeId: entries[0].take.id };
+    this.commit();
+  }
+
+  /** Take terpasang + pasangannya (link) di semua track. */
+  linkedTakes(actorId: string, takeId: string, tracks = this.project.actorAnim?.tracks): Array<{ actorId: string; take: PlacedTake }> {
+    const t = tracks?.[actorId]?.takes?.find((x) => x.id === takeId);
+    if (!t || !tracks) return [];
+    if (!t.link) return [{ actorId, take: t }];
+    const out: Array<{ actorId: string; take: PlacedTake }> = [];
+    for (const [aid, tr] of Object.entries(tracks)) for (const x of tr.takes ?? []) if (x.link === t.link) out.push({ actorId: aid, take: x });
+    return out;
+  }
+
+  selectTake(sel: { actorId: string; takeId: string } | null) {
+    this.animSelTake = sel;
+    if (sel) {
+      this.animSelContact = null;
+      this.animSelKeys = [];
+      this.selectedKeys = [];
+      this.selectedItem = null;
+    }
+    this.notify();
+  }
+
+  /** Geser take (dan pasangannya) sejauh `df` frame dari snapshot awal drag. */
+  moveTake(orig: Record<string, ActorAnimTrack>, actorId: string, takeId: string, df: number) {
+    const p = this.project;
+    if (!p.actorAnim) return;
+    const tracks = structuredClone(orig);
+    for (const e of this.linkedTakes(actorId, takeId, tracks)) e.take.f0 = Math.max(-(e.take.outF - e.take.inF), Math.min(p.duration, e.take.f0 + df));
+    p.actorAnim.tracks = tracks;
+    this.commit();
+  }
+
+  /** Potong awal/akhir take (frame klip), pasangan ikut. */
+  trimTake(orig: Record<string, ActorAnimTrack>, actorId: string, takeId: string, edge: 'in' | 'out', df: number) {
+    const p = this.project;
+    if (!p.actorAnim) return;
+    const tracks = structuredClone(orig);
+    for (const e of this.linkedTakes(actorId, takeId, tracks)) {
+      const t = e.take;
+      const n = p.actorAnim.clips?.[t.clip]?.n ?? t.outF + 1;
+      if (edge === 'in') {
+        const d = Math.max(-t.inF, Math.min(t.outF - t.inF - 1, df));
+        t.inF += d;
+        t.f0 += d;
+      } else {
+        t.outF = Math.max(t.inF + 1, Math.min(n - 1, t.outF + df));
+      }
+    }
+    p.actorAnim.tracks = tracks;
+    this.commit();
+  }
+
+  removeSelectedTake(): boolean {
+    const sel = this.animSelTake;
+    if (!sel) return false;
+    const group = this.linkedTakes(sel.actorId, sel.takeId);
+    if (!group.length) return false;
+    this.pushUndoSnapshot();
+    for (const e of group) {
+      const tr = this.animTrack(e.actorId);
+      if (tr?.takes) tr.takes = tr.takes.filter((x) => x.id !== e.take.id);
+    }
+    this.gcTakeClips();
+    this.animSelTake = null;
+    this.commit();
+    return true;
+  }
+
+  private gcTakeClips() {
+    const a = this.project.actorAnim;
+    if (!a?.clips) return;
+    const used = new Set<string>();
+    for (const tr of Object.values(a.tracks)) for (const t of tr.takes ?? []) used.add(t.clip);
+    for (const id of Object.keys(a.clips)) if (!used.has(id)) delete a.clips[id];
+  }
+
+  /**
+   * BAKE: take (dan pasangannya) → pose key jarang di track masing-masing. Pose key lama di rentang yang sama diganti.
+   * Mengembalikan jumlah pose key yang dibuat.
+   */
+  bakeTake(actorId: string, takeId: string, tolCm = this.animBakeTolCm): number {
+    const a = this.project.actorAnim;
+    const group = this.linkedTakes(actorId, takeId);
+    if (!a || !group.length || this.playing) return 0;
+    this.pushUndoSnapshot();
+    let made = 0;
+    for (const e of group) {
+      const clip = a.clips?.[e.take.clip];
+      const tr = this.animTrack(e.actorId);
+      if (!clip || !tr) continue;
+      const keys = bakeTakeToPoseKeys(e.take, clip, tolCm).filter((k) => k.f >= 0 && k.f <= this.project.duration);
+      if (!keys.length) continue;
+      const f0 = keys[0].f;
+      const f1 = keys[keys.length - 1].f;
+      tr.poseKeys = [...(tr.poseKeys ?? []).filter((k) => k.f < f0 || k.f > f1), ...keys].sort((x, y) => x.f - y.f);
+      tr.takes = (tr.takes ?? []).filter((x) => x.id !== e.take.id);
+      made += keys.length;
+    }
+    this.gcTakeClips();
+    this.animSelTake = null;
+    this.commit();
+    return made;
+  }
+
+  /** Rentang film [awal, akhir] take terpasang. */
+  takeRange(t: PlacedTake): [number, number] {
+    return [t.f0, takeEnd(t)];
+  }
+
+  /** Kembalikan kontrol ke pose procedural (offset 0) di playhead. */
+  resetAnimControl(actorId: string, control: string) {
+    const rig = this.animRigOf(actorId);
+    const d = rig ? controlDef(rig, control) : undefined;
+    if (!d) return;
+    const vals: ChannelValues = {};
+    for (const c of d.channels) vals[chKey(control, c.id)] = 0;
+    this.setAnimValues(actorId, vals, { history: true, explicit: !!this.animTrack(actorId) && this.animAutoKey });
+  }
+
+  /** Record channel yang dioperasikan: baris ringkasan (null) = semua layer, baris kontrol = layer aktif. */
+  private chSets(tr: ActorAnimTrack, control: string | null): Array<Record<string, AnimKey[]>> {
+    return control === null ? layersOf(tr).map((l) => l.ch) : [layerCh(tr, this.activeLayer(tr))];
+  }
+
+  private animChannelsIn(ch: Record<string, AnimKey[]>, control: string | null) {
+    return Object.keys(ch).filter((id) => !control || id.startsWith(control + '.'));
+  }
+
+  setAnimSelKeys(sel: RigmoSession['animSelKeys'], additive = false) {
+    if (!additive) this.animSelKeys = sel;
+    else {
+      const tok = (s: RigmoSession['animSelKeys'][number]) => `${s.actorId}|${s.control}|${s.frame}`;
+      const cur = new Map(this.animSelKeys.map((s) => [tok(s), s]));
+      for (const s of sel) {
+        if (cur.has(tok(s))) cur.delete(tok(s));
+        else cur.set(tok(s), s);
+      }
+      this.animSelKeys = [...cur.values()];
+    }
+    if (sel.length) {
+      this.selectedKeys = [];
+      this.selectedItem = null;
+      this.animSelContact = null;
+    }
+    this.notify();
+  }
+
+  /** Hapus key animasi terpilih (timeline) — atau, bila kosong, key kontrol terpilih di playhead. */
+  deleteAnimKeys(): boolean {
+    let sel = this.animSelKeys;
+    if (!sel.length && this.animSel) sel = [{ actorId: this.animSel.actorId, control: this.animControl, frame: this.frame }];
+    let touched = false;
+    for (const s of sel) {
+      const tr = this.animTrack(s.actorId);
+      if (!tr) continue;
+      if ((s.control === null || s.control === '__pose') && tr.poseKeys?.some((k) => k.f === s.frame)) {
+        if (!touched) this.pushUndoSnapshot();
+        touched = true;
+        tr.poseKeys = tr.poseKeys.filter((k) => k.f !== s.frame);
+      }
+      if (s.control === '__pose') continue;
+      for (const ch of this.chSets(tr, s.control)) {
+        for (const id of this.animChannelsIn(ch, s.control)) {
+          const before = ch[id].length;
+          const next = ch[id].filter((k) => k.f !== s.frame);
+          if (next.length === before) continue;
+          if (!touched) this.pushUndoSnapshot();
+          touched = true;
+          if (next.length) ch[id] = next;
+          else delete ch[id];
+        }
+      }
+    }
+    this.animSelKeys = [];
+    if (touched) this.commit();
+    return touched;
+  }
+
+  /**
+   * Geser key terpilih sejauh `df` frame (dari snapshot `orig` saat drag dimulai agar tidak menumpuk pembulatan).
+   * Key yang tertimpa di frame tujuan diganti oleh key yang digeser.
+   */
+  moveAnimKeys(orig: { tracks: Record<string, ActorAnimTrack>; sel: RigmoSession['animSelKeys'] }, df: number) {
+    const p = this.project;
+    if (!p.actorAnim) return;
+    const dur = p.duration;
+    const tracks = structuredClone(orig.tracks);
+    const byActor = new Map<string, Array<{ control: string | null; frame: number }>>();
+    for (const s of orig.sel) {
+      const a = byActor.get(s.actorId) ?? [];
+      a.push(s);
+      byActor.set(s.actorId, a);
+    }
+    for (const [actorId, sels] of byActor) {
+      const tr = tracks[actorId];
+      if (!tr) continue;
+      if (tr.poseKeys) {
+        const movingP = (k: { f: number }) => sels.some((s) => s.frame === k.f && (s.control === null || s.control === '__pose'));
+        const moved = tr.poseKeys.filter(movingP).map((k) => ({ ...k, f: Math.max(0, Math.min(dur, k.f + df)) }));
+        const mf = new Set(moved.map((k) => k.f));
+        tr.poseKeys = [...tr.poseKeys.filter((k) => !movingP(k) && !mf.has(k.f)), ...moved].sort((a, b) => a.f - b.f);
+      }
+      if (sels.every((s) => s.control === '__pose')) continue;
+      const active = layerCh(tr, this.activeLayer(tr));
+      for (const l of layersOf(tr)) {
+        const ch = l.ch;
+        for (const id of Object.keys(ch)) {
+          // baris ringkasan = semua layer; baris kontrol = layer aktif saja
+          const moving = (k: { f: number }) =>
+            sels.some((s) => s.frame === k.f && (s.control === null || (s.control !== '__pose' && ch === active && id.startsWith(s.control + '.'))));
+          const stay = ch[id].filter((k) => !moving(k));
+          const moved = ch[id].filter(moving).map((k) => ({ ...k, f: Math.max(0, Math.min(dur, k.f + df)) }));
+          const movedF = new Set(moved.map((k) => k.f));
+          ch[id] = [...stay.filter((k) => !movedF.has(k.f)), ...moved].sort((a, b) => a.f - b.f);
+        }
+      }
+    }
+    p.actorAnim.tracks = tracks;
+    this.animSelKeys = orig.sel.map((s) => ({ ...s, frame: Math.max(0, Math.min(dur, s.frame + df)) }));
+    this.commit();
+  }
+
+  /** Interpolasi key terpilih (atau kontrol terpilih di playhead). */
+  setAnimInterp(mode: AnimInterp) {
+    let sel = this.animSelKeys;
+    if (!sel.length && this.animSel) sel = [{ actorId: this.animSel.actorId, control: this.animControl, frame: this.frame }];
+    this.pushUndoSnapshot();
+    for (const s of sel) {
+      const tr = this.animTrack(s.actorId);
+      if (!tr) continue;
+      for (const ch of this.chSets(tr, s.control)) {
+        for (const id of this.animChannelsIn(ch, s.control)) {
+          ch[id] = ch[id].map((k) => (k.f === s.frame ? { ...k, i: mode === 'auto' ? undefined : mode } : k));
+        }
+      }
+    }
+    this.commit();
+  }
+
+  /** Lompat ke key animasi berikut/sebelumnya milik aktor (kontrol) terpilih. */
+  stepAnimKey(dir: 1 | -1): boolean {
+    if (!this.animSel) return false;
+    const tr = this.animTrack(this.animSel.actorId);
+    if (!tr) return false;
+    const fs = new Set<number>();
+    for (const ch of this.chSets(tr, this.animControl)) for (const id of this.animChannelsIn(ch, this.animControl)) for (const k of ch[id]) if (!k.pin) fs.add(k.f);
+    if (!this.animControl) for (const c of tr.contacts ?? []) fs.add(c.f0).add(c.f1);
+    if (!this.animControl) for (const k of tr.poseKeys ?? []) fs.add(k.f);
+    const arr = [...fs].sort((a, b) => a - b);
+    const cur = this.frame;
+    const next = dir > 0 ? arr.find((f) => f > cur) : [...arr].reverse().find((f) => f < cur);
+    if (next === undefined) return false;
+    this.seek(next);
+    return true;
+  }
+
+  /** Hapus seluruh animasi aktor (kembali 100% procedural). */
+  clearAnimTrack(actorId: string) {
+    const p = this.project;
+    if (!p.actorAnim?.tracks[actorId]) return;
+    this.pushUndoSnapshot();
+    delete p.actorAnim.tracks[actorId];
+    this.animSelKeys = this.animSelKeys.filter((s) => s.actorId !== actorId);
+    this.commit();
   }
 
   /* ═══════════════════════ 1. FILE `.rigmo` & MAP PACKS ═══════════════════════ */

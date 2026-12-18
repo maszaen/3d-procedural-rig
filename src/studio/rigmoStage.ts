@@ -44,6 +44,10 @@ import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
+import { AnimEditor } from './anim/animEditor';
+import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
+import { bodyYawQuat, horseBodyMatrix, mirrorPackedHuman, type HorseIKParams } from './anim/animRig';
+import { rigmoId } from './rigmoFormat';
 import type { RigmoSession, StudioModeId } from './rigmoSession';
 import {
   actorAt,
@@ -563,6 +567,10 @@ function mapGeomHash(m: RigmoSession['file']['map']) {
 
 export class RigmoStage {
   readonly camManager: SceneCameraManager3D;
+  /** Editor animasi aktor buatan user (control rig + gizmo sendi). */
+  readonly animEditor: AnimEditor;
+  /** Perekam take di Playtest (F9). */
+  readonly takeRecorder = new TakeRecorder();
   readonly jointLabStore: JointLabStore;
   readonly jointLabStage: JointLabStage3D;
   readonly horseLabStore: HorseLabStore;
@@ -618,6 +626,8 @@ export class RigmoStage {
     readonly session: RigmoSession
   ) {
     this.camManager = new SceneCameraManager3D(engine.scene);
+    this.animEditor = new AnimEditor(session, engine.scene);
+    this.animEditor.heightAt = (x, z, refY) => this.engine.terrain.heightAt(x, z, refY);
     this.jointLabStore = new JointLabStore();
     this.jointLabStage = new JointLabStage3D(engine, this.jointLabStore);
     this.horseLabStore = new HorseLabStore();
@@ -1127,6 +1137,87 @@ export class RigmoStage {
       +(sample.z + Math.cos(sample.headingRad + 0.35) * 2.8).toFixed(2),
     ];
     this.engine.cam.placeSpectator(eye, [sample.x, headY - 0.1, sample.z]);
+  }
+
+  /* ───────── Take: rekam (Playtest) & pasang (Animate) ───────── */
+
+  private takeCount = 0;
+  /** F9 di Playtest: mulai / berhenti merekam take. Mengembalikan state baru (true = merekam). */
+  toggleTakeRecording(): boolean {
+    const rec = this.takeRecorder;
+    if (!rec.active) {
+      if (this.session.studioMode !== 'playtest') return false;
+      rec.start(this.engine.simTime);
+      this.session.notify();
+      return true;
+    }
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const clip = rec.stop(`Take ${++this.takeCount} · ${hh}:${mm}`, rigmoId('take'));
+    if (clip) this.session.addRecordedTake(clip);
+    this.session.notify();
+    return false;
+  }
+
+  /**
+   * Pasang take library ke aktor di playhead. `align` = putar & geser agar awal take tepat di posisi/arah aktor
+   * saat ini; `linkHorseId` = take penunggang yang direkam sambil berkuda → kudanya ikut dipasang (terkait).
+   */
+  async placeTakeOnActor(actorId: string, takeId: string, opts: { align: boolean; linkHorseId?: string | null }) {
+    const clip = await this.session.getTakeClip(takeId);
+    const rig = this.session.animRigOf(actorId);
+    if (!clip || !rig) return false;
+    const part: 'human' | 'horse' = rig === 'human' ? 'human' : 'horse';
+    if (part === 'human' ? !clip.human : !clip.horse) return false;
+    const f0 = this.session.frame;
+    let xf: TakeXf = { ...IDENTITY_XF };
+    if (opts.align) {
+      if (part === 'human') {
+        const slot = this.slots.get(actorId);
+        const a = slot?.view.baseWP;
+        if (a) {
+          const t = unpackHuman(clip.human!, 0, createWorldPose());
+          const qa = bodyYawQuat(a.torsoQ, new THREE.Quaternion());
+          const qt = bodyYawQuat(t.torsoQ, new THREE.Quaternion());
+          const ya = new THREE.Euler().setFromQuaternion(qa, 'YXZ').y;
+          const yt = new THREE.Euler().setFromQuaternion(qt, 'YXZ').y;
+          xf = { yaw: ya - yt, ox: t.pelvis.x, oz: t.pelvis.z, dx: a.pelvis.x - t.pelvis.x, dy: a.groundY - t.groundY, dz: a.pelvis.z - t.pelvis.z };
+        }
+      } else {
+        const b = this.horseSlots.get(actorId)?.model.lastBaseIK;
+        const h = clip.horse!;
+        if (b) xf = { yaw: b.heading - h[3], ox: h[0], oz: h[1], dx: b.x - h[0], dy: b.groundY - h[2], dz: b.z - h[1] };
+      }
+    }
+    const link = opts.linkHorseId && part === 'human' && clip.horse ? rigmoId('link') : undefined;
+    const mk = (p: 'human' | 'horse'): PlacedTake => ({
+      id: rigmoId('pt'),
+      clip: clip.id,
+      name: clip.name,
+      part: p,
+      f0,
+      inF: 0,
+      outF: clip.n - 1,
+      xf: { ...xf },
+      link,
+    });
+    const entries = [{ actorId, take: mk(part) }];
+    if (link && opts.linkHorseId) entries.push({ actorId: opts.linkHorseId, take: mk('horse') });
+    this.session.placeTakes(entries, clip);
+    return true;
+  }
+
+  /** Bingkai aktor/kuda yang sedang dianimasikan dari pose yang tampil di layar (film set, cache, atau sim). */
+  focusAnimActor(actorId: string) {
+    const p = this.animEditor.focusPoint(actorId, this.slots, this.horseSlots);
+    if (!p) return this.focusWorkCameraOnActor(actorId);
+    this.session.setViewMode('free', false);
+    this.engine.cam.freeOrbitPivot = null;
+    this.engine.cam.setFollow(false);
+    const a = p.heading + 0.55;
+    const eye: V3 = [+(p.x + Math.sin(a) * p.dist).toFixed(2), +(p.y + p.lift).toFixed(2), +(p.z + Math.cos(a) * p.dist).toFixed(2)];
+    this.engine.cam.placeSpectator(eye, [p.x, p.y - 0.15, p.z]);
   }
 
   /** Pindahkan mata Spectator tepat 1.0m di belakang objek Kamera 3D pilihan agar langsung terlihat di depan mata! */
@@ -2519,7 +2610,33 @@ export class RigmoStage {
   }
 
   afterPose() {
-    if (this.session.studioMode !== 'animate') return;
+    if (this.session.studioMode !== 'animate') {
+      this.animEditor.gizmo.group.visible = false;
+      if (this.takeRecorder.active && this.session.studioMode === 'playtest') {
+        const e = this.engine;
+        this.takeRecorder.sample(
+          e.simTime,
+          e.view.group.visible ? e.view.baseWP : null,
+          e.horseView.group.visible ? (e.horseView.lastIK as unknown as HorseIKParams | null) : null,
+          e.mountCtrl.isActive
+        );
+      }
+      return;
+    }
+    this.animEditor.armHorses(this.horseSlots.values(), true);
+    this.drawBasePoses();
+    // Animasi aktor buatan user di atas pose dasar (sim / cache / film set)
+    this.animEditor.armHorses(this.horseSlots.values(), false);
+    this.animEditor.applyHumans(this.slots.values());
+    this.maybeScanAnim();
+    const rendering = !!this.renderJob?.active;
+    const showHelpers = !rendering && this.session.showOverlays && !this.session.playing;
+    this.animEditor.updateOnion(this.slots, this.horseSlots, showHelpers);
+    this.animEditor.updateGizmo(this.slots, this.horseSlots, this.pickCamera ?? this.engine.cam.camera, showHelpers);
+  }
+
+  /** Gambar pose dasar semua aktor (sim / cache / film set) untuk frame `session.exactFrame`. */
+  private drawBasePoses() {
     this.applyActorPoses();
     const spec = filmSetSpec(this.session.project.id);
     if (spec && !this.engine.mapLoad.active) {
@@ -2537,6 +2654,180 @@ export class RigmoStage {
     }
     if (this.session.project.id === OPENING) this.engine.world.updateOpening?.(this.session.exactFrame / FPS, this.slots);
   }
+
+  /** Status import pose film (UI progres). */
+  captureProgress: { done: number; total: number } | null = null;
+
+  /**
+   * Ambil pose DASAR (sim / cache / film set — tanpa animasi user) aktor-aktor di frame [f0, f1], lalu kembalikan
+   * playhead. Dipakai "Import pose film ke timeline" (mis. Last Bloom yang posenya di-bake di kode).
+   */
+  async captureFilmPoses(ids: string[], f0: number, f1: number): Promise<Map<string, { part: 'human' | 'horse'; data: number[] }>> {
+    const s = this.session;
+    if (s.playing) s.pause();
+    const back = s.exactFrame;
+    const out = new Map<string, { part: 'human' | 'horse'; data: number[] }>();
+    for (const id of ids) out.set(id, { part: this.slots.has(id) ? 'human' : 'horse', data: [] });
+    const total = f1 - f0 + 1;
+    this.captureProgress = { done: 0, total };
+    for (let f = f0; f <= f1; f++) {
+      s.exactFrame = f;
+      const actors = [...this.slots.values()] as CacheActorSlot[];
+      const horses = [...this.horseSlots.values()];
+      if (this.simCache.has(f, actors, horses)) this.replayFrame = f;
+      else {
+        this.replayFrame = -1;
+        this.advanceAllSlotsToFrame(f);
+      }
+      this.drawBasePoses();
+      for (const [id, o] of out) {
+        if (o.part === 'human') packHuman(this.slots.get(id)!.view.baseWP, o.data);
+        else {
+          const ik = this.horseSlots.get(id)?.model.lastBaseIK;
+          if (ik) packHorse(ik as unknown as HorseIKParams, o.data);
+        }
+      }
+      if ((f - f0) % 24 === 23) {
+        this.captureProgress = { done: f - f0 + 1, total };
+        s.notify();
+        await new Promise((r) => setTimeout(r, 0));
+        s.exactFrame = f;
+      }
+    }
+    this.captureProgress = null;
+    s.seek(Math.round(back));
+    return out;
+  }
+
+  /** Simpan pose aktor terpilih di playhead ke library (nilai kontrol + pose penuh yang tampil). */
+  savePoseToLib(actorId: string, name: string) {
+    const rig = this.session.animRigOf(actorId);
+    if (!rig) return;
+    const all = this.session.animValues(actorId);
+    const values: Record<string, number> = {};
+    for (const id in all) if (Math.abs(all[id]) > 1e-6) values[id] = +all[id].toFixed(5);
+    const wp = rig === 'human' ? this.animEditor.finalPose(actorId) ?? this.slots.get(actorId)?.view.baseWP : null;
+    this.session.addPoseToLib({ name, rig, values, full: wp ? packHuman(wp) : undefined });
+  }
+
+  /**
+   * Terapkan pose penuh dari library sebagai POSE KEY di playhead, disejajarkan ke posisi & arah hadap aktor saat ini
+   * (tinggi relatif lantai dipertahankan). `mirror` = cermin kiri↔kanan.
+   */
+  applyLibPoseFull(actorId: string, poseId: string, mirror: boolean) {
+    const e = this.session.poseLib.find((p) => p.id === poseId);
+    const cur = this.animEditor.finalPose(actorId) ?? this.slots.get(actorId)?.view.baseWP;
+    if (!e?.full || !cur) return false;
+    const packed = mirror ? mirrorPackedHuman(e.full) : e.full.slice();
+    const t = unpackHuman(packed, 0, createWorldPose());
+    const ya = new THREE.Euler().setFromQuaternion(bodyYawQuat(cur.torsoQ, new THREE.Quaternion()), 'YXZ').y;
+    const yt = new THREE.Euler().setFromQuaternion(bodyYawQuat(t.torsoQ, new THREE.Quaternion()), 'YXZ').y;
+    xfHuman(packed, 0, { yaw: ya - yt, ox: t.pelvis.x, oz: t.pelvis.z, dx: cur.pelvis.x - t.pelvis.x, dy: cur.groundY - t.groundY, dz: cur.pelvis.z - t.pelvis.z });
+    this.session.insertPoseKey(actorId, packed);
+    return true;
+  }
+
+  /** Import pose film aktor (+ kuda) di [f0, f1] → take terpasang (posisi asli) → opsional langsung bake. */
+  async importFilmPoses(actorId: string, horseId: string | null, f0: number, f1: number, bake: boolean) {
+    const ids = [actorId, ...(horseId ? [horseId] : [])];
+    const cap = await this.captureFilmPoses(ids, f0, f1);
+    const n = f1 - f0 + 1;
+    const name = `Film f${f0}–${f1}`;
+    const link = horseId ? rigmoId('link') : undefined;
+    const entries: Array<{ actorId: string; take: PlacedTake }> = [];
+    const clip: TakeClip = { id: rigmoId('take'), name, createdAt: new Date().toISOString(), n, mounted: !!horseId };
+    for (const [id, c] of cap) {
+      if (c.part === 'human') clip.human = c.data;
+      else if (c.data.length === n * HORSE_FLOATS) clip.horse = c.data;
+      else continue;
+      entries.push({ actorId: id, take: { id: rigmoId('pt'), clip: clip.id, name, part: c.part, f0, inF: 0, outF: n - 1, xf: { ...IDENTITY_XF }, link } });
+    }
+    if (!entries.length) return 0;
+    this.session.placeTakes(entries, clip);
+    return bake ? this.session.bakeTake(entries[0].actorId, entries[0].take.id) : 0;
+  }
+
+  private scanRev = -1;
+  private seenRev = -1;
+  private seenRevAt = 0;
+  private issuesSeen = -1;
+  /** Scan anomali rentang take/pose key ±350 ms setelah edit terakhir (tidak saat play / render). */
+  private maybeScanAnim() {
+    const s = this.session;
+    const now = performance.now();
+    if (s.editRev !== this.seenRev) {
+      this.seenRev = s.editRev;
+      this.seenRevAt = now;
+    }
+    if (s.editRev !== this.scanRev && !s.playing && !this.renderJob?.active && !this.animEditor.dragging && now - this.seenRevAt > 350) {
+      this.scanRev = s.editRev;
+      for (const id of Object.keys(s.project.actorAnim?.tracks ?? {})) {
+        if (this.slots.has(id)) this.animEditor.scanActor(id, this.horseSlots);
+      }
+    }
+    if (this.animEditor.issuesVersion !== this.issuesSeen && !s.playing) {
+      this.issuesSeen = this.animEditor.issuesVersion;
+      // tanda anomali di timeline/inspector diperbarui (tanpa menandai file berubah)
+      queueMicrotask(() => s.notify());
+    }
+  }
+
+  /**
+   * Kunci tangan/kaki di playhead: `world` = titik dunia sekarang, `horse` = titik relatif badan kuda (yang
+   * ditunggangi, atau kuda terdekat). Kontak berlaku sampai dilepas (atau akhir film).
+   */
+  addAnimContactAtPlayhead(actorId: string, control: 'hand_L' | 'hand_R' | 'foot_L' | 'foot_R', space: 'world' | 'horse') {
+    const wp = this.animEditor.finalPose(actorId) ?? this.slots.get(actorId)?.view.baseWP;
+    if (!wp) return false;
+    const i = control.endsWith('_L') ? 0 : 1;
+    const pt = (control.startsWith('hand') ? wp.hand[i] : wp.ankle[i]).clone();
+    let horseId: string | undefined;
+    if (space === 'horse') {
+      horseId = this.animEditor.ridingOf.get(actorId) ?? undefined;
+      if (!horseId) {
+        let best = Infinity;
+        for (const [hid, h] of this.horseSlots) {
+          const ik = h.model.lastIK;
+          if (!ik) continue;
+          const d = Math.hypot(ik.x - pt.x, ik.z - pt.z);
+          if (d < best) {
+            best = d;
+            horseId = hid;
+          }
+        }
+      }
+      const st = horseId ? this.animEditor.horseFinalState(horseId) : null;
+      if (!st) return false;
+      pt.applyMatrix4(horseBodyMatrix(st).invert());
+    }
+    const f = this.session.frame;
+    this.session.addAnimContact(actorId, {
+      control,
+      f0: f,
+      f1: this.session.project.duration,
+      space,
+      horseId,
+      p: [+pt.x.toFixed(4), +pt.y.toFixed(4), +pt.z.toFixed(4)],
+      blend: 4,
+    });
+    return true;
+  }
+
+  /** Raycast badan aktor/kuda (untuk memilih aktor yang dianimasikan). */
+  private pickAnimActor = (ray: THREE.Raycaster): string | null => {
+    let best: { id: string; d: number } | null = null;
+    for (const s of this.slots.values()) {
+      if (!s.view.group.visible) continue;
+      const h = ray.intersectObjects(s.view.pickables, false)[0];
+      if (h && (!best || h.distance < best.d)) best = { id: s.id, d: h.distance };
+    }
+    for (const hs of this.horseSlots.values()) {
+      if (!hs.model.group.visible) continue;
+      const h = ray.intersectObject(hs.model.group, true)[0];
+      if (h && (!best || h.distance < best.d)) best = { id: hs.id, d: h.distance };
+    }
+    return best?.id ?? null;
+  };
 
   private applyActorPoses() {
     if (this.replayFrame >= 0 && this.simCache.apply(this.replayFrame, [...this.slots.values()], [...this.horseSlots.values()])) return;
@@ -2685,6 +2976,18 @@ export class RigmoStage {
       }
       this.session.setPickMode(null);
       return true;
+    }
+
+    // Editor animasi: gizmo sendi / pilih aktor (free & viewfinder)
+    if (e.button === 0 && !e.altKey && !this.session.playing) {
+      const cam = this.pickCamera ?? this.engine.cam.camera;
+      let helperHit = false;
+      if (this.session.viewMode === 'free') {
+        this.raycaster.setFromCamera(ndc, this.engine.cam.camera);
+        helperHit = !!this.camManager.raycastHelpers(this.raycaster);
+      }
+      const took = this.animEditor.pointerDown(e, ndc, cam, domEl, this.pickAnimActor, !helperHit);
+      if (took) return true;
     }
 
     const isOrbitBtn = e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey);
@@ -2841,6 +3144,8 @@ export class RigmoStage {
       return true;
     }
 
+    if (this.animEditor.pointerMove(ndc, this.pickCamera ?? this.engine.cam.camera, dx, dy)) return true;
+
     if (this.activeGizmoDrag) {
       const gd = this.activeGizmoDrag;
       this.raycaster.setFromCamera(ndc, this.engine.cam.camera);
@@ -2895,6 +3200,7 @@ export class RigmoStage {
       this.lockedViewDrag = 'none';
       return true;
     }
+    if (this.animEditor.pointerUp()) return true;
     if (this.activeGizmoDrag) {
       this.activeGizmoDrag = null;
       return true;
@@ -2945,6 +3251,7 @@ export class RigmoStage {
   }
 
   dispose() {
+    this.animEditor.dispose();
     this.clearStageActors();
     this.jointLabStage.dispose();
     this.horseLabStage.dispose();

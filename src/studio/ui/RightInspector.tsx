@@ -6,7 +6,8 @@
  *   • Workflow Shot Start -> End Cepat (`[◀ Shot Start]` · `[Setup Start→End Move]` · `[Shot End ▶]`)
  */
 import { ActorRoute } from './ActorRoute';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimInspector } from './AnimInspector';
 import { applyGroupEase, EaseGrid, GROUP_LABEL, groupCurve, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 import { cutEndFrame } from '../rigmoFormat';
 import { FPS } from '../scene';
@@ -42,7 +43,7 @@ import {
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
-export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world';
+export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim';
 
 const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
 
@@ -85,6 +86,15 @@ export function RightInspector({
   const [renamingCamId, setRenamingCamId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
+  // Memilih aktor untuk dianimasikan (viewport / timeline) → buka tab Animasi Aktor
+  const animActorId = session.animSel?.actorId ?? null;
+  useEffect(() => {
+    if (animActorId) {
+      setSelectedActorId(animActorId);
+      setActiveTab('anim');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animActorId]);
 
   const proj = session.project;
   const cam = session.selectedCamera;
@@ -314,7 +324,11 @@ export function RightInspector({
                       return (
                         <div
                           key={a.id}
-                          onClick={() => setSelectedActorId(a.id)}
+                          onClick={() => {
+                            setSelectedActorId(a.id);
+                            session.selectAnimActor(a.id);
+                            setActiveTab('anim');
+                          }}
                           onDoubleClick={() => stage.focusWorkCameraOnActor(a.id)}
                           title="Character Rig · Double-click to frame in Viewport"
                           className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
@@ -338,7 +352,11 @@ export function RightInspector({
                       return (
                         <div
                           key={h.id}
-                          onClick={() => setSelectedActorId(h.id)}
+                          onClick={() => {
+                            setSelectedActorId(h.id);
+                            session.selectAnimActor(h.id);
+                            setActiveTab('anim');
+                          }}
                           onDoubleClick={() => stage.focusWorkCameraOnActor(h.id)}
                           title="Horse Rig · Double-click to frame in Viewport"
                           className={`flex h-[21px] cursor-pointer items-center justify-between pl-7 pr-2 ${
@@ -421,6 +439,7 @@ export function RightInspector({
               { id: 'tracking', title: 'Camera Constraints (Track Actor & Smoothness)', Icon: IconConstraint, color: 'text-[#5A8CE6]' },
               { id: 'lens', title: 'Camera Data (Lens, Shake & Depth of Field)', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'curve', title: 'Keyframe Interpolation & Bezier Curve', Icon: IconCurve, color: 'text-[#E6A835]' },
+              { id: 'anim', title: 'Animasi Aktor (Keyframe Sendi)', Icon: IconActor, color: 'text-[#E48A3C]' },
             ] as const
           ).map(({ id, title, Icon, color }) => {
             const on = activeTab === id;
@@ -443,11 +462,12 @@ export function RightInspector({
 
         {/* Isi Panel Properties */}
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
-          {proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
+          {activeTab === 'anim' && <AnimInspector session={session} stage={stage} />}
+          {activeTab !== 'anim' && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
             <ActorRoute key={proj.id + actor.id} actor={actor} session={session} />
           ))}
           {/* Context Breadcrumb Bar ala Blender */}
-          <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
+          {activeTab !== 'anim' && <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <IconCamera width={13} height={13} className="shrink-0 text-[#57B87B]" />
               <input
@@ -460,7 +480,7 @@ export function RightInspector({
             <span className="ml-2 shrink-0 font-mono text-[10.5px] text-[#9E9E9E]">
               f:{session.frame}
             </span>
-          </div>
+          </div>}
 
           {/* ────────── TAB: OBJECT TRANSFORM (MURNI TRANSFORM — TANPA TOMBOL DUPLIKAT) ────────── */}
           {activeTab === 'rig' && (

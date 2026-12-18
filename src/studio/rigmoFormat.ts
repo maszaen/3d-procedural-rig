@@ -464,6 +464,8 @@ export interface RigmoProject {
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
   /** 100% kontrol penuh sinematografi milik User. */
   cinematography: RigmoCinematography;
+  /** Keyframe sendi buatan USER per aktor (offset di atas pose procedural) — lihat `anim/animRig.ts`. */
+  actorAnim?: import('./anim/animRig').ProjectActorAnim;
 }
 
 export interface RigmoFile {
