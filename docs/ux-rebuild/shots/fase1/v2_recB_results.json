@@ -1,0 +1,445 @@
+{
+ "fps_timeScale": {
+  "fps": 2,
+  "ts": 0.083
+ },
+ "preexisting_issues_290_299": {
+  "n": 9,
+  "frames": [
+   290,
+   291,
+   292,
+   293,
+   294,
+   295,
+   296,
+   297,
+   298
+  ],
+  "cats": {
+   "undefined:": 16
+  },
+  "sample": [
+   "290 KNEE_R tembus barrel kuda 6.2 cm",
+   "290 SHIN_R tembus saddle kuda 10.2 cm",
+   "291 KNEE_R tembus barrel kuda 6.9 cm",
+   "291 SHIN_R tembus saddle kuda 11.1 cm",
+   "292 KNEE_R tembus barrel kuda 7.4 cm",
+   "292 SHIN_R tembus saddle kuda 12.1 cm"
+  ]
+ },
+ "start_train": {
+  "pick": "Kereta No. 27",
+  "go": "ok"
+ },
+ "train_follow": {
+  "camFollow": true,
+  "setFollow": true,
+  "view": "free"
+ },
+ "train_keys": {
+  "n": 5,
+  "first": {
+   "f": 189,
+   "v": 5918.93
+  },
+  "last": {
+   "f": 285,
+   "v": 5958.581
+  },
+  "hold": {
+   "before": false,
+   "after": true
+  }
+ },
+ "train_after_rec": {
+  "100": {
+   "shown": {
+    "s": 5883.33,
+    "speed": 9.6,
+    "by": "set"
+   },
+   "slider": 5883.33
+  },
+  "188": {
+   "shown": {
+    "s": 5918.53,
+    "speed": 9.6,
+    "by": "set"
+   },
+   "slider": 5918.53
+  },
+  "189": {
+   "shown": {
+    "s": 5918.93,
+    "speed": 4.823,
+    "by": "set"
+   },
+   "slider": 5918.93
+  },
+  "284": {
+   "shown": {
+    "s": 5958.156,
+    "speed": 10.199,
+    "by": "set"
+   },
+   "slider": 5958.156
+  },
+  "285": {
+   "shown": {
+    "s": 5958.581,
+    "speed": 10.199,
+    "by": "set"
+   },
+   "slider": 5958.581
+  },
+  "286": {
+   "shown": {
+    "s": 5959.006,
+    "speed": 10.199,
+    "by": "set"
+   },
+   "slider": 5959.006
+  },
+  "309": {
+   "shown": {
+    "s": 5968.78,
+    "speed": 10.199,
+    "by": "set"
+   },
+   "slider": 5968.78
+  },
+  "400": {
+   "shown": {
+    "s": 6007.451,
+    "speed": 10.199,
+    "by": "set"
+   },
+   "slider": 6007.451
+  }
+ },
+ "start_caleb": {
+  "pick": "Caleb Hale\nnaik Midnight",
+  "go": "ok"
+ },
+ "caleb_countdown": {
+  "camFollow": true,
+  "view": "free",
+  "hs": 9.6,
+  "mounted": "mounted"
+ },
+ "caleb_speeds": [
+  {
+   "f": 312,
+   "hs": 13.428,
+   "camFollow": true,
+   "mounted": "mounted"
+  },
+  {
+   "f": 330,
+   "hs": 16.5,
+   "camFollow": true,
+   "mounted": "mounted"
+  },
+  {
+   "f": 360,
+   "hs": 16.5,
+   "camFollow": true,
+   "mounted": "mounted"
+  },
+  {
+   "f": 390,
+   "hs": 16.5,
+   "camFollow": true,
+   "mounted": "mounted"
+  }
+ ],
+ "caleb_takes": {
+  "res": "Caleb Hale + Midnight terekam: f300–f391 (3.8 dtk). Ctrl+Z untuk membatalkan.",
+  "caleb": [
+   {
+    "id": "pt_mxtcck2r_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 91,
+    "end": 391,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtcck2r_3",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "midnight": [
+   {
+    "id": "pt_mxtcck2r_5",
+    "f0": 300,
+    "inF": 0,
+    "outF": 91,
+    "end": 391,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtcck2r_3",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "caleb_steps": {
+  "299->300": {
+   "c": 41.5,
+   "h": 40
+  },
+  "300->301": {
+   "c": 39.5,
+   "h": 39.9
+  },
+  "301->302": {
+   "c": 40.1,
+   "h": 39.9
+  },
+  "302->303": {
+   "c": 41.6,
+   "h": 40.5
+  },
+  "303->304": {
+   "c": 43.5,
+   "h": 41.8
+  },
+  "304->305": {
+   "c": 45.6,
+   "h": 43.9
+  },
+  "305->306": {
+   "c": 48.5,
+   "h": 46.2
+  },
+  "306->307": {
+   "c": 51.5,
+   "h": 48.4
+  },
+  "307->308": {
+   "c": 52.2,
+   "h": 49.5
+  },
+  "308->309": {
+   "c": 51.3,
+   "h": 50.4
+  },
+  "309->310": {
+   "c": 51.2,
+   "h": 51.8
+  },
+  "310->311": {
+   "c": 51.4,
+   "h": 53.2
+  },
+  "311->390": {
+   "c": 5349.3,
+   "h": 5352.9
+  },
+  "390->391": {
+   "c": 71,
+   "h": 68.5
+  },
+  "391->392": {
+   "c": 0,
+   "h": 0
+  },
+  "392->411": {
+   "c": 0,
+   "h": 0
+  }
+ },
+ "caleb_issues_299_312": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "caleb_issues_take": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "e_dismount_space": {
+  "before": {
+   "m": "mounted",
+   "hs": 0,
+   "camFollow": true
+  },
+  "afterE": {
+   "m": "unmounted"
+  },
+  "afterSpace": {
+   "act": "ragdoll"
+  },
+  "unchanged": true
+ },
+ "punch_takes": [
+  {
+   "id": "pt_mxtcck2r_4",
+   "f0": 300,
+   "inF": 0,
+   "outF": 50,
+   "end": 350,
+   "bi": 8,
+   "bo": 0,
+   "hold": false,
+   "link": "link_mxtcck2r_3",
+   "part": "human",
+   "src": "scene"
+  },
+  {
+   "id": "pt_mxtcm2f5_8",
+   "f0": 372,
+   "inF": 72,
+   "outF": 91,
+   "end": 391,
+   "bi": 0,
+   "bo": 0,
+   "hold": true,
+   "link": "link_mxtcck2r_3",
+   "part": "human",
+   "src": "scene"
+  },
+  {
+   "id": "pt_mxtcm2f5_9",
+   "f0": 343,
+   "inF": 0,
+   "outF": 36,
+   "end": 379,
+   "bi": 8,
+   "bo": 8,
+   "hold": false,
+   "link": "link_mxtcm2f4_7",
+   "part": "human",
+   "src": "scene"
+  }
+ ],
+ "undo": {
+  "same": false,
+  "diff": [
+   ".cinematography.workCamera.eye.0: 87.77 → 87.87",
+   ".cinematography.workCamera.eye.1: 1.22 → 2.41",
+   ".cinematography.workCamera.eye.2: -70.08 → -52.01",
+   ".cinematography.workCamera.target.0: 87.77 → 87.87",
+   ".cinematography.workCamera.target.1: 0.8 → 1.98",
+   ".cinematography.workCamera.target.2: -72.9 → -54.83",
+   ".actorAnim.savedAt: \"2026-12-18T18:48:08.749Z\" → \"2026-12-18T18:55:34.884Z\""
+  ],
+  "caleb": [
+   {
+    "id": "pt_mxtcck2r_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 91,
+    "end": 391,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtcck2r_3",
+    "part": "human",
+    "src": "scene"
+   }
+  ]
+ },
+ "bake": {
+  "made": 161,
+  "takes": [],
+  "pk": 69,
+  "weighted": [
+   "300:0.0343",
+   "301:0.1262",
+   "302:0.2593",
+   "303:0.417",
+   "304:0.583",
+   "305:0.7407",
+   "306:0.8738",
+   "307:0.9657"
+  ],
+  "hold": 1,
+  "midTakes": 0,
+  "midPk": 92
+ },
+ "bake_vs_take_cm": {
+  "299": {
+   "c": 0,
+   "h": 0
+  },
+  "300": {
+   "c": 0,
+   "h": 0
+  },
+  "301": {
+   "c": 0,
+   "h": 0
+  },
+  "302": {
+   "c": 0,
+   "h": 0
+  },
+  "303": {
+   "c": 0,
+   "h": 0
+  },
+  "304": {
+   "c": 0,
+   "h": 0
+  },
+  "305": {
+   "c": 0,
+   "h": 0
+  },
+  "306": {
+   "c": 0,
+   "h": 0
+  },
+  "307": {
+   "c": 0,
+   "h": 0
+  },
+  "308": {
+   "c": 0,
+   "h": 0
+  },
+  "309": {
+   "c": 0,
+   "h": 0
+  },
+  "310": {
+   "c": 0,
+   "h": 0
+  },
+  "311": {
+   "c": 0,
+   "h": 0
+  },
+  "390": {
+   "c": 0,
+   "h": 0
+  },
+  "391": {
+   "c": 0,
+   "h": 0
+  },
+  "392": {
+   "c": 0,
+   "h": 0
+  },
+  "411": {
+   "c": 0,
+   "h": 0
+  }
+ },
+ "bake_issues": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "logs": []
+}

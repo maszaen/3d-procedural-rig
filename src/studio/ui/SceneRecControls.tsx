@@ -89,7 +89,7 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
       <OptRow label="Sesudah rekaman berakhir">
         <Segmented
           items={[
-            { id: 'hold', label: 'Tahan pose terakhir', title: 'Subjek tetap di posisi & pose akhir rekaman' },
+            { id: 'hold', label: 'Tahan pose terakhir', title: 'Subjek tetap di posisi & pose akhir rekaman. Kereta meneruskan kecepatan akhirnya (diam bila direkam sampai berhenti).' },
             { id: 'return', label: 'Kembali ke gerak lama', title: 'Blend kembali ke gerak sebelumnya (procedural / take lama)' },
           ]}
           value={o.after}

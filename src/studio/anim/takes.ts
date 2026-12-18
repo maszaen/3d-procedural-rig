@@ -87,6 +87,11 @@ export interface PoseKey {
   p: number[];
   /** 1 = pose ini ditahan sesudah key terakhir (hasil bake take yang menahan pose). */
   h?: 1;
+  /**
+   * Bobot pose ini terhadap gerak di bawahnya (0..1, default 1). < 1 = hasil bake jendela blend take yang
+   * bersambung ke gerak procedural (hanya diketahui saat tampil): pose key dicampur dengan pose di bawahnya.
+   */
+  w?: number;
 }
 
 /* ═══════════════════════ 2. PACK / UNPACK ═══════════════════════ */
@@ -315,6 +320,37 @@ export function takeBlendingAt(takes: PlacedTake[] | undefined, clips: Record<st
   return !!t && takeWeight(t, f) < 0.999;
 }
 
+/** Bobot pose key (blend hasil bake) di frame `f`; 1 di luar rentang pose key. */
+export function poseKeyWeightAt(poseKeys: PoseKey[] | undefined, f: number): number {
+  if (!poseKeys || !poseKeys.length || f < poseKeys[0].f || f > poseKeys[poseKeys.length - 1].f) return 1;
+  let lo = 0;
+  let hi = poseKeys.length - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (poseKeys[m].f <= f) lo = m;
+    else hi = m;
+  }
+  const ka = poseKeys[lo];
+  const kb = poseKeys[hi];
+  const u = kb.f > ka.f ? Math.max(0, Math.min(1, (f - ka.f) / (kb.f - ka.f))) : 0;
+  return (ka.w ?? 1) + ((kb.w ?? 1) - (ka.w ?? 1)) * u;
+}
+
+/**
+ * Pose dasar frame `f` sedang dicampur dengan isi di bawahnya: jendela blend take, atau pose key hasil bake blend.
+ * Frame seperti ini bergantung pada pose procedural (hasil simulasi) → dicek live saat tampil, bukan saat scan.
+ */
+export function baseBlendingAt(
+  takes: PlacedTake[] | undefined,
+  poseKeys: PoseKey[] | undefined,
+  clips: Record<string, TakeClip> | undefined,
+  f: number
+): boolean {
+  const t = coveringTake(takes, clips, f, []);
+  if (t) return takeWeight(t, f) < 0.999;
+  return poseKeyWeightAt(poseKeys, f) < 0.999;
+}
+
 /** Sumber gerak yang menentukan pose dasar di frame `f` (untuk label/tampilan timeline). */
 export type BaseSource = 'take' | 'pose' | 'hold' | 'procedural';
 export function baseSourceAt(
@@ -429,7 +465,38 @@ function sampleLayer(
     const ka = poseKeys[lo];
     const kb = poseKeys[hi];
     const u = kb.f > ka.f ? Math.max(0, Math.min(1, (f - ka.f) / (kb.f - ka.f))) : 0;
-    writePose(rig, ka.p, kb.p, u, outWP, outPacked);
+    const w = (ka.w ?? 1) + ((kb.w ?? 1) - (ka.w ?? 1)) * u;
+    if (w >= 0.999 || depth >= MAX_DEPTH) {
+      writePose(rig, ka.p, kb.p, u, outWP, outPacked);
+      return true;
+    }
+    // pose key hasil bake jendela blend → dicampur dengan isi di bawahnya (tahan pose take / gerak procedural)
+    const tw = _layTake[depth];
+    const tp = _layPkTake[depth];
+    writePose(rig, ka.p, kb.p, u, rig === 'human' ? tw : null, rig === 'horse' ? tp : null);
+    const uw = _layWP[depth];
+    const up = _layPk[depth];
+    const hb = heldTakeAt(takes, f, clips, skip);
+    let ok = false;
+    if (hb) {
+      sampleTakeRaw(rig, hb, clips![hb.clip], hb.outF, rig === 'human' ? uw : null, rig === 'horse' ? up : null);
+      ok = true;
+    } else if (under) {
+      if (rig === 'human' && under.wp) {
+        copyWorldPose(uw, under.wp);
+        ok = true;
+      } else if (rig === 'horse' && under.packed) {
+        for (let k = 0; k < HORSE_FLOATS; k++) up[k] = under.packed[k];
+        ok = true;
+      }
+    }
+    if (rig === 'human') {
+      if (ok) blendWorldPoses(uw, tw, w, outWP!);
+      else copyWorldPose(outWP!, tw);
+    } else if (outPacked) {
+      if (ok) lerpPacked('horse', up, 0, tp, 0, w, outPacked);
+      else for (let k = 0; k < HORSE_FLOATS; k++) outPacked[k] = tp[k];
+    }
     return true;
   }
   const h = heldTakeAt(takes, f, clips, skip);
@@ -652,29 +719,102 @@ function frameError(rig: 'human' | 'horse', fr: number[][], a: number, b: number
   return true;
 }
 
+/** Isi tumpukan take/pose key (tanpa simulasi) yang dipakai bake untuk ikut membakar jendela blend. */
+export interface BakeContext {
+  takes?: PlacedTake[];
+  poseKeys?: PoseKey[];
+  clips?: Record<string, TakeClip>;
+}
+
+const _bkU = createWorldPose();
+const _bkT = createWorldPose();
+const _bkO = createWorldPose();
+
 /**
  * Take terpasang → pose key (frame film). Reduksi serakah: dari key terakhir, perpanjang selama semua frame antara
  * masih bisa ditebak dengan interpolasi linear di bawah toleransi (cm & derajat).
+ *
+ * Jendela blend masuk/keluar ikut di-bake (`ctx` = isi track saat ini):
+ *  • isi di bawah take diketahui tanpa simulasi (sisa take lama / pose key / tahan pose) → pose campuran di-bake penuh;
+ *  • isi di bawahnya gerak procedural → pose take disimpan dengan bobot `w` per frame; dicampur saat tampil.
+ * Frame ber-bobot selalu jadi key (tidak direduksi) agar kurva blend tetap persis.
  */
-export function bakeTakeToPoseKeys(t: PlacedTake, clip: TakeClip, tolCm: number, tolDeg = 3): PoseKey[] {
+export function bakeTakeToPoseKeys(t: PlacedTake, clip: TakeClip, tolCm: number, tolDeg = 3, ctx?: BakeContext): PoseKey[] {
   const count = t.outF - t.inF + 1;
   const fr: number[][] = [];
-  for (let i = 0; i < count; i++) fr.push(clipFrame(clip, t.part, t.inF + i, t.xf, []).map(r4));
+  const wt: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const f = t.f0 + i;
+    let raw = clipFrame(clip, t.part, t.inF + i, t.xf, []);
+    let w = takeWeight(t, f);
+    if (w < 0.999 && ctx) {
+      if (coveringTake(ctx.takes, ctx.clips, f, []) !== t) w = 1; // take lain menutupi frame ini → key tak terlihat di sini
+      else if (t.part === 'human') {
+        if (sampleLayer('human', ctx.takes, ctx.poseKeys, ctx.clips, f, _bkU, null, null, [t], 1)) {
+          unpackHuman(raw, 0, _bkT);
+          blendWorldPoses(_bkU, _bkT, w, _bkO);
+          raw = packHuman(_bkO, []);
+          w = 1;
+        }
+      } else {
+        const up: number[] = [];
+        if (sampleLayer('horse', ctx.takes, ctx.poseKeys, ctx.clips, f, null, up, null, [t], 1)) {
+          const o: number[] = [];
+          lerpPacked('horse', up, 0, raw, 0, w, o);
+          raw = o;
+          w = 1;
+        }
+      }
+    }
+    fr.push(raw.map(r4));
+    wt.push(w < 0.999 ? Math.round(w * 10000) / 10000 : 1);
+  }
   const tolM = tolCm / 100;
   const tmp: number[] = [];
+  const forced = (i: number) => wt[i] < 1;
   const keep = [0];
   let a = 0;
   while (a < count - 1) {
     let b = a + 1;
-    // perpanjang segmen selama semua frame di antaranya lolos
-    for (let c = a + 2; c < count; c++) {
-      let ok = true;
-      for (let i = a + 1; i < c && ok; i++) ok = frameError(t.part, fr, a, c, i, tmp, tolM, tolDeg);
-      if (!ok) break;
-      b = c;
+    // perpanjang segmen selama semua frame di antaranya lolos (tidak melewati frame ber-bobot blend)
+    if (!forced(a) && !forced(b)) {
+      for (let c = a + 2; c < count; c++) {
+        if (forced(c)) break;
+        let ok = true;
+        for (let i = a + 1; i < c && ok; i++) ok = frameError(t.part, fr, a, c, i, tmp, tolM, tolDeg);
+        if (!ok) break;
+        b = c;
+      }
     }
     keep.push(b);
     a = b;
   }
-  return keep.map((i) => ({ f: t.f0 + i, p: fr[i] }));
+  return keep.map((i) => (wt[i] < 1 ? { f: t.f0 + i, p: fr[i], w: wt[i] } : { f: t.f0 + i, p: fr[i] }));
+}
+
+/**
+ * Take `t` di-bake → take lain yang ia tutupi (sisa take lama yang tumpang tindih selebar blend) dipangkas dari
+ * frame-frame tempat `t` tampil, supaya pose key hasil bake (yang sudah membawa campuran blend) benar-benar tampil
+ * di sana — take selalu menang atas pose key. Mengembalikan daftar take tanpa `t`.
+ */
+export function releaseBakedTake(takes: PlacedTake[], t: PlacedTake, clips: Record<string, TakeClip> | undefined, newId: () => string): PlacedTake[] {
+  const top: number[] = [];
+  for (let f = t.f0; f <= takeEnd(t); f++) if (coveringTake(takes, clips, f, []) === t) top.push(f);
+  const idx = takes.indexOf(t);
+  const out: PlacedTake[] = [];
+  takes.forEach((o, j) => {
+    if (o === t) return;
+    // take sesudah `t` di daftar berada DI ATAS `t` → tidak tersentuh
+    if (j > idx || !top.length) return void out.push(o);
+    const a = o.f0;
+    const b = takeEnd(o);
+    const inside = top.filter((f) => f >= a && f <= b);
+    if (!inside.length) return void out.push(o);
+    const lo = inside[0];
+    const hi = inside[inside.length - 1];
+    // sisa kiri: tahan pose hanya bila tidak ada sisa kanan (tahan pose milik ujung asli take)
+    if (a < lo) out.push({ ...o, outF: o.inF + (lo - 1 - a), blendOut: 0, hold: b > hi ? false : o.hold });
+    if (b > hi) out.push({ ...o, id: a < lo ? newId() : o.id, f0: hi + 1, inF: o.inF + (hi + 1 - a), blendIn: 0 });
+  });
+  return out;
 }

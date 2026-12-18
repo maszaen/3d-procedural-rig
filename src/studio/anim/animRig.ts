@@ -279,6 +279,30 @@ export function evalKeys(k: AnimKey[] | undefined, f: number): number {
   return (2 * t3 - 3 * t2 + 1) * a.v + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b.v + (t3 - t2) * m1;
 }
 
+/**
+ * Posisi kereta (m di rel) dari key di frame `f`, dengan aturan tahan hasil rekam di scene (`keyHold`):
+ *  • `before === false` dan `f` sebelum key pertama → null (kereta ikut gerak aslinya: jadwal / kurva film set);
+ *  • `after === false` dan `f` sesudah key terakhir → null (kembali ke gerak asli);
+ *  • `after === true` → kereta meneruskan kecepatan di ujung rekaman (kereta tak bisa berhenti seketika; bila
+ *    rekaman diakhiri dalam keadaan berhenti, kecepatan itu ≈ 0 sehingga kereta tetap diam di tempat).
+ * Tanpa `keyHold` (key manual): ditahan di key pertama/terakhir (satu key = parkir).
+ */
+export function trainKeyedS(keys: AnimKey[] | undefined, hold: { before?: boolean; after?: boolean } | undefined, f: number): number | null {
+  if (!keys || !keys.length) return null;
+  const n = keys.length;
+  if (hold?.before === false && f < keys[0].f) return null;
+  if (f > keys[n - 1].f) {
+    if (hold?.after === false) return null;
+    if (hold?.after === true && n >= 2) {
+      const a = keys[n - 2];
+      const b = keys[n - 1];
+      const v = (b.v - evalKeys(keys, b.f - Math.min(1, b.f - a.f))) / Math.min(1, b.f - a.f);
+      return b.v + v * (f - b.f);
+    }
+  }
+  return evalKeys(keys, f);
+}
+
 /** Nilai semua channel track di frame `f` (+ override pratinjau yang belum di-key). */
 export type ChannelValues = Record<string, number>;
 export function sampleTrack(track: ActorAnimTrack | undefined, f: number, preview?: ChannelValues): ChannelValues {

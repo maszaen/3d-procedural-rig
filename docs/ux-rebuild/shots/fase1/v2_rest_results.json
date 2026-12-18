@@ -1,0 +1,202 @@
+{
+ "train1": "Kereta No. 27 terekam: f189–f262 (3.1 dtk). Ctrl+Z untuk membatalkan.",
+ "train2": "Kereta No. 27 terekam: f220–f269 (2.1 dtk). Ctrl+Z untuk membatalkan.",
+ "train_rerecord": {
+  "k1": [
+   {
+    "f": 189,
+    "v": 5918.93
+   },
+   {
+    "f": 209,
+    "v": 5926.953
+   },
+   {
+    "f": 227,
+    "v": 5934.267
+   },
+   {
+    "f": 245,
+    "v": 5941.69
+   },
+   {
+    "f": 262,
+    "v": 5948.803
+   }
+  ],
+  "k2": [
+   {
+    "f": 189,
+    "v": 5918.93
+   },
+   {
+    "f": 209,
+    "v": 5926.953
+   },
+   {
+    "f": 220,
+    "v": 5931.423
+   },
+   {
+    "f": 227,
+    "v": 5934.246
+   },
+   {
+    "f": 233,
+    "v": 5936.599
+   },
+   {
+    "f": 239,
+    "v": 5938.867
+   },
+   {
+    "f": 245,
+    "v": 5941.043
+   },
+   {
+    "f": 251,
+    "v": 5943.124
+   },
+   {
+    "f": 257,
+    "v": 5945.111
+   },
+   {
+    "f": 263,
+    "v": 5947.001
+   },
+   {
+    "f": 269,
+    "v": 5948.796
+   }
+  ],
+  "keptBefore220": true,
+  "oldInRangeGone": 3
+ },
+ "before_mount": {
+  "meta": "2 rekaman",
+  "c": {
+   "x": 87.132,
+   "y": 1.363,
+   "z": -14.919,
+   "g": 0.42,
+   "yaw": -3.129,
+   "handR": [
+    87.33,
+    1.327,
+    -15.022
+   ]
+  },
+  "h": {
+   "x": 87.899,
+   "y": 0.42,
+   "z": -14.646,
+   "h": -3.141
+  }
+ },
+ "hud_mounted": "REC\n00:01.5\nf440\nCaleb Hale · naik Midnight",
+ "mount_proxy": {
+  "t1": "Caleb Hale + Midnight terekam: f300–f360 (2.5 dtk). Ctrl+Z untuk membatalkan.",
+  "t2": "Caleb Hale + Midnight terekam: f366–f398 (1.4 dtk). Ctrl+Z untuk membatalkan.",
+  "t3": "Caleb Hale + Midnight terekam: f404–f440 (1.5 dtk). Ctrl+Z untuk membatalkan.",
+  "states": [
+   {
+    "proxy": "midnight",
+    "m": "unmounted",
+    "horseVis": false
+   },
+   {
+    "f": 405,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 409.2,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 413.4,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 417.8,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 422,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 426.2,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 430.6,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 434.8,
+    "m": "mounting",
+    "horseId": "midnight"
+   },
+   {
+    "f": 439,
+    "m": "mounted",
+    "horseId": "midnight"
+   },
+   {
+    "f": 439,
+    "m": "mounted",
+    "horseId": "midnight"
+   }
+  ],
+  "caleb": [
+   "300-360:link",
+   "366-398:link",
+   "404-440:link"
+  ],
+  "midnight": [
+   "300-360:link",
+   "366-398:link",
+   "404-440:link"
+  ]
+ },
+ "np": {
+  "p": "prj_mxtf7akw_f",
+  "click": "move"
+ },
+ "click_floor": {
+  "a": {
+   "x": 198.83,
+   "z": 23.5
+  },
+  "b": {
+   "x": 198.83,
+   "z": 23.5,
+   "speed": 0
+  },
+  "moved_m": 0
+ },
+ "np_take": {
+  "t4": "Caleb Hale terekam: f24–f37 (0.6 dtk). Ctrl+Z untuk membatalkan.",
+  "p0": {
+   "x": 198.83,
+   "y": 0.948,
+   "z": 23.5,
+   "g": 0,
+   "yaw": -1.571,
+   "handR": [
+    198.809,
+    0.706,
+    23.296
+   ]
+  }
+ },
+ "logs": []
+}

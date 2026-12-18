@@ -1,0 +1,974 @@
+{
+ "load": {
+  "p": "last_bloom_s01",
+  "dur": 864,
+  "subs": [
+   "actor:caleb:Caleb Hale",
+   "horse:midnight:Midnight",
+   "train:__train:Kereta No. 27"
+  ]
+ },
+ "fps_timeScale": {
+  "fps": 2.75,
+  "ts": 0.115,
+  "note": "SwiftShader: timeScale engine = fps/24 agar 1 frame layar ≈ 1 frame film (emulasi mesin ≥24 fps)"
+ },
+ "train_orig": {
+  "0": {
+   "s": 5843.33,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "100": {
+   "s": 5883.33,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "189": {
+   "s": 5918.93,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "250": {
+   "s": 5943.33,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "400": {
+   "s": 6003.33,
+   "speed": 9.6,
+   "by": "set"
+  }
+ },
+ "opt_3dtk": "ok",
+ "opts_saved": {
+  "o": {
+   "countdownSec": 3,
+   "startFrom": "playhead",
+   "autoStop": "none",
+   "camera": "follow",
+   "others": "play",
+   "after": "hold",
+   "blend": 8
+  },
+  "ls": {
+   "countdownSec": 3,
+   "startFrom": "playhead",
+   "autoStop": "none",
+   "camera": "follow",
+   "others": "play",
+   "after": "hold",
+   "blend": 8
+  }
+ },
+ "picker": "Rekam\nRekam siapa?\nMulai f189 · hitung mundur 3 dtk · berhenti dengan F9\nKARAKTER\nCaleb Hale\nnaik Midnight\nKUDA\nMidnight\nditunggangi Caleb Hale\nKENDARAAN\nKereta No. 27\nTutup\nMulai rekam (F9)",
+ "picker_default_sel": "caleb",
+ "start_train": {
+  "pick": "Kereta No. 27",
+  "go": "ok"
+ },
+ "train_prep_ok": true,
+ "train_countdown": {
+  "cd0": {
+   "rec": {
+    "phase": "countdown",
+    "subj": "__train",
+    "f0": 189,
+    "stop": null,
+    "horse": null,
+    "frame": 189
+   },
+   "eng": {
+    "mode": "human",
+    "mounted": "unmounted",
+    "horseSpeed": 0,
+    "loco": {
+     "x": 85.92,
+     "z": -10.95,
+     "speed": 0
+    },
+    "ts": 0,
+    "trainDriving": true,
+    "look": null,
+    "persistLocked": true,
+    "horseLocked": true,
+    "follow": false,
+    "view": "free",
+    "playing": false
+   },
+   "train": {
+    "s": 5918.93,
+    "speed": 9.6,
+    "by": "set"
+   },
+   "manual": {
+    "s": 5918.929973101302,
+    "v": 9.6,
+    "throttle": 0,
+    "brake": 0
+   },
+   "caleb": {
+    "x": 96.279,
+    "y": 1.418,
+    "z": 23.502,
+    "g": 0,
+    "yaw": -1.571,
+    "handR": [
+     96.065,
+     1.544,
+     23.438
+    ]
+   }
+  },
+  "cd1": {
+   "rec": {
+    "phase": "countdown",
+    "subj": "__train",
+    "f0": 189,
+    "stop": null,
+    "horse": null,
+    "frame": 189
+   },
+   "train": {
+    "s": 5918.93,
+    "speed": 9.6,
+    "by": "set"
+   },
+   "caleb": {
+    "x": 96.279,
+    "y": 1.418,
+    "z": 23.502,
+    "g": 0,
+    "yaw": -1.571,
+    "handR": [
+     96.065,
+     1.544,
+     23.438
+    ]
+   },
+   "count": "GO"
+  }
+ },
+ "train_rec_ok": true,
+ "train_rec_mid": {
+  "rec": {
+   "phase": "recording",
+   "subj": "__train",
+   "f0": 189,
+   "stop": null,
+   "horse": null,
+   "frame": 238
+  },
+  "manual": {
+   "s": 5938.952314687591,
+   "v": 9.915356489367868,
+   "throttle": 0.989255384496815,
+   "brake": 0
+  },
+  "hud": "REC\n00:02.0\nf237\nKereta No. 27",
+  "hudRect": [
+   56,
+   69,
+   257,
+   30
+  ],
+  "eng": {
+   "mode": "human",
+   "mounted": "unmounted",
+   "horseSpeed": 0,
+   "loco": {
+    "x": 85.92,
+    "z": -30.972,
+    "speed": 0
+   },
+   "ts": 0.115,
+   "trainDriving": true,
+   "look": null,
+   "persistLocked": true,
+   "horseLocked": true,
+   "follow": false,
+   "view": "free",
+   "playing": true
+  }
+ },
+ "train_result": {
+  "res": "Kereta No. 27 terekam: f189–f285 (4.0 dtk). Ctrl+Z untuk membatalkan.",
+  "keys": 5,
+  "first": {
+   "f": 189,
+   "v": 5918.93
+  },
+  "last": {
+   "f": 285,
+   "v": 5958.574
+  },
+  "hold": {
+   "before": false,
+   "after": true
+  },
+  "eng": {
+   "mode": "human",
+   "mounted": "unmounted",
+   "horseSpeed": 0,
+   "loco": {
+    "x": 87.65,
+    "z": -50.937,
+    "speed": 0
+   },
+   "ts": 0.115,
+   "trainDriving": false,
+   "look": null,
+   "persistLocked": false,
+   "horseLocked": false,
+   "follow": false,
+   "view": "viewfinder",
+   "playing": false
+  },
+  "frame": 189
+ },
+ "train_after": {
+  "0": {
+   "s": 5843.33,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "100": {
+   "s": 5883.33,
+   "speed": 9.6,
+   "by": "set"
+  },
+  "189": {
+   "s": 5918.93,
+   "speed": 4.822,
+   "by": "set"
+  },
+  "250": {
+   "s": 5943.79,
+   "speed": 10.007,
+   "by": "set"
+  },
+  "400": {
+   "s": 5958.574,
+   "speed": 0,
+   "by": "set"
+  }
+ },
+ "train_orig_intact": {
+  "f0": 0,
+  "f100": 0,
+  "f189": 0
+ },
+ "caleb_pre": {
+  "c": {
+   "x": 87.333,
+   "y": 2.605,
+   "z": -10.064,
+   "g": 1.56,
+   "yaw": -2.451,
+   "handR": [
+    87.159,
+    2.808,
+    -10.749
+   ]
+  },
+  "h": {
+   "x": 87.903,
+   "y": 0.42,
+   "z": -10.08,
+   "h": -3.141
+  },
+  "meta": "naik Midnight",
+  "p299": {
+   "c": {
+    "x": 87.439,
+    "y": 2.517,
+    "z": -9.661,
+    "g": 1.56,
+    "yaw": -2.508,
+    "handR": [
+     87.277,
+     2.695,
+     -10.334
+    ]
+   },
+   "h": {
+    "x": 87.903,
+    "y": 0.42,
+    "z": -9.68,
+    "h": -3.141
+   }
+  }
+ },
+ "start_caleb": {
+  "pick": "Caleb Hale\nnaik Midnight",
+  "go": "ok"
+ },
+ "caleb_possessed": {
+  "rec": {
+   "phase": "countdown",
+   "subj": "caleb",
+   "f0": 300,
+   "stop": null,
+   "horse": "midnight",
+   "frame": 300
+  },
+  "eng": {
+   "mode": "human",
+   "mounted": "mounted",
+   "horseSpeed": 9.6,
+   "loco": {
+    "x": 87.906,
+    "z": -10.012,
+    "speed": 9.6
+   },
+   "ts": 0,
+   "trainDriving": false,
+   "look": "bloom_caleb",
+   "persistLocked": true,
+   "horseLocked": false,
+   "follow": false,
+   "view": "free",
+   "playing": false
+  },
+  "player": {
+   "x": 87.906,
+   "y": 1.873,
+   "z": -10.012
+  },
+  "hl": {
+   "x": 87.903,
+   "z": -10.08,
+   "h": -3.141,
+   "speed": 9.6
+  },
+  "coat": "grulla",
+  "count": "GO"
+ },
+ "caleb_rec_mid": {
+  "rec": {
+   "phase": "recording",
+   "subj": "caleb",
+   "f0": 300,
+   "stop": null,
+   "horse": "midnight",
+   "frame": 360.6
+  },
+  "hud": "REC\n00:02.5\nf360\nCaleb Hale · naik Midnight",
+  "eng": {
+   "mode": "human",
+   "mounted": "mounted",
+   "horseSpeed": 0.551,
+   "loco": {
+    "x": 87.892,
+    "z": -20.719,
+    "speed": 0.551
+   },
+   "ts": 0.115,
+   "trainDriving": false,
+   "look": "bloom_caleb",
+   "persistLocked": true,
+   "horseLocked": false,
+   "follow": false,
+   "view": "free",
+   "playing": true
+  },
+  "trainShown": {
+   "s": 5958.574,
+   "speed": 0,
+   "by": "set"
+  },
+  "trainKeyed": {
+   "s": 5958.574,
+   "speed": 0
+  }
+ },
+ "caleb_takes": {
+  "res": "Caleb Hale + Midnight terekam: f300–f430 (5.5 dtk). Ctrl+Z untuk membatalkan.",
+  "caleb": [
+   {
+    "id": "pt_mxtao252_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 130,
+    "end": 430,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "midnight": [
+   {
+    "id": "pt_mxtao252_5",
+    "f0": 300,
+    "inF": 0,
+    "outF": 130,
+    "end": 430,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "caleb_poses": {
+  "299": {
+   "c": {
+    "x": 87.439,
+    "y": 2.517,
+    "z": -9.661,
+    "g": 1.56,
+    "yaw": -2.508,
+    "handR": [
+     87.277,
+     2.695,
+     -10.334
+    ]
+   },
+   "h": {
+    "x": 87.903,
+    "y": 0.42,
+    "z": -9.68,
+    "h": -3.141
+   }
+  },
+  "300": {
+   "c": {
+    "x": 87.352,
+    "y": 2.58,
+    "z": -10.062,
+    "g": 1.521,
+    "yaw": -2.475,
+    "handR": [
+     87.187,
+     2.779,
+     -10.731
+    ]
+   },
+   "h": {
+    "x": 87.903,
+    "y": 0.42,
+    "z": -10.08,
+    "h": -3.141
+   }
+  },
+  "301": {
+   "c": {
+    "x": 87.335,
+    "y": 2.571,
+    "z": -10.452,
+    "g": 1.416,
+    "yaw": -2.487,
+    "handR": [
+     87.186,
+     2.781,
+     -11.098
+    ]
+   },
+   "h": {
+    "x": 87.903,
+    "y": 0.42,
+    "z": -10.475,
+    "h": -3.141
+   }
+  },
+  "302": {
+   "c": {
+    "x": 87.36,
+    "y": 2.493,
+    "z": -10.829,
+    "g": 1.264,
+    "yaw": -2.543,
+    "handR": [
+     87.242,
+     2.708,
+     -11.421
+    ]
+   },
+   "h": {
+    "x": 87.902,
+    "y": 0.42,
+    "z": -10.861,
+    "h": -3.141
+   }
+  },
+  "303": {
+   "c": {
+    "x": 87.43,
+    "y": 2.37,
+    "z": -11.181,
+    "g": 1.085,
+    "yaw": -2.638,
+    "handR": [
+     87.349,
+     2.581,
+     -11.689
+    ]
+   },
+   "h": {
+    "x": 87.902,
+    "y": 0.42,
+    "z": -11.234,
+    "h": -3.141
+   }
+  },
+  "304": {
+   "c": {
+    "x": 87.531,
+    "y": 2.226,
+    "z": -11.538,
+    "g": 0.895,
+    "yaw": -2.76,
+    "handR": [
+     87.489,
+     2.423,
+     -11.936
+    ]
+   },
+   "h": {
+    "x": 87.902,
+    "y": 0.42,
+    "z": -11.618,
+    "h": -3.141
+   }
+  },
+  "306": {
+   "c": {
+    "x": 87.767,
+    "y": 1.976,
+    "z": -12.169,
+    "g": 0.564,
+    "yaw": -3.016,
+    "handR": [
+     87.803,
+     2.12,
+     -12.398
+    ]
+   },
+   "h": {
+    "x": 87.901,
+    "y": 0.42,
+    "z": -12.279,
+    "h": -3.141
+   }
+  },
+  "308": {
+   "c": {
+    "x": 87.899,
+    "y": 1.853,
+    "z": -12.802,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.964,
+     1.975,
+     -13.024
+    ]
+   },
+   "h": {
+    "x": 87.9,
+    "y": 0.42,
+    "z": -12.893,
+    "h": -3.141
+   }
+  },
+  "310": {
+   "c": {
+    "x": 87.893,
+    "y": 1.831,
+    "z": -13.469,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.953,
+     1.937,
+     -13.72
+    ]
+   },
+   "h": {
+    "x": 87.9,
+    "y": 0.42,
+    "z": -13.544,
+    "h": -3.141
+   }
+  },
+  "429": {
+   "c": {
+    "x": 87.889,
+    "y": 1.856,
+    "z": -20.807,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.937,
+     1.978,
+     -21.024
+    ]
+   },
+   "h": {
+    "x": 87.893,
+    "y": 0.42,
+    "z": -20.874,
+    "h": -3.141
+   }
+  },
+  "430": {
+   "c": {
+    "x": 87.889,
+    "y": 1.856,
+    "z": -20.807,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.937,
+     1.978,
+     -21.024
+    ]
+   },
+   "h": {
+    "x": 87.893,
+    "y": 0.42,
+    "z": -20.874,
+    "h": -3.141
+   }
+  },
+  "431": {
+   "c": {
+    "x": 87.889,
+    "y": 1.856,
+    "z": -20.807,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.937,
+     1.978,
+     -21.024
+    ]
+   },
+   "h": {
+    "x": 87.893,
+    "y": 0.42,
+    "z": -20.874,
+    "h": -3.141
+   }
+  },
+  "450": {
+   "c": {
+    "x": 87.889,
+    "y": 1.856,
+    "z": -20.807,
+    "g": 0.42,
+    "yaw": -3.141,
+    "handR": [
+     87.937,
+     1.978,
+     -21.024
+    ]
+   },
+   "h": {
+    "x": 87.893,
+    "y": 0.42,
+    "z": -20.874,
+    "h": -3.141
+   }
+  }
+ },
+ "caleb_steps": {
+  "299->300": {
+   "caleb_cm": 41.5,
+   "horse_cm": 40,
+   "dF": 1
+  },
+  "300->301": {
+   "caleb_cm": 39,
+   "horse_cm": 39.5,
+   "dF": 1
+  },
+  "301->302": {
+   "caleb_cm": 38.6,
+   "horse_cm": 38.6,
+   "dF": 1
+  },
+  "302->303": {
+   "caleb_cm": 37.9,
+   "horse_cm": 37.3,
+   "dF": 1
+  },
+  "303->304": {
+   "caleb_cm": 39.8,
+   "horse_cm": 38.4,
+   "dF": 1
+  },
+  "304->306": {
+   "caleb_cm": 71.9,
+   "horse_cm": 66.1,
+   "dF": 2
+  },
+  "306->308": {
+   "caleb_cm": 65.8,
+   "horse_cm": 61.4,
+   "dF": 2
+  },
+  "308->310": {
+   "caleb_cm": 66.7,
+   "horse_cm": 65.1,
+   "dF": 2
+  },
+  "310->429": {
+   "caleb_cm": 733.8,
+   "horse_cm": 733,
+   "dF": 119
+  },
+  "429->430": {
+   "caleb_cm": 0,
+   "horse_cm": 0,
+   "dF": 1
+  },
+  "430->431": {
+   "caleb_cm": 0,
+   "horse_cm": 0,
+   "dF": 1
+  },
+  "431->450": {
+   "caleb_cm": 0,
+   "horse_cm": 0,
+   "dF": 19
+  }
+ },
+ "caleb_issues_299_310": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "caleb_issues_full": {
+  "n": 3,
+  "frames": [
+   296,
+   297,
+   298
+  ],
+  "cats": {
+   "undefined:": 3
+  },
+  "sample": [
+   "296 ANKLE_R tembus saddle kuda 4.4 cm",
+   "297 ANKLE_R tembus saddle kuda 3.3 cm",
+   "298 ANKLE_R tembus saddle kuda 4.5 cm"
+  ]
+ },
+ "punch_start": {
+  "pick": "Caleb Hale\nnaik Midnight · 1 rekaman",
+  "go": "ok"
+ },
+ "punch_takes": {
+  "res": "Caleb Hale + Midnight terekam: f343–f379 (1.5 dtk). Ctrl+Z untuk membatalkan.",
+  "caleb": [
+   {
+    "id": "pt_mxtao252_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 50,
+    "end": 350,
+    "bi": 8,
+    "bo": 0,
+    "hold": false,
+    "link": "link_mxtao251_3",
+    "part": "human",
+    "src": "scene"
+   },
+   {
+    "id": "pt_mxtaunx6_8",
+    "f0": 372,
+    "inF": 72,
+    "outF": 130,
+    "end": 430,
+    "bi": 0,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "human",
+    "src": "scene"
+   },
+   {
+    "id": "pt_mxtaunx6_9",
+    "f0": 343,
+    "inF": 0,
+    "outF": 36,
+    "end": 379,
+    "bi": 8,
+    "bo": 8,
+    "hold": false,
+    "link": "link_mxtaunx5_7",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "midnight": [
+   {
+    "id": "pt_mxtao252_5",
+    "f0": 300,
+    "inF": 0,
+    "outF": 50,
+    "end": 350,
+    "bi": 8,
+    "bo": 0,
+    "hold": false,
+    "link": "link_mxtao251_3",
+    "part": "horse",
+    "src": "scene"
+   },
+   {
+    "id": "pt_mxtaunx6_a",
+    "f0": 372,
+    "inF": 72,
+    "outF": 130,
+    "end": 430,
+    "bi": 0,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "horse",
+    "src": "scene"
+   },
+   {
+    "id": "pt_mxtaunx6_b",
+    "f0": 343,
+    "inF": 0,
+    "outF": 36,
+    "end": 379,
+    "bi": 8,
+    "bo": 8,
+    "hold": false,
+    "link": "link_mxtaunx5_7",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "punch_issues": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "undo": {
+  "same_as_before_punch": false,
+  "caleb": [
+   {
+    "id": "pt_mxtao252_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 130,
+    "end": 430,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "human",
+    "src": "scene"
+   }
+  ]
+ },
+ "cancel_start": {
+  "pick": "Caleb Hale\nnaik Midnight · 1 rekaman",
+  "go": "ok"
+ },
+ "cancel": {
+  "unchanged": true,
+  "res": "Rekaman dibatalkan — tidak ada yang berubah.",
+  "eng": {
+   "mode": "human",
+   "mounted": "unmounted",
+   "horseSpeed": 1.401,
+   "loco": {
+    "x": 87.898,
+    "z": -20.236,
+    "speed": 1.401
+   },
+   "ts": 0.115,
+   "trainDriving": false,
+   "look": null,
+   "persistLocked": false,
+   "horseLocked": false,
+   "follow": false,
+   "view": "viewfinder",
+   "playing": false
+  },
+  "frame": 330
+ },
+ "e_dismount": {
+  "before": "mounted",
+  "after": {
+   "state": "mounted",
+   "rec": {
+    "phase": "recording",
+    "subj": "caleb",
+    "f0": 320,
+    "stop": null,
+    "horse": "midnight",
+    "frame": 360.2
+   }
+  },
+  "unchanged": true
+ },
+ "shot_range_600": {
+  "cut": {
+   "id": "last_bloom_s01_cut6",
+   "frame": 540,
+   "cameraId": "last_bloom_s01_cam06",
+   "label": "04   Homeward"
+  },
+  "startFrame": 540,
+  "endFrame": 719
+ },
+ "autostop_cfg": {
+  "rec": {
+   "phase": "recording",
+   "subj": "caleb",
+   "f0": 600,
+   "stop": 719,
+   "horse": "midnight",
+   "frame": 600
+  },
+  "view": "viewfinder"
+ },
+ "autostop": {
+  "stopped": true,
+  "res": "Caleb Hale + Midnight terekam: f600–f719 (5.0 dtk). Ctrl+Z untuk membatalkan.",
+  "view": "viewfinder",
+  "caleb": [
+   {
+    "id": "pt_mxtao252_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 130,
+    "end": 430,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtao251_3",
+    "part": "human",
+    "src": "scene"
+   },
+   {
+    "id": "pt_mxtb499q_e",
+    "f0": 600,
+    "inF": 0,
+    "outF": 119,
+    "end": 719,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtb499q_d",
+    "part": "human",
+    "src": "scene"
+   }
+  ]
+ },
+ "logs": []
+}

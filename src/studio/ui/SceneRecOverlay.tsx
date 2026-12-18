@@ -14,6 +14,9 @@ const fmt = (sec: number) => {
 };
 
 const HINT = 'W A S D jalan · Shift lari · Spasi lompat · E naik/turun kuda atau kabin kereta · Esc lepas mouse';
+const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · E turun dari kuda · Esc lepas mouse';
+const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Esc lepas mouse';
+const HINT_TRAIN = 'W gas · S rem / mundur · Spasi rem darurat · Esc lepas mouse';
 
 export function SceneRecOverlay({ session, stage }: { session: RigmoSession; stage: RigmoStage }) {
   const rec = session.sceneRec;
@@ -60,7 +63,10 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
   if (!rec) return null;
 
   const name = rec.subject.name;
-  const horseName = rec.horseId ? (session.project.aiStage.horses ?? []).find((h) => h.id === rec.horseId)?.name ?? rec.horseId : null;
+  // aktor sedang di pelana sekarang (bisa turun/naik selama rekam) — label & petunjuk mengikuti keadaan terkini
+  const mounted = rec.subject.kind === 'actor' && !!rec.horseId && (rec.phase === 'countdown' || stage.engine.mountCtrl.isActive);
+  const hint = rec.subject.kind === 'train' ? HINT_TRAIN : rec.subject.kind === 'horse' ? HINT_HORSE : mounted ? HINT_RIDER : HINT;
+  const horseName = mounted ? (session.project.aiStage.horses ?? []).find((h) => h.id === rec.horseId)?.name ?? rec.horseId : null;
 
   if (rec.phase === 'prep' || rec.phase === 'countdown') {
     const left = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;
@@ -76,7 +82,7 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
             {horseName ? ` · naik ${horseName}` : ''} · mulai f{rec.startFrame}
             {rec.stopFrame !== null ? ` · berhenti f${rec.stopFrame}` : ''}
           </div>
-          <div className="text-[11px] text-[#CFCFCF]">{HINT}</div>
+          <div className="text-[11px] text-[#CFCFCF]">{hint}</div>
           <div className="text-[11px] text-[#9A9A9A]">F9 selesai · Backspace batal</div>
         </div>
       </div>
@@ -114,7 +120,7 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
           Batal (Backspace)
         </button>
       </div>
-      <div className="pointer-events-none absolute left-[56px] top-[46px] z-40 rounded-[5px] bg-black/55 px-2.5 py-1 text-[10.5px] text-[#E6E6E6]">{HINT}</div>
+      <div className="pointer-events-none absolute left-[56px] top-[46px] z-40 rounded-[5px] bg-black/55 px-2.5 py-1 text-[10.5px] text-[#E6E6E6]">{hint}</div>
     </>
   );
 }

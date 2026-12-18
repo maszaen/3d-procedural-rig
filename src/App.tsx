@@ -2009,7 +2009,12 @@ export function App() {
 
                     {/* HUD masinis kereta No. 27 */}
                     {playtestHud.train?.driving && (
-                      <div className="pointer-events-none absolute left-1/2 top-3 z-20 w-[300px] -translate-x-1/2 rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg">
+                      <div
+                        className={`pointer-events-none absolute z-20 w-[300px] rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg ${
+                          // rekam di scene: panel masinis ditumpuk di bawah HUD REC + petunjuk (kolom kiri), tidak menimpanya
+                          stage?.recLive ? 'left-[56px] top-[76px]' : 'left-1/2 top-3 -translate-x-1/2'
+                        }`}
+                      >
                         <div className="flex items-baseline gap-2">
                           <span className="text-[11px] font-semibold text-[#F1CB88]">Kereta No. 27</span>
                           <span className="ml-auto text-[24px] font-bold tabular-nums">{Math.abs(playtestHud.train.speedKmh)}</span>

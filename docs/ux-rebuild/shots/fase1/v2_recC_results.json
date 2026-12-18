@@ -1,0 +1,574 @@
+{
+ "fps_timeScale": {
+  "fps": 2.25,
+  "ts": 0.094
+ },
+ "workcam_before": {
+  "wc0": "{\"eye\":[80,4,-2],\"yaw\":-0.719,\"pitch\":0.231,\"dist\":6,\"target\":[87,1.5,-10]}",
+  "fly0": [
+   80,
+   4,
+   -2
+  ]
+ },
+ "start": {
+  "pick": "Caleb Hale\nnaik Midnight",
+  "go": "ok"
+ },
+ "hud_after_dismount": "REC\n00:01.3\nf330\nCaleb Hale · naik Midnight",
+ "seq": [
+  {
+   "tag": "rem",
+   "f": 301.8,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 8.622,
+   "loco": [
+    87.897,
+    -10.73
+   ],
+   "pelvY": 1.814,
+   "gY": 0.42,
+   "horse": [
+    87.902,
+    -10.837
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 303.2,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 7.838,
+   "loco": [
+    87.904,
+    -11.215
+   ],
+   "pelvY": 1.782,
+   "gY": 0.42,
+   "horse": [
+    87.902,
+    -11.382
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 304.8,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 7.182,
+   "loco": [
+    87.908,
+    -11.624
+   ],
+   "pelvY": 1.771,
+   "gY": 0.42,
+   "horse": [
+    87.901,
+    -11.817
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 306.4,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 6.466,
+   "loco": [
+    87.906,
+    -12.085
+   ],
+   "pelvY": 1.775,
+   "gY": 0.42,
+   "horse": [
+    87.901,
+    -12.269
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 308,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 5.784,
+   "loco": [
+    87.899,
+    -12.492
+   ],
+   "pelvY": 1.731,
+   "gY": 0.42,
+   "horse": [
+    87.9,
+    -12.674
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 309.6,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 5.133,
+   "loco": [
+    87.894,
+    -12.858
+   ],
+   "pelvY": 1.706,
+   "gY": 0.42,
+   "horse": [
+    87.9,
+    -13.035
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 311.2,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 4.513,
+   "loco": [
+    87.893,
+    -13.169
+   ],
+   "pelvY": 1.719,
+   "gY": 0.42,
+   "horse": [
+    87.9,
+    -13.354
+   ]
+  },
+  {
+   "tag": "rem",
+   "f": 312.8,
+   "m": "mounted",
+   "act": "grounded",
+   "hs": 3.922,
+   "loco": [
+    87.896,
+    -13.441
+   ],
+   "pelvY": 1.768,
+   "gY": 0.42,
+   "horse": [
+    87.9,
+    -13.633
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 314.4,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 3.359,
+   "loco": [
+    87.9,
+    -13.687
+   ],
+   "pelvY": 1.737,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -13.873
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 315.4,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 3.021,
+   "loco": [
+    87.902,
+    -13.824
+   ],
+   "pelvY": 1.722,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.004
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 316.6,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 2.628,
+   "loco": [
+    87.905,
+    -13.968
+   ],
+   "pelvY": 1.736,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.144
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 317.8,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 2.249,
+   "loco": [
+    87.906,
+    -14.097
+   ],
+   "pelvY": 1.748,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.264
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 318.8,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 1.944,
+   "loco": [
+    87.906,
+    -14.191
+   ],
+   "pelvY": 1.76,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.35
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 320,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 1.589,
+   "loco": [
+    87.906,
+    -14.285
+   ],
+   "pelvY": 1.768,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.437
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 321.2,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 1.247,
+   "loco": [
+    87.905,
+    -14.36
+   ],
+   "pelvY": 1.774,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.507
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 323,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 0.757,
+   "loco": [
+    87.903,
+    -14.437
+   ],
+   "pelvY": 1.783,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.58
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 324,
+   "m": "dismount_braking",
+   "act": "grounded",
+   "hs": 0.495,
+   "loco": [
+    87.902,
+    -14.469
+   ],
+   "pelvY": 1.805,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.604
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 325.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0.246,
+   "loco": [
+    87.901,
+    -14.495
+   ],
+   "pelvY": 1.831,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.621
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 326.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0.159,
+   "loco": [
+    87.901,
+    -14.503
+   ],
+   "pelvY": 1.834,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.631
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 327.4,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0.087,
+   "loco": [
+    87.901,
+    -14.529
+   ],
+   "pelvY": 1.843,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.636
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 328.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.896,
+    -14.559
+   ],
+   "pelvY": 1.886,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "E",
+   "f": 329.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.879,
+    -14.566
+   ],
+   "pelvY": 1.979,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 332.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.812,
+    -14.571
+   ],
+   "pelvY": 2.108,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 333.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.775,
+    -14.573
+   ],
+   "pelvY": 2.105,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 334.4,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.743,
+    -14.573
+   ],
+   "pelvY": 2.102,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 335.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.707,
+    -14.574
+   ],
+   "pelvY": 2.1,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 336.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.679,
+    -14.574
+   ],
+   "pelvY": 2.099,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 337.8,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.647,
+    -14.574
+   ],
+   "pelvY": 2.1,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 339,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.618,
+    -14.574
+   ],
+   "pelvY": 2.102,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  },
+  {
+   "tag": "space",
+   "f": 340,
+   "m": "dismounting",
+   "act": "grounded",
+   "hs": 0,
+   "loco": [
+    87.603,
+    -14.574
+   ],
+   "pelvY": 2.022,
+   "gY": 0.42,
+   "horse": [
+    87.899,
+    -14.638
+   ]
+  }
+ ],
+ "result": {
+  "res": "Caleb Hale + Midnight terekam: f300–f341 (1.8 dtk). Ctrl+Z untuk membatalkan.",
+  "caleb": [
+   {
+    "id": "pt_mxtcvz8f_3",
+    "f0": 300,
+    "inF": 0,
+    "outF": 41,
+    "end": 341,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtcvz8f_2",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "midnight": [
+   {
+    "id": "pt_mxtcvz8f_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 41,
+    "end": 341,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxtcvz8f_2",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "workcam_after": {
+  "same": true,
+  "fly": [
+   80,
+   4,
+   -2
+  ],
+  "view": "free"
+ },
+ "logs": []
+}

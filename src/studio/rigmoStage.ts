@@ -46,7 +46,7 @@ import { disposeTree, Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
 import { AnimEditor } from './anim/animEditor';
 import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
-import { bodyYawQuat, evalKeys, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
+import { bodyYawQuat, trainKeyedS, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
 import { CARS, carPose, DECK, trainFilm } from '../sim/train';
 import { rigmoId } from './rigmoFormat';
 import type { RigmoSession, SceneRecSubject, StudioModeId } from './rigmoSession';
@@ -1426,6 +1426,9 @@ export class RigmoStage {
     };
     e.persistLocked = true;
     if (s.spectatorPositioning) s.setSpectatorPositioning(false);
+    // tampilan diganti DULU: keluar dari viewfinder memanggil placeSpectatorAtActiveCamera yang mematikan follow —
+    // bila dipanggil sesudah follow dinyalakan, WASD/E/Spasi jatuh ke kamera Spectator dan subjek tidak menerima input
+    s.setViewMode(o.camera === 'shot' ? 'viewfinder' : 'free', false);
     const toDeg = 180 / Math.PI;
     const subj = r.subject;
     if (subj.kind === 'train' && train) {
@@ -1443,6 +1446,7 @@ export class RigmoStage {
       const hp = this.horsePoseNow(subj.id)!;
       const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === subj.id);
       if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+      this.mirrorHorsePaint(subj.id);
       e.setPlayerLook(null);
       e.setPlaytestMode('horse');
       e.teleportTo(hp.x, hp.z, hp.heading * toDeg, hp.y, false);
@@ -1471,6 +1475,7 @@ export class RigmoStage {
       if (riding && hp) {
         const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === riding);
         if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+        this.mirrorHorsePaint(riding);
         e.horseLoco.reset(hp.x, hp.z, hp.heading, hp.y);
         this.seedHorseVelocity(riding, hp);
         e.horseLoco.applyToModel(e.horseView, 1);
@@ -1495,6 +1500,7 @@ export class RigmoStage {
         if (best) {
           const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === best);
           if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
+          this.mirrorHorsePaint(best);
           this.mirrorProxyHorse();
         } else this.parkEngineHorse();
       }
@@ -1507,7 +1513,6 @@ export class RigmoStage {
       const yaw = subj.kind === 'horse' || this.recHorseTaken ? e.horseLoco.heading : e.loco.heading;
       e.applyCameraPreset('tps', yaw + Math.PI);
     }
-    s.setViewMode(o.camera === 'shot' ? 'viewfinder' : 'free', false);
     e.settings.timeScale = 0; // scene diam selama hitung mundur
     r.phase = 'countdown';
     r.countdownEndsAt = performance.now() + o.countdownSec * 1000;
@@ -1560,6 +1565,42 @@ export class RigmoStage {
     e.horseLocked = true;
     e.horseLoco.reset(e.loco.x + 4000, e.loco.z + 4000, 0, 0);
     e.horseLoco.applyToModel(e.horseView, 1);
+  }
+
+  /** Warna material kuda engine yang diubah selama rekam (dikembalikan sesudahnya). */
+  private recPaintSaved: Array<[THREE.Color, THREE.Color]> = [];
+
+  /**
+   * Tampilan kuda engine = kuda scene: selain coat, film set bisa mengecat material bertekstur (mis. jas hitam
+   * Midnight di atas tekstur grulla). Warna material dicocokkan lewat tekstur yang sama (tekstur coat di-cache).
+   */
+  private mirrorHorsePaint(horseId: string) {
+    this.restoreHorsePaint();
+    const src = this.horseSlots.get(horseId)?.model.group;
+    if (!src) return;
+    type ColorMat = THREE.Material & { map?: THREE.Texture | null; color?: THREE.Color };
+    const byMap = new Map<THREE.Texture, THREE.Color>();
+    src.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as ColorMat[]) if (m?.map && m.color && !byMap.has(m.map)) byMap.set(m.map, m.color);
+    });
+    const done = new Set<THREE.Material>();
+    this.engine.horseView.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as ColorMat[]) {
+        if (!m?.map || !m.color || done.has(m)) continue;
+        done.add(m);
+        const c = byMap.get(m.map);
+        if (!c || c.equals(m.color)) continue;
+        this.recPaintSaved.push([m.color, m.color.clone()]);
+        m.color.copy(c);
+      }
+    });
+  }
+
+  private restoreHorsePaint() {
+    for (const [c, orig] of this.recPaintSaved) c.copy(orig);
+    this.recPaintSaved = [];
   }
 
   /** Kuda engine mengikuti kuda scene (proxy) sampai pemain mulai menaikinya. */
@@ -1687,6 +1728,7 @@ export class RigmoStage {
     if (e.settings.playtestMode !== sv.mode) e.setPlaytestMode(sv.mode);
     e.setPlayerLook(sv.look);
     e.setHorseCoat(sv.coat);
+    this.restoreHorsePaint();
     e.cam.setFollow(false);
     e.settings.follow = sv.follow;
     e.settings.cameraPreset = sv.preset;
@@ -2982,12 +3024,17 @@ export class RigmoStage {
     trainFilm.keyed = () => {
       const f = s.exactFrame;
       if (prev !== undefined) return { s: prev, speed: 0 };
-      if (!keys?.length) return null;
-      // di luar rentang key yang tidak ditahan → kereta ikut gerak aslinya (jadwal / kurva film set)
-      if (hold?.before === false && f < keys[0].f) return null;
-      if (hold?.after === false && f > keys[keys.length - 1].f) return null;
-      return { s: evalKeys(keys, f), speed: (evalKeys(keys, f + 0.5) - evalKeys(keys, f - 0.5)) * FPS };
+      // di luar rentang key yang tidak ditahan → null: kereta ikut gerak aslinya (jadwal / kurva film set)
+      const at = trainKeyedS(keys, hold, f);
+      if (at === null) return null;
+      const a = trainKeyedS(keys, hold, f - 0.5);
+      const b = trainKeyedS(keys, hold, f + 0.5);
+      // tepat di batas rentang key (sisi lain = gerak asli) → beda satu sisi
+      const speed = a !== null && b !== null ? (b - a) * FPS : a !== null ? (at - a) * 2 * FPS : b !== null ? (b - at) * 2 * FPS : 0;
+      return { s: at, speed };
     };
+    // slider "Jarak di rel" di luar rentang key yang ditahan = posisi kereta yang sedang tampil
+    if (prev === undefined && trainKeyedS(keys, hold, s.exactFrame) === null && trainFilm.shown) s.trainBaseS = trainFilm.shown.s;
   }
 
   /** Grup render kereta yang terlihat (kereta jadwal atau kereta film set). */
@@ -3467,7 +3514,8 @@ export class RigmoStage {
   }
 
   beforeCamera() {
-    if (this.session.studioMode === 'animate' && this.session.viewMode === 'free') {
+    // selama rekam di scene kamera mengikuti subjek: jangan timpa kamera kerja user (dipulihkan sesudah rekam)
+    if (this.session.studioMode === 'animate' && this.session.viewMode === 'free' && !this.session.sceneRec) {
       this.saveWorkCameraToProject();
     }
   }

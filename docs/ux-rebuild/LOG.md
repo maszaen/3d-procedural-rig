@@ -16,23 +16,23 @@ Status: ☐ belum · ◐ sebagian · ☑ selesai dan terverifikasi
 
 ### Kriteria selesai (diuji dari sudut user, headless, di proyek BARU dan proyek yang sudah ada)
 
-| # | Kriteria | Status |
-|---|---|---|
-| 1.1 | Tombol **● Rekam** di bar transport timeline Studio; tidak bentrok nama dengan tombol key kamera | ☐ |
-| 1.2 | Menu opsi rekam: hitung mundur (0/3/5/10 detik + angka bebas), mulai dari (playhead / awal shot), berhenti otomatis (tidak / akhir shot / akhir work area), kamera saat rekam (ikuti subjek / kamera shot), pemeran lain ikut main. Opsi tersimpan antar sesi. | ☐ |
-| 1.3 | Pilih subjek rekam: aktor, kuda, atau kereta dari pemeran scene. Default = yang sedang dipilih. | ☐ |
-| 1.4 | Hitung mundur besar di tengah viewport + frame mulai. Scene diam di frame mulai selama hitung mundur. | ☐ |
-| 1.5 | Subjek diambil alih tepat di posisi dan arah hadapnya pada frame mulai, dengan tampilan (kostum/warna kuda) yang sama. Aktor yang sedang berkuda ikut naik kuda. | ☐ |
-| 1.6 | Selama rekam, film berjalan real-time dari frame mulai. Pemeran lain (procedural/take/bake), kereta, dan suara ikut main. | ☐ |
-| 1.7 | Kontrol Playtest penuh: WASD, Shift, Space, E naik kuda/kereta, klik lantai. Kamera ikut subjek. | ☐ |
-| 1.8 | HUD rekam: ● REC, durasi, frame film, nama subjek, tombol Selesai (F9) dan Batal (Esc). | ☐ |
-| 1.9 | Selesai → take langsung terpasang di frame mulai pada subjek yang benar (tanpa penyelarasan manual). Kuda tunggangan ikut terpasang dan terkait. Kereta → key posisi rel. | ☐ |
-| 1.10 | Rekam ulang di rentang yang sudah berisi rekaman → rentang itu diganti; take lama dipotong/dipecah, tidak ditumpuk. Key kereta di rentang itu diganti. | ☐ |
-| 1.11 | Sambungan halus: blend masuk dan keluar beberapa frame. Sesudah take berakhir, aktor menahan pose terakhir (tidak teleport balik ke gerak lama). | ☐ |
-| 1.12 | Batal → tidak ada yang berubah di proyek. | ☐ |
-| 1.13 | Rekam berlapis: subjek kedua direkam sementara subjek pertama yang sudah direkam ikut main. | ☐ |
-| 1.14 | Undo (Ctrl+Z) membatalkan satu rekaman utuh. | ☐ |
-| 1.15 | Berlaku di proyek baru (bukan khusus proyek bawaan). | ☐ |
+| # | Kriteria | Status | Bukti (entri F1-xx, angka, screenshot) |
+|---|---|---|---|
+| 1.1 | Tombol **● Rekam** di bar transport timeline Studio; tidak bentrok nama dengan tombol key kamera | ☑ | F1-10: `ui_buttons` → satu tombol "Rekam", toggle kamera terpisah "Auto-key"; `v2_02_picker.jpg` |
+| 1.2 | Menu opsi rekam: hitung mundur (0/3/5/10 detik + angka bebas), mulai dari (playhead / awal shot), berhenti otomatis (tidak / akhir shot / akhir work area), kamera saat rekam (ikuti subjek / kamera shot), pemeran lain ikut main. Opsi tersimpan antar sesi. | ☑ | F1-10: pilih "3 dtk" → `sceneRecOpts` & localStorage `rigmo.max.sceneRec.v1` sama; dimuat ulang saat start (`rigmoSession.ts` baris ±286); `v2_01_options.jpg` |
+| 1.3 | Pilih subjek rekam: aktor, kuda, atau kereta dari pemeran scene. Default = yang sedang dipilih. | ☑ | Panel "Rekam siapa?" Karakter/Kuda/Kendaraan + keterangan ("naik Midnight", "2 rekaman"); default = aktor terpilih (`setSceneRecPicker`), tanpa pilihan = subjek pertama; `v2_02_picker.jpg` |
+| 1.4 | Hitung mundur besar di tengah viewport + frame mulai. Scene diam di frame mulai selama hitung mundur. | ☑ | Run A: dua sampel fase countdown → f189, posisi kereta 5918,93 m & pose Caleb identik, `timeScale` 0; `v2_03_countdown_train.jpg`, `v2_06_countdown_caleb_coat.jpg` |
+| 1.5 | Subjek diambil alih tepat di posisi dan arah hadapnya pada frame mulai, dengan tampilan (kostum/warna kuda) yang sama. Aktor yang sedang berkuda ikut naik kuda. | ☑ | Proyek baru: selisih ambil alih 0 cm (F1-08). S01: kuda engine = Midnight 0 cm, 9,6 m/s diteruskan, kostum `bloom_caleb`, warna kuda dicat sama (F1-09); aktor berkuda langsung di pelana |
+| 1.6 | Selama rekam, film berjalan real-time dari frame mulai. Pemeran lain (procedural/take/bake), kereta, dan suara ikut main. | ◐ | Film jalan dari frame mulai (`recClock`, `playing` = true), kereta hasil rekam & caption dialog ikut main. Suara memakai jalur playback yang sama tetapi keluaran audio tidak bisa didengar di headless |
+| 1.7 | Kontrol Playtest penuh: WASD, Shift, Space, E naik kuda/kereta, klik lantai. Kamera ikut subjek. | ◐ | W/S/A/D, Shift (kuda 16,5 m/s; jalan kaki 5,6 m/s), Spasi (lompat → `airborne`), E turun (`dismounting` → `unmounted`) & E naik kuda proxy (`mounted` f439), Ctrl rem, kamera ikut (`cam.follow` true). Klik lantai belum: kamera rekam = TPS, klik mengunci mouse-look seperti Playtest TPS |
+| 1.8 | HUD rekam: ● REC, durasi, frame film, nama subjek, tombol Selesai (F9) dan Batal (Esc). | ☑ | HUD: "REC 00:02.0 f237 Kereta No. 27", Selesai (F9), Batal (Backspace — Esc tetap melepas mouse seperti Playtest), petunjuk per subjek; tidak menimpa toolbar/panel masinis (F1-05); `v2_04_rec_train_hud.jpg` |
+| 1.9 | Selesai → take langsung terpasang di frame mulai pada subjek yang benar (tanpa penyelarasan manual). Kuda tunggangan ikut terpasang dan terkait. Kereta → key posisi rel. | ☑ | Caleb + Midnight terpasang di f300 (link sama, part human/horse); kereta → 5 key f189–f285, gerak asli f0/f100/f188 selisih 0 m |
+| 1.10 | Rekam ulang di rentang yang sudah berisi rekaman → rentang itu diganti; take lama dipotong/dipecah, tidak ditumpuk. Key kereta di rentang itu diganti. | ☑ | Punch-in f343: take lama terpecah f300–350 + f372–410, take baru blend 8/8. Rekam ulang kereta f220: key lama f227/245/262 diganti, key sebelum f220 tetap (`v2_rest_results.json`) |
+| 1.11 | Sambungan halus: blend masuk dan keluar beberapa frame. Sesudah take berakhir, aktor menahan pose terakhir (tidak teleport balik ke gerak lama). | ☑ | f299→310 ≤ 43,4 cm/frame (kuda 9,6 m/s = 40 cm/frame), 0 anomali f299–310 & seluruh take; akhir take f409→410→411→430 ≤ 0,1 cm (tahan pose); `v2_09_*` |
+| 1.12 | Batal → tidak ada yang berubah di proyek. | ☑ | Backspace: data animasi & sinematografi proyek identik sebelum/sesudah; kamera kerja kembali ke posisi semula |
+| 1.13 | Rekam berlapis: subjek kedua direkam sementara subjek pertama yang sudah direkam ikut main. | ☑ | Rekam Caleb f300 sementara kereta hasil rekam f189 ikut main: kereta tampil = key (5985,67 m, 10,2 m/s) di f348 |
+| 1.14 | Undo (Ctrl+Z) membatalkan satu rekaman utuh. | ☑ | Ctrl+Z sesudah punch-in → take Caleb kembali f300–f410 utuh (satu langkah); selisih tersisa hanya stempel waktu `actorAnim.savedAt` |
+| 1.15 | Berlaku di proyek baru (bukan khusus proyek bawaan). | ☑ | Proyek baru (`createProject`): ambil alih 0 cm, take f24–f132, 0 anomali, prompt "Jalan kaki · tidak ada kuda di dekat subjek" |
 
 ### Entri progres
 
@@ -123,3 +123,142 @@ Status: ☐ belum · ◐ sebagian · ☑ selesai dan terverifikasi
 
 Typecheck: `npx tsc --noEmit -p .` hanya menyisakan error lama (horseRider, episode1DustRed, sumbuTerakhir20m).
 
+#### [F1-02] Lingkungan & metode uji ulang — 2026-12-18 (sesi cloud)
+
+- Chromium headless terisolasi (profil kosong, SwiftShader), port 9444. Semua tulis non-GET ke `/__rigmo_cine`,
+  `/__rigmo_anim`, `/__rigmo_anomaly`, `/__rigmo_render` diblokir lewat CDP `Fetch.enable`; browser ditutup selagi
+  blokir aktif. Contoh: uji final memblokir 18 tulis. `md5sum cine/*.json` sebelum/sesudah: sama.
+- SwiftShader hanya 2–2,75 fps. Skrip menyetel `engine.settings.timeScale = fps/24` (0,083–0,115) supaya 1 frame
+  layar ≈ 1 frame film (meniru mesin ≥ 24 fps). Jam film rekaman = waktu simulasi, jadi hasilnya tetap 24 fps.
+- Skrip uji disimpan di `docs/ux-rebuild/tools/fase1/` (README berisi cara pakai). Output selalu ditulis ke file.
+- Hasil mentah: `shots/fase1/v2_*_results.json`.
+
+#### [F1-03] Perbaikan: kontrol tidak sampai ke subjek selama rekam
+
+- Gejala (run A, sebelum perbaikan): `cam.follow` = false selama rekam. W hanya bekerja di kabin kereta; kuda
+  Midnight melambat sendiri dari 9,6 ke 0,55 m/s walau W ditahan; E tidak menurunkan Caleb. Artinya rekaman
+  Caleb di F1-01 dibuat tanpa input pemain sama sekali.
+- Penyebab: `possessSubject` memanggil `setViewMode('free')` SESUDAH follow dinyalakan. Keluar dari viewfinder
+  memanggil `placeSpectatorAtActiveCamera`, yang mematikan follow; WASD/E/Spasi lalu jatuh ke kamera Spectator.
+- Perbaikan (`rigmoStage.ts` `possessSubject`): ganti tampilan dulu, baru follow dinyalakan.
+- Bukti sesudah: `cam.follow` = true saat countdown & rekam (kereta, Caleb, kamera shot); Shift → Midnight
+  13,4 → 16,5 m/s; Ctrl rem 8,6 → 0 m/s; E → `dismount_braking` → `dismounting` → `unmounted`; Spasi → `airborne`.
+
+#### [F1-04] Perbaikan: kamera kerja user tertimpa selama rekam
+
+- Gejala: diff undo menunjukkan `cinematography.workCamera` berubah (mata 87,77/1,22/−70,08 → 87,87/2,41/−52,01).
+  `beforeCamera` menyimpan posisi kamera ke proyek setiap frame, termasuk saat kamera mengikuti subjek. Sesudah
+  rekam, viewport tidak kembali ke tempat semula dan nilai itu ikut tersimpan ke file `cine/`.
+- Perbaikan (`rigmoStage.ts` `beforeCamera`): tidak menyimpan kamera kerja selama ada rekaman.
+- Bukti: kamera kerja di (80, 4, −2) → rekam → sesudah selesai tetap (80, 4, −2), `workCamera` identik (`v2_recC_results.json`).
+  Batal: sinematografi proyek identik.
+
+#### [F1-05] Perbaikan: HUD rekam
+
+- Panel masinis (tengah atas) tertimpa tombol Batal dan petunjuk "W A S D jalan…" (`r04_rec_train.jpg`, F1-01).
+  Selama rekam, panel masinis kini ditumpuk di kolom kiri di bawah HUD REC + petunjuk (`left-56 top-76`, `App.tsx`),
+  jadi tidak tumpang tindih di lebar viewport berapa pun. Bukti: `v2_04_rec_train_hud.jpg`.
+- Petunjuk mengikuti subjek (`SceneRecOverlay.tsx`): kereta "W gas · S rem / mundur · Spasi rem darurat", kuda,
+  penunggang (dengan "E turun dari kuda"), jalan kaki.
+- Label "naik Midnight" & petunjuk penunggang mengikuti keadaan pelana saat ini. Sebelumnya label tetap "naik
+  Midnight" sesudah turun. Bukti: HUD sesudah turun = "REC 00:01.4 f453 Caleb Hale".
+- HUD REC (`left-[56px]`) tidak menimpa toolbar viewport (x 8–48): rect HUD = [56, 69, 257, 30].
+
+#### [F1-06] Perbaikan: bake membawa blend masuk/keluar
+
+- Sebelumnya `bakeTake` memakai frame klip mentah. Blend 8 f di awal hilang, dan sisa take lama yang tumpang
+  tindih selebar blend malah menang atas pose key (take > pose key), jadi terjadi lompatan pose saat take di-bake.
+- `takes.ts`:
+  - `PoseKey.w`: bobot terhadap gerak di bawahnya.
+  - `bakeTakeToPoseKeys(…, ctx)`: bila isi di bawah take diketahui tanpa simulasi (sisa take / pose key / tahan),
+    campuran blend di-bake penuh; bila di bawahnya procedural, pose disimpan dengan bobot per frame. Frame
+    ber-bobot tidak direduksi.
+  - Sampler pose key mencampur key ber-bobot dengan tahan pose take / procedural.
+  - `releaseBakedTake`: sisa take yang ditutupi dipangkas dari frame tempat take tampil.
+  - `poseKeyWeightAt`, `baseBlendingAt`: dipakai `animEditor` (dorong tangan/kaki keluar kuda saat blend, scan melewati jendela blend).
+- `rigmoSession.ts` `bakeTake` memakai keduanya.
+- Bukti: bake take Caleb f300–f410 → 64 pose key, 8 frame blend ber-bobot (f300 0,034 … f307 0,966), key
+  terakhir `h` = 1. Pose Caleb & Midnight sesudah bake vs sebelum: selisih maks 0,1 cm di f299–310, f409–411,
+  f430. 0 anomali. Ctrl+Z mengembalikan take (1 take, 0 pose key).
+
+#### [F1-07] Perbaikan: kereta
+
+- `animRig.ts` `trainKeyedS`: satu aturan untuk film, slider, dan inspektor.
+- Slider "Jarak di rel" sebelum key pertama (`keyHold.before === false`) kini = posisi kereta yang tampil (gerak
+  asli), bukan nilai key pertama. Bukti: f100 slider 5883,33 = kereta tampil 5883,33; f188 5918,53 = 5918,53.
+- Sesudah rekaman yang "Tahan pose terakhir", kereta meneruskan kecepatan akhirnya. Sebelumnya kereta 10 m/s
+  berhenti seketika di key terakhir. Bila rekaman diakhiri dalam keadaan berhenti, kecepatan itu ≈ 0, jadi kereta
+  diam. Bukti: f285 → f286 → f333: 10,195 m/s. Tooltip opsi menjelaskannya.
+- Kecepatan di frame batas rentang key memakai beda satu sisi. Sebelumnya f189 terbaca 4,8 m/s (setengah);
+  sekarang 9,64 m/s.
+
+#### [F1-08] Perbaikan: pose basi antar proyek (teleport 123 m di proyek baru)
+
+- Gejala: di proyek baru, Caleb diambil alih di posisi S01 f300, 123,31 m dari posisinya. Blend 8 f menarik pose
+  dari tempat yang salah, sehingga muncul anomali (kaki tembus tanah, tangan melompat).
+- Penyebab: `animEditor.finals` menyimpan pose akhir aktor terakhir yang dievaluasi. Aktor tanpa track tidak
+  dievaluasi, sehingga `finalPose('caleb')` mengembalikan pose dari proyek sebelumnya (id aktor sama).
+- Perbaikan (`animEditor.ts` `applyHumans`, `syncIssueRev`): pose akhir dibuang untuk aktor yang tidak dievaluasi
+  di frame itu, dan semua dibuang saat proyek berganti.
+- Bukti (`v2_np_results.json`): selisih ambil alih 0 cm, f24 sesudah rekam = sebelum (0 cm), 0 anomali f20–f142,
+  Shift 5,6 m/s, Spasi → `jump_anticipation` → `airborne`.
+
+#### [F1-09] Perbaikan: warna kuda engine ≠ kuda scene
+
+- Film set Last Bloom mengecat material bertekstur Midnight `#423e49` (jas hitam di atas tekstur grulla). Kuda
+  engine hanya menerima coat `grulla`, jadi selama rekam tampil abu-abu terang (`v2_12_rec_dismounted.jpg`).
+- Perbaikan (`rigmoStage.ts` `mirrorHorsePaint` / `restoreHorsePaint`): warna material kuda scene disalin ke kuda
+  engine. Material dicocokkan lewat tekstur coat yang sama (tekstur di-cache per coat), lalu dikembalikan sesudah
+  rekam. Berlaku generik untuk proyek mana pun.
+- Bukti (`v2_coat_results.json`): saat rekam, badan kuda engine `#423e49` = kuda scene; sesudah rekam kembali
+  `chestnut` `#ffffff`. Screenshot `v2_06_countdown_caleb_coat.jpg`.
+
+#### [F1-10] Uji final + inspeksi visual — sesudah F1-03..F1-09
+
+Last Bloom S01 (`v2_final_results.json`, `v2_rest_results.json`, `v2_vis_results.json`):
+- **Kereta f189**: hitung mundur 3 dtk, W 4 dtk, F9 → "Kereta No. 27 terekam: f189–f285 (4.0 dtk)", 5 key,
+  `keyHold` {before: false, after: true}. Gerak asli f0/f100/f188/f189: selisih 0 m.
+- **Caleb f300** (berdiri di sanggurdi di atas Midnight 9,6 m/s): keterangan "naik Midnight", diambil alih di
+  pelana, kuda engine tepat di Midnight, 9,6 m/s. Take Caleb + Midnight terkait (link sama). Langkah per frame:
+  f299→300 41,5 cm; f300→310 39,1–43,4 cm (kuda 39,3–40,6 cm). 0 anomali f299–310 dan seluruh take. Akhir take
+  f409→410→411→430: ≤ 0,1 cm.
+- **Punch-in f343**: take lama → f300–350 + f372–410, take baru f343–379 blend 8/8, 0 anomali f335–395.
+- **Ctrl+Z**: take kembali f300–f410 utuh. **Batal**: animasi & sinematografi identik.
+- **Kamera shot + Akhir shot dari f600**: berhenti tepat "f600–f719 (5.0 dtk)", tampilan kembali viewfinder.
+- **Turun/naik kuda**: E di kuda diam → `unmounted`; rekam berikutnya di sebelah Midnight tanpa penunggang →
+  E → `mounting` → `mounted` (f439), take Caleb + Midnight terkait.
+- **Rekam ulang kereta f220** (S rem): key lama f227/245/262 diganti, key f189/f209 tetap.
+
+Proyek baru: lihat F1-08.
+
+Inspeksi visual (frame per frame):
+- Blend f298–310, kamera fokus aktor dari dekat (`v2_09_blend_f298-310_focus.jpg`): Caleb turun dari posisi
+  berdiri di sanggurdi ke pelana dalam 8 frame. Kaki tetap di luar badan kuda, tidak menyapu pelana, tidak ada
+  lompatan. Kamera shot 02B: `v2_09_blend_shotcam_f300-310.jpg`.
+- Akhir take f389/f390/f391/f410 (`v2_09_end_f389-410_focus.jpg`): identik, pose ditahan tanpa teleport.
+- Kereta: panel masinis tidak tertimpa (`v2_04`), kamera ikut kabin.
+
+#### [F1-11] Celah tersisa & catatan
+
+- **Klik lantai (1.7)**: kamera rekam = orang ketiga (TPS). Seperti di Playtest TPS, klik viewport mengunci
+  mouse-look; klik lantai hanya ada di preset kamera tetap (MOBA/Side/Cinema/Ortho) yang tidak dipakai saat rekam.
+  Uji: klik di lantai → Caleb bergeser 0 m. Perlu keputusan: preset tetap saat rekam, atau klik lantai lewat
+  kamera shot.
+- **Suara (1.6)**: `cinemaAudio.tickPlayback` berjalan dengan `session.playing` = true selama rekam (jalur sama
+  dengan playback). Keluaran audio tidak bisa didengar di headless; perlu dicek di mesin user.
+- **Ragdoll sesudah turun kuda**: di uji final, turun kuda di f420 (kuda diam di dekat rel) tercatat
+  `actions.state = 'ragdoll'` di f450 (screenshot f453: Caleb sudah berdiri). Di diagnosa terpisah (`diag.mjs`,
+  perangkap `enterRagdoll`), turun kuda di f360–f400 bersih tanpa ragdoll. Pemicu kasus f420 belum dipastikan.
+- **Kereta film set saat rekam**: bila subjek tidak berdiri di dek kereta film set, kereta fisika (tak terlihat,
+  posisi jadwal) dikeluarkan dari lantai bergerak. Tujuannya agar subjek tidak ditabrak kereta yang tak tampak.
+  Akibatnya subjek bisa menembus kereta film set yang tampak; koreografi film set tidak dirancang aman tabrakan
+  (Caleb berkuda berdempetan dengan kereta). Bila subjek di dek → kereta fisika disinkronkan ke kereta yang tampak
+  (`syncPhysicsTrain`).
+- **Tahan pose saat masih berlari**: F9 ketika kuda masih berlari kencang akan membekukan pose lari (sesuai 1.11).
+  Rem dulu (Ctrl), lalu F9; atau pakai "Kembali ke gerak lama".
+- **Anomali bawaan film set**: Caleb f290–298 (sebelum f300, tanpa rekaman) KNEE_R/SHIN_R tembus barrel/pelana
+  Midnight 6–12 cm, ANKLE_R 3–4,5 cm. Ini koreografi bawaan S01, bukan hasil rekam; di luar Fase 1.
+- **Undo**: selain take, yang berbeda hanya `actorAnim.savedAt` (stempel waktu simpan otomatis).
+- **Insiden (sesi lokal sebelumnya)**: Chrome uji sempat tertinggal tanpa blokir setelah output skrip dipotong
+  `| head`. Sudah dicek: tidak ada file yang tertulis. Sejak itu output selalu ditulis ke file.
+- Typecheck `npx tsc --noEmit -p .`: hanya error lama (horseRider, episode1DustRed, sumbuTerakhir20m).

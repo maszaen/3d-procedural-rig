@@ -1,0 +1,36 @@
+{
+ "take": {
+  "res": "Caleb Hale + Midnight terekam: f300–f390 (3.8 dtk). Ctrl+Z untuk membatalkan.",
+  "caleb": [
+   {
+    "id": "pt_mxteiwt6_3",
+    "f0": 300,
+    "inF": 0,
+    "outF": 90,
+    "end": 390,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxteiwt6_2",
+    "part": "human",
+    "src": "scene"
+   }
+  ]
+ },
+ "issues": {
+  "n": 3,
+  "frames": [
+   296,
+   297,
+   298
+  ],
+  "cats": {
+   "undefined:": 3
+  },
+  "sample": [
+   "298 ANKLE_R tembus saddle kuda 4.5 cm",
+   "296 ANKLE_R tembus saddle kuda 4.4 cm",
+   "297 ANKLE_R tembus saddle kuda 3.3 cm"
+  ]
+ }
+}

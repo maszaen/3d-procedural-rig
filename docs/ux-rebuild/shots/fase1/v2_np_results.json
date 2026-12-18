@@ -1,0 +1,103 @@
+{
+ "s01_caleb_f300": {
+  "x": 87.333,
+  "y": 2.605,
+  "z": -10.064,
+  "g": 1.56,
+  "yaw": -2.451,
+  "handR": [
+   87.159,
+   2.808,
+   -10.749
+  ]
+ },
+ "newproj": {
+  "p": "prj_mxte5vcn_1",
+  "actors": [
+   "caleb"
+  ],
+  "horses": 0,
+  "subs": [
+   "actor:Caleb Hale",
+   "train:Kereta No. 27"
+  ]
+ },
+ "np_before": {
+  "pose": {
+   "x": 198.83,
+   "y": 0.948,
+   "z": 23.5,
+   "g": 0,
+   "yaw": -1.571,
+   "handR": [
+    198.809,
+    0.706,
+    23.296
+   ]
+  },
+  "slotBase": {
+   "x": 198.83,
+   "y": 0.948,
+   "z": 23.5
+  },
+  "finalsStale": false
+ },
+ "np_start": {
+  "pick": "Caleb Hale",
+  "go": "ok"
+ },
+ "np_possess_delta_cm": 0,
+ "np_prompt": "Jalan kaki · tidak ada kuda di dekat subjek",
+ "np_result": {
+  "res": "Caleb Hale terekam: f24–f132 (4.5 dtk). Ctrl+Z untuk membatalkan.",
+  "takes": [
+   {
+    "id": "pt_mxte9xzc_4",
+    "f0": 24,
+    "inF": 0,
+    "outF": 108,
+    "end": 132,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": null,
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "sprintSpeed": 5.599,
+  "f24_vs_before_cm": 0,
+  "steps_cm": {
+   "23->24": 0,
+   "24->25": 0,
+   "25->26": 0.3,
+   "26->28": 3.5,
+   "28->30": 9.9,
+   "30->32": 15.6,
+   "32->34": 14.7,
+   "34->131": 1073.6,
+   "131->132": 0,
+   "132->133": 0,
+   "133->152": 0
+  },
+  "issues": {
+   "n": 0,
+   "frames": [],
+   "cats": {},
+   "sample": []
+  }
+ },
+ "np_space": [
+  "jump_anticipation",
+  "jump_anticipation",
+  "jump_anticipation",
+  "jump_anticipation",
+  "airborne",
+  "airborne",
+  "airborne",
+  "airborne",
+  "airborne",
+  "airborne"
+ ],
+ "logs": []
+}

@@ -43,7 +43,7 @@ import {
   type HumanFrames,
 } from './animRig';
 import { AnimGizmo, type AnimGizmoControl, type AnimGizmoHit } from './animGizmo';
-import { packHorse, sampleBase, takeBlendingAt, takeEnd, unpackHorse } from './takes';
+import { baseBlendingAt, packHorse, sampleBase, takeEnd, unpackHorse } from './takes';
 import { checkHumanPose, type AnimIssue } from './animCheck';
 
 export interface AnimHumanSlot {
@@ -198,8 +198,8 @@ export class AnimEditor {
     }
     applyHumanAnim(base, trackHasAnyValue(v) ? v : {}, out, frames);
     if (tr?.contacts?.length && this.applyContacts(tr.contacts, f, out, horses)) changed = true;
-    // blend masuk/keluar take: interpolasi dua pose bisa melewati badan/leher kuda → tangan didorong keluar
-    if (tr?.takes?.length && takeBlendingAt(tr.takes, this.session.project.actorAnim?.clips, f) && this.keepLimbsOutOfHorses(out)) changed = true;
+    // blend masuk/keluar take (juga pose key hasil bake blend): interpolasi dua pose bisa melewati badan/leher kuda → tangan didorong keluar
+    if ((tr?.takes?.length || tr?.poseKeys?.length) && baseBlendingAt(tr!.takes, tr!.poseKeys, this.session.project.actorAnim?.clips, f) && this.keepLimbsOutOfHorses(out)) changed = true;
     return { changed, ridingHorse: riding };
   }
 
@@ -325,15 +325,30 @@ export class AnimEditor {
     // kuda sudah diposekan untuk frame ini, tapi matriks dunianya baru diperbarui saat render → perbarui sekarang
     // agar cek tembus kuda & dorongan tangan memakai posisi kuda frame INI, bukan frame yang tampil sebelumnya
     for (const { model } of this.horseState.values()) model.group.updateMatrixWorld(true);
+    // pose akhir hanya berlaku untuk aktor yang benar-benar dievaluasi frame INI — sisa frame/proyek lain dibuang
+    // (id aktor bisa sama antar proyek: pose basi pernah membuat subjek rekam diambil alih di posisi proyek lain)
+    const stale = (id: string) => {
+      this.finals.delete(id);
+      this.ridingOf.delete(id);
+    };
     for (const s of slots) {
-      if (!s.view.group.visible || !s.view.baseFace) continue;
+      if (!s.view.group.visible || !s.view.baseFace) {
+        stale(s.id);
+        continue;
+      }
       const tracked = !!this.session.animTrack(s.id);
       const anyHorseEdit = [...this.horseState.values()].some((h) => h.base.x !== h.final.x || h.base.z !== h.final.z || h.base.barrelY !== h.final.barrelY || h.base.heading !== h.final.heading || h.base.bodyPitchDeg !== h.final.bodyPitchDeg || h.base.bodyRollDeg !== h.final.bodyRollDeg);
-      if (!tracked && s.id !== selId && !anyHorseEdit && !this.session.animPreview) continue;
+      if (!tracked && s.id !== selId && !anyHorseEdit && !this.session.animPreview) {
+        stale(s.id);
+        continue;
+      }
       let out = this.finals.get(s.id);
       if (!out) this.finals.set(s.id, (out = createWorldPose()));
       const r = this.evalHuman(s.id, f, s.view.baseWP, this.horseState, out, s.id === selId ? this.frames : undefined);
-      if (!r) continue;
+      if (!r) {
+        stale(s.id);
+        continue;
+      }
       if (s.id === selId) this.framesActor = s.id;
       this.ridingOf.set(s.id, r.ridingHorse);
       if (r.changed) {
@@ -381,6 +396,8 @@ export class AnimEditor {
     const pid = this.session.file.activeProjectId;
     if (pid !== this.issueProject) {
       this.issueProject = pid;
+      this.finals.clear();
+      this.ridingOf.clear();
       this.scanned.clear();
       this.issueRev = -1;
     }
@@ -534,7 +551,7 @@ export class AnimEditor {
       }
       // jendela blend take bergantung pada pose procedural (hasil simulasi) yang tidak tersedia saat scan →
       // frame ini diperiksa live saat tampil, bukan ditebak dari take saja
-      if (takeBlendingAt(tr.takes, this.session.project.actorAnim?.clips, f)) {
+      if (baseBlendingAt(tr.takes, tr.poseKeys, this.session.project.actorAnim?.clips, f)) {
         havePrev = -2;
         continue;
       }

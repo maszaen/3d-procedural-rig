@@ -9,7 +9,8 @@
 import { useRef, useState } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
-import { evalKeys, TRAIN_CH, TRAIN_ID, type AnimInterp } from '../anim/animRig';
+import { TRAIN_CH, TRAIN_ID, trainKeyedS, type AnimInterp } from '../anim/animRig';
+import { trainFilm } from '../../sim/train';
 import { ROUTE_LENGTH, STOPS } from '../../sim/railway';
 import { FPS } from '../scene';
 import { BlenderScrub, BlenderSection, Btn } from './BlenderWidgets';
@@ -38,7 +39,17 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
     return k ? k.i ?? 'auto' : null;
   })();
   const all = tr?.ch[TRAIN_CH] ?? [];
-  const speed = all.length ? (evalKeys(all, f + 0.5) - evalKeys(all, f - 0.5)) * FPS : null;
+  // di luar rentang key yang ditahan (gerak asli kereta) → kecepatan kereta yang tampil
+  const atNow = trainKeyedS(all, tr?.keyHold, f);
+  const speed = !all.length
+    ? null
+    : atNow === null
+      ? trainFilm.shown?.speed ?? null
+      : (() => {
+          const a = trainKeyedS(all, tr?.keyHold, f - 0.5);
+          const b = trainKeyedS(all, tr?.keyHold, f + 0.5);
+          return a !== null && b !== null ? (b - a) * FPS : a !== null ? (atNow - a) * 2 * FPS : b !== null ? (b - atNow) * 2 * FPS : 0;
+        })();
   const next = keys.find((k) => k.f > f);
   const prev = [...keys].reverse().find((k) => k.f <= f);
   const legSpeed = prev && next ? ((next.v - prev.v) / ((next.f - prev.f) / FPS)) * 3.6 : null;

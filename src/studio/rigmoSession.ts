@@ -4,7 +4,7 @@
  */
 import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
-import { bakeTakeToPoseKeys, carveTakes, IDENTITY_XF, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
+import { bakeTakeToPoseKeys, carveTakes, IDENTITY_XF, releaseBakedTake, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
 import {
   BASE_LAYER,
   chKey,
@@ -16,6 +16,7 @@ import {
   pinAround,
   sampleLayer,
   sampleTrack,
+  trainKeyedS,
   upsertKey,
   mirrorValues,
   type ActorAnimTrack,
@@ -1009,8 +1010,13 @@ export class RigmoSession {
         ? ap.values
         : undefined;
     const out = sampleTrack(this.animTrack(actorId), frame, prev);
-    // kereta: kanal absolut; tanpa key = posisi kereta yang sedang tampil (jadwal / film set)
-    if (actorId === TRAIN_ID && !(TRAIN_CH in out)) out[TRAIN_CH] = this.trainBaseS;
+    // kereta: kanal absolut; tanpa key / di luar rentang key yang ditahan = posisi kereta yang sedang tampil
+    // (jadwal / film set); sesudah rekaman yang menahan = meluncur dengan kecepatan terakhir
+    if (actorId === TRAIN_ID && prev?.[TRAIN_CH] === undefined) {
+      const tr = this.animTrack(TRAIN_ID);
+      const at = trainKeyedS(tr?.ch[TRAIN_CH], tr?.keyHold, frame);
+      out[TRAIN_CH] = at ?? this.trainBaseS;
+    }
     return out;
   }
 
@@ -1545,14 +1551,18 @@ export class RigmoSession {
       const clip = a.clips?.[e.take.clip];
       const tr = this.animTrack(e.actorId);
       if (!clip || !tr) continue;
-      const keys = bakeTakeToPoseKeys(e.take, clip, tolCm).filter((k) => k.f >= 0 && k.f <= this.project.duration);
+      // blend masuk/keluar ikut di-bake (isi di bawah take dibaca dari track sebelum take dilepas)
+      const keys = bakeTakeToPoseKeys(e.take, clip, tolCm, 3, { takes: tr.takes, poseKeys: tr.poseKeys, clips: a.clips }).filter(
+        (k) => k.f >= 0 && k.f <= this.project.duration
+      );
       if (!keys.length) continue;
       // take yang menahan pose terakhir → pose key terakhir ikut menahan (aktor tidak kembali ke gerak lama)
       if (e.take.hold) keys[keys.length - 1].h = 1;
       const f0 = keys[0].f;
       const f1 = keys[keys.length - 1].f;
       tr.poseKeys = [...(tr.poseKeys ?? []).filter((k) => k.f < f0 || k.f > f1), ...keys].sort((x, y) => x.f - y.f);
-      tr.takes = (tr.takes ?? []).filter((x) => x.id !== e.take.id);
+      // sisa take lama yang ditutupi take ini (sumber blend) dipangkas → pose key hasil bake yang tampil di sana
+      tr.takes = releaseBakedTake(tr.takes ?? [], e.take, a.clips, () => rigmoId('pt'));
       made += keys.length;
     }
     this.gcTakeClips();

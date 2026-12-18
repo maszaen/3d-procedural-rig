@@ -1,0 +1,67 @@
+{
+ "scene": {
+  "spec": [
+   {
+    "id": "midnight",
+    "coat": "grulla"
+   }
+  ],
+  "slot": {
+   "coat": "grulla",
+   "body": {
+    "c": "423e49",
+    "map": true,
+    "em": "000000"
+   },
+   "theme": null
+  },
+  "eng": {
+   "coat": "chestnut",
+   "body": {
+    "c": "ffffff",
+    "map": true,
+    "em": "000000"
+   },
+   "theme": null
+  },
+  "mats": [
+   "::423e49",
+   "InkOutline::18110e",
+   "::120b08",
+   "::120b08",
+   "::423e49",
+   "::423e49"
+  ]
+ },
+ "rec": {
+  "eng": {
+   "coat": "grulla",
+   "body": {
+    "c": "423e49",
+    "map": true,
+    "em": "000000"
+   },
+   "theme": null
+  },
+  "mats": [
+   "::423e49",
+   "InkOutline::18110e",
+   "::120b08",
+   "::120b08",
+   "::423e49",
+   "::423e49"
+  ],
+  "vis": true
+ },
+ "after": {
+  "eng": {
+   "coat": "chestnut",
+   "body": {
+    "c": "ffffff",
+    "map": true,
+    "em": "000000"
+   },
+   "theme": null
+  }
+ }
+}
