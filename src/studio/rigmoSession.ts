@@ -480,7 +480,7 @@ export class RigmoSession {
     if (a.parts.length) p.actorAnim.clips[a.clip.id] = structuredClone(a.clip);
     // rekaman melewati akhir scene → scene diperpanjang (work area ikut bila menempel di akhir)
     if (f1 > p.duration) {
-      const atEnd = p.workArea[1] >= p.duration;
+      const atEnd = p.workArea[1] >= p.duration - 1;
       p.duration = f1 + 1;
       if (atEnd) p.workArea = [p.workArea[0], p.duration];
     }
@@ -2494,10 +2494,15 @@ export class RigmoSession {
     this.commit();
   }
 
-  updateProjectMeta(projectId: string, patch: { title?: string; summary?: string; duration?: number; aspect?: AspectKey; passepartout?: number; guides?: CompositionGuide }) {
+  /** `history: false` = pemanggil (field seret) sudah mendorong satu snapshot undo per gestur. */
+  updateProjectMeta(
+    projectId: string,
+    patch: { title?: string; summary?: string; duration?: number; aspect?: AspectKey; passepartout?: number; guides?: CompositionGuide },
+    opts: { history?: boolean } = {}
+  ) {
     const p = this.file.projects.find((x) => x.id === projectId);
     if (!p) return;
-    this.pushUndoSnapshot();
+    if (opts.history !== false) this.pushUndoSnapshot();
     if (patch.title !== undefined) {
       p.title = patch.title;
       p.titleEdited = true;
@@ -2505,7 +2510,8 @@ export class RigmoSession {
     if (patch.summary !== undefined) p.summary = patch.summary;
     if (patch.duration !== undefined) {
       const d = Math.max(FPS, Math.min(FPS * 300, Math.round(patch.duration)));
-      const wasFull = p.workArea[1] >= p.duration;
+      // work area menempel di akhir (durasi atau durasi - 1) → ikut memanjang / memendek
+      const wasFull = p.workArea[1] >= p.duration - 1;
       p.duration = d;
       p.workArea[0] = Math.min(p.workArea[0], d - 1);
       p.workArea[1] = wasFull ? d : Math.min(d, Math.max(p.workArea[0] + 1, p.workArea[1]));

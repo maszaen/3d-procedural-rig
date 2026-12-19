@@ -971,7 +971,23 @@ export function CameraTimeline({
               <BlenderScrub label="" title="Frame saat ini (seret / klik untuk ketik)" value={session.frame} min={0} max={duration} step={1} digits={0} perPx={0.5} onChange={(v) => session.seek(Math.round(v))} />
             </div>
           )}
-          <span className="text-[11px] tabular-nums text-[#9E9E9E]">/ {duration}</span>
+          {/* Akhir scene (seperti End di header Timeline Blender): seret / ketik untuk memanjangkan scene */}
+          <div className="w-[92px]" data-scene-end>
+            <BlenderScrub
+              label="Akhir"
+              title={`Panjang scene: ${duration} f = ${(duration / FPS).toFixed(1)} dtk. Seret (1 px = 1 f, Ctrl per 10 f) atau klik untuk ketik, mis. 30*24 untuk 30 detik. Rekaman yang lewat akhir juga otomatis memanjangkan scene.`}
+              value={duration}
+              min={FPS}
+              max={FPS * 300}
+              step={1}
+              digits={0}
+              perPx={1}
+              disabled={session.playing}
+              onDragStart={() => session.pushUndoSnapshot()}
+              onChange={(v) => session.updateProjectMeta(proj.id, { duration: Math.round(v) }, { history: false })}
+            />
+          </div>
+          <span className="text-[11px] tabular-nums text-[#9E9E9E]">{(duration / FPS).toFixed(1)} dtk</span>
 
           <Btn active={session.muted} onClick={() => session.toggleMute()} title={session.muted ? 'Unmute Audio' : 'Mute Audio'} className="!px-[4px]">
             <IconSound width={12} height={12} muted={session.muted} />

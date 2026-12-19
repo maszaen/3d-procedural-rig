@@ -539,3 +539,19 @@ Bukti (`tools/fase1/trainfix.mjs`, `dofpanel.mjs`, `legpanel.mjs`, `shots/fix_tr
   40.0 (sebelumnya rata-rata 43.2 tapi playhead 63.3 karena kurva Halus). Ctrl+Z kembali.
 - Tempomat saat rekam: C di 36 km/h → sampel 35.7 km/h konstan sampai akhir, segmen terakhir 1 key Linear.
 - DOF (Rendered): shot 2 viewfinder aperture 6; celah tanpa shot 0 (kamera cadangan aperture 6); pandangan bebas 0.
+
+## Perbaikan: cara memanjangkan scene
+
+User: scene baru 240 f (10 dtk, frame terakhir 00:00:09:23) dan tidak tahu cara memanjangkannya. Field Duration
+memang ada tapi terselip di tab Properties.
+- Header timeline: field **Akhir** (seperti End di header Timeline Blender) menggantikan teks "/ 864", plus
+  detik di sebelahnya. Seret 1 px = 1 f (Ctrl per 10 f) atau klik lalu ketik, mis. `30*24`. Rekaman yang lewat
+  akhir scene tetap otomatis memanjangkan scene.
+- Work area yang menempel di akhir (durasi atau durasi - 1) ikut memanjang. Dulu work area 0..durasi-1 tetap di
+  ujung lama, jadi play berhenti di akhir lama walau scene sudah dipanjangkan.
+- `updateProjectMeta` mendorong snapshot undo di setiap panggilan, jadi menyeret field Duration / Passepartout
+  membuat satu langkah undo per piksel. Kini field seret mendorong satu snapshot per gestur (`history: false`).
+
+Bukti (`tools/fase1/sceneend.mjs`, `shots/fix_train2/01_header_akhir_1600.png`, `02_header_akhir_1280.png`):
+scene baru Akhir 240 (10.0 dtk) → ketik 30*24 → 720, work area 0..720 → seret 100 px → 820 → Ctrl+Z 720 →
+Ctrl+Z 240. Work area 0..durasi-1 lalu durasi 480 → work area 0..480. Header muat di lebar 1600 & 1280.

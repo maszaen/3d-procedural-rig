@@ -1,0 +1,56 @@
+{
+ "new_scene": {
+  "dur": 240,
+  "work": [
+   0,
+   240
+  ],
+  "field": "Akhir 240",
+  "sec": "10.0 dtk"
+ },
+ "typed_30x24": {
+  "dur": 720,
+  "work": [
+   0,
+   720
+  ],
+  "field": "Akhir 720",
+  "sec": "30.0 dtk"
+ },
+ "drag_plus100px": {
+  "dur": 820,
+  "work": [
+   0,
+   820
+  ],
+  "field": "Akhir 820",
+  "sec": "34.2 dtk"
+ },
+ "undo1": {
+  "dur": 720,
+  "work": [
+   0,
+   720
+  ],
+  "field": "Akhir 720",
+  "sec": "30.0 dtk"
+ },
+ "undo2": {
+  "dur": 240,
+  "work": [
+   0,
+   240
+  ],
+  "field": "Akhir 240",
+  "sec": "10.0 dtk"
+ },
+ "work_follows_from_dur_minus_1": {
+  "dur": 480,
+  "work": [
+   0,
+   480
+  ],
+  "field": "Akhir 480",
+  "sec": "20.0 dtk"
+ }
+}

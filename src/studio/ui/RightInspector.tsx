@@ -1281,7 +1281,7 @@ export function RightInspector({
                     step={0.02}
                     digits={2}
                     onDragStart={() => session.pushUndoSnapshot()}
-                    onChange={(v) => session.updateProjectMeta(proj.id, { passepartout: v })}
+                    onChange={(v) => session.updateProjectMeta(proj.id, { passepartout: v }, { history: false })}
                   />
                 </BlenderPropRow>
 
@@ -1381,7 +1381,7 @@ export function RightInspector({
                     digits={0}
                     unit=" f"
                     onDragStart={() => session.pushUndoSnapshot()}
-                    onChange={(v) => session.updateProjectMeta(proj.id, { duration: v })}
+                    onChange={(v) => session.updateProjectMeta(proj.id, { duration: v }, { history: false })}
                   />
                 </BlenderPropRow>
               </BlenderSection>
