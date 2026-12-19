@@ -101,7 +101,7 @@ export function JointLabTimeline({ store, terrain, onFocusCharacter }: Props) {
               <span className="text-[9px] opacity-75">▾</span>
             </button>
             {openMenu === 'speed' && (
-              <div className="absolute bottom-[24px] left-0 z-50 w-[160px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+              <div className="absolute bottom-[24px] left-0 z-50 w-[160px] rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
                 {SLOWMO_PRESETS.map((sp) => {
                   const active = Math.abs(store.playbackRate - sp) < 0.008;
                   return (
@@ -112,7 +112,7 @@ export function JointLabTimeline({ store, terrain, onFocusCharacter }: Props) {
                         store.setPlaybackRate(sp);
                         setOpenMenu(null);
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between px-3 py-1 font-mono text-[11px] hover:bg-[#4772B3] hover:text-white"
+                      className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] font-mono text-[11px] ${active ? 'bg-[#4772B3] text-white' : 'hover:bg-[#4772B3] hover:text-white'}`}
                     >
                       <span>{sp.toFixed(2)}× {sp === 1 ? '(Real-Time)' : 'Slow-Mo'}</span>
                       {active && <span>✓</span>}
@@ -137,7 +137,7 @@ export function JointLabTimeline({ store, terrain, onFocusCharacter }: Props) {
               Playback
             </button>
             {openMenu === 'playback' && (
-              <div className="absolute bottom-[24px] left-0 z-50 w-[185px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+              <div className="absolute bottom-[24px] left-0 z-50 w-[185px] rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
                 <button
                   type="button"
                   onClick={() => {

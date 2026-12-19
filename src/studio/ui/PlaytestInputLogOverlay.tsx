@@ -41,7 +41,7 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
 
   if (!enabled) {
     return (
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 select-none">
+      <div className="pointer-events-auto absolute bottom-11 left-3 z-20 select-none">
         <button
           type="button"
           onClick={() => engine.setInputLogEnabled(true)}
@@ -59,7 +59,7 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
   const visibleRows = entries.slice(-12);
 
   return (
-    <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex w-[430px] max-w-[calc(100%-24px)] flex-col rounded-[5px] border border-[#3B3B3B] bg-[#141414]/92 text-[11px] text-[#E8E8E8] shadow-xl backdrop-blur-[2px] select-none">
+    <div className="pointer-events-auto absolute bottom-11 left-3 z-20 flex w-[430px] max-w-[calc(100%-24px)] flex-col rounded-[5px] border border-[#3B3B3B] bg-[#141414]/92 text-[11px] text-[#E8E8E8] shadow-xl backdrop-blur-[2px] select-none">
       {/* Header Kontrol */}
       <div className="flex items-center justify-between border-b border-[#2A2A2A] bg-[#1F1F1F]/95 px-2.5 py-1">
         <div className="flex items-center gap-1.5">

@@ -115,6 +115,16 @@ export const IconActor = (p: P) => (
   </svg>
 );
 
+export const IconBone = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M5.4 10.6L10.6 5.4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+    <circle cx="3.8" cy="10.2" r="1.4" stroke="currentColor" strokeWidth="1.2" />
+    <circle cx="5.8" cy="12.2" r="1.4" stroke="currentColor" strokeWidth="1.2" />
+    <circle cx="10.2" cy="3.8" r="1.4" stroke="currentColor" strokeWidth="1.2" />
+    <circle cx="12.2" cy="5.8" r="1.4" stroke="currentColor" strokeWidth="1.2" />
+  </svg>
+);
+
 export const IconTarget = (p: P) => (
   <svg {...base} {...p}>
     <circle cx="8" cy="8" r="4.2" stroke="currentColor" strokeWidth="1.35" />
@@ -178,8 +188,13 @@ export const IconShadingMaterial = (p: P) => (
 
 export const IconShadingRendered = (p: P) => (
   <svg {...base} {...p}>
-    <circle cx="8" cy="8" r="5.5" fill="currentColor" />
-    <circle cx="6.2" cy="6" r="1.6" fill="#282828" />
+    <defs>
+      <mask id="bl-shade-rendered-cut">
+        <rect width="16" height="16" fill="white" />
+        <circle cx="6.2" cy="6" r="1.7" fill="black" />
+      </mask>
+    </defs>
+    <circle cx="8" cy="8" r="5.5" fill="currentColor" mask="url(#bl-shade-rendered-cut)" />
   </svg>
 );
 

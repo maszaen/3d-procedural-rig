@@ -20,7 +20,7 @@ import type { RigmoStage } from '../rigmoStage';
 import { BezierCurveEditor } from './BezierCurveEditor';
 import { CastPanel } from './CastPanel';
 import {
-  IconActor,
+  IconBone,
   IconCamera,
   IconCameraSolid,
   IconCollection,
@@ -45,6 +45,7 @@ import {
   BlenderPropRow,
   BlenderScrub,
   BlenderSection,
+  BlenderSelect,
   Btn,
   KeyDiamondBtn,
 } from './BlenderWidgets';
@@ -83,7 +84,7 @@ export function RightInspector({
     } catch {
       // Abaikan
     }
-    return 228;
+    return 176;
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [outlinerSceneRootOpen, setOutlinerSceneRootOpen] = useState(true);
@@ -177,7 +178,7 @@ export function RightInspector({
                     className="flex flex-1 cursor-pointer items-center gap-1.5 text-left"
                   >
                     <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCamsOpen ? '▾' : '▸'}</span>
-                    <IconCollection width={12} height={12} className="text-[#57B87B]" />
+                    <IconCollection width={12} height={12} className="text-[#D9D9D9]" />
                     <span>Kamera</span>
                     <span className="text-[10px] text-[#7A7A7A]">{filteredCameras.length}</span>
                   </button>
@@ -412,26 +413,26 @@ export function RightInspector({
 
       {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 min-w-0 flex-1">
-        {/* Rail tab berlabel: Aktor | Kamera | Proyek */}
-        <nav aria-label="Tab properti" className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] overflow-y-auto bg-[#1D1D1D] py-[6px] pl-[4px]">
+        {/* Rail tab berlabel: Aktor | Kamera | Proyek (Blender 4.2 semantic icons, inactive transparan) */}
+        <nav aria-label="Tab properti" className="flex w-[32px] shrink-0 flex-col items-end gap-[1px] overflow-y-auto bg-[#1D1D1D] py-[4px] pl-[4px]">
           {(
             [
               { group: 'Aktor' },
-              { id: 'cast', label: 'Pemeran', title: 'Tambah manusia & kuda ke scene, aset pemeran, kostum & bentuk badan', Icon: IconHuman },
-              { id: 'anim', label: 'Animasi', title: 'Animasi aktor, kuda & kereta', Icon: IconActor },
+              { id: 'cast', label: 'Pemeran', title: 'Tambah manusia & kuda ke scene, aset pemeran, kostum & bentuk badan', Icon: IconHuman, color: 'text-[#C48BE8]' },
+              { id: 'anim', label: 'Animasi', title: 'Animasi aktor, kuda & kereta', Icon: IconBone, color: 'text-[#56C2C2]' },
               { group: 'Kamera' },
-              { id: 'rig', label: 'Posisi', title: 'Posisi & gerak kamera terpilih', Icon: IconObjectTransform },
-              { id: 'tracking', label: 'Ikuti', title: 'Kamera mengikuti / membidik aktor', Icon: IconConstraint },
-              { id: 'lens', label: 'Lensa', title: 'Lensa, goyangan & fokus kamera', Icon: IconCamera },
-              { id: 'curve', label: 'Kurva', title: 'Interpolasi & kurva keyframe kamera', Icon: IconCurve },
+              { id: 'rig', label: 'Posisi', title: 'Posisi & gerak kamera terpilih', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'tracking', label: 'Ikuti', title: 'Kamera mengikuti / membidik aktor', Icon: IconConstraint, color: 'text-[#5A8CE6]' },
+              { id: 'lens', label: 'Lensa', title: 'Lensa, goyangan & fokus kamera', Icon: IconCamera, color: 'text-[#57B87B]' },
+              { id: 'curve', label: 'Kurva', title: 'Interpolasi & kurva keyframe kamera', Icon: IconCurve, color: 'text-[#E6A835]' },
               { group: 'Proyek' },
-              { id: 'world', label: 'Dunia', title: 'Dunia, scene & paket .rigmo', Icon: IconWorld },
-              { id: 'output', label: 'Output', title: 'Format & render', Icon: IconOutput },
+              { id: 'world', label: 'Dunia', title: 'Dunia, scene & paket .rigmo', Icon: IconWorld, color: 'text-[#D86B6B]' },
+              { id: 'output', label: 'Output', title: 'Format & render', Icon: IconOutput, color: 'text-[#D9D9D9]' },
             ] as const
           ).map((t, i) => {
             if ('group' in t) {
               // grup tab dipisah jarak (seperti tab Properties Blender), nama grup ada di tooltip tab
-              return i ? <div key={'g' + i} className="h-[8px] shrink-0" /> : null;
+              return i ? <div key={'g' + i} className="h-[4px] shrink-0" /> : null;
             }
             const on = activeTab === t.id;
             return (
@@ -440,12 +441,13 @@ export function RightInspector({
                 type="button"
                 title={`${t.label}: ${t.title}`}
                 aria-label={t.label}
+                aria-pressed={on}
                 onClick={() => setActiveTab(t.id)}
-                className={`flex h-[26px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${
-                  on ? 'bg-[#303030] text-white' : 'bg-[#2B2B2B] text-[#CFCFCF] hover:bg-[#353535] hover:text-white'
+                className={`flex h-[22px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${t.color} ${
+                  on ? 'bg-[#303030] opacity-100' : 'opacity-70 hover:bg-[#2A2A2A] hover:opacity-100'
                 }`}
               >
-                <t.Icon width={15} height={15} />
+                <t.Icon width={14} height={14} />
               </button>
             );
           })}
@@ -783,20 +785,18 @@ export function RightInspector({
                     </BlenderPropRow>
                     {ts.actorId && !ts.actorId.startsWith('world:') && (
                       <BlenderPropRow label="Target">
-                        <select
-                          value={ts.actorBone.startsWith('part:') ? ts.actorBone : ts.actorBone}
-                          onChange={(e) => setT({ actorBone: e.target.value as ActorTargetBone })}
-                          className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
-                        >
-                          <option value="head" className="bg-[#242424]">Kepala</option>
-                          <option value="chest" className="bg-[#242424]">Dada</option>
-                          <option value="pelvis" className="bg-[#242424]">Pinggul</option>
-                          {ts.actorBone.startsWith('part:') && (
-                            <option value={ts.actorBone} className="bg-[#242424]">
-                              Mesh: {session.targetLabel(ts.actorId, ts.actorBone).split(' › ').pop()}
-                            </option>
-                          )}
-                        </select>
+                        <BlenderSelect
+                          value={ts.actorBone}
+                          onChange={(v) => setT({ actorBone: v as ActorTargetBone })}
+                          items={[
+                            { id: 'head', label: 'Kepala' },
+                            { id: 'chest', label: 'Dada' },
+                            { id: 'pelvis', label: 'Pinggul' },
+                            ...(ts.actorBone.startsWith('part:')
+                              ? [{ id: ts.actorBone, label: `Mesh: ${session.targetLabel(ts.actorId, ts.actorBone).split(' › ').pop()}` }]
+                              : []),
+                          ]}
+                        />
                       </BlenderPropRow>
                     )}
                     {ts.aim > 0.001 && (
@@ -946,20 +946,20 @@ export function RightInspector({
                 }
               >
                 <BlenderPropRow label="Type">
-                  <select
+                  <BlenderSelect
                     value={evalPose.projection}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       session.updateCameraLens(
                         cam.id,
-                        { projection: e.target.value as Projection },
+                        { projection: v as Projection },
                         { recordUndo: true }
                       )
                     }
-                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
-                  >
-                    <option value="perspective" className="bg-[#242424]">Perspective</option>
-                    <option value="orthographic" className="bg-[#242424]">Orthographic</option>
-                  </select>
+                    items={[
+                      { id: 'perspective', label: 'Perspective' },
+                      { id: 'orthographic', label: 'Orthographic' },
+                    ]}
+                  />
                 </BlenderPropRow>
 
                 <BlenderPropRow label="Focal Length">
@@ -1104,25 +1104,21 @@ export function RightInspector({
                 </BlenderPropRow>
                 <BlenderPropRow label="Focus Object">
                   <div className="flex w-full items-center gap-1">
-                    <select
-                      value={cam.focusObject ?? ''}
-                      onChange={(e) => session.setFocusObject(cam.id, e.target.value || null)}
-                      className="h-[22px] min-w-0 flex-1 rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
-                    >
-                      <option value="" className="bg-[#242424]">Titik bidik</option>
-                      <option value="__smart__" className="bg-[#242424]">✦ Smart (subjek dominan)</option>
-                      {proj.aiStage.actors.map((a) => (
-                        <option key={a.id} value={a.id} className="bg-[#242424]">{a.name}</option>
-                      ))}
-                      {(proj.aiStage.horses ?? []).map((h) => (
-                        <option key={h.id} value={h.id} className="bg-[#242424]">{h.name} (Horse)</option>
-                      ))}
-                      {cam.focusObject?.includes('|') && (
-                        <option value={cam.focusObject} className="bg-[#242424]">
-                          {session.targetLabel(cam.focusObject.split('|')[0], cam.focusObject.split('|')[1])}
-                        </option>
-                      )}
-                    </select>
+                    <div className="min-w-0 flex-1">
+                      <BlenderSelect
+                        value={cam.focusObject ?? ''}
+                        onChange={(v) => session.setFocusObject(cam.id, v || null)}
+                        items={[
+                          { id: '', label: 'Titik bidik' },
+                          { id: '__smart__', label: '✦ Smart (subjek dominan)' },
+                          ...proj.aiStage.actors.map((a) => ({ id: a.id, label: a.name, group: 'Karakter' })),
+                          ...(proj.aiStage.horses ?? []).map((h) => ({ id: h.id, label: `${h.name} (Horse)`, group: 'Kuda' })),
+                          ...(cam.focusObject?.includes('|')
+                            ? [{ id: cam.focusObject, label: session.targetLabel(cam.focusObject.split('|')[0], cam.focusObject.split('|')[1]) }]
+                            : []),
+                        ]}
+                      />
+                    </div>
                     <EyedropperBtn
                       active={session.pickMode?.purpose === 'focus' && session.pickMode.cameraId === cam.id}
                       onClick={() =>
@@ -1216,17 +1212,11 @@ export function RightInspector({
                     />
                   </BlenderPropRow>
                   <BlenderPropRow label="Camera">
-                    <select
+                    <BlenderSelect
                       value={selectedCut.cameraId}
-                      onChange={(e) => session.updateCut(selectedCut.id, { cameraId: e.target.value })}
-                      className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none"
-                    >
-                      {session.cameras.map((c) => (
-                        <option key={c.id} value={c.id} className="bg-[#242424]">
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => session.updateCut(selectedCut.id, { cameraId: v })}
+                      items={session.cameras.map((c) => ({ id: c.id, label: c.name }))}
+                    />
                   </BlenderPropRow>
                 </BlenderSection>
               )}
@@ -1261,19 +1251,13 @@ export function RightInspector({
             <div>
               <BlenderSection title="Format & Composition Guides">
                 <BlenderPropRow label="Aspect">
-                  <select
+                  <BlenderSelect
                     value={proj.cinematography.aspect}
-                    onChange={(e) =>
-                      session.updateProjectMeta(proj.id, { aspect: e.target.value as AspectKey })
+                    onChange={(v) =>
+                      session.updateProjectMeta(proj.id, { aspect: v as AspectKey })
                     }
-                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 font-mono text-[11px] text-white outline-none"
-                  >
-                    {ASPECT_KEYS.map((k) => (
-                      <option key={k} value={k} className="bg-[#242424]">
-                        {k.toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
+                    items={ASPECT_KEYS.map((k) => ({ id: k, label: k.toUpperCase() }))}
+                  />
                 </BlenderPropRow>
 
                 <BlenderPropRow label="Passepartout">
@@ -1290,20 +1274,20 @@ export function RightInspector({
                 </BlenderPropRow>
 
                 <BlenderPropRow label="Guides">
-                  <select
+                  <BlenderSelect
                     value={proj.cinematography.guides}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       session.updateProjectMeta(proj.id, {
-                        guides: e.target.value as CompositionGuide,
+                        guides: v as CompositionGuide,
                       })
                     }
-                    className="h-[22px] w-full rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-white outline-none"
-                  >
-                    <option value="thirds" className="bg-[#242424]">Rule of Thirds</option>
-                    <option value="center" className="bg-[#242424]">Center</option>
-                    <option value="golden" className="bg-[#242424]">Golden Ratio</option>
-                    <option value="none" className="bg-[#242424]">None</option>
-                  </select>
+                    items={[
+                      { id: 'thirds', label: 'Rule of Thirds' },
+                      { id: 'center', label: 'Center' },
+                      { id: 'golden', label: 'Golden Ratio' },
+                      { id: 'none', label: 'None' },
+                    ]}
+                  />
                 </BlenderPropRow>
               </BlenderSection>
 
@@ -1462,11 +1446,17 @@ function CurveSelect({
   onPick: (c: CurveSpec | null) => void;
 }) {
   const cur = value ? (value.preset === 'custom' ? `custom:${value.customId ?? ''}` : value.preset) : '__default';
+  const items: Array<{ id: string; label: string; group?: string }> = [
+    ...(allowDefault ? [{ id: '__default', label: 'Default (kurva key)' }] : []),
+    ...CURVE_PRESETS.map((p) => ({ id: p.id, label: p.label })),
+    ...session.file.customCurvePresets.map((c) => ({ id: `custom:${c.id}`, label: `★ ${c.name}`, group: 'Custom' })),
+    ...(value?.preset === 'custom' && !value.customId ? [{ id: 'custom:', label: 'Custom (diedit)' }] : []),
+  ];
   return (
-    <select
+    <BlenderSelect
       value={cur}
-      onChange={(e) => {
-        const v = e.target.value;
+      items={items}
+      onChange={(v) => {
         if (v === '__default') return onPick(null);
         if (v.startsWith('custom:')) {
           const cp = session.file.customCurvePresets.find((c) => `custom:${c.id}` === v);
@@ -1475,21 +1465,7 @@ function CurveSelect({
         }
         onPick(makeCurve(v as Exclude<CurveSpec['preset'], 'custom'>));
       }}
-      className="h-[22px] w-full rounded-[3px] bg-[#282828] px-1.5 text-[11px] text-[#E6E6E6] outline-none"
-    >
-      {allowDefault && <option value="__default" className="bg-[#242424]">Default (kurva key)</option>}
-      {CURVE_PRESETS.map((p) => (
-        <option key={p.id} value={p.id} className="bg-[#242424]">
-          {p.label}
-        </option>
-      ))}
-      {session.file.customCurvePresets.map((c) => (
-        <option key={c.id} value={`custom:${c.id}`} className="bg-[#242424]">
-          ★ {c.name}
-        </option>
-      ))}
-      {value?.preset === 'custom' && !value.customId && <option value="custom:" className="bg-[#242424]">Custom (diedit)</option>}
-    </select>
+    />
   );
 }
 
@@ -1783,22 +1759,11 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
                     {num('Selesai', end, (f) => session.setCutEnd(c.id, f, false), 'mid')}
                     {num('Durasi', end - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), false), 'bot')}
                   </div>
-                  <div className="relative">
-                    <select
-                      value={c.cameraId}
-                      onChange={(e) => session.updateCut(c.id, { cameraId: e.target.value })}
-                      className="h-[20px] w-full cursor-pointer appearance-none rounded-[4px] bg-[#282828] pl-[8px] pr-[20px] text-[11px] text-[#E6E6E6] outline-none hover:bg-[#323232]"
-                    >
-                      {session.cameras.map((cc) => (
-                        <option key={cc.id} value={cc.id}>
-                          Kamera: {cc.name}
-                        </option>
-                      ))}
-                    </select>
-                    <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="pointer-events-none absolute right-[7px] top-[6px] text-[#E6E6E6]">
-                      <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </div>
+                  <BlenderSelect
+                    value={c.cameraId}
+                    onChange={(v) => session.updateCut(c.id, { cameraId: v })}
+                    items={session.cameras.map((cc) => ({ id: cc.id, label: `Kamera: ${cc.name}` }))}
+                  />
                 </div>
               );
             })}

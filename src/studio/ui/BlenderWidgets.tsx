@@ -12,7 +12,8 @@
  *   • Minus saat hover = negasi, Backspace saat hover = nilai bawaan, Ctrl-C / Ctrl-V = salin / tempel nilai.
  * Slider (punya batas) = bar isian di latar field, seret menggeser isian 1:1 dengan kursor.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 /* ═══════════════════════ TOKEN TEMA ═══════════════════════ */
 
@@ -28,10 +29,14 @@ export const BL = {
   menu: '#181818',
   text: '#E6E6E6',
   textDim: '#9E9E9E',
-  /** status animasi (wcol_state): key di frame ini / beranimasi */
-  keyed: '#C7B22E',
+  /** status animasi (wcol_state): key di frame ini / beranimasi (olive-gold Blender 4) */
+  keyed: '#B39C2A',
   animated: '#53994E',
 } as const;
+
+/** Gaya kontainer popup/menu bersama (Blender 4.2 wcol_menu_back). */
+export const BL_MENU_CLS =
+  'rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]';
 
 export const AXIS_COLOR = { x: '#E5484D', y: '#7FBF3F', z: '#3D8BEF' } as const;
 export const ACCENT = BL.sel;
@@ -414,7 +419,7 @@ export function BlenderScrub({
 
   const pct = isSlider ? Math.max(0, Math.min(1, (Math.max(lo, Math.min(hi, value)) - lo) / span)) * 100 : 0;
   const bg = keyed ? BL.keyed : hover || dragging ? BL.fieldHover : BL.field;
-  const txt = keyed ? 'text-[#1A1A1A]' : 'text-[#E6E6E6]';
+  const txt = keyed ? 'text-[#141414]' : 'text-[#E6E6E6]';
 
   const field = (
     <div
@@ -532,7 +537,7 @@ export function BlenderScrub({
               </span>
             </>
           )}
-          <div className={`relative flex h-full items-center gap-2 text-[11px] ${txt} ${label ? 'justify-between' : 'justify-center'} px-[16px]`}>
+          <div className={`relative flex h-full items-center gap-2 text-[11px] ${txt} ${label ? 'justify-between' : 'justify-center'} ${!isSlider && hover && !disabled ? 'px-[15px]' : 'px-[8px]'}`}>
             {label && <span className="min-w-0 truncate">{label}</span>}
             <span className="shrink-0 whitespace-nowrap tabular-nums">
               {fmtNum(value, digits)}
@@ -697,8 +702,8 @@ export function TabBar<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`flex shrink-0 cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-t-[4px] ${dense ? 'h-[22px] px-[8px]' : 'h-[24px] px-[10px]'} text-[11px] ${
-              on ? 'bg-[#303030] text-white' : 'text-[#A0A0A0] hover:bg-[#2C2C2C] hover:text-[#E6E6E6]'
+            className={`flex shrink-0 cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-t-[4px] border border-b-0 ${dense ? 'h-[22px] px-[8px]' : 'h-[24px] px-[10px]'} text-[11px] ${
+              on ? 'border-[#1A1A1A] bg-[#303030] text-white' : 'border-transparent text-[#9E9E9E] hover:bg-[#2B2B2B] hover:text-[#E6E6E6]'
             }`}
           >
             {t.label}
@@ -860,7 +865,9 @@ export function MenuItem({
 
 /**
  * Select menu Blender (latar gelap #282828 + chevron), membuka daftar pilihan bergaya menu.
- * `group` pada item = judul kelompok (MenuLabel); daftar panjang bisa digulir.
+ * Popup dirender lewat `createPortal` ke `document.body` (`position: fixed`) agar tidak pernah
+ * terpotong oleh `overflow-y-auto` / `overflow-hidden` pada panel kanan maupun viewport,
+ * dan otomatis membalik ke atas saat ruang bawah tidak cukup.
  */
 export function BlenderSelect<T extends string>({
   value,
@@ -868,75 +875,168 @@ export function BlenderSelect<T extends string>({
   onChange,
   placeholder,
   title,
+  disabled = false,
+  className = '',
+  triggerClassName = '',
+  ariaLabel,
 }: {
   value: T;
   items: Array<{ id: T; label: string; title?: string; group?: string }>;
   onChange: (id: T) => void;
   placeholder?: string;
   title?: string;
+  disabled?: boolean;
+  className?: string;
+  triggerClassName?: string;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number; minWidth: number; maxWidth: number; maxHeight: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const computePos = useCallback(() => {
+    const el = ref.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    const gap = 2;
+    const estRows = items.length + new Set(items.map((x) => x.group).filter(Boolean)).size;
+    const estH = Math.min(340, Math.max(44, estRows * 22 + 12));
+    const spaceBelow = window.innerHeight - r.bottom - pad - gap;
+    const spaceAbove = r.top - pad - gap;
+    const openUp = spaceBelow < Math.min(estH, 180) && spaceAbove > spaceBelow;
+    const avail = Math.max(80, Math.min(340, openUp ? spaceAbove : spaceBelow));
+    const heightUsed = Math.min(estH, avail);
+    const top = openUp ? Math.max(pad, r.top - gap - heightUsed) : r.bottom + gap;
+    const minWidth = Math.max(r.width, 130);
+    const maxWidth = Math.min(360, window.innerWidth - pad * 2);
+    const left = Math.max(pad, Math.min(r.left, window.innerWidth - pad - Math.min(maxWidth, Math.max(minWidth, 220))));
+    return { left, top, minWidth, maxWidth, maxHeight: avail };
+  }, [items]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    setPos(computePos());
+  }, [open, computePos]);
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
+    const onScroll = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+    };
+    const onResize = () => setOpen(false);
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
+
+  // Koreksi posisi bila tinggi nyata popup (setelah render) berbeda saat membuka ke atas
+  useLayoutEffect(() => {
+    if (!open || !pos || !menuRef.current || !ref.current) return;
+    const mr = menuRef.current.getBoundingClientRect();
+    const tr = ref.current.getBoundingClientRect();
+    const pad = 8;
+    const gap = 2;
+    let nextLeft = pos.left;
+    let nextTop = pos.top;
+    if (mr.right > window.innerWidth - pad) {
+      nextLeft = Math.max(pad, window.innerWidth - pad - mr.width);
+    }
+    const isAbove = pos.top < tr.top;
+    if (isAbove) {
+      nextTop = Math.max(pad, tr.top - gap - mr.height);
+    } else if (mr.bottom > window.innerHeight - pad) {
+      nextTop = Math.max(pad, window.innerHeight - pad - mr.height);
+    }
+    if (Math.abs(nextLeft - pos.left) > 1 || Math.abs(nextTop - pos.top) > 1) {
+      setPos((p) => (p ? { ...p, left: nextLeft, top: nextTop } : p));
+    }
+  }, [open, pos]);
+
   const cur = items.find((x) => x.id === value);
   return (
-    <div ref={ref} className="relative" data-bl-select>
+    <div ref={ref} className={`relative min-w-0 ${className}`} data-bl-select>
       <button
         type="button"
-        title={title ?? cur?.title}
-        onClick={() => setOpen((v) => !v)}
-        className={`flex h-[20px] w-full cursor-pointer items-center gap-2 rounded-[4px] pl-[8px] pr-[6px] text-left text-[11px] ${
+        disabled={disabled}
+        aria-label={ariaLabel}
+        title={title ?? cur?.title ?? cur?.label}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        className={`flex h-[20px] w-full cursor-pointer items-center gap-2 rounded-[4px] pl-[8px] pr-[6px] text-left text-[11px] disabled:cursor-default disabled:opacity-45 ${
           open ? 'bg-[#4772B3] text-white' : `bg-[#282828] hover:bg-[#323232] ${cur ? 'text-[#E6E6E6]' : 'text-[#9E9E9E]'}`
-        }`}
+        } ${triggerClassName}`}
       >
         <span className="min-w-0 flex-1 truncate">{cur?.label ?? placeholder ?? ''}</span>
         <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0">
           <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {open && (
-        <div className="absolute left-0 right-0 top-[22px] z-[70] max-h-[340px] overflow-y-auto rounded-[6px] bg-[#181818] p-[3px] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
-          {items.map((it, i) => (
-            <div key={it.id || '_' + i}>
-              {it.group && it.group !== items[i - 1]?.group && (
-                <>
-                  {i > 0 && <MenuSep />}
-                  <MenuLabel>{it.group}</MenuLabel>
-                </>
-              )}
-              <MenuItem
-                label={it.label}
-                title={it.title}
-                icon={
-                  it.id === value ? (
-                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                      <path d="M2.4 6.3L4.9 8.7L9.7 3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  ) : null
-                }
-                onClick={() => {
-                  onChange(it.id);
-                  setOpen(false);
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            data-bl-select-menu=""
+            onPointerDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              top: pos.top,
+              minWidth: pos.minWidth,
+              maxWidth: pos.maxWidth,
+              maxHeight: pos.maxHeight,
+              zIndex: 9999,
+            }}
+            className="overflow-y-auto rounded-[6px] bg-[#181818] p-[4px] shadow-[0_6px_22px_rgba(0,0,0,0.65)]"
+          >
+            {items.map((it, i) => (
+              <div key={it.id || '_' + i}>
+                {it.group && it.group !== items[i - 1]?.group && (
+                  <>
+                    {i > 0 && <MenuSep />}
+                    <MenuLabel>{it.group}</MenuLabel>
+                  </>
+                )}
+                <MenuItem
+                  label={it.label}
+                  title={it.title}
+                  active={it.id === value}
+                  icon={
+                    it.id === value ? (
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                        <path d="M2.4 6.3L4.9 8.7L9.7 3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : null
+                  }
+                  onClick={() => {
+                    onChange(it.id);
+                    setOpen(false);
+                  }}
+                />
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

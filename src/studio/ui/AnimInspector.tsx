@@ -5,7 +5,7 @@ import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BASE_LAYER, chKey, controlDef, layerCh, layersOf, type AnimControlDef, type AnimInterp, type ContactControl, ANIM_INTERPS, ANIM_INTERP_LABEL } from '../anim/animRig';
 import { useEffect, useState } from 'react';
-import { BlenderCheck, BlenderScrub, BlenderSection, Btn, InfoLabel, Segmented, TabBar } from './BlenderWidgets';
+import { BlenderCheck, BlenderScrub, BlenderSection, BlenderSelect, Btn, InfoLabel, Segmented, TabBar } from './BlenderWidgets';
 import { IconClose, IconFocus, IconHorse, IconHuman, IconKey, IconMergeDown, IconMirror, IconReset, IconTrash } from './BlenderIcons';
 import { takeEnd } from '../anim/takes';
 import { TrainAnimInspector } from './TrainAnimInspector';
@@ -398,21 +398,16 @@ function TakeSection({
       </div>
       <BlenderCheck label="Sejajarkan ke posisi & arah aktor sekarang" checked={align} onChange={setAlign} />
       {rig === 'human' && horses.length > 0 && (
-        <label className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
-          Take berkuda → kuda ikut:
-          <select
-            value={linkHorse}
-            onChange={(e) => setLinkHorse(e.target.value)}
-            className="h-[20px] flex-1 rounded-[3px] bg-[#1E1E1E] px-1 text-[10.5px] text-[#E6E6E6] outline-none"
-          >
-            <option value="">(tidak)</option>
-            {horses.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
+          <span className="shrink-0">Take berkuda → kuda ikut:</span>
+          <div className="min-w-0 flex-1">
+            <BlenderSelect
+              value={linkHorse}
+              onChange={setLinkHorse}
+              items={[{ id: '', label: '(tidak)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
+            />
+          </div>
+        </div>
       )}
       <div className="max-h-[180px] space-y-0.5 overflow-y-auto">
         {lib.length === 0 && <div className="text-[10.5px] text-[#7E7E7E]">Library take kosong.</div>}
@@ -764,17 +759,16 @@ function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession;
         <BlenderScrub label="Sampai f" value={range[1]} min={0} max={p.duration} step={1} digits={0} onChange={(v) => setRange([Math.min(range[0], Math.round(v)), Math.round(v)])} />
       </div>
       {horses.length > 0 && (
-        <label className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
-          Kuda ikut:
-          <select value={horse} onChange={(e) => setHorse(e.target.value)} className="h-[20px] flex-1 rounded-[3px] bg-[#1E1E1E] px-1 text-[10.5px] text-[#E6E6E6] outline-none">
-            <option value="">(tidak)</option>
-            {horses.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
+          <span className="shrink-0">Kuda ikut:</span>
+          <div className="min-w-0 flex-1">
+            <BlenderSelect
+              value={horse}
+              onChange={setHorse}
+              items={[{ id: '', label: '(tidak)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
+            />
+          </div>
+        </div>
       )}
       <BlenderCheck label="Langsung bake jadi pose key" checked={bake} onChange={setBake} />
       <button

@@ -1,0 +1,129 @@
+{
+ "projectId": "prj_mxty5vve_2",
+ "title": "SC03 — Scene Baru",
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "yaw": -0.885,
+   "pitch": 0.088,
+   "dist": 13.5,
+   "target": [
+    1.72,
+    1.58,
+    1.59
+   ],
+   "eye": [
+    -5.5,
+    2.4,
+    7.5
+   ]
+  },
+  "cameras": [
+   {
+    "id": "cam_1",
+    "name": "Cam 01 · Main",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     216.267,
+     2.4,
+     212.272
+    ],
+    "aimMode": "point",
+    "target": [
+     208.61,
+     2.82,
+     206.91
+    ],
+    "followOffset": [
+     -2.5,
+     1.6,
+     4.5
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0.18,
+    "focal": 35,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 6,
+    "autoFocus": true,
+    "focusDist": 9.37,
+    "aperture": 6,
+    "motionBlur": 0,
+    "exposure": 0.1,
+    "transformKeys": [
+     {
+      "id": "ctk_mxty64v8_4",
+      "frame": 0,
+      "eye": [
+       216.267,
+       2.4,
+       212.272
+      ],
+      "aimMode": "point",
+      "target": [
+       208.61,
+       2.82,
+       206.91
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -7.048774787917483,
+       143.74616226255523,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "trackKeys": [],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -7.048774787917483,
+     143.74616226255523,
+     0
+    ]
+   }
+  ],
+  "cuts": [
+   {
+    "id": "cut_mxty5vve_3",
+    "frame": 0,
+    "cameraId": "cam_1",
+    "label": "Opening Shot"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-19T04:59:06.436Z"
+ }
+}

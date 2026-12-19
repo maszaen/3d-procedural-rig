@@ -22,6 +22,7 @@ import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import type { EvaluatedCameraPose } from '../cameraEval';
 import type { InspectorTab } from './RightInspector';
+import { BlenderSelect } from './BlenderWidgets';
 
 type AnyKey = { id: string; frame: number; curve: CurveSpec; chCurves?: ChannelCurves } & Record<string, unknown>;
 
@@ -645,25 +646,22 @@ export function GraphEditor({
                 <span className="text-[#888]">{selDef.unit}</span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="w-9 text-[#999]">Kurva</span>
-                <select
-                  value={hasOwnCurve ? (segCurve!.preset === 'custom' ? 'custom' : segCurve!.preset) : '__key'}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    if (id === 'custom') return;
-                    session.setKeyChannelCurve(cam.id, selDef.track, pKey.id, cid(selDef), id === '__key' ? null : makeCurve(id as Exclude<CurveSpec['preset'], 'custom'>), true);
-                    stage.camManager.invalidatePaths();
-                  }}
-                  className="min-w-0 flex-1 rounded-[3px] border border-[#3A3A3A] bg-[#1E1E1E] px-1 text-[10.5px] text-white"
-                >
-                  <option value="__key">Ikut kurva key ({pKey.curve.preset})</option>
-                  {CURVE_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                  <option value="custom">Custom (drag gagang)</option>
-                </select>
+                <span className="w-9 shrink-0 text-[#999]">Kurva</span>
+                <div className="min-w-0 flex-1">
+                  <BlenderSelect
+                    value={hasOwnCurve ? (segCurve!.preset === 'custom' ? 'custom' : segCurve!.preset) : '__key'}
+                    onChange={(id) => {
+                      if (id === 'custom') return;
+                      session.setKeyChannelCurve(cam.id, selDef.track, pKey.id, cid(selDef), id === '__key' ? null : makeCurve(id as Exclude<CurveSpec['preset'], 'custom'>), true);
+                      stage.camManager.invalidatePaths();
+                    }}
+                    items={[
+                      { id: '__key', label: `Ikut kurva key (${pKey.curve.preset})` },
+                      ...CURVE_PRESETS.map((p) => ({ id: p.id, label: p.label })),
+                      { id: 'custom', label: 'Custom (drag gagang)' },
+                    ]}
+                  />
+                </div>
               </div>
               <button type="button" onClick={() => onOpenInspectorTab('curve')} className="text-[10px] text-[#7FA7E6] hover:underline">
                 Buka semua kurva key di Properties ▸ Curve

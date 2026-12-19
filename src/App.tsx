@@ -33,7 +33,7 @@ import {
 } from './studio/ui/BlenderIcons';
 import { SupplyJumpHint } from './studio/ui/SupplyJumpHint';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
-import { BlenderScrub } from './studio/ui/BlenderWidgets';
+import { BL_MENU_CLS, BlenderScrub, BlenderSelect } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
 import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
@@ -863,15 +863,15 @@ export function App() {
 
               <div className="mx-1 h-3.5 w-[1px] bg-[#303030]" />
 
-              {/* Workspace Dropdown (menggantikan deretan tab penuh warna yang meluber) */}
+              {/* Workspace Dropdown (gaya Blender 4.2 borderless) */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'workspace' ? null : 'workspace')}
-                  className={`flex h-[21px] cursor-pointer items-center gap-1.5 rounded-[3px] border px-2.5 text-[11.5px] ${
+                  className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[4px] px-[8px] text-[11px] ${
                     openMenu === 'workspace'
-                      ? 'border-[#4772B3] bg-[#4772B3] text-white'
-                      : 'border-[#323232] bg-[#262626] text-[#EAEAEA] hover:bg-[#323232]'
+                      ? 'bg-[#4772B3] text-white'
+                      : 'bg-[#282828] text-[#E6E6E6] hover:bg-[#323232]'
                   }`}
                 >
                   <span>{workspaceLabel[effectiveWorkspace]}</span>
@@ -879,7 +879,7 @@ export function App() {
                 </button>
 
                 {openMenu === 'workspace' && (
-                  <div className="absolute left-0 top-[24px] z-50 w-[200px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                  <div className={`absolute left-0 top-[24px] z-50 w-[200px] ${BL_MENU_CLS}`}>
                     {(
                       [
                         { id: 'cinema', label: 'Studio (Cinematography)' },
@@ -896,15 +896,15 @@ export function App() {
                             switchWorkspace(ws.id);
                             setOpenMenu(null);
                           }}
-                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11.5px] hover:bg-[#4772B3] hover:text-white"
+                          className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${active ? 'bg-[#4772B3] text-white' : 'text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white'}`}
                         >
                           <span>{ws.label}</span>
                           {active && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
                         </button>
                       );
                     })}
-                    <div className="my-1 h-[1px] bg-[#383838]" />
-                    <div className="px-3 py-0.5 text-[10px] text-[#969696]">Inspection Labs</div>
+                    <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
+                    <div className="flex h-[20px] items-center px-[8px] text-[10.5px] text-[#9E9E9E]">Inspection Labs</div>
                     {(
                       [
                         { id: 'jointlab', label: 'Motion Review Lab' },
@@ -918,7 +918,7 @@ export function App() {
                           switchWorkspace(ws.id);
                           setOpenMenu(null);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11.5px] hover:bg-[#4772B3] hover:text-white"
+                        className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${effectiveWorkspace === ws.id ? 'bg-[#4772B3] text-white' : 'text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white'}`}
                       >
                         <span>{ws.label}</span>
                         {effectiveWorkspace === ws.id && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
@@ -969,7 +969,7 @@ export function App() {
               )}
 
               {openMenu === 'edit' && (
-                <div className="absolute left-[38px] top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <div className={`absolute left-[38px] top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
                   <button
                     type="button"
                     disabled={!session.canUndo}
@@ -977,10 +977,10 @@ export function App() {
                       session.undo();
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3] disabled:opacity-40"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
                   >
                     <span>Undo</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Z</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+Z</span>
                   </button>
                   <button
                     type="button"
@@ -989,22 +989,22 @@ export function App() {
                       session.redo();
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3] disabled:opacity-40"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
                   >
                     <span>Redo</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Shift+Z</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+Shift+Z</span>
                   </button>
-                  <div className="my-1 h-[1px] bg-[#383838]" />
+                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
                   <button
                     type="button"
                     onClick={() => {
                       session.copySelectedKey();
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>Copy Keyframe</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+C</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+C</span>
                   </button>
                   <button
                     type="button"
@@ -1012,26 +1012,26 @@ export function App() {
                       session.pasteKeyAtPlayhead();
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>Paste Keyframe</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+V</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+V</span>
                   </button>
                 </div>
               )}
 
               {openMenu === 'window' && (
-                <div className="absolute left-[76px] top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                <div className={`absolute left-[76px] top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
                   <button
                     type="button"
                     onClick={() => {
                       setToolShelfOpen((v) => !v);
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>{toolShelfOpen ? '✓ ' : ''}Toolbar</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">T</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">T</span>
                   </button>
                   <button
                     type="button"
@@ -1039,10 +1039,10 @@ export function App() {
                       setRightOpen((v) => !v);
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>{rightOpen ? '✓ ' : ''}Sidebar</span>
-                    <span className="font-mono text-[10px] text-[#9E9E9E]">N</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">N</span>
                   </button>
                   <button
                     type="button"
@@ -1050,7 +1050,7 @@ export function App() {
                       session.setShowPiP(!session.showPiP);
                       setOpenMenu(null);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 hover:bg-[#4772B3]"
+                    className="flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>{session.showPiP ? '✓ ' : ''}PiP Monitor</span>
                   </button>
@@ -1135,7 +1135,7 @@ export function App() {
                       <span className="text-[9px] opacity-75">▾</span>
                     </button>
                     {openMenu === 'ptCam' && (
-                      <div className="absolute left-0 top-[24px] z-50 w-[185px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                      <div className={`absolute left-0 top-[24px] z-50 w-[185px] ${BL_MENU_CLS}`}>
                         {(
                           [
                             {
@@ -1219,7 +1219,7 @@ export function App() {
                         View
                       </button>
                       {openMenu === 'vpView' && (
-                        <div className="absolute left-0 top-[24px] z-50 w-[235px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                        <div className={`absolute left-0 top-[24px] z-50 w-[235px] ${BL_MENU_CLS}`}>
                           <button
                             type="button"
                             onClick={() => {
@@ -1304,7 +1304,7 @@ export function App() {
                         Add
                       </button>
                       {openMenu === 'vpAdd' && (
-                        <div className="absolute left-0 top-[24px] z-50 w-[215px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                        <div className={`absolute left-0 top-[24px] z-50 w-[215px] ${BL_MENU_CLS}`}>
                           <button
                             type="button"
                             onClick={() => {
@@ -1402,7 +1402,7 @@ export function App() {
                       <span className="text-[9px] opacity-75">▾</span>
                     </button>
                     {openMenu === 'jlCam' && (
-                      <div className="absolute left-0 top-[24px] z-50 w-[175px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                      <div className={`absolute left-0 top-[24px] z-50 w-[175px] ${BL_MENU_CLS}`}>
                         {(
                           [
                             { id: 'sideRight', label: 'Side Right' },
@@ -1474,7 +1474,7 @@ export function App() {
                       <span className="text-[9px] opacity-75">▾</span>
                     </button>
                     {openMenu === 'hlCam' && (
-                      <div className="absolute left-0 top-[24px] z-50 w-[180px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+                      <div className={`absolute left-0 top-[24px] z-50 w-[180px] ${BL_MENU_CLS}`}>
                         {(
                           [
                             { id: 'hero34', label: '3/4 Hero' },
@@ -1537,7 +1537,7 @@ export function App() {
                       <span className="text-[8.5px] opacity-75">▾</span>
                     </button>
                     {openMenu === 'specSpeed' && (
-                      <div className="absolute right-0 top-[24px] z-50 w-[252px] rounded-[4px] border border-[#111] bg-[#282828] p-2.5 text-[11px] text-[#E6E6E6] shadow-xl">
+                      <div className={`absolute right-0 top-[24px] z-50 w-[252px] !p-2.5 ${BL_MENU_CLS}`}>
                         <div className="mb-2 flex items-center justify-between">
                           <span className="font-semibold text-[#F0F0F0]">Kecepatan Spectator</span>
                           <span className="font-mono text-[9.5px] text-[#9E9E9E]">m/detik</span>
@@ -1661,19 +1661,20 @@ export function App() {
                     </button>
                   ))}
                 </div>
-                <select
-                  title="Waktu scene (siang/malam): pengaturan scene, tersimpan di file"
-                  value={session.file.map.theme}
-                  onChange={(e) => {
-                    const th = e.target.value as 'light' | 'dark';
-                    session.setMapTheme(th);
-                    stage.engine.set({ theme: th });
-                  }}
-                  className="h-[20px] cursor-pointer rounded-[3px] border border-[#2A2A2A] bg-[#3D3D3D] px-1 text-[10.5px] text-[#E6E6E6]"
-                >
-                  <option value="light">Siang</option>
-                  <option value="dark">Malam</option>
-                </select>
+                <div className="w-[70px]">
+                  <BlenderSelect
+                    title="Waktu scene (siang/malam): pengaturan scene, tersimpan di file"
+                    value={session.file.map.theme}
+                    onChange={(th) => {
+                      session.setMapTheme(th as 'light' | 'dark');
+                      stage.engine.set({ theme: th as 'light' | 'dark' });
+                    }}
+                    items={[
+                      { id: 'light', label: 'Siang' },
+                      { id: 'dark', label: 'Malam' },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -1695,10 +1696,14 @@ export function App() {
               <>
                 {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
                 <div
-                  className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 text-[11px] leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+                  className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 rounded-[4px] px-2 py-1 text-[11px] leading-snug ${
+                    session.file.map.theme === 'light' || session.studioMode === 'horselab' || session.studioMode === 'jointlab'
+                      ? 'bg-[#141414]/50 backdrop-blur-[1px]'
+                      : 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                  } ${
                     session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen
                       ? 'left-[48px]'
-                      : 'left-3'
+                      : 'left-2.5'
                   }`}
                 >
                   <div className="text-[#E0E0E0]">
@@ -1747,9 +1752,9 @@ export function App() {
                   )}
                 </div>
 
-                {/* Left `T` Toolbar khas Blender */}
+                {/* Left `T` Toolbar khas Blender (tombol tidak aktif transparan) */}
                 {session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen && (
-                  <div className="pointer-events-auto absolute left-2 top-2.5 z-20 flex flex-col gap-1 rounded-[4px] border border-[#181818] bg-[#282828]/90 p-1">
+                  <div className="pointer-events-auto absolute left-2 top-2.5 z-20 flex flex-col gap-0.5 rounded-[4px] bg-[#282828]/90 p-1 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
                     {(
                       [
                         { id: 'select', Icon: IconCursor, label: 'Select Box' },
@@ -1764,10 +1769,10 @@ export function App() {
                           type="button"
                           title={label}
                           onClick={() => session.setGizmoMode(id)}
-                          className={`flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[3px] ${
+                          className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-[4px] ${
                             active
                               ? 'bg-[#4772B3] text-white'
-                              : 'bg-[#383838] text-[#CCCCCC] hover:bg-[#484848] hover:text-white'
+                              : 'text-[#CCCCCC] hover:bg-[#3A3A3A] hover:text-white'
                           }`}
                         >
                           <Icon width={15} height={15} />
@@ -2176,7 +2181,7 @@ export function App() {
                       )}
                     </div>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded bg-[#333]">
-                      <div className="h-full bg-[#C9853F]" style={{ width: `${stage.renderJob.progress * 100}%` }} />
+                      <div className="h-full bg-[#4772B3]" style={{ width: `${stage.renderJob.progress * 100}%` }} />
                     </div>
                     {stage.renderJob.message && <div className="mt-1 max-w-[520px] truncate text-[10.5px] text-[#A1A1AA]">{stage.renderJob.message}</div>}
                   </div>
@@ -2379,8 +2384,8 @@ export function App() {
       )}
 
       {/* ═══════════════════════ 4. BLENDER BOTTOM STATUS BAR (`22px`, `#181818`) ═══════════════════════ */}
-      <footer className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
-        <div className="flex items-center gap-4 truncate">
+      <footer className="flex h-[22px] shrink-0 items-center justify-between gap-4 border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
+        <div className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden whitespace-nowrap truncate">
           {session?.studioMode === 'horselab' ? (
             <>
               <span>[MMB / RMB Drag] Putar Orbit 360°</span>

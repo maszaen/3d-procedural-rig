@@ -17,6 +17,7 @@ import {
   BlenderPropRow,
   BlenderScrub,
   BlenderSection,
+  BlenderSelect,
 } from '../ui/BlenderWidgets';
 import {
   type CaseCategory,
@@ -76,23 +77,25 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
           <span className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#D9D9D9]">
             <IconOutliner width={13} height={13} />
           </span>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as FilterId)}
-            aria-label="Filter Category"
-            className="h-[20px] min-w-0 flex-1 cursor-pointer truncate rounded-[3px] bg-[#1D1D1D] px-1.5 text-[11px] text-[#E6E6E6] outline-none focus:ring-1 focus:ring-[#4772B3]"
-          >
-            <option value="all" className="bg-[#242424]">All Cases ({specs.length})</option>
-            <option value="horse_mount" className="bg-[#242424]">Horse Mount / Dismount (7)</option>
-            <option value="horse_action" className="bg-[#242424]">Horse Action &amp; Ragdoll (3)</option>
-            <option value="ragdoll_revive" className="bg-[#242424]">Human Ragdoll &amp; Revive (2)</option>
-            <option value="flat" className="bg-[#242424]">Flat Locomotion (3)</option>
-            <option value="terraces" className="bg-[#242424]">Terraces (4)</option>
-            <option value="curbs" className="bg-[#242424]">Platforms / Curbs (4)</option>
-            <option value="stairs" className="bg-[#242424]">Stairs (4)</option>
-            <option value="prosotan" className="bg-[#242424]">Slides / Ramps (4)</option>
-            <option value="special" className="bg-[#242424]">Jump &amp; Bridge (5)</option>
-          </select>
+          <div className="min-w-0 flex-1">
+            <BlenderSelect
+              ariaLabel="Filter Category"
+              value={filter}
+              onChange={(v) => setFilter(v as FilterId)}
+              items={[
+                { id: 'all', label: `All Cases (${specs.length})` },
+                { id: 'horse_mount', label: 'Horse Mount / Dismount (7)' },
+                { id: 'horse_action', label: 'Horse Action & Ragdoll (3)' },
+                { id: 'ragdoll_revive', label: 'Human Ragdoll & Revive (2)' },
+                { id: 'flat', label: 'Flat Locomotion (3)' },
+                { id: 'terraces', label: 'Terraces (4)' },
+                { id: 'curbs', label: 'Platforms / Curbs (4)' },
+                { id: 'stairs', label: 'Stairs (4)' },
+                { id: 'prosotan', label: 'Slides / Ramps (4)' },
+                { id: 'special', label: 'Jump & Bridge (5)' },
+              ]}
+            />
+          </div>
           <span className="shrink-0 font-mono text-[10px] text-[#9E9E9E]">
             {okCount}/{specs.length}
           </span>
@@ -156,7 +159,7 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Motion Lab Properties Tabs"
-          className="flex w-[32px] shrink-0 flex-col items-center gap-0.5 border-r border-[#1A1A1A] bg-[#222222] py-1.5"
+          className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] bg-[#1D1D1D] py-[6px] pl-[4px]"
         >
           {(
             [
@@ -170,13 +173,13 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
               <button
                 key={id}
                 type="button"
+                aria-pressed={on}
                 title={title}
                 onClick={() => setTab(id)}
-                className={`relative flex h-[28px] w-[26px] cursor-pointer items-center justify-center rounded-[3px] transition-colors ${
-                  on ? 'bg-[#303030]' : 'opacity-70 hover:bg-[#2B2B2B] hover:opacity-100'
-                } ${color}`}
+                className={`flex h-[26px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${color} ${
+                  on ? 'bg-[#303030] opacity-100' : 'opacity-70 hover:bg-[#2A2A2A] hover:opacity-100'
+                }`}
               >
-                {on && <span className="absolute inset-y-1 left-0 w-[2px] rounded-r bg-[#4772B3]" />}
                 <Icon width={14} height={14} />
               </button>
             );

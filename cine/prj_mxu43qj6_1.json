@@ -1,0 +1,830 @@
+{
+ "projectId": "prj_mxu43qj6_1",
+ "title": "Scene 03",
+ "cinematography": {
+  "aspect": "2.39:1",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "yaw": -3.193,
+   "pitch": 0.088,
+   "dist": 13.5,
+   "target": [
+    87.93,
+    1.75,
+    -73.29
+   ],
+   "eye": [
+    88.23,
+    2.27,
+    -79.22
+   ]
+  },
+  "cameras": [
+   {
+    "id": "cam_1",
+    "name": "Cam 01 · Main",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     99.448,
+     6.589,
+     131.874
+    ],
+    "aimMode": "point",
+    "target": [
+     98.071,
+     6.28,
+     126.122
+    ],
+    "followOffset": [
+     -2.5,
+     1.6,
+     4.5
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0.18,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 6,
+    "autoFocus": true,
+    "focusDist": 9.37,
+    "aperture": 0.5,
+    "motionBlur": 0,
+    "exposure": 0.1,
+    "transformKeys": [
+     {
+      "id": "ctk_mxu4504p_3",
+      "frame": 0,
+      "eye": [
+       167.033,
+       -1.371,
+       267.747
+      ],
+      "aimMode": "point",
+      "target": [
+       161.52,
+       -0.98,
+       265.39
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -7.048774787917483,
+       143.74616226255523,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "chCurves": {
+       "px": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "py": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "pz": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "rx": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "ry": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "rz": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "tx": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "ty": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "tz": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       }
+      }
+     },
+     {
+      "id": "ctk_mxv24hm9_b",
+      "frame": 170,
+      "eye": [
+       99.448,
+       6.589,
+       131.874
+      ],
+      "aimMode": "point",
+      "target": [
+       98.071,
+       6.28,
+       126.122
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -0.7080094809953306,
+       -165.76902570264681,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     },
+     {
+      "id": "ctk_mxuad6ui_2",
+      "frame": 171,
+      "eye": [
+       104.207,
+       6.636,
+       155.467
+      ],
+      "aimMode": "point",
+      "target": [
+       102.78,
+       6.56,
+       149.71
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       5.259752315995707,
+       -107.09076434305827,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "clk_mxu462bx_4",
+      "frame": 0,
+      "focal": 125,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "chCurves": {
+       "focal": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       }
+      }
+     },
+     {
+      "id": "clk_mxuajhvn_5",
+      "frame": 171,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [
+     {
+      "id": "cok_mxu46dme_5",
+      "frame": 0,
+      "autoFocus": true,
+      "focusDist": 9.37,
+      "aperture": 0.5,
+      "motionBlur": 0,
+      "exposure": 0.1,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "trackKeys": [],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -0.7080094809953306,
+     -165.76902570264681,
+     0
+    ],
+    "focusObject": "world:Willow Gorge|part:@43.972,-4.611,60.797"
+   },
+   {
+    "id": "cam_mxu4aar5_6",
+    "name": "Cam 02 · Shot",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     138.306,
+     5.03,
+     20.41
+    ],
+    "aimMode": "point",
+    "target": [
+     143.9,
+     5.126,
+     22.34
+    ],
+    "followOffset": [
+     -2.5,
+     1.6,
+     4.5
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0.18,
+    "focal": 16,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 6,
+    "autoFocus": true,
+    "focusDist": 5.99,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0.1,
+    "transformKeys": [
+     {
+      "id": "ctk_mxu5zhqa_2",
+      "frame": 134,
+      "eye": [
+       138.306,
+       6.12,
+       20.41
+      ],
+      "aimMode": "point",
+      "target": [
+       143.9,
+       5.126,
+       22.34
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -7.380780068158326,
+       143.6891618676271,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      },
+      "chCurves": {
+       "px": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "py": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "pz": {
+        "preset": "linear",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "rx": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "ry": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "rz": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "tx": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "ty": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       },
+       "tz": {
+        "preset": "smoothPath",
+        "bezier": [
+         0,
+         0,
+         1,
+         1
+        ]
+       }
+      }
+     },
+     {
+      "id": "ctk_mxu629ps_7",
+      "frame": 226,
+      "eye": [
+       138.306,
+       5.03,
+       20.41
+      ],
+      "aimMode": "point",
+      "target": [
+       143.9,
+       5.126,
+       22.34
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -9.535193159984127,
+       70.96492494218218,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "clk_mxu60bqs_3",
+      "frame": 62,
+      "focal": 16,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [
+     {
+      "id": "cok_mxu60u7w_4",
+      "frame": 62,
+      "autoFocus": true,
+      "focusDist": 5.99,
+      "aperture": 0,
+      "motionBlur": 0,
+      "exposure": 0.1,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "trackKeys": [],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -9.535193159984127,
+     70.96492494218218,
+     0
+    ]
+   },
+   {
+    "id": "cam_mxv1uks5_5",
+    "name": "Cam 03 · Shot",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     87.332,
+     3.3,
+     44.29
+    ],
+    "aimMode": "point",
+    "target": [
+     89.2,
+     2.164,
+     49.919
+    ],
+    "followOffset": [
+     -2.5,
+     1.6,
+     4.5
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0.18,
+    "focal": 21,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 6,
+    "autoFocus": true,
+    "focusDist": 6,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0.1,
+    "transformKeys": [
+     {
+      "id": "ctk_mxv27qzx_d",
+      "frame": 226,
+      "eye": [
+       87.332,
+       3.3,
+       44.29
+      ],
+      "aimMode": "point",
+      "target": [
+       89.2,
+       2.164,
+       49.919
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -10.843138142853993,
+       18.358574861874164,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     },
+     {
+      "id": "ctk_mxv1y5pa_8",
+      "frame": 248,
+      "eye": [
+       87.332,
+       3.466,
+       10.911
+      ],
+      "aimMode": "point",
+      "target": [
+       89.2,
+       2.33,
+       16.54
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -5.066469498870214,
+       -2.9724880351735097,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [
+     {
+      "id": "cok_mxv1y7iy_9",
+      "frame": 248,
+      "autoFocus": true,
+      "focusDist": 6,
+      "aperture": 0,
+      "motionBlur": 0,
+      "exposure": 0.1,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "trackKeys": [
+     {
+      "id": "ctr_mxv262ae_c",
+      "frame": 226,
+      "aim": 0,
+      "follow": 1,
+      "actorId": "world:Copper Valley No. 27 · tender",
+      "actorBone": "part:6@-1.495,3.092,3.662",
+      "followOffset": [
+       0.637,
+       0.374,
+       -1.566
+      ],
+      "followLocal": false,
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     },
+     {
+      "id": "ctr_mxv20jvd_a",
+      "frame": 248,
+      "aim": 0,
+      "follow": 1,
+      "actorId": "world:Copper Valley No. 27 · tender",
+      "actorBone": "part:6@-1.495,3.092,3.662",
+      "followOffset": [
+       0.637,
+       0.374,
+       -1.566
+      ],
+      "followLocal": false,
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -10.843138142853993,
+     18.358574861874164,
+     0
+    ]
+   }
+  ],
+  "cuts": [
+   {
+    "id": "cut_mxu43qj6_2",
+    "frame": 0,
+    "cameraId": "cam_1",
+    "label": "Opening Shot",
+    "end": 171
+   },
+   {
+    "id": "cut_mxu4aar8_7",
+    "frame": 171,
+    "cameraId": "cam_mxu4aar5_6",
+    "label": "Cam 02 · Shot",
+    "end": 226
+   },
+   {
+    "id": "cut_mxv1uksn_6",
+    "frame": 226,
+    "cameraId": "cam_mxv1uks5_5",
+    "label": "Cam 03 · Shot",
+    "end": 421
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-19T23:40:00.336Z"
+ }
+}

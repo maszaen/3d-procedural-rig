@@ -25,14 +25,13 @@ import {
   BlenderPropRow,
   BlenderScrub,
   BlenderSection,
+  BlenderSelect,
 } from './BlenderWidgets';
 
 type PlaytestTab = 'physics' | 'camera' | 'world';
 const PLAYTEST_UI_KEY = 'rigmo.max.playtestUi.v1';
 /** Kostum pemain & kuda pilihan terakhir di playtest (dipulihkan saat panel dibuka). */
 const PLAYTEST_LOOK_KEY = 'rigmo.max.playtestLook.v1';
-const SELECT_CLS =
-  'h-[22px] w-full cursor-pointer rounded-[3px] border border-[#2A2A2A] bg-[#545454] px-1 text-[11px] text-[#EAEAEA] hover:bg-[#656565]';
 
 export function PlaytestInspector({
   engine,
@@ -259,28 +258,28 @@ export function PlaytestInspector({
 
       {/* ═══════════════════════ 2. PLAYTEST PROPERTIES TOOLBAR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Tab Playtest" className="flex w-[54px] shrink-0 flex-col items-stretch gap-0.5 border-r border-[#1A1A1A] bg-[#222222] px-1 py-1.5">
+        <nav aria-label="Tab Playtest" className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] bg-[#1D1D1D] py-[6px] pl-[4px]">
           {(
             [
-              { id: 'camera', label: 'Kamera', title: 'Kamera Playtest: lensa, FOV & sensitivitas mouse', Icon: IconCamera },
-              { id: 'physics', label: 'Gerak', title: 'Gerak karakter, stunt fisika & teleport', Icon: IconObjectTransform },
-              { id: 'world', label: 'Dunia', title: 'Dunia & gizmo debug', Icon: IconWorld },
+              { id: 'camera', label: 'Kamera', title: 'Kamera Playtest: lensa, FOV & sensitivitas mouse', Icon: IconCamera, color: 'text-[#57B87B]' },
+              { id: 'physics', label: 'Gerak', title: 'Gerak karakter, stunt fisika & teleport', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'world', label: 'Dunia', title: 'Dunia & gizmo debug', Icon: IconWorld, color: 'text-[#D86B6B]' },
             ] as const
-          ).map(({ id, label, title, Icon }) => {
+          ).map(({ id, label, title, Icon, color }) => {
             const on = tab === id;
             return (
               <button
                 key={id}
                 type="button"
-                title={title}
+                aria-label={label}
+                aria-pressed={on}
+                title={`${label}: ${title}`}
                 onClick={() => setTab(id)}
-                className={`relative flex h-[38px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[4px] ${
-                  on ? 'bg-[#34405A] text-white' : 'text-[#A6A6A6] hover:bg-[#2C2C2C] hover:text-white'
+                className={`flex h-[26px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${color} ${
+                  on ? 'bg-[#303030] opacity-100' : 'opacity-70 hover:bg-[#2A2A2A] hover:opacity-100'
                 }`}
               >
-                {on && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#4C8DF6]" />}
-                <Icon width={15} height={15} />
-                <span className="text-[9px] leading-none">{label}</span>
+                <Icon width={14} height={14} />
               </button>
             );
           })}
@@ -474,56 +473,39 @@ export function PlaytestInspector({
                 </BlenderPropRow>
 
                 <BlenderPropRow label="Character">
-                  <select
+                  <BlenderSelect
                     title="Kostum pemain: karakter yang sudah dibuat untuk film"
                     value={lookId}
-                    onChange={(e) => {
-                      const v = e.target.value;
+                    onChange={(v) => {
                       engine.setPlayerLook(v || null);
                       setLookId(engine.playerLookId ?? '');
                       saveLook(v, coatId);
                     }}
-                    className={SELECT_CLS}
-                  >
-                    <option value="">Stickman (default)</option>
-                    {customCastAssets().some((a) => a.kind === 'human') && (
-                      <optgroup label="Buatan kamu (tab Pemeran)">
-                        {customCastAssets()
-                          .filter((a) => a.kind === 'human')
-                          .map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
-                      </optgroup>
-                    )}
-                    <optgroup label="Bawaan (film)">
-                      {CAST.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} · {c.role}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                    items={[
+                      { id: '', label: 'Stickman (default)' },
+                      ...customCastAssets()
+                        .filter((a) => a.kind === 'human')
+                        .map((a) => ({ id: a.id, label: a.name, group: 'Buatan kamu (tab Pemeran)' })),
+                      ...CAST.map((c) => ({ id: c.id, label: `${c.name} · ${c.role}`, group: 'Bawaan (film)' })),
+                    ]}
+                  />
                 </BlenderPropRow>
                 <BlenderPropRow label="Horse">
-                  <select
+                  <BlenderSelect
                     title="Warna & corak kuda"
                     value={coatId}
-                    onChange={(e) => {
-                      const v = e.target.value as HorseCoatId;
-                      engine.setHorseCoat(v);
-                      setCoatId(v);
-                      saveLook(lookId, v);
+                    onChange={(v) => {
+                      const c = v as HorseCoatId;
+                      engine.setHorseCoat(c);
+                      setCoatId(c);
+                      saveLook(lookId, c);
                     }}
-                    className={SELECT_CLS}
-                  >
-                    {(Object.keys(HORSE_COATS) as HorseCoatId[]).map((id) => (
-                      <option key={id} value={id}>
-                        {HORSE_COATS[id].label}
-                      </option>
-                    ))}
-                  </select>
+                    items={(Object.keys(HORSE_COATS) as HorseCoatId[]).map((id) => ({
+                      id,
+                      label: HORSE_COATS[id].label,
+                      group: HORSE_COATS[id].group === 'classic' ? 'Polos & dun' : 'Bercorak',
+                    }))}
+                  />
                 </BlenderPropRow>
 
                 {(() => {
@@ -698,7 +680,8 @@ export function PlaytestInspector({
                 </div>
                 <BlenderPropRow label="">
                   <BlenderCheck
-                    label="Click Floor to Move (Fixed Presets)"
+                    label="Click Floor to Move"
+                    hint="Click Floor to Move (Fixed Presets)"
                     checked={settings.clickFloorMode === 'move'}
                     onChange={(on) => upd({ clickFloorMode: on ? 'move' : 'off' })}
                   />
@@ -709,50 +692,51 @@ export function PlaytestInspector({
                 <div className="grid grid-cols-2 gap-1">
                   <button
                     type="button"
+                    title="Jump / Climb (Space)"
                     onClick={() => engine.triggerJump()}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
-                    Jump / Climb (Space)
+                    Jump / Climb
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.triggerRevive()}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
                     Revive / Stand
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.triggerShove()}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
                     Light Shove
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.triggerHitRagdoll(false)}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
                     Ragdoll Impact
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.triggerHitRagdoll(true)}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
                     Fatal Impact
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.triggerExplosion()}
-                    className="h-[23px] cursor-pointer rounded-[3px] bg-[#545454] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#656565]"
+                    className="h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                   >
                     Blast Launch
                   </button>
                   <button
                     type="button"
                     onClick={() => engine.resetCharacter()}
-                    className="col-span-2 h-[23px] cursor-pointer rounded-[3px] bg-[#484848] px-2 text-[11px] text-[#EAEAEA] hover:bg-[#5A5A5A]"
+                    className="col-span-2 h-[22px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#484848] px-2 text-[11px] text-[#E6E6E6] hover:bg-[#5A5A5A]"
                   >
                     Reset Player to Spawn
                   </button>

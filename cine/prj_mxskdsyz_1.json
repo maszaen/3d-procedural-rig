@@ -1,0 +1,124 @@
+{
+ "projectId": "prj_mxskdsyz_1",
+ "title": "SC03 — Scene Baru",
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "yaw": 0.4,
+   "pitch": 0.42,
+   "dist": 13.5,
+   "target": [
+    0,
+    1.2,
+    0
+   ]
+  },
+  "cameras": [
+   {
+    "id": "cam_1",
+    "name": "Cam 01 · Main",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     191.895,
+     -4.531,
+     181.264
+    ],
+    "aimMode": "point",
+    "target": [
+     182.74,
+     -4.191,
+     179.62
+    ],
+    "followOffset": [
+     -2.5,
+     1.6,
+     4.5
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0.18,
+    "focal": 35,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 6,
+    "autoFocus": true,
+    "focusDist": 9.37,
+    "aperture": 6,
+    "motionBlur": 0,
+    "exposure": 0.1,
+    "transformKeys": [
+     {
+      "id": "ctk_mxskdyck_3",
+      "frame": 0,
+      "eye": [
+       191.895,
+       -4.531,
+       181.264
+      ],
+      "aimMode": "point",
+      "target": [
+       182.74,
+       -4.191,
+       179.62
+      ],
+      "followOffset": [
+       -2.5,
+       1.6,
+       4.5
+      ],
+      "followLocal": false,
+      "actorId": null,
+      "actorBone": "chest",
+      "aimYawOffset": 0,
+      "aimPitchOffset": 0,
+      "smoothness": 0.18,
+      "followTrack": true,
+      "rot": [
+       -7.048774787917483,
+       143.74616226255523,
+       0
+      ],
+      "curve": {
+       "preset": "cubicInOut",
+       "bezier": [
+        0.65,
+        0,
+        0.35,
+        1
+       ]
+      }
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "trackKeys": [],
+    "smoothKeys": [],
+    "followTrack": true,
+    "rot": [
+     -7.048774787917483,
+     143.74616226255523,
+     0
+    ]
+   }
+  ],
+  "cuts": [
+   {
+    "id": "cut_mxskdsyz_2",
+    "frame": 0,
+    "cameraId": "cam_1",
+    "label": "Opening Shot"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-18T05:47:31.851Z"
+ }
+}

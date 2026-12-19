@@ -1,0 +1,5187 @@
+{
+ "projectId": "last_bloom_s01",
+ "title": "The Last Bloom · 01 · Copper Valley",
+ "cinematography": {
+  "aspect": "2.39:1",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "eye": [
+    85.23,
+    4.96,
+    -57.5
+   ],
+   "yaw": -0.157,
+   "pitch": 0.717,
+   "dist": 6,
+   "target": [
+    85.8,
+    1.77,
+    -61.11
+   ]
+  },
+  "cameras": [
+   {
+    "id": "last_bloom_s01_cam01",
+    "name": "01   Copper Valley",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     116.95,
+     6.1,
+     109.75
+    ],
+    "aimMode": "point",
+    "target": [
+     86.95,
+     1,
+     74.75
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 32,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 46.38,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk2",
+      "frame": 0,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       116.95,
+       6.1,
+       109.75
+      ],
+      "aimMode": "point",
+      "target": [
+       86.95,
+       1,
+       74.75
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk3",
+      "frame": 82,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       112.67916666666667,
+       6.1,
+       105.47916666666667
+      ],
+      "aimMode": "point",
+      "target": [
+       82.67916666666667,
+       1,
+       70.47916666666667
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam02",
+    "name": "02A   Midnight",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     155.78400000000002,
+     5.24,
+     25.4
+    ],
+    "aimMode": "point",
+    "target": [
+     152.464,
+     4.68,
+     23.33
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 32,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 3.95,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk4",
+      "frame": 82,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       155.78400000000002,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       152.464,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk5",
+      "frame": 86,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       153.542,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       150.22199999999998,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk6",
+      "frame": 90,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       151.3,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       147.98,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk7",
+      "frame": 94,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       149.059,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       145.73899999999998,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk8",
+      "frame": 98,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       146.817,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       143.49699999999999,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk9",
+      "frame": 102,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       144.57500000000002,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       141.255,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk10",
+      "frame": 106,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       142.334,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       139.01399999999998,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk11",
+      "frame": 110,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       140.092,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       136.772,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk12",
+      "frame": 114,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       137.85000000000002,
+       5.24,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       134.53,
+       4.68,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk13",
+      "frame": 118,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       135.609,
+       4.986000000000001,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       132.289,
+       4.426,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk14",
+      "frame": 122,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       133.36700000000002,
+       4.399,
+       25.4
+      ],
+      "aimMode": "point",
+      "target": [
+       130.047,
+       3.839,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk15",
+      "frame": 126,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       131.125,
+       3.801,
+       25.401985584696515
+      ],
+      "aimMode": "point",
+      "target": [
+       127.80499999999999,
+       3.2409999999999997,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk16",
+      "frame": 130,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       128.89085023215637,
+       3.2030000000000003,
+       25.447445601173666
+      ],
+      "aimMode": "point",
+      "target": [
+       125.56400000000001,
+       2.643,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk17",
+      "frame": 134,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       126.67766529492455,
+       2.606,
+       25.546615135187526
+      ],
+      "aimMode": "point",
+      "target": [
+       123.322,
+       2.046,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk18",
+      "frame": 138,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       124.48404531947993,
+       2.084,
+       25.691069164379396
+      ],
+      "aimMode": "point",
+      "target": [
+       121.08,
+       1.524,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk19",
+      "frame": 142,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       122.30779602634703,
+       2.041,
+       25.87238266639058
+      ],
+      "aimMode": "point",
+      "target": [
+       118.839,
+       1.4809999999999999,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk20",
+      "frame": 146,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       120.14372313605043,
+       2.04,
+       26.08213061886237
+      ],
+      "aimMode": "point",
+      "target": [
+       116.59700000000001,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk21",
+      "frame": 150,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       117.9896323691146,
+       2.04,
+       26.311887999436074
+      ],
+      "aimMode": "point",
+      "target": [
+       114.355,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk22",
+      "frame": 154,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       115.84332944606413,
+       2.04,
+       26.55322978575299
+      ],
+      "aimMode": "point",
+      "target": [
+       112.114,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk23",
+      "frame": 158,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       113.70462008742356,
+       2.04,
+       26.79773095545442
+      ],
+      "aimMode": "point",
+      "target": [
+       109.87700000000001,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk24",
+      "frame": 162,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       111.60831001371741,
+       2.04,
+       27.03696648618166
+      ],
+      "aimMode": "point",
+      "target": [
+       107.682,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk25",
+      "frame": 166,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       109.59420494547025,
+       2.04,
+       27.262511355576017
+      ],
+      "aimMode": "point",
+      "target": [
+       105.572,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk26",
+      "frame": 170,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       107.6911106032066,
+       2.0535640138408304,
+       27.465940541278783
+      ],
+      "aimMode": "point",
+      "target": [
+       103.57900000000001,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk27",
+      "frame": 174,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       105.913832707451,
+       2.109829552736127,
+       27.638829020931265
+      ],
+      "aimMode": "point",
+      "target": [
+       101.721,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk28",
+      "frame": 178,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       104.25517697872799,
+       2.2025118544149684,
+       27.77275177217476
+      ],
+      "aimMode": "point",
+      "target": [
+       99.994,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk29",
+      "frame": 182,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       102.70694913756213,
+       2.3237370242214532,
+       27.859283772650574
+      ],
+      "aimMode": "point",
+      "target": [
+       98.393,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk30",
+      "frame": 186,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       101.26195490447795,
+       2.4656311674996796,
+       27.89
+      ],
+      "aimMode": "point",
+      "target": [
+       96.914,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk31",
+      "frame": 190,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       99.912,
+       2.620320389593746,
+       27.89
+      ],
+      "aimMode": "point",
+      "target": [
+       95.552,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk32",
+      "frame": 194,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       98.661,
+       2.779930795847751,
+       27.89
+      ],
+      "aimMode": "point",
+      "target": [
+       94.301,
+       1.48,
+       23.33
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk33",
+      "frame": 198,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       97.519,
+       2.9365884916057925,
+       27.872
+      ],
+      "aimMode": "point",
+      "target": [
+       93.159,
+       1.48,
+       23.311999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk34",
+      "frame": 202,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       96.477,
+       3.08241958221197,
+       27.772880540946655
+      ],
+      "aimMode": "point",
+      "target": [
+       92.117,
+       1.48,
+       23.223999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk35",
+      "frame": 206,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       95.479,
+       3.209550173010381,
+       27.463179564237418
+      ],
+      "aimMode": "point",
+      "target": [
+       91.119,
+       1.48,
+       22.997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk36",
+      "frame": 210,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       94.546,
+       3.3101063693451236,
+       26.893761833208114
+      ],
+      "aimMode": "point",
+      "target": [
+       90.186,
+       1.48,
+       22.576999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk37",
+      "frame": 214,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       93.741,
+       3.3762142765602974,
+       26.065306536438765
+      ],
+      "aimMode": "point",
+      "target": [
+       89.381,
+       1.48,
+       21.947999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk38",
+      "frame": 218,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       93.117,
+       3.4000000000000004,
+       25.021492862509387
+      ],
+      "aimMode": "point",
+      "target": [
+       88.757,
+       1.48,
+       21.136999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk39",
+      "frame": 222,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.69,
+       3.4000000000000004,
+       23.819999999999997
+      ],
+      "aimMode": "point",
+      "target": [
+       88.33,
+       1.48,
+       20.185
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk40",
+      "frame": 226,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.405,
+       3.4000000000000004,
+       22.407507137490608
+      ],
+      "aimMode": "point",
+      "target": [
+       88.045,
+       1.48,
+       19.022
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk41",
+      "frame": 230,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.2,
+       3.4000000000000004,
+       20.76769346356123
+      ],
+      "aimMode": "point",
+      "target": [
+       87.84,
+       1.48,
+       17.615
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk42",
+      "frame": 234,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.037,
+       3.4000000000000004,
+       19.021238166791886
+      ],
+      "aimMode": "point",
+      "target": [
+       87.677,
+       1.48,
+       16.067999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk43",
+      "frame": 238,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.932,
+       3.4000000000000004,
+       17.30282043576258
+      ],
+      "aimMode": "point",
+      "target": [
+       87.572,
+       1.48,
+       14.499
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk44",
+      "frame": 242,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.876,
+       3.4000000000000004,
+       15.638119459053343
+      ],
+      "aimMode": "point",
+      "target": [
+       87.516,
+       1.48,
+       12.917
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk45",
+      "frame": 245,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.85600000000001,
+       3.4000000000000004,
+       14.038
+      ],
+      "aimMode": "point",
+      "target": [
+       87.49600000000001,
+       1.48,
+       11.328
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam03",
+    "name": "02B   Across the gap",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     92.84,
+     2.65,
+     12.310000000000015
+    ],
+    "aimMode": "point",
+    "target": [
+     87.19,
+     1.65,
+     11.920000000000014
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 39,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 5.75,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk46",
+      "frame": 245,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.84,
+       2.65,
+       12.310000000000015
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       11.920000000000014
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk47",
+      "frame": 249,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.84,
+       2.65,
+       10.710000000000006
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       10.320000000000006
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk48",
+      "frame": 253,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.84,
+       2.65,
+       9.109999999999998
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       8.719999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk49",
+      "frame": 257,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.84,
+       2.65,
+       7.484479166666669
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       7.120000000000003
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk50",
+      "frame": 261,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.84,
+       2.65,
+       5.776346450617292
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       5.5200000000000085
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk51",
+      "frame": 265,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.83859900826447,
+       2.65,
+       3.99302854938273
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.65,
+       3.920000000000014
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk52",
+      "frame": 269,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.80669421487603,
+       2.662589018351438,
+       2.1448958333333388
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.6518318746183593,
+       2.3200000000000056
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk53",
+      "frame": 273,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.73765884297521,
+       2.7153336514444026,
+       0.24231867283951747
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.6921331162222675,
+       0.7200000000000114
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk54",
+      "frame": 277,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.63809388429752,
+       2.803415879909825,
+       -1.7043325617283778
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.7746407490331773,
+       -0.8799999999999829
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk55",
+      "frame": 281,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.51460033057852,
+       2.9205534645703795,
+       -3.6846875000000057
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       1.8852859759820881,
+       -2.4800000000000058
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk56",
+      "frame": 285,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.37377917355371,
+       3.0604641662487397,
+       -5.688375771604939
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       2.01,
+       -4.08
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk57",
+      "frame": 289,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.22223140495868,
+       3.216865745767581,
+       -7.705027006172834
+      ],
+      "aimMode": "point",
+      "target": [
+       87.19,
+       2.1347140240179114,
+       -5.679999999999994
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk58",
+      "frame": 293,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       92.06655801652893,
+       3.383475963949576,
+       -9.724270833333335
+      ],
+      "aimMode": "point",
+      "target": [
+       87.18755750050886,
+       2.245359250966823,
+       -7.280000000000003
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk59",
+      "frame": 297,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.91336,
+       3.5540125816174,
+       -11.735736882716047
+      ],
+      "aimMode": "point",
+      "target": [
+       87.13382251170364,
+       2.3278668837777325,
+       -8.879999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk60",
+      "frame": 301,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.76923834710745,
+       3.722193359593726,
+       -13.729054783950609
+      ],
+      "aimMode": "point",
+      "target": [
+       87.02381233462243,
+       2.3681681253816405,
+       -10.479999999999992
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk61",
+      "frame": 305,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.64079404958677,
+       3.88173605870123,
+       -15.693854166666666
+      ],
+      "aimMode": "point",
+      "target": [
+       86.87628536535722,
+       2.37,
+       -12.08
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk62",
+      "frame": 309,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.53462809917356,
+       4.026358439762585,
+       -17.61976466049382
+      ],
+      "aimMode": "point",
+      "target": [
+       86.71000000000001,
+       2.35392835334826,
+       -13.679999999999994
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk63",
+      "frame": 313,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.45734148760332,
+       4.149778263600465,
+       -19.496415895061716
+      ],
+      "aimMode": "point",
+      "target": [
+       86.54371463464278,
+       2.2499755750050885,
+       -15.279999999999989
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk64",
+      "frame": 317,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41553520661157,
+       4.245713291037545,
+       -21.3134375
+      ],
+      "aimMode": "point",
+      "target": [
+       86.39618766537757,
+       2.104988805210666,
+       -16.879999999999995
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk65",
+      "frame": 321,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.307881282896498,
+       -23.060459104938264
+      ],
+      "aimMode": "point",
+      "target": [
+       86.28617748829636,
+       1.984622430286994,
+       -18.47999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk66",
+      "frame": 325,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -24.727110339506158
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23244249949114,
+       1.9500000000000002,
+       -20.079999999999984
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk67",
+      "frame": 329,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -26.329999999999995
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -21.679999999999993
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk68",
+      "frame": 333,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -27.92999999999999
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -23.279999999999987
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk69",
+      "frame": 337,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -29.529999999999983
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -24.87999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk70",
+      "frame": 341,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -31.130000000000006
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -26.480000000000004
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk71",
+      "frame": 345,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -32.730000000000004
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -28.08
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk72",
+      "frame": 348,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       91.41,
+       4.33,
+       -33.92999999999999
+      ],
+      "aimMode": "point",
+      "target": [
+       86.23,
+       1.9500000000000002,
+       -29.279999999999987
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam04",
+    "name": "03A   Wrong side",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     85.23,
+     4.96,
+     -25.53999999999999
+    ],
+    "aimMode": "point",
+    "target": [
+     86.18,
+     1.916,
+     -29.829999999999988
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 29,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 5.35,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk73",
+      "frame": 348,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -25.53999999999999
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -29.829999999999988
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk74",
+      "frame": 352,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -27.14717149264718
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -31.430874225326214
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk75",
+      "frame": 356,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -28.767799917443185
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -33.037623108778554
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk76",
+      "frame": 360,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -30.400556194669537
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -34.650494971169444
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk77",
+      "frame": 364,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -32.0441112446079
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -36.26883669474549
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk78",
+      "frame": 368,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -33.69713598753988
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -37.89199516175325
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk79",
+      "frame": 372,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -35.35830134374703
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -39.51931725443923
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk80",
+      "frame": 376,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -37.026278233510965
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -41.15014985505
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk81",
+      "frame": 380,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -38.69973757711332
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -42.78383984583214
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk82",
+      "frame": 384,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -40.37735029483565
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -44.41973410903215
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk83",
+      "frame": 388,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -42.05778730695958
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -46.057179526896604
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk84",
+      "frame": 392,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -43.73971953376673
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -47.69552298167206
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk85",
+      "frame": 396,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -45.42181789553866
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -49.33411135560505
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk86",
+      "frame": 400,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -47.10275331255699
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -50.97229153094214
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk87",
+      "frame": 404,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -48.781196705103355
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -52.60941038992989
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk88",
+      "frame": 408,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -50.45581899345929
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -54.244814814814816
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk89",
+      "frame": 412,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -52.12529109790643
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -55.87785168784348
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk90",
+      "frame": 416,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -53.78828393872637
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -57.50786789126244
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk91",
+      "frame": 420,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -55.443468436200725
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -59.13421030731825
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk92",
+      "frame": 424,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -57.089515510611086
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -60.756225818257455
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk93",
+      "frame": 428,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -58.72509608223908
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -62.373261306326626
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk94",
+      "frame": 432,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -60.34888107136626
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -63.984663653772266
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk95",
+      "frame": 436,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -61.95954139827424
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -65.58977974284095
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk96",
+      "frame": 437,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.23,
+       4.96,
+       -62.36
+      ],
+      "aimMode": "point",
+      "target": [
+       86.18,
+       1.916,
+       -65.99
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam05",
+    "name": "03B   There you are",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     85.093,
+     1.826,
+     -66.869
+    ],
+    "aimMode": "point",
+    "target": [
+     84.83500000000001,
+     2.565,
+     -66.16
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 20,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 1.06,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk97",
+      "frame": 437,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.093,
+       1.826,
+       -66.869
+      ],
+      "aimMode": "point",
+      "target": [
+       84.83500000000001,
+       2.565,
+       -66.16
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk98",
+      "frame": 540,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.093,
+       1.826,
+       -108.06899999999999
+      ],
+      "aimMode": "point",
+      "target": [
+       84.83500000000001,
+       2.565,
+       -107.35999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam06",
+    "name": "04   Homeward",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     84.06,
+     3.32,
+     -104.89
+    ],
+    "aimMode": "point",
+    "target": [
+     87.59,
+     2.31,
+     -106.20999999999998
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 21,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 3.9,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk99",
+      "frame": 540,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -104.89
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.31,
+       -106.20999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk100",
+      "frame": 544,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -106.49000000000036
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.31,
+       -107.81
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk101",
+      "frame": 548,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -108.08999999999982
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.31,
+       -109.40999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk102",
+      "frame": 552,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -109.69000000000018
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.31,
+       -111.00999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk103",
+      "frame": 556,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -111.28999999999964
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.3234749272212882,
+       -112.60999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk104",
+      "frame": 560,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -112.89
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.358441510517036,
+       -114.20999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk105",
+      "frame": 564,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -114.49000000000036
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.406712452335069,
+       -115.80999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk106",
+      "frame": 568,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -116.08999999999982
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.4601004551232113,
+       -117.41
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk107",
+      "frame": 572,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -117.69000000000018
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.510418221329288,
+       -119.00999999999996
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk108",
+      "frame": 576,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -119.28999999999964
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.5494784534011234,
+       -120.60999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk109",
+      "frame": 580,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -120.89
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.5690938537865433,
+       -122.21000000000001
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk110",
+      "frame": 584,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -122.49000000000036
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.5700000000000003,
+       -123.80999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk111",
+      "frame": 588,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -124.08999999999982
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.509650638617581,
+       -125.41
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk112",
+      "frame": 592,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -125.69000000000018
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       2.285240420736289,
+       -127.00999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk113",
+      "frame": 596,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -127.28999999999964
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.9750000000000003,
+       -128.60999999999999
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk114",
+      "frame": 600,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -128.89
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.6647595792637118,
+       -130.21
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk115",
+      "frame": 604,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -130.49000000000035
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.4403493613824194,
+       -131.81000000000003
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk116",
+      "frame": 608,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -132.0899999999998
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -133.37375
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk117",
+      "frame": 612,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -133.69000000000017
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -134.87
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk118",
+      "frame": 616,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -135.28999999999962
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -136.30624999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk119",
+      "frame": 620,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -136.89
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -137.69
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk120",
+      "frame": 624,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06,
+       3.32,
+       -138.49000000000035
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -139.02874999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk121",
+      "frame": 628,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.060038383936,
+       3.32,
+       -140.09001532992994
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -140.32999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk122",
+      "frame": 632,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.06464586289135,
+       3.32,
+       -141.69182768139666
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -141.60124999999996
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk123",
+      "frame": 636,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.07694602429089,
+       3.32,
+       -143.29657078874018
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -142.84999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk124",
+      "frame": 640,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.09697573738411,
+       3.32,
+       -144.90414091127454
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -144.08375
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk125",
+      "frame": 644,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.12479537971885,
+       3.32,
+       -146.5144579128608
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -145.30999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk126",
+      "frame": 648,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.16064266487066,
+       3.32,
+       -148.12742798673443
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -146.53625
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk127",
+      "frame": 652,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.2130993637706,
+       3.32,
+       -149.74096027746344
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -147.77
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk128",
+      "frame": 656,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.28706452635905,
+       3.32,
+       -151.35364974329528
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -149.01874999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk129",
+      "frame": 660,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.38252500346873,
+       3.32,
+       -152.96520968812968
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -150.29
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk130",
+      "frame": 664,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.49946382459949,
+       3.32,
+       -154.5753536166644
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -151.59125000000003
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk131",
+      "frame": 668,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.63786020093549,
+       3.32,
+       -156.1837952853297
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -152.92999999999998
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk132",
+      "frame": 672,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.79768952904116,
+       3.32,
+       -157.79024875317805
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -154.31375
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk133",
+      "frame": 676,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       84.97892339523447,
+       3.32,
+       -159.39442843271095
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -155.74999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk134",
+      "frame": 680,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.181529580639,
+       3.32,
+       -160.99604914065665
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -157.24625
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk135",
+      "frame": 684,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.40547206691078,
+       3.32,
+       -162.59482614866218
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -158.80999999999997
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk136",
+      "frame": 688,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.650711042642,
+       3.32,
+       -164.19047523391365
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -160.39245540807522
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk137",
+      "frame": 692,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       85.91720291043862,
+       3.32,
+       -165.78271272966705
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -161.60755961822073
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk138",
+      "frame": 696,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       86.2049002946702,
+       3.32,
+       -167.3712555756703
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -162.42329827197594
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk139",
+      "frame": 700,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       86.51375204989314,
+       3.32,
+       -168.95582136849188
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -162.97858112808527
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk140",
+      "frame": 704,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       86.843703269942,
+       3.32,
+       -170.53612841171892
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -163.41231794529313
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk141",
+      "frame": 708,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       87.1946952976909,
+       3.32,
+       -172.11189576603817
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -163.8634184823441
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk142",
+      "frame": 712,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       87.56666573548193,
+       3.32,
+       -173.68284329918313
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -164.4707924979826
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk143",
+      "frame": 716,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       87.95954845621652,
+       3.32,
+       -175.24869173572796
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -165.37334975095303
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk144",
+      "frame": 720,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       88.37327361511288,
+       3.32,
+       -176.80916270674308
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -166.71
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   },
+   {
+    "id": "last_bloom_s01_cam07",
+    "name": "05   Ten Days Later",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [
+     88.37327361511288,
+     3.32,
+     -176.80916270674308
+    ],
+    "aimMode": "point",
+    "target": [
+     87.59,
+     1.3800000000000003,
+     -166.71
+    ],
+    "followOffset": [
+     0,
+     0,
+     0
+    ],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 21,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 3,
+    "autoFocus": true,
+    "focusDist": 10.31,
+    "aperture": 0,
+    "motionBlur": 0,
+    "exposure": 0,
+    "transformKeys": [
+     {
+      "id": "last_bloom_s01_tk145",
+      "frame": 720,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       88.37327361511288,
+       3.32,
+       -176.80916270674308
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -166.71
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     },
+     {
+      "id": "last_bloom_s01_tk146",
+      "frame": 864,
+      "smoothness": 0,
+      "curve": {
+       "preset": "linear",
+       "bezier": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "followLocal": false,
+      "eye": [
+       116.26409578106544,
+       3.32,
+       -227.1627152099651
+      ],
+      "aimMode": "point",
+      "target": [
+       87.59,
+       1.3800000000000003,
+       -224.31000000000003
+      ],
+      "followOffset": [
+       0,
+       0,
+       0
+      ],
+      "actorId": null,
+      "actorBone": "chest"
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 16,
+    "trackKeys": [],
+    "smoothKeys": []
+   }
+  ],
+  "cuts": [
+   {
+    "id": "last_bloom_s01_cut1",
+    "frame": 0,
+    "cameraId": "last_bloom_s01_cam01",
+    "label": "01   Copper Valley"
+   },
+   {
+    "id": "last_bloom_s01_cut2",
+    "frame": 82,
+    "cameraId": "last_bloom_s01_cam02",
+    "label": "02A   Midnight"
+   },
+   {
+    "id": "last_bloom_s01_cut3",
+    "frame": 245,
+    "cameraId": "last_bloom_s01_cam03",
+    "label": "02B   Across the gap"
+   },
+   {
+    "id": "last_bloom_s01_cut4",
+    "frame": 348,
+    "cameraId": "last_bloom_s01_cam04",
+    "label": "03A   Wrong side"
+   },
+   {
+    "id": "last_bloom_s01_cut5",
+    "frame": 461,
+    "cameraId": "last_bloom_s01_cam05",
+    "label": "03B   There you are"
+   },
+   {
+    "id": "last_bloom_s01_cut6",
+    "frame": 540,
+    "cameraId": "last_bloom_s01_cam06",
+    "label": "04   Homeward"
+   },
+   {
+    "id": "last_bloom_s01_cut7",
+    "frame": 720,
+    "cameraId": "last_bloom_s01_cam07",
+    "label": "05   Ten Days Later"
+   }
+  ],
+  "userEdited": true,
+  "savedAt": "2026-12-18T05:45:16.848Z",
+  "codeSig": "{\"aspect\":\"2.39:1\",\"passepartout\":0.86,\"guides\":\"thirds\",\"cameras\":[{\"id\":\"last_bloom_s01_cam01\",\"name\":\"01   Copper Valley\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[116.95,6.1,109.75],\"aimMode\":\"point\",\"target\":[86.95,1,74.75],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":46.38,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk2\",\"frame\":0,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[116.95,6.1,109.75],\"aimMode\":\"point\",\"target\":[86.95,1,74.75],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk3\",\"frame\":82,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[112.67916666666667,6.1,105.47916666666667],\"aimMode\":\"point\",\"target\":[82.67916666666667,1,70.47916666666667],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam02\",\"name\":\"02A   Midnight\",\"color\":\"#A6A6A6\",\"visible\":true,\"locked\":false,\"eye\":[155.78400000000002,5.24,25.4],\"aimMode\":\"point\",\"target\":[152.464,4.68,23.33],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":32,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":3.95,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk4\",\"frame\":82,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[155.78400000000002,5.24,25.4],\"aimMode\":\"point\",\"target\":[152.464,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk5\",\"frame\":86,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[153.542,5.24,25.4],\"aimMode\":\"point\",\"target\":[150.22199999999998,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk6\",\"frame\":90,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[151.3,5.24,25.4],\"aimMode\":\"point\",\"target\":[147.98,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk7\",\"frame\":94,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[149.059,5.24,25.4],\"aimMode\":\"point\",\"target\":[145.73899999999998,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk8\",\"frame\":98,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[146.817,5.24,25.4],\"aimMode\":\"point\",\"target\":[143.49699999999999,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk9\",\"frame\":102,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[144.57500000000002,5.24,25.4],\"aimMode\":\"point\",\"target\":[141.255,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk10\",\"frame\":106,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[142.334,5.24,25.4],\"aimMode\":\"point\",\"target\":[139.01399999999998,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk11\",\"frame\":110,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[140.092,5.24,25.4],\"aimMode\":\"point\",\"target\":[136.772,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk12\",\"frame\":114,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[137.85000000000002,5.24,25.4],\"aimMode\":\"point\",\"target\":[134.53,4.68,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk13\",\"frame\":118,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[135.609,4.986000000000001,25.4],\"aimMode\":\"point\",\"target\":[132.289,4.426,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk14\",\"frame\":122,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[133.36700000000002,4.399,25.4],\"aimMode\":\"point\",\"target\":[130.047,3.839,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk15\",\"frame\":126,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[131.125,3.801,25.401985584696515],\"aimMode\":\"point\",\"target\":[127.80499999999999,3.2409999999999997,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk16\",\"frame\":130,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[128.89085023215637,3.2030000000000003,25.447445601173666],\"aimMode\":\"point\",\"target\":[125.56400000000001,2.643,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk17\",\"frame\":134,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[126.67766529492455,2.606,25.546615135187526],\"aimMode\":\"point\",\"target\":[123.322,2.046,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk18\",\"frame\":138,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[124.48404531947993,2.084,25.691069164379396],\"aimMode\":\"point\",\"target\":[121.08,1.524,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk19\",\"frame\":142,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[122.30779602634703,2.041,25.87238266639058],\"aimMode\":\"point\",\"target\":[118.839,1.4809999999999999,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk20\",\"frame\":146,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[120.14372313605043,2.04,26.08213061886237],\"aimMode\":\"point\",\"target\":[116.59700000000001,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk21\",\"frame\":150,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[117.9896323691146,2.04,26.311887999436074],\"aimMode\":\"point\",\"target\":[114.355,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk22\",\"frame\":154,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[115.84332944606413,2.04,26.55322978575299],\"aimMode\":\"point\",\"target\":[112.114,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk23\",\"frame\":158,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[113.70462008742356,2.04,26.79773095545442],\"aimMode\":\"point\",\"target\":[109.87700000000001,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk24\",\"frame\":162,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[111.60831001371741,2.04,27.03696648618166],\"aimMode\":\"point\",\"target\":[107.682,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk25\",\"frame\":166,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[109.59420494547025,2.04,27.262511355576017],\"aimMode\":\"point\",\"target\":[105.572,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk26\",\"frame\":170,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[107.6911106032066,2.0535640138408304,27.465940541278783],\"aimMode\":\"point\",\"target\":[103.57900000000001,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk27\",\"frame\":174,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[105.913832707451,2.109829552736127,27.638829020931265],\"aimMode\":\"point\",\"target\":[101.721,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk28\",\"frame\":178,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[104.25517697872799,2.2025118544149684,27.77275177217476],\"aimMode\":\"point\",\"target\":[99.994,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk29\",\"frame\":182,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[102.70694913756213,2.3237370242214532,27.859283772650574],\"aimMode\":\"point\",\"target\":[98.393,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk30\",\"frame\":186,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[101.26195490447795,2.4656311674996796,27.89],\"aimMode\":\"point\",\"target\":[96.914,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk31\",\"frame\":190,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[99.912,2.620320389593746,27.89],\"aimMode\":\"point\",\"target\":[95.552,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk32\",\"frame\":194,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[98.661,2.779930795847751,27.89],\"aimMode\":\"point\",\"target\":[94.301,1.48,23.33],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk33\",\"frame\":198,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[97.519,2.9365884916057925,27.872],\"aimMode\":\"point\",\"target\":[93.159,1.48,23.311999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk34\",\"frame\":202,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[96.477,3.08241958221197,27.772880540946655],\"aimMode\":\"point\",\"target\":[92.117,1.48,23.223999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk35\",\"frame\":206,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[95.479,3.209550173010381,27.463179564237418],\"aimMode\":\"point\",\"target\":[91.119,1.48,22.997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk36\",\"frame\":210,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[94.546,3.3101063693451236,26.893761833208114],\"aimMode\":\"point\",\"target\":[90.186,1.48,22.576999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk37\",\"frame\":214,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[93.741,3.3762142765602974,26.065306536438765],\"aimMode\":\"point\",\"target\":[89.381,1.48,21.947999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk38\",\"frame\":218,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[93.117,3.4000000000000004,25.021492862509387],\"aimMode\":\"point\",\"target\":[88.757,1.48,21.136999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk39\",\"frame\":222,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.69,3.4000000000000004,23.819999999999997],\"aimMode\":\"point\",\"target\":[88.33,1.48,20.185],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk40\",\"frame\":226,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.405,3.4000000000000004,22.407507137490608],\"aimMode\":\"point\",\"target\":[88.045,1.48,19.022],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk41\",\"frame\":230,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.2,3.4000000000000004,20.76769346356123],\"aimMode\":\"point\",\"target\":[87.84,1.48,17.615],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk42\",\"frame\":234,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.037,3.4000000000000004,19.021238166791886],\"aimMode\":\"point\",\"target\":[87.677,1.48,16.067999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk43\",\"frame\":238,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.932,3.4000000000000004,17.30282043576258],\"aimMode\":\"point\",\"target\":[87.572,1.48,14.499],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk44\",\"frame\":242,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.876,3.4000000000000004,15.638119459053343],\"aimMode\":\"point\",\"target\":[87.516,1.48,12.917],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk45\",\"frame\":245,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.85600000000001,3.4000000000000004,14.038],\"aimMode\":\"point\",\"target\":[87.49600000000001,1.48,11.328],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam03\",\"name\":\"02B   Across the gap\",\"color\":\"#969696\",\"visible\":true,\"locked\":false,\"eye\":[92.84,2.65,12.310000000000015],\"aimMode\":\"point\",\"target\":[87.19,1.65,11.920000000000014],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":39,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":5.75,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk46\",\"frame\":245,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.84,2.65,12.310000000000015],\"aimMode\":\"point\",\"target\":[87.19,1.65,11.920000000000014],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk47\",\"frame\":249,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.84,2.65,10.710000000000006],\"aimMode\":\"point\",\"target\":[87.19,1.65,10.320000000000006],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk48\",\"frame\":253,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.84,2.65,9.109999999999998],\"aimMode\":\"point\",\"target\":[87.19,1.65,8.719999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk49\",\"frame\":257,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.84,2.65,7.484479166666669],\"aimMode\":\"point\",\"target\":[87.19,1.65,7.120000000000003],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk50\",\"frame\":261,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.84,2.65,5.776346450617292],\"aimMode\":\"point\",\"target\":[87.19,1.65,5.5200000000000085],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk51\",\"frame\":265,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.83859900826447,2.65,3.99302854938273],\"aimMode\":\"point\",\"target\":[87.19,1.65,3.920000000000014],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk52\",\"frame\":269,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.80669421487603,2.662589018351438,2.1448958333333388],\"aimMode\":\"point\",\"target\":[87.19,1.6518318746183593,2.3200000000000056],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk53\",\"frame\":273,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.73765884297521,2.7153336514444026,0.24231867283951747],\"aimMode\":\"point\",\"target\":[87.19,1.6921331162222675,0.7200000000000114],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk54\",\"frame\":277,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.63809388429752,2.803415879909825,-1.7043325617283778],\"aimMode\":\"point\",\"target\":[87.19,1.7746407490331773,-0.8799999999999829],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk55\",\"frame\":281,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.51460033057852,2.9205534645703795,-3.6846875000000057],\"aimMode\":\"point\",\"target\":[87.19,1.8852859759820881,-2.4800000000000058],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk56\",\"frame\":285,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.37377917355371,3.0604641662487397,-5.688375771604939],\"aimMode\":\"point\",\"target\":[87.19,2.01,-4.08],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk57\",\"frame\":289,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.22223140495868,3.216865745767581,-7.705027006172834],\"aimMode\":\"point\",\"target\":[87.19,2.1347140240179114,-5.679999999999994],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk58\",\"frame\":293,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[92.06655801652893,3.383475963949576,-9.724270833333335],\"aimMode\":\"point\",\"target\":[87.18755750050886,2.245359250966823,-7.280000000000003],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk59\",\"frame\":297,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.91336,3.5540125816174,-11.735736882716047],\"aimMode\":\"point\",\"target\":[87.13382251170364,2.3278668837777325,-8.879999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk60\",\"frame\":301,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.76923834710745,3.722193359593726,-13.729054783950609],\"aimMode\":\"point\",\"target\":[87.02381233462243,2.3681681253816405,-10.479999999999992],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk61\",\"frame\":305,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.64079404958677,3.88173605870123,-15.693854166666666],\"aimMode\":\"point\",\"target\":[86.87628536535722,2.37,-12.08],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk62\",\"frame\":309,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.53462809917356,4.026358439762585,-17.61976466049382],\"aimMode\":\"point\",\"target\":[86.71000000000001,2.35392835334826,-13.679999999999994],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk63\",\"frame\":313,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.45734148760332,4.149778263600465,-19.496415895061716],\"aimMode\":\"point\",\"target\":[86.54371463464278,2.2499755750050885,-15.279999999999989],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk64\",\"frame\":317,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41553520661157,4.245713291037545,-21.3134375],\"aimMode\":\"point\",\"target\":[86.39618766537757,2.104988805210666,-16.879999999999995],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk65\",\"frame\":321,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.307881282896498,-23.060459104938264],\"aimMode\":\"point\",\"target\":[86.28617748829636,1.984622430286994,-18.47999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk66\",\"frame\":325,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-24.727110339506158],\"aimMode\":\"point\",\"target\":[86.23244249949114,1.9500000000000002,-20.079999999999984],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk67\",\"frame\":329,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-26.329999999999995],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-21.679999999999993],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk68\",\"frame\":333,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-27.92999999999999],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-23.279999999999987],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk69\",\"frame\":337,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-29.529999999999983],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-24.87999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk70\",\"frame\":341,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-31.130000000000006],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-26.480000000000004],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk71\",\"frame\":345,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-32.730000000000004],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-28.08],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk72\",\"frame\":348,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[91.41,4.33,-33.92999999999999],\"aimMode\":\"point\",\"target\":[86.23,1.9500000000000002,-29.279999999999987],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam04\",\"name\":\"03A   Wrong side\",\"color\":\"#C4C4C4\",\"visible\":true,\"locked\":false,\"eye\":[85.23,4.96,-25.53999999999999],\"aimMode\":\"point\",\"target\":[86.18,1.916,-29.829999999999988],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":29,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":5.35,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk73\",\"frame\":348,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-25.53999999999999],\"aimMode\":\"point\",\"target\":[86.18,1.916,-29.829999999999988],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk74\",\"frame\":352,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-27.14717149264718],\"aimMode\":\"point\",\"target\":[86.18,1.916,-31.430874225326214],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk75\",\"frame\":356,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-28.767799917443185],\"aimMode\":\"point\",\"target\":[86.18,1.916,-33.037623108778554],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk76\",\"frame\":360,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-30.400556194669537],\"aimMode\":\"point\",\"target\":[86.18,1.916,-34.650494971169444],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk77\",\"frame\":364,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-32.0441112446079],\"aimMode\":\"point\",\"target\":[86.18,1.916,-36.26883669474549],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk78\",\"frame\":368,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-33.69713598753988],\"aimMode\":\"point\",\"target\":[86.18,1.916,-37.89199516175325],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk79\",\"frame\":372,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-35.35830134374703],\"aimMode\":\"point\",\"target\":[86.18,1.916,-39.51931725443923],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk80\",\"frame\":376,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-37.026278233510965],\"aimMode\":\"point\",\"target\":[86.18,1.916,-41.15014985505],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk81\",\"frame\":380,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-38.69973757711332],\"aimMode\":\"point\",\"target\":[86.18,1.916,-42.78383984583214],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk82\",\"frame\":384,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-40.37735029483565],\"aimMode\":\"point\",\"target\":[86.18,1.916,-44.41973410903215],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk83\",\"frame\":388,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-42.05778730695958],\"aimMode\":\"point\",\"target\":[86.18,1.916,-46.057179526896604],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk84\",\"frame\":392,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-43.73971953376673],\"aimMode\":\"point\",\"target\":[86.18,1.916,-47.69552298167206],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk85\",\"frame\":396,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-45.42181789553866],\"aimMode\":\"point\",\"target\":[86.18,1.916,-49.33411135560505],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk86\",\"frame\":400,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-47.10275331255699],\"aimMode\":\"point\",\"target\":[86.18,1.916,-50.97229153094214],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk87\",\"frame\":404,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-48.781196705103355],\"aimMode\":\"point\",\"target\":[86.18,1.916,-52.60941038992989],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk88\",\"frame\":408,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-50.45581899345929],\"aimMode\":\"point\",\"target\":[86.18,1.916,-54.244814814814816],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk89\",\"frame\":412,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-52.12529109790643],\"aimMode\":\"point\",\"target\":[86.18,1.916,-55.87785168784348],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk90\",\"frame\":416,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-53.78828393872637],\"aimMode\":\"point\",\"target\":[86.18,1.916,-57.50786789126244],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk91\",\"frame\":420,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-55.443468436200725],\"aimMode\":\"point\",\"target\":[86.18,1.916,-59.13421030731825],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk92\",\"frame\":424,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-57.089515510611086],\"aimMode\":\"point\",\"target\":[86.18,1.916,-60.756225818257455],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk93\",\"frame\":428,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-58.72509608223908],\"aimMode\":\"point\",\"target\":[86.18,1.916,-62.373261306326626],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk94\",\"frame\":432,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-60.34888107136626],\"aimMode\":\"point\",\"target\":[86.18,1.916,-63.984663653772266],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk95\",\"frame\":436,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-61.95954139827424],\"aimMode\":\"point\",\"target\":[86.18,1.916,-65.58977974284095],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk96\",\"frame\":437,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.23,4.96,-62.36],\"aimMode\":\"point\",\"target\":[86.18,1.916,-65.99],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam05\",\"name\":\"03B   There you are\",\"color\":\"#8A8A8A\",\"visible\":true,\"locked\":false,\"eye\":[85.093,1.826,-66.869],\"aimMode\":\"point\",\"target\":[84.83500000000001,2.565,-66.16],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":20,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":1.06,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk97\",\"frame\":437,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.093,1.826,-66.869],\"aimMode\":\"point\",\"target\":[84.83500000000001,2.565,-66.16],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk98\",\"frame\":540,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.093,1.826,-108.06899999999999],\"aimMode\":\"point\",\"target\":[84.83500000000001,2.565,-107.35999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam06\",\"name\":\"04   Homeward\",\"color\":\"#B0B0B0\",\"visible\":true,\"locked\":false,\"eye\":[84.06,3.32,-104.89],\"aimMode\":\"point\",\"target\":[87.59,2.31,-106.20999999999998],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":21,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":3.9,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk99\",\"frame\":540,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-104.89],\"aimMode\":\"point\",\"target\":[87.59,2.31,-106.20999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk100\",\"frame\":544,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-106.49000000000036],\"aimMode\":\"point\",\"target\":[87.59,2.31,-107.81],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk101\",\"frame\":548,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-108.08999999999982],\"aimMode\":\"point\",\"target\":[87.59,2.31,-109.40999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk102\",\"frame\":552,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-109.69000000000018],\"aimMode\":\"point\",\"target\":[87.59,2.31,-111.00999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk103\",\"frame\":556,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-111.28999999999964],\"aimMode\":\"point\",\"target\":[87.59,2.3234749272212882,-112.60999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk104\",\"frame\":560,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-112.89],\"aimMode\":\"point\",\"target\":[87.59,2.358441510517036,-114.20999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk105\",\"frame\":564,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-114.49000000000036],\"aimMode\":\"point\",\"target\":[87.59,2.406712452335069,-115.80999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk106\",\"frame\":568,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-116.08999999999982],\"aimMode\":\"point\",\"target\":[87.59,2.4601004551232113,-117.41],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk107\",\"frame\":572,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-117.69000000000018],\"aimMode\":\"point\",\"target\":[87.59,2.510418221329288,-119.00999999999996],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk108\",\"frame\":576,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-119.28999999999964],\"aimMode\":\"point\",\"target\":[87.59,2.5494784534011234,-120.60999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk109\",\"frame\":580,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-120.89],\"aimMode\":\"point\",\"target\":[87.59,2.5690938537865433,-122.21000000000001],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk110\",\"frame\":584,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-122.49000000000036],\"aimMode\":\"point\",\"target\":[87.59,2.5700000000000003,-123.80999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk111\",\"frame\":588,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-124.08999999999982],\"aimMode\":\"point\",\"target\":[87.59,2.509650638617581,-125.41],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk112\",\"frame\":592,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-125.69000000000018],\"aimMode\":\"point\",\"target\":[87.59,2.285240420736289,-127.00999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk113\",\"frame\":596,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-127.28999999999964],\"aimMode\":\"point\",\"target\":[87.59,1.9750000000000003,-128.60999999999999],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk114\",\"frame\":600,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-128.89],\"aimMode\":\"point\",\"target\":[87.59,1.6647595792637118,-130.21],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk115\",\"frame\":604,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-130.49000000000035],\"aimMode\":\"point\",\"target\":[87.59,1.4403493613824194,-131.81000000000003],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk116\",\"frame\":608,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-132.0899999999998],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-133.37375],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk117\",\"frame\":612,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-133.69000000000017],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-134.87],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk118\",\"frame\":616,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-135.28999999999962],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-136.30624999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk119\",\"frame\":620,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-136.89],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-137.69],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk120\",\"frame\":624,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06,3.32,-138.49000000000035],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-139.02874999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk121\",\"frame\":628,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.060038383936,3.32,-140.09001532992994],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-140.32999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk122\",\"frame\":632,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.06464586289135,3.32,-141.69182768139666],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-141.60124999999996],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk123\",\"frame\":636,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.07694602429089,3.32,-143.29657078874018],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-142.84999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk124\",\"frame\":640,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.09697573738411,3.32,-144.90414091127454],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-144.08375],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk125\",\"frame\":644,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.12479537971885,3.32,-146.5144579128608],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-145.30999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk126\",\"frame\":648,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.16064266487066,3.32,-148.12742798673443],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-146.53625],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk127\",\"frame\":652,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.2130993637706,3.32,-149.74096027746344],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-147.77],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk128\",\"frame\":656,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.28706452635905,3.32,-151.35364974329528],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-149.01874999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk129\",\"frame\":660,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.38252500346873,3.32,-152.96520968812968],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-150.29],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk130\",\"frame\":664,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.49946382459949,3.32,-154.5753536166644],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-151.59125000000003],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk131\",\"frame\":668,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.63786020093549,3.32,-156.1837952853297],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-152.92999999999998],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk132\",\"frame\":672,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.79768952904116,3.32,-157.79024875317805],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-154.31375],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk133\",\"frame\":676,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[84.97892339523447,3.32,-159.39442843271095],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-155.74999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk134\",\"frame\":680,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.181529580639,3.32,-160.99604914065665],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-157.24625],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk135\",\"frame\":684,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.40547206691078,3.32,-162.59482614866218],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-158.80999999999997],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk136\",\"frame\":688,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.650711042642,3.32,-164.19047523391365],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-160.39245540807522],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk137\",\"frame\":692,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[85.91720291043862,3.32,-165.78271272966705],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-161.60755961822073],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk138\",\"frame\":696,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[86.2049002946702,3.32,-167.3712555756703],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-162.42329827197594],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk139\",\"frame\":700,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[86.51375204989314,3.32,-168.95582136849188],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-162.97858112808527],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk140\",\"frame\":704,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[86.843703269942,3.32,-170.53612841171892],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-163.41231794529313],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk141\",\"frame\":708,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[87.1946952976909,3.32,-172.11189576603817],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-163.8634184823441],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk142\",\"frame\":712,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[87.56666573548193,3.32,-173.68284329918313],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-164.4707924979826],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk143\",\"frame\":716,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[87.95954845621652,3.32,-175.24869173572796],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-165.37334975095303],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk144\",\"frame\":720,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[88.37327361511288,3.32,-176.80916270674308],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-166.71],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16},{\"id\":\"last_bloom_s01_cam07\",\"name\":\"05   Ten Days Later\",\"color\":\"#B8B8B8\",\"visible\":true,\"locked\":false,\"eye\":[88.37327361511288,3.32,-176.80916270674308],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-166.71],\"followOffset\":[0,0,0],\"followLocal\":false,\"actorId\":null,\"actorBone\":\"chest\",\"aimYawOffset\":0,\"aimPitchOffset\":0,\"smoothness\":0,\"focal\":21,\"roll\":0,\"projection\":\"perspective\",\"shake\":0,\"shakeFreq\":3,\"autoFocus\":true,\"focusDist\":10.31,\"aperture\":0,\"motionBlur\":0,\"exposure\":0,\"transformKeys\":[{\"id\":\"last_bloom_s01_tk145\",\"frame\":720,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[88.37327361511288,3.32,-176.80916270674308],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-166.71],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"},{\"id\":\"last_bloom_s01_tk146\",\"frame\":864,\"smoothness\":0,\"curve\":{\"preset\":\"linear\",\"bezier\":[0,0,1,1]},\"followLocal\":false,\"eye\":[116.26409578106544,3.32,-227.1627152099651],\"aimMode\":\"point\",\"target\":[87.59,1.3800000000000003,-224.31000000000003],\"followOffset\":[0,0,0],\"actorId\":null,\"actorBone\":\"chest\"}],\"lensKeys\":[],\"shakeKeys\":[],\"opticsKeys\":[],\"fstop\":16}],\"cuts\":[{\"id\":\"last_bloom_s01_cut1\",\"frame\":0,\"cameraId\":\"last_bloom_s01_cam01\",\"label\":\"01   Copper Valley\"},{\"id\":\"last_bloom_s01_cut2\",\"frame\":82,\"cameraId\":\"last_bloom_s01_cam02\",\"label\":\"02A   Midnight\"},{\"id\":\"last_bloom_s01_cut3\",\"frame\":245,\"cameraId\":\"last_bloom_s01_cam03\",\"label\":\"02B   Across the gap\"},{\"id\":\"last_bloom_s01_cut4\",\"frame\":348,\"cameraId\":\"last_bloom_s01_cam04\",\"label\":\"03A   Wrong side\"},{\"id\":\"last_bloom_s01_cut5\",\"frame\":437,\"cameraId\":\"last_bloom_s01_cam05\",\"label\":\"03B   There you are\"},{\"id\":\"last_bloom_s01_cut6\",\"frame\":540,\"cameraId\":\"last_bloom_s01_cam06\",\"label\":\"04   Homeward\"},{\"id\":\"last_bloom_s01_cut7\",\"frame\":720,\"cameraId\":\"last_bloom_s01_cam07\",\"label\":\"05   Ten Days Later\"}]}"
+ }
+}

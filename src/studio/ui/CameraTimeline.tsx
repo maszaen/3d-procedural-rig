@@ -52,7 +52,7 @@ import {
 import type { InspectorTab } from './RightInspector';
 import { GraphEditor } from './GraphEditor';
 import { SceneRecButton } from './SceneRecControls';
-import { BlenderScrub, Btn } from './BlenderWidgets';
+import { BL_MENU_CLS, BlenderScrub, Btn } from './BlenderWidgets';
 import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, GROUP_TRACK, groupCurve, groupLabel, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 
 export function formatTimecode(frame: number): string {
@@ -641,14 +641,14 @@ export function CameraTimeline({
               <span className="text-[9px] opacity-75">▾</span>
             </button>
             {openTlMenu === 'editor' && (
-              <div className="absolute left-0 top-[24px] z-50 w-[160px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+              <div className={`absolute left-0 top-[24px] z-50 w-[160px] ${BL_MENU_CLS}`}>
                 <button
                   type="button"
                   onClick={() => {
                     setEditorMode('dopesheet');
                     setOpenTlMenu(null);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                  className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${editorMode === 'dopesheet' ? 'bg-[#4772B3] text-white' : 'hover:bg-[#4772B3] hover:text-white'}`}
                 >
                   <span>Dope Sheet</span>
                   {editorMode === 'dopesheet' && <span className="text-[10px]">✓</span>}
@@ -659,7 +659,7 @@ export function CameraTimeline({
                     setEditorMode('graph');
                     setOpenTlMenu(null);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                  className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${editorMode === 'graph' ? 'bg-[#4772B3] text-white' : 'hover:bg-[#4772B3] hover:text-white'}`}
                 >
                   <span>Graph Editor</span>
                   {editorMode === 'graph' && <span className="text-[10px]">✓</span>}
@@ -682,7 +682,7 @@ export function CameraTimeline({
               View
             </button>
             {openTlMenu === 'view' && (
-              <div className="absolute left-0 top-[24px] z-50 w-[210px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+              <div className={`absolute left-0 top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
                 {editorMode === 'dopesheet' && (
                   <button
                     type="button"
@@ -738,7 +738,7 @@ export function CameraTimeline({
               Key
             </button>
             {openTlMenu === 'key' && (
-              <div className="absolute left-0 top-[24px] z-50 w-[220px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
+              <div className={`absolute left-0 top-[24px] z-50 w-[220px] ${BL_MENU_CLS}`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -1013,9 +1013,9 @@ export function CameraTimeline({
           <div className="sticky top-0 z-30 border-b border-[#161616] bg-[#242424]">
             {/* Baris Ruler + Draggable Work Area In/Out */}
             <div className="flex h-[25px] border-b border-[#181818]">
-              <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#282828] px-2.5 text-[10.5px] text-[#A6A6A6]">
-                <span>{editorMode === 'graph' ? `F-Curves · ${selectedCam.name}` : 'Channels'}</span>
-                <span className="font-mono text-[10px] text-[#808080]">{workIn}–{workOut}f</span>
+              <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between gap-2 border-r border-[#161616] bg-[#282828] px-2.5 text-[10.5px] text-[#A6A6A6]">
+                <span className="min-w-0 truncate">{editorMode === 'graph' ? `F-Curves · ${selectedCam.name}` : 'Channels'}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#808080]">{workIn}–{workOut}f</span>
               </div>
 
               <div
@@ -1125,7 +1125,7 @@ export function CameraTimeline({
                       stage.addShotFromView(3);
                       onOpenInspectorTab('rig');
                     }}
-                    className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
+                    className="h-[18px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
                   >
                     + Shot
                   </button>
@@ -1275,7 +1275,7 @@ export function CameraTimeline({
                     const r = e.currentTarget.getBoundingClientRect();
                     setOpenMotionPicker({ action: 'insert', x: r.left, y: r.bottom + 4 });
                   }}
-                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
+                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
                 >
                   + Sisip
                 </button>
@@ -1288,7 +1288,7 @@ export function CameraTimeline({
                     const r = e.currentTarget.getBoundingClientRect();
                     setOpenMotionPicker({ action: 'append', x: r.left, y: r.bottom + 4 });
                   }}
-                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
+                  className="h-[18px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
                 >
                   + Di akhir
                 </button>
@@ -1395,7 +1395,7 @@ export function CameraTimeline({
                 type="button"
                 title="Tambah slow-mo di playhead (2 detik, 0.25×, ramp 6f). Double-click lane juga bisa."
                 onClick={() => session.addTimeWarpAtPlayhead(session.retimeCamerasOnWarp)}
-                className="h-[18px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#383838] px-1.5 text-[10px] text-[#DADADA] hover:bg-[#4C8DF6] hover:text-white"
+                className="h-[18px] cursor-pointer whitespace-nowrap rounded-[4px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
               >
                 + Slow-Mo
               </button>
@@ -2313,7 +2313,7 @@ export function CameraTimeline({
             width: Math.abs(marquee.x1 - marquee.x0),
             height: Math.abs(marquee.y1 - marquee.y0),
           }}
-          className="pointer-events-none fixed z-50 border border-[#5B8DEF] bg-[#4772B3]/25 shadow-[0_0_0_1px_rgba(91,141,239,0.2)]"
+          className="pointer-events-none fixed z-50 border border-[#4772B3] bg-[#4772B3]/25"
         />
       )}
     </section>

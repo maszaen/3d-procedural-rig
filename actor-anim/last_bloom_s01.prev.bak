@@ -1,0 +1,21 @@
+{
+ "projectId": "last_bloom_s01",
+ "title": "The Last Bloom · 01 · Copper Valley",
+ "actorAnim": {
+  "tracks": {
+   "__train": {
+    "rig": "train",
+    "ch": {
+     "train.s": [
+      {
+       "f": 0,
+       "v": 2952.92
+      }
+     ]
+    }
+   }
+  },
+  "userEdited": true,
+  "savedAt": "2026-12-19T04:38:17.914Z"
+ }
+}

@@ -3,6 +3,7 @@ import { planPath, type ActorPath, type PointXZ } from '../actorPath';
 import { FPS, type Actor, type Move, type Placement } from '../scene';
 import type { RigmoSession } from '../rigmoSession';
 import { rigmoId } from '../rigmoFormat';
+import { BlenderSelect } from './BlenderWidgets';
 
 type Props = { session: RigmoSession; actor: Actor };
 const input = 'min-w-0 rounded bg-[#1c1c1c] p-1 text-white';
@@ -20,20 +21,18 @@ export function ActorRoute({ session, actor }: Props) {
   return (
     <section className="space-y-2 border-b border-black bg-[#303030] p-2 text-[11px]">
       <b className="text-[#f4b873]">Actor path · {actor.name}</b>
-      <select
-        aria-label="Segmen"
-        className={input + ' w-full'}
+      <BlenderSelect
+        ariaLabel="Segmen"
         value={current?.id ?? ''}
-        onChange={(e) => setChoice(e.target.value)}
-      >
-        {moves.map((m, i) => (
-          <option value={m.id} key={m.id}>
-            {moves[i - 1]?.frame ?? 0} → {m.frame}f ·{' '}
-            {m.path?.mode === 'bodyAim' ? 'Body Aiming' : m.path ? 'Manuver' : 'Move'}
-          </option>
-        ))}
-        <option value="">+ Jalur setelah key terakhir</option>
-      </select>
+        onChange={setChoice}
+        items={[
+          ...moves.map((m, i) => ({
+            id: m.id,
+            label: `${moves[i - 1]?.frame ?? 0} → ${m.frame}f · ${m.path?.mode === 'bodyAim' ? 'Body Aiming' : m.path ? 'Manuver' : 'Move'}`,
+          })),
+          { id: '', label: '+ Jalur setelah key terakhir' },
+        ]}
+      />
       <RouteEditor
         key={JSON.stringify([current, prev])}
         actor={actor}
@@ -98,19 +97,21 @@ function RouteEditor({
   return (
     <div className="space-y-1">
       <div className="flex gap-2">
-        <select
-          aria-label="Mode"
-          value={mode}
-          className={input + ' flex-1'}
-          onChange={(e) => {
-            const v = e.target.value as ActorPath['mode'];
-            setMode(v);
-            if (v === 'bodyAim') setSpeed(Math.min(2, speed));
-          }}
-        >
-          <option value="maneuver">Manuver</option>
-          <option value="bodyAim">Body Aiming</option>
-        </select>
+        <div className="min-w-0 flex-1">
+          <BlenderSelect
+            ariaLabel="Mode"
+            value={mode}
+            onChange={(v) => {
+              const m = v as ActorPath['mode'];
+              setMode(m);
+              if (m === 'bodyAim') setSpeed(Math.min(2, speed));
+            }}
+            items={[
+              { id: 'maneuver', label: 'Manuver' },
+              { id: 'bodyAim', label: 'Body Aiming' },
+            ]}
+          />
+        </div>
         <label>
           ±{radius} m <button onClick={() => setRadius(Math.max(1, radius / 2))}>＋</button>{' '}
           <button onClick={() => setRadius(radius * 2)}>−</button>
