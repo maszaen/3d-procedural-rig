@@ -437,6 +437,8 @@ export interface AudioTrack {
 export interface RigmoProject {
   id: string;
   title: string;
+  /** Judul scene diganti user (menang atas judul dari kode untuk scene bawaan). */
+  titleEdited?: boolean;
   summary: string;
   fps: number;
   duration: number;
@@ -477,6 +479,16 @@ export interface RigmoFile {
   customCurvePresets: CustomCurvePreset[];
   activeProjectId: string;
   projects: RigmoProject[];
+  /** Id project (dokumen) di penyimpanan: `pack:<packId>` = project bawaan, `doc_…` = project buatan user. */
+  docId?: string;
+  /** Project bawaan dari paket kode: scene kode dibangun ulang tiap dibuka lalu digabung dengan simpanan user. */
+  packId?: string;
+  /** Judul project diganti user (menang atas judul dari kode). */
+  userTitle?: boolean;
+  /** Map project diganti user dari aset map (menang atas map dari kode). */
+  mapOverride?: boolean;
+  /** Scene bawaan yang dihapus user (tidak dimunculkan lagi saat paket dibangun ulang). */
+  removedSceneIds?: string[];
 }
 
 export const CAM_PALETTE = ['#B8B8B8', '#A6A6A6', '#969696', '#C4C4C4', '#8A8A8A', '#B0B0B0'];

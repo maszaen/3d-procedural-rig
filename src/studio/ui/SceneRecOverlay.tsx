@@ -15,9 +15,9 @@ const fmt = (sec: number) => {
   return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
 };
 
-const HINT = 'W A S D jalan · Shift lari · Spasi lompat · E naik/turun kuda atau kabin kereta · Esc lepas mouse';
-const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · E turun dari kuda · Esc lepas mouse';
-const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Esc lepas mouse';
+const HINT = 'W A S D jalan · Shift lari · Spasi lompat · E naik/turun kuda atau kabin kereta · Klik lantai = jalan ke situ · Klik kanan = putar kamera · Esc lepas mouse';
+const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · E turun dari kuda · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
+const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
 const HINT_TRAIN = 'W gas · S rem / mundur · Spasi rem darurat · Esc lepas mouse';
 
 /** Bayangan teks viewport Blender (teks terang di atas scene apa pun). */

@@ -1,0 +1,208 @@
+{
+ "start": {
+  "docId": "pack:last_bloom",
+  "title": "The Last Bloom",
+  "map": "Wild West",
+  "scenes": [
+   "The Last Bloom · 01 · Copper Valley",
+   "The Last Bloom · 02 · A Thousand Dollars"
+  ],
+  "active": "The Last Bloom · 01 · Copper Valley",
+  "save": "saved",
+  "assets": [],
+  "docs": [
+   "pack:last_bloom|The Last Bloom"
+  ]
+ },
+ "m_scene_new": "Scene baru…",
+ "ok_scene": "ok",
+ "after_scene": {
+  "title": "Scene Uji Reload",
+  "dur": 300,
+  "cams": 2,
+  "cuts": 1,
+  "id": "prj_mxu1lyso_1"
+ },
+ "m_map_reg": "Daftarkan map ini sebagai aset…",
+ "ok_map": "ok",
+ "m_proj_new": "Project baru…",
+ "ok_proj": "ok",
+ "after_newproj": {
+  "docId": "doc_mxu1ma6w_7",
+  "title": "Proyek Uji",
+  "map": "Wild West",
+  "scenes": [
+   "Scene 01"
+  ],
+  "active": "Scene 01",
+  "save": "saved",
+  "assets": [
+   "Wild West Aset"
+  ],
+  "docs": [
+   "pack:last_bloom|The Last Bloom",
+   "doc_mxu1ma6w_7|Proyek Uji"
+  ]
+ },
+ "before_reload": {
+  "docId": "doc_mxu1ma6w_7",
+  "title": "Proyek Uji 2",
+  "map": "Wild West",
+  "scenes": [
+   "Scene 01",
+   "Scene B"
+  ],
+  "active": "Scene B",
+  "save": "saved",
+  "assets": [
+   "Wild West Aset"
+  ],
+  "docs": [
+   "pack:last_bloom|The Last Bloom",
+   "doc_mxu1ma6w_7|Proyek Uji 2"
+  ]
+ },
+ "disk_files": {
+  "projects": [
+   "doc_mxu1ma6w_7.rigmo",
+   "pack__last_bloom.rigmo"
+  ],
+  "maps": [
+   "map_mxu1m5gd_4.json"
+  ]
+ },
+ "after_reload": {
+  "docId": "doc_mxu1ma6w_7",
+  "title": "Proyek Uji 2",
+  "map": "Wild West",
+  "scenes": [
+   "Scene 01",
+   "Scene B"
+  ],
+  "active": "Scene B",
+  "save": "saved",
+  "assets": [
+   "Wild West Aset"
+  ],
+  "docs": [
+   "pack:last_bloom|The Last Bloom",
+   "doc_mxu1ma6w_7|Proyek Uji 2"
+  ]
+ },
+ "bloom_after_reload": {
+  "docId": "pack:last_bloom",
+  "scenes": [
+   "The Last Bloom · 01 · Copper Valley",
+   "The Last Bloom · 02 · A Thousand Dollars",
+   "Scene Uji Reload"
+  ],
+  "uji": {
+   "dur": 300,
+   "cams": 2,
+   "cuts": 1
+  }
+ },
+ "after_cache_clear": {
+  "docId": "pack:last_bloom",
+  "title": "The Last Bloom",
+  "map": "Wild West",
+  "scenes": [
+   "The Last Bloom · 01 · Copper Valley",
+   "The Last Bloom · 02 · A Thousand Dollars",
+   "Scene Uji Reload"
+  ],
+  "active": "Scene Uji Reload",
+  "save": "saved",
+  "assets": [
+   "Wild West Aset"
+  ],
+  "docs": [
+   "pack:last_bloom|The Last Bloom",
+   "doc_mxu1ma6w_7|Proyek Uji 2"
+  ]
+ },
+ "user_doc_from_disk": {
+  "docId": "doc_mxu1ma6w_7",
+  "title": "Proyek Uji 2",
+  "map": "Wild West",
+  "scenes": [
+   "Scene 01",
+   "Scene B"
+  ],
+  "active": "Scene B",
+  "save": "saved",
+  "assets": [
+   "Wild West Aset"
+  ],
+  "docs": [
+   "pack:last_bloom|The Last Bloom",
+   "doc_mxu1ma6w_7|Proyek Uji 2"
+  ]
+ },
+ "bloom_from_disk": {
+  "scenes": [
+   "The Last Bloom · 01 · Copper Valley",
+   "The Last Bloom · 02 · A Thousand Dollars",
+   "Scene Uji Reload"
+  ],
+  "uji": {
+   "dur": 300,
+   "cams": 2
+  }
+ },
+ "export_import": {
+  "newDoc": "doc_mxu1pha4_1",
+  "title": "The Last Bloom",
+  "scenes": 3,
+  "sameCount": true
+ },
+ "orphans": [
+  {
+   "id": "prj_orphantest01",
+   "title": "Scene Hilang 3 Jam",
+   "cams": 1,
+   "cuts": 1,
+   "animTracks": 0
+  }
+ ],
+ "m_recover": "Pulihkan: Scene Hilang 3 Jam\n1 kamera · 1 shot",
+ "recovered": {
+  "title": "Scene Hilang 3 Jam",
+  "id": "prj_orphantest01",
+  "dur": 401,
+  "cams": 1,
+  "cuts": 1,
+  "orphans": 0
+ },
+ "user_docs": [
+  "doc_mxu1ma6w_7|Proyek Uji 2",
+  "doc_mxu1pha4_1|The Last Bloom"
+ ],
+ "after_delete": {
+  "state": {
+   "docId": "doc_mxu1pha4_1",
+   "title": "The Last Bloom",
+   "map": "Wild West",
+   "scenes": [
+    "The Last Bloom · 01 · Copper Valley",
+    "The Last Bloom · 02 · A Thousand Dollars",
+    "Scene Uji Reload",
+    "Scene Hilang 3 Jam"
+   ],
+   "active": "Scene Hilang 3 Jam",
+   "save": "saving",
+   "assets": [
+    "Wild West Aset"
+   ],
+   "docs": [
+    "pack:last_bloom|The Last Bloom",
+    "doc_mxu1pha4_1|The Last Bloom"
+   ]
+  },
+  "diskProjects": [
+   "doc_mxu1pha4_1.rigmo",
+   "pack__last_bloom.rigmo"
+  ]
+ },
+ "logs": []
+}

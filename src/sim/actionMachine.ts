@@ -70,6 +70,7 @@ const _qYaw = new THREE.Quaternion();
 const _qLocal = new THREE.Quaternion();
 const _eul = new THREE.Euler();
 const _target = new THREE.Vector3();
+const _tmpMid = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _impVec = new THREE.Vector3();
 const _hitPt = new THREE.Vector3();
@@ -901,8 +902,14 @@ export class ActionMachine {
     }
   }
 
+  /** `nearGroundReach` yang dihaluskan + dt langkah udara (lihat buildAirbornePose). */
+  private airReachS = 0;
+  private airDt = 1 / 120;
+
   private stepAirborne(dt: number, faceTime?: number) {
+    if (this.stateTimer === 0) this.airReachS = 0;
     this.stateTimer += dt;
+    this.airDt = dt;
     if (this.coyoteTimer > 0) this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
     if (faceTime === undefined) this.rig.face.update(dt);
     else this.rig.face.sampleAt(faceTime);
@@ -1083,7 +1090,12 @@ export class ActionMachine {
     const runBlend = smoothstep(0.85, 3.2, hSpd);
     // Kurva puncak melayang: 1 di dekat puncak (|vy| kecil), mereda saat baru lepas landas atau saat menjemput tanah
     const apexCurve = 1 - clamp(Math.abs(vy) / Math.max(2.2, this.takeoffVy * 1.15), 0, 1);
-    const nearGroundReach = vy < -0.2 ? smoothstep(0.55, 0.05, heightAboveFloor) : 0;
+    // tinggi lantai di bawah badan bisa melompat (melintasi tepi dek/platform) → kaki "menjemput lantai" dibatasi
+    // lajunya (penuh dalam ±0,17 dtk) agar lutut/pergelangan tidak menyentak dalam satu frame
+    const reachTarget = vy < -0.2 ? smoothstep(0.55, 0.05, heightAboveFloor) : 0;
+    const reachStep = this.airDt * 6;
+    this.airReachS += clamp(reachTarget - this.airReachS, -reachStep, reachStep);
+    const nearGroundReach = this.airReachS;
     const highFall = smoothstep(-4.2, -9.5, vy);
 
     // Kaki menekuk alami di udara (panggul sedikit lebih dekat ke telapak dibanding kaki kaku lurus), lalu melurus menjemput lantai!
@@ -1311,7 +1323,24 @@ export class ActionMachine {
       }
       rebuildDerivedJoints(this.synthPose);
 
-      blendWorldPoses(this.entryPose, this.synthPose, smoothstep(0, 0.22, u), this.curWorldPose);
+      // pose udara → pose jalan dibaurkan sepanjang ±70% durasi pendaratan (≈4–5 frame film). Dulu 22% (±1 frame):
+      // lengan/lutut menyentak 25–54 cm dalam satu frame saat mendarat dari lompatan sambil lari.
+      blendWorldPoses(this.entryPose, this.synthPose, smoothstep(0, 0.7, u), this.curWorldPose);
+      // selama baur, telapak pose udara bisa berada di bawah lantai → angkat kaki ke permukaan & IK ulang tungkai
+      const gY = this.curWorldPose.groundY;
+      for (let i = 0; i < 2; i++) {
+        const wp = this.curWorldPose;
+        const under = Math.max(0, gY + 0.005 - wp.toe[i].y, gY + 0.005 - wp.heel[i].y, gY + 0.06 - wp.ankle[i].y);
+        if (under <= 0) continue;
+        wp.toe[i].y += under;
+        wp.heel[i].y += under;
+        _target.copy(wp.ankle[i]);
+        _target.y += under;
+        _pole.copy(wp.knee[i]).sub(_tmpMid.addVectors(wp.hip[i], _target).multiplyScalar(0.5));
+        if (_pole.lengthSq() < 1e-6) _pole.set(Math.sin(this.loco.heading), 0, Math.cos(this.loco.heading));
+        _pole.normalize();
+        solveTwoBone(wp.hip[i], _target, DIM.thigh, DIM.shin, _pole, wp.knee[i], wp.ankle[i]);
+      }
       writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
       if (u >= 1) {

@@ -1005,6 +1005,17 @@ export class Engine {
   }
 
   /** Apakah pemain saat ini sedang mengemudikan kuda (baik di `Mode Kuda Mandiri` maupun saat `Mounted` di `Mode Manusia`). */
+  /** Klik lantai: pemain (atau kuda yang ditunggangi) berjalan ke titik dunia (x, z). */
+  clickMoveTo(tx: number, tz: number, y: number) {
+    this.director.cancel();
+    if (this.isDrivingHorse()) {
+      this.horseLoco.moveTo(tx, tz, this.settings.horseSpeed);
+    } else if (!this.mountCtrl.isActive) {
+      this.cancelRestPose();
+      this.loco.moveTo(tx, tz, this.settings.speed, false, y);
+    }
+  }
+
   isDrivingHorse(): boolean {
     return this.settings.playtestMode === 'horse' || this.mountCtrl.state === 'mounted';
   }
@@ -2132,13 +2143,7 @@ export class Engine {
             if (this.settings.clickFloorMode === 'waypoint') {
               if (this.onWaypointAdded) this.onWaypointAdded(tx, tz);
             } else if (this.settings.clickFloorMode === 'move') {
-              this.director.cancel();
-              if (this.isDrivingHorse()) {
-                this.horseLoco.moveTo(tx, tz, this.settings.horseSpeed);
-              } else if (!this.mountCtrl.isActive) {
-                this.cancelRestPose();
-                this.loco.moveTo(tx, tz, this.settings.speed, false, pt.y);
-              }
+              this.clickMoveTo(tx, tz, pt.y);
             }
           }
         }

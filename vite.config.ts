@@ -379,11 +379,97 @@ function rigmoAnimPlugin(): Plugin {
   };
 }
 
+/**
+ * Plugin Dev Server: penyimpanan permanen milik USER di disk (tidak pernah ditimpa build ulang dari kode).
+ *  • `/__rigmo_doc`      → `rigmo-data/projects/<docId>.rigmo` (project utuh: map + semua scene)
+ *  • `/__rigmo_mapasset` → `rigmo-data/maps/<assetId>.json`   (aset map yang bisa dipakai ulang di project mana pun)
+ * GET tanpa id = daftar ringkas, GET ?id= = isi, POST ?id= = tulis (atomik via file sementara), DELETE ?id= = hapus.
+ */
+function rigmoDocStorePlugin(): Plugin {
+  const root = path.resolve(__dirname, "rigmo-data");
+  const safe = (v: string | null) => (v && /^[\w:.-]{1,100}$/.test(v) ? v.replace(/:/g, "__") : null);
+  const mount = (server: import("vite").ViteDevServer, route: string, sub: string, ext: string, summarize: (j: Record<string, unknown>) => unknown) => {
+    const dir = path.join(root, sub);
+    server.middlewares.use(route, (req, res) => {
+      const url = new URL(req.url ?? "/", "http://x");
+      const send = (code: number, body: unknown) => {
+        res.statusCode = code;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(body));
+      };
+      try {
+        const id = safe(url.searchParams.get("id"));
+        if (req.method === "GET" && !id) {
+          const out: unknown[] = [];
+          if (fs.existsSync(dir)) {
+            for (const f of fs.readdirSync(dir)) {
+              if (!f.endsWith(ext)) continue;
+              try {
+                out.push(summarize(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))));
+              } catch {
+                // file rusak: lewati
+              }
+            }
+          }
+          return send(200, out);
+        }
+        if (!id) return send(400, { error: "id" });
+        const file = path.join(dir, id + ext);
+        if (req.method === "GET") {
+          if (!fs.existsSync(file)) return send(404, { error: "not found" });
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json");
+          return res.end(fs.readFileSync(file, "utf8"));
+        }
+        if (req.method === "DELETE") {
+          fs.rmSync(file, { force: true });
+          return send(200, { ok: true });
+        }
+        if (req.method === "POST") {
+          const chunks: Buffer[] = [];
+          req.on("data", (c: Buffer) => chunks.push(c));
+          req.on("end", () => {
+            try {
+              const body = Buffer.concat(chunks).toString("utf8");
+              JSON.parse(body);
+              fs.mkdirSync(dir, { recursive: true });
+              const tmp = file + ".tmp";
+              fs.writeFileSync(tmp, body, "utf8");
+              fs.renameSync(tmp, file);
+              send(200, { ok: true });
+            } catch (err) {
+              send(400, { error: String(err) });
+            }
+          });
+          return;
+        }
+        return send(405, { error: "method" });
+      } catch (err) {
+        return send(500, { error: String(err) });
+      }
+    });
+  };
+  return {
+    name: "rigmo-doc-store",
+    configureServer(server) {
+      mount(server, "/__rigmo_doc", "projects", ".rigmo", (j) => ({
+        docId: j.docId,
+        packId: j.packId,
+        title: j.title,
+        savedAt: j.savedAt,
+        mapName: (j.map as { name?: string } | undefined)?.name,
+        sceneIds: Array.isArray(j.projects) ? (j.projects as Array<{ id: string }>).map((p) => p.id) : [],
+      }));
+      mount(server, "/__rigmo_mapasset", "maps", ".json", (j) => j);
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin(), rigmoAnimPlugin()],
+  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin(), rigmoAnimPlugin(), rigmoDocStorePlugin()],
   // override kamera user ditulis saat mengedit — jangan memicu reload halaman
-  server: { watch: { ignored: ["**/cine/**", "**/actor-anim/**", "**/renders/**", "**/logs/**"] } },
+  server: { watch: { ignored: ["**/cine/**", "**/actor-anim/**", "**/renders/**", "**/logs/**", "**/rigmo-data/**"] } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

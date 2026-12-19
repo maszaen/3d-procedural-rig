@@ -23,8 +23,8 @@ Status: ☐ belum · ◐ sebagian · ☑ selesai dan terverifikasi
 | 1.3 | Pilih subjek rekam: aktor, kuda, atau kereta dari pemeran scene. Default = yang sedang dipilih. | ☑ | Panel "Rekam siapa?" Karakter/Kuda/Kendaraan + keterangan ("naik Midnight", "2 rekaman"); default = aktor terpilih (`setSceneRecPicker`), tanpa pilihan = subjek pertama; `v2_02_picker.jpg` |
 | 1.4 | Hitung mundur besar di tengah viewport + frame mulai. Scene diam di frame mulai selama hitung mundur. | ☑ | Run A: dua sampel fase countdown → f189, posisi kereta 5918,93 m & pose Caleb identik, `timeScale` 0; `v2_03_countdown_train.jpg`, `v2_06_countdown_caleb_coat.jpg` |
 | 1.5 | Subjek diambil alih tepat di posisi dan arah hadapnya pada frame mulai, dengan tampilan (kostum/warna kuda) yang sama. Aktor yang sedang berkuda ikut naik kuda. | ☑ | Proyek baru: selisih ambil alih 0 cm (F1-08). S01: kuda engine = Midnight 0 cm, 9,6 m/s diteruskan, kostum `bloom_caleb`, warna kuda dicat sama (F1-09); aktor berkuda langsung di pelana |
-| 1.6 | Selama rekam, film berjalan real-time dari frame mulai. Pemeran lain (procedural/take/bake), kereta, dan suara ikut main. | ◐ | Film jalan dari frame mulai (`recClock`, `playing` = true), kereta hasil rekam & caption dialog ikut main. Suara memakai jalur playback yang sama tetapi keluaran audio tidak bisa didengar di headless |
-| 1.7 | Kontrol Playtest penuh: WASD, Shift, Space, E naik kuda/kereta, klik lantai. Kamera ikut subjek. | ◐ | W/S/A/D, Shift (kuda 16,5 m/s; jalan kaki 5,6 m/s), Spasi (lompat → `airborne`), E turun (`dismounting` → `unmounted`) & E naik kuda proxy (`mounted` f439), Ctrl rem, kamera ikut (`cam.follow` true). Klik lantai belum: kamera rekam = TPS, klik mengunci mouse-look seperti Playtest TPS |
+| 1.6 | Selama rekam, film berjalan real-time dari frame mulai. Pemeran lain (procedural/take/bake), kereta, dan suara ikut main. | ☑ | Film jalan dari frame mulai (`recClock`), kereta hasil rekam & caption ikut main. Suara diukur di keluaran audio (F1-15): selama rekam RMS 0,110 / puncak 0,451 (scene.mp3), sebelum & sesudah rekam RMS 0 |
+| 1.7 | Kontrol Playtest penuh: WASD, Shift, Space, E naik kuda/kereta, klik lantai. Kamera ikut subjek. | ☑ | W/S/A/D, Shift (kuda 16,5 m/s; jalan kaki 5,6 m/s), Spasi (`airborne`), E turun & naik kuda (`mounted` f439), Ctrl rem, kamera ikut. Klik lantai (F1-15): klik kiri = jalan ke titik (Caleb pindah 1,6 m ke titik klik), klik kanan = putar kamera; `v4_klik_lantai.jpg` |
 | 1.8 | HUD rekam: ● REC, durasi, frame film, nama subjek, tombol Selesai (F9) dan Batal (Esc). | ☑ | HUD: "REC 00:02.0 f237 Kereta No. 27", Selesai (F9), Batal (Backspace — Esc tetap melepas mouse seperti Playtest), petunjuk per subjek; tidak menimpa toolbar/panel masinis (F1-05); `v2_04_rec_train_hud.jpg` |
 | 1.9 | Selesai → take langsung terpasang di frame mulai pada subjek yang benar (tanpa penyelarasan manual). Kuda tunggangan ikut terpasang dan terkait. Kereta → key posisi rel. | ☑ | Caleb + Midnight terpasang di f300 (link sama, part human/horse); kereta → 5 key f189–f285, gerak asli f0/f100/f188 selisih 0 m |
 | 1.10 | Rekam ulang di rentang yang sudah berisi rekaman → rentang itu diganti; take lama dipotong/dipecah, tidak ditumpuk. Key kereta di rentang itu diganti. | ☑ | Punch-in f343: take lama terpecah f300–350 + f372–410, take baru blend 8/8. Rekam ulang kereta f220: key lama f227/245/262 diganti, key sebelum f220 tetap (`v2_rest_results.json`) |
@@ -340,10 +340,113 @@ Perbandingan berdampingan: `shots/fase1/ui/cmp_01_rec_popover.jpg`, `cmp_02_tran
 
 #### [F1-14] Celah tersisa (pembaruan)
 
-- **1.7 Klik lantai** dan **1.6 suara**: masih seperti F1-11.
-- **JOINT_SNAP di proyek baru**: 2 peringatan (bukan kritis) saat mendarat sesudah lompat sambil lari 5,6 m/s:
+- **1.7 Klik lantai** dan **1.6 suara**: selesai di F1-15.
+- **JOINT_SNAP di proyek baru** (selesai di F1-15): 2 peringatan (bukan kritis) saat mendarat sesudah lompat sambil lari 5,6 m/s:
   lutut kanan 26 cm/frame di f95, tangan kanan 33 cm/frame di f98, dari gerak Playtest yang direkam apa adanya.
   Di uji tanpa lompat: 0 anomali. Belum diperiksa visual frame per frame.
 - **UI di luar alur rekam**: panel lab kuda/sendi & Playtest ikut berubah lewat widget, tetapi belum dirapikan
   satu per satu; baris timeline & Outliner masih gaya lama.
 - Tombol rekam masih memakai label "Rekam" (Blender hanya ikon ●) supaya jelas dalam bahasa Indonesia.
+
+#### [F1-15] Fase 1 tuntas: klik lantai, suara, sentakan mendarat — 2026-12-19
+
+**Klik lantai saat rekam (1.7)**
+- `rigmoStage.ts`: `onPointerDown`/`onPointerUp` → `recClickFloor`. Klik kiri (tanpa seret) memancarkan sinar dari
+  kamera yang sedang tampil (orang ketiga, atau kamera shot di viewfinder) lewat titik kursor ke lantai yang bisa
+  dipijak. Saat mouse terkunci, sinar lewat tengah layar (titik bidik).
+- `engine.clickMoveTo()` (baru, dipakai juga klik lantai Playtest): jalan kaki → `loco.moveTo`, berkuda →
+  `horseLoco.moveTo`. Klik kanan/tengah tetap mengunci mouse untuk memutar kamera.
+- Petunjuk HUD diperbarui.
+- Uji (proyek baru, `f1rest.mjs`): klik di lantai → Caleb berjalan 1,6 m ke titik klik, lalu berhenti; take
+  terpasang f24–f85.
+
+**Suara (1.6)**
+- `AnalyserNode` dipasang ke `masterGain` + `voiceOut` (mix rekaman & dialog lewat `voiceOut`), `f1audio.mjs`.
+- Hasil: diam (pause) RMS 0; selama rekam RMS 0,110, puncak 0,451 (1 suara aktif: `/bloom/scene.mp3`); sesudah
+  batal RMS 0 (`v4_audio_results.json`).
+
+**Sentakan saat mendarat dari lompatan (dulu 2 peringatan JOINT_SNAP di proyek baru)**
+- Penyebab 1, `actionMachine.stepLanding` (pendaratan ringan): pose udara → pose jalan dibaurkan dalam 22% durasi
+  mendarat (±1 frame film). Hasilnya tangan kiri menyentak 54 cm dalam satu frame. Kini 70% (±4–5 frame).
+- Penyebab 2, `buildAirbornePose`: `nearGroundReach` dihitung dari tinggi lantai tepat di bawah badan. Saat
+  melintasi tepi platform/dek, nilainya meloncat 0 → 1 dalam satu langkah, sehingga lutut menyentak 26,5 cm. Kini
+  lajunya dibatasi (penuh dalam ±0,17 dtk).
+- Penyebab 3: selama baur, telapak pose udara bisa di bawah lantai (ujung kaki tembus 2,1 cm). Kaki kini diangkat
+  ke permukaan dan tungkai di-IK ulang.
+- Bukti (`snap.mjs` / `snapvis.mjs`, `v4_snap_results.json`):
+  - sebelum: 3 anomali (f95 KNEE_L 27 cm, f96 TOE_L 2,1 cm, f97 HAND_L 54 cm);
+  - sesudah: 0 anomali, lutut maks 20,9 cm/frame, tangan maks 29,1 cm/frame;
+  - frame f84→f104 (lari → lepas landas → melayang → mendarat di tepi trotoar batu → lari) mulus:
+    `v4_landing_f84-104.jpg`.
+- Perubahan ini di animasi Playtest engine, jadi berlaku juga di Playtest biasa.
+
+Semua kriteria 1.1–1.15 ☑.
+
+---
+
+## Project / Map / Scene & penyimpanan — 2026-12-19
+
+### Masalah
+- Tiga pemilih kanan atas membingungkan:
+  - "Project" = daftar paket kode;
+  - "Map" = tampilan saja;
+  - "Scene" = scene di file.
+  Tidak ada project milik user dan tidak ada aset map.
+- **Kehilangan data**: scene yang ditambahkan user di project bawaan **hilang total saat reload**.
+  - `loadInitialFile` membangun ulang paket dari kode (`pack.build()`) lalu hanya menerapkan override
+    kamera/animasi untuk scene yang ada di kode.
+  - `syncCineFromRepo` mengulang hal yang sama.
+  - Simpanan localStorage juga gagal diam-diam bila kuota penuh (take/klip besar).
+  - Riwayat undo di IndexedDB ikut dikosongkan saat isi file berubah, jadi tidak bisa jadi sumber pemulihan.
+
+### Alur baru (seperti aplikasi pada umumnya)
+- **Project ▾** = dokumen kerja.
+  - Daftar "Project saya" + "Bawaan (dari kode)"; project bawaan yang sudah kamu ubah bertanda "diedit".
+  - Aksi: Project baru… (nama + pilih map), Duplikat, Ganti nama, Hapus (project user), Kembalikan ke versi kode
+    (project bawaan), Buka file .rigmo (jadi project baru), Simpan salinan .rigmo, Simpan sekarang (Ctrl+S).
+- **Map ▾** = map project ini.
+  - "Aset map saya (permanen)": klik = pakai di project ini; ganti nama / hapus aset.
+  - "Map bawaan": map dari semua paket, nama kembar diberi nama paketnya.
+  - Daftarkan map ini sebagai aset…, Impor map dari file (.rigmo / .json).
+  - Aset disimpan di `rigmo-data/maps/` dan dipakai ulang di project mana pun.
+- **Scene ▾** = scene di project ini.
+  - Aksi: Scene baru…, Duplikat, Ganti nama, Pindah atas/bawah, Hapus.
+  - Bagian "Ditemukan di disk": scene buatan user yang hanya tersisa di `cine/` + `actor-anim/` → **Pulihkan**
+    (kamera, shot, slow-mo, animasi aktor & take).
+- Status simpan di kiri pemilih: Tersimpan / Menyimpan… / Tersimpan di browser / Gagal.
+
+### Penyimpanan (`src/studio/docStore.ts`, `rigmoSession.ts`, `vite.config.ts`)
+- Tiga lapis, yang terbaru (`savedAt`) menang saat dibuka:
+  - localStorage — sinkron saat start;
+  - IndexedDB `rigmo-docs` — kuota besar;
+  - disk — dev server `/__rigmo_doc` → `rigmo-data/projects/<docId>.rigmo`, `/__rigmo_mapasset` →
+    `rigmo-data/maps/<id>.json`, ditulis atomik.
+- Simpan otomatis tiap perubahan (disk debounce 1 dtk), saat tab disembunyikan / ditutup, dan Ctrl+S.
+- Project bawaan (`docId` = `pack:<id>`) = scene kode terbaru + simpanan user (`mergeBuiltin`). Yang digabung:
+  scene tambahan user (urutan disimpan), judul & map yang diganti user, scene bawaan yang dihapus user, dan
+  override `cine/`/`actor-anim/`.
+- Project user (`doc_…`) disimpan utuh di filenya sendiri. `cine/`/`actor-anim/` kini hanya ditulis untuk scene
+  project bawaan, supaya duplikat tidak menimpa override aslinya.
+- `rigmo-data/` di-gitignore dan dikecualikan dari watcher Vite (data milik user).
+- Migrasi: simpanan lama `rigmo.max.pack.v6` otomatis jadi project di penyimpanan baru.
+
+### Uji ujung-ke-ujung lewat UI (`tools/fase1/persist.mjs`, `shots/project/persist_results.json`)
+- The Last Bloom → Scene baru "Scene Uji Reload" (durasi 300, +1 kamera).
+- Daftarkan map "Wild West Aset" → Project baru "Proyek Uji" dengan aset itu → Scene B → ganti nama "Proyek Uji 2".
+  - File disk: `doc_….rigmo`, `pack__last_bloom.rigmo`, `maps/map_….json`.
+- **Reload**: "Proyek Uji 2" (Scene 01, Scene B) tetap ada. The Last Bloom tetap punya "Scene Uji Reload"
+  (300 f, 2 kamera, 1 shot). Aset map tetap ada.
+- **Hapus cache browser** (localStorage + IndexedDB) lalu reload: semuanya pulih dari disk.
+- Ekspor → impor: project baru dengan 3 scene (judul kembar diberi "(impor)").
+- Scene yatim di `cine/` (file uji) muncul di menu Scene → Pulihkan → scene "Scene Hilang 3 Jam" (1 kamera, 1 shot,
+  durasi 401 f). Data kamera dari disk dirapikan (field key yang hilang dilengkapi).
+- Hapus project: hilang dari menu & disk, project lain terbuka.
+- Regresi: alur rekam (kereta, Caleb, batal) jalan di atas penyimpanan baru, 0 error konsol.
+- Screenshot: `shots/project/01_menu_project.jpg` … `05_dialog_hapus.jpg`.
+
+### Catatan untuk kerjaan 3 jam yang hilang
+Isi scene yang belum pernah tersimpan di disk tidak bisa dikembalikan. Yang bisa dipulihkan: kamera, shot,
+slow-mo (`cine/prj_….json`) dan animasi aktor + take (`actor-anim/prj_….json`), bila dev server sempat
+menulisnya. Buka menu **Scene ▾** di project tempat scene itu dulu dibuat; bila filenya ada, akan muncul
+"Pulihkan: <judul scene>". Kejadian cerita (rute/dialog) scene itu tidak pernah ditulis ke disk, jadi tidak ikut
+pulih.

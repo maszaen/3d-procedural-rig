@@ -1,0 +1,51 @@
+{
+ "audio_paused_before": {
+  "label": "diam (pause)",
+  "state": "running",
+  "rms": 0,
+  "peak": 0,
+  "playing": false,
+  "muted": false,
+  "voiceTap": false,
+  "active": 0,
+  "bufs": [
+   "scene.mp3:ok"
+  ],
+  "music": [
+   "/bloom/scene.mp3 f0-864"
+  ]
+ },
+ "audio_recording": {
+  "label": "selama rekam",
+  "state": "running",
+  "rms": 0.10985,
+  "peak": 0.4513,
+  "playing": true,
+  "muted": false,
+  "voiceTap": true,
+  "active": 1,
+  "bufs": [
+   "scene.mp3:ok"
+  ],
+  "music": [
+   "/bloom/scene.mp3 f0-864"
+  ]
+ },
+ "audio_paused_after": {
+  "label": "sesudah batal",
+  "state": "running",
+  "rms": 0,
+  "peak": 0,
+  "playing": false,
+  "muted": false,
+  "voiceTap": true,
+  "active": 0,
+  "bufs": [
+   "scene.mp3:ok"
+  ],
+  "music": [
+   "/bloom/scene.mp3 f0-864"
+  ]
+ },
+ "logs": []
+}

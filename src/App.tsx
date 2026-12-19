@@ -20,13 +20,10 @@ import {
   IconBlenderLogo,
   IconCamera,
   IconCursor,
-  IconDuplicate,
   IconGridOrtho,
   IconMove,
   IconOverlays,
   IconPiP,
-  IconPlus,
-  IconScene,
   IconShadingMaterial,
   IconShadingRendered,
   IconShadingSolid,
@@ -46,6 +43,7 @@ import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
 import { SceneRecOverlay } from './studio/ui/SceneRecOverlay';
+import { ProjectBar } from './studio/ui/ProjectBar';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
@@ -480,6 +478,15 @@ export function App() {
         (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
       if (isTyping) return;
 
+      // Ctrl+S = simpan project sekarang (browser + disk), seperti aplikasi pada umumnya
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void session.saveNow().then((ok) =>
+          session.setSceneRecResult(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau — tersimpan di browser saja. Ekspor .rigmo untuk cadangan.')
+        );
+        return;
+      }
+
       // Rekam di scene: F9 selesai, Backspace batal; pintasan Studio lain mati (Spasi = lompat, dst.)
       if (session.sceneRec) {
         if (e.key === 'F9' && !e.repeat) {
@@ -785,15 +792,6 @@ export function App() {
       session.hasKeyAtFrame(session.selectedCamera.id, 'lens') ||
       session.hasKeyAtFrame(session.selectedCamera.id, 'shake'));
 
-  const activeBuiltinId =
-    proj?.id.startsWith('last_bloom_') ? 'last_bloom' : BUILTIN_PACKS.find(
-      (bp) =>
-        (bp.id === 'wild_west' && session?.file.map.id === 'wild_west') ||
-        (bp.id === 'town' && session?.file.map.id === 'town') ||
-        (bp.id === 'arena' && session?.file.map.id === 'arena') ||
-        (bp.id === 'minimarket' && session?.file.map.id === 'rigmo_mart_night') ||
-        session?.file.map.id === bp.id
-    )?.id ?? '';
 
   const effectiveWorkspace: WorkspaceId =
     session?.studioMode === 'playtest'
@@ -929,40 +927,40 @@ export function App() {
               </div>
 
               {openMenu === 'file' && (
-                <div className="absolute left-0 top-[24px] z-50 w-[230px] rounded-[4px] border border-[#111] bg-[#282828] py-1 shadow-xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenMenu(null);
-                      fileOpenRef.current?.click();
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>Open .rigmo...</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenMenu(null);
-                      session.exportRigmoDownload();
-                    }}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>Save / Export .rigmo</span>
-                  </button>
-                  <div className="my-1 h-[1px] bg-[#383838]" />
-                  <div className="px-3 py-0.5 text-[10px] text-[#969696]">Built-in Projects</div>
+                <div className="absolute left-0 top-[24px] z-50 w-[260px] rounded-[6px] bg-[#181818] p-[4px] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
+                  {(
+                    [
+                      ['Buka file .rigmo…', 'jadi project baru', () => fileOpenRef.current?.click()],
+                      ['Simpan', 'Ctrl S', () => void session.saveNow()],
+                      ['Simpan salinan .rigmo…', 'ekspor', () => session.exportRigmoDownload()],
+                    ] as const
+                  ).map(([label, meta, fn]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        fn();
+                      }}
+                      className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
+                    >
+                      <span>{label}</span>
+                      <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{meta}</span>
+                    </button>
+                  ))}
+                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
+                  <div className="flex h-[20px] items-center px-[8px] text-[11px] text-[#9E9E9E]">Project bawaan</div>
                   {BUILTIN_PACKS.map((bp) => (
                     <button
                       key={bp.id}
                       type="button"
                       onClick={() => {
                         setOpenMenu(null);
-                        session.loadBuiltinPack(bp.id);
+                        void session.openDoc(`pack:${bp.id}`);
                       }}
-                      className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
+                      className="flex h-[22px] w-full cursor-pointer items-center rounded-[3px] px-[8px] text-left text-[11px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
                     >
-                      {bp.label}
+                      <span className="truncate">{bp.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1077,87 +1075,10 @@ export function App() {
           />
         </div>
 
-        {/* Kanan: tiga pemilih berurutan Project → Map → Scene, lalu Render Film */}
+        {/* Kanan: Project → Map → Scene (alur dokumen seperti aplikasi umum), lalu Render Film */}
         {session && proj && (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="flex h-[20px] items-center rounded-[3px] border border-[#333] bg-[#282828] px-1.5 text-[11px]">
-              <span className="mr-1 text-[#969696]">Project</span>
-              <select
-                value={activeBuiltinId}
-                onChange={(e) => {
-                  const id = e.target.value as (typeof BUILTIN_PACKS)[number]['id'];
-                  if (id) session.loadBuiltinPack(id);
-                }}
-                className="max-w-[165px] cursor-pointer truncate bg-transparent text-[#EAEAEA] outline-none"
-              >
-                {!activeBuiltinId && (
-                  <option value="" className="bg-[#242424]">
-                    {session.file.map.name}
-                  </option>
-                )}
-                {BUILTIN_PACKS.map((bp) => (
-                  <option key={bp.id} value={bp.id} className="bg-[#242424]">
-                    {bp.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div
-              className="flex h-[20px] items-center rounded-[3px] border border-[#333] bg-[#282828] px-1.5 text-[11px]"
-              title="Map yang dipakai proyek ini"
-            >
-              <span className="mr-1 text-[#969696]">Map</span>
-              <select
-                value={session.file.map.id}
-                onChange={() => undefined}
-                className="max-w-[150px] cursor-pointer truncate bg-transparent text-[#EAEAEA] outline-none"
-              >
-                <option value={session.file.map.id} className="bg-[#242424]">
-                  {session.file.map.name}
-                </option>
-              </select>
-            </div>
-
-            {(
-              <div className="flex h-[20px] items-center overflow-hidden rounded-[3px] border border-[#333] bg-[#282828] text-[11px]">
-                <span className="flex h-full items-center bg-[#323232] px-1.5 text-[#D9D9D9]">
-                  <IconScene width={12} height={12} />
-                  <span className="ml-1 text-[#969696]">Scene</span>
-                </span>
-                <select
-                  value={proj.id}
-                  onChange={(e) => session.selectProject(e.target.value)}
-                  className="max-w-[190px] cursor-pointer truncate bg-transparent px-1.5 text-[#EAEAEA] outline-none"
-                >
-                  {session.file.projects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#242424]">
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-                {session.studioMode === 'animate' && (
-                <button
-                  type="button"
-                  onClick={() => session.duplicateProject(proj.id)}
-                  title="Duplicate Scene"
-                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-                >
-                  <IconDuplicate width={11} height={11} />
-                </button>
-                )}
-                {session.studioMode === 'animate' && (
-                <button
-                  type="button"
-                  onClick={() => session.createProject()}
-                  title="New Scene"
-                  className="flex h-full w-[20px] cursor-pointer items-center justify-center border-l border-[#383838] text-[#BDBDBD] hover:bg-[#3E3E3E] hover:text-white"
-                >
-                  <IconPlus width={11} height={11} />
-                </button>
-                )}
-              </div>
-            )}
+          <div className="flex shrink-0 items-center gap-[6px]">
+            <ProjectBar session={session} />
             {session.studioMode === 'animate' && stage && (
               <button
                 type="button"
@@ -1168,7 +1089,7 @@ export function App() {
                   stage.startFilmRender({ job, scope: 'all' }).catch((err) => alert(String(err)));
                 }}
                 title="Render seluruh scene (frame-baked, 1920×1080) ke renders/<job>/<job>.mp4"
-                className="flex h-[20px] cursor-pointer items-center rounded-[3px] border border-[#333] bg-[#3A2A1E] px-2 text-[11px] text-[#F2D3B0] hover:bg-[#4A3526] disabled:cursor-default disabled:opacity-50"
+                className="flex h-[20px] cursor-pointer items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565] disabled:cursor-default disabled:opacity-50"
               >
                 Render Film
               </button>

@@ -57,3 +57,6 @@ scripts/.chrome/
 # Output render & log lokal (besar, tidak di-commit)
 renders/
 logs/
+
+# Data project & aset map milik user (disimpan dev server, jangan di-commit)
+rigmo-data/

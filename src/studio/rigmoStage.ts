@@ -3622,7 +3622,16 @@ export class RigmoStage {
 
   /* ═══════════════════════ INTERAKSI 3D VIEWPORT ═══════════════════════ */
 
+  /** Klik kiri saat rekam: posisi tekan (+ apakah mouse sedang terkunci) untuk klik lantai saat dilepas. */
+  private recFloorDown: { x: number; y: number; locked: boolean } | null = null;
+
   private onPointerDown(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean {
+    // Rekam di scene: klik kiri = jalan ke titik lantai (klik kanan/tengah tetap mengunci mouse untuk memutar kamera)
+    if (this.recLive && e.button === 0 && !e.altKey && this.session.sceneRec?.phase === 'recording' && this.engine.settings.clickFloorMode !== 'off') {
+      e.preventDefault();
+      this.recFloorDown = { x: e.clientX, y: e.clientY, locked: document.pointerLockElement === domEl };
+      return true;
+    }
     if (this.session.studioMode === 'playtest' || this.recLive) return false;
 
     if (this.session.studioMode === 'horselab') {
@@ -3874,7 +3883,13 @@ export class RigmoStage {
     return false;
   }
 
-  private onPointerUp(_e: PointerEvent): boolean {
+  private onPointerUp(e: PointerEvent): boolean {
+    const fd = this.recFloorDown;
+    if (fd && e.button === 0) {
+      this.recFloorDown = null;
+      if (this.recLive && (fd.locked || Math.hypot(e.clientX - fd.x, e.clientY - fd.y) < 6)) this.recClickFloor(e, fd.locked);
+      return true;
+    }
     if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab' || this.recLive) {
       return false;
     }
@@ -3888,6 +3903,23 @@ export class RigmoStage {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Klik lantai selama rekam: sinar dari kamera yang sedang tampil (kamera orang ketiga atau kamera shot) lewat
+   * titik kursor — atau tengah layar (titik bidik) bila mouse terkunci — ke lantai yang bisa dipijak.
+   */
+  private recClickFloor(e: PointerEvent, center: boolean) {
+    const eng = this.engine;
+    const cam = this.session.viewMode === 'viewfinder' ? this.pickCamera ?? eng.cam.camera : eng.cam.camera;
+    const el = eng.renderer.domElement;
+    const r = el.getBoundingClientRect();
+    const ndc = center ? new THREE.Vector2(0, 0) : new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, cam);
+    const hits = this.raycaster.intersectObjects(eng.world.walkables, true);
+    if (!hits.length) return;
+    const p = hits[0].point;
+    eng.clickMoveTo(Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100, p.y);
   }
 
   private onWheel(delta: number): boolean {
