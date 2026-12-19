@@ -1,0 +1,39 @@
+{
+ "localStorage_cast": 925,
+ "custom_assets": [
+  [
+   "Koboi Gendut",
+   "human",
+   "chubby"
+  ],
+  [
+   "Kuda Uji",
+   "horse",
+   "palomino"
+  ]
+ ],
+ "scene_found": "prj_mxucrb7r_1",
+ "scene_state": {
+  "actors": [
+   [
+    "Walt",
+    "hum_mxucrtw0_re71",
+    true,
+    "hum_mxucrtw0_re71|2026-12-19T11:48:03.511Z|chubby"
+   ]
+  ],
+  "horses": [
+   [
+    "Shadow",
+    "palomino",
+    "palomino",
+    "cavalry_blue",
+    "braided"
+   ]
+  ],
+  "embedded": [
+   "Koboi Gendut",
+   "Kuda Uji"
+  ]
+ }
+}

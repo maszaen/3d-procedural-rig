@@ -1,0 +1,873 @@
+/**
+ * wardrobeParts.ts: pustaka garmen karakter Rigmo.
+ *
+ * Dulu setiap kostum ditulis per karakter (switch per id), jadi topi Walt tidak bisa dipakai Eli. Sekarang setiap
+ * potongan (topi, rompi, mantel, celemek, sabuk & sarung pistol, bandana, aksesoris, rambut tambahan) adalah
+ * PIECE yang berdiri sendiri, dan kostum = `Outfit` (dasar badan + daftar potongan). Karakter lama memakai preset
+ * `LEGACY_OUTFITS` yang dibangun dari kode aslinya angka demi angka, jadi tampilannya tidak berubah.
+ *
+ * Warna: potongan kain mengikuti palet karakter (`shirt`, `trim`, `pants`, `hair`, `skin`), barang kulit / logam /
+ * topi memakai warna aslinya. Jadi rompi Walt yang dipakai Eli berwarna rompi Eli, topi krem Walt tetap krem.
+ */
+import * as THREE from 'three';
+import type { StickmanView } from '../sim/view';
+import type { Look } from './cast';
+
+/* ═══════════════════════ 1. PEMBANGUN BENTUK ═══════════════════════ */
+
+export class Shapes {
+  private palette = new Map<string, THREE.MeshStandardMaterial>();
+  /** semua mesh kostum yang dibuat (statis relatif induknya), digabung di akhir oleh `mergeStatic` */
+  readonly made: THREE.Mesh[] = [];
+  /** segmen tambahan agar badan bisa dibentuk halus (hanya dipakai bila bentuk badan bukan bawaan) */
+  constructor(readonly seg = false) {}
+  material(hex: string) {
+    let m = this.palette.get(hex);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.88 });
+      this.palette.set(hex, m);
+    }
+    return m;
+  }
+  mesh(parent: THREE.Object3D, g: THREE.BufferGeometry, c: string, x = 0, y = 0, z = 0) {
+    const mesh = new THREE.Mesh(g, this.material(c));
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    this.made.push(mesh);
+    return mesh;
+  }
+  box(p: THREE.Object3D, c: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    return this.mesh(p, this.seg ? new THREE.BoxGeometry(w, h, d, 1, 8, 1) : new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  }
+  oval(p: THREE.Object3D, c: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    const m = this.mesh(p, new THREE.SphereGeometry(1, 24, 16), c, x, y, z);
+    m.scale.set(w, h, d);
+    return m;
+  }
+  tube(p: THREE.Object3D, c: string, x: number, y: number, z: number, top: number, bottom: number, h: number, depth = 1) {
+    // mode segmen: sambungan silinder di belakang (mulai π) agar normal yang dihitung ulang tidak membentuk garis di depan
+    const m = this.mesh(p, this.seg ? new THREE.CylinderGeometry(top, bottom, h, 32, 10, false, Math.PI) : new THREE.CylinderGeometry(top, bottom, h, 32), c, x, y, z);
+    m.scale.z = depth;
+    return m;
+  }
+}
+
+export const BOOT = '#5a3a26', SOLE = '#2f2522', BRASS = '#d9a441', LEATHER = '#7a4b2a';
+
+export function starShape(r: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.45 : r;
+    if (i) s.lineTo(Math.cos(a) * k, Math.sin(a) * k);
+    else s.moveTo(Math.cos(a) * k, Math.sin(a) * k);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false });
+}
+
+/* ═══════════════════════ 2. TIPE KOSTUM ═══════════════════════ */
+
+/** Dasar badan: lengan, manset, kaki, alas kaki, kerah. */
+export interface OutfitBase {
+  sleeves: 'long' | 'rolled';
+  cuff: 'none' | 'shirt' | 'trim' | 'lace';
+  legs: 'long' | 'shorts' | 'bare' | 'rolled';
+  shoes: 'boots' | 'low' | 'modern';
+  shoeColor?: string;
+  heel?: boolean;
+  collar: 'trim' | 'shirt';
+  /** tutup pinggul ikut warna celana (bukan baju) */
+  pelvisPants?: boolean;
+  /** gaya render wol Blackwood (shader kain, tangan detail, rambut abu) */
+  fx?: 'blackwood';
+}
+export interface Outfit {
+  base: OutfitBase;
+  /** id potongan dari `PIECES`, urutan bebas */
+  pieces: string[];
+}
+
+export type PieceCat = 'hat' | 'hair' | 'outer' | 'neck' | 'belt' | 'acc';
+export const PIECE_CATS: Array<{ id: PieceCat; label: string; single: boolean }> = [
+  { id: 'hat', label: 'Topi', single: true },
+  { id: 'hair', label: 'Rambut tambahan', single: true },
+  { id: 'outer', label: 'Baju luar', single: false },
+  { id: 'neck', label: 'Leher', single: true },
+  { id: 'belt', label: 'Sabuk & senjata', single: false },
+  { id: 'acc', label: 'Aksesoris', single: false },
+];
+
+type HatOpts = { brim?: number; crown?: number; y?: number; tilt?: number; roll?: number; dent?: boolean };
+export interface PieceCtx {
+  b: Shapes;
+  /** badan (jaket mengikuti torso) */
+  j: THREE.Group;
+  /** kepala */
+  h: THREE.Group;
+  v: StickmanView;
+  look: Look;
+  front: number;
+  hat(color: string, band: string, o?: HatOpts): THREE.Group;
+  vest(color: string): void;
+  belt(color: string, buckle?: string): void;
+  holster(side: number): void;
+  star(x: number, y: number, r: number): THREE.Mesh;
+  bandana(color: string, mask?: boolean): void;
+  addTail(m: THREE.Mesh<THREE.CylinderGeometry>): void;
+  setHem(skirt: THREE.Mesh): void;
+}
+export interface Piece {
+  cat: PieceCat;
+  label: string;
+  build(c: PieceCtx): void;
+}
+
+/* ═══════════════════════ 3. PUSTAKA POTONGAN ═══════════════════════ */
+
+const hatP = (label: string, color: string, band: string, o: HatOpts = {}): Piece => ({ cat: 'hat', label, build: (c) => void c.hat(color, band, o) });
+const beltP = (label: string, color: string, buckle?: string): Piece => ({ cat: 'belt', label, build: (c) => c.belt(color, buckle) });
+const bandanaP = (label: string, color: string | null): Piece => ({ cat: 'neck', label, build: (c) => c.bandana(color ?? c.look.trim) });
+
+function duster(c: PieceCtx) {
+  const { b, j, look } = c;
+  // Open, curved duster. Split below the belt so each half can follow its thigh.
+  const wool = b.material(look.shirt).clone();
+  wool.side = THREE.DoubleSide;
+  for (const side of [1, -1]) {
+    const arc = side === 1 ? 0.55 : -Math.PI;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.157, .17, .4, 22, 3, true, arc, Math.PI - .55), wool);
+    body.scale.z = .88;
+    body.castShadow = body.receiveShadow = true;
+    j.add(body);
+    const skirt = new THREE.CylinderGeometry(.17, .205, .285, 22, 5, true, arc, Math.PI - .55);
+    skirt.translate(0, -.1425, 0);
+    const tail = new THREE.Mesh(skirt, wool);
+    tail.position.y = -.192;
+    tail.scale.z = .88;
+    tail.castShadow = tail.receiveShadow = true;
+    j.add(tail);
+    c.addTail(tail);
+    b.box(j, look.shirt, side * .085, .087, .13, .042, .19, .012).rotation.z = -side * .28;
+  }
+}
+
+function bandolier(c: PieceCtx, color: string, dir: 1 | -1) {
+  const { b, j, front } = c;
+  const a = 0.62 * dir;
+  const bando = b.box(j, color, 0, 0.02, front + 0.006, 0.034, 0.42, 0.012);
+  bando.rotation.z = a;
+  for (let k = -3; k <= 3; k++) {
+    // urutan rumus persis seperti kostum asli Jack (dir 1) dan Cole (dir -1)
+    const m = b.box(j, BRASS, Math.sin(a) * k * -0.042, 0.02 + Math.cos(0.62) * k * 0.042, front + 0.014, 0.008, 0.022, 0.008);
+    m.rotation.z = a;
+  }
+}
+
+export const PIECES: Record<string, Piece> = {
+  /* ── Topi ── */
+  'hat.walt': hatP('Topi koboi krem (Walt)', '#d8c49a', '#5b3b25', { brim: 0.32, crown: 0.14 }),
+  'hat.eli': hatP('Topi koboi cokelat (Eli)', '#7a5234', '#3b2a20', { brim: 0.29, crown: 0.12, tilt: 0.04 }),
+  'hat.jack': hatP('Topi koboi hitam miring (Jack)', '#1f1d21', '#8f2b27', { brim: 0.33, crown: 0.15, tilt: 0.2, roll: -0.06 }),
+  'hat.cole': hatP('Topi lebar gelap (Cole)', '#3b2f27', '#1e1814', { brim: 0.36, crown: 0.14, tilt: -0.08, roll: 0.05 }),
+  'hat.clara': hatP('Topi cokelat berpita krem (Clara)', '#8a5a34', '#e8d9b5', { brim: 0.29, crown: 0.12, tilt: -0.05, roll: 0.05 }),
+  'hat.caleb': hatP('Topi lebar cokelat tua (Caleb)', '#492d20', '#211811', { brim: 0.333, crown: 0.15, tilt: -0.055, roll: -0.036 }),
+  'hat.btr_billy': hatP('Topi lusuh miring (Billy Hale)', '#8a6236', '#3c2a1c', { brim: 0.3, crown: 0.14, tilt: 0.08, roll: -0.04 }),
+  'hat.btr_cole': hatP('Topi lebar gelap (Cole Baker)', '#2f2620', '#16110e', { brim: 0.36, crown: 0.15, tilt: -0.03, roll: 0.03 }),
+  'hat.murphy': hatP('Topi pekerja rendah (Murphy)', '#5f5040', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
+  'hat.don': hatP('Topi pekerja rendah terang (Don)', '#6e5a44', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
+  'hat.ellis': hatP('Topi lusuh (Ellis)', '#7a6650', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
+  'hat.lee': hatP('Topi lusuh terang (Lee)', '#8a7458', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
+  'hat.de_cole': hatP('Topi cokelat tua (Cole, Dead Eye)', '#3b2f27', '#1e1814', { brim: 0.34, crown: 0.14, tilt: -0.04, roll: 0.03 }),
+  'hat.benny': hatP('Topi didorong ke belakang (Benny)', '#b89a6a', '#6b4a2c', { brim: 0.3, crown: 0.12, tilt: -0.32, y: 0.118 }),
+  'hat.de_abe': hatP('Topi pipih (Abe, Dead Eye)', '#2e2a26', '#5a4a3a', { brim: 0.31, crown: 0.1, tilt: 0.12, dent: false }),
+  'hat.de_walt': hatP('Topi lebar krem (Walt, Dead Eye)', '#d6c7a2', '#6b4a2c', { brim: 0.36, crown: 0.15, tilt: 0.06 }),
+  'hat.guard': {
+    cat: 'hat',
+    label: 'Topi pet pengawal (Thomas)',
+    build: (c) => {
+      const cap = c.hat(c.look.trim, '#8f7a4a', { brim: 0.2, crown: 0.1, tilt: 0.02, dent: false });
+      c.b.box(cap, BRASS, 0, 0.05, 0.155, 0.03, 0.022, 0.006);
+    },
+  },
+  'hat.guardChief': {
+    cat: 'hat',
+    label: 'Topi pet kepala pengawal (Jack Morgan)',
+    build: (c) => {
+      const cap = c.hat(c.look.trim, '#b8954a', { brim: 0.2, crown: 0.1, tilt: 0.02, dent: false });
+      c.b.box(cap, BRASS, 0, 0.05, 0.155, 0.03, 0.022, 0.006);
+    },
+  },
+  'hat.abe': {
+    cat: 'hat',
+    label: 'Topi kempis (Abe)',
+    build: (c) => {
+      const g = c.hat('#7d7262', '#5b4f42', { brim: 0.27, crown: 0.11, tilt: 0.25, roll: 0.12, dent: false });
+      g.children[0].scale.y = 0.02;
+    },
+  },
+  'hat.newsboy': {
+    cat: 'hat',
+    label: 'Topi pet loper (Billy)',
+    build: ({ b, h }) => {
+      const cap = new THREE.Group();
+      h.add(cap);
+      cap.position.set(0, 0.12, 0);
+      cap.rotation.x = -0.12;
+      b.oval(cap, '#6c625a', 0, 0.02, -0.01, 0.19, 0.075, 0.2);
+      b.oval(cap, '#5b524b', 0, -0.005, 0.17, 0.12, 0.012, 0.08);
+      b.oval(cap, '#5b524b', 0, 0.085, 0, 0.02, 0.015, 0.02);
+    },
+  },
+  'hat.bowler': {
+    cat: 'hat',
+    label: 'Topi bowler (Doc)',
+    build: ({ b, h }) => {
+      const g = new THREE.Group();
+      h.add(g);
+      g.position.set(0, 0.12, -0.004);
+      g.rotation.x = -0.06;
+      b.oval(g, '#26262b', 0, 0, 0, 0.25, 0.012, 0.235);
+      b.mesh(g, new THREE.SphereGeometry(0.168, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#26262b', 0, 0, 0).scale.y = 0.85;
+      b.tube(g, '#55555c', 0, 0.016, 0, 0.17, 0.17, 0.026);
+    },
+  },
+  'hat.undertaker': {
+    cat: 'hat',
+    label: 'Topi datar lebar berpita perak (Silas)',
+    build: ({ b, h }) => {
+      const g = new THREE.Group();
+      h.add(g);
+      g.position.set(0, 0.114, -0.004);
+      g.rotation.set(-0.18, 0, -0.04);
+      b.oval(g, '#15161b', 0, 0, 0, 0.35, 0.01, 0.33);
+      b.tube(g, '#15161b', 0, 0.068, 0, 0.158, 0.168, 0.135, 0.92);
+      b.oval(g, '#15161b', 0, 0.135, 0, 0.158, 0.018, 0.145);
+      b.tube(g, '#9aa2b0', 0, 0.018, 0, 0.171, 0.172, 0.024, 0.92);
+    },
+  },
+  'hat.tophat': {
+    cat: 'hat',
+    label: 'Topi tinggi sutra (Vance)',
+    build: ({ b, h }) => {
+      const g = new THREE.Group();
+      h.add(g);
+      g.position.set(0, 0.118, -0.004);
+      g.rotation.x = -0.05;
+      b.oval(g, '#1d1e24', 0, 0, 0, 0.265, 0.013, 0.25);
+      b.tube(g, '#1d1e24', 0, 0.115, 0, 0.168, 0.156, 0.23, 0.92);
+      b.oval(g, '#1d1e24', 0, 0.23, 0, 0.168, 0.018, 0.154);
+      b.tube(g, BRASS, 0, 0.02, 0, 0.161, 0.16, 0.028, 0.92);
+    },
+  },
+  'hat.hardhatWhite': { cat: 'hat', label: 'Helm proyek putih ber-headlamp (Ir. Raka)', build: (c) => hardHat(c, '#f2f5f8') },
+  'hat.hardhatYellow': { cat: 'hat', label: 'Helm proyek kuning ber-headlamp (Budi)', build: (c) => hardHat(c, '#f4b41a') },
+
+  /* ── Rambut tambahan ── */
+  'hair.ruthBun': { cat: 'hair', label: 'Sanggul rendah (Ruth)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, .07, -.18, .123, .113, .091) },
+  'hair.braid': {
+    cat: 'hair',
+    label: 'Kepang belakang (Clara)',
+    build: ({ b, h, look }) => {
+      for (let k = 0; k < 4; k++) b.oval(h, look.hair, 0.0, -0.08 - k * 0.06, -0.19 + k * 0.005, 0.038 - k * 0.003, 0.036, 0.034);
+      b.tube(h, '#e8d9b5', 0, -0.31, -0.175, 0.02, 0.02, 0.02);
+    },
+  },
+  'hair.slick': { cat: 'hair', label: 'Rambut klimis belah tengah (Moe)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.075, -0.015, 0.196, 0.13, 0.2) },
+  'hair.rosaBun': {
+    cat: 'hair',
+    label: 'Sanggul, bunga & bulu (Rosa)',
+    build: ({ b, h, look }) => {
+      b.oval(h, look.hair, 0, 0.14, -0.11, 0.11, 0.09, 0.09);
+      b.oval(h, look.hair, 0, 0.035, -0.05, 0.198, 0.17, 0.19);
+      b.oval(h, '#d63b4e', 0.13, 0.12, 0.06, 0.04, 0.04, 0.03);
+      const f = b.oval(h, look.trim, 0.15, 0.22, -0.02, 0.022, 0.11, 0.01);
+      f.rotation.set(0.2, 0, -0.45);
+      for (const s of [-1, 1]) b.oval(h, look.trim, s * 0.185, -0.06, 0.02, 0.012, 0.012, 0.012);
+    },
+  },
+  'hair.sideburns': {
+    cat: 'hair',
+    label: 'Cambang (Samuel)',
+    build: ({ b, h, look }) => {
+      for (const sign of [-1, 1]) b.oval(h, look.hair, sign * .163, .016, -.03, .023, .054, .041);
+    },
+  },
+  'hair.whitmore': {
+    cat: 'hair',
+    label: 'Rambut panjang terurai (Elizabeth)',
+    build: ({ b, h, look }) => {
+      const locks = new THREE.Group();
+      locks.name = 'Whitmore hair';
+      h.add(locks);
+      for (let k = -5; k <= 5; k++) {
+        const x = k * .031;
+        const path = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x, .075, -.128 + x * x * 2), new THREE.Vector3(x, -.07, -.168 + x * x * 2),
+          new THREE.Vector3(x * .85, -.19, -.155), new THREE.Vector3(x + .015 * Math.cos(k), -.338 + .04 * Math.sin(k), -.181)]);
+        b.mesh(locks, new THREE.TubeGeometry(path, 12, .029, 8), k % 2 ? look.hair : '#502b29', 0, 0, 0);
+      }
+    },
+  },
+  'hair.executive': {
+    cat: 'hair',
+    label: 'Rambut klimis eksekutif (Triliuner)',
+    build: ({ b, h, look }) => {
+      b.oval(h, look.hair, 0, 0.082, -0.01, 0.195, 0.126, 0.198);
+      b.oval(h, look.hair, 0.04, 0.135, 0.03, 0.13, 0.048, 0.14);
+    },
+  },
+  'hair.casual': { cat: 'hair', label: 'Rambut kasual modern', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.08, -0.01, 0.196, 0.124, 0.198) },
+
+  /* ── Baju luar ── */
+  vest: { cat: 'outer', label: 'Rompi (warna lis)', build: (c) => c.vest(c.look.trim) },
+  'vest.velvet': {
+    cat: 'outer',
+    label: 'Rompi beludru & kemeja putih berdasi (Vance)',
+    build: (c) => {
+      const { b, j, front } = c;
+      c.vest(c.look.shirt);
+      b.box(j, '#f4efe4', 0, 0.09, front + 0.004, 0.056, 0.22, 0.006);
+      b.box(j, '#23242b', 0, 0.12, front + 0.009, 0.032, 0.09, 0.008);
+    },
+  },
+  duster: { cat: 'outer', label: 'Mantel debu panjang terbuka (Cole Baker)', build: duster },
+  'suspenders.work': {
+    cat: 'outer',
+    label: 'Suspender kulit depan-belakang (Murphy)',
+    build: ({ b, j, look, front }) => {
+      for (const s of [-1, 1]) {
+        b.box(j, look.trim, s * 0.072, 0.02, front, 0.024, 0.38, 0.012).rotation.z = -s * 0.08;
+        b.box(j, look.trim, s * 0.072, 0.02, -0.125, 0.024, 0.38, 0.012).rotation.z = s * 0.08;
+        b.box(j, BRASS, s * 0.072, -0.15, front + 0.004, 0.026, 0.018, 0.006);
+      }
+    },
+  },
+  'suspenders.lee': {
+    cat: 'outer',
+    label: 'Suspender tipis (Lee)',
+    build: ({ b, j, look, front }) => {
+      for (const s of [-1, 1]) b.box(j, look.trim, s * 0.07, 0.02, front, 0.022, 0.38, 0.012).rotation.z = -s * 0.07;
+    },
+  },
+  'suspenders.benny': {
+    cat: 'outer',
+    label: 'Suspender & gesper (Benny)',
+    build: ({ b, j, look, front }) => {
+      for (const s of [-1, 1]) {
+        const m = b.box(j, look.trim, s * 0.06, 0.02, front + 0.004, 0.024, 0.39, 0.01);
+        m.rotation.z = s * 0.06;
+      }
+      b.box(j, look.trim, 0, -0.17, 0.128, 0.03, 0.03, 0.01);
+    },
+  },
+  'suspenders.abe': {
+    cat: 'outer',
+    label: 'Suspender lusuh & kantong (Abe)',
+    build: ({ b, j, front }) => {
+      for (const s of [-1, 1]) {
+        const m = b.box(j, '#5a3d25', s * 0.06, 0.02, front + 0.004, 0.024, 0.39, 0.01);
+        m.rotation.z = s * 0.06;
+      }
+      b.box(j, '#8d8673', 0.05, -0.03, front + 0.006, 0.05, 0.04, 0.008);
+    },
+  },
+  'suspenders.samuel': {
+    cat: 'outer',
+    label: 'Suspender berkancing kuningan & manset (Samuel)',
+    build: ({ b, j, v, look }) => {
+      for (const sign of [-1, 1]) {
+        b.box(j, look.trim, sign * .075, -.01, .101, .032, .394, .02).rotation.z = -sign * .082;
+        b.box(j, BRASS, sign * .083, .043, .114, .038, .032, .01);
+        b.box(j, look.trim, sign * .083, .043, .12, .024, .016, .005);
+        b.tube(v.fore[sign > 0 ? 0 : 1], '#d7c2a4', 0, .31, 0, 1.51, 1.46, .21);
+      }
+      for (let i = 0; i < 6; i++) b.oval(j, BRASS, 0, .145 - i * .051, .122, .006, .006, .004);
+    },
+  },
+  'apron.ellis': {
+    cat: 'outer',
+    label: 'Celemek kerja (Ellis)',
+    build: ({ b, j, look, front }) => {
+      b.box(j, look.trim, 0, -0.12, front + 0.006, 0.2, 0.4, 0.01);
+      b.box(j, look.trim, 0, 0.1, front + 0.006, 0.1, 0.1, 0.008);
+    },
+  },
+  'apron.leather': {
+    cat: 'outer',
+    label: 'Celemek kulit tukang pelana (Hank)',
+    build: ({ b, j, front }) => {
+      b.box(j, LEATHER, 0, -0.07, front + 0.004, 0.2, 0.34, 0.012);
+      for (const s of [-1, 1]) b.box(j, LEATHER, s * 0.07, 0.13, front - 0.004, 0.022, 0.12, 0.02);
+      b.box(j, '#5a361d', 0, -0.1, front + 0.012, 0.11, 0.06, 0.008);
+    },
+  },
+  'apron.bar': { cat: 'outer', label: 'Celemek putih bartender (Moe)', build: ({ b, j, front }) => void b.box(j, '#efe9e0', 0, -0.15, front + 0.004, 0.22, 0.2, 0.01) },
+  'uniform.guard': { cat: 'outer', label: 'Jas seragam berkancing kuningan (Thomas)', build: (c) => guardJacket(c, false) },
+  'uniform.guardChief': { cat: 'outer', label: 'Jas seragam berlis emas (Jack Morgan)', build: (c) => guardJacket(c, true) },
+  'coat.doc': {
+    cat: 'outer',
+    label: 'Jas terbuka, kemeja putih & dasi (Doc)',
+    build: ({ b, j, look, front }) => {
+      b.box(j, look.trim, 0, 0.06, front + 0.002, 0.07, 0.26, 0.006);
+      b.box(j, '#6b2633', 0, 0.07, front + 0.007, 0.022, 0.17, 0.006);
+      for (const s of [-1, 1]) {
+        const m = b.box(j, '#2c2f37', s * 0.045, 0.13, front + 0.008, 0.03, 0.1, 0.006);
+        m.rotation.z = -s * 0.35;
+      }
+    },
+  },
+  'coat.silas': {
+    cat: 'outer',
+    label: 'Jubah duster hitam panjang & cravat (Silas)',
+    build: ({ b, j, look, front }) => {
+      b.tube(j, '#191c24', 0, -0.32, 0, 0.152, 0.215, 0.34, 0.86);
+      for (const s of [-1, 1]) {
+        const lapel = b.box(j, '#252934', s * 0.062, 0.06, front + 0.006, 0.042, 0.28, 0.012);
+        lapel.rotation.z = s * 0.14;
+      }
+      b.box(j, look.trim, 0, 0.11, front + 0.008, 0.042, 0.12, 0.008);
+      b.oval(j, '#c8cfd8', 0, 0.115, front + 0.015, 0.014, 0.014, 0.008);
+    },
+  },
+  'suit.exec': {
+    cat: 'outer',
+    label: 'Setelan jas berlapel (Triliuner)',
+    build: ({ b, j, look, front }) => {
+      b.box(j, look.trim, 0, 0.065, front + 0.002, 0.068, 0.25, 0.006);
+      for (const s of [-1, 1]) {
+        const lapel = b.box(j, look.shirt, s * 0.046, 0.11, front + 0.008, 0.036, 0.16, 0.01);
+        lapel.rotation.z = -s * 0.28;
+      }
+    },
+  },
+  'jacket.urban': {
+    cat: 'outer',
+    label: 'Jaket urban beritsleting',
+    build: ({ b, j, look, front }) => {
+      b.box(j, look.trim, 0, 0.05, front + 0.002, 0.072, 0.28, 0.005);
+      b.box(j, '#94a3b8', 0, 0.01, front + 0.007, 0.008, 0.34, 0.006);
+    },
+  },
+  'vest.hiviz': {
+    cat: 'outer',
+    label: 'Rompi high-vis reflektif',
+    build: (c) => {
+      const { b, j, front } = c;
+      c.vest(c.look.trim);
+      const refl = '#e2e8f0';
+      b.tube(j, refl, 0, -0.035, -0.010, 0.149, 0.153, 0.032, 0.81);
+      b.tube(j, refl, 0, -0.105, -0.010, 0.152, 0.155, 0.028, 0.81);
+      for (const s of [-1, 1]) {
+        const stripF = b.box(j, refl, s * 0.062, 0.045, front + 0.008, 0.024, 0.25, 0.006);
+        stripF.rotation.z = s * 0.04;
+        const stripB = b.box(j, refl, s * 0.062, 0.045, -front + 0.004, 0.024, 0.25, 0.006);
+        stripB.rotation.z = -s * 0.04;
+      }
+    },
+  },
+  'pattern.plaid': {
+    cat: 'outer',
+    label: 'Motif kotak-kotak (Clara)',
+    build: ({ b, j, look, front }) => {
+      for (let k = -2; k <= 2; k++) b.box(j, look.trim, k * 0.05, 0.0, front + 0.003, 0.006, 0.34, 0.004);
+      for (let k = -3; k <= 3; k++) b.box(j, look.trim, 0, k * 0.05, front + 0.003, 0.22, 0.006, 0.004);
+    },
+  },
+  'pattern.stripe': {
+    cat: 'outer',
+    label: 'Kemeja garis biru (Billy)',
+    build: ({ b, j, front }) => {
+      for (let k = -3; k <= 3; k++) b.box(j, '#9fb3c4', 0, k * 0.045, front + 0.002, 0.2, 0.008, 0.004);
+    },
+  },
+  'dress.saloon': {
+    cat: 'outer',
+    label: 'Gaun saloon mengembang (Rosa)',
+    build: ({ b, j, look }) => {
+      b.tube(j, look.shirt, 0, -0.36, 0, 0.15, 0.25, 0.36, 0.86);
+      b.tube(j, '#8e1c2d', 0, -0.51, 0, 0.255, 0.262, 0.05, 0.86);
+      b.tube(j, look.trim, 0, -0.17, 0, 0.152, 0.153, 0.02, 0.82);
+      b.tube(j, look.trim, 0, 0.165, 0, 0.135, 0.14, 0.012, 0.82);
+    },
+  },
+  'dress.whitmore': {
+    cat: 'outer',
+    label: 'Gaun lengan balon, rok berlipit (Elizabeth)',
+    build: (c) => {
+      const { b, j, look } = c;
+      for (let i = 0; i < 5; i++) b.oval(j, '#e4d6b8', 0, .135 - i * .059, .12, .008, .008, .005);
+      for (const side of [-1, 1]) {
+        b.oval(j, look.shirt, side * .15, .132, 0, .074, .08, .069);
+        b.box(j, look.trim, side * .041, .145, .107, .034, .103, .023).rotation.z = -side * .85;
+      }
+      // Skirt flares around the existing rig. Unequal pleats and a frayed hem.
+      const dress = new THREE.CylinderGeometry(.15, .341, .52, 64, 8, true);
+      const pos = dress.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i), a = Math.atan2(z, x), u = .5 - pos.getY(i) / .52;
+        const fold = 1 + .085 * u * Math.cos(a * 16);
+        pos.setXYZ(i, x * fold, pos.getY(i) + u ** 5 * (.028 * Math.sin(13 * a) + .024 * Math.cos(9 * a)), z * fold * (.86 + .24 * u));
+      }
+      dress.computeVertexNormals();
+      const skirt = b.mesh(j, dress, look.pants, 0, -.412, 0);
+      c.setHem(skirt);
+      skirt.material.side = THREE.DoubleSide;
+    },
+  },
+
+  /* ── Leher ── */
+  'collar.ruth': {
+    cat: 'neck',
+    label: 'Kerah linen & bros (Ruth)',
+    build: ({ b, j, look, front }) => {
+      // kerah pipih menempel di garis leher (dulu dua oval besar di dada, terlihat seperti mesh dada tambahan)
+      for (const s of [-1, 1]) {
+        const m = b.oval(j, look.trim, .043 * s, .168, front - .006, .052, .02, .012);
+        m.rotation.z = s * .42;
+      }
+      b.oval(j, '#c8944b', 0, .146, front + .004, .016, .016, .01);
+    },
+  },
+  'bandana.trim': bandanaP('Bandana (warna lis)', null),
+  'bandana.caleb': bandanaP('Bandana merah darah (Caleb)', '#b82b16'),
+  'bandana.rust': bandanaP('Bandana karat (Billy Hale)', '#9c3c22'),
+  'bandana.brown': bandanaP('Bandana cokelat (Cole Baker)', '#3a2c24'),
+  'bandana.gold': bandanaP('Bandana kuning (Eli)', '#e1c26a'),
+  'tie.bolo': {
+    cat: 'neck',
+    label: 'Dasi bolo (Walt, Dead Eye)',
+    build: ({ b, j, front }) => {
+      b.tube(j, '#2b2420', 0, 0.15, front - 0.01, 0.006, 0.006, 0.12);
+      b.oval(j, '#8fb3b0', 0, 0.11, front + 0.008, 0.018, 0.018, 0.006);
+    },
+  },
+  'tie.bow': {
+    cat: 'neck',
+    label: 'Dasi kupu-kupu (Moe)',
+    build: ({ b, j, front }) => {
+      for (const s of [-1, 1]) {
+        const m = b.mesh(j, new THREE.ConeGeometry(0.022, 0.045, 4), '#7a1f24', s * 0.024, 0.165, front + 0.01);
+        m.rotation.z = s * Math.PI / 2;
+      }
+      b.oval(j, '#5e171b', 0, 0.165, front + 0.012, 0.01, 0.012, 0.008);
+    },
+  },
+  'tie.slim': { cat: 'neck', label: 'Dasi ramping biru-perak (Konsultan)', build: ({ b, j, front }) => void b.box(j, '#0284c7', 0, 0.06, front + 0.007, 0.022, 0.18, 0.006) },
+  'tab.walt': { cat: 'neck', label: 'Kerah tegak krem (Walt)', build: ({ b, j, front }) => void b.box(j, '#cfc4a8', 0, 0.14, front + 0.004, 0.012, 0.08, 0.006) },
+  'tab.murphy': { cat: 'neck', label: 'Kerah linen (Murphy)', build: ({ b, j, front }) => void b.box(j, '#e8dcc0', 0.0, 0.12, front + 0.003, 0.03, 0.05, 0.006) },
+
+  /* ── Sabuk & senjata ── */
+  'belt.caleb': beltP('Sabuk cokelat, gesper emas (Caleb)', '#331c14', '#dfad51'),
+  'belt.btr_billy': beltP('Sabuk lusuh (Billy Hale)', '#4a3020', '#8c7a5a'),
+  'belt.btr_cole': beltP('Sabuk gelap, gesper baja (Cole Baker)', '#2a1f19', '#9a9288'),
+  'belt.work': beltP('Sabuk kerja (Murphy)', '#3a2a1e', '#7d6f5a'),
+  'belt.guard': beltP('Sabuk kulit pengawal', '#2a1f19'),
+  'belt.gunmetal': beltP('Sabuk gelap, gesper perak (Cole)', '#2a2020', '#a8a29a'),
+  'belt.western': beltP('Sabuk koboi (Walt)', '#3e2a1e'),
+  'belt.jack': beltP('Sabuk hitam, gesper krom (Jack)', '#2a2020', '#b8b8bc'),
+  'belt.clara': beltP('Sabuk cokelat (Clara)', '#4a3324'),
+  'belt.samuel': beltP('Sabuk tambang (Samuel)', '#48352a'),
+  'belt.navy': beltP('Sabuk biru tua (Elizabeth)', '#1e2d44'),
+  'belt.silas': beltP('Sabuk hitam, gesper perak (Silas)', '#14151a', '#b8c0cc'),
+  'belt.vance': beltP('Sabuk beludru, gesper emas (Vance)', '#242228', BRASS),
+  'belt.mine': beltP('Sabuk kerja tambang', '#262a30', '#9aa4b2'),
+  'belt.exec': beltP('Ikat pinggang jas', '#14161b', '#cbd5e1'),
+  'belt.urban': beltP('Ikat pinggang kasual', '#1f2937', '#64748b'),
+  'belt.de_abe': beltP('Sabuk cokelat (Abe, Dead Eye)', '#3a2a1e'),
+  'holster.left': { cat: 'belt', label: 'Sarung pistol kiri', build: (c) => c.holster(-1) },
+  'holster.right': { cat: 'belt', label: 'Sarung pistol kanan', build: (c) => c.holster(1) },
+  'bandolier.jack': { cat: 'belt', label: 'Sabuk peluru menyilang (Jack)', build: (c) => bandolier(c, '#4a3a2e', 1) },
+  'bandolier.cole': { cat: 'belt', label: 'Sabuk peluru menyilang kiri (Cole)', build: (c) => bandolier(c, '#3e3027', -1) },
+
+  /* ── Aksesoris ── */
+  'star.sheriff': { cat: 'acc', label: 'Bintang sheriff besar (Walt)', build: (c) => void c.star(0.07, 0.06, 0.03) },
+  'star.deputy': { cat: 'acc', label: 'Bintang deputi kecil (Eli)', build: (c) => void c.star(0.068, 0.07, 0.02) },
+  'star.chief': { cat: 'acc', label: 'Bintang kepala pengawal (Jack Morgan)', build: (c) => void c.star(0.085, 0.09, 0.02) },
+  'badge.guard': { cat: 'acc', label: 'Lencana kuningan (Thomas)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.085, 0.09, front + 0.006, 0.035, 0.022, 0.004) },
+  'buttons.caleb': {
+    cat: 'acc',
+    label: 'Kancing emas (Caleb)',
+    build: ({ b, j, front }) => {
+      for (let k = 0; k < 3; k++) b.oval(j, '#c49344', -0.017, 0.07 - k * 0.067, front + 0.008, 0.01, 0.01, 0.006);
+    },
+  },
+  'pocket.btr_billy': {
+    cat: 'acc',
+    label: 'Kantong jam & kancing kayu (Billy Hale)',
+    build: ({ b, j, front }) => {
+      b.box(j, '#26394a', 0.07, -0.06, front + 0.004, 0.075, 0.07, 0.012);
+      for (let k = 0; k < 4; k++) b.oval(j, '#6a4a30', -0.02, 0.11 - k * 0.06, front + 0.008, 0.008, 0.008, 0.005);
+    },
+  },
+  'saddle.shoulder': {
+    cat: 'acc',
+    label: 'Pelana di bahu (Hank)',
+    build: ({ b, j }) => {
+      const s = new THREE.Group();
+      j.add(s);
+      s.position.set(0.15, 0.17, 0);
+      s.rotation.set(0, 0, -0.35);
+      b.oval(s, '#8a5530', 0, 0.035, 0, 0.09, 0.045, 0.17);
+      b.oval(s, '#6d3f22', 0, 0.05, 0.13, 0.055, 0.06, 0.045);
+      b.tube(s, '#6d3f22', 0, 0.11, 0.15, 0.016, 0.02, 0.06);
+      b.oval(s, '#6d3f22', 0, 0.065, -0.12, 0.07, 0.05, 0.04);
+      for (const side of [-1, 1]) {
+        const flap = b.box(s, '#9a6236', side * 0.07, -0.05, 0, 0.014, 0.17, 0.25);
+        flap.rotation.z = side * 0.18;
+        b.box(s, '#4c2e1a', side * 0.085, -0.16, 0, 0.008, 0.17, 0.02);
+        b.mesh(s, new THREE.TorusGeometry(0.03, 0.007, 6, 16), '#a8a29a', side * 0.09, -0.27, 0);
+      }
+    },
+  },
+  'bag.news': {
+    cat: 'acc',
+    label: 'Tas koran selempang (Billy)',
+    build: ({ b, j, front }) => {
+      const st = b.box(j, '#7a5b3c', 0, 0.02, front + 0.008, 0.024, 0.42, 0.01);
+      st.rotation.z = -0.62;
+      b.box(j, '#7a5b3c', -0.12, -0.14, 0.07, 0.09, 0.12, 0.12);
+      b.box(j, '#efe9da', -0.12, -0.075, 0.08, 0.075, 0.03, 0.09);
+    },
+  },
+  'garters.moe': {
+    cat: 'acc',
+    label: 'Gelang lengan merah (Moe)',
+    build: ({ b, v }) => {
+      for (let i = 0; i < 2; i++) b.tube(v.upper[i], '#8d2a2a', 0, -0.1, 0, 1.68, 1.68, 0.06);
+    },
+  },
+  'glasses.round': {
+    cat: 'acc',
+    label: 'Kacamata bulat emas (Doc)',
+    build: ({ b, h }) => {
+      for (const s of [-1, 1]) b.mesh(h, new THREE.TorusGeometry(0.038, 0.0045, 8, 30), '#b59a55', s * 0.05, 0.005, 0.163);
+      b.box(h, '#b59a55', 0, 0.008, 0.17, 0.024, 0.005, 0.005);
+    },
+  },
+  'watch.doc': { cat: 'acc', label: 'Rantai jam lurus (Doc)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.07, -0.04, front + 0.006, 0.006, 0.06, 0.004) },
+  'watch.vance': {
+    cat: 'acc',
+    label: 'Rantai jam saku emas melengkung (Vance)',
+    build: ({ b, j, front }) => {
+      for (let k = -3; k <= 3; k++) {
+        const cx = k * 0.022, cy = -0.07 - Math.cos(k * 0.42) * 0.028;
+        b.oval(j, BRASS, cx, cy, front + 0.013, 0.007, 0.007, 0.006);
+      }
+    },
+  },
+  'watch.samuel': {
+    cat: 'acc',
+    label: 'Rantai arloji saku (Samuel)',
+    build: ({ b, j }) => {
+      for (let i = 0; i < 11; i++) b.oval(j, BRASS, .076 + i * .006, -.063 - .064 * Math.sin(i * .21), .114 - i * .005, .005, .006, .006);
+    },
+  },
+  'glasses.safety': {
+    cat: 'acc',
+    label: 'Kacamata safety',
+    build: ({ b, h }) => {
+      for (const s of [-1, 1]) b.oval(h, '#37424f', s * 0.052, 0.008, 0.164, 0.044, 0.024, 0.012);
+      b.box(h, '#282d34', 0, 0.012, 0.169, 0.026, 0.007, 0.008);
+    },
+  },
+  'earmuffs.mine': {
+    cat: 'acc',
+    label: 'Pelindung telinga (Budi)',
+    build: ({ b, h }) => {
+      // dipasang di kepala pada posisi yang sama dengan helm (grup helm: y 0.105, z 0.004, miring -0.04)
+      const g = new THREE.Group();
+      h.add(g);
+      g.position.set(0, 0.105, 0.004);
+      g.rotation.x = -0.04;
+      for (const s of [-1, 1]) {
+        b.oval(g, '#d9381e', s * 0.182, -0.075, -0.005, 0.028, 0.058, 0.045);
+        b.oval(g, '#262a30', s * 0.168, -0.075, -0.005, 0.018, 0.062, 0.048);
+        b.box(g, '#2e333b', s * 0.178, -0.022, -0.005, 0.010, 0.055, 0.016);
+      }
+    },
+  },
+  'radio.shoulder': {
+    cat: 'acc',
+    label: 'Radio HT di bahu',
+    build: ({ b, j, front }) => {
+      b.box(j, '#22262e', 0.088, 0.135, front + 0.014, 0.032, 0.056, 0.022);
+      b.tube(j, '#1c2026', 0.094, 0.182, front + 0.014, 0.004, 0.005, 0.052);
+    },
+  },
+  'pocketsquare.exec': {
+    cat: 'acc',
+    label: 'Saputangan saku & jam platinum (Triliuner)',
+    build: ({ b, j, v, front }) => {
+      b.box(j, '#38bdf8', 0.066, 0.095, front + 0.011, 0.032, 0.014, 0.006);
+      b.tube(v.fore[0], '#d4dde6', 0, 0.34, 0, 1.48, 1.48, 0.06);
+      b.box(v.fore[0], '#0f172a', 0.04, 0.34, 0.02, 0.022, 0.042, 0.012);
+    },
+  },
+};
+
+function hardHat(c: PieceCtx, helmCol: string) {
+  const { b, h } = c;
+  const g = new THREE.Group();
+  h.add(g);
+  g.position.set(0, 0.105, 0.004);
+  g.rotation.x = -0.04;
+  const dome = b.mesh(g, new THREE.SphereGeometry(0.184, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), helmCol, 0, 0.005, -0.004);
+  dome.scale.set(0.95, 0.90, 1.04);
+  b.oval(g, helmCol, 0, 0.145, -0.005, 0.036, 0.035, 0.165);
+  b.tube(g, helmCol, 0, 0.008, -0.004, 0.186, 0.194, 0.024, 1.05);
+  b.oval(g, helmCol, 0, 0.002, 0.165, 0.125, 0.012, 0.072);
+  b.tube(g, '#2e333b', 0, 0.026, -0.004, 0.188, 0.189, 0.020, 1.05);
+  b.box(g, '#2b3038', 0, 0.056, 0.184, 0.056, 0.038, 0.028);
+  b.oval(g, '#dceeff', 0, 0.056, 0.198, 0.020, 0.014, 0.008);
+}
+
+function guardJacket(c: PieceCtx, chief: boolean) {
+  const { b, j, v, look, front } = c;
+  for (const s of [-1, 1]) {
+    b.box(j, look.trim, s * 0.06, 0.0, front, 0.06, 0.38, 0.012).rotation.z = s * 0.04;
+    if (chief) b.box(j, '#b8954a', s * 0.03, 0.0, front + 0.007, 0.006, 0.38, 0.004);
+    b.tube(v.fore[s === 1 ? 0 : 1], look.trim, 0, 0.33, 0, 1.5, 1.46, 0.22);
+    if (chief) b.tube(v.fore[s === 1 ? 0 : 1], '#b8954a', 0, 0.28, 0, 1.53, 1.5, 0.03);
+  }
+  for (let k = 0; k < 5; k++) for (const x of chief ? [-0.05, 0.05] : [0]) b.oval(j, BRASS, x, 0.13 - k * 0.06, front + 0.009, 0.008, 0.008, 0.005);
+}
+
+/* ═══════════════════════ 4. BENTUK BADAN ═══════════════════════ */
+
+export type BodyShape = 'default' | 'chubby' | 'muscular' | 'female' | 'femaleIdeal' | 'femaleChubby';
+export const BODY_SHAPES: Array<{ id: BodyShape; label: string; hint: string }> = [
+  { id: 'default', label: 'Default', hint: 'Badan bawaan Rigmo' },
+  { id: 'chubby', label: 'Gendut', hint: 'Perut bulat sedikit ke depan' },
+  { id: 'muscular', label: 'Berotot', hint: 'Dada atas sedikit maju' },
+  { id: 'female', label: 'Perempuan', hint: 'Dada atas sedikit menonjol, pinggang sedikit ramping' },
+  { id: 'femaleIdeal', label: 'Perempuan ideal', hint: 'Seperti Perempuan, proporsi lebih ideal' },
+  { id: 'femaleChubby', label: 'Perempuan gendut', hint: 'Seperti Perempuan, perut sedikit lebih besar' },
+];
+
+const gauss = (u: number, c: number, s: number) => Math.exp(-(((u - c) / s) ** 2));
+const smooth = (a: number, b: number, u: number) => {
+  const t = Math.min(1, Math.max(0, (u - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Bentuk badan sebagai deformasi halus di ruang jaket (x kanan, y atas: -0.2 pinggul .. +0.2 bahu, z depan).
+ * Semua garmen di badan (rompi, mantel, kancing, sabuk) ikut deformasi yang sama sehingga tidak ada yang tembus,
+ * dan TIDAK ada mesh tambahan: dada / perut murni dari bentuk dasar. Punggung tetap rata (hanya sisi depan maju).
+ */
+function bodyOffset(shape: BodyShape, p: THREE.Vector3) {
+  if (shape === 'default') return;
+  const { x, y, z } = p;
+  const front = smooth(-0.04, 0.09, z);
+  const belly = (amt: number) => amt * gauss(y, -0.085, 0.115) * gauss(x, 0, 0.125) * front;
+  // dada perempuan: dua tonjolan lembut yang menyatu, bukan bola terpisah
+  const bust = (amt: number) => amt * (gauss(x, 0.05, 0.05) + gauss(x, -0.05, 0.05)) * 0.8 * gauss(y, 0.068, 0.056) * front;
+  const waist = (sx: number, sz: number) => {
+    const w = gauss(y, -0.07, 0.075);
+    p.x *= 1 - sx * w;
+    p.z *= 1 - sz * w;
+  };
+  switch (shape) {
+    case 'chubby':
+      // bulat sedikit ke depan, hampir tidak melebar ke samping
+      p.z += belly(0.062);
+      p.x *= 1 + 0.035 * gauss(y, -0.09, 0.1);
+      break;
+    case 'muscular':
+      p.z += 0.03 * gauss(y, 0.085, 0.07) * gauss(x, 0, 0.13) * front;
+      p.x *= 1 + 0.03 * gauss(y, 0.12, 0.08);
+      break;
+    case 'female':
+      waist(0.05, 0.012);
+      p.z += bust(0.037);
+      break;
+    case 'femaleIdeal':
+      waist(0.08, 0.02);
+      p.x *= 1 + 0.035 * gauss(y, -0.2, 0.05);
+      p.z += bust(0.047);
+      break;
+    case 'femaleChubby':
+      p.z += bust(0.039) + belly(0.046);
+      p.x *= 1 + 0.02 * gauss(y, -0.09, 0.1);
+      break;
+  }
+}
+
+/** Terapkan bentuk badan ke semua mesh di bawah `jacket` (dipanggil sebelum mesh kostum digabung). */
+export function shapeBody(jacket: THREE.Object3D, shape: BodyShape) {
+  if (shape === 'default') return;
+  jacket.updateWorldMatrix(true, true);
+  const toJ = new THREE.Matrix4().copy(jacket.matrixWorld).invert();
+  const rel = new THREE.Matrix4();
+  const relInv = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  jacket.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    rel.multiplyMatrices(toJ, o.matrixWorld);
+    relInv.copy(rel).invert();
+    const pos = o.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(rel);
+      bodyOffset(shape, p);
+      p.applyMatrix4(relInv);
+      pos.setXYZ(i, p.x, p.y, p.z);
+    }
+    pos.needsUpdate = true;
+    o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingSphere();
+  });
+}
+
+/* ═══════════════════════ 5. PRESET KARAKTER LAMA ═══════════════════════ */
+
+const B = (o: Partial<OutfitBase> = {}): OutfitBase => ({ sleeves: 'long', cuff: 'none', legs: 'long', shoes: 'boots', collar: 'trim', ...o });
+const western = B({ heel: true });
+
+/** Kostum asli tiap karakter CAST, dibangun ulang dari potongan pustaka (tampilan identik dengan kode lama). */
+export const LEGACY_OUTFITS: Record<string, Outfit> = {
+  walt: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.walt', 'vest', 'star.sheriff', 'belt.western', 'holster.left', 'tab.walt'] },
+  eli: { base: western, pieces: ['hat.eli', 'vest', 'star.deputy', 'belt.western', 'holster.left', 'bandana.gold'] },
+  jack: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.jack', 'bandana.trim', 'belt.jack', 'holster.left', 'holster.right', 'bandolier.jack'] },
+  hank: { base: B({ sleeves: 'rolled' }), pieces: ['apron.leather', 'saddle.shoulder'] },
+  clara: { base: B(), pieces: ['hat.clara', 'belt.clara', 'pattern.plaid', 'hair.braid'] },
+  mara: { base: B(), pieces: [] },
+  abe: { base: B(), pieces: ['hat.abe', 'suspenders.abe'] },
+  billy: { base: B({ sleeves: 'rolled', legs: 'shorts', shoes: 'low', shoeColor: '#4b3a30' }), pieces: ['hat.newsboy', 'pattern.stripe', 'bag.news'] },
+  moe: { base: B({ shoes: 'low', shoeColor: '#26211f' }), pieces: ['vest', 'apron.bar', 'tie.bow', 'garters.moe', 'hair.slick'] },
+  rosa: { base: B({ sleeves: 'rolled', shoes: 'low', shoeColor: '#2b1d1d', collar: 'shirt' }), pieces: ['dress.saloon', 'hair.rosaBun'] },
+  doc: { base: B({ cuff: 'trim', shoes: 'low', shoeColor: '#26211f' }), pieces: ['hat.bowler', 'coat.doc', 'glasses.round', 'watch.doc'] },
+  silas: { base: B({ cuff: 'shirt' }), pieces: ['hat.undertaker', 'coat.silas', 'belt.silas', 'holster.left', 'holster.right'] },
+  vance: { base: B({ cuff: 'trim' }), pieces: ['hat.tophat', 'vest.velvet', 'watch.vance', 'belt.vance'] },
+  bloom_ruth: { base: B(), pieces: ['hair.ruthBun', 'collar.ruth'] },
+  bloom_caleb: { base: B({ pelvisPants: true }), pieces: ['hat.caleb', 'vest', 'belt.caleb', 'bandana.caleb', 'buttons.caleb'] },
+  btr_billy: { base: B(), pieces: ['hat.btr_billy', 'vest', 'belt.btr_billy', 'bandana.rust', 'pocket.btr_billy'] },
+  btr_cole: { base: B(), pieces: ['hat.btr_cole', 'vest', 'belt.btr_cole', 'holster.right', 'duster', 'bandana.brown'] },
+  btr_murphy: { base: B(), pieces: ['hat.murphy', 'suspenders.work', 'belt.work', 'tab.murphy'] },
+  btr_don: { base: B(), pieces: ['hat.don', 'suspenders.work', 'belt.work', 'tab.murphy'] },
+  btr_thomas: { base: B(), pieces: ['hat.guard', 'uniform.guard', 'belt.guard', 'holster.right', 'badge.guard'] },
+  btr_jack: { base: B(), pieces: ['hat.guardChief', 'uniform.guardChief', 'belt.guard', 'holster.right', 'star.chief'] },
+  btr_ellis: { base: B(), pieces: ['hat.ellis', 'apron.ellis', 'belt.work'] },
+  btr_lee: { base: B(), pieces: ['hat.lee', 'suspenders.lee', 'belt.work'] },
+  ww_samuel: { base: B({ fx: 'blackwood' }), pieces: ['belt.samuel', 'suspenders.samuel', 'hair.sideburns', 'watch.samuel'] },
+  ww_lizzie: { base: B({ legs: 'bare', cuff: 'lace', fx: 'blackwood' }), pieces: ['belt.navy', 'dress.whitmore', 'hair.whitmore'] },
+  de_cole: { base: B(), pieces: ['hat.de_cole', 'vest', 'belt.gunmetal', 'holster.right'] },
+  de_benny: { base: B({ legs: 'rolled' }), pieces: ['hat.benny', 'suspenders.benny'] },
+  de_abe: { base: B(), pieces: ['hat.de_abe', 'vest', 'belt.de_abe', 'holster.left'] },
+  de_walt: { base: B(), pieces: ['hat.de_walt', 'vest', 'belt.western', 'holster.left', 'tie.bolo'] },
+  cole: { base: B(), pieces: ['hat.cole', 'belt.gunmetal', 'holster.right', 'bandolier.cole'] },
+  mine_eng: { base: B(), pieces: ['hat.hardhatWhite', 'glasses.safety', 'vest.hiviz', 'radio.shoulder', 'belt.mine'] },
+  mine_geo: { base: B(), pieces: ['hat.hardhatWhite', 'glasses.safety', 'vest.hiviz', 'radio.shoulder', 'belt.mine'] },
+  mine_crew: { base: B(), pieces: ['hat.hardhatYellow', 'glasses.safety', 'earmuffs.mine', 'vest.hiviz', 'radio.shoulder', 'belt.mine'] },
+  nw_billionaire: { base: B({ shoes: 'modern' }), pieces: ['hair.executive', 'suit.exec', 'pocketsquare.exec', 'belt.exec'] },
+  nw_sales: { base: B({ shoes: 'modern' }), pieces: ['hair.executive', 'suit.exec', 'tie.slim', 'belt.exec'] },
+  nw_civ_a: { base: B({ shoes: 'modern' }), pieces: ['hair.casual', 'jacket.urban', 'belt.urban'] },
+  nw_civ_b: { base: B({ shoes: 'modern' }), pieces: ['hair.casual', 'jacket.urban', 'belt.urban'] },
+};
+
+/** Kostum dasar untuk karakter tanpa preset (kemeja, celana, bot). */
+export const DEFAULT_OUTFIT: Outfit = { base: B(), pieces: [] };
+
+export function outfitOf(look: Look): Outfit {
+  return look.outfitSpec ?? LEGACY_OUTFITS[look.id] ?? DEFAULT_OUTFIT;
+}

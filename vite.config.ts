@@ -383,6 +383,7 @@ function rigmoAnimPlugin(): Plugin {
  * Plugin Dev Server: penyimpanan permanen milik USER di disk (tidak pernah ditimpa build ulang dari kode).
  *  • `/__rigmo_doc`      → `rigmo-data/projects/<docId>.rigmo` (project utuh: map + semua scene)
  *  • `/__rigmo_mapasset` → `rigmo-data/maps/<assetId>.json`   (aset map yang bisa dipakai ulang di project mana pun)
+ *  • `/__rigmo_castasset` → `rigmo-data/cast/<assetId>.json`  (aset pemeran manusia / kuda buatan user)
  * GET tanpa id = daftar ringkas, GET ?id= = isi, POST ?id= = tulis (atomik via file sementara), DELETE ?id= = hapus.
  */
 function rigmoDocStorePlugin(): Plugin {
@@ -461,6 +462,7 @@ function rigmoDocStorePlugin(): Plugin {
         sceneIds: Array.isArray(j.projects) ? (j.projects as Array<{ id: string }>).map((p) => p.id) : [],
       }));
       mount(server, "/__rigmo_mapasset", "maps", ".json", (j) => j);
+      mount(server, "/__rigmo_castasset", "cast", ".json", (j) => j);
     },
   };
 }

@@ -36,7 +36,9 @@ import {
 } from './cameraEntity';
 import { rateAt, warpsOf } from './timeWarp';
 import { evaluateActiveShot, setFocusCandidates, setPartLocator, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
-import { CAST, type Sound } from './cast';
+import type { Sound } from './cast';
+import { findLook, lookSignature } from './castAssets';
+import { DEFAULT_HORSE_HAIR, DEFAULT_HORSE_TACK } from '../sim/horseCustomization';
 import { FilmRenderJob, type FilmRenderOptions, type AudioSnapshot } from './filmRender';
 import { CinemaAudioEngine } from './cinemaAudio';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
@@ -505,6 +507,8 @@ interface StageActorSlot {
   id: string;
   spec: Actor;
   wardrobe?: Wardrobe;
+  /** tanda tampilan aset (kostum dibangun ulang bila asetnya diubah) */
+  lookSig?: string;
   loco: Locomotion;
   rig: Rig;
   actions: ActionMachine;
@@ -1018,7 +1022,7 @@ export class RigmoStage {
       const wp = this.locWP;
       const fx = new THREE.Vector3(0, 0, 1).applyQuaternion(wp.torsoQ);
       const spec = this.session.project.aiStage.actors.find((a) => a.id === actorId);
-      const sc = CAST.find((c) => c.id === spec?.character)?.scale ?? 1;
+      const sc = findLook(spec?.character)?.scale ?? 1;
       return { x: wp.pelvis.x, y: wp.groundY, z: wp.pelvis.z, headingRad: Math.atan2(fx.x, fx.z), scale: sc };
     }
     if (tr.rig === 'horse') {
@@ -1043,7 +1047,7 @@ export class RigmoStage {
     if (rec && this.recLive) {
       const e = this.engine;
       if (actorId === rec.subject.id && rec.subject.kind === 'actor') {
-        const sc = CAST.find((c) => c.id === this.slots.get(actorId)?.spec.character)?.scale ?? 1;
+        const sc = findLook(this.slots.get(actorId)?.spec.character)?.scale ?? 1;
         return { x: e.loco.x, y: e.loco.groundS.value, z: e.loco.z, headingRad: e.loco.heading, scale: sc };
       }
       if (this.recHorseTaken && actorId === rec.horseId) {
@@ -1103,7 +1107,7 @@ export class RigmoStage {
 
     const spec = proj.aiStage.actors.find((a) => a.id === actorId);
     if (!spec) return null;
-    const look = CAST.find((c) => c.id === spec.character);
+    const look = findLook(spec.character);
     const scale = look?.scale ?? 1;
 
     const slot = this.slots.get(actorId);
@@ -2595,7 +2599,7 @@ export class RigmoStage {
       if (!a) {
         const view = new StickmanView();
         view.setTheme(this.engine.settings.theme);
-        const look = CAST.find((c) => c.id === spec.character);
+        const look = findLook(spec.character);
         const wardrobe = look ? new Wardrobe(look, view) : undefined;
         pruneTinyShadowCasters(view.group, 0.1);
         this.engine.scene.add(view.group);
@@ -2611,6 +2615,7 @@ export class RigmoStage {
           rig,
           actions,
           scale: look?.scale ?? 1,
+          lookSig: lookSignature(spec.character),
           frame: -1,
           signature: '',
           curActing: spec,
@@ -2631,6 +2636,26 @@ export class RigmoStage {
           dismountMap: new Map(),
         };
         this.slots.set(spec.id, a);
+      }
+
+      const lookSig = lookSignature(spec.character);
+      if (a.lookSig !== lookSig) {
+        // aset pemeran diganti / diubah: tukar view + kostum, fisika & posisi tetap
+        const look = findLook(spec.character);
+        const old = a.view;
+        const view = new StickmanView();
+        view.setTheme(this.engine.settings.theme);
+        a.wardrobe = look ? new Wardrobe(look, view) : undefined;
+        pruneTinyShadowCasters(view.group, 0.1);
+        view.group.visible = old.group.visible;
+        this.engine.scene.remove(old.group);
+        disposeTree(old.group);
+        this.engine.scene.add(view.group);
+        a.view = view;
+        a.scale = look?.scale ?? 1;
+        a.lookSig = lookSig;
+        this.simCache.invalidate();
+        a.frame = -1;
       }
 
       if (sig !== a.signature || forceRebuild) {
@@ -2680,6 +2705,8 @@ export class RigmoStage {
       if (!h) {
         const model = new HorseModel();
         model.setCoat(hSpec.coat);
+        model.setTack(hSpec.tack ?? DEFAULT_HORSE_TACK);
+        model.setHair(hSpec.hair ?? DEFAULT_HORSE_HAIR);
         model.setTheme(this.engine.settings.theme);
         pruneTinyShadowCasters(model.group);
         this.engine.scene.add(model.group);
@@ -2712,6 +2739,9 @@ export class RigmoStage {
 
       if (sig !== h.signature || forceRebuild) {
         this.simCache.invalidate();
+        if (h.model.getCoat() !== hSpec.coat) h.model.setCoat(hSpec.coat);
+        h.model.setTack(hSpec.tack ?? DEFAULT_HORSE_TACK);
+        h.model.setHair(hSpec.hair ?? DEFAULT_HORSE_HAIR);
         h.spec = hSpec;
         h.moves = hMoves;
         h.actions = hActions;
@@ -3920,6 +3950,41 @@ export class RigmoStage {
    * Klik lantai selama rekam: sinar dari kamera yang sedang tampil (kamera orang ketiga atau kamera shot) lewat
    * titik kursor — atau tengah layar (titik bidik) bila mouse terkunci — ke lantai yang bisa dipijak.
    */
+  /**
+   * Tambah pemeran (manusia / kuda) dari aset di titik tengah pandangan yang mengenai lantai, menghadap kamera.
+   * Bila sudah ada pemeran di dekat titik itu, digeser ke samping (kanan layar) agar tidak bertumpuk.
+   */
+  spawnCast(kind: 'human' | 'horse', assetId: string): string | null {
+    const s = this.session;
+    const eng = this.engine;
+    const cam = s.viewMode === 'viewfinder' ? this.pickCamera ?? eng.cam.camera : eng.cam.camera;
+    cam.updateMatrixWorld();
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), cam);
+    const hits = this.raycaster.intersectObjects(eng.world.walkables, true).filter((h) => h.distance < 120);
+    let p: THREE.Vector3;
+    if (hits.length) p = hits[0].point.clone();
+    else {
+      // tanpa lantai di tengah layar: 8 m di depan kamera
+      const dir = new THREE.Vector3();
+      cam.getWorldDirection(dir);
+      dir.y = 0;
+      dir.normalize();
+      p = cam.position.clone().addScaledVector(dir, 8);
+      p.y = eng.terrain.heightAt(p.x, p.z, 0);
+    }
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+    right.y = 0;
+    right.normalize();
+    const st = s.project.aiStage;
+    const occupied = [...st.actors.map((a) => [a.x, a.z]), ...(st.horses ?? []).map((h) => [h.x, h.z])];
+    const gap = kind === 'horse' ? 2.4 : 1.1;
+    for (let k = 0; k < 24 && occupied.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < gap); k++) p.addScaledVector(right, gap);
+    const ground = eng.terrain.heightAt(p.x, p.z, 0);
+    const heading = (Math.atan2(cam.position.x - p.x, cam.position.z - p.z) * 180) / Math.PI;
+    const at = { x: p.x, z: p.z, heading, ...(kind === 'human' && p.y > ground + 0.25 ? { y: p.y } : {}) };
+    return kind === 'human' ? s.spawnHuman(assetId, at) : s.spawnHorse(assetId, at);
+  }
+
   private recClickFloor(e: PointerEvent, center: boolean) {
     const eng = this.engine;
     const cam = this.session.viewMode === 'viewfinder' ? this.pickCamera ?? eng.cam.camera : eng.cam.camera;

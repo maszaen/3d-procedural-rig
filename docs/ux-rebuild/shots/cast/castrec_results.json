@@ -1,0 +1,28 @@
+{
+ "start": {
+  "pick": "Koboi Gendut",
+  "go": "ok"
+ },
+ "engine_look_during_rec": {
+  "look": "hum_show_1",
+  "wardrobe": 72
+ },
+ "takes": [
+  {
+   "id": "pt_mxud5mqq_4",
+   "f0": 12,
+   "inF": 0,
+   "outF": 36,
+   "end": 48,
+   "bi": 8,
+   "bo": 0,
+   "hold": true,
+   "link": null,
+   "part": "human",
+   "src": "scene"
+  }
+ ],
+ "result": "Koboi Gendut terekam: f12–f48 (1.5 dtk). Ctrl+Z untuk membatalkan.",
+ "engine_look_after": null,
+ "console": []
+}

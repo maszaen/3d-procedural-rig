@@ -1,0 +1,74 @@
+{
+ "add_menu_item": "ok",
+ "panel_open": true,
+ "pick_walt": "ok/ok",
+ "spawn_walt": "ok",
+ "actors_after_spawn": [
+  [
+   "walt",
+   "walt",
+   5.56,
+   -7.58,
+   -36
+  ]
+ ],
+ "copied": [
+  [
+   "hrs_mxucjfnf_l76o",
+   "Kuda Uji",
+   "horse",
+   null
+  ],
+  [
+   "hum_mxuci9yj_qw19",
+   "Koboi Gendut",
+   "human",
+   "chubby"
+  ],
+  [
+   "hum_mxucrtw0_re71",
+   "Koboi Gendut",
+   "human",
+   "default"
+  ]
+ ],
+ "body": "ok/ok",
+ "hat": 42,
+ "hat_pick": "ok/ok",
+ "outer_add": "ok/ok",
+ "asset_after_edit": {
+  "body": "chubby",
+  "pieces": [
+   "star.sheriff",
+   "belt.western",
+   "holster.left",
+   "tab.walt",
+   "hat.bowler",
+   "vest",
+   "duster"
+  ]
+ },
+ "apply": "ok",
+ "actor_uses_custom": {
+  "character": "hum_mxucrtw0_re71",
+  "lookSig": "hum_mxucrtw0_re71|2026-12-19T11:48:03.511Z|chubby",
+  "wardrobe": true,
+  "embedded": [
+   "Koboi Gendut"
+  ]
+ },
+ "pick_shadow": "ok/ok",
+ "spawn_horse": "ok",
+ "coat": "ok/ok",
+ "blanket": "ok/ok",
+ "mane": "ok/ok",
+ "apply_horse": "ok",
+ "horse_spec": {
+  "coat": "palomino",
+  "model": "palomino",
+  "blanket": "cavalry_blue",
+  "mane": "braided",
+  "asset": "hrs_mxucszct_aiq4"
+ },
+ "console_errors": null
+}

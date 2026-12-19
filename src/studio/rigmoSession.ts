@@ -106,7 +106,15 @@ import {
 } from './rigmoFormat';
 import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
-import { FPS, type Move, type V3 } from './scene';
+import { FPS, type Actor, type HorseActor, type Move, type Placement, type V3 } from './scene';
+import {
+  findCastAsset,
+  isBuiltinAsset,
+  onCastAssetsChange,
+  registerEmbeddedCastAssets,
+  syncCastAssetsFromDisk,
+  type CastAsset,
+} from './castAssets';
 import { ROUTE_LENGTH } from '../sim/railway';
 
 const STORAGE_KEY = 'rigmo.max.pack.v6';
@@ -434,6 +442,175 @@ export class RigmoSession {
     return true;
   }
 
+  /* ═══════════════════════ PEMERAN (spawn manusia & kuda dari aset) ═══════════════════════ */
+
+  /** Jenis yang sedang dibuka di tab Pemeran (menu Add bisa langsung membuka bagian kuda). */
+  castPanelKind: 'human' | 'horse' = 'human';
+  setCastPanelKind(k: 'human' | 'horse') {
+    this.castPanelKind = k;
+    this.notify();
+  }
+
+  /** Nama unik di scene: "Walt", "Walt 2", ... */
+  private uniqueCastName(base: string) {
+    const st = this.project.aiStage;
+    const taken = new Set([...st.actors.map((a) => a.name), ...(st.horses ?? []).map((h) => h.name)]);
+    if (!taken.has(base)) return base;
+    for (let i = 2; ; i++) if (!taken.has(`${base} ${i}`)) return `${base} ${i}`;
+  }
+  private uniqueCastId(prefix: string) {
+    const st = this.project.aiStage;
+    const taken = new Set([...st.actors.map((a) => a.id), ...(st.horses ?? []).map((h) => h.id)]);
+    const base = prefix.replace(/[^\w]+/g, '_').toLowerCase().slice(0, 24) || 'pemeran';
+    if (!taken.has(base)) return base;
+    for (let i = 2; ; i++) if (!taken.has(`${base}_${i}`)) return `${base}_${i}`;
+  }
+
+  /** Salin aset custom ke file project (aset bawaan tidak perlu disalin). */
+  private embedCastAsset(assetId: string) {
+    if (isBuiltinAsset(assetId)) return;
+    const a = findCastAsset(assetId);
+    if (!a) return;
+    const list = (this.file.castAssets ?? []).filter((x) => x.id !== a.id);
+    this.file.castAssets = [...list, structuredClone(a)];
+  }
+
+  /** Aset custom diubah di panel Pemeran → salinan di file & kuda yang memakainya ikut diperbarui. */
+  private refreshEmbeddedCastAssets() {
+    let changed = false;
+    if (this.file.castAssets?.length) {
+      this.file.castAssets = this.file.castAssets.map((x) => {
+        const cur = findCastAsset(x.id);
+        if (cur && cur.savedAt !== x.savedAt) {
+          changed = true;
+          return structuredClone(cur);
+        }
+        return x;
+      });
+    }
+    for (const p of this.file.projects) {
+      for (const h of p.aiStage.horses ?? []) {
+        const a = h.asset ? findCastAsset(h.asset) : undefined;
+        if (a?.kind !== 'horse') continue;
+        if (h.coat !== a.coat || JSON.stringify([h.tack, h.hair]) !== JSON.stringify([a.tack, a.hair])) {
+          h.coat = a.coat;
+          h.tack = { ...a.tack };
+          h.hair = { ...a.hair };
+          changed = true;
+        }
+      }
+    }
+    if (changed) this.commit(false);
+    else this.notify();
+  }
+
+  /** Tambah manusia dari aset ke scene aktif di `at`. Mengembalikan id aktor. */
+  spawnHuman(assetId: string, at: Placement): string | null {
+    const a = findCastAsset(assetId);
+    if (!a || a.kind !== 'human' || this.playing) return null;
+    this.pushUndoSnapshot();
+    const id = this.uniqueCastId(a.name);
+    const actor: Actor = {
+      id,
+      character: a.id,
+      name: this.uniqueCastName(a.name),
+      x: +at.x.toFixed(2),
+      z: +at.z.toFixed(2),
+      ...(at.y !== undefined ? { y: +at.y.toFixed(2) } : {}),
+      heading: Math.round(at.heading),
+      pose: 'idle',
+      expression: 'neutral',
+      left: 0,
+      right: 0,
+      head: 0,
+    };
+    this.project.aiStage.actors.push(actor);
+    this.embedCastAsset(a.id);
+    this.commit();
+    return id;
+  }
+
+  /** Tambah kuda dari aset ke scene aktif di `at`. Mengembalikan id kuda. */
+  spawnHorse(assetId: string, at: Placement): string | null {
+    const a = findCastAsset(assetId);
+    if (!a || a.kind !== 'horse' || this.playing) return null;
+    this.pushUndoSnapshot();
+    const id = this.uniqueCastId(a.name);
+    const h: HorseActor = {
+      id,
+      name: this.uniqueCastName(a.name),
+      coat: a.coat,
+      tack: { ...a.tack },
+      hair: { ...a.hair },
+      asset: a.id,
+      x: +at.x.toFixed(2),
+      z: +at.z.toFixed(2),
+      heading: Math.round(at.heading),
+    };
+    (this.project.aiStage.horses ??= []).push(h);
+    this.embedCastAsset(a.id);
+    this.commit();
+    return id;
+  }
+
+  /** Ganti aset (kostum / bulu) pemeran yang sudah ada di scene; gerak & animasinya tetap. */
+  setCastMemberAsset(memberId: string, assetId: string) {
+    const a = findCastAsset(assetId);
+    if (!a) return;
+    const st = this.project.aiStage;
+    const actor = st.actors.find((x) => x.id === memberId);
+    const horse = (st.horses ?? []).find((x) => x.id === memberId);
+    if (a.kind === 'human' && actor) {
+      if (actor.character === a.id) return;
+      this.pushUndoSnapshot();
+      actor.character = a.id;
+    } else if (a.kind === 'horse' && horse) {
+      this.pushUndoSnapshot();
+      horse.coat = a.coat;
+      horse.tack = { ...a.tack };
+      horse.hair = { ...a.hair };
+      horse.asset = a.id;
+    } else return;
+    this.embedCastAsset(a.id);
+    this.commit();
+  }
+
+  renameCastMember(memberId: string, name: string) {
+    const st = this.project.aiStage;
+    const m = st.actors.find((x) => x.id === memberId) ?? (st.horses ?? []).find((x) => x.id === memberId);
+    const n = name.trim();
+    if (!m || !n || m.name === n) return;
+    this.pushUndoSnapshot();
+    m.name = n;
+    this.commit();
+  }
+
+  /** Hapus pemeran dari scene beserta kunci gerak & animasinya (bisa di-undo). */
+  removeCastMember(memberId: string) {
+    const st = this.project.aiStage;
+    const isActor = st.actors.some((x) => x.id === memberId);
+    const isHorse = (st.horses ?? []).some((x) => x.id === memberId);
+    if (!isActor && !isHorse) return;
+    this.pushUndoSnapshot();
+    st.actors = st.actors.filter((x) => x.id !== memberId);
+    if (st.horses) {
+      st.horses = st.horses.filter((x) => x.id !== memberId);
+      for (const h of st.horses) if (h.initialRider === memberId) delete h.initialRider;
+    }
+    st.keys = st.keys.filter((k) => {
+      const r = k as { actor?: string; horse?: string };
+      return r.actor !== memberId && r.horse !== memberId;
+    });
+    if (this.project.actorAnim?.tracks?.[memberId]) delete this.project.actorAnim.tracks[memberId];
+    if (this.animSel?.actorId === memberId) this.animSel = null;
+    this.commit();
+  }
+
+  /** Aset custom yang dipakai di project ini (untuk ditampilkan / ekspor). */
+  get embeddedCastAssets(): CastAsset[] {
+    return this.file.castAssets ?? [];
+  }
+
   /** Kunci render ulang panel animasi: nilai pratinjau / key (editRev), pilihan aktor/kontrol/key/take/layer. */
   get animUiKey(): string {
     const sel = this.animSel ? `${this.animSel.actorId}:${this.animSel.rig}` : '-';
@@ -553,6 +730,8 @@ export class RigmoSession {
 
   constructor() {
     this.file = this.loadInitialFile();
+    registerEmbeddedCastAssets(this.file.castAssets);
+    onCastAssetsChange(() => this.refreshEmbeddedCastAssets());
     if (typeof window !== 'undefined') void this.syncFromStores().finally(() => this.restoreUndoHistory());
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
@@ -722,6 +901,8 @@ export class RigmoSession {
       file = this.mergeBuiltin(packId, saved);
     } else file = saved;
     if (!file) return null;
+    // aset pemeran custom yang ikut tersimpan di file (project dari komputer / browser lain)
+    registerEmbeddedCastAssets(file.castAssets);
     file.title = tidyLabel(file.title);
     if (file.map?.name) file.map.name = tidyLabel(file.map.name);
     for (const p of file.projects) p.title = tidyLabel(p.title);
@@ -770,6 +951,8 @@ export class RigmoSession {
       fresh.mapOverride = true;
     }
     if (saved.customCurvePresets?.length) fresh.customCurvePresets = saved.customCurvePresets;
+    // aset pemeran custom yang dipakai scene project ini (agar tampil sama di komputer lain)
+    if (saved.castAssets?.length) fresh.castAssets = saved.castAssets;
     if (fresh.projects.some((p) => p.id === saved.activeProjectId)) fresh.activeProjectId = saved.activeProjectId;
     else fresh.activeProjectId = fresh.projects[0].id;
     return fresh;
@@ -849,7 +1032,7 @@ export class RigmoSession {
     } catch {
       // build produksi / tanpa dev server
     }
-    const [dl, dm] = await Promise.all([diskList(), diskMapAssets()]);
+    const [dl, dm] = await Promise.all([diskList(), diskMapAssets(), syncCastAssetsFromDisk()]);
     if (dl) {
       const byId = new Map(this.docs.map((d) => [d.docId, d] as const));
       for (const d of dl) {
@@ -2061,6 +2244,7 @@ export class RigmoSession {
 
   /** Pasang file project baru sebagai yang aktif (riwayat undo per project, map dimuat ulang). */
   private switchFileTo(next: RigmoFile) {
+    registerEmbeddedCastAssets(next.castAssets);
     this.file = next;
     this.undoStack = [];
     this.redoStack = [];

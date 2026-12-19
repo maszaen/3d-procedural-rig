@@ -555,3 +555,61 @@ memang ada tapi terselip di tab Properties.
 Bukti (`tools/fase1/sceneend.mjs`, `shots/fix_train2/01_header_akhir_1600.png`, `02_header_akhir_1280.png`):
 scene baru Akhir 240 (10.0 dtk) → ketik 30*24 → 720, work area 0..720 → seret 100 px → 820 → Ctrl+Z 720 →
 Ctrl+Z 240. Work area 0..durasi-1 lalu durasi 480 → work area 0..480. Header muat di lebar 1600 & 1280.
+
+## Pemeran: aset manusia & kuda, pustaka garmen, bentuk badan
+
+Permintaan user: tempat spawn kuda / karakter (karakter kok cuma satu), karakter & kuda jadi aset tetap yang bisa
+dipakai ulang, tab baru untuk spawn (dropdown) atau buat custom bernama, kustomisasi manusia (topi, wajah, baju,
+celana, bentuk badan) dan kuda (seperti di Playtest / Horse Lab), baju diekstrak dari semua karakter agar bisa
+dipakai siapa saja, bentuk badan default / gendut / berotot / perempuan / perempuan ideal / perempuan gendut tanpa
+mesh tambahan.
+
+### Pustaka garmen (`wardrobeParts.ts`)
+- Kostum dulu ditulis per karakter (`switch(id)` di `models.ts`). Sekarang 90-an potongan berdiri sendiri dalam
+  kategori Topi, Rambut tambahan, Baju luar, Leher, Sabuk & senjata, Aksesoris, plus dasar badan (lengan, manset,
+  kaki, alas kaki, warna sepatu, hak, kerah). Kostum = `Outfit` (dasar + daftar potongan).
+- 37 karakter CAST = preset `LEGACY_OUTFITS` yang dibangun ulang angka demi angka dari kode lama. Potongan kain
+  mengikuti palet karakter (baju, lis, celana, rambut, kulit); topi & barang kulit / logam memakai warna aslinya.
+- Bukti identik: sidik jari per material (semua segitiga relatif grup karakter, tidak peduli pembagian mesh
+  gabungan, `tools/fase1/wardhash.mjs`) sebelum vs sesudah refactor: 37 / 37 sama persis
+  (`shots/cast/baseline_hashes.json`, `after_refactor_hashes.json`).
+
+### Bentuk badan
+- Deformasi halus di ruang jaket (hanya sisi depan, punggung tetap rata), diterapkan ke semua mesh di badan
+  (rompi, mantel, kancing, sabuk ikut) sebelum mesh digabung. Tidak ada mesh tambahan. Badan bawaan tetap memakai
+  geometri lama (segmen tambahan hanya bila bentuknya bukan default).
+- Gendut: perut bulat +6 cm ke depan, hampir tidak melebar. Berotot: dada atas +3 cm. Perempuan: dua tonjolan dada
+  lembut yang menyatu + pinggang sedikit ramping. Perempuan ideal: lebih jelas + pinggul sedikit. Perempuan gendut:
+  dada + perut.
+- Karakter perempuan bawaan (Clara, Mara, Rosa, Ruth, Elizabeth, Sari) kini memakai badan Perempuan. Kerah Ruth
+  (dua oval besar di dada yang terlihat seperti mesh dada tambahan) diganti kerah V pipih di garis leher.
+  Sidik jari: hanya 6 karakter itu yang berubah, 31 lainnya identik (`after_cast_hashes.json`).
+
+### Aset pemeran (`castAssets.ts`)
+- Bawaan: semua karakter CAST + 19 kuda bernama dari film. Custom: disalin dari aset lain lalu diubah, disimpan di
+  localStorage + disk (`/__rigmo_castasset` → `rigmo-data/cast/<id>.json`), dan disalin ke file project yang
+  memakainya (`RigmoFile.castAssets`) supaya tampil sama di komputer lain.
+- `Actor.character` = id CAST atau aset custom (`findLook`). Kuda scene menyimpan `tack`, `hair`, `asset`.
+  Stage membangun ulang kostum aktor bila asetnya diubah, dan menerapkan bulu / perlengkapan / rambut kuda.
+- Kostum pemain di Playtest juga bisa memakai aset custom.
+
+### Tab Pemeran (Properties, grup Aktor) + menu Add
+- Manusia / Kuda → pilih aset (buatan kamu di atas, bawaan film di bawah) → Tambah ke scene (muncul di titik
+  tengah pandangan yang mengenai lantai, menghadap kamera, digeser bila ada pemeran di dekatnya).
+- Salin jadi aset baru (nama) → editor: Badan (bentuk, tinggi, kulit, rambut), Wajah (kumis, kumis setang,
+  jenggot, brewok, alis, bulu mata, bintik, bekas luka, lipstik), Kostum (warna baju / lis / celana + potongan per
+  kategori), Lengan, kaki & alas kaki. Kuda: bulu, surai, ekor, warna rambut, pelana, tanduk, sanggurdi, selimut,
+  tali kekang, tas pelana, gulungan, tali dada, lentera.
+- Di scene ini: daftar pemeran, ganti nama, Pakai aset terpilih (gerak & animasi tetap), Hapus (bisa Ctrl+Z).
+- Menu Add di header viewport: Manusia (Pemeran) / Kuda (Pemeran) membuka tab ini. Memilih pemeran saat di tab
+  Pemeran tidak lagi melompat ke tab Animasi.
+
+### Bukti (`tools/fase1/castui.mjs`, `castpersist.mjs`, `castshow.mjs`, `castrec.mjs`, `bodyvis*.mjs`)
+- Lewat UI: Add → Manusia (Pemeran) → Walt → Tambah ke scene → Salin "Koboi Gendut" → Gendut, topi bowler, mantel
+  debu → Pakai aset terpilih: aktor memakai aset custom, kostum dibangun ulang. Kuda: Shadow → Salin "Kuda Uji" →
+  Golden Palomino, selimut biru kavaleri, surai kepang → dipakai, model kuda ikut berubah.
+- Profil browser baru: aset custom & pemeran pulih dari disk. File aset di disk dihapus + profil baru: aset tetap
+  pulih dari salinan di file project (Walt tetap Koboi Gendut, kuda tetap Palomino).
+- Rekam di scene dengan pemeran custom: pemain engine memakai kostum custom, take f12 sampai f48, 0 error.
+- Foto: `shots/cast/08_depan_perempuan.png` (default, perempuan, perempuan ideal, perempuan gendut),
+  `16_perempuan_bawaan_depan.png`, `18_aset_custom_depan.jpg`, `11_panel_manusia.png`, `13_panel_kuda.png`.

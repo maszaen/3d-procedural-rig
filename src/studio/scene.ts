@@ -29,6 +29,11 @@ export interface HorseActor extends Placement {
   coat: HorseCoatId;
   /** Bila diisi, aktor manusia ini langsung duduk mantap di pelana pada frame 0. */
   initialRider?: string;
+  /** perlengkapan & rambut (kosong = standar) */
+  tack?: import('../sim/horseCustomization').HorseTackConfig;
+  hair?: import('../sim/horseCustomization').HorseHairConfig;
+  /** aset kuda asal (bawaan / custom) */
+  asset?: string;
 }
 interface Key { id: string; frame: number }
 export interface Move extends Key, Placement { kind:'move'; actor:string; path?: import("./actorPath").ActorPath; editedPath?: boolean; /** melangkah menyamping/mundur dengan hadap badan terkunci ke `heading` */ strafe?:boolean }

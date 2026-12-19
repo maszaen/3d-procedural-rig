@@ -51,7 +51,7 @@ import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
 import { chunkLargeMeshes, ScreenSizeCuller } from './spatialChunks';
-import { CAST } from '../studio/cast';
+import { findLook } from '../studio/castAssets';
 import { Wardrobe, disposeTree } from '../studio/models';
 import type { HorseCoatId } from './horseCustomization';
 import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
@@ -776,7 +776,7 @@ export class Engine {
   private playerWardrobe: Wardrobe | undefined;
   /** Ganti kostum pemain ke karakter CAST (`null` = stickman polos). Hanya view yang ditukar; fisika/posisi tetap. */
   setPlayerLook(id: string | null) {
-    const look = id ? CAST.find((c) => c.id === id) : undefined;
+    const look = id ? findLook(id) : undefined;
     const nextId = look?.id ?? null;
     if (nextId === this.playerLookId) return;
     const old = this.view;

@@ -1,8 +1,13 @@
 import type { FaceStyle } from '../sim/faceView';
+import type { BodyShape, Outfit } from './wardrobeParts';
 export interface Look {
   id: string; name: string; role: string; outfit: string;
   shirt: string; trim: string; pants: string; hair: string; skin: string; scale: number;
   face?: FaceStyle;
+  /** kostum dari pustaka garmen (aset pemeran custom); kosong = preset karakter lama */
+  outfitSpec?: Outfit;
+  /** bentuk badan (kosong = default) */
+  body?: BodyShape;
 }
 export const CAST: Look[] = [
   { id:'walt', name:'Walt', role:'Sheriff', outfit:'Rompi kulit, bintang kuningan, topi krem', shirt:'#d9cfb4', trim:'#7a4f30', pants:'#4a4038', hair:'#8d8a86', skin:'#eac3a0', scale:1.05,
@@ -13,9 +18,9 @@ export const CAST: Look[] = [
     face:{stubble:'rgba(60,45,40,0.55)', scar:true} },
   { id:'hank', name:'Hank', role:'Tukang pelana', outfit:'Celemek kulit dan pelana di bahu', shirt:'#c8b48a', trim:'#6e4426', pants:'#45403a', hair:'#7a4a2c', skin:'#e6bb96', scale:1.06,
     face:{beard:'#7a4a2c', brow:'#5a3420'} },
-  { id:'clara', name:'Clara', role:'Peternak', outfit:'Kemeja kotak, jins, topi cokelat', shirt:'#b5543f', trim:'#e8d9b5', pants:'#3c5373', hair:'#a8673c', skin:'#f6d6b8', scale:0.97,
+  { id:'clara', body:'female', name:'Clara', role:'Peternak', outfit:'Kemeja kotak, jins, topi cokelat', shirt:'#b5543f', trim:'#e8d9b5', pants:'#3c5373', hair:'#a8673c', skin:'#f6d6b8', scale:0.97,
     face:{lashes:true} },
-  { id:'mara', name:'Mara Quinn', role:'Pemburu bayaran', outfit:'Duster kelabu, syal merah tua, sabuk peluru, topi hitam lebar', shirt:'#4a4b4b', trim:'#8f3028', pants:'#302f31', hair:'#392a25', skin:'#e2b899', scale:0.99,
+  { id:'mara', body:'female', name:'Mara Quinn', role:'Pemburu bayaran', outfit:'Duster kelabu, syal merah tua, sabuk peluru, topi hitam lebar', shirt:'#4a4b4b', trim:'#8f3028', pants:'#302f31', hair:'#392a25', skin:'#e2b899', scale:0.99,
     face:{lashes:true, brow:'#392a25', scar:true} },
   { id:'abe', name:'Abe', role:'Penambang tua', outfit:'Baju lusuh, suspender, topi kempis', shirt:'#9c9583', trim:'#6a4b33', pants:'#5a5244', hair:'#e7e2d8', skin:'#e2b48f', scale:0.94,
     face:{beard:'#eeeae2', mustache:'#f6f3ec', brow:'#d8d3ca'} },
@@ -23,7 +28,7 @@ export const CAST: Look[] = [
     face:{freckles:true} },
   { id:'moe', name:'Moe', role:'Bartender', outfit:'Kemeja putih, rompi, dasi kupu-kupu', shirt:'#f1ede4', trim:'#3c2c2a', pants:'#2f2a2b', hair:'#2e2523', skin:'#eec7a4', scale:1.02,
     face:{mustache:'#2e2523', handlebar:true} },
-  { id:'rosa', name:'Rosa', role:'Penyanyi saloon', outfit:'Gaun merah, bulu di rambut', shirt:'#b3263a', trim:'#f2c14e', pants:'#b3263a', hair:'#3a2220', skin:'#f3cba9', scale:0.95,
+  { id:'rosa', body:'female', name:'Rosa', role:'Penyanyi saloon', outfit:'Gaun merah, bulu di rambut', shirt:'#b3263a', trim:'#f2c14e', pants:'#b3263a', hair:'#3a2220', skin:'#f3cba9', scale:0.95,
     face:{lashes:true, lips:'#b3263a'} },
   { id:'doc', name:'Doc', role:'Dokter kota', outfit:'Jas gelap, topi bowler, kacamata', shirt:'#3b3f4a', trim:'#e9e4d8', pants:'#2d3038', hair:'#9a8f86', skin:'#f0d2b6', scale:1,
     face:{mustache:'#9a8f86'} },
@@ -32,7 +37,7 @@ export const CAST: Look[] = [
   { id:'vance', name:'Mayor Vance', role:'Walikota Blackwater', outfit:'Topi tinggi sutra, rompi beludru marun, rantai jam emas', shirt:'#6b1f2e', trim:'#d9a846', pants:'#262830', hair:'#7d7b82', skin:'#efcbb0', scale:1.04,
     face:{mustache:'#626066', handlebar:true, brow:'#4d4a50'} },
   // ── Before the Rope (Copper Valley, 1887) ──
-  { id:'bloom_ruth', name:'Ruth Hale', role:'Mother', outfit:'Sage blouse and linen collar', shirt:'#52847c', trim:'#f4dcb2', pants:'#48414b', hair:'#796459', skin:'#db9d7b', scale:1,
+  { id:'bloom_ruth', body:'female', name:'Ruth Hale', role:'Mother', outfit:'Sage blouse and linen collar', shirt:'#52847c', trim:'#f4dcb2', pants:'#48414b', hair:'#796459', skin:'#db9d7b', scale:1,
     face:{lashes:true,brow:'#5b4135'} },
   { id:'bloom_caleb', name:'Caleb Hale', role:'Outlaw, 29', outfit:'Ivory work shirt, oxblood scarf and wide brim', shirt:'#edddb9', trim:'#67341d', pants:'#344151', hair:'#39261a', skin:'#dc996c', scale:1,
     face:{stubble:'rgba(77,43,25,0.42)', brow:'#332118'} },
@@ -51,7 +56,7 @@ export const CAST: Look[] = [
   { id:'btr_don', name:'Don', role:'Pekerja regu barat', outfit:'Kemeja bata, topi pekerja', shirt:'#8f4a39', trim:'#45301d', pants:'#3e3733', hair:'#7a6452', skin:'#cf9a70', scale:1.02, face:{mustache:'#6b5545'} },
   { id:'ww_samuel', name:'Samuel Vale', role:'Mandor Blackwood', outfit:'Kemeja tambang, suspender kulit, arloji saku', shirt:'#b69872', trim:'#654231', pants:'#50433f', hair:'#c1b7a3', skin:'#c58f69', scale:1,
     face:{beard:'#c3b59e', mustache:'#ede1cb', brow:'#af9f8f'} },
-  { id:'ww_lizzie', name:'Elizabeth Whitmore', role:'Penumpang Willow Valley', outfit:'Gaun biru robek, pita merah, tanpa sepatu', shirt:'#416d93', trim:'#a1bfca', pants:'#294462', hair:'#44232a', skin:'#e6b18e', scale:1,
+  { id:'ww_lizzie', body:'female', name:'Elizabeth Whitmore', role:'Penumpang Willow Valley', outfit:'Gaun biru robek, pita merah, tanpa sepatu', shirt:'#416d93', trim:'#a1bfca', pants:'#294462', hair:'#44232a', skin:'#e6b18e', scale:1,
     face:{lashes:true, freckles:true, brow:'#44232a'} },
   // ── DEAD EYE (series) ──
   { id:'de_cole', name:'Cole', role:'Perencana rombongan', outfit:'Kemeja kelabu-biru, rompi kulit, topi cokelat tua', shirt:'#5e6670', trim:'#3a2b22', pants:'#3b3630', hair:'#3a2c22', skin:'#d9ad88', scale:1.02,
@@ -67,7 +72,7 @@ export const CAST: Look[] = [
   // ── MINING ENGINEERING & BLASTING PPE CREW ──
   { id:'mine_eng', name:'Ir. Raka', role:'Blast Engineer', outfit:'Helm proyek putih ber-headlamp, rompi high-vis kuning-hijau reflektif, radio bahu, sepatu safety', shirt:'#263447', trim:'#c8e620', pants:'#2b313a', hair:'#2a2624', skin:'#e0b692', scale:1.03,
     face:{brow:'#26201d'} },
-  { id:'mine_geo', name:'Sari', role:'Geotechnical Engineer', outfit:'Helm proyek putih, rompi high-vis oranye reflektif, kemeja lapangan biru-abu, sepatu safety', shirt:'#3c526b', trim:'#f26419', pants:'#292f38', hair:'#261d1a', skin:'#ecc5a4', scale:0.97,
+  { id:'mine_geo', body:'female', name:'Sari', role:'Geotechnical Engineer', outfit:'Helm proyek putih, rompi high-vis oranye reflektif, kemeja lapangan biru-abu, sepatu safety', shirt:'#3c526b', trim:'#f26419', pants:'#292f38', hair:'#261d1a', skin:'#ecc5a4', scale:0.97,
     face:{lashes:true, brow:'#261d1a'} },
   { id:'mine_crew', name:'Budi', role:'Blasting Specialist', outfit:'Helm kuning + earmuff pelindung telinga, rompi blaster merah-oranye reflektif, sabuk kerja', shirt:'#32363d', trim:'#ff5714', pants:'#272b32', hair:'#231f1e', skin:'#d8ab85', scale:1.02,
     face:{stubble:'rgba(40,34,30,0.45)', brow:'#231f1e'} },

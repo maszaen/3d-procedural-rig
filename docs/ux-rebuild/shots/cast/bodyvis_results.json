@@ -1,0 +1,78 @@
+{
+ "n_actors": [
+  "default",
+  "default rompi",
+  "chubby",
+  "chubby rompi",
+  "muscular",
+  "muscular rompi",
+  "female",
+  "female rompi",
+  "femaleIdeal",
+  "femaleIdeal rompi",
+  "femaleChubby",
+  "femaleChubby rompi"
+ ],
+ "slots": [
+  [
+   "default",
+   true,
+   "hum_test_default_0|2026-12-19T11:22:50.958Z|default"
+  ],
+  [
+   "default_rompi",
+   true,
+   "hum_test_default_1|2026-12-19T11:22:50.960Z|default"
+  ],
+  [
+   "chubby",
+   true,
+   "hum_test_chubby_0|2026-12-19T11:22:50.961Z|chubby"
+  ],
+  [
+   "chubby_rompi",
+   true,
+   "hum_test_chubby_1|2026-12-19T11:22:50.963Z|chubby"
+  ],
+  [
+   "muscular",
+   true,
+   "hum_test_muscular_0|2026-12-19T11:22:50.964Z|muscular"
+  ],
+  [
+   "muscular_rompi",
+   true,
+   "hum_test_muscular_1|2026-12-19T11:22:50.966Z|muscular"
+  ],
+  [
+   "female",
+   true,
+   "hum_test_female_0|2026-12-19T11:22:50.967Z|female"
+  ],
+  [
+   "female_rompi",
+   true,
+   "hum_test_female_1|2026-12-19T11:22:50.968Z|female"
+  ],
+  [
+   "femaleideal",
+   true,
+   "hum_test_femaleIdeal_0|2026-12-19T11:22:50.970Z|femaleIdeal"
+  ],
+  [
+   "femaleideal_rompi",
+   true,
+   "hum_test_femaleIdeal_1|2026-12-19T11:22:50.971Z|femaleIdeal"
+  ],
+  [
+   "femalechubby",
+   true,
+   "hum_test_femaleChubby_0|2026-12-19T11:22:50.973Z|femaleChubby"
+  ],
+  [
+   "femalechubby_rompi",
+   true,
+   "hum_test_femaleChubby_1|2026-12-19T11:22:50.974Z|femaleChubby"
+  ]
+ ]
+}

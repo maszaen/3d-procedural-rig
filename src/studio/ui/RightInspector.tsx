@@ -18,6 +18,7 @@ import { camKeysOf, CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone,
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BezierCurveEditor } from './BezierCurveEditor';
+import { CastPanel } from './CastPanel';
 import {
   IconActor,
   IconCamera,
@@ -48,7 +49,7 @@ import {
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
-export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim';
+export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast';
 
 const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
 
@@ -91,12 +92,13 @@ export function RightInspector({
   const [renamingCamId, setRenamingCamId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
-  // Memilih aktor untuk dianimasikan (viewport / timeline) → buka tab Animasi Aktor
+  // Memilih aktor untuk dianimasikan (viewport / timeline) → buka tab Animasi Aktor (kecuali sedang di tab Pemeran:
+  // memilih pemeran di sana / pemeran baru hasil Tambah ke scene tidak boleh menutup panelnya)
   const animActorId = session.animSel?.actorId ?? null;
   useEffect(() => {
     if (animActorId) {
       setSelectedActorId(animActorId);
-      setActiveTab('anim');
+      if (activeTab !== 'cast') setActiveTab('anim');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animActorId]);
@@ -415,6 +417,7 @@ export function RightInspector({
           {(
             [
               { group: 'Aktor' },
+              { id: 'cast', label: 'Pemeran', title: 'Tambah manusia & kuda ke scene, aset pemeran, kostum & bentuk badan', Icon: IconHuman },
               { id: 'anim', label: 'Animasi', title: 'Animasi aktor, kuda & kereta', Icon: IconActor },
               { group: 'Kamera' },
               { id: 'rig', label: 'Posisi', title: 'Posisi & gerak kamera terpilih', Icon: IconObjectTransform },
@@ -451,11 +454,12 @@ export function RightInspector({
         {/* Isi Panel Properties */}
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
           {activeTab === 'anim' && <AnimInspector session={session} stage={stage} />}
-          {activeTab !== 'anim' && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
+          {activeTab === 'cast' && <CastPanel session={session} stage={stage} />}
+          {activeTab !== 'anim' && activeTab !== 'cast' && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
             <ActorRoute key={proj.id + actor.id} actor={actor} session={session} />
           ))}
           {/* Context Breadcrumb Bar ala Blender */}
-          {activeTab !== 'anim' && <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
+          {activeTab !== 'anim' && activeTab !== 'cast' && <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <IconCamera width={13} height={13} className="shrink-0 text-[#57B87B]" />
               <input

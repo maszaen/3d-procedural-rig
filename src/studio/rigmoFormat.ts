@@ -489,6 +489,8 @@ export interface RigmoFile {
   mapOverride?: boolean;
   /** Scene bawaan yang dihapus user (tidak dimunculkan lagi saat paket dibangun ulang). */
   removedSceneIds?: string[];
+  /** Aset pemeran custom yang dipakai di project ini (salinan, agar tampil sama di komputer lain). */
+  castAssets?: import('./castAssets').CastAsset[];
 }
 
 export const CAM_PALETTE = ['#B8B8B8', '#A6A6A6', '#969696', '#C4C4C4', '#8A8A8A', '#B0B0B0'];

@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import type { Engine, Settings, Telemetry } from '../../sim/engine';
 import type { RigmoSession } from '../rigmoSession';
 import { CAST } from '../cast';
+import { customCastAssets } from '../castAssets';
 import { HORSE_COATS, type HorseCoatId } from '../../sim/horseCustomization';
 import {
   IconActor,
@@ -485,11 +486,24 @@ export function PlaytestInspector({
                     className={SELECT_CLS}
                   >
                     <option value="">Stickman (default)</option>
-                    {CAST.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} · {c.role}
-                      </option>
-                    ))}
+                    {customCastAssets().some((a) => a.kind === 'human') && (
+                      <optgroup label="Buatan kamu (tab Pemeran)">
+                        {customCastAssets()
+                          .filter((a) => a.kind === 'human')
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Bawaan (film)">
+                      {CAST.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} · {c.role}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </BlenderPropRow>
                 <BlenderPropRow label="Horse">

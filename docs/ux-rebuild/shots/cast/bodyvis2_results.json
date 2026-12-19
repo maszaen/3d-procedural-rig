@@ -1,0 +1,64 @@
+{
+ "front_profile_cm": {
+  "default": {
+   "chest": {
+    "depan": -100,
+    "lebar": -100
+   },
+   "belly": {
+    "depan": -100,
+    "lebar": -100
+   }
+  },
+  "chubby": {
+   "chest": {
+    "depan": 12.1,
+    "lebar": 14.2
+   },
+   "belly": {
+    "depan": 17.8,
+    "lebar": 15.1
+   }
+  },
+  "muscular": {
+   "chest": {
+    "depan": 14.3,
+    "lebar": 14.5
+   },
+   "belly": {
+    "depan": 11.7,
+    "lebar": 14.6
+   }
+  },
+  "female": {
+   "chest": {
+    "depan": 13.7,
+    "lebar": 14.2
+   },
+   "belly": {
+    "depan": 11.6,
+    "lebar": 14.1
+   }
+  },
+  "femaleIdeal": {
+   "chest": {
+    "depan": 14.4,
+    "lebar": 14.1
+   },
+   "belly": {
+    "depan": 11.5,
+    "lebar": 13.9
+   }
+  },
+  "femaleChubby": {
+   "chest": {
+    "depan": 14.4,
+    "lebar": 14.2
+   },
+   "belly": {
+    "depan": 16.2,
+    "lebar": 14.9
+   }
+  }
+ }
+}

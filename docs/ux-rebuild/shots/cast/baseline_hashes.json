@@ -1,0 +1,150 @@
+{
+ "walt": {
+  "mats": 20,
+  "h": "a7df36b9"
+ },
+ "eli": {
+  "mats": 20,
+  "h": "cbf36a19"
+ },
+ "jack": {
+  "mats": 21,
+  "h": "a1edfbe8"
+ },
+ "hank": {
+  "mats": 20,
+  "h": "cea880d0"
+ },
+ "clara": {
+  "mats": 16,
+  "h": "9fb42d8b"
+ },
+ "mara": {
+  "mats": 13,
+  "h": "1c5bae28"
+ },
+ "abe": {
+  "mats": 17,
+  "h": "4f9ff005"
+ },
+ "billy": {
+  "mats": 19,
+  "h": "cf2366f0"
+ },
+ "moe": {
+  "mats": 17,
+  "h": "51de96ea"
+ },
+ "rosa": {
+  "mats": 14,
+  "h": "2dbbded1"
+ },
+ "doc": {
+  "mats": 19,
+  "h": "5950b478"
+ },
+ "silas": {
+  "mats": 22,
+  "h": "7788be47"
+ },
+ "vance": {
+  "mats": 18,
+  "h": "e96b5457"
+ },
+ "bloom_ruth": {
+  "mats": 14,
+  "h": "53d70fd4"
+ },
+ "bloom_caleb": {
+  "mats": 19,
+  "h": "739b8aaf"
+ },
+ "btr_billy": {
+  "mats": 20,
+  "h": "14c2a28b"
+ },
+ "btr_cole": {
+  "mats": 21,
+  "h": "d1ca7786"
+ },
+ "btr_murphy": {
+  "mats": 19,
+  "h": "79d0a274"
+ },
+ "btr_thomas": {
+  "mats": 18,
+  "h": "413250a1"
+ },
+ "btr_jack": {
+  "mats": 18,
+  "h": "f604cfa9"
+ },
+ "btr_ellis": {
+  "mats": 17,
+  "h": "a950a091"
+ },
+ "btr_lee": {
+  "mats": 17,
+  "h": "e81e71f4"
+ },
+ "btr_don": {
+  "mats": 19,
+  "h": "98520780"
+ },
+ "ww_samuel": {
+  "mats": 17,
+  "h": "6e25dc81"
+ },
+ "ww_lizzie": {
+  "mats": 16,
+  "h": "702984ec"
+ },
+ "de_cole": {
+  "mats": 19,
+  "h": "ed9e3ec1"
+ },
+ "de_benny": {
+  "mats": 13,
+  "h": "300ea740"
+ },
+ "de_abe": {
+  "mats": 18,
+  "h": "ead67c65"
+ },
+ "de_walt": {
+  "mats": 21,
+  "h": "6c586c15"
+ },
+ "cole": {
+  "mats": 21,
+  "h": "4078f9c3"
+ },
+ "mine_eng": {
+  "mats": 24,
+  "h": "20f9b664"
+ },
+ "mine_geo": {
+  "mats": 24,
+  "h": "57089cae"
+ },
+ "mine_crew": {
+  "mats": 25,
+  "h": "15cb18f5"
+ },
+ "nw_billionaire": {
+  "mats": 18,
+  "h": "a2a38de5"
+ },
+ "nw_sales": {
+  "mats": 16,
+  "h": "2db0c172"
+ },
+ "nw_civ_a": {
+  "mats": 16,
+  "h": "bd49979c"
+ },
+ "nw_civ_b": {
+  "mats": 15,
+  "h": "da925e5f"
+ }
+}

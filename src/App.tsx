@@ -397,7 +397,7 @@ export function App() {
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
         }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
-          studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
+          studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.session.castPanelKind}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -1341,6 +1341,24 @@ export function App() {
                           >
                             New Scene in Map
                           </button>
+                          <div className="my-1 h-px bg-[#383838]" />
+                          {(['Manusia', 'Kuda'] as const).map((label) => (
+                            <button
+                              key={label}
+                              type="button"
+                              data-add-cast={label}
+                              title="Buka tab Pemeran: pilih aset lalu Tambah ke scene"
+                              onClick={() => {
+                                session.setCastPanelKind(label === 'Kuda' ? 'horse' : 'human');
+                                setRightOpen(true);
+                                setInspectorTab('cast');
+                                setOpenMenu(null);
+                              }}
+                              className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
+                            >
+                              {label} (Pemeran)
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>

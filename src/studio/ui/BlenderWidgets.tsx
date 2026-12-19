@@ -858,6 +858,99 @@ export function MenuItem({
   );
 }
 
+/**
+ * Select menu Blender (latar gelap #282828 + chevron), membuka daftar pilihan bergaya menu.
+ * `group` pada item = judul kelompok (MenuLabel); daftar panjang bisa digulir.
+ */
+export function BlenderSelect<T extends string>({
+  value,
+  items,
+  onChange,
+  placeholder,
+  title,
+}: {
+  value: T;
+  items: Array<{ id: T; label: string; title?: string; group?: string }>;
+  onChange: (id: T) => void;
+  placeholder?: string;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+  const cur = items.find((x) => x.id === value);
+  return (
+    <div ref={ref} className="relative" data-bl-select>
+      <button
+        type="button"
+        title={title ?? cur?.title}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-[20px] w-full cursor-pointer items-center gap-2 rounded-[4px] pl-[8px] pr-[6px] text-left text-[11px] ${
+          open ? 'bg-[#4772B3] text-white' : `bg-[#282828] hover:bg-[#323232] ${cur ? 'text-[#E6E6E6]' : 'text-[#9E9E9E]'}`
+        }`}
+      >
+        <span className="min-w-0 flex-1 truncate">{cur?.label ?? placeholder ?? ''}</span>
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0">
+          <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-[22px] z-[70] max-h-[340px] overflow-y-auto rounded-[6px] bg-[#181818] p-[3px] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
+          {items.map((it, i) => (
+            <div key={it.id || '_' + i}>
+              {it.group && it.group !== items[i - 1]?.group && (
+                <>
+                  {i > 0 && <MenuSep />}
+                  <MenuLabel>{it.group}</MenuLabel>
+                </>
+              )}
+              <MenuItem
+                label={it.label}
+                title={it.title}
+                icon={
+                  it.id === value ? (
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M2.4 6.3L4.9 8.7L9.7 3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : null
+                }
+                onClick={() => {
+                  onChange(it.id);
+                  setOpen(false);
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Field warna Blender: kotak berisi warna (klik = pemilih warna sistem). */
+export function BlenderColor({ value, onChange, title }: { value: string; onChange: (hex: string) => void; title?: string }) {
+  return (
+    <label title={title ?? value} className="relative flex h-[20px] w-full cursor-pointer overflow-hidden rounded-[4px] bg-[#282828] p-[2px] hover:bg-[#323232]">
+      <span className="h-full w-full rounded-[3px]" style={{ background: value }} />
+      <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#888888'} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+    </label>
+  );
+}
+
 /** Teks info Blender (ikon "i" + teks, tanpa kotak warna). */
 export function InfoLabel({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' }) {
   return (
