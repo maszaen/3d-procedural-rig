@@ -240,6 +240,8 @@ export interface TrainTelemetry {
   nextStop: string | null;
   nextStopM: number | null;
   notice: string;
+  /** tempomat (km/h) atau null bila mati */
+  cruiseKmh: number | null;
 }
 
 /**
@@ -1443,6 +1445,7 @@ export class Engine {
     this.camPitchBeforeTrain = this.cam.pitch;
     this.cam.pitch = 0.38; // dari atas atap gerbong, bukan setinggi kabin
     this.trainNotice = '';
+    if (this.world.train) this.world.train.cruise = null;
   }
 
   exitTrain(force = false) {
@@ -1457,6 +1460,7 @@ export class Engine {
     this.cam.dist = this.camDistBeforeTrain || this.cam.dist;
     this.cam.pitch = this.camPitchBeforeTrain;
     if (train) {
+      train.cruise = null;
       train.manual.throttle = 0;
       const eng = train.frames[0];
       for (const side of [-1, 1]) {
@@ -1487,6 +1491,17 @@ export class Engine {
       return;
     }
     const v = train.manual.v;
+    if (train.cruise !== null) {
+      if (this.keys.has('space')) {
+        // rem darurat mematikan tempomat
+        train.cruise = null;
+        this.trainNotice = 'Tempomat mati (rem darurat)';
+        this.trainNoticeAt = performance.now();
+      } else {
+        train.stepCruise(dt, this.keys.has('w'), this.keys.has('s'));
+        return;
+      }
+    }
     let throttle = 0, brake = 0;
     if (this.keys.has('w')) {
       if (v < -0.3) brake = 1;
@@ -1525,6 +1540,7 @@ export class Engine {
       nextStop: best?.name ?? null,
       nextStopM: best ? best.d : null,
       notice: this.trainNotice,
+      cruiseKmh: train.cruise === null ? null : train.cruise * 3.6,
     };
   }
 
@@ -1898,6 +1914,15 @@ export class Engine {
           if (k === 'h') {
             e.preventDefault();
             this.onTrainWhistle?.();
+          }
+          // C = tempomat: tahan kecepatan sekarang persis (W/S mengubah target), tekan lagi = momentum biasa
+          if (k === 'c' && this.world.train) {
+            e.preventDefault();
+            const t = this.world.train;
+            t.cruise = t.cruise === null ? t.manual.v : null;
+            this.trainNotice = t.cruise === null ? 'Tempomat mati' : `Tempomat ${Math.abs(t.cruise * 3.6).toFixed(0)} km/h`;
+            this.trainNoticeAt = performance.now();
+            return;
           }
           // di kabin: hanya gas/rem (W/S/panah/Spasi) yang dicatat; aksi karakter lain dimatikan
           if (k === ' ') {

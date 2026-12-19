@@ -175,7 +175,7 @@ export function PlaytestInspector({
               </span>
               {settings.playtestMode === 'human' && tel.rideState === 'unmounted' && !engine.trainDriving && (
                 <button type="button" className="shrink-0 rounded bg-[#4772B3] px-2 py-1 text-white hover:bg-[#5682C4]"
-                  title="Masuk ke kabin lokomotif dan jadi masinis (W gas · S rem/mundur · Spasi rem darurat · H peluit · E turun)"
+                  title="Masuk ke kabin lokomotif dan jadi masinis (W gas · S rem/mundur · C tempomat · Spasi rem darurat · H peluit · E turun)"
                   onClick={() => {
                     if (!settings.follow) engine.applyCameraPreset('tps');
                     engine.enterTrain();

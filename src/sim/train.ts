@@ -200,6 +200,25 @@ export class Train {
     return serviceAt(t);
   }
 
+  /**
+   * Tempomat (m/s) saat dikemudikan: kecepatan ditahan PERSIS (tanpa hambatan gulir), W/S menaikkan / menurunkan
+   * target dengan laju gas / rem. null = mati (momentum biasa). Untuk film yang butuh kecepatan konstan.
+   */
+  cruise: number | null = null;
+
+  stepCruise(dt: number, up: boolean, down: boolean) {
+    const m = this.manual;
+    let c = this.cruise ?? m.v;
+    if (up && !down) c += DRIVE.accel * (c >= 0 ? Math.max(0.15, 1 - c / DRIVE.maxForward) : 1) * dt;
+    else if (down && !up) c -= (c > 0 ? DRIVE.brake : DRIVE.accel * 0.5) * dt;
+    c = Math.max(-DRIVE.maxReverse, Math.min(DRIVE.maxForward, c));
+    this.cruise = c;
+    m.throttle = up ? 1 : 0;
+    m.brake = down ? 1 : 0;
+    m.v = c;
+    m.s += m.v * dt;
+  }
+
   /** Ambil alih dari jadwal tanpa lompatan: mulai dari posisi & kecepatan saat ini. */
   takeControl() {
     if (this.drive === 'manual') return;

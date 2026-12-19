@@ -18,7 +18,7 @@ const fmt = (sec: number) => {
 const HINT = 'W A S D jalan · Shift lari · Spasi lompat · E naik/turun kuda atau kabin kereta · Klik lantai = jalan ke situ · Klik kanan = putar kamera · Esc lepas mouse';
 const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · E turun dari kuda · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
 const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
-const HINT_TRAIN = 'W gas · S rem / mundur · Spasi rem darurat · Esc lepas mouse';
+const HINT_TRAIN = 'W gas · S rem / mundur · C tempomat (kecepatan tetap) · Spasi rem darurat · Esc lepas mouse';
 
 /** Bayangan teks viewport Blender (teks terang di atas scene apa pun). */
 const SHADOW = { textShadow: '0 1px 1px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.8)' } as const;

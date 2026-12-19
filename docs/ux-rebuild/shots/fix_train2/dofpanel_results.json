@@ -1,0 +1,39 @@
+{
+ "dof": [
+  {
+   "f": 100,
+   "mode": "viewfinder",
+   "shotAperture": 6,
+   "cut": "last_bloom_s01_cut2",
+   "dofAperture": 6
+  },
+  {
+   "f": 200,
+   "mode": "viewfinder",
+   "shotAperture": 6,
+   "cut": "(tanpa shot)",
+   "dofAperture": 0
+  },
+  {
+   "f": 100,
+   "mode": "free",
+   "shotAperture": 6,
+   "cut": "last_bloom_s01_cut2",
+   "dofAperture": 0
+  },
+  {
+   "f": 200,
+   "mode": "free",
+   "shotAperture": 6,
+   "cut": "(tanpa shot)",
+   "dofAperture": 0
+  }
+ ],
+ "panel_rect": [
+  1297,
+  292,
+  293,
+  340
+ ],
+ "leg_text": "Kecepatan tetap f189 → f309 43.2 km/h"
+}

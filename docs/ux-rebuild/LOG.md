@@ -503,3 +503,39 @@ Bukti (`tools/fase1/trainpos.mjs`, `shots/fix_train/`):
   Tidak ada slider rute, tidak ada "km" di panel.
 - Lock: mati → Terbang on (lock nyala) → Terbang off (lock mati). Lock nyala manual → Terbang on/off → lock tetap
   nyala. Buka lock saat Terbang → Terbang mati.
+
+## Perbaikan: kereta muter-muter dengan 2 key, kecepatan tetap, viewport buram di luar shot
+
+Keluhan user: rekam kereta tidak bisa kecepatan konstan (momentum). Sesudah menghapus key tengah dan menyisakan
+2 key, kereta melesat (layar sebelumnya: 2 key, 3184.9 km/h, posisi 16757.8 m) dan muter terus seperti ada key
+di tengah. Viewport di frame tanpa shot buram.
+
+Penyebab kereta: jadwal kereta (`serviceAt`) memakai jam simulasi engine, `s = awal + putaran x panjang rute`,
+jadi makin lama app menyala `s` sudah di putaran ke-2/3, sementara film memakai waktu frame (putaran 0). Key dari
+sumber berbeda (take Playtest, gabungan rekaman lama + baru, perekam yang menginterpolasi antar sampel mentah) bisa
+berbeda kelipatan putaran. Loncatan putaran penuh tidak terlihat (posisinya sama), tapi begitu key tengah dihapus,
+kereta harus menempuh beberapa putaran (puluhan km) di antara 2 key.
+- `unwrapLaps`: sampel mentah perekam take & sampel rekam di scene disambung sebelum direduksi jadi key.
+- `mergeTrainKeys`: rekaman baru disejajarkan ke putaran kurva lama di frame awalnya, lalu `fixTrainLaps`.
+- `fixTrainLaps`: selisih antar key yang mustahil secara fisik (> 40 m/s) tapi hilang bila digeser kelipatan
+  panjang rute = loncatan putaran, key sesudahnya digeser. Gerak sah (mis. 5 km dalam 10 menit) tidak disentuh.
+- Data yang sudah tersimpan diperbaiki otomatis (dicek tiap array key kereta berganti, termasuk sesudah hapus key).
+
+Kecepatan tetap:
+- Tempomat saat mengemudi / rekam: C = tahan kecepatan sekarang persis (tanpa hambatan gulir), W/S mengubah
+  target, Spasi (rem darurat) mematikan. HUD masinis menampilkan "Tempomat 36 km/h tetap".
+- Panel kereta: field "Kecepatan tetap f→f" (km/h) di antara 2 key. Mengetik / menyeret membuat segmen Linear dan
+  menggeser key sesudahnya. Bila segmen belum Linear, labelnya "Kecepatan rata-rata" dengan petunjuk.
+
+Viewport buram: kamera cadangan "tanpa shot" punya aperture 6 + autofocus, dan DOF kamera shot juga dipakai di
+pandangan bebas. Sekarang DOF & motion blur hanya saat melihat lewat kamera shot.
+
+Bukti (`tools/fase1/trainfix.mjs`, `dofpanel.mjs`, `legpanel.mjs`, `shots/fix_train2/`):
+- `unwrapLaps([5900, 5910, 5920, 5, 15, 25])` → 5920, 5924.1, 5934.1, ...; `fixTrainLaps` membuang +2 putaran,
+  key 5 km dalam 10 menit tidak diubah.
+- Rekaman kereta dirusak (separuh key +2 putaran) → otomatis tersambung lagi. Dirusak lagi + hapus key tengah →
+  2 key, 36.0 km/h rata sepanjang segmen dan sesudahnya (sebelumnya ribuan km/h).
+- Ketik 50 km/h → 50.0 km/h persis tiap sampel. Ketik 40 → field "Kecepatan tetap 40.0", kecepatan di playhead
+  40.0 (sebelumnya rata-rata 43.2 tapi playhead 63.3 karena kurva Halus). Ctrl+Z kembali.
+- Tempomat saat rekam: C di 36 km/h → sampel 35.7 km/h konstan sampai akhir, segmen terakhir 1 key Linear.
+- DOF (Rendered): shot 2 viewfinder aperture 6; celah tanpa shot 0 (kamera cadangan aperture 6); pandangan bebas 0.

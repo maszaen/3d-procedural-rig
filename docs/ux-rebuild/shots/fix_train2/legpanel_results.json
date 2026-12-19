@@ -1,0 +1,13 @@
+{
+ "before": {
+  "leg": "Kecepatan rata-rata f189 → f309 43.2 km/h",
+  "hint": "Belum tetap (kurva Halus). Ubah angkanya untuk kecepatan tetap.",
+  "info": "2 key · 63.3 km/h di playhead"
+ },
+ "after_40": {
+  "leg": "Kecepatan tetap f189 → f309 40.0 km/h",
+  "hint": null,
+  "info": "2 key · 40.0 km/h di playhead"
+ },
+ "undo": "Kecepatan rata-rata f189 → f309 43.2 km/h"
+}

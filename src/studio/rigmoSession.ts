@@ -42,6 +42,8 @@ import {
   sampleLayer,
   sampleTrack,
   trainKeyedS,
+  fixTrainLaps,
+  evalKeys as evalAnimKeys,
   upsertKey,
   mirrorValues,
   type ActorAnimTrack,
@@ -105,6 +107,7 @@ import {
 import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type Move, type V3 } from './scene';
+import { ROUTE_LENGTH } from '../sim/railway';
 
 const STORAGE_KEY = 'rigmo.max.pack.v6';
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
@@ -378,6 +381,59 @@ export class RigmoSession {
   }
 
   /** Kunci UI untuk render ulang (status rekam). */
+  /**
+   * Gabung key kereta hasil rekaman ke key lama: rekaman disejajarkan ke putaran rute kurva lama di frame awalnya,
+   * lalu loncatan putaran yang tersisa disambung (lihat `fixTrainLaps`).
+   */
+  private mergeTrainKeys(keep: AnimKey[], rec: AnimKey[]): AnimKey[] {
+    let add = rec;
+    if (keep.length && rec.length) {
+      const ref = evalAnimKeys(keep, rec[0].f);
+      const n = Math.round((ref - rec[0].v) / ROUTE_LENGTH);
+      if (n) add = rec.map((k) => ({ ...k, v: +(k.v + n * ROUTE_LENGTH).toFixed(3) }));
+    }
+    const merged = [...keep, ...add].sort((x, y) => x.f - y.f);
+    return fixTrainLaps(merged, ROUTE_LENGTH, FPS) ?? merged;
+  }
+
+  /**
+   * Kecepatan TETAP segmen key kereta f0→f1 (km/h, minus = mundur): key f1 dipindah agar segmen linear dengan
+   * kecepatan itu, key penahan di dalam segmen dibuang, key sesudah f1 ikut bergeser (gerak sesudahnya tidak berubah).
+   */
+  setTrainLegSpeed(f0: number, f1: number, kmh: number, history = false) {
+    const tr = this.animTrack(TRAIN_ID);
+    const keys = tr?.ch[TRAIN_CH];
+    if (!tr || !keys || this.playing) return;
+    const ia = keys.findIndex((k) => k.f === f0);
+    const ib = keys.findIndex((k) => k.f === f1);
+    if (ia < 0 || ib <= ia) return;
+    if (history) this.pushUndoSnapshot();
+    const want = keys[ia].v + (kmh / 3.6) * ((f1 - f0) / FPS);
+    const delta = want - keys[ib].v;
+    const next: AnimKey[] = [];
+    keys.forEach((k, i) => {
+      if (i === ia) next.push({ ...k, i: 'linear', pin: undefined });
+      else if (i > ia && i < ib) return;
+      else if (i >= ib) next.push({ ...k, v: +(k.v + delta).toFixed(3) });
+      else next.push(k);
+    });
+    tr.ch[TRAIN_CH] = next;
+    if (this.animPreview?.actorId === TRAIN_ID) this.animPreview = null;
+    this.commit();
+  }
+
+  /** Perbaiki loncatan putaran rute di key kereta project aktif (data lama). true bila ada yang diubah. */
+  repairTrainLaps(): boolean {
+    const tr = this.project.actorAnim?.tracks?.[TRAIN_ID];
+    const keys = tr?.ch[TRAIN_CH];
+    if (!tr || !keys?.length) return false;
+    const fixed = fixTrainLaps(keys, ROUTE_LENGTH, FPS);
+    if (!fixed) return false;
+    tr.ch[TRAIN_CH] = fixed;
+    this.commit(false);
+    return true;
+  }
+
   /** Kunci render ulang panel animasi: nilai pratinjau / key (editRev), pilihan aktor/kontrol/key/take/layer. */
   get animUiKey(): string {
     const sel = this.animSel ? `${this.animSel.actorId}:${this.animSel.rig}` : '-';
@@ -473,7 +529,7 @@ export class RigmoSession {
       // rekaman pertama: gerak asli kereta sebelum rekaman dipertahankan (key tidak menahan ke belakang)
       if (!old.length) tr.keyHold = { before: false, after: a.after === 'hold' };
       const keep = old.filter((k) => k.f < lo || k.f > hi);
-      tr.ch[TRAIN_CH] = [...keep, ...a.trainKeys].sort((x, y) => x.f - y.f);
+      tr.ch[TRAIN_CH] = this.mergeTrainKeys(keep, a.trainKeys);
     }
     this.gcTakeClips();
     if (a.parts.length && takeIds.length) this.animSelTake = { actorId: a.parts[0].actorId, takeId: takeIds[0] };
@@ -1625,7 +1681,7 @@ export class RigmoSession {
       const a = trainKeys[0].f;
       const b = trainKeys[trainKeys.length - 1].f;
       const keep = (tr.ch[TRAIN_CH] ?? []).filter((k) => k.f < a || k.f > b);
-      tr.ch[TRAIN_CH] = [...keep, ...trainKeys].sort((x, y) => x.f - y.f);
+      tr.ch[TRAIN_CH] = this.mergeTrainKeys(keep, trainKeys);
     }
     for (const e of entries) {
       const rig = this.animRigOf(e.actorId);

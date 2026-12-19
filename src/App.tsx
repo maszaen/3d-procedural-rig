@@ -190,7 +190,7 @@ export function App() {
     vehicleNear: string | null;
     riderState: string;
     horseLocked: boolean;
-    train: { driving: boolean; near: boolean; mode: string; speedKmh: number; throttle: number; brake: number; nextStop: string | null; nextStopM: number | null; notice: string } | null;
+    train: { driving: boolean; near: boolean; mode: string; speedKmh: number; throttle: number; brake: number; nextStop: string | null; nextStopM: number | null; notice: string; cruiseKmh: number | null } | null;
   }>({
     mouseLook: false,
     follow: true,
@@ -315,6 +315,7 @@ export function App() {
               throttle: Math.round(tel.train.throttle * 20) / 20,
               brake: Math.round(tel.train.brake * 20) / 20,
               nextStopM: tel.train.nextStopM === null ? null : Math.round(tel.train.nextStopM / 10) * 10,
+              cruiseKmh: tel.train.cruiseKmh === null ? null : Math.round(tel.train.cruiseKmh),
             }
           : null,
       };
@@ -1967,6 +1968,12 @@ export function App() {
                               </div>
                             </div>
                           ))}
+                        </div>
+                        <div className="flex items-center justify-between px-[2px] text-[#CFCFCF]">
+                          <span>Tempomat</span>
+                          <span className="tabular-nums text-[#E6E6E6]">
+                            {playtestHud.train.cruiseKmh === null ? 'Mati (C)' : `${Math.abs(playtestHud.train.cruiseKmh)} km/h tetap`}
+                          </span>
                         </div>
                         {playtestHud.train.nextStop && (
                           <div className="px-[2px] text-[#CFCFCF]">

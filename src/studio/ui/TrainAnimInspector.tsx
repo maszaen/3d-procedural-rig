@@ -28,6 +28,7 @@ const fmtM = (m: number) => `${Math.abs(m) >= 100 ? m.toFixed(0) : m.toFixed(1)}
 export function TrainAnimInspector({ session, stage }: { session: RigmoSession; stage: RigmoStage }) {
   // peron acuan dikunci selama seret / ketik agar nilai tidak meloncat saat peron terdekat berganti
   const [refLock, setRefLock] = useState<{ name: string; at: number } | null>(null);
+  const [legDrag, setLegDrag] = useState(false);
   const f = session.frame;
   const tr = session.animTrack(TRAIN_ID);
   const keys = (tr?.ch[TRAIN_CH] ?? []).filter((k) => !k.pin);
@@ -55,6 +56,8 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
   const next = keys.find((k) => k.f > f);
   const prev = [...keys].reverse().find((k) => k.f <= f);
   const legSpeed = prev && next ? ((next.v - prev.v) / ((next.f - prev.f) / FPS)) * 3.6 : null;
+  // segmen benar-benar berkecepatan tetap hanya bila key awalnya Linear dan tidak ada key penahan di dalamnya
+  const legLinear = !!prev && !!next && prev.i === 'linear' && !all.some((k) => k.f > prev.f && k.f < next.f);
 
   // peron terdekat (posisi absolut di putaran rute yang sama dengan kereta)
   const nearest = (() => {
@@ -175,11 +178,32 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
         )}
 
         <InterpRow session={session} cur={curInterp} />
-        {legSpeed !== null && (
-          <div className="text-[11px] text-[#CFCFCF]">
-            Rata-rata f{prev!.f}→f{next!.f}: <span className="text-[#E6E6E6]">{Math.abs(legSpeed).toFixed(1)} km/h</span>
-            {Math.abs(legSpeed) > 70 && <span className="text-[#E6A23C]"> · terlalu cepat untuk kereta uap</span>}
-          </div>
+        {legSpeed !== null && prev && next && (
+          <>
+            <div data-train-leg>
+              <BlenderScrub
+                label={`${legLinear ? 'Kecepatan tetap' : 'Kecepatan rata-rata'} f${prev.f} → f${next.f}`}
+                title="Kecepatan konstan di antara dua key ini (minus = mundur). Mengubahnya membuat segmen Linear dan menggeser key sesudahnya. Seret: 10 px = 1 km/h, klik untuk ketik."
+                stacked
+                value={+legSpeed.toFixed(1)}
+                min={-300}
+                max={300}
+                unbounded
+                perPx={0.1}
+                step={0.1}
+                digits={1}
+                unit=" km/h"
+                onDragStart={() => {
+                  session.pushUndoSnapshot();
+                  setLegDrag(true);
+                }}
+                onDragEnd={() => setLegDrag(false)}
+                onChange={(v) => session.setTrainLegSpeed(prev.f, next.f, v, !legDrag)}
+              />
+            </div>
+            {!legLinear && <div className="text-[11px] text-[#9E9E9E]">Belum tetap (kurva {prev.i === 'easeOut' ? 'Ease Out' : prev.i === 'easeInOut' ? 'Ease In-Out' : prev.i === 'step' ? 'Tahan' : 'Halus'}). Ubah angkanya untuk kecepatan tetap.</div>}
+            {Math.abs(legSpeed) > 70 && <div className="text-[11px] text-[#E6A23C]">Terlalu cepat untuk kereta uap</div>}
+          </>
         )}
       </BlenderSection>
 

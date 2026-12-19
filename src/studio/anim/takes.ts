@@ -8,7 +8,8 @@
  */
 import * as THREE from 'three';
 import { blendWorldPoses, copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
-import type { HorseIKParams } from './animRig';
+import { unwrapLaps, type HorseIKParams } from './animRig';
+import { ROUTE_LENGTH } from '../../sim/railway';
 
 export const TAKE_FPS = 24;
 export const HUMAN_FLOATS = 42;
@@ -621,6 +622,8 @@ export class TakeRecorder {
     const horse: number[] = [];
     const train: number[] = [];
     const buf: number[] = [];
+    // posisi kereta mentah disambung dulu (loncatan putaran rute) sebelum diinterpolasi antar sampel
+    const trS = anyTrain ? unwrapLaps(s.map((x) => x.tr!.s), ROUTE_LENGTH) : [];
     let j = 0;
     for (let i = 0; i < n; i++) {
       const t = s[0].t + i / TAKE_FPS;
@@ -636,7 +639,7 @@ export class TakeRecorder {
         lerpPacked('horse', A.k!, 0, B.k!, 0, u, buf);
         for (let k = 0; k < HORSE_FLOATS; k++) horse.push(r4(buf[k]));
       }
-      if (anyTrain) train.push(r4(A.tr!.s + (B.tr!.s - A.tr!.s) * u));
+      if (anyTrain) train.push(r4(trS[j] + (trS[j + 1] - trS[j]) * u));
     }
     return {
       id,

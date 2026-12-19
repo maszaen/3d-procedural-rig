@@ -46,7 +46,8 @@ import { disposeTree, Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
 import { AnimEditor } from './anim/animEditor';
 import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
-import { bodyYawQuat, trainKeyedS, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
+import { ROUTE_LENGTH } from '../sim/railway';
+import { bodyYawQuat, trainKeyedS, unwrapLaps, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
 import { CARS, carPose, DECK, trainFilm } from '../sim/train';
 import { rigmoId } from './rigmoFormat';
 import type { RigmoSession, SceneRecSubject, StudioModeId } from './rigmoSession';
@@ -1249,7 +1250,7 @@ export class RigmoStage {
     });
     const entries = [{ actorId, take: mk(part) }];
     if (link && opts.linkHorseId) entries.push({ actorId: opts.linkHorseId, take: mk('horse') });
-    const trainKeys = trainTake ? reduceScalarKeys(clip.train!, f0, 0.03) : undefined;
+    const trainKeys = trainTake ? reduceScalarKeys(unwrapLaps(clip.train!, ROUTE_LENGTH), f0, 0.03) : undefined;
     this.session.placeTakes(entries, clip, trainKeys);
     return true;
   }
@@ -1781,7 +1782,7 @@ export class RigmoStage {
     if (subj.kind === 'actor' && horseId && clip.horse) parts.push({ actorId: horseId, part: 'horse' });
     if (subj.kind !== 'actor') delete clip.human;
     if (!parts.some((p) => p.part === 'horse')) delete clip.horse;
-    const trainKeys = clip.train?.length && (subj.kind === 'train' || clip.trainDriven) ? reduceScalarKeys(clip.train, f0, 0.03) : undefined;
+    const trainKeys = clip.train?.length && (subj.kind === 'train' || clip.trainDriven) ? reduceScalarKeys(unwrapLaps(clip.train, ROUTE_LENGTH), f0, 0.03) : undefined;
     if (!trainKeys) delete clip.train;
     if (!parts.length && !trainKeys?.length) {
       s.seek(f0);
@@ -3004,6 +3005,8 @@ export class RigmoStage {
   }
 
   /** Kereta No. 27 di Animate: key (atau pratinjau) track kereta → override posisi semua kereta yang tampil. */
+  private lapCheckedKeys: unknown = null;
+
   private updateTrainFilm() {
     const s = this.session;
     s.trainAvailable = !!this.engine.world.train;
@@ -3019,7 +3022,12 @@ export class RigmoStage {
       trainFilm.keyed = () => ({ s: wt.manual.s, speed: wt.manual.v });
       return;
     }
-    const keys = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH];
+    let keys = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH];
+    // data lama / hasil hapus key: loncatan putaran rute di antara key diperbaiki sekali tiap array key berganti
+    if (keys && keys !== this.lapCheckedKeys) {
+      if (s.repairTrainLaps()) keys = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH];
+      this.lapCheckedKeys = keys ?? null;
+    }
     const ap = s.animPreview;
     const prev =
       ap && ap.actorId === TRAIN_ID && ap.projectId === s.file.activeProjectId && Math.round(s.exactFrame) === ap.frame
@@ -3588,16 +3596,19 @@ export class RigmoStage {
     const filmRendering = this.renderJob?.state === 'rendering';
     const shading = filmRendering ? 'rendered' : this.viewportShading;
     const fx = shading === 'rendered';
+    // DOF & motion blur hanya milik kamera SHOT saat melihat lewat kamera itu. Di luar shot (tanpa kamera) dan di
+    // pandangan bebas tidak ada aperture: dulu kamera cadangan (aperture 6, autofocus) membuat viewport buram.
+    const lensFx = fx && !!activeShot.cutId;
 
     if (this.session.viewMode === 'viewfinder') {
       return {
         mainCamera: activeThreeCam,
         pipCamera: null,
         dofFocus: activeShot.resolvedFocusDist,
-        dofAperture: fx ? activeShot.aperture : 0,
-        dofFstop: fx ? activeShot.fstop : undefined,
+        dofAperture: lensFx ? activeShot.aperture : 0,
+        dofFstop: lensFx ? activeShot.fstop : undefined,
         dofFocal: activeShot.focal,
-        motionBlur: fx ? activeShot.motionBlur : 0,
+        motionBlur: lensFx ? activeShot.motionBlur : 0,
         exposure: shading === 'wire' || shading === 'solid' ? 0.1 : activeShot.exposure,
         shading,
       };
@@ -3607,8 +3618,8 @@ export class RigmoStage {
       mainCamera: this.engine.cam.camera,
       pipCamera: this.session.showPiP ? activeThreeCam : null,
       dofFocus: activeShot.resolvedFocusDist,
-      dofAperture: fx ? activeShot.aperture : 0,
-      dofFstop: fx ? activeShot.fstop : undefined,
+      dofAperture: 0,
+      dofFstop: undefined,
       dofFocal: activeShot.focal,
       motionBlur: 0,
       exposure: fx ? activeShot.exposure : 0.1,

@@ -280,6 +280,50 @@ export function evalKeys(k: AnimKey[] | undefined, f: number): number {
 }
 
 /**
+ * Posisi kereta per sampel (rekaman): loncatan ≥ setengah rute antar sampel berurutan bukan gerak, melainkan
+ * putaran rute (jadwal memakai jam engine: `s = awal + putaran × panjang rute`) → disambung jadi kurva kontinu.
+ */
+export function unwrapLaps(vals: number[], L: number): number[] {
+  const out = vals.slice();
+  let shift = 0;
+  for (let i = 1; i < vals.length; i++) {
+    const d = vals[i] + shift - out[i - 1];
+    if (Math.abs(d) >= L / 2) shift -= Math.round(d / L) * L;
+    out[i] = vals[i] + shift;
+  }
+  return out;
+}
+
+/**
+ * Key kereta: selisih antar key yang mustahil secara fisik (> `vMax` m/s) tapi hilang bila digeser kelipatan
+ * panjang rute = loncatan putaran → key sesudahnya digeser. Mengembalikan null bila tidak ada yang diubah.
+ * Tanpa ini, dua key berbeda putaran membuat kereta menempuh beberapa putaran rute (ribuan km/h, muter terus).
+ */
+export function fixTrainLaps(keys: AnimKey[], L: number, fps: number, vMax = 40): AnimKey[] | null {
+  if (keys.length < 2) return null;
+  const out = keys.map((k) => ({ ...k }));
+  let shift = 0;
+  let changed = false;
+  for (let i = 1; i < out.length; i++) {
+    const dtS = Math.max(1, out[i].f - out[i - 1].f) / fps;
+    let v = keys[i].v + shift;
+    const d = v - out[i - 1].v;
+    if (Math.abs(d) > vMax * dtS + 1) {
+      const n = Math.round(d / L);
+      if (n !== 0 && Math.abs(d - n * L) < Math.abs(d)) {
+        shift -= n * L;
+        v = keys[i].v + shift;
+      }
+    }
+    if (v !== keys[i].v) {
+      out[i].v = +v.toFixed(3);
+      changed = true;
+    }
+  }
+  return changed ? out : null;
+}
+
+/**
  * Posisi kereta (m di rel) dari key di frame `f`, dengan aturan tahan hasil rekam di scene (`keyHold`):
  *  • `before === false` dan `f` sebelum key pertama → null (kereta ikut gerak aslinya: jadwal / kurva film set);
  *  • `after === false` dan `f` sesudah key terakhir → null (kembali ke gerak asli);
