@@ -622,3 +622,14 @@ pinggul), menyisakan "rak" ke tutup pinggul di bawahnya, dan puncak perutnya ter
   tutup pinggul (`bellyUnderGeometry`), jadi perut menutup bulat ke arah pinggul. Rompi & sabuk ikut perut.
 - Bukti: `shots/cast/20_perut_profil_polos.jpg`, `21_perut_serong_polos.jpg`, `22_perut_profil_rompi.jpg`,
   `23_perut_serong_rompi.jpg` (default, gendut, perempuan gendut).
+
+### Perbaikan ulang: bentuk gendut jelek (karung menggantung, garis tembus)
+User: "mesh terjelek", "buta". Versi sebelumnya: lanjutan mesh di bawah baju membuat perut seperti karung yang
+menggantung di antara kaki; percobaan berikutnya (bola pinggul rig diperbesar) meninggalkan garis tembus bergerigi
+dan lekukan di perut bawah karena tabung baju dan bola pinggul adalah dua benda terpisah yang saling memotong.
+- Bentuk berperut kini memakai badan utuh (`torsoShellGeometry`): satu permukaan dari kerah sampai selangkangan
+  yang di bawah pinggul menutup membulat, menggantikan tabung baju + bola pinggul rig (yang disembunyikan).
+  Perut bentuk telur dibentuk di permukaan itu; garmen ikut deformasi yang sama.
+- Garis tinta tipis (inverted hull, material tinta rig) mengikuti badan yang sudah dibentuk.
+- Bukti: `shots/cast/20_perut_profil_polos.jpg`, `21_perut_serong_polos.jpg`, `22_perut_profil_rompi.jpg`,
+  `23_perut_serong_rompi.jpg` (default, gendut, perempuan gendut): tanpa garis tembus, tanpa lekukan.

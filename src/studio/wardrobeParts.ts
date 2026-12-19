@@ -760,8 +760,9 @@ function bodyOffset(shape: BodyShape, p: THREE.Vector3) {
   if (shape === 'default') return;
   const { x, y, z } = p;
   const front = smooth(-0.04, 0.09, z);
-  // perut: puncak rendah (sekitar sabuk), naik landai ke dada, menutup cepat di bawah (bulat, bukan rak)
-  const belly = (amt: number) => amt * gauss(y, -0.13, y > -0.13 ? 0.13 : 0.075) * gauss(x, 0, 0.13) * front;
+  // perut bentuk telur: puncak di pusar, naik landai ke dada, lalu menutup bersama badan utuh ke selangkangan
+  // (lihat `torsoShellGeometry`): satu permukaan, jadi tidak ada rak, garis tembus, atau perut menggantung
+  const belly = (amt: number) => amt * gauss(y, -0.11, y > -0.11 ? 0.13 : 0.12) * gauss(x, 0, 0.13) * front;
   // dada perempuan: dua tonjolan lembut yang menyatu, bukan bola terpisah
   const bust = (amt: number) => amt * (gauss(x, 0.05, 0.05) + gauss(x, -0.05, 0.05)) * 0.8 * gauss(y, 0.068, 0.056) * front;
   const waist = (sx: number, sz: number) => {
@@ -772,8 +773,8 @@ function bodyOffset(shape: BodyShape, p: THREE.Vector3) {
   switch (shape) {
     case 'chubby':
       // bulat sedikit ke depan, hampir tidak melebar ke samping
-      p.z += belly(0.066);
-      p.x *= 1 + 0.04 * gauss(y, -0.14, 0.09);
+      p.z += belly(0.05);
+      p.x *= 1 + 0.04 * gauss(y, -0.12, 0.1);
       break;
     case 'muscular':
       p.z += 0.03 * gauss(y, 0.085, 0.07) * gauss(x, 0, 0.13) * front;
@@ -789,39 +790,45 @@ function bodyOffset(shape: BodyShape, p: THREE.Vector3) {
       p.z += bust(0.047);
       break;
     case 'femaleChubby':
-      p.z += bust(0.039) + belly(0.05);
-      p.x *= 1 + 0.025 * gauss(y, -0.14, 0.09);
+      p.z += bust(0.039) + belly(0.04);
+      p.x *= 1 + 0.025 * gauss(y, -0.12, 0.1);
       break;
   }
 }
 
-export const hasBelly = (shape: BodyShape) => shape === 'chubby' || shape === 'femaleChubby';
+export const usesTorsoShell = (shape: BodyShape) => shape === 'chubby' || shape === 'femaleChubby';
 
 /**
- * Lanjutan badan di bawah ujung baju untuk bentuk berperut: cincin dari ujung bawah baju turun ke bawah pinggul,
- * mengecil mengikuti tutup pinggul (elipsoid di pinggul), sehingga perut menutup bulat ke arah pinggul alih-alih
- * berhenti mendadak di ujung baju. Bagian belakang berada sedikit di dalam pinggul (tidak terlihat).
+ * Badan utuh untuk bentuk berperut: SATU permukaan dari kerah sampai selangkangan (tabung baju yang di bawah
+ * pinggul menutup membulat seperti elipsoid), menggantikan tabung baju + bola pinggul rig. Dua benda terpisah
+ * selalu meninggalkan garis tembus / lekukan di tempat bertemunya; satu permukaan bisa dibentuk perut yang mulus.
+ * Sambungan lingkar di belakang. Perut sendiri dari `shapeBody` (garmen ikut bentuk yang sama).
  */
-export function bellyUnderGeometry() {
-  const y0 = -0.1975, y1 = -0.315, pelvisY = -0.19;
-  const rings = 9, seg = 32;
+export function torsoShellGeometry() {
+  const yTop = 0.1975, yHip = -0.1975, yEnd = -0.34;
+  const seg = 32;
+  const rows: number[] = [];
+  for (let k = 0; k <= 16; k++) rows.push(yTop + (yHip - yTop) * (k / 16));
+  for (let k = 1; k <= 12; k++) rows.push(yHip + (yEnd - yHip) * Math.sin((k / 12) * Math.PI / 2));
   const pos: number[] = [];
   const idx: number[] = [];
-  for (let k = 0; k <= rings; k++) {
-    const u = k / rings;
-    const y = y0 + (y1 - y0) * u;
-    const t = u * u * (3 - 2 * u);
-    const dy = (y - pelvisY) / 0.15;
-    const s = Math.sqrt(Math.max(0, 1 - dy * dy)) * 0.97;
-    const rx = 0.148 + (0.129 * s - 0.148) * t;
-    const rz = 0.1184 + (0.105 * s - 0.1184) * t;
+  for (const y of rows) {
+    let rx: number;
+    let rz: number;
+    if (y >= yHip) {
+      rx = 0.148 + (0.139 - 0.148) * ((y - yHip) / (yTop - yHip));
+      rz = rx * 0.8;
+    } else {
+      const s2 = Math.sqrt(Math.max(0, 1 - ((y - yHip) / (yEnd - yHip)) ** 2));
+      rx = 0.148 * s2;
+      rz = 0.1184 * s2;
+    }
     for (let i = 0; i <= seg; i++) {
-      // mulai dari belakang (π) seperti silinder badan mode segmen: sambungan tidak di depan
       const a = Math.PI + (i / seg) * Math.PI * 2;
       pos.push(Math.sin(a) * rx, y, Math.cos(a) * rz);
     }
   }
-  for (let k = 0; k < rings; k++) {
+  for (let k = 0; k < rows.length - 1; k++) {
     for (let i = 0; i < seg; i++) {
       const a = k * (seg + 1) + i, b = a + seg + 1;
       idx.push(a, b, a + 1, b, b + 1, a + 1);
@@ -832,6 +839,17 @@ export function bellyUnderGeometry() {
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** Garis tinta tipis (inverted hull) mengikuti badan utuh yang sudah dibentuk. */
+export function inkHull(g: THREE.BufferGeometry, t: number) {
+  const out = g.clone();
+  const pos = out.attributes.position as THREE.BufferAttribute;
+  const nor = out.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * t, pos.getY(i) + nor.getY(i) * t, pos.getZ(i) + nor.getZ(i) * t);
+  pos.needsUpdate = true;
+  out.computeBoundingSphere();
+  return out;
 }
 
 /** Terapkan bentuk badan ke semua mesh di bawah `jacket` (dipanggil sebelum mesh kostum digabung). */
