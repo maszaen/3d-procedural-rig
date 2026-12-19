@@ -44,6 +44,7 @@ import {
   BlenderPropRow,
   BlenderScrub,
   BlenderSection,
+  Btn,
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
@@ -410,7 +411,7 @@ export function RightInspector({
       {/* ═══════════════════════ 2. BLENDER PROPERTIES EDITOR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 min-w-0 flex-1">
         {/* Rail tab berlabel: Aktor | Kamera | Proyek */}
-        <nav aria-label="Tab properti" className="flex w-[54px] shrink-0 flex-col items-stretch gap-0.5 overflow-y-auto border-r border-[#1A1A1A] bg-[#222222] px-1 py-1.5">
+        <nav aria-label="Tab properti" className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] overflow-y-auto bg-[#1D1D1D] py-[6px] pl-[4px]">
           {(
             [
               { group: 'Aktor' },
@@ -426,26 +427,22 @@ export function RightInspector({
             ] as const
           ).map((t, i) => {
             if ('group' in t) {
-              return (
-                <div key={'g' + i} className={`px-0.5 pb-0.5 text-center text-[8.5px] uppercase tracking-wide text-[#6E6E6E] ${i ? 'mt-1.5 border-t border-[#333] pt-1.5' : ''}`}>
-                  {t.group}
-                </div>
-              );
+              // grup tab dipisah jarak (seperti tab Properties Blender), nama grup ada di tooltip tab
+              return i ? <div key={'g' + i} className="h-[8px] shrink-0" /> : null;
             }
             const on = activeTab === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
-                title={t.title}
+                title={`${t.label} — ${t.title}`}
+                aria-label={t.label}
                 onClick={() => setActiveTab(t.id)}
-                className={`relative flex h-[38px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[4px] ${
-                  on ? 'bg-[#34405A] text-white' : 'text-[#A6A6A6] hover:bg-[#2C2C2C] hover:text-white'
+                className={`flex h-[26px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${
+                  on ? 'bg-[#303030] text-white' : 'bg-[#2B2B2B] text-[#CFCFCF] hover:bg-[#353535] hover:text-white'
                 }`}
               >
-                {on && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#4C8DF6]" />}
                 <t.Icon width={15} height={15} />
-                <span className="text-[9px] leading-none">{t.label}</span>
               </button>
             );
           })}
@@ -465,11 +462,11 @@ export function RightInspector({
                 type="text"
                 value={cam.name}
                 onChange={(e) => session.updateCameraMeta(cam.id, { name: e.target.value })}
-                className="min-w-0 flex-1 rounded-[2px] bg-[#1E1E1E] px-1.5 py-0.5 text-[11.5px] text-[#EAEAEA] outline-none focus:ring-1 focus:ring-[#4772B3]"
+                className="h-[20px] min-w-0 flex-1 rounded-[4px] bg-[#1D1D1D] px-[8px] text-[11px] text-[#E6E6E6] outline-none selection:bg-[#4772B3] focus:bg-[#181818]"
               />
             </div>
-            <span className="ml-2 shrink-0 font-mono text-[10.5px] text-[#9E9E9E]">
-              f:{session.frame}
+            <span className="ml-2 shrink-0 text-[11px] tabular-nums text-[#9E9E9E]">
+              f{session.frame}
             </span>
           </div>}
 
@@ -1729,36 +1726,35 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
   const dur = session.project.duration;
   const isReal = session.cameras.some((c) => c.id === cam.id);
   const rows = session.cuts.map((c, i) => ({ c, i })).filter((r) => r.c.cameraId === cam.id);
-  const sec = (f: number) => (f / FPS).toFixed(2);
-  const num = (label: string, value: number, onCommit: (v: number) => void, key: string) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-[9.5px] text-[#8E8E8E]">{label}</span>
-      <input
-        key={key}
-        defaultValue={sec(value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        }}
-        onBlur={(e) => {
-          const v = parseFloat(e.target.value);
-          if (Number.isFinite(v)) onCommit(Math.round(v * FPS));
-        }}
-        className="w-full rounded-[3px] border border-[#3A3A3A] bg-[#1E1E1E] px-1 py-[2px] font-mono text-[11px] text-white"
-      />
-    </label>
+  /** Field detik Blender (seret / klik ketik); undo satu langkah per seret. */
+  const num = (label: string, value: number, onSet: (frame: number) => void, join: 'top' | 'mid' | 'bot') => (
+    <BlenderScrub
+      label={label}
+      value={value / FPS}
+      min={0}
+      max={1e6}
+      unbounded
+      step={1 / FPS}
+      digits={2}
+      unit=" s"
+      perPx={1 / FPS / 2}
+      join={join}
+      onDragStart={() => session.pushUndoSnapshot()}
+      onChange={(v) => onSet(Math.max(0, Math.round(v * FPS)))}
+    />
   );
   return (
     <BlenderSection title="Shot (kapan kamera ini dipakai)">
-      <div className="space-y-2 px-1 pb-1 text-[10.5px] text-[#CFCFCF]">
+      <div className="flex flex-col gap-[8px] text-[11px] text-[#CFCFCF]">
         {!isReal ? (
           <div className="space-y-1.5">
             <div className="text-[#A8A8A8]">Belum ada kamera. Atur pandangan di viewport, lalu:</div>
             <button
               type="button"
               onClick={() => stage.addShotFromView(3)}
-              className="w-full rounded-[3px] bg-[#2F5A3A] px-2 py-1 font-semibold text-white hover:bg-[#3D7A4D]"
+              className="flex h-[20px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
             >
-              ＋ Kamera &amp; Shot dari pandangan (mulai di playhead, 3 dtk)
+              Kamera &amp; Shot dari pandangan (mulai di playhead, 3 dtk)
             </button>
           </div>
         ) : (
@@ -1766,39 +1762,43 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
             {rows.length === 0 && <div className="text-[#A8A8A8]">Kamera ini belum dipakai di shot mana pun.</div>}
             {rows.map(({ c, i }) => {
               const end = cutEndFrame(session.cuts, i, dur);
-              const k = `${c.id}_${c.frame}_${end}`;
               return (
-                <div key={c.id} className="space-y-1 rounded-[3px] border border-[#333] bg-[#232323] p-1.5">
-                  <div className="flex items-center gap-1">
-                    <span className="rounded-[2px] bg-black/40 px-1 font-mono text-[10px]">#{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate text-[#E6E6E6]">{c.label}</span>
-                    <button type="button" title="Lompat ke awal shot" onClick={() => session.seek(c.frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3]">
-                      ▶
-                    </button>
-                    <button type="button" title="Hapus shot" onClick={() => session.deleteCut(c.id)} className="rounded-[3px] bg-[#333] px-1.5 text-[#F09898] hover:bg-[#7A2E2E]">
-                      ✕
-                    </button>
+                <div key={c.id} className="flex flex-col gap-[4px]">
+                  <div className="flex h-[20px] items-center gap-[4px] text-[11px] text-[#E6E6E6]">
+                    <span className="tabular-nums text-[#9E9E9E]">#{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                    <Btn variant="ghost" title="Lompat ke awal shot" onClick={() => session.seek(c.frame)} className="!px-[5px]">
+                      <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1L9 5L2 9Z" fill="currentColor" /></svg>
+                    </Btn>
+                    <Btn variant="ghost" title="Hapus shot" onClick={() => session.deleteCut(c.id)} className="!px-[5px]">
+                      <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+                    </Btn>
                   </div>
-                  <div className="flex gap-1">
-                    {num('Mulai (s)', c.frame, (f) => session.moveCut(c.id, f, true), 'a' + k)}
-                    {num('Selesai (s)', end, (f) => session.setCutEnd(c.id, f, true), 'b' + k)}
-                    {num('Durasi (s)', end - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), true), 'c' + k)}
+                  <div>
+                    {num('Mulai', c.frame, (f) => session.moveCut(c.id, f, false), 'top')}
+                    {num('Selesai', end, (f) => session.setCutEnd(c.id, f, false), 'mid')}
+                    {num('Durasi', end - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), false), 'bot')}
                   </div>
-                  <select
-                    value={c.cameraId}
-                    onChange={(e) => session.updateCut(c.id, { cameraId: e.target.value })}
-                    className="w-full rounded-[3px] border border-[#3A3A3A] bg-[#1E1E1E] px-1 text-[10.5px] text-white"
-                  >
-                    {session.cameras.map((cc) => (
-                      <option key={cc.id} value={cc.id}>
-                        Kamera: {cc.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={c.cameraId}
+                      onChange={(e) => session.updateCut(c.id, { cameraId: e.target.value })}
+                      className="h-[20px] w-full cursor-pointer appearance-none rounded-[4px] bg-[#282828] pl-[8px] pr-[20px] text-[11px] text-[#E6E6E6] outline-none hover:bg-[#323232]"
+                    >
+                      {session.cameras.map((cc) => (
+                        <option key={cc.id} value={cc.id}>
+                          Kamera: {cc.name}
+                        </option>
+                      ))}
+                    </select>
+                    <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="pointer-events-none absolute right-[7px] top-[6px] text-[#E6E6E6]">
+                      <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
                 </div>
               );
             })}
-            <div className="flex gap-1">
+            <div className="flex gap-px">
               <button
                 type="button"
                 title="Shot baru dengan kamera INI, mulai di playhead, 3 detik (dipotong shot berikutnya)"
@@ -1807,20 +1807,20 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
                   const nextStart = session.cuts.find((x) => x.frame > f)?.frame ?? dur;
                   session.bindCutAtFrame(f, cam.id, undefined, Math.min(f + 3 * FPS, nextStart));
                 }}
-                className="flex-1 rounded-[3px] bg-[#2F5A3A] px-2 py-1 font-semibold text-white hover:bg-[#3D7A4D]"
+                className="flex h-[20px] flex-1 cursor-pointer items-center justify-center rounded-l-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
               >
-                ＋ Shot kamera ini di playhead
+                Shot kamera ini di playhead
               </button>
               <button
                 type="button"
                 title="Kamera BARU dari pandangan viewport + shot di playhead"
                 onClick={() => stage.addShotFromView(3)}
-                className="rounded-[3px] bg-[#333] px-2 py-1 hover:bg-[#4772B3]"
+                className="flex h-[20px] cursor-pointer items-center justify-center rounded-r-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
               >
-                ＋ Dari pandangan
+                Dari pandangan
               </button>
             </div>
-            <div className="text-[9.5px] leading-snug text-[#7E7E7E]">
+            <div className="text-[11px] leading-[16px] text-[#9E9E9E]">
               Di timeline: tepi kiri blok shot = mulai, tepi kanan = selesai. Di luar shot = tanpa kamera.
             </div>
           </>

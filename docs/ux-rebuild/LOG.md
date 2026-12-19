@@ -247,8 +247,7 @@ Inspeksi visual (frame per frame):
 - **Suara (1.6)**: `cinemaAudio.tickPlayback` berjalan dengan `session.playing` = true selama rekam (jalur sama
   dengan playback). Keluaran audio tidak bisa didengar di headless; perlu dicek di mesin user.
 - **Ragdoll sesudah turun kuda**: di uji final, turun kuda di f420 (kuda diam di dekat rel) tercatat
-  `actions.state = 'ragdoll'` di f450 (screenshot f453: Caleb sudah berdiri). Di diagnosa terpisah (`diag.mjs`,
-  perangkap `enterRagdoll`), turun kuda di f360–f400 bersih tanpa ragdoll. Pemicu kasus f420 belum dipastikan.
+  `actions.state = 'ragdoll'` di f450. Penyebabnya ditemukan di F1-13 (ditabrak kereta yang tampak).
 - **Kereta film set saat rekam**: bila subjek tidak berdiri di dek kereta film set, kereta fisika (tak terlihat,
   posisi jadwal) dikeluarkan dari lantai bergerak. Tujuannya agar subjek tidak ditabrak kereta yang tak tampak.
   Akibatnya subjek bisa menembus kereta film set yang tampak; koreografi film set tidak dirancang aman tabrakan
@@ -262,3 +261,89 @@ Inspeksi visual (frame per frame):
 - **Insiden (sesi lokal sebelumnya)**: Chrome uji sempat tertinggal tanpa blokir setelah output skrip dipotong
   `| head`. Sudah dicek: tidak ada file yang tertulis. Sejak itu output selalu ditulis ke file.
 - Typecheck `npx tsc --noEmit -p .`: hanya error lama (horseRider, episode1DustRed, sumbuTerakhir20m).
+
+#### [F1-12] UI dirombak mengikuti Blender — 2026-12-19
+
+Keluhan user: UI rekam & widget panel terlihat "AI slop" (slider track + tombol bulat + kotak nilai, kartu kaca,
+pil warna-warni, font mono), bukan Blender.
+
+**Referensi** (diunduh dari manual resmi docs.blender.org, sesi memakai environment `3d-procedural-rig` yang
+mengizinkan host itu):
+- Halaman: `interface/controls/buttons/{fields,buttons,menus}`, `interface/window_system/tabs_panels`,
+  `editors/timeline`, `animation/keyframes/editing`, `scene_layout/object/properties/transforms`.
+- Warna = sampel piksel gambar manual (Blender 4): panel `#3D3D3D`, field `#545454` (hover `#656565`), field
+  bergabung berjarak 1 px dengan sudut luar 4 px, pilihan/isian `#4772B3`, chevron tombol rekam aktif `#42608D`,
+  menu/popover `#181818`, select menu `#282828`, tab Properties `#1D1D1D`/`#2B2B2B`.
+- Gambar acuan utama: tombol Auto Keying + popover (`editors_timeline_keyframes-auto.png`) dan panel Transform
+  sidebar N.
+
+**Widget** (`src/studio/ui/BlenderWidgets.tsx`, API lama tetap sehingga semua panel ikut berubah):
+- `BlenderScrub` → number field Blender: satu kotak, label di dalam kiri, nilai kanan, segitiga ‹ › saat hover.
+  Slider (bar isian biru) hanya untuk faktor 0..1 / persen — aturan Blender.
+- Perilaku sesuai manual "Number Fields": seret relatif (kursor dikunci/disembunyikan), Ctrl = per langkah, Shift
+  = presisi, klik/Enter = ketik dengan ekspresi aman (`2*3`, `pi`, `sqrt(2)`, `50cm` → 0,5 m), Enter/klik luar =
+  terap, Esc/klik kanan = batal, Tab/Shift-Tab = field berikut, Ctrl-Wheel = satu langkah, Minus saat hover =
+  negasi, Backspace saat hover = nilai bawaan, Ctrl-C/Ctrl-V = salin/tempel nilai.
+- `Segmented` = enum terekspansi bergabung. `Btn` = tombol operator (aktif biru). `BlenderCheck` 14 px.
+  `BlenderSection` = panel Blender (chevron, Ctrl-klik = buka sendiri). `TabBar` = tab gaya workspace.
+- Baru: `BlenderPopover` (panah ke tombol), `MenuItem`/`MenuLabel`/`MenuSep`, `InfoLabel`, `evalNumberExpr`.
+- `font-mono` dialihkan ke Inter + angka tabular secara global (`index.css`); Blender tidak memakai monospace di UI.
+
+**Layar yang dirombak:**
+- Tombol rekam = tombol Auto Keying Blender (● + label, gabung chevron ⌄; aktif biru, chevron `#42608D`).
+- Popover opsi: baris properti terbelah, enum, select menu Blender untuk opsi berlabel panjang.
+- Menu "Rekam siapa?" = menu Blender: klik item = langsung mulai (seperti item menu), Enter/F9 = yang disorot,
+  panah atas/bawah memindah sorotan.
+- Overlay rekam = teks viewport Blender (teks putih berbayang, baris "(frame) subjek | naik kuda") menggantikan
+  teks viewport biasa selama rekam.
+- Hitung mundur tanpa kartu; laporan hasil = report Blender (ikon info) di kiri bawah viewport.
+- Panel masinis & HUD konteks bawah: panel `#181818` + slider Blender Gas/Mundur/Rem.
+- Header timeline: toggle Terbang/Auto-key, transport bergabung, field frame Blender (seret/ketik), toggle
+  mute/snap ikon, field zoom (menggantikan `<input type=range>`).
+- Tab Properties: ikon saja (label di tooltip), tab aktif menyatu dengan panel.
+- Panel Shot: field detik Blender (seret/ketik), select gelap, tombol operator.
+- Inspektor aktor & kereta: kotak info berwarna → `InfoLabel`; route kereta = field slider bertanda stasiun.
+
+**Uji perilaku field** (event mouse/keyboard asli CDP, `tools/fase1/fieldtest.mjs`, `v3_field_results.json`):
+- hover → 2 segitiga; panah kanan 5 → 6, kiri → 5.
+- seret +60 px → 11 (≈1 langkah/10 px).
+- klik → teks terpilih semua; ketik `2*3` Enter → 6; ketik 25 lalu Esc → tetap 6, popover tetap terbuka.
+- Ctrl-Wheel ↑ → 7; Backspace saat hover → 5 (bawaan).
+- Minus saat hover di Location X kamera → 116,95 → −116,95 m.
+
+Perbandingan berdampingan: `shots/fase1/ui/cmp_01_rec_popover.jpg`, `cmp_02_transform.jpg`,
+`cmp_03_timeline_header.jpg`, `cmp_04_menu.jpg`.
+
+**Uji ulang alur rekam lewat UI baru** (`tools/fase1/final.mjs`, `v3_final_results.json`; menu: klik item = mulai):
+- Opsi 3 dtk tersimpan; kereta f189 → 5 key f189–f285, gerak asli f0/f100/f188/f189 selisih 0 m.
+- Caleb f300 diambil alih di pelana, kuda engine tepat di Midnight 9,6 m/s; f299→310 38,6–45,1 cm/frame
+  (kuda 37,1–43,4); 0 anomali f299–310 dan seluruh take.
+- Punch-in rapi, Ctrl+Z mengembalikan take utuh, Batal: animasi & sinematografi identik.
+- Bake = take (selisih 0 cm). Auto-stop tepat f600–f719. Proyek baru: ambil alih 0 cm, prompt jalan kaki tampil.
+- 18 tulis diblokir; `md5sum cine/*.json` sama sebelum/sesudah.
+
+#### [F1-13] Ragdoll sesudah turun kuda: penyebab ditemukan + penjaga kereta tak terlihat
+
+- Kasus f420 kini terulang (dua kali). Perangkap pada `ActionMachine.applyImpact`/`enterRagdoll`
+  (`tools/fase1/diag2.mjs`, `v3_diag2_results.json`) menunjukkan pemicunya `Train.impacts`
+  (`src/sim/train.ts`): Caleb turun kuda tepat di atas rel (z −37,7). Kereta hasil rekam f189 (meluncur
+  10,2 m/s sesudah rekaman) lewat di rel itu dan menabraknya. Ini fisika yang benar (kereta yang tampak
+  menabrak), bukan bug rekam.
+- Celah laten yang ikut ketemu: bila kereta khusus film set belum di-key, kereta fisika berjalan sesuai jadwal di
+  posisi yang tidak tampak. Lantai bergeraknya sudah dimatikan saat rekam, tetapi `impacts`-nya masih aktif,
+  sehingga subjek bisa ditabrak kereta tak terlihat.
+- Perbaikan: `Train.ghost` (`train.ts`) dan `syncPhysicsTrain` (`rigmoStage.ts`). Selama rekam, kereta fisika
+  hanya boleh menabrak bila ia berada di posisi kereta yang tampak: dikemudikan, disinkronkan ke dek (subjek di
+  atas kereta), atau di-key. Sesudah rekam, `ghost` dikembalikan false.
+- Bukti (`v3_ghost_results.json`): f600 tanpa key kereta → `ghost` true; sesudah batal → false; subjek kereta →
+  false; dengan key kereta → false.
+
+#### [F1-14] Celah tersisa (pembaruan)
+
+- **1.7 Klik lantai** dan **1.6 suara**: masih seperti F1-11.
+- **JOINT_SNAP di proyek baru**: 2 peringatan (bukan kritis) saat mendarat sesudah lompat sambil lari 5,6 m/s:
+  lutut kanan 26 cm/frame di f95, tangan kanan 33 cm/frame di f98, dari gerak Playtest yang direkam apa adanya.
+  Di uji tanpa lompat: 0 anomali. Belum diperiksa visual frame per frame.
+- **UI di luar alur rekam**: panel lab kuda/sendi & Playtest ikut berubah lewat widget, tetapi belum dirapikan
+  satu per satu; baris timeline & Outliner masih gaya lama.
+- Tombol rekam masih memakai label "Rekam" (Blender hanya ikon ●) supaya jelas dalam bahasa Indonesia.

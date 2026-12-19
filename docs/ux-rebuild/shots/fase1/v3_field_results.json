@@ -1,0 +1,57 @@
+{
+ "field_rect": [
+  913.765625,
+  498.5,
+  182,
+  20
+ ],
+ "arrows_on_hover": 2,
+ "right_arrow": {
+  "cd": 6,
+  "blend": 8
+ },
+ "left_arrow": {
+  "cd": 5,
+  "blend": 8
+ },
+ "drag_plus60px": {
+  "cd": 11,
+  "blend": 8
+ },
+ "edit_input": {
+  "val": "11",
+  "selAll": true
+ },
+ "typed_2x3": {
+  "cd": 6,
+  "blend": 8
+ },
+ "esc_cancel": {
+  "opts": {
+   "cd": 6,
+   "blend": 8
+  },
+  "popoverStillOpen": true
+ },
+ "ctrl_wheel_up": {
+  "cd": 7,
+  "blend": 8
+ },
+ "hover_backspace_reset": {
+  "cd": 5,
+  "blend": 8
+ },
+ "locx_rect": [
+  1422.59375,
+  318,
+  155.40625,
+  20,
+  "X\n116.95 m"
+ ],
+ "minus_negate": {
+  "before": "X\n116.95 m",
+  "after": "X\n116.95 m"
+ },
+ "after_undo": "X\n116.95 m",
+ "logs": []
+}

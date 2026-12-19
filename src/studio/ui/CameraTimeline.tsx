@@ -52,6 +52,7 @@ import {
 import type { InspectorTab } from './RightInspector';
 import { GraphEditor } from './GraphEditor';
 import { SceneRecButton } from './SceneRecControls';
+import { BlenderScrub, Btn } from './BlenderWidgets';
 import { applyGroupEase, EaseGrid, EaseThumb, GROUP_LABEL, GROUP_TRACK, groupCurve, groupLabel, TRACK_GROUPS, type EaseGroup } from './EasePicker';
 
 export function formatTimecode(frame: number): string {
@@ -805,19 +806,19 @@ export function CameraTimeline({
 
           {/* Navigasi shot */}
           {cutsSorted.length > 0 && (
-            <div className="ml-1 flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1A1A1A]">
+            <div className="ml-1 flex items-center gap-px overflow-hidden rounded-[4px]">
               <button
                 type="button"
                 title="Shot sebelumnya"
                 onClick={() => goShot(curShot - 1)}
                 disabled={curShot <= 0}
-                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
+                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#545454] text-[10px] text-[#E6E6E6] hover:bg-[#656565] disabled:opacity-40"
               >
                 <IconChevronLeft width={12} height={12} />
               </button>
               <span
                 title={curShot >= 0 ? cutsSorted[curShot].label : ''}
-                className="flex h-[20px] min-w-[54px] items-center justify-center bg-[#2C2C2C] px-1.5 font-mono text-[10.5px] text-[#EAEAEA]"
+                className="flex h-[20px] min-w-[54px] items-center justify-center bg-[#545454] px-[8px] text-[11px] tabular-nums text-[#E6E6E6]"
               >
                 Shot {curShot + 1}/{cutsSorted.length}
               </span>
@@ -826,7 +827,7 @@ export function CameraTimeline({
                 title="Shot berikutnya"
                 onClick={() => goShot(curShot + 1)}
                 disabled={curShot >= cutsSorted.length - 1}
-                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[10px] text-[#DDD] hover:bg-[#565656] disabled:opacity-40"
+                className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center bg-[#545454] text-[10px] text-[#E6E6E6] hover:bg-[#656565] disabled:opacity-40"
               >
                 <IconChevronRight width={12} height={12} />
               </button>
@@ -834,7 +835,7 @@ export function CameraTimeline({
                 type="button"
                 title="Zoom timeline ke shot ini"
                 onClick={() => curShot >= 0 && frameRange(...shotSpan(curShot))}
-                className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#3A3A3A] text-[#DDD] hover:bg-[#4772B3]"
+                className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]"
               >
                 <IconZoomFit width={12} height={12} />
               </button>
@@ -843,7 +844,7 @@ export function CameraTimeline({
                   type="button"
                   title="Kembali ke seluruh scene"
                   onClick={() => setZoom(1)}
-                  className="flex h-[20px] cursor-pointer items-center justify-center bg-[#3A3A3A] px-1.5 text-[10px] text-[#DDD] hover:bg-[#4772B3]"
+                  className="flex h-[20px] cursor-pointer items-center justify-center bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                 >
                   Semua
                 </button>
@@ -851,15 +852,15 @@ export function CameraTimeline({
             </div>
           )}
           {session.selectedKeys.length > 1 && (
-            <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] border border-[#FFAF29]/45 bg-[#1A1A1A]">
-              <span className="flex h-[20px] items-center bg-[#3A2F1A] px-1.5 font-mono text-[10px] font-semibold text-[#FFD27D]">
+            <div className="flex items-center gap-px overflow-hidden rounded-[4px]">
+              <span className="flex h-[20px] items-center bg-[#545454] px-[8px] text-[11px] tabular-nums text-[#E6E6E6]">
                 {session.selectedKeys.length} keys
               </span>
               <button
                 type="button"
                 title="Hapus semua keyframe yang terpilih (Delete / Backspace)"
                 onClick={() => session.deleteSelectedKeys()}
-                className="flex h-[20px] cursor-pointer items-center gap-1 bg-[#4A2525] px-1.5 text-[10px] text-[#FCA5A5] hover:bg-[#6E2D2D] hover:text-white"
+                className="flex h-[20px] cursor-pointer items-center gap-1 bg-[#7A3434] px-[8px] text-[11px] text-white hover:bg-[#8C3D3D]"
               >
                 <IconTrash width={10} height={10} />
                 <span>Hapus</span>
@@ -868,7 +869,7 @@ export function CameraTimeline({
                 type="button"
                 title="Lepas seleksi"
                 onClick={() => session.clearSelectedKeys()}
-                className="flex h-[20px] w-[18px] cursor-pointer items-center justify-center bg-[#333333] text-[10px] text-[#CCCCCC] hover:bg-[#4A4A4A]"
+                className="flex h-[20px] w-[18px] cursor-pointer items-center justify-center bg-[#545454] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
               >
                 ×
               </button>
@@ -876,115 +877,96 @@ export function CameraTimeline({
           )}
         </div>
 
-        {/* Tengah: mode kamera + player (satu grup transport) */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
+        {/* Tengah: mode kamera + transport (grup tombol bergabung gaya header Timeline Blender) */}
+        <div className="flex items-center gap-[8px]">
+          <div className="flex items-center gap-[4px]">
+            <Btn
+              active={session.spectatorPositioning}
               onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)}
               title="Terbang: atur posisi kamera dengan W/A/S/D, Space/E naik, Q turun, Shift cepat; seret mouse di viewfinder = arah bidik"
-              className={`flex h-[22px] cursor-pointer items-center gap-1 rounded-[4px] px-2 text-[10.5px] ${
-                session.spectatorPositioning ? 'bg-[#4C8DF6] text-white' : 'bg-[#383838] text-[#BDBDBD] hover:bg-[#454545]'
-              }`}
             >
               <IconFly width={12} height={12} />
               Terbang
-            </button>
-            <button
-              type="button"
+            </Btn>
+            <Btn
+              active={session.autoKey}
               onClick={() => session.setAutoKey(!session.autoKey)}
               title={
                 session.autoKey
                   ? 'Auto-key kamera NYALA: setiap perubahan kamera tercatat sebagai key di playhead'
                   : 'Auto-key kamera MATI: perubahan kamera hanya pratinjau. Klik untuk mencatat.'
               }
-              className={`flex h-[22px] cursor-pointer items-center gap-1 rounded-[4px] px-2 text-[10.5px] ${
-                session.autoKey ? 'bg-[#4C8DF6] text-white' : 'bg-[#383838] text-[#BDBDBD] hover:bg-[#454545]'
-              }`}
             >
               <IconKey width={10} height={10} />
               Auto-key
-            </button>
+            </Btn>
           </div>
 
           <SceneRecButton session={session} stage={stage} />
 
-          <div className="flex items-center overflow-hidden rounded-[5px] bg-[#383838]">
-            <button type="button" title="Ke awal area kerja (Shift+←)" onClick={() => session.seek(workIn)} className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white">
-              <IconJumpStart width={13} height={13} />
+          <div className="flex items-center gap-px">
+            <button type="button" title="Ke awal area kerja (Shift+←)" onClick={() => session.seek(workIn)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center text-[#E6E6E6] rounded-l-[4px] bg-[#545454] hover:bg-[#656565]">
+              <IconJumpStart width={12} height={12} />
             </button>
             <button
               type="button"
               title={session.animSel ? 'Key animasi sebelumnya (J)' : 'Keyframe kamera sebelumnya (J)'}
               onClick={() => (session.animSel ? session.stepAnimKey(-1) : session.stepToAdjacentKey(-1))}
-              className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white"
+              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center text-[#E6E6E6] bg-[#545454] hover:bg-[#656565]"
             >
-              <IconKeyPrev width={14} height={14} />
+              <IconKeyPrev width={13} height={13} />
             </button>
             <button
               type="button"
               title="Putar / jeda (Space)"
               onClick={() => session.togglePlay()}
-              className={`flex h-[22px] w-[34px] cursor-pointer items-center justify-center ${
-                session.playing ? 'bg-[#4C8DF6] text-white' : 'bg-[#4A4A4A] text-white hover:bg-[#575757]'
-              }`}
+              className={`flex h-[20px] w-[24px] cursor-pointer items-center justify-center text-[#E6E6E6] ${session.playing ? 'bg-[#4772B3] text-white hover:bg-[#5281C6]' : 'bg-[#545454] hover:bg-[#656565]'}`}
             >
-              {session.playing ? <IconPause width={13} height={13} /> : <IconPlay width={13} height={13} />}
+              {session.playing ? <IconPause width={12} height={12} /> : <IconPlay width={12} height={12} />}
             </button>
             <button
               type="button"
               title={session.animSel ? 'Key animasi berikutnya (K)' : 'Keyframe kamera berikutnya (K)'}
               onClick={() => (session.animSel ? session.stepAnimKey(1) : session.stepToAdjacentKey(1))}
-              className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white"
+              className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center text-[#E6E6E6] bg-[#545454] hover:bg-[#656565]"
             >
-              <IconKeyNext width={14} height={14} />
+              <IconKeyNext width={13} height={13} />
             </button>
-            <button type="button" title="Ke akhir area kerja (Shift+→)" onClick={() => session.seek(workOut)} className="flex h-[22px] w-[26px] cursor-pointer items-center justify-center text-[#D9D9D9] hover:bg-[#4A4A4A] hover:text-white">
-              <IconJumpEnd width={13} height={13} />
+            <button type="button" title="Ke akhir area kerja (Shift+→)" onClick={() => session.seek(workOut)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center text-[#E6E6E6] rounded-r-[4px] bg-[#545454] hover:bg-[#656565]">
+              <IconJumpEnd width={12} height={12} />
             </button>
           </div>
         </div>
 
-        {/* Kanan: Timecode + Mute + Zoom */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex h-[20px] items-center gap-1.5 rounded-[3px] bg-[#212121] px-2 font-mono text-[11px] tabular-nums text-[#EAEAEA]">
-            <span data-tc="1">{formatTimecode(session.frame)}</span>
-            <span className="text-[#606060]">|</span>
-            <span data-fr="1">{session.frame}</span>
-            <span className="text-[#858585]">/ {duration}</span>
-          </div>
+        {/* Kanan: frame (field Blender) + timecode + mute + snap + zoom */}
+        <div className="flex items-center gap-[6px]">
+          <span className="text-[11px] tabular-nums text-[#9E9E9E]" data-tc="1">
+            {formatTimecode(session.frame)}
+          </span>
+          {session.playing ? (
+            <div className="flex h-[20px] w-[64px] items-center justify-center rounded-[4px] bg-[#545454] text-[11px] tabular-nums text-[#E6E6E6]" data-fr="1">
+              {session.frame}
+            </div>
+          ) : (
+            <div className="w-[64px]">
+              <BlenderScrub label="" title="Frame saat ini (seret / klik untuk ketik)" value={session.frame} min={0} max={duration} step={1} digits={0} perPx={0.5} onChange={(v) => session.seek(Math.round(v))} />
+            </div>
+          )}
+          <span className="text-[11px] tabular-nums text-[#9E9E9E]">/ {duration}</span>
 
-          <button
-            type="button"
-            onClick={() => session.toggleMute()}
-            title={session.muted ? 'Unmute Audio' : 'Mute Audio'}
-            className="flex h-[20px] w-[22px] cursor-pointer items-center justify-center rounded-[3px] bg-[#424242] text-[#CCCCCC] hover:bg-[#545454] hover:text-white"
-          >
+          <Btn active={session.muted} onClick={() => session.toggleMute()} title={session.muted ? 'Unmute Audio' : 'Mute Audio'} className="!px-[4px]">
             <IconSound width={12} height={12} muted={session.muted} />
-          </button>
-
-          <button
-            type="button"
+          </Btn>
+          <Btn
+            active={magnet}
             onClick={() => setMagnet((v) => !v)}
             title={magnet ? 'Snap NYALA: drag shot/key menempel ke playhead, awal/akhir shot, key & kejadian (tahan Shift = lepas sementara)' : 'Snap MATI (tahan Shift = snap sementara)'}
-            className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 text-[10.5px] ${
-              magnet ? 'bg-[#4772B3] text-white' : 'bg-[#424242] text-[#BBBBBB] hover:bg-[#545454]'
-            }`}
+            className="!px-[4px]"
           >
             <IconMagnet width={12} height={12} />
-            Snap
-          </button>
-          <div className="flex items-center gap-1 text-[10.5px] text-[#9E9E9E]">
-            <input
-              type="range"
-              min={1}
-              max={80}
-              step={0.5}
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-              className="h-1 w-[56px] cursor-pointer accent-[#4772B3]"
-            />
-            <span className="w-5 font-mono text-[10px]">{zoom}×</span>
+          </Btn>
+          <div className="w-[72px]">
+            <BlenderScrub label="" title="Zoom timeline (×) — seret / klik untuk ketik" value={zoom} min={1} max={80} step={0.5} digits={1} unit="×" perPx={0.1} resetTo={1} onChange={(v) => setZoom(v)} />
           </div>
         </div>
       </div>

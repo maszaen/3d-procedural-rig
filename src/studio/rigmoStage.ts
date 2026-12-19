@@ -1544,6 +1544,13 @@ export class RigmoStage {
     const wt = e.world.train;
     const sh = trainFilm.shown;
     const r = this.session.sceneRec;
+    if (wt) {
+      // kereta fisika hanya boleh menabrak bila berada di posisi kereta yang tampil: dikemudikan, disinkronkan ke
+      // dek (subjek di atas kereta), atau di-key (kereta tampil = key). Selain itu ia kereta jadwal yang tak terlihat.
+      const keyedNow = !!trainFilm.keyed && trainFilm.keyed(e.simTime) !== null;
+      wt.ghost =
+        !!r && r.phase !== 'prep' && trainFilm.shownBy === 'set' && !this.recOnTrain && !keyedNow && !e.trainDriving && r.subject.kind !== 'train';
+    }
     if (!wt || !sh || !this.recOnTrain || trainFilm.shownBy !== 'set' || e.trainDriving || r?.subject.kind === 'train') {
       if (wt) wt.coast = false;
       return;
@@ -1713,7 +1720,10 @@ export class RigmoStage {
     e.settings.timeScale = sv.timeScale;
     if (e.trainDriving) e.exitTrain(true);
     const train = e.world.train;
-    if (train) train.coast = false;
+    if (train) {
+      train.coast = false;
+      train.ghost = false;
+    }
     if (this.recSavedMoving) {
       e.terrain.moving = this.recSavedMoving;
       this.recSavedMoving = null;

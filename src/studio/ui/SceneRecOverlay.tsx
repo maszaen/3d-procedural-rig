@@ -1,11 +1,13 @@
 /**
- * SceneRecOverlay.tsx — Overlay viewport untuk rekam langsung di scene:
- * hitung mundur besar, HUD ● REC (durasi, frame film, subjek, Selesai/Batal), dan notifikasi hasil.
+ * SceneRecOverlay.tsx — Overlay viewport untuk rekam langsung di scene, bergaya teks viewport Blender
+ * (teks putih berbayang tanpa kartu, baris kedua "(frame) … | …"), tombol operator Blender, dan laporan hasil
+ * gaya report Blender (ikon info + pesan) di kiri bawah viewport.
  */
 import { useEffect, useState } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { FPS } from '../scene';
+import { Btn } from './BlenderWidgets';
 
 const fmt = (sec: number) => {
   const m = Math.floor(sec / 60);
@@ -18,7 +20,10 @@ const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi 
 const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Esc lepas mouse';
 const HINT_TRAIN = 'W gas · S rem / mundur · Spasi rem darurat · Esc lepas mouse';
 
-export function SceneRecOverlay({ session, stage }: { session: RigmoSession; stage: RigmoStage }) {
+/** Bayangan teks viewport Blender (teks terang di atas scene apa pun). */
+const SHADOW = { textShadow: '0 1px 1px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.8)' } as const;
+
+export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoSession; stage: RigmoStage; left?: number }) {
   const rec = session.sceneRec;
   const [, setTick] = useState(0);
   // HUD diperbarui per frame layar (UI utama di-throttle selama film berjalan)
@@ -32,14 +37,14 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [rec]);
-  // notifikasi hasil hilang sendiri setelah 7 detik
+  // laporan hasil hilang sendiri setelah 7 detik
   const res = session.sceneRecResult;
   const [, setNow] = useState(0);
   useEffect(() => {
     if (!res) return;
-    const left = 7000 - (Date.now() - res.at);
-    if (left <= 0) return;
-    const t = window.setTimeout(() => setNow(Date.now()), left + 20);
+    const leftMs = 7000 - (Date.now() - res.at);
+    if (leftMs <= 0) return;
+    const t = window.setTimeout(() => setNow(Date.now()), leftMs + 20);
     return () => window.clearTimeout(t);
   }, [res]);
   const showRes = !!res && !rec && Date.now() - res.at < 7000;
@@ -48,14 +53,16 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
 
   if (!rec && res) {
     return (
-      <div className="pointer-events-none absolute bottom-14 left-1/2 z-40 -translate-x-1/2">
+      <div className="pointer-events-none absolute bottom-[10px] left-[10px] z-40">
         <div
           data-scene-rec-result={res.ok ? 'ok' : 'none'}
-          className={`max-w-[640px] rounded-[6px] border px-3 py-2 text-[12px] shadow-xl ${
-            res.ok ? 'border-[#2F6B3A] bg-[#14261A]/95 text-[#CFEFD6]' : 'border-[#444] bg-[#1C1C1C]/95 text-[#D6D6D6]'
-          }`}
+          className="flex h-[22px] max-w-[680px] items-center gap-[6px] rounded-[4px] bg-[#181818]/90 pl-[6px] pr-[8px] text-[11px] text-[#E6E6E6]"
         >
-          {res.text}
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="shrink-0">
+            <circle cx="7" cy="7" r="6" fill={res.ok ? '#4772B3' : '#6A6A6A'} />
+            <path d="M7 6.2V10M7 4.1V4.3" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <span className="truncate">{res.text}</span>
         </div>
       </div>
     );
@@ -67,24 +74,22 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
   const mounted = rec.subject.kind === 'actor' && !!rec.horseId && (rec.phase === 'countdown' || stage.engine.mountCtrl.isActive);
   const hint = rec.subject.kind === 'train' ? HINT_TRAIN : rec.subject.kind === 'horse' ? HINT_HORSE : mounted ? HINT_RIDER : HINT;
   const horseName = mounted ? (session.project.aiStage.horses ?? []).find((h) => h.id === rec.horseId)?.name ?? rec.horseId : null;
+  const who = `${name}${horseName ? ` | naik ${horseName}` : ''}`;
 
   if (rec.phase === 'prep' || rec.phase === 'countdown') {
-    const left = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;
+    const leftSec = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;
     return (
-      <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center">
-        <div className="flex flex-col items-center gap-3 rounded-[10px] bg-black/55 px-8 py-6 text-white">
-          <div className="text-[12px] uppercase tracking-[0.12em] text-[#FFB4AC]">{rec.phase === 'prep' ? 'Menyiapkan subjek…' : 'Bersiap merekam'}</div>
-          <div data-scene-rec-count className="font-mono text-[84px] font-semibold leading-none tabular-nums">
-            {left === null ? '…' : Math.ceil(left) || 'GO'}
-          </div>
-          <div className="text-[13px]">
-            {name}
-            {horseName ? ` · naik ${horseName}` : ''} · mulai f{rec.startFrame}
-            {rec.stopFrame !== null ? ` · berhenti f${rec.stopFrame}` : ''}
-          </div>
-          <div className="text-[11px] text-[#CFCFCF]">{hint}</div>
-          <div className="text-[11px] text-[#9A9A9A]">F9 selesai · Backspace batal</div>
+      <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center text-[#F2F2F2]" style={SHADOW}>
+        <div className="text-[11px] text-[#E6E6E6]">{rec.phase === 'prep' ? 'Menyiapkan subjek…' : 'Rekam dimulai dalam'}</div>
+        <div data-scene-rec-count className="mt-[2px] text-[72px] font-medium leading-none tabular-nums">
+          {leftSec === null ? '…' : Math.ceil(leftSec) || '0'}
         </div>
+        <div className="mt-[8px] text-[12px]">
+          ({rec.startFrame}) {who}
+          {rec.stopFrame !== null ? ` · berhenti f${rec.stopFrame}` : ''}
+        </div>
+        <div className="mt-[4px] text-[11px] text-[#CFCFCF]">{hint}</div>
+        <div className="mt-[2px] text-[11px] text-[#CFCFCF]">F9 selesai · Backspace batal</div>
       </div>
     );
   }
@@ -92,35 +97,29 @@ export function SceneRecOverlay({ session, stage }: { session: RigmoSession; sta
   const f = session.exactFrame;
   const sec = (f - rec.startFrame) / FPS;
   return (
-    <>
-      <div className="absolute left-[56px] top-3 z-40 flex items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
-        <div data-scene-rec-hud className="flex h-[30px] items-center gap-2.5 rounded-[6px] border border-[#FF4D4D]/70 bg-[#2A0F0F]/90 px-3 text-[12px] text-white shadow-xl">
-          <span className="h-[10px] w-[10px] animate-pulse rounded-full bg-[#FF3B3B]" />
-          <span className="font-semibold tracking-wide">REC</span>
-          <span className="font-mono tabular-nums">{fmt(Math.max(0, sec))}</span>
-          <span className="font-mono tabular-nums text-[#FFC9C3]">f{Math.floor(f)}</span>
-          <span className="text-[#FFDCD8]">
-            {name}
-            {horseName ? ` · naik ${horseName}` : ''}
-          </span>
-          {rec.stopFrame !== null && <span className="text-[#FFB4AC]">→ f{rec.stopFrame}</span>}
+    <div className="absolute top-[10px] z-40 flex flex-col gap-[2px]" style={{ left }} onPointerDown={(e) => e.stopPropagation()}>
+      <div data-scene-rec-hud className="pointer-events-none flex flex-col text-[11px] leading-[16px] text-[#E6E6E6]" style={SHADOW}>
+        <div className="flex items-center gap-[6px]">
+          <span className="h-[8px] w-[8px] rounded-full bg-[#E5484D]" />
+          <span>Rekam di Scene</span>
+          <span className="tabular-nums">{fmt(Math.max(0, sec))}</span>
+          {rec.stopFrame !== null && <span className="text-[#CFCFCF]">→ f{rec.stopFrame}</span>}
         </div>
-        <button
-          type="button"
-          onClick={() => stage.finishSceneRecording()}
-          className="h-[30px] cursor-pointer rounded-[6px] bg-[#D93A30] px-3 text-[12px] font-medium text-white shadow-xl hover:bg-[#E8473C]"
-        >
-          Selesai (F9)
-        </button>
-        <button
-          type="button"
-          onClick={() => stage.cancelSceneRecording()}
-          className="h-[30px] cursor-pointer rounded-[6px] bg-[#2B2B2B]/95 px-3 text-[12px] text-[#E0E0E0] shadow-xl hover:bg-[#3A3A3A]"
-        >
-          Batal (Backspace)
-        </button>
+        <div>
+          <span className="tabular-nums">({Math.floor(f)})</span> {who}
+        </div>
       </div>
-      <div className="pointer-events-none absolute left-[56px] top-[46px] z-40 rounded-[5px] bg-black/55 px-2.5 py-1 text-[10.5px] text-[#E6E6E6]">{hint}</div>
-    </>
+      <div className="mt-[4px] flex items-center gap-[4px]">
+        <Btn active onClick={() => stage.finishSceneRecording()} title="Selesai merekam: take terpasang di frame mulai (F9)">
+          Selesai (F9)
+        </Btn>
+        <Btn onClick={() => stage.cancelSceneRecording()} title="Batal: tidak ada yang berubah di proyek (Backspace)">
+          Batal (Backspace)
+        </Btn>
+      </div>
+      <div className="pointer-events-none mt-[2px] text-[11px] text-[#CFCFCF]" style={SHADOW}>
+        {hint}
+      </div>
+    </div>
   );
 }

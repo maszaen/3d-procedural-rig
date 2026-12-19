@@ -1,14 +1,15 @@
 /**
- * SceneRecControls.tsx — Tombol "● Rekam" di bar transport Studio + panel pilih subjek + panel opsi rekam.
+ * SceneRecControls.tsx — Tombol rekam di bar transport Studio, meniru tombol Auto Keying Blender:
+ * tombol bulat ● (+ label) bergabung dengan tombol chevron ⌄ yang membuka popover opsi.
  *
- * Alur: atur playhead → klik Rekam → pilih siapa yang direkam (aktor / kuda / kereta) → Mulai (F9) →
- * hitung mundur → mainkan subjek dengan kontrol Playtest di dalam scene → F9 selesai → take terpasang di frame mulai.
+ * Alur: atur playhead → klik ● Rekam → menu "Rekam siapa?" (klik subjek = langsung mulai, seperti item menu
+ * Blender) → hitung mundur → mainkan subjek dengan kontrol Playtest → F9 selesai → take terpasang di frame mulai.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { RigmoSession, SceneRecOptions, SceneRecSubject } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
-import { BlenderScrub, Btn, Segmented } from './BlenderWidgets';
-import { IconChevronDown, IconHorse, IconHuman, IconRecord, IconStop, IconTrain } from './BlenderIcons';
+import { BlenderPopover, BlenderPropRow, BlenderScrub, MenuItem, MenuLabel, MenuSep, Segmented } from './BlenderWidgets';
+import { IconHorse, IconHuman, IconTrain } from './BlenderIcons';
 
 const KIND_ICON = { actor: IconHuman, horse: IconHorse, train: IconTrain } as const;
 const KIND_GROUP: Array<{ kind: SceneRecSubject['kind']; label: string }> = [
@@ -17,11 +18,64 @@ const KIND_GROUP: Array<{ kind: SceneRecSubject['kind']; label: string }> = [
   { kind: 'train', label: 'Kendaraan' },
 ];
 
-function OptRow({ label, children }: { label: string; children: React.ReactNode }) {
+/** Select menu Blender (latar gelap #282828 + chevron), membuka daftar pilihan bergaya menu. */
+function BlenderSelect<T extends string>({
+  value,
+  items,
+  onChange,
+}: {
+  value: T;
+  items: Array<{ id: T; label: string; title?: string }>;
+  onChange: (id: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    return () => window.removeEventListener('pointerdown', onDown, true);
+  }, [open]);
+  const cur = items.find((x) => x.id === value);
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[10.5px] text-[#9A9A9A]">{label}</span>
-      {children}
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        title={cur?.title}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-[20px] w-full cursor-pointer items-center gap-2 rounded-[4px] pl-[8px] pr-[6px] text-left text-[11px] text-[#E6E6E6] ${
+          open ? 'bg-[#4772B3] text-white' : 'bg-[#282828] hover:bg-[#323232]'
+        }`}
+      >
+        <span className="min-w-0 flex-1 truncate">{cur?.label}</span>
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0">
+          <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-[22px] z-[70] rounded-[6px] bg-[#181818] p-[3px] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
+          {items.map((it) => (
+            <MenuItem
+              key={it.id}
+              label={it.label}
+              title={it.title}
+              icon={
+                it.id === value ? (
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                    <path d="M2.4 6.3L4.9 8.7L9.7 3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : null
+              }
+              onClick={() => {
+                onChange(it.id);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -29,23 +83,37 @@ function OptRow({ label, children }: { label: string; children: React.ReactNode 
 function OptionsPanel({ session }: { session: RigmoSession }) {
   const o = session.sceneRecOpts;
   const set = (p: Partial<SceneRecOptions>) => session.setSceneRecOpts(p);
+  const presetCountdown = [0, 3, 5, 10].includes(o.countdownSec) ? String(o.countdownSec) : '';
   return (
-    <div className="flex w-[300px] flex-col gap-2.5 p-3">
-      <div className="text-[12px] font-medium text-[#EDEDED]">Opsi rekam</div>
-      <OptRow label="Hitung mundur">
-        <Segmented
-          items={[
-            { id: '0', label: 'Langsung' },
-            { id: '3', label: '3 dtk' },
-            { id: '5', label: '5 dtk' },
-            { id: '10', label: '10 dtk' },
-          ]}
-          value={String(o.countdownSec) as '0'}
-          onChange={(v) => set({ countdownSec: Number(v) })}
-        />
-        <BlenderScrub label="Atur sendiri" value={o.countdownSec} min={0} max={30} step={1} digits={0} unit={"\u00a0dtk"} resetTo={5} onChange={(v) => set({ countdownSec: v })} />
-      </OptRow>
-      <OptRow label="Mulai dari">
+    <div className="flex w-[318px] flex-col gap-[4px] p-[10px]">
+      <div className="mb-[2px] text-[11px] text-[#E6E6E6]">Rekam di Scene</div>
+      <BlenderPropRow label="Hitung mundur" alignTop>
+        <div className="flex flex-col gap-[4px]">
+          <Segmented
+            items={[
+              { id: '0', label: '0', title: 'Langsung (tanpa hitung mundur)' },
+              { id: '3', label: '3 dtk' },
+              { id: '5', label: '5 dtk' },
+              { id: '10', label: '10 dtk' },
+            ]}
+            value={presetCountdown as '0'}
+            onChange={(v) => set({ countdownSec: Number(v) })}
+          />
+          <BlenderScrub
+            label="Detik"
+            title="Hitung mundur sebelum rekam mulai (0–30 detik)"
+            value={o.countdownSec}
+            min={0}
+            max={30}
+            step={1}
+            digits={0}
+            unit=" dtk"
+            resetTo={5}
+            onChange={(v) => set({ countdownSec: v })}
+          />
+        </div>
+      </BlenderPropRow>
+      <BlenderPropRow label="Mulai dari">
         <Segmented
           items={[
             { id: 'playhead', label: 'Playhead' },
@@ -54,19 +122,19 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
           value={o.startFrom}
           onChange={(v) => set({ startFrom: v })}
         />
-      </OptRow>
-      <OptRow label="Berhenti">
-        <Segmented
+      </BlenderPropRow>
+      <BlenderPropRow label="Berhenti">
+        <BlenderSelect
+          value={o.autoStop}
           items={[
             { id: 'none', label: 'Manual (F9)', title: 'Rekam sampai kamu menekan F9' },
-            { id: 'shotEnd', label: 'Akhir shot' },
-            { id: 'workEnd', label: 'Akhir area kerja' },
+            { id: 'shotEnd', label: 'Akhir shot', title: 'Berhenti otomatis di akhir shot aktif' },
+            { id: 'workEnd', label: 'Akhir area kerja', title: 'Berhenti otomatis di akhir area kerja timeline' },
           ]}
-          value={o.autoStop}
           onChange={(v) => set({ autoStop: v })}
         />
-      </OptRow>
-      <OptRow label="Kamera saat rekam">
+      </BlenderPropRow>
+      <BlenderPropRow label="Kamera">
         <Segmented
           items={[
             { id: 'follow', label: 'Ikuti subjek', title: 'Kamera orang ketiga di belakang subjek (seperti Playtest)' },
@@ -75,8 +143,8 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
           value={o.camera}
           onChange={(v) => set({ camera: v })}
         />
-      </OptRow>
-      <OptRow label="Pemeran lain">
+      </BlenderPropRow>
+      <BlenderPropRow label="Pemeran lain">
         <Segmented
           items={[
             { id: 'play', label: 'Ikut main' },
@@ -85,87 +153,108 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
           value={o.others}
           onChange={(v) => set({ others: v })}
         />
-      </OptRow>
-      <OptRow label="Sesudah rekaman berakhir">
-        <Segmented
+      </BlenderPropRow>
+      <BlenderPropRow label="Sesudahnya">
+        <BlenderSelect
+          value={o.after}
           items={[
-            { id: 'hold', label: 'Tahan pose terakhir', title: 'Subjek tetap di posisi & pose akhir rekaman. Kereta meneruskan kecepatan akhirnya (diam bila direkam sampai berhenti).' },
+            {
+              id: 'hold',
+              label: 'Tahan pose terakhir',
+              title: 'Subjek tetap di posisi & pose akhir rekaman. Kereta meneruskan kecepatan akhirnya (diam bila direkam sampai berhenti).',
+            },
             { id: 'return', label: 'Kembali ke gerak lama', title: 'Blend kembali ke gerak sebelumnya (procedural / take lama)' },
           ]}
-          value={o.after}
           onChange={(v) => set({ after: v })}
         />
-      </OptRow>
-      <BlenderScrub label="Blend sambungan" value={o.blend} min={0} max={24} step={1} digits={0} unit={"\u00a0f"} resetTo={8} onChange={(v) => set({ blend: v })} />
+      </BlenderPropRow>
+      <BlenderPropRow label="Blend">
+        <BlenderScrub
+          label=""
+          title="Panjang blend sambungan masuk/keluar (frame)"
+          value={o.blend}
+          min={0}
+          max={24}
+          step={1}
+          digits={0}
+          unit=" f"
+          resetTo={8}
+          onChange={(v) => set({ blend: v })}
+        />
+      </BlenderPropRow>
     </div>
   );
 }
 
-function SubjectPicker({ session, stage, onClose }: { session: RigmoSession; stage: RigmoStage; onClose: () => void }) {
+function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage: RigmoStage; onClose: () => void }) {
   const subjects = session.sceneRecSubjects();
-  const sel = session.sceneRecPick;
-  const setSel = (id: string) => session.setSceneRecPick(id);
+  const pick = session.sceneRecPick;
+  const [hover, setHover] = useState<string | null>(null);
   const o = session.sceneRecOpts;
   const start = (id: string | null) => {
     const subj = subjects.find((x) => x.id === id);
     if (subj && stage.beginSceneRecording(subj)) onClose();
   };
+  // Enter = mulai subjek yang disorot, panah atas/bawah = pindah sorotan (seperti menu Blender)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === 'Enter') return start(hover ?? pick);
+      const ids = subjects.map((x) => x.id);
+      const i = Math.max(0, ids.indexOf(hover ?? pick ?? ids[0]));
+      const nx = ids[(i + (e.key === 'ArrowDown' ? 1 : ids.length - 1)) % ids.length];
+      setHover(null);
+      session.setSceneRecPick(nx);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
   const startFrame = o.startFrom === 'shotStart' ? session.getActiveShotRange().startFrame : session.frame;
   return (
-    <div className="flex w-[300px] flex-col">
-      <div className="border-b border-[#2A2A2A] px-3 pb-2 pt-2.5">
-        <div className="text-[12px] font-medium text-[#EDEDED]">Rekam siapa?</div>
-        <div className="mt-0.5 text-[10.5px] text-[#9A9A9A]">
-          Mulai f{startFrame} · {o.countdownSec ? `hitung mundur ${o.countdownSec} dtk` : 'tanpa hitung mundur'} ·{' '}
-          {o.autoStop === 'none' ? 'berhenti dengan F9' : o.autoStop === 'shotEnd' ? 'berhenti di akhir shot' : 'berhenti di akhir area kerja'}
-        </div>
+    <div className="flex w-[268px] flex-col p-[4px]" onPointerLeave={() => setHover(null)}>
+      <div className="px-[8px] pb-[2px] pt-[3px] text-[11px] text-[#E6E6E6]">Rekam siapa?</div>
+      <div className="px-[8px] pb-[3px] text-[10.5px] text-[#9E9E9E]">
+        f{startFrame} · {o.countdownSec ? `hitung mundur ${o.countdownSec} dtk` : 'langsung'} ·{' '}
+        {o.autoStop === 'none' ? 'berhenti F9' : o.autoStop === 'shotEnd' ? 'berhenti di akhir shot' : 'berhenti di akhir area kerja'}
       </div>
-      <div className="max-h-[300px] overflow-y-auto py-1">
-        {subjects.length === 0 && <div className="px-3 py-2 text-[11px] text-[#9A9A9A]">Scene ini belum punya pemeran.</div>}
-        {KIND_GROUP.map((g) => {
-          const list = subjects.filter((x) => x.kind === g.kind);
-          if (!list.length) return null;
-          const Ico = KIND_ICON[g.kind];
-          return (
-            <div key={g.kind}>
-              <div className="px-3 pb-0.5 pt-1.5 text-[10px] uppercase tracking-wide text-[#7A7A7A]">{g.label}</div>
-              {list.map((x) => {
-                const on = x.id === sel;
-                const meta = stage.sceneRecMeta(x);
-                return (
-                  <button
-                    key={x.id}
-                    type="button"
-                    onClick={() => setSel(x.id)}
-                    onDoubleClick={() => start(x.id)}
-                    className={`flex h-[28px] w-full cursor-pointer items-center gap-2 px-3 text-left text-[11.5px] ${
-                      on ? 'bg-[#3B6FD0] text-white' : 'text-[#DADADA] hover:bg-[#2E2E2E]'
-                    }`}
-                  >
-                    <Ico width={14} height={14} />
-                    <span className="min-w-0 flex-1 truncate">{x.name}</span>
-                    {meta && <span className={`shrink-0 text-[10px] ${on ? 'text-[#DCE6FA]' : 'text-[#8A8A8A]'}`}>{meta}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-end gap-1.5 border-t border-[#2A2A2A] px-3 py-2">
-        <Btn variant="ghost" onClick={onClose}>
-          Tutup
-        </Btn>
-        <Btn variant="danger" disabled={!sel} onClick={() => start(sel)} title="Mulai rekam subjek terpilih (F9)">
-          <IconRecord width={10} height={10} />
-          Mulai rekam (F9)
-        </Btn>
-      </div>
+      {subjects.length === 0 && <div className="px-[8px] py-[4px] text-[11px] text-[#9E9E9E]">Scene ini belum punya pemeran.</div>}
+      {KIND_GROUP.map((g) => {
+        const list = subjects.filter((x) => x.kind === g.kind);
+        if (!list.length) return null;
+        const Ico = KIND_ICON[g.kind];
+        return (
+          <div key={g.kind}>
+            <MenuSep />
+            <MenuLabel>{g.label}</MenuLabel>
+            {list.map((x) => (
+              <div key={x.id} onPointerEnter={() => setHover(x.id)}>
+                <MenuItem
+                  icon={<Ico width={14} height={14} />}
+                  label={x.name}
+                  meta={stage.sceneRecMeta(x)}
+                  active={(hover ?? pick) === x.id}
+                  title={`Rekam ${x.name} mulai f${startFrame}`}
+                  onClick={() => {
+                    session.setSceneRecPick(x.id);
+                    start(x.id);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      <MenuSep />
+      <div className="px-[8px] pb-[2px] pt-[1px] text-[10.5px] text-[#9E9E9E]">Klik = mulai · Enter / F9 = yang disorot</div>
     </div>
   );
 }
 
-/** Grup tombol rekam di bar transport. */
+const RecDot = () => <span className="h-[9px] w-[9px] rounded-full bg-current" />;
+
+/** Tombol rekam di bar transport (gaya tombol Auto Keying Blender + chevron popover). */
 export function SceneRecButton({ session, stage }: { session: RigmoSession; stage: RigmoStage }) {
   const [optsOpen, setOptsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -179,55 +268,67 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
       setOptsOpen(false);
       if (session.sceneRecPicker) session.setSceneRecPicker(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Esc saat mengetik di field = batal ketik saja (popover tetap terbuka, seperti Blender)
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      setOptsOpen(false);
+      if (session.sceneRecPicker) session.setSceneRecPicker(false);
+    };
     window.addEventListener('pointerdown', onDown, true);
-    return () => window.removeEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [optsOpen, pickerOpen, session]);
 
   const recording = !!rec;
+  const on = recording || pickerOpen;
   return (
-    <div ref={rootRef} className="relative flex items-center">
-      <div className="flex items-center overflow-hidden rounded-[4px]">
-        <button
-          type="button"
-          data-scene-rec="main"
-          onClick={() => {
-            if (recording) {
-              stage.finishSceneRecording();
-              return;
-            }
-            setOptsOpen(false);
-            session.setSceneRecPicker(!session.sceneRecPicker);
-          }}
-          title={recording ? 'Selesai merekam (F9)' : 'Rekam gerak langsung di scene: pilih subjek, hitung mundur, mainkan (F9)'}
-          className={`flex h-[22px] cursor-pointer items-center gap-1.5 px-2.5 text-[10.5px] font-medium ${
-            recording ? 'bg-[#D93A30] text-white' : pickerOpen ? 'bg-[#B03A2E] text-white' : 'bg-[#4A2A28] text-[#FFD9D4] hover:bg-[#6A302B]'
-          }`}
-        >
-          {recording ? <IconStop width={11} height={11} /> : <IconRecord width={11} height={11} />}
-          {recording ? 'Selesai (F9)' : 'Rekam'}
-        </button>
-        <button
-          type="button"
-          data-scene-rec="options"
-          disabled={recording}
-          onClick={() => {
-            if (session.sceneRecPicker) session.setSceneRecPicker(false);
-            setOptsOpen((v) => !v);
-          }}
-          title="Opsi rekam: hitung mundur, mulai dari, berhenti, kamera, pemeran lain"
-          className={`flex h-[22px] w-[20px] cursor-pointer items-center justify-center border-l border-[#2A1715] ${
-            optsOpen ? 'bg-[#B03A2E] text-white' : 'bg-[#4A2A28] text-[#FFD9D4] hover:bg-[#6A302B]'
-          } disabled:cursor-default disabled:opacity-50`}
-        >
-          <IconChevronDown width={11} height={11} />
-        </button>
-      </div>
+    <div ref={rootRef} className="relative flex items-center gap-px">
+      <button
+        type="button"
+        data-scene-rec="main"
+        onClick={() => {
+          if (recording) {
+            stage.finishSceneRecording();
+            return;
+          }
+          setOptsOpen(false);
+          session.setSceneRecPicker(!session.sceneRecPicker);
+        }}
+        title={recording ? 'Selesai merekam (F9)' : 'Rekam gerak langsung di scene: pilih subjek, hitung mundur, mainkan (F9)'}
+        className={`flex h-[20px] cursor-pointer items-center gap-[6px] rounded-l-[4px] pl-[7px] pr-[8px] text-[11px] ${
+          on ? 'bg-[#4772B3] text-white hover:bg-[#5281C6]' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+        }`}
+      >
+        <RecDot />
+        {recording ? 'Selesai (F9)' : 'Rekam'}
+      </button>
+      <button
+        type="button"
+        data-scene-rec="options"
+        disabled={recording}
+        onClick={() => {
+          if (session.sceneRecPicker) session.setSceneRecPicker(false);
+          setOptsOpen((v) => !v);
+        }}
+        title="Opsi rekam: hitung mundur, mulai dari, berhenti, kamera, pemeran lain"
+        className={`flex h-[20px] w-[18px] cursor-pointer items-center justify-center rounded-r-[4px] disabled:cursor-default ${
+          optsOpen ? 'bg-[#4772B3] text-white' : on ? 'bg-[#42608D] text-white' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+        }`}
+      >
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+          <path d="M1.2 2.6L4 5.4L6.8 2.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
       {(pickerOpen || optsOpen) && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-[28px] left-0 z-[60] overflow-hidden rounded-[6px] border border-[#3A3A3A] bg-[#202020] shadow-2xl"
-        >
-          {pickerOpen ? <SubjectPicker session={session} stage={stage} onClose={() => session.setSceneRecPicker(false)} /> : <OptionsPanel session={session} />}
+        <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-[29px] left-[-8px] z-[60]">
+          <BlenderPopover arrowX={pickerOpen ? 40 : 84}>
+            {pickerOpen ? <SubjectMenu session={session} stage={stage} onClose={() => session.setSceneRecPicker(false)} /> : <OptionsPanel session={session} />}
+          </BlenderPopover>
         </div>
       )}
     </div>

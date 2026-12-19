@@ -5,7 +5,7 @@ import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BASE_LAYER, chKey, controlDef, layerCh, layersOf, type AnimControlDef, type AnimInterp, type ContactControl, ANIM_INTERPS, ANIM_INTERP_LABEL } from '../anim/animRig';
 import { useEffect, useState } from 'react';
-import { BlenderCheck, BlenderScrub, BlenderSection, Btn, Segmented, TabBar } from './BlenderWidgets';
+import { BlenderCheck, BlenderScrub, BlenderSection, Btn, InfoLabel, Segmented, TabBar } from './BlenderWidgets';
 import { IconClose, IconFocus, IconHorse, IconHuman, IconKey, IconMergeDown, IconMirror, IconReset, IconTrash } from './BlenderIcons';
 import { takeEnd } from '../anim/takes';
 import { TrainAnimInspector } from './TrainAnimInspector';
@@ -101,19 +101,16 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
         </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 border-b border-[#1C1C1C] bg-[#2C2C2C] px-2 py-1.5">
-        <button
-          type="button"
+      <div className="flex shrink-0 items-center gap-[4px] px-[8px] py-[6px]">
+        <Btn
+          active={session.animAutoKey}
           onClick={() => session.setAnimAutoKey(!session.animAutoKey)}
           title="Auto-key: nyala = setiap perubahan langsung jadi key di playhead. Mati = pratinjau, tekan I untuk menyimpan."
-          className={`flex h-[24px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-[11px] ${
-            session.animAutoKey ? 'bg-[#5A2424] text-white' : 'bg-[#3A3A3A] text-[#CFCFCF] hover:bg-[#474747]'
-          }`}
         >
-          <span className={`h-[8px] w-[8px] rounded-full ${session.animAutoKey ? 'bg-[#FF5A5A]' : 'bg-[#7A7A7A]'}`} />
+          <span className="h-[8px] w-[8px] rounded-full bg-current" />
           Auto-key
-        </button>
-        <Btn variant="primary" onClick={() => session.keyAnimControl(actorId, session.animControl)} title="Simpan key di playhead untuk sendi terpilih, atau semua sendi yang sudah dianimasikan (I)">
+        </Btn>
+        <Btn onClick={() => session.keyAnimControl(actorId, session.animControl)} title="Simpan key di playhead untuk sendi terpilih, atau semua sendi yang sudah dianimasikan (I)">
           <IconKey width={10} height={10} />
           Key
         </Btn>
@@ -133,11 +130,15 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
       />
 
       {session.animPreview?.actorId === actorId && (
-        <div className="mx-2 mt-2 rounded-[4px] bg-[#4A3E22] px-2 py-1 text-[10.5px] text-[#F1D9A0]">
-          Pratinjau belum di-key. Tekan I untuk menyimpan, atau pindah frame untuk membatalkan.
+        <div className="px-[10px] pt-[6px]">
+          <InfoLabel tone="warn">Pratinjau belum di-key. Tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
         </div>
       )}
-      {session.animNotice && <div className="mx-2 mt-2 rounded-[4px] bg-[#4A2A2A] px-2 py-1 text-[10.5px] text-[#F0C2C2]">{session.animNotice}</div>}
+      {session.animNotice && (
+        <div className="px-[10px] pt-[6px]">
+          <InfoLabel tone="warn">{session.animNotice}</InfoLabel>
+        </div>
+      )}
 
       {tab === 'pose' && (
         <div className="space-y-2 p-2">
@@ -620,35 +621,34 @@ function AnomalySection({ session, stage, actorId }: { session: RigmoSession; st
   const frames = [...map.keys()].sort((a, b) => a - b);
   const crit = frames.filter((f) => map.get(f)!.some((x) => x.sev === 'CRITICAL')).length;
   if (!frames.length) {
-    return <div className="flex items-center gap-1.5 rounded-[4px] bg-[#22322A] px-2 py-1 text-[10.5px] text-[#A8E0B5]"><span className="h-[6px] w-[6px] rounded-full bg-[#5FCF7E]" />Pose aman: tidak ada anomali di frame yang sudah diperiksa.</div>;
+    return <InfoLabel>Pose aman: tidak ada anomali di frame yang sudah diperiksa.</InfoLabel>;
   }
   const next = frames.find((f) => f > session.frame) ?? frames[0];
   return (
-    <div className="space-y-1 rounded-[4px] bg-[#3A2424] p-1.5 text-[10.5px] text-[#F5CACA]">
-      <div className="flex items-center justify-between">
-        <span>
+    <div className="flex flex-col gap-[2px]">
+      <div className="flex items-center justify-between gap-2">
+        <InfoLabel tone="warn">
           Anomali di {frames.length} frame ({crit} kritis)
-        </span>
-        <button
-          type="button"
+        </InfoLabel>
+        <Btn
           onClick={() => {
             session.seek(next);
             const first = map.get(next)?.[0];
             if (first) session.selectAnimControl(first.control);
           }}
-          className={`${btn} bg-[#6B2B2B] text-white hover:bg-[#7E3434]`}
+          title="Lompat ke frame beranomali berikutnya dan pilih kontrol yang memperbaikinya"
         >
           Ke frame {next}
-        </button>
+        </Btn>
       </div>
       {here.map((x, i) => (
         <div
           key={i}
           onClick={() => session.selectAnimControl(x.control)}
-          className="flex cursor-pointer items-center gap-1.5 rounded-[2px] px-1 hover:bg-[#4A2C2C]"
+          className="flex h-[20px] cursor-pointer items-center gap-[6px] rounded-[3px] px-[6px] text-[11px] text-[#E6E6E6] hover:bg-[#4772B3]"
           title="Klik: pilih kontrol yang memperbaikinya"
         >
-          <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${x.sev === 'CRITICAL' ? 'bg-[#FF4D4D]' : 'bg-[#FFA94D]'}`} />
+          <span className={`h-[6px] w-[6px] shrink-0 rounded-full ${x.sev === 'CRITICAL' ? 'bg-[#E5484D]' : 'bg-[#E6A23C]'}`} />
           <span className="truncate">{x.msg}</span>
         </div>
       ))}

@@ -1749,9 +1749,9 @@ export function App() {
 
             {session && stage && proj && (
               <>
-                {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) */}
+                {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
                 <div
-                  className={`pointer-events-none absolute top-2.5 z-10 space-y-0.5 text-[11px] leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+                  className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 text-[11px] leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
                     session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen
                       ? 'left-[48px]'
                       : 'left-3'
@@ -2000,7 +2000,9 @@ export function App() {
 
                 {/* Perekam Input Keyboard Playtest (Opt-In, Harus Klik Aktifkan / F8 Dulu!) */}
                 {/* Rekam langsung di scene: hitung mundur, HUD REC, notifikasi hasil */}
-                {session.studioMode === 'animate' && studio && <SceneRecOverlay session={session} stage={stage!} />}
+                {session.studioMode === 'animate' && studio && (
+                  <SceneRecOverlay session={session} stage={stage!} left={session.viewMode === 'free' && toolShelfOpen ? 58 : 12} />
+                )}
 
                 {(session.studioMode === 'playtest' || !!stage?.recLive) && studio && (
                   <>
@@ -2010,37 +2012,44 @@ export function App() {
                     {/* HUD masinis kereta No. 27 */}
                     {playtestHud.train?.driving && (
                       <div
-                        className={`pointer-events-none absolute z-20 w-[300px] rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg ${
-                          // rekam di scene: panel masinis ditumpuk di bawah HUD REC + petunjuk (kolom kiri), tidak menimpanya
-                          stage?.recLive ? 'left-[56px] top-[76px]' : 'left-1/2 top-3 -translate-x-1/2'
+                        className={`pointer-events-none absolute z-20 flex w-[260px] flex-col gap-[4px] rounded-[6px] bg-[#181818]/90 p-[8px] text-[11px] text-[#E6E6E6] ${
+                          // rekam di scene: panel masinis ditumpuk di bawah teks rekam (kolom kiri), tidak menimpanya
+                          stage?.recLive ? `${session.viewMode === 'free' && toolShelfOpen ? 'left-[58px]' : 'left-3'} top-[104px]` : 'left-1/2 top-3 -translate-x-1/2'
                         }`}
                       >
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[11px] font-semibold text-[#F1CB88]">Kereta No. 27</span>
-                          <span className="ml-auto text-[24px] font-bold tabular-nums">{Math.abs(playtestHud.train.speedKmh)}</span>
-                          <span className="text-[11px] text-[#9A9A9A]">km/h{playtestHud.train.speedKmh < 0 ? ' mundur' : ''}</span>
+                        <div className="flex items-center justify-between px-[2px]">
+                          <span>Kereta No. 27</span>
+                          <span className="tabular-nums">
+                            {Math.abs(playtestHud.train.speedKmh)} km/h{playtestHud.train.speedKmh < 0 ? ' mundur' : ''}
+                          </span>
                         </div>
-                        {(
-                          [
-                            ['Gas', Math.max(0, playtestHud.train.throttle), '#57B87B'],
-                            ['Mundur', Math.max(0, -playtestHud.train.throttle), '#E5A43C'],
-                            ['Rem', Math.min(1, playtestHud.train.brake), '#E5484D'],
-                          ] as const
-                        ).map(([label, v, c]) => (
-                          <div key={label} className="mt-1 flex items-center gap-2 text-[10.5px]">
-                            <span className="w-[44px] text-[#9A9A9A]">{label}</span>
-                            <div className="h-[5px] flex-1 rounded-full bg-[#2A2A2A]">
-                              <div className="h-full rounded-full" style={{ width: `${v * 100}%`, background: c }} />
+                        <div className="flex flex-col gap-px">
+                          {(
+                            [
+                              ['Gas', Math.max(0, playtestHud.train.throttle), 'top'],
+                              ['Mundur', Math.max(0, -playtestHud.train.throttle), 'mid'],
+                              ['Rem', Math.min(1, playtestHud.train.brake), 'bot'],
+                            ] as const
+                          ).map(([label, v, j]) => (
+                            <div
+                              key={label}
+                              className={`relative h-[20px] overflow-hidden bg-[#545454] ${j === 'top' ? 'rounded-t-[4px]' : j === 'bot' ? 'rounded-b-[4px]' : ''}`}
+                            >
+                              <div className="absolute inset-y-0 left-0 bg-[#4772B3]" style={{ width: `${v * 100}%` }} />
+                              <div className="relative flex h-full items-center justify-between px-[10px]">
+                                <span>{label}</span>
+                                <span className="tabular-nums">{Math.round(v * 100)}%</span>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                         {playtestHud.train.nextStop && (
-                          <div className="mt-1.5 text-[10.5px] text-[#BDBDBD]">
-                            Stasiun berikut: <span className="text-[#F1CB88]">{playtestHud.train.nextStop}</span>
+                          <div className="px-[2px] text-[#CFCFCF]">
+                            Stasiun berikut: {playtestHud.train.nextStop}
                             {playtestHud.train.nextStopM !== null && ` · ${playtestHud.train.nextStopM >= 1000 ? (playtestHud.train.nextStopM / 1000).toFixed(1) + ' km' : playtestHud.train.nextStopM + ' m'}`}
                           </div>
                         )}
-                        {playtestHud.train.notice && <div className="mt-1 text-[10.5px] text-[#FFB86B]">{playtestHud.train.notice}</div>}
+                        {playtestHud.train.notice && <div className="px-[2px] text-[#E6A23C]">{playtestHud.train.notice}</div>}
                       </div>
                     )}
 
@@ -2067,15 +2076,15 @@ export function App() {
                     {playtestHud.follow && (
                       <div
                         onPointerDown={(e) => e.stopPropagation()}
-                        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[4px] border border-[#333333] bg-[#1D1D1D]/90 px-2.5 py-1 text-[11px] text-[#E6E6E6] shadow-md"
+                        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[6px] bg-[#181818]/90 px-[6px] py-[4px] text-[11px] text-[#E6E6E6]"
                       >
                         {playtestHud.train?.driving ? (
-                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
-                            <span className="text-[#F1CB88]">Masinis No. 27</span>
+                          <div className="flex items-center gap-2 text-[11px]">
+                            <span className="text-[#E6E6E6]">Masinis No. 27</span>
                             <button
                               type="button"
                               onClick={() => studio.engine.interact()}
-                              className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 text-white hover:bg-[#5682C4]"
+                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
                             >
                               [E] Turun
                             </button>
@@ -2084,13 +2093,13 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => studio.engine.interact()}
-                            className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white hover:bg-[#5682C4]"
+                            className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                           >
                             [E] Kemudikan kereta
                           </button>
                         ) : playtestHud.riderState !== 'none' ? (
-                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
-                            <span className="text-[#F2B705]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
+                          <div className="flex items-center gap-2 text-[11px]">
+                            <span className="text-[#E6E6E6]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
                             <span className="text-[#BDBDBD]">
                               {playtestHud.riderState === 'approach'
                                 ? 'jalan ke kendaraan…'
@@ -2104,7 +2113,7 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={() => studio.engine.interact()}
-                                className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 text-white hover:bg-[#5682C4]"
+                                className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
                               >
                                 [E] Turun
                               </button>
@@ -2114,17 +2123,17 @@ export function App() {
                           <button
                             type="button"
                             onClick={() => studio.engine.interact()}
-                            className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white hover:bg-[#5682C4]"
+                            className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                           >
                             [E] Naik {playtestHud.vehicleNear}
                           </button>
                         ) : playtestHud.actorMode === 'human' ? (
                           playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
-                            <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                            <div className="flex items-center gap-2 text-[11px]">
                               <button
                                 type="button"
                                 onClick={() => studio.engine.interactMountOrDismount()}
-                                className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-medium text-white hover:bg-[#5682C4]"
+                                className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
                               >
                                 {playtestHud.rideState === 'dismount_braking' ? 'Dismounting...' : '[E] Dismount'}
                               </button>
@@ -2145,19 +2154,19 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer rounded-[3px] bg-[#4772B3] px-2 py-0.5 font-mono text-[10.5px] text-white"
+                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6]"
                             >
                               {playtestHud.rideState === 'running_mount'
                                 ? `Mounting... (${playtestHud.horseDist.toFixed(1)}m)`
                                 : `Approaching Horse (${playtestHud.horseDist.toFixed(1)}m · [E] Cancel)`}
                             </button>
                           ) : playtestHud.horseLocked ? (
-                            <span className="font-mono text-[10.5px] text-[#9A9A9A]">Jalan kaki · tidak ada kuda di dekat subjek</span>
+                            <span className="px-[4px] text-[11px] text-[#CFCFCF]">Jalan kaki · tidak ada kuda di dekat subjek</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer rounded-[3px] bg-[#3D3D3D] px-2 py-0.5 font-mono text-[10.5px] text-[#E6E6E6] hover:bg-[#4D4D4D]"
+                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
                             >
                               {playtestHud.canMount
                                 ? `[E] Mount Horse (${playtestHud.horseDist.toFixed(1)}m)`
@@ -2165,7 +2174,7 @@ export function App() {
                             </button>
                           )
                         ) : (
-                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                          <div className="flex items-center gap-2 text-[11px]">
                             <span className="text-[#9E9E9E]">Horse</span>
                             <span className="font-medium text-[#E6E6E6]">
                               {playtestHud.horseGait.toUpperCase()}

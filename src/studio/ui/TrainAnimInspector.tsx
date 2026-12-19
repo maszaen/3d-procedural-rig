@@ -13,7 +13,7 @@ import { TRAIN_CH, TRAIN_ID, trainKeyedS, type AnimInterp } from '../anim/animRi
 import { trainFilm } from '../../sim/train';
 import { ROUTE_LENGTH, STOPS } from '../../sim/railway';
 import { FPS } from '../scene';
-import { BlenderScrub, BlenderSection, Btn } from './BlenderWidgets';
+import { BlenderScrub, BlenderSection, Btn, InfoLabel } from './BlenderWidgets';
 import { InterpRow } from './AnimInspector';
 import { IconClose, IconFocus, IconKey, IconTrain } from './BlenderIcons';
 
@@ -106,37 +106,34 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
         </button>
       </div>
 
-      <div className="mb-2 flex items-center gap-1 border-b border-[#1C1C1C] bg-[#2C2C2C] px-2 py-1.5">
-        <button
-          type="button"
+      <div className="flex items-center gap-[4px] px-[8px] py-[6px]">
+        <Btn
+          active={session.animAutoKey}
           onClick={() => session.setAnimAutoKey(!session.animAutoKey)}
           title="Auto-key: nyala = setiap geser langsung jadi key. Mati = pratinjau, tekan I untuk key."
-          className={`flex h-[24px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-[11px] ${
-            session.animAutoKey ? 'bg-[#5A2424] text-white' : 'bg-[#3A3A3A] text-[#CFCFCF] hover:bg-[#474747]'
-          }`}
         >
-          <span className={`h-[8px] w-[8px] rounded-full ${session.animAutoKey ? 'bg-[#FF5A5A]' : 'bg-[#7A7A7A]'}`} />
+          <span className="h-[8px] w-[8px] rounded-full bg-current" />
           Auto-key
-        </button>
-        <Btn variant="primary" onClick={() => session.keyAnimControl(TRAIN_ID, 'train')} title="Key posisi kereta di playhead (I)">
+        </Btn>
+        <Btn onClick={() => session.keyAnimControl(TRAIN_ID, 'train')} title="Key posisi kereta di playhead (I)">
           <IconKey width={10} height={10} />
           Key
         </Btn>
         <div className="flex-1" />
       </div>
 
-      <div className={`mx-2 mb-1.5 rounded-[3px] px-2 py-1 text-[10.5px] leading-relaxed ${keys.length ? 'bg-[#22314A] text-[#BFD3F2]' : 'bg-[#2B2B2B] text-[#A8A8A8]'}`}>
-        {keys.length === 0
-          ? 'Belum ada key: kereta ikut gerak bawaan (jadwal / film). Geser slider atau pilih stasiun untuk menaruhnya.'
-          : keys.length === 1
-          ? 'Satu key: kereta parkir di titik ini sepanjang film. Tambah key di frame lain untuk menjalankannya.'
-          : `${keys.length} key · ${speed !== null ? `${Math.abs(speed * 3.6).toFixed(1)} km/h di playhead${speed < -0.01 ? ' (mundur)' : ''}` : ''}`}
+      <div className="flex flex-col gap-[4px] px-[10px] pb-[2px]">
+        <InfoLabel>
+          {keys.length === 0
+            ? 'Belum ada key: kereta ikut gerak bawaan (jadwal / film). Geser nilai atau pilih stasiun untuk menaruhnya.'
+            : keys.length === 1
+              ? 'Satu key: kereta parkir di titik ini sepanjang film. Tambah key di frame lain untuk menjalankannya.'
+              : `${keys.length} key${speed !== null ? ` · ${Math.abs(speed * 3.6).toFixed(1)} km/h di playhead${speed < -0.01 ? ' (mundur)' : ''}` : ''}`}
+        </InfoLabel>
+        {session.animPreview?.actorId === TRAIN_ID && (
+          <InfoLabel tone="warn">Pratinjau belum di-key — tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
+        )}
       </div>
-      {session.animPreview?.actorId === TRAIN_ID && (
-        <div className="mx-2 mb-1 rounded-[3px] bg-[#4A3E22] px-2 py-1 text-[10.5px] text-[#F1D9A0]">
-          Pratinjau belum di-key — tekan I untuk menyimpan, atau pindah frame untuk membatalkan.
-        </div>
-      )}
 
       <BlenderSection title="Posisi di rel">
         <BlenderScrub
@@ -156,11 +153,11 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
           onChange={(v) => set(v)}
         />
 
-        <div className="mt-2 text-[10.5px] text-[#A8A8A8]">Seluruh rute · {fmtDist(ROUTE_LENGTH)}</div>
+        {/* Rute penuh: field slider Blender (isian = posisi di rute), garis stasiun, ◆ key */}
         <div
           ref={routeRef}
-          title="Seret untuk memindahkan kereta di sepanjang rute"
-          className="relative mx-0.5 mt-1 h-[26px] cursor-ew-resize touch-none select-none"
+          title={`Seret untuk memindahkan kereta di sepanjang rute (${fmtDist(ROUTE_LENGTH)})`}
+          className="group relative h-[20px] cursor-ew-resize touch-none select-none overflow-hidden rounded-[4px] bg-[#545454] hover:bg-[#656565]"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -171,17 +168,19 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
             if (e.currentTarget.hasPointerCapture(e.pointerId)) routeDrag(e.clientX);
           }}
         >
-          <div className="absolute inset-x-0 top-[9px] h-[4px] rounded-full bg-[#1E1E1E]" />
+          <div className="absolute inset-y-0 left-0 bg-[#4772B3] group-hover:bg-[#5281C6]" style={{ width: `${(wrap(cur) / ROUTE_LENGTH) * 100}%` }} />
           {STOPS.map(([name, at], i) => (
-            <div key={i} className="absolute top-[4px] h-[14px] w-[2px] -translate-x-1/2 bg-[#8A7A60]" style={{ left: `${(wrap(at) / ROUTE_LENGTH) * 100}%` }} title={name} />
+            <div key={i} className="absolute bottom-0 h-[5px] w-px bg-[#BDBDBD]/70" style={{ left: `${(wrap(at) / ROUTE_LENGTH) * 100}%` }} title={name} />
           ))}
           {keys.map((k) => (
-            <div key={'k' + k.f} className="absolute top-[18px] h-[5px] w-[5px] -translate-x-1/2 rotate-45 bg-[#E6C15A]" style={{ left: `${(wrap(k.v) / ROUTE_LENGTH) * 100}%` }} />
+            <div key={'k' + k.f} className="absolute top-[2px] h-[4px] w-[4px] -translate-x-1/2 rotate-45 bg-white" style={{ left: `${(wrap(k.v) / ROUTE_LENGTH) * 100}%` }} />
           ))}
-          <div
-            className="absolute top-[11px] h-[14px] w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#1E1E1E] bg-[#F1CB88] shadow"
-            style={{ left: `${(wrap(cur) / ROUTE_LENGTH) * 100}%` }}
-          />
+          <div className="relative flex h-full items-center justify-between px-[10px] text-[11px] text-[#E6E6E6]">
+            <span>Rute</span>
+            <span className="tabular-nums">
+              {fmtDist(wrap(cur))} / {fmtDist(ROUTE_LENGTH)}
+            </span>
+          </div>
         </div>
 
         <BlenderScrub
@@ -205,48 +204,33 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
         />
 
         {nearest && (
-          <div className="mt-1 text-[10.5px] text-[#9A9A9A]">
-            Stasiun terdekat: <span className="text-[#F1CB88]">{nearest.name}</span>
+          <div className="text-[11px] text-[#CFCFCF]">
+            Stasiun terdekat: <span className="text-[#E6E6E6]">{nearest.name}</span>
             {Math.abs(nearest.d) < 0.5 ? ' · tepat di peron' : ` · ${fmtDist(Math.abs(nearest.d))} ${nearest.d > 0 ? 'di depan' : 'di belakang'}`}
           </div>
         )}
-        <div className="mt-1.5 flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-[4px]">
           {STATION_NAMES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => jumpTo(n)}
-              title={`Taruh kereta di peron ${n} (titik terdekat)`}
-              className="h-[22px] cursor-pointer rounded-[3px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#656565]"
-            >
+            <Btn key={n} onClick={() => jumpTo(n)} title={`Taruh kereta di peron ${n} (titik terdekat)`}>
               {n}
-            </button>
+            </Btn>
           ))}
         </div>
 
         <InterpRow session={session} cur={curInterp} />
         {legSpeed !== null && (
-          <div className="mt-1 text-[10.5px] text-[#9A9A9A]">
+          <div className="text-[11px] text-[#CFCFCF]">
             Rata-rata f{prev!.f}→f{next!.f}: <span className="text-[#E6E6E6]">{Math.abs(legSpeed).toFixed(1)} km/h</span>
-            {Math.abs(legSpeed) > 70 && <span className="text-[#FFB86B]"> · terlalu cepat untuk kereta uap</span>}
+            {Math.abs(legSpeed) > 70 && <span className="text-[#E6A23C]"> · terlalu cepat untuk kereta uap</span>}
           </div>
         )}
       </BlenderSection>
 
-      <div className="px-2.5 py-2">
-        <button
-          type="button"
-          disabled={!tr}
-          onClick={() => session.clearTrainKeys()}
-          title="Hapus semua key kereta: kereta kembali ke jadwal / gerak film bawaan"
-          className="h-[24px] w-full cursor-pointer rounded-[3px] bg-[#545454] text-[11px] text-[#E6E6E6] hover:bg-[#656565] disabled:cursor-default disabled:opacity-40"
-        >
-          Kembali ke gerak bawaan (hapus semua key kereta)
-        </button>
-        <div className="mt-2 text-[10px] leading-relaxed text-[#8E8E8E]">
-          Kereta juga bisa dikemudikan sendiri di Playtest (E di dekat kabin lokomotif) lalu direkam dengan F9; take itu
-          bisa dipasang di sini sebagai key.
-        </div>
+      <div className="flex flex-col gap-[6px] px-[10px] pb-[10px] pt-[2px]">
+        <Btn disabled={!tr} onClick={() => session.clearTrainKeys()} title="Hapus semua key kereta: kereta kembali ke jadwal / gerak film bawaan" className="w-full">
+          Kembali ke gerak bawaan
+        </Btn>
+        <InfoLabel>Rekam kereta langsung di scene: tombol ● Rekam di bar transport → Kereta No. 27 (W gas, S rem).</InfoLabel>
       </div>
     </div>
   );

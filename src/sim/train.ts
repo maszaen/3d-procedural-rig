@@ -282,8 +282,14 @@ export class Train {
     }
   }
 
+  /**
+   * Kereta fisika tidak sedang berada di posisi kereta yang tampil (mis. rekam di scene dengan kereta khusus film
+   * set yang belum di-key: kereta fisika ikut jadwal, tak terlihat) → jangan menabrak siapa pun.
+   */
+  ghost = false;
+
   private impacts(actor?: ActionMachine, horse?: HorseLocomotion) {
-    if (Math.abs(this.service.speed) < FAST) return;
+    if (this.ghost || Math.abs(this.service.speed) < FAST) return;
     if (actor && !actor.traversal && actor.state !== 'ragdoll' && actor.state !== 'revive') {
       const l = actor.loco;
       const feet = actor.state === 'airborne' ? actor.airY : l.groundS.value;

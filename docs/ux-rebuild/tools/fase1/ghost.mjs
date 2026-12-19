@@ -1,0 +1,32 @@
+import { setup, results, startViaPicker, sleep } from './lib.mjs';
+const out = process.argv[2];
+const { put } = results(out + '/ghost_results.json');
+const c = await setup(out);
+const T = (x) => c.ev(`(async()=>{const T=window.__T;${x}})()`);
+try {
+  await T(`if(T.S.project.id!=='last_bloom_s01')T.S.selectProject('last_bloom_s01');T.S.setStudioMode('animate');T.S.pause();
+    T.S.setSceneRecOpts({countdownSec:0,startFrom:'playhead',autoStop:'none',camera:'follow',others:'play',after:'hold',blend:8});return 1`);
+  const fps = await T(`return await T.fps(3000)`);
+  await T(`T.E.settings.timeScale=${Math.max(0.05, Math.min(1, +(fps / 24).toFixed(3)))};await T.seek(600,8);return 1`);
+  await startViaPicker(c, 'Caleb Hale');
+  await T(`return await T.waitPhase('recording',60000)`);
+  await T(`await T.raf(6);return 1`);
+  put('no_train_keys', await T(`return {recOnTrain:T.G.recOnTrain,ghost:T.E.world.train.ghost,shownBy:T.train.trainFilm.shownBy,keyed:!!T.train.trainFilm.keyed}`));
+  await c.key('Backspace');
+  await T(`return await T.waitPhase(null,20000)`);
+  put('after_cancel', await T(`return {ghost:T.E.world.train.ghost}`));
+  await T(`await T.seek(189,8);return 1`);
+  await startViaPicker(c, 'Kereta No. 27');
+  await T(`return await T.waitPhase('recording',60000)`);
+  put('train_subject', await T(`await T.raf(4);return {ghost:T.E.world.train.ghost}`));
+  await c.key('w', 'down'); await T(`return await T.waitFrame(189+24)`); await c.key('w', 'up'); await c.key('F9');
+  await T(`return await T.waitPhase(null,20000)`);
+  await T(`await T.seek(600,8);return 1`);
+  await startViaPicker(c, 'Caleb Hale');
+  await T(`return await T.waitPhase('recording',60000)`);
+  await T(`await T.raf(6);return 1`);
+  put('with_train_keys', await T(`return {recOnTrain:T.G.recOnTrain,ghost:T.E.world.train.ghost,keyedNow:T.train.trainFilm.keyed?.(0)??null}`));
+  await c.key('Backspace');
+  await T(`return await T.waitPhase(null,20000)`);
+} catch (e) { put('ERROR', String(e?.stack || e)); }
+await c.close();

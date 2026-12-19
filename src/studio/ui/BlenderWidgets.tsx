@@ -1,7 +1,62 @@
 /**
- * BlenderWidgets.tsx — Widget Presisi Blender 4.2 (`#303030` / `#3D3D3D` / `#545454` + Axis Indicator X/Y/Z).
+ * BlenderWidgets.tsx — Widget UI meniru Blender 4 (tema bawaan), diambil dari manual resmi Blender:
+ *   interface/controls/buttons/{fields,buttons,menus}, window_system/tabs_panels, editors/timeline.
+ * Warna = sampel piksel gambar manual: panel #3D3D3D, field #545454 (hover #656565), isian slider & pilihan
+ * #4772B3, menu/popover #181818, teks #E6E6E6. Field 20 px, sudut 4 px, field yang digabung berjarak 1 px.
+ *
+ * Perilaku number field (manual "Number Fields"):
+ *   • seret kiri/kanan = ubah nilai (kursor disembunyikan), Ctrl = lompat per langkah, Shift = presisi;
+ *   • klik / Enter = ketik nilai (boleh ekspresi: 3*2, 10/5+4, pi, sqrt(2), satuan 50cm), Enter/klik luar = terap,
+ *     Esc / klik kanan = batal, Tab / Shift-Tab = field berikut / sebelumnya;
+ *   • segitiga ‹ › muncul saat hover (bukan slider): klik = satu langkah; Ctrl-Wheel = satu langkah;
+ *   • Minus saat hover = negasi, Backspace saat hover = nilai bawaan, Ctrl-C / Ctrl-V = salin / tempel nilai.
+ * Slider (punya batas) = bar isian di latar field, seret menggeser isian 1:1 dengan kursor.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+
+/* ═══════════════════════ TOKEN TEMA ═══════════════════════ */
+
+export const BL = {
+  region: '#303030',
+  panel: '#3D3D3D',
+  field: '#545454',
+  fieldHover: '#656565',
+  fieldEdit: '#1D1D1D',
+  sel: '#4772B3',
+  selHover: '#5281C6',
+  selDark: '#42608D',
+  menu: '#181818',
+  text: '#E6E6E6',
+  textDim: '#9E9E9E',
+  /** status animasi (wcol_state): key di frame ini / beranimasi */
+  keyed: '#C7B22E',
+  animated: '#53994E',
+} as const;
+
+export const AXIS_COLOR = { x: '#E5484D', y: '#7FBF3F', z: '#3D8BEF' } as const;
+export const ACCENT = BL.sel;
+
+type Join = 'single' | 'round' | 'top' | 'mid' | 'bot' | 'left' | 'center' | 'right';
+/** Sudut field: grup kolom (top/mid/bot) atau baris (left/center/right) hanya membulat di sisi luar. */
+const joinRadius = (j: Join | undefined): string => {
+  switch (j) {
+    case 'top':
+      return 'rounded-t-[4px]';
+    case 'mid':
+    case 'center':
+      return '';
+    case 'bot':
+      return 'rounded-b-[4px]';
+    case 'left':
+      return 'rounded-l-[4px]';
+    case 'right':
+      return 'rounded-r-[4px]';
+    default:
+      return 'rounded-[4px]';
+  }
+};
+
+/* ═══════════════════════ DEKORATOR KEY (◆ di kanan field) ═══════════════════════ */
 
 export function KeyDiamondBtn({
   active,
@@ -21,32 +76,159 @@ export function KeyDiamondBtn({
       }}
       title={title}
       aria-label={title}
-      className={`flex h-[20px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[2px] ${
-        active
-          ? 'text-[#FFAF29] hover:bg-[#484848]'
-          : 'text-[#8C8C8C] hover:bg-[#484848] hover:text-[#E6E6E6]'
-      }`}
+      className="group flex h-[20px] w-[20px] shrink-0 cursor-pointer items-center justify-center"
     >
       {active ? (
-        <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M5 0.8L9.2 5L5 9.2L0.8 5Z" fill="currentColor" />
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="text-[#E6E6E6] group-hover:text-white">
+          <path d="M5 0.6L9.4 5L5 9.4L0.6 5Z" fill="currentColor" />
         </svg>
       ) : (
-        <span className="h-[5px] w-[5px] rounded-full bg-current" />
+        <span className="h-[4px] w-[4px] rounded-full bg-[#8A8A8A] group-hover:h-[6px] group-hover:w-[6px] group-hover:bg-[#CFCFCF]" />
       )}
     </button>
   );
 }
 
-export const AXIS_COLOR = { x: '#E5484D', y: '#7FBF3F', z: '#3D8BEF' } as const;
-export const ACCENT = '#4C8DF6';
+/* ═══════════════════════ EKSPRESI ANGKA (ketik di field) ═══════════════════════ */
+
+const LEN_UNIT: Record<string, number> = { km: 1000, m: 1, cm: 0.01, mm: 0.001 };
+
+/** Evaluasi ekspresi aritmetika aman (tanpa eval): + − × ÷ ^ ( ), pi, e, sqrt/abs/sin/cos/tan/min/max, satuan. */
+export function evalNumberExpr(src: string, unit = ''): number | null {
+  const u = unit.trim().toLowerCase();
+  const s = src.trim().replace(/,/g, '.').replace(/°/g, '').toLowerCase();
+  if (!s) return null;
+  let i = 0;
+  const peek = () => s[i];
+  const ws = () => {
+    while (s[i] === ' ') i++;
+  };
+  const fn: Record<string, (...a: number[]) => number> = {
+    sqrt: Math.sqrt,
+    abs: Math.abs,
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    min: Math.min,
+    max: Math.max,
+    round: Math.round,
+    floor: Math.floor,
+    ceil: Math.ceil,
+  };
+  const primary = (): number => {
+    ws();
+    const c = peek();
+    if (c === '(') {
+      i++;
+      const v = expr();
+      ws();
+      if (peek() !== ')') throw new Error('kurung');
+      i++;
+      return v;
+    }
+    if (c === '-') {
+      i++;
+      return -power();
+    }
+    if (c === '+') {
+      i++;
+      return power();
+    }
+    const num = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));
+    if (num) {
+      i += num[0].length;
+      let v = Number.parseFloat(num[0]);
+      ws();
+      // satuan sesudah angka: panjang dikonversi bila field bersatuan meter, satuan lain diabaikan
+      const word = /^[a-z%]+/.exec(s.slice(i));
+      if (word && !(word[0] in fn) && word[0] !== 'pi') {
+        i += word[0].length;
+        if (u === 'm' && word[0] in LEN_UNIT) v *= LEN_UNIT[word[0]];
+      }
+      return v;
+    }
+    const id = /^[a-z]+/.exec(s.slice(i));
+    if (id) {
+      i += id[0].length;
+      if (id[0] === 'pi') return Math.PI;
+      if (id[0] === 'e') return Math.E;
+      const f = fn[id[0]];
+      if (!f) throw new Error('nama');
+      ws();
+      if (peek() !== '(') throw new Error('kurung');
+      i++;
+      const args = [expr()];
+      ws();
+      while (peek() === ',') {
+        i++;
+        args.push(expr());
+        ws();
+      }
+      if (peek() !== ')') throw new Error('kurung');
+      i++;
+      return f(...args);
+    }
+    throw new Error('token');
+  };
+  const power = (): number => {
+    const b = primary();
+    ws();
+    if (peek() === '^') {
+      i++;
+      return Math.pow(b, power());
+    }
+    return b;
+  };
+  const term = (): number => {
+    let v = power();
+    for (;;) {
+      ws();
+      const c = peek();
+      if (c === '*' || c === 'x' || c === '×') {
+        i++;
+        v *= power();
+      } else if (c === '/' || c === '÷') {
+        i++;
+        v /= power();
+      } else return v;
+    }
+  };
+  const expr = (): number => {
+    let v = term();
+    for (;;) {
+      ws();
+      const c = peek();
+      if (c === '+') {
+        i++;
+        v += term();
+      } else if (c === '-') {
+        i++;
+        v -= term();
+      } else return v;
+    }
+  };
+  try {
+    const v = expr();
+    ws();
+    if (i < s.length) return null;
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════ NUMBER FIELD / SLIDER ═══════════════════════ */
+
+const fmtNum = (v: number, digits: number) => {
+  const t = v.toFixed(digits);
+  return t === '-0' || /^-0\.0+$/.test(t) ? t.slice(1) : t;
+};
 
 /**
- * Slider angka standar Rigmo — dipakai di SEMUA panel.
- * Tata letak satu baris: [label] [track + isi + tombol geser] [kotak nilai] [◆ key].
- *  - Seret track/tombol = ubah nilai (bounded / punya `range`: posisi mutlak; tanpa batas: geser relatif, tombol kembali ke tengah).
- *  - Seret kotak nilai = ubah halus relatif; klik kotak nilai = ketik angka.
- *  - Shift = halus, klik ganda track = nilai bawaan (`resetTo`, default 0 bila rentang melewati 0).
+ * Number field Blender. Label di dalam kiri, nilai di kanan (seperti panel Transform sidebar N).
+ *  - number field biasa (segitiga ‹ › saat hover); batas `min`/`max` tetap berlaku saat seret/ketik.
+ *  - faktor 0..1, satuan %, atau `slider` → slider: bar isian biru di latar field.
+ *  - `join` = posisi dalam grup field gabungan (top/mid/bot kolom, left/center/right baris).
  */
 export function BlenderScrub({
   label,
@@ -57,7 +239,6 @@ export function BlenderScrub({
   digits = 2,
   unit = '',
   disabled = false,
-  axis,
   keyed,
   onToggleKey,
   onDragStart,
@@ -67,18 +248,21 @@ export function BlenderScrub({
   perPx,
   range,
   resetTo,
-  labelWidth,
-  stacked = false,
+  join,
+  slider,
+  title,
 }: {
-  /** Nilai tanpa batas (posisi dunia dsb.): track jadi "jog" relatif, kepekaan `perPx` per piksel (Shift ×0.1, Ctrl ×10). */
+  /** Nilai tanpa batas (posisi dunia dsb.): number field biasa, kepekaan `perPx` per piksel (Shift ×0.1). */
   unbounded?: boolean;
   perPx?: number;
-  /** Rentang tampilan ±range untuk nilai tanpa batas — track jadi posisi mutlak di −range…+range (angka tetap bisa diketik di luar). */
+  /** Rentang ±range untuk nilai tanpa batas: menentukan kepekaan seret (±300 px = seluruh rentang); ketik bebas. */
   range?: number;
+  /** Nilai bawaan untuk Backspace saat hover. */
   resetTo?: number;
+  /** Tidak dipakai lagi (dipertahankan agar pemanggil lama tetap kompatibel). */
   labelWidth?: number;
-  /** Dua baris: [label … nilai ◆] lalu track selebar panel (untuk panel sempit / label panjang). */
   stacked?: boolean;
+  axis?: 'x' | 'y' | 'z';
   label: string;
   value: number;
   min: number;
@@ -87,9 +271,10 @@ export function BlenderScrub({
   digits?: number;
   unit?: string;
   disabled?: boolean;
-  /** Tidak dipakai lagi (dipertahankan agar pemanggil lama tetap kompatibel). */
-  join?: 'single' | 'top' | 'mid' | 'bot';
-  axis?: 'x' | 'y' | 'z';
+  join?: Join;
+  /** Paksa gaya slider (true) atau number field (false); bawaan: slider untuk faktor 0..1 / persen. */
+  slider?: boolean;
+  title?: string;
   keyed?: boolean;
   onToggleKey?: () => void;
   onDragStart?: () => void;
@@ -98,233 +283,278 @@ export function BlenderScrub({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const [jog, setJog] = useState(0);
+  const [hover, setHover] = useState<null | 'body' | 'left' | 'right'>(null);
+  const [dragging, setDragging] = useState(false);
+  const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const valDrag = useRef<{ startX: number; startVal: number; moved: boolean; acc: number; locked: boolean } | null>(null);
-  const trackDrag = useRef<{ x: number; v: number; startX: number; startVal: number } | null>(null);
+  const drag = useRef<{ x: number; acc: number; startVal: number; val: number; moved: boolean; zone: 'body' | 'left' | 'right' } | null>(null);
+  const latest = useRef({ value, onChange, onDragStart, onDragEnd });
+  latest.current = { value, onChange, onDragStart, onDragEnd };
 
-  useEffect(() => {
-    if (editing) inputRef.current?.select();
-  }, [editing]);
-
+  // aturan Blender: slider hanya untuk faktor (0..1) / persen / rentang tampilan eksplisit; selain itu number field
+  const isSlider = slider ?? ((!unbounded && min >= 0 && max <= 1) || unit.trim() === '%');
   const lo = range != null ? -range : min;
   const hi = range != null ? range : max;
-  const absolute = !unbounded || range != null;
-  const bipolar = lo < 0 && hi > 0;
-  const color = axis ? AXIS_COLOR[axis] : ACCENT;
-  const span = Math.max(1e-6, hi - lo);
-  const clampedV = Math.max(lo, Math.min(hi, value));
-  const over = value < lo - 1e-9 || value > hi + 1e-9;
-  const pct = absolute ? ((clampedV - lo) / span) * 100 : 50 + jog * 50;
-  const zeroPct = bipolar ? ((0 - lo) / span) * 100 : 0;
-  const fillL = absolute ? Math.min(pct, zeroPct) : Math.min(50, pct);
-  const fillW = absolute ? Math.abs(pct - zeroPct) : Math.abs(pct - 50);
+  const span = Math.max(1e-9, hi - lo);
+  const hardClamp = (v: number) => (unbounded ? v : Math.min(max, Math.max(min, v)));
+  const fine = (v: number, extra = 0) => +v.toFixed(Math.min(10, Math.max(digits + extra, 3)));
+  const defaultValue = resetTo ?? (unbounded || (min <= 0 && max >= 0) ? 0 : min);
 
-  const snap = (v: number, fine: boolean) => {
-    const effStep = fine ? step * 0.1 : step;
-    const c = unbounded ? v : Math.min(max, Math.max(min, v));
-    return +(Math.round(c / effStep) * effStep).toFixed(Math.max(digits + (fine ? 1 : 0), 3));
+  useEffect(() => {
+    if (!editing) return;
+    const el = inputRef.current;
+    el?.focus();
+    el?.select();
+  }, [editing]);
+
+  const apply = useCallback(
+    (v: number, history = true) => {
+      const L = latest.current;
+      if (history) L.onDragStart?.();
+      L.onChange(hardClamp(v));
+      if (history) L.onDragEnd?.();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [unbounded, min, max]
+  );
+  const stepBy = (dir: number) => apply(fine(value + dir * step));
+
+  const startEdit = () => {
+    setDraft(String(fine(value, 2)).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m)));
+    setEditing(true);
   };
-  const sensRel = (shift: boolean, ctrl: boolean) =>
-    (unbounded ? perPx ?? 0.01 : (max - min) / 220) * (shift ? 0.1 : ctrl ? 10 : 1);
-
-  const commitDraft = () => {
+  const commitEdit = () => {
     setEditing(false);
-    const num = Number.parseFloat(draft.replace(',', '.'));
-    if (Number.isFinite(num)) {
-      onDragStart?.();
-      onChange(unbounded ? num : Math.min(max, Math.max(min, num)));
-      onDragEnd?.();
-    }
+    const v = evalNumberExpr(draft, unit);
+    if (v !== null) apply(v);
+  };
+  /** Tab / Shift-Tab: lompat ke field berikut / sebelumnya (urutan dokumen). */
+  const tabTo = (dir: 1 | -1) => {
+    const all = [...document.querySelectorAll<HTMLElement>('[data-bl-num]')].filter((el) => el.offsetParent !== null);
+    const idx = all.indexOf(fieldRef.current!);
+    const nx = all[idx + dir];
+    commitEdit();
+    if (nx) setTimeout(() => nx.dispatchEvent(new CustomEvent('bl-edit')), 0);
+  };
+  useEffect(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    const onEdit = () => startEdit();
+    el.addEventListener('bl-edit', onEdit);
+    return () => el.removeEventListener('bl-edit', onEdit);
+  });
+
+  // Ctrl-Wheel = satu langkah (listener non-pasif agar zoom browser tidak ikut)
+  useEffect(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey || disabled || editing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const L = latest.current;
+      L.onDragStart?.();
+      L.onChange(hardClamp(fine(L.value + (e.deltaY < 0 ? step : -step))));
+      L.onDragEnd?.();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  });
+
+  // Tombol saat hover: Backspace = bawaan, Minus = negasi, Ctrl-C/V = salin/tempel, Enter = ketik
+  useEffect(() => {
+    if (!hover || editing || disabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+      let handled = true;
+      if (k === 'backspace' && !ctrl) apply(defaultValue);
+      else if ((k === '-' || k === 'subtract') && !ctrl) {
+        if (unbounded || min < 0) apply(-latest.current.value);
+      } else if (ctrl && k === 'c') void navigator.clipboard?.writeText(String(fine(latest.current.value, 2))).catch(() => undefined);
+      else if (ctrl && k === 'v') {
+        void navigator.clipboard
+          ?.readText()
+          .then((txt) => {
+            const v = evalNumberExpr(txt, unit);
+            if (v !== null) apply(v);
+          })
+          .catch(() => undefined);
+      } else if (k === 'enter') startEdit();
+      else handled = false;
+      if (handled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
+  const zoneAt = (clientX: number): 'body' | 'left' | 'right' => {
+    if (isSlider) return 'body';
+    const r = fieldRef.current?.getBoundingClientRect();
+    if (!r) return 'body';
+    if (clientX - r.left < 14) return 'left';
+    if (r.right - clientX < 14) return 'right';
+    return 'body';
+  };
+  /** Nilai per piksel: slider 1:1 dengan lebar field, number field `perPx` (bawaan dari langkah). */
+  const perPixel = () => {
+    if (isSlider) return span / Math.max(40, fieldRef.current?.getBoundingClientRect().width ?? 120);
+    // number field berbatas: ±300 px menyapu seluruh rentang (≈1 langkah per 10 px untuk rentang kecil), tanpa batas: perPx
+    if (perPx != null && range == null) return perPx;
+    // rentang tampilan (`range`) / batas kecil: ±300 px menyapu seluruh rentang
+    if ((range != null || !unbounded) && Number.isFinite(span) && span < 1e5) return Math.max(step * 0.1, span / 300);
+    if (perPx != null) return perPx;
+    return Math.max(step, 1e-4) * 0.5;
   };
 
-  const trackValueAt = (clientX: number, fine: boolean) => {
-    const el = trackRef.current;
-    const td = trackDrag.current;
-    if (!el || !td) return value;
-    const r = el.getBoundingClientRect();
-    if (!absolute) {
-      // jog: geser relatif dari titik mulai, tombol mengikuti lalu kembali ke tengah
-      const dx = clientX - td.startX;
-      setJog(Math.max(-1, Math.min(1, dx / (r.width / 2))));
-      return td.startVal + dx * sensRel(fine, false) * 2;
-    }
-    if (fine) {
-      const v = td.v + ((clientX - td.x) / r.width) * span * 0.1;
-      td.x = clientX;
-      td.v = v;
-      return v;
-    }
-    const v = lo + ((clientX - r.left) / r.width) * span;
-    td.x = clientX;
-    td.v = v;
-    return v;
-  };
+  const pct = isSlider ? Math.max(0, Math.min(1, (Math.max(lo, Math.min(hi, value)) - lo) / span)) * 100 : 0;
+  const bg = keyed ? BL.keyed : hover || dragging ? BL.fieldHover : BL.field;
+  const txt = keyed ? 'text-[#1A1A1A]' : 'text-[#E6E6E6]';
 
-  const lblW = labelWidth ?? (label.length <= 2 ? 16 : undefined);
-
-  const labelEl = (
-    <>
-      {label && (
-        <span
-          title={label}
-          style={lblW ? { width: lblW } : undefined}
-          className={`shrink-0 truncate text-[11px] ${lblW ? '' : 'w-[38%] max-w-[132px]'} ${label.length <= 2 && axis ? 'font-semibold' : 'text-[#C8C8C8]'}`}
-        >
-          <span style={label.length <= 2 && axis ? { color } : undefined}>{label}</span>
-        </span>
+  const field = (
+    <div
+      ref={fieldRef}
+      data-bl-num=""
+      title={title ?? (label ? `${label}: ${fmtNum(value, digits)}${unit}` : undefined)}
+      onPointerEnter={(e) => setHover(zoneAt(e.clientX))}
+      onPointerLeave={() => !drag.current && setHover(null)}
+      onPointerDown={(e) => {
+        if (editing) return;
+        if (e.button === 2) return;
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, acc: 0, startVal: value, val: value, moved: false, zone: zoneAt(e.clientX) };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) {
+          const z = zoneAt(e.clientX);
+          if (z !== hover) setHover(z);
+          return;
+        }
+        // kursor dikunci (disembunyikan) selama seret → pakai movementX; tanpa kunci → selisih posisi kursor
+        const locked = document.pointerLockElement === e.currentTarget;
+        const dx = locked ? e.movementX : e.clientX - d.x;
+        d.x = e.clientX;
+        if (!d.moved) {
+          d.acc += dx;
+          if (Math.abs(d.acc) < 3) return;
+          d.moved = true;
+          setDragging(true);
+          latest.current.onDragStart?.();
+          try {
+            const req = (e.currentTarget as HTMLElement).requestPointerLock?.() as unknown as Promise<void> | undefined;
+            req?.catch?.(() => undefined);
+          } catch {
+            /* tanpa kunci pointer: pakai posisi kursor */
+          }
+          d.val = d.startVal + d.acc * perPixel() * (e.shiftKey ? 0.1 : 1);
+        } else d.val += dx * perPixel() * (e.shiftKey ? 0.1 : 1);
+        let v = d.val;
+        if (e.ctrlKey) {
+          const big = isSlider ? Math.max(step, span / 10) : step * 10;
+          v = Math.round(v / big) * big;
+        } else v = Math.round(v / (e.shiftKey ? step * 0.1 : step)) * (e.shiftKey ? step * 0.1 : step);
+        latest.current.onChange(hardClamp(fine(v, e.shiftKey ? 1 : 0)));
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+        setDragging(false);
+        if (!d) return;
+        if (d.moved) {
+          latest.current.onDragEnd?.();
+          return;
+        }
+        if (d.zone === 'left') stepBy(-1);
+        else if (d.zone === 'right') stepBy(1);
+        else startEdit();
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setDragging(false);
+      }}
+      onContextMenu={(e) => editing && e.preventDefault()}
+      className={`bl-field relative h-[20px] min-w-0 flex-1 select-none overflow-hidden ${joinRadius(join)} ${
+        editing ? 'cursor-text' : dragging ? 'cursor-none' : 'cursor-ew-resize'
+      }`}
+      style={{ background: editing ? BL.fieldEdit : bg }}
+    >
+      {isSlider && !editing && (
+        <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: keyed ? '#A8961F' : hover || dragging ? BL.selHover : BL.sel }} />
       )}
-
-    </>
-  );
-  const trackEl = (
-    <>
-      {/* Track */}
-      <div
-        ref={trackRef}
-        title="Seret untuk mengubah · Shift = halus · klik ganda = reset"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          onDragStart?.();
-          trackDrag.current = { x: e.clientX, v: clampedV, startX: e.clientX, startVal: value };
-          if (absolute && !e.shiftKey) onChange(snap(trackValueAt(e.clientX, false), false));
-        }}
-        onPointerMove={(e) => {
-          if (!trackDrag.current) return;
-          onChange(snap(trackValueAt(e.clientX, e.shiftKey), e.shiftKey));
-        }}
-        onPointerUp={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-          trackDrag.current = null;
-          setJog(0);
-          onDragEnd?.();
-        }}
-        onPointerCancel={() => {
-          trackDrag.current = null;
-          setJog(0);
-        }}
-        onDoubleClick={() => {
-          onDragStart?.();
-          onChange(resetTo ?? (bipolar || unbounded ? 0 : min));
-          onDragEnd?.();
-        }}
-        className="group relative h-full min-w-[48px] flex-1 cursor-pointer touch-none"
-      >
-        <div className="absolute inset-x-0 top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-[#1B1B1B]" />
-        {(bipolar || !absolute) && (
-          <div className="absolute top-1/2 h-[10px] w-px -translate-y-1/2 bg-[#5C5C5C]" style={{ left: `${absolute ? zeroPct : 50}%` }} />
-        )}
-        <div
-          className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full"
-          style={{ left: `${fillL}%`, width: `${fillW}%`, background: color }}
-        />
-        <div
-          className="absolute top-1/2 h-[12px] w-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#1B1B1B] transition-transform group-hover:scale-110"
-          style={{ left: `${pct}%`, background: over ? '#E5A43C' : '#EDEDED' }}
-        />
-      </div>
-
-    </>
-  );
-  const valueEl = (
-    <>
-      {/* Kotak nilai: seret = ubah relatif, klik = ketik */}
       {editing ? (
         <input
           ref={inputRef}
           type="text"
+          spellCheck={false}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={commitDraft}
+          onBlur={commitEdit}
+          onPointerDown={(e) => {
+            if (e.button === 2) {
+              e.preventDefault();
+              setEditing(false);
+            }
+          }}
           onKeyDown={(e) => {
             e.stopPropagation();
-            if (e.key === 'Enter') commitDraft();
+            if (e.key === 'Enter') commitEdit();
             else if (e.key === 'Escape') setEditing(false);
+            else if (e.key === 'Tab') {
+              e.preventDefault();
+              tabTo(e.shiftKey ? -1 : 1);
+            }
           }}
-          className="h-[20px] w-[72px] shrink-0 rounded-[3px] bg-[#151515] px-1.5 text-right font-mono text-[11px] text-white outline-none ring-1 ring-[#4C8DF6]"
+          className="absolute inset-0 h-full w-full bg-transparent px-[8px] text-left text-[11px] text-white tabular-nums outline-none selection:bg-[#4772B3]"
         />
       ) : (
-        <div
-          title="Seret = ubah · klik = ketik angka"
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            valDrag.current = { startX: e.clientX, startVal: value, moved: false, acc: 0, locked: false };
-          }}
-          onPointerMove={(e) => {
-            const st = valDrag.current;
-            if (!st) return;
-            const lockedNow = st.locked && document.pointerLockElement === e.currentTarget;
-            if (lockedNow) st.acc += e.movementX;
-            else st.acc = e.clientX - st.startX;
-            if (!st.moved && Math.abs(st.acc) > 3) {
-              st.moved = true;
-              onDragStart?.();
-              st.locked = true;
-              try {
-                const req = (e.currentTarget as HTMLElement).requestPointerLock?.() as unknown as Promise<void> | undefined;
-                req?.catch?.(() => undefined);
-              } catch {
-                /* abaikan */
-              }
-            }
-            if (st.moved) onChange(snap(st.startVal + st.acc * sensRel(e.shiftKey, e.ctrlKey), e.shiftKey));
-          }}
-          onPointerUp={(e) => {
-            const st = valDrag.current;
-            valDrag.current = null;
-            if (st?.locked && document.pointerLockElement) document.exitPointerLock();
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-            if (st && !st.moved) {
-              setDraft(value.toFixed(digits));
-              setEditing(true);
-            } else if (st?.moved) onDragEnd?.();
-          }}
-          className={`flex h-[20px] min-w-[64px] shrink-0 cursor-ew-resize whitespace-nowrap items-center justify-end rounded-[3px] px-1.5 font-mono text-[11px] tabular-nums ${
-            keyed ? 'bg-[#4D4330] text-[#FFE2A8]' : 'bg-[#232323] text-[#EDEDED] hover:bg-[#2B2B2B]'
-          }`}
-        >
-          {value.toFixed(digits)}
-          <span className="text-[#9A9A9A]">{unit.trim() ? unit : ''}</span>
-        </div>
+        <>
+          {!isSlider && hover && !disabled && (
+            <>
+              <span className={`absolute inset-y-0 left-0 flex w-[14px] items-center justify-center ${hover === 'left' ? 'bg-white/10' : ''}`}>
+                <svg width="5" height="8" viewBox="0 0 5 8" aria-hidden="true">
+                  <path d="M4.2 0.8L1 4L4.2 7.2" fill="none" stroke={hover === 'left' ? '#FFFFFF' : '#BDBDBD'} strokeWidth="1.3" />
+                </svg>
+              </span>
+              <span className={`absolute inset-y-0 right-0 flex w-[14px] items-center justify-center ${hover === 'right' ? 'bg-white/10' : ''}`}>
+                <svg width="5" height="8" viewBox="0 0 5 8" aria-hidden="true">
+                  <path d="M0.8 0.8L4 4L0.8 7.2" fill="none" stroke={hover === 'right' ? '#FFFFFF' : '#BDBDBD'} strokeWidth="1.3" />
+                </svg>
+              </span>
+            </>
+          )}
+          <div className={`relative flex h-full items-center gap-2 text-[11px] ${txt} ${label ? 'justify-between' : 'justify-center'} px-[16px]`}>
+            {label && <span className="min-w-0 truncate">{label}</span>}
+            <span className="shrink-0 whitespace-nowrap tabular-nums">
+              {fmtNum(value, digits)}
+              {unit.trim() ? unit : ''}
+            </span>
+          </div>
+        </>
       )}
-
-    </>
+    </div>
   );
-  const keyEl = (
-    <>
-      {onToggleKey && <KeyDiamondBtn active={!!keyed} onClick={onToggleKey} />}
-    </>
-  );
-
-  if (stacked) {
-    return (
-      <div className={`py-0.5 ${disabled ? 'pointer-events-none opacity-40' : ''}`}>
-        <div className="flex h-[22px] items-center gap-2">
-          <span title={label} className="min-w-0 flex-1 truncate text-[11px] text-[#C8C8C8]">
-            {axis && <span className="mr-1.5 inline-block h-[7px] w-[7px] rounded-full align-middle" style={{ background: color }} />}
-            {label}
-          </span>
-          {valueEl}
-          {keyEl}
-        </div>
-        <div className="flex h-[18px] items-center pr-[26px]">{trackEl}</div>
-      </div>
-    );
-  }
 
   return (
-    <div className={`flex h-[24px] items-center gap-2 ${disabled ? 'pointer-events-none opacity-40' : ''}`}>
-      {labelEl}
-      {trackEl}
-      {valueEl}
-      {keyEl}
+    <div className={`flex items-center ${join === 'top' || join === 'mid' ? 'mb-px' : ''} ${disabled ? 'pointer-events-none opacity-50' : ''}`}>
+      {field}
+      {onToggleKey && <KeyDiamondBtn active={!!keyed} onClick={onToggleKey} />}
     </div>
   );
 }
 
+/* ═══════════════════════ TATA LETAK ═══════════════════════ */
+
+/** Baris properti terbelah (layout "use_property_split"): label rata kanan di kolom kiri, kontrol di kanan. */
 export function BlenderPropRow({
   label,
   alignTop = false,
@@ -337,20 +567,15 @@ export function BlenderPropRow({
   children: ReactNode;
 }) {
   return (
-    <div className={`flex gap-2 ${alignTop ? 'items-start' : 'items-center'}`}>
-      <div
-        className={`w-[86px] shrink-0 truncate text-right text-[11.5px] text-[#BDBDBD] ${
-          alignTop ? 'pt-1' : ''
-        }`}
-      >
-        {label}
-      </div>
+    <div className={`flex gap-[6px] ${alignTop ? 'items-start' : 'items-center'}`}>
+      <div className={`w-[40%] max-w-[110px] shrink-0 truncate text-right text-[11px] leading-[20px] text-[#E6E6E6]`}>{label}</div>
       <div className="min-w-0 flex-1">{children}</div>
-      {rightKey ? <div className={alignTop ? 'pt-0.5' : ''}>{rightKey}</div> : null}
+      {rightKey ? <div className={alignTop ? 'pt-0' : ''}>{rightKey}</div> : null}
     </div>
   );
 }
 
+/** Checkbox Blender: kotak 14 px (#545454 / biru #4772B3 + centang putih), label di kanan. */
 export function BlenderCheck({
   label,
   checked,
@@ -366,26 +591,40 @@ export function BlenderCheck({
     <div
       title={hint}
       onClick={() => onChange(!checked)}
-      className="flex h-[22px] cursor-pointer select-none items-center gap-2 text-[11.5px] text-[#E0E0E0] hover:text-white"
+      className="group flex h-[20px] cursor-pointer select-none items-center gap-[6px] text-[11px] text-[#E6E6E6]"
     >
       <span
         role="checkbox"
         aria-checked={checked}
-        className={`flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[2px] border transition-colors ${
-          checked
-            ? 'border-[#4772B3] bg-[#4772B3] text-white'
-            : 'border-[#3D3D3D] bg-[#545454] text-transparent'
+        className={`flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-[3px] ${
+          checked ? 'bg-[#4772B3] group-hover:bg-[#5281C6]' : 'bg-[#545454] group-hover:bg-[#656565]'
         }`}
       >
-        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path d="M2.2 6.2L4.8 8.8L9.8 3.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {checked && (
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.4 6.3L4.9 8.7L9.7 3.4" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
       </span>
       <span className="truncate">{label}</span>
     </div>
   );
 }
 
+const Chevron = ({ open }: { open: boolean }) => (
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+    {open ? (
+      <path d="M2 3.6L5 6.6L8 3.6" fill="none" stroke="#CFCFCF" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    ) : (
+      <path d="M3.6 2L6.6 5L3.6 8" fill="none" stroke="#CFCFCF" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    )}
+  </svg>
+);
+
+/**
+ * Panel Blender: latar #3D3D3D bersudut 4 px, header berisi chevron ▼/► + judul (klik = buka/tutup).
+ * Ctrl-klik header panel tertutup = buka panel ini & tutup panel lain di wadah yang sama (seperti Blender).
+ */
 export function BlenderSection({
   title,
   defaultOpen = true,
@@ -398,15 +637,31 @@ export function BlenderSection({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onSolo = (e: Event) => setOpen(e.target === el);
+    el.addEventListener('bl-panel-solo', onSolo);
+    return () => el.removeEventListener('bl-panel-solo', onSolo);
+  }, []);
   return (
-    <div className="mx-1.5 my-1.5 overflow-hidden rounded-[4px] bg-[#3D3D3D] border border-[#292929]">
+    <div ref={ref} data-bl-panel="" className="mx-[5px] my-[5px] rounded-[4px] bg-[#3D3D3D]">
       <div
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-[25px] cursor-pointer select-none items-center justify-between px-2.5 text-[11.5px] font-medium text-[#EAEAEA] hover:bg-[#454545]"
+        onClick={(e) => {
+          if (e.ctrlKey && !open) {
+            const host = ref.current?.parentElement;
+            host?.querySelectorAll(':scope > [data-bl-panel]').forEach((p) => p.dispatchEvent(new Event('bl-panel-solo')));
+            if (!host) setOpen(true);
+            return;
+          }
+          setOpen((v) => !v);
+        }}
+        className="flex h-[24px] cursor-pointer select-none items-center justify-between pl-[7px] pr-[6px] text-[11px] text-[#E6E6E6]"
       >
-        <div className="flex items-center gap-1.5">
-          <span className="inline-block w-3 text-[9px] text-[#B8B8B8]">{open ? '▾' : '▸'}</span>
-          <span>{title}</span>
+        <div className="flex min-w-0 items-center gap-[6px]">
+          <Chevron open={open} />
+          <span className="truncate">{title}</span>
         </div>
         {rightSlot && (
           <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1">
@@ -414,12 +669,12 @@ export function BlenderSection({
           </div>
         )}
       </div>
-      {open && <div className="space-y-1.5 px-2.5 pb-2.5 pt-1">{children}</div>}
+      {open && <div className="flex flex-col gap-[4px] px-[10px] pb-[10px] pt-[2px]">{children}</div>}
     </div>
   );
 }
 
-/** Bar tab berlabel (garis bawah aksen) — dipakai untuk memisahkan kategori di panel. */
+/** Tab kategori ala tab workspace Blender: tab aktif = latar panel, lainnya teks redup tanpa latar. */
 export function TabBar<T extends string>({
   tabs,
   value,
@@ -432,7 +687,7 @@ export function TabBar<T extends string>({
   dense?: boolean;
 }) {
   return (
-    <div role="tablist" className="flex shrink-0 items-stretch overflow-x-auto border-b border-[#1C1C1C] bg-[#282828]">
+    <div role="tablist" className="flex shrink-0 items-end gap-[2px] overflow-x-auto bg-[#232323] px-[4px] pt-[3px]">
       {tabs.map((t) => {
         const on = t.id === value;
         return (
@@ -442,16 +697,13 @@ export function TabBar<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap ${dense ? 'h-[26px] px-2 text-[11px]' : 'h-[30px] px-2.5 text-[11.5px]'} ${
-              on ? 'text-white' : 'text-[#9C9C9C] hover:text-[#E6E6E6]'
+            className={`flex shrink-0 cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-t-[4px] ${dense ? 'h-[22px] px-[8px]' : 'h-[24px] px-[10px]'} text-[11px] ${
+              on ? 'bg-[#303030] text-white' : 'text-[#A0A0A0] hover:bg-[#2C2C2C] hover:text-[#E6E6E6]'
             }`}
           >
             {t.label}
-            {t.dot && <span className="h-[5px] w-[5px] rotate-45 bg-[#FFAF29]" />}
-            {t.badge != null && t.badge !== 0 && (
-              <span className="rounded-[3px] bg-[#3A3A3A] px-1 font-mono text-[9.5px] text-[#BDBDBD]">{t.badge}</span>
-            )}
-            {on && <span className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t bg-[#4C8DF6]" />}
+            {t.dot && <span className="h-[5px] w-[5px] rotate-45 bg-[#E6E6E6]" />}
+            {t.badge != null && t.badge !== 0 && <span className="text-[10px] tabular-nums text-[#9E9E9E]">{t.badge}</span>}
           </button>
         );
       })}
@@ -459,7 +711,7 @@ export function TabBar<T extends string>({
   );
 }
 
-/** Kontrol segmen (pilihan setara, satu baris). */
+/** Enum terekspansi Blender (radio): tombol bergabung, pilihan aktif biru #4772B3. */
 export function Segmented<T extends string>({
   items,
   value,
@@ -470,21 +722,22 @@ export function Segmented<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="flex rounded-[4px] bg-[#1F1F1F] p-[2px]">
-      {items.map((it) => {
+    <div className="flex gap-px">
+      {items.map((it, i) => {
         const on = it.id === value;
+        const r = items.length === 1 ? 'rounded-[4px]' : i === 0 ? 'rounded-l-[4px]' : i === items.length - 1 ? 'rounded-r-[4px]' : '';
         return (
           <button
             key={it.id}
             type="button"
             title={it.title}
             onClick={() => onChange(it.id)}
-            className={`flex h-[22px] flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-[3px] px-1.5 text-[11px] ${
-              on ? 'bg-[#4A4A4A] text-white shadow' : 'text-[#A8A8A8] hover:text-white'
+            className={`flex h-[20px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap px-[6px] text-[11px] ${r} ${
+              on ? 'bg-[#4772B3] text-white hover:bg-[#5281C6]' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
             }`}
           >
-            {it.label}
-            {it.dot && <span className="h-[5px] w-[5px] rotate-45 bg-[#FFAF29]" />}
+            <span className="truncate">{it.label}</span>
+            {it.dot && <span className="h-[5px] w-[5px] shrink-0 rotate-45 bg-current" />}
           </button>
         );
       })}
@@ -492,7 +745,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Tombol standar: satu gaya untuk seluruh panel. */
+/**
+ * Tombol operator Blender: #545454 (hover #656565), aktif/tertekan biru #4772B3.
+ * `ghost` = tanpa emboss (seperti tombol menu di header); `danger` = peringatan (merah redup).
+ */
 export function Btn({
   children,
   onClick,
@@ -501,6 +757,7 @@ export function Btn({
   disabled,
   active,
   className = '',
+  join,
 }: {
   children: ReactNode;
   onClick?: () => void;
@@ -509,25 +766,111 @@ export function Btn({
   disabled?: boolean;
   active?: boolean;
   className?: string;
+  join?: Join;
 }) {
   const v = active
-    ? 'bg-[#4C8DF6] text-white'
-    : variant === 'primary'
-      ? 'bg-[#3B6FD0] text-white hover:bg-[#4C8DF6]'
-      : variant === 'danger'
-        ? 'bg-[#3A2626] text-[#F3B9B9] hover:bg-[#4E2C2C]'
-        : variant === 'ghost'
-          ? 'text-[#BDBDBD] hover:bg-[#3A3A3A] hover:text-white'
-          : 'bg-[#3A3A3A] text-[#E6E6E6] hover:bg-[#474747]';
+    ? 'bg-[#4772B3] text-white hover:bg-[#5281C6]'
+    : variant === 'danger'
+      ? 'bg-[#7A3434] text-white hover:bg-[#8C3D3D]'
+      : variant === 'ghost'
+        ? 'text-[#E6E6E6] hover:bg-[#545454]/60'
+        : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]';
   return (
     <button
       type="button"
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-[24px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-[11px] disabled:cursor-default disabled:opacity-40 ${v} ${className}`}
+      className={`inline-flex h-[20px] cursor-pointer items-center justify-center gap-[5px] whitespace-nowrap px-[8px] text-[11px] disabled:cursor-default disabled:opacity-50 ${joinRadius(join)} ${v} ${className}`}
     >
       {children}
     </button>
+  );
+}
+
+/* ═══════════════════════ POPOVER & MENU ═══════════════════════ */
+
+/**
+ * Popover Blender (#181818, sudut 6 px) dengan panah segitiga menunjuk tombol pemanggilnya.
+ * `arrowX` = posisi panah dari kiri (px); popover diletakkan pemanggil (absolute).
+ */
+export function BlenderPopover({ children, arrowX = 18, className = '', width }: { children: ReactNode; arrowX?: number; className?: string; width?: number }) {
+  return (
+    <div className={`relative rounded-[6px] bg-[#181818] shadow-[0_4px_16px_rgba(0,0,0,0.45)] ${className}`} style={width ? { width } : undefined}>
+      {children}
+      <div
+        className="absolute -bottom-[6px] h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-[#181818]"
+        style={{ left: arrowX - 6 }}
+      />
+    </div>
+  );
+}
+
+/** Judul bagian di menu (teks redup, tanpa interaksi). */
+export function MenuLabel({ children }: { children: ReactNode }) {
+  return <div className="flex h-[20px] items-center px-[8px] text-[11px] text-[#9E9E9E]">{children}</div>;
+}
+
+export function MenuSep() {
+  return <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />;
+}
+
+/**
+ * Item menu Blender: baris 22 px, hover/aktif = biru #4772B3 bersudut 3 px, ikon di kiri,
+ * keterangan / pintasan rata kanan berwarna redup.
+ */
+export function MenuItem({
+  icon,
+  label,
+  meta,
+  active,
+  disabled,
+  onClick,
+  onDoubleClick,
+  title,
+}: {
+  icon?: ReactNode;
+  label: ReactNode;
+  meta?: ReactNode;
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  onDoubleClick?: () => void;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
+      className={`group flex h-[22px] w-full cursor-pointer items-center gap-[6px] rounded-[3px] px-[8px] text-left text-[11px] disabled:cursor-default disabled:opacity-50 ${
+        active ? 'bg-[#4772B3] text-white' : 'text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white'
+      }`}
+    >
+      <span className="flex w-[16px] shrink-0 items-center justify-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {meta != null && meta !== '' && (
+        <span className={`shrink-0 pl-3 text-[10.5px] ${active ? 'text-[#DCE6F6]' : 'text-[#9E9E9E] group-hover:text-[#DCE6F6]'}`}>{meta}</span>
+      )}
+    </button>
+  );
+}
+
+/** Teks info Blender (ikon "i" + teks, tanpa kotak warna). */
+export function InfoLabel({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' }) {
+  return (
+    <div className="flex items-start gap-[6px] text-[11px] leading-[16px] text-[#CFCFCF]">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="mt-[1px] shrink-0">
+        {tone === 'warn' ? (
+          <path d="M7 1.5L13 12.5H1Z" fill="none" stroke="#E6A23C" strokeWidth="1.2" strokeLinejoin="round" />
+        ) : (
+          <circle cx="7" cy="7" r="5.6" fill="none" stroke="#CFCFCF" strokeWidth="1.2" />
+        )}
+        <path d={tone === 'warn' ? 'M7 5.2V8.6M7 10.2V10.4' : 'M7 6.2V10M7 4.1V4.3'} stroke={tone === 'warn' ? '#E6A23C' : '#CFCFCF'} strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }

@@ -59,12 +59,13 @@ export function results(file) {
 }
 /** klik subjek di panel Rekam lalu Mulai */
 export async function startViaPicker(c, name) {
+  // menu Blender: klik item subjek = langsung mulai
   const open = await c.ev(`!!document.querySelector('[data-scene-rec="main"]')`);
   if (!open) return 'no rec button';
   await c.ev(`window.__T.S.sceneRecPicker||document.querySelector('[data-scene-rec="main"]').click()`);
   await sleep(600);
-  const pick = await c.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim().startsWith(${JSON.stringify(name)}));if(!b)return null;b.click();return b.innerText.trim()})()`);
-  await sleep(400);
-  const go = await c.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Mulai rekam'));if(!b||b.disabled)return null;b.click();return 'ok'})()`);
+  const pick = await c.ev(`(()=>{const b=[...document.querySelector('[data-scene-rec="main"]').parentElement.querySelectorAll('button')].find(b=>b.innerText.trim().startsWith(${JSON.stringify(name)}));if(!b)return null;const t=b.innerText.trim();b.click();return t})()`);
+  await sleep(300);
+  const go = await c.ev(`window.__T.S.sceneRec?'ok':null`);
   return { pick, go };
 }

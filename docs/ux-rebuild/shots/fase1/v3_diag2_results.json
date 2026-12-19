@@ -1,0 +1,232 @@
+{
+ "before": {
+  "end": 410,
+  "c": {
+   "x": 87.874,
+   "y": 1.438,
+   "z": -37.615,
+   "g": 0,
+   "yaw": -3.141,
+   "handR": [
+    87.929,
+    1.559,
+    -37.836
+   ]
+  },
+  "h": {
+   "x": 87.878,
+   "y": 0,
+   "z": -37.683,
+   "h": -3.141
+  },
+  "train": {
+   "s": 6015.962,
+   "speed": 10.2,
+   "by": "set"
+  },
+  "rag": 0
+ },
+ "rec0": {
+  "m": "mounted",
+  "moving": 0,
+  "loco": [
+   87.874,
+   -37.616
+  ],
+  "rag": 0
+ },
+ "seq": [
+  {
+   "f": 442,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.166,
+    -37.67
+   ],
+   "gY": 0,
+   "pel": 1.097,
+   "rag": 0
+  },
+  {
+   "f": 442.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.116,
+    -37.676
+   ],
+   "gY": 0,
+   "pel": 1.045,
+   "rag": 0
+  },
+  {
+   "f": 443.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.081,
+    -37.68
+   ],
+   "gY": 0,
+   "pel": 0.991,
+   "rag": 0
+  },
+  {
+   "f": 443.8,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.061,
+    -37.682
+   ],
+   "gY": 0,
+   "pel": 0.933,
+   "rag": 0
+  },
+  {
+   "f": 444.4,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.875,
+   "rag": 0
+  },
+  {
+   "f": 445,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.846,
+   "rag": 0
+  },
+  {
+   "f": 445.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.835,
+   "rag": 0
+  },
+  {
+   "f": 446.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.84,
+   "rag": 0
+  },
+  {
+   "f": 446.8,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.855,
+   "rag": 0
+  },
+  {
+   "f": 447.4,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.882,
+   "rag": 0
+  },
+  {
+   "f": 448,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.915,
+   "rag": 0
+  },
+  {
+   "f": 448.6,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.935,
+   "rag": 0
+  },
+  {
+   "f": 449.2,
+   "m": "dismounting",
+   "act": "grounded",
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "pel": 0.94,
+   "rag": 0
+  },
+  {
+   "f": 449.8,
+   "m": "unmounted",
+   "act": "ragdoll",
+   "loco": [
+    87.061,
+    -37.717
+   ],
+   "gY": 0,
+   "pel": 0.946,
+   "rag": 2
+  }
+ ],
+ "rag": [
+  {
+   "fn": "applyImpact",
+   "f": 449.8,
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "args": "[{\"vx\":1.0200000000004372,\"vz\":-5.712000000002445,\"vy\":0.6120000000002619,\"forceRagdoll\":true}]",
+   "stack": "at Train.impacts (src/sim/train.ts:276:24) | at Train.update (src/sim/train.ts:333:10) | at loop (src/sim/engine.ts:2288:25)"
+  },
+  {
+   "fn": "enterRagdoll",
+   "f": 449.8,
+   "loco": [
+    87.058,
+    -37.683
+   ],
+   "gY": 0,
+   "args": "[[1.02,0.612,-5.712],null,false]",
+   "stack": "at ActionMachine.applyImpact (src/sim/actionMachine.ts:233:12) | at A.<computed> [as applyImpact] (<anonymous>:4:519) | at Train.impacts (src/sim/train.ts:276:24) | at Train.update (src/sim/train.ts:333:10) | at loop (src/sim/engine.ts:2288:25)"
+  }
+ ]
+}

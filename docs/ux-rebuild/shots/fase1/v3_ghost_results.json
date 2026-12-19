@@ -1,0 +1,22 @@
+{
+ "no_train_keys": {
+  "recOnTrain": false,
+  "ghost": true,
+  "shownBy": "set",
+  "keyed": false
+ },
+ "after_cancel": {
+  "ghost": false
+ },
+ "train_subject": {
+  "ghost": false
+ },
+ "with_train_keys": {
+  "recOnTrain": false,
+  "ghost": false,
+  "keyedNow": {
+   "s": 6084.3939499999715,
+   "speed": 9.633999999998196
+  }
+ }
+}
