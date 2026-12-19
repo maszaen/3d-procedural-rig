@@ -1,0 +1,126 @@
+{
+ "cuts_before": [
+  {
+   "id": "last_bloom_s01_cut1",
+   "f": 0,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut2",
+   "f": 82,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut3",
+   "f": 245,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut4",
+   "f": 348,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut5",
+   "f": 437,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut6",
+   "f": 540,
+   "end": null
+  },
+  {
+   "id": "last_bloom_s01_cut7",
+   "f": 720,
+   "end": null
+  }
+ ],
+ "cuts_after": [
+  {
+   "f": 0,
+   "end": null
+  },
+  {
+   "f": 82,
+   "end": 150
+  },
+  {
+   "f": 245,
+   "end": null
+  },
+  {
+   "f": 348,
+   "end": null
+  },
+  {
+   "f": 437,
+   "end": null
+  },
+  {
+   "f": 540,
+   "end": null
+  },
+  {
+   "f": 720,
+   "end": 800
+  }
+ ],
+ "A_dipotong_82_150": {
+  "seekTo": 100,
+  "endTitle": "Ke frame terakhir shot aktif (f149)",
+  "got": [
+   149,
+   82
+  ]
+ },
+ "A_cut_at_149_150": [
+  82,
+  null
+ ],
+ "B_celah_200": {
+  "seekTo": 200,
+  "endTitle": "Ke frame terakhir shot aktif (f149)",
+  "got": [
+   149,
+   82
+  ]
+ },
+ "C_terakhir_720_800": {
+  "seekTo": 750,
+  "endTitle": "Ke frame terakhir shot aktif (f799)",
+  "got": [
+   799,
+   720
+  ]
+ },
+ "D_utuh_245_348": {
+  "seekTo": 300,
+  "endTitle": "Ke frame terakhir shot aktif (f347)",
+  "got": [
+   347,
+   245
+  ]
+ },
+ "E_key_di_shot_dipotong": {
+  "seekTo": 140,
+  "endTitle": "Ke frame terakhir shot aktif (f149)",
+  "got": [
+   142,
+   146,
+   146,
+   142
+  ]
+ },
+ "F_range_100": [
+  82,
+  149
+ ],
+ "timeline_rect": [
+  0,
+  0,
+  1600,
+  1000
+ ],
+ "console": null
+}

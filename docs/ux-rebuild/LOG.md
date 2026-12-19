@@ -469,3 +469,17 @@ Bukti (`tools/fase1/hdr.mjs`, `hdr2.mjs`, `shotkeys.mjs`, `shots/fix_hdr/`):
 - Terbang / Auto-key: status muncul di bar atas, 0 banner di viewport, 0 em-dash di teks DOM & tooltip,
   0 error konsol. Lebar 1600 dan 1280 tanpa chip terpotong (`04_autokey_header_*.png`).
 - Shot 2 (f82 sampai f244): key berikutnya 82, 86, 90, 94, sebelumnya 90, akhir shot 244, awal shot 82.
+
+### Perbaikan: "Ke frame terakhir shot aktif" mengabaikan batas akhir shot
+User: tombol akhir shot tidak benar-benar ke akhir shot. Penyebab: `jumpShotEdge`, `jumpKeyInActiveShot` dan
+`getActiveShotRange` menghitung akhir shot = awal shot berikutnya dikurangi 1 (shot terakhir = durasi scene) dan
+mengabaikan `end` shot. Shot yang dipotong (mis. dibuat 3 dtk dari pandangan) jadi meloncat ke area tanpa kamera
+atau ke ujung scene. Tes sebelumnya kebetulan hanya memakai shot yang tidak dipotong.
+- Satu sumber: `activeShotSpan()` memakai `cutEndFrame`, `last` = frame terakhir yang masih menampilkan shot.
+  Dipakai tombol awal/akhir shot, key di shot, Reset keyframe shot dan Create Shot Start→End Keys.
+- Tooltip tombol menyebut frame tujuannya, mis. "Ke frame terakhir shot aktif (f149)".
+
+Bukti (`tools/fase1/shotend.mjs`, `shots/fix_hdr/shotend_results.json`, `05_akhir_shot_dipotong.png`):
+- Shot 82 dipotong di 150: akhir ke 149 (kode lama 244), di f150 sudah tanpa kamera. Dari celah f200: 149.
+- Shot terakhir 720 dipotong di 800: 799 (kode lama 864). Shot utuh 245 sampai 347: 347.
+- Key di shot yang dipotong tidak melewati 149 (142, 146, berhenti, kembali 142).

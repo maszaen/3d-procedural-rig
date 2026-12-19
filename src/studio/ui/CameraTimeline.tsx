@@ -578,6 +578,7 @@ export function CameraTimeline({
   let curShot = -1;
   for (let i = 0; i < cutsSorted.length; i++) if (cutsSorted[i].frame <= session.frame) curShot = i;
   const shotSpan = (i: number): [number, number] => [cutsSorted[i].frame, cutEndFrame(cutsSorted, i, duration)];
+  const activeSpan = session.activeShotSpan();
   const goShot = (i: number) => {
     if (i < 0 || i >= cutsSorted.length) return;
     const c = cutsSorted[i];
@@ -834,16 +835,16 @@ export function CameraTimeline({
               </button>
             </div>
             <div data-shot-nav className="flex items-center gap-px overflow-hidden rounded-[4px]">
-              <button type="button" title="Ke frame awal shot aktif" onClick={() => session.jumpShotEdge(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+              <button type="button" data-shot-edge="start" title={`Ke frame awal shot aktif${activeSpan ? ` (f${activeSpan.start})` : ''}`} onClick={() => session.jumpShotEdge(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
                 <IconJumpStart width={12} height={12} />
               </button>
-              <button type="button" title="Keyframe sebelumnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+              <button type="button" data-shot-key="prev" title="Keyframe sebelumnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
                 <IconKeyPrev width={13} height={13} />
               </button>
-              <button type="button" title="Keyframe berikutnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+              <button type="button" data-shot-key="next" title="Keyframe berikutnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
                 <IconKeyNext width={13} height={13} />
               </button>
-              <button type="button" title="Ke frame akhir shot aktif" onClick={() => session.jumpShotEdge(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+              <button type="button" data-shot-edge="end" title={`Ke frame terakhir shot aktif${activeSpan ? ` (f${activeSpan.last})` : ''}`} onClick={() => session.jumpShotEdge(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
                 <IconJumpEnd width={12} height={12} />
               </button>
             </div>

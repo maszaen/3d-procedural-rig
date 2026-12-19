@@ -77,6 +77,7 @@ import {
   CAM_PALETTE,
   createDefaultCamera,
   makeCurve,
+  cutEndFrame,
   parseRigmoJson,
   rigmoId,
   serializeRigmoFile,
@@ -3877,16 +3878,24 @@ export class RigmoSession {
 
   /** Rentang frame Shot aktif tempat playhead berada `[startFrame, endFrame]`. */
   getActiveShotRange(): { cut: CamCut; startFrame: number; endFrame: number } {
-    const cuts = this.cuts;
-    let idx = 0;
-    for (let i = 0; i < cuts.length; i++) {
-      if (cuts[i].frame <= this.exactFrame + 1e-4) idx = i;
-      else break;
-    }
-    const cut = cuts[idx] ?? cuts[0];
-    const startFrame = cut?.frame ?? 0;
-    const endFrame = Math.max(startFrame + 1, (cuts[idx + 1]?.frame ?? this.project.duration) - 1);
-    return { cut, startFrame, endFrame };
+    const sp = this.activeShotSpan();
+    if (!sp) return { cut: this.cuts[0], startFrame: 0, endFrame: Math.max(1, this.project.duration - 1) };
+    return { cut: sp.cut, startFrame: sp.start, endFrame: sp.last };
+  }
+
+  /**
+   * Shot aktif di playhead: shot terakhir yang mulai di atau sebelum playhead (di celah tanpa kamera = shot yang baru
+   * selesai). `last` = frame TERAKHIR yang masih menampilkan shot itu, memakai batas `end` shot bila diisi
+   * (shot bisa selesai sebelum shot berikutnya mulai), bukan sekadar awal shot berikutnya.
+   */
+  activeShotSpan(): { i: number; cut: CamCut; start: number; last: number } | null {
+    const cuts = [...this.cuts].sort((a, b) => a.frame - b.frame);
+    if (!cuts.length) return null;
+    let i = 0;
+    for (let k = 0; k < cuts.length; k++) if (cuts[k].frame <= this.exactFrame + 1e-4) i = k;
+    const start = cuts[i].frame;
+    const last = Math.max(start, cutEndFrame(cuts, i, this.project.duration) - 1);
+    return { i, cut: cuts[i], start, last };
   }
 
   /**
@@ -4304,13 +4313,8 @@ export class RigmoSession {
 
   /** Loncat ke frame AWAL (−1) atau AKHIR (+1) shot aktif di playhead. */
   jumpShotEdge(dir: -1 | 1) {
-    const cuts = [...this.cuts].sort((a, b) => a.frame - b.frame);
-    const cur = this.frame;
-    let ci = 0;
-    for (let i = 0; i < cuts.length; i++) if (cuts[i].frame <= cur) ci = i;
-    if (!cuts[ci]) return;
-    const end = ci + 1 < cuts.length ? cuts[ci + 1].frame - 1 : this.project.duration;
-    this.seek(dir < 0 ? cuts[ci].frame : end);
+    const sp = this.activeShotSpan();
+    if (sp) this.seek(dir < 0 ? sp.start : sp.last);
   }
 
   setSpectatorPositioning(v: boolean) {
@@ -4341,17 +4345,13 @@ export class RigmoSession {
 
   /** Loncat ke keyframe sebelumnya/berikutnya milik kamera SHOT AKTIF, hanya di dalam rentang shot itu. */
   jumpKeyInActiveShot(dir: -1 | 1) {
-    const cuts = [...this.cuts].sort((a, b) => a.frame - b.frame);
+    const sp = this.activeShotSpan();
+    if (!sp) return;
     const cur = this.frame;
-    let ci = 0;
-    for (let i = 0; i < cuts.length; i++) if (cuts[i].frame <= cur) ci = i;
-    const cut = cuts[ci];
-    if (!cut) return;
-    const end = ci + 1 < cuts.length ? cuts[ci + 1].frame - 1 : this.project.duration;
-    const cam = this.cameras.find((c) => c.id === cut.cameraId);
+    const cam = this.cameras.find((c) => c.id === sp.cut.cameraId);
     if (!cam) return;
     const pts = new Set<number>();
-    for (const arr of allCamKeyLists(cam)) for (const k of arr) if (k.frame >= cut.frame && k.frame <= end) pts.add(k.frame);
+    for (const arr of allCamKeyLists(cam)) for (const k of arr) if (k.frame >= sp.start && k.frame <= sp.last) pts.add(k.frame);
     const sorted = [...pts].sort((a, b) => a - b);
     const to = dir > 0 ? sorted.find((f) => f > cur) : [...sorted].reverse().find((f) => f < cur);
     if (to !== undefined) this.seek(to);
