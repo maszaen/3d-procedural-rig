@@ -613,3 +613,12 @@ mesh tambahan.
 - Rekam di scene dengan pemeran custom: pemain engine memakai kostum custom, take f12 sampai f48, 0 error.
 - Foto: `shots/cast/08_depan_perempuan.png` (default, perempuan, perempuan ideal, perempuan gendut),
   `16_perempuan_bawaan_depan.png`, `18_aset_custom_depan.jpg`, `11_panel_manusia.png`, `13_panel_kuda.png`.
+
+### Perbaikan: bentuk gendut kurang ke bawah
+User: bentuk gendut aneh, bagian bawahnya kurang. Penyebab: perut berhenti mendadak di ujung bawah baju (tepat di
+pinggul), menyisakan "rak" ke tutup pinggul di bawahnya, dan puncak perutnya terlalu tinggi.
+- Puncak perut diturunkan ke sekitar sabuk, naik landai ke dada dan menutup cepat di bawah.
+- Bentuk berperut (Gendut, Perempuan gendut) mendapat lanjutan badan di bawah ujung baju yang mengecil mengikuti
+  tutup pinggul (`bellyUnderGeometry`), jadi perut menutup bulat ke arah pinggul. Rompi & sabuk ikut perut.
+- Bukti: `shots/cast/20_perut_profil_polos.jpg`, `21_perut_serong_polos.jpg`, `22_perut_profil_rompi.jpg`,
+  `23_perut_serong_rompi.jpg` (default, gendut, perempuan gendut).

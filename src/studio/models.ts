@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Rig } from '../sim/rig';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
-import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, outfitOf, shapeBody, starShape, type PieceCtx } from './wardrobeParts';
+import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, bellyUnderGeometry, hasBelly, outfitOf, shapeBody, starShape, type PieceCtx } from './wardrobeParts';
 export function disposeTree(root:THREE.Object3D) {
   const geometries=new Set<THREE.BufferGeometry>(), materials=new Set<THREE.Material>(), textures=new Set<THREE.Texture>();
   root.traverse(obj=>{if(obj instanceof THREE.Mesh){
@@ -130,6 +130,8 @@ export class Wardrobe {
     }
     // Badan dasar dan kerah.
     b.tube(j,look.shirt,0,0,0,0.139,0.148,0.395,0.80);
+    // bentuk berperut: badan menutup bulat ke pinggul di bawah ujung baju
+    if(hasBelly(shape))b.mesh(j,bellyUnderGeometry(),look.shirt);
     b.tube(j,base.collar==='shirt'?look.shirt:look.trim,0,0.177,0,0.124,0.137,0.032,0.81);
     const front=0.121;
     const ctx:PieceCtx={
