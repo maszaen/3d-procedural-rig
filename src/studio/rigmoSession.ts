@@ -243,6 +243,8 @@ export class RigmoSession {
   /** Frame terakhir hasil simulasi yang sudah ter-cache bersambung dari 0 (diisi stage; −1 = kosong). */
   simCachedUpTo = -1;
   lockCameraToView = false;
+  /** keadaan lock sebelum Terbang dinyalakan, dikembalikan saat Terbang dimatikan */
+  private lockBeforeFly = false;
   showPiP = true;
   showOverlays = true;
   gizmoMode: CameraGizmoMode = 'moveEye';
@@ -376,6 +378,15 @@ export class RigmoSession {
   }
 
   /** Kunci UI untuk render ulang (status rekam). */
+  /** Kunci render ulang panel animasi: nilai pratinjau / key (editRev), pilihan aktor/kontrol/key/take/layer. */
+  get animUiKey(): string {
+    const sel = this.animSel ? `${this.animSel.actorId}:${this.animSel.rig}` : '-';
+    const keys = this.animSelKeys.map((k) => `${k.actorId}/${k.control ?? ''}/${k.frame}`).join(',');
+    return `${this.editRev}|${sel}|${this.animControl ?? ''}|${keys}|${this.animSelTake?.takeId ?? ''}|${this.animLayerId}|${
+      this.animSelContact?.contactId ?? ''
+    }|${this.animAutoKey}|${this.animNotice}|${this.animSaveState}|${this.animPreview ? this.animPreview.actorId : ''}`;
+  }
+
   get sceneRecUiKey(): string {
     const r = this.sceneRec;
     return `${r ? `${r.phase}:${r.subject.id}:${r.horseId ?? ''}` : '-'}|${this.sceneRecPicker}:${this.sceneRecPick}|${this.sceneRecResult?.at ?? 0}|${JSON.stringify(this.sceneRecOpts)}`;
@@ -550,7 +561,7 @@ export class RigmoSession {
         this.studioMode = ui.studioMode;
       }
       if (ui.viewMode === 'free' || ui.viewMode === 'viewfinder') this.viewMode = ui.viewMode;
-      if (typeof ui.lockCameraToView === 'boolean') this.lockCameraToView = ui.lockCameraToView;
+      // Lock Camera to View selalu mulai MATI (seperti Record): lock yang tertinggal dari sesi lalu menggeser kamera shot diam-diam
       if (typeof ui.showPiP === 'boolean') this.showPiP = ui.showPiP;
       if (typeof ui.showOverlays === 'boolean') this.showOverlays = ui.showOverlays;
       if (ui.gizmoMode === 'select' || ui.gizmoMode === 'moveEye' || ui.gizmoMode === 'moveTarget') {
@@ -2624,6 +2635,11 @@ export class RigmoSession {
 
   setLockCameraToView(v: boolean) {
     this.lockCameraToView = v;
+    // Terbang butuh lock: membuka lock = selesai Terbang (tanpa menyalakan lock lagi)
+    if (!v && this.spectatorPositioning) {
+      this.spectatorPositioning = false;
+      this.lockBeforeFly = false;
+    }
     this.saveSessionUi();
     this.notify();
   }
@@ -4317,11 +4333,19 @@ export class RigmoSession {
     if (sp) this.seek(dir < 0 ? sp.start : sp.last);
   }
 
+  /**
+   * Terbang menyalakan Lock Camera to View; saat Terbang dimatikan lock dikembalikan ke keadaan sebelum Terbang
+   * (dulu lock dibiarkan nyala, jadi orbit/geser viewport diam-diam menggeser kamera shot).
+   */
   setSpectatorPositioning(v: boolean) {
+    if (v === this.spectatorPositioning) return this.notify();
     this.spectatorPositioning = v;
     if (v) {
+      this.lockBeforeFly = this.lockCameraToView;
       if (this.viewMode !== 'viewfinder') this.setViewMode('viewfinder', false);
       if (!this.lockCameraToView) this.setLockCameraToView(true);
+    } else if (!this.lockBeforeFly && this.lockCameraToView) {
+      this.setLockCameraToView(false);
     }
     this.notify();
   }

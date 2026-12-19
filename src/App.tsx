@@ -396,7 +396,7 @@ export function App() {
         )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
         }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
-          studio.session.sceneRecUiKey}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
+          studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
       : 'init';
   useSyncExternalStore(subscribe, getSnap);
 
@@ -1971,7 +1971,7 @@ export function App() {
                         {playtestHud.train.nextStop && (
                           <div className="px-[2px] text-[#CFCFCF]">
                             Stasiun berikut: {playtestHud.train.nextStop}
-                            {playtestHud.train.nextStopM !== null && ` · ${playtestHud.train.nextStopM >= 1000 ? (playtestHud.train.nextStopM / 1000).toFixed(1) + ' km' : playtestHud.train.nextStopM + ' m'}`}
+                            {playtestHud.train.nextStopM !== null && ` · ${Math.round(playtestHud.train.nextStopM)} m`}
                           </div>
                         )}
                         {playtestHud.train.notice && <div className="px-[2px] text-[#E6A23C]">{playtestHud.train.notice}</div>}

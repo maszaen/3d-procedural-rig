@@ -1,0 +1,65 @@
+{
+ "route_slider_gone": true,
+ "km_in_panel": false,
+ "start": {
+  "s": 5843.3,
+  "field": "Dari peron Dust Creek -103.8 m",
+  "info": "104 m sebelum peron Dust Creek"
+ },
+ "station_clicked": "Dust Creek",
+ "after_station": {
+  "s": 5947.1,
+  "field": "Dari peron Dust Creek 0.0 m",
+  "info": "Tepat di peron Dust Creek"
+ },
+ "drag_plus100px": {
+  "s": 5957.1,
+  "field": "Dari peron Dust Creek 10.0 m",
+  "info": "10.0 m lewat peron Dust Creek"
+ },
+ "typed_minus25": {
+  "s": 5922.1,
+  "field": "Dari peron Dust Creek -25.0 m",
+  "info": "25.0 m sebelum peron Dust Creek"
+ },
+ "panel_rect": [
+  1299,
+  439,
+  289,
+  197
+ ],
+ "lock": {
+  "a_start": {
+   "fly": false,
+   "lock": false
+  },
+  "b_fly_on": {
+   "fly": true,
+   "lock": true
+  },
+  "c_fly_off": {
+   "fly": false,
+   "lock": false
+  },
+  "d_lock_on_manual": {
+   "fly": false,
+   "lock": true
+  },
+  "e_fly_on": {
+   "fly": true,
+   "lock": true
+  },
+  "f_fly_off_keeps_manual_lock": {
+   "fly": false,
+   "lock": true
+  },
+  "g_fly_on": {
+   "fly": true,
+   "lock": true
+  },
+  "h_unlock_ends_fly": {
+   "fly": false,
+   "lock": false
+  }
+ }
+}

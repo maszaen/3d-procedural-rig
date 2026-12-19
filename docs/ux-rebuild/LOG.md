@@ -483,3 +483,23 @@ Bukti (`tools/fase1/shotend.mjs`, `shots/fix_hdr/shotend_results.json`, `05_akhi
 - Shot 82 dipotong di 150: akhir ke 149 (kode lama 244), di f150 sudah tanpa kamera. Dari celah f200: 149.
 - Shot terakhir 720 dipotong di 800: 799 (kode lama 864). Shot utuh 245 sampai 347: 347.
 - Key di shot yang dipotong tidak melewati 149 (142, 146, berhenti, kembali 142).
+
+## Perbaikan: posisi kereta terlalu peka, lock kamera tertinggal sesudah Terbang
+
+Keluhan user: slider "Rute" (5.92 km dalam beberapa senti layar) melesat jauh sekali digeser sedikit, satuan km
+tidak terbaca. Mematikan Terbang tidak mematikan Lock Camera to View.
+
+- Panel Posisi di rel ditulis ulang: tombol "Taruh di peron" lalu satu field "Dari peron <nama>" dalam meter
+  (minus = sebelum peron, plus = sudah lewat). Seret 10 px = 1 m, Shift lebih halus, Ctrl per 1 m, klik untuk
+  ketik. Peron acuan dikunci selama seret. Slider rute, field jarak absolut (16757.8 m) dan "Geser halus" dibuang.
+  Jarak stasiun berikutnya di HUD masinis juga meter.
+- Panel animasi tidak dirender ulang saat nilai pratinjau / key / pilihan berubah (snapshot App tidak memuat state
+  animasi), jadi field memakai nilai basi. Ditambah `animUiKey` (editRev + pilihan) ke snapshot.
+- Terbang menyimpan keadaan lock sebelum menyala dan mengembalikannya saat dimatikan. Membuka lock saat Terbang
+  = Terbang selesai. Lock tidak lagi dimuat nyala dari sesi lalu (mulai mati, seperti Record).
+
+Bukti (`tools/fase1/trainpos.mjs`, `shots/fix_train/`):
+- Klik peron Dust Creek: 0.0 m "Tepat di peron". Seret 100 px: +10.0 m. Ketik -25: "25.0 m sebelum peron".
+  Tidak ada slider rute, tidak ada "km" di panel.
+- Lock: mati → Terbang on (lock nyala) → Terbang off (lock mati). Lock nyala manual → Terbang on/off → lock tetap
+  nyala. Buka lock saat Terbang → Terbang mati.
