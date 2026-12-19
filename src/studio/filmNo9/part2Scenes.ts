@@ -112,7 +112,7 @@ function buildScene06Saloon(): RigmoProject {
     })
     .addShot({
       id: 'cam03',
-      label: '03 · Interior Lantai 1 Red Saloon — Moe Menahan Jack & Silas',
+      label: '03 · Interior Lantai 1 Red Saloon · Moe Menahan Jack & Silas',
       startSec: 44.0,
       endSec: 71.0,
       eye: [-9.2, 1.95, 15.2],
@@ -425,7 +425,7 @@ function buildScene08CaveChase(): RigmoProject {
 
   s.addShot({
     id: 'cam01',
-    label: '01 · Interior Gua Kristal — Penemuan Peti Piagam 1899',
+    label: '01 · Interior Gua Kristal · Penemuan Peti Piagam 1899',
     startSec: 0,
     endSec: 18.0,
     eye: [-54.4, 1.85, -132.2],
@@ -450,7 +450,7 @@ function buildScene08CaveChase(): RigmoProject {
     })
     .addShot({
       id: 'cam03',
-      label: '03 · Mulut Gua — Jack Menghadang & Clara Naik Blaze',
+      label: '03 · Mulut Gua · Jack Menghadang & Clara Naik Blaze',
       startSec: 36.5,
       endSec: 54.5,
       eye: [-52.8, 2.3, -122.2],
@@ -462,7 +462,7 @@ function buildScene08CaveChase(): RigmoProject {
     })
     .addShot({
       id: 'cam04',
-      label: '04 · High-Speed Side Tracking — Dual Gallop Jalur Hutan!',
+      label: '04 · High-Speed Side Tracking · Dual Gallop Jalur Hutan!',
       startSec: 54.5,
       endSec: 71.0,
       eye: [-63.5, 2.1, -110.0],
@@ -666,7 +666,7 @@ function buildScene09Showdown(): RigmoProject {
     })
     .addShot({
       id: 'cam06',
-      label: '06 · Interior Bata Sel Besi Kantor Sheriff — Pintu Terkunci!',
+      label: '06 · Interior Bata Sel Besi Kantor Sheriff · Pintu Terkunci!',
       startSec: 96.5,
       endSec: 108.5,
       eye: [35.4, 1.9, -10.2],
@@ -784,7 +784,7 @@ function buildScene10Epilogue(): RigmoProject {
     })
     .addShot({
       id: 'cam03',
-      label: '03 · Peluit Kereta No. 9 — Sheriff Walt & Rosa Tersenyum',
+      label: '03 · Peluit Kereta No. 9 · Sheriff Walt & Rosa Tersenyum',
       startSec: 36.0,
       endSec: 53.0,
       eye: [8.4, 2.0, 35.4],
@@ -836,7 +836,7 @@ function buildScene10Epilogue(): RigmoProject {
     })
     .addShot({
       id: 'cam07',
-      label: '07 · GRAND CRANE FINALE — Panorama Seluruh Kota & Danau (21:40)',
+      label: '07 · GRAND CRANE FINALE · Panorama Seluruh Kota & Danau (21:40)',
       startSec: 103.5,
       endSec: 130.0,
       eye: [24.0, 5.2, 34.0],

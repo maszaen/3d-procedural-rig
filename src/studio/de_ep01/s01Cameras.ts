@@ -191,7 +191,7 @@ const sideOf = (a: V3, bb: V3, p: V3) => Math.sign((bb[0] - a[0]) * (p[2] - a[2]
 export function shootDE01S01(b: SceneBuilder, LN: LineEv[], m: S01Marks) {
   const ln = (i: number, id: DeCastId) => {
     const l = LN[i];
-    if (!l || l.id !== id) throw new Error(`s01Cameras: baris #${i} seharusnya ${id}, dapat ${l?.id ?? '—'}`);
+    if (!l || l.id !== id) throw new Error(`s01Cameras: baris #${i} seharusnya ${id}, dapat ${l?.id ?? '-'}`);
     return l;
   };
   /** cut sedikit sebelum suara masuk */

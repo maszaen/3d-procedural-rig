@@ -596,7 +596,7 @@ export function GraphEditor({
                       <button
                         key={d.id}
                         type="button"
-                        title={`${d.label} — klik: tampil/sembunyi · klik ganda: solo`}
+                        title={`${d.label} · klik: tampil/sembunyi · klik ganda: solo`}
                         onClick={() => toggle(d.id)}
                         onDoubleClick={() => solo(d.id)}
                         className={`flex items-center gap-1 rounded-[3px] px-1 py-[1px] ${isOn ? 'bg-[#323232] text-[#EEE]' : 'text-[#6F6F6F] hover:text-[#BBB]'} ${selCh === d.id ? 'ring-1 ring-[#FFAF29]' : ''}`}
@@ -786,7 +786,7 @@ export function GraphEditor({
               >
                 <title>
                   Gagang easing {hp.b.def.label}
-                  {hp.flat ? ' (nilai awal = akhir: geser kiri/kanan untuk timing kurva)' : ''} — drag untuk ubah percepatan
+                  {hp.flat ? ' (nilai awal = akhir: geser kiri/kanan untuk timing kurva)' : ''} · drag untuk ubah percepatan
                 </title>
               </circle>
             </g>

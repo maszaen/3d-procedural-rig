@@ -225,7 +225,7 @@ function route(b: SceneBuilder, h: string, t0: number, from: [number, number], l
 let TS_SCR = 0;
 
 export function buildS01(): RigmoProject {
-  const b = new SceneBuilder('ww01_s01', 'S01 · Cold Open — Kabur dari Redrock', manifest as unknown as VoiceManifest);
+  const b = new SceneBuilder('ww01_s01', 'S01 · Cold Open · Kabur dari Redrock', manifest as unknown as VoiceManifest);
   // slow-motion sungguhan di sekitar tembakan Nora (peluru terbang → kuda pengejar tertembak)
   const T_FIRE = T_ALARM + D_CRASH1 - 0.12;
   const T_HIT = T_ALARM + D_CRASH1;
@@ -415,7 +415,7 @@ export function buildS01(): RigmoProject {
   // O · PEMBUKA: third-person close-up dari balik bahu Nora yang jongkok di sisi pos komando; kamera zoom telefoto
   //     halus ke titik-titik pantauan (penjaga menara → geng di depan pagar halaman) lalu kembali ke Nora
   b.shot(0, {
-    label: 'Pembuka — Nora mengamati (third-person, tele)',
+    label: 'Pembuka · Nora mengamati (third-person, tele)',
     focal: 32,
     aperture: 5.6,
     focalKeys: [
@@ -439,7 +439,7 @@ export function buildS01(): RigmoProject {
   });
   // A · establishing dari pojok kanan-bawah di atas pagar, turun pelan sambil tilt naik — Nora menyusuri palisade barat
   b.shot(10.0, {
-    label: 'Pojok pagar — establishing',
+    label: 'Pojok pagar · establishing',
     focal: 24,
     aperture: 16,
     keys: [
@@ -449,14 +449,14 @@ export function buildS01(): RigmoProject {
   });
   // N1 · Nora mengendap — rendah di depan jalurnya, mengikuti kepala
   b.shot(19.4, {
-    label: 'Nora mengendap — rendah',
+    label: 'Nora mengendap · rendah',
     focal: 50,
     aperture: 4,
     keys: [{ at: 19.4, mode: 'look', actor: 'nora', eye: [210.5, 0.9, -82.2], bone: 'head', smooth: 0.3 }],
   });
   // B · teras pos komando, telefoto ekstrem melewati kuda tertambat: fokus geng mengobrol → Nora tiba-tiba lewat → rack focus
   b.shot(21.4, {
-    label: 'Teras — telefoto rack focus ke Nora',
+    label: 'Teras · telefoto rack focus ke Nora',
     focal: 85,
     aperture: 2.8,
     focusKeys: [
@@ -499,7 +499,7 @@ export function buildS01(): RigmoProject {
   });
   // G · geng berlari ke tiang tambat & naik kuda — telefoto ekstrem dari jauh, pan pelan mengikuti
   b.shot(T_ALARM + 0.9, {
-    label: 'Geng lari & naik kuda — telefoto',
+    label: 'Geng lari & naik kuda · telefoto',
     focal: 135,
     aperture: 5.6,
     shake: 0.05,
@@ -511,7 +511,7 @@ export function buildS01(): RigmoProject {
   });
   // H · HOOK — ultrawide dekat di depan kuda Nora, ikut posisi
   b.shot(T_ALARM + 6.2, {
-    label: 'HOOK — ultrawide depan kuda',
+    label: 'HOOK · ultrawide depan kuda',
     focal: 16,
     aperture: 11,
     shake: 0.25,
@@ -530,7 +530,7 @@ export function buildS01(): RigmoProject {
   });
   // J · SATU KAMERA: Nora berpacu → menoleh & membidik → peluru slow-mo diikuti dari belakang → mundur sambil zoom telefoto ke kuda yang tumbang
   b.shot(T_ALARM + 10.4, {
-    label: 'Tembakan — peluru slow-mo',
+    label: 'Tembakan · peluru slow-mo',
     focal: 30,
     aperture: 5.6,
     shake: 0.2,
@@ -553,7 +553,7 @@ export function buildS01(): RigmoProject {
   });
   // L · third-person — menuju jembatan
   b.shot(T_ALARM + 17.2, {
-    label: 'Third-person — menuju jembatan',
+    label: 'Third-person · menuju jembatan',
     focal: 24,
     aperture: 11,
     shake: 0.18,
@@ -562,7 +562,7 @@ export function buildS01(): RigmoProject {
   });
   // M · F1 — kamera di tengah jembatan, mengunci Nora, zoom otomatis menurut jarak
   b.shot(T_ALARM + 20.2, {
-    label: 'Jembatan — kamera F1',
+    label: 'Jembatan · kamera F1',
     focal: 60,
     aperture: 16,
     autoZoom: { frameHeight: 4.2, min: 16, max: 220 },
@@ -571,7 +571,7 @@ export function buildS01(): RigmoProject {
   });
   // Q0 · Nora keluar jembatan & langsung belok kanan ke kota — dari perlintasan rel (cut tepat saat ia meninggalkan dek)
   b.shot(T_ALARM + 26.5, {
-    label: 'Keluar jembatan — belok kanan ke kota',
+    label: 'Keluar jembatan · belok kanan ke kota',
     focal: 28,
     aperture: 11,
     shake: 0.06,
@@ -580,7 +580,7 @@ export function buildS01(): RigmoProject {
   });
   // N · pengejar di jembatan — tracking samping rendah, berdampingan di tengah dek
   b.shot(T_ALARM + 30.4, {
-    label: 'Pengejar di jembatan — tracking samping',
+    label: 'Pengejar di jembatan · tracking samping',
     focal: 32,
     aperture: 8,
     shake: 0.18,
@@ -589,14 +589,14 @@ export function buildS01(): RigmoProject {
   });
   // O2 · insert: Toby di depan kandang peternakan mendengar tembakan, menatap ke timur
   b.shot(T_ALARM + 33.4, {
-    label: 'Toby di depan kandang — dengar tembakan',
+    label: 'Toby di depan kandang · dengar tembakan',
     focal: 40,
     aperture: 4,
     keys: [{ at: T_ALARM + 33.4, mode: 'look', actor: 'toby', eye: [-118.6, 1.5, 3.6], bone: 'head', smooth: 0.2 }],
   });
   // P · ultrawide depan — menuju kota
   b.shot(T_ALARM + 34.9, {
-    label: 'Ultrawide depan — menuju kota',
+    label: 'Ultrawide depan · menuju kota',
     focal: 18,
     aperture: 11,
     shake: 0.25,
@@ -605,14 +605,14 @@ export function buildS01(): RigmoProject {
   });
   // P1 · simpang ujung jembatan: pengejar ragu — Nora lenyap di balik stasiun (telefoto dari sisi stasiun)
   b.shot(T_ALARM + 38.9, {
-    label: 'Simpang — pengejar kehilangan pandangan',
+    label: 'Simpang · pengejar kehilangan pandangan',
     focal: 70,
     aperture: 8,
     keys: [{ at: T_ALARM + 38.9, mode: 'look', actor: 'jack', eye: [76.0, 2.4, 27.0], bone: 'chest', smooth: 0.3 }],
   });
   // Q3 · Main Street ke barat — tracking samping Nora
   b.shot(T_ALARM + 44.4, {
-    label: 'Main Street — tracking',
+    label: 'Main Street · tracking',
     focal: 28,
     aperture: 8,
     shake: 0.2,
@@ -644,7 +644,7 @@ export function buildS01(): RigmoProject {
   });
   // N2 · dari dalam kandang: Nora melesat masuk, rem penuh di lorong
   b.shot(T_ALARM + 59.4, {
-    label: 'Melesat masuk kandang — dari dalam',
+    label: 'Melesat masuk kandang · dari dalam',
     focal: 24,
     aperture: 5.6,
     jolts: [[TS_SCR - 0.6, 0.25, 12]],
@@ -652,7 +652,7 @@ export function buildS01(): RigmoProject {
   });
   // D1 · Toby menarik daun pintu kiri sambil berbisik keras "Nona?! Siapa yang ngejar—"
   b.shot(TS_SCR + 0.6, {
-    label: 'Toby: Nona?! — menarik pintu',
+    label: 'Toby: Nona?! · menarik pintu',
     focal: 40,
     aperture: 4,
     keys: [{ at: TS_SCR + 0.6, mode: 'look', actor: 'toby', eye: [-130.4, 1.55, -3.5], bone: 'head', smooth: 0.2 }],
@@ -666,21 +666,21 @@ export function buildS01(): RigmoProject {
   });
   // D2 · close-up Nora sesudahnya: napas tersengal, mendekap tas
   b.shot(TS_SCR + 4.6, {
-    label: 'Nora — napas tertahan',
+    label: 'Nora · napas tertahan',
     focal: 50,
     aperture: 2.8,
     keys: [{ at: TS_SCR + 4.6, mode: 'look', actor: 'nora', eye: [-127.5, 1.55, -3.6], bone: 'head', smooth: 0 }],
   });
   // O3 · POV Toby lewat celah pintu: geng di ujung tepi danau, melambat & menyisir di seberang peternakan
   b.shot(T_ALARM + 68.4, {
-    label: 'POV celah pintu — geng menyisir',
+    label: 'POV celah pintu · geng menyisir',
     focal: 85,
     aperture: 5.6,
     keys: [{ at: T_ALARM + 68.4, mode: 'look', actor: 'jack', eye: [-126.75, 1.62, -2.27], bone: 'chest', smooth: 0.4 }],
   });
   // D5 · di dalam: Toby menempel di celah pintu, Nora menahan napas
   b.shot(T_ALARM + 73.0, {
-    label: 'Menahan napas — two-shot',
+    label: 'Menahan napas · two-shot',
     focal: 35,
     aperture: 4,
     keys: [{ at: T_ALARM + 73.0, mode: 'point', eye: [-133.2, 1.7, -3.7], target: [-127.2, 1.35, -2.2] }],
@@ -694,14 +694,14 @@ export function buildS01(): RigmoProject {
   });
   // O4 · wide tinggi dari sisi kandang: geng melintas jauh di jalan utara, pintu kandang tetap rapat
   b.shot(T_ALARM + 81.0, {
-    label: 'Geng melintas di jalan utara — kandang tertutup',
+    label: 'Geng melintas di jalan utara · kandang tertutup',
     focal: 45,
     aperture: 11,
     keys: [{ at: T_ALARM + 81.0, mode: 'point', eye: [-118.0, 7.0, 12.0], target: [-112.0, 1.5, -45.0] }],
   });
   // V · close-up penutup Nora mendengar derap menjauh → hitam
   b.shot(T_ALARM + 90.0, {
-    label: 'Close-up Nora — hitam',
+    label: 'Close-up Nora · hitam',
     focal: 55,
     aperture: 2.8,
     exposureKeys: [

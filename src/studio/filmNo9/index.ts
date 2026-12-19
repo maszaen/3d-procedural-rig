@@ -25,7 +25,7 @@ export function buildNo9LongFormFilmPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'NO. 9 TO NOWHERE — Full Feature Film (21:40 · 10 Scenes)',
+    title: 'NO. 9 TO NOWHERE · Full Feature Film (21:40 · 10 Scenes)',
     map: {
       id: 'no9_film',
       name: 'Frontier Town · Full 10-District World',

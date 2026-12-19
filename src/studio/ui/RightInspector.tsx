@@ -435,7 +435,7 @@ export function RightInspector({
               <button
                 key={t.id}
                 type="button"
-                title={`${t.label} — ${t.title}`}
+                title={`${t.label}: ${t.title}`}
                 aria-label={t.label}
                 onClick={() => setActiveTab(t.id)}
                 className={`flex h-[26px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-l-[4px] ${
@@ -919,7 +919,7 @@ export function RightInspector({
                       </div>
                     </BlenderPropRow>
                     <div className="px-3 pb-1 text-[10px] leading-snug text-[#8C8C8C]">
-                      0 = tajam/instan · 0.5 = steadicam · 0.85+ = sangat berbobot. Keyframe sendiri — bisa naik-turun sepanjang shot.
+                      0 = tajam/instan · 0.5 = steadicam · 0.85+ = sangat berbobot. Keyframe sendiri, bisa naik-turun sepanjang shot.
                     </div>
                   </BlenderSection>
 
@@ -1105,7 +1105,7 @@ export function RightInspector({
                       onChange={(e) => session.setFocusObject(cam.id, e.target.value || null)}
                       className="h-[22px] min-w-0 flex-1 rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6] outline-none"
                     >
-                      <option value="" className="bg-[#242424]">— Titik bidik —</option>
+                      <option value="" className="bg-[#242424]">Titik bidik</option>
                       <option value="__smart__" className="bg-[#242424]">✦ Smart (subjek dominan)</option>
                       {proj.aiStage.actors.map((a) => (
                         <option key={a.id} value={a.id} className="bg-[#242424]">{a.name}</option>
@@ -1308,7 +1308,7 @@ export function RightInspector({
                   {proj.cinematography.userEdited ? (
                     <>
                       <div>
-                        <span className="font-medium text-[#FFAF29]">Milik kamu</span> — kamera, cut & slow-mo scene ini sudah diedit; build ulang
+                        <span className="font-medium text-[#FFAF29]">Milik kamu</span>: kamera, cut & slow-mo scene ini sudah diedit; build ulang
                         dari kode TIDAK menimpanya.
                       </div>
                       <div className="font-mono text-[10px] text-[#9E9E9E]">
@@ -1331,7 +1331,7 @@ export function RightInspector({
                     </>
                   ) : (
                     <div>
-                      <span className="font-medium text-[#8FB8F0]">Versi kode</span> — edit apa pun pada kamera, cut atau slow-mo otomatis
+                      <span className="font-medium text-[#8FB8F0]">Versi kode</span>: edit apa pun pada kamera, cut atau slow-mo otomatis
                       menjadikannya milik kamu dan tersimpan ke <span className="font-mono">cine/{proj.id}.json</span>.
                     </div>
                   )}
@@ -1670,7 +1670,7 @@ function MotionEasePanel({ session, cam, onInvalidate }: { session: RigmoSession
           >
             + Buat key awal &amp; akhir shot
           </button>
-          <div className="text-[10px] text-[#7E7E7E]">Lalu ke key akhir, geser posisi/rotasi kamera — easing muncul di sini.</div>
+          <div className="text-[10px] text-[#7E7E7E]">Lalu ke key akhir, geser posisi/rotasi kamera, easing muncul di sini.</div>
         </div>
       )}
     </BlenderSection>

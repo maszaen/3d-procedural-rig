@@ -793,7 +793,7 @@ export function buildArenaRigmoPack(): RigmoFile {
 
   const sc1: RigmoProject = {
     id: 'arena_sc01',
-    title: 'SC01 — Parkour Dek & Jatuh Ragdoll',
+    title: 'SC01 · Parkour Dek & Jatuh Ragdoll',
     summary: 'Walt berlari menaiki tangga dek +1.62m lalu terpental jatuh dalam Baked Ragdoll dan bangkit kembali.',
     fps: FPS,
     duration: 240,
@@ -844,7 +844,7 @@ export function buildArenaRigmoPack(): RigmoFile {
 
   const sc2: RigmoProject = {
     id: 'arena_sc02',
-    title: 'SC02 — Sprint Teras & Lompatan',
+    title: 'SC02 · Sprint Teras & Lompatan',
     summary: 'Jack dan Billy berlari melintasi teras bertingkat; contoh Follow Camera dengan redaman mulus.',
     fps: FPS,
     duration: 180,
@@ -876,7 +876,7 @@ export function buildArenaRigmoPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'Parkour & Stunt Lab — Arena Pack',
+    title: 'Parkour & Stunt Lab · Arena Pack',
     map: {
       id: 'arena',
       name: 'Parkour & Stunt Arena',
@@ -1020,7 +1020,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 
   const sc1: RigmoProject = {
     id: 'mart_sc01',
-    title: 'EP01 · SC01 — Pertemuan Tengah Malam',
+    title: 'EP01 · SC01 · Pertemuan Tengah Malam',
     summary: 'Eli tiba di depan Rigmo Mart 24H saat Jack keluar dari pintu membawa kabar mendadak.',
     fps: FPS,
     duration: 204,
@@ -1061,7 +1061,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
 
   const sc2: RigmoProject = {
     id: 'mart_sc02',
-    title: 'EP01 · SC02 — Kejar ke Atap Samping',
+    title: 'EP01 · SC02 · Kejar ke Atap Samping',
     summary: 'Walt berlari menaiki tangga gang samping menuju dek atap +2.16m.',
     fps: FPS,
     duration: 168,
@@ -1090,7 +1090,7 @@ export function buildMinimarketRigmoPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'Episode 01 — Insiden Rigmo Mart (.rigmo Custom Map)',
+    title: 'Episode 01 · Insiden Rigmo Mart (.rigmo Custom Map)',
     map: mapSpec,
     customCurvePresets: [
       { id: 'thriller_push', name: 'Thriller Push-In', bezier: [0.2, 0.95, 0.32, 1.0] },
@@ -1109,7 +1109,7 @@ export const BUILTIN_PACKS = [
   { id: 'blackwood', label: 'Dead or Alive? Preferably Alive. · Scenes 01–03', build: buildBlackwoodPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },
-  { id: 'town', label: 'SUMBU TERAKHIR — Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
+  { id: 'town', label: 'SUMBU TERAKHIR · Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },
   { id: 'asset_lab', label: 'LAB · Uji Aset glb (Rumah Vintage)', build: buildAssetLabPack },

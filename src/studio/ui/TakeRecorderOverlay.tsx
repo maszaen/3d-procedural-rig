@@ -98,7 +98,7 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => stage.toggleTakeRecording()}
-          title="Rekam take procedural (F9) — mainkan karakter seperti biasa, tekan lagi untuk berhenti"
+          title="Rekam take procedural (F9). Mainkan karakter seperti biasa, tekan lagi untuk berhenti"
           className={`flex h-[28px] cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 shadow-lg ${
             rec.active ? 'border-[#FF4D4D] bg-[#4A1414]/95 text-white' : 'border-[#333] bg-[#161616]/90 hover:bg-[#222]'
           }`}

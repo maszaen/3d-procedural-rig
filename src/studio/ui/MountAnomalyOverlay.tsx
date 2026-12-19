@@ -194,7 +194,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           >
             {entries.length === 0 ? (
               <div className="py-5 text-center text-[#787878]">
-                Belum ada anomali terdeteksi — jalankan animasi naik/turun kuda untuk audit real-time.
+                Belum ada anomali terdeteksi. Jalankan animasi naik/turun kuda untuk audit real-time.
               </div>
             ) : (
               entries.slice(-120).map((e) => (
@@ -220,7 +220,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
                   </div>
                   <div className="mt-0.5 text-[#E5E7EB]">
                     <span className="font-semibold text-[#FCA5A5]">{e.measured}</span>{' '}
-                    <span className="text-[#9CA3AF]">(limit {e.limit})</span> — {e.message}
+                    <span className="text-[#9CA3AF]">(limit {e.limit})</span> · {e.message}
                   </div>
                 </div>
               ))

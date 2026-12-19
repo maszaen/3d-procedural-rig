@@ -29,6 +29,11 @@ export interface MapAsset {
   source?: string;
 }
 
+/** Label lama (judul project/scene, nama map) yang masih memakai em-dash dirapikan saat dimuat: app tidak memakai em-dash. */
+export const tidyLabel = (s: string): string => (s && s.includes('\u2014') ? s.replace(/\s*\u2014\s*/g, ' · ') : s);
+const tidyMeta = (d: DocMeta): DocMeta => ({ ...d, title: tidyLabel(d.title ?? ''), mapName: d.mapName && tidyLabel(d.mapName) });
+const tidyAsset = (a: MapAsset): MapAsset => ({ ...a, name: tidyLabel(a.name ?? '') });
+
 const LS_INDEX = 'rigmo.max.docs.v1';
 const LS_ACTIVE = 'rigmo.max.activeDoc.v1';
 const LS_DOC = (id: string) => `rigmo.max.doc.v1:${id}`;
@@ -40,7 +45,7 @@ export function readIndex(): DocMeta[] {
   try {
     const raw = localStorage.getItem(LS_INDEX);
     const arr = raw ? (JSON.parse(raw) as DocMeta[]) : [];
-    return Array.isArray(arr) ? arr.filter((d) => d && typeof d.docId === 'string') : [];
+    return Array.isArray(arr) ? arr.filter((d) => d && typeof d.docId === 'string').map(tidyMeta) : [];
   } catch {
     return [];
   }
@@ -105,7 +110,7 @@ export function readLocalMapAssets(): MapAsset[] {
   try {
     const raw = localStorage.getItem(LS_MAPS);
     const arr = raw ? (JSON.parse(raw) as MapAsset[]) : [];
-    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec) : [];
+    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec).map(tidyAsset) : [];
   } catch {
     return [];
   }
@@ -174,7 +179,7 @@ export async function diskList(): Promise<DocMeta[] | null> {
     const r = await fetch('/__rigmo_doc');
     if (!r.ok) return null;
     const arr = (await r.json()) as DocMeta[];
-    return Array.isArray(arr) ? arr.filter((d) => d && typeof d.docId === 'string') : null;
+    return Array.isArray(arr) ? arr.filter((d) => d && typeof d.docId === 'string').map(tidyMeta) : null;
   } catch {
     return null;
   }
@@ -217,7 +222,7 @@ export async function diskMapAssets(): Promise<MapAsset[] | null> {
     const r = await fetch('/__rigmo_mapasset');
     if (!r.ok) return null;
     const arr = (await r.json()) as MapAsset[];
-    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec) : null;
+    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec).map(tidyAsset) : null;
   } catch {
     return null;
   }

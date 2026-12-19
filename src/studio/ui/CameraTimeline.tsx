@@ -806,7 +806,8 @@ export function CameraTimeline({
 
           {/* Navigasi shot */}
           {cutsSorted.length > 0 && (
-            <div className="ml-1 flex items-center gap-px overflow-hidden rounded-[4px]">
+            <div className="ml-1 flex items-center gap-[4px]">
+            <div className="flex items-center gap-px overflow-hidden rounded-[4px]">
               <button
                 type="button"
                 title="Shot sebelumnya"
@@ -831,6 +832,22 @@ export function CameraTimeline({
               >
                 <IconChevronRight width={12} height={12} />
               </button>
+            </div>
+            <div data-shot-nav className="flex items-center gap-px overflow-hidden rounded-[4px]">
+              <button type="button" title="Ke frame awal shot aktif" onClick={() => session.jumpShotEdge(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+                <IconJumpStart width={12} height={12} />
+              </button>
+              <button type="button" title="Keyframe sebelumnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(-1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+                <IconKeyPrev width={13} height={13} />
+              </button>
+              <button type="button" title="Keyframe berikutnya di shot aktif" onClick={() => session.jumpKeyInActiveShot(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+                <IconKeyNext width={13} height={13} />
+              </button>
+              <button type="button" title="Ke frame akhir shot aktif" onClick={() => session.jumpShotEdge(1)} className="flex h-[20px] w-[24px] cursor-pointer items-center justify-center bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]">
+                <IconJumpEnd width={12} height={12} />
+              </button>
+            </div>
+            <div className="flex items-center gap-px overflow-hidden rounded-[4px]">
               <button
                 type="button"
                 title="Zoom timeline ke shot ini"
@@ -849,6 +866,7 @@ export function CameraTimeline({
                   Semua
                 </button>
               )}
+            </div>
             </div>
           )}
           {session.selectedKeys.length > 1 && (
@@ -966,7 +984,7 @@ export function CameraTimeline({
             <IconMagnet width={12} height={12} />
           </Btn>
           <div className="w-[72px]">
-            <BlenderScrub label="" title="Zoom timeline (×) — seret / klik untuk ketik" value={zoom} min={1} max={80} step={0.5} digits={1} unit="×" perPx={0.1} resetTo={1} onChange={(v) => setZoom(v)} />
+            <BlenderScrub label="" title="Zoom timeline (×), seret atau klik untuk ketik" value={zoom} min={1} max={80} step={0.5} digits={1} unit="×" perPx={0.1} resetTo={1} onChange={(v) => setZoom(v)} />
           </div>
         </div>
       </div>
@@ -1227,7 +1245,7 @@ export function CameraTimeline({
           {/* 2D / 2.5D Motion Track (Full 2D = skip render 3D biar ringan; bisa di-insert ripple-shift atau di-append di akhir timeline) */}
           <div className="flex h-[28px] border-t border-[#161616] bg-[#242428]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2931] px-2.5 text-[11px] font-medium text-[#E4E0F5]">
-              <span title="Segmen 2D / 2.5D Motion Graphics — mode 2D FULL otomatis mematikan render 3D agar ringan!">
+              <span title="Segmen 2D / 2.5D Motion Graphics. Mode 2D FULL otomatis mematikan render 3D agar ringan!">
                 Grafis 2D
               </span>
               <span className="flex items-center gap-1">
@@ -1355,7 +1373,7 @@ export function CameraTimeline({
           {/* Slow-Mo / Speed Ramp Track (milik user; edit = retime aksi, dialog, efek, audio & — opsional — kamera) */}
           <div className="flex h-[25px] border-t border-[#161616] bg-[#252525]">
             <div className="sticky left-0 z-20 flex w-[232px] shrink-0 items-center justify-between border-r border-[#161616] bg-[#2A2A2A] px-2.5 text-[11px] font-medium text-[#DFDFDF]">
-              <span title="Slow-motion / speed ramp — ramp masuk/keluar dengan kurva masing-masing">Kecepatan (slow-mo)</span>
+              <span title="Slow-motion / speed ramp: ramp masuk/keluar dengan kurva masing-masing">Kecepatan (slow-mo)</span>
               <button
                 type="button"
                 title="Tambah slow-mo di playhead (2 detik, 0.25×, ramp 6f). Double-click lane juga bisa."
@@ -1391,7 +1409,7 @@ export function CameraTimeline({
                 return (
                   <div
                     key={w.id}
-                    title={`Slow-mo ${w.rate}× · ${f0}f–${f1}f · ramp ${w.rampIn}f/${w.rampOut}f — drag tepi/badan, klik untuk edit`}
+                    title={`Slow-mo ${w.rate}× · ${f0}f–${f1}f · ramp ${w.rampIn}f/${w.rampOut}f · drag tepi/badan, klik untuk edit`}
                     style={{ left: pct(a), width: `${(total / duration) * 100}%`, minWidth: 30 }}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1819,7 +1837,7 @@ export function CameraTimeline({
                                         <button
                                           key={k.id}
                                           type="button"
-                                          title={`Easing ${GROUP_LABEL[g]} f${k.frame} → f${nk.frame}: ${groupLabel(k, g)} — klik untuk ganti`}
+                                          title={`Easing ${GROUP_LABEL[g]} f${k.frame} → f${nk.frame}: ${groupLabel(k, g)} · klik untuk ganti`}
                                           onPointerDown={(e) => e.stopPropagation()}
                                           onClick={(e) => {
                                             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -1890,7 +1908,7 @@ export function CameraTimeline({
                             session.seek(k.frame);
                             if ('actor' in k) stage.focusWorkCameraOnActor(k.actor);
                           }}
-                          title={`${text} (@ ${k.frame}f — Click to jump & frame actor)`}
+                          title={`${text} (@ ${k.frame}f · Click to jump & frame actor)`}
                           className="absolute inset-y-[3px] flex cursor-pointer items-center overflow-hidden rounded-[2px] border border-[#383838] bg-[#292929] px-1.5 text-[10px] text-[#BDBDBD] hover:bg-[#343434] hover:text-white"
                         >
                           <span className="truncate">{text}</span>

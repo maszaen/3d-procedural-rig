@@ -16,7 +16,7 @@ export function buildDeadEyePack(): RigmoFile {
     title: 'Dead Eye',
     map: {
       id: DEAD_EYE_MAP_ID,
-      name: 'Dead Eye — Wild West',
+      name: 'Dead Eye · Wild West',
       base: 'town',
       groundStyle: 'grass',
       theme: 'light',

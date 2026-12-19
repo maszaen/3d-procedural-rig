@@ -20,6 +20,7 @@ import {
   readLocalMapAssets,
   removeLocalDoc,
   savedAtOf,
+  tidyLabel,
   writeActiveDocId,
   writeIndex,
   writeLocalDoc,
@@ -653,6 +654,9 @@ export class RigmoSession {
       file = this.mergeBuiltin(packId, saved);
     } else file = saved;
     if (!file) return null;
+    file.title = tidyLabel(file.title);
+    if (file.map?.name) file.map.name = tidyLabel(file.map.name);
+    for (const p of file.projects) p.title = tidyLabel(p.title);
     file.docId = docId;
     if (packId) file.packId = packId;
     else delete file.packId;
@@ -1292,7 +1296,7 @@ export class RigmoSession {
     const L = this.activeLayer(tr);
     const w = layerWeight(tr, L);
     if (w < 1e-3) {
-      this.animNotice = 'Layer aktif di-mute / bobot 0 / bukan solo — aktifkan dulu untuk mengedit.';
+      this.animNotice = 'Layer aktif di-mute / bobot 0 / bukan solo. Aktifkan dulu untuk mengedit.';
       this.notify();
       return null;
     }
@@ -1380,7 +1384,7 @@ export class RigmoSession {
     for (const id in all) if (!control || id.startsWith(control + '.')) values[id] = all[id];
     if (control) for (const c of controlDef(rig, control)?.channels ?? []) values[chKey(control, c.id)] ??= 0;
     this.animClipboard = { rig, values };
-    this.animNotice = `Pose disalin (${control ? controlDef(rig, control)?.label : 'semua kontrol'}) — Ctrl+V tempel, Ctrl+Shift+V tempel cermin.`;
+    this.animNotice = `Pose disalin (${control ? controlDef(rig, control)?.label : 'semua kontrol'}). Ctrl+V tempel, Ctrl+Shift+V tempel cermin.`;
     this.notify();
     return true;
   }
@@ -2311,6 +2315,8 @@ export class RigmoSession {
     const docId = rigmoId('doc');
     parsed.docId = docId;
     delete parsed.packId;
+    parsed.title = tidyLabel(parsed.title);
+    for (const p of parsed.projects) p.title = tidyLabel(p.title);
     // judul kembar dengan project yang sudah ada → tandai agar tidak tertukar di menu Project
     const taken = new Set([...this.docs.map((d) => d.title), ...BUILTIN_PACKS.map((b) => b.label)]);
     if (taken.has(parsed.title)) {
@@ -2379,7 +2385,7 @@ export class RigmoSession {
     const prevActors = this.project?.aiStage.actors;
     const np: RigmoProject = {
       id: rigmoId('prj'),
-      title: title?.trim() || `SC0${idx} — Scene Baru`,
+      title: title?.trim() || `SC0${idx} · Scene Baru`,
       summary: 'Scene siap diisi koreografi AI & sinematografi kamera.',
       fps: FPS,
       duration: 240,
@@ -4072,7 +4078,7 @@ export class RigmoSession {
 
   /** Label objek target: nama aktor/kuda, plus bagian mesh bila `part:`. */
   targetLabel(actorId: string | null, bone?: string | null): string {
-    if (!actorId) return '—';
+    if (!actorId) return '-';
     if (actorId.startsWith('world:')) {
       const part = bone && bone.startsWith('part:') ? bone.slice(5) : '';
       return this.partLabeler?.(actorId, part) ?? actorId.slice(6).replace(/_/g, ' ');

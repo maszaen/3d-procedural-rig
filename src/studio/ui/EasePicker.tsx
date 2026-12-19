@@ -149,7 +149,7 @@ export function EaseGrid({
           <button
             key={e.id}
             type="button"
-            title={`${e.label} — ${e.hint}`}
+            title={`${e.label}: ${e.hint}`}
             onClick={() => onPick(e.id)}
             className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-[3px] border px-0.5 py-1 text-[9.5px] leading-none ${
               on ? 'border-[#FFAF29] bg-[#3E3A32] text-white' : 'border-[#333] bg-[#262626] text-[#CFCFCF] hover:border-[#4772B3] hover:bg-[#2C3446]'

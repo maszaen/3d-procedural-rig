@@ -187,15 +187,15 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
           </BlenderSection>
           <BlenderSection title="Pintasan keyboard" defaultOpen={false}>
             <div className="space-y-0.5 text-[10.5px] text-[#BDBDBD]">
-              <div><b>I</b> — key sendi terpilih di playhead</div>
-              <div><b>Delete</b> — hapus key terpilih / key sendi di playhead</div>
-              <div><b>Shift+J / Shift+K</b> — key sebelumnya / berikutnya</div>
-              <div><b>F</b> — fokus kamera ke aktor</div>
-              <div><b>O</b> — onion skin</div>
-              <div><b>Ctrl+C / Ctrl+V / Ctrl+Shift+V</b> — salin / tempel / tempel cermin pose</div>
-              <div><b>F9</b> (Playtest) — rekam take</div>
-              <div><b>B</b> — bake take terpilih</div>
-              <div><b>Esc</b> — lepas sendi, lalu lepas aktor</div>
+              <div><b>I</b> key sendi terpilih di playhead</div>
+              <div><b>Delete</b> hapus key terpilih / key sendi di playhead</div>
+              <div><b>Shift+J / Shift+K</b> key sebelumnya / berikutnya</div>
+              <div><b>F</b> fokus kamera ke aktor</div>
+              <div><b>O</b> onion skin</div>
+              <div><b>Ctrl+C / Ctrl+V / Ctrl+Shift+V</b> salin / tempel / tempel cermin pose</div>
+              <div><b>F9</b> (Playtest) rekam take</div>
+              <div><b>B</b> bake take terpilih</div>
+              <div><b>Esc</b> lepas sendi, lalu lepas aktor</div>
             </div>
           </BlenderSection>
           {hasAnim && (
@@ -465,7 +465,7 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
         <button
           type="button"
           onClick={() => session.addAnimLayer(actorId)}
-          title="Layer baru di atas — edit di sini tidak merusak layer di bawahnya"
+          title="Layer baru di atas. Edit di sini tidak merusak layer di bawahnya"
           className={`${btn} bg-[#545454] hover:bg-[#656565]`}
         >
           + Layer
@@ -555,7 +555,7 @@ function ContactRow({ session, stage, actorId, control }: { session: RigmoSessio
   return (
     <div className="space-y-1 rounded-[3px] bg-[#2E3A4A] p-1.5">
       <div className="text-[10.5px] text-[#BFD3F0]">
-        Kontak {isFoot ? 'kaki' : 'tangan'} {c ? `— TERKUNCI ke ${c.space === 'world' ? 'dunia' : 'kuda'} (f${c.f0}–${c.f1})` : '— bebas'}
+        Kontak {isFoot ? 'kaki' : 'tangan'} {c ? `: terkunci ke ${c.space === 'world' ? 'dunia' : 'kuda'} (f${c.f0}–${c.f1})` : ': bebas'}
       </div>
       {!c ? (
         <div className="flex gap-1">
@@ -570,7 +570,7 @@ function ContactRow({ session, stage, actorId, control }: { session: RigmoSessio
           <button
             type="button"
             onClick={() => stage.addAnimContactAtPlayhead(actorId, control, 'horse')}
-            title="Menempel ke badan kuda (tali kekang / pelana / sanggurdi) — ikut saat kuda bergerak atau diedit"
+            title="Menempel ke badan kuda (tali kekang / pelana / sanggurdi), ikut saat kuda bergerak atau diedit"
             className={`${btn} flex-1 bg-[#3B6B4F] text-white hover:bg-[#4A8060]`}
           >
             Kunci ke kuda

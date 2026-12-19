@@ -141,7 +141,7 @@ function jointAngleDeg(a: THREE.Vector3, mid: THREE.Vector3, b: THREE.Vector3): 
 
 function formatLine(e: MountAnomalyEntry): string {
   const uStr = e.phaseU >= 0 ? `u=${(e.phaseU * 100).toFixed(0).padStart(3, ' ')}%` : 'u= ---';
-  return `[${e.wallTime}] [${e.severity.padEnd(8, ' ')}] [${e.category.padEnd(12, ' ')}] ${e.source} @ t=${e.simTimeSec.toFixed(3)}s (${uStr}) | ${e.joint} | ${e.code} | ${e.measured} (limit ${e.limit}) — ${e.message}`;
+  return `[${e.wallTime}] [${e.severity.padEnd(8, ' ')}] [${e.category.padEnd(12, ' ')}] ${e.source} @ t=${e.simTimeSec.toFixed(3)}s (${uStr}) | ${e.joint} | ${e.code} | ${e.measured} (limit ${e.limit}) · ${e.message}`;
 }
 
 export class MountAnomalyStore {
@@ -240,7 +240,7 @@ export class MountAnomalyStore {
 
   exportText(): string {
     const header = [
-      `# RIGMO MAX — MOUNT / DISMOUNT BIOMECHANICAL ANOMALY LOG`,
+      `# RIGMO MAX · MOUNT / DISMOUNT BIOMECHANICAL ANOMALY LOG`,
       `# Generated: ${new Date().toISOString()}`,
       `# Total Anomalies: ${this.entries.length}`,
       `# ==============================================================================`,

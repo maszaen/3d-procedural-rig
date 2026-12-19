@@ -119,7 +119,7 @@ const WALK = 1.9;
 const TROT = 3.4;
 
 export function buildDE01S01(): RigmoProject {
-  const b = new SceneBuilder('de01_s01', 'Dead Eye · Ep 1 · S01 — Bukan di Sini', { lines: {} });
+  const b = new SceneBuilder('de01_s01', 'Dead Eye · Ep 1 · S01 · Bukan di Sini', { lines: {} });
 
   /* ═════════ PEMERAN ═════════ */
   const P = {

@@ -1,0 +1,30 @@
+{
+ "idle_status": null,
+ "fly_status": "Terbang\nW\nA\nS\nD\ngerak\nE\nnaik\nQ\nturun\nShift\ncepat\nSeret\nbidik",
+ "fly_banner_in_viewport": 0,
+ "autokey_status": "Auto-key\nFrame 0, memperbarui key yang ada\nW\nA\nS\nD\ngerak\nE\nnaik\nQ\nturun\nShift\ncepat\nSeret\nbidik",
+ "autokey_banner_in_viewport": 0,
+ "off_status": null,
+ "cuts": [
+  0,
+  82,
+  245,
+  348,
+  437,
+  540,
+  720,
+  864
+ ],
+ "shot_end": 81,
+ "shot_start": 0,
+ "key_next": 0,
+ "key_prev": 0,
+ "shot_nav_rect": [
+  313,
+  682,
+  99,
+  20
+ ],
+ "emdash_dom": [],
+ "console_errors": 0
+}

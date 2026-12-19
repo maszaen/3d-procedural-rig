@@ -44,6 +44,7 @@ import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
 import { SceneRecOverlay } from './studio/ui/SceneRecOverlay';
 import { ProjectBar } from './studio/ui/ProjectBar';
+import { HeaderStatus } from './studio/ui/HeaderStatus';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
@@ -482,7 +483,7 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void session.saveNow().then((ok) =>
-          session.setSceneRecResult(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau — tersimpan di browser saja. Ekspor .rigmo untuk cadangan.')
+          session.setSceneRecResult(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau, tersimpan di browser saja. Ekspor .rigmo untuk cadangan.')
         );
         return;
       }
@@ -1075,6 +1076,9 @@ export function App() {
           />
         </div>
 
+        {/* Tengah: status mode (Terbang / Auto-key / Pratinjau / Eyedropper), bukan banner di viewport */}
+        <div className="flex min-w-0 flex-1 justify-center overflow-hidden px-[16px]">{session && <HeaderStatus session={session} />}</div>
+
         {/* Kanan: Project → Map → Scene (alur dokumen seperti aplikasi umum), lalu Render Film */}
         {session && proj && (
           <div className="flex shrink-0 items-center gap-[6px]">
@@ -1344,7 +1348,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => session.setLockCameraToView(false)}
-                        title="Camera to View is Locked — click to unlock"
+                        title="Camera to View is Locked. Click to unlock"
                         className="ml-1 h-[19px] cursor-pointer rounded-[3px] bg-[#4772B3] px-1.5 text-[10px] font-medium text-white"
                       >
                         Camera Lock
@@ -1501,7 +1505,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setOpenMenu(openMenu === 'specSpeed' ? null : 'specSpeed')}
-                      title="Atur kecepatan Spectator (tanpa Shift & dengan Shift) — berlaku untuk Spectator bebas maupun Spectator kamera"
+                      title="Atur kecepatan Spectator (tanpa Shift & dengan Shift), berlaku untuk Spectator bebas maupun Spectator kamera"
                       className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 font-mono text-[10px] tabular-nums ${
                         openMenu === 'specSpeed'
                           ? 'bg-[#4772B3] text-white'
@@ -1619,10 +1623,10 @@ export function App() {
                 <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1D1D1D]">
                   {(
                     [
-                      ['wire', 'Wireframe — garis kerangka, bisa melihat tembus tembok (untuk posisi kamera/aktor di balik bangunan)', IconShadingWire],
-                      ['solid', 'Solid — abu-abu polos tanpa tekstur, untuk blocking (sedikit lebih ringan dari Material)', IconShadingSolid],
-                      ['material', 'Material Preview — tekstur & warna kerja cepat tanpa post-FX berat', IconShadingMaterial],
-                      ['rendered', 'Rendered (Final Look) — Contact AO, Sunlight Bloom, IBL Reflections, Filmic Color Grading, DOF & Motion Blur', IconShadingRendered],
+                      ['wire', 'Wireframe: garis kerangka, bisa melihat tembus tembok (untuk posisi kamera/aktor di balik bangunan)', IconShadingWire],
+                      ['solid', 'Solid: abu-abu polos tanpa tekstur, untuk blocking (sedikit lebih ringan dari Material)', IconShadingSolid],
+                      ['material', 'Material Preview: tekstur & warna kerja cepat tanpa post-FX berat', IconShadingMaterial],
+                      ['rendered', 'Rendered (Final Look): Contact AO, Sunlight Bloom, IBL Reflections, Filmic Color Grading, DOF & Motion Blur', IconShadingRendered],
                     ] as const
                   ).map(([id, title, Icon]) => (
                     <button
@@ -1639,7 +1643,7 @@ export function App() {
                   ))}
                 </div>
                 <select
-                  title="Waktu scene (siang/malam) — pengaturan scene, tersimpan di file"
+                  title="Waktu scene (siang/malam): pengaturan scene, tersimpan di file"
                   value={session.file.map.theme}
                   onChange={(e) => {
                     const th = e.target.value as 'light' | 'dark';
@@ -1706,7 +1710,7 @@ export function App() {
                       {!playtestHud.follow || playtestHud.preset === 'tps'
                         ? playtestHud.mouseLook
                           ? '[Esc] Unlock Mouse Cursor'
-                          : 'Mouse Mode — Click Viewport to Rotate Camera'
+                          : 'Mouse Mode: Click Viewport to Rotate Camera'
                         : 'Fixed Angle Preset (No Rotate / Pan)'}
                     </div>
                   ) : session.studioMode === 'jointlab' ? (
@@ -1828,7 +1832,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => session.setShowPiP(!session.showPiP)}
-                          title={session.showPiP ? 'Monitor kamera (PiP): NYALA — klik untuk mematikan (viewport lebih ringan)' : 'Monitor kamera (PiP): MATI — klik untuk menyalakan'}
+                          title={session.showPiP ? 'Monitor kamera (PiP): NYALA. Klik untuk mematikan (viewport lebih ringan)' : 'Monitor kamera (PiP): MATI. Klik untuk menyalakan'}
                           className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full ${
                             session.showPiP
                               ? 'bg-[#4772B3] text-white'
@@ -2154,28 +2158,6 @@ export function App() {
                 )}
 
                 <MapLoadOverlay engine={studio?.engine ?? null} />
-
-                {session.pickMode && (
-                  <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-[3px] bg-[#4772B3] px-2.5 py-1 text-[11px] font-semibold text-white shadow">
-                    EYEDROPPER — klik objek / mesh di viewport untuk {session.pickMode.purpose === 'track' ? 'target Track/Follow' : 'Focus Object'} · Esc = batal
-                  </div>
-                )}
-
-                {/* Status Spectator / Record / Pratinjau kamera */}
-                {session.studioMode === 'animate' && !session.playing && (session.spectatorPositioning || session.previewActive || session.autoKey) && (() => {
-                  const camId = session.activeCameraAtPlayhead.id;
-                  const onKey = (['transform', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
-                  const [txt, col] = session.autoKey
-                    ? [`● REC — perubahan dicatat di frame ${session.frame} (${onKey ? 'memperbarui key yang ada' : 'key baru'})`, '#C0392B']
-                    : session.previewActive
-                      ? ['PRATINJAU — belum tercatat · Play / geser playhead = batal · klik REC = simpan', '#C9853F']
-                      : ['SPECTATOR — W/A/S/D gerak · Space naik · Alt turun · Shift cepat · seret mouse = arah bidik', '#4772B3'];
-                  return (
-                    <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
-                      {txt}
-                    </div>
-                  );
-                })()}
 
                 {/* Subtitle Dialog */}
                 {activeSubtitle && (

@@ -120,12 +120,12 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
       <div className="flex max-h-[212px] flex-col gap-0.5 overflow-y-auto px-2 py-1.5 font-mono text-[10px] leading-[15px]">
         {visibleRows.length === 0 ? (
           <div className="py-2 text-center text-[#8A8A8A]">
-            Siap merekam — tekan W / A / S / D / Shift / Space...
+            Siap merekam, tekan W / A / S / D / Shift / Space...
           </div>
         ) : (
           visibleRows.map((e) => {
             const isDown = e.action === 'DOWN';
-            const heldStr = e.heldNow.length ? e.heldNow.join('+') : '—';
+            const heldStr = e.heldNow.length ? e.heldNow.join('+') : '-';
             return (
               <div
                 key={e.id}

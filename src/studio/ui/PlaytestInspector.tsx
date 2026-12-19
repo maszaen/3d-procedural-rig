@@ -474,7 +474,7 @@ export function PlaytestInspector({
 
                 <BlenderPropRow label="Character">
                   <select
-                    title="Kostum pemain — karakter yang sudah dibuat untuk film"
+                    title="Kostum pemain: karakter yang sudah dibuat untuk film"
                     value={lookId}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -487,7 +487,7 @@ export function PlaytestInspector({
                     <option value="">Stickman (default)</option>
                     {CAST.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} — {c.role}
+                        {c.name} · {c.role}
                       </option>
                     ))}
                   </select>

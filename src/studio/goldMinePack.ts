@@ -10,7 +10,7 @@ export function buildGoldMinePack(): RigmoFile {
     format: 'rigmo-max',
     version: 2,
     savedAt: new Date().toISOString(),
-    title: 'Tambang Terbuka — Drilling & Blasting Documentary',
+    title: 'Tambang Terbuka · Drilling & Blasting Documentary',
     map: {
       id: GOLD_MINE_MAP_ID,
       name: 'Tambang Terbuka (Drilling & Blasting)',

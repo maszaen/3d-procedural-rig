@@ -308,7 +308,7 @@ export function buildNucleonScene04Doc(): RigmoProject {
     workEye: W(-3.5, 4.2, 8.5),
     workTarget: W(0, 1.5, 0),
     summary:
-      'Scene 4 ("Adu Kepadatan Energi: Baterai vs Bensin vs Nuklir", 04:00–05:30, 16:9, 100% 3D Studio Act 2): perbandingan 1:1 baterai EV 144 sel 500 KG (0,9 MJ/kg), tangki bensin 50 L 37 KG 3 menit (45 MJ/kg — 50× baterai), simulasi kuantum reaksi kimia vs fisi inti Uranium-235 (82.000.000 MJ/kg menembus atap), skala 1:1 pelet 10g vs 1 ton batu bara & 24 drum bensin, serta 3 jalur uji efisiensi hologram menuju Scene 5.',
+      'Scene 4 ("Adu Kepadatan Energi: Baterai vs Bensin vs Nuklir", 04:00–05:30, 16:9, 100% 3D Studio Act 2): perbandingan 1:1 baterai EV 144 sel 500 KG (0,9 MJ/kg), tangki bensin 50 L 37 KG 3 menit (45 MJ/kg, 50× baterai), simulasi kuantum reaksi kimia vs fisi inti Uranium-235 (82.000.000 MJ/kg menembus atap), skala 1:1 pelet 10g vs 1 ton batu bara & 24 drum bensin, serta 3 jalur uji efisiensi hologram menuju Scene 5.',
   });
   proj.cinematography.guides = 'none';
   applyScene04Cameras(proj);

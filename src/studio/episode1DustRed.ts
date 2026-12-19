@@ -240,13 +240,13 @@ export function buildEpisode1DustRedPack(): RigmoFile {
 
   const cameras: RigmoCamera[] = [horseCam, streetCam, saloonCam, officeCam, vanceCam, maraCam];
   const cuts: CamCut[] = [
-    { id: 'dm01_cut_01', frame: 0, cameraId: horseCam.id, label: '01 · Debu di Rel — Horseback Ultrawide' },
+    { id: 'dm01_cut_01', frame: 0, cameraId: horseCam.id, label: '01 · Debu di Rel · Horseback Ultrawide' },
     { id: 'dm01_cut_02', frame: 240, cameraId: streetCam.id, label: '02 · Peti Kosong di Main Street' },
     { id: 'dm01_cut_03', frame: 600, cameraId: saloonCam.id, label: '03 · Rahasia Red Saloon' },
     { id: 'dm01_cut_04', frame: 1020, cameraId: officeCam.id, label: '04 · Kantor Sheriff Terkunci' },
     { id: 'dm01_cut_05', frame: 1450, cameraId: vanceCam.id, label: '05 · Walikota di Balkon' },
     { id: 'dm01_cut_06', frame: 1660, cameraId: maraCam.id, label: '06 · Jawaban Mara' },
-    { id: 'dm01_cut_07', frame: 1770, cameraId: vanceCam.id, label: '07 · Cliffhanger — Sheriff Harus Hilang' },
+    { id: 'dm01_cut_07', frame: 1770, cameraId: vanceCam.id, label: '07 · Cliffhanger · Sheriff Harus Hilang' },
   ];
 
   const project: RigmoProject = {
@@ -272,7 +272,7 @@ export function buildEpisode1DustRedPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'DEBU MERAH — Episode 01: Kereta Tanpa Emas',
+    title: 'DEBU MERAH · Episode 01: Kereta Tanpa Emas',
     map: {
       id: 'town',
       name: 'Dust Creek · Frontier Town',

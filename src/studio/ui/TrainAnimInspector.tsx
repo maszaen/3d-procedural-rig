@@ -131,7 +131,7 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
               : `${keys.length} key${speed !== null ? ` · ${Math.abs(speed * 3.6).toFixed(1)} km/h di playhead${speed < -0.01 ? ' (mundur)' : ''}` : ''}`}
         </InfoLabel>
         {session.animPreview?.actorId === TRAIN_ID && (
-          <InfoLabel tone="warn">Pratinjau belum di-key — tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
+          <InfoLabel tone="warn">Pratinjau belum di-key. Tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
         )}
       </div>
 

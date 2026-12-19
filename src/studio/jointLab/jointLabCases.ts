@@ -115,7 +115,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm01_mount_stand_left',
     code: 'M1',
-    title: 'Naik Kuda Diam — Sisi Kiri (Standing Stirrup Mount)',
+    title: 'Naik Kuda Diam · Sisi Kiri (Standing Stirrup Mount)',
     category: 'horse_mount',
     gaitType: 'horse',
     obstacleLabel: '2-Tangan (Pommel+Cantle) • Low-Ankle Croup Sweep',
@@ -132,7 +132,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm02_mount_stand_right',
     code: 'M2',
-    title: 'Naik Kuda Diam — Sisi Kanan (Simetri Sanggurdi Kanan)',
+    title: 'Naik Kuda Diam · Sisi Kanan (Simetri Sanggurdi Kanan)',
     category: 'horse_mount',
     gaitType: 'horse',
     obstacleLabel: 'Sisi Kanan • 2-Tangan + Low-Ankle Croup Sweep',
@@ -184,7 +184,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm05_dismount_rear_vault',
     code: 'M5',
-    title: 'Turun Kuda Belakang — Diam (Rear Continuous Vault-Off)',
+    title: 'Turun Kuda Belakang · Diam (Rear Continuous Vault-Off)',
     category: 'horse_mount',
     gaitType: 'horse',
     obstacleLabel: 'Tumpu Pommel • Low-Ankle Croup • Squat Absorb -12cm',
@@ -202,7 +202,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm06_dismount_front_slide',
     code: 'M6',
-    title: 'Turun Kuda Depan — Diam (Front Scissor Slide-Off)',
+    title: 'Turun Kuda Depan · Diam (Front Scissor Slide-Off)',
     category: 'horse_mount',
     gaitType: 'horse',
     obstacleLabel: 'Sandar Cantle -30° • Low-Knee Pommel Pass • 0% Chin-Kick',
@@ -324,7 +324,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
     gaitType: 'ragdoll',
     obstacleLabel: 'Pure Ragdoll → Elbow Prop / Technical Stand-Up → Stand',
     description:
-      'Jatuh telentang ke belakang -> bangun miring bertumpu siku & telapak tangan di tanah (Technical Stand-Up / Deep Squat Rock-Forward — 0% sit-up tanpa tangan!).',
+      'Jatuh telentang ke belakang -> bangun miring bertumpu siku & telapak tangan di tanah (Technical Stand-Up / Deep Squat Rock-Forward, 0% sit-up tanpa tangan!).',
     defaultDurationSec: 4.8,
     spawn: { x: -5.5, z: 7.0, y: 0, headingDeg: 90 },
     waypoints: [],
@@ -335,7 +335,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '01_flat_walk',
     code: 'A1',
-    title: 'Flat — Jalan Biasa & Berhenti Presisi (550cm)',
+    title: 'Flat · Jalan Biasa & Berhenti Presisi (550cm)',
     category: 'flat',
     gaitType: 'walk',
     obstacleLabel: 'Lantai Datar (Target 550cm)',
@@ -347,7 +347,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '02_flat_run',
     code: 'A2',
-    title: 'Flat — Lari Sprint & Berhenti Presisi (1200cm)',
+    title: 'Flat · Lari Sprint & Berhenti Presisi (1200cm)',
     category: 'flat',
     gaitType: 'run',
     obstacleLabel: 'Lantai Datar (Target 1200cm)',
@@ -359,7 +359,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '03_flat_maneuver',
     code: 'A3',
-    title: 'Flat — Manuver Lari Belok S-Curve',
+    title: 'Flat · Manuver Lari Belok S-Curve',
     category: 'flat',
     gaitType: 'run',
     obstacleLabel: 'Lantai Datar Belok Kiri-Kanan',
@@ -377,7 +377,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '04_terrace_walk_up',
     code: 'B1',
-    title: 'Teras Panjang — Jalan NAIK (0 → +0.22 → +0.44 → +0.66m)',
+    title: 'Teras Panjang · Jalan NAIK (0 → +0.22 → +0.44 → +0.66m)',
     category: 'terraces',
     gaitType: 'walk',
     obstacleLabel: '3 Teras Panjang (+22cm tiap undak)',
@@ -390,7 +390,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '05_terrace_run_up',
     code: 'B2',
-    title: 'Teras Panjang — Lari NAIK (0 → +0.66m)',
+    title: 'Teras Panjang · Lari NAIK (0 → +0.66m)',
     category: 'terraces',
     gaitType: 'run',
     obstacleLabel: '3 Teras Panjang (+22cm tiap undak)',
@@ -403,7 +403,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '06_terrace_walk_down',
     code: 'B3',
-    title: 'Teras Panjang — Jalan TURUN (+0.66 → +0.44 → +0.22 → 0m)',
+    title: 'Teras Panjang · Jalan TURUN (+0.66 → +0.44 → +0.22 → 0m)',
     category: 'terraces',
     gaitType: 'walk',
     obstacleLabel: '3 Teras Panjang Turun (-22cm tiap undak)',
@@ -416,7 +416,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '07_terrace_run_down',
     code: 'B4',
-    title: 'Teras Panjang — Lari TURUN (+0.66 → 0m)',
+    title: 'Teras Panjang · Lari TURUN (+0.66 → 0m)',
     category: 'terraces',
     gaitType: 'run',
     obstacleLabel: '3 Teras Panjang Turun (-22cm tiap undak)',
@@ -431,7 +431,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '08_plat36_walk_up_down',
     code: 'C1',
-    title: 'Platform +0.36m — Jalan Naik, Lintas, & Turun',
+    title: 'Platform +0.36m · Jalan Naik, Lintas, & Turun',
     category: 'curbs',
     gaitType: 'walk',
     obstacleLabel: 'Blok Platform Sedang (+36cm)',
@@ -444,7 +444,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '09_plat36_run_up_down',
     code: 'C2',
-    title: 'Platform +0.36m — Lari Naik & Turun Cepat',
+    title: 'Platform +0.36m · Lari Naik & Turun Cepat',
     category: 'curbs',
     gaitType: 'run',
     obstacleLabel: 'Blok Platform Sedang (+36cm)',
@@ -457,7 +457,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '10_curb28_walk_up_down',
     code: 'C3',
-    title: 'Curb Pendek +0.28m — Jalan Naik & Turun',
+    title: 'Curb Pendek +0.28m · Jalan Naik & Turun',
     category: 'curbs',
     gaitType: 'walk',
     obstacleLabel: 'Balok Curb Pendek (+28cm)',
@@ -470,7 +470,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '11_curb18_walk_up_down',
     code: 'C4',
-    title: 'Curb Tipis +0.18m — Jalan Naik & Turun',
+    title: 'Curb Tipis +0.18m · Jalan Naik & Turun',
     category: 'curbs',
     gaitType: 'walk',
     obstacleLabel: 'Undakan Tipis (+18cm)',
@@ -485,7 +485,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '12_stairs9_walk_up',
     code: 'D1',
-    title: 'Tangga 9-Undak — Jalan NAIK (0 → +1.62m)',
+    title: 'Tangga 9-Undak · Jalan NAIK (0 → +1.62m)',
     category: 'stairs',
     gaitType: 'walk',
     obstacleLabel: 'Tangga Dek 9 Anak Tangga (tread 32cm, rise 18cm)',
@@ -498,7 +498,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '13_stairs9_run_up',
     code: 'D2',
-    title: 'Tangga 9-Undak — Lari NAIK (0 → +1.62m)',
+    title: 'Tangga 9-Undak · Lari NAIK (0 → +1.62m)',
     category: 'stairs',
     gaitType: 'run',
     obstacleLabel: 'Tangga Dek 9 Anak Tangga (tread 32cm, rise 18cm)',
@@ -511,7 +511,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '14_stairs9_walk_down',
     code: 'D3',
-    title: 'Tangga 9-Undak — Jalan TURUN (+1.62m → 0m)',
+    title: 'Tangga 9-Undak · Jalan TURUN (+1.62m → 0m)',
     category: 'stairs',
     gaitType: 'walk',
     obstacleLabel: 'Tangga Dek 9 Anak Tangga Turun',
@@ -524,7 +524,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '15_stairs9_run_down',
     code: 'D4',
-    title: 'Tangga 9-Undak — Lari TURUN (+1.62m → 0m)',
+    title: 'Tangga 9-Undak · Lari TURUN (+1.62m → 0m)',
     category: 'stairs',
     gaitType: 'run',
     obstacleLabel: 'Tangga Dek 9 Anak Tangga Turun',
@@ -539,7 +539,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '16_prosotan_walk_up',
     code: 'E1',
-    title: 'Prosotan Mulus — Jalan NAIK (0 → +1.62m)',
+    title: 'Prosotan Mulus · Jalan NAIK (0 → +1.62m)',
     category: 'prosotan',
     gaitType: 'walk',
     obstacleLabel: 'Tanjakan Mulus Hermite (panjang 6m, tinggi +1.62m)',
@@ -552,7 +552,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '17_prosotan_run_up',
     code: 'E2',
-    title: 'Prosotan Mulus — Lari NAIK (0 → +1.62m)',
+    title: 'Prosotan Mulus · Lari NAIK (0 → +1.62m)',
     category: 'prosotan',
     gaitType: 'run',
     obstacleLabel: 'Tanjakan Mulus Hermite (+1.62m)',
@@ -565,7 +565,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '18_prosotan_walk_down',
     code: 'E3',
-    title: 'Prosotan Mulus — Jalan TURUN (+1.62m → 0m)',
+    title: 'Prosotan Mulus · Jalan TURUN (+1.62m → 0m)',
     category: 'prosotan',
     gaitType: 'walk',
     obstacleLabel: 'Turunan Mulus Hermite (+1.62m → 0m)',
@@ -578,7 +578,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '19_prosotan_run_down',
     code: 'E4',
-    title: 'Prosotan Mulus — Lari TURUN (+1.62m → 0m)',
+    title: 'Prosotan Mulus · Lari TURUN (+1.62m → 0m)',
     category: 'prosotan',
     gaitType: 'run',
     obstacleLabel: 'Turunan Mulus Hermite (+1.62m → 0m)',
@@ -593,7 +593,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '20_bridge4_walk_over',
     code: 'F1',
-    title: 'Jembatan Tangga 4-Undak — Jalan Naik & Turun (+0.72m)',
+    title: 'Jembatan Tangga 4-Undak · Jalan Naik & Turun (+0.72m)',
     category: 'special',
     gaitType: 'walk',
     obstacleLabel: 'Jembatan 4 Tangga Naik → Dek +0.72m → 4 Tangga Turun',
@@ -606,7 +606,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '21_bridge4_run_over',
     code: 'F2',
-    title: 'Jembatan Tangga 4-Undak — Lari Naik & Turun (+0.72m)',
+    title: 'Jembatan Tangga 4-Undak · Lari Naik & Turun (+0.72m)',
     category: 'special',
     gaitType: 'run',
     obstacleLabel: 'Jembatan 4 Tangga Naik → Dek +0.72m → 4 Tangga Turun',
@@ -619,7 +619,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: '22_boulders_walk',
     code: 'F3',
-    title: 'Jalur Batu Organik — Jalan Naik Batu (+0.22 → +0.72m)',
+    title: 'Jalur Batu Organik · Jalan Naik Batu (+0.22 → +0.72m)',
     category: 'special',
     gaitType: 'walk',
     obstacleLabel: 'Stepping Stones / Kubah Batu',

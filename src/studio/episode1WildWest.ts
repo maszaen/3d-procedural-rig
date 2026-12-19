@@ -882,7 +882,7 @@ export function buildEpisode1WildWestPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'Blackwater 1899 — Episode 01: Misteri Lonceng Ke-13',
+    title: 'Blackwater 1899 · Episode 01: Misteri Lonceng Ke-13',
     map: {
       id: 'town',
       name: 'Blackwater 1899 · Frontier Town (Textured)',

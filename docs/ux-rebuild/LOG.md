@@ -450,3 +450,22 @@ slow-mo (`cine/prj_….json`) dan animasi aktor + take (`actor-anim/prj_….json
 menulisnya. Buka menu **Scene ▾** di project tempat scene itu dulu dibuat; bila filenya ada, akan muncul
 "Pulihkan: <judul scene>". Kejadian cerita (rute/dialog) scene itu tidak pernah ditulis ke disk, jadi tidak ikut
 pulih.
+
+## Perbaikan UI: status di bar atas, tombol shot aktif, tanpa em-dash
+
+Keluhan user: banner biru "SPECTATOR" dan merah "REC" di atas viewport mengganggu dan berwarna mencolok,
+em-dash dilarang di app, tombol ke akhir shot aktif hilang.
+
+- Banner Spectator, Auto-key, Pratinjau dan Eyedropper di viewport dihapus. Gantinya `HeaderStatus` di tengah
+  bar atas, gaya status bar Blender: judul mode putih, detail abu, chip tombol bergaris tipis. Satu titik merah
+  kecil hanya untuk Auto-key. Chip yang tidak muat hilang utuh (tidak terpotong), detail terpotong dengan elipsis.
+- Grup navigasi shot di header timeline kembali lengkap: awal shot, key sebelumnya / berikutnya di shot, akhir
+  shot (`jumpShotEdge`, `jumpKeyInActiveShot`). Hilang sejak restyle e9fe34e. Reset keyframe shot tetap di menu Key.
+- Em-dash dihapus dari semua teks UI: tooltip, pesan, label menu, judul project / scene / shot bawaan, case
+  Motion Review Lab, log anomali. Judul lama yang tersimpan di dokumen user dan nama aset map dirapikan saat
+  dimuat (`tidyLabel`). Dialog dan narasi film (suara & caption per kata) serta tulisan di objek 3D tidak diubah.
+
+Bukti (`tools/fase1/hdr.mjs`, `hdr2.mjs`, `shotkeys.mjs`, `shots/fix_hdr/`):
+- Terbang / Auto-key: status muncul di bar atas, 0 banner di viewport, 0 em-dash di teks DOM & tooltip,
+  0 error konsol. Lebar 1600 dan 1280 tanpa chip terpotong (`04_autokey_header_*.png`).
+- Shot 2 (f82 sampai f244): key berikutnya 82, 86, 90, 94, sebelumnya 90, akhir shot 244, awal shot 82.

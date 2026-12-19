@@ -189,7 +189,7 @@ function StatusText({ session }: { session: RigmoSession }) {
       : st === 'local'
         ? 'Disk (dev server) tidak terjangkau: tersimpan di browser (localStorage + IndexedDB) saja'
         : st === 'error'
-          ? 'Penyimpanan browser penuh & disk tidak terjangkau — ekspor .rigmo untuk mengamankan kerjaan'
+          ? 'Penyimpanan browser penuh & disk tidak terjangkau. Ekspor .rigmo untuk mengamankan kerjaan'
           : 'Menyimpan ke browser & disk…';
   return (
     <span data-save-state={st} title={tip} className={`whitespace-nowrap text-[11px] ${st === 'error' ? 'text-[#E6A23C]' : 'text-[#9E9E9E]'}`}>
@@ -258,7 +258,7 @@ export function ProjectBar({ session }: { session: RigmoSession }) {
             label={b.label}
             meta={b.edited ? 'diedit' : ''}
             active={b.docId === session.docId}
-            title={b.edited ? 'Project bawaan dengan perubahan milik kamu (scene tambahan, kamera, animasi) — tersimpan' : 'Project bawaan'}
+            title={b.edited ? 'Project bawaan dengan perubahan milik kamu (scene tambahan, kamera, animasi), tersimpan' : 'Project bawaan'}
             onClick={act(() => void session.openDoc(b.docId))}
           />
         ))}
@@ -331,7 +331,7 @@ export function ProjectBar({ session }: { session: RigmoSession }) {
             <MenuItem
               label={a.name}
               meta="pakai"
-              title={`Aset map: ${a.name} (dari ${a.source ?? '-'}) — klik untuk memakai di project ini`}
+              title={`Aset map: ${a.name} (dari ${a.source ?? '-'}) · klik untuk memakai di project ini`}
               onClick={act(() =>
                 setDialog({
                   kind: 'confirm',

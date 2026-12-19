@@ -136,7 +136,7 @@ export function buildSumbuTerakhir20mPack(): RigmoFile {
     format: RIGMO_FORMAT_ID,
     version: RIGMO_VERSION,
     savedAt: new Date().toISOString(),
-    title: 'SUMBU TERAKHIR — Work in Progress · Scene 01/10',
+    title: 'SUMBU TERAKHIR · Work in Progress · Scene 01/10',
     map: {
       id: 'town',
       name: 'Dust Creek · Frontier Town',

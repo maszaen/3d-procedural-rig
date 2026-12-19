@@ -1758,7 +1758,7 @@ export class RigmoStage {
     const r = s.sceneRec;
     if (!r) return;
     if (r.phase !== 'recording') {
-      this.cancelSceneRecording('Rekaman dibatalkan sebelum mulai — tidak ada yang berubah.');
+      this.cancelSceneRecording('Rekaman dibatalkan sebelum mulai, tidak ada yang berubah.');
       return;
     }
     this.sampleSceneRec();
@@ -1772,7 +1772,7 @@ export class RigmoStage {
     this.restoreEngineAfterRec();
     if (!clip) {
       s.seek(f0);
-      s.setSceneRecResult(false, 'Rekaman terlalu pendek — tidak ada yang berubah.');
+      s.setSceneRecResult(false, 'Rekaman terlalu pendek, tidak ada yang berubah.');
       return;
     }
     const parts: Array<{ actorId: string; part: 'human' | 'horse' }> = [];
@@ -1785,7 +1785,7 @@ export class RigmoStage {
     if (!trainKeys) delete clip.train;
     if (!parts.length && !trainKeys?.length) {
       s.seek(f0);
-      s.setSceneRecResult(false, 'Tidak ada gerak yang terekam — tidak ada yang berubah.');
+      s.setSceneRecResult(false, 'Tidak ada gerak yang terekam, tidak ada yang berubah.');
       return;
     }
     const res = s.applySceneRecording({ f0, clip, parts, trainKeys, blend: s.sceneRecOpts.blend, after: s.sceneRecOpts.after });
@@ -1798,7 +1798,7 @@ export class RigmoStage {
   }
 
   /** Batal (Backspace / tombol): tidak ada yang berubah di proyek. */
-  cancelSceneRecording(msg = 'Rekaman dibatalkan — tidak ada yang berubah.') {
+  cancelSceneRecording(msg = 'Rekaman dibatalkan, tidak ada yang berubah.') {
     const s = this.session;
     const r = s.sceneRec;
     if (!r) return;

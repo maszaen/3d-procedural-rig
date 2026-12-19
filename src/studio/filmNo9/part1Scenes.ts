@@ -480,7 +480,7 @@ function buildScene03Bridge(): RigmoProject {
 
   s.addShot({
     id: 'cam01',
-    label: '01 · Wide Creek Bridge — Clara & Hank Memacu dari Barat',
+    label: '01 · Wide Creek Bridge · Clara & Hank Memacu dari Barat',
     startSec: 0,
     endSec: 14.5,
     eye: [-78.0, 3.2, 10.5],
@@ -560,7 +560,7 @@ function buildScene03Bridge(): RigmoProject {
     })
     .addShot({
       id: 'cam07',
-      label: '07 · Rear Pursuit Cam — Shadow Mengejar Kencang',
+      label: '07 · Rear Pursuit Cam · Shadow Mengejar Kencang',
       startSec: 102.0,
       endSec: 114.0,
       eye: [-66.5, 2.1, -60.0],
@@ -845,7 +845,7 @@ function buildScene05Store(): RigmoProject {
     })
     .addShot({
       id: 'cam03',
-      label: '03 · Interior General Store — Reuni Clara & Abe',
+      label: '03 · Interior General Store · Reuni Clara & Abe',
       startSec: 27.5,
       endSec: 44.0,
       eye: [-17.2, 1.85, -9.6],

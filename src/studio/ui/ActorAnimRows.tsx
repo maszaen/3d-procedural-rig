@@ -95,7 +95,7 @@ export function ActorAnimRows({
             key={f}
             type="button"
             onPointerDown={(e) => startDrag(e, s)}
-            title={`f${f} · key penahan (batas edit lokal) — seret untuk melebarkan/menyempitkan`}
+            title={`f${f} · key penahan (batas edit lokal) · seret untuk melebarkan/menyempitkan`}
             style={{ left: pct(f) }}
             className="absolute top-1/2 z-10 -ml-[4px] -mt-[4px] h-[8px] w-[8px] cursor-pointer rounded-full border border-[#9A9A9A] bg-transparent"
           />
@@ -106,7 +106,7 @@ export function ActorAnimRows({
           key={f}
           type="button"
           onPointerDown={(e) => startDrag(e, s)}
-          title={`f${f}${control ? ` · ${control}` : ''} — klik: lompat · Shift: multi · seret: geser`}
+          title={`f${f}${control ? ` · ${control}` : ''} · klik: lompat · Shift: multi · seret: geser`}
           style={{ left: pct(f) }}
           className="absolute top-1/2 z-10 -ml-[6px] -mt-[6px] flex h-[12px] w-[12px] cursor-pointer items-center justify-center"
         >
@@ -173,7 +173,7 @@ export function ActorAnimRows({
           onPointerDown={(e) => startTakeDrag(e, actorId, t.id, 'move')}
           title={`${rec ? 'Rekaman scene' : 'Take'} ${t.name} · f${t.f0}–${end}${t.blendIn ? ` · blend masuk ${t.blendIn} f` : ''}${
             t.blendOut ? ` · blend keluar ${t.blendOut} f` : ''
-          }${t.hold ? ' · tahan pose terakhir' : ''} — seret: geser · tepi: potong · B: bake · Delete: buang`}
+          }${t.hold ? ' · tahan pose terakhir' : ''} · seret: geser · tepi: potong · B: bake · Delete: buang`}
           style={{ left: pct(t.f0), width: `${Math.max(0.4, w)}%` }}
           className={`absolute inset-y-[3px] z-[5] flex cursor-grab items-center overflow-hidden rounded-[3px] border px-1.5 text-[10px] ${
             rec
