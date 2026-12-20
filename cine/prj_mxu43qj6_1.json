@@ -6,18 +6,18 @@
   "passepartout": 0.86,
   "guides": "thirds",
   "workCamera": {
-   "yaw": -4.816,
-   "pitch": 0.477,
+   "yaw": -6.477,
+   "pitch": 0.404,
    "dist": 13.5,
    "target": [
-    83.02,
-    -0.46,
-    80
+    108.57,
+    22.43,
+    -176.03
    ],
    "eye": [
-    88.36,
-    2.32,
-    80.56
+    107.88,
+    23.98,
+    -172.48
    ]
   },
   "cameras": [
@@ -186,7 +186,7 @@
      },
      {
       "id": "ctk_mxv24hm9_b",
-      "frame": 170,
+      "frame": 210,
       "eye": [
        99.448,
        6.589,
@@ -227,7 +227,7 @@
      },
      {
       "id": "ctk_mxuad6ui_2",
-      "frame": 171,
+      "frame": 211,
       "eye": [
        104.207,
        6.636,
@@ -297,7 +297,7 @@
      },
      {
       "id": "clk_mxuajhvn_5",
-      "frame": 171,
+      "frame": 211,
       "focal": 38,
       "roll": 0,
       "projection": "perspective",
@@ -751,24 +751,24 @@
     "frame": 0,
     "cameraId": "cam_1",
     "label": "Opening Shot",
-    "end": 171
+    "end": 211
    },
    {
     "id": "cut_mxu4aar8_7",
-    "frame": 171,
+    "frame": 211,
     "cameraId": "cam_mxu4aar5_6",
     "label": "Cam 02 · Shot",
-    "end": 226
+    "end": 282
    },
    {
     "id": "cut_mxv1uksn_6",
-    "frame": 226,
+    "frame": 282,
     "cameraId": "cam_mxv1uks5_5",
     "label": "Cam 03 · Shot",
     "end": 646
    }
   ],
   "userEdited": true,
-  "savedAt": "2026-12-20T02:08:25.100Z"
+  "savedAt": "2026-12-20T06:46:09.785Z"
  }
 }
