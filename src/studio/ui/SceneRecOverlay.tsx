@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { FPS } from '../scene';
+import { Engine } from '../../sim/engine';
 import { Btn } from './BlenderWidgets';
 
 const fmt = (sec: number) => {
@@ -75,6 +76,10 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
   const hint = rec.subject.kind === 'train' ? HINT_TRAIN : rec.subject.kind === 'horse' ? HINT_HORSE : mounted ? HINT_RIDER : HINT;
   const horseName = mounted ? (session.project.aiStage.horses ?? []).find((h) => h.id === rec.horseId)?.name ?? rec.horseId : null;
   const who = `${name}${horseName ? ` | naik ${horseName}` : ''}`;
+  // tempomat rekam: kecepatan awal yang masih ditahan
+  const cr = stage.engine.recCruise;
+  const cruiseSp = cr ? (cr.horse ? Engine.horseSpeedForPace(stage.engine.horsePaceProgress) : cr.speed) : 0;
+  const cruise = cr ? `Tempomat ${cruiseSp.toFixed(1)} m/s ditahan · W, S, atau Ctrl untuk ambil alih` : null;
 
   if (rec.phase === 'prep' || rec.phase === 'countdown') {
     const leftSec = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;
@@ -89,6 +94,7 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
           {rec.stopFrame !== null ? ` · berhenti f${rec.stopFrame}` : ''}
         </div>
         <div className="mt-[4px] text-[11px] text-[#CFCFCF]">{hint}</div>
+        {cruise && <div className="mt-[2px] text-[11px] text-[#CFCFCF]">{cruise}</div>}
         <div className="mt-[2px] text-[11px] text-[#CFCFCF]">F9 selesai · Backspace batal</div>
       </div>
     );
@@ -108,6 +114,7 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
         <div>
           <span className="tabular-nums">({Math.floor(f)})</span> {who}
         </div>
+        {cruise && <div data-scene-rec-cruise>{cruise}</div>}
       </div>
       <div className="mt-[4px] flex items-center gap-[4px]">
         <Btn active onClick={() => stage.finishSceneRecording()} title="Selesai merekam: take terpasang di frame mulai (F9)">

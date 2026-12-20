@@ -1,0 +1,68 @@
+{
+ "setup": {
+  "w": "walt",
+  "h": "shadow"
+ },
+ "wait_revive": {
+  "f": 229.8,
+  "st": "ragdoll_revive"
+ },
+ "result": "Walt + Shadow terekam: f24–f278 (10.6 dtk). Ctrl+Z untuk membatalkan.",
+ "live": [
+  {
+   "tag": "f44",
+   "fe": 44.4,
+   "st": "ragdoll",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "f50",
+   "fe": 50.4,
+   "st": "ragdoll",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "f58",
+   "fe": 58.2,
+   "st": "ragdoll",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "f70",
+   "fe": 70.2,
+   "st": "ragdoll",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "f90",
+   "fe": 90.2,
+   "st": "ragdoll",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "rev6",
+   "fe": 236,
+   "st": "ragdoll_revive",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "rev18",
+   "fe": 249.6,
+   "st": "ragdoll_revive",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "rev30",
+   "fe": 263,
+   "st": "ragdoll_revive",
+   "fov": 59.48976259388445
+  },
+  {
+   "tag": "rev44",
+   "fe": 276.6,
+   "st": "ragdoll_revive",
+   "fov": 59.48976259388445
+  }
+ ],
+ "logs": []
+}

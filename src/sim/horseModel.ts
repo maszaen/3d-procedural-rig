@@ -506,6 +506,18 @@ function clearGroupMeshes(group: THREE.Object3D) {
 
 export type HorseLocoIKParams = Parameters<HorseModel['applyLocomotionWorldIK']>[0];
 
+/**
+ * Kaki ragdoll di dalam parameter IK (rekaman take / pose key): sendi lutut (carpus / hock) dunia + mode.
+ * 1 = ragdoll murni (kaki mengikuti partikel fisika), 2 = bangkit (IK anatomis, kuku terkunci di tanah).
+ */
+export interface HorseRagLegs {
+  mode: 1 | 2;
+  mids: ReadonlyArray<{ x: number; y: number; z: number }>;
+}
+const _ragEul = new THREE.Euler();
+const _ragV = new THREE.Vector3();
+const _ragV2 = new THREE.Vector3();
+
 export class HorseModel {
   readonly group = new THREE.Group();
   /** Filter dari editor animasi studio (offset keyframe user). Hanya dipasang selama stage menggambar film. */
@@ -3053,6 +3065,8 @@ export class HorseModel {
       z: number;
       pitchRad: number;
     }>;
+    /** Ada = pose ragdoll terekam: badan/leher/kepala dari parameter di atas, kaki dari lutut ragdoll. */
+    rag?: HorseRagLegs;
   }) {
     this.lastBaseIK = params;
     if (this.paramFilter) params = this.paramFilter(params);
@@ -3089,6 +3103,16 @@ export class HorseModel {
 
     this.group.updateMatrixWorld(true);
     const invGroup = this.reinInvRoot.copy(this.group.matrixWorld).invert();
+
+    if (params.rag) {
+      // pose ragdoll terekam: kaki diselesaikan persis seperti ragdoll langsung (lutut dari partikel fisika)
+      this.solveRagdollLegs(invGroup, params.hoovesWorld, params.rag.mids, params.rag.mode === 2);
+      this.contactShadow.position.set(0, 0.008, 0);
+      this.contactShadow.scale.set(params.rag.mode === 2 ? 0.56 : 0.75, 1, 0.9);
+      this.shadowMat.opacity = 0.26;
+      this.updateDynamicReins();
+      return;
+    }
 
     // Selesaikan 2-Bone Analytical IK di ruang lokal `this.group` (skala 1:1 meter, menghadap +Z lokal):
     //   • Tungkai depan (i=0,1): Carpus (lutut depan) menekuk dengan pole ke DEPAN (+Z)!
@@ -3287,7 +3311,54 @@ export class HorseModel {
 
     this.group.updateMatrixWorld(true);
     const invGroup = this.reinInvRoot.copy(this.group.matrixWorld).invert();
+    this.solveRagdollLegs(invGroup, params.hoovesWorld, params.midsWorld, !!params.useAnatomicalIK);
 
+    this.contactShadow.position.set(0, 0.008, 0);
+    this.contactShadow.scale.set(params.useAnatomicalIK ? 0.56 : 0.75, 1, 0.90);
+    this.shadowMat.opacity = 0.26;
+    this.updateDynamicReins();
+
+    // Pose yang tampil juga ditulis sebagai parameter IK (+ lutut ragdoll) → perekam take, gizmo, fokus kamera,
+    // dan deteksi penunggang membaca pose ragdoll yang sebenarnya (bukan pose terakhir sebelum jatuh).
+    const e = _ragEul.setFromQuaternion(params.bodyQuat, 'YXZ');
+    const neckPitchDeg = neckPitch / DEG;
+    const ik: HorseLocoIKParams = {
+      x: params.bodyPos.x,
+      z: params.bodyPos.z,
+      groundY: params.groundY,
+      heading: e.y,
+      barrelY: params.bodyPos.y,
+      bodyPitchDeg: -e.x / DEG,
+      bodyRollDeg: e.z / DEG,
+      neckPitchDeg,
+      neckYawDeg: neckYaw / DEG,
+      // kebalikan rumus kepala di `applyLocomotionWorldIK` → rotasi lokal kepala sama persis
+      headPitchDeg: 44 + Math.max(0, neckPitchDeg - 50) * 0.42 - neckPitchDeg - headPitch / DEG,
+      headYawDeg: headYaw / DEG,
+      headRollDeg: (params.headRollRad ?? 0) / DEG,
+      earPerkDeg: 0,
+      tailLiftDeg: (params.tailLiftRad ?? 0.35) / DEG,
+      tailSwishDeg: 0,
+      blink: 0,
+      stirrupSwingRad: -0.2,
+      spineBendDeg: 0,
+      hoovesWorld: params.hoovesWorld.map((h) => ({ x: h.x, y: h.y, z: h.z, pitchRad: 0 })),
+      rag: { mode: params.useAnatomicalIK ? 2 : 1, mids: params.midsWorld.map((m) => ({ x: m.x, y: m.y, z: m.z })) },
+    };
+    this.lastBaseIK = ik;
+    this.lastIK = ik;
+  }
+
+  /**
+   * Kaki ragdoll (dipakai ragdoll langsung & pose ragdoll terekam) di ruang lokal `this.group`, dengan badan
+   * (`bodyGroup`) yang sudah diposekan. `anatomical` = IK 2-tulang anatomis saat bangkit.
+   */
+  private solveRagdollLegs(
+    invGroup: THREE.Matrix4,
+    hoovesWorld: ReadonlyArray<{ x: number; y: number; z: number }>,
+    mids: ReadonlyArray<{ x: number; y: number; z: number }>,
+    anatomical: boolean
+  ) {
     const bodyFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this.bodyGroup.quaternion);
     const bodyUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.bodyGroup.quaternion);
     const bodyLeft = new THREE.Vector3(1, 0, 0).applyQuaternion(this.bodyGroup.quaternion);
@@ -3312,9 +3383,9 @@ export class HorseModel {
       let fetLocal: THREE.Vector3;
       let hoofLocal: THREE.Vector3;
 
-      if (params.useAnatomicalIK) {
+      if (anatomical) {
         // Mode IK 2-Tulang Anatomis Eksak untuk `ragdoll_revive` (0.0mm selip kuku, 0% lutut terbalik, 0% masuk tanah!)
-        hoofLocal = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
+        hoofLocal = _ragV.set(hoovesWorld[i].x, hoovesWorld[i].y, hoovesWorld[i].z).applyMatrix4(invGroup);
         if (hoofLocal.y < 0.0) hoofLocal.y = 0.0;
 
         // Pergelangan fetlock tepat di atas kuku (miring ringan saat terlipat rendah di tanah)
@@ -3374,8 +3445,8 @@ export class HorseModel {
         }
       } else {
         // Mode Ragdoll Murni: pertahankan panjang tulang kaki eksak sambil mengikuti arah bebas partikel fisika!
-        const midRaw = params.midsWorld[i].clone().applyMatrix4(invGroup);
-        const hoofRaw = params.hoovesWorld[i].clone().applyMatrix4(invGroup);
+        const midRaw = _ragV2.set(mids[i].x, mids[i].y, mids[i].z).applyMatrix4(invGroup);
+        const hoofRaw = _ragV.set(hoovesWorld[i].x, hoovesWorld[i].y, hoovesWorld[i].z).applyMatrix4(invGroup);
         const d1 = midRaw.sub(localTop);
         if (d1.lengthSq() < 1e-6) d1.set(0, -1, 0);
         else d1.normalize();
@@ -3401,13 +3472,9 @@ export class HorseModel {
       this.jointFetlock[i].position.copy(fetLocal);
 
       this.hooves[i].position.copy(hoofLocal);
-      this.hooves[i].rotation.set(0, params.useAnatomicalIK ? bodyHeading : 0, 0, 'YXZ');
+      this.hooves[i].rotation.set(0, anatomical ? bodyHeading : 0, 0, 'YXZ');
     }
 
-    this.contactShadow.position.set(0, 0.008, 0);
-    this.contactShadow.scale.set(params.useAnatomicalIK ? 0.56 : 0.75, 1, 0.90);
-    this.shadowMat.opacity = 0.26;
-    this.updateDynamicReins();
   }
 
   /**

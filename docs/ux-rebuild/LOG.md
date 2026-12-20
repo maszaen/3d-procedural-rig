@@ -633,3 +633,76 @@ dan lekukan di perut bawah karena tabung baju dan bola pinggul adalah dua benda 
 - Garis tinta tipis (inverted hull, material tinta rig) mengikuti badan yang sudah dibentuk.
 - Bukti: `shots/cast/20_perut_profil_polos.jpg`, `21_perut_serong_polos.jpg`, `22_perut_profil_rompi.jpg`,
   `23_perut_serong_rompi.jpg` (default, gendut, perempuan gendut): tanpa garis tembus, tanpa lekukan.
+
+## Rekam di scene: langsung naik kuda, kecepatan awal, ragdoll kuda terekam — 2026-12-20
+
+Permintaan user: di mode rekam belum bisa langsung menaikkan karakter ke kuda; belum ada kecepatan awal jalan /
+lari untuk karakter dan kuda; ragdoll kuda tidak terekam padahal ragdoll karakter terekam.
+
+### Menu Rekam → bagian "Awal rekaman" (`SceneRecControls.tsx`)
+- **Naik kuda**: Seperti di scene / Kuda terdekat / kuda tertentu di scene. Karakter yang berjalan kaki di frame
+  mulai langsung duduk di pelana kuda itu saat diambil alih (yang sudah berkuda tetap di kudanya). Item karakter di
+  menu menampilkan rencananya, mis. "Walt → naik Shadow".
+- **Jalan kaki**: Scene / Diam / Jalan / Lari. **Kuda**: Ikut scene / Diam / Jalan (2 m/s) / Trot (4) / Canter (9) /
+  Gallop (14). "Ikut scene" = kecepatan subjek di frame mulai (aktor yang sedang berjalan sekarang juga diteruskan,
+  dulu hanya kuda).
+- Opsi tersimpan bersama opsi rekam lain (`rigmo.max.sceneRec.v1`); kuda pilihan yang tidak ada di scene lain
+  tampil sebagai "Seperti di scene".
+- Perbaikan sampingan: klik item daftar BlenderSelect (dirender di portal) dulu dianggap klik di luar popover dan
+  menutup popover rekam. Sekarang diabaikan.
+
+### Tempomat kecepatan awal (`engine.ts` `startRecMotion`, `recCruise`)
+- Subjek langsung melaju tanpa ancang-ancang: jalan kaki lewat `Locomotion.handoffFromExternal` (langkah aktif
+  sejak frame pertama), kuda lewat kecepatan + progres pace yang sesuai gait (`horsePaceFor` / `horseSpeedForPace`,
+  tabel gait yang sama dengan `applyManual`).
+- Kecepatan itu ditahan seperti W (dan Shift) ditahan sampai pemain menekan W / S / Ctrl, klik lantai, turun / naik
+  kuda, atau ragdoll. A / D dan mouse tetap membelokkan, ketukan Shift tetap menaikkan gait kuda.
+- Celah lama yang ikut tertutup: kuda yang diambil alih saat berlari dulu hanya mendapat kecepatan awal tanpa progres
+  pace, jadi menahan W langsung menurunkannya ke 1,5 m/s.
+- HUD rekam: "Tempomat 14.0 m/s ditahan · W, S, atau Ctrl untuk ambil alih".
+
+### Langsung naik kuda (`rigmoStage.ts` `recMountTarget`, `sceneRecMountPlan`)
+- Kuda engine ditaruh di pose kuda pilihan, karakter `setMountedImmediate` di pelana, warna kuda dicerminkan.
+- Karakter dipindah > 1,5 m ke pelana → take karakter DAN kudanya tanpa blend masuk (`cutIn`). Blend akan meluncurkan
+  karakter melintasi scene; bila hanya kuda yang di-blend, pelana tertinggal dari penunggang (uji pertama: penunggang
+  lepas 35 cm dari pelana dan tangan tembus leher kuda 12–15 cm di f25–f30, hilang sesudah keduanya dipotong).
+
+### Ragdoll kuda terekam (`horseModel.ts`, `takes.ts`)
+- Penyebab: perekam membaca `HorseModel.lastIK`, yang hanya diisi jalur IK. Saat ragdoll / bangkit, model digerakkan
+  `applyRagdollWorldPose`, jadi take membekukan pose terakhir sebelum jatuh.
+- `applyRagdollWorldPose` kini menulis pose yang tampil ke `lastIK` sebagai parameter IK (badan dari quaternion →
+  heading / pitch / roll YXZ, leher, kebalikan rumus kepala, ekor, kuku) + `rag` (mode 1 = ragdoll, 2 = bangkit,
+  4 lutut dunia). `applyLocomotionWorldIK` dengan `rag` memutar ulang badan lewat IK dan kaki lewat pemecah kaki
+  ragdoll yang sama (`solveRagdollLegs`, dipisah dari `applyRagdollWorldPose`).
+- Format take: `TakeClip.horseRag` (13 float per frame) terpisah dari 34 float kuda, jadi take lama tetap terbaca.
+  Interpolasi guling badan lewat jalur terpendek (ragdoll bisa melewati ±180°); pergantian ragdoll ↔ IK memakai
+  kaki frame terdekat. Bake: frame ragdoll selalu jadi pose key (47 float). Geser / putar take ikut memindah lutut.
+- Ikut terbawa: Rekam Take di Playtest, gizmo / fokus kamera, deteksi penunggang, dan Import pose film (kuda film yang
+  ragdoll kini tersimpan dengan lututnya).
+
+### Bukti (`tools/fase1/recstart.mjs`, `recstart2.mjs`, `recvis.mjs`, `lbcheck.mjs`; `shots/rec_start/`)
+Proyek baru, mulai lewat menu Rekam (klik mouse asli di select), 2,7 fps SwiftShader dengan timeScale fps/24:
+- Menu: Naik kuda → Kuda terdekat, Kuda → Gallop dipilih dengan klik; popover tetap terbuka; item "Walt → naik
+  Shadow". Tombol enum Jalan kaki tidak terpotong (lebar 52 px). `01_menu_awal_rekaman.png`.
+- Walt (9 m dari Shadow) → langsung di pelana di f24, Shadow 14,0 m/s ditahan tempomat f24–f97 tanpa satu tombol pun
+  (12 sampel, gait gallop). Take terkait, keduanya `blendIn` 0, kecepatan di take 13,8–14,3 m/s, pinggul tetap di
+  pelana (3–10 cm dari pusat kuda), **0 anomali** f24–f96. `02_naik_langsung_gallop_f23-40.jpg`.
+- Jalan kaki + Lari: 5,6 m/s ditahan f24–f60 tanpa tombol; W → tempomat lepas, turun ke jalan 2,0 m/s. Take 0
+  anomali. Blend masuk 8 f dari pose berdiri ke lari membuat pinggul sempat 8,2 m/s di f31 (mengejar posisi take),
+  lalu 5,6 m/s. `03_lari_awal_f23-31.jpg`.
+- Ragdoll (Walt naik Shadow, canter, K): kuda ragdoll, Walt terlempar ragdoll, kuda bangkit. Klip: 189 frame ragdoll
+  + 47 frame bangkit. Putar ulang vs pose live di frame yang sama (lutut + kuku dunia): ragdoll rata-rata 2,9 cm
+  (p90 7,1, maks 15,8), bangkit rata-rata 3,1 cm; sisa selisih dari frame live yang tidak tepat bulat (±0,12 f).
+- Screenshot live vs putar ulang dari pose kamera yang sama (gallop 14 m/s → K): `04` kuda jatuh & rebah, `05`
+  penunggang terlempar, `06`/`07` kuda (sebagai subjek) bangkit sampai idle. Cocok di semua frame.
+- Bake take kuda ber-ragdoll → 155 pose key (139 ragdoll), pose sesudah bake vs take: selisih 0 cm.
+- Regresi Last Bloom S01 (opsi default): Caleb di Midnight 9,6 m/s di f300, ditahan tempomat sampai Ctrl (rem ke
+  2,9 m/s), take terkait blend 8/8 seperti dulu, langkah 35–45 cm/frame, 0 anomali f300–f330 (3 anomali f296–f298 =
+  koreografi bawaan S01, F1-11).
+- Semua tulis diblokir (2–9 per uji), `md5sum cine/*.json actor-anim/*.json` sama sebelum / sesudah.
+
+### Catatan
+- Uji pertama menabrakkan Shadow ke gedung karena arah hadap acak; ragdoll akibat tabrakan itu juga terekam. Uji
+  ulang memakai arah dengan jalur lega 70 m.
+- Gait awal yang dipaksa dari subjek yang diam = perubahan mendadak di frame mulai (kuda f24 berdiri → f25 langkah
+  gallop). Untuk sambungan mulus dari gerak scene, pakai "Ikut scene".

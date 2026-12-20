@@ -5,8 +5,8 @@
  * Alur: atur playhead → klik ● Rekam → menu "Rekam siapa?" (klik subjek = langsung mulai, seperti item menu
  * Blender) → hitung mundur → mainkan subjek dengan kontrol Playtest → F9 selesai → take terpasang di frame mulai.
  */
-import { useEffect, useRef, useState } from 'react';
-import type { RigmoSession, SceneRecOptions, SceneRecSubject } from '../rigmoSession';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { RigmoSession, SceneRecFootStart, SceneRecHorseStart, SceneRecOptions, SceneRecSubject } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BlenderPopover, BlenderPropRow, BlenderScrub, BlenderSelect, MenuItem, MenuLabel, MenuSep, Segmented } from './BlenderWidgets';
 import { IconHorse, IconHuman, IconTrain } from './BlenderIcons';
@@ -124,6 +124,73 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
   );
 }
 
+/** Baris properti dengan label sempit: 4 tombol enum muat tanpa terpotong di lebar menu rekam. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-[6px]">
+      <div className="w-[60px] shrink-0 truncate text-right text-[11px] leading-[20px] text-[#E6E6E6]">{label}</div>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Keadaan subjek saat rekam dimulai: langsung naik kuda (karakter yang berjalan kaki) dan kecepatan awal
+ * jalan kaki / kuda. Kecepatan awal ditahan (tempomat) sampai W / S / Ctrl ditekan.
+ */
+function StartRows({ session }: { session: RigmoSession }) {
+  const o = session.sceneRecOpts;
+  const set = (p: Partial<SceneRecOptions>) => session.setSceneRecOpts(p);
+  const horses = session.project.aiStage.horses ?? [];
+  // kuda pilihan yang tidak ada di scene ini → tampil "Seperti di scene" (pilihan tersimpan antar scene)
+  const mount = o.mount === '*' || horses.some((h) => h.id === o.mount) ? o.mount : '';
+  return (
+    <div className="flex flex-col gap-[4px] px-[8px] pb-[4px] pt-[2px]">
+      <Row label="Naik kuda">
+        <BlenderSelect
+          value={mount}
+          disabled={!horses.length}
+          title={horses.length ? 'Karakter yang berjalan kaki langsung duduk di pelana saat rekam dimulai' : 'Scene ini belum punya kuda'}
+          items={[
+            { id: '', label: 'Seperti di scene', title: 'Yang sedang berkuda tetap berkuda, yang berjalan kaki tetap berjalan kaki' },
+            { id: '*', label: 'Kuda terdekat', title: 'Kuda tanpa penunggang yang paling dekat dengan karakter' },
+            ...horses.map((h) => ({ id: h.id, label: h.name || h.id, group: 'Kuda di scene' })),
+          ]}
+          onChange={(v) => set({ mount: v })}
+        />
+      </Row>
+      <Row label="Jalan kaki">
+        <Segmented
+          items={[
+            { id: 'scene', label: 'Scene', title: 'Ikut kecepatan karakter di frame mulai' },
+            { id: 'stop', label: 'Diam', title: 'Mulai dari diam' },
+            { id: 'walk', label: 'Jalan', title: 'Langsung berjalan ke arah hadap' },
+            { id: 'run', label: 'Lari', title: 'Langsung berlari ke arah hadap' },
+          ]}
+          value={o.startFoot}
+          onChange={(v: SceneRecFootStart) => set({ startFoot: v })}
+        />
+      </Row>
+      <Row label="Kuda">
+        <BlenderSelect
+          value={o.startHorse}
+          title="Kecepatan awal kuda (subjek kuda, atau karakter yang berkuda)"
+          items={[
+            { id: 'scene', label: 'Ikut scene', title: 'Ikut kecepatan kuda di frame mulai' },
+            { id: 'stop', label: 'Diam', title: 'Mulai dari diam' },
+            { id: 'walk', label: 'Jalan (2 m/s)', title: 'Langsung berjalan ke arah hadap' },
+            { id: 'trot', label: 'Trot (4 m/s)', title: 'Langsung trot ke arah hadap' },
+            { id: 'canter', label: 'Canter (9 m/s)', title: 'Langsung canter ke arah hadap' },
+            { id: 'gallop', label: 'Gallop (14 m/s)', title: 'Langsung gallop ke arah hadap' },
+          ]}
+          onChange={(v: SceneRecHorseStart) => set({ startHorse: v })}
+        />
+      </Row>
+      <div className="pl-[2px] text-[10.5px] leading-[14px] text-[#9E9E9E]">Kecepatan awal ditahan sampai kamu menekan W, S, atau Ctrl.</div>
+    </div>
+  );
+}
+
 function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage: RigmoStage; onClose: () => void }) {
   const subjects = session.sceneRecSubjects();
   const pick = session.sceneRecPick;
@@ -151,7 +218,7 @@ function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage
   });
   const startFrame = o.startFrom === 'shotStart' ? session.getActiveShotRange().startFrame : session.frame;
   return (
-    <div className="flex w-[268px] flex-col p-[4px]" onPointerLeave={() => setHover(null)}>
+    <div className="flex w-[300px] flex-col p-[4px]" onPointerLeave={() => setHover(null)}>
       <div className="px-[8px] pb-[2px] pt-[3px] text-[11px] text-[#E6E6E6]">Rekam siapa?</div>
       <div className="px-[8px] pb-[3px] text-[10.5px] text-[#9E9E9E]">
         f{startFrame} · {o.countdownSec ? `hitung mundur ${o.countdownSec} dtk` : 'langsung'} ·{' '}
@@ -185,6 +252,9 @@ function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage
         );
       })}
       <MenuSep />
+      <MenuLabel>Awal rekaman</MenuLabel>
+      <StartRows session={session} />
+      <MenuSep />
       <div className="px-[8px] pb-[2px] pt-[1px] text-[10.5px] text-[#9E9E9E]">Klik = mulai · Enter / F9 = yang disorot</div>
     </div>
   );
@@ -203,6 +273,8 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
     if (!optsOpen && !pickerOpen) return;
     const onDown = (e: PointerEvent) => {
       if (rootRef.current?.contains(e.target as Node)) return;
+      // daftar pilihan BlenderSelect dirender di portal (di luar popover) → bukan klik di luar
+      if ((e.target as HTMLElement | null)?.closest?.('[data-bl-select-menu]')) return;
       setOptsOpen(false);
       if (session.sceneRecPicker) session.setSceneRecPicker(false);
     };

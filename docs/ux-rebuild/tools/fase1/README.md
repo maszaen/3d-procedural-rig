@@ -25,3 +25,7 @@ node final.mjs /tmp/out-final > /tmp/out-final.log 2>&1
 | `vis.mjs` | Screenshot dekat (kamera fokus aktor) frame blend & akhir take |
 | `diag.mjs` | Perangkap `enterRagdoll` saat turun kuda |
 | `coat.mjs` | Warna kuda engine vs kuda scene |
+| `recstart.mjs` | Menu Awal rekaman (klik select asli), naik kuda + gallop, lari awal + ambil alih W, ragdoll, bake |
+| `recstart2.mjs` | Ulang dengan arah lega: tempomat gallop tanpa tombol, ragdoll K sampai bangkit, putar ulang vs live |
+| `recvis.mjs` | Screenshot live vs putar ulang ragdoll kuda dari pose kamera yang sama (`Shadow` = subjek kuda) |
+| `lbcheck.mjs` | Regresi Last Bloom S01 f300: kecepatan scene diteruskan + tempomat, sambungan 0 anomali |

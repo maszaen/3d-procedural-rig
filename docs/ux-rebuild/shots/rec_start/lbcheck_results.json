@@ -1,0 +1,110 @@
+{
+ "meta": "naik Midnight",
+ "start": {
+  "pick": "Caleb Hale\nnaik Midnight",
+  "go": "ok"
+ },
+ "at_start": {
+  "horse": "midnight",
+  "ms": 9.6,
+  "cruise": {
+   "horse": true,
+   "speed": 9.599808078655757
+  },
+  "pace": 0.647,
+  "m": "mounted"
+ },
+ "cruise": [
+  {
+   "f": 306,
+   "ms": 9.6,
+   "cruise": true
+  },
+  {
+   "f": 312.2,
+   "ms": 9.6,
+   "cruise": true
+  },
+  {
+   "f": 318,
+   "ms": 9.6,
+   "cruise": true
+  },
+  {
+   "f": 324.2,
+   "ms": 9.6,
+   "cruise": true
+  }
+ ],
+ "after_ctrl": {
+  "f": 340.2,
+  "ms": 2.919,
+  "cruise": false
+ },
+ "result": "Caleb Hale + Midnight terekam: f300–f340 (1.7 dtk). Ctrl+Z untuk membatalkan.",
+ "takes": {
+  "caleb": [
+   {
+    "id": "pt_mxvdwh0n_3",
+    "f0": 300,
+    "inF": 0,
+    "outF": 40,
+    "end": 340,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvdwh0n_2",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "horse": [
+   {
+    "id": "pt_mxvdwh0n_4",
+    "f0": 300,
+    "inF": 0,
+    "outF": 40,
+    "end": 340,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvdwh0n_2",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "steps": [
+  42.088,
+  41.033,
+  39.037,
+  39.479,
+  39.722,
+  37.968,
+  37.854,
+  42.98,
+  44.7,
+  38.976,
+  38.302,
+  42.5,
+  41.2,
+  35.502
+ ],
+ "issues": {
+  "n": 3,
+  "frames": [
+   296,
+   297,
+   298
+  ],
+  "cats": {
+   "undefined:": 3
+  },
+  "sample": [
+   "298 ANKLE_R tembus saddle kuda 4.5 cm",
+   "296 ANKLE_R tembus saddle kuda 4.4 cm",
+   "297 ANKLE_R tembus saddle kuda 3.3 cm"
+  ]
+ },
+ "logs": []
+}

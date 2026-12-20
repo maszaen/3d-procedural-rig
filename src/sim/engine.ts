@@ -1010,6 +1010,7 @@ export class Engine {
   /** Klik lantai: pemain (atau kuda yang ditunggangi) berjalan ke titik dunia (x, z). */
   clickMoveTo(tx: number, tz: number, y: number) {
     this.director.cancel();
+    this.recCruise = null;
     if (this.isDrivingHorse()) {
       this.horseLoco.moveTo(tx, tz, this.settings.horseSpeed);
     } else if (!this.mountCtrl.isActive) {
@@ -1020,6 +1021,69 @@ export class Engine {
 
   isDrivingHorse(): boolean {
     return this.settings.playtestMode === 'horse' || this.mountCtrl.state === 'mounted';
+  }
+
+  /**
+   * Rekam di scene: kecepatan awal ditahan seperti W (dan Shift) ditahan, sampai pemain mengambil alih dengan
+   * W / S / Ctrl / klik lantai, turun atau naik kuda, atau jatuh ragdoll. A / D dan mouse tetap membelokkan,
+   * Shift (kuda) tetap menaikkan gait.
+   */
+  recCruise: { horse: boolean; speed: number } | null = null;
+
+  /** Progres pace kuda (0..1) untuk kecepatan `sp` m/s (kebalikan tabel gait di `applyManual`). */
+  static horsePaceFor(sp: number): number {
+    if (sp <= 2.15) return Math.max(0, ((sp - 1.5) / 0.65) * 0.14);
+    if (sp < 3.6) return sp < 2.875 ? 0.14 : 0.1401;
+    if (sp <= 5.8) return 0.14 + ((sp - 3.6) / 2.2) * 0.28;
+    if (sp < 6.8) return sp < 6.3 ? 0.42 : 0.4201;
+    if (sp <= 10.5) return 0.42 + ((sp - 6.8) / 3.7) * 0.3;
+    if (sp < 11.5) return sp < 11 ? 0.72 : 0.7201;
+    return Math.min(1, 0.72 + ((sp - 11.5) / 5) * 0.28);
+  }
+
+  /** Kecepatan kuda (m/s) untuk progres pace `p` (tabel gait yang sama dengan `applyManual`). */
+  static horseSpeedForPace(p: number): number {
+    if (p <= 0.14) return 1.5 + (p / 0.14) * 0.65;
+    if (p <= 0.42) return 3.6 + ((p - 0.14) / 0.28) * 2.2;
+    if (p <= 0.72) return 6.8 + ((p - 0.42) / 0.3) * 3.7;
+    return 11.5 + ((p - 0.72) / 0.28) * 5;
+  }
+
+  /**
+   * Gerak awal saat subjek rekam diambil alih: kuda / jalan kaki langsung melaju `speed` m/s ke arah `dirYaw`
+   * (tanpa ancang-ancang dari diam), lalu ditahan oleh `recCruise`. `speed` < 0.3 = diam.
+   */
+  startRecMotion(horse: boolean, speed: number, dirYaw: number) {
+    this.recCruise = null;
+    if (speed < 0.3) return;
+    const vx = Math.sin(dirYaw) * speed;
+    const vz = Math.cos(dirYaw) * speed;
+    if (horse) {
+      const hl = this.horseLoco;
+      const pace = Engine.horsePaceFor(speed);
+      this.horsePaceProgress = pace;
+      this.horseJogLatched = pace >= 0.15;
+      this.horseShiftReleasedSec = 0;
+      hl.vx = vx;
+      hl.vz = vz;
+      hl.speed = speed;
+      hl.signedForwardSpeed = speed * Math.sign(vx * Math.sin(hl.heading) + vz * Math.cos(hl.heading) || 1);
+      hl.setVelocityCommand(vx, vz);
+    } else {
+      const L = this.loco;
+      L.handoffFromExternal({
+        x: L.x,
+        z: L.z,
+        y: L.groundS.value,
+        vx,
+        vz,
+        heading: L.heading,
+        leftAnkle: { x: L.legs[0].planted.x, z: L.legs[0].planted.z },
+        rightAnkle: { x: L.legs[1].planted.x, z: L.legs[1].planted.z },
+      });
+      L.setVelocity(vx, vz);
+    }
+    this.recCruise = { horse, speed };
   }
 
   /** Ganti mode kontrol Playtest (`human` = Manusia + Bisa Naik Kuda ala RDR2; `horse` = Kendali Kuda Mandiri). */
@@ -2494,6 +2558,20 @@ export class Engine {
   private applyManual(frameDt = 1 / 60) {
     this.loco.frontRefYaw = this.cam.sYaw;
     const drivingHorse = this.isDrivingHorse();
+    const cr = this.recCruise;
+    if (
+      cr &&
+      (this.keys.has('w') ||
+        this.keys.has('s') ||
+        this.keys.has('ctrl') ||
+        this.dragging ||
+        !this.cam.follow ||
+        (cr.horse
+          ? !drivingHorse || this.horseLoco.isRagdolling || this.mountCtrl.isHorseControlLocked
+          : drivingHorse || this.mountCtrl.state !== 'unmounted' || this.actions.state === 'ragdoll' || this.actions.state === 'revive'))
+    )
+      this.recCruise = null;
+    const cruise = this.recCruise;
     const lockedRideFlow = this.mountCtrl.isHorseControlLocked || (drivingHorse && this.horseLoco.isRagdolling);
 
     if (lockedRideFlow) {
@@ -2516,14 +2594,14 @@ export class Engine {
         ? this.keys.has('shift') ? 2.8 : Math.min(baseSp, 1.05)
         : stance === 'sneak'
           ? Math.min(baseSp, 0.72)
-          : this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : baseSp;
+          : this.keys.has('shift') ? Math.max(baseSp * 2.4, 5.6) : cruise && !cruise.horse ? cruise.speed : baseSp;
 
     // Skema Progress `Shift` Dinamis + Latch `Trot / Jog`:
     //   • `0..14%`   : `Walk` (`1.42..1.85 m/s`)
     //   • `15..42%`  : `Trot / Jog` (`2.90..4.40 m/s` — klik `Shift` kecil mengunci di Trot/Jog sampai user melepas WASD!)
     //   • `43..72%`  : `Canter / Lope` (`4.90..6.95 m/s`)
     //   • `73..100%` : `Gallop` (`7.50..10.60 m/s`)
-    const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
+    const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d') || !!cruise;
     if (drivingHorse) {
       if (this.mountCtrl.justFinishedRunningMount) {
         // Selesai naik sambil lari (`running_mount`): langsung warisi momentum Trot/Jog (atau Canter jika Shift masih ditahan!)
@@ -2542,7 +2620,10 @@ export class Engine {
           this.horsePaceProgress = Math.max(0, this.horsePaceProgress - frameDt * 2.6);
         }
       }
-      if (this.keys.has('shift') && anyWasd && !this.keys.has('ctrl')) {
+      if (cruise?.horse) {
+        // tempomat rekam: gait awal ditahan (Shift tetap bisa menaikkan lewat ketukan)
+        this.horseShiftReleasedSec = 0;
+      } else if (this.keys.has('shift') && anyWasd && !this.keys.has('ctrl')) {
         this.horseShiftReleasedSec = 0;
         this.horseJogLatched = true;
         if (this.horsePaceProgress < 0.22) {
@@ -2620,6 +2701,7 @@ export class Engine {
     if (this.keys.has('s') && !this.restHeldKeys.has('s')) f -= 1;
     if (this.keys.has('d') && !this.restHeldKeys.has('d')) rgt += 1;
     if (this.keys.has('a') && !this.restHeldKeys.has('a')) rgt -= 1;
+    if (cruise) f = 1; // tempomat rekam = W ditahan (A / D tetap membelokkan)
 
     // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter.
     if (!this.cam.follow) {

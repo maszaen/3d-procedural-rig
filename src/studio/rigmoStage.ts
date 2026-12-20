@@ -16,7 +16,7 @@ import { filmSetSpec, type FilmSet } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
-import { ASPECTS, FIXED_DT, type Engine } from '../sim/engine';
+import { ASPECTS, Engine, FIXED_DT } from '../sim/engine';
 import { HorseDustVFX } from '../sim/horseDust';
 import { HorseLocomotion } from '../sim/horseLocomotion';
 import { HorseModel } from '../sim/horseModel';
@@ -47,12 +47,12 @@ import { JointLabStage3D } from './jointLab/jointLabStage3D';
 import { disposeTree, Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
 import { AnimEditor } from './anim/animEditor';
-import { HORSE_FLOATS, IDENTITY_XF, packHorse, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
+import { HORSE_FLOATS, HORSE_RAG_FLOATS, IDENTITY_XF, packHorse, packHorseRag, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
 import { ROUTE_LENGTH } from '../sim/railway';
 import { bodyYawQuat, trainKeyedS, unwrapLaps, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
 import { CARS, carPose, DECK, trainFilm } from '../sim/train';
 import { rigmoId } from './rigmoFormat';
-import type { RigmoSession, SceneRecSubject, StudioModeId } from './rigmoSession';
+import type { RigmoSession, SceneRecHorseStart, SceneRecSubject, StudioModeId } from './rigmoSession';
 import {
   actorAt,
   FPS,
@@ -570,6 +570,14 @@ function mapGeomHash(m: RigmoSession['file']['map']) {
   const { theme: _theme, townExtras: _extras, ...geometry } = m;
   return JSON.stringify(geometry);
 }
+
+/** Progres pace kuda engine untuk tiap pilihan gait awal rekam (tabel gait `Engine.applyManual`). */
+const HORSE_START_PACE: Record<Exclude<SceneRecHorseStart, 'scene' | 'stop'>, number> = {
+  walk: 0.1,
+  trot: 0.22,
+  canter: 0.57,
+  gallop: 0.86,
+};
 
 export class RigmoStage {
   readonly camManager: SceneCameraManager3D;
@@ -1279,6 +1287,10 @@ export class RigmoStage {
   /** Lantai bergerak (kereta fisika) yang dinonaktifkan selama rekam (kereta fisika tak terlihat). */
   private recSavedMoving: Engine['terrain']['moving'] | null = null;
   private recPrevHorse = new Map<string, { x: number; z: number }>();
+  /** Pinggul aktor di frame sebelum mulai (kecepatan awal "ikut scene" untuk jalan kaki). */
+  private recPrevHuman = new Map<string, { x: number; z: number }>();
+  /** Jarak subjek dipindah ke pelana kuda lain saat ambil alih (opsi "Naik kuda") → take tanpa blend masuk bila jauh. */
+  private recMountJump = 0;
   private recSimT0 = 0;
   /** Kuda scene terdekat yang dicerminkan kuda engine (bisa dinaiki dengan E selama rekam). */
   private recHorseProxy: string | null = null;
@@ -1330,6 +1342,7 @@ export class RigmoStage {
     this.recPrepFrames = 0;
     this.recHorseProxy = null;
     this.recHorseTaken = false;
+    this.recMountJump = 0;
     s.notify();
     return true;
   }
@@ -1341,8 +1354,8 @@ export class RigmoStage {
     const actorName = (id: string) => s.project.aiStage.actors.find((a) => a.id === id)?.name ?? id;
     const parts: string[] = [];
     if (subj.kind === 'actor') {
-      const h = this.horseOfRider(subj.id);
-      if (h) parts.push(`naik ${horseName(h)}`);
+      const plan = this.sceneRecMountPlan(subj.id);
+      if (plan) parts.push(plan.already ? `naik ${horseName(plan.horseId)}` : `→ naik ${horseName(plan.horseId)}`);
     } else if (subj.kind === 'horse') {
       const r = this.riderOfHorse(subj.id);
       if (r) parts.push(`ditunggangi ${actorName(r)}`);
@@ -1455,7 +1468,7 @@ export class RigmoStage {
       e.setPlayerLook(null);
       e.setPlaytestMode('horse');
       e.teleportTo(hp.x, hp.z, hp.heading * toDeg, hp.y, false);
-      this.seedHorseVelocity(subj.id, hp);
+      this.applyRecStartSpeed(true, subj.id, hp, hp.heading);
       this.recHorseTaken = true;
       r.horseId = subj.id;
     } else {
@@ -1475,19 +1488,22 @@ export class RigmoStage {
       e.setPlayerLook(slot.spec.character ?? null);
       if (e.settings.playtestMode !== 'human') e.setPlaytestMode('human');
       e.teleportTo(wp.pelvis.x, wp.pelvis.z, heading * toDeg, wp.groundY, false);
-      const riding = this.horseOfRider(subj.id);
+      // berkuda di frame mulai, atau opsi "Naik kuda": langsung duduk di pelana kuda pilihan
+      const riding = this.horseOfRider(subj.id) ?? this.recMountTarget(subj.id, wp.pelvis.x, wp.pelvis.z);
       const hp = riding ? this.horsePoseNow(riding) : null;
       if (riding && hp) {
         const spec = (s.project.aiStage.horses ?? []).find((h) => h.id === riding);
         if (spec?.coat) e.setHorseCoat(spec.coat as ReturnType<Engine['getHorseCoat']>);
         this.mirrorHorsePaint(riding);
         e.horseLoco.reset(hp.x, hp.z, hp.heading, hp.y);
-        this.seedHorseVelocity(riding, hp);
         e.horseLoco.applyToModel(e.horseView, 1);
         e.mountCtrl.setMountedImmediate(e.loco, e.rig, e.actions, e.horseLoco, e.horseView);
+        this.recMountJump = Math.hypot(e.loco.x - wp.pelvis.x, e.loco.z - wp.pelvis.z);
+        this.applyRecStartSpeed(true, riding, hp, hp.heading);
         this.recHorseTaken = true;
         r.horseId = riding;
       } else {
+        this.applyRecStartSpeed(false, subj.id, { x: wp.pelvis.x, z: wp.pelvis.z }, heading);
         // kuda scene terdekat tanpa penunggang → bisa dinaiki dengan E selama rekam
         let best: string | null = null;
         let bd = 30;
@@ -1525,19 +1541,64 @@ export class RigmoStage {
     s.notify();
   }
 
-  /** Kecepatan kuda scene di frame mulai diteruskan ke kuda engine (kuda yang sedang berlari tidak berhenti mendadak). */
-  private seedHorseVelocity(horseId: string, now: { x: number; z: number; heading: number }) {
-    const prev = this.recPrevHorse.get(horseId);
-    if (!prev) return;
-    const vx = (now.x - prev.x) * FPS;
-    const vz = (now.z - prev.z) * FPS;
-    const sp = Math.hypot(vx, vz);
-    if (sp < 0.3 || sp > 25) return;
-    const hl = this.engine.horseLoco;
-    hl.vx = vx;
-    hl.vz = vz;
-    hl.speed = sp;
-    hl.signedForwardSpeed = sp * Math.sign(vx * Math.sin(now.heading) + vz * Math.cos(now.heading) || 1);
+  /**
+   * Kecepatan awal subjek saat diambil alih (opsi "Kecepatan awal"). "Ikut scene" = kecepatan subjek di frame
+   * mulai (kuda yang sedang berlari tidak berhenti mendadak, aktor yang berjalan terus berjalan); jalan / lari /
+   * trot / canter / gallop = langsung melaju ke arah hadap. Kecepatan itu ditahan (tempomat) sampai W / S / Ctrl.
+   */
+  private applyRecStartSpeed(horse: boolean, id: string, now: { x: number; z: number }, heading: number) {
+    const e = this.engine;
+    const o = this.session.sceneRecOpts;
+    const opt = horse ? o.startHorse : o.startFoot;
+    if (opt === 'stop') return e.startRecMotion(horse, 0, heading);
+    if (opt === 'scene') {
+      const prev = (horse ? this.recPrevHorse : this.recPrevHuman).get(id);
+      if (!prev) return e.startRecMotion(horse, 0, heading);
+      const vx = (now.x - prev.x) * FPS;
+      const vz = (now.z - prev.z) * FPS;
+      const sp = Math.hypot(vx, vz);
+      if (sp < 0.3 || sp > (horse ? 25 : 9)) return e.startRecMotion(horse, 0, heading);
+      return e.startRecMotion(horse, sp, Math.atan2(vx, vz));
+    }
+    const walk = e.settings.speed;
+    const sp = horse
+      ? Engine.horseSpeedForPace(HORSE_START_PACE[opt as Exclude<SceneRecHorseStart, 'scene' | 'stop'>])
+      : opt === 'run'
+        ? Math.max(walk * 2.4, 5.6)
+        : walk;
+    e.startRecMotion(horse, sp, heading);
+  }
+
+  /** Kuda tujuan opsi "Naik kuda" untuk aktor yang berjalan kaki di frame mulai (null = tetap jalan kaki). */
+  private recMountTarget(actorId: string, x: number, z: number): string | null {
+    const want = this.session.sceneRecOpts.mount;
+    if (!want) return null;
+    const free = (id: string) => this.horseSlots.has(id) && this.horseSlots.get(id)!.model.group.visible && !this.riderOfHorse(id);
+    if (want !== '*') return free(want) ? want : null;
+    let best: string | null = null;
+    let bd = Infinity;
+    for (const id of this.horseSlots.keys()) {
+      if (!free(id) || id === actorId) continue;
+      const p = this.horsePoseNow(id);
+      if (!p) continue;
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < bd) {
+        bd = d;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  /** Kuda yang akan ditunggangi subjek aktor saat rekam dimulai (berkuda di frame itu, atau opsi "Naik kuda"). */
+  sceneRecMountPlan(actorId: string): { horseId: string; already: boolean } | null {
+    const h = this.horseOfRider(actorId);
+    if (h) return { horseId: h, already: true };
+    const slot = this.slots.get(actorId);
+    const wp = this.animEditor.finalPose(actorId) ?? slot?.view.baseWP;
+    if (!wp) return null;
+    const t = this.recMountTarget(actorId, wp.pelvis.x, wp.pelvis.z);
+    return t ? { horseId: t, already: false } : null;
   }
 
   /**
@@ -1641,10 +1702,15 @@ export class RigmoStage {
       if (n === 3) {
         // pose kuda di frame sebelum mulai → kecepatan awal saat diambil alih
         this.recPrevHorse.clear();
+        this.recPrevHuman.clear();
         if (r.startFrame > 0) {
           for (const h of this.horseSlots.keys()) {
             const p = this.horsePoseNow(h);
             if (p) this.recPrevHorse.set(h, { x: p.x, z: p.z });
+          }
+          for (const [id, sl] of this.slots) {
+            const wp = this.animEditor.finalPose(id) ?? sl.view.baseWP;
+            if (wp && sl.view.group.visible) this.recPrevHuman.set(id, { x: wp.pelvis.x, z: wp.pelvis.z });
           }
         }
         s.seek(r.startFrame);
@@ -1738,6 +1804,7 @@ export class RigmoStage {
       if (sv.trainDrive === 'schedule') train.releaseToSchedule();
       else train.drive = sv.trainDrive;
     }
+    e.recCruise = null;
     e.mountCtrl.forceUnmounted(e.horseLoco);
     e.horseLocked = false;
     if (e.settings.playtestMode !== sv.mode) e.setPlaytestMode(sv.mode);
@@ -1780,10 +1847,13 @@ export class RigmoStage {
       s.setSceneRecResult(false, 'Rekaman terlalu pendek, tidak ada yang berubah.');
       return;
     }
-    const parts: Array<{ actorId: string; part: 'human' | 'horse' }> = [];
-    if (subj.kind === 'actor' && clip.human) parts.push({ actorId: subj.id, part: 'human' });
+    const parts: Array<{ actorId: string; part: 'human' | 'horse'; cutIn?: boolean }> = [];
+    // dipindah jauh ke pelana kuda lain di frame mulai → potong langsung (blend akan meluncurkan aktor melintasi
+    // scene). Kudanya ikut dipotong: bila kuda di-blend sendiri, pelananya tertinggal dari penunggang selama blend.
+    const cutIn = this.recMountJump > 1.5;
+    if (subj.kind === 'actor' && clip.human) parts.push({ actorId: subj.id, part: 'human', cutIn });
     if (subj.kind === 'horse' && clip.horse) parts.push({ actorId: subj.id, part: 'horse' });
-    if (subj.kind === 'actor' && horseId && clip.horse) parts.push({ actorId: horseId, part: 'horse' });
+    if (subj.kind === 'actor' && horseId && clip.horse) parts.push({ actorId: horseId, part: 'horse', cutIn });
     if (subj.kind !== 'actor') delete clip.human;
     if (!parts.some((p) => p.part === 'horse')) delete clip.horse;
     const trainKeys = clip.train?.length && (subj.kind === 'train' || clip.trainDriven) ? reduceScalarKeys(unwrapLaps(clip.train, ROUTE_LENGTH), f0, 0.03) : undefined;
@@ -3371,12 +3441,12 @@ export class RigmoStage {
    * Ambil pose DASAR (sim / cache / film set — tanpa animasi user) aktor-aktor di frame [f0, f1], lalu kembalikan
    * playhead. Dipakai "Import pose film ke timeline" (mis. Last Bloom yang posenya di-bake di kode).
    */
-  async captureFilmPoses(ids: string[], f0: number, f1: number): Promise<Map<string, { part: 'human' | 'horse'; data: number[] }>> {
+  async captureFilmPoses(ids: string[], f0: number, f1: number): Promise<Map<string, { part: 'human' | 'horse'; data: number[]; rag?: number[] }>> {
     const s = this.session;
     if (s.playing) s.pause();
     const back = s.exactFrame;
-    const out = new Map<string, { part: 'human' | 'horse'; data: number[] }>();
-    for (const id of ids) out.set(id, { part: this.slots.has(id) ? 'human' : 'horse', data: [] });
+    const out = new Map<string, { part: 'human' | 'horse'; data: number[]; rag?: number[] }>();
+    for (const id of ids) out.set(id, this.slots.has(id) ? { part: 'human', data: [] } : { part: 'horse', data: [], rag: [] });
     const total = f1 - f0 + 1;
     this.captureProgress = { done: 0, total };
     for (let f = f0; f <= f1; f++) {
@@ -3393,7 +3463,10 @@ export class RigmoStage {
         if (o.part === 'human') packHuman(this.slots.get(id)!.view.baseWP, o.data);
         else {
           const ik = this.horseSlots.get(id)?.model.lastBaseIK;
-          if (ik) packHorse(ik as unknown as HorseIKParams, o.data);
+          if (ik) {
+            packHorse(ik as unknown as HorseIKParams, o.data);
+            packHorseRag(ik as unknown as HorseIKParams, o.rag);
+          }
         }
       }
       if ((f - f0) % 24 === 23) {
@@ -3447,8 +3520,12 @@ export class RigmoStage {
     const clip: TakeClip = { id: rigmoId('take'), name, createdAt: new Date().toISOString(), n, mounted: !!horseId };
     for (const [id, c] of cap) {
       if (c.part === 'human') clip.human = c.data;
-      else if (c.data.length === n * HORSE_FLOATS) clip.horse = c.data;
-      else continue;
+      else if (c.data.length === n * HORSE_FLOATS) {
+        clip.horse = c.data;
+        // kuda film yang sempat ragdoll: pose ragdoll (lutut) ikut tersimpan
+        const rag = c.rag;
+        if (rag?.length === n * HORSE_RAG_FLOATS && rag.some((v, i) => i % HORSE_RAG_FLOATS === 0 && v > 0)) clip.horseRag = rag;
+      } else continue;
       entries.push({ actorId: id, take: { id: rigmoId('pt'), clip: clip.id, name, part: c.part, f0, inF: 0, outF: n - 1, xf: { ...IDENTITY_XF }, link } });
     }
     if (!entries.length) return 0;

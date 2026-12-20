@@ -1,7 +1,8 @@
 /**
  * takes.ts — Take (rekaman gerak procedural dari Playtest) → dipasang di timeline aktor → di-Bake jadi pose key.
  *
- *  • Klip take = pose per frame 24 fps: manusia 42 float (WorldPose inti), kuda 34 float (parameter IK model).
+ *  • Klip take = pose per frame 24 fps: manusia 42 float (WorldPose inti), kuda 34 float (parameter IK model)
+ *    + opsional 13 float ragdoll kuda per frame (`horseRag`: mode + 4 lutut dunia) bila kuda sempat ragdoll.
  *  • Take terpasang = potongan klip + frame mulai di film + transform dunia (geser + putar yaw) agar sejajar aktor.
  *  • Bake = take → pose key jarang (reduksi: error interpolasi < toleransi) yang bisa digeser/dihapus di timeline.
  *  • Urutan pose dasar aktor per frame: take terpasang > pose key bake > procedural/film. Offset kontrol (Fase 1) di atasnya.
@@ -14,6 +15,8 @@ import { ROUTE_LENGTH } from '../../sim/railway';
 export const TAKE_FPS = 24;
 export const HUMAN_FLOATS = 42;
 export const HORSE_FLOATS = 34;
+/** Ragdoll kuda per frame: [mode (0 = IK biasa, 1 = ragdoll, 2 = bangkit), 4 × lutut xyz]. */
+export const HORSE_RAG_FLOATS = 13;
 
 /* ═══════════════════════ 1. FORMAT ═══════════════════════ */
 
@@ -27,6 +30,8 @@ export interface TakeClip {
   human?: number[];
   /** n × 34 (kuda playtest) */
   horse?: number[];
+  /** n × 13: pose ragdoll kuda per frame (mode + lutut). Hanya ada bila kuda sempat ragdoll saat merekam. */
+  horseRag?: number[];
   /** kuda ditunggangi saat merekam (take manusia+kuda saling terkait) */
   mounted?: boolean;
   /** posisi kereta No. 27 per frame (m sepanjang rute) */
@@ -159,6 +164,27 @@ export function packHorse(p: HorseIKParams, out: number[] = []): number[] {
   return out;
 }
 
+/** Bagian ragdoll (13 float) dari parameter kuda: mode + lutut, atau nol bila pose IK biasa. */
+export function packHorseRag(p: HorseIKParams, out: number[] = []): number[] {
+  const r = p.rag;
+  out.push(r ? r.mode : 0);
+  for (let i = 0; i < 4; i++) {
+    const m = r?.mids[i];
+    out.push(m ? r4(m.x) : 0, m ? r4(m.y) : 0, m ? r4(m.z) : 0);
+  }
+  return out;
+}
+
+/** Frame packed kuda di buffer membawa pose ragdoll (float ke-35 = mode > 0). Hanya untuk buffer satu frame. */
+const ragMode = (a: ArrayLike<number>, o: number) => (a.length > o + HORSE_FLOATS ? a[o + HORSE_FLOATS] || 0 : 0);
+
+/** Salin satu frame packed kuda (termasuk bagian ragdoll bila ada) ke buffer. */
+function copyHorsePacked(src: ArrayLike<number>, dst: number[]) {
+  const n = ragMode(src, 0) ? HORSE_FLOATS + HORSE_RAG_FLOATS : HORSE_FLOATS;
+  for (let k = 0; k < n; k++) dst[k] = src[k];
+  dst.length = n;
+}
+
 /** Bangun parameter IK kuda dari data packed, menimpa `base` (field lain tetap). */
 export function unpackHorse<P extends HorseIKParams>(a: ArrayLike<number>, o: number, base: P): P {
   const out = { ...base } as Record<string, unknown>;
@@ -169,6 +195,15 @@ export function unpackHorse<P extends HorseIKParams>(a: ArrayLike<number>, o: nu
     hv.push({ x: a[b], y: a[b + 1], z: a[b + 2], pitchRad: a[b + 3] });
   }
   out.hoovesWorld = hv;
+  const mode = ragMode(a, o);
+  if (mode) {
+    const mids = [];
+    for (let i = 0; i < 4; i++) {
+      const b = o + HORSE_FLOATS + 1 + i * 3;
+      mids.push({ x: a[b], y: a[b + 1], z: a[b + 2] });
+    }
+    out.rag = { mode: mode >= 1.5 ? 2 : 1, mids };
+  } else delete out.rag;
   return out as P;
 }
 
@@ -222,9 +257,17 @@ export function xfHorse(a: number[], o: number, xf: TakeXf) {
     pt(b, b + 2);
     a[b + 1] += xf.dy;
   }
+  if (ragMode(a, o)) {
+    for (let i = 0; i < 4; i++) {
+      const b = o + HORSE_FLOATS + 1 + i * 3;
+      pt(b, b + 2);
+      a[b + 1] += xf.dy;
+    }
+  }
 }
 
 const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+const wrapDeg = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 /** Interpolasi linear dua frame packed (quaternion manusia: nlerp jalur terpendek; heading kuda: wrap). */
 export function lerpPacked(rig: 'human' | 'horse', a: ArrayLike<number>, oa: number, b: ArrayLike<number>, ob: number, t: number, out: number[]) {
@@ -237,6 +280,20 @@ export function lerpPacked(rig: 'human' | 'horse', a: ArrayLike<number>, oa: num
     }
   } else {
     out[3] = a[oa + 3] + wrap(b[ob + 3] - a[oa + 3]) * t;
+    // guling badan (ragdoll bisa melewati ±180°) → jalur terpendek; gerak biasa (|guling| kecil) tidak berubah
+    out[6] = a[oa + 6] + wrapDeg(b[ob + 6] - a[oa + 6]) * t;
+    const ma = ragMode(a, oa);
+    const mb = ragMode(b, ob);
+    if (ma && mb && Math.round(ma) === Math.round(mb)) {
+      out[HORSE_FLOATS] = ma;
+      for (let k = HORSE_FLOATS + 1; k < HORSE_FLOATS + HORSE_RAG_FLOATS; k++) out[k] = a[oa + k] + (b[ob + k] - a[oa + k]) * t;
+    } else {
+      // pergantian ragdoll ↔ IK (atau ragdoll ↔ bangkit): kaki mengikuti frame yang lebih dekat
+      const src = t < 0.5 ? a : b;
+      const os = t < 0.5 ? oa : ob;
+      if (ragMode(src, os)) for (let k = HORSE_FLOATS; k < HORSE_FLOATS + HORSE_RAG_FLOATS; k++) out[k] = src[os + k];
+      else out.length = HORSE_FLOATS;
+    }
   }
   return out;
 }
@@ -254,6 +311,11 @@ function clipFrame(clip: TakeClip, part: 'human' | 'horse', i: number, xf: TakeX
   const n = part === 'human' ? HUMAN_FLOATS : HORSE_FLOATS;
   const j = Math.max(0, Math.min(clip.n - 1, i));
   for (let k = 0; k < n; k++) out[k] = src[j * n + k];
+  if (part === 'horse') {
+    const rag = clip.horseRag;
+    if (rag && rag[j * HORSE_RAG_FLOATS]) for (let k = 0; k < HORSE_RAG_FLOATS; k++) out[n + k] = rag[j * HORSE_RAG_FLOATS + k];
+    else out.length = n;
+  } else out.length = n;
   if (part === 'human') xfHuman(out, 0, xf);
   else xfHorse(out, 0, xf);
   return out;
@@ -441,7 +503,7 @@ function sampleLayer(
         copyWorldPose(uw, under.wp);
         ok = true;
       } else if (rig === 'horse' && under.packed) {
-        for (let k = 0; k < HORSE_FLOATS; k++) up[k] = under.packed[k];
+        copyHorsePacked(under.packed, up);
         ok = true;
       }
     }
@@ -450,7 +512,7 @@ function sampleLayer(
       else copyWorldPose(outWP!, tw);
     } else if (outPacked) {
       if (ok) lerpPacked('horse', up, 0, tp, 0, w, outPacked);
-      else for (let k = 0; k < HORSE_FLOATS; k++) outPacked[k] = tp[k];
+      else copyHorsePacked(tp, outPacked);
     }
     return true;
   }
@@ -487,7 +549,7 @@ function sampleLayer(
         copyWorldPose(uw, under.wp);
         ok = true;
       } else if (rig === 'horse' && under.packed) {
-        for (let k = 0; k < HORSE_FLOATS; k++) up[k] = under.packed[k];
+        copyHorsePacked(under.packed, up);
         ok = true;
       }
     }
@@ -496,7 +558,7 @@ function sampleLayer(
       else copyWorldPose(outWP!, tw);
     } else if (outPacked) {
       if (ok) lerpPacked('horse', up, 0, tp, 0, w, outPacked);
-      else for (let k = 0; k < HORSE_FLOATS; k++) outPacked[k] = tp[k];
+      else copyHorsePacked(tp, outPacked);
     }
     return true;
   }
@@ -603,7 +665,9 @@ export class TakeRecorder {
     if (!this.active) return;
     const last = this.samples[this.samples.length - 1];
     if (last && simTime <= last.t + 1e-6) return; // sim dijeda → jangan dobel
-    this.samples.push({ t: simTime, h: human ? packHuman(human) : null, k: horse ? packHorse(horse) : null, mounted, tr: train });
+    // kuda ragdoll: bagian ragdoll (mode + lutut) ikut di belakang 34 float IK
+    const k = horse ? (horse.rag ? packHorseRag(horse, packHorse(horse)) : packHorse(horse)) : null;
+    this.samples.push({ t: simTime, h: human ? packHuman(human) : null, k, mounted, tr: train });
   }
 
   /** Hentikan & resample ke 24 fps. null bila terlalu pendek. `maxSec` = potong rekaman di detik ini. */
@@ -618,8 +682,10 @@ export class TakeRecorder {
     const anyHuman = s.every((x) => x.h);
     const anyHorse = s.every((x) => x.k);
     const anyTrain = s.every((x) => x.tr);
+    const anyRag = anyHorse && s.some((x) => ragMode(x.k!, 0));
     const human: number[] = [];
     const horse: number[] = [];
+    const horseRag: number[] = [];
     const train: number[] = [];
     const buf: number[] = [];
     // posisi kereta mentah disambung dulu (loncatan putaran rute) sebelum diinterpolasi antar sampel
@@ -638,6 +704,10 @@ export class TakeRecorder {
       if (anyHorse) {
         lerpPacked('horse', A.k!, 0, B.k!, 0, u, buf);
         for (let k = 0; k < HORSE_FLOATS; k++) horse.push(r4(buf[k]));
+        if (anyRag) {
+          const m = ragMode(buf, 0);
+          for (let k = 0; k < HORSE_RAG_FLOATS; k++) horseRag.push(m ? r4(buf[HORSE_FLOATS + k]) : 0);
+        }
       }
       if (anyTrain) train.push(r4(trS[j] + (trS[j + 1] - trS[j]) * u));
     }
@@ -648,6 +718,7 @@ export class TakeRecorder {
       n,
       human: anyHuman ? human : undefined,
       horse: anyHorse ? horse : undefined,
+      horseRag: anyRag ? horseRag : undefined,
       mounted: s.some((x) => x.mounted),
       train: anyTrain ? train : undefined,
       trainDriven: anyTrain && s.some((x) => x.tr!.manual),
@@ -708,7 +779,8 @@ function frameError(rig: 'human' | 'horse', fr: number[][], a: number, b: number
     }
     return true;
   }
-  // kuda: posisi & kuku (m), sudut (derajat)
+  // kuda: frame ragdoll selalu jadi key (lutut tidak ikut direduksi); posisi & kuku (m), sudut (derajat)
+  if (ragMode(x, 0) || ragMode(fr[a], 0) || ragMode(fr[b], 0)) return false;
   if (Math.hypot(tmp[0] - x[0], tmp[1] - x[1]) > tolM || Math.abs(tmp[2] - x[2]) > tolM || Math.abs(tmp[4] - x[4]) > tolM) return false;
   if (Math.abs(wrap(tmp[3] - x[3])) * (180 / Math.PI) > tolDeg) return false;
   for (let k = 5; k < 18; k++) {
@@ -774,7 +846,7 @@ export function bakeTakeToPoseKeys(t: PlacedTake, clip: TakeClip, tolCm: number,
   }
   const tolM = tolCm / 100;
   const tmp: number[] = [];
-  const forced = (i: number) => wt[i] < 1;
+  const forced = (i: number) => wt[i] < 1 || (t.part === 'horse' && ragMode(fr[i], 0) > 0);
   const keep = [0];
   let a = 0;
   while (a < count - 1) {

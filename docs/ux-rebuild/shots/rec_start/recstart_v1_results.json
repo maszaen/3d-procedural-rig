@@ -1,0 +1,804 @@
+{
+ "setup": {
+  "w": "walt",
+  "h": "shadow",
+  "sp": [
+   0,
+   0
+  ]
+ },
+ "fps": 3,
+ "A_menu_rows": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "A_open_mount_select": "Seperti di scene",
+ "A_pick_nearest": "Kuda terdekat",
+ "A_open_horse_select": "Ikut scene",
+ "A_pick_gallop": "Gallop (14 m/s)",
+ "A_opts_after_clicks": {
+  "mount": "*",
+  "startHorse": "gallop",
+  "pickerStillOpen": true
+ },
+ "A_walt_meta": [
+  "Walt → naik Shadow"
+ ],
+ "A_started": {
+  "startA": "Walt\n→ naik Shadow",
+  "rec": {
+   "phase": "recording",
+   "subj": "walt",
+   "f0": 24,
+   "stop": null,
+   "horse": "shadow",
+   "frame": 24
+  },
+  "eng": {
+   "mode": "human",
+   "mounted": "mounted",
+   "horseSpeed": 14,
+   "loco": {
+    "x": 9,
+    "z": 2.323,
+    "speed": 14
+   },
+   "ts": 0.125,
+   "trainDriving": false,
+   "look": "walt",
+   "persistLocked": true,
+   "horseLocked": false,
+   "follow": true,
+   "view": "free",
+   "playing": true
+  },
+  "cruise": {
+   "horse": true,
+   "speed": 14
+  }
+ },
+ "A_cruise_samples": [
+  {
+   "f": 30,
+   "horse": 14,
+   "pace": 0.86,
+   "cruise": true,
+   "mounted": "mounted"
+  },
+  {
+   "f": 36,
+   "horse": 0.709,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 42.2,
+   "horse": 0.647,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 48.2,
+   "horse": 0.61,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 54.2,
+   "horse": 0.681,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 60.2,
+   "horse": 0.307,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 66.2,
+   "horse": 0.006,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  },
+  {
+   "f": 72.2,
+   "horse": 0.006,
+   "pace": 0,
+   "cruise": false,
+   "mounted": "unmounted"
+  }
+ ],
+ "A_after_steer": {
+  "f": 90.6,
+  "horse": 0.005,
+  "cruise": false,
+  "heading": -0.556
+ },
+ "A_result": "Walt + Shadow terekam: f24–f120 (4.0 dtk). Ctrl+Z untuk membatalkan.",
+ "A_takes": {
+  "walt": [
+   {
+    "id": "pt_mxvc0t4u_5",
+    "f0": 24,
+    "inF": 0,
+    "outF": 96,
+    "end": 120,
+    "bi": 0,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvc0t4t_4",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "shadow": [
+   {
+    "id": "pt_mxvc0t4u_6",
+    "f0": 24,
+    "inF": 0,
+    "outF": 96,
+    "end": 120,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvc0t4t_4",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "A_take_speed": [
+  {
+   "f": 28,
+   "ms": 5.236,
+   "waltToHorse": 0.839,
+   "waltY": 1.504
+  },
+  {
+   "f": 34,
+   "ms": 18.122,
+   "waltToHorse": 5.948,
+   "waltY": 1.819
+  },
+  {
+   "f": 40,
+   "ms": 22.944,
+   "waltToHorse": 0.644,
+   "waltY": 1.457
+  },
+  {
+   "f": 46,
+   "ms": 0.608,
+   "waltToHorse": 0.622,
+   "waltY": 0.514
+  },
+  {
+   "f": 52,
+   "ms": 0.59,
+   "waltToHorse": 0.435,
+   "waltY": 0.423
+  },
+  {
+   "f": 58,
+   "ms": 0.609,
+   "waltToHorse": 0.493,
+   "waltY": 0.418
+  },
+  {
+   "f": 64,
+   "ms": 0.267,
+   "waltToHorse": 0.546,
+   "waltY": 0.418
+  },
+  {
+   "f": 70,
+   "ms": 0.006,
+   "waltToHorse": 0.546,
+   "waltY": 0.418
+  },
+  {
+   "f": 76,
+   "ms": 0.006,
+   "waltToHorse": 0.546,
+   "waltY": 0.418
+  },
+  {
+   "f": 82,
+   "ms": 0.008,
+   "waltToHorse": 0.547,
+   "waltY": 0.418
+  },
+  {
+   "f": 88,
+   "ms": 0.006,
+   "waltToHorse": 0.547,
+   "waltY": 0.429
+  },
+  {
+   "f": 94,
+   "ms": 0.006,
+   "waltToHorse": 0.547,
+   "waltY": 0.445
+  },
+  {
+   "f": 100,
+   "ms": 0.006,
+   "waltToHorse": 0.547,
+   "waltY": 0.445
+  },
+  {
+   "f": 106,
+   "ms": 0.006,
+   "waltToHorse": 0.488,
+   "waltY": 0.647
+  },
+  {
+   "f": 112,
+   "ms": 0.004,
+   "waltToHorse": 0.503,
+   "waltY": 0.755
+  },
+  {
+   "f": 118,
+   "ms": 0.006,
+   "waltToHorse": 0.504,
+   "waltY": 0.755
+  }
+ ],
+ "A_issues": {
+  "n": 62,
+  "frames": [
+   25,
+   29,
+   30,
+   31,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   47,
+   48,
+   49,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82,
+   83,
+   84,
+   85,
+   86,
+   106,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120
+  ],
+  "cats": {
+   "undefined:": 95
+  },
+  "sample": [
+   "25 HAND_L tembus neck kuda 15.3 cm",
+   "25 HAND_R tembus neck kuda 14.8 cm",
+   "29 HAND_L tembus neck kuda 13.4 cm",
+   "29 HAND_R tembus neck kuda 13.0 cm",
+   "35 ELBOW_R tembus neck kuda 3.6 cm",
+   "36 ELBOW_R tembus neck kuda 8.1 cm"
+  ]
+ },
+ "B_after_undo": {
+  "walt": 0,
+  "shadow": 0
+ },
+ "B_walt_meta": [
+  "Walt"
+ ],
+ "B_cruise_samples": [
+  {
+   "f": 30,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  },
+  {
+   "f": 36,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  },
+  {
+   "f": 42,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  },
+  {
+   "f": 48,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  },
+  {
+   "f": 54,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  },
+  {
+   "f": 60,
+   "speed": 5.6,
+   "gait": "run",
+   "cruise": true,
+   "state": "grounded"
+  }
+ ],
+ "B_takeover_samples": [
+  {
+   "f": 68,
+   "speed": 2.52,
+   "cruise": false
+  },
+  {
+   "f": 76.2,
+   "speed": 2.028,
+   "cruise": false
+  },
+  {
+   "f": 84,
+   "speed": 2.002,
+   "cruise": false
+  },
+  {
+   "f": 92,
+   "speed": 2,
+   "cruise": false
+  }
+ ],
+ "B_takes": [
+  {
+   "id": "pt_mxvc6yf6_8",
+   "f0": 24,
+   "inF": 0,
+   "outF": 69,
+   "end": 93,
+   "bi": 8,
+   "bo": 0,
+   "hold": true,
+   "link": null,
+   "part": "human",
+   "src": "scene"
+  }
+ ],
+ "B_take_speed": [
+  {
+   "f": 25,
+   "ms": 0.2
+  },
+  {
+   "f": 28,
+   "ms": 3.992
+  },
+  {
+   "f": 31,
+   "ms": 8.152
+  },
+  {
+   "f": 34,
+   "ms": 6.04
+  },
+  {
+   "f": 37,
+   "ms": 5.6
+  },
+  {
+   "f": 40,
+   "ms": 5.6
+  },
+  {
+   "f": 43,
+   "ms": 5.6
+  },
+  {
+   "f": 46,
+   "ms": 5.6
+  },
+  {
+   "f": 49,
+   "ms": 5.6
+  },
+  {
+   "f": 52,
+   "ms": 5.6
+  },
+  {
+   "f": 55,
+   "ms": 5.6
+  },
+  {
+   "f": 58,
+   "ms": 5.6
+  }
+ ],
+ "B_issues": {
+  "n": 0,
+  "frames": [],
+  "cats": {},
+  "sample": []
+ },
+ "C_after_k": {
+  "state": "ragdoll",
+  "mounted": "unmounted",
+  "human": "ragdoll",
+  "cruise": null
+ },
+ "C_end_state": {
+  "state": "ragdoll",
+  "human": "revive",
+  "f": 178.2
+ },
+ "C_result": "Walt + Shadow terekam: f24–f178 (6.5 dtk). Ctrl+Z untuk membatalkan.",
+ "C_takes": {
+  "walt": [
+   {
+    "id": "pt_mxvcex4c_b",
+    "f0": 24,
+    "inF": 0,
+    "outF": 154,
+    "end": 178,
+    "bi": 0,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvcex4b_a",
+    "part": "human",
+    "src": "scene"
+   }
+  ],
+  "shadow": [
+   {
+    "id": "pt_mxvcex4c_c",
+    "f0": 24,
+    "inF": 0,
+    "outF": 154,
+    "end": 178,
+    "bi": 8,
+    "bo": 0,
+    "hold": true,
+    "link": "link_mxvcex4b_a",
+    "part": "horse",
+    "src": "scene"
+   }
+  ]
+ },
+ "C_clip": {
+  "n": 155,
+  "hasRag": true,
+  "ragLen": 2015,
+  "mode1": 139,
+  "mode2": 0,
+  "first": 16,
+  "last": 154
+ },
+ "C_playback_vs_live": {
+  "n": 103,
+  "nRag": 92,
+  "maxRagErrM": 0.199,
+  "meanRagErrM": 0.011,
+  "rows": [
+   {
+    "f": 24,
+    "live": "none",
+    "liveRoll": 2.415,
+    "playRoll": 0.295,
+    "playRag": false,
+    "jointErrM": 0.044
+   },
+   {
+    "f": 30,
+    "live": "none",
+    "liveRoll": 2.812,
+    "playRoll": 3.192,
+    "playRag": false,
+    "jointErrM": 0.519
+   },
+   {
+    "f": 36,
+    "live": "none",
+    "liveRoll": 13.722,
+    "playRoll": 12.797,
+    "playRag": false,
+    "jointErrM": 0.15
+   },
+   {
+    "f": 42,
+    "live": "ragdoll",
+    "liveRoll": 15.232,
+    "playRoll": 14.201,
+    "playRag": true,
+    "jointErrM": 0.061
+   },
+   {
+    "f": 48,
+    "live": "ragdoll",
+    "liveRoll": 41.559,
+    "playRoll": 42.308,
+    "playRag": true,
+    "jointErrM": 0.036
+   },
+   {
+    "f": 54,
+    "live": "ragdoll",
+    "liveRoll": 6.031,
+    "playRoll": 7.073,
+    "playRag": true,
+    "jointErrM": 0.03
+   },
+   {
+    "f": 60,
+    "live": "ragdoll",
+    "liveRoll": 6.695,
+    "playRoll": 6.351,
+    "playRag": true,
+    "jointErrM": 0.014
+   },
+   {
+    "f": 66,
+    "live": "ragdoll",
+    "liveRoll": 5.091,
+    "playRoll": 5.31,
+    "playRag": true,
+    "jointErrM": 0.007
+   },
+   {
+    "f": 72,
+    "live": "ragdoll",
+    "liveRoll": 0.5,
+    "playRoll": 0.533,
+    "playRag": true,
+    "jointErrM": 0.004
+   },
+   {
+    "f": 78,
+    "live": "ragdoll",
+    "liveRoll": 2.929,
+    "playRoll": 2.842,
+    "playRag": true,
+    "jointErrM": 0.002
+   },
+   {
+    "f": 84,
+    "live": "ragdoll",
+    "liveRoll": 2.35,
+    "playRoll": 2.421,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 90,
+    "live": "ragdoll",
+    "liveRoll": 2.136,
+    "playRoll": 2.107,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 96,
+    "live": "ragdoll",
+    "liveRoll": 2.076,
+    "playRoll": 2.087,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 102,
+    "live": "ragdoll",
+    "liveRoll": 1.987,
+    "playRoll": 1.984,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 108,
+    "live": "ragdoll",
+    "liveRoll": 2.047,
+    "playRoll": 2.04,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 114,
+    "live": "ragdoll",
+    "liveRoll": 2.119,
+    "playRoll": 2.127,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 120,
+    "live": "ragdoll",
+    "liveRoll": 1.976,
+    "playRoll": 1.975,
+    "playRag": true,
+    "jointErrM": 0.002
+   },
+   {
+    "f": 126,
+    "live": "ragdoll",
+    "liveRoll": 2.023,
+    "playRoll": 2.023,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 132,
+    "live": "ragdoll",
+    "liveRoll": 2.009,
+    "playRoll": 2.009,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 138,
+    "live": "ragdoll",
+    "liveRoll": 2.008,
+    "playRoll": 2.008,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 144,
+    "live": "ragdoll",
+    "liveRoll": 2.008,
+    "playRoll": 2.009,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 150,
+    "live": "ragdoll",
+    "liveRoll": 2.007,
+    "playRoll": 2.007,
+    "playRag": true,
+    "jointErrM": 0
+   },
+   {
+    "f": 156,
+    "live": "ragdoll",
+    "liveRoll": 2.007,
+    "playRoll": 2.007,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 162,
+    "live": "ragdoll",
+    "liveRoll": 2.006,
+    "playRoll": 2.006,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 168,
+    "live": "ragdoll",
+    "liveRoll": 2.005,
+    "playRoll": 2.005,
+    "playRag": true,
+    "jointErrM": 0.001
+   },
+   {
+    "f": 174,
+    "live": "ragdoll",
+    "liveRoll": 2.005,
+    "playRoll": 2.005,
+    "playRag": true,
+    "jointErrM": 0.001
+   }
+  ]
+ },
+ "C_walt_pelvis": [
+  {
+   "f": 40,
+   "y": 1.796,
+   "g": 0.3
+  },
+  {
+   "f": 48,
+   "y": 1.193,
+   "g": 0.3
+  },
+  {
+   "f": 52,
+   "y": 0.514,
+   "g": 0.3
+  },
+  {
+   "f": 56,
+   "y": 0.535,
+   "g": 0.3
+  },
+  {
+   "f": 62,
+   "y": 0.49,
+   "g": 0.3
+  },
+  {
+   "f": 70,
+   "y": 0.418,
+   "g": 0.3
+  },
+  {
+   "f": 90,
+   "y": 0.418,
+   "g": 0.3
+  },
+  {
+   "f": 120,
+   "y": 0.418,
+   "g": 0.3
+  },
+  {
+   "f": 160,
+   "y": 0.418,
+   "g": 0.3
+  }
+ ],
+ "C_strip": 14,
+ "D_bake": {
+  "keys": 217,
+  "poseKeys": 155,
+  "ragKeys": 139,
+  "maxDiffM": 0,
+  "takesLeft": 0
+ },
+ "logs": []
+}

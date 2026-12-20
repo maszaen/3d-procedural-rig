@@ -200,7 +200,15 @@ export interface SceneRecOptions {
   after: 'hold' | 'return';
   /** Panjang blend di sambungan (frame). */
   blend: number;
+  /** Kecepatan awal jalan kaki: ikut gerak scene di frame mulai, diam, jalan, atau lari. */
+  startFoot: SceneRecFootStart;
+  /** Kecepatan awal kuda (subjek kuda / karakter berkuda): ikut scene, diam, jalan, trot, canter, gallop. */
+  startHorse: SceneRecHorseStart;
+  /** Karakter yang belum berkuda langsung duduk di pelana: '' = seperti di scene, '*' = kuda terdekat, selain itu id kuda. */
+  mount: string;
 }
+export type SceneRecFootStart = 'scene' | 'stop' | 'walk' | 'run';
+export type SceneRecHorseStart = 'scene' | 'stop' | 'walk' | 'trot' | 'canter' | 'gallop';
 export const SCENE_REC_DEFAULTS: SceneRecOptions = {
   countdownSec: 5,
   startFrom: 'playhead',
@@ -209,6 +217,9 @@ export const SCENE_REC_DEFAULTS: SceneRecOptions = {
   others: 'play',
   after: 'hold',
   blend: 8,
+  startFoot: 'scene',
+  startHorse: 'scene',
+  mount: '',
 };
 const SCENE_REC_KEY = 'rigmo.max.sceneRec.v1';
 export interface SceneRecState {
@@ -644,7 +655,8 @@ export class RigmoSession {
   applySceneRecording(a: {
     f0: number;
     clip: TakeClip;
-    parts: Array<{ actorId: string; part: 'human' | 'horse' }>;
+    /** `cutIn` = tanpa blend masuk (subjek dipindah jauh di frame mulai, mis. langsung naik kuda lain). */
+    parts: Array<{ actorId: string; part: 'human' | 'horse'; cutIn?: boolean }>;
     trainKeys?: AnimKey[];
     blend: number;
     after: 'hold' | 'return';
@@ -691,7 +703,7 @@ export class RigmoSession {
         outF: a.clip.n - 1,
         xf: { ...IDENTITY_XF },
         link,
-        blendIn: blend,
+        blendIn: part.cutIn ? 0 : blend,
         blendOut: hasAfter || a.after === 'return' ? blend : 0,
         hold: !hasAfter && a.after === 'hold',
         source: 'scene',

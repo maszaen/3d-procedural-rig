@@ -11,6 +11,7 @@ import { solveTwoBone } from '../../sim/mathx';
 import { copyWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
 import { YOKE_N } from '../../sim/rig';
 import type { PlacedTake, PoseKey, TakeClip } from './takes';
+import type { HorseRagLegs } from '../../sim/horseModel';
 
 /* ═══════════════════════ 1. FORMAT DATA ═══════════════════════ */
 
@@ -652,6 +653,8 @@ export interface HorseIKParams {
   tailLiftDeg: number;
   tailSwishDeg: number;
   hoovesWorld: ReadonlyArray<{ x: number; y: number; z: number; pitchRad: number }>;
+  /** Pose ragdoll terekam (lutut dunia + mode kaki); tidak ada = pose IK biasa. */
+  rag?: HorseRagLegs;
   [k: string]: unknown;
 }
 
@@ -704,6 +707,17 @@ export function applyHorseAnim<P extends HorseIKParams>(p: P, v: ChannelValues):
       pitchRad: h.pitchRad,
     };
   });
+  // lutut ragdoll ikut putaran & geser root (tanpa offset per kuku)
+  if (p.rag) {
+    out.rag = {
+      mode: p.rag.mode,
+      mids: p.rag.mids.map((m) => {
+        const rx0 = m.x - p.x;
+        const rz0 = m.z - p.z;
+        return { x: out.x + rx0 * cr + rz0 * sr, y: m.y + ty, z: out.z - rx0 * sr + rz0 * cr };
+      }),
+    };
+  }
   return out;
 }
 
