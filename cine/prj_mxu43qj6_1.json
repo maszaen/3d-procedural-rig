@@ -6,18 +6,18 @@
   "passepartout": 0.86,
   "guides": "thirds",
   "workCamera": {
-   "yaw": -3.193,
-   "pitch": 0.088,
+   "yaw": -4.816,
+   "pitch": 0.477,
    "dist": 13.5,
    "target": [
-    87.93,
-    1.75,
-    -73.29
+    83.02,
+    -0.46,
+    80
    ],
    "eye": [
-    88.23,
-    2.27,
-    -79.22
+    88.36,
+    2.32,
+    80.56
    ]
   },
   "cameras": [
@@ -603,15 +603,15 @@
     "visible": true,
     "locked": false,
     "eye": [
-     87.332,
-     3.3,
-     44.29
+     87.313,
+     0.43,
+     80.405
     ],
     "aimMode": "point",
     "target": [
-     89.2,
-     2.164,
-     49.919
+     88.936,
+     1.68,
+     74.712
     ],
     "followOffset": [
      -2.5,
@@ -636,18 +636,18 @@
     "exposure": 0.1,
     "transformKeys": [
      {
-      "id": "ctk_mxv27qzx_d",
+      "id": "ctk_mxv6vdhu_1",
       "frame": 226,
       "eye": [
-       87.332,
-       3.3,
-       44.29
+       87.313,
+       0.43,
+       80.405
       ],
       "aimMode": "point",
       "target": [
-       89.2,
-       2.164,
-       49.919
+       88.936,
+       1.68,
+       74.712
       ],
       "followOffset": [
        -2.5,
@@ -662,49 +662,8 @@
       "smoothness": 0.18,
       "followTrack": true,
       "rot": [
-       -10.843138142853993,
+       -10.84313814285399,
        18.358574861874164,
-       0
-      ],
-      "curve": {
-       "preset": "cubicInOut",
-       "bezier": [
-        0.65,
-        0,
-        0.35,
-        1
-       ]
-      }
-     },
-     {
-      "id": "ctk_mxv1y5pa_8",
-      "frame": 248,
-      "eye": [
-       87.332,
-       3.466,
-       10.911
-      ],
-      "aimMode": "point",
-      "target": [
-       89.2,
-       2.33,
-       16.54
-      ],
-      "followOffset": [
-       -2.5,
-       1.6,
-       4.5
-      ],
-      "followLocal": false,
-      "actorId": null,
-      "actorBone": "chest",
-      "aimYawOffset": 0,
-      "aimPitchOffset": 0,
-      "smoothness": 0.18,
-      "followTrack": true,
-      "rot": [
-       -5.066469498870214,
-       -2.9724880351735097,
        0
       ],
       "curve": {
@@ -720,38 +679,21 @@
     ],
     "lensKeys": [],
     "shakeKeys": [],
-    "opticsKeys": [
-     {
-      "id": "cok_mxv1y7iy_9",
-      "frame": 248,
-      "autoFocus": true,
-      "focusDist": 6,
-      "aperture": 0,
-      "motionBlur": 0,
-      "exposure": 0.1,
-      "curve": {
-       "preset": "cubicInOut",
-       "bezier": [
-        0.65,
-        0,
-        0.35,
-        1
-       ]
-      }
-     }
-    ],
+    "opticsKeys": [],
     "trackKeys": [
      {
-      "id": "ctr_mxv262ae_c",
+      "id": "ctr_mxv6ydpl_2",
       "frame": 226,
-      "aim": 0,
+      "aim": 1,
       "follow": 1,
-      "actorId": "world:Copper Valley No. 27 · tender",
-      "actorBone": "part:6@-1.495,3.092,3.662",
+      "actorId": "caleb_hale",
+      "actorBone": "part:6.5@0.137,-0.053,0.111",
+      "followActorId": "world:Copper Valley No. 27 · dining",
+      "followActorBone": "part:9@-1.520,1.515,-5.345",
       "followOffset": [
-       0.637,
-       0.374,
-       -1.566
+       0.593,
+       -0.12,
+       -0.108
       ],
       "followLocal": false,
       "aimYawOffset": 0,
@@ -767,16 +709,18 @@
       }
      },
      {
-      "id": "ctr_mxv20jvd_a",
-      "frame": 248,
-      "aim": 0,
+      "id": "ctr_mxv7gu0w_1",
+      "frame": 495,
+      "aim": 1,
       "follow": 1,
-      "actorId": "world:Copper Valley No. 27 · tender",
-      "actorBone": "part:6@-1.495,3.092,3.662",
+      "actorId": "caleb_hale",
+      "actorBone": "part:6.5@0.137,-0.053,0.111",
+      "followActorId": "ranger",
+      "followActorBone": "part:0.2@0.212,0.073,-0.303",
       "followOffset": [
-       0.637,
-       0.374,
-       -1.566
+       3.31,
+       0.37,
+       1.91
       ],
       "followLocal": false,
       "aimYawOffset": 0,
@@ -795,7 +739,7 @@
     "smoothKeys": [],
     "followTrack": true,
     "rot": [
-     -10.843138142853993,
+     -10.84313814285399,
      18.358574861874164,
      0
     ]
@@ -821,10 +765,10 @@
     "frame": 226,
     "cameraId": "cam_mxv1uks5_5",
     "label": "Cam 03 · Shot",
-    "end": 421
+    "end": 646
    }
   ],
   "userEdited": true,
-  "savedAt": "2026-12-19T23:40:00.336Z"
+  "savedAt": "2026-12-20T02:08:25.100Z"
  }
 }

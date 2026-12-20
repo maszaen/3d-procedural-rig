@@ -467,12 +467,26 @@ export function activeCutAt(cuts: CamCut[], exactFrame: number): CamCut | null {
 export interface TrackState {
   aim: number;
   follow: number;
+  /** Target Track To (rotasi/arah bidik kamera). */
   actorId: string | null;
   actorBone: ActorTargetBone;
+  /** Target Follow Position (posisi mata kamera), independen dari Track To. */
+  followActorId: string | null;
+  followActorBone: ActorTargetBone;
   followOffset: V3;
   followLocal: boolean;
   aimYawOffset: number;
   aimPitchOffset: number;
+}
+
+/** Target Follow Position efektif pada satu key Tracking (key lama tanpa `followActorId` jatuh ke `actorId`). */
+export function resolveFollowTarget(
+  k: Pick<CamTrackKey, 'actorId' | 'actorBone' | 'followActorId' | 'followActorBone'>
+): { actorId: string | null; actorBone: ActorTargetBone } {
+  if (k.followActorId !== undefined) {
+    return { actorId: k.followActorId, actorBone: k.followActorBone ?? 'chest' };
+  }
+  return { actorId: k.actorId, actorBone: k.actorBone };
 }
 
 /** Nilai Tracking terinterpolasi di frame itu (null = kamera belum punya key Tracking). */
@@ -485,11 +499,16 @@ export function evalTrackStateAt(cam: RigmoCamera, frame: number): TrackState | 
   const kf = one ? 0 : chK(u, a, 'follow');
   const k = one ? 0 : evalCurve(u, a.curve);
   const pick = k >= 0.5 ? b : a;
+  const fa = resolveFollowTarget(a);
+  const fb = resolveFollowTarget(b);
+  const fp = k >= 0.5 ? fb : fa;
   return {
     aim: lerp(a.aim, b.aim, ka),
     follow: lerp(a.follow, b.follow, kf),
     actorId: pick.actorId ?? a.actorId ?? b.actorId,
     actorBone: pick.actorId ? pick.actorBone : a.actorId ? a.actorBone : b.actorBone,
+    followActorId: fp.actorId ?? fa.actorId ?? fb.actorId,
+    followActorBone: fp.actorId ? fp.actorBone : fa.actorId ? fa.actorBone : fb.actorBone,
     followOffset: [lerp(a.followOffset[0], b.followOffset[0], kf), lerp(a.followOffset[1], b.followOffset[1], kf), lerp(a.followOffset[2], b.followOffset[2], kf)],
     followLocal: pick.followLocal,
     aimYawOffset: lerp(a.aimYawOffset, b.aimYawOffset, ka),
@@ -516,12 +535,17 @@ function trackAimPoint(k: CamTrackKey, frame: number, locate?: ActorLocator): V3
   return act ? anchorOf(k.actorId, k.actorBone, frame, act) : null;
 }
 
-/** Posisi kamera saat Follow untuk satu key Tracking = objek + offset (ikut arah hadap bila `followLocal`). */
-export function trackFollowEye(k: Pick<CamTrackKey, 'actorId' | 'actorBone' | 'followOffset' | 'followLocal'>, frame: number, locate?: ActorLocator): V3 | null {
-  if (!k.actorId || !locate) return null;
-  const act = locate(k.actorId, frame);
+/** Posisi kamera saat Follow untuk satu key Tracking = objek Follow + offset (ikut arah hadap bila `followLocal`). */
+export function trackFollowEye(
+  k: Pick<CamTrackKey, 'actorId' | 'actorBone' | 'followActorId' | 'followActorBone' | 'followOffset' | 'followLocal'>,
+  frame: number,
+  locate?: ActorLocator
+): V3 | null {
+  const tgt = resolveFollowTarget(k);
+  if (!tgt.actorId || !locate) return null;
+  const act = locate(tgt.actorId, frame);
   if (!act) return null;
-  const base: V3 = k.actorBone.startsWith('part:') ? anchorOf(k.actorId, k.actorBone, frame, act) : [act.x, act.y, act.z];
+  const base: V3 = tgt.actorBone.startsWith('part:') ? anchorOf(tgt.actorId, tgt.actorBone, frame, act) : [act.x, act.y, act.z];
   let [ox, oy, oz] = k.followOffset;
   if (k.followLocal) {
     const c = Math.cos(act.headingRad);

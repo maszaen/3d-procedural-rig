@@ -3703,6 +3703,7 @@ export class RigmoStage {
       if (got) {
         const bone = `part:${got.part}` as const;
         if (pm.purpose === 'track') this.session.setTrackTarget(pm.cameraId, got.id, bone);
+        else if (pm.purpose === 'follow') this.session.setFollowTarget(pm.cameraId, got.id, bone);
         else this.session.setFocusObject(pm.cameraId, `${got.id}|${bone}`);
         this.camManager.invalidatePaths();
       }

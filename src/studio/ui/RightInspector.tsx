@@ -718,7 +718,7 @@ export function RightInspector({
             </div>
           )}
 
-          {/* ────────── TAB: TRACKING & SMOOTHNESS — keyframe SENDIRI, terpisah dari key kamera ────────── */}
+          {/* ────────── TAB: TRACKING & SMOOTHNESS — Follow Position & Track To dengan objek terpisah ────────── */}
           {activeTab === 'tracking' &&
             (() => {
               const ts = session.evalTrackState(cam.id);
@@ -728,116 +728,63 @@ export function RightInspector({
               const posOn = ts.follow >= 0.5;
               const trackOn = ts.aim >= 0.5;
               const tgl = (on: boolean) =>
-                `h-[22px] cursor-pointer text-[11px] ${on ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'}`;
+                `h-[22px] cursor-pointer rounded-[4px] px-2 text-[11px] ${on ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'}`;
               const setT = (patch: Parameters<typeof session.setTrackAt>[1], undo = true) => session.setTrackAt(cam.id, patch, undo);
+              const boneItems = (actorId: string, bone: ActorTargetBone) => [
+                { id: 'head', label: 'Kepala' },
+                { id: 'chest', label: 'Dada' },
+                { id: 'pelvis', label: 'Pinggul' },
+                ...(bone.startsWith('part:')
+                  ? [{ id: bone, label: `Mesh: ${session.targetLabel(actorId, bone).split(' › ').pop()}` }]
+                  : []),
+              ];
               return (
                 <div>
                   <BlenderSection
-                    title="Tracking (keyframe sendiri)"
+                    title="Follow Position (Posisi Kamera)"
                     rightSlot={<KeyDiamondBtn active={hasTrk} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'track')} />}
                   >
-                    <div className="px-3 pb-1.5 text-[10px] leading-snug text-[#8C8C8C]">
-                      Setiap perubahan di sini = keyframe Tracking di frame {session.frame}. Keyframe kamera &amp; keyframe Tracking lain
-                      tidak berubah. Masuk/lepas tracking antar key mengikuti easing (mulus).
+                    <div className="pb-1 text-[10px] leading-snug text-[#8C8C8C]">
+                      Key di frame {session.frame}. Objek posisi terpisah dari Track To (rotasi kamera).
                     </div>
-                    <BlenderPropRow label="Objek">
+                    <BlenderPropRow label="Aktif">
+                      <button
+                        type="button"
+                        className={`w-full ${tgl(posOn)}`}
+                        title="Posisi mata kamera mengikuti objek posisi ini"
+                        onClick={() => session.setFollowToggles(cam.id, !posOn, trackOn)}
+                      >
+                        {posOn ? 'Follow Position: Aktif' : 'Follow Position: Nonaktif'}
+                      </button>
+                    </BlenderPropRow>
+                    <BlenderPropRow label="Objek Posisi">
                       <ObjectPickField
-                        label={session.targetLabel(ts.actorId, ts.actorBone)}
-                        picking={session.pickMode?.purpose === 'track' && session.pickMode.cameraId === cam.id}
-                        onPick={() => session.setPickMode(session.pickMode?.purpose === 'track' ? null : { purpose: 'track', cameraId: cam.id })}
+                        label={session.targetLabel(ts.followActorId, ts.followActorBone)}
+                        picking={session.pickMode?.purpose === 'follow' && session.pickMode.cameraId === cam.id}
+                        onPick={() => session.setPickMode(session.pickMode?.purpose === 'follow' ? null : { purpose: 'follow', cameraId: cam.id })}
                       />
                     </BlenderPropRow>
-                    <BlenderPropRow label="Mode">
-                      <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                        <button type="button" className={tgl(posOn)} title="Posisi kamera ikut objek" onClick={() => session.setFollowToggles(cam.id, !posOn, trackOn)}>
-                          Follow Position
-                        </button>
-                        <button type="button" className={tgl(trackOn)} title="Arah kamera membidik objek" onClick={() => session.setFollowToggles(cam.id, posOn, !trackOn)}>
-                          Track To
-                        </button>
-                      </div>
-                    </BlenderPropRow>
-                    <BlenderPropRow label="Bobot" alignTop>
-                      <div>
-                        <BlenderScrub
-                          label="Track To"
-                          join="top"
-                          keyed={hasTrk}
-                          value={ts.aim}
-                          min={0}
-                          max={1}
-                          step={0.01}
-                          onDragStart={() => session.pushUndoSnapshot()}
-                          onChange={(v) => setT({ aim: v }, false)}
-                        />
-                        <BlenderScrub
-                          label="Follow"
-                          join="bot"
-                          keyed={hasTrk}
-                          value={ts.follow}
-                          min={0}
-                          max={1}
-                          step={0.01}
-                          onDragStart={() => session.pushUndoSnapshot()}
-                          onChange={(v) => setT({ follow: v }, false)}
-                        />
-                      </div>
-                    </BlenderPropRow>
-                    {ts.actorId && !ts.actorId.startsWith('world:') && (
-                      <BlenderPropRow label="Target">
+                    {ts.followActorId && !ts.followActorId.startsWith('world:') && (
+                      <BlenderPropRow label="Bagian">
                         <BlenderSelect
-                          value={ts.actorBone}
-                          onChange={(v) => setT({ actorBone: v as ActorTargetBone })}
-                          items={[
-                            { id: 'head', label: 'Kepala' },
-                            { id: 'chest', label: 'Dada' },
-                            { id: 'pelvis', label: 'Pinggul' },
-                            ...(ts.actorBone.startsWith('part:')
-                              ? [{ id: ts.actorBone, label: `Mesh: ${session.targetLabel(ts.actorId, ts.actorBone).split(' › ').pop()}` }]
-                              : []),
-                          ]}
+                          value={ts.followActorBone}
+                          onChange={(v) => setT({ followActorBone: v as ActorTargetBone })}
+                          items={boneItems(ts.followActorId, ts.followActorBone)}
                         />
                       </BlenderPropRow>
                     )}
-                    {ts.aim > 0.001 && (
-                      <BlenderPropRow label="Offset Bidik" alignTop>
-                        <div>
-                          <BlenderScrub
-                            label="Yaw (Kiri/Kanan)"
-                            axis="y"
-                            join="top"
-                            keyed={hasTrk}
-                            value={ts.aimYawOffset}
-                            min={-75}
-                            max={75}
-                            step={0.25}
-                            unit="°"
-                            onDragStart={() => session.pushUndoSnapshot()}
-                            onChange={(v) => setT({ aimYawOffset: v }, false)}
-                          />
-                          <BlenderScrub
-                            label="Pitch (Atas/Bawah)"
-                            axis="x"
-                            join="bot"
-                            keyed={hasTrk}
-                            value={ts.aimPitchOffset}
-                            min={-45}
-                            max={45}
-                            step={0.25}
-                            unit="°"
-                            onDragStart={() => session.pushUndoSnapshot()}
-                            onChange={(v) => setT({ aimPitchOffset: v }, false)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setT({ aimYawOffset: 0, aimPitchOffset: 0 })}
-                            className="mt-1 h-[20px] w-full cursor-pointer rounded-[3px] bg-[#3A3A3A] text-[10.5px] text-[#D8D8D8] hover:bg-[#4B4B4B]"
-                          >
-                            Objek di tengah (0°, 0°)
-                          </button>
-                        </div>
-                      </BlenderPropRow>
-                    )}
+                    <BlenderPropRow label="Bobot">
+                      <BlenderScrub
+                        label="Follow"
+                        keyed={hasTrk}
+                        value={ts.follow}
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) => setT({ follow: v }, false)}
+                      />
+                    </BlenderPropRow>
                     {ts.follow > 0.001 && (
                       <>
                         <BlenderPropRow label="Offset Posisi" alignTop>
@@ -871,17 +818,102 @@ export function RightInspector({
                         </BlenderPropRow>
                       </>
                     )}
+                  </BlenderSection>
+
+                  <BlenderSection
+                    title="Track To (Rotasi / Bidik)"
+                    rightSlot={<KeyDiamondBtn active={hasTrk} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'track')} />}
+                  >
+                    <BlenderPropRow label="Aktif">
+                      <button
+                        type="button"
+                        className={`w-full ${tgl(trackOn)}`}
+                        title="Rotasi / arah pandang kamera membidik objek ini"
+                        onClick={() => session.setFollowToggles(cam.id, posOn, !trackOn)}
+                      >
+                        {trackOn ? 'Track To: Aktif' : 'Track To: Nonaktif'}
+                      </button>
+                    </BlenderPropRow>
+                    <BlenderPropRow label="Objek Bidik">
+                      <ObjectPickField
+                        label={session.targetLabel(ts.actorId, ts.actorBone)}
+                        picking={session.pickMode?.purpose === 'track' && session.pickMode.cameraId === cam.id}
+                        onPick={() => session.setPickMode(session.pickMode?.purpose === 'track' ? null : { purpose: 'track', cameraId: cam.id })}
+                      />
+                    </BlenderPropRow>
+                    {ts.actorId && !ts.actorId.startsWith('world:') && (
+                      <BlenderPropRow label="Bagian">
+                        <BlenderSelect
+                          value={ts.actorBone}
+                          onChange={(v) => setT({ actorBone: v as ActorTargetBone })}
+                          items={boneItems(ts.actorId, ts.actorBone)}
+                        />
+                      </BlenderPropRow>
+                    )}
+                    <BlenderPropRow label="Bobot">
+                      <BlenderScrub
+                        label="Track To"
+                        keyed={hasTrk}
+                        value={ts.aim}
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        onDragStart={() => session.pushUndoSnapshot()}
+                        onChange={(v) => setT({ aim: v }, false)}
+                      />
+                    </BlenderPropRow>
+                    {ts.aim > 0.001 && (
+                      <BlenderPropRow label="Offset Bidik" alignTop>
+                        <div>
+                          <BlenderScrub
+                            label="Yaw (Kiri/Kanan)"
+                            axis="y"
+                            join="top"
+                            keyed={hasTrk}
+                            value={ts.aimYawOffset}
+                            min={-75}
+                            max={75}
+                            step={0.25}
+                            unit="°"
+                            onDragStart={() => session.pushUndoSnapshot()}
+                            onChange={(v) => setT({ aimYawOffset: v }, false)}
+                          />
+                          <BlenderScrub
+                            label="Pitch (Atas/Bawah)"
+                            axis="x"
+                            join="bot"
+                            keyed={hasTrk}
+                            value={ts.aimPitchOffset}
+                            min={-45}
+                            max={45}
+                            step={0.25}
+                            unit="°"
+                            onDragStart={() => session.pushUndoSnapshot()}
+                            onChange={(v) => setT({ aimPitchOffset: v }, false)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setT({ aimYawOffset: 0, aimPitchOffset: 0 })}
+                            className="mt-1 h-[20px] w-full cursor-pointer rounded-[4px] bg-[#545454] text-[10.5px] text-[#E6E6E6] hover:bg-[#656565]"
+                          >
+                            Objek di tengah (0°, 0°)
+                          </button>
+                        </div>
+                      </BlenderPropRow>
+                    )}
                     {!trackOn && (
                       <BlenderPropRow label="Arah Bebas">
-                        <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
+                        <div className="grid grid-cols-2 gap-px">
                           {([
                             { id: 'point', label: 'Titik Bidik' },
                             { id: 'rotation', label: 'Rotasi XYZ' },
-                          ] as Array<{ id: CameraAimMode; label: string }>).map((m) => (
+                          ] as Array<{ id: CameraAimMode; label: string }>).map((m, i) => (
                             <button
                               key={m.id}
                               type="button"
-                              className={tgl(evalPose.aimMode === m.id)}
+                              className={`h-[20px] cursor-pointer text-[11px] ${i === 0 ? 'rounded-l-[4px]' : 'rounded-r-[4px]'} ${
+                                evalPose.aimMode === m.id ? 'bg-[#4772B3] font-medium text-white' : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]'
+                              }`}
                               onClick={() => session.updateCameraTransform(cam.id, { aimMode: m.id }, { recordUndo: true })}
                             >
                               {m.label}

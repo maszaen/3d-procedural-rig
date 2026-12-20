@@ -40,7 +40,13 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
 
   if (session.pickMode) {
     title = 'Eyedropper';
-    detail = `Klik objek atau mesh di viewport untuk ${session.pickMode.purpose === 'track' ? 'target Track/Follow' : 'Focus Object'}`;
+    detail = `Klik objek atau mesh di viewport untuk ${
+      session.pickMode.purpose === 'track'
+        ? 'target Track To (Rotasi)'
+        : session.pickMode.purpose === 'follow'
+          ? 'target Follow Position'
+          : 'Focus Object'
+    }`;
     hints = [{ k: 'Esc', d: 'batal' }];
   } else if (session.studioMode === 'animate' && !session.playing && !session.sceneRec) {
     if (session.autoKey) {

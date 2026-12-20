@@ -249,8 +249,12 @@ export interface CamTrackKey {
   aim: number;
   /** 0 = posisi bebas (ikut key kamera), 1 = posisi ikut objek penuh */
   follow: number;
+  /** Target Track To (rotasi/arah bidik); sekaligus fallback Follow Position untuk key lama. */
   actorId: string | null;
   actorBone: ActorTargetBone;
+  /** Target khusus Follow Position (opsional; undefined = ikut `actorId` untuk kompatibilitas file lama). */
+  followActorId?: string | null;
+  followActorBone?: ActorTargetBone;
   /** Offset posisi kamera terhadap objek saat follow (m); `followLocal` = ikut arah hadap objek. */
   followOffset: V3;
   followLocal: boolean;

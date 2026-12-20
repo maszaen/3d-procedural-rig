@@ -65,6 +65,7 @@ import {
   evalRawTransformAt,
   evalSmoothAt,
   evalTrackStateAt,
+  resolveFollowTarget,
   evaluateSingleCamera,
   noCameraFallback,
   rotOfDir,
@@ -4338,11 +4339,11 @@ export class RigmoSession {
   /** Loncat ke keyframe / cut sebelum atau sesudah playhead (`J` / `K` ala After Effects). */
   /* ───────── Eyedropper objek / mesh (Track-Follow & Focus) ───────── */
   /** Mode eyedropper aktif: klik objek/mesh di viewport mengisi target kamera ini. */
-  pickMode: { purpose: 'track' | 'focus'; cameraId: string } | null = null;
+  pickMode: { purpose: 'track' | 'follow' | 'focus'; cameraId: string } | null = null;
   /** Nama tampilan "Aktor › Bagian" untuk target mesh — dipasang oleh stage. */
   partLabeler: ((actorId: string, part: string) => string) | null = null;
 
-  setPickMode(m: { purpose: 'track' | 'focus'; cameraId: string } | null) {
+  setPickMode(m: { purpose: 'track' | 'follow' | 'focus'; cameraId: string } | null) {
     this.pickMode = m;
     this.notify();
   }
@@ -4427,6 +4428,8 @@ export class RigmoSession {
       follow: p.aimMode === 'followActor' ? 1 : 0,
       actorId: p.actorId,
       actorBone: p.actorBone,
+      followActorId: p.actorId,
+      followActorBone: p.actorBone,
       followOffset: [...p.followOffset] as V3,
       followLocal: p.followLocal,
       aimYawOffset: p.aimYawOffset,
@@ -4477,6 +4480,8 @@ export class RigmoSession {
         follow: cur.follow,
         actorId: cur.actorId,
         actorBone: cur.actorBone,
+        followActorId: cur.followActorId,
+        followActorBone: cur.followActorBone,
         followOffset: [...cur.followOffset] as V3,
         followLocal: cur.followLocal,
         aimYawOffset: cur.aimYawOffset,
@@ -4486,25 +4491,42 @@ export class RigmoSession {
       ks.push(k);
       ks.sort((a, b) => a.frame - b.frame);
     }
-    const nextActor = patch.actorId !== undefined ? patch.actorId : k.actorId;
-    const nextBone = patch.actorBone ?? k.actorBone;
-    const nextLocal = patch.followLocal ?? k.followLocal;
-    const nextFollow = patch.follow ?? k.follow;
-    const keepEye =
-      !patch.followOffset &&
-      nextFollow > 0.001 &&
-      !!nextActor &&
-      (k.follow <= 0.001 || nextActor !== k.actorId || nextBone !== k.actorBone || nextLocal !== k.followLocal);
+    // Kompatibilitas key lama: bila objek Track To diubah sebelum Follow pernah dipisah, bekukan target Follow lama agar tidak ikut berpindah
+    if (
+      k.followActorId === undefined &&
+      (patch.actorId !== undefined || patch.actorBone !== undefined) &&
+      patch.followActorId === undefined &&
+      patch.followActorBone === undefined
+    ) {
+      k.followActorId = k.actorId;
+      k.followActorBone = k.actorBone;
+    }
+    const prevFollow = resolveFollowTarget(k);
+    const prevFollowOn = k.follow > 0.001;
+    const prevFollowLocal = k.followLocal;
     Object.assign(k, patch);
     if (patch.followOffset) k.followOffset = [...patch.followOffset] as V3;
-    if (keepEye && nextActor) {
-      const base = trackFollowEye({ actorId: nextActor, actorBone: nextBone, followOffset: [0, 0, 0], followLocal: false }, f, this.actorLocator);
+    const nextFollow = resolveFollowTarget(k);
+    const keepEye =
+      !patch.followOffset &&
+      k.follow > 0.001 &&
+      !!nextFollow.actorId &&
+      (!prevFollowOn ||
+        nextFollow.actorId !== prevFollow.actorId ||
+        nextFollow.actorBone !== prevFollow.actorBone ||
+        k.followLocal !== prevFollowLocal);
+    if (keepEye && nextFollow.actorId) {
+      const base = trackFollowEye(
+        { actorId: nextFollow.actorId, actorBone: nextFollow.actorBone, followOffset: [0, 0, 0], followLocal: false },
+        f,
+        this.actorLocator
+      );
       if (base && base.every(Number.isFinite)) {
         let dx = eyeBefore[0] - base[0];
         const dy = eyeBefore[1] - base[1];
         let dz = eyeBefore[2] - base[2];
-        if (nextLocal) {
-          const h = this.actorLocator?.(nextActor, f)?.headingRad ?? 0;
+        if (k.followLocal) {
+          const h = this.actorLocator?.(nextFollow.actorId, f)?.headingRad ?? 0;
           const c = Math.cos(h);
           const sn = Math.sin(h);
           [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
@@ -4543,20 +4565,27 @@ export class RigmoSession {
     this.commit();
   }
 
-  /** Eyedropper Track To: ganti objek di key Tracking playhead (bila tracking belum aktif → Track To dinyalakan). */
+  /** Eyedropper Track To (rotasi kamera): ganti objek bidik di key Tracking playhead tanpa mengubah target Follow Position. */
   setTrackTarget(cameraId: string, actorId: string, bone: ActorTargetBone) {
     const st = this.evalTrackState(cameraId, this.frame);
-    this.setTrackAt(cameraId, { actorId, actorBone: bone, ...(st.aim < 0.5 && st.follow < 0.5 ? { aim: 1 } : {}) });
+    this.setTrackAt(cameraId, { actorId, actorBone: bone, ...(st.aim < 0.5 ? { aim: 1 } : {}) });
+  }
+
+  /** Eyedropper Follow Position: ganti objek posisi kamera di key Tracking playhead tanpa mengubah target Track To. */
+  setFollowTarget(cameraId: string, actorId: string, bone: ActorTargetBone) {
+    const st = this.evalTrackState(cameraId, this.frame);
+    this.setTrackAt(cameraId, { followActorId: actorId, followActorBone: bone, ...(st.follow < 0.5 ? { follow: 1 } : {}) });
   }
 
   /**
-   * Menu Follow Object: dua toggle di key Tracking PLAYHEAD. Follow Position → posisi ikut objek; Track To → arah
-   * membidik objek. Key sebelumnya/sesudahnya tidak berubah; transisi antar key mengikuti kurva (mulus).
+   * Menu Follow Object: dua toggle independen di key Tracking PLAYHEAD.
+   * Follow Position → posisi kamera ikut `followActorId`; Track To → arah kamera membidik `actorId`.
    */
   setFollowToggles(cameraId: string, pos: boolean, track: boolean) {
     const st = this.evalTrackState(cameraId, this.frame);
     this.setTrackAt(cameraId, { follow: pos ? 1 : 0, aim: track ? 1 : 0 });
-    if ((pos || track) && !st.actorId) this.setPickMode({ purpose: 'track', cameraId });
+    if (pos && !st.followActorId && (!track || st.actorId)) this.setPickMode({ purpose: 'follow', cameraId });
+    else if (track && !st.actorId) this.setPickMode({ purpose: 'track', cameraId });
   }
 
   /** Objek fokus Auto-Focus (`null` = titik bidik, `__smart__`, `aktor`, `aktor|part:…`) — mengikuti aturan REC/pratinjau. */
