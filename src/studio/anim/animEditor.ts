@@ -370,6 +370,42 @@ export class AnimEditor {
     }
   }
 
+  /**
+   * Batas anatomi sendi: offset channel dibatasi ke rentang yang membuat sudut sendi akhir tetap di dalam batas
+   * (dihitung dari pose dasar frame ini untuk aktor terpilih). Channel tanpa batas tidak diubah.
+   */
+  clampJointValues(actorId: string, values: ChannelValues): ChannelValues {
+    const range = this.jointRanges(actorId);
+    if (!range) return values;
+    let out: ChannelValues | null = null;
+    for (const k in values) {
+      const r = range[k];
+      if (!r) continue;
+      const c = Math.max(r[0], Math.min(r[1], values[k]));
+      if (c !== values[k]) (out ??= { ...values })[k] = +c.toFixed(4);
+    }
+    return out ?? values;
+  }
+
+  /** Rentang offset sah per channel sendi (aktor manusia terpilih / kuda) untuk frame yang sedang tampil. */
+  jointRanges(actorId: string): Record<string, [number, number]> | null {
+    if (actorId === this.framesActor) return this.frames.range;
+    return this.horseJoint.get(actorId)?.range ?? null;
+  }
+
+  /** Sudut sendi akhir per channel (derajat) untuk panel. */
+  jointAngles(actorId: string): Record<string, number> | null {
+    if (actorId === this.framesActor) return this.frames.angle;
+    return this.horseJoint.get(actorId)?.angle ?? null;
+  }
+
+  /** Info sendi kuda dari model (diisi saat kuda diposekan). */
+  private get horseJoint(): Map<string, { range: Record<string, [number, number]>; angle: Record<string, number> }> {
+    const m = new Map<string, { range: Record<string, [number, number]>; angle: Record<string, number> }>();
+    for (const [id, h] of this.horseState) if (h.model.jointInfo) m.set(id, h.model.jointInfo);
+    return m;
+  }
+
   /** Pose akhir aktor manusia yang terakhir digambar (bila sedang dievaluasi). */
   finalPose(actorId: string): WorldPose | null {
     return this.finals.get(actorId) ?? null;
@@ -718,7 +754,8 @@ export class AnimEditor {
       hit,
       actorId,
       def,
-      rotSign: (ch: string) => (rig === 'horse' ? HORSE_ROT_SIGN[ch] ?? 1 : 1),
+      // tanda cincin: dari definisi channel (sendi), kontrol kuda lama dari tabel HORSE_ROT_SIGN
+      rotSign: (ch: string) => def.channels.find((c) => chKey(def.id, c.id) === ch)?.sign ?? (rig === 'horse' ? HORSE_ROT_SIGN[ch] : undefined) ?? 1,
       start,
       center,
       frame: ctl.frame.clone(),

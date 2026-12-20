@@ -641,6 +641,7 @@ export class RigmoStage {
   ) {
     this.camManager = new SceneCameraManager3D(engine.scene);
     this.animEditor = new AnimEditor(session, engine.scene);
+    session.animClamp = (id, v) => this.animEditor.clampJointValues(id, v);
     this.animEditor.heightAt = (x, z, refY) => this.engine.terrain.heightAt(x, z, refY);
     this.jointLabStore = new JointLabStore();
     this.jointLabStage = new JointLabStage3D(engine, this.jointLabStore);

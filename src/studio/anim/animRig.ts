@@ -146,6 +146,10 @@ export interface AnimChannelDef {
   label: string;
   unit: AnimUnit;
   axis?: 'x' | 'y' | 'z';
+  /** Batas anatomi sudut sendi akhir (derajat), lihat docs/ux-rebuild/SENDI.md. */
+  lim?: [number, number];
+  /** Arah cincin gizmo: putaran +1° di sumbu frame = channel bertambah `sign`°. */
+  sign?: number;
 }
 export type AnimControlKind = 'move' | 'rotate' | 'moveRotate';
 export interface AnimControlDef {
@@ -166,11 +170,48 @@ const R: AnimChannelDef[] = [
   { id: 'rz', label: 'Putar Z (miring)', unit: 'deg', axis: 'z' },
 ];
 
+const jd = (id: string, label: string, axis: 'x' | 'y' | 'z', lim: [number, number], sign = 1): AnimChannelDef => ({ id, label, unit: 'deg', axis, lim, sign });
+/** Bahu / paha (sendi peluru): fleksi di sumbu X frame badan, abduksi di Z, rotasi di sepanjang tulang. */
+const ballJoint = (side: 1 | -1, flex: [number, number], abd: [number, number], rot: [number, number]): AnimChannelDef[] => [
+  jd('rx', 'Fleksi (+) / ekstensi (−)', 'x', flex, -1),
+  jd('rz', 'Abduksi (+) / adduksi (−)', 'z', abd, side),
+  jd('ry', 'Rotasi internal (+) / eksternal (−)', 'y', rot, -side),
+];
 export const HUMAN_CONTROLS: AnimControlDef[] = [
   { id: 'root', label: 'Root (seluruh badan)', kind: 'moveRotate', channels: [...T, ...R] },
   { id: 'hips', label: 'Pinggul (kaki tetap)', kind: 'move', channels: T },
-  { id: 'chest', label: 'Dada', kind: 'rotate', channels: R },
-  { id: 'head', label: 'Kepala', kind: 'rotate', channels: R },
+  {
+    id: 'chest',
+    label: 'Tulang belakang',
+    kind: 'rotate',
+    channels: [jd('rx', 'Fleksi / bungkuk (+) / ekstensi (−)', 'x', [-30, 80]), jd('ry', 'Rotasi kiri (+) / kanan (−)', 'y', [-45, 45]), jd('rz', 'Lateral kanan (+) / kiri (−)', 'z', [-35, 35])],
+  },
+  {
+    id: 'head',
+    label: 'Kepala & leher',
+    kind: 'rotate',
+    channels: [jd('rx', 'Fleksi / tunduk (+) / ekstensi (−)', 'x', [-60, 50]), jd('ry', 'Rotasi kiri (+) / kanan (−)', 'y', [-80, 80]), jd('rz', 'Lateral kanan (+) / kiri (−)', 'z', [-45, 45])],
+  },
+  { id: 'shoulder_L', label: 'Bahu Kiri', kind: 'rotate', channels: ballJoint(1, [-60, 180], [-45, 90], [-90, 70]) },
+  { id: 'shoulder_R', label: 'Bahu Kanan', kind: 'rotate', channels: ballJoint(-1, [-60, 180], [-45, 90], [-90, 70]) },
+  { id: 'elbow_L', label: 'Siku Kiri', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 150])] },
+  { id: 'elbow_R', label: 'Siku Kanan', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 150])] },
+  { id: 'thigh_L', label: 'Paha Kiri (sendi pinggul)', kind: 'rotate', channels: ballJoint(1, [-30, 120], [-30, 45], [-45, 45]) },
+  { id: 'thigh_R', label: 'Paha Kanan (sendi pinggul)', kind: 'rotate', channels: ballJoint(-1, [-30, 120], [-30, 45], [-45, 45]) },
+  { id: 'knee_L', label: 'Lutut Kiri', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 135])] },
+  { id: 'knee_R', label: 'Lutut Kanan', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 135])] },
+  {
+    id: 'ankle_L',
+    label: 'Pergelangan Kaki Kiri',
+    kind: 'rotate',
+    channels: [jd('rx', 'Dorsofleksi (+) / plantarfleksi (−)', 'x', [-50, 20]), jd('ry', 'Telapak ke dalam (+) / luar (−)', 'y', [-20, 20], -1)],
+  },
+  {
+    id: 'ankle_R',
+    label: 'Pergelangan Kaki Kanan',
+    kind: 'rotate',
+    channels: [jd('rx', 'Dorsofleksi (+) / plantarfleksi (−)', 'x', [-50, 20]), jd('ry', 'Telapak ke dalam (+) / luar (−)', 'y', [-20, 20], 1)],
+  },
   { id: 'hand_L', label: 'Tangan Kiri', kind: 'move', channels: [...T, { id: 'sw', label: 'Arah siku', unit: 'deg' }] },
   { id: 'hand_R', label: 'Tangan Kanan', kind: 'move', channels: [...T, { id: 'sw', label: 'Arah siku', unit: 'deg' }] },
   {
@@ -445,9 +486,15 @@ export interface HumanFrames {
   body: THREE.Quaternion;
   /** frame dada setelah putaran dada (dipakai tangan & kepala) */
   chest: THREE.Quaternion;
+  /** frame gizmo per sendi FK (bahu, siku, paha, lutut, pergelangan kaki); sumbu X = sumbu fleksi */
+  joint: Record<string, THREE.Quaternion>;
+  /** rentang offset yang sah per channel `kontrol.channel` (derajat) agar sudut akhir di dalam batas anatomi */
+  range: Record<string, [number, number]>;
+  /** sudut sendi akhir per channel yang terukur (derajat) */
+  angle: Record<string, number>;
 }
 export function createHumanFrames(): HumanFrames {
-  return { root: new THREE.Quaternion(), body: new THREE.Quaternion(), chest: new THREE.Quaternion() };
+  return { root: new THREE.Quaternion(), body: new THREE.Quaternion(), chest: new THREE.Quaternion(), joint: {}, range: {}, angle: {} };
 }
 
 /**
@@ -501,7 +548,9 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
   const chestRot = !!(cx || cy || cz);
   _qChest.copy(_qFrame);
   if (chestRot) {
-    _qR.setFromEuler(_e.set(cx * DEG, cy * DEG, cz * DEG, 'YXZ'));
+    // tulang belakang: panggul = orientasi badan dasar, jadi offset = sudut tulang belakang langsung
+    const L = limOf('chest');
+    _qR.setFromEuler(_e.set(clampKeep(0, cx, L.rx) * DEG, clampKeep(0, cy, L.ry) * DEG, clampKeep(0, cz, L.rz) * DEG, 'YXZ'));
     _qR.premultiply(_qFrame).multiply(_qRinv.copy(_qFrame).invert());
     forUpper(out, (p) => rotAbout(p, out.pelvis, _qR));
     out.torsoQ.premultiply(_qR);
@@ -515,9 +564,15 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
   const hy = g(v, 'head', 'ry');
   const hz = g(v, 'head', 'rz');
   if (hx || hy || hz) {
+    // sudut kepala terhadap badan sebelum & sesudah offset; hasil akhir dibatasi (dasar di luar batas tidak meloncat)
+    relEuler(out.torsoQ, out.headQ, _eB);
     _qR.setFromEuler(_e.set(hx * DEG, hy * DEG, hz * DEG, 'YXZ'));
     _qR.premultiply(_qChest).multiply(_qRinv.copy(_qChest).invert());
     out.headQ.premultiply(_qR);
+    relEuler(out.torsoQ, out.headQ, _eA);
+    const L = limOf('head');
+    _eA.set(clampKeepRad(_eB.x, _eA.x, L.rx), clampKeepRad(_eB.y, _eA.y, L.ry), clampKeepRad(_eB.z, _eA.z, L.rz), 'YXZ');
+    out.headQ.copy(out.torsoQ).multiply(_qR.setFromEuler(_eA));
   }
 
   rebuildDerivedJoints(out);
@@ -567,9 +622,237 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
     out.toe[i].copy(out.ankle[i]).add(_fwd);
   }
 
+  // 7) SENDI (FK) — di atas hasil IK: bahu → siku, paha → lutut → pergelangan kaki, dengan batas anatomi
+  applyJointFK(out, v, frames);
+
   rebuildDerivedJoints(out);
   if (chestRot) keepHips(out, _qHip);
   return out;
+}
+
+/* ───────── FK sendi & batas anatomi ───────── */
+
+const _eB = new THREE.Euler();
+const _eA = new THREE.Euler();
+const _qT = new THREE.Quaternion();
+const _qTi = new THREE.Quaternion();
+const _qS = new THREE.Quaternion();
+const _ja = new THREE.Vector3();
+const _jb = new THREE.Vector3();
+const _jc = new THREE.Vector3();
+const _jn = new THREE.Vector3();
+const _jm = new THREE.Matrix4();
+const limCache = new Map<string, Record<string, [number, number]>>();
+/** Batas anatomi per channel kontrol manusia (derajat). */
+function limOf(control: string): Record<string, [number, number]> {
+  let m = limCache.get(control);
+  if (!m) {
+    m = {};
+    for (const c of HUMAN_CONTROLS.find((d) => d.id === control)?.channels ?? []) if (c.lim) m[c.id] = c.lim;
+    limCache.set(control, m);
+  }
+  return m;
+}
+/** `want` dibatasi ke [lo, hi], diperlebar sampai nilai dasar `base` (pose dasar di luar batas tidak meloncat). */
+function clampKeep(base: number, want: number, lim?: [number, number]) {
+  if (!lim) return want;
+  return Math.max(Math.min(lim[0], base), Math.min(Math.max(lim[1], base), want));
+}
+const clampKeepRad = (base: number, want: number, lim?: [number, number]) =>
+  lim ? clampKeep(base / DEG, want / DEG, lim) * DEG : want;
+/** Euler YXZ orientasi `q` relatif terhadap `parent` (X = angguk, Y = toleh, Z = miring). */
+function relEuler(parent: THREE.Quaternion, q: THREE.Quaternion, out: THREE.Euler) {
+  return out.setFromQuaternion(_qS.copy(parent).invert().multiply(q), 'YXZ');
+}
+/** Sudut fleksi & abduksi arah tulang `uL` (ruang lokal badan, netral = (0,-1,0)), derajat. */
+function swingAngles(uL: THREE.Vector3, side: number): [number, number] {
+  return [Math.atan2(uL.z, -uL.y) / DEG, Math.atan2(side * uL.x, Math.hypot(uL.y, uL.z)) / DEG];
+}
+function swingDir(flexDeg: number, abdDeg: number, side: number, out: THREE.Vector3) {
+  const f = flexDeg * DEG;
+  const a = abdDeg * DEG;
+  return out.set(side * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f));
+}
+/** Frame gizmo dengan sumbu X = `x`, Y ≈ `y` (diortogonalkan). */
+function frameOf(x: THREE.Vector3, y: THREE.Vector3, out: THREE.Quaternion) {
+  _ja.copy(x).normalize();
+  _jb.copy(y).addScaledVector(_ja, -y.dot(_ja));
+  if (_jb.lengthSq() < 1e-8) _jb.set(0, 1, 0).addScaledVector(_ja, -_ja.y);
+  _jb.normalize();
+  _jc.crossVectors(_ja, _jb);
+  return out.setFromRotationMatrix(_jm.makeBasis(_ja, _jb, _jc));
+}
+/** Sumbu engsel: tekukan yang sudah ada, atau `u × ref` bila lurus (fleksi menggerakkan segmen ke arah `ref`). */
+function hingeAxis(u: THREE.Vector3, f: THREE.Vector3, ref: THREE.Vector3, out: THREE.Vector3) {
+  out.crossVectors(u, f);
+  if (out.lengthSq() > 1e-6) return out.normalize();
+  out.crossVectors(u, ref);
+  if (out.lengthSq() < 1e-8) out.set(1, 0, 0);
+  return out.normalize();
+}
+const _rotQ = new THREE.Quaternion();
+function rotPts(pivot: THREE.Vector3, q: THREE.Quaternion, ...pts: THREE.Vector3[]) {
+  for (const p of pts) p.sub(pivot).applyQuaternion(q).add(pivot);
+}
+function setRange(fr: HumanFrames | undefined, key: string, base: number, lim: [number, number], absolute: boolean) {
+  if (!fr) return;
+  fr.range[key] = absolute ? [Math.min(lim[0], base) - base, Math.max(lim[1], base) - base] : [lim[0], lim[1]];
+}
+
+/**
+ * Putaran sendi FK di atas pose (sesudah IK). Sendi peluru (bahu, paha): offset diterapkan sebagai putaran di
+ * frame badan, lalu sudut fleksi / abduksi akhir dibatasi; rotasi internal / eksternal = putar di sepanjang tulang
+ * (dibatasi pada offset). Engsel (siku, lutut, pergelangan kaki): sudut tekuk akhir dibatasi.
+ */
+const FK_PREFIX = /^(shoulder|elbow|thigh|knee|ankle)_[LR]\./;
+function applyJointFK(out: WorldPose, v: ChannelValues, fr?: HumanFrames) {
+  // tanpa offset sendi & tanpa gizmo yang perlu frame → tidak ada yang dihitung (aktor lain per frame)
+  if (!fr) {
+    let any = false;
+    for (const k in v) if (v[k] && FK_PREFIX.test(k)) any = true;
+    if (!any) return;
+  } else {
+    fr.range = {};
+    fr.angle = {};
+  }
+  const torso = out.torsoQ;
+  for (let i = 0; i < 2; i++) {
+    const s = i === 0 ? 1 : -1;
+    const sfx = i === 0 ? '_L' : '_R';
+    // lengan: bahu (frame badan atas), siku
+    ballFK(out, v, fr, 'shoulder' + sfx, s, torso, out.shoulder[i], out.elbow[i], [out.hand[i]]);
+    hingeFK(out, v, fr, 'elbow' + sfx, out.shoulder[i], out.elbow[i], [out.hand[i]], _jn.set(0, 0, 1).applyQuaternion(torso).clone(), torso);
+    // tungkai: paha (frame panggul), lutut, pergelangan kaki
+    ballFK(out, v, fr, 'thigh' + sfx, s, _qHip, out.hip[i], out.knee[i], [out.ankle[i], out.toe[i]]);
+    hingeFK(out, v, fr, 'knee' + sfx, out.hip[i], out.knee[i], [out.ankle[i], out.toe[i]], _jn.set(0, 0, -1).applyQuaternion(_qHip).clone(), _qHip);
+    ankleFK(out, v, fr, 'ankle' + sfx, s, i);
+  }
+}
+
+function ballFK(
+  _out: WorldPose,
+  v: ChannelValues,
+  fr: HumanFrames | undefined,
+  c: string,
+  side: number,
+  parentQ: THREE.Quaternion,
+  joint: THREE.Vector3,
+  child: THREE.Vector3,
+  rest: THREE.Vector3[]
+) {
+  const fx = g(v, c, 'rx');
+  const fz = g(v, c, 'rz');
+  const fy = g(v, c, 'ry');
+  const L = limOf(c);
+  _qTi.copy(parentQ).invert();
+  const u0 = _ja.subVectors(child, joint);
+  const len = u0.length();
+  const uL0 = u0.clone().applyQuaternion(_qTi).normalize();
+  const [flex0, abd0] = swingAngles(uL0, side);
+  if (fx || fz) {
+    // putaran offset di frame badan: abduksi (Z) lalu fleksi (−X)
+    _qT.setFromEuler(_e.set(-fx * DEG, 0, side * fz * DEG, 'XYZ'));
+    const uL = uL0.clone().applyQuaternion(_qT);
+    let [flex, abd] = swingAngles(uL, side);
+    const cf = clampKeep(flex0, flex, L.rx);
+    const ca = clampKeep(abd0, abd, L.rz);
+    // putaran badan → dunia, lalu koreksi bila melewati batas
+    _qS.copy(parentQ).multiply(_qT).multiply(_qTi);
+    rotPts(joint, _qS, child, ...rest);
+    if (cf !== flex || ca !== abd) {
+      flex = cf;
+      abd = ca;
+      const want = swingDir(flex, abd, side, _jb).applyQuaternion(parentQ);
+      const cur = _jc.subVectors(child, joint).normalize();
+      _rotQ.setFromUnitVectors(cur, want);
+      rotPts(joint, _rotQ, child, ...rest);
+    }
+    child.sub(joint).setLength(len).add(joint);
+  }
+  if (fy) {
+    // rotasi internal (+) memutar segmen bawah ke arah tengah badan di sepanjang tulang
+    const tw = clampKeep(0, fy, L.ry) * side * DEG;
+    _rotQ.setFromAxisAngle(_jn.subVectors(child, joint).normalize(), tw);
+    rotPts(joint, _rotQ, ...rest);
+  }
+  if (fr) {
+    const uLn = _jb.subVectors(child, joint).applyQuaternion(_qTi).normalize();
+    const [flex1, abd1] = swingAngles(uLn, side);
+    fr.angle[c + '.rx'] = flex1;
+    fr.angle[c + '.rz'] = abd1;
+    if (L.rx) setRange(fr, c + '.rx', flex0, L.rx, true);
+    if (L.rz) setRange(fr, c + '.rz', abd0, L.rz, true);
+    if (L.ry) setRange(fr, c + '.ry', 0, L.ry, false);
+    (fr.joint[c] ??= new THREE.Quaternion()).copy(parentQ);
+  }
+}
+
+function hingeFK(
+  _out: WorldPose,
+  v: ChannelValues,
+  fr: HumanFrames | undefined,
+  c: string,
+  parent: THREE.Vector3,
+  joint: THREE.Vector3,
+  rest: THREE.Vector3[],
+  ref: THREE.Vector3,
+  frameQ: THREE.Quaternion
+) {
+  const d = g(v, c, 'rx');
+  const L = limOf(c);
+  const u = _ja.subVectors(joint, parent).normalize().clone();
+  const f = _jb.subVectors(rest[0], joint).normalize().clone();
+  const flex0 = Math.acos(Math.max(-1, Math.min(1, u.dot(f)))) / DEG;
+  const n = hingeAxis(u, f, ref.projectOnPlane(u), new THREE.Vector3());
+  if (d) {
+    const flex = clampKeep(flex0, flex0 + d, L.rx);
+    if (flex !== flex0) {
+      _rotQ.setFromAxisAngle(n, (flex - flex0) * DEG);
+      rotPts(joint, _rotQ, ...rest);
+    }
+  }
+  if (fr) {
+    const f1 = _jb.subVectors(rest[0], joint).normalize();
+    fr.angle[c + '.rx'] = Math.acos(Math.max(-1, Math.min(1, u.dot(f1)))) / DEG;
+    if (L.rx) setRange(fr, c + '.rx', flex0, L.rx, true);
+    // frame: X = sumbu engsel, Y = arah tulang atas (ke sendi induk)
+    frameOf(n, u.clone().negate(), (fr.joint[c] ??= new THREE.Quaternion()));
+    void frameQ;
+  }
+}
+
+function ankleFK(out: WorldPose, v: ChannelValues, fr: HumanFrames | undefined, c: string, side: number, i: number) {
+  const dx = g(v, c, 'rx');
+  const dy = g(v, c, 'ry');
+  const L = limOf(c);
+  const ankle = out.ankle[i];
+  const toe = out.toe[i];
+  const up = _jc.subVectors(out.knee[i], ankle).normalize().clone();
+  const ft = _ja.subVectors(toe, ankle).clone();
+  const len = ft.length();
+  const ftN = ft.clone().normalize();
+  const dorsi0 = 90 - Math.acos(Math.max(-1, Math.min(1, ftN.dot(up)))) / DEG;
+  const n = hingeAxis(ftN, up, new THREE.Vector3(0, 1, 0), new THREE.Vector3());
+  if (dx) {
+    const dorsi = clampKeep(dorsi0, dorsi0 + dx, L.rx);
+    if (dorsi !== dorsi0) {
+      _rotQ.setFromAxisAngle(n, (dorsi - dorsi0) * DEG);
+      rotPts(ankle, _rotQ, toe);
+    }
+  }
+  if (dy) {
+    // telapak ke dalam (+): ujung kaki berputar ke arah tengah badan di sumbu tulang kering
+    _rotQ.setFromAxisAngle(up, -side * clampKeep(0, dy, L.ry) * DEG);
+    rotPts(ankle, _rotQ, toe);
+  }
+  toe.sub(ankle).setLength(len).add(ankle);
+  if (fr) {
+    const f1 = _jb.subVectors(toe, ankle).normalize();
+    fr.angle[c + '.rx'] = 90 - Math.acos(Math.max(-1, Math.min(1, f1.dot(up)))) / DEG;
+    if (L.rx) setRange(fr, c + '.rx', dorsi0, L.rx, true);
+    if (L.ry) setRange(fr, c + '.ry', 0, L.ry, false);
+    frameOf(hingeAxis(f1, up, new THREE.Vector3(0, 1, 0), new THREE.Vector3()), up, (fr.joint[c] ??= new THREE.Quaternion()));
+  }
 }
 
 const _qHip = new THREE.Quaternion();
@@ -622,11 +905,30 @@ export function humanControlPos(wp: WorldPose, control: string, out: THREE.Vecto
     case 'foot_R':
       return out.copy(wp.ankle[1]);
   }
+  const m = /^(shoulder|elbow|thigh|knee|ankle)_([LR])$/.exec(control);
+  if (m) {
+    const i = m[2] === 'L' ? 0 : 1;
+    switch (m[1]) {
+      case 'shoulder':
+        return out.copy(wp.shoulder[i]);
+      case 'elbow':
+        return out.copy(wp.elbow[i]);
+      case 'thigh':
+        // sedikit di bawah sendi pinggul agar tidak menumpuk dengan pegangan Pinggul
+        return out.copy(wp.hip[i]).lerp(wp.knee[i], 0.18);
+      case 'knee':
+        return out.copy(wp.knee[i]);
+      case 'ankle':
+        // di punggung telapak (pegangan IK kaki ada di pergelangan)
+        return out.copy(wp.ankle[i]).lerp(wp.toe[i], 0.45);
+    }
+  }
   return out.copy(wp.pelvis);
 }
 
 /** Frame orientasi gizmo per kontrol manusia. */
 export function humanControlFrame(fr: HumanFrames, control: string): THREE.Quaternion {
+  if (fr.joint[control]) return fr.joint[control];
   if (control === 'root') return fr.root;
   if (control === 'head' || control === 'hand_L' || control === 'hand_R') return fr.chest;
   if (control === 'chest') return fr.body;

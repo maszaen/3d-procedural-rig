@@ -1473,10 +1473,14 @@ export class RigmoSession {
    * Ubah nilai channel sebuah kontrol di playhead. Auto-key ON (atau `explicit`) → ditulis sebagai key,
    * OFF → pratinjau. `history` = dorong snapshot undo (sekali per gestur, mis. awal drag).
    */
+  /** Batas anatomi sendi (dipasang stage): offset dibatasi agar sudut sendi akhir di dalam batas. */
+  animClamp: ((actorId: string, values: ChannelValues) => ChannelValues) | null = null;
+
   setAnimValues(actorId: string, values: ChannelValues, opts: { explicit?: boolean; history?: boolean } = {}) {
     if (this.playing) return;
     const rig = this.animRigOf(actorId);
     if (!rig) return;
+    if (this.animClamp) values = this.animClamp(actorId, values);
     if (this.animAutoKey || opts.explicit) {
       if (opts.history) this.pushUndoSnapshot();
       const tr = this.ensureAnimTrack(actorId, rig);

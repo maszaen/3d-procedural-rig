@@ -17,13 +17,14 @@ const BODY_CATS: Record<'human' | 'horse', { id: string; label: string; controls
   human: [
     { id: 'badan', label: 'Badan', controls: ['root', 'hips', 'chest'] },
     { id: 'kepala', label: 'Kepala', controls: ['head'] },
-    { id: 'tangan', label: 'Tangan', controls: ['hand_L', 'hand_R'] },
-    { id: 'kaki', label: 'Kaki', controls: ['foot_L', 'foot_R'] },
+    { id: 'tangan', label: 'Lengan', controls: ['shoulder_L', 'elbow_L', 'hand_L', 'shoulder_R', 'elbow_R', 'hand_R'] },
+    { id: 'kaki', label: 'Kaki', controls: ['thigh_L', 'knee_L', 'ankle_L', 'foot_L', 'thigh_R', 'knee_R', 'ankle_R', 'foot_R'] },
   ],
   horse: [
-    { id: 'badan', label: 'Badan', controls: ['root', 'body'] },
-    { id: 'kepala', label: 'Kepala & Leher', controls: ['neck', 'head', 'ears'] },
-    { id: 'kaki', label: 'Kaki', controls: ['hoof_FL', 'hoof_FR', 'hoof_HL', 'hoof_HR'] },
+    { id: 'badan', label: 'Badan', controls: ['root', 'body', 'spine'] },
+    { id: 'kepala', label: 'Kepala', controls: ['neck', 'head', 'ears', 'ear_L', 'ear_R'] },
+    { id: 'depan', label: 'Kaki depan', controls: ['shoulder_FL', 'carpus_FL', 'fetlock_FL', 'hoof_FL', 'shoulder_FR', 'carpus_FR', 'fetlock_FR', 'hoof_FR'] },
+    { id: 'belakang', label: 'Kaki blkg', controls: ['hip_HL', 'hock_HL', 'fetlock_HL', 'hoof_HL', 'hip_HR', 'hock_HR', 'fetlock_HR', 'hoof_HR'] },
     { id: 'ekor', label: 'Ekor', controls: ['tail'] },
   ],
 };
@@ -236,6 +237,7 @@ function ControlGroup({
 }) {
   const vals = session.animValues(actorId);
   const on = session.animControl === def.id;
+  const angles = stage.animEditor.jointAngles(actorId);
   return (
     <div className={`rounded-[5px] border ${on ? 'border-[#4C8DF6]/70 bg-[#2E3644]' : 'border-[#2A2A2A] bg-[#363636]'}`}>
       <div className="flex h-[28px] items-center gap-1 pl-2 pr-1">
@@ -260,9 +262,10 @@ function ControlGroup({
           const id = chKey(def.id, c.id);
           const v = vals[id] ?? 0;
           const deg = c.unit === 'deg';
+          const ang = angles?.[id];
           return (
+            <div key={id}>
             <BlenderScrub
-              key={id}
               label={shortLabel(c.label)}
               stacked
               value={+(deg ? v : v * 100).toFixed(1)}
@@ -283,6 +286,15 @@ function ControlGroup({
               }}
               onChange={(nv) => session.setAnimValues(actorId, { [id]: deg ? nv : nv / 100 })}
             />
+            {c.lim && (
+              <div className="flex justify-between px-[2px] pt-[1px] text-[10px] leading-[13px] text-[#9E9E9E]" data-joint-limit={id}>
+                <span>{ang !== undefined ? `Sudut sendi ${ang.toFixed(0)}°` : 'Putaran tambahan'}</span>
+                <span>
+                  batas {c.lim[0]}° s/d {c.lim[1]}°
+                </span>
+              </div>
+            )}
+            </div>
           );
         })}
         {rig === 'human' && /^(hand|foot)_[LR]$/.test(def.id) && (
