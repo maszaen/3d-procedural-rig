@@ -132,6 +132,7 @@ export class Rig {
   private gaitArmGate = new Spring();
   private swayS = new Spring();
   private twistS = new Spring();
+  private closingHipS = new Spring();
   private legExtS = new Spring(0.99998);
   private legSpanS = new Spring(0.00018);
   private liftSm = [new Spring(), new Spring()];
@@ -262,6 +263,7 @@ export class Rig {
     const absFwd = Math.abs(signedFwd);
     const fwdDirSign = signedFwd >= -0.05 ? 1 : -0.65;
     const runB = smoothstep(V_WALK_MAX * 0.85, V_WALK_MAX * 1.35, v);
+    const aim = L.aimWeight;
     const fwdGate = smoothstep(0.08, 0.55, absFwd);
     // duduk: panggul mundur ke atas dudukan (telapak kaki tetap di depan)
     const sitE = L.sitS * L.sitS * (3 - 2 * L.sitS);
@@ -275,6 +277,34 @@ export class Rig {
     const crouchIdle = crouch * still;
     const hipBack = (support?.back ?? 0) * rest + crouch * (lerp(0.072, 0.112, still) - 0.035 * L.crouchRest);
     const pelvis = P.pelvis.set(L.sway + 0.033 * wall + 0.036 * crouchIdle, L.pelvisY, -0.2 * sitE - hipBack);
+    const lateralWalk = L.aimSideWalk;
+    const footX = L.legs[0].ankle.x - L.legs[1].ankle.x;
+    const footZ = L.legs[0].ankle.z - L.legs[1].ankle.z;
+    let leadWeight = 0;
+    let closingHip = 0;
+    if (lateralWalk > 0) {
+      // Shift over the forward foot as the other passes behind it. Use the
+      // actual footprints so reversing the input won't instantly swap sides.
+      const look = L.heading + L.aimLookYaw;
+      const cs = Math.cos(look), sn = Math.sin(look);
+      const spread = footX * cs - footZ * sn;
+      const stagger = footX * sn + footZ * cs;
+      // The rear hip follows its own foot back during the closing step.
+      // Use the actual swing so a key reversal can't swap hips mid-stride.
+      const rear = L.legs[stagger > 0 ? 1 : 0];
+      if (rear.mode === 'swing') {
+        const phase = smoothstep(0.02, 0.60, rear.s) * smoothstep(1, 0.70, rear.s);
+        closingHip = rear.side * phase * smoothstep(0.06, 0.24, Math.abs(stagger));
+      }
+      leadWeight = lateralWalk * smoothstep(0.78, 0.01, spread) * clamp(stagger / 0.26, -1, 1);
+      // Shift in depth only. A sideways offset here would brake the visible
+      // body on every closing step even at constant movement speed.
+      const depth = 0.036 * Math.abs(leadWeight);
+      pelvis.x += depth * Math.sin(L.aimLookYaw);
+      pelvis.z += depth * Math.cos(L.aimLookYaw);
+    }
+    const closing = this.closingHipS.update(closingHip, 30, dt);
+    const sideYaw = 0.21 * closing;
 
     // Hitung kemiringan seluruh badan (whole-body bank dari tumpuan kaki -> panggul -> dada -> kepala)
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)
@@ -282,7 +312,14 @@ export class Rig {
     const hipRoll = lerp(0.034, 0.042, runB) * supDiff * fwdGate;
     const preRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22) + hipRoll - 1.5 * L.extSway;
     const prePitch = L.leanF + L.climbLean.value + L.crouchLean;
-    this.te.set(prePitch, this.twistS.value, -preRoll, 'YXZ');
+    // The hip sockets turn with the legs. A small alternating rotation carries
+    // the advancing thigh forward independently of the counter-rotating chest.
+    const hipStride = clamp(footZ * Math.cos(L.heading) + footX * Math.sin(L.heading), -0.7, 0.7);
+    // Square up to the aim direction when the leading foot opens again.
+    // Keep the movement heading independent so planted feet stay put.
+    const hipYaw = lerp(this.twistS.value, -0.13 * hipStride, aim);
+    const hipDip = leadWeight * (0.02 + 0.09 * Math.abs(closing));
+    this.te.set(prePitch, lerp(hipYaw, L.aimLookYaw + sideYaw, lateralWalk), -preRoll - hipDip, 'YXZ');
     this.tq.setFromEuler(this.te);
 
     /* ═════════ KAKI ═════════ */
@@ -315,13 +352,14 @@ export class Rig {
         ankle.y += hang * Math.max(0, hipY - DIM.shin - 0.055 - ankle.y);
       }
       let pitch = leg.pitch;
-      let yawRel = clamp(wrapAngle(leg.yaw - L.heading), -0.65, 0.65);
+      const yawLimit = 0.65 + 0.8 * aim;
+      let yawRel = clamp(wrapAngle(leg.yaw - L.heading), -yawLimit, yawLimit);
       if (side < 0 && crouchIdle > 0) {
         // Pivot the unloading heel around the toe already on the ground.
         const next = lerp(pitch, -0.78, crouchIdle);
         const ds = Math.sin(next) - Math.sin(pitch);
         const dc = Math.cos(next) - Math.cos(pitch);
-        const shift = ds * soleDrop - dc * DIM.footLen;
+        const shift = -ds * soleDrop - dc * DIM.footLen;
         ankle.x += Math.sin(yawRel) * shift;
         ankle.z += Math.cos(yawRel) * shift;
         ankle.y += dc * soleDrop - ds * DIM.footLen;
@@ -330,7 +368,10 @@ export class Rig {
 
       const floorSit = support?.kind === 'floor' ? seated : 0;
       const poleYaw = yawRel * 0.5 + side * (0.14 * crouch + 0.10 * seated + (side > 0 ? 0.45 : 0.16) * floorSit);
-      const pole = this.tB.set(Math.sin(poleYaw), 0.04, Math.cos(poleYaw)).normalize();
+      // Track the foot through the whole step. Turning the trailing knee
+      // away from the toes as the feet pass twists the thigh outwards.
+      const kneeYaw = lerp(poleYaw, yawRel * 0.8 + side * 0.06, lateralWalk);
+      const pole = this.tB.set(Math.sin(kneeYaw), 0.04, Math.cos(kneeYaw)).normalize();
 
       const o = this.ovr[legOvr[i]];
       if (o.spec && o.we > 0) {
@@ -372,7 +413,9 @@ export class Rig {
         }
       } else if (leg.mode !== 'stance') {
         // Koridor anti-tabrak kontinu C∞ khusus kaki melayang (faktor 0 di s=0 & s=1 → ZERO lonjakan kecepatan!)
-        const arc = Math.sin(Math.PI * clamp(leg.s, 0, 1));
+        // A sidestep passes in front of or behind the support foot. Pulling it
+        // back into the hip corridor here would erase the fore/aft clearance.
+        const arc = Math.sin(Math.PI * clamp(leg.s, 0, 1)) * (1 - lateralWalk);
         const minMidClear = 0.032;
         if (side > 0 && ankle.x < minMidClear) ankle.x = lerp(ankle.x, minMidClear, arc);
         else if (side < 0 && ankle.x > -minMidClear) ankle.x = lerp(ankle.x, -minMidClear, arc);
@@ -402,7 +445,7 @@ export class Rig {
           }
         }
       }
-      const downFoot = this.tD.set(-f.x * f.y, -(1 - f.y * f.y), -f.z * f.y);
+      const downFoot = this.tD.set(f.x * f.y, -(1 - f.y * f.y), f.z * f.y);
       if (downFoot.lengthSq() > 1e-6) downFoot.normalize();
       else downFoot.set(0, -1, 0);
 
@@ -465,18 +508,19 @@ export class Rig {
     let kick = 0;
     for (let i = 0; i < 2; i++) kick += L.legs[i].ext.w * Math.max(0, P.thighPitch[i] - 0.25);
 
-    /* ═════════ TORSO & TANGAN 1:1 MENGIKUTI KAKI BERLAWANAN SECARA LANGSUNG ═════════
-     * Tangan Kanan (i=1) bergerak SAMA PERSIS dengan Kaki Kiri (opp=0: ankle[0].z).
-     * Tangan Kiri  (i=0) bergerak SAMA PERSIS dengan Kaki Kanan (opp=1: ankle[1].z).
-     * (Bukan dari selisih footZ[0]-footZ[1] yang bias maju duluan saat kaki tumpu masih di belakang!) */
+    // Bahu bergerak berlawanan dengan langkah kaki. Putaran dada mengikuti jarak kedua kaki.
     const gaitNod = L.state === 'moving' ? lerp(0.014, 0.018, runB) * fwdGate * Math.sin(Math.PI * 4 * L.psi) : 0;
     const twistSignal = clamp(this.footZ[0] - this.footZ[1], -0.75, 0.75);
     // Antisipasi dada/bahu atas-ke-bawah: begitu niat belok muncul (`intentLeadS`), bahu mulai memuntir searah tujuan mendahului panggul!
     const chestIntentLead = clamp(L.intentLeadS.value * 0.14, -0.17, 0.17);
     const turnTwistLead = clamp(L.turnRateS.value * 0.026 + chestIntentLead, -0.2, 0.2) * fwdGate;
     let twist = clamp(lerp(0.24, 0.32, runB) * twistSignal * fwdGate + turnTwistLead, -0.3, 0.3);
+    // Let the shoulders follow part of the step while the eyes track the camera.
+    twist = lerp(twist, lerp(0.48, 0.7, runB) * twist + clamp(0.62 * L.aimLookYaw, -0.72, 0.72), aim);
+    twist = lerp(twist, 0.24 * sideYaw, lateralWalk);
     // duduk: paha terangkat BUKAN tendangan (jangan tarik dada ke belakang); dudukan tanpa sandaran → condong ke depan
     let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick * (1 - sitE) + L.seatLean * sitE;
+    tPitch -= aim * (0.75 - 0.32 * runB) * (L.leanF + gaitNod);
     // Shift the trunk forward as the hips travel back, then settle over the support.
     tPitch += 0.24 * wall + (support?.kind === 'floor' ? 0.12 : 0.18) * seated
       + 0.24 * Math.sin(Math.PI * seated) + 0.012 * breath * Math.max(crouchIdle, rest);
@@ -511,7 +555,9 @@ export class Rig {
       tPitch += -0.15 * ho.we * hOvrPitch;
     }
     this.twistS.update(twist, 28, dt);
-    twist = this.twistS.value;
+    // Apply the camera reference outside the spring so the chest doesn't
+    // lag behind the aim when the feet change direction.
+    twist = this.twistS.value + lateralWalk * L.aimLookYaw;
     // Keep the chest over the support area on level walking strides. Don't
     // apply the walking limit to intentional crouches, climbs or planted reaches.
     if (L.state==='moving' && !L.crouchLean && !crouch && !rest && !sitE && !kick) {
@@ -527,31 +573,13 @@ export class Rig {
     const R = P.torsoQ;
     P.neckBase.set(0, DIM.torsoLen, 0).applyQuaternion(R).add(pelvis);
 
-    /* ═════════ TANGAN KONTRALATERAL MULUS SEFASE DENGAN BAHU & KAKI ═════════
-     * Selisih aktual kaki (legDiffZ = footL_z − footR_z):
-     *  - Kaki kiri di depan (legDiffZ > 0) ⇒ Tangan Kiri (i=0, side=+1) ke BELAKANG (−),
-     *    Tangan Kanan (i=1, side=−1) ke DEPAN (+), selaras 100% dengan putaran bahu (+twist)! */
-    /* ═════════ TANGAN KONTRALATERAL ATLETIS ("CHEEK TO HIP-POCKET", BEBAS TANGAN KANGURU/T-REX!) ═════════
-     * - Saat jalan: ayunan pendulum rileks alami melewati depan & belakang panggul.
-     * - Saat lari/sprint: siku menekuk ~80°-95° DAN lengan atas punya bias dorong belakang (-0.26 rad)
-     *   sehingga saat ayun belakang kepalan tangan & siku benar-benar menyapu ke BELAKANG pinggul, bukan nyangkut di depan perut! */
-    /* ═════════ TANGAN 1:1 SEGERAK DENGAN KAKI BERLAWANAN + SILUET LARI IKONIK STICKMAN ═════════
-     * - Jalan: tangan berayun luwes 1:1 bersama kaki berlawanan.
-     * - Lari (sesuai siluet referensi):
-     *     * Lengan DEPAN: bahu mengayun maju (~45°) + siku menekuk tajam ke atas (~105°) hingga tangan setinggi dagu/kepala!
-     *     * Lengan BELAKANG: bahu terlempar jauh ke belakang (~75° hampir mendatar) + siku TERBUKA lebar (~24°) menjulur ke belakang! */
-    /* ═════════ AYUNAN TANGAN SIMETRIS MURNI SEFASE KAKI BERLAWANAN (BEBAS GAYA TINJU / KANGURU!) ═════════
-     * - psi = 0.00: Kaki Kiri mendarat di DEPAN, Kaki Kanan di BELAKANG ⇒
-     *     * Tangan Kanan (side=-1): wave = +1 (puncak DEPAN, siku menekuk naik saat lari)
-     *     * Tangan Kiri  (side=+1): wave = -1 (puncak BELAKANG, lengan terlempar ke belakang & siku terbuka!)
-     * - psi = 0.50: Kaki Kanan mendarat di DEPAN, Kaki Kiri di BELAKANG ⇒ kebalikan 100% simetris!
-     * - Saat mengerem / berhenti / putar: amplitudo mereda mulus ke samping badan (TANPA mengangkat dua kepalan tinju di depan dada!). */
+    // Ayunan lengan mengikuti fase kaki berlawanan. Siku menekuk saat beralih ke lari.
     const omniActive = L.isOmniPush;
     const rawArmGate =
       L.state === 'moving'
         ? smoothstep(0.12, 0.85, omniActive ? v : absFwd) * (1 - 0.75 * L.brakeIntensity) * Math.abs(fwdDirSign)
         : 0;
-    const armGate = this.gaitArmGate.update(rawArmGate, 14, dt);
+    const armGate = this.gaitArmGate.update(rawArmGate * (1 - 0.22 * aim * (1 - runB)), 14, dt);
     const lateralSpeed = omniActive ? Math.sqrt(Math.max(0, v * v - signedFwd * signedFwd)) : 0;
     const strafeOut = omniActive ? smoothstep(0.15, 1.4, lateralSpeed) : 0;
     const pivotBalance = clamp(Math.abs(L.yawRate) / 8.5, 0, 1) * (1 - fwdGate);
@@ -560,52 +588,54 @@ export class Rig {
     const rootT = this.tD;
     const inv = this.tq.copy(R).invert();
 
-    // Sinkron tangan ↔ paha kaki berlawanan:
-    //  - Paha paling depan ±0.11 siklus SEBELUM kaki mendarat (psi = 0), jadi tangan harus ikut maju lebih awal.
-    //  - Spring kritis (ω0) menunda sinyal sebesar 2·atan(ω/ω0); target diberi fase-maju yang sama agar keluarannya pas.
+    // Puncak ayunan paha datang lebih awal saat berlari. Majukan target lengan
+    // sebesar keterlambatan pegas kritis, 2·atan(ω/ω₀).
     const ARM_SWING_W = 24;
     const ARM_FLEX_W = 20;
     const wGait = TAU * L.gp.f;
-    const thighLead = lerp(0.16, 0.19, runB);
+    const thighLead = lerp(0.026, 0.164, runB) + 0.042 * smoothstep(4, 7.5, v);
     const swingLead = thighLead + Math.atan(wGait / ARM_SWING_W) / Math.PI;
     // Saat jalan santai/normal (mocap), lengan bawah sedikit tertinggal alami seperti bandul ganda (~0.05 siklus)
     const flexLead = thighLead - 0.05 * (1 - runB) + Math.atan(wGait / ARM_FLEX_W) / Math.PI;
-    const phaseWave = Math.cos(TAU * (L.psi + swingLead));
-    const flexPhaseWave = Math.cos(TAU * (L.psi + flexLead));
+    // A backstep reverses the thigh sweep. Keep the opposite elbow in phase
+    // with it, passing gently through neutral during a direction change.
+    const armDirection = 1 - 2 * aim * smoothstep(-0.02, -0.6, signedFwd);
+    const phaseWave = armDirection * Math.cos(TAU * (L.psi + swingLead));
+    const flexPhaseWave = armDirection * Math.cos(TAU * (L.psi + flexLead));
 
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
       const unitWave = -side * phaseWave; // [-1 .. +1], sefase dengan paha kaki berlawanan
       const flexWave = -side * flexPhaseWave;
-      // Jalan (mocap suit): ayunan pendulum panjang & rileks (+22° depan, -19.5° belakang);
-      // Lari (mocap suit Person_running_in_mocap_suit): kompak ritmis (+30° depan, -36° belakang, TIDAK terlempar liar!)
-      const fwdAmp = lerp(0.43, 0.56, runB);
-      const backAmp = lerp(0.39, 0.66, runB);
+      // Dorongan siku ke belakang lebih besar saat berlari.
+      const fwdAmp = lerp(0.32, 0.54, runB);
+      const backAmp = lerp(0.36, 0.8, runB);
       // jongkok: ayunan kecil, tangan maju dekat lutut; mengendap: siku menekuk ke depan, ayunan minim (menjaga keseimbangan)
       const kC = L.stanceCrouchS;
       const kS = L.stanceSneakS;
       const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate * (1 - 0.26 * kC) * (1 - 0.72 * kS);
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
-      const swingT = contraSignal - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch
+      const turnBalance = aim * still * side * clamp(L.yawRate * 0.035, -0.14, 0.14);
+      const swingT = contraSignal + turnBalance - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch - 0.11 * armGate * runB
         + (0.12 + side * 0.15 * still) * kC + 0.3 * kS + wall * (0.17 + side * 0.06);
       const th = this.armSwing[i].update(swingT, ARM_SWING_W, dt);
 
       // Jalan (mocap suit): lengan jatuh panjang & rileks (~7.5° hampir lurus di belakang → ~19.5° tekuk lembut di depan, ~4° saat idle!)
       const walkFlexTarget =
         armGate * (0.13 + 0.21 * smoothstep(-0.6, 0.85, flexWave)) + 0.075 * (1 - armGate) + 0.08 * pivotBalance;
-      // Lari (mocap suit Person_running_in_mocap_suit): siku kompak ~78° di belakang → ~102° di depan menyapu depan tulang dada!
+      // Tekuk siku saat tangan maju, buka sedikit saat melewati panggul.
       const runFwdT = smoothstep(-0.65, 0.75, flexWave);
-      const runFlexTarget = armGate * lerp(1.36, 1.78, runFwdT) + 0.1 * (1 - armGate);
+      const runFlexTarget = armGate * lerp(1.16, 1.82, runFwdT) + 0.1 * (1 - armGate);
       const turnBalanceAbd = 0.04 * clamp(Math.abs(L.bankS.value) / 0.18, 0, 1);
       let flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.06, 1.88);
       const crouchFlex = lerp(0.55 + side * 0.14 * still, 1.18 + 0.27 * flexWave, smoothstep(0.9, 2.8, v));
       flexTarget = lerp(lerp(flexTarget, crouchFlex, kC), 1.25, kS) + wall * (side > 0 ? 0.33 : 0.62);
-      const flex = this.armFlex[i].update(flexTarget, ARM_FLEX_W, dt);
+      const flex = this.armFlex[i].update(flexTarget + 0.12 * aim * (1 - kS) * (1 - runB), ARM_FLEX_W, dt);
       const abd =
         0.092 +
         0.024 * armGate +
-        0.055 * runB * armGate +
+        0.025 * runB * armGate +
         turnBalanceAbd +
         0.06 * pivotBalance +
         0.11 * strafeOut +
@@ -617,7 +647,7 @@ export class Rig {
       rootT.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);
       const up = this.tA.set(side * Math.sin(abd), -Math.cos(abd), 0).applyAxisAngle(AX, -th);
       const fore = this.tB.copy(up).applyAxisAngle(AX, -flex);
-      const inwardTuck = lerp(0.04, 0.22, runB) * smoothstep(0.15, 1.25, flex) * smoothstep(-0.35, 0.7, unitWave);
+      const inwardTuck = lerp(0.05, 0.33, runB) * smoothstep(0.15, 1.25, flex) * smoothstep(-0.38, 0.25, th);
       fore.x -= side * inwardTuck;
       fore.normalize();
       const elbowA = up.clone().multiplyScalar(DIM.upperArm).add(rootT);
@@ -732,6 +762,10 @@ export class Rig {
     this.te.set(headPitchComp * tPitch - this.face.p.pitch * deg, -0.96 * twist + yawAhead, 0.92 * tRoll + this.face.p.roll * deg, 'YXZ');
     const qRel = this.tq.setFromEuler(this.te);
     const qHeadAuto = R.clone().multiply(qRel);
+    if (aim > 0) {
+      this.te.set(L.aimPitch, L.aimLookYaw, 0, 'YXZ');
+      qHeadAuto.slerp(this.tq.setFromEuler(this.te), aim);
+    }
     if (ho.spec && ho.we > 0) {
       this.te.set(-hOvrPitch, hOvrYaw, -hOvrRoll, 'YXZ');
       const qO = new THREE.Quaternion().setFromEuler(this.te);

@@ -114,3 +114,29 @@ fleksi 180 + abduksi 0, jadi abduksi anatomis 180° tetap tercapai.
   putaran tambahan.
 - Urutan: root → pinggul → tulang belakang → kepala → IK tangan / kaki → putaran sendi (bahu → siku,
   paha → lutut → pergelangan kaki). Jadi memutar paha ikut memindah lutut, pergelangan, dan telapak.
+- Pada kuda, kontrol posisi kuku menentukan target IK. Putaran bahu atau panggul, karpus atau hock, lalu
+  fetlock dan kuku diterapkan pada rantai hasil IK. Selama ragdoll, posisi sendi kaki mengikuti simulasi.
+- Untuk pose simetris, gunakan salin dan tempel cermin. Membuka lengan kiri tetap menjadi gerakan membuka
+  lengan saat dipindah ke sisi kanan.
+
+## 4. Memindahkan karakter manusia
+
+1. Hentikan playback, klik karakter atau kuda di viewport atau Outliner, lalu pilih **Move** di panel Animasi Aktor.
+2. Dengan **Gerak prosedural** aktif, pilih **Jalan** atau **Lari** untuk manusia. Untuk kuda, pilih
+   **Jalan**, **Trot**, **Canter**, atau **Gallop**. Kuda perlu jarak untuk mempercepat dan mengerem.
+   Saat menunggang, nama pasangan muncul di panel. Seret badan salah satu atau panah X/Z.
+   Lingkaran biru menunjukkan tujuan. Mesin gerak mengikuti permukaan dan memeriksa penghalang yang
+   memiliki collider di peta.
+3. Saat dilepas, karakter menyelesaikan langkahnya. Studio menyimpan take sejak frame awal seretan dan
+   memindahkan playhead ke frame terakhirnya. Take mengganti rentang gerak dasar yang bertumpuk, termasuk
+   saat Auto-key mati. Kuda dan penunggang mendapat dua take tertaut dengan rentang frame yang sama.
+   Tekan **Ctrl+Z** untuk membatalkan satu seretan. Pilih **Rekam** dari playhead
+   untuk meneruskan gerak dari sana.
+4. Untuk pose di udara, matikan **Gerak prosedural**. Seret badan sejajar layar atau gunakan panah Y
+   untuk mengubah ketinggian. Pilih kuda untuk mengangkat pasangan bersama. Mode bebas memakai key Root dan tidak memeriksa tabrakan. Bila Auto-key
+   mati, tekan **I** sebelum berpindah frame. Rekam jalan kaki memakai permukaan pijakan di peta.
+5. Tekan **Esc** atau matikan **Move** untuk kembali ke pegangan sendi. Memilih aktor lain juga keluar
+   dari Move.
+
+Untuk menguji gerak, jalankan `node_modules/.bin/esbuild scripts/test-studio-move.ts --bundle --platform=node --outfile=logs/test-studio-move.cjs`
+lalu `node logs/test-studio-move.cjs` dari akar proyek.

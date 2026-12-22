@@ -124,7 +124,9 @@ function grandBridge(kit: Kit) {
     kit.poly('stone', rcx, 0, RZ, pts, HW * 2 + 0.6, 0);
     const ang = Math.atan2(H, RL) * (side < 0 ? 1 : -1);
     const L = Math.hypot(RL, H);
-    kit.boxC('gravel', rcx, H / 2 + 0.06, RZ, L, 0.08, HW * 2 - 0.4, 0, 0, ang);
+    // Letakkan sisi atas kerikil tepat di ramp kolisi, sedikit di atas batu.
+    const halfGravel = 0.04;
+    kit.boxC('gravel', rcx + Math.sin(ang) * halfGravel, H / 2 - Math.cos(ang) * halfGravel + 0.002, RZ, L, halfGravel * 2, HW * 2 - 0.4, 0, 0, ang);
     for (const s of [-1, 1]) {
       const z = RZ + s * (HW + 0.15);
       kit.boxC('stone', rcx, H / 2 + 0.45, z, L, 0.9, 0.35, 0, 0, ang);

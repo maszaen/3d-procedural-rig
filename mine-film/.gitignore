@@ -1,0 +1,13 @@
+.chrome/
+tests/
+frames/
+review/
+*.jpg
+*.wav
+*.ogg
+*.mp3
+*.log
+*.mp4
+*.zip
+Gold Mine.html
+tmp/

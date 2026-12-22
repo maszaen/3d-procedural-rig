@@ -13,7 +13,7 @@
 import { ASPECTS } from '../sim/engine';
 import { CinemaAudioEngine, type CinemaAudioMood } from './cinemaAudio';
 import type { Sound } from './cast';
-import type { RigmoProject } from './rigmoFormat';
+import type { AudioTrack, RigmoProject } from './rigmoFormat';
 import type { RigmoSession } from './rigmoSession';
 import { FPS, lineFrames, type Line } from './scene';
 
@@ -526,8 +526,9 @@ async function renderSceneAudioRecorded(p: RigmoProject, frames: FrameAudio[]): 
   }
 
   // ── musik & ambience (fade, loop bila perlu) ──
-  const playTrack = async (t: { url: string; f0: number; f1: number; gain: number; fadeIn: number; fadeOut: number; offset?: number }, bus: AudioNode, loop: boolean) => {
+  const playTrack = async (t: AudioTrack, bus: AudioNode, loop: boolean) => {
     const buf = await load(t.url);
+    if (!buf && t.direct) throw new Error('Gagal memuat rekaman ' + t.url);
     if (!buf) return;
     const a = t.f0 / FPS;
     const b = Math.min(dur, t.f1 / FPS);
@@ -535,6 +536,11 @@ async function renderSceneAudioRecorded(p: RigmoProject, frames: FrameAudio[]): 
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
+    if (t.direct && t.gain === 1 && !t.fadeIn && !t.fadeOut) {
+      src.connect(ctx.destination);
+      src.start(a, t.offset ?? 0, b - a);
+      return;
+    }
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, a);
     g.gain.linearRampToValueAtTime(t.gain, a + Math.max(0.05, t.fadeIn));

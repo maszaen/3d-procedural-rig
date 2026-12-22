@@ -8,6 +8,7 @@
  */
 import { runSteps, runStepsAsync, type BuildSteps } from './steps';
 import { runPreRenderHooks } from './filmAnimators';
+import { WP07_FILM_ID } from './wPit07/plan';
 import * as THREE from 'three';
 import { VehicleManager, type VehicleHud, type Vehicle } from './vehicles/vehicleManager';
 import { DECK, DRIVE } from './train';
@@ -385,6 +386,7 @@ export class Engine {
   private last = 0;
   private raf = 0;
   private keys = new Set<string>();
+  private capsLockOn = false;
   private keyDownPerf = new Map<string, number>();
   /** Sistem Progress Pace Dinamis `Shift` (`0.00..1.00`):
    *   • `0..14%` Walk · `15..42%` Trot/Jog · `43..72%` Canter/Lope · `73..100%` Gallop
@@ -1669,7 +1671,7 @@ export class Engine {
 
   private applyFollowRotation(dt: number) {
     const st = this.settings;
-    if (!st.followRotation || !this.cam.follow || st.cameraPreset !== 'tps') return;
+    if (!st.followRotation || !this.cam.follow || st.cameraPreset !== 'tps' || this.loco.aiming) return;
     if (this.timeline?.drivesActor()) return;
     if ((performance.now() - this.lastMouseLookMs) / 1000 < (st.followRotationDelay ?? 2)) return;
     const riding = st.playtestMode === 'horse' || this.mountCtrl.isActive;
@@ -1901,6 +1903,9 @@ export class Engine {
       return null;
     };
     const kd = (e: KeyboardEvent) => {
+      // Read the OS latch, including when focus returns with Caps Lock already on.
+      this.capsLockOn = e.getModifierState('CapsLock');
+      if (e.key === 'CapsLock') return;
       if (e.key === 'Escape') {
         this.exitMouseLook();
         return;
@@ -2062,6 +2067,8 @@ export class Engine {
       }
     };
     const ku = (e: KeyboardEvent) => {
+      this.capsLockOn = e.getModifierState('CapsLock');
+      if (e.key === 'CapsLock') return;
       const k = e.key.toLowerCase();
       const mapped = mapPlayKey(e, false);
       if (mapped) this.restHeldKeys.delete(mapped.norm);
@@ -2762,9 +2769,11 @@ export class Engine {
         // Keep the planted feet under the body until it can carry its own weight.
         if (this.loco.restWeight > 0.40) return;
         this.mountCtrl.cancelApproach(this.horseLoco);
-        vx = (vx / m) * sp;
-        vz = (vz / m) * sp;
-        this.loco.setVelocity(vx, vz);
+        // Shift uses the same run command as free locomotion, in every direction.
+        const speed = this.loco.aiming && !this.keys.has('shift')
+          ? Math.min(sp, m / Math.hypot(f / (f < 0 ? 1.55 : 2), rgt / 1.38))
+          : sp;
+        this.loco.setVelocity((vx / m) * speed, (vz / m) * speed);
       }
       this.world.targetMarker.visible = false;
       this.manualMove = true;
@@ -2800,6 +2809,12 @@ export class Engine {
 
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
+    const aim = live && this.capsLockOn && this.cam.follow && this.settings.playtestMode === 'human'
+      && this.mountCtrl.state === 'unmounted' && this.rider.state === 'none' && !this.trainDriving
+      && !this.restPose && !this.dragging && !this.director.running
+      && (this.actions.state === 'grounded' || this.actions.state === 'jump_anticipation'
+        || this.actions.state === 'airborne' || (this.actions.state === 'landing' && this.actions.landingVariant === 'light'));
+    this.loco.setBodyAim(aim ? this.cam.sYaw + Math.PI : null, this.settings.cameraPreset === 'tps' ? this.cam.sPitch : 0);
     if (live) {
       if (this.trainDriving) {
         this.manualMove = false;
@@ -3042,11 +3057,13 @@ export class Engine {
     }
 
     // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
-    const filmTime = !live && (this.activeMapSpec?.base ?? this.settings.map) === 'town'
+    const wp07Film = this.activeMapSpec?.id === WP07_FILM_ID;
+    const filmTime = !live && ((this.activeMapSpec?.base ?? this.settings.map) === 'town' || wp07Film)
       ? this.timeline?.filmTimeSec?.() : undefined;
     const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
     const renderTime = Math.max(0, this.simTime - (1 - alpha) * FIXED_DT);
-    this.world.updateDynamic?.(filmTime ?? this.simTime, live ? renderTime : filmTime);
+    // The underwater insert belongs to the film timeline, never to the playtest clock.
+    this.world.updateDynamic?.(filmTime ?? this.simTime, live ? (wp07Film ? 0 : renderTime) : filmTime);
     this.arenaNpcs?.updateViews(live);
 
     const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;
@@ -3083,9 +3100,12 @@ export class Engine {
         blendWorldPoses(this.mountCtrl.prevRiderPose, this.mountCtrl.curRiderPose, alpha, this.renderPose);
         this.view.applyWorldPose(this.renderPose, this.rig, 'idle');
       } else {
-        blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose);
+        blendWorldPoses(this.actions.prevWorldPose, this.actions.curWorldPose, alpha, this.renderPose,
+          this.actions.state === 'grounded' && this.loco.aimWeight > 0);
         this.view.applyWorldPose(this.renderPose, this.rig, interaction);
       }
+      this.horseView.setReinHands(this.mountCtrl.isActive && !this.rider.active ? this.renderPose.hand : null);
+      this.view.contactShadow.visible = !this.mountCtrl.isMounted;
       this.playerWardrobe?.updateWorld(this.renderPose);
 
       if (this.settings.playtestMode === 'horse') {
@@ -3182,7 +3202,7 @@ export class Engine {
       this.renderer.toneMapping = isFinalLook ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
       this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure) * (isFinalLook ? 0.98 : 0.95);
       this.scene.environmentIntensity = isFinalLook ? 0.70 : shading === 'material' ? 0.18 : 0;
-      this.post.setCinematic(isFinalLook);
+      this.post.setCinematic(isFinalLook, wp07Film);
       const cv = this.renderer.domElement;
       this.post.setDof(
         studioRender.dofFocus,
@@ -3330,7 +3350,7 @@ export class Engine {
     this.renderer.toneMapping = isPlayFinal ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = Math.pow(2, s.exposure) * (isPlayFinal ? 0.98 : 0.95);
     this.scene.environmentIntensity = isPlayFinal ? 0.70 : pShade === 'material' ? 0.18 : 0;
-    this.post.setCinematic(isPlayFinal);
+    this.post.setCinematic(isPlayFinal, wp07Film);
     this.post.setDof(focus, isPlayFinal ? s.aperture : 0);
     this.post.setMotion(isPlayFinal ? s.motionBlur : 0);
     const prevBgP = this.scene.background;

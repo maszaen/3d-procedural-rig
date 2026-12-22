@@ -1,0 +1,26 @@
+{
+ "projectId": "prj_mxwoe3i4_1",
+ "title": "Scene 04",
+ "actorAnim": {
+  "tracks": {
+   "walt": {
+    "rig": "human",
+    "ch": {
+     "hips.tx": [
+      {
+       "f": 0,
+       "v": -0.0076
+      },
+      {
+       "f": 28,
+       "v": 0,
+       "pin": true
+      }
+     ]
+    }
+   }
+  },
+  "userEdited": true,
+  "savedAt": "2026-12-21T03:05:52.689Z"
+ }
+}

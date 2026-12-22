@@ -1,0 +1,25 @@
+{
+  "clip": "ver2-ElevenLabs_2026-12-21T10_41_42_Roxy - Conversational, Witty & Podcast_pvc_s39_sim75_v4.mp3",
+  "split": [
+    4.34,
+    12.37,
+    19.04,
+    23.94,
+    28.37,
+    33.51,
+    40.43
+  ],
+  "sourceStartsSeconds": {
+    "VO02": 5.87
+  },
+  "frames": [
+    5,
+    130,
+    308,
+    466,
+    583,
+    696,
+    824,
+    992
+  ]
+}

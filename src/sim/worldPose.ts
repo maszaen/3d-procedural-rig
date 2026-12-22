@@ -150,7 +150,7 @@ export function captureWorldPose(loco: Locomotion, rig: Rig, out: WorldPose): Wo
  * Membangun kembali kuk bahu (`yoke`), sole kaki, dan `neckTop` dari sendi utama `WorldPose`
  * agar panjang tulang & siluet bahu tetap 100% konsisten saat ragdoll, roll, maupun blending.
  */
-export function rebuildDerivedJoints(wp: WorldPose) {
+export function rebuildDerivedJoints(wp: WorldPose, hipAxis?: THREE.Vector3) {
   const YOKE_RC = 0.06;
   const YOKE_INNER = DIM.torsoR * DIM.torsoWidth - DIM.limbR;
   const YOKE_RISE = 0.035;
@@ -174,8 +174,8 @@ export function rebuildDerivedJoints(wp: WorldPose) {
 
   for (let i = 0; i < 2; i++) {
     const side = i === 0 ? 1 : -1;
-    // Hip terikat ke pelvis
-    wp.hip[i].set(side * DIM.hipHalf, 0, 0).applyQuaternion(wp.torsoQ).add(wp.pelvis);
+    if (hipAxis) wp.hip[i].copy(wp.pelvis).addScaledVector(hipAxis, side * DIM.hipHalf);
+    else wp.hip[i].set(side * DIM.hipHalf, 0, 0).applyQuaternion(wp.torsoQ).add(wp.pelvis);
 
     // Shoulder & Yoke
     rootLocal.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);
@@ -236,6 +236,7 @@ const _poleBlend = new THREE.Vector3();
 const _midBlend = new THREE.Vector3();
 const _qaBlend = new THREE.Quaternion();
 const _qbBlend = new THREE.Quaternion();
+const _hipAxis = new THREE.Vector3();
 
 /** Replay already solved contacts, preserving the authored joint positions at both ends. */
 export function blendBakedWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
@@ -266,11 +267,16 @@ export function blendBakedWorldPoses(a: WorldPose, b: WorldPose, t: number, out:
  *  - Aman terhadap aliasing (`a === out` maupun `b === out`) tanpa merusak quaternion sebelum `slerp`!
  *  - Menjaga panjang segmen tulang (`thigh`, `shin`, `upperArm`, `foreArm`) eksak 0.0mm error di setiap `t`.
  */
-export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose): WorldPose {
+export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: WorldPose, independentHips = false): WorldPose {
+  // Interpolate the lower body's own left/right axis before writing to a possibly aliased pose.
+  if (independentHips) {
+    _hipAxis.subVectors(a.hip[0], a.hip[1]).lerp(_midBlend.subVectors(b.hip[0], b.hip[1]), clamp(t, 0, 1)).normalize();
+  }
   blendBakedWorldPoses(a, b, t, out);
 
   for (let i = 0; i < 2; i++) {
     // Kaki: gunakan Two-Bone IK dari hip -> ankle dengan arah pole dari posisi lutut ter-interpolasi
+    if (independentHips) out.hip[i].copy(out.pelvis).addScaledVector(_hipAxis, (i ? -1 : 1) * DIM.hipHalf);
     _midBlend.addVectors(out.hip[i], out.ankle[i]).multiplyScalar(0.5);
     _poleBlend.subVectors(out.knee[i], _midBlend);
     if (_poleBlend.lengthSq() < 1e-6) {
@@ -290,7 +296,7 @@ export function blendWorldPoses(a: WorldPose, b: WorldPose, t: number, out: Worl
     }
     solveTwoBone(out.shoulder[i], out.hand[i], DIM.upperArm, DIM.foreArm, _poleBlend, out.elbow[i], out.hand[i]);
   }
-  rebuildDerivedJoints(out);
+  rebuildDerivedJoints(out, independentHips ? _hipAxis : undefined);
   return out;
 }
 

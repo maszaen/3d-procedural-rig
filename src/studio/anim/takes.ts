@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { blendWorldPoses, copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
-import { unwrapLaps, type HorseIKParams } from './animRig';
+import { bodyYawQuat, layersOf, sampleTrack, unwrapLaps, type ActorAnimTrack, type HorseIKParams } from './animRig';
 import { ROUTE_LENGTH } from '../../sim/railway';
 
 export const TAKE_FPS = 24;
@@ -236,6 +236,46 @@ export function xfHuman(a: number[], o: number, xf: TakeXf) {
   }
   a[o + 11] += xf.dy;
   for (let k = o + 12; k < o + HUMAN_FLOATS; k += 3) pt(k);
+}
+
+/** Move dan Rekam sudah menangkap posisi dunia. Kembalikan ke ruang sebelum Root agar saat diputar
+ * offset layer tidak dijumlahkan dua kali. Key asli tetap bisa diedit dan blend memakai ruang yang sama. */
+export function rebaseHumanRoot(samples: number[], track: ActorAnimTrack, f0: number) {
+  if (!layersOf(track).some((l) => Object.keys(l.ch).some((id) => id.startsWith('root.')))) return;
+  const yawQ = new THREE.Quaternion();
+  const delta = new THREE.Vector3();
+  for (let i = 0; i < samples.length; i += HUMAN_FLOATS) {
+    const v = sampleTrack(track, f0 + i / HUMAN_FLOATS);
+    const yaw = -(v['root.ry'] ?? 0) * Math.PI / 180;
+    delta.set(v['root.tx'] ?? 0, v['root.ty'] ?? 0, v['root.tz'] ?? 0);
+    if (!yaw && !delta.lengthSq()) continue;
+    xfHuman(samples, i, { ...IDENTITY_XF, yaw, ox: samples[i], oz: samples[i + 2] });
+    yawQ.fromArray(samples, i + 3).normalize();
+    delta.applyQuaternion(bodyYawQuat(yawQ, yawQ));
+    xfHuman(samples, i, { ...IDENTITY_XF, dx: -delta.x, dy: -delta.y, dz: -delta.z });
+  }
+}
+
+/** Undo Root kuda dalam ruang lokal. Pelana dan penunggang harus tetap pada transform yang sama. */
+export function rebaseHorseRoot(clip: TakeClip, track: ActorAnimTrack, f0: number) {
+  if (!clip.horse || !layersOf(track).some((l) => Object.keys(l.ch).some((id) => id.startsWith('root.')))) return;
+  for (let i = 0; i < clip.n; i++) {
+    const v = sampleTrack(track, f0 + i);
+    const yaw = -(v['root.ry'] ?? 0) * Math.PI / 180;
+    const tx = v['root.tx'] ?? 0, tz = v['root.tz'] ?? 0, dy = -(v['root.ty'] ?? 0);
+    if (!yaw && !tx && !tz && !dy) continue;
+    const o = i * HORSE_FLOATS;
+    const r = i * HORSE_RAG_FLOATS;
+    // xfHorse menerima satu frame, dengan data ragdoll opsional di belakangnya.
+    const p = clip.horse.slice(o, o + HORSE_FLOATS);
+    if (clip.horseRag) p.push(...clip.horseRag.slice(r, r + HORSE_RAG_FLOATS));
+    const c = Math.cos(p[3] + yaw), s = Math.sin(p[3] + yaw);
+    const xf = { yaw, ox: p[0], oz: p[1], dx: -tx * c - tz * s, dy, dz: tx * s - tz * c };
+    xfHorse(p, 0, xf);
+    for (let j = 0; j < HORSE_FLOATS; j++) clip.horse[o + j] = p[j];
+    if (clip.horseRag) for (let j = 0; j < HORSE_RAG_FLOATS; j++) clip.horseRag[r + j] = p[HORSE_FLOATS + j];
+    if (clip.human && clip.mounted) xfHuman(clip.human, i * HUMAN_FLOATS, xf);
+  }
 }
 
 export function xfHorse(a: number[], o: number, xf: TakeXf) {

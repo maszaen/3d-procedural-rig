@@ -29,7 +29,8 @@ import {
   type MapAsset,
 } from './docStore';
 import type { RigmoMapSpec } from '../sim/customMap';
-import { bakeTakeToPoseKeys, carveTakes, IDENTITY_XF, releaseBakedTake, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
+import { bakeTakeToPoseKeys, carveTakes, HORSE_FLOATS, HUMAN_FLOATS, IDENTITY_XF, rebaseHorseRoot, rebaseHumanRoot, releaseBakedTake, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
+import { HORSE_PACES, type HorsePace, type ProceduralHorseMove } from './anim/proceduralMove';
 import {
   BASE_LAYER,
   chKey,
@@ -316,6 +317,13 @@ export class RigmoSession {
   animControl: string | null = null;
   /** Auto-key animasi: ON = setiap ubah pose langsung jadi key di playhead. OFF = pratinjau sampai ditekan I. */
   animAutoKey = true;
+  /** Move berlaku hanya selama aktor ini dipilih. Mode bebas tetap memakai key Root. */
+  animMove = false;
+  animProcedural = true;
+  animMovePace: 'walk' | 'run' = 'walk';
+  animHorsePace: HorsePace = 'walk';
+  /** Frame dan revisi yang sudah dihitung rig untuk angka sudut di inspector. */
+  animPoseKey = '';
   /** Nilai belum di-key (Auto-key OFF) — dibuang saat playhead pindah / play. */
   animPreview: { projectId: string; frame: number; actorId: string; values: ChannelValues } | null = null;
   /** Key animasi terpilih di timeline (`control` kosong = baris ringkasan aktor). */
@@ -629,7 +637,7 @@ export class RigmoSession {
     const keys = this.animSelKeys.map((k) => `${k.actorId}/${k.control ?? ''}/${k.frame}`).join(',');
     return `${this.editRev}|${sel}|${this.animControl ?? ''}|${keys}|${this.animSelTake?.takeId ?? ''}|${this.animLayerId}|${
       this.animSelContact?.contactId ?? ''
-    }|${this.animAutoKey}|${this.animNotice}|${this.animSaveState}|${this.animPreview ? this.animPreview.actorId : ''}`;
+    }|${this.animPoseKey}|${this.animAutoKey}|${this.animMove}|${this.animProcedural}|${this.animMovePace}|${this.animHorsePace}|${this.animNotice}|${this.animSaveState}|${this.animPreview ? this.animPreview.actorId : ''}`;
   }
 
   get sceneRecUiKey(): string {
@@ -647,6 +655,31 @@ export class RigmoSession {
     return out;
   }
 
+  placeProceduralMove(actorId: string, f0: number, samples: number[]) {
+    const name = this.animMovePace === 'walk' ? 'Jalan' : 'Lari';
+    const clip = { id: rigmoId('move'), name, createdAt: new Date().toISOString(), n: samples.length / HUMAN_FLOATS, human: samples };
+    const { f1 } = this.applySceneRecording({
+      f0, clip, parts: [{ actorId, part: 'human', cutIn: true }], blend: 4, after: 'hold',
+    });
+    this.animNotice = `${name} tersimpan di f${f0}–${f1}. Ctrl+Z untuk membatalkan.`;
+    this.seek(f1);
+  }
+
+  placeHorseMove(move: ProceduralHorseMove, f0: number) {
+    const name = HORSE_PACES[move.pace].label + (move.rider ? ' · Berkuda' : ' · Kuda');
+    const clip: TakeClip = {
+      id: rigmoId('move'), name, createdAt: new Date().toISOString(), n: move.samples.length / HORSE_FLOATS,
+      horse: move.samples, human: move.rider ? move.riderSamples : undefined, mounted: !!move.rider,
+    };
+    const parts: Parameters<RigmoSession['applySceneRecording']>[0]['parts'] = [
+      { actorId: move.horseId, part: 'horse', cutIn: true },
+    ];
+    if (move.rider) parts.push({ actorId: move.rider.id, part: 'human', cutIn: true });
+    const { f1 } = this.applySceneRecording({ f0, clip, parts, blend: 4, after: 'hold', riderInSeatSpace: true });
+    this.animNotice = `${name} tersimpan di f${f0}–${f1}. Ctrl+Z untuk membatalkan.`;
+    this.seek(f1);
+  }
+
   /**
    * Terapkan hasil rekam di scene sebagai SATU langkah undo: klip disalin ke proyek, take dipasang tepat di
    * `f0` tanpa penyelarasan, rentang lama dikosongkan (take dipotong/dipecah, pose key bake di tengah dibuang),
@@ -660,6 +693,8 @@ export class RigmoSession {
     trainKeys?: AnimKey[];
     blend: number;
     after: 'hold' | 'return';
+    /** IK pelana Move dihitung sebelum offset Root milik penunggang. */
+    riderInSeatSpace?: boolean;
   }): { f1: number; takeIds: string[] } {
     this.pushUndoSnapshot();
     const p = this.project;
@@ -667,7 +702,12 @@ export class RigmoSession {
     const f1 = f0 + a.clip.n - 1;
     p.actorAnim ??= { tracks: {} };
     p.actorAnim.clips ??= {};
-    if (a.parts.length) p.actorAnim.clips[a.clip.id] = structuredClone(a.clip);
+    if (a.parts.length) {
+      const clip = p.actorAnim.clips[a.clip.id] = structuredClone(a.clip);
+      const horse = a.parts.find((part) => part.part === 'horse');
+      const track = horse && this.animTrack(horse.actorId);
+      if (track) rebaseHorseRoot(clip, track, f0);
+    }
     // rekaman melewati akhir scene → scene diperpanjang (work area ikut bila menempel di akhir)
     if (f1 > p.duration) {
       const atEnd = p.workArea[1] >= p.duration - 1;
@@ -681,6 +721,12 @@ export class RigmoSession {
       const rig = this.animRigOf(part.actorId);
       if (!rig) continue;
       const tr = this.ensureAnimTrack(part.actorId, rig);
+      const human = p.actorAnim.clips[a.clip.id].human;
+      if (part.part === 'human' && human && !a.riderInSeatSpace) rebaseHumanRoot(human, tr, f0);
+      // Bila Rekam dimulai tepat di ujung Move, jangan blend kembali ke lokasi simulasi lama
+      // setelah sampel terakhir take kiri habis.
+      const left = tr.takes?.slice().reverse().find((t) => t.f0 < f0 && takeEnd(t) >= f0);
+      const blendIn = left?.hold ? Math.min(blend, takeEnd(left) - f0 + 1) : blend;
       const cut = carveTakes(tr.takes ?? [], f0, f1, blend, () => rigmoId('pt'));
       let hasAfter = cut.hasAfter;
       const pk = tr.poseKeys ?? [];
@@ -703,7 +749,7 @@ export class RigmoSession {
         outF: a.clip.n - 1,
         xf: { ...IDENTITY_XF },
         link,
-        blendIn: part.cutIn ? 0 : blend,
+        blendIn: part.cutIn ? 0 : blendIn,
         blendOut: hasAfter || a.after === 'return' ? blend : 0,
         hold: !hasAfter && a.after === 'hold',
         source: 'scene',
@@ -1347,6 +1393,7 @@ export class RigmoSession {
 
   undo() {
     if (!this.undoStack.length) return;
+    this.animNotice = '';
     const prevMapId = this.file.map.id;
     const cur = JSON.stringify(this.file);
     this.redoStack.push(cur);
@@ -1379,6 +1426,7 @@ export class RigmoSession {
     }
     if (this.animSel && !this.animRigOf(this.animSel.actorId)) {
       this.animSel = null;
+      this.animMove = false;
       this.animControl = null;
     }
     const [inF, outF] = this.project.workArea;
@@ -1409,6 +1457,10 @@ export class RigmoSession {
 
   selectAnimActor(actorId: string | null) {
     const rig = actorId ? this.animRigOf(actorId) : null;
+    if (this.animSel?.actorId !== actorId || !rig) {
+      this.animMove = false;
+      this.animNotice = '';
+    }
     if (!actorId || !rig) {
       this.animSel = null;
       this.animControl = null;
@@ -1420,7 +1472,19 @@ export class RigmoSession {
   }
 
   selectAnimControl(control: string | null) {
+    this.animMove = false;
     this.animControl = control;
+    this.notify();
+  }
+
+  setAnimMove(on: boolean, procedural = this.animProcedural, pace = this.animMovePace, horsePace = this.animHorsePace) {
+    if (!this.animSel || this.animSel.rig === 'train' || this.sceneRec || this.playing) return;
+    this.animMove = on;
+    this.animProcedural = procedural;
+    this.animMovePace = pace;
+    this.animHorsePace = horsePace;
+    this.animControl = on ? 'root' : null;
+    this.animNotice = '';
     this.notify();
   }
 
@@ -2268,6 +2332,7 @@ export class RigmoSession {
     this.exactFrame = this.project.workArea?.[0] ?? 0;
     this.selectedItem = null;
     this.animSel = null;
+    this.animMove = false;
     this.ensureValidSelection();
     this.onMapReloadNeeded?.(this.file);
     this.flushFileSave();
@@ -2869,6 +2934,7 @@ export class RigmoSession {
   }
 
   setStudioMode(mode: StudioModeId) {
+    if (mode !== 'animate') this.animMove = false;
     if (mode !== 'animate') this.pause();
     this.studioMode = mode;
     this.saveSessionUi();

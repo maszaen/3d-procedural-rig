@@ -9,6 +9,8 @@
  * tanpa perlu hardcode map baru di kode aplikasi untuk tiap episode baru.
  */
 import { GOLD_MINE_MAP_ID, mineGround } from './goldMine';
+import { WP07_ID, WP07_FILM_ID } from './wPit07/plan';
+import { walkGround as wp07Ground } from './wPit07/ground';
 import { NUCLEON_WORLD_MAP_ID, nucleonWorldGround, registerNucleonTerrainPhysics } from './nucleonWorld';
 import { labGround } from './labGround';
 import * as THREE from 'three';
@@ -373,6 +375,7 @@ export function buildSpecTerrain(spec: RigmoMapSpec): Terrain {
   }
   const t = new Terrain();
   if (spec.id === GOLD_MINE_MAP_ID) t.baseFn = mineGround;
+  if (spec.id === WP07_ID || spec.id === WP07_FILM_ID) t.baseFn = wp07Ground;
   if (spec.id === NUCLEON_WORLD_MAP_ID) {
     t.baseFn = nucleonWorldGround;
     registerNucleonTerrainPhysics(t);

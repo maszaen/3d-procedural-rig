@@ -4,6 +4,9 @@
  */
 import { dressWatchPost } from './blackwood/world';
 import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
+import { WP07_ID, WP07_FILM_ID } from './wPit07/plan';
+import { createWP07Film } from './wPit07/film';
+import { createWP07 } from './wPit07/world';
 import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
 import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
 import { createNp01World } from './np01/np01World';
@@ -343,6 +346,14 @@ export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: 
 
 /** Versi bertahap `createWorldFromSpec` (loader berprogres). */
 export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): BuildSteps<World> {
+  if (spec.id === WP07_FILM_ID) {
+    yield 'W.Pit 07 · Kamera film 45 detik';
+    return createWP07Film(scene);
+  }
+  if (spec.id === WP07_ID) {
+    yield 'W.Pit 07 · settling pond dan instalasi PAC';
+    return createWP07(scene);
+  }
   if (spec.id === GOLD_MINE_MAP_ID) {
     yield 'Tambang emas';
     return createGoldMineWorld(scene, spec);
@@ -784,12 +795,16 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     [-limit, -limit, limit, CUT.z0], [-limit, CUT.z1, limit, limit],
     [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
   ]) {
-    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+    // Segitiga sepanjang beberapa kilometer kehilangan presisi kedalaman
+    // saat kamera berputar dekat jalan, menutupi pasir dan bayangan kuku.
+    const w = x1 - x0, d = z1 - z0;
+    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 64), Math.ceil(d / 64));
     geo.rotateX(-Math.PI / 2);
     geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) geo.attributes.uv.setXY(i, pos.getX(i) / GROUND + 0.5, 0.5 - pos.getZ(i) / GROUND);
     const ground = new THREE.Mesh(geo, groundMat);
+    ground.userData.noChunk = true; // pertahankan satu draw call per bidang dasar
     ground.receiveShadow = true;
     group.add(ground);
     walkables.push(ground);

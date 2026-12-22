@@ -1,0 +1,9 @@
+plates/
+review/
+.audio/
+.browser/
+*.json.tmp
+__pycache__/
+*.npy
+*.m4a
+*.webm

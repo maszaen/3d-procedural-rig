@@ -12,6 +12,7 @@ import { copyWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/w
 import { YOKE_N } from '../../sim/rig';
 import type { PlacedTake, PoseKey, TakeClip } from './takes';
 import type { HorseRagLegs } from '../../sim/horseModel';
+import { horseAngle, HORSE_LIMITS, LEG_SIDES, type HorseJoints } from '../../sim/horseFK';
 
 /* ═══════════════════════ 1. FORMAT DATA ═══════════════════════ */
 
@@ -228,6 +229,25 @@ export const HUMAN_CONTROLS: AnimControlDef[] = [
   },
 ];
 
+function horseChannel(part: string, axis: 'x' | 'y' | 'z', label: string, sign = 1) {
+  const id = 'r' + axis;
+  return jd(id, label, axis, HORSE_LIMITS[part + '.' + id], sign);
+}
+function horseLegControls(s: typeof LEG_SIDES[number]): AnimControlDef[] {
+  const front = s[0] === 'F', left = s[1] === 'L';
+  const limb = (front ? ' Depan' : ' Belakang') + (left ? ' Kiri' : ' Kanan');
+  const top = front ? 'shoulder' : 'hip';
+  const mid = front ? 'carpus' : 'hock';
+  return [
+    { id: top + '_' + s, label: (front ? 'Bahu' : 'Panggul') + limb, kind: 'rotate', channels: [
+      horseChannel(top, 'x', 'Ayun maju', -1), horseChannel(top, 'z', 'Buka ke samping', left ? 1 : -1),
+    ] },
+    { id: mid + '_' + s, label: (front ? 'Karpus' : 'Hock') + limb, kind: 'rotate',
+      channels: [horseChannel(mid, 'x', 'Tekuk', front ? 1 : -1)] },
+    { id: 'fetlock_' + s, label: 'Fetlock' + limb, kind: 'rotate', channels: [horseChannel('fetlock', 'x', 'Dorsofleksi', -1)] },
+    { id: 'hoof_' + s, label: 'Kuku' + limb, kind: 'moveRotate', channels: [...T, horseChannel('hoof', 'x', 'Tekuk kuku', -1)] },
+  ];
+}
 export const HORSE_CONTROLS: AnimControlDef[] = [
   { id: 'root', label: 'Root (seluruh kuda)', kind: 'moveRotate', channels: [...T, { id: 'ry', label: 'Putar Y (arah hadap)', unit: 'deg', axis: 'y' }] },
   {
@@ -240,30 +260,20 @@ export const HORSE_CONTROLS: AnimControlDef[] = [
       { id: 'rz', label: 'Roll (miring)', unit: 'deg', axis: 'z' },
     ],
   },
-  {
-    id: 'neck',
-    label: 'Leher',
-    kind: 'rotate',
-    channels: [
-      { id: 'rx', label: 'Pitch (turun +)', unit: 'deg', axis: 'x' },
-      { id: 'ry', label: 'Toleh', unit: 'deg', axis: 'y' },
-    ],
-  },
-  { id: 'head', label: 'Kepala', kind: 'rotate', channels: R },
-  { id: 'ears', label: 'Telinga', kind: 'rotate', channels: [{ id: 'rx', label: 'Siaga (+) / rebah (−)', unit: 'deg', axis: 'x' }] },
-  {
-    id: 'tail',
-    label: 'Ekor',
-    kind: 'rotate',
-    channels: [
-      { id: 'rx', label: 'Angkat', unit: 'deg', axis: 'x' },
-      { id: 'ry', label: 'Kibas', unit: 'deg', axis: 'y' },
-    ],
-  },
-  { id: 'hoof_FL', label: 'Kuku Depan Kiri', kind: 'move', channels: T },
-  { id: 'hoof_FR', label: 'Kuku Depan Kanan', kind: 'move', channels: T },
-  { id: 'hoof_HL', label: 'Kuku Belakang Kiri', kind: 'move', channels: T },
-  { id: 'hoof_HR', label: 'Kuku Belakang Kanan', kind: 'move', channels: T },
+  { id: 'spine', label: 'Tulang belakang', kind: 'rotate', channels: [horseChannel('spine', 'y', 'Lengkung')] },
+  { id: 'neck', label: 'Leher', kind: 'rotate', channels: [
+    horseChannel('neck', 'x', 'Turun'), horseChannel('neck', 'y', 'Toleh'), horseChannel('neck', 'z', 'Miring'),
+  ] },
+  { id: 'head', label: 'Kepala', kind: 'rotate', channels: [
+    horseChannel('head', 'x', 'Angguk', -1), horseChannel('head', 'y', 'Toleh'), horseChannel('head', 'z', 'Miring'),
+  ] },
+  { id: 'ears', label: 'Kedua telinga', kind: 'rotate', channels: [horseChannel('ears', 'x', 'Siaga / rebah')] },
+  ...['L', 'R'].map((side): AnimControlDef => ({
+    id: 'ear_' + side, label: 'Telinga ' + (side === 'L' ? 'Kiri' : 'Kanan'), kind: 'rotate',
+    channels: [horseChannel('ear', 'x', 'Siaga / rebah'), horseChannel('ear', 'y', 'Putar')],
+  })),
+  { id: 'tail', label: 'Ekor', kind: 'rotate', channels: [horseChannel('tail', 'x', 'Angkat'), horseChannel('tail', 'y', 'Kibas')] },
+  ...LEG_SIDES.flatMap(horseLegControls),
 ];
 
 export const TRAIN_CONTROLS: AnimControlDef[] = [
@@ -524,6 +534,7 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
   _d.set(g(v, 'root', 'tx'), g(v, 'root', 'ty'), g(v, 'root', 'tz'));
   if (_d.lengthSq() > 0) {
     _d.applyQuaternion(_qYaw);
+    out.groundY += _d.y;
     out.pelvis.add(_d);
     forUpper(out, (p) => p.add(_d));
     forLower(out, (p) => p.add(_d));
@@ -563,9 +574,9 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
   const hx = g(v, 'head', 'rx');
   const hy = g(v, 'head', 'ry');
   const hz = g(v, 'head', 'rz');
+  if (frames || hx || hy || hz) relEuler(out.torsoQ, out.headQ, _eB);
   if (hx || hy || hz) {
     // sudut kepala terhadap badan sebelum & sesudah offset; hasil akhir dibatasi (dasar di luar batas tidak meloncat)
-    relEuler(out.torsoQ, out.headQ, _eB);
     _qR.setFromEuler(_e.set(hx * DEG, hy * DEG, hz * DEG, 'YXZ'));
     _qR.premultiply(_qChest).multiply(_qRinv.copy(_qChest).invert());
     out.headQ.premultiply(_qR);
@@ -624,6 +635,16 @@ export function applyHumanAnim(base: WorldPose, v: ChannelValues, out: WorldPose
 
   // 7) SENDI (FK) — di atas hasil IK: bahu → siku, paha → lutut → pergelangan kaki, dengan batas anatomi
   applyJointFK(out, v, frames);
+  if (frames) {
+    relEuler(out.torsoQ, out.headQ, _eA);
+    for (const axis of ['x', 'y', 'z'] as const) {
+      const ch = 'r' + axis;
+      setRange(frames, 'chest.' + ch, 0, limOf('chest')[ch], false);
+      frames.angle['chest.' + ch] = clampKeep(0, g(v, 'chest', ch), limOf('chest')[ch]);
+      setRange(frames, 'head.' + ch, _eB[axis] / DEG, limOf('head')[ch], true);
+      frames.angle['head.' + ch] = _eA[axis] / DEG;
+    }
+  }
 
   rebuildDerivedJoints(out);
   if (chestRot) keepHips(out, _qHip);
@@ -667,11 +688,6 @@ function relEuler(parent: THREE.Quaternion, q: THREE.Quaternion, out: THREE.Eule
 /** Sudut fleksi & abduksi arah tulang `uL` (ruang lokal badan, netral = (0,-1,0)), derajat. */
 function swingAngles(uL: THREE.Vector3, side: number): [number, number] {
   return [Math.atan2(uL.z, -uL.y) / DEG, Math.atan2(side * uL.x, Math.hypot(uL.y, uL.z)) / DEG];
-}
-function swingDir(flexDeg: number, abdDeg: number, side: number, out: THREE.Vector3) {
-  const f = flexDeg * DEG;
-  const a = abdDeg * DEG;
-  return out.set(side * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.cos(a) * Math.sin(f));
 }
 /** Frame gizmo dengan sumbu X = `x`, Y ≈ `y` (diortogonalkan). */
 function frameOf(x: THREE.Vector3, y: THREE.Vector3, out: THREE.Quaternion) {
@@ -749,24 +765,15 @@ function ballFK(
   const len = u0.length();
   const uL0 = u0.clone().applyQuaternion(_qTi).normalize();
   const [flex0, abd0] = swingAngles(uL0, side);
+  const flex = clampKeep(flex0, flex0 + fx, L.rx);
+  const abd = clampKeep(abd0, abd0 + fz, L.rz);
   if (fx || fz) {
-    // putaran offset di frame badan: abduksi (Z) lalu fleksi (−X)
-    _qT.setFromEuler(_e.set(-fx * DEG, 0, side * fz * DEG, 'XYZ'));
-    const uL = uL0.clone().applyQuaternion(_qT);
-    let [flex, abd] = swingAngles(uL, side);
-    const cf = clampKeep(flex0, flex, L.rx);
-    const ca = clampKeep(abd0, abd, L.rz);
-    // putaran badan → dunia, lalu koreksi bila melewati batas
+    // Batasi sudut sebelum rotasi. atan2 sesudah rotasi bisa melompat dari +180 ke −180.
+    // R(akhir) · R(awal)⁻¹ membawa tekukan siku/lutut tanpa mengubah putaran sepanjang tulang.
+    _qT.setFromEuler(_e.set(-flex * DEG, 0, side * abd * DEG, 'XYZ'));
+    _qT.multiply(_rotQ.setFromEuler(_e.set(-flex0 * DEG, 0, side * abd0 * DEG, 'XYZ')).invert());
     _qS.copy(parentQ).multiply(_qT).multiply(_qTi);
     rotPts(joint, _qS, child, ...rest);
-    if (cf !== flex || ca !== abd) {
-      flex = cf;
-      abd = ca;
-      const want = swingDir(flex, abd, side, _jb).applyQuaternion(parentQ);
-      const cur = _jc.subVectors(child, joint).normalize();
-      _rotQ.setFromUnitVectors(cur, want);
-      rotPts(joint, _rotQ, child, ...rest);
-    }
     child.sub(joint).setLength(len).add(joint);
   }
   if (fy) {
@@ -776,10 +783,8 @@ function ballFK(
     rotPts(joint, _rotQ, ...rest);
   }
   if (fr) {
-    const uLn = _jb.subVectors(child, joint).applyQuaternion(_qTi).normalize();
-    const [flex1, abd1] = swingAngles(uLn, side);
-    fr.angle[c + '.rx'] = flex1;
-    fr.angle[c + '.rz'] = abd1;
+    fr.angle[c + '.rx'] = flex;
+    fr.angle[c + '.rz'] = abd;
     if (L.rx) setRange(fr, c + '.rx', flex0, L.rx, true);
     if (L.rz) setRange(fr, c + '.rz', abd0, L.rz, true);
     if (L.ry) setRange(fr, c + '.ry', 0, L.ry, false);
@@ -954,6 +959,8 @@ export interface HorseIKParams {
   earPerkDeg: number;
   tailLiftDeg: number;
   tailSwishDeg: number;
+  spineBendDeg?: number;
+  joints?: HorseJoints;
   hoovesWorld: ReadonlyArray<{ x: number; y: number; z: number; pitchRad: number }>;
   /** Pose ragdoll terekam (lutut dunia + mode kaki); tidak ada = pose IK biasa. */
   rag?: HorseRagLegs;
@@ -963,7 +970,7 @@ export interface HorseIKParams {
 export const HOOF_IDS = ['hoof_FL', 'hoof_FR', 'hoof_HL', 'hoof_HR'] as const;
 
 /** Salinan parameter kuda dengan offset kontrol. Tidak memutasi `p` (bisa berasal dari cache/sim). */
-export function applyHorseAnim<P extends HorseIKParams>(p: P, v: ChannelValues): P {
+export function applyHorseAnim<P extends HorseIKParams>(p: P, v: ChannelValues, inspect = false): P {
   const out = { ...p } as P;
   const ry = g(v, 'root', 'ry') * DEG;
   const cs0 = Math.cos(p.heading);
@@ -981,14 +988,20 @@ export function applyHorseAnim<P extends HorseIKParams>(p: P, v: ChannelValues):
   out.barrelY = p.barrelY + ty + g(v, 'body', 'ty');
   out.bodyPitchDeg = p.bodyPitchDeg + g(v, 'body', 'rx');
   out.bodyRollDeg = p.bodyRollDeg + g(v, 'body', 'rz');
-  out.neckPitchDeg = p.neckPitchDeg + g(v, 'neck', 'rx');
-  out.neckYawDeg = p.neckYawDeg + g(v, 'neck', 'ry');
-  out.headPitchDeg = p.headPitchDeg + g(v, 'head', 'rx');
-  out.headYawDeg = p.headYawDeg + g(v, 'head', 'ry');
-  out.headRollDeg = p.headRollDeg + g(v, 'head', 'rz');
-  out.earPerkDeg = p.earPerkDeg + g(v, 'ears', 'rx');
-  out.tailLiftDeg = p.tailLiftDeg + g(v, 'tail', 'rx');
-  out.tailSwishDeg = p.tailSwishDeg + g(v, 'tail', 'ry');
+  delete out.joints;
+  if (inspect || trackHasAnyValue(v)) {
+    const j: HorseJoints = { offsets: v, range: {}, angle: {} };
+    out.joints = j;
+    out.spineBendDeg = horseAngle(j, 'spine.ry', p.spineBendDeg ?? 0);
+    out.neckPitchDeg = horseAngle(j, 'neck.rx', p.neckPitchDeg);
+    out.neckYawDeg = horseAngle(j, 'neck.ry', p.neckYawDeg);
+    out.headPitchDeg = horseAngle(j, 'head.rx', p.headPitchDeg);
+    out.headYawDeg = horseAngle(j, 'head.ry', p.headYawDeg);
+    out.headRollDeg = horseAngle(j, 'head.rz', p.headRollDeg);
+    out.earPerkDeg = horseAngle(j, 'ears.rx', p.earPerkDeg);
+    out.tailLiftDeg = horseAngle(j, 'tail.rx', p.tailLiftDeg);
+    out.tailSwishDeg = horseAngle(j, 'tail.ry', p.tailSwishDeg);
+  }
   // kuku: ikut putaran root (di sekitar titik kuda asli) + geser root + offset per kuku (ruang hadap baru)
   const cr = Math.cos(ry);
   const sr = Math.sin(ry);
@@ -1180,7 +1193,7 @@ export function contactWeight(c: AnimContact, f: number): number {
 /* ═══════════════════════ 8. MIRROR ═══════════════════════ */
 
 const swapLR = (s: string) => s.replace(/_L$/, '__T').replace(/_R$/, '_L').replace(/__T$/, '_R');
-const swapHoof = (s: string) => s.replace(/^hoof_(F|H)L$/, 'hoof_$1__').replace(/^hoof_(F|H)R$/, 'hoof_$1L').replace(/^hoof_(F|H)__$/, 'hoof_$1R');
+const swapHoof = (s: string) => s.replace(/(_[FH]?)([LR])$/, (_, prefix, side) => prefix + (side === 'L' ? 'R' : 'L'));
 const MIRROR_NEG = new Set(['tx', 'ry', 'rz', 'sw']);
 
 /** Cermin kiri↔kanan nilai kontrol (geser X, toleh, miring, arah siku/lutut dibalik; kontrol _L ↔ _R ditukar). */
@@ -1189,7 +1202,9 @@ export function mirrorValues(rig: AnimRigKind, v: ChannelValues): ChannelValues 
   for (const id in v) {
     const [ctl, ch] = id.split('.');
     const c2 = rig === 'human' ? swapLR(ctl) : swapHoof(ctl);
-    out[`${c2}.${ch}`] = MIRROR_NEG.has(ch) ? -v[id] : v[id];
+    // Abduksi dan rotasi internal sudah memakai tanda relatif sisi masing-masing.
+    const relative = /^(shoulder|hip|thigh|ankle)_[FH]?[LR]$/.test(ctl);
+    out[`${c2}.${ch}`] = !relative && MIRROR_NEG.has(ch) ? -v[id] : v[id];
   }
   return out;
 }

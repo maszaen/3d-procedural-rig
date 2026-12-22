@@ -1,0 +1,1754 @@
+{
+  "format": "rigmo-max",
+  "version": 2,
+  "title": "W.Pit 07 · Kamera film 45 detik",
+  "savedAt": "2026-12-21T10:54:59.479Z",
+  "map": {
+    "id": "gold_mine_wp07",
+    "name": "Gold Mine · Settling Pond W.Pit 07",
+    "base": "empty",
+    "theme": "light",
+    "navBounds": {
+      "x0": -250,
+      "z0": -240,
+      "x1": 247,
+      "z1": 240
+    },
+    "spawn": {
+      "x": 138.5,
+      "z": 144,
+      "headingDeg": -142
+    },
+    "teleports": [
+      {
+        "label": "Instalasi PAC",
+        "x": 138.5,
+        "z": 144,
+        "id": "wp07_stop_0",
+        "headingDeg": -142
+      },
+      {
+        "label": "Sump",
+        "x": -174,
+        "z": 123,
+        "id": "wp07_stop_1",
+        "headingDeg": -90
+      },
+      {
+        "label": "Tanggul tengah",
+        "x": 66.5,
+        "z": 26,
+        "id": "wp07_stop_2",
+        "headingDeg": -135
+      },
+      {
+        "label": "Titik penaatan",
+        "x": -35.5,
+        "z": -141.5,
+        "id": "wp07_stop_3",
+        "headingDeg": 75
+      },
+      {
+        "label": "Sungai",
+        "x": -13,
+        "z": -156.5,
+        "id": "wp07_stop_4",
+        "headingDeg": -150
+      }
+    ],
+    "hazards": false,
+    "arenaNpcs": false,
+    "townExtras": false,
+    "elements": []
+  },
+  "customCurvePresets": [],
+  "activeProjectId": "wp07_film_cameras",
+  "projects": [
+    {
+      "id": "wp07_film_cameras",
+      "title": "W.Pit 07 · Kamera film 45 detik",
+      "summary": "Kamera film Roxy. Efek air dan dunia makro S08 dirender terpisah di film.js.",
+      "fps": 24,
+      "duration": 1080,
+      "workArea": [
+        0,
+        1080
+      ],
+      "aiStage": {
+        "actors": [],
+        "keys": []
+      },
+      "cinematography": {
+        "aspect": "16:9",
+        "passepartout": 0,
+        "guides": "none",
+        "workCamera": {
+          "yaw": -0.3,
+          "pitch": 1.12,
+          "dist": 280,
+          "target": [
+            70,
+            -1,
+            -6
+          ]
+        },
+        "cameras": [
+          {
+            "id": "wp07_movie_01",
+            "name": "S01 · Sump di dasar pit",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -236,
+              67,
+              201
+            ],
+            "aimMode": "point",
+            "target": [
+              -166,
+              -14,
+              103
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 29.70104224099555,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 145.14,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_01_pose_0",
+                "frame": 0,
+                "eye": [
+                  -236,
+                  67,
+                  201
+                ],
+                "target": [
+                  -166,
+                  -14,
+                  103
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_01_pose_1",
+                "frame": 111,
+                "eye": [
+                  -221,
+                  20,
+                  167.5
+                ],
+                "target": [
+                  -182,
+                  -19,
+                  117
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_02",
+            "name": "S02 · Pompa ponton",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -202.5,
+              -13,
+              129
+            ],
+            "aimMode": "point",
+            "target": [
+              -188.5,
+              -21.22,
+              121.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 35.86421955291472,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 17.88,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_02_pose_0",
+                "frame": 112,
+                "eye": [
+                  -202.5,
+                  -13,
+                  129
+                ],
+                "target": [
+                  -188.5,
+                  -21.22,
+                  121.5
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_02_pose_1",
+                "frame": 205,
+                "eye": [
+                  -196.5,
+                  -16.41,
+                  132.5
+                ],
+                "target": [
+                  -188.8,
+                  -21.16,
+                  120.94999999999999
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_03",
+            "name": "S03 · Jalur pipa",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -67,
+              231,
+              253.5
+            ],
+            "aimMode": "point",
+            "target": [
+              -55.5,
+              -12,
+              117.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 30.46377474797169,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 278.71,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_03_pose_0",
+                "frame": 206,
+                "eye": [
+                  -67,
+                  231,
+                  253.5
+                ],
+                "target": [
+                  -55.5,
+                  -12,
+                  117.5
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_03_pose_1",
+                "frame": 279,
+                "eye": [
+                  33,
+                  230,
+                  248.5
+                ],
+                "target": [
+                  10,
+                  -8,
+                  119
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_04",
+            "name": "S04 · Delapan kolam",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              34,
+              301,
+              225
+            ],
+            "aimMode": "point",
+            "target": [
+              75.5,
+              -1,
+              6
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 29.70104224099555,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 375.35,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_04_pose_0",
+                "frame": 280,
+                "eye": [
+                  34,
+                  301,
+                  225
+                ],
+                "target": [
+                  75.5,
+                  -1,
+                  6
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_04_pose_1",
+                "frame": 327,
+                "eye": [
+                  2,
+                  296,
+                  183
+                ],
+                "target": [
+                  62.5,
+                  -1,
+                  9
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_05",
+            "name": "S05 · Instalasi PAC",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              148.29798837534298,
+              5.98,
+              144.17729678011165
+            ],
+            "aimMode": "point",
+            "target": [
+              135.15892694166965,
+              1.14,
+              139.74257416847541
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 32.09545792712189,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 14.69,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_05_pose_0",
+                "frame": 328,
+                "eye": [
+                  148.29798837534298,
+                  5.98,
+                  144.17729678011165
+                ],
+                "target": [
+                  135.15892694166965,
+                  1.14,
+                  139.74257416847541
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_05_pose_1",
+                "frame": 394,
+                "eye": [
+                  143.58092187049587,
+                  4.72,
+                  145.1158507683561
+                ],
+                "target": [
+                  134.98471149784595,
+                  1.16,
+                  140.0240861205011
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_06",
+            "name": "S06 · Serbuk dan drum",
+            "color": "#B0B0B0",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              138.09864833110166,
+              1.39,
+              142.20408552382514
+            ],
+            "aimMode": "point",
+            "target": [
+              136.48918435722962,
+              0.52,
+              141.26205276600405
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 39.25023142180969,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 2.06,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_06_pose_0",
+                "frame": 395,
+                "eye": [
+                  138.09864833110166,
+                  1.39,
+                  142.20408552382514
+                ],
+                "target": [
+                  136.48918435722962,
+                  0.52,
+                  141.26205276600405
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.03666666666666667,
+                    0.6666666666666666,
+                    0.9633333333333334
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_06_pose_1",
+                "frame": 466,
+                "eye": [
+                  136.38246299518826,
+                  2.5,
+                  141.4276140866198
+                ],
+                "target": [
+                  134.6597588866494,
+                  0.816,
+                  140.703233969262
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.03666666666666667,
+                    0.6666666666666666,
+                    0.9633333333333334
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_07",
+            "name": "S07 · Injeksi PAC",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              128.74992645926474,
+              2.29,
+              131.67560988092995
+            ],
+            "aimMode": "point",
+            "target": [
+              134.80359237646644,
+              0.263,
+              133.54353090787689
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 36.93220244610305,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.65,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_07_pose_0",
+                "frame": 467,
+                "eye": [
+                  128.74992645926474,
+                  2.29,
+                  131.67560988092995
+                ],
+                "target": [
+                  134.80359237646644,
+                  0.263,
+                  133.54353090787689
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_07_pose_1",
+                "frame": 575,
+                "eye": [
+                  130.57600992650228,
+                  1.77,
+                  130.84982590755573
+                ],
+                "target": [
+                  134.571259273119,
+                  0.133,
+                  133.11592556519633
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_08",
+            "name": "S08 · Flok · dunia terpisah",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -0.64,
+              1.92,
+              6.25
+            ],
+            "aimMode": "point",
+            "target": [
+              0.13,
+              2.26,
+              0
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 33.88695462720961,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.31,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_08_pose_0",
+                "frame": 576,
+                "eye": [
+                  -0.64,
+                  1.92,
+                  6.25
+                ],
+                "target": [
+                  0.13,
+                  2.26,
+                  0
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_08_pose_1",
+                "frame": 705,
+                "eye": [
+                  0.65,
+                  1.04,
+                  5.15
+                ],
+                "target": [
+                  0.135,
+                  0.87,
+                  0
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_09",
+            "name": "S09 · Saluran antarkolam",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              67.67453839209749,
+              2.41,
+              37.082890592926596
+            ],
+            "aimMode": "point",
+            "target": [
+              59.08040842069271,
+              -1.09,
+              31.348823098154487
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 32.96972903345547,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 10.91,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_09_pose_0",
+                "frame": 706,
+                "eye": [
+                  67.67453839209749,
+                  2.41,
+                  37.082890592926596
+                ],
+                "target": [
+                  59.08040842069271,
+                  -1.09,
+                  31.348823098154487
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_09_pose_1",
+                "frame": 780,
+                "eye": [
+                  64.39988260575427,
+                  3.4,
+                  36.68460742611075
+                ],
+                "target": [
+                  58.89231564376185,
+                  -1.18,
+                  30.89371749802806
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_10",
+            "name": "S10 · Kolam jernih",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -30,
+              136,
+              13
+            ],
+            "aimMode": "point",
+            "target": [
+              27.5,
+              -2,
+              -54
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 28.270228389885038,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 163.83,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_10_pose_0",
+                "frame": 781,
+                "eye": [
+                  -30,
+                  136,
+                  13
+                ],
+                "target": [
+                  27.5,
+                  -2,
+                  -54
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_10_pose_1",
+                "frame": 861,
+                "eye": [
+                  -51,
+                  119,
+                  -59
+                ],
+                "target": [
+                  4.5,
+                  -2,
+                  -94.5
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_11",
+            "name": "S11 · Pintu air",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -21.16772020598117,
+              2.27,
+              -138.59258854608927
+            ],
+            "aimMode": "point",
+            "target": [
+              -27.713993049636258,
+              -2.11,
+              -141.98267878919845
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 32.96972903345547,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 8.58,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_11_pose_0",
+                "frame": 862,
+                "eye": [
+                  -21.16772020598117,
+                  2.27,
+                  -138.59258854608927
+                ],
+                "target": [
+                  -27.713993049636258,
+                  -2.11,
+                  -141.98267878919845
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_11_pose_1",
+                "frame": 914,
+                "eye": [
+                  -23.591758355267906,
+                  0.73,
+                  -138.59883761022064
+                ],
+                "target": [
+                  -27.885077999083265,
+                  -2.12,
+                  -141.9000353377173
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_12",
+            "name": "S12 · Tiga kucuran",
+            "color": "#B0B0B0",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -30.98988039644575,
+              0.4,
+              -144.78695446947907
+            ],
+            "aimMode": "point",
+            "target": [
+              -28.60460209241461,
+              -3.25,
+              -143.25162147227022
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 36.93220244610305,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 4.62,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_12_pose_0",
+                "frame": 915,
+                "eye": [
+                  -30.98988039644575,
+                  0.4,
+                  -144.78695446947907
+                ],
+                "target": [
+                  -28.60460209241461,
+                  -3.25,
+                  -143.25162147227022
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_12_pose_1",
+                "frame": 961,
+                "eye": [
+                  -30.204050134668503,
+                  -0.44,
+                  -145.34424326326118
+                ],
+                "target": [
+                  -28.55896941661437,
+                  -3.25,
+                  -143.31808694375212
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_13",
+            "name": "S13 · SPARING",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -28.755705762371665,
+              2.64,
+              -146.5991530525433
+            ],
+            "aimMode": "point",
+            "target": [
+              -25.165896016834623,
+              -2.97,
+              -147.78905472530758
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 31.26106877632562,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.77,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_13_pose_0",
+                "frame": 962,
+                "eye": [
+                  -28.755705762371665,
+                  2.64,
+                  -146.5991530525433
+                ],
+                "target": [
+                  -25.165896016834623,
+                  -2.97,
+                  -147.78905472530758
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_13_pose_1",
+                "frame": 1017,
+                "eye": [
+                  -27.371454025568735,
+                  0.92,
+                  -145.7796732607497
+                ],
+                "target": [
+                  -24.951314513976495,
+                  -3.24,
+                  -147.78165346655345
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_movie_14",
+            "name": "S14 · Sungai",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -17.960534273156696,
+              13.67,
+              -142.55174987044737
+            ],
+            "aimMode": "point",
+            "target": [
+              -25.183144298983535,
+              -2.68,
+              -148.49148087570558
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0,
+            "focal": 30.46377474797169,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 18.84,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [
+              {
+                "id": "wp07_movie_14_pose_0",
+                "frame": 1018,
+                "eye": [
+                  -17.960534273156696,
+                  13.67,
+                  -142.55174987044737
+                ],
+                "target": [
+                  -25.183144298983535,
+                  -2.68,
+                  -148.49148087570558
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              },
+              {
+                "id": "wp07_movie_14_pose_1",
+                "frame": 1079,
+                "eye": [
+                  -16.324376133652986,
+                  29.6,
+                  -138.88876112591979
+                ],
+                "target": [
+                  -21.972378334536547,
+                  -2.82,
+                  -154.35142813839903
+                ],
+                "aimMode": "point",
+                "actorId": null,
+                "actorBone": "chest",
+                "followOffset": [
+                  0,
+                  0,
+                  0
+                ],
+                "followLocal": false,
+                "smoothness": 0,
+                "trackSmoothness": 0,
+                "curve": {
+                  "preset": "custom",
+                  "bezier": [
+                    0.3333333333333333,
+                    0.17,
+                    0.6666666666666666,
+                    0.83
+                  ]
+                }
+              }
+            ],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": [
+          {
+            "id": "wp07_movie_01_cut",
+            "frame": 0,
+            "cameraId": "wp07_movie_01",
+            "label": "S01 · Sump di dasar pit"
+          },
+          {
+            "id": "wp07_movie_02_cut",
+            "frame": 112,
+            "cameraId": "wp07_movie_02",
+            "label": "S02 · Pompa ponton"
+          },
+          {
+            "id": "wp07_movie_03_cut",
+            "frame": 206,
+            "cameraId": "wp07_movie_03",
+            "label": "S03 · Jalur pipa"
+          },
+          {
+            "id": "wp07_movie_04_cut",
+            "frame": 280,
+            "cameraId": "wp07_movie_04",
+            "label": "S04 · Delapan kolam"
+          },
+          {
+            "id": "wp07_movie_05_cut",
+            "frame": 328,
+            "cameraId": "wp07_movie_05",
+            "label": "S05 · Instalasi PAC"
+          },
+          {
+            "id": "wp07_movie_06_cut",
+            "frame": 395,
+            "cameraId": "wp07_movie_06",
+            "label": "S06 · Serbuk dan drum"
+          },
+          {
+            "id": "wp07_movie_07_cut",
+            "frame": 467,
+            "cameraId": "wp07_movie_07",
+            "label": "S07 · Injeksi PAC"
+          },
+          {
+            "id": "wp07_movie_08_cut",
+            "frame": 576,
+            "cameraId": "wp07_movie_08",
+            "label": "S08 · Flok · dunia terpisah"
+          },
+          {
+            "id": "wp07_movie_09_cut",
+            "frame": 706,
+            "cameraId": "wp07_movie_09",
+            "label": "S09 · Saluran antarkolam"
+          },
+          {
+            "id": "wp07_movie_10_cut",
+            "frame": 781,
+            "cameraId": "wp07_movie_10",
+            "label": "S10 · Kolam jernih"
+          },
+          {
+            "id": "wp07_movie_11_cut",
+            "frame": 862,
+            "cameraId": "wp07_movie_11",
+            "label": "S11 · Pintu air"
+          },
+          {
+            "id": "wp07_movie_12_cut",
+            "frame": 915,
+            "cameraId": "wp07_movie_12",
+            "label": "S12 · Tiga kucuran"
+          },
+          {
+            "id": "wp07_movie_13_cut",
+            "frame": 962,
+            "cameraId": "wp07_movie_13",
+            "label": "S13 · SPARING"
+          },
+          {
+            "id": "wp07_movie_14_cut",
+            "frame": 1018,
+            "cameraId": "wp07_movie_14",
+            "label": "S14 · Sungai"
+          }
+        ]
+      }
+    }
+  ]
+}

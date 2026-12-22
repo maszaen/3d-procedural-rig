@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { solveTwoBone } from '../../sim/mathx';
 import { DIM } from '../../sim/dims';
 import type { StickmanView } from '../../sim/view';
+import type { Terrain } from '../../sim/terrain';
+import { ProceduralHorseMove, ProceduralMove } from './proceduralMove';
 import type { HorseLocoIKParams, HorseModel } from '../../sim/horseModel';
 import { copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../sim/worldPose';
 import type { RigmoSession } from '../rigmoSession';
@@ -46,6 +48,11 @@ import { AnimGizmo, type AnimGizmoControl, type AnimGizmoHit } from './animGizmo
 import { baseBlendingAt, packHorse, sampleBase, takeEnd, unpackHorse } from './takes';
 import { checkHumanPose, type AnimIssue } from './animCheck';
 
+const ZERO_ROOT = { 'root.tx': 0, 'root.ty': 0, 'root.tz': 0, 'root.ry': 0 };
+function rootOnly(v: ChannelValues): ChannelValues {
+  return Object.fromEntries(Object.keys(ZERO_ROOT).map((key) => [key, v[key] ?? 0]));
+}
+
 export interface AnimHumanSlot {
   id: string;
   view: StickmanView;
@@ -72,6 +79,12 @@ const HORSE_ROT_SIGN: Record<string, number> = {
 };
 
 interface DragState {
+  pointerId: number;
+  projectId: string;
+  playhead: number;
+  move?: ProceduralMove | ProceduralHorseMove;
+  groundOffset?: THREE.Vector2;
+  bodyMove: boolean;
   hit: AnimGizmoHit;
   actorId: string;
   def: AnimControlDef;
@@ -99,12 +112,23 @@ export class AnimEditor {
   private frames: HumanFrames = createHumanFrames();
   private framesActor: string | null = null;
   private drag: DragState | null = null;
+  private selectedBase = createWorldPose();
+  private destination = new THREE.Mesh(
+    new THREE.RingGeometry(0.105, 0.13, 32),
+    new THREE.MeshBasicMaterial({ color: 0x6dcaff, side: THREE.DoubleSide, depthTest: false, depthWrite: false })
+  );
 
   constructor(
     private session: RigmoSession,
-    scene: THREE.Scene
+    scene: THREE.Scene,
+    private getTerrain: () => Terrain,
+    private movePair: (id: string) => { horseId: string; riderId: string | null; riderBase: WorldPose | null } | null
   ) {
     this.gizmo = new AnimGizmo(scene);
+    this.destination.rotation.x = -Math.PI / 2;
+    this.destination.visible = false;
+    this.destination.renderOrder = 999;
+    this.gizmo.group.add(this.destination);
   }
 
   get dragging() {
@@ -114,7 +138,11 @@ export class AnimEditor {
   /* ───────── 1. Penerapan pose ───────── */
 
   /** Keadaan badan kuda frame ini: setelah take/pose (dasar) dan setelah offset user (akhir). */
-  private horseState = new Map<string, { base: HorseBodyState; final: HorseBodyState; model: HorseModel }>();
+  private horseState = new Map<string, { base: HorseIKParams; final: HorseBodyState; model: HorseModel }>();
+
+  private get horseMove() {
+    return this.drag?.move instanceof ProceduralHorseMove ? this.drag.move : null;
+  }
 
   /** Parameter kuda (take/pose → offset) untuk frame `f`; null bila tak ada data dasar selain procedural. */
   private horseParamsAt(id: string, p: HorseIKParams, f: number): { base: HorseIKParams; final: HorseIKParams } {
@@ -129,11 +157,16 @@ export class AnimEditor {
     }
     const v = this.session.animValues(id, f);
     // selalu salinan: parameter bisa berasal dari buffer cache yang dipakai ulang antar kuda
-    return { base, final: applyHorseAnim(base, trackHasAnyValue(v) ? v : {}) };
+    return { base, final: applyHorseAnim(base, v, this.session.animSel?.actorId === id) };
   }
 
   armHorses(horses: Iterable<AnimHorseSlot>, on: boolean) {
-    if (on) this.horseState.clear();
+    if (on) {
+      if (this.drag && !this.validDrag(this.drag)) this.drag = null;
+      this.horseState.clear();
+      // Hitung IK penunggang sebelum memasang filter tampilan agar tidak menerapkan offset dua kali.
+      this.horseMove?.preview(performance.now());
+    }
     for (const h of horses) {
       if (!on) {
         h.model.paramFilter = null;
@@ -142,8 +175,11 @@ export class AnimEditor {
       const id = h.id;
       const model = h.model;
       h.model.paramFilter = (p: HorseLocoIKParams) => {
-        const r = this.horseParamsAt(id, p as unknown as HorseIKParams, this.session.exactFrame);
-        this.horseState.set(id, { base: horseBodyState(r.base), final: horseBodyState(r.final), model });
+        const move = this.horseMove;
+        const r = move?.horseId === id
+          ? { base: move.pose, final: applyHorseAnim(move.pose, { ...this.session.animValues(id), ...ZERO_ROOT }, true) }
+          : this.horseParamsAt(id, p as unknown as HorseIKParams, this.session.exactFrame);
+        this.horseState.set(id, { base: r.base, final: horseBodyState(r.final), model });
         return r.final as unknown as HorseLocoIKParams;
       };
     }
@@ -180,23 +216,36 @@ export class AnimEditor {
         changed = true;
       }
     }
+    const mount = horses === this.horseState && this.horseMove?.rider?.id === actorId ? this.horseMove : null;
+    if (mount) {
+      base = mount.riderPose;
+      changed = true;
+    }
     if (!base) return null;
     // penunggang ikut kuda yang diedit (constraint pelana)
     let riding: string | null = null;
     for (const [hid, hs] of horses) {
-      if (!isRiding(base.pelvis, hs.base)) continue;
+      if (mount ? hid !== mount.horseId : !isRiding(base.pelvis, hs.base)) continue;
       riding = hid;
       const b = hs.base;
       const fi = hs.final;
       if (b.x !== fi.x || b.z !== fi.z || b.groundY !== fi.groundY || b.heading !== fi.heading || b.barrelY !== fi.barrelY || b.bodyPitchDeg !== fi.bodyPitchDeg || b.bodyRollDeg !== fi.bodyRollDeg) {
         copyWorldPose(this.followBuf, base);
         transformWorldPose(this.followBuf, horseDelta(b, fi, this._m4));
+        this.followBuf.groundY += fi.groundY - b.groundY;
         base = this.followBuf;
         changed = true;
       }
       break;
     }
-    applyHumanAnim(base, trackHasAnyValue(v) ? v : {}, out, frames);
+    if (frames) copyWorldPose(this.selectedBase, base);
+    const move = frames && this.drag?.actorId === actorId && this.drag.move;
+    if (move instanceof ProceduralMove) {
+      move.preview(performance.now());
+      // Simulasi sudah berada di koordinat dunia. Offset sendi tetap bisa ditumpuk di atas langkah.
+      applyHumanAnim(move.pose, { ...v, ...ZERO_ROOT }, out, frames);
+      changed = true;
+    } else applyHumanAnim(base, trackHasAnyValue(v) ? v : {}, out, frames);
     if (tr?.contacts?.length && this.applyContacts(tr.contacts, f, out, horses)) changed = true;
     // blend masuk/keluar take (juga pose key hasil bake blend): interpolasi dua pose bisa melewati badan/leher kuda → tangan didorong keluar
     if ((tr?.takes?.length || tr?.poseKeys?.length) && baseBlendingAt(tr!.takes, tr!.poseKeys, this.session.project.actorAnim?.clips, f) && this.keepLimbsOutOfHorses(out)) changed = true;
@@ -318,6 +367,7 @@ export class AnimEditor {
   private lastLive = new Map<string, { f: number; wp: WorldPose }>();
 
   applyHumans(slots: Iterable<AnimHumanSlot>) {
+    if (this.drag && !this.validDrag(this.drag)) this.drag = null;
     const selId = this.session.animSel?.rig === 'human' ? this.session.animSel.actorId : null;
     this.framesActor = null;
     const f = this.session.exactFrame;
@@ -338,7 +388,7 @@ export class AnimEditor {
       }
       const tracked = !!this.session.animTrack(s.id);
       const anyHorseEdit = [...this.horseState.values()].some((h) => h.base.x !== h.final.x || h.base.z !== h.final.z || h.base.barrelY !== h.final.barrelY || h.base.heading !== h.final.heading || h.base.bodyPitchDeg !== h.final.bodyPitchDeg || h.base.bodyRollDeg !== h.final.bodyRollDeg);
-      if (!tracked && s.id !== selId && !anyHorseEdit && !this.session.animPreview) {
+      if (!tracked && s.id !== selId && !anyHorseEdit && !this.session.animPreview && this.horseMove?.rider?.id !== s.id) {
         stale(s.id);
         continue;
       }
@@ -390,20 +440,13 @@ export class AnimEditor {
   /** Rentang offset sah per channel sendi (aktor manusia terpilih / kuda) untuk frame yang sedang tampil. */
   jointRanges(actorId: string): Record<string, [number, number]> | null {
     if (actorId === this.framesActor) return this.frames.range;
-    return this.horseJoint.get(actorId)?.range ?? null;
+    return this.horseState.get(actorId)?.model.jointInfo?.range ?? null;
   }
 
   /** Sudut sendi akhir per channel (derajat) untuk panel. */
   jointAngles(actorId: string): Record<string, number> | null {
     if (actorId === this.framesActor) return this.frames.angle;
-    return this.horseJoint.get(actorId)?.angle ?? null;
-  }
-
-  /** Info sendi kuda dari model (diisi saat kuda diposekan). */
-  private get horseJoint(): Map<string, { range: Record<string, [number, number]>; angle: Record<string, number> }> {
-    const m = new Map<string, { range: Record<string, [number, number]>; angle: Record<string, number> }>();
-    for (const [id, h] of this.horseState) if (h.model.jointInfo) m.set(id, h.model.jointInfo);
-    return m;
+    return this.horseState.get(actorId)?.model.jointInfo?.angle ?? null;
   }
 
   /** Pose akhir aktor manusia yang terakhir digambar (bila sedang dievaluasi). */
@@ -645,10 +688,18 @@ export class AnimEditor {
       for (const k in tr.ch) if (k.startsWith(id + '.') && tr.ch[k].some((x) => x.f === f)) return true;
       return false;
     };
+    const moveControls = (pos: THREE.Vector3, frame: THREE.Quaternion): AnimGizmoControl[] => {
+      const root = controlDef(sel.rig, 'root')!;
+      return [{
+        def: { ...root, kind: 'move', channels: root.channels.filter((c) => c.unit === 'm' && (!this.session.animProcedural || c.axis !== 'y')) },
+        pos, frame, keyed: keyedCtl('root'),
+      }];
+    };
     if (sel.rig === 'human') {
       const slot = humans.get(sel.actorId);
       const wp = this.finals.get(sel.actorId);
       if (!slot || !wp || this.framesActor !== sel.actorId || !slot.view.group.visible) return null;
+      if (this.session.animMove) return moveControls(wp.pelvis.clone(), this.frames.root.clone());
       return HUMAN_CONTROLS.map((def) => ({
         def,
         pos: humanControlPos(wp, def.id, new THREE.Vector3()),
@@ -662,6 +713,10 @@ export class AnimEditor {
     const m = h.model;
     m.group.updateMatrixWorld(true);
     const frame = horseHeadingQuat(ik.heading, new THREE.Quaternion());
+    if (this.session.animMove) {
+      const heading = this.horseState.get(sel.actorId)?.base.heading ?? ik.heading;
+      return moveControls(new THREE.Vector3(ik.x, ik.barrelY, ik.z), horseHeadingQuat(heading, frame));
+    }
     const pos = (id: string): THREE.Vector3 => {
       const p = new THREE.Vector3();
       switch (id) {
@@ -669,25 +724,38 @@ export class AnimEditor {
           return p.set(ik.x, ik.groundY + 0.03, ik.z);
         case 'body':
           return m.bodyGroup.getWorldPosition(p).add(_v.set(0, 0.42, 0));
+        case 'spine':
+          return m.bodyGroup.getWorldPosition(p);
         case 'neck':
           return m.neckGroup.getWorldPosition(p);
         case 'head':
           return m.headGroup.getWorldPosition(p);
         case 'ears':
-          return m.earLeftGroup.getWorldPosition(p).lerp(m.earRightGroup.getWorldPosition(_v), 0.5);
+          return m.earLeftGroup.getWorldPosition(p).lerp(m.earRightGroup.getWorldPosition(_v), 0.5).add(_v.set(0, 0.16, 0));
+        case 'ear_L':
+          return m.earLeftGroup.getWorldPosition(p);
+        case 'ear_R':
+          return m.earRightGroup.getWorldPosition(p);
         case 'tail':
           return m.tailGroup.getWorldPosition(p);
       }
-      const k = HOOF_IDS.indexOf(id as (typeof HOOF_IDS)[number]);
-      const hw = ik.hoovesWorld[k];
-      return hw ? p.set(hw.x, hw.y + 0.04, hw.z) : p.set(ik.x, ik.groundY, ik.z);
+      const [part, side] = id.split('_');
+      const k = HOOF_IDS.findIndex((hoof) => hoof === 'hoof_' + side);
+      const joints = m.getComputedJoints();
+      const which = part === 'hoof' ? 'hoof' : part === 'fetlock' ? 'fetlock' :
+        part === 'carpus' || part === 'hock' ? 'mid' : 'top';
+      return p.copy(joints[which][k]).applyMatrix4(m.group.matrixWorld);
     };
-    return HORSE_CONTROLS.map((def) => ({ def, pos: pos(def.id), frame: frame.clone(), keyed: keyedCtl(def.id) }));
+    return HORSE_CONTROLS.filter((def) => !ik.rag || !/^(shoulder|carpus|hip|hock|fetlock)_/.test(def.id))
+      .map((def) => ({ def, pos: pos(def.id), frame: frame.clone(), keyed: keyedCtl(def.id) }));
   }
 
   private lastControls: AnimGizmoControl[] | null = null;
 
   updateGizmo(humans: Map<string, AnimHumanSlot>, horses: Map<string, AnimHorseSlot>, camera: THREE.Camera, visible: boolean) {
+    const move = this.drag?.move;
+    this.destination.visible = !!move;
+    if (move) this.destination.position.copy(move.target);
     this.lastControls = visible ? this.controlsFor(humans, horses) : null;
     this.gizmo.update(this.lastControls, this.session.animControl, camera, this.drag?.hit ?? null);
   }
@@ -708,17 +776,31 @@ export class AnimEditor {
   ): boolean {
     _ray.setFromCamera(ndc, camera);
     const sel = this.session.animSel;
-    if (sel && sel.rig !== 'train' && this.lastControls) {
+    if (this.drag) return true;
+    const moving = sel && sel.rig !== 'train' && this.session.animMove;
+    const clicked = moving ? pickActor(_ray) : null;
+    const pair = moving && this.session.animProcedural ? this.movePair(sel.actorId) : null;
+    const partner = !!clicked && (clicked === pair?.riderId || clicked === pair?.horseId);
+    if (clicked && clicked !== sel?.actorId && !partner) {
+      this.session.selectAnimActor(clicked);
+      return true;
+    }
+    if (sel && sel.rig !== 'train' && this.lastControls && (sel.rig !== 'human' || this.framesActor === sel.actorId)) {
       const hit = this.gizmo.raycast(_ray);
       if (hit) {
         if (hit.kind === 'handle' && hit.control !== this.session.animControl) this.session.selectAnimControl(hit.control);
-        this.beginDrag(hit, sel.actorId, sel.rig, camera);
-        domEl.setPointerCapture(e.pointerId);
+        this.beginDrag(hit, sel.actorId, sel.rig, camera, e.pointerId, ndc);
+        if (this.drag) domEl.setPointerCapture(e.pointerId);
         return true;
       }
     }
-    const actor = pickActor(_ray);
+    const actor = moving ? clicked : pickActor(_ray);
     if (actor) {
+      if (moving && sel.rig !== 'train' && (actor === sel.actorId || partner) && (sel.rig === 'horse' || this.framesActor === sel.actorId)) {
+        this.beginDrag({ kind: 'handle', control: 'root' }, sel.actorId, sel.rig, camera, e.pointerId, ndc);
+        if (this.drag) domEl.setPointerCapture(e.pointerId);
+        return true;
+      }
       if (actor !== sel?.actorId) this.session.selectAnimActor(actor);
       return false; // biarkan stage tetap memproses (double-click = fokus kamera)
     }
@@ -729,7 +811,14 @@ export class AnimEditor {
     return false;
   }
 
-  private beginDrag(hit: AnimGizmoHit, actorId: string, rig: 'human' | 'horse', camera: THREE.Camera) {
+  private validDrag(d: DragState) {
+    const s = this.session;
+    return !s.playing && !s.sceneRec && s.studioMode === 'animate' && s.file.activeProjectId === d.projectId &&
+      s.frame === d.playhead && s.animSel?.actorId === d.actorId && s.animControl === d.def.id &&
+      d.bodyMove === s.animMove && (!d.bodyMove || !!d.move === s.animProcedural);
+  }
+
+  private beginDrag(hit: AnimGizmoHit, actorId: string, rig: 'human' | 'horse', camera: THREE.Camera, pointerId: number, ndc: THREE.Vector2) {
     const def = controlDef(rig, hit.control);
     const ctl = this.lastControls?.find((c) => c.def.id === hit.control);
     if (!def || !ctl) return;
@@ -750,7 +839,54 @@ export class AnimEditor {
     }
     const startPt = new THREE.Vector3();
     if (!_ray.ray.intersectPlane(plane, startPt)) startPt.copy(center);
+    let move: DragState['move'];
+    let groundOffset: THREE.Vector2 | undefined;
+    const s = this.session;
+    if (s.animMove && s.animProcedural) {
+      const pair = this.movePair(actorId);
+      const horse = pair && this.horseState.get(pair.horseId);
+      const blocked = s.animPreview?.frame === s.frame && s.animPreview.projectId === s.file.activeProjectId
+        ? 'Simpan pratinjau dengan I atau pindah frame sebelum bergerak.'
+        : [actorId, pair?.horseId, pair?.riderId].some((id) => id && s.animTrack(id)?.muted)
+          ? 'Aktifkan track yang akan digerakkan terlebih dahulu.'
+        : pair && (!horse?.model.group.visible || (pair.riderId && !pair.riderBase)) ? 'Tunggu hingga kuda dan penunggang tampil.'
+        : horse?.base.rag ? 'Tunggu hingga kuda berdiri sebelum bergerak.' : '';
+      if (blocked) {
+        s.animNotice = blocked;
+        s.notify();
+        return;
+      }
+      if (pair && horse) {
+        const { horseId, riderId, riderBase } = pair;
+        const base = applyHorseAnim(horse.base, rootOnly(s.animValues(horseId)));
+        let rider = null;
+        if (riderId && riderBase) {
+          const tr = s.animTrack(riderId);
+          const wp = copyWorldPose(createWorldPose(), riderBase);
+          if (tr) sampleBase('human', tr.takes, tr.poseKeys, s.project.actorAnim?.clips, s.exactFrame, wp, null, { wp: riderBase });
+          transformWorldPose(wp, horseDelta(horse.base, base));
+          wp.groundY += base.groundY - horse.base.groundY;
+          rider = { id: riderId, start: wp, model: horse.model };
+        }
+        move = new ProceduralHorseMove(this.getTerrain(), horseId, base, s.animHorsePace, rider);
+      } else {
+        move = new ProceduralMove(this.getTerrain(), applyHumanAnim(this.selectedBase, rootOnly(start), createWorldPose()), s.animMovePace);
+      }
+      startPt.copy(move.target);
+      if (hit.kind === 'handle') {
+        // Proyeksikan kursor relatif terhadap kaki, agar menyeret dada tidak memindahkan tujuan ke cakrawala.
+        const p = move.target.clone().project(camera);
+        groundOffset = new THREE.Vector2(p.x - ndc.x, p.y - ndc.y);
+        plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), move.target);
+      }
+    }
     this.drag = {
+      pointerId,
+      projectId: s.file.activeProjectId,
+      playhead: s.frame,
+      bodyMove: s.animMove,
+      move,
+      groundOffset,
       hit,
       actorId,
       def,
@@ -769,7 +905,7 @@ export class AnimEditor {
     };
   }
 
-  pointerMove(ndc: THREE.Vector2, camera: THREE.Camera, dx: number, dy: number): boolean {
+  pointerMove(ndc: THREE.Vector2, camera: THREE.Camera, dx: number, dy: number, pointerId: number): boolean {
     const d = this.drag;
     if (!d) {
       if (this.session.animSel && this.lastControls) {
@@ -778,7 +914,20 @@ export class AnimEditor {
       }
       return false;
     }
-    _ray.setFromCamera(ndc, camera);
+    if (d.pointerId !== pointerId) return true;
+    if (!this.validDrag(d)) {
+      this.drag = null;
+      return true;
+    }
+    _ray.setFromCamera(d.groundOffset ? ndc.clone().add(d.groundOffset) : ndc, camera);
+    if (d.move) {
+      const p = new THREE.Vector3();
+      if (d.hit.kind === 'axis') {
+        p.copy(d.startPt).addScaledVector(d.axisDir, projectRayOnLine(_ray.ray, d.center, d.axisDir) - d.startScalar);
+      } else if (!_ray.ray.intersectPlane(d.plane, p)) return true;
+      d.move.aim(p.x, p.z, performance.now());
+      return true;
+    }
     const next: ChannelValues = {};
     const has = (ch: string) => ch in d.start;
     const { hit, def } = d;
@@ -800,7 +949,7 @@ export class AnimEditor {
         }
       }
     } else if (def.kind === 'rotate') {
-      // seret pegangan kontrol putar: horizontal = toleh (Y), vertikal = angguk (X); Shift = miring (Z)
+      // Horizontal = toleh (Y) atau abduksi (Z), vertikal = tekuk (X).
       d.accX += dx;
       d.accY += dy;
       const yawCh = chKey(id, 'ry');
@@ -808,7 +957,7 @@ export class AnimEditor {
       const rollCh = chKey(id, 'rz');
       if (has(yawCh)) next[yawCh] = d.start[yawCh] + d.rotSign(yawCh) * d.accX * 0.45;
       if (has(pitchCh)) next[pitchCh] = d.start[pitchCh] + d.rotSign(pitchCh) * d.accY * 0.45;
-      if (!has(yawCh) && has(rollCh)) next[rollCh] = d.start[rollCh] + d.accX * 0.45;
+      if (!has(yawCh) && has(rollCh)) next[rollCh] = d.start[rollCh] + d.rotSign(rollCh) * d.accX * 0.45;
     } else {
       // seret bola = geser bebas sejajar layar, dikonversi ke frame kontrol
       const cur = new THREE.Vector3();
@@ -828,13 +977,20 @@ export class AnimEditor {
     return true;
   }
 
-  pointerUp(): boolean {
-    if (!this.drag) return false;
+  pointerUp(e: PointerEvent): boolean {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.pointerId) return false;
     this.drag = null;
+    if (d.move && e.type !== 'pointercancel' && this.validDrag(d) && d.move.finish()) {
+      if (d.move instanceof ProceduralHorseMove) this.session.placeHorseMove(d.move, d.playhead);
+      else this.session.placeProceduralMove(d.actorId, d.playhead, d.move.samples);
+    }
     return true;
   }
 
   dispose() {
+    this.destination.geometry.dispose();
+    this.destination.material.dispose();
     this.gizmo.dispose();
   }
 }

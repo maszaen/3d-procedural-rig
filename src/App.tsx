@@ -177,6 +177,7 @@ export function App() {
   const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'material');
   const [playtestHud, setPlaytestHud] = useState<{
     mouseLook: boolean;
+    aiming: boolean;
     follow: boolean;
     preset: CameraPresetId;
     actorMode: 'human' | 'horse';
@@ -193,6 +194,7 @@ export function App() {
     train: { driving: boolean; near: boolean; mode: string; speedKmh: number; throttle: number; brake: number; nextStop: string | null; nextStopM: number | null; notice: string; cruiseKmh: number | null } | null;
   }>({
     mouseLook: false,
+    aiming: false,
     follow: true,
     preset: 'tps',
     actorMode: 'human',
@@ -293,6 +295,7 @@ export function App() {
       if (session.studioMode !== 'playtest' && !stage.recLive) return;
       const hud = {
         mouseLook: tel.mouseLookActive,
+        aiming: engine.loco.aiming,
         follow: s.follow,
         preset: s.cameraPreset,
         actorMode: tel.playtestMode,
@@ -1736,6 +1739,12 @@ export function App() {
                           ? '[Esc] Unlock Mouse Cursor'
                           : 'Mouse Mode: Click Viewport to Rotate Camera'
                         : 'Fixed Angle Preset (No Rotate / Pan)'}
+                      {playtestHud.follow && playtestHud.actorMode === 'human' && playtestHud.rideState === 'unmounted'
+                        && playtestHud.riderState === 'none' && !playtestHud.train?.driving && (
+                        <div className={playtestHud.aiming ? 'font-semibold text-[#71E3AF]' : 'text-[#BDBDBD]'}>
+                          [Caps Lock] Aim {playtestHud.aiming ? 'ON' : 'OFF'}
+                        </div>
+                      )}
                     </div>
                   ) : session.studioMode === 'jointlab' ? (
                     <div className="text-[#BDBDBD]">

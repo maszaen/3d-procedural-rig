@@ -1,0 +1,574 @@
+{
+  "format": "rigmo-max",
+  "version": 2,
+  "title": "Gold Mine · Settling Pond W.Pit 07",
+  "savedAt": "2026-12-21T10:32:53.126Z",
+  "map": {
+    "id": "gold_mine_wp07",
+    "name": "Gold Mine · Settling Pond W.Pit 07",
+    "base": "empty",
+    "theme": "light",
+    "navBounds": {
+      "x0": -250,
+      "z0": -240,
+      "x1": 247,
+      "z1": 240
+    },
+    "spawn": {
+      "x": 138.5,
+      "z": 144,
+      "headingDeg": -142
+    },
+    "teleports": [
+      {
+        "label": "Instalasi PAC",
+        "x": 138.5,
+        "z": 144,
+        "id": "wp07_stop_0",
+        "headingDeg": -142
+      },
+      {
+        "label": "Sump",
+        "x": -174,
+        "z": 123,
+        "id": "wp07_stop_1",
+        "headingDeg": -90
+      },
+      {
+        "label": "Tanggul tengah",
+        "x": 66.5,
+        "z": 26,
+        "id": "wp07_stop_2",
+        "headingDeg": -135
+      },
+      {
+        "label": "Titik penaatan",
+        "x": -35.5,
+        "z": -141.5,
+        "id": "wp07_stop_3",
+        "headingDeg": 75
+      },
+      {
+        "label": "Sungai",
+        "x": -13,
+        "z": -156.5,
+        "id": "wp07_stop_4",
+        "headingDeg": -150
+      }
+    ],
+    "hazards": false,
+    "arenaNpcs": false,
+    "townExtras": false,
+    "elements": []
+  },
+  "customCurvePresets": [],
+  "activeProjectId": "wp07_site",
+  "projects": [
+    {
+      "id": "wp07_site",
+      "title": "Gold Mine · Settling Pond W.Pit 07",
+      "summary": "Peta kerja W.Pit 07 dengan delapan kolam dan instalasi PAC. Kamera tersimpan untuk inspeksi.",
+      "fps": 24,
+      "duration": 24,
+      "workArea": [
+        0,
+        24
+      ],
+      "aiStage": {
+        "actors": [],
+        "keys": []
+      },
+      "cinematography": {
+        "aspect": "16:9",
+        "passepartout": 0,
+        "guides": "none",
+        "workCamera": {
+          "yaw": -0.3,
+          "pitch": 1.12,
+          "dist": 280,
+          "target": [
+            70,
+            -1,
+            -6
+          ]
+        },
+        "cameras": [
+          {
+            "id": "wp07_cam_1",
+            "name": "Seluruh kawasan",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -18.5,
+              436,
+              258.5
+            ],
+            "aimMode": "point",
+            "target": [
+              -2,
+              -4,
+              25
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 498.39,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_2",
+            "name": "Settling pond",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -11,
+              297,
+              166.5
+            ],
+            "aimMode": "point",
+            "target": [
+              70,
+              -1,
+              -6
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 353.72,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_3",
+            "name": "Sump dan pompa",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -201.5,
+              -15,
+              132.5
+            ],
+            "aimMode": "point",
+            "target": [
+              -189,
+              -21.27,
+              121.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 17.79,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_4",
+            "name": "Instalasi PAC",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              146.83447015832868,
+              5.65,
+              144.06018816186656
+            ],
+            "aimMode": "point",
+            "target": [
+              135,
+              1,
+              139.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 13.51,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_5",
+            "name": "Pertemuan dua aliran",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              129.0545135083403,
+              2.08,
+              131.73906639781708
+            ],
+            "aimMode": "point",
+            "target": [
+              134.88175840209004,
+              0.29,
+              133.48036388769856
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 6.34,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_6",
+            "name": "Saluran antarkolam",
+            "color": "#B0B0B0",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              56.5,
+              7.1,
+              46
+            ],
+            "aimMode": "point",
+            "target": [
+              59.5,
+              -1.11,
+              31.5
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 16.93,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_7",
+            "name": "Pipa penutup dan pintu air",
+            "color": "#B8B8B8",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -21.07111230745279,
+              2.7,
+              -138.4615659757362
+            ],
+            "aimMode": "point",
+            "target": [
+              -27.80922996758389,
+              -2.06,
+              -142.86954401540805
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 9.35,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_8",
+            "name": "Titik penaatan · SPARING",
+            "color": "#A6A6A6",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -27.939655662985054,
+              1.74,
+              -146.74902711731468
+            ],
+            "aimMode": "point",
+            "target": [
+              -24.757488396237136,
+              -3.18,
+              -147.5643255206236
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 5.92,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_9",
+            "name": "Aliran ke sungai",
+            "color": "#969696",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -24.646210391775124,
+              22,
+              -141.95422594880466
+            ],
+            "aimMode": "point",
+            "target": [
+              -23.741208293854044,
+              -3,
+              -149.27686011983621
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 26.07,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_10",
+            "name": "Keluaran pintu air",
+            "color": "#C4C4C4",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              -31.19278391386129,
+              0.49,
+              -144.0114996593061
+            ],
+            "aimMode": "point",
+            "target": [
+              -28.5654551943446,
+              -3.4,
+              -143.17058123305847
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 4.77,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          },
+          {
+            "id": "wp07_cam_11",
+            "name": "Drum pencampur dan stok PAC",
+            "color": "#8A8A8A",
+            "visible": true,
+            "locked": false,
+            "eye": [
+              140.1205758174831,
+              2.5,
+              142.55309732851862
+            ],
+            "aimMode": "point",
+            "target": [
+              135.07585486102448,
+              0.92,
+              140.76536399508558
+            ],
+            "followOffset": [
+              -2.5,
+              1.6,
+              4.5
+            ],
+            "followLocal": false,
+            "actorId": null,
+            "actorBone": "chest",
+            "aimYawOffset": 0,
+            "aimPitchOffset": 0,
+            "smoothness": 0.18,
+            "focal": 26,
+            "roll": 0,
+            "projection": "perspective",
+            "shake": 0,
+            "shakeFreq": 6,
+            "autoFocus": true,
+            "focusDist": 5.58,
+            "aperture": 16,
+            "motionBlur": 0,
+            "exposure": 0.1,
+            "transformKeys": [],
+            "lensKeys": [],
+            "shakeKeys": [],
+            "opticsKeys": []
+          }
+        ],
+        "cuts": []
+      }
+    }
+  ]
+}

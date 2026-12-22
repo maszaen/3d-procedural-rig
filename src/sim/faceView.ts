@@ -22,12 +22,26 @@ export interface FaceStyle {
   scar?: boolean;
 }
 
+/** Sudut bibir dan titik kendali bibir atas, dalam satuan tampak depan kepala. */
+export function smileCorner(lift: number) {
+  return { x: -11 - 16 * lift, y: 32 - 10 * lift, cx: -7 - 8 * lift, cy: 33 + 3 * lift };
+}
+
 export class FaceView {
   readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshToonMaterial>;
   private g: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
   private drawnVersion = -1;
   style: FaceStyle = {};
+  private cornerLift?: number;
+
+  /** Tarik satu sudut dari bibir tertutup. Tanpa nilai, ekspresi rig tetap mengatur mulut. */
+  setCornerSmile(amount?: number) {
+    const lift = amount === undefined ? undefined : clamp(amount, 0, 1);
+    if (this.cornerLift === lift) return;
+    this.cornerLift = lift;
+    this.invalidate();
+  }
 
   constructor(headR: number, gradientMap: THREE.Texture) {
     const canvas = document.createElement('canvas');
@@ -178,6 +192,30 @@ export class FaceView {
 
   private mouth(p: FaceParams) {
     const g = this.g;
+    if (this.cornerLift !== undefined) {
+      // Sudut seberang tetap diam. Bukaan kecil mengikuti lengkung bibir atas.
+      const u = this.cornerLift, { x, y, cx, cy } = smileCorner(u);
+      const lip = new Path2D();
+      lip.moveTo(x, y);
+      lip.bezierCurveTo(cx, cy, 6, 33, 12, 32);
+      lip.bezierCurveTo(6, 33, -7 - 13*u, 33 + 17*u, x, y);
+      g.save();
+      g.fillStyle = g.strokeStyle = INK;
+      g.lineWidth = 2.8;
+      g.fill(lip);
+      g.stroke(lip);
+      if (u > 0) {
+        g.clip(lip);
+        g.fillStyle = '#fff4d9';
+        g.beginPath();
+        g.moveTo(x + 2, y);
+        g.quadraticCurveTo(x + 8*u, y + 16*u, x + 16*u, y + 12*u);
+        g.lineTo(x + 16*u, y);
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
     const w = 3.5 + 27 * clamp(p.mouthW, 0, 1.25);
     const open = clamp(p.mouthOpen, 0, 1.25);
     const round = clamp(p.mouthRound, 0, 1);

@@ -2554,7 +2554,8 @@ function syncCabOperator(op: CabOperator): void {
 }
 
 /* ═══════════════════════ Dunia Utama `createGoldMineWorld` ═══════════════════════ */
-export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): World {
+/** Shared site before the drilling sequence, vehicle simulation and film cues. */
+export function buildGoldMineSite(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'GoldMineSite';
   scene.add(group);
@@ -2732,6 +2733,18 @@ export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wo
     im.count = cIdx;
     group.add(im);
   }
+
+  return {
+    group, M, hemi, sun, rim, dynTerrain, terrainMesh, cutaway, crusherRig, conv, plant,
+    rockMats, matSlateRock, matOchreRock, matDarkRock, mtx, pv, q, sv, eul,
+  };
+}
+
+export function createGoldMineWorld(scene: THREE.Scene, _spec: RigmoMapSpec): World {
+  const {
+    group, M, hemi, sun, rim, dynTerrain, terrainMesh, cutaway, crusherRig, conv, plant,
+    rockMats, matSlateRock, matOchreRock, matDarkRock, mtx, pv, q, sv, eul,
+  } = buildGoldMineSite(scene);
 
   /* ═══════════════════════ PATOK PERIMETER & 20 BOREHOLES 3D (DENGAN VISUALISASI KOLOM PELEDAK & STEMMING 3D!) ═══════════════════════ */
   const boundaryGroup = new THREE.Group();

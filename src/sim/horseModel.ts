@@ -16,6 +16,7 @@
  *      • Gulungan Selimut Petualang di Belakang Pelana (`Bedroll`)
  */
 import * as THREE from 'three';
+import { applyHorseLegFK, horseAngle, type HorseJoints } from './horseFK';
 import type { SceneTheme } from './world';
 import {
   DEFAULT_HORSE_HAIR,
@@ -525,6 +526,9 @@ export class HorseModel {
   /** Parameter IK dasar (sebelum filter) & akhir terakhir — dibaca gizmo animasi. */
   lastBaseIK: HorseLocoIKParams | null = null;
   lastIK: HorseLocoIKParams | null = null;
+  get jointInfo() {
+    return this.lastIK?.joints;
+  }
   readonly pickables: THREE.Object3D[] = [];
 
   readonly bodyGroup = new THREE.Group();
@@ -2805,6 +2809,7 @@ export class HorseModel {
     const geo = new THREE.CircleGeometry(1, 36);
     geo.rotateX(-Math.PI / 2);
     this.contactShadow = new THREE.Mesh(geo, this.shadowMat);
+    this.contactShadow.renderOrder = 1; // sesudah lapisan transparan jalan tanah
     this.contactShadow.scale.set(0.34, 1, 0.60);
     this.contactShadow.position.set(0, 0.005, -0.01);
     this.group.add(this.contactShadow);
@@ -2825,6 +2830,7 @@ export class HorseModel {
   }
 
   setPose(pose: HorsePoseParams) {
+    this.contactShadow.rotation.x = 0;
     this.curPose = structuredClone(pose);
     const p = this.curPose;
 
@@ -2959,6 +2965,14 @@ export class HorseModel {
   private reinTmpUp = new THREE.Vector3();
 
   private reinsDirty = true;
+  private reinHands: readonly THREE.Vector3[] | null = null;
+
+  /** Pose tangan akhir dalam ruang dunia, termasuk interpolasi dan edit Studio. */
+  setReinHands(hands: readonly THREE.Vector3[] | null) {
+    if (hands || this.reinHands) this.reinsDirty = true;
+    this.reinHands = hands;
+  }
+
   /** Tandai tali perlu dibentuk ulang (murah; dipanggil tiap update pose). */
   private updateDynamicReins() {
     this.reinsDirty = true;
@@ -3003,10 +3017,22 @@ export class HorseModel {
     ] as const) {
       getLocal(anchor, this.reinCurvePts[0]);
       getLocal(guide, this.reinCurvePts[1]);
-      const span = this.reinCurvePts[0].distanceTo(endPt);
-      this.reinCurvePts[1].y -= Math.min(0.11, 0.03 + span * 0.08);
-      this.reinCurvePts[1].x = side * Math.max(Math.abs(this.reinCurvePts[1].x), 0.145 * HORSE_DIM.bodyScaleX);
-      this.reinCurvePts[2].copy(endPt).x += side * 0.022;
+      const [bit, via, grip] = this.reinCurvePts;
+      grip.copy(endPt).x += side * 0.022;
+      const hand = this.reinHands?.[side > 0 ? 0 : 1];
+      let held = 0;
+      if (hand) {
+        // Lepas bertahap saat tangan menjauh, misalnya membidik atau turun.
+        const local = this.reinTmpCenter.copy(hand).applyMatrix4(this.reinInvRoot);
+        held = 1 - THREE.MathUtils.smoothstep(grip.distanceTo(local), 0.23, 0.38);
+        grip.lerp(local, held);
+      }
+      const span = bit.distanceTo(grip);
+      via.y -= Math.min(0.11, 0.03 + span * 0.08);
+      via.y = THREE.MathUtils.lerp(via.y, (bit.y + grip.y) * 0.5 - 0.045, held);
+      // Saat berbelok, kedua pemandu ikut leher melewati garis tengah kuda.
+      const looseX = side * Math.max(Math.abs(via.x), 0.145 * HORSE_DIM.bodyScaleX);
+      via.x = THREE.MathUtils.lerp(looseX, via.x, held);
 
       const posAttr = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       let vi = 0;
@@ -3038,12 +3064,13 @@ export class HorseModel {
 
   /**
    * Dipanggil oleh `HorseLocomotion`: menerapkan posisi dunia root `(x, groundY, z, heading)` + orientasi badan/leher/kepala/ekor
-   * + menyelesaikan Exact 2-Bone Equine IK untuk keempat kuku di koordinat dunia (`0.0 mm` foot-sliding!).
+   * + menyelesaikan IK dua ruas. Target di luar jangkauan membuat kuku lepas dari tanah.
    */
   applyLocomotionWorldIK(params: {
     x: number;
     z: number;
     groundY: number;
+    groundPitchDeg?: number;
     heading: number;
     barrelY: number;
     bodyPitchDeg: number;
@@ -3059,6 +3086,7 @@ export class HorseModel {
     blink: number;
     stirrupSwingRad: number;
     spineBendDeg?: number;
+    joints?: HorseJoints;
     hoovesWorld: ReadonlyArray<{
       x: number;
       y: number;
@@ -3084,14 +3112,17 @@ export class HorseModel {
     this.bodyGroup.rotation.set(-params.bodyPitchDeg * DEG, 0, params.bodyRollDeg * DEG, 'YXZ');
 
     const neckArcYaw = (kSpine * HORSE_DIM.neckBaseZ) / DEG;
-    this.neckGroup.rotation.set(params.neckPitchDeg * DEG, (params.neckYawDeg + neckArcYaw) * DEG, 0, 'YXZ');
+    const joints = params.joints;
+    const roll = joints ? horseAngle(joints, 'neck.rz') : 0;
+    this.neckGroup.rotation.set(params.neckPitchDeg * DEG, (params.neckYawDeg + neckArcYaw) * DEG, roll * DEG, 'YXZ');
     const desiredWorldHeadDownDeg = 44 - params.headPitchDeg + Math.max(0, params.neckPitchDeg - 50) * 0.42;
     const localHeadRotX = (desiredWorldHeadDownDeg - params.neckPitchDeg) * DEG;
     this.headGroup.rotation.set(localHeadRotX, params.headYawDeg * DEG, params.headRollDeg * DEG, 'YXZ');
 
-    const earPitch = (6 + params.earPerkDeg) * DEG;
-    this.earLeftGroup.rotation.set(earPitch, 0.14, -0.18);
-    this.earRightGroup.rotation.set(earPitch, -0.14, 0.18);
+    const earPitch = (id: string) => (6 + (joints ? horseAngle(joints, id, params.earPerkDeg) : params.earPerkDeg)) * DEG;
+    const earYaw = (id: string) => joints ? horseAngle(joints, id) * DEG : 0;
+    this.earLeftGroup.rotation.set(earPitch('ear_L.rx'), 0.14 + earYaw('ear_L.ry'), -0.18);
+    this.earRightGroup.rotation.set(earPitch('ear_R.rx'), -0.14 + earYaw('ear_R.ry'), 0.18);
     const blinkScaleY = Math.max(0.12, 1 - params.blink * 0.88);
     this.eyeLeft.scale.set(0.68, blinkScaleY, 0.95);
     this.eyeRight.scale.set(0.68, blinkScaleY, 0.95);
@@ -3105,6 +3136,7 @@ export class HorseModel {
     const invGroup = this.reinInvRoot.copy(this.group.matrixWorld).invert();
 
     if (params.rag) {
+      this.contactShadow.rotation.x = 0;
       // pose ragdoll terekam: kaki diselesaikan persis seperti ragdoll langsung (lutut dari partikel fisika)
       this.solveRagdollLegs(invGroup, params.hoovesWorld, params.rag.mids, params.rag.mode === 2);
       this.contactShadow.position.set(0, 0.008, 0);
@@ -3124,8 +3156,8 @@ export class HorseModel {
       const hw = params.hoovesWorld[i];
       const hoofLocal = new THREE.Vector3(hw.x, hw.y, hw.z).applyMatrix4(invGroup);
 
-      const baseUpperLen = isFront ? HORSE_DIM.frontUpperLen : HORSE_DIM.hindUpperLen;
-      const baseLowerLen = isFront ? HORSE_DIM.frontLowerLen : HORSE_DIM.hindLowerLen;
+      const upperLen = isFront ? HORSE_DIM.frontUpperLen : HORSE_DIM.hindUpperLen;
+      const lowerLen = isFront ? HORSE_DIM.frontLowerLen : HORSE_DIM.hindLowerLen;
       const hoofH = isFront ? HORSE_DIM.frontHoofH : HORSE_DIM.hindHoofH;
 
       const hp = hw.pitchRad;
@@ -3135,19 +3167,14 @@ export class HorseModel {
         hoofLocal.z - hoofH * Math.sin(hp)
       );
 
-      // Pergeseran Anatomis Tulang Belikat (Scapular Glide) & Panggul (Pelvic Reach) di dalam kontur badan:
-      // Memungkinkan jangkauan langkah penuh (±46 cm) tanpa sendi pangkal keluar dari siluet dada/bokong & tanpa menyeret kuku di tanah!
+      // Batasi geser bahu dan pinggul di bagian dalam kontur barrel, sebelum
+      // mengikuti lengkungan tulang belakang, pitch dan roll badan.
       const baseSockZ = isFront ? HORSE_DIM.frontShoulderZ : HORSE_DIM.hindHipZ;
-      const dzStride = fetLocal.z - baseSockZ;
-      const glideZ = isFront
-        ? THREE.MathUtils.clamp(dzStride * 0.28, -0.125, 0.105)
-        : THREE.MathUtils.clamp(dzStride * 0.28, -0.105, 0.125);
-      const taperInwardX = isFront
-        ? Math.max(0, glideZ) * 0.22
-        : Math.max(0, -glideZ) * 0.24;
-
-      const sockUnbentX = side * ((isFront ? HORSE_DIM.frontShoulderX : HORSE_DIM.hindHipX) - taperInwardX);
-      const sockUnbentZ = baseSockZ + glideZ;
+      const outward = isFront ? 1 : -1;
+      const stride = (fetLocal.z - baseSockZ) * outward;
+      const glide = THREE.MathUtils.clamp(stride * 0.26, -0.105, 0.045);
+      const sockUnbentZ = baseSockZ + outward * (glide - 0.035);
+      const sockUnbentX = side * ((isFront ? 0.098 : 0.104) - Math.max(0, glide) * 0.22);
       const sockArc = { x: sockUnbentX, z: sockUnbentZ, yaw: 0 };
       this.evalSpineArc(
         sockUnbentX / HORSE_DIM.bodyScaleX,
@@ -3158,59 +3185,25 @@ export class HorseModel {
 
       const localTop = new THREE.Vector3(
         sockArc.x * HORSE_DIM.bodyScaleX,
-        (isFront ? HORSE_DIM.frontShoulderY : HORSE_DIM.hindHipY) - HORSE_DIM.barrelCenterY + 0.012,
+        (isFront ? HORSE_DIM.frontShoulderY : HORSE_DIM.hindHipY) - HORSE_DIM.barrelCenterY + 0.004 + Math.max(0, glide) * 0.36,
         sockArc.z * HORSE_DIM.bodyScaleZ
       )
         .applyQuaternion(this.bodyGroup.quaternion)
         .add(this.bodyGroup.position);
 
-      // Ekstensi skapula-humerus / femur proporsional halus agar seluruh sapuan panjang Walk/Trot/Canter/Gallop 100% dalam jangkauan IK (`0.0mm` selip tanah!):
-      const dxFromTop = fetLocal.x - localTop.x;
-      const dzFromTop = fetLocal.z - localTop.z;
-      const planarSpan = Math.hypot(dzFromTop, dxFromTop * 1.1);
-      const strideOpen = THREE.MathUtils.smoothstep(planarSpan, 0.10, 0.52);
-      const upperLen = baseUpperLen * (1 + strideOpen * 0.24);
-      const lowerLen = baseLowerLen * (1 + strideOpen * 0.11);
-
-      // Redaman Skapula Kuda Halus:
-      if (isFront) {
-        const stanceBlend = 1 - THREE.MathUtils.smoothstep(hoofLocal.y, 0.015, 0.15);
-        if (stanceBlend > 0.01) {
-          const curSpan = fetLocal.distanceTo(localTop);
-          const poisedLen = (upperLen + lowerLen) * 0.988;
-          if (curSpan < poisedLen) {
-            localTop.y += Math.min(0.032, (poisedLen - curSpan) * stanceBlend * 0.65);
-          }
-        }
-      }
-
-      // Vektor dari sendi pangkal ke fetlock
-      const toFet = fetLocal.clone().sub(localTop);
-      let rawDist = toFet.length();
+      // Panjang tulang tetap, bahkan saat kaki luar belokan harus menjulur.
+      // Batasi fetlock dan pindahkan kuku bersamanya agar sudut kuku terjaga.
+      const dir = fetLocal.clone().sub(localTop);
+      const rawDist = dir.length();
+      if (rawDist > 1e-6) dir.multiplyScalar(1 / rawDist);
+      else dir.set(0, -1, 0);
       const maxReach = (upperLen + lowerLen) * 0.998;
       const minReach = Math.abs(upperLen - lowerLen) + 0.04;
-
-      // Bila kuku sedang menapak tanah (`hoofLocal.y < 0.035`), JANGAN PERNAH menarik/menggeser kuku dari titik tanahnya —
-      // serap sisa regangan melalui pergeseran skapula/pinggul internal agar tapak 100% terkunci rata di tanah (`0.0mm` footslide)!
-      if (rawDist > maxReach && rawDist > 1e-5 && hoofLocal.y < 0.035) {
-        const pull = Math.min(0.135, rawDist - maxReach);
-        localTop.addScaledVector(toFet, pull / rawDist);
-        toFet.copy(fetLocal).sub(localTop);
-        rawDist = toFet.length();
-      }
-
       const dClamped = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
-      if (rawDist > maxReach && rawDist > 1e-5) {
-        toFet.multiplyScalar(maxReach / rawDist);
-        fetLocal.copy(localTop).add(toFet);
-        hoofLocal.set(
-          fetLocal.x,
-          fetLocal.y - hoofH * Math.cos(hp),
-          fetLocal.z + hoofH * Math.sin(hp)
-        );
+      if (dClamped !== rawDist) {
+        fetLocal.copy(localTop).addScaledVector(dir, dClamped);
+        hoofLocal.set(fetLocal.x, fetLocal.y - hoofH * Math.cos(hp), fetLocal.z + hoofH * Math.sin(hp));
       }
-
-      const dir = rawDist > 1e-5 ? toFet.clone().normalize() : new THREE.Vector3(0, -1, 0);
       // Hukum Kosinus segitiga (upperLen, lowerLen, dClamped)
       const cosAlpha = THREE.MathUtils.clamp(
         (upperLen * upperLen + dClamped * dClamped - lowerLen * lowerLen) / (2 * upperLen * dClamped),
@@ -3236,7 +3229,11 @@ export class HorseModel {
 
       // Proyeksi tegak lurus pole terhadap `dir`
       const bendAxis = poleRaw.sub(dir.clone().multiplyScalar(poleRaw.dot(dir)));
-      if (bendAxis.lengthSq() < 1e-6) bendAxis.set(0, 0, isFront ? 1 : -1);
+      if (bendAxis.lengthSq() < 1e-6) {
+        if (Math.abs(dir.y) < 0.9) bendAxis.set(0, 1, 0);
+        else bendAxis.set(0, 0, isFront ? 1 : -1);
+        bendAxis.addScaledVector(dir, -bendAxis.dot(dir));
+      }
       bendAxis.normalize();
 
       const midLocal = localTop
@@ -3244,6 +3241,9 @@ export class HorseModel {
         .addScaledVector(dir, upperLen * cosAlpha)
         .addScaledVector(bendAxis, upperLen * sinAlpha);
 
+      const hf = this.hooves[i];
+      hf.rotation.set(-hp, 0, 0, 'YXZ');
+      if (joints) applyHorseLegFK(joints, i, localTop, midLocal, fetLocal, hoofLocal, hf.quaternion);
       this.computedJoints.top[i].copy(localTop);
       this.computedJoints.mid[i].copy(midLocal);
       this.computedJoints.fetlock[i].copy(fetLocal);
@@ -3257,14 +3257,13 @@ export class HorseModel {
       this.jointMid[i].position.copy(midLocal);
       this.jointFetlock[i].position.copy(fetLocal);
 
-      const hf = this.hooves[i];
       hf.position.copy(hoofLocal);
-      hf.rotation.set(-hp, 0, 0, 'YXZ');
     }
 
     const airLift = Math.max(0, localBarrelY - HORSE_DIM.barrelCenterY);
     const airShrink = Math.max(0.42, 1 - airLift * 0.75);
-    this.contactShadow.position.set(0, 0.006, -0.01);
+    this.contactShadow.rotation.x = -(params.groundPitchDeg ?? 0) * DEG;
+    this.contactShadow.position.set(0, 0.008, 0);
     this.contactShadow.scale.set(0.46 * airShrink, 1, 0.86 * airShrink);
     this.shadowMat.opacity = 0.24 * airShrink;
 
@@ -3314,6 +3313,7 @@ export class HorseModel {
     this.solveRagdollLegs(invGroup, params.hoovesWorld, params.midsWorld, !!params.useAnatomicalIK);
 
     this.contactShadow.position.set(0, 0.008, 0);
+    this.contactShadow.rotation.x = 0;
     this.contactShadow.scale.set(params.useAnatomicalIK ? 0.56 : 0.75, 1, 0.90);
     this.shadowMat.opacity = 0.26;
     this.updateDynamicReins();

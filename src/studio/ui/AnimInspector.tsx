@@ -4,10 +4,11 @@
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BASE_LAYER, chKey, controlDef, layerCh, layersOf, type AnimControlDef, type AnimInterp, type ContactControl, ANIM_INTERPS, ANIM_INTERP_LABEL } from '../anim/animRig';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BlenderCheck, BlenderScrub, BlenderSection, BlenderSelect, Btn, InfoLabel, Segmented, TabBar } from './BlenderWidgets';
 import { IconClose, IconFocus, IconHorse, IconHuman, IconKey, IconMergeDown, IconMirror, IconReset, IconTrash } from './BlenderIcons';
 import { takeEnd } from '../anim/takes';
+import { HORSE_PACES, type HorsePace } from '../anim/proceduralMove';
 import { TrainAnimInspector } from './TrainAnimInspector';
 
 type MainTab = 'pose' | 'take' | 'layer' | 'library' | 'opsi';
@@ -62,13 +63,14 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
       <div className="space-y-3 p-3 text-[11px] leading-relaxed text-[#A8A8A8]">
         <div className="text-[12.5px] font-medium text-[#E6E6E6]">Animasi Aktor</div>
         <p>Pilih aktor, kuda, atau kereta di Outliner (grup Karakter / Kuda / Kendaraan) atau klik langsung di viewport.</p>
-        <p>Setelah dipilih, semua sendi bisa digeser lewat slider di tab <b className="text-[#E6E6E6]">Pose</b>, dikelompokkan per bagian tubuh.</p>
+        <p>Pilih <b className="text-[#E6E6E6]">Move</b> untuk menyeret karakter, atau buka <b className="text-[#E6E6E6]">Pose</b> untuk mengatur sendi.</p>
       </div>
     );
   }
   const { actorId, rig } = sel;
   if (rig === 'train') return <TrainAnimInspector session={session} stage={stage} />;
   const st = session.project.aiStage;
+  const pair = session.animMove && session.animProcedural ? stage.movePair(actorId) : null;
   const name = (rig === 'human' ? st.actors.find((a) => a.id === actorId)?.name : st.horses?.find((h) => h.id === actorId)?.name) ?? actorId;
   const tr = session.animTrack(actorId);
   const f = session.frame;
@@ -103,6 +105,11 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
       </div>
 
       <div className="flex shrink-0 items-center gap-[4px] px-[8px] py-[6px]">
+        <Btn active={session.animMove} disabled={session.playing || !!session.sceneRec}
+          onClick={() => session.setAnimMove(!session.animMove)}
+          title="Seret badan karakter atau kuda terpilih. Esc untuk kembali ke sendi.">
+          Move
+        </Btn>
         <Btn
           active={session.animAutoKey}
           onClick={() => session.setAnimAutoKey(!session.animAutoKey)}
@@ -117,6 +124,32 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
         </Btn>
         <div className="flex-1" />
       </div>
+
+      {session.animMove && (
+        <div className="mx-2 mb-2 space-y-1.5 rounded border border-[#4772B3] bg-[#2E3644] p-2">
+          <BlenderCheck label="Gerak prosedural" checked={session.animProcedural}
+            onChange={(on) => session.setAnimMove(true, on)} />
+          {pair?.riderId && (
+            <p className="text-[11px] font-medium text-[#BBD8FF]">
+              {st.horses?.find((h) => h.id === pair.horseId)?.name || pair.horseId} + {st.actors.find((a) => a.id === pair.riderId)?.name || pair.riderId}
+            </p>
+          )}
+          {pair ? (
+            <Segmented<HorsePace> value={session.animHorsePace} onChange={(pace) => session.setAnimMove(true, true, undefined, pace)}
+              items={(Object.keys(HORSE_PACES) as HorsePace[]).map((id) => ({ id, label: HORSE_PACES[id].label }))} />
+          ) : session.animProcedural && (
+            <Segmented value={session.animMovePace} onChange={(pace) => session.setAnimMove(true, true, pace)}
+              items={[{ id: 'walk', label: 'Jalan' }, { id: 'run', label: 'Lari' }]} />
+          )}
+          <p className="text-[11px] leading-snug text-[#CFD8E6]">
+            {pair?.riderId
+              ? 'Seret kuda atau penunggang. Lepas untuk menyimpan dua take tertaut dari frame ini dan mengganti gerak yang bertumpuk. Ctrl+Z membatalkan keduanya.'
+              : session.animProcedural
+              ? 'Seret badan di viewport. Lepas untuk menyimpan take dari frame ini dan mengganti gerak yang bertumpuk. Ctrl+Z untuk membatalkan.'
+              : 'Seret badan untuk bergerak bebas, atau tarik panah Y untuk naik dan turun. Ikuti pengaturan Auto-key.'}
+          </p>
+        </div>
+      )}
 
       <TabBar<MainTab>
         value={tab}
@@ -238,9 +271,14 @@ function ControlGroup({
   const vals = session.animValues(actorId);
   const on = session.animControl === def.id;
   const angles = stage.animEditor.jointAngles(actorId);
+  const limits = stage.animEditor.jointRanges(actorId);
+  const title = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (on && !session.animMove) title.current?.scrollIntoView({ block: 'nearest' });
+  }, [on, session.animMove]);
   return (
     <div className={`rounded-[5px] border ${on ? 'border-[#4C8DF6]/70 bg-[#2E3644]' : 'border-[#2A2A2A] bg-[#363636]'}`}>
-      <div className="flex h-[28px] items-center gap-1 pl-2 pr-1">
+      <div ref={title} className="flex h-[28px] scroll-mb-[72px] items-center gap-1 pl-2 pr-1">
         <button
           type="button"
           onClick={() => session.selectAnimControl(on ? null : def.id)}
@@ -263,16 +301,17 @@ function ControlGroup({
           const v = vals[id] ?? 0;
           const deg = c.unit === 'deg';
           const ang = angles?.[id];
+          const bounds = limits?.[id] ?? c.lim;
           return (
             <div key={id}>
             <BlenderScrub
               label={shortLabel(c.label)}
               stacked
               value={+(deg ? v : v * 100).toFixed(1)}
-              min={-1e6}
-              max={1e6}
-              unbounded
-              range={channelRange(def.id, c.id, deg)}
+              min={bounds?.[0] ?? -1e6}
+              max={bounds?.[1] ?? 1e6}
+              unbounded={!bounds}
+              range={bounds ? undefined : channelRange(def.id, c.id, deg)}
               perPx={deg ? 0.5 : 0.25}
               step={0.1}
               digits={1}

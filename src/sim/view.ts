@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { DIM } from './dims';
+import { smoothstep } from './mathx';
 import { Locomotion } from './locomotion';
 import { Rig, YOKE_N } from './rig';
 
@@ -181,6 +182,33 @@ export class StickmanView {
   handOutlines: THREE.Mesh[] = [];
 
   private a = new THREE.Vector3();
+  private waistAngle = 0;
+  private waistRings: { mesh: THREE.Mesh; rest: THREE.BufferAttribute }[] = [];
+  private alignPelvis(hips: THREE.Vector3[], chest: THREE.Quaternion) {
+    const q = this.pelvisCap.quaternion.copy(chest);
+    const axis = this.a.subVectors(hips[0], hips[1]).applyQuaternion(q.invert());
+    q.copy(chest);
+    const angle = Math.atan2(-axis.z, axis.x);
+    this.pelvisCap.rotateY(angle);
+    this.pelvisOutCap.quaternion.copy(q);
+    // Match both elliptical rims to their caps. Twist in scaled coordinates
+    // so the waist doesn't narrow or leave a seam on the ink outline.
+    if (Math.abs(angle - this.waistAngle) < 0.002) return;
+    this.waistAngle = angle;
+    for (const { mesh, rest } of this.waistRings) {
+      const pos = mesh.geometry.getAttribute('position');
+      const ratio = mesh.scale.z / mesh.scale.x;
+      for (let i = 0; i < rest.count; i++) {
+        const turn = angle * smoothstep(0.4, -0.5, rest.getY(i));
+        const c = Math.cos(turn), s = Math.sin(turn);
+        const x = rest.getX(i), z = rest.getZ(i);
+        pos.setX(i, c * x + s * z * ratio);
+        pos.setZ(i, c * z - s * x / ratio);
+      }
+      pos.needsUpdate = true;
+      if (mesh === this.torsoCyl) mesh.geometry.computeVertexNormals();
+    }
+  }
   private mid = new THREE.Vector3();
 
   constructor() {
@@ -205,10 +233,13 @@ export class StickmanView {
     // 1. BADAN TABUNG KAPSUL (Pill Torso + Inverted-Hull Ink Outline), tutup bahu agak pipih
     const rBot = DIM.torsoR;
     const rTop = DIM.torsoR;
-    const torsoGeo = new THREE.CylinderGeometry(rTop, rBot, 1, 28, 1, false);
-    const torsoOutGeo = new THREE.CylinderGeometry(rTop + outT, rBot + outT, 1, 28, 1, true);
+    const torsoGeo = new THREE.CylinderGeometry(rTop, rBot, 1, 28, 5, false);
+    const torsoOutGeo = new THREE.CylinderGeometry(rTop + outT, rBot + outT, 1, 28, 5, true);
     this.torsoCyl = addMesh(torsoGeo, this.torsoFillMat, true, true);
     this.torsoOutCyl = addMesh(torsoOutGeo, this.outlineMat, false, false);
+    for (const mesh of [this.torsoCyl, this.torsoOutCyl]) {
+      this.waistRings.push({ mesh, rest: mesh.geometry.getAttribute('position').clone() as THREE.BufferAttribute });
+    }
     this.pelvisCap = addMesh(this.sph, this.torsoFillMat, true, true);
     this.pelvisCap.scale.set(rBot * DIM.torsoWidth, rBot, rBot * DIM.torsoDepth);
     this.pelvisOutCap = addMesh(this.sph, this.outlineMat, false, false);
@@ -352,8 +383,7 @@ export class StickmanView {
     }
     this.pelvisCap.position.copy(P.pelvis);
     this.pelvisOutCap.position.copy(P.pelvis);
-    this.pelvisCap.quaternion.copy(P.torsoQ);
-    this.pelvisOutCap.quaternion.copy(P.torsoQ);
+    this.alignPelvis(P.hip, P.torsoQ);
     this.chestCap.position.copy(P.neckBase);
     this.chestOutCap.position.copy(P.neckBase);
     this.chestCap.quaternion.copy(P.torsoQ);
@@ -489,8 +519,7 @@ export class StickmanView {
     }
     this.pelvisCap.position.copy(wp.pelvis);
     this.pelvisOutCap.position.copy(wp.pelvis);
-    this.pelvisCap.quaternion.copy(wp.torsoQ);
-    this.pelvisOutCap.quaternion.copy(wp.torsoQ);
+    this.alignPelvis(wp.hip, wp.torsoQ);
     this.chestCap.position.copy(wp.neckBase);
     this.chestOutCap.position.copy(wp.neckBase);
     this.chestCap.quaternion.copy(wp.torsoQ);

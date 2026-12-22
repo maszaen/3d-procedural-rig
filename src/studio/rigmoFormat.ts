@@ -13,6 +13,7 @@ import { buildSumbuTerakhir20mPack } from './sumbuTerakhir20m';
 import { buildLastBloomPack, buildWildWestPack, buildBlackwoodPack, buildBeforeTheRopePack } from './wildWestPack';
 import { buildDeadEyePack } from './deadEyePack';
 import { buildGoldMinePack } from './goldMinePack';
+import { buildWP07Pack, buildWP07FilmPack, WP07_FILM_TITLE } from './wPit07Pack';
 import { buildNucleonWorldPack } from './nucleonWorldPack';
 import { buildNp01Pack } from './np01Pack';
 import { buildAssetLabPack } from './assetLabPack';
@@ -429,6 +430,8 @@ export interface RigmoCinematography {
 
 export interface AudioTrack {
   url: string;
+  /** Route this recording directly to the output, bypassing ducking and master dynamics. */
+  direct?: boolean;
   f0: number;
   f1: number;
   gain: number;
@@ -1115,6 +1118,8 @@ export const BUILTIN_PACKS = [
   { id: 'blackwood', label: 'Dead or Alive? Preferably Alive. · Scenes 01–03', build: buildBlackwoodPack },
   { id: 'dead_eye', label: 'Dead Eye (Series)', build: buildDeadEyePack },
   { id: 'gold_mine', label: 'Tambang Terbuka · Drilling & Blasting (9:16)', build: buildGoldMinePack },
+  { id: 'gold_mine_wp07_film', label: WP07_FILM_TITLE, build: buildWP07FilmPack },
+  { id: 'gold_mine_wp07', label: 'Gold Mine · Settling Pond W.Pit 07', build: buildWP07Pack },
   { id: 'town', label: 'SUMBU TERAKHIR · Scene 01/10 (2 min, WIP)', build: buildTownRigmoPack },
   { id: 'arena', label: 'Parkour Stunt Arena (2 Scenes)', build: buildArenaRigmoPack },
   { id: 'minimarket', label: 'Rigmo Mart 24H (Custom Map · 2 Scenes)', build: buildMinimarketRigmoPack },

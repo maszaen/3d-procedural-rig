@@ -252,7 +252,7 @@ export class HorseMountController {
   // Pegas sekunder pinggul pengendara di atas pelana
   private riderBounceY = 0;
   private riderBounceVel = 0;
-  private prevSeatY = 0;
+  private prevSeatHeight = 0;
   private seatInit = false;
 
   // State Memacu Kuda (`RDR2 Two-Hand Rein Snap & Smooth Heel Spur`)
@@ -367,8 +367,6 @@ export class HorseMountController {
   private tmpProbeC = new THREE.Vector3();
   private tmpProbeD = new THREE.Vector3();
   private tmpWp0 = new THREE.Vector3();
-  private tmpWp1 = new THREE.Vector3();
-  private tmpWp2 = new THREE.Vector3();
   private tmpTorsoA = new THREE.Vector3();
   private tmpTorsoB = new THREE.Vector3();
   private tmpFkAnkle = new THREE.Vector3();
@@ -1629,7 +1627,7 @@ export class HorseMountController {
    *  • Saat Kuda Lompat: Postur *Two-Point Forward Seat* atletis (`+11cm` dari pelana, condong `+38°` sejajar tengkuk,
    *    kedua tangan maju *crest release*) lalu meredam empuk saat kaki depan kuda mendarat!
    */
-  private computeSeatedPose(
+  computeSeatedPose(
     dt: number,
     horseLoco: HorseLocomotion,
     horseModel: HorseModel,
@@ -1640,12 +1638,14 @@ export class HorseMountController {
     const seat = this.anchors.seat;
     const info = horseLoco.getRiderActionInfo();
 
+    // Pegas merespons ayunan pelana, tanpa dorongan konstan saat naik/turun bukit.
+    const seatHeight = seat.y - horseLoco.groundY;
     if (!this.seatInit) {
-      this.prevSeatY = seat.y;
+      this.prevSeatHeight = seatHeight;
       this.seatInit = true;
     }
-    const seatVelY = (seat.y - this.prevSeatY) / Math.max(dt, 1e-4);
-    this.prevSeatY = seat.y;
+    const seatVelY = (seatHeight - this.prevSeatHeight) / Math.max(dt, 1e-4);
+    this.prevSeatHeight = seatHeight;
 
     const springK = 140;
     const dampC = 19.5;
@@ -1693,6 +1693,14 @@ export class HorseMountController {
     // `seat.y + 0.125` membuat bagian bawah `pelvisCap` (`-0.15m`) duduk pas di permukaan atas kulit pelana (`1.33m`)!
     let seatLiftY = 0.125 + wCanter * 0.010 + wGallop * 0.016 + sustainedSprint * 0.018;
     let seatFwdOffset = -0.025 + helpB * 0.025;
+
+    // Kemiringan tanah terpisah dari anggukan tiap langkah. Saat menurun
+    // pinggul duduk lebih dalam dan bahu kembali mendekati vertikal.
+    const grade = clamp(info.slopePitchDeg, -21, 21) * wWalk;
+    const downhill = Math.max(0, -grade) / 21;
+    targetWorldLeanDeg += grade * (grade > 0 ? 0.52 : lerp(0.48, 1.0, wGallop));
+    seatFwdOffset += grade * 0.0006;
+    seatLiftY -= downhill * wCanter * 0.016;
 
     // Tarik kendali `Ctrl` (Rem / Mundur): duduk dalam di pelana & condong ke belakang menarik kekang!
     if (info.reinPull > 0.02 || horseLoco.gaitLabel === 'back') {
@@ -1770,8 +1778,10 @@ export class HorseMountController {
     const breathDeg = (1 - wWalk) * Math.sin(this.mountedTime * 2.0) * 1.0;
 
     const rawLeanRad = (targetWorldLeanDeg + gallopWaveDeg + breathDeg) * DEG2RAD;
-    const turnBankDeg = clamp(-horseLoco.turnRate * (2.8 + spd * 0.85), -11, 11);
-    const rawRollRad = (-horseLoco.curSnap.bodyRollDeg * 0.55 + turnBankDeg) * DEG2RAD;
+    // Ikuti bank kuda sampai keluar tikungan. Rotasi bahu ke arah belok
+    // juga menyumbang kemiringan lateral saat dada condong ke depan.
+    const turnBankDeg = clamp(-horseLoco.turnRate * spd * 0.17, -3, 3);
+    const rawRollRad = (horseLoco.curSnap.bodyRollDeg * 0.65 + turnBankDeg) * DEG2RAD;
     const rawTwistRad = clamp(horseLoco.turnRate * 0.12 + horseLoco.spineBendDegS * DEG2RAD * 0.22, -0.25, 0.25);
 
     const rate = isJumpOrRear || snapProg >= 0 ? 20 : 14;
@@ -1785,10 +1795,14 @@ export class HorseMountController {
       : 0;
 
     out.groundY = horseLoco.groundY;
-    out.pelvis
-      .copy(seat)
-      .addScaledVector(this.tmpFwd, seatFwdOffset)
-      .setY(seat.y + seatLiftY + this.riderBounceY + gallopHalfSeatWave);
+    const lift = seatLiftY + this.riderBounceY + gallopHalfSeatWave;
+    // Dudukan bergerak dalam sumbu pelana. Gerakan khusus memiliki lintasan
+    // panggul sendiri dalam sumbu dunia (mis. ketika kuda berdiri).
+    if (isJumpOrRear) {
+      out.pelvis.copy(seat).addScaledVector(this.tmpFwd, seatFwdOffset).setY(seat.y + lift);
+    } else {
+      out.pelvis.set(0, lift, seatFwdOffset).applyQuaternion(this.anchors.bodyQuat).add(seat);
+    }
 
     const torsoWorldYaw = wrapAngle(hYaw + this.smoothTwistRad);
     this.setBodyWorldQuat(torsoWorldYaw, this.smoothLeanRad, this.smoothRollRad, out.torsoQ);
@@ -1806,7 +1820,8 @@ export class HorseMountController {
     const gazeBlend = 1 - Math.exp(-7 * dt);
     this.smoothGazeYaw = lerp(this.smoothGazeYaw, clamp(this.gazeYaw, -68, 68) * DEG2RAD, gazeBlend);
     this.smoothGazePitch = lerp(this.smoothGazePitch, -clamp(this.gazePitch, -35, 25) * DEG2RAD, gazeBlend);
-    const headPitchWorld = 0.06 + snapHeadNod + patEnv * 0.18 - info.reinPull * 0.14 + this.smoothGazePitch * (1 - this.aimS);
+    const trailLook = isJumpOrRear ? 0 : -grade * DEG2RAD * 0.38 * (1 - this.aimS);
+    const headPitchWorld = 0.06 + trailLook + snapHeadNod + patEnv * 0.18 - info.reinPull * 0.14 + this.smoothGazePitch * (1 - this.aimS);
     const buddyLookOffset =
       helpB > 0.01
         ? this.rearFeedback.buddyMountSide * helpB * 0.72
@@ -1827,28 +1842,24 @@ export class HorseMountController {
       const side = i === 0 ? 1 : -1;
       const st = i === 0 ? this.anchors.stirrupL : this.anchors.stirrupR;
 
-      const fwdBoot = -0.045 - spurHeelPulse * 0.095 + info.reinPull * 0.065 + landingBootBrace;
-      const latBoot = side * (0.042 + spurHeelPulse * 0.015);
-      const liftBoot = DIM.ankleH * 0.85 + spurHeelPulse * 0.038;
-
-      this.tmpTarget
-        .copy(st)
-        .addScaledVector(this.tmpSide, latBoot)
-        .addScaledVector(this.tmpFwd, fwdBoot)
-        .setY(st.y + liftBoot);
-
-      this.tmpPole
-        .copy(this.tmpFwd)
-        .multiplyScalar(0.74)
-        .addScaledVector(this.tmpSide, side * 0.68)
-        .setY(0.14)
-        .normalize();
+      const fwdBoot = -0.062 - spurHeelPulse * 0.045 + info.reinPull * 0.045 + landingBootBrace;
+      const latBoot = side * (0.008 + spurHeelPulse * 0.015);
+      const liftBoot = DIM.ankleH + spurHeelPulse * 0.025;
+      this.tmpTarget.set(latBoot, liftBoot, fwdBoot).applyQuaternion(this.anchors.bodyQuat).add(st);
+      this.tmpPole.set(side * 0.55, 0.1, 0.82).normalize().applyQuaternion(this.anchors.bodyQuat);
 
       solveTwoBone(out.hip[i], this.tmpTarget, DIM.thigh, DIM.shin, this.tmpPole, out.knee[i], out.ankle[i]);
 
-      // Sudut tumit turun koboi alami di sanggurdi (`~85°..94°` pada engsel ankle, 100% konsisten dengan Mount & Dismount!)
-      const stirrupPlantar = isJumpOrRear ? -0.08 : -0.04 + spurHeelPulse * 0.10;
-      this.setAnatomicalFootToe(i as 0 | 1, this.tmpPole, this.tmpFwd, stirrupPlantar, out);
+      // Arahkan telapak melintasi pijakan. Pole lutut yang terbuka untuk
+      // mengapit badan kuda tidak menentukan arah ujung sepatu.
+      this.tmpFootDir.set(side * 0.16, 0.045 - spurHeelPulse * 0.1, 1).normalize().applyQuaternion(this.anchors.bodyQuat);
+      this.tmpShinDown.subVectors(out.ankle[i], out.knee[i]).normalize();
+      const cosAnkle = -this.tmpShinDown.dot(this.tmpFootDir);
+      if (cosAnkle > 0.5) {
+        this.tmpFootDir.addScaledVector(this.tmpShinDown, cosAnkle).normalize()
+          .multiplyScalar(Math.sqrt(0.75)).addScaledVector(this.tmpShinDown, -0.5);
+      }
+      out.toe[i].copy(out.ankle[i]).addScaledVector(this.tmpFootDir, DIM.footLen);
     }
 
     // ── 4. IK KEDUA TANGAN: HENTAKAN TALI KENDALI DUA TANGAN (`REIN SNAP` RDR2), CREST RELEASE LOMPAT, & ELUS LEHER! ──
@@ -2241,7 +2252,6 @@ export class HorseMountController {
     /* ═══════════════════════ B. RUNNING VAULT MOUNT (0.96s — LOMPAT SUNGGUHAN: JONGKOK -15cm -> TOLAK KAKI PENUH -> PARABOLA GRAVITASI -9.81 m/s²!) ═══════════════════════ */
     const vaultYaw = wrapAngle(hYaw - side * 1.24);
     const launchU = 0.16;  // Akhir jongkok dalam (`-15cm`) & momen tolakan eksplosif!
-    const toeOffU = 0.22;  // Kaki penumpu baru lepas tanah setelah melurus penuh (`triple extension`!)
     const apexU = 0.58;    // Puncak parabola gravitasi bumi (`-9.81 m/s²`!)
     const seatHitU = 0.78; // Jatuh gravitasi bumi tepat ke pelana!
 

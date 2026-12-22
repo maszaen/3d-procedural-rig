@@ -124,7 +124,7 @@ export class AnimGizmo {
       m.position.copy(c.pos);
       if (rotOnly) {
         m.quaternion.copy(c.frame).multiply(_qRingFlat);
-        m.scale.setScalar(d * (c.def.id === 'chest' || c.def.id === 'body' ? 0.03 : 0.022));
+        m.scale.setScalar(Math.min(0.085, d * (c.def.id === 'chest' ? 0.025 : 0.014)) * (isHover ? 1.2 : 1));
       } else {
         m.quaternion.identity();
         m.scale.setScalar(d * (c.def.id === 'root' ? 0.011 : 0.0085) * (isHover ? 1.35 : 1));

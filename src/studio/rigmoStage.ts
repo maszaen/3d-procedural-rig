@@ -640,7 +640,7 @@ export class RigmoStage {
     readonly session: RigmoSession
   ) {
     this.camManager = new SceneCameraManager3D(engine.scene);
-    this.animEditor = new AnimEditor(session, engine.scene);
+    this.animEditor = new AnimEditor(session, engine.scene, () => engine.terrain, (id) => this.movePair(id));
     session.animClamp = (id, v) => this.animEditor.clampJointValues(id, v);
     this.animEditor.heightAt = (x, z, refY) => this.engine.terrain.heightAt(x, z, refY);
     this.jointLabStore = new JointLabStore();
@@ -1369,6 +1369,16 @@ export class RigmoStage {
       if (n) parts.push(`${n} key`);
     }
     return parts.join(' · ');
+  }
+
+  /** Move memakai pasangan dari frame yang terlihat, termasuk pasangan hasil take. */
+  movePair(actorId: string) {
+    const horse = this.session.animRigOf(actorId) === 'horse';
+    const horseId = horse ? actorId : this.horseOfRider(actorId);
+    if (!horseId) return null;
+    const riderId = horse ? this.riderOfHorse(horseId) : actorId;
+    const view = riderId ? this.slots.get(riderId)?.view : null;
+    return { horseId, riderId, riderBase: view?.group.visible ? view.baseWP : null };
   }
 
   /** Aktor yang menunggangi kuda `horseId` pada frame yang sedang tampil. */
@@ -3407,6 +3417,18 @@ export class RigmoStage {
     // Animasi aktor buatan user di atas pose dasar (sim / cache / film set)
     this.animEditor.armHorses(this.horseSlots.values(), false);
     this.animEditor.applyHumans(this.slots.values());
+    // Setelah interpolasi, cache, Move dan keyframe, gunakan tangan yang tampil.
+    for (const h of this.horseSlots.values()) h.model.setReinHands(null);
+    for (const actor of this.slots.values()) {
+      if (!actor.view.group.visible) continue;
+      const id = this.horseOfRider(actor.id);
+      const horse = id ? this.horseSlots.get(id) : null;
+      actor.view.contactShadow.visible = true;
+      if (!horse?.model.group.visible) continue;
+      const pose = this.animEditor.finalPose(actor.id) ?? actor.view.baseWP;
+      actor.view.contactShadow.visible = horse.mountCtrl.isActive && !horse.mountCtrl.isMounted;
+      if (!horse.mountCtrl.isActive || horse.riderId === actor.id) horse.model.setReinHands(pose.hand);
+    }
     this.maybeScanAnim();
     const rendering = !!this.renderJob?.active;
     const showHelpers = !rendering && this.session.showOverlays && !this.session.playing;
@@ -3552,7 +3574,10 @@ export class RigmoStage {
         if (this.slots.has(id)) this.animEditor.scanActor(id, this.horseSlots);
       }
     }
-    if (this.animEditor.issuesVersion !== this.issuesSeen && !s.playing) {
+    // setAnimValues / seek memberi tahu UI sebelum pose baru dihitung. Segarkan angka sesudah FK.
+    const poseKey = s.animSel ? `${s.animSel.actorId}|${s.frame}|${s.editRev}|${this.animEditor.issuesVersion}` : '';
+    if (!s.playing && (s.animPoseKey !== poseKey || this.animEditor.issuesVersion !== this.issuesSeen)) {
+      s.animPoseKey = poseKey;
       this.issuesSeen = this.animEditor.issuesVersion;
       // tanda anomali di timeline/inspector diperbarui (tanpa menandai file berubah)
       queueMicrotask(() => s.notify());
@@ -3790,7 +3815,7 @@ export class RigmoStage {
     }
 
     // Editor animasi: gizmo sendi / pilih aktor (free & viewfinder)
-    if (e.button === 0 && !e.altKey && !this.session.playing) {
+    if (e.button === 0 && !e.altKey && !this.session.playing && !this.session.sceneRec) {
       const cam = this.pickCamera ?? this.engine.cam.camera;
       let helperHit = false;
       if (this.session.viewMode === 'free') {
@@ -3892,7 +3917,7 @@ export class RigmoStage {
     return false;
   }
 
-  private onPointerMove(_e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
+  private onPointerMove(e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
     if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab' || this.recLive) {
       return false;
     }
@@ -3955,7 +3980,7 @@ export class RigmoStage {
       return true;
     }
 
-    if (this.animEditor.pointerMove(ndc, this.pickCamera ?? this.engine.cam.camera, dx, dy)) return true;
+    if (this.animEditor.pointerMove(ndc, this.pickCamera ?? this.engine.cam.camera, dx, dy, e.pointerId)) return true;
 
     if (this.activeGizmoDrag) {
       const gd = this.activeGizmoDrag;
@@ -4017,7 +4042,7 @@ export class RigmoStage {
       this.lockedViewDrag = 'none';
       return true;
     }
-    if (this.animEditor.pointerUp()) return true;
+    if (this.animEditor.pointerUp(e)) return true;
     if (this.activeGizmoDrag) {
       this.activeGizmoDrag = null;
       return true;

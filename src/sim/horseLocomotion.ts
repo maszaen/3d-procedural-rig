@@ -26,7 +26,7 @@ import type { Terrain } from './terrain';
 const RAD2DEG = 180 / Math.PI;
 const GRAVITY = 18.5;
 /** Tinggi undakan maksimum yang boleh dinaiki kuda (tangga/trotoar <= 0.42m boleh, platform tinggi ditahan!). */
-const MAX_HORSE_STEP_UP = 0.42;
+export const MAX_HORSE_STEP_UP = 0.42;
 
 export type HorseGaitLabel = 'idle' | 'graze' | 'back' | 'walk' | 'trot' | 'canter' | 'gallop' | 'rear' | 'jump' | 'ragdoll';
 
@@ -246,6 +246,8 @@ export class HorseLocomotion {
 
   /** Mode jelajah mandiri (Autonomous Roaming saat tidak ditunggangi) */
   autonomousRoam = false;
+  /** Target seretan Studio bisa berjarak hanya beberapa sentimeter, juga di samping/belakang kuda. */
+  preciseTarget = false;
   isMountedOrBusy = false;
   private roamIdleTimer = 2.4;
   private idleStillTimer = 0;
@@ -349,6 +351,7 @@ export class HorseLocomotion {
 
   /** Keadaan terhaluskan untuk animasi sekunder organik (termasuk lengkungan tulang belakang kanan-kiri `spineBendDegS`!) */
   private slopePitchDegS = 0;
+  private groundPitchDeg = 0;
   private bodyRollDegS = 0;
   spineBendDegS = 0;
   private neckYawDegS = 0;
@@ -481,12 +484,28 @@ export class HorseLocomotion {
     return { x: c2.x, z: c2.z };
   }
 
+  // Saat gallop, pusat badan sewaktu mendarat bisa 6 m di depan posisi
+  // sekarang. Ikuti kenaikan bertahap, tetapi jangan panjat sisi tegak ramp.
+  private predictedGroundAt(x: number, z: number): number {
+    const target = this.terrain.heightAt(x, z, this.groundY);
+    if (target <= this.groundY + MAX_HORSE_STEP_UP) return this.groundY;
+    const n = Math.ceil(Math.hypot(x - this.x, z - this.z) / 0.6);
+    let y = this.groundY;
+    for (let i = 1; i <= n; i++) {
+      const next = this.terrain.heightAt(lerp(this.x, x, i / n), lerp(this.z, z, i / n), y);
+      if (next - y > MAX_HORSE_STEP_UP) return this.groundY;
+      y = next;
+    }
+    return y;
+  }
+
   private restHoofWorld(
     i: number,
     cx = this.x,
     cz = this.z,
     head = this.heading,
-    spineBendDeg = this.spineBendDegS
+    spineBendDeg = this.spineBendDegS,
+    refY = this.groundY
   ) {
     const sn = Math.sin(head);
     const cs = Math.cos(head);
@@ -513,8 +532,8 @@ export class HorseLocomotion {
     // Konvensi lokal Rigmo: +Z depan = (sin(h), cos(h)), +X kiri = (cos(h), -sin(h))
     const rawWx = cx + lx * cs + lz * sn;
     const rawWz = cz - lx * sn + lz * cs;
-    const safe = this.clampHoofXZAgainstObstacles(rawWx, rawWz, this.groundY, 0.11);
-    const wy = this.hoofGroundAt(safe.x, safe.z, this.groundY);
+    const safe = this.clampHoofXZAgainstObstacles(rawWx, rawWz, refY, 0.11);
+    const wy = this.hoofGroundAt(safe.x, safe.z, refY);
     return { x: safe.x, y: wy, z: safe.z };
   }
 
@@ -541,6 +560,7 @@ export class HorseLocomotion {
     this.jumpLandDipTimer = 0;
     this.idleStillTimer = 0;
     this.slopePitchDegS = 0;
+    this.groundPitchDeg = 0;
     this.bodyRollDegS = 0;
     this.spineBendDegS = 0;
     this.neckYawDegS = 0;
@@ -709,7 +729,7 @@ export class HorseLocomotion {
     this.targetZ = tz;
     this.targetSpeed = clamp(speed, 1.2, this.gallopMaxSpeed);
     this.targetExitSpeed = clamp(exitSpeed, 0, this.targetSpeed);
-    this.targetStopRadius = Math.max(0.35, stopRadius);
+    this.targetStopRadius = Math.max(this.preciseTarget ? 0.035 : 0.35, stopRadius);
     this.replanPath();
   }
 
@@ -852,6 +872,7 @@ export class HorseLocomotion {
       airProgress: uAir,
       landProgress: clamp(this.specialTimer / 0.27, 0, 1),
       reinPull: this.reinPullBlendS,
+      slopePitchDeg: this.slopePitchDegS,
       hindKick: this.hindKickPulse,
     };
   }
@@ -1144,7 +1165,7 @@ export class HorseLocomotion {
         // Kurva pengereman antisipatif v = sqrt(v_keluar² + 2·a·d): berhenti tepat di tujuan, atau hanya melambat ke
         // kecepatan lintasan bila titik ini sekadar waypoint.
         const remDist = Math.max(0, distGoal - (passThrough ? passR : this.targetStopRadius * 0.55));
-        const brakeA = passThrough ? 4.2 : 2.35;
+        const brakeA = passThrough ? 4.2 : this.preciseTarget ? 1.95 : 2.35;
         let spd = Math.min(this.targetSpeed, Math.max(0.85, Math.sqrt(this.targetExitSpeed ** 2 + 2 * brakeA * remDist)));
         // Tikungan jalur A*: melambat sebelum belokan sesuai batas cengkeraman lateral kuku (a_lat ≈ 11 m/s²)
         if (this.navWpIdx < this.navWaypoints.length - 1) {
@@ -1341,7 +1362,11 @@ export class HorseLocomotion {
         : smoothstep(0.95, 2.35, absDiff) * smoothstep(2.20, 5.20, Math.max(this.speed, desSpeed));
 
       let targetFwd: number;
-      if (isWalkRegime) {
+      if (this.preciseTarget && this.cmdMode === 'target') {
+        // Langkahkan kaki di tempat sebelum berangkat. Dekati tujuan tanpa radius putar minimum.
+        const remaining = Math.hypot(this.targetX - this.x, this.targetZ - this.z);
+        targetFwd = Math.min(effectiveDesSpeed, 4 * remaining) * (1 - smoothstep(0.16, 0.82, absDiff));
+      } else if (isWalkRegime) {
         const walkKeep = lerp(1.0, 0.93, smoothstep(1.80, 2.90, absDiff));
         targetFwd = Math.max(0.90, effectiveDesSpeed * walkKeep);
       } else {
@@ -1475,6 +1500,7 @@ export class HorseLocomotion {
     }
 
     // Cek beda ketinggian tebing curam saat di darat (jangan naik tembok tinggi > 0.42m tanpa tangga!)
+    const prevGround = this.terrain.heightAt(this.x, this.z, this.terrain.refY);
     const candGround = this.terrain.heightAt(nextX, nextZ, this.terrain.refY);
     if (this.specialState !== 'jump' && candGround - this.groundY > MAX_HORSE_STEP_UP) {
       nextX = this.x;
@@ -1490,7 +1516,11 @@ export class HorseLocomotion {
     if (this.specialState === 'jump') {
       this.groundY = this.terrain.heightAt(this.x, this.z, this.terrain.refY);
     } else {
-      this.groundY = lerp(this.groundY, rawGroundHere, Math.min(1, dt * 22));
+      // Ikuti perubahan ketinggian lereng tanpa tertinggal saat gallop.
+      // Pertahankan peredaman undakan dan sisa selisih di awal lereng.
+      const rise = rawGroundHere - prevGround;
+      const followSlope = rise !== 0 && Math.abs(rise) < 0.1 && this.terrain.probeSurface(this.x, this.z, this.terrain.refY).isSmooth;
+      this.groundY = lerp(this.groundY + (followSlope ? rise : 0), rawGroundHere, Math.min(1, dt * 22));
     }
 
     this.speed = Math.hypot(this.vx, this.vz);
@@ -1563,7 +1593,8 @@ export class HorseLocomotion {
       Math.abs(frontGround - rearGround) < 0.85
         ? Math.atan2(frontGround - rearGround, 0.72) * RAD2DEG
         : 0;
-    this.slopePitchDegS = lerp(this.slopePitchDegS, clamp(rawSlopeDeg, -28, 28), Math.min(1, dt * 12));
+    this.groundPitchDeg = clamp(rawSlopeDeg, -28, 28);
+    this.slopePitchDegS = lerp(this.slopePitchDegS, this.groundPitchDeg, Math.min(1, dt * 12));
 
     // Lengkungan Tulang Belakang Kanan-Kiri (`spineBendDegS`) Proporsional Kecepatan + Antisipasi Kepala/Leher:
     const speedFlex =
@@ -2055,7 +2086,9 @@ export class HorseLocomotion {
     const desiredStanceSweep = isReversing
       ? 0.36
       : lerp(lerp(lerp(0.84 * lowSpdStrideScale, 0.88, wTrot), 0.91, wCanter), 0.94, wGallop) * collectSweepScale;
-    const naturalStrideLen = desiredStanceSweep / dutyFront;
+    // Move di Studio sering berangkat dari diam dan mengerem dalam beberapa langkah saja.
+    // Pendekkan sapuan supaya kuku depan sempat lepas sebelum disusul kuku belakang.
+    const naturalStrideLen = (desiredStanceSweep / dutyFront) * (this.preciseTarget ? 0.81 : 1);
 
     const freq =
       spd < 0.075 && !turningInPlace
@@ -2064,6 +2097,8 @@ export class HorseLocomotion {
         ? clamp(spd / naturalStrideLen, 0.52, 1.15)
         : turningInPlace
         ? 0.76
+        : this.preciseTarget
+        ? clamp(spd / naturalStrideLen, 1.05, 3.15)
         : clamp(spd / naturalStrideLen, 0.55, 2.82);
 
     // Tinggi angkatan kuku PROPORSIONAL panjang kaki stickman (`0.65m`) agar ayunan lutut mengalir alami (0% lipatan kotak 90°!):
@@ -2088,7 +2123,7 @@ export class HorseLocomotion {
     if (spd >= 0.075 || turningInPlace) {
       if (!this.wasMovingCycle) {
         this.wasMovingCycle = true;
-        this.phase = isReversing ? 0.12 : 0.62;
+        this.phase = isReversing ? 0.12 : this.preciseTarget ? 0.82 : 0.62;
       }
 
       const dirSign = isReversing ? -1 : 1;
@@ -2185,7 +2220,8 @@ export class HorseLocomotion {
           const midLookahead = Math.min(0.32, 0.48 * stanceDuration);
           const midBody = predictBodyAt(remSwing + midLookahead);
 
-          const midRest = this.restHoofWorld(i, midBody.cx, midBody.cz, midBody.yaw, this.spineBendDegS);
+          const landingY = this.predictedGroundAt(midBody.cx, midBody.cz);
+          const midRest = this.restHoofWorld(i, midBody.cx, midBody.cz, midBody.yaw, this.spineBendDegS, landingY);
           const midFwdX = isReversing ? -Math.sin(midBody.yaw) : Math.sin(midBody.yaw);
           const midFwdZ = isReversing ? -Math.cos(midBody.yaw) : Math.cos(midBody.yaw);
           const midLeftX = Math.cos(midBody.yaw);
@@ -2200,10 +2236,11 @@ export class HorseLocomotion {
           const candX = midRest.x + midFwdX * extraProtract + midLeftX * legBraceLat;
           const candZ = midRest.z + midFwdZ * extraProtract + midLeftZ * legBraceLat;
 
-          const safeLand = this.clampHoofXZAgainstObstacles(candX, candZ, this.groundY, 0.14);
+          const safeLand = this.clampHoofXZAgainstObstacles(candX, candZ, landingY, 0.14);
+          this.terrain.refY = this.groundY;
           h.landX = safeLand.x;
           h.landZ = safeLand.z;
-          h.landY = this.hoofGroundAt(h.landX, h.landZ, this.groundY);
+          h.landY = this.hoofGroundAt(h.landX, h.landZ, landingY);
           h.landBodyX = tdBody.cx;
           h.landBodyZ = tdBody.cz;
         };
@@ -2218,7 +2255,8 @@ export class HorseLocomotion {
             (relHorizDist > 0.54 || Math.abs(relLat) > 0.26) &&
             this.hooves[i ^ 1].mode === 'stance';
 
-          if (scheduledLiftoff || runningOverstretch) {
+          const trailing = this.preciseTarget && spd > 2.3 && relDx * snSkid + relDz * csSkid < -0.4;
+          if (scheduledLiftoff || runningOverstretch || trailing) {
             h.mode = 'swing';
             h.isStepFix = false;
             h.liftX = h.x;
@@ -2287,14 +2325,21 @@ export class HorseLocomotion {
               h.z -= leftAxZ * corr;
             }
 
-            const stepUp = Math.max(0, h.landY - h.liftY);
             const arcPow = isFrontLeg || isReversing ? 0.96 : lerp(0.92, 0.84, wRun);
             const bell = Math.sin(Math.pow(s, arcPow) * Math.PI);
             const legLift = liftHeight * (isFrontLeg || isReversing ? 1.0 : lerp(0.95, 1.15, wRun));
-            const baseArc = bell * (legLift + stepUp * 0.55);
-            const groundLineY = lerp(h.liftY, h.landY, s);
             const midGround = this.hoofGroundAt(h.x, h.z, this.groundY);
-            h.y = Math.max(groundLineY + baseArc, midGround + 0.02 * bell);
+            // Pada lereng satu ayunan gallop bisa melintasi kenaikan >1 m.
+            // Ukur angkatan dari tanah di bawah kuku. Sisakan tambahan hanya
+            // untuk undakan, termasuk saat menyeberangi ujung ramp ke dek.
+            const rise = h.landY - h.liftY;
+            const onSlope = Math.abs(rise) > 0.005 && (
+              this.terrain.probeSurface(h.liftX, h.liftZ, h.liftY).isSmooth ||
+              this.terrain.probeSurface(h.landX, h.landZ, h.landY).isSmooth
+            );
+            const step = onSlope ? 0 : clamp(rise, 0, MAX_HORSE_STEP_UP);
+            const groundLineY = onSlope ? midGround : lerp(h.liftY, h.landY, s);
+            h.y = Math.max(groundLineY + bell * (legLift + step * 0.55), midGround + 0.02 * bell);
 
             const foldPow = isFrontLeg || isReversing ? 0.78 : lerp(0.75, 0.65, wRun);
             const foldBell = Math.sin(Math.pow(s, foldPow) * Math.PI) * (1 - smoothstep(0.72, 1.0, s));
@@ -2530,7 +2575,9 @@ export class HorseLocomotion {
       const stopRearPitch = this.jumpLandDipTimer > 0 ? 0 : this.brakeSquatS * 95;
       const accelDrivePitch = clamp(-accelSurge * 2.4, -2.4, 3.0);
 
-      s.barrelY = this.groundY + HORSE_DIM.barrelCenterY + bobY - this.brakeSquatS - this.mountDipMS;
+      // Ruang tekuk saat menerima beban, juga mengimbangi kemiringan badan di lereng.
+      const compression = wWalk * (0.038 + 0.028 * wCanter) + 0.78 * (1 - Math.cos(this.slopePitchDegS / RAD2DEG));
+      s.barrelY = this.groundY + HORSE_DIM.barrelCenterY + bobY - Math.max(this.brakeSquatS, compression) - this.mountDipMS;
       s.bodyPitchDeg =
         this.slopePitchDegS +
         wWalk *
@@ -2657,6 +2704,7 @@ export class HorseLocomotion {
       x: this.renderScratch.x,
       z: this.renderScratch.z,
       groundY: this.renderScratch.groundY,
+      groundPitchDeg: this.groundPitchDeg,
       heading: this.renderScratch.heading,
       barrelY: this.renderScratch.barrelY,
       bodyPitchDeg: this.renderScratch.bodyPitchDeg,

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { mineDaylightGrade } from './wPit07/grade';
 
 /**
  * Pola sampel bokeh yang sama dengan BokehShader three.js (cincin 0.4 dengan skala 1 / 0.9 / 0.7 / 0.4).
@@ -201,6 +202,7 @@ export class DofPass extends Pass {
  *   3. Perspektif atmosferik halus di kejauhan + Filmic Color Grading (vibrance alami, highlight matahari hangat, shadow langit biru sejuk)
  */
 export class CinematicGradePass extends Pass {
+  private readonly standardGrade: string;
   camera: THREE.Camera;
   depthTexture: THREE.DepthTexture;
   readonly material: THREE.ShaderMaterial;
@@ -333,7 +335,15 @@ export class CinematicGradePass extends Pass {
       depthTest: false,
       depthWrite: false,
     });
+    this.standardGrade = this.material.fragmentShader;
     this.quad = new FullScreenQuad(this.material);
+  }
+
+  setMineDaylight(enabled: boolean) {
+    const shader = enabled ? mineDaylightGrade : this.standardGrade;
+    if (this.material.fragmentShader === shader) return;
+    this.material.fragmentShader = shader;
+    this.material.needsUpdate = true;
   }
 
   setSize(w: number, h: number) {
@@ -434,7 +444,8 @@ export class PostFX {
     this.sceneRT.setSize(Math.round(w * pr), Math.round(h * pr));
     this.grade.setSize(Math.round(w * pr), Math.round(h * pr));
   }
-  setCinematic(enabled: boolean) {
+  setCinematic(enabled: boolean, wp07Film = false) {
+    this.grade.setMineDaylight(wp07Film);
     this.grade.enabled = enabled;
   }
   setDof(focus: number, amount: number, phys?: { fstop: number; focalMm: number; aspect: number }) {
