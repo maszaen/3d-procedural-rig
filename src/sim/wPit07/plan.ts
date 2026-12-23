@@ -1,7 +1,5 @@
-// Image-space digitisation of temp123/map.jpg (851 × 864). Numbers in this file
+// Image-space digitisation of arsip/bahan/temp123/map.jpg (851 × 864). Numbers in this file
 // refer to pixels in that image. Dimensions are visual estimates, not a survey.
-export const WP07_ID = 'gold_mine_wp07';
-export const WP07_FILM_ID = 'gold_mine_wp07_film';
 export type UV = [number, number];
 export type XYZ = [number, number, number];
 export const X = (u: number) => (u - 425) * 0.5;
@@ -415,30 +413,6 @@ export const local = (origin: UV, yaw: number, x: number, y: number, z: number):
   X(origin[0]) + x * Math.cos(yaw) + z * Math.sin(yaw),
   y,
   Z(origin[1]) + z * Math.cos(yaw) - x * Math.sin(yaw),
-];
-export const outletPoint = (x: number, y: number, z: number) => local(gate, gateYaw, x, y, z);
-export const armPoint = (x: number, y: number, z: number) => outletPoint(-z, y, x - elbow);
-export const views: { name: string; eye: XYZ; target: XYZ; span?: number }[] = [
-  { name: 'Denah W.Pit 07', eye: at(425, 600, 432.01), target: at(425, 0, 432), span: 884 * 0.5 },
-  { name: 'Seluruh kawasan', eye: at(388, 436, 949), target: at(421, -4, 482) },
-  { name: 'Settling pond', eye: at(403, 297, 765), target: at(565, -1, 420) },
-  { name: 'Sump dan pompa', eye: at(22, -15, 697), target: at(47, -21.27, 675) },
-  { name: 'Instalasi PAC', eye: local(inlet, pacYaw, 7.4, 5.65, 10.3), target: local(inlet, pacYaw, 0, 1, 0) },
-  {
-    name: 'Pertemuan dua aliran',
-    eye: local(inlet, pacYaw, -0.72, 2.08, -9.75),
-    target: local(inlet, pacYaw, 3.2, 0.29, -5.1),
-  },
-  { name: 'Saluran antarkolam', eye: at(538, 7.1, 524), target: at(544, -1.11, 495) },
-  { name: 'Pipa penutup dan pintu air', eye: outletPoint(4.7, 2.7, 6.2), target: outletPoint(0.55, -2.06, -0.7) },
-  { name: 'Titik penaatan · SPARING', eye: armPoint(-0.65, 1.74, -2.12), target: armPoint(0, -3.18, -5.34) },
-  { name: 'Aliran ke sungai', eye: outletPoint(3, 22, 1.5), target: outletPoint(7, -3, -4.7) },
-  { name: 'Keluaran pintu air', eye: outletPoint(-2, 0.49, -3.2), target: outletPoint(0, -3.4, -1.3) },
-  {
-    name: 'Drum pencampur dan stok PAC',
-    eye: local(inlet, pacYaw, 2.61, 2.5, 5.36),
-    target: local(inlet, pacYaw, -0.63, 0.92, 1.1),
-  },
 ];
 
 // Fit each culvert to the two mapped banks, not the centroid of its pond.

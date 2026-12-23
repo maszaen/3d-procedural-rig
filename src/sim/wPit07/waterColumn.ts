@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { sediment } from '../../../mine-film/wp07/film/floc.js';
+import { sediment } from './floc.js';
 import { ponds } from './plan';
 import { ground } from './ground';
 import { SUN_DIRECTION } from './daylight';

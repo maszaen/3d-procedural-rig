@@ -361,16 +361,6 @@ function clipFrame(clip: TakeClip, part: 'human' | 'horse', i: number, xf: TakeX
   return out;
 }
 
-/** Cari take terpasang yang menutupi frame film `f` (take terakhir di daftar menang bila tumpang tindih). */
-export function takeAt(takes: PlacedTake[] | undefined, f: number): PlacedTake | undefined {
-  if (!takes) return undefined;
-  for (let i = takes.length - 1; i >= 0; i--) {
-    const t = takes[i];
-    if (f >= t.f0 && f <= takeEnd(t)) return t;
-  }
-  return undefined;
-}
-
 const hasPart = (t: PlacedTake, clips: Record<string, TakeClip> | undefined) => {
   const c = clips?.[t.clip];
   return !!c && !!(t.part === 'human' ? c.human : c.horse);
@@ -417,12 +407,6 @@ export function takeWeight(t: PlacedTake, f: number): number {
   return w;
 }
 
-/** Frame `f` sedang berada di jendela blend masuk/keluar sebuah take (pose campuran dua sumber). */
-export function takeBlendingAt(takes: PlacedTake[] | undefined, clips: Record<string, TakeClip> | undefined, f: number): boolean {
-  const t = coveringTake(takes, clips, f, []);
-  return !!t && takeWeight(t, f) < 0.999;
-}
-
 /** Bobot pose key (blend hasil bake) di frame `f`; 1 di luar rentang pose key. */
 export function poseKeyWeightAt(poseKeys: PoseKey[] | undefined, f: number): number {
   if (!poseKeys || !poseKeys.length || f < poseKeys[0].f || f > poseKeys[poseKeys.length - 1].f) return 1;
@@ -452,24 +436,6 @@ export function baseBlendingAt(
   const t = coveringTake(takes, clips, f, []);
   if (t) return takeWeight(t, f) < 0.999;
   return poseKeyWeightAt(poseKeys, f) < 0.999;
-}
-
-/** Sumber gerak yang menentukan pose dasar di frame `f` (untuk label/tampilan timeline). */
-export type BaseSource = 'take' | 'pose' | 'hold' | 'procedural';
-export function baseSourceAt(
-  takes: PlacedTake[] | undefined,
-  poseKeys: PoseKey[] | undefined,
-  clips: Record<string, TakeClip> | undefined,
-  f: number
-): { kind: BaseSource; take?: PlacedTake } {
-  const t = coveringTake(takes, clips, f, []);
-  if (t) return { kind: 'take', take: t };
-  if (poseKeys && poseKeys.length && f >= poseKeys[0].f && f <= poseKeys[poseKeys.length - 1].f) return { kind: 'pose' };
-  const h = heldTakeAt(takes, f, clips);
-  if (h) return { kind: 'hold', take: h };
-  const lk = poseKeys && poseKeys.length ? poseKeys[poseKeys.length - 1] : null;
-  if (lk && lk.h === 1 && f > lk.f && !takes?.some((t) => t.f0 > lk.f && t.f0 <= f)) return { kind: 'hold' };
-  return { kind: 'procedural' };
 }
 
 /** Pose di bawah take/pose key (procedural) — dipakai untuk blend masuk/keluar ke/dari gerak procedural. */

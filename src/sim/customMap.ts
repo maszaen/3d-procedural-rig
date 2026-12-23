@@ -1,33 +1,35 @@
 /**
- * customMap.ts — Declarative Procedural Map Builder untuk file `.rigmo`.
+ * customMap.ts — Data sebuah map (`RigmoMapSpec`) dan lapisan perubahannya.
  *
- * Mengubah definisi JSON ringan (`RigmoMapSpec`, ~20-80 KB) menjadi:
- *   1) `Terrain` fisika deterministik (lantai pijak, tangga, tanjakan, dinding berlubang pintu, ruangan interior, batu/bukit)
- *   2) `World` 3D bergaya Toon Arsitektural Bersih dengan garis tepi tinta (`Kit` + `EdgesGeometry`)
- *
- * Dengan ini 1 file `.rigmo` benar-benar mandiri membawa 1 Map penuh + seluruh Project List-nya
- * tanpa perlu hardcode map baru di kode aplikasi untuk tiap episode baru.
+ * Map = dunia dasar (`base`, dibangun kode, lihat worlds.ts) + `elements` (daftar perubahan, beberapa KB):
+ * tambah bangunan / jalan / properti / kendaraan / model glb, atau kosongkan sebuah area (`clear`) lalu isi yang baru.
+ * Menduplikat map hanya menyalin data ini. Dunia dasarnya tidak pernah ikut berubah.
  */
-import { GOLD_MINE_MAP_ID, mineGround } from './goldMine';
-import { WP07_ID, WP07_FILM_ID } from './wPit07/plan';
-import { walkGround as wp07Ground } from './wPit07/ground';
-import { NUCLEON_WORLD_MAP_ID, nucleonWorldGround, registerNucleonTerrainPhysics } from './nucleonWorld';
-import { labGround } from './labGround';
 import * as THREE from 'three';
 import { Kit, type MatKey, type Opening } from './kit';
 import { Terrain } from './terrain';
 import { barrel, bench, crate, fence, lamp, tree, wagon } from './props';
 import type { NavBounds } from './nav';
 import type { SceneTheme, TeleportSpot, World } from './world';
-import { buildDemoTerrain } from './world';
-import { buildTown } from './town';
-import { ArenaHazardView } from './hazards';
+import { loadGlb, type GlbElement } from './glb';
+import type { VehicleId } from './vehicles/catalog';
+import { ASSETS, type AssetEntry, type AssetId } from '../assets/catalog';
+import type { ClearZone } from './kit';
 import { mulberry32 } from './mathx';
 
-export type MapBaseId = 'empty' | 'arena' | 'town';
+/** Dunia dasar. Pembangunnya di worlds.ts, daftar siap pakainya di src/maps/catalog.ts. `empty` = tanah datar. */
+export type MapBaseId = 'empty' | 'arena' | 'town' | 'gold_mine' | 'wpit07' | 'nucleon' | 'np01';
 export type GroundStyle = 'asphalt' | 'grass' | 'grid';
 
+/** Perubahan di atas dunia dasar. Meter, `yaw` dalam derajat. */
 export type MapElement =
+  /** Kosongkan area dunia dasar (bangunan, properti, dinding yang berpusat di dalam kotak ini). Berlaku untuk `town`. */
+  | ({ kind: 'clear' } & ClearZone)
+  /** Kendaraan yang bisa dinaiki, dari katalog kendaraan. */
+  | { kind: 'vehicle'; vehicle: VehicleId; x: number; z: number; yaw?: number; label?: string }
+  /** Benda dari katalog aset. */
+  | { kind: 'asset'; asset: AssetId; x: number; z: number; y0?: number; yaw?: number; scale?: number }
+  | GlbElement
   | { kind: 'road'; rect: [number, number, number, number]; color?: string }
   | { kind: 'deck'; x: number; z: number; w: number; d: number; h: number; yaw?: number; mat?: MatKey; tag?: 'deck' | 'step' | 'curb' }
   | { kind: 'slab'; x: number; z: number; w: number; d: number; top: number; thickness?: number; yaw?: number; mat?: MatKey }
@@ -70,8 +72,11 @@ export type MapElement =
     };
 
 export interface RigmoMapSpec {
+  /** Unik per map di dalam project. */
   id: string;
   name: string;
+  /** Asal map ini di katalog base map, mis. `copper_valley@1`. */
+  from?: string;
   base: MapBaseId;
   groundStyle?: GroundStyle;
   theme: SceneTheme;
@@ -83,6 +88,7 @@ export interface RigmoMapSpec {
   /** Tampilan film di atas peta kota. `wp07` = langit, matahari, kabut dan pewarnaan film W.Pit 07. */
   look?: 'wp07';
   teleports?: TeleportSpot[];
+  /** Perubahan di atas dunia dasar. Dunia dasarnya sendiri tidak disentuh. */
   elements?: MapElement[];
 }
 
@@ -154,9 +160,15 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
 
   for (const el of elements) {
     switch (el.kind) {
-      case 'road':
-        // Jalan datar di-render pada bidang tanah utama oleh createDeclarativeWorld
+      case 'asset':
+      case 'glb': {
+        const size = el.kind === 'glb' ? el.solid : (ASSETS[el.asset] as AssetEntry).solid;
+        if (!size) break;
+        const k = el.kind === 'asset' ? el.scale ?? 1 : 1;
+        kit.setFrame(el.x, el.z, (el.yaw ?? 0) * rad);
+        kit.obstacle('box', 0, 0, size[0] * k, size[1] * k, el.y0 ?? 0, size[2] * k);
         break;
+      }
 
       case 'deck': {
         const yaw = (el.yaw ?? 0) * rad;
@@ -363,30 +375,6 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
   }
 }
 
-export function buildSpecTerrain(spec: RigmoMapSpec): Terrain {
-  if (spec.base === 'arena') {
-    const t = buildDemoTerrain();
-    if (spec.elements?.length) applyDeclarativeElements(new Kit(t, false), spec.elements);
-    return t;
-  }
-  if (spec.base === 'town') {
-    const t = new Terrain();
-    buildTown(new Kit(t, false));
-    if (spec.elements?.length) applyDeclarativeElements(new Kit(t, false), spec.elements);
-    return t;
-  }
-  const t = new Terrain();
-  if (spec.id === GOLD_MINE_MAP_ID) t.baseFn = mineGround;
-  if (spec.id === WP07_ID || spec.id === WP07_FILM_ID) t.baseFn = wp07Ground;
-  if (spec.id === NUCLEON_WORLD_MAP_ID) {
-    t.baseFn = nucleonWorldGround;
-    registerNucleonTerrainPhysics(t);
-  }
-  if (spec.id === 'asset_lab') t.baseFn = labGround;
-  applyDeclarativeElements(new Kit(t, false), spec.elements);
-  return t;
-}
-
 function makeEnvGradient(): THREE.DataTexture {
   const data = new Uint8Array([168, 174, 186, 255, 228, 232, 240, 255, 255, 255, 255]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
@@ -431,36 +419,103 @@ function makeSurfaceTexture(base: string, specks: string[], seed: number, gridLi
   return tex;
 }
 
-/** Bangun World 3D lengkap dari `RigmoMapSpec` (`base === 'empty'` atau tambahan custom). */
-export function createCustomSpecWorld(scene: THREE.Scene, _terrain: Terrain, spec: RigmoMapSpec): World {
+type Layer = { setTheme: (theme: SceneTheme) => void; ready: Promise<void>; dispose: () => void };
+
+/** Gambar `elements` ke dalam `group` milik sebuah dunia (dunia kosong maupun di atas dunia dasar). */
+export function addElements(group: THREE.Group, elements: MapElement[], walkables: THREE.Object3D[]): Layer {
+  const gradMap = makeEnvGradient();
+  const roads = elements.filter((el) => el.kind === 'road');
+  if (roads.length) {
+    const roadTex = makeSurfaceTexture('#232730', ['#1d2028', '#2c313c'], 77);
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: roadTex,
+      roughness: 0.92,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    roads.forEach((el, idx) => {
+      const [x0, z0, x1, z1] = el.rect;
+      const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((x0 + x1) / 2, 0.01 + (idx % 8) * 0.002, (z0 + z1) / 2);
+      m.receiveShadow = true;
+      group.add(m);
+      walkables.push(m);
+      // Marka garis tengah putus-putus untuk jalan lebar
+      if (w > 18 && d >= 6) {
+        const dash = new THREE.PlaneGeometry(2.2, 0.16), dashMat = new THREE.MeshBasicMaterial({ color: 0xeab308 });
+        for (let x = Math.min(x0, x1) + 2; x < Math.max(x0, x1) - 2; x += 4.6) {
+          const dm = new THREE.Mesh(dash, dashMat);
+          dm.rotation.x = -Math.PI / 2;
+          dm.position.set(x, 0.018, (z0 + z1) / 2);
+          group.add(dm);
+        }
+      }
+    });
+  }
+
+  const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
+  for (const k of Object.keys(PALETTE) as MatKey[]) mats[k] = new THREE.MeshToonMaterial({ name: k, color: PALETTE[k], gradientMap: gradMap });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x0e1016 });
+  const kit = new Kit(new Terrain(), true);
+  applyDeclarativeElements(kit, elements);
+  const notClickable: MatKey[] = ['leaf', 'leafPine', 'trunk', 'mountain', 'mountainFar'];
+  for (const { key, mesh } of kit.finish(group, mats, edgeMat)) if (!notClickable.includes(key)) walkables.push(mesh);
+
+  const placed = elements.filter((el) => el.kind === 'asset');
+  const models = [
+    ...elements.filter((el) => el.kind === 'glb'),
+    ...placed.flatMap((el): GlbElement[] => {
+      const { glb }: AssetEntry = ASSETS[el.asset];
+      return glb ? [{ ...el, kind: 'glb', url: glb.url, scale: glb.scale * (el.scale ?? 1) }] : [];
+    }),
+  ].map((el) => loadGlb(group, el, walkables));
+  for (const el of placed) {
+    const { build }: AssetEntry = ASSETS[el.asset];
+    if (!build) continue;
+    const o = build();
+    o.position.set(el.x, el.y0 ?? 0, el.z);
+    o.rotation.y = (el.yaw ?? 0) * rad;
+    o.scale.multiplyScalar(el.scale ?? 1);
+    group.add(o);
+    walkables.push(o);
+  }
+  return {
+    ready: Promise.all(models.map((m) => m.ready)).then(() => undefined),
+    setTheme(theme) {
+      mats.glass.emissive.setHex(theme === 'dark' ? 0xffbe6b : 0x000000);
+      mats.glass.emissiveIntensity = theme === 'dark' ? 0.9 : 0;
+      edgeMat.color.setHex(theme === 'dark' ? 0x090b10 : 0x101218);
+    },
+    dispose() {
+      models.forEach((m) => m.dispose());
+      gradMap.dispose();
+    },
+  };
+}
+
+/** Dunia `empty`: tanah datar + lampu. Isinya seluruhnya dari `elements`. */
+export function createEmptyWorld(scene: THREE.Scene, spec: RigmoMapSpec): World {
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
 
   const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.0);
   hemi.position.set(0, 26, 0);
-  scene.add(hemi);
-
   const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   sun.position.set(16, 28, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera;
-  sc.left = -28;
-  sc.right = 28;
-  sc.top = 28;
-  sc.bottom = -28;
-  sc.near = 1;
-  sc.far = 95;
+  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 95 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  scene.add(sun, sun.target);
-
   const rim = new THREE.DirectionalLight(0xe2e8f0, 0.35);
   rim.position.set(-16, 14, -14);
-  scene.add(rim);
+  scene.add(hemi, sun, sun.target, rim);
 
-  const gradMap = makeEnvGradient();
   const style = spec.groundStyle ?? 'asphalt';
   const groundTex =
     style === 'grass'
@@ -469,68 +524,11 @@ export function createCustomSpecWorld(scene: THREE.Scene, _terrain: Terrain, spe
         ? makeSurfaceTexture('#252a36', ['#1f2430', '#2c3240'], 52, true)
         : makeSurfaceTexture('#323741', ['#2b303a', '#3b414d', '#252932'], 63, true);
   groundTex.repeat.set(60, 60);
-
-  const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95, metalness: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), groundMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95, metalness: 0 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
   walkables.push(ground);
-
-  const roadTex = makeSurfaceTexture('#232730', ['#1d2028', '#2c313c'], 77);
-  const roadMat = new THREE.MeshStandardMaterial({
-    map: roadTex,
-    roughness: 0.92,
-    metalness: 0,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-
-  (spec.elements ?? []).forEach((el, idx) => {
-    if (el.kind !== 'road') return;
-    const [x0, z0, x1, z1] = el.rect;
-    const w = Math.abs(x1 - x0);
-    const d = Math.abs(z1 - z0);
-    const geo = new THREE.PlaneGeometry(w, d);
-    const m = new THREE.Mesh(geo, roadMat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set((x0 + x1) / 2, 0.01 + (idx % 8) * 0.002, (z0 + z1) / 2);
-    m.receiveShadow = true;
-    group.add(m);
-    walkables.push(m);
-
-    // Marka garis tengah jalan putus-putus untuk jalan raya lebar
-    if (w > 18 && d >= 6) {
-      const dashGeo = new THREE.PlaneGeometry(2.2, 0.16);
-      const dashMat = new THREE.MeshBasicMaterial({ color: 0xeab308 });
-      for (let x = Math.min(x0, x1) + 2; x < Math.max(x0, x1) - 2; x += 4.6) {
-        const dm = new THREE.Mesh(dashGeo, dashMat);
-        dm.rotation.x = -Math.PI / 2;
-        dm.position.set(x, 0.018, (z0 + z1) / 2);
-        group.add(dm);
-      }
-    }
-  });
-
-  const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
-  for (const k of Object.keys(PALETTE) as MatKey[]) {
-    mats[k] = new THREE.MeshToonMaterial({ color: PALETTE[k], gradientMap: gradMap });
-  }
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x0e1016 });
-
-  const kit = new Kit(new Terrain(), true);
-  applyDeclarativeElements(kit, spec.elements);
-  const notClickable: MatKey[] = ['leaf', 'leafPine', 'trunk', 'mountain', 'mountainFar'];
-  for (const { key, mesh } of kit.finish(group, mats, edgeMat)) {
-    if (!notClickable.includes(key)) walkables.push(mesh);
-  }
-
-  let hazardView: ArenaHazardView | null = null;
-  if (spec.hazards) {
-    hazardView = new ArenaHazardView(gradMap);
-    group.add(hazardView.group);
-  }
 
   const targetMarker = new THREE.Mesh(
     new THREE.RingGeometry(0.18, 0.24, 36),
@@ -541,65 +539,29 @@ export function createCustomSpecWorld(scene: THREE.Scene, _terrain: Terrain, spe
   group.add(targetMarker);
 
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
-    if (theme === 'dark') {
-      const bg = 0x131824;
-      renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 48, 210);
-      hemi.color.setHex(0x8ea4cc);
-      hemi.groundColor.setHex(0x232733);
-      hemi.intensity = 0.72;
-      sun.color.setHex(0xc7d6ff);
-      sun.intensity = 1.25;
-      rim.intensity = 0.32;
-      mats.glass.emissive.setHex(0xffbe6b);
-      mats.glass.emissiveIntensity = 0.9;
-      edgeMat.color.setHex(0x090b10);
-    } else {
-      const bg = 0xd2e0ec;
-      renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 65, 260);
-      hemi.color.setHex(0xf8f5ec);
-      hemi.groundColor.setHex(0x575d68);
-      hemi.intensity = 1.15;
-      sun.color.setHex(0xfff4de);
-      sun.intensity = 2.15;
-      rim.intensity = 0.38;
-      mats.glass.emissive.setHex(0x000000);
-      mats.glass.emissiveIntensity = 0;
-      edgeMat.color.setHex(0x101218);
-    }
-    hazardView?.setTheme(theme);
+    const dark = theme === 'dark', bg = dark ? 0x131824 : 0xd2e0ec;
+    renderer.setClearColor(bg);
+    scn.fog = dark ? new THREE.Fog(bg, 48, 210) : new THREE.Fog(bg, 65, 260);
+    hemi.color.setHex(dark ? 0x8ea4cc : 0xf8f5ec);
+    hemi.groundColor.setHex(dark ? 0x232733 : 0x575d68);
+    hemi.intensity = dark ? 0.72 : 1.15;
+    sun.color.setHex(dark ? 0xc7d6ff : 0xfff4de);
+    sun.intensity = dark ? 1.25 : 2.15;
+    rim.intensity = dark ? 0.32 : 0.38;
   };
 
   const dispose = (scn: THREE.Scene) => {
     scn.remove(group, hemi, sun, sun.target, rim);
-    groundTex.dispose();
-    roadTex.dispose();
-    gradMap.dispose();
     const seen = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.geometry) m.geometry.dispose();
-      const mm = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mm)) mm.forEach((x) => seen.add(x));
-      else if (mm) seen.add(mm);
+      m.geometry?.dispose();
+      for (const mat of [m.material ?? []].flat()) seen.add(mat);
     });
     for (const m of seen) {
-      const tex = (m as THREE.MeshStandardMaterial).map;
-      if (tex) tex.dispose();
+      (m as THREE.MeshStandardMaterial).map?.dispose();
       m.dispose();
     }
   };
-
-  return {
-    group,
-    walkables,
-    hemi,
-    sun,
-    rim,
-    targetMarker,
-    updateDynamic: hazardView ? (simTime: number) => hazardView!.update(simTime) : undefined,
-    setTheme,
-    dispose,
-  };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
 }

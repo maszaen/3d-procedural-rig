@@ -261,12 +261,6 @@ export function grayScottOnMesh(
   return V;
 }
 
-/** Peta pola V → tinggi gyrus 0 (dasar sulcus) .. 1 (puncak gyrus) yang lebar & membulat. */
-export function gyrusHeight(v: number, vLo: number, vHi: number) {
-  const s = smooth(vLo, vHi, v);
-  return Math.sqrt(s);
-}
-
 /**
  * Profil gyrus dari jarak geodesik bertanda d (mm; + di gyrus, − di sulcus) → pergeseran KE DALAM (mm).
  * Bahu gyrus membulat (penampang ± setengah lingkaran), celah sulcus menyempit cepat ke dasar yang dalam.

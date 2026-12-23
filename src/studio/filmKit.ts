@@ -377,7 +377,7 @@ export class SceneBuilder {
     return this;
   }
 
-  build(durationSec: number, opts: { aspect?: AspectKey; mood?: Mood; summary?: string; workEye?: V3; workTarget?: V3 } = {}): RigmoProject {
+  build(durationSec: number, opts: { mapId?: string; aspect?: AspectKey; mood?: Mood; summary?: string; workEye?: V3; workTarget?: V3 } = {}): RigmoProject {
     const duration = this.f(durationSec);
     const conv = (s: PendingShot) => (s.gap === undefined ? null : ((base: number) => (t: number) => base + fr(t))(this.gapStartF(s.gap)));
     const shots = this.shots
@@ -410,6 +410,7 @@ export class SceneBuilder {
     return {
       id: this.id,
       title: this.title,
+      mapId: opts.mapId ?? '',
       summary: opts.summary ?? '',
       fps: FPS,
       duration,

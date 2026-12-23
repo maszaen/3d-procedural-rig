@@ -2,22 +2,13 @@
  * world.ts — Panggung 3D bergaya Toon Arsitektural Bersih (Cel-Shaded + Garis Siku EdgesGeometry).
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
-import { dressWatchPost } from './blackwood/world';
-import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
-import { WP07_ID, WP07_FILM_ID } from './wPit07/plan';
-import { createWP07Film } from './wPit07/film';
-import { createWP07 } from './wPit07/world';
-import { daylightTown } from './wPit07/townDaylight';
-import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
-import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
-import { createNp01World } from './np01/np01World';
-import { NP01_MAP_ID } from './np01/timeline';
+import { timberCell } from './timberCell';
 import { buildMountainMesh } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
 import { mulberry32 } from './mathx';
-import { Kit, MatKey } from './kit';
+import { Kit, MatKey, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
 import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS } from './town';
 import { Train } from './train';
@@ -36,7 +27,6 @@ import { BELLE, CITY_STREETS } from './belleRive';
 import { BAYOU, BAYOU_TRAILS, BAYOU_WATER, bayouMask, swampHeight } from './bayou';
 import { makeEarthTexture, buildTownMaterialTextures, makeFrontierRoadTexture, makeLakeWaterTexture } from './townTextures';
 import { ArenaHazardView, SWEEPER_CENTER, PENDULUM_RIG } from './hazards';
-import { applyDeclarativeElements, buildSpecTerrain, createCustomSpecWorld, type RigmoMapSpec } from './customMap';
 
 export type SceneTheme = 'dark' | 'light';
 
@@ -324,74 +314,11 @@ export const MAP_INFO: Record<MapId, MapInfo> = {
   town: TOWN_INFO,
 };
 
-export { buildSpecTerrain, createCustomSpecWorld, applyDeclarativeElements, type RigmoMapSpec };
-
-/** Batas nav efektif untuk spec: base `town` selalu mencakup seluruh peta kota terbaru (file lama menyimpan batas lama). */
-export function navBoundsForSpec(spec: RigmoMapSpec): NavBounds {
-  const b = spec.navBounds;
-  if (spec.base !== 'town') return b;
-  const t = MAP_INFO.town.nav;
-  return { x0: Math.min(b.x0, t.x0), z0: Math.min(b.z0, t.z0), x1: Math.max(b.x1, t.x1), z1: Math.max(b.z1, t.z1) };
-}
-
 export function buildTerrain(map: MapId): Terrain {
   if (map === 'arena') return buildDemoTerrain();
   const t = new Terrain();
   buildTown(new Kit(t, false));
   return t;
-}
-
-export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): World {
-  return runSteps(createWorldFromSpecSteps(scene, terrain, spec));
-}
-
-/** Versi bertahap `createWorldFromSpec` (loader berprogres). */
-export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): BuildSteps<World> {
-  if (spec.id === WP07_FILM_ID) {
-    yield 'W.Pit 07 · Kamera film 45 detik';
-    return createWP07Film(scene);
-  }
-  if (spec.id === WP07_ID) {
-    yield 'W.Pit 07 · settling pond dan instalasi PAC';
-    return createWP07(scene);
-  }
-  if (spec.id === GOLD_MINE_MAP_ID) {
-    yield 'Tambang emas';
-    return createGoldMineWorld(scene, spec);
-  }
-  if (spec.id === NUCLEON_WORLD_MAP_ID) {
-    yield 'Kota metropolis, gunung mansion, tol & bandara';
-    return createNucleonWorld(scene, spec);
-  }
-  if (spec.id === NP01_MAP_ID) {
-    yield 'Otak, neuron & sinaps (np01)';
-    return createNp01World(scene, spec);
-  }
-  if (spec.id === ASSET_LAB_MAP_ID) {
-    yield 'Lab aset glb';
-    return createAssetLabWorld(scene, terrain, spec);
-  }
-  if (spec.base === 'empty') {
-    return createCustomSpecWorld(scene, terrain, spec);
-  }
-  const baseWorld = yield* createWorldSteps(scene, terrain, spec.base);
-  if (baseWorld.townCast) baseWorld.townCast.visible = spec.townExtras !== false;
-  if (spec.look === 'wp07' && spec.base === 'town') {
-    yield 'Cahaya film';
-    daylightTown(scene, baseWorld, terrain);
-  }
-  if (spec.elements && spec.elements.length > 0) {
-    const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
-    // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
-    scene.remove(extraWorld.hemi, extraWorld.sun, extraWorld.sun.target, extraWorld.rim);
-    baseWorld.supportGeometry = [baseWorld.group, extraWorld.group];
-    const oldDispose = baseWorld.dispose;
-    baseWorld.dispose = (scn: THREE.Scene) => {
-      extraWorld.dispose(scn);
-      oldDispose(scn);
-    };
-  }
-  return baseWorld;
 }
 
 export function describeZone(map: MapId, x: number, z: number, groundY: number, room: string | null = null): string {
@@ -409,12 +336,10 @@ export interface World {
   targetMarker: THREE.Mesh;
   townCast?: THREE.Group;
   train?: Train;
-  updateOpening?: ReturnType<typeof dressWatchPost>;
-  updateDynamic?: (simTime: number, renderTime?: number) => void;
+  /** `film` = waktu berasal dari timeline scene: hasilnya wajib sama untuk detik yang sama. */
+  updateDynamic?: (simTime: number, renderTime?: number, film?: boolean) => void;
   /** Assets required before the first frame of an offline render. */
   ready?: Promise<void>;
-  /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
-  setFilmMode?: (on: boolean) => void;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
   /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;
@@ -482,8 +407,8 @@ export function createWorld(scene: THREE.Scene, terrain: Terrain, map: MapId = '
 }
 
 /** Versi bertahap `createWorld`. */
-export function* createWorldSteps(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena'): BuildSteps<World> {
-  if (map === 'town') return yield* createTownWorldSteps(scene, terrain);
+export function* createWorldSteps(scene: THREE.Scene, terrain: Terrain, map: MapId = 'arena', clear: ClearZone[] = []): BuildSteps<World> {
+  if (map === 'town') return yield* createTownWorldSteps(scene, terrain, clear);
   return createArenaWorld(scene, terrain);
 }
 
@@ -781,7 +706,7 @@ function createTownWorld(scene: THREE.Scene, terrain: Terrain): World {
 }
 
 /** Versi bertahap `createTownWorld` (yield label tiap tahap besar) untuk loader berprogres. */
-export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain()): BuildSteps<World> {
+export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(), clear: ClearZone[] = []): BuildSteps<World> {
   yield 'Tanah & jalan';
   const group = new THREE.Group();
   scene.add(group);
@@ -938,7 +863,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const train = new Train(terrain);
   const syncTrain = addTrain(group, train);
   syncTrain(0);
-  const updateOpening = dressWatchPost(group);
+  timberCell(group);
 
   yield 'Tanah rawa';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
@@ -1098,7 +1023,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   }
   mats.water = waterMat;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
-  const kit = new Kit(new Terrain(), true);
+  const kit = new Kit(new Terrain(), true, clear);
   yield* buildTownSteps(kit);
 
   // Bukit memakai material tanah yang sama
@@ -1243,5 +1168,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateOpening, updateDynamic, dispose };
+  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateDynamic, dispose };
 }

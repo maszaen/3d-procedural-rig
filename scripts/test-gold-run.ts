@@ -2,17 +2,17 @@
  *  npx esbuild scripts/test-gold-run.ts --bundle --platform=node --outfile=scripts/.gold.cjs && node scripts/.gold.cjs
  *  Perlu tiruan document seperti uji kuda lain bila dijalankan di Node; di browser: import('/scripts/test-gold-run.ts'). */
 import * as T from 'three';
-import { buildGoldRun } from '../src/studio/lastBloom/goldRun/scene';
+import { buildGoldRun } from '../src/films/last_bloom/gold_run/scene';
 import { evaluateActiveShot } from '../src/studio/cameraEval';
-import { unpackRide } from '../src/studio/lastBloom/goldRun/ride';
-import { STUNT, stuntPose } from '../src/studio/lastBloom/goldRun/stunt';
-import { BACK, FPS, GRABS, LEAP, LID, PORTAL_S, SHOT, V, carS, goldCar, service } from '../src/studio/lastBloom/goldRun/marks';
+import { unpackRide } from '../src/films/last_bloom/gold_run/ride';
+import { STUNT, stuntPose } from '../src/films/last_bloom/gold_run/stunt';
+import { BACK, FPS, GRABS, LEAP, LID, PORTAL_S, SHOT, V, carS, goldCar, service } from '../src/films/last_bloom/gold_run/marks';
 import { CARS, DECK, carPose } from '../src/sim/train';
 import { NORTH_BORE, VIADUCT, LINE_Z } from '../src/sim/railway';
 import { DIM } from '../src/sim/dims';
 import { createWorldPose } from '../src/sim/worldPose';
 import { trainKeyedS } from '../src/studio/anim/animRig';
-import rows from '../src/studio/lastBloom/goldRun/ride.json';
+import rows from '../src/films/last_bloom/gold_run/ride.json';
 
 const lines: string[] = [];
 let bad = 0;

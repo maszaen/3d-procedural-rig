@@ -8,7 +8,7 @@ import { StickmanView } from '../view';
 import { pacUniform } from './pacUniform';
 import { pacMustache } from './pacMustache';
 import { blendBakedWorldPoses, captureWorldPose, createWorldPose, rebuildDerivedJoints } from '../worldPose';
-import { cuts, fps } from '../../../mine-film/wp07/film/time.json';
+import { cuts, fps } from './operatorCues.json';
 import { makeSack, topRight, bottomRight, glove, spout } from './pacBag';
 import { mixing } from './pacMix';
 

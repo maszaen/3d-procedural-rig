@@ -39,7 +39,6 @@ export const BL_MENU_CLS =
   'rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]';
 
 export const AXIS_COLOR = { x: '#E5484D', y: '#7FBF3F', z: '#3D8BEF' } as const;
-export const ACCENT = BL.sel;
 
 type Join = 'single' | 'round' | 'top' | 'mid' | 'bot' | 'left' | 'center' | 'right';
 /** Sudut field: grup kolom (top/mid/bot) atau baris (left/center/right) hanya membulat di sisi luar. */

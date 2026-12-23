@@ -6,9 +6,7 @@
  */
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import type { RigmoMapSpec } from '../customMap';
 import type { World, SceneTheme } from '../world';
-import { filmAnimators, filmCameraClip } from '../filmAnimators';
 import { makeRoomMats, type RoomMats } from './room/mats';
 import { buildArchitecture, ROOM, WINDOW } from './room/architecture';
 import { disposeTextures } from './room/tex';
@@ -25,12 +23,11 @@ import { buildSynapses, type SynapseBuild } from './synapse';
 import { S01, S02 } from './timeline';
 import { buildLab, type LabBuild } from './lab/labWorld';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { NP01_MAP_ID } from './timeline';
 
 /** Status muat untuk uji headless: `window.__np01` */
 interface Np01Status { room: boolean; brain: boolean; micro: boolean; lab: boolean; error?: string }
 
-export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World {
+export function createNp01World(scene: THREE.Scene): World {
   const group = new THREE.Group();
   group.name = 'NP01_ClassicRoom';
   scene.add(group);
@@ -131,14 +128,14 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
         status.error = String(e);
         console.error('[np01] neuron gagal', e);
       }
-      animate(lastT, lastProject);
+      animate(lastT);
     })
     .catch((e) => {
       status.error = String(e);
       console.error('[np01] data otak gagal', e);
     });
 
-  // clip kamera dinamis: near/far mengikuti jarak mata ke situs korteks (zoom kontinu ruang → mikrometer)
+  // Titik situs korteks di dunia, dipakai kabut jaringan.
   const siteW = new THREE.Vector3();
   const siteNW = new THREE.Vector3();
   const lastEye = new THREE.Vector3(0, 2, 9);
@@ -147,18 +144,8 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     siteW.copy(SITE_POS).applyMatrix4(m);
     siteNW.copy(SITE_N).transformDirection(m);
   };
-  const autoClip = (eye: THREE.Vector3) => {
-    lastEye.copy(eye);
-    const d = Math.max(1e-6, eye.distanceTo(siteW));
-    return { near: Math.min(0.01, Math.max(2e-8, d * 0.004)), far: Math.min(250, d * 600 + 0.004) };
-  };
   const microFog = new THREE.FogExp2(0x02050d, 0);
   const fog02 = new THREE.FogExp2(0xc98a3e, 0);
-  const lab02Site = new THREE.Vector3();
-  const autoClip02 = (eye: THREE.Vector3) => {
-    const d = Math.max(1e-7, eye.distanceTo(lab02Site));
-    return { near: Math.min(0.005, Math.max(2e-9, d * 0.004)), far: Math.min(250, d * 800 + 0.003) };
-  };
   let sceneRef: THREE.Scene = scene;
   const sm = (a: number, b: number, x: number) => {
     const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -166,22 +153,16 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
   };
 
   let lastT = 0;
-  let lastProject: string | undefined;
   let skyTex: THREE.Texture | null = null;
   let envLab: THREE.Texture | null = null;
   let envRT: THREE.WebGLRenderTarget | null = null;
-  const animate = (filmSec: number, projectId?: string) => {
-    lastT = filmSec;
-    lastProject = projectId;
-    const isNp = !projectId || projectId.startsWith('np01');
-    if (!isNp) {
-      filmCameraClip.near = null;
-      filmCameraClip.far = null;
-      filmCameraClip.auto = null;
-      return;
-    }
-    const t = filmSec;
-    const isS02 = !!projectId && projectId.startsWith('np01_s02');
+  /**
+   * `life` = jam ruangan (pianis dan ilmuwan bekerja), `t` = urutan selam ke otak dan sinaps (S01 / S02 di timeline.ts).
+   * Base map diam di awal urutan. Ruang yang menyala mengikuti posisi kamera.
+   */
+  const animate = (life: number, t = 0) => {
+    lastT = life;
+    const isS02 = lastEye.z < -20;
     // pencahayaan per scene: ruang klasik (S01) vs laboratorium (S02)
     sun.visible = !isS02;
     winLight.visible = !isS02;
@@ -190,13 +171,7 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     lab?.setActive(isS02);
     if (lab) lab.scientist.view.group.visible = isS02;
     if (isS02) {
-      lab?.update(t);
-      lab02Site.set(0, 0, 0);
-      if (lab) {
-        lab.slide.heroSite.updateWorldMatrix(true, false);
-        lab.slide.heroSite.getWorldPosition(lab02Site);
-      }
-      filmCameraClip.auto = autoClip02;
+      lab?.update(life, t);
       // kabut jaringan saat kamera di dalam irisan: amber (Golgi) → biru gelap (visualisasi)
       const inSec = t > S02.inSection - 0.3 && t < S02.outSection + 0.2;
       const stainNow = lab ? lab.slide.uniforms.uStain.value : 1;
@@ -213,10 +188,9 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     if (skyTex) sceneRef.environment = skyTex;
     if (skyTex && sceneRef.background !== skyTex) sceneRef.background = skyTex;
     (sceneRef as THREE.Scene & { environmentIntensity?: number }).environmentIntensity = 0.35;
-    pianist?.update(t);
-    decor?.update(t);
-    updateSite(t);
-    filmCameraClip.auto = autoClip;
+    pianist?.update(life);
+    decor?.update(life);
+    updateSite(life);
     if (pianist && xray) updateXray(xray, pianist.head, sm(S01.xray0, S01.xray1, t) * (1 - sm(S01.xrayOff0, S01.xrayOff1, t)));
     if (brain && pianist) {
       const a = brain.act;
@@ -250,8 +224,14 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     sceneRef.fog = inside ? microFog : null;
     microLight.intensity = microOn ? 1.6e-6 : 0;
   };
-  filmAnimators.add(animate);
   animate(0);
+  const before = scene.onBeforeRender;
+  scene.onBeforeRender = function (...args) {
+    before.apply(this, args);
+    const wasLab = lastEye.z < -20;
+    args[2].getWorldPosition(lastEye);
+    if (lastEye.z < -20 !== wasLab) animate(lastT);
+  };
 
   const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, _theme: SceneTheme) => {
     sceneRef = scn;
@@ -276,7 +256,7 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     }
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    animate(lastT, lastProject);
+    animate(lastT);
   };
 
   const targetMarker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 24), new THREE.MeshBasicMaterial({ color: 0xff5500 }));
@@ -285,10 +265,7 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
 
   const dispose = (scn: THREE.Scene) => {
     disposed = true;
-    filmAnimators.delete(animate);
-    filmCameraClip.near = null;
-    filmCameraClip.far = null;
-    filmCameraClip.auto = null;
+    scene.onBeforeRender = before;
     micro?.dispose();
     syn?.dispose();
     brain?.materials.forEach((m) => m.dispose());
@@ -313,7 +290,5 @@ export function createNp01World(scene: THREE.Scene, _spec: RigmoMapSpec): World 
     sun.shadow.map?.dispose();
   };
 
-  return { group, walkables: [], hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables: [], hemi, sun, rim, targetMarker, setTheme, updateDynamic: (time, renderTime) => animate(renderTime ?? time), dispose };
 }
-
-export { NP01_MAP_ID };

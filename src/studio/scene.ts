@@ -116,11 +116,7 @@ export type SceneKey =
   | Line;
 export interface Film { version:1; map:MapId; title:string; duration:number; actors:Actor[]; horses?:HorseActor[]; keys:SceneKey[] }
 export const rest: Acting = {pose:'idle',expression:'neutral',left:0,right:0,head:0};
-export const startCamera = {label:'Wide',eye:[3.2,2.25,5.7] as V3,target:[0,1.03,0] as V3,fov:36};
 export const id = () => crypto.randomUUID();
-export function emptyFilm(map:MapId='town'): Film {
-  return {version:1,map,title:'Scene baru',duration:288,actors:[],keys:[]};
-}
 /** Lama subtitle tampil: durasi ucapan + jeda baca. */
 export function lineFrames(text:string, voiceDuration?:number){
   if(voiceDuration&&voiceDuration>0)return Math.max(1,Math.round((voiceDuration+0.25)*FPS));
@@ -140,21 +136,6 @@ export function lane(k:SceneKey) {
   return 'actor' in k ? k.actor+'/'+k.kind : k.kind;
 }
 export function keyOrder(a:SceneKey,b:SceneKey){return a.frame-b.frame || a.id.localeCompare(b.id);}
-export function cameraAt(film:Film,frame:number) {
-  let active:Cut|undefined;
-  for(const k of film.keys)if(k.kind==='camera'&&k.frame<=frame&&(!active||k.frame>active.frame))active=k;
-  return active ?? startCamera as Omit<Cut,'kind'|'id'|'frame'>;
-}
-const ease=(t:number)=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-/** Posisi kamera pada frame pecahan; cut dengan `to` bergerak ease in-out sampai cut berikutnya. */
-export function shotAt(film:Film,frame:number):Shot {
-  const cut=cameraAt(film,Math.floor(frame)) as Partial<Cut>&Shot;
-  if(!cut.to||cut.frame===undefined)return cut;
-  const next=film.keys.filter(k=>k.kind==='camera'&&k.frame>cut.frame!).reduce((a,k)=>Math.min(a,k.frame),film.duration);
-  const t=ease(Math.max(0,Math.min(1,(frame-cut.frame)/Math.max(1,next-cut.frame))));
-  const mix=(a:V3,b:V3)=>a.map((v,i)=>v+(b[i]-v)*t) as V3;
-  return {eye:mix(cut.eye,cut.to.eye),target:mix(cut.target,cut.to.target),fov:cut.fov+(cut.to.fov-cut.fov)*t};
-}
 export function actorAt(film:Film, actor:Actor, frame:number) {
   const moves=film.keys.filter((k):k is Move=>k.kind==='move' && k.actor===actor.id).sort(keyOrder);
   let from:Placement=actor, start=0, distance=0, strength=0, speed=0;

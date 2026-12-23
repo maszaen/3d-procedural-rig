@@ -17,11 +17,6 @@ import * as THREE from 'three';
 import { TubeBatch, resample } from './tubes';
 import { mulberry32 } from './brainShape';
 import { S01 } from './timeline';
-
-/** Titik asal dunia mikro (jauh dari kepala di 0,0,0). */
-export const MICRO_ORIGIN = new THREE.Vector3(0, 0, 400);
-/** unit dunia per µm */
-export const UM = 0.1;
 /** kecepatan visual potensial aksi (unit/s) & integrasi dendrit */
 export const V_AXON = 18;
 export const SPIKE_SLOTS = 8;

@@ -24,9 +24,6 @@ import { concreteTex, steelTex, paintTex, texMat } from './vehicles/textures';
 import { preRenderHooks, type PreRenderHook } from './filmAnimators';
 import { buildShowroomInteriorLife } from './nucleonShowroomLife';
 
-export const SHOWROOM_POS = { x: 110, z: 240, y0: 0.25 } as const;
-export const NW_S02_ID = 'wi01_s02_showroom';
-
 export interface ShowroomController {
   group: THREE.Group;
   update: (t: number, isScene2: boolean) => void;

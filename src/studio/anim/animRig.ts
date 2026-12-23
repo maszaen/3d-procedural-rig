@@ -131,9 +131,6 @@ export function layerWeight(t: ActorAnimTrack, id: string): number {
 }
 
 export interface ProjectActorAnim {
-  /** true = sudah diedit user → build ulang dari kode tidak pernah menimpanya. */
-  userEdited?: boolean;
-  savedAt?: string;
   tracks: Record<string, ActorAnimTrack>;
   /** klip take yang dipakai take terpasang di proyek ini (salinan, agar file proyek mandiri) */
   clips?: Record<string, TakeClip>;

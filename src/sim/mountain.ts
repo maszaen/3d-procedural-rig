@@ -290,11 +290,6 @@ function trailDist(x: number, z: number) {
   return Math.sqrt(best);
 }
 
-/** Jejak kaki gunung untuk menyaring objek lain (mis. kerucut gunung latar). */
-export function inMountainFootprint(x: number, z: number, margin = 0) {
-  return Math.hypot(x - MOUNTAIN.cx, z - MOUNTAIN.cz) < MOUNTAIN.R * 1.2 + margin;
-}
-
 /* ───────── perakitan: medan fisika + batu + pohon + penanda ───────── */
 export function buildMountain(kit: Kit) {
   const g = grid();

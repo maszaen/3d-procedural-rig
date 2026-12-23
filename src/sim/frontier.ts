@@ -64,9 +64,6 @@ export const FRONTIER_TREE_CLEAR: Rect[] = [
   [R.riverX0 - 2, R.riverZ0 - 4, R.riverX1 + 2, R.riverZ1],
 ];
 
-/** Permukaan gurun pasir (visual) di timur sungai. */
-export const FRONTIER_SAND: Rect = [R.riverX1 + 0.8, -300, 450, 29.5];
-
 /** Rumah dari town.ts disuntikkan (hindari impor melingkar), sama seperti buildRanch. */
 export type FrontierHouseFn = (kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey, ridgeAlongZ: boolean, seed: number, interiorId?: string) => void;
 

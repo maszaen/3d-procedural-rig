@@ -1,19 +1,13 @@
 /**
- * docStore.ts — Penyimpanan permanen project (dokumen) & aset map milik user.
+ * docStore.ts — Tempat project dan base map buatan user disimpan.
  *
- *  Tiga lapis, yang terbaru (savedAt) menang saat dibuka:
- *   1. localStorage  — sinkron, dipakai saat start (bisa gagal bila kuota penuh: take/klip besar);
- *   2. IndexedDB     — kuota besar, cadangan bila localStorage penuh;
- *   3. disk (dev server `/__rigmo_doc`, `/__rigmo_mapasset`) → `rigmo-data/` — tahan hapus cache browser.
- *
- *  Project bawaan (paket kode) disimpan dengan docId `pack:<packId>`: saat dibuka, scene dari kode digabung dengan
- *  simpanan user (scene tambahan user, judul, map, edit) — scene user TIDAK PERNAH dibuang karena build ulang kode.
+ *  Disk (`projects/`, `maps/`) adalah simpanan utama dan ikut git. Browser (localStorage + IndexedDB) menyimpan
+ *  salinan yang sama untuk start cepat dan saat server mati. Yang `savedAt`-nya terbaru yang dibuka.
  */
 import type { RigmoMapSpec } from '../sim/customMap';
 
 export interface DocMeta {
   docId: string;
-  packId?: string;
   title: string;
   mapName?: string;
   savedAt: string;
@@ -25,8 +19,9 @@ export interface MapAsset {
   name: string;
   spec: RigmoMapSpec;
   savedAt: string;
-  /** asal: dari project mana / file mana */
+  /** Dari project mana. */
   source?: string;
+  about?: string;
 }
 
 /** Label lama (judul project/scene, nama map) yang masih memakai em-dash dirapikan saat dimuat: app tidak memakai em-dash. */
@@ -34,10 +29,10 @@ export const tidyLabel = (s: string): string => (s && s.includes('\u2014') ? s.r
 const tidyMeta = (d: DocMeta): DocMeta => ({ ...d, title: tidyLabel(d.title ?? ''), mapName: d.mapName && tidyLabel(d.mapName) });
 const tidyAsset = (a: MapAsset): MapAsset => ({ ...a, name: tidyLabel(a.name ?? '') });
 
-const LS_INDEX = 'rigmo.max.docs.v1';
-const LS_ACTIVE = 'rigmo.max.activeDoc.v1';
-const LS_DOC = (id: string) => `rigmo.max.doc.v1:${id}`;
-const LS_MAPS = 'rigmo.max.mapAssets.v1';
+const LS_INDEX = 'rigmo.max.docs.v2';
+const LS_ACTIVE = 'rigmo.max.activeDoc.v2';
+const LS_DOC = (id: string) => `rigmo.max.doc.v2:${id}`;
+const LS_MAPS = 'rigmo.max.mapAssets.v2';
 
 /* ───────── localStorage ───────── */
 
@@ -126,7 +121,7 @@ export function writeLocalMapAssets(list: MapAsset[]) {
 
 /* ───────── IndexedDB ───────── */
 
-const IDB_NAME = 'rigmo-docs';
+const IDB_NAME = 'rigmo-projects';
 const IDB_STORE = 'docs';
 let idbConn: Promise<IDBDatabase> | null = null;
 function idb(): Promise<IDBDatabase> {
@@ -194,16 +189,37 @@ export async function diskGet(id: string): Promise<string | null> {
   }
 }
 
-/** POST dokumen ke disk; `keepalive` untuk simpan terakhir saat halaman ditutup. */
-export async function diskPut(id: string, text: string, keepalive = false): Promise<boolean> {
+/**
+ * Tulis project ke disk. `base` = `savedAt` versi disk yang jadi dasar editan: bila disk sudah berubah sejak itu
+ * (git pull, AI mengedit filenya) hasilnya `conflict` dan tidak ada yang ditimpa.
+ */
+export async function diskPut(id: string, text: string, { base, keepalive = false }: { base?: string; keepalive?: boolean } = {}): Promise<'ok' | 'conflict' | 'offline'> {
   try {
-    const r = await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}`, {
+    const r = await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}${base === undefined ? '' : `&base=${encodeURIComponent(base)}`}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: text,
       keepalive: keepalive && text.length < 60000,
     });
-    return r.ok;
+    return r.ok ? 'ok' : r.status === 409 ? 'conflict' : 'offline';
+  } catch {
+    return 'offline';
+  }
+}
+
+/* ───────── editan yang belum sampai ke disk ───────── */
+const LS_UNSAVED = (id: string) => `rigmo.max.unsaved.v2:${id}`;
+export function markUnsaved(id: string, on: boolean) {
+  try {
+    if (on) localStorage.setItem(LS_UNSAVED(id), '1');
+    else localStorage.removeItem(LS_UNSAVED(id));
+  } catch {
+    // abaikan
+  }
+}
+export function isUnsaved(id: string): boolean {
+  try {
+    return localStorage.getItem(LS_UNSAVED(id)) === '1';
   } catch {
     return false;
   }
@@ -249,7 +265,7 @@ export async function diskDeleteMapAsset(id: string): Promise<void> {
   }
 }
 
-/** savedAt dari teks dokumen tanpa parse penuh (header JSON). */
+/** savedAt dari teks project tanpa parse penuh. */
 export function savedAtOf(text: string | null): string {
   if (!text) return '';
   const m = /"savedAt"\s*:\s*"([^"]+)"/.exec(text.slice(0, 600));

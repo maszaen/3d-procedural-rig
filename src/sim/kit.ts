@@ -104,6 +104,14 @@ export interface MatMesh {
   mesh: THREE.Mesh;
 }
 
+export interface ClearZone {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  yaw?: number;
+}
+
 export class Kit {
   readonly terrain: Terrain;
   readonly visual: boolean;
@@ -123,9 +131,19 @@ export class Kit {
   /** level dasar tabrakan untuk solid() (lantai 2, puncak bukit) */
   private levelY = 0;
 
-  constructor(terrain: Terrain, visual: boolean) {
+  /** Area base map yang dikosongkan (elemen `clear`): bentuk dan dinding yang berpusat di dalamnya tidak dibuat. */
+  clear: ClearZone[] = [];
+
+  constructor(terrain: Terrain, visual: boolean, clear: ClearZone[] = []) {
     this.terrain = terrain;
     this.visual = visual;
+    this.clear = clear;
+  }
+  private cleared(x: number, z: number) {
+    return this.clear.some((c) => {
+      const s = Math.sin(c.yaw ?? 0), k = Math.cos(c.yaw ?? 0), dx = x - c.x, dz = z - c.z;
+      return Math.abs(dx * k - dz * s) <= c.w / 2 && Math.abs(dx * s + dz * k) <= c.d / 2;
+    });
   }
 
   /* ───────── frame lokal ───────── */
@@ -193,24 +211,27 @@ export class Kit {
    */
   solid(lx: number, lz: number, w: number, d: number, ry = 0, h = 0, yRange?: [number, number]) {
     const c = this.toWorld(lx, lz);
+    if (this.cleared(c.x, c.z)) return;
     const y0 = yRange ? yRange[0] : this.levelY;
     const y1 = yRange ? yRange[1] : Math.max(h, this.levelY + 2.7);
     this.terrain.addSolid(c.x, c.z, w, d, this.f.yaw + ry, h, this.roomId ?? undefined, y0, y1);
   }
   obstacle(kind: 'fence' | 'box', x: number, z: number, w: number, d: number, bottom: number, height: number) {
-    const y = this.f.y + bottom;
+    const y = this.f.y + bottom, before = this.terrain.solids.length;
     this.solid(x, z, w, d, 0, y + height, [y, y + height]);
-    this.terrain.solids[this.terrain.solids.length - 1].climb = kind;
+    if (this.terrain.solids.length > before) this.terrain.solids[before].climb = kind;
   }
   /** Lantai pijak setinggi h dari tanah, sekaligus digambar dengan material mat. */
   walk(mat: MatKey, lx: number, lz: number, w: number, d: number, h: number, tag: PrimBase['tag'] = 'deck', visual = true) {
     const c = this.toWorld(lx, lz);
+    if (this.cleared(c.x, c.z)) return;
     this.terrain.addBox(c.x, c.z, w, d, h, this.f.yaw, tag);
     if (visual) this.box(mat, lx, 0, lz, w, h, d);
   }
   /** Lempeng lantai melayang (lantai 2 / balkon): permukaan setinggi top, tebal t. */
   slab(mat: MatKey, lx: number, lz: number, w: number, d: number, top: number, t = 0.16, tag: PrimBase['tag'] = 'floor') {
     const c = this.toWorld(lx, lz);
+    if (this.cleared(c.x, c.z)) return;
     this.terrain.addSlab(c.x, c.z, w, d, top, top - t, this.f.yaw, tag);
     this.box(mat, lx, top - t, lz, w, t, d);
   }
@@ -462,6 +483,7 @@ export class Kit {
     mesh.updateMatrix();
     mesh.matrix.premultiply(this.frameM);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    if (this.cleared(mesh.position.x, mesh.position.z)) return;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     this.extras.push(mesh);
@@ -472,6 +494,10 @@ export class Kit {
     this.q.setFromEuler(this.e);
     this.p.set(x, y, z);
     this.m.compose(this.p, this.q, ONE).premultiply(this.frameM);
+    if (this.clear.length && this.cleared(this.m.elements[12], this.m.elements[14])) {
+      g.dispose();
+      return;
+    }
     if (edge > 0) {
       // Garis tepi dihitung SEKALI per bentuk lokal (box/silinder/kerucut berparameter sama) lalu ditransformasi —
       // transformasi kaku tidak mengubah sudut antar-muka, jadi hasilnya identik dengan menghitung ulang tiap objek.

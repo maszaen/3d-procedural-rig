@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ASPECTS, Engine, pipSize, type CameraPresetId } from './sim/engine';
-import { BUILTIN_PACKS, serializeRigmoFile } from './studio/rigmoFormat';
+import { serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
 import { linesAt } from './studio/scene';
@@ -237,11 +237,7 @@ export function App() {
     const session = new RigmoSession();
     // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
-    if (session.project.id.startsWith('last_bloom_') && new URLSearchParams(window.location.search).get('film') === 'last_bloom') {
-      session.setStudioMode('animate');
-      session.viewMode = 'viewfinder';
-      setWorkspace('cinema');
-    } else if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
+    if (savedUi.workspace === 'playtest' && session.studioMode !== 'playtest') {
       session.setStudioMode('playtest');
     } else if (savedUi.workspace === 'jointlab' && session.studioMode !== 'jointlab') {
       session.setStudioMode('jointlab');
@@ -397,7 +393,7 @@ export function App() {
           studio.session.selectedCameraId
         }|${JSON.stringify(studio.session.selectedItem)}|${studio.session.selectedKeys.map((k) => k.keyId).join(',')}|${JSON.stringify(
           studio.session.project.cinematography
-        )}|${studio.session.file.projects.length}|${studio.session.file.map.theme}|${
+        )}|${studio.session.file.projects.length}|${studio.session.map.theme}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
         }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
           studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.session.castPanelKind}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
@@ -438,17 +434,12 @@ export function App() {
       stage.enterPlaytestImmediately();
     } else if (ws === 'horselab') {
       engine.exitMouseLook();
-      if (session.file.map.theme !== 'light') session.setMapTheme('light');
+      if (session.map.theme !== 'light') session.setMapTheme('light');
       session.setStudioMode('horselab');
       setRightOpen(true);
       setRightWidth((w) => Math.max(348, w));
     } else if (ws === 'jointlab') {
       engine.exitMouseLook();
-      if (session.file.map.base !== 'arena') {
-        const curTheme = session.file.map.theme;
-        session.loadBuiltinPack('arena');
-        if (session.file.map.theme !== curTheme) session.setMapTheme(curTheme);
-      }
       session.setStudioMode('jointlab');
       setRightOpen(true);
       setRightWidth((w) => Math.max(352, w));
@@ -953,21 +944,6 @@ export function App() {
                       <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{meta}</span>
                     </button>
                   ))}
-                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
-                  <div className="flex h-[20px] items-center px-[8px] text-[11px] text-[#9E9E9E]">Project bawaan</div>
-                  {BUILTIN_PACKS.map((bp) => (
-                    <button
-                      key={bp.id}
-                      type="button"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        void session.openDoc(`pack:${bp.id}`);
-                      }}
-                      className="flex h-[22px] w-full cursor-pointer items-center rounded-[3px] px-[8px] text-left text-[11px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
-                    >
-                      <span className="truncate">{bp.label}</span>
-                    </button>
-                  ))}
                 </div>
               )}
 
@@ -1334,16 +1310,6 @@ export function App() {
                           >
                             Split Shot + New Camera
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              session.createProject();
-                              setOpenMenu(null);
-                            }}
-                            className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            New Scene in Map
-                          </button>
                           <div className="my-1 h-px bg-[#383838]" />
                           {(['Manusia', 'Kuda'] as const).map((label) => (
                             <button
@@ -1667,7 +1633,7 @@ export function App() {
                 <div className="w-[70px]">
                   <BlenderSelect
                     title="Waktu scene (siang/malam): pengaturan scene, tersimpan di file"
-                    value={session.file.map.theme}
+                    value={session.map.theme}
                     onChange={(th) => {
                       session.setMapTheme(th as 'light' | 'dark');
                       stage.engine.set({ theme: th as 'light' | 'dark' });
@@ -1700,7 +1666,7 @@ export function App() {
                 {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
                 <div
                   className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 rounded-[4px] px-2 py-1 text-[11px] leading-snug ${
-                    session.file.map.theme === 'light' || session.studioMode === 'horselab' || session.studioMode === 'jointlab'
+                    session.map.theme === 'light' || session.studioMode === 'horselab' || session.studioMode === 'jointlab'
                       ? 'bg-[#141414]/50 backdrop-blur-[1px]'
                       : 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
                   } ${
@@ -1719,7 +1685,7 @@ export function App() {
                       : session.studioMode === 'jointlab'
                         ? `Motion Review [${stage.jointLabStore.currentSpec.code}] · ${stage.jointLabStore.currentSpec.title}`
                         : session.studioMode === 'horselab'
-                          ? `Horse Model Lab · ${session.file.map.name}`
+                          ? `Horse Model Lab · ${session.map.name}`
                           : session.viewMode === 'viewfinder' && activePose
                             ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
                             : 'User Perspective (Spectator)'}
@@ -2493,7 +2459,7 @@ export function App() {
         </div>
         {session && proj && (
           <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-[#8E8E8E]">
-            <span>{session.file.map.name}</span>
+            <span>{session.map.name}</span>
             <span>|</span>
             <span>Cams: {session.cameras.length}</span>
             <span>|</span>

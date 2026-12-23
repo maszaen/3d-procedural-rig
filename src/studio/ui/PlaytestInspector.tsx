@@ -140,7 +140,7 @@ export function PlaytestInspector({
             </span>
             <span className="font-medium text-[#EAEAEA]">Sandbox Telemetry</span>
           </div>
-          <span className="truncate pl-2 font-mono text-[10.5px] text-[#9E9E9E]">{session.file.map.name}</span>
+          <span className="truncate pl-2 font-mono text-[10.5px] text-[#9E9E9E]">{session.map.name}</span>
         </div>
 
         <div className="py-1 text-[11.5px]">
@@ -832,14 +832,14 @@ export function PlaytestInspector({
                   </div>
                 </BlenderPropRow>
 
-                {session.file.map.base === 'town' && (
+                {session.map.base === 'town' && (
                   <BlenderCheck
                     label="Granite City · Figuran"
-                    checked={session.file.map.townExtras !== false}
+                    checked={session.map.townExtras !== false}
                     onChange={(v) => session.setMapFlags({ townExtras: v })}
                   />
                 )}
-                {session.file.map.base === 'arena' && (
+                {session.map.base === 'arena' && (
                   <BlenderCheck
                     label="Roaming Arena NPCs"
                     checked={settings.arenaNpcs}

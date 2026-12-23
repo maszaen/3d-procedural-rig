@@ -14,6 +14,8 @@ import {
   diskPutMapAsset,
   idbGet,
   idbPut,
+  isUnsaved,
+  markUnsaved,
   readActiveDocId,
   readIndex,
   readLocalDoc,
@@ -53,7 +55,6 @@ import {
   type AnimKey,
   type AnimRigKind,
   type ChannelValues,
-  type ProjectActorAnim,
   TRAIN_CH,
   TRAIN_ID,
 } from './anim/animRig';
@@ -75,9 +76,9 @@ import {
   type TrackState,
 } from './cameraEval';
 import {
-  BUILTIN_PACKS,
-  RIGMO_FORMAT_ID,
-  RIGMO_VERSION,
+  copyMap,
+  emptyFile,
+  emptyScene,
   CAM_PALETTE,
   createDefaultCamera,
   makeCurve,
@@ -101,11 +102,11 @@ import {
   type MotionClip2D,
   type MotionClipMode,
   type RigmoCamera,
-  type RigmoCinematography,
   type RigmoFile,
   type RigmoProject,
   type TimeWarp,
 } from './rigmoFormat';
+import { BASE_MAPS, baseMap } from '../maps/catalog';
 import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type Actor, type HorseActor, type Move, type Placement, type V3 } from './scene';
@@ -119,21 +120,14 @@ import {
 } from './castAssets';
 import { ROUTE_LENGTH } from '../sim/railway';
 
-const STORAGE_KEY = 'rigmo.max.pack.v6';
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
 const MAX_HISTORY = 50;
 
-/** Tanda tangan sinematografi milik user (tanpa penanda simpan & kamera kerja viewport). */
-function cineSig(p: RigmoProject) {
-  const { userEdited: _u, savedAt: _s, workCamera: _w, codeSig: _c, ...rest } = p.cinematography;
-  void _u;
-  void _s;
-  void _w;
-  void _c;
-  // Track kosong ditambahkan sendiri oleh app saat proyek dibuka. Itu bukan editan user.
-  return JSON.stringify(rest, (key, value) =>
-    (key === 'trackKeys' || key === 'smoothKeys') && Array.isArray(value) && !value.length ? undefined : value);
-}
+/** Map mana yang dipakai scene: base map (disalin jadi map project) atau map project yang sudah ada. */
+export type MapPick = { from: 'base'; id: string } | { from: 'project'; id: string; duplicate: boolean };
+
+const LAB_MAP: RigmoMapSpec = { ...baseMap('parkour').spec, hazards: false };
+const bodyOf = (file: RigmoFile) => JSON.stringify({ ...file, savedAt: '', docId: '' });
 
 const POSE_LIB_KEY = 'rigmo.animPoseLib.v1';
 /** Pose tersimpan: nilai kontrol (offset) + opsional pose penuh packed (manusia 42 float). */
@@ -246,22 +240,22 @@ export interface SceneRecResult {
 export class RigmoSession {
   file: RigmoFile;
 
-  /* ───────── project (dokumen) & penyimpanan permanen ───────── */
-  /** Project yang terbuka: `pack:<packId>` (bawaan) atau `doc_…` (buatan user). */
+  /* ───────── project & penyimpanan ───────── */
+  /** Folder project yang terbuka di `projects/`. Kosong = belum pernah disimpan. */
   docId = '';
-  /** Semua project yang dikenal (indeks lokal + disk). */
+  /** Semua project yang dikenal (indeks browser + disk). */
   docs: DocMeta[] = [];
-  /** Aset map milik user (permanen, dipakai ulang lintas project). */
+  /** Base map buatan user (folder `maps/`), dipakai bersama katalog bawaan. */
   mapAssets: MapAsset[] = [];
-  /** Status simpan: tersimpan di disk / sedang menyimpan / hanya di browser / gagal. */
-  saveState: 'saved' | 'saving' | 'local' | 'error' = 'saved';
+  /** `conflict` = versi di disk berubah dari luar (git pull / AI) sejak project ini dibuka. */
+  saveState: 'saved' | 'saving' | 'local' | 'error' | 'conflict' = 'saved';
   lastSavedAt = '';
-  /** savedAt versi yang sedang terbuka (untuk memilih simpanan terbaru dari browser / disk). */
-  private loadedSavedAt = '';
+  /** `savedAt` versi disk yang menjadi dasar editan ini. */
+  private diskBase = '';
   private diskTimer: number | null = null;
   private pendingDiskText: string | null = null;
-  /** Scene buatan user yang hanya tersisa di `cine/` / `actor-anim/` (scenenya hilang) — bisa dipulihkan. */
-  orphanScenes: Array<{ id: string; title: string; cams: number; cuts: number; animTracks: number }> = [];
+  /** Isi terakhir yang tersimpan (tanpa `savedAt`): yang tidak berubah tidak ditulis ulang. */
+  private savedBody = '';
   /** Mode studio: `animate` = Kamera/Timeline; `playtest` = sandbox fisika WASD + Kuda RDR2; `jointlab` = Pose Lab; `horselab` = Model Kuda 3D */
   studioMode: StudioModeId = 'playtest';
   /** Mode pandang viewport ala Blender: `free` (Work Camera + Entitas Kamera 3D) vs `viewfinder` (Numpad 0) */
@@ -298,19 +292,9 @@ export class RigmoSession {
 
   /** Diisi oleh RigmoStage agar perubahan mode bidik (`lookActor` / `followActor`) bisa membaca posisi aktor. */
   actorLocator?: ActorLocator;
-  onMapReloadNeeded?: (file: RigmoFile) => void;
   /** Dipanggil tepat saat keluar dari `viewfinder` -> `free` agar Spectator ditaruh persis di posisi kamera aktif! */
   onExitViewfinderToFree?: (stepBack: boolean) => void;
   private copiedKeyClipboard: { channel: CamChannel; payload: string } | null = null;
-  /** Tanda tangan sinematografi saat dimuat/disimpan per proyek (deteksi edit user). */
-  private cineBaseline = new Map<string, string>();
-  /** tanda tangan kamera hasil build kode per proyek (untuk mendeteksi kode berubah) */
-  private codeSigs = new Map<string, string>();
-  /** Override sinematografi user dari file proyek `cine/<id>.json` (dev server). */
-  private cineRepo: Record<string, { cinematography?: RigmoCinematography }> = {};
-  private cinePostTimer: number | null = null;
-  /** Status penyimpanan override kamera ke file proyek (ditampilkan di UI). */
-  cineSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
 
   /* ───────── Animasi aktor buatan user (control rig + keyframe) ───────── */
   /** Aktor/kuda yang sedang dianimasikan (dipilih di viewport / outliner). */
@@ -330,10 +314,6 @@ export class RigmoSession {
   animPreview: { projectId: string; frame: number; actorId: string; values: ChannelValues } | null = null;
   /** Key animasi terpilih di timeline (`control` kosong = baris ringkasan aktor). */
   animSelKeys: Array<{ actorId: string; control: string | null; frame: number }> = [];
-  private animBaseline = new Map<string, string>();
-  private animRepo: Record<string, { actorAnim?: ProjectActorAnim }> = {};
-  private animPostTimer: number | null = null;
-  animSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
   /** Jangkauan edit lokal (frame): key baru memudar kembali ke animasi lama sejauh ini. 0 = global. */
   animEditFalloff = 12;
   /** Toleransi bake take → pose key (cm). */
@@ -639,7 +619,7 @@ export class RigmoSession {
     const keys = this.animSelKeys.map((k) => `${k.actorId}/${k.control ?? ''}/${k.frame}`).join(',');
     return `${this.editRev}|${sel}|${this.animControl ?? ''}|${keys}|${this.animSelTake?.takeId ?? ''}|${this.animLayerId}|${
       this.animSelContact?.contactId ?? ''
-    }|${this.animPoseKey}|${this.animAutoKey}|${this.animMove}|${this.animProcedural}|${this.animMovePace}|${this.animHorsePace}|${this.animNotice}|${this.animSaveState}|${this.animPreview ? this.animPreview.actorId : ''}`;
+    }|${this.animPoseKey}|${this.animAutoKey}|${this.animMove}|${this.animProcedural}|${this.animMovePace}|${this.animHorsePace}|${this.animNotice}|${this.animPreview ? this.animPreview.actorId : ''}`;
   }
 
   get sceneRecUiKey(): string {
@@ -789,11 +769,15 @@ export class RigmoSession {
   private playPrevNow = 0;
   private saveTimer: number | null = null;
 
+  /** Selesai begitu versi disk project aktif terbaca. */
+  readonly ready: Promise<void>;
+
   constructor() {
     this.file = this.loadInitialFile();
+    this.savedBody = bodyOf(this.file);
     registerEmbeddedCastAssets(this.file.castAssets);
     onCastAssetsChange(() => this.refreshEmbeddedCastAssets());
-    if (typeof window !== 'undefined') void this.syncFromStores().finally(() => this.restoreUndoHistory());
+    this.ready = typeof window === 'undefined' ? Promise.resolve() : this.syncFromStores().finally(() => this.restoreUndoHistory());
     const proj = this.project;
     this.selectedCameraId = proj.cinematography.cameras[0]?.id ?? null;
     this.loadSessionUi();
@@ -821,15 +805,12 @@ export class RigmoSession {
     }
   }
 
-  /**
-   * Isi file untuk sidik riwayat undo = bagian yang BENAR-BENAR dibawa lintas refresh: peta + sinematografi tiap
-   * proyek (kamera, cut, slow-mo). Koreografi dibangun ulang dari kode tiap start, jadi tidak ikut dihitung.
-   */
+  /** Isi project untuk sidik riwayat undo. */
   private undoHeadJson(): string {
-    return JSON.stringify([this.file.map.id, this.file.projects.map((p) => [p.id, p.cinematography])]);
+    return JSON.stringify({ ...this.file, savedAt: '', activeProjectId: '' });
   }
 
-  /** Setelah start & sinkron file cine: pulihkan riwayat undo tersimpan bila isi file masih sama persis. */
+  /** Setelah start dan sinkron dengan disk: pulihkan riwayat undo tersimpan bila isi file masih sama persis. */
   private async restoreUndoHistory() {
     const got = await this.undoPersist.restore(this.undoHeadJson());
     if (got && !this.undoStack.length && !this.redoStack.length) {
@@ -904,8 +885,6 @@ export class RigmoSession {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    this.detectCineEdits();
-    this.detectAnimEdits();
     this.undoPersist.setHead(this.undoHeadJson());
     this.persistDoc(final);
   }
@@ -913,339 +892,96 @@ export class RigmoSession {
   private loadInitialFile(): RigmoFile {
     this.docs = readIndex();
     this.mapAssets = readLocalMapAssets();
-    let active = readActiveDocId();
-    // migrasi simpanan lama (satu file `rigmo.max.pack.v6`) → project di penyimpanan baru
-    if (!active) {
-      try {
-        const legacy = localStorage.getItem(STORAGE_KEY);
-        if (legacy) {
-          const parsed = parseRigmoJson(legacy);
-          const key = parsed.activeProjectId?.startsWith('last_bloom_') ? 'last_bloom' : parsed.map.id;
-          const pack = BUILTIN_PACKS.find((b) => b.id === key);
-          const id = pack ? `pack:${pack.id}` : rigmoId('doc');
-          parsed.docId = id;
-          if (pack) parsed.packId = pack.id;
-          writeLocalDoc(id, serializeRigmoFile(parsed));
-          active = id;
-        }
-      } catch {
-        // simpanan lama rusak: abaikan
-      }
+    const id = readActiveDocId();
+    const file = id ? this.readDoc(id, readLocalDoc(id)) : null;
+    if (file) {
+      this.docId = id!;
+      return file;
     }
-    if (!active && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('film') === 'last_bloom') {
-      active = 'pack:last_bloom';
-    }
-    if (active) {
-      const f = this.buildDoc(active, readLocalDoc(active));
-      if (f) return f;
-    }
-    return this.buildDoc(`pack:${BUILTIN_PACKS[0].id}`, null)!;
+    // Belum ada project di browser ini: kanvas kosong sampai daftar di disk terbaca (syncFromStores).
+    return emptyFile('Project baru');
   }
 
-  /**
-   * Susun project dari simpanan (teks .rigmo) — project bawaan digabung dengan paket kode terbaru.
-   * Mengembalikan null bila project user tidak punya simpanan.
-   */
-  private buildDoc(docId: string, savedText: string | null): RigmoFile | null {
-    let saved: RigmoFile | null = null;
-    if (savedText) {
-      try {
-        saved = parseRigmoJson(savedText);
-      } catch {
-        saved = null;
-      }
-    }
-    const packId = docId.startsWith('pack:') ? docId.slice(5) : null;
-    let file: RigmoFile | null;
-    if (packId) {
-      if (!BUILTIN_PACKS.some((b) => b.id === packId)) return null;
-      file = this.mergeBuiltin(packId, saved);
-    } else file = saved;
-    if (!file) return null;
-    // aset pemeran custom yang ikut tersimpan di file (project dari komputer / browser lain)
-    registerEmbeddedCastAssets(file.castAssets);
-    file.title = tidyLabel(file.title);
-    if (file.map?.name) file.map.name = tidyLabel(file.map.name);
-    for (const p of file.projects) p.title = tidyLabel(p.title);
-    file.docId = docId;
-    if (packId) file.packId = packId;
-    else delete file.packId;
-    this.docId = docId;
-    this.loadedSavedAt = saved?.savedAt ?? '';
-    return file;
-  }
-
-  /**
-   * Project bawaan = scene dari kode (selalu versi terbaru) + simpanan user:
-   *  • kamera/cut/slow-mo & animasi aktor hasil edit user (lokal / `cine/` / `actor-anim/`, terbaru menang);
-   *  • scene yang DITAMBAHKAN user (tidak ada di kode) dipertahankan utuh, urutan scene mengikuti simpanan;
-   *  • judul project/scene & map yang diganti user, serta scene bawaan yang dihapus user.
-   */
-  private mergeBuiltin(packId: string, saved: RigmoFile | null): RigmoFile {
-    const pack = BUILTIN_PACKS.find((b) => b.id === packId)!;
-    const fresh = pack.build();
-    this.applyCineOverrides(fresh, saved ?? undefined);
-    if (!saved) return fresh;
-    const removed = new Set(saved.removedSceneIds ?? []);
-    const byId = new Map(fresh.projects.map((p) => [p.id, p] as const));
-    const out: RigmoProject[] = [];
-    for (const sp of saved.projects) {
-      const fp = byId.get(sp.id);
-      if (fp) {
-        if (sp.titleEdited) {
-          fp.title = sp.title;
-          fp.titleEdited = true;
-        }
-        out.push(fp);
-        byId.delete(sp.id);
-      } else if (!removed.has(sp.id)) out.push(this.withRepoOverrides(sp));
-    }
-    for (const fp of fresh.projects) if (byId.has(fp.id) && !removed.has(fp.id)) out.push(fp);
-    if (out.length) fresh.projects = out;
-    if (saved.removedSceneIds?.length) fresh.removedSceneIds = [...saved.removedSceneIds];
-    if (saved.userTitle) {
-      fresh.title = saved.title;
-      fresh.userTitle = true;
-    }
-    if (saved.mapOverride) {
-      fresh.map = saved.map;
-      fresh.mapOverride = true;
-    }
-    if (saved.customCurvePresets?.length) fresh.customCurvePresets = saved.customCurvePresets;
-    // aset pemeran custom yang dipakai scene project ini (agar tampil sama di komputer lain)
-    if (saved.castAssets?.length) fresh.castAssets = saved.castAssets;
-    if (fresh.projects.some((p) => p.id === saved.activeProjectId)) fresh.activeProjectId = saved.activeProjectId;
-    else fresh.activeProjectId = fresh.projects[0].id;
-    return fresh;
-  }
-
-  /** Scene user di project bawaan: kamera/animasi dari `cine/` & `actor-anim/` bila lebih baru dari simpanan. */
-  private withRepoOverrides(sp: RigmoProject): RigmoProject {
-    const rc = this.cineRepo[sp.id]?.cinematography;
-    if (rc?.userEdited && (!sp.cinematography.userEdited || (rc.savedAt ?? '') > (sp.cinematography.savedAt ?? ''))) {
-      sp.cinematography = structuredClone(rc);
-    }
-    const ra = this.animRepo[sp.id]?.actorAnim;
-    if (ra?.userEdited && (ra.savedAt ?? '') > (sp.actorAnim?.savedAt ?? '')) sp.actorAnim = structuredClone(ra);
-    this.cineBaseline.set(sp.id, cineSig(sp));
-    this.animBaseline.set(sp.id, JSON.stringify(sp.actorAnim?.tracks ?? {}));
-    return sp;
-  }
-
-  /* ───────── override sinematografi milik user (kamera, cut, slow-mo) ───────── */
-
-  /**
-   * Terapkan override user ke file hasil build dari kode: sumber = simpanan lokal (`local`) & file proyek `cine/`
-   * (yang terbaru menang). Key panggung di-retime dari slow-mo kode ke slow-mo user agar aksi tetap sinkron.
-   */
-  private applyCineOverrides(fresh: RigmoFile, local?: RigmoFile) {
-    for (const p of fresh.projects) {
-      // Kamera hasil edit USER selalu menang atas kamera kode — tidak pernah dibuang otomatis walau kode berubah.
-      // (Kembali ke versi kode hanya lewat "Reset to Code" yang diklik user sendiri.)
-      this.codeSigs.set(p.id, cineSig(p));
-      const cands = [local?.projects.find((q) => q.id === p.id)?.cinematography, this.cineRepo[p.id]?.cinematography].filter(
-        (c): c is RigmoCinematography => !!c?.userEdited
-      );
-      if (cands.length) {
-        const best = cands.sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
-        if (best.timeWarps) retimeProject(p, best.timeWarps, false);
-        p.cinematography = structuredClone(best);
-      }
-      // Restore only explicitly edited routes over a refreshed built-in pack.
-      let appended = false;
-      const keys = p.aiStage.keys;
-      for (const k of local?.projects.find(q => q.id === p.id)?.aiStage.keys ?? []) {
-        if (k.kind !== 'move' || !k.editedPath || !p.aiStage.actors.some(a => a.id === k.actor)) continue;
-        const i = keys.findIndex(m => m.kind === 'move' && m.actor === k.actor && m.frame === k.frame);
-        if (i >= 0) keys[i] = { ...structuredClone(k), id: keys[i].id };
-        else if (k.id.startsWith('route_') && k.frame <= p.duration) {
-          keys.push(structuredClone(k));
-          appended = true;
-        }
-      }
-      if (appended) keys.sort((a, b) => a.frame - b.frame);
-      this.cineBaseline.set(p.id, cineSig(p));
-      // Animasi aktor buatan user: versi terbaru (lokal vs file `anim/`) selalu menang atas kode.
-      const animCands = [local?.projects.find((q) => q.id === p.id)?.actorAnim, this.animRepo[p.id]?.actorAnim].filter(
-        (a): a is ProjectActorAnim => !!a?.userEdited
-      );
-      if (animCands.length) {
-        p.actorAnim = structuredClone(animCands.sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0]);
-      }
-      this.animBaseline.set(p.id, JSON.stringify(p.actorAnim?.tracks ?? {}));
+  private readDoc(docId: string, text: string | null): RigmoFile | null {
+    if (!text) return null;
+    try {
+      const file = parseRigmoJson(text);
+      file.docId = docId;
+      return file;
+    } catch (error) {
+      console.warn('Project tidak terbaca', docId, error);
+      return null;
     }
   }
 
   /**
-   * Sinkron async sesudah start: muat `cine/` & `actor-anim/`, daftar project & aset map di disk, lalu buka simpanan
-   * project aktif yang paling baru (browser / IndexedDB / disk). Scene yatim (hanya tersisa di disk) dideteksi.
+   * Simpanan terbaik sebuah project. Disk (git) selalu menang, kecuali browser masih memegang editan yang belum
+   * sempat sampai ke disk.
    */
+  private async bestDoc(docId: string): Promise<{ text: string | null; base: string; fromDisk: boolean }> {
+    const [disk, idb] = await Promise.all([diskGet(docId), idbGet(docId)]);
+    const local = [readLocalDoc(docId), idb].filter((t): t is string => !!t).sort((a, b) => savedAtOf(b).localeCompare(savedAtOf(a)))[0] ?? null;
+    const base = savedAtOf(disk);
+    if (disk && !(isUnsaved(docId) && local && savedAtOf(local) > base)) return { text: disk, base, fromDisk: true };
+    return { text: local, base, fromDisk: false };
+  }
+
+  /** Setelah start: muat daftar project dan base map dari disk, lalu buka versi terbaru project aktif. */
   private async syncFromStores() {
-    try {
-      const ra = await fetch('/__rigmo_anim');
-      if (ra.ok) this.animRepo = (await ra.json()) as typeof this.animRepo;
-    } catch {
-      // tanpa dev server
-    }
-    try {
-      const res = await fetch('/__rigmo_cine');
-      if (res.ok) this.cineRepo = (await res.json()) as typeof this.cineRepo;
-    } catch {
-      // build produksi / tanpa dev server
-    }
-    const [dl, dm] = await Promise.all([diskList(), diskMapAssets(), syncCastAssetsFromDisk()]);
-    if (dl) {
-      const byId = new Map(this.docs.map((d) => [d.docId, d] as const));
-      for (const d of dl) {
-        const cur = byId.get(d.docId);
-        if (!cur || (d.savedAt ?? '') > (cur.savedAt ?? '')) byId.set(d.docId, { ...d, sceneIds: d.sceneIds ?? [] });
-      }
-      this.docs = [...byId.values()];
+    const [disk, maps] = await Promise.all([diskList(), diskMapAssets(), syncCastAssetsFromDisk()]);
+    if (disk) {
+      const onDisk = new Set(disk.map((d) => d.docId));
+      // Yang pernah ada di disk lalu hilang (dihapus lewat git) ikut hilang. Yang belum sempat tersimpan tetap ada.
+      this.docs = [...disk, ...this.docs.filter((d) => !onDisk.has(d.docId) && isUnsaved(d.docId))];
       writeIndex(this.docs);
+      if (!this.docs.some((d) => d.docId === this.docId)) this.docId = '';
     }
-    if (dm) {
-      const byId = new Map(this.mapAssets.map((a) => [a.id, a] as const));
-      for (const a of dm) if (!byId.has(a.id) || (a.savedAt ?? '') > (byId.get(a.id)!.savedAt ?? '')) byId.set(a.id, a);
-      this.mapAssets = [...byId.values()];
-      writeLocalMapAssets(this.mapAssets);
+    if (maps) {
+      this.mapAssets = maps;
+      writeLocalMapAssets(maps);
     }
-    await this.reloadActiveFromStores();
-    this.computeOrphans();
-    this.notify();
-  }
-
-  /** Buka ulang project aktif dari simpanan terbaru (browser / IndexedDB / disk) + override `cine/` & `actor-anim/`. */
-  private async reloadActiveFromStores() {
-    const id = this.docId;
-    const cands = [readLocalDoc(id), await idbGet(id), await diskGet(id)].filter((t): t is string => !!t);
-    cands.sort((x, y) => savedAtOf(y).localeCompare(savedAtOf(x)));
-    const best = cands[0] ?? null;
-    const newerSaved = !!best && savedAtOf(best) > this.loadedSavedAt;
-    const repoNewer = this.file.projects.some((p) => {
-      const r = this.cineRepo[p.id]?.cinematography;
-      const a = this.animRepo[p.id]?.actorAnim;
-      return (
-        (!!r?.userEdited && (!p.cinematography.userEdited || (r.savedAt ?? '') > (p.cinematography.savedAt ?? ''))) ||
-        (!!a?.userEdited && (a.savedAt ?? '') > (p.actorAnim?.savedAt ?? ''))
-      );
-    });
-    if (id !== this.docId || (!newerSaved && !(repoNewer && this.file.packId))) {
+    const id = this.docId || this.latestDoc()?.docId;
+    if (!id) {
+      this.docId = this.freeDocId(this.file.title);
       this.flushFileSave();
+      this.notify();
       return;
     }
-    const active = this.file.activeProjectId;
-    const next = this.buildDoc(id, newerSaved ? best : serializeRigmoFile(this.file));
-    if (!next) return;
-    if (next.projects.some((p) => p.id === active)) next.activeProjectId = active;
-    const mapChanged = JSON.stringify(next.map) !== JSON.stringify(this.file.map);
-    this.file = next;
-    this.ensureValidSelection();
-    if (mapChanged) this.onMapReloadNeeded?.(this.file);
-    this.flushFileSave();
+    const { text, base } = await this.bestDoc(id);
+    const next = this.readDoc(id, text);
+    this.diskBase = base;
+    // Sudah diedit sebelum versi disk sempat terbaca: editan itu yang dipakai.
+    if (next && !this.undoStack.length) {
+      const active = this.file.activeProjectId;
+      const same = id === this.docId && bodyOf(next) === bodyOf(this.file);
+      this.docId = id;
+      if (!same) {
+        if (next.projects.some((p) => p.id === active)) next.activeProjectId = active;
+        this.switchFileTo(next, true);
+      }
+      this.savedBody = bodyOf(this.file);
+      writeActiveDocId(id);
+    }
+    if (isUnsaved(id)) this.queueDisk(serializeRigmoFile(this.file));
     this.notify();
   }
 
-  /** Deteksi edit animasi aktor → tandai milik user & simpan ke `actor-anim/<projectId>.json`. */
-  private detectAnimEdits() {
-    for (const p of this.file.projects) {
-      const sig = JSON.stringify(p.actorAnim?.tracks ?? {});
-      const base = this.animBaseline.get(p.id);
-      if (base === undefined) {
-        this.animBaseline.set(p.id, sig);
-        continue;
-      }
-      if (base === sig) continue;
-      this.animBaseline.set(p.id, sig);
-      p.actorAnim ??= { tracks: {} };
-      p.actorAnim.userEdited = true;
-      p.actorAnim.savedAt = new Date().toISOString();
-      // `actor-anim/` khusus scene project bawaan (override kode); project user disimpan utuh di filenya sendiri
-      if (this.file.packId) this.postAnim(p);
-    }
+  private latestDoc() {
+    return [...this.docs].sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
   }
 
-  private postAnim(p: RigmoProject) {
-    if (this.animPostTimer !== null) window.clearTimeout(this.animPostTimer);
-    this.animSaveState = 'saving';
-    const id = p.id;
-    this.animPostTimer = window.setTimeout(async () => {
-      this.animPostTimer = null;
-      const proj = this.file.projects.find((q) => q.id === id);
-      if (!proj) return;
-      try {
-        const res = await fetch(`/__rigmo_anim?project=${encodeURIComponent(id)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ projectId: id, title: proj.title, actorAnim: proj.actorAnim }, null, 1),
-        });
-        this.animSaveState = res.ok ? 'saved' : 'error';
-        if (res.ok) this.animRepo[id] = { actorAnim: structuredClone(proj.actorAnim) };
-      } catch {
-        this.animSaveState = 'error';
-      }
-      this.notify();
-    }, 600);
+  /** Nama folder dari judul: `The Last Bloom` → `the_last_bloom`, dijaga unik. */
+  private freeDocId(title: string): string {
+    const slug = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'project';
+    const taken = new Set(this.docs.map((d) => d.docId));
+    for (let n = 1; ; n++) if (!taken.has(n > 1 ? `${slug}_${n}` : slug)) return n > 1 ? `${slug}_${n}` : slug;
   }
 
-  /** Deteksi edit sinematografi (dipanggil saat autosave) → tandai milik user & simpan ke file proyek. */
-  private detectCineEdits() {
-    for (const p of this.file.projects) {
-      const sig = cineSig(p);
-      const base = this.cineBaseline.get(p.id);
-      if (base === undefined) {
-        this.cineBaseline.set(p.id, sig);
-        continue;
-      }
-      if (base === sig) continue;
-      this.cineBaseline.set(p.id, sig);
-      p.cinematography.userEdited = true;
-      p.cinematography.savedAt = new Date().toISOString();
-      p.cinematography.codeSig = this.codeSigs.get(p.id);
-      // `cine/` khusus scene project bawaan (override kode); project user disimpan utuh di filenya sendiri
-      if (this.file.packId) this.postCine(p);
-    }
-  }
-
-  private postCine(p: RigmoProject) {
-    if (this.cinePostTimer !== null) window.clearTimeout(this.cinePostTimer);
-    this.cineSaveState = 'saving';
-    const id = p.id;
-    this.cinePostTimer = window.setTimeout(async () => {
-      this.cinePostTimer = null;
-      const proj = this.file.projects.find((q) => q.id === id);
-      if (!proj) return;
-      try {
-        const res = await fetch(`/__rigmo_cine?project=${encodeURIComponent(id)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ projectId: id, title: proj.title, cinematography: proj.cinematography }, null, 1),
-        });
-        this.cineSaveState = res.ok ? 'saved' : 'error';
-      } catch {
-        this.cineSaveState = 'error';
-      }
-      this.notify();
-    }, 700);
-  }
-
-  /** Buang override user untuk scene ini → kamera, cut & slow-mo kembali ke versi kode. */
-  async resetCinematographyToCode(projectId = this.project.id) {
-    this.pushUndoSnapshot();
-    try {
-      await fetch(`/__rigmo_cine?project=${encodeURIComponent(projectId)}`, { method: 'DELETE' });
-    } catch {
-      // tanpa dev server: cukup lokal
-    }
-    delete this.cineRepo[projectId];
-    const pack = BUILTIN_PACKS.find((b) => b.id === this.file.packId);
-    const fresh = pack?.build().projects.find((q) => q.id === projectId);
-    const idx = this.file.projects.findIndex((q) => q.id === projectId);
-    if (!fresh || idx < 0) return;
-    this.file.projects[idx] = fresh;
-    this.cineBaseline.set(projectId, cineSig(fresh));
-    this.codeSigs.set(projectId, cineSig(fresh));
-    this.ensureValidSelection();
-    this.commit(true, true);
+  /** Map yang dipakai scene aktif. Pose Lab selalu di arena, tanpa menyentuh project. */
+  get map(): RigmoMapSpec {
+    if (this.studioMode === 'jointlab') return LAB_MAP;
+    const { maps } = this.file;
+    return maps.find((m) => m.id === this.project.mapId) ?? maps[0];
   }
 
   get project(): RigmoProject {
@@ -1362,8 +1098,6 @@ export class RigmoSession {
     if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
-      this.detectCineEdits();
-      this.detectAnimEdits();
       this.undoPersist.setHead(this.undoHeadJson());
       this.persistDoc();
     }, 220);
@@ -1396,25 +1130,21 @@ export class RigmoSession {
   undo() {
     if (!this.undoStack.length) return;
     this.animNotice = '';
-    const prevMapId = this.file.map.id;
     const cur = JSON.stringify(this.file);
     this.redoStack.push(cur);
     this.undoPersist.undo(cur);
     this.file = JSON.parse(this.undoStack.pop()!) as RigmoFile;
     this.ensureValidSelection();
-    if (this.file.map.id !== prevMapId) this.onMapReloadNeeded?.(this.file);
     this.commit(false);
   }
 
   redo() {
     if (!this.redoStack.length) return;
-    const prevMapId = this.file.map.id;
     const cur = JSON.stringify(this.file);
     this.undoStack.push(cur);
     this.undoPersist.redo(cur);
     this.file = JSON.parse(this.redoStack.pop()!) as RigmoFile;
     this.ensureValidSelection();
-    if (this.file.map.id !== prevMapId) this.onMapReloadNeeded?.(this.file);
     this.commit(false);
   }
 
@@ -2232,49 +1962,63 @@ export class RigmoSession {
 
   /* ═══════════════════════ 1. FILE `.rigmo` & MAP PACKS ═══════════════════════ */
 
-  /* ───────── simpan permanen (browser + IndexedDB + disk) ───────── */
+  /* ───────── simpan (browser + disk) ───────── */
 
-  /** Tulis project aktif ke localStorage, IndexedDB, dan (debounce 1 dtk) disk. `final` = halaman ditutup. */
+  /** Tulis project ke browser sekarang dan ke disk 1 detik kemudian. `final` = halaman ditutup. */
   private persistDoc(final = false) {
     if (!this.docId || typeof window === 'undefined') return;
-    const text = serializeRigmoFile(this.file);
-    const at = savedAtOf(text);
-    this.file.savedAt = at;
-    this.loadedSavedAt = at;
-    const okLocal = writeLocalDoc(this.docId, text);
-    void idbPut(this.docId, text);
-    writeActiveDocId(this.docId);
-    this.updateIndexEntry(at);
-    this.pendingDiskText = text;
-    if (this.diskTimer !== null) window.clearTimeout(this.diskTimer);
-    const id = this.docId;
-    const push = async () => {
-      this.diskTimer = null;
-      const t = this.pendingDiskText;
-      if (!t) return;
-      this.pendingDiskText = null;
-      const ok = await diskPut(id, t, final);
-      this.saveState = ok ? 'saved' : okLocal ? 'local' : 'error';
-      if (ok) this.lastSavedAt = savedAtOf(t);
-      this.notify();
-    };
-    if (final) void push();
-    else {
-      if (this.saveState !== 'saving') {
-        this.saveState = 'saving';
-        this.notify();
-      }
-      this.diskTimer = window.setTimeout(() => void push(), 1000);
+    const body = bodyOf(this.file);
+    if (body !== this.savedBody) {
+      this.savedBody = body;
+      const text = serializeRigmoFile(this.file);
+      this.file.savedAt = savedAtOf(text);
+      markUnsaved(this.docId, true);
+      writeLocalDoc(this.docId, text);
+      void idbPut(this.docId, text);
+      this.updateIndexEntry();
+      this.pendingDiskText = text;
     }
+    writeActiveDocId(this.docId);
+    if (this.pendingDiskText) this.queueDisk(this.pendingDiskText, final);
   }
 
-  private updateIndexEntry(savedAt: string) {
+  private queueDisk(text: string, now = false) {
+    this.pendingDiskText = text;
+    if (this.diskTimer !== null) window.clearTimeout(this.diskTimer);
+    if (this.saveState === 'conflict') return;
+    if (now) {
+      void this.pushToDisk(true);
+      return;
+    }
+    if (this.saveState !== 'saving') {
+      this.saveState = 'saving';
+      this.notify();
+    }
+    this.diskTimer = window.setTimeout(() => void this.pushToDisk(), 1000);
+  }
+
+  private async pushToDisk(final = false, force = false): Promise<boolean> {
+    this.diskTimer = null;
+    const text = this.pendingDiskText, id = this.docId;
+    if (!text) return true;
+    this.pendingDiskText = null;
+    const result = await diskPut(id, text, { base: force ? undefined : this.diskBase, keepalive: final });
+    if (id !== this.docId) return result === 'ok';
+    this.saveState = result === 'ok' ? 'saved' : result === 'conflict' ? 'conflict' : readLocalDoc(id) ? 'local' : 'error';
+    if (result === 'ok') {
+      this.diskBase = this.lastSavedAt = savedAtOf(text);
+      if (!this.pendingDiskText) markUnsaved(id, false);
+    } else this.pendingDiskText ??= text;
+    this.notify();
+    return result === 'ok';
+  }
+
+  private updateIndexEntry() {
     const meta: DocMeta = {
       docId: this.docId,
-      packId: this.file.packId,
       title: this.file.title,
-      mapName: this.file.map.name,
-      savedAt,
+      mapName: this.file.maps.map((m) => m.name).join(', '),
+      savedAt: this.file.savedAt,
       sceneIds: this.file.projects.map((p) => p.id),
     };
     const i = this.docs.findIndex((d) => d.docId === this.docId);
@@ -2283,144 +2027,93 @@ export class RigmoSession {
     writeIndex(this.docs);
   }
 
-  /** Simpan sekarang (Ctrl+S): browser + IndexedDB + disk langsung, tunggu hasil disk. */
+  /** Simpan sekarang (Ctrl+S), tunggu hasil disk. */
   async saveNow(): Promise<boolean> {
+    this.docId ||= this.freeDocId(this.file.title);
     this.flushFileSave();
     if (this.diskTimer !== null) window.clearTimeout(this.diskTimer);
-    this.diskTimer = null;
-    const t = this.pendingDiskText ?? serializeRigmoFile(this.file);
+    this.pendingDiskText ??= serializeRigmoFile(this.file);
+    return this.pushToDisk();
+  }
+
+  /** Versi disk berubah dari luar: pakai versi disk (editan di browser ini dilepas), atau timpa dengan versi ini. */
+  async resolveConflict(use: 'disk' | 'mine'): Promise<void> {
+    if (use === 'mine') {
+      this.pendingDiskText = serializeRigmoFile(this.file);
+      await this.pushToDisk(false, true);
+      return;
+    }
+    const text = await diskGet(this.docId);
+    const next = this.readDoc(this.docId, text);
+    if (!next) return;
     this.pendingDiskText = null;
-    const ok = await diskPut(this.docId, t);
-    this.saveState = ok ? 'saved' : 'local';
-    if (ok) this.lastSavedAt = savedAtOf(t);
-    this.notify();
-    return ok;
+    markUnsaved(this.docId, false);
+    this.diskBase = savedAtOf(text);
+    this.saveState = 'saved';
+    this.switchFileTo(next, true);
   }
 
-  /* ───────── project (dokumen) ───────── */
+  /* ───────── project ───────── */
 
-  /** Project bawaan dari paket kode + project user, untuk menu Project. */
-  projectList(): { builtin: Array<{ docId: string; label: string; edited: boolean }>; user: DocMeta[] } {
-    const known = new Map(this.docs.map((d) => [d.docId, d] as const));
-    return {
-      builtin: BUILTIN_PACKS.map((b) => ({ docId: `pack:${b.id}`, label: b.label, edited: known.has(`pack:${b.id}`) })),
-      user: this.docs.filter((d) => !d.docId.startsWith('pack:')).sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? '')),
-    };
+  /** Semua project, terbaru di atas. */
+  projectList(): DocMeta[] {
+    return [...this.docs].sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''));
   }
 
-  /** Ganti project aktif ke `docId` (project sekarang disimpan dulu). Simpanan terbaru browser/disk dipakai. */
   async openDoc(docId: string): Promise<boolean> {
     if (docId === this.docId) return true;
     this.pause();
     this.flushFileSave(true);
-    const cands = [readLocalDoc(docId), await idbGet(docId), await diskGet(docId)].filter((t): t is string => !!t);
-    cands.sort((x, y) => savedAtOf(y).localeCompare(savedAtOf(x)));
-    const prevDoc = this.docId;
-    const next = this.buildDoc(docId, cands[0] ?? null);
-    if (!next) {
-      this.docId = prevDoc;
-      return false;
-    }
-    this.switchFileTo(next);
+    const { text, base } = await this.bestDoc(docId);
+    const next = this.readDoc(docId, text);
+    if (!next) return false;
+    this.docId = docId;
+    this.diskBase = base;
+    this.switchFileTo(next, true);
     return true;
   }
 
-  /** Pasang file project baru sebagai yang aktif (riwayat undo per project, map dimuat ulang). */
-  private switchFileTo(next: RigmoFile) {
+  /** Pasang project sebagai yang aktif. `clean` = isinya sama dengan simpanan, jangan ditulis ulang. */
+  private switchFileTo(next: RigmoFile, clean = false) {
     registerEmbeddedCastAssets(next.castAssets);
     this.file = next;
     this.undoStack = [];
     this.redoStack = [];
     this.exactFrame = this.project.workArea?.[0] ?? 0;
     this.selectedItem = null;
+    this.selectedKeys = [];
     this.animSel = null;
     this.animMove = false;
+    if (clean) {
+      this.savedBody = bodyOf(next);
+      this.pendingDiskText = null;
+      this.saveState = 'saved';
+    }
     this.ensureValidSelection();
-    this.onMapReloadNeeded?.(this.file);
-    this.flushFileSave();
-    this.computeOrphans();
     this.commit(false, true);
   }
 
-  /**
-   * Buka project secara sinkron dari simpanan browser (dipakai alur yang langsung lanjut mengubah file, mis.
-   * workspace Joint Lab), lalu menyusul versi yang lebih baru dari IndexedDB / disk bila ada.
-   */
-  openDocSync(docId: string): boolean {
-    if (docId === this.docId) return true;
-    this.pause();
-    this.flushFileSave(true);
-    const prevDoc = this.docId;
-    const next = this.buildDoc(docId, readLocalDoc(docId));
-    if (!next) {
-      this.docId = prevDoc;
-      return false;
-    }
-    this.switchFileTo(next);
-    void this.reloadActiveFromStores();
-    return true;
-  }
-
-  loadBuiltinPack(packId: (typeof BUILTIN_PACKS)[number]['id']) {
-    this.openDocSync(`pack:${packId}`);
-  }
-
-  /** Project baru milik user: nama + map (aset / map bawaan), berisi satu scene kosong. */
-  async newProject(title: string, mapId: string): Promise<void> {
-    const spec = this.mapSpecById(mapId) ?? structuredClone(this.file.map);
-    this.pause();
-    this.flushFileSave(true);
-    const sp = spec.spawn;
-    const cam = createDefaultCamera('cam_1', 'Cam 01 · Main', CAM_PALETTE[0], [sp.x - 5.5, (sp.y ?? 0) + 2.4, sp.z + 7.5], [sp.x, (sp.y ?? 0) + 1.25, sp.z], 35);
-    const scene: RigmoProject = {
-      id: rigmoId('prj'),
-      title: 'Scene 01',
-      summary: '',
-      fps: FPS,
-      duration: 240,
-      workArea: [0, 240],
-      aiStage: { actors: [], keys: [] },
-      cinematography: {
-        aspect: '16:9',
-        passepartout: 0.86,
-        guides: 'thirds',
-        workCamera: { yaw: 0.4, pitch: 0.42, dist: 13.5, target: [sp.x, (sp.y ?? 0) + 1.2, sp.z] },
-        cameras: [cam],
-        cuts: [{ id: rigmoId('cut'), frame: 0, cameraId: cam.id, label: 'Opening Shot' }],
-      },
-    };
-    const docId = rigmoId('doc');
-    const file: RigmoFile = {
-      format: RIGMO_FORMAT_ID,
-      version: RIGMO_VERSION,
-      savedAt: new Date().toISOString(),
-      title: title.trim() || 'Project Baru',
-      map: structuredClone(spec),
-      customCurvePresets: [],
-      activeProjectId: scene.id,
-      projects: [scene],
-      docId,
-    };
-    this.docId = docId;
-    this.loadedSavedAt = '';
+  private async adopt(file: RigmoFile) {
+    this.docId = file.docId = this.freeDocId(file.title);
+    this.diskBase = '';
+    this.saveState = 'saved';
     this.switchFileTo(file);
     await this.saveNow();
   }
 
-  /** Duplikat project aktif sebagai project user baru (scene & isinya disalin utuh). */
-  async duplicateDoc(title?: string): Promise<void> {
+  /** Project baru: satu map (salinan base map) dan satu scene. */
+  async newProject(title: string, baseId: string): Promise<void> {
+    const base = this.baseMaps().find((b) => b.id === baseId);
+    if (!base) return;
+    this.pause();
     this.flushFileSave(true);
-    const copy = structuredClone(this.file);
-    const docId = rigmoId('doc');
-    copy.docId = docId;
-    delete copy.packId;
-    delete copy.removedSceneIds;
-    copy.title = title?.trim() || `${this.file.title} (salinan)`;
-    copy.userTitle = true;
-    this.docId = docId;
-    this.loadedSavedAt = '';
-    this.switchFileTo(copy);
-    await this.saveNow();
+    await this.adopt(emptyFile(title.trim() || 'Project baru', copyMap(base.spec)));
+  }
+
+  /** Duplikat project aktif beserta semua scene dan map-nya. */
+  async duplicateDoc(title: string): Promise<void> {
+    this.flushFileSave(true);
+    await this.adopt({ ...structuredClone(this.file), title: title.trim() || `${this.file.title} (salinan)` });
   }
 
   renameDoc(title: string) {
@@ -2428,74 +2121,96 @@ export class RigmoSession {
     if (!t || t === this.file.title) return;
     this.pushUndoSnapshot();
     this.file.title = t;
-    this.file.userTitle = true;
     this.commit(true, true);
   }
 
-  /**
-   * Hapus project user (browser, IndexedDB, disk). Project bawaan tidak bisa dihapus: simpanan user-nya dibuang
-   * (kembali ke versi kode). Bila yang dihapus sedang terbuka → buka project lain.
-   */
+  /** Hapus project. Di disk ia dipindah ke `rigmo-data/trash/`, bukan dibuang. */
   async deleteDoc(docId: string): Promise<void> {
+    if (docId === this.docId) {
+      if (this.diskTimer !== null) window.clearTimeout(this.diskTimer);
+      this.pendingDiskText = null;
+    }
     removeLocalDoc(docId);
+    markUnsaved(docId, false);
     await idbPut(docId, null);
     await diskDelete(docId);
     this.docs = this.docs.filter((d) => d.docId !== docId);
     writeIndex(this.docs);
-    if (docId !== this.docId) {
-      this.notify();
-      return;
+    if (docId === this.docId) {
+      this.docId = '';
+      const next = this.latestDoc();
+      if (!next || !(await this.openDoc(next.docId))) await this.adopt(emptyFile('Project baru'));
     }
-    const fallback = docId.startsWith('pack:') ? docId : this.docs.find((d) => !d.docId.startsWith('pack:'))?.docId ?? `pack:${BUILTIN_PACKS[0].id}`;
-    const next = this.buildDoc(fallback, docId.startsWith('pack:') ? null : readLocalDoc(fallback));
-    if (next) this.switchFileTo(next);
+    this.notify();
   }
 
-  /* ───────── aset map ───────── */
+  /* ───────── map ───────── */
 
-  private packMapCache: Array<{ id: string; name: string; packId: string; spec: RigmoMapSpec }> | null = null;
+  /** Base map: katalog bawaan + buatan user (folder `maps/`). */
+  baseMaps(): Array<{ id: string; name: string; about: string; thumb?: string; spec: RigmoMapSpec; mine?: boolean }> {
+    return [
+      ...BASE_MAPS.map((b) => ({ id: b.id, name: b.name, about: b.about, thumb: b.thumb, spec: b.spec })),
+      ...this.mapAssets.map((a) => ({ id: a.id, name: a.name, about: a.about ?? (a.source ? `Dari project ${a.source}` : ''), spec: a.spec, mine: true })),
+    ];
+  }
 
-  /** Map dari paket bawaan (dibangun sekali, unik per id map). */
-  builtinMaps(): Array<{ id: string; name: string; packId: string; mapId: string }> {
-    if (!this.packMapCache) {
-      const seen = new Set<string>();
-      this.packMapCache = [];
-      for (const b of BUILTIN_PACKS) {
-        try {
-          const spec = b.id === this.file.packId && !this.file.mapOverride ? this.file.map : b.build().map;
-          if (seen.has(spec.id)) continue;
-          seen.add(spec.id);
-          this.packMapCache.push({ id: `packmap:${b.id}`, name: spec.name, packId: b.id, spec: structuredClone(spec) });
-        } catch {
-          // paket gagal dibangun: lewati
-        }
-      }
+  /** Scene di project ini yang memakai map tertentu. */
+  scenesOnMap(mapId: string) {
+    return this.file.projects.filter((p) => p.mapId === mapId);
+  }
+
+  /** Pilihan map untuk sebuah scene: base map (selalu disalin), atau map project (dipakai bersama / diduplikat). */
+  private resolveMap(pick: MapPick): RigmoMapSpec | null {
+    const { maps } = this.file;
+    if (pick.from === 'base') {
+      const base = this.baseMaps().find((b) => b.id === pick.id);
+      if (!base) return null;
+      const copy = copyMap(base.spec, this.freeMapName(base.name));
+      maps.push(copy);
+      return copy;
     }
-    // nama kembar (map berbeda dari paket berbeda) → sebut paketnya agar tidak tertukar
-    const count = new Map<string, number>();
-    for (const m of this.packMapCache) count.set(m.name, (count.get(m.name) ?? 0) + 1);
-    return this.packMapCache.map(({ id, name, packId, spec }) => ({
-      id,
-      name: (count.get(name) ?? 0) > 1 ? `${name} · ${BUILTIN_PACKS.find((b) => b.id === packId)?.label ?? packId}` : name,
-      packId,
-      mapId: spec.id,
-    }));
+    const map = maps.find((m) => m.id === pick.id);
+    if (!map || !pick.duplicate) return map ?? null;
+    const copy = copyMap(map, this.freeMapName(map.name));
+    maps.push(copy);
+    return copy;
   }
 
-  mapSpecById(id: string): RigmoMapSpec | null {
-    const a = this.mapAssets.find((x) => x.id === id);
-    if (a) return structuredClone(a.spec);
-    this.builtinMaps();
-    const b = this.packMapCache?.find((x) => x.id === id);
-    return b ? structuredClone(b.spec) : null;
+  private freeMapName(name: string) {
+    const root = name.replace(/ \d+$/, ''), taken = new Set(this.file.maps.map((m) => m.name));
+    for (let n = 1; ; n++) if (!taken.has(n > 1 ? `${root} ${n}` : root)) return n > 1 ? `${root} ${n}` : root;
   }
 
-  /** Daftarkan map (bawaan: map project aktif) sebagai aset permanen yang bisa dipakai di project mana pun. */
-  async registerMapAsset(name: string, spec: RigmoMapSpec = this.file.map): Promise<MapAsset> {
+  /** Ganti map scene aktif. Map project yang tidak dipakai scene mana pun ikut dilepas. */
+  setSceneMap(pick: MapPick) {
+    this.pushUndoSnapshot();
+    this.pause();
+    const map = this.resolveMap(pick);
+    if (!map) return;
+    this.project.mapId = map.id;
+    this.dropUnusedMaps();
+    this.commit(true, true);
+  }
+
+  private dropUnusedMaps() {
+    this.file.maps = this.file.maps.filter((m) => this.file.projects.some((p) => p.mapId === m.id));
+  }
+
+  renameMap(name: string) {
+    const t = name.trim();
+    if (!t || t === this.map.name) return;
+    this.pushUndoSnapshot();
+    this.map.name = t;
+    this.commit(true, true);
+  }
+
+  /** Jadikan map scene ini base map baru yang bisa dipakai di project mana pun. */
+  async saveAsBaseMap(name: string): Promise<MapAsset> {
+    const id = rigmoId('base');
     const asset: MapAsset = {
-      id: rigmoId('map'),
-      name: name.trim() || spec.name,
-      spec: structuredClone(spec),
+      id,
+      name: name.trim() || this.map.name,
+      spec: { ...structuredClone(this.map), id, name: name.trim() || this.map.name, from: `${id}@1` },
       savedAt: new Date().toISOString(),
       source: this.file.title,
     };
@@ -2506,167 +2221,26 @@ export class RigmoSession {
     return asset;
   }
 
-  /** Impor map dari file .rigmo (map project di dalamnya) atau file spesifikasi map (.json) → aset. */
-  async importMapAssetText(text: string, fallbackName = 'Map impor'): Promise<MapAsset> {
-    const obj = JSON.parse(text) as Record<string, unknown>;
-    let spec: RigmoMapSpec | null = null;
-    let name = fallbackName;
-    if (obj && typeof obj === 'object' && obj.format === RIGMO_FORMAT_ID) {
-      const f = parseRigmoJson(text);
-      spec = f.map;
-      name = f.map.name || f.title;
-    } else if (obj && typeof obj === 'object' && (obj as { spec?: unknown }).spec) {
-      spec = (obj as { spec: RigmoMapSpec }).spec;
-      name = (obj as { name?: string }).name ?? spec.name;
-    } else if (obj && typeof obj === 'object' && typeof obj.base === 'string' && typeof obj.id === 'string') {
-      spec = obj as unknown as RigmoMapSpec;
-      name = spec.name || fallbackName;
-    }
-    if (!spec || !spec.base || !spec.spawn) throw new Error('File tidak berisi map Rigmo yang valid.');
-    return this.registerMapAsset(name, spec);
-  }
-
-  async deleteMapAsset(id: string): Promise<void> {
+  async deleteBaseMap(id: string): Promise<void> {
     this.mapAssets = this.mapAssets.filter((a) => a.id !== id);
     writeLocalMapAssets(this.mapAssets);
     await diskDeleteMapAsset(id);
     this.notify();
   }
 
-  async renameMapAsset(id: string, name: string): Promise<void> {
-    const a = this.mapAssets.find((x) => x.id === id);
-    if (!a || !name.trim()) return;
-    a.name = name.trim();
-    a.savedAt = new Date().toISOString();
-    writeLocalMapAssets(this.mapAssets);
-    await diskPutMapAsset(a);
-    this.notify();
-  }
-
-  /** Pakai map lain untuk project aktif (semua scene memakai map yang sama). */
-  setProjectMap(mapId: string): boolean {
-    const spec = this.mapSpecById(mapId);
-    if (!spec) return false;
-    this.pushUndoSnapshot();
-    this.pause();
-    this.file.map = spec;
-    this.file.mapOverride = true;
-    this.onMapReloadNeeded?.(this.file);
-    this.commit(true, true);
-    return true;
-  }
-
-  /* ───────── scene yatim (pemulihan) ───────── */
-
-  /** Scene buatan user (`prj_…`) yang hanya tersisa di `cine/` / `actor-anim/` dan tidak ada di project mana pun. */
-  computeOrphans() {
-    const known = new Set<string>();
-    for (const d of this.docs) for (const id of d.sceneIds ?? []) known.add(id);
-    for (const p of this.file.projects) known.add(p.id);
-    const ids = new Set([...Object.keys(this.cineRepo), ...Object.keys(this.animRepo)].filter((id) => id.startsWith('prj_') && !known.has(id)));
-    this.orphanScenes = [...ids].map((id) => {
-      const c = this.cineRepo[id] as { title?: string; cinematography?: RigmoCinematography } | undefined;
-      const a = this.animRepo[id] as { title?: string; actorAnim?: ProjectActorAnim } | undefined;
-      return {
-        id,
-        title: c?.title || a?.title || id,
-        cams: c?.cinematography?.cameras?.length ?? 0,
-        cuts: c?.cinematography?.cuts?.length ?? 0,
-        animTracks: Object.keys(a?.actorAnim?.tracks ?? {}).length,
-      };
-    });
-  }
-
-  /**
-   * Pulihkan scene yatim ke project aktif dari `cine/` (kamera, cut, slow-mo) & `actor-anim/` (animasi aktor, take).
-   * Pemeran disalin dari scene aktif (seperti "Scene baru"); kejadian cerita yang tidak pernah tersimpan di disk tidak ada.
-   */
-  recoverOrphanScene(id: string): boolean {
-    const c = this.cineRepo[id] as { title?: string; cinematography?: RigmoCinematography } | undefined;
-    const a = this.animRepo[id] as { title?: string; actorAnim?: ProjectActorAnim } | undefined;
-    if (!c && !a) return false;
-    this.pushUndoSnapshot();
-    const sp = this.file.map.spawn;
-    const cine: RigmoCinematography = c?.cinematography
-      ? structuredClone(c.cinematography)
-      : {
-          aspect: '16:9',
-          passepartout: 0.86,
-          guides: 'thirds',
-          workCamera: { yaw: 0.4, pitch: 0.42, dist: 13.5, target: [sp.x, (sp.y ?? 0) + 1.2, sp.z] },
-          cameras: [],
-          cuts: [],
-        };
-    // rapikan data kamera dari disk (file lama / setengah rusak): field wajib key transform dilengkapi dari kamera
-    cine.cameras = (cine.cameras ?? []).map((cam) => ({
-      ...cam,
-      transformKeys: (cam.transformKeys ?? []).map((k, i) => ({
-        ...k,
-        id: k.id ?? `${cam.id}_tk${i}`,
-        aimMode: k.aimMode ?? cam.aimMode ?? 'point',
-        eye: k.eye ?? cam.eye,
-        target: k.target ?? cam.target,
-        followOffset: k.followOffset ?? cam.followOffset ?? [0, 2, -5],
-        followLocal: k.followLocal ?? cam.followLocal ?? true,
-      })),
-      lensKeys: cam.lensKeys ?? [],
-      shakeKeys: cam.shakeKeys ?? [],
-      opticsKeys: cam.opticsKeys ?? [],
-    }));
-    cine.cuts = (cine.cuts ?? []).filter((ct) => cine.cameras.some((cam) => cam.id === ct.cameraId));
-    let end = 240;
-    for (const cut of cine.cuts ?? []) end = Math.max(end, cut.frame + FPS * 3);
-    for (const cam of cine.cameras ?? []) for (const list of allCamKeyLists(cam)) for (const k of list) end = Math.max(end, k.frame + 1);
-    const anim = a?.actorAnim ? structuredClone(a.actorAnim) : undefined;
-    for (const tr of Object.values(anim?.tracks ?? {})) {
-      for (const t of tr.takes ?? []) end = Math.max(end, takeEnd(t) + 1);
-      for (const k of tr.poseKeys ?? []) end = Math.max(end, k.f + 1);
-      for (const ch of Object.values(tr.ch ?? {})) for (const k of ch) end = Math.max(end, k.f + 1);
-    }
-    const scene: RigmoProject = {
-      id,
-      title: c?.title || a?.title || 'Scene pulihan',
-      summary: 'Dipulihkan dari disk (cine/ + actor-anim/).',
-      fps: FPS,
-      duration: end,
-      workArea: [0, end],
-      aiStage: { actors: structuredClone(this.project?.aiStage.actors ?? []), keys: [] },
-      cinematography: cine,
-      ...(anim ? { actorAnim: anim } : {}),
-    };
-    this.file.projects.push(scene);
-    this.file.activeProjectId = id;
-    this.exactFrame = 0;
-    this.ensureValidSelection();
-    this.computeOrphans();
-    this.commit(true, true);
-    return true;
-  }
-
-  /** Buka file .rigmo sebagai PROJECT BARU (project yang terbuka tidak ditimpa). */
+  /** Buka file .rigmo sebagai project baru (project yang terbuka tidak ditimpa). */
   importRigmoText(jsonText: string) {
-    const parsed = parseRigmoJson(jsonText);
+    const file = parseRigmoJson(jsonText);
     this.pause();
     this.flushFileSave(true);
-    const docId = rigmoId('doc');
-    parsed.docId = docId;
-    delete parsed.packId;
-    parsed.title = tidyLabel(parsed.title);
-    for (const p of parsed.projects) p.title = tidyLabel(p.title);
-    // judul kembar dengan project yang sudah ada → tandai agar tidak tertukar di menu Project
-    const taken = new Set([...this.docs.map((d) => d.title), ...BUILTIN_PACKS.map((b) => b.label)]);
-    if (taken.has(parsed.title)) {
-      parsed.title = `${parsed.title} (impor)`;
-      parsed.userTitle = true;
-    }
-    this.docId = docId;
-    this.loadedSavedAt = '';
-    this.switchFileTo(parsed);
-    void this.saveNow();
+    file.title = tidyLabel(file.title);
+    for (const p of file.projects) p.title = tidyLabel(p.title);
+    if (this.docs.some((d) => d.title === file.title)) file.title = `${file.title} (impor)`;
+    void this.adopt(file);
   }
 
   exportRigmoDownload() {
-    const slug = (this.file.map.id || this.file.title || 'project')
+    const slug = (this.file.title || 'project')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
@@ -2681,15 +2255,15 @@ export class RigmoSession {
 
   setMapTheme(theme: SceneTheme) {
     this.pushUndoSnapshot();
-    this.file.map.theme = theme;
+    this.map.theme = theme;
     this.commit(true, true);
   }
 
   setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; townExtras?: boolean; title?: string }) {
     this.pushUndoSnapshot();
-    if (patch.hazards !== undefined) this.file.map.hazards = patch.hazards;
-    if (patch.townExtras !== undefined) this.file.map.townExtras = patch.townExtras;
-    if (patch.arenaNpcs !== undefined) this.file.map.arenaNpcs = patch.arenaNpcs;
+    if (patch.hazards !== undefined) this.map.hazards = patch.hazards;
+    if (patch.townExtras !== undefined) this.map.townExtras = patch.townExtras;
+    if (patch.arenaNpcs !== undefined) this.map.arenaNpcs = patch.arenaNpcs;
     if (patch.title !== undefined) this.file.title = patch.title;
     this.commit(true, true);
   }
@@ -2706,45 +2280,19 @@ export class RigmoSession {
     this.commit(false, true);
   }
 
-  createProject(title?: string) {
+  /** Scene baru di map yang dipilih. */
+  createProject(title: string, pick: MapPick) {
     this.pushUndoSnapshot();
-    const idx = this.file.projects.length + 1;
-    const sp = this.file.map.spawn;
-    const cam = createDefaultCamera(
-      'cam_1',
-      'Cam 01 · Main',
-      CAM_PALETTE[0],
-      [sp.x - 5.5, (sp.y ?? 0) + 2.4, sp.z + 7.5],
-      [sp.x, (sp.y ?? 0) + 1.25, sp.z],
-      35
-    );
-    const prevActors = this.project?.aiStage.actors;
-    const np: RigmoProject = {
-      id: rigmoId('prj'),
-      title: title?.trim() || `SC0${idx} · Scene Baru`,
-      summary: 'Scene siap diisi koreografi AI & sinematografi kamera.',
-      fps: FPS,
-      duration: 240,
-      workArea: [0, 240],
-      aiStage: {
-        actors: prevActors?.length ? structuredClone(prevActors) : [],
-        keys: [],
-      },
-      cinematography: {
-        aspect: '16:9',
-        passepartout: 0.86,
-        guides: 'thirds',
-        workCamera: { yaw: 0.4, pitch: 0.42, dist: 13.5, target: [sp.x, (sp.y ?? 0) + 1.2, sp.z] },
-        cameras: [cam],
-        cuts: [{ id: rigmoId('cut'), frame: 0, cameraId: cam.id, label: 'Opening Shot' }],
-      },
-    };
-    this.file.projects.push(np);
-    this.file.activeProjectId = np.id;
+    this.pause();
+    const map = this.resolveMap(pick);
+    if (!map) return;
+    const scene = emptyScene(title.trim() || `Scene ${String(this.file.projects.length + 1).padStart(2, '0')}`, map);
+    this.file.projects.push(scene);
+    this.file.activeProjectId = scene.id;
     this.exactFrame = 0;
-    this.selectedCameraId = cam.id;
+    this.selectedCameraId = scene.cinematography.cameras[0].id;
     this.selectedItem = null;
-    this.commit();
+    this.commit(true, true);
   }
 
   duplicateProject(projectId: string) {
@@ -2752,8 +2300,8 @@ export class RigmoSession {
     if (!src) return;
     this.pushUndoSnapshot();
     const copy = structuredClone(src);
-    copy.id = rigmoId('prj');
-    copy.title = `${src.title} (Take 2)`;
+    copy.id = rigmoId('scn');
+    copy.title = `${src.title} (salinan)`;
     const idx = this.file.projects.findIndex((p) => p.id === projectId);
     this.file.projects.splice(idx + 1, 0, copy);
     this.file.activeProjectId = copy.id;
@@ -2771,10 +2319,7 @@ export class RigmoSession {
     const p = this.file.projects.find((x) => x.id === projectId);
     if (!p) return;
     if (opts.history !== false) this.pushUndoSnapshot();
-    if (patch.title !== undefined) {
-      p.title = patch.title;
-      p.titleEdited = true;
-    }
+    if (patch.title !== undefined) p.title = patch.title;
     if (patch.summary !== undefined) p.summary = patch.summary;
     if (patch.duration !== undefined) {
       const d = Math.max(FPS, Math.min(FPS * 300, Math.round(patch.duration)));
@@ -2812,9 +2357,8 @@ export class RigmoSession {
   deleteProject(projectId: string) {
     if (this.file.projects.length <= 1) return;
     this.pushUndoSnapshot();
-    // scene bawaan (dari kode) diingat sebagai dihapus agar tidak muncul lagi saat paket dibangun ulang
-    if (this.file.packId && !projectId.startsWith('prj_')) this.file.removedSceneIds = [...new Set([...(this.file.removedSceneIds ?? []), projectId])];
     this.file.projects = this.file.projects.filter((p) => p.id !== projectId);
+    this.dropUnusedMaps();
     this.ensureValidSelection();
     this.commit();
   }
@@ -2917,7 +2461,7 @@ export class RigmoSession {
   /** File lama menyimpan daftar spot sendiri. Tambah lokasi baru hanya di UI,
    * tanpa mengganti koordinat sutradara atau mengubah file saat dibuka. */
   get mapTeleports() {
-    const map = this.file.map;
+    const map = this.map;
     const saved = map.teleports ?? [];
     if (map.base !== 'town') return saved;
     const ids = new Set(saved.map((spot) => spot.id));

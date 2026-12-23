@@ -13,9 +13,7 @@
  */
 import * as THREE from 'three';
 import type { World, SceneTheme } from './world';
-import type { RigmoMapSpec } from './customMap';
 import type { Terrain } from './terrain';
-import { filmAnimators, type FilmAnimator } from './filmAnimators';
 import {
   groundDetailTex,
   groundBump,
@@ -37,31 +35,9 @@ import {
   gantrySignTex,
   nwTexMat,
 } from './nucleonTextures';
-import {
-  buildBillionaireGT,
-  buildNucleonX1,
-  buildElectricFastback,
-  buildGasolineSedan,
-  buildLuxurySUV,
-  buildHighwaySemiTruck,
-  buildLuxurySmartphone,
-  GT_SPEC,
-  NUCLEON_X1_SPEC,
-  EV_SPEC,
-  SEDAN_SPEC,
-  SUV_SPEC,
-  SEMI_SPEC,
-} from './vehicles/nucleonVehicles';
+import { buildBillionaireGT, buildNucleonX1, buildElectricFastback, buildGasolineSedan, buildLuxurySUV, buildHighwaySemiTruck, GT_SPEC, NUCLEON_X1_SPEC, EV_SPEC, SEDAN_SPEC, SUV_SPEC, SEMI_SPEC } from './vehicles/nucleonVehicles';
 import { WheeledVehicle, type VehicleSpawn } from './vehicles/vehicleManager';
-import { WheeledPhysics, type StaticCollider } from './vehicles/vehiclePhysics';
-import { VehicleRider } from './vehicles/riderAnim';
-import { StickmanView } from './view';
-import { FaceRig } from './face';
-import type { Rig } from './rig';
-import { solveTwoBone } from './mathx';
-import { createWorldPose, rebuildDerivedJoints } from './worldPose';
-import { CAST } from '../studio/cast';
-import { Wardrobe } from '../studio/models';
+import { type StaticCollider } from './vehicles/vehiclePhysics';
 import {
   buildNucleonCity,
   CITY_NS_X,
@@ -71,20 +47,6 @@ import {
 } from './nucleonCity';
 import { buildNucleonAirport } from './nucleonAirport';
 import { buildNucleonCoastal, coastalGroundHeight } from './nucleonCoastal';
-import { NW_S02_ID } from './nucleonShowroomProps';
-import { buildNucleonScene03Stage, NW_S03_ID } from './nucleonScene03Stage';
-import { buildNucleonScene04Stage, NW_S04_ID } from './nucleonScene04Stage';
-
-export const NUCLEON_WORLD_MAP_ID = 'nucleon_metro';
-
-export const NW_S01_T = {
-  signalStart: 43.2,
-  pullOverStart: 44.2,
-  parkedAt: 50.8,
-  phoneLiftStart: 50.2,
-  phoneRaised: 51.6,
-  duration: 68.0,
-} as const;
 
 /* ═══════════════════════ Utilitas Matematika & Noise Deterministik ═══════════════════════ */
 
@@ -381,19 +343,6 @@ function buildColliderGrid(cols: StaticCollider[], cell = 64) {
   return (x: number, z: number) => map.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? empty;
 }
 
-/* ═══════════════════════ Simulasi Fisika 120 Hz Mobil Utama Triliuner (`BillionaireGT`) ═══════════════════════ */
-
-export interface HeroGtSnap {
-  pos: [number, number, number];
-  quat: [number, number, number, number];
-  steer: number;
-  speed: number;
-  wheels: Array<{ len: number; steer: number; spin: number }>;
-}
-
-const HERO_BAKE_HZ = 60;
-let cachedHeroSnaps: HeroGtSnap[] | null = null;
-
 interface BakedTrafficPose {
   pos: [number, number, number];
   quat: [number, number, number, number];
@@ -401,94 +350,6 @@ interface BakedTrafficPose {
   spin: number[];
 }
 let cachedTrafficBake: BakedTrafficPose[][] | null = null;
-
-/** Pre-simulasi deterministik 120 Hz memakai `WheeledPhysics` + `NW_COLLIDERS` asli dengan kecepatan tol kencang ~122 km/jam. */
-export function getHeroGtSnaps(): HeroGtSnap[] {
-  if (cachedHeroSnaps) return cachedHeroSnaps;
-  const groundQ = { heightAt: nucleonWorldGround };
-  const queryCols = buildColliderGrid(NW_COLLIDERS);
-  // Mulai alami dari z = -1110, akselerasi fisik 4.5 dtk → stabil 34.0 m/s (~122 km/jam) di z ≈ -1020 saat t = 0
-  // Pada t = 9.2..13.2 s melaju tepat mendekati Hero Billboard #1 (z = -515); pada t = 44.2..50.8 s menepi ke bahu tol & berhenti di z = +585 (65 m di DEPAN Hero Billboard #2 di z = +650!)
-  const phys = new WheeledPhysics(GT_SPEC, 9.0, -1110, 0, groundQ);
-  const stepDt = 1 / 120;
-
-  const stepCruise = (t: number) => {
-    const p = phys.body.pos;
-    // Lajur tengah x = +9.0 selama cruise 122 km/jam, lalu sein kanan → pindah mulus ke bahu darurat tol x = +17.9 & rem fisik hingga z ≈ +585
-    const uPull = t < NW_S01_T.pullOverStart ? 0 : Math.min(1, (t - NW_S01_T.pullOverStart) / 4.4);
-    const sPull = uPull * uPull * (3 - 2 * uPull);
-    const wantX = 9.0 + (17.9 - 9.0) * sPull;
-    const lookZ = p.z + Math.max(14.0, phys.speed * 0.85);
-    const wantHeading = Math.atan2(wantX - p.x, lookZ - p.z);
-    let hErr = wantHeading - phys.body.heading();
-    while (hErr > Math.PI) hErr -= Math.PI * 2;
-    while (hErr < -Math.PI) hErr += Math.PI * 2;
-
-    const steer = t >= NW_S01_T.parkedAt ? 0 : Math.max(-0.46, Math.min(0.46, -hErr * 1.85));
-
-    let throttle = 0;
-    let brake = 0;
-    let handbrake = false;
-    if (t >= NW_S01_T.parkedAt - 0.1 || (t >= NW_S01_T.pullOverStart && p.z >= 584.8)) {
-      brake = 0.95;
-      handbrake = true;
-    } else if (t >= NW_S01_T.pullOverStart) {
-      const remDist = Math.max(0.5, 585.0 - p.z);
-      const wantSpd = Math.min(34.0, Math.max(0.5, Math.sqrt(remDist * 10.6)));
-      if (phys.speed > wantSpd + 0.3) brake = Math.min(0.92, (phys.speed - wantSpd) * 0.14);
-      else if (phys.speed < wantSpd - 0.3) throttle = Math.min(0.45, (wantSpd - phys.speed) * 0.1);
-    } else {
-      const spdErr = 34.0 - phys.speed;
-      if (spdErr > 0.1) throttle = Math.min(1.0, spdErr * 0.22);
-      else if (spdErr < -0.3) brake = Math.min(0.35, -spdErr * 0.1);
-    }
-
-    phys.step(stepDt, { throttle, brake, steer, handbrake }, groundQ, queryCols(p.x, p.z));
-  };
-
-  // Warm-up fisika alami 4.5 dtk (akselerasi murni 0 → 122 km/jam tanpa teleportasi posisi)
-  for (let w = 0; w < 540; w++) {
-    stepCruise(-4.5 + w * stepDt);
-  }
-
-  const totalSamples = Math.ceil((NW_S01_T.duration + 2) * HERO_BAKE_HZ);
-  const snaps: HeroGtSnap[] = [];
-  for (let i = 0; i <= totalSamples; i++) {
-    const t = i / HERO_BAKE_HZ;
-    snaps.push({
-      pos: [phys.body.pos.x, phys.body.pos.y, phys.body.pos.z],
-      quat: [phys.body.quat.x, phys.body.quat.y, phys.body.quat.z, phys.body.quat.w],
-      steer: phys.steer,
-      speed: phys.speed,
-      wheels: phys.ws.map((w) => ({ len: w.prevLen, steer: w.steerAngle, spin: w.spin })),
-    });
-    for (let s = 0; s < 2; s++) stepCruise(t + s * stepDt);
-  }
-  cachedHeroSnaps = snaps;
-  return snaps;
-}
-
-const _hPos = new THREE.Vector3();
-const _hQuat = new THREE.Quaternion();
-const _hQ2 = new THREE.Quaternion();
-const _hOff = new THREE.Vector3();
-
-/** Evaluasi posisi dunia presisi titik lokal pada `BillionaireGT` di detik `t` dari buffer fisika `120 Hz`. */
-export function heroGtWorldAt(t: number, localOffset: [number, number, number] = [0, 0, 0]): [number, number, number] {
-  const snaps = getHeroGtSnaps();
-  const f = Math.max(0, Math.min(snaps.length - 1, t * HERO_BAKE_HZ));
-  const i0 = Math.floor(f);
-  const i1 = Math.min(snaps.length - 1, i0 + 1);
-  const u = f - i0;
-  const a = snaps[i0];
-  const b = snaps[i1];
-  _hPos.set(lerp(a.pos[0], b.pos[0], u), lerp(a.pos[1], b.pos[1], u), lerp(a.pos[2], b.pos[2], u));
-  _hQuat.set(...a.quat);
-  _hQ2.set(...b.quat);
-  _hQuat.slerp(_hQ2, u);
-  _hOff.set(localOffset[0], localOffset[1], localOffset[2]).applyQuaternion(_hQuat).add(_hPos);
-  return [_hOff.x, _hOff.y, _hOff.z];
-}
 
 /* ═══════════════════════ Builder Dunia Terbuka Utama `createNucleonWorld` ═══════════════════════ */
 
@@ -498,7 +359,7 @@ interface TrafficUnit {
   wpIdx: number;
 }
 
-export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): World {
+export function createNucleonWorld(scene: THREE.Scene): World {
   const group = new THREE.Group();
   group.name = 'NucleonOpenWorld';
   scene.add(group);
@@ -1650,147 +1511,14 @@ export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wor
     tu.veh.root.updateMatrixWorld(true);
   });
 
-  let filmModeActive = false;
-  let lastT = 0;
-
-  /* ── 8. Mobil Utama Triliuner (`WheeledVehicle` 120 Hz + Pengemudi `nw_billionaire` + Ponsel 3D) ── */
-  const heroFilmGroup = new THREE.Group();
-  heroFilmGroup.name = 'NucleonHeroGTFilm';
-  heroFilmGroup.visible = false;
-  group.add(heroFilmGroup);
-
-  const heroGt = buildBillionaireGT(0x132238, 'HERO-01');
-  const heroVeh = new WheeledVehicle('nw_hero_gt', 'pickup', 'Aurelia Grand Tourer V12', heroGt, GT_SPEC, 9.0, -610, 0, trafficGround, 1.35, 7.4);
-  heroFilmGroup.add(heroVeh.root);
-
-  const phoneProp = buildLuxurySmartphone();
-  phoneProp.visible = false;
-  heroFilmGroup.add(phoneProp);
-
-  const driverLook = CAST.find((c) => c.id === 'nw_billionaire') ?? CAST[0];
-  const driverView = new StickmanView();
-  const driverWardrobe = new Wardrobe(driverLook, driverView);
-  const driverRider = new VehicleRider();
-  const driverWp = createWorldPose();
-  const driverRig = {
-    face: new FaceRig(),
-    pose: {
-      pelvis: new THREE.Vector3(),
-      neckBase: new THREE.Vector3(),
-      torsoQ: new THREE.Quaternion(),
-      soleAnkle: [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3],
-      soleToe: [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3],
-    },
-  } as unknown as Rig;
-  heroFilmGroup.add(driverView.group);
-  driverRider.seatNow('hero_gt_driver', heroGt.access);
-
-  /* ── 8B. Panggung Fisika & Properti Scene 3 (`NucleonX1_S03-HERO` + Rest Area EV 350 kW + Studio Grid Act 2) ── */
-  const scene03Stage = buildNucleonScene03Stage(group, {
-    groundAt: nucleonWorldGround,
-    queryCols: queryTrafficCols,
-    mtnSamples: getMountainRoadSamples(),
-  });
-
-  /* ── 8C. Panggung Studio Analisis Ilmiah Scene 4 (Adu Kepadatan Energi: Baterai vs Bensin vs Nuklir) ── */
-  const scene04Stage = buildNucleonScene04Stage(group);
-
-  const heroSnaps = getHeroGtSnaps();
-  const _qa = new THREE.Quaternion();
-  const _qb = new THREE.Quaternion();
-  const _phoneLoc = new THREE.Vector3();
-  const _phonePole = new THREE.Vector3();
-
-  const applyHeroGtSnap = (t: number) => {
-    const f = Math.max(0, Math.min(heroSnaps.length - 1, t * HERO_BAKE_HZ));
-    const i0 = Math.floor(f);
-    const i1 = Math.min(heroSnaps.length - 1, i0 + 1);
-    const u = f - i0;
-    const a = heroSnaps[i0];
-    const b = heroSnaps[i1];
-
-    heroGt.root.position.set(lerp(a.pos[0], b.pos[0], u), lerp(a.pos[1], b.pos[1], u), lerp(a.pos[2], b.pos[2], u));
-    _qa.set(...a.quat);
-    _qb.set(...b.quat);
-    heroGt.root.quaternion.slerpQuaternions(_qa, _qb, u);
-    heroGt.root.updateMatrixWorld(true);
-
-    heroGt.wheels.forEach((w, wi) => {
-      const wa = a.wheels[wi];
-      const wb = b.wheels[wi] ?? wa;
-      const len = Math.max(0, Math.min(GT_SPEC.travel, lerp(wa.len, wb.len, u)));
-      w.steer.position.y = GT_SPEC.wheels[wi].pos[1] - len;
-      w.steer.rotation.y = -lerp(wa.steer, wb.steer, u);
-      w.spin.rotation.x = lerp(wa.spin, wb.spin, u);
-    });
-
-    // Kedipan lampu sein kanan saat menepi ke bahu lay-by (`t ∈ [signalStart, parkedAt + 0.6]`)
-    if (heroGt.turnSignals) {
-      const sigActive = t >= NW_S01_T.signalStart && t <= NW_S01_T.parkedAt + 0.6;
-      const blink = sigActive && Math.sin(t * Math.PI * 3.2) > 0;
-      heroGt.turnSignals.right.emissiveIntensity = blink ? 2.6 : 0.05;
-      heroGt.turnSignals.left.emissiveIntensity = 0.05;
-    }
-
-    driverRider.steer = lerp(a.steer, b.steer, u);
-    driverRider.pose(driverWp);
-
-    // Setelah menepi, tangan kanan triliuner mengangkat smartphone 3D `MEMANGGIL NUCLEON SHOWROOM`
-    const phoneW = smooth(NW_S01_T.phoneLiftStart, NW_S01_T.phoneRaised, t);
-    if (phoneW > 0.02) {
-      heroGt.body.updateWorldMatrix(true, false);
-      // Titik di kanan-depan dada pengemudi agar layar -z menghadap lurus ke pengemudi & kamera over-shoulder
-      _phoneLoc.set(-0.24, 0.92, 0.06).applyMatrix4(heroGt.body.matrixWorld);
-      const targetHand = driverWp.hand[1].clone().lerp(_phoneLoc, phoneW);
-      _phonePole.set(-0.45, -0.55, -0.4).applyQuaternion(driverWp.torsoQ).normalize();
-      solveTwoBone(driverWp.shoulder[1], targetHand, 0.3, 0.28, _phonePole, driverWp.elbow[1], driverWp.hand[1]);
-      rebuildDerivedJoints(driverWp);
-
-      phoneProp.visible = true;
-      phoneProp.position.copy(driverWp.hand[1]).add(new THREE.Vector3(0.01, 0.105, 0.0).applyQuaternion(driverWp.torsoQ));
-      phoneProp.quaternion.copy(driverWp.torsoQ);
-      phoneProp.rotateY(-0.34);
-      phoneProp.rotateX(-0.18);
-    } else {
-      phoneProp.visible = false;
-    }
-
-    driverView.applyWorldPose(driverWp, driverRig);
-    (driverRig.pose.pelvis as THREE.Vector3).copy(driverWp.pelvis);
-    (driverRig.pose.neckBase as THREE.Vector3).copy(driverWp.neckBase);
-    (driverRig.pose.torsoQ as THREE.Quaternion).copy(driverWp.torsoQ);
-    for (let i = 0; i < 2; i++) {
-      driverRig.pose.soleAnkle[i].copy(driverWp.soleAnkle[i]);
-      driverRig.pose.soleToe[i].copy(driverWp.soleToe[i]);
-    }
-    driverWardrobe.update(driverRig);
-  };
-
+  // Di scene film, lalu lintas diputar dari rekaman 68 detik supaya sama setiap kali di-scrub atau dirender.
   const _tqA = new THREE.Quaternion();
   const _tqB = new THREE.Quaternion();
-
-  const animate: FilmAnimator = (t, projectId) => {
-    lastT = t;
-    const isScene2 = projectId === NW_S02_ID;
-    const isScene3 = projectId === NW_S03_ID;
-    const isScene4 = projectId === NW_S04_ID;
-    heroFilmGroup.visible = filmModeActive && !isScene2 && !isScene3 && !isScene4;
-    cityRefs.showroom?.update(t, filmModeActive && isScene2);
-    scene03Stage.update(t, filmModeActive && isScene3);
-    scene04Stage.update(t, filmModeActive && isScene4);
-    if (airportRefs.radarHead) airportRefs.radarHead.rotation.y = t * 1.1;
-    coastalRefs.update(t);
-    if (!filmModeActive || bakedBuffer.length === 0) return;
-    if (!isScene2 && !isScene3 && !isScene4) applyHeroGtSnap(t);
+  const showTraffic = (t: number) => {
     const f = Math.max(0, Math.min(bakedBuffer.length - 1, (t % BAKE_SEC) * BAKE_HZ));
-    const i0 = Math.floor(f);
-    const i1 = Math.min(bakedBuffer.length - 1, i0 + 1);
-    const u = f - i0;
-    const snapA = bakedBuffer[i0];
-    const snapB = bakedBuffer[i1];
+    const i0 = Math.floor(f), i1 = Math.min(bakedBuffer.length - 1, i0 + 1), u = f - i0;
     trafficUnits.forEach((tu, i) => {
-      const a = snapA[i];
-      const b = snapB[i];
+      const a = bakedBuffer[i0][i], b = bakedBuffer[i1][i];
       tu.veh.root.position.set(lerp(a.pos[0], b.pos[0], u), lerp(a.pos[1], b.pos[1], u), lerp(a.pos[2], b.pos[2], u));
       _tqA.set(...a.quat);
       _tqB.set(...b.quat);
@@ -1803,20 +1531,15 @@ export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wor
       tu.veh.root.updateMatrixWorld(true);
     });
   };
-  filmAnimators.add(animate);
-
-  const updateDynamic = (simTime: number) => {
+  let lastT = 0;
+  const updateDynamic = (simTime: number, _renderTime?: number, film = false) => {
     const dt = Math.min(0.04, Math.max(0.004, simTime - lastT || 1 / 60));
     lastT = simTime;
-    heroFilmGroup.visible = filmModeActive;
-    if (!filmModeActive) {
-      cityRefs.showroom?.update(simTime, false);
-      scene03Stage.update(simTime, false);
-      scene04Stage.update(simTime, false);
-      if (airportRefs.radarHead) airportRefs.radarHead.rotation.y = simTime * 1.1;
-      coastalRefs.update(simTime);
-      stepTrafficPhysics(dt);
-    }
+    cityRefs.showroom?.update(simTime, false);
+    if (airportRefs.radarHead) airportRefs.radarHead.rotation.y = simTime * 1.1;
+    coastalRefs.update(simTime);
+    if (film) showTraffic(simTime);
+    else stepTrafficPhysics(dt);
   };
 
   let skyTex: THREE.Texture | null = null;
@@ -1845,10 +1568,7 @@ export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wor
   group.add(targetMarker);
 
   const dispose = (scn: THREE.Scene) => {
-    filmAnimators.delete(animate);
     cityRefs.showroom?.dispose();
-    scene03Stage.dispose();
-    scene04Stage.dispose();
     if (skyTex) {
       if (scn.background === skyTex) scn.background = null;
       if (scn.environment === skyTex) scn.environment = null;
@@ -1868,10 +1588,6 @@ export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wor
     sun.shadow.map?.dispose();
   };
 
-  const setFilmMode = (on: boolean) => {
-    filmModeActive = on;
-  };
-
   return {
     group,
     walkables,
@@ -1881,7 +1597,6 @@ export function createNucleonWorld(scene: THREE.Scene, _spec: RigmoMapSpec): Wor
     targetMarker,
     updateDynamic,
     setTheme,
-    setFilmMode,
     dispose,
   };
 }

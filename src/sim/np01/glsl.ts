@@ -4,7 +4,6 @@
  *   • fbm3(vec3)   — 4 oktaf
  *   • dissolve berlubang: material dipotong dalam bola (pusat, radius) + pita warna tepi sayatan
  */
-import * as THREE from 'three';
 
 export const GLSL_NOISE = /* glsl */ `
 #ifndef NP_NOISE
@@ -35,56 +34,3 @@ float snoise(vec3 v){
 float fbm3(vec3 p){float a=0.5,s=0.0;for(int i=0;i<4;i++){s+=a*snoise(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=0.5;}return s;}
 #endif
 `;
-
-/** Uniform dissolve bersama: lubang bola di ruang dunia + pita tepi sayatan. */
-export interface DissolveUniforms {
-  uDisCenter: { value: THREE.Vector3 };
-  uDisRadius: { value: number };
-  uDisBand: { value: number };
-  uDisEdge: { value: THREE.Color };
-  uDisNoise: { value: number };
-}
-
-export function makeDissolveUniforms(edge: THREE.ColorRepresentation, band = 0.004): DissolveUniforms {
-  return {
-    uDisCenter: { value: new THREE.Vector3() },
-    uDisRadius: { value: -1 },
-    uDisBand: { value: band },
-    uDisEdge: { value: new THREE.Color(edge) },
-    uDisNoise: { value: 0.06 },
-  };
-}
-
-/**
- * Pasang dissolve ke material apa pun (Standard/Physical/Toon/Basic). Aman dipasang pada material milik
- * aktor panggung: radius < 0 → tak berpengaruh. `onBeforeCompile` lama tetap dipanggil.
- */
-export function applyDissolve(mat: THREE.Material, u: DissolveUniforms, key: string) {
-  const ud = mat.userData as { np01Dissolve?: boolean };
-  if (ud.np01Dissolve) return;
-  ud.np01Dissolve = true;
-  const prev = mat.onBeforeCompile;
-  const prevKey = mat.customProgramCacheKey?.bind(mat);
-  mat.onBeforeCompile = (shader, renderer) => {
-    prev?.call(mat, shader, renderer);
-    Object.assign(shader.uniforms, u);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vNpDisW;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvNpDisW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nvarying vec3 vNpDisW;\nuniform vec3 uDisCenter;\nuniform float uDisRadius;\nuniform float uDisBand;\nuniform vec3 uDisEdge;\nuniform float uDisNoise;\n${GLSL_NOISE}`
-      )
-      .replace(
-        'void main() {',
-        `float npDisEdgeAmt = 0.0;\nvoid main() {\n  if (uDisRadius > 0.0) {\n    float dd = distance(vNpDisW, uDisCenter);\n    float wob = 1.0 + uDisNoise * snoise(vNpDisW * 70.0) + 0.25 * uDisNoise * snoise(vNpDisW * 220.0);\n    float rr = uDisRadius * wob;\n    if (dd < rr) discard;\n    npDisEdgeAmt = 1.0 - smoothstep(rr, rr + uDisBand, dd);\n  }`
-      )
-      .replace(
-        '#include <dithering_fragment>',
-        '#include <dithering_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uDisEdge, npDisEdgeAmt);'
-      );
-  };
-  mat.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|np01dis:${key}`;
-  mat.needsUpdate = true;
-}

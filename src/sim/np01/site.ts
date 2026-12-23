@@ -102,12 +102,6 @@ export function microLocalMatrix(out = new THREE.Matrix4()) {
   const origin = SITE_POS.clone().addScaledVector(n, -MICRO_PIA_Y * MICRO_UNIT);
   return out.compose(origin, q, new THREE.Vector3(MICRO_UNIT, MICRO_UNIT, MICRO_UNIT));
 }
-
-/** mikro (unit 10 µm) → dunia, dengan kepala dalam pose tahan-diam */
-export function microToWorld(out = new THREE.Matrix4()) {
-  const h = headMatrixAt((FREEZE.in1 + FREEZE.out0) / 2);
-  return out.multiplyMatrices(h, brainLocalMatrix()).multiply(microLocalMatrix());
-}
 /** otak (mm) → dunia, pada waktu t */
 export function brainToWorld(t: number, out = new THREE.Matrix4()) {
   return out.multiplyMatrices(headMatrixAt(t), brainLocalMatrix());

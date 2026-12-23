@@ -27,7 +27,8 @@ export interface LabBuild {
   slide: SlideBuild;
   nano: NanoBuild;
   attachBrains: (data: BrainData) => void;
-  update: (t: number) => void;
+  /** `life` = jam ruangan, `t` = urutan selam ke irisan dan sinaps. */
+  update: (life: number, t: number) => void;
   setActive: (on: boolean) => void;
   dispose: () => void;
 }
@@ -144,11 +145,11 @@ export function buildLab(): LabBuild {
   const nanoArrive = S02.nano0 + 1.8;
   nano.setArrival(nanoArrive);
   const bFire = 53.8;
-  const update = (t: number) => {
-    chamber.update(t);
-    furniture.update(t);
-    instruments.update(t);
-    scientist.update(t);
+  const update = (life: number, t: number) => {
+    chamber.update(life);
+    furniture.update(life);
+    instruments.update(life);
+    scientist.update(life);
     // irisan: tampil saat kamera di sekitar mikroskop
     const slideOn = t > S02.diveSlide - 4 && t < S02.outSection + 4;
     slide.group.visible = slideOn;

@@ -6,17 +6,17 @@
  *      director.tick → loco.step (badan) → rig.update (anggota tubuh)
  * Render hanya MEMBACA hasil. Frame-rate render tidak mempengaruhi hasil simulasi sama sekali.
  */
-import { runSteps, runStepsAsync, type BuildSteps } from './steps';
+import { runStepsAsync, type BuildSteps } from './steps';
 import { runPreRenderHooks } from './filmAnimators';
-import { WP07_FILM_ID } from './wPit07/plan';
 import * as THREE from 'three';
 import { VehicleManager, type VehicleHud, type Vehicle } from './vehicles/vehicleManager';
 import { DECK, DRIVE } from './train';
 import { carPoint } from './trainBoarding';
 import { ROUTE_LENGTH, STOPS } from './railway';
 import { VehicleRider, type RiderState } from './vehicles/riderAnim';
-import { GOLD_MINE_MAP_ID, GM_VEHICLE_SPAWNS, GM_COLLIDERS } from './goldMine';
-import { NUCLEON_WORLD_MAP_ID, NW_VEHICLE_SPAWNS, NW_COLLIDERS } from './nucleonWorld';
+import { WORLDS, buildSpecTerrain, createWorldFromSpecSteps, navBoundsForSpec, specVehicles } from './worlds';
+import type { VehicleSpawn } from './vehicles/vehicleManager';
+import type { RigmoMapSpec } from './customMap';
 import type { StaticCollider } from './vehicles/vehiclePhysics';
 import { OverlayCompositor, type OverlayDraw, type OverlayResult } from '../studio/filmOverlay';
 import { DIM, IDLE_HIP_H } from './dims';
@@ -29,16 +29,12 @@ import { StickmanView } from './view';
 import { Director, Step } from './director';
 import {
   buildTerrain,
-  buildSpecTerrain,
   createWorld,
-  createWorldFromSpecSteps,
   describeZone,
   MAP_INFO,
-  navBoundsForSpec,
   MapId,
   SceneTheme,
   World,
-  type RigmoMapSpec,
 } from './world';
 import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
 import { PostFX } from './post';
@@ -426,7 +422,7 @@ export class Engine {
 
   /** Status pemuatan peta bertahap (loader viewport). `active` = loop simulasi/render dijeda. */
   mapLoad = { active: false, label: '', progress: 0 };
-  private queuedMapSpec: RigmoMapSpec | null = null;
+  private queuedMap: [RigmoMapSpec, (() => void) | undefined] | null = null;
 
   /** `deferMap`: jangan bangun peta berat di konstruktor (arena ringan sebagai pengganti) — peta asli dimuat lewat `loadMapSpecAsync`. */
   constructor(container: HTMLElement, opts: { deferMap?: boolean } = {}) {
@@ -678,23 +674,13 @@ export class Engine {
     this.previewSteps = steps;
   }
 
-  /** Muat spesifikasi Map deklaratif dari file `.rigmo` (`empty`, `arena`, atau `town` + elemen tambahan). */
-  loadMapSpec(spec: RigmoMapSpec) {
-    // pemuatan bertahap sedang berjalan → antrekan (dimuat begitu yang sekarang selesai), jangan bentrok
-    if (this.mapLoad.active) {
-      this.queuedMapSpec = spec;
-      return;
-    }
-    runSteps(this.loadMapSpecSteps(spec));
-  }
-
   /**
    * Muat peta BERTAHAP: browser sempat menggambar UI & loader di antara tahap (tidak layar hitam membeku).
    * Selama memuat, loop simulasi/render dijeda (`mapLoad.active`). `onDone` dipanggil setelah peta siap.
    */
   async loadMapSpecAsync(spec: RigmoMapSpec, onDone?: () => void) {
     if (this.mapLoad.active) {
-      this.queuedMapSpec = spec;
+      this.queuedMap = [spec, onDone];
       return;
     }
     const KEY = 'rigmo.mapLoadSteps';
@@ -711,10 +697,10 @@ export class Engine {
       this.mapLoad = { active: false, label: '', progress: 1 };
       this.last = performance.now();
     }
-    const q = this.queuedMapSpec;
-    this.queuedMapSpec = null;
-    if (q) runSteps(this.loadMapSpecSteps(q));
     onDone?.();
+    const next = this.queuedMap;
+    this.queuedMap = null;
+    if (next) await this.loadMapSpecAsync(...next);
   }
 
   private *loadMapSpecSteps(spec: RigmoMapSpec): BuildSteps<void> {
@@ -736,13 +722,8 @@ export class Engine {
     this.horseLoco.nav = this.loco.nav;
     this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
     this.partitionWorld();
-    if (spec.id === GOLD_MINE_MAP_ID) {
-      this.setupVehicles(GM_VEHICLE_SPAWNS, GM_COLLIDERS);
-    } else if (spec.id === NUCLEON_WORLD_MAP_ID) {
-      this.setupVehicles(NW_VEHICLE_SPAWNS, NW_COLLIDERS);
-    } else {
-      this.setupVehicles(null);
-    }
+    const { spawns, colliders } = specVehicles(spec, this.terrain);
+    this.setupVehicles(spawns, colliders);
     if (spec.base === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(!!spec.arenaNpcs);
@@ -815,7 +796,7 @@ export class Engine {
     this.horseLoco.nav = this.loco.nav;
     this.world = createWorld(this.scene, this.terrain, map);
     this.partitionWorld();
-    this.setupVehicles(null);
+    this.setupVehicles([]);
     if (map === 'arena') {
       this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
       this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
@@ -990,7 +971,7 @@ export class Engine {
     const c = this.cam;
     c.fov = s.fov;
     c.near = s.near;
-    const minFar = this.activeMapSpec?.id === NUCLEON_WORLD_MAP_ID ? 3800 : 1;
+    const minFar = (this.activeMapSpec && WORLDS[this.activeMapSpec.base].minFar) ?? 1;
     c.far = Math.max(s.far, minFar, s.near + 1);
     c.rollDeg = s.roll;
     c.shake = s.shake;
@@ -1396,11 +1377,11 @@ export class Engine {
    * Follow Character Rotation (TPS): setelah `followRotationDelay` detik tanpa gerak mouse, yaw kamera kembali mulus ke
    * belakang arah hadap karakter/kuda yang sedang bergerak. Gerak mouse apa pun langsung melepasnya lagi.
    */
-  private setupVehicles(spawns: typeof GM_VEHICLE_SPAWNS | typeof NW_VEHICLE_SPAWNS | null, colliders: StaticCollider[] = GM_COLLIDERS) {
+  private setupVehicles(spawns: VehicleSpawn[], colliders: StaticCollider[] = []) {
     if (this.rider.state !== 'none') this.finishExit(true);
     this.vehicles?.dispose();
     this.vehicles = null;
-    if (!spawns) return;
+    if (!spawns.length) return;
     const terrain = this.terrain;
     this.vehicles = new VehicleManager(this.scene, { heightAt: (x, z) => terrain.heightAt(x, z) }, spawns, colliders);
   }
@@ -3057,14 +3038,13 @@ export class Engine {
     }
 
     // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
-    const wp07Film = this.activeMapSpec?.id === WP07_FILM_ID;
-    const daylight = wp07Film || this.activeMapSpec?.look === 'wp07';
-    const filmTime = !live && ((this.activeMapSpec?.base ?? this.settings.map) === 'town' || wp07Film)
+    const world = this.activeMapSpec ? WORLDS[this.activeMapSpec.base] : undefined;
+    const daylight = this.activeMapSpec?.base === 'wpit07' || this.activeMapSpec?.look === 'wp07';
+    const filmTime = !live && world?.filmClock
       ? this.timeline?.filmTimeSec?.() : undefined;
     const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
     const renderTime = Math.max(0, this.simTime - (1 - alpha) * FIXED_DT);
-    // The underwater insert belongs to the film timeline, never to the playtest clock.
-    this.world.updateDynamic?.(filmTime ?? this.simTime, live ? (wp07Film ? 0 : renderTime) : filmTime);
+    this.world.updateDynamic?.(filmTime ?? this.simTime, live ? renderTime : filmTime, filmTime !== undefined);
     this.arenaNpcs?.updateViews(live);
 
     const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;
@@ -3135,10 +3115,9 @@ export class Engine {
     this.timeline?.afterPose();
 
     if (this.vehicles) {
-      const film = !!this.timeline?.drivesActor();
-      this.vehicles.setVisible(!film);
-      this.world.setFilmMode?.(film);
-      this.vehicles.sync();
+      // Di scene film kendaraan terparkir di tempat asalnya, supaya hasilnya sama setiap kali diputar.
+      if (this.timeline?.drivesActor()) this.vehicles.park();
+      else this.vehicles.sync();
       if (live && this.rider.seated && this.vehicles.driving) {
         this.vehicles.cameraTarget(this.vehicleTarget);
         focusX = this.vehicleTarget.x;

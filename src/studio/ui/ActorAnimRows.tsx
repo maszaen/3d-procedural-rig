@@ -259,7 +259,7 @@ export function ActorAnimRows({
             </button>
           )}
           <span className="font-mono text-[9px] text-[#7A7A7A]">
-            {session.animSaveState === 'saving' ? 'menyimpan…' : session.animSaveState === 'error' ? 'gagal simpan' : 'keyframe sendi'}
+            keyframe sendi
           </span>
         </div>
         <div className="relative flex-1">{playhead}</div>

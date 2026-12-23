@@ -155,6 +155,3 @@ export function checkHumanPose(cur: WorldPose, prev: WorldPose | null, ctx: Chec
   }
   return out;
 }
-
-/** Ringkas: isu terparah per frame (untuk warna tanda). */
-export const worstSev = (a: AnimIssue[]) => (a.some((x) => x.sev === 'CRITICAL') ? 'CRITICAL' : a.length ? 'WARN' : null);

@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { prettyJson, projectStore } from "./server/projectStore";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -181,73 +182,7 @@ function rigmoFilmRenderPlugin(): Plugin {
   };
 }
 
-/**
- * Plugin Dev Server: override sinematografi milik USER (kamera, cut, slow-mo) per scene → `cine/<projectId>.json`.
- * Build ulang scene dari kode tidak pernah menimpa file ini; hapus file (atau tombol "Reset ke versi kode") untuk kembali.
- */
-function rigmoCineOverridePlugin(): Plugin {
-  const dir = path.resolve(__dirname, "cine");
-  const safe = (v: string | null) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
-  return {
-    name: "rigmo-cine-override",
-    configureServer(server) {
-      server.middlewares.use("/__rigmo_cine", (req, res) => {
-        const url = new URL(req.url ?? "/", "http://x");
-        const send = (code: number, body: unknown) => {
-          res.statusCode = code;
-          res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify(body));
-        };
-        try {
-          if (req.method === "GET") {
-            const out: Record<string, unknown> = {};
-            if (fs.existsSync(dir)) {
-              for (const f of fs.readdirSync(dir)) {
-                if (!f.endsWith(".json")) continue;
-                try {
-                  out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-                } catch {
-                  // file rusak: lewati
-                }
-              }
-            }
-            return send(200, out);
-          }
-          const project = safe(url.searchParams.get("project"));
-          if (!project) return send(400, { error: "project" });
-          const file = path.join(dir, `${project}.json`);
-          if (req.method === "DELETE") {
-            fs.rmSync(file, { force: true });
-            return send(200, { ok: true });
-          }
-          if (req.method === "POST") {
-            let body = "";
-            req.on("data", (c) => (body += String(c)));
-            req.on("end", () => {
-              try {
-                JSON.parse(body);
-                fs.mkdirSync(dir, { recursive: true });
-                fs.writeFileSync(file, body, "utf8");
-                send(200, { ok: true, file });
-              } catch (err) {
-                send(400, { error: String(err) });
-              }
-            });
-            return;
-          }
-          return send(405, { error: "method" });
-        } catch (err) {
-          return send(500, { error: String(err) });
-        }
-      });
-    },
-  };
-}
-
-/**
- * Plugin Dev Server: animasi aktor buatan USER (keyframe sendi) per scene → `actor-anim/<projectId>.json`.
- * Sama seperti `cine/`: build ulang scene dari kode tidak pernah menimpa file ini.
- */
+/** Plugin Dev Server: library pose dan take (rekaman gerak) yang bisa dipakai di project mana pun → `actor-anim/`. */
 function rigmoAnimPlugin(): Plugin {
   const dir = path.resolve(__dirname, "actor-anim");
   const safe = (v: string | null) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
@@ -336,40 +271,6 @@ function rigmoAnimPlugin(): Plugin {
               return;
             }
           }
-          if (req.method === "GET") {
-            const out: Record<string, unknown> = {};
-            if (fs.existsSync(dir)) {
-              for (const f of fs.readdirSync(dir)) {
-                if (!f.endsWith(".json")) continue;
-                try {
-                  out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-                } catch {
-                  // file rusak: lewati
-                }
-              }
-            }
-            return send(200, out);
-          }
-          const project = safe(url.searchParams.get("project"));
-          if (!project) return send(400, { error: "project" });
-          const file = path.join(dir, `${project}.json`);
-          if (req.method === "POST") {
-            let body = "";
-            req.on("data", (c) => (body += String(c)));
-            req.on("end", () => {
-              try {
-                JSON.parse(body);
-                fs.mkdirSync(dir, { recursive: true });
-                // cadangan versi sebelumnya (satu langkah) agar tidak pernah kehilangan animasi
-                if (fs.existsSync(file)) fs.copyFileSync(file, file.replace(/\.json$/, ".prev.bak"));
-                fs.writeFileSync(file, body, "utf8");
-                send(200, { ok: true, file });
-              } catch (err) {
-                send(400, { error: String(err) });
-              }
-            });
-            return;
-          }
           return send(405, { error: "method" });
         } catch (err) {
           return send(500, { error: String(err) });
@@ -380,98 +281,98 @@ function rigmoAnimPlugin(): Plugin {
 }
 
 /**
- * Plugin Dev Server: penyimpanan permanen milik USER di disk (tidak pernah ditimpa build ulang dari kode).
- *  • `/__rigmo_doc`      → `rigmo-data/projects/<docId>.rigmo` (project utuh: map + semua scene)
- *  • `/__rigmo_mapasset` → `rigmo-data/maps/<assetId>.json`   (aset map yang bisa dipakai ulang di project mana pun)
- *  • `/__rigmo_castasset` → `rigmo-data/cast/<assetId>.json`  (aset pemeran manusia / kuda buatan user)
- * GET tanpa id = daftar ringkas, GET ?id= = isi, POST ?id= = tulis (atomik via file sementara), DELETE ?id= = hapus.
+ * Plugin Dev Server: penyimpanan di disk.
+ *  • `/__rigmo_doc`       → `projects/<project>/` (lihat server/projectStore.ts, ikut git)
+ *  • `/__rigmo_mapasset`  → `maps/<id>.json` (base map buatan user, ikut git)
+ *  • `/__rigmo_castasset` → `rigmo-data/cast/<id>.json` (pemeran buatan user)
+ * GET tanpa id = daftar, GET ?id= = isi, POST ?id= = tulis, DELETE ?id= = pindah ke rigmo-data/trash.
  */
-function rigmoDocStorePlugin(): Plugin {
-  const root = path.resolve(__dirname, "rigmo-data");
-  const safe = (v: string | null) => (v && /^[\w:.-]{1,100}$/.test(v) ? v.replace(/:/g, "__") : null);
-  const mount = (server: import("vite").ViteDevServer, route: string, sub: string, ext: string, summarize: (j: Record<string, unknown>) => unknown) => {
-    const dir = path.join(root, sub);
-    server.middlewares.use(route, (req, res) => {
-      const url = new URL(req.url ?? "/", "http://x");
-      const send = (code: number, body: unknown) => {
-        res.statusCode = code;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify(body));
-      };
-      try {
-        const id = safe(url.searchParams.get("id"));
-        if (req.method === "GET" && !id) {
-          const out: unknown[] = [];
-          if (fs.existsSync(dir)) {
-            for (const f of fs.readdirSync(dir)) {
-              if (!f.endsWith(ext)) continue;
-              try {
-                out.push(summarize(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))));
-              } catch {
-                // file rusak: lewati
-              }
-            }
-          }
-          return send(200, out);
-        }
-        if (!id) return send(400, { error: "id" });
-        const file = path.join(dir, id + ext);
-        if (req.method === "GET") {
-          if (!fs.existsSync(file)) return send(404, { error: "not found" });
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/json");
-          return res.end(fs.readFileSync(file, "utf8"));
-        }
-        if (req.method === "DELETE") {
-          fs.rmSync(file, { force: true });
-          return send(200, { ok: true });
-        }
-        if (req.method === "POST") {
-          const chunks: Buffer[] = [];
-          req.on("data", (c: Buffer) => chunks.push(c));
-          req.on("end", () => {
+interface Store {
+  list(): unknown[];
+  get(id: string): unknown;
+  put(id: string, value: never): void;
+  remove(id: string): void;
+}
+
+function jsonFolder(folder: string, trash: string): Store {
+  const file = (id: string) => {
+    if (!/^[\w.-]{1,100}$/.test(id)) throw new Error("id");
+    return path.join(folder, `${id}.json`);
+  };
+  return {
+    list: () => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(folder, f), "utf8"))) : []),
+    get: (id) => (fs.existsSync(file(id)) ? JSON.parse(fs.readFileSync(file(id), "utf8")) : null),
+    put(id, value) {
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(file(id), prettyJson(value) + "\n", "utf8");
+    },
+    remove(id) {
+      if (!fs.existsSync(file(id))) return;
+      fs.mkdirSync(trash, { recursive: true });
+      fs.renameSync(file(id), path.join(trash, `${Date.now()}_${id}.json`));
+    },
+  };
+}
+
+function rigmoStorePlugin(): Plugin {
+  const trash = path.join(__dirname, "rigmo-data", "trash");
+  const stores: Record<string, Store> = {
+    "/__rigmo_doc": projectStore(__dirname),
+    "/__rigmo_mapasset": jsonFolder(path.join(__dirname, "maps"), trash),
+    "/__rigmo_castasset": jsonFolder(path.join(__dirname, "rigmo-data", "cast"), trash),
+  };
+  return {
+    name: "rigmo-store",
+    configureServer(server) {
+      for (const [route, store] of Object.entries(stores)) {
+        server.middlewares.use(route, (req, res) => {
+          const query = new URL(req.url ?? "/", "http://x").searchParams;
+          const id = query.get("id"), base = query.get("base");
+          const send = (code: number, body: unknown) => {
+            res.statusCode = code;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify(body));
+          };
+          const run = (fn: () => void) => {
             try {
-              const body = Buffer.concat(chunks).toString("utf8");
-              JSON.parse(body);
-              fs.mkdirSync(dir, { recursive: true });
-              const tmp = file + ".tmp";
-              fs.writeFileSync(tmp, body, "utf8");
-              fs.renameSync(tmp, file);
-              send(200, { ok: true });
+              fn();
             } catch (err) {
               send(400, { error: String(err) });
             }
+          };
+          run(() => {
+            if (req.method === "GET" && !id) return send(200, store.list());
+            if (!id) return send(400, { error: "id" });
+            if (req.method === "GET") {
+              const found = store.get(id);
+              return found ? send(200, found) : send(404, { error: "not found" });
+            }
+            if (req.method === "DELETE") {
+              store.remove(id);
+              return send(200, { ok: true });
+            }
+            if (req.method !== "POST") return send(405, { error: "method" });
+            const chunks: Buffer[] = [];
+            req.on("data", (c: Buffer) => chunks.push(c));
+            req.on("end", () => run(() => {
+              // Versi disk berubah sejak project dibuka (git pull, AI): jangan ditimpa diam-diam.
+              const now = base === null ? null : (store.get(id) as { savedAt?: string } | null);
+              if (now && (now.savedAt ?? "") !== base) return send(409, { error: "conflict" });
+              store.put(id, JSON.parse(Buffer.concat(chunks).toString("utf8")) as never);
+              send(200, { ok: true });
+            }));
           });
-          return;
-        }
-        return send(405, { error: "method" });
-      } catch (err) {
-        return send(500, { error: String(err) });
+        });
       }
-    });
-  };
-  return {
-    name: "rigmo-doc-store",
-    configureServer(server) {
-      mount(server, "/__rigmo_doc", "projects", ".rigmo", (j) => ({
-        docId: j.docId,
-        packId: j.packId,
-        title: j.title,
-        savedAt: j.savedAt,
-        mapName: (j.map as { name?: string } | undefined)?.name,
-        sceneIds: Array.isArray(j.projects) ? (j.projects as Array<{ id: string }>).map((p) => p.id) : [],
-      }));
-      mount(server, "/__rigmo_mapasset", "maps", ".json", (j) => j);
-      mount(server, "/__rigmo_castasset", "cast", ".json", (j) => j);
     },
   };
 }
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoCineOverridePlugin(), rigmoAnimPlugin(), rigmoDocStorePlugin()],
-  // override kamera user ditulis saat mengedit — jangan memicu reload halaman
-  server: { watch: { ignored: ["**/cine/**", "**/actor-anim/**", "**/renders/**", "**/logs/**", "**/rigmo-data/**"] } },
+  plugins: [react(), tailwindcss(), viteSingleFile(), mountAnomalyDiskLoggerPlugin(), rigmoFilmRenderPlugin(), rigmoAnimPlugin(), rigmoStorePlugin()],
+  // Data project ditulis saat mengedit: jangan memicu reload halaman
+  server: { watch: { ignored: ["**/projects/**", "**/maps/*.json", "**/actor-anim/**", "**/renders/**", "**/logs/**", "**/rigmo-data/**"] } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

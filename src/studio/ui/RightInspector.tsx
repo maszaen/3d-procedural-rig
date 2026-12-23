@@ -1323,41 +1323,6 @@ export function RightInspector({
                 </BlenderPropRow>
               </BlenderSection>
 
-              <BlenderSection title="Kepemilikan Kamera & Slow-Mo">
-                <div className="space-y-1.5 px-3 py-1 text-[11px] leading-snug text-[#CFCFCF]">
-                  {proj.cinematography.userEdited ? (
-                    <>
-                      <div>
-                        <span className="font-medium text-[#FFAF29]">Milik kamu</span>: kamera, cut & slow-mo scene ini sudah diedit; build ulang
-                        dari kode TIDAK menimpanya.
-                      </div>
-                      <div className="font-mono text-[10px] text-[#9E9E9E]">
-                        cine/{proj.id}.json ·{' '}
-                        {session.cineSaveState === 'saving'
-                          ? 'menyimpan…'
-                          : session.cineSaveState === 'error'
-                            ? 'GAGAL simpan ke file (tersimpan lokal)'
-                            : `tersimpan ${proj.cinematography.savedAt ? new Date(proj.cinematography.savedAt).toLocaleTimeString() : ''}`}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm('Buang semua edit kamera, cut & slow-mo scene ini dan kembali ke versi kode?')) void session.resetCinematographyToCode(proj.id);
-                        }}
-                        className="h-[22px] w-full cursor-pointer rounded-[3px] bg-[#5A2F2F] text-[11px] text-[#F0D0D0] hover:bg-[#6E3838]"
-                      >
-                        Reset ke versi kode
-                      </button>
-                    </>
-                  ) : (
-                    <div>
-                      <span className="font-medium text-[#8FB8F0]">Versi kode</span>: edit apa pun pada kamera, cut atau slow-mo otomatis
-                      menjadikannya milik kamu dan tersimpan ke <span className="font-mono">cine/{proj.id}.json</span>.
-                    </div>
-                  )}
-                </div>
-              </BlenderSection>
-
               <BlenderSection title="Frame Range">
                 <BlenderPropRow label="Scene Name">
                   <input
@@ -1418,7 +1383,7 @@ export function RightInspector({
                       type="button"
                       onClick={() => session.setMapTheme('light')}
                       className={`h-[22px] cursor-pointer text-[11px] ${
-                        session.file.map.theme === 'light'
+                        session.map.theme === 'light'
                           ? 'bg-[#4772B3] font-medium text-white'
                           : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
                       }`}
@@ -1429,7 +1394,7 @@ export function RightInspector({
                       type="button"
                       onClick={() => session.setMapTheme('dark')}
                       className={`h-[22px] cursor-pointer text-[11px] ${
-                        session.file.map.theme === 'dark'
+                        session.map.theme === 'dark'
                           ? 'bg-[#4772B3] font-medium text-white'
                           : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
                       }`}
@@ -1439,11 +1404,11 @@ export function RightInspector({
                   </div>
                 </BlenderPropRow>
 
-                {session.file.map.base === 'arena' && (
+                {session.map.base === 'arena' && (
                   <BlenderPropRow label="">
                     <BlenderCheck
                       label="Roaming Arena NPCs"
-                      checked={!!session.file.map.arenaNpcs}
+                      checked={!!session.map.arenaNpcs}
                       onChange={(v) => session.setMapFlags({ arenaNpcs: v })}
                     />
                   </BlenderPropRow>

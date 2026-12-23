@@ -10,7 +10,6 @@
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
 import { directWalk, type PathDrive } from './actorPath';
-import { OPENING, CROSSING } from '../sim/blackwood/marks';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { filmSetSpec, type FilmSet } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
@@ -27,7 +26,10 @@ import { NavSystem, NAV_R } from '../sim/nav';
 import { sampleBakedClip, unpackWorldPose } from '../sim/ragdollBaker';
 import { Rig, type LimbName } from '../sim/rig';
 import { COIN_APEX, StickmanView } from '../sim/view';
-import { MAP_INFO, navBoundsForSpec } from '../sim/world';
+import { MAP_INFO } from '../sim/world';
+import type { RigmoMapSpec } from '../sim/customMap';
+import '../films';
+import { navBoundsForSpec } from '../sim/worlds';
 import { copyWorldPose, createWorldPose, writeWorldPoseToRig, type WorldPose } from '../sim/worldPose';
 import {
   projectRayOntoAxisLine,
@@ -567,8 +569,8 @@ function hashStageSeed(str: string): number {
 }
 
 // Tema dan visibilitas figuran dapat berubah tanpa membangun ulang medan.
-function mapGeomHash(m: RigmoSession['file']['map']) {
-  const { theme: _theme, townExtras: _extras, ...geometry } = m;
+function mapGeomHash(m: RigmoMapSpec) {
+  const { theme: _theme, townExtras: _extras, name: _name, ...geometry } = m;
   return JSON.stringify(geometry);
 }
 
@@ -617,6 +619,7 @@ export class RigmoStage {
   private scratchPose = createWorldPose();
   private prevSoundFrame = -1;
   private prevMapHash = '';
+  private mapReloaded = false;
   private prevProjectId = '';
   private prevStudioMode: StudioModeId = 'animate';
 
@@ -697,80 +700,21 @@ export class RigmoStage {
       this.placeSpectatorAtActiveCamera(stepBack);
     };
 
-    session.onMapReloadNeeded = (file) => {
-      this.clearStageActors();
-      this.sharedStageNav = null;
-      this.engine.loadMapSpec(file.map);
-      this.prevMapHash = mapGeomHash(file.map);
-      if (this.session.studioMode === 'playtest') {
-        const sp = file.map.spawn;
-        this.engine.cam.freeOrbitPivot = null;
-        if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
-          this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-          if (this.engine.settings.follow) {
-            this.engine.applyCameraPreset(
-              this.engine.settings.cameraPreset,
-              (sp.headingDeg * Math.PI) / 180 + Math.PI
-            );
-          }
-        }
-        this.engine.schedulePersist();
-      } else if (this.session.studioMode === 'jointlab') {
-        this.jointLabStage.focusCameraOnCharacterNow();
-      } else if (this.session.studioMode === 'horselab') {
-        this.horseLabStage.applyCameraPresetNow();
-      } else {
-        this.restoreWorkCameraFromProject();
-      }
-      this.camManager.invalidatePaths();
-    };
+    if ((session.studioMode === 'horselab' || session.studioMode === 'playtest') && session.map.theme !== 'light') session.map.theme = 'light';
 
-    if (session.studioMode === 'jointlab' && session.file.map.base !== 'arena') {
-      const prevTheme = session.file.map.theme;
-      session.loadBuiltinPack('arena');
-      if (session.file.map.theme !== prevTheme) {
-        session.setMapTheme(prevTheme);
-      }
-    } else if (
-      (session.studioMode === 'horselab' || session.studioMode === 'playtest') &&
-      session.file.map.theme !== 'light'
-    ) {
-      session.file.map.theme = 'light';
-    }
-
-    // peta dimuat BERTAHAP: UI tampil dulu, viewport menampilkan loader berprogres sampai peta siap
-    void this.engine.loadMapSpecAsync(session.file.map, () => this.camManager.invalidatePaths());
-    this.prevMapHash = mapGeomHash(session.file.map);
+    // Peta dimuat bertahap: UI tampil dulu, viewport menampilkan loader sampai peta siap.
+    this.loadMap();
     this.prevProjectId = session.project.id;
     this.prevStudioMode = session.studioMode;
-    if (session.studioMode === 'playtest') {
-      this.engine.cam.freeOrbitPivot = null;
-      if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
-        const sp = session.file.map.spawn;
-        this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-        if (this.engine.settings.follow) {
-          this.engine.applyCameraPreset(
-            this.engine.settings.cameraPreset,
-            (sp.headingDeg * Math.PI) / 180 + Math.PI
-          );
-        }
-      }
-    } else if (session.studioMode === 'jointlab') {
-      this.jointLabStage.setVisible(session.showOverlays);
-      this.jointLabStage.focusCameraOnCharacterNow();
-    } else if (session.studioMode === 'horselab') {
-      this.horseLabStage.setVisible(true);
-      this.horseLabStage.applyCameraPresetNow();
-    } else {
-      this.restoreWorkCameraFromProject();
-    }
+    if (session.studioMode === 'jointlab') this.jointLabStage.setVisible(session.showOverlays);
+    if (session.studioMode === 'horselab') this.horseLabStage.setVisible(true);
+    this.placeForMode();
 
     engine.onTrainWhistle = () => this.playSoundEffect('trainWhistle', 0.6);
     engine.timeline = {
       filmTimeSec: () => {
         if (this.session.studioMode === 'animate') {
           const t = this.session.exactFrame / FPS;
-          if (this.session.project.id === OPENING) return CROSSING + t;
           const spec = filmSetSpec(this.session.project.id);
           if (spec?.worldTime) return spec.worldTime(t);
         }
@@ -788,6 +732,33 @@ export class RigmoStage {
     };
   }
 
+  /** Muat map scene aktif dengan layar muat. */
+  private loadMap() {
+    const map = this.session.map;
+    this.prevMapHash = mapGeomHash(map);
+    void this.engine.loadMapSpecAsync(map, () => {
+      this.camManager.invalidatePaths();
+      this.mapReloaded = true;
+      this.placeForMode();
+    });
+  }
+
+  /** Taruh pemain atau kamera kerja sesuai mode: titik awal map di Playtest, kamera scene di Studio. */
+  private placeForMode() {
+    const { engine, session } = this;
+    if (session.studioMode === 'playtest') {
+      engine.cam.freeOrbitPivot = null;
+      if (!engine.restorePlaytestSnapshotForCurrentMap()) {
+        const sp = session.map.spawn;
+        engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
+        if (engine.settings.follow) engine.applyCameraPreset(engine.settings.cameraPreset, (sp.headingDeg * Math.PI) / 180 + Math.PI);
+      }
+      engine.schedulePersist();
+    } else if (session.studioMode === 'jointlab') this.jointLabStage.focusCameraOnCharacterNow();
+    else if (session.studioMode === 'horselab') this.horseLabStage.applyCameraPresetNow();
+    else this.restoreWorkCameraFromProject();
+  }
+
   /**
    * Dipanggil langsung dari event klik user saat masuk ke `Playtest` agar browser langsung mengizinkan
    * `requestPointerLock()` pada milidetik pertama tanpa menunggu frame berikutnya!
@@ -798,7 +769,7 @@ export class RigmoStage {
     this.engine.world.targetMarker.visible = false;
     this.engine.cam.freeOrbitPivot = null;
     if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
-      const sp = this.session.file.map.spawn;
+      const sp = this.session.map.spawn;
       this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
       if (this.engine.settings.follow) {
         this.engine.applyCameraPreset(
@@ -3200,21 +3171,17 @@ export class RigmoStage {
       const ro = this.engine.renderOverride;
       if (!ro || ro.w !== inner.w || ro.h !== inner.h) this.engine.setRenderOverride(inner);
     }
-    let mapReloaded = false;
-    const curMapHash = mapGeomHash(this.session.file.map);
-    if (this.engine.world.townCast) this.engine.world.townCast.visible = this.session.file.map.townExtras !== false;
+    const curMapHash = mapGeomHash(this.session.map);
+    if (this.engine.world.townCast) this.engine.world.townCast.visible = this.session.map.townExtras !== false;
     if (curMapHash !== this.prevMapHash) {
+      this.prevMapHash = curMapHash;
       this.clearStageActors();
       this.sharedStageNav = null;
-      this.engine.loadMapSpec(this.session.file.map);
-      this.prevMapHash = curMapHash;
-      this.camManager.invalidatePaths();
-      mapReloaded = true;
+      // Setelah bingkai ini selesai: peta lama masih dipakai sampai akhir bingkai.
+      setTimeout(() => this.loadMap());
     }
-    const opening = this.session.studioMode === 'animate' && this.session.project.id === OPENING;
-    const theme = opening ? 'dark' : this.session.file.map.theme;
+    const theme = this.session.map.theme;
     if (this.engine.settings.theme !== theme) this.engine.set({ theme });
-    if (!opening) this.engine.world.updateOpening?.(0);
     if (this.filmSet && (this.session.studioMode !== 'animate' || this.session.project.id !== this.filmSet.id
       || this.filmSet.root !== this.engine.world.group)) {
       this.filmSet.set.hide();
@@ -3250,32 +3217,11 @@ export class RigmoStage {
         this.horseLabStage.setVisible(false);
         this.engine.cam.freeOrbitPivot = null;
       }
-      if (this.session.studioMode === 'playtest') {
-        this.engine.cam.freeOrbitPivot = null;
-        if (!this.engine.restorePlaytestSnapshotForCurrentMap()) {
-          const sp = this.session.file.map.spawn;
-          this.engine.teleportTo(sp.x, sp.z, sp.headingDeg, sp.y ?? 0);
-          if (this.engine.settings.follow) {
-            this.engine.applyCameraPreset(
-              this.engine.settings.cameraPreset,
-              (sp.headingDeg * Math.PI) / 180 + Math.PI
-            );
-          }
-        }
-        this.engine.schedulePersist();
-        this.engine.requestMouseLook();
-      } else if (this.session.studioMode === 'jointlab') {
-        this.engine.exitMouseLook();
-        this.jointLabStage.setVisible(this.session.showOverlays);
-        this.jointLabStage.focusCameraOnCharacterNow();
-      } else if (this.session.studioMode === 'horselab') {
-        this.engine.exitMouseLook();
-        this.horseLabStage.setVisible(true);
-        this.horseLabStage.applyCameraPresetNow();
-      } else {
-        this.engine.exitMouseLook();
-        this.restoreWorkCameraFromProject();
-      }
+      if (this.session.studioMode === 'playtest') this.engine.requestMouseLook();
+      else this.engine.exitMouseLook();
+      if (this.session.studioMode === 'jointlab') this.jointLabStage.setVisible(this.session.showOverlays);
+      if (this.session.studioMode === 'horselab') this.horseLabStage.setVisible(true);
+      this.placeForMode();
     }
 
     if (this.session.studioMode === 'playtest') {
@@ -3322,7 +3268,8 @@ export class RigmoStage {
 
     this.stepSceneRec(now);
     this.session.tick(now);
-    this.syncStageActors(mapReloaded);
+    this.syncStageActors(this.mapReloaded);
+    this.mapReloaded = false;
 
     const targetIntFrame = Math.floor(this.session.exactFrame);
     const actorVis = actorVisibility.get(this.session.project.id);
@@ -3464,7 +3411,6 @@ export class RigmoStage {
         [id, { view: a.view, wardrobe: a.wardrobe, rig: this.simCache.displayRig(i) }]));
       this.filmSet.set.update(this.session.exactFrame / FPS, { actors, horses: this.horseSlots, locate: this.locateActor });
     }
-    if (this.session.project.id === OPENING) this.engine.world.updateOpening?.(this.session.exactFrame / FPS, this.slots);
   }
 
   /** Status import pose film (UI progres). */
@@ -3723,12 +3669,6 @@ export class RigmoStage {
       darkTheme: this.engine.settings.theme === 'dark',
       locateActor: this.locateActor,
     }));
-    // The mine is hundreds of metres below the surface. Cull the exterior
-    // for these shots only. The manager resets the projection on every shot.
-    if (this.session.project.id === OPENING && activeThreeCam instanceof THREE.PerspectiveCamera && activeThreeCam.position.y < -300) {
-      activeThreeCam.far = 135;
-      activeThreeCam.updateProjectionMatrix();
-    }
     // Bayangan matahari dipusatkan di subjek yang difokus, juga saat lensa panjang memotret dari jauh.
     activeThreeCam.userData.shadowFocus = activeShot.resolvedFocusDist;
     if (this.session.viewMode !== 'viewfinder') this.pickCamera = this.engine.cam.camera;

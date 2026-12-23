@@ -821,6 +821,8 @@ export class VehicleManager {
       }
       this.group.add(v.root);
       this.vehicles.push(v);
+      v.sync();
+      this.home.set(v, [v.root.position.clone(), v.root.quaternion.clone()]);
     }
     window.addEventListener('keydown', this.kd);
     window.addEventListener('keyup', this.ku);
@@ -872,6 +874,16 @@ export class VehicleManager {
   }
   sync() {
     for (const v of this.vehicles) v.sync();
+  }
+  private home = new Map<Vehicle, [THREE.Vector3, THREE.Quaternion]>();
+  /** Tampilkan semua kendaraan di posisi parkir asalnya tanpa mengubah fisikanya. */
+  park() {
+    for (const v of this.vehicles) {
+      const at = this.home.get(v);
+      if (!at) continue;
+      v.root.position.copy(at[0]);
+      v.root.quaternion.copy(at[1]);
+    }
   }
   /** Titik bidik kamera saat mengemudi. */
   cameraTarget(out: THREE.Vector3) {

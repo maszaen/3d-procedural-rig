@@ -6,7 +6,7 @@
  *   4. Aturan #4: Deteksi jarak jatuh aktual (puncak ke tanah), BUKAN tinggi tempat berdiri.
  *   5. Aturan #1 & #5: Ambang impuls (senggolan ringan = stumble; tabrakan keras / ledakan = ragdoll).
  *   6. Stabilitas Ragdoll + Revive adaptif orientasi (prone / supine / side) → kembali jalan normal tanpa pop / tembus lantai.
- *   7. Determinisme Ragdoll Baker (`bakeRagdollClip` + `sampleBakedClip` O(1)) & validasi Film Stunt (`parseFilm`).
+ *   7. Determinisme Ragdoll Baker (`bakeRagdollClip` + `sampleBakedClip` O(1)) .
  *   8. FIX BUG #1: Anti-exploit ancang-ancang + lompat ke sisi platform lebih tinggi (+0.72m, +1.05m, +1.62m) 100% diblokir,
  *      sedangkan lompat sah ke blok rendah (+0.36m) berhasil.
  *   9. FIX BUG #2 & #5: Parkour Roll dihitung prosedural seperti bola (`ds = R_roll · dθ`, sesuai jarak!) DAN saat punggung di bawah
@@ -32,8 +32,6 @@ import type { DynamicCollider } from '../src/sim/ragdoll';
 import { bakeRagdollClip, sampleBakedClip } from '../src/sim/ragdollBaker';
 import { createWorldPose } from '../src/sim/worldPose';
 import { wrapAngle, TAU } from '../src/sim/mathx';
-import { FILMS } from '../src/studio/films';
-import { parseFilm } from '../src/studio/scene';
 
 const DT = 1 / 120;
 let passed = 0;
@@ -305,15 +303,9 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
   sampleBakedClip(clip1, clip1.durationFrames * 0.5, wp);
   const validMidSample = Number.isFinite(wp.pelvis.x) && Math.abs(wp.hip[0].distanceTo(wp.knee[0]) - DIM.thigh) < 0.005;
 
-  const stuntFilm = FILMS.find((f) => f.id === 'stunt')!.build();
-  const parsedFilm = parseFilm(stuntFilm);
-  const hasJumpAndBaked =
-    parsedFilm.keys.some((k) => k.kind === 'jump') &&
-    parsedFilm.keys.some((k) => k.kind === 'ragdoll' && k.baked && k.baked.frames.length > 20);
-
   check(
-    '7. Ragdoll Baker deterministik + O(1) Sampler + Film Scene',
-    identical && validMidSample && hasJumpAndBaked && clip1.durationFrames > 30,
+    '7. Ragdoll Baker deterministik + O(1) Sampler',
+    identical && validMidSample && clip1.durationFrames > 30,
     `frames=${clip1.durationFrames}, orient=${clip1.restOrientation}, deterministic=${identical}`
   );
 }

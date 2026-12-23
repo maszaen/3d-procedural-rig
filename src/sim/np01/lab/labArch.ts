@@ -464,9 +464,3 @@ export function buildLabArchitecture(M: LabMats) {
 
   return { group, lightRig };
 }
-
-/** Stopkontak dupleks bergeometri (dipakai di backsplash meja). */
-export function outletGeometry() {
-  const parts: THREE.BufferGeometry[] = [bevelBox(0.07, 0.115, 0.008, 0.003)];
-  return merge(parts);
-}

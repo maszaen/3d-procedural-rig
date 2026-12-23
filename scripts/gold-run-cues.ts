@@ -1,13 +1,13 @@
 /** Data suara The Last Bloom · Gold Run: jarak dan arah sumber terhadap kamera tiap bingkai, dan waktu tiap kuku menapak.
  *  Dari konsol browser di halaman Vite: JSON.stringify((await import('/scripts/gold-run-cues.ts')).cues)
  *  Simpan sebagai cues.json lalu jalankan scripts/gold-run-sound.py. */
-import { buildGoldRun } from '../src/studio/lastBloom/goldRun/scene';
+import { buildGoldRun } from '../src/films/last_bloom/gold_run/scene';
 import { evaluateActiveShot } from '../src/studio/cameraEval';
-import { unpackRide } from '../src/studio/lastBloom/goldRun/ride';
-import { STUNT, stuntPose } from '../src/studio/lastBloom/goldRun/stunt';
-import { FPS, goldCar, service } from '../src/studio/lastBloom/goldRun/marks';
+import { unpackRide } from '../src/films/last_bloom/gold_run/ride';
+import { STUNT, stuntPose } from '../src/films/last_bloom/gold_run/stunt';
+import { FPS, goldCar, service } from '../src/films/last_bloom/gold_run/marks';
 import { CARS, carPose } from '../src/sim/train';
-import rows from '../src/studio/lastBloom/goldRun/ride.json';
+import rows from '../src/films/last_bloom/gold_run/ride.json';
 
 const project = buildGoldRun(), ride = unpackRide(rows as number[][]);
 const round = (n: number, k = 100) => Math.round(n * k) / k;
