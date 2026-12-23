@@ -20,6 +20,8 @@ import { GAIT, type Locomotion } from './locomotion';
 import type { Rig } from './rig';
 import { clamp, lerp, smoothstep, solveTwoBone, wrapAngle, TAU } from './mathx';
 import { DEFAULT_ACTION_CONFIG, type ActionConfig } from './actionConfig';
+import { ankleOverToes, createJumpShape, jumpShape, poseJump, type JumpStyle } from './jumpPose';
+import { createPoseRoot, LOOSE_KNEE, PoseCarry, type CarryRates, type PoseRoot } from './poseCarry';
 import { RagdollSim, type DynamicCollider, type RestOrientation } from './ragdoll';
 import { ReviveController } from './revive';
 import {
@@ -113,6 +115,29 @@ export class ActionMachine {
   private lastGroundedY = 0;
   private impactSpeedY = 0;
 
+  /* Shape and timing of the current jump */
+  private style: JumpStyle = { leap: false, travel: 0, power: 0.5, tuck: 0, stall: 0 };
+  private shape = createJumpShape();
+  /** Foot pushed off on the move. null = both. */
+  private pushLeg: 0 | 1 | null = null;
+  /** When that foot is on the ground, when the hips turn from sinking to driving up, from where, and how hard. */
+  private push = { contact: 0, low: 0, from: 0, vy: 0 };
+  /** Feet of the push-off. The ones that push stand on `toe` until take-off, also when the steps below have moved on. */
+  private feet = [0, 1].map(() => ({ pushes: true, down: false, left: false, heel: 0, pitch: 0, toe: new THREE.Vector3(), line: new THREE.Vector3() }));
+  /** Speed along the ground at take-off, how far the body has to turn into the jump, and what is left of that. */
+  private launch = { speed: 0, from: 0, turn: 0 };
+  /** 0 = take-off .. 1 = touchdown, wherever the ground turns out to be. */
+  private flightP = 0;
+  /** A light landing that is still being taken up. `t` < 0 = none. */
+  private absorb = { t: -1, run: 0, pitch: [0, 0], held: [false, false] };
+
+  /* Motion running on from one phase of a jump into the next */
+  private carry = new PoseCarry();
+  private root = createPoseRoot();
+  private rootBefore = createPoseRoot();
+  private goalPose = createWorldPose();
+  private tick = 1 / 120;
+
   /* Variabel State Transien */
   stateTimer = 0;
   stateDuration = 0.2;
@@ -182,9 +207,56 @@ export class ActionMachine {
     this.jumpHeld = false;
     this.pendingJumpOpts = null;
     this.actualFallDistance = 0;
+    this.settled();
     captureWorldPose(this.loco, this.rig, this.curWorldPose);
     copyWorldPose(this.prevWorldPose, this.curWorldPose);
+    this.readRoot(this.root);
+    Object.assign(this.rootBefore, this.root);
     this.hasPrevPose = true;
+  }
+
+  /** Nothing of a jump or landing is left on the body. */
+  private settled() {
+    this.carry.stop();
+    this.absorb.t = -1;
+  }
+
+  private readRoot(out: PoseRoot) {
+    if (this.state === 'airborne') {
+      Object.assign(out, { x: this.airX, y: this.airY, z: this.airZ, yaw: this.airHeading + (this.isJumpAir ? this.launch.turn : 0), vx: this.airVx, vy: this.airVy, vz: this.airVz });
+    } else {
+      const { x, z, vx, vz, heading: yaw } = this.loco, y = this.loco.groundS.value;
+      Object.assign(out, { x, y, z, yaw, vx, vy: (y - this.rootBefore.y) / this.tick, vz });
+    }
+    return out;
+  }
+
+  /** The state has just changed. The motion up to the last pose runs on into the new one. */
+  private runOn(rates: CarryRates, fixed?: readonly boolean[]) {
+    const next = this.readRoot(createPoseRoot());
+    if (this.state === 'landing') next.vy = 0;
+    this.carry.begin(this.prevWorldPose, this.rootBefore, this.curWorldPose, this.root, next, this.tick, rates, fixed);
+  }
+
+  /** Feet that are not standing never dip into the ground below them. */
+  private clearGround(pose: WorldPose, planted?: readonly boolean[]) {
+    const terrain = this.loco.terrain;
+    const under = (p: THREE.Vector3) => terrain.heightAt(p.x, p.z, p.y + 0.15) + DIM.limbR * 0.95 - p.y;
+    let moved = false;
+    for (let i = 0; i < 2; i++) {
+      if (planted?.[i]) continue;
+      let low = Math.max(under(pose.soleToe[i]), under(pose.soleAnkle[i]));
+      // Trailing over an edge, the foot follows the body down.
+      low *= 1 - smoothstep(0.08, 0.15, low);
+      if (low < 1e-4) continue;
+      const toe = _tmpMid.copy(pose.toe[i]).sub(pose.ankle[i]);
+      _pole.addVectors(pose.hip[i], pose.ankle[i]).multiplyScalar(-0.5).add(pose.knee[i]).normalize();
+      _target.copy(pose.ankle[i]).y += low;
+      solveTwoBone(pose.hip[i], _target, DIM.thigh, DIM.shin, _pole, pose.knee[i], pose.ankle[i]);
+      pose.toe[i].copy(pose.ankle[i]).add(toe);
+      moved = true;
+    }
+    if (moved) rebuildDerivedJoints(pose);
   }
 
   /* ═══════════════════════ API AKSI & TRIGGER EKSTERNAL ═══════════════════════ */
@@ -222,6 +294,10 @@ export class ActionMachine {
   // Pose acuan saat berangkat dari dek dan sesudah mendarat harus ikut
   // bergerak. Pose frame sebelumnya tetap di dunia untuk interpolasi render.
   carryBlend(move: (point: { x: number; z: number }) => void, turn: number) {
+    if (this.state === 'jump_anticipation') for (const foot of this.feet) {
+      move(foot.toe);
+      foot.line.applyAxisAngle(_carryUp, turn);
+    }
     const p = this.traversal?.kind === 'roof' ? this.entryPose
       : this.state === 'grounded' && this.postBlendDur > 0 ? this.postBlendFrom : null;
     if (!p) return;
@@ -276,19 +352,65 @@ export class ActionMachine {
     const z0 = (this.loco.legs[0].ankle.x - this.loco.x) * sn + (this.loco.legs[0].ankle.z - this.loco.z) * cs;
     const z1 = (this.loco.legs[1].ankle.x - this.loco.x) * sn + (this.loco.legs[1].ankle.z - this.loco.z) * cs;
     this.leadLegIdx = z0 >= z1 ? 0 : 1;
+    this.pushLeg = null;
+    this.style.leap = false;
 
     if (this.state === 'airborne') {
+      this.style.leap = Math.hypot(this.airVx, this.airVz) > 1.2;
       this.launchJumpFromGround(this.airX, this.airZ, this.lastGroundedY, this.airVx, this.airVz, this.airHeading);
       return true;
     }
 
-    copyWorldPose(this.entryPose, this.curWorldPose);
+    // Standing or in stride, the push-off starts out of the steps themselves. Only what lies on top of them runs on.
+    const plain = this.state === 'grounded' && this.absorb.t < 0 && this.postBlendDur <= 0;
+    const landed = this.absorb.t >= 0, fixed = landed ? [...this.absorb.held] : [true, true];
+    // Heels still coming down from the last landing.
+    this.feet.forEach((foot, i) => {
+      foot.heel = landed && fixed[i] ? Math.min(0, this.absorb.pitch[i]) * (1 - smoothstep(0, 0.09, this.absorb.t)) : 0;
+    });
+    this.absorb.t = -1;
     this.state = 'jump_anticipation';
     this.stateTimer = 0;
+    if (plain) this.carry.stop();
+    else this.runOn({ limbs: 34, hips: 34, height: 34, damping: 1 }, fixed);
     // Saat lari kencang, tolakan satu kaki lebih singkat & eksplosif (~0.11s); saat diam, countermovement penuh (~0.18s)
     const runFactor = smoothstep(1.6, 5.5, this.loco.speed);
     this.stateDuration = Math.max(0.09, this.config.jumpAnticipation * lerp(1.0, 0.58, runFactor));
+    // A jump placed on a timeline keeps its take-off time. The player's waits for the foot that can push.
+    const plan = this.loco.planTakeoff(interactiveHold ? undefined : this.stateDuration);
+    if (plan) {
+      this.pushLeg = plan.push;
+      this.leadLegIdx = plan.push === 0 ? 1 : 0;
+      this.stateDuration = plan.time;
+      this.style.leap = plan.stride;
+    } else if (interactiveHold) this.stateDuration *= 1.2;
+    // Whole steps of time, so that the last one before take-off is as long as the others.
+    const steps = (s: number) => Math.ceil(s / this.tick - 1e-6) * this.tick;
+    this.stateDuration = steps(this.stateDuration);
+    const contact = steps(plan?.contact ?? 0);
+    this.push.contact = contact;
+    this.push.vy = 0;
+    this.push.low = contact + (this.stateDuration - contact) * (this.style.leap ? 0.3 : 0.46);
+    this.feet.forEach((foot, i) => {
+      const stands = this.loco.legs[i].mode === 'stance';
+      foot.pushes = this.pushLeg === null ? stands : i === this.pushLeg;
+      foot.down = foot.left = false;
+      if (foot.pushes && stands) {
+        this.plant(i, this.curWorldPose);
+        foot.pitch -= foot.heel;
+      }
+    });
     return true;
+  }
+
+  /** This foot of the push-off stands as it does in `pose`. */
+  private plant(i: number, pose: WorldPose) {
+    const foot = this.feet[i];
+    foot.down = true;
+    foot.toe.copy(pose.soleToe[i]);
+    foot.line.copy(pose.toe[i]).sub(pose.ankle[i]);
+    foot.pitch = Math.atan2(foot.line.y, Math.hypot(foot.line.x, foot.line.z));
+    foot.line.setY(0).normalize();
   }
 
   setJumpHeld(held: boolean) {
@@ -387,24 +509,64 @@ export class ActionMachine {
     vz: number,
     heading: number
   ) {
-    const opts = this.pendingJumpOpts ?? {};
+    this.readRoot(this.root);
+    const jump = this.jumpVelocity(x, z, groundY, vx, vz, heading);
     this.pendingJumpOpts = null;
+    this.takeoffVy = jump.vy;
+    this.styleJump(jump);
+    // Knees up when the feet have to clear an edge.
+    const top = this.stepJump?.y ?? (jump.destY > groundY ? jump.destY : groundY);
+    this.style.tuck = smoothstep(0.15, 0.5, top - groundY);
+    this.launch.speed = Math.hypot(jump.vx, jump.vz);
+    this.launch.turn = this.launch.from = wrapAngle(this.root.yaw - jump.heading);
+    this.flightP = 0;
+    this.airX = x;
+    this.airY = groundY;
+    this.airZ = z;
+    this.airVx = jump.vx;
+    this.airVy = jump.vy;
+    this.airVz = jump.vz;
+    this.airHeading = jump.heading;
+    this.airPhase = 0;
+    this.fallApexY = groundY;
+    this.actualFallDistance = 0;
+    this.isJumpAir = true;
+    this.coyoteTimer = 0;
+    this.state = 'airborne';
+    this.stateTimer = 0;
+    this.runOn({ limbs: 26, hips: 9, height: 12, damping: 1 });
+    this.rig.face.setExpression('focus', 0.65);
+  }
+
+  private styleJump(jump: { vx: number; vy: number; vz: number; heading: number }) {
+    const { jumpMinVelY: lo, jumpMaxVelY: hi } = this.config;
+    this.style.power = clamp((jump.vy - lo) / (hi - lo), 0, 1);
+    this.style.travel = this.style.leap
+      ? smoothstep(1.2, 4.6, Math.hypot(jump.vx, jump.vz))
+      : clamp((jump.vx * Math.sin(jump.heading) + jump.vz * Math.cos(jump.heading)) / 2.6, 0, 1);
+    this.style.tuck = this.style.stall = 0;
+  }
+
+  /** Velocity and heading of the pending jump if it left the ground here and now. */
+  private jumpVelocity(x: number, z: number, groundY: number, vx: number, vz: number, heading: number) {
+    const opts = this.pendingJumpOpts ?? {};
     const g = this.config.gravity;
+    let destY = groundY;
 
     let vy: number;
     if (opts.height !== undefined && opts.height > 0.04) {
       vy = Math.sqrt(2 * g * opts.height);
     } else {
-      const pwr = opts.power !== undefined ? clamp(opts.power, 0, 1) : clamp(this.jumpCharge, 0, 1);
+      // A button held right up to take-off always gives the whole jump, however short the last step was.
+      const pwr = opts.power !== undefined ? clamp(opts.power, 0, 1) : this.jumpHeld ? 1 : clamp(this.jumpCharge, 0, 1);
       vy = lerp(this.config.jumpMinVelY, this.config.jumpMaxVelY, pwr);
     }
-    this.takeoffVy = vy;
 
     let jvx = vx;
     let jvz = vz;
     if (opts.toX !== undefined && opts.toZ !== undefined) {
       // Hitung durasi terbang balistik eksak ke tinggi tanah tujuan agar mendarat presisi!
-      const destY = this.loco.terrain.heightAt(opts.toX, opts.toZ, groundY + (vy * vy) / (2 * g));
+      destY = this.loco.terrain.heightAt(opts.toX, opts.toZ, groundY + (vy * vy) / (2 * g));
       const disc = vy * vy - 2 * g * (destY - groundY);
       const flightT = disc > 0.01 ? (vy + Math.sqrt(disc)) / g : (2 * vy) / g;
       jvx = clamp((opts.toX - x) / Math.max(0.22, flightT), -7.5, 7.5);
@@ -435,26 +597,12 @@ export class ActionMachine {
       }
     }
 
-    copyWorldPose(this.entryPose, this.curWorldPose);
-    this.airX = x;
-    this.airY = groundY;
-    this.airZ = z;
-    this.airVx = jvx;
-    this.airVy = vy;
-    this.airVz = jvz;
-    this.airHeading = heading;
-    this.airPhase = 0;
-    this.fallApexY = groundY;
-    this.actualFallDistance = 0;
-    this.isJumpAir = true;
-    this.coyoteTimer = 0;
-    this.state = 'airborne';
-    this.stateTimer = 0;
-    this.rig.face.setExpression('focus', 0.65);
+    return { vx: jvx, vy, vz: jvz, heading, destY };
   }
 
   private enterEdgeFall() {
-    copyWorldPose(this.entryPose, this.curWorldPose);
+    this.absorb.t = -1;
+    this.readRoot(this.root);
     const sn = Math.sin(this.loco.heading);
     const cs = Math.cos(this.loco.heading);
     const z0 = (this.curWorldPose.ankle[0].x - this.loco.x) * sn + (this.curWorldPose.ankle[0].z - this.loco.z) * cs;
@@ -477,6 +625,7 @@ export class ActionMachine {
     this.coyoteTimer = this.config.coyoteTime;
     this.state = 'airborne';
     this.stateTimer = 0;
+    this.runOn({ limbs: 13, hips: 9, height: 12, damping: 1 });
     this.rig.face.setExpression('surprise', 0.85);
   }
 
@@ -541,6 +690,9 @@ export class ActionMachine {
   step(dt: number, dynColliders?: DynamicCollider[], faceTime?: number) {
     copyWorldPose(this.prevWorldPose, this.curWorldPose);
     this.hasPrevPose = true;
+    this.tick = dt;
+    Object.assign(this.rootBefore, this.root);
+    if (this.state !== 'jump_anticipation') this.loco.rush = 1;
 
     this.loco.ledgeDropThreshold = this.config.ledgeDropThreshold;
 
@@ -644,6 +796,10 @@ export class ActionMachine {
       }
     }
 
+    // Climbing, rolling and the ragdoll take the body over as it is.
+    if (this.state === 'traversal' || this.state === 'ragdoll' || this.state === 'revive'
+      || (this.state === 'landing' && this.landingVariant !== 'light')) this.settled();
+
     switch (this.state) {
       case 'traversal':
         this.stepTraversal(dt);
@@ -670,6 +826,7 @@ export class ActionMachine {
         this.stepRevive(dt, faceTime);
         break;
     }
+    this.readRoot(this.root);
   }
 
   private stepGrounded(dt: number, faceTime?: number) {
@@ -688,13 +845,12 @@ export class ActionMachine {
       return;
     }
 
+    captureWorldPose(this.loco, this.rig, this.curWorldPose);
+    if (this.absorb.t >= 0) this.absorbLanding(dt);
     if (this.loco.steppedOffLedge) {
-      captureWorldPose(this.loco, this.rig, this.curWorldPose);
       this.enterEdgeFall();
       return;
     }
-
-    captureWorldPose(this.loco, this.rig, this.curWorldPose);
 
     if (this.postBlendDur > 0 && this.postBlendTimer < this.postBlendDur) {
       this.postBlendTimer += dt;
@@ -774,6 +930,7 @@ export class ActionMachine {
     rebuildDerivedJoints(this.synthPose);
 
     copyWorldPose(this.curWorldPose, this.synthPose);
+    if (this.absorb.t >= 0) this.absorbLanding(dt);
     writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
 
     if (u >= 1) {
@@ -784,9 +941,9 @@ export class ActionMachine {
 
   /**
    * Countermovement Jump (CMJ) Otentik di Tanah:
-   *  - Fase u = 0..0.64: Jongkok ancang-ancang (pelvis turun, dada condong maju +24°, kedua tangan mengayun ke BELAKANG pinggul).
-   *  - Fase u = 0.64..1.00: Tolakan eksplosif (kaki melurus mendorong lantai lewat ujung jari kaki, kedua tangan mengayun MAJU-ATAS)!
-   *  - Selama tombol lompat masih ditahan di fase ini, `jumpCharge` bertambah alami (0.35 -> 1.0) TANPA curang di udara!
+   *  - Turun: pelvis merendah, dada condong maju, kedua tangan mengayun ke BELAKANG pinggul.
+   *  - Tolakan: kaki melurus lewat ujung jari sampai panggul bergerak secepat lepas landas, tangan mengayun MAJU-ATAS.
+   *  - Sambil jalan atau lari: tolakan satu kaki. Irama langkah diatur supaya kaki itu menapak dan mendorong tepat waktu.
    */
   private stepJumpAnticipation(dt: number, faceTime?: number) {
     this.stateTimer += dt;
@@ -794,111 +951,97 @@ export class ActionMachine {
       this.jumpCharge = Math.min(1.0, this.jumpCharge + dt / Math.max(0.06, this.config.jumpHoldWindow));
     }
 
-    this.loco.step(dt);
+    const T = this.stateDuration, t = this.stateTimer;
+    const { contact, low } = this.push;
+    const loco = this.loco, { leap } = this.style;
+    if (this.pushLeg !== null) loco.rush = lerp(loco.rush, loco.takeoffRush(this.pushLeg, contact - t + dt, T - t + dt), 0.4);
+    loco.step(dt);
     this.rig.update(dt, faceTime);
+    captureWorldPose(loco, this.rig, this.livePose);
+    this.readRoot(this.root);
 
-    if (this.loco.steppedOffLedge) {
-      this.launchJumpFromGround(
-        this.loco.x,
-        this.loco.z,
-        this.loco.groundS.value,
-        this.loco.vx,
-        this.loco.vz,
-        this.loco.heading
-      );
-      return;
+    // The pose in which the toes leave the ground, if they did so here.
+    const live = this.livePose, goal = this.goalPose, W = this.curWorldPose;
+    const ground = loco.groundS.value;
+    const jump = this.jumpVelocity(loco.x, loco.z, ground, loco.vx, loco.vz, loco.heading);
+    this.styleJump(jump);
+    // Letting go of the button takes some of the drive out of the push, not all at once.
+    const push = this.push;
+    push.vy = push.vy ? lerp(push.vy, jump.vy, 0.25) : jump.vy;
+    poseJump(jumpShape(0, this.style, this.shape), this.leadLegIdx, loco.x, ground, loco.z, loco.heading, 0, goal);
+
+    // Sink onto bent legs, then drive up and away so that the hips already have the speed of the jump at take-off.
+    const sink = smoothstep(0, low, t);
+    const depth = leap ? lerp(0.1, 0.05, this.style.travel) : lerp(0.13, 0.17, this.jumpCharge);
+    let hipY = live.pelvis.y - Math.min(depth, 1.6 * low) * sink;
+    let drive = 0, away = 0;
+    if (t <= low) push.from = hipY;
+    else {
+      const u = (t - low) / (T - low), climb = push.vy * (T - low);
+      const rise = clamp(goal.pelvis.y - 0.02 - push.from, 0.04, climb / 1.35);
+      hipY = push.from + rise * Math.pow(u, Math.min(3, climb / rise));
+      away = ((T - low) / 1.6) * Math.pow(u, 1.6);
+      drive = smoothstep(0, 1, u);
     }
 
-    captureWorldPose(this.loco, this.rig, this.livePose);
-    const u = clamp(this.stateTimer / this.stateDuration, 0, 1);
-    const runBlend = smoothstep(1.2, 4.0, this.loco.speed);
+    // Out of a stride everything but the pushing leg goes over into the leap from the start, and goes on in the air.
+    const over = this.pushLeg === null ? drive : smoothstep(0, Math.max(0.15, T), t);
+    copyWorldPose(W, live);
+    // Off both feet the weight also moves out over the toes.
+    const sn = Math.sin(loco.heading), cs = Math.cos(loco.heading), out = leap ? 0 : 0.06 * drive;
+    W.pelvis.set(live.pelvis.x + (jump.vx - loco.vx) * away + sn * out, hipY, live.pelvis.z + (jump.vz - loco.vz) * away + cs * out);
+    _eul.set((leap ? 0.06 : 0.45) * sink, 0, 0, 'YXZ');
+    W.torsoQ.multiply(_qLocal.setFromEuler(_eul)).slerp(goal.torsoQ, over);
+    _eul.set(leap ? 0 : -0.16 * sink, 0, 0, 'YXZ');
+    W.headQ.multiply(_qLocal.setFromEuler(_eul)).slerp(goal.headQ, over);
+    rebuildDerivedJoints(W);
 
-    // Kurva CMJ: turun ke puncak jongkok di u=0.62, lalu melontar naik di u=0.62..1.0!
-    const crouchDepth = lerp(0.16, 0.23, this.jumpCharge) * lerp(1.0, 0.58, runBlend);
-    let hipOffset: number;
-    let torsoLean: number;
-    let armDrive: number; // -1 = ayun belakang penuh, +1 = ayun lontar maju-atas saat lepas landas!
-    let heelPushLift = 0;
-
-    if (u < 0.64) {
-      const k = smoothstep(0, 0.64, u);
-      hipOffset = -crouchDepth * k;
-      torsoLean = 0.42 * k * lerp(1.0, 0.65, runBlend);
-      armDrive = -1.0 * k;
-    } else {
-      const k = smoothstep(0.64, 1.0, u);
-      hipOffset = lerp(-crouchDepth, 0.025, k);
-      torsoLean = lerp(0.42 * lerp(1.0, 0.65, runBlend), 0.12, k);
-      armDrive = lerp(-1.0, 0.95, k);
-      heelPushLift = 0.035 * k; // tumit terangkat mendorong dari bola kaki tepat jelang lepas landas!
-    }
-
-    copyWorldPose(this.synthPose, this.livePose);
-    this.synthPose.pelvis.y += hipOffset;
-    _eul.set(torsoLean, 0, 0, 'YXZ');
-    this.synthPose.torsoQ.multiply(_qLocal.setFromEuler(_eul));
-    _eul.set(-0.35 * torsoLean, 0, 0, 'YXZ');
-    this.synthPose.headQ.multiply(_qLocal.setFromEuler(_eul));
-    rebuildDerivedJoints(this.synthPose);
-
-    const sn = Math.sin(this.loco.heading);
-    const cs = Math.cos(this.loco.heading);
     _fwd.set(sn, 0, cs);
     _left.set(cs, 0, -sn);
-
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
-      // Ujung jari kaki tetap menancap di tanah, pergelangan terangkat sedikit saat push-off akhir
-      _target.copy(this.livePose.ankle[i]);
-      _target.y += heelPushLift;
+      const plant = this.feet[i], line = _midSpine;
+      if (loco.legs[i].mode !== 'stance') plant.left = plant.down;
+      else if (plant.pushes && !plant.left) this.plant(i, live);
+      if (plant.down) {
+        // Heel up over the planted toes.
+        const pitch = plant.pitch + plant.heel * (1 - smoothstep(0, 0.07, t));
+        const heel = lerp(pitch, Math.min(pitch, this.shape.legs[0].foot), smoothstep(0.1, 1, drive));
+        ankleOverToes(plant.toe, plant.line, heel, _target, line);
+        line.sub(_target);
+      } else {
+        _target.copy(live.ankle[i]);
+        line.copy(live.toe[i]).sub(live.ankle[i]);
+        if (!plant.pushes) {
+          // The free leg swings into the shape of the jump, and gets there in the air if there was no time before.
+          if (leap) _target.sub(live.pelvis).lerp(_tmpMid.copy(goal.ankle[i]).sub(goal.pelvis), over).add(W.pelvis);
+          else _target.lerp(goal.ankle[i], over).y += 0.08 * Math.sin(Math.PI * over);
+          line.lerp(_tmpMid.copy(goal.toe[i]).sub(goal.ankle[i]), over);
+        }
+      }
       _pole.copy(_fwd).addScaledVector(_left, side * 0.06).normalize();
-      solveTwoBone(
-        this.synthPose.hip[i],
-        _target,
-        DIM.thigh,
-        DIM.shin,
-        _pole,
-        this.synthPose.knee[i],
-        this.synthPose.ankle[i]
-      );
-      this.synthPose.toe[i].copy(this.livePose.toe[i]);
+      solveTwoBone(W.hip[i], _target, DIM.thigh, DIM.shin, _pole, W.knee[i], W.ankle[i], ...(drive > 0 ? LOOSE_KNEE : []));
+      W.toe[i].copy(W.ankle[i]).add(line);
 
-      // Saat berlari, pertahankan sebagian ayunan kontralateral; saat berdiri, kedua lengan mengayun serempak CMJ!
-      const contraSign = i === this.leadLegIdx ? -1 : 1;
-      const effectiveDrive = lerp(armDrive, contraSign * 0.85, runBlend * 0.65);
-      // Penting: target tangan dijaga dalam jangkauan alami (< 0.48m dari bahu) dengan siku menekuk ke BELAKANG-BAWAH!
-      const handZ = effectiveDrive >= 0 ? 0.28 * effectiveDrive : 0.24 * effectiveDrive;
-      const handY = effectiveDrive >= 0 ? -0.34 + 0.38 * effectiveDrive : -0.44 + 0.08 * Math.abs(effectiveDrive);
-      _target
-        .copy(this.synthPose.shoulder[i])
-        .addScaledVector(_fwd, handZ)
-        .addScaledVector(_left, side * 0.06)
-        .addScaledVector(_up, handY);
-      _pole.copy(_fwd).negate().addScaledVector(_up, -0.35).addScaledVector(_left, side * 0.28).normalize();
-      solveTwoBone(
-        this.synthPose.shoulder[i],
-        _target,
-        DIM.upperArm,
-        DIM.foreArm,
-        _pole,
-        this.synthPose.elbow[i],
-        this.synthPose.hand[i]
-      );
+      // Off both feet the arms swing back and low, then through and up. At a run they rise out of the stride.
+      _target.copy(live.hand[i]).sub(live.shoulder[i]);
+      if (!leap) {
+        _tmpMid.set(0, -0.47 * DIM.L, 0).addScaledVector(_fwd, -0.26 * DIM.L).addScaledVector(_left, side * 0.12 * DIM.L);
+        _target.lerp(_tmpMid, sink);
+      }
+      _target.lerp(_tmpMid.copy(goal.hand[i]).sub(goal.shoulder[i]), over);
+      if (!leap) _target.y -= 0.12 * Math.sin(Math.PI * drive);
+      _target.add(W.shoulder[i]);
+      _pole.copy(_fwd).negate().addScaledVector(_up, -0.4).addScaledVector(_left, side * 0.35).normalize();
+      solveTwoBone(W.shoulder[i], _target, DIM.upperArm, DIM.foreArm, _pole, W.elbow[i], W.hand[i]);
     }
-    rebuildDerivedJoints(this.synthPose);
+    rebuildDerivedJoints(W);
+    this.carry.apply(W, this.root, dt);
+    this.clearGround(W, this.feet.map(f => f.down));
+    writeWorldPoseToRig(W, loco, this.rig);
 
-    copyWorldPose(this.curWorldPose, this.synthPose);
-    writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
-
-    if (u >= 1) {
-      this.launchJumpFromGround(
-        this.loco.x,
-        this.loco.z,
-        this.loco.groundS.value,
-        this.loco.vx,
-        this.loco.vz,
-        this.loco.heading
-      );
+    if (this.stateTimer > T - 0.5 * dt || loco.steppedOffLedge) {
+      this.launchJumpFromGround(loco.x, loco.z, loco.groundS.value, loco.vx, loco.vz, loco.heading);
     }
   }
 
@@ -948,8 +1091,9 @@ export class ActionMachine {
     if (this.airY > this.fallApexY) this.fallApexY = this.airY;
 
     const hSpd = Math.hypot(this.airVx, this.airVz);
-    if (hSpd > 0.45) {
-      const wantH = Math.atan2(this.airVx, this.airVz);
+    const facing = this.loco.facing;
+    if (facing !== null || hSpd > 0.45) {
+      const wantH = facing ?? Math.atan2(this.airVx, this.airVz);
       this.airHeading = wrapAngle(this.airHeading + wrapAngle(wantH - this.airHeading) * Math.min(1, 4.5 * dt));
     }
 
@@ -1047,16 +1191,17 @@ export class ActionMachine {
       const fallDist = Math.max(0, this.fallApexY - floorY);
       this.actualFallDistance = fallDist;
       this.buildAirbornePose(this.curWorldPose);
+      this.carry.apply(this.curWorldPose, this.readRoot(this.root), dt);
+      this.clearGround(this.curWorldPose);
       this.handleTouchdown(floorY, fallDist);
       return;
     }
 
     this.airPhase += dt * (1.5 + 0.25 * Math.min(hSpd, 5));
-    this.buildAirbornePose(this.synthPose);
-    // Saat jatuh dari tepi (`!isJumpAir`), blend lebih lembut (0.22s) agar langkah & condong terakhir menyambung organik!
-    const blendDur = this.isJumpAir ? 0.085 : 0.22;
-    const blendIn = smoothstep(0, blendDur, this.stateTimer);
-    blendWorldPoses(this.entryPose, this.synthPose, blendIn, this.curWorldPose);
+    if (this.isJumpAir) this.trackFlight(dt);
+    this.buildAirbornePose(this.curWorldPose);
+    this.carry.apply(this.curWorldPose, this.readRoot(this.root), dt);
+    this.clearGround(this.curWorldPose);
 
     this.loco.x = this.airX;
     this.loco.z = this.airZ;
@@ -1075,6 +1220,54 @@ export class ActionMachine {
    *    kaki belakang menjulur mendorong, lengan kontralateral berlawanan kaki!).
    */
   private buildAirbornePose(out: WorldPose) {
+    if (!this.isJumpAir) return this.buildFallPose(out);
+    const terrain = this.loco.terrain, { launch, style } = this;
+    // Turn into the jump as a whole, and let the legs hang when something stops it.
+    const spin = 15 * this.stateTimer;
+    launch.turn = launch.from * (1 + spin) * Math.exp(-spin);
+    const lost = launch.speed > 1.2 ? 1 - smoothstep(0.2, 0.6, Math.hypot(this.airVx, this.airVz) / launch.speed) : 0;
+    style.stall += clamp(lost - style.stall, -6 * this.airDt, 6 * this.airDt);
+    const heading = this.airHeading + launch.turn;
+    jumpShape(this.flightP, style, this.shape);
+    // Watch the horizon going up and the landing coming down.
+    const headPitch = lerp(-0.02, 0.2, smoothstep(0.25, 0.8, this.flightP));
+    poseJump(this.shape, this.leadLegIdx, this.airX, this.airY, this.airZ, heading, headPitch, out, ankle => {
+      // Jaga pergelangan & telapak kaki saat melompat tetap di luar sisi dinding/platform tinggi agar tidak nembus ke atas atap!
+      if (terrain.solids.length > 0) {
+        const fc = terrain.collideCircle(ankle.x, ankle.z, 0.185, _colTmp, this.airY);
+        ankle.x = fc.x;
+        ankle.z = fc.z;
+      }
+      const fec = terrain.collideElevatedBoxes(ankle.x, ankle.z, 0.185, this.airY, 0.08, _colTmp);
+      ankle.x = fec.x;
+      ankle.z = fec.z;
+    });
+    out.groundY = terrain.heightAt(this.airX, this.airZ, Math.max(0, this.airY));
+    // A long drop turns into a fall.
+    const fall = smoothstep(-4.4, -7, this.airVy);
+    if (fall > 0) {
+      this.buildFallPose(this.goalPose);
+      blendWorldPoses(out, this.goalPose, fall, out);
+    }
+  }
+
+  /** Follow the flight to wherever the ground will be met, so that the legs are ready on time. */
+  private trackFlight(dt: number) {
+    const g = this.config.gravity, vy = this.airVy, terrain = this.loco.terrain;
+    const until = (floor: number) => {
+      const disc = vy * vy + 2 * g * (this.airY - floor);
+      return Math.max(0, (vy + Math.sqrt(Math.max(0, disc))) / g);
+    };
+    let left = until(this.stepJump?.y ?? terrain.heightAt(this.airX, this.airZ, this.airY + 0.05));
+    if (!this.stepJump) {
+      const top = this.airY + (vy > 0 ? (vy * vy) / (2 * g) : 0) + 0.02;
+      left = until(terrain.heightAt(this.airX + this.airVx * left, this.airZ + this.airVz * left, top));
+    }
+    const p = this.stateTimer / (this.stateTimer + Math.max(left, 1e-4));
+    this.flightP += clamp(p - this.flightP, 0, 6 * dt);
+  }
+
+  private buildFallPose(out: WorldPose) {
     const h = this.airHeading;
     const sn = Math.sin(h);
     const cs = Math.cos(h);
@@ -1241,21 +1434,74 @@ export class ActionMachine {
     // Light Landing: teruskan posisi mata kaki & kecepatan aktual langsung ke Locomotion
     this.landingVariant = 'light';
     this.lastLanding = 'light';
-    copyWorldPose(this.entryPose, this.curWorldPose);
+    const P = this.curWorldPose;
+    // Out of a leap the leading foot lands and the other one swings on through.
+    const stride = this.isJumpAir && this.style.leap && hSpd > 0.8 ? this.leadLegIdx : undefined;
+    const pitch = [0, 0], held = [false, false];
+    const ankles = [0, 1].map(i => {
+      const dir = _tmpMid.copy(P.toe[i]).sub(P.ankle[i]);
+      pitch[i] = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+      const contact = pitch[i] < 0 ? P.soleToe[i] : P.soleAnkle[i];
+      held[i] = (stride ?? i) === i && contact.y - floorY < 0.06;
+      // Landing on the toes, the heel comes down behind them.
+      dir.setY(0).setLength(pitch[i] < 0 ? DIM.footLen : 0);
+      return { x: contact.x - dir.x, z: contact.z - dir.z };
+    });
     this.loco.handoffFromExternal({
+      stride,
       x: this.airX,
       z: this.airZ,
       y: floorY,
       vx: this.airVx * 0.92,
       vz: this.airVz * 0.92,
       heading: this.airHeading,
-      leftAnkle: { x: this.curWorldPose.ankle[0].x, z: this.curWorldPose.ankle[0].z },
-      rightAnkle: { x: this.curWorldPose.ankle[1].x, z: this.curWorldPose.ankle[1].z },
+      leftAnkle: ankles[0],
+      rightAnkle: ankles[1],
     });
     this.rig.face.setExpression('neutral', 1);
     this.state = 'landing';
     this.stateTimer = 0;
     this.stateDuration = clamp(0.18 + fallDist * 0.08, 0.18, 0.28);
+    // The hips keep the speed they came down with until the legs have caught them.
+    const run = Math.max(smoothstep(1.2, 3.6, hSpd), stride === undefined ? 0 : 0.6);
+    this.absorb = { t: 0, run, pitch, held };
+    this.runOn({ limbs: lerp(12, 15, run), hips: 12, height: lerp(6.8, 12.5, run), damping: lerp(0.56, 0.7, run) }, held);
+  }
+
+  /**
+   * Taking up a light landing: the heels drop, the trunk folds over legs that give way, and the flight runs on into
+   * whatever the legs do next. It only lies on top of the steps and never holds the player back.
+   */
+  private absorbLanding(dt: number) {
+    const { run, pitch, held } = this.absorb;
+    const P = this.curWorldPose, loco = this.loco;
+    this.absorb.t += dt;
+    const heel = 1 - smoothstep(0, 0.09, this.absorb.t);
+    const planted = [false, false];
+    for (let i = 0; i < 2; i++) {
+      planted[i] = held[i] && loco.legs[i].mode === 'stance';
+      if (!planted[i] || heel <= 0) continue;
+      const dir = _tmpMid.copy(P.toe[i]).sub(P.ankle[i]);
+      const now = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), foot = lerp(now, pitch[i], heel);
+      dir.setY(0).normalize();
+      if (foot < 0) ankleOverToes(P.soleToe[i], dir, foot, P.ankle[i], P.toe[i]);
+      else P.toe[i].copy(P.ankle[i]).addScaledVector(dir, Math.cos(foot) * DIM.footLen).addScaledVector(_up, Math.sin(foot) * DIM.footLen);
+    }
+
+    const dip = clamp(-this.carry.dip, 0, 0.35), still = dip * (1 - run);
+    P.torsoQ.multiply(_qLocal.setFromEuler(_eul.set(lerp(1.1, 0.5, run) * dip, 0, 0, 'YXZ')));
+    P.headQ.multiply(_qLocal.setFromEuler(_eul.set(-0.3 * still, 0, 0, 'YXZ')));
+    // Arms out in front for balance.
+    _fwd.set(Math.sin(loco.heading), 0, Math.cos(loco.heading));
+    _left.set(_fwd.z, 0, -_fwd.x);
+    const hands = [0, 1].map(i => P.hand[i].clone().sub(P.shoulder[i])
+      .addScaledVector(_fwd, 0.7 * still).addScaledVector(_up, 0.35 * still).addScaledVector(_left, (i === 0 ? 0.35 : -0.35) * still));
+    rebuildDerivedJoints(P);
+    hands.forEach((h, i) => P.hand[i].copy(P.shoulder[i]).add(h));
+    this.carry.apply(P, this.readRoot(this.root), dt, planted);
+    this.clearGround(P, loco.legs.map(l => l.mode === 'stance'));
+    writeWorldPoseToRig(P, loco, this.rig);
+    if (!this.carry.active) this.absorb.t = -1;
   }
 
   private stepLanding(dt: number, faceTime?: number) {
@@ -1265,87 +1511,10 @@ export class ActionMachine {
     if (this.landingVariant === 'light') {
       this.loco.step(dt);
       this.rig.update(dt, faceTime);
-      if (this.loco.steppedOffLedge) {
-        captureWorldPose(this.loco, this.rig, this.curWorldPose);
-        this.enterEdgeFall();
-        return;
-      }
-      captureWorldPose(this.loco, this.rig, this.livePose);
-
-      // Kurva pegas redam cepat (turun serap beban di u=0..0.32, naik elastis u=0.32..1.0) proporsional kecepatan impak!
-      const absorbAmp = clamp(0.07 + this.impactSpeedY * 0.032, 0.08, 0.21);
-      const spring = u < 0.32 ? smoothstep(0, 0.32, u) : 1 - smoothstep(0.32, 1.0, u);
-      const dip = absorbAmp * spring;
-
-      copyWorldPose(this.synthPose, this.livePose);
-      this.synthPose.pelvis.y -= dip;
-      _eul.set(1.15 * dip, 0, 0, 'YXZ');
-      this.synthPose.torsoQ.multiply(_qLocal.setFromEuler(_eul));
-      _eul.set(-0.45 * dip, 0, 0, 'YXZ');
-      this.synthPose.headQ.multiply(_qLocal.setFromEuler(_eul));
-      rebuildDerivedJoints(this.synthPose);
-
-      const sn = Math.sin(this.loco.heading);
-      const cs = Math.cos(this.loco.heading);
-      _fwd.set(sn, 0, cs);
-      _left.set(cs, 0, -sn);
-
-      for (let i = 0; i < 2; i++) {
-        const side = i === 0 ? 1 : -1;
-        _pole.copy(_fwd).addScaledVector(_left, side * 0.06).normalize();
-        solveTwoBone(
-          this.synthPose.hip[i],
-          this.livePose.ankle[i],
-          DIM.thigh,
-          DIM.shin,
-          _pole,
-          this.synthPose.knee[i],
-          this.synthPose.ankle[i]
-        );
-        // Lengan ikut meredam sedikit ke bawah-depan saat panggul tertekan
-        if (this.loco.speed < 0.8) {
-          _target
-            .copy(this.livePose.hand[i])
-            .addScaledVector(_fwd, 0.08 * spring)
-            .addScaledVector(_left, side * 0.05 * spring)
-            .addScaledVector(_up, 0.06 * spring);
-          _pole.copy(_fwd).negate().addScaledVector(_up, -0.4).addScaledVector(_left, side * 0.35).normalize();
-          solveTwoBone(
-            this.synthPose.shoulder[i],
-            _target,
-            DIM.upperArm,
-            DIM.foreArm,
-            _pole,
-            this.synthPose.elbow[i],
-            this.synthPose.hand[i]
-          );
-        }
-      }
-      rebuildDerivedJoints(this.synthPose);
-
-      // pose udara → pose jalan dibaurkan sepanjang ±70% durasi pendaratan (≈4–5 frame film). Dulu 22% (±1 frame):
-      // lengan/lutut menyentak 25–54 cm dalam satu frame saat mendarat dari lompatan sambil lari.
-      blendWorldPoses(this.entryPose, this.synthPose, smoothstep(0, 0.7, u), this.curWorldPose);
-      // selama baur, telapak pose udara bisa berada di bawah lantai → angkat kaki ke permukaan & IK ulang tungkai
-      const gY = this.curWorldPose.groundY;
-      for (let i = 0; i < 2; i++) {
-        const wp = this.curWorldPose;
-        const under = Math.max(0, gY + 0.005 - wp.toe[i].y, gY + 0.005 - wp.heel[i].y, gY + 0.06 - wp.ankle[i].y);
-        if (under <= 0) continue;
-        wp.toe[i].y += under;
-        wp.heel[i].y += under;
-        _target.copy(wp.ankle[i]);
-        _target.y += under;
-        _pole.copy(wp.knee[i]).sub(_tmpMid.addVectors(wp.hip[i], _target).multiplyScalar(0.5));
-        if (_pole.lengthSq() < 1e-6) _pole.set(Math.sin(this.loco.heading), 0, Math.cos(this.loco.heading));
-        _pole.normalize();
-        solveTwoBone(wp.hip[i], _target, DIM.thigh, DIM.shin, _pole, wp.knee[i], wp.ankle[i]);
-      }
-      writeWorldPoseToRig(this.curWorldPose, this.loco, this.rig);
-
-      if (u >= 1) {
-        this.state = 'grounded';
-      }
+      captureWorldPose(this.loco, this.rig, this.curWorldPose);
+      this.absorbLanding(dt);
+      if (this.loco.steppedOffLedge) this.enterEdgeFall();
+      else if (u >= 1) this.state = 'grounded';
       return;
     }
 

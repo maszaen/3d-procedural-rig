@@ -142,6 +142,8 @@ export class Rig {
   private legSpanS = new Spring(0.00018);
   private liftSm = [new Spring(), new Spring()];
   private soleClearY = [0, 0];
+  private footTurn = [0, 0];
+  private placed = -1;
   private reach = [0, 0];
   private footZ = [0, 0];
 
@@ -377,7 +379,10 @@ export class Rig {
       }
       let pitch = leg.pitch;
       const yawLimit = 0.65 + 0.8 * aim;
-      let yawRel = clamp(wrapAngle(leg.yaw - L.heading), -yawLimit, yawLimit);
+      const footYaw = clamp(wrapAngle(leg.yaw - L.heading), -yawLimit, yawLimit);
+      if (this.placed !== L.placed) this.footTurn[i] = footYaw;
+      // Turning right round, this angle flips from one side to the other. The foot and knee swing across instead.
+      let yawRel = this.footTurn[i] += clamp(footYaw - this.footTurn[i], -16 * dt, 16 * dt);
       if (side < 0 && crouchIdle > 0) {
         // Pivot the unloading heel around the toe already on the ground.
         const next = lerp(pitch, -0.78, crouchIdle);
@@ -526,6 +531,7 @@ export class Rig {
       leg.ext.groundY = gY;
       leg.ext.lift = Math.max(0, P.ankle[i].y - DIM.ankleH - gY);
     }
+    this.placed = L.placed;
 
     /* ═════════ REAKSI KAKI → BADAN ═════════ */
     const liftL = this.liftSm[0].update(L.legs[0].ext.w * Math.min(L.legs[0].ext.lift, 0.5), 8, dt);

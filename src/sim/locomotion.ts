@@ -420,6 +420,10 @@ export class Locomotion {
   private strafeHzS = new Spring(0);
   /** Weight of a run. Outlasts it a little, so stopping or turning around stays athletic. */
   runHold = 0;
+  /** Counts how often the body has been put somewhere from outside. */
+  placed = 0;
+  /** Cadence multiplier while the steps before a jump are timed. */
+  rush = 1;
   /** Counts down for a moment after a run, while its last long strides are taken in. */
   private runEcho = 0;
   /** Running form of each swinging leg. Eased, so a change of pace never reshapes a step in mid-air. */
@@ -677,6 +681,11 @@ export class Locomotion {
     this.vz = lerp(this.vz, this.vz + this.pushVz * 0.55, 0.5);
   }
 
+  /** Where the body faces whichever way it moves, in the air as well. null = along its path. */
+  get facing(): number | null {
+    return this.aimYaw ?? this.effectiveFaceYaw;
+  }
+
   private get effectiveFaceYaw(): number | null {
     if (this.aiming) return this.aimBodyYaw;
     if (this.faceYaw !== null) return this.faceYaw;
@@ -713,6 +722,7 @@ export class Locomotion {
 
   /** y = level lantai tempat karakter ditaruh (lantai 2); default tanah. */
   reset(x: number, z: number, heading: number, y = 0) {
+    this.placed++;
     this.stance = 'stand';
     this.stanceCrouchS = this.stanceSneakS = 0;
     this.crouchIdleTime = this.crouchRest = 0;
@@ -2279,6 +2289,8 @@ export class Locomotion {
       this.gp = { f, beta, lam: vCadence / f };
     }
 
+    if (this.rush !== 1) this.gp = { f: this.gp.f * this.rush, beta: this.gp.beta, lam: this.gp.lam / this.rush };
+
     for (const leg of this.legs) this.syncFree(leg);
 
     const turningInPlace =
@@ -2383,6 +2395,48 @@ export class Locomotion {
     this.psi = frac(this.gp.beta + 0.002 - next.off);
     for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
     this.strafeFlip = 0;
+  }
+
+  /**
+   * The step before a jump on the move: which foot to push off, when it will be on the ground and when the hips have
+   * travelled far enough past it. `within` fixes the take-off time and leaves only the choice of foot. `stride` tells
+   * a leap out of a forward walk or run from a hop.
+   */
+  planTakeoff(within?: number): { push: 0 | 1; contact: number; time: number; stride: boolean } | null {
+    const sp = this.speed;
+    if (this.state !== 'moving' || sp < 0.3 || this.legs.some(l => this.isFree(l))) return null;
+    const ux = this.vx / sp, uz = this.vz / sp;
+    const stride = sp > 1 && this.forwardSpeed > 0.8 * sp;
+    const behind = stride ? lerp(0.2, 0.31, smoothstep(1, 4, sp)) : 0.08;
+    const shortest = lerp(0.14, 0.06, smoothstep(1.5, 4.5, sp));
+    let best = null, least = Infinity;
+    for (const push of [0, 1] as const) {
+      const leg = this.legs[push];
+      let contact = 0, hurry = 1, ahead: number;
+      if (leg.mode === 'stance') ahead = (leg.planted.x - this.x) * ux + (leg.planted.z - this.z) * uz;
+      else {
+        // Brought down early, the foot lands closer to the body.
+        const due = (1 - leg.q) / this.gp.f;
+        contact = Math.min(due, within === undefined ? 0.075 : 0.45 * within);
+        hurry = due / contact;
+        ahead = (leg.relLand.x * ux + leg.relLand.z * uz) / hurry;
+      }
+      const time = within ?? clamp(contact + (ahead + behind) / sp, Math.max(shortest, contact + 0.06), 0.2);
+      const cost = time + Math.abs(ahead - sp * (time - contact) + behind) + 0.04 * (hurry - 1);
+      if (cost < least) {
+        least = cost;
+        best = { push, contact, time, stride };
+      }
+    }
+    return best;
+  }
+
+  /** Cadence that puts this foot on the ground after `contact` seconds and keeps it there until `time`. */
+  takeoffRush(push: 0 | 1, contact: number, time: number) {
+    const leg = this.legs[push], f = this.gp.f / this.rush;
+    return leg.mode === 'stance'
+      ? clamp((0.8 * this.gp.beta - leg.q) / (Math.max(time, 0.01) * f), 0.2, 3)
+      : clamp((1 - leg.q) / (Math.max(contact, 0.01) * f), 0.4, 6);
   }
 
   private syncFree(leg: Leg) {
@@ -2715,7 +2769,9 @@ export class Locomotion {
               (this.rawWantYaw !== null && Math.abs(wrapAngle(this.rawWantYaw - this.heading)) > 0.18));
           const strafeTurn = this.strafeFlip > 0;
           const maxPlanS = this.stopAnchor.active || releasingNow ? 0.88 : activeTurn || strafeTurn ? 0.86 : 0.72;
-          if (leg.s < maxPlanS) {
+          // Hurried into a jump, the foot arrives before the body gets to where it was going to land.
+          if (this.rush !== 1) this.planLanding(leg, this.gp, 0.25, dt);
+          else if (leg.s < maxPlanS) {
             const blend =
               this.stopAnchor.active
                 ? Math.min(1, 24 * dt)
@@ -4474,8 +4530,11 @@ export class Locomotion {
     heading: number;
     leftAnkle?: { x: number; z: number };
     rightAnkle?: { x: number; z: number };
+    /** Land on this foot in the middle of a stride, the other leg swinging through. */
+    stride?: 0 | 1;
   }) {
-    const { x, z, y, vx, vz, heading, leftAnkle, rightAnkle } = opts;
+    const { x, z, y, vx, vz, heading, leftAnkle, rightAnkle, stride } = opts;
+    this.placed++;
     this.terrain.refY = y;
     this.x = x;
     this.z = z;
@@ -4546,18 +4605,35 @@ export class Locomotion {
       leg.touchOffsetZ = 0;
       leg.stairSuppressS = 1;
       leg.stanceT = 1;
+      leg.rollPh = 0;
       leg.support = 1;
       leg.supportY = leg.planted.y - DIM.ankleH;
     }
 
     this.gp = gaitParams(Math.max(sp, 0.1));
-    if (sp > 0.25) {
+    if (stride !== undefined) {
+      // At a run the other foot has its whole flight left, at a walk it is needed sooner.
+      const swing = this.legs[1 - stride], s = 0.6;
+      this.psi = frac(lerp(0.65, 0.5, smoothstep(2, 4, sp)) - swing.off);
+      for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+      this.legs[stride].stanceT = 0;
+      this.state = 'moving';
+      this.nextLead = 1 - stride;
+      this.liftOff(swing);
+      swing.s = s;
+      swing.loBeta = (swing.q - s) / (1 - s);
+      this.runForm[1 - stride] = smoothstep(V_WALK_MAX * 0.88, 3.95, sp);
+      this.pelvisY = g + DIM.ankleH + DIM.L - 0.06 * smoothstep(1.5, 3.4, sp);
+      this.pelvisYS.reset(this.pelvisY);
+    } else if (sp > 0.25) {
       // Langsung sambung ke langkah aktif: angkat kaki yang paling tertinggal di belakang arah laju
       const ux = vx / sp;
       const uz = vz / sp;
       const d0 = (this.legs[0].planted.x - x) * ux + (this.legs[0].planted.z - z) * uz;
       const d1 = (this.legs[1].planted.x - x) * ux + (this.legs[1].planted.z - z) * uz;
-      const lead = d0 <= d1 ? 0 : 1;
+      // Moving off sideways the near foot opens first. The far one would have to cross it straight away.
+      const side = ux * Math.cos(this.heading) - uz * Math.sin(this.heading);
+      const lead = Math.abs(side) > 0.7 && this.facing !== null ? (side > 0 ? 0 : 1) : d0 <= d1 ? 0 : 1;
       this.nextLead = 1 - lead;
       const startBeta = Math.max(this.gp.beta, 0.54);
       this.psi = frac(startBeta + 0.005 - this.legs[lead].off);
