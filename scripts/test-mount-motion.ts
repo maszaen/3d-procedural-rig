@@ -180,11 +180,11 @@ for (const variant of ['rear_hop', 'front_slide'] as const) for (const wall of [
   if (variant === 'front_slide') {
     const at = (t: number) => r.frames[Math.round(t / DT) - 1], on = (t: number, v: (p: WorldPose) => Vector3) => onHorse(at(t), v(at(t).pose), side);
     const lean = (t: number) => new Vector3(0, 1, 0).applyQuaternion(at(t).pose.torsoQ).z, n = near(side), o = far(side);
-    // Both legs push the hips up and back, the near hand goes behind them, and only then he leans back.
-    const [start, back] = [on(DT, p => p.pelvis), on(0.24, p => p.pelvis)];
+    // Both legs push the hips up and back, the near hand goes behind them, and 0.1 s later he leans back.
+    const [start, back] = [on(DT, p => p.pelvis), on(0.3, p => p.pelvis)];
     assert.ok(back.z < start.z - 0.07 && back.y > start.y + 0.04, `${name}: hips go from ${start.toArray()} to ${back.toArray()}`);
     assert.ok(on(0.26, p => p.hand[n]).z < back.z - 0.1, `${name}: near hand is not behind the hips`);
-    assert.ok(lean(0.3) > -0.12 && lean(0.52) < -0.2, `${name}: leans by ${lean(0.3)}, then ${lean(0.52)}`);
+    assert.ok(lean(0.33) > -0.04 && lean(0.5) < -0.2, `${name}: leans by ${lean(0.33)}, then ${lean(0.5)}`);
     // The far leg goes across in front, over the withers, with the hand out of its way and no knee in the chest.
     const over = r.frames.findIndex(f => onHorse(f, f.pose.ankle[o], side).x > 0), foot = onHorse(r.frames[over], r.frames[over].pose.ankle[o], side);
     assert.ok(foot.y > 1.65 && foot.z > 0.2, `${name}: foot crosses at ${foot.toArray()}`);
