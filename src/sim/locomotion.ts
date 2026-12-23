@@ -90,17 +90,19 @@ export function gaitParams(v: number): GaitParams {
     // Batasi jarak yang ditempuh panggul selama satu telapak terkunci. Bila
     // tumpuan terlalu lama, IK menarik kaki belakang keluar dari lantai.
     const jog = smoothstep(V_WALK_MAX, 4.4, v);
-    f = GAIT.fMax + 0.14 * jog + 0.34 * smoothstep(3.6, GAIT.maxSpeed, v);
-    const sweep = lerp(0.82, 0.87, smoothstep(4.2, GAIT.maxSpeed, v));
+    // Longer, springier strides at a run. A sprint still needs the full rhythm.
+    const stride = smoothstep(2.6, 4.2, v) * (1 - smoothstep(5.8, GAIT.maxSpeed, v));
+    f = GAIT.fMax + 0.14 * jog + 0.34 * smoothstep(3.6, GAIT.maxSpeed, v) - 0.11 * stride;
+    const sweep = lerp(0.82, 0.87, smoothstep(4.2, GAIT.maxSpeed, v)) - 0.03 * stride;
     beta = lerp(0.5, clamp(sweep * f / v, GAIT.betaMin, 0.5), smoothstep(V_WALK_MAX, 2.72, v));
   }
   return { f, lam: v / f, beta };
 }
 
 const AIM_WALK_HZ = gaitParams(2).f;
-// Pure A/D sidestep, proportioned after motion capture of a person walking
-// sideways at the same speed for their height. The leading foot opens on a
-// front track, the other crosses well past it on a track behind.
+// Pure A/D sidestep, with the step proportions of motion capture of a person
+// walking sideways. The leading foot opens on a front track, the other crosses
+// well past it on a track behind.
 const SIDE_HZ = 1.39;
 const SIDE_BETA = 0.59;
 const SIDE_FRONT = 0.055;
@@ -416,6 +418,27 @@ export class Locomotion {
   /** Aim direction of the last sidestep, for a step still in the air when aim is released. */
   private strafeYaw = 0;
   private strafeHzS = new Spring(0);
+  /** Weight of a run. Outlasts it a little, so stopping or turning around stays athletic. */
+  runHold = 0;
+  /** Counts down for a moment after a run, while its last long strides are taken in. */
+  private runEcho = 0;
+  /** Running form of each swinging leg. Eased, so a change of pace never reshapes a step in mid-air. */
+  private runForm = [0, 0];
+  private runAroundS = [new Spring(0), new Spring(0)];
+  /** 0..1 while a run is being turned around. */
+  runTurn = 0;
+  /** Extra knee bend that absorbs or launches a change of pace. */
+  private runLoadS = new Spring(0);
+  /** World-space lean into the push of a start, a stop or a reversal. */
+  private effortS = new Spring2();
+  get effortPitch() {
+    const e = this.effortS.x.value * Math.sin(this.heading) + this.effortS.z.value * Math.cos(this.heading);
+    // Sitting back into the brakes stays small. Turning round, the trunk folds forward over the hips.
+    return (e > 0 ? e : 0.3 * e) + 0.13 * this.runTurn;
+  }
+  get effortRoll() {
+    return this.effortS.x.value * Math.cos(this.heading) - this.effortS.z.value * Math.sin(this.heading);
+  }
   /** Weight of the walking A/D sidestep. Stays 0 on the way into a sideways run. */
   private sidestepS = new Spring(0);
   get aimSidestep() { return this.sidestepS.value * this.aimWeight; }
@@ -737,6 +760,12 @@ export class Locomotion {
     this.sideWalkS.reset(0);
     this.strafeDir = this.strafeFlip = 0;
     this.sidestepS.reset(0);
+    this.runHold = this.runTurn = this.runEcho = 0;
+    this.runForm = [0, 0];
+    for (const around of this.runAroundS) around.reset(0);
+    this.runLoadS.reset(0);
+    this.effortS.x.reset(0);
+    this.effortS.z.reset(0);
     this.strafeCatch = 0;
     this.strafeHold = false;
     this.strafeBrace = null;
@@ -1433,7 +1462,7 @@ export class Locomotion {
     const revDotThresh = this.cmd.mode === 'target' ? -0.3 : -0.72;
     const reversingWhileFast =
       effFace === null &&
-      sp > (this.cmd.mode === 'target' ? 1.65 : 1.85) &&
+      sp > (this.cmd.mode === 'target' ? 1.65 : lerp(1.85, 3.2, this.runHold)) &&
       rawCmdMag > 0.1 &&
       this.vx * this.vdx + this.vz * this.vdz < revDotThresh * sp * rawCmdMag;
 
@@ -1456,7 +1485,10 @@ export class Locomotion {
       if (!this.reversalActive && Math.abs(diff) > 2.42) {
         this.reversalActive = true;
         const relCur = wrapAngle(cur - this.frontRefYaw);
-        if (Math.abs(relCur) > 0.25 && Math.abs(relCur) < 2.88) {
+        const brace = this.turnLeg();
+        if (brace) {
+          this.reversalDir = brace.side > 0 ? -1 : 1;
+        } else if (Math.abs(relCur) > 0.25 && Math.abs(relCur) < 2.88) {
           this.reversalDir = relCur > 0 ? -1 : 1;
         } else {
           const sn = Math.sin(cur);
@@ -1479,7 +1511,7 @@ export class Locomotion {
         this.cmd.mode === 'target'
           ? 15.0
           : this.reversalActive
-            ? 14.5 + 2.5 * ag
+            ? lerp(14.5 + 2.5 * ag, 12, this.runTurn)
             : 13.5 + (cutNow.outsidePlanted ? 5.5 * cutNow.sharpCut * ag : 0);
       const maxLead =
         this.cmd.mode === 'target'
@@ -1508,9 +1540,11 @@ export class Locomotion {
     const agBank = clamp(this.agility, 0.5, 2.0);
     const effOmega = 0.82 * this.turnRateS.value + 0.18 * clamp(this.yawRate, -6, 6);
     const maxBankBySp = lerp(0.085, 0.185, smoothstep(1.6, 4.8, sp)) * lerp(0.85, 1.12, clamp((agBank - 0.5) / 1.5, 0, 1));
+    // At a run the whole body has to lie into the turn.
+    const runBank = maxBankBySp + 0.09 * this.runHold * smoothstep(2.6, 4.8, sp);
     const rawBank = this.reversalActive
       ? 0
-      : clamp(Math.atan((sp * effOmega) / G) * 0.42, -maxBankBySp, maxBankBySp);
+      : clamp(Math.atan((sp * effOmega) / G) * 0.42, -runBank, runBank);
     this.bankS.update(rawBank * smoothstep(0.8, 2.0, sp), 17, dt);
 
     let cl = 0;
@@ -1529,6 +1563,45 @@ export class Locomotion {
       }
     }
     this.climbLean.update(cl, 8, dt);
+  }
+
+  /** The foot that will brake a running reversal: one planted far enough ahead, or else the next to land. */
+  private turnLeg(): Leg | null {
+    const sp = this.speed;
+    if (this.runHold < 0.5 || sp < 0.3 || this.aimYaw !== null) return null;
+    const [a, b] = this.legs;
+    const ahead = (leg: Leg) => ((leg.ankle.x - this.x) * this.vx + (leg.ankle.z - this.z) * this.vz) / sp;
+    const front = ahead(a) > ahead(b) ? a : b;
+    if (front.mode === 'stance' && ahead(front) > sp * sp / 26 + 0.06) return front;
+    if (a.mode !== b.mode) return a.mode === 'swing' ? a : b;
+    return a.mode === 'swing' ? (a.s > b.s ? a : b) : front;
+  }
+
+  /**
+   * People throw their weight into a change of pace: forward out of a start, back
+   * on bent knees into a stop, and towards the new direction all through a reversal.
+   * Turning is left to the bank, and walking and aiming keep their own balance.
+   */
+  private updateEffort(ax: number, az: number, sp: number, want: number, dt: number) {
+    const free = this.aimYaw === null && this.effectiveFaceYaw === null && !this.resting
+      ? (1 - this.stanceCrouchS) * (1 - this.stanceSneakS) : 0;
+    const running = free * smoothstep(V_WALK_MAX, 3.6, Math.max(sp, want));
+    this.runHold = Math.max(Math.min(running, this.runHold + dt / 0.2), this.runHold - dt / 0.6);
+    this.runEcho = this.runHold > 0 ? 1 : Math.max(0, this.runEcho - dt);
+    let along = Math.hypot(ax, az);
+    let ux = along > 1e-4 ? ax / along : 0, uz = along > 1e-4 ? az / along : 0;
+    if (sp > 0.3) {
+      ux = this.vx / sp;
+      uz = this.vz / sp;
+      along = ax * ux + az * uz;
+    }
+    const turning = this.runHold > 0 && want > 0.5 && (this.reversalActive
+      || (this.vx * this.vdx + this.vz * this.vdz < -0.35 * sp * want && sp > 0.45));
+    this.runTurn += clamp((turning ? this.runHold : 0) - this.runTurn, -dt / 0.4, dt / 0.22);
+    const lean = 0.3 * this.runHold * Math.atan(along / G);
+    this.effortS.update(ux * lean, uz * lean, 10, dt);
+    const load = along < 0 ? 0.05 * smoothstep(3, 12, -along) : 0.024 * smoothstep(2, 6, along);
+    this.runLoadS.update(this.runHold * Math.max(load, 0.07 * this.runTurn), 12, dt);
   }
 
   private computeDesiredAccel(
@@ -1707,6 +1780,9 @@ export class Locomotion {
             negGate = Math.min(negGate, smoothstep(0.055, 0.105, -lat));
           }
         }
+        // Turning a run around goes straight back over the planted feet.
+        posGate = lerp(posGate, 1, this.runTurn);
+        negGate = lerp(negGate, 1, this.runTurn);
         if (aLeft > 0) aLeft *= posGate;
         else if (aLeft < 0) aLeft *= negGate;
         if (vLeft > 0 && posGate < 0.99) aLeft -= vLeft * 14 * (1 - posGate);
@@ -1788,6 +1864,8 @@ export class Locomotion {
       tz *= LEAN_MAX / tm;
     }
     this.lean.update(tx, tz, 14, dt);
+
+    this.updateEffort(adx, adz, sp0, vdm, dt);
 
     const need2 = ex * ex + ez * ez;
     let ready = 1;
@@ -2115,7 +2193,9 @@ export class Locomotion {
     if (isBrakingToStop) {
       const decelFloorF = lerp(1.48, 1.68, smoothstep(0.9, 5.0, v));
       const effF = Math.max(this.gp.f, decelFloorF);
-      const effBeta = Math.min(this.gp.beta, lerp(0.49, 0.44, smoothstep(1.2, 4.5, v)));
+      // Slowing from a run, let the trailing foot go before the body has left it behind.
+      const effBeta = Math.min(this.gp.beta, lerp(0.49, 0.44, smoothstep(1.2, 4.5, v)),
+        lerp(1, 0.78 * effF / (v + 1.3), Math.min(1, 1.6 * this.runHold)));
       this.gp = {
         f: effF,
         beta: effBeta,
@@ -2140,6 +2220,15 @@ export class Locomotion {
           lam: vCadence / effF,
         };
       }
+    }
+
+    if (this.runHold > 0 && this.aimYaw === null) {
+      // Quick short steps while a run is launched or turned around.
+      const launch = (1 - this.runTurn) * smoothstep(0.25, 1.5, vdm - v) * smoothstep(3.8, 2.6, v);
+      const quick = this.runHold * Math.max(launch, this.runTurn);
+      const f = lerp(this.gp.f, Math.max(this.gp.f, lerp(1.62, 1.85, this.runTurn)), quick);
+      const beta = lerp(this.gp.beta, Math.min(this.gp.beta, 0.5, 0.78 * f / (v + 0.4)), quick);
+      this.gp = { f, beta, lam: vCadence / f };
     }
 
     // Match the rhythm of a forward walk. A sidestep covers the extra distance
@@ -2548,8 +2637,12 @@ export class Locomotion {
           const otherReady = other.mode === 'stance' || other.s > 0.58;
           const upperStepLag = onUpperStep && otherReady && alongVel < -0.22 && distXZ > 0.24;
           const lowerStepLag = onLowerStep && alongVel < -0.2 && distXZ > 0.24;
+          // Slowing from a run, a short flight is better than dragging the toes.
+          const runLag = other.mode === 'swing' && other.s > 0.45 && this.runEcho > 0
+            && effFace === null && alongVel < -0.3 && distXZ > 0.53;
           if (
             (other.mode === 'stance' && alongVel < -0.44 && distXZ > 0.5) ||
+            runLag ||
             upperStepLag ||
             lowerStepLag ||
             strafeCrossed ||
@@ -2958,11 +3051,13 @@ export class Locomotion {
       const stepReachGate = hasDiscreteStepAhead ? smoothstep(1.25, 0.45, this.landScan.firstEdge.dist) : 0;
       // Bagi jangkauan antara tumit yang mendarat dan ujung kaki yang mendorong.
       const uphill = smoothstep(0.05, 0.3, this.grade);
-      const flatFrontFrac = lerp(0.39, 0.34, smoothstep(V_WALK_MAX, 4, sp)) + 0.055 * uphill;
-      const flatMaxReach = lerp(0.30, 0.27, runBias) + 0.04 * uphill;
+      const flatFrontFrac = lerp(0.39, 0.32, smoothstep(V_WALK_MAX, 4, sp)) + 0.055 * uphill;
+      const flatMaxReach = lerp(0.30, 0.25, runBias) + 0.04 * uphill;
       const frontFraction = lerp(flatFrontFrac, 0.35, stepReachGate);
       const maxReach = lerp(flatMaxReach, lerp(0.31, 0.35, runBias), stepReachGate);
-      const reach = Math.min(p.beta * (reachSpeed / p.f) * frontFraction, maxReach);
+      // Pulling up from a run, the feet land further out in front of bent knees.
+      const brakeStep = vdm < 0.05 ? this.runHold * smoothstep(1.2, 3.2, sp) : 0;
+      const reach = Math.min(p.beta * (reachSpeed / p.f) * lerp(frontFraction, 0.6, brakeStep), maxReach + 0.06 * brakeStep);
 
       // Jaga lebar jalur anatomi kiri/kanan; khusus KAKI LUAR saat Sidestep Plant-and-Cut (`isOutsideCutLeg`),
       // tancapkan sedikit lebih lebar (~13.5–16.5 cm dari tengah panggul) untuk kuda-kuda tolak tajam yang kokoh!
@@ -2990,11 +3085,22 @@ export class Locomotion {
       this.terrain.scanPathAhead(this.x, this.z, dx, dz, footRefScan, 2.0, GAIT.maxClimb, this.landScan);
     }
 
+    if (this.runTurn > 0 && vdm > 0.5) {
+      // Turning a run around, plant wide on the side it came from: the same
+      // foot catches the old momentum and pushes off into the new direction.
+      const cx = this.vdx / vdm, cz = this.vdz / vdm;
+      const outer = this.reversalActive ? leg.side !== this.reversalDir : leg === this.turnLeg();
+      const w = this.runTurn * smoothstep(1.6, 0.4, simVx * cx + simVz * cz);
+      const brace = outer ? 0.26 : -0.14;
+      rlx = lerp(rlx, leg.side * DIM.hipHalf * cs - cx * brace, w);
+      rlz = lerp(rlz, -leg.side * DIM.hipHalf * sn - cz * brace, w);
+    }
+
     const predHipX = this.x + dispX;
     const predHipZ = this.z + dispZ;
     let lx = predHipX + rlx;
     let lz = predHipZ + rlz;
-    const effBlend = blend >= 0.999 ? 1 : maxBrake > 0.2 || this.stopAnchor.active ? Math.max(blend, Math.min(1, 22 * dt)) : blend;
+    const effBlend = blend >= 0.999 ? 1 : maxBrake > 0.2 || this.stopAnchor.active ? Math.max(blend, Math.min(1, lerp(22, 11, this.runHold) * dt)) : blend;
 
     const runCap = smoothstep(V_WALK_MAX * 0.85, GAIT.maxSpeed, Math.max(sp, vdm));
 
@@ -3453,7 +3559,18 @@ export class Locomotion {
   private evalSwing(leg: Leg, dt = 1 / 120) {
     const prevSwingAnkY = leg.ankle.y;
     const s = leg.s;
-    const runRun = smoothstep(V_WALK_MAX * 0.88, 3.95, this.speed) * (1 - this.brakeIntensity);
+    // Out of a standing start the knees drive up from the first step.
+    const want = Math.hypot(this.vdx, this.vdz);
+    const launch = this.runHold * (1 - this.runTurn) * smoothstep(0.3, 1.2, this.speed) * smoothstep(0.2, 1.2, want - this.speed);
+    const pace = Math.max(this.speed, launch * Math.min(want, 3.3));
+    const legIdx = leg === this.legs[0] ? 0 : 1;
+    const formWant = smoothstep(V_WALK_MAX * 0.88, 3.95, pace) * (1 - this.brakeIntensity);
+    if (s < 0.02) this.runForm[legIdx] = formWant;
+    else this.runForm[legIdx] += clamp(formWant - this.runForm[legIdx], -5 * dt, 5 * dt);
+    const runRun = this.runForm[legIdx];
+    // Weight of the forward running stride. Stairs, and running sideways or backwards, keep the plain arc.
+    const runStride = runRun * (1 - this.stairsBlend)
+      * (this.aiming ? smoothstep(0.6, 0.9, this.forwardSpeed / Math.max(this.speed, 0.1)) : 1);
 
     const cs = Math.cos(this.heading);
     const sn = Math.sin(this.heading);
@@ -3480,7 +3597,10 @@ export class Locomotion {
     //  - Turun platform/tangga (`kStepDown`): MAJU MELEWATI BIBIR ATAS DULU baru turun (`1 - pow(1-..., 1.42)`) -> ZERO menembus bibir atas!
     const sSmooth = s * s * (3 - 2 * s);
     const eWalk = sSmooth;
-    const eRun = smoothstep(0.02, 0.93, s);
+    // As in motion capture of a run, the foot first trails on behind the hip while
+    // it folds up, then whips through and arrives under a knee that is still bent.
+    const trail = smoothstep(0.2, 1.11, s) - 0.05 * Math.sin(Math.PI * clamp(s / 0.42, 0, 1));
+    const eRun = lerp(smoothstep(0.02, 0.93, s), trail, runStride);
     const eFlat = lerp(eWalk, eRun, runRun * stairSuppress);
     const eClimbUp = Math.pow(sSmooth, 1.35);
     const eStepDown = 1 - Math.pow(1 - sSmooth, 1.42);
@@ -3598,6 +3718,20 @@ export class Locomotion {
       pz -= shift * as;
     }
 
+    // In a turn the body drifts over the loaded foot. Swing the folded leg around it.
+    if (leg.mode === 'swing' && this.aimYaw === null) {
+      const support = this.legs[1 - legIdx];
+      const at = support.mode === 'stance' ? support.ankle : support.land;
+      const dx = px - at.x, dz = pz - at.z;
+      const gap = leg.side * (dx * cs - dz * sn);
+      const near = smoothstep(0.55, 0.2, Math.abs(dx * sn + dz * cs)) * smoothstep(1, 0.8, s) * runStride;
+      const around = this.runAroundS[legIdx];
+      if (s < 0.02) around.reset(0);
+      const shift = leg.side * around.update(clamp(0.15 - gap, 0, 0.2) * near, 34, dt);
+      px += shift * cs;
+      pz -= shift * sn;
+    }
+
     // HANYA saat semua tombol gerak dilepas (`vdm < 0.05`) di ujung akhir ayunan (`s > 0.84`), jaga jarak `leg.land` terhadap `predEndHip`
     // agar tidak menjorok +53cm saat spam tap; selama jalan/lari aktif (`vdm >= 0.05`), 100.00% TIDAK DISENTUH!
     if (leg.mode === 'swing' && s > 0.84 && Math.hypot(this.vdx, this.vdz) < 0.05 && groundStepDiff < 0.045) {
@@ -3619,7 +3753,7 @@ export class Locomotion {
 
     // Konvergensi eksak di ujung lepas (s=0 -> lo) dan ujung darat (s=1 -> land, 0.0 mm slip!)
     const bLo = smoothstep(0, lerp(0.14, 0.07, Math.max(kStepUp, kStepDown)), s);
-    const bLand = smoothstep(lerp(0.82, 0.89, runRun * stairSuppress), 1.0, s);
+    const bLand = smoothstep(lerp(0.82, lerp(0.89, 0.84, runStride), runRun * stairSuppress), 1.0, s);
     leg.ankle.x = lerp(lerp(leg.lo.x, px, bLo), leg.land.x, bLand);
     leg.ankle.z = lerp(lerp(leg.lo.z, pz, bLo), leg.land.z, bLand);
 
@@ -3627,7 +3761,8 @@ export class Locomotion {
     if (this.effectiveFaceYaw === null && groundStepDiff < 0.045) {
       const ankLx = (leg.ankle.x - this.x) * cs - (leg.ankle.z - this.z) * sn;
       const ankLz = (leg.ankle.x - this.x) * sn + (leg.ankle.z - this.z) * cs;
-      const clampedAnkLx = leg.side > 0 ? clamp(ankLx, 0.068, 0.165) : clamp(ankLx, -0.165, -0.068);
+      const outMax = 0.165 + this.runAroundS[legIdx].value;
+      const clampedAnkLx = leg.side > 0 ? clamp(ankLx, 0.068, outMax) : clamp(ankLx, -outMax, -0.068);
       if (clampedAnkLx !== ankLx) {
         const wCor = smoothstep(0.06, 0.28, s) * (1 - smoothstep(0.84, 0.99, s)) * (1 - untangle);
         const useLx = lerp(ankLx, clampedAnkLx, wCor);
@@ -3656,6 +3791,8 @@ export class Locomotion {
     const vertFlat = sSmooth;
     const vertUp = smoothstep(0.0, 0.72, s);
     const vertDown = smoothstep(0.08, 0.88, s);
+    const runFold = lerp(0.15, 0.30, smoothstep(2.4, 4.8, pace)) * Math.sin(Math.PI * Math.pow(s, 0.844)) ** 2;
+    const runLift = lerp(rearButtKick + runRecoveryArc, runFold * runRun * stairSuppress * settleScale, runStride);
     const vertProgress = lerp(lerp(vertFlat, vertUp, kStepUp), vertDown, kStepDown);
 
     const climbClearArc = (0.036 + 0.065 * clamp(groundRise, 0, 0.38)) * Math.sin(Math.PI * Math.pow(s, 0.85));
@@ -3683,7 +3820,7 @@ export class Locomotion {
 
     let desiredAnkleY =
       lerp(leg.lo.y, leg.land.y + endRockUp, vertProgress) +
-      Math.max(baseClearArc + walkFoldArc, rearButtKick + runRecoveryArc);
+      Math.max(baseClearArc + walkFoldArc, runLift);
 
     // When changing sides mid-step the free foot can pass over the toes
     // of the planted foot. Lift it clear without shifting either contact.
@@ -3716,6 +3853,11 @@ export class Locomotion {
       leg.landPitch * smoothstep(0.58, 1, s) +
       pushToeExtend +
       heelStrikeLift;
+    if (runStride > 0) {
+      // The toes hang from the folded shank and only come up for the landing.
+      const hang = lerp(lerp(leg.loPitch, -0.98, smoothstep(0, 0.22, s)), leg.landPitch, smoothstep(0.55, 0.94, s));
+      leg.pitch = lerp(leg.pitch, hang, runStride * stairSuppress * settleScale);
+    }
     if (sidestep > 0) {
       const reach = clamp(leg.landPitch / -0.32, 0, 1);
       const cross = leg.landPitch * smoothstep(0.4, 1, s) - lerp(0.12, 0.30, reach) * Math.sin(Math.PI * s);
@@ -4200,7 +4342,7 @@ export class Locomotion {
     // Sisakan ruang untuk menekuk lutut saat menerima berat badan.
     const strideLoad = smoothstep(0.2, 1.5, v);
     const running = smoothstep(vW * 0.88, 3.4, v);
-    const naturalHipDrop = (strideLoad * lerp(0.025, 0.053, running) + walkLoadingYield) * moveF;
+    const naturalHipDrop = (strideLoad * lerp(0.025, 0.064, running) + walkLoadingYield) * moveF;
     // Jongkok mengendap: panggul turun halus hingga 0.32 m; lutut menekuk otomatis lewat IK kaki.
     this.crouchS = lerp(this.crouchS, this.crouchTarget, Math.min(1, 3.5 * dt));
     if (this.crouchS < 0.002 && this.crouchTarget === 0) this.crouchS = 0;
@@ -4223,7 +4365,7 @@ export class Locomotion {
       + this.stanceSneakS * 0.12;
     const aimDrop = this.aimWeight * (this.aimTurn ? 0.016 : 0.026 * moveF * (1 - running))
       * (1 - this.stanceCrouchS) * (1 - this.stanceSneakS);
-    const h0 = DIM.L * (1 - brakeCrouch) - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop - stanceDrop - aimDrop;
+    const h0 = DIM.L * (1 - brakeCrouch) - this.runLoadS.value - naturalHipDrop - stepDownSquat - this.cutSquatS - crouchDrop - stanceDrop - aimDrop;
 
     const { bob, hop } = this.bobAt();
     const stanceCalm = (1 - 0.5 * this.stanceCrouchS) * (1 - 0.6 * this.stanceSneakS);
@@ -4314,7 +4456,7 @@ export class Locomotion {
     const walkBob = -(A / 2) * Math.cos(TAU * (u - 0.02));
     // Saat berlari, panggul terendah di tengah tumpuan dan tertinggi saat melayang.
     const r = smoothstep(0.5, 0.42, beta);
-    const runAmp = lerp(0.024, 0.038, smoothstep(V_WALK_MAX, 5.6, v));
+    const runAmp = lerp(0.024, 0.047, smoothstep(V_WALK_MAX, 5, v));
     const runBob = -runAmp * Math.cos(TAU * (u - beta));
     return { bob: lerp(walkBob, runBob, r), hop: 0 };
   }

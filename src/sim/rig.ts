@@ -133,6 +133,7 @@ export class Rig {
   private swayS = new Spring();
   private twistS = new Spring();
   private closingHipS = new Spring();
+  private supShift = 0;
   private strafeYawS = new Spring();
   private strafeRollS = new Spring();
   private strafeLeadS = new Spring();
@@ -267,6 +268,8 @@ export class Rig {
     const absFwd = Math.abs(signedFwd);
     const fwdDirSign = signedFwd >= -0.05 ? 1 : -0.65;
     const runB = smoothstep(V_WALK_MAX * 0.85, V_WALK_MAX * 1.35, v);
+    // The arms stay up through a stop or a reversal and only sink once it is over.
+    const runArm = Math.max(runB, L.runHold);
     const aim = L.aimWeight;
     const fwdGate = smoothstep(0.08, 0.55, absFwd);
     // duduk: panggul mundur ke atas dudukan (telapak kaki tetap di depan)
@@ -317,10 +320,13 @@ export class Rig {
 
     // Hitung kemiringan seluruh badan (whole-body bank dari tumpuan kaki -> panggul -> dada -> kepala)
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)
-    const supDiff = clamp(L.legs[0].support - L.legs[1].support, -1, 1);
+    // Letting go of a planted foot must not kick the trunk over in a single tick.
+    const supWant = clamp(L.legs[0].support - L.legs[1].support, -1, 1);
+    const supDiff = this.supShift += clamp(supWant - this.supShift, -30 * dt, 30 * dt);
     const hipRoll = lerp(0.034, 0.042, runB) * supDiff * fwdGate;
-    const preRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22) + hipRoll - 1.5 * L.extSway;
-    const prePitch = L.leanF + L.climbLean.value + L.crouchLean;
+    const rollMax = 0.22 + 0.09 * L.runHold;
+    const preRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL + L.effortRoll, -rollMax, rollMax) + hipRoll - 1.5 * L.extSway;
+    const prePitch = L.leanF + L.climbLean.value + L.crouchLean + L.effortPitch;
     // The hip sockets turn with the legs. A small alternating rotation carries
     // the advancing thigh forward independently of the counter-rotating chest.
     const hipStride = clamp(footZ * Math.cos(L.heading) + footX * Math.sin(L.heading), -0.7, 0.7);
@@ -385,7 +391,10 @@ export class Rig {
       }
 
       const floorSit = support?.kind === 'floor' ? seated : 0;
-      const poleYaw = yawRel * 0.5 + side * (0.14 * crouch + 0.10 * seated + (side > 0 ? 0.45 : 0.16) * floorSit);
+      let poleYaw = yawRel * 0.5 + side * (0.14 * crouch + 0.10 * seated + (side > 0 ? 0.45 : 0.16) * floorSit);
+      // Turning at a run both knees are bent at once. Keep them from pointing across each other.
+      const across = -side * poleYaw - 0.06;
+      if (across > 0) poleYaw += side * 0.8 * across * runB * (1 - aim);
       // Track the foot through the whole step. Turning the trailing knee
       // away from the toes as the feet pass twists the thigh outwards.
       const kneeYaw = lerp(poleYaw, yawRel * 0.8 + side * 0.06, lateralWalk);
@@ -537,12 +546,12 @@ export class Rig {
     twist = lerp(twist, lerp(0.48, 0.7, runB) * twist + clamp(0.62 * L.aimLookYaw, -0.72, 0.72), aim);
     twist = lerp(twist, 0.24 * sideYaw, lateralWalk);
     // duduk: paha terangkat BUKAN tendangan (jangan tarik dada ke belakang); dudukan tanpa sandaran → condong ke depan
-    let tPitch = L.leanF + L.climbLean.value + L.crouchLean + gaitNod - 0.35 * kick * (1 - sitE) + L.seatLean * sitE;
+    let tPitch = L.leanF + L.climbLean.value + L.crouchLean + L.effortPitch + gaitNod - 0.35 * kick * (1 - sitE) + L.seatLean * sitE;
     tPitch -= aim * (0.75 - 0.32 * runB) * (L.leanF + gaitNod);
     // Shift the trunk forward as the hips travel back, then settle over the support.
     tPitch += 0.24 * wall + (support?.kind === 'floor' ? 0.12 : 0.18) * seated
       + 0.24 * Math.sin(Math.PI * seated) + 0.012 * breath * Math.max(crouchIdle, rest);
-    const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
+    const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL + L.effortRoll, -rollMax, rollMax);
     const tRoll = turnRoll + hipRoll + strafeRoll - 1.5 * L.extSway + 0.045 * wall - 0.021 * crouch * still;
     twist += 0.065 * wall + 0.032 * crouch * still;
 
@@ -579,7 +588,7 @@ export class Rig {
     // Keep the chest over the support area on level walking strides. Don't
     // apply the walking limit to intentional crouches, climbs or planted reaches.
     if (L.state==='moving' && !L.crouchLean && !crouch && !rest && !sitE && !kick) {
-      const limit = .075 + Math.abs(L.climbLean.value);
+      const limit = .075 + Math.abs(L.climbLean.value) + Math.abs(L.effortPitch);
       const walk = moveGate * (1-runB);
       tPitch = lerp(tPitch,clamp(tPitch,-limit,limit),walk);
     }
@@ -598,6 +607,7 @@ export class Rig {
         ? smoothstep(0.12, 0.85, omniActive ? v : absFwd) * (1 - 0.75 * L.brakeIntensity) * Math.abs(fwdDirSign)
         : 0;
     const armGate = this.gaitArmGate.update(rawArmGate * (1 - 0.22 * aim * (1 - runB)), 14, dt);
+    const bentGate = Math.max(armGate, L.runHold);
     const lateralSpeed = omniActive ? Math.sqrt(Math.max(0, v * v - signedFwd * signedFwd)) : 0;
     const strafeOut = omniActive ? smoothstep(0.15, 1.4, lateralSpeed) : 0;
     const pivotBalance = clamp(Math.abs(L.yawRate) / 8.5, 0, 1) * (1 - fwdGate);
@@ -611,7 +621,7 @@ export class Rig {
     const ARM_SWING_W = 24;
     const ARM_FLEX_W = 20;
     const wGait = TAU * L.gp.f;
-    const thighLead = lerp(0.026, 0.164, runB) + 0.042 * smoothstep(4, 7.5, v);
+    const thighLead = lerp(0.026, 0.138, runB) + 0.042 * smoothstep(4, 7.5, v);
     const swingLead = thighLead + Math.atan(wGait / ARM_SWING_W) / Math.PI;
     // Saat jalan santai/normal (mocap), lengan bawah sedikit tertinggal alami seperti bandul ganda (~0.05 siklus)
     const flexLead = thighLead - 0.05 * (1 - runB) + Math.atan(wGait / ARM_FLEX_W) / Math.PI;
@@ -626,8 +636,8 @@ export class Rig {
       const unitWave = -side * phaseWave; // [-1 .. +1], sefase dengan paha kaki berlawanan
       const flexWave = -side * flexPhaseWave;
       // Dorongan siku ke belakang lebih besar saat berlari.
-      const fwdAmp = lerp(0.32, 0.54, runB);
-      const backAmp = lerp(0.36, 0.8, runB);
+      const fwdAmp = lerp(0.32, 0.38, runArm);
+      const backAmp = lerp(0.36, 0.73, runArm);
       // jongkok: ayunan kecil, tangan maju dekat lutut; mengendap: siku menekuk ke depan, ayunan minim (menjaga keseimbangan)
       const kC = L.stanceCrouchS;
       const kS = L.stanceSneakS;
@@ -645,7 +655,7 @@ export class Rig {
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
       const turnBalance = aim * still * side * clamp(L.yawRate * 0.035, -0.14, 0.14);
-      const swingT = contraSignal + turnBalance - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch - 0.11 * armGate * runB
+      const swingT = contraSignal + turnBalance - 0.12 * brakeArmBrace + lerp(0.22, 0.42, runB) * tPitch - 0.24 * bentGate * runArm
         + (0.12 + side * 0.15 * still) * kC + 0.3 * kS + wall * (0.17 + side * 0.06);
       const th = this.armSwing[i].update(swingT, ARM_SWING_W, dt);
 
@@ -654,9 +664,9 @@ export class Rig {
         armGate * (0.13 + 0.21 * smoothstep(-0.6, 0.85, flexWave)) + 0.075 * (1 - armGate) + 0.08 * pivotBalance;
       // Tekuk siku saat tangan maju, buka sedikit saat melewati panggul.
       const runFwdT = smoothstep(-0.65, 0.75, flexWave);
-      const runFlexTarget = armGate * lerp(1.16, 1.82, runFwdT) + 0.1 * (1 - armGate);
+      const runFlexTarget = bentGate * lerp(1.36, 1.98, runFwdT) + 0.1 * (1 - bentGate);
       const turnBalanceAbd = 0.04 * clamp(Math.abs(L.bankS.value) / 0.18, 0, 1);
-      let flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.06, 1.88);
+      let flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runArm) + 0.16 * brakeArmBrace, 0.06, 2.02);
       const crouchFlex = lerp(0.55 + side * 0.14 * still, 1.18 + 0.27 * flexWave, smoothstep(0.9, 2.8, v));
       if (loose > 0) flexTarget = lerp(flexTarget, 0.46, loose * armGate);
       flexTarget = lerp(lerp(flexTarget, crouchFlex, kC), 1.25, kS) + wall * (side > 0 ? 0.33 : 0.62);
@@ -664,7 +674,8 @@ export class Rig {
       const abd =
         0.092 +
         0.024 * armGate +
-        0.025 * runB * armGate +
+        0.105 * runArm * bentGate +
+        0.2 * L.runTurn +
         turnBalanceAbd +
         0.06 * pivotBalance +
         0.11 * strafeOut +
