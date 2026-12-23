@@ -1,0 +1,77 @@
+---
+name: rigmo-studio
+description: Titik mulai SEMUA pekerjaan di Rigmo Max (film, map, kendaraan, benda, shader atau look, suara, grafis, gerak, editor). Berisi cara memakai lagi yang sudah ada, di mana mendaftarkan yang baru, aturan yang tidak boleh dilanggar, dan cara memeriksa hasil. Baca SEBELUM menulis kode atau data apa pun di repo ini.
+---
+
+# Mulai di sini
+
+1. Buka [docs/katalog.md](../../../docs/katalog.md). Cari dulu apa yang dibutuhkan sudah ada: map, kendaraan, benda, look,
+   pemeran, kostum, pose, grafis, suara, dan alat kode.
+2. Kalau letaknya belum jelas, baca [docs/arsitektur.md](../../../docs/arsitektur.md).
+3. Kerjakan memakai yang ada. Kurang sedikit? Perluas yang ada supaya semua film ikut membaik.
+4. Benar-benar baru? Buat di tempat bersama, daftarkan, tulis ulang katalognya. Jangan ditaruh di dalam satu film.
+
+Pemilik project sudah pernah kecewa karena tiap film membuat mobil, shader, dan panelnya sendiri dengan cara berbeda.
+Film baru yang mengulang sesuatu yang sudah terdaftar dianggap belum selesai.
+
+## Yang baru didaftarkan di mana
+
+| Membuat | Daftarkan di | Lalu |
+| --- | --- | --- |
+| Base map | `src/maps/catalog.ts` | `npm test maps -- --tulis`, `node scripts/map-thumbs.mjs <id>` |
+| Jenis perubahan map | `src/sim/customMap.ts` dan `MAP_ELEMENTS` di `src/catalog.ts` | `npm test maps` |
+| Kendaraan | `src/sim/vehicles/catalog.ts` | Uji naik, jalan, belok, turun di Playtest |
+| Benda | `src/assets/catalog.ts` | |
+| Preset look | `src/look/presets.ts` | `npm test look` |
+| Pengatur look | `src/look/params.ts` | Slider, baris timeline, dan key jadi sendiri |
+| Pemeran, pose | `src/studio/cast.ts` | |
+| Potongan kostum | `src/studio/wardrobeParts.ts` | |
+| Grafis | `src/graphics/clips.ts` | `npm test graphics` |
+| Rekaman, efek suara | `src/sound/library.ts` | `npm test sound` |
+| Pintasan | `src/studio/shortcuts.ts` | `npm test shortcuts -- --tulis` |
+| Fungsi yang bisa dipakai film lain | `TOOLS` di `src/catalog.ts` | |
+
+Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terdaftar atau mesin menyebut nama satu film.
+
+## Aturan
+
+- **Base map terkunci.** Perubahan untuk satu film ditulis di `elements` map project. Memperbaiki base map = entri baru
+  dengan `version` naik.
+- **Satu shader.** Tampilan film diatur lewat preset, slider, key, dan klip filter. Tidak ada shader per film.
+- **Satu mesin kendaraan, satu pencampur suara, satu gaya grafis.** Jangan membuat tandingannya.
+- **Kamera dan look yang diatur di Studio milik pemilik project.** `npm run scene` membiarkannya. `--kamera` hanya kalau
+  diminta.
+- **Yang khusus satu film** (jam adegan, kamera dari kode, rekaman gerak) tinggal di `src/films/<film>/<scene>/`, beserta
+  README singkat.
+- **Skrip dan uji tidak pernah menulis ke `projects/`.** `scripts/app.mjs` sudah menahannya. Pakai itu, jangan membuka
+  browser sendiri.
+- Teks di layar: bahasa Indonesia, tanpa tanda pisah panjang, tanpa pita warna mencolok di atas gambar. Keterangan mode
+  tempatnya di baris atas. Tombol yang sudah ada tidak dihilangkan saat merapikan.
+- Gerak dasar manusia (termasuk menyamping saat membidik) dan kuda sudah disetujui. Perbaiki, jangan diganti.
+- Angka acak di film selalu `mulberry32(benih)`, supaya gambar sama setiap diputar.
+
+## Membuat adegan
+
+Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di Copper Valley), `production-quality-standard`,
+`shot-rule`, `user-camera-style`, `motion`, dan dua yang wajib di `.agents/skills`: `rigmo-motion-review` dan
+`rigmo-film-audio`.
+
+```bash
+npm run scene -- <film>/<scene>                 # kode -> projects/
+npm run film  -- <project> <scene>              # daftar shot
+npm run film  -- <project> <scene> --detik=3,8  # lihat gambarnya
+npm run film  -- <project> <scene> --lembar=4   # semua frame shot 4
+npm run film  -- <project> <scene> --video      # pratinjau bersuara
+```
+
+## Sebelum bilang selesai
+
+```bash
+npm run types
+npm test
+npm run test:ui      # bila menyentuh editor
+npm run build
+```
+
+Lihat hasilnya dengan mata lewat `npm run film` atau tangkapan layar. Lolos uji saja belum cukup untuk gambar.
+Laporkan yang belum diperiksa apa adanya.

@@ -1,0 +1,39 @@
+/** Aplikasi Rigmo di browser tersembunyi, untuk uji dan skrip. Menyalakan server sendiri dan tidak pernah menulis ke
+ *  folder project: semua permintaan selain membaca dijawab palsu.
+ *  Memakai Chromium Playwright bila ada, selain itu Chrome atau Edge yang terpasang. */
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+async function launch() {
+  // Server tanpa kartu grafis menggambar lewat prosesor.
+  const args = process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
+  for (const channel of [undefined, 'chrome', 'msedge']) {
+    try {
+      return await chromium.launch({ channel, args });
+    } catch {
+      // coba berikutnya
+    }
+  }
+  throw new Error('Tidak ada Chrome, Edge, atau Chromium yang bisa dibuka');
+}
+
+export async function openApp({ width = 1500, height = 950 } = {}) {
+  const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+  await server.listen();
+  const browser = await launch(), page = await browser.newPage({ viewport: { width, height } }), errors = [];
+  const close = async () => {
+    await browser.close();
+    await server.close();
+  };
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
+  try {
+    await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 120000 });
+    await page.evaluate(() => window.rigmo.session.ready);
+  } catch (e) {
+    await close();
+    throw e;
+  }
+  return { page, errors, close };
+}

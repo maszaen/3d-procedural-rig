@@ -1,12 +1,11 @@
 /** Jalankan satu berkas TypeScript project ini di Node:
  *    npm run ts -- scripts/ukur-langkah.ts [argumen] */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { bundle } from './bundle.mjs';
+import { bundle, tempDir } from './bundle.mjs';
 
-const [file, ...args] = process.argv.slice(2), dir = mkdtempSync(join(tmpdir(), 'rigmo-ts-'));
+const [file, ...args] = process.argv.slice(2), dir = tempDir();
 if (!file) throw new Error('npm run ts -- <berkas.ts> [argumen]');
 let code = 1;
 try {

@@ -9,20 +9,23 @@ User menolak overlay "AI slop" (kotak besar berbilah tebal, HURUF KAPITAL, warna
 Yang disetujui: **kecil, elegan, seperti iPhone**. Grafis "bom"/infografis teknis (denah pola, urutan detonasi,
 penampang lubang) **jangan diubah gayanya** kecuali diminta — permintaan "overlay" = overlay TEKS.
 
-Kode referensi: `src/studio/gm_02/drillingBlastingDoc.ts` — `UI_FONT`, `UI_MONO`, `UI_TEXT`, `UI_MUTED`,
-`glass()`, `uiPill()`, `uiCard()`, `drawCalloutPin3D()`, `drawSeismoPanel()`, `drawWordCaption()`.
+Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
+- `src/graphics/clips.ts`: contoh siap pakai (kartu judul, layar judul, kapsul, penunjuk 3D, panel data, hitung mundur,
+  caption per kata). Ditaruh dari baris Grafis di timeline atau `b.graphic(...)`, isinya data yang bisa diedit di panel Grafis.
+- `src/graphics/pen.ts`: penanya (`glass`, `pill`, `card`, `text`, warna, dan font). Bentuk baru digambar dengan ini lalu
+  didaftarkan di `clips.ts`.
 
 ## Token
 - Font: `-apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui`; mono `ui-monospace, "SF Mono"…`.
 - Teks utama `rgba(255,255,255,0.96)`, sekunder `rgba(235,235,245,0.62)`.
 - Kaca: `rgba(28,28,30,0.62–0.74)` + bayangan blur 14·sc + garis rambut `rgba(255,255,255,0.13)`.
 - Aksen iOS: merah `#ff453a`, hijau `#30d158`, oranye `#ff9f0a`, biru `#0a84ff`, cyan `#64d2ff`, ungu `#bf5af2`, kuning `#FFD60A`.
-- Skala `sc = min(w/540, h/960)`; ukuran teks 9,5–15·sc (angka besar 40·sc); radius kapsul = tinggi/2, kartu 10–24·sc.
+- Satuan `pen.s = min(w, h) / 540`, sama di layar tegak dan lebar; ukuran teks 9,5–15·sc (angka besar 40·sc); radius kapsul = tinggi/2, kartu 10–24·sc.
 - Huruf kalimat (sentence case), bukan KAPITAL. Sedikit kata.
 
 ## Komponen
 - **Callout pin 3D**: titik putih bercincin + garis rambut + kartu kaca kecil (titik aksen, judul 11·sc/600,
-  keterangan 9,5·sc redup). Jaga di atas area caption (clamp `ch − bh − 175·sc`).
+  keterangan 9,5·sc redup). Jaga di atas area caption (geser kartunya ke atas).
 - **Kartu judul/pembuka/penutup**: kartu kaca di tengah, judul + subjudul redup, tanpa garis aksen tebal.
 - **Hitung mundur**: kapsul "Sirene peledakan · area steril" + titik merah berdenyut; angka tipis besar (weight 200, 96·sc); tanpa kata "FIRE".
 - **Pencacah waktu** (T + ms): kapsul mono kecil; tidak tumpang tindih dengan hitung mundur.
@@ -33,7 +36,7 @@ Kode referensi: `src/studio/gm_02/drillingBlastingDoc.ts` — `UI_FONT`, `UI_MON
 - **Caption per kata**: lihat skill `elevenlabs-narration` §7 (3–5 kata, kata aktif kapsul kuning, 0,80·h).
 
 ## Tata letak 9:16
-- Tidak ada header/label di kiri atas (user minta dihapus; saklar `SHOW_PHASE_HEADER=false`).
+- Tidak ada header/label di kiri atas (user minta dihapus).
 - Caption di 0,80·h; panel besar harus selesai di atas ±0,76·h; kartu judul di sepertiga atas/tengah.
 - Satu fokus per momen: jangan tumpuk callout + panel + kartu sekaligus.
 - Angka di overlay harus sama dengan yang diucapkan narasi pada saat yang sama.

@@ -396,7 +396,7 @@ export function buildLabArchitecture(M: LabMats) {
         g.fillStyle = '#f3ecdb'; g.fillRect(0, 0, w, h);
         g.strokeStyle = '#3b2f25'; g.fillStyle = '#3b2f25'; g.lineWidth = 3;
         g.font = 'bold 40px Georgia'; g.textAlign = 'center';
-        g.fillText(kind === 'brain' ? 'CEREBRUM — LATERAL VIEW' : kind === 'neuron' ? 'PYRAMIDAL NEURON' : 'CHEMICAL SYNAPSE', w / 2, 70);
+        g.fillText(kind === 'brain' ? 'CEREBRUM · LATERAL VIEW' : kind === 'neuron' ? 'PYRAMIDAL NEURON' : 'CHEMICAL SYNAPSE', w / 2, 70);
         if (kind === 'brain') {
           g.beginPath(); g.ellipse(w / 2, 470, 300, 210, 0, 0, Math.PI * 2); g.stroke();
           for (let i = 0; i < 26; i++) { g.beginPath(); const a = i * 0.7; g.moveTo(w / 2 + Math.cos(a) * 80, 470 + Math.sin(a) * 60); g.bezierCurveTo(w / 2 + Math.cos(a) * 160, 470 + Math.sin(a * 1.3) * 160, w / 2 + Math.cos(a + 0.4) * 230, 470 + Math.sin(a) * 120, w / 2 + Math.cos(a + 0.2) * 285, 470 + Math.sin(a + 0.2) * 195); g.stroke(); }

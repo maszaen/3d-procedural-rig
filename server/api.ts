@@ -75,10 +75,13 @@ export function rigmoApi(root: string) {
     const url = new URL(req.url ?? '/', 'http://x');
     const route = routes[/^\/__rigmo_(\w+)/.exec(url.pathname)?.[1] ?? ''];
     if (!route) return false;
+    // Halaman lain di browser tidak boleh ikut menulis ke folder project.
+    const { origin, host } = req.headers, foreign = !!origin && !!host && new URL(origin).host !== host;
     const send: Send = (code, body) => {
       res.writeHead(code, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(body));
     };
+    if (foreign && req.method !== 'GET') return send(403, { error: 'origin' }), true;
     void (async () => route(req, url, send))().catch((err) => send(400, { error: String(err) }));
     return true;
   };

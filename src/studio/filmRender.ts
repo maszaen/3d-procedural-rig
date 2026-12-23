@@ -195,22 +195,7 @@ export class FilmRenderJob {
     g.drawImage(canvas, 0, top, w, h);
     if (this.opts.burnSubtitles === false) return;
     const text = subtitleAt(this.project, this.frame)?.text;
-    if (!text) return;
-    const size = Math.round(this.height * 0.034);
-    g.font = `500 ${size}px "Segoe UI", Arial, sans-serif`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const barH = this.height - (top + h);
-    const y = barH > size * 1.8 ? top + h + barH / 2 : this.height - size * 1.6;
-    const lines = wrapText(g, text, this.width * 0.8);
-    lines.forEach((ln, i) => {
-      const yy = y + (i - (lines.length - 1) / 2) * size * 1.25;
-      g.lineWidth = Math.max(3, size * 0.14);
-      g.strokeStyle = 'rgba(0,0,0,0.85)';
-      g.strokeText(ln, this.width / 2, yy);
-      g.fillStyle = '#F4EFE6';
-      g.fillText(ln, this.width / 2, yy);
-    });
+    if (text) drawSubtitle(g, text, this.width, this.height, top + h);
   }
 
   /** Dipanggil tepat setelah engine menggambar frame. */
@@ -300,6 +285,23 @@ export class FilmRenderJob {
   }
 }
 
+/** Subtitle di pita hitam bawah bila cukup lega, atau di atas gambar. `bottom` = tepi bawah gambar. */
+export function drawSubtitle(g: CanvasRenderingContext2D, text: string, width: number, height: number, bottom: number) {
+  const size = Math.round(height * 0.034), bar = height - bottom;
+  g.font = `500 ${size}px "Segoe UI", Arial, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const lines = wrapText(g, text, width * 0.8), y = bar > size * 1.8 ? bottom + bar / 2 : height - size * 1.6;
+  g.lineWidth = Math.max(3, size * 0.14);
+  g.strokeStyle = 'rgba(0,0,0,0.85)';
+  g.fillStyle = '#F4EFE6';
+  lines.forEach((line, i) => {
+    const at = y + (i - (lines.length - 1) / 2) * size * 1.25;
+    g.strokeText(line, width / 2, at);
+    g.fillText(line, width / 2, at);
+  });
+}
+
 function wrapText(g: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const words = text.split(/\s+/);
   const out: string[] = [];
@@ -316,7 +318,7 @@ function wrapText(g: CanvasRenderingContext2D, text: string, maxW: number): stri
 }
 
 /** Campur suara satu scene dengan pemutar yang sama dengan Studio. */
-async function renderSceneAudio(p: RigmoProject, frames: SoundFrame[], globalStartSec: number): Promise<Blob> {
+export async function renderSceneAudio(p: RigmoProject, frames: SoundFrame[], globalStartSec: number): Promise<Blob> {
   const ctx = new OfflineAudioContext(2, Math.ceil((p.duration / FPS) * SAMPLE_RATE), SAMPLE_RATE);
   const sound = new FilmSound(ctx);
   await sound.load(p);

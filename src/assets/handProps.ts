@@ -270,7 +270,7 @@ function slipTexture() {
     c.font = 'bold 44px Georgia, serif';
     c.fillText('COPPER VALLEY R.R.  ·  WAGES', w / 2, 82);
     c.font = '30px Georgia, serif';
-    c.fillText('Silver Cut Loading — Month of August, 1887', w / 2, 132);
+    c.fillText('Silver Cut Loading · Month of August, 1887', w / 2, 132);
     c.textAlign = 'left';
     c.font = 'bold 56px Georgia, serif';
     c.fillText('MURPHY', 60, 236);

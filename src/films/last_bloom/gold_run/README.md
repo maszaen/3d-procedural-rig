@@ -2,17 +2,17 @@
 
 Status: **ditahan** atas permintaan pemilik proyek (2026-12-23). Adegan utuh dan bisa diputar, belum lulus review akhir.
 
-61 detik, 24 fps, 2.39:1, 26 shot. Id scene `tlb_s01_gold_run`, data di `projects/the_last_bloom/`, dandanan scene di `src/films/last_bloom/gold_run/`.
+61 detik, 24 fps, 2.39:1, 26 shot. Id scene `tlb_s01_gold_run`, data di `projects/the_last_bloom/`, dandanan scene di folder ini.
 
 | Bagian | Berkas |
 | --- | --- |
 | Jam dan jarak seluruh adegan | `marks.ts` |
-| Kuda dan Caleb di pelana (rekaman) | `ride.json`, dibuat `scripts/bake-gold-run.ts` |
+| Kuda dan Caleb di pelana (rekaman) | `ride.json`, dibuat `bake.ts` |
 | Berdiri di pelana, lompat, peti, lompat balik | `stunt.json` |
-| Peti, emas, tas, debu, asap, wajah | `set.ts`, `puffs.ts`, `src/assets/goldProps.ts` |
-| Kamera | `projects/the_last_bloom/scenes/tlb_s01_gold_run.json`. Dibuat awal oleh `scene.ts` lewat `scripts/write-gold-run.ts` |
-| Suara dan musik | `scripts/gold-run-cues.ts`, `scripts/gold-run-sound.py` → `public/audio/bloom/gold-run.mp3` |
-| Tampilan W.Pit 07 di peta kota | `src/sim/wPit07/townDaylight.ts`, dinyalakan `map.look = 'wp07'` |
+| Peti, emas, tas, debu, asap, wajah | `set.ts`, `src/assets/puffs.ts`, `src/assets/goldProps.ts` |
+| Kamera | `projects/the_last_bloom/scenes/tlb_s01_gold_run.json`. Dibuat awal oleh `scene.ts` lewat `npm run scene -- last_bloom/gold_run --kamera` |
+| Suara dan musik | `cues.ts`, `sound.py` → `public/audio/bloom/gold-run.mp3` |
+| Tampilan | Preset look `wpit07` |
 | Uji waktu, kontak, kamera | `scripts/test-gold-run.ts` |
 
 Kereta memakai Copper Valley No. 27 asli lewat track kereta proyek.

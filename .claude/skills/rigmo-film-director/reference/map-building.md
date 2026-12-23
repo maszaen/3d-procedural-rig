@@ -2,8 +2,13 @@
 
 Peta `town` dibangun di `src/sim/town.ts → buildTown(kit)` yang memanggil distrik: `districts.ts` (plaza, sekolah, stasiun,
 sungai kecil, peternakan + kandang, gua, tambang, kemah), `frontier.ts` (jembatan besar, ngarai, benteng), `pinecrest.ts`
-(kota pegunungan), `desert.ts`, `bayou.ts`, `belleRive.ts`. Pengguna mengizinkan ekspansi/penambahan; minta izin sebelum mengubah
-bangunan asli yang sudah ada.
+(kota pegunungan), `desert.ts`, `bayou.ts`, `belleRive.ts`.
+
+**Base map terkunci.** Mengubah bentuk `town` membuat `npm test maps` gagal, karena project yang memakainya ikut berubah.
+- Perubahan untuk satu film: `elements` di map project (`clear`, lalu bangunan, benda, atau kendaraan). Daftarnya di katalog.
+- Tempat baru yang besar: dunia dasar baru di `src/sim/worlds.ts` yang memanggil `buildTown(kit)` lalu distriknya sendiri,
+  dan entri baru di `src/maps/catalog.ts`. Base map lama tetap utuh.
+- Memperbaiki kesalahan di base map: entri dengan `version` naik, minta izin dulu.
 
 ## Kit (frame lokal: `kit.setFrame(x, z, yaw)`, `kit.withLocal(lx, lz, ry, fn)`; y SELALU absolut)
 - `toWorld(lx,lz)`: `x = fx + lx·cos + lz·sin`, `z = fz − lx·sin + lz·cos`. Muka bangunan = +z lokal.
@@ -39,8 +44,8 @@ loteng `slab`, tangga, ruang pelana, pintu geser bernama `ranchBarnDoorL/R`).
   (contoh `CREEK.northBridgeZ`). Tanpa itu nav memutar lewat jembatan lain.
 
 ## Daftar wajib saat menambah distrik
-1. Fungsi `buildX(kit)` sendiri; panggil dari `buildTown` (setelah distrik lain), `reserved.push(...X_CLEAR)` agar pohon acak menghindar.
-2. Perluas `MAP_INFO.town.nav` di world.ts bila keluar batas (sekarang x −330…305, z −215…60) + teleport.
+1. Fungsi `buildX(kit)` sendiri, dipanggil dari dunia dasar yang baru. `reserved.push(...X_CLEAR)` agar pohon acak menghindar.
+2. `navBounds` dan `teleports` ditulis di entri `src/maps/catalog.ts`.
 3. Gunung latar (cone di radius 330–410) yang menimpa area baru → geser/lewati (lihat filter sektor di town.ts).
 4. Render ortho atas + 2–3 perspektif, periksa tumpang-tindih (ladang/props lama yang frame-nya salah!), lalu
    **perbarui skill `map-explainer`** (koordinat, gambar).

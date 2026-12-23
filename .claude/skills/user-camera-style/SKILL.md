@@ -6,17 +6,17 @@ description: Gaya kamera buatan user sendiri (disetujui user, dipelajari dari gm
 # Gaya kamera user (approved by user)
 
 User membuat sendiri kamera tiap shot di editor Rigmo; kamera buatan user **selalu menang** atas kamera kode
-(jangan pernah menimpa file `cine/*.json` tanpa izin eksplisit; selalu backup ke `cine/backups/` dulu).
+(tersimpan di `projects/<project>/scenes/<scene>.json`; `npm run scene` tidak menyentuhnya, jangan pakai `--kamera` tanpa diminta).
 Kata user (gm02, Des 2026): *"mungkin belum perfect, tapi overall gue suka dan layak tonton, dan ini buatan gue sendiri"*.
 Skill ini **hidup**: tiap proyek baru, ukur kamera user dengan script di bawah lalu perbarui bagian "Pola".
 
 ## Cara mengukur kamera user (untuk update skill)
 
 ```
-node .claude/skills/user-camera-style/scripts/cam_stats.mjs cine/<proyek>.json
+node .claude/skills/user-camera-style/scripts/cam_stats.mjs projects/<project>/scenes/<scene>.json
 ```
 Shot dengan key rapat (rata-rata < 6 frame) = jalur hasil ekspor kode → diabaikan (bukan buatan user).
-Catatan referensi: `cine/backups/gm02_blasting_3d_20261209_1707_kamera_user.json` (gm02 asli user).
+Kamera film lama yang dipelajari di bawah ada di `arsip/kamera/` (bentuknya sama, bisa diukur dengan skrip ini).
 
 ## Pola yang dipelajari (gm02 — 4 shot buatan user)
 
@@ -59,7 +59,7 @@ Catatan referensi: `cine/backups/gm02_blasting_3d_20261209_1707_kamera_user.json
 
 ## Pola np01 (dokumenter neuroplastisitas — revisi awal shot user, Des 2026)
 
-Sumber: `cine/np01_s01_not_fixed.json`, `cine/np01_s02_meet_neurons.json` (key frame 0–228 kamera A).
+Sumber: `arsip/kamera/np01_s01_not_fixed.json`, `arsip/kamera/np01_s02_meet_neurons.json` (key frame 0–228 kamera A).
 
 ### 8. Luar ruangan TIDAK PERNAH masuk frame
 - Set interior (ruang klasik S1, lab S2) dibangun 3 sisi + sisi terbuka ke kamera. Dari key pertama sampai
@@ -80,7 +80,7 @@ Sumber: `cine/np01_s01_not_fixed.json`, `cine/np01_s02_meet_neurons.json` (key f
 - Saat user minta saran kamera / aku harus membuat kamera kode sementara: ikuti pola di atas (sedikit key di beat,
   gerak sejak frame 0 dengan Cubic Out, 8–15 mm, turun dari atas ke tanah, akhiri menengadah atau whip ke udara,
   Track To ke bagian mesin yang sedang beraksi).
-- Ekspor kamera kode ke file cine sebaiknya **titik kunci asli (4–8 per shot)**, bukan sampel tiap 4 frame —
+- Kamera dari kode sebaiknya **titik kunci asli (4–8 per shot)**, bukan sampel tiap 4 frame —
   user mengedit kamera dengan tangan dan key rapat menyulitkan (user sampai minta tombol "⟲ Reset").
 - Alat editor yang dibuat untuk gaya ini: tombol ⟲ Reset per shot, kurva **Smooth Path (spline)**, ease per
   properti (focal/roll/DOF/shake), track **Tracking** & **Smoothness** terpisah dari key kamera, eyedropper ke

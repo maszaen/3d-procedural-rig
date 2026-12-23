@@ -2,7 +2,7 @@
 
 ## Mencoba di Studio
 
-1. Di **Animate**, buka **Cast**, pilih aktor manusia lalu buka **Actor path** di panel kanan. Untuk contoh, pilih **Before the Rope → Silver Cut → West crew · Lee**. Pilih segmen **1166 → 1351f**.
+1. Di Studio, pilih aktor manusia di daftar isi scene lalu buka **Actor path** di panel kanan. Pilih salah satu segmen geraknya.
 2. Diagram melihat dari atas. Hijau menandai awal segmen, kanan berarti +X dan bawah berarti +Z. Radius menunjukkan jarak dari pusat ke tepi. Diagram belum menampilkan bangunan atau batas peron.
 3. Klik untuk menambah titik. Titik terakhir selalu menjadi tujuan. Untuk mengganti tujuan, hapus titik terakhir lebih dulu. Gunakan **Manuver** supaya badan mengikuti arah perjalanan, atau **Body Aiming** untuk mempertahankan sudut hadap selama melangkah mundur atau menyamping.
 4. Isi batas kecepatan dan sudut hadap dalam derajat. Pada **Manuver**, sudut diterapkan saat tiba. Waktu tiba mengikuti key yang dipilih. Untuk jalur tambahan, isi frame tiba sendiri. Estimasi waktu tercepat mengasumsikan lintasan kosong. Tangga, belokan sempit, dan penghalang dapat memperlambat aktor.
@@ -12,7 +12,7 @@ Jalur tersimpan di key gerak dalam file `.rigmo`. Simulasi dan cache pose dibuat
 
 ## Pemakaian di kode film
 
-Contoh lengkap ada di `src/studio/beforeTheRope/s01/loading.ts`. Waktu di `SceneBuilder` dinyatakan dalam detik, koordinat dalam meter. Setiap jalur berlangsung dari key gerak sebelumnya sampai key tujuan. Untuk memberi jeda, pasang key di posisi awal sebelum memulai jalur.
+Contoh lengkap dari film lama: `git show 2dc1ded:src/studio/beforeTheRope/s01/loading.ts`. Waktu di `SceneBuilder` dinyatakan dalam detik, koordinat dalam meter. Setiap jalur berlangsung dari key gerak sebelumnya sampai key tujuan. Untuk memberi jeda, pasang key di posisi awal sebelum memulai jalur.
 
 - `SceneBuilder.path` menerima titik antara dalam koordinat dunia XZ. `planPath` menghitung jarak sepanjang kurva, batas kecepatan di tikungan, akselerasi dan perlambatan. `directWalk` mengirim permintaan kecepatan ke locomotion. Langkah akhir menggunakan pengendali berhenti Playtest.
 - `reachPlan` memilih tangan, sudut hadap dalam radian, dan posisi kaki. Pakai hasilnya untuk mengatur jalur masuk. `stanceAt` menghitung posisi kaki untuk muatan dua tangan dari posisi dasar benda dan ukuran kedalamannya.
@@ -21,18 +21,5 @@ Contoh lengkap ada di `src/studio/beforeTheRope/s01/loading.ts`. Waktu di `Scene
 
 ## Verifikasi
 
-Dari root proyek, jalankan tes jalur dan jangkauan dengan Node.
-
-```sh
-node_modules/.bin/esbuild scripts/test-actor-path.ts --bundle --platform=node --outfile=/tmp/rigmo-path.cjs
-node /tmp/rigmo-path.cjs
-```
-
-Untuk pengujian langsung di Vite, buka proyek bawaan Silver Cut yang belum diedit dalam Animate, jeda di frame awal dan tunggu peta selesai dimuat. Di konsol browser, jalankan dua perintah berikut. Tes menggeser playhead dan dapat menahan antarmuka selama simulasi.
-
-```js
-(await import('/scripts/test-silver-cut.ts')).result
-(await import('/scripts/test-dock-motion.ts')).verifyDockMotion(window.rigmo.stage)
-```
-
-Tes kedua memeriksa frame 1056 sampai 1463 maju dan mundur, termasuk pegangan peti dan tali, posisi akhir, ruang yang diberikan Murphy, variasi gerakan kuda serta selisih posisi saat membaca cache. Periksa juga seluruh urutan frame secara visual untuk menilai tempo, ekspresi, dan bagian tubuh yang tertutup kamera.
+`npm test actor-path` menguji jalur dan jangkauan. Untuk gambarnya: `npm run film -- <project> <scene> --lembar=<shot>`, lalu
+periksa pijakan, pegangan, tempo, dan bagian tubuh yang tertutup kamera di seluruh urutan frame.

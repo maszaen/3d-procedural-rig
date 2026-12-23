@@ -1,9 +1,28 @@
 ---
 name: rigmo-film-audio
-description: Create, reproduce and review Rigmo film audio. Use for character voices, Kokoro TTS, dialogue timing, procedural Foley, sound effects, ambience and stereo mixes. Includes the tested Silver Cut recipe.
+description: Create and review Rigmo film audio. Use for character voices, Kokoro TTS, dialogue timing, procedural Foley, sound effects, ambience and stereo mixes. Explains the shared mixer and the sound catalog, and keeps the tested Silver Cut recipe.
 ---
 
 # Suara film Rigmo
+
+## Pakai yang sudah ada dulu
+
+Studio dan hasil render memakai satu pencampur (`src/sound/film.ts`): yang terdengar saat diputar sama dengan di video.
+Rekaman, efek, dan musik ada di [katalog](../../../docs/katalog.md#efek-suara), didaftarkan di `src/sound/library.ts`.
+
+| Butuh | Pakai |
+| --- | --- |
+| Efek saat kejadian | `b.sfx(detik, 'gunshot', 0.9, 'caleb')`. Sumbernya ikut jarak dan arah kamera |
+| Musik, suasana | `b.music(0, 60, 'showdown', 0.5)`, `b.ambience(0, 60, 'wind_grass')`. Musik mengecil sendiri saat dialog |
+| Derap kuda | Tidak perlu apa-apa, mengikuti laju kuda |
+| Dialog berekaman | `b.say(aktor, detik, id)` dengan manifest suara |
+| Narasi | `scheduleNarration` di `src/sound/narration.ts` |
+| Kendali penuh | Satu mix jadi untuk seluruh scene: `b.mix(0, panjang, '/audio/film/scene.mp3')`. Selama diputar suara lain diam |
+
+Mix jadi cocok kalau bunyi kontaknya harus pas sampai per sampel. Contoh yang hidup: Gold Run (`cues.ts` mengukur jarak
+sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya) di `src/films/last_bloom/gold_run/`.
+
+Musik di `public/audio/music` karya Kevin MacLeod: kreditnya wajib masuk deskripsi video.
 
 Mulai dari apa yang perlu didengar penonton. Di Silver Cut, Cole menyebut jadwal kereta, klik jam menandai pergantian menit, lalu peluit terdengar sebelum lokomotif terlihat. Ketiganya menyampaikan informasi tanpa potongan kamera tambahan.
 
@@ -22,7 +41,7 @@ Mulai dari apa yang perlu didengar penonton. Di Silver Cut, Cole menyebut jadwal
 | Billy | `am_fenrir` | 1, 2, 3, 4 | 0.95, 0.95, 0.90, 0.89 |
 | Jack | `am_onyx` | 5 | 0.91 |
 
-Urutan pemutaran adalah **6, 0, 1, 2, 3, 4, 5**. Kalimat Cole tentang jadwal ditambahkan terakhir dan masuk pada detik 9,55. Lihat [dialog dan waktu](../../../src/studio/beforeTheRope/s01/marks.ts) dan [skrip audio](../../../scripts/silver-cut-sound.py). Jangan mengurutkan ulang file berdasarkan nomor saat menyusun timeline.
+Urutan pemutaran adalah **6, 0, 1, 2, 3, 4, 5**. Kalimat Cole tentang jadwal ditambahkan terakhir dan masuk pada detik 9,55. Kodenya masih ada di commit lama: `git show 2dc1ded:src/studio/beforeTheRope/s01/marks.ts` dan `git show 2dc1ded:scripts/silver-cut-sound.py`. Jangan mengurutkan ulang file berdasarkan nomor saat menyusun timeline.
 
 ## Bangun suara dari kejadian fisik
 
@@ -45,9 +64,9 @@ Gunakan seed tetap saat membuat noise agar revisi bisa dibandingkan. Silver Cut 
 - Beri angin kiri dan kanan titik awal serta kecepatan sedikit berbeda. Turunkan suasana ketika dialog penting masuk. Sisakan ruang hening setelah kejadian besar.
 - Untuk meniru keluaran Silver Cut, gabungkan dalam stereo float 32 kHz, gunakan `0.96 * tanh(1.88 * mix)` lalu fade satu detik terakhir dan enkode MP3 160 kbps. Dengarkan kemungkinan distorsi setelah enkode.
 
-## Reproduksi Silver Cut
+## Reproduksi Silver Cut (film lama, contoh lengkap dengan suara tokoh)
 
-Jalankan dari akar repo dengan FFmpeg di PATH. Acuan yang diuji memakai Python 3.12, NumPy 2.3.5, SciPy 1.17.0, kokoro-onnx 0.6.1, ONNX Runtime 1.32.0 dan FFmpeg 7.1.5. Gunakan direktori baru agar take lama dan MP3 produksi tetap utuh.
+Keluarkan skripnya dulu: `git show 2dc1ded:scripts/silver-cut-sound.py > /tmp/silver-cut-sound.py`. Jalankan dari akar repo dengan FFmpeg di PATH. Acuan yang diuji memakai Python 3.12, NumPy 2.3.5, SciPy 1.17.0, kokoro-onnx 0.6.1, ONNX Runtime 1.32.0 dan FFmpeg 7.1.5. Gunakan direktori baru agar take lama dan MP3 produksi tetap utuh.
 
 ```bash
 repo="$PWD"
@@ -61,10 +80,9 @@ python3 -m venv "$work/venv"
 Untuk menghasilkan suara baru, ambil [model](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx) dan [bank suara](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin) dari rilis Kokoro ONNX. Simpan sebagai `$work/takes/kokoro.onnx` dan `$work/takes/voices.bin`. Simpan model di luar Git.
 
 ```bash
-(cd "$work" && "$work/venv/bin/python" "$repo/scripts/silver-cut-sound.py" "$work/takes" --scratch)
+(cd "$work" && "$work/venv/bin/python" /tmp/silver-cut-sound.py "$work/takes" --scratch)
 mix="$work/public/audio/rope/silver-cut.mp3"
 ffprobe -v error -show_entries stream=channels,sample_rate,bit_rate,duration "$mix"
-sha256sum "$mix" "$repo/public/audio/rope/silver-cut.mp3"
 ```
 
 `--scratch` hanya membuat WAV yang belum ada. Jika mengubah teks, suara atau kecepatan, pindahkan WAV lama ke folder arsip sebelum mengulang. Jika ketujuh WAV sudah tersedia, salin ke `$work/takes` dan hilangkan `--scratch`. Jalur ini hanya perlu NumPy, SciPy dan FFmpeg. Skrip menulis ulang MP3 relatif terhadap direktori kerja.
@@ -75,5 +93,6 @@ Untuk adegan baru, buat skrip dan nama keluaran sendiri. Ambil durasi, fps, toko
 
 - Bandingkan take mentah dan mix dalam gambar pada kecepatan normal. Periksa tempo, arah, perpindahan ruang, suara yang menutupi dialog dan sinkronisasi dengan kontak. Uji juga dalam mono.
 - Hitung durasi audio setelah didekode. Untuk Silver Cut, 4.800.000 sampel per kanal pada 32 kHz menghasilkan 150 detik. Durasi kontainer MP3 bisa sedikit lebih panjang karena padding.
-- Di [proyek Silver Cut](../../../src/studio/beforeTheRope/s01/scene.ts), `b.music` memasang mix lengkap dan `previewRecordedMix` mengaktifkan pratinjau. Hindari pemutaran ganda dari trek dialog atau efek lain. Periksa hasil ekspor termasuk subtitle bila ada.
+- Pasang mix dengan `b.mix`, putar di Studio, lalu `npm run film -- <project> <scene> --video` untuk memeriksa sinkron dengan gambar dan subtitle.
+- `npm test sound` mengecek katalog dan pencampurnya.
 - Laporkan mana yang berasal dari model suara, sintesis kode dan sampel. Catat versi, pengaturan, take yang diganti dan batas pemeriksaan. Jika mengubah gerak, kamera atau waktu adegan, ikuti [pemeriksaan visual wajib](../rigmo-motion-review/SKILL.md) untuk seluruh shot terdampak.

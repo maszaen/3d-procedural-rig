@@ -1,11 +1,11 @@
-// Ringkasan gaya kamera dari file cine (kamera buatan user) — untuk memperbarui skill user-camera-style.
-// Pakai: node .claude/skills/user-camera-style/scripts/cam_stats.mjs cine/<proyek>.json [--dense 6]
+// Ringkasan gaya kamera dari berkas scene (kamera buatan user) — untuk memperbarui skill user-camera-style.
+// Pakai: node .claude/skills/user-camera-style/scripts/cam_stats.mjs projects/<project>/scenes/<scene>.json [--dense 6]
 //   --dense N : shot dengan jarak key rata-rata < N frame dianggap jalur hasil ekspor kode (bukan buatan user) → ditandai.
 import fs from 'node:fs';
 
 const file = process.argv[2];
 if (!file) {
-  console.error('pakai: node cam_stats.mjs cine/<proyek>.json');
+  console.error('pakai: node cam_stats.mjs projects/<project>/scenes/<scene>.json');
   process.exit(2);
 }
 const denseArg = process.argv.indexOf('--dense');

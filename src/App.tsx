@@ -16,6 +16,7 @@ import { serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
 import { subtitleAt } from './studio/scene';
+import { FilmTap } from './studio/tap';
 import {
   IconBlenderLogo,
   IconCamera,
@@ -64,6 +65,7 @@ declare global {
       session: RigmoSession;
       stage: RigmoStage;
       engine: Engine;
+      film: FilmTap;
       exportJson: () => string;
       importJson: (raw: string) => void;
     };
@@ -253,6 +255,7 @@ export function App() {
       session,
       stage,
       engine,
+      film: new FilmTap(session, stage, engine),
       exportJson: () => serializeRigmoFile(session.file),
       importJson: (raw: string) => session.importRigmoText(raw),
     };

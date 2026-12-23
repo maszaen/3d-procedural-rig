@@ -2780,7 +2780,7 @@ export class RigmoStage {
   }
 
   /** Yang terdengar pada bingkai ini: kamera film, letak pemeran dan kuda, dan efek pada bingkai (from, to]. */
-  private soundFrame(from: number, to: number): SoundFrame {
+  soundFrame(from: number, to: number): SoundFrame {
     const p = this.session.project, f = this.session.exactFrame;
     const shot = evaluateActiveShot(p.cinematography, f, this.locateActor);
     const out: SoundFrame = { cues: [], horses: {}, actors: {} };

@@ -4,18 +4,10 @@
  *   npm run test:ui
  */
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { createServer } from 'vite';
+import { openApp } from './app.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
-await server.listen();
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
-const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+const { page, errors, close } = await openApp();
 page.on('dialog', (d) => d.accept());
-await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
 let n = 0;
 const ok = (value, text) => {
   assert.ok(value, text);
@@ -40,8 +32,6 @@ const mid = async (l) => {
   return [b.x + b.width / 2, b.y + b.height / 2];
 };
 try {
-  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 60000 });
   await S(async (S, e) => {
     await S.ready;
     await S.newProject('Uji layar', 'parkour');
@@ -190,6 +180,5 @@ try {
   console.error(`gagal sesudah ${n} pemeriksaan:`, err.message, errors);
   process.exitCode = 1;
 } finally {
-  await browser.close();
-  await server.close();
+  await close();
 }

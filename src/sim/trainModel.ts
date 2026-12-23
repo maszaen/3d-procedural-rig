@@ -707,8 +707,8 @@ function expressCar(w: Workshop, leaf: Workshop) {
     c.strokeStyle = 'rgba(232,228,214,0.7)'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(W * 0.08, H * 0.36); c.lineTo(W * 0.92, H * 0.36); c.stroke();
     c.textAlign = 'left'; c.font = H * 0.09 + 'px Georgia, serif';
-    c.fillText('CHIEF GUARD  —  JACK MORGAN', W * 0.08, H * 0.52);
-    c.fillText('GUARD  —  THOMAS MILLER', W * 0.08, H * 0.7);
+    c.fillText('CHIEF GUARD: JACK MORGAN', W * 0.08, H * 0.52);
+    c.fillText('GUARD: THOMAS MILLER', W * 0.08, H * 0.7);
     c.font = 'italic ' + H * 0.065 + 'px Georgia, serif';
     c.fillText('6 crews  ·  count & sign before Silver Cut', W * 0.08, H * 0.87);
   });

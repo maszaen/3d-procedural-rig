@@ -1,15 +1,24 @@
-# Scene API (filmKit.ts · SceneBuilder)
+# Scene API (`src/studio/filmKit.ts`, SceneBuilder)
+
+Daftar lengkap perintah, pose, ekspresi, efek, dan grafis ada di `docs/katalog.md`. Di sini cara memakainya.
 
 ```ts
-const b = new SceneBuilder('ww01_s01', 'Judul', manifest as unknown as VoiceManifest);
-// (opsional, PALING AWAL) slow-mo & FX yang memetakan waktu:
-b.slowmo(t0, t1, rate);              // detik skrip [t0,t1] diputar laju `rate` (simulasi ikut melambat); geser semua waktu sesudahnya
-b.bullet(t0, t1, 'noraH', 'riderH'); // peluru dari kuda/aktor A (t0) mengenai B (t1); kamera bisa mengikuti aktor 'bullet'
-b.slideDoor('ranchBarnDoorL', t0, t1, dz); // geser mesh bernama di peta sejauh dz (sumbu z dunia)
+import { SceneBuilder, type FilmSource } from '../../../studio/filmKit';
+
+function build() {
+  const b = new SceneBuilder('film_s01_nama', '01 · Judul', { lines: {} }); // { lines } = manifest rekaman dialog
+  // Paling awal, karena memetakan waktu:
+  b.slowmo(t0, t1, 0.25);                     // detik [t0,t1] diputar 0,25x, simulasi ikut melambat, sesudahnya bergeser
+  b.bullet(t0, t1, 'noraH', 'riderH');        // peluru dari A (t0) mengenai B (t1); kamera bisa mengikuti aktor 'bullet'
+  b.slideDoor('ranchBarnDoorL', t0, t1, dz);  // geser benda map bernama sejauh dz di sumbu z dunia
+  b.actor('caleb', 'tlb_caleb', 'Caleb Hale', x, z, arah, 'idle', 'serious');
+  b.horse('ranger', 'Ranger', 'appaloosaLeopard', x, z, arah, 'caleb');
+  // ...
+  return b.build(61, { aspect: '2.39:1', summary: 'Satu kalimat isi adegan.' });
+}
+export default { project: 'film', title: 'Judul Film', map: 'copper_valley', look: 'wpit07', build } satisfies FilmSource;
 ```
-Helper episode (`ww_ep01/cast.ts`): `cast(b, id, {x,z,heading,y?,pose,expression})`, `horse(b, id, {x,z,heading}, rider?)`,
-`continueFrom(b, PREV_END)`; daftar `EP01_CAST`, `EP01_HORSES` (+ kuda kandang `BARN_STALL_HORSES`). Tiap scene mengekspor `Sxx_END`
-(posisi akhir) → scene berikut mulai dari situ (kontinuitas "objek yang sama").
+Adegan yang menyambung: ekspor posisi akhir dari scene pertama, dan mulai scene berikutnya dari situ.
 
 ## Kunci aktor
 - `b.move(actor, t, x, z, heading, y?)` — tiba di (x,z) pada t. **Mulai bergerak dari frame key move sebelumnya** (pakai jangkar).
@@ -25,8 +34,8 @@ Helper episode (`ww_ep01/cast.ts`): `cast(b, id, {x,z,heading,y?,pose,expression
 - `b.mount(actor, horse, t, 'standing'|'running'|'immediate')` — **pakai `standing`** setelah aktor berhenti di sisi sanggurdi
   (running mount membuat yaw kuda aneh/berputar). Aktor harus ≤ ~1.5 m dari sisi kiri kuda.
 - `b.dismount(actor, horse, t, 'front_slide'|'rear_hop')` — butuh ±1.2 s; jangkar move sesudahnya.
-- `b.ragdoll(actor, t, impulse, revive)`, `b.jump(actor, t, h)`, `b.sfx(t, sound, gain)` (sound: click bell whistle tap
-  trainWhistle horseWhinny impact doorSlam thunder chime gunshot punch — derap kuda otomatis dari mesin audio).
+- `b.ragdoll(actor, t, impulse, revive)`, `b.jump(actor, t, h)`, `b.sfx(t, efek, kuat, sumber?)`: `sumber` = id aktor atau kuda,
+  jadi arah dan jaraknya mengikuti kamera. Derap kuda berbunyi sendiri menurut lajunya.
 
 ## Kunci kuda
 - `b.ride(horse, t, x, z, speed, spur)` — target + kecepatan (gallop maks 7.6 m/s; 6.6/6.8/7.2 juga dipatuhi).
@@ -54,7 +63,18 @@ b.shot(T_ALARM + 10.4, {
   Aktor virtual `'bullet'` sudah dikompensasi.
 - `smooth` > 0 butuh frame kontinu; untuk close-up statis pakai `smooth: 0`.
 - Waktu shot **relatif jangkar** (`T_ALARM + x`, `TS_SCR`, `T_TOBY_END`, `T_NORA_END`), jangan detik absolut.
-- `b.build(T_ALARM + 94.0, { aspect: '2.39:1', mood: 'chase', summary })`.
+- `b.build(panjang, { aspect, summary, mood? })`. `mood` = musik penanda tempo, hanya bila scene belum punya musik.
+
+## Grafis dan suara
+```ts
+b.graphic(2, 5, 'judul', { judul: 'Copper Valley', ket: '1887' });       // di atas gambar
+b.graphic(8, 12, 'pin', { judul: 'Gerbong emas', ke: 'world:NamaBenda' }); // menempel ke benda atau id aktor
+b.graphic(0, 60, 'caption');                                              // caption per kata dari semua dialog
+b.insertGraphic(0, 3, 'layar', { judul: 'The Last Bloom' });              // layar penuh yang disisipkan
+b.music(0, 60, 'showdown', 0.5); b.ambience(0, 60, 'wind_grass');         // id dari daftar Rekaman
+b.mix(0, 61, '/audio/film/scene.mp3');                                    // satu file jadi, suara lain diam
+```
+Isian tiap grafis ada di `src/graphics/clips.ts`. Yang tampil dan terdengar di Studio sama dengan hasil render.
 
 ## Pola sinematik yang disukai pengguna
 - Establishing bergerak pelan (naik/turun + tilt), bukan statis.
@@ -64,17 +84,13 @@ b.shot(T_ALARM + 10.4, {
 - Sembunyi/dialog: insert pengenalan tokoh, shot-reverse close-up, extreme close-up mata, POV lewat celah/bahu, statis dari sisi pengejar.
 - Akhir: close-up hero lalu `exposureKeys` ke −9 (hitam).
 
-## Tambahan (series DEAD EYE, `src/studio/de_ep01/`, pack `dead_eye`)
-- `b.line(actor, t, text, cps=15)` — dialog subtitle TANPA audio; durasi = `SceneBuilder.talkSec` (±15 huruf/s + jeda "..." 0.45 s,
-  ?/! 0.15 s). Disimpan sebagai `Line.dur` (dipakai mulut, subtitle, timeline). Mengembalikan detik selesai.
-- `b.act(actor, t, pose, expr, head, left, right, { seat?, prop?, pitch? })`:
-  `seat` = tinggi dudukan (m di atas tanah aktor) → panggul turun & mundur 0.2 m, kaki di depan (peti `seatCrate` 0.5, `groundBench` 0.48);
-  `prop` = 'apple' | 'coin' | 'brush' di tangan kanan; `pitch` = tunduk kepala (− = menunduk; −40 = topi menutup muka).
-  Semua key berikutnya harus membawa seat/prop yang sama (scene memakai helper state `S[id]`).
-- Pose baru: `eat` (gigit tiap ±7 s, mengunyah), `coin` (lempar-tangkap), `brush` (menyikat kuda), `hoof` (jongkok pegang kaki
-  depan kuda terdekat), `feed` (tangan ke mulut kuda terdekat; kuda menjulurkan kepala lewat `HorseLocomotion.reach`), `doze`
-  (tangan bertaut di perut, kaki selonjor bila duduk).
-- Properti peta baru (`MapElement` prop): `hitch` (size = panjang), `trough`, `groundBench`, `seatCrate`, `sack`.
-- Look baru: `de_cole`, `de_benny` (tanpa sepatu), `de_abe`, `de_walt` (Wardrobe di `models.ts`).
-- Pack `dead_eye` memperluas nav sampai x 1135 (Port Belle Rive). Simulasi berat: ±0.5 s komputasi per detik scene.
-- Kamera pack ini MILIK USER — scene hanya punya satu kamera placeholder.
+## Akting rinci
+- `b.line(actor, t, text, cps=15)`: dialog teks tanpa rekaman. Panjangnya `SceneBuilder.talkSec` (±15 huruf per detik,
+  jeda "..." 0,45 dtk, ? dan ! 0,15 dtk). Mengembalikan detik selesai.
+- `b.act(actor, t, pose, ekspresi, kepala, kiri, kanan, { seat?, prop?, pitch? })`:
+  `seat` = tinggi dudukan (m di atas tanah aktor), panggul turun dan mundur 0,2 m (peti `seatCrate` 0,5, `groundBench` 0,48);
+  `prop` = 'apple' | 'coin' | 'brush' di tangan kanan; `pitch` = tunduk kepala (−40 = topi menutup muka).
+  Kunci berikutnya harus membawa seat dan prop yang sama.
+- Pose kegiatan: `eat` (gigit tiap ±7 dtk), `coin`, `brush` (menyikat kuda), `hoof` (jongkok memegang kaki depan kuda
+  terdekat), `feed` (tangan ke mulut kuda terdekat, kepalanya terjulur), `doze`.
+- Simulasi berat: ±0,5 dtk hitungan per detik scene.

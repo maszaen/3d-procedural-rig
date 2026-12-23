@@ -1,14 +1,14 @@
 /**
- * Potret semua base map untuk pemilih map (public/maps/<id>.jpg). Perlu server dev di port 5174.
+ * Potret semua base map untuk pemilih map (public/maps/<id>.jpg).
  *   node scripts/map-thumbs.mjs [id ...]
  *   node scripts/map-thumbs.mjs gold_mine --look=wpit07,senja --out=/tmp/uji   membandingkan look di sebuah map
  *   node scripts/map-thumbs.mjs --suasana                                      gambar kecil preset (public/looks/<id>.jpg)
  * Base map baru: tambah satu baris sudut pandang di VIEWS.
  */
-import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { openApp } from './app.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 /** [mata, bidik, focal mm] */
 const VIEWS = {
   copper_valley: [[34, 17, 46], [-8, 3, -8], 24],
@@ -23,22 +23,15 @@ const args = process.argv.slice(2), opt = (name) => args.find((a) => a.startsWit
 const moods = args.includes('--suasana');
 const only = moods ? ['copper_valley'] : args.filter((a) => !a.startsWith('--'));
 const looks = moods ? ['map', 'wpit07', 'pagi', 'senja', 'mendung', 'malam'] : (opt('look')?.split(',') ?? [undefined]);
-const out = opt('out') ?? new URL(moods ? '../public/looks' : '../public/maps', import.meta.url).pathname;
+const out = opt('out') ?? fileURLToPath(new URL(moods ? '../public/looks' : '../public/maps', import.meta.url));
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+const { page, close } = await openApp({ width: 1200, height: 800 });
 page.on('pageerror', (e) => console.log('GALAT', e.message.slice(0, 200)));
-// Uji dan potret tidak boleh menulis apa pun ke folder project.
-await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
-await page.goto('http://127.0.0.1:5174/', { waitUntil: 'domcontentloaded' });
-const ready = () => page.waitForFunction(() => window.rigmo && window.stickmanEngine && !window.stickmanEngine.mapLoad.active, null, { timeout: 120000 });
-await ready();
-await page.evaluate(() => window.rigmo.session.ready);
 for (const [id, [eye, target, focal]] of Object.entries(VIEWS)) {
   if (only.length && !only.includes(id)) continue;
   const t0 = Date.now();
   await page.evaluate(async ({ id, eye, target, focal }) => {
-    const { rigmo: R, stickmanEngine: e } = window, S = R.session;
+    const R = window.rigmo, e = R.engine, S = R.session;
     S.setStudioMode('animate');
     S.setViewMode('viewfinder', false);
     S.showOverlays = false;
@@ -52,7 +45,7 @@ for (const [id, [eye, target, focal]] of Object.entries(VIEWS)) {
   }, { id, eye, target, focal });
   for (const look of looks) {
     const url = await page.evaluate(async ({ look, w, h }) => {
-      const { rigmo: R, stickmanEngine: e } = window, S = R.session;
+      const R = window.rigmo, e = R.engine, S = R.session;
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (look) S.look.setPreset(look);
       // Beberapa frame supaya langit yang dipilih mulai dimuat, lalu tunggu fotonya.
@@ -71,4 +64,4 @@ for (const [id, [eye, target, focal]] of Object.entries(VIEWS)) {
   }
   console.log(id, ((Date.now() - t0) / 1000).toFixed(1) + ' dtk');
 }
-await browser.close();
+await close();

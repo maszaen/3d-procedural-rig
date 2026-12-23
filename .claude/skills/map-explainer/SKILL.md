@@ -3,7 +3,7 @@ name: map-explainer
 description: Peta lengkap dunia "town" Rigmo Max (Wild West) — koordinat semua bangunan, jalan, jembatan, celah gang, interior, benteng Redrock, ngarai, peternakan. Baca SEBELUM menata adegan/rute/kamera agar tidak menebak posisi dan tidak membuka peta berulang kali.
 ---
 
-# Map Explainer — dunia `town` (pack `wild_west`)
+# Map Explainer: Copper Valley (dunia dasar `town`)
 
 Gambar tampak atas (render ortografik, atas gambar = −z, kanan = +x):
 - `top_town_fort.png` — x −150…250, z −120…70, 5 px/m (kota → jembatan besar → ngarai → benteng).
@@ -51,7 +51,7 @@ Area x −146…−84, z −32…26. Gerbang papan RANCH di (−83.8, 0).
   - Tapak x −140…−126, z −7.5…3.5; muka & pintu geser besar (3.6×3.6) menghadap **timur** di x −126, pusat z −2. Papan "STABLES" di atas.
   - Konversi lokal→dunia: `x = −126 + lz`, `z = −2 − lx` (lz 0 = muka depan, negatif = ke dalam/barat).
   - Lorong tengah z −3.75…−0.25 (lebar 3.5), lantai tanah + jerami, dari pintu (x −126) sampai pintu belakang kecil (x −140).
-  - 4 bilik (dinding papan + jeruji + pintu setengah ke lorong): sisi +z (z −0.25…3.3): depan x −126.9…−130.6 (DUSTY), dalam x −130.6…−134.3 (BELLE); sisi −z (z −7.3…−3.75): depan (RANGER), dalam (ROSIE). Kuda kandang: `BARN_STALL_HORSES` di `ww_ep01/cast.ts`.
+  - 4 bilik (dinding papan + jeruji + pintu setengah ke lorong): sisi +z (z −0.25…3.3): depan x −126.9…−130.6 (DUSTY), dalam x −130.6…−134.3 (BELLE); sisi −z (z −7.3…−3.75): depan (RANGER), dalam (ROSIE).
   - Belakang di bawah loteng (x −135.1…−139.8): ruang pelana sisi +z (3 pelana di rak, kekang, tapal kuda, peti obat; pintu dari lorong di x ≈ −139), gudang jerami bertumpuk 3 tingkat sisi −z, karung gandum, tong, pompa air + bak di dinding belakang.
   - Loteng jerami y 2.9 di atas x −135.1…−139.8, tangga di (−135.65, −1.1), pagar loteng; tumpukan jerami di loteng.
   - Tiang lorong tiap x −126.9/−130.6/−134.3/−137.2 di z −0.25 & −3.75; lentera gantung di (−128.7, −2) & (−132.4, −2) y≈3, lentera dinding dekat pintu.
@@ -109,11 +109,11 @@ Area x −146…−84, z −32…26. Gerbang papan RANCH di (−83.8, 0).
 ## Waktu tempuh (kuda gallop 7.6 m/s)
 Gerbang benteng (z −74) → tikungan ngarai (z 8) 82 m ≈ 11 s · tikungan → kaki tanjakan timur (x 190) 35 m ≈ 4.6 s · tanjakan+dek+tanjakan x 190→122 68 m ≈ 9 s · x 122 → perlintasan rel (85) 37 m ≈ 5 s · rel → x 33 (belakang BOARDING HOUSE) 52 m ≈ 7 s · x 33 → jembatan sungai (x −78) 111 m ≈ 15 s · jembatan sungai → lumbung (−126) 48 m ≈ 6.3 s.
 
-## Render ulang gambar (bila peta berubah)
-Di preview (`npm run dev`, port 5174), konsol:
-```js
-const R=window.rigmo, eng=R.stage.engine, ren=eng.renderer, THREE=await import('/node_modules/.vite/deps/three.js');
-// shoot(x0,x1,z0,z1,ppm,name) → kamera ortografik y=300, up=(0,0,-1), toDataURL, POST ke
-// /__rigmo_render/file?job=mapref&name=snap_<nama>.png  (hasil: renders/mapref/), lalu salin ke folder skill ini.
-```
-Papan nama + permukaan pijak bisa diekstrak dengan mem-patch `Kit.prototype.sign`/`walk` lalu `buildTown(new Kit(new Terrain(), false))`.
+## Selatan rel, jurang, dan gua
+Teleport lengkap (Willow Bend, Karst Timur, Granite City, Port Belle Rive, dan lainnya) ada di `MAP_INFO.town.teleports`
+(`src/sim/world.ts`) dan muncul di pemilih tempat di Playtest. Gua: `docs/karst-timur/README.md`.
+
+## Gambar baru
+`node scripts/map-thumbs.mjs copper_valley` memotret map ini. Untuk tampak atas, tambah sudut pandang di `VIEWS`: kamera
+tinggi menghadap ke bawah dengan focal panjang. Koordinat bangunan bisa diambil dari `buildSpecTerrain(...).solids` lewat
+`npm run ts` (contoh di `rigmo-film-director/reference/verification.md`).

@@ -12,8 +12,8 @@ Gemini TTS hanya cadangan (suara **Orus** + prompt gaya awal; Charon ditolak —
 ## 1. Tentukan tema & isi DARI VISUAL (bukan dari pengetahuan umum)
 
 1. Buat **tabel kejadian di layar dalam detik FILM** (sesudah semua potongan/skip): tiap shot, tiap aksi penting,
-   tiap overlay/angka yang muncul, ledakan/benturan, kapan cut. Sumber: konstanta waktu di kode (mis. `GM02_T`,
-   `GM02_CHG`), `GM02_SKIPS`, overlay `drawInfographics`/callout, file cine (cut user).
+   tiap overlay/angka yang muncul, ledakan/benturan, kapan cut. Sumber: `npm run film -- <project> <scene>` (daftar
+   shot), `marks.ts` scene itu, dan klip grafis di berkas scene.
 2. Satu kalimat = satu kejadian di layar. Kalimat harus **jatuh tepat saat visualnya terlihat**.
 3. Angka yang tampil di overlay **disebut persis saat overlay muncul** (mis. "dua koma empat milimeter per detik"
    bersamaan panel getaran; "enam belas ton" bersamaan label muatan).
@@ -30,7 +30,7 @@ Gemini TTS hanya cadangan (suara **Orus** + prompt gaya awal; Charon ditolak —
 - Istilah tambang dibaca Inggris: excavator, crusher, haul truck, stemming, hopper, ROM pad.
 - **Angka ditulis sebagai kata** ("enam koma delapan meter") — TTS membacanya benar; caption mengikuti teks ini.
 - Penutup hangat & bermakna ("Dari sini, bijih dihancurkan lebih halus agar emasnya dapat diekstraksi.").
-- Contoh naskah yang disetujui: `scripts/tts/gm_02_v3_naskah.md` / `scripts/tts/gm_02_v3_elevenlabs.txt`.
+- Contoh naskah yang disetujui: `arsip/bahan/narasi/gm_02_v3_naskah.md` dan `gm_02_v3_elevenlabs.txt`.
 
 ## 3. Anggaran durasi (huruf per detik, termasuk spasi & tanda baca)
 
@@ -53,8 +53,9 @@ dibaca lebih lambat → beri ruang ekstra. Total naskah gm02 (104,6 s film) ≈ 
 - Kalau ada jeda > 0,8 s: perpanjang kalimat SEBELUMNYA dengan info relevan yang terlihat di layar, atau geser `film0`.
 - Kalau narasi kepanjangan: ringkas kalimat yang paling over (lihat tabel), jangan menumpuk geser.
 
-Semua ini sudah otomatis di `NARRATION` (`src/studio/gm_02/drillingBlastingDoc.ts`): konstanta `VO_TARGET_GAP`,
-`VO_MIN_GAP`, `VO_MAX_PULL`, field `film0` & `lock` dari `*.vo.json`.
+Aturan ini sudah otomatis di `scheduleNarration` (`src/sound/narration.ts`): masukkan detik kejadian (`at`), panjang ucapan
+(`speechEnd`), hening di awal rekaman (`lead`), dan `lock` untuk kalimat yang terikat gambar. Hasilnya detik mulai tiap
+rekaman, tinggal dipasang dengan `b.say('narator', at, id)`.
 
 ## 5. Format naskah untuk ElevenLabs (user generate manual)
 
@@ -86,10 +87,10 @@ User menaruh satu file panjang (mis. `H:/Magang/3DSim/ElevenLabs_v01.mp3`; ada j
    narasi selesai ≤ (durasi film − 0,6 s) dan keterlambatan dari `film0` ≤ ±0,4 s. gm02 memakai **1,06**.
 4. Potong + manifest: `python scripts/tts/import_split_vo.py --audio ../ElevenLabs_v01.mp3 --bounds … --script … --episode <ep>_el --voice ElevenLabs --tempo 1.06`
 5. Pangkas hening awal: `python scripts/tts/trim_lead.py scripts/tts/<ep>_el.manifest.json`
-6. Arahkan import di dokumen film ke `<ep>_el.manifest.json` + `<ep>_el.vo.json`; `b.say('narrator', simT, id, { caption: false })`
-   (narator bukan aktor; `caption:false` = tidak masuk subtitle bawaan/SRT — caption per kata digambar overlay).
-7. Cek jadwal di headless (lihat skill `rigmo-safe-render`): cetak awal kata pertama & jeda tiap kalimat; perbaiki `film0`/`lock`.
-8. Render preview & kirim ke user.
+6. Impor `<ep>_el.manifest.json` di `scene.ts` sebagai manifest `SceneBuilder`, jadwalkan dengan `scheduleNarration`, lalu
+   `b.say('narator', detik, id)`. Narator tidak perlu jadi aktor.
+7. Cek jadwalnya: cetak hasil `scheduleNarration`, perbaiki detik atau `lock`.
+8. `npm run film -- <project> <scene> --video` lalu kirim ke user.
 
 Gemini (cadangan): `python scripts/tts/generate_vo.py --script … [--only id1,id2]` (manifest otomatis; `--only`
 tidak menghapus WAV lama → hapus file yatim manual). Prompt gaya yang disukai (suara Orus):
@@ -97,10 +98,10 @@ tidak menghapus WAV lama → hapus file yatim manual). Prompt gaya yang disukai 
 engineering to a general audience. Natural conversational pacing, not rushed, gentle emphasis on key numbers."*
 Jangan jalankan generator tanpa izin user; jangan pernah mencetak kredensial (GOOGLE_PROJECT_ID / API key).
 
-## 7. Caption per kata (sudah dibangun; pakai ulang)
+## 7. Caption per kata
 
-- 3–5 kata per tampilan, dipecah per frasa (tanda baca); frasa < 3 kata digabung ke tetangganya lalu dibagi rata.
-- Kata aktif = kapsul kuning `#FFD60A` teks hitam; kata lain putih + bayangan; posisi 0,80 × tinggi layar.
-- Timing kata dari amplop `levels` VO (jeda nyata ↔ tanda baca, kata dibagi menurut panjang).
-- Subtitle lama & header kiri atas dimatikan (`SHOW_SUBTITLES=false`, `SHOW_PHASE_HEADER=false`).
-- Panel overlay besar harus di atas 0,76 × tinggi agar tidak tertabrak caption.
+Taruh grafis `caption` sepanjang narasi (baris Grafis di timeline, atau `b.graphic(0, panjang, 'caption')`). Subtitle biasa
+otomatis mengalah.
+- 3 sampai 5 kata sekali tampil, dipecah per frasa. Kata aktif berkapsul kuning `#FFD60A` bertulisan hitam.
+- Waktu tiap kata dibaca dari `levels` rekaman: jeda nyata dicocokkan ke tanda baca (`src/graphics/caption.ts`).
+- Tingginya 80% layar. Panel besar harus selesai di atas 76%.

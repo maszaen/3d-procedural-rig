@@ -2588,8 +2588,20 @@ export class Engine {
   }
 
   /* ───────── loop utama (Fixed 120Hz Simulation + Smooth Render) ───────── */
+  private frozen = false;
+  /** Lepas dari jam layar: gambar hanya maju lewat `step`. Untuk skrip dan uji. */
+  freeze(on: boolean) {
+    this.frozen = on;
+    cancelAnimationFrame(this.raf);
+    this.last = performance.now();
+    if (!on) this.raf = requestAnimationFrame(this.loop);
+  }
+  /** Tepat satu bingkai. */
+  step() {
+    this.loop(this.last + 1000 * (this.fixedRenderDt ?? 1 / 60));
+  }
   private loop = (now: number) => {
-    this.raf = requestAnimationFrame(this.loop);
+    if (!this.frozen) this.raf = requestAnimationFrame(this.loop);
     // peta sedang dibangun bertahap → jangan simulasi/render (dunia belum lengkap); loader viewport yang tampil
     if (this.mapLoad.active) {
       this.last = now;

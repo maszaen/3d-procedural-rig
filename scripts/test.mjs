@@ -5,15 +5,15 @@
  * Tiap uji dibundel lalu dijalankan di Node dengan tiruan kecil `document` (kanvas kosong), empat sekaligus.
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { cpus, tmpdir } from 'node:os';
+import { readdirSync, rmSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { join } from 'node:path';
-import { bundle } from './bundle.mjs';
+import { bundle, tempDir } from './bundle.mjs';
 
 const args = process.argv.slice(2), pass = args.filter((a) => a.startsWith('--')), want = args.filter((a) => !a.startsWith('--'));
 const all = readdirSync('scripts').filter((f) => /^test-.*\.ts$/.test(f)).map((f) => f.slice(5, -3));
 const names = want.length ? want : all;
-const out = mkdtempSync(join(tmpdir(), 'rigmo-test-'));
+const out = tempDir();
 let failed = 0;
 
 async function run(name) {
