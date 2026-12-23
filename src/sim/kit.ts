@@ -12,7 +12,7 @@
  * Semua koordinat memakai "frame lokal" (setFrame/withLocal): +z lokal = arah hadap fasad.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { cut, cutSoft, Pile, stamp, type Stamp } from './stamps';
 import { Terrain, PrimBase } from './terrain';
 
 export type MatKey =
@@ -77,8 +77,14 @@ export type MatKey =
   | 'cactus';
 
 const ONE = new THREE.Vector3(1, 1, 1);
-/** cache garis tepi lokal per bentuk (lihat `put`) */
-const EDGE_CACHE = new Map<string, Float32Array>();
+const box = (edge: number) => stamp(`kotak|${edge}`, () => cut(new THREE.BoxGeometry(1, 1, 1), edge));
+/** Ukuran petak gabungan: cukup besar agar jumlah objek rendah, cukup kecil agar yang di luar layar terbuang. */
+const TILE = 90;
+/** Papan dan bata mengulang tiap 2,2 meter dunia, jadi sambungannya pas di bangunan mana pun. */
+const UV = 1 / 2.2;
+const tileOf = (x: number, z: number) => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
+/** Tempat menghitung satu bentuk sebelum ditulis ke petaknya. */
+let work = { pos: new Float32Array(3072), nor: new Float32Array(3072), uv: new Float32Array(2048) };
 
 interface Frame {
   x: number;
@@ -115,7 +121,7 @@ export interface ClearZone {
 export class Kit {
   readonly terrain: Terrain;
   readonly visual: boolean;
-  private geos = new Map<MatKey, THREE.BufferGeometry[]>();
+  private piles = new Map<MatKey, Map<string, Pile>>();
   private edgePos: number[] = [];
   private extras: THREE.Object3D[] = [];
   private f: Frame = { x: 0, z: 0, y: 0, yaw: 0 };
@@ -245,37 +251,34 @@ export class Kit {
   /** Kotak dengan DASAR di y0 (bukan pusat). */
   box(mat: MatKey, x: number, y0: number, z: number, w: number, h: number, d: number, ry = 0, edge = 25) {
     if (!this.visual) return;
-    this.put(mat, new THREE.BoxGeometry(w, h, d), x, y0 + h / 2, z, 0, ry, 0, edge);
+    this.put(mat, box(edge), w, h, d, x, y0 + h / 2, z, 0, ry, 0);
   }
   /** Kotak berpusat di (x,y,z) dengan rotasi Euler XYZ. */
   boxC(mat: MatKey, x: number, y: number, z: number, w: number, h: number, d: number, rx = 0, ry = 0, rz = 0, edge = 25) {
     if (!this.visual) return;
-    this.put(mat, new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz, edge);
+    this.put(mat, box(edge), w, h, d, x, y, z, rx, ry, rz);
   }
   cyl(mat: MatKey, x: number, y0: number, z: number, r: number, h: number, seg = 8, rTop = r, edge = 50) {
     if (!this.visual) return;
-    this.put(mat, new THREE.CylinderGeometry(rTop, r, h, seg), x, y0 + h / 2, z, 0, 0, 0, edge);
+    const s = stamp(`tabung|${rTop / r}|${h / r}|${seg}|${edge}`, () => cut(new THREE.CylinderGeometry(rTop / r, 1, h / r, seg), edge));
+    this.put(mat, s, r, r, r, x, y0 + h / 2, z, 0, 0, 0);
   }
   cylC(mat: MatKey, x: number, y: number, z: number, r: number, h: number, rx: number, ry: number, rz: number, seg = 10, edge = 50) {
     if (!this.visual) return;
-    this.put(mat, new THREE.CylinderGeometry(r, r, h, seg), x, y, z, rx, ry, rz, edge);
+    this.put(mat, stamp(`tabung|${seg}|${edge}`, () => cut(new THREE.CylinderGeometry(1, 1, 1, seg), edge)), r, h, r, x, y, z, rx, ry, rz);
   }
   cone(mat: MatKey, x: number, y0: number, z: number, r: number, h: number, seg = 8, ry = 0, edge = 0) {
     if (!this.visual) return;
-    this.put(mat, new THREE.ConeGeometry(r, h, seg), x, y0 + h / 2, z, 0, ry, 0, edge);
+    this.put(mat, stamp(`kerucut|${h / r}|${seg}|${edge}`, () => cut(new THREE.ConeGeometry(1, h / r, seg), edge)), r, r, r, x, y0 + h / 2, z, 0, ry, 0);
   }
   blob(mat: MatKey, x: number, y: number, z: number, r: number, sy = 1, detail = 1) {
     if (!this.visual) return;
-    const g = new THREE.IcosahedronGeometry(r, detail);
-    g.scale(1, sy, 1);
-    this.put(mat, g, x, y, z, 0, 0, 0, 0);
+    this.put(mat, stamp(`bola|${detail}`, () => cut(new THREE.IcosahedronGeometry(1, detail), 0)), r, r * sy, r, x, y, z, 0, 0, 0);
   }
   /** Batu besar bersudut (dodecahedron gepeng) — tebing, gua, tambang. */
   rock(mat: MatKey, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, edge = 40) {
     if (!this.visual) return;
-    const g = new THREE.DodecahedronGeometry(1, 0);
-    g.scale(sx, sy, sz);
-    this.put(mat, g, x, y, z, 0, ry, 0, edge);
+    this.put(mat, stamp('batu', () => cutSoft(new THREE.DodecahedronGeometry(1, 0))), sx, sy, sz, x, y, z, 0, ry, 0, edge);
   }
   /** Prisma segitiga (alas lebar `span`, tinggi `rise`) diekstrusi sepanjang `len`, berpusat di (x, y0, z). */
   prism(mat: MatKey, x: number, y0: number, z: number, span: number, rise: number, len: number, ry = 0) {
@@ -294,7 +297,7 @@ export class Kit {
     s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 1 });
     g.translate(0, 0, -len / 2);
-    this.put(mat, g, x, y0, z, 0, ry, 0, 25);
+    this.put(mat, cut(g, 25), 1, 1, 1, x, y0, z, 0, ry, 0);
   }
   /**
    * Lempeng atap tebal t yang muka BAWAHNYA tepat melewati garis profil (ax,ay)→(bx,by) di bidang x-y lokal,
@@ -489,108 +492,80 @@ export class Kit {
     this.extras.push(mesh);
   }
 
-  private put(mat: MatKey, g: THREE.BufferGeometry, x: number, y: number, z: number, rx: number, ry: number, rz: number, edge: number) {
+  /** Tempel satu cetakan: diskalakan, diputar, dipindah, lalu ditulis ke petak material di bawahnya. */
+  private put(mat: MatKey, s: Stamp, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, edge = 0) {
     this.e.set(rx, ry, rz);
     this.q.setFromEuler(this.e);
     this.p.set(x, y, z);
-    this.m.compose(this.p, this.q, ONE).premultiply(this.frameM);
-    if (this.clear.length && this.cleared(this.m.elements[12], this.m.elements[14])) {
-      g.dispose();
-      return;
-    }
-    if (edge > 0) {
-      // Garis tepi dihitung SEKALI per bentuk lokal (box/silinder/kerucut berparameter sama) lalu ditransformasi —
-      // transformasi kaku tidak mengubah sudut antar-muka, jadi hasilnya identik dengan menghitung ulang tiap objek.
-      const prm = (g as unknown as { parameters?: object }).parameters;
-      const key = prm && (g.type === 'BoxGeometry' || g.type === 'CylinderGeometry' || g.type === 'ConeGeometry') ? `${g.type}|${edge}|${JSON.stringify(prm)}` : '';
-      let local = key ? EDGE_CACHE.get(key) : undefined;
-      if (!local) {
-        const eg = new THREE.EdgesGeometry(g, edge);
-        local = (eg.attributes.position.array as Float32Array).slice();
-        eg.dispose();
-        if (key) EDGE_CACHE.set(key, local);
+    const e = this.m.compose(this.p, this.q, ONE).premultiply(this.frameM).elements;
+    if (this.clear.length && this.cleared(e[12], e[14])) return;
+    const { pos, nor, edges, faces } = s, n = pos.length / 3;
+    if (work.pos.length < pos.length) work = { pos: new Float32Array(pos.length), nor: new Float32Array(pos.length), uv: new Float32Array(n * 2) };
+    const P = work.pos, N = work.nor, U = work.uv, skew = sx !== sy || sy !== sz;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0, a = 0; i < n; i++, a += 3) {
+      const lx = pos[a] * sx, ly = pos[a + 1] * sy, lz = pos[a + 2] * sz;
+      P[a] = e[0] * lx + e[4] * ly + e[8] * lz + e[12];
+      P[a + 1] = e[1] * lx + e[5] * ly + e[9] * lz + e[13];
+      P[a + 2] = e[2] * lx + e[6] * ly + e[10] * lz + e[14];
+      let nx = nor[a], ny = nor[a + 1], nz = nor[a + 2];
+      if (skew) {
+        nx /= sx;
+        ny /= sy;
+        nz /= sz;
+        const l = 1 / Math.hypot(nx, ny, nz);
+        nx *= l;
+        ny *= l;
+        nz *= l;
       }
-      const e = this.m.elements;
-      for (let i = 0; i < local.length; i += 3) {
-        const x0 = local[i], y0 = local[i + 1], z0 = local[i + 2];
-        this.edgePos.push(e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14]);
-      }
+      N[a] = e[0] * nx + e[4] * ny + e[8] * nz;
+      N[a + 1] = e[1] * nx + e[5] * ny + e[9] * nz;
+      N[a + 2] = e[2] * nx + e[6] * ny + e[10] * nz;
+      const px = P[a], py = P[a + 1], pz = P[a + 2], ax = Math.abs(N[a]), ay = Math.abs(N[a + 1]), az = Math.abs(N[a + 2]);
+      const top = ay >= ax && ay >= az, side = !top && ax >= az;
+      U[i * 2] = (side ? pz : px) * UV;
+      U[i * 2 + 1] = (top ? pz : py) * UV;
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (py < y0) y0 = py;
+      if (py > y1) y1 = py;
+      if (pz < z0) z0 = pz;
+      if (pz > z1) z1 = pz;
     }
-    g.applyMatrix4(this.m);
-    const ng = g.index ? g.toNonIndexed() : g;
-    if (ng !== g) g.dispose();
-    for (const k of Object.keys(ng.attributes)) if (k !== 'position' && k !== 'normal') ng.deleteAttribute(k);
-    // Proyeksi UV triplanar ruang-dunia (1 ulangan per 2.2 meter):
-    // menjamin papan dinding, bata Sheriff, lantai Saloon, boardwalk, & dermaga tersambung 1:1 tanpa pernah melar!
-    const posAttr = ng.getAttribute('position') as THREE.BufferAttribute;
-    const normAttr = ng.getAttribute('normal') as THREE.BufferAttribute | undefined;
-    const vCount = posAttr.count;
-    const uvArr = new Float32Array(vCount * 2);
-    const invScale = 1 / 2.2;
-    for (let i = 0; i < vCount; i++) {
-      const px = posAttr.getX(i);
-      const py = posAttr.getY(i);
-      const pz = posAttr.getZ(i);
-      const nx = normAttr ? Math.abs(normAttr.getX(i)) : 0;
-      const ny = normAttr ? Math.abs(normAttr.getY(i)) : 1;
-      const nz = normAttr ? Math.abs(normAttr.getZ(i)) : 0;
-      if (ny >= nx && ny >= nz) {
-        uvArr[i * 2] = px * invScale;
-        uvArr[i * 2 + 1] = pz * invScale;
-      } else if (nx >= nz) {
-        uvArr[i * 2] = pz * invScale;
-        uvArr[i * 2 + 1] = py * invScale;
-      } else {
-        uvArr[i * 2] = px * invScale;
-        uvArr[i * 2 + 1] = py * invScale;
+    const sharp = Math.cos((edge * Math.PI) / 180), out = this.edgePos;
+    for (let i = 0, k = 0; i < edges.length; i += 6, k++) {
+      if (faces) {
+        // Digepengkan: dua muka yang jadi hampir sebidang tidak lagi bergaris.
+        const f = k * 6, a = [faces[f] / sx, faces[f + 1] / sy, faces[f + 2] / sz], b = [faces[f + 3] / sx, faces[f + 4] / sy, faces[f + 5] / sz];
+        if (edge <= 0 || (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b) > sharp) continue;
+      }
+      for (let v = i; v < i + 6; v += 3) {
+        const lx = edges[v] * sx, ly = edges[v + 1] * sy, lz = edges[v + 2] * sz;
+        out.push(e[0] * lx + e[4] * ly + e[8] * lz + e[12], e[1] * lx + e[5] * ly + e[9] * lz + e[13], e[2] * lx + e[6] * ly + e[10] * lz + e[14]);
       }
     }
-    ng.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-    ng.clearGroups();
-    let list = this.geos.get(mat);
-    if (!list) this.geos.set(mat, (list = []));
-    list.push(ng);
+    // Yang datar di tanah (jalan, trotoar, lantai) tidak menggambar bayangan, jadi petaknya terpisah.
+    const low = y1 - y0 < 0.25 && y1 < 0.6, key = tileOf((x0 + x1) / 2, (z0 + z1) / 2) + (low ? '|flat' : '');
+    let tiles = this.piles.get(mat);
+    if (!tiles) this.piles.set(mat, (tiles = new Map()));
+    let pile = tiles.get(key);
+    if (!pile) tiles.set(key, (pile = new Pile()));
+    pile.add(P, N, U, n);
   }
-
-  /**
-   * Gabungkan geometri per material DAN per petak ruang (`TILE` m) → beberapa mesh per material.
-   * Satu mesh raksasa per material (berpusat di 0,0,0 & mencakup seluruh peta) membuat frustum culling tak berguna:
-   * seluruh kota tetap digambar (kamera utama, bayangan, PiP) walau hanya sepotong jalan yang terlihat.
-   * Dengan petak, three.js otomatis melewati petak di luar layar / di luar kotak bayangan.
-   */
+  /** Jadikan satu mesh per material per petak, supaya bagian kota di luar layar tidak ikut digambar. */
   finish(group: THREE.Group, mats: Record<MatKey, THREE.Material>, edgeMat: THREE.LineBasicMaterial, noShadow: MatKey[] = []) {
-    const TILE = 90; // cukup besar agar jumlah objek (beban CPU per frame) tetap rendah, cukup kecil agar culling efektif
-    const tileOf = (x: number, z: number) => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     const meshes: MatMesh[] = [];
-    const box = new THREE.Box3();
-    const c = new THREE.Vector3();
-    for (const [k, list] of this.geos) {
-      const tiles = new Map<string, THREE.BufferGeometry[]>();
-      for (const g of list) {
-        g.computeBoundingBox();
-        box.copy(g.boundingBox!).getCenter(c);
-        // geometri datar (jalan, trotoar, lantai, decal) tidak perlu menggambar bayangan → petak terpisah tanpa castShadow
-        // (hanya yang menempel di tanah: atap/kanopi tipis yang tinggi tetap menggambar bayangan)
-        const flat = box.max.y - box.min.y < 0.25 && box.max.y < 0.6;
-        const key = tileOf(c.x, c.z) + (flat ? '|flat' : '');
-        let arr = tiles.get(key);
-        if (!arr) tiles.set(key, (arr = []));
-        arr.push(g);
-      }
-      for (const [tkey, part] of tiles) {
-        const merged = mergeGeometries(part, false);
-        for (const g of part) g.dispose();
-        if (!merged) continue;
-        merged.computeBoundingSphere();
-        const mesh = new THREE.Mesh(merged, mats[k]);
-        mesh.castShadow = !noShadow.includes(k) && !tkey.endsWith('|flat');
+    for (const [k, tiles] of this.piles) {
+      for (const [key, pile] of tiles) {
+        const mesh = new THREE.Mesh(pile.geometry(), mats[k]);
+        mesh.castShadow = !noShadow.includes(k) && !key.endsWith('|flat');
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
         group.add(mesh);
         meshes.push({ key: k, mesh });
       }
     }
-    this.geos.clear();
+    this.piles.clear();
     if (this.edgePos.length) {
       // garis tepi juga dipetakan per petak (titik tengah segmen)
       const ep = this.edgePos;

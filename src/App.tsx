@@ -103,15 +103,14 @@ function loadAppUi(): PersistedAppUi {
   }
 }
 
-/** Loader viewport: tampil selama peta dibangun bertahap (label tahap + bar), membaca `engine.mapLoad` sendiri. */
+/** Loader viewport: tampil setiap kali sebuah peta dibangun dan shadernya disiapkan. Membaca `engine.loading` sendiri. */
 function MapLoadOverlay({ engine }: { engine: Engine | null }) {
   const [st, setSt] = useState({ active: true, label: 'Menyiapkan', progress: 0 });
   useEffect(() => {
     if (!engine) return;
     const id = window.setInterval(() => {
-      const m = engine.mapLoad;
+      const m = engine.loading;
       setSt((p) => (p.active === m.active && p.label === m.label && p.progress === m.progress ? p : { ...m }));
-      if (!m.active) window.clearInterval(id);
     }, 100);
     return () => window.clearInterval(id);
   }, [engine]);
@@ -469,7 +468,6 @@ export function App() {
     const onChange = () => {
       const on = !!vpShellRef.current && document.fullscreenElement === vpShellRef.current;
       setGameFull(on);
-      studio?.engine.setGameMode(on);
       // Di layar penuh, Chrome mengizinkan halaman memegang Ctrl+W dan Esc sendiri.
       const keys = (navigator as Navigator & { keyboard?: { lock?: (k: string[]) => Promise<void>; unlock?: () => void } }).keyboard;
       if (on) void keys?.lock?.(['KeyW', 'KeyN', 'KeyT', 'Escape']).then(() => studio && (studio.engine.ctrlSafe = true), () => undefined);

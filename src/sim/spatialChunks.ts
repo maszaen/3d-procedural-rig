@@ -144,9 +144,9 @@ function splitMesh(m: THREE.Mesh, cell: number): number {
 }
 
 /**
- * Culling ukuran-layar (mode game/fullscreen): objek kecil yang jaraknya membuat proyeksinya < `minPx` piksel tidak
- * digambar. Disembunyikan lewat LAYER (bukan `visible`, bukan remove) → tidak bentrok dengan kode yang mengatur
- * `visible`, tidak ada rebuild; anak-anaknya tetap dinilai sendiri. `release()` mengembalikan semua layer.
+ * Benda peta yang tampak lebih kecil dari `minPx` piksel tidak digambar, misalnya mur roda mobil di kejauhan. Dihitung
+ * ulang untuk tiap kamera sebelum menggambar. Disembunyikan lewat LAYER, bukan `visible`, jadi tidak bentrok dengan kode
+ * yang mengatur `visible`; anak-anaknya tetap dinilai sendiri. `release()` mengembalikan semuanya.
  */
 const HIDDEN_LAYER = 31;
 export class ScreenSizeCuller {
@@ -154,8 +154,6 @@ export class ScreenSizeCuller {
   private hidden = new Set<THREE.Object3D>();
   private root: THREE.Object3D | null = null;
   private readonly sph = new THREE.Sphere();
-  active = false;
-
   constructor(
     public minPx = 1.5,
     public maxRadius = 25,
@@ -181,8 +179,9 @@ export class ScreenSizeCuller {
     });
   }
 
-  update(camera: THREE.PerspectiveCamera, viewportH: number) {
-    if (!this.active || !this.root) return;
+  update(camera: THREE.Camera, viewportH: number) {
+    if (!this.root) return;
+    if (!(camera instanceof THREE.PerspectiveCamera)) return this.release();
     const k = viewportH / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const cp = camera.position;
     for (const o of this.items) {
@@ -216,8 +215,4 @@ export class ScreenSizeCuller {
     this.hidden.clear();
   }
 
-  setActive(on: boolean) {
-    this.active = on;
-    if (!on) this.release();
-  }
 }

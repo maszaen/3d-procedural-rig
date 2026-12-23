@@ -12,6 +12,7 @@
  *   • 100% Fisika Asli: Terrain heightfield + `StaticCollider` + `WheeledPhysics` untuk armada & 14 lalu lintas aktif.
  */
 import * as THREE from 'three';
+import { mergeSiblings, movers } from './merge';
 import type { World } from './world';
 import type { Terrain } from './terrain';
 import {
@@ -1544,6 +1545,11 @@ export function createNucleonWorld(scene: THREE.Scene): World {
     });
     mats.forEach((m) => m.dispose());
   };
+
+  // Gedung dan perabot kota tersusun dari belasan ribu potongan. Yang diam dilebur per benda.
+  const still = movers(group, (t) => updateDynamic(t, t, true));
+  for (const o of [...walkables, targetMarker]) still.add(o);
+  mergeSiblings(group, still, (o) => o.name === 'ShowroomInteriorLife');
 
   return {
     group,

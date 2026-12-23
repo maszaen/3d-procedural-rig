@@ -189,28 +189,3 @@ export function batchParts(g: T.Group) {
     parts.forEach((p) => p.dispose());
   }
 }
-export function instances(
-  g: T.Group,
-  name: string,
-  geo: T.BufferGeometry,
-  mat: T.Material,
-  arr: [number, number, number, number, number, number, number, number][],
-  shadow = true,
-) {
-  const im = new T.InstancedMesh(geo, mat, arr.length),
-    o = new T.Object3D();
-  im.name = name;
-  im.castShadow = shadow;
-  im.receiveShadow = true;
-  arr.forEach(([x, y, z, w, h, d, yaw, c], i) => {
-    o.position.set(x, y, z);
-    o.scale.set(w, h, d);
-    o.rotation.y = yaw;
-    o.updateMatrix();
-    im.setMatrixAt(i, o.matrix);
-    im.setColorAt(i, new T.Color(c));
-  });
-  g.add(im);
-  return im;
-}
-export type Scatter = Parameters<typeof instances>[4];

@@ -39,7 +39,7 @@ import {
   World,
 } from './world';
 import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
-import { PostFX } from './post';
+import { Monitor, PostFX } from './post';
 import { SimGizmos } from './gizmos';
 import { ActionMachine, type ActionState, type LandingVariant } from './actionMachine';
 import type { DynamicCollider } from './ragdoll';
@@ -49,7 +49,8 @@ import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from
 import { HorseModel, DEFAULT_HORSE_TACK } from './horseModel';
 import { chunkLargeMeshes, ScreenSizeCuller } from './spatialChunks';
 import { findLook } from '../studio/castAssets';
-import { Wardrobe, disposeTree } from '../studio/models';
+import { Wardrobe } from '../studio/models';
+import { freeTree } from './gpu';
 import type { HorseCoatId } from './horseCustomization';
 import { HorseLocomotion, type HorseGaitLabel } from './horseLocomotion';
 import { SaddleTransfer, type TransferPrompt } from './saddleTransfer';
@@ -255,6 +256,8 @@ const TONES = { film: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, ne
 export class Engine {
   timeline: {
     beforeFrame(now:number):void;
+    /** Tidak ada yang berubah di layar: gambar cukup sesekali. */
+    resting?(now: number): boolean;
     drivesActor():boolean;
     filmTimeSec?(): number;
     afterPose():void;
@@ -267,6 +270,8 @@ export class Engine {
     ): {
       mainCamera: THREE.Camera;
       pipCamera: THREE.Camera | null;
+      /** Monitor kecil digambar ulang sekali per sekian bingkai. */
+      pipEvery?: number;
       dofFocus: number;
       dofAperture: number;
       /** f-stop & focal lensa fisik (opsional) → DOF fisik. */
@@ -413,7 +418,7 @@ export class Engine {
     this.loadPersistedSettings();
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true }));
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1;
     r.domElement.style.position = 'absolute';
@@ -675,6 +680,29 @@ export class Engine {
     const next = this.queuedMap;
     this.queuedMap = null;
     if (next) await this.loadMapSpecAsync(...next);
+    else await this.warmUp();
+  }
+
+  /** Peta sudah jadi, shadernya sedang disiapkan kartu grafis. Loader masih tampil. */
+  private warming = false;
+  get loading() {
+    return this.mapLoad.active ? this.mapLoad : this.warming ? { active: true, label: 'Menyiapkan cahaya', progress: 0.98 } : this.mapLoad;
+  }
+  private async warmUp() {
+    if (this.frozen || this.warming) return;
+    this.warming = true;
+    const within = (p: Promise<unknown>, ms: number) => Promise.race([p.catch(() => undefined), new Promise((r) => setTimeout(r, ms))]);
+    const frame = (want: 'look' | 'shader') => new Promise<void>((done) => (this.post.renderPass.hold = { want, done }));
+    // Langit ditunggu dulu: pantulannya mengubah shader hampir semua material.
+    await within(frame('look'), 3000);
+    await within(this.look.ready, 6000);
+    await within(frame('shader'), 20000);
+    this.endWarmUp();
+  }
+  private endWarmUp() {
+    this.warming = false;
+    this.post.renderPass.hold = null;
+    this.last = performance.now();
   }
 
   private *loadMapSpecSteps(spec: RigmoMapSpec): BuildSteps<void> {
@@ -684,7 +712,10 @@ export class Engine {
     this.arenaNpcs?.dispose(this.scene);
     this.arenaNpcs = null;
     this.look.dispose();
+    const { group } = this.world;
     this.world.dispose(this.scene);
+    // Tekstur peta lama tidak ikut menumpuk di kartu grafis saat pindah peta.
+    freeTree(group);
     this.activeMapSpec = spec;
     this.terrain = buildSpecTerrain(spec);
     this.loco.terrain = this.terrain;
@@ -724,13 +755,7 @@ export class Engine {
     this.screenCull.attach(this.world.group);
   }
 
-  /** Culling ukuran-layar untuk mode game (fullscreen): objek kecil yang jauh (< 1.5 px) tidak digambar. */
-  readonly screenCull = new ScreenSizeCuller();
-  gameMode = false;
-  setGameMode(on: boolean) {
-    this.gameMode = on;
-    this.screenCull.setActive(on);
-  }
+  private readonly screenCull = new ScreenSizeCuller();
 
   /* ───────── kostum pemain & kuda (playtest) ───────── */
   playerLookId: string | null = null;
@@ -746,7 +771,7 @@ export class Engine {
     this.playerWardrobe = look ? new Wardrobe(look, v) : undefined;
     v.group.visible = old.group.visible;
     this.scene.remove(old.group);
-    disposeTree(old.group);
+    freeTree(old.group);
     this.scene.add(v.group);
     this.view = v;
     this.playerLookId = nextId;
@@ -2588,10 +2613,12 @@ export class Engine {
   }
 
   /* ───────── loop utama (Fixed 120Hz Simulation + Smooth Render) ───────── */
+  private monitor = new Monitor();
   private frozen = false;
   /** Lepas dari jam layar: gambar hanya maju lewat `step`. Untuk skrip dan uji. */
   freeze(on: boolean) {
     this.frozen = on;
+    this.endWarmUp();
     cancelAnimationFrame(this.raf);
     this.last = performance.now();
     if (!on) this.raf = requestAnimationFrame(this.loop);
@@ -2603,14 +2630,16 @@ export class Engine {
   private loop = (now: number) => {
     if (!this.frozen) this.raf = requestAnimationFrame(this.loop);
     // peta sedang dibangun bertahap → jangan simulasi/render (dunia belum lengkap); loader viewport yang tampil
-    if (this.mapLoad.active) {
+    if (this.mapLoad.active || (this.warming && !this.post.renderPass.hold)) {
       this.last = now;
       return;
     }
+    const rest = !this.frozen && !!this.timeline?.resting?.(now);
+    if (rest && now - this.last < 95) return;
     const rawDt = (now - this.last) / 1000;
     const dt = this.fixedRenderDt ?? Math.min(Math.max(rawDt, 0.0005), 0.1);
     this.last = now;
-    this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(rawDt, 0.001)) * 0.08;
+    if (!rest) this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(rawDt, 0.001)) * 0.08;
 
     this.timeline?.beforeFrame(now);
     const live = !this.timeline?.drivesActor();
@@ -2980,6 +3009,7 @@ export class Engine {
       const vPos = vCam.position;
       this.room = this.terrain.roomAt(vPos.x, vPos.z, Math.max(0, vPos.y - 1.2));
 
+      this.screenCull.update(vCam, this.renderer.domElement.height);
       const shading = studioRender.shading ?? this.viewportShading;
       const isFinalLook = shading === 'rendered';
       this.look.sun.castShadow = isFinalLook;
@@ -3051,24 +3081,17 @@ export class Engine {
           pipPersp.updateProjectionMatrix();
         }
         const pad = 14;
-        const px = Math.max(8, this.frame.w - pw - pad);
-        const py = pad;
-        const prevAutoClear = this.renderer.autoClear;
-        this.renderer.autoClear = false;
-        this.renderer.setViewport(px, py, pw, ph);
-        this.renderer.setScissor(px, py, pw, ph);
-        this.renderer.setScissorTest(true);
-        this.renderer.clearDepth();
-        this.renderer.render(this.scene, studioRender.pipCamera);
+        this.monitor.show(this.renderer, Math.max(8, this.frame.w - pw - pad), pad, pw, ph, studioRender.pipEvery ?? 1, () => {
+          this.screenCull.update(studioRender.pipCamera!, ph * this.renderer.getPixelRatio());
+          this.renderer.render(this.scene, studioRender.pipCamera!);
+        });
         this.renderer.shadowMap.autoUpdate = prevShadowAuto;
         this.scene.userData.keepSun = false;
         if (pipPersp) {
           pipPersp.aspect = oldAspect;
           pipPersp.updateProjectionMatrix();
         }
-        this.renderer.setScissorTest(false);
         this.renderer.setViewport(0, 0, this.frame.w, this.frame.h);
-        this.renderer.autoClear = prevAutoClear;
         studioRender.hideHelpersForShot?.(false);
 
       }
@@ -3098,7 +3121,7 @@ export class Engine {
       this.lastPostCamera = this.cam.camera;
     }
     const pcam = this.cam.camera as THREE.PerspectiveCamera;
-    if (this.gameMode && pcam.isPerspectiveCamera) this.screenCull.update(pcam, this.renderer.domElement.height);
+    this.screenCull.update(pcam, this.renderer.domElement.height);
     const pShade = this.viewportShading;
     const isPlayFinal = pShade === 'rendered';
     this.look.sun.castShadow = isPlayFinal;
@@ -3134,6 +3157,7 @@ export class Engine {
     this.disposeFns.forEach((f) => f());
     this.horseView.dispose();
     this.horseDust.dispose();
+    this.monitor.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

@@ -23,7 +23,8 @@ import { Locomotion } from '../../sim/locomotion';
 import { Rig } from '../../sim/rig';
 import { StickmanView } from '../../sim/view';
 import { CAST } from '../cast';
-import { Wardrobe, disposeTree } from '../models';
+import { freeTree } from '../../sim/gpu';
+import { Wardrobe } from '../models';
 
 export type HorseCamPresetId =
   | 'hero34'
@@ -375,7 +376,7 @@ export class HorseLabStage3D {
 
   dispose() {
     this.horse.dispose();
-    if (this.cowboyView) disposeTree(this.cowboyView.group);
-    disposeTree(this.dotsGroup);
+    if (this.cowboyView) freeTree(this.cowboyView.group);
+    freeTree(this.dotsGroup);
   }
 }

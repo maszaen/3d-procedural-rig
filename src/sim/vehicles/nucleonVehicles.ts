@@ -7,6 +7,7 @@
  * interior penuh (jok kulit berjahit, dasbor OLED, setir), kisi gril, lampu proyektor, serta ban 40-segmen + kaliper rem.
  */
 import * as THREE from 'three';
+import { mergeSiblings, partsOf } from '../merge';
 import {
   paintTex,
   paintBump,
@@ -48,6 +49,12 @@ export interface RoadVehicleModel {
 }
 
 const STAND = 0.95;
+
+/** Lebur potongan bodi yang diam. Roda, pintu, dan bagian lain yang disebut modelnya tetap terpisah. */
+function finished(model: RoadVehicleModel): RoadVehicleModel {
+  mergeSiblings(model.root, partsOf({ ...model, root: null, body: null }));
+  return model;
+}
 
 function wheelMountY(restCenterY: number, travel: number, hz: number): number {
   const sag = 9.81 / Math.pow(2 * Math.PI * hz, 2);
@@ -902,13 +909,13 @@ export function buildBillionaireGT(paintHex = 0x162436, unit = 'GT-01'): RoadVeh
   }
 
   const { board, exit } = buildCarAccess(W, 0.66, -0.22, 0.46, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.175 }, sticks: null },
     turnSignals: { left: turnL, right: turnR },
-  };
+  });
 }
 
 /* ═══════════════════════ 2. Nucleon X-1 Concept Sedan ═══════════════════════ */
@@ -1070,12 +1077,12 @@ export function buildNucleonX1(paintHex = 0xdbe3ec, unit = 'NX-1'): RoadVehicleM
   }
 
   const { board, exit } = buildCarAccess(W, 0.84, -0.05, 0.56, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.175 }, sticks: null },
-  };
+  });
 }
 
 /* ═══════════════════════ 3. Electric Fastback (Teardrop Aero EV) & 4. Executive 3-Box Sedan ═══════════════════════ */
@@ -1202,12 +1209,12 @@ export function buildElectricFastback(paintHex = 0x2563eb, unit = 'EV-01'): Road
   }
 
   const { board, exit } = buildCarAccess(W, 0.76, -0.06, 0.58, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.175 }, sticks: null },
-  };
+  });
 }
 
 export const SEDAN_SPEC: WheeledSpec = (() => {
@@ -1342,12 +1349,12 @@ export function buildGasolineSedan(paintHex = 0x991b1b, unit = 'GS-01'): RoadVeh
   }
 
   const { board, exit } = buildCarAccess(W, 0.76, -0.04, 0.58, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.175 }, sticks: null },
-  };
+  });
 }
 
 /* ═══════════════════════ 5. Luxury Flagship SUV (Sculpted Range-Rover/Urus Proportions) ═══════════════════════ */
@@ -1474,12 +1481,12 @@ export function buildLuxurySUV(paintHex = 0x1e293b, unit = 'SUV-01'): RoadVehicl
   }
 
   const { board, exit } = buildCarAccess(W, 0.78, -0.02, 0.74, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.175 }, sticks: null },
-  };
+  });
 }
 
 /* ═══════════════════════ 6. Highway Semi-Truck (Tanker / Container / Flatbed) ═══════════════════════ */
@@ -1611,12 +1618,12 @@ export function buildHighwaySemiTruck(
   }
 
   const { board, exit } = buildCarAccess(2.42, 3.78, 3.15, 1.65, wc);
-  return {
+  return finished({
     root,
     body,
     wheels,
     access: { frame: body, door, doorOpen: -1.15, board, exit, wheel: { pivot: wheelPivot, center: wc, r: 0.22 }, sticks: null },
-  };
+  });
 }
 
 /* ═══════════════════════ 7. Model Konsep Historis Ford Nucleon (1958) ═══════════════════════ */

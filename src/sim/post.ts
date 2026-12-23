@@ -260,6 +260,11 @@ class SceneRenderPass extends Pass {
     depthWrite: false,
   });
   private quad = new FullScreenQuad(this.copyMat);
+  /**
+   * Diisi saat peta baru dibuka: bingkai berikutnya tidak digambar. `look` = lewati saja, `shader` = minta kartu grafis
+   * menyiapkan semua shader yang akan dipakai, bersamaan dan tanpa membekukan layar.
+   */
+  hold: { want: 'look' | 'shader'; done: () => void } | null = null;
   constructor(
     private scene: THREE.Scene,
     camera: THREE.Camera,
@@ -270,6 +275,15 @@ class SceneRenderPass extends Pass {
     this.needsSwap = true;
   }
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
+    if (this.hold) {
+      const { want, done } = this.hold;
+      this.hold = null;
+      if (want === 'look') return done();
+      renderer.setRenderTarget(this.target);
+      this.scene.onBeforeRender(renderer, this.scene, this.camera, this.target as never, null as never, null as never);
+      void renderer.compileAsync(this.scene, this.camera).then(done, done);
+      return;
+    }
     const prevAuto = renderer.autoClear;
     renderer.autoClear = true;
     renderer.setRenderTarget(this.target);
@@ -278,6 +292,43 @@ class SceneRenderPass extends Pass {
     this.copyMat.uniforms.tDiffuse.value = this.target.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
+  }
+}
+
+/**
+ * Monitor kecil kamera film. Digambar ke buffernya sendiri dengan shader yang sama dengan gambar utama, lalu ditempel ke
+ * layar. Isinya tidak perlu diperbarui di setiap bingkai.
+ */
+export class Monitor {
+  private buffer = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+  private quad = new FullScreenQuad(new THREE.MeshBasicMaterial({ map: this.buffer.texture, depthTest: false, depthWrite: false }));
+  private age = Infinity;
+
+  /** `every` = sekali per berapa bingkai isinya digambar ulang. `draw` menggambar ke buffer yang sedang terpasang. */
+  show(renderer: THREE.WebGLRenderer, x: number, y: number, w: number, h: number, every: number, draw: () => void) {
+    const pr = renderer.getPixelRatio(), bw = Math.round(w * pr), bh = Math.round(h * pr), auto = renderer.autoClear;
+    if (this.buffer.width !== bw || this.buffer.height !== bh) {
+      this.buffer.setSize(bw, bh);
+      this.age = Infinity;
+    }
+    if (++this.age >= every) {
+      this.age = 0;
+      renderer.autoClear = true;
+      renderer.setRenderTarget(this.buffer);
+      draw();
+      renderer.setRenderTarget(null);
+    }
+    renderer.autoClear = false;
+    renderer.setViewport(x, y, w, h);
+    renderer.setScissor(x, y, w, h);
+    renderer.setScissorTest(true);
+    this.quad.render(renderer);
+    renderer.setScissorTest(false);
+    renderer.autoClear = auto;
+  }
+  dispose() {
+    this.buffer.dispose();
+    this.quad.dispose();
   }
 }
 

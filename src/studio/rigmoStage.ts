@@ -47,7 +47,8 @@ import { FilmSound, type SoundFrame } from '../sound/film';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
-import { disposeTree, Wardrobe } from './models';
+import { freeTree } from '../sim/gpu';
+import { Wardrobe } from './models';
 import { SimFrameCache, type CacheActorSlot } from './simCache';
 import { AnimEditor } from './anim/animEditor';
 import { HORSE_FLOATS, HORSE_RAG_FLOATS, IDENTITY_XF, packHorse, packHorseRag, packHuman, reduceScalarKeys, sampleBase, TakeRecorder, unpackHuman, xfHuman, type PlacedTake, type TakeClip, type TakeXf } from './anim/takes';
@@ -612,6 +613,17 @@ export class RigmoStage {
   private warpKey = '';
   /** Pengisian cache di latar (saat idle) sedang berjalan → efek visual simulasi (debu) dilewati. */
   private bgFilling = false;
+  /** Terakhir kali ada yang berubah: input, data, gerak kamera, atau hitungan latar. */
+  private stirredAt = 0;
+  private lastView = new THREE.Matrix4();
+  /** Studio diam lebih dari sedetik: gambar cukup sesekali, supaya kartu grafis dan baterai ikut istirahat. */
+  private resting(now: number) {
+    const s = this.session, view = this.engine.cam.camera.matrixWorld;
+    const busy = s.studioMode !== 'animate' || s.playing || !!s.sceneRec || this.takeRecorder.active || !!this.renderJob?.active || this.engine.held.size > 0;
+    if (busy || !view.equals(this.lastView)) this.stirredAt = now;
+    this.lastView.copy(view);
+    return now - this.stirredAt > 1200;
+  }
   private lastInputAt = 0;
   private lastCacheNotify = 0;
   private sharedStageNav: NavSystem | null = null;
@@ -669,7 +681,11 @@ export class RigmoStage {
     window.addEventListener('pointermove', (e) => {
       if (e.buttons) markInput();
     }, true);
-
+    const stir = () => {
+      this.stirredAt = performance.now();
+    };
+    for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'focus']) window.addEventListener(type, stir, { capture: true, passive: true });
+    session.subscribe(stir);
 
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);
@@ -685,6 +701,7 @@ export class RigmoStage {
 
     engine.onTrainWhistle = () => void (session.muted || this.sound.once('trainWhistle', 0.6));
     engine.timeline = {
+      resting: (now) => this.resting(now),
       filmTimeSec: () => {
         if (this.session.studioMode === 'animate') {
           const t = this.session.exactFrame / FPS;
@@ -1943,12 +1960,12 @@ export class RigmoStage {
     this.simCache.invalidate();
     for (const s of this.slots.values()) {
       this.engine.scene.remove(s.view.group);
-      disposeTree(s.view.group);
+      freeTree(s.view.group);
     }
     this.slots.clear();
     for (const h of this.horseSlots.values()) {
       this.engine.scene.remove(h.model.group);
-      disposeTree(h.model.group);
+      freeTree(h.model.group);
       this.engine.scene.remove(h.dust.group);
       h.dust.dispose();
     }
@@ -2125,7 +2142,7 @@ export class RigmoStage {
     const dur = s.project.duration;
     if (!(front >= 0) || front >= dur || this.simCache.isFull) return this.syncCacheIndicator();
     this.bgFilling = true;
-    const t0 = performance.now();
+    const t0 = (this.stirredAt = performance.now());
     // jatah waktu per loop: kecil sesaat setelah input, lebih besar bila user benar-benar diam (>2 s)
     const budget = t0 - this.lastInputAt > 2000 ? 40 : 12;
     try {
@@ -2596,7 +2613,7 @@ export class RigmoStage {
     for (const [id, slot] of this.slots) {
       if (actors.find((x) => x.id === id)?.character === slot.spec.character) continue;
       this.engine.scene.remove(slot.view.group);
-      disposeTree(slot.view.group);
+      freeTree(slot.view.group);
       this.slots.delete(id);
       this.simCache.invalidate();
     }
@@ -2675,7 +2692,7 @@ export class RigmoStage {
         pruneTinyShadowCasters(view.group, 0.1);
         view.group.visible = old.group.visible;
         this.engine.scene.remove(old.group);
-        disposeTree(old.group);
+        freeTree(old.group);
         this.engine.scene.add(view.group);
         a.view = view;
         a.scale = look?.scale ?? 1;
@@ -2715,7 +2732,7 @@ export class RigmoStage {
     for (const [id, hSlot] of this.horseSlots) {
       if (horses.some((x) => x.id === id)) continue;
       this.engine.scene.remove(hSlot.model.group);
-      disposeTree(hSlot.model.group);
+      freeTree(hSlot.model.group);
       this.engine.scene.remove(hSlot.dust.group);
       hSlot.dust.dispose();
       this.horseSlots.delete(id);
@@ -3638,6 +3655,7 @@ export class RigmoStage {
     return {
       mainCamera: this.engine.cam.camera,
       pipCamera: this.session.showPiP ? activeThreeCam : null,
+      pipEvery: this.session.playing ? 2 : 4,
       dofFocus: activeShot.resolvedFocusDist,
       dofAperture: 0,
       dofFstop: undefined,

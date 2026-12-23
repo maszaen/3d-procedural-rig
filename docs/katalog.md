@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (30)
+- [Alat kode](#alat-kode) (33)
 
 ## Base map
 
@@ -520,4 +520,7 @@ Daftar baru di `src/catalog.ts`.
 | `VehicleManager` | `src/sim/vehicles/vehicleManager.ts` | Semua kendaraan: naik turun, pintu, gas, rem, suspensi, bak, dan lengan. |
 | `Kit` | `src/sim/kit.ts` | Membangun bangunan yang bentuk dan dindingnya selalu cocok. |
 | `shell` | `src/sim/interiors.ts` | Bangunan berongga yang bisa dimasuki, beserta perabotnya. |
+| `scatter` | `src/sim/scatter.ts` | Ribuan benda berulang (pohon, batu) per petak: yang di luar layar dibuang, yang tampak kecil diringkas. |
+| `mergeSiblings` | `src/sim/merge.ts` | Melebur potongan diam bermaterial sama, misalnya bodi mobil atau gedung. |
+| `freeTree` | `src/sim/gpu.ts` | Melepas geometri, material, dan tekstur dari kartu grafis. |
 | `mulberry32` | `src/sim/mathx.ts` | Angka acak yang selalu sama untuk benih yang sama. Jangan pakai Math.random di film. |

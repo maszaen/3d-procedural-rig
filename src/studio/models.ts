@@ -4,17 +4,6 @@ import type { Rig } from '../sim/rig';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
 import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, inkHull, outfitOf, shapeBody, starShape, torsoShellGeometry, usesTorsoShell, type PieceCtx } from './wardrobeParts';
-export function disposeTree(root:THREE.Object3D) {
-  const geometries=new Set<THREE.BufferGeometry>(), materials=new Set<THREE.Material>(), textures=new Set<THREE.Texture>();
-  root.traverse(obj=>{if(obj instanceof THREE.Mesh){
-    geometries.add(obj.geometry);
-    for(const m of Array.isArray(obj.material)?obj.material:[obj.material])materials.add(m);
-  }});
-  for(const m of materials){for(const v of Object.values(m))if(v instanceof THREE.Texture)textures.add(v);m.dispose();}
-  for(const g of geometries)g.dispose();
-  for(const t of textures)t.dispose();
-}
-
 /**
  * Gabungkan mesh kostum statis per (induk × material × bayangan) jadi satu mesh → draw call per aktor turun drastis.
  * Aman karena potongan kostum tidak pernah dianimasikan sendiri: semuanya ikut gerak induknya (tulang/jaket/topi).

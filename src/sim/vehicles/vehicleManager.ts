@@ -10,6 +10,7 @@
  * excavator 70 t (rantai 5.7 m, gauge 2.9 m, 5 km/h, swing ±7 rpm, bucket ±4.5 m³ ≈ 8 t batuan lepas).
  */
 import * as THREE from 'three';
+import { freeTree } from '../gpu';
 import { stallJitter, type ArmAngles } from './excavatorIK';
 import { WheeledPhysics, TrackedPhysics, type WheeledSpec, type TrackedSpec, type GroundQuery, type StaticCollider } from './vehiclePhysics';
 import { buildHaulTruck, buildPickup, buildExcavator, HAUL, PICKUP, EXC, BUCKET_COM, type HaulTruckModel, type PickupModel, type ExcavatorModel, type VehicleAccess, type WheelVis } from './vehicleModels';
@@ -900,9 +901,6 @@ export class VehicleManager {
     window.removeEventListener('keyup', this.ku);
     window.removeEventListener('blur', this.blur);
     this.scene.remove(this.group);
-    this.group.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-    });
+    freeTree(this.group);
   }
 }

@@ -2,7 +2,8 @@ import * as T from 'three';
 import { barkTex, leafTex } from '../vehicles/textures';
 import { canopySpray, laterite } from './nature';
 import { buildFracturedRockGeo, makeRockVariantMat } from '../vehicles/miningBlastAssets';
-import { Kit, instances, rng, type Scatter } from './kit';
+import { Kit, rng } from './kit';
+import { scatter, type Placed } from '../scatter';
 import { field, ease, N, margin, westMargin, width, index, noise, groundUV } from './ground';
 import { X, Z, ponds, sump, river, at, gate, gateYaw, type UV } from './plan';
 
@@ -216,7 +217,7 @@ export function landscape(k: Kit) {
   apron.castShadow = false;
   q.castShadow = false;
   // Fractured gravel, on the benches and in the exposed band along each shoreline.
-  const stones: Scatter = [];
+  const stones: Placed[] = [];
   for (let j = 0; j < 85000; j++) {
     let u = j < 62000 ? r() * 940 - 42 : -42 - r() * 384,
       v = r() * 940 - 40,
@@ -240,22 +241,17 @@ export function landscape(k: Kit) {
       d < 1 ? 0xbcbfbc : 0xc59f79,
     ]);
   }
-  instances(
-    k.root,
-    'Singkapan dan kerikil',
-    buildFracturedRockGeo(65, 1, 0.89, 1.14, 1),
-    makeRockVariantMat(0x988e83, 'wp07'),
-    stones,
-  );
+  const rock = (detail: number) => buildFracturedRockGeo(65, 1, 0.89, 1.14, detail);
+  scatter(k.root, 'Singkapan dan kerikil', [{ px: 5, geo: rock(1) }, { px: 0.8, geo: rock(0) }], makeRockVariantMat(0x988e83, 'wp07'), stones);
   forest(k);
   return groundMeshes;
 }
 function forest(k: Kit) {
   const F = field(),
     r = rng(781),
-    canopy: Scatter = [],
-    trunks: Scatter = [],
-    bush: Scatter = [];
+    canopy: Placed[] = [],
+    trunks: Placed[] = [],
+    bush: Placed[] = [];
   const colors = [0x718e38, 0x40622c, 0x538141, 0x809b42, 0x92a951, 0x386b48, 0x708e33, 0x527733];
   for (let j = 0; j < 64000; j++) {
     let u = r() * 1148 - 142,
@@ -293,35 +289,26 @@ function forest(k: Kit) {
     }
   }
   const foliage = new T.MeshStandardMaterial({ map: leafTex(), roughness: 1, color:0xabc5a6 });
-  const crown = new T.IcosahedronGeometry(1, 1),
-    p = crown.attributes.position;
-  for (let j = 0; j < p.count; j++) {
-    const a = .84 + 0.12 * Math.cos(13 * p.getX(j) + 9 * p.getY(j) + 8 * p.getZ(j));
-    p.setXYZ(j, p.getX(j) * a, p.getY(j) * a, p.getZ(j) * a);
-  }
-  crown.setAttribute('normal',p.clone());
-  crown.normalizeNormals();
-  // Partition for culling when the camera is at the drum or intake.
-  function tiles(name: string, arr: Scatter, geo: T.BufferGeometry, m: T.Material) {
-    const map = new Map<string, Scatter>();
-    for (let item of arr) {
-      let key = Math.floor(item[0] / 74) + '_' + Math.floor(item[2] / 74);
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(item);
+  /** Gumpalan daun tak beraturan. Bentuk ringkasnya memakai titik yang sama, sedikit dibesarkan karena mukanya lebih rata. */
+  function crown(detail: number, grow = 1) {
+    const g = new T.IcosahedronGeometry(1, detail), p = g.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const a = grow * (.84 + 0.12 * Math.cos(13 * p.getX(j) + 9 * p.getY(j) + 8 * p.getZ(j)));
+      p.setXYZ(j, p.getX(j) * a, p.getY(j) * a, p.getZ(j) * a);
     }
-    map.forEach((a) => instances(k.root, name, geo, m, a));
+    g.setAttribute('normal', p.clone());
+    g.normalizeNormals();
+    return g;
   }
-  tiles('Hutan • tajuk', canopy, crown, foliage);
-  tiles('Hutan • semak', bush, crown, foliage);
-  const spray=canopySpray();
-  tiles('Hutan • anak daun',canopy,spray.geo,spray.mat);
-  tiles('Hutan • perdu',bush,spray.geo,spray.mat);
-  tiles(
-    'Hutan • batang',
-    trunks,
-    new T.CylinderGeometry(0.57, 1, 1, 6),
-    new T.MeshStandardMaterial({ map: barkTex() }),
-  );
+  const round = crown(0, 1.09), crowns = [{ px: 20, geo: crown(1), shade: round }, { px: 0.7, geo: round }];
+  scatter(k.root, 'Hutan • tajuk', crowns, foliage, canopy);
+  scatter(k.root, 'Hutan • semak', crowns, foliage, bush);
+  const spray = canopySpray(), sprays = [{ px: 7, geo: spray.geo }];
+  scatter(k.root, 'Hutan • anak daun', sprays, spray.mat, canopy);
+  scatter(k.root, 'Hutan • perdu', sprays, spray.mat, bush);
+  // Batang: ukuran terbesarnya tinggi, jadi batasnya lebih longgar.
+  const stem = (sides: number, open = false) => new T.CylinderGeometry(0.57, 1, 1, sides, 1, open);
+  scatter(k.root, 'Hutan • batang', [{ px: 40, geo: stem(6) }, { px: 6, geo: stem(3, true) }], new T.MeshStandardMaterial({ map: barkTex() }), trunks);
   // Split leaf blades and grass tussocks around the frames where the bank is seen close up.
   const vertices: number[] = [],
     rgb: number[] = [];
@@ -381,7 +368,7 @@ function surroundings(k: Kit, soil: T.MeshStandardMaterial) {
     L = -margin,
     H = N - margin,
     r = rng(4227);
-  const foliage: Scatter = [],
+  const foliage: Placed[] = [],
     farMat = soil.clone();
   const pine = new T.Color(0x445c28),
     sage = new T.Color(0x7b8b42),
@@ -488,12 +475,8 @@ function surroundings(k: Kit, soil: T.MeshStandardMaterial) {
       [0x789b43, 0x4b763c, 0x93aa51, 0x568648][i % 4],
     ]);
   }
-  instances(
-    k.root,
-    'Hutan perbukitan',
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshStandardMaterial({ map: leafTex() }),
-    foliage,
-    false,
-  );
+  const far = new T.IcosahedronGeometry(1.09, 0);
+  far.setAttribute('normal', far.attributes.position.clone());
+  far.normalizeNormals();
+  scatter(k.root, 'Hutan perbukitan', [{ px: 26, geo: new T.IcosahedronGeometry(1, 1) }, { px: 0.7, geo: far }], new T.MeshStandardMaterial({ map: leafTex() }), foliage, { cell: 210, shadow: false });
 }
