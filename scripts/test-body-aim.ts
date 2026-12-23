@@ -56,6 +56,7 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
   const contactFrames: number[] = [];
   let widest = 0;
   let straightSamples = 0, closingSamples = 0;
+  const armRange = [[9, -9], [9, -9]];
   let flight = 0, first = -1;
   let armSum = 0, thighSum = 0, product = 0, samples = 0;
   l.setBodyAim(a, 0.12);
@@ -99,16 +100,23 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
         assert(chest * x > 0.13 && chest * x < hip - 0.12, 'shoulders and pelvis turned as one');
       } else {
         const free = l.legs.find(leg => leg.mode === 'swing');
-        if (free && free.side === x && free.s > 0.2) {
+        assert(hip > -0.36 && hip < 0.03, 'hips turned the wrong way ' + hip);
+        assert(Math.abs(chest) < 0.10, 'shoulders followed too much of the hip turn');
+        if (free && free.side === x && free.s > 0.8) {
           straightSamples++;
-          assert(Math.abs(hip) < 0.035, 'waist stayed turned on opening step ' + hip);
-          assert(Math.abs(chest) < 0.035, 'chest stayed turned on opening step');
+          assert(hip > -0.16, 'waist stayed turned on opening step ' + hip);
         }
-        if (free && free.side !== x && free.s > 0.58 && free.s < 0.85) {
+        if (free && free.side !== x && free.s > 0.9) {
           closingSamples++;
-          // The hip over the trailing foot should actually move back in aim space.
-          assert(hip < -0.13 && hip > -0.25, 'rear hip did not follow closing foot ' + hip);
-          assert(Math.abs(chest) < 0.07, 'shoulders followed too much of the hip turn');
+          // The hip over the crossing foot should actually move back in aim space.
+          assert(hip < -0.13, 'rear hip did not follow crossing foot ' + hip);
+        }
+        for (const j of [0, 1]) {
+          const arm = pose.hand[j].clone().sub(pose.shoulder[j]);
+          assert(arm.y < -0.45, 'arm did not hang');
+          const swing = Math.atan2(arm.x * s + arm.z * c, -arm.y);
+          armRange[j][0] = Math.min(armRange[j][0], swing);
+          armRange[j][1] = Math.max(armRange[j][1], swing);
         }
       }
     }
@@ -119,12 +127,12 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
         const toe = pose.toe[j].clone().sub(pose.ankle[j]);
         const toeAngle = x * wrapAngle(Math.atan2(toe.x, toe.z) - a);
         const lead = x * leg.side > 0;
-        assert(toeAngle > 0 && toeAngle < (lead ? 0.33 : 0.24), 'excess toe flare ' + toeAngle);
+        assert(lead ? toeAngle > -0.12 && toeAngle < 0.15 : toeAngle > -0.36 && toeAngle < 0.12, 'excess toe flare ' + toeAngle);
         const midpoint = pose.hip[j].clone().lerp(pose.ankle[j], 0.5);
         const bend = pose.knee[j].clone().sub(midpoint);
         if (bend.length() > 0.06) {
           const kneeAngle = x * wrapAngle(Math.atan2(bend.x, bend.z) - a);
-          assert(kneeAngle > -0.08 && Math.abs(kneeAngle - toeAngle) < 0.25, 'knee twisted away from toes ' + kneeAngle);
+          assert(Math.abs(kneeAngle - toeAngle) < 0.25, 'knee twisted away from toes ' + kneeAngle);
         }
       }
       if (leg.mode === 'swing') swings[j]++;
@@ -133,10 +141,10 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
         contacts[j]++;
         if (!running && !z) {
           const forward = (pose.ankle[j].x - l.x) * s + (pose.ankle[j].z - l.z) * c;
-          assert(forward * x * leg.side > 0.055, 'lead must plant ahead, trailing foot behind');
+          assert(x * leg.side > 0 ? forward > 0.02 : forward < -0.14, 'lead must plant ahead, trailing foot behind');
           if (x * leg.side < 0) {
             const side = x * ((pose.ankle[j].x - l.x) * c - (pose.ankle[j].z - l.z) * s);
-            assert(side > -0.035 && side < 0.055, 'trailing foot did not close under hips ' + side);
+            assert(side > 0.16 && side < 0.32, 'trailing foot did not cross past the hips ' + side);
           }
         }
       }
@@ -146,10 +154,12 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
   if (!running) {
     const elapsed = (contactFrames[contactFrames.length - 1] - contactFrames[0]) * dt;
     const cadence = 60 * (contactFrames.length - 1) / elapsed;
-    assert(cadence >= 150 && cadence <= 166, `walk (${x},${z}) at ${cadence} steps/min`);
+    assert(z ? cadence >= 150 && cadence <= 166 : cadence >= 162 && cadence <= 172, `walk (${x},${z}) at ${cadence} steps/min`);
     if (!z) {
-      assert(widest > 0.86 && widest < 0.96, 'sidestep reach ' + widest);
-      assert(straightSamples > 40 && closingSamples > 15, 'missing sidestep phases');
+      assert(widest > 0.62 && widest < 0.80, 'sidestep reach ' + widest);
+      assert(straightSamples > 10 && closingSamples > 5, 'missing sidestep phases');
+      // Relaxed, but not frozen: well short of the swing of a forward walk.
+      for (const [low, high] of armRange) assert(high - low > 0.05 && high - low < 0.28, 'arm swing ' + (high - low));
     }
   }
   assert((l.x * c - l.z * s) * x > 2 || !x);
@@ -160,22 +170,56 @@ for (const running of [false, true]) for (const x of [-1, 0, 1]) for (const z of
   if (!x) assert(product * samples < armSum * thighSum, 'same-side arm and thigh move together');
 }
 
-// Reverse as the trailing foot finishes its step. The other foot is still
-// opening when velocity crosses zero, so the waist should stay square.
-for (const sign of [-1, 1]) {
+// Reverse at every point of the stride. The feet have to come around with the
+// body instead of trailing behind it, without snapping, colliding or crossing over.
+for (const sign of [-1, 1]) for (let phase = 0; phase < 88; phase += 4) {
   const { l, pose, tick } = simulation();
   l.setBodyAim(0);
-  let crossing = 0;
-  for (let i = 0; i < 330; i++) {
-    l.setVelocity((i < 260 ? sign : -sign) * 1.38, 0);
+  const last = [0, 1].map(() => [new Vector3(), new Vector3()]);
+  let hips = 0;
+  for (let i = 0; i < 520 + phase; i++) {
+    const dir = i < 360 + phase ? sign : -sign;
+    l.setVelocity(dir * 1.38, 0);
     tick();
-    if (i < 260 || Math.abs(l.vx) > 0.35) continue;
     const axis = pose.hip[0].clone().sub(pose.hip[1]);
-    assert(Math.abs(Math.atan2(-axis.z, axis.x)) < 0.035, 'waist jerked during A/D reversal');
-    assert(Math.abs(yaw(pose.torsoQ)) < 0.035, 'chest jerked during A/D reversal');
-    crossing++;
+    const turn = Math.atan2(-axis.z, axis.x);
+    if (i > 300) {
+      assert(Math.abs(turn - hips) < 0.03, 'waist jerked during A/D reversal ' + (turn - hips));
+      assert(Math.abs(yaw(pose.torsoQ)) < 0.10, 'chest jerked during A/D reversal');
+      pose.ankle.forEach((ankle, j) => {
+        const jolt = ankle.clone().add(last[j][1]).addScaledVector(last[j][0], -2).length();
+        assert(jolt < 0.025, 'foot snapped during A/D reversal ' + jolt);
+      });
+    }
+    hips = turn;
+    pose.ankle.forEach((ankle, j) => { last[j][1].copy(last[j][0]); last[j][0].copy(ankle); });
+    if (dir === sign) continue;
+    checkShins(pose);
+    assert(l.legs.some(leg => leg.mode === 'stance'), 'no support during A/D reversal');
+    const behind = Math.min(...pose.ankle.map(ankle => dir * (pose.pelvis.x - ankle.x)));
+    assert(behind < 0.25, 'both feet left behind on reversal ' + behind);
   }
-  assert(crossing > 0, 'missing A/D reversal');
+}
+
+// Hammering A/D and letting go anywhere: legs keep clear of each other, loaded
+// soles stay on the floor, and the last step ends in a normal stance.
+for (const ticks of [25, 40, 60, 95, 120]) {
+  const { l, pose, tick } = simulation();
+  l.setBodyAim(0);
+  const end = 10 * ticks;
+  for (let i = 0; i < end + 180; i++) {
+    if (i < end) l.setVelocity(Math.floor(i / ticks) % 2 ? -1.38 : 1.38, 0);
+    else l.stopCommand();
+    tick();
+    checkShins(pose);
+    l.legs.forEach((leg, j) => {
+      if (leg.mode !== 'stance') return;
+      const gap = Math.min(pose.soleHeel[j].y, pose.soleToe[j].y) - DIM.limbR * 0.95;
+      assert(gap > -0.002 && gap < 0.04, 'loaded foot left the floor ' + gap);
+    });
+  }
+  assert.equal(l.state, 'idle', 'did not settle after A/D');
+  assert(pose.ankle[0].x - pose.ankle[1].x > 0.12, 'stopped with crossed feet');
 }
 
 // Rapid taps, releases during a swing, changes of axis, and sprint transitions.
