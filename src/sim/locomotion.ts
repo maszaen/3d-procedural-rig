@@ -48,6 +48,8 @@ const LEAN_MAX = 0.22;    // ≈ 12.6° batas condong maksimum
 
 /** Radius tabrakan badan + kepala + ayunan bahu/tangan terhadap dinding padat (bebas tembus tembok!). */
 export const BODY_R = 0.37;
+/** Radius badan saat bahu dimiringkan melewati celah sempit (≥ 0.6 m). */
+export const SLIM_R = 0.3;
 /** Radius tapak kaki (> footLen 0.16m) agar ujung jari kaki TIDAK PERNAH masuk ke tapak dinding/platform tinggi! */
 const FOOT_R = 0.185;
 
@@ -539,6 +541,8 @@ export class Locomotion {
       z = col.z;
     }
     // Jalur A* memutari dinding/masuk lewat pintu (tidak untuk drag langsung: hold = true)
+    this.destY = y;
+    this.pinnedT = 0;
     this.path = null;
     this.pathIdx = 0;
     if (!hold && this.nav) {
@@ -1060,6 +1064,15 @@ export class Locomotion {
     this.vdx = 0;
     this.vdz = 0;
     if (c.mode === 'target') {
+      if (this.pinnedT > 1 && this.nav && !c.hold) {
+        // Terlempar ke sisi pagar yang salah saat menikung: hitung ulang jalur dari sini.
+        this.pinnedT = 0;
+        const again = this.nav.findPath(this.x, this.z, this.groundS.value, c.tx, c.tz, this.destY);
+        if (again && again.length > 1) {
+          this.path = again;
+          this.pathIdx = 0;
+        }
+      }
       // Ikuti titik belok jalur: maju ke titik berikut saat sudah dekat (≤ 0.7 m), rem berdasar SISA PANJANG jalur
       const p = this.path;
       if (p) {
@@ -1081,6 +1094,7 @@ export class Locomotion {
           this.vdx = (ax / Math.max(dAim, 1e-6)) * vmax;
           this.vdz = (az / Math.max(dAim, 1e-6)) * vmax;
           if (vmax > 0.08) this.rawWantYaw = Math.atan2(ax, az);
+          this.skirt(p[this.pathIdx + 1]);
           return;
         }
         this.path = null;
@@ -1111,9 +1125,58 @@ export class Locomotion {
         if (vmax > 0.08 && dist > 0.24) {
           this.rawWantYaw = Math.atan2(dx, dz);
         }
+        this.skirt();
       }
     }
     this.updateStopAnchor();
+  }
+
+  private slimT = 0;
+  /** Lantai tujuan `moveTo`, untuk menghitung ulang jalur. */
+  private destY: number | undefined;
+  /** Lama tertahan di satu tempat walau ingin maju. */
+  private pinnedT = 0;
+  /**
+   * Tertahan di mulut celah yang muat dilewati dengan bahu miring: badan menyempit sampai lewat. Tanpa ini, jarak
+   * antara pagar dan dinding yang beberapa senti lebih sempit dari badan menahan orang selamanya.
+   */
+  private squeeze(dt: number, y: number): number {
+    const r = BODY_R * this.bodyRScale, slim = SLIM_R * this.bodyRScale;
+    this.slimT = Math.max(0, this.slimT - dt);
+    const want = Math.hypot(this.vdx, this.vdz);
+    const pinned = want > 0.15 && this.speed < want * 0.35 && this.terrain.collideCircle(this.x, this.z, r + 0.01, this.slimTmp, y).hit;
+    this.pinnedT = pinned ? this.pinnedT + dt : 0;
+    if (this.pinnedT > 0.25 || (pinned && this.slimT > 0)) {
+      // Arah tujuan yang sebenarnya, bukan arah menyusur di tepi celah.
+      const to = this.cmd.mode === 'target' ? this.path?.[this.pathIdx] ?? { x: this.cmd.tx, z: this.cmd.tz } : { x: this.x + this.vdx, z: this.z + this.vdz };
+      const m = Math.max(1e-6, Math.hypot(to.x - this.x, to.z - this.z)), dx = (to.x - this.x) / m, dz = (to.z - this.z) / m;
+      if ([0.15, 0.35, 0.55].every((d) => !this.terrain.collideCircle(this.x + dx * d, this.z + dz * d, slim, this.slimTmp, y).hit)) this.slimT = 0.6;
+    }
+    return this.slimT > 0 ? slim : r;
+  }
+  private slimTmp = { x: 0, z: 0, nx: 0, nz: 0, hit: false };
+
+  /**
+   * Berjalan ke tujuan lalu menyentuh tiang, kusen, atau meja: susuri tepinya, jangan mendorong lurus sampai berhenti.
+   * Jalur dihitung untuk badan yang sedikit lebih ramping, jadi sentuhan seperti ini wajar. `next` = belokan sesudahnya.
+   */
+  private skirt(next?: { x: number; z: number }) {
+    if (this.lastWallHitSpeed <= 0) return;
+    const { x: nx, z: nz } = this.lastWallNormal, want = Math.hypot(this.vdx, this.vdz);
+    const into = this.vdx * nx + this.vdz * nz;
+    if (into >= 0 || want < 0.05) return;
+    let tx = this.vdx - into * nx, tz = this.vdz - into * nz;
+    let m = Math.hypot(tx, tz);
+    if (m < want * 0.2) {
+      // Hampir tegak lurus: pilih sisi yang menuju belokan berikutnya.
+      const side = next && (next.x - this.x) * -nz + (next.z - this.z) * nx < 0 ? -1 : 1;
+      tx = -nz * side;
+      tz = nx * side;
+      m = 1;
+    }
+    const pace = Math.min(want, 1.1) / m;
+    this.vdx = tx * pace;
+    this.vdz = tz * pace;
   }
 
   /**
@@ -1937,6 +2000,13 @@ export class Locomotion {
         const behind = this.terrain.heightAt(this.x - ux * 0.25, this.z - uz * 0.25, this.groundS.value);
         if (Math.abs(ahead - behind) < 0.32) grade = (ahead - behind) * 2;
       }
+      // Tanjakan di atas 30° didaki dengan langkah pendek. Langkah lari di sana lebih tinggi dari yang bisa diinjak.
+      if (!onStairs && here.tag !== 'stair') {
+        const at = (d: number, ref: number) => this.terrain.heightAt(this.x + ux * d, this.z + uz * d, ref);
+        const h1 = at(0.3, here.y + 0.4), h2 = at(0.6, h1 + 0.4), h3 = at(1.2, h2 + 0.6), climb = Math.max(h2 - here.y, h3 - h2) / 0.6;
+        // Naiknya merata, bukan satu undakan atau tepi panggung.
+        if (climb > 0.6 && Math.abs(h1 - (here.y + h2) / 2) < 0.12) effMaxSpd = Math.min(effMaxSpd, 1.05 / climb ** 1.6);
+      }
       this.grade = lerp(this.grade, grade, Math.min(1, dt * 15));
     } else {
       this.stairsBlend = this.grade = 0;
@@ -1974,8 +2044,10 @@ export class Locomotion {
         const az = lg.mode === 'stance' ? lg.planted.z : lg.lo.z;
         let prevH = footRef;
         let okSteps = true;
-        for (let sIdx = 1; sIdx <= 4; sIdx++) {
-          const u = sIdx / 4;
+        // Cukup rapat untuk langkah lari di lereng curam.
+        const n = Math.max(4, Math.ceil(Math.hypot(this.x - ax, this.z - az) / 0.3));
+        for (let sIdx = 1; sIdx <= n; sIdx++) {
+          const u = sIdx / n;
           const sh = t.heightAt(lerp(ax, this.x, u), lerp(az, this.z, u), prevH + 0.3);
           if (Math.abs(sh - prevH) > GAIT.maxClimb) {
             okSteps = false;
@@ -2053,7 +2125,7 @@ export class Locomotion {
 
     // 2) Dinding padat (bangunan/tiang/pagar): dorong badan keluar & buang komponen kecepatan yang menembus dinding
     if (t.solids.length || t.moving.length) {
-      const col = t.collideCircle(this.x, this.z, BODY_R * this.bodyRScale, this.colTmp, h0);
+      const col = t.collideCircle(this.x, this.z, this.squeeze(dt, h0), this.colTmp, h0);
       if (col.hit) {
         this.x = col.x;
         this.z = col.z;

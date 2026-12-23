@@ -113,7 +113,8 @@ export function applyGroupEase(session: RigmoSession, cameraId: string, keyId: s
 export function EaseThumb({ curve, w = 34, h = 22, color = '#E6E6E6' }: { curve: CurveSpec; w?: number; h?: number; color?: string }) {
   const pts = Array.from({ length: 25 }, (_, i) => {
     const u = i / 24;
-    const v = evalCurve(u, curve);
+    // Jalur halus lewat semua key: digambar sebagai gelombang supaya beda dari garis lurus.
+    const v = curve.preset === 'smoothPath' ? 0.5 + 0.42 * Math.sin((u - 0.25) * Math.PI * 2) : evalCurve(u, curve);
     return `${(2 + u * (w - 4)).toFixed(1)},${(h - 3 - v * (h - 6)).toFixed(1)}`;
   }).join(' ');
   return (

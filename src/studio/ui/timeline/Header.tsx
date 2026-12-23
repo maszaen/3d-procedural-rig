@@ -43,6 +43,7 @@ export function Header() {
     if (!view.isWhole) view.show(c.frame, cutEndFrame(cuts, i, duration));
   };
   const n = timeline.mode === 'graph' ? timeline.points.length : timeline.editor === 'camera' ? session.selectedKeys.length : timeline.editor === 'motion' ? session.animSelKeys.length : timeline.lookKeys.length;
+  const auto = timeline.editor === 'motion' ? session.animAutoKey : session.autoKey, what = timeline.editor === 'motion' ? 'pose' : 'kamera';
   const check = (on: boolean) => (on ? '✓' : undefined);
 
   const viewMenu: MenuList = [
@@ -118,7 +119,11 @@ export function Header() {
           <Btn active={session.spectatorPositioning} onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)} title={`${hint('fly')}: ${keyLabel('flyMove')} bergerak, ${keyLabel('flyUp')} naik, ${keyLabel('flyDown')} turun, Shift cepat. Seret viewport untuk membidik`}>
             <IconFly width={12} height={12} />Terbang
           </Btn>
-          <Btn active={session.autoKey} onClick={() => session.setAutoKey(!session.autoKey)} title={session.autoKey ? 'Setiap perubahan kamera langsung tercatat sebagai key di playhead' : 'Perubahan kamera hanya pratinjau sampai dipasang key. Klik untuk mencatat otomatis'}>
+          <Btn
+            active={auto}
+            onClick={() => (timeline.editor === 'motion' ? session.setAnimAutoKey(!auto) : session.setAutoKey(!auto))}
+            title={auto ? `Setiap perubahan ${what} langsung tercatat sebagai key di playhead` : `Perubahan ${what} hanya pratinjau sampai dipasang key. Klik untuk mencatat otomatis`}
+          >
             <IconKey width={10} height={10} />Auto-key
           </Btn>
         </div>

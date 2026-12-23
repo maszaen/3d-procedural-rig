@@ -3787,12 +3787,12 @@ export class RigmoStage {
       const hit = this.camManager.raycastHelpers(this.raycaster);
       if (hit) {
         if (hit.kind === 'camera') {
-          this.session.selectCamera(hit.cameraId);
+          this.session.pickCamera(hit.cameraId);
           if (this.session.gizmoMode === 'select') this.session.setGizmoMode('moveEye');
           return true;
         }
         if (hit.kind === 'cameraTarget') {
-          this.session.selectCamera(hit.cameraId);
+          this.session.pickCamera(hit.cameraId);
           this.session.setGizmoMode('moveTarget');
           return true;
         }

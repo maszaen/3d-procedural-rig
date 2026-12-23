@@ -1,7 +1,7 @@
 // Uji fisika + pencarian jalan kota (headless):
 //   npx esbuild scripts/test-town.ts --bundle --platform=node --outfile=scripts/.out.cjs && node scripts/.out.cjs
 import { buildTerrain, MAP_INFO } from '../src/sim/world';
-import { Locomotion, BODY_R } from '../src/sim/locomotion';
+import { Locomotion, SLIM_R } from '../src/sim/locomotion';
 import { Rig } from '../src/sim/rig';
 import { NavSystem, NAV_R } from '../src/sim/nav';
 
@@ -32,7 +32,7 @@ function route(name: string, sx: number, sz: number, tx: number, tz: number, spe
   for (; t < maxSecs && L.cmd.mode === 'target'; t += DT) {
     L.step(DT);
     R.update(DT);
-    const c = T.collideCircle(L.x, L.z, BODY_R - 0.01, undefined, L.groundS.value);
+    const c = T.collideCircle(L.x, L.z, SLIM_R - 0.01, undefined, L.groundS.value);
     if (c.hit) pen = Math.max(pen, Math.hypot(c.x - L.x, c.z - L.z));
     if (!Number.isFinite(L.x + L.z + L.pelvisY)) throw new Error(name + ': NaN');
   }

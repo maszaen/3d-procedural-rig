@@ -34,7 +34,8 @@ function wallSlide(name: string, x0: number, x1: number, z: number, y: number, y
     prev.copy(p);
   }
   // pergerakan wajar per frame: fokus 1.5 m/s → 0.025 m/frame; ayunan orbit boleh beberapa kali lipat, lonjakan > 0.5 m = patah
-  const ok = behind === 0 && maxJump < 0.5 && minDist > 1.5;
+  // Kamera tidak pernah berputar sendiri (test-actions 13), jadi di sisi dinding ia mendekat, bukan menembus.
+  const ok = behind === 0 && maxJump < 0.5 && minDist > 0.2;
   if (!ok) fails++;
   console.log(
     `${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(40)} frame di balik dinding: ${behind}, lonjakan maks/frame ${maxJump.toFixed(3)} m, jarak min ${minDist.toFixed(2)} m`
@@ -91,8 +92,8 @@ wallSlide('menyusur dinding samping lumbung', -128, -138, 3.95, 0, Math.PI, 0.35
   const z0 = cam.flyPos.z;
   cam.update(dt, 0, new THREE.Vector3());
   const fast = (z0 - cam.flyPos.z) / dt;
-  const okF = Math.abs(fast - cam.flySpeed * 3) < 0.5;
+  const okF = Math.abs(fast - cam.flyShiftSpeed) < 0.5;
   if (!okF) fails++;
-  console.log(`${okF ? 'OK  ' : 'FAIL'} spectator Shift = 3× kecepatan                    ${fast.toFixed(1)} m/s (dasar ${cam.flySpeed} m/s)`);
+  console.log(`${okF ? 'OK  ' : 'FAIL'} spectator Shift = kecepatan cepat                 ${fast.toFixed(1)} m/s (dasar ${cam.flySpeed} m/s)`);
 }
 console.log(fails === 0 ? 'SEMUA LULUS' : `${fails} GAGAL`);

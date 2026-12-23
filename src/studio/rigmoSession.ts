@@ -1187,6 +1187,8 @@ export class RigmoSession {
       this.animSel = { actorId, rig };
       this.animControl = null;
     }
+    // Yang dipilih = yang sedang diatur: I, Del, salin, dan tempel berlaku di editor yang terlihat.
+    if (this.animSel && this.timeline.editor !== 'motion') this.timeline.set({ editor: 'motion' });
     this.notify();
   }
 
@@ -2481,6 +2483,12 @@ export class RigmoSession {
   }
 
   /* ═══════════════════════ 4. ENTITAS KAMERA & MULTI-CAM SWITCHER ═══════════════════════ */
+
+  /** Kamera diklik di viewport atau outliner: pilih, dan timeline pindah ke editor Kamera. */
+  pickCamera(cameraId: string) {
+    if (this.timeline.editor !== 'camera') this.timeline.set({ editor: 'camera' });
+    this.selectCamera(cameraId);
+  }
 
   selectCamera(cameraId: string) {
     if (!this.cameras.some((c) => c.id === cameraId)) return;

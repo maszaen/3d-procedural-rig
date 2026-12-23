@@ -225,7 +225,7 @@ export function RightInspector({
                         key={c.id}
                         onClick={() => {
                           setSelectedActorId(null);
-                          session.selectCamera(c.id);
+                          session.pickCamera(c.id);
                         }}
                         onDoubleClick={() => {
                           setRenamingCamId(c.id);

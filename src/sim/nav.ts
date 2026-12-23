@@ -13,10 +13,15 @@ const CELL = 0.5;
 const MAX_STEP = 0.45;
 const SQRT2 = Math.SQRT2;
 /**
- * Radius inflasi grid (< BODY_R 0.30): pintu 1.1 m tetap menyisakan ≥ 1 baris sel bebas.
+ * Radius inflasi grid (< BODY_R): pintu 1.1 m tetap menyisakan ≥ 1 baris sel bebas.
  * Badan yang menyerempet kusen tetap ditahan oleh tabrakan lingkaran BODY_R.
  */
 export const NAV_R = 0.24;
+/** Badan utuh (BODY_R 0.37) plus sedikit ruang. Sel yang lebih mepet dari ini "sempit": boleh dilewati, tapi mahal. */
+const ROOMY_R = 0.45;
+const TIGHT_COST = 2.5;
+/** Titik awal dan tujuan boleh mepet dinding sejauh ini. */
+const TIGHT_END = 0.8;
 
 export interface NavBounds {
   x0: number;
@@ -31,6 +36,11 @@ export class NavGrid {
   readonly x0: number;
   readonly z0: number;
   private blocked: Uint8Array;
+  /** Muat dilewati, tapi badan menyerempet dinding. Dihindari selama ada jalan lain. */
+  private tight: Uint8Array;
+  /** Sel yang tingginya belum dihitung. */
+  private later: Uint8Array;
+  private readonly fields: Terrain['prims'];
   private h: Float32Array;
   /* buffer A* (dipakai ulang) */
   private g: Float32Array;
@@ -43,13 +53,15 @@ export class NavGrid {
   private heapN = 0;
 
   /** refY = level grid (0 = tanah; lantai 2 = tinggi lantainya) */
-  constructor(terrain: Terrain, b: NavBounds, bodyR: number, refY = 0, private readonly nodeBudget = 150000) {
+  constructor(private readonly terrain: Terrain, b: NavBounds, bodyR: number, private readonly refY = 0, private readonly nodeBudget = 150000) {
     this.x0 = b.x0;
     this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / CELL);
     this.nz = Math.ceil((b.z1 - b.z0) / CELL);
     const n = this.nx * this.nz;
     this.blocked = new Uint8Array(n);
+    this.tight = new Uint8Array(n);
+    this.later = new Uint8Array(n);
     this.h = new Float32Array(n);
     this.g = new Float32Array(n);
     this.parent = new Int32Array(n);
@@ -59,6 +71,9 @@ export class NavGrid {
     this.heapF = new Float32Array(n);
 
     // 1) tinggi lantai = maks per-primitif, dihitung hanya di sel dalam AABB primitif itu (sisanya tanah = 0)
+    // Hamparan luas (gurun, rawa, lembah) punya jutaan sel, padahal satu perjalanan hanya menyentuh sebagian kecil:
+    // tingginya dihitung saat selnya pertama kali dipakai.
+    this.fields = terrain.prims.filter((p) => p.kind === 'field');
     for (const p of terrain.prims) {
       // AABB ketat untuk kotak/tanjakan berotasi (lingkaran pembatas jalur panjang terlalu boros)
       let ex = p.rad;
@@ -69,6 +84,10 @@ export class NavGrid {
         ex = p.hu * c + p.hv * sn + CELL;
         ez = p.hu * sn + p.hv * c + CELL;
       }
+      if (p.kind === 'field') {
+        this.forCells(p.cx - ex, p.cz - ez, p.cx + ex, p.cz + ez, (i) => (this.later[i] = 1));
+        continue;
+      }
       this.forCells(p.cx - ex, p.cz - ez, p.cx + ex, p.cz + ez, (i) => {
         const cx = this.x0 + ((i % this.nx) + 0.5) * CELL;
         const cz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL;
@@ -77,20 +96,15 @@ export class NavGrid {
       });
     }
 
-    // Hanya rasterisasi cekungan di petaknya. Nol di luar primitif bukan lantai
-    // yang menutupi lembah. Ketinggian ini juga memilih dinding desa yang aktif.
+    // Lembah dan gua. Ketinggiannya juga memilih dinding yang aktif.
     const basin = terrain.basin;
-    if (basin) this.forCells(basin.x0, basin.z0, basin.x1, basin.z1, (i) => {
-      if (this.h[i] !== 0) return;
-      const x = this.x0 + ((i % this.nx) + 0.5) * CELL;
-      const z = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL;
-      this.h[i] = basin.height(x, z);
-    });
+    if (basin) this.forCells(basin.x0, basin.z0, basin.x1, basin.z1, (i) => (this.later[i] = 1));
 
     const cave = terrain.underground;
     if (cave && refY < cave.below) this.forCells(cave.x0, cave.z0, cave.x1, cave.z1, i => {
       const floor = cave.height(this.x0 + (i % this.nx + .5) * CELL,
         this.z0 + (Math.floor(i / this.nx) + .5) * CELL);
+      this.later[i] = 0;
       if (floor === undefined) this.blocked[i] = 1;
       else this.h[i] = floor;
     });
@@ -100,12 +114,12 @@ export class NavGrid {
     for (const s of terrain.solids) {
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);
-      const hu = s.hu + inflate;
-      const hv = s.hv + inflate;
+      const hu = s.hu + ROOMY_R;
+      const hv = s.hv + ROOMY_R;
       const ex = Math.abs(hu * c) + Math.abs(hv * sn);
       const ez = Math.abs(hu * sn) + Math.abs(hv * c);
       this.forCells(s.cx - ex, s.cz - ez, s.cx + ex, s.cz + ez, (i) => {
-        if (this.blocked[i] || !terrain.solidActive(s, this.h[i])) return;
+        if (this.blocked[i]) return;
         const px = this.x0 + ((i % this.nx) + 0.5) * CELL - s.cx;
         const pz = this.z0 + (Math.floor(i / this.nx) + 0.5) * CELL - s.cz;
         const u = px * c - pz * sn;
@@ -113,9 +127,28 @@ export class NavGrid {
         // persegi panjang bersudut membulat (jarak ke kotak asli ≤ inflate)
         const du = Math.max(0, Math.abs(u) - s.hu);
         const dv = Math.max(0, Math.abs(v) - s.hv);
-        if (du * du + dv * dv <= inflate * inflate) this.blocked[i] = 1;
+        const d2 = du * du + dv * dv;
+        if (d2 > ROOMY_R * ROOMY_R || !terrain.solidActive(s, this.heightOf(i))) return;
+        if (d2 <= inflate * inflate) this.blocked[i] = 1;
+        else this.tight[i] = 1;
       });
     }
+    // 3) kaki panggung, peti, dan tebing: badan ikut tertahan di tepinya
+    for (let c = 0; c < n; c++) {
+      if (!(this.h[c] > MAX_STEP)) continue;
+      for (const k of [c - 1, c + 1, c - this.nx, c + this.nx]) if (k >= 0 && k < n && this.h[c] - this.h[k] > MAX_STEP) this.tight[k] = 1;
+    }
+  }
+
+  private heightOf(i: number) {
+    if (!this.later[i]) return this.h[i];
+    this.later[i] = 0;
+    const { x, z } = this.center(i), { basin } = this.terrain;
+    let h = this.h[i];
+    for (const p of this.fields) h = Math.max(h, this.terrain.primHeight(p, x, z, this.refY));
+    // Nol di luar primitif bukan lantai yang menutupi lembah.
+    if (h === 0 && basin && x >= basin.x0 && x <= basin.x1 && z >= basin.z0 && z <= basin.z1) h = basin.height(x, z);
+    return (this.h[i] = h);
   }
 
   private forCells(ax: number, az: number, bx: number, bz: number, fn: (i: number) => void) {
@@ -165,10 +198,10 @@ export class NavGrid {
   }
 
   private passable(a: number, b: number) {
-    return !this.blocked[b] && Math.abs(this.h[a] - this.h[b]) <= MAX_STEP;
+    return !this.blocked[b] && Math.abs(this.heightOf(a) - this.heightOf(b)) <= MAX_STEP;
   }
 
-  /** Garis pandang di grid (supercover) antara dua titik dunia: semua sel yang dilewati bebas & landai. */
+  /** Garis pandang di grid (supercover) antara dua titik dunia: semua sel yang dilewati bebas, landai, dan lega. */
   lineClear(ax: number, az: number, bx: number, bz: number) {
     const dx = bx - ax;
     const dz = bz - az;
@@ -182,6 +215,7 @@ export class NavGrid {
       if (c < 0) return false;
       if (c !== prev) {
         if (!this.passable(prev, c)) return false;
+        if (this.tight[c] && t * len > TIGHT_END && (1 - t) * len > TIGHT_END) return false;
         // langkah diagonal: dua sel sisi juga harus bebas (tidak menyerempet sudut)
         const pi = prev % this.nx;
         const ci = c % this.nx;
@@ -274,7 +308,7 @@ export class NavGrid {
           const k = j * nx + i;
           if (this.closed[k] === gen || !this.passable(c, k)) continue;
           if (di !== 0 && dj !== 0 && (this.blocked[cj * nx + i] || this.blocked[j * nx + ci])) continue;
-          const ng = this.g[c] + (di !== 0 && dj !== 0 ? SQRT2 : 1);
+          const ng = this.g[c] + (di !== 0 && dj !== 0 ? SQRT2 : 1) + (this.tight[k] ? TIGHT_COST : 0);
           if (this.stamp[k] === gen && ng >= this.g[k]) continue;
           this.stamp[k] = gen;
           this.g[k] = ng;
