@@ -98,6 +98,13 @@ export function gaitParams(v: number): GaitParams {
 }
 
 const AIM_WALK_HZ = gaitParams(2).f;
+// Pure A/D sidestep, proportioned after motion capture of a person walking
+// sideways at the same speed for their height. The leading foot opens on a
+// front track, the other crosses well past it on a track behind.
+const SIDE_HZ = 1.39;
+const SIDE_BETA = 0.59;
+const SIDE_FRONT = 0.055;
+const SIDE_LANE = 0.25;
 const AIM_TURN_LIMIT = Math.PI / 2;
 
 export type LegMode = 'stance' | 'swing' | 'settle';
@@ -383,6 +390,23 @@ export class Locomotion {
   private aimBlend = 0;
   private sideWalkS = new Spring(0);
   private aimShuffleS = new Spring(1);
+  /** Commanded sidestep direction (+1 = character's left), kept while the last step finishes. */
+  strafeDir = 0;
+  /** Time left to turn the feet around after A/D reverses. */
+  private strafeFlip = 0;
+  private strafeHold = false;
+  /** A foot caught in the air by a reversal: it still finishes its old step, short, as a brace. */
+  private strafeBrace: Leg | null = null;
+  /** 1 = foot swings on the front track as the leading foot, 0 = crosses behind. */
+  private strafeRole: [number, number] = [0, 0];
+  private strafeTrackS = [new Spring(0), new Spring(0)];
+  /** Set at lift-off when a sidestep left this foot on the far side of the other. */
+  private strafeCrossed = [false, false];
+  private strafeRecent = 0;
+  private strafeHzS = new Spring(0);
+  /** Weight of the walking A/D sidestep. Stays 0 on the way into a sideways run. */
+  private sidestepS = new Spring(0);
+  get aimSidestep() { return this.sidestepS.value * this.aimWeight; }
   get aimSideWalk() { return this.sideWalkS.value * this.aimWeight; }
   aimLookYaw = 0; // relative to the pelvis
   aimPitch = 0;
@@ -699,6 +723,15 @@ export class Locomotion {
     this.setBodyAim(null);
     this.aimBlend = this.aimLookYaw = this.aimPitch = 0;
     this.sideWalkS.reset(0);
+    this.strafeDir = this.strafeFlip = 0;
+    this.sidestepS.reset(0);
+    this.strafeHold = false;
+    this.strafeBrace = null;
+    this.strafeRole = [0, 0];
+    for (const track of this.strafeTrackS) track.reset(0);
+    this.strafeCrossed = [false, false];
+    this.strafeRecent = 0;
+    this.strafeHzS.reset(0);
     this.aimShuffleS.reset(1);
     this.rawWantYaw = null;
     this.state = 'idle';
@@ -2001,6 +2034,10 @@ export class Locomotion {
     const strafe = smoothstep(0.76, 0.97, Math.abs(lateralSpeed) / Math.max(0.5, v));
     const continuing = this.sideWalkS.value * smoothstep(0.76, 0.97, lateral / Math.max(0.1, v, vdm));
     this.sideWalkS.update(Math.max(strafe, continuing) * (1 - smoothstep(1.85, 3.1, v)), 32, dt);
+    const walking = this.aimYaw !== null && vdm < V_WALK_MAX ? this.sideWalkS.value : 0;
+    if (this.sidestepS.update(walking, 32, dt) < 1e-4 && !walking) this.sidestepS.reset(0);
+    this.strafeRecent = this.sidestepS.value > 0.3 ? 1.2 : Math.max(0, this.strafeRecent - dt);
+    this.planStrafeTurn(lateralSpeed, this.vdx * aimCos - this.vdz * aimSin, dt);
     // Blend between pelvis-relative and world-space foot paths over time.
     // A W/S reversal must not switch the reference frame in mid-swing.
     const forwardWalk = smoothstep(0.65, 0.96, this.forwardSpeed / Math.max(0.75, v));
@@ -2084,7 +2121,8 @@ export class Locomotion {
       const cs = aimCos, sn = aimSin;
       const run = smoothstep(1.85, 3.1, v);
       const sideWeight = smoothstep(0.08, 0.85, lateral) * (1 - run);
-      let f = lerp(this.gp.f, Math.max(this.gp.f, AIM_WALK_HZ), sideWeight);
+      const sidestep = this.sidestepS.value;
+      let f = lerp(this.gp.f, Math.max(this.gp.f, lerp(AIM_WALK_HZ, SIDE_HZ, sidestep)), sideWeight);
       if (vdm < 0.06) f = Math.max(f, AIM_WALK_HZ);
       // A reversal can leave the new support foot well behind the hips.
       // Only shorten this step if the next contact would come out of reach.
@@ -2102,11 +2140,23 @@ export class Locomotion {
         const span = Math.hypot(hipX + this.vx * remain - leg.ankle.x, hipZ + this.vz * remain - leg.ankle.z);
         f = lerp(f, Math.max(f, 1.95), smoothstep(0.54, 0.64, span) * (1 - run));
       }
+      let turnHz = 0;
+      if (this.strafeFlip > 0) {
+        // The new leading foot hangs while the hips brake, then opens at full
+        // rhythm. The other one is only in the way, so set it down quickly.
+        const braking = smoothstep(-0.1, 0.4, -lateralSpeed * this.strafeDir);
+        for (const leg of this.legs) {
+          if (leg.mode !== 'swing') continue;
+          turnHz = leg.side === this.stepDir(leg) && !this.strafeBrace ? (0.55 - f) * braking : Math.max(0, 1.8 - f);
+        }
+      }
+      const hang = this.strafeHzS.update(turnHz, 34, dt);
+      if (Math.abs(hang) > 1e-3) f = Math.max(0.4, f + hang);
       const back = smoothstep(0, -0.85, this.forwardSpeed / Math.max(v, 0.1));
       f = Math.max(f, this.gp.f + back * lerp(0.19, 0.22, run) + run * 0.12 * Math.abs(lateralSpeed) / Math.max(v, 0.1));
       // Preserve flight at sprint speed. Backpedalling has a shorter support
       // sweep because the ankle cannot extend through a forward toe-off.
-      let beta = lerp(this.gp.beta, Math.min(this.gp.beta, 0.53), sideWeight);
+      let beta = lerp(this.gp.beta, lerp(Math.min(this.gp.beta, 0.53), SIDE_BETA, sidestep), sideWeight);
       beta = lerp(beta, Math.min(beta, 0.66 * f / Math.max(v, 0.1)), back * run);
       this.gp = { f, beta, lam: vCadence / f };
     }
@@ -2140,6 +2190,66 @@ export class Locomotion {
     else this.runSettle(dt);
 
     for (const leg of this.legs) this.computeSupport(leg);
+  }
+
+  /** Remember whether this foot starts its step tangled with the other one. */
+  private markCrossed(leg: Leg) {
+    const i = leg === this.legs[0] ? 0 : 1;
+    this.strafeCrossed[i] = false;
+    if (this.aimYaw === null || !this.strafeRecent) return;
+    const other = this.legs[1 - i].ankle;
+    const gap = leg.side * ((leg.ankle.x - other.x) * Math.cos(this.aimYaw) - (leg.ankle.z - other.z) * Math.sin(this.aimYaw));
+    this.strafeCrossed[i] = gap < 0.08;
+    this.strafeTrackS[i].reset(0);
+  }
+
+  /** Travel direction this foot is stepping for. */
+  private stepDir(leg: Leg) {
+    return leg === this.strafeBrace ? -this.strafeDir : this.strafeDir;
+  }
+
+  /**
+   * A/D reversal. People brake on the feet they have down, then the foot that
+   * will lead the new direction goes first. Carrying on with the old footfall
+   * order leaves both feet behind while the body is already travelling.
+   */
+  private planStrafeTurn(speed: number, want: number, dt: number) {
+    this.strafeHold = false;
+    this.strafeFlip = Math.max(0, this.strafeFlip - dt);
+    if (this.aimYaw === null || this.sidestepS.value < 0.05 || this.speed > V_WALK_MAX) {
+      this.strafeDir = this.strafeFlip = 0;
+      this.strafeBrace = null;
+      if (this.aimYaw === null || Math.abs(want) < 0.3) return;
+    }
+    const lead = this.legs[want > 0 ? 0 : 1], trail = this.legs[want > 0 ? 1 : 0];
+    const open = lead.side * ((lead.ankle.x - trail.ankle.x) * Math.cos(this.aimYaw)
+      - (lead.ankle.z - trail.ankle.z) * Math.sin(this.aimYaw));
+    if (Math.abs(want) > 0.3) {
+      const dir = Math.sign(want);
+      if (this.strafeDir && dir !== this.strafeDir && speed * dir < -0.15) {
+        this.strafeFlip = 0.7;
+        const air = this.legs.find(l => l.mode === 'swing') ?? null;
+        // Unless it already hangs on the side it now has to open.
+        this.strafeBrace = air === lead && open > 0.22 ? null : air;
+      }
+      this.strafeDir = dir;
+    } else this.strafeFlip = 0;
+    if (!this.strafeFlip || this.strafeBrace?.mode === 'stance') this.strafeBrace = null;
+    this.legs.forEach((leg, i) => {
+      const role = leg.side === this.stepDir(leg) ? 1 : 0;
+      if (leg.mode === 'stance') this.strafeRole[i] = role;
+      else this.strafeRole[i] = lerp(this.strafeRole[i], role, Math.min(1, 9 * dt));
+    });
+    if (!this.strafeFlip || this.state !== 'moving' || this.legs.some(l => l.mode !== 'stance' || this.isFree(l))) return;
+    if (speed * this.strafeDir < -0.3) {
+      this.strafeHold = true;
+      return;
+    }
+    // From a wide stance push off and bring the trailing foot through.
+    const next = open > 0.32 ? trail : lead;
+    this.psi = frac(this.gp.beta + 0.002 - next.off);
+    for (const leg of this.legs) leg.prevQ = leg.q = frac(this.psi + leg.off);
+    this.strafeFlip = 0;
   }
 
   private syncFree(leg: Leg) {
@@ -2334,7 +2444,7 @@ export class Locomotion {
   private runSchedule(dt: number) {
     const { f, beta } = this.gp;
     const endingWalk = this.aiming && this.speed < 0.38 && Math.hypot(this.vdx, this.vdz) < 0.06;
-    this.psi = frac(this.psi + f * dt);
+    if (!this.strafeHold) this.psi = frac(this.psi + f * dt);
     this.stepU = frac(2 * this.psi);
     let airborne = 0;
 
@@ -2466,11 +2576,14 @@ export class Locomotion {
             this.effectiveFaceYaw === null &&
             (Math.abs(this.turnRateS.value) > 0.55 ||
               (this.rawWantYaw !== null && Math.abs(wrapAngle(this.rawWantYaw - this.heading)) > 0.18));
-          const maxPlanS = this.stopAnchor.active || releasingNow ? 0.88 : activeTurn ? 0.86 : 0.72;
+          const strafeTurn = this.strafeFlip > 0;
+          const maxPlanS = this.stopAnchor.active || releasingNow ? 0.88 : activeTurn || strafeTurn ? 0.86 : 0.72;
           if (leg.s < maxPlanS) {
             const blend =
               this.stopAnchor.active
                 ? Math.min(1, 24 * dt)
+                : strafeTurn
+                  ? 7 * dt // ease around in the air
                 : activeTurn
                   ? Math.min(1, 22 * dt)
                   : releasingNow
@@ -2506,6 +2619,7 @@ export class Locomotion {
       other.prevQ = other.q;
     }
     leg.mode = 'swing';
+    this.markCrossed(leg);
     leg.pivotLift = 0;
     leg.landOverAbyss = false;
     leg.loBeta = Math.min(leg.q, 0.88);
@@ -2669,6 +2783,11 @@ export class Locomotion {
 
     let toeBias = 0;
     let aimStride = 0;
+    const sidestep = this.aimYaw !== null && this.strafeDir ? this.sidestepS.value : 0;
+    const stepDir = this.stepDir(leg);
+    const oldPitch = leg.landPitch;
+    let crossing = 1;
+    const strafeLead = leg.side === stepDir;
     if (this.aimYaw !== null) {
       // Plan in camera space. During a sidestep the leading foot opens a
       // little forward, the other closes on a separate track behind it.
@@ -2698,6 +2817,19 @@ export class Locomotion {
       const toeYaw = this.aimYaw + side * (opening ? 0.26 : 0.14);
       toeBias = sideStep * wrapAngle(toeYaw - predHeading);
       brakeHeelDig = -0.24 * backward * aimStride - 0.10 * sideStep;
+      if (sidestep > 0) {
+        // Half of the ground covered in stance lies ahead of where the foot
+        // is centred, so a slower step shrinks back towards standing width.
+        const travel = Math.max(0, (simVx * ac - simVz * as) * stepDir);
+        const half = 0.5 * p.beta * travel / p.f;
+        const sx = stepDir * Math.min(0.41, strafeLead ? 0.11 + half : half - 0.05);
+        const sz = strafeLead ? SIDE_FRONT : SIDE_FRONT - SIDE_LANE;
+        rlx = lerp(rlx, sx * ac + sz * as, sidestep);
+        rlz = lerp(rlz, -sx * as + sz * ac, sidestep);
+        // The crossing foot turns out with its hip, the leading one faces the aim.
+        const sideToe = this.aimYaw + stepDir * (strafeLead ? 0.05 : -0.26);
+        toeBias = lerp(toeBias, wrapAngle(sideToe - predHeading), sidestep);
+      }
     } else if (effFace !== null && (sp > 0.06 || vdm > 0.06)) {
       const mvx = sp > 0.08 ? this.vx : this.vdx;
       const mvz = sp > 0.08 ? this.vz : this.vdz;
@@ -2940,6 +3072,30 @@ export class Locomotion {
         const correction = leg.side * lerp(beside, clamp(gap, minGap, 0.945) - gap, separation);
         lx += correction * ac;
         lz -= correction * as;
+        if (sidestep > 0) {
+          // How far this foot lands past the support in the travel direction.
+          let past = strafeLead ? gap : -gap;
+          let deep = stagger;
+          if (strafeLead) past = clamp(past, 0.14, 0.78);
+          else if (supportZ > -0.09) {
+            // Normal step: cross on the track behind the leading foot.
+            past = clamp(past, -0.78, 0.42);
+            deep = lerp(deep, Math.min(deep, -SIDE_LANE), smoothstep(-0.26, -0.12, past));
+          } else {
+            // Just reversed, so the support is still on the rear track. Stay on
+            // whichever side of it the foot is now and let the leading foot go.
+            const now = stepDir * ((leg.ankle.x - support.ankle.x) * ac - (leg.ankle.z - support.ankle.z) * as);
+            if (now > 0) {
+              past = clamp(past, 0.12, 0.42);
+              deep = Math.max(deep, SIDE_LANE);
+            } else past = clamp(past, -0.6, -0.14);
+          }
+          crossing = smoothstep(-0.15, 0.12, past);
+          const tx = support.ankle.x + past * stepDir * ac + deep * as;
+          const tz = support.ankle.z - past * stepDir * as + deep * ac;
+          lx = lerp(lx, tx, sidestep);
+          lz = lerp(lz, tz, sidestep);
+        }
       }
     }
     if (this.terrain.solids.length || this.terrain.moving.length) {
@@ -3179,6 +3335,11 @@ export class Locomotion {
         const walkHeelStrike = 0.24 * smoothstep(0.25, 1.8, sp) * (1 - runCap) * (1 - maxBrake);
         const runStrikeLift = 0.08 * runCap * (1 - maxBrake);
         leg.landPitch = clamp(this.tmpA.pitch + brakeHeelDig + walkHeelStrike + runStrikeLift, -0.35, 0.44);
+        // Reaching back and across, a foot arrives on its toes. The leading one lands flat.
+        if (sidestep > 0) {
+          const target = this.tmpA.pitch + (strafeLead ? 0.03 : -0.32 * crossing);
+          leg.landPitch = lerp(leg.landPitch, lerp(oldPitch, target, blend >= 0.999 ? 1 : blend), sidestep);
+        }
       }
     }
     const travel = Math.hypot(leg.land.x - leg.lo.x, leg.land.z - leg.lo.z);
@@ -3291,6 +3452,44 @@ export class Locomotion {
       pz = lerp(pz,lerp(leg.lo.z,leg.land.z,sSmooth),shuffle);
     }
 
+    const index = leg === this.legs[0] ? 0 : 1;
+    const sidestep = this.aimYaw !== null && leg.mode === 'swing' ? this.sidestepS.value * shuffle : 0;
+    // Whatever follows a sidestep still has to untangle the feet it left crossed.
+    const untangle = this.aimYaw === null ? 0 : Math.max(sidestep, this.strafeCrossed[index] ? 1 : 0);
+    if (this.aimYaw !== null && untangle > 0) {
+      // The feet cross on separate tracks. Pick the side to pass the support on
+      // from both footprints, be there before the legs meet, and only change
+      // tracks once they are apart again.
+      const support = this.legs[1 - index].ankle;
+      const ac = Math.cos(this.aimYaw), as = Math.sin(this.aimYaw);
+      const role = this.strafeRole[index];
+      const x0 = (leg.lo.x - support.x) * ac - (leg.lo.z - support.z) * as;
+      const x1 = (leg.land.x - support.x) * ac - (leg.land.z - support.z) * as;
+      const d0 = (leg.lo.x - support.x) * as + (leg.lo.z - support.z) * ac;
+      const d1 = (leg.land.x - support.x) * as + (leg.land.z - support.z) * ac;
+      let depth = lerp(d0, d1, sSmooth), bow = lerp(-0.045, 0.075, role);
+      if (x0 * x1 < 0) {
+        const detour = (track: number) => 1.3 * Math.max(0, 0.25 - track * d0) + Math.max(0, 0.25 - track * d1);
+        const ahead = detour(1) - detour(-1);
+        const track = Math.abs(ahead) > 0.02 ? -Math.sign(ahead) : role > 0.5 ? 1 : -1;
+        const pass = track * Math.max(0.25, Math.min(track * d0, track * d1));
+        const width = Math.abs(x1 - x0);
+        const meet = clamp((Math.abs(x0) - 0.12) / width, 0.1, 0.5);
+        const clear = clamp((Math.abs(x0) + 0.13) / width, meet, 0.84);
+        depth = sSmooth < clear
+          ? lerp(d0, pass, smoothstep(0, meet, sSmooth))
+          : lerp(pass, d1, smoothstep(clear, 1, sSmooth));
+        bow = track > 0 ? 0.075 : -0.045;
+      }
+      // Each foot also swings a little around the other leg.
+      const round = bow * Math.sin(Math.PI * s) * smoothstep(0.12, 0.6, Math.abs(x1 - x0));
+      const offset = this.strafeTrackS[index];
+      if (s < 0.02) offset.reset(0);
+      const o = offset.update(depth - lerp(d0, d1, sSmooth) + round, 38, dt);
+      px = lerp(px, lerp(leg.lo.x, leg.land.x, sSmooth) + o * as, untangle);
+      pz = lerp(pz, lerp(leg.lo.z, leg.land.z, sSmooth) + o * ac, untangle);
+    }
+
     // When a tap reverses the swing, pass beside the loaded ankle until
     // the two feet are on separate tracks again. Keep both contacts fixed.
     if (this.aimYaw !== null && shuffle > 0 && leg.mode === 'swing') {
@@ -3298,7 +3497,8 @@ export class Locomotion {
       const dx = px - support.ankle.x, dz = pz - support.ankle.z;
       const ac = Math.cos(this.aimYaw), as = Math.sin(this.aimYaw);
       const gap = leg.side * (dx * ac - dz * as);
-      const near = smoothstep(0.315, 0.19, Math.abs(dx * as + dz * ac));
+      const depth = dx * as + dz * ac;
+      const near = smoothstep(0.315, 0.19, Math.abs(depth)) * (1 - untangle);
       const arc = smoothstep(0, 0.25, s) * smoothstep(1, 0.74, s);
       const shift = leg.side * clamp(0.14 - gap, 0, 0.14) * near * arc * shuffle;
       px += shift * ac;
@@ -3423,6 +3623,12 @@ export class Locomotion {
       leg.landPitch * smoothstep(0.58, 1, s) +
       pushToeExtend +
       heelStrikeLift;
+    if (sidestep > 0) {
+      const cross = leg.landPitch * smoothstep(0.4, 1, s) - 0.30 * Math.sin(Math.PI * s);
+      const open = leg.landPitch * smoothstep(0.58, 1, s) - 0.20 * Math.sin(Math.PI * clamp(s / 0.55, 0, 1));
+      const role = this.strafeRole[leg === this.legs[0] ? 0 : 1];
+      leg.pitch = lerp(leg.pitch, leg.loPitch * (1 - smoothstep(0, 0.42, s)) + lerp(cross, open, role), sidestep);
+    }
 
     // Jaminan FISIK 100% BEBAS TEMBUS DINDING & LANTAI ANAK TANGGA / PLATFORM (5 titik sepanjang telapak, TIDAK ditimpa ulang!):
     const swingRefY = Math.max(this.groundS.value, leg.loGroundY, landG);
@@ -3526,7 +3732,8 @@ export class Locomotion {
     const m = Math.max(geomRoll, phaseRoll);
     let pushMax = lerp(0.78, 1.04, runRollDelay);
     if (this.aiming) {
-      pushMax *= lerp(0.12, 1, smoothstep(0.1, 0.95, this.forwardSpeed / Math.max(0.01, sp)));
+      pushMax *= Math.max(0.28 * this.sidestepS.value,
+        lerp(0.12, 1, smoothstep(0.1, 0.95, this.forwardSpeed / Math.max(0.01, sp))));
     } else if (this.isOmniPush && sp < V_WALK_MAX) {
       pushMax *= lerp(.22,1,smoothstep(.18,.85,this.forwardSpeed / Math.max(.01,sp)));
     }
@@ -3630,6 +3837,7 @@ export class Locomotion {
 
   private beginSettle(leg: Leg, preserveProgress = 0, yaw = this.heading) {
     leg.mode = 'settle';
+    if (!preserveProgress) this.markCrossed(leg);
     leg.landOverAbyss = false;
     // Gunakan tinggi TANAH aktual di titik lepas (BUKAN `leg.lo.y - ankleH` yang naik +9cm saat tumit jalan terangkat,
     // yang sebelumnya dikira turun anak tangga 9cm lalu memicu hentakan `stepDownLandingDip` kaku di kaki kedua!).

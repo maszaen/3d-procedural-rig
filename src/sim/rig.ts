@@ -133,6 +133,10 @@ export class Rig {
   private swayS = new Spring();
   private twistS = new Spring();
   private closingHipS = new Spring();
+  private strafeYawS = new Spring();
+  private strafeRollS = new Spring();
+  private strafeLeadS = new Spring();
+  private armHangS = new Spring();
   private legExtS = new Spring(0.99998);
   private legSpanS = new Spring(0.00018);
   private liftSm = [new Spring(), new Spring()];
@@ -280,8 +284,10 @@ export class Rig {
     const lateralWalk = L.aimSideWalk;
     const footX = L.legs[0].ankle.x - L.legs[1].ankle.x;
     const footZ = L.legs[0].ankle.z - L.legs[1].ankle.z;
+    const sidestep = L.aimSidestep;
     let leadWeight = 0;
     let closingHip = 0;
+    let strafeYaw = 0;
     if (lateralWalk > 0) {
       // Shift over the forward foot as the other passes behind it. Use the
       // actual footprints so reversing the input won't instantly swap sides.
@@ -296,6 +302,9 @@ export class Rig {
         const phase = smoothstep(0.02, 0.60, rear.s) * smoothstep(1, 0.70, rear.s);
         closingHip = rear.side * phase * smoothstep(0.06, 0.24, Math.abs(stagger));
       }
+      // At a walk the rear hip stays with its foot for the whole step: furthest
+      // back while the feet are crossed, nearly square as the lead foot opens.
+      strafeYaw = -clamp(stagger / 0.2, -1, 1) * clamp(0.20 - 0.27 * spread, 0, 0.32);
       leadWeight = lateralWalk * smoothstep(0.78, 0.01, spread) * clamp(stagger / 0.26, -1, 1);
       // Shift in depth only. A sideways offset here would brake the visible
       // body on every closing step even at constant movement speed.
@@ -304,7 +313,7 @@ export class Rig {
       pelvis.z += depth * Math.cos(L.aimLookYaw);
     }
     const closing = this.closingHipS.update(closingHip, 30, dt);
-    const sideYaw = 0.21 * closing;
+    const sideYaw = lerp(0.21 * closing, this.strafeYawS.update(strafeYaw, 30, dt), sidestep);
 
     // Hitung kemiringan seluruh badan (whole-body bank dari tumpuan kaki -> panggul -> dada -> kepala)
     // sebelum IK kaki agar posisi sendi panggul kiri/kanan 100% selaras miring badan (TIDAK patah di pinggang!)
@@ -318,7 +327,16 @@ export class Rig {
     // Square up to the aim direction when the leading foot opens again.
     // Keep the movement heading independent so planted feet stay put.
     const hipYaw = lerp(this.twistS.value, -0.13 * hipStride, aim);
-    const hipDip = leadWeight * (0.02 + 0.09 * Math.abs(closing));
+    const hipDip = leadWeight * lerp(0.02 + 0.09 * Math.abs(closing), 0.06, sidestep);
+    // The trunk rides over whichever foot carries it, and tips slightly into
+    // a start, stop or reversal. The arms hang from it and trail behind.
+    const gaze = L.heading + L.aimLookYaw;
+    const sideV = L.vx * Math.cos(gaze) - L.vz * Math.sin(gaze);
+    const sideWant = L.vdx * Math.cos(gaze) - L.vdz * Math.sin(gaze);
+    const push = sidestep * clamp((sideWant - sideV) / 1.6, -1, 1);
+    const strafeRoll = this.strafeRollS.update(0.05 * sidestep * supDiff + 0.05 * push, 15, dt);
+    const armHang = this.armHangS.update(-1.3 * strafeRoll - 0.10 * push, 11, dt);
+    const leadDir = this.strafeLeadS.update(L.strafeDir, 14, dt);
     this.te.set(prePitch, lerp(hipYaw, L.aimLookYaw + sideYaw, lateralWalk), -preRoll - hipDip, 'YXZ');
     this.tq.setFromEuler(this.te);
 
@@ -525,7 +543,7 @@ export class Rig {
     tPitch += 0.24 * wall + (support?.kind === 'floor' ? 0.12 : 0.18) * seated
       + 0.24 * Math.sin(Math.PI * seated) + 0.012 * breath * Math.max(crouchIdle, rest);
     const turnRoll = clamp(L.bankS.value * 0.98 + 0.05 * L.leanL, -0.22, 0.22);
-    const tRoll = turnRoll + hipRoll - 1.5 * L.extSway + 0.045 * wall - 0.021 * crouch * still;
+    const tRoll = turnRoll + hipRoll + strafeRoll - 1.5 * L.extSway + 0.045 * wall - 0.021 * crouch * still;
     twist += 0.065 * wall + 0.032 * crouch * still;
 
     for (let i = 0; i < 2; i++) {
@@ -613,7 +631,17 @@ export class Rig {
       // jongkok: ayunan kecil, tangan maju dekat lutut; mengendap: siku menekuk ke depan, ayunan minim (menjaga keseimbangan)
       const kC = L.stanceCrouchS;
       const kS = L.stanceSneakS;
-      const contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate * (1 - 0.26 * kC) * (1 - 0.72 * kS);
+      let contraSignal = (unitWave >= 0 ? unitWave * fwdAmp : unitWave * backAmp) * armGate * (1 - 0.26 * kC) * (1 - 0.72 * kS);
+      const loose = sidestep * (1 - kC) * (1 - kS);
+      if (loose > 0) {
+        // Nothing drives a full fore-aft swing in a sidestep. The arms hang
+        // relaxed and a little back; the one beside the crossing leg moves
+        // most, forward as that leg goes behind.
+        const cycle = L.legs[L.strafeDir < 0 ? 1 : 0].q + Math.atan(wGait / ARM_SWING_W) / Math.PI;
+        const crossing = 0.5 - 0.5 * clamp(side * leadDir, -1, 1);
+        const wave = lerp(0.055 * Math.cos(TAU * (cycle - 0.79)), 0.10 * Math.cos(TAU * (cycle - 0.54)), crossing);
+        contraSignal = lerp(contraSignal, (wave - 0.33) * armGate, loose);
+      }
 
       // Saat ngerem keras, buka sedikit ke samping-belakang rileks (BUKAN angkat dua tangan tinju di depan dada!)
       const turnBalance = aim * still * side * clamp(L.yawRate * 0.035, -0.14, 0.14);
@@ -630,6 +658,7 @@ export class Rig {
       const turnBalanceAbd = 0.04 * clamp(Math.abs(L.bankS.value) / 0.18, 0, 1);
       let flexTarget = clamp(lerp(walkFlexTarget, runFlexTarget, runB) + 0.16 * brakeArmBrace, 0.06, 1.88);
       const crouchFlex = lerp(0.55 + side * 0.14 * still, 1.18 + 0.27 * flexWave, smoothstep(0.9, 2.8, v));
+      if (loose > 0) flexTarget = lerp(flexTarget, 0.46, loose * armGate);
       flexTarget = lerp(lerp(flexTarget, crouchFlex, kC), 1.25, kS) + wall * (side > 0 ? 0.33 : 0.62);
       const flex = this.armFlex[i].update(flexTarget + 0.12 * aim * (1 - kS) * (1 - runB), ARM_FLEX_W, dt);
       const abd =
@@ -641,7 +670,8 @@ export class Rig {
         0.11 * strafeOut +
         0.2 * brakeArmBrace +
         0.05 * kC +
-        0.17 * kS;
+        0.17 * kS +
+        side * armHang;
       P.elbowFlex[i] = flex;
 
       rootT.set(side * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0);
