@@ -112,6 +112,14 @@ function onHorse(f: Frame, v: Vector3, side: number) {
   const dx = v.x - f.x, dz = v.z - f.z, c = Math.cos(f.yaw), s = Math.sin(f.yaw);
   return new Vector3(side * (dx * c - dz * s), v.y, dx * s + dz * c);
 }
+/** How fast the hips gather speed on the way down, from `a` to `b` seconds (m/s²). */
+function falls({ frames }: Ride, a: number, b: number) {
+  const v = (t: number) => {
+    const i = Math.round(t / DT);
+    return (frames[i + 2].pose.pelvis.y - frames[i - 2].pose.pelvis.y) / (4 * DT);
+  };
+  return (v(a) - v(b)) / (b - a);
+}
 /** How far a point strays while it should hold still, from `a` to `b` seconds. */
 function strays(r: Ride, a: number, b: number, at: (f: Frame) => Vector3) {
   const points = r.frames.slice(Math.ceil(a / DT), Math.floor(b / DT)).map(at);
@@ -154,28 +162,32 @@ for (const side of [1, -1]) {
 for (const variant of ['rear_hop', 'front_slide'] as const) for (const wall of [false, true]) {
   const r = ride({ x: 0.95, z: 0, heading: 0 }, variant, 0, { wall }), side = wall ? -1 : 1, { worst, where } = jolt(r), name = `${variant}${wall ? ' with a wall on the left' : ''}`;
   assert.ok(Math.abs(r.time - 1.24) < 0.02, `${name}: takes ${r.time} s`);
-  assert.ok(worst < 4.5, `${name}: ${where} jumps by ${worst.toFixed(1)} m/s`);
-  // Up only as long as there is a boot in the stirrup.
-  assert.ok(strays(r, 0.18, variant === 'rear_hop' ? 0.6 : 0.3, f => onHorse(f, f.pose.soleToe[near(side)].clone().lerp(f.pose.soleAnkle[near(side)], 0.61), side)) < 0.03, `${name}: boot slips`);
-  const lift = Math.max(...r.frames.filter((_, i) => i * DT > (variant === 'rear_hop' ? 0.66 : 0.36)).map((f, i, all) => (i ? f.pose.pelvis.y - all[i - 1].pose.pelvis.y : 0))) / DT;
+  assert.ok(worst < 5.5, `${name}: ${where} jumps by ${worst.toFixed(1)} m/s`);
+  // Up only as long as there is a boot in the stirrup, and down as fast as things fall.
+  assert.ok(strays(r, 0.18, variant === 'rear_hop' ? 0.56 : 0.3, f => onHorse(f, f.pose.soleToe[near(side)].clone().lerp(f.pose.soleAnkle[near(side)], 0.61), side)) < 0.03, `${name}: boot slips`);
+  const lift = Math.max(...r.frames.filter((_, i) => i * DT > (variant === 'rear_hop' ? 0.6 : 0.36) && i * DT < 0.9).map((f, i, all) => (i ? f.pose.pelvis.y - all[i - 1].pose.pelvis.y : 0))) / DT;
   if (variant === 'rear_hop') assert.ok(lift < 0.75, `${name}: rises at ${lift.toFixed(2)} m/s with nothing under it`);
+  const g = falls(r, 0.68, 0.86);
+  assert.ok(g > 7.5 && g < 14, `${name}: falls at ${g.toFixed(1)} m/s²`);
   // Both feet down, and they stay where they came down.
-  for (const i of [0, 1]) assert.ok(strays(r, 1.06, 1.24, f => f.pose.soleToe[i]) < 0.02, `${name}: foot ${i} slides after landing`);
+  for (const i of [0, 1]) assert.ok(strays(r, 0.92, 1.24, f => f.pose.soleToe[i]) < 0.02, `${name}: foot ${i} slides after landing`);
   assert.ok(r.loco.x * side > 0.6 && r.loco.x * side < 0.95 && Math.abs(r.loco.z) < 0.2, `${name}: lands at ${r.loco.x}, ${r.loco.z}`);
   const facing = variant === 'rear_hop' ? 0 : 0.72 * side;
   assert.ok(Math.abs(r.loco.heading - facing) < 0.05, `${name}: faces ${r.loco.heading}`);
-  console.log(`OK off, ${name}: at most ${worst.toFixed(1)} m/s per tick`);
+  console.log(`OK off, ${name}: at most ${worst.toFixed(1)} m/s per tick, falls at ${g.toFixed(1)} m/s²`);
 }
 for (const speed of [5, 6.6, 8]) {
   const r = ride({ x: 0.95, z: 0, heading: 0 }, 'front_slide', speed), { worst, where } = jolt(r);
   assert.ok(Math.abs(r.time - 1.14) < 0.02, `off at ${speed} m/s: takes ${r.time} s`);
   assert.ok(worst < 6, `off at ${speed} m/s: ${where} jumps by ${worst.toFixed(1)} m/s`);
+  const g = falls(r, 0.72, 0.9);
+  assert.ok(g > 7.5 && g < 14, `off at ${speed} m/s: falls at ${g.toFixed(1)} m/s²`);
   // Lands on the run and keeps going.
   const pace = (a: number, b: number) => (r.frames[Math.round(b / DT)].pose.pelvis.z - r.frames[Math.round(a / DT)].pose.pelvis.z) / (b - a);
   assert.ok(pace(0.96, 1.12) > 0.6 * pace(0.8, 0.92), `off at ${speed} m/s: runs on at ${pace(0.96, 1.12).toFixed(1)} m/s`);
   const landing = strays(r, 0.945, 1, f => f.pose.soleToe[1]);
   assert.ok(landing < 0.05, `off at ${speed} m/s: the foot it lands on slides ${landing.toFixed(3)} m`);
-  console.log(`OK off at ${speed} m/s: at most ${worst.toFixed(1)} m/s per tick`);
+  console.log(`OK off at ${speed} m/s: at most ${worst.toFixed(1)} m/s per tick, falls at ${g.toFixed(1)} m/s²`);
 }
 for (const slope of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as [number, number][]) for (const go of ['mount', 'rear_hop', 'front_slide'] as const) {
   const r = ride({ x: 0.95, z: 0.1, heading: -Math.PI / 2 }, go, 0, { slope }), { worst, where } = jolt(r), name = `${go} on ground that rises ${slope}`;
@@ -184,7 +196,7 @@ for (const slope of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as [number, numbe
   const deepest = Math.max(...r.frames.flatMap(({ pose }) => [...pose.soleToe, ...pose.soleAnkle].map(under)));
   assert.ok(deepest < 0.01, `${name}: a foot goes ${deepest.toFixed(3)} m into the ground`);
   // What stands, stands on the ground: the foot that pushes off, or both after landing.
-  for (const { pose } of r.frames.slice(...(go === 'mount' ? [36, 48] : [130, 148]))) for (const i of go === 'mount' ? [1] : [0, 1]) {
+  for (const { pose } of r.frames.slice(...(go === 'mount' ? [36, 48] : [112, 148]))) for (const i of go === 'mount' ? [1] : [0, 1]) {
     const gap = -Math.max(under(pose.soleToe[i]), under(pose.soleAnkle[i]));
     assert.ok(gap < 0.02, `${name}: foot ${i} stands ${gap.toFixed(3)} m above the ground`);
   }

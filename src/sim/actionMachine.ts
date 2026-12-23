@@ -1449,11 +1449,12 @@ export class ActionMachine {
     Object.assign(this, { airX: x, airY: y, airZ: z, airVx: vx, airVy: vy, airVz: vz, airHeading: yaw });
     this.root = { ...root };
     this.rootBefore = { ...root, x: x - vx * dt, y: y - vy * dt, z: z - vz * dt };
-    this.landLight(y, 0.5, stride);
+    // Legs that have more to catch are stiffer, so the hips go down about as far as after a jump and are up again sooner.
+    this.landLight(y, 0.5, stride, -vy / 0.35);
   }
 
   /** Teruskan posisi mata kaki & kecepatan aktual langsung ke Locomotion */
-  private landLight(floorY: number, fallDist: number, stride?: 0 | 1) {
+  private landLight(floorY: number, fallDist: number, stride?: 0 | 1, spring = 0) {
     const hSpd = Math.hypot(this.airVx, this.airVz);
     this.landingVariant = 'light';
     this.lastLanding = 'light';
@@ -1487,7 +1488,7 @@ export class ActionMachine {
     // The hips keep the speed they came down with until the legs have caught them.
     const run = Math.max(smoothstep(1.2, 3.6, hSpd), stride === undefined ? 0 : 0.6);
     this.absorb = { t: 0, run, pitch, held };
-    this.runOn({ limbs: lerp(12, 15, run), hips: 12, height: lerp(6.8, 12.5, run), damping: lerp(0.56, 0.7, run) }, held);
+    this.runOn({ limbs: lerp(12, 15, run), hips: 12, height: Math.max(spring, lerp(6.8, 12.5, run)), damping: lerp(0.56, 0.7, run) }, held);
   }
 
   /**

@@ -140,7 +140,7 @@ export class SaddleMotion {
     const mm = (c: number) => row[c] / 1000, deg = (c: number) => (row[c] / 10) * DEG;
 
     out.groundY = root.y;
-    this.place(frame, mm(PELVIS), mm(PELVIS + 1), mm(PELVIS + 2), smoothstep(0.95, 1.4, mm(PELVIS + 1)), out.pelvis);
+    this.place(frame, mm(PELVIS), mm(PELVIS + 1), mm(PELVIS + 2), smoothstep(1.08, 1.42, mm(PELVIS + 1)), out.pelvis);
     out.torsoQ.setFromEuler(_e.set(deg(TRUNK + 1), root.yaw + side * deg(TRUNK), side * deg(TRUNK + 2), 'YXZ'));
     out.headQ.setFromEuler(_e.set(deg(HEAD + 1), root.yaw + side * deg(HEAD), 0, 'YXZ'));
     this.axes(out);
