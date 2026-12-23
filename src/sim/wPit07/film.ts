@@ -29,6 +29,7 @@ export function createWP07Film(scene: T.Scene) {
   const move = motion(site, true);
   const operator = pacAction(site.group);
   const column = waterColumn(scene, site.group);
+  site.ready = column.ready;
   const releaseDaylight = filmDaylight(scene, site.sun);
   const dispose = site.dispose;
   site.dispose = (s) => {

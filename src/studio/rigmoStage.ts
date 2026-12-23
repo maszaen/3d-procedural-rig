@@ -40,7 +40,8 @@ import type { Sound } from './cast';
 import { findLook, lookSignature } from './castAssets';
 import { DEFAULT_HORSE_HAIR, DEFAULT_HORSE_TACK } from '../sim/horseCustomization';
 import { FilmRenderJob, type FilmRenderOptions, type AudioSnapshot } from './filmRender';
-import { CinemaAudioEngine } from './cinemaAudio';
+import { CinemaAudioEngine, type PreviewClip } from './cinemaAudio';
+import { cameraWindBuffer } from './cameraWind';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
@@ -2834,7 +2835,7 @@ export class RigmoStage {
     }
   }
 
-  private voiceClipCache: { keysRef: unknown; projectId: string; clips: Array<{ key: string; url: string; startSec: number; duration: number; gain: number }> } | null = null;
+  private voiceClipCache: { keysRef: unknown; projectId: string; clips: PreviewClip[] } | null = null;
 
   /** Track suara dialog: kumpulkan klip `line.voice` scene aktif lalu sinkronkan ke waktu playhead. */
   private syncVoiceTrack() {
@@ -2842,7 +2843,7 @@ export class RigmoStage {
     const keys = proj.aiStage.keys;
     if (!this.voiceClipCache || this.voiceClipCache.keysRef !== keys || this.voiceClipCache.projectId !== proj.id) {
       const base = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/?$/, '/');
-      const clips = keys
+      const clips: PreviewClip[] = keys
         .filter((k): k is Line => k.kind === 'line' && !!k.voice)
         .map((k) => ({
           key: `${proj.id}:${k.id}`,
@@ -2859,9 +2860,17 @@ export class RigmoStage {
           });
         }
       }
+      if (proj.cameraWind) {
+        // Warm up the buffer before playback. Re-evaluate camera edits on the next play or seek.
+        cameraWindBuffer(proj);
+        clips.unshift({
+          key: proj.id + ':camera-wind', buffer: () => cameraWindBuffer(proj),
+          startSec: 0, duration: proj.duration / FPS, gain: proj.cameraWind,
+        });
+      }
       this.voiceClipCache = { keysRef: keys, projectId: proj.id, clips };
       this.cinemaAudio.stopAllVoices();
-      if (clips.length) this.cinemaAudio.preloadVoices(clips.map((c) => c.url));
+      if (clips.length) this.cinemaAudio.preloadVoices(clips.flatMap((c) => 'url' in c ? [c.url] : []));
     }
     this.cinemaAudio.syncVoices(
       this.session.playing,
@@ -2886,6 +2895,7 @@ export class RigmoStage {
       throw new Error('Masih ada render yang berjalan.');
     }
     this.session.pause();
+    await this.engine.world.ready;
     const job = new FilmRenderJob(this.session, opts);
     await job.start();
     this.session.studioMode = 'animate';

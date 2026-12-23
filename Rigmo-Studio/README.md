@@ -2,6 +2,16 @@
 
 ![Pratinjau animasi buku kaca Rigmo Studio](preview.gif)
 
+## Outro dengan VO
+
+Pakai [Rigmo-Studio-Outro.mp4](Rigmo-Studio-Outro.mp4) untuk penutup video. Versi ini memakai gambar asli 1080p 60 fps, efek suara stereo baru, dan rekaman “Rigmo Studio” dari ElevenLabs. Durasi 5,2 detik.
+
+Untuk menyunting suara, gunakan [mix WAV 24-bit](Rigmo-Studio-Outro.wav) atau dua trek terpisah [VO](outro-audio/VO.wav) dan [efek suara](outro-audio/SFX.wav). Keduanya dimulai pada frame nol dan sudah sinkron. Matikan suara MP4 bila memakai WAV di editor agar audio tidak diputar ganda.
+
+Untuk membuat ulang versi ini, letakkan MP3 American Bass asli dan video senyap di samping [outro.py](outro.py). Pasang FFmpeg, NumPy dan SciPy, lalu jalankan `python outro.py`. Skrip menulis ulang file outro dan kedua trek audio. [Catatan sinkronisasi dan pemeriksaan](outro-review/Catatan.md).
+
+## Versi awal
+
 Unduh video 1080p 60 fps [dengan suara](Rigmo-Studio-Sound.mp4?raw=true) atau [tanpa suara](Rigmo-Studio.mp4?raw=true). Pratinjau GIF di atas diperkecil dan senyap.
 
 [Unduh HTML mandiri](Rigmo-Studio.html?raw=true) · [Unduh kode sumber lengkap dalam ZIP](Rigmo-Studio-source.zip?raw=true)

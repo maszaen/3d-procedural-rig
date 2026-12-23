@@ -3,7 +3,7 @@ import { at, views, WP07_ID, WP07_FILM_ID } from '../sim/wPit07/plan';
 import cameras from './wp07FilmCameras.json';
 import { cuts, fps } from '../../mine-film/wp07/film/time.json';
 
-export const WP07_FILM_TITLE = 'W.Pit 07 · Kamera film 49,25 detik';
+export const WP07_FILM_TITLE = 'W.Pit 07 · Kamera film 49,875 detik';
 export function buildWP07FilmPack(): RigmoFile {
   const file = buildWP07Pack();
   const p = file.projects[0];
@@ -16,7 +16,8 @@ export function buildWP07FilmPack(): RigmoFile {
   p.workArea = [0, p.duration];
   p.cinematography = structuredClone(cameras) as unknown as typeof p.cinematography;
   p.previewRecordedMix = true;
-  p.aiStage.music = [{url:'/audio/wp07-roxy-ver5.mp3', f0:0, f1:p.duration, gain:1, fadeIn:0, fadeOut:0, direct:true}];
+  p.cameraWind = 1;
+  p.aiStage.music = [{url:'/audio/wp07-roxy-koagulan.mp3', f0:0, f1:p.duration, gain:1, fadeIn:0, fadeOut:0, direct:true}];
   return file;
 }
 

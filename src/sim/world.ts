@@ -406,6 +406,8 @@ export interface World {
   train?: Train;
   updateOpening?: ReturnType<typeof dressWatchPost>;
   updateDynamic?: (simTime: number, renderTime?: number) => void;
+  /** Assets required before the first frame of an offline render. */
+  ready?: Promise<void>;
   /** Peta dengan alat animasi film (tambang): tampilkan hanya saat film. */
   setFilmMode?: (on: boolean) => void;
   setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;

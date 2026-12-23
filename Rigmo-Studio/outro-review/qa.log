@@ -1,0 +1,18 @@
+1920 x 1080, 312 frames at 60 fps, 5.200 s, original H.264 SHA256 58ea2f6b87acdd2610e5aae722fe01b52a79da642dca0ff1249d2cbc1d8bc807
+F237: S-T 8px, T-U 13px
+F255: S-T 8px, T-U 13px
+F270: S-T 9px, T-U 13px
+F296: S-T 8px, T-U 13px
+F311: S-T 8px, T-U 13px
+Voice sample range 136000 233802 unity gain, centered
+WAV length 249600 AAC decoded 249856 container samples 249600
+Original voice + SFX vs. 24-bit WAV max error 1.1920929e-07
+WAV true peak -2.55 dBTP, L/R correlation 0.880
+AAC true peak -2.56 dBTP, L/R correlation 0.880
+S01 0 53
+S01 54 107
+S01 108 161
+S01 162 215
+S01 216 269
+S01 270 311
+PASS

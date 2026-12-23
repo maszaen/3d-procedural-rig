@@ -178,9 +178,13 @@ const alphabet={
  U:[.804,'M0 0V.597 C0 1.15 .804 1.15 .804 .597V0'],
  D:[.845,'M0 0H.303 C1.006 0 1.006 1 .303 1H0Z']
 };
+// Optical spacing under the T crossbar, in the same units as glyph widths.
+const kerning={ST:-.15,TU:-.065};
 const word=[];
-let total=0;
+let total=0,previous='';
 for(const ch of 'RIGMO STUDIO'){
+  total+=kerning[previous+ch]??0;
+  previous=ch;
   if(ch===' '){total+=.43;continue}
   const [width,path]=alphabet[ch],glyph=new Path2D();
   glyph.addPath(new Path2D(path),new DOMMatrix().translate(total,0));

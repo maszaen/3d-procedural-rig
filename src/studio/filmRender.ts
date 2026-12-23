@@ -12,6 +12,7 @@
  */
 import { ASPECTS } from '../sim/engine';
 import { CinemaAudioEngine, type CinemaAudioMood } from './cinemaAudio';
+import { cameraWindBuffer } from './cameraWind';
 import type { Sound } from './cast';
 import type { AudioTrack, RigmoProject } from './rigmoFormat';
 import type { RigmoSession } from './rigmoSession';
@@ -551,6 +552,14 @@ async function renderSceneAudioRecorded(p: RigmoProject, frames: FrameAudio[]): 
     src.stop(b + 0.05);
   };
   for (const t of p.aiStage.music ?? []) await playTrack(t, musicBus, false);
+  if (p.cameraWind) {
+    const src = ctx.createBufferSource();
+    src.buffer = cameraWindBuffer(p);
+    const gain = ctx.createGain();
+    gain.gain.value = p.cameraWind;
+    src.connect(gain).connect(ctx.destination);
+    src.start(0);
+  }
   for (const t of p.aiStage.ambience ?? []) await playTrack(t, master, true);
   // duck musik saat dialog
   for (let f = 0; f < p.duration; f += 2) {

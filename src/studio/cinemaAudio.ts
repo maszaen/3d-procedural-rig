@@ -9,6 +9,10 @@
  */
 import type { Sound } from './cast';
 
+export type PreviewClip = {
+  key: string; startSec: number; duration: number; gain: number;
+} & ({ url: string } | { buffer: () => AudioBuffer });
+
 export type CinemaAudioMood =
   | 'frontier'
   | 'ranch'
@@ -171,7 +175,7 @@ export class CinemaAudioEngine {
     playing: boolean,
     muted: boolean,
     timeSec: number,
-    clips: Array<{ key: string; url: string; startSec: number; duration: number; gain: number }>
+    clips: PreviewClip[]
   ) {
     if (!playing || muted) {
       this.stopAllVoices();
@@ -190,18 +194,18 @@ export class CinemaAudioEngine {
       const local = timeSec - c.startSec;
       if (local < 0 || local >= c.duration - 0.02) continue;
       wanted.add(c.key);
-      const buf = this.voiceBuffers.get(c.url);
-      if (!buf) {
-        this.preloadVoices([c.url]);
-        continue;
-      }
-      if (buf === 'loading' || buf === 'error') continue;
       const act = this.activeVoices.get(c.key);
       if (act) {
         const pos = ctx.currentTime - act.ctxStart + act.offset;
         if (Math.abs(pos - local) <= 0.12) continue;
         this.stopVoice(c.key);
       }
+      const buf = 'buffer' in c ? c.buffer() : this.voiceBuffers.get(c.url);
+      if (!buf) {
+        if ('url' in c) this.preloadVoices([c.url]);
+        continue;
+      }
+      if (buf === 'loading' || buf === 'error') continue;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       const g = ctx.createGain();

@@ -469,6 +469,8 @@ export interface RigmoProject {
   };
   /** Play a premixed soundtrack in the viewport in place of procedural scoring. */
   previewRecordedMix?: boolean;
+  /** Level of the optional air rush driven by the active camera's travel speed. */
+  cameraWind?: number;
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
   /** 100% kontrol penuh sinematografi milik User. */
