@@ -56,6 +56,13 @@ export const IconSun = (p: P) => (
   </svg>
 );
 
+export const IconGraphic = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="1.9" y="3.2" width="12.2" height="9.6" rx="1.8" stroke="currentColor" strokeWidth="1.25" />
+    <path d="M4.6 6.4H11.4M4.6 9.4H8.6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+  </svg>
+);
+
 export const IconWorld = (p: P) => (
   <svg {...base} {...p}>
     <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.35" />

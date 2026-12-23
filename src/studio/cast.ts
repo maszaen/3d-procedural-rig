@@ -153,22 +153,3 @@ export const GESTURES: Record<Gesture,string> = {
   doze:'Tidur-tiduran (tangan bertaut di perut, kaki selonjor)',
   squat:'Jongkok gaya koboi (lengan bertumpu di lutut)',
 };
-export const SOUNDS = {
-  bell: 'Bel',
-  whistle: 'Peluit',
-  click: 'Klik',
-  tap: 'Ketuk',
-  trainWhistle: 'Peluit Kereta Uap',
-  horseWhinny: 'Ringkikan Kuda',
-  impact: 'Benturan / Jatuh',
-  doorSlam: 'Banting Pintu',
-  thunder: 'Guntur / Dinamit',
-  chime: 'Lonceng Kota',
-  gunshot: 'Tembakan Revolver',
-  punch: 'Pukulan',
-  barnDoor: 'Pintu Kandang Kayu',
-  gunCock: 'Kokang Revolver',
-  snort: 'Dengus Kuda',
-  rifle: 'Tembakan Bergema',
-} as const;
-export type Sound = keyof typeof SOUNDS;

@@ -1,4 +1,4 @@
-// Cetak peta grid nav (ASCII) di sekitar satu area: npx esbuild scripts/debug-nav.ts --bundle --platform=node --outfile=scripts/.dbg.cjs && node scripts/.dbg.cjs x0 z0 x1 z1
+// Cetak petak pencari jalan di sekitar satu area kota: npm run ts -- scripts/peta-jalan.ts x0 z0 x1 z1
 import { buildTerrain, MAP_INFO } from '../src/sim/world';
 import { NavGrid, NAV_R } from '../src/sim/nav';
 

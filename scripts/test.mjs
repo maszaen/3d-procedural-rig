@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build } from 'esbuild';
+import { bundle } from './bundle.mjs';
 
 const args = process.argv.slice(2), pass = args.filter((a) => a.startsWith('--')), want = args.filter((a) => !a.startsWith('--'));
 const all = readdirSync('scripts').filter((f) => /^test-.*\.ts$/.test(f)).map((f) => f.slice(5, -3));
@@ -17,10 +17,10 @@ const out = mkdtempSync(join(tmpdir(), 'rigmo-test-'));
 let failed = 0;
 
 async function run(name) {
-  const file = join(out, `${name}.cjs`), t0 = Date.now();
+  const file = join(out, `${name}.mjs`), t0 = Date.now();
   let text = '', code = 1;
   try {
-    await build({ entryPoints: [`scripts/test-${name}.ts`], bundle: true, platform: 'node', outfile: file, logLevel: 'silent', inject: ['scripts/test-dom.js'] });
+    await bundle(`scripts/test-${name}.ts`, file);
     code = await new Promise((done) => {
       const p = spawn(process.execPath, ['--no-deprecation', file, ...pass]);
       const add = (d) => (text += d);

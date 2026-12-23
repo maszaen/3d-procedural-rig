@@ -97,14 +97,13 @@ import {
   type CurveSpec,
   type CustomCurvePreset,
   type MotionClip2D,
-  type MotionClipMode,
   type RigmoCamera,
   type RigmoFile,
   type RigmoProject,
   type TimeWarp,
 } from './rigmoFormat';
 import { BASE_MAPS, baseMap } from '../maps/catalog';
-import { getMotionScene, listMotionScenes } from './filmOverlay';
+import { getMotionScene } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type Actor, type HorseActor, type Move, type Placement, type V3 } from './scene';
 import { findCastAsset, isBuiltinAsset, onCastAssetsChange, registerEmbeddedCastAssets, syncCastAssetsFromDisk } from './castAssets';
@@ -171,6 +170,9 @@ export type SelectedTimelineItem =
   | { kind: 'warp'; warpId: string }
   | { kind: 'motion2d'; clipId: string }
   | null;
+
+/** Menunggu klik benda di viewport, untuk sasaran kamera atau penunjuk grafis. */
+export type PickMode = { purpose: 'track' | 'follow' | 'focus'; cameraId: string } | { purpose: 'graphic'; clipId: string; field: string };
 
 /* ───────── Rekam langsung di scene ───────── */
 export type SceneRecKind = 'actor' | 'horse' | 'train';
@@ -3143,88 +3145,39 @@ export class RigmoSession {
     ];
   }
 
-  /** Append klip motion 2D / 2.5D tepat di ujung akhir timeline (memperpanjang durasi project secara otomatis). */
-  appendMotionClip(sceneId?: string, durSec?: number): MotionClip2D | null {
-    const scenes = listMotionScenes();
-    const spec = (sceneId ? getMotionScene(sceneId) : scenes[0]) ?? scenes[0];
+  /** Taruh klip grafis. `end` = di ujung timeline sebagai layar penuh, selain itu di playhead. */
+  addMotionClip(sceneId: string, end = false, sec?: number, data?: MotionClip2D['data']): MotionClip2D | null {
+    const spec = getMotionScene(sceneId);
     if (!spec) return null;
     this.pushUndoSnapshot();
-    const p = this.project;
-    const f0 = p.duration;
-    const df = Math.max(FPS, Math.round((durSec ?? spec.defaultSec) * FPS));
-    const clip: MotionClip2D = {
-      id: rigmoId('mc'),
-      sceneId: spec.id,
-      label: spec.label,
-      mode: 'full2d',
-      f0,
-      f1: f0 + df,
-      color: spec.color,
-    };
+    const p = this.project, f0 = end ? p.duration : this.frame, len = Math.max(12, Math.round((sec ?? spec.sec) * FPS));
+    const clip: MotionClip2D = { id: rigmoId('mc'), sceneId, label: spec.label, mode: end ? 'full2d' : spec.mode, f0, f1: f0 + len, ...(data ? { data } : {}) };
+    // Layar penuh di tengah film: semua sesudahnya bergeser, jadi gerak dan kamera tetap pas.
+    if (!end && clip.mode === 'full2d') this.shiftTimelineAfter(f0, len);
+    this.growTo(clip.f1);
     p.cinematography.motionClips = [...this.motionClips, clip].sort((a, b) => a.f0 - b.f0);
-    const wasFullWork = p.workArea[1] >= p.duration - 1;
-    p.duration = f0 + df;
-    if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
     this.selectedItem = { kind: 'motion2d', clipId: clip.id };
-    this.seek(f0);
+    if (end) this.seek(f0);
     this.commit(true, true);
     return clip;
   }
 
-  /**
-   * Sisipkan klip motion 2D / 2.5D di Playhead.
-   * Bila `rippleShift` true dan mode `full2d`, seluruh shot & key sesudah playhead digeser maju sehingga adegan 3D tetap sinkron!
-   */
-  insertMotionClipAtPlayhead(sceneId?: string, rippleShift = true, modeOverride?: MotionClipMode, durSec?: number): MotionClip2D | null {
-    const scenes = listMotionScenes();
-    const spec = (sceneId ? getMotionScene(sceneId) : scenes[0]) ?? scenes[0];
-    if (!spec) return null;
-    this.pushUndoSnapshot();
+  /** Panjangkan scene supaya memuat frame ini. */
+  private growTo(frame: number) {
     const p = this.project;
-    const f0 = this.frame;
-    const df = Math.max(12, Math.round((durSec ?? spec.defaultSec) * FPS));
-    const mode = modeOverride ?? spec.defaultMode;
-    if (rippleShift && mode === 'full2d') {
-      this.shiftTimelineAfter(f0, df);
-    } else if (f0 + df > p.duration) {
-      const wasFullWork = p.workArea[1] >= p.duration - 1;
-      p.duration = f0 + df;
-      if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
-    }
-    const clip: MotionClip2D = {
-      id: rigmoId('mc'),
-      sceneId: spec.id,
-      label: spec.label,
-      mode,
-      f0,
-      f1: f0 + df,
-      color: spec.color,
-    };
-    p.cinematography.motionClips = [...this.motionClips, clip].sort((a, b) => a.f0 - b.f0);
-    this.selectedItem = { kind: 'motion2d', clipId: clip.id };
-    this.commit(true, true);
-    return clip;
+    if (frame <= p.duration) return;
+    if (p.workArea[1] >= p.duration - 1) p.workArea = [p.workArea[0], frame];
+    p.duration = frame;
   }
 
   updateMotionClip(clipId: string, patch: Partial<Omit<MotionClip2D, 'id'>>, recordUndo = false) {
-    const p = this.project;
-    const list = this.motionClips;
-    const c = list.find((x) => x.id === clipId);
+    const list = this.motionClips, c = list.find((x) => x.id === clipId);
     if (!c) return;
     if (recordUndo) this.pushUndoSnapshot();
     Object.assign(c, patch);
     c.f0 = Math.max(0, Math.round(c.f0));
     c.f1 = Math.max(c.f0 + 6, Math.round(c.f1));
-    if (patch.sceneId) {
-      const sp = getMotionScene(patch.sceneId);
-      if (sp && !patch.label) c.label = sp.label;
-      if (sp && !patch.color) c.color = sp.color;
-    }
-    if (c.f1 > p.duration) {
-      const wasFullWork = p.workArea[1] >= p.duration - 1;
-      p.duration = c.f1;
-      if (wasFullWork) p.workArea = [p.workArea[0], p.duration];
-    }
+    this.growTo(c.f1);
     list.sort((a, b) => a.f0 - b.f0);
     this.commit(false);
   }
@@ -3802,11 +3755,11 @@ export class RigmoSession {
   /** Loncat ke keyframe / cut sebelum atau sesudah playhead (`J` / `K` ala After Effects). */
   /* ───────── Eyedropper objek / mesh (Track-Follow & Focus) ───────── */
   /** Mode eyedropper aktif: klik objek/mesh di viewport mengisi target kamera ini. */
-  pickMode: { purpose: 'track' | 'follow' | 'focus'; cameraId: string } | null = null;
+  pickMode: PickMode | null = null;
   /** Nama tampilan "Aktor › Bagian" untuk target mesh — dipasang oleh stage. */
   partLabeler: ((actorId: string, part: string) => string) | null = null;
 
-  setPickMode(m: { purpose: 'track' | 'follow' | 'focus'; cameraId: string } | null) {
+  setPickMode(m: PickMode | null) {
     this.pickMode = m;
     this.notify();
   }

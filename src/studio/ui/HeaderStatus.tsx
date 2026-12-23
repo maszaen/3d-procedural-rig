@@ -45,7 +45,9 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
         ? 'target Track To (Rotasi)'
         : session.pickMode.purpose === 'follow'
           ? 'target Follow Position'
-          : 'Focus Object'
+          : session.pickMode.purpose === 'graphic'
+            ? 'ditunjuk grafis'
+            : 'Focus Object'
     }`;
     hints = [{ k: 'Esc', d: 'batal' }];
   } else if (session.studioMode === 'animate' && !session.playing && !session.sceneRec) {

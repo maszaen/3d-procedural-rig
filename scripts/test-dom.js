@@ -9,3 +9,6 @@ globalThis.document ??= { createElement: blank, createElementNS: blank, fonts: {
 globalThis.Image ??= class { addEventListener() {} };
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} addPath() {} rect() {} };
 globalThis.FontFace ??= class { load() { return Promise.resolve(this); } };
+// Kanvas kosong tidak punya tekstur: peringatan three.js tentang itu tidak ada artinya di sini.
+const warn = console.warn;
+console.warn = (...a) => (String(a[0]).startsWith('THREE.Material: parameter') ? undefined : warn(...a));

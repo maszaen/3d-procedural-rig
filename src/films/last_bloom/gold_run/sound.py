@@ -1,9 +1,9 @@
 """The Last Bloom · Gold Run · mix stereo. Jalankan dari akar repo:
 
-python scripts/gold-run-sound.py cues.json public/audio/bloom/gold-run.mp3
+python src/films/last_bloom/gold_run/sound.py cues.json public/audio/bloom/gold-run.mp3
 
 cues.json berisi jarak dan arah kuda, lokomotif, gerbong dan Caleb terhadap kamera tiap bingkai, serta waktu tiap kuku
-menapak (dibuat scripts/gold-run-cues.ts). Semua bunyi kontak memakai jam yang sama dengan gambar.
+menapak (dibuat cues.ts di folder ini). Semua bunyi kontak memakai jam yang sama dengan gambar.
 Sampel: public/audio/sfx. Sisanya, termasuk musik, dibuat dengan NumPy dan SciPy.
 """
 import json

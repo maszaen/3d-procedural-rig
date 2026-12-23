@@ -115,14 +115,14 @@ for (const [side, seed] of [['L', 1307], ['R', 4421]] as const) {
   for (let i = 0; i < n7; i++) { if (D[i] > 1e8) D[i] = 8; if (V7[i] < iso) D[i] = -D[i]; }
   // haluskan medan jarak bertanda (hilangkan tangga dari Dijkstra graf) — 10 iterasi rata-rata tetangga berbobot
   {
-    let A = D, B = new Float32Array(n7);
+    let A: Float32Array = D, B: Float32Array = new Float32Array(n7);
     for (let it = 0; it < 10; it++) {
       for (let i = 0; i < n7; i++) {
         let s = A[i] * 2, w = 2;
         for (let q = off[i]; q < off[i + 1]; q++) { s += A[nbi[q]]; w += 1; }
         B[i] = s / w;
       }
-      const t = A; A = B; B = t;
+      [A, B] = [B, A];
     }
     D.set(A);
   }

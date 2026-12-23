@@ -11,7 +11,7 @@ import { FaceRig, type Expression } from '../../../sim/face';
 import { unpackRide, type HorseFrame } from './ride';
 import { STUNT, stuntPose } from './stunt';
 import { CHEST, goldBar, goldChest, satchel, strapMaterial } from '../../../assets/goldProps';
-import { puffCloud, type Puff } from './puffs';
+import { puffCloud, type Puff } from '../../../assets/puffs';
 import { END, FPS, GOLD_RUN, SHOT, GRABS, LID, PRIZE, carS, clamp, ease, goldCar } from './marks';
 import rideRows from './ride.json';
 

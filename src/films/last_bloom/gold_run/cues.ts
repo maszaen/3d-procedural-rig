@@ -1,13 +1,12 @@
 /** Data suara The Last Bloom · Gold Run: jarak dan arah sumber terhadap kamera tiap bingkai, dan waktu tiap kuku menapak.
- *  Dari konsol browser di halaman Vite: JSON.stringify((await import('/scripts/gold-run-cues.ts')).cues)
- *  Simpan sebagai cues.json lalu jalankan scripts/gold-run-sound.py. */
-import { buildGoldRun } from '../src/films/last_bloom/gold_run/scene';
-import { evaluateActiveShot } from '../src/studio/cameraEval';
-import { unpackRide } from '../src/films/last_bloom/gold_run/ride';
-import { STUNT, stuntPose } from '../src/films/last_bloom/gold_run/stunt';
-import { FPS, goldCar, service } from '../src/films/last_bloom/gold_run/marks';
-import { CARS, carPose } from '../src/sim/train';
-import rows from '../src/films/last_bloom/gold_run/ride.json';
+ *  npm run ts -- src/films/last_bloom/gold_run/cues.ts > cues.json, lalu jalankan sound.py di folder ini. */
+import { buildGoldRun } from './scene';
+import { evaluateActiveShot } from '../../../studio/cameraEval';
+import { unpackRide } from './ride';
+import { STUNT, stuntPose } from './stunt';
+import { FPS, goldCar, service } from './marks';
+import { CARS, carPose } from '../../../sim/train';
+import rows from './ride.json';
 
 const project = buildGoldRun(), ride = unpackRide(rows as number[][]);
 const round = (n: number, k = 100) => Math.round(n * k) / k;
@@ -42,4 +41,4 @@ for (let i = 1; i < ride.length; i++) for (let leg = 0; leg < 4; leg++) {
   const was = a.hooves[leg].y - a.groundY, is = b.hooves[leg].y - b.groundY;
   if (was > 0.03 && is <= 0.03) hoof.push([round((i - 1 + (was - 0.03) / (was - is + 1e-6)) / FPS, 1e4), leg, round(ride[i].speed, 10), b.groundY > 1 ? 1 : 0]);
 }
-export const cues = { cuts: project.cinematography.cuts.map((c) => [c.frame, c.label]), f, hoof };
+console.log(JSON.stringify({ cuts: project.cinematography.cuts.map((c) => [c.frame, c.label]), f, hoof }));

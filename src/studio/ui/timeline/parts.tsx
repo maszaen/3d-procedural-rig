@@ -230,6 +230,13 @@ export function Span({ f0, f1, label, on, held, onClick, onContextMenu }: {
 }
 
 /** Balok yang bisa digeser dan ditarik kedua ujungnya (klip filter, grafis 2D, slow-mo). */
+/** Klip yang bertumpuk turun ke baris berikutnya. Selalu ada paling sedikit satu baris. */
+export function lanesOf<T extends { f0: number; f1: number }>(clips: readonly T[]): T[][] {
+  const lanes: T[][] = [];
+  for (const c of [...clips].sort((a, b) => a.f0 - b.f0)) (lanes.find((l) => l[l.length - 1].f1 <= c.f0) ?? lanes[lanes.push([]) - 1]).push(c);
+  return lanes.length ? lanes : [[]];
+}
+
 export function Bar({ f0, f1, on, className, title, onDrag, onClick, onDouble, onMenu, children, minPx = 14, style }: {
   f0: number;
   f1: number;

@@ -88,7 +88,7 @@ for (let f = 1; f < project.duration; f++) {
 }
 check(jump < 1.6, 'kamera tidak meloncat di dalam shot', `${jump.toFixed(2)} m di bingkai ${jumpAt}`);
 check(cameras.length === cuts.length, 'tiap shot punya kamera sendiri');
-check(project.previewRecordedMix === true && project.aiStage.music?.[0]?.f1 === project.duration, 'mix suara menutup seluruh adegan');
+check(project.aiStage.music?.[0]?.direct === true && project.aiStage.music[0].f1 === project.duration, 'mix suara menutup seluruh adegan');
 
 export const result = lines.join('\n');
 console.log(result);

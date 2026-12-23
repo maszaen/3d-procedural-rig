@@ -1,4 +1,5 @@
-import { CAST, POSES, SOUNDS, type Gesture, type Sound } from './cast';
+import { CAST, POSES, type Gesture } from './cast';
+import { SOUNDS, type Sound } from '../sound/library';
 import { EXPRESSIONS, speechSeconds, type Expression } from '../sim/face';
 import type { MapId } from '../sim/world';
 import type { Settings } from '../sim/engine';
@@ -126,8 +127,12 @@ export function lineFrames(text:string, voiceDuration?:number){
 export function ragdollFrames(k:RagdollKey){
   return k.baked ? Math.max(1, k.baked.durationFrames) : Math.round((k.includeRevive ? 3.4 : 1.8) * FPS);
 }
-export function linesAt(film:Film,frame:number){
-  return film.keys.filter((k):k is Line=>k.kind==='line'&&k.caption!==false&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration??k.dur)).sort(keyOrder);
+/** Subtitle yang tampil. Kosong bila dialognya sudah tampil sebagai caption per kata. */
+export function subtitleAt(p:{aiStage:{keys:SceneKey[]};cinematography:{motionClips?:Array<{sceneId:string;f0:number;f1:number}>}},frame:number):Line|undefined {
+  if(p.cinematography.motionClips?.some(c=>c.sceneId==='caption'&&frame>=c.f0&&frame<c.f1)) return undefined;
+  let best:Line|undefined;
+  for(const k of p.aiStage.keys) if(k.kind==='line'&&k.caption!==false&&k.frame<=frame&&frame<k.frame+lineFrames(k.text,k.voice?.duration??k.dur)&&(!best||k.frame>best.frame)) best=k;
+  return best;
 }
 export function lane(k:SceneKey) {
   if(k.kind==='jump'||k.kind==='ragdoll') return k.actor+'/stunt';

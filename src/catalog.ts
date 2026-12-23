@@ -1,0 +1,211 @@
+/**
+ * Katalog semua yang bisa dipakai ulang di Rigmo, dikumpulkan dari daftar di tempat masing-masing.
+ * Hasilnya docs/katalog.md. Baca itu dulu sebelum membuat sesuatu yang baru, dan daftarkan yang baru di berkas yang
+ * tertulis di tiap bagian. `npm test catalog` gagal bila ada yang belum terdaftar atau dokumennya basi.
+ */
+import { ASSETS, type AssetEntry } from './assets/catalog';
+import { GRAPHICS } from './graphics/clips';
+import { LOOK_GROUPS, LOOK_PARAMS, type LookParam } from './look/params';
+import { LOOK_PRESETS } from './look/presets';
+import { BASE_MAPS } from './maps/catalog';
+import type { MapElement } from './sim/customMap';
+import type { Expression } from './sim/face';
+import { HORSE_COATS } from './sim/horseCustomization';
+import { VEHICLES } from './sim/vehicles/catalog';
+import { MOODS, RECORDINGS, SOUNDS, layersOf, type Recording, type Sound } from './sound/library';
+import { CAST, GESTURES } from './studio/cast';
+import { BUILTIN_HORSES } from './studio/castAssets';
+import { CURVE_PRESETS } from './studio/curves';
+import { BODY_SHAPES, PIECE_CATS, PIECES } from './studio/wardrobeParts';
+
+type Rows = string[][];
+interface Section {
+  title: string;
+  /** Tempat mendaftarkan entri baru. */
+  file: string;
+  use: string;
+  head: string[];
+  rows: Rows;
+}
+
+/** Perubahan di atas base map, ditulis di `elements` map project. */
+export const MAP_ELEMENTS: Record<MapElement['kind'], string> = {
+  clear: 'Kosongkan kotak x, z, w, d: bangunan, properti, dan dindingnya hilang (base `town`). Lalu isi yang baru.',
+  building: 'Bangunan kotak dengan pintu, jendela, atap datar atau pelana, dan papan nama.',
+  wall: 'Dinding padat.',
+  deck: 'Panggung setinggi h, bisa dipijak.',
+  slab: 'Lantai melayang di ketinggian `top`.',
+  stairs: 'Anak tangga.',
+  ramp: 'Tanjakan.',
+  road: 'Jalan datar di petak [x0, x1, z0, z1].',
+  hill: 'Bukit landai.',
+  boulder: 'Batu besar yang bisa dinaiki.',
+  prop: 'Perabot luar: lamp, barrel, crate, bench, fence, wagon, tree, pine, hitch, trough, groundBench, sack, seatCrate.',
+  asset: 'Benda dari daftar Benda.',
+  vehicle: 'Kendaraan yang bisa dinaiki dari daftar Kendaraan.',
+  glb: 'Model .glb di `public/models`, dengan skala dan arah.',
+};
+
+const EXPRESSIONS: Record<Expression, string> = {
+  neutral: 'Biasa', smile: 'Senyum', excited: 'Bersemangat', smirk: 'Senyum miring', sad: 'Sedih', shock: 'Terkejut hebat',
+  surprise: 'Heran', attentive: 'Menyimak', focus: 'Fokus (sedikit senyum, hindari untuk adegan tegang)', lookUp: 'Menatap ke atas',
+  reading: 'Membaca', angry: 'Marah', serious: 'Serius', fear: 'Takut', tense: 'Tegang', faint: 'Pingsan',
+};
+
+/** Alat kode: [nama ekspor, berkas, guna]. Uji katalog memastikan berkas dan namanya masih ada. */
+export const TOOLS: Array<[name: string, file: string, about: string]> = [
+  ['SceneBuilder', 'src/studio/filmKit.ts', 'Menyusun scene dari kode: pemeran, gerak, akting, dialog, kuda, suara, shot kamera, slow-mo. Waktu dalam detik.'],
+  ['FilmSource', 'src/studio/filmKit.ts', 'Bentuk scene dari kode yang ditulis ke folder project dengan `npm run scene`.'],
+  ['registerFilmSet', 'src/studio/filmSets.ts', 'Properti, pose, dan gerak yang hanya ada di satu scene. Daftarkan berkasnya di src/films/index.ts.'],
+  ['asset', 'src/assets/catalog.ts', 'Membuat benda dari katalog di dalam film set.'],
+  ['planPath', 'src/studio/actorPath.ts', 'Jalur melengkung untuk aktor, dengan rem di tikungan.'],
+  ['reachPlan', 'src/studio/performance.ts', 'Memilih tangan dan pijakan untuk meraih sebuah titik.'],
+  ['transfer', 'src/studio/performance.ts', 'Mengangkat dan menaruh barang dua tangan (IK).'],
+  ['attend', 'src/studio/performance.ts', 'Mata lalu kepala menoleh ke target.'],
+  ['puffCloud', 'src/assets/puffs.ts', 'Asap, debu, dan serpihan dari jadwal, sama setiap diputar.'],
+  ['bakeRide', 'src/films/last_bloom/gold_run/ride.ts', 'Contoh merekam lari kuda dengan fisika Playtest menjadi data scene.'],
+  ['stuntPose', 'src/films/last_bloom/gold_run/stunt.ts', 'Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman.'],
+  ['TakeRecorder', 'src/studio/anim/takes.ts', 'Merekam gerak dari Playtest menjadi take di timeline.'],
+  ['ProceduralMove', 'src/studio/anim/proceduralMove.ts', 'Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri.'],
+  ['evaluateActiveShot', 'src/studio/cameraEval.ts', 'Posisi, arah, dan lensa kamera film pada satu frame.'],
+  ['Pen', 'src/graphics/pen.ts', 'Pena untuk grafis film: kaca gelap, kapsul, kartu, teks, garis.'],
+  ['wordTimes', 'src/graphics/caption.ts', 'Waktu tiap kata dari rekaman suara.'],
+  ['registerOverlay', 'src/studio/filmOverlay.ts', 'Grafis khusus satu scene yang ditulis sebagai kode.'],
+  ['scheduleNarration', 'src/sound/narration.ts', 'Jadwal kalimat narasi dengan jeda rata, tidak mendahului kejadian yang terkunci.'],
+  ['filmAnimators', 'src/sim/filmAnimators.ts', 'Benda map yang bergerak menurut waktu film.'],
+  ['FilmSound', 'src/sound/film.ts', 'Mencampur semua suara scene, sama di Studio dan di hasil render.'],
+  ['solveExcavatorIK', 'src/sim/vehicles/excavatorIK.ts', 'Lengan excavator mengikuti titik ujung gigi bucket.'],
+  ['TipPathDriver', 'src/sim/vehicles/excavatorIK.ts', 'Excavator menggali menurut jalur yang dijadwalkan.'],
+  ['buildSpecTerrain', 'src/sim/worlds.ts', 'Tanah dan dinding sebuah map tanpa gambar, untuk mengukur tempat dari skrip.'],
+  ['NavSystem', 'src/sim/nav.ts', 'Mencari jalan kaki antar titik, termasuk lantai atas dan gua.'],
+  ['Locomotion', 'src/sim/locomotion.ts', 'Badan yang berjalan, berlari, melompat, dan jongkok. Sama untuk Playtest dan film.'],
+  ['HorseLocomotion', 'src/sim/horseLocomotion.ts', 'Kuda dari jalan sampai gallop, rem, dan lompat.'],
+  ['VehicleManager', 'src/sim/vehicles/vehicleManager.ts', 'Semua kendaraan: naik turun, pintu, gas, rem, suspensi, bak, dan lengan.'],
+  ['Kit', 'src/sim/kit.ts', 'Membangun bangunan yang bentuk dan dindingnya selalu cocok.'],
+  ['shell', 'src/sim/interiors.ts', 'Bangunan berongga yang bisa dimasuki, beserta perabotnya.'],
+  ['mulberry32', 'src/sim/mathx.ts', 'Angka acak yang selalu sama untuk benih yang sama. Jangan pakai Math.random di film.'],
+];
+
+/** Yang bisa diperintahkan ke aktor dan kuda di SceneBuilder. */
+export const SCENE_ACTIONS: Array<[method: string, about: string]> = [
+  ['move', 'Aktor tiba di titik pada detik itu. Jarak dan waktu menentukan jalan atau lari.'],
+  ['path', 'Sama, lewat jalur melengkung yang digambar.'],
+  ['act', 'Pose, ekspresi, arah kepala, duduk, benda di tangan.'],
+  ['say', 'Dialog dengan rekaman suara. Mulut mengikuti kerasnya suara.'],
+  ['line', 'Dialog teks saja. Mulut mengikuti huruf.'],
+  ['jump', 'Lompat.'],
+  ['ragdoll', 'Jatuh lemas dengan dorongan, lalu bangkit.'],
+  ['ride', 'Kuda menuju titik: 1.8 jalan, 3.8 trot, 7.6 gallop (m/dtk).'],
+  ['horseDo', 'Kuda berdiri di kaki belakang, melompat, mengerem, jatuh, atau berhenti.'],
+  ['mount', 'Naik kuda: standing, running, immediate.'],
+  ['dismount', 'Turun dari kuda.'],
+  ['sfx', 'Efek suara dari daftar Efek suara.'],
+  ['music', 'Musik dari daftar Rekaman, mengecil saat dialog.'],
+  ['ambience', 'Suasana yang diulang.'],
+  ['mix', 'Satu file mix jadi untuk seluruh scene.'],
+  ['shot', 'Potongan kamera baru: lensa, fokus, guncangan, dan kuncinya.'],
+  ['slowmo', 'Gerak lambat. Simulasinya ikut melambat.'],
+  ['insert', 'Menyisipkan waktu tanpa mengubah angka lain.'],
+  ['graphic', 'Grafis dari daftar Grafis di atas gambar 3D.'],
+  ['insertGraphic', 'Menyisipkan grafis layar penuh.'],
+  ['bullet', 'Peluru yang bisa diikuti kamera.'],
+  ['slideDoor', 'Menggeser pintu map.'],
+];
+
+const range = (p: LookParam) =>
+  p.kind === 'number' ? `${p.min} sampai ${p.max}${p.unit ? ' ' + p.unit : ''}` : p.kind === 'choice' ? p.options.map((o) => o.id).join(', ') : p.kind === 'color' ? 'warna' : 'nyala atau mati';
+const clock = (sec: number) => (sec < 60 ? `${sec} dtk` : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`);
+const from = <T>(o: Record<string, T>, row: (id: string, v: T) => string[]): Rows => Object.entries(o).map(([id, v]) => ['`' + id + '`', ...row(id, v)]);
+
+export const SECTIONS: Section[] = [
+  {
+    title: 'Base map', file: 'src/maps/catalog.ts', head: ['Id', 'Nama', 'Isi'],
+    use: 'Titik awal map. Terkunci: project selalu memakai salinannya. Base map buatan user ada di folder `maps/`.',
+    rows: BASE_MAPS.map((m) => [`\`${m.id}\``, m.name, m.about]),
+  },
+  {
+    title: 'Perubahan map', file: 'src/sim/customMap.ts', head: ['Jenis', 'Guna'],
+    use: 'Isi `elements` di map project. Meter, `yaw` dalam derajat. Mengubah rumah dummy jadi rumah asli = `clear` petaknya, lalu taruh yang baru.',
+    rows: from(MAP_ELEMENTS, (_id, about) => [about]),
+  },
+  {
+    title: 'Kendaraan', file: 'src/sim/vehicles/catalog.ts', head: ['Id', 'Nama', 'Isi'],
+    use: "Bisa dinaiki di map mana pun: `{ kind: 'vehicle', vehicle: 'pickup', x, z, yaw }`. Satu mesin untuk semua.",
+    rows: from(VEHICLES, (_id, v) => [v.label, v.about]),
+  },
+  {
+    title: 'Benda', file: 'src/assets/catalog.ts', head: ['Id', 'Nama', 'Kelompok', 'Isi'],
+    use: "Di map: `{ kind: 'asset', asset: 'gold_chest', x, z }`. Di film set: `asset('gold_chest')`.",
+    rows: from(ASSETS as Record<string, AssetEntry>, (_id, a) => [a.name, a.group, a.license ? `${a.about} ${a.license}` : a.about]),
+  },
+  {
+    title: 'Look', file: 'src/look/presets.ts', head: ['Id', 'Nama', 'Jenis', 'Isi'],
+    use: 'Suasana dipilih per scene di panel Look. Filter bisa jadi klip di timeline. Preset buatan user ada di folder `looks/`.',
+    rows: LOOK_PRESETS.map((l) => [`\`${l.id}\``, l.name, l.kind, l.about]),
+  },
+  {
+    title: 'Slider look', file: 'src/look/params.ts', head: ['Id', 'Kelompok', 'Nama', 'Rentang'],
+    use: `Satu shader untuk semua look. ${LOOK_PARAMS.length} pengatur dalam ${LOOK_GROUPS.length} kelompok, semuanya bisa diberi key.`,
+    rows: LOOK_PARAMS.map((p) => [`\`${p.id}\``, p.group, p.label, range(p)]),
+  },
+  {
+    title: 'Pemeran', file: 'src/studio/cast.ts', head: ['Id', 'Nama', 'Peran', 'Pakaian'],
+    use: "`b.actor('id', 'walt', 'Nama', x, z, arah)`. Pemeran buatan user disimpan lewat panel Cast.",
+    rows: CAST.map((c) => [`\`${c.id}\``, c.name, c.role, c.outfit]),
+  },
+  {
+    title: 'Potongan kostum', file: 'src/studio/wardrobeParts.ts', head: ['Kelompok', 'Potongan'],
+    use: `Dipadukan bebas di pemeran mana pun. Bentuk badan: ${BODY_SHAPES.map((b) => b.id).join(', ')}.`,
+    rows: PIECE_CATS.map((c) => [c.label, Object.entries(PIECES).filter(([, p]) => p.cat === c.id).map(([id, p]) => `\`${id}\` ${p.label}`).join(' · ')]),
+  },
+  {
+    title: 'Kuda', file: 'src/sim/horseCustomization.ts', head: ['Bulu', 'Nama', 'Kuda siap pakai'],
+    use: "`b.horse('id', 'Nama', 'bay', x, z, arah)`. Pelana, surai, dan ekor diatur di panel Cast.",
+    rows: from(HORSE_COATS as Record<string, { label: string }>, (id, c) => [c.label, BUILTIN_HORSES.flatMap((h) => (h.kind === 'horse' && h.coat === id ? [h.name] : [])).join(', ')]),
+  },
+  { title: 'Pose', file: 'src/studio/cast.ts', head: ['Id', 'Gerak'], use: "`b.act('id', detik, 'point', 'serious')`.", rows: from(GESTURES, (_id, g) => [g]) },
+  { title: 'Ekspresi', file: 'src/sim/face.ts', head: ['Id', 'Wajah'], use: 'Dipakai di `b.act`.', rows: from(EXPRESSIONS, (_id, e) => [e]) },
+  { title: 'Perintah scene', file: 'src/studio/filmKit.ts', head: ['Nama', 'Guna'], use: 'Fungsi `SceneBuilder`. Semua waktu dalam detik.', rows: SCENE_ACTIONS.map(([m, about]) => [`\`b.${m}\``, about]) },
+  {
+    title: 'Kurva', file: 'src/studio/curves.ts', head: ['Id', 'Nama'],
+    use: 'Transisi antar key, sama untuk kamera, gerak, dan look. Kurva sendiri dibuat di Graph Editor.',
+    rows: CURVE_PRESETS.map((c) => [`\`${c.id}\``, c.label]),
+  },
+  {
+    title: 'Grafis', file: 'src/graphics/clips.ts', head: ['Id', 'Nama', 'Isi', 'Isian'],
+    use: "Dari baris Grafis di timeline, atau `b.graphic(2, 5, 'judul', { judul: 'Copper Valley' })`.",
+    rows: GRAPHICS.map((g) => [`\`${g.id}\``, g.label, g.about, g.fields.map((f) => f.id).join(', ')]),
+  },
+  {
+    title: 'Efek suara', file: 'src/sound/library.ts', head: ['Id', 'Nama', 'Sumber'],
+    use: "`b.sfx(detik, 'gunshot', 0.9, 'caleb')`. Derap kuda berbunyi sendiri menurut lajunya.",
+    rows: from(SOUNDS, (id, s) => [s.name, layersOf(id as Sound).length ? 'rekaman' : 'sintesis']),
+  },
+  {
+    title: 'Rekaman', file: 'src/sound/library.ts', head: ['Id', 'Nama', 'Panjang', 'Isi'],
+    use: "`b.music(0, 60, 'showdown')` atau `b.ambience(0, 60, 'crickets')`. Berkasnya di `public/audio`.",
+    rows: from(RECORDINGS as Record<string, Recording>, (_id, r) => [r.name, clock(r.sec), r.license ? `${r.about} ${r.license}` : r.about]),
+  },
+  { title: 'Musik penanda', file: 'src/sound/library.ts', head: ['Id', 'Nama', 'Tempo'], use: 'Musik buatan mesin untuk mengira tempo. Diam begitu scene punya musik sungguhan.', rows: from(MOODS, (_id, m) => [m.name, `${m.bpm} bpm`]) },
+  { title: 'Alat kode', file: 'src/catalog.ts', head: ['Nama', 'Berkas', 'Guna'], use: 'Cek di sini sebelum menulis fungsi baru.', rows: TOOLS.map(([name, file, about]) => [`\`${name}\``, `\`${file}\``, about]) },
+];
+
+export function catalogMarkdown(): string {
+  const anchor = (t: string) => t.toLowerCase().replace(/ /g, '-');
+  const cell = (s: string) => s.replace(/\|/g, '\\|');
+  const out = [
+    '# Katalog Rigmo',
+    '',
+    'Semua yang sudah ada dan bisa dipakai lagi. Dibuat dari kode, jangan diedit tangan: `npm test catalog -- --tulis`.',
+    '',
+    'Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di bagiannya supaya bisa dipakai project berikutnya.',
+    '',
+    ...SECTIONS.map((s) => `- [${s.title}](#${anchor(s.title)}) (${s.rows.length})`),
+  ];
+  for (const s of SECTIONS) {
+    out.push('', `## ${s.title}`, '', s.use, '', `Daftar baru di \`${s.file}\`.`, '');
+    out.push(`| ${s.head.join(' | ')} |`, `| ${s.head.map(() => '---').join(' | ')} |`);
+    for (const r of s.rows) out.push(`| ${r.map(cell).join(' | ')} |`);
+  }
+  return out.join('\n') + '\n';
+}

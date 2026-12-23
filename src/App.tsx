@@ -15,7 +15,7 @@ import { ASPECTS, Engine, pipSize, type CameraPresetId } from './sim/engine';
 import { serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
-import { linesAt } from './studio/scene';
+import { subtitleAt } from './studio/scene';
 import {
   IconBlenderLogo,
   IconCamera,
@@ -372,8 +372,7 @@ export function App() {
   // subtitle / shot aktif berganti; playhead & timecode timeline digerakkan langsung lewat DOM (Timeline).
   const playKey = () => {
     const s = studio!.session;
-    const p = s.project;
-    const ln = linesAt({ version: 1, map: 'town', title: p.title, duration: p.duration, actors: p.aiStage.actors, keys: p.aiStage.keys }, s.exactFrame)[0];
+    const ln = subtitleAt(s.project, s.exactFrame);
     return `play:${ln ? `${ln.actor}@${ln.frame}` : '-'}:${s.activeCameraAtPlayhead.id}`;
   };
   const getSnap = () => {
@@ -523,20 +522,7 @@ export function App() {
   const pipAspect = (proj ? ASPECTS[proj.cinematography.aspect] : null) ?? vpSize.w / Math.max(1, vpSize.h);
   const { w: pipW, h: pipH } = pipSize(vpSize.w, pipAspect);
 
-  const activeSubtitle =
-    proj && session?.studioMode === 'animate'
-      ? linesAt(
-          {
-            version: 1,
-            map: 'town',
-            title: proj.title,
-            duration: proj.duration,
-            actors: proj.aiStage.actors,
-            keys: proj.aiStage.keys,
-          },
-          session.exactFrame
-        )[0]
-      : undefined;
+  const activeSubtitle = proj && session?.studioMode === 'animate' ? subtitleAt(proj, session.exactFrame) : undefined;
   const subtitleSpeaker = activeSubtitle
     ? proj?.aiStage.actors.find((a) => a.id === activeSubtitle.actor)?.name ?? ''
     : '';

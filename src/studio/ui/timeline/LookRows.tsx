@@ -3,7 +3,7 @@ import { lookPreset, lookPresets, type LookClip } from '../../../look/look';
 import { LOOK_PARAMS, type LookId } from '../../../look/params';
 import { FPS } from '../../scene';
 import { nameOf } from '../EasePicker';
-import { Bar, KeyDot, Row, RowBtn, shapeOf, Span, useTools, type MenuList } from './parts';
+import { Bar, KeyDot, Row, RowBtn, shapeOf, Span, useTools, type MenuList, lanesOf } from './parts';
 
 export function LookRows() {
   const tools = useTools(), { session, frameAt } = tools, { look, timeline } = session;
@@ -12,10 +12,8 @@ export function LookRows() {
   const pickClip = (id: string) => { timeline.lookClip = id; timeline.lookKeys = []; session.notify(); };
   const presets = (at: number): MenuList => lookPresets().map((p) => ({ label: p.name, meta: p.kind === 'filter' ? 'filter' : 'suasana', run: () => { const c = look.addClip(p.id, at); if (c) pickClip(c.id); } }));
 
-  // Klip yang bertumpuk turun ke baris berikutnya. Baris bawah berlaku belakangan.
-  const lanes: LookClip[][] = [];
-  for (const c of [...clips].sort((a, b) => a.f0 - b.f0)) (lanes.find((l) => l[l.length - 1].f1 <= c.f0) ?? lanes[lanes.push([]) - 1]).push(c);
-  if (!lanes.length) lanes.push([]);
+  // Baris bawah berlaku belakangan.
+  const lanes = lanesOf(clips);
 
   const clipMenu = (c: LookClip): MenuList => [
     { label: 'Kuat 100%', meta: c.strength === 1 ? '✓' : undefined, run: () => look.updateClip(c.id, { strength: 1 }, true) },

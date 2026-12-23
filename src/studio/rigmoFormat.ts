@@ -293,27 +293,26 @@ export interface TimeWarp {
   label?: string;
 }
 
-/**
- * Klip konten motion 2D / 2.5D pada Timeline:
- *   • `full2d`   : layar penuh 2D/2.5D — engine melewati render 3D sepenuhnya (`hide3D: true`, ringan) & menjeda jam simulasi 3D selama klip berlangsung sehingga klip bisa di-insert/shift/append tanpa merusak sinkronisasi kamera 3D.
- *   • `overlay3d`: motion grafis / HUD / callout 2D yang digambar transparan di atas render 3D aktif.
- */
+/** `overlay3d` = di atas gambar 3D. `full2d` = menggantikannya, dan jam dunia 3D dijeda selama klip. */
 export type MotionClipMode = 'full2d' | 'overlay3d';
 
+/** Klip grafis di timeline. */
 export interface MotionClip2D {
   id: string;
+  /** Contoh grafis yang dipakai (src/graphics/clips.ts). */
   sceneId: string;
   label: string;
   mode: MotionClipMode;
   f0: number;
   f1: number;
-  color?: string;
+  /** Isian klip. Yang kosong memakai nilai awal contohnya. */
+  data?: Record<string, string | number>;
 }
 
 export interface RigmoCinematography {
   /** Slow-mo / speed ramp. Menggantikan `aiStage.timeWarp`. */
   timeWarps?: TimeWarp[];
-  /** Daftar klip motion 2D / 2.5D di timeline (bisa digeser, di-trim, di-insert shift, atau di-append di akhir). */
+  /** Klip grafis 2D di timeline. */
   motionClips?: MotionClip2D[];
   aspect: AspectKey;
   passepartout: number;
@@ -325,7 +324,7 @@ export interface RigmoCinematography {
 
 export interface AudioTrack {
   url: string;
-  /** Route this recording directly to the output, bypassing ducking and master dynamics. */
+  /** Mix jadi: langsung ke keluaran, dan selama diputar suara lain diam. */
   direct?: boolean;
   f0: number;
   f1: number;
@@ -359,18 +358,16 @@ export interface RigmoProject {
       /** Geser mesh bernama (mis. daun pintu kandang) sejauh dz (sumbu z dunia) dari frame f0 ke f1. */
       | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }
     >;
-    /** Trek audio rekaman (render film): musik (ikut duck saat dialog) & ambience. Frame awal/akhir, fade (detik). */
+    /** Rekaman musik (mengecil saat dialog) dan suasana (diulang). Frame awal dan akhir, fade dalam detik. */
     music?: AudioTrack[];
     ambience?: AudioTrack[];
   };
-  /** Play a premixed soundtrack in the viewport in place of procedural scoring. */
-  previewRecordedMix?: boolean;
   /** Level of the optional air rush driven by the active camera's travel speed. */
   cameraWind?: number;
   /** Cahaya, langit, kabut, dan filter warna scene ini (lihat src/look). */
   look?: SceneLook;
-  /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
-  audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
+  /** Musik penanda tempo untuk scene yang belum punya musik (src/sound/library.ts). Kosong = hening. */
+  audioMood?: import('../sound/library').MoodId;
   /** 100% kontrol penuh sinematografi milik User. */
   cinematography: RigmoCinematography;
   /** Keyframe sendi buatan USER per aktor (offset di atas pose procedural) — lihat `anim/animRig.ts`. */
@@ -469,6 +466,12 @@ function upgradeLight(map: RigmoMapSpec & { theme?: string }) {
   delete map.theme;
 }
 
+/** Dulu satu saklar per scene menyatakan musiknya mix jadi. Sekarang tercatat di rekamannya. */
+function upgradeSound(p: RigmoProject & { previewRecordedMix?: boolean }) {
+  if (p.previewRecordedMix) for (const t of p.aiStage?.music ?? []) t.direct = true;
+  delete p.previewRecordedMix;
+}
+
 export function parseRigmoJson(raw: string): RigmoFile {
   let obj: unknown;
   try {
@@ -486,7 +489,10 @@ export function parseRigmoJson(raw: string): RigmoFile {
   for (const m of file.maps ?? []) upgradeLight(m);
   file.version = RIGMO_VERSION;
   if (!file.maps?.length) throw new Error('Project tidak punya map.');
-  for (const p of file.projects) if (!file.maps.some((m) => m.id === p.mapId)) p.mapId = file.maps[0].id;
+  for (const p of file.projects) {
+    if (!file.maps.some((m) => m.id === p.mapId)) p.mapId = file.maps[0].id;
+    upgradeSound(p);
+  }
   if (!Array.isArray(file.customCurvePresets)) file.customCurvePresets = [];
 
   for (const p of file.projects) {

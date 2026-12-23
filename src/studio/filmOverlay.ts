@@ -1,17 +1,14 @@
 /**
- * filmOverlay.ts — Sistem Motion 2D / 2.5D & Layer Overlay Timeline Rigmo Max.
- *
- * Mendukung dua mekanisme yang bekerja berdampingan:
- *   1. `MotionClip2D` pada Timeline (`p.cinematography.motionClips`):
- *      - Klip `mode === 'full2d'` mematikan render 3D sepenuhnya (`hide3D: true` → nol beban GPU 3D!) dan menjeda
- *        jam simulasi peta 3D (`threeDFrameAt`) selama durasi klip, sehingga klip 2D/2.5D bebas di-append di akhir
- *        atau di-insert (ripple-shift) di tengah timeline tanpa merusak sinkronisasi kamera & animasi 3D.
- *      - Klip `mode === 'overlay3d'` merender HUD / motion grafis / label pelacak titik 3D transparan di atas 3D.
- *   2. `registerOverlay(projectId, draw)`: fungsi gambar latar proyek (mis. HUD otomatis sepanjang 3D), menerima
- *      waktu `t` = detik simulasi 3D efektif (`threeDSec`).
+ * Grafis 2D di atas film.
+ *  - Klip di timeline (`cinematography.motionClips`): isinya data, bentuknya dari contoh terdaftar (src/graphics/clips.ts).
+ *    `overlay3d` digambar di atas gambar 3D. `full2d` menggantikannya: 3D tidak dirender dan jam dunianya dijeda, jadi
+ *    klip bisa disisipkan di tengah tanpa menggeser gerak dan kamera.
+ *  - `registerOverlay(idScene, gambar)`: grafis khusus satu scene yang ditulis sebagai kode.
  */
 import * as THREE from 'three';
+import { fadeIn, Pen } from '../graphics/pen';
 import type { MotionClip2D, MotionClipMode, RigmoProject } from './rigmoFormat';
+import type { V3 } from './scene';
 
 export interface OverlayResult {
   hide3D?: boolean;
@@ -22,56 +19,60 @@ export interface OverlayResult {
 export type OverlayProject = (v: THREE.Vector3) => { x: number; y: number } | null;
 export type OverlayDraw = (g: CanvasRenderingContext2D, w: number, h: number, t: number, proj: OverlayProject) => OverlayResult | void;
 
-/* ═══════════════════════ 1. Registry Overlay Proyek ═══════════════════════ */
 const registry = new Map<string, OverlayDraw>();
 export function registerOverlay(projectId: string, draw: OverlayDraw) {
   registry.set(projectId, draw);
 }
-export function overlayFor(projectId: string): OverlayDraw | undefined {
-  return registry.get(projectId);
-}
 
-/* ═══════════════════════ 2. Registry Template Klip Motion 2D / 2.5D Timeline ═══════════════════════ */
+type FieldValue = string | number;
+/** Satu isian klip. Panel Grafis dan nilai awalnya dibuat dari sini. */
+export type ClipField = { id: string; label: string; hint?: string } & (
+  | { kind: 'text'; base: string }
+  | { kind: 'number'; base: number; min: number; max: number; step: number; unit?: string }
+  | { kind: 'color'; base: string }
+  | { kind: 'choice'; base: string; options: Array<{ id: string; label: string }> }
+  /** Benda atau pemeran di dunia. Tersimpan sebagai `id` dan `id` + `Bagian`. */
+  | { kind: 'spot'; base: string }
+);
+
 export interface MotionSceneEnv {
-  g: CanvasRenderingContext2D;
-  w: number;
-  h: number;
-  /** skala piksel relatif tinggi referensi 1920 px */
-  u: number;
-  /** progres klip ternormalisasi 0..1 */
+  /** Pena dengan gaya grafis Rigmo. `pen.g` = kanvasnya. */
+  pen: Pen;
+  /** Isian klip, sudah dilengkapi nilai awal. */
+  data: Record<string, FieldValue>;
+  /** 0 sampai 1 sepanjang klip. */
   progress: number;
-  /** detik lokal sejak `clip.f0` */
-  localSec: number;
-  /** durasi klip dalam detik */
-  durSec: number;
-  /** detik simulasi 3D efektif saat ini */
-  threeDSec: number;
-  /** proyeksi titik 3D dunia ke kanvas 2D */
+  /** Detik sejak klip mulai, dan panjang klip. */
+  t: number;
+  dur: number;
+  /** Redup masuk dan keluar, 0 sampai 1. */
+  fade: number;
+  scene: RigmoProject;
+  /** Detik scene. */
+  filmSec: number;
+  /** Titik dunia ke piksel. */
   proj: OverlayProject;
-  mode: MotionClipMode;
-  clip: MotionClip2D;
+  /** Letak benda atau pemeran, meter. */
+  spot(who: string, part: string): V3 | null;
 }
 
 export interface MotionSceneSpec {
   id: string;
   label: string;
-  defaultMode: MotionClipMode;
-  defaultSec: number;
-  color: string;
-  clear?: number;
-  draw: (env: MotionSceneEnv) => OverlayResult | void;
+  about: string;
+  mode: MotionClipMode;
+  sec: number;
+  fields: ClipField[];
+  draw(env: MotionSceneEnv): void;
 }
 
 const motionScenes = new Map<string, MotionSceneSpec>();
 export function registerMotionScene(spec: MotionSceneSpec) {
   motionScenes.set(spec.id, spec);
 }
-export function getMotionScene(id: string): MotionSceneSpec | undefined {
-  return motionScenes.get(id);
-}
-export function listMotionScenes(): MotionSceneSpec[] {
-  return [...motionScenes.values()];
-}
+export const getMotionScene = (id: string) => motionScenes.get(id);
+export const listMotionScenes = () => [...motionScenes.values()];
+export const clipData = (spec: MotionSceneSpec, clip: MotionClip2D): Record<string, FieldValue> => ({ ...Object.fromEntries(spec.fields.map((f) => [f.id, f.base])), ...clip.data });
 
 /**
  * Hitung frame simulasi 3D efektif pada `filmFrame`:
@@ -101,104 +102,29 @@ export function threeDFrameAt(clips: readonly MotionClip2D[] | undefined, filmFr
   return Math.max(0, filmFrame - paused);
 }
 
-/** Apakah frame saat ini berada di dalam segmen `full2d` (3D tidak dirender). */
-export function activeFull2DClipAt(clips: readonly MotionClip2D[] | undefined, filmFrame: number): MotionClip2D | null {
-  if (!clips) return null;
-  for (let i = clips.length - 1; i >= 0; i--) {
-    const c = clips[i];
-    if (c.mode === 'full2d' && filmFrame >= c.f0 && filmFrame < c.f1) return c;
-  }
-  return null;
-}
-
-/**
- * Gabungkan base overlay proyek + seluruh `MotionClip2D` aktif pada `filmFrame` menjadi satu `OverlayDraw` siap komposit.
- */
-export function resolveTimelineOverlay(project: RigmoProject, filmFrame: number): { draw: OverlayDraw; threeDSec: number } | null {
-  const fps = project.fps || 24;
-  const clips = project.cinematography.motionClips ?? [];
-  const threeDFrame = threeDFrameAt(clips, filmFrame);
-  const threeDSec = threeDFrame / fps;
-  const baseDraw = registry.get(project.id);
-  const activeClips = clips.filter((c) => filmFrame >= c.f0 && filmFrame < c.f1 && motionScenes.has(c.sceneId));
-
-  if (!baseDraw && activeClips.length === 0) return null;
-
-  const fullClip = activeClips.find((c) => c.mode === 'full2d');
-  const draw: OverlayDraw = (g, w, h, _t, proj) => {
-    const u = h / 1920;
-    // Bila ada klip `full2d` aktif, hanya render klip `full2d` (+ klip overlay di atasnya), LEWATI render 3D sepenuhnya!
-    if (fullClip) {
-      const spec = motionScenes.get(fullClip.sceneId)!;
-      const durF = Math.max(1, fullClip.f1 - fullClip.f0);
-      const localF = Math.max(0, filmFrame - fullClip.f0);
-      const res = spec.draw({
-        g,
-        w,
-        h,
-        u,
-        progress: Math.min(1, localF / durF),
-        localSec: localF / fps,
-        durSec: durF / fps,
-        threeDSec,
-        proj,
-        mode: 'full2d',
-        clip: fullClip,
-      });
-      // Render klip overlay tambahan yang kebetulan ditumpuk di atas rentang yang sama
-      for (const oc of activeClips) {
-        if (oc === fullClip || oc.mode !== 'overlay3d') continue;
-        const oSpec = motionScenes.get(oc.sceneId);
-        if (!oSpec) continue;
-        const oDur = Math.max(1, oc.f1 - oc.f0);
-        const oLoc = Math.max(0, filmFrame - oc.f0);
-        oSpec.draw({
-          g,
-          w,
-          h,
-          u,
-          progress: Math.min(1, oLoc / oDur),
-          localSec: oLoc / fps,
-          durSec: oDur / fps,
-          threeDSec,
-          proj,
-          mode: 'overlay3d',
-          clip: oc,
-        });
+/** Semua grafis yang tampil pada satu frame, siap digambar. */
+export function resolveTimelineOverlay(scene: RigmoProject, filmFrame: number, spot: MotionSceneEnv['spot']): { draw: OverlayDraw; threeDSec: number } | null {
+  const fps = scene.fps || 24, clips = scene.cinematography.motionClips ?? [], base = registry.get(scene.id);
+  const threeDSec = threeDFrameAt(clips, filmFrame) / fps;
+  const on = clips.filter((c) => filmFrame >= c.f0 && filmFrame < c.f1 && motionScenes.has(c.sceneId));
+  if (!base && !on.length) return null;
+  const full = on.find((c) => c.mode === 'full2d');
+  return {
+    threeDSec,
+    draw(g, w, h, _t, proj) {
+      const out: OverlayResult = full ? { hide3D: true } : base?.(g, w, h, threeDSec, proj) ?? {};
+      for (const clip of full ? [full, ...on.filter((c) => c.mode !== 'full2d')] : on) {
+        const spec = motionScenes.get(clip.sceneId)!, t = (filmFrame - clip.f0) / fps, dur = Math.max(1, clip.f1 - clip.f0) / fps;
+        const fade = fadeIn(t, dur);
+        g.save();
+        // Layar penuh menutup gambar sejak bingkai pertama. Isinya yang meredup.
+        g.globalAlpha = clip.mode === 'full2d' ? 1 : fade;
+        spec.draw({ pen: new Pen(g, w, h), data: clipData(spec, clip), progress: Math.min(1, t / dur), t, dur, fade, scene, filmSec: filmFrame / fps, proj, spot });
+        g.restore();
       }
-      return { hide3D: true, clear: res?.clear ?? spec.clear ?? 0x0a1220 };
-    }
-
-    // Mode 3D aktif: jalankan base overlay proyek (dengan `threeDSec`) lalu klip `overlay3d` aktif di atasnya
-    let out: OverlayResult | undefined;
-    if (baseDraw) {
-      const r = baseDraw(g, w, h, threeDSec, proj);
-      if (r) out = r;
-    }
-    for (const oc of activeClips) {
-      const oSpec = motionScenes.get(oc.sceneId);
-      if (!oSpec) continue;
-      const oDur = Math.max(1, oc.f1 - oc.f0);
-      const oLoc = Math.max(0, filmFrame - oc.f0);
-      const r = oSpec.draw({
-        g,
-        w,
-        h,
-        u,
-        progress: Math.min(1, oLoc / oDur),
-        localSec: oLoc / fps,
-        durSec: oDur / fps,
-        threeDSec,
-        proj,
-        mode: oc.mode,
-        clip: oc,
-      });
-      if (r?.hide3D) out = r;
-    }
-    return out;
+      return out;
+    },
   };
-
-  return { draw, threeDSec };
 }
 
 /** Menggambar overlay ke tekstur dan menempelkannya penuh di viewport aktif. */

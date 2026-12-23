@@ -5,7 +5,7 @@ import { cutEndFrame } from '../../rigmoFormat';
 import { FPS, lineFrames, ragdollFrames } from '../../scene';
 import { rulerStep } from '../../timeline/view';
 import { IconMarkerCut } from '../BlenderIcons';
-import { Bar, LABEL_W, place, Row, RowBtn, useTools, type MenuList } from './parts';
+import { Bar, LABEL_W, place, Row, RowBtn, useTools, type MenuList, lanesOf } from './parts';
 
 export function timecode(frame: number) {
   const f = Math.max(0, Math.round(frame)), two = (n: number) => String(n).padStart(2, '0');
@@ -202,39 +202,40 @@ export function SpeedRow() {
 
 export function GraphicsRow() {
   const tools = useTools(), { session, frameAt } = tools, scenes = listMotionScenes();
-  if (!scenes.length && !session.motionClips.length) return null;
-  const pick = (append: boolean): MenuList => scenes.map((s) => ({ label: s.label, meta: `${s.defaultSec} dtk`, run: () => (append ? session.appendMotionClip(s.id) : session.insertMotionClipAtPlayhead(s.id, true)) }));
-  return (
+  const pick = (end: boolean): MenuList => scenes.map((s) => ({ label: s.label, meta: `${s.sec} dtk`, run: () => session.addMotionClip(s.id, end) }));
+  return lanesOf(session.motionClips).map((lane, i) => (
     <Row
-      h={26}
-      title="Animasi 2D di atas gambar, atau menggantikan gambar 3D sepenuhnya"
-      label="Grafis 2D"
+      key={i}
+      title="Judul, penunjuk, panel data, dan caption. Klik klipnya untuk mengisi"
+      label={i ? '' : 'Grafis'}
       right={
-        <>
-          <RowBtn title="Sisipkan di playhead. Shot sesudahnya bergeser" onClick={(e) => tools.menu(e, 'Sisipkan di playhead', pick(false))}>+ Sisip</RowBtn>
-          <RowBtn title="Tambahkan di ujung timeline" onClick={(e) => tools.menu(e, 'Tambahkan di akhir', pick(true))}>+ Di akhir</RowBtn>
-        </>
+        !i && (
+          <>
+            <RowBtn title="Taruh grafis di playhead" onClick={(e) => tools.menu(e, 'Grafis di playhead', pick(false))}>+ Grafis</RowBtn>
+            <RowBtn title="Layar penuh di ujung timeline" onClick={(e) => tools.menu(e, 'Layar penuh di akhir', pick(true))}>+ Akhir</RowBtn>
+          </>
+        )
       }
-      onDoubleClick={(e) => { session.seek(frameAt(e.clientX, true)); session.insertMotionClipAtPlayhead(undefined, true); }}
+      onDoubleClick={(e) => { session.seek(frameAt(e.clientX, true)); tools.menu(e, 'Grafis di playhead', pick(false)); }}
     >
-      {session.motionClips.map((c) => {
-        const full = c.mode === 'full2d';
+      {lane.map((c) => {
+        const full = c.mode === 'full2d', name = String(c.data?.judul ?? c.data?.isi ?? '') || c.label;
         return (
           <Bar
             key={c.id}
             f0={c.f0}
             f1={c.f1}
             on={session.selectedItem?.kind === 'motion2d' && session.selectedItem.clipId === c.id}
-            title={`${c.label}, ${((c.f1 - c.f0) / FPS).toFixed(1)} dtk. ${full ? 'Menggantikan gambar 3D' : 'Di atas gambar 3D'}`}
+            title={`${c.label}: ${name}, ${((c.f1 - c.f0) / FPS).toFixed(1)} dtk. ${full ? 'Menggantikan gambar 3D' : 'Di atas gambar 3D'}`}
             className={full ? 'border-[#7E63B8] bg-[#4A3A72] text-white' : 'border-[#2F7F92] bg-[#23525E] text-white'}
             onClick={() => session.selectTimelineItem({ kind: 'motion2d', clipId: c.id })}
             onDouble={() => session.seek(c.f0)}
-            onMenu={(e) => tools.menu(e, c.label, [
+            onMenu={(e) => tools.menu(e, name, [
               { label: full ? 'Tampilkan di atas gambar 3D' : 'Gantikan gambar 3D', run: () => session.updateMotionClip(c.id, { mode: full ? 'overlay3d' : 'full2d' }, true) },
-              { label: 'Duplikat ke akhir timeline', run: () => session.appendMotionClip(c.sceneId, (c.f1 - c.f0) / FPS) },
+              { label: 'Duplikat di playhead', run: () => session.addMotionClip(c.sceneId, false, (c.f1 - c.f0) / FPS, { ...c.data }) },
               '-',
-              { label: 'Hapus dan rapatkan', danger: true, run: () => session.deleteMotionClip(c.id, true) },
-              { label: 'Hapus klip saja', danger: true, run: () => session.deleteMotionClip(c.id, false) },
+              ...(full ? [{ label: 'Hapus dan rapatkan', danger: true, run: () => session.deleteMotionClip(c.id, true) }] : []),
+              { label: 'Hapus', danger: true, run: () => session.deleteMotionClip(c.id, false) },
             ])}
             onDrag={(edge) => ({
               move: (df) => {
@@ -244,12 +245,12 @@ export function GraphicsRow() {
               },
             })}
           >
-            <span className="truncate px-2">{c.label}</span>
+            <span className="truncate px-2">{name}</span>
           </Bar>
         );
       })}
     </Row>
-  );
+  ));
 }
 
 /** Kejadian dari koreografi, sebagai patokan untuk shot dan key. */

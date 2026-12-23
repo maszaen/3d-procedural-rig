@@ -1,4 +1,4 @@
-// Pengukuran sinkron tangan-kaki (headless). Jalankan: npx esbuild scripts/measure-gait.ts --bundle --platform=node --outfile=scripts/.out.cjs && node scripts/.out.cjs
+// Pengukuran sinkron tangan dan kaki pada beberapa laju: npm run ts -- scripts/ukur-langkah.ts
 import { Terrain } from '../src/sim/terrain';
 import { Locomotion } from '../src/sim/locomotion';
 import { Rig } from '../src/sim/rig';

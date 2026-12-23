@@ -36,7 +36,8 @@ function record(speed: number, runUp: number, jump: Jump) {
   }
   if (jump === 'space') actions.jumpOrClimb();
   else actions.triggerJump(jump);
-  const steps = [];
+  type Step = { x: number; z: number; stands: boolean[] } & Record<(typeof JOINTS)[number] | 'hip' | 'toe' | 'sole', THREE.Vector3[]>;
+  const steps: Step[] = [];
   let off = 0, down = 0;
   for (let i = 0; i < 260; i++) {
     if (i === 6) actions.setJumpHeld(false);

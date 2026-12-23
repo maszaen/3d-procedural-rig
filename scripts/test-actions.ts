@@ -31,7 +31,11 @@ import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from
 import type { DynamicCollider } from '../src/sim/ragdoll';
 import { bakeRagdollClip, sampleBakedClip } from '../src/sim/ragdollBaker';
 import { createWorldPose } from '../src/sim/worldPose';
-import { wrapAngle, TAU } from '../src/sim/mathx';
+import { wrapAngle } from '../src/sim/mathx';
+import type { ActionState } from '../src/sim/actionMachine';
+
+/** Keadaan sesudah langkah berikutnya, bukan yang baru saja ditulis uji. */
+const stateOf = (a: { state: ActionState }) => a.state as ActionState;
 
 const DT = 1 / 120;
 let passed = 0;
@@ -165,7 +169,7 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
   let enteredRagdoll = false;
   for (let t = 0; t < 1.6; t += DT) {
     dropHigh.A.step(DT);
-    if (dropHigh.A.state === 'ragdoll') enteredRagdoll = true;
+    if (stateOf(dropHigh.A) === 'ragdoll') enteredRagdoll = true;
   }
   check(
     '4b. Jatuh jauh 4.2m → aktifkan Ragdoll',
@@ -182,7 +186,7 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
   for (let t = 0; t < 3.5; t += DT) dropFatal.A.step(DT);
   check(
     '4c. Jatuh 8.5m → Fatal Ragdoll (tetap tergeletak s/d manual)',
-    dropFatal.A.lastLanding === 'fatal' && dropFatal.A.state === 'ragdoll' && dropFatal.A.fatal,
+    dropFatal.A.lastLanding === 'fatal' && stateOf(dropFatal.A) === 'ragdoll' && dropFatal.A.fatal,
     `actualFall=${dropFatal.A.actualFallDistance.toFixed(2)}m, state=${dropFatal.A.state}, fatal=${dropFatal.A.fatal}`
   );
 }
@@ -556,7 +560,7 @@ function makeRig(map: 'arena' | 'town' = 'arena', x = 0, z = 2, heading = 0, y =
       A.step(DT);
       const py = A.curWorldPose.pelvis.y;
       const curQ = A.curWorldPose.torsoQ;
-      if (A.state === 'ragdoll') {
+      if (stateOf(A) === 'ragdoll') {
         if (py < 0.24) touchedGround = true;
         if (touchedGround) {
           minPelvisAfterTouch = Math.min(minPelvisAfterTouch, py);

@@ -28,6 +28,7 @@ import {
   IconCurve,
   IconDuplicate,
   IconEye,
+  IconGraphic,
   IconHorse,
   IconHuman,
   IconTrain,
@@ -41,6 +42,7 @@ import {
   IconSun,
   IconWorld,
 } from './BlenderIcons';
+import { GraphicPanel } from './GraphicPanel';
 import { LookPanel } from './LookPanel';
 import {
   BlenderCheck,
@@ -52,9 +54,9 @@ import {
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
-export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast' | 'look';
+export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast' | 'look' | 'graphic';
 /** Tab yang tidak membahas kamera terpilih. */
-const NO_CAMERA: InspectorTab[] = ['anim', 'cast', 'look'];
+const NO_CAMERA: InspectorTab[] = ['anim', 'cast', 'look', 'graphic'];
 
 const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
 
@@ -107,6 +109,13 @@ export function RightInspector({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animActorId]);
+
+  // Klip grafis dipilih di timeline: isinya langsung terbuka.
+  const graphic = session.selectedItem?.kind === 'motion2d' ? session.selectedItem.clipId : null;
+  useEffect(() => {
+    if (graphic) setActiveTab('graphic');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graphic]);
 
   const proj = session.project;
   const cam = session.selectedCamera;
@@ -431,6 +440,7 @@ export function RightInspector({
               { id: 'curve', label: 'Kurva', title: 'Interpolasi & kurva keyframe kamera', Icon: IconCurve, color: 'text-[#E6A835]' },
               { group: 'Proyek' },
               { id: 'look', label: 'Look', title: 'Cahaya, langit, kabut, dan filter warna scene', Icon: IconSun, color: 'text-[#E6C335]' },
+              { id: 'graphic', label: 'Grafis', title: 'Judul, penunjuk 3D, panel data, dan caption', Icon: IconGraphic, color: 'text-[#8FC7D6]' },
               { id: 'world', label: 'Dunia', title: 'Isi dunia dan catatan scene', Icon: IconWorld, color: 'text-[#D86B6B]' },
               { id: 'output', label: 'Output', title: 'Format & render', Icon: IconOutput, color: 'text-[#D9D9D9]' },
             ] as const
@@ -463,6 +473,7 @@ export function RightInspector({
           {activeTab === 'anim' && <AnimInspector session={session} stage={stage} />}
           {activeTab === 'cast' && <CastPanel session={session} stage={stage} />}
           {activeTab === 'look' && <LookPanel session={session} />}
+          {activeTab === 'graphic' && <GraphicPanel session={session} />}
           {!NO_CAMERA.includes(activeTab) && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
             <ActorRoute key={proj.id + actor.id} actor={actor} session={session} />
           ))}

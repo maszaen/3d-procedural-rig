@@ -10,7 +10,9 @@ import type { Expression } from '../sim/face';
 import type { HorseCoatId } from '../sim/horseModel';
 import type { DismountVariant } from '../sim/horseRider';
 import type { AspectKey } from '../sim/engine';
-import type { Gesture, Sound } from './cast';
+import { GRAPHICS } from '../graphics/clips';
+import type { Gesture } from './cast';
+import { RECORDINGS, recordingUrl, type MoodId, type RecordingId, type Sound } from '../sound/library';
 import {
   CAM_PALETTE,
   createDefaultCamera,
@@ -21,7 +23,6 @@ import {
   type CurvePresetId,
   type AudioTrack,
   type MotionClip2D,
-  type MotionClipMode,
   type RigmoCamera,
   type RigmoProject,
 } from './rigmoFormat';
@@ -42,6 +43,7 @@ export interface VoiceManifest {
 }
 
 export const fr = (s: number) => Math.round(s * FPS);
+const urlOf = (what: string) => (what in RECORDINGS ? recordingUrl(what as RecordingId) : what);
 
 /**
  * Sistem DOF Rigmo memakai `aperture` sebagai KEKUATAN blur (0 = tajam, makin besar makin kabur), bukan f-stop.
@@ -51,7 +53,17 @@ export function fstopToBlur(fstop: number) {
   return Math.max(0, +(17 / Math.max(1, fstop) - 1.06).toFixed(2));
 }
 
-type Mood = NonNullable<RigmoProject['audioMood']>;
+/** Scene yang ditulis sebagai kode: ekspor `default` dari src/films/<film>/<scene>/scene.ts, lalu `npm run scene -- <film>/<scene>`. */
+export interface FilmSource {
+  /** Folder di `projects/`. Dibuat bila belum ada. */
+  project: string;
+  title: string;
+  /** Base map untuk project baru. Project yang sudah ada memakai map miliknya. */
+  map: string;
+  /** Preset look scene. */
+  look?: string;
+  build(): RigmoProject;
+}
 
 /* ───────── spesifikasi kamera ───────── */
 
@@ -195,21 +207,16 @@ export class SceneBuilder {
   }
   private slowWindows: Array<[number, number, number]> = [];
   private fxList: Array<{ kind: 'bullet'; f0: number; f1: number; from: string; to: string } | { kind: 'slideDoor'; f0: number; f1: number; name: string; dz: number }> = [];
-  private pendingMotion2D: Array<{ gap?: number; t0: number; t1: number; sceneId: string; label: string; mode: MotionClipMode; color?: string }> = [];
+  private graphics: Array<{ gap?: number; t0: number; t1: number; id: string; data: MotionClip2D['data']; full: boolean }> = [];
 
-  /**
-   * Sisipkan klip Full 2D / 2.5D pada detik simulasi 3D `at` selama `dur` detik (otomatis menggeser shot & aksi 3D
-   * sesudahnya lewat `insert(at, dur)` sehingga kamera 3D tetap 100% sinkron dengan simulasi peta; selama klip aktif, 3D tidak dirender).
-   */
-  insert2D(at: number, dur: number, sceneId: string, label: string, color?: string) {
-    const gi = this.insert(at, dur);
-    this.pendingMotion2D.push({ gap: gi, t0: 0, t1: dur, sceneId, label, mode: 'full2d', color });
+  /** Grafis dari katalog di atas gambar 3D: `b.graphic(2, 5, 'judul', { judul: 'Copper Valley' })`. */
+  graphic(t0: number, t1: number, id: string, data: MotionClip2D['data'] = {}) {
+    this.graphics.push({ t0, t1, id, data, full: false });
     return this;
   }
-
-  /** Tambahkan klip motion `overlay3d` (atau `full2d` tanpa ripple) pada rentang detik skrip `[t0, t1]`. */
-  motionClip(t0: number, t1: number, sceneId: string, label: string, mode: MotionClipMode = 'overlay3d', color?: string) {
-    this.pendingMotion2D.push({ t0, t1, sceneId, label, mode, color });
+  /** Layar penuh yang disisipkan pada detik `at`. Kejadian sesudahnya bergeser, jadi gerak dan kamera tetap pas. */
+  insertGraphic(at: number, dur: number, id: string, data: MotionClip2D['data'] = {}) {
+    this.graphics.push({ gap: this.insert(at, dur), t0: 0, t1: dur, id, data, full: true });
     return this;
   }
 
@@ -360,14 +367,19 @@ export class SceneBuilder {
   }
   private musicTracks: AudioTrack[] = [];
   private ambienceTracks: AudioTrack[] = [];
-  /** Musik rekaman (detik skrip t0→t1), fade masuk/keluar (detik), offset di dalam file. */
-  music(t0: number, t1: number, url: string, gain = 0.6, fadeIn = 1.5, fadeOut = 2.0, offset = 0) {
-    this.musicTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
+  /** Musik (detik skrip t0→t1) dari katalog suara atau url sendiri. Mengecil sendiri saat ada dialog. */
+  music(t0: number, t1: number, what: RecordingId | `/${string}`, gain = 0.6, fadeIn = 1.5, fadeOut = 2, offset = 0) {
+    this.musicTracks.push({ url: urlOf(what), f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
     return this;
   }
-  /** Ambience rekaman (angin, jangkrik, keramaian), di-loop bila lebih pendek dari rentang. */
-  ambience(t0: number, t1: number, url: string, gain = 0.35, fadeIn = 2, fadeOut = 2, offset = 0) {
-    this.ambienceTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
+  /** Suasana (angin, jangkrik, keramaian), diulang bila lebih pendek dari rentang. */
+  ambience(t0: number, t1: number, what: RecordingId | `/${string}`, gain = 0.35, fadeIn = 2, fadeOut = 2, offset = 0) {
+    this.ambienceTracks.push({ url: urlOf(what), f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
+    return this;
+  }
+  /** Satu file berisi mix jadi. Selama diputar, efek, derap, dan musik lain diam. */
+  mix(t0: number, t1: number, url: `/${string}`) {
+    this.musicTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain: 1, fadeIn: 0, fadeOut: 0, offset: 0, direct: true });
     return this;
   }
 
@@ -377,7 +389,7 @@ export class SceneBuilder {
     return this;
   }
 
-  build(durationSec: number, opts: { mapId?: string; aspect?: AspectKey; mood?: Mood; summary?: string; workEye?: V3; workTarget?: V3 } = {}): RigmoProject {
+  build(durationSec: number, opts: { mapId?: string; aspect?: AspectKey; mood?: MoodId; summary?: string; workEye?: V3; workTarget?: V3 } = {}): RigmoProject {
     const duration = this.f(durationSec);
     const conv = (s: PendingShot) => (s.gap === undefined ? null : ((base: number) => (t: number) => base + fr(t))(this.gapStartF(s.gap)));
     const shots = this.shots
@@ -393,18 +405,11 @@ export class SceneBuilder {
       cameras.push(cam);
       cuts.push({ id: `${this.id}_cut${i + 1}`, frame: f0, cameraId: cam.id, label: s.spec.label });
     });
-    const motionClips: MotionClip2D[] = this.pendingMotion2D.map((m, i) => {
-      const f0 = m.gap !== undefined ? this.gapStartF(m.gap) + fr(m.t0) : this.f(m.t0);
-      const f1 = m.gap !== undefined ? this.gapStartF(m.gap) + fr(m.t1) : this.f(m.t1);
-      return {
-        id: `${this.id}_mc${i + 1}`,
-        sceneId: m.sceneId,
-        label: m.label,
-        mode: m.mode,
-        f0,
-        f1: Math.max(f0 + 1, f1),
-        ...(m.color ? { color: m.color } : {}),
-      };
+    const motionClips = this.graphics.map((m, i): MotionClip2D => {
+      const spec = GRAPHICS.find((g) => g.id === m.id);
+      if (!spec) throw new Error(`Grafis "${m.id}" tidak ada di src/graphics/clips.ts`);
+      const at = (t: number) => (m.gap !== undefined ? this.gapStartF(m.gap) + fr(t) : this.f(t)), f0 = at(m.t0);
+      return { id: `${this.id}_mc${i + 1}`, sceneId: m.id, label: spec.label, mode: m.full ? 'full2d' : 'overlay3d', f0, f1: Math.max(f0 + 1, at(m.t1)), ...(Object.keys(m.data ?? {}).length ? { data: m.data } : {}) };
     });
     const first = cameras[0];
     return {

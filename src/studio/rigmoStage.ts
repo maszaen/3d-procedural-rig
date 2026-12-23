@@ -14,6 +14,7 @@ import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { evaluateLook } from '../look/look';
 import { filmSetSpec, type FilmSet } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
+import '../graphics/clips';
 import * as THREE from 'three';
 import { ActionMachine } from '../sim/actionMachine';
 import { ASPECTS, Engine, FIXED_DT } from '../sim/engine';
@@ -39,12 +40,10 @@ import {
 } from './cameraEntity';
 import { rateAt, warpsOf } from './timeWarp';
 import { evaluateActiveShot, setFocusCandidates, setPartLocator, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
-import type { Sound } from './cast';
 import { findLook, lookSignature } from './castAssets';
 import { DEFAULT_HORSE_HAIR, DEFAULT_HORSE_TACK } from '../sim/horseCustomization';
-import { FilmRenderJob, type FilmRenderOptions, type AudioSnapshot } from './filmRender';
-import { CinemaAudioEngine, type PreviewClip } from './cinemaAudio';
-import { cameraWindBuffer } from './cameraWind';
+import { FilmRenderJob, type FilmRenderOptions } from './filmRender';
+import { FilmSound, type SoundFrame } from '../sound/film';
 import { HorseLabStage3D, HorseLabStore } from './horseLab/horseLabStage3D';
 import { JointLabStore } from './jointLab/jointLabCases';
 import { JointLabStage3D } from './jointLab/jointLabStage3D';
@@ -593,7 +592,7 @@ export class RigmoStage {
   readonly jointLabStage: JointLabStage3D;
   readonly horseLabStore: HorseLabStore;
   readonly horseLabStage: HorseLabStage3D;
-  readonly cinemaAudio = new CinemaAudioEngine();
+  private readonly sound = new FilmSound();
   lastEvaluatedShot: EvaluatedCameraPose | null = null;
   /** Bila aktif (`Rendered` shading sphere di header viewport), PostFX DoF juga dipratinjau penuh. */
   previewPostFxInFree = false;
@@ -618,7 +617,7 @@ export class RigmoStage {
   private sharedStageNav: NavSystem | null = null;
   private raycaster = new THREE.Raycaster();
   private scratchPose = createWorldPose();
-  private prevSoundFrame = -1;
+  private lastSoundFrame = -1;
   private prevMapHash = '';
   private mapReloaded = false;
   private prevProjectId = '';
@@ -684,7 +683,7 @@ export class RigmoStage {
     if (session.studioMode === 'horselab') this.horseLabStage.setVisible(true);
     this.placeForMode();
 
-    engine.onTrainWhistle = () => this.playSoundEffect('trainWhistle', 0.6);
+    engine.onTrainWhistle = () => void (session.muted || this.sound.once('trainWhistle', 0.6));
     engine.timeline = {
       filmTimeSec: () => {
         if (this.session.studioMode === 'animate') {
@@ -2780,53 +2779,26 @@ export class RigmoStage {
     }
   }
 
-  private voiceClipCache: { keysRef: unknown; projectId: string; clips: PreviewClip[] } | null = null;
-
-  /** Track suara dialog: kumpulkan klip `line.voice` scene aktif lalu sinkronkan ke waktu playhead. */
-  private syncVoiceTrack() {
-    const proj = this.session.project;
-    const keys = proj.aiStage.keys;
-    if (!this.voiceClipCache || this.voiceClipCache.keysRef !== keys || this.voiceClipCache.projectId !== proj.id) {
-      const base = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/?$/, '/');
-      const clips: PreviewClip[] = keys
-        .filter((k): k is Line => k.kind === 'line' && !!k.voice)
-        .map((k) => ({
-          key: `${proj.id}:${k.id}`,
-          url: base + k.voice!.src.replace(/^\/+/, ''),
-          startSec: k.frame / FPS,
-          duration: k.voice!.duration,
-          gain: k.voice!.gain ?? 1,
-        }));
-      if (proj.previewRecordedMix) {
-        for (const track of proj.aiStage.music ?? []) {
-          clips.push({
-            key: proj.id + ':mix:' + clips.length, url: base + track.url.replace(/^\/+/, ''),
-            startSec: track.f0 / FPS, duration: (track.f1 - track.f0) / FPS, gain: track.gain,
-          });
-        }
-      }
-      if (proj.cameraWind) {
-        // Warm up the buffer before playback. Re-evaluate camera edits on the next play or seek.
-        cameraWindBuffer(proj);
-        clips.unshift({
-          key: proj.id + ':camera-wind', buffer: () => cameraWindBuffer(proj),
-          startSec: 0, duration: proj.duration / FPS, gain: proj.cameraWind,
-        });
-      }
-      this.voiceClipCache = { keysRef: keys, projectId: proj.id, clips };
-      this.cinemaAudio.stopAllVoices();
-      if (clips.length) this.cinemaAudio.preloadVoices(clips.flatMap((c) => 'url' in c ? [c.url] : []));
+  /** Yang terdengar pada bingkai ini: kamera film, letak pemeran dan kuda, dan efek pada bingkai (from, to]. */
+  private soundFrame(from: number, to: number): SoundFrame {
+    const p = this.session.project, f = this.session.exactFrame;
+    const shot = evaluateActiveShot(p.cinematography, f, this.locateActor);
+    const out: SoundFrame = { cues: [], horses: {}, actors: {} };
+    for (const k of p.aiStage.keys) if (k.kind === 'sound' && k.frame > from && k.frame <= to) out.cues.push({ sound: k.sound, gain: k.gain, from: k.from });
+    if (shot) {
+      const [x, y, z] = shot.eye, fx = shot.target[0] - x, fz = shot.target[2] - z, n = Math.hypot(fx, fz) || 1;
+      out.cam = { x, y, z, fx: fx / n, fz: fz / n };
     }
-    this.cinemaAudio.syncVoices(
-      this.session.playing,
-      this.session.muted,
-      this.session.exactFrame / FPS,
-      this.voiceClipCache.clips
-    );
-  }
-
-  private playSoundEffect(sound: Sound, gain = 0.85) {
-    this.cinemaAudio.triggerCue(sound, gain, this.session.muted);
+    for (const a of p.aiStage.actors) {
+      const at = this.locateActor(a.id, f);
+      if (at) out.actors![a.id] = { x: at.x, y: at.y + 1.5, z: at.z };
+    }
+    for (const h of p.aiStage.horses ?? []) {
+      // Laju dari perpindahan yang terlihat, jadi benar juga untuk gerak hasil rekaman.
+      const at = this.locateActor(h.id, f), was = this.locateActor(h.id, f - 1);
+      if (at) out.horses![h.id] = { x: at.x, y: at.y + 1.2, z: at.z, v: was ? Math.hypot(at.x - was.x, at.z - was.z) * FPS : 0 };
+    }
+    return out;
   }
 
   /* ═══════════════════════ SIKLUS FRAME ENGINE ═══════════════════════ */
@@ -2845,7 +2817,7 @@ export class RigmoStage {
     await job.start();
     this.session.studioMode = 'animate';
     this.session.viewMode = 'viewfinder';
-    this.cinemaAudio.stopAllVoices();
+    this.sound.stop();
     this.engine.fixedRenderDt = 1 / FPS;
     this.engine.setRenderOverride(job.innerSize());
     this.engine.onAfterRender = (canvas) => job.onAfterRender(canvas);
@@ -2917,6 +2889,11 @@ export class RigmoStage {
     const sn = Math.sin(a);
     return [root.x + dx * c + dz * sn, root.y + (w.y - now.y), root.z - dx * sn + dz * c];
   }
+  /** Titik yang ditunjuk grafis: bagian yang diklik, atau dada pemeran. */
+  private spotOf = (who: string, part: string): V3 | null => {
+    const f = this.session.exactFrame, at = this.locateActor(who, f);
+    return at && ((part && this.locatePart(who, part, f, at)) || [at.x, at.y + (who.startsWith('world:') ? 0 : 1.2 * at.scale), at.z]);
+  };
   /** Nama bagian mesh yang mudah dibaca (mis. "Tangan kanan"); mesh tanpa nama → nama bagian induk terdekat. */
   partLabel(id: string, part: string): string {
     const o = this.resolvePart(id, part);
@@ -3194,7 +3171,7 @@ export class RigmoStage {
     if (this.session.studioMode !== this.prevStudioMode) {
       const prev = this.prevStudioMode;
       this.prevStudioMode = this.session.studioMode;
-      this.cinemaAudio.stopAllVoices();
+      this.sound.stop();
       this.engine.director.cancel();
       this.engine.world.targetMarker.visible = false;
       if (prev === 'jointlab') {
@@ -3292,52 +3269,22 @@ export class RigmoStage {
     const fps = this.session.project.fps || 24;
     const threeDSec = threeDFrameAt(this.session.project.cinematography.motionClips, this.session.exactFrame) / fps;
     runFilmAnimators(threeDSec, this.session.project.id);
-    const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame);
+    const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame, this.spotOf);
     this.engine.filmOverlay =
       resolvedOv && (this.session.viewMode === 'viewfinder' || (job && job.active))
         ? { draw: resolvedOv.draw, t: resolvedOv.threeDSec }
         : null;
 
-    let maxHorseSpd = 0;
-    if (this.replayFrame >= 0) {
-      maxHorseSpd = this.simCache.maxHorseSpeed(this.replayFrame, cacheActors.length);
+    const at = targetIntFrame, last = this.lastSoundFrame;
+    if (job && job.active) job.recordSound(this.soundFrame(at - 1, at));
+    else if (this.session.playing && !this.session.muted) {
+      // Layar lambat bisa melompati bingkai: efek di antaranya tetap dibunyikan.
+      const from = last >= 0 && at >= last && at - last < 12 ? last : at - 1;
+      this.sound.tick(this.session.project, this.session.exactFrame / FPS, this.session.globalFilmTimeSec, this.soundFrame(from, at));
+      this.lastSoundFrame = at;
     } else {
-      for (const h of this.horseSlots.values()) {
-        if (h.loco.speed > maxHorseSpd) maxHorseSpd = h.loco.speed;
-      }
-    }
-    if (job && job.active) {
-      const snap: AudioSnapshot = { horses: {}, actors: {} };
-      const camPose = evaluateActiveShot(this.session.project.cinematography, this.session.exactFrame, this.locateActor);
-      if (camPose) {
-        const fx = camPose.target[0] - camPose.eye[0];
-        const fz = camPose.target[2] - camPose.eye[2];
-        const fl = Math.hypot(fx, fz) || 1;
-        snap.cam = { x: camPose.eye[0], y: camPose.eye[1], z: camPose.eye[2], fx: fx / fl, fz: fz / fl };
-      }
-      for (const [id, h] of this.horseSlots) {
-        snap.horses![id] = { x: h.loco.x, y: h.loco.groundY + 1.2, z: h.loco.z, v: h.loco.speed };
-      }
-      for (const [id, s] of this.slots) {
-        snap.actors![id] = { x: s.loco.x, y: s.loco.groundS.value + 1.5, z: s.loco.z };
-      }
-      job.recordAudioFrame(maxHorseSpd, snap);
-    }
-    this.cinemaAudio.tickPlayback(
-      this.session.playing && !this.session.project.previewRecordedMix,
-      this.session.muted,
-      this.session.globalFilmTimeSec,
-      this.session.project.audioMood ?? 'frontier',
-      maxHorseSpd
-    );
-
-    this.syncVoiceTrack();
-
-    if (this.session.playing && targetIntFrame !== this.prevSoundFrame) {
-      this.prevSoundFrame = targetIntFrame;
-      for (const k of this.session.project.aiStage.keys) {
-        if (k.kind === 'sound' && k.frame === targetIntFrame) this.playSoundEffect(k.sound, k.gain);
-      }
+      this.sound.stop();
+      this.lastSoundFrame = -1;
     }
   }
 
@@ -3746,7 +3693,10 @@ export class RigmoStage {
       const got = this.pickPartAt(ndc);
       if (got) {
         const bone = `part:${got.part}` as const;
-        if (pm.purpose === 'track') this.session.setTrackTarget(pm.cameraId, got.id, bone);
+        if (pm.purpose === 'graphic') {
+          const clip = this.session.motionClips.find((c) => c.id === pm.clipId);
+          if (clip) this.session.updateMotionClip(clip.id, { data: { ...clip.data, [pm.field]: got.id, [`${pm.field}Bagian`]: got.part } }, true);
+        } else if (pm.purpose === 'track') this.session.setTrackTarget(pm.cameraId, got.id, bone);
         else if (pm.purpose === 'follow') this.session.setFollowTarget(pm.cameraId, got.id, bone);
         else this.session.setFocusObject(pm.cameraId, `${got.id}|${bone}`);
         this.camManager.invalidatePaths();
