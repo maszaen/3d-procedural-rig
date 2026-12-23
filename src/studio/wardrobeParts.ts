@@ -899,6 +899,7 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   vance: { base: B({ cuff: 'trim' }), pieces: ['hat.tophat', 'vest.velvet', 'watch.vance', 'belt.vance'] },
   bloom_ruth: { base: B(), pieces: ['hair.ruthBun', 'collar.ruth'] },
   bloom_caleb: { base: B({ pelvisPants: true }), pieces: ['hat.caleb', 'vest', 'belt.caleb', 'bandana.caleb', 'buttons.caleb'] },
+  tlb_caleb: { base: B({ pelvisPants: true }), pieces: ['hat.caleb', 'vest', 'belt.caleb', 'holster.right', 'bandana.caleb', 'buttons.caleb'] },
   btr_billy: { base: B(), pieces: ['hat.btr_billy', 'vest', 'belt.btr_billy', 'bandana.rust', 'pocket.btr_billy'] },
   btr_cole: { base: B(), pieces: ['hat.btr_cole', 'vest', 'belt.btr_cole', 'holster.right', 'duster', 'bandana.brown'] },
   btr_murphy: { base: B(), pieces: ['hat.murphy', 'suspenders.work', 'belt.work', 'tab.murphy'] },

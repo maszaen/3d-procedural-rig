@@ -324,7 +324,7 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
   const updateCave = addKarst(group, walkables, detail, texture, canyonY);
   const flow = texture.clone();
   flow.repeat.set(1, 1);
-  const water = new THREE.MeshStandardMaterial({ map: flow, side: THREE.DoubleSide, vertexColors: true, roughness: 0.4 });
+  const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, side: THREE.DoubleSide, vertexColors: true, roughness: 0.4 });
   const spray = streams.map((r, i) => {
     const a = streamAt(r, landing);
     return addSpray(group, a.x, a.y, landing, a.w, 170 + i, 1.8);

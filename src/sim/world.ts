@@ -7,6 +7,7 @@ import { createGoldMineWorld, GOLD_MINE_MAP_ID } from './goldMine';
 import { WP07_ID, WP07_FILM_ID } from './wPit07/plan';
 import { createWP07Film } from './wPit07/film';
 import { createWP07 } from './wPit07/world';
+import { daylightTown } from './wPit07/townDaylight';
 import { createNucleonWorld, NUCLEON_WORLD_MAP_ID } from './nucleonWorld';
 import { createAssetLabWorld, ASSET_LAB_MAP_ID } from './assetLab';
 import { createNp01World } from './np01/np01World';
@@ -375,6 +376,10 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
   }
   const baseWorld = yield* createWorldSteps(scene, terrain, spec.base);
   if (baseWorld.townCast) baseWorld.townCast.visible = spec.townExtras !== false;
+  if (spec.look === 'wp07' && spec.base === 'town') {
+    yield 'Cahaya film';
+    daylightTown(scene, baseWorld, terrain);
+  }
   if (spec.elements && spec.elements.length > 0) {
     const extraWorld = createCustomSpecWorld(scene, terrain, { ...spec, elements: spec.elements });
     // Hanya ambil objek tambahan tanpa duplikasi lampu matahari
@@ -926,7 +931,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   addSandstone(group, detail);
   addGraniteLanes(group, roadTex);
   const updateRivers = addWatersheds(group, walkables, waterTex, detail);
-  const waterMat = new THREE.MeshToonMaterial({ color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
+  const waterMat = new THREE.MeshToonMaterial({ name: 'water', color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
   const updateGorge = addGorge(group, walkables, waterTex, roadTex, detail);
   const cast = townExtras(group);
   yield 'Copper Valley Limited';
@@ -1085,6 +1090,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   for (const k of Object.keys(TOWN_COLORS) as MatKey[]) {
     const tex = townTexPack.textures[k];
     mats[k] = new THREE.MeshToonMaterial({
+      name: k,
       color: tex ? 0xffffff : TOWN_COLORS[k],
       map: tex ?? null,
       gradientMap: gradMap,

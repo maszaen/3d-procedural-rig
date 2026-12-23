@@ -190,7 +190,7 @@ export function riverGrid(nx: number, nz: number, sample: (i: number, j: number)
 export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], tex: THREE.Texture, detail: THREE.Texture) {
   const flow = tex.clone();
   flow.repeat.set(1, 1);
-  const water = new THREE.MeshStandardMaterial({ map: flow, vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
+  const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
   const land = new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 });
   const sprayUpdates: Array<(time: number) => void> = [];
   for (const r of [WEST, EAST]) {

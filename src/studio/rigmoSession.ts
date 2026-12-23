@@ -130,7 +130,9 @@ function cineSig(p: RigmoProject) {
   void _s;
   void _w;
   void _c;
-  return JSON.stringify(rest);
+  // Track kosong ditambahkan sendiri oleh app saat proyek dibuka. Itu bukan editan user.
+  return JSON.stringify(rest, (key, value) =>
+    (key === 'trackKeys' || key === 'smoothKeys') && Array.isArray(value) && !value.length ? undefined : value);
 }
 
 const POSE_LIB_KEY = 'rigmo.animPoseLib.v1';

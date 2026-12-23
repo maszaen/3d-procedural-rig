@@ -80,6 +80,8 @@ export interface RigmoMapSpec {
   hazards?: boolean;
   arenaNpcs?: boolean;
   townExtras?: boolean;
+  /** Tampilan film di atas peta kota. `wp07` = langit, matahari, kabut dan pewarnaan film W.Pit 07. */
+  look?: 'wp07';
   teleports?: TeleportSpot[];
   elements?: MapElement[];
 }

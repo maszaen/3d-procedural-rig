@@ -60,10 +60,12 @@ export function buildBeforeTheRopePack(): RigmoFile {
 }
 
 import { buildBloom } from './lastBloom/scene';
+import { buildGoldRun } from './lastBloom/goldRun/scene';
 export function buildLastBloomPack(): RigmoFile {
   const file = buildWildWestPack();
   file.title = 'The Last Bloom';
-  file.projects = [buildBloom(), buildHome()];
+  file.map.look = 'wp07';
+  file.projects = [buildGoldRun(), buildBloom(), buildHome()];
   file.activeProjectId = file.projects[0].id;
   return file;
 }

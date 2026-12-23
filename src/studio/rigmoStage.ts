@@ -3729,6 +3729,8 @@ export class RigmoStage {
       activeThreeCam.far = 135;
       activeThreeCam.updateProjectionMatrix();
     }
+    // Bayangan matahari dipusatkan di subjek yang difokus, juga saat lensa panjang memotret dari jauh.
+    activeThreeCam.userData.shadowFocus = activeShot.resolvedFocusDist;
     if (this.session.viewMode !== 'viewfinder') this.pickCamera = this.engine.cam.camera;
     this.camManager.helperGroup.visible = showHelpersInFree;
     if (showHelpersInFree) {

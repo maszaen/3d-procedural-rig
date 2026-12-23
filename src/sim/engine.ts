@@ -3058,6 +3058,7 @@ export class Engine {
 
     // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
     const wp07Film = this.activeMapSpec?.id === WP07_FILM_ID;
+    const daylight = wp07Film || this.activeMapSpec?.look === 'wp07';
     const filmTime = !live && ((this.activeMapSpec?.base ?? this.settings.map) === 'town' || wp07Film)
       ? this.timeline?.filmTimeSec?.() : undefined;
     const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
@@ -3202,7 +3203,7 @@ export class Engine {
       this.renderer.toneMapping = isFinalLook ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
       this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure) * (isFinalLook ? 0.98 : 0.95);
       this.scene.environmentIntensity = isFinalLook ? 0.70 : shading === 'material' ? 0.18 : 0;
-      this.post.setCinematic(isFinalLook, wp07Film);
+      this.post.setCinematic(isFinalLook, daylight);
       const cv = this.renderer.domElement;
       this.post.setDof(
         studioRender.dofFocus,
@@ -3350,7 +3351,7 @@ export class Engine {
     this.renderer.toneMapping = isPlayFinal ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = Math.pow(2, s.exposure) * (isPlayFinal ? 0.98 : 0.95);
     this.scene.environmentIntensity = isPlayFinal ? 0.70 : pShade === 'material' ? 0.18 : 0;
-    this.post.setCinematic(isPlayFinal, wp07Film);
+    this.post.setCinematic(isPlayFinal, daylight);
     this.post.setDof(focus, isPlayFinal ? s.aperture : 0);
     this.post.setMotion(isPlayFinal ? s.motionBlur : 0);
     const prevBgP = this.scene.background;
