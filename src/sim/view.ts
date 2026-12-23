@@ -38,6 +38,24 @@ function makeToonGradient(smooth = false): THREE.DataTexture {
   return tex;
 }
 
+/** How far down the trunk (m), and how close to its middle, the drawn thigh starts once the leg is folded up. */
+const SEAT_DROP = 0.105;
+const SEAT_INSET = 0.52;
+const _side = new THREE.Vector3();
+/**
+ * Where a drawn thigh leaves the trunk. The joint sits deep inside it, which is hidden while the leg hangs down.
+ * Folded up from there, the leg would come out halfway and leave the seat hanging far below the thighs.
+ */
+export function thighRoot(
+  pelvis: THREE.Vector3, chest: THREE.Quaternion, hip: THREE.Vector3, knee: THREE.Vector3, out: THREE.Vector3,
+) {
+  out.set(0, -1, 0).applyQuaternion(chest);
+  const fold = _side.subVectors(knee, hip).angleTo(out);
+  out.multiplyScalar(SEAT_DROP * smoothstep(0.35, 1.1, fold)).add(pelvis);
+  // The trunk narrows down there. Only a leg folded further than in a run has to move in with it.
+  return out.addScaledVector(_side.subVectors(hip, pelvis), 1 + (SEAT_INSET - 1) * smoothstep(0.85, 1.35, fold));
+}
+
 /** Radius bola tangan yang digambar (m); fisika/ragdoll tetap memakai DIM.handR. */
 const HAND_VIS_R = 0.03;
 /** Tinggi puncak lemparan koin (m) — lama terbang di rigmoStage diturunkan dari ini lewat gravitasi. */
@@ -405,12 +423,12 @@ export class StickmanView {
     this.selectRingMat.opacity = interactionState === 'drag' ? 0.9 : interactionState === 'hover' ? 0.45 : 0;
 
     for (let i = 0; i < 2; i++) {
-      this.setSeg(this.thigh[i], P.hip[i], P.knee[i], R * 1.05);
+      const root = thighRoot(P.pelvis, P.torsoQ, P.hip[i], P.knee[i], this.hips[i].position);
+      this.setSeg(this.thigh[i], root, P.knee[i], R * 1.05);
       this.setSeg(this.shin[i], P.knee[i], P.ankle[i], R);
       this.setSeg(this.ankleDrop[i], P.ankle[i], P.soleAnkle[i], footR);
       this.setSeg(this.foot[i], P.soleHeel[i], P.soleToe[i], footR);
 
-      this.hips[i].position.copy(P.hip[i]);
       this.knees[i].position.copy(P.knee[i]);
       this.ankles[i].position.copy(P.ankle[i]);
       this.heels[i].position.copy(P.soleHeel[i]);
@@ -539,12 +557,12 @@ export class StickmanView {
     this.selectRingMat.opacity = interactionState === 'drag' ? 0.9 : interactionState === 'hover' ? 0.45 : 0;
 
     for (let i = 0; i < 2; i++) {
-      this.setSeg(this.thigh[i], wp.hip[i], wp.knee[i], R * 1.05);
+      const root = thighRoot(wp.pelvis, wp.torsoQ, wp.hip[i], wp.knee[i], this.hips[i].position);
+      this.setSeg(this.thigh[i], root, wp.knee[i], R * 1.05);
       this.setSeg(this.shin[i], wp.knee[i], wp.ankle[i], R);
       this.setSeg(this.ankleDrop[i], wp.ankle[i], wp.soleAnkle[i], footR);
       this.setSeg(this.foot[i], wp.soleHeel[i], wp.soleToe[i], footR);
 
-      this.hips[i].position.copy(wp.hip[i]);
       this.knees[i].position.copy(wp.knee[i]);
       this.ankles[i].position.copy(wp.ankle[i]);
       this.heels[i].position.copy(wp.soleHeel[i]);

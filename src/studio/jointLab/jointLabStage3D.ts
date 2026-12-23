@@ -374,7 +374,7 @@ export class JointLabStage3D {
       this.dotHead.position.copy(wp.headC);
 
       for (let i = 0; i < 2; i++) {
-        this.dotHip[i].position.copy(wp.hip[i]);
+        this.dotHip[i].position.copy(this.engine.view.hips[i].position);
         this.dotKnee[i].position.copy(wp.knee[i]);
         this.dotAnkle[i].position.copy(wp.ankle[i]);
         this.dotHeel[i].position.copy(wp.soleHeel[i]);
