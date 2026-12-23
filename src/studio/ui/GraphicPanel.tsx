@@ -74,7 +74,7 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
     </BlenderPropRow>
   );
   // Titik X Y Z tidak dipakai selama grafisnya menunjuk benda.
-  const fields = spec.fields.filter((f) => !(data.ke && ['x', 'y', 'z'].includes(f.id) && spec.id === 'pin'));
+  const fields = spec.fields.filter((f) => !(data.ke && ['x', 'y', 'z'].includes(f.id)));
 
   return (
     <div>

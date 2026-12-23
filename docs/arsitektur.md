@@ -25,6 +25,9 @@ Project (The Last Bloom)
 - Scene baru di dropdown Scene menanyakan map: base map (disalin), atau map project (dipakai bersama atau diduplikat).
 - Map project yang bagus bisa disimpan jadi base map baru lewat menu Scene. Tersimpan di folder `maps/`.
 
+Map boleh punya aksi bawaan (`World.acts`), misalnya operator PAC yang menuang di W.Pit 07. Film memainkannya dari film
+set menurut jam adegan. Tanpa film, map diam di keadaan biasa.
+
 Memakai map yang sama di dua scene cocok kalau tempatnya memang satu: perubahan terlihat di keduanya. Duplikat hanya
 kalau tempatnya harus berbeda, misalnya kota sebelum dan sesudah kebakaran.
 

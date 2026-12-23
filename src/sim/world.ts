@@ -324,6 +324,8 @@ export interface World {
   train?: Train;
   /** `film` = waktu berasal dari timeline scene: hasilnya wajib sama untuk detik yang sama. */
   updateDynamic?: (simTime: number, renderTime?: number, film?: boolean) => void;
+  /** Aksi bawaan map yang dimainkan film menurut waktunya (lihat `FilmSetWorld`). Tanpa film, map diam di keadaan biasa. */
+  acts?: Record<string, (value: number) => void>;
   /** Assets required before the first frame of an offline render. */
   ready?: Promise<void>;
   /** Cahaya, langit, dan udara asli map ini. Lampunya sendiri dipasang oleh src/look. */
@@ -334,6 +336,8 @@ export interface World {
   reflectsSky?: boolean;
   /** Tinggi lantai untuk kotak bayangan, bila berbeda dari terrain di bawah kamera. */
   floor?: (x: number, z: number, eyeY: number) => number;
+  /** Close-up sampai sejauh ini (meter) tetap mendapat bayangan di latarnya. Bawaan 0: bayangan setajam mungkin di subjek. */
+  closeUp?: number;
   /** Dipanggil sekali setelah look terpasang, untuk air atau ruangan yang butuh lampu, langit, dan kabutnya. */
   bindLook?: (look: LookLink) => void;
   /** Lepas semua objek map ini dari scene dan bebaskan memori GPU. */

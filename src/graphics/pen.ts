@@ -22,6 +22,8 @@ export const ease = (v: number) => 1 - (1 - clamp01(v)) ** 3;
 /** 0 di luar rentang, naik lalu turun di tepinya. */
 export const fadeIn = (t: number, dur: number, fade = 0.35) => Math.min(clamp01(t / fade), clamp01((dur - t) / fade));
 
+const stills = new Map<string, HTMLCanvasElement>();
+
 export class Pen {
   /** Satu satuan desain. Sama di layar tegak, lebar, dan sinema. */
   readonly s: number;
@@ -63,6 +65,34 @@ export class Pen {
     g.beginPath();
     points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
+  }
+  /**
+   * Gambar diam yang ikut bergeser halus. Isinya digambar sekali di kanvas sendiri mulai dari (0, 0), lalu ditempel di
+   * pecahan piksel. Huruf yang digambar langsung melompat per piksel saat grafisnya mengikuti kamera.
+   */
+  still(key: string, x: number, y: number, w: number, h: number, paint: (pen: Pen) => void) {
+    const { g, s } = this;
+    if (typeof document === 'undefined') {
+      g.save();
+      g.translate(x, y);
+      paint(this);
+      g.restore();
+      return;
+    }
+    const id = `${key}|${s}|${w.toFixed(2)}`;
+    let sheet = stills.get(id);
+    if (!sheet) {
+      sheet = document.createElement('canvas');
+      sheet.width = Math.ceil(w * 2);
+      sheet.height = Math.ceil(h * 2);
+      const own = sheet.getContext('2d')!, pen = new Pen(own, this.w, this.h);
+      own.scale(2, 2);
+      paint(pen);
+      if (stills.size >= 48) stills.delete(stills.keys().next().value!);
+      stills.set(id, sheet);
+    }
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(sheet, x, y, sheet.width / 2, sheet.height / 2);
   }
   /** Kaca gelap tipis dengan garis rambut. */
   glass(x: number, y: number, w: number, h: number, r: number, fill = 'rgba(28,28,30,0.62)') {

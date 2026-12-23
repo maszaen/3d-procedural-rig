@@ -1,0 +1,27 @@
+{
+ "format": "rigmo-max",
+ "version": 3,
+ "title": "W.Pit 07",
+ "customCurvePresets": [],
+ "savedAt": "2026-12-23T23:10:29.899Z",
+ "maps": [
+  {
+   "base": "wpit07",
+   "look": "wpit07",
+   "navBounds": {"x0":-250,"z0":-240,"x1":247,"z1":240},
+   "spawn": {"x":138.5,"z":144,"headingDeg":-142},
+   "teleports": [
+    {"id":"pac","label":"Instalasi PAC","x":138.5,"z":144,"headingDeg":-142},
+    {"id":"sump","label":"Sump","x":-174,"z":123,"headingDeg":-90},
+    {"id":"tanggul","label":"Tanggul tengah","x":66.5,"z":26,"headingDeg":-135},
+    {"id":"penaatan","label":"Titik penaatan","x":-35.5,"z":-141.5,"headingDeg":75},
+    {"id":"sungai","label":"Sungai","x":-13,"z":-156.5,"headingDeg":-150}
+   ],
+   "id": "map_w_pit_07",
+   "name": "W.Pit 07",
+   "from": "wpit07@1"
+  }
+ ],
+ "activeProjectId": "wp07_pengolahan_air",
+ "scenes": ["wp07_pengolahan_air"]
+}

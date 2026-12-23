@@ -300,7 +300,7 @@ function forest(k: Kit) {
     g.normalizeNormals();
     return g;
   }
-  const round = crown(0, 1.09), crowns = [{ px: 20, geo: crown(1), shade: round }, { px: 0.7, geo: round }];
+  const crowns = [{ px: 20, geo: crown(1) }, { px: 0.7, geo: crown(0, 1.09) }];
   scatter(k.root, 'Hutan • tajuk', crowns, foliage, canopy);
   scatter(k.root, 'Hutan • semak', crowns, foliage, bush);
   const spray = canopySpray(), sprays = [{ px: 7, geo: spray.geo }];

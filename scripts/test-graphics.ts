@@ -8,6 +8,10 @@ import { clipData, resolveTimelineOverlay } from '../src/studio/filmOverlay';
 import type { MotionClip2D, RigmoProject } from '../src/studio/rigmoFormat';
 import { subtitleAt } from '../src/studio/scene';
 
+// Tanpa `document`, pena menggambar langsung ke kanvas tiruan di bawah.
+Reflect.deleteProperty(globalThis, 'document');
+Object.assign(globalThis, { Path2D: class {} });
+
 /* Kata mengikuti jeda nyata: 0,4 dtk hening di awal, jeda 0,3 dtk setelah koma. */
 const text = 'Batuan di tambang ini sangat padat, bahkan excavator besar hanya mampu menggores permukaannya.';
 const levels = [...Array(20).fill(0), ...Array(110).fill(2), ...Array(15).fill(0), ...Array(175).fill(2)];
@@ -52,6 +56,15 @@ for (const spec of GRAPHICS) {
     assert.ok(seen.length, `${spec.id} tidak menggambar apa pun`);
     assert.equal(!!out?.hide3D, spec.mode === 'full2d', spec.id);
   }
+}
+/* Popup lokasi: kartunya utuh di dalam layar walau titiknya di tepi, dan tidak digambar bila titiknya di luar. */
+for (const [w, h] of [[1920, 1080], [1080, 1920]]) for (const geserX of [0, -120, 120]) for (const [x, y] of [[0.5, 0.5], [0.02, 0.03], [0.98, 0.97], [0.97, 0.04], [2, 0.5]]) {
+  const cards: number[][] = [], paper = new Proxy(canvas, { get: (o, k) => (k === 'roundRect' ? (...a: number[]) => cards.push(a) : Reflect.get(o, k)) });
+  const clip: MotionClip2D = { id: 'c', sceneId: 'lokasi', label: '', mode: 'overlay3d', f0: 0, f1: 96, data: { judul: 'Titik Penaatan', ket: 'Pintu air dengan alat pantau SPARING', geserX } };
+  resolveTimelineOverlay(scene([clip]), 48, () => null)!.draw(paper, w, h, 0, (p) => ({ x: x * w + p.x * 9, y: y * h + p.z * 4 }));
+  const card = cards.filter((c) => c[2] > 200);
+  assert.equal(card.length > 0, x <= 1, `popup di ${x},${y}`);
+  assert.ok(card.every((c) => c[0] >= 0 && c[1] >= 0 && c[0] + c[2] <= w && c[1] + c[3] <= h), `kartu keluar layar ${w}×${h} geser ${geserX} titik ${x},${y}`);
 }
 const panel = GRAPHICS.find((g) => g.id === 'panel')!, own: MotionClip2D = { id: 'c', sceneId: 'panel', label: '', mode: 'overlay3d', f0: 0, f1: 240, data: { nilai: 7.25, batas: 5 } };
 assert.deepEqual([clipData(panel, own).nilai, clipData(panel, own).satuan], [7.25, 'mm/dtk']);

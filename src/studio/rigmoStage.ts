@@ -3354,7 +3354,7 @@ export class RigmoStage {
       this.filmSet ??= {
         id: this.session.project.id,
         root: world.group,
-        set: spec.build({ root: world.group, scene: this.engine.scene, train: world.train }),
+        set: spec.build({ root: world.group, scene: this.engine.scene, train: world.train, acts: world.acts }),
       };
       // A paused timeline may be simulating several seconds ahead. Give set IK and
       // face drawing the exact same sampled rig used by the viewport.

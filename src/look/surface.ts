@@ -65,10 +65,14 @@ export function createSurface(root: T.Object3D, sky: Sky) {
   const meshes: Array<[T.Mesh, T.Material | T.Material[]]> = [], ink: T.LineSegments[] = [];
   const swaps = new Map<T.MeshToonMaterial, T.MeshStandardMaterial>();
   const clock = { value: 0 }, mirror = { value: 1 };
-  root.traverse((o) => {
+  // `keepSurface` = tokoh di dalam map yang tetap digambar seperti pemeran film.
+  const visit = (o: T.Object3D) => {
+    if (o.userData.keepSurface) return;
     if (o instanceof T.LineSegments && !o.userData.keepLines) ink.push(o);
     if (o instanceof T.Mesh && [o.material].flat().some((m) => m instanceof T.MeshToonMaterial)) meshes.push([o, o.material]);
-  });
+    o.children.forEach(visit);
+  };
+  visit(root);
   const real = (m: T.Material) => {
     if (!(m instanceof T.MeshToonMaterial)) return m;
     let s = swaps.get(m);

@@ -3,9 +3,10 @@
  * Butuh bentuk baru? Tambahkan di sini dengan `fields`-nya, jangan ditulis di dalam satu film.
  */
 import * as THREE from 'three';
-import { registerMotionScene, type ClipField, type MotionSceneSpec } from '../studio/filmOverlay';
+import { registerMotionScene, type ClipField, type MotionSceneEnv, type MotionSceneSpec } from '../studio/filmOverlay';
 import type { Line } from '../studio/scene';
 import { drawCaption } from './caption';
+import { drawIcon, ICON_CHOICES } from './icons';
 import { ACCENTS, clamp01, ease, MUTED, TEXT, type Pen } from './pen';
 
 const text = (id: string, label: string, base: string, hint?: string): ClipField => ({ kind: 'text', id, label, base, hint });
@@ -15,6 +16,26 @@ const height = (base: number) => num('y', 'Tinggi', base, 4, 96, 1, '%', '0 = at
 const at = (pen: Pen, d: Record<string, string | number>) => (Number(d.y) / 100) * pen.h;
 const decimals = (v: number) => (String(v).split('.')[1] ?? '').length;
 const show = (v: number, digits: number) => v.toFixed(digits).replace('.', ',');
+/** Isian untuk grafis yang menempel ke benda, pemeran, atau titik di dunia. Dibaca `aim`. */
+const spotFields = (y = 0): ClipField[] => [
+  { kind: 'spot', id: 'ke', label: 'Menunjuk', base: '', hint: 'Klik benda atau pemeran di viewport. Kosong = titik X Y Z' },
+  num('x', 'X', 0, -5000, 5000, 0.05, 'm'), num('y', 'Y', y, -1000, 1000, 0.05, 'm'), num('z', 'Z', 0, -5000, 5000, 0.05, 'm'),
+];
+/** Potongan awal garis sepanjang `u` (0 sampai 1). */
+function along(points: Array<[number, number]>, u: number): Array<[number, number]> {
+  const runs = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1])), out = [points[0]];
+  let left = runs.reduce((a, b) => a + b, 0) * u;
+  for (const [i, run] of runs.entries()) {
+    const [a, b] = [points[i], points[i + 1]], f = run > left ? left / run : 1;
+    out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    if ((left -= run) <= 0) break;
+  }
+  return out;
+}
+const aim = ({ data, spot }: MotionSceneEnv) => {
+  const who = String(data.ke), p = who ? spot(who, String(data.keBagian ?? '')) : [Number(data.x), Number(data.y), Number(data.z)];
+  return p && new THREE.Vector3(p[0], p[1], p[2]);
+};
 /** "Frekuensi=18 Hz; Durasi=0,4 dtk" */
 const pairs = (s: string | number) => String(s).split(';').map((p) => p.split('=').map((x) => x.trim())).filter((p) => p[0] && p[1]);
 
@@ -43,14 +64,12 @@ export const GRAPHICS: MotionSceneSpec[] = [
   {
     id: 'pin', label: 'Penunjuk 3D', about: 'Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya.', mode: 'overlay3d', sec: 4,
     fields: [
-      text('judul', 'Judul', 'Gerbong emas'), text('ket', 'Keterangan', ''), { kind: 'spot', id: 'ke', label: 'Menunjuk', base: '', hint: 'Klik benda atau pemeran di viewport. Kosong = titik X Y Z' },
-      num('x', 'X', 0, -5000, 5000, 0.05, 'm'), num('y', 'Y', 1.5, -1000, 1000, 0.05, 'm'), num('z', 'Z', 0, -5000, 5000, 0.05, 'm'),
+      text('judul', 'Judul', 'Gerbong emas'), text('ket', 'Keterangan', ''), ...spotFields(1.5),
       num('geserX', 'Kartu ke samping', 60, -260, 260, 2), num('geserY', 'Kartu ke atas', 60, -260, 260, 2), accent('oranye'),
     ],
-    draw({ pen, data, proj, spot, t }) {
-      const { s, w, h } = pen, who = String(data.ke), d = (k: string) => Number(data[k]);
-      const p = who ? spot(who, String(data.keBagian ?? '')) : [d('x'), d('y'), d('z')];
-      const o = p && proj(new THREE.Vector3(p[0], p[1], p[2]));
+    draw(env) {
+      const { pen, data, proj, t } = env, { s, w, h } = pen, d = (k: string) => Number(data[k]);
+      const p = aim(env), o = p && proj(p);
       if (!o || o.x < 0 || o.x > w || o.y < 0 || o.y > h) return;
       const title = String(data.judul), sub = String(data.ket), lead = 20 * s;
       const bw = Math.max(pen.width(title, { size: 11, weight: 600 }), sub ? pen.width(sub, { size: 9.5, weight: 400 }) : 0) + lead + 11 * s, bh = (sub ? 36 : 24) * s;
@@ -60,10 +79,86 @@ export const GRAPHICS: MotionSceneSpec[] = [
       pen.dot(o.x, o.y, 3 * s, '#ffffff');
       pen.line([[o.x, o.y], [o.x < x ? x : o.x > x + bw ? x + bw : x + bw / 2, o.x < x || o.x > x + bw ? y + bh / 2 : o.y < y ? y : y + bh]], 'rgba(255,255,255,0.7)', Math.max(0.8, s));
       pen.glass(x, y, bw, bh, 10 * s);
-      const row = y + (sub ? 12 * s : bh / 2);
-      pen.dot(x + 11 * s, row, 3 * s, String(data.warna));
-      pen.text(title, x + lead, row + 0.5, { size: 11, weight: 600 });
-      if (sub) pen.text(sub, x + lead, y + 25 * s, { size: 9.5, weight: 400, color: MUTED });
+      const row = sub ? 12 * s : bh / 2;
+      pen.still(`pin|${title}|${sub}|${data.warna}`, x, y, bw, bh, (q) => {
+        q.dot(11 * s, row, 3 * s, String(data.warna));
+        q.text(title, lead, row + 0.5, { size: 11, weight: 600 });
+        if (sub) q.text(sub, lead, 25 * s, { size: 9.5, weight: 400, color: MUTED });
+      });
+    },
+  },
+  {
+    id: 'lokasi', label: 'Popup lokasi', about: 'Penanda di tanah dengan tiang dan kartu berikon, untuk memperkenalkan tempat dari udara maupun dekat.', mode: 'overlay3d', sec: 4,
+    fields: [
+      text('judul', 'Nama tempat', 'Stasiun'), text('ket', 'Keterangan', 'Kereta tiba pukul sembilan'), { kind: 'choice', id: 'ikon', label: 'Ikon', base: 'lokasi', options: ICON_CHOICES },
+      ...spotFields(), num('tiang', 'Tinggi tiang', 74, 0, 320, 2), num('geserX', 'Kartu ke samping', 0, -320, 320, 2, undefined, '0 = kartu di atas titik'),
+      { kind: 'choice', id: 'cincin', label: 'Cincin', base: 'tanah', options: [{ id: 'tanah', label: 'Rebah di tanah' }, { id: 'hadap', label: 'Menghadap kamera' }], hint: 'Rebah untuk tempat, menghadap kamera untuk alat atau benda' }, num('besar', 'Ukuran', 21, 10, 40, 1), accent('cyan'),
+    ],
+    draw(env) {
+      const { pen, data, proj, t, dur } = env, { g, s, w, h } = pen, p = aim(env), o = p && proj(p);
+      if (!p || !o) return;
+      // Titik yang keluar layar meredup dulu, tidak hilang mendadak.
+      const alpha = g.globalAlpha * clamp01(Math.min(o.x, w - o.x, o.y, h - o.y) / (26 * s) + 0.4);
+      if (alpha <= 0) return;
+      const size = Number(data.besar), k = (size / 17) * s, color = String(data.warna), title = String(data.judul), sub = String(data.ket);
+      const part = (from: number, to: number) => ease((t - from) / (to - from)) * ease((dur - t) / 0.3);
+      g.globalAlpha = alpha;
+
+      // Cincin rebah di tanah mengikuti sudut kamera: diukur dari setengah meter ke timur dan ke selatan titiknya.
+      const flat = data.cincin === 'tanah', a = flat && proj(p.clone().setX(p.x + 0.5)), b = flat && proj(p.clone().setZ(p.z + 0.5));
+      const [ax, ay, bx, by] = a && b ? [a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y] : [1, 0, 0, 1];
+      const wide = Math.max(1e-4, Math.sqrt((ax * ax + ay * ay + bx * bx + by * by + Math.hypot(ax * ax + ay * ay - bx * bx - by * by, 2 * (ax * bx + ay * by))) / 2));
+      const ring = (r: number, width: number, stroke: string) => pen.line(Array.from({ length: 49 }, (_, i): [number, number] => {
+        const turn = (i / 24) * Math.PI, c = (Math.cos(turn) * r * k) / wide, e = (Math.sin(turn) * r * k) / wide;
+        return [o.x + ax * c + bx * e, o.y + ay * c + by * e];
+      }), stroke, width);
+      for (const lag of [0, 0.8]) {
+        if (t < lag) continue;
+        const u = ((t - lag) % 1.6) / 1.6;
+        g.globalAlpha = alpha * (1 - u) ** 1.5;
+        ring(6 + 30 * ease(u), 2.2 * k, color);
+      }
+      g.globalAlpha = alpha;
+      ring(10 * part(0, 0.24), 4.4 * k, 'rgba(0,0,0,0.3)');
+      ring(10 * part(0, 0.24), 2.2 * k, '#ffffff');
+      pen.dot(o.x, o.y, 4.2 * k * part(0, 0.2), color);
+
+      // Kartu di atas titik, atau di sampingnya bila digeser. Tetap di dalam layar walau titiknya di tepi.
+      const name = { size, weight: 700 }, note = { size: size * 0.69, weight: 500, color: 'rgba(235,235,245,0.82)' };
+      const pad = 8 * k, tile = 34 * k, bh = tile + pad * 2, full = tile + pad * 2 + 17 * k + Math.max(pen.width(title, name), sub ? pen.width(sub, note) : 0), edge = 16 * s;
+      const side = Number(data.geserX) * s, lift = Number(data.tiang) * s, within = (v: number, max: number) => Math.max(edge, Math.min(max - edge, v));
+      const x = within(side > 0 ? o.x + side : side < 0 ? o.x + side - full : o.x - tile / 2 - pad, w - full), top = within(o.y - lift - (side ? bh / 2 : bh), h - bh);
+      const foot = top + bh, mid = top + bh / 2, joint = side > 0 ? Math.max(o.x, x) : side < 0 ? Math.min(o.x, x + full) : Math.max(x + 14 * k, Math.min(x + full - 14 * k, o.x));
+      const open = part(0.2, 0.56), climb = side ? Math.sign(mid - o.y) * Math.min(5 * k, Math.abs(mid - o.y)) : -5 * k;
+      if (side || o.y > foot) {
+        // Tiang tegak ke kartu di atasnya. Untuk kartu di samping, naik lalu berbelok ke tepinya.
+        const stem = along(side ? [[o.x, o.y + climb], [o.x, mid], [joint, mid]] : [[o.x, o.y + climb], [joint, foot]], part(0.04, 0.3));
+        pen.line(stem, 'rgba(0,0,0,0.32)', 4 * k);
+        pen.line(stem, '#ffffff', 1.9 * k);
+      }
+      if (!open) return;
+      // Kartu membuka dari ujung garisnya ke dua arah.
+      const from = Math.max(x, Math.min(x + full - bh, joint - bh / 2)), bx0 = from + (x - from) * open, bw = bh + (full - bh) * open;
+      g.save();
+      g.globalAlpha = alpha * clamp01(open * 3);
+      pen.glass(bx0, top, bw, bh, 15 * k, 'rgba(20,21,24,0.8)');
+      g.beginPath();
+      g.roundRect(bx0, top, bw, bh, 15 * k);
+      g.clip();
+      const inside = (q: Pen, texts: boolean) => {
+        const left = tile + pad * 2 + 4 * k;
+        if (texts) {
+          q.text(title, left, bh * (sub ? 0.35 : 0.51), name);
+          if (sub) q.text(sub, left, bh * 0.7, note);
+        } else {
+          q.rect(pad, pad, tile, tile, 9.5 * k, color);
+          drawIcon(q.g, String(data.ikon), pad + tile / 2, pad + tile / 2, 23 * k, 'rgba(12,14,18,0.92)');
+        }
+      };
+      pen.still(`lokasi|${data.ikon}|${color}|${size}`, x, top, bh, bh, (q) => inside(q, false));
+      g.globalAlpha *= clamp01(open * 1.6 - 0.4);
+      pen.still(`lokasi|${title}|${sub}|${size}`, x, top, full, bh, (q) => inside(q, true));
+      g.restore();
     },
   },
   {

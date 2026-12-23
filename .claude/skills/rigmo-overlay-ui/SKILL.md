@@ -10,9 +10,10 @@ Yang disetujui: **kecil, elegan, seperti iPhone**. Grafis "bom"/infografis tekni
 penampang lubang) **jangan diubah gayanya** kecuali diminta — permintaan "overlay" = overlay TEKS.
 
 Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
-- `src/graphics/clips.ts`: contoh siap pakai (kartu judul, layar judul, kapsul, penunjuk 3D, panel data, hitung mundur,
+- `src/graphics/clips.ts`: contoh siap pakai (kartu judul, layar judul, kapsul, penunjuk 3D, popup lokasi, panel data, hitung mundur,
   caption per kata). Ditaruh dari baris Grafis di timeline atau `b.graphic(...)`, isinya data yang bisa diedit di panel Grafis.
-- `src/graphics/pen.ts`: penanya (`glass`, `pill`, `card`, `text`, warna, dan font). Bentuk baru digambar dengan ini lalu
+- `src/graphics/pen.ts`: penanya (`glass`, `pill`, `card`, `text`, `still`, warna, dan font). Huruf yang ikut bergerak
+  ditempel lewat `still` supaya tidak bergetar. Bentuk baru digambar dengan ini lalu
   didaftarkan di `clips.ts`.
 
 ## Token
@@ -26,6 +27,9 @@ Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
 ## Komponen
 - **Callout pin 3D**: titik putih bercincin + garis rambut + kartu kaca kecil (titik aksen, judul 11·sc/600,
   keterangan 9,5·sc redup). Jaga di atas area caption (geser kartunya ke atas).
+- **Popup lokasi** (`lokasi`): memperkenalkan tempat. Cincin rebah di tanah, tiang putih, kartu kaca berikon warna aksen,
+  nama tempat 21·sc tebal, satu baris fungsi. Paling sedikit 2 detik di layar. Kartunya tidak menutupi yang sedang
+  diceritakan: naikkan `tiang`, atau geser ke samping (`geserX`) untuk alat dan benda dekat. Ikon di `src/graphics/icons.ts`.
 - **Kartu judul/pembuka/penutup**: kartu kaca di tengah, judul + subjudul redup, tanpa garis aksen tebal.
 - **Hitung mundur**: kapsul "Sirene peledakan · area steril" + titik merah berdenyut; angka tipis besar (weight 200, 96·sc); tanpa kata "FIRE".
 - **Pencacah waktu** (T + ms): kapsul mono kecil; tidak tumpang tindih dengan hitung mundur.

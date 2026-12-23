@@ -10,6 +10,7 @@ import type { Wardrobe } from './models';
 import type { StickmanView } from '../sim/view';
 import type { HorseModel } from '../sim/horseModel';
 import type { Train } from '../sim/train';
+import type { World } from '../sim/world';
 
 export interface FilmSetActors {
   readonly locate: import('./cameraEval').ActorLocator;
@@ -21,6 +22,8 @@ export interface FilmSetWorld {
   readonly root: THREE.Group;
   readonly scene: THREE.Scene;
   readonly train?: Train;
+  /** Aksi bawaan map, misalnya operator PAC di W.Pit 07 (src/sim/wPit07/film.ts). */
+  readonly acts?: World['acts'];
 }
 
 export interface FilmSet {

@@ -29,7 +29,7 @@ export function createLook(renderer: T.WebGLRenderer, scene: T.Scene, world: Wor
   const hemi = new T.HemisphereLight(), rim = new T.DirectionalLight();
   hemi.position.set(0, 60, 0);
   scene.add(hemi, rim);
-  const sun = createSun(scene, world.floor ?? ((x, z, eyeY) => terrain.heightAt(x, z, Math.max(0, eyeY))));
+  const sun = createSun(scene, world.floor ?? ((x, z, eyeY) => terrain.heightAt(x, z, Math.max(0, eyeY))), world.closeUp);
   const sky = createSky(scene);
   const surface = createSurface(world.group, sky);
   const even = new T.FogExp2(0xffffff, 0.001), far = new T.Fog(0xffffff);

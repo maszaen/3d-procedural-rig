@@ -17,11 +17,11 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Ekspresi](#ekspresi) (16)
 - [Perintah scene](#perintah-scene) (22)
 - [Kurva](#kurva) (14)
-- [Grafis](#grafis) (7)
+- [Grafis](#grafis) (8)
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (33)
+- [Alat kode](#alat-kode) (35)
 
 ## Base map
 
@@ -404,6 +404,7 @@ Daftar baru di `src/graphics/clips.ts`.
 | `layar` | Layar judul | Layar polos dengan tulisan besar, menggantikan gambar 3D. | judul, ket, latar, besar |
 | `label` | Kapsul teks | Satu baris pendek dalam kapsul, misalnya nama tempat. | isi, x, y, besar, titik, warna |
 | `pin` | Penunjuk 3D | Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya. | judul, ket, ke, x, y, z, geserX, geserY, warna |
+| `lokasi` | Popup lokasi | Penanda di tanah dengan tiang dan kartu berikon, untuk memperkenalkan tempat dari udara maupun dekat. | judul, ket, ikon, ke, x, y, z, tiang, geserX, cincin, besar, warna |
 | `panel` | Panel data | Angka besar yang naik, batas aman, status, dan baris metrik. | judul, tempat, nilai, satuan, ket, batas, ketBatas, status, metrik, y, warna |
 | `hitung` | Hitung mundur | Angka tipis besar yang berkurang tiap detik, dengan kapsul keterangan di atasnya. | dari, ket, y, warna |
 | `caption` | Caption per kata | Dialog tampil 3 sampai 5 kata, kata yang sedang diucapkan berkapsul kuning. Menggantikan subtitle biasa. | y, siapa |
@@ -499,6 +500,7 @@ Daftar baru di `src/catalog.ts`.
 | `reachPlan` | `src/studio/performance.ts` | Memilih tangan dan pijakan untuk meraih sebuah titik. |
 | `transfer` | `src/studio/performance.ts` | Mengangkat dan menaruh barang dua tangan (IK). |
 | `attend` | `src/studio/performance.ts` | Mata lalu kepala menoleh ke target. |
+| `flowGlow` | `src/assets/flowGlow.ts` | Cahaya yang merambat di sepanjang jalur, misalnya arah aliran di dalam pipa. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
 | `bakeRide` | `src/films/last_bloom/gold_run/ride.ts` | Contoh merekam lari kuda dengan fisika Playtest menjadi data scene. |
 | `stuntPose` | `src/films/last_bloom/gold_run/stunt.ts` | Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman. |
@@ -506,6 +508,7 @@ Daftar baru di `src/catalog.ts`.
 | `ProceduralMove` | `src/studio/anim/proceduralMove.ts` | Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri. |
 | `evaluateActiveShot` | `src/studio/cameraEval.ts` | Posisi, arah, dan lensa kamera film pada satu frame. |
 | `Pen` | `src/graphics/pen.ts` | Pena untuk grafis film: kaca gelap, kapsul, kartu, teks, garis. |
+| `drawIcon` | `src/graphics/icons.ts` | Ikon garis untuk grafis film: lokasi, air, kolam, larutan, pemantauan. |
 | `wordTimes` | `src/graphics/caption.ts` | Waktu tiap kata dari rekaman suara. |
 | `registerOverlay` | `src/studio/filmOverlay.ts` | Grafis khusus satu scene yang ditulis sebagai kode. |
 | `scheduleNarration` | `src/sound/narration.ts` | Jadwal kalimat narasi dengan jeda rata, tidak mendahului kejadian yang terkunci. |

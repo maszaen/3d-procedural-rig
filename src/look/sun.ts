@@ -10,7 +10,8 @@ export function skyDirection(out: T.Vector3, azimuth: number, height: number) {
   return out.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
 }
 
-export function createSun(scene: T.Scene, floor: (x: number, z: number, eyeY: number) => number) {
+/** `closeUp` = fokus kamera sedekat ini atau kurang memakai kotak bayangan selebar sekitar kamera, bukan setajam subjeknya. */
+export function createSun(scene: T.Scene, floor: (x: number, z: number, eyeY: number) => number, closeUp = 0) {
   const sun = new T.DirectionalLight();
   const shadow = sun.shadow, sc = shadow.camera;
   sun.castShadow = true;
@@ -28,7 +29,7 @@ export function createSun(scene: T.Scene, floor: (x: number, z: number, eyeY: nu
       camera.getWorldPosition(eye);
       camera.getWorldDirection(dir);
       const altitude = Math.max(0, eye.y - floor(eye.x, eye.z, eye.y));
-      const focus = camera.userData.shadowFocus as number | undefined;
+      const aimed = camera.userData.shadowFocus as number | undefined, focus = aimed && aimed > closeUp ? aimed : undefined;
       const reach = focus && camera instanceof T.PerspectiveCamera ? focus * Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * camera.aspect : 0;
       const frameWidth = camera instanceof T.OrthographicCamera ? (camera.right - camera.left) / camera.zoom : 0;
       const radius = focus ? T.MathUtils.clamp(9 + 1.35 * reach, 15, 335) : T.MathUtils.clamp(Math.max(26, 15 + 2.45 * altitude, frameWidth), 26, 335);

@@ -57,6 +57,7 @@ export function pacAction(root: T.Group) {
   const wardrobe = pacUniform(view);
   const smile = pacMustache(view);
   view.group.name = 'Budi • operator PAC';
+  view.group.userData.keepSurface = true;
   const { sack, deform } = makeSack();
   stage.add(view.group, sack);
   glove(sack, true);

@@ -24,7 +24,7 @@ Kodenya masih ada utuh di commit `2dc1ded`:
 | Dead or Alive? · 01A | `src/studio/blackwoodPack.ts` |
 | Dead Eye · Ep 1 | `src/studio/de_ep01` |
 | Tambang Terbuka · Drilling & Blasting | `src/studio/gm_02` |
-| W.Pit 07 · film 49,875 detik | `src/studio/wPit07Pack.ts` |
+| W.Pit 07 · film 49,875 detik (sudah dipulihkan ke `projects/w_pit_07`) | `src/studio/wPit07Pack.ts` |
 | Sumbu Terakhir, Parkour Stunt Arena, Rigmo Mart, Lab Rumah Vintage | `src/studio/filmNo9`, `src/studio/rigmoFormat.ts` |
 
 Melihat satu berkas lama: `git show 2dc1ded:src/studio/ww_ep01/s01ColdOpen.ts`

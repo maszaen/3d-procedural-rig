@@ -175,9 +175,11 @@ export function waterColumn(scene: T.Scene, root: T.Group) {
       look = to;
       materials.forEach((m) => interfaceMaterial(m, to.sky));
     },
-    animate(seconds: number, u: number) {
-      progress = u;
+    animate(seconds: number) {
       light.material.uniforms.clock.value = seconds;
+    },
+    settle(u: number) {
+      progress = u;
     },
     dispose() {
       scene.onBeforeRender = before;
