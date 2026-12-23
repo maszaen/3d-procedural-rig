@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import type { ActionMachine } from './actionMachine';
 import { DIM } from './dims';
 import type { HorseLocomotion } from './horseLocomotion';
+import { routeAroundHorse } from './horseApproach';
 import type { HorseModel } from './horseModel';
 import type { Locomotion } from './locomotion';
 import { clamp, lerp, smoothstep, solveTwoBone, wrapAngle } from './mathx';
@@ -189,6 +190,11 @@ export class HorseMountController {
   private timer = 0;
   private approachTimeout = 0;
   private isFarRendezvous = false;
+  /** Way on foot to the stirrup of a standing horse, looked up again every now and then. */
+  private route: { x: number; z: number }[] = [];
+  private routeAge = Infinity;
+  /** The horse has been called out of a place where nobody could get to its side. */
+  private calledOut = false;
   /** Sisi naik/turun: +1 = sisi kiri kuda (+X lokal), -1 = sisi kanan kuda (-X lokal) */
   private activeSide: 1 | -1 = 1;
   /** Variasi turun kuda aktif (`rear_hop` = ayun belakang + loncat; `front_slide` = condong belakang + ayun depan kepala sambil muter + prosotan) */
@@ -1241,6 +1247,8 @@ export class HorseMountController {
 
     this.state = 'approaching';
     this.approachTimeout = 0;
+    this.routeAge = Infinity;
+    this.calledOut = false;
 
     if (totalDist > MOUNT_INTERACT_RADIUS) {
       this.triggerRendezvous90_10(humanLoco, humanActions, horseLoco, terrain);
@@ -1248,17 +1256,42 @@ export class HorseMountController {
     } else {
       this.isFarRendezvous = false;
       horseLoco.stopCommand();
-      const spot = this.getBestStirrupSpot(humanLoco.x, humanLoco.z, horseLoco, terrain);
-      const dxS = spot.x - humanLoco.x;
-      const dzS = spot.z - humanLoco.z;
-      const dS = Math.hypot(dxS, dzS);
-      if (dS > 0.08) {
-        const curSpd = Math.hypot(humanLoco.vx, humanLoco.vz);
-        const startSpd = Math.max(curSpd, 1.15);
-        humanLoco.setVelocity((dxS / dS) * startSpd, (dzS / dS) * startSpd);
-      }
+      this.walkToStirrup(0, humanLoco, humanActions, horseLoco, terrain);
     }
     return true;
+  }
+
+  /** Kuda diam: jalan biasa ke sanggurdi. Akselerasinya urusan `Locomotion`, sama seperti jalan dengan W. */
+  private walkToStirrup(
+    dt: number, humanLoco: Locomotion, humanActions: ActionMachine, horseLoco: HorseLocomotion, terrain: Terrain,
+  ) {
+    this.routeAge += dt;
+    if (this.routeAge > 0.25) {
+      this.routeAge = 0;
+      const near = this.getBestStirrupSpot(humanLoco.x, humanLoco.z, horseLoco, terrain);
+      const far = this.getBestStirrupSpot(2 * horseLoco.x - near.x, 2 * horseLoco.z - near.z, horseLoco, terrain);
+      const ways = [near, far].map(spot => routeAroundHorse(humanLoco, spot, horseLoco, terrain));
+      const way = ways[1].length < ways[0].length - 0.5 ? ways[1] : ways[0];
+      this.route = way.points;
+      if (!way.points.length) {
+        // Nobody gets to its side where it stands. Have it come out, once.
+        humanLoco.stopCommand();
+        if (this.calledOut) {
+          this.cancelApproach(horseLoco);
+          return;
+        }
+        this.calledOut = this.isFarRendezvous = true;
+        this.triggerRendezvous90_10(humanLoco, humanActions, horseLoco, terrain);
+        return;
+      }
+    }
+    while (this.route.length > 1 && Math.hypot(this.route[0].x - humanLoco.x, this.route[0].z - humanLoco.z) < 0.35) this.route.shift();
+    const [next] = this.route;
+    if (!next) return;
+    const dx = next.x - humanLoco.x, dz = next.z - humanLoco.z, d = Math.hypot(dx, dz);
+    if (d < 0.06) return;
+    const speed = this.route.length > 1 ? 2 : lerp(1.35, 2, clamp((d - 0.32) / 0.9, 0, 1));
+    humanLoco.setVelocity((dx / d) * speed, (dz / d) * speed);
   }
 
   /** Izinkan pemain mengarahkan arah kuda secara halus saat sedang `running_mount` (mis. sambil tetap menahan W/A/D!). */
@@ -1387,16 +1420,7 @@ export class HorseMountController {
           humanLoco.setVelocity((dxL / dL) * chaseSpd, (dzL / dL) * chaseSpd);
         }
       } else {
-        // Kuda diam -> akselerasi mulus tanpa hentakan instan dari 0 ke 3.2 m/s!
-        const dxL = leadX - humanLoco.x;
-        const dzL = leadZ - humanLoco.z;
-        const dL = Math.hypot(dxL, dzL);
-        if (dL > 0.06) {
-          const targetWalkSpd = spot.distToSpot > 1.55 ? 2.35 : lerp(1.25, 2.20, clamp((spot.distToSpot - 0.32) / 1.20, 0, 1));
-          const curHumanSpd = Math.hypot(humanLoco.vx, humanLoco.vz);
-          const approachSpd = lerp(curHumanSpd, targetWalkSpd, clamp(dt * 4.8, 0, 1));
-          humanLoco.setVelocity((dxL / dL) * approachSpd, (dzL / dL) * approachSpd);
-        }
+        this.walkToStirrup(dt, humanLoco, humanActions, horseLoco, terrain);
       }
     }
     return false;
