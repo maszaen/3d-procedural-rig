@@ -10,13 +10,13 @@ import { createWorldPose, captureWorldPose, blendWorldPoses, copyWorldPose } fro
 
 const dt = 1 / 120;
 // Checking the ankles alone misses shins intersecting halfway up the leg.
-function checkShins(pose: ReturnType<typeof createWorldPose>, tolerance = 1) {
+function checkShins(pose: ReturnType<typeof createWorldPose>) {
   const other = new Line3(pose.knee[1], pose.ankle[1]);
   const point = new Vector3(), closest = new Vector3();
   for (let i = 0; i <= 12; i++) {
     point.lerpVectors(pose.knee[0], pose.ankle[0], i / 12);
     other.closestPointToPoint(point, true, closest);
-    assert(point.distanceTo(closest) >= 2 * DIM.limbR * tolerance, 'shins intersect during sidestep');
+    assert(point.distanceTo(closest) >= 2 * DIM.limbR, 'shins intersect during sidestep');
   }
 }
 
@@ -194,11 +194,32 @@ for (const sign of [-1, 1]) for (let phase = 0; phase < 88; phase += 4) {
     hips = turn;
     pose.ankle.forEach((ankle, j) => { last[j][1].copy(last[j][0]); last[j][0].copy(ankle); });
     if (dir === sign) continue;
-    checkShins(pose, 0.95);
+    checkShins(pose);
     assert(l.legs.some(leg => leg.mode === 'stance'), 'no support during A/D reversal');
     const behind = Math.min(...pose.ankle.map(ankle => dir * (pose.pelvis.x - ankle.x)));
     assert(behind < 0.25, 'both feet left behind on reversal ' + behind);
   }
+}
+
+// Hammering A/D and letting go anywhere: legs keep clear of each other, loaded
+// soles stay on the floor, and the last step ends in a normal stance.
+for (const ticks of [25, 40, 60, 95, 120]) {
+  const { l, pose, tick } = simulation();
+  l.setBodyAim(0);
+  const end = 10 * ticks;
+  for (let i = 0; i < end + 180; i++) {
+    if (i < end) l.setVelocity(Math.floor(i / ticks) % 2 ? -1.38 : 1.38, 0);
+    else l.stopCommand();
+    tick();
+    checkShins(pose);
+    l.legs.forEach((leg, j) => {
+      if (leg.mode !== 'stance') return;
+      const gap = Math.min(pose.soleHeel[j].y, pose.soleToe[j].y) - DIM.limbR * 0.95;
+      assert(gap > -0.002 && gap < 0.04, 'loaded foot left the floor ' + gap);
+    });
+  }
+  assert.equal(l.state, 'idle', 'did not settle after A/D');
+  assert(pose.ankle[0].x - pose.ankle[1].x > 0.12, 'stopped with crossed feet');
 }
 
 // Rapid taps, releases during a swing, changes of axis, and sprint transitions.

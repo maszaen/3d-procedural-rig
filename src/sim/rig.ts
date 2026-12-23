@@ -433,7 +433,7 @@ export class Rig {
         // Koridor anti-tabrak kontinu C∞ khusus kaki melayang (faktor 0 di s=0 & s=1 → ZERO lonjakan kecepatan!)
         // A sidestep passes in front of or behind the support foot. Pulling it
         // back into the hip corridor here would erase the fore/aft clearance.
-        const arc = Math.sin(Math.PI * clamp(leg.s, 0, 1)) * (1 - lateralWalk);
+        const arc = L.strafeTangled[i] ? 0 : Math.sin(Math.PI * clamp(leg.s, 0, 1)) * (1 - lateralWalk);
         const minMidClear = 0.032;
         if (side > 0 && ankle.x < minMidClear) ankle.x = lerp(ankle.x, minMidClear, arc);
         else if (side < 0 && ankle.x > -minMidClear) ankle.x = lerp(ankle.x, -minMidClear, arc);
