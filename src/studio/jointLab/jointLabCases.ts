@@ -205,9 +205,9 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
     title: 'Turun Kuda Depan · Diam (Lewat Depan Pelana)',
     category: 'horse_mount',
     gaitType: 'horse',
-    obstacleLabel: 'Bersandar ke Cantle • Lewat Pommel • Duduk Menyamping',
+    obstacleLabel: 'Dorong ke Belakang • Kaki Lewat Punuk • Merosot',
     description:
-      'Bersandar dengan tangan kiri di cantle, pinggul tetap di pelana -> lutut kanan terangkat dan kaki melintas di atas pommel -> duduk menyamping, kedua tangan mendorong -> turun dan mendarat dua kaki.',
+      'Kedua kaki mendorong bokong ke belakang -> tangan kiri pindah ke belakang lalu badan condong ke belakang -> paha kanan naik sambil tangan kanan terangkat, betis diangkat sampai telapak melewati punuk kuda -> badan berputar ke kiri dan langsung merosot ke tanah.',
     defaultDurationSec: 2.5,
     spawn: { x: -4.0, z: 7.0, y: 0, headingDeg: 90 },
     waypoints: [],

@@ -199,7 +199,7 @@ export class HorseMountController {
   private calledOut = false;
   /** Sisi naik/turun: +1 = sisi kiri kuda (+X lokal), -1 = sisi kanan kuda (-X lokal) */
   private activeSide: 1 | -1 = 1;
-  /** Variasi turun kuda aktif (`rear_hop` = berdiri di sanggurdi, kaki jauh diayun lewat belakang; `front_slide` = bersandar, kaki jauh lewat depan pelana, duduk menyamping lalu turun) */
+  /** Variasi turun kuda aktif (`rear_hop` = berdiri di sanggurdi, kaki jauh diayun lewat belakang; `front_slide` = kedua kaki mendorong bokong ke belakang, bersandar, kaki jauh lewat depan pelana, berputar lalu merosot) */
   dismountVariant: DismountVariant = 'rear_hop';
   /** Opsional untuk pengujian deterministik; bila `null` dipilih acak seimbang setiap kali turun kuda */
   forceNextDismountVariant: DismountVariant | null = null;
@@ -1260,7 +1260,7 @@ export class HorseMountController {
     }
 
     const front = nextVariantHint === 'front_slide';
-    const beside = ([1, -1] as const).map(side => ({ side, ...this.groundBeside(horseLoco, terrain, side, ragdollOnTouchdown ? 0.92 : front ? 0.78 : 0.82, front ? 0.08 : -0.02) }));
+    const beside = ([1, -1] as const).map(side => ({ side, ...this.groundBeside(horseLoco, terrain, side, ragdollOnTouchdown ? 0.92 : front ? 0.78 : 0.82, front ? 0 : -0.02) }));
     const land = beside.find(at => Math.hypot(at.dx, at.dz) < 0.1) ?? beside[0];
 
     this.dismountVariant = nextVariantHint;
@@ -1269,7 +1269,7 @@ export class HorseMountController {
     this.dismountRagdollOnLand = ragdollOnTouchdown;
     this.dismountDetached = this.dismountLanded = false;
     this.dismountShift = { x: land.dx, z: land.dz };
-    this.dismountYaw = wrapAngle(horseLoco.heading + (front ? land.side * (carryMomentum ? 0.08 : 0.72) : 0));
+    this.dismountYaw = wrapAngle(horseLoco.heading + (front ? land.side * (carryMomentum ? 0.08 : 1.2) : 0));
     this.startMotion(carryMomentum ? RUN_OFF : front ? SLIDE_OFF : STEP_OFF, land.side, horseLoco, land.y);
     this.spurSnapTimer = 0;
     this.spurHeld = false;

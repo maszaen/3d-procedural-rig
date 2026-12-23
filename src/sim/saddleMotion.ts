@@ -180,7 +180,8 @@ export class SaddleMotion {
       ankle.y += slope.rise * low;
       const pitch = deg(c + 4) + slope.tilt * low;
       const toe = out.toe[i].set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(DIM.footLen);
-      const knee = _rest.copy(_fwd).multiplyScalar(0.93).addScaledVector(_left, i === 0 ? 0.36 : -0.36);
+      // Out, up and forward: no leg ever points along this, so the knee has no way to flip over.
+      const knee = _rest.copy(_fwd).multiplyScalar(0.33).addScaledVector(_bodyUp, 0.28).addScaledVector(_left, i === 0 ? 0.9 : -0.9);
       const s = this.joined ? this.stepUp(j, i, t, frame, ankle, toe) : 1;
       this.swivel(out.hip[i], ankle, knee, deg(c + 5));
       if (s < 1) knee.lerp(_axis.copy(this.feet[i].knee).applyQuaternion(out.torsoQ), 1 - s);
