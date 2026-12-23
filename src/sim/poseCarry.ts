@@ -29,8 +29,16 @@ const createMeasure = (): Measure => ({
 
 const _up = new THREE.Vector3(0, 1, 0);
 const _p = new THREE.Vector3();
+const _line = new THREE.Vector3();
 const _turn = new THREE.Quaternion();
 const _q = new THREE.Quaternion();
+
+/** Way the joint between two bones points, square to the line from one end to the other. */
+function bulge(from: THREE.Vector3, joint: THREE.Vector3, to: THREE.Vector3, out: THREE.Vector3) {
+  _line.subVectors(to, from).normalize();
+  out.subVectors(joint, from);
+  return out.addScaledVector(_line, -out.dot(_line)).normalize();
+}
 
 function measure(p: WorldPose, r: PoseRoot, out: Measure) {
   _turn.setFromAxisAngle(_up, -r.yaw);
@@ -39,10 +47,10 @@ function measure(p: WorldPose, r: PoseRoot, out: Measure) {
   at(PELVIS, p.pelvis);
   for (let i = 0; i < 2; i++) {
     at(ANKLE + i, p.ankle[i]);
-    from(KNEE + i, p.knee[i], _p.addVectors(p.hip[i], p.ankle[i]).multiplyScalar(0.5)).normalize();
+    bulge(p.hip[i], p.knee[i], p.ankle[i], out.v[KNEE + i]).applyQuaternion(_turn);
     from(FOOT + i, p.toe[i], p.ankle[i]);
     from(HAND + i, p.hand[i], p.shoulder[i]);
-    from(ELBOW + i, p.elbow[i], _p.addVectors(p.shoulder[i], p.hand[i]).multiplyScalar(0.5)).normalize();
+    bulge(p.shoulder[i], p.elbow[i], p.hand[i], out.v[ELBOW + i]).applyQuaternion(_turn);
   }
   out.q[TORSO].multiplyQuaternions(_turn, p.torsoQ);
   out.q[HEAD].multiplyQuaternions(_turn, p.headQ);
@@ -152,12 +160,10 @@ export class PoseCarry {
 
     // Everything is taken from the pose before any of it moves.
     const legs = [0, 1].map(i => ({
-      knee: world(KNEE + i, new THREE.Vector3()).add(
-        _p.addVectors(pose.hip[i], pose.ankle[i]).multiplyScalar(-0.5).add(pose.knee[i]).normalize()),
+      knee: world(KNEE + i, new THREE.Vector3()).add(bulge(pose.hip[i], pose.knee[i], pose.ankle[i], _p)),
       ankle: world(ANKLE + i, new THREE.Vector3()).add(pose.ankle[i]),
       foot: world(FOOT + i, new THREE.Vector3()).add(pose.toe[i]).sub(pose.ankle[i]).setLength(DIM.footLen),
-      elbow: world(ELBOW + i, new THREE.Vector3()).add(
-        _p.addVectors(pose.shoulder[i], pose.hand[i]).multiplyScalar(-0.5).add(pose.elbow[i]).normalize()),
+      elbow: world(ELBOW + i, new THREE.Vector3()).add(bulge(pose.shoulder[i], pose.elbow[i], pose.hand[i], _p)),
       hand: world(HAND + i, new THREE.Vector3()).add(pose.hand[i]).sub(pose.shoulder[i]),
     }));
     spin(TORSO, pose.torsoQ);

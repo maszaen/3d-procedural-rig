@@ -118,9 +118,9 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
     title: 'Naik Kuda Diam · Sisi Kiri (Standing Stirrup Mount)',
     category: 'horse_mount',
     gaitType: 'horse',
-    obstacleLabel: '2-Tangan (Pommel+Cantle) • Low-Ankle Croup Sweep',
+    obstacleLabel: 'Kaki Kiri di Sanggurdi • Tangan di Pommel+Cantle',
     description:
-      'Berdiri samping kiri -> kaki kiri masuk sanggurdi, tangan pegang pommel+cantle -> berdiri & geser panggul sambil tangan kanan pindah ke depan -> paha melintas rendah di atas croup (betis menggantung di belakang ekor, 0% scorpion kick!).',
+      'Berdiri samping kiri -> kaki kiri masuk sanggurdi, tangan pegang pommel+cantle -> kaki kanan menolak tanah, badan naik bertumpu di sanggurdi dan kedua tangan -> kaki kanan melintas di atas croup saat tangan kanan pindah ke depan -> duduk.',
     defaultDurationSec: 2.6,
     spawn: { x: -4.05, z: 6.42, y: 0, headingDeg: 15 },
     waypoints: [],
@@ -135,7 +135,7 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
     title: 'Naik Kuda Diam · Sisi Kanan (Simetri Sanggurdi Kanan)',
     category: 'horse_mount',
     gaitType: 'horse',
-    obstacleLabel: 'Sisi Kanan • 2-Tangan + Low-Ankle Croup Sweep',
+    obstacleLabel: 'Sisi Kanan • Cermin dari M1',
     description:
       'Verifikasi simetri anatomi 100% saat naik dari sisi kanan kuda: kaki kanan menumpu sanggurdi kanan, tangan kiri pindah dari cantle ke pommel depan sebelum paha kiri melintas.',
     defaultDurationSec: 2.6,
@@ -184,12 +184,12 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm05_dismount_rear_vault',
     code: 'M5',
-    title: 'Turun Kuda Belakang · Diam (Rear Continuous Vault-Off)',
+    title: 'Turun Kuda Belakang · Diam (Lewat Belakang Pelana)',
     category: 'horse_mount',
     gaitType: 'horse',
-    obstacleLabel: 'Tumpu Pommel • Low-Ankle Croup • Squat Absorb -12cm',
+    obstacleLabel: 'Berdiri di Sanggurdi • Lewat Croup • Mendarat Dua Kaki',
     description:
-      'Kedua kaki lepas sanggurdi -> kedua tangan menumpu pommel depan -> paha kanan melintas rendah di belakang croup -> langsung meluncur turun mengikuti parabola gravitasi -> lutut menekuk aktif meredam mendarat.',
+      'Kaki kanan lepas sanggurdi -> badan berdiri di sanggurdi kiri dengan tangan di pelana -> kaki kanan melintas di atas croup -> kaki kiri lepas, badan turun sambil tangan menahan pelana -> mendarat dua kaki dan lutut meredam.',
     defaultDurationSec: 2.5,
     spawn: { x: -4.0, z: 7.0, y: 0, headingDeg: 90 },
     waypoints: [],
@@ -202,12 +202,12 @@ export const JOINT_LAB_CASES: JointLabCaseSpec[] = [
   {
     id: 'm06_dismount_front_slide',
     code: 'M6',
-    title: 'Turun Kuda Depan · Diam (Front Scissor Slide-Off)',
+    title: 'Turun Kuda Depan · Diam (Lewat Depan Pelana)',
     category: 'horse_mount',
     gaitType: 'horse',
-    obstacleLabel: 'Sandar Cantle -30° • Low-Knee Pommel Pass • 0% Chin-Kick',
+    obstacleLabel: 'Bersandar ke Cantle • Lewat Pommel • Duduk Menyamping',
     description:
-      'Bersandar di cantle -> paha kanan melintas rendah di atas pommel sementara betis & ankle memanjang di luar bahu/leher kuda (0% lutut menendang dagu!) -> meluncur turun kontinu -> redaman lutut aktif.',
+      'Bersandar dengan tangan kiri di cantle, pinggul tetap di pelana -> lutut kanan terangkat dan kaki melintas di atas pommel -> duduk menyamping, kedua tangan mendorong -> turun dan mendarat dua kaki.',
     defaultDurationSec: 2.5,
     spawn: { x: -4.0, z: 7.0, y: 0, headingDeg: 90 },
     waypoints: [],

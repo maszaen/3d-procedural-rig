@@ -1431,18 +1431,40 @@ export class ActionMachine {
       return;
     }
 
-    // Light Landing: teruskan posisi mata kaki & kecepatan aktual langsung ke Locomotion
+    // Out of a leap the leading foot lands and the other one swings on through.
+    this.landLight(floorY, fallDist, this.isJumpAir && this.style.leap && hSpd > 0.8 ? this.leadLegIdx : undefined);
+  }
+
+  /**
+   * Come down on the feet at the end of a motion from outside, such as getting off a horse, and take it up like a jump.
+   * `last` is the pose at touchdown, `before` the one a tick earlier, `root` the point of the ground to go on from and
+   * the speed there. On the run only the foot `stride` lands.
+   */
+  landFrom(before: WorldPose, last: WorldPose, root: PoseRoot, dt: number, stride?: 0 | 1) {
+    const { x, y, z, yaw, vx, vy, vz } = root;
+    copyWorldPose(this.prevWorldPose, before);
+    copyWorldPose(this.curWorldPose, last);
+    this.tick = dt;
+    this.isJumpAir = false;
+    Object.assign(this, { airX: x, airY: y, airZ: z, airVx: vx, airVy: vy, airVz: vz, airHeading: yaw });
+    this.root = { ...root };
+    this.rootBefore = { ...root, x: x - vx * dt, y: y - vy * dt, z: z - vz * dt };
+    this.landLight(y, 0.5, stride);
+  }
+
+  /** Teruskan posisi mata kaki & kecepatan aktual langsung ke Locomotion */
+  private landLight(floorY: number, fallDist: number, stride?: 0 | 1) {
+    const hSpd = Math.hypot(this.airVx, this.airVz);
     this.landingVariant = 'light';
     this.lastLanding = 'light';
     const P = this.curWorldPose;
-    // Out of a leap the leading foot lands and the other one swings on through.
-    const stride = this.isJumpAir && this.style.leap && hSpd > 0.8 ? this.leadLegIdx : undefined;
     const pitch = [0, 0], held = [false, false];
+    const above = (p: THREE.Vector3) => p.y - this.loco.terrain.heightAt(p.x, p.z, p.y + 0.15);
     const ankles = [0, 1].map(i => {
       const dir = _tmpMid.copy(P.toe[i]).sub(P.ankle[i]);
       pitch[i] = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
       const contact = pitch[i] < 0 ? P.soleToe[i] : P.soleAnkle[i];
-      held[i] = (stride ?? i) === i && contact.y - floorY < 0.06;
+      held[i] = (stride ?? i) === i && Math.min(above(P.soleToe[i]), above(P.soleAnkle[i])) < 0.06;
       // Landing on the toes, the heel comes down behind them.
       dir.setY(0).setLength(pitch[i] < 0 ? DIM.footLen : 0);
       return { x: contact.x - dir.x, z: contact.z - dir.z };
@@ -1484,11 +1506,13 @@ export class ActionMachine {
       const dir = _tmpMid.copy(P.toe[i]).sub(P.ankle[i]);
       const now = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), foot = lerp(now, pitch[i], heel);
       dir.setY(0).normalize();
-      if (foot < 0) ankleOverToes(P.soleToe[i], dir, foot, P.ankle[i], P.toe[i]);
+      if (foot < now) ankleOverToes(P.soleToe[i], dir, foot, P.ankle[i], P.toe[i]);
       else P.toe[i].copy(P.ankle[i]).addScaledVector(dir, Math.cos(foot) * DIM.footLen).addScaledVector(_up, Math.sin(foot) * DIM.footLen);
     }
 
-    const dip = clamp(-this.carry.dip, 0, 0.35), still = dip * (1 - run);
+    // The carry finds out on this first tick how low the hips came down.
+    const low = this.absorb.t > dt ? -this.carry.dip : P.pelvis.y - this.prevWorldPose.pelvis.y;
+    const dip = clamp(low, 0, 0.35), still = dip * (1 - run);
     P.torsoQ.multiply(_qLocal.setFromEuler(_eul.set(lerp(1.1, 0.5, run) * dip, 0, 0, 'YXZ')));
     P.headQ.multiply(_qLocal.setFromEuler(_eul.set(-0.3 * still, 0, 0, 'YXZ')));
     // Arms out in front for balance.
@@ -1499,7 +1523,7 @@ export class ActionMachine {
     rebuildDerivedJoints(P);
     hands.forEach((h, i) => P.hand[i].copy(P.shoulder[i]).add(h));
     this.carry.apply(P, this.readRoot(this.root), dt, planted);
-    this.clearGround(P, loco.legs.map(l => l.mode === 'stance'));
+    this.clearGround(P, planted);
     writeWorldPoseToRig(P, loco, this.rig);
     if (!this.carry.active) this.absorb.t = -1;
   }

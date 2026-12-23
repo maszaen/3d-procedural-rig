@@ -616,7 +616,8 @@ export class MountAnomalyStore {
       this.tmpV1.subVectors(curPose.knee[i], curPose.hip[i]).normalize().applyQuaternion(this.invTorsoQ);
       // Di ruang torso: +Y = atas, +Z = depan, +X = kiri (`sideSign = +1`), -X = kanan (`sideSign = -1`)
       const fwdFlexDeg = Math.atan2(this.tmpV1.z, -this.tmpV1.y) * RAD2DEG; // 0° = lurus bawah, +90° = depan, >135° = ke dagu, <-35° = belakang!
-      const latAbductDeg = Math.atan2(this.tmpV1.x * sideSign, -this.tmpV1.y) * RAD2DEG;
+      // Diukur keluar dari bidang tekukan paha, supaya lutut yang terangkat tinggi tidak terbaca sebagai membuka ke samping.
+      const latAbductDeg = Math.atan2(this.tmpV1.x * sideSign, Math.hypot(this.tmpV1.y, this.tmpV1.z)) * RAD2DEG;
 
       if (fwdFlexDeg > 130) {
         this.record(
