@@ -13,7 +13,7 @@ import { walkGround } from './wPit07/ground';
 import { addElements, applyDeclarativeElements, createEmptyWorld, type MapBaseId, type RigmoMapSpec } from './customMap';
 import { Kit, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
-import { runSteps, type BuildSteps } from './steps';
+import { type BuildSteps } from './steps';
 import { Terrain } from './terrain';
 import { buildTown } from './town';
 import type { StaticCollider } from './vehicles/vehiclePhysics';
@@ -104,10 +104,6 @@ export function specVehicles(spec: RigmoMapSpec, terrain: Terrain): { spawns: Ve
     kind: 'box', cx: s.cx, cz: s.cz, hx: s.hu, hz: s.hv, yaw: s.yaw, y0: s.y0, y1: s.y1,
   }));
   return { spawns, colliders: [...(def.colliders ?? []), ...(def.colliders ? [] : walls)] };
-}
-
-export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): World {
-  return runSteps(createWorldFromSpecSteps(scene, terrain, spec));
 }
 
 /** Bangun dunia dasar bertahap, lalu tempelkan perubahan map di atasnya. */

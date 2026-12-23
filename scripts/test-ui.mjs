@@ -1,0 +1,195 @@
+/**
+ * Uji layar sungguhan: pintasan, timeline, Graph Editor, dan Look di browser. Menyalakan server sendiri, tidak
+ * menulis apa pun ke folder project.
+ *   npm run test:ui
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('dialog', (d) => d.accept());
+await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
+let n = 0;
+const ok = (value, text) => {
+  assert.ok(value, text);
+  n++;
+};
+const S = (fn, arg) => page.evaluate(([f, a]) => new Function('S', 'e', 'a', `return (${f})(S, e, a)`)(window.rigmo.session, window.rigmo.engine, a), [fn.toString(), arg]);
+const key = async (k) => {
+  await page.keyboard.press(k);
+  await page.waitForTimeout(60);
+};
+const drag = async (from, to, mods = []) => {
+  for (const m of mods) await page.keyboard.down(m);
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6);
+  await page.mouse.up();
+  for (const m of mods) await page.keyboard.up(m);
+  await page.waitForTimeout(80);
+};
+const mid = async (l) => {
+  const b = await l.boundingBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+try {
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 60000 });
+  await S(async (S, e) => {
+    await S.ready;
+    await S.newProject('Uji layar', 'parkour');
+    S.setStudioMode('animate');
+    S.setViewMode('viewfinder', false);
+    S.timeline.open('camera', 'dope');
+    for (let i = 0; i < 200 && (e.mapLoad.active || e.activeMapSpec?.id !== S.map.id); i++) await new Promise((r) => setTimeout(r, 50));
+    S.seek(20);
+    S.updateCameraTransform(S.selectedCamera.id, { eye: [0, 2, 10] }, { forceKey: true });
+    S.seek(120);
+    S.updateCameraTransform(S.selectedCamera.id, { eye: [4, 3, 6] }, { forceKey: true });
+    S.seek(60);
+  });
+  await page.waitForTimeout(500);
+  const frame = () => S((S) => S.frame), eyes = () => S((S) => S.selectedCamera.transformKeys.map((k) => [k.frame, ...k.eye]));
+  // Gambar 3D lambat di mesin uji. Yang diuji di sini layarnya, jadi hentikan dulu.
+  await S((_S, e) => { cancelAnimationFrame(e.raf); e.loop = () => {}; });
+
+  /* pintasan */
+  await key('ArrowRight');
+  ok((await frame()) === 61, 'panah kanan maju satu frame');
+  await key('Shift+ArrowLeft');
+  ok((await frame()) === 51, 'Shift+panah mundur 10 frame');
+  await key('k');
+  ok((await frame()) === 120, 'K ke key berikutnya');
+  await key('End');
+  ok((await frame()) === 240, 'End ke akhir');
+  await key('Home');
+  ok((await frame()) === 0, 'Home ke awal');
+  await key('v');
+  ok(await S((S) => S.spectatorPositioning), 'V menyalakan Terbang');
+  await key('Space');
+  ok(await S((S) => S.playing), 'Spasi memutar walau sedang terbang');
+  await key('Space');
+  ok(!(await S((S) => S.playing)), 'Spasi menjeda');
+  await page.keyboard.down('e');
+  ok(await S((_S, e) => e.held.has('e')), 'E menaikkan kamera');
+  await page.keyboard.up('e');
+  await key('v');
+  await page.getByRole('button', { name: 'Terbang', exact: true }).click();
+  await page.getByRole('button', { name: 'Terbang', exact: true }).click();
+  await key('Space');
+  ok(await S((S) => S.playing && !S.spectatorPositioning), 'Spasi sesudah klik tombol tidak menekan tombolnya');
+  await key('Space');
+  await key('F1');
+  ok(await page.getByRole('dialog', { name: 'Daftar pintasan' }).isVisible(), 'F1 membuka daftar pintasan');
+  await key('Escape');
+  ok(!(await page.getByRole('dialog', { name: 'Daftar pintasan' }).isVisible()), 'Esc menutupnya');
+
+  /* zoom dan geser waktu */
+  const lane = page.locator('section[aria-label="Timeline"]'), box = await lane.boundingBox();
+  const at = [box.x + 232 + 700, box.y + 120], under = () => S((S, _e, x) => S.timeline.view.f0 + ((x - 232) / (document.querySelector('section[aria-label="Timeline"]').clientWidth - 232)) * S.timeline.view.span, at[0] - box.x);
+  await page.mouse.move(...at);
+  const before = await under(), wide = await page.evaluate(() => innerWidth);
+  await page.keyboard.down('Alt');
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+  await page.keyboard.up('Alt');
+  await page.waitForTimeout(100);
+  ok(Math.abs((await under()) - before) < 1.5, 'Alt+scroll memperbesar tepat di kursor');
+  ok((await S((S) => S.timeline.view.zoom)) > 2, 'timeline membesar');
+  ok((await page.evaluate(() => innerWidth)) === wide, 'halaman browser tidak ikut membesar');
+  const f0 = await S((S) => S.timeline.view.f0);
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, -200);
+  await page.keyboard.up('Shift');
+  await page.waitForTimeout(60);
+  ok((await S((S) => S.timeline.view.f0)) < f0, 'Shift+scroll menggeser waktu');
+  await key('Shift+z');
+  ok(await S((S) => S.timeline.view.isWhole), 'Shift+Z menampilkan semua');
+
+  /* menyeret key */
+  await S((S) => { S.timeline.set({ magnet: false }); S.clearSelectedKeys(); });
+  const dots = page.locator('[data-key*="transform"]');
+  ok((await dots.count()) === 2, 'dua key posisi terlihat');
+  const px = (await S((S) => S.timeline.view.span)) / (box.width - 232 - 12);
+  const a = await mid(dots.nth(1));
+  await drag(a, [a[0] - 200, a[1]]);
+  const moved = (await eyes())[1][0];
+  ok(Math.abs(moved - (120 - 200 * px)) < 3, `key ikut diseret (${moved})`);
+  await key('Control+z');
+  ok((await eyes())[1][0] === 120, 'Ctrl+Z mengembalikannya');
+  const l = await mid(dots.nth(0)), r = await mid(dots.nth(1));
+  await drag([l[0] - 30, l[1] - 8], [r[0] + 30, r[1] + 8]);
+  ok((await S((S) => S.selectedKeys.length)) === 2, 'kotak pilih menangkap dua key');
+  await key('Control+c');
+  await S((S) => S.seek(140));
+  await key('Control+v');
+  ok((await eyes()).length === 4, 'salin dan tempel dua key');
+  await key('Delete');
+  ok((await eyes()).length === 2, 'Del menghapus yang baru ditempel');
+  await key('Control+a');
+  await key('Escape');
+  ok((await S((S) => S.selectedKeys.length)) === 0, 'Esc melepas pilihan');
+
+  /* graph editor */
+  await key('Tab');
+  ok(await S((S) => S.timeline.mode === 'graph'), 'Tab membuka Graph Editor');
+  await page.getByTitle('Tampilkan kanal ini saja').filter({ hasText: 'Posisi X' }).click();
+  await page.waitForTimeout(120);
+  const pts = lane.locator('svg g.cursor-grab');
+  ok((await pts.count()) === 2, 'satu kurva, dua titik');
+  const p1 = await mid(pts.nth(1)), was = (await eyes())[1];
+  await drag(p1, [p1[0], p1[1] + 40]);
+  const now = (await eyes())[1];
+  ok(now[1] < was[1] - 0.2 && now[0] === was[0] && now[2] === was[2], `titik turun, waktunya tetap (${was[1]} ke ${now[1]})`);
+  const handle = lane.locator('svg circle.cursor-grab').first();
+  const h = await mid(handle);
+  await drag(h, [h[0] - 40, h[1] - 30]);
+  ok(await S((S) => S.selectedCamera.transformKeys[0].chCurves?.px?.preset === 'custom'), 'gagang membentuk kurva kanal itu saja');
+  const q = [(l[0] + r[0]) / 2, p1[1] - 10];
+  await page.mouse.dblclick(...q);
+  await page.waitForTimeout(80);
+  ok((await eyes()).length === 3, 'klik ganda menambah titik');
+  await key('Delete');
+  ok((await eyes()).length === 2, 'Del menghapus titik');
+
+  /* look */
+  await key('3');
+  await key('Tab');
+  await S((S) => { S.seek(30); S.look.toggleKey('exposure'); S.seek(90); S.look.set('exposure', 2); });
+  ok((await S((S) => S.look.keys('exposure').length)) === 2, 'slider yang punya key menulis key baru');
+  await page.getByRole('button', { name: '+ Filter' }).click();
+  await page.getByText('Hitam putih').click();
+  await page.waitForTimeout(80);
+  ok((await S((S) => S.look.data.clips?.length)) === 1, 'klip filter terpasang');
+  ok((await S((S) => S.look.at(120).saturation)) < 0.05, 'filter berlaku di tengah klip');
+  await key('Delete');
+  ok(!(await S((S) => S.look.data.clips?.length)), 'Del menghapus klip');
+
+  /* playtest */
+  const open = () => page.locator('aside').count();
+  await S((S) => S.setStudioMode('playtest'));
+  await page.waitForTimeout(200);
+  const panel = await open();
+  await key('n');
+  ok((await open()) === panel, 'N di Playtest tidak menutup panel');
+  await key('p');
+  ok((await open()) !== panel, 'P menutup panel');
+  await page.keyboard.down('Control');
+  ok(!(await S((_S, e) => e.held.has('brake'))), 'Ctrl tidak dipakai sebagai rem di browser');
+  await page.keyboard.up('Control');
+  assert.deepEqual(errors, [], 'galat di halaman');
+  console.log(`layar ok: ${n} pemeriksaan`);
+} catch (err) {
+  await page.screenshot({ path: process.env.SHOT ?? 'node_modules/.cache/test-ui.png' }).catch(() => {});
+  console.error(`gagal sesudah ${n} pemeriksaan:`, err.message, errors);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await server.close();
+}

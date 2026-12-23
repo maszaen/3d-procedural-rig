@@ -95,7 +95,7 @@ export const EASES: Array<{ id: PresetId; label: string; hint: string }> = [
   { id: 'hold', label: 'Hold', hint: 'diam, lalu lompat di key berikut' },
 ];
 
-const nameOf = (c: CurveSpec) =>
+export const nameOf = (c: CurveSpec) =>
   c.preset === 'custom' ? 'Custom' : EASES.find((e) => e.id === c.preset)?.label ?? CURVE_PRESETS.find((p) => p.id === c.preset)?.label ?? c.preset;
 
 /** Kurva efektif grup pada key (null = kanal-kanalnya berbeda). */
@@ -103,10 +103,6 @@ export function groupCurve(key: CurvedKey, g: EaseGroup): CurveSpec | null {
   const cs = GROUP_CH[g].map((ch) => key.chCurves?.[ch] ?? key.curve);
   const s0 = JSON.stringify(cs[0]);
   return cs.every((c) => JSON.stringify(c) === s0) ? cs[0] : null;
-}
-export function groupLabel(key: CurvedKey, g: EaseGroup) {
-  const c = groupCurve(key, g);
-  return c ? nameOf(c) : 'Campuran';
 }
 
 /** Terapkan preset ke semua kanal grup pada key (satu langkah undo). */

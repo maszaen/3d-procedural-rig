@@ -11,6 +11,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MapPick, RigmoSession } from '../rigmoSession';
 import { FPS } from '../scene';
 import { Btn, MenuItem, MenuLabel, MenuSep } from './BlenderWidgets';
+import { keyLabel } from '../shortcuts';
+import { useEscape } from './escape';
 
 const Check = () => (
   <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -108,6 +110,7 @@ function Dialog({ spec, session, onClose }: { spec: DialogSpec; session: RigmoSe
   const hasName = spec.kind === 'name' || (spec.kind === 'map' && spec.name !== undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => inputRef.current?.select(), []);
+  useEscape(true, onClose);
   const ok = () => {
     if (hasName && !name.trim()) return;
     if (spec.kind === 'name') spec.onOk(name.trim());
@@ -124,8 +127,7 @@ function Dialog({ spec, session, onClose }: { spec: DialogSpec; session: RigmoSe
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === 'Escape') onClose();
-        else if (e.key === 'Enter') {
+        if (e.key === 'Enter') {
           e.preventDefault();
           ok();
         }
@@ -236,18 +238,13 @@ export function ProjectBar({ session }: { session: RigmoSession }) {
     const onDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(null);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setOpen(null);
-    };
     window.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey, true);
     };
   }, [open]);
+
+  useEscape(!!open, () => setOpen(null));
 
   const act = (fn: () => void) => () => {
     setOpen(null);
@@ -304,7 +301,7 @@ export function ProjectBar({ session }: { session: RigmoSession }) {
         <MenuSep />
         <MenuItem label="Buka file .rigmo…" meta="jadi project baru" onClick={act(() => fileRef.current?.click())} />
         <MenuItem label="Simpan salinan .rigmo…" onClick={act(() => session.exportRigmoDownload())} />
-        <MenuItem label="Simpan sekarang" meta="Ctrl S" onClick={act(() => void session.saveNow())} />
+        <MenuItem label="Simpan sekarang" meta={keyLabel('save')} onClick={act(() => void session.saveNow())} />
       </HeaderMenu>
 
       <HeaderMenu id="scene" label="Scene" value={scene.title} title={`Map: ${map.name}`} open={open} setOpen={setOpen}>

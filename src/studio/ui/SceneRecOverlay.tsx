@@ -8,6 +8,7 @@ import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { FPS } from '../scene';
 import { Engine } from '../../sim/engine';
+import { contextHint } from '../shortcuts';
 import { Btn } from './BlenderWidgets';
 
 const fmt = (sec: number) => {
@@ -16,10 +17,10 @@ const fmt = (sec: number) => {
   return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
 };
 
-const HINT = 'W A S D jalan · Shift lari · Spasi lompat · E naik/turun kuda atau kabin kereta · Klik lantai = jalan ke situ · Klik kanan = putar kamera · Esc lepas mouse';
-const HINT_RIDER = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · E turun dari kuda · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
-const HINT_HORSE = 'W A S D arah · Shift tambah kecepatan · Ctrl rem · Spasi lompat · Klik lantai = ke situ · Klik kanan = putar kamera · Esc lepas mouse';
-const HINT_TRAIN = 'W gas · S rem / mundur · C tempomat (kecepatan tetap) · Spasi rem darurat · Esc lepas mouse';
+const MOUSE = 'Klik lantai = jalan ke situ · Seret klik kanan = putar kamera · Esc lepas mouse';
+const HINT = `${contextHint('jalan')} · ${MOUSE}`;
+const HINT_HORSE = `${contextHint('kuda')} · ${MOUSE}`;
+const HINT_TRAIN = `${contextHint('kereta')} · Esc lepas mouse`;
 
 /** Bayangan teks viewport Blender (teks terang di atas scene apa pun). */
 const SHADOW = { textShadow: '0 1px 1px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.8)' } as const;
@@ -73,13 +74,13 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
   const name = rec.subject.name;
   // aktor sedang di pelana sekarang (bisa turun/naik selama rekam) — label & petunjuk mengikuti keadaan terkini
   const mounted = rec.subject.kind === 'actor' && !!rec.horseId && (rec.phase === 'countdown' || stage.engine.mountCtrl.isActive);
-  const hint = rec.subject.kind === 'train' ? HINT_TRAIN : rec.subject.kind === 'horse' ? HINT_HORSE : mounted ? HINT_RIDER : HINT;
+  const hint = rec.subject.kind === 'train' ? HINT_TRAIN : rec.subject.kind === 'horse' ? HINT_HORSE : mounted ? HINT_HORSE : HINT;
   const horseName = mounted ? (session.project.aiStage.horses ?? []).find((h) => h.id === rec.horseId)?.name ?? rec.horseId : null;
   const who = `${name}${horseName ? ` | naik ${horseName}` : ''}`;
   // tempomat rekam: kecepatan awal yang masih ditahan
   const cr = stage.engine.recCruise;
   const cruiseSp = cr ? (cr.horse ? Engine.horseSpeedForPace(stage.engine.horsePaceProgress) : cr.speed) : 0;
-  const cruise = cr ? `Tempomat ${cruiseSp.toFixed(1)} m/s ditahan · W, S, atau Ctrl untuk ambil alih` : null;
+  const cruise = cr ? `Tempomat ${cruiseSp.toFixed(1)} m/s ditahan · W, S, atau Q untuk ambil alih` : null;
 
   if (rec.phase === 'prep' || rec.phase === 'countdown') {
     const leftSec = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;

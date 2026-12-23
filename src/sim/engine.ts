@@ -42,9 +42,7 @@ import { CameraRig, fovFromFocal, focalFromFov, Projection } from './cameraRig';
 import { PostFX } from './post';
 import { SimGizmos } from './gizmos';
 import { ActionMachine, type ActionState, type LandingVariant } from './actionMachine';
-import type { ActionConfig } from './actionConfig';
 import type { DynamicCollider } from './ragdoll';
-import { bakeRagdollClip, type BakedRagdollClip } from './ragdollBaker';
 import { blendWorldPoses, captureWorldPose, copyWorldPose, createWorldPose, writeWorldPoseToRig } from './worldPose';
 import { evalArenaHazards } from './hazards';
 import { ArenaNpcManager, resolveCharacterCollisions, type CharacterActor } from './npcs';
@@ -243,10 +241,18 @@ export interface TrainTelemetry {
   cruiseKmh: number | null;
 }
 
+export type PlayAction = 'slowmo' | 'inputLog' | 'control' | 'interact' | 'sit' | 'lean' | 'crouch' | 'sneak' | 'whistle' | 'autoRoam' | 'horseFall' | 'trainWhistle' | 'cruise';
+
+/** Tombol yang ditahan. Kode fisik, jadi tidak terpengaruh Caps Lock atau Shift. */
+const HELD: Record<string, string> = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd',
+  KeyE: 'e', KeyQ: 'q', Space: 'space', ShiftLeft: 'shift', ShiftRight: 'shift',
+};
+const LOGGED: Record<string, string> = { w: 'W', a: 'A', s: 'S', d: 'D', shift: 'Shift', space: 'Space' };
+
 const TONES = { film: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, netral: THREE.NeutralToneMapping } as const;
 
 export class Engine {
-  openTimeline?:()=>void;
   timeline: {
     beforeFrame(now:number):void;
     drivesActor():boolean;
@@ -640,10 +646,6 @@ export class Engine {
       return true;
     }
     return false;
-  }
-
-  setPreviewSteps(steps: Step[]) {
-    this.previewSteps = steps;
   }
 
   /**
@@ -1069,7 +1071,7 @@ export class Engine {
     if (this.horseLocked && this.mountCtrl.state === 'unmounted') return false;
     if (this.mountCtrl.state === 'mounted' || this.mountCtrl.state === 'dismount_braking') {
       const anyWasd = this.keys.has('w') || this.keys.has('a') || this.keys.has('s') || this.keys.has('d');
-      const isBraking = this.keys.has('ctrl') || this.horseLoco.isSlidingStopActive;
+      const isBraking = this.keys.has('brake') || this.horseLoco.isSlidingStopActive;
       const ok = this.mountCtrl.tryDismount(this.horseLoco, this.terrain, anyWasd, isBraking);
       if (ok && this.mountCtrl.state === 'dismount_braking') {
         this.horsePaceProgress = 0;
@@ -1185,14 +1187,6 @@ export class Engine {
     };
   }
 
-  getActionConfig(): ActionConfig {
-    return { ...this.actions.config };
-  }
-
-  updateActionConfig(patch: Partial<ActionConfig>) {
-    Object.assign(this.actions.config, patch);
-  }
-
   triggerJump(power?: number) {
     this.actions.jumpOrClimb(power ?? 0.65);
   }
@@ -1265,26 +1259,6 @@ export class Engine {
 
   triggerRevive() {
     this.actions.revive();
-  }
-
-  /** Bake klip ragdoll deterministik 24fps pada lokasi karakter saat ini & kembalikan JSON siap pakai di mode Film. */
-  bakeRagdollAtCurrentSpot(): BakedRagdollClip {
-    const fw = this.cam.groundForward(this.tmp2);
-    return bakeRagdollClip({
-      terrain: this.terrain,
-      startX: this.loco.x,
-      startZ: this.loco.z,
-      startY: this.loco.groundS.value,
-      headingDeg: (this.loco.heading * 180) / Math.PI,
-      initialVx: this.loco.vx,
-      initialVz: this.loco.vz,
-      impulse: [fw.x * 5.2, 0.35, fw.y * 5.2],
-      hitPointOffset: [0, 0.32, 0],
-      includeRevive: true,
-      fps: 24,
-      config: this.actions.config,
-      fromExistingPose: this.actions.curWorldPose,
-    });
   }
 
   teleportTo(x: number, z: number, headingDeg: number, y = 0, bringHorse = true) {
@@ -1748,19 +1722,7 @@ export class Engine {
   }
 
   getHeldKeyLabels(): string[] {
-    const order: Array<[string, string]> = [
-      ['shift', 'Shift'],
-      ['w', 'W'],
-      ['a', 'A'],
-      ['s', 'S'],
-      ['d', 'D'],
-      ['space', 'Space'],
-    ];
-    const out: string[] = [];
-    for (const [raw, label] of order) {
-      if (this.keys.has(raw)) out.push(label);
-    }
-    return out;
+    return Object.entries(LOGGED).filter(([k]) => this.keys.has(k)).map(([, label]) => label);
   }
 
   formatInputLogsText(): string {
@@ -1813,6 +1775,49 @@ export class Engine {
     this.emitInputLog();
   }
 
+  /** Yang sedang dikendalikan keyboard di Playtest atau saat merekam gerak. */
+  get playContext(): 'jalan' | 'kuda' | 'kendaraan' | 'kereta' | 'bebas' {
+    if (!this.cam.follow) return 'bebas';
+    if (this.trainDriving) return 'kereta';
+    if (this.rider.state !== 'none' && this.rider.state !== 'approach') return 'kendaraan';
+    return this.isDrivingHorse() || this.mountCtrl.isActive ? 'kuda' : 'jalan';
+  }
+
+  /** Ctrl boleh jadi rem kuda: hanya bila browser tidak bisa merebut Ctrl+W (aplikasi desktop, layar penuh). */
+  ctrlSafe = false;
+  /** Tombol gerak yang sedang ditahan. */
+  get held(): ReadonlySet<string> {
+    return this.keys;
+  }
+
+  /** Tombol sekali tekan di Playtest. Daftarnya di src/studio/shortcuts.ts. */
+  playAction(id: PlayAction) {
+    const s = this.settings;
+    if (id === 'slowmo') this.set({ timeScale: s.timeScale < 0.95 ? 1 : 0.2 });
+    else if (id === 'inputLog') this.setInputLogEnabled(!this.inputLogEnabled);
+    else if (id === 'control') {
+      // manusia → kuda → tiap kendaraan di map → manusia
+      if (this.vehicles) this.cycleControl();
+      else this.setPlaytestMode(s.playtestMode === 'human' ? 'horse' : 'human');
+    } else if (id === 'interact') this.interact();
+    else if (id === 'sit' || id === 'lean') this.toggleRest(id);
+    else if (id === 'crouch' || id === 'sneak') {
+      if (this.actions.state !== 'grounded') return;
+      this.cancelRestPose();
+      this.loco.stance = this.loco.stance === id ? 'stand' : id;
+    } else if (id === 'whistle') this.whistleCallHorse();
+    else if (id === 'autoRoam') this.set({ horseAutoRoam: !s.horseAutoRoam });
+    else if (id === 'horseFall') this.horseLoco.triggerRagdoll();
+    else if (id === 'trainWhistle') this.onTrainWhistle?.();
+    else if (id === 'cruise' && this.world.train) {
+      // Tahan kecepatan sekarang persis. W dan S mengubah targetnya.
+      const t = this.world.train;
+      t.cruise = t.cruise === null ? t.manual.v : null;
+      this.trainNotice = t.cruise === null ? 'Tempomat mati' : `Tempomat ${Math.abs(t.cruise * 3.6).toFixed(0)} km/h`;
+      this.trainNoticeAt = performance.now();
+    }
+  }
+
   /* ───────── input: WASD + GTA Mouse-Look (Pointer Lock / Esc) + Tanpa Panning di Semua Mode ───────── */
   private bindInput() {
     const el = this.renderer.domElement;
@@ -1821,230 +1826,87 @@ export class Engine {
         this.mouseLookFallback = false;
       }
     };
-    const mapPlayKey = (e: KeyboardEvent, onForm: boolean): { norm: string; label: string } | null => {
-      const k = e.key.toLowerCase();
-      if (e.key === 'Shift') return { norm: 'shift', label: 'Shift' };
-      if (e.key === 'Control') return { norm: 'ctrl', label: 'Ctrl' };
-      if (k === ' ') return { norm: 'space', label: 'Space' };
-      if (k.length === 1 && 'wasd'.includes(k)) return { norm: k, label: k.toUpperCase() };
-      if (!onForm && k === 'arrowup') return { norm: 'w', label: 'W(↑)' };
-      if (!onForm && k === 'arrowdown') return { norm: 's', label: 'S(↓)' };
-      if (!onForm && k === 'arrowleft') return { norm: 'a', label: 'A(←)' };
-      if (!onForm && k === 'arrowright') return { norm: 'd', label: 'D(→)' };
-      return null;
+    const held = (e: KeyboardEvent) => {
+      // Studio memakai panah untuk playhead, dan Ctrl/Alt untuk perintah. Keduanya tidak menggerakkan apa pun.
+      if (e.code.startsWith('Arrow') && this.timeline?.drivesActor()) return undefined;
+      if (e.key === 'Control') return this.ctrlSafe ? 'brake' : undefined;
+      if (e.code === 'KeyQ' && this.cam.follow) return this.isDrivingHorse() ? 'brake' : undefined;
+      return HELD[e.code];
     };
     const kd = (e: KeyboardEvent) => {
       // Read the OS latch, including when focus returns with Caps Lock already on.
       this.capsLockOn = e.getModifierState('CapsLock');
-      if (e.key === 'CapsLock') return;
-      if (e.key === 'Escape') {
-        this.exitMouseLook();
-        return;
-      }
-      const t = e.target as HTMLInputElement;
-      const tag = t?.tagName;
-      const typing =
-        tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox');
-      if (typing) return;
-      const onForm = tag === 'INPUT';
-      const k = e.key.toLowerCase();
-      // Shortcut Playtest `F8`: langsung toggle aktif/matikan Input Logger tanpa perlu lepas Pointer Lock!
-      if (e.key === 'F8' && !e.repeat && !this.timeline?.drivesActor()) {
+      const t = e.target as HTMLInputElement, tag = t?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && t.type !== 'checkbox')) return;
+      const k = held(e);
+      if (!k || e.metaKey || e.altKey || (e.ctrlKey && k !== 'brake' && !this.ctrlSafe)) return;
+      const playing = !this.timeline?.drivesActor(), first = !e.repeat && !this.keys.has(k);
+      if (k === 'space') {
+        // Di Studio dan kamera bebas, Spasi bukan tombol gerak.
+        if (!playing || !this.cam.follow) return;
         e.preventDefault();
-        this.setInputLogEnabled(!this.inputLogEnabled);
-        return;
       }
-      const mapped = mapPlayKey(e, onForm);
-      const wasDown = mapped ? this.keys.has(mapped.norm) : false;
-
-      if (e.key === 'Shift') {
-        this.keys.add('shift');
-        if (!e.repeat && !this.timeline?.drivesActor()) {
-          if (this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked) {
-            // Sistem Progress `Shift` Dinamis + Latch Trot/Jog:
-            //  • Klik Shift kecil pertama -> masuk `22%` (Trot/Jog) dan DIKUNCI di Trot/Jog sampai user melepas WASD (atau Ctrl)!
-            //  • Klik Shift terus -> naik `44%` -> `66%` (Canter) -> `88%`/`100%` (Gallop); tahan Shift menyimpan progressnya!
-            this.horseShiftReleasedSec = 0;
-            this.horseJogLatched = true;
-            this.horseLoco.cancelSlidingStop();
-            this.horsePaceProgress =
-              this.horsePaceProgress < 0.16 ? 0.22 : Math.min(1.0, this.horsePaceProgress + 0.22);
-          }
-          if (this.mountCtrl.isMounted) {
-            this.mountCtrl.triggerSpurBurst();
-          }
+      if ((k === 'e' || k === 'q') && this.cam.follow) return;
+      this.keys.add(k);
+      if (!first) return;
+      const riding = this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked;
+      if (k === 'shift' && playing) {
+        if (riding) {
+          // Ketukan pertama masuk trot dan ditahan di situ sampai arah dilepas. Ketukan berikutnya menaikkan bertahap
+          // ke canter lalu gallop. Shift yang ditahan menyimpan kecepatannya.
+          this.horseShiftReleasedSec = 0;
+          this.horseJogLatched = true;
+          this.horseLoco.cancelSlidingStop();
+          this.horsePaceProgress = this.horsePaceProgress < 0.16 ? 0.22 : Math.min(1.0, this.horsePaceProgress + 0.22);
         }
+        if (this.mountCtrl.isMounted) this.mountCtrl.triggerSpurBurst();
       }
-      if (e.key === 'Control') {
-        if (!e.repeat) {
-          this.horseCtrlHeldSec = 0;
-          if (this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked && this.horseLoco.speed >= 4.0) {
-            // Klik `Ctrl` saat kuda sedang kencang (>= 4.0 m/s) -> langsung picu Western Sliding Stop (nyeret kaki belakang + debu)!
-            this.horseLoco.triggerSlidingStop();
-            this.horsePaceProgress = 0;
-            this.horseJogLatched = false;
-          }
-        }
-        this.keys.add('ctrl');
-      }
-
-      if (!e.repeat && !this.timeline?.drivesActor()) {
-        if (k === 't') {
-          e.preventDefault();
-          const nextScale = this.settings.timeScale < 0.95 ? 1.0 : 0.2;
-          this.set({ timeScale: nextScale });
-          return;
+      if (k === 'brake') {
+        this.horseCtrlHeldSec = 0;
+        if (riding && this.horseLoco.speed >= 4.0) {
+          // Rem saat kuda kencang: sliding stop, kaki belakang menyeret.
+          this.horseLoco.triggerSlidingStop();
+          this.horsePaceProgress = 0;
+          this.horseJogLatched = false;
         }
       }
-
-      if (!e.repeat && !this.timeline?.drivesActor() && this.cam.follow) {
-        if (k === 'v') {
-          e.preventDefault();
-          // V = ganti objek kendali: manusia → kuda → tiap kendaraan di peta → manusia
-          if (this.vehicles) this.cycleControl();
-          else this.setPlaytestMode(this.settings.playtestMode === 'human' ? 'horse' : 'human');
-          return;
-        }
-        if (k === 'e') {
-          e.preventDefault();
-          this.interact();
-          return;
-        }
-        if (this.trainDriving) {
-          if (k === 'h') {
-            e.preventDefault();
-            this.onTrainWhistle?.();
-          }
-          // C = tempomat: tahan kecepatan sekarang persis (W/S mengubah target), tekan lagi = momentum biasa
-          if (k === 'c' && this.world.train) {
-            e.preventDefault();
-            const t = this.world.train;
-            t.cruise = t.cruise === null ? t.manual.v : null;
-            this.trainNotice = t.cruise === null ? 'Tempomat mati' : `Tempomat ${Math.abs(t.cruise * 3.6).toFixed(0)} km/h`;
-            this.trainNoticeAt = performance.now();
-            return;
-          }
-          // di kabin: hanya gas/rem (W/S/panah/Spasi) yang dicatat; aksi karakter lain dimatikan
-          if (k === ' ') {
-            e.preventDefault();
-            this.keys.add('space');
-          } else if (k === 'w' || k === 's' || k === 'arrowup' || k === 'arrowdown') {
-            this.keys.add(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k);
-          }
-          return;
-        }
-        // saat di kendaraan, tombol aksi karakter tidak berlaku (huruf dipakai kontrol kendaraan)
-        if (this.rider.state !== 'none' && this.rider.state !== 'approach') return;
-        // F = duduk (kursi/peti/tepian terdekat, atau di tanah), R = nyender ke tembok terdekat. Tekan lagi / WASD = berdiri.
-        if ((k === 'f' || k === 'r') && !this.isDrivingHorse() && !this.mountCtrl.isActive) {
-          e.preventDefault();
-          this.toggleRest(k === 'f' ? 'sit' : 'lean');
-          return;
-        }
-        // C = jongkok, X = mengendap (toggle; menekan lagi = berdiri). Tidak berlaku saat menunggang kuda.
-        if ((k === 'c' || k === 'x') && !this.isDrivingHorse() && !this.mountCtrl.isActive && this.actions.state === 'grounded') {
-          e.preventDefault();
+      if (k === 'space' && !this.trainDriving && (this.rider.state === 'none' || this.rider.state === 'approach')) {
+        this.director.cancel();
+        if (this.isDrivingHorse()) {
+          if (!this.mountCtrl.isMounted || !this.transfer.press(this.horseLoco)) this.horseLoco.triggerSpaceAction();
+        } else if (!this.mountCtrl.isActive) {
+          this.mountCtrl.cancelApproach(this.horseLoco);
+          this.loco.stance = 'stand';
           this.cancelRestPose();
-          const want = k === 'c' ? 'crouch' : 'sneak';
-          this.loco.stance = this.loco.stance === want ? 'stand' : want;
-          return;
-        }
-        if (k === 'h') {
-          e.preventDefault();
-          this.whistleCallHorse();
-          return;
-        }
-        if (k === 'g') {
-          e.preventDefault();
-          this.set({ horseAutoRoam: !this.settings.horseAutoRoam });
-          return;
-        }
-        if (k === 'k') {
-          e.preventDefault();
-          this.horseLoco.triggerRagdoll();
-          return;
+          this.actions.jumpOrClimb();
         }
       }
-
-      if (this.cam.follow && k === ' ') {
-        e.preventDefault();
-        this.keys.add('space');
-        if (!e.repeat && !this.timeline?.drivesActor()) {
-          this.director.cancel();
-          if (this.isDrivingHorse()) {
-            if (!this.mountCtrl.isMounted || !this.transfer.press(this.horseLoco))
-              this.horseLoco.triggerSpaceAction();
-          } else if (!this.mountCtrl.isActive) {
-            this.mountCtrl.cancelApproach(this.horseLoco);
-            this.loco.stance = 'stand';
-            this.cancelRestPose();
-            this.actions.jumpOrClimb();
-          }
-        }
-      }
-      // spectator: Space / E naik, Q turun (Space jangan menggulir halaman / menekan tombol yang sedang fokus)
-      if (!this.cam.follow && (k === ' ' || k === 'e' || k === 'q')) {
-        this.keys.add(k === ' ' ? 'space' : k);
-        if (k === ' ') e.preventDefault();
-      }
-      if (k.length === 1 && 'wasd'.includes(k)) this.keys.add(k);
-      else if (!onForm && k === 'arrowup') this.keys.add('w');
-      else if (!onForm && k === 'arrowdown') this.keys.add('s');
-      else if (!onForm && k === 'arrowleft') this.keys.add('a');
-      else if (!onForm && k === 'arrowright') this.keys.add('d');
-
-      if (mapped && !wasDown && !e.repeat) {
-        this.recordKeyEvent('DOWN', mapped.norm, mapped.label);
-      }
+      if (LOGGED[k]) this.recordKeyEvent('DOWN', k, LOGGED[k]);
     };
     const ku = (e: KeyboardEvent) => {
       this.capsLockOn = e.getModifierState('CapsLock');
-      if (e.key === 'CapsLock') return;
-      const k = e.key.toLowerCase();
-      const mapped = mapPlayKey(e, false);
-      if (mapped) this.restHeldKeys.delete(mapped.norm);
-      const wasDown = mapped ? this.keys.has(mapped.norm) : false;
-
-      if (e.key === 'Shift') this.keys.delete('shift');
-      if (e.key === 'Control') {
-        if (this.keys.has('ctrl') && this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked && this.horseCtrlHeldSec < 0.24 && this.horsePaceProgress > 0) {
-          // Tap singkat `Ctrl` saat kecepatan pelan/sedang -> turunkan progress kecepatan ~1 tahap (bila turun ke Walk, lepas latch Jog!)
-          this.horsePaceProgress = Math.max(0, this.horsePaceProgress - 0.24);
-          if (this.horsePaceProgress < 0.15) {
-            this.horseJogLatched = false;
-          }
-        }
-        this.keys.delete('ctrl');
+      const k = e.key === 'Control' || (e.code === 'KeyQ' && this.keys.has('brake')) ? 'brake' : HELD[e.code];
+      if (!k) return;
+      this.restHeldKeys.delete(k);
+      if (!this.keys.has(k)) return;
+      if (k === 'brake' && this.isDrivingHorse() && !this.mountCtrl.isHorseControlLocked && this.horseCtrlHeldSec < 0.24 && this.horsePaceProgress > 0) {
+        // Ketukan rem singkat menurunkan kecepatan satu tahap.
+        this.horsePaceProgress = Math.max(0, this.horsePaceProgress - 0.24);
+        if (this.horsePaceProgress < 0.15) this.horseJogLatched = false;
       }
-      if (k === ' ') {
-        this.keys.delete('space');
+      this.keys.delete(k);
+      if (k === 'space') {
         this.transfer.release();
         this.actions.setJumpHeld(false);
       }
-      this.keys.delete(k);
-      if (k === 'arrowup') this.keys.delete('w');
-      if (k === 'arrowdown') this.keys.delete('s');
-      if (k === 'arrowleft') this.keys.delete('a');
-      if (k === 'arrowright') this.keys.delete('d');
-
-      if (mapped && wasDown) {
-        this.recordKeyEvent('UP', mapped.norm, mapped.label);
-      }
+      if (LOGGED[k]) this.recordKeyEvent('UP', k, LOGGED[k]);
     };
     const blur = () => {
       this.transfer.reset();
       this.restHeldKeys.clear();
-      if (this.inputLogEnabled && this.keys.size > 0) {
-        const active = Array.from(this.keys);
-        this.keys.clear();
-        for (const raw of active) {
-          if (['w', 'a', 's', 'd', 'shift', 'space'].includes(raw)) {
-            this.recordKeyEvent('UP', raw, raw === 'shift' ? 'Shift' : raw === 'space' ? 'Space' : raw.toUpperCase());
-          }
-        }
-      } else {
-        this.keys.clear();
-      }
+      const down = [...this.keys];
+      this.keys.clear();
+      for (const k of down) if (LOGGED[k]) this.recordKeyEvent('UP', k, LOGGED[k]);
       this.mouseLookFallback = false;
     };
 
@@ -2501,7 +2363,7 @@ export class Engine {
       cr &&
       (this.keys.has('w') ||
         this.keys.has('s') ||
-        this.keys.has('ctrl') ||
+        this.keys.has('brake') ||
         this.dragging ||
         !this.cam.follow ||
         (cr.horse
@@ -2551,7 +2413,7 @@ export class Engine {
         // Begitu user melepas energi kuda (`WASD` dilepas), lepas latch Trot/Jog agar nanti mulai dari Walk lagi!
         this.horseJogLatched = false;
       }
-      if (this.keys.has('ctrl')) {
+      if (this.keys.has('brake')) {
         this.horseCtrlHeldSec += frameDt;
         if (this.horseCtrlHeldSec >= 0.20) {
           this.horseJogLatched = false;
@@ -2561,7 +2423,7 @@ export class Engine {
       if (cruise?.horse) {
         // tempomat rekam: gait awal ditahan (Shift tetap bisa menaikkan lewat ketukan)
         this.horseShiftReleasedSec = 0;
-      } else if (this.keys.has('shift') && anyWasd && !this.keys.has('ctrl')) {
+      } else if (this.keys.has('shift') && anyWasd && !this.keys.has('brake')) {
         this.horseShiftReleasedSec = 0;
         this.horseJogLatched = true;
         if (this.horsePaceProgress < 0.22) {
@@ -2644,7 +2506,7 @@ export class Engine {
     // Spectator (Follow mati): WASD menerbangkan KAMERA, bukan karakter.
     if (!this.cam.follow) {
       let u = 0;
-      if (this.keys.has('space') || this.keys.has('e')) u += 1;
+      if (this.keys.has('e')) u += 1;
       if (this.keys.has('q')) u -= 1;
       this.cam.flyInput = { f, r: rgt, u };
       this.cam.flyFast = this.keys.has('shift');
@@ -2659,7 +2521,7 @@ export class Engine {
       this.cam.flyInput = { f: 0, r: 0, u: 0 };
     }
 
-    const ctrlReinHeld = drivingHorse && this.cam.follow && this.keys.has('ctrl') && this.horseCtrlHeldSec >= 0.20;
+    const ctrlReinHeld = drivingHorse && this.cam.follow && this.keys.has('brake') && this.horseCtrlHeldSec >= 0.20;
     this.horseLoco.setReinControl(ctrlReinHeld, rgt);
     this.mountCtrl.setSpurState(
       drivingHorse && !ctrlReinHeld && this.cam.follow && this.horsePaceProgress >= 0.72 && (f !== 0 || rgt !== 0)
@@ -2757,7 +2619,7 @@ export class Engine {
       if (this.keys.has('s')) f -= 1;
       if (this.keys.has('d')) rgt += 1;
       if (this.keys.has('a')) rgt -= 1;
-      if (this.keys.has('e') || (this.camDrag !== 'none' && this.keys.has('space'))) u += 1;
+      if (this.keys.has('e')) u += 1;
       if (this.keys.has('q')) u -= 1;
       this.cam.flyInput = { f, r: rgt, u };
       this.cam.flyFast = this.keys.has('shift');
@@ -2780,7 +2642,7 @@ export class Engine {
       if (this.settings.playtestMode === 'human' && this.mountCtrl.state === 'unmounted' && !this.director.running) {
         this.mountCtrl.stepUrgentAutoAlign(FIXED_DT, this.loco, this.actions, this.horseLoco, this.terrain);
       }
-      if (this.keys.has('ctrl') || !this.mountCtrl.isMounted) this.transfer.reset();
+      if (this.keys.has('brake') || !this.mountCtrl.isMounted) this.transfer.reset();
       else this.transfer.matchPace(this.horseLoco);
       this.horseLoco.step(FIXED_DT);
       const dustTel = this.horseLoco.getDustTelemetry();

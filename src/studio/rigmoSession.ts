@@ -26,6 +26,7 @@ import {
 } from './docStore';
 import { Library, fetchJson, postJson, type LibraryEntry } from './library';
 import { LookEdit } from './lookEdit';
+import { TimelineEdit } from './timeline/edit';
 import type { RigmoMapSpec } from '../sim/customMap';
 import { bakeTakeToPoseKeys, carveTakes, HORSE_FLOATS, HUMAN_FLOATS, IDENTITY_XF, rebaseHorseRoot, rebaseHumanRoot, releaseBakedTake, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
 import { HORSE_PACES, type HorsePace, type ProceduralHorseMove } from './anim/proceduralMove';
@@ -106,14 +107,7 @@ import { BASE_MAPS, baseMap } from '../maps/catalog';
 import { getMotionScene, listMotionScenes } from './filmOverlay';
 import { makeTimeWarp, retimeProject, warpsOf } from './timeWarp';
 import { FPS, type Actor, type HorseActor, type Move, type Placement, type V3 } from './scene';
-import {
-  findCastAsset,
-  isBuiltinAsset,
-  onCastAssetsChange,
-  registerEmbeddedCastAssets,
-  syncCastAssetsFromDisk,
-  type CastAsset,
-} from './castAssets';
+import { findCastAsset, isBuiltinAsset, onCastAssetsChange, registerEmbeddedCastAssets, syncCastAssetsFromDisk } from './castAssets';
 import { ROUTE_LENGTH } from '../sim/railway';
 
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
@@ -164,7 +158,6 @@ interface PersistedSessionUi {
   showOverlays?: boolean;
   gizmoMode?: CameraGizmoMode;
   autoKey?: boolean;
-  timelineCurveView?: boolean;
   muted?: boolean;
   selectedCameraId?: string | null;
   exactFrame?: number;
@@ -253,6 +246,7 @@ export class RigmoSession {
   readonly mapLib = new Library<MapAsset>('maps');
   /** Cahaya, langit, kabut, dan filter scene aktif. */
   readonly look = new LookEdit(this);
+  readonly timeline = new TimelineEdit(this);
   /** `conflict` = versi di disk berubah dari luar (git pull / AI) sejak project ini dibuka. */
   saveState: 'saved' | 'saving' | 'local' | 'error' | 'conflict' = 'saved';
   lastSavedAt = '';
@@ -283,7 +277,6 @@ export class RigmoSession {
   spectatorShiftSpeed = 120;
   /** Cadangan kamera selama pratinjau (Record OFF) — dipulihkan saat play / seek / ganti proyek. */
   private camPreview = new Map<string, { frame: number; projectId: string; cam: RigmoCamera }>();
-  timelineCurveView = false;
   muted = false;
 
   exactFrame = 0;
@@ -300,7 +293,6 @@ export class RigmoSession {
   actorLocator?: ActorLocator;
   /** Dipanggil tepat saat keluar dari `viewfinder` -> `free` agar Spectator ditaruh persis di posisi kamera aktif! */
   onExitViewfinderToFree?: (stepBack: boolean) => void;
-  private copiedKeyClipboard: { channel: CamChannel; payload: string } | null = null;
 
   /* ───────── Animasi aktor buatan user (control rig + keyframe) ───────── */
   /** Aktor/kuda yang sedang dianimasikan (dipilih di viewport / outliner). */
@@ -614,11 +606,6 @@ export class RigmoSession {
     this.commit();
   }
 
-  /** Aset custom yang dipakai di project ini (untuk ditampilkan / ekspor). */
-  get embeddedCastAssets(): CastAsset[] {
-    return this.file.castAssets ?? [];
-  }
-
   /** Kunci render ulang panel animasi: nilai pratinjau / key (editRev), pilihan aktor/kontrol/key/take/layer. */
   get animUiKey(): string {
     const sel = this.animSel ? `${this.animSel.actorId}:${this.animSel.rig}` : '-';
@@ -851,7 +838,6 @@ export class RigmoSession {
         this.gizmoMode = ui.gizmoMode;
       }
       // Record selalu mulai OFF (tidak dimuat dari sesi lalu) agar tidak ada keyframe tercatat tanpa sengaja
-      if (typeof ui.timelineCurveView === 'boolean') this.timelineCurveView = ui.timelineCurveView;
       if (typeof ui.muted === 'boolean') this.muted = ui.muted;
       if (typeof ui.exactFrame === 'number' && Number.isFinite(ui.exactFrame)) {
         this.exactFrame = Math.max(0, Math.min(this.project.duration, ui.exactFrame));
@@ -875,7 +861,6 @@ export class RigmoSession {
         showOverlays: this.showOverlays,
         gizmoMode: this.gizmoMode,
         autoKey: this.autoKey,
-        timelineCurveView: this.timelineCurveView,
         muted: this.muted,
         selectedCameraId: this.selectedCameraId,
         exactFrame: Math.round(this.exactFrame),
@@ -1408,11 +1393,6 @@ export class RigmoSession {
     this.savePoseLib();
   }
 
-  renamePose(id: string, name: string) {
-    this.poseLib = this.poseLib.map((p) => (p.id === id ? { ...p, name } : p));
-    this.savePoseLib();
-  }
-
   removePose(id: string) {
     this.poseLib = this.poseLib.filter((p) => p.id !== id);
     this.savePoseLib();
@@ -1760,11 +1740,6 @@ export class RigmoSession {
     this.animSelTake = null;
     this.commit();
     return made;
-  }
-
-  /** Rentang film [awal, akhir] take terpasang. */
-  takeRange(t: PlacedTake): [number, number] {
-    return [t.f0, takeEnd(t)];
   }
 
   /** Kembalikan kontrol ke pose procedural (offset 0) di playhead. */
@@ -2399,11 +2374,6 @@ export class RigmoSession {
     this.notify();
   }
 
-  /** Total durasi seluruh scene dalam file `.rigmo` saat ini (dalam detik). */
-  get totalFilmSeconds(): number {
-    return this.file.projects.reduce((acc, p) => acc + p.duration / FPS, 0);
-  }
-
   /** Waktu kumulatif global (detik) posisi playhead saat ini di dalam film multi-scene. */
   get globalFilmTimeSec(): number {
     let acc = 0;
@@ -2500,12 +2470,6 @@ export class RigmoSession {
       this.camPreview.clear();
       this.commit(false);
     }
-    this.saveSessionUi();
-    this.notify();
-  }
-
-  setTimelineCurveView(v: boolean) {
-    this.timelineCurveView = v;
     this.saveSessionUi();
     this.notify();
   }
@@ -3457,31 +3421,6 @@ export class RigmoSession {
     this.notify();
   }
 
-  /** Toggle satu keyframe di dalam multi-seleksi (Shift+Click pada diamond keyframe). */
-  toggleKeySelection(ref: KeyRef) {
-    const tok = keyRefToken(ref);
-    const exists = this.selectedKeys.some((r) => keyRefToken(r) === tok);
-    if (exists) {
-      this.setSelectedKeys(this.selectedKeys.filter((r) => keyRefToken(r) !== tok), false);
-    } else {
-      this.setSelectedKeys([ref], true);
-    }
-  }
-
-  /** Toggle seluruh keyframe pada satu frame ringkasan kamera (Shift+Click pada diamond ringkasan). */
-  toggleSummaryFrameSelection(cameraId: string, frame: number) {
-    const refs = this.getCameraKeyRefsAtFrame(cameraId, frame);
-    if (refs.length === 0) return;
-    const curSet = new Set(this.selectedKeys.map(keyRefToken));
-    const allIn = refs.every((r) => curSet.has(keyRefToken(r)));
-    if (allIn) {
-      const drop = new Set(refs.map(keyRefToken));
-      this.setSelectedKeys(this.selectedKeys.filter((r) => !drop.has(keyRefToken(r))), false);
-    } else {
-      this.setSelectedKeys(refs, true);
-    }
-  }
-
   clearSelectedKeys() {
     if (this.selectedKeys.length === 0 && !this.selectedItem) return;
     this.selectedKeys = [];
@@ -3587,41 +3526,6 @@ export class RigmoSession {
     this.selectedKeys = [];
     this.selectedItem = null;
     this.commit();
-  }
-
-  moveChannelKey(cameraId: string, channel: CamChannel, keyId: string, toFrame: number) {
-    const cam = this.cameras.find((c) => c.id === cameraId);
-    if (!cam || cam.locked) return;
-    const arr = this.getChannelArray(cam, channel);
-    const key = arr.find((k) => k.id === keyId);
-    if (!key) return;
-    const f = Math.max(0, Math.min(this.project.duration, Math.round(toFrame)));
-    if (arr.some((k) => k.id !== keyId && k.frame === f)) return;
-    key.frame = f;
-    arr.sort((a, b) => a.frame - b.frame);
-    this.commit(false);
-  }
-
-  /** Geser seluruh keyframe di semua 4 channel milik kamera yang berada di `fromFrame` sekaligus (Summary Row Drag!). */
-  moveSummaryKeysAtFrame(cameraId: string, fromFrame: number, toFrame: number) {
-    const cam = this.cameras.find((c) => c.id === cameraId);
-    if (!cam || cam.locked) return;
-    const f = Math.max(0, Math.min(this.project.duration, Math.round(toFrame)));
-    if (f === fromFrame) return;
-    const channels: CamChannel[] = CAM_CHANNELS;
-    for (const ch of channels) {
-      const arr = this.getChannelArray(cam, ch);
-      if (arr.some((k) => k.frame === f)) return;
-    }
-    for (const ch of channels) {
-      const arr = this.getChannelArray(cam, ch);
-      const k = arr.find((x) => x.frame === fromFrame);
-      if (k) {
-        k.frame = f;
-        arr.sort((a, b) => a.frame - b.frame);
-      }
-    }
-    this.commit(false);
   }
 
   deleteChannelKey(cameraId: string, channel: CamChannel, keyId: string) {
@@ -3885,39 +3789,6 @@ export class RigmoSession {
       targetCamId = nc.id;
     }
     this.bindCutAtFrame(f, targetCamId, `Shot @ ${f}f`);
-  }
-
-  copySelectedKey(): boolean {
-    const sel = this.selectedItem;
-    if (sel?.kind !== 'camKey') return false;
-    const cam = this.cameras.find((c) => c.id === sel.cameraId);
-    if (!cam) return false;
-    const arr = this.getChannelArray(cam, sel.channel);
-    const k = arr.find((x) => x.id === sel.keyId);
-    if (!k) return false;
-    this.copiedKeyClipboard = { channel: sel.channel, payload: JSON.stringify(k) };
-    return true;
-  }
-
-  pasteKeyAtPlayhead(targetCameraId = this.selectedCamera.id): boolean {
-    if (!this.copiedKeyClipboard) return false;
-    const cam = this.cameras.find((c) => c.id === targetCameraId);
-    if (!cam || cam.locked) return false;
-    this.pushUndoSnapshot();
-    const ch = this.copiedKeyClipboard.channel;
-    const f = this.frame;
-    const cloned = JSON.parse(this.copiedKeyClipboard.payload);
-    cloned.id = rigmoId('cpk');
-    cloned.frame = f;
-    {
-      const arr = camKeysOf(cam, ch);
-      for (let i = arr.length - 1; i >= 0; i--) if (arr[i].frame === f) arr.splice(i, 1);
-      arr.push(cloned);
-      arr.sort((a, b) => a.frame - b.frame);
-    }
-    this.selectedItem = { kind: 'camKey', cameraId: cam.id, channel: ch, keyId: cloned.id };
-    this.commit();
-    return true;
   }
 
   /** Loncat ke keyframe / cut sebelum atau sesudah playhead (`J` / `K` ala After Effects). */
@@ -4187,6 +4058,19 @@ export class RigmoSession {
   }
 
   /** Loncat ke frame AWAL (−1) atau AKHIR (+1) shot aktif di playhead. */
+  /** ↑: awal shot ini, lalu shot sebelumnya. ↓: shot berikutnya. */
+  jumpShot(dir: -1 | 1) {
+    const starts = this.cuts.map((c) => c.frame), f = this.frame;
+    const to = dir > 0 ? starts.find((s) => s > f) : [...starts].reverse().find((s) => s < f);
+    if (to !== undefined) this.seek(to);
+  }
+
+  /** Geser playhead beberapa frame. */
+  step(frames: number) {
+    this.pause();
+    this.seek(Math.max(0, Math.min(this.project.duration, this.frame + frames)));
+  }
+
   jumpShotEdge(dir: -1 | 1) {
     const sp = this.activeShotSpan();
     if (sp) this.seek(dir < 0 ? sp.start : sp.last);

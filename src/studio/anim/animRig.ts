@@ -5,6 +5,7 @@
  * (additive) di atas pose dasar aktor (procedural/sim/film set). Semua channel 0 = pose dasar persis apa adanya,
  * jadi animasi tangan tidak pernah merusak hasil procedural, dan menghapus key = kembali ke procedural.
  */
+import { evalCubicBezier, type BezierTuple } from '../curves';
 import * as THREE from 'three';
 import { DIM } from '../../sim/dims';
 import { solveTwoBone } from '../../sim/mathx';
@@ -24,7 +25,7 @@ export const TRAIN_CH = 'train.s';
 /** Interpolasi dari key ini ke key berikutnya. `auto` = kurva halus auto-clamped (tanpa overshoot).
  *  `easeOut` = mulai cepat lalu melambat masuk ke key berikutnya (cubic out).
  *  `easeInOut` = mulai pelan, akhir pelan (cubic in-out). Ease In murni sengaja tidak disediakan. */
-export type AnimInterp = 'auto' | 'linear' | 'step' | 'easeOut' | 'easeInOut';
+export type AnimInterp = 'auto' | 'linear' | 'step' | 'easeOut' | 'easeInOut' | 'bezier';
 export const ANIM_INTERPS: AnimInterp[] = ['auto', 'easeOut', 'easeInOut', 'linear', 'step'];
 export const ANIM_INTERP_LABEL: Record<AnimInterp, { label: string; hint: string }> = {
   auto: { label: 'Halus', hint: 'Halus otomatis lewat semua key (tanpa overshoot)' },
@@ -32,6 +33,7 @@ export const ANIM_INTERP_LABEL: Record<AnimInterp, { label: string; hint: string
   easeInOut: { label: 'Ease In-Out', hint: 'Mulai pelan, akhir pelan' },
   linear: { label: 'Linear', hint: 'Kecepatan tetap' },
   step: { label: 'Tahan', hint: 'Diam, lalu lompat di key berikutnya' },
+  bezier: { label: 'Bebas', hint: 'kurva yang diatur sendiri di Graph Editor' },
 };
 /** Fungsi easing 0..1 → 0..1 untuk mode ease. */
 export function easeT(mode: 'easeOut' | 'easeInOut', t: number): number {
@@ -43,6 +45,8 @@ export interface AnimKey {
   f: number;
   v: number;
   i?: AnimInterp;
+  /** Kurva bebas ke key berikutnya, untuk `i: 'bezier'` (diatur di Graph Editor). */
+  c?: BezierTuple;
   /** key penahan otomatis (batas jangkauan edit lokal) — dihapus otomatis saat key baru dibuat melewatinya */
   pin?: boolean;
 }
@@ -320,6 +324,7 @@ export function evalKeys(k: AnimKey[] | undefined, f: number): number {
   const dt = Math.max(1e-6, b.f - a.f);
   const t = (f - a.f) / dt;
   if (mode === 'linear') return a.v + (b.v - a.v) * t;
+  if (mode === 'bezier' && a.c) return a.v + (b.v - a.v) * evalCubicBezier(t, a.c);
   if (mode === 'easeOut' || mode === 'easeInOut') return a.v + (b.v - a.v) * easeT(mode, t);
   const m0 = slopeAt(k, lo) * dt;
   const m1 = slopeAt(k, hi) * dt;

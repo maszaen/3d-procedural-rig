@@ -32,13 +32,19 @@ import {
   IconView3D,
 } from './studio/ui/BlenderIcons';
 import { SupplyJumpHint } from './studio/ui/SupplyJumpHint';
-import { CameraTimeline } from './studio/ui/CameraTimeline';
+import { isDesktop } from './desktop';
+import { useEscape } from './studio/ui/escape';
+import { ShortcutHelp } from './studio/ui/ShortcutHelp';
+import { StatusBar } from './studio/ui/StatusBar';
+import { Timeline } from './studio/ui/timeline/Timeline';
+import { keyContexts, useShortcuts } from './studio/ui/useShortcuts';
+import { hint, keyLabel } from './studio/shortcuts';
 import { BL_MENU_CLS, BlenderScrub } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
 import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
+import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
 import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
-import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
@@ -53,6 +59,7 @@ import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
 declare global {
   interface Window {
+    /** Pegangan untuk konsol dan skrip uji. */
     rigmo?: {
       session: RigmoSession;
       stage: RigmoStage;
@@ -60,12 +67,10 @@ declare global {
       exportJson: () => string;
       importJson: (raw: string) => void;
     };
-    jointLab?: {
-      store: JointLabStore;
-    };
-    horseLab?: {
-      store: HorseLabStore;
-    };
+    jointLab?: { store: JointLabStore };
+    horseLab?: { store: HorseLabStore };
+    /** Diisi aplikasi desktop (desktop/preload.cjs). */
+    rigmoDesktop?: boolean;
   }
 }
 
@@ -81,7 +86,6 @@ interface PersistedAppUi {
   rightWidth?: number;
   toolShelfOpen?: boolean;
   inspectorTab?: InspectorTab;
-  timelineMode?: 'dopesheet' | 'graph';
   timelineHeight?: number;
   portraitVpWidth?: number;
   postFxFree?: boolean;
@@ -127,19 +131,6 @@ function MapLoadOverlay({ engine }: { engine: Engine | null }) {
   );
 }
 
-/** Angka FPS status bar: memperbarui DOM-nya sendiri tiap 250 ms (tidak memicu render ulang App). */
-function FpsLabel({ engine }: { engine: Engine | null }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!engine) return;
-    const id = window.setInterval(() => {
-      if (ref.current) ref.current.textContent = `${Math.round(engine.getTelemetry().fps)} FPS`;
-    }, 250);
-    return () => window.clearInterval(id);
-  }, [engine]);
-  return <span ref={ref}>-- FPS</span>;
-}
-
 export function App() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const fileOpenRef = useRef<HTMLInputElement | null>(null);
@@ -162,7 +153,7 @@ export function App() {
   const [rightWidth, setRightWidth] = useState<number>(() => initUi.rightWidth ?? 338);
   const [toolShelfOpen, setToolShelfOpen] = useState<boolean>(() => initUi.toolShelfOpen ?? true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(() => initUi.inspectorTab ?? 'rig');
-  const [timelineMode, setTimelineMode] = useState<'dopesheet' | 'graph'>(() => initUi.timelineMode ?? 'dopesheet');
+  const [helpOpen, setHelpOpen] = useState(false);
   const [timelineHeight, setTimelineHeight] = useState<number>(() => initUi.timelineHeight ?? 300);
   // Layout portrait (video tegak): lebar kolom viewport kiri; timeline mengisi tengah
   const [portraitVpWidth, setPortraitVpWidth] = useState<number>(
@@ -235,6 +226,7 @@ export function App() {
     const el = viewportRef.current;
     if (!el) return;
     const engine = new Engine(el);
+    engine.ctrlSafe = isDesktop();
     const session = new RigmoSession();
     // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
@@ -377,28 +369,24 @@ export function App() {
     [studio]
   );
   // Selama PLAY: UI tidak dirender ulang tiap frame (pohon React besar = lag). Snapshot hanya berubah saat
-  // subtitle / shot aktif berganti; playhead & timecode timeline digerakkan langsung lewat DOM (CameraTimeline).
+  // subtitle / shot aktif berganti; playhead & timecode timeline digerakkan langsung lewat DOM (Timeline).
   const playKey = () => {
     const s = studio!.session;
     const p = s.project;
     const ln = linesAt({ version: 1, map: 'town', title: p.title, duration: p.duration, actors: p.aiStage.actors, keys: p.aiStage.keys }, s.exactFrame)[0];
     return `play:${ln ? `${ln.actor}@${ln.frame}` : '-'}:${s.activeCameraAtPlayhead.id}`;
   };
-  const getSnap = () =>
-    studio
-      ? `${studio.session.file.savedAt}|${studio.session.file.activeProjectId}|${studio.session.playing ? playKey() : studio.session.exactFrame.toFixed(2)}|${
-          studio.session.playing
-        }|${studio.session.viewMode}|${studio.session.studioMode}|${studio.session.lockCameraToView}|${
-          studio.session.showPiP
-        }|${studio.session.showOverlays}|${studio.session.gizmoMode}|${studio.session.autoKey}|${studio.session.spectatorPositioning}|${studio.session.spectatorSpeed}|${studio.session.spectatorShiftSpeed}|${studio.session.previewActive}|${JSON.stringify(studio.session.pickMode)}|${
-          studio.session.selectedCameraId
-        }|${JSON.stringify(studio.session.selectedItem)}|${studio.session.selectedKeys.map((k) => k.keyId).join(',')}|${JSON.stringify(
-          studio.session.project.cinematography
-        )}|${studio.session.file.projects.length}|${
-          studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
-        }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
-          studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.session.castPanelKind}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
-      : 'init';
+  const getSnap = () => {
+    if (!studio) return 'init';
+    const { session: s, stage: g } = studio, { playing } = s;
+    return [
+      s.docId, s.file.activeProjectId, s.editRev, s.saveState, playing ? playKey() : s.exactFrame.toFixed(2), playing,
+      s.viewMode, s.studioMode, s.lockCameraToView, s.showPiP, s.showOverlays, s.gizmoMode, s.autoKey, s.muted, s.previewActive,
+      s.spectatorPositioning, s.spectatorSpeed, s.spectatorShiftSpeed, JSON.stringify(s.pickMode), s.selectedCameraId, JSON.stringify(s.selectedItem),
+      s.selectedKeys.map((k) => k.keyId).join(), s.timeline.uiKey, playing ? '' : s.simCachedUpTo, playing ? '' : s.animUiKey, s.sceneRecUiKey, s.castPanelKind,
+      g.jointLabStore.selectedCaseId, g.jointLabStore.cameraMode, g.jointLabStore.playbackRate, g.horseLabStore.getSnapshotKey(), g.takeRecorder.active, s.takeLibrary.length, s.docs.length, s.mapLib.items.length,
+    ].join('|');
+  };
   useSyncExternalStore(subscribe, getSnap);
 
   useEffect(() => {
@@ -413,7 +401,6 @@ export function App() {
         rightWidth,
         toolShelfOpen,
         inspectorTab,
-        timelineMode,
         timelineHeight,
         portraitVpWidth,
         postFxFree,
@@ -423,7 +410,7 @@ export function App() {
     } catch {
       // Abaikan
     }
-  }, [workspace, rightOpen, rightWidth, toolShelfOpen, inspectorTab, timelineMode, timelineHeight, portraitVpWidth, postFxFree, shadingSphere]);
+  }, [workspace, rightOpen, rightWidth, toolShelfOpen, inspectorTab, timelineHeight, portraitVpWidth, postFxFree, shadingSphere]);
 
   const switchWorkspace = (ws: WorkspaceId) => {
     setWorkspace(ws);
@@ -447,264 +434,31 @@ export function App() {
       engine.exitMouseLook();
       session.setStudioMode('animate');
       if (ws === 'layout') {
-        setTimelineMode('dopesheet');
+        session.timeline.set({ mode: 'dope' });
         setTimelineHeight(175);
       } else if (ws === 'cinema') {
-        setTimelineMode('dopesheet');
+        session.timeline.set({ mode: 'dope' });
         setTimelineHeight(310);
       } else if (ws === 'curves') {
-        setTimelineMode('graph');
+        session.timeline.set({ mode: 'graph' });
         setTimelineHeight(360);
-        setInspectorTab('curve');
       }
     }
   };
 
-  // Global Blender × After Effects Keyboard Shortcuts
-  useEffect(() => {
-    if (!studio) return;
-    const { session, stage } = studio;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const isTyping =
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
-      if (isTyping) return;
-
-      // Ctrl+S = simpan project sekarang (browser + disk), seperti aplikasi pada umumnya
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        void session.saveNow().then((ok) =>
-          session.setSceneRecResult(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau, tersimpan di browser saja. Ekspor .rigmo untuk cadangan.')
-        );
-        return;
-      }
-
-      // Rekam di scene: F9 selesai, Backspace batal; pintasan Studio lain mati (Spasi = lompat, dst.)
-      if (session.sceneRec) {
-        if (e.key === 'F9' && !e.repeat) {
-          e.preventDefault();
-          stage.finishSceneRecording();
-        } else if (e.key === 'Backspace' && !e.repeat) {
-          e.preventDefault();
-          stage.cancelSceneRecording();
-        }
-        return;
-      }
-      // F9 di Studio: rekam aktor/kuda/kereta terpilih langsung di scene, atau buka panel pilih subjek
-      if (e.key === 'F9' && !e.repeat && session.studioMode === 'animate' && !stage.takeRecorder.active) {
-        e.preventDefault();
-        const subs = session.sceneRecSubjects();
-        const want = session.sceneRecPicker ? session.sceneRecPick : session.animSel?.actorId;
-        const subj = subs.find((x) => x.id === want);
-        if (subj) stage.beginSceneRecording(subj);
-        else session.setSceneRecPicker(true);
-        return;
-      }
-
-      if (session.studioMode === 'jointlab') {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
-        const jl = stage.jointLabStore;
-        const ter = stage.engine.terrain;
-        if (e.key === ' ') {
-          e.preventDefault();
-          jl.togglePlay(ter);
-        } else if (e.key.toLowerCase() === 'r') {
-          e.preventDefault();
-          jl.restartCase(ter);
-        } else if (e.key.toLowerCase() === 'f') {
-          e.preventDefault();
-          stage.jointLabStage.focusCameraOnCharacterNow();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          jl.stepTime(-0.02, ter);
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          jl.stepTime(0.02, ter);
-        } else if (e.key === '1') {
-          e.preventDefault();
-          jl.setPlaybackRate(0.1);
-        } else if (e.key === '2') {
-          e.preventDefault();
-          jl.setPlaybackRate(0.2);
-        } else if (e.key === '3') {
-          e.preventDefault();
-          jl.setPlaybackRate(0.5);
-        } else if (e.key === '4') {
-          e.preventDefault();
-          jl.setPlaybackRate(1.0);
-        } else if (e.key.toLowerCase() === 'n') {
-          e.preventDefault();
-          setRightOpen((v) => !v);
-        }
-        return;
-      }
-
-      if (e.ctrlKey && e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
-        e.preventDefault();
-        stage.alignSelectedCameraToWorkView();
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) session.redo();
-        else session.undo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        session.redo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        session.bindCutAtFrame(session.frame, session.selectedCamera.id);
-        return;
-      }
-      // Pose aktor (editor animasi): Ctrl+C salin, Ctrl+V tempel, Ctrl+Shift+V tempel cermin
-      if ((e.ctrlKey || e.metaKey) && session.studioMode === 'animate' && session.animSel && !session.selectedKeys.length) {
-        const k = e.key.toLowerCase();
-        if (k === 'c' && session.copyAnimPose(session.animSel.actorId)) {
-          e.preventDefault();
-          return;
-        }
-        if (k === 'v' && session.pasteAnimPose(session.animSel.actorId, e.shiftKey)) {
-          e.preventDefault();
-          return;
-        }
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-        if (session.copySelectedKey()) e.preventDefault();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
-        if (session.pasteKeyAtPlayhead()) e.preventDefault();
-        return;
-      }
-
-      // F9: rekam take procedural di Playtest (juga menghentikan rekaman bila mode sudah berganti)
-      if (e.key === 'F9' && !e.repeat && (session.studioMode === 'playtest' || stage.takeRecorder.active)) {
-        e.preventDefault();
-        stage.toggleTakeRecording();
-        return;
-      }
-
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      // Take terpasang terpilih: B = bake, Delete = buang take
-      if (session.studioMode === 'animate' && session.animSelTake) {
-        if (e.key.toLowerCase() === 'b') {
-          e.preventDefault();
-          session.bakeTake(session.animSelTake.actorId, session.animSelTake.takeId);
-          return;
-        }
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          e.preventDefault();
-          session.removeSelectedTake();
-          return;
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          session.selectTake(null);
-          return;
-        }
-      }
-
-      // Kontak terpilih: Delete = hapus kontak
-      if (session.studioMode === 'animate' && session.animSelContact && (e.key === 'Delete' || e.key === 'Backspace') && !session.animSelKeys.length) {
-        e.preventDefault();
-        session.deleteAnimContact(session.animSelContact.actorId, session.animSelContact.contactId);
-        return;
-      }
-
-      // Editor animasi aktor (keyframe sendi)
-      if (session.studioMode === 'animate' && (session.animSel || session.animSelKeys.length)) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          if (session.animSelKeys.length) session.setAnimSelKeys([]);
-          else if (session.animControl) session.selectAnimControl(null);
-          else session.selectAnimActor(null);
-          return;
-        }
-        if (e.key.toLowerCase() === 'i' && session.animSel && !e.shiftKey) {
-          e.preventDefault();
-          session.keyAnimControl(session.animSel.actorId, session.animControl);
-          return;
-        }
-        if (e.key.toLowerCase() === 'o' && session.animSel && !e.shiftKey) {
-          e.preventDefault();
-          session.setAnimOnion({ on: !session.animOnion.on });
-          return;
-        }
-        if (e.key.toLowerCase() === 'f' && session.animSel && !e.shiftKey) {
-          e.preventDefault();
-          stage.focusAnimActor(session.animSel.actorId);
-          return;
-        }
-        if (e.shiftKey && (e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'k')) {
-          e.preventDefault();
-          session.stepAnimKey(e.key.toLowerCase() === 'k' ? 1 : -1);
-          return;
-        }
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          const camSel = session.selectedKeys.length > 0 || !!session.selectedItem;
-          if (session.animSelKeys.length || !camSel) {
-            e.preventDefault();
-            session.deleteAnimKeys();
-            return;
-          }
-        }
-      }
-
-      if ((e.key === '0' || e.code === 'Numpad0') && session.studioMode === 'animate') {
-        e.preventDefault();
-        session.toggleViewfinder();
-      } else if ((e.key === '5' || e.code === 'Numpad5') && session.studioMode === 'animate') {
-        e.preventDefault();
-        const cur = session.evalCameraAtCurrentFrame(session.selectedCamera.id).projection;
-        session.updateCameraLens(session.selectedCamera.id, {
-          projection: cur === 'perspective' ? 'orthographic' : 'perspective',
-        });
-      } else if ((e.key === '.' || e.code === 'NumpadDecimal') && session.studioMode === 'animate') {
-        e.preventDefault();
-        stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
-      } else if (e.key === ' ' && session.studioMode === 'animate' && !session.spectatorPositioning) {
-        // Bila tidak sedang menahan klik kanan terbang, Space menjalankan Play/Pause Timeline (Spectator: Space = naik)
-        e.preventDefault();
-        session.togglePlay();
-      } else if (e.key.toLowerCase() === 'i' && session.studioMode === 'animate') {
-        e.preventDefault();
-        session.insertFullKeyframeOnSelected();
-      } else if ((e.key.toLowerCase() === 'j' || e.key === '[') && session.studioMode === 'animate') {
-        e.preventDefault();
-        session.stepToAdjacentKey(-1);
-      } else if ((e.key.toLowerCase() === 'k' || e.key === ']') && session.studioMode === 'animate') {
-        e.preventDefault();
-        session.stepToAdjacentKey(1);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && session.studioMode === 'animate') {
-        if (session.selectedKeys.length > 0 || session.selectedItem) {
-          e.preventDefault();
-          session.deleteSelectedTimelineItem();
-        }
-      } else if (e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        setRightOpen((v) => !v);
-      } else if (e.key.toLowerCase() === 't' && session.studioMode === 'animate') {
-        e.preventDefault();
-        setToolShelfOpen((v) => !v);
-      } else if (e.key.toLowerCase() === 'g' && session.viewMode === 'free' && session.studioMode === 'animate') {
-        e.preventDefault();
-        session.setGizmoMode('moveEye');
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [studio]);
+  useShortcuts(studio, {
+    toggleHelp: () => setHelpOpen((v) => !v),
+    togglePanel: () => setRightOpen((v) => !v),
+    toggleToolShelf: () => setToolShelfOpen((v) => !v),
+    notify: (ok, text) => studio?.session.setSceneRecResult(ok, text),
+  });
+  // Paling bawah di antrean Esc: batal memilih objek, lalu lepas pilihan di timeline.
+  useEscape(!!studio, () => {
+    const s = studio!.session;
+    if (s.pickMode) return s.setPickMode(null);
+    return s.studioMode === 'animate' && !s.sceneRec ? s.timeline.clear() : false;
+  });
+  useEscape(!!openMenu, () => setOpenMenu(null));
 
   /* ───────── Fullscreen game mode (playtest) ───────── */
   const vpShellRef = useRef<HTMLDivElement | null>(null);
@@ -714,6 +468,13 @@ export function App() {
       const on = !!vpShellRef.current && document.fullscreenElement === vpShellRef.current;
       setGameFull(on);
       studio?.engine.setGameMode(on);
+      // Di layar penuh, Chrome mengizinkan halaman memegang Ctrl+W dan Esc sendiri.
+      const keys = (navigator as Navigator & { keyboard?: { lock?: (k: string[]) => Promise<void>; unlock?: () => void } }).keyboard;
+      if (on) void keys?.lock?.(['KeyW', 'KeyN', 'KeyT', 'Escape']).then(() => studio && (studio.engine.ctrlSafe = true), () => undefined);
+      else {
+        keys?.unlock?.();
+        if (studio) studio.engine.ctrlSafe = isDesktop();
+      }
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
@@ -796,7 +557,7 @@ export function App() {
         ? 'jointlab'
         : session?.studioMode === 'horselab'
           ? 'horselab'
-          : timelineMode === 'graph'
+          : session?.timeline.mode === 'graph'
             ? 'curves'
             : 'cinema';
 
@@ -927,7 +688,7 @@ export function App() {
                   {(
                     [
                       ['Buka file .rigmo…', 'jadi project baru', () => fileOpenRef.current?.click()],
-                      ['Simpan', 'Ctrl S', () => void session.saveNow()],
+                      ['Simpan', keyLabel('save'), () => void session.saveNow()],
                       ['Simpan salinan .rigmo…', 'ekspor', () => session.exportRigmoDownload()],
                     ] as const
                   ).map(([label, meta, fn]) => (
@@ -959,7 +720,7 @@ export function App() {
                     className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
                   >
                     <span>Undo</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+Z</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('undo')}</span>
                   </button>
                   <button
                     type="button"
@@ -971,30 +732,30 @@ export function App() {
                     className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
                   >
                     <span>Redo</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+Shift+Z</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('redo')}</span>
                   </button>
                   <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
                   <button
                     type="button"
                     onClick={() => {
-                      session.copySelectedKey();
+                      session.timeline.copy();
                       setOpenMenu(null);
                     }}
                     className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>Copy Keyframe</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+C</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('copy')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      session.pasteKeyAtPlayhead();
+                      session.timeline.paste();
                       setOpenMenu(null);
                     }}
                     className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>Paste Keyframe</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">Ctrl+V</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('paste')}</span>
                   </button>
                 </div>
               )}
@@ -1032,6 +793,18 @@ export function App() {
                     className="flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
                   >
                     <span>{session.showPiP ? '✓ ' : ''}PiP Monitor</span>
+                  </button>
+                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHelpOpen(true);
+                      setOpenMenu(null);
+                    }}
+                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
+                  >
+                    <span>Daftar pintasan</span>
+                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('help')}</span>
                   </button>
                 </div>
               )}
@@ -1230,7 +1003,7 @@ export function App() {
                             className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
                           >
                             <span>Align Active Camera to View</span>
-                            <span className="font-mono text-[10px] text-[#9E9E9E]">Ctrl+Alt+0</span>
+                            <span className="font-mono text-[10px] text-[#9E9E9E]">{keyLabel('alignCamera')}</span>
                           </button>
                           <button
                             type="button"
@@ -1720,7 +1493,7 @@ export function App() {
                     {(
                       [
                         { id: 'select', Icon: IconCursor, label: 'Select Box' },
-                        { id: 'moveEye', Icon: IconMove, label: 'Move Camera (G)' },
+                        { id: 'moveEye', Icon: IconMove, label: hint('moveTool', 'Geser kamera') },
                         { id: 'moveTarget', Icon: IconTarget, label: 'Move Aim Target' },
                       ] as const
                     ).map(({ id, Icon, label }) => {
@@ -1788,7 +1561,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => session.toggleViewfinder()}
-                        title="Toggle Camera View (Numpad 0)"
+                        title={hint('cameraView')}
                         className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full transition-colors ${
                           session.viewMode === 'viewfinder'
                             ? 'bg-[#4772B3] text-white'
@@ -1807,7 +1580,7 @@ export function App() {
                             projection: cur === 'perspective' ? 'orthographic' : 'perspective',
                           });
                         }}
-                        title="Switch Perspective / Orthographic (Numpad 5)"
+                        title={hint('ortho')}
                         className="flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full bg-[#242424]/80 text-[#D9D9D9] hover:bg-[#3A3A3A]"
                       >
                         <IconGridOrtho width={13} height={13} />
@@ -2227,11 +2000,9 @@ export function App() {
                   />
                 </>
               )}
-              <CameraTimeline
+              <Timeline
                 session={session}
                 stage={stage}
-                editorMode={timelineMode}
-                setEditorMode={setTimelineMode}
                 onOpenInspectorTab={(t) => {
                   setRightOpen(true);
                   setInspectorTab(t);
@@ -2331,11 +2102,9 @@ export function App() {
             className="h-[3px] shrink-0 cursor-ns-resize bg-[#161616] hover:bg-[#4772B3]"
           />
 
-          <CameraTimeline
+          <Timeline
             session={session}
             stage={stage}
-            editorMode={timelineMode}
-            setEditorMode={setTimelineMode}
             onOpenInspectorTab={(t) => {
               setRightOpen(true);
               setInspectorTab(t);
@@ -2345,119 +2114,8 @@ export function App() {
         </>
       )}
 
-      {/* ═══════════════════════ 4. BLENDER BOTTOM STATUS BAR (`22px`, `#181818`) ═══════════════════════ */}
-      <footer className="flex h-[22px] shrink-0 items-center justify-between gap-4 border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
-        <div className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden whitespace-nowrap truncate">
-          {session?.studioMode === 'horselab' ? (
-            <>
-              <span>[MMB / RMB Drag] Putar Orbit 360°</span>
-              <span>[Scroll] Zoom Dekat/Jauh</span>
-              <span>[WASD + E/Q] Geser Fokus</span>
-              <span>[Sidebar Kanan] Gaya Tungkai Stickman · Pelana · Pose</span>
-            </>
-          ) : session?.studioMode === 'jointlab' ? (
-            <>
-              <span>[1] 0.1x SlowMo</span>
-              <span>[2] 0.2x</span>
-              <span>[3] 0.5x</span>
-              <span>[4] 1.0x</span>
-              <span>[Space] Play/Pause</span>
-              <span>[←/→] -/+0.02s</span>
-              <span>[R] Ulang Case</span>
-              <span>[Scroll] Zoom Jarak</span>
-              <span>[RMB/MMB + WASD] Kamera Bebas</span>
-            </>
-          ) : session?.studioMode === 'playtest' ? (
-            !playtestHud.follow ? (
-              <>
-                <span>[Mouse] Rotate Spectator</span>
-                <span>[Esc] Unlock Mouse</span>
-                <span>[Click 3D] Resume Rotate</span>
-                <span>[WASD + E/Q] Fly</span>
-                <span>[Shift] Fast Fly</span>
-                <span>[Scroll] Fly Speed</span>
-              </>
-            ) : playtestHud.train?.driving ? (
-              <>
-                <span>[W] Gas</span>
-                <span>[S] Rem / Mundur</span>
-                <span>[Space] Rem Darurat</span>
-                <span>[H] Peluit</span>
-                <span>[E] Turun (saat berhenti)</span>
-                <span>[F9] Rekam Take</span>
-                <span>[Scroll] Jarak Kamera</span>
-              </>
-            ) : playtestHud.vehicle && playtestHud.riderState === 'seated' ? (
-              playtestHud.vehicle.kind === 'excavator' ? (
-                <>
-                  <span>[W/S] Jalan</span>
-                  <span>[A/D] Belok</span>
-                  <span>[I/K] Boom</span>
-                  <span>[J/L] Swing</span>
-                  <span>[U/O] Stick</span>
-                  <span>[N/M] Bucket</span>
-                  <span>[E] Turun</span>
-                  <span>[V] Ganti Objek</span>
-                </>
-              ) : (
-                <>
-                  <span>[W] Gas</span>
-                  <span>[S] Rem / Mundur</span>
-                  <span>[A/D] Setir</span>
-                  <span>[Space] Rem Tangan</span>
-                  {playtestHud.vehicle.kind === 'truck' && <span>[B/N] Bak Naik/Turun</span>}
-                  <span>[E] Turun</span>
-                  <span>[V] Ganti Objek</span>
-                  <span>[Scroll] Jarak Kamera</span>
-                </>
-              )
-            ) : playtestHud.preset === 'tps' ? (
-              <>
-                <span>[V] Ganti Objek (Manusia/Kuda/Kendaraan)</span>
-                <span>[E] Naik/Turun Kuda & Kendaraan</span>
-                <span>[H] Siul Kuda</span>
-                <span>[WASD] Move</span>
-                <span>[Ctrl] Walk · [Shift] Sprint/Gallop</span>
-                <span>[Space] Jump / Rear-Up</span>
-                <span>[C] Jongkok (+Shift lari) · [X] Mengendap · [F] Duduk · [R] Nyender</span>
-                <span>[Scroll] Jarak Kamera</span>
-              </>
-            ) : (
-              <>
-                <span>[WASD] Move Player</span>
-                <span>[Shift] Sprint</span>
-                <span>[Space] Jump</span>
-                <span>[C] Jongkok (+Shift lari) · [X] Mengendap · [F] Duduk · [R] Nyender</span>
-                <span>[LMB] Click Floor / Grab Body</span>
-                <span>Preset Angle Locked (No Rotate / Pan)</span>
-              </>
-            )
-          ) : (
-            <>
-              <span>[LMB] Select / Gizmo</span>
-              <span>[MMB / RMB] Rotate Spectator</span>
-              <span>[WASD + E/Q] Fly Spectator</span>
-              <span>[Shift] Fast Fly</span>
-              <span>[0] Camera View</span>
-              <span>[Ctrl+Alt+0] Align Cam</span>
-              <span>[I] Insert Key</span>
-            </>
-          )}
-        </div>
-        {session && proj && (
-          <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-[#8E8E8E]">
-            <span>{session.map.name}</span>
-            <span>|</span>
-            <span>Cams: {session.cameras.length}</span>
-            <span>|</span>
-            <span>Cast: {proj.aiStage.actors.length}</span>
-            <span>|</span>
-            <FpsLabel engine={studio?.engine ?? null} />
-            <span>|</span>
-            <span>Rigmo Max 2.0</span>
-          </div>
-        )}
-      </footer>
+      {studio && session && <StatusBar session={session} engine={studio.engine} contexts={keyContexts(studio)} onHelp={() => setHelpOpen(true)} />}
+      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /**
  * AnimInspector.tsx — Panel Properties "Animasi Aktor": pilih kontrol sendi, ubah nilai presisi, kelola key.
  */
+import { keyLabel, SHORTCUTS } from '../shortcuts';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { BASE_LAYER, chKey, controlDef, layerCh, layersOf, type AnimControlDef, type AnimInterp, type ContactControl, ANIM_INTERPS, ANIM_INTERP_LABEL } from '../anim/animRig';
@@ -221,15 +222,9 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
           </BlenderSection>
           <BlenderSection title="Pintasan keyboard" defaultOpen={false}>
             <div className="space-y-0.5 text-[10.5px] text-[#BDBDBD]">
-              <div><b>I</b> key sendi terpilih di playhead</div>
-              <div><b>Delete</b> hapus key terpilih / key sendi di playhead</div>
-              <div><b>Shift+J / Shift+K</b> key sebelumnya / berikutnya</div>
-              <div><b>F</b> fokus kamera ke aktor</div>
-              <div><b>O</b> onion skin</div>
-              <div><b>Ctrl+C / Ctrl+V / Ctrl+Shift+V</b> salin / tempel / tempel cermin pose</div>
-              <div><b>F9</b> (Playtest) rekam take</div>
-              <div><b>B</b> bake take terpilih</div>
-              <div><b>Esc</b> lepas sendi, lalu lepas aktor</div>
+              {(['insertKey', 'remove', 'keyBack', 'keyNext', 'focus', 'onion', 'copy', 'paste', 'pasteMirror', 'record', 'bakeTake'] as const).map((id) => (
+                <div key={id}><b>{keyLabel(id)}</b> {SHORTCUTS[id].label.toLowerCase()}</div>
+              ))}
             </div>
           </BlenderSection>
           {hasAnim && (

@@ -269,14 +269,6 @@ export const IconMarkerCut = (p: P) => (
   </svg>
 );
 
-export const IconScissors = (p: P) => (
-  <svg {...base} {...p}>
-    <circle cx="4.5" cy="4.5" r="2" stroke="currentColor" strokeWidth="1.3" />
-    <circle cx="4.5" cy="11.5" r="2" stroke="currentColor" strokeWidth="1.3" />
-    <path d="M6.2 5.8L13.5 12.2M6.2 10.2L13.5 3.8" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-  </svg>
-);
-
 export const IconPlus = (p: P) => (
   <svg {...base} {...p}>
     <path d="M8 3V13M3 8H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

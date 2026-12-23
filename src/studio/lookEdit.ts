@@ -4,7 +4,7 @@ import { lookParam } from '../look/params';
 import { evaluateLook, lookKeyAt, lookPreset, setCustomPresets, type LookClip, type LookValue, type SceneLook } from '../look/look';
 import type { LookPreset } from '../look/presets';
 import { Library } from './library';
-import { makeCurve, rigmoId } from './rigmoFormat';
+import { makeCurve, rigmoId, type CurveSpec } from './rigmoFormat';
 import type { RigmoSession } from './rigmoSession';
 
 export type SavedLook = LookPreset & { savedAt: string };
@@ -90,6 +90,40 @@ export class LookEdit {
       look.values = { ...look.values, [id]: last };
     }
     look.keys = Object.keys(keys).length ? keys : undefined;
+  }
+
+  /** Geser key dari posisi awalnya. Key lain yang tertimpa mengalah. */
+  moveKeys(start: Array<{ ch: LookId; key: string; f: number; v: LookValue }>, df: number, dv: (id: string) => number = () => 0) {
+    const look = this.edit(), dur = this.session.project.duration;
+    for (const id of new Set(start.map((s) => s.ch))) {
+      const p = lookParam[id], mine = new Map(start.filter((s) => s.ch === id).map((s) => [s.key, s]));
+      const moved = (look.keys?.[id] ?? []).filter((k) => mine.has(k.id)).map((k) => {
+        const s = mine.get(k.id)!;
+        return {
+          ...k,
+          f: Math.max(0, Math.min(dur, Math.round(s.f + df))),
+          v: p.kind === 'number' ? Math.max(p.min, Math.min(p.max, (s.v as number) + dv(id))) : s.v,
+        };
+      });
+      const taken = new Set(moved.map((k) => k.f));
+      const rest = (look.keys?.[id] ?? []).filter((k) => !mine.has(k.id) && !taken.has(k.f));
+      look.keys = { ...look.keys, [id]: [...rest, ...moved].sort((a, b) => a.f - b.f) };
+    }
+    this.session.commit();
+  }
+
+  setCurve(refs: Array<{ id: LookId; key: string }>, curve: CurveSpec) {
+    const look = this.edit();
+    for (const { id, key } of refs) look.keys = { ...look.keys, [id]: (look.keys?.[id] ?? []).map((k) => (k.id === key ? { ...k, curve: structuredClone(curve) } : k)) };
+    this.session.commit();
+  }
+
+  removeKeys(refs: Array<{ id: LookId; key: string }>) {
+    for (const id of new Set(refs.map((r) => r.id))) {
+      const gone = new Set(refs.filter((r) => r.id === id).map((r) => r.key));
+      this.dropKeys(id, (k) => gone.has(k.id), this.at()[id]);
+    }
+    this.session.commit();
   }
 
   /** Kembalikan ke nilai preset. */

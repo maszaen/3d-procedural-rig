@@ -660,37 +660,12 @@ export class RigmoStage {
       ...(this.session.project.aiStage.horses ?? []).map((h): [string, number] => [h.id, 1.3]),
     ]);
     session.partLabeler = (id, part) => this.partLabel(id, part);
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.session.pickMode) this.session.setPickMode(null);
-    });
     // input user → jeda pengisian cache latar sebentar agar edit tetap responsif
     const markInput = () => {
       this.lastInputAt = performance.now();
     };
     window.addEventListener('pointerdown', markInput, true);
     window.addEventListener('keydown', markInput, true);
-    // Spectator Positioning: W/A/S/D gerak, Space naik, Alt turun, Shift cepat (Q/E cadangan turun/naik).
-    // Diabaikan saat mengetik di kolom input. Ctrl/Cmd TIDAK dipakai untuk gerak → Ctrl+Z / Ctrl+S dll. tetap normal.
-    const specKey = (e: KeyboardEvent, down: boolean) => {
-      const t = e.target as HTMLElement | null;
-      const tag = t?.tagName;
-      if (down && (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (t as HTMLInputElement).type !== 'range' && (t as HTMLInputElement).type !== 'checkbox'))) return;
-      const k = e.key === 'Shift' ? 'shift' : e.key === 'Alt' ? 'alt' : e.key === ' ' ? 'space' : e.key.toLowerCase();
-      const spec = this.session.spectatorPositioning;
-      // Alt sendirian di Chrome/Windows memfokuskan menu browser; Space menggulir halaman → blok selama spectator aktif
-      if (spec && (k === 'alt' || (k === 'space' && !e.ctrlKey && !e.metaKey))) e.preventDefault();
-      if (k.length !== 1 ? k !== 'shift' && k !== 'alt' && k !== 'space' : !'wasdqe'.includes(k)) return;
-      // pintasan Ctrl/Cmd (Ctrl+Z, Ctrl+S, …) tidak menggerakkan kamera
-      if (down && (e.ctrlKey || e.metaKey)) {
-        this.specKeys.clear();
-        return;
-      }
-      if (down) this.specKeys.add(k);
-      else this.specKeys.delete(k);
-    };
-    window.addEventListener('keydown', (e) => specKey(e, true), true);
-    window.addEventListener('keyup', (e) => specKey(e, false), true);
-    window.addEventListener('blur', () => this.specKeys.clear());
     window.addEventListener('wheel', markInput, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => {
       if (e.buttons) markInput();
@@ -3046,22 +3021,20 @@ export class RigmoStage {
   }
 
   /* ───────── Spectator Positioning ───────── */
-  private specKeys = new Set<string>();
   private specLast = 0;
   private specMoving = false;
   /**
-   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, Space / E = naik, Alt / Q = turun,
-   * Shift = 4× lebih cepat.
+   * W/S maju-mundur (horizontal searah bidikan), A/D geser kiri-kanan, E naik, Q turun, Shift lebih cepat.
    * Menggerakkan kamera shot aktif lewat `updateCameraTransform` → ikut aturan Record/pratinjau; tidak pernah saat play.
    */
   private spectatorStep(now: number) {
     const s = this.session;
     const dt = this.specLast ? Math.min(0.1, (now - this.specLast) / 1000) : 0;
     this.specLast = now;
-    const k = this.specKeys;
+    const k = this.engine.held;
     const fwd = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0);
     const right = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0);
-    const up = (k.has('e') || k.has('space') ? 1 : 0) - (k.has('q') || k.has('alt') ? 1 : 0);
+    const up = (k.has('e') ? 1 : 0) - (k.has('q') ? 1 : 0);
     const active = s.spectatorPositioning && s.studioMode === 'animate' && s.viewMode === 'viewfinder' && !s.playing;
     if (!active || (!fwd && !right && !up) || dt <= 0) {
       this.specMoving = false;
@@ -3635,6 +3608,8 @@ export class RigmoStage {
   }
 
   beforeCamera() {
+    // WASD menggerakkan kamera shot saat Terbang, jadi kamera kerja di belakang layar diam di tempat.
+    if (this.session.studioMode === 'animate' && this.session.viewMode !== 'free' && !this.recLive) this.engine.cam.flyInput = { f: 0, r: 0, u: 0 };
     // selama rekam di scene kamera mengikuti subjek: jangan timpa kamera kerja user (dipulihkan sesudah rekam)
     if (this.session.studioMode === 'animate' && this.session.viewMode === 'free' && !this.session.sceneRec) {
       this.saveWorkCameraToProject();

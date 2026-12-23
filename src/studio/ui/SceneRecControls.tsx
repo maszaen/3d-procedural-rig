@@ -10,6 +10,7 @@ import type { RigmoSession, SceneRecFootStart, SceneRecHorseStart, SceneRecOptio
 import type { RigmoStage } from '../rigmoStage';
 import { BlenderPopover, BlenderPropRow, BlenderScrub, BlenderSelect, MenuItem, MenuLabel, MenuSep, Segmented } from './BlenderWidgets';
 import { IconHorse, IconHuman, IconTrain } from './BlenderIcons';
+import { useEscape } from './escape';
 
 const KIND_ICON = { actor: IconHuman, horse: IconHorse, train: IconTrain } as const;
 const KIND_GROUP: Array<{ kind: SceneRecSubject['kind']; label: string }> = [
@@ -186,7 +187,7 @@ function StartRows({ session }: { session: RigmoSession }) {
           onChange={(v: SceneRecHorseStart) => set({ startHorse: v })}
         />
       </Row>
-      <div className="pl-[2px] text-[10.5px] leading-[14px] text-[#9E9E9E]">Kecepatan awal ditahan sampai kamu menekan W, S, atau Ctrl.</div>
+      <div className="pl-[2px] text-[10.5px] leading-[14px] text-[#9E9E9E]">Kecepatan awal ditahan sampai kamu menekan W, S, atau Q.</div>
     </div>
   );
 }
@@ -278,21 +279,15 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
       setOptsOpen(false);
       if (session.sceneRecPicker) session.setSceneRecPicker(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // Esc saat mengetik di field = batal ketik saja (popover tetap terbuka, seperti Blender)
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      setOptsOpen(false);
-      if (session.sceneRecPicker) session.setSceneRecPicker(false);
-    };
     window.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey, true);
     };
   }, [optsOpen, pickerOpen, session]);
+  useEscape(optsOpen || pickerOpen, () => {
+    setOptsOpen(false);
+    if (session.sceneRecPicker) session.setSceneRecPicker(false);
+  });
 
   const recording = !!rec;
   const on = recording || pickerOpen;
