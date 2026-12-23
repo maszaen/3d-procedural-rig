@@ -6,12 +6,9 @@ import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
 import {
   diskDelete,
-  diskDeleteMapAsset,
   diskGet,
   diskList,
-  diskMapAssets,
   diskPut,
-  diskPutMapAsset,
   idbGet,
   idbPut,
   isUnsaved,
@@ -19,17 +16,16 @@ import {
   readActiveDocId,
   readIndex,
   readLocalDoc,
-  readLocalMapAssets,
   removeLocalDoc,
   savedAtOf,
   tidyLabel,
   writeActiveDocId,
   writeIndex,
   writeLocalDoc,
-  writeLocalMapAssets,
   type DocMeta,
-  type MapAsset,
 } from './docStore';
+import { Library, fetchJson, postJson, type LibraryEntry } from './library';
+import { LookEdit } from './lookEdit';
 import type { RigmoMapSpec } from '../sim/customMap';
 import { bakeTakeToPoseKeys, carveTakes, HORSE_FLOATS, HUMAN_FLOATS, IDENTITY_XF, rebaseHorseRoot, rebaseHumanRoot, releaseBakedTake, summarizeTake, takeEnd, type PlacedTake, type TakeClip, type TakeSummary } from './anim/takes';
 import { HORSE_PACES, type HorsePace, type ProceduralHorseMove } from './anim/proceduralMove';
@@ -60,7 +56,7 @@ import {
 } from './anim/animRig';
 import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
-import { MAP_INFO, type SceneTheme } from '../sim/world';
+import { MAP_INFO } from '../sim/world';
 import type { CameraGizmoMode } from './cameraEntity';
 import {
   activeCutAt,
@@ -122,6 +118,14 @@ import { ROUTE_LENGTH } from '../sim/railway';
 
 const SESSION_UI_STORAGE_KEY = 'rigmo.max.sessionUi.v4';
 const MAX_HISTORY = 50;
+
+/** Base map buatan user, disimpan di folder `maps/`. */
+export interface MapAsset extends LibraryEntry {
+  spec: RigmoMapSpec;
+  /** Dari project mana. */
+  source?: string;
+  about?: string;
+}
 
 /** Map mana yang dipakai scene: base map (disalin jadi map project) atau map project yang sudah ada. */
 export type MapPick = { from: 'base'; id: string } | { from: 'project'; id: string; duplicate: boolean };
@@ -246,7 +250,9 @@ export class RigmoSession {
   /** Semua project yang dikenal (indeks browser + disk). */
   docs: DocMeta[] = [];
   /** Base map buatan user (folder `maps/`), dipakai bersama katalog bawaan. */
-  mapAssets: MapAsset[] = [];
+  readonly mapLib = new Library<MapAsset>('maps');
+  /** Cahaya, langit, kabut, dan filter scene aktif. */
+  readonly look = new LookEdit(this);
   /** `conflict` = versi di disk berubah dari luar (git pull / AI) sejak project ini dibuka. */
   saveState: 'saved' | 'saving' | 'local' | 'error' | 'conflict' = 'saved';
   lastSavedAt = '';
@@ -891,7 +897,6 @@ export class RigmoSession {
 
   private loadInitialFile(): RigmoFile {
     this.docs = readIndex();
-    this.mapAssets = readLocalMapAssets();
     const id = readActiveDocId();
     const file = id ? this.readDoc(id, readLocalDoc(id)) : null;
     if (file) {
@@ -928,17 +933,14 @@ export class RigmoSession {
 
   /** Setelah start: muat daftar project dan base map dari disk, lalu buka versi terbaru project aktif. */
   private async syncFromStores() {
-    const [disk, maps] = await Promise.all([diskList(), diskMapAssets(), syncCastAssetsFromDisk()]);
+    const [disk] = await Promise.all([diskList(), this.mapLib.sync(), this.look.lib.sync(), syncCastAssetsFromDisk()]);
+    this.look.refreshPresets();
     if (disk) {
       const onDisk = new Set(disk.map((d) => d.docId));
       // Yang pernah ada di disk lalu hilang (dihapus lewat git) ikut hilang. Yang belum sempat tersimpan tetap ada.
       this.docs = [...disk, ...this.docs.filter((d) => !onDisk.has(d.docId) && isUnsaved(d.docId))];
       writeIndex(this.docs);
       if (!this.docs.some((d) => d.docId === this.docId)) this.docId = '';
-    }
-    if (maps) {
-      this.mapAssets = maps;
-      writeLocalMapAssets(maps);
     }
     const id = this.docId || this.latestDoc()?.docId;
     if (!id) {
@@ -1118,7 +1120,7 @@ export class RigmoSession {
   /** naik tiap ada perubahan data (untuk memo UI seperti Graph Editor) */
   editRev = 0;
 
-  private commit(recordHistory = true, immediate = false) {
+  commit(recordHistory = true, immediate = false) {
     this.editRev++;
     if (immediate) this.flushFileSave();
     else if (recordHistory) this.scheduleSave();
@@ -1385,16 +1387,9 @@ export class RigmoSession {
     } catch {
       // abaikan
     }
-    try {
-      const r = await fetch('/__rigmo_anim?poses=1');
-      if (r.ok) {
-        const disk = (await r.json()) as AnimPoseEntry[];
-        const ids = new Set(this.poseLib.map((p) => p.id));
-        this.poseLib = [...this.poseLib, ...disk.filter((p) => !ids.has(p.id))];
-      }
-    } catch {
-      // tanpa dev server
-    }
+    const disk = await fetchJson<AnimPoseEntry[]>('/__rigmo_poses?id=poses');
+    const ids = new Set(this.poseLib.map((p) => p.id));
+    if (disk) this.poseLib = [...this.poseLib, ...disk.filter((p) => !ids.has(p.id))];
     this.notify();
   }
 
@@ -1404,11 +1399,7 @@ export class RigmoSession {
     } catch {
       // kuota
     }
-    void fetch('/__rigmo_anim?poses=1', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.poseLib),
-    }).catch(() => undefined);
+    void postJson('/__rigmo_poses?id=poses', this.poseLib);
     this.notify();
   }
 
@@ -1596,30 +1587,19 @@ export class RigmoSession {
   /* ───────── Take (rekaman procedural) ───────── */
 
   async loadTakeLibrary() {
-    try {
-      const r = await fetch('/__rigmo_anim?takes=1');
-      if (!r.ok) return;
-      const list = (await r.json()) as TakeSummary[];
-      const local = this.takeLibrary.filter((t) => !list.some((x) => x.id === t.id));
-      this.takeLibrary = [...local, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      this.notify();
-    } catch {
-      // tanpa dev server: hanya take sesi ini
-    }
+    const list = await fetchJson<TakeSummary[]>('/__rigmo_takes');
+    if (!list) return; // tanpa server: hanya take sesi ini
+    const local = this.takeLibrary.filter((t) => !list.some((x) => x.id === t.id));
+    this.takeLibrary = [...local, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    this.notify();
   }
 
   async getTakeClip(id: string): Promise<TakeClip | null> {
     const c = this.takeCache.get(id);
     if (c) return c;
-    try {
-      const r = await fetch(`/__rigmo_anim?take=${encodeURIComponent(id)}`);
-      if (!r.ok) return null;
-      const clip = (await r.json()) as TakeClip;
-      this.takeCache.set(id, clip);
-      return clip;
-    } catch {
-      return null;
-    }
+    const clip = await fetchJson<TakeClip>(`/__rigmo_takes?id=${encodeURIComponent(id)}`);
+    if (clip) this.takeCache.set(id, clip);
+    return clip;
   }
 
   /** Take baru dari perekam Playtest → library (memori + file `actor-anim/takes/`). */
@@ -1627,19 +1607,7 @@ export class RigmoSession {
     this.takeCache.set(clip.id, clip);
     this.takeLibrary = [summarizeTake(clip), ...this.takeLibrary.filter((t) => t.id !== clip.id)];
     this.notify();
-    void this.postTake(clip);
-  }
-
-  private async postTake(clip: TakeClip) {
-    try {
-      await fetch(`/__rigmo_anim?take=${encodeURIComponent(clip.id)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(clip),
-      });
-    } catch {
-      // tanpa dev server
-    }
+    void postJson(`/__rigmo_takes?id=${encodeURIComponent(clip.id)}`, clip);
   }
 
   async renameTake(id: string, name: string) {
@@ -1648,19 +1616,15 @@ export class RigmoSession {
     clip.name = name;
     this.takeLibrary = this.takeLibrary.map((t) => (t.id === id ? { ...t, name } : t));
     this.notify();
-    void this.postTake(clip);
+    void postJson(`/__rigmo_takes?id=${encodeURIComponent(clip.id)}`, clip);
   }
 
-  /** Buang take dari library (file dipindah ke `takes/trash`, tidak dihapus permanen). */
+  /** Buang take dari library (file dipindah ke `rigmo-data/trash`). */
   async removeTakeFromLibrary(id: string) {
     this.takeLibrary = this.takeLibrary.filter((t) => t.id !== id);
     this.takeCache.delete(id);
     this.notify();
-    try {
-      await fetch(`/__rigmo_anim?take=${encodeURIComponent(id)}`, { method: 'DELETE' });
-    } catch {
-      // tanpa dev server
-    }
+    await fetchJson(`/__rigmo_takes?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   /** Pasang take (satu atau pasangan penunggang+kuda) ke track aktor. Klip disalin ke proyek. */
@@ -2150,7 +2114,7 @@ export class RigmoSession {
   baseMaps(): Array<{ id: string; name: string; about: string; thumb?: string; spec: RigmoMapSpec; mine?: boolean }> {
     return [
       ...BASE_MAPS.map((b) => ({ id: b.id, name: b.name, about: b.about, thumb: b.thumb, spec: b.spec })),
-      ...this.mapAssets.map((a) => ({ id: a.id, name: a.name, about: a.about ?? (a.source ? `Dari project ${a.source}` : ''), spec: a.spec, mine: true })),
+      ...this.mapLib.items.map((a) => ({ id: a.id, name: a.name, about: a.about ?? (a.source ? `Dari project ${a.source}` : ''), spec: a.spec, mine: true })),
     ];
   }
 
@@ -2214,18 +2178,16 @@ export class RigmoSession {
       savedAt: new Date().toISOString(),
       source: this.file.title,
     };
-    this.mapAssets = [...this.mapAssets, asset];
-    writeLocalMapAssets(this.mapAssets);
-    await diskPutMapAsset(asset);
+    const saved = this.mapLib.save(asset);
     this.notify();
+    await saved;
     return asset;
   }
 
   async deleteBaseMap(id: string): Promise<void> {
-    this.mapAssets = this.mapAssets.filter((a) => a.id !== id);
-    writeLocalMapAssets(this.mapAssets);
-    await diskDeleteMapAsset(id);
+    const gone = this.mapLib.remove(id);
     this.notify();
+    await gone;
   }
 
   /** Buka file .rigmo sebagai project baru (project yang terbuka tidak ditimpa). */
@@ -2251,12 +2213,6 @@ export class RigmoSession {
     a.download = `${slug || 'studio'}.rigmo`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  setMapTheme(theme: SceneTheme) {
-    this.pushUndoSnapshot();
-    this.map.theme = theme;
-    this.commit(true, true);
   }
 
   setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; townExtras?: boolean; title?: string }) {

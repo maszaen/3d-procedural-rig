@@ -762,9 +762,12 @@ export function Btn({
   active,
   className = '',
   join,
+  submit,
 }: {
   children: ReactNode;
   onClick?: () => void;
+  /** Tombol kirim formulir. */
+  submit?: boolean;
   title?: string;
   variant?: 'default' | 'primary' | 'danger' | 'ghost';
   disabled?: boolean;
@@ -781,7 +784,7 @@ export function Btn({
         : 'bg-[#545454] text-[#E6E6E6] hover:bg-[#656565]';
   return (
     <button
-      type="button"
+      type={submit ? 'submit' : 'button'}
       title={title}
       disabled={disabled}
       onClick={onClick}

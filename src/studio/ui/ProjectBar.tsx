@@ -342,7 +342,7 @@ export function ProjectBar({ session }: { session: RigmoSession }) {
           title="Map ini bisa dipilih di project mana pun. Perubahan berikutnya di project ini tidak ikut."
           onClick={act(() => setDialog({ kind: 'name', title: 'Simpan sebagai base map', value: map.name, ok: 'Simpan', onOk: (v) => void session.saveAsBaseMap(v) }))}
         />
-        {session.mapAssets.map((a) => (
+        {session.mapLib.items.map((a) => (
           <MenuItem
             key={a.id}
             label={`Hapus base map ${a.name}…`}

@@ -2,8 +2,9 @@ import * as T from 'three';
 import { sediment } from './floc.js';
 import { ponds } from './plan';
 import { ground } from './ground';
-import { SUN_DIRECTION } from './daylight';
-import { filmSky, skyShader } from './sky';
+import { sunDirection } from '../../look/sun';
+import type { LookLink } from '../../look/runtime';
+import { skyShader, type Sky } from '../../look/sky';
 
 // March along the current view ray through sun shafts. The source pattern
 // lives on the water surface so swimming and looking around produce parallax.
@@ -13,7 +14,7 @@ function shafts(suspendedLoad: T.IUniform<number>) {
       depth: { value: 0 }, column: { value: 0 }, clock: { value: 0 }, weight: { value: 0 },
       scatter: { value: new T.Color() },
       suspendedLoad,
-      sunlight: { value: SUN_DIRECTION },
+      sunlight: { value: sunDirection },
     },
     transparent: true, depthTest: false, depthWrite: false,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
@@ -66,12 +67,12 @@ function shafts(suspendedLoad: T.IUniform<number>) {
 
 // Render both sides of the real water boundary. Approaching the surface
 // reveals nearby objects before the near clip plane can slice through it.
-function interfaceMaterial(m: T.ShaderMaterial, sky: ReturnType<typeof filmSky>) {
+function interfaceMaterial(m: T.ShaderMaterial, sky: Sky) {
   m.lights = true;
   m.fog = true;
   m.defines.FILM_SUN = 1;
   Object.assign(m.uniforms, T.UniformsUtils.clone(T.UniformsLib.lights),
-    T.UniformsUtils.clone(T.UniformsLib.fog), sky.uniforms, { sunDirection: { value: SUN_DIRECTION } });
+    T.UniformsUtils.clone(T.UniformsLib.fog), sky.uniforms, { sunDirection: { value: sunDirection } });
   m.side = T.DoubleSide;
   m.forceSinglePass = true;
   m.transparent = true;
@@ -105,8 +106,7 @@ export function waterColumn(scene: T.Scene, root: T.Group) {
     o.userData.noChunk = true;
   });
   const suspendedLoad = { value: 0 };
-  const panorama = filmSky(scene);
-  materials.forEach(m => interfaceMaterial(m, panorama));
+  let look: LookLink | undefined;
   const micro = sediment(true);
   // Anchor the reaction to a real patch of the inlet bed below the discharge.
   const bed = new T.Group();
@@ -117,12 +117,10 @@ export function waterColumn(scene: T.Scene, root: T.Group) {
   bed.traverse(o => { o.userData.noChunk = true; });
   const light = shafts(suspendedLoad);
   root.add(bed, light);
-  const sky = new T.Color(0xcde2e8), tint = new T.Color(), background = new T.Color();
+  const tint = new T.Color();
   const siltColour = new T.Color(0x93876b);
   const inletClay = new T.Color(0x98613b);
   const fog = new T.FogExp2(0x578684, 0);
-  const haze = .001;
-  const air = new T.FogExp2(0xb5c9d6, haze);
   const probe = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 12);
   const eye = new T.Vector3();
   const before = scene.onBeforeRender;
@@ -149,10 +147,7 @@ export function waterColumn(scene: T.Scene, root: T.Group) {
       last = progress;
     }
     light.visible = (atInlet || depth > -.62) && !scene.overrideMaterial;
-    if (scene.overrideMaterial) {
-      panorama.update(1, tint);
-      return;
-    }
+    if (scene.overrideMaterial || !look) return;
     const silt = inlet ? micro.turbidity.value : .31;
     suspendedLoad.value = atInlet ? silt : 0;
     if (light.visible) {
@@ -162,35 +157,30 @@ export function waterColumn(scene: T.Scene, root: T.Group) {
       light.material.uniforms.depth.value = depth;
       light.material.uniforms.weight.value = wet * (1 - .76 * suspendedLoad.value);
     }
-    // Long sight lines cross more dusty air than a vertical view of the ponds.
-    // The clear air above the valley contributes progressively less extinction.
-    const height = Math.max(0, eye.y - 60);
-    air.density = haze / Math.hypot(1, height / 126);
     if (wet > 0) {
       const d = Math.max(0, depth);
       const immersion = T.MathUtils.smoothstep(wet, 0, .14);
-      fog.color.copy(air.color).lerp(tint, immersion).multiplyScalar(Math.exp(-.075*d));
+      fog.color.copy(look.airColor).lerp(tint, immersion).multiplyScalar(Math.exp(-.075*d));
       const density = inlet ? .11 + .30*silt + .009*d : .145 + .042*silt + .011*d;
-      fog.density = T.MathUtils.lerp(air.density, density, wet);
-      panorama.update(immersion, fog.color);
-      scene.fog = fog;
-      scene.background = background.copy(sky).lerp(fog.color, immersion);
+      fog.density = T.MathUtils.lerp(look.airAt(eye.y), density, wet);
+      look.sky.cover(immersion, fog.color);
+      look.fog = fog;
     } else {
-      panorama.update(0, air.color);
-      scene.fog = air;
-      scene.background = sky;
+      look.sky.cover(0);
+      look.fog = null;
     }
   };
   return {
-    ready: panorama.ready,
+    bind(to: LookLink) {
+      look = to;
+      materials.forEach((m) => interfaceMaterial(m, to.sky));
+    },
     animate(seconds: number, u: number) {
       progress = u;
       light.material.uniforms.clock.value = seconds;
     },
     dispose() {
       scene.onBeforeRender = before;
-      panorama.dispose();
-      if (scene.fog === fog || scene.fog === air) scene.fog = null;
     },
   };
 }

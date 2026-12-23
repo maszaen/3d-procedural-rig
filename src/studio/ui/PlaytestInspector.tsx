@@ -18,8 +18,9 @@ import {
   IconCamera,
   IconObjectTransform,
   IconOutliner,
-  IconWorld,
+  IconSun, IconWorld,
 } from './BlenderIcons';
+import { LookPanel } from './LookPanel';
 import {
   BlenderCheck,
   BlenderPropRow,
@@ -28,7 +29,7 @@ import {
   BlenderSelect,
 } from './BlenderWidgets';
 
-type PlaytestTab = 'physics' | 'camera' | 'world';
+type PlaytestTab = 'camera' | 'physics' | 'look' | 'world';
 const PLAYTEST_UI_KEY = 'rigmo.max.playtestUi.v1';
 /** Kostum pemain & kuda pilihan terakhir di playtest (dipulihkan saat panel dibuka). */
 const PLAYTEST_LOOK_KEY = 'rigmo.max.playtestLook.v1';
@@ -45,7 +46,7 @@ export function PlaytestInspector({
   const [tab, setTab] = useState<PlaytestTab>(() => {
     try {
       const saved = localStorage.getItem(PLAYTEST_UI_KEY);
-      if (saved === 'physics' || saved === 'camera' || saved === 'world') return saved;
+      if (saved === 'physics' || saved === 'camera' || saved === 'look' || saved === 'world') return saved;
     } catch {
       // Abaikan
     }
@@ -263,6 +264,7 @@ export function PlaytestInspector({
             [
               { id: 'camera', label: 'Kamera', title: 'Kamera Playtest: lensa, FOV & sensitivitas mouse', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'physics', label: 'Gerak', title: 'Gerak karakter, stunt fisika & teleport', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'look', label: 'Look', title: 'Cahaya, langit, kabut, dan filter warna scene', Icon: IconSun, color: 'text-[#E6C335]' },
               { id: 'world', label: 'Dunia', title: 'Dunia & gizmo debug', Icon: IconWorld, color: 'text-[#D86B6B]' },
             ] as const
           ).map(({ id, label, title, Icon, color }) => {
@@ -777,6 +779,7 @@ export function PlaytestInspector({
           )}
 
           {/* ────────── TAB 3: WORLD & ALGORITHM DEBUG OVERLAYS ────────── */}
+          {tab === 'look' && <LookPanel session={session} />}
           {tab === 'world' && (
             <div>
               <BlenderSection title="Algorithm & Math Overlays">
@@ -799,39 +802,6 @@ export function PlaytestInspector({
               </BlenderSection>
 
               <BlenderSection title="Environment">
-                <BlenderPropRow label="Lighting">
-                  <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        session.setMapTheme('light');
-                        upd({ theme: 'light' });
-                      }}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        settings.theme === 'light'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Daylight
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        session.setMapTheme('dark');
-                        upd({ theme: 'dark' });
-                      }}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        settings.theme === 'dark'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Night / Dark
-                    </button>
-                  </div>
-                </BlenderPropRow>
-
                 {session.map.base === 'town' && (
                   <BlenderCheck
                     label="Granite City · Figuran"

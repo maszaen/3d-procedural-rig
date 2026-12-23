@@ -11,7 +11,7 @@
  *
  * Seluruh anomali langsung:
  *   • Muncul real-time di HUD layar (`MountAnomalyOverlay`), DAN
- *   • Tersimpan otomatis ke file disk `logs/mount_anomalies.log` melalui endpoint Vite `/__rigmo_anomaly_log`!
+ *   • Tersimpan otomatis ke file disk `logs/mount_anomalies.log` melalui server lokal `/__rigmo_anomaly`!
  */
 import * as THREE from 'three';
 import { DIM } from './dims';
@@ -233,7 +233,7 @@ export class MountAnomalyStore {
     this.cooldownMap.clear();
     this.pendingFileLines = [];
     if (alsoClearDiskFile && typeof fetch === 'function') {
-      fetch('/__rigmo_anomaly_log', { method: 'DELETE' }).catch(() => {});
+      fetch('/__rigmo_anomaly', { method: 'DELETE' }).catch(() => {});
     }
     this.notify();
   }
@@ -261,7 +261,7 @@ export class MountAnomalyStore {
     if (!this.fileSyncEnabled || this.pendingFileLines.length === 0 || typeof fetch !== 'function') return;
     const payload = this.pendingFileLines.join('\n') + '\n';
     this.pendingFileLines = [];
-    fetch('/__rigmo_anomaly_log', {
+    fetch('/__rigmo_anomaly', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       body: payload,

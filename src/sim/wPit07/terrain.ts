@@ -70,7 +70,7 @@ export function surface(c: number, cutOutlet = false) {
  vec3 sky=mix(vec3(.7,.83,.87),vec3(.21,.47,.68),smoothstep(.05,.88,reflected.y));
  sky=mix(sky,vec3(.95,.95,.9),smoothstep(.52,.81,haze)*.74);
  #ifdef FILM_SUN
- sky=mix(sky,daylightSky(reflected,sunDirection),.78*wpSkyReady);
+ sky=mix(sky,skyLight(reflected),.78);
  #endif
  float sparkle=pow(max(dot(reflected,normalize(sunDirection)),0.),260.);
  vec3 col=mix(tint*(.95+wave.x*.115),sky,clamp(light*.5+fresnel,0.,.9));

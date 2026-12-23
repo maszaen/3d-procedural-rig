@@ -1,11 +1,9 @@
 /**
- * docStore.ts — Tempat project dan base map buatan user disimpan.
+ * docStore.ts — Tempat project disimpan.
  *
- *  Disk (`projects/`, `maps/`) adalah simpanan utama dan ikut git. Browser (localStorage + IndexedDB) menyimpan
+ *  Disk (`projects/`) adalah simpanan utama dan ikut git. Browser (localStorage + IndexedDB) menyimpan
  *  salinan yang sama untuk start cepat dan saat server mati. Yang `savedAt`-nya terbaru yang dibuka.
  */
-import type { RigmoMapSpec } from '../sim/customMap';
-
 export interface DocMeta {
   docId: string;
   title: string;
@@ -14,25 +12,13 @@ export interface DocMeta {
   sceneIds: string[];
 }
 
-export interface MapAsset {
-  id: string;
-  name: string;
-  spec: RigmoMapSpec;
-  savedAt: string;
-  /** Dari project mana. */
-  source?: string;
-  about?: string;
-}
-
 /** Label lama (judul project/scene, nama map) yang masih memakai em-dash dirapikan saat dimuat: app tidak memakai em-dash. */
 export const tidyLabel = (s: string): string => (s && s.includes('\u2014') ? s.replace(/\s*\u2014\s*/g, ' · ') : s);
 const tidyMeta = (d: DocMeta): DocMeta => ({ ...d, title: tidyLabel(d.title ?? ''), mapName: d.mapName && tidyLabel(d.mapName) });
-const tidyAsset = (a: MapAsset): MapAsset => ({ ...a, name: tidyLabel(a.name ?? '') });
 
 const LS_INDEX = 'rigmo.max.docs.v2';
 const LS_ACTIVE = 'rigmo.max.activeDoc.v2';
 const LS_DOC = (id: string) => `rigmo.max.doc.v2:${id}`;
-const LS_MAPS = 'rigmo.max.mapAssets.v2';
 
 /* ───────── localStorage ───────── */
 
@@ -98,24 +84,6 @@ export function removeLocalDoc(id: string) {
     localStorage.removeItem(LS_DOC(id));
   } catch {
     // abaikan
-  }
-}
-
-export function readLocalMapAssets(): MapAsset[] {
-  try {
-    const raw = localStorage.getItem(LS_MAPS);
-    const arr = raw ? (JSON.parse(raw) as MapAsset[]) : [];
-    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec).map(tidyAsset) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function writeLocalMapAssets(list: MapAsset[]) {
-  try {
-    localStorage.setItem(LS_MAPS, JSON.stringify(list));
-  } catch {
-    // abaikan (disk tetap menyimpan)
   }
 }
 
@@ -228,38 +196,6 @@ export function isUnsaved(id: string): boolean {
 export async function diskDelete(id: string): Promise<void> {
   try {
     await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-  } catch {
-    // abaikan
-  }
-}
-
-export async function diskMapAssets(): Promise<MapAsset[] | null> {
-  try {
-    const r = await fetch('/__rigmo_mapasset');
-    if (!r.ok) return null;
-    const arr = (await r.json()) as MapAsset[];
-    return Array.isArray(arr) ? arr.filter((a) => a && a.id && a.spec).map(tidyAsset) : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function diskPutMapAsset(a: MapAsset): Promise<boolean> {
-  try {
-    const r = await fetch(`/__rigmo_mapasset?id=${encodeURIComponent(a.id)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(a, null, 1),
-    });
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
-export async function diskDeleteMapAsset(id: string): Promise<void> {
-  try {
-    await fetch(`/__rigmo_mapasset?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   } catch {
     // abaikan
   }

@@ -8,8 +8,8 @@ import { RIGMO_FORMAT_ID, RIGMO_VERSION, type RigmoFile } from '../src/studio/ri
 const ID = 'the_last_bloom';
 const store = projectStore(process.cwd());
 const old = store.get(ID) as unknown as RigmoFile | null;
-const map = old?.maps[0] ?? { ...structuredClone(baseMap('copper_valley').spec), id: 'map_copper_valley', look: 'wp07' as const };
-const scene = { ...buildGoldRun(), mapId: map.id };
+const map = old?.maps[0] ?? { ...structuredClone(baseMap('copper_valley').spec), id: 'map_copper_valley', look: 'wpit07' };
+const scene = { ...buildGoldRun(), mapId: map.id, look: old?.projects.find((p) => p.id === buildGoldRun().id)?.look ?? { preset: 'wpit07', values: {} } };
 const rest = old?.projects.filter((p) => p.id !== scene.id) ?? [];
 const file: RigmoFile = {
   ...(old ?? { format: RIGMO_FORMAT_ID, version: RIGMO_VERSION, title: 'The Last Bloom', customCurvePresets: [] }),

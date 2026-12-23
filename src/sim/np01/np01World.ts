@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import type { World, SceneTheme } from '../world';
+import type { World } from '../world';
 import { makeRoomMats, type RoomMats } from './room/mats';
 import { buildArchitecture, ROOM, WINDOW } from './room/architecture';
 import { disposeTextures } from './room/tex';
@@ -22,6 +22,7 @@ import { buildMicroWorld, type MicroBuild } from './neurons';
 import { buildSynapses, type SynapseBuild } from './synapse';
 import { S01, S02 } from './timeline';
 import { buildLab, type LabBuild } from './lab/labWorld';
+import type { LookLink } from '../../look/runtime';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 /** Status muat untuk uji headless: `window.__np01` */
@@ -36,31 +37,17 @@ export function createNp01World(scene: THREE.Scene): World {
   RectAreaLightUniformsLib.init();
 
   // ── cahaya ──
-  const hemi = new THREE.HemisphereLight(0xfff1df, 0x3a2c22, 0.18);
-  scene.add(hemi);
-  // matahari sore masuk lewat jendela belakang (dari luar, −z), bayangan lembut di lantai
-  const sun = new THREE.DirectionalLight(0xffe2b8, 3.2);
-  sun.position.set(-3.2, 6.5, -12);
-  sun.target.position.set(0.4, 0, 0.6);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  const sc = sun.shadow.camera;
-  sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 2; sc.far = 30;
-  sun.shadow.bias = -0.00025;
-  sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = 4;
-  scene.add(sun, sun.target);
+  // Matahari sore masuk lewat jendela belakang, isian hangat dari sisi terbuka.
+  const light = () => ({
+    sky: 'cerah' as const, airColor: '#cfd8e2', view: 12000, sunPower: 3.2, sunColor: '#ffe2b8', shadowSoft: 4,
+    ambient: 0.18, ambientSky: '#fff1df', ambientGround: '#3a2c22', rim: 0.25, rimColor: '#ffd9b0', rimTurn: 45, rimHeight: 12,
+  });
+  let look: LookLink | null = null;
   // langit lewat jendela: cahaya area lembut dari bidang jendela ke dalam ruang
   const winLight = new THREE.RectAreaLight(0xdfeaff, 4.5, WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0);
   winLight.position.set((WINDOW.x0 + WINDOW.x1) / 2, (WINDOW.y0 + WINDOW.y1) / 2, ROOM.z0 - 0.02);
   winLight.lookAt(winLight.position.x, winLight.position.y, 0);
   group.add(winLight);
-  // rim (dipakai World interface) — isi hangat dari sisi terbuka, sangat lembut
-  const rim = new THREE.DirectionalLight(0xffd9b0, 0.25);
-  rim.position.set(2, 3, 9);
-  rim.target.position.set(0, 1, 0);
-  scene.add(rim, rim.target);
-
   // ── ruang ──
   let M: RoomMats | null = null;
   let piano: PianoBuild | null = null;
@@ -145,15 +132,13 @@ export function createNp01World(scene: THREE.Scene): World {
     siteNW.copy(SITE_N).transformDirection(m);
   };
   const microFog = new THREE.FogExp2(0x02050d, 0);
-  const fog02 = new THREE.FogExp2(0xc98a3e, 0);
-  let sceneRef: THREE.Scene = scene;
+  const tissue = new THREE.Color();
   const sm = (a: number, b: number, x: number) => {
     const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return k * k * (3 - 2 * k);
   };
 
   let lastT = 0;
-  let skyTex: THREE.Texture | null = null;
   let envLab: THREE.Texture | null = null;
   let envRT: THREE.WebGLRenderTarget | null = null;
   /**
@@ -164,30 +149,24 @@ export function createNp01World(scene: THREE.Scene): World {
     lastT = life;
     const isS02 = lastEye.z < -20;
     // pencahayaan per scene: ruang klasik (S01) vs laboratorium (S02)
-    sun.visible = !isS02;
     winLight.visible = !isS02;
-    hemi.visible = !isS02;
-    rim.visible = !isS02;
+    if (look) {
+      look.sun.visible = look.hemi.visible = look.rim.visible = !isS02;
+      look.environment = isS02 ? envLab : null;
+      look.fog = null;
+      look.sky.cover(0);
+    }
     lab?.setActive(isS02);
     if (lab) lab.scientist.view.group.visible = isS02;
     if (isS02) {
       lab?.update(life, t);
       // kabut jaringan saat kamera di dalam irisan: amber (Golgi) → biru gelap (visualisasi)
-      const inSec = t > S02.inSection - 0.3 && t < S02.outSection + 0.2;
       const stainNow = lab ? lab.slide.uniforms.uStain.value : 1;
-      fog02.color.set('#c98a3e').lerp(new THREE.Color('#02050d'), 1 - stainNow);
-      fog02.density = inSec ? (t > S02.nano0 && t < S02.nano1 ? 90000 : 2600) : 0;
-      sceneRef.fog = inSec ? fog02 : null;
+      tissue.set('#c98a3e').lerp(new THREE.Color('#02050d'), 1 - stainNow);
       // di balik bidang jauh (far clip) jangan tampak langit: latar = warna jaringan
-      sceneRef.background = inSec ? fog02.color : skyTex;
-      if (envLab) sceneRef.environment = envLab;
-      (sceneRef as THREE.Scene & { environmentIntensity?: number }).environmentIntensity = 0.7;
-      sceneRef.fog = null;
+      if (t > S02.inSection - 0.3 && t < S02.outSection + 0.2) look?.sky.cover(1, tissue);
       return;
     }
-    if (skyTex) sceneRef.environment = skyTex;
-    if (skyTex && sceneRef.background !== skyTex) sceneRef.background = skyTex;
-    (sceneRef as THREE.Scene & { environmentIntensity?: number }).environmentIntensity = 0.35;
     pianist?.update(life);
     decor?.update(life);
     updateSite(life);
@@ -221,7 +200,7 @@ export function createNp01World(scene: THREE.Scene): World {
     const depth = -lastEye.clone().sub(siteW).dot(siteNW);
     const inside = microOn && depth > 0;
     microFog.density = inside ? 1700 * sm(0, 0.00012, depth) : 0;
-    sceneRef.fog = inside ? microFog : null;
+    if (look && inside) look.fog = microFog;
     microLight.intensity = microOn ? 1.6e-6 : 0;
   };
   animate(0);
@@ -233,29 +212,12 @@ export function createNp01World(scene: THREE.Scene): World {
     if (lastEye.z < -20 !== wasLab) animate(lastT);
   };
 
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, _theme: SceneTheme) => {
-    sceneRef = scn;
-    renderer.setClearColor(0xcfd8e2);
-    if (!skyTex) {
-      skyTex = new THREE.TextureLoader().load('/sky/sky_day_4k.jpg');
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      skyTex.colorSpace = THREE.SRGBColorSpace;
-    }
-    scn.background = skyTex;
-    scn.environment = skyTex;
-    (scn as THREE.Scene & { environmentIntensity?: number }).environmentIntensity = 0.35;
-    (scn as THREE.Scene & { backgroundIntensity?: number }).backgroundIntensity = 1;
-    scn.backgroundRotation.set(0, 2.2, 0);
-    scn.environmentRotation.set(0, 2.2, 0);
-    scn.fog = null;
-    if (!envRT) {
-      const pm = new THREE.PMREMGenerator(renderer);
-      envRT = pm.fromScene(new RoomEnvironment(), 0.03);
-      envLab = envRT.texture;
-      pm.dispose();
-    }
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const bindLook = (link: LookLink) => {
+    look = link;
+    const pm = new THREE.PMREMGenerator(link.renderer);
+    envRT = pm.fromScene(new RoomEnvironment(), 0.03);
+    envLab = envRT.texture;
+    pm.dispose();
     animate(lastT);
   };
 
@@ -270,13 +232,7 @@ export function createNp01World(scene: THREE.Scene): World {
     syn?.dispose();
     brain?.materials.forEach((m) => m.dispose());
     brain?.group.removeFromParent();
-    if (skyTex) {
-      if (scn.background === skyTex) scn.background = null;
-      if (scn.environment === skyTex) scn.environment = null;
-      skyTex.dispose();
-    }
-    (scn as THREE.Scene & { environmentIntensity?: number }).environmentIntensity = 1;
-    scn.remove(group, hemi, sun, sun.target, rim, rim.target);
+    scn.remove(group);
     group.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
@@ -287,8 +243,7 @@ export function createNp01World(scene: THREE.Scene): World {
     envRT?.dispose();
     M?.all.forEach((m) => m.dispose());
     disposeTextures();
-    sun.shadow.map?.dispose();
   };
 
-  return { group, walkables: [], hemi, sun, rim, targetMarker, setTheme, updateDynamic: (time, renderTime) => animate(renderTime ?? time), dispose };
+  return { group, walkables: [], targetMarker, light, bindLook, reflectsSky: true, updateDynamic: (time, renderTime) => animate(renderTime ?? time), dispose };
 }

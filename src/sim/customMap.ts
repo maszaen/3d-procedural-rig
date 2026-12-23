@@ -5,6 +5,7 @@
  * tambah bangunan / jalan / properti / kendaraan / model glb, atau kosongkan sebuah area (`clear`) lalu isi yang baru.
  * Menduplikat map hanya menyalin data ini. Dunia dasarnya tidak pernah ikut berubah.
  */
+import { toonGradient } from './toon';
 import * as THREE from 'three';
 import { Kit, type MatKey, type Opening } from './kit';
 import { Terrain } from './terrain';
@@ -79,14 +80,13 @@ export interface RigmoMapSpec {
   from?: string;
   base: MapBaseId;
   groundStyle?: GroundStyle;
-  theme: SceneTheme;
+  /** Preset look untuk scene baru di map ini (src/look/presets.ts). Kosong = cahaya asli map. */
+  look?: string;
   navBounds: NavBounds;
   spawn: { x: number; z: number; headingDeg: number; y?: number };
   hazards?: boolean;
   arenaNpcs?: boolean;
   townExtras?: boolean;
-  /** Tampilan film di atas peta kota. `wp07` = langit, matahari, kabut dan pewarnaan film W.Pit 07. */
-  look?: 'wp07';
   teleports?: TeleportSpot[];
   /** Perubahan di atas dunia dasar. Dunia dasarnya sendiri tidak disentuh. */
   elements?: MapElement[];
@@ -375,16 +375,6 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
   }
 }
 
-function makeEnvGradient(): THREE.DataTexture {
-  const data = new Uint8Array([168, 174, 186, 255, 228, 232, 240, 255, 255, 255, 255]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = THREE.NearestFilter;
-  tex.magFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function makeSurfaceTexture(base: string, specks: string[], seed: number, gridLines = false) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -423,7 +413,7 @@ type Layer = { setTheme: (theme: SceneTheme) => void; ready: Promise<void>; disp
 
 /** Gambar `elements` ke dalam `group` milik sebuah dunia (dunia kosong maupun di atas dunia dasar). */
 export function addElements(group: THREE.Group, elements: MapElement[], walkables: THREE.Object3D[]): Layer {
-  const gradMap = makeEnvGradient();
+  const gradMap = toonGradient();
   const roads = elements.filter((el) => el.kind === 'road');
   if (roads.length) {
     const roadTex = makeSurfaceTexture('#232730', ['#1d2028', '#2c313c'], 77);
@@ -503,19 +493,6 @@ export function createEmptyWorld(scene: THREE.Scene, spec: RigmoMapSpec): World 
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
 
-  const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.0);
-  hemi.position.set(0, 26, 0);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-  sun.position.set(16, 28, 12);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 95 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
-  const rim = new THREE.DirectionalLight(0xe2e8f0, 0.35);
-  rim.position.set(-16, 14, -14);
-  scene.add(hemi, sun, sun.target, rim);
-
   const style = spec.groundStyle ?? 'asphalt';
   const groundTex =
     style === 'grass'
@@ -538,20 +515,15 @@ export function createEmptyWorld(scene: THREE.Scene, spec: RigmoMapSpec): World 
   targetMarker.visible = false;
   group.add(targetMarker);
 
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
-    const dark = theme === 'dark', bg = dark ? 0x131824 : 0xd2e0ec;
-    renderer.setClearColor(bg);
-    scn.fog = dark ? new THREE.Fog(bg, 48, 210) : new THREE.Fog(bg, 65, 260);
-    hemi.color.setHex(dark ? 0x8ea4cc : 0xf8f5ec);
-    hemi.groundColor.setHex(dark ? 0x232733 : 0x575d68);
-    hemi.intensity = dark ? 0.72 : 1.15;
-    sun.color.setHex(dark ? 0xc7d6ff : 0xfff4de);
-    sun.intensity = dark ? 1.25 : 2.15;
-    rim.intensity = dark ? 0.32 : 0.38;
-  };
+  const light = (night: boolean) => ({
+    sky: 'polos' as const, airColor: night ? '#131824' : '#d2e0ec', fogFrom: night ? 48 : 65, view: night ? 210 : 260,
+    sunPower: night ? 1.25 : 2.15, sunColor: night ? '#c7d6ff' : '#fff4de',
+    ambient: night ? 0.72 : 1.15, ambientSky: night ? '#8ea4cc' : '#f8f5ec', ambientGround: night ? '#232733' : '#575d68',
+    rim: night ? 0.32 : 0.38, rimColor: '#e2e8f0', rimTurn: -171, rimHeight: 33,
+  });
 
   const dispose = (scn: THREE.Scene) => {
-    scn.remove(group, hemi, sun, sun.target, rim);
+    scn.remove(group);
     const seen = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -563,5 +535,5 @@ export function createEmptyWorld(scene: THREE.Scene, spec: RigmoMapSpec): World 
       m.dispose();
     }
   };
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables, targetMarker, light, dispose };
 }

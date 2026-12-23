@@ -4558,5 +4558,6 @@
   ]
  },
  "actorAnim": {"tracks":{"__train":{"rig":"train","ch":{"train.s":[{"f":0,"v":5763.329973101304,"i":"linear"},{"f":1464,"v":6373.329973101304,"i":"linear"}]}}}},
- "previewRecordedMix": true
+ "previewRecordedMix": true,
+ "look": {"preset":"wpit07","values":{}}
 }

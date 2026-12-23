@@ -13,112 +13,17 @@ import { fovFromFocal } from '../sim/cameraRig';
 import type { RigmoMapSpec } from '../sim/customMap';
 import type { MapBaseId } from '../sim/customMap';
 import { baseMap } from '../maps/catalog';
+import type { CurveSpec, CustomCurvePreset } from './curves';
+import type { SceneLook } from '../look/look';
 import { validActorPath } from './actorPath';
 import { FPS, type Actor, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
 export const RIGMO_VERSION = 3 as const;
 
-/* ═══════════════════════ 1. KURVA TRANSISI & CUBIC-BEZIER ═══════════════════════ */
+export * from './curves';
 
-export type CurvePresetId =
-  | 'hold'
-  | 'linear'
-  | 'sineIn'
-  | 'sineOut'
-  | 'sineInOut'
-  | 'cubicIn'
-  | 'cubicOut'
-  | 'cubicInOut'
-  | 'quartOut'
-  | 'expoIn'
-  | 'expoOut'
-  | 'expoInOut'
-  | 'backOut'
-  | 'smoothPath'
-  | 'custom';
-
-export type BezierTuple = [number, number, number, number];
-
-export interface CurveSpec {
-  preset: CurvePresetId;
-  bezier: BezierTuple;
-  customId?: string;
-}
-
-export interface CustomCurvePreset {
-  id: string;
-  name: string;
-  bezier: BezierTuple;
-}
-
-export const CURVE_PRESETS: Array<{ id: Exclude<CurvePresetId, 'custom'>; label: string; group: string; bezier: BezierTuple }> = [
-  { id: 'hold', label: 'Hold (Instant Cut)', group: 'Cut', bezier: [0, 0, 0, 0] },
-  { id: 'linear', label: 'Linear', group: 'Basic', bezier: [0.0, 0.0, 1.0, 1.0] },
-  { id: 'sineInOut', label: 'Sine In-Out', group: 'Smooth', bezier: [0.37, 0.0, 0.63, 1.0] },
-  { id: 'sineOut', label: 'Sine Out', group: 'Smooth', bezier: [0.61, 1.0, 0.88, 1.0] },
-  { id: 'sineIn', label: 'Sine In', group: 'Smooth', bezier: [0.12, 0.0, 0.39, 0.0] },
-  { id: 'smoothPath', label: 'Smooth Path (Spline)', group: 'Cinema', bezier: [0.0, 0.0, 1.0, 1.0] },
-  { id: 'cubicInOut', label: 'Cubic In-Out', group: 'Cinema', bezier: [0.65, 0.0, 0.35, 1.0] },
-  { id: 'cubicOut', label: 'Cubic Out', group: 'Cinema', bezier: [0.33, 1.0, 0.68, 1.0] },
-  { id: 'cubicIn', label: 'Cubic In', group: 'Cinema', bezier: [0.32, 0.0, 0.67, 0.0] },
-  { id: 'quartOut', label: 'Quart Out (Brake)', group: 'Snappy', bezier: [0.25, 1.0, 0.5, 1.0] },
-  { id: 'expoOut', label: 'Expo Out (Whip Stop)', group: 'Snappy', bezier: [0.16, 1.0, 0.3, 1.0] },
-  { id: 'expoInOut', label: 'Expo In-Out', group: 'Snappy', bezier: [0.87, 0.0, 0.13, 1.0] },
-  { id: 'expoIn', label: 'Expo In (Whip Start)', group: 'Snappy', bezier: [0.7, 0.0, 0.84, 0.0] },
-  { id: 'backOut', label: 'Overshoot (Handheld)', group: 'Organic', bezier: [0.34, 1.38, 0.64, 1.0] },
-];
-
-export function makeCurve(preset: Exclude<CurvePresetId, 'custom'> = 'cubicInOut'): CurveSpec {
-  const found = CURVE_PRESETS.find((p) => p.id === preset) ?? CURVE_PRESETS[5];
-  return { preset: found.id, bezier: [...found.bezier] as BezierTuple };
-}
-
-/** Evaluator Cubic-Bezier 1D waktu -> progres menggunakan Newton-Raphson + bisection fallback (presisi After Effects / CSS). */
-export function evalCubicBezier(t: number, [x1, y1, x2, y2]: BezierTuple): number {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-
-  const sampleX = (u: number) => ((ax * u + bx) * u + cx) * u;
-  const sampleDerivX = (u: number) => (3 * ax * u + 2 * bx) * u + cx;
-  const sampleY = (u: number) => ((ay * u + by) * u + cy) * u;
-
-  let u = t;
-  for (let i = 0; i < 6; i++) {
-    const err = sampleX(u) - t;
-    if (Math.abs(err) < 1e-6) return sampleY(u);
-    const d = sampleDerivX(u);
-    if (Math.abs(d) < 1e-6) break;
-    u = Math.min(1, Math.max(0, u - err / d));
-  }
-  let lo = 0;
-  let hi = 1;
-  u = t;
-  for (let i = 0; i < 12; i++) {
-    const x = sampleX(u);
-    if (Math.abs(x - t) < 1e-6) break;
-    if (t > x) lo = u;
-    else hi = u;
-    u = 0.5 * (lo + hi);
-  }
-  return sampleY(u);
-}
-
-export function evalCurve(t: number, curve: CurveSpec | undefined): number {
-  if (!curve) return t;
-  if (curve.preset === 'hold') return t >= 1 ? 1 : 0;
-  if (curve.preset === 'linear' || curve.preset === 'smoothPath') return Math.max(0, Math.min(1, t));
-  return evalCubicBezier(Math.max(0, Math.min(1, t)), curve.bezier);
-}
-
-/* ═══════════════════════ 2. SKEMA SINEMATOGRAFI MULTI-CHANNEL ═══════════════════════ */
+/* ═══════════════════════ 1. KAMERA, SHOT, DAN SCENE ═══════════════════════ */
 
 /** `rotation` = orientasi bebas langsung dari rotasi X (tilt), Y (pan), Z (roll) dalam derajat — tanpa titik bidik. */
 export type CameraAimMode = 'point' | 'lookActor' | 'followActor' | 'rotation';
@@ -462,6 +367,8 @@ export interface RigmoProject {
   previewRecordedMix?: boolean;
   /** Level of the optional air rush driven by the active camera's travel speed. */
   cameraWind?: number;
+  /** Cahaya, langit, kabut, dan filter warna scene ini (lihat src/look). */
+  look?: SceneLook;
   /** Mood soundtrack & atmosfer opsional untuk Cinema Audio Engine per scene. */
   audioMood?: 'frontier' | 'ranch' | 'chase' | 'mystery' | 'saloon' | 'mine' | 'climax' | 'epilogue';
   /** 100% kontrol penuh sinematografi milik User. */
@@ -538,7 +445,7 @@ export function createDefaultCamera(
   };
 }
 
-/* ═══════════════════════ 3. BACA, TULIS, DAN BUAT PROJECT ═══════════════════════ */
+/* ═══════════════════════ 2. BACA, TULIS, DAN BUAT PROJECT ═══════════════════════ */
 
 /** Id map di file versi 2 yang dunianya dikenali dari id, bukan dari `base`. */
 const LEGACY_WORLDS: Record<string, MapBaseId> = {
@@ -555,6 +462,13 @@ function upgradeV2(file: RigmoFile & { map?: RigmoMapSpec }) {
   delete file.map;
 }
 
+/** Dulu cahaya disimpan di map (`theme`, `look: 'wp07'`). Sekarang jadi preset look untuk scene di map itu. */
+function upgradeLight(map: RigmoMapSpec & { theme?: string }) {
+  if (map.look === 'wp07' || (map.base === 'wpit07' && !map.look)) map.look = 'wpit07';
+  else if (map.theme === 'dark') map.look ??= 'malam';
+  delete map.theme;
+}
+
 export function parseRigmoJson(raw: string): RigmoFile {
   let obj: unknown;
   try {
@@ -569,6 +483,7 @@ export function parseRigmoJson(raw: string): RigmoFile {
   if (version !== 2 && version !== RIGMO_VERSION) throw new Error(`Versi project ${version} belum didukung.`);
   if (!Array.isArray(file.projects) || file.projects.length === 0) throw new Error('Project harus punya minimal 1 scene.');
   if (version === 2) upgradeV2(file);
+  for (const m of file.maps ?? []) upgradeLight(m);
   file.version = RIGMO_VERSION;
   if (!file.maps?.length) throw new Error('Project tidak punya map.');
   for (const p of file.projects) if (!file.maps.some((m) => m.id === p.mapId)) p.mapId = file.maps[0].id;

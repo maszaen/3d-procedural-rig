@@ -11,6 +11,7 @@
  */
 import { directWalk, type PathDrive } from './actorPath';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
+import { evaluateLook } from '../look/look';
 import { filmSetSpec, type FilmSet } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import * as THREE from 'three';
@@ -568,9 +569,9 @@ function hashStageSeed(str: string): number {
   return h || 1;
 }
 
-// Tema dan visibilitas figuran dapat berubah tanpa membangun ulang medan.
+// Look dan visibilitas figuran dapat berubah tanpa membangun ulang medan.
 function mapGeomHash(m: RigmoMapSpec) {
-  const { theme: _theme, townExtras: _extras, name: _name, ...geometry } = m;
+  const { look: _look, townExtras: _extras, name: _name, ...geometry } = m;
   return JSON.stringify(geometry);
 }
 
@@ -699,8 +700,6 @@ export class RigmoStage {
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);
     };
-
-    if ((session.studioMode === 'horselab' || session.studioMode === 'playtest') && session.map.theme !== 'light') session.map.theme = 'light';
 
     // Peta dimuat bertahap: UI tampil dulu, viewport menampilkan loader sampai peta siap.
     this.loadMap();
@@ -2866,7 +2865,7 @@ export class RigmoStage {
       throw new Error('Masih ada render yang berjalan.');
     }
     this.session.pause();
-    await this.engine.world.ready;
+    await this.engine.look.ready;
     const job = new FilmRenderJob(this.session, opts);
     await job.start();
     this.session.studioMode = 'animate';
@@ -3156,6 +3155,22 @@ export class RigmoStage {
     return out;
   }
 
+  /** Pasang look scene pada frame ini. Playtest memakai look scene yang sama, lab memakai cahaya netral. */
+  private applyLook() {
+    const { engine, session } = this;
+    const lab = session.studioMode === 'jointlab' || session.studioMode === 'horselab';
+    const values = () => (lab ? evaluateLook(undefined, 0, engine.look.map) : session.look.at());
+    session.look.map = engine.look.map;
+    engine.lookValues = values();
+    engine.lookFrame = Math.round(session.exactFrame);
+    const theme = engine.lookValues.night ? 'dark' : 'light';
+    if (engine.settings.theme === theme) return;
+    // Lampu malam mengganti nilai asli map, jadi look dihitung ulang dari nilai barunya.
+    engine.set({ theme });
+    session.look.map = engine.look.map;
+    engine.lookValues = values();
+  }
+
   beforeFrame(now: number) {
     this.updateTrainFilm();
     // Sinkronkan kecepatan Free Spectator (tanpa kamera) dengan pengaturan kecepatan Spectator di session
@@ -3180,8 +3195,7 @@ export class RigmoStage {
       // Setelah bingkai ini selesai: peta lama masih dipakai sampai akhir bingkai.
       setTimeout(() => this.loadMap());
     }
-    const theme = this.session.map.theme;
-    if (this.engine.settings.theme !== theme) this.engine.set({ theme });
+    this.applyLook();
     if (this.filmSet && (this.session.studioMode !== 'animate' || this.session.project.id !== this.filmSet.id
       || this.filmSet.root !== this.engine.world.group)) {
       this.filmSet.set.hide();

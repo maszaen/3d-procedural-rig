@@ -6,6 +6,9 @@ import { timberCell } from './timberCell';
 import { buildMountainMesh } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
+import type { LookValues } from '../look/params';
+import type { LookLink } from '../look/runtime';
+import { toonGradient } from './toon';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
 import { mulberry32 } from './mathx';
 import { Kit, MatKey, type ClearZone } from './kit';
@@ -169,20 +172,6 @@ export function describeTerrainZone(x: number, z: number, groundY: number): stri
   return 'Lantai Utama';
 }
 
-function makeEnvGradient(): THREE.DataTexture {
-  const data = new Uint8Array([
-    168, 174, 186, 255,
-    228, 232, 240, 255,
-    255, 255, 255, 255,
-  ]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = THREE.NearestFilter;
-  tex.magFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function makeGridTexture(theme: SceneTheme) {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
@@ -330,9 +319,6 @@ export interface World {
   /** Static map roots used to look for seats and walls in a composite map. */
   supportGeometry?: THREE.Group[];
   walkables: THREE.Object3D[];
-  hemi: THREE.HemisphereLight;
-  sun: THREE.DirectionalLight;
-  rim: THREE.DirectionalLight;
   targetMarker: THREE.Mesh;
   townCast?: THREE.Group;
   train?: Train;
@@ -340,36 +326,18 @@ export interface World {
   updateDynamic?: (simTime: number, renderTime?: number, film?: boolean) => void;
   /** Assets required before the first frame of an offline render. */
   ready?: Promise<void>;
-  setTheme: (scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => void;
-  /** Lepas semua objek & lampu peta ini dari scene dan bebaskan memori GPU. */
+  /** Cahaya, langit, dan udara asli map ini. Lampunya sendiri dipasang oleh src/look. */
+  light: (night: boolean) => Partial<LookValues>;
+  /** `dark` = jendela dan lampu bangunan menyala. */
+  setTheme?: (theme: SceneTheme) => void;
+  /** Material map ini memantulkan foto langit. */
+  reflectsSky?: boolean;
+  /** Tinggi lantai untuk kotak bayangan, bila berbeda dari terrain di bawah kamera. */
+  floor?: (x: number, z: number, eyeY: number) => number;
+  /** Dipanggil sekali setelah look terpasang, untuk air atau ruangan yang butuh lampu, langit, dan kabutnya. */
+  bindLook?: (look: LookLink) => void;
+  /** Lepas semua objek map ini dari scene dan bebaskan memori GPU. */
   dispose: (scene: THREE.Scene) => void;
-}
-
-function createLights(scene: THREE.Scene, shadowHalf: number) {
-  const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.05);
-  hemi.position.set(0, 24, 0);
-  scene.add(hemi);
-
-  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-  sun.position.set(14, 26, 10);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera;
-  sc.left = -shadowHalf;
-  sc.right = shadowHalf;
-  sc.top = shadowHalf;
-  sc.bottom = -shadowHalf;
-  sc.near = 1;
-  sc.far = 90;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun);
-  scene.add(sun.target);
-
-  const rim = new THREE.DirectionalLight(0xe2e8f0, 0.4);
-  rim.position.set(-15, 12, -12);
-  scene.add(rim);
-  return { hemi, sun, rim };
 }
 
 function makeTargetMarker() {
@@ -382,9 +350,9 @@ function makeTargetMarker() {
   return m;
 }
 
-function disposer(group: THREE.Group, lights: THREE.Object3D[]) {
+function disposer(group: THREE.Group) {
   return (scene: THREE.Scene) => {
-    scene.remove(group, ...lights);
+    scene.remove(group);
     const mats = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -418,11 +386,10 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
-  const { hemi, sun, rim } = createLights(scene, 22);
 
   const darkTex = makeGridTexture('dark');
   const lightTex = makeGridTexture('light');
-  const gradMap = makeEnvGradient();
+  const gradMap = toonGradient();
 
   const groundMat = new THREE.MeshStandardMaterial({ map: lightTex, roughness: 0.95, metalness: 0 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundMat);
@@ -506,19 +473,15 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
 
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
-    hemi.color.setHex(0xf8fafc);
-    hemi.groundColor.setHex(0x334155);
-    sun.color.setHex(0xffffff);
+  const light = (night: boolean): Partial<LookValues> => ({
+    sky: 'polos', airColor: night ? '#1c212c' : '#cfe2f7', fogFrom: night ? 45 : 50, view: night ? 150 : 175,
+    sunPower: night ? 1.95 : 2.1, sunColor: '#ffffff', ambient: night ? 0.95 : 1.15, ambientSky: '#f8fafc', ambientGround: '#334155',
+    rim: 0.4, rimColor: '#e2e8f0', rimTurn: -174, rimHeight: 32,
+  });
+  const setTheme = (theme: SceneTheme) => {
     if (theme === 'dark') {
-      const bg = 0x1c212c;
-      renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 45, 150);
       groundMat.map = darkTex;
       groundMat.needsUpdate = true;
-
-      hemi.intensity = 0.95;
-      sun.intensity = 1.95;
 
       stairMat.color.setHex(0xf59e0b);
       platMat.color.setHex(0x3b4354);
@@ -528,14 +491,8 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
       boulderMat.color.setHex(0x64748b);
       edgeMat.color.setHex(0x0b0d12);
     } else {
-      const bg = 0xcfe2f7;
-      renderer.setClearColor(bg);
-      scn.fog = new THREE.Fog(bg, 50, 175);
       groundMat.map = lightTex;
       groundMat.needsUpdate = true;
-
-      hemi.intensity = 1.15;
-      sun.intensity = 2.1;
 
       stairMat.color.setHex(0xfacc15);
       platMat.color.setHex(0xcbd5e1);
@@ -548,7 +505,7 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
     hazardView.setTheme(theme);
   };
 
-  const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
+  const baseDispose = disposer(group);
   const dispose = (scn: THREE.Scene) => {
     // tekstur grid yang sedang tidak terpasang juga dibebaskan
     darkTex.dispose();
@@ -560,11 +517,9 @@ function createArenaWorld(scene: THREE.Scene, terrain: Terrain): World {
   return {
     group,
     walkables,
-    hemi,
-    sun,
-    rim,
     targetMarker,
     updateDynamic: (simTime: number) => hazardView.update(simTime),
+    light,
     setTheme,
     dispose,
   };
@@ -711,8 +666,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
-  const { hemi, sun, rim } = createLights(scene, 30);
-  const gradMap = makeEnvGradient();
+  const gradMap = toonGradient();
 
   // Tanah rumput kering
   const grassTex = makeEarthTexture(0xa9a46f, 11, 450);
@@ -1084,62 +1038,26 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
 
-
-  // Langit siang 360° (equirect, tanpa matahari) — Poly Haven "Kloofendal 43d Clear Pure Sky" (CC0), matahari dihapus.
-  let skyTex: THREE.Texture | null = null;
-  let skyScene: THREE.Scene | null = null;
-  const SKY_SPIN = (Math.PI * 2) / 1800; // 1 putaran / 30 menit
-  const getSky = () => {
-    if (!skyTex) {
-      skyTex = new THREE.TextureLoader().load('/sky/sky_day_4k.jpg');
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      skyTex.colorSpace = THREE.SRGBColorSpace;
-    }
-    return skyTex;
+  const light = (night: boolean): Partial<LookValues> => night
+    ? {
+        sky: 'polos', airColor: '#141b27', fogFrom: 50, view: 430, sunPower: 0.95, sunColor: '#b4c6ff',
+        ambient: 0.6, ambientSky: '#8193b8', ambientGround: '#2a241e', rim: 0.25, rimColor: '#e2e8f0', rimTurn: -174, rimHeight: 32,
+      }
+    : {
+        sky: 'cerah', airColor: '#ebeff2', fogFrom: 155, view: 795, sunPower: 2.2, sunColor: '#fff0d6',
+        ambient: 1.1, ambientSky: '#f6f1e6', ambientGround: '#6b5a45', rim: 0.35, rimColor: '#e2e8f0', rimTurn: -174, rimHeight: 32,
+      };
+  const setTheme = (theme: SceneTheme) => {
+    const night = theme === 'dark';
+    mats.glass.emissive.setHex(night ? 0xffb35a : 0x000000);
+    mats.glass.emissiveIntensity = night ? 0.95 : 0;
+    waterMat.color.setHex(night ? 0x2a4459 : 0x6a9db3);
+    pondMat.color.copy(waterMat.color);
+    edgeMat.color.setHex(night ? 0x0b0d12 : 0x101218);
   };
 
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, theme: SceneTheme) => {
-    skyScene = scn;
-    if (theme === 'dark') {
-      // Malam: cahaya bulan kebiruan + jendela & lentera menyala hangat
-      const bg = 0x141b27;
-      renderer.setClearColor(bg);
-      if (scn.background === skyTex) scn.background = null;
-      scn.fog = new THREE.Fog(bg, 50, 430);
-      hemi.color.setHex(0x8193b8);
-      hemi.groundColor.setHex(0x2a241e);
-      hemi.intensity = 0.6;
-      sun.color.setHex(0xb4c6ff);
-      sun.intensity = 0.95;
-      rim.intensity = 0.25;
-      mats.glass.emissive.setHex(0xffb35a);
-      mats.glass.emissiveIntensity = 0.95;
-      waterMat.color.setHex(0x2a4459);
-      pondMat.color.copy(waterMat.color);
-      edgeMat.color.setHex(0x0b0d12);
-    } else {
-      // Siang cerah: langit 360° + kabut sewarna horizon langit
-      const bg = 0xebeff2;
-      renderer.setClearColor(bg);
-      scn.background = getSky();
-      scn.fog = new THREE.Fog(bg, 155, 795);
-      hemi.color.setHex(0xf6f1e6);
-      hemi.groundColor.setHex(0x6b5a45);
-      hemi.intensity = 1.1;
-      sun.color.setHex(0xfff0d6);
-      sun.intensity = 2.2;
-      rim.intensity = 0.35;
-      mats.glass.emissive.setHex(0x000000);
-      mats.glass.emissiveIntensity = 0;
-      waterMat.color.setHex(0x6a9db3);
-      pondMat.color.copy(waterMat.color);
-      edgeMat.color.setHex(0x101218);
-    }
-  };
-
-  const baseDispose = disposer(group, [hemi, sun, sun.target, rim]);
+  const baseDispose = disposer(group);
   const updateDynamic = (simTime: number, renderTime = simTime) => {
-    if (skyScene && skyTex && skyScene.background === skyTex) skyScene.backgroundRotation.y = simTime * SKY_SPIN;
     updateRivers(simTime);
     updateGorge(simTime);
     cast.update(simTime);
@@ -1149,11 +1067,6 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
 
   const dispose = (scn: THREE.Scene) => {
     if (terrain.moving === train.frames) terrain.moving = [];
-    if (skyTex) {
-      if (scn.background === skyTex) scn.background = null;
-      skyTex.dispose();
-      skyTex = null;
-    }
     gradMap.dispose();
     detail.dispose();
     grassTex.dispose();
@@ -1168,5 +1081,10 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     baseDispose(scn);
   };
 
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, townCast: cast.group, train, updateDynamic, dispose };
+  // Kamera di sekitar jembatan memotret orang di atas dek, bukan dasar ngarai.
+  const floor = (x: number, z: number, eyeY: number) => {
+    const y = terrain.heightAt(x, z, eyeY);
+    return eyeY > -6 ? Math.max(-1.5, y) : y;
+  };
+  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, dispose };
 }

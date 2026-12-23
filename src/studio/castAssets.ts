@@ -3,7 +3,7 @@
  *
  *  • Bawaan: semua karakter CAST dari film-film (kostum asli lewat pustaka garmen) dan kuda bernama dari film.
  *  • Custom: dibuat user (biasanya disalin dari aset lain lalu diubah), disimpan permanen di localStorage + disk
- *    dev server (`/__rigmo_castasset` → `rigmo-data/cast/<id>.json`), dan ikut disalin ke file .rigmo yang
+ *    dev server (`/__rigmo_cast` → `rigmo-data/cast/<id>.json`), dan ikut disalin ke file .rigmo yang
  *    memakainya (`RigmoFile.castAssets`) supaya project tetap tampil sama di komputer lain.
  *
  *  Aktor scene merujuk aset lewat `Actor.character` (id CAST atau id aset custom). `findLook(id)` mengubahnya jadi
@@ -145,7 +145,7 @@ function writeLocal() {
 }
 async function diskPut(a: CastAsset) {
   try {
-    await fetch(`/__rigmo_castasset?id=${encodeURIComponent(a.id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a, null, 1) });
+    await fetch(`/__rigmo_cast?id=${encodeURIComponent(a.id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a, null, 1) });
   } catch {
     // tanpa dev server: browser saja
   }
@@ -182,7 +182,7 @@ export function saveCastAsset(a: CastAsset) {
 export function deleteCastAsset(id: string) {
   custom = custom.filter((a) => a.id !== id);
   writeLocal();
-  void fetch(`/__rigmo_castasset?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => undefined);
+  void fetch(`/__rigmo_cast?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => undefined);
   emit();
 }
 
@@ -206,7 +206,7 @@ export function registerEmbeddedCastAssets(list: CastAsset[] | undefined) {
 /** Sinkron dari disk dev server (aset dari sesi / browser lain). */
 export async function syncCastAssetsFromDisk() {
   try {
-    const r = await fetch('/__rigmo_castasset');
+    const r = await fetch('/__rigmo_cast');
     if (!r.ok) return;
     const arr = (await r.json()) as CastAsset[];
     if (!Array.isArray(arr)) return;

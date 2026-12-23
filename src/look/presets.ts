@@ -1,0 +1,75 @@
+/**
+ * Katalog look. Preset hanya menulis yang berbeda dari nilai netral; sisanya mengikuti map.
+ * Dapat tampilan baru yang bagus di sebuah scene? Daftarkan di sini (atau lewat "Simpan sebagai preset" di panel
+ * Look, yang menyimpannya ke folder `looks/`), jangan menulis shader baru.
+ */
+import type { LookValues } from './params';
+
+export interface LookPreset {
+  id: string;
+  name: string;
+  about: string;
+  values: Partial<LookValues>;
+  /** `filter` = hanya warna dan lensa, cocok ditaruh sebagai klip di timeline. */
+  kind: 'suasana' | 'filter';
+}
+
+export const LOOK_PRESETS: LookPreset[] = [
+  {
+    id: 'map', kind: 'suasana', name: 'Bawaan map', about: 'Cahaya asli map dengan pewarnaan standar.',
+    values: { exposure: -0.12, contact: 1.8, sharpen: 0.2, vibrance: 0.45, contrast: 2.2, haze: 0.12, shadowCool: 1.25, highWarm: 2.8 },
+  },
+  {
+    id: 'wpit07', kind: 'suasana', name: 'W.Pit 07', about: 'Siang film: matahari hangat, awan 8K, udara berdebu, warna tertahan.',
+    values: {
+      sky: 'awan', surface: 'realistis',
+      sunPower: 3.32, sunColor: '#ffefda', sunAzimuth: 122.12, sunHeight: 44.56, shadowSoft: 2.05,
+      view: 1730, fogFrom: 0, airColor: '#b5c9d6',
+      ambient: 1.43, ambientSky: '#f6fbff', ambientGround: '#e3c7a4', rim: 0.46, rimColor: '#c4e3ff', rimTurn: -79.85, rimHeight: 25.84,
+      saturation: 0.89, contrast: 1, shadowCool: 1, highWarm: 1, vignette: 0.065,
+    },
+  },
+  {
+    id: 'pagi', kind: 'suasana', name: 'Pagi berkabut', about: 'Matahari rendah, kabut tebal, warna lembut.',
+    values: {
+      sky: 'gradasi', surface: 'realistis', skyTint: '#cfdbe6',
+      sunPower: 2.1, sunColor: '#ffdcb4', sunAzimuth: 98, sunHeight: 13, shadow: 0.75, shadowSoft: 4.5,
+      view: 320, fogFrom: 0, airColor: '#d3dbe0', ambient: 1.35, ambientSky: '#dfe9f3', ambientGround: '#b9aa93', rim: 0.5,
+      saturation: 0.82, contrast: 0.6, bloom: 1.6, fade: 0.02,
+    },
+  },
+  {
+    id: 'senja', kind: 'suasana', name: 'Senja', about: 'Matahari hampir terbenam, langit jingga, bayangan panjang.',
+    values: {
+      sky: 'gradasi', surface: 'realistis', skyTint: '#ffbfc0', skyPower: 1.15,
+      sunPower: 4.6, sunColor: '#ffa35c', sunAzimuth: -96, sunHeight: 10, shadowSoft: 2.6, exposure: 0.25,
+      view: 1300, fogFrom: 0, airColor: '#e8a878', ambient: 1.05, ambientSky: '#a9b4dc', ambientGround: '#a3683f', rim: 0.8, rimColor: '#ff9f6a', reflect: 0.5,
+      saturation: 1.06, contrast: 1.4, bloom: 2.2, highWarm: 2.4, shadowCool: 1.6,
+    },
+  },
+  {
+    id: 'mendung', kind: 'suasana', name: 'Mendung', about: 'Cahaya rata tanpa bayangan tajam.',
+    values: {
+      sky: 'awan', skyPower: 0.62, skyTint: '#c9d0d8', surface: 'realistis',
+      sunPower: 0.7, sunColor: '#e6ecf2', shadow: 0.45, shadowSoft: 7,
+      view: 700, fogFrom: 0, airColor: '#a9b3bb', ambient: 1.75, ambientSky: '#dbe3ea', ambientGround: '#9a968c', rim: 0.2,
+      saturation: 0.72, contrast: 0.9, shadowCool: 1.4,
+    },
+  },
+  {
+    id: 'malam', kind: 'suasana', name: 'Malam bulan', about: 'Bulan, bintang, dan lampu bangunan menyala.',
+    values: {
+      sky: 'malam', night: true, surface: 'realistis',
+      sunPower: 0.95, sunColor: '#9db9ea', sunAzimuth: 140, sunHeight: 48, shadowSoft: 2.4,
+      view: 900, fogFrom: 0, airColor: '#141d2e', ambient: 0.5, ambientSky: '#6f87b8', ambientGround: '#1d2430', rim: 0.35, rimColor: '#7f9fe0', reflect: 0.25,
+      saturation: 0.86, contrast: 0.8, bloom: 2.6, bloomFrom: 0.7, shadowCool: 1.6, exposure: 0.35,
+    },
+  },
+  { id: 'netral', kind: 'filter', name: 'Tanpa filter', about: 'Semua pewarnaan netral.', values: { saturation: 1, vibrance: 0, contrast: 0, hdr: 0, fade: 0, temperature: 0, tint: 0, shadowCool: 0, highWarm: 0, grain: 0, vignette: 0, bloom: 0, sharpen: 0 } },
+  { id: 'aksi', kind: 'filter', name: 'Aksi', about: 'Kontras keras, bayangan kebiruan, sorotan jingga.', values: { contrast: 2.2, saturation: 0.94, shadowCool: 2.6, highWarm: 3.2, sharpen: 0.4, vignette: 0.22, grain: 0.12 } },
+  { id: 'tegang', kind: 'filter', name: 'Tegang', about: 'Dingin, pudar, dan sempit.', values: { saturation: 0.55, temperature: -0.35, contrast: 1.8, vignette: 0.42, grain: 0.2, exposure: -0.25 } },
+  { id: 'kenangan', kind: 'filter', name: 'Kenangan', about: 'Hangat, hitam pudar, dan berpendar.', values: { saturation: 0.78, temperature: 0.35, fade: 0.09, bloom: 2.8, bloomFrom: 0.7, contrast: 0.2, vignette: 0.3, grain: 0.16 } },
+  { id: 'noir', kind: 'filter', name: 'Hitam putih', about: 'Film noir berkontras tinggi.', values: { saturation: 0, contrast: 2.8, grain: 0.32, vignette: 0.4 } },
+  { id: 'sepia', kind: 'filter', name: 'Foto tua', about: 'Sepia dengan butiran kasar.', values: { saturation: 0.12, temperature: 0.8, tint: 0.08, fade: 0.07, contrast: 0.9, grain: 0.4, vignette: 0.5 } },
+  { id: 'hdr', kind: 'filter', name: 'HDR', about: 'Bagian gelap terangkat, warna penuh, detail tajam.', values: { hdr: 0.6, saturation: 1.18, vibrance: 0.3, sharpen: 0.6, contrast: 1 } },
+];

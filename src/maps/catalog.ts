@@ -31,7 +31,7 @@ const ENTRIES: Entry[] = [
     name: 'Copper Valley',
     about: 'Kota koboi 1887 dan sekitarnya: Main Street, rel dan kereta No. 27, jembatan, ngarai, benteng, gurun, Port Belle Rive.',
     spec: {
-      base: 'town', groundStyle: 'grass', theme: 'light',
+      base: 'town', groundStyle: 'grass',
       navBounds: MAP_INFO.town.nav, spawn: MAP_INFO.town.spawn, teleports: MAP_INFO.town.teleports,
     },
   },
@@ -41,7 +41,7 @@ const ENTRIES: Entry[] = [
     name: 'W.Pit 07',
     about: 'Tambang dengan delapan kolam pengendapan, instalasi PAC, sump, titik penaatan, dan sungai. Air mengalir.',
     spec: {
-      base: 'wpit07', theme: 'light',
+      base: 'wpit07', look: 'wpit07',
       navBounds: { x0: -250, z0: -240, x1: 247, z1: 240 },
       spawn: { x: 138.5, z: 144, headingDeg: -142 },
       teleports: [
@@ -59,7 +59,7 @@ const ENTRIES: Entry[] = [
     name: 'Gold Mine',
     about: 'Tambang terbuka dengan jalan angkut, crusher, dan pabrik. Pickup, haul truck, dan excavator bisa dikendarai.',
     spec: {
-      base: 'gold_mine', theme: 'light',
+      base: 'gold_mine',
       navBounds: { x0: -160, z0: -130, x1: 430, z1: 130 },
       spawn: { x: 128, z: -36, headingDeg: -90 },
       teleports: [
@@ -77,7 +77,7 @@ const ENTRIES: Entry[] = [
     name: 'What If',
     about: 'Kota metropolis modern: tol 2,4 km, 64 gedung, showroom, gunung dan mansion, bandara, pesisir. Mobil bisa dikendarai.',
     spec: {
-      base: 'nucleon', groundStyle: 'grass', theme: 'light',
+      base: 'nucleon', groundStyle: 'grass',
       navBounds: { x0: -260, z0: -280, x1: 320, z1: 280 },
       spawn: { x: 4.5, z: -380, headingDeg: 0 },
       teleports: [
@@ -103,7 +103,7 @@ const ENTRIES: Entry[] = [
     name: 'NP01',
     about: 'Ruang klasik dengan pianis dan laboratorium dengan ilmuwan. Di dalamnya ada model otak, neuron, dan sinaps.',
     spec: {
-      base: 'np01', theme: 'light',
+      base: 'np01',
       navBounds: { x0: -4.4, z0: -44, x1: 4.4, z1: 45 },
       spawn: { x: 0, z: 7, headingDeg: 180 },
       teleports: [
@@ -119,7 +119,7 @@ const ENTRIES: Entry[] = [
     name: 'Parkour',
     about: 'Arena uji gerak: tangga, teras, menara, batu, dan rintangan bergerak. Untuk playtest.',
     spec: {
-      base: 'arena', groundStyle: 'grid', theme: 'light', hazards: true,
+      base: 'arena', groundStyle: 'grid', hazards: true,
       navBounds: MAP_INFO.arena.nav, spawn: MAP_INFO.arena.spawn, teleports: MAP_INFO.arena.teleports,
     },
   },
@@ -129,7 +129,7 @@ const ENTRIES: Entry[] = [
     name: 'Rigmo Mart',
     about: 'Minimarket 24 jam dan parkirannya. Seluruhnya dari data `elements`: contoh membuat base map tanpa kode.',
     spec: {
-      base: 'empty', groundStyle: 'asphalt', theme: 'dark',
+      base: 'empty', groundStyle: 'asphalt', look: 'malam',
       navBounds: { x0: -38, z0: -28, x1: 38, z1: 32 },
       spawn: { x: 0, z: 9.5, headingDeg: 180 },
       teleports: [

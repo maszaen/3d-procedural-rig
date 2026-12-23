@@ -33,7 +33,7 @@ import {
 } from './studio/ui/BlenderIcons';
 import { SupplyJumpHint } from './studio/ui/SupplyJumpHint';
 import { CameraTimeline } from './studio/ui/CameraTimeline';
-import { BL_MENU_CLS, BlenderScrub, BlenderSelect } from './studio/ui/BlenderWidgets';
+import { BL_MENU_CLS, BlenderScrub } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
 import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
@@ -47,6 +47,7 @@ import { ProjectBar } from './studio/ui/ProjectBar';
 import { HeaderStatus } from './studio/ui/HeaderStatus';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
+import { LookPresetSelect } from './studio/ui/LookPanel';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
 import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
@@ -233,7 +234,7 @@ export function App() {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const engine = new Engine(el, { deferMap: true });
+    const engine = new Engine(el);
     const session = new RigmoSession();
     // Sinkronkan workspace tersimpan dengan studioMode session agar refresh tetap konsisten 100%
     const savedUi = loadAppUi();
@@ -393,7 +394,7 @@ export function App() {
           studio.session.selectedCameraId
         }|${JSON.stringify(studio.session.selectedItem)}|${studio.session.selectedKeys.map((k) => k.keyId).join(',')}|${JSON.stringify(
           studio.session.project.cinematography
-        )}|${studio.session.file.projects.length}|${studio.session.map.theme}|${
+        )}|${studio.session.file.projects.length}|${
           studio.session.playing ? '' : studio.session.simCachedUpTo}|${studio.stage.jointLabStore.selectedCaseId
         }|${studio.stage.jointLabStore.cameraMode}|${studio.stage.jointLabStore.playbackRate}|${studio.stage.horseLabStore.getSnapshotKey()}|${
           studio.session.sceneRecUiKey}|${studio.session.playing ? '' : studio.session.animUiKey}|${studio.session.castPanelKind}|${studio.stage.takeRecorder.active}|${studio.session.takeLibrary.length}`
@@ -434,7 +435,6 @@ export function App() {
       stage.enterPlaytestImmediately();
     } else if (ws === 'horselab') {
       engine.exitMouseLook();
-      if (session.map.theme !== 'light') session.setMapTheme('light');
       session.setStudioMode('horselab');
       setRightOpen(true);
       setRightWidth((w) => Math.max(348, w));
@@ -1630,19 +1630,8 @@ export function App() {
                     </button>
                   ))}
                 </div>
-                <div className="w-[70px]">
-                  <BlenderSelect
-                    title="Waktu scene (siang/malam): pengaturan scene, tersimpan di file"
-                    value={session.map.theme}
-                    onChange={(th) => {
-                      session.setMapTheme(th as 'light' | 'dark');
-                      stage.engine.set({ theme: th as 'light' | 'dark' });
-                    }}
-                    items={[
-                      { id: 'light', label: 'Siang' },
-                      { id: 'dark', label: 'Malam' },
-                    ]}
-                  />
+                <div className="w-[112px]">
+                  <LookPresetSelect session={session} />
                 </div>
               </div>
             </div>
@@ -1666,9 +1655,7 @@ export function App() {
                 {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
                 <div
                   className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 rounded-[4px] px-2 py-1 text-[11px] leading-snug ${
-                    session.map.theme === 'light' || session.studioMode === 'horselab' || session.studioMode === 'jointlab'
-                      ? 'bg-[#141414]/50 backdrop-blur-[1px]'
-                      : 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                    session.look.at().night ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]' : 'bg-[#141414]/50 backdrop-blur-[1px]'
                   } ${
                     session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen
                       ? 'left-[48px]'

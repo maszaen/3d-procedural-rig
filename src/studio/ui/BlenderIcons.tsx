@@ -49,6 +49,13 @@ export const IconConstraint = (p: P) => (
   </svg>
 );
 
+export const IconSun = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="8" cy="8" r="2.7" stroke="currentColor" strokeWidth="1.35" />
+    <path d="M8 1.6V3.4M8 12.6V14.4M1.6 8H3.4M12.6 8H14.4M3.5 3.5L4.7 4.7M11.3 11.3L12.5 12.5M3.5 12.5L4.7 11.3M11.3 4.7L12.5 3.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+  </svg>
+);
+
 export const IconWorld = (p: P) => (
   <svg {...base} {...p}>
     <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.35" />

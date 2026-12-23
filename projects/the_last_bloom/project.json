@@ -3,12 +3,11 @@
  "version": 3,
  "title": "The Last Bloom",
  "customCurvePresets": [],
- "savedAt": "2026-12-23T14:09:38.043Z",
+ "savedAt": "2026-12-23T14:41:22.410Z",
  "maps": [
   {
    "base": "town",
    "groundStyle": "grass",
-   "theme": "light",
    "navBounds": {"x0":-365,"z0":-302,"x1":1140,"z1":706},
    "spawn": {"x":0,"z":0,"headingDeg":90},
    "teleports": [
@@ -82,7 +81,7 @@
    "id": "map_copper_valley",
    "name": "Copper Valley",
    "from": "copper_valley@1",
-   "look": "wp07"
+   "look": "wpit07"
   }
  ],
  "activeProjectId": "tlb_s01_gold_run",

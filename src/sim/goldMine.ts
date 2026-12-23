@@ -20,7 +20,7 @@
  *        sehingga bebas 100% dari tabrakan kabin/kanopi/dinding Haul Truck, dan memicu kompresi pegas suspensi nyata.
  */
 import * as THREE from 'three';
-import type { World, SceneTheme } from './world';
+import type { World } from './world';
 import { buildFracturedRockGeo, makeRockVariantMat } from './vehicles/miningBlastAssets';
 import {
   paintTex,
@@ -894,30 +894,6 @@ export function buildGoldMineSite(scene: THREE.Scene) {
   scene.add(group);
   const M = makeMats();
 
-  // Pencahayaan Golden-Afternoon Konstan & Stabil (Bebas Kedipan/Flash di Semua Sudut Kamera!)
-  const hemi = new THREE.HemisphereLight(0xd4e8ff, 0x6b4d34, 0.78);
-  hemi.position.set(0, 60, 0);
-  scene.add(hemi);
-
-  const sun = new THREE.DirectionalLight(0xffebd0, 3.35);
-  sun.position.set(78, 66, 52);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  const sc = sun.shadow.camera;
-  sc.left = -105;
-  sc.right = 105;
-  sc.top = 105;
-  sc.bottom = -105;
-  sc.near = 2;
-  sc.far = 350;
-  sun.shadow.bias = -0.00035;
-  sun.shadow.normalBias = 0.04;
-  scene.add(sun, sun.target);
-
-  const rim = new THREE.DirectionalLight(0x82b4ff, 0.8);
-  rim.position.set(-78, 42, -58);
-  scene.add(rim);
-
   // Medan Tunggal Kontinu (Bench Lingkaran -7.5 m Seragam + Live 3D Blast Deformation)
   const dynTerrain = buildDynamicTerrainMesh();
   const terrainMesh = dynTerrain.mesh;
@@ -1064,27 +1040,17 @@ export function buildGoldMineSite(scene: THREE.Scene) {
     group.add(im);
   }
 
-  return { group, hemi, sun, rim, terrainMesh };
+  return { group, terrainMesh };
 }
 
 export function createGoldMineWorld(scene: THREE.Scene): World {
-  const { group, hemi, sun, rim, terrainMesh } = buildGoldMineSite(scene);
+  const { group, terrainMesh } = buildGoldMineSite(scene);
 
-  let skyTex: THREE.Texture | null = null;
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, _theme: SceneTheme) => {
-    const bg = 0xdce6f2;
-    renderer.setClearColor(bg);
-    if (!skyTex) {
-      skyTex = new THREE.TextureLoader().load('/sky/sky_day_4k.jpg');
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      skyTex.colorSpace = THREE.SRGBColorSpace;
-    }
-    scn.background = skyTex;
-    scn.environment = skyTex;
-    scn.backgroundRotation.set(0, 1.35, 0);
-    scn.environmentRotation.set(0, 1.35, 0);
-    scn.fog = new THREE.Fog(bg, 380, 1900);
-  };
+  // Sore keemasan.
+  const light = () => ({
+    sky: 'cerah' as const, airColor: '#dce6f2', fogFrom: 380, view: 1900, sunPower: 3.35, sunColor: '#ffebd0',
+    ambient: 0.78, ambientSky: '#d4e8ff', ambientGround: '#6b4d34', rim: 0.8, rimColor: '#82b4ff', rimTurn: -176, rimHeight: 23,
+  });
 
   const targetMarker = new THREE.Mesh(
     new THREE.RingGeometry(0.18, 0.24, 24),
@@ -1094,13 +1060,7 @@ export function createGoldMineWorld(scene: THREE.Scene): World {
   group.add(targetMarker);
 
   const dispose = (scn: THREE.Scene) => {
-    if (skyTex) {
-      if (scn.background === skyTex) scn.background = null;
-      if (scn.environment === skyTex) scn.environment = null;
-      skyTex.dispose();
-    }
-    scn.fog = null;
-    scn.remove(group, hemi, sun, sun.target, rim);
+    scn.remove(group);
     const mats = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -1108,7 +1068,6 @@ export function createGoldMineWorld(scene: THREE.Scene): World {
       for (const mat of [m.material ?? []].flat()) mats.add(mat);
     });
     mats.forEach((m) => m.dispose());
-    sun.shadow.map?.dispose();
   };
-  return { group, walkables: [terrainMesh], hemi, sun, rim, targetMarker, setTheme, dispose };
+  return { group, walkables: [terrainMesh], targetMarker, light, reflectsSky: true, dispose };
 }

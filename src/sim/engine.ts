@@ -14,6 +14,8 @@ import { DECK, DRIVE } from './train';
 import { carPoint } from './trainBoarding';
 import { ROUTE_LENGTH, STOPS } from './railway';
 import { VehicleRider, type RiderState } from './vehicles/riderAnim';
+import { createLook, type Look } from '../look/runtime';
+import { LOOK_BASE, type LookValues } from '../look/params';
 import { WORLDS, buildSpecTerrain, createWorldFromSpecSteps, navBoundsForSpec, specVehicles } from './worlds';
 import type { VehicleSpawn } from './vehicles/vehicleManager';
 import type { RigmoMapSpec } from './customMap';
@@ -241,31 +243,7 @@ export interface TrainTelemetry {
   cruiseKmh: number | null;
 }
 
-/**
- * Kunci pusat kamera bayangan matahari ke grid texel shadow map (di ruang cahaya). Tanpa ini, kotak bayangan yang mengikuti
- * kamera bergeser sub-texel tiap frame → tepi bayangan & shadow acne di dinding curam berkedip di tempat yang sama.
- */
-const _snapOut = new THREE.Vector3();
-const _snapD = new THREE.Vector3();
-const _snapU = new THREE.Vector3();
-const _snapV = new THREE.Vector3();
-function snapShadowAnchor(sun: THREE.DirectionalLight, x: number, y: number, z: number, ox: number, oy: number, oz: number): THREE.Vector3 {
-  const sc = sun.shadow.camera;
-  const texel = Math.max(1e-4, (sc.right - sc.left) / Math.max(1, sun.shadow.mapSize.x));
-  _snapD.set(ox, oy, oz).normalize();
-  _snapU.set(0, 1, 0).cross(_snapD);
-  if (_snapU.lengthSq() < 1e-8) _snapU.set(1, 0, 0);
-  _snapU.normalize();
-  _snapV.copy(_snapD).cross(_snapU).normalize();
-  _snapOut.set(x, y, z);
-  const pu = _snapOut.dot(_snapU);
-  const pv = _snapOut.dot(_snapV);
-  const pd = _snapOut.dot(_snapD);
-  const su = Math.round(pu / texel) * texel;
-  const sv = Math.round(pv / texel) * texel;
-  const sd = Math.round(pd / (texel * 8)) * texel * 8;
-  return _snapOut.set(0, 0, 0).addScaledVector(_snapU, su).addScaledVector(_snapV, sv).addScaledVector(_snapD, sd);
-}
+const TONES = { film: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, netral: THREE.NeutralToneMapping } as const;
 
 export class Engine {
   openTimeline?:()=>void;
@@ -376,7 +354,6 @@ export class Engine {
   /** ruangan interior tempat karakter berada (null = di luar) → cutaway + kamera mengabaikan dindingnya */
   room: string | null = null;
   private previewSteps: Step[] = [];
-  private tmpCamDir = new THREE.Vector3();
   private fpsAvg = 60;
   private acc = 0;
   private last = 0;
@@ -424,8 +401,8 @@ export class Engine {
   mapLoad = { active: false, label: '', progress: 0 };
   private queuedMap: [RigmoMapSpec, (() => void) | undefined] | null = null;
 
-  /** `deferMap`: jangan bangun peta berat di konstruktor (arena ringan sebagai pengganti) — peta asli dimuat lewat `loadMapSpecAsync`. */
-  constructor(container: HTMLElement, opts: { deferMap?: boolean } = {}) {
+  /** Mulai dengan arena ringan. Map scene dimuat menyusul lewat `loadMapSpecAsync`. */
+  constructor(container: HTMLElement) {
     this.container = container;
     this.loadPersistedSettings();
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true }));
@@ -438,13 +415,12 @@ export class Engine {
     container.appendChild(r.domElement);
     container.style.background = '#000';
 
-    const initMap: MapId = opts.deferMap ? 'arena' : this.settings.map;
-    this.terrain = buildTerrain(initMap);
-    this.world = createWorld(this.scene, this.terrain, initMap);
-    this.partitionWorld();
+    this.terrain = buildTerrain('arena');
+    this.world = createWorld(this.scene, this.terrain, 'arena');
+    this.look = createLook(r, this.scene, this.world, this.terrain);
     this.loco = new Locomotion(this.terrain);
-    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[initMap].nav, NAV_R);
-    const sp0 = MAP_INFO[initMap].spawn;
+    this.loco.nav = new NavSystem(this.terrain, MAP_INFO.arena.nav, NAV_R);
+    const sp0 = MAP_INFO.arena.spawn;
     const sp0Rad = (sp0.headingDeg * Math.PI) / 180;
     this.loco.reset(sp0.x, sp0.z, sp0Rad);
     this.rig = new Rig(this.loco);
@@ -465,10 +441,6 @@ export class Engine {
     this.scene.add(this.horseDust.group);
     this.placeHorseBesidePlayer(sp0.x, sp0.z, sp0Rad, 0);
     this.horseLoco.applyToModel(this.horseView, 1);
-    if (this.settings.map === 'arena' && !opts.deferMap) {
-      this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
-      this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
-    }
     this.gizmos = new SimGizmos(this.scene);
     this.director = new Director(this.loco, this.rig, this.actions);
     this.director.speed = this.settings.speed;
@@ -511,7 +483,7 @@ export class Engine {
   }
 
   private get currentMapKey(): string {
-    return this.activeMapSpec ? `spec:${this.activeMapSpec.id}` : `map:${this.settings.map}`;
+    return `spec:${this.activeMapSpec?.id ?? 'arena'}`;
   }
 
   private loadPersistedSettings() {
@@ -709,12 +681,9 @@ export class Engine {
     this.mountCtrl.forceUnmounted(this.horseLoco);
     this.arenaNpcs?.dispose(this.scene);
     this.arenaNpcs = null;
+    this.look.dispose();
     this.world.dispose(this.scene);
     this.activeMapSpec = spec;
-    this.settings.theme = spec.theme;
-    if (spec.base === 'arena' || spec.base === 'town') {
-      this.settings.map = spec.base;
-    }
     this.terrain = buildSpecTerrain(spec);
     this.loco.terrain = this.terrain;
     this.loco.nav = new NavSystem(this.terrain, navBoundsForSpec(spec), NAV_R);
@@ -722,6 +691,7 @@ export class Engine {
     this.horseLoco.nav = this.loco.nav;
     this.world = yield* createWorldFromSpecSteps(this.scene, this.terrain, spec);
     this.partitionWorld();
+    this.look = createLook(this.renderer, this.scene, this.world, this.terrain);
     const { spawns, colliders } = specVehicles(spec, this.terrain);
     this.setupVehicles(spawns, colliders);
     if (spec.base === 'arena') {
@@ -737,6 +707,12 @@ export class Engine {
     this.horseLoco.applyToModel(this.horseView, 1);
     this.world.targetMarker.visible = false;
   }
+
+  /** Cahaya, langit, dan filter yang terpasang di map aktif. */
+  look: Look;
+  /** Look yang harus tampil di frame ini. Diisi stage dari data scene. */
+  lookValues: LookValues = LOOK_BASE;
+  lookFrame = 0;
 
   /** Statistik partisi spasial peta aktif (mesh raksasa yang dipecah → potongan yang bisa di-cull per frustum). */
   worldChunkStats = { meshes: 0, chunks: 0 };
@@ -781,33 +757,9 @@ export class Engine {
     this.horseView.setCoat(id);
   }
 
-  /** Ganti peta: bangun ulang terrain (lantai + dinding padat) & visual, lalu taruh karakter di titik spawn. */
-  private loadMap(map: MapId) {
-    this.activeMapSpec = null;
-    this.director.cancel();
-    this.mountCtrl.forceUnmounted(this.horseLoco);
-    this.arenaNpcs?.dispose(this.scene);
-    this.arenaNpcs = null;
-    this.world.dispose(this.scene);
-    this.terrain = buildTerrain(map);
-    this.loco.terrain = this.terrain;
-    this.loco.nav = new NavSystem(this.terrain, MAP_INFO[map].nav, NAV_R);
-    this.horseLoco.terrain = this.terrain;
-    this.horseLoco.nav = this.loco.nav;
-    this.world = createWorld(this.scene, this.terrain, map);
-    this.partitionWorld();
-    this.setupVehicles([]);
-    if (map === 'arena') {
-      this.arenaNpcs = new ArenaNpcManager(this.terrain, this.loco.nav, this.scene, this.settings.theme);
-      this.arenaNpcs.setEnabled(this.settings.arenaNpcs);
-    }
-    this.room = null;
-    this.applyTheme(this.settings.theme);
-    this.resetCharacter();
-  }
-
   private applyTheme(theme: SceneTheme) {
-    this.world.setTheme(this.scene, this.renderer, theme);
+    this.world.setTheme?.(theme);
+    this.look.setNight(theme === 'dark');
     this.view.setTheme(theme);
     this.horseView.setTheme(theme);
     this.horseDust.setTheme(theme);
@@ -818,7 +770,6 @@ export class Engine {
   set(p: Partial<Settings>) {
     const s = this.settings;
     const prevTheme = s.theme;
-    const prevMap = s.map;
     if (p.focal !== undefined) {
       s.focal = p.focal;
       s.fov = fovFromFocal(p.focal);
@@ -833,7 +784,6 @@ export class Engine {
     }
     if (p.distance !== undefined) this.cam.dist = p.distance;
     if (p.arenaNpcs !== undefined) this.arenaNpcs?.setEnabled(p.arenaNpcs);
-    if (s.map !== prevMap) this.loadMap(s.map);
     else if (s.theme !== prevTheme) this.applyTheme(s.theme);
     this.applyAll();
     if (p.aspect !== undefined || p.letterbox !== undefined) this.layout();
@@ -1204,9 +1154,9 @@ export class Engine {
       torsoRollDeg: P.torsoRoll * rad2deg,
       torsoTwistDeg: P.torsoTwist * rad2deg,
       zoneName:
-        this.activeMapSpec?.base === 'empty'
+        this.activeMapSpec && this.activeMapSpec.base !== 'town' && this.activeMapSpec.base !== 'arena'
           ? `${this.activeMapSpec.name} (+${activeGround.toFixed(2)}m)`
-          : describeZone(this.settings.map, activeX, activeZ, activeGround, this.room),
+          : describeZone(this.activeMapSpec?.base === 'town' ? 'town' : 'arena', activeX, activeZ, activeGround, this.room),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       actionState: this.actions.state,
@@ -1674,7 +1624,7 @@ export class Engine {
     this.director.cancel();
     this.mountCtrl.forceUnmounted(this.horseLoco);
     this.rig.clearAll(0.01);
-    const sp = this.activeMapSpec ? this.activeMapSpec.spawn : MAP_INFO[this.settings.map].spawn;
+    const sp = this.activeMapSpec?.spawn ?? MAP_INFO.arena.spawn;
     const y = (sp as { y?: number }).y ?? 0;
     const hRad = (sp.headingDeg * Math.PI) / 180;
     this.loco.reset(sp.x, sp.z, hRad, y);
@@ -2821,7 +2771,7 @@ export class Engine {
         this.mountCtrl.isActive || this.rider.active ? undefined : this.actions, this.horseLoco);
       this.updateRestPose(FIXED_DT);
       this.hazardCols.length = 0;
-      const hasHazards = this.activeMapSpec ? !!this.activeMapSpec.hazards : this.settings.map === 'arena';
+      const hasHazards = !!this.activeMapSpec?.hazards;
       if (hasHazards) {
         evalArenaHazards(this.simTime, this.hazardCols);
       }
@@ -3039,12 +2989,13 @@ export class Engine {
 
     // Air mengikuti playhead saat scrub/ekspor, termasuk saat melompat mundur.
     const world = this.activeMapSpec ? WORLDS[this.activeMapSpec.base] : undefined;
-    const daylight = this.activeMapSpec?.base === 'wpit07' || this.activeMapSpec?.look === 'wp07';
     const filmTime = !live && world?.filmClock
       ? this.timeline?.filmTimeSec?.() : undefined;
     const alpha = Math.min(1, Math.max(0, this.acc / FIXED_DT));
     const renderTime = Math.max(0, this.simTime - (1 - alpha) * FIXED_DT);
     this.world.updateDynamic?.(filmTime ?? this.simTime, live ? renderTime : filmTime, filmTime !== undefined);
+    this.look.tick(filmTime ?? renderTime);
+    this.look.apply(this.lookValues);
     this.arenaNpcs?.updateViews(live);
 
     const activeRoomX = this.isDrivingHorse() ? this.horseLoco.x : this.loco.x;
@@ -3150,39 +3101,21 @@ export class Engine {
       this.gizmos.group.visible = false;
       this.world.targetMarker.visible = false;
 
-      // Bayangan matahari (`sun`) & deteksi ruangan mengikuti VIEWPORT AKTIF USER saat ini (bukan karakter playtest!)
       const vCam = studioRender.mainCamera;
       vCam.updateMatrixWorld();
       const vPos = vCam.position;
-      vCam.getWorldDirection(this.tmpCamDir);
-      // Pusatkan kotak bayangan 14m di depan mata kamera viewport aktif agar area yang dilihat selalu tajam berbayang
-      const anchorX = vPos.x + this.tmpCamDir.x * 14;
-      const anchorZ = vPos.z + this.tmpCamDir.z * 14;
-      const anchorY = this.terrain.heightAt(anchorX, anchorZ, 0);
       this.room = this.terrain.roomAt(vPos.x, vPos.z, Math.max(0, vPos.y - 1.2));
 
       const shading = studioRender.shading ?? this.viewportShading;
       const isFinalLook = shading === 'rendered';
-      const sun = this.world.sun;
-      sun.castShadow = isFinalLook;
-      const sScale = Math.max(1, Math.abs(sun.shadow.camera.right) / 22);
-      const sx = isFinalLook ? 22 : 12;
-      const sy = isFinalLook ? 15.5 : 30;
-      const sz = isFinalLook ? 14 : 10;
-      const snapped = snapShadowAnchor(sun, anchorX, anchorY, anchorZ, sx, sy, sz);
-      sun.position.set(snapped.x + sx * sScale, snapped.y + sy * sScale, snapped.z + sz * sScale);
-      sun.target.position.copy(snapped);
-      sun.target.updateMatrixWorld();
+      this.look.sun.castShadow = isFinalLook;
 
       if (this.lastPostCamera !== studioRender.mainCamera) {
         this.post.setCamera(studioRender.mainCamera);
         this.post.motion.fresh = true;
         this.lastPostCamera = studioRender.mainCamera;
       }
-      this.renderer.toneMapping = isFinalLook ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
-      this.renderer.toneMappingExposure = Math.pow(2, studioRender.exposure) * (isFinalLook ? 0.98 : 0.95);
-      this.scene.environmentIntensity = isFinalLook ? 0.70 : shading === 'material' ? 0.18 : 0;
-      this.post.setCinematic(isFinalLook, daylight);
+      this.expose(studioRender.exposure, shading);
       const cv = this.renderer.domElement;
       this.post.setDof(
         studioRender.dofFocus,
@@ -3226,21 +3159,11 @@ export class Engine {
       if (studioRender.pipCamera) {
         studioRender.hideHelpersForShot?.(true);
         studioRender.pipCamera.updateMatrixWorld();
-        const pipPos = studioRender.pipCamera.position;
-        studioRender.pipCamera.getWorldDirection(this.tmpCamDir);
-        const pxAnchor = pipPos.x + this.tmpCamDir.x * 12;
-        const pzAnchor = pipPos.z + this.tmpCamDir.z * 12;
-        const pyAnchor = this.terrain.heightAt(pxAnchor, pzAnchor, 0);
-        // PiP melihat area yang hampir sama dengan viewport → pakai ulang shadow map render utama (hemat 1 pass bayangan penuh)
-        const reuseShadow = Math.hypot(pxAnchor - anchorX, pzAnchor - anchorZ) < 6;
+        // PiP melihat area yang hampir sama → pakai ulang peta bayangan render utama (hemat satu pass penuh).
+        const reuseShadow = studioRender.pipCamera.position.distanceTo(vPos) < 6;
         const prevShadowAuto = this.renderer.shadowMap.autoUpdate;
-        if (reuseShadow) {
-          this.renderer.shadowMap.autoUpdate = false;
-        } else {
-          sun.position.set(pxAnchor + 14 * sScale, pyAnchor + 26 * sScale, pzAnchor + 10 * sScale);
-          sun.target.position.set(pxAnchor, pyAnchor, pzAnchor);
-          sun.target.updateMatrixWorld();
-        }
+        this.renderer.shadowMap.autoUpdate = !reuseShadow;
+        this.scene.userData.keepSun = reuseShadow;
 
         const pa = studioRender.pipAspect ?? 16 / 9;
         const { w: pw, h: ph } = pipSize(this.frame.w, pa);
@@ -3264,6 +3187,7 @@ export class Engine {
         this.renderer.clearDepth();
         this.renderer.render(this.scene, studioRender.pipCamera);
         this.renderer.shadowMap.autoUpdate = prevShadowAuto;
+        this.scene.userData.keepSun = false;
         if (pipPersp) {
           pipPersp.aspect = oldAspect;
           pipPersp.updateProjectionMatrix();
@@ -3273,29 +3197,13 @@ export class Engine {
         this.renderer.autoClear = prevAutoClear;
         studioRender.hideHelpersForShot?.(false);
 
-        const reSnap = snapShadowAnchor(sun, anchorX, anchorY, anchorZ, sx, sy, sz);
-        sun.position.set(reSnap.x + sx * sScale, reSnap.y + sy * sScale, reSnap.z + sz * sScale);
-        sun.target.position.copy(reSnap);
-        sun.target.updateMatrixWorld();
       }
       this.onAfterRender?.(this.renderer.domElement);
       return;
     }
 
-    // Mode Live Sandbox / Playtest: bayangan matahari mengikuti pemain (atau 12m di depan mata Spectator bila Follow mati)
-    const sun = this.world.sun;
-    const sScalePlay = Math.max(1, Math.abs(sun.shadow.camera.right) / 22);
     this.cam.camera.updateMatrixWorld();
-    let playAnchorX = focusX;
-    let playAnchorZ = focusZ;
-    let playAnchorY = charBaseY;
-    if (!this.cam.follow) {
-      this.cam.camera.getWorldDirection(this.tmpCamDir);
-      playAnchorX = this.cam.camera.position.x + this.tmpCamDir.x * 12;
-      playAnchorZ = this.cam.camera.position.z + this.tmpCamDir.z * 12;
-      playAnchorY = this.terrain.heightAt(playAnchorX, playAnchorZ, 0);
-    }
-
+    this.cam.camera.userData.shadowFocus = undefined;
     // Gizmo diagnostik matematika di kaki player hanya tampil bila dinyalakan eksplisit oleh user di Playtest Toolbar!
     this.gizmos.group.visible = s.showGaitGizmos || s.showWaypoints || s.showFocusPlane;
     if (this.gizmos.group.visible) {
@@ -3319,18 +3227,8 @@ export class Engine {
     if (this.gameMode && pcam.isPerspectiveCamera) this.screenCull.update(pcam, this.renderer.domElement.height);
     const pShade = this.viewportShading;
     const isPlayFinal = pShade === 'rendered';
-    sun.castShadow = isPlayFinal;
-    const psx = isPlayFinal ? 22 : 12;
-    const psy = isPlayFinal ? 15.5 : 30;
-    const psz = isPlayFinal ? 14 : 10;
-    const pSnap = snapShadowAnchor(sun, playAnchorX, playAnchorY, playAnchorZ, psx, psy, psz);
-    sun.position.set(pSnap.x + psx * sScalePlay, pSnap.y + psy * sScalePlay, pSnap.z + psz * sScalePlay);
-    sun.target.position.copy(pSnap);
-    sun.target.updateMatrixWorld();
-    this.renderer.toneMapping = isPlayFinal ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = Math.pow(2, s.exposure) * (isPlayFinal ? 0.98 : 0.95);
-    this.scene.environmentIntensity = isPlayFinal ? 0.70 : pShade === 'material' ? 0.18 : 0;
-    this.post.setCinematic(isPlayFinal, daylight);
+    this.look.sun.castShadow = isPlayFinal;
+    this.expose(s.exposure, pShade);
     this.post.setDof(focus, isPlayFinal ? s.aperture : 0);
     this.post.setMotion(isPlayFinal ? s.motionBlur : 0);
     const prevBgP = this.scene.background;
@@ -3345,6 +3243,15 @@ export class Engine {
     this.scene.background = prevBgP;
     this.scene.fog = prevFogP;
   };
+
+  /** Pencahayaan kamera dan pewarnaan look. Mode Solid / Material memakai pratinjau netral. */
+  private expose(ev: number, shading: string) {
+    const final = shading === 'rendered', v = this.lookValues;
+    this.renderer.toneMapping = final ? TONES[v.tone] : THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 2 ** (ev + v.exposure) * (final ? 0.98 : 0.95);
+    this.scene.environmentIntensity = (final ? 0.7 : shading === 'material' ? 0.18 : 0) * v.reflect;
+    this.post.setLook(final ? v : null, this.lookFrame);
+  }
 
   dispose() {
     cancelAnimationFrame(this.raf);

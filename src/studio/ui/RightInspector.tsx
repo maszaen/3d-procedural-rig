@@ -38,8 +38,10 @@ import {
   IconScene,
   IconSearch,
   IconTrash,
+  IconSun,
   IconWorld,
 } from './BlenderIcons';
+import { LookPanel } from './LookPanel';
 import {
   BlenderCheck,
   BlenderPropRow,
@@ -50,7 +52,9 @@ import {
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
-export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast';
+export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast' | 'look';
+/** Tab yang tidak membahas kamera terpilih. */
+const NO_CAMERA: InspectorTab[] = ['anim', 'cast', 'look'];
 
 const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
 
@@ -99,7 +103,7 @@ export function RightInspector({
   useEffect(() => {
     if (animActorId) {
       setSelectedActorId(animActorId);
-      if (activeTab !== 'cast') setActiveTab('anim');
+      if (activeTab !== 'cast' && activeTab !== 'look') setActiveTab('anim');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animActorId]);
@@ -426,7 +430,8 @@ export function RightInspector({
               { id: 'lens', label: 'Lensa', title: 'Lensa, goyangan & fokus kamera', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'curve', label: 'Kurva', title: 'Interpolasi & kurva keyframe kamera', Icon: IconCurve, color: 'text-[#E6A835]' },
               { group: 'Proyek' },
-              { id: 'world', label: 'Dunia', title: 'Dunia, scene & paket .rigmo', Icon: IconWorld, color: 'text-[#D86B6B]' },
+              { id: 'look', label: 'Look', title: 'Cahaya, langit, kabut, dan filter warna scene', Icon: IconSun, color: 'text-[#E6C335]' },
+              { id: 'world', label: 'Dunia', title: 'Isi dunia dan catatan scene', Icon: IconWorld, color: 'text-[#D86B6B]' },
               { id: 'output', label: 'Output', title: 'Format & render', Icon: IconOutput, color: 'text-[#D9D9D9]' },
             ] as const
           ).map((t, i) => {
@@ -457,11 +462,12 @@ export function RightInspector({
         <div className="flex-1 overflow-y-auto bg-[#303030] pb-3">
           {activeTab === 'anim' && <AnimInspector session={session} stage={stage} />}
           {activeTab === 'cast' && <CastPanel session={session} stage={stage} />}
-          {activeTab !== 'anim' && activeTab !== 'cast' && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
+          {activeTab === 'look' && <LookPanel session={session} />}
+          {!NO_CAMERA.includes(activeTab) && proj.aiStage.actors.filter(a => a.id === selectedActorId).map(actor => (
             <ActorRoute key={proj.id + actor.id} actor={actor} session={session} />
           ))}
           {/* Context Breadcrumb Bar ala Blender */}
-          {activeTab !== 'anim' && activeTab !== 'cast' && <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
+          {!NO_CAMERA.includes(activeTab) && <div className="flex h-[27px] items-center justify-between border-b border-[#222222] bg-[#2A2A2A] px-2.5 text-[11.5px]">
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <IconCamera width={13} height={13} className="shrink-0 text-[#57B87B]" />
               <input
@@ -1373,37 +1379,10 @@ export function RightInspector({
             </div>
           )}
 
-          {/* ────────── TAB: WORLD & .RIGMO PACK ────────── */}
+          {/* ────────── TAB: DUNIA ────────── */}
           {activeTab === 'world' && (
             <div>
               <BlenderSection title="World Environment">
-                <BlenderPropRow label="Sun / Sky">
-                  <div className="grid grid-cols-2 gap-[1px] overflow-hidden rounded-[3px] bg-[#262626]">
-                    <button
-                      type="button"
-                      onClick={() => session.setMapTheme('light')}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        session.map.theme === 'light'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Daylight
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => session.setMapTheme('dark')}
-                      className={`h-[22px] cursor-pointer text-[11px] ${
-                        session.map.theme === 'dark'
-                          ? 'bg-[#4772B3] font-medium text-white'
-                          : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-                      }`}
-                    >
-                      Night / Dark
-                    </button>
-                  </div>
-                </BlenderPropRow>
-
                 {session.map.base === 'arena' && (
                   <BlenderPropRow label="">
                     <BlenderCheck

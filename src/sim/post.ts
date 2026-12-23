@@ -5,7 +5,7 @@
  * Motion blur = akumulasi temporal (shutter terbuka lebih lama):
  *     out = mix( frame_baru , out_sebelumnya , k ) ,   k = S^(Δt·60)
  *
- * CinematicGradePass aktif khusus pada mode `Rendered` (bola shading paling kanan) & saat export video final:
+ * GradePass aktif khusus pada mode `Rendered` (bola shading paling kanan) & saat export video final:
  *   • Screen-Space Contact Ambient Occlusion (SSAO ringan dari DepthTexture tanpa render ulang geometri)
  *   • Soft HDR Sunlight Bloom (pendaran lembut highlight matahari, krom, lampu & suar)
  *   • Perspektif atmosferik kedalaman & Filmic Color Grading (kontras S-curve, vibrance alami, highlight hangat & bayangan langit sejuk)
@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { mineDaylightGrade } from './wPit07/grade';
+import { gradeShader, gradeUniforms, setGrade } from '../look/grade';
+import type { LookValues } from '../look/params';
 
 /**
  * Pola sampel bokeh yang sama dengan BokehShader three.js (cincin 0.4 dengan skala 1 / 0.9 / 0.7 / 0.4).
@@ -195,16 +196,11 @@ export class DofPass extends Pass {
   }
 }
 
-/**
- * CinematicGradePass — Pass visual khusus mode `Rendered` (bola paling kanan) & Final Export:
- *   1. Contact Ambient Occlusion berbasis depth buffer (mempertegas lipatan bench tambang, roda/rantai, kolong kendaraan)
- *   2. Soft HDR Sunlight Bloom (pendaran hangat cahaya matahari & pantulan logam/lampu)
- *   3. Perspektif atmosferik halus di kejauhan + Filmic Color Grading (vibrance alami, highlight matahari hangat, shadow langit biru sejuk)
- */
-export class CinematicGradePass extends Pass {
-  private readonly standardGrade: string;
+/** Pewarnaan akhir satu frame. Rumusnya di src/look/grade.ts. */
+export class GradePass extends Pass {
   camera: THREE.Camera;
   depthTexture: THREE.DepthTexture;
+  readonly look = gradeUniforms();
   readonly material: THREE.ShaderMaterial;
   readonly uniforms: Record<string, THREE.IUniform>;
   private quad: FullScreenQuad;
@@ -214,6 +210,7 @@ export class CinematicGradePass extends Pass {
     this.camera = camera;
     this.depthTexture = depthTexture;
     this.uniforms = {
+      ...this.look,
       tColor: { value: null },
       tDepth: { value: depthTexture },
       invRes: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
@@ -221,129 +218,9 @@ export class CinematicGradePass extends Pass {
       farClip: { value: 1000 },
     };
     this.material = new THREE.ShaderMaterial({
-      defines: { PERSPECTIVE_CAMERA: 1 },
-      uniforms: this.uniforms,
-      vertexShader: VS,
-      fragmentShader: /* glsl */ `
-        #include <common>
-        #include <packing>
-        varying vec2 vUv;
-        uniform sampler2D tColor;
-        uniform sampler2D tDepth;
-        uniform vec2 invRes;
-        uniform float nearClip;
-        uniform float farClip;
-
-        float linearDist(const in vec2 uv) {
-          float raw = texture2D(tDepth, uv).x;
-          #if PERSPECTIVE_CAMERA == 1
-          return max(-perspectiveDepthToViewZ(raw, nearClip, farClip), 1e-3);
-          #else
-          return max(-orthographicDepthToViewZ(raw, nearClip, farClip), 1e-3);
-          #endif
-        }
-
-        vec3 brightPass(const in vec3 c) {
-          float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          float knee = smoothstep(1.32, 3.15, lum);
-          return c * knee;
-        }
-
-        void main() {
-          vec3 col = texture2D(tColor, vUv).rgb;
-          float zC = linearDist(vUv);
-          bool isSky = zC >= farClip * 0.94;
-
-          // 1) Multi-Scale Contact Ambient Occlusion (stabil di segala sudut kamera, 100% bebas kedip)
-          if (!isSky) {
-            float radFine = clamp(17.0 / sqrt(max(1.0, zC * 0.25)), 2.5, 12.0);
-            float radBroad = radFine * 2.25;
-            float maxFine = clamp(0.18 + zC * 0.024, 0.22, 2.2);
-            float maxBroad = clamp(0.72 + zC * 0.072, 0.85, 7.2);
-            float minBias = 0.015 + zC * 0.0016;
-            const vec2 DIRS[6] = vec2[6](
-              vec2( 1.000,  0.000), vec2( 0.500,  0.866), vec2(-0.500,  0.866),
-              vec2(-1.000,  0.000), vec2(-0.500, -0.866), vec2( 0.500, -0.866)
-            );
-            float occF = 0.0;
-            float occB = 0.0;
-            for (int i = 0; i < 6; i++) {
-              vec2 uvF = clamp(vUv + DIRS[i] * invRes * radFine, vec2(0.001), vec2(0.999));
-              float dzF = zC - linearDist(uvF);
-              if (dzF > minBias && dzF < maxFine) {
-                occF += 1.0 - smoothstep(maxFine * 0.4, maxFine, dzF);
-              }
-              vec2 dirB = vec2(DIRS[i].x * 0.866 - DIRS[i].y * 0.5, DIRS[i].x * 0.5 + DIRS[i].y * 0.866);
-              vec2 uvB = clamp(vUv + dirB * invRes * radBroad, vec2(0.001), vec2(0.999));
-              float dzB = zC - linearDist(uvB);
-              if (dzB > minBias * 2.2 && dzB < maxBroad) {
-                occB += 1.0 - smoothstep(maxBroad * 0.42, maxBroad, dzB);
-              }
-            }
-            float occ = clamp((occF * 0.60 + occB * 0.46) / 3.9, 0.0, 1.0);
-            col *= mix(vec3(1.0), vec3(0.42, 0.48, 0.60), occ * 0.88);
-
-            vec3 blurNear = 0.25 * (
-              texture2D(tColor, clamp(vUv + vec2( invRes.x, 0.0) * 1.3, vec2(0.001), vec2(0.999))).rgb +
-              texture2D(tColor, clamp(vUv + vec2(-invRes.x, 0.0) * 1.3, vec2(0.001), vec2(0.999))).rgb +
-              texture2D(tColor, clamp(vUv + vec2(0.0,  invRes.y) * 1.3, vec2(0.001), vec2(0.999))).rgb +
-              texture2D(tColor, clamp(vUv + vec2(0.0, -invRes.y) * 1.3, vec2(0.001), vec2(0.999))).rgb
-            );
-            col = max(vec3(0.0), col + (col - blurNear) * 0.18);
-          }
-
-          // 2) HDR Specular Bloom konstan
-          vec2 aspectStep = vec2(invRes.x * 14.0, invRes.y * 14.0);
-          vec3 bloom = brightPass(col) * 0.18;
-          const vec2 BDIRS[8] = vec2[8](
-            vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
-            vec2(0.707, 0.707), vec2(-0.707, 0.707), vec2(-0.707, -0.707), vec2(0.707, -0.707)
-          );
-          for (int i = 0; i < 8; i++) {
-            bloom += brightPass(texture2D(tColor, clamp(vUv + BDIRS[i] * aspectStep, vec2(0.002), vec2(0.998))).rgb) * 0.05;
-            bloom += brightPass(texture2D(tColor, clamp(vUv + BDIRS[i] * aspectStep * 2.4, vec2(0.002), vec2(0.998))).rgb) * 0.025;
-          }
-          col += bloom * vec3(1.04, 0.98, 0.88) * 0.18;
-
-          // 3) Perspektif atmosferik kedalaman konstan (bebas kedip saat kamera berputar)
-          if (!isSky) {
-            float aerial = smoothstep(190.0, 940.0, zC) * 0.19;
-            col = mix(col, vec3(0.72, 0.81, 0.92), aerial);
-          }
-
-          // 4) Filmic Color Grading seimbang
-          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          vec3 shadowTone = col * vec3(0.91, 0.96, 1.06);
-          vec3 highTone = col * vec3(1.05, 1.01, 0.94);
-          col = mix(shadowTone, highTone, smoothstep(0.05, 0.56, lum));
-          col = pow(max(col, vec3(0.0)), vec3(1.08)) * 1.01;
-
-          float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          float maxC = max(col.r, max(col.g, col.b));
-          float minC = min(col.r, min(col.g, col.b));
-          float sat = (maxC - minC) / max(maxC, 1e-4);
-          float vib = 0.25 * (1.0 - sat * 0.72);
-          col = mix(vec3(l2), col, 1.0 + vib);
-
-          vec2 dUv = (vUv - 0.5) * vec2(1.05, 1.0);
-          float vig = 1.0 - dot(dUv, dUv) * 0.16;
-          col *= clamp(vig, 0.86, 1.0);
-
-          gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
-        }
-      `,
-      depthTest: false,
-      depthWrite: false,
+      defines: { PERSPECTIVE_CAMERA: 1 }, uniforms: this.uniforms, vertexShader: VS, fragmentShader: gradeShader, depthTest: false, depthWrite: false,
     });
-    this.standardGrade = this.material.fragmentShader;
     this.quad = new FullScreenQuad(this.material);
-  }
-
-  setMineDaylight(enabled: boolean) {
-    const shader = enabled ? mineDaylightGrade : this.standardGrade;
-    if (this.material.fragmentShader === shader) return;
-    this.material.fragmentShader = shader;
-    this.material.needsUpdate = true;
   }
 
   setSize(w: number, h: number) {
@@ -410,7 +287,7 @@ export class PostFX {
   private sceneRT: THREE.WebGLRenderTarget;
   bokeh: DofPass;
   motion = new MotionBlurPass();
-  grade: CinematicGradePass;
+  grade: GradePass;
   output = new OutputPass();
   readonly depthTexture: THREE.DepthTexture;
 
@@ -424,7 +301,7 @@ export class PostFX {
     this.bokeh.depthTex = this.depthTexture;
     this.bokeh.enabled = false;
     this.motion.enabled = false;
-    this.grade = new CinematicGradePass(camera, this.depthTexture);
+    this.grade = new GradePass(camera, this.depthTexture);
     this.grade.enabled = false;
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bokeh);
@@ -444,9 +321,10 @@ export class PostFX {
     this.sceneRT.setSize(Math.round(w * pr), Math.round(h * pr));
     this.grade.setSize(Math.round(w * pr), Math.round(h * pr));
   }
-  setCinematic(enabled: boolean, wp07Film = false) {
-    this.grade.setMineDaylight(wp07Film);
-    this.grade.enabled = enabled;
+  /** null = tanpa pewarnaan (mode Solid / Material). */
+  setLook(v: LookValues | null, frame: number) {
+    this.grade.enabled = !!v;
+    if (v) setGrade(this.grade.look, v, frame);
   }
   setDof(focus: number, amount: number, phys?: { fstop: number; focalMm: number; aspect: number }) {
     const u = this.bokeh.uniforms as unknown as Record<string, { value: number }>;

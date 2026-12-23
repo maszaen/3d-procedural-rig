@@ -19,28 +19,13 @@ export function createWP07(scene: T.Scene): World {
     dewatering(k);
   });
   batchParts(assemblies);
-  const sun = new T.DirectionalLight(0xffedd2, 2.48),
-    hemi = new T.HemisphereLight(0xf6fbff, 0xe3c7a4, 1.43),
-    rim = new T.DirectionalLight(0xc4e3ff, 0.46);
-  sun.position.set(-220, 340, 165);
-  rim.position.set(100, 72, -110);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -312, right: 312, top: 312, bottom: -312, near: 1, far: 940 });
-  sun.shadow.normalBias = 0.045;
-  sun.shadow.bias = -0.00008;
-  sun.shadow.radius = 2;
   const targetMarker = new T.Mesh(new T.RingGeometry(0.3, 0.4, 32), new T.MeshBasicMaterial({ color: 0x44f5dd }));
   targetMarker.visible = false;
   targetMarker.rotation.x = -Math.PI / 2;
   group.add(targetMarker);
-  scene.add(group, sun, sun.target, hemi, rim);
-  function setTheme(s: T.Scene) {
-    s.background = new T.Color(0xcde2e8);
-    s.fog = new T.FogExp2(0xcde2e8, 0.00145);
-  }
+  scene.add(group);
   function dispose(s: T.Scene) {
-    s.remove(group, sun, sun.target, hemi, rim);
+    s.remove(group);
     const mats = new Set<T.Material>(),
       geos = new Set<T.BufferGeometry>(),
       maps = new Set<T.Texture>();
@@ -59,7 +44,11 @@ export function createWP07(scene: T.Scene): World {
       m.dispose();
     });
     maps.forEach((t) => t.dispose());
-    sun.shadow.dispose();
   }
-  return { group, walkables, hemi, sun, rim, targetMarker, setTheme, dispose };
+  // Siang film: awan 8K, matahari hangat, udara berdebu.
+  const light = () => ({
+    sky: 'awan' as const, airColor: '#b5c9d6', view: 1730, sunPower: 3.32, sunColor: '#ffefda', sunAzimuth: 122.12, sunHeight: 44.56, shadowSoft: 2.05,
+    ambient: 1.43, ambientSky: '#f6fbff', ambientGround: '#e3c7a4', rim: 0.46, rimColor: '#c4e3ff', rimTurn: -79.85, rimHeight: 25.84,
+  });
+  return { group, walkables, targetMarker, light, dispose };
 }

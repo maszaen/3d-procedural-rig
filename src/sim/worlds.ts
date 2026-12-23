@@ -10,7 +10,6 @@ import { NW_COLLIDERS, NW_VEHICLE_SPAWNS, createNucleonWorld, nucleonWorldGround
 import { createNp01World } from './np01/np01World';
 import { createWP07Site } from './wPit07/film';
 import { walkGround } from './wPit07/ground';
-import { daylightTown } from './wPit07/townDaylight';
 import { addElements, applyDeclarativeElements, createEmptyWorld, type MapBaseId, type RigmoMapSpec } from './customMap';
 import { Kit, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
@@ -111,7 +110,7 @@ export function createWorldFromSpec(scene: THREE.Scene, terrain: Terrain, spec: 
   return runSteps(createWorldFromSpecSteps(scene, terrain, spec));
 }
 
-/** Bangun dunia dasar bertahap, tempelkan perubahan map di atasnya, lalu pasang look. */
+/** Bangun dunia dasar bertahap, lalu tempelkan perubahan map di atasnya. */
 export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, spec: RigmoMapSpec): BuildSteps<World> {
   const def = WORLDS[spec.base];
   yield def.loading;
@@ -123,18 +122,14 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
     const layer = addElements(world.group, spec.elements, world.walkables);
     const { setTheme, dispose, ready } = world;
     world.ready = Promise.all([ready, layer.ready]).then(() => undefined);
-    world.setTheme = (s, renderer, theme) => {
-      setTheme(s, renderer, theme);
+    world.setTheme = (theme) => {
+      setTheme?.(theme);
       layer.setTheme(theme);
     };
     world.dispose = (s) => {
       layer.dispose();
       dispose(s);
     };
-  }
-  if (spec.look === 'wp07' && spec.base === 'town') {
-    yield 'Cahaya film';
-    daylightTown(scene, world, terrain);
   }
   return world;
 }

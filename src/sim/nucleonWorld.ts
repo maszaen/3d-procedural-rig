@@ -12,7 +12,7 @@
  *   • 100% Fisika Asli: Terrain heightfield + `StaticCollider` + `WheeledPhysics` untuk armada & 14 lalu lintas aktif.
  */
 import * as THREE from 'three';
-import type { World, SceneTheme } from './world';
+import type { World } from './world';
 import type { Terrain } from './terrain';
 import {
   groundDetailTex,
@@ -365,30 +365,6 @@ export function createNucleonWorld(scene: THREE.Scene): World {
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
   const runtimeColliders: StaticCollider[] = [];
-
-  /* ── 1. Pencahayaan Siang Cerah (Tanpa Malam Hari) ── */
-  const hemi = new THREE.HemisphereLight(0xf6f2e8, 0x625c50, 1.05);
-  hemi.position.set(0, 180, 0);
-  scene.add(hemi);
-
-  const sun = new THREE.DirectionalLight(0xfff3de, 2.25);
-  sun.position.set(320, 480, -240);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera;
-  sc.left = -280;
-  sc.right = 280;
-  sc.top = 280;
-  sc.bottom = -280;
-  sc.near = 20;
-  sc.far = 1200;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.05;
-  scene.add(sun, sun.target);
-
-  const rim = new THREE.DirectionalLight(0xdce8f8, 0.42);
-  rim.position.set(-280, 160, 320);
-  scene.add(rim);
 
   /* ── 2. Mesh Medan Kontinu + Gunung Crestwood + Teluk Pantai Barat-Selatan (100% Bertekstur) ── */
   const terrainX0 = -1140;
@@ -1542,22 +1518,10 @@ export function createNucleonWorld(scene: THREE.Scene): World {
     else stepTrafficPhysics(dt);
   };
 
-  let skyTex: THREE.Texture | null = null;
-  const setTheme = (scn: THREE.Scene, renderer: THREE.WebGLRenderer, _theme: SceneTheme) => {
-    // 100% Siang Hari (`tanpa malam hari`) bahkan bila pemanggil membawa flag theme apa pun
-    const bg = 0xdbe6f2;
-    renderer.setClearColor(bg);
-    if (!skyTex) {
-      skyTex = new THREE.TextureLoader().load('/sky/sky_day_4k.jpg');
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      skyTex.colorSpace = THREE.SRGBColorSpace;
-    }
-    scn.background = skyTex;
-    scn.environment = skyTex;
-    scn.backgroundRotation.set(0, 1.15, 0);
-    scn.environmentRotation.set(0, 1.15, 0);
-    scn.fog = new THREE.Fog(bg, 720, 3400);
-  };
+  const light = () => ({
+    sky: 'cerah' as const, airColor: '#dbe6f2', fogFrom: 720, view: 3400, sunPower: 2.25, sunColor: '#fff3de',
+    ambient: 1.05, ambientSky: '#f6f2e8', ambientGround: '#625c50', rim: 0.42, rimColor: '#dce8f8', rimTurn: 99, rimHeight: 21,
+  });
 
   const targetMarker = new THREE.Mesh(
     new THREE.RingGeometry(0.18, 0.24, 24),
@@ -1569,13 +1533,7 @@ export function createNucleonWorld(scene: THREE.Scene): World {
 
   const dispose = (scn: THREE.Scene) => {
     cityRefs.showroom?.dispose();
-    if (skyTex) {
-      if (scn.background === skyTex) scn.background = null;
-      if (scn.environment === skyTex) scn.environment = null;
-      skyTex.dispose();
-    }
-    scn.fog = null;
-    scn.remove(group, hemi, sun, sun.target, rim);
+    scn.remove(group);
     const mats = new Set<THREE.Material>();
     group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -1585,18 +1543,15 @@ export function createNucleonWorld(scene: THREE.Scene): World {
       else if (mm) mats.add(mm);
     });
     mats.forEach((m) => m.dispose());
-    sun.shadow.map?.dispose();
   };
 
   return {
     group,
     walkables,
-    hemi,
-    sun,
-    rim,
     targetMarker,
     updateDynamic,
-    setTheme,
+    light,
+    reflectsSky: true,
     dispose,
   };
 }
