@@ -60,18 +60,18 @@ export const CHANNELS_OF: Record<CamChannel, Array<{ id: string; label: string }
     { id: 'shakeFreq', label: 'Frequency' },
   ],
   optics: [
-    { id: 'focusDist', label: 'Focus Dist' },
+    { id: 'focusDist', label: 'Focus Distance' },
     { id: 'aperture', label: 'Aperture' },
     { id: 'motionBlur', label: 'Motion Blur' },
     { id: 'exposure', label: 'Exposure' },
   ],
   track: [
-    { id: 'aim', label: 'Track To (bidik)' },
+    { id: 'aim', label: 'Track To (aim)' },
     { id: 'follow', label: 'Follow Position' },
   ],
   smooth: [
-    { id: 'smoothPos', label: 'Smooth Posisi' },
-    { id: 'smoothTrack', label: 'Smooth Bidik' },
+    { id: 'smoothPos', label: 'Position Smoothing' },
+    { id: 'smoothTrack', label: 'Aim Smoothing' },
   ],
 };
 
@@ -452,7 +452,7 @@ const LEGACY_WORLDS: Record<string, MapBaseId> = {
 /** Versi 2: satu file = satu `map` untuk semua scene. */
 function upgradeV2(file: RigmoFile & { map?: RigmoMapSpec }) {
   const map = file.map;
-  if (!map) throw new Error('Blok "map" tidak ditemukan di dalam file .rigmo.');
+  if (!map) throw new Error('The "map" block is missing from the .rigmo file.');
   map.base = LEGACY_WORLDS[map.id] ?? map.base;
   file.maps = [map];
   for (const p of file.projects) p.mapId = map.id;
@@ -481,18 +481,18 @@ export function parseRigmoJson(raw: string): RigmoFile {
   try {
     obj = JSON.parse(raw);
   } catch {
-    throw new Error('File bukan JSON .rigmo yang valid.');
+    throw new Error('The file is not valid .rigmo JSON.');
   }
-  if (!obj || typeof obj !== 'object') throw new Error('Isi file .rigmo kosong.');
+  if (!obj || typeof obj !== 'object') throw new Error('The .rigmo file is empty.');
   const file = obj as RigmoFile;
-  if (file.format !== RIGMO_FORMAT_ID) throw new Error('File ini bukan project Rigmo.');
+  if (file.format !== RIGMO_FORMAT_ID) throw new Error('This file is not a Rigmo project.');
   const version: number = file.version;
-  if (version !== 2 && version !== RIGMO_VERSION) throw new Error(`Versi project ${version} belum didukung.`);
-  if (!Array.isArray(file.projects) || file.projects.length === 0) throw new Error('Project harus punya minimal 1 scene.');
+  if (version !== 2 && version !== RIGMO_VERSION) throw new Error(`Project version ${version} is not supported yet.`);
+  if (!Array.isArray(file.projects) || file.projects.length === 0) throw new Error('A project needs at least 1 scene.');
   if (version === 2) upgradeV2(file);
   for (const m of file.maps ?? []) upgradeLight(m);
   file.version = RIGMO_VERSION;
-  if (!file.maps?.length) throw new Error('Project tidak punya map.');
+  if (!file.maps?.length) throw new Error('The project has no map.');
   for (const p of file.projects) {
     if (!file.maps.some((m) => m.id === p.mapId)) p.mapId = file.maps[0].id;
     upgradeSound(p);
@@ -503,7 +503,7 @@ export function parseRigmoJson(raw: string): RigmoFile {
     for (const key of p.aiStage?.keys ?? []) {
       if (key.kind !== 'move' || key.path === undefined) continue;
       if (!validActorPath(key.path) || ![key.x, key.z, key.heading, key.frame].every(Number.isFinite)) {
-        throw new Error('Jalur aktor tidak valid pada key ' + key.id);
+        throw new Error('Invalid actor path at key ' + key.id);
       }
     }
     p.fps = FPS;
@@ -576,6 +576,10 @@ export function emptyFile(title: string, map = copyMap(baseMap('parkour')!.spec)
   };
 }
 
+/** Batas panjang lensa (mm), di slider, Graph Editor, dan perhitungan kamera. */
+export const FOCAL = { min: 5, max: 400 } as const;
+export const clampFocal = (mm: number) => Math.max(FOCAL.min, Math.min(FOCAL.max, mm));
+
 export function fovOfFocal(focalMm: number): number {
-  return fovFromFocal(Math.max(5, Math.min(260, focalMm)));
+  return fovFromFocal(clampFocal(focalMm));
 }

@@ -70,7 +70,7 @@ export function newsDesk(root: string) {
     /** Kirim perintah ke halaman dan tunggu jawabannya. */
     async order(name: string, args: Record<string, unknown>): Promise<unknown> {
       for (let i = 0; !pages && i < 40; i++) await new Promise((r) => setTimeout(r, 250));
-      if (!pages) throw new Error('Rigmo terbuka, tapi halamannya belum siap.');
+      if (!pages) throw new Error('Rigmo is open, but its page is not ready yet.');
       const id = Math.random().toString(36).slice(2);
       const reply = new Promise((done) => answers.set(id, done));
       tell({ order: { id, name, args } });

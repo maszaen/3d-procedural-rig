@@ -76,9 +76,9 @@ Semua berakhiran `.rigmo`, dibuka lewat File, Buka atau impor (Ctrl+O).
 
 | File | Isi | Dibuat lewat |
 | --- | --- | --- |
-| Project | ZIP: seluruh folder project beserta suara, skrip, dan preset look yang dipakai | File, Simpan salinan (Ctrl+Shift+S) |
-| Look, map, kamera | JSON | Menu File |
-| Grafis, pemeran, rekaman gerak | JSON | Tombol Ekspor di panelnya |
+| Project | ZIP: seluruh folder project beserta suara, skrip, dan preset look yang dipakai | File, Save a Copy (Ctrl+Shift+S) |
+| Look, map, kamera | JSON | Menu File, Export |
+| Grafis, pemeran, rekaman gerak | JSON | Tombol Export di panelnya |
 
 File JSON-nya berbentuk `{ "rigmo": "look", "versi": 1, "nama": "...", "isi": { ... } }`, jadi AI bisa membuatnya langsung.
 Project dari orang lain yang membawa skrip selalu ditanyakan dulu sebelum skripnya dipakai.
@@ -88,5 +88,5 @@ Project dari orang lain yang membawa skrip selalu ditanyakan dulu sebelum skripn
 - Kamera dan look yang sudah diatur user tidak diubah kecuali diminta.
 - Base map tidak diubah. Perubahan tempat untuk satu film ditulis di `elements` map project.
 - Angka acak selalu dari benih tetap (`mulberry32` di `rigmo/sim/mathx`), supaya gambarnya sama setiap diputar.
-- Teks di layar memakai bahasa Indonesia, tanpa tanda pisah panjang.
+- Teks di film mengikuti bahasa filmnya, tanpa tanda pisah panjang.
 - Sebelum bilang selesai, lihat hasilnya lewat `rigmo gambar`.

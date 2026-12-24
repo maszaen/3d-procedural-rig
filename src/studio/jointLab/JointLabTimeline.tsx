@@ -3,7 +3,8 @@
  * Seragam dengan `CameraTimeline`: header `#2D2D2D` dengan dropdown (`Speed ▾`, `Playback ▾`),
  * tombol transport SVG native di tengah, timecode `#212121` di kanan, & ruler `#1D1D1D` + jarum `#4772B3`.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Dropdown } from '../ui/Popup';
+import { useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Terrain } from '../../sim/terrain';
 import {
   IconDopeSheet,
@@ -27,15 +28,6 @@ export function JointLabTimeline({ store, terrain, onFocusCharacter }: Props) {
   useSyncExternalStore(store.subscribe, () => store.getSnapshotKey());
 
   const barRef = useRef<HTMLDivElement | null>(null);
-  const [openMenu, setOpenMenu] = useState<'speed' | 'playback' | null>(null);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    const close = () => setOpenMenu(null);
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [openMenu]);
-
   const dur = store.durationSec;
   const cur = store.currentTimeSec;
   const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
@@ -86,103 +78,24 @@ export function JointLabTimeline({ store, terrain, onFocusCharacter }: Props) {
             <IconDopeSheet width={12} height={12} />
           </span>
 
-          {/* Speed Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenMenu(openMenu === 'speed' ? null : 'speed')}
-              className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 font-mono text-[11px] ${
-                openMenu === 'speed'
-                  ? 'bg-[#4772B3] text-white'
-                  : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
-              }`}
-            >
-              <span>Speed: {store.playbackRate.toFixed(2)}×</span>
-              <span className="text-[9px] opacity-75">▾</span>
-            </button>
-            {openMenu === 'speed' && (
-              <div className="absolute bottom-[24px] left-0 z-50 w-[160px] rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                {SLOWMO_PRESETS.map((sp) => {
-                  const active = Math.abs(store.playbackRate - sp) < 0.008;
-                  return (
-                    <button
-                      key={sp}
-                      type="button"
-                      onClick={() => {
-                        store.setPlaybackRate(sp);
-                        setOpenMenu(null);
-                      }}
-                      className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] font-mono text-[11px] ${active ? 'bg-[#4772B3] text-white' : 'hover:bg-[#4772B3] hover:text-white'}`}
-                    >
-                      <span>{sp.toFixed(2)}× {sp === 1 ? '(Real-Time)' : 'Slow-Mo'}</span>
-                      {active && <span>✓</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <Dropdown
+            label={`Speed: ${store.playbackRate.toFixed(2)}×`}
+            width={170}
+            items={() => SLOWMO_PRESETS.map((sp) => ({ label: `${sp.toFixed(2)}× ${sp === 1 ? '(Real-Time)' : 'Slow-Mo'}`, on: Math.abs(store.playbackRate - sp) < 0.008, run: () => store.setPlaybackRate(sp) }))}
+          />
 
-          {/* Playback Options Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenMenu(openMenu === 'playback' ? null : 'playback')}
-              className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                openMenu === 'playback'
-                  ? 'bg-[#4772B3] text-white'
-                  : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
-              }`}
-            >
-              Playback
-            </button>
-            {openMenu === 'playback' && (
-              <div className="absolute bottom-[24px] left-0 z-50 w-[185px] rounded-[6px] bg-[#181818] p-[4px] text-[11px] text-[#E6E6E6] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    store.setLoop(!store.loop);
-                    setOpenMenu(null);
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                >
-                  <span>{store.loop ? '✓ ' : ''}Loop Playback</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onFocusCharacter();
-                    setOpenMenu(null);
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                >
-                  <span>Focus Character</span>
-                  <span className="font-mono text-[10px] text-[#9E9E9E]">F</span>
-                </button>
-                <div className="my-1 h-[1px] bg-[#383838]" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    store.extendDurationSec(1.0);
-                    setOpenMenu(null);
-                  }}
-                  className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                >
-                  Extend Duration +1.0s
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    store.extendDurationSec(2.0);
-                    setOpenMenu(null);
-                  }}
-                  className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                >
-                  Extend Duration +2.0s
-                </button>
-              </div>
-            )}
-          </div>
+          <Dropdown
+            look="bare"
+            label="Playback"
+            width={185}
+            items={() => [
+              { label: 'Loop Playback', on: store.loop, run: () => store.setLoop(!store.loop) },
+              { label: 'Focus Character', meta: 'F', run: onFocusCharacter },
+              '-',
+              { label: 'Extend Duration +1.0s', run: () => store.extendDurationSec(1) },
+              { label: 'Extend Duration +2.0s', run: () => store.extendDurationSec(2) },
+            ]}
+          />
         </div>
 
         {/* Tengah: Transport Controls SVG Native Blender */}

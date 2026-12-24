@@ -9,4 +9,4 @@ const load = async (file: string, unicodeRange: string) => {
 export const fontsReady: Promise<void> = typeof document === 'undefined' || !document.fonts
   ? Promise.resolve()
   : Promise.all([load('google-sans', 'U+0-FF, U+131, U+152-153, U+2BB-2DC, U+2000-206F, U+20AC, U+2122, U+2191-2193, U+2212, U+2215'), load('google-sans-ext', 'U+100-2BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C4')])
-      .then(() => undefined, (e: unknown) => console.warn('Google Sans gagal dimuat, memakai huruf cadangan.', e));
+      .then(() => undefined, (e: unknown) => console.warn('Google Sans could not be loaded, using the fallback font.', e));

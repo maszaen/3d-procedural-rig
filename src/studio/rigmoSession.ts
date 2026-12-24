@@ -58,9 +58,8 @@ import {
   TRAIN_CH,
   TRAIN_ID,
 } from './anim/animRig';
-import { allCamKeyLists, CAM_CHANNELS, camKeysOf } from './rigmoFormat';
+import { allCamKeyLists, CAM_CHANNELS, camKeysOf, clampFocal } from './rigmoFormat';
 import type { Projection } from '../sim/cameraRig';
-import { MAP_INFO } from '../sim/world';
 import type { CameraGizmoMode } from './cameraEntity';
 import {
   activeCutAt,
@@ -649,22 +648,22 @@ export class RigmoSession {
     const out: SceneRecSubject[] = [];
     for (const a of st.actors) out.push({ kind: 'actor', id: a.id, name: a.name || a.id });
     for (const h of st.horses ?? []) out.push({ kind: 'horse', id: h.id, name: h.name || h.id });
-    if (this.trainAvailable) out.push({ kind: 'train', id: TRAIN_ID, name: 'Kereta No. 27' });
+    if (this.trainAvailable) out.push({ kind: 'train', id: TRAIN_ID, name: 'Train No. 27' });
     return out;
   }
 
   placeProceduralMove(actorId: string, f0: number, samples: number[]) {
-    const name = this.animMovePace === 'walk' ? 'Jalan' : 'Lari';
+    const name = this.animMovePace === 'walk' ? 'Walk' : 'Run';
     const clip = { id: rigmoId('move'), name, createdAt: new Date().toISOString(), n: samples.length / HUMAN_FLOATS, human: samples };
     const { f1 } = this.applySceneRecording({
       f0, clip, parts: [{ actorId, part: 'human', cutIn: true }], blend: 4, after: 'hold',
     });
-    this.animNotice = `${name} tersimpan di f${f0}–${f1}. Ctrl+Z untuk membatalkan.`;
+    this.animNotice = `${name} saved at f${f0} to f${f1}. Ctrl+Z to undo.`;
     this.seek(f1);
   }
 
   placeHorseMove(move: ProceduralHorseMove, f0: number) {
-    const name = HORSE_PACES[move.pace].label + (move.rider ? ' · Berkuda' : ' · Kuda');
+    const name = HORSE_PACES[move.pace].label + (move.rider ? ' · Riding' : ' · Horse');
     const clip: TakeClip = {
       id: rigmoId('move'), name, createdAt: new Date().toISOString(), n: move.samples.length / HORSE_FLOATS,
       horse: move.samples, human: move.rider ? move.riderSamples : undefined, mounted: !!move.rider,
@@ -674,7 +673,7 @@ export class RigmoSession {
     ];
     if (move.rider) parts.push({ actorId: move.rider.id, part: 'human', cutIn: true });
     const { f1 } = this.applySceneRecording({ f0, clip, parts, blend: 4, after: 'hold', riderInSeatSpace: true });
-    this.animNotice = `${name} tersimpan di f${f0}–${f1}. Ctrl+Z untuk membatalkan.`;
+    this.animNotice = `${name} saved at f${f0} to f${f1}. Ctrl+Z to undo.`;
     this.seek(f1);
   }
 
@@ -932,7 +931,7 @@ export class RigmoSession {
       return file;
     }
     // Belum ada project di browser ini: kanvas kosong sampai daftar di disk terbaca (syncFromStores).
-    return emptyFile('Project baru');
+    return emptyFile('New Project');
   }
 
   private readDoc(docId: string, text: string | null): RigmoFile | null {
@@ -942,7 +941,7 @@ export class RigmoSession {
       file.docId = docId;
       return file;
     } catch (error) {
-      console.warn('Project tidak terbaca', docId, error);
+      console.warn('The project could not be read', docId, error);
       return null;
     }
   }
@@ -1394,7 +1393,7 @@ export class RigmoSession {
     const L = this.activeLayer(tr);
     const w = layerWeight(tr, L);
     if (w < 1e-3) {
-      this.animNotice = 'Layer aktif di-mute / bobot 0 / bukan solo. Aktifkan dulu untuk mengedit.';
+      this.animNotice = 'The active layer is muted, at weight 0, or not the solo layer. Enable it before editing.';
       this.notify();
       return null;
     }
@@ -1466,7 +1465,7 @@ export class RigmoSession {
     for (const id in all) if (!control || id.startsWith(control + '.')) values[id] = all[id];
     if (control) for (const c of controlDef(rig, control)?.channels ?? []) values[chKey(control, c.id)] ??= 0;
     this.animClipboard = { rig, values };
-    this.animNotice = `Pose disalin (${control ? controlDef(rig, control)?.label : 'semua kontrol'}). Ctrl+V tempel, Ctrl+Shift+V tempel cermin.`;
+    this.animNotice = `Pose copied (${control ? controlDef(rig, control)?.label : 'all controls'}). Ctrl+V to paste, Ctrl+Shift+V to paste mirrored.`;
     this.notify();
     return true;
   }
@@ -2135,14 +2134,14 @@ export class RigmoSession {
     if (!base) return;
     this.pause();
     this.flushFileSave(true);
-    await this.adopt(emptyFile(title.trim() || 'Project baru', copyMap(base.spec)));
+    await this.adopt(emptyFile(title.trim() || 'New Project', copyMap(base.spec)));
   }
 
   /** Duplikat project aktif beserta semua scene dan map-nya. */
   async duplicateDoc(title: string): Promise<void> {
     this.flushFileSave(true);
     this.copiedFrom = this.docId;
-    await this.adopt({ ...structuredClone(this.recorded()), title: title.trim() || `${this.file.title} (salinan)` });
+    await this.adopt({ ...structuredClone(this.recorded()), title: title.trim() || `${this.file.title} (copy)` });
   }
 
   renameDoc(title: string) {
@@ -2168,7 +2167,7 @@ export class RigmoSession {
     if (docId === this.docId) {
       this.docId = '';
       const next = this.latestDoc();
-      if (!next || !(await this.openDoc(next.docId))) await this.adopt(emptyFile('Project baru'));
+      if (!next || !(await this.openDoc(next.docId))) await this.adopt(emptyFile('New Project'));
     }
     this.notify();
   }
@@ -2179,7 +2178,7 @@ export class RigmoSession {
   baseMaps(): Array<{ id: string; name: string; about: string; thumb?: string; spec: RigmoMapSpec; mine?: boolean }> {
     return [
       ...BASE_MAPS.map((b) => ({ id: b.id, name: b.name, about: b.about, thumb: b.thumb, spec: b.spec })),
-      ...this.mapLib.items.map((a) => ({ id: a.id, name: a.name, about: a.about ?? (a.source ? `Dari project ${a.source}` : ''), spec: a.spec, mine: true })),
+      ...this.mapLib.items.map((a) => ({ id: a.id, name: a.name, about: a.about ?? (a.source ? `From the project ${a.source}` : ''), spec: a.spec, mine: true })),
     ];
   }
 
@@ -2262,7 +2261,7 @@ export class RigmoSession {
     this.flushFileSave(true);
     file.title = tidyLabel(file.title);
     for (const p of file.projects) p.title = tidyLabel(p.title);
-    if (this.docs.some((d) => d.title === file.title)) file.title = `${file.title} (impor)`;
+    if (this.docs.some((d) => d.title === file.title)) file.title = `${file.title} (imported)`;
     void this.adopt(file);
   }
 
@@ -2308,7 +2307,7 @@ export class RigmoSession {
     this.pushUndoSnapshot();
     const copy = structuredClone(src);
     copy.id = rigmoId('scn');
-    copy.title = `${src.title} (salinan)`;
+    copy.title = `${src.title} (copy)`;
     const idx = this.file.projects.findIndex((p) => p.id === projectId);
     this.file.projects.splice(idx + 1, 0, copy);
     this.file.activeProjectId = copy.id;
@@ -2463,22 +2462,16 @@ export class RigmoSession {
   /** File lama menyimpan daftar spot sendiri. Tambah lokasi baru hanya di UI,
    * tanpa mengganti koordinat sutradara atau mengubah file saat dibuka. */
   get mapTeleports() {
-    const map = this.map;
-    const saved = map.teleports ?? [];
-    if (map.base !== 'town') return saved;
-    const ids = new Set(saved.map((spot) => spot.id));
-    const spots = saved.map(spot => {
-      if (spot.id === 'pier' && spot.label === 'Dermaga') return { ...spot, label: 'Gardu Pandang Willow' };
-      // Hanya pindahkan titik lama yang masih di lokasi bawaan.
-      if ((spot.id === 'willowCreek' && spot.x === -82 && spot.z === 206) ||
-          (spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) ||
-          (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129)) {
-        const current = MAP_INFO.town.teleports.find(t => t.id === spot.id);
-        if (current) return { ...current, label: spot.label };
-      }
-      return spot;
+    const { map } = this, saved = map.teleports ?? [], base = BASE_MAPS.find((m) => m.spec.base === map.base)?.spec.teleports ?? [];
+    const now = new Map(base.map((t) => [t.id, t])), ids = new Set(saved.map((s) => s.id));
+    const spots = saved.map((spot) => {
+      const t = now.get(spot.id);
+      if (!t) return spot;
+      // Titik lama yang masih di lokasi bawaan pindah ke lokasi yang baru.
+      const old = map.base === 'town' && ((spot.id === 'willowCreek' && spot.x === -82 && spot.z === 206) || (spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) || (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129));
+      return old ? t : { ...spot, label: t.label };
     });
-    return [...spots, ...MAP_INFO.town.teleports.filter((spot) => !ids.has(spot.id))];
+    return map.base === 'town' ? [...spots, ...base.filter((t) => !ids.has(t.id))] : spots;
   }
 
   setStudioMode(mode: StudioModeId) {
@@ -2963,7 +2956,7 @@ export class RigmoSession {
     const cur = this.evalCameraAtCurrentFrame(cameraId);
     const existing = cam.lensKeys.find((k) => k.frame === f);
 
-    const focal = Math.max(5, Math.min(240, patch.focal ?? existing?.focal ?? cur.focal));
+    const focal = clampFocal(patch.focal ?? existing?.focal ?? cur.focal);
     const roll = Math.max(-90, Math.min(90, patch.roll ?? existing?.roll ?? cur.roll));
     const projection = patch.projection ?? existing?.projection ?? cur.projection;
 
@@ -3422,6 +3415,10 @@ export class RigmoSession {
       return;
     }
     this.pushUndoSnapshot();
+    this.insertChannelKeyAtPlayhead(cameraId, channel);
+  }
+  /** Key baru dengan nilai yang sekarang terlihat. Snapshot undo urusan pemanggil. */
+  insertChannelKeyAtPlayhead(cameraId: string, channel: CamChannel) {
     if (channel === 'transform') this.updateCameraTransform(cameraId, {}, { forceKey: true });
     else if (channel === 'lens') this.updateCameraLens(cameraId, {}, { forceKey: true });
     else if (channel === 'shake') this.updateCameraShake(cameraId, {}, { forceKey: true });
@@ -3880,9 +3877,9 @@ export class RigmoSession {
     const p = this.project;
     const name = p.aiStage.actors.find((a) => a.id === actorId)?.name ?? (p.aiStage.horses ?? []).find((h) => h.id === actorId)?.name ?? actorId;
     if (bone && bone.startsWith('part:')) return `${name} › ${this.partLabeler?.(actorId, bone.slice(5)) ?? bone.slice(5)}`;
-    if (bone === 'head') return `${name} › Kepala`;
+    if (bone === 'head') return `${name} › Head`;
     if (bone === 'chest') return `${name} › Dada`;
-    if (bone === 'pelvis') return `${name} › Pinggul`;
+    if (bone === 'pelvis') return `${name} › Hips`;
     return name;
   }
 

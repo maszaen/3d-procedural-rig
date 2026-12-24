@@ -47,8 +47,11 @@ Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terda
   README singkat.
 - **Skrip dan uji tidak pernah menulis ke `projects/`.** `scripts/app.mjs` sudah menahannya. Pakai itu, jangan membuka
   browser sendiri.
-- Teks di layar: bahasa Indonesia, tanpa tanda pisah panjang, tanpa pita warna mencolok di atas gambar. Keterangan mode
-  tempatnya di baris atas. Tombol yang sudah ada tidak dihilangkan saat merapikan.
+- Teks aplikasi (menu, tooltip, pesan, nama preset dan map): bahasa Inggris yang rapi, tanpa tanda pisah panjang. Isi film
+  mengikuti bahasa filmnya.
+- Tampilan aplikasi: tanpa pita warna mencolok di atas gambar, keterangan mode tempatnya di baris atas. Tombol yang sudah
+  ada tidak dihilangkan saat merapikan. Menu dan panel melayang selalu lewat `src/studio/ui/Popup.tsx`. Key selalu `Diamond`
+  dan warna klip dari `TRACK` di `src/studio/ui/timeline/parts.tsx`. Yang jenuh hanya klip di timeline, sisanya netral.
 - Gerak dasar manusia (termasuk menyamping saat membidik) dan kuda sudah disetujui. Perbaiki, jangan diganti.
 - Angka acak di film selalu `mulberry32(benih)`, supaya gambar sama setiap diputar.
 

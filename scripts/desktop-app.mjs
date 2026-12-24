@@ -17,16 +17,24 @@ process.env.RIGMO_ROOT = root;
 /** Berkas aplikasi hasil `npm run installer -- --folder`. Kosong = dari kode sumber. */
 export const installed = process.env.RIGMO_TERPASANG;
 const { main, env } = installed ? {} : await prepare();
-export async function start() {
+/** `early` = kembali selagi layar pembukanya mungkin masih terbuka. */
+export async function start({ early = false } = {}) {
   const args = [`--user-data-dir=${home}`, ...(linux ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [])];
   const { RIGMO_ROOT: _, ...plain } = process.env;
   // Yang terpasang membaca folder kerjanya dari pengaturan, seperti setelah user memilihnya.
   if (installed) writeFileSync(join(home, 'pengaturan.json'), JSON.stringify({ root }));
   const app = await _electron.launch(installed ? { executablePath: installed, args, env: plain, timeout: 60000 } : { executablePath: electron, args: [...args, main], env, timeout: 60000 });
-  const page = await app.firstWindow(), errors = [];
+  // Jendela pertama adalah layar pembuka. Yang diuji jendela utamanya.
+  let page = null;
+  for (let i = 0; !page && i < 600; i++) {
+    page = app.windows().find((w) => /^(rigmo|http):/.test(w.url()) && !w.url().includes('splash.html')) ?? null;
+    if (!page) await new Promise((r) => setTimeout(r, 50));
+  }
+  const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 120000 });
   await page.evaluate(() => window.rigmo.session.ready);
+  if (!early) for (let i = 0; i < 400 && (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)) > 1; i++) await page.waitForTimeout(50);
   return { app, page, errors };
 }
 export async function quit(app) {

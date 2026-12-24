@@ -4,7 +4,7 @@
  */
 import { controlDef, controlsOf, evalKeys, layerCh, upsertKey, type AnimInterp, type AnimKey } from '../anim/animRig';
 import type { EvaluatedCameraPose } from '../cameraEval';
-import { camKeysOf, makeCurve, type CamChannel, type ChannelCurves, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
+import { camKeysOf, FOCAL, makeCurve, type BezierTuple, type CamChannel, type ChannelCurves, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
 import type { KeyRef, RigmoSession } from '../rigmoSession';
 import { LOOK_PARAMS, type LookId, type NumberParam } from '../../look/params';
 import { lookKeyAt } from '../../look/look';
@@ -48,6 +48,8 @@ export interface ChannelSource {
   /** Kurva sesudah titik-titik ini. */
   setCurve(refs: PointRef[], curve: CurveSpec): void;
   add(ch: string, f: number, v: number): void;
+  /** Titik baru tepat di kurva. Bentuknya tidak berubah, ruasnya hanya dibelah. */
+  insert(ch: string, f: number): PointRef | null;
   remove(refs: PointRef[]): void;
 }
 
@@ -55,6 +57,88 @@ export const find = (s: ChannelSource, r: PointRef) => {
   const ch = s.channels.find((c) => c.id === r.ch), i = ch ? ch.points.findIndex((p) => p.id === r.id) : -1;
   return ch && i >= 0 ? { ch, i, p: ch.points[i], next: ch.points[i + 1] as Point | undefined } : null;
 };
+
+/* ═══════════════ Bezier ═══════════════ */
+
+const custom = (b: BezierTuple): CurveSpec => ({ preset: 'custom', bezier: b.map((v) => +v.toFixed(6)) as BezierTuple });
+const THIRDS: BezierTuple = [1 / 3, 1 / 3, 2 / 3, 2 / 3];
+
+/** Ruas sesudah titik ke-i sebagai bezier. Yang halus otomatis dihitung dari kemiringan di kedua ujungnya. null = tahan. */
+export function bezierOf(source: ChannelSource, c: Channel, i: number): BezierTuple | null {
+  const a = c.points[i], b = c.points[i + 1], curve = c.curves[i];
+  if (!a || !b || curve?.preset === 'hold') return null;
+  if (curve) return curve.preset === 'linear' || curve.preset === 'smoothPath' ? THIRDS : curve.bezier;
+  const dv = b.v - a.v, span = b.f - a.f, h = span / 200;
+  if (Math.abs(dv) < 1e-6) return [1 / 3, 0, 2 / 3, 1];
+  const [[, up, , dn]] = source.sample([c.id], [a.f, a.f + h, b.f - 1e-3, b.f - h]);
+  return [1 / 3, ((up - a.v) / h) * (span / 3) / dv, 2 / 3, 1 - ((b.v - dn) / h) * (span / 3) / dv];
+}
+
+/** Belah kurva di bagian waktu `t`. Dua potongannya disambung sama persis dengan asalnya. */
+export function splitCurve(curve: CurveSpec, t: number): [CurveSpec, CurveSpec] {
+  if (curve.preset === 'hold' || curve.preset === 'linear' || curve.preset === 'smoothPath') return [structuredClone(curve), structuredClone(curve)];
+  const [x1, y1, x2, y2] = curve.bezier;
+  let lo = 0, hi = 1;
+  for (let n = 0; n < 40; n++) {
+    const u = (lo + hi) / 2, w = 1 - u;
+    if (3 * w * w * u * x1 + 3 * w * u * u * x2 + u ** 3 < t) lo = u;
+    else hi = u;
+  }
+  const mix = (a: number, b: number) => a + (b - a) * lo;
+  // Titik kendali kiri dan kanan, lalu dihitung ulang sebagai bagian 0..1 dari ruasnya masing-masing.
+  const cut = (p1: number, p2: number) => {
+    const a = mix(0, p1), m = mix(p1, p2), d = mix(p2, 1), b = mix(a, m), c = mix(m, d), s = mix(b, c), flat = (v: number) => (Math.abs(v) < 1e-6 ? 1 : v);
+    return { left: [a / flat(s), Math.abs(s) < 1e-6 ? 1 : b / s], right: [Math.abs(1 - s) < 1e-6 ? 0 : (c - s) / (1 - s), Math.abs(1 - s) < 1e-6 ? 1 : (d - s) / (1 - s)] };
+  };
+  const x = cut(x1, x2), y = cut(y1, y2);
+  return [custom([x.left[0], y.left[0], x.left[1], y.left[1]]), custom([x.right[0], y.right[0], x.right[1], y.right[1]])];
+}
+
+/** Gagang yang sudah dihapus menempel di titiknya sendiri, jadi tidak digambar. */
+export const noHandle = (b: BezierTuple, side: 0 | 1) => (side ? b[2] === 1 && b[3] === 1 : b[0] === 0 && b[1] === 0);
+
+/** Hapus atau kembalikan gagang titik-titik ini. `side` kosong = keduanya. */
+export function setHandles(source: ChannelSource, refs: PointRef[], on: boolean, only?: 0 | 1) {
+  for (const r of refs) {
+    const at = find(source, r);
+    for (const side of [0, 1] as const) {
+      const i = at ? at.i - side : -1, bz = at && i >= 0 && (only === undefined || only === side) ? bezierOf(source, at.ch, i) : null;
+      if (!at || !bz || noHandle(bz, side) !== on) continue;
+      const end: [number, number] = on ? (side ? [2 / 3, 2 / 3] : [1 / 3, 1 / 3]) : side ? [1, 1] : [0, 0];
+      source.setCurve([{ ch: r.ch, id: at.ch.points[i].id }], custom(side ? [bz[0], bz[1], ...end] : [...end, bz[2], bz[3]]));
+      // Kedua sisi satu titik bisa ada di ruas yang berbeda, tapi titik berikutnya bisa berbagi ruas yang sama.
+      at.ch.curves[i] = custom(side ? [bz[0], bz[1], ...end] : [...end, bz[2], bz[3]]);
+    }
+  }
+}
+
+/** Menyeret titik. Gagang yang dibentuk sendiri ikut bergeser utuh, jadi lengkung di sekitar titiknya tidak rusak. */
+export function dragPoints(source: () => ChannelSource, refs: PointRef[]): PointDrag {
+  const s = source(), drag = s.drag(refs), mine = new Set(refs.map((r) => `${r.ch}|${r.id}`));
+  const held = refs.flatMap((r) => {
+    const at = find(s, r);
+    return at ? [at.i - 1, at.i].filter((i) => at.ch.curves[i]?.preset === 'custom' && at.ch.points[i + 1]).map((i) => {
+      const a = at.ch.points[i], b = at.ch.points[i + 1], [x1, y1, x2, y2] = at.ch.curves[i]!.bezier, df = b.f - a.f, dv = b.v - a.v;
+      return { ch: r.ch, a: a.id, b: b.id, moved: [mine.has(`${r.ch}|${a.id}`), mine.has(`${r.ch}|${b.id}`)], bz: [x1, y1, x2, y2] as BezierTuple, out: [x1 * df, y1 * dv], in: [(x2 - 1) * df, (y2 - 1) * dv] };
+    }) : [];
+  });
+  return {
+    move(df, dv) {
+      drag.move(df, dv);
+      if (!held.length) return;
+      const now = source(), to = new Map(refs.map((r, i) => [`${r.ch}|${r.id}`, drag.refs(df)[i]?.id]));
+      for (const h of held) {
+        const id = (old: string, moved: boolean) => (moved ? to.get(`${h.ch}|${old}`) ?? old : old);
+        const at = find(now, { ch: h.ch, id: id(h.a, h.moved[0]) }), b = at?.next;
+        if (!at || !b || b.id !== id(h.b, h.moved[1])) continue;
+        const span = b.f - at.p.f, rise = b.v - at.p.v, x = (v: number) => Math.max(0, Math.min(1, v)), flat = Math.abs(rise) < 1e-6;
+        now.setCurve([{ ch: h.ch, id: at.p.id }], custom([x(h.out[0] / span), flat ? h.bz[1] : h.out[1] / rise, x(1 + h.in[0] / span), flat ? h.bz[3] : 1 + h.in[1] / rise]));
+      }
+    },
+    refs: drag.refs,
+  };
+}
+
 const shortest = (d: number) => ((((d % 360) + 540) % 360) - 180);
 /** Sudut dibuka supaya kurva tidak melompat 360°. */
 function unwrap(vs: number[], from?: number) {
@@ -88,30 +172,36 @@ const plain = (id: string, label: string, group: string, track: CamChannel, colo
 
 const CAM_DEFS: CamDef[] = [
   ...AX.map((a, i): CamDef => ({
-    id: `p${a.toLowerCase()}`, label: `Posisi ${a}`, group: 'Posisi', track: 'transform', color: ['#F0565A', '#7FCB4C', '#4C93F0'][i], unit: 'm',
+    id: `p${a.toLowerCase()}`, label: `Position ${a}`, group: 'Position', track: 'transform', color: ['#F0565A', '#7FCB4C', '#4C93F0'][i], unit: 'm',
     // Kamera yang mengikuti aktor menyimpan jaraknya, bukan posisi dunianya.
     get: (k) => (k.aimMode === 'followActor' ? part(k, 'followOffset', i) : part(k, 'eye', i)),
     at: (p) => (p.aimMode === 'followActor' ? p.followOffset[i] : p.rawEye[i]),
   })),
   ...AX.map((a, i): CamDef => ({
-    id: `r${a.toLowerCase()}`, label: ['Dongak (tilt)', 'Toleh (pan)', 'Miring (roll)'][i], group: 'Rotasi', track: 'transform',
+    id: `r${a.toLowerCase()}`, label: ['Tilt', 'Pan', 'Miring (roll)'][i], group: 'Rotation', track: 'transform',
     color: ['#FF8F7A', '#C3EE7A', '#7FC4FF'][i], unit: '°', wrap: i === 1,
     get: (k) => (k.aimMode === 'rotation' ? part(k, 'rot', i) : null), at: (p) => p.rot[i],
   })),
   ...AX.map((a, i): CamDef => ({
-    id: `t${a.toLowerCase()}`, label: `Bidikan ${a}`, group: 'Titik bidik', track: 'transform', color: ['#B4625F', '#6E9455', '#5677A8'][i], unit: 'm',
+    id: `t${a.toLowerCase()}`, label: `Aim ${a}`, group: 'Aim Point', track: 'transform', color: ['#B4625F', '#6E9455', '#5677A8'][i], unit: 'm',
     get: (k) => (k.aimMode === 'rotation' ? null : part(k, 'target', i)), at: (p) => (p.aimMode === 'point' ? p.rawTarget[i] : p.targetOffset[i]),
   })),
-  { id: 'oyaw', label: 'Geser bingkai kiri kanan', group: 'Bingkai', track: 'transform', color: '#FF6FD8', unit: '°', curve: 'ry', get: (k) => (follows(k) ? ((k.aimYawOffset as number) ?? 0) : null), at: (p) => p.aimYawOffset },
-  { id: 'opitch', label: 'Geser bingkai atas bawah', group: 'Bingkai', track: 'transform', color: '#9D7BFF', unit: '°', curve: 'rx', get: (k) => (follows(k) ? ((k.aimPitchOffset as number) ?? 0) : null), at: (p) => p.aimPitchOffset },
-  plain('focal', 'Panjang lensa', 'Lensa', 'lens', '#C77DFF', 'mm', (p) => p.focal, 5, 260),
-  plain('roll', 'Miring lensa', 'Lensa', 'lens', '#FF8FB1', '°', (p) => p.roll),
-  plain('shake', 'Kekuatan', 'Guncangan', 'shake', '#E6A835', '', (p) => p.shake, 0, 1),
-  plain('shakeFreq', 'Kecepatan', 'Guncangan', 'shake', '#B8864B', 'Hz', (p) => p.shakeFreq, 0),
-  plain('focusDist', 'Jarak fokus', 'Fokus', 'optics', '#5AD1C8', 'm', (p) => p.resolvedFocusDist, 0.05),
-  plain('aperture', 'Blur latar', 'Fokus', 'optics', '#9FB3C8', '', (p) => p.aperture, 0),
-  plain('motionBlur', 'Blur gerak', 'Fokus', 'optics', '#D0D0D0', '', (p) => p.motionBlur, 0, 1),
-  plain('exposure', 'Pencahayaan', 'Fokus', 'optics', '#F5E663', 'EV', (p) => p.exposure),
+  { id: 'oyaw', label: 'Framing Horizontal', group: 'Framing', track: 'transform', color: '#FF6FD8', unit: '°', curve: 'ry', get: (k) => (follows(k) ? ((k.aimYawOffset as number) ?? 0) : null), at: (p) => p.aimYawOffset },
+  { id: 'opitch', label: 'Framing Vertical', group: 'Framing', track: 'transform', color: '#9D7BFF', unit: '°', curve: 'rx', get: (k) => (follows(k) ? ((k.aimPitchOffset as number) ?? 0) : null), at: (p) => p.aimPitchOffset },
+  plain('focal', 'Focal Length', 'Lens', 'lens', '#C77DFF', 'mm', (p) => p.focal, FOCAL.min, FOCAL.max),
+  plain('roll', 'Lens Roll', 'Lens', 'lens', '#FF8FB1', '°', (p) => p.roll),
+  plain('shake', 'Strength', 'Shake', 'shake', '#E6A835', '', (p) => p.shake, 0, 1),
+  plain('shakeFreq', 'Frequency', 'Shake', 'shake', '#B8864B', 'Hz', (p) => p.shakeFreq, 0),
+  plain('focusDist', 'Focus Distance', 'Focus', 'optics', '#5AD1C8', 'm', (p) => p.resolvedFocusDist, 0.05),
+  plain('aperture', 'Aperture', 'Focus', 'optics', '#9FB3C8', '', (p) => p.aperture, 0),
+  plain('motionBlur', 'Motion Blur', 'Focus', 'optics', '#D0D0D0', '', (p) => p.motionBlur, 0, 1),
+  plain('exposure', 'Exposure', 'Focus', 'optics', '#F5E663', 'EV', (p) => p.exposure),
+];
+/** Jalur halus (Smooth Path) menghitung sumbu-sumbu ini bersama, dan `lead` yang menentukan. `when` = kanal yang diatur. */
+const TEAMS = [
+  { lead: 'px', when: ['px', 'py', 'pz'], all: ['px', 'py', 'pz'] },
+  { lead: 'tx', when: ['tx', 'ty', 'tz'], all: ['tx', 'ty', 'tz'] },
+  { lead: 'tx', when: ['rx', 'ry'], all: ['rx', 'ry', 'tx', 'ty', 'tz'] },
 ];
 const camDef = Object.fromEntries(CAM_DEFS.map((d) => [d.id, d])) as Record<string, CamDef>;
 
@@ -121,7 +211,7 @@ export function cameraSource(session: RigmoSession, cam: RigmoCamera): ChannelSo
     const all = keysOf(d.track), points: Point[] = [], curves: Channel['curves'] = [];
     all.forEach((k) => {
       let v = d.get(k), locked = false;
-      if (v === null && d.group === 'Rotasi' && d.id !== 'rz' && k.aimMode === 'point') {
+      if (v === null && d.group === 'Rotation' && d.id !== 'rz' && k.aimMode === 'point') {
         // Bidikan titik: arah pandangnya hasil hitungan. Digeser = key ini berubah jadi rotasi bebas.
         v = d.at(session.evalCameraAt(cam.id, k.frame));
       }
@@ -172,14 +262,45 @@ export function cameraSource(session: RigmoSession, cam: RigmoCamera): ChannelSo
       };
     },
     setCurve(refs, curve) {
-      for (const r of refs) session.setKeyChannelCurve(cam.id, camDef[r.ch].track, r.id, camDef[r.ch].curve ?? r.ch, curve);
+      const set = (r: PointRef, ch: string, c: CurveSpec) => session.setKeyChannelCurve(cam.id, camDef[r.ch].track, r.id, ch, c);
+      for (const r of refs) {
+        const name = camDef[r.ch].curve ?? r.ch, team = TEAMS.find((t) => t.when.includes(name)), key = camDef[r.ch].track === 'transform' ? keysOf('transform').find((k) => k.id === r.id) : undefined;
+        const smooth = !!team && !!key && (key.chCurves?.[team.lead] ?? key.curve).preset === 'smoothPath';
+        // Jalur halus dihitung untuk semua sumbunya sekaligus. Kalau satu sumbu diatur sendiri, yang lain dibekukan dulu
+        // ke bentuknya sekarang.
+        if (team && smooth !== (curve.preset === 'smoothPath')) for (const other of team.all) {
+          if (other === name || refs.some((q) => q.id === r.id && (camDef[q.ch].curve ?? q.ch) === other)) continue;
+          const c = channels.find((x) => x.id === other), i = c?.points.findIndex((p) => p.id === r.id) ?? -1, bz = c && i >= 0 && smooth ? bezierOf(self, c, i) : null;
+          set(r, other, bz ? custom(bz) : curve);
+        }
+        set(r, name, curve);
+      }
     },
     add(ch, f, v) {
       const { track } = camDef[ch];
       session.seek(f);
-      if (!session.hasKeyAtFrame(cam.id, track, f)) session.toggleChannelKeyAtPlayhead(cam.id, track);
+      if (!session.hasKeyAtFrame(cam.id, track, f)) session.insertChannelKeyAtPlayhead(cam.id, track);
       const k = keysOf(track).find((x) => x.frame === f);
       if (k) session.setKeyChannelValue(cam.id, track, k.id, ch, v);
+    },
+    insert(ch, f) {
+      const { track } = camDef[ch], old = keysOf(track), a = [...old].reverse().find((k) => k.frame < f), b = old.find((k) => k.frame > f);
+      session.seek(f);
+      if (!session.hasKeyAtFrame(cam.id, track, f)) session.insertChannelKeyAtPlayhead(cam.id, track);
+      const k = keysOf(track).find((x) => x.frame === f);
+      if (!k) return null;
+      if (a && b) {
+        // Satu key kamera memuat semua kanal di treknya, jadi semua kurvanya dibelah di waktu yang sama.
+        const t = (f - a.frame) / (b.frame - a.frame);
+        [a.curve, k.curve] = splitCurve(a.curve, t);
+        const own = Object.entries(a.chCurves ?? {}).flatMap(([id, c]) => (c ? [[id, splitCurve(c, t)] as const] : []));
+        if (own.length) {
+          a.chCurves = Object.fromEntries(own.map(([id, c]) => [id, c[0]]));
+          k.chCurves = Object.fromEntries(own.map(([id, c]) => [id, c[1]]));
+        }
+        session.commit(false);
+      }
+      return { ch, id: k.id };
     },
     remove(refs) {
       session.setSelectedKeys(refs.map(key));
@@ -251,6 +372,13 @@ export function motionSource(session: RigmoSession, actorId: string, control: st
       now[ch] = upsertKey(now[ch], f, limit(ch, v));
       session.commit();
     },
+    insert(ch, f) {
+      const now = store(), old = now[ch] ?? [], a = [...old].reverse().find((k) => k.f < f), b = old.find((k) => k.f > f), curve = a && b ? curveOfAnim(a) : null;
+      const [left, right] = a && b && curve ? splitCurve(curve, (f - a.f) / (b.f - a.f)) : [null, null];
+      now[ch] = upsertKey(old, f, evalKeys(old, f)).map((k) => (left && k.f === a!.f ? withCurve(k, left) : right && k.f === f ? withCurve(k, right) : k));
+      session.commit();
+      return { ch, id: String(f) };
+    },
     remove(refs) {
       const now = store();
       for (const r of refs) {
@@ -294,6 +422,18 @@ export function lookSource(session: RigmoSession): ChannelSource {
     add(ch, f, v) {
       look.putKey(ch as LookId, f, v);
       session.commit();
+    },
+    insert(ch, f) {
+      const id = ch as LookId, old = look.keys(id), a = [...old].reverse().find((k) => k.f < f), b = old.find((k) => k.f > f);
+      look.putKey(id, f, lookKeyAt(id, old, f));
+      const made = look.keyAt(id, f);
+      if (!made) return null;
+      if (a && b) {
+        const [left, right] = splitCurve(a.curve, (f - a.f) / (b.f - a.f));
+        look.setCurve([{ id, key: a.id }], left);
+        look.setCurve([{ id, key: made.id }], right);
+      } else session.commit();
+      return { ch, id: made.id };
     },
     remove: (refs) => look.removeKeys(refs.map((r) => ({ id: r.ch as LookId, key: r.id }))),
   };

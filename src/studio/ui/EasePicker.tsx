@@ -38,20 +38,20 @@ export const GROUP_CH: Record<EaseGroup, string[]> = {
   smoothTrack: ['smoothTrack'],
 };
 export const GROUP_LABEL: Record<EaseGroup, string> = {
-  loc: 'Lokasi',
-  rot: 'Rotasi / Arah',
+  loc: 'Position',
+  rot: 'Rotation / Aim',
   focal: 'Focal Length',
   roll: 'Dutch Roll',
-  shake: 'Kekuatan Shake',
-  shakeFreq: 'Frekuensi Shake',
-  focusDist: 'Jarak Fokus',
+  shake: 'Shake Strength',
+  shakeFreq: 'Shake Frequency',
+  focusDist: 'Focus Distance',
   aperture: 'Aperture',
   motionBlur: 'Motion Blur',
   exposure: 'Exposure',
-  aim: 'Track To (bidik)',
+  aim: 'Track To (aim)',
   follow: 'Follow Position',
-  smoothPos: 'Smooth Posisi',
-  smoothTrack: 'Smooth Bidik',
+  smoothPos: 'Position Smoothing',
+  smoothTrack: 'Aim Smoothing',
 };
 /** Track (kanal keyframe) pemilik tiap grup easing. */
 export const GROUP_TRACK: Record<EaseGroup, CamChannel> = {
@@ -83,17 +83,17 @@ type CurvedKey = { curve: CurveSpec; chCurves?: ChannelCurves };
 
 type PresetId = Exclude<CurveSpec['preset'], 'custom'>;
 export const EASES: Array<{ id: PresetId; label: string; hint: string }> = [
-  { id: 'smoothPath', label: 'Smooth Path', hint: 'melengkung lewat semua key tanpa berhenti' },
-  { id: 'linear', label: 'Linear', hint: 'kecepatan konstan' },
-  { id: 'cubicInOut', label: 'Ease In-Out', hint: 'mulai pelan, akhir pelan' },
-  { id: 'cubicIn', label: 'Ease In', hint: 'mulai pelan, akhir cepat' },
-  { id: 'cubicOut', label: 'Ease Out', hint: 'mulai cepat, akhir pelan' },
-  { id: 'sineInOut', label: 'Lembut', hint: 'in-out halus' },
-  { id: 'expoInOut', label: 'Kuat', hint: 'in-out tajam' },
-  { id: 'expoOut', label: 'Whip Stop', hint: 'melesat lalu rem' },
-  { id: 'expoIn', label: 'Whip Start', hint: 'diam lalu melesat' },
-  { id: 'backOut', label: 'Overshoot', hint: 'lewat sedikit lalu balik' },
-  { id: 'hold', label: 'Hold', hint: 'diam, lalu lompat di key berikut' },
+  { id: 'smoothPath', label: 'Smooth Path', hint: 'flows through every key without stopping' },
+  { id: 'linear', label: 'Linear', hint: 'constant speed' },
+  { id: 'cubicInOut', label: 'Ease In-Out', hint: 'slow start, slow end' },
+  { id: 'cubicIn', label: 'Ease In', hint: 'slow start, fast end' },
+  { id: 'cubicOut', label: 'Ease Out', hint: 'fast start, slow end' },
+  { id: 'sineInOut', label: 'Soft', hint: 'gentle in-out' },
+  { id: 'expoInOut', label: 'Strong', hint: 'sharp in-out' },
+  { id: 'expoOut', label: 'Whip Stop', hint: 'shoots off, then brakes' },
+  { id: 'expoIn', label: 'Whip Start', hint: 'waits, then shoots off' },
+  { id: 'backOut', label: 'Overshoot', hint: 'goes slightly past, then settles' },
+  { id: 'hold', label: 'Hold', hint: 'waits, then jumps at the next key' },
 ];
 
 export const nameOf = (c: CurveSpec) =>

@@ -1,14 +1,10 @@
 /**
- * App.tsx — Rigmo Max (Blender 4.2 Window Manager × After Effects Camera Timeline)
- *
- * Struktur Lengkap Blender 4.2:
- *   • Topbar (`26px`, `#181818`): Menu Dropdown (`File`, `Edit`, `View`, `Add`), Workspace Tabs (`Cinematography`,
- *     `Layout`, `Graph Curves`, `Playtest`), dan Data-Block Selector (`Map` & `Scene`)
- *   • 3D Viewport: Header (`#282828`) + 4 Viewport Shading Spheres + Overlays + Top-Right Interactive 3D XYZ Axis Gizmo
- *     + Tombol Navigasi Bulat (`Pan`, `Camera View 0`, `Projection 5`, `PiP`) + Left `T` Toolbar
- *   • Resizable Right Column: Blender Outliner + 6-Tab Semantic Properties Editor
- *   • Resizable Bottom Editor: Dope Sheet / Graph Editor
- *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
+ * App.tsx: susunan layar Rigmo Max.
+ *   TopBar        menu, ruang kerja, status, project, render. Di desktop sekaligus bingkai jendelanya
+ *   ViewportBar   sedang melihat lewat kamera apa, kecepatan terbang, overlay, shading, suasana
+ *   viewport 3D   di sampingnya panel kanan (outliner dan properti)
+ *   Timeline      Dope Sheet dan Graph Editor
+ *   StatusBar     pintasan yang berlaku dan ringkasan scene
  */
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { ASPECTS, Engine, pipSize } from './sim/engine';
@@ -18,49 +14,39 @@ import { RigmoStage } from './studio/rigmoStage';
 import { subtitleAt } from './studio/scene';
 import { FilmTap } from './studio/tap';
 import {
-  IconBlenderLogo,
   IconCamera,
   IconCursor,
   IconGridOrtho,
   IconMove,
-  IconOverlays,
   IconPiP,
-  IconShadingMaterial,
-  IconShadingRendered,
-  IconShadingSolid,
-  IconShadingWire,
   IconTarget,
-  IconView3D,
 } from './studio/ui/BlenderIcons';
 import { desktop, isDesktop } from './desktop';
+import { reportBoot } from './studio/boot';
 import { listenOutside } from './studio/outside';
 import { DialogHost } from './studio/ui/Dialogs';
 import { openRigmoFiles } from './studio/ui/fileActions';
-import { FileMenu } from './studio/ui/FileMenu';
-import { openRenderDialog } from './studio/ui/RenderDialog';
+import { TopBar, type WorkspaceId } from './studio/ui/TopBar';
+import { ViewportBar, type ShadingId } from './studio/ui/ViewportBar';
 import { useEscape } from './studio/ui/escape';
 import { ShortcutHelp } from './studio/ui/ShortcutHelp';
 import { StatusBar } from './studio/ui/StatusBar';
 import { Timeline } from './studio/ui/timeline/Timeline';
 import { keyContexts, useShortcuts } from './studio/ui/useShortcuts';
 import { Live, RefreshContext, Signal, Watch, watchAll } from './studio/ui/live';
-import { hint, keyLabel } from './studio/shortcuts';
-import { BL_MENU_CLS, BlenderScrub } from './studio/ui/BlenderWidgets';
+import { hint } from './studio/shortcuts';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
 import type { HorseLabStore } from './studio/horseLab/horseLabStage3D';
 import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
 import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
-import { cameraLabel, HUD_START, PlaytestHudView, type PlaytestHud } from './studio/ui/PlaytestHud';
+import { HUD_START, PlaytestHudView, type PlaytestHud } from './studio/ui/PlaytestHud';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
 import { SceneRecOverlay } from './studio/ui/SceneRecOverlay';
-import { ProjectBar } from './studio/ui/ProjectBar';
-import { HeaderStatus } from './studio/ui/HeaderStatus';
 import { MountAnomalyOverlay } from './studio/ui/MountAnomalyOverlay';
 import { mountAnomalyLog } from './sim/mountAnomalyDetector';
-import { LookPresetSelect } from './studio/ui/LookPanel';
 import { RightInspector, type InspectorTab } from './studio/ui/RightInspector';
 import { ViewportAxisGizmo } from './studio/ui/ViewportAxisGizmo';
 
@@ -80,9 +66,6 @@ declare global {
   }
 }
 
-type WorkspaceId = 'cinema' | 'layout' | 'curves' | 'playtest' | 'jointlab' | 'horselab';
-type TopMenuId = 'file' | 'edit' | 'window' | 'workspace' | 'vpView' | 'vpAdd' | 'ptCam' | 'jlCam' | 'hlCam' | 'specSpeed' | null;
-type ShadingSphereId = 'wire' | 'solid' | 'material' | 'rendered';
 
 const APP_UI_STORAGE_KEY = 'rigmo.max.appUi.v3';
 
@@ -95,7 +78,7 @@ interface PersistedAppUi {
   timelineHeight?: number;
   portraitVpWidth?: number;
   postFxFree?: boolean;
-  shadingSphere?: ShadingSphereId;
+  shadingSphere?: ShadingId;
 }
 
 function loadAppUi(): PersistedAppUi {
@@ -109,7 +92,7 @@ function loadAppUi(): PersistedAppUi {
 
 /** Loader viewport: tampil setiap kali sebuah peta dibangun dan shadernya disiapkan. Membaca `engine.loading` sendiri. */
 function MapLoadOverlay({ engine }: { engine: Engine | null }) {
-  const [st, setSt] = useState({ active: true, label: 'Menyiapkan', progress: 0 });
+  const [st, setSt] = useState({ active: true, label: 'Preparing', progress: 0 });
   useEffect(() => {
     if (!engine) return;
     const id = window.setInterval(() => {
@@ -124,7 +107,7 @@ function MapLoadOverlay({ engine }: { engine: Engine | null }) {
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#151515]">
       <div className="w-[320px] max-w-[80%]">
         <div className="mb-2 flex items-baseline justify-between text-[12px] text-[#D9D9D9]">
-          <span className="font-semibold">Memuat peta</span>
+          <span className="font-semibold">Loading map</span>
           <span className="font-mono tabular-nums text-[#9E9E9E]">{pct}%</span>
         </div>
         <div className="h-[6px] w-full overflow-hidden rounded-full bg-[#2A2A2A]">
@@ -152,7 +135,6 @@ export function App() {
 
   const [initUi] = useState<PersistedAppUi>(() => loadAppUi());
   const [workspace, setWorkspace] = useState<WorkspaceId>(() => initUi.workspace ?? 'playtest');
-  const [openMenu, setOpenMenu] = useState<TopMenuId>(null);
   const [rightOpen, setRightOpen] = useState<boolean>(() => initUi.rightOpen ?? true);
   const [rightWidth, setRightWidth] = useState<number>(() => initUi.rightWidth ?? 338);
   const [toolShelfOpen, setToolShelfOpen] = useState<boolean>(() => initUi.toolShelfOpen ?? true);
@@ -170,7 +152,7 @@ export function App() {
     return () => window.removeEventListener('resize', on);
   }, []);
   const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
-  const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'material');
+  const [shadingSphere, setShadingSphere] = useState<ShadingId>(() => initUi.shadingSphere ?? 'material');
   /** Berubah berkali-kali tiap detik selama Playtest, jadi hanya yang membacanya yang disegarkan. */
   const [hud] = useState(() => new Signal(HUD_START));
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
@@ -185,13 +167,6 @@ export function App() {
     document.addEventListener('change', onChange, true);
     return () => document.removeEventListener('change', onChange, true);
   }, []);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    const close = () => setOpenMenu(null);
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [openMenu]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -237,6 +212,7 @@ export function App() {
     (window as unknown as { rigmoAnomalyLog?: typeof mountAnomalyLog }).rigmoAnomalyLog = mountAnomalyLog;
 
     const deaf = listenOutside(session, stage, window.rigmo.film);
+    const quiet = reportBoot(session, engine);
     desktop()?.onFile((f) => void session.ready.then(() => openRigmoFiles(session, [f])));
 
     const inst = { engine, session, stage };
@@ -297,6 +273,7 @@ export function App() {
 
     return () => {
       deaf();
+      quiet();
       document.removeEventListener('pointerlockchange', syncHud);
       window.clearInterval(fpsTimer);
       ro.disconnect();
@@ -405,7 +382,6 @@ export function App() {
     if (s.pickMode) return s.setPickMode(null);
     return s.studioMode === 'animate' && !s.sceneRec ? s.timeline.clear() : false;
   });
-  useEscape(!!openMenu, () => setOpenMenu(null));
 
   /* ───────── Fullscreen game mode (playtest) ───────── */
   const vpShellRef = useRef<HTMLDivElement | null>(null);
@@ -430,7 +406,7 @@ export function App() {
   const stage = studio?.stage;
   const proj = session?.project;
 
-  const applyShading = (id: ShadingSphereId) => {
+  const applyShading = (id: ShadingId) => {
     if (!stage) return;
     stage.viewportShading = id;
     stage.engine.viewportShading = id;
@@ -480,799 +456,32 @@ export function App() {
             ? 'curves'
             : 'cinema';
 
-  const workspaceLabel: Record<WorkspaceId, string> = {
-    cinema: 'Studio',
-    layout: 'Studio',
-    curves: 'Graph Editor',
-    playtest: 'Playtest',
-    jointlab: 'Motion Review Lab',
-    horselab: 'Horse Model Lab',
-  };
-
   return (
     <RefreshContext value={refreshed}>
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#161616] text-[#E6E6E6]">
-      {/* ═══════════════════════ 1. BLENDER 4.2 TOPBAR (CLEAN MENUS + WORKSPACE DROPDOWN + DATA-BLOCKS) ═══════════════════════ */}
-      <header className="relative z-40 flex h-[27px] shrink-0 items-center justify-between gap-2 bg-[#181818] px-2 text-[11.5px]">
-        {/* Kiri: Logo + Menu Native (`File`, `Edit`, `Window`) + Dropdown `Workspace` */}
-        <div className="flex h-full min-w-0 items-center gap-1">
-          <div className="flex shrink-0 items-center gap-1.5 px-1.5 font-medium text-[#EAEAEA]">
-            <IconBlenderLogo width={14} height={14} />
-            <span>Rigmo</span>
-          </div>
-
-          {session && stage && (
-            <div onPointerDown={(e) => e.stopPropagation()} className="relative flex items-center gap-0.5">
-              {(
-                [
-                  { id: 'file', label: 'File' },
-                  { id: 'edit', label: 'Edit' },
-                  { id: 'window', label: 'Window' },
-                ] as const
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setOpenMenu(openMenu === m.id ? null : m.id)}
-                  className={`h-[21px] cursor-pointer rounded-[3px] px-2 text-[11.5px] ${
-                    openMenu === m.id
-                      ? 'bg-[#4772B3] text-white'
-                      : 'text-[#CCCCCC] hover:bg-[#2E2E2E] hover:text-white'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-
-              <div className="mx-1 h-3.5 w-[1px] bg-[#303030]" />
-
-              {/* Workspace Dropdown (gaya Blender 4.2 borderless) */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu(openMenu === 'workspace' ? null : 'workspace')}
-                  className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[4px] px-[8px] text-[11px] ${
-                    openMenu === 'workspace'
-                      ? 'bg-[#4772B3] text-white'
-                      : 'bg-[#282828] text-[#E6E6E6] hover:bg-[#323232]'
-                  }`}
-                >
-                  <span>{workspaceLabel[effectiveWorkspace]}</span>
-                  <span className="text-[9px] opacity-75">▾</span>
-                </button>
-
-                {openMenu === 'workspace' && (
-                  <div className={`absolute left-0 top-[24px] z-50 w-[200px] ${BL_MENU_CLS}`}>
-                    {(
-                      [
-                        { id: 'cinema', label: 'Studio (Cinematography)' },
-                        { id: 'curves', label: 'Graph Editor' },
-                        { id: 'playtest', label: 'Playtest (Live Sandbox)' },
-                      ] as Array<{ id: WorkspaceId; label: string }>
-                    ).map((ws) => {
-                      const active = effectiveWorkspace === ws.id;
-                      return (
-                        <button
-                          key={ws.id}
-                          type="button"
-                          onClick={() => {
-                            switchWorkspace(ws.id);
-                            setOpenMenu(null);
-                          }}
-                          className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${active ? 'bg-[#4772B3] text-white' : 'text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white'}`}
-                        >
-                          <span>{ws.label}</span>
-                          {active && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
-                        </button>
-                      );
-                    })}
-                    <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
-                    <div className="flex h-[20px] items-center px-[8px] text-[10.5px] text-[#9E9E9E]">Inspection Labs</div>
-                    {(
-                      [
-                        { id: 'jointlab', label: 'Motion Review Lab' },
-                        { id: 'horselab', label: 'Horse Model Lab' },
-                      ] as Array<{ id: WorkspaceId; label: string }>
-                    ).map((ws) => (
-                      <button
-                        key={ws.id}
-                        type="button"
-                        onClick={() => {
-                          switchWorkspace(ws.id);
-                          setOpenMenu(null);
-                        }}
-                        className={`flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] ${effectiveWorkspace === ws.id ? 'bg-[#4772B3] text-white' : 'text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white'}`}
-                      >
-                        <span>{ws.label}</span>
-                        {effectiveWorkspace === ws.id && <span className="text-[10px] text-[#E6E6E6]">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {openMenu === 'file' && <FileMenu session={session} stage={stage} onClose={() => setOpenMenu(null)} />}
-
-              {openMenu === 'edit' && (
-                <div className={`absolute left-[38px] top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
-                  <button
-                    type="button"
-                    disabled={!session.canUndo}
-                    onClick={() => {
-                      session.undo();
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
-                  >
-                    <span>Undo</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('undo')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!session.canRedo}
-                    onClick={() => {
-                      session.redo();
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white disabled:cursor-default disabled:opacity-40"
-                  >
-                    <span>Redo</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('redo')}</span>
-                  </button>
-                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.timeline.copy();
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>Copy Keyframe</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('copy')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.timeline.paste();
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>Paste Keyframe</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('paste')}</span>
-                  </button>
-                </div>
-              )}
-
-              {openMenu === 'window' && (
-                <div className={`absolute left-[76px] top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setToolShelfOpen((v) => !v);
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>{toolShelfOpen ? '✓ ' : ''}Toolbar</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">T</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRightOpen((v) => !v);
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>{rightOpen ? '✓ ' : ''}Sidebar</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">N</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      session.setShowPiP(!session.showPiP);
-                      setOpenMenu(null);
-                    }}
-                    className="flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>{session.showPiP ? '✓ ' : ''}PiP Monitor</span>
-                  </button>
-                  <div className="mx-[4px] my-[3px] h-px bg-[#2E2E2E]" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHelpOpen(true);
-                      setOpenMenu(null);
-                    }}
-                    className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] hover:bg-[#4772B3] hover:text-white"
-                  >
-                    <span>Daftar pintasan</span>
-                    <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{keyLabel('help')}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-        </div>
-
-        {/* Tengah: status mode (Terbang / Auto-key / Pratinjau / Eyedropper), bukan banner di viewport */}
-        <div className="flex min-w-0 flex-1 justify-center overflow-hidden px-[16px]">{session && <HeaderStatus session={session} />}</div>
-
-        {/* Kanan: Project → Map → Scene (alur dokumen seperti aplikasi umum), lalu Render Film */}
-        {session && proj && (
-          <div className="flex shrink-0 items-center gap-[6px]">
-            <ProjectBar session={session} />
-            {session.studioMode === 'animate' && stage && (
-              <button
-                type="button"
-                disabled={!!stage.renderJob && ['rendering', 'audio', 'encoding'].includes(stage.renderJob.state)}
-                onClick={() => openRenderDialog(session, stage)}
-                title="Render film ke MP4. Bagian, ukuran, dan tempat simpannya dipilih dulu"
-                className="flex h-[20px] cursor-pointer items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565] disabled:cursor-default disabled:opacity-50"
-              >
-                Render Film
-              </button>
-            )}
-
-          </div>
-        )}
-      </header>
+      <TopBar
+        session={session}
+        stage={stage}
+        workspace={effectiveWorkspace}
+        onWorkspace={switchWorkspace}
+        toolShelf={toolShelfOpen}
+        sidebar={rightOpen}
+        onToolShelf={() => setToolShelfOpen((v) => !v)}
+        onSidebar={() => setRightOpen((v) => !v)}
+        onHelp={() => setHelpOpen(true)}
+        openTab={openTab}
+      />
 
       {/* ═══════════════════════ 2. MAIN WORKSPACE AREA (3D VIEWPORT + RESIZABLE RIGHT SIDEBAR) ═══════════════════════ */}
-      <div className="flex min-h-0 flex-1 overflow-hidden border-t-[2px] border-[#111111]">
+      {/* `isolate`: lapisan di dalam viewport dan panel tidak pernah menutupi menu. */}
+      <div className="isolate flex min-h-0 flex-1 overflow-hidden border-t border-[#0E0E0E]">
         {/* 3D VIEWPORT EDITOR */}
         <div
           className={`flex min-w-0 flex-col overflow-hidden bg-[#1D1D1D] ${portraitLayout ? 'shrink-0' : 'flex-1'}`}
           style={portraitLayout ? { width: `${vpColW}px` } : undefined}
         >
-          {/* Blender 3D Viewport Header (`#2D2D2D`, 28px) — Murni Dropdown Native, Tanpa Tombol Redundan */}
           {session && stage && (
-            <div className="flex h-[28px] shrink-0 items-center justify-between border-b border-[#161616] bg-[#2D2D2D] px-2 text-[11.5px]">
-              {/* Kiri: Editor Icon + Dropdown Kontekstual */}
-              <div onPointerDown={(e) => e.stopPropagation()} className="flex items-center gap-1">
-                <span className="mr-0.5 flex h-[20px] w-[22px] items-center justify-center rounded-[3px] bg-[#3D3D3D] text-[#E6E6E6]">
-                  <IconView3D width={13} height={13} />
-                </span>
-
-                {session.studioMode === 'playtest' && <Watch of={hud}>{(playtestHud) => (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenu(openMenu === 'ptCam' ? null : 'ptCam')}
-                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
-                        openMenu === 'ptCam'
-                          ? 'bg-[#4772B3] text-white'
-                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
-                      }`}
-                    >
-                      <span>Camera: {cameraLabel(playtestHud)}</span>
-                      <span className="text-[9px] opacity-75">▾</span>
-                    </button>
-                    {openMenu === 'ptCam' && (
-                      <div className={`absolute left-0 top-[24px] z-50 w-[185px] ${BL_MENU_CLS}`}>
-                        {(
-                          [
-                            {
-                              id: 'tps',
-                              label: 'Third Person',
-                              active: playtestHud.follow && playtestHud.preset === 'tps',
-                              onClick: () => {
-                                stage.engine.applyCameraPreset('tps');
-                                stage.engine.requestMouseLook();
-                              },
-                            },
-                            {
-                              id: 'spectator',
-                              label: 'Spectator (Free Fly)',
-                              active: !playtestHud.follow,
-                              onClick: () => {
-                                stage.engine.cam.setFollow(false);
-                                stage.engine.set({ follow: false, projection: 'perspective', aspect: 'window' });
-                                stage.engine.requestMouseLook();
-                              },
-                            },
-                          ] as const
-                        ).map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              m.onClick();
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>{m.label}</span>
-                            {m.active && <span className="text-[10px]">✓</span>}
-                          </button>
-                        ))}
-                        <div className="my-1 h-[1px] bg-[#383838]" />
-                        <div className="px-3 py-0.5 text-[10px] text-[#969696]">Fixed Angle Presets</div>
-                        {(
-                          [
-                            { id: 'moba', label: 'MOBA 35mm' },
-                            { id: 'side', label: 'Side 50mm' },
-                            { id: 'cinema85', label: 'Cinema 85mm' },
-                            { id: 'orthoTop', label: 'Ortho Top' },
-                          ] as const
-                        ).map((m) => {
-                          const active = playtestHud.follow && playtestHud.preset === m.id;
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => {
-                                stage.engine.applyCameraPreset(m.id);
-                                setOpenMenu(null);
-                              }}
-                              className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                            >
-                              <span>{m.label}</span>
-                              {active && <span className="text-[10px]">✓</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}</Watch>}
-
-                {session.studioMode === 'animate' && (
-                  <>
-                    {/* Dropdown View khas 3D Viewport Blender */}
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setOpenMenu(openMenu === 'vpView' ? null : 'vpView')}
-                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                          openMenu === 'vpView'
-                            ? 'bg-[#4772B3] text-white'
-                            : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
-                        }`}
-                      >
-                        View
-                      </button>
-                      {openMenu === 'vpView' && (
-                        <div className={`absolute left-0 top-[24px] z-50 w-[235px] ${BL_MENU_CLS}`}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              session.toggleViewfinder();
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>Active Camera</span>
-                            <span className="font-mono text-[10px] text-[#9E9E9E]">0</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>Frame Selected Camera</span>
-                            <span className="font-mono text-[10px] text-[#9E9E9E]">.</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              stage.alignSelectedCameraToWorkView();
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>Align Active Camera to View</span>
-                            <span className="font-mono text-[10px] text-[#9E9E9E]">{keyLabel('alignCamera')}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              session.setLockCameraToView(!session.lockCameraToView);
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>{session.lockCameraToView ? '✓ ' : ''}Lock Camera to View</span>
-                          </button>
-                          {session.mapTeleports.length > 0 && (
-                            <>
-                              <div className="my-1 h-[1px] bg-[#383838]" />
-                              <div className="px-3 py-0.5 text-[10px] text-[#969696]">
-                                Move Spectator to Map Area
-                              </div>
-                              <div className="max-h-[210px] overflow-y-auto">
-                                {session.mapTeleports.map((tp) => (
-                                  <button
-                                    key={tp.id}
-                                    type="button"
-                                    onClick={() => {
-                                      stage.jumpSpectatorToSpot(tp.x, tp.y ?? 0, tp.z, tp.headingDeg);
-                                      setOpenMenu(null);
-                                    }}
-                                    className="block w-full cursor-pointer px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                                  >
-                                    {tp.label.replace('▣ ', '')}
-                                  </button>
-                                ))}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Dropdown Add khas 3D Viewport Blender */}
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setOpenMenu(openMenu === 'vpAdd' ? null : 'vpAdd')}
-                        className={`h-[20px] cursor-pointer rounded-[3px] px-2 text-[11px] ${
-                          openMenu === 'vpAdd'
-                            ? 'bg-[#4772B3] text-white'
-                            : 'text-[#D4D4D4] hover:bg-[#3E3E3E] hover:text-white'
-                        }`}
-                      >
-                        Add
-                      </button>
-                      {openMenu === 'vpAdd' && (
-                        <div className={`absolute left-0 top-[24px] z-50 w-[215px] ${BL_MENU_CLS}`}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const cp = stage.engine.cam.camera.position;
-                              const tgt = stage.engine.cam.sTarget;
-                              session.addCamera(
-                                [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)],
-                                [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
-                                35
-                              );
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>Camera (at Current View)</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              session.splitShotAtPlayhead(true);
-                              setOpenMenu(null);
-                            }}
-                            className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                          >
-                            Split Shot + New Camera
-                          </button>
-                          <div className="my-1 h-px bg-[#383838]" />
-                          {(['Manusia', 'Kuda'] as const).map((label) => (
-                            <button
-                              key={label}
-                              type="button"
-                              data-add-cast={label}
-                              title="Buka tab Pemeran: pilih aset lalu Tambah ke scene"
-                              onClick={() => {
-                                session.setCastPanelKind(label === 'Kuda' ? 'horse' : 'human');
-                                setRightOpen(true);
-                                setInspectorTab('cast');
-                                setOpenMenu(null);
-                              }}
-                              className="block w-full cursor-pointer px-3 py-1 text-left hover:bg-[#4772B3] hover:text-white"
-                            >
-                              {label} (Pemeran)
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {session.lockCameraToView && (
-                      <button
-                        type="button"
-                        onClick={() => session.setLockCameraToView(false)}
-                        title="Camera to View is Locked. Click to unlock"
-                        className="ml-1 h-[19px] cursor-pointer rounded-[3px] bg-[#4772B3] px-1.5 text-[10px] font-medium text-white"
-                      >
-                        Camera Lock
-                      </button>
-                    )}
-                  </>
-                )}
-
-                {session.studioMode === 'jointlab' && (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenu(openMenu === 'jlCam' ? null : 'jlCam')}
-                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
-                        openMenu === 'jlCam'
-                          ? 'bg-[#4772B3] text-white'
-                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
-                      }`}
-                    >
-                      <span>
-                        Camera:{' '}
-                        {stage.jointLabStore.cameraMode === 'sideRight'
-                          ? 'Side Right'
-                          : stage.jointLabStore.cameraMode === 'sideLeft'
-                            ? 'Side Left'
-                            : stage.jointLabStore.cameraMode === 'front34'
-                              ? '3/4 Front'
-                              : stage.jointLabStore.cameraMode === 'back34'
-                                ? '3/4 Back'
-                                : 'Free (WASD)'}
-                      </span>
-                      <span className="text-[9px] opacity-75">▾</span>
-                    </button>
-                    {openMenu === 'jlCam' && (
-                      <div className={`absolute left-0 top-[24px] z-50 w-[175px] ${BL_MENU_CLS}`}>
-                        {(
-                          [
-                            { id: 'sideRight', label: 'Side Right' },
-                            { id: 'sideLeft', label: 'Side Left' },
-                            { id: 'front34', label: '3/4 Front' },
-                            { id: 'back34', label: '3/4 Back' },
-                            { id: 'free', label: 'Free (WASD)' },
-                          ] as const
-                        ).map((cm) => (
-                          <button
-                            key={cm.id}
-                            type="button"
-                            onClick={() => {
-                              stage.jointLabStore.setCameraMode(cm.id);
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>{cm.label}</span>
-                            {stage.jointLabStore.cameraMode === cm.id && <span className="text-[10px]">✓</span>}
-                          </button>
-                        ))}
-                        <div className="my-1 h-[1px] bg-[#383838]" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            stage.jointLabStage.focusCameraOnCharacterNow();
-                            setOpenMenu(null);
-                          }}
-                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                        >
-                          <span>Focus Character</span>
-                          <span className="font-mono text-[10px] text-[#9E9E9E]">F</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {session.studioMode === 'horselab' && (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenu(openMenu === 'hlCam' ? null : 'hlCam')}
-                      className={`flex h-[20px] cursor-pointer items-center gap-1.5 rounded-[3px] px-2 text-[11px] ${
-                        openMenu === 'hlCam'
-                          ? 'bg-[#4772B3] text-white'
-                          : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
-                      }`}
-                    >
-                      <span>
-                        Camera:{' '}
-                        {stage.horseLabStore.camPreset === 'hero34'
-                          ? '3/4 Hero'
-                          : stage.horseLabStore.camPreset === 'front'
-                            ? 'Front'
-                            : stage.horseLabStore.camPreset === 'sideLeft'
-                              ? 'Side Left'
-                              : stage.horseLabStore.camPreset === 'sideRight'
-                                ? 'Side Right'
-                                : stage.horseLabStore.camPreset === 'rear'
-                                  ? 'Rear'
-                                  : stage.horseLabStore.camPreset === 'headClose'
-                                    ? 'Head Detail'
-                                    : stage.horseLabStore.camPreset === 'tackClose'
-                                      ? 'Saddle Detail'
-                                      : 'Free Orbit'}
-                      </span>
-                      <span className="text-[9px] opacity-75">▾</span>
-                    </button>
-                    {openMenu === 'hlCam' && (
-                      <div className={`absolute left-0 top-[24px] z-50 w-[180px] ${BL_MENU_CLS}`}>
-                        {(
-                          [
-                            { id: 'hero34', label: '3/4 Hero' },
-                            { id: 'front', label: 'Front' },
-                            { id: 'sideLeft', label: 'Side Left' },
-                            { id: 'sideRight', label: 'Side Right' },
-                            { id: 'rear', label: 'Rear' },
-                            { id: 'headClose', label: 'Head Detail' },
-                            { id: 'tackClose', label: 'Saddle Detail' },
-                          ] as const
-                        ).map((cm) => (
-                          <button
-                            key={cm.id}
-                            type="button"
-                            onClick={() => {
-                              stage.horseLabStore.setCamPreset(cm.id);
-                              stage.horseLabStage.applyCameraPresetNow(cm.id);
-                              setOpenMenu(null);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                          >
-                            <span>{cm.label}</span>
-                            {stage.horseLabStore.camPreset === cm.id && <span className="text-[10px]">✓</span>}
-                          </button>
-                        ))}
-                        <div className="my-1 h-[1px] bg-[#383838]" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            stage.horseLabStore.setTurntable(!stage.horseLabStore.turntable);
-                            setOpenMenu(null);
-                          }}
-                          className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-left text-[11px] hover:bg-[#4772B3] hover:text-white"
-                        >
-                          <span>{stage.horseLabStore.turntable ? '✓ ' : ''}Auto-Turntable 360°</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Kanan: Kecepatan Spectator + Overlays + 4 Iconic Blender Viewport Shading Spheres! */}
-              <div className="flex items-center gap-1.5">
-                {(session.studioMode === 'animate' || session.studioMode === 'playtest') && (
-                  <div className="relative" onPointerDown={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenu(openMenu === 'specSpeed' ? null : 'specSpeed')}
-                      title="Atur kecepatan Spectator (tanpa Shift & dengan Shift), berlaku untuk Spectator bebas maupun Spectator kamera"
-                      className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 font-mono text-[10px] tabular-nums ${
-                        openMenu === 'specSpeed'
-                          ? 'bg-[#4772B3] text-white'
-                          : 'bg-[#3D3D3D] text-[#DCDCDC] hover:bg-[#4D4D4D]'
-                      }`}
-                    >
-                      <span>Speed {session.spectatorSpeed}</span>
-                      <span className="opacity-55">/</span>
-                      <span>⇧{session.spectatorShiftSpeed}</span>
-                      <span className="text-[8.5px] opacity-75">▾</span>
-                    </button>
-                    {openMenu === 'specSpeed' && (
-                      <div className={`absolute right-0 top-[24px] z-50 w-[252px] !p-2.5 ${BL_MENU_CLS}`}>
-                        <div className="mb-2 flex items-center justify-between">
-                          <span className="font-semibold text-[#F0F0F0]">Kecepatan Spectator</span>
-                          <span className="font-mono text-[9.5px] text-[#9E9E9E]">m/detik</span>
-                        </div>
-                        <div className="mb-2.5 grid grid-cols-4 gap-1">
-                          {(
-                            [
-                              ['Presisi', 2, 8],
-                              ['Sedang', 12, 45],
-                              ['Cepat', 32, 120],
-                              ['Turbo', 70, 280],
-                            ] as const
-                          ).map(([lbl, n, sh]) => {
-                            const active =
-                              Math.abs(session.spectatorSpeed - n) < 0.05 &&
-                              Math.abs(session.spectatorShiftSpeed - sh) < 0.05;
-                            return (
-                              <button
-                                key={lbl}
-                                type="button"
-                                onClick={() => {
-                                  session.setSpectatorSpeed(n, sh);
-                                  stage.engine.cam.flySpeed = n;
-                                  stage.engine.cam.flyShiftSpeed = sh;
-                                }}
-                                className={`cursor-pointer rounded-[3px] px-1 py-1 text-center text-[10px] font-medium ${
-                                  active
-                                    ? 'bg-[#4772B3] text-white'
-                                    : 'bg-[#3A3A3A] text-[#D0D0D0] hover:bg-[#4A4A4A]'
-                                }`}
-                              >
-                                {lbl}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="space-y-1.5">
-                          <BlenderScrub
-                            label="Tanpa Shift"
-                            value={session.spectatorSpeed}
-                            min={0.5}
-                            max={250}
-                            step={0.1}
-                            digits={1}
-                            unit=" m/s"
-                            onChange={(v) => {
-                              session.setSpectatorSpeed(v, undefined);
-                              stage.engine.cam.flySpeed = v;
-                            }}
-                          />
-                          <BlenderScrub
-                            label="Dengan Shift"
-                            value={session.spectatorShiftSpeed}
-                            min={1}
-                            max={600}
-                            step={0.1}
-                            digits={1}
-                            unit=" m/s"
-                            onChange={(v) => {
-                              session.setSpectatorSpeed(undefined, v);
-                              stage.engine.cam.flyShiftSpeed = v;
-                            }}
-                          />
-                        </div>
-                        <div className="mt-2 text-[9.5px] leading-snug text-[#969696]">
-                          Berlaku untuk Spectator bebas (tanpa kamera) &amp; Spectator kamera (SPECTATOR). Geser atau klik angka untuk ketik presisi.
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {(session.studioMode === 'animate' || session.studioMode === 'jointlab') && (
-                  <button
-                    type="button"
-                    onClick={() => session.setShowOverlays(!session.showOverlays)}
-                    title="Show Overlays (Gizmos, Joint Handles & Motion Paths)"
-                    className={`flex h-[20px] w-[24px] cursor-pointer items-center justify-center rounded-[3px] ${
-                      session.showOverlays
-                        ? 'bg-[#4772B3] text-white'
-                        : 'bg-[#3D3D3D] text-[#BDBDBD] hover:bg-[#4D4D4D]'
-                    }`}
-                  >
-                    <IconOverlays width={13} height={13} />
-                  </button>
-                )}
-
-                {session.studioMode === 'playtest' && (
-                  <button
-                    type="button"
-                    title="Fullscreen (mode game): kamera Third Person mengikuti karakter, shader Rendered, objek di luar layar & terlalu kecil tidak dirender. Esc untuk keluar."
-                    onClick={toggleGameFullscreen}
-                    className={`flex h-[20px] cursor-pointer items-center gap-1 rounded-[3px] px-1.5 text-[10.5px] ${
-                      gameFull ? 'bg-[#4772B3] text-white' : 'bg-[#3D3D3D] text-[#E6E6E6] hover:bg-[#4E4E4E]'
-                    }`}
-                  >
-                    <span className="text-[12px] leading-none">⛶</span>
-                    Fullscreen
-                  </button>
-                )}
-
-                {/* 4 mode shading viewport ala Blender (HANYA tampilan; tidak mengubah scene) + waktu scene terpisah */}
-                <div className="flex items-center gap-[1px] overflow-hidden rounded-[3px] bg-[#1D1D1D]">
-                  {(
-                    [
-                      ['wire', 'Wireframe: garis kerangka, bisa melihat tembus tembok (untuk posisi kamera/aktor di balik bangunan)', IconShadingWire],
-                      ['solid', 'Solid: abu-abu polos tanpa tekstur, untuk blocking (sedikit lebih ringan dari Material)', IconShadingSolid],
-                      ['material', 'Material Preview: tekstur & warna kerja cepat tanpa post-FX berat', IconShadingMaterial],
-                      ['rendered', 'Rendered (Final Look): Contact AO, Sunlight Bloom, IBL Reflections, Filmic Color Grading, DOF & Motion Blur', IconShadingRendered],
-                    ] as const
-                  ).map(([id, title, Icon]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      title={title}
-                      onClick={() => applyShading(id)}
-                      className={`flex h-[20px] w-[22px] cursor-pointer items-center justify-center ${
-                        shadingSphere === id ? 'bg-[#4772B3] text-white' : 'bg-[#3D3D3D] text-[#CCCCCC] hover:bg-[#4E4E4E]'
-                      }`}
-                    >
-                      <Icon width={13} height={13} />
-                    </button>
-                  ))}
-                </div>
-                <div className="w-[112px]">
-                  <LookPresetSelect session={session} />
-                </div>
-              </div>
-            </div>
+            <ViewportBar session={session} stage={stage} hud={hud} shading={shadingSphere} onShading={applyShading} fullscreen={gameFull} onFullscreen={toggleGameFullscreen} />
           )}
 
           {/* Kanvas 3D Viewport */}
@@ -1291,83 +500,13 @@ export function App() {
 
             {session && stage && proj && (
               <>
-                {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
-                <Live session={session} watch={() => `${session.exactFrame}|${session.editRev}|${session.selectedCameraId}|${session.selectedCamera.name}|${session.activeCameraAtPlayhead.id}`}>
-                  {() => <Watch of={hud}>{(playtestHud) => {
-                    const activePose = session.evalCameraAtCurrentFrame(session.activeCameraAtPlayhead.id);
-                    const selCamHasKeyNow = (['transform', 'lens', 'shake'] as const).some((ch) => session.hasKeyAtFrame(session.selectedCamera.id, ch));
-                    return (
-                <div
-                  className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 rounded-[4px] px-2 py-1 text-[11px] leading-snug ${
-                    session.look.at().night ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]' : 'bg-[#141414]/50 backdrop-blur-[1px]'
-                  } ${
-                    session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen
-                      ? 'left-[48px]'
-                      : 'left-2.5'
-                  }`}
-                >
-                  <div className="text-[#E0E0E0]">
-                    {session.studioMode === 'playtest'
-                      ? !playtestHud.follow
-                        ? 'Live Sandbox · Spectator'
-                        : playtestHud.preset === 'tps'
-                          ? 'Live Sandbox · Third Person'
-                          : `Live Sandbox · Preset (${playtestHud.preset.toUpperCase()})`
-                      : session.studioMode === 'jointlab'
-                        ? `Motion Review [${stage.jointLabStore.currentSpec.code}] · ${stage.jointLabStore.currentSpec.title}`
-                        : session.studioMode === 'horselab'
-                          ? `Horse Model Lab · ${session.map.name}`
-                          : session.viewMode === 'viewfinder' && activePose
-                            ? `Camera Perspective · ${activePose.cameraName} (${Math.round(activePose.focal)}mm)`
-                            : 'User Perspective (Spectator)'}
-                  </div>
-                  {session.studioMode === 'playtest' ? (
-                    <div
-                      className={
-                        !playtestHud.follow || playtestHud.preset === 'tps'
-                          ? playtestHud.mouseLook
-                            ? 'text-[#57B87B]'
-                            : 'text-[#FFAF29]'
-                          : 'text-[#9E9E9E]'
-                      }
-                    >
-                      {!playtestHud.follow || playtestHud.preset === 'tps'
-                        ? playtestHud.mouseLook
-                          ? '[Esc] Unlock Mouse Cursor'
-                          : 'Mouse Mode: Click Viewport to Rotate Camera'
-                        : 'Fixed Angle Preset (No Rotate / Pan)'}
-                      {playtestHud.follow && playtestHud.actorMode === 'human' && playtestHud.rideState === 'unmounted'
-                        && playtestHud.riderState === 'none' && !playtestHud.train?.driving && (
-                        <div className={playtestHud.aiming ? 'font-semibold text-[#71E3AF]' : 'text-[#BDBDBD]'}>
-                          [Caps Lock] Aim {playtestHud.aiming ? 'ON' : 'OFF'}
-                        </div>
-                      )}
-                    </div>
-                  ) : session.studioMode === 'jointlab' ? (
-                    <div className="text-[#BDBDBD]">
-                      Speed {stage.jointLabStore.playbackRate.toFixed(2)}× · [1-4] Slow-Mo · [Space] Play · [R] Restart
-                    </div>
-                  ) : session.studioMode === 'horselab' ? (
-                    <div className="text-[#BDBDBD]">
-                      Coat: {stage.horseLabStore.coatId} · Saddle: {stage.horseLabStore.tack.saddleStyle} · Mane: {stage.horseLabStore.hair.maneStyle}
-                    </div>
-                  ) : (
-                    <div className={selCamHasKeyNow ? 'text-[#FFAF29]' : 'text-[#BDBDBD]'}>
-                      ({session.frame}) {session.selectedCamera.name}
-                    </div>
-                  )}
-                </div>
-                    );
-                  }}</Watch>}
-                </Live>
-
                 {/* Left `T` Toolbar khas Blender (tombol tidak aktif transparan) */}
                 {session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen && (
                   <div className="pointer-events-auto absolute left-2 top-2.5 z-20 flex flex-col gap-0.5 rounded-[4px] bg-[#282828]/90 p-1 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
                     {(
                       [
                         { id: 'select', Icon: IconCursor, label: 'Select Box' },
-                        { id: 'moveEye', Icon: IconMove, label: hint('moveTool', 'Geser kamera') },
+                        { id: 'moveEye', Icon: IconMove, label: hint('moveTool', 'Move camera') },
                         { id: 'moveTarget', Icon: IconTarget, label: 'Move Aim Target' },
                       ] as const
                     ).map(({ id, Icon, label }) => {
@@ -1465,7 +604,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => session.setShowPiP(!session.showPiP)}
-                          title={session.showPiP ? 'Monitor kamera (PiP): NYALA. Klik untuk mematikan (viewport lebih ringan)' : 'Monitor kamera (PiP): MATI. Klik untuk menyalakan'}
+                          title={session.showPiP ? 'Camera monitor (PiP): ON. Click to turn it off (lighter viewport)' : 'Camera monitor (PiP): OFF. Click to turn it on'}
                           className={`flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-full ${
                             session.showPiP
                               ? 'bg-[#4772B3] text-white'
@@ -1538,7 +677,7 @@ export function App() {
                         <span className="font-mono text-[#9E9E9E]">[0]</span>
                         <button
                           type="button"
-                          title="Matikan monitor kamera (tidak dirender lagi, viewport lebih ringan). Nyalakan lagi lewat tombol PiP di kolom ikon kanan atas."
+                          title="Turn the camera monitor off (it is no longer rendered, so the viewport is lighter). Turn it back on with the PiP button in the icon column at the top right."
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1588,13 +727,13 @@ export function App() {
                           onClick={() => stage.renderJob?.cancel()}
                           className="cursor-pointer rounded bg-[#4A1D1D] px-1.5 py-0.5 text-[10px] text-[#FCA5A5] hover:bg-[#5E2525]"
                         >
-                          Batal
+                          Cancel
                         </button>
                       ) : (
                         <>
                           {stage.renderJob.state === 'done' && desktop() && (
                             <button type="button" onClick={() => void desktop()!.reveal(stage.renderJob!.out)} className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]">
-                              Tunjukkan file
+                              Show file
                             </button>
                           )}
                           <button
@@ -1605,7 +744,7 @@ export function App() {
                             }}
                             className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]"
                           >
-                            Tutup
+                            Close
                           </button>
                         </>
                       )}
@@ -1643,7 +782,7 @@ export function App() {
         {portraitLayout && session && stage && (
           <>
             <div
-              title="Geser untuk mengatur lebar viewport / timeline"
+              title="Drag to set the viewport / timeline width"
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 const startX = e.clientX;

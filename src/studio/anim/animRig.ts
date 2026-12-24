@@ -28,12 +28,12 @@ export const TRAIN_CH = 'train.s';
 export type AnimInterp = 'auto' | 'linear' | 'step' | 'easeOut' | 'easeInOut' | 'bezier';
 export const ANIM_INTERPS: AnimInterp[] = ['auto', 'easeOut', 'easeInOut', 'linear', 'step'];
 export const ANIM_INTERP_LABEL: Record<AnimInterp, { label: string; hint: string }> = {
-  auto: { label: 'Halus', hint: 'Halus otomatis lewat semua key (tanpa overshoot)' },
-  easeOut: { label: 'Ease Out', hint: 'Mulai cepat, melambat masuk ke key berikutnya' },
-  easeInOut: { label: 'Ease In-Out', hint: 'Mulai pelan, akhir pelan' },
-  linear: { label: 'Linear', hint: 'Kecepatan tetap' },
-  step: { label: 'Tahan', hint: 'Diam, lalu lompat di key berikutnya' },
-  bezier: { label: 'Bebas', hint: 'kurva yang diatur sendiri di Graph Editor' },
+  auto: { label: 'Smooth', hint: 'Automatically smooth through every key (no overshoot)' },
+  easeOut: { label: 'Ease Out', hint: 'Starts fast, slows down into the next key' },
+  easeInOut: { label: 'Ease In-Out', hint: 'Slow start, slow end' },
+  linear: { label: 'Linear', hint: 'Constant speed' },
+  step: { label: 'Hold', hint: 'Waits, then jumps at the next key' },
+  bezier: { label: 'Custom', hint: 'your own curve from the Graph Editor' },
 };
 /** Fungsi easing 0..1 → 0..1 untuk mode ease. */
 export function easeT(mode: 'easeOut' | 'easeInOut', t: number): number {
@@ -162,71 +162,71 @@ export interface AnimControlDef {
 }
 
 const T: AnimChannelDef[] = [
-  { id: 'tx', label: 'Geser X (kiri/kanan)', unit: 'm', axis: 'x' },
-  { id: 'ty', label: 'Geser Y (naik/turun)', unit: 'm', axis: 'y' },
-  { id: 'tz', label: 'Geser Z (maju/mundur)', unit: 'm', axis: 'z' },
+  { id: 'tx', label: 'Move X (left/right)', unit: 'm', axis: 'x' },
+  { id: 'ty', label: 'Move Y (up/down)', unit: 'm', axis: 'y' },
+  { id: 'tz', label: 'Move Z (forward/back)', unit: 'm', axis: 'z' },
 ];
 const R: AnimChannelDef[] = [
-  { id: 'rx', label: 'Putar X (angguk)', unit: 'deg', axis: 'x' },
-  { id: 'ry', label: 'Putar Y (toleh)', unit: 'deg', axis: 'y' },
-  { id: 'rz', label: 'Putar Z (miring)', unit: 'deg', axis: 'z' },
+  { id: 'rx', label: 'Rotate X (nod)', unit: 'deg', axis: 'x' },
+  { id: 'ry', label: 'Rotate Y (turn)', unit: 'deg', axis: 'y' },
+  { id: 'rz', label: 'Rotate Z (tilt)', unit: 'deg', axis: 'z' },
 ];
 
 const jd = (id: string, label: string, axis: 'x' | 'y' | 'z', lim: [number, number], sign = 1): AnimChannelDef => ({ id, label, unit: 'deg', axis, lim, sign });
 /** Bahu / paha (sendi peluru): fleksi di sumbu X frame badan, abduksi di Z, rotasi di sepanjang tulang. */
 const ballJoint = (side: 1 | -1, flex: [number, number], abd: [number, number], rot: [number, number]): AnimChannelDef[] => [
-  jd('rx', 'Fleksi (+) / ekstensi (−)', 'x', flex, -1),
-  jd('rz', 'Abduksi (+) / adduksi (−)', 'z', abd, side),
-  jd('ry', 'Rotasi internal (+) / eksternal (−)', 'y', rot, -side),
+  jd('rx', 'Flexion (+) / extension (−)', 'x', flex, -1),
+  jd('rz', 'Abduction (+) / adduction (−)', 'z', abd, side),
+  jd('ry', 'Internal (+) / external (−) rotation', 'y', rot, -side),
 ];
 export const HUMAN_CONTROLS: AnimControlDef[] = [
-  { id: 'root', label: 'Root (seluruh badan)', kind: 'moveRotate', channels: [...T, ...R] },
-  { id: 'hips', label: 'Pinggul (kaki tetap)', kind: 'move', channels: T },
+  { id: 'root', label: 'Root (whole body)', kind: 'moveRotate', channels: [...T, ...R] },
+  { id: 'hips', label: 'Hips (feet stay)', kind: 'move', channels: T },
   {
     id: 'chest',
-    label: 'Tulang belakang',
+    label: 'Spine',
     kind: 'rotate',
-    channels: [jd('rx', 'Fleksi / bungkuk (+) / ekstensi (−)', 'x', [-30, 80]), jd('ry', 'Rotasi kiri (+) / kanan (−)', 'y', [-45, 45]), jd('rz', 'Lateral kanan (+) / kiri (−)', 'z', [-35, 35])],
+    channels: [jd('rx', 'Flexion / bend (+) / extension (−)', 'x', [-30, 80]), jd('ry', 'Rotate left (+) / right (−)', 'y', [-45, 45]), jd('rz', 'Lateral right (+) / left (−)', 'z', [-35, 35])],
   },
   {
     id: 'head',
-    label: 'Kepala & leher',
+    label: 'Head & Neck',
     kind: 'rotate',
-    channels: [jd('rx', 'Fleksi / tunduk (+) / ekstensi (−)', 'x', [-60, 50]), jd('ry', 'Rotasi kiri (+) / kanan (−)', 'y', [-80, 80]), jd('rz', 'Lateral kanan (+) / kiri (−)', 'z', [-45, 45])],
+    channels: [jd('rx', 'Flexion / bow (+) / extension (−)', 'x', [-60, 50]), jd('ry', 'Rotate left (+) / right (−)', 'y', [-80, 80]), jd('rz', 'Lateral right (+) / left (−)', 'z', [-45, 45])],
   },
-  { id: 'shoulder_L', label: 'Bahu Kiri', kind: 'rotate', channels: ballJoint(1, [-60, 180], [-45, 90], [-90, 70]) },
-  { id: 'shoulder_R', label: 'Bahu Kanan', kind: 'rotate', channels: ballJoint(-1, [-60, 180], [-45, 90], [-90, 70]) },
-  { id: 'elbow_L', label: 'Siku Kiri', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 150])] },
-  { id: 'elbow_R', label: 'Siku Kanan', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 150])] },
-  { id: 'thigh_L', label: 'Paha Kiri (sendi pinggul)', kind: 'rotate', channels: ballJoint(1, [-30, 120], [-30, 45], [-45, 45]) },
-  { id: 'thigh_R', label: 'Paha Kanan (sendi pinggul)', kind: 'rotate', channels: ballJoint(-1, [-30, 120], [-30, 45], [-45, 45]) },
-  { id: 'knee_L', label: 'Lutut Kiri', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 135])] },
-  { id: 'knee_R', label: 'Lutut Kanan', kind: 'rotate', channels: [jd('rx', 'Fleksi', 'x', [0, 135])] },
+  { id: 'shoulder_L', label: 'Left Shoulder', kind: 'rotate', channels: ballJoint(1, [-60, 180], [-45, 90], [-90, 70]) },
+  { id: 'shoulder_R', label: 'Right Shoulder', kind: 'rotate', channels: ballJoint(-1, [-60, 180], [-45, 90], [-90, 70]) },
+  { id: 'elbow_L', label: 'Left Elbow', kind: 'rotate', channels: [jd('rx', 'Flexion', 'x', [0, 150])] },
+  { id: 'elbow_R', label: 'Right Elbow', kind: 'rotate', channels: [jd('rx', 'Flexion', 'x', [0, 150])] },
+  { id: 'thigh_L', label: 'Left Thigh (hip joint)', kind: 'rotate', channels: ballJoint(1, [-30, 120], [-30, 45], [-45, 45]) },
+  { id: 'thigh_R', label: 'Right Thigh (hip joint)', kind: 'rotate', channels: ballJoint(-1, [-30, 120], [-30, 45], [-45, 45]) },
+  { id: 'knee_L', label: 'Left Knee', kind: 'rotate', channels: [jd('rx', 'Flexion', 'x', [0, 135])] },
+  { id: 'knee_R', label: 'Right Knee', kind: 'rotate', channels: [jd('rx', 'Flexion', 'x', [0, 135])] },
   {
     id: 'ankle_L',
-    label: 'Pergelangan Kaki Kiri',
+    label: 'Left Ankle',
     kind: 'rotate',
-    channels: [jd('rx', 'Dorsofleksi (+) / plantarfleksi (−)', 'x', [-50, 20]), jd('ry', 'Telapak ke dalam (+) / luar (−)', 'y', [-20, 20], -1)],
+    channels: [jd('rx', 'Dorsiflexion (+) / plantar flexion (−)', 'x', [-50, 20]), jd('ry', 'Sole in (+) / out (−)', 'y', [-20, 20], -1)],
   },
   {
     id: 'ankle_R',
-    label: 'Pergelangan Kaki Kanan',
+    label: 'Right Ankle',
     kind: 'rotate',
-    channels: [jd('rx', 'Dorsofleksi (+) / plantarfleksi (−)', 'x', [-50, 20]), jd('ry', 'Telapak ke dalam (+) / luar (−)', 'y', [-20, 20], 1)],
+    channels: [jd('rx', 'Dorsiflexion (+) / plantar flexion (−)', 'x', [-50, 20]), jd('ry', 'Sole in (+) / out (−)', 'y', [-20, 20], 1)],
   },
-  { id: 'hand_L', label: 'Tangan Kiri', kind: 'move', channels: [...T, { id: 'sw', label: 'Arah siku', unit: 'deg' }] },
-  { id: 'hand_R', label: 'Tangan Kanan', kind: 'move', channels: [...T, { id: 'sw', label: 'Arah siku', unit: 'deg' }] },
+  { id: 'hand_L', label: 'Left Hand', kind: 'move', channels: [...T, { id: 'sw', label: 'Elbow direction', unit: 'deg' }] },
+  { id: 'hand_R', label: 'Right Hand', kind: 'move', channels: [...T, { id: 'sw', label: 'Elbow direction', unit: 'deg' }] },
   {
     id: 'foot_L',
-    label: 'Kaki Kiri',
+    label: 'Left Foot',
     kind: 'move',
-    channels: [...T, { id: 'sw', label: 'Arah lutut', unit: 'deg' }, { id: 'pitch', label: 'Tekuk telapak', unit: 'deg' }],
+    channels: [...T, { id: 'sw', label: 'Knee direction', unit: 'deg' }, { id: 'pitch', label: 'Bend sole', unit: 'deg' }],
   },
   {
     id: 'foot_R',
-    label: 'Kaki Kanan',
+    label: 'Right Foot',
     kind: 'move',
-    channels: [...T, { id: 'sw', label: 'Arah lutut', unit: 'deg' }, { id: 'pitch', label: 'Tekuk telapak', unit: 'deg' }],
+    channels: [...T, { id: 'sw', label: 'Knee direction', unit: 'deg' }, { id: 'pitch', label: 'Bend sole', unit: 'deg' }],
   },
 ];
 
@@ -236,49 +236,49 @@ function horseChannel(part: string, axis: 'x' | 'y' | 'z', label: string, sign =
 }
 function horseLegControls(s: typeof LEG_SIDES[number]): AnimControlDef[] {
   const front = s[0] === 'F', left = s[1] === 'L';
-  const limb = (front ? ' Depan' : ' Belakang') + (left ? ' Kiri' : ' Kanan');
+  const limb = (front ? 'Front ' : 'Hind ') + (left ? 'Left ' : 'Right ');
   const top = front ? 'shoulder' : 'hip';
   const mid = front ? 'carpus' : 'hock';
   return [
-    { id: top + '_' + s, label: (front ? 'Bahu' : 'Panggul') + limb, kind: 'rotate', channels: [
-      horseChannel(top, 'x', 'Ayun maju', -1), horseChannel(top, 'z', 'Buka ke samping', left ? 1 : -1),
+    { id: top + '_' + s, label: limb + (front ? 'Shoulder' : 'Hip'), kind: 'rotate', channels: [
+      horseChannel(top, 'x', 'Swing forward', -1), horseChannel(top, 'z', 'Open sideways', left ? 1 : -1),
     ] },
-    { id: mid + '_' + s, label: (front ? 'Karpus' : 'Hock') + limb, kind: 'rotate',
-      channels: [horseChannel(mid, 'x', 'Tekuk', front ? 1 : -1)] },
-    { id: 'fetlock_' + s, label: 'Fetlock' + limb, kind: 'rotate', channels: [horseChannel('fetlock', 'x', 'Dorsofleksi', -1)] },
-    { id: 'hoof_' + s, label: 'Kuku' + limb, kind: 'moveRotate', channels: [...T, horseChannel('hoof', 'x', 'Tekuk kuku', -1)] },
+    { id: mid + '_' + s, label: limb + (front ? 'Knee' : 'Hock'), kind: 'rotate',
+      channels: [horseChannel(mid, 'x', 'Bend', front ? 1 : -1)] },
+    { id: 'fetlock_' + s, label: `${limb}Fetlock`, kind: 'rotate', channels: [horseChannel('fetlock', 'x', 'Dorsiflexion', -1)] },
+    { id: 'hoof_' + s, label: `${limb}Hoof`, kind: 'moveRotate', channels: [...T, horseChannel('hoof', 'x', 'Bend hoof', -1)] },
   ];
 }
 export const HORSE_CONTROLS: AnimControlDef[] = [
-  { id: 'root', label: 'Root (seluruh kuda)', kind: 'moveRotate', channels: [...T, { id: 'ry', label: 'Putar Y (arah hadap)', unit: 'deg', axis: 'y' }] },
+  { id: 'root', label: 'Root (whole horse)', kind: 'moveRotate', channels: [...T, { id: 'ry', label: 'Rotate Y (facing)', unit: 'deg', axis: 'y' }] },
   {
     id: 'body',
-    label: 'Badan',
+    label: 'Body',
     kind: 'moveRotate',
     channels: [
-      { id: 'ty', label: 'Angkat badan', unit: 'm', axis: 'y' },
-      { id: 'rx', label: 'Pitch (mendongak/rear)', unit: 'deg', axis: 'x' },
-      { id: 'rz', label: 'Roll (miring)', unit: 'deg', axis: 'z' },
+      { id: 'ty', label: 'Raise body', unit: 'm', axis: 'y' },
+      { id: 'rx', label: 'Pitch (up/rear)', unit: 'deg', axis: 'x' },
+      { id: 'rz', label: 'Roll', unit: 'deg', axis: 'z' },
     ],
   },
-  { id: 'spine', label: 'Tulang belakang', kind: 'rotate', channels: [horseChannel('spine', 'y', 'Lengkung')] },
-  { id: 'neck', label: 'Leher', kind: 'rotate', channels: [
-    horseChannel('neck', 'x', 'Turun'), horseChannel('neck', 'y', 'Toleh'), horseChannel('neck', 'z', 'Miring'),
+  { id: 'spine', label: 'Spine', kind: 'rotate', channels: [horseChannel('spine', 'y', 'Curve')] },
+  { id: 'neck', label: 'Neck', kind: 'rotate', channels: [
+    horseChannel('neck', 'x', 'Lower'), horseChannel('neck', 'y', 'Turn'), horseChannel('neck', 'z', 'Tilt'),
   ] },
-  { id: 'head', label: 'Kepala', kind: 'rotate', channels: [
-    horseChannel('head', 'x', 'Angguk', -1), horseChannel('head', 'y', 'Toleh'), horseChannel('head', 'z', 'Miring'),
+  { id: 'head', label: 'Head', kind: 'rotate', channels: [
+    horseChannel('head', 'x', 'Nod', -1), horseChannel('head', 'y', 'Turn'), horseChannel('head', 'z', 'Tilt'),
   ] },
-  { id: 'ears', label: 'Kedua telinga', kind: 'rotate', channels: [horseChannel('ears', 'x', 'Siaga / rebah')] },
+  { id: 'ears', label: 'Both Ears', kind: 'rotate', channels: [horseChannel('ears', 'x', 'Alert / flat')] },
   ...['L', 'R'].map((side): AnimControlDef => ({
-    id: 'ear_' + side, label: 'Telinga ' + (side === 'L' ? 'Kiri' : 'Kanan'), kind: 'rotate',
-    channels: [horseChannel('ear', 'x', 'Siaga / rebah'), horseChannel('ear', 'y', 'Putar')],
+    id: 'ear_' + side, label: `${side === 'L' ? 'Left' : 'Right'} Ear`, kind: 'rotate',
+    channels: [horseChannel('ear', 'x', 'Alert / flat'), horseChannel('ear', 'y', 'Rotate')],
   })),
-  { id: 'tail', label: 'Ekor', kind: 'rotate', channels: [horseChannel('tail', 'x', 'Angkat'), horseChannel('tail', 'y', 'Kibas')] },
+  { id: 'tail', label: 'Tail', kind: 'rotate', channels: [horseChannel('tail', 'x', 'Raise'), horseChannel('tail', 'y', 'Swish')] },
   ...LEG_SIDES.flatMap(horseLegControls),
 ];
 
 export const TRAIN_CONTROLS: AnimControlDef[] = [
-  { id: 'train', label: 'Kereta di rel', kind: 'move', channels: [{ id: 's', label: 'Jarak di rel', unit: 'm' }] },
+  { id: 'train', label: 'Train on Track', kind: 'move', channels: [{ id: 's', label: 'Distance on track', unit: 'm' }] },
 ];
 
 export function controlsOf(rig: AnimRigKind) {

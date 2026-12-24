@@ -55,7 +55,7 @@ import { HORSE_FLOATS, HORSE_RAG_FLOATS, IDENTITY_XF, packHorse, packHorseRag, p
 import { ROUTE_LENGTH } from '../sim/railway';
 import { bodyYawQuat, trainKeyedS, unwrapLaps, horseBodyMatrix, horseBodyState, isRiding, mirrorPackedHuman, TRAIN_CH, TRAIN_ID, type HorseBodyState, type HorseIKParams } from './anim/animRig';
 import { CARS, carPose, DECK, trainFilm } from '../sim/train';
-import { rigmoId } from './rigmoFormat';
+import { clampFocal, rigmoId } from './rigmoFormat';
 import type { RigmoSession, SceneRecHorseStart, SceneRecSubject, StudioModeId } from './rigmoSession';
 import {
   actorAt,
@@ -1331,17 +1331,17 @@ export class RigmoStage {
     const parts: string[] = [];
     if (subj.kind === 'actor') {
       const plan = this.sceneRecMountPlan(subj.id);
-      if (plan) parts.push(plan.already ? `naik ${horseName(plan.horseId)}` : `→ naik ${horseName(plan.horseId)}`);
+      if (plan) parts.push(plan.already ? `riding ${horseName(plan.horseId)}` : `→ mounts ${horseName(plan.horseId)}`);
     } else if (subj.kind === 'horse') {
       const r = this.riderOfHorse(subj.id);
-      if (r) parts.push(`ditunggangi ${actorName(r)}`);
+      if (r) parts.push(`ridden by ${actorName(r)}`);
     }
     if (subj.kind !== 'train') {
       const n = (s.animTrack(subj.id)?.takes ?? []).filter((t) => t.source === 'scene').length;
-      if (n) parts.push(`${n} rekaman`);
+      if (n) parts.push(`${n} ${n === 1 ? 'recording' : 'recordings'}`);
     } else {
       const n = s.animTrack(TRAIN_ID)?.ch[TRAIN_CH]?.length ?? 0;
-      if (n) parts.push(`${n} key`);
+      if (n) parts.push(`${n} ${n === 1 ? 'key' : 'keys'}`);
     }
     return parts.join(' · ');
   }
@@ -1680,7 +1680,7 @@ export class RigmoStage {
     if (!r) return;
     const e = this.engine;
     if (s.studioMode !== 'animate' || e.mapLoad.active) {
-      this.cancelSceneRecording('Rekaman dibatalkan: mode/peta berganti.');
+      this.cancelSceneRecording('Recording cancelled: the mode or map changed.');
       return;
     }
     if (r.phase === 'prep') {
@@ -1816,7 +1816,7 @@ export class RigmoStage {
     const r = s.sceneRec;
     if (!r) return;
     if (r.phase !== 'recording') {
-      this.cancelSceneRecording('Rekaman dibatalkan sebelum mulai, tidak ada yang berubah.');
+      this.cancelSceneRecording('Recording cancelled before it started. Nothing changed.');
       return;
     }
     this.sampleSceneRec();
@@ -1830,7 +1830,7 @@ export class RigmoStage {
     this.restoreEngineAfterRec();
     if (!clip) {
       s.seek(f0);
-      s.setSceneRecResult(false, 'Rekaman terlalu pendek, tidak ada yang berubah.');
+      s.setSceneRecResult(false, 'The recording was too short. Nothing changed.');
       return;
     }
     const parts: Array<{ actorId: string; part: 'human' | 'horse'; cutIn?: boolean }> = [];
@@ -1846,20 +1846,20 @@ export class RigmoStage {
     if (!trainKeys) delete clip.train;
     if (!parts.length && !trainKeys?.length) {
       s.seek(f0);
-      s.setSceneRecResult(false, 'Tidak ada gerak yang terekam, tidak ada yang berubah.');
+      s.setSceneRecResult(false, 'No motion was recorded. Nothing changed.');
       return;
     }
     const res = s.applySceneRecording({ f0, clip, parts, trainKeys, blend: s.sceneRecOpts.blend, after: s.sceneRecOpts.after });
     if (parts.length) s.addRecordedTake(clip);
     s.seek(f0);
     const names = parts.map((p) => (p.part === 'horse' ? (s.project.aiStage.horses ?? []).find((h) => h.id === p.actorId)?.name ?? p.actorId : subj.name));
-    if (trainKeys?.length) names.push('Kereta No. 27');
+    if (trainKeys?.length) names.push('Train No. 27');
     const sec = ((res.f1 - f0 + 1) / FPS).toFixed(1);
-    s.setSceneRecResult(true, `${names.join(' + ')} terekam: f${f0}–f${res.f1} (${sec} dtk). Ctrl+Z untuk membatalkan.`);
+    s.setSceneRecResult(true, `${names.join(' + ')} recorded: f${f0} to f${res.f1} (${sec} s). Ctrl+Z to undo.`);
   }
 
   /** Batal (Backspace / tombol): tidak ada yang berubah di proyek. */
-  cancelSceneRecording(msg = 'Rekaman dibatalkan, tidak ada yang berubah.') {
+  cancelSceneRecording(msg = 'Recording cancelled. Nothing changed.') {
     const s = this.session;
     const r = s.sceneRec;
     if (!r) return;
@@ -1937,7 +1937,7 @@ export class RigmoStage {
     const eye: V3 = [+cp.x.toFixed(2), +cp.y.toFixed(2), +cp.z.toFixed(2)];
     const tgt: V3 = [+(cp.x + fwd.x * dist).toFixed(2), +(cp.y + fwd.y * dist).toFixed(2), +(cp.z + fwd.z * dist).toFixed(2)];
     const fovDeg = cam3.fov ?? 50;
-    const focal = Math.round(Math.max(5, Math.min(200, 12 / Math.tan((fovDeg * Math.PI) / 360))));
+    const focal = Math.round(clampFocal(12 / Math.tan((fovDeg * Math.PI) / 360)));
     const cam = this.session.addCamera(eye, tgt, focal);
     const f = this.session.frame;
     const nextStart = this.session.cuts.find((c) => c.frame > f)?.frame ?? this.session.project.duration;
@@ -2839,7 +2839,7 @@ export class RigmoStage {
   /** Mulai render film deterministik ke `renders/<job>/<job>.mp4` (butuh dev server Vite). */
   async startFilmRender(opts: FilmRenderOptions): Promise<FilmRenderJob> {
     if (this.renderJob && (this.renderJob.state === 'rendering' || this.renderJob.state === 'audio' || this.renderJob.state === 'encoding')) {
-      throw new Error('Masih ada render yang berjalan.');
+      throw new Error('A render is still running.');
     }
     this.session.pause();
     await this.engine.look.ready;
@@ -2961,36 +2961,36 @@ export class RigmoStage {
       return sub ? `${root} › ${sub}` : root;
     }
     const slot = this.slots.get(id);
-    if (!slot) return `bagian ${part}`;
+    if (!slot) return `part ${part}`;
     const v = slot.view;
     const names = new Map<THREE.Object3D, string>();
-    const side = ['kiri', 'kanan'];
-    const arr = (list: THREE.Object3D[], label: string) => list.forEach((m, i) => names.set(m, `${label} ${side[i] ?? i}`));
-    arr(v.hands, 'Tangan');
-    arr(v.handOutlines, 'Tangan');
-    arr(v.fore, 'Lengan bawah');
-    arr(v.upper, 'Lengan atas');
-    arr(v.elbows, 'Siku');
-    arr(v.shoulders, 'Bahu');
-    arr(v.thigh, 'Paha');
-    arr(v.shin, 'Betis');
-    arr(v.knees, 'Lutut');
-    arr(v.foot, 'Kaki');
-    arr(v.ankles, 'Pergelangan kaki');
-    arr(v.toes, 'Ujung kaki');
-    arr(v.heels, 'Tumit');
-    arr(v.hips, 'Pinggul');
+    const side = ['Left', 'Right'];
+    const arr = (list: THREE.Object3D[], label: string) => list.forEach((m, i) => names.set(m, `${side[i] ?? i} ${label}`));
+    arr(v.hands, 'Hand');
+    arr(v.handOutlines, 'Hand');
+    arr(v.fore, 'Forearm');
+    arr(v.upper, 'Upper Arm');
+    arr(v.elbows, 'Elbow');
+    arr(v.shoulders, 'Shoulder');
+    arr(v.thigh, 'Thigh');
+    arr(v.shin, 'Shin');
+    arr(v.knees, 'Knee');
+    arr(v.foot, 'Foot');
+    arr(v.ankles, 'Ankle');
+    arr(v.toes, 'Toes');
+    arr(v.heels, 'Heel');
+    arr(v.hips, 'Hips');
     for (const [m, n] of [
-      [v.headBall, 'Kepala'], [v.headOutline, 'Kepala'], [v.headGroup, 'Kepala'], [v.torsoCyl, 'Badan'], [v.torsoOutCyl, 'Badan'],
-      [v.chestCap, 'Dada'], [v.chestOutCap, 'Dada'], [v.pelvisCap, 'Panggul'], [v.pelvisOutCap, 'Panggul'], [v.gun, 'Pistol'],
+      [v.headBall, 'Head'], [v.headOutline, 'Head'], [v.headGroup, 'Head'], [v.torsoCyl, 'Body'], [v.torsoOutCyl, 'Body'],
+      [v.chestCap, 'Chest'], [v.chestOutCap, 'Chest'], [v.pelvisCap, 'Pelvis'], [v.pelvisOutCap, 'Pelvis'], [v.gun, 'Pistol'],
     ] as Array<[THREE.Object3D, string]>) names.set(m, n);
     let cur: THREE.Object3D | null = o;
     while (cur && cur !== v.group) {
       const n = names.get(cur);
-      if (n) return cur === o ? n : `${n} (aksesori)`;
+      if (n) return cur === o ? n : `${n} (accessory)`;
       cur = cur.parent;
     }
-    return o.name === 'WardrobeMerged' ? 'Kostum' : o.name || `mesh ${part}`;
+    return o.name === 'WardrobeMerged' ? 'Costume' : o.name || `mesh ${part}`;
   }
   /**
    * Klik eyedropper: raycast ke SEMUA mesh terlihat di scene (aktor, kuda, kendaraan, bangunan, properti) → mesh

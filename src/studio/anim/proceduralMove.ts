@@ -145,7 +145,7 @@ export class ProceduralMove extends DragMotion {
 
 export type HorsePace = 'walk' | 'trot' | 'canter' | 'gallop';
 export const HORSE_PACES: Record<HorsePace, { label: string; speed: number }> = {
-  walk: { label: 'Jalan', speed: 1.95 },
+  walk: { label: 'Walk', speed: 1.95 },
   trot: { label: 'Trot', speed: 4.2 },
   canter: { label: 'Canter', speed: 8.65 },
   gallop: { label: 'Gallop', speed: 14 },

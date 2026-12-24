@@ -48,13 +48,13 @@ export interface TeleportSpot {
 
 export const TELEPORT_SPOTS: TeleportSpot[] = [
   { id: 'center', label: 'Origin + NPC (0, 2)', x: 0, z: 2, headingDeg: 0 },
-  { id: 'terraces', label: 'Teras Naik/Turun', x: -7.8, z: 14.5, headingDeg: 90 },
-  { id: 'hazards', label: 'Objek Bergerak', x: 11.5, z: 11.5, headingDeg: 90 },
-  { id: 'tower3', label: 'Menara +3.96m', x: 26.8, z: -3.2, headingDeg: -90, y: 3.96 },
-  { id: 'tower4', label: 'Menara +7.16m', x: 26.8, z: -11.4, headingDeg: -90, y: 7.16 },
-  { id: 'walls', label: 'Koridor Tembok', x: -15.5, z: 12.5, headingDeg: 0 },
-  { id: 'stairs', label: 'Tangga Dek +1.62m', x: 4.1, z: -4.8, headingDeg: 90 },
-  { id: 'boulders', label: 'Jalur Batu', x: -2.6, z: -2.0, headingDeg: -90 },
+  { id: 'terraces', label: 'Up/Down Terraces', x: -7.8, z: 14.5, headingDeg: 90 },
+  { id: 'hazards', label: 'Moving Objects', x: 11.5, z: 11.5, headingDeg: 90 },
+  { id: 'tower3', label: 'Tower +3.96m', x: 26.8, z: -3.2, headingDeg: -90, y: 3.96 },
+  { id: 'tower4', label: 'Tower +7.16m', x: 26.8, z: -11.4, headingDeg: -90, y: 7.16 },
+  { id: 'walls', label: 'Wall Corridor', x: -15.5, z: 12.5, headingDeg: 0 },
+  { id: 'stairs', label: 'Deck Stairs +1.62m', x: 4.1, z: -4.8, headingDeg: 90 },
+  { id: 'boulders', label: 'Boulder Path', x: -2.6, z: -2.0, headingDeg: -90 },
 ];
 
 function addUpperStairs(
@@ -158,18 +158,18 @@ export function buildDemoTerrain(): Terrain {
 }
 
 export function describeTerrainZone(x: number, z: number, groundY: number): string {
-  if (x >= 16.9 && x <= 29.2 && z >= -13.8 && z <= -1.0) return `Menara +${groundY.toFixed(2)}m`;
-  if (x >= 9.8 && x <= 24.5 && z >= 6.0 && z <= 22.0) return 'Zona Objek Bergerak';
-  if (x >= -19.2 && x <= -11.8 && z >= 8.5 && z <= 17.2) return 'Koridor Tembok';
+  if (x >= 16.9 && x <= 29.2 && z >= -13.8 && z <= -1.0) return `Tower +${groundY.toFixed(2)}m`;
+  if (x >= 9.8 && x <= 24.5 && z >= 6.0 && z <= 22.0) return 'Moving Object Zone';
+  if (x >= -19.2 && x <= -11.8 && z >= 8.5 && z <= 17.2) return 'Wall Corridor';
   if (x >= -7.8 && x <= 7.5 && z >= 9.5 && z <= 16.8) return `Teras +${groundY.toFixed(2)}m`;
-  if (x >= 4.9 && x <= 7.95 && z >= -6.2 && z <= -3.4) return 'Tangga Berundak';
-  if (x >= 7.85 && x <= 11.15 && z >= -6.2 && z <= -0.75) return 'Dek +1.62m';
-  if (x >= 1.85 && x <= 7.9 && z >= -3.45 && z <= -0.75) return 'Tanjakan Halus';
-  if (x >= -4.3 && x <= 1.4 && z >= -10.5 && z <= -7.9) return 'Jembatan Tangga';
-  if (x < -2.6 && z >= -3.8 && z <= 3.6 && groundY > 0.03) return `Batu +${groundY.toFixed(2)}m`;
+  if (x >= 4.9 && x <= 7.95 && z >= -6.2 && z <= -3.4) return 'Stepped Stairs';
+  if (x >= 7.85 && x <= 11.15 && z >= -6.2 && z <= -0.75) return 'Deck +1.62m';
+  if (x >= 1.85 && x <= 7.9 && z >= -3.45 && z <= -0.75) return 'Smooth Ramp';
+  if (x >= -4.3 && x <= 1.4 && z >= -10.5 && z <= -7.9) return 'Ladder Bridge';
+  if (x < -2.6 && z >= -3.8 && z <= 3.6 && groundY > 0.03) return `Boulder +${groundY.toFixed(2)}m`;
   if (z >= 5.6 && z <= 8.4 && Math.abs(x) <= 10.5) return 'Trek A–B';
-  if (groundY > 0.03) return `Elevasi +${groundY.toFixed(2)}m`;
-  return 'Lantai Utama';
+  if (groundY > 0.03) return `Elevation +${groundY.toFixed(2)}m`;
+  return 'Main Floor';
 }
 
 function makeGridTexture(theme: SceneTheme) {
@@ -666,7 +666,7 @@ function createTownWorld(scene: THREE.Scene, terrain: Terrain): World {
 
 /** Versi bertahap `createTownWorld` (yield label tiap tahap besar) untuk loader berprogres. */
 export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(), clear: ClearZone[] = []): BuildSteps<World> {
-  yield 'Tanah & jalan';
+  yield 'Ground and roads';
   const group = new THREE.Group();
   scene.add(group);
   const walkables: THREE.Object3D[] = [];
@@ -756,7 +756,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     walkables.push(trail);
   }
 
-  yield 'Pasir gurun';
+  yield 'Desert sand';
   // Gurun pasir (Redrock + Gurun Luas): mesh bergelombang mengikuti medan analitik; akhiri lapisan pasir di tepi jurang
   const sandTex = makeEarthTexture(0xcfa676, 23, 620);
   const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, metalness: 0, vertexColors: true });
@@ -808,7 +808,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     walkables.push(sand);
   }
 
-  yield 'Jurang Willow dan sungai';
+  yield 'Willow Gorge and river';
   const waterTex = makeLakeWaterTexture(404);
   addRanges(group, walkables);
   addSandstone(group, detail);
@@ -823,7 +823,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   syncTrain(0);
   timberCell(group);
 
-  yield 'Tanah rawa';
+  yield 'Marshland';
   // Rawa Bayou: tanah lumpur-rumput bergundukan + air keruh + jalur tanah
   const swampTex = makeSpeckleTexture('#5f6a3c', ['#4d5632', '#73804a', '#6a5a3a', '#829156'], 57, 3400);
   const swampMat = new THREE.MeshStandardMaterial({ map: swampTex, roughness: 1, metalness: 0, vertexColors: true });
@@ -966,7 +966,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     walkables.push(m);
   });
 
-  yield 'Tekstur bangunan';
+  yield 'Building textures';
   // Bangunan, interior, boardwalk & dermaga dengan tekstur prosedural frontier 1:1
   const townTexPack = buildTownMaterialTextures(TOWN_COLORS);
   const mats = {} as Record<MatKey, THREE.MeshToonMaterial>;
@@ -1001,7 +1001,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     walkables.push(mtn);
   }
 
-  yield 'Permukaan Pinecrest';
+  yield 'Pinecrest terrain';
   let pineFlow: THREE.Texture;
   // Pinecrest: jalan berkelok & sungai lereng sebagai mesh pita menerus yang menempel ke mesh bukit yang dirender
   {
@@ -1034,7 +1034,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   }
 
   const notClickable: MatKey[] = ['mountain', 'mountainFar', 'leaf', 'leafPine', 'trunk'];
-  yield 'Menggabungkan mesh & garis';
+  yield 'Merging meshes and lines';
   for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
     if (!notClickable.includes(key)) walkables.push(mesh);
   }

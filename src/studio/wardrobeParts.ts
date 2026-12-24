@@ -90,12 +90,12 @@ export interface Outfit {
 
 export type PieceCat = 'hat' | 'hair' | 'outer' | 'neck' | 'belt' | 'acc';
 export const PIECE_CATS: Array<{ id: PieceCat; label: string; single: boolean }> = [
-  { id: 'hat', label: 'Topi', single: true },
-  { id: 'hair', label: 'Rambut tambahan', single: true },
-  { id: 'outer', label: 'Baju luar', single: false },
-  { id: 'neck', label: 'Leher', single: true },
-  { id: 'belt', label: 'Sabuk & senjata', single: false },
-  { id: 'acc', label: 'Aksesoris', single: false },
+  { id: 'hat', label: 'Hat', single: true },
+  { id: 'hair', label: 'Extra Hair', single: true },
+  { id: 'outer', label: 'Outerwear', single: false },
+  { id: 'neck', label: 'Neck', single: true },
+  { id: 'belt', label: 'Belts & Weapons', single: false },
+  { id: 'acc', label: 'Accessories', single: false },
 ];
 
 type HatOpts = { brim?: number; crown?: number; y?: number; tilt?: number; roll?: number; dent?: boolean };
@@ -166,25 +166,25 @@ function bandolier(c: PieceCtx, color: string, dir: 1 | -1) {
 
 export const PIECES: Record<string, Piece> = {
   /* ── Topi ── */
-  'hat.walt': hatP('Topi koboi krem (Walt)', '#d8c49a', '#5b3b25', { brim: 0.32, crown: 0.14 }),
-  'hat.eli': hatP('Topi koboi cokelat (Eli)', '#7a5234', '#3b2a20', { brim: 0.29, crown: 0.12, tilt: 0.04 }),
-  'hat.jack': hatP('Topi koboi hitam miring (Jack)', '#1f1d21', '#8f2b27', { brim: 0.33, crown: 0.15, tilt: 0.2, roll: -0.06 }),
-  'hat.cole': hatP('Topi lebar gelap (Cole)', '#3b2f27', '#1e1814', { brim: 0.36, crown: 0.14, tilt: -0.08, roll: 0.05 }),
-  'hat.clara': hatP('Topi cokelat berpita krem (Clara)', '#8a5a34', '#e8d9b5', { brim: 0.29, crown: 0.12, tilt: -0.05, roll: 0.05 }),
-  'hat.caleb': hatP('Topi lebar cokelat tua (Caleb)', '#492d20', '#211811', { brim: 0.333, crown: 0.15, tilt: -0.055, roll: -0.036 }),
-  'hat.btr_billy': hatP('Topi lusuh miring (Billy Hale)', '#8a6236', '#3c2a1c', { brim: 0.3, crown: 0.14, tilt: 0.08, roll: -0.04 }),
-  'hat.btr_cole': hatP('Topi lebar gelap (Cole Baker)', '#2f2620', '#16110e', { brim: 0.36, crown: 0.15, tilt: -0.03, roll: 0.03 }),
-  'hat.murphy': hatP('Topi pekerja rendah (Murphy)', '#5f5040', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
-  'hat.don': hatP('Topi pekerja rendah terang (Don)', '#6e5a44', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
-  'hat.ellis': hatP('Topi lusuh (Ellis)', '#7a6650', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
-  'hat.lee': hatP('Topi lusuh terang (Lee)', '#8a7458', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
-  'hat.de_cole': hatP('Topi cokelat tua (Cole, Dead Eye)', '#3b2f27', '#1e1814', { brim: 0.34, crown: 0.14, tilt: -0.04, roll: 0.03 }),
-  'hat.benny': hatP('Topi didorong ke belakang (Benny)', '#b89a6a', '#6b4a2c', { brim: 0.3, crown: 0.12, tilt: -0.32, y: 0.118 }),
-  'hat.de_abe': hatP('Topi pipih (Abe, Dead Eye)', '#2e2a26', '#5a4a3a', { brim: 0.31, crown: 0.1, tilt: 0.12, dent: false }),
-  'hat.de_walt': hatP('Topi lebar krem (Walt, Dead Eye)', '#d6c7a2', '#6b4a2c', { brim: 0.36, crown: 0.15, tilt: 0.06 }),
+  'hat.walt': hatP('Cream Cowboy Hat (Walt)', '#d8c49a', '#5b3b25', { brim: 0.32, crown: 0.14 }),
+  'hat.eli': hatP('Brown Cowboy Hat (Eli)', '#7a5234', '#3b2a20', { brim: 0.29, crown: 0.12, tilt: 0.04 }),
+  'hat.jack': hatP('Tilted Black Cowboy Hat (Jack)', '#1f1d21', '#8f2b27', { brim: 0.33, crown: 0.15, tilt: 0.2, roll: -0.06 }),
+  'hat.cole': hatP('Dark Wide Hat (Cole)', '#3b2f27', '#1e1814', { brim: 0.36, crown: 0.14, tilt: -0.08, roll: 0.05 }),
+  'hat.clara': hatP('Brown Hat with Cream Band (Clara)', '#8a5a34', '#e8d9b5', { brim: 0.29, crown: 0.12, tilt: -0.05, roll: 0.05 }),
+  'hat.caleb': hatP('Dark Brown Wide Hat (Caleb)', '#492d20', '#211811', { brim: 0.333, crown: 0.15, tilt: -0.055, roll: -0.036 }),
+  'hat.btr_billy': hatP('Tilted Worn Hat (Billy Hale)', '#8a6236', '#3c2a1c', { brim: 0.3, crown: 0.14, tilt: 0.08, roll: -0.04 }),
+  'hat.btr_cole': hatP('Dark Wide Hat (Cole Baker)', '#2f2620', '#16110e', { brim: 0.36, crown: 0.15, tilt: -0.03, roll: 0.03 }),
+  'hat.murphy': hatP('Low Worker Hat (Murphy)', '#5f5040', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
+  'hat.don': hatP('Light Low Worker Hat (Don)', '#6e5a44', '#2e2219', { brim: 0.24, crown: 0.11, tilt: 0.12, dent: false }),
+  'hat.ellis': hatP('Worn Hat (Ellis)', '#7a6650', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
+  'hat.lee': hatP('Light Worn Hat (Lee)', '#8a7458', '#3a2a1c', { brim: 0.27, crown: 0.12, tilt: 0.1 }),
+  'hat.de_cole': hatP('Dark Brown Hat (Cole, Dead Eye)', '#3b2f27', '#1e1814', { brim: 0.34, crown: 0.14, tilt: -0.04, roll: 0.03 }),
+  'hat.benny': hatP('Hat Pushed Back (Benny)', '#b89a6a', '#6b4a2c', { brim: 0.3, crown: 0.12, tilt: -0.32, y: 0.118 }),
+  'hat.de_abe': hatP('Flat Hat (Abe, Dead Eye)', '#2e2a26', '#5a4a3a', { brim: 0.31, crown: 0.1, tilt: 0.12, dent: false }),
+  'hat.de_walt': hatP('Wide Cream Hat (Walt, Dead Eye)', '#d6c7a2', '#6b4a2c', { brim: 0.36, crown: 0.15, tilt: 0.06 }),
   'hat.guard': {
     cat: 'hat',
-    label: 'Topi pet pengawal (Thomas)',
+    label: 'Guard Cap (Thomas)',
     build: (c) => {
       const cap = c.hat(c.look.trim, '#8f7a4a', { brim: 0.2, crown: 0.1, tilt: 0.02, dent: false });
       c.b.box(cap, BRASS, 0, 0.05, 0.155, 0.03, 0.022, 0.006);
@@ -192,7 +192,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.guardChief': {
     cat: 'hat',
-    label: 'Topi pet kepala pengawal (Jack Morgan)',
+    label: 'Head Guard Cap (Jack Morgan)',
     build: (c) => {
       const cap = c.hat(c.look.trim, '#b8954a', { brim: 0.2, crown: 0.1, tilt: 0.02, dent: false });
       c.b.box(cap, BRASS, 0, 0.05, 0.155, 0.03, 0.022, 0.006);
@@ -200,7 +200,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.abe': {
     cat: 'hat',
-    label: 'Topi kempis (Abe)',
+    label: 'Crushed Hat (Abe)',
     build: (c) => {
       const g = c.hat('#7d7262', '#5b4f42', { brim: 0.27, crown: 0.11, tilt: 0.25, roll: 0.12, dent: false });
       g.children[0].scale.y = 0.02;
@@ -208,7 +208,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.newsboy': {
     cat: 'hat',
-    label: 'Topi pet loper (Billy)',
+    label: 'Newsboy Cap (Billy)',
     build: ({ b, h }) => {
       const cap = new THREE.Group();
       h.add(cap);
@@ -221,7 +221,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.bowler': {
     cat: 'hat',
-    label: 'Topi bowler (Doc)',
+    label: 'Bowler Hat (Doc)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
       h.add(g);
@@ -234,7 +234,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.undertaker': {
     cat: 'hat',
-    label: 'Topi datar lebar berpita perak (Silas)',
+    label: 'Wide Flat Hat with Silver Band (Silas)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
       h.add(g);
@@ -248,7 +248,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'hat.tophat': {
     cat: 'hat',
-    label: 'Topi tinggi sutra (Vance)',
+    label: 'Silk Top Hat (Vance)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
       h.add(g);
@@ -260,23 +260,23 @@ export const PIECES: Record<string, Piece> = {
       b.tube(g, BRASS, 0, 0.02, 0, 0.161, 0.16, 0.028, 0.92);
     },
   },
-  'hat.hardhatWhite': { cat: 'hat', label: 'Helm proyek putih ber-headlamp (Ir. Raka)', build: (c) => hardHat(c, '#f2f5f8') },
-  'hat.hardhatYellow': { cat: 'hat', label: 'Helm proyek kuning ber-headlamp (Budi)', build: (c) => hardHat(c, '#f4b41a') },
+  'hat.hardhatWhite': { cat: 'hat', label: 'White Hard Hat with Headlamp (Ir. Raka)', build: (c) => hardHat(c, '#f2f5f8') },
+  'hat.hardhatYellow': { cat: 'hat', label: 'Yellow Hard Hat with Headlamp (Budi)', build: (c) => hardHat(c, '#f4b41a') },
 
   /* ── Rambut tambahan ── */
-  'hair.ruthBun': { cat: 'hair', label: 'Sanggul rendah (Ruth)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, .07, -.18, .123, .113, .091) },
+  'hair.ruthBun': { cat: 'hair', label: 'Low Bun (Ruth)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, .07, -.18, .123, .113, .091) },
   'hair.braid': {
     cat: 'hair',
-    label: 'Kepang belakang (Clara)',
+    label: 'Back Braid (Clara)',
     build: ({ b, h, look }) => {
       for (let k = 0; k < 4; k++) b.oval(h, look.hair, 0.0, -0.08 - k * 0.06, -0.19 + k * 0.005, 0.038 - k * 0.003, 0.036, 0.034);
       b.tube(h, '#e8d9b5', 0, -0.31, -0.175, 0.02, 0.02, 0.02);
     },
   },
-  'hair.slick': { cat: 'hair', label: 'Rambut klimis belah tengah (Moe)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.075, -0.015, 0.196, 0.13, 0.2) },
+  'hair.slick': { cat: 'hair', label: 'Slick Center-Parted Hair (Moe)', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.075, -0.015, 0.196, 0.13, 0.2) },
   'hair.rosaBun': {
     cat: 'hair',
-    label: 'Sanggul, bunga & bulu (Rosa)',
+    label: 'Bun with Flower & Feather (Rosa)',
     build: ({ b, h, look }) => {
       b.oval(h, look.hair, 0, 0.14, -0.11, 0.11, 0.09, 0.09);
       b.oval(h, look.hair, 0, 0.035, -0.05, 0.198, 0.17, 0.19);
@@ -288,14 +288,14 @@ export const PIECES: Record<string, Piece> = {
   },
   'hair.sideburns': {
     cat: 'hair',
-    label: 'Cambang (Samuel)',
+    label: 'Sideburns (Samuel)',
     build: ({ b, h, look }) => {
       for (const sign of [-1, 1]) b.oval(h, look.hair, sign * .163, .016, -.03, .023, .054, .041);
     },
   },
   'hair.whitmore': {
     cat: 'hair',
-    label: 'Rambut panjang terurai (Elizabeth)',
+    label: 'Long Loose Hair (Elizabeth)',
     build: ({ b, h, look }) => {
       const locks = new THREE.Group();
       locks.name = 'Whitmore hair';
@@ -311,19 +311,19 @@ export const PIECES: Record<string, Piece> = {
   },
   'hair.executive': {
     cat: 'hair',
-    label: 'Rambut klimis eksekutif (Triliuner)',
+    label: 'Slick Executive Hair (Billionaire)',
     build: ({ b, h, look }) => {
       b.oval(h, look.hair, 0, 0.082, -0.01, 0.195, 0.126, 0.198);
       b.oval(h, look.hair, 0.04, 0.135, 0.03, 0.13, 0.048, 0.14);
     },
   },
-  'hair.casual': { cat: 'hair', label: 'Rambut kasual modern', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.08, -0.01, 0.196, 0.124, 0.198) },
+  'hair.casual': { cat: 'hair', label: 'Modern Casual Hair', build: ({ b, h, look }) => void b.oval(h, look.hair, 0, 0.08, -0.01, 0.196, 0.124, 0.198) },
 
   /* ── Baju luar ── */
-  vest: { cat: 'outer', label: 'Rompi (warna lis)', build: (c) => c.vest(c.look.trim) },
+  vest: { cat: 'outer', label: 'Vest (Trim Color)', build: (c) => c.vest(c.look.trim) },
   'vest.velvet': {
     cat: 'outer',
-    label: 'Rompi beludru & kemeja putih berdasi (Vance)',
+    label: 'Velvet Vest & White Shirt with Tie (Vance)',
     build: (c) => {
       const { b, j, front } = c;
       c.vest(c.look.shirt);
@@ -331,10 +331,10 @@ export const PIECES: Record<string, Piece> = {
       b.box(j, '#23242b', 0, 0.12, front + 0.009, 0.032, 0.09, 0.008);
     },
   },
-  duster: { cat: 'outer', label: 'Mantel debu panjang terbuka (Cole Baker)', build: duster },
+  duster: { cat: 'outer', label: 'Open Long Dust Coat (Cole Baker)', build: duster },
   'suspenders.work': {
     cat: 'outer',
-    label: 'Suspender kulit depan-belakang (Murphy)',
+    label: 'Leather Suspenders Front & Back (Murphy)',
     build: ({ b, j, look, front }) => {
       for (const s of [-1, 1]) {
         b.box(j, look.trim, s * 0.072, 0.02, front, 0.024, 0.38, 0.012).rotation.z = -s * 0.08;
@@ -352,7 +352,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'suspenders.benny': {
     cat: 'outer',
-    label: 'Suspender & gesper (Benny)',
+    label: 'Suspenders & Buckles (Benny)',
     build: ({ b, j, look, front }) => {
       for (const s of [-1, 1]) {
         const m = b.box(j, look.trim, s * 0.06, 0.02, front + 0.004, 0.024, 0.39, 0.01);
@@ -363,7 +363,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'suspenders.abe': {
     cat: 'outer',
-    label: 'Suspender lusuh & kantong (Abe)',
+    label: 'Worn Suspenders & Pocket (Abe)',
     build: ({ b, j, front }) => {
       for (const s of [-1, 1]) {
         const m = b.box(j, '#5a3d25', s * 0.06, 0.02, front + 0.004, 0.024, 0.39, 0.01);
@@ -374,7 +374,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'suspenders.samuel': {
     cat: 'outer',
-    label: 'Suspender berkancing kuningan & manset (Samuel)',
+    label: 'Brass-Button Suspenders & Cuffs (Samuel)',
     build: ({ b, j, v, look }) => {
       for (const sign of [-1, 1]) {
         b.box(j, look.trim, sign * .075, -.01, .101, .032, .394, .02).rotation.z = -sign * .082;
@@ -387,7 +387,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'apron.ellis': {
     cat: 'outer',
-    label: 'Celemek kerja (Ellis)',
+    label: 'Work Apron (Ellis)',
     build: ({ b, j, look, front }) => {
       b.box(j, look.trim, 0, -0.12, front + 0.006, 0.2, 0.4, 0.01);
       b.box(j, look.trim, 0, 0.1, front + 0.006, 0.1, 0.1, 0.008);
@@ -395,19 +395,19 @@ export const PIECES: Record<string, Piece> = {
   },
   'apron.leather': {
     cat: 'outer',
-    label: 'Celemek kulit tukang pelana (Hank)',
+    label: 'Saddler\'s Leather Apron (Hank)',
     build: ({ b, j, front }) => {
       b.box(j, LEATHER, 0, -0.07, front + 0.004, 0.2, 0.34, 0.012);
       for (const s of [-1, 1]) b.box(j, LEATHER, s * 0.07, 0.13, front - 0.004, 0.022, 0.12, 0.02);
       b.box(j, '#5a361d', 0, -0.1, front + 0.012, 0.11, 0.06, 0.008);
     },
   },
-  'apron.bar': { cat: 'outer', label: 'Celemek putih bartender (Moe)', build: ({ b, j, front }) => void b.box(j, '#efe9e0', 0, -0.15, front + 0.004, 0.22, 0.2, 0.01) },
-  'uniform.guard': { cat: 'outer', label: 'Jas seragam berkancing kuningan (Thomas)', build: (c) => guardJacket(c, false) },
-  'uniform.guardChief': { cat: 'outer', label: 'Jas seragam berlis emas (Jack Morgan)', build: (c) => guardJacket(c, true) },
+  'apron.bar': { cat: 'outer', label: 'White Bartender Apron (Moe)', build: ({ b, j, front }) => void b.box(j, '#efe9e0', 0, -0.15, front + 0.004, 0.22, 0.2, 0.01) },
+  'uniform.guard': { cat: 'outer', label: 'Brass-Button Uniform Coat (Thomas)', build: (c) => guardJacket(c, false) },
+  'uniform.guardChief': { cat: 'outer', label: 'Gold-Trimmed Uniform Coat (Jack Morgan)', build: (c) => guardJacket(c, true) },
   'coat.doc': {
     cat: 'outer',
-    label: 'Jas terbuka, kemeja putih & dasi (Doc)',
+    label: 'Open Coat, White Shirt & Tie (Doc)',
     build: ({ b, j, look, front }) => {
       b.box(j, look.trim, 0, 0.06, front + 0.002, 0.07, 0.26, 0.006);
       b.box(j, '#6b2633', 0, 0.07, front + 0.007, 0.022, 0.17, 0.006);
@@ -419,7 +419,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'coat.silas': {
     cat: 'outer',
-    label: 'Jubah duster hitam panjang & cravat (Silas)',
+    label: 'Long Black Duster & Cravat (Silas)',
     build: ({ b, j, look, front }) => {
       b.tube(j, '#191c24', 0, -0.32, 0, 0.152, 0.215, 0.34, 0.86);
       for (const s of [-1, 1]) {
@@ -432,7 +432,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'suit.exec': {
     cat: 'outer',
-    label: 'Setelan jas berlapel (Triliuner)',
+    label: 'Suit with Lapels (Billionaire)',
     build: ({ b, j, look, front }) => {
       b.box(j, look.trim, 0, 0.065, front + 0.002, 0.068, 0.25, 0.006);
       for (const s of [-1, 1]) {
@@ -443,7 +443,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'jacket.urban': {
     cat: 'outer',
-    label: 'Jaket urban beritsleting',
+    label: 'Zipped Urban Jacket',
     build: ({ b, j, look, front }) => {
       b.box(j, look.trim, 0, 0.05, front + 0.002, 0.072, 0.28, 0.005);
       b.box(j, '#94a3b8', 0, 0.01, front + 0.007, 0.008, 0.34, 0.006);
@@ -451,7 +451,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'vest.hiviz': {
     cat: 'outer',
-    label: 'Rompi high-vis reflektif',
+    label: 'Reflective High-Vis Vest',
     build: (c) => {
       const { b, j, front } = c;
       c.vest(c.look.trim);
@@ -468,7 +468,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'pattern.plaid': {
     cat: 'outer',
-    label: 'Motif kotak-kotak (Clara)',
+    label: 'Plaid Pattern (Clara)',
     build: ({ b, j, look, front }) => {
       for (let k = -2; k <= 2; k++) b.box(j, look.trim, k * 0.05, 0.0, front + 0.003, 0.006, 0.34, 0.004);
       for (let k = -3; k <= 3; k++) b.box(j, look.trim, 0, k * 0.05, front + 0.003, 0.22, 0.006, 0.004);
@@ -476,14 +476,14 @@ export const PIECES: Record<string, Piece> = {
   },
   'pattern.stripe': {
     cat: 'outer',
-    label: 'Kemeja garis biru (Billy)',
+    label: 'Blue Striped Shirt (Billy)',
     build: ({ b, j, front }) => {
       for (let k = -3; k <= 3; k++) b.box(j, '#9fb3c4', 0, k * 0.045, front + 0.002, 0.2, 0.008, 0.004);
     },
   },
   'dress.saloon': {
     cat: 'outer',
-    label: 'Gaun saloon mengembang (Rosa)',
+    label: 'Full Saloon Dress (Rosa)',
     build: ({ b, j, look }) => {
       b.tube(j, look.shirt, 0, -0.36, 0, 0.15, 0.25, 0.36, 0.86);
       b.tube(j, '#8e1c2d', 0, -0.51, 0, 0.255, 0.262, 0.05, 0.86);
@@ -493,7 +493,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'dress.whitmore': {
     cat: 'outer',
-    label: 'Gaun lengan balon, rok berlipit (Elizabeth)',
+    label: 'Balloon-Sleeve Dress, Pleated Skirt (Elizabeth)',
     build: (c) => {
       const { b, j, look } = c;
       for (let i = 0; i < 5; i++) b.oval(j, '#e4d6b8', 0, .135 - i * .059, .12, .008, .008, .005);
@@ -519,7 +519,7 @@ export const PIECES: Record<string, Piece> = {
   /* ── Leher ── */
   'collar.ruth': {
     cat: 'neck',
-    label: 'Kerah linen & bros (Ruth)',
+    label: 'Linen Collar & Brooch (Ruth)',
     build: ({ b, j, look, front }) => {
       // kerah pipih menempel di garis leher (dulu dua oval besar di dada, terlihat seperti mesh dada tambahan)
       for (const s of [-1, 1]) {
@@ -529,14 +529,14 @@ export const PIECES: Record<string, Piece> = {
       b.oval(j, '#c8944b', 0, .146, front + .004, .016, .016, .01);
     },
   },
-  'bandana.trim': bandanaP('Bandana (warna lis)', null),
-  'bandana.caleb': bandanaP('Bandana merah darah (Caleb)', '#b82b16'),
+  'bandana.trim': bandanaP('Bandana (Trim Color)', null),
+  'bandana.caleb': bandanaP('Blood-Red Bandana (Caleb)', '#b82b16'),
   'bandana.rust': bandanaP('Bandana karat (Billy Hale)', '#9c3c22'),
-  'bandana.brown': bandanaP('Bandana cokelat (Cole Baker)', '#3a2c24'),
-  'bandana.gold': bandanaP('Bandana kuning (Eli)', '#e1c26a'),
+  'bandana.brown': bandanaP('Brown Bandana (Cole Baker)', '#3a2c24'),
+  'bandana.gold': bandanaP('Yellow Bandana (Eli)', '#e1c26a'),
   'tie.bolo': {
     cat: 'neck',
-    label: 'Dasi bolo (Walt, Dead Eye)',
+    label: 'Bolo Tie (Walt, Dead Eye)',
     build: ({ b, j, front }) => {
       b.tube(j, '#2b2420', 0, 0.15, front - 0.01, 0.006, 0.006, 0.12);
       b.oval(j, '#8fb3b0', 0, 0.11, front + 0.008, 0.018, 0.018, 0.006);
@@ -544,7 +544,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'tie.bow': {
     cat: 'neck',
-    label: 'Dasi kupu-kupu (Moe)',
+    label: 'Bow Tie (Moe)',
     build: ({ b, j, front }) => {
       for (const s of [-1, 1]) {
         const m = b.mesh(j, new THREE.ConeGeometry(0.022, 0.045, 4), '#7a1f24', s * 0.024, 0.165, front + 0.01);
@@ -553,48 +553,48 @@ export const PIECES: Record<string, Piece> = {
       b.oval(j, '#5e171b', 0, 0.165, front + 0.012, 0.01, 0.012, 0.008);
     },
   },
-  'tie.slim': { cat: 'neck', label: 'Dasi ramping biru-perak (Konsultan)', build: ({ b, j, front }) => void b.box(j, '#0284c7', 0, 0.06, front + 0.007, 0.022, 0.18, 0.006) },
-  'tab.walt': { cat: 'neck', label: 'Kerah tegak krem (Walt)', build: ({ b, j, front }) => void b.box(j, '#cfc4a8', 0, 0.14, front + 0.004, 0.012, 0.08, 0.006) },
-  'tab.murphy': { cat: 'neck', label: 'Kerah linen (Murphy)', build: ({ b, j, front }) => void b.box(j, '#e8dcc0', 0.0, 0.12, front + 0.003, 0.03, 0.05, 0.006) },
+  'tie.slim': { cat: 'neck', label: 'Slim Blue-Silver Tie (Consultant)', build: ({ b, j, front }) => void b.box(j, '#0284c7', 0, 0.06, front + 0.007, 0.022, 0.18, 0.006) },
+  'tab.walt': { cat: 'neck', label: 'Cream Stand Collar (Walt)', build: ({ b, j, front }) => void b.box(j, '#cfc4a8', 0, 0.14, front + 0.004, 0.012, 0.08, 0.006) },
+  'tab.murphy': { cat: 'neck', label: 'Linen Collar (Murphy)', build: ({ b, j, front }) => void b.box(j, '#e8dcc0', 0.0, 0.12, front + 0.003, 0.03, 0.05, 0.006) },
 
   /* ── Sabuk & senjata ── */
-  'belt.caleb': beltP('Sabuk cokelat, gesper emas (Caleb)', '#331c14', '#dfad51'),
-  'belt.btr_billy': beltP('Sabuk lusuh (Billy Hale)', '#4a3020', '#8c7a5a'),
-  'belt.btr_cole': beltP('Sabuk gelap, gesper baja (Cole Baker)', '#2a1f19', '#9a9288'),
-  'belt.work': beltP('Sabuk kerja (Murphy)', '#3a2a1e', '#7d6f5a'),
-  'belt.guard': beltP('Sabuk kulit pengawal', '#2a1f19'),
-  'belt.gunmetal': beltP('Sabuk gelap, gesper perak (Cole)', '#2a2020', '#a8a29a'),
-  'belt.western': beltP('Sabuk koboi (Walt)', '#3e2a1e'),
-  'belt.jack': beltP('Sabuk hitam, gesper krom (Jack)', '#2a2020', '#b8b8bc'),
-  'belt.clara': beltP('Sabuk cokelat (Clara)', '#4a3324'),
-  'belt.samuel': beltP('Sabuk tambang (Samuel)', '#48352a'),
-  'belt.navy': beltP('Sabuk biru tua (Elizabeth)', '#1e2d44'),
-  'belt.silas': beltP('Sabuk hitam, gesper perak (Silas)', '#14151a', '#b8c0cc'),
-  'belt.vance': beltP('Sabuk beludru, gesper emas (Vance)', '#242228', BRASS),
-  'belt.mine': beltP('Sabuk kerja tambang', '#262a30', '#9aa4b2'),
-  'belt.exec': beltP('Ikat pinggang jas', '#14161b', '#cbd5e1'),
-  'belt.urban': beltP('Ikat pinggang kasual', '#1f2937', '#64748b'),
-  'belt.de_abe': beltP('Sabuk cokelat (Abe, Dead Eye)', '#3a2a1e'),
-  'holster.left': { cat: 'belt', label: 'Sarung pistol kiri', build: (c) => c.holster(-1) },
-  'holster.right': { cat: 'belt', label: 'Sarung pistol kanan', build: (c) => c.holster(1) },
-  'bandolier.jack': { cat: 'belt', label: 'Sabuk peluru menyilang (Jack)', build: (c) => bandolier(c, '#4a3a2e', 1) },
-  'bandolier.cole': { cat: 'belt', label: 'Sabuk peluru menyilang kiri (Cole)', build: (c) => bandolier(c, '#3e3027', -1) },
+  'belt.caleb': beltP('Brown Belt, Gold Buckle (Caleb)', '#331c14', '#dfad51'),
+  'belt.btr_billy': beltP('Worn Belt (Billy Hale)', '#4a3020', '#8c7a5a'),
+  'belt.btr_cole': beltP('Dark Belt, Steel Buckle (Cole Baker)', '#2a1f19', '#9a9288'),
+  'belt.work': beltP('Work Belt (Murphy)', '#3a2a1e', '#7d6f5a'),
+  'belt.guard': beltP('Leather Guard Belt', '#2a1f19'),
+  'belt.gunmetal': beltP('Dark Belt, Silver Buckle (Cole)', '#2a2020', '#a8a29a'),
+  'belt.western': beltP('Cowboy Belt (Walt)', '#3e2a1e'),
+  'belt.jack': beltP('Black Belt, Chrome Buckle (Jack)', '#2a2020', '#b8b8bc'),
+  'belt.clara': beltP('Brown Belt (Clara)', '#4a3324'),
+  'belt.samuel': beltP('Mining Belt (Samuel)', '#48352a'),
+  'belt.navy': beltP('Dark Blue Belt (Elizabeth)', '#1e2d44'),
+  'belt.silas': beltP('Black Belt, Silver Buckle (Silas)', '#14151a', '#b8c0cc'),
+  'belt.vance': beltP('Velvet Belt, Gold Buckle (Vance)', '#242228', BRASS),
+  'belt.mine': beltP('Mining Work Belt', '#262a30', '#9aa4b2'),
+  'belt.exec': beltP('Suit Belt', '#14161b', '#cbd5e1'),
+  'belt.urban': beltP('Casual Belt', '#1f2937', '#64748b'),
+  'belt.de_abe': beltP('Brown Belt (Abe, Dead Eye)', '#3a2a1e'),
+  'holster.left': { cat: 'belt', label: 'Left Holster', build: (c) => c.holster(-1) },
+  'holster.right': { cat: 'belt', label: 'Right Holster', build: (c) => c.holster(1) },
+  'bandolier.jack': { cat: 'belt', label: 'Cross-Body Gun Belt (Jack)', build: (c) => bandolier(c, '#4a3a2e', 1) },
+  'bandolier.cole': { cat: 'belt', label: 'Left Cross-Body Gun Belt (Cole)', build: (c) => bandolier(c, '#3e3027', -1) },
 
   /* ── Aksesoris ── */
-  'star.sheriff': { cat: 'acc', label: 'Bintang sheriff besar (Walt)', build: (c) => void c.star(0.07, 0.06, 0.03) },
-  'star.deputy': { cat: 'acc', label: 'Bintang deputi kecil (Eli)', build: (c) => void c.star(0.068, 0.07, 0.02) },
-  'star.chief': { cat: 'acc', label: 'Bintang kepala pengawal (Jack Morgan)', build: (c) => void c.star(0.085, 0.09, 0.02) },
-  'badge.guard': { cat: 'acc', label: 'Lencana kuningan (Thomas)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.085, 0.09, front + 0.006, 0.035, 0.022, 0.004) },
+  'star.sheriff': { cat: 'acc', label: 'Large Sheriff Star (Walt)', build: (c) => void c.star(0.07, 0.06, 0.03) },
+  'star.deputy': { cat: 'acc', label: 'Small Deputy Star (Eli)', build: (c) => void c.star(0.068, 0.07, 0.02) },
+  'star.chief': { cat: 'acc', label: 'Head Guard Star (Jack Morgan)', build: (c) => void c.star(0.085, 0.09, 0.02) },
+  'badge.guard': { cat: 'acc', label: 'Brass Badge (Thomas)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.085, 0.09, front + 0.006, 0.035, 0.022, 0.004) },
   'buttons.caleb': {
     cat: 'acc',
-    label: 'Kancing emas (Caleb)',
+    label: 'Gold Buttons (Caleb)',
     build: ({ b, j, front }) => {
       for (let k = 0; k < 3; k++) b.oval(j, '#c49344', -0.017, 0.07 - k * 0.067, front + 0.008, 0.01, 0.01, 0.006);
     },
   },
   'pocket.btr_billy': {
     cat: 'acc',
-    label: 'Kantong jam & kancing kayu (Billy Hale)',
+    label: 'Watch Pocket & Wooden Buttons (Billy Hale)',
     build: ({ b, j, front }) => {
       b.box(j, '#26394a', 0.07, -0.06, front + 0.004, 0.075, 0.07, 0.012);
       for (let k = 0; k < 4; k++) b.oval(j, '#6a4a30', -0.02, 0.11 - k * 0.06, front + 0.008, 0.008, 0.008, 0.005);
@@ -602,7 +602,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'saddle.shoulder': {
     cat: 'acc',
-    label: 'Pelana di bahu (Hank)',
+    label: 'Saddle on the Shoulder (Hank)',
     build: ({ b, j }) => {
       const s = new THREE.Group();
       j.add(s);
@@ -622,7 +622,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'bag.news': {
     cat: 'acc',
-    label: 'Tas koran selempang (Billy)',
+    label: 'Newspaper Bag (Billy)',
     build: ({ b, j, front }) => {
       const st = b.box(j, '#7a5b3c', 0, 0.02, front + 0.008, 0.024, 0.42, 0.01);
       st.rotation.z = -0.62;
@@ -632,23 +632,23 @@ export const PIECES: Record<string, Piece> = {
   },
   'garters.moe': {
     cat: 'acc',
-    label: 'Gelang lengan merah (Moe)',
+    label: 'Red Sleeve Garters (Moe)',
     build: ({ b, v }) => {
       for (let i = 0; i < 2; i++) b.tube(v.upper[i], '#8d2a2a', 0, -0.1, 0, 1.68, 1.68, 0.06);
     },
   },
   'glasses.round': {
     cat: 'acc',
-    label: 'Kacamata bulat emas (Doc)',
+    label: 'Round Gold Glasses (Doc)',
     build: ({ b, h }) => {
       for (const s of [-1, 1]) b.mesh(h, new THREE.TorusGeometry(0.038, 0.0045, 8, 30), '#b59a55', s * 0.05, 0.005, 0.163);
       b.box(h, '#b59a55', 0, 0.008, 0.17, 0.024, 0.005, 0.005);
     },
   },
-  'watch.doc': { cat: 'acc', label: 'Rantai jam lurus (Doc)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.07, -0.04, front + 0.006, 0.006, 0.06, 0.004) },
+  'watch.doc': { cat: 'acc', label: 'Straight Watch Chain (Doc)', build: ({ b, j, front }) => void b.box(j, BRASS, 0.07, -0.04, front + 0.006, 0.006, 0.06, 0.004) },
   'watch.vance': {
     cat: 'acc',
-    label: 'Rantai jam saku emas melengkung (Vance)',
+    label: 'Curved Gold Watch Chain (Vance)',
     build: ({ b, j, front }) => {
       for (let k = -3; k <= 3; k++) {
         const cx = k * 0.022, cy = -0.07 - Math.cos(k * 0.42) * 0.028;
@@ -658,14 +658,14 @@ export const PIECES: Record<string, Piece> = {
   },
   'watch.samuel': {
     cat: 'acc',
-    label: 'Rantai arloji saku (Samuel)',
+    label: 'Pocket Watch Chain (Samuel)',
     build: ({ b, j }) => {
       for (let i = 0; i < 11; i++) b.oval(j, BRASS, .076 + i * .006, -.063 - .064 * Math.sin(i * .21), .114 - i * .005, .005, .006, .006);
     },
   },
   'glasses.safety': {
     cat: 'acc',
-    label: 'Kacamata safety',
+    label: 'Safety Glasses',
     build: ({ b, h }) => {
       for (const s of [-1, 1]) b.oval(h, '#37424f', s * 0.052, 0.008, 0.164, 0.044, 0.024, 0.012);
       b.box(h, '#282d34', 0, 0.012, 0.169, 0.026, 0.007, 0.008);
@@ -673,7 +673,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'earmuffs.mine': {
     cat: 'acc',
-    label: 'Pelindung telinga (Budi)',
+    label: 'Ear Muffs (Budi)',
     build: ({ b, h }) => {
       // dipasang di kepala pada posisi yang sama dengan helm (grup helm: y 0.105, z 0.004, miring -0.04)
       const g = new THREE.Group();
@@ -689,7 +689,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'radio.shoulder': {
     cat: 'acc',
-    label: 'Radio HT di bahu',
+    label: 'Shoulder Radio',
     build: ({ b, j, front }) => {
       b.box(j, '#22262e', 0.088, 0.135, front + 0.014, 0.032, 0.056, 0.022);
       b.tube(j, '#1c2026', 0.094, 0.182, front + 0.014, 0.004, 0.005, 0.052);
@@ -697,7 +697,7 @@ export const PIECES: Record<string, Piece> = {
   },
   'pocketsquare.exec': {
     cat: 'acc',
-    label: 'Saputangan saku & jam platinum (Triliuner)',
+    label: 'Pocket Square & Platinum Watch (Billionaire)',
     build: ({ b, j, v, front }) => {
       b.box(j, '#38bdf8', 0.066, 0.095, front + 0.011, 0.032, 0.014, 0.006);
       b.tube(v.fore[0], '#d4dde6', 0, 0.34, 0, 1.48, 1.48, 0.06);
@@ -737,12 +737,12 @@ function guardJacket(c: PieceCtx, chief: boolean) {
 
 export type BodyShape = 'default' | 'chubby' | 'muscular' | 'female' | 'femaleIdeal' | 'femaleChubby';
 export const BODY_SHAPES: Array<{ id: BodyShape; label: string; hint: string }> = [
-  { id: 'default', label: 'Default', hint: 'Badan bawaan Rigmo' },
-  { id: 'chubby', label: 'Gendut', hint: 'Perut bulat sedikit ke depan' },
-  { id: 'muscular', label: 'Berotot', hint: 'Dada atas sedikit maju' },
-  { id: 'female', label: 'Perempuan', hint: 'Dada atas sedikit menonjol, pinggang sedikit ramping' },
-  { id: 'femaleIdeal', label: 'Perempuan ideal', hint: 'Seperti Perempuan, proporsi lebih ideal' },
-  { id: 'femaleChubby', label: 'Perempuan gendut', hint: 'Seperti Perempuan, perut sedikit lebih besar' },
+  { id: 'default', label: 'Default', hint: 'Standard Rigmo body' },
+  { id: 'chubby', label: 'Heavy', hint: 'Round belly, slightly forward' },
+  { id: 'muscular', label: 'Muscular', hint: 'Upper chest slightly forward' },
+  { id: 'female', label: 'Female', hint: 'Slightly fuller upper chest and a slightly slimmer waist' },
+  { id: 'femaleIdeal', label: 'Female, Balanced', hint: 'Like Female, with more balanced proportions' },
+  { id: 'femaleChubby', label: 'Female, Heavy', hint: 'Like Female, with a slightly larger belly' },
 ];
 
 const gauss = (u: number, c: number, s: number) => Math.exp(-(((u - c) / s) ** 2));

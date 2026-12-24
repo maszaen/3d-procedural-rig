@@ -5,14 +5,14 @@ import type { RigmoSession } from '../rigmoSession';
 import { confirmDialog, tell } from './Dialogs';
 
 const trust = (name: string) =>
-  confirmDialog('Project ini membawa skrip', `${name} berisi kode yang ikut dijalankan saat project dibuka. Pakai hanya kalau pengirimnya dipercaya.`, 'Pakai skripnya', 'Buka tanpa skrip');
+  confirmDialog('This Project Contains Scripts', `${name} contains code that runs when the project is opened. Use it only if you trust the sender.`, 'Use Scripts', 'Open Without Scripts');
 
 export async function openRigmoFiles(session: RigmoSession, files: OpenedFile[]) {
   for (const f of files) {
     try {
       session.setSceneRecResult(true, await importFile(session, f, trust));
     } catch (e) {
-      tell(`${f.name} tidak bisa dibuka`, e instanceof SyntaxError ? 'Ini bukan file Rigmo.' : e instanceof Error ? e.message : String(e));
+      tell(`${f.name} Could Not Be Opened`, e instanceof SyntaxError ? 'This is not a Rigmo file.' : e instanceof Error ? e.message : String(e));
     }
   }
 }
@@ -24,6 +24,6 @@ export async function fileAction(session: RigmoSession, what: 'open' | 'project'
     const said = await (what === 'project' ? exportProject(session) : exportPart(session, what, pick));
     if (said) session.setSceneRecResult(true, said);
   } catch (e) {
-    tell('Tidak jadi disimpan', e instanceof Error ? e.message : String(e));
+    tell('Not Saved', e instanceof Error ? e.message : String(e));
   }
 }

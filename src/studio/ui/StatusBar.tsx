@@ -22,7 +22,7 @@ export function StatusBar({ session, engine, contexts, onHelp }: { session: Rigm
   return (
     <footer className="flex h-[22px] shrink-0 items-center justify-between gap-4 border-t border-[#111111] bg-[#181818] px-3 text-[10.5px] text-[#9E9E9E]">
       {/* Yang tidak muat turun ke baris yang tidak terlihat, jadi tidak pernah terpotong di tengah kata. */}
-      <button type="button" onClick={onHelp} title="Lihat semua pintasan (F1)" className="flex h-[18px] min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-[14px] overflow-hidden text-left hover:text-[#CFCFCF]">
+      <button type="button" onClick={onHelp} title="Show all shortcuts (F1)" className="flex h-[18px] min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-[14px] overflow-hidden text-left hover:text-[#CFCFCF]">
         {[...new Set(ids)].map((id) => (
           <span key={id} className="flex h-[18px] shrink-0 items-center gap-[4px]">
             {(SHORTCUTS[id].hold ? keyLabel(id).split(' ') : [keyLabel(id)]).map((k) => <Key key={k} k={k} />)}
@@ -32,8 +32,8 @@ export function StatusBar({ session, engine, contexts, onHelp }: { session: Rigm
       </button>
       <div className="flex shrink-0 items-center gap-3 text-[10px] tabular-nums text-[#8E8E8E]">
         <span>{session.map.name}</span>
-        <span>{session.cameras.length} kamera</span>
-        <span>{session.project.aiStage.actors.length} pemeran</span>
+        <span>{session.cameras.length} {session.cameras.length === 1 ? 'camera' : 'cameras'}</span>
+        <span>{session.project.aiStage.actors.length} cast</span>
         <Fps engine={engine} />
       </div>
     </footer>

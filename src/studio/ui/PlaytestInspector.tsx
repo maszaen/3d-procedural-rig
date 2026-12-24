@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { Engine, Settings, Telemetry } from '../../sim/engine';
+import { FOCAL } from '../rigmoFormat';
 import type { RigmoSession } from '../rigmoSession';
 import { CAST } from '../cast';
 import { customCastAssets } from '../castAssets';
@@ -176,19 +177,19 @@ export function PlaytestInspector({
               </span>
               {settings.playtestMode === 'human' && tel.rideState === 'unmounted' && !engine.trainDriving && (
                 <button type="button" className="shrink-0 rounded bg-[#4772B3] px-2 py-1 text-white hover:bg-[#5682C4]"
-                  title="Masuk ke kabin lokomotif dan jadi masinis (W gas · S rem/mundur · C tempomat · Spasi rem darurat · H peluit · E turun)"
+                  title="Enter the locomotive cab and drive (W throttle · S brake/reverse · C hold speed · Space emergency brake · H whistle · E leave)"
                   onClick={() => {
                     if (!settings.follow) engine.applyCameraPreset('tps');
                     engine.enterTrain();
                   }}>
-                  Kemudikan
+                  Drive
                 </button>
               )}
               {train.drive === 'manual' && (
                 <button type="button" className="shrink-0 rounded bg-[#505050] px-2 py-1 hover:bg-[#636363]"
-                  title="Lepas kendali manual: kereta kembali ikut jadwal stasiun"
+                  title="Give up manual control: the train follows the station schedule again"
                   onClick={() => engine.trainToSchedule()}>
-                  Jadwal
+                  Schedule
                 </button>
               )}
               {boarding && (
@@ -259,13 +260,13 @@ export function PlaytestInspector({
 
       {/* ═══════════════════════ 2. PLAYTEST PROPERTIES TOOLBAR (BOTTOM) ═══════════════════════ */}
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Tab Playtest" className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] bg-[#1D1D1D] py-[6px] pl-[4px]">
+        <nav aria-label="Playtest tabs" className="flex w-[32px] shrink-0 flex-col items-end gap-[2px] bg-[#1D1D1D] py-[6px] pl-[4px]">
           {(
             [
-              { id: 'camera', label: 'Kamera', title: 'Kamera Playtest: lensa, FOV & sensitivitas mouse', Icon: IconCamera, color: 'text-[#57B87B]' },
-              { id: 'physics', label: 'Gerak', title: 'Gerak karakter, stunt fisika & teleport', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
-              { id: 'look', label: 'Look', title: 'Cahaya, langit, kabut, dan filter warna scene', Icon: IconSun, color: 'text-[#E6C335]' },
-              { id: 'world', label: 'Dunia', title: 'Dunia & gizmo debug', Icon: IconWorld, color: 'text-[#D86B6B]' },
+              { id: 'camera', label: 'Camera', title: 'Playtest camera: lens, FOV and mouse sensitivity', Icon: IconCamera, color: 'text-[#57B87B]' },
+              { id: 'physics', label: 'Motion', title: 'Character motion, physics stunts and teleports', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'look', label: 'Look', title: 'Light, sky, fog and color grading of the scene', Icon: IconSun, color: 'text-[#E6C335]' },
+              { id: 'world', label: 'World', title: 'World and debug gizmos', Icon: IconWorld, color: 'text-[#D86B6B]' },
             ] as const
           ).map(({ id, label, title, Icon, color }) => {
             const on = tab === id;
@@ -324,7 +325,7 @@ export function PlaytestInspector({
                     label=""
                     value={settings.focal}
                     min={10}
-                    max={240}
+                    max={FOCAL.max}
                     step={0.1}
                     digits={1}
                     unit=" mm"
@@ -357,7 +358,7 @@ export function PlaytestInspector({
                     onChange={(v) => upd({ mouseSensitivity: v })}
                   />
                 </BlenderPropRow>
-                <BlenderPropRow label="Sens Horiz." >
+                <BlenderPropRow label="Sens. Horizontal" >
                   <BlenderScrub
                     label="X"
                     axis="x"
@@ -460,7 +461,7 @@ export function PlaytestInspector({
                         <button
                           key={c.id}
                           type="button"
-                          title={c.kind === 'human' || c.kind === 'horse' ? c.label : `Naik ${c.label} (animasi naik penuh)`}
+                          title={c.kind === 'human' || c.kind === 'horse' ? c.label : `Mount ${c.label} (full mounting animation)`}
                           onClick={() => {
                             engine.selectControl(c.id);
                             setSettings(engine.getSettings());
@@ -478,7 +479,7 @@ export function PlaytestInspector({
 
                 <BlenderPropRow label="Character">
                   <BlenderSelect
-                    title="Kostum pemain: karakter yang sudah dibuat untuk film"
+                    title="Player costume: characters already made for the film"
                     value={lookId}
                     onChange={(v) => {
                       engine.setPlayerLook(v || null);
@@ -489,14 +490,14 @@ export function PlaytestInspector({
                       { id: '', label: 'Stickman (default)' },
                       ...customCastAssets()
                         .filter((a) => a.kind === 'human')
-                        .map((a) => ({ id: a.id, label: a.name, group: 'Buatan kamu (tab Pemeran)' })),
-                      ...CAST.map((c) => ({ id: c.id, label: `${c.name} · ${c.role}`, group: 'Bawaan (film)' })),
+                        .map((a) => ({ id: a.id, label: a.name, group: 'Yours (Cast tab)' })),
+                      ...CAST.map((c) => ({ id: c.id, label: `${c.name} · ${c.role}`, group: 'Built-in (film)' })),
                     ]}
                   />
                 </BlenderPropRow>
                 <BlenderPropRow label="Horse">
                   <BlenderSelect
-                    title="Warna & corak kuda"
+                    title="Horse coat and pattern"
                     value={coatId}
                     onChange={(v) => {
                       const c = v as HorseCoatId;
@@ -507,7 +508,7 @@ export function PlaytestInspector({
                     items={(Object.keys(HORSE_COATS) as HorseCoatId[]).map((id) => ({
                       id,
                       label: HORSE_COATS[id].label,
-                      group: HORSE_COATS[id].group === 'classic' ? 'Polos & dun' : 'Bercorak',
+                      group: HORSE_COATS[id].group === 'classic' ? 'Polos & dun' : 'Patterned',
                     }))}
                   />
                 </BlenderPropRow>
@@ -522,12 +523,12 @@ export function PlaytestInspector({
                       <div className="mb-1 flex items-center justify-between">
                         <span className="font-medium text-[#F2B705]">{rv.label}</span>
                         <span className="font-mono text-[10px] uppercase text-[#9E9E9E]">
-                          {st === 'approach' ? 'jalan ke kendaraan' : st === 'boarding' ? 'naik' : st === 'exiting' ? 'turun' : 'mengemudi'}
+                          {st === 'approach' ? 'walking to the vehicle' : st === 'boarding' ? 'boarding' : st === 'exiting' ? 'leaving' : 'driving'}
                         </span>
                       </div>
                       <div className="mb-1 grid grid-cols-3 gap-1 font-mono text-[10.5px] text-[#BDBDBD]">
                         <span>{hud.speedKmh.toFixed(0)} km/h</span>
-                        <span>Gigi {hud.gear}</span>
+                        <span>Gear {hud.gear}</span>
                         <span>{hud.kind === 'pickup' ? `${Math.round(hud.rpm)} rpm` : `${hud.payloadT.toFixed(1)} t`}</span>
                       </div>
                       <div className="mb-1 truncate text-[10px] text-[#9E9E9E]">{hud.extra}</div>
@@ -542,7 +543,7 @@ export function PlaytestInspector({
                         onClick={() => engine.requestExitVehicle()}
                         className="mt-1 h-[22px] w-full cursor-pointer rounded-[3px] bg-[#545454] text-[11px] text-[#EAEAEA] hover:bg-[#656565] disabled:cursor-default disabled:opacity-50"
                       >
-                        Turun [E]
+                        Leave [E]
                       </button>
                     </div>
                   );
@@ -606,7 +607,7 @@ export function PlaytestInspector({
                     onChange={(v) => upd({ speed: v })}
                   />
                 </BlenderPropRow>
-                <BlenderPropRow label="Horse Walk Spd">
+                <BlenderPropRow label="Horse Walk Speed">
                   <BlenderScrub
                     label=""
                     value={settings.horseSpeed ?? 2.05}
@@ -793,7 +794,7 @@ export function PlaytestInspector({
                   label="Foot IK, Swing Arc & Terrain Probes"
                   checked={settings.showGaitGizmos}
                   onChange={(v) => upd({ showGaitGizmos: v })}
-                  hint="Tampilkan/sembunyikan cincin tumpuan kaki, busur ayun langkah, & 5 pin sensor tanah"
+                  hint="Show or hide the foot support rings, step swing arcs and the 5 ground sensor pins"
                 />
                 <BlenderCheck
                   label="Script Waypoint Markers"
@@ -810,7 +811,7 @@ export function PlaytestInspector({
               <BlenderSection title="Environment">
                 {session.map.base === 'town' && (
                   <BlenderCheck
-                    label="Granite City · Figuran"
+                    label="Granite City · Extras"
                     checked={session.map.townExtras !== false}
                     onChange={(v) => session.setMapFlags({ townExtras: v })}
                   />

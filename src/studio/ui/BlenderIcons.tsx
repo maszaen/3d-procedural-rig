@@ -6,11 +6,10 @@ import type { SVGProps } from 'react';
 type P = SVGProps<SVGSVGElement>;
 const base = { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none' } as const;
 
-export const IconBlenderLogo = (p: P) => (
-  <svg {...base} {...p}>
-    <circle cx="8.5" cy="9" r="4.5" stroke="#EA7600" strokeWidth="1.6" />
-    <circle cx="8.5" cy="9" r="1.8" fill="#2680EB" />
-    <path d="M5 5.5L11.5 3.2M3 9H5" stroke="#EA7600" strokeWidth="1.6" strokeLinecap="round" />
+/** Logo Rigmo tanpa tulisan, dijiplak dari bentuk akhir Rigmo-Studio/intro.js. Berkas aslinya desktop/ikon/logo.svg. */
+export const IconRigmo = (p: P) => (
+  <svg width={26} height={13} viewBox="0 0 100 49.6" fill="currentColor" {...p}>
+    <path d="M49.7 0L50.3 0L50.6 0.3L50.9 11L51 36.2L50.8 43.4L50.6 46.2L52 41.3L55 32.4L57.7 25.2L61.2 16.7L71.1 6L71.5 5.7L72.2 6L72.2 6.5L68 15.7L60.3 31.6L54.3 43.1L62.6 34L67.3 29.3L72.9 23.9L87.5 16.7L87.9 16.8L88.2 17.1L88.2 17.4L88 17.7L80 25.2L69.2 34.8L57 44.7L63.5 41.7L70.1 38.8L76 36.5L86 32.9L99.6 33.7L99.8 33.9L100 34.3L99.9 34.7L86.6 39.5L74.3 43.5L58.7 47.7L51.7 49.2L50.8 49L50.6 49.2L50.4 49.2L50.1 49.6L49.8 49.5L49.6 49.2L49.4 49.2L49.2 49.1L48.9 49L48.8 49.2L48.4 49.2L41.5 47.7L25.6 43.5L13.1 39.5L0.1 34.8L0 34.3L0.1 33.9L0.4 33.7L14 32.9L22.1 35.8L29.8 38.8L36.4 41.6L42.9 44.7L31.7 35.6L20.3 25.6L11.9 17.7L11.8 17.4L11.8 17.1L12.1 16.8L12.5 16.7L27.1 23.9L32.8 29.3L37.5 34L45.6 43L39.1 30.6L31.7 15.2L27.8 6.5L27.8 6L28.5 5.7L28.9 6L38.8 16.7L42.4 25.5L45.2 32.8L48 41.2L49.4 46.1L49 36.2L49 19L49.4 0.9L49.4 0.4Z" />
   </svg>
 );
 
@@ -401,5 +400,43 @@ export const IconTrain = (p: P) => (
     <path d="M3 7.5H13M5.5 14L6.5 11.5M10.5 14L9.5 11.5" {...S} />
     <circle cx="6" cy="9.5" r="0.6" fill="currentColor" />
     <circle cx="10" cy="9.5" r="0.6" fill="currentColor" />
+  </svg>
+);
+
+/* ───────── trek timeline ───────── */
+
+export const IconSpeed = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M2.6 11.8A6 6 0 1 1 13.4 11.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M8 10L10.8 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <circle cx="8" cy="10.2" r="1.3" fill="currentColor" />
+  </svg>
+);
+
+export const IconFlag = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 14V2.6M4 3.2H12.4L10.4 6L12.4 8.8H4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconSpeech = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M3.4 3.2H12.6C13.2 3.2 13.6 3.6 13.6 4.2V9.6C13.6 10.2 13.2 10.6 12.6 10.6H7.6L4.6 13.2V10.6H3.4C2.8 10.6 2.4 10.2 2.4 9.6V4.2C2.4 3.6 2.8 3.2 3.4 3.2Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+    <path d="M5.2 6H10.8M5.2 8H9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+);
+
+export const IconFilter = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="6" cy="8" r="4" stroke="currentColor" strokeWidth="1.35" />
+    <circle cx="10" cy="8" r="4" stroke="currentColor" strokeWidth="1.35" />
+  </svg>
+);
+
+/** Taruh di ujung timeline. */
+export const IconAppend = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="1.8" y="5" width="5.4" height="6" rx="1.2" fill="currentColor" opacity="0.55" />
+    <path d="M12 5V11M9 8H15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );

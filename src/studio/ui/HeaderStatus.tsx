@@ -44,33 +44,33 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
 
   if (session.pickMode) {
     title = 'Eyedropper';
-    detail = `Klik objek atau mesh di viewport untuk ${
-      session.pickMode.purpose === 'track'
-        ? 'target Track To (Rotasi)'
-        : session.pickMode.purpose === 'follow'
-          ? 'target Follow Position'
-          : session.pickMode.purpose === 'graphic'
-            ? 'ditunjuk grafis'
-            : 'Focus Object'
-    }`;
-    hints = [{ k: 'Esc', d: 'batal' }];
+    detail = `Click an object or mesh in the viewport for the ${
+     session.pickMode.purpose === 'track'
+       ? 'Track To target (rotation)'
+       : session.pickMode.purpose === 'follow'
+         ? 'Follow Position target'
+         : session.pickMode.purpose === 'graphic'
+           ? 'graphic to point at'
+           : 'focus object'
+   }`;
+    hints = [{ k: 'Esc', d: 'cancel' }];
   } else if (session.studioMode === 'animate' && !session.playing && !session.sceneRec) {
     if (session.autoKey) {
       title = 'Auto-key';
       rec = true;
-      detail = `Frame ${session.frame}, ${onKey() ? 'memperbarui key yang ada' : 'membuat key baru'}`;
+      detail = `Frame ${session.frame}, ${onKey() ? 'updates the existing key' : 'adds a new key'}`;
     } else if (session.previewActive) {
-      title = 'Pratinjau';
-      detail = 'Belum tercatat. Play atau geser playhead untuk batal, klik Auto-key untuk mencatat';
+      title = 'Preview';
+      detail = 'Not recorded. Play or move the playhead to discard it, click Auto Key to record';
     }
     if (session.spectatorPositioning) {
-      if (!title) title = 'Terbang';
+      if (!title) title = 'Fly';
       hints = [
-        { k: 'W A S D', d: 'gerak' },
-        { k: 'E', d: 'naik' },
-        { k: 'Q', d: 'turun' },
-        { k: 'Shift', d: 'cepat' },
-        { k: 'Seret', d: 'bidik' },
+        { k: 'W A S D', d: 'move' },
+        { k: 'E', d: 'up' },
+        { k: 'Q', d: 'down' },
+        { k: 'Shift', d: 'faster' },
+        { k: 'Drag', d: 'aim' },
       ];
     }
   }

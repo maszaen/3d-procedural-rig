@@ -49,6 +49,10 @@ const DEV = process.env.RIGMO_DEV;
 const HOME = 'rigmo://studio/';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'rigmo', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
+/** Di Windows, ikon di taskbar mengikuti id ini. Yang dari kode sumber dibedakan dari yang terpasang. */
+if (process.platform === 'win32') app.setAppUserModelId(FIXED ? 'id.rigmo.max.dev' : 'id.rigmo.max');
+/** Ikon jendela dan taskbar. Tanpa ini yang muncul ikon Electron saat dijalankan dari kode sumber. */
+const ICON = PAGES.map((dir) => path.join(dir, 'rigmo.ico')).find((f) => fs.existsSync(f));
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 Menu.setApplicationMenu(null);
@@ -91,17 +95,59 @@ function lastFrame(): Partial<Frame> {
   }
 }
 
-function open() {
-  const f = lastFrame();
+/** Layar pembuka: logo, nama, dan kemajuan memuat (public/splash.html). */
+function splash(): BrowserWindow {
   const win = new BrowserWindow({
-    x: f.x, y: f.y, width: f.width ?? 1600, height: f.height ?? 960, minWidth: 900, minHeight: 600, show: false,
-    backgroundColor: '#161616', title: 'Rigmo Max', autoHideMenuBar: true, fullscreen: !!f.full,
+    // Tembus pandang: kartu 740 × 440 dengan sudut membulat, ditambah 28 piksel di sekelilingnya untuk bayangannya.
+    width: 796, height: 496, center: true, frame: false, transparent: true, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false, closable: false, show: false,
+    title: 'Rigmo Max', icon: process.platform === 'win32' ? ICON : undefined, webPreferences: { partition: PARTITION, sandbox: true },
+  });
+  win.once('ready-to-show', () => !win.isDestroyed() && win.show());
+  void win.loadURL(`${HOME}splash.html?v=${process.env.RIGMO_VERSION ?? app.getVersion()}`);
+  return win;
+}
+
+/** Jendela utama. */
+let main: BrowserWindow | null = null;
+function open() {
+  const f = lastFrame(), cover = splash();
+  // Ukurannya sudah sama dengan nanti saat dibesarkan, jadi tidak ada yang bergeser waktu jendelanya muncul.
+  const area = (f.x !== undefined ? screen.getDisplayMatching(f as Electron.Rectangle) : screen.getPrimaryDisplay()).workArea, { x, y, width, height } = f.max || f.full ? area : { x: f.x, y: f.y, width: f.width ?? 1600, height: f.height ?? 960 };
+  const win = main = new BrowserWindow({
+    x, y, width, height, minWidth: 900, minHeight: 600, show: false,
+    backgroundColor: '#161616', title: 'Rigmo Max', icon: process.platform === 'win32' ? ICON : undefined, autoHideMenuBar: true,
+    // Tanpa bingkai: bar menu Rigmo jadi bingkainya, dan tombol kecilkan, besarkan, tutup menumpang di ujungnya
+    // (src/studio/ui/TopBar.tsx dan `.app-bar` di src/index.css).
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#181818', symbolColor: '#CFCFCF', height: 30 },
     // Render film tetap jalan saat jendelanya di belakang.
     webPreferences: { partition: PARTITION, preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false },
   });
-  if (f.max) win.maximize();
-  win.once('ready-to-show', () => win.show());
   const { webContents: web } = win;
+  let shown = false;
+  /** Dipanggil halaman setelah map dan gambar pertamanya siap. Kalau ada yang macet, tetap muncul. */
+  const reveal = () => {
+    if (shown || win.isDestroyed()) return;
+    shown = true;
+    clearTimeout(limit);
+    if (f.max) win.maximize();
+    // Dikecilkan lagi: kembali ke ukuran yang terakhir dipakai.
+    if (f.max && f.width) win.once('unmaximize', () => win.setBounds(f as Electron.Rectangle));
+    if (f.full) win.setFullScreen(true);
+    if (!cover.isDestroyed()) cover.setAlwaysOnTop(true);
+    win.show();
+    win.focus();
+    // Layar pembuka tetap di depan sampai jendela utamanya benar-benar tergambar, jadi tidak ada kedipan kosong.
+    const drawn = web.executeJavaScript('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))').catch(() => undefined);
+    void Promise.race([drawn, new Promise((r) => setTimeout(r, 2000))]).then(() => setTimeout(() => !cover.isDestroyed() && cover.destroy(), 60));
+  };
+  const limit = setTimeout(reveal, 90000);
+  ipcMain.on('rigmo:boot', (e, label: string, progress: number) => {
+    if (e.sender !== web) return;
+    if (progress >= 1) reveal();
+    else if (!cover.isDestroyed()) void cover.webContents.executeJavaScript(`window.step?.(${JSON.stringify(String(label))}, ${Number(progress)})`).catch(() => undefined);
+  });
+  web.on('did-fail-load', reveal);
+  web.on('render-process-gone', reveal);
   web.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
@@ -129,12 +175,12 @@ let leaving = false;
 async function leave(win: BrowserWindow, then = () => win.destroy()) {
   if (leaving) return;
   leaving = true;
-  const ask = (text: string) => dialog.showMessageBoxSync(win, { type: 'question', message: text, buttons: ['Kembali', 'Tutup saja'], defaultId: 0, cancelId: 0, noLink: true }) === 1;
+  const ask = (text: string) => dialog.showMessageBoxSync(win, { type: 'question', message: text, buttons: ['Go Back', 'Close Anyway'], defaultId: 0, cancelId: 0, noLink: true }) === 1;
   const run = <T,>(code: string) => Promise.race([win.webContents.executeJavaScript(code) as Promise<T>, new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null);
   const busy = await run<boolean>("window.rigmo?.stage.renderJob?.state === 'rendering'");
-  if (busy && !ask('Render film masih berjalan. Tutup dan batalkan?')) return void (leaving = false);
+  if (busy && !ask('A film render is still running. Close and cancel it?')) return void (leaving = false);
   const saved = await run<boolean>('window.rigmo ? window.rigmo.session.saveNow() : true');
-  if (saved !== true && !ask('Perubahan terakhir belum tersimpan ke disk. Tutup saja?')) return void (leaving = false);
+  if (saved !== true && !ask('The latest changes are not on disk yet. Close anyway?')) return void (leaving = false);
   const frame: Frame = { ...win.getNormalBounds(), full: win.isFullScreen(), max: win.isMaximized() };
   fs.mkdirSync(path.dirname(memory()), { recursive: true });
   fs.writeFileSync(memory(), JSON.stringify(frame));
@@ -156,7 +202,7 @@ ipcMain.handle('rigmo:saveAs', async (e, { title, label, ext: [ext], name = '' }
   return filePath;
 });
 ipcMain.handle('rigmo:write', async (_e, file: string, bytes: Uint8Array) => {
-  if (!granted.has(file)) throw new Error('Tempat simpan belum dipilih.');
+  if (!granted.has(file)) throw new Error('No save location was chosen.');
   await fs.promises.writeFile(file, bytes);
 });
 ipcMain.handle('rigmo:open', async (e, { title, label, ext, many }: Pick) => {
@@ -172,7 +218,7 @@ ipcMain.handle('rigmo:reveal', (_e, file?: string) => {
 });
 ipcMain.handle('rigmo:folder', () => ({ path: ROOT, fixed: !!FIXED }));
 ipcMain.handle('rigmo:changeFolder', async (e) => {
-  const win = winOf(e), { filePaths } = await dialog.showOpenDialog(win, { title: 'Pilih folder kerja', defaultPath: ROOT, properties: ['openDirectory', 'createDirectory'] });
+  const win = winOf(e), { filePaths } = await dialog.showOpenDialog(win, { title: 'Choose the Work Folder', defaultPath: ROOT, properties: ['openDirectory', 'createDirectory'] });
   if (FIXED || !filePaths[0] || path.resolve(filePaths[0]) === path.resolve(ROOT)) return false;
   await leave(win, () => {
     keep({ root: filePaths[0] });
@@ -188,9 +234,8 @@ const queue: string[] = [];
 const filesIn = (argv: string[]) => argv.filter((a) => /\.rigmo$/i.test(a) && fs.existsSync(a));
 function deliver(files: string[]) {
   queue.push(...files);
-  const [win] = BrowserWindow.getAllWindows();
-  if (!ready || !win) return;
-  for (const f of queue.splice(0)) win.webContents.send('rigmo:file', { name: path.basename(f), bytes: fs.readFileSync(f) });
+  if (!ready || !main) return;
+  for (const f of queue.splice(0)) main.webContents.send('rigmo:file', { name: path.basename(f), bytes: fs.readFileSync(f) });
 }
 ipcMain.handle('rigmo:ready', () => {
   ready = true;
@@ -209,9 +254,8 @@ function door() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_e, argv) => {
-    const [win] = BrowserWindow.getAllWindows();
-    if (win?.isMinimized()) win.restore();
-    win?.focus();
+    if (main?.isMinimized()) main.restore();
+    if (main?.isVisible()) main.focus();
     deliver(filesIn(argv));
   });
   app.on('open-file', (e, file) => {

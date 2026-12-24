@@ -75,8 +75,8 @@ async function app(names, open, screens) {
   page.setDefaultTimeout(20000);
   const S = (f, a) => page.evaluate(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a]);
   /** Bagian yang terlipat dibuka semua. */
-  const unfold = () => page.evaluate(() => document.querySelectorAll('aside [aria-expanded="false"]').forEach((b) => b.click()));
-  const tab = async (title, nav = 'Tab properti') => {
+  const unfold = () => page.evaluate(() => document.querySelectorAll('aside [aria-expanded="false"]:not([aria-haspopup])').forEach((b) => b.click()));
+  const tab = async (title, nav = 'Properties tabs') => {
     await page.click(`nav[aria-label="${nav}"] button[title^="${title}"]`);
     await page.waitForTimeout(80);
     await unfold();
@@ -121,30 +121,30 @@ const film = async (S) => {
 const mode = (S, page, m, nav) => async () => (await S((S, m) => S.setStudioMode(m), m), await page.waitForSelector(`nav[aria-label="${nav}"]`));
 await Promise.all([
   app(['Posisi', 'Ikuti', 'Lensa'], film, async ({ S, screen, tab }) => {
-    await screen('Posisi', 'aside', () => tab('Posisi'));
-    await screen('Ikuti', 'aside', async () => (await S((S) => S.setTrackAt(S.selectedCamera.id, { follow: 0.5, followActorId: 'world:sump', aim: 0.5, actorId: 'world:sump' })), await tab('Ikuti')));
-    await screen('Lensa', 'aside', async () => (await S((S) => S.updateCameraOptics(S.selectedCamera.id, { autoFocus: false })), await tab('Lensa')));
+    await screen('Posisi', 'aside', () => tab('Transform'));
+    await screen('Ikuti', 'aside', async () => (await S((S) => S.setTrackAt(S.selectedCamera.id, { follow: 0.5, followActorId: 'world:sump', aim: 0.5, actorId: 'world:sump' })), await tab('Follow')));
+    await screen('Lensa', 'aside', async () => (await S((S) => S.updateCameraOptics(S.selectedCamera.id, { autoFocus: false })), await tab('Lens')));
   }),
   app(['Kurva', 'Timeline', 'Kecepatan', 'Graph'], film, async ({ page, S, screen, tab }) => {
     // Sebelum Timeline: di sana timeline diperbesar sampai titiknya keluar layar.
-    for (const ch of ['Posisi X', 'Toleh', 'Blur latar']) await screen(`Graph ${ch}`, 'section .w-\\[118px\\]', async () => {
+    for (const ch of ['Position X', 'Pan', 'Aperture']) await screen(`Graph ${ch}`, 'section .w-\\[124px\\]', async () => {
       await S((S) => (S.selectTimelineItem(null), S.timeline.open('camera', 'graph')));
-      await page.getByTitle('Tampilkan kanal ini saja').filter({ hasText: ch }).click();
+      await page.getByTitle('Show only this channel').filter({ hasText: ch }).click();
       await page.locator('section svg g.cursor-grab').first().click();
     });
     await screen('Timeline', 'section');
-    await screen('Kecepatan', '.w-\\[252px\\]', () => page.click('button[title^="Atur kecepatan Spectator"]'));
-    await screen('Kurva', 'aside', () => tab('Kurva'));
+    await screen('Kecepatan', '[data-speed-panel]', () => page.click('button[title^="Spectator speed"]'));
+    await screen('Kurva', 'aside', () => tab('Curves'));
   }),
   app(['Look', 'Output', 'Slow'], film, async ({ S, screen, tab }) => {
     await screen('Look', 'aside', () => tab('Look'));
-    await screen('Slow', 'aside', async () => (await S((S) => (S.seek(290), S.addTimeWarpAtPlayhead())), await tab('Kurva')));
+    await screen('Slow', 'aside', async () => (await S((S) => (S.seek(290), S.addTimeWarpAtPlayhead())), await tab('Curves')));
     await screen('Output', 'aside', () => tab('Output'));
   }),
   app(['Grafis', 'Playtest', 'Kuda', 'Pose'], film, async ({ page, S, screen, tab, unfold }) => {
-    await screen('Grafis', 'aside', async () => (await S((S) => S.selectTimelineItem({ kind: 'motion2d', clipId: S.motionClips[0].id })), await tab('Grafis')));
-    await screen('Playtest', 'aside', mode(S, page, 'playtest', 'Tab Playtest'));
-    await screen('Playtest gerak', 'aside', () => tab('Gerak', 'Tab Playtest'));
+    await screen('Grafis', 'aside', async () => (await S((S) => S.selectTimelineItem({ kind: 'motion2d', clipId: S.motionClips[0].id })), await tab('Graphics')));
+    await screen('Playtest', 'aside', mode(S, page, 'playtest', 'Playtest tabs'));
+    await screen('Playtest gerak', 'aside', () => tab('Motion', 'Playtest tabs'));
     await screen('Kuda', 'aside', async () => (await mode(S, page, 'horselab', 'Horse Lab Tabs')(), await tab('Pose', 'Horse Lab Tabs')));
     await screen('Pose', 'aside', async () => (await S((S) => S.setStudioMode('jointlab')), await page.waitForTimeout(300), await page.click('aside nav button >> nth=1'), await unfold()));
   }),
@@ -154,19 +154,19 @@ await Promise.all([
     S.spawnHuman('walt', { x: 0, z: 0, heading: 0 });
     S.selectAnimActor(S.project.aiStage.actors[0].id);
   }, async ({ page, S, screen, tab, unfold }) => {
-    await screen('Animasi', 'aside', () => tab('Animasi'));
+    await screen('Animasi', 'aside', () => tab('Animation'));
     for (const t of ['Layer', 'Opsi']) await screen(`Animasi ${t}`, 'aside', async () => {
       if (t === 'Layer') await S((S) => S.addAnimLayer(S.animSel.actorId, 'Uji'));
-      await page.locator('aside button', { hasText: new RegExp(`^${t}`) }).first().click();
+      await page.locator('aside button', { hasText: new RegExp(`^${t === 'Opsi' ? 'Options' : t}`) }).first().click();
       await unfold();
     });
     await screen('Pemeran', 'aside', async () => {
-      await tab('Pemeran');
-      await page.locator('[data-cast-panel] button', { hasText: 'Salin' }).first().click();
+      await tab('Cast');
+      await page.locator('[data-cast-panel] button', { hasText: 'Duplicate' }).first().click();
       await page.locator('[data-cast-copy] input').press('Enter');
       await page.waitForTimeout(150);
     });
-    await screen('Rekam', '.fixed, .absolute', () => page.click('button[title^="Opsi rekam"]'));
+    await screen('Rekam', '[data-scene-rec-popup]', () => page.click('button[title^="Recording options"]'));
   }),
 ]);
 await host.close();

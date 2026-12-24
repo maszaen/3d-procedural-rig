@@ -47,7 +47,7 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari kamera, aktor, kendaraan…"
+            placeholder="Search cameras, actors, vehicles…"
             className="h-[20px] w-full rounded-[3px] bg-[#1D1D1D] pl-6 pr-2 text-[11px] text-[#E6E6E6] placeholder-[#7A7A7A] outline-none focus:ring-1 focus:ring-[#4772B3]"
           />
         </div>
@@ -64,7 +64,7 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
           >
             <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerSceneRootOpen ? '▾' : '▸'}</span>
             <IconScene width={12} height={12} className="text-[#D9D9D9]" />
-            <span className="truncate font-medium">Isi scene</span>
+            <span className="truncate font-medium">Scene contents</span>
           </button>
         </div>
 
@@ -80,7 +80,7 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
                 >
                   <span className="w-2.5 text-[9px] text-[#9E9E9E]">{outlinerCamsOpen ? '▾' : '▸'}</span>
                   <IconCollection width={12} height={12} className="text-[#D9D9D9]" />
-                  <span>Kamera</span>
+                  <span>Cameras</span>
                   <span className="text-[10px] text-[#7A7A7A]">{filteredCameras.length}</span>
                 </button>
                 <div className="flex items-center gap-0.5">
@@ -216,14 +216,14 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
             {/* Objek animasi, dikelompokkan per jenis */}
             {(
               [
-                { key: 'human', title: 'Karakter', Icon: IconHuman, color: 'text-[#E8A15A]', items: filteredActors.map((a) => ({ id: a.id, name: a.name })) },
-                { key: 'horse', title: 'Kuda', Icon: IconHorse, color: 'text-[#7FC48F]', items: filteredHorses.map((h) => ({ id: h.id, name: h.name })) },
+                { key: 'human', title: 'Characters', Icon: IconHuman, color: 'text-[#E8A15A]', items: filteredActors.map((a) => ({ id: a.id, name: a.name })) },
+                { key: 'horse', title: 'Horses', Icon: IconHorse, color: 'text-[#7FC48F]', items: filteredHorses.map((h) => ({ id: h.id, name: h.name })) },
                 {
                   key: 'vehicle',
-                  title: 'Kendaraan',
+                  title: 'Vehicles',
                   Icon: IconTrain,
                   color: 'text-[#F1CB88]',
-                  items: session.trainAvailable && (!q || 'kereta no. 27'.includes(q)) ? [{ id: TRAIN_ID, name: 'Kereta No. 27' }] : [],
+                  items: session.trainAvailable && (!q || 'train no. 27'.includes(q)) ? [{ id: TRAIN_ID, name: 'Train No. 27' }] : [],
                 },
               ] as const
             ).map((g) =>
@@ -253,7 +253,7 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
                             setActiveTab('anim');
                           }}
                           onDoubleClick={() => (g.key === 'vehicle' ? stage.focusAnimActor(it.id) : stage.focusWorkCameraOnActor(it.id))}
-                          title="Klik: pilih untuk dianimasikan · Klik ganda: bingkai di viewport"
+                          title="Click: select to animate · Double-click: frame it in the viewport"
                           className={`flex h-[21px] cursor-pointer items-center gap-1.5 pl-7 pr-2 ${
                             isSel ? 'bg-[#334D80] text-white' : idx % 2 === 0 ? 'bg-[#262626] text-[#CCCCCC] hover:bg-[#313131]' : 'bg-[#292929] text-[#CCCCCC] hover:bg-[#313131]'
                           }`}

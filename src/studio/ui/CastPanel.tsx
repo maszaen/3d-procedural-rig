@@ -48,25 +48,25 @@ const TEXT_CLS =
   'h-[20px] w-full min-w-0 rounded-[4px] bg-[#1D1D1D] px-[8px] text-[11px] text-[#E6E6E6] outline-none selection:bg-[#4772B3] focus:bg-[#181818]';
 
 /* ───────── label opsi kuda ───────── */
-const MANE: Array<[HorseManeStyle, string]> = [['flowing', 'Tergerai'], ['long', 'Panjang'], ['short', 'Pendek'], ['braided', 'Kepang'], ['mohawk', 'Dipangkas tegak']];
-const TAIL: Array<[HorseTailStyle, string]> = [['natural', 'Alami'], ['long', 'Panjang'], ['short', 'Pendek'], ['braided', 'Kepang'], ['wild', 'Liar']];
+const MANE: Array<[HorseManeStyle, string]> = [['flowing', 'Loose'], ['long', 'Long'], ['short', 'Short'], ['braided', 'Braided'], ['mohawk', 'Roached']];
+const TAIL: Array<[HorseTailStyle, string]> = [['natural', 'Natural'], ['long', 'Long'], ['short', 'Short'], ['braided', 'Braided'], ['wild', 'Liar']];
 const HAIRC: Array<[HorseHairColorId, string]> = [
-  ['match', 'Ikut warna bulu'], ['charcoal', 'Kelabu arang'], ['espresso', 'Cokelat tua'], ['chestnut', 'Cokelat kastanye'],
-  ['copper', 'Merah tembaga'], ['flaxen', 'Krem jerami'], ['blonde', 'Pirang emas'], ['silver', 'Putih perak'],
+  ['match', 'Match Coat'], ['charcoal', 'Charcoal'], ['espresso', 'Dark Brown'], ['chestnut', 'Chestnut'],
+  ['copper', 'Copper Red'], ['flaxen', 'Straw Cream'], ['blonde', 'Golden Blonde'], ['silver', 'Silver White'],
 ];
-const SADDLE: Array<[HorseSaddleStyle, string]> = [['none', 'Tanpa pelana'], ['frontier', 'Frontier barat'], ['vaquero', 'Vaquero hias perak'], ['cavalry', 'Kavaleri McClellan'], ['rancher', 'Rancher (roping)'], ['outlaw', 'Outlaw gelap berpaku']];
-const HORN: Array<[HorseHornStyle, string]> = [['none', 'Tanpa'], ['classic', 'Klasik'], ['brass', 'Kuningan'], ['silver', 'Perak'], ['roping', 'Roping']];
-const STIRRUP: Array<[HorseStirrupStyle, string]> = [['none', 'Tanpa'], ['wood', 'Kayu'], ['iron', 'Besi'], ['brass', 'Kuningan'], ['hooded', 'Bertudung']];
-const BLANKET: Array<[HorseBlanketStyle, string]> = [['none', 'Tanpa'], ['navajo_red', 'Navajo merah'], ['turquoise_stripe', 'Garis pirus'], ['ochre_sun', 'Matahari oker'], ['cavalry_blue', 'Biru kavaleri'], ['sheepskin', 'Kulit domba']];
-const BAG: Array<[HorseSaddlebagStyle, string]> = [['none', 'Tanpa'], ['leather', 'Kulit'], ['studded', 'Kulit berpaku'], ['canvas', 'Kanvas'], ['collector', 'Kolektor']];
-const BEDROLL: Array<[HorseBedrollStyle, string]> = [['none', 'Tanpa'], ['canvas', 'Kanvas'], ['plaid_red', 'Kotak merah'], ['oilskin', 'Oilskin'], ['pelt', 'Kulit bulu']];
-const BRIDLE: Array<[HorseBridleStyle, string]> = [['none', 'Tanpa'], ['classic', 'Klasik'], ['silver', 'Perak'], ['rope_halter', 'Tali halter'], ['cavalry', 'Kavaleri']];
+const SADDLE: Array<[HorseSaddleStyle, string]> = [['none', 'No Saddle'], ['frontier', 'Western Frontier'], ['vaquero', 'Silver Vaquero'], ['cavalry', 'McClellan Cavalry'], ['rancher', 'Rancher (roping)'], ['outlaw', 'Studded Outlaw']];
+const HORN: Array<[HorseHornStyle, string]> = [['none', 'None'], ['classic', 'Classic'], ['brass', 'Brass'], ['silver', 'Silver'], ['roping', 'Roping']];
+const STIRRUP: Array<[HorseStirrupStyle, string]> = [['none', 'None'], ['wood', 'Wood'], ['iron', 'Iron'], ['brass', 'Brass'], ['hooded', 'Hooded']];
+const BLANKET: Array<[HorseBlanketStyle, string]> = [['none', 'None'], ['navajo_red', 'Red Navajo'], ['turquoise_stripe', 'Turquoise Stripe'], ['ochre_sun', 'Ochre Sun'], ['cavalry_blue', 'Cavalry Blue'], ['sheepskin', 'Sheepskin']];
+const BAG: Array<[HorseSaddlebagStyle, string]> = [['none', 'None'], ['leather', 'Leather'], ['studded', 'Studded Leather'], ['canvas', 'Canvas'], ['collector', 'Collector']];
+const BEDROLL: Array<[HorseBedrollStyle, string]> = [['none', 'None'], ['canvas', 'Canvas'], ['plaid_red', 'Red Plaid'], ['oilskin', 'Oilskin'], ['pelt', 'Fur']];
+const BRIDLE: Array<[HorseBridleStyle, string]> = [['none', 'None'], ['classic', 'Classic'], ['silver', 'Silver'], ['rope_halter', 'Rope halter'], ['cavalry', 'Cavalry']];
 const opts = <T extends string>(arr: Array<[T, string]>) => arr.map(([id, label]) => ({ id, label }));
 
 const COAT_ITEMS = (Object.keys(HORSE_COATS) as HorseCoatId[]).map((id) => ({
   id,
   label: HORSE_COATS[id].label,
-  group: HORSE_COATS[id].group === 'classic' ? 'Polos & dun' : 'Bercorak',
+  group: HORSE_COATS[id].group === 'classic' ? 'Polos & dun' : 'Patterned',
 }));
 
 /* ───────── panel ───────── */
@@ -94,14 +94,14 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
 
   const items =
     kind === 'human'
-      ? humans.map((h) => ({ id: h.id, label: h.role ? `${h.name} · ${h.role}` : h.name, group: isBuiltinAsset(h.id) ? 'Bawaan (film)' : 'Buatan kamu' }))
-      : horses.map((h) => ({ id: h.id, label: `${h.name} · ${HORSE_COATS[h.coat].label}`, group: isBuiltinAsset(h.id) ? 'Bawaan (film)' : 'Buatan kamu' }));
+      ? humans.map((h) => ({ id: h.id, label: h.role ? `${h.name} · ${h.role}` : h.name, group: isBuiltinAsset(h.id) ? 'Built-in (film)' : 'Yours' }))
+      : horses.map((h) => ({ id: h.id, label: `${h.name} · ${HORSE_COATS[h.coat].label}`, group: isBuiltinAsset(h.id) ? 'Built-in (film)' : 'Yours' }));
   // aset buatan kamu ditampilkan dulu
-  items.sort((a, b) => (a.group === b.group ? 0 : a.group === 'Buatan kamu' ? -1 : 1));
+  items.sort((a, b) => (a.group === b.group ? 0 : a.group === 'Yours' ? -1 : 1));
 
   const doCopy = () => {
     if (!asset || copyName === null) return;
-    const name = copyName.trim() || `${asset.name} (salinan)`;
+    const name = copyName.trim() || `${asset.name} (copy)`;
     const next = { ...structuredClone(asset), id: newCastAssetId(asset.kind), name, source: asset.name } as CastAsset;
     saveCastAsset(next);
     setSel(next.id);
@@ -113,16 +113,16 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
       <div className="flex h-[32px] items-center gap-1.5 border-b border-[#1C1C1C] bg-[#2A2A2A] px-2">
         <span className="text-[#CFCFCF]">{kind === 'human' ? <IconHuman width={15} height={15} /> : <IconHorse width={15} height={15} />}</span>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-[12px] font-medium text-white">Pemeran</div>
-          <div className="text-[9.5px] text-[#8E8E8E]">Manusia & kuda, aset bawaan dan buatan kamu</div>
+          <div className="truncate text-[12px] font-medium text-white">Cast</div>
+          <div className="text-[9.5px] text-[#8E8E8E]">People and horses, built-in and your own assets</div>
         </div>
       </div>
 
       <div className="px-[8px] py-[6px]">
         <Segmented
           items={[
-            { id: 'human', label: 'Manusia' },
-            { id: 'horse', label: 'Kuda' },
+            { id: 'human', label: 'People' },
+            { id: 'horse', label: 'Horses' },
           ]}
           value={kind}
           onChange={(k) => {
@@ -132,9 +132,9 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
         />
       </div>
 
-      <BlenderSection title="Tambah ke scene">
+      <BlenderSection title="Add to Scene">
         <div data-cast-pick>
-          <BlenderPropRow label="Aset">
+          <BlenderPropRow label="Asset">
             <BlenderSelect
               value={asset?.id ?? ''}
               items={items}
@@ -149,24 +149,24 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
           <Btn
             className="flex-1"
             disabled={!asset || session.playing}
-            title="Tambahkan ke scene di tengah pandangan, menghadap kamera"
+            title="Add to the scene at the center of the view, facing the camera"
             onClick={() => {
               if (!asset) return;
               const id = stage.spawnCast(asset.kind, asset.id);
               if (id) session.selectAnimActor(id);
             }}
           >
-            Tambah ke scene
+            Add to scene
           </Btn>
         </div>
       </BlenderSection>
 
       {asset && (
-        <BlenderSection title={builtin ? 'Aset' : 'Edit aset'}>
+        <BlenderSection title={builtin ? 'Asset' : 'Edit Asset'}>
           {builtin ? (
-            <InfoLabel>Aset bawaan dari film. Salin dulu untuk mengubah {asset.kind === 'human' ? 'badan, warna, wajah, atau kostum' : 'bulu, rambut, atau perlengkapan'}.</InfoLabel>
+            <InfoLabel>Built-in film asset. Duplicate it to change the {asset.kind === 'human' ? 'body, colors, face or costume' : 'coat, mane or tack'}.</InfoLabel>
           ) : (
-            <BlenderPropRow label="Nama">
+            <BlenderPropRow label="Name">
               <input
                 data-cast-name
                 className={TEXT_CLS}
@@ -177,30 +177,30 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
           )}
           {copyName === null ? (
             <div className="flex gap-[4px]">
-              <Btn className="flex-1" onClick={() => setCopyName(`${asset.name} (salinan)`)} title="Buat aset baru dari aset ini">
-                Salin jadi aset baru
+              <Btn className="flex-1" onClick={() => setCopyName(`${asset.name} (copy)`)} title="Make a new asset from this one">
+                Duplicate as new asset
               </Btn>
-              <Btn title="Simpan pemeran ini ke file, untuk dipakai di komputer lain" onClick={() => void fileAction(session, 'pemeran', asset.id)}>
-                Ekspor
+              <Btn title="Save this cast asset to a file, for another computer" onClick={() => void fileAction(session, 'pemeran', asset.id)}>
+                Export
               </Btn>
               {!builtin && (
                 <Btn
                   variant="danger"
                   disabled={usedHere > 0}
-                  title={usedHere > 0 ? `Dipakai ${usedHere} pemeran di scene ini. Ganti dulu asetnya atau hapus pemerannya.` : 'Hapus aset ini dari daftar'}
+                  title={usedHere > 0 ? `Used by ${usedHere} cast members in this scene. Change their asset or delete them first.` : 'Remove this asset from the list'}
                   onClick={() => {
                     deleteCastAsset(asset.id);
                     setSel(kind === 'human' ? 'walt' : 'h_blaze');
                   }}
                 >
                   <IconTrash width={10} height={10} />
-                  Hapus
+                  Delete
                 </Btn>
               )}
             </div>
           ) : (
             <div className="flex flex-col gap-[4px]" data-cast-copy>
-              <BlenderPropRow label="Nama baru">
+              <BlenderPropRow label="New name">
                 <input
                   autoFocus
                   className={TEXT_CLS}
@@ -214,9 +214,9 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
               </BlenderPropRow>
               <div className="flex gap-[4px] pl-[calc(min(40%,110px)+6px)]">
                 <Btn className="flex-1" active onClick={doCopy}>
-                  Simpan aset
+                  Save asset
                 </Btn>
-                <Btn onClick={() => setCopyName(null)}>Batal</Btn>
+                <Btn onClick={() => setCopyName(null)}>Cancel</Btn>
               </div>
             </div>
           )}
@@ -226,8 +226,8 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
       {asset && !builtin && asset.kind === 'human' && <HumanEditor a={asset} />}
       {asset && !builtin && asset.kind === 'horse' && <HorseEditor a={asset} />}
 
-      <BlenderSection title={`Di scene ini (${members.length})`}>
-        {members.length === 0 && <div className="text-[11px] text-[#9E9E9E]">Belum ada pemeran.</div>}
+      <BlenderSection title={`In This Scene (${members.length})`}>
+        {members.length === 0 && <div className="text-[11px] text-[#9E9E9E]">No cast yet.</div>}
         <div className="flex flex-col gap-px" data-cast-members>
           {members.map((m) => {
             const a = findCastAsset(m.asset);
@@ -240,7 +240,7 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
               >
                 <span className="shrink-0 opacity-80">{m.kind === 'human' ? <IconHuman width={12} height={12} /> : <IconHorse width={12} height={12} />}</span>
                 <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                <span className={`max-w-[45%] truncate text-[10.5px] ${on ? 'text-[#DCE6F6]' : 'text-[#9E9E9E]'}`}>{a?.name ?? 'Tanpa aset'}</span>
+                <span className={`max-w-[45%] truncate text-[10.5px] ${on ? 'text-[#DCE6F6]' : 'text-[#9E9E9E]'}`}>{a?.name ?? 'No asset'}</span>
               </div>
             );
           })}
@@ -250,21 +250,21 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
           const canApply = !!asset && asset.kind === m.kind && asset.id !== m.asset;
           return (
             <div className="mt-[4px] flex flex-col gap-[4px]" data-cast-member-actions>
-              <BlenderPropRow label="Nama">
+              <BlenderPropRow label="Name">
                 <input key={m.id} className={TEXT_CLS} defaultValue={m.name} onBlur={(e) => session.renameCastMember(m.id, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
               </BlenderPropRow>
               <div className="flex gap-[4px]">
                 <Btn
                   className="flex-1"
                   disabled={!canApply}
-                  title={canApply ? `Pakai "${asset!.name}" untuk ${m.name}. Gerak & animasinya tetap.` : 'Pilih aset dengan jenis yang sama di atas'}
+                  title={canApply ? `Use "${asset!.name}" for ${m.name}. Their motion and animation stay the same.` : 'Pick an asset of the same kind above'}
                   onClick={() => asset && session.setCastMemberAsset(m.id, asset.id)}
                 >
-                  Pakai aset terpilih
+                  Use selected asset
                 </Btn>
-                <Btn variant="danger" title={`Hapus ${m.name} dari scene (bisa Ctrl+Z)`} onClick={() => session.removeCastMember(m.id)}>
+                <Btn variant="danger" title={`Remove ${m.name} from the scene (undo with Ctrl+Z)`} onClick={() => session.removeCastMember(m.id)}>
                   <IconTrash width={10} height={10} />
-                  Hapus
+                  Delete
                 </Btn>
               </div>
             </div>
@@ -310,49 +310,49 @@ function HumanEditor({ a }: { a: HumanAsset }) {
   );
   return (
     <>
-      <BlenderSection title="Badan">
+      <BlenderSection title="Body">
         <div data-cast-body>
-          <BlenderPropRow label="Bentuk badan">
+          <BlenderPropRow label="Body Shape">
             <BlenderSelect value={a.body} items={BODY_SHAPES.map((s) => ({ id: s.id, label: s.label, title: s.hint }))} onChange={(body) => up({ body })} />
           </BlenderPropRow>
         </div>
-        <BlenderPropRow label="Tinggi">
+        <BlenderPropRow label="Height">
           <BlenderScrub label="" value={a.scale} min={0.75} max={1.25} step={0.005} digits={3} unit="×" resetTo={1} onChange={(scale) => up({ scale: +scale.toFixed(3) })} />
         </BlenderPropRow>
-        {colorRow('Kulit', a.skin, (skin) => up({ skin }))}
-        {colorRow('Rambut', a.hair, (hair) => up({ hair }))}
+        {colorRow('Leather', a.skin, (skin) => up({ skin }))}
+        {colorRow('Hair', a.hair, (hair) => up({ hair }))}
       </BlenderSection>
 
-      <BlenderSection title="Wajah">
-        {toggleColor('Kumis', 'mustache', a.hair)}
+      <BlenderSection title="Face">
+        {toggleColor('Mustache', 'mustache', a.hair)}
         <BlenderPropRow label="">
-          <BlenderCheck label="Kumis setang" checked={!!face.handlebar} onChange={(on) => upFace({ handlebar: on || undefined })} />
+          <BlenderCheck label="Handlebar Mustache" checked={!!face.handlebar} onChange={(on) => upFace({ handlebar: on || undefined })} />
         </BlenderPropRow>
-        {toggleColor('Jenggot', 'beard', a.hair)}
+        {toggleColor('Beard', 'beard', a.hair)}
         <BlenderPropRow label="">
-          <BlenderCheck label="Brewok tipis" checked={!!face.stubble} onChange={(on) => upFace({ stubble: on ? 'rgba(60,45,40,0.5)' : undefined })} />
+          <BlenderCheck label="Stubble" checked={!!face.stubble} onChange={(on) => upFace({ stubble: on ? 'rgba(60,45,40,0.5)' : undefined })} />
         </BlenderPropRow>
-        {colorRow('Alis', face.brow ?? a.hair, (brow) => upFace({ brow }))}
+        {colorRow('Eyebrows', face.brow ?? a.hair, (brow) => upFace({ brow }))}
         <BlenderPropRow label="">
           <div className="grid grid-cols-2 gap-x-[8px]">
-            <BlenderCheck label="Bulu mata" checked={!!face.lashes} onChange={(on) => upFace({ lashes: on || undefined })} />
-            <BlenderCheck label="Bintik" checked={!!face.freckles} onChange={(on) => upFace({ freckles: on || undefined })} />
-            <BlenderCheck label="Bekas luka" checked={!!face.scar} onChange={(on) => upFace({ scar: on || undefined })} />
+            <BlenderCheck label="Eyelashes" checked={!!face.lashes} onChange={(on) => upFace({ lashes: on || undefined })} />
+            <BlenderCheck label="Freckles" checked={!!face.freckles} onChange={(on) => upFace({ freckles: on || undefined })} />
+            <BlenderCheck label="Scar" checked={!!face.scar} onChange={(on) => upFace({ scar: on || undefined })} />
           </div>
         </BlenderPropRow>
-        {toggleColor('Lipstik', 'lips', '#b3263a')}
+        {toggleColor('Lipstick', 'lips', '#b3263a')}
       </BlenderSection>
 
-      <BlenderSection title="Kostum">
-        {colorRow('Baju', a.shirt, (shirt) => up({ shirt }))}
-        {colorRow('Lis / rompi', a.trim, (trim) => up({ trim }))}
-        {colorRow('Celana / rok', a.pants, (pants) => up({ pants }))}
+      <BlenderSection title="Costume">
+        {colorRow('Shirt', a.shirt, (shirt) => up({ shirt }))}
+        {colorRow('Trim / vest', a.trim, (trim) => up({ trim }))}
+        {colorRow('Pants / skirt', a.pants, (pants) => up({ pants }))}
         {PIECE_CATS.map((cat) =>
           cat.single ? (
             <BlenderPropRow key={cat.id} label={cat.label}>
               <BlenderSelect
                 value={worn(cat.id)[0] ?? ''}
-                items={[{ id: '', label: 'Tanpa' }, ...piecesOf(cat.id)]}
+                items={[{ id: '', label: 'None' }, ...piecesOf(cat.id)]}
                 onChange={(id) => setPieces(cat.id, id ? [id] : [])}
               />
             </BlenderPropRow>
@@ -366,7 +366,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
                     </span>
                     <button
                       type="button"
-                      title="Lepas"
+                      title="Remove"
                       onClick={() => setPieces(cat.id, worn(cat.id).filter((x) => x !== id))}
                       className="flex h-[20px] w-[20px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[#CFCFCF] hover:bg-[#3A3A3A] hover:text-white"
                     >
@@ -376,7 +376,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
                 ))}
                 <BlenderSelect
                   value=""
-                  placeholder="Tambah..."
+                  placeholder="Add..."
                   items={piecesOf(cat.id).filter((p) => !worn(cat.id).includes(p.id))}
                   onChange={(id) => setPieces(cat.id, [...worn(cat.id), id])}
                 />
@@ -386,44 +386,44 @@ function HumanEditor({ a }: { a: HumanAsset }) {
         )}
       </BlenderSection>
 
-      <BlenderSection title="Lengan, kaki & alas kaki" defaultOpen={false}>
-        <BlenderPropRow label="Lengan">
-          <Segmented items={[{ id: 'long', label: 'Panjang' }, { id: 'rolled', label: 'Digulung' }]} value={b.sleeves} onChange={(sleeves) => upBase({ sleeves })} />
+      <BlenderSection title="Sleeves, Legs & Footwear" defaultOpen={false}>
+        <BlenderPropRow label="Sleeves">
+          <Segmented items={[{ id: 'long', label: 'Long' }, { id: 'rolled', label: 'Rolled Up' }]} value={b.sleeves} onChange={(sleeves) => upBase({ sleeves })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Manset">
+        <BlenderPropRow label="Cuffs">
           <BlenderSelect
             value={b.cuff}
-            items={[{ id: 'none', label: 'Tanpa' }, { id: 'shirt', label: 'Kain baju' }, { id: 'trim', label: 'Warna lis' }, { id: 'lace', label: 'Renda tipis' }]}
+            items={[{ id: 'none', label: 'None' }, { id: 'shirt', label: 'Shirt Fabric' }, { id: 'trim', label: 'Trim Color' }, { id: 'lace', label: 'Thin Lace' }]}
             onChange={(cuff) => upBase({ cuff })}
           />
         </BlenderPropRow>
-        <BlenderPropRow label="Kaki">
+        <BlenderPropRow label="Legs">
           <BlenderSelect
             value={b.legs}
             items={[
-              { id: 'long', label: 'Celana panjang' },
-              { id: 'shorts', label: 'Celana pendek & kaus kaki' },
-              { id: 'rolled', label: 'Celana digulung, tanpa alas kaki' },
-              { id: 'bare', label: 'Kaki telanjang (untuk gaun)' },
+              { id: 'long', label: 'Long Pants' },
+              { id: 'shorts', label: 'Shorts & Socks' },
+              { id: 'rolled', label: 'Rolled Pants, Barefoot' },
+              { id: 'bare', label: 'Bare Legs (for dresses)' },
             ]}
             onChange={(legs) => upBase({ legs })}
           />
         </BlenderPropRow>
-        <BlenderPropRow label="Alas kaki">
-          <Segmented items={[{ id: 'boots', label: 'Bot' }, { id: 'low', label: 'Sepatu' }, { id: 'modern', label: 'Modern' }]} value={b.shoes} onChange={(shoes) => upBase({ shoes })} />
+        <BlenderPropRow label="Footwear">
+          <Segmented items={[{ id: 'boots', label: 'Bot' }, { id: 'low', label: 'Shoes' }, { id: 'modern', label: 'Modern' }]} value={b.shoes} onChange={(shoes) => upBase({ shoes })} />
         </BlenderPropRow>
         {b.shoes !== 'modern' && (
           <>
-            <BlenderPropRow label="Warna sepatu">
+            <BlenderPropRow label="Shoe Color">
               <BlenderColor value={b.shoeColor ?? '#5a3a26'} onChange={(shoeColor) => upBase({ shoeColor })} />
             </BlenderPropRow>
             <BlenderPropRow label="">
-              <BlenderCheck label="Hak bot koboi" checked={!!b.heel} onChange={(heel) => upBase({ heel: heel || undefined })} />
+              <BlenderCheck label="Cowboy Boot Heel" checked={!!b.heel} onChange={(heel) => upBase({ heel: heel || undefined })} />
             </BlenderPropRow>
           </>
         )}
-        <BlenderPropRow label="Kerah">
-          <Segmented items={[{ id: 'trim', label: 'Warna lis' }, { id: 'shirt', label: 'Kain baju' }]} value={b.collar} onChange={(collar) => upBase({ collar })} />
+        <BlenderPropRow label="Collar">
+          <Segmented items={[{ id: 'trim', label: 'Trim Color' }, { id: 'shirt', label: 'Shirt Fabric' }]} value={b.collar} onChange={(collar) => upBase({ collar })} />
         </BlenderPropRow>
       </BlenderSection>
     </>
@@ -438,46 +438,46 @@ function HorseEditor({ a }: { a: HorseAsset }) {
   const hair = (p: Partial<HorseAsset['hair']>) => up({ hair: { ...a.hair, ...p } });
   return (
     <>
-      <BlenderSection title="Bulu & rambut">
-        <BlenderPropRow label="Bulu">
+      <BlenderSection title="Coat & Mane">
+        <BlenderPropRow label="Coat">
           <BlenderSelect value={a.coat} items={COAT_ITEMS} onChange={(coat) => up({ coat })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Surai">
+        <BlenderPropRow label="Mane">
           <BlenderSelect value={a.hair.maneStyle} items={opts(MANE)} onChange={(maneStyle) => hair({ maneStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Ekor">
+        <BlenderPropRow label="Tail">
           <BlenderSelect value={a.hair.tailStyle} items={opts(TAIL)} onChange={(tailStyle) => hair({ tailStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Warna rambut">
+        <BlenderPropRow label="Mane Color">
           <BlenderSelect value={a.hair.hairColor} items={opts(HAIRC)} onChange={(hairColor) => hair({ hairColor })} />
         </BlenderPropRow>
       </BlenderSection>
-      <BlenderSection title="Pelana & perlengkapan">
-        <BlenderPropRow label="Pelana">
+      <BlenderSection title="Saddle & Tack">
+        <BlenderPropRow label="Saddle">
           <BlenderSelect value={a.tack.saddleStyle} items={opts(SADDLE)} onChange={(saddleStyle) => tack({ saddleStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Tanduk pelana">
+        <BlenderPropRow label="Saddle Horn">
           <BlenderSelect value={a.tack.hornStyle} items={opts(HORN)} onChange={(hornStyle) => tack({ hornStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Sanggurdi">
+        <BlenderPropRow label="Stirrups">
           <BlenderSelect value={a.tack.stirrupStyle} items={opts(STIRRUP)} onChange={(stirrupStyle) => tack({ stirrupStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Selimut">
+        <BlenderPropRow label="Blanket">
           <BlenderSelect value={a.tack.blanketStyle} items={opts(BLANKET)} onChange={(blanketStyle) => tack({ blanketStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Tali kekang">
+        <BlenderPropRow label="Bridle">
           <BlenderSelect value={a.tack.bridleStyle} items={opts(BRIDLE)} onChange={(bridleStyle) => tack({ bridleStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Tas pelana">
+        <BlenderPropRow label="Saddlebags">
           <BlenderSelect value={a.tack.saddlebagStyle} items={opts(BAG)} onChange={(saddlebagStyle) => tack({ saddlebagStyle })} />
         </BlenderPropRow>
-        <BlenderPropRow label="Gulungan">
+        <BlenderPropRow label="Bedroll">
           <BlenderSelect value={a.tack.bedrollStyle} items={opts(BEDROLL)} onChange={(bedrollStyle) => tack({ bedrollStyle })} />
         </BlenderPropRow>
         <BlenderPropRow label="">
           <div className="grid grid-cols-2 gap-x-[8px]">
-            <BlenderCheck label="Tali dada" checked={a.tack.breastcollar} onChange={(breastcollar) => tack({ breastcollar })} />
-            <BlenderCheck label="Lentera" checked={a.tack.lantern} onChange={(lantern) => tack({ lantern })} />
+            <BlenderCheck label="Breastcollar" checked={a.tack.breastcollar} onChange={(breastcollar) => tack({ breastcollar })} />
+            <BlenderCheck label="Lantern" checked={a.tack.lantern} onChange={(lantern) => tack({ lantern })} />
           </div>
         </BlenderPropRow>
       </BlenderSection>

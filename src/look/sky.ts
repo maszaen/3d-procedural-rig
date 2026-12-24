@@ -95,7 +95,7 @@ export function createSky(scene: T.Scene) {
       }`,
   });
   const dome = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-  dome.name = 'Langit';
+  dome.name = 'Sky';
   dome.frustumCulled = false;
   dome.renderOrder = -10000;
   dome.raycast = () => {};
@@ -127,7 +127,7 @@ export function createSky(scene: T.Scene) {
       if (gone) return map.dispose();
       photos.set(id, map);
       if (photo === id) show(map);
-    }, (error) => console.warn('Foto langit gagal dimuat', url, error));
+    }, (error) => console.warn('The sky photo could not be loaded', url, error));
   };
   return {
     uniforms,

@@ -399,7 +399,12 @@ export function evalRawTransformAt(
         eye[1] = e[1];
         eye[2] = e[2];
       }
-      if (spTgt) target = t;
+      if (spTgt) {
+        target = t;
+        const [rx, ry] = rotOfDir(eye, target);
+        rot[0] = rx;
+        rot[1] = rot[1] + ((((ry - rot[1]) % 360) + 540) % 360) - 180;
+      }
     }
   }
   return {
@@ -832,7 +837,7 @@ export function noCameraFallback(cin: RigmoCinematography): RigmoCamera {
   const w = cin.workCamera;
   const key = JSON.stringify([w?.eye, w?.target]);
   if (!noCamCache || noCamCache.key !== key) {
-    noCamCache = { key, cam: createDefaultCamera('__no_camera__', 'Belum ada kamera', '#888888', w?.eye ?? [0, 3, 8], w?.target ?? [0, 1, 0]) };
+    noCamCache = { key, cam: createDefaultCamera('__no_camera__', 'No camera yet', '#888888', w?.eye ?? [0, 3, 8], w?.target ?? [0, 1, 0]) };
   }
   return noCamCache.cam;
 }

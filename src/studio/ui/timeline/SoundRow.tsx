@@ -7,7 +7,9 @@ import { addMedia } from '../../media';
 import type { SoundBus } from '../../rigmoSession';
 import { FPS } from '../../scene';
 import { tell } from '../Dialogs';
-import { Bar, Row, RowBtn, useLanes, useTools, type MenuList } from './parts';
+import { IconSound } from '../BlenderIcons';
+import type { MenuList } from '../Popup';
+import { Bar, Fade, Row, RowBtn, TRACK, useLanes, useTools } from './parts';
 
 /* Gambar gelombang satu file, dihitung sekali. */
 const waves = new Map<string, { image: string; frames: number }>();
@@ -16,7 +18,7 @@ async function waveOf(url: string) {
   if (!buffer) return had ?? null;
   const W = Math.min(4000, Math.max(200, Math.round(buffer.duration * 24))), H = 32, data = buffer.getChannelData(0), step = data.length / W;
   const paper = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = paper.getContext('2d')!;
-  g.fillStyle = 'rgba(255,255,255,0.34)';
+  g.fillStyle = 'rgba(255,255,255,0.42)';
   for (let x = 0; x < W; x++) {
     let top = 0;
     for (let i = Math.floor(x * step), end = Math.min(data.length, (x + 1) * step); i < end; i += 8) top = Math.max(top, Math.abs(data[i]));
@@ -31,7 +33,7 @@ async function waveOf(url: string) {
 function Wave({ url, from, span }: { url: string; from: number; span: number }) {
   const [wave, set] = useState(() => waves.get(url) ?? null);
   useEffect(() => void waveOf(url).then(set), [url]);
-  return wave && <span className="pointer-events-none absolute inset-y-0" style={{ left: `${(-from / span) * 100}%`, width: `${(wave.frames / span) * 100}%`, background: `url(${wave.image}) 0 0 / 100% 100% no-repeat` }} />;
+  return wave && <span className="pointer-events-none absolute bottom-[2px] top-[11px]" style={{ left: `${(-from / span) * 100}%`, width: `${(wave.frames / span) * 100}%`, background: `url(${wave.image}) 0 0 / 100% 100% no-repeat` }} />;
 }
 
 const nameOf = (url: string) => Object.values(RECORDINGS).find((r) => url.endsWith(r.file))?.name ?? decodeURIComponent(url.split('/').pop()!.replace(/\.\w+$/, ''));
@@ -41,30 +43,34 @@ export function SoundRow() {
   const { lanes, hold } = useLanes(session.sounds.map((s) => ({ ...s, id: `${s.bus}${s.i}`, f0: s.track.f0, f1: s.track.f1 })));
   const place = async (url: string, bus: SoundBus) => {
     const buffer = await readSound(url);
-    if (!buffer) return tell('Suara tidak bisa dipakai', `${nameOf(url)} tidak terbaca. Pakai MP3, WAV, OGG, M4A, atau FLAC.`);
+    if (!buffer) return tell('Audio Could Not Be Used', `${nameOf(url)} could not be read. Use MP3, WAV, OGG, M4A or FLAC.`);
     session.addSound(url, buffer.duration, bus);
   };
   const fromFile = async () => {
-    for (const f of await openFiles({ title: 'Tambah suara', label: 'Suara', ext: ['mp3', 'wav', 'ogg', 'm4a', 'flac'], many: true })) {
+    for (const f of await openFiles({ title: 'Add Audio', label: 'Audio', ext: ['mp3', 'wav', 'ogg', 'm4a', 'flac'], many: true })) {
       try {
         await place(await addMedia(f.name, f.bytes), 'music');
       } catch (e) {
-        tell('Suara tidak bisa dipakai', e instanceof Error ? e.message : String(e));
+        tell('Audio Could Not Be Used', e instanceof Error ? e.message : String(e));
       }
     }
   };
   const pick = (): MenuList => [
-    { label: 'Dari file…', run: () => void fromFile() },
+    { label: 'From File…', run: () => void fromFile() },
     '-',
-    ...Object.values(RECORDINGS).map((r) => ({ label: r.name, meta: `${Math.round(r.sec)} dtk`, run: () => void place(`/audio/${r.file}`, r.file.startsWith('music/') ? 'music' : 'ambience') })),
+    ...Object.values(RECORDINGS).map((r) => ({ label: r.name, meta: `${Math.round(r.sec)} s`, run: () => void place(`/audio/${r.file}`, r.file.startsWith('music/') ? 'music' : 'ambience') })),
   ];
   return lanes.map((lane, n) => (
     <Row
       key={n}
-      title="Musik, suasana, atau mix jadi. Klik kanan di suaranya untuk volume dan fade"
-      label={n ? '' : 'Suara'}
-      right={!n && <RowBtn title="Taruh suara di playhead" onClick={(e) => tools.menu(e, 'Suara di playhead', pick())}>+ Suara</RowBtn>}
-      onDoubleClick={(e) => { session.seek(frameAt(e.clientX, true)); tools.menu(e, 'Suara di playhead', pick()); }}
+      h={32}
+      tint={TRACK.sound}
+      icon={!n && <IconSound width={13} height={13} />}
+      title="Music, ambience or a finished mix. Right-click a clip for volume and fades"
+      label={n ? '' : 'Audio'}
+      note={!n && session.sounds.length ? session.sounds.length : ''}
+      right={!n && <RowBtn label="+ Audio" title="Add audio at the playhead" onClick={(e) => tools.menu(e, 'Audio at Playhead', pick())} />}
+      onDoubleClick={(e) => { session.seek(frameAt(e.clientX, true)); tools.menu(e, 'Audio at Playhead', pick()); }}
     >
       {lane.map(({ bus, i, track: t }) => {
         const name = nameOf(t.url), offset = Math.round((t.offset ?? 0) * FPS), set = (patch: Partial<typeof t>) => { session.pushUndoSnapshot(); session.updateSound(bus, i, patch); };
@@ -73,18 +79,18 @@ export function SoundRow() {
             key={`${bus}${i}`}
             f0={t.f0}
             f1={t.f1}
-            title={`${name}, ${((t.f1 - t.f0) / FPS).toFixed(1)} dtk, volume ${Math.round(t.gain * 100)}%${t.direct ? '. Mix jadi: suara lain diam selama ini diputar' : ''}`}
-            className={t.direct ? 'border-[#8A7A3A] bg-[#4E4522] text-white' : 'border-[#3F7F54] bg-[#264B34] text-white'}
+            title={`${name}, ${((t.f1 - t.f0) / FPS).toFixed(1)} s, volume ${Math.round(t.gain * 100)}%${t.direct ? '. Final mix: all other audio is silent while it plays' : ''}`}
+            tint={t.direct ? TRACK.mix : TRACK.sound}
             onDouble={() => session.seek(t.f0)}
             onMenu={(e) => tools.menu(e, name, [
-              ...[25, 50, 75, 100, 125, 150].map((v) => ({ label: `Volume ${v}%`, meta: Math.round(t.gain * 100) === v ? '✓' : undefined, run: () => set({ gain: v / 100 }) })),
+              ...[25, 50, 75, 100, 125, 150].map((v) => ({ label: `Volume ${v}%`, on: Math.round(t.gain * 100) === v, run: () => set({ gain: v / 100 }) })),
               '-',
-              { label: 'Masuk perlahan, 1 detik', meta: t.fadeIn ? '✓' : undefined, run: () => set({ fadeIn: t.fadeIn ? 0 : 1 }) },
-              { label: 'Keluar perlahan, 1 detik', meta: t.fadeOut ? '✓' : undefined, run: () => set({ fadeOut: t.fadeOut ? 0 : 1 }) },
-              { label: 'Mix jadi, suara lain diam', meta: t.direct ? '✓' : undefined, run: () => set({ direct: !t.direct }) },
+              { label: 'Fade In, 1 Second', on: !!t.fadeIn, run: () => set({ fadeIn: t.fadeIn ? 0 : 1 }) },
+              { label: 'Fade Out, 1 Second', on: !!t.fadeOut, run: () => set({ fadeOut: t.fadeOut ? 0 : 1 }) },
+              { label: 'Final Mix, Mute Everything Else', on: !!t.direct, run: () => set({ direct: !t.direct }) },
               '-',
-              { label: 'Mulai di playhead', run: () => set({ f0: session.frame, f1: session.frame + t.f1 - t.f0 }) },
-              { label: 'Hapus', danger: true, run: () => session.removeSound(bus, i) },
+              { label: 'Start at Playhead', run: () => set({ f0: session.frame, f1: session.frame + t.f1 - t.f0 }) },
+              { label: 'Delete', danger: true, run: () => session.removeSound(bus, i) },
             ])}
             min={2}
             hold={hold}
@@ -96,7 +102,8 @@ export function SoundRow() {
             }}
           >
             <Wave url={t.url} from={offset} span={t.f1 - t.f0} />
-            <span className="relative truncate px-2">{name}</span>
+            <Fade a={((t.fadeIn ?? 0) * FPS) / Math.max(1, t.f1 - t.f0)} b={((t.fadeOut ?? 0) * FPS) / Math.max(1, t.f1 - t.f0)} />
+            <span className="relative self-start truncate px-[8px] pt-[2px] text-[10px] leading-[12px]">{name}</span>
           </Bar>
         );
       })}

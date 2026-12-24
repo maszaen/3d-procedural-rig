@@ -20,7 +20,7 @@ const step = (text) => console.log(`[${((Date.now() - started) / 1000).toFixed(0
 for (const d of [app, res]) rmSync(d, { recursive: true, force: true });
 for (const d of [app, join(res, 'alat'), join(res, 'tipe')]) mkdirSync(d, { recursive: true });
 
-step('Membangun halaman');
+step('Building the page');
 await build({ logLevel: 'warn', build: { outDir: join(app, 'halaman'), emptyOutDir: true, copyPublicDir: false, reportCompressedSize: false } });
 const shared = { bundle: true, platform: 'node', logLevel: 'warning' };
 await bundle({
@@ -28,9 +28,9 @@ await bundle({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
 });
 cpSync('desktop/preload.cjs', join(app, 'preload.cjs'));
-writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'rigmo-max', productName: 'Rigmo Max', description: 'Studio film 3D prosedural', author: 'Rigmo', version, type: 'module', main: 'main.mjs' }));
+writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'rigmo-max', productName: 'Rigmo Max', description: 'Procedural 3D film studio', author: 'Rigmo', version, type: 'module', main: 'main.mjs' }));
 
-step('Menyiapkan aset, tipe, dan alat');
+step('Preparing assets, types and tools');
 cpSync('public', join(res, 'publik'), { recursive: true });
 cpSync('docs/folder-kerja.md', join(res, 'panduan.md'));
 cpSync('docs/katalog.md', join(res, 'katalog.md'));
@@ -55,16 +55,16 @@ execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', types],
 rmSync(types);
 cpSync('node_modules/@types/three', join(res, 'tipe', 'three'), { recursive: true });
 
-step('Membungkus');
+step('Packaging');
 const config = join(out, 'electron-builder.json');
 writeFileSync(config, JSON.stringify({
   appId: 'id.rigmo.max', productName: 'Rigmo Max', electronVersion: devDependencies.electron, npmRebuild: false, compression: 'normal',
   directories: { app, output: out, buildResources: 'desktop/ikon' }, icon: 'desktop/ikon/rigmo.png', files: ['**/*', '!**/node_modules/**'], extraResources: [{ from: res, to: '.' }],
-  fileAssociations: [{ ext: 'rigmo', name: 'Project Rigmo', role: 'Editor' }],
-  win: { target: 'nsis' }, linux: { target: 'AppImage', category: 'AudioVideo' }, mac: { target: 'dmg', category: 'public.app-category.video' },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, artifactName: 'Rigmo Max Setup ${version}.${ext}', language: '1057' },
+  fileAssociations: [{ ext: 'rigmo', name: 'Rigmo Project', role: 'Editor' }],
+  win: { target: 'nsis', icon: 'public/rigmo.ico' }, linux: { target: 'AppImage', category: 'AudioVideo' }, mac: { target: 'dmg', category: 'public.app-category.video' },
+  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, artifactName: 'Rigmo Max Setup ${version}.${ext}', language: '1033' },
 }));
 const { status } = spawnSync(`npx --yes electron-builder@26.18.0 --config ${config} --publish never ${win ? '--win --x64' : ''} ${has('--folder') ? '--dir' : ''}`, { stdio: 'inherit', shell: true, env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } });
 rmSync(config);
 if (status) process.exit(status);
-step(`Selesai. Hasilnya di folder ${out}`);
+step(`Done. The result is in the folder ${out}`);

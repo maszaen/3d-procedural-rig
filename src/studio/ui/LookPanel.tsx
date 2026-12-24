@@ -10,13 +10,13 @@ import { LOOK_PRESETS } from '../../look/presets';
 import type { RigmoSession } from '../rigmoSession';
 import { BlenderCheck, BlenderColor, BlenderPropRow, BlenderScrub, BlenderSection, BlenderSelect, Btn, KeyDiamondBtn } from './BlenderWidgets';
 
-const CLOSED = new Set(['Cahaya sekitar', 'Permukaan', 'Lensa']);
+const CLOSED = new Set(['Ambient Light', 'Surface', 'Lens']);
 
 /** Pilihan suasana saja, untuk header viewport dan panel yang sempit. */
 export function LookPresetSelect({ session, title }: { session: RigmoSession; title?: string }) {
   return (
     <BlenderSelect
-      title={title ?? 'Suasana scene: cahaya, langit, dan warna. Slider lengkapnya di tab Look'}
+      title={title ?? 'Scene mood: light, sky and color. All its sliders are in the Look tab'}
       value={session.look.data.preset}
       onChange={(id) => session.look.setPreset(id)}
       items={lookPresets().filter((p) => p.kind === 'suasana').map((p) => ({ id: p.id, label: p.name, title: p.about }))}
@@ -67,15 +67,15 @@ export function LookPanel({ session }: { session: RigmoSession }) {
           <div className="flex items-center">
             <button
               type="button"
-              title={changed ? 'Kembalikan ke nilai preset' : undefined}
-              aria-label={`Kembalikan ${p.label}`}
+              title={changed ? 'Reset to the preset value' : undefined}
+              aria-label={`Reset ${p.label}`}
               disabled={!changed}
               onClick={() => look.reset(p.id)}
               className={`h-[20px] w-[16px] text-[11px] ${changed ? 'cursor-pointer text-[#9E9E9E] hover:text-white' : 'opacity-0'}`}
             >
               ↺
             </button>
-            <KeyDiamondBtn active={keyed} onClick={() => look.toggleKey(p.id)} title={keyed ? 'Cabut key di playhead' : 'Pasang key di playhead'} />
+            <KeyDiamondBtn active={keyed} onClick={() => look.toggleKey(p.id)} title={keyed ? 'Remove the key at the playhead' : 'Insert a key at the playhead'} />
           </div>
         }
       >
@@ -86,7 +86,7 @@ export function LookPanel({ session }: { session: RigmoSession }) {
 
   return (
     <div>
-      <BlenderSection title="Suasana">
+      <BlenderSection title="Mood">
         <div className="grid grid-cols-3 gap-[4px]">
           {presets.filter((p) => p.kind === 'suasana').map((p) => (
             <button
@@ -111,15 +111,15 @@ export function LookPanel({ session }: { session: RigmoSession }) {
         </div>
         {name === null ? (
           <div className="flex gap-px">
-            <Btn className="flex-1" title="Simpan tampilan sekarang supaya bisa dipakai di project mana pun" onClick={() => setName(`${preset?.name ?? 'Look'} 2`)}>
-              Simpan sebagai preset
+            <Btn className="flex-1" title="Save the current look so you can use it in any project" onClick={() => setName(`${preset?.name ?? 'Look'} 2`)}>
+              Save as preset
             </Btn>
-            <Btn title="Simpan look scene ini ke file: slider, key, klip filter, dan preset yang dipakai" onClick={() => void fileAction(session, 'look')}>
-              Ekspor
+            <Btn title="Save this scene's look to a file: sliders, keys, filter clips and the presets it uses" onClick={() => void fileAction(session, 'look')}>
+              Export
             </Btn>
             {mine && (
-              <Btn variant="danger" title="Hapus preset ini dari daftar. Scene yang memakainya tetap sama" onClick={() => void look.deletePreset(preset!.id)}>
-                Hapus
+              <Btn variant="danger" title="Remove this preset from the list. Scenes that use it stay the same" onClick={() => void look.deletePreset(preset!.id)}>
+                Delete
               </Btn>
             )}
           </div>
@@ -135,24 +135,24 @@ export function LookPanel({ session }: { session: RigmoSession }) {
             <input
               autoFocus
               value={name}
-              aria-label="Nama preset"
+              aria-label="Preset name"
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && setName(null)}
               className="h-[20px] min-w-0 flex-1 rounded-[4px] bg-[#1D1D1D] px-[6px] text-[11px] text-white outline-none"
             />
-            <Btn submit>Simpan</Btn>
+            <Btn submit>Save</Btn>
           </form>
         )}
       </BlenderSection>
 
       {LOOK_GROUPS.map((g) => (
         <BlenderSection key={g} title={g} defaultOpen={!CLOSED.has(g)}>
-          {g === 'Filter warna' && (
-            <BlenderPropRow label="Filter siap pakai">
+          {g === 'Color Grading' && (
+            <BlenderPropRow label="Ready-Made Filters">
               <BlenderSelect
                 value=""
-                placeholder="Pilih filter"
-                title="Mengisi slider warna dan lensa. Untuk filter yang hanya berlaku sebentar, taruh klip di timeline Look"
+                placeholder="Pick a filter"
+                title="Fills in the color and lens sliders. For a filter that lasts only a moment, add a clip in the Look timeline"
                 onChange={(id) => look.setPreset(id)}
                 items={presets.filter((p) => p.kind === 'filter').map((p) => ({ id: p.id, label: p.name, title: p.about }))}
               />

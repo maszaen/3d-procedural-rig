@@ -17,17 +17,17 @@ type MainTab = 'pose' | 'take' | 'layer' | 'library' | 'opsi';
 /** Kategori tubuh per rig → kontrol yang ditampilkan bersama (semua slidernya langsung terlihat). */
 const BODY_CATS: Record<'human' | 'horse', { id: string; label: string; controls: string[] }[]> = {
   human: [
-    { id: 'badan', label: 'Badan', controls: ['root', 'hips', 'chest'] },
-    { id: 'kepala', label: 'Kepala', controls: ['head'] },
-    { id: 'tangan', label: 'Lengan', controls: ['shoulder_L', 'elbow_L', 'hand_L', 'shoulder_R', 'elbow_R', 'hand_R'] },
-    { id: 'kaki', label: 'Kaki', controls: ['thigh_L', 'knee_L', 'ankle_L', 'foot_L', 'thigh_R', 'knee_R', 'ankle_R', 'foot_R'] },
+    { id: 'badan', label: 'Body', controls: ['root', 'hips', 'chest'] },
+    { id: 'kepala', label: 'Head', controls: ['head'] },
+    { id: 'tangan', label: 'Arms', controls: ['shoulder_L', 'elbow_L', 'hand_L', 'shoulder_R', 'elbow_R', 'hand_R'] },
+    { id: 'kaki', label: 'Legs', controls: ['thigh_L', 'knee_L', 'ankle_L', 'foot_L', 'thigh_R', 'knee_R', 'ankle_R', 'foot_R'] },
   ],
   horse: [
-    { id: 'badan', label: 'Badan', controls: ['root', 'body', 'spine'] },
-    { id: 'kepala', label: 'Kepala', controls: ['neck', 'head', 'ears', 'ear_L', 'ear_R'] },
-    { id: 'depan', label: 'Kaki depan', controls: ['shoulder_FL', 'carpus_FL', 'fetlock_FL', 'hoof_FL', 'shoulder_FR', 'carpus_FR', 'fetlock_FR', 'hoof_FR'] },
-    { id: 'belakang', label: 'Kaki blkg', controls: ['hip_HL', 'hock_HL', 'fetlock_HL', 'hoof_HL', 'hip_HR', 'hock_HR', 'fetlock_HR', 'hoof_HR'] },
-    { id: 'ekor', label: 'Ekor', controls: ['tail'] },
+    { id: 'badan', label: 'Body', controls: ['root', 'body', 'spine'] },
+    { id: 'kepala', label: 'Head', controls: ['neck', 'head', 'ears', 'ear_L', 'ear_R'] },
+    { id: 'depan', label: 'Front Legs', controls: ['shoulder_FL', 'carpus_FL', 'fetlock_FL', 'hoof_FL', 'shoulder_FR', 'carpus_FR', 'fetlock_FR', 'hoof_FR'] },
+    { id: 'belakang', label: 'Hind Legs', controls: ['hip_HL', 'hock_HL', 'fetlock_HL', 'hoof_HL', 'hip_HR', 'hock_HR', 'fetlock_HR', 'hoof_HR'] },
+    { id: 'ekor', label: 'Tail', controls: ['tail'] },
   ],
 };
 const catOf = (rig: 'human' | 'horse', control: string | null) =>
@@ -62,9 +62,9 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
   if (!sel) {
     return (
       <div className="space-y-3 p-3 text-[11px] leading-relaxed text-[#A8A8A8]">
-        <div className="text-[12.5px] font-medium text-[#E6E6E6]">Animasi Aktor</div>
-        <p>Pilih aktor, kuda, atau kereta di Outliner (grup Karakter / Kuda / Kendaraan) atau klik langsung di viewport.</p>
-        <p>Pilih <b className="text-[#E6E6E6]">Move</b> untuk menyeret karakter, atau buka <b className="text-[#E6E6E6]">Pose</b> untuk mengatur sendi.</p>
+        <div className="text-[12.5px] font-medium text-[#E6E6E6]">Actor Animation</div>
+        <p>Pick an actor, a horse or the train in the Outliner (Characters / Horses / Vehicles), or click it in the viewport.</p>
+        <p>Pick <b className="text-[#E6E6E6]">Move</b> to drag the character around, or open <b className="text-[#E6E6E6]">Pose</b> to set the joints.</p>
       </div>
     );
   }
@@ -94,13 +94,13 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate text-[12px] font-medium text-white">{name}</div>
           <div className="text-[9.5px] text-[#8E8E8E]">
-            {rig === 'horse' ? 'Kuda' : 'Karakter'} · frame {f}
+            {rig === 'horse' ? 'Horse' : 'Character'} · frame {f}
           </div>
         </div>
-        <button type="button" title="Fokus kamera kerja ke aktor (F)" onClick={() => stage.focusAnimActor(actorId)} className={iconBtn}>
+        <button type="button" title="Focus the work camera on the actor (F)" onClick={() => stage.focusAnimActor(actorId)} className={iconBtn}>
           <IconFocus width={14} height={14} />
         </button>
-        <button type="button" title="Lepas pilihan (Esc)" onClick={() => session.selectAnimActor(null)} className={iconBtn}>
+        <button type="button" title="Clear selection (Esc)" onClick={() => session.selectAnimActor(null)} className={iconBtn}>
           <IconClose width={13} height={13} />
         </button>
       </div>
@@ -108,18 +108,18 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
       <div className="flex shrink-0 items-center gap-[4px] px-[8px] py-[6px]">
         <Btn active={session.animMove} disabled={session.playing || !!session.sceneRec}
           onClick={() => session.setAnimMove(!session.animMove)}
-          title="Seret badan karakter atau kuda terpilih. Esc untuk kembali ke sendi.">
+          title="Drag the body of the selected character or horse. Esc to go back to the joints.">
           Move
         </Btn>
         <Btn
           active={session.animAutoKey}
           onClick={() => session.setAnimAutoKey(!session.animAutoKey)}
-          title="Auto-key: nyala = setiap perubahan langsung jadi key di playhead. Mati = pratinjau, tekan I untuk menyimpan."
+          title="Auto Key: on = every change becomes a key at the playhead. Off = preview only, press I to keep it."
         >
           <span className="h-[8px] w-[8px] rounded-full bg-current" />
           Auto-key
         </Btn>
-        <Btn onClick={() => session.keyAnimControl(actorId, session.animControl)} title="Simpan key di playhead untuk sendi terpilih, atau semua sendi yang sudah dianimasikan (I)">
+        <Btn onClick={() => session.keyAnimControl(actorId, session.animControl)} title="Insert a key at the playhead for the selected joint, or for every animated joint (I)">
           <IconKey width={10} height={10} />
           Key
         </Btn>
@@ -128,7 +128,7 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
 
       {session.animMove && (
         <div className="mx-2 mb-2 space-y-1.5 rounded border border-[#4772B3] bg-[#2E3644] p-2">
-          <BlenderCheck label="Gerak prosedural" checked={session.animProcedural}
+          <BlenderCheck label="Procedural Motion" checked={session.animProcedural}
             onChange={(on) => session.setAnimMove(true, on)} />
           {pair?.riderId && (
             <p className="text-[11px] font-medium text-[#BBD8FF]">
@@ -140,14 +140,14 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
               items={(Object.keys(HORSE_PACES) as HorsePace[]).map((id) => ({ id, label: HORSE_PACES[id].label }))} />
           ) : session.animProcedural && (
             <Segmented value={session.animMovePace} onChange={(pace) => session.setAnimMove(true, true, pace)}
-              items={[{ id: 'walk', label: 'Jalan' }, { id: 'run', label: 'Lari' }]} />
+              items={[{ id: 'walk', label: 'Walk' }, { id: 'run', label: 'Run' }]} />
           )}
           <p className="text-[11px] leading-snug text-[#CFD8E6]">
             {pair?.riderId
-              ? 'Seret kuda atau penunggang. Lepas untuk menyimpan dua take tertaut dari frame ini dan mengganti gerak yang bertumpuk. Ctrl+Z membatalkan keduanya.'
+              ? 'Drag the horse or its rider. Release to save two linked takes from this frame, replacing overlapping motion. Ctrl+Z undoes both.'
               : session.animProcedural
-              ? 'Seret badan di viewport. Lepas untuk menyimpan take dari frame ini dan mengganti gerak yang bertumpuk. Ctrl+Z untuk membatalkan.'
-              : 'Seret badan untuk bergerak bebas, atau tarik panah Y untuk naik dan turun. Ikuti pengaturan Auto-key.'}
+              ? 'Drag the body in the viewport. Release to save a take from this frame, replacing overlapping motion. Ctrl+Z to undo.'
+              : 'Drag the body to move freely, or pull the Y arrow to go up and down. Follows the Auto Key setting.'}
           </p>
         </div>
       )}
@@ -159,14 +159,14 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
           { id: 'pose', label: 'Pose' },
           { id: 'take', label: 'Take', badge: nTakes },
           { id: 'layer', label: 'Layer', badge: nLayers > 1 ? nLayers : undefined },
-          { id: 'library', label: 'Pustaka' },
-          { id: 'opsi', label: 'Opsi' },
+          { id: 'library', label: 'Library' },
+          { id: 'opsi', label: 'Options' },
         ]}
       />
 
       {session.animPreview?.actorId === actorId && (
         <div className="px-[10px] pt-[6px]">
-          <InfoLabel tone="warn">Pratinjau belum di-key. Tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
+          <InfoLabel tone="warn">This preview has no key yet. Press I to keep it, or change the frame to discard it.</InfoLabel>
         </div>
       )}
       {session.animNotice && (
@@ -195,7 +195,7 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
           <InterpRow
             session={session}
             cur={currentInterp(session, actorId, ctl ? [ctl.id] : cat.controls)}
-            label={session.animSelKeys.length > 1 ? `Interpolasi ${session.animSelKeys.length} key terpilih` : `Interpolasi key di frame ${f}`}
+            label={session.animSelKeys.length > 1 ? `Interpolation of ${session.animSelKeys.length} selected keys` : `Key interpolation at frame ${f}`}
           />
         </div>
       )}
@@ -214,13 +214,13 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
       {tab === 'opsi' && (
         <div className="pb-2">
           <ViewSection session={session} />
-          <BlenderSection title="Edit lokal">
-            <BlenderScrub label="Jangkauan edit" value={session.animEditFalloff} min={0} max={120} step={1} digits={0} unit=" f" onChange={(v) => session.setAnimEditFalloff(v)} />
+          <BlenderSection title="Local Edit">
+            <BlenderScrub label="Edit Range" value={session.animEditFalloff} min={0} max={120} step={1} digits={0} unit=" f" onChange={(v) => session.setAnimEditFalloff(v)} />
             <div className="text-[10.5px] leading-snug text-[#9A9A9A]">
-              Key baru memudar kembali ke animasi lama sejauh ini (key penahan ○ di kiri/kanan). 0 = berlaku ke seluruh timeline.
+              A new key fades back to the old animation over this distance (the small anchor keys on both sides). 0 = affects the whole timeline.
             </div>
           </BlenderSection>
-          <BlenderSection title="Pintasan keyboard" defaultOpen={false}>
+          <BlenderSection title="Keyboard Shortcuts" defaultOpen={false}>
             <div className="space-y-0.5 text-[10.5px] text-[#BDBDBD]">
               {(['insertKey', 'remove', 'keyBack', 'keyNext', 'focus', 'onion', 'copy', 'paste', 'pasteMirror', 'record', 'bakeTake'] as const).map((id) => (
                 <div key={id}><b>{keyLabel(id)}</b> {SHORTCUTS[id].label.toLowerCase()}</div>
@@ -233,11 +233,11 @@ export function AnimInspector({ session, stage }: { session: RigmoSession; stage
                 variant="danger"
                 className="w-full"
                 onClick={() => {
-                  if (window.confirm(`Hapus SEMUA keyframe animasi ${name}? Aktor kembali ke gerak bawaan. (Bisa di-undo dengan Ctrl+Z)`)) session.clearAnimTrack(actorId);
+                  if (window.confirm(`Delete ALL animation keyframes of ${name}? The actor returns to its default motion. (Undo with Ctrl+Z)`)) session.clearAnimTrack(actorId);
                 }}
               >
                 <IconTrash width={12} height={12} />
-                Hapus semua animasi {name}
+                Delete all animation {name}
               </Btn>
             </div>
           )}
@@ -277,16 +277,16 @@ function ControlGroup({
         <button
           type="button"
           onClick={() => session.selectAnimControl(on ? null : def.id)}
-          title={on ? 'Sendi terpilih (gizmo tampil di viewport). Klik untuk melepas.' : 'Pilih sendi ini (tampilkan gizmo di viewport)'}
+          title={on ? 'Selected joint (its gizmo is in the viewport). Click to release.' : 'Select this joint (show its gizmo in the viewport)'}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
         >
           <span className={`h-[7px] w-[7px] shrink-0 rotate-45 ${keyedHere ? 'bg-[#FFAF29]' : 'border border-[#7A7A7A]'}`} />
           <span className={`truncate text-[11.5px] font-medium ${on ? 'text-white' : 'text-[#E0E0E0]'}`}>{def.label}</span>
         </button>
-        <button type="button" title={`Key ${def.label} di playhead`} onClick={() => session.keyAnimControl(actorId, def.id)} className={iconBtn}>
+        <button type="button" title={`Key ${def.label} at the playhead`} onClick={() => session.keyAnimControl(actorId, def.id)} className={iconBtn}>
           <IconKey width={10} height={10} />
         </button>
-        <button type="button" title={`Reset ${def.label} ke gerak bawaan (offset 0) di playhead`} onClick={() => session.resetAnimControl(actorId, def.id)} className={iconBtn}>
+        <button type="button" title={`Reset ${def.label} to the default motion (offset 0) at the playhead`} onClick={() => session.resetAnimControl(actorId, def.id)} className={iconBtn}>
           <IconReset width={13} height={13} />
         </button>
       </div>
@@ -321,9 +321,9 @@ function ControlGroup({
             />
             {c.lim && (
               <div className="flex justify-between px-[2px] pt-[1px] text-[10px] leading-[13px] text-[#9E9E9E]" data-joint-limit={id}>
-                <span>{ang !== undefined ? `Sudut sendi ${ang.toFixed(0)}°` : 'Putaran tambahan'}</span>
+                <span>{ang !== undefined ? `Joint angle ${ang.toFixed(0)}°` : 'Extra Rotation'}</span>
                 <span>
-                  batas {c.lim[0]}° s/d {c.lim[1]}°
+                  limit {c.lim[0]}° to {c.lim[1]}°
                 </span>
               </div>
             )}
@@ -393,7 +393,7 @@ function TakeSection({
   const sel = session.animSelTake;
 
   return (
-    <BlenderSection title={`Take Rekaman (${placed.length} terpasang · ${poseCount} pose key)`}>
+    <BlenderSection title={`Recorded Takes (${placed.length} placed · ${poseCount} pose keys)`}>
       {placed.map((t) => {
         const on = sel?.takeId === t.id;
         return (
@@ -405,7 +405,7 @@ function TakeSection({
             }`}
           >
             <span className="min-w-0 flex-1 truncate">
-              {t.link ? '(+kuda) ' : ''}
+              {t.link ? '(+horse) ' : ''}
               {t.name}
             </span>
             <span className="font-mono text-[9.5px] opacity-80">
@@ -417,7 +417,7 @@ function TakeSection({
                 e.stopPropagation();
                 session.bakeTake(actorId, t.id);
               }}
-              title="Bake jadi pose key (B)"
+              title="Bake to pose keys (B)"
               className="cursor-pointer rounded-[2px] bg-[#C27A2C] px-1.5 text-[10px] text-white hover:bg-[#D88B37]"
             >
               Bake
@@ -427,7 +427,7 @@ function TakeSection({
       })}
       {placed.length > 0 && (
         <BlenderScrub
-          label="Toleransi bake"
+          label="Bake Tolerance"
           value={session.animBakeTolCm}
           min={0.2}
           max={10}
@@ -439,23 +439,23 @@ function TakeSection({
       )}
 
       <div className="pt-1 text-[10.5px] text-[#A8A8A8]">
-        Pasang di <b className="text-[#E6E6E6]">f{session.frame}</b> (playhead). Rekam take baru di Playtest dengan F9.
+        Place at <b className="text-[#E6E6E6]">f{session.frame}</b> (playhead). Record new takes in Playtest with F9.
       </div>
-      <BlenderCheck label="Sejajarkan ke posisi & arah aktor sekarang" checked={align} onChange={setAlign} />
+      <BlenderCheck label="Align to the current position and direction of the actor" checked={align} onChange={setAlign} />
       {rig === 'human' && horses.length > 0 && (
         <div className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
-          <span className="shrink-0">Take berkuda → kuda ikut:</span>
+          <span className="shrink-0">Riding take → horse follows:</span>
           <div className="min-w-0 flex-1">
             <BlenderSelect
               value={linkHorse}
               onChange={setLinkHorse}
-              items={[{ id: '', label: '(tidak)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
+              items={[{ id: '', label: '(no)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
             />
           </div>
         </div>
       )}
       <div className="max-h-[180px] space-y-0.5 overflow-y-auto">
-        {lib.length === 0 && <div className="text-[10.5px] text-[#7E7E7E]">Library take kosong.</div>}
+        {lib.length === 0 && <div className="text-[10.5px] text-[#7E7E7E]">The take library is empty.</div>}
         {lib.map((t) => (
           <div key={t.id} className="flex h-[22px] items-center gap-1.5 rounded-[3px] bg-[#545454] px-1.5 text-[10.5px]">
             <span className="flex w-[30px] shrink-0 items-center gap-0.5 text-[#CFCFCF]">
@@ -464,7 +464,7 @@ function TakeSection({
             </span>
             <span className="min-w-0 flex-1 truncate">{t.name}</span>
             {t.trainDriven && (
-              <span className="rounded-[2px] bg-[#4A3E22] px-1 text-[9px] text-[#F1CB88]" title="Direkam sambil mengemudikan kereta: dipasang di posisi aslinya dan gerak kereta ikut jadi key">
+              <span className="rounded-[2px] bg-[#4A3E22] px-1 text-[9px] text-[#F1CB88]" title="Recorded while driving the train: placed at its original position, and the train motion becomes keys too">
                 kereta
               </span>
             )}
@@ -482,7 +482,7 @@ function TakeSection({
               }}
               className="cursor-pointer rounded-[2px] bg-[#4772B3] px-1.5 text-[10px] text-white hover:bg-[#5583C6] disabled:opacity-50"
             >
-              Pasang
+              Place
             </button>
           </div>
         ))}
@@ -505,7 +505,7 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
         <button
           type="button"
           onClick={() => session.addAnimLayer(actorId)}
-          title="Layer baru di atas. Edit di sini tidak merusak layer di bawahnya"
+          title="New layer on top. Edits here never damage the layers below"
           className={`${btn} bg-[#545454] hover:bg-[#656565]`}
         >
           + Layer
@@ -521,7 +521,7 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
               <button
                 type="button"
                 onClick={() => session.setAnimLayer(l.id)}
-                title="Jadikan tujuan edit"
+                title="Make this the layer to edit"
                 className={`h-[14px] w-[14px] shrink-0 cursor-pointer rounded-full border ${on ? 'border-[#9DC0FF] bg-[#4772B3]' : 'border-[#8A8A8A]'}`}
               />
               <input
@@ -551,7 +551,7 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
                   <button
                     type="button"
                     onClick={() => session.mergeAnimLayerDown(actorId, l.id)}
-                    title="Gabungkan ke layer Edit (hasil tetap sama)"
+                    title="Merge into the Edit layer (the result stays the same)"
                     className={`${btn} bg-[#545454] hover:bg-[#656565]`}
                   >
                     <IconMergeDown width={11} height={11} />
@@ -559,9 +559,9 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Hapus layer "${l.name}"? (Bisa di-undo)`)) session.deleteAnimLayer(actorId, l.id);
+                      if (window.confirm(`Delete layer "${l.name}"? (Undo with Ctrl+Z)`)) session.deleteAnimLayer(actorId, l.id);
                     }}
-                    title="Hapus layer"
+                    title="Delete layer"
                     className={`${btn} bg-[#4A2A2A] text-[#F0C2C2] hover:bg-[#5A3030]`}
                   >
                     <IconTrash width={11} height={11} />
@@ -570,7 +570,7 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
               )}
             </div>
             <BlenderScrub
-              label="Bobot"
+              label="Weight"
               value={+(l.weight * 100).toFixed(1)}
               min={0}
               max={100}
@@ -595,25 +595,25 @@ function ContactRow({ session, stage, actorId, control }: { session: RigmoSessio
   return (
     <div className="space-y-1 rounded-[3px] bg-[#2E3A4A] p-1.5">
       <div className="text-[10.5px] text-[#BFD3F0]">
-        Kontak {isFoot ? 'kaki' : 'tangan'} {c ? `: terkunci ke ${c.space === 'world' ? 'dunia' : 'kuda'} (f${c.f0}–${c.f1})` : ': bebas'}
+        Contact {isFoot ? 'kaki' : 'tangan'} {c ? `: locked to the ${c.space === 'world' ? 'world' : 'horse'} (f${c.f0} to ${c.f1})` : ': free'}
       </div>
       {!c ? (
         <div className="flex gap-1">
           <button
             type="button"
             onClick={() => stage.addAnimContactAtPlayhead(actorId, control, 'world')}
-            title={isFoot ? 'Kaki menapak di titik ini (tidak meluncur) mulai playhead' : 'Tangan menempel di titik dunia ini mulai playhead'}
+            title={isFoot ? 'The foot stays planted at this point (no sliding) from the playhead' : 'The hand sticks to this world point from the playhead'}
             className={`${btn} flex-1 bg-[#3B5D8F] text-white hover:bg-[#4A70AA]`}
           >
-            Kunci ke dunia
+            Lock to world
           </button>
           <button
             type="button"
             onClick={() => stage.addAnimContactAtPlayhead(actorId, control, 'horse')}
-            title="Menempel ke badan kuda (tali kekang / pelana / sanggurdi), ikut saat kuda bergerak atau diedit"
+            title="Sticks to the horse (reins, saddle or stirrup) and follows when the horse moves or is edited"
             className={`${btn} flex-1 bg-[#3B6B4F] text-white hover:bg-[#4A8060]`}
           >
-            Kunci ke kuda
+            Lock to horse
           </button>
         </div>
       ) : (
@@ -622,21 +622,21 @@ function ContactRow({ session, stage, actorId, control }: { session: RigmoSessio
             <button
               type="button"
               onClick={() => session.releaseAnimContact(actorId, c.id)}
-              title="Kontak berakhir di playhead"
+              title="The contact ends at the playhead"
               className={`${btn} flex-1 bg-[#545454] hover:bg-[#656565]`}
             >
-              Lepas di f{session.frame}
+              Release at f{session.frame}
             </button>
             <button
               type="button"
               onClick={() => session.deleteAnimContact(actorId, c.id)}
               className={`${btn} bg-[#4A2A2A] text-[#F0C2C2] hover:bg-[#5A3030]`}
             >
-              Hapus kontak
+              Delete contact
             </button>
           </div>
           <BlenderScrub
-            label="Transisi masuk/keluar"
+            label="Blend In / Out"
             value={c.blend ?? 4}
             min={0}
             max={24}
@@ -648,7 +648,7 @@ function ContactRow({ session, stage, actorId, control }: { session: RigmoSessio
           />
         </>
       )}
-      {all.length > (c ? 1 : 0) && <div className="text-[9.5px] text-[#8FA3C0]">{all.length} kontak di kontrol ini (lihat bar biru di timeline)</div>}
+      {all.length > (c ? 1 : 0) && <div className="text-[9.5px] text-[#8FA3C0]">{all.length} contacts on this control (see the blue bars in the timeline)</div>}
     </div>
   );
 }
@@ -661,14 +661,14 @@ function AnomalySection({ session, stage, actorId }: { session: RigmoSession; st
   const frames = [...map.keys()].sort((a, b) => a - b);
   const crit = frames.filter((f) => map.get(f)!.some((x) => x.sev === 'CRITICAL')).length;
   if (!frames.length) {
-    return <InfoLabel>Pose aman: tidak ada anomali di frame yang sudah diperiksa.</InfoLabel>;
+    return <InfoLabel>The pose is safe: no anomalies in the frames checked so far.</InfoLabel>;
   }
   const next = frames.find((f) => f > session.frame) ?? frames[0];
   return (
     <div className="flex flex-col gap-[2px]">
       <div className="flex items-center justify-between gap-2">
         <InfoLabel tone="warn">
-          Anomali di {frames.length} frame ({crit} kritis)
+          Anomalies in {frames.length} frame ({crit} critical)
         </InfoLabel>
         <Btn
           onClick={() => {
@@ -676,9 +676,9 @@ function AnomalySection({ session, stage, actorId }: { session: RigmoSession; st
             const first = map.get(next)?.[0];
             if (first) session.selectAnimControl(first.control);
           }}
-          title="Lompat ke frame beranomali berikutnya dan pilih kontrol yang memperbaikinya"
+          title="Go to the next frame with an anomaly and select the control that fixes it"
         >
-          Ke frame {next}
+          To frame {next}
         </Btn>
       </div>
       {here.map((x, i) => (
@@ -686,7 +686,7 @@ function AnomalySection({ session, stage, actorId }: { session: RigmoSession; st
           key={i}
           onClick={() => session.selectAnimControl(x.control)}
           className="flex h-[20px] cursor-pointer items-center gap-[6px] rounded-[3px] px-[6px] text-[11px] text-[#E6E6E6] hover:bg-[#4772B3]"
-          title="Klik: pilih kontrol yang memperbaikinya"
+          title="Click: select the control that fixes it"
         >
           <span className={`h-[6px] w-[6px] shrink-0 rounded-full ${x.sev === 'CRITICAL' ? 'bg-[#E5484D]' : 'bg-[#E6A23C]'}`} />
           <span className="truncate">{x.msg}</span>
@@ -701,12 +701,12 @@ function ViewSection({ session }: { session: RigmoSession }) {
   const o = session.animOnion;
   return (
     <BlenderSection title="Onion Skin" defaultOpen={o.on}>
-      <BlenderCheck label="Tampilkan ghost pose (O)" checked={o.on} onChange={(v) => session.setAnimOnion({ on: v })} />
-      <BlenderScrub label="Jumlah tiap sisi" value={o.count} min={1} max={5} step={1} digits={0} onChange={(v) => session.setAnimOnion({ count: Math.round(v) })} />
-      <BlenderScrub label="Jarak (frame)" value={o.step} min={1} max={12} step={1} digits={0} onChange={(v) => session.setAnimOnion({ step: Math.round(v) })} />
+      <BlenderCheck label="Show ghost poses (O)" checked={o.on} onChange={(v) => session.setAnimOnion({ on: v })} />
+      <BlenderScrub label="Count per Side" value={o.count} min={1} max={5} step={1} digits={0} onChange={(v) => session.setAnimOnion({ count: Math.round(v) })} />
+      <BlenderScrub label="Spacing (frames)" value={o.step} min={1} max={12} step={1} digits={0} onChange={(v) => session.setAnimOnion({ step: Math.round(v) })} />
       <div className="text-[10.5px] leading-snug text-[#9A9A9A]">
-        Merah = sebelum, hijau = sesudah. Di rentang take/pose key ghost langsung tersedia. Di bagian procedural, ghost
-        muncul setelah frame itu pernah tampil (scrub/play sekali).
+        Red = before, green = after. Inside takes and pose keys the ghosts are ready at once. In procedural parts they
+       appear after the frame has been shown once (scrub or play).
       </div>
     </BlenderSection>
   );
@@ -724,7 +724,7 @@ function PoseLibSection({ session, stage, actorId, rig }: { session: RigmoSessio
       <div className="flex gap-1">
         <input
           value={name}
-          placeholder="Nama pose (mis. Tangan di topi)"
+          placeholder="Pose name (e.g. Hand on hat)"
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.stopPropagation()}
           className="h-[22px] min-w-0 flex-1 rounded-[3px] bg-[#1E1E1E] px-1.5 text-[10.5px] outline-none focus:ring-1 focus:ring-[#4772B3]"
@@ -737,44 +737,44 @@ function PoseLibSection({ session, stage, actorId, rig }: { session: RigmoSessio
           }}
           className={`${btn} h-[22px] bg-[#4772B3] text-white hover:bg-[#5583C6]`}
         >
-          Simpan pose f{session.frame}
+          Save pose f{session.frame}
         </button>
       </div>
       <div className="flex gap-1">
         <button type="button" onClick={() => session.copyAnimPose(actorId)} className={`${btn} flex-1 bg-[#545454] hover:bg-[#656565]`}>
-          Salin {session.animControl ? 'kontrol' : 'pose'} (Ctrl+C)
+          Copy {session.animControl ? 'kontrol' : 'pose'} (Ctrl+C)
         </button>
         <button type="button" disabled={!session.animClipboard} onClick={() => session.pasteAnimPose(actorId)} className={`${btn} flex-1 bg-[#545454] hover:bg-[#656565] disabled:opacity-40`}>
-          Tempel
+          Paste
         </button>
         <button type="button" disabled={!session.animClipboard} onClick={() => session.pasteAnimPose(actorId, true)} className={`${btn} flex-1 bg-[#545454] hover:bg-[#656565] disabled:opacity-40`}>
-          Tempel cermin
+          Paste mirrored
         </button>
       </div>
       <div className="max-h-[200px] space-y-0.5 overflow-y-auto">
-        {list.length === 0 && <div className="text-[10.5px] text-[#7E7E7E]">Belum ada pose tersimpan.</div>}
+        {list.length === 0 && <div className="text-[10.5px] text-[#7E7E7E]">No saved poses yet.</div>}
         {list.map((p) => (
           <div key={p.id} className="flex h-[22px] items-center gap-1 rounded-[3px] bg-[#545454] px-1.5 text-[10.5px]">
             <span className="min-w-0 flex-1 truncate" title={p.name}>
               {p.name}
             </span>
-            <button type="button" title="Terapkan sebagai nilai kontrol (offset) di playhead" onClick={() => session.applyPoseValues(actorId, p.values)} className={`${btn} bg-[#3D3D3D] hover:bg-[#4A4A4A]`}>
-              Kontrol
+            <button type="button" title="Apply as control values (offsets) at the playhead" onClick={() => session.applyPoseValues(actorId, p.values)} className={`${btn} bg-[#3D3D3D] hover:bg-[#4A4A4A]`}>
+              Controls
             </button>
-            <button type="button" title="Kontrol, dicerminkan kiri↔kanan" onClick={() => session.applyPoseValues(actorId, p.values, true)} className={`${btn} bg-[#3D3D3D] hover:bg-[#4A4A4A]`}>
+            <button type="button" title="Controls, mirrored left ↔ right" onClick={() => session.applyPoseValues(actorId, p.values, true)} className={`${btn} bg-[#3D3D3D] hover:bg-[#4A4A4A]`}>
               <IconMirror width={11} height={11} />
             </button>
             {p.full && rig === 'human' && (
               <>
-                <button type="button" title="Pose penuh sebagai pose key di playhead (disejajarkan ke aktor)" onClick={() => stage.applyLibPoseFull(actorId, p.id, false)} className={`${btn} bg-[#6A4A1E] text-white hover:bg-[#7E5A26]`}>
-                  Penuh
+                <button type="button" title="Full pose as a pose key at the playhead (aligned to the actor)" onClick={() => stage.applyLibPoseFull(actorId, p.id, false)} className={`${btn} bg-[#6A4A1E] text-white hover:bg-[#7E5A26]`}>
+                  Full
                 </button>
-                <button type="button" title="Pose penuh, dicerminkan" onClick={() => stage.applyLibPoseFull(actorId, p.id, true)} className={`${btn} bg-[#6A4A1E] text-white hover:bg-[#7E5A26]`}>
+                <button type="button" title="Full pose, mirrored" onClick={() => stage.applyLibPoseFull(actorId, p.id, true)} className={`${btn} bg-[#6A4A1E] text-white hover:bg-[#7E5A26]`}>
                   <IconMirror width={11} height={11} />
                 </button>
               </>
             )}
-            <button type="button" title="Hapus dari library" onClick={() => session.removePose(p.id)} className={`${btn} text-[#C9A0A0] hover:bg-[#4A2A2A]`}>
+            <button type="button" title="Remove from the library" onClick={() => session.removePose(p.id)} className={`${btn} text-[#C9A0A0] hover:bg-[#4A2A2A]`}>
               <IconTrash width={11} height={11} />
             </button>
           </div>
@@ -794,28 +794,28 @@ function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession;
   const [busy, setBusy] = useState(false);
   const prog = stage.captureProgress;
   return (
-    <BlenderSection title="Import Pose Film ke Timeline" defaultOpen={false}>
+    <BlenderSection title="Import Film Poses to the Timeline" defaultOpen={false}>
       <div className="text-[10.5px] leading-snug text-[#A8A8A8]">
-        Ambil gerak yang sekarang dibuat kode / simulasi (mis. Last Bloom) jadi pose key milikmu. Setelah itu gerak ini
-        sepenuhnya bisa kamu edit, dan kode tidak lagi menentukannya.
+        Turns the motion that code or simulation creates now (e.g. Last Bloom) into your own pose keys. After that the motion is
+       fully yours to edit, and code no longer decides it.
       </div>
       <div className="grid grid-cols-2 gap-1">
-        <BlenderScrub label="Dari f" value={range[0]} min={0} max={p.duration} step={1} digits={0} onChange={(v) => setRange([Math.round(v), Math.max(Math.round(v), range[1])])} />
-        <BlenderScrub label="Sampai f" value={range[1]} min={0} max={p.duration} step={1} digits={0} onChange={(v) => setRange([Math.min(range[0], Math.round(v)), Math.round(v)])} />
+        <BlenderScrub label="From f" value={range[0]} min={0} max={p.duration} step={1} digits={0} onChange={(v) => setRange([Math.round(v), Math.max(Math.round(v), range[1])])} />
+        <BlenderScrub label="To f" value={range[1]} min={0} max={p.duration} step={1} digits={0} onChange={(v) => setRange([Math.min(range[0], Math.round(v)), Math.round(v)])} />
       </div>
       {horses.length > 0 && (
         <div className="flex items-center gap-1.5 text-[10.5px] text-[#BDBDBD]">
-          <span className="shrink-0">Kuda ikut:</span>
+          <span className="shrink-0">Horse follows:</span>
           <div className="min-w-0 flex-1">
             <BlenderSelect
               value={horse}
               onChange={setHorse}
-              items={[{ id: '', label: '(tidak)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
+              items={[{ id: '', label: '(no)' }, ...horses.map((h) => ({ id: h.id, label: h.name }))]}
             />
           </div>
         </div>
       )}
-      <BlenderCheck label="Langsung bake jadi pose key" checked={bake} onChange={setBake} />
+      <BlenderCheck label="Bake straight to pose keys" checked={bake} onChange={setBake} />
       <button
         type="button"
         disabled={busy}
@@ -826,14 +826,14 @@ function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession;
         }}
         className={`${btn} h-[24px] w-full bg-[#C27A2C] text-white hover:bg-[#D88B37] disabled:opacity-60`}
       >
-        {busy && prog ? `Mengambil pose… ${prog.done}/${prog.total}` : `Import f${range[0]}–f${range[1]}`}
+        {busy && prog ? `Reading poses… ${prog.done}/${prog.total}` : `Import f${range[0]}–f${range[1]}`}
       </button>
     </BlenderSection>
   );
 }
 
 /** Pilihan interpolasi untuk key di playhead / key terpilih. */
-export function InterpRow({ session, cur, label = 'Interpolasi key ini:' }: { session: RigmoSession; cur: AnimInterp | null; label?: string }) {
+export function InterpRow({ session, cur, label = 'Interpolation of this key:' }: { session: RigmoSession; cur: AnimInterp | null; label?: string }) {
   return (
     <div className="pt-1">
       <div className="pb-1 text-[10.5px] text-[#A8A8A8]">{label}</div>

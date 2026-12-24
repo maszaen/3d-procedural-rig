@@ -12,6 +12,6 @@ export function mediaUrl(url: string): string {
 export async function addMedia(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const r = await fetch(`/__rigmo_media/${encodeURIComponent(home)}/${encodeURIComponent(name)}`, { method: 'POST', body: bytes });
   const got = (await r.json()) as { name?: string; error?: string };
-  if (!got.name) throw new Error(got.error ?? `${name} tidak bisa dimasukkan.`);
+  if (!got.name) throw new Error(got.error ?? `${name} could not be added.`);
   return `media/${got.name}`;
 }

@@ -69,7 +69,7 @@ export function checkHumanPose(cur: WorldPose, prev: WorldPose | null, ctx: Chec
     const terrainY = ctx.heightAt(pt.x, pt.z, cur.groundY);
     const gY = trustPose ? Math.max(terrainY, cur.groundY - 0.03) : terrainY;
     const pen = gY + clear - pt.y;
-    if (pen > 0.012) add('GROUND_CLIP', pen >= crit ? 'CRITICAL' : 'WARN', joint, `${joint} tembus tanah ${(pen * 100).toFixed(1)} cm`);
+    if (pen > 0.012) add('GROUND_CLIP', pen >= crit ? 'CRITICAL' : 'WARN', joint, `${joint} is ${(pen * 100).toFixed(1)} cm through the ground`);
   };
   for (let i = 0; i < 2; i++) {
     const t = i === 0 ? 'L' : 'R';
@@ -88,7 +88,7 @@ export function checkHumanPose(cur: WorldPose, prev: WorldPose | null, ctx: Chec
     const hp = (pt: THREE.Vector3, joint: string, r: number, min = 0.018) => {
       const res = h.measureHorsePenetration(pt, r);
       if (res.depthM > min)
-        add('HORSE_CLIP', res.depthM >= 0.042 ? 'CRITICAL' : 'WARN', joint, `${joint} tembus ${res.part} kuda ${(res.depthM * 100).toFixed(1)} cm`);
+        add('HORSE_CLIP', res.depthM >= 0.042 ? 'CRITICAL' : 'WARN', joint, `${joint} is ${(res.depthM * 100).toFixed(1)} cm inside the horse ${res.part}`);
     };
     for (let i = 0; i < 2; i++) {
       const t = i === 0 ? 'L' : 'R';
@@ -111,15 +111,15 @@ export function checkHumanPose(cur: WorldPose, prev: WorldPose | null, ctx: Chec
     _m.addVectors(cur.hip[i], cur.ankle[i]).multiplyScalar(0.5);
     _p.subVectors(cur.knee[i], _m);
     const bend = _p.length();
-    if (bend > 0.04 && _p.dot(_f) / bend < -0.35) add('JOINT_ROM', 'CRITICAL', `KNEE_${t}`, `Lutut ${t} tertekuk ke belakang`);
+    if (bend > 0.04 && _p.dot(_f) / bend < -0.35) add('JOINT_ROM', 'CRITICAL', `KNEE_${t}`, `Knee ${t} bends backwards`);
     _a.subVectors(cur.hip[i], cur.knee[i]).normalize();
     _b.subVectors(cur.ankle[i], cur.knee[i]).normalize();
     const kneeIn = Math.acos(Math.max(-1, Math.min(1, _a.dot(_b)))) * DEG;
-    if (kneeIn < 22) add('JOINT_ROM', kneeIn < 14 ? 'CRITICAL' : 'WARN', `KNEE_${t}`, `Lutut ${t} terlipat ${(180 - kneeIn).toFixed(0)}° (batas 158°)`);
+    if (kneeIn < 22) add('JOINT_ROM', kneeIn < 14 ? 'CRITICAL' : 'WARN', `KNEE_${t}`, `Knee ${t} folds ${(180 - kneeIn).toFixed(0)}° (limit 158°)`);
     _a.subVectors(cur.shoulder[i], cur.elbow[i]).normalize();
     _b.subVectors(cur.hand[i], cur.elbow[i]).normalize();
     const elbowIn = Math.acos(Math.max(-1, Math.min(1, _a.dot(_b)))) * DEG;
-    if (elbowIn < 18) add('JOINT_ROM', elbowIn < 10 ? 'CRITICAL' : 'WARN', `ELBOW_${t}`, `Siku ${t} terlipat ${(180 - elbowIn).toFixed(0)}° (batas 162°)`);
+    if (elbowIn < 18) add('JOINT_ROM', elbowIn < 10 ? 'CRITICAL' : 'WARN', `ELBOW_${t}`, `Elbow ${t} folds ${(180 - elbowIn).toFixed(0)}° (limit 162°)`);
   }
   // leher: kepala relatif dada
   _q.copy(cur.torsoQ).invert().multiply(cur.headQ);
@@ -127,23 +127,23 @@ export function checkHumanPose(cur: WorldPose, prev: WorldPose | null, ctx: Chec
   const yaw = Math.abs(_e.y * DEG);
   const pitch = _e.x * DEG;
   const roll = Math.abs(_e.z * DEG);
-  if (yaw > 85) add('JOINT_ROM', yaw > 100 ? 'CRITICAL' : 'WARN', 'NECK', `Kepala menoleh ${yaw.toFixed(0)}° (batas 85°)`);
-  if (pitch > 70 || pitch < -65) add('JOINT_ROM', Math.abs(pitch) > 85 ? 'CRITICAL' : 'WARN', 'NECK', `Kepala mendongak/menunduk ${pitch.toFixed(0)}°`);
-  if (roll > 50) add('JOINT_ROM', roll > 65 ? 'CRITICAL' : 'WARN', 'NECK', `Kepala miring ${roll.toFixed(0)}° (batas 50°)`);
+  if (yaw > 85) add('JOINT_ROM', yaw > 100 ? 'CRITICAL' : 'WARN', 'NECK', `Head turned ${yaw.toFixed(0)}° (limit 85°)`);
+  if (pitch > 70 || pitch < -65) add('JOINT_ROM', Math.abs(pitch) > 85 ? 'CRITICAL' : 'WARN', 'NECK', `Head pitched ${pitch.toFixed(0)}°`);
+  if (roll > 50) add('JOINT_ROM', roll > 65 ? 'CRITICAL' : 'WARN', 'NECK', `Head tilted ${roll.toFixed(0)}° (limit 50°)`);
 
   // 4) nyilang: paha / betis kiri-kanan saling tembus
-  if (segDist(cur.hip[0], cur.knee[0], cur.hip[1], cur.knee[1]) < 0.05) add('LIMB_CROSS', 'CRITICAL', 'THIGH_L', 'Paha kiri & kanan saling tembus');
-  if (segDist(cur.knee[0], cur.ankle[0], cur.knee[1], cur.ankle[1]) < 0.045) add('LIMB_CROSS', 'CRITICAL', 'SHIN_L', 'Betis kiri & kanan saling tembus');
+  if (segDist(cur.hip[0], cur.knee[0], cur.hip[1], cur.knee[1]) < 0.05) add('LIMB_CROSS', 'CRITICAL', 'THIGH_L', 'Left and right thighs pass through each other');
+  if (segDist(cur.knee[0], cur.ankle[0], cur.knee[1], cur.ankle[1]) < 0.045) add('LIMB_CROSS', 'CRITICAL', 'SHIN_L', 'Left and right shins pass through each other');
 
   // 5) snap antar frame (24 fps): lompatan sendi relatif pelvis, atau pelvis teleport
   if (prev) {
     const dp = cur.pelvis.distanceTo(prev.pelvis);
-    if (dp > 0.8) add('JOINT_SNAP', 'CRITICAL', 'PELVIS', `Badan melompat ${(dp * 100).toFixed(0)} cm dalam 1 frame`);
+    if (dp > 0.8) add('JOINT_SNAP', 'CRITICAL', 'PELVIS', `Body jumps ${(dp * 100).toFixed(0)} cm in 1 frame`);
     const rel = (c: THREE.Vector3, p: THREE.Vector3, joint: string, lim: number) => {
       _a.subVectors(c, cur.pelvis);
       _b.subVectors(p, prev.pelvis);
       const d = _a.distanceTo(_b);
-      if (d > lim) add('JOINT_SNAP', d > lim * 1.6 ? 'CRITICAL' : 'WARN', joint, `${joint} melompat ${(d * 100).toFixed(0)} cm dalam 1 frame`);
+      if (d > lim) add('JOINT_SNAP', d > lim * 1.6 ? 'CRITICAL' : 'WARN', joint, `${joint} jumps ${(d * 100).toFixed(0)} cm in 1 frame`);
     };
     for (let i = 0; i < 2; i++) {
       const t = i === 0 ? 'L' : 'R';

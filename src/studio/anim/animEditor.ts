@@ -846,11 +846,11 @@ export class AnimEditor {
       const pair = this.movePair(actorId);
       const horse = pair && this.horseState.get(pair.horseId);
       const blocked = s.animPreview?.frame === s.frame && s.animPreview.projectId === s.file.activeProjectId
-        ? 'Simpan pratinjau dengan I atau pindah frame sebelum bergerak.'
+        ? 'Keep the preview with I or change the frame before moving.'
         : [actorId, pair?.horseId, pair?.riderId].some((id) => id && s.animTrack(id)?.muted)
-          ? 'Aktifkan track yang akan digerakkan terlebih dahulu.'
-        : pair && (!horse?.model.group.visible || (pair.riderId && !pair.riderBase)) ? 'Tunggu hingga kuda dan penunggang tampil.'
-        : horse?.base.rag ? 'Tunggu hingga kuda berdiri sebelum bergerak.' : '';
+          ? 'Turn on the track you want to move first.'
+        : pair && (!horse?.model.group.visible || (pair.riderId && !pair.riderBase)) ? 'Wait until the horse and rider are visible.'
+        : horse?.base.rag ? 'Wait until the horse is standing before moving.' : '';
       if (blocked) {
         s.animNotice = blocked;
         s.notify();

@@ -1,7 +1,8 @@
 /** Jendela pertanyaan di tengah layar: nama, konfirmasi, dan pemilih map. Bisa dibuka dari mana saja lewat `openDialog`. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MapPick, RigmoSession } from '../rigmoSession';
-import { Btn, MenuLabel } from './BlenderWidgets';
+import { Btn } from './BlenderWidgets';
+import { MenuLabel } from './Popup';
 import { useEscape } from './escape';
 import { Signal, Watch } from './live';
 
@@ -31,13 +32,13 @@ function MapPicker({ session, value, onChange, withProject }: { session: RigmoSe
     <div className="flex max-h-[52vh] flex-col gap-[6px] overflow-y-auto rounded-[4px] bg-[#1D1D1D] p-[6px]">
       {shared.length > 0 && (
         <>
-          <MenuLabel>Map di project ini</MenuLabel>
+          <MenuLabel>Maps in this project</MenuLabel>
           <div className="grid grid-cols-3 gap-[6px]">
             {shared.map((m) => (
               <MapCard
                 key={m.id}
                 name={m.name}
-                about={`Dipakai ${session.scenesOnMap(m.id).map((s) => s.title).join(', ') || '0 scene'}`}
+                about={`Used by ${session.scenesOnMap(m.id).map((s) => s.title).join(', ') || '0 scenes'}`}
                 thumb={thumbOf(m.from)}
                 on={value.from === 'project' && value.id === m.id}
                 onClick={() => onChange({ from: 'project', id: m.id, duplicate: value.from === 'project' && value.duplicate })}
@@ -47,8 +48,8 @@ function MapPicker({ session, value, onChange, withProject }: { session: RigmoSe
           {value.from === 'project' && (
             <div className="flex flex-col gap-[2px] px-[2px] pb-[2px]">
               {([
-                [false, 'Pakai yang sama', 'Perubahan map berlaku di semua scene yang memakainya.'],
-                [true, 'Duplikat', 'Scene ini punya map sendiri. Yang disalin hanya catatan perubahannya, beberapa KB.'],
+                [false, 'Use the Same Map', 'Map changes apply to every scene that uses it.'],
+                [true, 'Duplicate', 'This scene gets its own map. Only the list of changes is copied, a few KB.'],
               ] as const).map(([dup, label, hint]) => (
                 <label key={label} className="flex cursor-pointer items-baseline gap-[6px]">
                   <input type="radio" name="map-share" checked={value.duplicate === dup} onChange={() => onChange({ ...value, duplicate: dup })} className="translate-y-[1px]" />
@@ -124,7 +125,7 @@ function Dialog({ spec, session, onClose }: { spec: DialogSpec; session: RigmoSe
         {spec.kind === 'confirm' && <div className="leading-[16px] text-[#CFCFCF]">{spec.body}</div>}
         {hasName && (
           <label className="flex items-center gap-[8px]">
-            <span className="shrink-0">Nama</span>
+            <span className="shrink-0">Name</span>
             <input
               ref={inputRef}
               autoFocus
@@ -137,7 +138,7 @@ function Dialog({ spec, session, onClose }: { spec: DialogSpec; session: RigmoSe
         )}
         {spec.kind === 'map' && <MapPicker session={session} value={pick} onChange={setPick} withProject={spec.withProject} />}
         {spec.kind === 'custom' ? spec.body(onClose) : <div className="mt-[2px] flex justify-end gap-[4px]">
-          <Btn onClick={back}>{(spec.kind === 'confirm' && spec.cancel) || 'Batal'}</Btn>
+          <Btn onClick={back}>{(spec.kind === 'confirm' && spec.cancel) || 'Cancel'}</Btn>
           <Btn variant={danger ? 'danger' : 'default'} active={!danger} onClick={ok}>
             {spec.ok}
           </Btn>

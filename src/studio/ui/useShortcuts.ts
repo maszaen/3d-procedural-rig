@@ -42,7 +42,7 @@ function run(id: ShortcutId, refs: StudioRefs, ui: UiActions) {
     case 'toolShelf': return ui.toggleToolShelf();
     case 'save':
       return void session.saveNow().then((ok) =>
-        ui.notify(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau, tersimpan di browser saja. Ekspor .rigmo untuk cadangan.'));
+        ui.notify(ok, ok ? `Saved: ${session.file.title}` : 'The disk is out of reach, saved in the browser only. Export a .rigmo file as a backup.'));
     case 'saveCopy': return void fileAction(session, 'project');
     case 'openFile': return void fileAction(session, 'open');
     case 'undo': return session.undo();

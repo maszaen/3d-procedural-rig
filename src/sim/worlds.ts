@@ -39,8 +39,8 @@ interface WorldDef {
 }
 
 export const WORLDS: Record<MapBaseId, WorldDef> = {
-  empty: { loading: 'Tanah datar', build: (scene, _t, spec) => createEmptyWorld(scene, spec) },
-  arena: { loading: 'Arena parkour', terrain: () => buildDemoTerrain(), build: (scene, t) => createWorldSteps(scene, t, 'arena') },
+  empty: { loading: 'Flat ground', build: (scene, _t, spec) => createEmptyWorld(scene, spec) },
+  arena: { loading: 'Motion test arena', terrain: () => buildDemoTerrain(), build: (scene, t) => createWorldSteps(scene, t, 'arena') },
   town: {
     loading: 'Copper Valley',
     terrain(clear) {
@@ -53,15 +53,15 @@ export const WORLDS: Record<MapBaseId, WorldDef> = {
     nav: MAP_INFO.town.nav,
   },
   gold_mine: {
-    loading: 'Tambang emas',
+    loading: 'Gold mine',
     ground: mineGround,
     build: (scene) => createGoldMineWorld(scene),
     vehicles: GM_VEHICLE_SPAWNS,
     colliders: GM_COLLIDERS as unknown as StaticCollider[],
   },
-  wpit07: { loading: 'W.Pit 07', ground: walkGround, build: (scene) => createWP07Site(scene), filmClock: true },
+  wpit07: { loading: 'Mine water treatment site', ground: walkGround, build: (scene) => createWP07Site(scene), filmClock: true },
   nucleon: {
-    loading: 'Kota metropolis, gunung, tol, dan bandara',
+    loading: 'Metropolis, mountain, highway and airport',
     terrain() {
       const t = new Terrain();
       t.baseFn = nucleonWorldGround;
@@ -74,7 +74,7 @@ export const WORLDS: Record<MapBaseId, WorldDef> = {
     minFar: 3800,
     filmClock: true,
   },
-  np01: { loading: 'Ruang klasik, laboratorium, otak dan neuron', build: (scene) => createNp01World(scene), filmClock: true },
+  np01: { loading: 'Music room, laboratory, brain and neurons', build: (scene) => createNp01World(scene), filmClock: true },
 };
 
 const clearZones = (spec: RigmoMapSpec): ClearZone[] =>
@@ -114,7 +114,7 @@ export function* createWorldFromSpecSteps(scene: THREE.Scene, terrain: Terrain, 
   const world = 'group' in built ? built : yield* built;
   if (world.townCast) world.townCast.visible = spec.townExtras !== false;
   if (spec.elements?.length) {
-    yield 'Perubahan map';
+    yield 'Map changes';
     const layer = addElements(world.group, spec.elements, world.walkables);
     const { setTheme, dispose, ready } = world;
     world.ready = Promise.all([ready, layer.ready]).then(() => undefined);

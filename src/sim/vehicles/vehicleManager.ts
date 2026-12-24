@@ -235,14 +235,14 @@ export class WheeledVehicle implements VehicleBase {
     const S = this.phys.spec;
     const p = this.phys;
     const list: VehicleTunable[] = [
-      { key: 'top', label: 'Kecepatan maks', min: 10, max: this.kind === 'truck' ? 70 : 160, step: 0.5, unit: 'km/h', get: () => S.topSpeed * 3.6, set: (v) => (S.topSpeed = v / 3.6) },
-      { key: 'power', label: 'Tenaga mesin', min: 50, max: this.kind === 'truck' ? 600 : 250, step: 1, unit: 'kW', get: () => S.engine.maxPower / 1000, set: (v) => (S.engine.maxPower = v * 1000) },
-      { key: 'brake', label: 'Rem', min: 0.3, max: 2, step: 0.01, unit: '×', get: () => S.brakeTorque / (this.kind === 'truck' ? 65000 : 2600), set: (v) => (S.brakeTorque = v * (this.kind === 'truck' ? 65000 : 2600)) },
-      { key: 'steer', label: 'Sudut setir', min: 15, max: 45, step: 0.1, unit: '°', get: () => (S.steerMax * 180) / Math.PI, set: (v) => (S.steerMax = (v * Math.PI) / 180) },
-      { key: 'susp', label: 'Kekerasan suspensi', min: 0.8, max: 3, step: 0.01, unit: 'Hz', get: () => S.suspHz, set: (v) => { S.suspHz = v; p.setPayload(p.payload); } },
-      { key: 'grip', label: 'Cengkeram ban', min: 0.3, max: 1.2, step: 0.01, unit: 'μ', get: () => S.mu, set: (v) => (S.mu = v) },
+      { key: 'top', label: 'Top speed', min: 10, max: this.kind === 'truck' ? 70 : 160, step: 0.5, unit: 'km/h', get: () => S.topSpeed * 3.6, set: (v) => (S.topSpeed = v / 3.6) },
+      { key: 'power', label: 'Engine power', min: 50, max: this.kind === 'truck' ? 600 : 250, step: 1, unit: 'kW', get: () => S.engine.maxPower / 1000, set: (v) => (S.engine.maxPower = v * 1000) },
+      { key: 'brake', label: 'Brakes', min: 0.3, max: 2, step: 0.01, unit: '×', get: () => S.brakeTorque / (this.kind === 'truck' ? 65000 : 2600), set: (v) => (S.brakeTorque = v * (this.kind === 'truck' ? 65000 : 2600)) },
+      { key: 'steer', label: 'Steering angle', min: 15, max: 45, step: 0.1, unit: '°', get: () => (S.steerMax * 180) / Math.PI, set: (v) => (S.steerMax = (v * Math.PI) / 180) },
+      { key: 'susp', label: 'Suspension stiffness', min: 0.8, max: 3, step: 0.01, unit: 'Hz', get: () => S.suspHz, set: (v) => { S.suspHz = v; p.setPayload(p.payload); } },
+      { key: 'grip', label: 'Tire grip', min: 0.3, max: 1.2, step: 0.01, unit: 'μ', get: () => S.mu, set: (v) => (S.mu = v) },
     ];
-    if (this.kind === 'truck') list.push({ key: 'payload', label: 'Muatan', min: 0, max: 36, step: 0.1, unit: 't', get: () => p.payload / 1000, set: (v) => p.setPayload(v * 1000) });
+    if (this.kind === 'truck') list.push({ key: 'payload', label: 'Payload', min: 0, max: 36, step: 0.1, unit: 't', get: () => p.payload / 1000, set: (v) => p.setPayload(v * 1000) });
     return list;
   }
   get root() {
@@ -329,8 +329,8 @@ export class WheeledVehicle implements VehicleBase {
       gear,
       rpm: p.rpm,
       payloadT: p.payload / 1000,
-      extra: this.kind === 'truck' ? `Bak ${Math.round(this.bedTilt / D2R)}°` : '4WD',
-      hint: this.kind === 'truck' ? 'W gas · S rem/mundur · A/D setir · Spasi rem tangan · B/N bak naik/turun · E turun' : 'W gas · S rem/mundur · A/D setir · Spasi rem tangan · E turun',
+      extra: this.kind === 'truck' ? `Bed ${Math.round(this.bedTilt / D2R)}°` : '4WD',
+      hint: this.kind === 'truck' ? 'W throttle · S brake/reverse · A/D steer · Space handbrake · B/N bed up/down · E leave' : 'W throttle · S brake/reverse · A/D steer · Space handbrake · E leave',
     };
   }
 }
@@ -713,12 +713,12 @@ export class ExcavatorVehicle implements VehicleBase {
   tunables(): VehicleTunable[] {
     const S = this.phys.spec;
     return [
-      { key: 'travel', label: 'Kecepatan jalan', min: 1, max: 7, step: 0.05, unit: 'km/h', get: () => S.maxSpeed * 3.6, set: (v) => (S.maxSpeed = v / 3.6) },
-      { key: 'swing', label: 'Kecepatan swing', min: 2, max: 12, step: 0.1, unit: 'rpm', get: () => (this.swingRate * 60) / (2 * Math.PI), set: (v) => (this.swingRate = (v * 2 * Math.PI) / 60) },
-      { key: 'boom', label: 'Laju boom', min: 8, max: 50, step: 0.1, unit: '°/s', get: () => this.boomRate, set: (v) => (this.boomRate = v) },
-      { key: 'stick', label: 'Laju stick', min: 8, max: 60, step: 0.1, unit: '°/s', get: () => this.stickRate, set: (v) => (this.stickRate = v) },
-      { key: 'bucket', label: 'Laju bucket', min: 15, max: 100, step: 0.1, unit: '°/s', get: () => this.bucketRate, set: (v) => (this.bucketRate = v) },
-      { key: 'grip', label: 'Cengkeram rantai', min: 0.4, max: 1.2, step: 0.01, unit: 'μ', get: () => S.muLong, set: (v) => (S.muLong = v) },
+      { key: 'travel', label: 'Travel speed', min: 1, max: 7, step: 0.05, unit: 'km/h', get: () => S.maxSpeed * 3.6, set: (v) => (S.maxSpeed = v / 3.6) },
+      { key: 'swing', label: 'Swing speed', min: 2, max: 12, step: 0.1, unit: 'rpm', get: () => (this.swingRate * 60) / (2 * Math.PI), set: (v) => (this.swingRate = (v * 2 * Math.PI) / 60) },
+      { key: 'boom', label: 'Boom rate', min: 8, max: 50, step: 0.1, unit: '°/s', get: () => this.boomRate, set: (v) => (this.boomRate = v) },
+      { key: 'stick', label: 'Stick rate', min: 8, max: 60, step: 0.1, unit: '°/s', get: () => this.stickRate, set: (v) => (this.stickRate = v) },
+      { key: 'bucket', label: 'Bucket rate', min: 15, max: 100, step: 0.1, unit: '°/s', get: () => this.bucketRate, set: (v) => (this.bucketRate = v) },
+      { key: 'grip', label: 'Track grip', min: 0.4, max: 1.2, step: 0.01, unit: 'μ', get: () => S.muLong, set: (v) => (S.muLong = v) },
     ];
   }
   heading() {
@@ -735,11 +735,11 @@ export class ExcavatorVehicle implements VehicleBase {
       label: this.label,
       kind: 'excavator',
       speedKmh: Math.abs(this.phys.speed) * 3.6,
-      gear: Math.abs(this.phys.beltL - this.phys.beltR) > 0.2 ? 'BELOK' : 'JALAN',
+      gear: Math.abs(this.phys.beltL - this.phys.beltR) > 0.2 ? 'TURN' : 'TRAVEL',
       rpm: 1800,
       payloadT: (this.fill * EXC_MASS.loadMax) / 1000,
       extra: `Boom ${Math.round(this.boom)}° · Stick ${Math.round(this.stick)}° · Bucket ${Math.round(this.bucket)}° · LMI ${Math.round(this.lastTip * 100)}%`,
-      hint: 'W/S jalan · A/D belok · I/K boom · J/L swing · U/O stick · N/M bucket · E turun',
+      hint: 'W/S travel · A/D turn · I/K boom · J/L swing · U/O stick · N/M bucket · E leave',
     };
   }
 }

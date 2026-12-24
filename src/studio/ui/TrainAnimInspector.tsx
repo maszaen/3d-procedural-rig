@@ -94,13 +94,13 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
       <div className="flex h-[32px] items-center gap-1.5 border-b border-[#1C1C1C] bg-[#2A2A2A] px-2">
         <span className="text-[#F1CB88]"><IconTrain width={15} height={15} /></span>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-[12px] font-medium text-white">Kereta No. 27</div>
-          <div className="text-[9.5px] text-[#8E8E8E]">Kendaraan · frame {f}</div>
+          <div className="truncate text-[12px] font-medium text-white">Train No. 27</div>
+          <div className="text-[9.5px] text-[#8E8E8E]">Vehicle · frame {f}</div>
         </div>
-        <button type="button" title="Fokus kamera kerja ke lokomotif (F)" onClick={() => stage.focusAnimActor(TRAIN_ID)} className={iconBtn}>
+        <button type="button" title="Focus the work camera on the locomotive (F)" onClick={() => stage.focusAnimActor(TRAIN_ID)} className={iconBtn}>
           <IconFocus width={14} height={14} />
         </button>
-        <button type="button" title="Lepas pilihan (Esc)" onClick={() => session.selectAnimActor(null)} className={iconBtn}>
+        <button type="button" title="Clear selection (Esc)" onClick={() => session.selectAnimActor(null)} className={iconBtn}>
           <IconClose width={13} height={13} />
         </button>
       </div>
@@ -109,12 +109,12 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
         <Btn
           active={session.animAutoKey}
           onClick={() => session.setAnimAutoKey(!session.animAutoKey)}
-          title="Auto-key: nyala = setiap geser langsung jadi key. Mati = pratinjau, tekan I untuk key."
+          title="Auto Key: on = every move becomes a key. Off = preview only, press I for a key."
         >
           <span className="h-[8px] w-[8px] rounded-full bg-current" />
           Auto-key
         </Btn>
-        <Btn onClick={() => session.keyAnimControl(TRAIN_ID, 'train')} title="Key posisi kereta di playhead (I)">
+        <Btn onClick={() => session.keyAnimControl(TRAIN_ID, 'train')} title="Insert a train position key at the playhead (I)">
           <IconKey width={10} height={10} />
           Key
         </Btn>
@@ -124,21 +124,21 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
       <div className="flex flex-col gap-[4px] px-[10px] pb-[2px]">
         <InfoLabel>
           {keys.length === 0
-            ? 'Belum ada key: kereta ikut gerak bawaan (jadwal / film). Geser nilai atau pilih stasiun untuk menaruhnya.'
+            ? 'No keys yet: the train follows its default motion (schedule or film). Drag the value or pick a station to place it.'
             : keys.length === 1
-              ? 'Satu key: kereta parkir di titik ini sepanjang film. Tambah key di frame lain untuk menjalankannya.'
-              : `${keys.length} key${speed !== null ? ` · ${Math.abs(speed * 3.6).toFixed(1)} km/h di playhead${speed < -0.01 ? ' (mundur)' : ''}` : ''}`}
+              ? 'One key: the train is parked here for the whole film. Add a key at another frame to move it.'
+              : `${keys.length} key${speed !== null ? ` · ${Math.abs(speed * 3.6).toFixed(1)} km/h at the playhead${speed < -0.01 ? ' (reverse)' : ''}` : ''}`}
         </InfoLabel>
         {session.animPreview?.actorId === TRAIN_ID && (
-          <InfoLabel tone="warn">Pratinjau belum di-key. Tekan I untuk menyimpan, atau pindah frame untuk membatalkan.</InfoLabel>
+          <InfoLabel tone="warn">This preview has no key yet. Press I to keep it, or change the frame to discard it.</InfoLabel>
         )}
       </div>
 
-      <BlenderSection title="Posisi di rel">
-        <div className="text-[11px] text-[#9E9E9E]">Taruh di peron</div>
+      <BlenderSection title="Position on Track">
+        <div className="text-[11px] text-[#9E9E9E]">Place at a platform</div>
         <div className="flex flex-wrap gap-[4px]">
           {STATION_NAMES.map((n) => (
-            <Btn key={n} active={!!nearest && nearest.name === n && Math.abs(cur - nearest.at) < 0.5} onClick={() => jumpTo(n)} title={`Taruh kereta tepat di peron ${n}`}>
+            <Btn key={n} active={!!nearest && nearest.name === n && Math.abs(cur - nearest.at) < 0.5} onClick={() => jumpTo(n)} title={`Place the train exactly at the ${n} platform`}>
               {n}
             </Btn>
           ))}
@@ -148,8 +148,8 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
           <>
             <div data-train-offset>
               <BlenderScrub
-                label={`Dari peron ${ref.name}`}
-                title="Jarak kereta dari peron (meter). Minus = sebelum peron, plus = sudah lewat. Seret: 10 px = 1 m, Shift = lebih halus, Ctrl = per 5 m. Klik untuk ketik."
+                label={`From ${ref.name} platform`}
+                title="Distance of the train from the platform (meters). Minus = before the platform, plus = past it. Drag: 10 px = 1 m, Shift = finer, Ctrl = 5 m steps. Click to type."
                 stacked
                 value={+offset.toFixed(1)}
                 min={-1e7}
@@ -171,7 +171,7 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
             </div>
             <div className="text-[11px] text-[#9E9E9E]">
               {Math.abs(offset) < 0.5
-                ? `Tepat di peron ${ref.name}`
+                ? `Exactly at the ${ref.name} platform`
                 : `${fmtM(Math.abs(offset))} ${offset < 0 ? 'sebelum' : 'lewat'} peron ${ref.name}`}
             </div>
           </>
@@ -182,8 +182,8 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
           <>
             <div data-train-leg>
               <BlenderScrub
-                label={`${legLinear ? 'Kecepatan tetap' : 'Kecepatan rata-rata'} f${prev.f} → f${next.f}`}
-                title="Kecepatan konstan di antara dua key ini (minus = mundur). Mengubahnya membuat segmen Linear dan menggeser key sesudahnya. Seret: 10 px = 1 km/h, klik untuk ketik."
+                label={`${legLinear ? 'Constant Speed' : 'Average Speed'} f${prev.f} → f${next.f}`}
+                title="Constant speed between these two keys (minus = reverse). Changing it makes the segment Linear and moves the keys after it. Drag: 10 px = 1 km/h, click to type."
                 stacked
                 value={+legSpeed.toFixed(1)}
                 min={-300}
@@ -200,17 +200,17 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
                 onChange={(v) => session.setTrainLegSpeed(prev.f, next.f, v, !legDrag)}
               />
             </div>
-            {!legLinear && <div className="text-[11px] text-[#9E9E9E]">Belum tetap (kurva {prev.i === 'easeOut' ? 'Ease Out' : prev.i === 'easeInOut' ? 'Ease In-Out' : prev.i === 'step' ? 'Tahan' : 'Halus'}). Ubah angkanya untuk kecepatan tetap.</div>}
-            {Math.abs(legSpeed) > 70 && <div className="text-[11px] text-[#E6A23C]">Terlalu cepat untuk kereta uap</div>}
+            {!legLinear && <div className="text-[11px] text-[#9E9E9E]">Not constant yet (curve {prev.i === 'easeOut' ? 'Ease Out' : prev.i === 'easeInOut' ? 'Ease In-Out' : prev.i === 'step' ? 'Hold' : 'Smooth'}). Change the number for a constant speed.</div>}
+            {Math.abs(legSpeed) > 70 && <div className="text-[11px] text-[#E6A23C]">Too fast for a steam train</div>}
           </>
         )}
       </BlenderSection>
 
       <div className="flex flex-col gap-[6px] px-[10px] pb-[10px] pt-[2px]">
-        <Btn disabled={!tr} onClick={() => session.clearTrainKeys()} title="Hapus semua key kereta: kereta kembali ke jadwal / gerak film bawaan" className="w-full">
-          Kembali ke gerak bawaan
+        <Btn disabled={!tr} onClick={() => session.clearTrainKeys()} title="Delete all train keys: the train returns to its schedule or default film motion" className="w-full">
+          Back to default motion
         </Btn>
-        <InfoLabel>Rekam kereta langsung di scene: tombol ● Rekam di bar transport → Kereta No. 27 (W gas, S rem).</InfoLabel>
+        <InfoLabel>Record the train right in the scene: ● Record in the transport bar → Train No. 27 (W throttle, S brake).</InfoLabel>
       </div>
     </div>
   );

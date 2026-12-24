@@ -665,7 +665,7 @@ export class Engine {
     }
     const KEY = 'rigmo.mapLoadSteps';
     const total = Math.max(4, Number(localStorage.getItem(KEY)) || 20);
-    this.mapLoad = { active: true, label: 'Menyiapkan medan', progress: 0 };
+    this.mapLoad = { active: true, label: 'Preparing the terrain', progress: 0 };
     let n = 0;
     try {
       // Tulisan di map (papan, layar alat) digambar saat dibangun.
@@ -689,7 +689,7 @@ export class Engine {
   /** Peta sudah jadi, shadernya sedang disiapkan kartu grafis. Loader masih tampil. */
   private warming = false;
   get loading() {
-    return this.mapLoad.active ? this.mapLoad : this.warming ? { active: true, label: 'Menyiapkan cahaya', progress: 0.98 } : this.mapLoad;
+    return this.mapLoad.active ? this.mapLoad : this.warming ? { active: true, label: 'Preparing the light', progress: 0.98 } : this.mapLoad;
   }
   private async warmUp() {
     if (this.frozen || this.warming) return;
@@ -1451,7 +1451,7 @@ export class Engine {
     const train = this.world.train;
     if (!this.trainDriving) return;
     if (!force && train && Math.abs(train.manual.v) > 0.8) {
-      this.trainNotice = 'Rem dulu sampai berhenti (S / Spasi), baru turun.';
+      this.trainNotice = 'Brake to a stop first (S / Space), then get off.';
       this.trainNoticeAt = performance.now();
       return;
     }
@@ -1494,7 +1494,7 @@ export class Engine {
       if (this.keys.has('space')) {
         // rem darurat mematikan tempomat
         train.cruise = null;
-        this.trainNotice = 'Tempomat mati (rem darurat)';
+        this.trainNotice = 'Hold speed off (emergency brake)';
         this.trainNoticeAt = performance.now();
       } else {
         train.stepCruise(dt, this.keys.has('w'), this.keys.has('s'));
@@ -1754,7 +1754,7 @@ export class Engine {
   }
 
   formatInputLogsText(): string {
-    if (this.inputLogs.length === 0) return '(Belum ada rekaman input)';
+    if (this.inputLogs.length === 0) return '(No input recorded yet)';
     return this.inputLogs
       .map((e) => {
         const holdStr = e.action === 'UP' && e.holdMs !== null ? ` (${e.holdMs}ms)` : '';
@@ -1841,7 +1841,7 @@ export class Engine {
       // Tahan kecepatan sekarang persis. W dan S mengubah targetnya.
       const t = this.world.train;
       t.cruise = t.cruise === null ? t.manual.v : null;
-      this.trainNotice = t.cruise === null ? 'Tempomat mati' : `Tempomat ${Math.abs(t.cruise * 3.6).toFixed(0)} km/h`;
+      this.trainNotice = t.cruise === null ? 'Hold speed off' : `Hold ${Math.abs(t.cruise * 3.6).toFixed(0)} km/h`;
       this.trainNoticeAt = performance.now();
     }
   }

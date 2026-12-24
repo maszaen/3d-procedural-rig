@@ -85,57 +85,57 @@ export const TOWN_INFO: MapInfo = {
     { id: 'main', label: 'Main Street', x: 0, z: 0, headingDeg: 90 },
     { id: 'saloon', label: '▣ Saloon', x: -12.5, z: 10.0, headingDeg: 0 },
     { id: 'saloon2', label: '▣ Saloon Lt. 2', x: -12.5, z: 13.2, headingDeg: 0, y: 3.46 },
-    { id: 'sheriff', label: '▣ Sheriff + Penjara', x: 37.5, z: -10.2, headingDeg: 180 },
+    { id: 'sheriff', label: '▣ Sheriff + Jail', x: 37.5, z: -10.2, headingDeg: 180 },
     { id: 'sheriff2', label: '▣ Sheriff Lt. 2', x: 37.6, z: -12.5, headingDeg: 180, y: 3.5 },
     { id: 'store', label: '▣ General Store', x: -19.0, z: -9.8, headingDeg: 180 },
-    { id: 'house', label: '▣ Rumah Keluarga', x: -14.8, z: -51.0, headingDeg: 180 },
-    { id: 'school', label: '▣ Sekolah', x: -57.4, z: -41, headingDeg: -90 },
-    { id: 'fire', label: '▣ Pos Pemadam', x: -13.5, z: -30.4, headingDeg: -90 },
-    { id: 'park', label: 'Taman Kota', x: -45, z: -69.5, headingDeg: 180 },
-    { id: 'hall', label: 'Balai Kota', x: 8.4, z: -29.2, headingDeg: 90 },
-    { id: 'oak', label: 'Perumahan', x: 0, z: -41, headingDeg: 90 },
-    { id: 'church', label: 'Gereja', x: 0, z: -80, headingDeg: 180 },
-    { id: 'station', label: 'Stasiun Kereta', x: 82.0, z: -0.5, headingDeg: 180 },
-    { id: 'union', label: 'Pasar Union', x: 40, z: -74, headingDeg: 180 },
-    { id: 'silver', label: 'Silver Cut · Muat Bijih', x: 74, z: -129, headingDeg: 90 },
-    { id: 'railBend', label: 'Jalur Kereta · Celah Utara', x: 119, z: -223, headingDeg: 130 },
-    { id: 'dryMesa', label: 'Halte Dry Mesa', x: 540, z: -258, headingDeg: 110 },
+    { id: 'house', label: '▣ Family Home', x: -14.8, z: -51.0, headingDeg: 180 },
+    { id: 'school', label: '▣ School', x: -57.4, z: -41, headingDeg: -90 },
+    { id: 'fire', label: '▣ Fire Station', x: -13.5, z: -30.4, headingDeg: -90 },
+    { id: 'park', label: 'Town Park', x: -45, z: -69.5, headingDeg: 180 },
+    { id: 'hall', label: 'Town Hall', x: 8.4, z: -29.2, headingDeg: 90 },
+    { id: 'oak', label: 'Homes', x: 0, z: -41, headingDeg: 90 },
+    { id: 'church', label: 'Church', x: 0, z: -80, headingDeg: 180 },
+    { id: 'station', label: 'Train Station', x: 82.0, z: -0.5, headingDeg: 180 },
+    { id: 'union', label: 'Union Market', x: 40, z: -74, headingDeg: 180 },
+    { id: 'silver', label: 'Silver Cut · Ore Loading', x: 74, z: -129, headingDeg: 90 },
+    { id: 'railBend', label: 'Railway · North Gap', x: 119, z: -223, headingDeg: 130 },
+    { id: 'dryMesa', label: 'Dry Mesa Stop', x: 540, z: -258, headingDeg: 110 },
     { id: 'railPort', label: 'Terminal Port Belle Rive', x: 1070, z: -252, headingDeg: 180 },
-    { id: 'cedarFalls', label: 'Air Terjun Cedar', x: -59, z: -268, headingDeg: -142 },
-    { id: 'redTunnel', label: 'Terowongan Redrock', x: 200, z: -263, headingDeg: 100 },
-    { id: 'redFalls', label: 'Air Terjun Redrock', x: 232, z: -205, headingDeg: 127 },
-    { id: 'trestle', label: 'Jembatan · Iron Crown', x: 82.5, z: 176, headingDeg: 0, y: 0.1 },
-    { id: 'switchback', label: 'Jalan Turun Willow', x: -220, z: 56, headingDeg: 0 },
-    { id: 'willow', label: 'Desa Willow Bend', x: 0, z: 206, headingDeg: 90, y: FLOOR },
-    { id: 'willowCreek', label: 'Jembatan Desa', x: -82, z: 206, headingDeg: 90, y: CEDAR_DECK },
-    { id: 'willowFalls', label: 'Dasar Air Terjun Redrock', x: 130, z: 160, headingDeg: 155, y: FLOOR },
-    { id: 'karstMouth', label: 'Karst Timur · Mulut Gua', x: MOUTH.x, z: MOUTH.z - 50, headingDeg: 0, y: MOUTH.y },
+    { id: 'cedarFalls', label: 'Cedar Falls', x: -59, z: -268, headingDeg: -142 },
+    { id: 'redTunnel', label: 'Redrock Tunnel', x: 200, z: -263, headingDeg: 100 },
+    { id: 'redFalls', label: 'Redrock Falls', x: 232, z: -205, headingDeg: 127 },
+    { id: 'trestle', label: 'Iron Crown Bridge', x: 82.5, z: 176, headingDeg: 0, y: 0.1 },
+    { id: 'switchback', label: 'Willow Descent Road', x: -220, z: 56, headingDeg: 0 },
+    { id: 'willow', label: 'Willow Bend Village', x: 0, z: 206, headingDeg: 90, y: FLOOR },
+    { id: 'willowCreek', label: 'Village Bridge', x: -82, z: 206, headingDeg: 90, y: CEDAR_DECK },
+    { id: 'willowFalls', label: 'Foot of Redrock Falls', x: 130, z: 160, headingDeg: 155, y: FLOOR },
+    { id: 'karstMouth', label: 'East Karst · Cave Mouth', x: MOUTH.x, z: MOUTH.z - 50, headingDeg: 0, y: MOUTH.y },
     ...caveSpots,
-    { id: 'granitePass', label: 'Terowongan · Granite Pass', x: 82.5, z: 452, headingDeg: 0 },
-    { id: 'graniteExit', label: 'Granite Pass · Dataran Selatan', x: 82.5, z: 705, headingDeg: 0 },
-    { id: 'graniteStation', label: 'Granite City · Stasiun', x: -212, z: 887, headingDeg: 0, y: 0.36 },
-    { id: 'graniteSquare', label: 'Granite City · Alun-alun', x: -212, z: 951, headingDeg: 0, y: 0.15 },
-    { id: 'pier', label: 'Gardu Pandang Willow', x: 12, z: 47, headingDeg: 0 },
-    { id: 'prom', label: 'Promenade Tebing', x: -20, z: 28.2, headingDeg: 90 },
-    { id: 'bridge', label: 'Jembatan Sungai', x: -71.5, z: 0, headingDeg: -90 },
-    { id: 'ranch', label: 'Peternakan', x: -96, z: 0, headingDeg: -90 },
-    { id: 'pinecrest', label: 'Pinecrest (Kota Pegunungan)', x: -168, z: -42, headingDeg: -90 },
-    { id: 'camp', label: 'Perkemahan', x: 5, z: -145.5, headingDeg: 180 },
-    { id: 'cave', label: '▣ Gua', x: -55.7, z: -127.5, headingDeg: 180 },
-    { id: 'mine', label: '▣ Tambang Tua', x: 45, z: -141, headingDeg: 180 },
-    { id: 'redroad', label: 'Jalan Redrock (Perlintasan Rel)', x: 76, z: 22.5, headingDeg: 90 },
-    { id: 'redbridge', label: 'Jembatan Besar Redrock', x: 156, z: 22.5, headingDeg: 90, y: 3.2 },
-    { id: 'canyon', label: 'Ngarai Redrock', x: 219.5, z: 0, headingDeg: 180 },
-    { id: 'redMarket', label: 'Pasar Redrock', x: 304, z: -64, headingDeg: 180 },
-    { id: 'fort', label: 'Benteng Redrock', x: 219.5, z: -88, headingDeg: 180 },
-    { id: 'desert', label: 'Gurun Luas', x: 520, z: 22.5, headingDeg: 90 },
-    { id: 'oasis', label: 'Oasis Besar', x: 604, z: -350, headingDeg: 180 },
-    { id: 'belle', label: 'Gerbang Port Belle Rive', x: 885, z: 22.5, headingDeg: 90 },
-    { id: 'belleSquare', label: 'Alun-alun Katedral (Belle Rive)', x: 987.5, z: -50, headingDeg: 180, y: 0.15 },
-    { id: 'belleDocks', label: 'Dermaga Port Belle Rive', x: 1134, z: 0, headingDeg: 90, y: 0.4 },
-    { id: 'bayou', label: 'Rawa Bayou (Jalur)', x: 1070, z: 200, headingDeg: 0, y: 0.32 },
-    { id: 'campHill', label: 'Kamp Bukit', x: 700, z: 291, headingDeg: 0, y: 6 },
-    { id: 'campValley', label: 'Kamp Lembah', x: 1022, z: 410, headingDeg: 0, y: 0.32 },
+    { id: 'granitePass', label: 'Granite Pass · Tunnel', x: 82.5, z: 452, headingDeg: 0 },
+    { id: 'graniteExit', label: 'Granite Pass · South Plain', x: 82.5, z: 705, headingDeg: 0 },
+    { id: 'graniteStation', label: 'Granite City · Station', x: -212, z: 887, headingDeg: 0, y: 0.36 },
+    { id: 'graniteSquare', label: 'Granite City · Square', x: -212, z: 951, headingDeg: 0, y: 0.15 },
+    { id: 'pier', label: 'Willow Overlook', x: 12, z: 47, headingDeg: 0 },
+    { id: 'prom', label: 'Cliff Promenade', x: -20, z: 28.2, headingDeg: 90 },
+    { id: 'bridge', label: 'River Bridge', x: -71.5, z: 0, headingDeg: -90 },
+    { id: 'ranch', label: 'Ranch', x: -96, z: 0, headingDeg: -90 },
+    { id: 'pinecrest', label: 'Pinecrest (Mountain Town)', x: -168, z: -42, headingDeg: -90 },
+    { id: 'camp', label: 'Campsite', x: 5, z: -145.5, headingDeg: 180 },
+    { id: 'cave', label: '▣ Cave', x: -55.7, z: -127.5, headingDeg: 180 },
+    { id: 'mine', label: '▣ Old Mine', x: 45, z: -141, headingDeg: 180 },
+    { id: 'redroad', label: 'Redrock Road (Rail Crossing)', x: 76, z: 22.5, headingDeg: 90 },
+    { id: 'redbridge', label: 'Great Redrock Bridge', x: 156, z: 22.5, headingDeg: 90, y: 3.2 },
+    { id: 'canyon', label: 'Redrock Canyon', x: 219.5, z: 0, headingDeg: 180 },
+    { id: 'redMarket', label: 'Redrock Market', x: 304, z: -64, headingDeg: 180 },
+    { id: 'fort', label: 'Fort Redrock', x: 219.5, z: -88, headingDeg: 180 },
+    { id: 'desert', label: 'Open Desert', x: 520, z: 22.5, headingDeg: 90 },
+    { id: 'oasis', label: 'Great Oasis', x: 604, z: -350, headingDeg: 180 },
+    { id: 'belle', label: 'Port Belle Rive Gate', x: 885, z: 22.5, headingDeg: 90 },
+    { id: 'belleSquare', label: 'Cathedral Square (Belle Rive)', x: 987.5, z: -50, headingDeg: 180, y: 0.15 },
+    { id: 'belleDocks', label: 'Port Belle Rive Docks', x: 1134, z: 0, headingDeg: 90, y: 0.4 },
+    { id: 'bayou', label: 'Bayou Trail', x: 1070, z: 200, headingDeg: 0, y: 0.32 },
+    { id: 'campHill', label: 'Hill Camp', x: 700, z: 291, headingDeg: 0, y: 6 },
+    { id: 'campValley', label: 'Valley Camp', x: 1022, z: 410, headingDeg: 0, y: 0.32 },
   ],
 };
 
@@ -249,7 +249,7 @@ export function buildTown(kit: Kit) {
 
 /** Versi bertahap `buildTown` (untuk loader berprogres). */
 export function* buildTownSteps(kit: Kit): BuildSteps<void> {
-  yield 'Kota inti';
+  yield 'Town center';
   const reserved: Rect[] = [];
   const reserve = (lx0: number, lz0: number, lx1: number, lz1: number) => {
     const pts = [kit.toWorld(lx0, lz0), kit.toWorld(lx1, lz0), kit.toWorld(lx0, lz1), kit.toWorld(lx1, lz1)];
@@ -435,7 +435,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   reserve(-4, -4, 4, 4);
 
   /* ═════════ DISTRIK BARU ═════════ */
-  yield 'Bukit, alun-alun & fasilitas kota';
+  yield 'Hill, square and town buildings';
   buildHills(kit);
   buildRanges(kit);
   buildPlaza(kit);
@@ -446,7 +446,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   buildStation(kit);
   buildTradeDistricts(kit);
   reserved.push([21, -99, 78, -59], [48, -42, 75, 20], [-66, -22, -49, 19]);
-  yield 'Sungai kecil, peternakan, gua & tambang';
+  yield 'Creek, ranch, cave and mine';
   buildCreek(kit);
   buildWatersheds(kit);
   // Ujung jalan lembah: tempat menambatkan kuda dan dek menghadap terjunan.
@@ -461,13 +461,13 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   buildCamp(kit);
   yield 'Pinecrest';
   buildPinecrest(kit);
-  yield 'Gunung Pinecrest';
+  yield 'Mount Pinecrest';
   buildMountain(kit);
   for (const z of PINECREST_CLEAR) reserved.push(z);
   for (const z of CLEAR_ZONES) reserved.push(z);
 
   /* ═════════ POHON (deterministik, menghindari jalan/bangunan/jurang) ═════════ */
-  yield 'Pohon & vegetasi';
+  yield 'Trees and plants';
   kit.setFrame(0, 0, 0);
   const rnd = mulberry32(18990606);
   const inRect = (x: number, z: number, r: Rect, m: number) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
@@ -528,14 +528,14 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined, false)
   );
   /* ═════════ GURUN LUAS (bergelombang, oasis) & KOTA PELABUHAN PORT BELLE RIVE ═════════ */
-  yield 'Gurun';
+  yield 'Desert';
   buildDesert(kit);
-  yield 'Rawa Bayou';
+  yield 'Bayou';
   buildBayou(kit);
-  yield 'Jurang Willow & lintasan kereta';
+  yield 'Willow Gorge and railway';
   buildGorge(kit);
   buildCrossing(kit);
-  yield 'Desa Willow Bend';
+  yield 'Willow Bend Village';
   buildWillow(kit);
   yield 'Granite City';
   buildGraniteCity(kit);
@@ -1114,87 +1114,87 @@ function waterTower(kit: Kit) {
 }
 
 const ROOM_NAMES: Record<string, string> = {
-  saloon: 'Dalam Saloon',
-  sheriff: 'Kantor Sheriff',
-  store: 'Dalam General Store',
-  house: 'Rumah Keluarga',
-  school: 'Ruang Kelas',
-  firehouse: 'Pos Pemadam',
-  saloon2: 'Saloon Lantai 2',
-  sheriff2: 'Sheriff Lantai 2',
-  cave: 'Dalam Gua',
-  mine: 'Terowongan Tambang',
+  saloon: 'Inside the Saloon',
+  sheriff: 'Sheriff\'s Office',
+  store: 'Inside the General Store',
+  house: 'Family Home',
+  school: 'Classroom',
+  firehouse: 'Fire Station',
+  saloon2: 'Saloon, Upper Floor',
+  sheriff2: 'Sheriff, Upper Floor',
+  cave: 'Inside the Cave',
+  mine: 'Mine Tunnel',
 };
 
 /** Nama zona untuk telemetri. */
 export function describeTownZone(x: number, z: number, groundY: number, room: string | null = null): string {
   if (room && ROOM_NAMES[room]) return ROOM_NAMES[room];
   const inR = (x0: number, z0: number, x1: number, z1: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-  if (inR(PIER_X0, WATER_Z, PIER_X1, PIER_Z1)) return 'Gardu Pandang Willow';
-  if (inR(81, 50, 89, 446) && groundY > -1) return 'Jembatan Iron Crown';
-  if (groundY < 9 && inR(NORTH_BORE.start, LINE_Z - 5, NORTH_BORE.end, LINE_Z + 5)) return 'Terowongan Redrock';
-  if (inR(80, 468, 91, 692)) return 'Terowongan Granite Pass';
-  if (inR(-240, 40, -100, 174)) return 'Jalan Turun Willow';
-  if (inR(-98, 151, 66, 272)) return 'Desa Willow Bend';
+  if (inR(PIER_X0, WATER_Z, PIER_X1, PIER_Z1)) return 'Willow Overlook';
+  if (inR(81, 50, 89, 446) && groundY > -1) return 'Iron Crown Bridge';
+  if (groundY < 9 && inR(NORTH_BORE.start, LINE_Z - 5, NORTH_BORE.end, LINE_Z + 5)) return 'Redrock Tunnel';
+  if (inR(80, 468, 91, 692)) return 'Granite Pass Tunnel';
+  if (inR(-240, 40, -100, 174)) return 'Willow Descent Road';
+  if (inR(-98, 151, 66, 272)) return 'Willow Bend Village';
   if (insideKarst(x, z, groundY)) return caveZone(z,x);
-  if (groundY < -160 && inR(190, 30, valleyEdge, 464)) return 'Lembah Timur';
-  if (inR(-320, 31, valleyEdge, 464)) return 'Jurang Willow';
-  if (inR(-346, 869, -76, 900)) return 'Granite City · Stasiun';
-  if (inR(-244, 941, -180, 992)) return 'Granite City · Alun-alun';
+  if (groundY < -160 && inR(190, 30, valleyEdge, 464)) return 'East Valley';
+  if (inR(-320, 31, valleyEdge, 464)) return 'Willow Gorge';
+  if (inR(-346, 869, -76, 900)) return 'Granite City · Station';
+  if (inR(-244, 941, -180, 992)) return 'Granite City · Square';
   if (inR(-368, 775, -55, 1090)) return 'Granite City';
-  if (z >= PROM_Z0 && z <= WATER_Z && Math.abs(x) <= 46) return 'Promenade Tebing';
-  if (inR(STATION_X - 1, -27, TRACK_X + 8, 14)) return groundY > 0.3 ? 'Peron Stasiun' : 'Stasiun Kereta';
+  if (z >= PROM_Z0 && z <= WATER_Z && Math.abs(x) <= 46) return 'Cliff Promenade';
+  if (inR(STATION_X - 1, -27, TRACK_X + 8, 14)) return groundY > 0.3 ? 'Station Platform' : 'Train Station';
   if (inR(1036, LINE_Z - 9, 1128, LINE_Z + 17)) return 'Terminal Port Belle Rive';
   if (inR(530, LINE_Z - 4, 565, LINE_Z + 13)) return 'Dry Mesa';
   if (inR(73, -141, 85, -119)) return 'Silver Cut';
-  if (railDistance(x, z) < 3 || inR(TRACK_X, -114, TRACK_X + 8, 18)) return 'Rel Kereta';
-  if (inR(22, -98, 59, -60)) return 'Pasar Union';
-  if (inR(49, -38, 71, 18)) return 'Distrik Stasiun';
-  if (inR(-67, -21, -52, 19)) return 'Gerbang Peternakan';
-  if (Math.abs(x - WEST.fallX) < 26 && Math.abs(z - WEST.lip) < 25) return 'Air Terjun Cedar';
-  if (Math.abs(x - EAST.fallX) < 36 && Math.abs(z - EAST.lip) < 30) return 'Air Terjun Redrock';
+  if (railDistance(x, z) < 3 || inR(TRACK_X, -114, TRACK_X + 8, 18)) return 'Railway';
+  if (inR(22, -98, 59, -60)) return 'Union Market';
+  if (inR(49, -38, 71, 18)) return 'Station District';
+  if (inR(-67, -21, -52, 19)) return 'Ranch Gate';
+  if (Math.abs(x - WEST.fallX) < 26 && Math.abs(z - WEST.lip) < 25) return 'Cedar Falls';
+  if (Math.abs(x - EAST.fallX) < 36 && Math.abs(z - EAST.lip) < 30) return 'Redrock Falls';
   if (x >= BELLE.x0 - 6 && x <= BELLE.riverX + 1 && z >= BELLE.z0 - 4 && z <= BELLE.z1 + 4) {
-    if (x > BELLE.x1) return 'Dermaga Port Belle Rive';
-    if (x >= 965 && x <= 1010 && z >= -145 && z <= -100) return 'Katedral Port Belle Rive';
-    if (x >= 965 && x <= 1010 && z >= -90 && z <= -45) return 'Alun-alun Katedral';
+    if (x > BELLE.x1) return 'Port Belle Rive Docks';
+    if (x >= 965 && x <= 1010 && z >= -145 && z <= -100) return 'Port Belle Rive Cathedral';
+    if (x >= 965 && x <= 1010 && z >= -90 && z <= -45) return 'Cathedral Square';
     if (Math.abs(z - BELLE.blvdZ) <= 8) return 'Boulevard Port Belle Rive';
     return 'Port Belle Rive';
   }
   if (bayouMask(x, z) > 0.5) {
-    if (Math.hypot(x - CAMP_HILL.x, z - CAMP_HILL.z) < 22) return 'Kamp Bukit';
-    if (Math.hypot(x - CAMP_VALLEY.x, z - CAMP_VALLEY.z) < 30) return 'Kamp Lembah';
-    return 'Rawa Bayou';
+    if (Math.hypot(x - CAMP_HILL.x, z - CAMP_HILL.z) < 22) return 'Hill Camp';
+    if (Math.hypot(x - CAMP_VALLEY.x, z - CAMP_VALLEY.z) < 30) return 'Valley Camp';
+    return 'Bayou';
   }
-  if (inR(266, -141, 354, 12)) return 'Pasar Redrock';
+  if (inR(266, -141, 354, 12)) return 'Redrock Market';
   if (x > DESERT.flatX && x < BELLE.riverX && z > DESERT.z0 && z < DESERT.z1) {
     for (const p of PONDS) if (Math.hypot(x - p.x, z - p.z) < p.r * 2) return 'Oasis';
-    if (Math.abs(z - DESERT.roadZ) <= 3) return 'Jalan Gurun';
-    return 'Gurun Luas';
+    if (Math.abs(z - DESERT.roadZ) <= 3) return 'Desert Road';
+    return 'Open Desert';
   }
   {
     const K = REDROCK;
-    if (groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Jembatan Besar Redrock';
-    if (nearRiver(EAST, x, z, 3)) return 'Tepi Sungai Redrock';
-    if (inR(K.fortX0, K.fortZ0, K.fortX1, K.fortZ1)) return groundY > 0.3 ? 'Pos Benteng Redrock' : 'Benteng Redrock';
-    if (x > K.riverX1 + 3) return Math.abs(x - K.canyonX) < 14 && z > K.fortZ1 && z < 16 ? 'Ngarai Redrock' : 'Gurun Redrock';
-    if (x > K.roadX0 && Math.abs(z - K.roadZ) <= K.roadHalf + 0.5) return 'Jalan Redrock';
+    if (groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Great Redrock Bridge';
+    if (nearRiver(EAST, x, z, 3)) return 'Redrock Riverbank';
+    if (inR(K.fortX0, K.fortZ0, K.fortX1, K.fortZ1)) return groundY > 0.3 ? 'Fort Redrock Post' : 'Fort Redrock';
+    if (x > K.riverX1 + 3) return Math.abs(x - K.canyonX) < 14 && z > K.fortZ1 && z < 16 ? 'Redrock Canyon' : 'Redrock Desert';
+    if (x > K.roadX0 && Math.abs(z - K.roadZ) <= K.roadHalf + 0.5) return 'Redrock Road';
   }
-  if (inR(RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1)) return 'Peternakan';
-  if (nearRiver(WEST, x, z, 3)) return groundY > 0.2 ? 'Jembatan Sungai' : 'Tepi Sungai';
-  if (inR(PARK.x0, PARK.z0, PARK.x1, PARK.z1)) return groundY > 0.3 ? 'Gazebo Taman' : 'Taman Kota';
-  if (inR(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)) return 'Pelataran Balai Kota';
-  if (inR(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 9, PLAZA.z1)) return 'Balai Kota';
-  if (inR(-68, -47, -49, -22)) return 'Sekolah';
-  if (inR(CAVE.x - 10, CAVE.z - 14, CAVE.x + 10, CAVE.z + 6)) return 'Gua';
-  if (inR(MINE.x - 15, MINE.z - 16, MINE.x + 10, MINE.z + 9)) return 'Tambang Tua';
-  if (inR(CAMP.x - 8, CAMP.z - 8, CAMP.x + 8, CAMP.z + 8)) return 'Perkemahan';
-  if (z >= WF_Z0 && z < PROM_Z0) return 'Jalan Tepi Tebing';
-  if (Math.abs(z) > MAIN_HALF && Math.abs(z) <= ROW_FRONT && Math.abs(x) >= 6 && groundY > 0.2) return 'Boardwalk Ruko';
+  if (inR(RANCH.x0, RANCH.z0, RANCH.x1, RANCH.z1)) return 'Ranch';
+  if (nearRiver(WEST, x, z, 3)) return groundY > 0.2 ? 'River Bridge' : 'Riverbank';
+  if (inR(PARK.x0, PARK.z0, PARK.x1, PARK.z1)) return groundY > 0.3 ? 'Park Gazebo' : 'Town Park';
+  if (inR(PLAZA.x0, PLAZA.z0, PLAZA.x1, PLAZA.z1)) return 'Town Hall Yard';
+  if (inR(PLAZA.x1, PLAZA.z0, PLAZA.x1 + 9, PLAZA.z1)) return 'Town Hall';
+  if (inR(-68, -47, -49, -22)) return 'School';
+  if (inR(CAVE.x - 10, CAVE.z - 14, CAVE.x + 10, CAVE.z + 6)) return 'Cave';
+  if (inR(MINE.x - 15, MINE.z - 16, MINE.x + 10, MINE.z + 9)) return 'Old Mine';
+  if (inR(CAMP.x - 8, CAMP.z - 8, CAMP.x + 8, CAMP.z + 8)) return 'Campsite';
+  if (z >= WF_Z0 && z < PROM_Z0) return 'Cliffside Road';
+  if (Math.abs(z) > MAIN_HALF && Math.abs(z) <= ROW_FRONT && Math.abs(x) >= 6 && groundY > 0.2) return 'Storefront Boardwalk';
   if (Math.abs(z) <= MAIN_HALF && Math.abs(x) <= 64) return 'Main Street';
   if (z >= OAK_Z0 && z <= OAK_Z1) return 'Oak Avenue';
-  if (Math.abs(x) <= CROSS_HALF && z < -MAIN_HALF) return z < CHURCH_Z + 6 ? 'Halaman Gereja' : 'Church Street';
-  if (z < -105) return groundY > 1 ? `Bukit +${groundY.toFixed(1)}m` : 'Hutan Utara';
+  if (Math.abs(x) <= CROSS_HALF && z < -MAIN_HALF) return z < CHURCH_Z + 6 ? 'Churchyard' : 'Church Street';
+  if (z < -105) return groundY > 1 ? `Hill +${groundY.toFixed(1)}m` : 'North Forest';
   if (groundY > 0.03) return `Teras +${groundY.toFixed(2)}m`;
-  if (z < -24 && Math.abs(x) < 50) return 'Perumahan';
-  return 'Pinggiran Kota';
+  if (z < -24 && Math.abs(x) < 50) return 'Homes';
+  return 'Edge of Town';
 }

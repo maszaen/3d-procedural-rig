@@ -8,22 +8,22 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from '
 import { allCamKeyLists, makeCurve } from '../../rigmoFormat';
 import type { RigmoSession } from '../../rigmoSession';
 import type { RigmoStage } from '../../rigmoStage';
-import { BL_MENU_CLS, MenuItem, MenuLabel, MenuSep, Segmented } from '../BlenderWidgets';
+import { Segmented } from '../BlenderWidgets';
 import { EaseGrid } from '../EasePicker';
-import { useEscape } from '../escape';
 import { still, useLive } from '../live';
+import { BL_MENU_CLS, Menu, Popup, type MenuList } from '../Popup';
 import type { InspectorTab } from '../RightInspector';
 import { CameraRows } from './CameraRows';
 import { Graph } from './Graph';
 import { Header } from './Header';
 import { LookRows } from './LookRows';
 import { MotionRows } from './MotionRows';
-import { isPinch, LABEL_W, Row, snapFrames, ToolsContext, type EaseRequest, type MenuList, type Tools } from './parts';
+import { isPinch, LABEL_W, Row, snapFrames, ToolsContext, type EaseRequest, type Tools } from './parts';
 import { CLOSEST } from '../../timeline/view';
 import { SoundRow } from './SoundRow';
-import { DialogRow, GraphicsRow, Ruler, ShotRow, SpeedRow, StoryRow, timecode } from './TopRows';
+import { DialogRow, GraphicsRow, Ruler, RULER_H, ShotRow, SpeedRow, StoryRow, timecode } from './TopRows';
 
-interface Popup { x: number; y: number }
+interface At { x: number; y: number }
 
 export const Timeline = still(function Timeline({ session, stage, heightPx, fill = false, onOpenInspectorTab }: {
   session: RigmoSession;
@@ -51,11 +51,9 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
   });
   const sheet = useRef<HTMLDivElement | null>(null), body = useRef<HTMLDivElement | null>(null), rows = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(800), [gutter, setGutter] = useState(0);
-  const [menu, setMenu] = useState<(Popup & { title: string; items: MenuList }) | null>(null);
-  const [ease, setEase] = useState<(Popup & { request: EaseRequest; part: string }) | null>(null);
+  const [menu, setMenu] = useState<(At & { title: string; items: MenuList }) | null>(null);
+  const [ease, setEase] = useState<(At & { request: EaseRequest; part: string }) | null>(null);
   const [marquee, setMarquee] = useState<[number, number, number, number] | null>(null);
-  const close = () => { setMenu(null); setEase(null); };
-  useEscape(!!menu || !!ease, close);
 
   useEffect(() => {
     const ro = new ResizeObserver(() => {
@@ -66,11 +64,6 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
     if (rows.current) ro.observe(rows.current);
     return () => ro.disconnect();
   }, [timeline.mode]);
-  useEffect(() => {
-    if (!menu && !ease) return;
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu, ease]);
 
   /* Playhead bergerak langsung di layar, tanpa menggambar ulang timeline. Halaman dibalik saat film diputar melewatinya. */
   useEffect(() => {
@@ -228,7 +221,6 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
   };
 
   const x = view.x(session.exactFrame), graph = timeline.mode === 'graph', perFrame = width / view.span;
-  const name = timeline.editor === 'camera' ? session.selectedCamera.name : timeline.editor === 'motion' ? 'Gerak pemeran' : 'Look scene';
   return (
     <ToolsContext.Provider value={tools}>
       <section
@@ -236,12 +228,12 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
         data-live="timeline"
         aria-label="Timeline"
         style={fill ? { height: '100%', minHeight: 0 } : { height: heightPx }}
-        className="relative flex shrink-0 select-none flex-col bg-[#1D1D1D] text-[#E6E6E6]"
+        className="relative isolate flex shrink-0 select-none flex-col bg-[#191919] text-[#E6E6E6]"
       >
         <Header />
         <div ref={body} onPointerDown={pan} onAuxClick={(e) => e.preventDefault()} className="relative flex min-h-0 flex-1 flex-col">
-          <div style={{ paddingRight: gutter }} className="shrink-0 bg-[#1D1D1D]">
-            <Ruler label={name} sheetRef={sheet} />
+          <div style={{ paddingRight: gutter }} className="shrink-0 bg-[#1C1C1C]">
+            <Ruler sheetRef={sheet} />
             <ShotRow />
           </div>
           {graph ? <Graph /> : (
@@ -252,46 +244,33 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
               {timeline.editor !== 'look' && timeline.shows('story') && <StoryRow />}
               {timeline.editor === 'camera' ? <CameraRows /> : timeline.editor === 'motion' ? <MotionRows /> : <LookRows />}
               {timeline.editor !== 'look' && timeline.shows('dialog') && <DialogRow />}
-              <div className="min-h-[24px] flex-1"><Row h={400} label="" tone="bg-[#1B1B1B]" /></div>
+              <div className="min-h-[24px] flex-1"><Row h={400} label="" bare /></div>
             </div>
           )}
           {/* Satu garis playhead untuk semua baris. Dari dekat, tiap frame punya garisnya sendiri. */}
           <div className="pointer-events-none absolute inset-y-0 z-30 overflow-hidden" style={{ left: LABEL_W, right: graph ? 0 : gutter }}>
-            {perFrame >= 18 && <div data-frame-grid="1" style={{ backgroundSize: `${perFrame}px 100%`, backgroundPositionX: `${-(view.f0 % 1) * perFrame}px` }} className="absolute inset-x-0 bottom-0 top-[25px] bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px)]" />}
+            {/* Di luar scene */}
+            {!graph && <div style={{ top: RULER_H, width: `${Math.max(0, view.x(0)) * 100}%` }} className="absolute bottom-0 left-0 bg-black/35" />}
+            {!graph && <div style={{ top: RULER_H, width: `${Math.max(0, 1 - view.x(project.duration)) * 100}%` }} className="absolute bottom-0 right-0 bg-black/35" />}
+            {perFrame >= 18 && <div data-frame-grid="1" style={{ top: RULER_H, backgroundSize: `${perFrame}px 100%`, backgroundPositionX: `${-(view.f0 % 1) * perFrame}px` }} className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px)]" />}
             <div data-ph="1" style={{ left: `${x * 100}%`, opacity: x < 0 || x > 1 ? 0 : 1 }} className="tl-live absolute inset-y-0 flex -translate-x-1/2 flex-col items-center">
-              <div data-fr="1" className="tl-live mt-[2px] rounded-[3px] bg-[#4772B3] px-1.5 py-[2px] text-[10px] font-medium tabular-nums leading-none text-white">{session.frame}</div>
-              <div className="w-[1.5px] flex-1 bg-[#4772B3]" />
+              <div data-fr="1" style={{ marginTop: RULER_H - 19, clipPath: 'polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%)' }} className="tl-live h-[19px] rounded-t-[3px] bg-[#5B8FE0] px-[6px] pt-[2px] text-[10px] font-medium tabular-nums leading-[11px] text-white">{session.frame}</div>
+              <div className="w-px flex-1 bg-[#6FA0EC]" />
             </div>
           </div>
         </div>
         <TimeBar session={session} />
 
-        {menu && (
-          <div
-            role="menu"
-            onPointerDown={(e) => e.stopPropagation()}
-            style={{ left: Math.max(4, Math.min(window.innerWidth - 256, menu.x)), ...(menu.y > window.innerHeight / 2 ? { bottom: Math.max(4, window.innerHeight - menu.y + 4) } : { top: menu.y + 4 }), maxHeight: Math.max(menu.y, window.innerHeight - menu.y) - 16 }}
-            className={`fixed z-[60] w-[250px] overflow-y-auto ${BL_MENU_CLS}`}
-          >
-            <MenuLabel>{menu.title}</MenuLabel>
-            {menu.items.map((it, i) => (it === '-' ? <MenuSep key={i} /> : it && (
-              <MenuItem key={i} disabled={it.disabled} label={<span className={it.danger ? 'text-[#F09898]' : ''}>{it.label}</span>} meta={it.meta} onClick={() => { setMenu(null); it.run(); }} />
-            )))}
-          </div>
-        )}
+        {menu && <Menu key={`${menu.x},${menu.y}`} at={menu} title={menu.title} items={menu.items} width={250} onClose={() => setMenu(null)} />}
         {ease && (
-          <div
-            onPointerDown={(e) => e.stopPropagation()}
-            style={{ left: Math.max(8, Math.min(window.innerWidth - 332, ease.x - 160)), ...(ease.y > window.innerHeight / 2 ? { bottom: window.innerHeight - ease.y + 14 } : { top: ease.y + 14 }) }}
-            className={`fixed z-[60] w-[324px] !p-[8px] ${BL_MENU_CLS}`}
-          >
+          <Popup key={`${ease.x},${ease.y}`} at={ease} align="center" gap={12} width={324} className={`${BL_MENU_CLS} !p-[8px]`} data-ease-popup="1" onClose={() => setEase(null)}>
             <div className="mb-[6px] flex items-center justify-between">
               <span>{ease.request.title}</span>
               <button type="button" onClick={() => { setEase(null); timeline.open(timeline.editor, 'graph'); }} className="cursor-pointer text-[#7FA7E6] hover:underline">Graph Editor</button>
             </div>
             {ease.request.parts && <div className="mb-[6px]"><Segmented items={ease.request.parts} value={ease.part} onChange={(part) => setEase({ ...ease, part })} /></div>}
             <EaseGrid allowSmoothPath={ease.request.smooth} current={ease.request.current(ease.part) ?? (ease.request.smooth && timeline.editor === 'motion' ? makeCurve('smoothPath') : null)} onPick={(id) => { ease.request.pick(ease.part, makeCurve(id)); setEase({ ...ease }); }} />
-          </div>
+          </Popup>
         )}
         {marquee && <div style={{ left: Math.min(marquee[0], marquee[2]), top: Math.min(marquee[1], marquee[3]), width: Math.abs(marquee[2] - marquee[0]), height: Math.abs(marquee[3] - marquee[1]) }} className="pointer-events-none fixed z-50 border border-[#4772B3] bg-[#4772B3]/25" />}
       </section>
@@ -302,7 +281,6 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
 /** Bar bawah: bagian yang terlihat dari seluruh scene. Seret untuk menggeser, tarik ujungnya untuk memperbesar. */
 function TimeBar({ session }: { session: RigmoSession }) {
   const { view } = session.timeline, d = session.project.duration, ref = useRef<HTMLDivElement | null>(null);
-  if (view.isWhole) return null;
   const grab = (edge: 'move' | 'start' | 'end') => (e: ReactPointer) => {
     e.stopPropagation();
     if (e.button !== 0) return;
@@ -319,13 +297,17 @@ function TimeBar({ session }: { session: RigmoSession }) {
     el.addEventListener('pointerup', up);
   };
   const a = Math.max(0, view.f0 / d) * 100, b = Math.min(1, view.f1 / d) * 100;
+  const knob = (edge: 'start' | 'end') => (
+    <span data-zoom-edge={edge} onPointerDown={grab(edge)} className={`absolute top-1/2 h-[10px] w-[10px] -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-[#8A8A8A] bg-[#1C1C1C] hover:border-white ${edge === 'start' ? '-left-px' : '-right-px'}`} />
+  );
   return (
-    <div className="flex h-[10px] shrink-0 bg-[#202020]">
-      <div style={{ width: LABEL_W }} className="shrink-0" />
-      <div ref={ref} onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width) * d; view.moveTo(at - view.span / 2); }} className="relative min-w-0 flex-1">
-        <div title="Bagian scene yang terlihat. Seret untuk menggeser, tarik ujungnya untuk memperbesar" onPointerDown={grab('move')} style={{ left: `${a}%`, width: `${Math.max(0.6, b - a)}%` }} className="absolute inset-y-[2px] cursor-grab rounded-[3px] bg-[#5A5A5A] hover:bg-[#6E6E6E]">
-          <span onPointerDown={grab('start')} className="absolute inset-y-0 -left-[3px] w-[8px] cursor-ew-resize rounded-[3px] bg-[#8A8A8A]" />
-          <span onPointerDown={grab('end')} className="absolute inset-y-0 -right-[3px] w-[8px] cursor-ew-resize rounded-[3px] bg-[#8A8A8A]" />
+    <div className="flex h-[14px] shrink-0 border-t border-[#101010] bg-[#1C1C1C]">
+      <div style={{ width: LABEL_W }} className="shrink-0 border-r border-[#101010] bg-[#212121]" />
+      <div ref={ref} onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width) * d; view.moveTo(at - view.span / 2); }} className="relative mx-[4px] min-w-0 flex-1">
+        <div title="The visible part of the scene. Drag to scroll, pull an end to zoom. Double-click = fit the entire scene" onPointerDown={grab('move')} onDoubleClick={() => view.fit()} style={{ left: `${a}%`, width: `${b - a}%`, minWidth: 24 }} className="group absolute inset-y-[1.5px] cursor-grab rounded-full active:cursor-grabbing">
+          <span className="absolute inset-x-[2px] inset-y-[2px] rounded-full bg-[#4A4A4A] group-hover:bg-[#5A5A5A]" />
+          {knob('start')}
+          {knob('end')}
         </div>
       </div>
     </div>

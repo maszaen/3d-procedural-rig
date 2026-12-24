@@ -16,10 +16,10 @@ export class FilmTap {
   async open(project: string, scene = '', width = 1280) {
     const { session: s, stage, engine } = this;
     await s.ready;
-    if (!(await s.openDoc(project))) throw new Error(`Project ${project} tidak ada`);
+    if (!(await s.openDoc(project))) throw new Error(`Project ${project} does not exist`);
     await s.scripts;
-    if (s.scriptError) throw new Error(`Skrip project gagal: ${s.scriptError}`);
-    if (scene && !s.file.projects.some((p) => p.id === scene)) throw new Error(`Scene ${scene} tidak ada. Pilihan: ${s.file.projects.map((p) => p.id).join(', ')}`);
+    if (s.scriptError) throw new Error(`The project script failed: ${s.scriptError}`);
+    if (scene && !s.file.projects.some((p) => p.id === scene)) throw new Error(`Scene ${scene} does not exist. Options: ${s.file.projects.map((p) => p.id).join(', ')}`);
     s.selectProject(scene || s.file.projects[0].id);
     s.setStudioMode('animate');
     s.setViewMode('viewfinder', false);
@@ -97,7 +97,7 @@ export class FilmTap {
   /** Pinjam layar aplikasi yang sedang dipakai untuk mengambil gambar, lalu kembalikan seperti semula. */
   async borrow<T>(project: string, scene: string, width: number, use: (film: Awaited<ReturnType<FilmTap['open']>>) => Promise<T> | T): Promise<T> {
     const { session: s, stage, engine } = this;
-    if (stage.renderJob?.active) throw new Error('Render film sedang berjalan.');
+    if (stage.renderJob?.active) throw new Error('A film render is running.');
     const was = { doc: s.docId, scene: s.file.activeProjectId, frame: s.exactFrame, mode: s.studioMode, view: s.viewMode, overlays: s.showOverlays, shade: stage.viewportShading };
     try {
       return await use(await this.open(project || was.doc, scene || (project && project !== was.doc ? '' : was.scene), width));

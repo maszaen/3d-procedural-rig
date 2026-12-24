@@ -12,7 +12,7 @@ Aturan yang selalu berlaku:
 - Satu shader, satu mesin kendaraan, satu pencampur suara, satu gaya grafis. Atur lewat data, jangan membuat tandingannya.
 - Kamera dan look yang diatur di Studio milik pemilik project. Jangan ditimpa tanpa diminta.
 - Skrip dan uji tidak menulis ke `projects/`. Pakai `scripts/app.mjs` untuk membuka aplikasi.
-- Teks di aplikasi tanpa tanda pisah panjang.
+- Teks di aplikasi berbahasa Inggris, tanpa tanda pisah panjang. Isi film mengikuti bahasa filmnya.
 - Selesai = `npm run types`, `npm test`, dan `npm run build` lolos, dan hasil gambarnya sudah dilihat.
 
 ## Produksi film

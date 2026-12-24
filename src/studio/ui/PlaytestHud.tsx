@@ -55,7 +55,7 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
           className={`pointer-events-none absolute z-20 flex w-[260px] flex-col gap-[4px] rounded-[6px] bg-[#181818]/90 p-[8px] text-[11px] text-[#E6E6E6] ${trainPlace}`}
         >
           <div className="flex items-center justify-between px-[2px]">
-            <span>Kereta No. 27</span>
+            <span>Train No. 27</span>
             <span className="tabular-nums">
               {Math.abs(playtestHud.train.speedKmh)} km/h{playtestHud.train.speedKmh < 0 ? ' mundur' : ''}
             </span>
@@ -63,9 +63,9 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
           <div className="flex flex-col gap-px">
             {(
               [
-                ['Gas', Math.max(0, playtestHud.train.throttle), 'top'],
-                ['Mundur', Math.max(0, -playtestHud.train.throttle), 'mid'],
-                ['Rem', Math.min(1, playtestHud.train.brake), 'bot'],
+                ['Throttle', Math.max(0, playtestHud.train.throttle), 'top'],
+                ['Reverse', Math.max(0, -playtestHud.train.throttle), 'mid'],
+                ['Brake', Math.min(1, playtestHud.train.brake), 'bot'],
               ] as const
             ).map(([label, v, j]) => (
               <div
@@ -81,14 +81,14 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
             ))}
           </div>
           <div className="flex items-center justify-between px-[2px] text-[#CFCFCF]">
-            <span>Tempomat</span>
+            <span>Hold speed</span>
             <span className="tabular-nums text-[#E6E6E6]">
-              {playtestHud.train.cruiseKmh === null ? 'Mati (C)' : `${Math.abs(playtestHud.train.cruiseKmh)} km/h tetap`}
+              {playtestHud.train.cruiseKmh === null ? 'Off (C)' : `${Math.abs(playtestHud.train.cruiseKmh)} km/h constant`}
             </span>
           </div>
           {playtestHud.train.nextStop && (
             <div className="px-[2px] text-[#CFCFCF]">
-              Stasiun berikut: {playtestHud.train.nextStop}
+              Next station: {playtestHud.train.nextStop}
               {playtestHud.train.nextStopM !== null && ` · ${Math.round(playtestHud.train.nextStopM)} m`}
             </div>
           )}
@@ -105,7 +105,7 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
             <span className="text-[11px] text-[#9A9A9A]">km/h</span>
             <span className="rounded bg-[#2A2A2A] px-1.5 text-[12px] font-bold tabular-nums">{playtestHud.vehicle.gear}</span>
             {playtestHud.vehicle.kind !== 'excavator' && <span className="text-[11px] tabular-nums text-[#9A9A9A]">{playtestHud.vehicle.rpm} rpm</span>}
-            {playtestHud.vehicle.kind !== 'pickup' && <span className="text-[11px] tabular-nums">Muatan {playtestHud.vehicle.payloadT} t</span>}
+            {playtestHud.vehicle.kind !== 'pickup' && <span className="text-[11px] tabular-nums">Cargo {playtestHud.vehicle.payloadT} t</span>}
             <span className="text-[11px] text-[#BDBDBD]">{playtestHud.vehicle.extra}</span>
           </div>
           <div className="mt-1 text-[10.5px] text-[#9A9A9A]">{playtestHud.vehicle.hint}</div>
@@ -123,13 +123,13 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
         >
           {playtestHud.train?.driving ? (
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="text-[#E6E6E6]">Masinis No. 27</span>
+              <span className="text-[#E6E6E6]">Driver of No. 27</span>
               <button
                 type="button"
                 onClick={() => engine.interact()}
                 className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
               >
-                [E] Turun
+                [E] Leave
               </button>
             </div>
           ) : playtestHud.train?.near ? (
@@ -138,18 +138,18 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
               onClick={() => engine.interact()}
               className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
             >
-              [E] Kemudikan kereta
+              [E] Drive the train
             </button>
           ) : playtestHud.riderState !== 'none' ? (
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="text-[#E6E6E6]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
+              <span className="text-[#E6E6E6]">{playtestHud.vehicle?.label ?? 'Vehicle'}</span>
               <span className="text-[#BDBDBD]">
                 {playtestHud.riderState === 'approach'
-                  ? 'jalan ke kendaraan…'
+                  ? 'walking to the vehicle…'
                   : playtestHud.riderState === 'boarding'
-                    ? 'naik…'
+                    ? 'boarding…'
                     : playtestHud.riderState === 'exiting'
-                      ? 'turun…'
+                      ? 'leaving…'
                       : `${playtestHud.vehicle?.speedKmh ?? 0} km/h · ${playtestHud.vehicle?.gear ?? ''}`}
               </span>
               {playtestHud.riderState === 'seated' && (
@@ -158,7 +158,7 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
                   onClick={() => engine.interact()}
                   className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
                 >
-                  [E] Turun
+                  [E] Leave
                 </button>
               )}
             </div>
@@ -168,7 +168,7 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
               onClick={() => engine.interact()}
               className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
             >
-              [E] Naik {playtestHud.vehicleNear}
+              [E] Mount {playtestHud.vehicleNear}
             </button>
           ) : playtestHud.actorMode === 'human' ? (
             playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
@@ -204,7 +204,7 @@ export function PlaytestHudView({ hud: playtestHud, engine, trainPlace }: { hud:
                   : `Approaching Horse (${playtestHud.horseDist.toFixed(1)}m · [E] Cancel)`}
               </button>
             ) : playtestHud.horseLocked ? (
-              <span className="px-[4px] text-[11px] text-[#CFCFCF]">Jalan kaki · tidak ada kuda di dekat subjek</span>
+              <span className="px-[4px] text-[11px] text-[#CFCFCF]">On foot · no horse near the subject</span>
             ) : (
               <button
                 type="button"

@@ -31,8 +31,9 @@ export async function openHost() {
   return { browser, url: server.resolvedUrls.local[0], close };
 }
 
-export async function openApp({ width = 1500, height = 950, host } = {}) {
-  const own = host ?? (await openHost()), page = await own.browser.newPage({ viewport: { width, height } }), errors = [];
+/** `scale: 2` untuk foto yang dilihat orang. */
+export async function openApp({ width = 1500, height = 950, scale = 1, host } = {}) {
+  const own = host ?? (await openHost()), page = await own.browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale }), errors = [];
   const close = () => (host ? page.close() : own.close());
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));

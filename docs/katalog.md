@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (45)
+- [Alat kode](#alat-kode) (46)
 
 ## Base map
 
@@ -31,13 +31,13 @@ Daftar baru di `src/maps/catalog.ts`.
 
 | Id | Nama | Isi |
 | --- | --- | --- |
-| `copper_valley` | Copper Valley | Kota koboi 1887 dan sekitarnya: Main Street, rel dan kereta No. 27, jembatan, ngarai, benteng, gurun, Port Belle Rive. |
-| `wpit07` | W.Pit 07 | Tambang dengan delapan kolam pengendapan, instalasi PAC, sump, titik penaatan, dan sungai. Air mengalir. |
-| `gold_mine` | Gold Mine | Tambang terbuka dengan jalan angkut, crusher, dan pabrik. Pickup, haul truck, dan excavator bisa dikendarai. |
-| `what_if` | What If | Kota metropolis modern: tol 2,4 km, 64 gedung, showroom, gunung dan mansion, bandara, pesisir. Mobil bisa dikendarai. |
-| `np01` | NP01 | Ruang klasik dengan pianis dan laboratorium dengan ilmuwan. Di dalamnya ada model otak, neuron, dan sinaps. |
-| `parkour` | Parkour | Arena uji gerak: tangga, teras, menara, batu, dan rintangan bergerak. Untuk playtest. |
-| `rigmo_mart` | Rigmo Mart | Minimarket 24 jam dan parkirannya. Seluruhnya dari data `elements`: contoh membuat base map tanpa kode. |
+| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, bridges, a canyon, a fort, the desert and Port Belle Rive. |
+| `wpit07` | Mine Water Treatment | A mine site with eight settling ponds, a PAC dosing plant, a sump, a compliance point and a river. The water flows. |
+| `gold_mine` | Open-Pit Gold Mine | An open-pit mine with a haul road, a crusher and a plant. The pickup, haul truck and excavator can be driven. |
+| `what_if` | Metro Coast | A modern metropolis: 2.4 km of highway, 64 buildings, a showroom, a mountain with a mansion, an airport and a coastline. Cars can be driven. |
+| `np01` | Neuro Lab | A classical room with a pianist and a laboratory with a scientist. Inside are models of the brain, neurons and synapses. |
+| `parkour` | Motion Test Arena | A motion test course: stairs, terraces, towers, boulders and moving obstacles. For playtests. |
+| `rigmo_mart` | Midnight Mart | A 24-hour convenience store with its parking lot. Built entirely from `elements` data: an example of a base map without code. |
 
 ## Perubahan map
 
@@ -70,15 +70,15 @@ Daftar baru di `src/sim/vehicles/catalog.ts`.
 
 | Id | Nama | Isi |
 | --- | --- | --- |
-| `pickup` | Pickup LV-12 | Pickup 4×4 tambang. Kabin, pintu, dan jalur naik lengkap. |
-| `haul_truck` | Haul Truck HT-07 | Truk tambang 40 ton. Bak bisa naik turun (B / N). |
-| `excavator` | Excavator EX-03 | Excavator 70 ton. Lengan, bucket, dan putaran kabin bisa dikendalikan. |
-| `sedan` | Kronos 2.5T Sedan | Sedan bensin. |
-| `suv` | Crestwood SUV | SUV mewah. |
-| `ev` | Solaris EV Fastback | Mobil listrik. |
-| `gt` | Aurelia Grand Tourer V12 | Grand tourer dua pintu. |
-| `nucleon_x1` | Nucleon X-1 | Mobil konsep tenaga nuklir. |
-| `semi` | Truk gandeng | Truk jalan raya. |
+| `pickup` | Pickup LV-12 | 4×4 mining pickup with a full cabin, doors and boarding steps. |
+| `haul_truck` | Haul Truck HT-07 | 40 tonne mining truck. The bed raises and lowers (B / N). |
+| `excavator` | Excavator EX-03 | 70 tonne excavator. The arm, bucket and cab swing can be controlled. |
+| `sedan` | Kronos 2.5T Sedan | Petrol sedan. |
+| `suv` | Crestwood SUV | Luxury SUV. |
+| `ev` | Solaris EV Fastback | Electric car. |
+| `gt` | Aurelia Grand Tourer V12 | Two-door grand tourer. |
+| `nucleon_x1` | Nucleon X-1 | Nuclear-powered concept car. |
+| `semi` | Semi Truck | Highway truck. |
 
 ## Benda
 
@@ -88,34 +88,34 @@ Daftar baru di `src/assets/catalog.ts`.
 
 | Id | Nama | Kelompok | Isi |
 | --- | --- | --- | --- |
-| `gold_bar` | Batang emas | Genggam | 20 cm, bisa digenggam. |
-| `gold_chest` | Peti emas | Barat lama | Peti kayu berengsel, 60 × 94 cm. Tutup dan gemboknya bisa digerakkan. |
-| `satchel` | Tas kulit | Genggam | Tas selempang pinggul. |
-| `pocket_watch` | Jam saku | Genggam | Jam emas 49 mm. Tutup bisa dibuka, jam bisa diatur. |
-| `watch_chain` | Rantai jam | Genggam | Rantai yang melengkung antara dua titik. |
-| `lunch_pail` | Kotak makan | Genggam | Kotak enamel dengan pengait dan tutup yang bisa dibuka. |
-| `pay_bag` | Kantong upah | Genggam | Kantong kanvas bertulisan nama regu. |
-| `apple` | Apel | Genggam | Apel merah dengan tangkai. |
-| `stone` | Batu | Genggam | Batu segenggam. |
-| `crate` | Peti kargo | Barat lama | Peti papan yang bisa diangkat dua tangan. |
-| `water_barrel` | Tong air | Barat lama | Tong kayu bersimpai besi berisi air. |
-| `hand_truck` | Troli barang | Barat lama | Troli dua roda untuk dek muat. |
-| `rope_coil` | Gulungan tali | Barat lama | Tali dek yang digulung. |
-| `empty_sacks` | Tumpukan karung | Barat lama | Lima karung goni kosong. |
-| `pickaxe` | Beliung | Barat lama | Beliung bergagang kayu 90 cm. |
-| `ledger` | Buku besar | Genggam | Buku kas bersampul kulit, 21 × 27 cm. |
-| `lantern` | Lentera | Barat lama | Lentera minyak yang menyala, dengan cahaya sendiri. |
-| `drill_rig` | Mesin bor lubang ledak | Tambang | Rig bor beroda rantai. Menara dan batang bor bisa digerakkan. |
-| `anfo_truck` | Truk pengisi ANFO | Tambang | Truk tangki bahan peledak dengan lengan pengisi. |
-| `seismograph` | Stasiun seismograf | Tambang | Alat ukur getaran tanah pada tripod. |
-| `ford_nucleon` | Ford Nucleon 1958 | Kota modern | Mobil konsep pajangan, tidak bisa dikendarai. |
-| `executive_jet` | Jet pribadi | Kota modern | Jet eksekutif. |
-| `airliner` | Pesawat penumpang | Kota modern | Pesawat berbadan lebar. |
-| `jetway` | Garbarata | Kota modern | Jembatan penumpang 24 m. |
-| `airport_tug` | Penarik bagasi | Kota modern | Traktor bandara dengan gerobak bagasi. |
-| `yacht` | Superyacht 70 m | Kota modern | Kapal pesiar pribadi dengan radar berputar. |
-| `smartphone` | Ponsel | Genggam | Ponsel modern dengan layar menyala. |
-| `vintage_house` | Rumah vintage | Bangunan | Rumah kayu Amerika dengan interior, dari file glb. CC-BY-NC 4.0 (Katydid, Sketchfab): jangan dipakai di video yang dimonetisasi atau kerja klien. |
+| `gold_bar` | Gold Bar | Handheld | 20 cm, fits in a hand. |
+| `gold_chest` | Gold Chest | Old West | Hinged wooden chest, 60 × 94 cm. The lid and padlock can move. |
+| `satchel` | Leather Satchel | Handheld | Worn across the body at the hip. |
+| `pocket_watch` | Pocket Watch | Handheld | 49 mm gold watch. The cover opens and the time can be set. |
+| `watch_chain` | Watch Chain | Handheld | A chain that hangs between two points. |
+| `lunch_pail` | Lunch Pail | Handheld | Enamel pail with a latch and a lid that opens. |
+| `pay_bag` | Pay Pouch | Handheld | Canvas pouch printed with the crew name. |
+| `apple` | Apple | Handheld | Red apple with a stem. |
+| `stone` | Rock | Handheld | A fist-sized rock. |
+| `crate` | Cargo Crate | Old West | Plank crate that two hands can lift. |
+| `water_barrel` | Water Barrel | Old West | Wooden barrel with iron hoops, filled with water. |
+| `hand_truck` | Hand Truck | Old West | Two-wheeled cart for the cargo deck. |
+| `rope_coil` | Rope Coil | Old West | Coiled deck rope. |
+| `empty_sacks` | Sack Pile | Old West | Five empty burlap sacks. |
+| `pickaxe` | Pickaxe | Old West | Pickaxe with a 90 cm wooden handle. |
+| `ledger` | Ledger | Handheld | Leather-bound cash book, 21 × 27 cm. |
+| `lantern` | Lantern | Old West | A lit oil lantern with its own light. |
+| `drill_rig` | Blast Hole Drill | Mining | Tracked drill rig. The mast and drill rod can move. |
+| `anfo_truck` | ANFO Truck | Mining | Explosives tanker with a charging arm. |
+| `seismograph` | Seismograph Station | Mining | Ground vibration monitor on a tripod. |
+| `ford_nucleon` | Ford Nucleon 1958 | Modern City | Concept car for display, cannot be driven. |
+| `executive_jet` | Private Jet | Modern City | Executive jet. |
+| `airliner` | Airliner | Modern City | Wide-body aircraft. |
+| `jetway` | Jet Bridge | Modern City | 24 m passenger bridge. |
+| `airport_tug` | Baggage Tug | Modern City | Airport tractor with baggage carts. |
+| `yacht` | Superyacht 70 m | Modern City | Private cruiser with a turning radar. |
+| `smartphone` | Phone | Handheld | Modern phone with a lit screen. |
+| `vintage_house` | Vintage House | Buildings | American wooden house with an interior, from a glb file. CC-BY-NC 4.0 (Katydid, Sketchfab): do not use it in monetized videos or client work. |
 
 ## Look
 
@@ -125,19 +125,19 @@ Daftar baru di `src/look/presets.ts`.
 
 | Id | Nama | Jenis | Isi |
 | --- | --- | --- | --- |
-| `map` | Bawaan map | suasana | Cahaya asli map dengan pewarnaan standar. |
-| `wpit07` | W.Pit 07 | suasana | Siang film: matahari hangat, awan 8K, udara berdebu, warna tertahan. |
-| `pagi` | Pagi berkabut | suasana | Matahari rendah, kabut tebal, warna lembut. |
-| `senja` | Senja | suasana | Matahari hampir terbenam, langit jingga, bayangan panjang. |
-| `mendung` | Mendung | suasana | Cahaya rata tanpa bayangan tajam. |
-| `malam` | Malam bulan | suasana | Bulan, bintang, dan lampu bangunan menyala. |
-| `netral` | Tanpa filter | filter | Semua pewarnaan netral. |
-| `aksi` | Aksi | filter | Kontras keras, bayangan kebiruan, sorotan jingga. |
-| `tegang` | Tegang | filter | Dingin, pudar, dan sempit. |
-| `kenangan` | Kenangan | filter | Hangat, hitam pudar, dan berpendar. |
-| `noir` | Hitam putih | filter | Film noir berkontras tinggi. |
-| `sepia` | Foto tua | filter | Sepia dengan butiran kasar. |
-| `hdr` | HDR | filter | Bagian gelap terangkat, warna penuh, detail tajam. |
+| `map` | Map Default | suasana | The map's own light with standard grading. |
+| `wpit07` | Film Daylight | suasana | Film daylight: warm sun, 8K clouds, dusty air, restrained colors. |
+| `pagi` | Misty Morning | suasana | Low sun, thick fog, soft colors. |
+| `senja` | Golden Hour | suasana | Sun close to the horizon, orange sky, long shadows. |
+| `mendung` | Overcast | suasana | Even light without hard shadows. |
+| `malam` | Moonlit Night | suasana | Moon, stars and glowing building lights. |
+| `netral` | Neutral | filter | Every grading control at zero. |
+| `aksi` | Teal & Orange | filter | Hard contrast, blue shadows, orange highlights. |
+| `tegang` | Cold Suspense | filter | Cold, faded and closed in. |
+| `kenangan` | Warm Nostalgia | filter | Warm, with faded blacks and a soft glow. |
+| `noir` | Film Noir | filter | High-contrast black and white. |
+| `sepia` | Vintage Sepia | filter | Sepia with coarse grain. |
+| `hdr` | HDR | filter | Lifted shadows, full color, sharp detail. |
 
 ## Slider look
 
@@ -147,47 +147,47 @@ Daftar baru di `src/look/params.ts`.
 
 | Id | Kelompok | Nama | Rentang |
 | --- | --- | --- | --- |
-| `sunPower` | Matahari | Terang | 0 sampai 8 |
-| `sunColor` | Matahari | Warna | warna |
-| `sunAzimuth` | Matahari | Arah | -180 sampai 180 ° |
-| `sunHeight` | Matahari | Tinggi | 2 sampai 90 ° |
-| `shadow` | Matahari | Gelap bayangan | 0 sampai 1 |
-| `shadowSoft` | Matahari | Lembut bayangan | 0 sampai 8 |
-| `sky` | Langit | Langit | polos, cerah, awan, gradasi, malam |
-| `skyPower` | Langit | Terang langit | 0 sampai 3 |
-| `skyTint` | Langit | Warna langit | warna |
-| `skyTurn` | Langit | Putar langit | -180 sampai 180 ° |
-| `view` | Udara | Jarak pandang | 20 sampai 12000 m |
-| `fogFrom` | Udara | Kabut mulai dari | 0 sampai 3000 m |
-| `airColor` | Udara | Warna kabut | warna |
-| `haze` | Udara | Kabut jauh | 0 sampai 1 |
-| `ambient` | Cahaya sekitar | Terang | 0 sampai 4 |
-| `ambientSky` | Cahaya sekitar | Dari atas | warna |
-| `ambientGround` | Cahaya sekitar | Dari tanah | warna |
-| `rim` | Cahaya sekitar | Cahaya belakang | 0 sampai 3 |
-| `rimColor` | Cahaya sekitar | Warna belakang | warna |
-| `rimTurn` | Cahaya sekitar | Arah belakang | -180 sampai 180 ° |
-| `rimHeight` | Cahaya sekitar | Tinggi belakang | 0 sampai 90 ° |
-| `reflect` | Cahaya sekitar | Pantulan langit | 0 sampai 3 |
-| `night` | Cahaya sekitar | Lampu malam | nyala atau mati |
-| `surface` | Permukaan | Gaya | kartun, realistis |
-| `exposure` | Lensa | Pencahayaan | -4 sampai 4 EV |
-| `tone` | Lensa | Kurva cahaya | film, agx, netral |
-| `bloom` | Lensa | Bloom | 0 sampai 6 |
-| `bloomFrom` | Lensa | Ambang bloom | 0.2 sampai 4 |
-| `contact` | Lensa | Bayangan lipatan | 0 sampai 3 |
-| `sharpen` | Lensa | Ketajaman | 0 sampai 1.5 |
-| `vignette` | Lensa | Vinyet | 0 sampai 1 |
-| `grain` | Lensa | Grain | 0 sampai 1 |
-| `saturation` | Filter warna | Saturasi | 0 sampai 2 |
-| `vibrance` | Filter warna | Vibrance | -1 sampai 1.5 |
-| `contrast` | Filter warna | Kontras | -2 sampai 4 |
-| `hdr` | Filter warna | HDR | 0 sampai 1 |
-| `fade` | Filter warna | Hitam pudar | 0 sampai 0.3 |
-| `temperature` | Filter warna | Suhu | -1 sampai 1 |
-| `tint` | Filter warna | Tint | -1 sampai 1 |
-| `shadowCool` | Filter warna | Bayangan dingin | -2 sampai 4 |
-| `highWarm` | Filter warna | Sorotan hangat | -2 sampai 6 |
+| `sunPower` | Sun | Intensity | 0 sampai 8 |
+| `sunColor` | Sun | Color | warna |
+| `sunAzimuth` | Sun | Direction | -180 sampai 180 ° |
+| `sunHeight` | Sun | Elevation | 2 sampai 90 ° |
+| `shadow` | Sun | Shadow Strength | 0 sampai 1 |
+| `shadowSoft` | Sun | Shadow Softness | 0 sampai 8 |
+| `sky` | Sky | Sky | polos, cerah, awan, gradasi, malam |
+| `skyPower` | Sky | Sky Brightness | 0 sampai 3 |
+| `skyTint` | Sky | Sky Tint | warna |
+| `skyTurn` | Sky | Sky Rotation | -180 sampai 180 ° |
+| `view` | Atmosphere | View Distance | 20 sampai 12000 m |
+| `fogFrom` | Atmosphere | Fog Start | 0 sampai 3000 m |
+| `airColor` | Atmosphere | Fog Color | warna |
+| `haze` | Atmosphere | Distance Haze | 0 sampai 1 |
+| `ambient` | Ambient Light | Intensity | 0 sampai 4 |
+| `ambientSky` | Ambient Light | From Above | warna |
+| `ambientGround` | Ambient Light | From Ground | warna |
+| `rim` | Ambient Light | Rim Light | 0 sampai 3 |
+| `rimColor` | Ambient Light | Rim Color | warna |
+| `rimTurn` | Ambient Light | Rim Direction | -180 sampai 180 ° |
+| `rimHeight` | Ambient Light | Rim Elevation | 0 sampai 90 ° |
+| `reflect` | Ambient Light | Sky Reflections | 0 sampai 3 |
+| `night` | Ambient Light | Night Lights | nyala atau mati |
+| `surface` | Surface | Style | kartun, realistis |
+| `exposure` | Lens | Exposure | -4 sampai 4 EV |
+| `tone` | Lens | Tone Curve | film, agx, netral |
+| `bloom` | Lens | Bloom | 0 sampai 6 |
+| `bloomFrom` | Lens | Bloom Threshold | 0.2 sampai 4 |
+| `contact` | Lens | Contact Shadows | 0 sampai 3 |
+| `sharpen` | Lens | Sharpness | 0 sampai 1.5 |
+| `vignette` | Lens | Vignette | 0 sampai 1 |
+| `grain` | Lens | Grain | 0 sampai 1 |
+| `saturation` | Color Grading | Saturation | 0 sampai 2 |
+| `vibrance` | Color Grading | Vibrance | -1 sampai 1.5 |
+| `contrast` | Color Grading | Contrast | -2 sampai 4 |
+| `hdr` | Color Grading | HDR | 0 sampai 1 |
+| `fade` | Color Grading | Faded Blacks | 0 sampai 0.3 |
+| `temperature` | Color Grading | Temperature | -1 sampai 1 |
+| `tint` | Color Grading | Tint | -1 sampai 1 |
+| `shadowCool` | Color Grading | Cool Shadows | -2 sampai 4 |
+| `highWarm` | Color Grading | Warm Highlights | -2 sampai 6 |
 
 ## Pemeran
 
@@ -197,44 +197,44 @@ Daftar baru di `src/studio/cast.ts`.
 
 | Id | Nama | Peran | Pakaian |
 | --- | --- | --- | --- |
-| `walt` | Walt | Sheriff | Rompi kulit, bintang kuningan, topi krem |
-| `eli` | Eli | Deputi | Kemeja merah, rompi hitam, lencana kecil |
-| `jack` | Jack | Bandit | Serba hitam, bandana merah, sabuk peluru |
-| `hank` | Hank | Tukang pelana | Celemek kulit dan pelana di bahu |
-| `clara` | Clara | Peternak | Kemeja kotak, jins, topi cokelat |
-| `mara` | Mara Quinn | Pemburu bayaran | Duster kelabu, syal merah tua, sabuk peluru, topi hitam lebar |
-| `abe` | Abe | Penambang tua | Baju lusuh, suspender, topi kempis |
-| `billy` | Billy | Loper koran | Topi pet, kemeja garis, celana pendek |
-| `moe` | Moe | Bartender | Kemeja putih, rompi, dasi kupu-kupu |
-| `rosa` | Rosa | Penyanyi saloon | Gaun merah, bulu di rambut |
-| `doc` | Doc | Dokter kota | Jas gelap, topi bowler, kacamata |
-| `silas` | Silas Kane | Pria Berjubah Hitam | Jubah duster hitam panjang, topi pendeta lebar, syal merah tua |
-| `vance` | Mayor Vance | Walikota Blackwater | Topi tinggi sutra, rompi beludru marun, rantai jam emas |
+| `walt` | Walt | Sheriff | Leather vest, brass star, cream hat |
+| `eli` | Eli | Deputy | Red shirt, black vest, small badge |
+| `jack` | Jack | Bandit | All black, red bandana, gun belt |
+| `hank` | Hank | Saddler | Leather apron with a saddle on the shoulder |
+| `clara` | Clara | Rancher | Plaid shirt, jeans, brown hat |
+| `mara` | Mara Quinn | Bounty Hunter | Grey duster, dark red scarf, gun belt, wide black hat |
+| `abe` | Abe | Old Miner | Worn clothes, suspenders, flat hat |
+| `billy` | Billy | Newsboy | Flat cap, striped shirt, shorts |
+| `moe` | Moe | Bartender | White shirt, vest, bow tie |
+| `rosa` | Rosa | Saloon Singer | Red dress, feather in the hair |
+| `doc` | Doc | Town Doctor | Dark coat, bowler hat, glasses |
+| `silas` | Silas Kane | Man in the Black Coat | Long black duster, wide preacher hat, dark red scarf |
+| `vance` | Mayor Vance | Mayor of Blackwater | Silk top hat, maroon velvet vest, gold watch chain |
 | `bloom_ruth` | Ruth Hale | Mother | Sage blouse and linen collar |
 | `bloom_caleb` | Caleb Hale | Outlaw, 29 | Ivory work shirt, oxblood scarf and wide brim |
 | `tlb_caleb` | Caleb Hale | Outlaw, 26 | Ivory work shirt, dark vest, oxblood scarf, wide brim, holster |
-| `btr_billy` | Billy Hale | Pegawai istal, 19 | Kemeja linen krem, rompi indigo pudar, bandana karat, topi lusuh |
-| `btr_cole` | Cole Baker | Perampok, 30 | Mantel debu cokelat, rompi hitam, topi lebar |
-| `btr_murphy` | Murphy | Pekerja dek muat Silver Cut, 40-an | Kemeja kanvas oker, suspender, topi pekerja |
-| `btr_thomas` | Thomas Miller | Pengawal pengiriman upah, 45 | Seragam hijau botol, kancing kuningan, topi pengawal |
-| `btr_jack` | Jack Morgan | Kepala pengawal pengiriman upah, 38 | Seragam hijau gelap berlis emas, lencana bintang |
-| `btr_ellis` | Ellis | Pekerja regu barat | Kemeja sage, celemek kulit |
-| `btr_lee` | Lee | Pekerja regu barat | Kemeja linen, suspender |
-| `btr_don` | Don | Pekerja regu barat | Kemeja bata, topi pekerja |
-| `ww_samuel` | Samuel Vale | Mandor Blackwood | Kemeja tambang, suspender kulit, arloji saku |
-| `ww_lizzie` | Elizabeth Whitmore | Penumpang Willow Valley | Gaun biru robek, pita merah, tanpa sepatu |
-| `de_cole` | Cole | Perencana rombongan | Kemeja kelabu-biru, rompi kulit, topi cokelat tua |
-| `de_benny` | Benny | Si bawel | Kemeja mustard, suspender, topi didorong ke belakang, TANPA SEPATU |
-| `de_abe` | Abe | Badan besar, pendiam | Kemeja cokelat, rompi gelap, topi pipih |
-| `de_walt` | Walt | Pria tua yang tenang | Kemeja krem, rompi cokelat, topi lebar krem, dasi bolo |
-| `cole` | Cole | Penjaga benteng | Kemeja kelabu, rompi kulit gelap, sabuk peluru |
-| `mine_eng` | Ir. Raka | Blast Engineer | Helm proyek putih ber-headlamp, rompi high-vis kuning-hijau reflektif, radio bahu, sepatu safety |
-| `mine_geo` | Sari | Geotechnical Engineer | Helm proyek putih, rompi high-vis oranye reflektif, kemeja lapangan biru-abu, sepatu safety |
-| `mine_crew` | Budi | Blasting Specialist | Helm kuning + earmuff pelindung telinga, rompi blaster merah-oranye reflektif, sabuk kerja |
-| `nw_billionaire` | Triliuner | Pemilik Grand Tourer V12 | Jas blazer Italia charcoal, kemeja sutra terang, saputangan saku biru es, jam tangan platinum |
-| `nw_sales` | Konsultan Nucleon | Private Showroom Concierge | Setelan jas navy modern, kemeja putih, dasi biru-perak |
-| `nw_civ_a` | Pengemudi Bensin | Pemilik Sedan Bensin | Jaket bomber abu-biru urban, kaus putih, celana denim gelap |
-| `nw_civ_b` | Pengemudi EV | Pemilik Mobil Listrik | Jaket kasual slate, kaus abu terang, celana chino gelap |
+| `btr_billy` | Billy Hale | Stable Hand, 19 | Cream linen shirt, faded indigo vest, rust bandana, worn hat |
+| `btr_cole` | Cole Baker | Outlaw, 30 | Brown dust coat, black vest, wide hat |
+| `btr_murphy` | Murphy | Silver Cut Freight Deck Worker, 40s | Ochre canvas shirt, suspenders, worker hat |
+| `btr_thomas` | Thomas Miller | Payroll Guard, 45 | Bottle-green uniform, brass buttons, guard cap |
+| `btr_jack` | Jack Morgan | Head Payroll Guard, 38 | Dark green uniform with gold trim, star badge |
+| `btr_ellis` | Ellis | Western Crew Worker | Sage shirt, leather apron |
+| `btr_lee` | Lee | Western Crew Worker | Linen shirt, suspenders |
+| `btr_don` | Don | Western Crew Worker | Brick-red shirt, worker hat |
+| `ww_samuel` | Samuel Vale | Blackwood Foreman | Mining shirt, leather suspenders, pocket watch |
+| `ww_lizzie` | Elizabeth Whitmore | Willow Valley Passenger | Torn blue dress, red ribbon, no shoes |
+| `de_cole` | Cole | Planner of the Group | Blue-grey shirt, leather vest, dark brown hat |
+| `de_benny` | Benny | The Talker | Mustard shirt, suspenders, hat pushed back, NO SHOES |
+| `de_abe` | Abe | Big and Quiet | Brown shirt, dark vest, flat hat |
+| `de_walt` | Walt | Calm Old Man | Cream shirt, brown vest, wide cream hat, bolo tie |
+| `cole` | Cole | Fort Guard | Grey shirt, dark leather vest, gun belt |
+| `mine_eng` | Ir. Raka | Blast Engineer | White hard hat with headlamp, reflective yellow-green high-vis vest, shoulder radio, safety boots |
+| `mine_geo` | Sari | Geotechnical Engineer | White hard hat, reflective orange high-vis vest, blue-grey field shirt, safety boots |
+| `mine_crew` | Budi | Blasting Specialist | Yellow hard hat with ear muffs, reflective red-orange blaster vest, work belt |
+| `nw_billionaire` | Billionaire | Owner of the Grand Tourer V12 | Charcoal Italian blazer, light silk shirt, ice blue pocket square, platinum watch |
+| `nw_sales` | Nucleon Consultant | Private Showroom Concierge | Modern navy suit, white shirt, blue-silver tie |
+| `nw_civ_a` | Petrol Driver | Owner of the Petrol Sedan | Grey-blue bomber jacket, white T-shirt, dark jeans |
+| `nw_civ_b` | EV Driver | Owner of the Electric Car | Casual slate jacket, light grey T-shirt, dark chinos |
 
 ## Potongan kostum
 
@@ -244,12 +244,12 @@ Daftar baru di `src/studio/wardrobeParts.ts`.
 
 | Kelompok | Potongan |
 | --- | --- |
-| Topi | `hat.walt` Topi koboi krem (Walt) · `hat.eli` Topi koboi cokelat (Eli) · `hat.jack` Topi koboi hitam miring (Jack) · `hat.cole` Topi lebar gelap (Cole) · `hat.clara` Topi cokelat berpita krem (Clara) · `hat.caleb` Topi lebar cokelat tua (Caleb) · `hat.btr_billy` Topi lusuh miring (Billy Hale) · `hat.btr_cole` Topi lebar gelap (Cole Baker) · `hat.murphy` Topi pekerja rendah (Murphy) · `hat.don` Topi pekerja rendah terang (Don) · `hat.ellis` Topi lusuh (Ellis) · `hat.lee` Topi lusuh terang (Lee) · `hat.de_cole` Topi cokelat tua (Cole, Dead Eye) · `hat.benny` Topi didorong ke belakang (Benny) · `hat.de_abe` Topi pipih (Abe, Dead Eye) · `hat.de_walt` Topi lebar krem (Walt, Dead Eye) · `hat.guard` Topi pet pengawal (Thomas) · `hat.guardChief` Topi pet kepala pengawal (Jack Morgan) · `hat.abe` Topi kempis (Abe) · `hat.newsboy` Topi pet loper (Billy) · `hat.bowler` Topi bowler (Doc) · `hat.undertaker` Topi datar lebar berpita perak (Silas) · `hat.tophat` Topi tinggi sutra (Vance) · `hat.hardhatWhite` Helm proyek putih ber-headlamp (Ir. Raka) · `hat.hardhatYellow` Helm proyek kuning ber-headlamp (Budi) |
-| Rambut tambahan | `hair.ruthBun` Sanggul rendah (Ruth) · `hair.braid` Kepang belakang (Clara) · `hair.slick` Rambut klimis belah tengah (Moe) · `hair.rosaBun` Sanggul, bunga & bulu (Rosa) · `hair.sideburns` Cambang (Samuel) · `hair.whitmore` Rambut panjang terurai (Elizabeth) · `hair.executive` Rambut klimis eksekutif (Triliuner) · `hair.casual` Rambut kasual modern |
-| Baju luar | `vest` Rompi (warna lis) · `vest.velvet` Rompi beludru & kemeja putih berdasi (Vance) · `duster` Mantel debu panjang terbuka (Cole Baker) · `suspenders.work` Suspender kulit depan-belakang (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspender & gesper (Benny) · `suspenders.abe` Suspender lusuh & kantong (Abe) · `suspenders.samuel` Suspender berkancing kuningan & manset (Samuel) · `apron.ellis` Celemek kerja (Ellis) · `apron.leather` Celemek kulit tukang pelana (Hank) · `apron.bar` Celemek putih bartender (Moe) · `uniform.guard` Jas seragam berkancing kuningan (Thomas) · `uniform.guardChief` Jas seragam berlis emas (Jack Morgan) · `coat.doc` Jas terbuka, kemeja putih & dasi (Doc) · `coat.silas` Jubah duster hitam panjang & cravat (Silas) · `suit.exec` Setelan jas berlapel (Triliuner) · `jacket.urban` Jaket urban beritsleting · `vest.hiviz` Rompi high-vis reflektif · `pattern.plaid` Motif kotak-kotak (Clara) · `pattern.stripe` Kemeja garis biru (Billy) · `dress.saloon` Gaun saloon mengembang (Rosa) · `dress.whitmore` Gaun lengan balon, rok berlipit (Elizabeth) |
-| Leher | `collar.ruth` Kerah linen & bros (Ruth) · `bandana.trim` Bandana (warna lis) · `bandana.caleb` Bandana merah darah (Caleb) · `bandana.rust` Bandana karat (Billy Hale) · `bandana.brown` Bandana cokelat (Cole Baker) · `bandana.gold` Bandana kuning (Eli) · `tie.bolo` Dasi bolo (Walt, Dead Eye) · `tie.bow` Dasi kupu-kupu (Moe) · `tie.slim` Dasi ramping biru-perak (Konsultan) · `tab.walt` Kerah tegak krem (Walt) · `tab.murphy` Kerah linen (Murphy) |
-| Sabuk & senjata | `belt.caleb` Sabuk cokelat, gesper emas (Caleb) · `belt.btr_billy` Sabuk lusuh (Billy Hale) · `belt.btr_cole` Sabuk gelap, gesper baja (Cole Baker) · `belt.work` Sabuk kerja (Murphy) · `belt.guard` Sabuk kulit pengawal · `belt.gunmetal` Sabuk gelap, gesper perak (Cole) · `belt.western` Sabuk koboi (Walt) · `belt.jack` Sabuk hitam, gesper krom (Jack) · `belt.clara` Sabuk cokelat (Clara) · `belt.samuel` Sabuk tambang (Samuel) · `belt.navy` Sabuk biru tua (Elizabeth) · `belt.silas` Sabuk hitam, gesper perak (Silas) · `belt.vance` Sabuk beludru, gesper emas (Vance) · `belt.mine` Sabuk kerja tambang · `belt.exec` Ikat pinggang jas · `belt.urban` Ikat pinggang kasual · `belt.de_abe` Sabuk cokelat (Abe, Dead Eye) · `holster.left` Sarung pistol kiri · `holster.right` Sarung pistol kanan · `bandolier.jack` Sabuk peluru menyilang (Jack) · `bandolier.cole` Sabuk peluru menyilang kiri (Cole) |
-| Aksesoris | `star.sheriff` Bintang sheriff besar (Walt) · `star.deputy` Bintang deputi kecil (Eli) · `star.chief` Bintang kepala pengawal (Jack Morgan) · `badge.guard` Lencana kuningan (Thomas) · `buttons.caleb` Kancing emas (Caleb) · `pocket.btr_billy` Kantong jam & kancing kayu (Billy Hale) · `saddle.shoulder` Pelana di bahu (Hank) · `bag.news` Tas koran selempang (Billy) · `garters.moe` Gelang lengan merah (Moe) · `glasses.round` Kacamata bulat emas (Doc) · `watch.doc` Rantai jam lurus (Doc) · `watch.vance` Rantai jam saku emas melengkung (Vance) · `watch.samuel` Rantai arloji saku (Samuel) · `glasses.safety` Kacamata safety · `earmuffs.mine` Pelindung telinga (Budi) · `radio.shoulder` Radio HT di bahu · `pocketsquare.exec` Saputangan saku & jam platinum (Triliuner) |
+| Hat | `hat.walt` Cream Cowboy Hat (Walt) · `hat.eli` Brown Cowboy Hat (Eli) · `hat.jack` Tilted Black Cowboy Hat (Jack) · `hat.cole` Dark Wide Hat (Cole) · `hat.clara` Brown Hat with Cream Band (Clara) · `hat.caleb` Dark Brown Wide Hat (Caleb) · `hat.btr_billy` Tilted Worn Hat (Billy Hale) · `hat.btr_cole` Dark Wide Hat (Cole Baker) · `hat.murphy` Low Worker Hat (Murphy) · `hat.don` Light Low Worker Hat (Don) · `hat.ellis` Worn Hat (Ellis) · `hat.lee` Light Worn Hat (Lee) · `hat.de_cole` Dark Brown Hat (Cole, Dead Eye) · `hat.benny` Hat Pushed Back (Benny) · `hat.de_abe` Flat Hat (Abe, Dead Eye) · `hat.de_walt` Wide Cream Hat (Walt, Dead Eye) · `hat.guard` Guard Cap (Thomas) · `hat.guardChief` Head Guard Cap (Jack Morgan) · `hat.abe` Crushed Hat (Abe) · `hat.newsboy` Newsboy Cap (Billy) · `hat.bowler` Bowler Hat (Doc) · `hat.undertaker` Wide Flat Hat with Silver Band (Silas) · `hat.tophat` Silk Top Hat (Vance) · `hat.hardhatWhite` White Hard Hat with Headlamp (Ir. Raka) · `hat.hardhatYellow` Yellow Hard Hat with Headlamp (Budi) |
+| Extra Hair | `hair.ruthBun` Low Bun (Ruth) · `hair.braid` Back Braid (Clara) · `hair.slick` Slick Center-Parted Hair (Moe) · `hair.rosaBun` Bun with Flower & Feather (Rosa) · `hair.sideburns` Sideburns (Samuel) · `hair.whitmore` Long Loose Hair (Elizabeth) · `hair.executive` Slick Executive Hair (Billionaire) · `hair.casual` Modern Casual Hair |
+| Outerwear | `vest` Vest (Trim Color) · `vest.velvet` Velvet Vest & White Shirt with Tie (Vance) · `duster` Open Long Dust Coat (Cole Baker) · `suspenders.work` Leather Suspenders Front & Back (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspenders & Buckles (Benny) · `suspenders.abe` Worn Suspenders & Pocket (Abe) · `suspenders.samuel` Brass-Button Suspenders & Cuffs (Samuel) · `apron.ellis` Work Apron (Ellis) · `apron.leather` Saddler's Leather Apron (Hank) · `apron.bar` White Bartender Apron (Moe) · `uniform.guard` Brass-Button Uniform Coat (Thomas) · `uniform.guardChief` Gold-Trimmed Uniform Coat (Jack Morgan) · `coat.doc` Open Coat, White Shirt & Tie (Doc) · `coat.silas` Long Black Duster & Cravat (Silas) · `suit.exec` Suit with Lapels (Billionaire) · `jacket.urban` Zipped Urban Jacket · `vest.hiviz` Reflective High-Vis Vest · `pattern.plaid` Plaid Pattern (Clara) · `pattern.stripe` Blue Striped Shirt (Billy) · `dress.saloon` Full Saloon Dress (Rosa) · `dress.whitmore` Balloon-Sleeve Dress, Pleated Skirt (Elizabeth) |
+| Neck | `collar.ruth` Linen Collar & Brooch (Ruth) · `bandana.trim` Bandana (Trim Color) · `bandana.caleb` Blood-Red Bandana (Caleb) · `bandana.rust` Bandana karat (Billy Hale) · `bandana.brown` Brown Bandana (Cole Baker) · `bandana.gold` Yellow Bandana (Eli) · `tie.bolo` Bolo Tie (Walt, Dead Eye) · `tie.bow` Bow Tie (Moe) · `tie.slim` Slim Blue-Silver Tie (Consultant) · `tab.walt` Cream Stand Collar (Walt) · `tab.murphy` Linen Collar (Murphy) |
+| Belts & Weapons | `belt.caleb` Brown Belt, Gold Buckle (Caleb) · `belt.btr_billy` Worn Belt (Billy Hale) · `belt.btr_cole` Dark Belt, Steel Buckle (Cole Baker) · `belt.work` Work Belt (Murphy) · `belt.guard` Leather Guard Belt · `belt.gunmetal` Dark Belt, Silver Buckle (Cole) · `belt.western` Cowboy Belt (Walt) · `belt.jack` Black Belt, Chrome Buckle (Jack) · `belt.clara` Brown Belt (Clara) · `belt.samuel` Mining Belt (Samuel) · `belt.navy` Dark Blue Belt (Elizabeth) · `belt.silas` Black Belt, Silver Buckle (Silas) · `belt.vance` Velvet Belt, Gold Buckle (Vance) · `belt.mine` Mining Work Belt · `belt.exec` Suit Belt · `belt.urban` Casual Belt · `belt.de_abe` Brown Belt (Abe, Dead Eye) · `holster.left` Left Holster · `holster.right` Right Holster · `bandolier.jack` Cross-Body Gun Belt (Jack) · `bandolier.cole` Left Cross-Body Gun Belt (Cole) |
+| Accessories | `star.sheriff` Large Sheriff Star (Walt) · `star.deputy` Small Deputy Star (Eli) · `star.chief` Head Guard Star (Jack Morgan) · `badge.guard` Brass Badge (Thomas) · `buttons.caleb` Gold Buttons (Caleb) · `pocket.btr_billy` Watch Pocket & Wooden Buttons (Billy Hale) · `saddle.shoulder` Saddle on the Shoulder (Hank) · `bag.news` Newspaper Bag (Billy) · `garters.moe` Red Sleeve Garters (Moe) · `glasses.round` Round Gold Glasses (Doc) · `watch.doc` Straight Watch Chain (Doc) · `watch.vance` Curved Gold Watch Chain (Vance) · `watch.samuel` Pocket Watch Chain (Samuel) · `glasses.safety` Safety Glasses · `earmuffs.mine` Ear Muffs (Budi) · `radio.shoulder` Shoulder Radio · `pocketsquare.exec` Pocket Square & Platinum Watch (Billionaire) |
 
 ## Kuda
 
@@ -259,20 +259,20 @@ Daftar baru di `src/sim/horseCustomization.ts`.
 
 | Bulu | Nama | Kuda siap pakai |
 | --- | --- | --- |
-| `chestnut` | Chestnut Frontier | Blaze, Copper, Kuda Nora |
-| `bay` | Blood Bay | Kuda Jack, Kuda Cole |
+| `chestnut` | Chestnut Frontier | Blaze, Copper, Nora's Horse |
+| `bay` | Blood Bay | Jack's Horse, Cole's Horse |
 | `buckskin` | Mustang Buckskin (Dun) | Dusty |
-| `palomino` | Golden Palomino | Kuda Benny |
+| `palomino` | Golden Palomino | Benny's Horse |
 | `cremello` | Ivory Cremello | Belle |
-| `grulla` | Silver Grulla (Dun Stripe) | Kuda Mara |
-| `dappleGray` | Dapple Grey | Ghost, Kuda Walt |
+| `grulla` | Silver Grulla (Dun Stripe) | Mara's Horse |
+| `dappleGray` | Dapple Grey | Ghost, Walt's Horse |
 | `pintoTobiano` | Tobiano Paint (Chestnut & White) | Dusty (pinto) |
 | `pintoPiebald` | Charcoal Piebald (Dark Grey & White) | Shadow |
-| `pintoOvero` | Frame Overo (Buckskin & White) | Kuda overo |
-| `appaloosaBlanket` | Appaloosa Spotted Blanket | Kuda appaloosa selimut |
+| `pintoOvero` | Frame Overo (Buckskin & White) | Overo Horse |
+| `appaloosaBlanket` | Appaloosa Spotted Blanket | Blanket Appaloosa Horse |
 | `appaloosaLeopard` | Leopard Appaloosa | Ranger |
 | `strawberryRoan` | Strawberry Roan | Rosie |
-| `blueRoan` | Blue Roan | Kuda Hank, Kuda Abe |
+| `blueRoan` | Blue Roan | Hank's Horse, Abe's Horse |
 
 ## Pose
 
@@ -282,36 +282,36 @@ Daftar baru di `src/studio/cast.ts`.
 
 | Id | Gerak |
 | --- | --- |
-| `idle` | Santai |
-| `wave` | Melambai |
-| `point` | Menunjuk |
-| `listen` | Mendengar |
-| `cheer` | Selebrasi |
-| `fold` | Tangan di depan |
-| `hips` | Tangan di pinggang |
-| `draw` | Siap cabut pistol |
-| `tip` | Sentuh topi |
-| `talk` | Menjelaskan |
-| `shrug` | Angkat bahu |
-| `handsUp` | Angkat tangan |
-| `hold` | Memegang |
-| `handshake` | Jabat tangan interaktif |
-| `inspect` | Memeriksa petunjuk |
-| `lantern` | Angkat lentera |
-| `whisper` | Berbisik rahasia |
-| `shockBack` | Tersentak kaget |
-| `badge` | Tunjukkan koin/lencana |
-| `sneak` | Mengendap (jongkok, dekap tas) |
-| `aim` | Membidik pistol (di pelana: ke belakang-kanan) |
-| `aimFwd` | Membidik pistol ke depan (dari pelana) |
-| `doorPull` | Menarik pintu geser (dua tangan di tepi daun pintu, badan condong) |
-| `eat` | Makan (gigit sesekali, mengunyah) |
-| `coin` | Main koin (lempar-tangkap) |
-| `brush` | Menyikat kuda |
-| `hoof` | Memeriksa kaki kuda (jongkok, pegang kaki depan) |
-| `feed` | Menyuapi kuda (tangan ke mulut kuda) |
-| `doze` | Tidur-tiduran (tangan bertaut di perut, kaki selonjor) |
-| `squat` | Jongkok gaya koboi (lengan bertumpu di lutut) |
+| `idle` | Relaxed |
+| `wave` | Waving |
+| `point` | Pointing |
+| `listen` | Listening |
+| `cheer` | Celebrating |
+| `fold` | Hands in Front |
+| `hips` | Hands on Hips |
+| `draw` | Ready to Draw |
+| `tip` | Touching the Hat |
+| `talk` | Explaining |
+| `shrug` | Shrugging |
+| `handsUp` | Hands Up |
+| `hold` | Holding |
+| `handshake` | Interactive Handshake |
+| `inspect` | Examining a Clue |
+| `lantern` | Raising a Lantern |
+| `whisper` | Whispering a Secret |
+| `shockBack` | Startled |
+| `badge` | Showing a Coin or Badge |
+| `sneak` | Sneaking (crouched, holding the bag) |
+| `aim` | Aiming a Gun (in the saddle: back right) |
+| `aimFwd` | Aiming a Gun Forward (from the saddle) |
+| `doorPull` | Pulling a Sliding Door (both hands on the edge, body leaning) |
+| `eat` | Eating (a bite now and then, chewing) |
+| `coin` | Playing with a Coin (toss and catch) |
+| `brush` | Brushing a Horse |
+| `hoof` | Checking a Horse Leg (crouched, holding a front leg) |
+| `feed` | Feeding a Horse (hand at its mouth) |
+| `doze` | Lying Down (hands on the stomach, legs stretched) |
+| `squat` | Cowboy Squat (arms resting on the knees) |
 
 ## Ekspresi
 
@@ -400,14 +400,14 @@ Daftar baru di `src/graphics/clips.ts`.
 
 | Id | Nama | Isi | Isian |
 | --- | --- | --- | --- |
-| `judul` | Kartu judul | Kartu kaca kecil di tengah: judul dan keterangan. | judul, ket, y, besar |
-| `layar` | Layar judul | Layar polos dengan tulisan besar, menggantikan gambar 3D. | judul, ket, latar, besar |
-| `label` | Kapsul teks | Satu baris pendek dalam kapsul, misalnya nama tempat. | isi, x, y, besar, titik, warna |
-| `pin` | Penunjuk 3D | Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya. | judul, ket, ke, x, y, z, geserX, geserY, warna |
-| `lokasi` | Popup lokasi | Nama tempat berikon yang bergaris ke satu titik. Saat titiknya di luar layar, kartunya saja yang menempel di tepi, di sisi letaknya. | judul, ikon, ke, x, y, z, arah, garis, cincin, besar, warna |
-| `panel` | Panel data | Angka besar yang naik, batas aman, status, dan baris metrik. | judul, tempat, nilai, satuan, ket, batas, ketBatas, status, metrik, y, warna |
-| `hitung` | Hitung mundur | Angka tipis besar yang berkurang tiap detik, dengan kapsul keterangan di atasnya. | dari, ket, y, warna |
-| `caption` | Caption per kata | Dialog tampil 3 sampai 5 kata, kata yang sedang diucapkan berkapsul kuning. Menggantikan subtitle biasa. | y, siapa |
+| `judul` | Title Card | A small glass card in the center: title and subtitle. | judul, ket, y, besar |
+| `layar` | Title Screen | A plain screen with large text that replaces the 3D picture. | judul, ket, latar, besar |
+| `label` | Text Capsule | One short line in a capsule, such as a place name. | isi, x, y, besar, titik, warna |
+| `pin` | 3D Callout | A small card with a line to an object, a cast member or a point in the world. It moves along with it. | judul, ket, ke, x, y, z, geserX, geserY, warna |
+| `lokasi` | Location Popup | A place name with an icon and a line to one point. While the point is off screen, only the card stays at the edge, on the side where the point is. | judul, ikon, ke, x, y, z, arah, garis, cincin, besar, warna |
+| `panel` | Panel data | A large number that counts up, a safe limit, a status and a row of metrics. | judul, tempat, nilai, satuan, ket, batas, ketBatas, status, metrik, y, warna |
+| `hitung` | Countdown | A large thin number that drops every second, with a caption capsule above it. | dari, ket, y, warna |
+| `caption` | Caption per kata | Dialogue in groups of 3 to 5 words, with a yellow capsule on the word being spoken. Replaces plain subtitles. | y, siapa |
 
 ## Efek suara
 
@@ -417,22 +417,22 @@ Daftar baru di `src/sound/library.ts`.
 
 | Id | Nama | Sumber |
 | --- | --- | --- |
-| `gunshot` | Tembakan revolver | rekaman |
-| `rifle` | Tembakan bergema | rekaman |
-| `gunCock` | Kokang revolver | rekaman |
-| `horseWhinny` | Ringkikan kuda | rekaman |
-| `snort` | Dengus kuda | rekaman |
-| `doorSlam` | Banting pintu | rekaman |
-| `barnDoor` | Pintu kandang | rekaman |
-| `impact` | Benturan atau jatuh | rekaman |
-| `trainWhistle` | Peluit kereta uap | sintesis |
-| `thunder` | Guntur atau dinamit | sintesis |
-| `punch` | Pukulan | sintesis |
-| `chime` | Lonceng kota | sintesis |
+| `gunshot` | Revolver Shot | rekaman |
+| `rifle` | Echoing Shot | rekaman |
+| `gunCock` | Revolver Cock | rekaman |
+| `horseWhinny` | Horse Whinny | rekaman |
+| `snort` | Horse Snort | rekaman |
+| `doorSlam` | Door Slam | rekaman |
+| `barnDoor` | Barn Door | rekaman |
+| `impact` | Impact or Fall | rekaman |
+| `trainWhistle` | Steam Train Whistle | sintesis |
+| `thunder` | Thunder or Dynamite | sintesis |
+| `punch` | Punch | sintesis |
+| `chime` | Town Bell | sintesis |
 | `bell` | Bel | sintesis |
-| `whistle` | Siulan | sintesis |
-| `click` | Klik | sintesis |
-| `tap` | Ketuk | sintesis |
+| `whistle` | Whistle | sintesis |
+| `click` | Click | sintesis |
+| `tap` | Knock | sintesis |
 
 ## Rekaman
 
@@ -442,30 +442,30 @@ Daftar baru di `src/sound/library.ts`.
 
 | Id | Nama | Panjang | Isi |
 | --- | --- | --- | --- |
-| `revolver` | Tembakan revolver | 3 dtk | Magnum .357 dari dekat. |
-| `rifle` | Tembakan senapan | 1.2 dtk | Bergema di lembah. |
-| `gun_cock` | Kokang revolver | 0.3 dtk | Palu ditarik. |
-| `door_slam` | Pintu kayu dibanting | 4.3 dtk | Satu bantingan dengan gema ruangan. |
-| `barn_door` | Pintu kandang | 36.6 dtk | Pintu kayu berat digeser dan berderit. |
-| `neigh_long` | Ringkikan panjang | 8.7 dtk | Kuda gelisah. |
-| `neigh` | Ringkikan | 3.1 dtk | Satu ringkikan. |
-| `snort` | Dengus kuda | 0.7 dtk | Satu dengusan. |
-| `hoof_walk` | Kuda berjalan | 47.1 dtk | Langkah di jalan setapak, bisa diulang. |
-| `hoof_trot` | Kuda trot | 13.9 dtk | Derap sedang, bisa diulang. |
-| `hoof_gallop` | Kuda gallop | 13 dtk | Derap kencang di tanah, bisa diulang. |
-| `steps_gravel` | Langkah di kerikil | 1:32 | Orang berjalan. |
-| `run_grass` | Lari di rumput | 19.9 dtk | Orang berlari di rumput tinggi. |
-| `wind_grass` | Angin padang | 1:25 | Suasana angin di rumput tinggi. |
-| `crickets` | Malam pedesaan | 4:59 | Suasana jangkrik. |
-| `crowd` | Keramaian restoran | 2:44 | Suasana orang mengobrol di ruangan kecil. BigSoundBank.com, CC0. |
-| `cowboy_sting` | Cowboy Stings | 26.1 dtk | Beberapa aksen koboi pendek. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `in_the_west` | In The West | 23.1 dtk | Tema barat singkat. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `pale_rider` | Pale Rider | 27.7 dtk | Tegang, sepi, singkat. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `showdown` | Showdown | 1:13 | Tegang menjelang duel. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `western_streets` | Western Streets | 1:36 | Jalan kota koboi, santai. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `smoking_gun` | Smoking Gun | 3:08 | Barat yang percaya diri, 88 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `crossing_the_chasm` | Crossing the Chasm | 3:17 | Orkestra megah yang membangun, 100 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
-| `lost_frontier` | Lost Frontier | 4:25 | Luas dan epik. Kevin MacLeod (incompetech.com), CC BY 4.0: cantumkan kredit di deskripsi video. |
+| `revolver` | Revolver Shot | 3 dtk | .357 Magnum up close. |
+| `rifle` | Rifle Shot | 1.2 dtk | Echoes through the valley. |
+| `gun_cock` | Revolver Cock | 0.3 dtk | The hammer is pulled back. |
+| `door_slam` | Wooden Door Slam | 4.3 dtk | One slam with room echo. |
+| `barn_door` | Barn Door | 36.6 dtk | A heavy wooden door slides and creaks. |
+| `neigh_long` | Long Whinny | 8.7 dtk | A restless horse. |
+| `neigh` | Whinny | 3.1 dtk | A single whinny. |
+| `snort` | Horse Snort | 0.7 dtk | A single snort. |
+| `hoof_walk` | Horse Walking | 47.1 dtk | Steps on a trail, loops well. |
+| `hoof_trot` | Horse Trotting | 13.9 dtk | Medium hoofbeats, loops well. |
+| `hoof_gallop` | Horse Galloping | 13 dtk | Fast hoofbeats on dirt, loops well. |
+| `steps_gravel` | Footsteps on Gravel | 1:32 | A person walking. |
+| `run_grass` | Running on Grass | 19.9 dtk | A person running through tall grass. |
+| `wind_grass` | Prairie Wind | 1:25 | Wind over tall grass. |
+| `crickets` | Countryside Night | 4:59 | Crickets. |
+| `crowd` | Restaurant Crowd | 2:44 | People talking in a small room. BigSoundBank.com, CC0. |
+| `cowboy_sting` | Cowboy Stings | 26.1 dtk | A few short western accents. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `in_the_west` | In The West | 23.1 dtk | A short western theme. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `pale_rider` | Pale Rider | 27.7 dtk | Tense, lonely, short. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `showdown` | Showdown | 1:13 | Tension before a duel. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `western_streets` | Western Streets | 1:36 | A frontier town street, relaxed. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `smoking_gun` | Smoking Gun | 3:08 | A confident western, 88 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `crossing_the_chasm` | Crossing the Chasm | 3:17 | A grand orchestral build, 100 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `lost_frontier` | Lost Frontier | 4:25 | Wide and epic. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
 
 ## Musik penanda
 
@@ -475,14 +475,14 @@ Daftar baru di `src/sound/library.ts`.
 
 | Id | Nama | Tempo |
 | --- | --- | --- |
-| `frontier` | Perbatasan, tenang | 84 bpm |
-| `ranch` | Peternakan, hangat | 96 bpm |
-| `chase` | Kejar-kejaran | 144 bpm |
-| `mystery` | Misteri | 72 bpm |
+| `frontier` | Frontier, calm | 84 bpm |
+| `ranch` | Ranch, warm | 96 bpm |
+| `chase` | Chase | 144 bpm |
+| `mystery` | Mystery | 72 bpm |
 | `saloon` | Saloon, ceria | 112 bpm |
-| `mine` | Tambang, menegangkan | 66 bpm |
-| `climax` | Puncak | 152 bpm |
-| `epilogue` | Penutup | 78 bpm |
+| `mine` | Mine, tense | 66 bpm |
+| `climax` | Climax | 152 bpm |
+| `epilogue` | Ending | 78 bpm |
 
 ## Alat kode
 
@@ -499,6 +499,7 @@ Daftar baru di `src/catalog.ts`.
 | `useLive` | `src/studio/ui/live.tsx` | Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman. |
 | `inHand` | `src/studio/hands.ts` | Yang sedang dipegang mouse. Pekerjaan yang bisa ditunda (menyimpan, memeriksa gerak) menunggu sampai dilepas, supaya slider tidak tersendat. |
 | `BlenderScrub` | `src/studio/ui/BlenderWidgets.tsx` | Slider dan field angka. Kepekaannya dihitung `scrub.ts` dari min, max, dan step, jadi cukup isi step sehalus yang masih terasa. Rentang mulai 0 yang ujungnya jarang dipakai: isi `soft`. |
+| `Popup` | `src/studio/ui/Popup.tsx` | Menu, dropdown, dan panel kecil. Tidak pernah ketutupan panel lain, menutup saat klik di luar atau Esc. `Dropdown` untuk tombolnya, `Menu` untuk daftarnya. |
 | `openDialog` | `src/studio/ui/Dialogs.tsx` | Jendela pertanyaan: nama, konfirmasi, pemilih map, atau isi sendiri. Bisa dibuka dari mana saja. |
 | `saveFile` | `src/desktop.ts` | Menyimpan dan membuka file lewat dialog sistem, atau unduhan kalau di browser. |
 | `PARTS` | `src/studio/exchange.ts` | Bagian project yang bisa diekspor dan diimpor sebagai file .rigmo. |

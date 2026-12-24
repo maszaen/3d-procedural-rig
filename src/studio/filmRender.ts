@@ -121,8 +121,8 @@ export class FilmRenderJob {
   async start() {
     // Ketahuan sekarang, bukan setelah semua gambar selesai dirender.
     const lost = (await Promise.all(this.projects.map((p) => new FilmSound().load(p)))).flat();
-    if (lost.length) throw new Error('Rekaman suara tidak bisa dibuka: ' + [...new Set(lost)].join(', '));
-    if (typeof VideoEncoder === 'undefined') throw new Error('Browser tidak mendukung WebCodecs VideoEncoder.');
+    if (lost.length) throw new Error('Could not open the audio recording: ' + [...new Set(lost)].join(', '));
+    if (typeof VideoEncoder === 'undefined') throw new Error('This browser does not support the WebCodecs VideoEncoder.');
     const base = { width: this.width, height: this.height, bitrate: Math.round(18e6 * Math.max(0.5, (this.width * this.height) / (1920 * 1080)) ** 0.85), framerate: FPS };
     let config: VideoEncoderConfig | null = null;
     for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4D0028', 'avc1.42E028']) {
@@ -135,7 +135,7 @@ export class FilmRenderJob {
       }
       if (config) break;
     }
-    if (!config) throw new Error('Encoder H.264 tidak tersedia di browser ini.');
+    if (!config) throw new Error('No H.264 encoder is available in this browser.');
     this.out = ((await this.send('start', {}, this.opts.out ?? '').then((r) => r.json())) as { out: string }).out;
     this.encoder = new VideoEncoder({
       output: (chunk, meta) => {
@@ -170,7 +170,7 @@ export class FilmRenderJob {
         // sudah ditutup
       }
       this.state = 'cancelled';
-      this.message = 'Render dibatalkan.';
+      this.message = 'Render cancelled.';
       this.emit();
     }
   }
@@ -233,7 +233,7 @@ export class FilmRenderJob {
     this.waiting = false;
     if (this.pIdx >= this.projects.length) {
       this.state = 'audio';
-      this.message = 'Menyelesaikan video & merender audio…';
+      this.message = 'Finishing the video and rendering audio…';
       this.emit();
       void this.finish();
       return;
@@ -250,7 +250,7 @@ export class FilmRenderJob {
     await output.start();
     let start = 0;
     for (const [i, p] of this.projects.entries()) {
-      this.message = this.projects.length > 1 ? `Mencampur suara scene ${i + 1} dari ${this.projects.length}…` : 'Mencampur suara…';
+      this.message = this.projects.length > 1 ? `Mixing audio for scene ${i + 1} of ${this.projects.length}…` : 'Mixing audio…';
       this.emit();
       const n = Math.min(p.duration, this.last) - this.first, frames = this.sound.slice(start, start + n);
       // Sebagian scene: bingkai sebelumnya tidak dirender, jadi keadaannya dianggap sama dengan bingkai pertama.
@@ -280,7 +280,7 @@ export class FilmRenderJob {
       const srt = buildSrt(this.projects);
       if (srt.trim() && !this.opts.range) await this.send('file', { name: 'subtitles.srt' }, srt);
       this.state = 'encoding';
-      this.message = 'Menyusun MP4…';
+      this.message = 'Building the MP4…';
       this.emit();
       await this.send('finish', { fps: String(FPS) }, '');
       for (;;) {
@@ -288,7 +288,7 @@ export class FilmRenderJob {
         const st = (await (await fetch(`/__rigmo_render/status?job=${this.opts.job}`)).json()) as { state: string };
         if (st.state === 'done') {
           this.state = 'done';
-          this.message = `Tersimpan: ${this.out}`;
+          this.message = `Saved: ${this.out}`;
           this.emit();
           return;
         }

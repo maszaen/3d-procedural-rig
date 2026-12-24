@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('rigmoDesktop', {
   reveal: ask('reveal'),
   folder: ask('folder'),
   changeFolder: ask('changeFolder'),
+  boot: (label, progress) => ipcRenderer.send('rigmo:boot', label, progress),
   /** File yang dibuka dengan klik ganda di Explorer. */
   onFile: (fn) => {
     ipcRenderer.on('rigmo:file', (_e, file) => fn(file));

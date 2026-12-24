@@ -42,3 +42,15 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #666666;
 }
+
+/* Bar atas sekaligus bingkai jendela desktop: bagian kosongnya untuk menyeret jendela, dan sisi kanannya memberi tempat
+   tombol kecilkan, besarkan, dan tutup. Di browser ketiga nilai env() kosong. */
+.app-bar {
+  -webkit-app-region: drag;
+  padding-left: calc(env(titlebar-area-x, 0px) + 6px);
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px);
+}
+.app-bar :is(button, input, [data-no-drag]),
+[role='dialog'] {
+  -webkit-app-region: no-drag;
+}

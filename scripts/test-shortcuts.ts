@@ -17,7 +17,7 @@ assert.equal(findShortcut(chordOf(ev('KeyC')), ['jalan', 'playtest']), 'crouch')
 assert.ok(!SHORTCUT_IDS.some((id) => SHORTCUTS[id].hold && SHORTCUTS[id].keys.some((k) => k === 'Control' || k === 'Alt')));
 assert.equal(keyLabel('undo'), 'Ctrl+Z');
 assert.equal(keyLabel('flyMove'), 'W A S D');
-assert.equal(hint('play'), 'Putar / jeda (Spasi)');
+assert.equal(hint('play'), 'Play / pause (Space)');
 assert.ok(isTyping({ tagName: 'INPUT', type: 'text' } as never) && !isTyping({ tagName: 'INPUT', type: 'range' } as never));
 
 const doc = `${process.cwd()}/docs/pintasan.md`;

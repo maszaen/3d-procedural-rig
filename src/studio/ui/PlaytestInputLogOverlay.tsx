@@ -45,11 +45,11 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
         <button
           type="button"
           onClick={() => engine.setInputLogEnabled(true)}
-          title="Klik untuk mengaktifkan rekaman Key Down / Key Up beserta timestamp (Shortcut: F8)"
+          title="Click to log Key Down / Key Up with timestamps (Shortcut: F8)"
           className="flex items-center gap-1.5 rounded-[4px] border border-[#3E3E3E] bg-[#1C1C1C]/90 px-2.5 py-1 text-[11px] font-medium text-[#E0E0E0] shadow-md hover:border-[#57B87B] hover:bg-[#282828]"
         >
           <span className="h-2 w-2 rounded-full bg-[#777777]" />
-          <span>Aktifkan Input Log</span>
+          <span>Enable Input Log</span>
           <span className="font-mono text-[10px] text-[#9A9A9A]">[F8]</span>
         </button>
       </div>
@@ -80,15 +80,15 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
             onClick={handleCopy}
             className="cursor-pointer rounded-[3px] bg-[#334D80] px-1.5 py-0.5 text-[10px] text-white hover:bg-[#4262A1]"
           >
-            {copied ? 'Tersalin!' : 'Copy Log'}
+            {copied ? 'Copied!' : 'Copy Log'}
           </button>
           <button
             type="button"
             onClick={() => engine.setInputLogEnabled(false)}
-            title="Matikan perekam input (Shortcut: F8)"
+            title="Turn the input log off (Shortcut: F8)"
             className="cursor-pointer rounded-[3px] bg-[#5C2B2B] px-1.5 py-0.5 text-[10px] text-[#FCA5A5] hover:bg-[#7A3737]"
           >
-            Matikan [F8]
+            Turn off [F8]
           </button>
         </div>
       </div>
@@ -113,14 +113,14 @@ export function PlaytestInputLogOverlay({ engine }: { engine: Engine }) {
             );
           })}
         </div>
-        <span className="font-mono text-[10px] text-[#9CA3AF]">[Esc]=Kursor</span>
+        <span className="font-mono text-[10px] text-[#9CA3AF]">[Esc]=Cursor</span>
       </div>
 
       {/* Daftar 12 Event Terbaru (Timestamp + DOWN/UP + Durasi Hold + Held Combo + Speed/Bank) */}
       <div className="flex max-h-[212px] flex-col gap-0.5 overflow-y-auto px-2 py-1.5 font-mono text-[10px] leading-[15px]">
         {visibleRows.length === 0 ? (
           <div className="py-2 text-center text-[#8A8A8A]">
-            Siap merekam, tekan W / A / S / D / Shift / Space...
+            Ready, press W / A / S / D / Shift / Space...
           </div>
         ) : (
           visibleRows.map((e) => {

@@ -61,6 +61,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['useLive', 'src/studio/ui/live.tsx', 'Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman.'],
   ['inHand', 'src/studio/hands.ts', 'Yang sedang dipegang mouse. Pekerjaan yang bisa ditunda (menyimpan, memeriksa gerak) menunggu sampai dilepas, supaya slider tidak tersendat.'],
   ['BlenderScrub', 'src/studio/ui/BlenderWidgets.tsx', 'Slider dan field angka. Kepekaannya dihitung `scrub.ts` dari min, max, dan step, jadi cukup isi step sehalus yang masih terasa. Rentang mulai 0 yang ujungnya jarang dipakai: isi `soft`.'],
+  ['Popup', 'src/studio/ui/Popup.tsx', 'Menu, dropdown, dan panel kecil. Tidak pernah ketutupan panel lain, menutup saat klik di luar atau Esc. `Dropdown` untuk tombolnya, `Menu` untuk daftarnya.'],
   ['openDialog', 'src/studio/ui/Dialogs.tsx', 'Jendela pertanyaan: nama, konfirmasi, pemilih map, atau isi sendiri. Bisa dibuka dari mana saja.'],
   ['saveFile', 'src/desktop.ts', 'Menyimpan dan membuka file lewat dialog sistem, atau unduhan kalau di browser.'],
   ['PARTS', 'src/studio/exchange.ts', 'Bagian project yang bisa diekspor dan diimpor sebagai file .rigmo.'],

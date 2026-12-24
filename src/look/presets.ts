@@ -16,11 +16,11 @@ export interface LookPreset {
 
 export const LOOK_PRESETS: LookPreset[] = [
   {
-    id: 'map', kind: 'suasana', name: 'Bawaan map', about: 'Cahaya asli map dengan pewarnaan standar.',
+    id: 'map', kind: 'suasana', name: 'Map Default', about: 'The map\'s own light with standard grading.',
     values: { exposure: -0.12, contact: 1.8, sharpen: 0.2, vibrance: 0.45, contrast: 2.2, haze: 0.12, shadowCool: 1.25, highWarm: 2.8 },
   },
   {
-    id: 'wpit07', kind: 'suasana', name: 'W.Pit 07', about: 'Siang film: matahari hangat, awan 8K, udara berdebu, warna tertahan.',
+    id: 'wpit07', kind: 'suasana', name: 'Film Daylight', about: 'Film daylight: warm sun, 8K clouds, dusty air, restrained colors.',
     values: {
       sky: 'awan', surface: 'realistis',
       sunPower: 3.32, sunColor: '#ffefda', sunAzimuth: 122.12, sunHeight: 44.56, shadowSoft: 2.05,
@@ -30,7 +30,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
-    id: 'pagi', kind: 'suasana', name: 'Pagi berkabut', about: 'Matahari rendah, kabut tebal, warna lembut.',
+    id: 'pagi', kind: 'suasana', name: 'Misty Morning', about: 'Low sun, thick fog, soft colors.',
     values: {
       sky: 'gradasi', surface: 'realistis', skyTint: '#cfdbe6',
       sunPower: 2.1, sunColor: '#ffdcb4', sunAzimuth: 98, sunHeight: 13, shadow: 0.75, shadowSoft: 4.5,
@@ -39,7 +39,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
-    id: 'senja', kind: 'suasana', name: 'Senja', about: 'Matahari hampir terbenam, langit jingga, bayangan panjang.',
+    id: 'senja', kind: 'suasana', name: 'Golden Hour', about: 'Sun close to the horizon, orange sky, long shadows.',
     values: {
       sky: 'gradasi', surface: 'realistis', skyTint: '#ffbfc0', skyPower: 1.15,
       sunPower: 4.6, sunColor: '#ffa35c', sunAzimuth: -96, sunHeight: 10, shadowSoft: 2.6, exposure: 0.25,
@@ -48,7 +48,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
-    id: 'mendung', kind: 'suasana', name: 'Mendung', about: 'Cahaya rata tanpa bayangan tajam.',
+    id: 'mendung', kind: 'suasana', name: 'Overcast', about: 'Even light without hard shadows.',
     values: {
       sky: 'awan', skyPower: 0.62, skyTint: '#c9d0d8', surface: 'realistis',
       sunPower: 0.7, sunColor: '#e6ecf2', shadow: 0.45, shadowSoft: 7,
@@ -57,7 +57,7 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
-    id: 'malam', kind: 'suasana', name: 'Malam bulan', about: 'Bulan, bintang, dan lampu bangunan menyala.',
+    id: 'malam', kind: 'suasana', name: 'Moonlit Night', about: 'Moon, stars and glowing building lights.',
     values: {
       sky: 'malam', night: true, surface: 'realistis',
       sunPower: 0.95, sunColor: '#9db9ea', sunAzimuth: 140, sunHeight: 48, shadowSoft: 2.4,
@@ -65,11 +65,11 @@ export const LOOK_PRESETS: LookPreset[] = [
       saturation: 0.86, contrast: 0.8, bloom: 2.6, bloomFrom: 0.7, shadowCool: 1.6, exposure: 0.35,
     },
   },
-  { id: 'netral', kind: 'filter', name: 'Tanpa filter', about: 'Semua pewarnaan netral.', values: { saturation: 1, vibrance: 0, contrast: 0, hdr: 0, fade: 0, temperature: 0, tint: 0, shadowCool: 0, highWarm: 0, grain: 0, vignette: 0, bloom: 0, sharpen: 0 } },
-  { id: 'aksi', kind: 'filter', name: 'Aksi', about: 'Kontras keras, bayangan kebiruan, sorotan jingga.', values: { contrast: 2.2, saturation: 0.94, shadowCool: 2.6, highWarm: 3.2, sharpen: 0.4, vignette: 0.22, grain: 0.12 } },
-  { id: 'tegang', kind: 'filter', name: 'Tegang', about: 'Dingin, pudar, dan sempit.', values: { saturation: 0.55, temperature: -0.35, contrast: 1.8, vignette: 0.42, grain: 0.2, exposure: -0.25 } },
-  { id: 'kenangan', kind: 'filter', name: 'Kenangan', about: 'Hangat, hitam pudar, dan berpendar.', values: { saturation: 0.78, temperature: 0.35, fade: 0.09, bloom: 2.8, bloomFrom: 0.7, contrast: 0.2, vignette: 0.3, grain: 0.16 } },
-  { id: 'noir', kind: 'filter', name: 'Hitam putih', about: 'Film noir berkontras tinggi.', values: { saturation: 0, contrast: 2.8, grain: 0.32, vignette: 0.4 } },
-  { id: 'sepia', kind: 'filter', name: 'Foto tua', about: 'Sepia dengan butiran kasar.', values: { saturation: 0.12, temperature: 0.8, tint: 0.08, fade: 0.07, contrast: 0.9, grain: 0.4, vignette: 0.5 } },
-  { id: 'hdr', kind: 'filter', name: 'HDR', about: 'Bagian gelap terangkat, warna penuh, detail tajam.', values: { hdr: 0.6, saturation: 1.18, vibrance: 0.3, sharpen: 0.6, contrast: 1 } },
+  { id: 'netral', kind: 'filter', name: 'Neutral', about: 'Every grading control at zero.', values: { saturation: 1, vibrance: 0, contrast: 0, hdr: 0, fade: 0, temperature: 0, tint: 0, shadowCool: 0, highWarm: 0, grain: 0, vignette: 0, bloom: 0, sharpen: 0 } },
+  { id: 'aksi', kind: 'filter', name: 'Teal & Orange', about: 'Hard contrast, blue shadows, orange highlights.', values: { contrast: 2.2, saturation: 0.94, shadowCool: 2.6, highWarm: 3.2, sharpen: 0.4, vignette: 0.22, grain: 0.12 } },
+  { id: 'tegang', kind: 'filter', name: 'Cold Suspense', about: 'Cold, faded and closed in.', values: { saturation: 0.55, temperature: -0.35, contrast: 1.8, vignette: 0.42, grain: 0.2, exposure: -0.25 } },
+  { id: 'kenangan', kind: 'filter', name: 'Warm Nostalgia', about: 'Warm, with faded blacks and a soft glow.', values: { saturation: 0.78, temperature: 0.35, fade: 0.09, bloom: 2.8, bloomFrom: 0.7, contrast: 0.2, vignette: 0.3, grain: 0.16 } },
+  { id: 'noir', kind: 'filter', name: 'Film Noir', about: 'High-contrast black and white.', values: { saturation: 0, contrast: 2.8, grain: 0.32, vignette: 0.4 } },
+  { id: 'sepia', kind: 'filter', name: 'Vintage Sepia', about: 'Sepia with coarse grain.', values: { saturation: 0.12, temperature: 0.8, tint: 0.08, fade: 0.07, contrast: 0.9, grain: 0.4, vignette: 0.5 } },
+  { id: 'hdr', kind: 'filter', name: 'HDR', about: 'Lifted shadows, full color, sharp detail.', values: { hdr: 0.6, saturation: 1.18, vibrance: 0.3, sharpen: 0.6, contrast: 1 } },
 ];

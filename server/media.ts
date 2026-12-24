@@ -22,7 +22,7 @@ export function mediaStore(root: string) {
     },
     /** Hasil: nama yang dipakai. Nama yang sama dengan isi berbeda diberi nomor, jadi tidak ada yang tertimpa. */
     put(id: string, name: string, bytes: Buffer): string {
-      if (!mediaType(name)) throw new Error(`Jenis file tidak didukung: ${name}`);
+      if (!mediaType(name)) throw new Error(`Unsupported file type: ${name}`);
       const ext = path.extname(name).toLowerCase(), stem = path.basename(name, path.extname(name)).normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^[-.]+|-+$/g, '') || 'media';
       fs.mkdirSync(dir(id), { recursive: true });
       for (let n = 1; ; n++) {

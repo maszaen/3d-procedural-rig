@@ -4,6 +4,8 @@ import { cutEndFrame, allCamKeyLists, type CurveSpec } from '../../rigmoFormat';
 import type { RigmoSession } from '../../rigmoSession';
 import type { RigmoStage } from '../../rigmoStage';
 import { framesOfTrack } from '../../anim/animRig';
+import { IconPlus } from '../BlenderIcons';
+import type { MenuList } from '../Popup';
 import type { InspectorTab } from '../RightInspector';
 
 export const LABEL_W = 232;
@@ -14,14 +16,19 @@ window.addEventListener('blur', () => (ctrl = false));
 /** Cubitan di touchpad sampai sebagai Ctrl+scroll, padahal Ctrl tidak ditekan. */
 export const isPinch = (e: WheelEvent) => e.ctrlKey && !ctrl;
 
-export interface MenuEntry {
-  label: string;
-  meta?: string;
-  danger?: boolean;
-  disabled?: boolean;
-  run: () => void;
-}
-export type MenuList = Array<MenuEntry | '-' | false | null | undefined>;
+/** Warna tiap jenis klip. Cukup jenuh supaya hidup, cukup gelap supaya teks putihnya terbaca. */
+export const TRACK = {
+  shot: '#2B74D0',
+  speed: '#C46A12',
+  graphics: '#7A57E0',
+  full: '#B03FC6',
+  sound: '#1E9457',
+  mix: '#12878A',
+  filter: '#C8447A',
+  dialog: '#B4532F',
+  take: '#C23B34',
+  key: '#8593A8',
+} as const;
 
 export interface EaseRequest {
   title: string;
@@ -85,14 +92,20 @@ export function snapFrames(session: RigmoSession): number[] {
   return [...out];
 }
 
-/** Satu baris: nama di kiri, isi di area waktu kanan. */
-export function Row({ label, right, depth = 0, h = 22, on, tone = 'bg-[#1E1E1E]', title, onLabel, onLabelDouble, children, onDoubleClick, onContextMenu, empty }: {
+/** Satu baris: nama di kiri, isi di area waktu kanan. Trek klip punya `tint`, warna jenisnya di tepi kiri. */
+export function Row({ label, icon, note, right, depth = 0, h = 22, on, tint, tone, bare, title, onLabel, onLabelDouble, children, onDoubleClick, onContextMenu, empty }: {
   label: ReactNode;
+  icon?: ReactNode;
+  /** Keterangan redup di belakang nama. */
+  note?: ReactNode;
   right?: ReactNode;
   depth?: 0 | 1 | 2;
   h?: number;
   on?: boolean;
+  tint?: string;
   tone?: string;
+  /** Tempat kosong sesudah baris terakhir. */
+  bare?: boolean;
   title?: string;
   onLabel?: () => void;
   onLabelDouble?: () => void;
@@ -104,27 +117,33 @@ export function Row({ label, right, depth = 0, h = 22, on, tone = 'bg-[#1E1E1E]'
 }) {
   const tools = useTools();
   return (
-    <div className="flex shrink-0 border-b border-[#181818]" style={{ height: h }}>
+    <div className={`flex shrink-0 ${bare ? '' : 'border-b border-[#111]'}`} style={{ height: h }}>
       <div
         title={title}
         onClick={onLabel}
         onDoubleClick={onLabelDouble}
-        style={{ width: LABEL_W, paddingLeft: 8 + depth * 14 }}
-        className={`flex shrink-0 items-center justify-between gap-1.5 border-r border-[#161616] pr-2 text-[11px] ${onLabel ? 'cursor-pointer' : ''} ${
-          on ? 'bg-[#334D80] text-white' : depth ? 'bg-[#252525] text-[#C4C4C4]' : 'bg-[#2A2A2A] text-[#DFDFDF]'
-        } ${onLabel && !on ? 'hover:bg-[#323232]' : ''}`}
+        style={{ width: LABEL_W, paddingLeft: 12 + depth * 13 }}
+        className={`relative flex shrink-0 items-center justify-between gap-1.5 border-r border-[#101010] pr-[6px] text-[11px] ${onLabel ? 'cursor-pointer' : ''} ${
+          on ? 'bg-[#33435C] text-white' : bare ? 'bg-[#212121]' : depth ? 'bg-[#212121] text-[#B4B4B4]' : 'bg-[#262626] text-[#DEDEDE]'
+        } ${onLabel && !on ? 'hover:bg-[#2E2E2E]' : ''}`}
       >
-        <span className="flex min-w-0 items-center gap-1.5">{label}</span>
-        {right && <span className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>{right}</span>}
+        {tint && <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: tint }} />}
+        <span className="flex min-w-0 items-center gap-[7px]">
+          {icon && <span className="shrink-0 text-[#9A9A9A]">{icon}</span>}
+          {label}
+          {note !== undefined && note !== '' && <span className="shrink-0 text-[10px] tabular-nums text-[#7C7C7C]">{note}</span>}
+        </span>
+        {right && <span className="flex shrink-0 items-center gap-[2px]" onClick={(e) => e.stopPropagation()}>{right}</span>}
       </div>
       <div
+        data-blank="1"
         onPointerDown={(e) => e.target === e.currentTarget && tools.box(e, empty)}
         onDoubleClick={(e) => e.target === e.currentTarget && onDoubleClick?.(e)}
         onContextMenu={(e) => {
           e.preventDefault();
           if (e.target === e.currentTarget) onContextMenu?.(e);
         }}
-        className={`relative min-w-0 flex-1 overflow-hidden ${tone}`}
+        className={`relative min-w-0 flex-1 overflow-hidden ${tone ?? (bare ? 'bg-[#191919]' : depth ? 'bg-[#1B1B1B]' : 'bg-[#1E1E1E]')}`}
       >
         {children}
       </div>
@@ -132,53 +151,74 @@ export function Row({ label, right, depth = 0, h = 22, on, tone = 'bg-[#1E1E1E]'
   );
 }
 
-/** Tombol kecil di kolom nama. */
-export const RowBtn = ({ children, title, onClick }: { children: ReactNode; title: string; onClick: (e: ReactMouse<HTMLButtonElement>) => void }) => (
+/** Tombol di kolom nama. Tanpa isi = ikon tambah, `label` dibacakan dan muncul saat ditunjuk. */
+export const RowBtn = ({ children, label, title, onClick }: { children?: ReactNode; label?: string; title: string; onClick: (e: ReactMouse<HTMLButtonElement>) => void }) => (
   <button
     type="button"
+    aria-label={label}
     title={title}
     onPointerDown={(e) => e.stopPropagation()}
     onClick={onClick}
-    className="h-[17px] cursor-pointer whitespace-nowrap rounded-[3px] bg-[#545454] px-1.5 text-[10px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
+    className={`flex h-[18px] cursor-pointer items-center justify-center whitespace-nowrap rounded-[3px] text-[10.5px] text-[#ABABAB] hover:bg-white/10 hover:text-white ${children ? 'px-[6px]' : 'w-[18px]'}`}
   >
-    {children}
+    {children ?? <IconPlus width={12} height={12} />}
   </button>
 );
 
 export const Twist = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
   <button
     type="button"
-    aria-label={open ? 'Tutup' : 'Buka'}
+    aria-label={open ? 'Collapse' : 'Expand'}
     onClick={(e) => {
       e.stopPropagation();
       onClick();
     }}
-    className="w-3 shrink-0 cursor-pointer text-[9px] text-[#9A9A9A] hover:text-white"
+    className="-ml-[4px] flex h-[16px] w-[12px] shrink-0 cursor-pointer items-center justify-center text-[#8E8E8E] hover:text-white"
   >
-    {open ? '▾' : '▸'}
+    <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" style={{ transform: open ? 'rotate(90deg)' : undefined }}><path d="M2.4 1.2L5.6 4L2.4 6.8Z" fill="currentColor" /></svg>
   </button>
 );
 
-/** ◆ diam-lompat = kotak, linear = belah ketupat, berkurva = bulat. `ring` = penahan otomatis. */
-export type KeyShape = 'diamond' | 'round' | 'square' | 'ring';
-export const shapeOf = (c: CurveSpec | null | undefined): KeyShape => (c?.preset === 'hold' ? 'square' : c?.preset === 'linear' ? 'diamond' : 'round');
+/** Belah ketupat di ujung nama kanal: pasang atau cabut key di playhead. */
+export const KeyToggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
+  <button type="button" title={on ? 'Remove the key at the playhead' : 'Insert a key at the playhead'} onClick={onClick} className={`flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-[3px] hover:bg-white/10 ${on ? 'text-[#FFD23F]' : 'text-[#7A7A7A] hover:text-[#FFD23F]'}`}>
+    <svg width="9" height="12" viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5 0.8L7.7 6L4.5 11.2L1.3 6Z" fill="currentColor" fillOpacity={on ? 1 : 0.13} stroke="currentColor" strokeWidth="0.8" strokeLinejoin="round" /></svg>
+  </button>
+);
 
-export function KeyDot({ f, token, shape = 'diamond', on, partial, size = 11, title, onPointerDown, onContextMenu }: {
+/** Warna key di Dope Sheet. */
+export const KEY = '#FFD23F';
+/** Bentuk semua key: belah ketupat lonjong ke atas, garis 0,7 piksel, isinya hampir tembus pandang. Yang dipilih terisi
+ *  penuh. `r` = setengah tingginya. Dipakai Dope Sheet dan Graph Editor. */
+export const Diamond = ({ x, y, r, on, some, dim, color = KEY }: {
+  x: number;
+  y: number;
+  r: number;
+  on?: boolean;
+  /** Ringkasan yang hanya sebagian isinya terpilih. */
+  some?: boolean;
+  /** Penahan otomatis: kecil dan redup. */
+  dim?: boolean;
+  color?: string;
+}) => {
+  const h = dim ? r * 0.7 : r, w = h * 0.62, tone = on ? KEY : color;
+  return <path d={`M${x} ${y - h}L${x + w} ${y}L${x} ${y + h}L${x - w} ${y}Z`} fill={tone} fillOpacity={on ? 1 : some ? 0.55 : 0.13} stroke={tone} strokeWidth={0.7} strokeOpacity={dim ? 0.6 : 1} strokeLinejoin="round" />;
+};
+
+export function KeyDot({ f, token, pin, on, partial, title, onPointerDown, onContextMenu }: {
   f: number;
   /** Identitas untuk kotak pilih (JSON). */
   token: string;
-  shape?: KeyShape;
+  pin?: boolean;
   on?: boolean;
   /** Sebagian isi ringkasan terpilih. */
   partial?: boolean;
-  size?: number;
   title?: string;
   onPointerDown: (e: ReactPointer) => void;
   onContextMenu?: (e: ReactMouse) => void;
 }) {
   const { session } = useTools();
   if (!session.timeline.view.sees(f)) return null;
-  const fill = on ? '#FFAF29' : partial ? '#E5C07B' : '#D4D4D4';
   return (
     <button
       type="button"
@@ -192,14 +232,9 @@ export function KeyDot({ f, token, shape = 'diamond', on, partial, size = 11, ti
         onContextMenu?.(e);
       }}
       // Area pegangnya lebih besar dari gambarnya.
-      className="absolute top-1/2 z-20 -ml-[8px] flex h-[18px] w-[16px] -translate-y-1/2 cursor-grab items-center justify-center active:cursor-grabbing"
+      className="group/key absolute top-1/2 z-20 -ml-[8px] flex h-[18px] w-[16px] -translate-y-1/2 cursor-grab items-center justify-center active:cursor-grabbing"
     >
-      <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
-        {shape === 'ring' ? <circle cx="6" cy="6" r="3.4" fill="none" stroke={on ? '#FFAF29' : '#9A9A9A'} strokeWidth="1.4" />
-          : shape === 'square' ? <rect x="2.2" y="2.2" width="7.6" height="7.6" fill={fill} stroke="#121212" strokeWidth="1.3" />
-          : shape === 'round' ? <circle cx="6" cy="6" r="4.3" fill={fill} stroke="#121212" strokeWidth="1.3" />
-          : <path d="M6 1L11 6L6 11L1 6Z" fill={fill} stroke="#121212" strokeWidth="1.3" />}
-      </svg>
+      <svg width={12} height={14} viewBox="0 0 12 14" aria-hidden="true" className="group-hover/key:scale-110"><Diamond x={6} y={7} r={5.8} on={on} some={partial} dim={pin} /></svg>
     </button>
   );
 }
@@ -220,15 +255,15 @@ export function Span({ f0, f1, label, on, held, onClick, onContextMenu }: {
   return (
     <div
       style={place(session, f0, f1)}
-      title={`Kurva: ${label}. Klik untuk mengganti`}
+      title={`Curve: ${label}. Click to change`}
       onPointerDown={(e) => box(e, () => onClick(e))}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onContextMenu?.(e);
       }}
-      className={`absolute inset-y-[4px] flex cursor-pointer items-center justify-center overflow-hidden rounded-[2px] ${
-        on ? 'border-y border-[#FFAF29]/60 bg-[#FFAF29]/20' : held ? 'bg-[#3F3F3F]/75' : 'bg-white/[0.06] hover:bg-white/[0.13]'
+      className={`absolute inset-y-[5px] flex cursor-pointer items-center justify-center overflow-hidden ${
+        on ? 'bg-[#FFAF29]/25' : held ? 'bg-white/[0.13]' : 'bg-white/[0.055] hover:bg-white/[0.14]'
       }`}
     >
       {px > 62 && <span className="pointer-events-none truncate px-2 text-[9.5px] text-[#A8A8A8]">{label}</span>}
@@ -257,12 +292,13 @@ export interface Extent {
 
 /** Balok yang bisa digeser dan ditarik kedua ujungnya: grafis, klip filter, suara, slow-mo. Rentang barunya selalu dihitung
  *  dari angka saat dipegang, jadi klipnya tepat mengikuti kursor. */
-export function Bar({ f0, f1, min = 1, max, on, className, title, onMove, onDrop, hold, onClick, onDouble, onMenu, children, minPx = 14, style }: Extent & {
+export function Bar({ f0, f1, min = 1, max, on, tint, title, onMove, onDrop, hold, onClick, onDouble, onMenu, children, minPx = 14 }: Extent & {
   /** Panjang terpendek, dan frame terakhir yang boleh dicapai (kosong = bebas). */
   min?: number;
   max?: number;
   on?: boolean;
-  className: string;
+  /** Warna dari TRACK. */
+  tint: string;
   title: string;
   /** Dipanggil setiap gerakan dengan rentang barunya. `edge` = bagian yang dipegang. */
   onMove: (next: Extent, edge: 'move' | 'start' | 'end') => void;
@@ -275,7 +311,6 @@ export function Bar({ f0, f1, min = 1, max, on, className, title, onMove, onDrop
   onMenu?: (e: ReactMouse) => void;
   children?: ReactNode;
   minPx?: number;
-  style?: CSSProperties;
 }) {
   const tools = useTools(), { session } = tools, [mine, setMine] = useState(false);
   if (!mine && !session.timeline.view.sees(f0, f1)) return null;
@@ -303,7 +338,8 @@ export function Bar({ f0, f1, min = 1, max, on, className, title, onMove, onDrop
   return (
     <div
       title={title}
-      style={{ ...place(session, f0, f1), minWidth: minPx, ...style }}
+      data-clip="1"
+      style={{ ...place(session, f0, f1), minWidth: minPx, background: tint }}
       onPointerDown={grab('move')}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -315,11 +351,28 @@ export function Bar({ f0, f1, min = 1, max, on, className, title, onMove, onDrop
         onClick?.();
         onMenu?.(e);
       }}
-      className={`absolute inset-y-[2px] ${mine ? 'z-20' : 'z-10'} flex cursor-grab items-center overflow-hidden rounded-[3px] border text-[10px] ${on ? '!border-[#FFAF29]' : ''} ${className}`}
+      className={`${CLIP} ${mine ? 'z-20 cursor-grabbing' : 'z-10 cursor-grab'} ${on ? CLIP_ON : 'hover:brightness-110'}`}
     >
       {children}
-      <span onPointerDown={grab('start')} className="absolute inset-y-0 left-0 z-10 w-[6px] cursor-ew-resize hover:bg-white/35" />
-      <span onPointerDown={grab('end')} className="absolute inset-y-0 right-0 z-10 w-[6px] cursor-ew-resize hover:bg-white/35" />
+      <Trim side="left" onPointerDown={grab('start')} />
+      <Trim side="right" onPointerDown={grab('end')} />
     </div>
   );
 }
+
+/** Rupa semua klip: padat, sudut halus, garis terang tipis di atas. Yang dipilih bergaris oranye. */
+export const CLIP = 'group/clip absolute inset-y-[2px] flex items-center overflow-hidden rounded-[4px] text-[10.5px] text-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.13),inset_0_0_0_1px_rgba(0,0,0,0.28)]';
+export const CLIP_ON = '!shadow-[inset_0_0_0_1.5px_#FFAF29] brightness-110';
+/** Pegangan di ujung klip, terlihat saat klipnya ditunjuk. */
+export const Trim = ({ side, onPointerDown }: { side: 'left' | 'right'; onPointerDown: (e: ReactPointer) => void }) => (
+  <span onPointerDown={onPointerDown} className={`absolute inset-y-0 z-10 flex w-[7px] cursor-ew-resize items-center justify-center hover:bg-white/25 ${side === 'left' ? 'left-0' : 'right-0'}`}>
+    <span className="h-[9px] w-[2px] rounded-full bg-white/70 opacity-0 group-hover/clip:opacity-100" />
+  </span>
+);
+
+/** Peralihan masuk dan keluar sebuah klip: sudutnya digelapkan, seperti fade di editor video. Nilainya bagian dari panjang klip. */
+export const Fade = ({ a, b }: { a: number; b: number }) => (a > 0 || b > 0) && (
+  <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+    <path d={`M0 0H${Math.min(1, a) * 100}L0 10Z M100 0V10L${100 - Math.min(1, b) * 100} 0Z`} fill="#000" opacity={0.36} />
+  </svg>
+);

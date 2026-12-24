@@ -46,7 +46,7 @@ try {
   ok(await S((S) => S.scriptError === ''), 'skrip project dimuat dari disk dan memakai mesin yang sedang berjalan');
   script(`import './hilang';`);
   await until((S) => S.scriptError.includes('hilang'));
-  ok((await page.getByText('Skrip bermasalah').count()) === 1, 'skrip yang salah diberitahukan');
+  ok((await page.getByText('Script error').count()) === 1, 'skrip yang salah diberitahukan');
   const id = await S((S) => S.project.id);
   script(`import { registerFilmSet } from 'rigmo/studio/filmSets';\nregisterFilmSet('${id}', { build: () => ({ update: () => { throw new Error('jatuh'); }, hide() {} }) });`);
   await until((S) => S.scriptError === 'jatuh');
@@ -78,7 +78,7 @@ try {
   await S((S) => { S.setViewMode('free', false); S.seek(33); });
   await rigmo('gambar', '--frame=4', '--lebar=480', '--keluar=gambar');
   ok(readFileSync(join(root, 'gambar', '00004.jpg')).length > 5000 && (await S((S) => S.frame === 33 && S.viewMode === 'free')), 'rigmo gambar, dan layar user kembali seperti semula');
-  await assert.rejects(rigmo('buka', 'tidak_ada'), /tidak ada/);
+  await assert.rejects(rigmo('buka', 'tidak_ada'), /does not exist/);
 
   /* Suara milik project, lalu project utuh jadi satu file dan dibuka lagi. */
   copyFileSync(sound, join(root, 'dengus kuda.mp3'));
@@ -86,18 +86,18 @@ try {
   await S((S) => { S.project.aiStage.music = [{ url: 'media/dengus-kuda.mp3', f0: 2, f1: 40, gain: 1, fadeIn: 0, fadeOut: 0, direct: true }]; S.commit(); });
   await answer({ save: join(root, 'cadangan.rigmo') });
   await page.keyboard.press('Control+Shift+s');
-  await until((S) => S.sceneRecResult?.text.startsWith('Project tersimpan'));
+  await until((S) => S.sceneRecResult?.text.startsWith('Project saved'));
   ok(readFileSync(join(root, 'cadangan.rigmo')).subarray(0, 2).toString() === 'PK', 'project tersimpan sebagai satu file');
   await answer({ open: [join(root, 'cadangan.rigmo')] });
   await page.keyboard.press('Control+o');
-  await page.getByRole('button', { name: 'Pakai skripnya' }).click();
+  await page.getByRole('button', { name: 'Use Scripts' }).click();
   await until((S) => S.docId === 'uji_keluar_masuk_2');
   const copy = join(root, 'projects', 'uji_keluar_masuk_2');
   ok(existsSync(join(copy, 'media', 'dengus-kuda.mp3')) && existsSync(join(copy, 'skrip', 'index.ts')), 'suara dan skripnya ikut');
 
   /* Bagian project sebagai file sendiri. */
   await S((S) => { S.look.set('contrast', 2.5); });
-  for (const [menu, kind] of [['Ekspor look scene ini…', 'look'], ['Ekspor map scene ini…', 'map'], ['Ekspor kamera terpilih…', 'kamera']]) {
+  for (const [menu, kind] of [['Export Scene Look…', 'look'], ['Export Scene Map…', 'map'], ['Export Selected Camera…', 'kamera']]) {
     await answer({ save: join(root, `${kind}.rigmo`) });
     await page.getByRole('button', { name: 'File', exact: true }).click();
     await page.getByRole('button', { name: menu }).click();
@@ -114,8 +114,8 @@ try {
   await rigmo('buka', 'uji_keluar_masuk');
   await S((S) => { S.project.aiStage.music = []; S.timeline.set({ editor: 'camera', mode: 'dope' }); S.commit(); S.seek(6); });
   await answer({ open: [join(root, 'dengus kuda.mp3')] });
-  await page.getByRole('button', { name: '+ Suara' }).click();
-  await page.getByText('Dari file…').click();
+  await page.getByRole('button', { name: '+ Audio' }).click();
+  await page.getByText('From File…').click();
   await until((S) => S.sounds.length === 1);
   const before = await S((S) => S.sounds[0].track);
   ok(before.url === 'media/dengus-kuda.mp3' && before.f0 === 6 && before.f1 > 15, `suara ditaruh di playhead: ${JSON.stringify(before)}`);
@@ -131,8 +131,8 @@ try {
   /* Grafis dan pemeran sebagai file. */
   await S((S) => { S.seek(0); S.addMotionClip('lokasi', false, 2, { judul: 'Tempat Uji' }); });
   await answer({ save: join(root, 'grafis.rigmo') });
-  await page.locator('aside').getByRole('button', { name: 'Ekspor', exact: true }).click();
-  await until((S) => S.sceneRecResult?.text.startsWith('Grafis tersimpan'));
+  await page.locator('aside').getByRole('button', { name: 'Export', exact: true }).click();
+  await until((S) => S.sceneRecResult?.text.startsWith('Graphic saved'));
   await S((S) => S.deleteMotionClip(S.motionClips[0].id));
   await answer({ open: [join(root, 'grafis.rigmo')] });
   await page.keyboard.press('Control+o');

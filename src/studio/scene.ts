@@ -166,13 +166,13 @@ export function actorAt(film:Film, actor:Actor, frame:number) {
 
 // Hanya data scene yang dibaca dari file dan penyimpanan browser.
 export function parseFilm(raw:unknown): Film {
-  const fail=(msg:string):never=>{throw new Error('Scene tidak valid. '+msg);};
-  const obj=(v:unknown):Record<string,unknown>=>v!==null && typeof v==='object' && !Array.isArray(v)?v as Record<string,unknown>:fail('Objek diperlukan.');
-  const str=(v:unknown)=>typeof v==='string' && v.trim().length>0 && v.length<=120?v:fail('Nama atau ID kosong/terlalu panjang.');
-  const num=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isFinite(v) && v>=min && v<=max?v:fail('Angka di luar rentang.');
-  const int=(v:unknown,min:number,max:number)=>Number.isInteger(v)?num(v,min,max):fail('Frame harus bilangan bulat.');
-  const pick=<T extends string>(v:unknown,items:readonly T[]):T=>items.includes(v as T)?v as T:fail('Pilihan tidak dikenal.');
-  const vec=(v:unknown):V3=>Array.isArray(v)&&v.length===3?[num(v[0],-500,500),num(v[1],-500,500),num(v[2],-500,500)]:fail('Koordinat kamera diperlukan.');
+  const fail=(msg:string):never=>{throw new Error('Invalid scene. '+msg);};
+  const obj=(v:unknown):Record<string,unknown>=>v!==null && typeof v==='object' && !Array.isArray(v)?v as Record<string,unknown>:fail('An object is required.');
+  const str=(v:unknown)=>typeof v==='string' && v.trim().length>0 && v.length<=120?v:fail('The name or ID is empty or too long.');
+  const num=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isFinite(v) && v>=min && v<=max?v:fail('The number is out of range.');
+  const int=(v:unknown,min:number,max:number)=>Number.isInteger(v)?num(v,min,max):fail('The frame must be a whole number.');
+  const pick=<T extends string>(v:unknown,items:readonly T[]):T=>items.includes(v as T)?v as T:fail('Unknown option.');
+  const vec=(v:unknown):V3=>Array.isArray(v)&&v.length===3?[num(v[0],-500,500),num(v[1],-500,500),num(v[2],-500,500)]:fail('Camera coordinates are required.');
   const place=(a:Record<string,unknown>):Placement=>({x:num(a.x,-500,500),z:num(a.z,-500,500),...(a.y===undefined?{}:{y:num(a.y,-50,120)}),heading:num(a.heading,-360,360)});
   const overrides=(value:unknown):Overrides=>{
     const src=obj(value),out:Overrides={};
@@ -191,46 +191,46 @@ export function parseFilm(raw:unknown): Film {
   };
   const acting=(a:Record<string,unknown>):Acting=>({pose:pick(a.pose,POSES),expression:pick(a.expression,EXPRESSIONS),left:num(a.left,-100,170),right:num(a.right,-100,170),head:num(a.head,-95,95),...(a.overrides===undefined?{}:{overrides:overrides(a.overrides)})});
   const s=obj(raw);
-  if(s.version!==1)fail('Versi format tidak dikenal.');
+  if(s.version!==1)fail('Unknown format version.');
   const duration=int(s.duration,24,14400);
-  if(!Array.isArray(s.actors)||s.actors.length>60||!Array.isArray(s.keys)||s.keys.length>12000)throw Error('Daftar karakter atau keyframe tidak valid.');
+  if(!Array.isArray(s.actors)||s.actors.length>60||!Array.isArray(s.keys)||s.keys.length>12000)throw Error('The character or keyframe list is invalid.');
   const actors=s.actors.map((v):Actor=>{const a=obj(v);return {id:str(a.id),character:pick(a.character,['jody',...CAST.map(c=>c.id)]),name:str(a.name),...place(a),...acting(a)};});
   const actorsById=new Set(actors.map(a=>a.id));
-  if(actorsById.size!==actors.length)fail('ID aktor ganda.');
+  if(actorsById.size!==actors.length)fail('Duplicate actor ID.');
   const ids=new Set<string>(), slots=new Set<string>();
   const keys=s.keys.map((v):SceneKey=>{
     const k=obj(v),base={id:str(k.id),frame:int(k.frame,0,duration)};
-    if(ids.has(base.id))fail('ID keyframe ganda.'); ids.add(base.id);
+    if(ids.has(base.id))fail('Duplicate keyframe ID.'); ids.add(base.id);
     let key:SceneKey;
     if(k.kind==='camera') {
       const eye=vec(k.eye), target=vec(k.target);
-      if(Math.hypot(...eye.map((n,i)=>n-target[i]))<0.05)fail('Kamera harus berjarak dari target.');
+      if(Math.hypot(...eye.map((n,i)=>n-target[i]))<0.05)fail('The camera must keep some distance from its target.');
       key={...base,kind:'camera',label:str(k.label),eye,target,fov:num(k.fov,12,85)};
       if(k.to!==undefined){
         const t=obj(k.to),toEye=vec(t.eye),toTarget=vec(t.target);
-        if(Math.hypot(...toEye.map((n,i)=>n-toTarget[i]))<0.05)fail('Kamera harus berjarak dari target.');
+        if(Math.hypot(...toEye.map((n,i)=>n-toTarget[i]))<0.05)fail('The camera must keep some distance from its target.');
         key.to={eye:toEye,target:toTarget,fov:num(t.fov,12,85)};
       }
       if(k.lens!==undefined){
         const l=obj(k.lens);
-        if(typeof l.autoFocus!=='boolean'||typeof l.letterbox!=='boolean')throw Error('Opsi lensa tidak valid.');
+        if(typeof l.autoFocus!=='boolean'||typeof l.letterbox!=='boolean')throw Error('Invalid lens options.');
         key.lens={projection:pick(l.projection,['perspective','orthographic'] as const),roll:num(l.roll,-360,360),
           aperture:num(l.aperture,0,200),focusDist:num(l.focusDist,0,2000),autoFocus:l.autoFocus,
           aspect:pick(l.aspect,['window','2.39:1','21:9','16:9','4:3','1:1','9:16'] as const),letterbox:l.letterbox,exposure:num(l.exposure,-3,3)};
       }
     } else if(k.kind==='sound') key={...base,kind:'sound',sound:pick(k.sound,Object.keys(SOUNDS) as Sound[]),gain:num(k.gain,0,1)};
     else {
-      const actor=str(k.actor);if(!actorsById.has(actor))fail('Aktor tidak ditemukan.');
+      const actor=str(k.actor);if(!actorsById.has(actor))fail('Actor not found.');
       if(k.kind==='move')key={...base,kind:'move',actor,...place(k)};
       else if(k.kind==='pose')key={...base,kind:'pose',actor,...acting(k)};
       else if(k.kind==='line'){
         const text=typeof k.text==='string'?k.text.trim():'';
-        if(!text||text.length>240)fail('Dialog kosong atau lebih dari 240 huruf.');
+        if(!text||text.length>240)fail('The line is empty or longer than 240 characters.');
         const lk:Line={...base,kind:'line',actor,text};
         key=lk;
         if(k.voice!==undefined){
           const v=obj(k.voice);
-          const src=typeof v.src==='string'&&/^[\w\-./]+\.(wav|mp3|ogg)$/i.test(v.src)&&!v.src.includes('..')?v.src:fail('Path suara tidak valid.');
+          const src=typeof v.src==='string'&&/^[\w\-./]+\.(wav|mp3|ogg)$/i.test(v.src)&&!v.src.includes('..')?v.src:fail('Invalid audio path.');
           const levels=Array.isArray(v.levels)?v.levels.map(n=>num(n,0,3)):undefined;
           lk.voice={src,duration:num(v.duration,0.05,120),...(v.gain===undefined?{}:{gain:num(v.gain,0,4)}),...(levels?{levels}:{})};
         }
@@ -247,14 +247,14 @@ export function parseFilm(raw:unknown): Film {
         };
       }
       else if(k.kind==='ragdoll'){
-        const v3=(v:unknown):V3Tuple=>Array.isArray(v)&&v.length===3?[num(v[0],-1000,1000),num(v[1],-1000,1000),num(v[2],-1000,1000)]:fail('Vektor 3D ragdoll tidak valid.');
-        const q4=(v:unknown):Q4Tuple=>Array.isArray(v)&&v.length===4?[num(v[0],-2,2),num(v[1],-2,2),num(v[2],-2,2),num(v[3],-2,2)]:fail('Kuaternion ragdoll tidak valid.');
+        const v3=(v:unknown):V3Tuple=>Array.isArray(v)&&v.length===3?[num(v[0],-1000,1000),num(v[1],-1000,1000),num(v[2],-1000,1000)]:fail('Invalid ragdoll 3D vector.');
+        const q4=(v:unknown):Q4Tuple=>Array.isArray(v)&&v.length===4?[num(v[0],-2,2),num(v[1],-2,2),num(v[2],-2,2),num(v[3],-2,2)]:fail('Invalid ragdoll quaternion.');
         let baked:BakedRagdollClip|undefined;
         if(k.baked!==undefined){
           const b=obj(k.baked);
           const ep=obj(b.endPlacement);
           const rawFrames=b.frames;
-          if(!Array.isArray(rawFrames)||rawFrames.length===0||rawFrames.length>14401)throw Error('Scene tidak valid. Frame bake ragdoll tidak valid.');
+          if(!Array.isArray(rawFrames)||rawFrames.length===0||rawFrames.length>14401)throw Error('Invalid scene. The baked ragdoll frames are invalid.');
           const frames:BakedPoseFrame[]=rawFrames.map((rawF:unknown)=>{
             const f=obj(rawF);
             return {
@@ -300,10 +300,10 @@ export function parseFilm(raw:unknown): Film {
           ...(baked?{baked}:{}),
         };
       }
-      else throw Error('Jenis track tidak dikenal.');
+      else throw Error('Unknown track type.');
     }
     const slot=lane(key)+'@'+key.frame;
-    if(slots.has(slot))fail('Sudah ada keyframe pada track dan frame ini.');
+    if(slots.has(slot))fail('There is already a keyframe on this track and frame.');
     slots.add(slot);return key;
   }).sort(keyOrder);
   return {version:1,map:pick(s.map??'town',['town','arena'] as const),title:str(s.title),duration,actors,keys};

@@ -211,15 +211,15 @@ export class Rig {
   reactionSummary(): string {
     const notes: string[] = [];
     if (this.ovr.leftLeg.we > 0.05 || this.ovr.rightLeg.we > 0.05) {
-      notes.push('Geser tumpuan pinggul & kompensasi torso');
+      notes.push('Hip support shift and torso compensation');
     }
     if (this.ovr.leftArm.we > 0.05 || this.ovr.rightArm.we > 0.05) {
-      notes.push('Puntir bahu & condong meraih');
+      notes.push('Shoulder twist and reaching lean');
     }
     if (this.headOvr.we > 0.05) {
-      notes.push('Rotasi simpatetik dada & bahu');
+      notes.push('Sympathetic chest and shoulder rotation');
     }
-    return notes.length ? notes.join(' / ') : '100% otomatis dari gerak badan';
+    return notes.length ? notes.join(' / ') : '100% automatic from the body motion';
   }
 
   private stepOvr<T>(o: Ovr<T>, dt: number) {

@@ -12,7 +12,7 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
   const spec = clip && getMotionScene(clip.sceneId);
   if (!clip || !spec) {
     return (
-      <BlenderSection title="Tambah grafis di playhead">
+      <BlenderSection title="Add a graphic at the playhead">
         <div className="flex flex-col gap-[3px]">
           {listMotionScenes().map((s) => (
             <button
@@ -62,10 +62,10 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
     return (
       <div className="flex w-full items-center gap-[4px]" title={f.hint}>
         <div className="min-w-0 flex-1 truncate rounded-[4px] bg-[#1D1D1D] px-[8px] text-[11px] leading-[20px] text-[#E6E6E6]">
-          {on ? 'Klik benda di viewport' : who ? session.targetLabel(who, part ? `part:${part}` : null) : 'Titik X Y Z'}
+          {on ? 'Click an object in the viewport' : who ? session.targetLabel(who, part ? `part:${part}` : null) : 'Point X Y Z'}
         </div>
-        <Btn onClick={() => session.setPickMode(on ? null : { purpose: 'graphic', clipId: clip.id, field: f.id })} active={on}>Pilih</Btn>
-        {who && <Btn title="Kembali ke titik X Y Z" onClick={() => { undo(); set(f.id, ''); }}>Lepas</Btn>}
+        <Btn onClick={() => session.setPickMode(on ? null : { purpose: 'graphic', clipId: clip.id, field: f.id })} active={on}>Pick</Btn>
+        {who && <Btn title="Back to the point X Y Z" onClick={() => { undo(); set(f.id, ''); }}>Release</Btn>}
       </div>
     );
   };
@@ -86,22 +86,22 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
           </BlenderPropRow>
         ))}
       </BlenderSection>
-      <BlenderSection title="Waktu">
-        {frames('Mulai', clip.f0, 0, Math.max(0, duration - clip.f1 + clip.f0), (f0) => session.updateMotionClip(clip.id, { f0, f1: f0 + clip.f1 - clip.f0 }))}
-        {frames('Panjang', clip.f1 - clip.f0, 6, Math.max(6, duration - clip.f0), (len) => session.updateMotionClip(clip.id, { f1: clip.f0 + len }))}
-        <div className="px-1 text-[10.5px] text-[#9E9E9E]">{((clip.f1 - clip.f0) / FPS).toFixed(2)} detik</div>
-        <BlenderPropRow label="Tampil">
+      <BlenderSection title="Time">
+        {frames('Start', clip.f0, 0, Math.max(0, duration - clip.f1 + clip.f0), (f0) => session.updateMotionClip(clip.id, { f0, f1: f0 + clip.f1 - clip.f0 }))}
+        {frames('Length', clip.f1 - clip.f0, 6, Math.max(6, duration - clip.f0), (len) => session.updateMotionClip(clip.id, { f1: clip.f0 + len }))}
+        <div className="px-1 text-[10.5px] text-[#9E9E9E]">{((clip.f1 - clip.f0) / FPS).toFixed(2)} seconds</div>
+        <BlenderPropRow label="Display">
           <BlenderSelect
             value={clip.mode}
             onChange={(mode) => session.updateMotionClip(clip.id, { mode }, true)}
-            items={[{ id: 'overlay3d', label: 'Di atas gambar 3D' }, { id: 'full2d', label: 'Menggantikan gambar 3D' }]}
+            items={[{ id: 'overlay3d', label: 'Over the 3D Picture' }, { id: 'full2d', label: 'Replace the 3D Picture' }]}
           />
         </BlenderPropRow>
       </BlenderSection>
       <div className="flex gap-[4px] px-2.5 pt-1">
-        <Btn onClick={() => session.selectTimelineItem(null)}>Tambah grafis lain</Btn>
-        <Btn title="Simpan grafis ini ke file, untuk dipakai di project lain" onClick={() => void fileAction(session, 'grafis', clip.id)}>Ekspor</Btn>
-        <Btn onClick={() => session.deleteMotionClip(clip.id)}>Hapus</Btn>
+        <Btn onClick={() => session.selectTimelineItem(null)}>Add another graphic</Btn>
+        <Btn title="Save this graphic to a file, for another project" onClick={() => void fileAction(session, 'grafis', clip.id)}>Export</Btn>
+        <Btn onClick={() => session.deleteMotionClip(clip.id)}>Delete</Btn>
       </div>
     </div>
   );

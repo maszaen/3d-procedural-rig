@@ -29,7 +29,7 @@ export function listenOutside(session: RigmoSession, stage: RigmoStage, film: Fi
     let result: unknown;
     try {
       const run = COMMANDS[name];
-      if (!run) throw new Error(`Perintah "${name}" tidak ada.`);
+      if (!run) throw new Error(`The command "${name}" does not exist.`);
       result = { ok: true, ...((await run({ session, stage, film }, args)) as object) };
     } catch (e) {
       result = { ok: false, error: e instanceof Error ? e.message : String(e), stack: e instanceof Error ? e.stack : undefined };
@@ -40,7 +40,7 @@ export function listenOutside(session: RigmoSession, stage: RigmoStage, film: Fi
   const changed = async (project: string, files: string[]) => {
     if (project !== session.docId) return void (files.includes('project.json') && (await session.refreshDocs()));
     if (files.some((f) => f.startsWith('skrip'))) await loadProjectScript(session);
-    if (files.some((f) => /^(project\.json|scenes)/.test(f)) && (await session.diskChanged()) === 'dimuat') session.setSceneRecResult(true, 'Perubahan dari luar dimuat. Ctrl+Z untuk membatalkan');
+    if (files.some((f) => /^(project\.json|scenes)/.test(f)) && (await session.diskChanged()) === 'dimuat') session.setSceneRecResult(true, 'Changes from outside were loaded. Ctrl+Z to undo');
   };
 
   void (async () => {

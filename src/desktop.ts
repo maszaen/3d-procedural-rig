@@ -21,6 +21,8 @@ export interface DesktopBridge {
   folder(): Promise<{ path: string; fixed: boolean }>;
   changeFolder(): Promise<boolean>;
   onFile(fn: (file: OpenedFile) => void): void;
+  /** Kemajuan memuat, 0 sampai 1. Di angka 1 layar pembuka ditutup dan jendela utamanya muncul. */
+  boot(label: string, progress: number): void;
 }
 
 declare global {

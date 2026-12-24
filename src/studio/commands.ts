@@ -36,9 +36,9 @@ export const COMMANDS: Record<string, (refs: Refs, args: Args) => unknown> = {
   list: ({ session: s }) => ({ projects: s.projectList().map((d) => ({ id: d.docId, title: d.title, scenes: d.sceneIds, map: d.mapName })) }),
 
   async open({ session: s }, { project, scene }) {
-    if (project && !(await s.openDoc(String(project)))) throw new Error(`Project ${project} tidak ada. Lihat: rigmo daftar`);
+    if (project && !(await s.openDoc(String(project)))) throw new Error(`Project ${project} does not exist. See: rigmo daftar`);
     await s.scripts;
-    if (scene && !s.file.projects.some((p) => p.id === scene)) throw new Error(`Scene ${scene} tidak ada. Pilihan: ${s.file.projects.map((p) => p.id).join(', ')}`);
+    if (scene && !s.file.projects.some((p) => p.id === scene)) throw new Error(`Scene ${scene} does not exist. Options: ${s.file.projects.map((p) => p.id).join(', ')}`);
     if (scene) s.selectProject(String(scene));
     s.setStudioMode('animate');
     return { project: s.docId, scene: s.project.id };
@@ -56,7 +56,7 @@ export const COMMANDS: Record<string, (refs: Refs, args: Args) => unknown> = {
   /** Jalankan `export default ({ session, stage }) => ...` dari satu berkas. Seluruh hasilnya satu langkah undo. */
   async run({ session: s, stage }, { script, file }) {
     const { default: edit } = (await runBundle(script as Bundle, String(file))) as { default?: (refs: { session: RigmoSession; stage: RigmoStage; engine: RigmoStage['engine'] }) => unknown };
-    if (typeof edit !== 'function') throw new Error('Berkasnya harus punya `export default` berupa fungsi.');
+    if (typeof edit !== 'function') throw new Error('The file must have an `export default` that is a function.');
     s.pushUndoSnapshot();
     const result = await edit({ session: s, stage, engine: stage.engine });
     s.commit();

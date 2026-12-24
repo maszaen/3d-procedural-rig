@@ -22,15 +22,15 @@ export function ActorRoute({ session, actor }: Props) {
     <section className="space-y-2 border-b border-black bg-[#303030] p-2 text-[11px]">
       <b className="text-[#f4b873]">Actor path · {actor.name}</b>
       <BlenderSelect
-        ariaLabel="Segmen"
+        ariaLabel="Segment"
         value={current?.id ?? ''}
         onChange={setChoice}
         items={[
           ...moves.map((m, i) => ({
             id: m.id,
-            label: `${moves[i - 1]?.frame ?? 0} → ${m.frame}f · ${m.path?.mode === 'bodyAim' ? 'Body Aiming' : m.path ? 'Manuver' : 'Move'}`,
+            label: `${moves[i - 1]?.frame ?? 0} → ${m.frame}f · ${m.path?.mode === 'bodyAim' ? 'Body Aiming' : m.path ? 'Maneuver' : 'Move'}`,
           })),
-          { id: '', label: '+ Jalur setelah key terakhir' },
+          { id: '', label: '+ Path after the last key' },
         ]}
       />
       <RouteEditor
@@ -107,7 +107,7 @@ function RouteEditor({
               if (m === 'bodyAim') setSpeed(Math.min(2, speed));
             }}
             items={[
-              { id: 'maneuver', label: 'Manuver' },
+              { id: 'maneuver', label: 'Maneuver' },
               { id: 'bodyAim', label: 'Body Aiming' },
             ]}
           />
@@ -147,9 +147,9 @@ function RouteEditor({
         ))}
       </svg>
       <div>
-        Klik untuk tambah titik ·{' '}
+        Click to add points ·{' '}
         <button className="underline" onClick={() => setPoints(points.slice(0, -1))}>
-          Hapus titik akhir
+          Delete last point
         </button>
       </div>
       <div className="grid grid-cols-3 gap-1">
@@ -166,7 +166,7 @@ function RouteEditor({
           />
         </label>
         <label>
-          Hadap °
+          Facing °
           <input
             type="number"
             className={input + ' w-full'}
@@ -175,7 +175,7 @@ function RouteEditor({
           />
         </label>
         <label>
-          Tiba (f)
+          Arrive (f)
           <input
             type="number"
             className={input + ' w-full'}
@@ -188,7 +188,7 @@ function RouteEditor({
       {dest && (
         <div>
           X {dest[0].toFixed(2)} · Z {dest[1].toFixed(2)} ·{' '}
-          <span className={end < earliest ? 'text-orange-300' : ''}>Estimasi tercepat {earliest}f</span>
+          <span className={end < earliest ? 'text-orange-300' : ''}>Fastest estimate {earliest}f</span>
         </div>
       )}
       <button
@@ -198,7 +198,7 @@ function RouteEditor({
         }
         onClick={apply}
       >
-        Terapkan &amp; simulasi dari {start}f
+        Apply &amp; simulate from {start}f
       </button>
     </div>
   );

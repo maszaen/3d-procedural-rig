@@ -26,21 +26,21 @@ function report(name, done, note = '') {
 async function electron() {
   const home = join(root, 'node_modules', 'electron');
   if (existsSync(join(home, 'path.txt')) && existsSync(join(home, 'dist', text(home, 'path.txt')))) return;
-  const { downloadArtifact } = createRequire(join(home, 'install.js'))('@electron/get'), name = 'Mengunduh Electron';
-  report(name, 0, ' (sekali saja)');
+  const { downloadArtifact } = createRequire(join(home, 'install.js'))('@electron/get'), name = 'Downloading Electron';
+  report(name, 0, ' (one time only)');
   await downloadArtifact({
     version: JSON.parse(text(home, 'package.json')).version, artifactName: 'electron', platform: process.platform, arch: process.arch, checksums: JSON.parse(text(home, 'checksums.json')), cacheRoot: process.env.electron_config_cache,
-    downloadOptions: { quiet: true, getProgressCallback: async ({ percent, total }) => report(name, percent, ` dari ${Math.round((total ?? 0) / 1048576)} MB (sekali saja)`) },
+    downloadOptions: { quiet: true, getProgressCallback: async ({ percent, total }) => report(name, percent, ` of ${Math.round((total ?? 0) / 1048576)} MB (one time only)`) },
   });
   // Berkasnya sudah ada di simpanan Electron, tinggal dibongkar pemasangnya sendiri.
-  await new Promise((ok, no) => spawn(process.execPath, [join(home, 'install.js')], { stdio: 'inherit' }).on('close', (c) => (c ? no(new Error('gagal dibongkar')) : ok())));
+  await new Promise((ok, no) => spawn(process.execPath, [join(home, 'install.js')], { stdio: 'inherit' }).on('close', (c) => (c ? no(new Error('could not be unpacked')) : ok())));
 }
 
 async function halaman() {
   const newest = (p) => (statSync(p).isDirectory() ? Math.max(0, ...readdirSync(p).map((f) => newest(join(p, f)))) : statSync(p).mtimeMs);
   const made = join(pages, 'index.html'), from = ['src', 'index.html', 'vite.config.ts', 'package.json'];
   if (existsSync(made) && statSync(made).mtimeMs >= Math.max(...from.map(newest))) return;
-  const name = 'Menyiapkan halaman', tally = join(cache, 'modul.txt'), total = existsSync(tally) ? Number(readFileSync(tally, 'utf8')) : 420;
+  const name = 'Preparing the page', tally = join(cache, 'modul.txt'), total = existsSync(tally) ? Number(readFileSync(tally, 'utf8')) : 420;
   let n = 0;
   report(name, 0);
   const { build } = await import('vite');
@@ -58,10 +58,10 @@ export async function prepare({ dev = false } = {}) {
   mkdirSync(cache, { recursive: true });
   await bundle({ entryPoints: ['desktop/main.ts'], outfile: join(cache, 'main.mjs'), bundle: true, platform: 'node', format: 'esm', external: ['electron', 'esbuild'], logLevel: 'warning', banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } });
   copyFileSync('desktop/preload.cjs', join(cache, 'preload.cjs'));
-  const env = { ...process.env, RIGMO_ROOT: process.env.RIGMO_ROOT ?? root, RIGMO_PAGES: [pages, join(root, 'public')].join(delimiter) };
+  const env = { ...process.env, RIGMO_VERSION: JSON.parse(readFileSync('package.json', 'utf8')).version, RIGMO_ROOT: process.env.RIGMO_ROOT ?? root, RIGMO_PAGES: [pages, join(root, 'public')].join(delimiter) };
   delete env.ELECTRON_RUN_AS_NODE;
   const ready = electron().catch((e) => {
-    throw new Error(`Electron gagal diunduh (${e.message}). Cek internet lalu jalankan lagi, atau pakai "npm run dev" di browser.`);
+    throw new Error(`Electron could not be downloaded (${e.message}). Check the internet and try again, or use "npm run dev" in a browser.`);
   });
   if (dev) {
     const { createServer } = await import('vite'), server = await createServer({ server: { host: '127.0.0.1' } });

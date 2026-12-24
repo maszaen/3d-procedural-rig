@@ -67,7 +67,7 @@ export function projectStore(root: string) {
       return { ...head, docId: id, projects } as unknown as ProjectJson;
     },
     put(id: string, project: ProjectJson) {
-      if (!safe(id) || !Array.isArray(project.projects) || !project.projects.length || !project.projects.every((s) => safe(s.id))) throw new Error('project tidak valid');
+      if (!safe(id) || !Array.isArray(project.projects) || !project.projects.length || !project.projects.every((s) => safe(s.id))) throw new Error('invalid project');
       const { projects: scenes, docId: _id, ...head } = project;
       for (const s of scenes) write(path.join(home(id), 'scenes', `${s.id}.json`), s);
       write(path.join(home(id), 'project.json'), { ...head, scenes: scenes.map((s) => s.id) });

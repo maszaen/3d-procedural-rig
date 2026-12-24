@@ -15,12 +15,12 @@ const loaded = new Map<string, unknown>([['three', THREE]]);
 async function load(id: string) {
   if (loaded.has(id)) return;
   const at = id.replace(/^rigmo\//, ''), part = parts()[at.startsWith('studio/') ? `./${at.slice(7)}.ts` : `../${at}.ts`];
-  if (!part) throw new Error(`Tidak ada bagian mesin bernama ${id}`);
+  if (!part) throw new Error(`There is no engine part named ${id}`);
   loaded.set(id, await part());
 }
 
 export async function runBundle({ code, uses = [], error }: Bundle, name: string): Promise<Record<string, unknown>> {
-  if (error || !code) throw new Error(error ?? 'Skripnya kosong.');
+  if (error || !code) throw new Error(error ?? 'The script is empty.');
   await Promise.all(uses.map(load));
   const module = { exports: {} as Record<string, unknown> };
   new Function('require', 'module', 'exports', `${code}\n//# sourceURL=${name}`)((id: string) => loaded.get(id), module, module.exports);

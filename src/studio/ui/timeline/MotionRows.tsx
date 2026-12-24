@@ -7,12 +7,11 @@ import type { RigmoSession } from '../../rigmoSession';
 import { curveOfAnim, withCurve } from '../../timeline/channels';
 import { IconHorse, IconHuman, IconTrain } from '../BlenderIcons';
 import { nameOf } from '../EasePicker';
-import { KeyDot, place, Row, RowBtn, shapeOf, Span, Twist, useTools, type KeyShape } from './parts';
+import { CLIP, CLIP_ON, Fade, KeyDot, place, Row, RowBtn, Span, TRACK, Trim, Twist, useTools } from './parts';
 
 type Sel = RigmoSession['animSelKeys'][number];
 const tok = (s: Sel) => `${s.actorId}|${s.control}|${s.frame}`;
 const ICON = { train: IconTrain, horse: IconHorse, human: IconHuman };
-const TINT = { train: 'text-[#F1CB88]', horse: 'text-[#7FC48F]', human: 'text-[#E8A15A]' };
 
 export function MotionRows() {
   const tools = useTools(), { session, stage } = tools, { timeline, project: proj } = session, { duration } = proj;
@@ -21,7 +20,7 @@ export function MotionRows() {
   const cast: Array<{ id: string; name: string; rig: AnimRigKind }> = [
     ...proj.aiStage.actors.map((a) => ({ id: a.id, name: a.name, rig: 'human' as const })),
     ...(proj.aiStage.horses ?? []).map((h) => ({ id: h.id, name: h.name, rig: 'horse' as const })),
-    ...(session.trainAvailable ? [{ id: TRAIN_ID, name: 'Kereta No. 27', rig: 'train' as const }] : []),
+    ...(session.trainAvailable ? [{ id: TRAIN_ID, name: 'Train No. 27', rig: 'train' as const }] : []),
   ];
 
   const dragKey = (e: React.PointerEvent, s: Sel) => {
@@ -53,7 +52,7 @@ export function MotionRows() {
     });
   };
 
-  const dots = (actorId: string, control: string | null, frames: number[], shape: (f: number) => KeyShape) => {
+  const dots = (actorId: string, control: string | null, frames: number[]) => {
     const tr = tracks[actorId];
     return frames.map((f) => {
       const s: Sel = { actorId, control, frame: f };
@@ -63,17 +62,16 @@ export function MotionRows() {
           key={f}
           f={f}
           on={picked.has(tok(s))}
-          shape={pin ? 'ring' : shape(f)}
-          size={control ? 10 : 11}
+          pin={pin}
           token={JSON.stringify(s)}
-          title={pin ? `Penahan di frame ${f}: batas pengaruh edit. Seret untuk melebarkan` : `Frame ${f}. Klik ke sana, seret untuk menggeser, Shift+klik menambah pilihan`}
+          title={pin ? `Anchor at frame ${f}: the edge of the edit. Drag to widen it` : `Frame ${f}. Click to go there, drag to move, Shift+click to add to the selection`}
           onPointerDown={(e) => dragKey(e, s)}
           onContextMenu={(e) => {
             if (!picked.has(tok(s))) session.setAnimSelKeys([s]);
             tools.menu(e, `Frame ${f}`, [
-              { label: 'Salin', meta: 'Ctrl+C', run: () => timeline.copy() },
-              control !== null && control !== '__pose' && { label: 'Atur di Graph Editor', run: () => { session.selectAnimActor(actorId); session.selectAnimControl(control); timeline.open('motion', 'graph'); } },
-              { label: 'Hapus key', meta: 'Del', danger: true, run: () => session.deleteAnimKeys() },
+              { label: 'Copy', meta: 'Ctrl+C', run: () => timeline.copy() },
+              control !== null && control !== '__pose' && { label: 'Edit in Graph Editor', run: () => { session.selectAnimActor(actorId); session.selectAnimControl(control); timeline.open('motion', 'graph'); } },
+              { label: 'Delete Key', meta: 'Del', danger: true, run: () => session.deleteAnimKeys() },
             ]);
           }}
         />
@@ -100,26 +98,23 @@ export function MotionRows() {
             e.preventDefault();
             e.stopPropagation();
             session.selectTake({ actorId, takeId: t.id });
-            tools.menu(e, t.name, [{ label: 'Ubah menjadi key', meta: 'B', run: () => session.bakeTake(actorId, t.id) }, { label: 'Buang take', meta: 'Del', danger: true, run: () => session.removeSelectedTake() }]);
+            tools.menu(e, t.name, [{ label: 'Bake to Keyframes', meta: 'B', run: () => session.bakeTake(actorId, t.id) }, { label: 'Remove Take', meta: 'Del', danger: true, run: () => session.removeSelectedTake() }]);
           }}
-          title={`${rec ? 'Rekaman' : 'Take'} ${t.name}, frame ${t.f0} sampai ${end}. Seret: geser. Tepi: potong. B: ubah jadi key`}
-          style={place(session, t.f0, end)}
-          className={`absolute inset-y-[3px] z-[5] flex min-w-[6px] cursor-grab items-center overflow-hidden rounded-[3px] border px-1.5 text-[10px] ${
-            rec ? (on ? 'border-[#FF9A8C] bg-[#8E3027] text-white' : 'border-[#9E3B33] bg-[#5A2422]/90 text-[#F6D2CD]') : on ? 'border-[#FFC46B] bg-[#8A5A1E] text-white' : 'border-[#7A5A2E] bg-[#5A4122]/90 text-[#F3DDB5]'
-          }`}
+          title={`${rec ? 'Recording' : 'Take'} ${t.name}, frame ${t.f0} to ${end}. Drag: move. Edges: trim. B: bake to keyframes`}
+          style={{ ...place(session, t.f0, end), background: rec ? TRACK.take : TRACK.speed }}
+          className={`${CLIP} z-[5] min-w-[6px] cursor-grab ${on ? CLIP_ON : 'hover:brightness-110'}`}
         >
-          {!!t.blendIn && <span className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-white/35 to-transparent" style={{ width: `${Math.min(100, (t.blendIn / len) * 100)}%` }} />}
-          {!!t.blendOut && <span className="pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l from-white/35 to-transparent" style={{ width: `${Math.min(100, (t.blendOut / len) * 100)}%` }} />}
-          <span onPointerDown={(e) => dragTake(e, actorId, t.id, 'in', t.f0)} className="absolute inset-y-0 left-0 z-[1] w-[6px] cursor-ew-resize hover:bg-white/30" />
-          <span className="relative truncate pl-1">{t.link ? 'Bersama kuda: ' : ''}{t.name}</span>
-          <span onPointerDown={(e) => dragTake(e, actorId, t.id, 'out', end)} className="absolute inset-y-0 right-0 z-[1] w-[6px] cursor-ew-resize hover:bg-white/30" />
+          <Fade a={(t.blendIn ?? 0) / len} b={(t.blendOut ?? 0) / len} />
+          <span className="relative truncate px-[9px]">{t.link ? 'With horse: ' : ''}{t.name}</span>
+          <Trim side="left" onPointerDown={(e) => dragTake(e, actorId, t.id, 'in', t.f0)} />
+          <Trim side="right" onPointerDown={(e) => dragTake(e, actorId, t.id, 'out', end)} />
         </div>
-        {t.hold && next > end + 1 && <div title={`Pose terakhir ditahan sampai frame ${next}`} style={place(session, end, next)} className="absolute top-1/2 z-[4] border-t-2 border-dashed border-[#9E3B33]/80" />}
+        {t.hold && next > end + 1 && <div title={`Last pose held until frame ${next}`} style={place(session, end, next)} className="absolute top-1/2 z-[4] border-t border-dashed border-[#9A6A64]" />}
       </span>
     );
   });
 
-  if (!cast.length) return <Row label="Belum ada pemeran" tone="bg-[#1B1B1B]" />;
+  if (!cast.length) return <Row depth={1} label="No cast yet" />;
   return (
     <>
       {cast.map((c) => {
@@ -130,22 +125,23 @@ export function MotionRows() {
         return (
           <div key={c.id}>
             <Row
-              h={24}
+              h={26}
+              tint={TRACK.key}
               on={mine}
-              tone={mine ? 'bg-[#232A36]' : 'bg-[#1E1E1E]'}
-              title="Klik untuk memilih, klik ganda untuk memfokuskan viewport"
+              note={frames.length || ''}
+              tone="bg-[#222222]"
+              title="Click to select, double-click to focus the viewport"
               onLabel={() => session.selectAnimActor(c.id)}
               onLabelDouble={() => stage.focusAnimActor(c.id)}
               label={
                 <>
                   <Twist open={isOpen} onClick={() => setOpen((o) => ({ ...o, [c.id]: !isOpen }))} />
-                  <Icon width={12} height={12} className={`shrink-0 ${mine ? 'text-white' : TINT[c.rig]}`} />
+                  <Icon width={12} height={12} className={`shrink-0 ${mine ? 'text-white' : 'text-[#9A9A9A]'}`} />
                   <span className="truncate">{c.name}{layer && <span className="ml-1 text-[10px] opacity-70">{layer}</span>}</span>
                 </>
               }
-              right={<span className="tabular-nums text-[10px] opacity-60">{frames.length || ''}</span>}
             >
-              {frames.length > 1 && <div style={place(session, frames[0], frames[frames.length - 1])} className="pointer-events-none absolute inset-y-[7px] rounded-[2px] bg-[#C27A2C]/25" />}
+              {frames.length > 1 && <div style={place(session, frames[0], frames[frames.length - 1])} className="pointer-events-none absolute inset-y-[9px] rounded-full bg-white/[0.09]" />}
               {takes(c.id, tr)}
               {issues && [...issues].map(([f, list]) => (
                 <button
@@ -157,12 +153,12 @@ export function MotionRows() {
                   className={`absolute bottom-0 z-[6] -ml-[1px] h-[5px] w-[3px] cursor-pointer ${list.some((x) => x.sev === 'CRITICAL') ? 'bg-[#FF3B3B]' : 'bg-[#FFA94D]'}`}
                 />
               ))}
-              {dots(c.id, null, frames, () => 'diamond')}
-              {!frames.length && !tr?.takes?.length && mine && <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[10px] text-[#7A8597]">Ubah pose di viewport, atau rekam dengan F9</span>}
+              {dots(c.id, null, frames)}
+              {!frames.length && !tr?.takes?.length && mine && <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[10px] text-[#7A8597]">Pose it in the viewport, or record with F9</span>}
             </Row>
             {isOpen && !!tr?.poseKeys?.length && (
-              <Row depth={1} h={20} label={<span className="text-[#E0B67A]">Pose dari rekaman</span>} right={<span className="text-[10px] tabular-nums text-[#8A7A60]">{tr.poseKeys.length}</span>} title="Pose lengkap hasil rekaman. Key bagian badan ditambahkan di atasnya">
-                {dots(c.id, '__pose', tr.poseKeys.map((k) => k.f), () => 'diamond')}
+              <Row depth={1} h={20} label="Recorded pose" note={tr.poseKeys.length} title="Full pose from the recording. Body part keys are added on top">
+                {dots(c.id, '__pose', tr.poseKeys.map((k) => k.f))}
               </Row>
             )}
             {isOpen && rows.map((d) => {
@@ -173,7 +169,6 @@ export function MotionRows() {
                   key={d.id}
                   depth={1}
                   h={20}
-                  tone="bg-[#1A1A1A]"
                   on={mine && session.animControl === d.id}
                   label={<span className="truncate">{d.label}</span>}
                   onLabel={() => { session.selectAnimActor(c.id); session.selectAnimControl(d.id); }}
@@ -181,10 +176,10 @@ export function MotionRows() {
                   {(tr?.contacts ?? []).filter((x) => x.control === d.id).map((x) => (
                     <div
                       key={x.id}
-                      title={`Menempel ke ${x.space === 'world' ? 'tempat' : 'kuda'}, frame ${x.f0} sampai ${x.f1}`}
+                      title={`Attached to ${x.space === 'world' ? 'the world' : 'the horse'}, frame ${x.f0} to ${x.f1}`}
                       style={place(session, x.f0, x.f1)}
                       onPointerDown={(e) => { e.stopPropagation(); session.selectAnimActor(c.id); session.selectAnimControl(d.id); session.selectAnimContact({ actorId: c.id, contactId: x.id }); }}
-                      className={`absolute inset-y-[4px] z-[4] cursor-pointer rounded-[2px] border ${session.animSelContact?.contactId === x.id ? 'border-[#BFD9FF] bg-[#4A78C2]' : x.space === 'world' ? 'border-[#2E4C7A] bg-[#2E4C7A]/80' : 'border-[#2F6045] bg-[#2F6045]/80'}`}
+                      className={`absolute inset-y-[4px] z-[4] cursor-pointer rounded-[3px] ${x.space === 'world' ? 'bg-[#3F5573]' : 'bg-[#3C5F4C]'} ${session.animSelContact?.contactId === x.id ? 'shadow-[inset_0_0_0_1.5px_#FFAF29]' : 'hover:brightness-125'}`}
                     />
                   ))}
                   {fs.slice(0, -1).map((f, i) => (
@@ -192,12 +187,12 @@ export function MotionRows() {
                       key={f}
                       f0={f}
                       f1={fs[i + 1]}
-                      label={curveAt(f) ? nameOf(curveAt(f)!) : 'Halus'}
+                      label={curveAt(f) ? nameOf(curveAt(f)!) : 'Smooth'}
                       held={curveAt(f)?.preset === 'hold'}
-                      onClick={(e) => tools.ease(e, { title: `${d.label}, sesudah frame ${f}`, smooth: true, current: () => curveAt(f), pick: (_p, curve) => setCurve(tr!, d.id, f, curve) })}
+                      onClick={(e) => tools.ease(e, { title: `${d.label}, after frame ${f}`, smooth: true, current: () => curveAt(f), pick: (_p, curve) => setCurve(tr!, d.id, f, curve) })}
                     />
                   ))}
-                  {dots(c.id, d.id, fs, (f) => shapeOf(curveAt(f)))}
+                  {dots(c.id, d.id, fs)}
                 </Row>
               );
             })}
@@ -205,7 +200,7 @@ export function MotionRows() {
         );
       })}
       {session.trainAvailable && !tracks[TRAIN_ID] && sel?.actorId !== TRAIN_ID && (
-        <Row h={24} tone="bg-[#1B1B1B]" label={<span className="text-[#8A8A8A]">Kereta mengikuti jadwalnya</span>} right={<RowBtn title="Atur sendiri posisi kereta No. 27" onClick={() => session.selectAnimActor(TRAIN_ID)}>Atur kereta</RowBtn>} />
+        <Row h={24} depth={1} label={<span className="text-[#8A8A8A]">Train follows its schedule</span>} right={<RowBtn title="Animate the position of train No. 27 yourself" onClick={() => session.selectAnimActor(TRAIN_ID)}>Animate train</RowBtn>} />
       )}
     </>
   );

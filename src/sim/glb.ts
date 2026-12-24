@@ -51,6 +51,6 @@ export function loadGlb(group: THREE.Group, el: GlbElement, walkables: THREE.Obj
       walkables.push(o);
     });
     holder.add(model);
-  }).catch((error) => console.warn('Model glb gagal dimuat', el.url, error));
+  }).catch((error) => console.warn('The glb model could not be loaded', el.url, error));
   return { ready: ready as Promise<void>, dispose: () => { gone = true; free(holder); holder.removeFromParent(); } };
 }

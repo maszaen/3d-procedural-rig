@@ -9,7 +9,7 @@ import { openDialog, tell } from './Dialogs';
 
 type Scope = 'all' | 'current' | 'range';
 interface Choice { scope: Scope; size: string; subtitle: boolean }
-const KEY = 'rigmo.render.v1', SIZES = { '720': '720p, untuk pratinjau', '1080': '1080p Full HD', '1440': '1440p', '2160': '4K Ultra HD' };
+const KEY = 'rigmo.render.v1', SIZES = { '720': '720p, for previews', '1080': '1080p Full HD', '1440': '1440p', '2160': '4K Ultra HD' };
 
 const last = (): Choice => {
   try {
@@ -27,34 +27,34 @@ function RenderForm({ session, stage, close }: { session: RigmoSession; stage: R
   const start = async () => {
     localStorage.setItem(KEY, JSON.stringify(c));
     const title = c.scope === 'all' || file.projects.length === 1 ? file.title : `${file.title} ${project.title}`;
-    const out = await desktop()?.saveAs({ title: 'Simpan film', label: 'Video MP4', ext: ['mp4'], name: fileName(title, 'mp4') });
+    const out = await desktop()?.saveAs({ title: 'Save Film', label: 'Video MP4', ext: ['mp4'], name: fileName(title, 'mp4') });
     if (out === null) return;
     close();
     const job = `${title.replace(/[^\w-]+/g, '_').slice(0, 40)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
     stage.startFilmRender({ job, out, width, height, scope: c.scope === 'all' ? 'all' : 'current', range: c.scope === 'range' ? [from, to] : undefined, burnSubtitles: c.subtitle })
-      .catch((e) => tell('Render tidak bisa dimulai', e instanceof Error ? e.message : String(e)));
+      .catch((e) => tell('Render Could Not Start', e instanceof Error ? e.message : String(e)));
   };
   return (
     <>
       <div className="flex flex-col gap-[6px]">
-        <BlenderPropRow label="Bagian">
+        <BlenderPropRow label="Range">
           <Segmented<Scope>
-            items={[{ id: 'all', label: file.projects.length > 1 ? `Semua (${file.projects.length} scene)` : 'Seluruh film' }, ...(file.projects.length > 1 ? [{ id: 'current' as const, label: 'Scene ini' }] : []), { id: 'range', label: 'Area kerja' }]}
+            items={[{ id: 'all', label: file.projects.length > 1 ? `All (${file.projects.length} scenes)` : 'Entire film' }, ...(file.projects.length > 1 ? [{ id: 'current' as const, label: 'This Scene' }] : []), { id: 'range', label: 'Work Area' }]}
             value={c.scope === 'current' && file.projects.length === 1 ? 'all' : c.scope}
             onChange={(scope) => set({ ...c, scope })}
           />
         </BlenderPropRow>
-        <BlenderPropRow label="Ukuran">
+        <BlenderPropRow label="Size">
           <BlenderSelect value={c.size} onChange={(size) => set({ ...c, size })} items={Object.entries(SIZES).map(([id, label]) => ({ id, label }))} />
         </BlenderPropRow>
         <BlenderPropRow label="Subtitle">
-          <BlenderCheck label="Tulis dialog di gambar" checked={c.subtitle} onChange={(subtitle) => set({ ...c, subtitle })} />
+          <BlenderCheck label="Burn dialogue into the picture" checked={c.subtitle} onChange={(subtitle) => set({ ...c, subtitle })} />
         </BlenderPropRow>
       </div>
-      <div className="text-[10.5px] text-[#9E9E9E]">{frames} frame, {(frames / FPS).toFixed(1)} detik, {width}×{height}{desktop() ? '' : `. Tersimpan di folder renders`}</div>
+      <div className="text-[10.5px] text-[#9E9E9E]">{frames} frame, {(frames / FPS).toFixed(1)} seconds, {width}×{height}{desktop() ? '' : `. Saved in the renders folder`}</div>
       <div className="mt-[2px] flex justify-end gap-[4px]">
-        <Btn onClick={close}>Batal</Btn>
-        <Btn active onClick={() => void start()}>{desktop() ? 'Pilih tempat dan render' : 'Render'}</Btn>
+        <Btn onClick={close}>Cancel</Btn>
+        <Btn active onClick={() => void start()}>{desktop() ? 'Choose Location and Render' : 'Render'}</Btn>
       </div>
     </>
   );

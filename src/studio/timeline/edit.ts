@@ -7,15 +7,15 @@ import { CAM_CHANNELS, camKeysOf, rigmoId, type AnyCamKey, type CamChannel, type
 import type { RigmoSession } from '../rigmoSession';
 import type { LookId } from '../../look/params';
 import type { LookKey } from '../../look/look';
-import { cameraSource, lookSource, motionSource, type ChannelSource, type PointRef } from './channels';
+import { cameraSource, lookSource, motionSource, setHandles, type ChannelSource, type PointRef } from './channels';
 import { TimelineView } from './view';
 
 export type TimelineEditor = 'camera' | 'motion' | 'look';
 export type TimelineMode = 'dope' | 'graph';
 export const EDITORS: Array<{ id: TimelineEditor; label: string; about: string }> = [
-  { id: 'camera', label: 'Kamera', about: 'Shot, gerak kamera, lensa, fokus, dan slow-mo' },
-  { id: 'motion', label: 'Gerak', about: 'Animasi orang, kuda, dan kereta' },
-  { id: 'look', label: 'Look', about: 'Cahaya, langit, kabut, dan filter warna' },
+  { id: 'camera', label: 'Camera', about: 'Shots, camera moves, lens, focus and slow motion' },
+  { id: 'motion', label: 'Motion', about: 'Animation of people, horses and the train' },
+  { id: 'look', label: 'Look', about: 'Light, sky, fog and color filters' },
 ];
 /** Baris tambahan yang bisa disembunyikan lewat menu Tampilan. */
 export type RowId = 'speed' | 'story' | 'graphics' | 'sound' | 'dialog';
@@ -39,6 +39,8 @@ export class TimelineEdit {
   readonly view = new TimelineView(() => this.session.notify());
   /** Titik terpilih di Graph Editor. */
   points: PointRef[] = [];
+  /** Gagang terpilih: milik titik mana, dan ke arah mana (0 = keluar ke kanan, 1 = masuk dari kiri). */
+  handle: (PointRef & { side: 0 | 1 }) | null = null;
   /** Key look terpilih di Dope Sheet, dan klip filter terpilih. */
   lookKeys: Array<{ id: LookId; key: string }> = [];
   lookClip: string | null = null;
@@ -63,12 +65,15 @@ export class TimelineEdit {
   /** Untuk snapshot React: berubah bila ada yang tampil berubah. */
   get uiKey() {
     const { view: v, saved: s } = this;
-    return `${s.editor}|${s.mode}|${s.allCameras}|${s.hidden}|${s.magnet}|${s.normalize}|${v.f0.toFixed(2)}|${v.f1.toFixed(2)}|${this.points.map((p) => p.ch + p.id)}|${this.lookKeys.map((k) => k.key)}|${this.lookClip}`;
+    return `${s.editor}|${s.mode}|${s.allCameras}|${s.hidden}|${s.magnet}|${s.normalize}|${v.f0.toFixed(2)}|${v.f1.toFixed(2)}|${this.points.map((p) => p.ch + p.id)}|${this.handle ? this.handle.ch + this.handle.id + this.handle.side : ''}|${this.lookKeys.map((k) => k.key)}|${this.lookClip}`;
   }
 
   set(patch: Partial<Omit<Saved, 'hidden'>>) {
     Object.assign(this.saved, patch);
-    if (patch.editor || patch.mode) this.points = [];
+    if (patch.editor || patch.mode) {
+      this.points = [];
+      this.handle = null;
+    }
     this.store();
   }
   toggleRow(row: RowId) {
@@ -109,6 +114,7 @@ export class TimelineEdit {
   /** Pilih titik di Graph Editor. Inspector dan Dope Sheet ikut memilih key yang sama. */
   pick(refs: PointRef[]) {
     this.points = refs;
+    this.handle = null;
     const s = this.session;
     if (this.editor === 'camera') {
       const track = (id: string) => CAM_CHANNELS.filter((c) => camKeysOf(s.selectedCamera, c).some((k) => k.id === id));
@@ -142,8 +148,17 @@ export class TimelineEdit {
     s.commit();
   }
 
+  /** Gagang di kedua sisi titik yang dipilih, dihapus atau dikembalikan. */
+  handles(on: boolean, side?: 0 | 1, refs = this.points) {
+    this.session.pushUndoSnapshot();
+    this.handle = null;
+    setHandles(this.source(), refs, on, side);
+    this.session.commit(false);
+  }
+
   remove() {
     const s = this.session;
+    if (this.mode === 'graph' && this.handle) return this.handles(false, this.handle.side, [this.handle]);
     if (this.mode === 'graph' && this.points.length) {
       const refs = this.points;
       this.points = [];
@@ -265,6 +280,11 @@ export class TimelineEdit {
   /** Esc: lepas pilihan. false = tidak ada yang dipilih. */
   clear(): boolean {
     const s = this.session;
+    if (this.handle) {
+      this.handle = null;
+      s.notify();
+      return true;
+    }
     if (this.points.length || this.lookKeys.length || this.lookClip) {
       this.points = [];
       this.lookKeys = [];

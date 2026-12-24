@@ -2,165 +2,165 @@
 
 Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di aplikasi: tekan F1.
 
-## Umum
+## General
 
 | Tombol | Fungsi |
 | --- | --- |
-| Ctrl+S | Simpan project |
-| Ctrl+Shift+S | Simpan salinan project ke file |
-| Ctrl+O | Buka atau impor file |
-| F1 atau ? | Daftar pintasan |
-| Ctrl+Z | Urungkan |
-| Ctrl+Shift+Z atau Ctrl+Y | Ulangi |
-| N | Buka atau tutup panel kanan |
-| F9 | Mulai atau selesai merekam gerak |
-| Backspace | Batalkan rekaman |
+| Ctrl+S | Save project |
+| Ctrl+Shift+S | Save a copy of the project to a file |
+| Ctrl+O | Open or import a file |
+| F1 or ? | Keyboard shortcuts |
+| Ctrl+Z | Undo |
+| Ctrl+Shift+Z or Ctrl+Y | Redo |
+| N | Show or hide the right panel |
+| F9 | Start or finish recording motion |
+| Backspace | Cancel recording |
 
-## Putar dan playhead
+## Playback
 
 | Tombol | Fungsi |
 | --- | --- |
-| Spasi | Putar / jeda |
-| ← | Mundur satu frame |
-| → | Maju satu frame |
-| Shift+← | Mundur 10 frame |
-| Shift+→ | Maju 10 frame |
-| ↑ | Ke awal shot ini / shot sebelumnya |
-| ↓ | Ke shot berikutnya |
-| Home | Ke awal area kerja |
-| End | Ke akhir area kerja |
-| J atau [ | Ke key sebelumnya |
-| K atau ] | Ke key berikutnya |
+| Space | Play / pause |
+| ← | Back one frame |
+| → | Forward one frame |
+| Shift+← | Back 10 frames |
+| Shift+→ | Forward 10 frames |
+| ↑ | Start of this shot / previous shot |
+| ↓ | Next shot |
+| Home | Work area start |
+| End | Work area end |
+| J or [ | Previous key |
+| K or ] | Next key |
 
 ## Timeline
 
 | Tombol | Fungsi |
 | --- | --- |
-| I | Pasang key di playhead |
-| Del atau Backspace | Hapus yang dipilih |
-| Ctrl+C | Salin key atau pose |
-| Ctrl+V | Tempel di playhead |
-| Ctrl+Shift+V | Tempel pose terbalik kiri dan kanan |
-| Ctrl+A | Pilih semua key di editor ini |
-| Ctrl+B | Shot baru di playhead dengan kamera terpilih |
-| B | Ubah take terpilih menjadi key |
-| Shift+Z | Tampilkan seluruh timeline |
-| + atau Num + | Perbesar timeline di playhead |
-| - atau Num - | Perkecil timeline |
-| 1 | Editor Kamera |
-| 2 | Editor Gerak |
+| I | Insert keyframe at the playhead |
+| Del or Backspace | Delete selected |
+| Ctrl+C | Copy keys or pose |
+| Ctrl+V | Paste at the playhead |
+| Ctrl+Shift+V | Paste pose mirrored |
+| Ctrl+A | Select all keys in this editor |
+| Ctrl+B | New shot at the playhead with the selected camera |
+| B | Bake the selected take to keyframes |
+| Shift+Z | Fit the whole timeline |
+| + or Num + | Zoom the timeline in at the playhead |
+| - or Num - | Zoom the timeline out |
+| 1 | Camera editor |
+| 2 | Motion editor |
 | 3 | Editor Look |
-| Tab | Ganti Dope Sheet / Graph Editor |
-| Alt + scroll | Perbesar waktu tepat di kursor, sampai 3 frame |
-| Shift + scroll | Geser waktu ke samping |
-| Scroll | Naik turun baris |
-| Ctrl + scroll | Perbesar nilai (Graph Editor) atau waktu (Dope Sheet) |
-| Seret klik tengah | Geser tampilan |
-| Seret area kosong | Pilih beberapa key. Shift menambah pilihan |
-| Shift sambil menyeret | Lepas atau pakai magnet sementara |
+| Tab | Switch Dope Sheet / Graph Editor |
+| Alt + scroll | Zoom time at the cursor, down to 3 frames |
+| Shift + scroll | Scroll time sideways |
+| Scroll | Scroll the rows |
+| Ctrl + scroll | Zoom the values (Graph Editor) or time (Dope Sheet) |
+| Middle-drag | Pan the view |
+| Drag empty space | Select several keys. Shift adds to the selection |
+| Shift while dragging | Release or use snapping for a moment |
 
 ## Viewport
 
 | Tombol | Fungsi |
 | --- | --- |
-| Num 0 atau 0 | Lihat lewat kamera / viewport bebas |
-| Num 5 atau 5 | Perspektif / ortografik |
-| F atau Num . atau . | Fokus ke yang dipilih |
-| Ctrl+Alt+Num 0 atau Ctrl+Alt+0 | Pindahkan kamera ke sudut pandang ini |
-| V | Terbangkan kamera shot |
-| G | Alat geser |
-| T | Rak alat kiri |
-| O | Bayangan pose sebelum dan sesudah |
-| W A S D | Terbang maju, kiri, mundur, kanan |
-| E | Terbang naik |
-| Q | Terbang turun |
-| Shift | Terbang cepat |
-| Seret klik tengah / kanan | Putar pandangan. Tanpa mouse tiga tombol: Alt + seret |
-| Scroll | Maju mundur, atau kecepatan terbang |
+| Num 0 or 0 | Camera view / free viewport |
+| Num 5 or 5 | Perspective / orthographic |
+| F or Num . or . | Focus on the selection |
+| Ctrl+Alt+Num 0 or Ctrl+Alt+0 | Move the camera to this view |
+| V | Fly the shot camera |
+| G | Move tool |
+| T | Left toolbar |
+| O | Onion skin: pose before and after |
+| W A S D | Fly forward, left, back, right |
+| E | Fly up |
+| Q | Fly down |
+| Shift | Fly faster |
+| Middle / right-drag | Orbit the view. Without a three-button mouse: Alt + drag |
+| Scroll | Dolly, or fly speed |
 
 ## Playtest
 
 | Tombol | Fungsi |
 | --- | --- |
-| P | Buka atau tutup panel kanan |
-| T | Gerak lambat |
-| V | Ganti kendali: orang, kuda, kendaraan |
-| E | Naik atau turun (kuda, mobil, kereta) |
-| F8 | Catatan tombol |
+| P | Show or hide the right panel |
+| T | Slow motion |
+| V | Switch control: person, horse, vehicle |
+| E | Mount or dismount (horse, car, train) |
+| F8 | Input log |
 
-## Jalan kaki
-
-| Tombol | Fungsi |
-| --- | --- |
-| W A S D | Jalan (tombol panah juga bisa) |
-| Shift | Lari |
-| Spasi | Lompat / panjat |
-| C | Jongkok |
-| X | Mengendap |
-| F | Duduk |
-| R | Bersandar |
-| H | Panggil kuda |
-| G | Kuda jalan sendiri |
-| K | Jatuhkan kuda (uji ragdoll) |
-
-## Berkuda
+## On Foot
 
 | Tombol | Fungsi |
 | --- | --- |
-| W A S D | Arahkan kuda |
-| Shift | Tambah kecepatan (ketuk berulang) |
-| Q | Rem / mundur |
-| Spasi | Lompat / angkat kaki depan |
+| W A S D | Walk (arrow keys also work) |
+| Shift | Run |
+| Space | Jump / climb |
+| C | Crouch |
+| X | Sneak |
+| F | Sit |
+| R | Lean |
+| H | Call the horse |
+| G | Horse walks on its own |
+| K | Drop the horse (ragdoll test) |
 
-## Kendaraan
-
-| Tombol | Fungsi |
-| --- | --- |
-| W A S D | Gas, setir, rem |
-| Spasi | Rem tangan |
-| B | Bak truk naik |
-| N | Bak truk turun / bucket membuka |
-| M | Bucket mengeruk |
-| I K | Boom turun dan naik |
-| J L | Putar kabin excavator |
-| U O | Lengan excavator |
-
-## Kereta
+## Riding
 
 | Tombol | Fungsi |
 | --- | --- |
-| W | Gas |
-| S | Rem / mundur |
-| Spasi | Rem darurat |
-| C | Tahan kecepatan |
-| H | Peluit |
+| W A S D | Steer the horse |
+| Shift | Speed up (tap repeatedly) |
+| Q | Brake / reverse |
+| Space | Jump / rear up |
 
-## Kamera bebas Playtest
-
-| Tombol | Fungsi |
-| --- | --- |
-| W A S D | Terbang |
-| E | Naik |
-| Q | Turun |
-| Shift | Cepat |
-
-## Lab Pose
+## Vehicles
 
 | Tombol | Fungsi |
 | --- | --- |
-| Spasi | Putar / jeda |
-| ← | Mundur 0,02 detik |
-| → | Maju 0,02 detik |
-| R | Ulang dari awal |
-| F | Fokus ke karakter |
-| 1 | Kecepatan 0,1× |
-| 2 | Kecepatan 0,2× |
-| 3 | Kecepatan 0,5× |
-| 4 | Kecepatan normal |
+| W A S D | Throttle, steer, brake |
+| Space | Handbrake |
+| B | Raise the truck bed |
+| N | Lower the truck bed / open the bucket |
+| M | Bucket digs |
+| I K | Boom down and up |
+| J L | Swing the excavator cab |
+| U O | Excavator arm |
 
-## Kolom angka
+## Train
 
 | Tombol | Fungsi |
 | --- | --- |
-| Seret kiri kanan | Ubah nilai. Shift = halus, Ctrl = per langkah |
-| Backspace di atas kolom | Kembalikan ke nilai awal |
+| W | Throttle |
+| S | Brake / reverse |
+| Space | Emergency brake |
+| C | Hold speed |
+| H | Whistle |
+
+## Playtest Free Camera
+
+| Tombol | Fungsi |
+| --- | --- |
+| W A S D | Fly |
+| E | Up |
+| Q | Down |
+| Shift | Faster |
+
+## Pose Lab
+
+| Tombol | Fungsi |
+| --- | --- |
+| Space | Play / pause |
+| ← | Back 0.02 seconds |
+| → | Forward 0.02 seconds |
+| R | Restart |
+| F | Focus on the character |
+| 1 | Speed 0.1× |
+| 2 | Speed 0.2× |
+| 3 | Speed 0.5× |
+| 4 | Normal speed |
+
+## Number Fields
+
+| Tombol | Fungsi |
+| --- | --- |
+| Drag left or right | Change the value. Shift = fine, Ctrl = by steps |
+| Backspace over a field | Reset to the default value |

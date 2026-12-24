@@ -13,8 +13,8 @@ import {
 } from '../../sim/mountAnomalyDetector';
 
 const CAT_BADGE: Record<AnomalyCategory, { label: string; cls: string }> = {
-  GROUND_CLIP: { label: 'TANAH', cls: 'bg-[#7C2D12] text-[#FDBA74]' },
-  HORSE_CLIP: { label: 'KUDA', cls: 'bg-[#7F1D1D] text-[#FCA5A5]' },
+  GROUND_CLIP: { label: 'GROUND', cls: 'bg-[#7C2D12] text-[#FDBA74]' },
+  HORSE_CLIP: { label: 'HORSE', cls: 'bg-[#7F1D1D] text-[#FCA5A5]' },
   LIMB_CROSS: { label: 'NYILANG', cls: 'bg-[#581C87] text-[#E9D5FF]' },
   JOINT_ROM: { label: 'ROM', cls: 'bg-[#78350F] text-[#FDE68A]' },
   JOINT_SNAP: { label: 'SNAP', cls: 'bg-[#831843] text-[#F9A8D4]' },
@@ -59,7 +59,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           onClick={() => mountAnomalyLog.setEnabled(true)}
           className="cursor-pointer rounded bg-[#333333] px-1.5 py-0.5 text-[10px] text-[#E5E7EB] hover:bg-[#464646]"
         >
-          Aktifkan
+          Enable
         </button>
       </div>
     );
@@ -106,7 +106,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           <button
             type="button"
             onClick={() => mountAnomalyLog.setEnabled(false)}
-            title="Matikan detektor (audit per tick berhenti, tidak lag)"
+            title="Turn the detector off (the per-tick audit stops, no lag)"
             className="cursor-pointer rounded bg-[#4A1D1D] px-1.5 py-0.5 text-[10px] text-[#FCA5A5] hover:bg-[#5E2525]"
           >
             OFF
@@ -114,7 +114,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           <button
             type="button"
             onClick={downloadLog}
-            title="Download log ke file .log"
+            title="Download the log as a .log file"
             className="cursor-pointer rounded bg-[#333333] px-1.5 py-0.5 text-[10px] text-[#E5E7EB] hover:bg-[#464646]"
           >
             Save .log
@@ -122,7 +122,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           <button
             type="button"
             onClick={() => mountAnomalyLog.clear(true)}
-            title="Bersihkan log layar & file logs/mount_anomalies.log"
+            title="Clear the on-screen log and logs/mount_anomalies.log"
             className="cursor-pointer rounded bg-[#333333] px-1.5 py-0.5 text-[10px] text-[#E5E7EB] hover:bg-[#464646]"
           >
             Clear
@@ -132,7 +132,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
             onClick={() => setCollapsed((c) => !c)}
             className="cursor-pointer rounded bg-[#333333] px-1.5 py-0.5 text-[10px] text-[#E5E7EB] hover:bg-[#464646]"
           >
-            {collapsed ? 'Buka' : 'Tutup'}
+            {collapsed ? 'Expand' : 'Collapse'}
           </button>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function MountAnomalyOverlay({ visible }: { visible: boolean }) {
           >
             {entries.length === 0 ? (
               <div className="py-5 text-center text-[#787878]">
-                Belum ada anomali terdeteksi. Jalankan animasi naik/turun kuda untuk audit real-time.
+                No anomalies detected yet. Play a mount or dismount animation to audit it live.
               </div>
             ) : (
               entries.slice(-120).map((e) => (

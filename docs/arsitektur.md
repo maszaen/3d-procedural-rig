@@ -23,7 +23,7 @@ Project (The Last Bloom)
 - **Perubahan map** ditulis di `elements` map project. Rumah dummy jadi rumah asli = satu `clear` di petaknya, lalu
   bangunan yang baru. Base map-nya tidak berubah, dan project lain tidak ikut berubah.
 - Scene baru di dropdown Scene menanyakan map: base map (disalin), atau map project (dipakai bersama atau diduplikat).
-- Map project yang bagus bisa disimpan jadi base map baru lewat menu Scene. Tersimpan di folder `maps/`.
+- Map project yang bagus bisa disimpan jadi base map baru lewat menu Scene, Save as Base Map. Tersimpan di folder `maps/`.
 
 Map boleh punya aksi bawaan (`World.acts`), misalnya operator PAC yang menuang di W.Pit 07. Film memainkannya dari film
 set menurut jam adegan. Tanpa film, map diam di keadaan biasa.
@@ -74,6 +74,23 @@ sekali lagi. Panel baru yang isinya berubah selama digeser ikut cara ini, jangan
 
 Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di atas panel.
 
+## Susunan layar
+
+| Bagian | Berkas |
+| --- | --- |
+| Bar atas: menu, ruang kerja, status, project, render. Di desktop sekaligus bingkai jendelanya (`.app-bar`) | `src/studio/ui/TopBar.tsx` |
+| Bar viewport: sedang melihat lewat kamera apa, kecepatan terbang, shading, suasana | `src/studio/ui/ViewportBar.tsx` |
+| Timeline: toolbar, trek, Graph Editor | `src/studio/ui/timeline/` |
+| Semua yang melayang: menu, dropdown, panel kecil | `src/studio/ui/Popup.tsx` |
+| Layar pembuka aplikasi desktop. Kemajuannya dikabarkan `src/studio/boot.ts`, jendela utama muncul setelah gambar pertamanya siap | `public/splash.html` |
+| Logo: vektor putih, ikon aplikasi, dan ikon Windows segala ukuran. Bentuk aslinya `Rigmo-Studio/intro.js` | `desktop/ikon/logo.svg`, `desktop/ikon/rigmo.png`, `public/rigmo.ico` |
+
+Popup digambar langsung di bawah `<body>`, jadi tidak pernah terpotong panel. Klik di luar menutupnya, dan klik itu tetap
+sampai ke tombol yang diklik. Di tempat kosong (`data-blank`) klik itu hanya menutup.
+
+Titik baru di Graph Editor membelah kurvanya (`splitCurve` di `src/studio/timeline/channels.ts`), jadi bentuk geraknya tidak
+berubah. Gagang kurva yang dibentuk sendiri ikut titiknya saat diseret (`dragPoints`).
+
 ## Mau melakukan apa?
 
 | Mau | Lakukan |
@@ -81,12 +98,12 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | Tahu apa saja yang sudah ada | Baca [katalog](katalog.md) |
 | Film atau adegan baru | Dropdown Project atau Scene. Dari kode: ekspor `FilmSource` di `projects/<project>/skrip/<scene>/scene.ts`, lalu `npm run scene -- <project>/<scene>` |
 | Mengubah tempat untuk satu film | `elements` di map project |
-| Tempat yang bisa dipakai lagi | Base map baru di `src/maps/catalog.ts`, atau Simpan jadi base map di aplikasi |
+| Tempat yang bisa dipakai lagi | Base map baru di `src/maps/catalog.ts`, atau Save as Base Map di menu Scene |
 | Memperbaiki base map | Entri baru dengan `version` naik. Versi lama dibiarkan |
-| Tampilan baru | Slider di panel Look, lalu Simpan sebagai preset. Butuh pengatur yang belum ada: satu entri di `src/look/params.ts` |
+| Tampilan baru | Slider di panel Look, lalu Save as preset. Butuh pengatur yang belum ada: satu entri di `src/look/params.ts` |
 | Kendaraan baru | Model dan spesifikasi, lalu `src/sim/vehicles/catalog.ts`. Cara mengemudinya sudah ada |
 | Benda baru | `src/assets/catalog.ts` |
-| Judul, panel, penunjuk | Baris Grafis di timeline. Bentuk baru: `src/graphics/clips.ts` |
+| Judul, panel, penunjuk | Trek Graphics di timeline. Bentuk baru: `src/graphics/clips.ts` |
 | Suara | `src/sound/library.ts` |
 | Pintasan | `src/studio/shortcuts.ts`. Bentrok ketahuan otomatis |
 
@@ -97,7 +114,7 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | `npm run dev` | Aplikasi di browser |
 | `npm run desktop` | Aplikasi desktop, semua pintasan bebas dari browser |
 | `npm test` | Semua uji. `npm test maps look` untuk sebagian |
-| `npm run test:ui` | Uji layar sungguhan |
+| `npm run test:ui` | Uji layar sungguhan: pintasan, timeline, Graph Editor, dan semua popup |
 | `npm run test:slider` | Menggeser semua slider sampai mentok lalu dibalik |
 | `npm run test:desktop` | Uji aplikasi desktop |
 | `npm run test:standalone` | Uji file keluar masuk, skrip project, perintah `rigmo`, dan render |

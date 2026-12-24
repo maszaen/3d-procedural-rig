@@ -44,10 +44,10 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
           className="w-[280px] rounded-[6px] border border-[#333] bg-[#161616]/95 p-2 shadow-xl"
         >
           <div className="mb-1 flex items-center justify-between">
-            <span className="font-medium">Take terbaru</span>
-            <span className="text-[10px] text-[#8A8A8A]">pasang di Studio ▸ Animasi Aktor</span>
+            <span className="font-medium">Latest take</span>
+            <span className="text-[10px] text-[#8A8A8A]">place it in Studio ▸ Actor Animation</span>
           </div>
-          {takes.length === 0 && <div className="py-1 text-[10.5px] text-[#8A8A8A]">Belum ada take. Tekan F9 untuk mulai merekam.</div>}
+          {takes.length === 0 && <div className="py-1 text-[10.5px] text-[#8A8A8A]">No takes yet. Press F9 to start recording.</div>}
           {takes.map((t) => (
             <div key={t.id} className="flex h-[24px] items-center gap-1.5 border-t border-[#262626]">
               <span className="w-[34px] shrink-0 text-[10px] text-[#9A9A9A]">
@@ -75,7 +75,7 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
               ) : (
                 <span
                   className="min-w-0 flex-1 cursor-text truncate"
-                  title="Klik untuk ganti nama"
+                  title="Click to rename"
                   onClick={() => setRenaming({ id: t.id, name: t.name })}
                 >
                   {t.name}
@@ -84,15 +84,15 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
               <span className="font-mono text-[10px] text-[#8A8A8A]">{(t.n / 24).toFixed(1)}s</span>
               <button
                 type="button"
-                title="Simpan rekaman gerak ini ke file"
+                title="Save this motion recording to a file"
                 onClick={() => void fileAction(session, 'gerak', t.id)}
                 className="cursor-pointer rounded-[3px] px-1 text-[10px] text-[#9A9A9A] hover:bg-[#3A3A3A] hover:text-white"
               >
-                Ekspor
+                Export
               </button>
               <button
                 type="button"
-                title="Buang dari library (dipindah ke takes/trash)"
+                title="Remove from the library (moves to takes/trash)"
                 onClick={() => void session.removeTakeFromLibrary(t.id)}
                 className="cursor-pointer rounded-[3px] px-1 text-[#9A9A9A] hover:bg-[#3A2323] hover:text-[#FF8A8A]"
               >
@@ -107,7 +107,7 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => stage.toggleTakeRecording()}
-          title="Rekam take procedural (F9). Mainkan karakter seperti biasa, tekan lagi untuk berhenti"
+          title="Record a procedural take (F9). Play the character as usual, press again to stop"
           className={`flex h-[28px] cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 shadow-lg ${
             rec.active ? 'border-[#FF4D4D] bg-[#4A1414]/95 text-white' : 'border-[#333] bg-[#161616]/90 hover:bg-[#222]'
           }`}
@@ -120,7 +120,7 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
               <span className="text-[10px] text-[#FFB3B3]">F9 stop</span>
             </>
           ) : (
-            <span>Rekam Take (F9)</span>
+            <span>Record Take (F9)</span>
           )}
         </button>
         <button
@@ -128,9 +128,9 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setOpen((v) => !v)}
           className="h-[28px] cursor-pointer rounded-[6px] border border-[#333] bg-[#161616]/90 px-2 shadow-lg hover:bg-[#222]"
-          title="Daftar take"
+          title="Take list"
         >
-          {session.takeLibrary.length} take {open ? '▾' : '▴'}
+          {session.takeLibrary.length} {session.takeLibrary.length === 1 ? 'take' : 'takes'} {open ? '▾' : '▴'}
         </button>
       </div>
     </div>

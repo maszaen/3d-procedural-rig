@@ -64,13 +64,13 @@ export function renderRoutes(root: string, granted: ReadonlySet<string> = new Se
   const clear = (j: Job) => fs.rmSync(j.temp, { recursive: true, force: true });
   return async (req: IncomingMessage, url: URL, send: (code: number, body: unknown) => void) => {
     const q = url.searchParams, id = q.get('job') ?? '', step = url.pathname.split('/').pop(), job = jobs.get(id);
-    if (!/^[\w-]{1,80}$/.test(id)) return send(400, { error: 'job tidak valid' });
+    if (!/^[\w-]{1,80}$/.test(id)) return send(400, { error: 'invalid job' });
     if (step === 'status') return send(200, job ? { state: job.state, out: job.out, frames: job.frames.length } : { state: 'unknown' });
     if (req.method !== 'POST') return send(405, { error: 'method' });
     const body = await readBody(req);
     if (step === 'start') {
       const pick = body.toString('utf8');
-      if (pick && !granted.has(pick)) return send(403, { error: 'tempat simpan belum dipilih' });
+      if (pick && !granted.has(pick)) return send(403, { error: 'no save location was chosen' });
       job?.video?.destroy();
       const temp = path.join(root, 'rigmo-data', 'render', id), out = pick || path.join(home, id, `${id}.mp4`);
       fs.rmSync(temp, { recursive: true, force: true });
@@ -85,10 +85,10 @@ export function renderRoutes(root: string, granted: ReadonlySet<string> = new Se
         fs.writeFileSync(path.join(home, id, name), body);
       } else if (job && name === 'audio.m4a') fs.writeFileSync(path.join(job.temp, name), body);
       else if (job && name === 'subtitles.srt') fs.writeFileSync(job.out.replace(/\.mp4$/i, '') + '.srt', body);
-      else return send(400, { error: 'nama file' });
+      else return send(400, { error: 'file name' });
       return send(200, { ok: true });
     }
-    if (!job?.video) return send(409, { error: 'job belum dimulai' });
+    if (!job?.video) return send(409, { error: 'the job has not started' });
     if (step === 'cancel') {
       job.state = 'cancelled';
       job.video.destroy();

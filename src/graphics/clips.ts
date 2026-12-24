@@ -12,14 +12,14 @@ import { ACCENTS, clamp01, ease, MUTED, TEXT, type Pen } from './pen';
 
 const text = (id: string, label: string, base: string, hint?: string): ClipField => ({ kind: 'text', id, label, base, hint });
 const num = (id: string, label: string, base: number, min: number, max: number, step: number, unit?: string, hint?: string): ClipField => ({ kind: 'number', id, label, base, min, max, step, unit, hint });
-const accent = (base: keyof typeof ACCENTS): ClipField => ({ kind: 'color', id: 'warna', label: 'Aksen', base: ACCENTS[base] });
-const height = (base: number) => num('y', 'Tinggi', base, 4, 96, 0.1, '%', '0 = atas layar, 100 = bawah');
+const accent = (base: keyof typeof ACCENTS): ClipField => ({ kind: 'color', id: 'warna', label: 'Accent', base: ACCENTS[base] });
+const height = (base: number) => num('y', 'Height', base, 4, 96, 0.1, '%', '0 = top of the screen, 100 = bottom');
 const at = (pen: Pen, d: Record<string, string | number>) => (Number(d.y) / 100) * pen.h;
 const decimals = (v: number) => (String(v).split('.')[1] ?? '').length;
 const show = (v: number, digits: number) => v.toFixed(digits).replace('.', ',');
 /** Isian untuk grafis yang menempel ke benda, pemeran, atau titik di dunia. Dibaca `aim`. */
 const spotFields = (y = 0): ClipField[] => [
-  { kind: 'spot', id: 'ke', label: 'Menunjuk', base: '', hint: 'Klik benda atau pemeran di viewport. Kosong = titik X Y Z' },
+  { kind: 'spot', id: 'ke', label: 'Points At', base: '', hint: 'Click an object or a cast member in the viewport. Empty = the point X Y Z' },
   num('x', 'X', 0, -5000, 5000, 0.01, 'm'), num('y', 'Y', y, -1000, 1000, 0.01, 'm'), num('z', 'Z', 0, -5000, 5000, 0.01, 'm'),
 ];
 /** Potongan awal garis sepanjang `u` (0 sampai 1). */
@@ -40,13 +40,13 @@ const pairs = (s: string | number) => String(s).split(';').map((p) => p.split('=
 
 export const GRAPHICS: MotionSceneSpec[] = [
   {
-    id: 'judul', label: 'Kartu judul', about: 'Kartu kaca kecil di tengah: judul dan keterangan.', mode: 'overlay3d', sec: 3,
-    fields: [text('judul', 'Judul', 'Judul adegan'), text('ket', 'Keterangan', ''), height(24), num('besar', 'Ukuran', 19, 10, 48, 0.1)],
+    id: 'judul', label: 'Title Card', about: 'A small glass card in the center: title and subtitle.', mode: 'overlay3d', sec: 3,
+    fields: [text('judul', 'Title', 'Scene title'), text('ket', 'Subtitle', ''), height(24), num('besar', 'Size', 19, 10, 48, 0.1)],
     draw: ({ pen, data, t }) => pen.card(String(data.judul), String(data.ket), pen.w / 2, at(pen, data) + (1 - ease(t / 0.45)) * 10 * pen.s, Number(data.besar)),
   },
   {
-    id: 'layar', label: 'Layar judul', about: 'Layar polos dengan tulisan besar, menggantikan gambar 3D.', mode: 'full2d', sec: 3,
-    fields: [text('judul', 'Judul', 'Copper Valley'), text('ket', 'Keterangan', '1887'), { kind: 'color', id: 'latar', label: 'Latar', base: '#000000' }, num('besar', 'Ukuran', 40, 14, 96, 0.1)],
+    id: 'layar', label: 'Title Screen', about: 'A plain screen with large text that replaces the 3D picture.', mode: 'full2d', sec: 3,
+    fields: [text('judul', 'Title', 'Copper Valley'), text('ket', 'Subtitle', '1887'), { kind: 'color', id: 'latar', label: 'Background', base: '#000000' }, num('besar', 'Size', 40, 14, 96, 0.1)],
     draw({ pen, data, fade }) {
       const { g, s, w, h } = pen, size = Number(data.besar), sub = String(data.ket);
       pen.rect(0, 0, w, h, 0, String(data.latar));
@@ -56,15 +56,15 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'label', label: 'Kapsul teks', about: 'Satu baris pendek dalam kapsul, misalnya nama tempat.', mode: 'overlay3d', sec: 3,
-    fields: [text('isi', 'Teks', 'Stasiun Copper Valley'), num('x', 'Mendatar', 50, 4, 96, 0.1, '%'), height(12), num('besar', 'Ukuran', 13, 8, 32, 0.1), { kind: 'choice', id: 'titik', label: 'Titik aksen', base: 'ya', options: [{ id: 'ya', label: 'Tampil' }, { id: 'tidak', label: 'Tidak' }] }, accent('cyan')],
+    id: 'label', label: 'Text Capsule', about: 'One short line in a capsule, such as a place name.', mode: 'overlay3d', sec: 3,
+    fields: [text('isi', 'Text', 'Copper Valley Station'), num('x', 'Horizontal', 50, 4, 96, 0.1, '%'), height(12), num('besar', 'Size', 13, 8, 32, 0.1), { kind: 'choice', id: 'titik', label: 'Accent Dot', base: 'ya', options: [{ id: 'ya', label: 'Show' }, { id: 'tidak', label: 'Hide' }] }, accent('cyan')],
     draw: ({ pen, data }) => pen.pill(String(data.isi), (Number(data.x) / 100) * pen.w, at(pen, data), { size: Number(data.besar), dot: data.titik === 'ya' ? String(data.warna) : undefined }),
   },
   {
-    id: 'pin', label: 'Penunjuk 3D', about: 'Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya.', mode: 'overlay3d', sec: 4,
+    id: 'pin', label: '3D Callout', about: 'A small card with a line to an object, a cast member or a point in the world. It moves along with it.', mode: 'overlay3d', sec: 4,
     fields: [
-      text('judul', 'Judul', 'Gerbong emas'), text('ket', 'Keterangan', ''), ...spotFields(1.5),
-      num('geserX', 'Kartu ke samping', 60, -260, 260, 0.5), num('geserY', 'Kartu ke atas', 60, -260, 260, 0.5), accent('oranye'),
+      text('judul', 'Title', 'Gold car'), text('ket', 'Subtitle', ''), ...spotFields(1.5),
+      num('geserX', 'Card to the Side', 60, -260, 260, 0.5), num('geserY', 'Card Above', 60, -260, 260, 0.5), accent('oranye'),
     ],
     draw(env) {
       const { pen, data, proj, t } = env, { s, w, h } = pen, d = (k: string) => Number(data[k]);
@@ -87,11 +87,11 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'lokasi', label: 'Popup lokasi', about: 'Nama tempat berikon yang bergaris ke satu titik. Saat titiknya di luar layar, kartunya saja yang menempel di tepi, di sisi letaknya.', mode: 'overlay3d', sec: 4,
+    id: 'lokasi', label: 'Location Popup', about: 'A place name with an icon and a line to one point. While the point is off screen, only the card stays at the edge, on the side where the point is.', mode: 'overlay3d', sec: 4,
     fields: [
-      text('judul', 'Nama tempat', 'Stasiun'), { kind: 'choice', id: 'ikon', label: 'Ikon', base: 'lokasi', options: ICON_CHOICES },
-      ...spotFields(), num('arah', 'Letak kartu', 90, -180, 180, 0.5, '°', '0 kanan, 90 atas, 180 kiri, -90 bawah'), num('garis', 'Panjang garis', 64, 40, 320, 0.5),
-      { kind: 'choice', id: 'cincin', label: 'Cincin', base: 'tanah', options: [{ id: 'tanah', label: 'Rebah di tanah' }, { id: 'hadap', label: 'Menghadap kamera' }], hint: 'Rebah untuk tempat, menghadap kamera untuk alat atau benda' }, num('besar', 'Ukuran', 26, 10, 48, 0.1), accent('cyan'),
+      text('judul', 'Place Name', 'Station'), { kind: 'choice', id: 'ikon', label: 'Ikon', base: 'lokasi', options: ICON_CHOICES },
+      ...spotFields(), num('arah', 'Card Direction', 90, -180, 180, 0.5, '°', '0 right, 90 up, 180 left, -90 down'), num('garis', 'Line Length', 64, 40, 320, 0.5),
+      { kind: 'choice', id: 'cincin', label: 'Ring', base: 'tanah', options: [{ id: 'tanah', label: 'Flat on the Ground' }, { id: 'hadap', label: 'Facing the Camera' }], hint: 'Flat for places, facing the camera for tools or objects' }, num('besar', 'Size', 26, 10, 48, 0.1), accent('cyan'),
     ],
     draw(env) {
       const { pen, data, t, dur, clip, frame, view } = env, { g, s, w, h } = pen, base = g.globalAlpha, p = aim(data, env.spot);
@@ -149,11 +149,11 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'panel', label: 'Panel data', about: 'Angka besar yang naik, batas aman, status, dan baris metrik.', mode: 'overlay3d', sec: 6,
+    id: 'panel', label: 'Panel data', about: 'A large number that counts up, a safe limit, a status and a row of metrics.', mode: 'overlay3d', sec: 6,
     fields: [
-      text('judul', 'Judul', 'Getaran tanah'), text('tempat', 'Keterangan kanan', '185 m dari ledakan'), num('nilai', 'Nilai', 2.4, -1e6, 1e6, 0.1), text('satuan', 'Satuan', 'mm/dtk'), text('ket', 'Arti angka', 'Kecepatan getaran puncak'),
-      num('batas', 'Batas', 5, 0, 1e6, 0.1, undefined, '0 = tanpa bar'), text('ketBatas', 'Nama batas', 'Batas izin'), text('status', 'Status', 'Aman', 'Muncul setelah angkanya selesai naik. Kosong = tidak ada'),
-      text('metrik', 'Metrik', 'Frekuensi=18 Hz; Durasi=0,4 dtk', 'Nama=nilai, dipisah titik koma, paling banyak 3'), height(50), accent('cyan'),
+      text('judul', 'Title', 'Ground vibration'), text('tempat', 'Right Caption', '185 m from the blast'), num('nilai', 'Value', 2.4, -1e6, 1e6, 0.1), text('satuan', 'Unit', 'mm/dtk'), text('ket', 'Number Meaning', 'Peak particle velocity'),
+      num('batas', 'Limit', 5, 0, 1e6, 0.1, undefined, '0 = no bar'), text('ketBatas', 'Limit Name', 'Permit limit'), text('status', 'Status', 'Safe', 'Appears once the number has finished counting. Empty = none'),
+      text('metrik', 'Metrics', 'Frequency=18 Hz; Duration=0.4 s', 'Name=value, separated by semicolons, 3 at most'), height(50), accent('cyan'),
     ],
     draw({ pen, data, t }) {
       const { g, s, w } = pen, d = (k: string) => String(data[k]), value = Number(data.nilai), limit = Number(data.batas), metrics = pairs(data.metrik).slice(0, 3);
@@ -203,8 +203,8 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'hitung', label: 'Hitung mundur', about: 'Angka tipis besar yang berkurang tiap detik, dengan kapsul keterangan di atasnya.', mode: 'overlay3d', sec: 5,
-    fields: [num('dari', 'Mulai dari', 5, 1, 99, 1), text('ket', 'Keterangan', 'Area steril'), height(42), accent('merah')],
+    id: 'hitung', label: 'Countdown', about: 'A large thin number that drops every second, with a caption capsule above it.', mode: 'overlay3d', sec: 5,
+    fields: [num('dari', 'Start From', 5, 1, 99, 1), text('ket', 'Subtitle', 'Restricted area'), height(42), accent('merah')],
     draw({ pen, data, t }) {
       const left = Math.ceil(Number(data.dari) - t), y = at(pen, data), beat = 1 - (t % 1);
       if (data.ket) pen.pill(String(data.ket), pen.w / 2, y - 76 * pen.s, { size: 11, dot: String(data.warna) });
@@ -212,8 +212,8 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'caption', label: 'Caption per kata', about: 'Dialog tampil 3 sampai 5 kata, kata yang sedang diucapkan berkapsul kuning. Menggantikan subtitle biasa.', mode: 'overlay3d', sec: 10,
-    fields: [height(80), text('siapa', 'Hanya dialog', '', 'Id pemeran. Kosong = semua')],
+    id: 'caption', label: 'Caption per kata', about: 'Dialogue in groups of 3 to 5 words, with a yellow capsule on the word being spoken. Replaces plain subtitles.', mode: 'overlay3d', sec: 10,
+    fields: [height(80), text('siapa', 'Dialogue Only', '', 'Cast ids. Empty = everyone')],
     draw({ pen, data, scene, filmSec }) {
       pen.g.globalAlpha = 1;
       const lines = scene.aiStage.keys.filter((k): k is Line => k.kind === 'line' && (!data.siapa || k.actor === data.siapa));

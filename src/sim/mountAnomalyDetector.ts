@@ -381,9 +381,9 @@ export class MountAnomalyStore {
           'PENETRATE_GROUND',
           joint,
           pen,
-          `-${(pen * 100).toFixed(1)}cm di bawah tanah`,
+          `-${(pen * 100).toFixed(1)}cm below ground`,
           `>= ${(minClearance * 100).toFixed(1)}cm`,
-          `${joint} menembus permukaan tanah sedalam ${(pen * 100).toFixed(1)} cm`
+          `${joint} goes ${(pen * 100).toFixed(1)} cm through the ground`
         );
       }
     };
@@ -422,7 +422,7 @@ export class MountAnomalyStore {
           pen,
           `-${(pen * 100).toFixed(1)}cm`,
           '>= 0cm',
-          `Kuku kuda ${hName} menembus tanah ${(pen * 100).toFixed(1)} cm`
+          `Horse hoof ${hName} goes ${(pen * 100).toFixed(1)} cm through the ground`
         );
       }
     }
@@ -440,9 +440,9 @@ export class MountAnomalyStore {
           `CLIP_HORSE_${res.part.toUpperCase()}`,
           joint,
           res.depthM,
-          `tembus ${(res.depthM * 100).toFixed(1)}cm (${res.part})`,
+          `${(res.depthM * 100).toFixed(1)}cm inside (${res.part})`,
           '< 1.8cm',
-          `${joint} menembus ${res.part} kuda sedalam ${(res.depthM * 100).toFixed(1)} cm`
+          `${joint} goes ${(res.depthM * 100).toFixed(1)} cm into the horse ${res.part}`
         );
       }
     };
@@ -474,9 +474,9 @@ export class MountAnomalyStore {
         'THIGHS_CROSSED',
         'THIGH_L↔R',
         0.06 - dThighs,
-        `jarak ${(dThighs * 100).toFixed(1)}cm`,
+        `distance ${(dThighs * 100).toFixed(1)}cm`,
         '>= 5.6cm',
-        `Paha kiri & kanan saling menyilang/menembus (jarak ${(dThighs * 100).toFixed(1)} cm)`
+        `Left and right thighs cross or pass through each other (distance ${(dThighs * 100).toFixed(1)} cm)`
       );
     }
 
@@ -491,9 +491,9 @@ export class MountAnomalyStore {
         'SHINS_CROSSED',
         'SHIN_L↔R',
         0.055 - dShins,
-        `jarak ${(dShins * 100).toFixed(1)}cm`,
+        `distance ${(dShins * 100).toFixed(1)}cm`,
         '>= 5.2cm',
-        `Betis kiri & kanan saling menyilang/menembus (jarak ${(dShins * 100).toFixed(1)} cm)`
+        `Left and right shins cross or pass through each other (distance ${(dShins * 100).toFixed(1)} cm)`
       );
     }
 
@@ -511,9 +511,9 @@ export class MountAnomalyStore {
         'LEGS_SCISSOR_CLIP',
         'LEG_L↔R',
         0.052 - dCrossLR,
-        `jarak ${(dCrossLR * 100).toFixed(1)}cm`,
+        `distance ${(dCrossLR * 100).toFixed(1)}cm`,
         '>= 4.8cm',
-        `Paha & betis berlawanan saling menembus/nyilang (${(dCrossLR * 100).toFixed(1)} cm)`
+        `Opposite thigh and shin pass through each other (${(dCrossLR * 100).toFixed(1)} cm)`
       );
     }
 
@@ -528,9 +528,9 @@ export class MountAnomalyStore {
         'ARMS_CROSSED',
         'ARM_L↔R',
         0.048 - dForearms,
-        `jarak ${(dForearms * 100).toFixed(1)}cm`,
+        `distance ${(dForearms * 100).toFixed(1)}cm`,
         '>= 4.4cm',
-        `Lengan kiri & kanan saling menyilang/bertabrakan (${(dForearms * 100).toFixed(1)} cm)`
+        `Left and right arms cross or collide (${(dForearms * 100).toFixed(1)} cm)`
       );
     }
 
@@ -548,9 +548,9 @@ export class MountAnomalyStore {
           'FOREARM_CLIP_TORSO',
           `FOREARM_${tag}`,
           0.10 - armTorsoDist,
-          `jarak ${(armTorsoDist * 100).toFixed(1)}cm`,
+          `distance ${(armTorsoDist * 100).toFixed(1)}cm`,
           '>= 9.2cm',
-          `Lengan bawah ${tag} menembus badan sendiri (${(armTorsoDist * 100).toFixed(1)} cm dari sumbu torso)`
+          `Forearm ${tag} goes through the body (${(armTorsoDist * 100).toFixed(1)} cm from the torso axis)`
         );
       }
 
@@ -565,9 +565,9 @@ export class MountAnomalyStore {
           'KNEE_HIT_HEAD',
           `KNEE_${tag}`,
           DIM.headR + 0.06 - kneeHeadDist,
-          `jarak ${(kneeHeadDist * 100).toFixed(1)}cm`,
+          `distance ${(kneeHeadDist * 100).toFixed(1)}cm`,
           `>= ${((DIM.headR + 0.055) * 100).toFixed(1)}cm`,
-          `Lutut ${tag} terlalu dekat / menendang dagu & kepala sendiri!`
+          `Knee ${tag} is too close to, or kicks, the chin and head!`
         );
       }
 
@@ -582,9 +582,9 @@ export class MountAnomalyStore {
           'ANKLE_CLIP_TORSO',
           `ANKLE_${tag}`,
           0.13 - shinTorsoDist,
-          `jarak ${(shinTorsoDist * 100).toFixed(1)}cm`,
+          `distance ${(shinTorsoDist * 100).toFixed(1)}cm`,
           '>= 12cm',
-          `Pergelangan kaki ${tag} menembus badan sendiri!`
+          `Ankle ${tag} goes through the body!`
         );
       }
     }
@@ -608,7 +608,7 @@ export class MountAnomalyStore {
           28 - kneeAng,
           `${kneeAng.toFixed(1)}°`,
           '>= 28°',
-          `Lutut ${tag} terlipat ekstrem melampaui batas anatomis (${kneeAng.toFixed(1)}°)`
+          `Knee ${tag} folds past the anatomical limit (${kneeAng.toFixed(1)}°)`
         );
       }
 
@@ -631,7 +631,7 @@ export class MountAnomalyStore {
           fwdFlexDeg - 130,
           `+${fwdFlexDeg.toFixed(1)}°`,
           '<= 130°',
-          `Pinggul ${tag} terangkat ekstrem ke arah dada/dagu (+${fwdFlexDeg.toFixed(1)}°)`
+          `Hip ${tag} lifts too far towards the chest or chin (+${fwdFlexDeg.toFixed(1)}°)`
         );
       } else if (fwdFlexDeg < -42) {
         this.record(
@@ -645,7 +645,7 @@ export class MountAnomalyStore {
           -42 - fwdFlexDeg,
           `${fwdFlexDeg.toFixed(1)}°`,
           '>= -42°',
-          `Pinggul ${tag} mencuat ke belakang melampaui batas (scorpion kick ${fwdFlexDeg.toFixed(1)}°)`
+          `Hip ${tag} swings too far back (scorpion kick ${fwdFlexDeg.toFixed(1)}°)`
         );
       }
 
@@ -661,7 +661,7 @@ export class MountAnomalyStore {
           latAbductDeg - 88,
           `${latAbductDeg.toFixed(1)}°`,
           '<= 88°',
-          `Paha ${tag} membuka menyamping terlalu ekstrem (${latAbductDeg.toFixed(1)}°)`
+          `Thigh ${tag} opens too far to the side (${latAbductDeg.toFixed(1)}°)`
         );
       } else if (latAbductDeg < -34) {
         this.record(
@@ -675,7 +675,7 @@ export class MountAnomalyStore {
           -34 - latAbductDeg,
           `${latAbductDeg.toFixed(1)}°`,
           '>= -34°',
-          `Paha ${tag} menyilang ekstrem melewati garis tengah tubuh (${latAbductDeg.toFixed(1)}°)`
+          `Thigh ${tag} crosses too far over the midline (${latAbductDeg.toFixed(1)}°)`
         );
       }
 
@@ -698,7 +698,7 @@ export class MountAnomalyStore {
             -this.tmpV2.z,
             `bulgeZ=${this.tmpV2.z.toFixed(2)}`,
             '> -0.55',
-            `Lutut ${tag} menekuk TERBALIK ke arah belakang seperti kaki burung!`
+            `Knee ${tag} bends BACKWARDS like a bird leg!`
           );
         }
       }
@@ -717,7 +717,7 @@ export class MountAnomalyStore {
           ankleAng < 54 ? 54 - ankleAng : ankleAng - 158,
           `${ankleAng.toFixed(1)}°`,
           '54°..158°',
-          `Pergelangan kaki ${tag} menekuk di luar batas anatomis (${ankleAng.toFixed(1)}°)`
+          `Ankle ${tag} bends past the anatomical limit (${ankleAng.toFixed(1)}°)`
         );
       }
 
@@ -734,7 +734,7 @@ export class MountAnomalyStore {
           this.tmpV1.y,
           `dirY=+${this.tmpV1.y.toFixed(2)}`,
           '<= 0.36',
-          `Ujung sepatu ${tag} mencuat tidak alami ke atas langit (dirY=+${this.tmpV1.y.toFixed(2)})`
+          `Shoe tip ${tag} points unnaturally at the sky (dirY=+${this.tmpV1.y.toFixed(2)})`
         );
       }
 
@@ -760,7 +760,7 @@ export class MountAnomalyStore {
               footTwistDeg - 55,
               `twist ${footTwistDeg.toFixed(1)}°`,
               '<= 55°',
-              `Telapak kaki ${tag} terpelintir ${footTwistDeg.toFixed(0)}° tidak searah tempurung lutut!`
+              `Foot ${tag} is twisted ${footTwistDeg.toFixed(0)}° away from the kneecap!`
             );
           }
         }
@@ -780,7 +780,7 @@ export class MountAnomalyStore {
           24 - elbowAng,
           `${elbowAng.toFixed(1)}°`,
           '>= 24°',
-          `Siku ${tag} terlipat ekstrem (${elbowAng.toFixed(1)}°)`
+          `Elbow ${tag} folds too far (${elbowAng.toFixed(1)}°)`
         );
       }
 
@@ -797,7 +797,7 @@ export class MountAnomalyStore {
           -this.tmpV1.z,
           `localZ=${this.tmpV1.z.toFixed(2)}`,
           '> -0.78',
-          `Bahu ${tag} terpuntir ekstrem ke belakang punggung!`
+          `Shoulder ${tag} twists too far behind the back!`
         );
       }
     }
@@ -820,7 +820,7 @@ export class MountAnomalyStore {
         Math.max(Math.abs(neckYawDeg) - 82, Math.abs(neckPitchDeg) - 68, Math.abs(neckRollDeg) - 48),
         `yaw=${neckYawDeg.toFixed(0)}° pitch=${neckPitchDeg.toFixed(0)}° roll=${neckRollDeg.toFixed(0)}°`,
         '|yaw|<=82° |pitch|<=68°',
-        `Putaran leher/kepala melampaui batas manusiawi!`
+        `The neck or head turns past the human limit!`
       );
     }
 
@@ -848,7 +848,7 @@ export class MountAnomalyStore {
           spd,
           `${spd.toFixed(2)} m/s`,
           `<= ${warnSpd.toFixed(1)} m/s`,
-          `Ayunan ${joint} TERLALU CEPAT / whip-snap (${spd.toFixed(2)} m/s relatif kuda!)`
+          `${joint} swings TOO FAST / whip-snap (${spd.toFixed(2)} m/s relative to the horse!)`
         );
       }
     };
@@ -879,7 +879,7 @@ export class MountAnomalyStore {
           kRate,
           `${kRate.toFixed(0)}°/s`,
           '<= 520°/s',
-          `Sudut lutut ${tag} berubah terlalu cepat/nyentak (${kRate.toFixed(0)}°/dtk!)`
+          `The angle of knee ${tag} changes too fast (${kRate.toFixed(0)}°/s!)`
         );
       }
 
@@ -907,7 +907,7 @@ export class MountAnomalyStore {
             poleRate,
             `Δ${poleJumpDeg.toFixed(1)}° (${poleRate.toFixed(0)}°/s)`,
             '<= 680°/s',
-            `Arah tempurung lutut ${tag} melompat/flip mendadak!`
+            `The kneecap ${tag} suddenly flips direction!`
           );
         }
       }
@@ -929,7 +929,7 @@ export class MountAnomalyStore {
         torsoRate,
         `${torsoRate.toFixed(0)}°/s`,
         '<= 440°/s',
-        `Rotasi badan terlalu cepat/nyentak (${torsoRate.toFixed(0)}°/dtk!)`
+        `The body rotates too fast (${torsoRate.toFixed(0)}°/s!)`
       );
     }
 
@@ -949,7 +949,7 @@ export class MountAnomalyStore {
           err,
           `${(actual * 100).toFixed(1)}cm (diff ${(err * 100).toFixed(1)}cm)`,
           `${(expected * 100).toFixed(1)}cm ±1.5cm`,
-          `Panjang tulang ${joint} melar/menyusut ${(err * 100).toFixed(1)} cm dari anatomi asli!`
+          `The ${joint} bone stretches or shrinks ${(err * 100).toFixed(1)} cm from its real length!`
         );
       }
     };

@@ -202,20 +202,20 @@ export function insideKarst(x: number, z: number, y: number) {
 }
 
 const places: [number, string][] = [
-  [182, 'Mulut Gua'], [274, 'Lorong Senja'], [378, 'Aula Pilar'],
-  [550, 'Sungai Bawah Tanah'], [808, 'Tebing Air Terjun'], [HALL, 'Simpang Tiga'], [FORK, 'Lorong Barat'], [1096, 'Danau Pucat'],
-  [1320, 'Celah Kapur'], [1460, 'Ruang Terdalam'],
+  [182, 'Cave Mouth'], [274, 'Twilight Passage'], [378, 'Pillar Hall'],
+  [550, 'Underground River'], [808, 'Waterfall Cliff'], [HALL, 'Three-Way Junction'], [FORK, 'West Passage'], [1096, 'Pale Lake'],
+  [1320, 'Limestone Cleft'], [1460, 'Deepest Chamber'],
 ];
 export function caveZone(z: number, x?: number) {
   if (x !== undefined && z >= FORK) {
     if (sample(center,x,z,'heights') !== undefined)
-      return 'Karst Timur · ' + (z < 1416 ? 'Lorong Tengah' : 'Danau Cermin');
+      return 'East Karst · ' + (z < 1416 ? 'Middle Passage' : 'Mirror Lake');
     if (sample(left,x,z,'heights') !== undefined)
-      return 'Karst Timur · ' + (z < 1530 ? 'Lorong Berliku' : z < 2028 ? 'Lengkung Timur' : z < 2100 ? 'Pos Penjaga' : 'Celah Sunyi');
+      return 'East Karst · ' + (z < 1530 ? 'Winding Passage' : z < 2028 ? 'East Bend' : z < 2100 ? 'Guard Post' : 'Silent Cleft');
   }
   let i = places.length - 1;
   while (i && z < places[i][0]) i--;
-  return 'Karst Timur · ' + places[i][1];
+  return 'East Karst · ' + places[i][1];
 }
 export const caveSpots = [300, 416, 650, 838, 922, 1198, 1544].map(z => {
   const i = (z - MOUTH.z) / STEP_Z, x = z === 922 ? 464 : pathX(sections[i]);

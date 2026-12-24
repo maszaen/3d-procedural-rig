@@ -21,7 +21,7 @@ function walk(dir: string, base = ''): string[] {
 
 export function packProject(root: string, id: string): Uint8Array {
   const home = path.join(root, 'projects', id), store = projectStore(root), project = store.get(id);
-  if (!project) throw new Error(`Project ${id} tidak ada`);
+  if (!project) throw new Error(`Project ${id} does not exist`);
   const names = walk(home).filter(fine), zip: Zippable = {};
   zip['rigmo.json'] = strToU8(JSON.stringify({ rigmo: 'project', versi: 1, nama: project.title, skrip: names.some((n) => n.startsWith('skrip/')) }));
   for (const n of names) zip[n] = [new Uint8Array(fs.readFileSync(path.join(home, n))), { level: n.startsWith('media/') ? 0 : 6 }];
@@ -36,12 +36,12 @@ export const hasScripts = (zip: Uint8Array) => Object.keys(unzipSync(zip, { filt
 /** Bongkar jadi project baru. Tidak pernah menimpa yang sudah ada. `scripts` = kode di dalamnya ikut dipasang. */
 export function unpackProject(root: string, zip: Uint8Array, scripts: boolean): string {
   const files = unzipSync(zip, { filter: (f) => fine(f.name) || f.name === 'rigmo.json' });
-  if (!files['project.json'] || !files['rigmo.json']) throw new Error('Ini bukan project Rigmo.');
+  if (!files['project.json'] || !files['rigmo.json']) throw new Error('This is not a Rigmo project.');
   const head = JSON.parse(strFromU8(files['project.json'])) as { title?: string }, dir = path.join(root, 'projects');
   const slug = (head.title ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'project';
   let id = slug;
   for (let n = 2; fs.existsSync(path.join(dir, id)); n++) id = `${slug}_${n}`;
-  if (!safeId(id)) throw new Error('nama project');
+  if (!safeId(id)) throw new Error('project name');
   delete files['rigmo.json'];
   for (const [name, bytes] of Object.entries(files)) {
     if (name.startsWith('skrip/') && !scripts) continue;

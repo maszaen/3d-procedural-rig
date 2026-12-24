@@ -201,7 +201,7 @@ export class SceneBuilder {
     this.gaps.forEach((g, i) => {
       if (g.at === at) gi = i;
     });
-    if (gi < 0) throw new Error(`gapShot: tidak ada insert() pada detik ${at}`);
+    if (gi < 0) throw new Error(`gapShot: there is no insert() at second ${at}`);
     this.shots.push({ start: offset, spec, gap: gi });
     return this;
   }
@@ -312,7 +312,7 @@ export class SceneBuilder {
   /** Dialog bersuara dari manifest. Mengembalikan detik saat ucapan selesai. */
   say(actor: string, t: number, lineId: string, opts: { caption?: boolean } = {}) {
     const v = this.vo.lines[lineId];
-    if (!v) throw new Error(`baris suara ${lineId} tidak ada di manifest`);
+    if (!v) throw new Error(`voice line ${lineId} is not in the manifest`);
     this.keys.push({
       id: this.kid('ln'),
       kind: 'line',
@@ -327,7 +327,7 @@ export class SceneBuilder {
   /** Lama ucapan efektif (detik). */
   dur(lineId: string) {
     const v = this.vo.lines[lineId];
-    if (!v) throw new Error(`baris suara ${lineId} tidak ada di manifest`);
+    if (!v) throw new Error(`voice line ${lineId} is not in the manifest`);
     return v.speechEnd;
   }
 
@@ -407,7 +407,7 @@ export class SceneBuilder {
     });
     const motionClips = this.graphics.map((m, i): MotionClip2D => {
       const spec = GRAPHICS.find((g) => g.id === m.id);
-      if (!spec) throw new Error(`Grafis "${m.id}" tidak ada di src/graphics/clips.ts`);
+      if (!spec) throw new Error(`Graphic "${m.id}" is not in src/graphics/clips.ts`);
       const at = (t: number) => (m.gap !== undefined ? this.gapStartF(m.gap) + fr(t) : this.f(t)), f0 = at(m.t0);
       return { id: `${this.id}_mc${i + 1}`, sceneId: m.id, label: spec.label, mode: m.full ? 'full2d' : 'overlay3d', f0, f1: Math.max(f0 + 1, at(m.t1)), ...(Object.keys(m.data ?? {}).length ? { data: m.data } : {}) };
     });

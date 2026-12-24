@@ -11,7 +11,16 @@ const ok = (v, text) => {
   n++;
 };
 try {
-  let { app, page, errors } = await start();
+  let { app, page, errors } = await start({ early: true });
+  /* Layar pembuka dulu, jendela utamanya baru muncul setelah siap. */
+  const windows = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ splash: w.webContents.getURL().includes('splash.html'), shown: w.isVisible() })));
+  const seen = await windows();
+  ok(!seen.some((w) => w.splash) || !seen.find((w) => !w.splash).shown || seen.find((w) => w.splash).shown, `jendela utama tidak mendahului layar pembuka: ${JSON.stringify(seen)}`);
+  for (let i = 0; i < 400 && (await windows()).length > 1; i++) await page.waitForTimeout(50);
+  const [only] = await windows();
+  ok(!only.splash && only.shown && !(await page.evaluate(() => window.rigmo.engine.loading.active)), 'jendela utama muncul sesudah map siap, layar pembuka tertutup');
+  const bar = await page.evaluate(() => ({ overlay: navigator.windowControlsOverlay?.visible, right: document.querySelector('.app-bar').lastElementChild.getBoundingClientRect().right, free: navigator.windowControlsOverlay?.getTitlebarAreaRect().right ?? innerWidth }));
+  ok(bar.overlay && bar.right <= bar.free, `tanpa bingkai, dan menunya tidak tertimpa tombol jendela: ${JSON.stringify(bar)}`);
   ok(await page.evaluate(() => !!window.rigmoDesktop && window.rigmo.engine.ctrlSafe), 'halaman tahu ia di aplikasi desktop');
   ok(await page.evaluate(() => [...document.fonts].filter((f) => f.family.includes('Google Sans') && f.status === 'loaded').length === 2), 'huruf film dimuat dari folder project');
   await page.evaluate(() => window.rigmo.session.newProject('Uji Desktop', 'parkour'));
