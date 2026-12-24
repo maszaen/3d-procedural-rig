@@ -70,6 +70,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['ProceduralMove', 'src/studio/anim/proceduralMove.ts', 'Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri.'],
   ['evaluateActiveShot', 'src/studio/cameraEval.ts', 'Posisi, arah, dan lensa kamera film pada satu frame.'],
   ['Pen', 'src/graphics/pen.ts', 'Pena untuk grafis film: kaca gelap, kapsul, kartu, teks, garis.'],
+  ['follow', 'src/graphics/follow.ts', 'Kartu yang mengikuti titik di dunia: tertahan di tepi layar ke arahnya saat titiknya tidak terlihat.'],
   ['drawIcon', 'src/graphics/icons.ts', 'Ikon garis untuk grafis film: lokasi, air, kolam, larutan, pemantauan.'],
   ['wordTimes', 'src/graphics/caption.ts', 'Waktu tiap kata dari rekaman suara.'],
   ['registerOverlay', 'src/studio/filmOverlay.ts', 'Grafis khusus satu scene yang ditulis sebagai kode.'],

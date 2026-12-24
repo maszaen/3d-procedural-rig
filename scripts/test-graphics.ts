@@ -1,8 +1,10 @@
 /** Grafis film: caption per kata, jadwal narasi, dan setiap contoh di katalog bisa digambar.
  *  npm test graphics */
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { chunkWords, wordTimes } from '../src/graphics/caption';
 import { GRAPHICS } from '../src/graphics/clips';
+import { follow, leader, projector } from '../src/graphics/follow';
 import { scheduleNarration } from '../src/sound/narration';
 import { clipData, resolveTimelineOverlay } from '../src/studio/filmOverlay';
 import type { MotionClip2D, RigmoProject } from '../src/studio/rigmoFormat';
@@ -57,15 +59,40 @@ for (const spec of GRAPHICS) {
     assert.equal(!!out?.hide3D, spec.mode === 'full2d', spec.id);
   }
 }
-/* Popup lokasi: kartunya utuh di dalam layar walau titiknya di tepi, dan tidak digambar bila titiknya di luar. */
-for (const [w, h] of [[1920, 1080], [1080, 1920]]) for (const geserX of [0, -120, 120]) for (const [x, y] of [[0.5, 0.5], [0.02, 0.03], [0.98, 0.97], [0.97, 0.04], [2, 0.5]]) {
-  const cards: number[][] = [], paper = new Proxy(canvas, { get: (o, k) => (k === 'roundRect' ? (...a: number[]) => cards.push(a) : Reflect.get(o, k)) });
-  const clip: MotionClip2D = { id: 'c', sceneId: 'lokasi', label: '', mode: 'overlay3d', f0: 0, f1: 96, data: { judul: 'Titik Penaatan', ket: 'Pintu air dengan alat pantau SPARING', geserX } };
-  resolveTimelineOverlay(scene([clip]), 48, () => null)!.draw(paper, w, h, 0, (p) => ({ x: x * w + p.x * 9, y: y * h + p.z * 4 }));
-  const card = cards.filter((c) => c[2] > 200);
-  assert.equal(card.length > 0, x <= 1, `popup di ${x},${y}`);
-  assert.ok(card.every((c) => c[0] >= 0 && c[1] >= 0 && c[0] + c[2] <= w && c[1] + c[3] <= h), `kartu keluar layar ${w}×${h} geser ${geserX} titik ${x},${y}`);
+/* Popup lokasi: titik di luar layar ditahan di tepi, dan kartu beserta garisnya selalu ada. */
+const seen3 = new THREE.PerspectiveCamera(42, 1920 / 1080, 0.05, 5000), at = new THREE.Vector3();
+for (const [eye, target] of [[[4, 3, 9], [0, 1, 0]], [[-60, 22, 5], [10, -4, 40]]]) {
+  seen3.position.fromArray(eye);
+  seen3.lookAt(at.fromArray(target));
+  seen3.updateMatrixWorld();
+  const see = projector({ eye, target, fov: 42, roll: 0, projection: 'perspective' }, 1920, 1080), p = [1.5, 2, -3], q = see(p);
+  at.fromArray(p).project(seen3);
+  assert.ok(Math.hypot(q.x - (at.x + 1) * 960, q.y - (1 - at.y) * 540) < 0.01, 'proyeksi sama dengan kamera film');
 }
+for (const [W, H, angle] of [[1920, 1080, 90], [1920, 804, 14], [1080, 1920, 180], [1920, 1080, -60]]) {
+  // Kamera berputar penuh di tempat selama 10 detik, jadi titiknya melewati semua sisi layar dan belakang kamera.
+  const s = Math.min(W, H) / 540, turn = (f: number) => projector({ eye: [0, 2, 0], target: [Math.sin((f / 120) * Math.PI), 2 - 0.3 * Math.cos(f / 25), Math.cos((f / 120) * Math.PI)], fov: 40, roll: 0, projection: 'perspective' }, W, H);
+  const legs = [{ f0: 0, point: (f: number) => turn(f)([3, 0, 20]), angle, gap: 64 * s, w: 250 * s, h: 62 * s, lead: 31 * s }];
+  let last: ReturnType<typeof follow> | undefined;
+  for (let f = 0; f < 240; f++) {
+    const p = follow(legs, [0], 240, f, W, H, s), gap = Math.hypot(Math.max(Math.abs(p.mark.x - p.card.x) - p.w / 2, 0), Math.max(Math.abs(p.mark.y - p.card.y) - p.h / 2, 0)), where = `${W}×${H} arah ${angle} frame ${f}`;
+    assert.ok(p.card.x - p.w / 2 >= 15 * s && p.card.x + p.w / 2 <= W - 15 * s && p.card.y - p.h / 2 >= 15 * s && p.card.y + p.h / 2 <= H - 15 * s, `kartu keluar layar: ${where}`);
+    assert.ok(p.mark.x >= 0 && p.mark.x <= W && p.mark.y >= 0 && p.mark.y <= H, `penanda keluar layar: ${where}`);
+    assert.ok(gap >= 20 * s, `garis hilang: ${where} (${gap.toFixed(0)} px)`);
+    assert.ok(leader(p, 15 * s).every((q) => Number.isFinite(q.x + q.y)));
+    if (last) assert.ok(Math.hypot(p.card.x - last.card.x, p.card.y - last.card.y) < 0.16 * W, `kartu melompat: ${where}`);
+    last = p;
+  }
+}
+const popup = (f0: number, f1: number, judul: string, x: number): MotionClip2D => ({ id: `${f0}`, sceneId: 'lokasi', label: judul, mode: 'overlay3d', f0, f1, data: { judul, ket: '', x } });
+const cards = (clips: MotionClip2D[], frame: number) => {
+  const found: number[][] = [], alpha: number[] = [], paper = new Proxy(canvas, { get: (o, k) => (k === 'roundRect' ? (...a: number[]) => found.push(a) : Reflect.get(o, k)), set: (o, k, v) => (k === 'globalAlpha' && alpha.push(v), Reflect.set(o, k, v)) });
+  resolveTimelineOverlay(scene(clips), frame, () => null, () => ({ eye: [0, 5, 20], target: [0, 0, 0], fov: 40, roll: 0, projection: 'perspective' }))?.draw(paper, 1920, 1080, 0, () => null);
+  return { n: found.length, fade: alpha[0] };
+};
+const joined = [popup(0, 100, 'Sump', -4), popup(100, 200, 'Sump', 4)], apart = [popup(0, 100, 'Sump', -4), popup(100, 200, 'Kolam', 4)];
+assert.deepEqual([98, 100, 102].map((f) => cards(joined, f).fade), [1, 1, 1], 'klip yang menyambung tidak meredup di sambungannya');
+assert.ok(cards(joined, 100).n >= 2 && cards(apart, 100).fade < 0.1 && cards(apart, 98).fade < 0.5, 'tempat lain = popup baru');
 const panel = GRAPHICS.find((g) => g.id === 'panel')!, own: MotionClip2D = { id: 'c', sceneId: 'panel', label: '', mode: 'overlay3d', f0: 0, f1: 240, data: { nilai: 7.25, batas: 5 } };
 assert.deepEqual([clipData(panel, own).nilai, clipData(panel, own).satuan], [7.25, 'mm/dtk']);
 seen.length = 0;

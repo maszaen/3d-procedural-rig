@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { registerMotionScene, type ClipField, type MotionSceneEnv, type MotionSceneSpec } from '../studio/filmOverlay';
 import type { Line } from '../studio/scene';
 import { drawCaption } from './caption';
+import { follow, leader, type Leg, type XY } from './follow';
 import { drawIcon, ICON_CHOICES } from './icons';
 import { ACCENTS, clamp01, ease, MUTED, TEXT, type Pen } from './pen';
 
@@ -22,20 +23,18 @@ const spotFields = (y = 0): ClipField[] => [
   num('x', 'X', 0, -5000, 5000, 0.05, 'm'), num('y', 'Y', y, -1000, 1000, 0.05, 'm'), num('z', 'Z', 0, -5000, 5000, 0.05, 'm'),
 ];
 /** Potongan awal garis sepanjang `u` (0 sampai 1). */
-function along(points: Array<[number, number]>, u: number): Array<[number, number]> {
-  const runs = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1])), out = [points[0]];
+function along(points: XY[], u: number): Array<[number, number]> {
+  const runs = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y)), out: Array<[number, number]> = [[points[0].x, points[0].y]];
   let left = runs.reduce((a, b) => a + b, 0) * u;
   for (const [i, run] of runs.entries()) {
-    const [a, b] = [points[i], points[i + 1]], f = run > left ? left / run : 1;
-    out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    const a = points[i], b = points[i + 1], f = run > left ? left / run : 1;
+    out.push([a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f]);
     if ((left -= run) <= 0) break;
   }
   return out;
 }
-const aim = ({ data, spot }: MotionSceneEnv) => {
-  const who = String(data.ke), p = who ? spot(who, String(data.keBagian ?? '')) : [Number(data.x), Number(data.y), Number(data.z)];
-  return p && new THREE.Vector3(p[0], p[1], p[2]);
-};
+const aim = (data: MotionSceneEnv['data'], spot: MotionSceneEnv['spot']) =>
+  String(data.ke) ? spot(String(data.ke), String(data.keBagian ?? '')) : [Number(data.x), Number(data.y), Number(data.z)] as [number, number, number];
 /** "Frekuensi=18 Hz; Durasi=0,4 dtk" */
 const pairs = (s: string | number) => String(s).split(';').map((p) => p.split('=').map((x) => x.trim())).filter((p) => p[0] && p[1]);
 
@@ -69,7 +68,7 @@ export const GRAPHICS: MotionSceneSpec[] = [
     ],
     draw(env) {
       const { pen, data, proj, t } = env, { s, w, h } = pen, d = (k: string) => Number(data[k]);
-      const p = aim(env), o = p && proj(p);
+      const p = aim(data, env.spot), o = p && proj(new THREE.Vector3(...p));
       if (!o || o.x < 0 || o.x > w || o.y < 0 || o.y > h) return;
       const title = String(data.judul), sub = String(data.ket), lead = 20 * s;
       const bw = Math.max(pen.width(title, { size: 11, weight: 600 }), sub ? pen.width(sub, { size: 9.5, weight: 400 }) : 0) + lead + 11 * s, bh = (sub ? 36 : 24) * s;
@@ -88,76 +87,111 @@ export const GRAPHICS: MotionSceneSpec[] = [
     },
   },
   {
-    id: 'lokasi', label: 'Popup lokasi', about: 'Penanda di tanah dengan tiang dan kartu berikon, untuk memperkenalkan tempat dari udara maupun dekat.', mode: 'overlay3d', sec: 4,
+    id: 'lokasi', label: 'Popup lokasi', about: 'Kartu berikon yang terus menunjuk satu tempat. Di luar layar ia tertahan di tepi dan garisnya menunjuk ke arahnya. Klip berurutan dengan nama sama menyambung.', mode: 'overlay3d', sec: 4, chain: 'judul',
     fields: [
       text('judul', 'Nama tempat', 'Stasiun'), text('ket', 'Keterangan', 'Kereta tiba pukul sembilan'), { kind: 'choice', id: 'ikon', label: 'Ikon', base: 'lokasi', options: ICON_CHOICES },
-      ...spotFields(), num('tiang', 'Tinggi tiang', 74, 0, 320, 2), num('geserX', 'Kartu ke samping', 0, -320, 320, 2, undefined, '0 = kartu di atas titik'),
+      ...spotFields(), num('arah', 'Letak kartu', 90, -180, 180, 1, '°', '0 kanan, 90 atas, 180 kiri, -90 bawah'), num('garis', 'Panjang garis', 64, 40, 320, 2),
       { kind: 'choice', id: 'cincin', label: 'Cincin', base: 'tanah', options: [{ id: 'tanah', label: 'Rebah di tanah' }, { id: 'hadap', label: 'Menghadap kamera' }], hint: 'Rebah untuk tempat, menghadap kamera untuk alat atau benda' }, num('besar', 'Ukuran', 21, 10, 40, 1), accent('cyan'),
     ],
     draw(env) {
-      const { pen, data, proj, t, dur } = env, { g, s, w, h } = pen, p = aim(env), o = p && proj(p);
-      if (!p || !o) return;
-      // Titik yang keluar layar meredup dulu, tidak hilang mendadak.
-      const alpha = g.globalAlpha * clamp01(Math.min(o.x, w - o.x, o.y, h - o.y) / (26 * s) + 0.4);
-      if (alpha <= 0) return;
-      const size = Number(data.besar), k = (size / 17) * s, color = String(data.warna), title = String(data.judul), sub = String(data.ket);
-      const part = (from: number, to: number) => ease((t - from) / (to - from)) * ease((dur - t) / 0.3);
-      g.globalAlpha = alpha;
+      const { pen, run, step, since, left, frame, view, spot } = env, { g, s, w, h } = pen, base = g.globalAlpha;
+      const legs = run.map(({ f0, data }) => {
+        const size = Number(data.besar), k = (size / 17) * s, pad = 8 * k, tile = 34 * k, p = aim(data, spot), sub = String(data.ket), text = tile + pad * 2 + 4 * k;
+        const name = { size, weight: 700 }, note = { size: size * 0.69, weight: 500, color: 'rgba(235,235,245,0.82)' };
+        const full = text + 13 * k + Math.max(pen.width(String(data.judul), name), sub ? pen.width(sub, note) : 0);
+        const leg: Leg = { f0, point: (f) => (p ? view(f)(p) : { x: w / 2, y: h / 2 }), angle: Number(data.arah), gap: Number(data.garis) * s, w: full, h: tile + pad * 2, lead: pad + tile / 2 };
+        return { data, size, k, p, sub, name, note, text, leg };
+      });
+      const cuts = env.scene.cinematography.cuts.map((c) => c.frame), spotted = follow(legs.map((l) => l.leg), cuts, run[run.length - 1].f1, frame, w, h, s);
+      const { mark: m, held, toward: d, card, arrived } = spotted, now = legs[step], was = legs[step - 1], bh = spotted.h, full = spotted.w, k = bh / 50, x = card.x - full / 2, top = card.y - bh / 2, color = String(now.data.warna);
+      // Muncul sekali di awal rangkaian dan menutup di akhirnya. Di antaranya kartu, penanda, dan garis tidak pernah hilang.
+      const part = (from: number, to: number) => ease((since - from) / (to - from)) * ease(left / 0.3), open = part(0.2, 0.56);
 
-      // Cincin rebah di tanah mengikuti sudut kamera: diukur dari setengah meter ke timur dan ke selatan titiknya.
-      const flat = data.cincin === 'tanah', a = flat && proj(p.clone().setX(p.x + 0.5)), b = flat && proj(p.clone().setZ(p.z + 0.5));
-      const [ax, ay, bx, by] = a && b ? [a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y] : [1, 0, 0, 1];
-      const wide = Math.max(1e-4, Math.sqrt((ax * ax + ay * ay + bx * bx + by * by + Math.hypot(ax * ax + ay * ay - bx * bx - by * by, 2 * (ax * bx + ay * by))) / 2));
+      if (held > 0) {
+        // Cahaya di tepi layar, di sisi tempat titiknya berada.
+        const reach = Math.min(Math.abs((d.x > 0 ? w - m.x : -m.x) / (d.x || 1e-6)), Math.abs((d.y > 0 ? h - m.y : -m.y) / (d.y || 1e-6))), gx = m.x + d.x * reach, gy = m.y + d.y * reach, glow = g.createRadialGradient(gx, gy, 0, gx, gy, 130 * k);
+        glow.addColorStop(0, color);
+        glow.addColorStop(1, `${color}00`);
+        g.globalAlpha = base * held * 0.3 * part(0, 0.3);
+        pen.rect(gx - 130 * k, gy - 130 * k, 260 * k, 260 * k, 0, glow);
+        g.globalAlpha = base;
+      }
+
+      const stem = along(leader(spotted, 15 * k), part(0.04, 0.3));
+      pen.line(stem, 'rgba(0,0,0,0.34)', 4.2 * k);
+      pen.line(stem, '#ffffff', 2 * k);
+
+      // Cincin di titiknya. Rebah di tanah mengikuti sudut kamera: diukur dari setengah meter ke timur dan ke selatan.
+      const lie = ({ data: q, p }: (typeof legs)[number]) => {
+        if (q.cincin !== 'tanah' || !p) return [1, 0, 0, 1];
+        const see = view(frame), o = see(p), e = see([p[0] + 0.5, p[1], p[2]]), z = see([p[0], p[1], p[2] + 0.5]), ax = e.x - o.x, ay = e.y - o.y, bx = z.x - o.x, by = z.y - o.y;
+        const wide = Math.sqrt((ax * ax + ay * ay + bx * bx + by * by + Math.hypot(ax * ax + ay * ay - bx * bx - by * by, 2 * (ax * bx + ay * by))) / 2);
+        return wide > 1e-3 ? [ax / wide, ay / wide, bx / wide, by / wide] : [1, 0, 0, 1];
+      };
+      const here = lie(now), [ax, ay, bx, by] = was && arrived < 1 ? lie(was).map((v, i) => v + (here[i] - v) * arrived) : here;
       const ring = (r: number, width: number, stroke: string) => pen.line(Array.from({ length: 49 }, (_, i): [number, number] => {
-        const turn = (i / 24) * Math.PI, c = (Math.cos(turn) * r * k) / wide, e = (Math.sin(turn) * r * k) / wide;
-        return [o.x + ax * c + bx * e, o.y + ay * c + by * e];
+        const turn = (i / 24) * Math.PI, c = Math.cos(turn) * r * k, e = Math.sin(turn) * r * k;
+        return [m.x + ax * c + bx * e, m.y + ay * c + by * e];
       }), stroke, width);
+      const beat = env.t;
       for (const lag of [0, 0.8]) {
-        if (t < lag) continue;
-        const u = ((t - lag) % 1.6) / 1.6;
-        g.globalAlpha = alpha * (1 - u) ** 1.5;
+        if (beat < lag) continue;
+        const u = ((beat - lag) % 1.6) / 1.6;
+        g.globalAlpha = base * (1 - u) ** 1.5 * (1 - held) * part(0, 0.1);
         ring(6 + 30 * ease(u), 2.2 * k, color);
       }
-      g.globalAlpha = alpha;
+      g.globalAlpha = base * (1 - held);
       ring(10 * part(0, 0.24), 4.4 * k, 'rgba(0,0,0,0.3)');
       ring(10 * part(0, 0.24), 2.2 * k, '#ffffff');
-      pen.dot(o.x, o.y, 4.2 * k * part(0, 0.2), color);
-
-      // Kartu di atas titik, atau di sampingnya bila digeser. Tetap di dalam layar walau titiknya di tepi.
-      const name = { size, weight: 700 }, note = { size: size * 0.69, weight: 500, color: 'rgba(235,235,245,0.82)' };
-      const pad = 8 * k, tile = 34 * k, bh = tile + pad * 2, full = tile + pad * 2 + 17 * k + Math.max(pen.width(title, name), sub ? pen.width(sub, note) : 0), edge = 16 * s;
-      const side = Number(data.geserX) * s, lift = Number(data.tiang) * s, within = (v: number, max: number) => Math.max(edge, Math.min(max - edge, v));
-      const x = within(side > 0 ? o.x + side : side < 0 ? o.x + side - full : o.x - tile / 2 - pad, w - full), top = within(o.y - lift - (side ? bh / 2 : bh), h - bh);
-      const foot = top + bh, mid = top + bh / 2, joint = side > 0 ? Math.max(o.x, x) : side < 0 ? Math.min(o.x, x + full) : Math.max(x + 14 * k, Math.min(x + full - 14 * k, o.x));
-      const open = part(0.2, 0.56), climb = side ? Math.sign(mid - o.y) * Math.min(5 * k, Math.abs(mid - o.y)) : -5 * k;
-      if (side || o.y > foot) {
-        // Tiang tegak ke kartu di atasnya. Untuk kartu di samping, naik lalu berbelok ke tepinya.
-        const stem = along(side ? [[o.x, o.y + climb], [o.x, mid], [joint, mid]] : [[o.x, o.y + climb], [joint, foot]], part(0.04, 0.3));
-        pen.line(stem, 'rgba(0,0,0,0.32)', 4 * k);
-        pen.line(stem, '#ffffff', 1.9 * k);
-      }
-      if (!open) return;
-      // Kartu membuka dari ujung garisnya ke dua arah.
-      const from = Math.max(x, Math.min(x + full - bh, joint - bh / 2)), bx0 = from + (x - from) * open, bw = bh + (full - bh) * open;
-      g.save();
-      g.globalAlpha = alpha * clamp01(open * 3);
-      pen.glass(bx0, top, bw, bh, 15 * k, 'rgba(20,21,24,0.8)');
-      g.beginPath();
-      g.roundRect(bx0, top, bw, bh, 15 * k);
-      g.clip();
-      const inside = (q: Pen, texts: boolean) => {
-        const left = tile + pad * 2 + 4 * k;
-        if (texts) {
-          q.text(title, left, bh * (sub ? 0.35 : 0.51), name);
-          if (sub) q.text(sub, left, bh * 0.7, note);
-        } else {
-          q.rect(pad, pad, tile, tile, 9.5 * k, color);
-          drawIcon(q.g, String(data.ikon), pad + tile / 2, pad + tile / 2, 23 * k, 'rgba(12,14,18,0.92)');
+      if (held > 0) {
+        // Penanda di tepi: bulat dengan ujung runcing ke arah titiknya, maju mundur pelan.
+        const r = 9.5 * k * part(0, 0.24), push = (1 + 0.12 * Math.sin(since * 5.2)) * r, turn = Math.atan2(d.y, d.x);
+        g.globalAlpha = base * held;
+        for (const [grow, fill] of [[1.6 * k, 'rgba(0,0,0,0.3)'], [0, '#ffffff']] as const) {
+          g.fillStyle = fill;
+          g.beginPath();
+          g.arc(m.x, m.y, r + grow, turn + 0.86, turn - 0.86 + Math.PI * 2);
+          g.lineTo(m.x + d.x * (push * 2.05 + grow * 1.6), m.y + d.y * (push * 2.05 + grow * 1.6));
+          g.closePath();
+          g.fill();
         }
+      }
+      g.globalAlpha = base;
+      pen.dot(m.x, m.y, 4.6 * k * part(0, 0.2), color);
+      if (!open) return;
+
+      // Kartu membuka dari ujung garisnya ke dua arah.
+      const end = leader(spotted, 15 * k).pop()!, from = Math.max(x, Math.min(x + full - bh, end.x - bh / 2)), left0 = from + (x - from) * open, bw = bh + (full - bh) * open;
+      g.save();
+      g.globalAlpha = base * clamp01(open * 3);
+      pen.glass(left0, top, bw, bh, 15 * k, 'rgba(20,21,24,0.8)');
+      g.beginPath();
+      g.roundRect(left0, top, bw, bh, 15 * k);
+      g.clip();
+      const face = base * clamp01(open * 3), words = clamp01(open * 1.6 - 0.4);
+      const paint = (l: (typeof legs)[number], alpha: number, title: boolean, sub: boolean) => {
+        if (alpha <= 0) return;
+        // Ukuran klip yang berganti ikut diskalakan, hurufnya tidak digambar ulang tiap frame.
+        const z = k / l.k, tall = l.leg.h, name = String(l.data.judul);
+        g.save();
+        g.translate(x, top);
+        g.scale(z, z);
+        g.globalAlpha = face * alpha;
+        if (title) {
+          pen.still(`lokasi|${l.data.ikon}|${color}|${l.size}`, 0, 0, tall, tall, (q) => {
+            q.rect(8 * l.k, 8 * l.k, 34 * l.k, 34 * l.k, 9.5 * l.k, color);
+            drawIcon(q.g, String(l.data.ikon), tall / 2, tall / 2, 23 * l.k, 'rgba(12,14,18,0.92)');
+          });
+          g.globalAlpha = face * alpha * words;
+          pen.still(`lokasi|${name}|${!!l.sub}|${l.size}`, 0, 0, l.leg.w, tall, (q) => q.text(name, l.text, tall * (l.sub ? 0.35 : 0.51), l.name));
+        }
+        g.globalAlpha = face * alpha * words;
+        if (sub && l.sub) pen.still(`lokasi||${l.sub}|${l.size}`, 0, 0, l.leg.w, tall, (q) => q.text(l.sub, l.text, tall * 0.7, l.note));
+        g.restore();
       };
-      pen.still(`lokasi|${data.ikon}|${color}|${size}`, x, top, bh, bh, (q) => inside(q, false));
-      g.globalAlpha *= clamp01(open * 1.6 - 0.4);
-      pen.still(`lokasi|${title}|${sub}|${size}`, x, top, full, bh, (q) => inside(q, true));
+      paint(now, 1, true, false);
+      if (was && was.sub !== now.sub) paint(was, clamp01(1 - arrived * 2), false, true);
+      paint(now, !was || was.sub === now.sub ? 1 : clamp01(arrived * 2 - 1), false, true);
       g.restore();
     },
   },

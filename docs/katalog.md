@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (35)
+- [Alat kode](#alat-kode) (36)
 
 ## Base map
 
@@ -404,7 +404,7 @@ Daftar baru di `src/graphics/clips.ts`.
 | `layar` | Layar judul | Layar polos dengan tulisan besar, menggantikan gambar 3D. | judul, ket, latar, besar |
 | `label` | Kapsul teks | Satu baris pendek dalam kapsul, misalnya nama tempat. | isi, x, y, besar, titik, warna |
 | `pin` | Penunjuk 3D | Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya. | judul, ket, ke, x, y, z, geserX, geserY, warna |
-| `lokasi` | Popup lokasi | Penanda di tanah dengan tiang dan kartu berikon, untuk memperkenalkan tempat dari udara maupun dekat. | judul, ket, ikon, ke, x, y, z, tiang, geserX, cincin, besar, warna |
+| `lokasi` | Popup lokasi | Kartu berikon yang terus menunjuk satu tempat. Di luar layar ia tertahan di tepi dan garisnya menunjuk ke arahnya. Klip berurutan dengan nama sama menyambung. | judul, ket, ikon, ke, x, y, z, arah, garis, cincin, besar, warna |
 | `panel` | Panel data | Angka besar yang naik, batas aman, status, dan baris metrik. | judul, tempat, nilai, satuan, ket, batas, ketBatas, status, metrik, y, warna |
 | `hitung` | Hitung mundur | Angka tipis besar yang berkurang tiap detik, dengan kapsul keterangan di atasnya. | dari, ket, y, warna |
 | `caption` | Caption per kata | Dialog tampil 3 sampai 5 kata, kata yang sedang diucapkan berkapsul kuning. Menggantikan subtitle biasa. | y, siapa |
@@ -508,6 +508,7 @@ Daftar baru di `src/catalog.ts`.
 | `ProceduralMove` | `src/studio/anim/proceduralMove.ts` | Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri. |
 | `evaluateActiveShot` | `src/studio/cameraEval.ts` | Posisi, arah, dan lensa kamera film pada satu frame. |
 | `Pen` | `src/graphics/pen.ts` | Pena untuk grafis film: kaca gelap, kapsul, kartu, teks, garis. |
+| `follow` | `src/graphics/follow.ts` | Kartu yang mengikuti titik di dunia: tertahan di tepi layar ke arahnya saat titiknya tidak terlihat. |
 | `drawIcon` | `src/graphics/icons.ts` | Ikon garis untuk grafis film: lokasi, air, kolam, larutan, pemantauan. |
 | `wordTimes` | `src/graphics/caption.ts` | Waktu tiap kata dari rekaman suara. |
 | `registerOverlay` | `src/studio/filmOverlay.ts` | Grafis khusus satu scene yang ditulis sebagai kode. |

@@ -6,6 +6,7 @@
  *  - `registerOverlay(idScene, gambar)`: grafis khusus satu scene yang ditulis sebagai kode.
  */
 import * as THREE from 'three';
+import { projector, type View, type ViewPose } from '../graphics/follow';
 import { fadeIn, Pen } from '../graphics/pen';
 import type { MotionClip2D, MotionClipMode, RigmoProject } from './rigmoFormat';
 import type { V3 } from './scene';
@@ -52,6 +53,15 @@ export interface MotionSceneEnv {
   filmSec: number;
   /** Titik dunia ke piksel. */
   proj: OverlayProject;
+  /** Klip bersambung yang digambar sebagai satu grafis (lihat `chain`), urut waktu, dan klip mana yang sedang berjalan. */
+  run: Array<{ f0: number; f1: number; data: Record<string, FieldValue> }>;
+  step: number;
+  /** Detik sejak rangkaiannya mulai, dan sisa waktunya. */
+  since: number;
+  left: number;
+  /** Frame scene, dan pandangan kamera film pada frame mana pun. */
+  frame: number;
+  view: (frame: number) => View;
   /** Letak benda atau pemeran, meter. */
   spot(who: string, part: string): V3 | null;
 }
@@ -63,6 +73,8 @@ export interface MotionSceneSpec {
   mode: MotionClipMode;
   sec: number;
   fields: ClipField[];
+  /** Klip berurutan tanpa jeda dengan isian ini yang sama menjadi satu grafis: tidak meredup di sambungannya. */
+  chain?: string;
   draw(env: MotionSceneEnv): void;
 }
 
@@ -102,8 +114,19 @@ export function threeDFrameAt(clips: readonly MotionClip2D[] | undefined, filmFr
   return Math.max(0, filmFrame - paused);
 }
 
-/** Semua grafis yang tampil pada satu frame, siap digambar. */
-export function resolveTimelineOverlay(scene: RigmoProject, filmFrame: number, spot: MotionSceneEnv['spot']): { draw: OverlayDraw; threeDSec: number } | null {
+/** Klip yang menyambung dengan `clip`, termasuk dirinya, urut waktu. */
+function runOf(clips: readonly MotionClip2D[], clip: MotionClip2D, spec: MotionSceneSpec): MotionClip2D[] {
+  const key = spec.chain, run = [clip];
+  if (!key) return run;
+  const kin = clips.filter((c) => c !== clip && c.sceneId === clip.sceneId && clipData(spec, c)[key] === clipData(spec, clip)[key]);
+  const next = (ok: (c: MotionClip2D) => boolean) => kin.find((c) => !run.includes(c) && ok(c));
+  for (let c; (c = next((k) => k.f0 < run[0].f0 && k.f1 >= run[0].f0 - 1)); ) run.unshift(c);
+  for (let c; (c = next((k) => k.f0 > run[run.length - 1].f0 && k.f0 <= run[run.length - 1].f1 + 1)); ) run.push(c);
+  return run;
+}
+
+/** Semua grafis yang tampil pada satu frame, siap digambar. `cameraAt` = kamera film pada frame lain, untuk grafis yang mengikuti titik. */
+export function resolveTimelineOverlay(scene: RigmoProject, filmFrame: number, spot: MotionSceneEnv['spot'], cameraAt?: (frame: number) => ViewPose): { draw: OverlayDraw; threeDSec: number } | null {
   const fps = scene.fps || 24, clips = scene.cinematography.motionClips ?? [], base = registry.get(scene.id);
   const threeDSec = threeDFrameAt(clips, filmFrame) / fps;
   const on = clips.filter((c) => filmFrame >= c.f0 && filmFrame < c.f1 && motionScenes.has(c.sceneId));
@@ -115,11 +138,22 @@ export function resolveTimelineOverlay(scene: RigmoProject, filmFrame: number, s
       const out: OverlayResult = full ? { hide3D: true } : base?.(g, w, h, threeDSec, proj) ?? {};
       for (const clip of full ? [full, ...on.filter((c) => c.mode !== 'full2d')] : on) {
         const spec = motionScenes.get(clip.sceneId)!, t = (filmFrame - clip.f0) / fps, dur = Math.max(1, clip.f1 - clip.f0) / fps;
-        const fade = fadeIn(t, dur);
+        const run = runOf(clips, clip, spec), step = run.indexOf(clip), since = (filmFrame - run[0].f0) / fps, end = run[run.length - 1].f1;
+        // Yang menemani sampai frame terakhir scene tidak menutup.
+        const left = spec.chain && end >= scene.duration ? Infinity : (end - filmFrame) / fps;
+        // Sambungan yang bertumpuk: klip berikutnya sudah mengambil alih.
+        if (run[step + 1] && run[step + 1].f0 <= filmFrame) continue;
+        const fade = fadeIn(since, since + left);
+        const views = new Map<number, View>();
+        const view = (frame: number) => {
+          let v = views.get(frame);
+          if (!v) views.set(frame, (v = cameraAt ? projector(cameraAt(frame), w, h) : (p) => proj(new THREE.Vector3(p[0], p[1], p[2])) ?? { x: w / 2, y: h * 9 }));
+          return v;
+        };
         g.save();
         // Layar penuh menutup gambar sejak bingkai pertama. Isinya yang meredup.
         g.globalAlpha = clip.mode === 'full2d' ? 1 : fade;
-        spec.draw({ pen: new Pen(g, w, h), data: clipData(spec, clip), progress: Math.min(1, t / dur), t, dur, fade, scene, filmSec: filmFrame / fps, proj, spot });
+        spec.draw({ pen: new Pen(g, w, h), data: clipData(spec, clip), progress: Math.min(1, t / dur), t, dur, fade, scene, filmSec: filmFrame / fps, proj, spot, run: run.map((c) => ({ f0: c.f0, f1: c.f1, data: clipData(spec, c) })), step, since, left, frame: filmFrame, view });
         g.restore();
       }
       return out;

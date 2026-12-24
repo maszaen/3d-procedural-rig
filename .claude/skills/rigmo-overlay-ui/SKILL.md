@@ -27,9 +27,12 @@ Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
 ## Komponen
 - **Callout pin 3D**: titik putih bercincin + garis rambut + kartu kaca kecil (titik aksen, judul 11·sc/600,
   keterangan 9,5·sc redup). Jaga di atas area caption (geser kartunya ke atas).
-- **Popup lokasi** (`lokasi`): memperkenalkan tempat. Cincin rebah di tanah, tiang putih, kartu kaca berikon warna aksen,
-  nama tempat 21·sc tebal, satu baris fungsi. Paling sedikit 2 detik di layar. Kartunya tidak menutupi yang sedang
-  diceritakan: naikkan `tiang`, atau geser ke samping (`geserX`) untuk alat dan benda dekat. Ikon di `src/graphics/icons.ts`.
+- **Popup lokasi** (`lokasi`): memperkenalkan tempat, dan **menemani selama tempat itu dibahas**. Pasang klipnya sepanjang
+  kalimat narasinya, bukan hanya saat pertama terlihat. Kamera menyorot tempat yang sama dari titik lain: tambah klip
+  bernama sama tepat setelahnya, kartunya menyambung dan penandanya pindah. Di luar layar atau di belakang kamera, penanda
+  tertahan di tepi ke arah tempatnya seperti penanda peta GTA, dan garisnya tetap ada. Letak kartu diatur lewat `arah`
+  (0 kanan, 90 atas, 180 kiri) dan `garis`. Jangan menutupi wajah, angka, atau alat yang sedang dijelaskan. Hitungannya di
+  `src/graphics/follow.ts`, pakai itu untuk grafis lain yang mengikuti benda. Ikon di `src/graphics/icons.ts`.
 - **Kartu judul/pembuka/penutup**: kartu kaca di tengah, judul + subjudul redup, tanpa garis aksen tebal.
 - **Hitung mundur**: kapsul "Sirene peledakan · area steril" + titik merah berdenyut; angka tipis besar (weight 200, 96·sc); tanpa kata "FIRE".
 - **Pencacah waktu** (T + ms): kapsul mono kecil; tidak tumpang tindih dengan hitung mundur.

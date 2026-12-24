@@ -2886,6 +2886,18 @@ export class RigmoStage {
    * Posisi dunia mesh target. Frame yang sedang tampil → posisi mesh sesungguhnya; frame lain (jalur kamera, dsb.)
    * → offset mesh relatif aktor saat ini dibawa ke pose aktor di frame itu (perkiraan).
    */
+  /** Kamera film pada frame mana pun, untuk grafis yang mengikuti titik. Dihitung ulang begitu ada yang diedit. */
+  private filmCameras = { key: '', at: new Map<number, EvaluatedCameraPose>() };
+  private filmCameraAt = (frame: number): EvaluatedCameraPose => {
+    const { project, editRev, exactFrame } = this.session, cin = project.cinematography, key = `${project.id}|${editRev}`, store = this.filmCameras;
+    if (store.key !== key) this.filmCameras = { key, at: new Map() };
+    const { at } = this.filmCameras;
+    // Frame yang sedang tampil selalu segar: kameranya mungkin sedang digeser.
+    if (frame === exactFrame || !Number.isInteger(frame)) return evaluateActiveShot(cin, frame, this.locateActor);
+    let pose = at.get(frame);
+    if (!pose) at.set(frame, (pose = evaluateActiveShot(cin, frame, this.locateActor)));
+    return pose;
+  };
   private locatePart(id: string, part: string, frame: number, root: ActorPoseSample): [number, number, number] | null {
     const o = this.resolvePart(id, part);
     if (!o) return null;
@@ -3286,7 +3298,7 @@ export class RigmoStage {
     const fps = this.session.project.fps || 24;
     const threeDSec = threeDFrameAt(this.session.project.cinematography.motionClips, this.session.exactFrame) / fps;
     runFilmAnimators(threeDSec, this.session.project.id);
-    const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame, this.spotOf);
+    const resolvedOv = resolveTimelineOverlay(this.session.project, this.session.exactFrame, this.spotOf, this.filmCameraAt);
     this.engine.filmOverlay =
       resolvedOv && (this.session.viewMode === 'viewfinder' || (job && job.active))
         ? { draw: resolvedOv.draw, t: resolvedOv.threeDSec }

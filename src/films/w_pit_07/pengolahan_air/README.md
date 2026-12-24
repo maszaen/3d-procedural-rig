@@ -12,14 +12,17 @@ Film klien: air tambang dari sump, delapan kolam, pengolahan dengan PAC, titik p
 
 ## Popup lokasi
 
-Grafis `lokasi` di baris Grafis timeline. Isi, titik, ukuran, dan waktunya bisa diubah di panel Grafis. Tiap tempat
-muncul dua kali: dari udara untuk letaknya, lalu dari dekat untuk fungsinya, mengikuti narasi.
+Grafis `lokasi` di baris Grafis timeline. Isi, titik, letak kartu, ukuran, dan waktunya bisa diubah di panel Grafis.
+Popup menemani selama tempatnya dibahas narasi. Klip berurutan dengan nama sama adalah satu popup yang pindah titik, jadi
+kartu dan garisnya tidak pernah hilang. Saat tempatnya di luar layar atau di belakang kamera, penandanya tertahan di tepi
+dan menunjuk ke arahnya.
 
-| Tempat | Dari udara (bingkai) | Dari dekat (bingkai) |
+| Pembahasan | Bingkai | Yang ditunjuk |
 | --- | --- | --- |
-| Sump | 48 sampai 131 | 142 sampai 206 |
-| Settling Pond | 262 sampai 322 | 816 sampai 872 |
-| Titik Treatment | 328 sampai 386 | 492 sampai 546 |
-| Titik Penaatan | 872 sampai 930 | 1066 sampai 1110 |
+| Sump | 6 sampai 204 | Sump dari udara, lalu air di dekat pompa |
+| Settling Pond | 198 sampai 312 | Kolam tengah, dari luar layar sampai terlihat dari udara |
+| Titik Treatment | 304 sampai 640 | Drum pelarut PAC, lalu titik injeksi |
+| Settling Pond | 632 sampai 918 | Dasar kolam pertama, lalu kolam yang jernih |
+| Titik Penaatan | 910 sampai akhir | Sensor di air, lalu lemari SPARING |
 
 Penamaan resmi tiap kolam belum jelas dari klien, jadi kolamnya tidak diberi nomor.
