@@ -85,7 +85,7 @@ show.shot('ide', 30, { cam: [{ f: 0, eye: [-3.15, 1.72, 4.55], at: [-2.38, 1.52,
   J.gaze(f(10), null).pose(f(10), { x: JX + 0.24, yaw: 48, hr: -8, hsq: -0.05 }, 2.5).look(f(10), 'sakit.5', 1.5).tremble(f(10), f(17), 1); B.gaze(f(10), null).pose(f(10), { x: BX - 0.14, yaw: -44, hr: 8, hsq: -0.05 }, 2.5).look(f(10.5), 'sakit.4', 1.5).tremble(f(10), f(20), 1);
   J.pin('L', f(11), f(19), (t) => B.part('chest', t, [0.12, 0.02, -0.12]), { in: 2, out: 2, space: 'world' }); B.pin('R', f(11), f(20), (t) => J.part('chest', t, [-0.1, -0.02, -0.12]), { in: 2, out: 2, space: 'world' }); cue(f(11), 'peluk', 0.5);
   // Satu mata Jack terbuka, melirik pintu kandang yang masih menganga. Ting!
-  J.look(f(15), 'silau.2', 1.5).gaze(f(15), [-1.5, 2.0, 0.2], 0.15, 2).look(f(18), 'sadar.1', 1.2).pose(f(18), { hsq: 0.08, hip: 0.97, hr: 0 }, 2, 'pop').look(f(21), 'licik.5', 1.5).pose(f(21), { yaw: 40, hsq: 0, R: [0.3, 0.9, 0.25] }, 2, 'pop'); cue(f(19), 'ide', 1);
+  J.look(f(15), 'silau.2', 1.5).gaze(f(15), [-1.5, 2.0, 0.2], 0.15, 2).look(f(18), 'sadar.1', 1.2).pose(f(18), { hsq: 0.08, hip: 0.97, hr: 0, yaw: 4 }, 2, 'pop').look(f(21), 'licik.5', 1.5).pose(f(21), { yaw: -4, hsq: 0, R: [0.3, 0.9, 0.25] }, 2, 'pop'); cue(f(19), 'ide', 1);
   B.look(f(20), 'bingung.1', 1.5).gaze(f(20), head(J), 0.3, 1.5).pose(f(20), { hr: 0, hsq: 0 }, 2); J.pose(f(25), { R: [-0.35, 0.35, 0.75] }, 2, 'slam'); B.gaze(f(25), [-1.5, 2.0, 0.2], 0.7, 1.5).look(f(26), 'senang.2', 1.2).pose(f(26), { hip: 0.99 }, 2, 'pop');
 });
 
@@ -195,20 +195,27 @@ wear('jack', () => splat(0xd8352c, 0.062, 9), (t) => (t >= rain + 21 && t < wipe
 const yawn = show.length;
 /** Tempat berdiri gerombolan dilihat dari samping bangku kusir. */
 const YARD: Array<[Human, number, number]> = [[M, 1.0, 2.9], [R, 0.2, 3.9], [K, 1.6, 3.7], [C, -1.3, 5.5], [N, -1.2, 2.3], [D, -0.2, 4.6]];
-show.shot('walt bangun', 42, { cam: [{ f: 0, eye: [6.3, 2.25, 2.4], at: [0.6, 1.72, 1.8], mm: 30, via: 'out' }, { f: 42, eye: [5.95, 2.2, 2.45], at: [0.55, 1.72, 1.85], mm: 30 }], near: true, fstop: 11 }, (f) => {
+show.shot('walt bangun', 56, { cam: [{ f: 0, eye: [6.3, 2.25, 2.4], at: [0.6, 1.72, 1.8], mm: 30, via: 'out' }, { f: 13, eye: [6.15, 2.22, 2.42], at: [0.58, 1.72, 1.84], mm: 30, via: 'cut' },
+  // Dari mata Walt: sebaris orang yang tidak tahu apa-apa. Lalu mata Walt sendiri.
+  { f: 14, eye: [4.75, 1.95, 3.15], at: [0.3, 1.36, 3.62], mm: 35, via: 'out' }, { f: 37, eye: [4.3, 1.9, 3.2], at: [0.3, 1.38, 3.62], mm: 35, via: 'cut' },
+  { f: 38, eye: [3.7, 2.38, 2.35], at: [2.22, 2.28, 0.12], mm: 44, via: 'out' }, { f: 56, eye: [3.5, 2.36, 2.1], at: [2.22, 2.28, 0.12], mm: 45 }], near: true, fstop: 8 }, (f) => {
   // Menggeliat. Semua lemparan membeku di udara, lalu disembunyikan di balik punggung.
   W.pose(f(1), { A: [0.55, 0.9, 0.1], bend: -16, hp: 26, sq: 0.06, hatT: 0 }, 7, 'soft').look(f(2), 'tidur.2', 3, { mouthOpen: 1.1 }).look(f(13), 'tidur.1', 3); cue(f(2), 'menguap', 1);
-  W.look(f(17), 'silau.1', 3, { teeth: 0 }).pose(f(16), { L: [0.12, -0.62, 0.42], R: [-0.05, 0.3, 0.45], bend: 0, hp: 0, sq: 0 }, 5).look(f(23), 'selidik.1', 2.5).pose(f(23), { twist: 34, hy: 52, R: [0.3, -0.55, 0.2] }, 4).gaze(f(22), [-1.4, 1.5, 4], 0.1, 2).gaze(f(29), [0.4, 1.5, 4], 0.1, 6).look(f(33), 'selidik.3', 2);
+  W.look(f(17), 'silau.1', 3, { teeth: 0 }).pose(f(16), { L: [0.12, -0.62, 0.42], R: [-0.05, 0.3, 0.45], bend: 0, hp: 0, sq: 0 }, 5).look(f(28), 'silau.2', 2.5, { teeth: 0 }).pose(f(26), { twist: -34, hy: -44, R: [0.3, -0.55, 0.2] }, 4);
+  // Menyipit. Dari kiri ke kanan, satu per satu.
+  W.gaze(f(37), [-1.4, 1.5, 4], 0.1, 0.1).look(f(40), 'selidik.1', 2).kick(f(40), 'hat', 0.03, 4, 4).gaze(f(41), [0.2, 1.5, 4], 0.1, 2).gaze(f(45), [1.6, 1.4, 3.7], 0.1, 2).look(f(46), 'selidik.3', 2).pose(f(46), { hr: 10, bend: 8 }, 3).gaze(f(49), [-0.2, 1.5, 4], 0.1, 2).look(f(51), 'bingung.2', 2).pose(f(51), { hr: -6, bend: 0 }, 3); cue(f(40), 'derit', 0.4); cue(f(46), 'derit', 0.4);
   YARD.forEach(([h, x, z], i) => {
     h.pose(f(-0.5), { ...flat, ...free, x, z, yaw: 172, hip: 0.93, stance: 0.15, R: [0.45, 0.55, -0.45], L: [0.3, 0.1, 0.6], twist: -20, bend: -6 }, 1, 'cut').look(f(-0.5), 'marah.3', 1, {}, 'cut').gaze(f(-0.5), [0, 2, 0], 0, 0.1).pose(f(1), { R: [0.4, 0.7, -0.3], twist: -8 }, 3);
     h.look(f(5 + i * 0.4), 'sadar.1', 1.2).gaze(f(5 + i * 0.4), [2.3, 2.2, 0.1], 0.4, 1.5).pose(f(9 + i * 0.5), { R: [0.22, -0.5, -0.62], L: [0.22, -0.5, -0.62], yaw: [110, 95, 130, 80, 100, 150][i], hip: 0.985, twist: 0, bend: 0 }, 2.5, 'pop');
     // Bersiul, melihat awan, pura-pura tidak kenal.
-    h.look(f(15 + i * 0.7), ['tiup.1', 'polos.2', 'tiup.1', 'polos.1', 'manis.1', 'tiup.1'][i], 2).gaze(f(14 + i * 0.7), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 3).layer('hr', f(17), f(41), (t) => 9 * Math.sin(t * 0.34 + i)).layer('tip', f(18), f(41), (t) => 16 * Math.max(0, Math.sin(t * 0.4 + i * 1.7)));
+    h.look(f(15 + i * 0.7), ['tiup.1', 'polos.2', 'tiup.1', 'polos.1', 'manis.1', 'tiup.1'][i], 2).gaze(f(14 + i * 0.7), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 3).layer('hr', f(17), f(55), (t) => 9 * Math.sin(t * 0.34 + i)).layer('tip', f(18), f(55), (t) => 16 * Math.max(0, Math.sin(t * 0.4 + i * 1.7)));
+    // Sekali-sekali melirik: sudah belum?
+    h.gaze(f(26 + i * 1.3), [2.3, 2.2, 0.1], 0.15, 1.2).look(f(26 + i * 1.3), i % 2 ? 'takut.3' : 'kaku.1', 1.2).gaze(f(30 + i * 1.3), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 1.5).look(f(30 + i * 1.3), ['polos.1', 'tiup.1', 'polos.2', 'tiup.1', 'tiup.1', 'manis.1'][i], 1.5);
   });
-  R.pose(f(20), { L: [0.12, 0.62, 0.16] }, 3).layer('lx', f(23), f(41), (t) => 0.1 * Math.sin(t * 0.8)); K.pose(f(20), { RF: [0.05, -0.82, 0.3] }, 3).layer('rfz', f(21), f(41), (t) => 0.25 * Math.sin(t * 0.7)); cue(f(17), 'siul ramai', 0.9);
-  H.pose(f(-0.5), { x: 0.55, z: 2.55, y: 0, yaw: 180, brow: -1, lid: 0.55, W: 0.5, up: 1, hr: 0, hp: 0, beak: 0.3, N: [0, 0, 0] }, 1, 'cut').gaze(f(-0.5), [0, 2, 0]).pose(f(8), { W: 0, brow: 0.4, lid: 0.42, yaw: 110, beak: 0 }, 2.5, 'pop').gaze(f(8), null).peck(f(18), [0, -0.3, 0.1], -62).peck(f(26), [0.02, -0.3, 0.1], -62).peck(f(34), [-0.02, -0.3, 0.1], -62); for (const n of [18, 26, 34]) cue(f(n), 'tok', 0.4);
+  R.pose(f(20), { L: [0.12, 0.62, 0.16] }, 3).layer('lx', f(23), f(55), (t) => 0.1 * Math.sin(t * 0.8)); K.pose(f(20), { RF: [0.05, -0.82, 0.3] }, 3).layer('rfz', f(21), f(55), (t) => 0.25 * Math.sin(t * 0.7)); cue(f(17), 'siul ramai', 0.9);
+  H.pose(f(-0.5), { x: 0.55, z: 2.55, y: 0, yaw: 180, brow: -1, lid: 0.55, W: 0.5, up: 1, hr: 0, hp: 0, beak: 0.3, N: [0, 0, 0] }, 1, 'cut').gaze(f(-0.5), [0, 2, 0]).pose(f(8), { W: 0, brow: 0.4, lid: 0.42, yaw: 110, beak: 0 }, 2.5, 'pop').gaze(f(8), null).peck(f(18), [0, -0.3, 0.1], -62).peck(f(26), [0.02, -0.3, 0.1], -62).peck(f(34), [-0.02, -0.3, 0.1], -62).peck(f(42), [0, -0.3, 0.1], -62); for (const n of [18, 26, 34, 42]) cue(f(n), 'tok', 0.4);
   J.pose(f(-0.5), { ...flat, ...free, x: 0.42, z: 0.08, y: F, yaw: 70, hip: 0.66, bend: 10, A: [0.2, 0.1, 0.4] }, 1, 'cut').look(f(-0.5), 'takut.2', 1, {}, 'cut').gaze(f(-0.5), head(W), 0, 0.1); B.pose(f(-0.5), { ...flat, ...free, x: -0.05, z: 0.3, y: F, yaw: 66, hip: 0.68, bend: 10, L: [0.1, -0.4, 0.5], R: [-0.1, -0.05, 0.42] }, 1, 'cut').look(f(-0.5), 'kunyah.1', 1, {}, 'cut').gaze(f(-0.5), null);
-  J.look(f(8), 'sadar.1', 1.5).look(f(20), 'takut.3', 2); for (const n of [5, 9, 13, 17, 21, 25]) B.look(f(n), n % 8 === 1 ? 'kunyah.2' : 'kunyah.1', 1.3);
+  J.look(f(8), 'sadar.1', 1.5).look(f(20), 'takut.3', 2); for (const n of [5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]) B.look(f(n), n % 8 === 1 ? 'kunyah.2' : 'kunyah.1', 1.3).kick(f(n), 'hp', -7, 5, 3).pose(f(n), { hr: n % 8 === 1 ? 6 : -6 }, 2.5);
 });
 squad.forEach(([h, , , what]) => prop(() => make(what), (t) => (t >= yawn - 0.5 && t < yawn + 130 ? { p: h.part('R', t).add(v(0, 0.05, 0)), s: what === 'telur' ? 1.2 : 1 } : null)));
 

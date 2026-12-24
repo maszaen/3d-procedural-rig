@@ -14,10 +14,13 @@ const deck = (x: number, z: number, y = 0.02) => v(x, F + y, z);
 /* ═════════ Jagung jatuh ═════════ */
 const eaten = { grain: 0 };
 let steal = 0;
-show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [1.75, 1.72, 3.1], at: [1.14, 1.52, 0.1], mm: 41, via: 'out' }, { f: 24, eye: [1.7, 1.66, 2.85], at: [1.24, 1.5, 0.1], mm: 41, via: 'soft' }, { f: 46, eye: [1.6, 1.6, 2.6], at: [1.3, 1.46, 0.1], mm: 41, via: 'soft' }, { f: 78, eye: [1.5, 1.62, 2.7], at: [1.1, 1.52, 0.1], mm: 41 }], fstop: 5.6 }, (f) => {
+show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [2.6, 1.78, 3.25], at: [1.2, 1.54, 0.12], mm: 41, via: 'out' }, { f: 43, eye: [2.45, 1.68, 2.95], at: [1.36, 1.5, 0.12], mm: 43, via: 'cut' },
+  // Muka Jack di sela jeruji: butir, ayam, kunci. Idenya kelihatan datang.
+  { f: 44, eye: [2.16, 1.3, 0.62], at: [1.2, 1.29, 0.09], mm: 40, via: 'out' }, { f: 67, eye: [2.0, 1.28, 0.54], at: [1.2, 1.28, 0.09], mm: 40, via: 'cut' },
+  { f: 68, eye: [2.55, 1.85, 3.0], at: [1.02, 1.62, 0.25], mm: 44, via: 'out' }, { f: 78, eye: [2.5, 1.85, 2.9], at: [1.0, 1.63, 0.25], mm: 44 }], fstop: 5.6 }, (f) => {
   M.pose(f(-0.5), { x: 40 }, 1, 'cut'); R.pose(f(-0.5), { x: 40 }, 1, 'cut');
   // Jack tiarap, dagu di lantai. Benny di sebelahnya makan jagung dengan tenang.
-  J.pose(f(-0.5), { ...flat, x: 0.78, z: -0.02, y: F - 0.02, yaw: 72, air: 1, hip: 0.17, spin: 80, bend: -6, hp: 78, hy: -16, LF: [0.12, -0.98, 0.02], RF: [0.14, -0.96, 0.02], L: [0.55, 0.55, 0.3], R: [0.55, 0.5, 0.35], neck: 0 }, 1, 'cut').look(f(-0.5), 'bosan.4', 1, {}, 'cut').gaze(f(-0.5), null);
+  J.pose(f(-0.5), { ...flat, x: 0.78, z: -0.02, y: F - 0.02, yaw: 72, air: 1, hip: 0.17, spin: 97, bend: 2, hp: 97, hy: -16, LF: [0.12, -0.98, 0.02], RF: [0.14, -0.96, 0.02], L: [0.55, 0.55, 0.3], R: [0.55, 0.5, 0.35], neck: 0 }, 1, 'cut').look(f(-0.5), 'bosan.4', 1, {}, 'cut').gaze(f(-0.5), null);
   B.pose(f(-0.5), { ...flat, x: 0.62, z: 0.52, y: F, yaw: 52, hip: 0.2, bend: 8, LF: [0.22, -0.4, 0.86] as V3, RF: [0.12, -0.32, 0.9] as V3, air: 0, spin: 0 }, 1, 'cut').gaze(f(-0.5), [2.4, 3.6, 3], 0.1, 0.1);
   munch(f(-0.5), f(76));
   J.look(f(8), 'kesal.2', 2).look(f(13), 'sedih.1', 2); cue(f(8), 'helaan', 0.6);
@@ -32,24 +35,30 @@ show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [1.75, 1.72, 3.1], at: [1.14,
   H.pose(f(-0.5), { x: NEST[0], y: NEST[1], z: NEST[2], yaw: -90, up: 0.4, lid: 0.6, brow: 0, N: [0, 0, 0], beak: 0, comb: 0 }, 1, 'cut').gaze(f(16), () => grain).pose(f(17), { lid: 0.42, N: [0, 0.05, 0.03], hr: 18, brow: 0.3 }, 2.5); cue(f(17), 'petok kecil', 0.7);
   H.hop(f(22), 7, 0.22).flap(f(22), f(30), 10, 0.6, 0.9).pose(f(22), { x: 2.02, z: 0.18, y: F, yaw: -88, hr: 0, up: 0.86 }, 7, 'line').pose(f(30), { x: 1.9 }, 9, 'line'); cue(f(29), 'tap', 0.5);
   eaten.grain = f(43); H.pose(f(39), { x: 1.86, yaw: -96 }, 3).peck(f(43), [0, -0.27, 0.1], -62); cue(f(43), 'tok', 0.9);
-  H.pose(f(47), { N: [0, 0.07, -0.02], hp: 24, lid: 0.8 }, 2.5).kick(f(48), 'ny', 0.02, 6, 6).pose(f(54), { hp: 0, lid: 0.42, N: [0, 0.02, 0] }, 3); cue(f(48), 'glek', 0.5);
+  H.pose(f(44), { x: 2.02, z: -0.34, yaw: -62 }, 5, 'line').pose(f(47), { N: [0, 0.07, -0.02], hp: 24, lid: 0.8 }, 2.5).kick(f(48), 'ny', 0.02, 6, 6).pose(f(54), { hp: 0, lid: 0.42, N: [0, 0.02, 0] }, 3); cue(f(48), 'glek', 0.5);
   // Butir. Ayam. Kunci. Ayam. Kunci. Ohoo.
-  J.look(f(44), 'sadar.3', 1.5).look(f(49), 'selidik.3', 2);
-  const hop: Array<[number, () => ReturnType<typeof v>, number]> = [[50, () => H.headAt(f(50)), -20], [54, keyPoint, -30], [58, () => H.headAt(f(58)), -18], [62, keyPoint, -32]];
+  J.look(f(43), 'sadar.3', 1.5).pose(f(43), { hsq: 0.05 }, 2, 'pop').look(f(48), 'selidik.3', 2).pose(f(49), { hsq: 0 }, 3);
+  const hop: Array<[number, () => ReturnType<typeof v>, number]> = [[47, () => H.headAt(f(47)), -20], [50.5, keyPoint, -9], [54, () => H.headAt(f(54)), -20], [57.5, keyPoint, -9]];
   for (const [n, to, hy] of hop) { J.gaze(f(n), to, 0, 1.5).pose(f(n), { hy }, 2); J.face.ch.browYL.kick(f(n), 0.4, 5, 3); cue(f(n), 'tik', 0.5); }
-  J.look(f(63), 'licik.4', 2).look(f(68), 'licik.3', 2).pose(f(66), { bend: -22, hp: 70 }, 4);
+  J.look(f(54), 'bingung.1', 1.5).look(f(58), 'sadar.1', 1.5).look(f(61), 'licik.4', 1.5).gaze(f(61), null, 0, 1.5).pose(f(61), { hy: -6, hr: 6 }, 2.5).look(f(64), 'licik.3', 1.5).pose(f(68), { spin: 84, bend: -14, hp: 74 }, 4); cue(f(58), 'ide', 0.8);
+  for (const n of [65, 67.5]) { J.face.ch.browYL.kick(f(n), 0.7, 5, 2.5); J.face.ch.browYR.kick(f(n), 0.7, 5, 2.5); }
   // Tangannya merayap ke jagung Benny.
   steal = f(75);
   J.pin('R', f(69), f(82), (t) => B.part('L', t), { in: 5, out: 1, space: 'world', stretch: 1.4 });
-  B.look(f(77), 'bingung.1', 1.5);
+  J.look(f(71), 'licik.5', 1.5).gaze(f(69), () => B.headAt(f(69)), 0.2, 1.5); B.look(f(77), 'bingung.1', 1.5);
 });
 
 /* ═════════ Jejak jagung ═════════ */
 const spots = [deck(1.74, 0.12), v(NEST[0] - 0.06, F + 0.75, NEST[2] + 0.12), v(2.2, 1.42, -0.12), v(2.12, 1.62, 0.1)];
 const pecked = [0, 0, 0, 0], shot2 = show.length;
-show.shot('jejak jagung', 100, { cam: [{ f: 0, eye: [0.3, 2.3, 3.7], at: [1.42, 1.75, 0], mm: 38, via: 'out' }, { f: 44, eye: [0.45, 2.3, 3.3], at: [1.38, 1.85, -0.05], mm: 39, via: 'soft' }, { f: 68, eye: [0.75, 2.2, 2.85], at: [1.55, 1.9, 0], mm: 42, via: 'soft' }, { f: 78, eye: [1.0, 2.25, 4.5], at: [1.0, 2.0, 0], mm: 40, via: 'out' }, { f: 100, eye: [0.9, 2.2, 4.1], at: [0.75, 1.98, 0], mm: 41 }], fstop: 5.6 }, (f) => {
-  J.pose(f(-0.5), { ...flat, x: 0.86, z: 0.12, y: F, yaw: 70, air: 0, spin: 0, hip: 0.52, bend: 12, stag: 0.18, L: [0.05, -0.28, 0.5], R: [0.1, -0.1, 0.62], hy: -10, neck: 0 }, 1, 'cut').look(f(-0.5), 'licik.2', 1, {}, 'cut');
-  B.pose(f(-0.5), { ...flat, x: 0.2, z: 0.36, y: F, yaw: 62, hip: 0.6, bend: 14, lw: 0, rw: 0, A: [0.1, -0.5, 0.5] }, 1, 'cut').look(f(-0.5), 'bingung.1', 1, {}, 'cut').gaze(f(-0.5), head(J), 0.2, 0.1).look(f(12), 'polos.2', 3).gaze(f(12), (t) => H.headAt(t), 0.4, 3);
+show.shot('jejak jagung', 106, { cam: [{ f: 0, eye: [1.85, 2.1, 4.6], at: [1.22, 1.82, 0], mm: 43, via: 'out' }, { f: 51, eye: [1.9, 2.1, 4.1], at: [1.4, 1.86, 0], mm: 43, via: 'cut' },
+  // Dari dekat: ayam mematuk gantungan kunci di punggung Walt sampai lepas.
+  { f: 52, eye: [1.12, 1.96, 1.42], at: [2.0, 1.68, 0.02], mm: 40, via: 'out' }, { f: 79, eye: [1.2, 1.96, 1.24], at: [2.02, 1.74, 0], mm: 42, via: 'cut' },
+  { f: 80, eye: [1.3, 2.25, 4.3], at: [0.72, 2.2, 0.1], mm: 38, via: 'soft' }, { f: 106, eye: [1.1, 2.15, 3.7], at: [0.66, 1.9, 0.1], mm: 42 }], fstop: 5.6 }, (f) => {
+  J.pose(f(-0.5), { ...flat, x: 0.86, z: 0.12, y: F, yaw: 70, air: 0, spin: 0, hip: 0.52, bend: 12, stag: 0.18, L: [0.05, -0.28, 0.5], R: [0.1, -0.1, 0.62], hy: -30, neck: 0 }, 1, 'cut').look(f(-0.5), 'licik.2', 1, {}, 'cut');
+  B.pose(f(-0.5), { ...flat, x: 0.2, z: 0.36, y: F, yaw: 62, hip: 0.6, bend: 14, lw: 0, rw: 0, A: [0.1, -0.5, 0.5] }, 1, 'cut').look(f(-0.5), 'bingung.1', 1, {}, 'cut').gaze(f(-0.5), head(J), 0.2, 0.1).pose(f(10), { hy: -26 }, 3).look(f(12), 'selidik.2', 2).gaze(f(12), (t) => H.headAt(t), 0.15, 3).look(f(25), 'kagum.1', 2).pose(f(24), { hip: 0.66, A: [-0.1, 0.02, 0.42] }, 3).look(f(39), 'takut.1', 2).look(f(47), 'kagum.2', 2);
+  // Setiap langkah ayam, Benny ikut naik turun.
+  for (const n of [12, 26, 42]) B.kick(f(n), 'hip', -0.05, 5, 5).kick(f(n), 'hp', -7, 5, 5);
   H.pose(f(-0.5), { x: 1.98, z: 0.2, y: F, yaw: -84, up: 0.86, lid: 0.42, brow: 0, hr: 0 }, 1, 'cut').gaze(f(-0.5), (t) => J.part('R', t).add(v(1.5, 0, -1.6)));
   // Jentikan: butir melayang, ayam mengikuti, butir berikutnya lebih tinggi.
   const flick = [2, 16, 31, 48], hit = [12, 26, 42, 60];
@@ -60,23 +69,24 @@ show.shot('jejak jagung', 100, { cam: [{ f: 0, eye: [0.3, 2.3, 3.7], at: [1.42, 
     prop(kernel, (t) => (t >= f(n) && t < pecked[i] ? { p: world(fly(t), t), e: [0, 0, t < f(n + 6) ? (t - f(n)) * 0.8 : 0], s: 1.7 } : null));
     cue(f(n + 6), 'tik', 0.6);
   });
-  J.look(f(6), 'licik.4', 2).gaze(f(2), (t) => H.headAt(t), 0.3, 2).look(f(18), 'licik.1', 2).look(f(33), 'licik.5', 2);
+  J.look(f(6), 'licik.4', 2).gaze(f(2), (t) => H.headAt(t), 0.12, 2).look(f(13), 'senang.5', 2).look(f(18), 'licik.1', 2).look(f(27), 'licik.4', 2).look(f(33), 'licik.5', 2).look(f(43), 'selidik.2', 2);
+  for (const n of [12, 26, 42]) J.kick(f(n), 'hp', -8, 5, 5).kick(f(n), 'hat', 0.03, 4, 4);
   H.gaze(f(3), () => spots[0]).peck(pecked[0], [0, -0.26, 0.1], -62); cue(pecked[0], 'tok', 0.8);
   H.gaze(f(17), () => spots[1]).pose(f(14), { N: [0, 0.03, 0], yaw: 200 }, 3).hop(f(18), 6, 0.34).flap(f(18), f(25), 10, 0.6, 0.9).pose(f(18), { x: NEST[0] + 0.02, z: NEST[2] - 0.02, y: NEST[1], yaw: 20 }, 6, 'line').peck(pecked[1], [0, -0.22, 0.05], -66); cue(f(24), 'tap', 0.5); cue(pecked[1], 'tok', 0.8);
   // Butir ketiga di bangku, di belakang Walt. Butir keempat tepat di gantungan kunci.
   H.gaze(f(32), () => spots[2]).pose(f(30), { yaw: 52 }, 3).hop(f(35), 5, 0.12).pose(f(35), { x: 2.16, z: -0.34, y: 1.4, yaw: 12, up: 0.7 }, 5, 'line').peck(pecked[2], [0, -0.2, 0.06], -60); cue(pecked[2], 'tok', 0.8);
-  H.gaze(f(49), () => spots[3]).pose(f(48), { hr: 22, lid: 0.5 }, 3).pose(f(53), { hr: -18 }, 3).pose(f(56), { hr: 0, yaw: -12, lid: 0.62 }, 2).peck(pecked[3], [0, -0.04, 0.12], -14); cue(pecked[3], 'tok', 1);
+  H.gaze(f(49), () => spots[3]).pose(f(48), { hr: 22, lid: 0.5 }, 3).pose(f(53), { hr: -18 }, 3).pose(f(56), { hr: 0, yaw: -12, lid: 0.62 }, 2).peck(pecked[3], [0, -0.25, 0.13], -42); cue(pecked[3], 'tok', 1);
   // Walt kegelian dalam tidurnya.
   W.look(f(60), 'senang.5', 2, { eyeOpen: 0.02, lidL: 0, lidR: 0 }).look(f(63), 'tawa.2', 2, { happy: 0, eyeOpen: 0.02 }).layer('hip', f(61), f(76), (t) => 0.012 * Math.sin(t * 2.2)).pose(f(61), { bend: -2, hr: 14 }, 3).look(f(78), 'tidur.1', 4).pose(f(78), { hr: 0, bend: -8 }, 5); cue(f(63), 'kikik', 0.6);
-  H.peck(f(66), [0, -0.05, 0.12], -16); cue(f(66), 'tok', 0.9);
+  H.peck(f(66), [0, -0.26, 0.13], -44); cue(f(66), 'tok', 0.9);
   // Tarik. Cincinnya lepas. Kuncinya di paruh!
   keyLife.beak = f(72); swing.kick(f(66), 24, 3, 8);
-  H.pose(f(69), { N: [0, -0.05, 0.12], hp: -16, beak: 0.3 }, 2).pose(f(72), { beak: 0.12, N: [0, 0.02, 0], hp: 0 }, 2).pose(f(77), { N: [0, 0.07, -0.02], hp: 10, lid: 0.5, yaw: -40 }, 3); cue(f(72), 'ting', 1); cue(f(72), 'cekrek', 0.6);
+  H.pose(f(68.5), { N: [0, -0.24, 0.13], hp: -40, beak: 0.3 }, 2).pose(f(72), { beak: 0.12, N: [0, 0.02, 0], hp: 0 }, 2).pose(f(77), { N: [0, 0.07, -0.02], hp: 10, lid: 0.5, yaw: -40 }, 3); cue(f(72), 'ting', 1); cue(f(72), 'cekrek', 0.6);
   // Sorak tanpa suara, lalu buru-buru saling membungkam.
-  J.look(f(66), 'kagum.1', 2).look(f(74), 'senang.3', 1.5).pose(f(74), { hip: 0.95, A: [0.4, 0.95, 0.1], hsq: 0.1, bend: 0 }, 2, 'pop').hop(f(75), 6, 0.1);
-  B.look(f(66), 'kagum.2', 2).look(f(75), 'senang.3', 1.5).pose(f(75), { hip: 0.98, A: [0.45, 0.95, 0.1], x: 0.42, hsq: 0.1, bend: 0 }, 2, 'pop').hop(f(75), 6, 0.13).hop(f(82), 6, 0.1);
-  J.look(f(86), 'takut.3', 1.5).pose(f(86), { hip: 0.62, yaw: 20, bend: 12, hsq: 0, hy: 50, R: [-0.12, 0.2, 0.5], L: [0.2, -0.1, 0.62] }, 2.5).gaze(f(85), head(B), 0, 1.5); cue(f(87), 'sst', 0.8);
-  B.look(f(88), 'malu.1', 1.5).pose(f(88), { hip: 0.62, bend: 14, hsq: 0, A: [0.0, 0.2, 0.42] }, 2.5).gaze(f(87), head(J), 0.2, 1.5);
+  J.look(f(66), 'kagum.1', 2).pose(f(76), { yaw: 40, hy: 0 }, 2).gaze(f(76), null).look(f(81), 'senang.3', 1.5).pose(f(81), { hip: 0.95, A: [0.4, 0.95, 0.1], hsq: 0.1, bend: 0 }, 2, 'pop').hop(f(82), 6, 0.1);
+  B.look(f(66), 'kagum.2', 2).pose(f(76), { yaw: 26, hy: 0 }, 2).gaze(f(76), null).look(f(82), 'senang.3', 1.5).pose(f(82), { hip: 0.98, A: [0.45, 0.95, 0.1], x: 0.3, hsq: 0.1, bend: 0 }, 2, 'pop').hop(f(82), 6, 0.13).hop(f(88), 5, 0.1);
+  J.look(f(92), 'takut.3', 1.5).pose(f(92), { hip: 0.62, yaw: 8, bend: 12, hsq: 0, hy: -14, R: [-0.12, 0.2, 0.5], L: [0.2, -0.1, 0.62] }, 2.5).gaze(f(91), head(B), 0, 1.5).gaze(f(99), [2.3, 2.2, 0.1], 0.1, 1.5); cue(f(93), 'sst', 0.8);
+  B.look(f(94), 'malu.1', 1.5).pose(f(94), { hip: 0.62, bend: 14, hsq: 0, A: [0.0, 0.2, 0.42] }, 2.5).gaze(f(93), head(J), 0.2, 1.5).gaze(f(100), [2.3, 2.2, 0.1], 0.1, 1.5).look(f(100), 'senang.5', 1.5);
 });
 prop(corn, (t) => (t >= shot2 - 80 && t < steal ? (() => { const l = B.part('L', t), r = B.part('R', t); return { p: l.clone().lerp(r, 0.5), q: quat(l.sub(r)) }; })() : t >= steal && t < shot2 + 200 ? { p: J.part(t < shot2 ? 'R' : 'L', t), e: [0, 0.6, 0.9] } : null));
 function quat(d: T.Vector3) { return new T.Quaternion().setFromUnitVectors(v(1, 0, 0), d.normalize()); }

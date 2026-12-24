@@ -76,6 +76,20 @@ for (const h of [people.jack, people.benny]) {
   check(gap < 0.5, `${h.id} ganti wajah tiap ${gap.toFixed(2)} detik`, `${l.length} kali, ${new Set(h.looks.map(([, n]) => n)).size} wajah berbeda`);
 }
 
+/* Saat wajah Jack dan Benny berganti selagi mereka di layar, mukanya terlihat kamera. */
+for (const h of [people.jack, people.benny]) {
+  let seen = 0, away = 0;
+  for (const [t0] of h.looks) {
+    const t = Math.round(t0) + 1;
+    if (t < 1 || t >= show.length || !inView(h, t, 14)) continue;
+    h.part('head', t);
+    const at = h.headAt(t), face = new T.Vector3(0, 0, 1).applyQuaternion(h.wp.headQ), c = show.camera(t);
+    seen++;
+    if (face.dot(eye.set(...c.eye).sub(at).normalize()) < 0.3) away++;
+  }
+  check(away < seen * 0.12, `${h.id}: ${Math.round(100 - (100 * away) / seen)}% ganti wajah terlihat kamera`, `${away} dari ${seen} membelakangi`);
+}
+
 /* Data scene dan suaranya mutakhir. */
 const scene = JSON.parse(readFileSync('projects/jack_benny/scenes/jb_01_kunci.json', 'utf8'));
 check(scene.duration === show.length, 'panjang scene sama dengan kodenya', `${scene.duration} dan ${show.length} frame`);

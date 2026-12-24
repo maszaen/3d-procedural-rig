@@ -31,16 +31,22 @@ show.shot('pasar', 92, {
 
 /* ═════════ Dua tahanan ═════════ */
 show.shot('dua tahanan', 64, { cam: [{ f: 0, eye: [0.05, 2.32, 3.35], at: [0, 2.26, 0.6], mm: 45, via: 'out' }, { f: 32, eye: [0.03, 2.32, 3.1], at: [0, 2.27, 0.6], mm: 45, via: 'soft' }, { f: 64, eye: [0.02, 2.34, 2.75], at: [0, 2.32, 0.6], mm: 48 }], near: true, fstop: 4 }, (f) => {
-  grip(J, f(-130), f(70), [7, 1.2], [6, 1.28]); grip(B, f(-130), f(70), [4, 1.16], [3, 1.08]);
+  grip(B, f(-130), f(70), [4, 1.16], [3, 1.08]);
+  J.pin('L', f(-130), f(70), () => nearBar(7, 1.2), { in: 0 }).pin('R', f(-130), f(21), () => nearBar(6, 1.28), { in: 0, out: 1.5 }).pin('R', f(29), f(70), () => nearBar(6, 1.28), { in: 3 });
   // Anak lewat bawa permen: mata, lalu kepala, lalu badan Benny ikut tertarik.
   const candy = (t: number) => v(-3.3 + 0.2 * (t - f(0)), 2.0, 1.55);
   show.mark('permen lewat', f(0));
   B.gaze(f(2), candy, 0.55, 3).look(f(4), 'sadar.1', 2).pose(f(5), { hsq: 0.04, hip: 0.965, hr: 0 }, 3).look(f(10), 'ngiler.1', 2.5);
-  B.pose(f(12), { ox: -0.03, hr: 8 }, 5).pose(f(20), { ox: 0.05, hr: -10 }, 6).look(f(18), 'ngiler.3', 2).look(f(26), 'ngiler.2', 2);
+  // Lehernya memanjang mengejar permen, sampai pipinya menggencet pipi Jack.
+  B.pose(f(9), { ox: -0.05, side: -7, hr: 4, neck: 0.03 }, 3).pose(f(13), { ox: 0.07, side: 20, hr: 2, neck: 0.1, sq: 0.05, hsq: 0.05, bend: 10 }, 4).look(f(14), 'ngiler.3', 1.5, { lick: 1 }).pose(f(17), { ox: 0.12, side: 33, hr: -8, neck: 0.16, bend: 14 }, 2, 'slam').tremble(f(18), f(23), 0.6);
+  J.pose(f(18.6), { side: 6, hr: 17, hsq: -0.13, ox: 0.04, hy: 8 }, 1.2, 'slam').look(f(18.6), 'sakit.5', 1); cue(f(18), 'tepuk kecil', 0.8);
+  // Tangan Jack mendorong mukanya balik ke tempat. Boing.
+  J.look(f(21), 'kesal.3', 1.5).pin('R', f(22), f(26.5), (t) => B.part('head', t, [0.09, -0.03, 0.2]), { in: 1.2, out: 2, space: 'world', stretch: 1.4 }).pose(f(23.5), { side: -6, hr: -4, hsq: 0, ox: -0.02, hy: -24, twist: -14 }, 2.4).pose(f(28), { side: 0, twist: 0 }, 4);
+  B.pose(f(23.5), { ox: -0.02, side: -8, hr: -16, neck: 0.0, sq: 0, hsq: -0.06, bend: 4 }, 2.6, 'pop').look(f(23.5), 'jijik.1', 1).look(f(26), 'ngiler.2', 2).pose(f(29), { side: 0, hsq: 0, ox: 0 }, 4); cue(f(23.5), 'boing', 0.7);
   B.face.to(f(26), { lickX: 1 }, 2, 'snap'); B.face.to(f(29), { lickX: -1 }, 3, 'snap'); B.face.to(f(33), { lickX: 0 }, 2, 'snap');
   // Jack mengetuk-ngetuk kaki, lalu cuma melirik: dia tidak sudi tergoda permen.
-  J.pose(f(0), { hr: 4, hy: -4, ox: -0.02 }, 6, 'soft').pose(f(9), { hy: 12, hr: -7, ox: 0.03 }, 5).pose(f(18), { hy: 24, hr: -4 }, 5).pose(f(24), { hy: -6, hr: 9, ox: -0.02 }, 5).layer('hip', f(0), f(33), (t) => 0.012 * Math.max(0, Math.sin(t * 0.62)));
-  J.gaze(f(9), candy, 0.1, 3).look(f(10), 'selidik.3', 2.5).look(f(22), 'bosan.4', 2.5).gaze(f(26), null, 0, 3);
+  J.pose(f(0), { hr: 4, hy: -4, ox: -0.02 }, 6, 'soft').pose(f(9), { hy: 12, hr: -7, ox: 0.03 }, 5).pose(f(28), { hy: 4, hr: 9, ox: -0.02 }, 4).layer('hip', f(0), f(17), (t) => 0.012 * Math.max(0, Math.sin(t * 0.62)));
+  J.gaze(f(9), candy, 0.1, 3).look(f(10), 'selidik.3', 2.5).gaze(f(19), head(B), 0.1, 2).look(f(28), 'bosan.4', 2.5).gaze(f(28), null, 0, 3);
   // Perut keroncongan: badan Benny bergetar, Jack melirik, lalu memutar bola mata.
   B.gaze(f(33), null, 0, 3).look(f(33), 'sadar.3', 2).pose(f(33), { hp: -20, hy: 0, bend: 10 }, 3);
   B.kick(f(34), 'sq', 0.075, 9, 6).kick(f(34), 'ox', 0.02, 11, 6).kick(f(41), 'sq', 0.05, 10, 5);
@@ -92,7 +98,7 @@ show.shot('ikut ayunan', 58, { cam: [{ f: 0, eye: [2.75, 2.3, 1.15], at: [0.9, 2
   // Berhenti. Saling lihat. Dua-duanya punya ide yang sama.
   J.pose(f(35), { hy: 0, hr: 0, hp: 0, ox: 0 }, 3).look(f(35), 'polos.2', 2).gaze(f(34), null).blink(f(36), 3);
   B.pose(f(36), { hy: 0, hr: 0, hp: 0, ox: 0 }, 3).look(f(36), 'polos.1', 2).gaze(f(35), null).blink(f(38), 3);
-  J.pose(f(41), { hy: 56, twist: 16, hsq: 0.04 }, 2.5).gaze(f(40), head(B), 0, 1.5).look(f(42), 'licik.3', 2);
+  J.pose(f(41), { hy: 17, twist: 4, hr: 6, hsq: 0.04 }, 2.5).gaze(f(40), head(B), 0, 1.5).look(f(42), 'licik.3', 2);
   B.pose(f(41.5), { hy: -56, hp: 4, twist: -14, hsq: 0.04 }, 2.5).gaze(f(40.5), head(J), 0, 1.5).look(f(43), 'senang.2', 2);
   for (const n of [48, 51.5]) { J.face.ch.browYL.kick(f(n), 0.7, 4, 3); J.face.ch.browYR.kick(f(n), 0.7, 4, 3); J.kick(f(n), 'hp', 4, 4, 4); }
   B.kick(f(47), 'hip', -0.05, 5, 7).kick(f(47), 'hp', 8, 5, 8).look(f(51), 'senang.3', 2);

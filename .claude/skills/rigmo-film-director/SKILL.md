@@ -13,7 +13,8 @@ Mulai dari skill `rigmo-studio` (katalog dan aturan). Lalu:
 - `reference/pitfalls.md`: semua jebakan yang sudah terjadi dan perbaikannya.
 - Skill `map-explainer`: koordinat semua tempat di Copper Valley.
 
-Contoh hidup yang selalu diuji: `projects/the_last_bloom/skrip/gold_run/` (`npm test gold-run`).
+Contoh hidup yang selalu diuji: `projects/the_last_bloom/skrip/gold_run/` (`npm test gold-run`). Film kartun tanpa dialog:
+`projects/jack_benny/skrip/kunci/` (`npm test jack-benny`), mesinnya di [docs/akting-kartun.md](../../../docs/akting-kartun.md).
 
 ## Cara pemilik project menilai (penuhi SEBELUM menyerahkan)
 

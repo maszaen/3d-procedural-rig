@@ -14,7 +14,7 @@ bangku kusir dengan kunci di pinggangnya. Kuncinya cuma sejengkal. Setiap akal m
 | 3 | `c_karet.ts` | Karet suspender jadi pancing: pai Moe, wig Rosa (mendarat di kuda, Doc jatuh hati), lalu kuncinya, lalu gong |
 | 4 | `d_jagung.ts` | Jejak jagung. Ayamnya mengambilkan kunci, hampir sampai di tangan, ditelan |
 | 5 | `e_telur.ts` | Ayam dikocok, jadi senapan telur. Moe, Rosa, dan Billy kena. Telur terakhir berisi kunci |
-| 6 | `f_bebas.ts` | Klik. Menghirup kebebasan. Bayangan. Semua korban sudah menunggu |
+| 6 | `f_bebas.ts` | Klik. Benny melompat keluar, mencium tanah, lalu jadi keset. Joget. Bayangan. Semua korban sudah menunggu |
 | 7 | `g_kejar.ts` | Keliling kereta sampai mengejar yang mengejar. Terkepung. Satu-satunya tempat aman: kandangnya sendiri |
 | 8 | `h_tutup.ts` | Lega. Puk. Ayamnya ikut terkunci di dalam |
 
@@ -27,6 +27,7 @@ di saat yang tepat.
 - Kelopak mata atas selalu terlihat. Mata melotot (`syok`) cuma untuk kejadian yang benar-benar mengagetkan, paling lama
   sepuluh frame. `npm test jack-benny` menjaganya.
 - Selalu ada paling sedikit dua kegiatan di latar, dan semua orang yang terlihat bergerak.
+- Kunci dan tangan yang mengejarnya selalu terlihat di gambar yang sama. Saat ekspresi berganti, mukanya menghadap kamera.
 
 ## Isi folder
 

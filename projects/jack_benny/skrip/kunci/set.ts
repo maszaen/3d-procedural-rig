@@ -147,7 +147,7 @@ export function build(world: FilmSetWorld): FilmSet {
       if (t < keyLife.beak) {
         const k = keyHang(t), m = onWagon(t);
         key.position.copy(k.at).applyMatrix4(m);
-        key.quaternion.setFromRotationMatrix(m).multiply(kq.setFromEuler(ke.set(k.turn * DEG, 0, 0)));
+        key.quaternion.setFromRotationMatrix(m).multiply(kq.setFromEuler(ke.set(k.turn * DEG, 0, k.pull * DEG)));
       } else if (t < keyLife.gone) {
         const toss = keyToss(t);
         bird.root.updateMatrixWorld(true);
@@ -159,7 +159,7 @@ export function build(world: FilmSetWorld): FilmSet {
       } else if (keyThrow.path && t >= keyThrow.land) {
         const k = keyHang(t), m = onWagon(t);
         key.position.copy(k.at).applyMatrix4(m);
-        key.quaternion.setFromRotationMatrix(m).multiply(kq.setFromEuler(ke.set(k.turn * DEG, 0, 0)));
+        key.quaternion.setFromRotationMatrix(m).multiply(kq.setFromEuler(ke.set(k.turn * DEG, 0, k.pull * DEG)));
       } else if (keyThrow.path && t >= keyThrow.from) {
         key.position.copy(keyThrow.path(t)); key.scale.setScalar(1 + 1.5 * Math.sin(Math.PI * Math.min(1, (t - keyThrow.from) / (keyThrow.land - keyThrow.from))));
         key.quaternion.setFromEuler(ke.set((t - keyThrow.from) * 0.55, 0.4, (t - keyThrow.from) * 0.2));
@@ -193,7 +193,8 @@ export function build(world: FilmSetWorld): FilmSet {
         if (bump.parent !== jv.headGroup) { jv.headGroup.add(bump); bump.position.set(-0.055, 0.085, 0.148); bump.rotation.set(1.0, 0, 0.3); }
         bump.visible = grow > 0; bump.scale.setScalar(Math.max(0.01, grow));
         const hat = jv.headGroup.getObjectByName('Hat');
-        if (hat && grow > 0) { hat.position.y += 0.03 * grow; hat.rotation.x -= 0.2 * grow; }
+        // Hanya saat Jack digambar: letak topinya baru dikembalikan oleh gambarnya sendiri, kalau tidak topinya naik terus.
+        if (hat && grow > 0 && jv.group.visible) { hat.position.y += 0.03 * grow; hat.rotation.x -= 0.2 * grow; }
         if (hat) hat.visible = !(t >= hair.land && t < hair.off);
       }
       for (const p of loose) put(p.o, p.at(t));

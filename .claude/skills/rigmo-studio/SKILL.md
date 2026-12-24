@@ -66,7 +66,7 @@ memberi tahu apa yang sedang ia buka. Ambil gambar lewat `npm run rigmo -- gamba
 
 Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di Copper Valley), `production-quality-standard`,
 `shot-rule`, `user-camera-style`, `motion`, dan dua yang wajib di `.agents/skills`: `rigmo-motion-review` dan
-`rigmo-film-audio`.
+`rigmo-film-audio`. Film tanpa dialog bergaya kartun: [docs/akting-kartun.md](../../../docs/akting-kartun.md).
 
 ```bash
 npm run scene -- <project>/<scene>              # kode -> projects/
@@ -74,6 +74,7 @@ npm run film  -- <project> <scene>              # daftar shot
 npm run film  -- <project> <scene> --detik=3,8  # lihat gambarnya
 npm run film  -- <project> <scene> --lembar=4   # semua frame shot 4
 npm run film  -- <project> <scene> --video      # pratinjau bersuara
+npm run akting -- <project> <scene> 100-220:5   # film akting kartun: lembar cepat tanpa kotanya
 ```
 
 ## Sebelum bilang selesai

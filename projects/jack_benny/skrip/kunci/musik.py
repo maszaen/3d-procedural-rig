@@ -561,31 +561,52 @@ def compose(j):
     s.play('bsn+tuba', a + 38, 2.8, 'c3:1 g2:1 c3:1', 92, 0.5)
     s.tutti(kick, 6, 'c3 g3 c4 e4 g4', 110)
 
-    # ── Kebebasan ──
-    a, b = at['kebebasan'], at['bayangan'] + 8
-    q = (b - a) / 13
-    s.play('oboe+str', a, q, 'c5:1 f5:2 g5:.5 a5:2.5 g5:.5 f5:.5 g5:2 c6:3 a5:1', 92, 1.0)
-    s.play('horn', a, q, 'f3:3 a3:3 c4:3 a3:4', 78, 1.0)
-    for i, (r, ch) in enumerate((('f2', (0, 5, 9)), ('d3', (0, 2, 5, 9)), ('bb2', (2, 5, 10)), ('c3', (0, 4, 7, 10)), ('f2', (0, 5, 9)))):
-        s.run('harp', a + i * 2.6 * q, a + (i * 2.6 + 2.2) * q, r, 'c6' if i % 2 else 'a5', 56, ch)
-        s.note('cello', a + i * 2.6 * q, 2.6 * q, midi(r), 74)
-    s.hit(RIDE, a, 50, 20)
-    s.fade('str', b - 6, b + 2, 127, 20)
-    s.fade('oboe', b - 6, b + 2, 127, 10)
+    # ── Kebebasan: megah, Benny terbang, tiga ciuman, keset, lalu joget ──
+    a, b = at['kebebasan'], end['kebebasan']
+    fly, land = cue('kebebasan', 'wus', 0, a + 12), cue('kebebasan', 'buk', 0, a + 21)
+    s.chord('str+choir', a, fly - a, 'f3 c4 f4 a4', 84)
+    s.play('horn+tpt', a, 3, 'c4:1 f4:1 a4:2', 90, 0.95)
+    s.run('harp', a, fly, 'f3', 'c6', 60, (0, 5, 9))
+    s.slide('slide', fly, land - 0.6, 'c6', 'f5', 96)
+    s.tutti(land, 3.5, 'f2 c3 f3', 104)
+    for i, t in enumerate(when.get(('kebebasan', 'cup'), [])):
+        s.note('xyl', t, 2.4, midi(('a5', 'b5', 'c6')[i % 3]), 92)
+        s.note('pizz', t, 2.4, midi(('f4', 'g4', 'a4')[i % 3]), 84)
+        s.note('box', t + 1.6, 3, midi(('c6', 'd6', 'e6')[i % 3]), 66)
+    for i, t in enumerate(when.get(('kebebasan', 'tap'), [])[:2]):
+        s.note('bsn', t, 3, midi(('a2', 'g2')[i]), 92)
+        s.note('pizz', t, 3, midi(('a3', 'g3')[i]), 84)
+    t = cue('kebebasan', 'tepuk kecil', 0, a + 38)
+    s.play('bsn+tuba', t, 2.4, 'f2:1', 100, 0.6)
+    s.slide('mute', t + 0.5, t + 2.6, 'c5', 'g4', 88)
+    for i, t in enumerate(when.get(('kebebasan', 'gesek'), [])):
+        s.play('clar+bsn', t - 0.6, 1.4, ('c4:1 e4:1', 'd4:1 f4:1', 'e4:1 g4:1')[i % 3], 90, 0.6)
+    s.run('violin', a + 50, a + 58, 'g4', 'g5', 84, MAJOR)
+    q = 4.5
+    s.play('violin+banjo', a + 59, q, 'c5:.25 e5:.25 g5:.25 e5:.25 a5:.5 g5:.5 f5:.25 a5:.25 g5:.25 f5:.25 e5:.5 g5:.5', 104, 0.8)
+    s.oompah(a + 59, q, [('C', 1), ('F', 1), ('G7', 1), ('C', 1)], 96)
+    for i in range(4):
+        s.hit(TAMB, a + 59 + (i + 0.5) * q, 84)
+    s.chord('str+choir', a + 77, b + 12 - a - 77, 'f3 a3 c4 f4 a4 c5', 80)
+    s.run('harp', a + 77, a + 88, 'f3', 'c7', 66, (0, 5, 9))
+    s.play('oboe', a + 78, 5, 'c5:1 f5:3', 86, 1.0)
+    s.fade('str', b + 2, b + 12, 127, 10)
+    s.fade('choir', b + 2, b + 12, 127, 10)
+    s.fade('oboe', b + 2, b + 12, 127, 10)
 
     # ── Bayangan ──
-    a = at['bayangan']
-    t, d, i = a + 11, 6.4, 0
-    while t < a + 60:
+    a, b = at['bayangan'], end['bayangan']
+    t, d, i = a + 6, 6.4, 0
+    while t < b - 5:
         s.note('cello', t, d * 0.8, midi('e2') + i % 2, 74 + i * 2)
         s.note('bass', t, d * 0.8, midi('e2') - 12 + i % 2, 84 + i * 2)
         t += d
-        d = max(2.4, d * 0.9)
+        d = max(2.4, d * 0.88)
         i += 1
-    s.chord('trem', a + 14, 46, 'e6 f6', 38)
-    s.play('xyl', a + 37, 3, 'e6:.5 f6:.5', 70, 0.4)
-    s.fade('str', a + 40, a + 41, 127, 127)
-    s.fade('oboe', a + 40, a + 41, 127, 127)
+    s.chord('trem', a + 8, b - a - 14, 'e6 f6', 38)
+    s.play('xyl', a + 27, 3, 'e6:.5 f6:.5', 70, 0.4)
+    for w in ('str', 'oboe', 'choir'):
+        s.fade(w, a + 34, a + 35, 127, 127)
 
     # ── Semua korban: mars kiamat ──
     a = at['semua korban']
@@ -679,6 +700,9 @@ def compose(j):
     s.play('slide', w, 5.4, 'e5:.5 f5:.25 e5:.25 c5:.5 g4:.5 a4:.75 c5:.25 c5:1', 92, 0.9, up=12)
     s.play('slide2', w + 2.2, 5.6, 'c5:.5 d5:.5 c5:.5 e5:.5 f5:1 e5:1', 76, 0.9, up=12)
     s.play('slide3', w + 5.5, 5.0, 'g4:.5 a4:.5 b4:.5 c5:1.4 g4:1', 70, 0.9, up=12)
+    # Mata Walt menyisir mereka satu per satu.
+    s.play('bsn+pizz', a + 40, 3.3, 'e3:1 g3:1 f#3:1 e3:1.4', 92, 0.5)
+    s.chord('trem', a + 38, 17, 'b4 f5', 50)
 
     # ── Dua malaikat ──
     a = at['malaikat']

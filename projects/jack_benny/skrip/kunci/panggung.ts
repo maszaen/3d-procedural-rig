@@ -59,10 +59,17 @@ export function cue(t: number, name: string, gain = 1, at?: T.Vector3 | V3) {
 
 /** Ayunan kunci di pinggang Walt, derajat. */
 export const swing = new Channel(0);
-/** Titik gantung dan arah kunci di ruang kereta. */
+/** Seberapa kuat kuncinya ditarik ke arah kandang: 0 menggantung, 1 rebah lurus dengan karetnya. */
+export const tug = new Channel(0);
+/** Titik gantung dan arah kunci di ruang kereta: `turn` mengayun ke samping, `pull` rebah ke kandang (derajat). */
 export function keyHang(t: number) {
-  const breath = Math.sin((t / 62) * Math.PI * 2);
-  return { at: v(KEY[0] - 0.012 * breath, KEY[1] + 0.012 * breath, KEY[2]), turn: swing.at(t) + 5 * Math.sin((t / 31) * Math.PI * 2) };
+  const breath = Math.sin((t / 62) * Math.PI * 2), u = tug.at(t);
+  return { at: v(KEY[0] - 0.012 * breath - 0.07 * u, KEY[1] + 0.012 * breath + 0.02 * u, KEY[2]), turn: (swing.at(t) + 5 * Math.sin((t / 31) * Math.PI * 2)) * (1 - 0.8 * Math.min(1, Math.max(0, u))), pull: -78 * u };
+}
+/** Ujung bawah kunci, tempat pengait karet menggigit. Ruang kereta. */
+export function keyEnd(t: number, len = 0.17) {
+  const k = keyHang(t);
+  return v(0, -len, 0).applyEuler(new T.Euler(k.turn * DEG, 0, k.pull * DEG)).add(k.at);
 }
 /* ───────── Benda ───────── */
 export interface Place { p: T.Vector3; e?: V3; q?: T.Quaternion; s?: number | V3 }
