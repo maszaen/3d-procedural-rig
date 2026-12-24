@@ -114,6 +114,24 @@ melompat saat keluar masuk klip.
 Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret pose yang sama dan memasangnya lewat
 `session.drone.place`.
 
+## Pohon
+
+Semua pohon dan semak di map memakai satu sistem. Kode map hanya mencatat jenis, letak, dan tingginya (`tree`, `bush`, atau
+`kit.plant`), lalu `plantForest` menggambar semuanya sekaligus.
+
+| Bagian | Berkas |
+| --- | --- |
+| Bentuk tiap jenis | `scripts/trees/species.mjs` |
+| Menumbuhkan dahan dan daunnya, lalu mengemas model dan gambarnya | `scripts/trees/grow.mjs`, `scripts/trees/bake.mjs` |
+| Hasilnya: model, daun, kulit kayu, dan gambar jarak jauh | `public/models/trees/` |
+| Bahan daun, angin, dan pemilihan tingkat rinci | `src/assets/plants.ts` |
+| Ruang untuk tajuknya: tidak menembus dinding, tidak menutupi rel, tidak di tebing tegak | `src/sim/grove.ts` |
+
+Tiap pohon memilih sendiri tingkat rincinya dari tinggi di layar, untuk tiap kamera. Pergantiannya memudar, jadi tidak ada
+yang melompat di film. Anginnya mengikuti jam film: detik yang sama selalu memberi gambar yang sama.
+
+Foto daun dan kulit kayunya dari EZ-Tree (MIT), lisensinya ikut di folder hasilnya.
+
 ## Mau melakukan apa?
 
 | Mau | Lakukan |
@@ -122,7 +140,8 @@ Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret po
 | Film atau adegan baru | Dropdown Project atau Scene. Dari kode: ekspor `FilmSource` di `projects/<project>/skrip/<scene>/scene.ts`, lalu `npm run scene -- <project>/<scene>` |
 | Mengubah tempat untuk satu film | `elements` di map project |
 | Tempat yang bisa dipakai lagi | Base map baru di `src/maps/catalog.ts`, atau Save as Base Map di menu Scene |
-| Memperbaiki base map | Entri baru dengan `version` naik. Versi lama dibiarkan |
+| Memperbaiki base map | Hanya gambarnya: `version` naik, semua salinannya ikut membaik. Bentuk atau letaknya berubah: dunia baru dengan `version` naik, versi lama dibiarkan |
+| Pohon atau semak baru | `scripts/trees/species.mjs` dan `PLANTS` di `src/assets/plants.ts`, lalu `npm run trees` |
 | Tampilan baru | Slider di panel Look, lalu Save as preset. Butuh pengatur yang belum ada: satu entri di `src/look/params.ts` |
 | Kendaraan baru | Model dan spesifikasi, lalu `src/sim/vehicles/catalog.ts`. Cara mengemudinya sudah ada |
 | Benda baru | `src/assets/catalog.ts` |
@@ -137,6 +156,7 @@ Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret po
 | `npm run dev` | Aplikasi di browser |
 | `npm run desktop` | Aplikasi desktop, semua pintasan bebas dari browser |
 | `npm test` | Semua uji. `npm test maps look` untuk sebagian |
+| `npm run trees` | Membuat ulang model dan gambar semua pohon |
 | `npm run test:ui` | Uji layar sungguhan: pintasan, timeline, Graph Editor, dan semua popup |
 | `npm run test:slider` | Menggeser semua slider sampai mentok lalu dibalik |
 | `npm run test:desktop` | Uji aplikasi desktop |

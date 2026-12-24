@@ -2,6 +2,7 @@
  * props.ts — Perabot & objek luar ruangan yang dipakai ulang di seluruh kota
  *            (lampu, tong, peti, pagar, gerobak, perahu, pohon, ...).
  */
+import { PLANTS } from '../assets/plants';
 import { Kit } from './kit';
 
 /** Tinggi boardwalk/promenade/dermaga (m). */
@@ -137,18 +138,21 @@ export function steamboat(kit: Kit, x: number, z: number) {
   });
 }
 
+/** Angka tetap untuk sebuah titik, supaya pohon yang sama selalu tumbuh di sana. */
+const spotSeed = (kit: Kit, x: number, z: number) => {
+  const c = kit.toWorld(x, z);
+  return Math.round(c.x * 10) * 0.137 + Math.round(c.z * 10) * 0.071;
+};
+
+/** Pohon. Jenisnya mengikuti tempatnya (`kit.flora`): `pine` = berdaun jarum, selain itu berdaun lebar. */
 export function tree(kit: Kit, x: number, z: number, s: number, pine: boolean, r: number) {
-  const y = kit.groundAt(x, z) - 0.05;
-  if (pine) {
-    kit.cyl('trunk', x, y, z, 0.22 * s, 1.6 * s, 6, 0.16 * s);
-    for (let i = 0; i < 3; i++) {
-      kit.cone('leafPine', x, y + (1.2 + i * 1.35) * s, z, (2.0 - i * 0.5) * s, 2.4 * s, 7, r * 6);
-    }
-  } else {
-    kit.cyl('trunk', x, y, z, 0.26 * s, 2.6 * s, 6, 0.2 * s);
-    kit.blob('leaf', x, y + 3.4 * s, z, 1.7 * s, 0.85, 1);
-    kit.blob('leaf', x + 0.9 * s, y + 2.9 * s, z + 0.4 * s, 1.15 * s, 0.85, 1);
-    kit.blob('leaf', x - 0.7 * s, y + 3.0 * s, z - 0.5 * s, 1.05 * s, 0.85, 1);
-  }
+  const y = kit.groundAt(x, z) - 0.05, c = kit.toWorld(x, z), seed = spotSeed(kit, x, z) + r, pick = Math.abs(Math.sin(seed * 57.3 + 4.1) * 9301.7) % 1;
+  const kind = kit.flora(c.x, c.z, y, pine, pick);
+  kit.plant(kind, x, y, z, s * PLANTS[kind].tall, seed);
   kit.solid(x, z, 0.55 * s, 0.55 * s);
+}
+
+/** Semak berjari-jari `r`, alasnya di `y`. `dry` = semak kering gurun. */
+export function bush(kit: Kit, x: number, y: number, z: number, r: number, dry = false) {
+  kit.plant(dry ? 'sage' : 'bush', x, y - 0.04, z, r * 1.6, spotSeed(kit, x, z));
 }

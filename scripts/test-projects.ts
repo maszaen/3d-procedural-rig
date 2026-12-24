@@ -14,7 +14,7 @@ const file = emptyFile('Uji', copyMap(baseMap('copper_valley').spec));
 file.maps[0].elements = [{ kind: 'clear', x: 0, z: 0, w: 4, d: 4 }];
 file.maps[0].look = 'malam';
 assert.equal(JSON.stringify(BASE_MAPS), before, 'mengubah map project tidak menyentuh base map');
-assert.equal(file.maps[0].from, 'copper_valley@1');
+assert.equal(file.maps[0].from, baseMap('copper_valley').spec.from);
 assert.equal(new Set(BASE_MAPS.map((b) => `${b.id}@${b.version}`)).size, BASE_MAPS.length, 'id dan versi base map unik');
 
 // Dua scene boleh berbagi map, duplikatnya kecil dan berdiri sendiri.

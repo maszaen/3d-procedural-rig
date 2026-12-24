@@ -698,7 +698,9 @@ export class Engine {
     const frame = (want: 'look' | 'shader') => new Promise<void>((done) => (this.post.renderPass.hold = { want, done }));
     // Langit ditunggu dulu: pantulannya mengubah shader hampir semua material.
     await within(frame('look'), 3000);
-    await within(this.look.ready, 6000);
+    if (this.warming) await within(this.look.ready, 6000);
+    // Sudah diambil alih (`freeze`), misalnya oleh render film: bingkainya jangan ditahan lagi.
+    if (!this.warming) return;
     await within(frame('shader'), 20000);
     this.endWarmUp();
   }

@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { cut, cutSoft, Pile, stamp, type Stamp } from './stamps';
 import { Terrain, PrimBase } from './terrain';
+import type { Plant, PlantKind } from '../assets/plants';
 
 export type MatKey =
   | 'wallCream'
@@ -136,6 +137,11 @@ export class Kit {
   private roomId: string | null = null;
   /** level dasar tabrakan untuk solid() (lantai 2, puncak bukit) */
   private levelY = 0;
+
+  /** Pohon dan semak yang dicatat `plant`. Digambar sekaligus oleh `plantForest` (src/assets/plants.ts). */
+  readonly plants: Plant[] = [];
+  /** Jenis pohon yang tumbuh di sebuah tempat. `pick` 0..1. Map boleh menggantinya. */
+  flora: (x: number, z: number, y: number, pine: boolean, pick: number) => PlantKind = (_x, _z, _y, pine) => (pine ? 'fir' : 'oak');
 
   /** Area base map yang dikosongkan (elemen `clear`): bentuk dan dinding yang berpusat di dalamnya tidak dibuat. */
   clear: ClearZone[] = [];
@@ -279,6 +285,12 @@ export class Kit {
   rock(mat: MatKey, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, edge = 40) {
     if (!this.visual) return;
     this.put(mat, stamp('batu', () => cutSoft(new THREE.DodecahedronGeometry(1, 0))), sx, sy, sz, x, y, z, 0, ry, 0, edge);
+  }
+  /** Pohon atau semak bermodel setinggi `tall`, akarnya di (x, y, z). */
+  plant(kind: PlantKind, x: number, y: number, z: number, tall: number, seed: number) {
+    if (!this.visual) return;
+    const c = this.toWorld(x, z);
+    if (!this.cleared(c.x, c.z)) this.plants.push({ kind, x: c.x, y: this.f.y + y, z: c.z, tall, seed });
   }
   /** Prisma segitiga (alas lebar `span`, tinggi `rise`) diekstrusi sepanjang `len`, berpusat di (x, y0, z). */
   prism(mat: MatKey, x: number, y0: number, z: number, span: number, rise: number, len: number, ry = 0) {

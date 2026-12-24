@@ -5,9 +5,10 @@ Semua yang sudah ada dan bisa dipakai lagi. Dibuat dari kode, jangan diedit tang
 Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di bagiannya supaya bisa dipakai project berikutnya.
 
 - [Base map](#base-map) (7)
-- [Perubahan map](#perubahan-map) (14)
+- [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
 - [Benda](#benda) (28)
+- [Tumbuhan](#tumbuhan) (10)
 - [Look](#look) (13)
 - [Slider look](#slider-look) (41)
 - [Pemeran](#pemeran) (38)
@@ -21,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (48)
+- [Alat kode](#alat-kode) (52)
 
 ## Base map
 
@@ -31,7 +32,7 @@ Daftar baru di `src/maps/catalog.ts`.
 
 | Id | Nama | Isi |
 | --- | --- | --- |
-| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, bridges, a canyon, a fort, the desert and Port Belle Rive. |
+| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. |
 | `wpit07` | Mine Water Treatment | A mine site with eight settling ponds, a PAC dosing plant, a sump, a compliance point and a river. The water flows. |
 | `gold_mine` | Open-Pit Gold Mine | An open-pit mine with a haul road, a crusher and a plant. The pickup, haul truck and excavator can be driven. |
 | `what_if` | Metro Coast | A modern metropolis: 2.4 km of highway, 64 buildings, a showroom, a mountain with a mansion, an airport and a coastline. Cars can be driven. |
@@ -57,6 +58,7 @@ Daftar baru di `src/sim/customMap.ts`.
 | `road` | Jalan datar di petak [x0, x1, z0, z1]. |
 | `hill` | Bukit landai. |
 | `boulder` | Batu besar yang bisa dinaiki. |
+| `plant` | Pohon atau semak dari daftar Tumbuhan, setinggi `tall` meter. |
 | `prop` | Perabot luar: lamp, barrel, crate, bench, fence, wagon, tree, pine, hitch, trough, groundBench, sack, seatCrate. |
 | `asset` | Benda dari daftar Benda. |
 | `vehicle` | Kendaraan yang bisa dinaiki dari daftar Kendaraan. |
@@ -116,6 +118,25 @@ Daftar baru di `src/assets/catalog.ts`.
 | `yacht` | Superyacht 70 m | Modern City | Private cruiser with a turning radar. |
 | `smartphone` | Phone | Handheld | Modern phone with a lit screen. |
 | `vintage_house` | Vintage House | Buildings | American wooden house with an interior, from a glb file. CC-BY-NC 4.0 (Katydid, Sketchfab): do not use it in monetized videos or client work. |
+
+## Tumbuhan
+
+Di map: `{ kind: 'plant', plant: 'oak', x, z, tall: 9 }`. Di kode map: `tree` dan `bush` (`src/sim/props.ts`), atau `kit.plant`. Jenis baru: `scripts/trees/species.mjs`, lalu `npm run trees`.
+
+Daftar baru di `src/assets/plants.ts`.
+
+| Id | Nama | Tinggi biasa | Isi |
+| --- | --- | --- | --- |
+| `fir` | Cemara | 10.5 m | Kerucut rapat sampai dekat tanah. Hutan gunung. |
+| `pine` | Ponderosa | 12 m | Batang jingga tinggi dan bersih, jarum bergumpal. Lembah dan pinggir kota. |
+| `oak` | Oak | 7 m | Tajuk bulat lebar. Taman, halaman, jalan kota. |
+| `cottonwood` | Cottonwood | 8.8 m | Pohon peneduh besar di tepi sungai dan oasis. |
+| `aspen` | Aspen | 8.2 m | Batang putih ramping, tajuk sempit. Cocok di tempat sempit. |
+| `goldaspen` | Aspen emas | 8.2 m | Aspen musim gugur berdaun emas. |
+| `cypress` | Cypress rawa | 14 m | Pangkal batang melebar beralur, berjanggut lumut. Berdiri di air. |
+| `liveoak` | Live oak | 8.6 m | Dahan raksasa mendatar selebar rumah, berjanggut lumut. Pesisir selatan. |
+| `bush` | Semak | 1.2 m | Semak hijau daun lebar. |
+| `sage` | Semak kering | 0.9 m | Semak rendah kelabu di gurun. |
 
 ## Look
 
@@ -510,6 +531,10 @@ Daftar baru di `src/catalog.ts`.
 | `transfer` | `src/studio/performance.ts` | Mengangkat dan menaruh barang dua tangan (IK). |
 | `attend` | `src/studio/performance.ts` | Mata lalu kepala menoleh ke target. |
 | `flowGlow` | `src/assets/flowGlow.ts` | Cahaya yang merambat di sepanjang jalur, misalnya arah aliran di dalam pipa. |
+| `tree` | `src/sim/props.ts` | Pohon di kode map. Jenisnya mengikuti tempatnya (`kit.flora`), batangnya padat. |
+| `bush` | `src/sim/props.ts` | Semak di kode map, hijau atau kering. |
+| `plantForest` | `src/assets/plants.ts` | Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film. |
+| `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
 | `bakeRide` | `projects/the_last_bloom/skrip/gold_run/ride.ts` | Contoh merekam lari kuda dengan fisika Playtest menjadi data scene. |
 | `stuntPose` | `projects/the_last_bloom/skrip/gold_run/stunt.ts` | Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman. |

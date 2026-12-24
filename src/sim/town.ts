@@ -21,13 +21,14 @@ import { buildGraniteCity, buildWillow } from './granite';
 import { buildCrossing } from './highBridge';
 import { buildRanges } from './ranges';
 import { buildWatersheds, WEST, EAST, nearRiver, sectionAt, LAKE_Z } from './watershed';
-import { NORTH_BORE, railDistance, LINE_Z, GRANITE_Z } from './railway';
+import { BORE, NORTH_BORE, railDistance, LINE_Z, GRANITE_Z } from './railway';
 import { buildFrontier, FRONTIER_TREE_CLEAR, REDROCK } from './frontier';
 import { buildPinecrest, PINECREST_CLEAR, PINECREST_ROADS } from './pinecrest';
 import { buildDesert, DESERT, PONDS, portBank } from './desert';
 import { buildBelleRive, BELLE } from './belleRive';
 import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
-import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree } from './props';
+import type { PlantKind } from '../assets/plants';
+import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree, bush } from './props';
 import {
   Inner,
   HoleRect,
@@ -507,7 +508,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
       const px = section.x + side * (section.w + 2 + grove() * 3.5);
       if (px > 183 || kit.terrain.collideCircle(px, z, 1.7).hit) continue;
       if (grove() < 0.45) tree(kit, px, z, 0.85 + grove() * 0.5, z < -81, grove());
-      else kit.blob('leaf', px, kit.groundAt(px, z) + 0.32, z, 1.12, 0.7, 0);
+      else bush(kit, px, kit.groundAt(px, z), z, 1.12);
     }
   }
   // semak kecil di sela-sela
@@ -519,7 +520,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     if (kit.terrain.collideCircle(x, z, 1.0).hit) continue;
     const gy = kit.groundAt(x, z);
     const br = 0.55 + rnd() * 0.35;
-    if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 1.2))) kit.blob('leaf', x, gy + 0.35, z, br, 0.7, 0);
+    if (!FRONTIER_TREE_CLEAR.some((r) => inRect(x, z, r, 1.2))) bush(kit, x, gy, z, br);
   }
 
   /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
@@ -544,6 +545,19 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   turnaroundGrounds(kit);
 }
 
+/** Jenis pohon menurut tempatnya: cemara dan aspen di gunung, ponderosa di lembah, cottonwood di tepi air dan oasis. */
+export function townFlora(x: number, z: number, y: number, pine: boolean, pick: number): PlantKind {
+  const high = x < -140 || z < -200 || y > 16;
+  if (pine) return pick < (high ? 0.16 : y < -20 ? 0.45 : 0.52) ? 'pine' : 'fir';
+  if (x > 300) return x > 860 && pick < 0.55 ? 'oak' : 'cottonwood';
+  if (high && z < 200) return pick < 0.42 ? 'goldaspen' : pick < 0.74 ? 'aspen' : 'cottonwood';
+  return pick < 0.46 ? 'oak' : pick < 0.9 ? 'cottonwood' : pick < 0.96 ? 'aspen' : 'goldaspen';
+}
+
+const PORTALS = [[NORTH_BORE.start, LINE_Z], [NORTH_BORE.end, LINE_Z], [TRACK_X, BORE.start], [TRACK_X, BORE.end]];
+/** Hutan di sekitar mulut terowongan masih muda (ditebang waktu dibangun), jadi portal batunya terlihat dari jauh. */
+export const townTreeLid = (x: number, z: number) => 10.5 + 0.4 * Math.max(0, Math.min(...PORTALS.map(([a, b]) => Math.hypot(x - a, z - b))) - 26);
+
 // Cadangan air untuk lokomotif, rumpun pinus kaki bukit dan vegetasi
 // dataran banjir. Sisakan jarak untuk badan gerbong yang menyapu tikungan.
 function turnaroundGrounds(k: Kit) {
@@ -567,7 +581,7 @@ function turnaroundGrounds(k: Kit) {
       const a = rnd() * Math.PI * 2, d = spread * Math.sqrt(rnd());
       const x = cx + d * Math.cos(a), z = cz + d * Math.sin(a);
       if (railDistance(x, z) < 6 || x > portBank(z) - 6 || k.groundAt(x, z) > 0.08) continue;
-      if (i % 3 === 1) k.blob(x < 0 ? 'rock' : 'hay', x, 0.22, z, 0.6 + rnd(), 0.6, 1);
+      if (i % 3 === 1) x < 0 ? k.blob('rock', x, 0.22, z, 0.6 + rnd(), 0.6, 1) : bush(k, x, 0, z, 0.6 + rnd(), true);
       else tree(k, x, z, 0.7 + rnd() * 0.72, x < 0 && rnd() < 0.85, rnd());
     }
   }
@@ -575,7 +589,7 @@ function turnaroundGrounds(k: Kit) {
     const x = portBank(z) - 4 - rnd() * 9;
     if (railDistance(x, z) < 7) continue;
     if (rnd() < 0.25) tree(k, x, z, 0.84 + rnd() * 0.52, false, rnd());
-    else k.blob('leaf', x, 0.2, z, 0.72 + rnd() * 1.3, 0.6, 1);
+    else bush(k, x, 0, z, 0.72 + rnd() * 1.3);
   }
 }
 
@@ -1027,8 +1041,8 @@ export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey
   fence(kit, 0.95, fz, fx, fz);
   fence(kit, -fx, fz, -fx, 0.2);
   fence(kit, fx, fz, fx, 0.2);
-  kit.blob('leaf', -fx + 0.9, 0.45, fz - 0.8, 0.7, 0.75, 0);
-  kit.blob('leaf', fx - 0.9, 0.45, fz - 0.8, 0.65, 0.75, 0);
+  bush(kit, -fx + 0.9, 0, fz - 0.8, 0.62);
+  bush(kit, fx - 0.9, 0, fz - 0.8, 0.58);
   if (seed % 3 === 0) barrel(kit, w / 2 + 0.55, 0, -1.0);
 }
 

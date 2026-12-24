@@ -22,6 +22,7 @@ Film baru yang mengulang sesuatu yang sudah terdaftar dianggap belum selesai.
 | Jenis perubahan map | `src/sim/customMap.ts` dan `MAP_ELEMENTS` di `src/catalog.ts` | `npm test maps` |
 | Kendaraan | `src/sim/vehicles/catalog.ts` | Uji naik, jalan, belok, turun di Playtest |
 | Benda | `src/assets/catalog.ts` | |
+| Pohon, semak | `scripts/trees/species.mjs` dan `PLANTS` di `src/assets/plants.ts` | `npm run trees`, `npm test trees` |
 | Preset look | `src/look/presets.ts` | `npm test look` |
 | Pengatur look | `src/look/params.ts` | Slider, baris timeline, dan key jadi sendiri |
 | Pemeran, pose | `src/studio/cast.ts` | |
@@ -37,8 +38,8 @@ Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terda
 
 ## Aturan
 
-- **Base map terkunci.** Perubahan untuk satu film ditulis di `elements` map project. Memperbaiki base map = entri baru
-  dengan `version` naik.
+- **Base map terkunci.** Perubahan untuk satu film ditulis di `elements` map project. Memperbaiki base map = `version`
+  naik: di dunia yang sama kalau hanya gambarnya, dunia baru kalau bentuk atau letaknya berubah.
 - **Satu shader.** Tampilan film diatur lewat preset, slider, key, dan klip filter. Tidak ada shader per film.
 - **Satu mesin kendaraan, satu pencampur suara, satu gaya grafis.** Jangan membuat tandingannya.
 - **Kamera dan look yang diatur di Studio milik pemilik project.** `npm run scene` membiarkannya. `--kamera` hanya kalau

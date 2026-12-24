@@ -13,7 +13,10 @@ import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './te
 import { mulberry32 } from './mathx';
 import { Kit, MatKey, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
-import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS } from './town';
+import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS, townFlora, townTreeLid } from './town';
+import { plantForest } from '../assets/plants';
+import { settlePlants } from './grove';
+import { railDistance } from './railway';
 import { Train } from './train';
 import { addTrain } from './trainModel';
 import { addSandstone } from './sandstone';
@@ -982,6 +985,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   mats.water = waterMat;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
   const kit = new Kit(new Terrain(), true, clear);
+  kit.flora = townFlora;
   yield* buildTownSteps(kit);
 
   // Bukit memakai material tanah yang sama
@@ -1038,6 +1042,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
     if (!notClickable.includes(key)) walkables.push(mesh);
   }
+  const forest = plantForest(group, settlePlants(kit.plants, kit.terrain, { rail: railDistance, lid: townTreeLid }));
 
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
@@ -1067,10 +1072,12 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     cast.update(simTime);
     syncTrain(simTime, renderTime);
     pineFlow.offset.x = -simTime * 0.19;
+    forest?.tick(simTime);
   };
 
   const dispose = (scn: THREE.Scene) => {
     if (terrain.moving === train.frames) terrain.moving = [];
+    forest?.dispose();
     gradMap.dispose();
     detail.dispose();
     grassTex.dispose();
@@ -1090,5 +1097,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const y = terrain.heightAt(x, z, eyeY);
     return eyeY > -6 ? Math.max(-1.5, y) : y;
   };
-  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, dispose };
+  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, ready: forest?.ready, dispose };
 }

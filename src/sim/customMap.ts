@@ -17,6 +17,8 @@ import type { VehicleId } from './vehicles/catalog';
 import { ASSETS, type AssetEntry, type AssetId } from '../assets/catalog';
 import type { ClearZone } from './kit';
 import { mulberry32 } from './mathx';
+import { PLANTS, plantForest, type PlantKind } from '../assets/plants';
+import { settlePlants } from './grove';
 
 /** Dunia dasar. Pembangunnya di worlds.ts, daftar siap pakainya di src/maps/catalog.ts. `empty` = tanah datar. */
 export type MapBaseId = 'empty' | 'arena' | 'town' | 'gold_mine' | 'wpit07' | 'nucleon' | 'np01';
@@ -58,6 +60,8 @@ export type MapElement =
     }
   | { kind: 'hill'; x: number; z: number; rx: number; rz: number; h: number; yaw?: number; phase?: number }
   | { kind: 'boulder'; x: number; z: number; rx: number; rz: number; h: number; phase?: number }
+  /** Pohon atau semak dari daftar Tumbuhan. `tall` = tinggi (m). `seed` lain = bentuk dan putaran lain. */
+  | { kind: 'plant'; plant: PlantKind; x: number; z: number; y0?: number; tall?: number; seed?: number }
   | {
       kind: 'prop';
       prop: 'lamp' | 'barrel' | 'crate' | 'bench' | 'fence' | 'wagon' | 'tree' | 'pine' | 'hitch' | 'trough' | 'groundBench' | 'sack' | 'seatCrate';
@@ -297,6 +301,14 @@ export function applyDeclarativeElements(kit: Kit, elements: MapElement[] | unde
         break;
       }
 
+      case 'plant': {
+        const tall = el.tall ?? PLANTS[el.plant].tall;
+        kit.setFrame(0, 0, 0);
+        kit.plant(el.plant, el.x, (el.y0 ?? t.heightAt(el.x, el.z, 0)) - 0.05, el.z, tall, el.seed ?? el.x * 1.37 + el.z * 0.71);
+        if (tall > 3) kit.solid(el.x, el.z, 0.05 * tall, 0.05 * tall);
+        break;
+      }
+
       case 'prop': {
         const yaw = (el.yaw ?? 0) * rad;
         const y0 = el.y0 ?? t.heightAt(el.x, el.z, 0);
@@ -454,6 +466,7 @@ export function addElements(group: THREE.Group, elements: MapElement[], walkable
   applyDeclarativeElements(kit, elements);
   const notClickable: MatKey[] = ['leaf', 'leafPine', 'trunk', 'mountain', 'mountainFar'];
   for (const { key, mesh } of kit.finish(group, mats, edgeMat)) if (!notClickable.includes(key)) walkables.push(mesh);
+  const forest = plantForest(group, settlePlants(kit.plants, kit.terrain));
 
   const placed = elements.filter((el) => el.kind === 'asset');
   const models = [
@@ -474,13 +487,14 @@ export function addElements(group: THREE.Group, elements: MapElement[], walkable
     walkables.push(o);
   }
   return {
-    ready: Promise.all(models.map((m) => m.ready)).then(() => undefined),
+    ready: Promise.all([forest?.ready, ...models.map((m) => m.ready)]).then(() => undefined),
     setTheme(theme) {
       mats.glass.emissive.setHex(theme === 'dark' ? 0xffbe6b : 0x000000);
       mats.glass.emissiveIntensity = theme === 'dark' ? 0.9 : 0;
       edgeMat.color.setHex(theme === 'dark' ? 0x090b10 : 0x101218);
     },
     dispose() {
+      forest?.dispose();
       models.forEach((m) => m.dispose());
       gradMap.dispose();
     },

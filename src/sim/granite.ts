@@ -6,7 +6,7 @@ import { Kit, type MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { FLOOR } from './gorge';
 import { GRANITE_Z, TRACK_X, railDistance } from './railway';
-import { lamp, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
+import { bush, lamp, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
 
 const walls: MatKey[] = ['wallRed', 'wallCream', 'wallGreen', 'wallBlue', 'wallMustard', 'wallWhite', 'wallTan'];
 const roofs: MatKey[] = ['roofDark', 'roof', 'roofTin'];
@@ -197,7 +197,7 @@ export function buildWillow(k: Kit) {
   for (let i = 0; i < 180; i++) {
     const x = rnd() * 135 - 66, z = rnd() * 110 + 154;
     if (Math.abs(z - 206) < 11 || (Math.abs(x) < 59 && z > 158 && z < 259)) continue;
-    for (let j = 0; j < 4; j++) k.blob(j % 2 ? 'crop' : 'leaf', x + rnd() * 2, FLOOR + 0.14, z + rnd(), rnd() * 0.46 + 0.23, 0.8, 0);
+    for (let j = 0; j < 4; j++) bush(k, x + rnd() * 2, FLOOR, z + rnd(), rnd() * 0.46 + 0.23);
   }
   for (const [x, z] of [[-60, 192], [-50, 181], [-33, 164], [-53, 246], [-29, 251], [11, 182],
     [38, 190], [65, 196], [-8, 236], [34, 249], [25, 263], [-8, 263], [63, 236], [18, 246],
@@ -534,7 +534,7 @@ function parkAndChapel(k: Kit) {
   }
   for (const [x, z] of [[-296, 954], [-288, 956], [-272, 953], [-265, 974], [-270, 967], [-272, 978], [-300, 975]]) {
     tree(k, x, z, 1.9, false, Math.sin(x) ** 2);
-    k.blob('leaf', x + 1, 0.51, z, 1.29, 0.87, 0);
+    bush(k, x + 1, 0, z, 1.1);
   }
   for (const x of [-294, -286, -267]) {
     k.box('deckDark', x, 0.48, 961, 3.1, 0.14, 0.75);
@@ -605,7 +605,7 @@ export function buildGraniteCity(k: Kit) {
   // Kebun, pohon peneduh dan pagar memperjelas batas belakang tiap halaman.
   for (const [x, z, yaw] of lots) k.withLocal(x, z, yaw, () => {
     const side = x % 2 ? -1 : 1;
-    for (let j = -2; j <= 2; j++) k.blob(j % 2 ? 'crop' : 'leaf', side * 5.7, 0.36, 1.1 * j, 0.65 + rnd() * 0.39, 0.83, 0);
+    for (let j = -2; j <= 2; j++) bush(k, side * 5.7, 0, 1.1 * j, 0.65 + rnd() * 0.39);
     if (z > 1030 || x < -345) {
       fence(k, side * 6.2, -5.5, side * 6.2, 4.6);
       k.box('soil', 0, -0.05, -6.8, 7, 0.08, 3.2);

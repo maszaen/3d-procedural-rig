@@ -15,7 +15,7 @@ import { BELLE } from './belleRive';
 import { bayouMask } from './bayou';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { tree } from './props';
+import { bush, tree } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -280,7 +280,7 @@ function scatter(kit: Kit) {
     const z = DESERT.z0 + 10 + rnd() * H;
     const r = 0.3 + rnd() * 0.35;
     if (blocked(x, z, 0)) continue;
-    kit.blob('hay', x, kit.groundAt(x, z) + r * 0.45, z, r, 0.6, 0);
+    bush(kit, x, kit.groundAt(x, z), z, r, true);
   }
 }
 

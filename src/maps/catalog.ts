@@ -2,8 +2,9 @@
  * Katalog base map: titik awal semua map project.
  *
  * Aturan:
- *  - Base map tidak pernah diubah setelah dipakai. Mau berubah = entri baru dengan `version` naik (dan dunia baru bila
- *    bentuknya berubah). scripts/test-maps.ts menjaga sidik jari tiap versi.
+ *  - Bentuk base map (medan, dinding, letak benda) tidak pernah berubah setelah dipakai. scripts/test-maps.ts menjaga sidik
+ *    jari tiap versi. Mau berubah = `version` naik dan dunia baru.
+ *  - Perbaikan yang hanya gambar (model, tekstur) = `version` naik di dunia yang sama. Semua salinannya ikut membaik.
  *  - Project selalu memakai salinan (`copyMap`): isinya cuma data beberapa KB, jadi tidak memberatkan disk.
  *  - Perubahan untuk satu film ditulis di `elements` map project itu, bukan di sini.
  *  - Base map buatan user disimpan di folder `maps/` lewat menu Scene, dan muncul di daftar yang sama.
@@ -26,10 +27,11 @@ type Entry = Omit<BaseMap, 'thumb' | 'spec'> & { spec: Omit<RigmoMapSpec, 'id' |
 
 const ENTRIES: Entry[] = [
   {
+    // Versi 2: pohon dan semak bermodel (src/assets/plants.ts). Medan, dinding, dan letaknya sama persis dengan versi 1.
     id: 'copper_valley',
-    version: 1,
+    version: 2,
     name: 'Copper Valley',
-    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, bridges, a canyon, a fort, the desert and Port Belle Rive.',
+    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive.',
     spec: {
       base: 'town', groundStyle: 'grass',
       navBounds: MAP_INFO.town.nav, spawn: MAP_INFO.town.spawn, teleports: MAP_INFO.town.teleports,

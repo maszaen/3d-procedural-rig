@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { LINE_Z, NORTH_BORE, railDistance } from './railway';
-import { tree } from './props';
+import { bush, tree } from './props';
 
 /** Sambungan ke lereng selatan. Nama lama masih dipakai oleh berkas adegan. */
 export const LAKE_Z = 30;
@@ -103,7 +103,7 @@ export function buildWatersheds(kit: Kit) {
           const radius = size * (j ? 0.12 + shore() * 0.42 : 1);
           kit.rock(j % 3 ? 'rock' : 'rockDark', px, y + 0.09, pz, radius, radius * 0.73, radius * 1.43, shore() * 3, 0);
           if (j > 2 && y < 3 && !nearRiver(r, px, pz, 0.4))
-            kit.blob(j === 4 ? 'crop' : 'leaf', px, y + 0.26, pz, radius * 1.26, 0.75, 0);
+            bush(kit, px, y, pz, radius * 1.26);
         }
       }
       for (let i = 0; i < 43; i++) {
@@ -112,7 +112,7 @@ export function buildWatersheds(kit: Kit) {
         const x = s.x + side * (s.w + 2.4 + shore() * 12);
         const y = kit.groundAt(x, z);
         if (y < 3 && Math.abs(kit.groundAt(x + 1, z) - y) < 0.65) {
-          kit.blob(i % 3 ? 'crop' : 'leaf', x, y + 0.3, z, 0.54 + shore() * 1.19, 0.78, 0);
+          bush(kit, x, y, z, 0.54 + shore() * 1.19);
         }
       }
     }

@@ -274,16 +274,21 @@ class SceneRenderPass extends Pass {
     this.camera = camera;
     this.needsSwap = true;
   }
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
-    if (this.hold) {
-      const { want, done } = this.hold;
-      this.hold = null;
-      if (want === 'look') return done();
+  /** Bingkai yang ditahan (`hold`). true = tidak ada yang digambar di bingkai ini. */
+  held(renderer: THREE.WebGLRenderer) {
+    if (!this.hold) return false;
+    const { want, done } = this.hold;
+    this.hold = null;
+    if (want === 'look') done();
+    else {
       renderer.setRenderTarget(this.target);
       this.scene.onBeforeRender(renderer, this.scene, this.camera, this.target as never, null as never, null as never);
       void renderer.compileAsync(this.scene, this.camera).then(done, done);
-      return;
+      renderer.setRenderTarget(null);
     }
+    return true;
+  }
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
     const prevAuto = renderer.autoClear;
     renderer.autoClear = true;
     renderer.setRenderTarget(this.target);
@@ -404,6 +409,8 @@ export class PostFX {
     this.motion.strength = strength01 * 0.93;
   }
   render(dt: number) {
-    this.composer.render(dt);
+    // Bingkai yang ditahan dilewati seluruhnya. Lintasan sesudahnya membaca kedalaman gambar yang belum ada, dan ukuran
+    // lamanya tertinggal di kartu grafis: viewport lalu hitam sampai jendelanya diubah ukurannya.
+    if (!this.renderPass.held(this.composer.renderer)) this.composer.render(dt);
   }
 }

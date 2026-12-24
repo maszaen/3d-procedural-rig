@@ -4,6 +4,7 @@
  * tertulis di tiap bagian. `npm test catalog` gagal bila ada yang belum terdaftar atau dokumennya basi.
  */
 import { ASSETS, type AssetEntry } from './assets/catalog';
+import { PLANTS } from './assets/plants';
 import { GRAPHICS } from './graphics/clips';
 import { LOOK_GROUPS, LOOK_PARAMS, type LookParam } from './look/params';
 import { LOOK_PRESETS } from './look/presets';
@@ -40,6 +41,7 @@ export const MAP_ELEMENTS: Record<MapElement['kind'], string> = {
   road: 'Jalan datar di petak [x0, x1, z0, z1].',
   hill: 'Bukit landai.',
   boulder: 'Batu besar yang bisa dinaiki.',
+  plant: 'Pohon atau semak dari daftar Tumbuhan, setinggi `tall` meter.',
   prop: 'Perabot luar: lamp, barrel, crate, bench, fence, wagon, tree, pine, hitch, trough, groundBench, sack, seatCrate.',
   asset: 'Benda dari daftar Benda.',
   vehicle: 'Kendaraan yang bisa dinaiki dari daftar Kendaraan.',
@@ -72,6 +74,10 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['transfer', 'src/studio/performance.ts', 'Mengangkat dan menaruh barang dua tangan (IK).'],
   ['attend', 'src/studio/performance.ts', 'Mata lalu kepala menoleh ke target.'],
   ['flowGlow', 'src/assets/flowGlow.ts', 'Cahaya yang merambat di sepanjang jalur, misalnya arah aliran di dalam pipa.'],
+  ['tree', 'src/sim/props.ts', 'Pohon di kode map. Jenisnya mengikuti tempatnya (`kit.flora`), batangnya padat.'],
+  ['bush', 'src/sim/props.ts', 'Semak di kode map, hijau atau kering.'],
+  ['plantForest', 'src/assets/plants.ts', 'Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film.'],
+  ['settlePlants', 'src/sim/grove.ts', 'Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing.'],
   ['puffCloud', 'src/assets/puffs.ts', 'Asap, debu, dan serpihan dari jadwal, sama setiap diputar.'],
   ['bakeRide', 'projects/the_last_bloom/skrip/gold_run/ride.ts', 'Contoh merekam lari kuda dengan fisika Playtest menjadi data scene.'],
   ['stuntPose', 'projects/the_last_bloom/skrip/gold_run/stunt.ts', 'Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman.'],
@@ -155,6 +161,11 @@ export const SECTIONS: Section[] = [
     title: 'Benda', file: 'src/assets/catalog.ts', head: ['Id', 'Nama', 'Kelompok', 'Isi'],
     use: "Di map: `{ kind: 'asset', asset: 'gold_chest', x, z }`. Di film set: `asset('gold_chest')`.",
     rows: from(ASSETS as Record<string, AssetEntry>, (_id, a) => [a.name, a.group, a.license ? `${a.about} ${a.license}` : a.about]),
+  },
+  {
+    title: 'Tumbuhan', file: 'src/assets/plants.ts', head: ['Id', 'Nama', 'Tinggi biasa', 'Isi'],
+    use: "Di map: `{ kind: 'plant', plant: 'oak', x, z, tall: 9 }`. Di kode map: `tree` dan `bush` (`src/sim/props.ts`), atau `kit.plant`. Jenis baru: `scripts/trees/species.mjs`, lalu `npm run trees`.",
+    rows: from(PLANTS, (_id, p) => [p.name, `${p.tall} m`, p.about]),
   },
   {
     title: 'Look', file: 'src/look/presets.ts', head: ['Id', 'Nama', 'Jenis', 'Isi'],

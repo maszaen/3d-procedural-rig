@@ -89,52 +89,20 @@ export function buildBayou(kit: Kit) {
 /* ───────── pohon besar ───────── */
 
 function cypress(kit: Kit, x: number, z: number, s: number, rnd: () => number) {
-  const y = kit.groundAt(x, z) - 0.1;
-  const H = (9 + rnd() * 6) * s;
-  kit.cyl('trunk', x, y, z, 1.0 * s, 1.8 * s, 9, 0.48 * s);
-  kit.cyl('trunk', x, y + 1.8 * s, z, 0.48 * s, H - 1.8 * s, 7, 0.2 * s);
-  for (let k = 0; k < 4; k++) {
-    kit.blob(k % 2 ? 'leafPine' : 'leaf', x + (rnd() - 0.5) * 3.2 * s, y + H - 0.4 * s - k * 1.3 * s, z + (rnd() - 0.5) * 3.2 * s, (2.0 + rnd() * 1.3) * s, 0.42, 1);
-  }
-  for (let k = 0; k < 7; k++) {
-    const a = rnd() * Math.PI * 2;
-    const r = (1.0 + rnd() * 2.0) * s;
-    const len = (1.4 + rnd() * 2.0) * s;
-    kit.box('wallGreen', x + Math.cos(a) * r, y + H - 1.6 * s - len, z + Math.sin(a) * r, 0.14, len, 0.14, 0, 0);
-  }
-  for (let k = 0; k < 4; k++) {
-    const a = rnd() * Math.PI * 2;
-    const r = (1.6 + rnd() * 1.4) * s;
-    kit.cone('trunk', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.16 * s, (0.4 + rnd() * 0.4) * s, 5);
+  const y = kit.groundAt(x, z) - 0.1, H = (9 + rnd() * 6) * s, seed = x * 0.31 + z * 0.17;
+  kit.plant('cypress', x, y, z, H * 1.12, seed);
+  // Akar napas di sekeliling pangkalnya.
+  for (let k = 0; k < 5; k++) {
+    const a = rnd() * Math.PI * 2, r = (1.2 + rnd() * 1.8) * s;
+    kit.cone('trunk', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.13 * s, (0.4 + rnd() * 0.45) * s, 7, 0, 60);
   }
   kit.atLevel(y, () => kit.solid(x, z, 1.4 * s, 1.4 * s, 0, H));
 }
 
-function liveOak(kit: Kit, x: number, z: number, s: number, rnd: () => number) {
+function liveOak(kit: Kit, x: number, z: number, s: number) {
   const y = kit.groundAt(x, z) - 0.1;
-  const T = 3.4 * s;
-  kit.cyl('trunk', x, y, z, 0.75 * s, T, 8, 0.55 * s);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + rnd() * 0.8;
-    const L = (3.5 + rnd() * 2.5) * s;
-    const ex = x + Math.cos(a) * L;
-    const ez = z + Math.sin(a) * L;
-    const ey = y + T + (1.2 + rnd() * 1.2) * s;
-    const mx = (x + ex) / 2;
-    const mz = (z + ez) / 2;
-    const my = (y + T + ey) / 2;
-    const len = Math.hypot(ex - x, ey - (y + T), ez - z);
-    // sumbu silinder (y) diarahkan ke ujung dahan: rz = kemiringan, ry = π − arah (Euler XYZ)
-    const tilt = Math.atan2(Math.hypot(ex - x, ez - z), ey - (y + T));
-    kit.cylC('trunk', mx, my, mz, 0.3 * s, len, 0, Math.PI - a, tilt, 7);
-    kit.blob('leaf', ex, ey + 0.8 * s, ez, (2.6 + rnd() * 1.2) * s, 0.5, 1);
-    for (let m = 0; m < 3; m++) {
-      const len2 = (1.2 + rnd() * 1.8) * s;
-      kit.box('wallGreen', ex + (rnd() - 0.5) * 3 * s, ey - len2, ez + (rnd() - 0.5) * 3 * s, 0.14, len2, 0.14, 0, 0);
-    }
-  }
-  kit.blob('leafPine', x, y + T + 3.2 * s, z, 3.6 * s, 0.5, 1);
-  kit.atLevel(y, () => kit.solid(x, z, 1.3 * s, 1.3 * s, 0, T + 4));
+  kit.plant('liveoak', x, y, z, 8.4 * s, x * 0.31 + z * 0.17);
+  kit.atLevel(y, () => kit.solid(x, z, 1.3 * s, 1.3 * s, 0, 3.4 * s + 4));
 }
 
 function trees(kit: Kit) {
@@ -155,7 +123,7 @@ function trees(kit: Kit) {
     if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < (pr + s) * 3.2)) continue;
     const r2 = mulberry32(Math.floor(seed * 1e9));
     if (kind < 0.68) cypress(kit, x, z, s, r2);
-    else liveOak(kit, x, z, s, r2);
+    else liveOak(kit, x, z, s);
     placed.push([x, z, s]);
   }
 }

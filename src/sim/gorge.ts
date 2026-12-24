@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { EAST, WEST, LAKE_Z, riverGrid, addSpray } from './watershed';
-import { tree } from './props';
+import { bush, tree } from './props';
 import { lane, addTrails } from './trails';
 import { buildKarst, eastValley, MOUTH, BROW, valleyEdge, eastRim } from './karst';
 import { addKarst } from './limestone';
@@ -229,7 +229,7 @@ export function buildGorge(k: Kit) {
     for (let j = 0; j < 4; j++) {
       const a = px + outer * dx * rnd() * 1.2 + rnd() - 0.5;
       const b = pz + outer * dz * rnd() * 1.2 + rnd() - 0.5;
-      k.blob(j % 2 ? 'crop' : 'leaf', a, canyonY(a, b), b, 0.17 + rnd() * 0.48, 0.8, 0);
+      bush(k, a, canyonY(a, b), b, 0.17 + rnd() * 0.48);
     }
   }
   // Semak di jalur pandang antara promenade dan jurang.
@@ -237,7 +237,7 @@ export function buildGorge(k: Kit) {
     const x = rnd() * 181 - 62, z = 32 + rnd() * 22;
     if (canyonY(x, z + 2) < -0.02 || Math.abs(x - 12) < 5 || Math.abs(x - TRACK_X) < 8) continue;
     if (i % 6 === 0) tree(k, x, z, rnd() * 0.7 + 0.68, i % 12 === 0, rnd());
-    else k.blob(i % 3 ? 'leaf' : 'crop', x, 0.25, z, 0.37 + rnd() * 0.86, 0.72, 0);
+    else bush(k, x, 0, z, 0.37 + rnd() * 0.86);
   }
   for (let i = 0; i < 2330; i++) {
     const x = CUT.x0 + rnd() * (420 - CUT.x0), z = 31 + rnd() * 430;
@@ -266,7 +266,7 @@ export function buildGorge(k: Kit) {
     const x = eastRim(z) + 5 - scatter() * 38;
     if (x < 514 || (z > 150 && z < 205 && x < 526)) continue;
     const y = canyonY(x,z), size = (.38 + scatter() ** 2 * 3.6) * (y < -5 ? 1.45 : .6);
-    if (y > -1 && i % 3 === 0) k.blob('crop', x,y,z, size*.65,.42,1);
+    if (y > -1 && i % 3 === 0) bush(k, x, y, z, size * .65);
     else k.rock(i % 4 ? 'rockDark' : 'rock', x,y-size*.6,z,size*1.34,size*1.15,size*.92,scatter()*3,0);
   }
   for (let i = 0; i < 490; i++) {
@@ -275,7 +275,7 @@ export function buildGorge(k: Kit) {
     if (Math.abs(z - track) < 6 || (Math.abs(x - 452) < 32 && z > 123)
       || Math.abs(y - canyonY(x + 1, z)) + Math.abs(y - canyonY(x, z + 1)) > .49) continue;
     if (i % 4 === 0) k.atLevel(y, () => tree(k, x, z, .73 + rnd() * 1.2, true, rnd()));
-    else if (i % 3) k.blob('crop', x, y, z, .24 + rnd() * .76, .54, 1);
+    else if (i % 3) bush(k, x, y, z, .24 + rnd() * .76);
     else k.rock('rock', x, y - .26, z, .8 + rnd(), .51 + rnd(), .8, i, 0);
   }
 }

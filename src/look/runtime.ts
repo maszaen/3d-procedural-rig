@@ -45,6 +45,8 @@ export function createLook(renderer: T.WebGLRenderer, scene: T.Scene, world: Wor
   scene.onBeforeRender = function (...args) {
     previous.apply(this, args);
     const camera = args[2], plain = !!scene.overrideMaterial;
+    // Tinggi gambar yang sedang dibuat. Pohon memilih tingkat rincinya dari sini.
+    camera.userData.pixelsHigh = (args[3] as unknown as T.WebGLRenderTarget | null)?.height ?? args[0].domElement.height;
     sky.show(!plain);
     if (!plain) {
       camera.getWorldPosition(eye);

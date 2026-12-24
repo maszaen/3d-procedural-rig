@@ -6,7 +6,7 @@
  * bangunan: x = kiri↔kanan fasad, z = 0 di muka depan, makin negatif makin ke dalam.
  */
 import { Kit, MatKey, Opening } from './kit';
-import { barrel, crate } from './props';
+import { barrel, bush, crate } from './props';
 
 export interface ShellOpts {
   id: string;
@@ -517,7 +517,7 @@ export function furnishSaloonUpper(kit: Kit, r: Inner, wallTop: number) {
   chair(kit, 0.95, -3.7, -Math.PI / 2, U);
   rug(kit, -0.2, -3.2, 2.4, 2.0, U);
   kit.cyl('floorDark', 1.45, U, -0.8, 0.18, 0.4, 8, 0.14); // pot tanaman
-  kit.blob('leaf', 1.45, U + 0.7, -0.8, 0.35, 1.1, 1);
+  bush(kit, 1.45, U + 0.36, -0.8, 0.42);
   // kamar kanan
   bed(kit, 4.75, -2.9, -Math.PI / 2, U, 1.2, 2.0, 'goodsBlue');
   washstand(kit, 2.35, -5.2, Math.PI / 2, U);
@@ -526,7 +526,7 @@ export function furnishSaloonUpper(kit: Kit, r: Inner, wallTop: number) {
   // lorong: lukisan + tanaman
   kit.withLocal(3.5, r.zB + 0.02, 0, () => kit.poster('painting', 0, U + 1.6, 0, 1.2, 0.8, 2));
   kit.cyl('floorDark', 5.3, U, -7.3, 0.18, 0.4, 8, 0.14);
-  kit.blob('leaf', 5.3, U + 0.7, -7.3, 0.35, 1.1, 1);
+  bush(kit, 5.3, U + 0.36, -7.3, 0.42);
 }
 
 /** Kantor Sheriff lantai bawah: meja kerja, rak senapan, papan buronan, kompor, 2 sel; tangga di dinding kanan. */

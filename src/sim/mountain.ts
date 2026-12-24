@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import type { Kit } from './kit';
-import { tree } from './props';
+import { bush, tree } from './props';
 
 export const MOUNTAIN = {
   cx: -645,
@@ -333,7 +333,8 @@ export function buildMountain(kit: Kit) {
     const [x, z] = sampleXZ();
     const h = mountainHeight(x, z);
     if (h < 0.5 || h > TREE_LINE + 30 || slopeAt(x, z) > 0.8 || trailDist(x, z) < 3.5) continue;
-    kit.blob(rnd() < 0.5 ? 'leaf' : 'leafPine', x, h - 0.15, z, 0.5 + rnd() * 0.7, 0.55, 1);
+    rnd();
+    bush(kit, x, h - 0.1, z, 0.5 + rnd() * 0.7);
     n++;
   }
   // batu: makin banyak di atas & di lereng curam; batu besar padat

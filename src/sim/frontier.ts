@@ -14,7 +14,7 @@ import { TRACK_X } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { buildSandstone } from './sandstone';
-import { barrel, crate, hitchRail, trough, wagon, lamp } from './props';
+import { barrel, bush, crate, hitchRail, trough, wagon, lamp } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -453,7 +453,7 @@ function settlement(k: Kit, house: FrontierHouseFn) {
   for (const [x, z] of [[274, -17], [295, 12], [312, -58], [296, -70], [326, -99], [330, -115],
     [279, -136], [293, -138], [279, -55], [318, -24], [346, -64], [315, 14], [350, -32]]) {
     if (x !== 318) cactus(k, x, z, 2.4 + rnd() * 1.51, 2, rnd);
-    for (let j = 0; j < 6; j++) k.blob(j % 3 ? 'hay' : 'leaf', x + rnd() * 2 - 1, 0.14, z + rnd() * 2 - 1, 0.24 + rnd() * 0.42, 0.74, 0);
+    for (let j = 0; j < 6; j++) bush(k, x + rnd() * 2 - 1, 0, z + rnd() * 2 - 1, 0.24 + rnd() * 0.42, j % 3 > 0);
   }
   wagon(k, 320, -59, 1.32);
   wagon(k, 286, -101, 1.71);
@@ -491,6 +491,6 @@ function desert(kit: Kit) {
     const z = -130 + rnd() * 157;
     const r = 0.35 + rnd() * 0.35;
     if (nearRiver(EAST, x, z, 2) || blocked.some((b) => inR(x, z, b)) || !flat(x, z)) continue;
-    kit.blob('hay', x, r * 0.5, z, r, 0.6, 0);
+    bush(kit, x, 0, z, r, true);
   }
 }

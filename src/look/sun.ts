@@ -14,6 +14,7 @@ export function skyDirection(out: T.Vector3, azimuth: number, height: number) {
 export function createSun(scene: T.Scene, floor: (x: number, z: number, eyeY: number) => number, closeUp = 0) {
   const sun = new T.DirectionalLight();
   const shadow = sun.shadow, sc = shadow.camera;
+  sun.name = 'Sun';
   sun.castShadow = true;
   shadow.mapSize.set(4096, 4096);
   Object.assign(sc, { near: 1, far: 940 });
