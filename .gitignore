@@ -60,3 +60,6 @@ logs/
 
 # Data project & aset map milik user (disimpan dev server, jangan di-commit)
 rigmo-data/
+
+# Sisa folder lama di komputer pemilik project. Bahannya sudah di arsip/.
+/mine-film/

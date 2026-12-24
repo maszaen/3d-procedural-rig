@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* Cari kelas hanya di kode halaman. Bawaannya memindai seluruh folder project, termasuk arsip dan sisa render. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
 
 /* UI Blender tidak memakai font monospace: angka & kode pendek memakai Inter dengan angka tabular */
 @theme {
