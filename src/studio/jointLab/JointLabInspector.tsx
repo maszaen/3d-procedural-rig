@@ -256,8 +256,8 @@ export function JointLabInspector({ store, terrain, widthPx }: Props) {
                       value={store.cameraDist}
                       min={1.6}
                       max={8.5}
-                      step={0.1}
-                      digits={1}
+                      step={0.01}
+                      digits={2}
                       unit=" m"
                       onChange={(v) => store.setCameraDist(v)}
                     />

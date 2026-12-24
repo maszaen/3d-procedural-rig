@@ -13,14 +13,14 @@ import { ACCENTS, clamp01, ease, MUTED, TEXT, type Pen } from './pen';
 const text = (id: string, label: string, base: string, hint?: string): ClipField => ({ kind: 'text', id, label, base, hint });
 const num = (id: string, label: string, base: number, min: number, max: number, step: number, unit?: string, hint?: string): ClipField => ({ kind: 'number', id, label, base, min, max, step, unit, hint });
 const accent = (base: keyof typeof ACCENTS): ClipField => ({ kind: 'color', id: 'warna', label: 'Aksen', base: ACCENTS[base] });
-const height = (base: number) => num('y', 'Tinggi', base, 4, 96, 1, '%', '0 = atas layar, 100 = bawah');
+const height = (base: number) => num('y', 'Tinggi', base, 4, 96, 0.1, '%', '0 = atas layar, 100 = bawah');
 const at = (pen: Pen, d: Record<string, string | number>) => (Number(d.y) / 100) * pen.h;
 const decimals = (v: number) => (String(v).split('.')[1] ?? '').length;
 const show = (v: number, digits: number) => v.toFixed(digits).replace('.', ',');
 /** Isian untuk grafis yang menempel ke benda, pemeran, atau titik di dunia. Dibaca `aim`. */
 const spotFields = (y = 0): ClipField[] => [
   { kind: 'spot', id: 'ke', label: 'Menunjuk', base: '', hint: 'Klik benda atau pemeran di viewport. Kosong = titik X Y Z' },
-  num('x', 'X', 0, -5000, 5000, 0.05, 'm'), num('y', 'Y', y, -1000, 1000, 0.05, 'm'), num('z', 'Z', 0, -5000, 5000, 0.05, 'm'),
+  num('x', 'X', 0, -5000, 5000, 0.01, 'm'), num('y', 'Y', y, -1000, 1000, 0.01, 'm'), num('z', 'Z', 0, -5000, 5000, 0.01, 'm'),
 ];
 /** Potongan awal garis sepanjang `u` (0 sampai 1). */
 function along(points: XY[], u: number): Array<[number, number]> {
@@ -41,12 +41,12 @@ const pairs = (s: string | number) => String(s).split(';').map((p) => p.split('=
 export const GRAPHICS: MotionSceneSpec[] = [
   {
     id: 'judul', label: 'Kartu judul', about: 'Kartu kaca kecil di tengah: judul dan keterangan.', mode: 'overlay3d', sec: 3,
-    fields: [text('judul', 'Judul', 'Judul adegan'), text('ket', 'Keterangan', ''), height(24), num('besar', 'Ukuran', 19, 10, 48, 1)],
+    fields: [text('judul', 'Judul', 'Judul adegan'), text('ket', 'Keterangan', ''), height(24), num('besar', 'Ukuran', 19, 10, 48, 0.1)],
     draw: ({ pen, data, t }) => pen.card(String(data.judul), String(data.ket), pen.w / 2, at(pen, data) + (1 - ease(t / 0.45)) * 10 * pen.s, Number(data.besar)),
   },
   {
     id: 'layar', label: 'Layar judul', about: 'Layar polos dengan tulisan besar, menggantikan gambar 3D.', mode: 'full2d', sec: 3,
-    fields: [text('judul', 'Judul', 'Copper Valley'), text('ket', 'Keterangan', '1887'), { kind: 'color', id: 'latar', label: 'Latar', base: '#000000' }, num('besar', 'Ukuran', 40, 14, 96, 1)],
+    fields: [text('judul', 'Judul', 'Copper Valley'), text('ket', 'Keterangan', '1887'), { kind: 'color', id: 'latar', label: 'Latar', base: '#000000' }, num('besar', 'Ukuran', 40, 14, 96, 0.1)],
     draw({ pen, data, fade }) {
       const { g, s, w, h } = pen, size = Number(data.besar), sub = String(data.ket);
       pen.rect(0, 0, w, h, 0, String(data.latar));
@@ -57,14 +57,14 @@ export const GRAPHICS: MotionSceneSpec[] = [
   },
   {
     id: 'label', label: 'Kapsul teks', about: 'Satu baris pendek dalam kapsul, misalnya nama tempat.', mode: 'overlay3d', sec: 3,
-    fields: [text('isi', 'Teks', 'Stasiun Copper Valley'), num('x', 'Mendatar', 50, 4, 96, 1, '%'), height(12), num('besar', 'Ukuran', 13, 8, 32, 1), { kind: 'choice', id: 'titik', label: 'Titik aksen', base: 'ya', options: [{ id: 'ya', label: 'Tampil' }, { id: 'tidak', label: 'Tidak' }] }, accent('cyan')],
+    fields: [text('isi', 'Teks', 'Stasiun Copper Valley'), num('x', 'Mendatar', 50, 4, 96, 0.1, '%'), height(12), num('besar', 'Ukuran', 13, 8, 32, 0.1), { kind: 'choice', id: 'titik', label: 'Titik aksen', base: 'ya', options: [{ id: 'ya', label: 'Tampil' }, { id: 'tidak', label: 'Tidak' }] }, accent('cyan')],
     draw: ({ pen, data }) => pen.pill(String(data.isi), (Number(data.x) / 100) * pen.w, at(pen, data), { size: Number(data.besar), dot: data.titik === 'ya' ? String(data.warna) : undefined }),
   },
   {
     id: 'pin', label: 'Penunjuk 3D', about: 'Kartu kecil bergaris ke benda, pemeran, atau titik di dunia. Ikut bergerak bersamanya.', mode: 'overlay3d', sec: 4,
     fields: [
       text('judul', 'Judul', 'Gerbong emas'), text('ket', 'Keterangan', ''), ...spotFields(1.5),
-      num('geserX', 'Kartu ke samping', 60, -260, 260, 2), num('geserY', 'Kartu ke atas', 60, -260, 260, 2), accent('oranye'),
+      num('geserX', 'Kartu ke samping', 60, -260, 260, 0.5), num('geserY', 'Kartu ke atas', 60, -260, 260, 0.5), accent('oranye'),
     ],
     draw(env) {
       const { pen, data, proj, t } = env, { s, w, h } = pen, d = (k: string) => Number(data[k]);
@@ -90,8 +90,8 @@ export const GRAPHICS: MotionSceneSpec[] = [
     id: 'lokasi', label: 'Popup lokasi', about: 'Nama tempat berikon yang bergaris ke satu titik. Saat titiknya di luar layar, kartunya saja yang menempel di tepi, di sisi letaknya.', mode: 'overlay3d', sec: 4,
     fields: [
       text('judul', 'Nama tempat', 'Stasiun'), { kind: 'choice', id: 'ikon', label: 'Ikon', base: 'lokasi', options: ICON_CHOICES },
-      ...spotFields(), num('arah', 'Letak kartu', 90, -180, 180, 1, '°', '0 kanan, 90 atas, 180 kiri, -90 bawah'), num('garis', 'Panjang garis', 64, 40, 320, 2),
-      { kind: 'choice', id: 'cincin', label: 'Cincin', base: 'tanah', options: [{ id: 'tanah', label: 'Rebah di tanah' }, { id: 'hadap', label: 'Menghadap kamera' }], hint: 'Rebah untuk tempat, menghadap kamera untuk alat atau benda' }, num('besar', 'Ukuran', 26, 10, 48, 1), accent('cyan'),
+      ...spotFields(), num('arah', 'Letak kartu', 90, -180, 180, 0.5, '°', '0 kanan, 90 atas, 180 kiri, -90 bawah'), num('garis', 'Panjang garis', 64, 40, 320, 0.5),
+      { kind: 'choice', id: 'cincin', label: 'Cincin', base: 'tanah', options: [{ id: 'tanah', label: 'Rebah di tanah' }, { id: 'hadap', label: 'Menghadap kamera' }], hint: 'Rebah untuk tempat, menghadap kamera untuk alat atau benda' }, num('besar', 'Ukuran', 26, 10, 48, 0.1), accent('cyan'),
     ],
     draw(env) {
       const { pen, data, t, dur, clip, frame, view } = env, { g, s, w, h } = pen, base = g.globalAlpha, p = aim(data, env.spot);

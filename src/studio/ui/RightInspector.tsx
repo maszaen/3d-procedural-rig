@@ -382,7 +382,7 @@ export const RightInspector = still(function RightInspector({
                     {(['X (tilt)', 'Y (pan)', 'Z (roll)'] as const).map((lab, i) => (
                       <BlenderScrub
                         unbounded={i !== 0}
-                        perPx={0.25}
+                        perPx={0.12}
                         key={lab}
                         label={lab}
                         axis={(['x', 'y', 'z'] as const)[i]}
@@ -391,8 +391,8 @@ export const RightInspector = still(function RightInspector({
                         value={evalPose.rot[i]}
                         min={i === 0 ? -89 : -360}
                         max={i === 0 ? 89 : 360}
-                        step={0.25}
-                        digits={1}
+                        step={0.05}
+                        digits={2}
                         unit="°"
                         onDragStart={() => session.pushUndoSnapshot()}
                         onChange={(v) => {
@@ -635,7 +635,7 @@ export const RightInspector = still(function RightInspector({
                             value={ts.aimYawOffset}
                             min={-75}
                             max={75}
-                            step={0.25}
+                            step={0.05}
                             unit="°"
                             onDragStart={() => session.pushUndoSnapshot()}
                             onChange={(v) => setT({ aimYawOffset: v }, false)}
@@ -648,7 +648,7 @@ export const RightInspector = still(function RightInspector({
                             value={ts.aimPitchOffset}
                             min={-45}
                             max={45}
-                            step={0.25}
+                            step={0.05}
                             unit="°"
                             onDragStart={() => session.pushUndoSnapshot()}
                             onChange={(v) => setT({ aimPitchOffset: v }, false)}
@@ -763,8 +763,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.focal}
                     min={5}
                     max={240}
-                    step={1}
-                    digits={0}
+                    step={0.1}
+                    digits={1}
                     unit=" mm"
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraLens(cam.id, { focal: v })}
@@ -797,8 +797,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.roll}
                     min={-60}
                     max={60}
-                    step={0.5}
-                    digits={1}
+                    step={0.05}
+                    digits={2}
                     unit="°"
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraLens(cam.id, { roll: v })}
@@ -822,8 +822,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.shake * 100}
                     min={0}
                     max={100}
-                    step={1}
-                    digits={0}
+                    step={0.1}
+                    digits={1}
                     unit="%"
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraShake(cam.id, { shake: v / 100 })}
@@ -837,8 +837,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.shakeFreq}
                     min={0.5}
                     max={24}
-                    step={0.5}
-                    digits={1}
+                    step={0.05}
+                    digits={2}
                     unit=" Hz"
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraShake(cam.id, { shakeFreq: v })}
@@ -930,8 +930,8 @@ export const RightInspector = still(function RightInspector({
                         label=""
                         keyed={hasOk}
                         value={evalPose.resolvedFocusDist}
-                        min={0.5}
-                        max={180}
+                        min={0.4}
+                        max={250}
                         step={0.01}
                         digits={2}
                         unit=" m"
@@ -954,11 +954,14 @@ export const RightInspector = still(function RightInspector({
                   <BlenderScrub
                     label=""
                     keyed={hasOk}
+                    title={`Kuat blur latar. 0 = semua tajam${cam.fstop === undefined ? '' : ', 3 = f/4.2, 6 = f/2.4, 11 = f/1.4'}`}
                     value={evalPose.aperture}
                     min={0}
-                    max={50}
-                    step={1}
-                    digits={0}
+                    // Kamera ber-f-stop sudah f/1 di angka 16. Lebih dari itu tidak ada bedanya.
+                    max={cam.fstop === undefined ? 50 : 16}
+                    step={0.01}
+                    soft={0.5}
+                    digits={2}
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraOptics(cam.id, { aperture: v })}
                   />
@@ -970,7 +973,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.motionBlur}
                     min={0}
                     max={0.95}
-                    step={0.02}
+                    step={0.005}
+                    digits={3}
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraOptics(cam.id, { motionBlur: v })}
                   />
@@ -982,7 +986,8 @@ export const RightInspector = still(function RightInspector({
                     value={evalPose.exposure}
                     min={-2.5}
                     max={2.5}
-                    step={0.05}
+                    step={0.01}
+                    digits={2}
                     unit=" EV"
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateCameraOptics(cam.id, { exposure: v })}
@@ -1025,7 +1030,8 @@ export const RightInspector = still(function RightInspector({
                 <BezierCurveEditor
                   curve={session.getSelectedKeyCurve()}
                   customPresets={session.file.customCurvePresets}
-                  onChangeStart={() => session.pushUndoSnapshot()}
+                  // Kurva bawaan untuk key baru bukan isi film: tidak ada yang perlu di-Undo.
+                  onChangeStart={() => selItem?.kind === 'camKey' && session.pushUndoSnapshot()}
                   onChange={(next) => session.updateSelectedOrDefaultCurve(next)}
                   onSaveCustom={(name, bz) => session.saveCustomCurvePreset(name, bz)}
                   onDeleteCustom={(id) => session.deleteCustomCurvePreset(id)}
@@ -1060,7 +1066,7 @@ export const RightInspector = still(function RightInspector({
                     value={proj.cinematography.passepartout}
                     min={0}
                     max={0.98}
-                    step={0.02}
+                    step={0.01}
                     digits={2}
                     onDragStart={() => session.pushUndoSnapshot()}
                     onChange={(v) => session.updateProjectMeta(proj.id, { passepartout: v }, { history: false })}
@@ -1124,7 +1130,8 @@ export const RightInspector = still(function RightInspector({
                     value={proj.duration}
                     min={24}
                     max={7200}
-                    step={12}
+                    step={1}
+                    perPx={1}
                     digits={0}
                     unit=" f"
                     onDragStart={() => session.pushUndoSnapshot()}
@@ -1439,13 +1446,12 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
   const isReal = session.cameras.some((c) => c.id === cam.id);
   const rows = session.cuts.map((c, i) => ({ c, i })).filter((r) => r.c.cameraId === cam.id);
   /** Field detik Blender (seret / klik ketik); undo satu langkah per seret. */
-  const num = (label: string, value: number, onSet: (frame: number) => void, join: 'top' | 'mid' | 'bot') => (
+  const num = (label: string, value: number, lo: number, hi: number, onSet: (frame: number) => void, join: 'top' | 'mid' | 'bot') => (
     <BlenderScrub
       label={label}
       value={value / FPS}
-      min={0}
-      max={1e6}
-      unbounded
+      min={lo / FPS}
+      max={hi / FPS}
       step={1 / FPS}
       digits={2}
       unit=" s"
@@ -1473,7 +1479,7 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
           <>
             {rows.length === 0 && <div className="text-[#A8A8A8]">Kamera ini belum dipakai di shot mana pun.</div>}
             {rows.map(({ c, i }) => {
-              const end = cutEndFrame(session.cuts, i, dur);
+              const end = cutEndFrame(session.cuts, i, dur), limit = session.cuts[i + 1]?.frame ?? dur;
               return (
                 <div key={c.id} className="flex flex-col gap-[4px]">
                   <div className="flex h-[20px] items-center gap-[4px] text-[11px] text-[#E6E6E6]">
@@ -1487,9 +1493,9 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
                     </Btn>
                   </div>
                   <div>
-                    {num('Mulai', c.frame, (f) => session.moveCut(c.id, f, false), 'top')}
-                    {num('Selesai', end, (f) => session.setCutEnd(c.id, f, false), 'mid')}
-                    {num('Durasi', end - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), false), 'bot')}
+                    {num('Mulai', c.frame, 0, dur - 1, (f) => session.moveCut(c.id, f, false), 'top')}
+                    {num('Selesai', end, c.frame + 1, limit, (f) => session.setCutEnd(c.id, f, false), 'mid')}
+                    {num('Durasi', end - c.frame, 1, limit - c.frame, (f) => session.setCutEnd(c.id, c.frame + Math.max(1, f), false), 'bot')}
                   </div>
                   <BlenderSelect
                     value={c.cameraId}

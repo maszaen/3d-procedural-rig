@@ -98,6 +98,7 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | `npm run desktop` | Aplikasi desktop, semua pintasan bebas dari browser |
 | `npm test` | Semua uji. `npm test maps look` untuk sebagian |
 | `npm run test:ui` | Uji layar sungguhan |
+| `npm run test:slider` | Menggeser semua slider sampai mentok lalu dibalik |
 | `npm run test:desktop` | Uji aplikasi desktop |
 | `npm run test:standalone` | Uji file keluar masuk, skrip project, perintah `rigmo`, dan render |
 | `npm run installer` | Installer aplikasi, hasilnya di `dist-app/` |

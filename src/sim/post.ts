@@ -391,14 +391,14 @@ export class PostFX {
       u.maxblur.value = 0.03;
       return;
     }
-    const on = amount > 0.5;
+    const on = amount > 0.005;
     this.bokeh.enabled = on;
     if (u.physical) u.physical.value = 0;
     u.aperture.value = amount * 0.0002;
     u.maxblur.value = 0.025;
   }
   setMotion(strength01: number) {
-    const on = strength01 > 0.01;
+    const on = strength01 > 0.002;
     if (on && !this.motion.enabled) this.motion.fresh = true;
     this.motion.enabled = on;
     this.motion.strength = strength01 * 0.93;

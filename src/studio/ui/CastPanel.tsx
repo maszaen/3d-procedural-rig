@@ -317,7 +317,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
           </BlenderPropRow>
         </div>
         <BlenderPropRow label="Tinggi">
-          <BlenderScrub label="" value={a.scale} min={0.75} max={1.25} step={0.01} digits={2} unit="×" resetTo={1} onChange={(scale) => up({ scale: +scale.toFixed(2) })} />
+          <BlenderScrub label="" value={a.scale} min={0.75} max={1.25} step={0.005} digits={3} unit="×" resetTo={1} onChange={(scale) => up({ scale: +scale.toFixed(3) })} />
         </BlenderPropRow>
         {colorRow('Kulit', a.skin, (skin) => up({ skin }))}
         {colorRow('Rambut', a.hair, (hair) => up({ hair }))}

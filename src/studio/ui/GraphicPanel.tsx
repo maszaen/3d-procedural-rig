@@ -31,14 +31,14 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
   }
   const data = clipData(spec, clip);
   const set = (id: string, value: string | number) => session.updateMotionClip(clip.id, { data: { ...clip.data, [id]: value } });
-  const undo = () => session.pushUndoSnapshot();
+  const undo = () => session.pushUndoSnapshot(), { duration } = session.project;
 
   const widget = (f: ClipField) => {
     if (f.kind === 'text') return <input type="text" title={f.hint} aria-label={f.label} value={String(data[f.id])} onFocus={undo} onChange={(e) => set(f.id, e.target.value)} className={box} />;
     if (f.kind === 'color') return <BlenderColor title={f.hint} value={String(data[f.id])} onChange={(c) => set(f.id, c)} />;
     if (f.kind === 'choice') return <BlenderSelect title={f.hint} value={String(data[f.id])} onChange={(v) => { undo(); set(f.id, v); }} items={f.options} />;
     if (f.kind === 'number') {
-      const wide = f.max - f.min > 2000;
+      const wide = f.max - f.min >= 2000;
       return (
         <BlenderScrub
           label=""
@@ -51,7 +51,7 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
           unit={f.unit ? ` ${f.unit}` : ''}
           slider={!wide}
           unbounded={wide}
-          perPx={wide ? f.step : undefined}
+          perPx={wide ? Math.max(0.02, f.step) : undefined}
           resetTo={f.base}
           onDragStart={undo}
           onChange={(v) => set(f.id, v)}
@@ -71,7 +71,7 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
   };
   const frames = (label: string, value: number, min: number, max: number, set2: (f: number) => void) => (
     <BlenderPropRow label={label}>
-      <BlenderScrub label="" value={value} min={min} max={max} step={1} digits={0} unbounded onDragStart={undo} onChange={(v) => set2(Math.round(v))} />
+      <BlenderScrub label="" value={value} min={min} max={max} step={1} digits={0} perPx={0.5} onDragStart={undo} onChange={(v) => set2(Math.round(v))} />
     </BlenderPropRow>
   );
   // Titik X Y Z tidak dipakai selama grafisnya menunjuk benda.
@@ -87,8 +87,8 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
         ))}
       </BlenderSection>
       <BlenderSection title="Waktu">
-        {frames('Mulai', clip.f0, 0, 1e6, (f0) => session.updateMotionClip(clip.id, { f0, f1: f0 + clip.f1 - clip.f0 }))}
-        {frames('Panjang', clip.f1 - clip.f0, 6, 1e6, (len) => session.updateMotionClip(clip.id, { f1: clip.f0 + len }))}
+        {frames('Mulai', clip.f0, 0, Math.max(0, duration - clip.f1 + clip.f0), (f0) => session.updateMotionClip(clip.id, { f0, f1: f0 + clip.f1 - clip.f0 }))}
+        {frames('Panjang', clip.f1 - clip.f0, 6, Math.max(6, duration - clip.f0), (len) => session.updateMotionClip(clip.id, { f1: clip.f0 + len }))}
         <div className="px-1 text-[10.5px] text-[#9E9E9E]">{((clip.f1 - clip.f0) / FPS).toFixed(2)} detik</div>
         <BlenderPropRow label="Tampil">
           <BlenderSelect

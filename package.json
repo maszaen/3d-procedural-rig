@@ -1,7 +1,7 @@
 {
   "name": "rigmo-max",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,8 @@
     "types": "tsc --noEmit -p .",
     "test:ui": "node scripts/test-ui.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",
-    "test:standalone": "node scripts/test-standalone.mjs"
+    "test:standalone": "node scripts/test-standalone.mjs",
+    "test:slider": "node scripts/test-slider.mjs"
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "1.66.8",

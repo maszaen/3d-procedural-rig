@@ -151,7 +151,7 @@ export function Header() {
         <span className="text-[11px] tabular-nums text-[#9E9E9E]">{(duration / FPS).toFixed(1)} dtk</span>
         <Btn active={session.muted} onClick={() => session.toggleMute()} title={session.muted ? 'Nyalakan suara' : 'Bisukan suara'} className="!px-[4px]"><IconSound width={12} height={12} muted={session.muted} /></Btn>
         <Btn active={timeline.magnet} onClick={() => timeline.set({ magnet: !timeline.magnet })} title={timeline.magnet ? 'Magnet nyala: yang diseret menempel ke playhead, shot, dan key. Tahan Shift untuk melepas' : 'Magnet mati. Tahan Shift untuk memakainya sebentar'} className="!px-[4px]"><IconMagnet width={12} height={12} /></Btn>
-        <div className="w-[64px]"><BlenderScrub label="" title="Perbesaran timeline, sampai 3 frame. Lebih cepat: Alt+scroll di timeline" value={view.zoom} min={1} max={Math.max(2, view.maxZoom)} step={0.5} digits={1} unit="×" slider={false} perPx={0.1} resetTo={1} onChange={(v) => view.setZoom(v, session.exactFrame)} /></div>
+        <div className="w-[64px]"><BlenderScrub label="" title="Perbesaran timeline, sampai 3 frame. Lebih cepat: Alt+scroll di timeline" value={view.zoom} min={1} max={Math.max(2, view.maxZoom)} step={0.1} digits={1} unit="×" slider={false} resetTo={1} onChange={(v) => view.setZoom(v, session.exactFrame)} /></div>
       </div>
     </div>
   );

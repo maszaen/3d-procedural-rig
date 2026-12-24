@@ -78,6 +78,7 @@ npm run film  -- <project> <scene> --video      # pratinjau bersuara
 npm run types
 npm test
 npm run test:ui          # bila menyentuh editor
+npm run test:slider      # bila menyentuh slider atau field angka
 npm run test:standalone  # bila menyentuh file, skrip project, atau render
 npm run build
 ```

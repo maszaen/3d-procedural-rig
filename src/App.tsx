@@ -1187,7 +1187,7 @@ export function App() {
                             value={session.spectatorSpeed}
                             min={0.5}
                             max={250}
-                            step={0.5}
+                            step={0.1}
                             digits={1}
                             unit=" m/s"
                             onChange={(v) => {
@@ -1200,7 +1200,7 @@ export function App() {
                             value={session.spectatorShiftSpeed}
                             min={1}
                             max={600}
-                            step={1}
+                            step={0.1}
                             digits={1}
                             unit=" m/s"
                             onChange={(v) => {

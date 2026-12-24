@@ -307,7 +307,6 @@ function ControlGroup({
               max={bounds?.[1] ?? 1e6}
               unbounded={!bounds}
               range={bounds ? undefined : channelRange(def.id, c.id, deg)}
-              perPx={deg ? 0.5 : 0.25}
               step={0.1}
               digits={1}
               unit={deg ? '°' : ' cm'}
@@ -432,8 +431,8 @@ function TakeSection({
           value={session.animBakeTolCm}
           min={0.2}
           max={10}
-          step={0.1}
-          digits={1}
+          step={0.05}
+          digits={2}
           unit=" cm"
           onChange={(v) => session.setAnimBakeTol(v)}
         />
@@ -572,11 +571,11 @@ function LayerSection({ session, actorId }: { session: RigmoSession; actorId: st
             </div>
             <BlenderScrub
               label="Bobot"
-              value={Math.round(l.weight * 100)}
+              value={+(l.weight * 100).toFixed(1)}
               min={0}
               max={100}
-              step={1}
-              digits={0}
+              step={0.5}
+              digits={1}
               unit="%"
               onDragStart={() => session.pushUndoSnapshot()}
               onChange={(v) => session.setAnimLayerProps(actorId, l.id, { weight: v / 100 }, false)}

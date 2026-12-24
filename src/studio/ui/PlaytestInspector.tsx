@@ -313,8 +313,8 @@ export function PlaytestInspector({
                     value={settings.fov}
                     min={18}
                     max={105}
-                    step={1}
-                    digits={0}
+                    step={0.1}
+                    digits={1}
                     unit="°"
                     onChange={(v) => upd({ fov: v })}
                   />
@@ -325,8 +325,8 @@ export function PlaytestInspector({
                     value={settings.focal}
                     min={10}
                     max={240}
-                    step={1}
-                    digits={0}
+                    step={0.1}
+                    digits={1}
                     unit=" mm"
                     onChange={(v) => upd({ focal: v })}
                   />
@@ -337,7 +337,7 @@ export function PlaytestInspector({
                     value={settings.distance}
                     min={1.2}
                     max={80}
-                    step={0.1}
+                    step={0.01}
                     digits={2}
                     unit=" m"
                     disabled={!settings.follow}
@@ -350,7 +350,7 @@ export function PlaytestInspector({
                     value={settings.mouseSensitivity}
                     min={0.2}
                     max={3.0}
-                    step={0.05}
+                    step={0.01}
                     digits={2}
                     unit="×"
                     disabled={!isTps && !isSpectator}
@@ -364,7 +364,7 @@ export function PlaytestInspector({
                     value={settings.mouseSensX ?? 1}
                     min={0.1}
                     max={4.0}
-                    step={0.05}
+                    step={0.01}
                     digits={2}
                     unit="×"
                     disabled={!isTps && !isSpectator}
@@ -378,7 +378,7 @@ export function PlaytestInspector({
                     value={settings.mouseSensY ?? 1}
                     min={0.1}
                     max={4.0}
-                    step={0.05}
+                    step={0.01}
                     digits={2}
                     unit="×"
                     disabled={!isTps && !isSpectator}
@@ -401,8 +401,8 @@ export function PlaytestInspector({
                     value={settings.followRotationDelay ?? 2}
                     min={0.2}
                     max={10}
-                    step={0.1}
-                    digits={1}
+                    step={0.05}
+                    digits={2}
                     unit=" s"
                     disabled={!settings.followRotation || !isTps}
                     onChange={(v) => upd({ followRotationDelay: v })}
@@ -414,7 +414,7 @@ export function PlaytestInspector({
                     value={settings.followRotationSpeed ?? 1}
                     min={0.2}
                     max={4}
-                    step={0.05}
+                    step={0.01}
                     digits={2}
                     unit="×"
                     disabled={!settings.followRotation || !isTps}
@@ -427,7 +427,8 @@ export function PlaytestInspector({
                     value={settings.smoothing}
                     min={0}
                     max={0.95}
-                    step={0.02}
+                    step={0.005}
+                    digits={3}
                     onChange={(v) => upd({ smoothing: v })}
                   />
                 </BlenderPropRow>
@@ -437,8 +438,9 @@ export function PlaytestInspector({
                     value={settings.aperture}
                     min={0}
                     max={60}
-                    step={1}
-                    digits={0}
+                    step={0.01}
+                    digits={2}
+                    soft={0.5}
                     onChange={(v) => upd({ aperture: v })}
                   />
                 </BlenderPropRow>
@@ -598,7 +600,8 @@ export function PlaytestInspector({
                     value={settings.speed}
                     min={0.6}
                     max={7.5}
-                    step={0.1}
+                    step={0.01}
+                    digits={2}
                     unit=" m/s"
                     onChange={(v) => upd({ speed: v })}
                   />
@@ -609,7 +612,8 @@ export function PlaytestInspector({
                     value={settings.horseSpeed ?? 2.05}
                     min={1.2}
                     max={6.5}
-                    step={0.05}
+                    step={0.01}
+                    digits={2}
                     unit=" m/s"
                     onChange={(v) => upd({ horseSpeed: v })}
                   />
@@ -620,7 +624,8 @@ export function PlaytestInspector({
                     value={settings.agility ?? 1.25}
                     min={0.5}
                     max={2.0}
-                    step={0.05}
+                    step={0.01}
+                    digits={2}
                     unit="×"
                     onChange={(v) => upd({ agility: v })}
                   />
@@ -656,7 +661,8 @@ export function PlaytestInspector({
                     value={settings.timeScale}
                     min={0.1}
                     max={2.0}
-                    step={0.05}
+                    step={0.01}
+                    digits={2}
                     unit="×"
                     onChange={(v) => upd({ timeScale: v })}
                   />

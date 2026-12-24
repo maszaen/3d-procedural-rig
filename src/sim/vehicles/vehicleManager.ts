@@ -237,12 +237,12 @@ export class WheeledVehicle implements VehicleBase {
     const list: VehicleTunable[] = [
       { key: 'top', label: 'Kecepatan maks', min: 10, max: this.kind === 'truck' ? 70 : 160, step: 1, unit: 'km/h', get: () => S.topSpeed * 3.6, set: (v) => (S.topSpeed = v / 3.6) },
       { key: 'power', label: 'Tenaga mesin', min: 50, max: this.kind === 'truck' ? 600 : 250, step: 5, unit: 'kW', get: () => S.engine.maxPower / 1000, set: (v) => (S.engine.maxPower = v * 1000) },
-      { key: 'brake', label: 'Rem', min: 0.3, max: 2, step: 0.05, unit: '×', get: () => S.brakeTorque / (this.kind === 'truck' ? 65000 : 2600), set: (v) => (S.brakeTorque = v * (this.kind === 'truck' ? 65000 : 2600)) },
-      { key: 'steer', label: 'Sudut setir', min: 15, max: 45, step: 1, unit: '°', get: () => (S.steerMax * 180) / Math.PI, set: (v) => (S.steerMax = (v * Math.PI) / 180) },
-      { key: 'susp', label: 'Kekerasan suspensi', min: 0.8, max: 3, step: 0.05, unit: 'Hz', get: () => S.suspHz, set: (v) => { S.suspHz = v; p.setPayload(p.payload); } },
-      { key: 'grip', label: 'Cengkeram ban', min: 0.3, max: 1.2, step: 0.05, unit: 'μ', get: () => S.mu, set: (v) => (S.mu = v) },
+      { key: 'brake', label: 'Rem', min: 0.3, max: 2, step: 0.01, unit: '×', get: () => S.brakeTorque / (this.kind === 'truck' ? 65000 : 2600), set: (v) => (S.brakeTorque = v * (this.kind === 'truck' ? 65000 : 2600)) },
+      { key: 'steer', label: 'Sudut setir', min: 15, max: 45, step: 0.1, unit: '°', get: () => (S.steerMax * 180) / Math.PI, set: (v) => (S.steerMax = (v * Math.PI) / 180) },
+      { key: 'susp', label: 'Kekerasan suspensi', min: 0.8, max: 3, step: 0.01, unit: 'Hz', get: () => S.suspHz, set: (v) => { S.suspHz = v; p.setPayload(p.payload); } },
+      { key: 'grip', label: 'Cengkeram ban', min: 0.3, max: 1.2, step: 0.01, unit: 'μ', get: () => S.mu, set: (v) => (S.mu = v) },
     ];
-    if (this.kind === 'truck') list.push({ key: 'payload', label: 'Muatan', min: 0, max: 36, step: 0.5, unit: 't', get: () => p.payload / 1000, set: (v) => p.setPayload(v * 1000) });
+    if (this.kind === 'truck') list.push({ key: 'payload', label: 'Muatan', min: 0, max: 36, step: 0.1, unit: 't', get: () => p.payload / 1000, set: (v) => p.setPayload(v * 1000) });
     return list;
   }
   get root() {
@@ -713,12 +713,12 @@ export class ExcavatorVehicle implements VehicleBase {
   tunables(): VehicleTunable[] {
     const S = this.phys.spec;
     return [
-      { key: 'travel', label: 'Kecepatan jalan', min: 1, max: 7, step: 0.1, unit: 'km/h', get: () => S.maxSpeed * 3.6, set: (v) => (S.maxSpeed = v / 3.6) },
-      { key: 'swing', label: 'Kecepatan swing', min: 2, max: 12, step: 0.5, unit: 'rpm', get: () => (this.swingRate * 60) / (2 * Math.PI), set: (v) => (this.swingRate = (v * 2 * Math.PI) / 60) },
-      { key: 'boom', label: 'Laju boom', min: 8, max: 50, step: 1, unit: '°/s', get: () => this.boomRate, set: (v) => (this.boomRate = v) },
-      { key: 'stick', label: 'Laju stick', min: 8, max: 60, step: 1, unit: '°/s', get: () => this.stickRate, set: (v) => (this.stickRate = v) },
-      { key: 'bucket', label: 'Laju bucket', min: 15, max: 100, step: 1, unit: '°/s', get: () => this.bucketRate, set: (v) => (this.bucketRate = v) },
-      { key: 'grip', label: 'Cengkeram rantai', min: 0.4, max: 1.2, step: 0.05, unit: 'μ', get: () => S.muLong, set: (v) => (S.muLong = v) },
+      { key: 'travel', label: 'Kecepatan jalan', min: 1, max: 7, step: 0.05, unit: 'km/h', get: () => S.maxSpeed * 3.6, set: (v) => (S.maxSpeed = v / 3.6) },
+      { key: 'swing', label: 'Kecepatan swing', min: 2, max: 12, step: 0.1, unit: 'rpm', get: () => (this.swingRate * 60) / (2 * Math.PI), set: (v) => (this.swingRate = (v * 2 * Math.PI) / 60) },
+      { key: 'boom', label: 'Laju boom', min: 8, max: 50, step: 0.1, unit: '°/s', get: () => this.boomRate, set: (v) => (this.boomRate = v) },
+      { key: 'stick', label: 'Laju stick', min: 8, max: 60, step: 0.1, unit: '°/s', get: () => this.stickRate, set: (v) => (this.stickRate = v) },
+      { key: 'bucket', label: 'Laju bucket', min: 15, max: 100, step: 0.1, unit: '°/s', get: () => this.bucketRate, set: (v) => (this.bucketRate = v) },
+      { key: 'grip', label: 'Cengkeram rantai', min: 0.4, max: 1.2, step: 0.01, unit: 'μ', get: () => S.muLong, set: (v) => (S.muLong = v) },
     ];
   }
   heading() {

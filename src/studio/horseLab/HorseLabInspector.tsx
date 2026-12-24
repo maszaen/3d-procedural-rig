@@ -346,8 +346,8 @@ export function HorseLabInspector({ store, widthPx }: Props) {
                       value={store.pose[sl.key]}
                       min={sl.min}
                       max={sl.max}
-                      step={1}
-                      digits={0}
+                      step={0.1}
+                      digits={1}
                       unit="°"
                       onChange={(v) => store.patchPose({ [sl.key]: v })}
                     />

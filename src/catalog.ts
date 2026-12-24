@@ -59,6 +59,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['registerFilmSet', 'src/studio/filmSets.ts', 'Properti, pose, dan gerak yang hanya ada di satu scene. Ditulis di projects/<project>/skrip/, dimuat saat project dibuka.'],
   ['asset', 'src/assets/catalog.ts', 'Membuat benda dari katalog di dalam film set.'],
   ['useLive', 'src/studio/ui/live.tsx', 'Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman.'],
+  ['BlenderScrub', 'src/studio/ui/BlenderWidgets.tsx', 'Slider dan field angka. Kepekaannya dihitung `scrub.ts` dari min, max, dan step, jadi cukup isi step sehalus yang masih terasa. Rentang mulai 0 yang ujungnya jarang dipakai: isi `soft`.'],
   ['openDialog', 'src/studio/ui/Dialogs.tsx', 'Jendela pertanyaan: nama, konfirmasi, pemilih map, atau isi sendiri. Bisa dibuka dari mana saja.'],
   ['saveFile', 'src/desktop.ts', 'Menyimpan dan membuka file lewat dialog sistem, atau unduhan kalau di browser.'],
   ['PARTS', 'src/studio/exchange.ts', 'Bagian project yang bisa diekspor dan diimpor sebagai file .rigmo.'],

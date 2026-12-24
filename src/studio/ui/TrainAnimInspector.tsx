@@ -149,7 +149,7 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
             <div data-train-offset>
               <BlenderScrub
                 label={`Dari peron ${ref.name}`}
-                title="Jarak kereta dari peron (meter). Minus = sebelum peron, plus = sudah lewat. Seret: 10 px = 1 m, Shift = lebih halus, Ctrl = per 1 m. Klik untuk ketik."
+                title="Jarak kereta dari peron (meter). Minus = sebelum peron, plus = sudah lewat. Seret: 10 px = 1 m, Shift = lebih halus, Ctrl = per 5 m. Klik untuk ketik."
                 stacked
                 value={+offset.toFixed(1)}
                 min={-1e7}
@@ -188,7 +188,6 @@ export function TrainAnimInspector({ session, stage }: { session: RigmoSession; 
                 value={+legSpeed.toFixed(1)}
                 min={-300}
                 max={300}
-                unbounded
                 perPx={0.1}
                 step={0.1}
                 digits={1}

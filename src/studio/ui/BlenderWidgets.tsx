@@ -5,15 +5,16 @@
  * #4772B3, menu/popover #181818, teks #E6E6E6. Field 20 px, sudut 4 px, field yang digabung berjarak 1 px.
  *
  * Perilaku number field (manual "Number Fields"):
- *   • seret kiri/kanan = ubah nilai (kursor disembunyikan), Ctrl = lompat per langkah, Shift = presisi;
+ *   • seret kiri/kanan = ubah nilai (kursor disembunyikan, lihat scrub.ts), Ctrl = lompat per langkah, Shift = presisi;
  *   • klik / Enter = ketik nilai (boleh ekspresi: 3*2, 10/5+4, pi, sqrt(2), satuan 50cm), Enter/klik luar = terap,
  *     Esc / klik kanan = batal, Tab / Shift-Tab = field berikut / sebelumnya;
  *   • segitiga ‹ › muncul saat hover (bukan slider): klik = satu langkah; Ctrl-Wheel = satu langkah;
  *   • Minus saat hover = negasi, Backspace saat hover = nilai bawaan, Ctrl-C / Ctrl-V = salin / tempel nilai.
- * Slider (punya batas) = bar isian di latar field, seret menggeser isian 1:1 dengan kursor.
+ * Slider (punya batas) = bar isian di latar field.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { movementUnit, notch, nudge, perPixel, Scrub, type ScrubScale } from './scrub';
 import { useEscape } from './escape';
 
 /* ═══════════════════════ TOKEN TEMA ═══════════════════════ */
@@ -241,8 +242,10 @@ interface ScrubProps {
   /** Nilai tanpa batas (posisi dunia dsb.): number field biasa, kepekaan `perPx` per piksel (Shift ×0.1). */
   unbounded?: boolean;
   perPx?: number;
-  /** Rentang ±range untuk nilai tanpa batas: menentukan kepekaan seret (±300 px = seluruh rentang); ketik bebas. */
+  /** Rentang ±range untuk nilai tanpa batas: menentukan kepekaan seret, ketik bebas. */
   range?: number;
+  /** Rentang mulai 0 yang ujungnya jarang dipakai: di sekitar nilai ini dan di bawahnya digeser paling halus. */
+  soft?: number;
   /** Nilai bawaan untuk Backspace saat hover. */
   resetTo?: number;
   /** Tidak dipakai lagi (dipertahankan agar pemanggil lama tetap kompatibel). */
@@ -268,13 +271,16 @@ interface ScrubProps {
   onChange: (next: number) => void;
 }
 type ScrubActions = Pick<ScrubProps, 'onToggleKey' | 'onDragStart' | 'onDragEnd' | 'onChange'>;
+/** Yang selalu terbaru walau field-nya tidak digambar ulang. `draws` = berapa kali panelnya sudah digambar. */
+type ScrubLink = ScrubActions & { value: number; draws: number; held: boolean };
 
 /** Field angka Blender: seret, klik untuk mengetik, panah untuk satu langkah. Digambar ulang hanya kalau isinya berubah:
  *  panel penuh field, dan saat satu slider diseret yang lain tidak perlu ikut. */
 export function BlenderScrub({ onToggleKey, onDragStart, onDragEnd, onChange, ...look }: ScrubProps) {
-  const act = useRef<ScrubActions>(null!);
-  act.current = { onToggleKey, onDragStart, onDragEnd, onChange };
-  return <ScrubField {...look} act={act} canKey={!!onToggleKey} />;
+  const act = useRef<ScrubLink>(null!), was = act.current;
+  act.current = { onToggleKey, onDragStart, onDragEnd, onChange, value: look.value, draws: (was?.draws ?? 0) + 1, held: was?.held ?? false };
+  // Yang sedang diseret ikut digambar bersama panelnya, supaya angka yang diterima selalu menang.
+  return <ScrubField {...look} act={act} canKey={!!onToggleKey} beat={act.current.held ? act.current.draws : 0} />;
 }
 const ScrubField = memo(function ScrubField({
   label,
@@ -289,6 +295,7 @@ const ScrubField = memo(function ScrubField({
   unbounded = false,
   perPx,
   range,
+  soft,
   resetTo,
   join,
   slider,
@@ -296,22 +303,30 @@ const ScrubField = memo(function ScrubField({
   playhead,
   act,
   canKey,
-}: Omit<ScrubProps, keyof ScrubActions> & { act: RefObject<ScrubActions>; canKey: boolean }) {
+}: Omit<ScrubProps, keyof ScrubActions> & { act: RefObject<ScrubLink>; canKey: boolean; beat: number }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [hover, setHover] = useState<null | 'body' | 'left' | 'right'>(null);
   const [dragging, setDragging] = useState(false);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const drag = useRef<{ x: number; acc: number; startVal: number; val: number; moved: boolean; zone: 'body' | 'left' | 'right' } | null>(null);
-  const now = useRef(value);
-  now.current = value;
+  const drag = useRef<{
+    x: number; acc: number; moved: boolean; locked: boolean; zone: 'body' | 'left' | 'right'; scrub: Scrub;
+    /** Nilai terakhir yang dikirim, angka terakhir yang terlihat, dan sejak kapan kiriman belum terjawab. */
+    sent: number; shown: number; asked: number; draws: number;
+  } | null>(null);
+  // Angka yang baru dikirim tampil saat itu juga, sampai panelnya menjawab dengan angka yang diterima.
+  const [sent, setSent] = useState<{ v: number; draws: number } | null>(null);
+  const shown = sent && sent.draws === act.current.draws ? sent.v : value;
+  const now = useRef(shown);
+  now.current = shown;
 
   // aturan Blender: slider hanya untuk faktor (0..1) / persen / rentang tampilan eksplisit; selain itu number field
   const isSlider = slider ?? ((!unbounded && min >= 0 && max <= 1) || unit.trim() === '%');
   const lo = range != null ? -range : min;
   const hi = range != null ? range : max;
   const span = Math.max(1e-9, hi - lo);
+  const scale: ScrubScale = { min: lo, max: hi, step, free: unbounded, perPx: range == null ? perPx : undefined, soft };
   const hardClamp = (v: number) => (unbounded ? v : Math.min(max, Math.max(min, v)));
   const fine = (v: number, extra = 0) => +v.toFixed(Math.min(10, Math.max(digits + extra, 3)));
   const defaultValue = resetTo ?? (unbounded || (min <= 0 && max >= 0) ? 0 : min);
@@ -323,20 +338,21 @@ const ScrubField = memo(function ScrubField({
     el?.select();
   }, [editing]);
 
-  const apply = useCallback(
-    (v: number, history = true) => {
-      const L = act.current;
-      if (history) L.onDragStart?.();
-      L.onChange(hardClamp(v));
-      if (history) L.onDragEnd?.();
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unbounded, min, max]
-  );
-  const stepBy = (dir: number) => apply(fine(value + dir * step));
+  const send = (v: number) => {
+    const link = act.current;
+    now.current = v;
+    setSent({ v, draws: link.draws });
+    link.onChange(v);
+  };
+  const apply = (v: number) => {
+    act.current.onDragStart?.();
+    send(hardClamp(v));
+    act.current.onDragEnd?.();
+  };
+  const stepBy = (dir: number) => apply(fine(now.current + dir * nudge(now.current, scale)));
 
   const startEdit = () => {
-    setDraft(String(fine(value, 2)).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m)));
+    setDraft(String(fine(shown, 2)).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m)));
     setEditing(true);
   };
   const commitEdit = () => {
@@ -368,10 +384,7 @@ const ScrubField = memo(function ScrubField({
       if (!e.ctrlKey || disabled || editing) return;
       e.preventDefault();
       e.stopPropagation();
-      const L = act.current;
-      L.onDragStart?.();
-      L.onChange(hardClamp(fine(now.current + (e.deltaY < 0 ? step : -step))));
-      L.onDragEnd?.();
+      stepBy(Math.sign(-e.deltaY));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -417,18 +430,7 @@ const ScrubField = memo(function ScrubField({
     if (r.right - clientX < 14) return 'right';
     return 'body';
   };
-  /** Nilai per piksel: slider 1:1 dengan lebar field, number field `perPx` (bawaan dari langkah). */
-  const perPixel = () => {
-    if (isSlider) return span / Math.max(40, fieldRef.current?.getBoundingClientRect().width ?? 120);
-    // number field berbatas: ±300 px menyapu seluruh rentang (≈1 langkah per 10 px untuk rentang kecil), tanpa batas: perPx
-    if (perPx != null && range == null) return perPx;
-    // rentang tampilan (`range`) / batas kecil: ±300 px menyapu seluruh rentang
-    if ((range != null || !unbounded) && Number.isFinite(span) && span < 1e5) return Math.max(step * 0.1, span / 300);
-    if (perPx != null) return perPx;
-    return Math.max(step, 1e-4) * 0.5;
-  };
-
-  const pct = isSlider ? Math.max(0, Math.min(1, (Math.max(lo, Math.min(hi, value)) - lo) / span)) * 100 : 0;
+  const pct = isSlider ? Math.max(0, Math.min(1, (Math.max(lo, Math.min(hi, shown)) - lo) / span)) * 100 : 0;
   const bg = keyed ? BL.keyed : hover || dragging ? BL.fieldHover : BL.field;
   const txt = keyed ? 'text-[#141414]' : 'text-[#E6E6E6]';
 
@@ -436,7 +438,12 @@ const ScrubField = memo(function ScrubField({
     <div
       ref={fieldRef}
       data-bl-num=""
-      title={title ?? (label ? `${label}: ${fmtNum(value, digits)}${unit}` : undefined)}
+      role="spinbutton"
+      aria-label={label || undefined}
+      aria-valuenow={shown}
+      aria-valuemin={unbounded ? undefined : min}
+      aria-valuemax={unbounded ? undefined : max}
+      title={title ?? (label ? `${label}: ${fmtNum(shown, digits)}${unit}` : undefined)}
       onPointerEnter={(e) => setHover(zoneAt(e.clientX))}
       onPointerLeave={() => !drag.current && setHover(null)}
       onPointerDown={(e) => {
@@ -444,8 +451,12 @@ const ScrubField = memo(function ScrubField({
         if (e.button === 2) return;
         if (e.button !== 0) return;
         e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, acc: 0, startVal: value, val: value, moved: false, zone: zoneAt(e.clientX) };
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* ditekan lagi sebelum kunci kursor yang tadi selesai dilepas */
+        }
+        drag.current = { x: e.clientX, acc: 0, moved: false, locked: false, zone: zoneAt(e.clientX), scrub: new Scrub(shown, e.timeStamp), sent: shown, shown: act.current.value, asked: 0, draws: 0 };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -454,14 +465,20 @@ const ScrubField = memo(function ScrubField({
           if (z !== hover) setHover(z);
           return;
         }
-        // kursor dikunci (disembunyikan) selama seret → pakai movementX; tanpa kunci → selisih posisi kursor
-        const locked = document.pointerLockElement === e.currentTarget;
-        const dx = locked ? e.movementX : e.clientX - d.x;
+        // Kursor dikunci dan disembunyikan selama diseret: yang dibaca gerakannya, bukan letaknya.
+        const locked = document.pointerLockElement === e.currentTarget, was = d.x;
         d.x = e.clientX;
+        let dx = locked ? e.movementX / movementUnit() : e.clientX - was;
+        if (locked !== d.locked) {
+          // Pas dikunci, kursornya dipindah sistem: gerakan itu bukan dari tangan.
+          d.locked = locked;
+          dx = 0;
+        }
         if (!d.moved) {
           d.acc += dx;
           if (Math.abs(d.acc) < 3) return;
-          d.moved = true;
+          d.moved = act.current.held = true;
+          dx = d.acc;
           setDragging(true);
           act.current.onDragStart?.();
           try {
@@ -470,18 +487,27 @@ const ScrubField = memo(function ScrubField({
           } catch {
             /* tanpa kunci pointer: pakai posisi kursor */
           }
-          d.val = d.startVal + d.acc * perPixel() * (e.shiftKey ? 0.1 : 1);
-        } else d.val += dx * perPixel() * (e.shiftKey ? 0.1 : 1);
-        let v = d.val;
-        if (e.ctrlKey) {
-          const big = isSlider ? Math.max(step, span / 10) : step * 10;
-          v = Math.round(v / big) * big;
-        } else v = Math.round(v / (e.shiftKey ? step * 0.1 : step)) * (e.shiftKey ? step * 0.1 : step);
-        act.current.onChange(hardClamp(fine(v, e.shiftKey ? 1 : 0)));
+        }
+        const link = act.current;
+        // Penerimanya bisa punya batas sendiri. Kalau angkanya tidak ikut berubah, lanjut dari angka yang diterima.
+        if (link.value !== d.shown) Object.assign(d, { shown: link.value, asked: 0 });
+        else if (d.asked && link.draws > d.draws && e.timeStamp - d.asked > 60 && Math.abs(d.sent - link.value) > step * 3 + perPixel(link.value, scale) * 12) {
+          d.scrub.at = d.sent = link.value;
+          d.asked = 0;
+        }
+        let v = d.scrub.move(dx, e.timeStamp, scale, e.shiftKey ? 0.1 : 1);
+        const grid = e.ctrlKey ? notch(v, scale) : e.shiftKey ? step * 0.1 : step;
+        // Tepat di batasnya tidak dibulatkan: batasnya selalu bisa dicapai.
+        if (unbounded || (v !== lo && v !== hi)) v = hardClamp(fine(Math.round(v / grid) * grid, e.shiftKey ? 1 : 0));
+        if (v === d.sent) return;
+        d.sent = v;
+        if (!d.asked) Object.assign(d, { asked: e.timeStamp, draws: link.draws });
+        send(v);
       }}
       onPointerUp={(e) => {
         const d = drag.current;
         drag.current = null;
+        act.current.held = false;
         if (document.pointerLockElement) document.exitPointerLock();
         if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
         setDragging(false);
@@ -496,6 +522,7 @@ const ScrubField = memo(function ScrubField({
       }}
       onPointerCancel={() => {
         drag.current = null;
+        act.current.held = false;
         setDragging(false);
       }}
       onContextMenu={(e) => editing && e.preventDefault()}
@@ -550,7 +577,7 @@ const ScrubField = memo(function ScrubField({
           )}
           <div className={`relative flex h-full items-center gap-2 text-[11px] ${txt} ${label ? 'justify-between' : 'justify-center'} ${!isSlider && hover && !disabled ? 'px-[15px]' : 'px-[8px]'}`}>
             {label && <span className="min-w-0 truncate">{label}</span>}
-            <span data-fr={playhead ? '1' : undefined} className={`${playhead ? 'tl-live ' : ''}shrink-0 whitespace-nowrap tabular-nums`}>{fmtNum(value, digits) + (unit.trim() ? unit : '')}</span>
+            <span data-fr={playhead ? '1' : undefined} className={`${playhead ? 'tl-live ' : ''}shrink-0 whitespace-nowrap tabular-nums`}>{fmtNum(shown, digits) + (unit.trim() ? unit : '')}</span>
           </div>
         </>
       )}
@@ -580,7 +607,7 @@ export function BlenderPropRow({
   children: ReactNode;
 }) {
   return (
-    <div className={`flex gap-[6px] ${alignTop ? 'items-start' : 'items-center'}`}>
+    <div data-prop={label || undefined} className={`flex gap-[6px] ${alignTop ? 'items-start' : 'items-center'}`}>
       <div className={`w-[40%] max-w-[110px] shrink-0 truncate text-right text-[11px] leading-[20px] text-[#E6E6E6]`}>{label}</div>
       <div className="min-w-0 flex-1">{children}</div>
       {rightKey ? <div className={alignTop ? 'pt-0' : ''}>{rightKey}</div> : null}

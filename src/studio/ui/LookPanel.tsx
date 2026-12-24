@@ -43,12 +43,12 @@ export function LookPanel({ session }: { session: RigmoSession }) {
             min={p.min}
             max={p.max}
             step={p.step}
+            soft={p.id === 'fogFrom' ? 20 : undefined}
             digits={p.digits}
             unit={p.unit ? (p.unit === '°' ? '°' : ` ${p.unit}`) : ''}
             slider={!long}
-            // Jarak terasa logaritmik: makin jauh, makin cepat gesernya.
-            unbounded={long}
-            perPx={long ? Math.max(0.5, v * 0.008) : undefined}
+           
+           
             resetTo={look.original(p.id) as number}
             onDragStart={() => session.pushUndoSnapshot()}
             onChange={(next) => look.set(p.id, next, false)}
