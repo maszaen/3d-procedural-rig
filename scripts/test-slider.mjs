@@ -122,15 +122,20 @@ const mode = (S, page, m, nav) => async () => (await S((S, m) => S.setStudioMode
 await Promise.all([
   app(['Posisi', 'Ikuti', 'Lensa'], film, async ({ S, screen, tab }) => {
     await screen('Posisi', 'aside', () => tab('Posisi'));
-    await screen('Ikuti', 'aside', async () => (await S((S) => S.setTrackAt(S.selectedCamera.id, { follow: 0.5, followActorId: 'world:sump' })), await tab('Ikuti')));
+    await screen('Ikuti', 'aside', async () => (await S((S) => S.setTrackAt(S.selectedCamera.id, { follow: 0.5, followActorId: 'world:sump', aim: 0.5, actorId: 'world:sump' })), await tab('Ikuti')));
     await screen('Lensa', 'aside', async () => (await S((S) => S.updateCameraOptics(S.selectedCamera.id, { autoFocus: false })), await tab('Lensa')));
   }),
-  app(['Kurva', 'Output', 'Slow', 'Timeline', 'Kecepatan'], film, async ({ page, S, screen, tab }) => {
+  app(['Kurva', 'Output', 'Slow', 'Timeline', 'Kecepatan', 'Graph'], film, async ({ page, S, screen, tab }) => {
     await screen('Timeline', 'section');
     await screen('Kecepatan', '.w-\\[252px\\]', () => page.click('button[title^="Atur kecepatan Spectator"]'));
     await screen('Kurva', 'aside', () => tab('Kurva'));
     await screen('Output', 'aside', () => tab('Output'));
     await screen('Slow', 'aside', async () => (await S((S) => (S.seek(290), S.addTimeWarpAtPlayhead())), await tab('Kurva')));
+    for (const ch of ['Posisi X', 'Toleh', 'Blur latar']) await screen(`Graph ${ch}`, 'section .w-\\[118px\\]', async () => {
+      await S((S) => (S.selectTimelineItem(null), S.timeline.open('camera', 'graph')));
+      await page.getByTitle('Tampilkan kanal ini saja').filter({ hasText: ch }).click();
+      await page.locator('section svg g.cursor-grab').first().click();
+    });
   }),
   app(['Look'], film, ({ screen, tab }) => screen('Look', 'aside', () => tab('Look'))),
   app(['Grafis', 'Playtest', 'Kuda', 'Pose'], film, async ({ page, S, screen, tab, unfold }) => {

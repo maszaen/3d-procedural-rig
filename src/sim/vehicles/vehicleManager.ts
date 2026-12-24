@@ -235,8 +235,8 @@ export class WheeledVehicle implements VehicleBase {
     const S = this.phys.spec;
     const p = this.phys;
     const list: VehicleTunable[] = [
-      { key: 'top', label: 'Kecepatan maks', min: 10, max: this.kind === 'truck' ? 70 : 160, step: 1, unit: 'km/h', get: () => S.topSpeed * 3.6, set: (v) => (S.topSpeed = v / 3.6) },
-      { key: 'power', label: 'Tenaga mesin', min: 50, max: this.kind === 'truck' ? 600 : 250, step: 5, unit: 'kW', get: () => S.engine.maxPower / 1000, set: (v) => (S.engine.maxPower = v * 1000) },
+      { key: 'top', label: 'Kecepatan maks', min: 10, max: this.kind === 'truck' ? 70 : 160, step: 0.5, unit: 'km/h', get: () => S.topSpeed * 3.6, set: (v) => (S.topSpeed = v / 3.6) },
+      { key: 'power', label: 'Tenaga mesin', min: 50, max: this.kind === 'truck' ? 600 : 250, step: 1, unit: 'kW', get: () => S.engine.maxPower / 1000, set: (v) => (S.engine.maxPower = v * 1000) },
       { key: 'brake', label: 'Rem', min: 0.3, max: 2, step: 0.01, unit: '×', get: () => S.brakeTorque / (this.kind === 'truck' ? 65000 : 2600), set: (v) => (S.brakeTorque = v * (this.kind === 'truck' ? 65000 : 2600)) },
       { key: 'steer', label: 'Sudut setir', min: 15, max: 45, step: 0.1, unit: '°', get: () => (S.steerMax * 180) / Math.PI, set: (v) => (S.steerMax = (v * Math.PI) / 180) },
       { key: 'susp', label: 'Kekerasan suspensi', min: 0.8, max: 3, step: 0.01, unit: 'Hz', get: () => S.suspHz, set: (v) => { S.suspHz = v; p.setPayload(p.payload); } },

@@ -20,6 +20,9 @@ function nice(range: number, lines: number) {
 }
 const same = (a: PointRef, b: PointRef) => a.ch === b.ch && a.id === b.id;
 
+/** Kotak Nilai: satuan per piksel mouse untuk kanal tanpa batas atas dan bawah. */
+const PER_PX: Record<string, number> = { m: 0.01, '°': 0.12, EV: 0.005, Hz: 0.02 };
+
 export function Graph() {
   const tools = useTools(), { session, stage, width } = tools, { timeline, project } = session, { view, points: sel } = timeline;
   const source = timeline.source(), scope = `${timeline.editor}|${timeline.editor === 'camera' ? session.selectedCamera.id : timeline.editor === 'motion' ? `${session.animSel?.actorId}|${session.animControl}` : ''}`;
@@ -308,7 +311,7 @@ export function Graph() {
             <>
               <div className="w-[88px] shrink-0"><BlenderScrub label="Frame" value={active.p.f} min={0} max={project.duration} step={1} digits={0} slider={false} onDragStart={() => session.pushUndoSnapshot()} onChange={(f) => setPoint(Math.round(f) - active.p.f, null)} /></div>
               <div className="w-[118px] shrink-0">
-                <BlenderScrub label="Nilai" value={active.p.v} min={active.ch.min ?? -1e6} max={active.ch.max ?? 1e6} step={0.01} digits={2} unit={active.ch.unit && ` ${active.ch.unit}`} unbounded={active.ch.min === undefined || active.ch.max === undefined} perPx={(lims.get(active.ch.id)![1] - lims.get(active.ch.id)![0]) / 1200} disabled={active.p.locked} onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => setPoint(0, v)} />
+                <BlenderScrub label="Nilai" value={active.p.v} min={active.ch.min ?? -1e6} max={active.ch.max ?? 1e6} step={0.01} digits={2} unit={active.ch.unit && ` ${active.ch.unit}`} slider={false} perPx={active.ch.min !== undefined && active.ch.max !== undefined ? undefined : PER_PX[active.ch.unit] ?? 0.01} disabled={active.p.locked} onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => setPoint(0, v)} />
               </div>
               <span className="truncate text-[#8A8A8A]">{sel.length > 1 ? `${sel.length} titik` : active.ch.curves[active.i] ? nameOf(active.ch.curves[active.i] as CurveSpec) : 'Halus otomatis'}</span>
             </>
