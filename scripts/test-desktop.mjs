@@ -36,6 +36,7 @@ const ok = (v, text) => {
 try {
   let { app, page, errors } = await start();
   ok(await page.evaluate(() => window.rigmoDesktop === true && window.rigmo.engine.ctrlSafe), 'halaman tahu ia di aplikasi desktop');
+  ok(await page.evaluate(() => [...document.fonts].filter((f) => f.family.includes('Google Sans') && f.status === 'loaded').length === 2), 'huruf film dimuat dari folder project');
   await page.evaluate(() => window.rigmo.session.newProject('Uji Desktop', 'parkour'));
   const file = join(root, 'projects', 'uji_desktop', 'project.json');
   ok(existsSync(file), `project tertulis: ${readdirSync(root)}`);

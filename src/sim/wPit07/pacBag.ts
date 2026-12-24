@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { rng } from './kit';
 import { painted } from './pacTailor';
+import { FILM_FONT } from '../../graphics/font';
 
 // Both hands pinch the same long seam. The opening is narrower than the base.
 export const topRight = new T.Vector3(-.108, 0, 0);
@@ -29,12 +30,12 @@ function weave() {
   for (const x of [256, 768]) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#253938';
-    ctx.font = '900 104px Arial';
+    ctx.font = `700 104px ${FILM_FONT}`;
     ctx.fillText('PAC', x, 235);
     ctx.fillRect(x - 111, 250, 222, 4);
-    ctx.font = 'bold 15px Arial';
+    ctx.font = `700 15px ${FILM_FONT}`;
     ctx.fillText('POLY ALUMINIUM CHLORIDE', x, 283);
-    ctx.font = 'bold 31px Arial';
+    ctx.font = `700 31px ${FILM_FONT}`;
     ctx.fillText('25 kg', x, 356);
   }
   const texture = new T.CanvasTexture(canvas);

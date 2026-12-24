@@ -6,6 +6,7 @@
  *      director.tick → loco.step (badan) → rig.update (anggota tubuh)
  * Render hanya MEMBACA hasil. Frame-rate render tidak mempengaruhi hasil simulasi sama sekali.
  */
+import { fontsReady } from '../graphics/font';
 import { runStepsAsync, type BuildSteps } from './steps';
 import { runPreRenderHooks } from './filmAnimators';
 import * as THREE from 'three';
@@ -667,6 +668,8 @@ export class Engine {
     this.mapLoad = { active: true, label: 'Menyiapkan medan', progress: 0 };
     let n = 0;
     try {
+      // Tulisan di map (papan, layar alat) digambar saat dibangun.
+      await fontsReady;
       await runStepsAsync(this.loadMapSpecSteps(spec), (label, i) => {
         n = i;
         this.mapLoad = { active: true, label, progress: Math.min(0.97, i / total) };

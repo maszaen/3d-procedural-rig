@@ -4,6 +4,7 @@
  * UV acuan: BoxGeometry (tiap sisi 0..1, v = 0 bawah) → kotoran/debu menumpuk di bagian bawah tiap panel.
  */
 import * as THREE from 'three';
+import { FILM_FONT } from '../../graphics/font';
 
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number) => void;
 
@@ -277,7 +278,7 @@ export function tireSide() {
     }
     // huruf timbul generik di dinding ban
     g.fillStyle = 'rgba(255,255,255,0.07)';
-    g.font = 'bold 26px Arial';
+    g.font = `700 26px ${FILM_FONT}`;
     g.textAlign = 'center';
     for (let i = 0; i < 2; i++) {
       g.save();
@@ -439,7 +440,7 @@ export function unitNumber(text: string, bg = 0xe7a919) {
     g.fillStyle = hex(bg);
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#111';
-    g.font = 'bold 84px "Arial Black", Arial';
+    g.font = `700 84px ${FILM_FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(text, w / 2, h / 2 + 4);

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { concreteTex, diamondPlate, paintTex, steelTex } from '../vehicles/textures';
 import type { XYZ } from './plan';
+import { FILM_FONT } from '../../graphics/font';
 export const V = (a: XYZ) => new T.Vector3(...a);
 export type Finish = T.Material | number;
 export const pvc = 0xe3dfcc,
@@ -132,7 +133,7 @@ export class Kit {
     k.fillStyle = bg;
     k.fillRect(0, 0, a.width, 160);
     k.fillStyle = fg;
-    k.font = 'bold 117px Arial';
+    k.font = `700 117px ${FILM_FONT}`;
     k.textAlign = 'center';
     k.fillText(str, a.width * 0.5, 121, a.width * 0.946);
     const map = new T.CanvasTexture(a);

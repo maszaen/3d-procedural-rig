@@ -8,21 +8,20 @@ Film klien: air tambang dari sump, delapan kolam, pengolahan dengan PAC, titik p
 | Kamera (disusun pemilik project), popup, look | `projects/w_pit_07/scenes/wp07_pengolahan_air.json` |
 | Operator PAC, flok, cahaya di pipa, kolam menyala | `set.ts`, memakai aksi bawaan map di `src/sim/wPit07/film.ts` |
 | Narasi Roxy, musik, dan efek dalam satu mix | `public/audio/wpit07/pengolahan-air.mp3` |
+| Huruf popup, layar SPARING, dan label: Google Sans | `public/fonts/`, lewat `src/graphics/font.ts` |
 | Naskah, rekaman mentah, versi lama | `arsip/bahan/mine-film/wp07/film/` |
 
 ## Popup lokasi
 
-Grafis `lokasi` di baris Grafis timeline. Isi, titik, letak kartu, ukuran, dan waktunya bisa diubah di panel Grafis.
-Popup menemani selama tempatnya dibahas narasi. Klip berurutan dengan nama sama adalah satu popup yang pindah titik, jadi
-kartu dan garisnya tidak pernah hilang. Saat tempatnya di luar layar atau di belakang kamera, penandanya tertahan di tepi
-dan menunjuk ke arahnya.
+Grafis `lokasi` di baris Grafis timeline. Titik, letak kartu, ukuran, dan waktunya bisa diubah di panel Grafis.
+Aturan pemilik project: satu tempat hanya diperkenalkan sekali, titiknya tidak pernah pindah, isinya nama tempat saja, dan
+saat tempatnya di luar layar kartunya menempel di tepi tanpa garis dan tanpa panah.
 
-| Pembahasan | Bingkai | Yang ditunjuk |
+| Tempat | Bingkai | Titiknya |
 | --- | --- | --- |
-| Sump | 6 sampai 204 | Sump dari udara, lalu air di dekat pompa |
-| Settling Pond | 198 sampai 312 | Kolam tengah, dari luar layar sampai terlihat dari udara |
-| Titik Treatment | 304 sampai 640 | Drum pelarut PAC, lalu titik injeksi |
-| Settling Pond | 632 sampai 918 | Dasar kolam pertama, lalu kolam yang jernih |
-| Titik Penaatan | 910 sampai akhir | Sensor di air, lalu lemari SPARING |
+| Sump | 6 sampai 204 | Permukaan air di dekat pompa, sama di kedua shot |
+| Settling Pond | 198 sampai 312 | Kolam tengah |
+| Titik Treatment | 304 sampai 558 | Drum pelarut PAC. Selesai sebelum kamera menyelam |
+| Titik Penaatan | 910 sampai akhir | Sensor SPARING di air |
 
 Penamaan resmi tiap kolam belum jelas dari klien, jadi kolamnya tidak diberi nomor.

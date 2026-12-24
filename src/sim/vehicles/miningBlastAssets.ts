@@ -14,6 +14,7 @@
  *      geologis non-uniform (bukan bola dan bukan duplikat seragam).
  */
 import * as THREE from 'three';
+import { FILM_FONT } from '../../graphics/font';
 import {
   paintTex,
   paintBump,
@@ -119,7 +120,7 @@ function badgeTex(code: string): THREE.Texture {
   g.lineWidth = 8;
   g.strokeRect(6, 6, 244, 84);
   g.fillStyle = '#f8fafc';
-  g.font = '900 54px "Segoe UI", Arial, sans-serif';
+  g.font = `700 54px ${FILM_FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(code, 128, 50);

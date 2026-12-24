@@ -6,6 +6,7 @@ import type { StickmanView } from '../view';
 import { CAST } from '../../studio/cast';
 import { Wardrobe } from '../../studio/models';
 import { BOOT, outfitOf } from '../../studio/wardrobeParts';
+import { FILM_FONT } from '../../graphics/font';
 import {
   V,
   abs,
@@ -109,7 +110,7 @@ function jacket(f: Textiles) {
       c.fillRect(0, 0, 384, 96);
       c.fillStyle = '#faf7de';
       c.textAlign = 'center';
-      c.font = 'bold 62px Arial';
+      c.font = `700 62px ${FILM_FONT}`;
       c.fillText('B U D I', 192, 70);
       seam(c, 0, 6, 384, 6);
       seam(c, 0, 90, 384, 90);

@@ -4101,256 +4101,40 @@
   ],
   "motionClips": [
    {
-    "id": "popup_sump_1",
+    "id": "popup_sump",
     "sceneId": "lokasi",
     "label": "Sump",
     "mode": "overlay3d",
     "f0": 6,
-    "f1": 132,
-    "data": {
-     "judul": "Sump",
-     "ket": "Penampung air di dasar tambang",
-     "ikon": "tetes",
-     "x": -203.3,
-     "y": -22.4,
-     "z": 123.4,
-     "arah": 90,
-     "garis": 64,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#ff9f0a"
-    }
-   },
-   {
-    "id": "popup_sump_2",
-    "sceneId": "lokasi",
-    "label": "Sump",
-    "mode": "overlay3d",
-    "f0": 132,
     "f1": 204,
-    "data": {
-     "judul": "Sump",
-     "ket": "Pompa mengalirkan air ke kolam",
-     "ikon": "tetes",
-     "x": -195.8,
-     "y": -22.4,
-     "z": 102.3,
-     "arah": 90,
-     "garis": 46,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#ff9f0a"
-    }
+    "data": {"judul":"Sump","ikon":"tetes","x":-195.8,"y":-22.4,"z":102.3,"arah":90,"garis":56,"cincin":"tanah","besar":26,"warna":"#ff9f0a"}
    },
    {
-    "id": "popup_kolam_1",
+    "id": "popup_settling_pond",
     "sceneId": "lokasi",
     "label": "Settling Pond",
     "mode": "overlay3d",
     "f0": 198,
     "f1": 312,
-    "data": {
-     "judul": "Settling Pond",
-     "ket": "8 kolam pengendapan",
-     "ikon": "kolam",
-     "x": 62.8,
-     "y": -1.55,
-     "z": -9.7,
-     "arah": 90,
-     "garis": 180,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#64d2ff"
-    }
+    "data": {"judul":"Settling Pond","ikon":"kolam","x":62.8,"y":-1.55,"z":-9.7,"arah":90,"garis":170,"cincin":"tanah","besar":26,"warna":"#64d2ff"}
    },
    {
-    "id": "popup_treatment_1",
+    "id": "popup_titik_treatment",
     "sceneId": "lokasi",
     "label": "Titik Treatment",
     "mode": "overlay3d",
     "f0": 304,
-    "f1": 386,
-    "data": {
-     "judul": "Titik Treatment",
-     "ket": "Serbuk PAC dilarutkan di sini",
-     "ikon": "larutan",
-     "x": 134.65,
-     "y": 0.95,
-     "z": 140.75,
-     "arah": 78,
-     "garis": 140,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#ffd60a"
-    }
+    "f1": 558,
+    "data": {"judul":"Titik Treatment","ikon":"larutan","x":134.65,"y":0.95,"z":140.75,"arah":66,"garis":200,"cincin":"hadap","besar":26,"warna":"#ffd60a"}
    },
    {
-    "id": "popup_treatment_2",
-    "sceneId": "lokasi",
-    "label": "Titik Treatment",
-    "mode": "overlay3d",
-    "f0": 386,
-    "f1": 488,
-    "data": {
-     "judul": "Titik Treatment",
-     "ket": "Serbuk PAC dilarutkan di sini",
-     "ikon": "larutan",
-     "x": 134.65,
-     "y": 0.95,
-     "z": 140.75,
-     "arah": 60,
-     "garis": 230,
-     "cincin": "hadap",
-     "besar": 21,
-     "warna": "#ffd60a"
-    }
-   },
-   {
-    "id": "popup_treatment_3",
-    "sceneId": "lokasi",
-    "label": "Titik Treatment",
-    "mode": "overlay3d",
-    "f0": 488,
-    "f1": 640,
-    "data": {
-     "judul": "Titik Treatment",
-     "ket": "PAC diinjeksikan ke kucuran pompa",
-     "ikon": "larutan",
-     "x": 133.4,
-     "y": 0.1,
-     "z": 133.1,
-     "arah": 14,
-     "garis": 124,
-     "cincin": "hadap",
-     "besar": 21,
-     "warna": "#ffd60a"
-    }
-   },
-   {
-    "id": "popup_kolam_2",
-    "sceneId": "lokasi",
-    "label": "Settling Pond",
-    "mode": "overlay3d",
-    "f0": 632,
-    "f1": 772,
-    "data": {
-     "judul": "Settling Pond",
-     "ket": "Gumpalan partikel mengendap",
-     "ikon": "kolam",
-     "x": 124,
-     "y": -4.2,
-     "z": 113,
-     "arah": 50,
-     "garis": 110,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#64d2ff"
-    }
-   },
-   {
-    "id": "popup_kolam_3",
-    "sceneId": "lokasi",
-    "label": "Settling Pond",
-    "mode": "overlay3d",
-    "f0": 772,
-    "f1": 918,
-    "data": {
-     "judul": "Settling Pond",
-     "ket": "Air makin jernih di tiap kolam",
-     "ikon": "kolam",
-     "x": 38.3,
-     "y": -1.81,
-     "z": -47,
-     "arah": -25,
-     "garis": 60,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#64d2ff"
-    }
-   },
-   {
-    "id": "popup_penaatan_1",
+    "id": "popup_titik_penaatan",
     "sceneId": "lokasi",
     "label": "Titik Penaatan",
     "mode": "overlay3d",
     "f0": 910,
-    "f1": 954,
-    "data": {
-     "judul": "Titik Penaatan",
-     "ket": "Dipantau alat SPARING",
-     "ikon": "pantau",
-     "x": -25.52,
-     "y": -3.83,
-     "z": -148.42,
-     "arah": 170,
-     "garis": 60,
-     "cincin": "tanah",
-     "besar": 21,
-     "warna": "#30d158"
-    }
-   },
-   {
-    "id": "popup_penaatan_2",
-    "sceneId": "lokasi",
-    "label": "Titik Penaatan",
-    "mode": "overlay3d",
-    "f0": 954,
-    "f1": 1064,
-    "data": {
-     "judul": "Titik Penaatan",
-     "ket": "Dipantau alat SPARING",
-     "ikon": "pantau",
-     "x": -26.48,
-     "y": -0.98,
-     "z": -149.36,
-     "arah": 125,
-     "garis": 50,
-     "cincin": "hadap",
-     "besar": 16,
-     "warna": "#30d158"
-    }
-   },
-   {
-    "id": "popup_penaatan_3",
-    "sceneId": "lokasi",
-    "label": "Titik Penaatan",
-    "mode": "overlay3d",
-    "f0": 1064,
-    "f1": 1092,
-    "data": {
-     "judul": "Titik Penaatan",
-     "ket": "Dipantau alat SPARING",
-     "ikon": "pantau",
-     "x": -26.61,
-     "y": -0.98,
-     "z": -149.3,
-     "arah": 180,
-     "garis": 44,
-     "cincin": "hadap",
-     "besar": 21,
-     "warna": "#30d158"
-    }
-   },
-   {
-    "id": "popup_penaatan_4",
-    "sceneId": "lokasi",
-    "label": "Titik Penaatan",
-    "mode": "overlay3d",
-    "f0": 1092,
     "f1": 1197,
-    "data": {
-     "judul": "Titik Penaatan",
-     "ket": "Air mengalir ke sungai",
-     "ikon": "pantau",
-     "x": -26.61,
-     "y": -0.98,
-     "z": -149.3,
-     "arah": -140,
-     "garis": 44,
-     "cincin": "hadap",
-     "besar": 21,
-     "warna": "#30d158"
-    }
+    "data": {"judul":"Titik Penaatan","ikon":"pantau","x":-25.52,"y":-3.83,"z":-148.42,"arah":170,"garis":60,"cincin":"tanah","besar":26,"warna":"#30d158"}
    }
   ]
  }

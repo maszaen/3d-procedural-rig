@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Kit, ink, iron, rng } from './kit';
+import { FILM_FONT } from '../../graphics/font';
 
 // A model of the monitoring station. Sample values are explicitly identified
 // on the instrument itself, and do not represent field measurements.
@@ -15,7 +16,7 @@ function displaySurface() {
     ctx.fill();
   };
   const print = (str: string, x: number, y: number, size: number, color: string, weight = 600) => {
-    ctx.font = weight + ' ' + size + 'px "Segoe UI", Arial, sans-serif';
+    ctx.font = `${weight} ${size}px ${FILM_FONT}`;
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
   };

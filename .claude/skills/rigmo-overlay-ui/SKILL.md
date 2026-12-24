@@ -17,7 +17,8 @@ Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
   didaftarkan di `clips.ts`.
 
 ## Token
-- Font: `-apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui`; mono `ui-monospace, "SF Mono"…`.
+- Font: **Google Sans** (`FILM_FONT` di `src/graphics/font.ts`, berkasnya di `public/fonts`), diminta pemilik project untuk
+  semua huruf di film termasuk layar alat. Huruf di kanvas map digambar setelah `fontsReady`. Mono hanya untuk pencacah waktu.
 - Teks utama `rgba(255,255,255,0.96)`, sekunder `rgba(235,235,245,0.62)`.
 - Kaca: `rgba(28,28,30,0.62–0.74)` + bayangan blur 14·sc + garis rambut `rgba(255,255,255,0.13)`.
 - Aksen iOS: merah `#ff453a`, hijau `#30d158`, oranye `#ff9f0a`, biru `#0a84ff`, cyan `#64d2ff`, ungu `#bf5af2`, kuning `#FFD60A`.
@@ -27,12 +28,14 @@ Semuanya sudah jadi alat bersama. Jangan menulis ulang di dalam satu film:
 ## Komponen
 - **Callout pin 3D**: titik putih bercincin + garis rambut + kartu kaca kecil (titik aksen, judul 11·sc/600,
   keterangan 9,5·sc redup). Jaga di atas area caption (geser kartunya ke atas).
-- **Popup lokasi** (`lokasi`): memperkenalkan tempat, dan **menemani selama tempat itu dibahas**. Pasang klipnya sepanjang
-  kalimat narasinya, bukan hanya saat pertama terlihat. Kamera menyorot tempat yang sama dari titik lain: tambah klip
-  bernama sama tepat setelahnya, kartunya menyambung dan penandanya pindah. Di luar layar atau di belakang kamera, penanda
-  tertahan di tepi ke arah tempatnya seperti penanda peta GTA, dan garisnya tetap ada. Letak kartu diatur lewat `arah`
-  (0 kanan, 90 atas, 180 kiri) dan `garis`. Jangan menutupi wajah, angka, atau alat yang sedang dijelaskan. Hitungannya di
-  `src/graphics/follow.ts`, pakai itu untuk grafis lain yang mengikuti benda. Ikon di `src/graphics/icons.ts`.
+- **Popup lokasi** (`lokasi`): memperkenalkan tempat. Aturan pemilik project (24 Desember 2026):
+  - Satu tempat **sekali saja** di sepanjang film. Muncul lagi, walau disorot dari sudut lain, jadi distraksi.
+  - Titiknya **tidak pernah pindah** dan tidak menandai titik lain. Pilih satu titik yang terlihat paling lama.
+  - Menemani selama tempat itu dibahas narasi, lalu selesai. Hilangkan saat kamera masuk ke suasana lain, misalnya menyelam.
+  - Tempatnya di luar layar: kartunya saja yang menempel di tepi dan mengikuti arahnya. Tanpa garis, panah, atau cahaya.
+  - Isinya nama tempat saja, tanpa keterangan, ukuran 26·sc.
+  - Jangan menutupi wajah, angka, atau alat yang sedang dijelaskan: atur `arah` (0 kanan, 90 atas, 180 kiri) dan `garis`.
+  - Hitungannya di `src/graphics/follow.ts`, pakai itu untuk grafis lain yang mengikuti benda. Ikon di `src/graphics/icons.ts`.
 - **Kartu judul/pembuka/penutup**: kartu kaca di tengah, judul + subjudul redup, tanpa garis aksen tebal.
 - **Hitung mundur**: kapsul "Sirene peledakan · area steril" + titik merah berdenyut; angka tipis besar (weight 200, 96·sc); tanpa kata "FIRE".
 - **Pencacah waktu** (T + ms): kapsul mono kecil; tidak tumpang tindih dengan hitung mundur.

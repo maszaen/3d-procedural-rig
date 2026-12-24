@@ -15,6 +15,7 @@ import { FilmSound, type SoundFrame } from '../sound/film';
 import type { RigmoProject } from './rigmoFormat';
 import type { RigmoSession } from './rigmoSession';
 import { FPS, lineFrames, subtitleAt, type Line } from './scene';
+import { FILM_FONT } from '../graphics/font';
 
 export interface FilmRenderOptions {
   /** Nama job (folder output `renders/<job>/`). Huruf, angka, `_`, `-`. */
@@ -288,7 +289,7 @@ export class FilmRenderJob {
 /** Subtitle di pita hitam bawah bila cukup lega, atau di atas gambar. `bottom` = tepi bawah gambar. */
 export function drawSubtitle(g: CanvasRenderingContext2D, text: string, width: number, height: number, bottom: number) {
   const size = Math.round(height * 0.034), bar = height - bottom;
-  g.font = `500 ${size}px "Segoe UI", Arial, sans-serif`;
+  g.font = `500 ${size}px ${FILM_FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const lines = wrapText(g, text, width * 0.8), y = bar > size * 1.8 ? bottom + bar / 2 : height - size * 1.6;

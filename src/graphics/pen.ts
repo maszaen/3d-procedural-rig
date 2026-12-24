@@ -2,7 +2,9 @@
  * Pena grafis film: kapsul dan kartu kaca gelap kecil, huruf kalimat, gaya widget Apple (disetujui pemilik project).
  * Semua grafis 2D digambar lewat ini supaya satu gaya. Aturan bentuknya: .claude/skills/rigmo-overlay-ui.
  */
-export const SANS = '-apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif';
+import { FILM_FONT, fontsReady } from './font';
+
+export const SANS = FILM_FONT;
 export const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace';
 export const TEXT = 'rgba(255,255,255,0.96)';
 export const MUTED = 'rgba(235,235,245,0.62)';
@@ -23,6 +25,7 @@ export const ease = (v: number) => 1 - (1 - clamp01(v)) ** 3;
 export const fadeIn = (t: number, dur: number, fade = 0.35) => Math.min(clamp01(t / fade), clamp01((dur - t) / fade));
 
 const stills = new Map<string, HTMLCanvasElement>();
+void fontsReady.then(() => stills.clear());
 
 export class Pen {
   /** Satu satuan desain. Sama di layar tegak, lebar, dan sinema. */
