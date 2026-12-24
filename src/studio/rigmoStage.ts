@@ -617,7 +617,7 @@ export class RigmoStage {
   /** Terakhir kali ada yang berubah: input, data, gerak kamera, atau hitungan latar. */
   private stirredAt = 0;
   private lastView = new THREE.Matrix4();
-  /** Studio diam lebih dari sedetik: gambar cukup sesekali, supaya kartu grafis dan baterai ikut istirahat. */
+  /** Studio diam lebih dari sedetik: gambar cukup sesekali, supaya kartu grafis dan panel ikut istirahat. */
   private resting(now: number) {
     const s = this.session, view = this.engine.cam.camera.matrixWorld;
     const busy = s.studioMode !== 'animate' || s.playing || !!s.sceneRec || this.takeRecorder.active || !!this.renderJob?.active || this.engine.held.size > 0;

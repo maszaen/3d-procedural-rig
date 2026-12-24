@@ -23,6 +23,13 @@ export interface DesktopBridge {
   onFile(fn: (file: OpenedFile) => void): void;
 }
 
+declare global {
+  interface Window {
+    /** Diisi desktop/preload.cjs. */
+    rigmoDesktop?: DesktopBridge;
+  }
+}
+
 export const desktop = (): DesktopBridge | undefined => (typeof window === 'undefined' ? undefined : window.rigmoDesktop);
 /** Bukan tab browser: Ctrl+W dan Alt sepenuhnya milik Rigmo. */
 export const isDesktop = () => !!desktop();

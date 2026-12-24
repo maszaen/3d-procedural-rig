@@ -65,6 +65,9 @@ function load(url: string): Promise<AudioBuffer | null> {
   return job;
 }
 
+/** Isi rekaman yang dirujuk scene, untuk ditampilkan atau diukur. null = filenya tidak ada. */
+export const readSound = (url: string) => load(mediaUrl(url));
+
 function clipsOf(p: RigmoProject): Clip[] {
   const track = (t: AudioTrack, bus: Bus, i: number): Clip => ({
     key: `${bus}${i}`, bus: t.direct ? 'direct' : bus, url: mediaUrl(t.url), from: t.f0 / p.fps, to: t.f1 / p.fps,

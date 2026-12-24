@@ -16,6 +16,7 @@ build/
 
 # Production
 /dist
+/dist-app
 
 # Environment variables
 .env

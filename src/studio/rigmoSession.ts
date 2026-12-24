@@ -83,6 +83,7 @@ import {
   makeCurve,
   cutEndFrame,
   parseRigmoJson,
+  type AudioTrack,
   rigmoId,
   serializeRigmoFile,
   type ActorTargetBone,
@@ -163,6 +164,8 @@ interface PersistedSessionUi {
   selectedCameraId?: string | null;
   exactFrame?: number;
 }
+
+export type SoundBus = 'music' | 'ambience';
 
 export type SelectedTimelineItem =
   | { kind: 'camKey'; cameraId: string; channel: CamChannel; keyId: string }
@@ -3200,6 +3203,36 @@ export class RigmoSession {
       Math.min(p.workArea[0], p.duration - 1),
       wasFullWork ? p.duration : Math.max(1, Math.min(p.duration, p.workArea[1] + (p.workArea[1] > fromFrame ? deltaFrames : 0))),
     ];
+  }
+
+  /* ───────── suara di timeline ───────── */
+
+  /** Musik dan suasana di scene ini, dengan tempatnya di data scene. */
+  get sounds(): Array<{ bus: SoundBus; i: number; track: AudioTrack }> {
+    const { music = [], ambience = [] } = this.project.aiStage;
+    return [...music.map((track, i) => ({ bus: 'music' as const, i, track })), ...ambience.map((track, i) => ({ bus: 'ambience' as const, i, track }))];
+  }
+
+  /** Taruh rekaman di playhead, sampai habis atau sampai akhir scene. */
+  addSound(url: string, seconds: number, bus: SoundBus = 'music') {
+    this.pushUndoSnapshot();
+    const st = this.project.aiStage, f0 = Math.min(this.frame, this.project.duration - 2);
+    const track: AudioTrack = { url, f0, f1: Math.min(this.project.duration, f0 + Math.max(2, Math.round(seconds * FPS))), gain: 1, fadeIn: 0, fadeOut: 0, offset: 0 };
+    st[bus] = [...(st[bus] ?? []), track];
+    this.commit();
+  }
+
+  updateSound(bus: SoundBus, i: number, patch: Partial<AudioTrack>) {
+    const st = this.project.aiStage;
+    st[bus] = st[bus]?.map((t, k) => (k === i ? { ...t, ...patch } : t));
+    this.commit();
+  }
+
+  removeSound(bus: SoundBus, i: number) {
+    this.pushUndoSnapshot();
+    const st = this.project.aiStage;
+    st[bus] = st[bus]?.filter((_, k) => k !== i);
+    this.commit();
   }
 
   /** Taruh klip grafis. `end` = di ujung timeline sebagai layar penuh, selain itu di playhead. */

@@ -6,17 +6,18 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { ALL_FORMATS, FilePathSource, Input } from 'mediabunny';
-import { clean, quit, root, start } from './desktop-app.mjs';
+import { clean, installed, quit, root, start } from './desktop-app.mjs';
 
 const t0 = Date.now(), cli = join(process.cwd(), 'scripts', 'rigmo.mjs'), sound = join(process.cwd(), 'public', 'audio', 'sfx', 'horse_snort.mp3');
-const rigmo = async (...args) => (await promisify(execFile)(process.execPath, [cli, ...args], { cwd: root })).stdout;
+// Yang terpasang dipanggil lewat `rigmo` di folder kerjanya, tanpa Node dan tanpa kode sumber.
+const rigmo = async (...args) => (await promisify(execFile)(...(installed ? [join(root, process.platform === 'win32' ? 'rigmo.cmd' : 'rigmo'), args] : [process.execPath, [cli, ...args]]), { cwd: root, shell: installed && process.platform === 'win32' })).stdout;
 let n = 0;
 const ok = (v, text) => {
   assert.ok(v, text);
   n++;
   if (process.env.RINCI) console.log(((Date.now() - t0) / 1000).toFixed(1), text);
 };
-const { app, page, errors } = await start(process.env.RIGMO_TERPASANG);
+const { app, page, errors } = await start();
 try {
   const S = (f, a) => page.evaluate(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a]);
   const until = (f, a) => page.waitForFunction(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a], { timeout: 15000 });
@@ -30,6 +31,11 @@ try {
     window.rigmo.session.setStudioMode('animate');
   });
   const home = join(root, 'projects', 'uji_keluar_masuk'), scene = join(home, 'scenes', readdirSync(join(home, 'scenes'))[0]);
+
+  if (installed) {
+    for (const f of ['AGENTS.md', 'CLAUDE.md', 'tsconfig.json']) ok(existsSync(join(root, f)), `${f} disiapkan di folder kerja`);
+    ok(await page.evaluate(() => window.rigmoDesktop.folder().then((f) => !f.fixed)), 'folder kerja bisa diganti');
+  }
 
   /* Skrip ditulis di disk, langsung dipakai. Salah tulis tidak menghentikan aplikasi. */
   const script = (text) => writeFileSync(join(home, 'skrip', 'index.ts'), text);
@@ -104,8 +110,36 @@ try {
   await until((S) => S.cameras.length === 2);
   ok(await S((S) => S.look.at().contrast === 2.5 && S.mapLib.items.length === 1), 'look, map, dan kamera masuk lagi');
 
-  /* Render ke tempat pilihan, tanpa program lain. */
+  /* Suara dari file, digeser dan dipotong di timeline. */
   await rigmo('buka', 'uji_keluar_masuk');
+  await S((S) => { S.project.aiStage.music = []; S.timeline.set({ editor: 'camera', mode: 'dope' }); S.commit(); S.seek(6); });
+  await answer({ open: [join(root, 'dengus kuda.mp3')] });
+  await page.getByRole('button', { name: '+ Suara' }).click();
+  await page.getByText('Dari file…').click();
+  await until((S) => S.sounds.length === 1);
+  const before = await S((S) => S.sounds[0].track);
+  ok(before.url === 'media/dengus-kuda.mp3' && before.f0 === 6 && before.f1 > 15, `suara ditaruh di playhead: ${JSON.stringify(before)}`);
+  const bar = await page.locator('section[aria-label="Timeline"] [title^="dengus-kuda"]').boundingBox(), per = await page.evaluate(() => (document.querySelector('section[aria-label="Timeline"]').clientWidth - 232) / window.rigmo.session.timeline.view.span);
+  await S((S) => S.timeline.set({ magnet: false }));
+  await page.mouse.move(bar.x + 1.5, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + 1.5 + per * 3, bar.y + bar.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const cut = await S((S) => S.sounds[0].track);
+  ok(cut.f0 === 9 && cut.f1 === before.f1 && Math.abs(cut.offset - 3 / 24) < 1e-6, `tepi kiri memotong awal rekamannya: ${JSON.stringify(cut)}`);
+
+  /* Grafis dan pemeran sebagai file. */
+  await S((S) => { S.seek(0); S.addMotionClip('lokasi', false, 2, { judul: 'Tempat Uji' }); });
+  await answer({ save: join(root, 'grafis.rigmo') });
+  await page.locator('aside').getByRole('button', { name: 'Ekspor', exact: true }).click();
+  await until((S) => S.sceneRecResult?.text.startsWith('Grafis tersimpan'));
+  await S((S) => S.deleteMotionClip(S.motionClips[0].id));
+  await answer({ open: [join(root, 'grafis.rigmo')] });
+  await page.keyboard.press('Control+o');
+  await until((S) => S.motionClips.length === 1);
+  ok(await S((S) => S.motionClips[0].data.judul === 'Tempat Uji'), 'grafis masuk lagi dengan isinya');
+
+  /* Render ke tempat pilihan, tanpa program lain. */
   const said = await rigmo('render', '--keluar=hasil/film uji.mp4', '--ukuran=720', '--dari=2', '--sampai=14').catch((e) => { throw new Error(e.stderr || e.message); });
   const film = join(root, 'hasil', 'film uji.mp4');
   ok(said.includes('12 frame tersimpan') && existsSync(film), 'rigmo render');

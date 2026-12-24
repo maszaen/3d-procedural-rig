@@ -77,6 +77,7 @@ export function snapFrames(session: RigmoSession): number[] {
   for (const list of allCamKeyLists(session.selectedCamera)) for (const k of list) out.add(k.frame);
   for (const k of p.aiStage.keys) if (k.kind !== 'move' && k.kind !== 'pose' && k.kind !== 'horseMove') out.add(k.frame);
   for (const fx of p.aiStage.fx ?? []) out.add(fx.f0);
+  for (const { track } of session.sounds) out.add(track.f0).add(track.f1);
   for (const w of session.timeWarps) out.add(w.f0).add(w.f1);
   if (session.animSel) for (const f of framesOfTrack(session.animTrack(session.animSel.actorId))) out.add(f);
   for (const ks of Object.values(session.look.data.keys ?? {})) for (const k of ks ?? []) out.add(k.f);

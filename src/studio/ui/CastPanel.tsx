@@ -6,6 +6,7 @@
  *    dari pustaka garmen; untuk kuda: bulu, surai, ekor, pelana, selimut, dan perlengkapan lain).
  *  • Di scene ini: daftar pemeran scene aktif, ganti asetnya, ganti nama, hapus.
  */
+import { fileAction } from './fileActions';
 import { useState, useSyncExternalStore } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
@@ -178,6 +179,9 @@ export function CastPanel({ session, stage }: { session: RigmoSession; stage: Ri
             <div className="flex gap-[4px]">
               <Btn className="flex-1" onClick={() => setCopyName(`${asset.name} (salinan)`)} title="Buat aset baru dari aset ini">
                 Salin jadi aset baru
+              </Btn>
+              <Btn title="Simpan pemeran ini ke file, untuk dipakai di komputer lain" onClick={() => void fileAction(session, 'pemeran', asset.id)}>
+                Ekspor
               </Btn>
               {!builtin && (
                 <Btn

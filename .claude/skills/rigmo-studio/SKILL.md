@@ -28,6 +28,8 @@ Film baru yang mengulang sesuatu yang sudah terdaftar dianggap belum selesai.
 | Potongan kostum | `src/studio/wardrobeParts.ts` | |
 | Grafis | `src/graphics/clips.ts` | `npm test graphics` |
 | Rekaman, efek suara | `src/sound/library.ts` | `npm test sound` |
+| Jenis file ekspor dan impor | `PARTS` di `src/studio/exchange.ts` | `npm run test:standalone` |
+| Perintah `rigmo` | `src/studio/commands.ts` dan `scripts/rigmo.mjs` | `npm run test:standalone` |
 | Pintasan | `src/studio/shortcuts.ts` | `npm test shortcuts -- --tulis` |
 | Fungsi yang bisa dipakai film lain | `TOOLS` di `src/catalog.ts` | |
 
@@ -75,7 +77,8 @@ npm run film  -- <project> <scene> --video      # pratinjau bersuara
 ```bash
 npm run types
 npm test
-npm run test:ui      # bila menyentuh editor
+npm run test:ui          # bila menyentuh editor
+npm run test:standalone  # bila menyentuh file, skrip project, atau render
 npm run build
 ```
 

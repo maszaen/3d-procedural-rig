@@ -38,6 +38,10 @@ assert.equal(up.version, 3);
 assert.equal(up.maps[0].base, 'gold_mine');
 assert.ok(up.projects.every((p) => p.mapId === 'gold_mine'));
 assert.throws(() => parseRigmoJson('{"format":"lain"}'));
+/* Suara milik satu film pindah ke folder project. Rekaman bawaan aplikasi tetap. */
+const heard = structuredClone(file);
+heard.projects[0].aiStage.music = ['/audio/wpit07/lagu.mp3', '/audio/music/showdown.mp3', 'media/baru.mp3'].map((url) => ({ url, f0: 0, f1: 9, gain: 1, fadeIn: 0, fadeOut: 0 }));
+assert.deepEqual(parseRigmoJson(JSON.stringify(heard)).projects[0].aiStage.music!.map((t) => t.url), ['media/lagu.mp3', '/audio/music/showdown.mp3', 'media/baru.mp3']);
 
 // Folder project: satu file per scene, yang tidak berubah tidak ditulis ulang, yang dihapus masuk trash.
 const root = mkdtempSync(join(tmpdir(), 'rigmo-'));

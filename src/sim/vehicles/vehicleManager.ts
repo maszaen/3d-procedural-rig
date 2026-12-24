@@ -149,7 +149,7 @@ export interface VehicleHud {
 }
 export type VehicleKind = 'truck' | 'pickup' | 'excavator';
 
-interface VehicleBase {
+export interface VehicleBase {
   id: string;
   kind: VehicleKind;
   label: string;

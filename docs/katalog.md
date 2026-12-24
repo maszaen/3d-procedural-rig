@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (38)
+- [Alat kode](#alat-kode) (43)
 
 ## Base map
 
@@ -497,6 +497,11 @@ Daftar baru di `src/catalog.ts`.
 | `registerFilmSet` | `src/studio/filmSets.ts` | Properti, pose, dan gerak yang hanya ada di satu scene. Ditulis di projects/<project>/skrip/, dimuat saat project dibuka. |
 | `asset` | `src/assets/catalog.ts` | Membuat benda dari katalog di dalam film set. |
 | `useLive` | `src/studio/ui/live.tsx` | Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman. |
+| `openDialog` | `src/studio/ui/Dialogs.tsx` | Jendela pertanyaan: nama, konfirmasi, pemilih map, atau isi sendiri. Bisa dibuka dari mana saja. |
+| `saveFile` | `src/desktop.ts` | Menyimpan dan membuka file lewat dialog sistem, atau unduhan kalau di browser. |
+| `PARTS` | `src/studio/exchange.ts` | Bagian project yang bisa diekspor dan diimpor sebagai file .rigmo. |
+| `COMMANDS` | `src/studio/commands.ts` | Yang bisa diminta AI lewat perintah `rigmo` ke aplikasi yang sedang terbuka. |
+| `addMedia` | `src/studio/media.ts` | Memasukkan suara ke folder project. Alamatnya ditulis `media/<file>` di data scene. |
 | `planPath` | `src/studio/actorPath.ts` | Jalur melengkung untuk aktor, dengan rem di tikungan. |
 | `reachPlan` | `src/studio/performance.ts` | Memilih tangan dan pijakan untuk meraih sebuah titik. |
 | `transfer` | `src/studio/performance.ts` | Mengangkat dan menaruh barang dua tangan (IK). |

@@ -2,6 +2,7 @@
  * TakeRecorderOverlay.tsx — Tombol rekam take di Playtest (F9) + daftar take terbaru.
  * Take = gerak procedural (jalan, lari, naik/turun kuda, dst.) yang nanti dipasang & di-bake di timeline aktor.
  */
+import { fileAction } from './fileActions';
 import { useEffect, useState } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
@@ -81,6 +82,14 @@ export function TakeRecorderOverlay({ session, stage }: { session: RigmoSession;
                 </span>
               )}
               <span className="font-mono text-[10px] text-[#8A8A8A]">{(t.n / 24).toFixed(1)}s</span>
+              <button
+                type="button"
+                title="Simpan rekaman gerak ini ke file"
+                onClick={() => void fileAction(session, 'gerak', t.id)}
+                className="cursor-pointer rounded-[3px] px-1 text-[10px] text-[#9A9A9A] hover:bg-[#3A3A3A] hover:text-white"
+              >
+                Ekspor
+              </button>
               <button
                 type="button"
                 title="Buang dari library (dipindah ke takes/trash)"

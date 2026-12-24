@@ -17,7 +17,8 @@ export interface Bundle {
 
 /** Susun satu berkas TypeScript beserta yang diimpornya. */
 export async function bundleScript(root: string, entry: string): Promise<Bundle> {
-  const { build } = await import('esbuild');
+  // Di aplikasi yang terpasang, esbuild ada di folder aplikasinya (desktop/main.ts).
+  const { build } = (await import(process.env.RIGMO_ESBUILD ?? 'esbuild')) as typeof import('esbuild');
   try {
     const { outputFiles, metafile } = await build({
       entryPoints: [entry], absWorkingDir: root, bundle: true, write: false, metafile: true, format: 'cjs', platform: 'browser', target: 'es2022', sourcemap: 'inline', logLevel: 'silent',

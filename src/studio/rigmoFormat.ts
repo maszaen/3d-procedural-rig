@@ -470,6 +470,10 @@ function upgradeLight(map: RigmoMapSpec & { theme?: string }) {
 function upgradeSound(p: RigmoProject & { previewRecordedMix?: boolean }) {
   if (p.previewRecordedMix) for (const t of p.aiStage?.music ?? []) t.direct = true;
   delete p.previewRecordedMix;
+  // Dulu suara satu film disimpan bersama aset aplikasi. Sekarang di folder media project-nya.
+  const own = (url: string) => url.replace(/^\/audio\/(?!music\/|sfx\/)[^/]+\//, 'media/');
+  for (const t of [...(p.aiStage?.music ?? []), ...(p.aiStage?.ambience ?? [])]) t.url = own(t.url);
+  for (const k of p.aiStage?.keys ?? []) if (k.kind === 'line' && k.voice) k.voice.src = own(k.voice.src);
 }
 
 export function parseRigmoJson(raw: string): RigmoFile {

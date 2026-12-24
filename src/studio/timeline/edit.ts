@@ -18,7 +18,7 @@ export const EDITORS: Array<{ id: TimelineEditor; label: string; about: string }
   { id: 'look', label: 'Look', about: 'Cahaya, langit, kabut, dan filter warna' },
 ];
 /** Baris tambahan yang bisa disembunyikan lewat menu Tampilan. */
-export type RowId = 'speed' | 'story' | 'graphics' | 'dialog';
+export type RowId = 'speed' | 'story' | 'graphics' | 'sound' | 'dialog';
 
 interface Saved {
   editor: TimelineEditor;

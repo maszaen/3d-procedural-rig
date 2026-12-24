@@ -2,6 +2,7 @@
  * Panel Look: suasana (preset) dan semua slider cahaya, langit, udara, lensa, dan filter warna scene aktif.
  * Baris dibuat dari LOOK_PARAMS, jadi parameter baru otomatis muncul di sini. ◆ = key di playhead.
  */
+import { fileAction } from './fileActions';
 import { useState } from 'react';
 import { LOOK_GROUPS, LOOK_PARAMS, type LookParam } from '../../look/params';
 import { lookPresets } from '../../look/look';
@@ -112,6 +113,9 @@ export function LookPanel({ session }: { session: RigmoSession }) {
           <div className="flex gap-px">
             <Btn className="flex-1" title="Simpan tampilan sekarang supaya bisa dipakai di project mana pun" onClick={() => setName(`${preset?.name ?? 'Look'} 2`)}>
               Simpan sebagai preset
+            </Btn>
+            <Btn title="Simpan look scene ini ke file: slider, key, klip filter, dan preset yang dipakai" onClick={() => void fileAction(session, 'look')}>
+              Ekspor
             </Btn>
             {mine && (
               <Btn variant="danger" title="Hapus preset ini dari daftar. Scene yang memakainya tetap sama" onClick={() => void look.deletePreset(preset!.id)}>

@@ -14,6 +14,10 @@ renders/                                 gambar dan video hasil perintah
 rigmo-data/                              tempat sampah dan data komputer ini. Jangan diedit
 ```
 
+Yang sudah tersedia (map, kendaraan, benda, look, pose, grafis, suara) ada di [katalog](katalog.md). Bentuk data scene ada di
+tipe `RigmoProject` (`rigmo/studio/rigmoFormat`), dan contoh terbaiknya file scene yang sudah ada. Skrip diperiksa dengan
+`npx -p typescript tsc -p .`.
+
 ## Tiga cara mengubah film
 
 1. **Edit filenya.** Ubah JSON scene, simpan, selesai. Kalau di aplikasi masih ada editan yang belum tersimpan, user

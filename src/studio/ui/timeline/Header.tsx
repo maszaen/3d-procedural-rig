@@ -54,6 +54,7 @@ export function Header() {
     { label: 'Semua kamera', meta: check(timeline.allCameras), run: () => timeline.set({ allCameras: !timeline.allCameras }) },
     { label: 'Baris Kecepatan', meta: check(timeline.shows('speed')), run: () => timeline.toggleRow('speed') },
     { label: 'Baris Kejadian', meta: check(timeline.shows('story')), run: () => timeline.toggleRow('story') },
+    { label: 'Baris Suara', meta: check(timeline.shows('sound')), run: () => timeline.toggleRow('sound') },
     { label: 'Baris Dialog', meta: check(timeline.shows('dialog')), run: () => timeline.toggleRow('dialog') },
     { label: 'Baris Grafis 2D', meta: check(timeline.shows('graphics')), run: () => timeline.toggleRow('graphics') },
     session.file.projects.length > 1 && '-',

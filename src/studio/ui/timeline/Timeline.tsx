@@ -20,6 +20,7 @@ import { LookRows } from './LookRows';
 import { MotionRows } from './MotionRows';
 import { isPinch, LABEL_W, Row, snapFrames, ToolsContext, type EaseRequest, type MenuList, type Tools } from './parts';
 import { CLOSEST } from '../../timeline/view';
+import { SoundRow } from './SoundRow';
 import { DialogRow, GraphicsRow, Ruler, ShotRow, SpeedRow, StoryRow, timecode } from './TopRows';
 
 interface Popup { x: number; y: number }
@@ -242,6 +243,7 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
             <div ref={rows} className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
               {timeline.editor === 'camera' && timeline.shows('speed') && <SpeedRow />}
               {timeline.editor === 'camera' && timeline.shows('graphics') && <GraphicsRow />}
+              {timeline.editor !== 'look' && timeline.shows('sound') && <SoundRow />}
               {timeline.editor !== 'look' && timeline.shows('story') && <StoryRow />}
               {timeline.editor === 'camera' ? <CameraRows /> : timeline.editor === 'motion' ? <MotionRows /> : <LookRows />}
               {timeline.editor !== 'look' && timeline.shows('dialog') && <DialogRow />}

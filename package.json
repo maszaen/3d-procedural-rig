@@ -1,13 +1,14 @@
 {
   "name": "rigmo-max",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "desktop": "node scripts/desktop.mjs",
     "rigmo": "node scripts/rigmo.mjs",
+    "installer": "node desktop/installer.mjs",
     "preview": "vite preview",
     "test": "node scripts/test.mjs",
     "ts": "node scripts/run.mjs",
@@ -21,11 +22,9 @@
   "dependencies": {
     "@mediabunny/aac-encoder": "1.66.8",
     "@types/three": "^0.187.0",
-    "clsx": "2.1.1",
     "mediabunny": "1.66.8",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "tailwind-merge": "3.4.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

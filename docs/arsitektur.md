@@ -100,6 +100,7 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | `npm run test:ui` | Uji layar sungguhan |
 | `npm run test:desktop` | Uji aplikasi desktop |
 | `npm run test:standalone` | Uji file keluar masuk, skrip project, perintah `rigmo`, dan render |
+| `npm run installer` | Installer aplikasi, hasilnya di `dist-app/` |
 | `npm run rigmo -- <perintah>` | Bicara dengan aplikasi yang sedang terbuka, lihat [folder-kerja.md](folder-kerja.md) |
 | `npm run types` | Periksa tipe |
 | `npm run scene -- <project>/<scene>` | Tulis scene dari kode ke project. Kamera di Studio tidak disentuh |

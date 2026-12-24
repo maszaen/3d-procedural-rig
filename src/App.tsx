@@ -32,7 +32,7 @@ import {
   IconTarget,
   IconView3D,
 } from './studio/ui/BlenderIcons';
-import { desktop, isDesktop, type DesktopBridge } from './desktop';
+import { desktop, isDesktop } from './desktop';
 import { listenOutside } from './studio/outside';
 import { DialogHost } from './studio/ui/Dialogs';
 import { openRigmoFiles } from './studio/ui/fileActions';
@@ -77,8 +77,6 @@ declare global {
     };
     jointLab?: { store: JointLabStore };
     horseLab?: { store: HorseLabStore };
-    /** Diisi aplikasi desktop (desktop/preload.cjs). */
-    rigmoDesktop?: DesktopBridge;
   }
 }
 

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { rigmoApi } from '../server/api';
+import { prepareWorkspace } from './workspace';
 
 /* Pengaturan aplikasi di komputer ini: folder kerja dan folder terakhir tiap jenis file. */
 interface Settings { root?: string; dirs?: Record<string, string> }
@@ -33,6 +34,12 @@ const keep = (patch: Settings) => {
 const FIXED = process.env.RIGMO_ROOT;
 /** Folder kerja, berisi projects/, maps/, dan looks/. */
 const ROOT = FIXED ?? settings.root ?? path.join(app.getPath('documents'), 'Rigmo Max');
+if (!FIXED) {
+  // Berkas aplikasi yang terpasang, disusun desktop/installer.mjs.
+  process.env.ESBUILD_BINARY_PATH = path.join(process.resourcesPath, 'alat', process.platform === 'win32' ? 'esbuild.exe' : 'esbuild');
+  process.env.RIGMO_ESBUILD = pathToFileURL(path.join(process.resourcesPath, 'alat', 'esbuild.cjs')).href;
+  prepareWorkspace(ROOT, process.resourcesPath, process.env.APPIMAGE ?? process.execPath);
+}
 /** Tempat mencari halaman dan aset, berurutan. */
 const PAGES = process.env.RIGMO_PAGES?.split(path.delimiter) ?? [path.join(import.meta.dirname, 'halaman'), path.join(process.resourcesPath, 'publik')];
 /** Tiap folder kerja punya simpanan browser sendiri, supaya daftar project-nya tidak tercampur. */
@@ -219,6 +226,13 @@ else {
       const url = new URL(request.url);
       return url.pathname.startsWith('/__rigmo') ? store(request, url) : page(url);
     });
+    // Sambil mengedit kode, halamannya dari Vite tapi datanya tetap lewat aplikasi ini.
+    if (DEV) {
+      ses.protocol.handle('http', (request) => {
+        const url = new URL(request.url);
+        return url.origin === new URL(DEV).origin && url.pathname.startsWith('/__rigmo') ? store(request, url) : net.fetch(request, { bypassCustomProtocolHandlers: true });
+      });
+    }
     door();
     queue.push(...filesIn(process.argv));
     open();

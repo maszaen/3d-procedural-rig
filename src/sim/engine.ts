@@ -2618,6 +2618,7 @@ export class Engine {
   /* ───────── loop utama (Fixed 120Hz Simulation + Smooth Render) ───────── */
   private monitor = new Monitor();
   private frozen = false;
+  private restTick = 0;
   /** Lepas dari jam layar: gambar hanya maju lewat `step`. Untuk skrip dan uji. */
   freeze(on: boolean) {
     this.frozen = on;
@@ -2645,6 +2646,9 @@ export class Engine {
     if (!rest) this.fpsAvg = this.fpsAvg * 0.92 + (1 / Math.max(rawDt, 0.001)) * 0.08;
 
     this.timeline?.beforeFrame(now);
+    // Istirahat: hitungan latar tetap jalan, gambarnya cukup dua kali sedetik supaya panel yang dipakai tetap ringan.
+    this.restTick = rest ? (this.restTick + 1) % 5 : 0;
+    if (this.restTick) return;
     const live = !this.timeline?.drivesActor();
     const aim = live && this.capsLockOn && this.cam.follow && this.settings.playtestMode === 'human'
       && this.mountCtrl.state === 'unmounted' && this.rider.state === 'none' && !this.trainDriving

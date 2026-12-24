@@ -2,6 +2,7 @@
 import { clipData, getMotionScene, listMotionScenes, type ClipField } from '../filmOverlay';
 import type { RigmoSession } from '../rigmoSession';
 import { FPS } from '../scene';
+import { fileAction } from './fileActions';
 import { BlenderColor, BlenderPropRow, BlenderScrub, BlenderSection, BlenderSelect, Btn } from './BlenderWidgets';
 
 const box = 'h-[20px] w-full rounded-[4px] bg-[#1D1D1D] px-[8px] text-[11px] text-[#E6E6E6] outline-none focus:ring-1 focus:ring-[#4772B3]';
@@ -99,6 +100,7 @@ export function GraphicPanel({ session }: { session: RigmoSession }) {
       </BlenderSection>
       <div className="flex gap-[4px] px-2.5 pt-1">
         <Btn onClick={() => session.selectTimelineItem(null)}>Tambah grafis lain</Btn>
+        <Btn title="Simpan grafis ini ke file, untuk dipakai di project lain" onClick={() => void fileAction(session, 'grafis', clip.id)}>Ekspor</Btn>
         <Btn onClick={() => session.deleteMotionClip(clip.id)}>Hapus</Btn>
       </div>
     </div>

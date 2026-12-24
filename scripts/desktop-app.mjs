@@ -1,6 +1,6 @@
 /** Aplikasi desktop sungguhan untuk uji, datanya di folder sementara. */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import electron from 'electron';
@@ -14,11 +14,15 @@ if (linux && !process.env.DISPLAY) process.exit(spawnSync('xvfb-run', ['-a', '-s
 export const root = mkdtempSync(join(tmpdir(), 'rigmo-desktop-'));
 const home = mkdtempSync(join(tmpdir(), 'rigmo-user-'));
 process.env.RIGMO_ROOT = root;
-const { main, env } = await prepare();
-/** `installed` = berkas aplikasi yang sudah dipaketkan. Kosong = dari kode sumber. */
-export async function start(installed) {
+/** Berkas aplikasi hasil `npm run installer -- --folder`. Kosong = dari kode sumber. */
+export const installed = process.env.RIGMO_TERPASANG;
+const { main, env } = installed ? {} : await prepare();
+export async function start() {
   const args = [`--user-data-dir=${home}`, ...(linux ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [])];
-  const app = await _electron.launch(installed ? { executablePath: installed, args, timeout: 60000 } : { executablePath: electron, args: [...args, main], env, timeout: 60000 });
+  const { RIGMO_ROOT: _, ...plain } = process.env;
+  // Yang terpasang membaca folder kerjanya dari pengaturan, seperti setelah user memilihnya.
+  if (installed) writeFileSync(join(home, 'pengaturan.json'), JSON.stringify({ root }));
+  const app = await _electron.launch(installed ? { executablePath: installed, args, env: plain, timeout: 60000 } : { executablePath: electron, args: [...args, main], env, timeout: 60000 });
   const page = await app.firstWindow(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 120000 });
