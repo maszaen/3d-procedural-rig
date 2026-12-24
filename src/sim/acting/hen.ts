@@ -36,6 +36,8 @@ export class Hen {
   private flaps: Flap[] = [];
   private layers: Layer[] = [];
   private gazes: Array<{ t: number; to: null | ((t: number) => T.Vector3) }> = [];
+  /** Saat pose dipotong langsung: leher yang tertinggal tidak terbawa melewatinya. */
+  private cuts: number[] = [];
   private carries: Array<{ t0: number; t1: number; at: (t: number) => { p: T.Vector3; yaw: number } }> = [];
   private rows = new Float32Array(0);
   private from = 0;
@@ -47,6 +49,7 @@ export class Hen {
     const { W, N, ...rest } = p;
     if (W !== undefined) { rest.wl = W; rest.wr = W; }
     if (N) { rest.nx = N[0]; rest.ny = N[1]; rest.nz = N[2]; }
+    if (kind === 'cut') this.cuts.push(t);
     this.body.to(t, rest, d, kind);
     return this;
   }
@@ -115,7 +118,9 @@ export class Hen {
   }
 
   draw(t: number, m: HenModel) {
-    const g = (k: HenKey, late = 0) => this.get(k, t - late), s = this.home.scale ?? 1, seed = this.home.seed ?? 1, life = g('life'), wob = (n: number, hz = 0.7) => smoothNoise((t / 24) * hz * 2, seed * 9 + n) * life;
+    let after = -Infinity;
+    for (const c of this.cuts) if (c <= t && c > after) after = c;
+    const g = (k: HenKey, late = 0) => this.get(k, Math.max(t - late, Math.min(t, after + 1e-3))), s = this.home.scale ?? 1, seed = this.home.seed ?? 1, life = g('life'), wob = (n: number, hz = 0.7) => smoothNoise((t / 24) * hz * 2, seed * 9 + n) * life;
     const far = this.row(t, 6), pace = this.row(t, 7), walk = clamp(pace / 0.02, 0, 1) * g('bobbing'), grip = this.held(t)?.at(t), yaw = (grip ? grip.yaw : g('yaw')) * DEG, sp = this.space?.(t);
     const root = m.root;
     root.position.set(g('x'), this.height(t), g('z'));

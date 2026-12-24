@@ -108,8 +108,8 @@ show.shot('bayangan', 57, { cam: [{ f: 0, eye: [-5.0, 1.62, 1.35], at: [-2.62, 1
   // Dingin. Satu mata terbuka. Senyumnya kaku.
   J.kick(f(14), 'hr', 7, 9, 5).kick(f(14), 'sq', -0.04, 9, 5).look(f(18), 'silau.2', 2).pose(f(19), { hp: 2 }, 4).gaze(f(19), [-6, 1.5, 0], 0, 2).look(f(27), 'kaku.1', 2.5).pose(f(27), { bend: 0, A: [0.75, -0.2, 0.15] }, 5);
   B.kick(f(16), 'hr', -6, 9, 5).look(f(23), 'polos.2', 2).pose(f(23), { hp: 0 }, 3).gaze(f(23), [-6, 1.4, -0.4], 0, 2).look(f(28), 'senang.5', 2).pose(f(28), { R: [0.4, 0.62, 0.3], L: [0.3, -0.8, 0.1] }, 3).layer('rx', f(31), f(43), (t) => 0.22 * Math.sin(t * 1.0));
-  J.look(f(37), 'takut.3', 2).pose(f(37), { hy: -52 }, 2.5).gaze(f(36), head(B), 0, 1.5).pin('R', f(40), f(57), (t) => B.part('R', Math.min(t, f(40))).add(v(0, -0.02 - 0.05 * Math.max(0, Math.min(8, t - f(42))), 0)), { in: 2, space: 'world', stretch: 1.3 });
-  B.pin('R', f(42), f(57), (t) => J.part('R', t), { in: 1, space: 'world' }).look(f(43), 'bingung.1', 1.5).look(f(49), 'takut.1', 2); J.pose(f(46), { hy: 0 }, 3).gaze(f(46), [-6, 1.5, 0], 0, 1.5).look(f(47), 'takut.2', 2); cue(f(50), 'glek', 0.8);
+  J.look(f(37), 'takut.3', 2).pose(f(37), { hy: -52 }, 2.5).gaze(f(36), head(B), 0, 1.5).pin('R', f(40), f(56.9), (t) => B.part('R', Math.min(t, f(40))).add(v(0, -0.02 - 0.05 * Math.max(0, Math.min(8, t - f(42))), 0)), { in: 2, out: 0, space: 'world', stretch: 1.3 });
+  B.pin('R', f(42), f(56.9), (t) => J.part('R', t), { in: 1, out: 0, space: 'world' }).look(f(43), 'bingung.1', 1.5).look(f(49), 'takut.1', 2); J.pose(f(46), { hy: 0 }, 3).gaze(f(46), [-6, 1.5, 0], 0, 1.5).look(f(47), 'takut.2', 2); cue(f(50), 'glek', 0.8);
 });
 
 /* ═════════ Semua korban ═════════ */

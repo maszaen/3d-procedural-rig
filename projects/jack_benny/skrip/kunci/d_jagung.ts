@@ -35,7 +35,7 @@ show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [2.6, 1.78, 3.25], at: [1.2, 
   H.pose(f(-0.5), { x: NEST[0], y: NEST[1], z: NEST[2], yaw: -90, up: 0.4, lid: 0.6, brow: 0, N: [0, 0, 0], beak: 0, comb: 0 }, 1, 'cut').gaze(f(16), () => grain).pose(f(17), { lid: 0.42, N: [0, 0.05, 0.03], hr: 18, brow: 0.3 }, 2.5); cue(f(17), 'petok kecil', 0.7);
   H.hop(f(22), 7, 0.22).flap(f(22), f(30), 10, 0.6, 0.9).pose(f(22), { x: 2.02, z: 0.18, y: F, yaw: -88, hr: 0, up: 0.86 }, 7, 'line').pose(f(30), { x: 1.9 }, 9, 'line'); cue(f(29), 'tap', 0.5);
   eaten.grain = f(43); H.pose(f(39), { x: 1.86, yaw: -96 }, 3).peck(f(43), [0, -0.27, 0.1], -62); cue(f(43), 'tok', 0.9);
-  H.pose(f(44), { x: 2.02, z: -0.34, yaw: -62 }, 5, 'line').pose(f(47), { N: [0, 0.07, -0.02], hp: 24, lid: 0.8 }, 2.5).kick(f(48), 'ny', 0.02, 6, 6).pose(f(54), { hp: 0, lid: 0.42, N: [0, 0.02, 0] }, 3); cue(f(48), 'glek', 0.5);
+  H.hop(f(44), 6, 0.08).pose(f(44), { x: 1.53, z: -0.44, yaw: 20 }, 6, 'line').pose(f(47), { N: [0, 0.07, -0.02], hp: 24, lid: 0.8 }, 2.5).kick(f(48), 'ny', 0.02, 6, 6).pose(f(54), { hp: 0, lid: 0.42, N: [0, 0.02, 0] }, 3); cue(f(48), 'glek', 0.5);
   // Butir. Ayam. Kunci. Ayam. Kunci. Ohoo.
   J.look(f(43), 'sadar.3', 1.5).pose(f(43), { hsq: 0.05 }, 2, 'pop').look(f(48), 'selidik.3', 2).pose(f(49), { hsq: 0 }, 3);
   const hop: Array<[number, () => ReturnType<typeof v>, number]> = [[47, () => H.headAt(f(47)), -20], [50.5, keyPoint, -9], [54, () => H.headAt(f(54)), -20], [57.5, keyPoint, -9]];
@@ -44,7 +44,7 @@ show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [2.6, 1.78, 3.25], at: [1.2, 
   for (const n of [65, 67.5]) { J.face.ch.browYL.kick(f(n), 0.7, 5, 2.5); J.face.ch.browYR.kick(f(n), 0.7, 5, 2.5); }
   // Tangannya merayap ke jagung Benny.
   steal = f(75);
-  J.pin('R', f(69), f(82), (t) => B.part('L', t), { in: 5, out: 1, space: 'world', stretch: 1.4 });
+  J.pin('R', f(69), f(77.9), (t) => B.part('L', t), { in: 5, out: 0, space: 'world', stretch: 1.4 });
   J.look(f(71), 'licik.5', 1.5).gaze(f(69), () => B.headAt(f(69)), 0.2, 1.5); B.look(f(77), 'bingung.1', 1.5);
 });
 
@@ -59,7 +59,7 @@ show.shot('jejak jagung', 106, { cam: [{ f: 0, eye: [1.85, 2.1, 4.6], at: [1.22,
   B.pose(f(-0.5), { ...flat, x: 0.2, z: 0.36, y: F, yaw: 62, hip: 0.6, bend: 14, lw: 0, rw: 0, A: [0.1, -0.5, 0.5] }, 1, 'cut').look(f(-0.5), 'bingung.1', 1, {}, 'cut').gaze(f(-0.5), head(J), 0.2, 0.1).pose(f(10), { hy: -26 }, 3).look(f(12), 'selidik.2', 2).gaze(f(12), (t) => H.headAt(t), 0.15, 3).look(f(25), 'kagum.1', 2).pose(f(24), { hip: 0.66, A: [-0.1, 0.02, 0.42] }, 3).look(f(39), 'takut.1', 2).look(f(47), 'kagum.2', 2);
   // Setiap langkah ayam, Benny ikut naik turun.
   for (const n of [12, 26, 42]) B.kick(f(n), 'hip', -0.05, 5, 5).kick(f(n), 'hp', -7, 5, 5);
-  H.pose(f(-0.5), { x: 1.98, z: 0.2, y: F, yaw: -84, up: 0.86, lid: 0.42, brow: 0, hr: 0 }, 1, 'cut').gaze(f(-0.5), (t) => J.part('R', t).add(v(1.5, 0, -1.6)));
+  H.pose(f(-0.5), { x: 1.56, z: -0.4, y: F, yaw: 30, up: 0.86, lid: 0.42, brow: 0, hr: 0 }, 1, 'cut').gaze(f(-0.5), (t) => J.part('R', t).add(v(1.5, 0, -1.6))).pose(f(4), { x: 1.98, z: 0.2, yaw: 30 }, 5, 'line').pose(f(8), { yaw: -84 }, 2.5);
   // Jentikan: butir melayang, ayam mengikuti, butir berikutnya lebih tinggi.
   const flick = [2, 16, 31, 48], hit = [12, 26, 42, 60];
   flick.forEach((n, i) => {

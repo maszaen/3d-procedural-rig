@@ -5,7 +5,7 @@ import { dizzyStars, egg, halo, pie, splat, tomato } from 'rigmo/assets/slapstic
 import type { Human, V3 } from 'rigmo/sim/acting/human';
 import { F, KEY, arc, benny as B, billy as K, bursts, clara as C, cue, doc as D, hank as N, hen as H, jack as J, local, moe as M, nearBar, onLens, prop, rock, rosa as R, show, swing, v, walt as W, wear, world } from './panggung';
 import { head } from './a_buka';
-import { Toy, toon } from 'rigmo/assets/toy';
+import { Toy } from 'rigmo/assets/toy';
 import { flat } from './b_tangan';
 import { run, type Way } from './lari';
 import { door, lock, revenge } from './f_bebas';
@@ -122,7 +122,7 @@ show.shot('kunci lagi', 48, { cam: [{ f: 0, eye: [-4.95, 2.02, 0.42], at: [-1.0,
   for (const h of [R, C, K]) h.pose(f(-0.5), { x: 60 }, 1, 'cut'); H.pose(f(-0.5), { x: 60 }, 1, 'cut');
   for (const [h, x, z, n] of heads) { h.pose(f(-0.5), { ...flat, ...free, x, z, y: -0.75, yaw: 92, hip: 0.8, A: [0.2, -0.5, 0.3], hsq: 0 }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').pose(f(n), { y: 0 }, 4, 'pop').layer('hr', f(n), f(n + 8), (t) => 16 * Math.sin(t * 0.9)).look(f(n + 8), 'marah.3', 1.5).pose(f(n + 8), { A: [0.12, 0.62, 0.8], hip: 0.98 }, 2.5, 'pop').layer('ly', f(n + 9), f(48), (t) => 0.2 * Math.sin(t * 0.9)).layer('ry', f(n + 9), f(48), (t) => 0.2 * Math.sin(t * 0.9 + 2)); cue(f(n), 'pusing', 0.6); }
   // Kunci dibuang ke belakang. Tidak dilihat ke mana.
-  J.look(f(34), 'licik.4', 1.5).pose(f(34), { R: [0.3, -0.25, 0.5], L: [0.3, -0.7, 0.2], bend: 0, hip: 0.96 }, 3).look(f(40), 'licik.1', 1.5).pose(f(40), { R: [0.2, 0.85, -0.45], bend: -8, twist: -16 }, 2.2, 'slam').pose(f(45), { R: [0.3, -0.5, 0.35], twist: 0 }, 3); cue(f(41), 'wus', 0.8); keyThrow.from = f(42);
+  J.look(f(34), 'licik.4', 1.5).pose(f(34), { R: [0.3, -0.25, 0.5], L: [0.3, -0.7, 0.2], bend: 0, hip: 0.96 }, 3).look(f(40), 'licik.1', 1.5).pose(f(40), { R: [0.2, 0.85, -0.45], bend: -8, twist: -16 }, 2.2, 'slam').pose(f(43), { R: [0.3, -0.5, 0.35], twist: 0 }, 4); cue(f(41), 'wus', 0.8); keyThrow.from = f(42);
 });
 for (const [who, n] of [['moe', 8], ['hank', 11], ['doc', 15]] as const) wear(who, dizzyStars, (t) => { const a = t - (keyThrow.from - 42 + n); return a > 0 && a < 12 ? { p: v(0, 0.24, 0), e: [0.1, a * 0.3, 0] } : null; });
 
@@ -161,7 +161,8 @@ show.shot('lempar', 27, { cam: [{ f: 0, eye: [0.0, 1.66, 0.85], at: [-0.1, 1.42,
 });
 /** Pai mendarat di lensa: layar jadi krim, lalu meluncur turun di shot berikutnya. */
 const smear = volley + 22;
-onLens(() => { const t = new Toy(0.004), m = toon(0xfff4e2); t.ball(m, [0, 0, 0], [0.25, 0.22, 0.05], undefined, 72); for (let i = 0; i < 11; i++) { const a = i * 0.571 + 0.2, k = 0.05 + 0.022 * ((i * 7) % 5); t.ball(m, [Math.cos(a) * 0.26, Math.sin(a) * 0.23, 0], [k, k, 0.03], undefined, 36); } return t.done(false); }, (t) => { const a = t - smear; return a >= 0 && a < 14 ? { p: v(0.01, 0.01 - 0.5 * ease(6, 14, a), -0.3), e: [0, 0, 0.3], s: [Math.min(1.25, 0.6 + a * 0.4), Math.min(1.25, 0.6 + a * 0.4), 0.3] } : null; });
+// Warnanya rata tanpa cahaya, supaya sama sebelum dan sesudah potongan.
+onLens(() => { const t = new Toy(0.004), m = new T.MeshBasicMaterial({ color: 0xfff4e2, toneMapped: false }); t.ball(m, [0, 0, 0], [0.25, 0.22, 0.05], undefined, 72); for (let i = 0; i < 11; i++) { const a = i * 0.571 + 0.2, k = 0.05 + 0.022 * ((i * 7) % 5); t.ball(m, [Math.cos(a) * 0.26, Math.sin(a) * 0.23, 0], [k, k, 0.03], undefined, 36); } return t.done(false); }, (t) => { const a = t - smear; return a >= 0 && a < 14 ? { p: v(0.01, 0.01 - 0.5 * ease(6, 14, a), -0.3), e: [0, 0, 0.3], s: [Math.min(1.25, 0.6 + a * 0.4), Math.min(1.25, 0.6 + a * 0.4), 0.3] } : null; });
 onLens(() => new T.Mesh(new T.PlaneGeometry(1.4, 1.0), new T.MeshBasicMaterial({ color: 0xfff4e2, toneMapped: false })), (t) => { const a = t - smear; return a >= 2 && a < 12 ? { p: v(0, -0.75 * ease(5, 11, a), -0.29) } : null; });
 
 /* ═════════ Hujan pai ═════════ */
@@ -173,7 +174,7 @@ const HITS: Array<[number, number, Ammo]> = [[2, 1.3, 'pie'], [8, 1.12, 'tomat']
 show.shot('hujan pai', 50, { cam: [{ f: 0, eye: [0.5, 2.15, 4.1], at: [0.02, 2.0, 0.2], mm: 38, via: 'out' }, { f: 50, eye: [0.35, 2.1, 3.6], at: [0.02, 1.98, 0.2], mm: 38 }], near: true, fstop: 8, jolts: [[8, 0.2], [16, 0.25], [24, 0.2], [32, 0.3]] }, (f) => {
   J.pose(f(-0.5), { ...flat, ...free, x: 0.27, z: -0.12, y: F, yaw: 4, hip: 0.66, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.4', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
   B.pose(f(-0.5), { ...flat, ...free, x: -0.25, z: -0.1, y: F, yaw: 2, hip: 0.68, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
-  J.pin('L', f(-0.5), f(49.9), (t) => B.part('chest', t, [-0.14, 0.02, 0.08]), { in: 0, space: 'world' }); B.pin('R', f(-0.5), f(30), (t) => J.part('pelvis', t, [0.12, 0.25, 0.08]), { in: 0, space: 'world' }); J.tremble(f(0), f(50), 0.9); B.tremble(f(0), f(30), 0.9);
+  J.pin('L', f(-0.5), f(49.9), (t) => B.part('chest', t, [-0.14, 0.02, 0.08]), { in: 0, out: 0, space: 'world' }); B.pin('R', f(-0.5), f(30), (t) => J.part('pelvis', t, [0.12, 0.25, 0.08]), { in: 0, space: 'world' }); J.tremble(f(0), f(50), 0.9); B.tremble(f(0), f(30), 0.9);
   HITS.forEach(([bar, y, what], i) => {
     const n = 5 + i * 3.3, t0 = f(n - 6), t1 = f(n), to = nearBar(bar, y), x = squad[i % 6][1], fly = arc(world(v(x, 1.7, 3.2), 0), world(to, 0), t0, t1, 0.35);
     prop(() => make(what), (t) => (t >= Math.max(t0, f(0)) && t < t1 ? { p: fly(t), e: [-(t - t0) * 0.28, 0, (t - t0) * 0.2], s: 1.15 } : null));
@@ -243,6 +244,9 @@ show.shot('tidur lagi', 34, { cam: [{ f: 0, eye: [6.1, 2.25, 2.4], at: [0.6, 1.7
   // Beres. Kembali tidur seketika.
   W.pose(f(4), { L: [0.05, 0.62, 0.3] }, 3).pose(f(9), { twist: 0, hy: 0, bend: -8, hp: -26, hatT: 30 }, 3).look(f(9), 'tidur.1', 2).pose(f(12), { L: [0.12, -0.62, 0.42], R: [0.1, -0.6, 0.44] }, 4); cue(f(14), 'dengkur', 0.9);
   J.pose(f(-0.5), { ...flat, ...free, x: 0.42, z: 0.12, y: F, yaw: 70, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.2', 1, {}, 'cut').gaze(f(-0.5), head(W), 0.1, 0.1); B.pose(f(-0.5), { ...flat, ...free, x: -0.05, z: 0.34, y: F, yaw: 66, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.1', 1, {}, 'cut').gaze(f(-0.5), head(W), 0.1, 0.1);
+  // Dua malaikat melambai manis ke gerombolan, lalu cepat-cepat melipat tangan lagi.
+  J.look(f(10), 'licik.4', 2).gaze(f(10), [0.4, 1.4, 4], 0.35, 2).pose(f(12), { L: [0.42, 0.5, 0.34] }, 2.5, 'pop').layer('lx', f(13), f(25), (t) => 0.2 * Math.sin(t * 1.25)).layer('hr', f(3), f(33), (t) => 6 * Math.sin(t * 0.45)).look(f(18), 'senang.2', 2).pose(f(26), { L: [-0.28, -0.42, 0.42] }, 3).look(f(27), 'manis.2', 2);
+  B.look(f(13), 'tawa.2', 2).gaze(f(12), [0.2, 1.4, 4], 0.35, 2).pose(f(14), { R: [0.42, 0.55, 0.34] }, 2.5, 'pop').layer('rx', f(15), f(26), (t) => 0.2 * Math.sin(t * 1.25 + 1)).layer('hr', f(4), f(33), (t) => -6 * Math.sin(t * 0.45)).pose(f(27), { R: [-0.28, -0.42, 0.42] }, 3).look(f(28), 'manis.1', 2);
   // Gerombolan bubar, menggerutu.
   YARD.forEach(([h, x, z], i) => { h.pose(f(-0.5), { ...flat, ...free, x, z, yaw: [110, 95, 130, 80, 100, 150][i], hip: 0.985, stance: 0.13, R: [0.22, -0.5, -0.62], L: [0.22, -0.5, -0.62] }, 1, 'cut').look(f(-0.5), i % 2 ? 'polos.2' : 'tiup.1', 1, {}, 'cut').gaze(f(-0.5), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 0.1).gaze(f(10 + i * 0.6), head(W), 0.4, 2).look(f(11 + i * 0.6), 'selidik.1', 2).look(f(16 + i), i % 2 ? 'kesal.1' : 'kesal.3', 2).pose(f(17 + i), { A: [0.45, -0.3, 0.3], hsq: -0.05 }, 2.5, 'pop').gaze(f(20 + i), null).pose(f(20 + i), { yaw: i % 2 ? 80 : -86, hsq: 0, A: [0.2, -0.85, 0.1] }, 3).pose(f(22 + i), { x: (i % 2 ? 1 : -1) * 5 + x }, 60, 'line'); });
   H.pose(f(-0.5), { x: 0.55, z: 2.55, yaw: 110, W: 0, lid: 0.42, brow: 0 }, 1, 'cut').gaze(f(12), [0.2, 2.0, 0.2]).pose(f(13), { brow: -1, lid: 0.6, N: [0, 0.04, 0.03], yaw: 200 }, 2.5).pose(f(20), { x: -0.9, z: 1.9, yaw: 230 }, 14, 'line'); cue(f(14), 'petok kecil', 0.7);

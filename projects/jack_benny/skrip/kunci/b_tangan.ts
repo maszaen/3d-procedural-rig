@@ -83,7 +83,7 @@ show.shot('sundul', 58, {
   B.pose(pop, { sq: 0.06, hsq: 0.05, x: 0.2, lean: -18, bend: -10, A: [0.7, 0.45, 0.3] }, 4).hop(f(31), 8, 0.24).pose(f(37), { hip: 0.18, lean: -10, bend: 14, oz: -0.1, LF: [0.18, -0.35, 0.92], RF: [0.18, -0.35, 0.92], A: [0.42, -0.72, -0.25], hp: 4, hy: -10, x: 0.16 }, 2.5).look(f(32), 'sadar.1', 1.5).look(f(40), 'bingung.1', 2);
   rock(f(39), -0.35); cue(f(39), 'duduk', 0.8);
   // Kepalanya nyangkut. Dorong, tidak bisa.
-  J.pin('L', f(38), f(140), () => front(-0.267, 1.0), { in: 3 }).pin('R', f(38), f(140), () => front(0.0, 0.92), { in: 3 });
+  J.pin('L', f(38), f(139.9), () => front(-0.267, 1.0), { in: 3, out: 0 }).pin('R', f(38), f(139.9), () => front(0.0, 0.92), { in: 3, out: 0 });
   J.look(f(36), 'sakit.3', 2).look(f(42), 'bingung.2', 2).pose(f(41), { hy: -50 }, 3).pose(f(45), { hy: 0 }, 3);
   [48, 52].forEach((n) => J.pose(f(n), { lean: 4, neck: 0.12, bend: 24 }, 2.4).pose(f(n + 2.4), { lean: 14, neck: 0.03, bend: 28 }, 1.6, 'pop').kick(f(n + 2), 'hp', 8, 6, 3));
   J.look(f(47), 'ngeden.2', 1.5).look(f(54), 'sadar.3', 1.5);

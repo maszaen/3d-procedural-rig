@@ -120,6 +120,8 @@ export class Human {
   private layers: Layer[] = [];
   private gazes: Gaze[] = [];
   private blinks: Array<[number, number]> = [];
+  /** Saat pose dipotong langsung. Yang tertinggal (tangan, kepala, topi, langkah) tidak boleh terbawa melewatinya. */
+  private cuts: number[] = [];
   private rows?: Float32Array;
   private from = 0;
   private to = 0;
@@ -141,6 +143,7 @@ export class Human {
   /** Berpindah ke pose ini mulai frame `t`, sampai dalam `d` frame. */
   pose(t: number, p: Pose, d = 4, kind: Snap = 'snap') {
     const { L, R, A, LF, RF, face, ...rest } = p;
+    if (kind === 'cut') this.cuts.push(t);
     this.body.to(t, rest, d, kind);
     const hand = (side: 'l' | 'r', v: V3) => this.body.to(t, { [`${side}x`]: v[0], [`${side}y`]: v[1], [`${side}z`]: v[2], [`${side}r`]: Math.hypot(...v) } as Pose, d, kind);
     const foot = (side: 'l' | 'r', v: V3) => this.body.to(t, { [`${side}fx`]: v[0], [`${side}fy`]: v[1], [`${side}fz`]: v[2], [`${side}fr`]: Math.hypot(...v), [`${side}w`]: 1 } as Pose, d, kind);
@@ -219,13 +222,23 @@ export class Human {
     }
     return v;
   }
+  /** Potongan terakhir sebelum `t`. */
+  private cutBefore(t: number) {
+    let c = -Infinity;
+    for (const q of this.cuts) if (q <= t && q > c) c = q;
+    return c;
+  }
+  /** Lompatan yang sedang berjalan. Lompatan dari shot sebelumnya berhenti di potongannya. */
+  private leaps(t: number) {
+    return this.hops.filter((h) => t > h.t0 && t < h.t1 && this.cutBefore(t) <= h.t0 + 1e-6);
+  }
   private height(t: number) {
     let y = this.get('y', t);
-    for (const h of this.hops) if (t > h.t0 && t < h.t1) { const u = (t - h.t0) / (h.t1 - h.t0); y += h.h * 4 * u * (1 - u); }
+    for (const h of this.leaps(t)) { const u = (t - h.t0) / (h.t1 - h.t0); y += h.h * 4 * u * (1 - u); }
     return y;
   }
   private airborne(t: number) {
-    for (const h of this.hops) if (t > h.t0 && t < h.t1) return true;
+    if (this.leaps(t).length) return true;
     return this.body.ch.air.at(t) > 0.5;
   }
 
@@ -241,12 +254,17 @@ export class Human {
     };
     for (const f of feet) { const h = homeOf(this.from, f.side); f.x = f.fx = h.x; f.z = f.fz = h.z; f.yaw = f.fyaw = h.yaw; }
     let hat = 0, hatV = 0, py = this.pelvisY(this.from), pv = 0, tx = 0, tz = 0, tvx = 0, tvz = 0, bx = this.get('x', this.from), bz = this.get('z', this.from), bvx = 0, bvz = 0;
+    this.cuts.sort((a, b) => a - b);
+    let next = 0, last = -Infinity;
     for (let i = 0; i < n; i++) {
       const t = this.from + i;
       for (let k = 0; k < SUB; k++) {
         const a = t - 1 + (k + 1) / SUB, dt = 1 / SUB;
-        const vx = (this.get('x', a) - this.get('x', a - 0.5)) * 2, vz = (this.get('z', a) - this.get('z', a - 0.5)) * 2, speed = Math.hypot(vx, vz) / s;
-        const air = this.airborne(a), cut = Math.hypot(vx, vz) > 0.75;
+        let fresh = false;
+        while (next < this.cuts.length && this.cuts[next] < a) { fresh = this.cuts[next] >= a - dt; last = this.cuts[next++]; }
+        // Laju diukur sejak potongan terakhir, bukan dari tempat di shot sebelumnya.
+        const back = Math.min(0.5, Math.max(0.05, a - last - 1e-3)), vx = (this.get('x', a) - this.get('x', a - back)) / back, vz = (this.get('z', a) - this.get('z', a - back)) / back, speed = Math.hypot(vx, vz) / s;
+        const air = this.airborne(a), cut = fresh || Math.hypot(vx, vz) > 0.75;
         if (cut) { bvx = bvz = tx = tz = tvx = tvz = 0; bx = this.get('x', a); bz = this.get('z', a); py = this.pelvisY(a); pv = hat = hatV = 0; }
         feet.forEach((f, j) => {
           const h = homeOf(a, f.side), other = feet[1 - j];
@@ -333,7 +351,7 @@ export class Human {
 
   /** Pose dan wajah pada frame `t`. */
   sample(t: number): WorldPose {
-    const g = (k: BodyKey, late = 0) => this.get(k, t - late), s = this.home.scale, wp = this.wp;
+    const after = Math.min(t, this.cutBefore(t) + 1e-3), g = (k: BodyKey, late = 0) => this.get(k, Math.max(t - late, after)), s = this.home.scale, wp = this.wp;
     const life = g('life'), seed = this.home.seed, breath = Math.sin((t / 24) * 2.1 + seed * 2.3) * life;
     const wob = (n: number, hz = 0.5) => smoothNoise((t / 24) * hz * 2, seed * 17 + n) * life;
     const yaw = g('yaw') * DEG, sn = Math.sin(yaw), cs = Math.cos(yaw), lean = g('lean'), roll = g('roll');
@@ -475,7 +493,7 @@ export class Human {
     let last = -1;
     for (let i = 0; i < list.length; i++) if (list[i].t <= t && (last < 0 || list[i].t >= list[last].t)) last = i;
     if (last < 0) return { x, y, turnY, turnP };
-    const now = list[last], prev = list.filter((q) => q.t < now.t).sort((a, b) => b.t - a.t)[0], u = reach('snap', (t - now.t) / now.d), uh = reach('snap', (t - now.t) / (now.d * 1.7 + 1));
+    const now = list[last], prev = list.filter((q) => q.t < now.t).sort((a, b) => b.t - a.t)[0], u = reach('snap', (t - now.t) / now.d), uh = reach('snap', (t - now.t) / (now.d > 0.2 ? now.d * 1.7 + 1 : now.d));
     const aim = (q: Gaze | undefined, when: number) => {
       if (!q?.to) return { x, y, ty: 0, tp: 0 };
       const at = Array.isArray(q.to) ? new T.Vector3(...q.to) : q.to(when).clone(), s = this.home.scale;

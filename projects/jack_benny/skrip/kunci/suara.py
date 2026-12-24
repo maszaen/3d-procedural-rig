@@ -219,10 +219,14 @@ for _ in range(3):
     total = total * 10 ** ((-15.5 - lufs) / 20)
 total = limit(total)
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-wav = os.path.splitext(OUT)[0] + '.wav' if len(sys.argv) > 5 else os.path.join(work, 'jadi.wav')
+# Argumen kelima = folder untuk musik, efek, suara, dan suasana yang terpisah. Jangan folder media: ukurannya 20 MB sebuah.
+stems = sys.argv[5] if len(sys.argv) > 5 else None
+if stems:
+    os.makedirs(stems, exist_ok=True)
+wav = os.path.join(stems or work, 'jadi.wav')
 sf.write(wav, total, R)
-if len(sys.argv) > 5:
+if stems:
     for n, b in (('musik', score * duck[:, None]), ('efek', foley), ('suara', voice), ('suasana', air)):
-        sf.write(f'{os.path.dirname(wav)}/{n}.wav', b, R)
+        sf.write(os.path.join(stems, n + '.wav'), b, R)
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libmp3lame', '-b:a', '224k', OUT], check=True)
 print(OUT, round(os.path.getsize(OUT) / 1e6, 2), 'MB', round(len(total) / R, 2), 'detik')
