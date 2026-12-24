@@ -1,3 +1,6 @@
+/** Paling dekat: tiga frame memenuhi lebar layar. */
+export const CLOSEST = 3;
+
 /** Rentang waktu yang terlihat di timeline. Semua baris, ruler, dan Graph Editor memakai rentang yang sama. */
 export class TimelineView {
   f0 = 0;
@@ -35,10 +38,14 @@ export class TimelineView {
     const [a, b] = this.all();
     return (b - a) / this.span;
   }
+  get maxZoom() {
+    const [a, b] = this.all();
+    return (b - a) / CLOSEST;
+  }
 
   private set(f0: number, f1: number, whole = false) {
     const [a, b] = this.all(), full = b - a;
-    const span = Math.min(full, Math.max(8, f1 - f0));
+    const span = Math.min(full, Math.max(CLOSEST, f1 - f0));
     const at = Math.max(a, Math.min(b - span, f0));
     this.f0 = at;
     this.f1 = at + span;
@@ -56,7 +63,7 @@ export class TimelineView {
   }
   /** `factor` < 1 memperbesar. Frame yang ditunjuk tetap di tempatnya di layar. */
   zoomAt(frame: number, factor: number) {
-    const span = Math.min(this.all()[1] - this.all()[0], Math.max(8, this.span * factor));
+    const span = Math.min(this.all()[1] - this.all()[0], Math.max(CLOSEST, this.span * factor));
     const t = (Math.max(this.f0, Math.min(this.f1, frame)) - this.f0) / this.span;
     this.set(frame - t * span, frame - t * span + span);
     this.changed();

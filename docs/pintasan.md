@@ -49,10 +49,9 @@ Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di a
 | 2 | Editor Gerak |
 | 3 | Editor Look |
 | Tab | Ganti Dope Sheet / Graph Editor |
-| Alt + scroll | Perbesar waktu tepat di kursor |
-| Shift + scroll | Geser waktu |
+| Shift + scroll | Perbesar waktu tepat di kursor, sampai 3 frame. Alt + scroll sama |
+| Ctrl + scroll | Geser waktu. Di Graph Editor: perbesar nilai |
 | Scroll | Naik turun baris |
-| Ctrl + scroll | Perbesar nilai (Graph Editor) atau waktu (Dope Sheet) |
 | Seret klik tengah | Geser tampilan |
 | Seret area kosong | Pilih beberapa key. Shift menambah pilihan |
 | Shift sambil menyeret | Lepas atau pakai magnet sementara |

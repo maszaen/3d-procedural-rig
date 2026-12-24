@@ -8,6 +8,12 @@ import type { InspectorTab } from '../RightInspector';
 
 export const LABEL_W = 232;
 
+let ctrl = false;
+for (const [type, on] of [['keydown', true], ['keyup', false]] as const) window.addEventListener(type, (e) => { if (e.key === 'Control') ctrl = on; }, true);
+window.addEventListener('blur', () => (ctrl = false));
+/** Cubitan di touchpad sampai sebagai Ctrl+scroll, padahal Ctrl tidak ditekan. */
+export const isPinch = (e: WheelEvent) => e.ctrlKey && !ctrl;
+
 export interface MenuEntry {
   label: string;
   meta?: string;

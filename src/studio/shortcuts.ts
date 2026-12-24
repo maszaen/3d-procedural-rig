@@ -160,10 +160,9 @@ export const SHORTCUT_IDS = Object.keys(SHORTCUTS) as ShortcutId[];
 
 /** Gerakan mouse, hanya untuk daftar pintasan. */
 export const GESTURES: Array<{ group: string; keys: string; label: string }> = [
-  { group: 'Timeline', keys: 'Alt + scroll', label: 'Perbesar waktu tepat di kursor' },
-  { group: 'Timeline', keys: 'Shift + scroll', label: 'Geser waktu' },
+  { group: 'Timeline', keys: 'Shift + scroll', label: 'Perbesar waktu tepat di kursor, sampai 3 frame. Alt + scroll sama' },
+  { group: 'Timeline', keys: 'Ctrl + scroll', label: 'Geser waktu. Di Graph Editor: perbesar nilai' },
   { group: 'Timeline', keys: 'Scroll', label: 'Naik turun baris' },
-  { group: 'Timeline', keys: 'Ctrl + scroll', label: 'Perbesar nilai (Graph Editor) atau waktu (Dope Sheet)' },
   { group: 'Timeline', keys: 'Seret klik tengah', label: 'Geser tampilan' },
   { group: 'Timeline', keys: 'Seret area kosong', label: 'Pilih beberapa key. Shift menambah pilihan' },
   { group: 'Timeline', keys: 'Shift sambil menyeret', label: 'Lepas atau pakai magnet sementara' },

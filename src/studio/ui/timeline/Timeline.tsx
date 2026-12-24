@@ -1,7 +1,8 @@
 /**
  * Timeline Studio. Editor (Kamera, Gerak, Look) dan tampilan (Dope Sheet, Graph Editor) berbagi ruler, baris shot,
  * rentang waktu, magnet, dan cara menyeret yang sama.
- *   Alt+scroll perbesar di kursor, Shift+scroll geser waktu, scroll naik turun, seret klik tengah geser tampilan.
+ *   Shift+scroll atau Alt+scroll perbesar di kursor, Ctrl+scroll geser waktu, scroll naik turun, seret klik tengah geser
+ *   tampilan.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react';
 import { makeCurve } from '../../rigmoFormat';
@@ -16,7 +17,8 @@ import { Graph } from './Graph';
 import { Header } from './Header';
 import { LookRows } from './LookRows';
 import { MotionRows } from './MotionRows';
-import { LABEL_W, Row, snapFrames, ToolsContext, type EaseRequest, type MenuList, type Tools } from './parts';
+import { isPinch, LABEL_W, Row, snapFrames, ToolsContext, type EaseRequest, type MenuList, type Tools } from './parts';
+import { CLOSEST } from '../../timeline/view';
 import { DialogRow, GraphicsRow, Ruler, ShotRow, SpeedRow, StoryRow, timecode } from './TopRows';
 
 interface Popup { x: number; y: number }
@@ -80,13 +82,14 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
     const el = body.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
-      const side = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      if (e.altKey || e.ctrlKey || e.metaKey) {
+      // Selama Shift ditahan, browser mengirim putaran roda sebagai geser ke samping.
+      const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), turn = side ? e.deltaX : e.deltaY, pinch = isPinch(e);
+      if (e.shiftKey || e.altKey || pinch) {
         e.preventDefault();
-        view.zoomAt(frameOf(e.clientX), Math.exp(Math.max(-120, Math.min(120, side ? e.deltaX : e.deltaY)) * 0.0025));
-      } else if (e.shiftKey || side) {
+        view.zoomAt(frameOf(e.clientX), Math.exp(Math.max(-120, Math.min(120, turn)) * (pinch ? 0.01 : 0.0035)));
+      } else if (e.ctrlKey || e.metaKey || side) {
         e.preventDefault();
-        view.pan(((side ? e.deltaX : e.deltaY) / Math.max(1, sheet.current!.clientWidth)) * view.span);
+        view.pan((turn / Math.max(1, sheet.current!.clientWidth)) * view.span);
       }
     };
     el.addEventListener('wheel', wheel, { passive: false });
@@ -202,7 +205,7 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
     el.addEventListener('pointerup', up);
   };
 
-  const x = view.x(session.exactFrame), graph = timeline.mode === 'graph';
+  const x = view.x(session.exactFrame), graph = timeline.mode === 'graph', perFrame = width / view.span;
   const name = timeline.editor === 'camera' ? session.selectedCamera.name : timeline.editor === 'motion' ? 'Gerak pemeran' : 'Look scene';
   return (
     <ToolsContext.Provider value={tools}>
@@ -227,8 +230,9 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
               <div className="min-h-[24px] flex-1"><Row h={400} label="" tone="bg-[#1B1B1B]" /></div>
             </div>
           )}
-          {/* Satu garis playhead untuk semua baris */}
+          {/* Satu garis playhead untuk semua baris. Dari dekat, tiap frame punya garisnya sendiri. */}
           <div className="pointer-events-none absolute inset-y-0 z-30 overflow-hidden" style={{ left: LABEL_W, right: graph ? 0 : gutter }}>
+            {perFrame >= 18 && <div data-frame-grid="1" style={{ backgroundSize: `${perFrame}px 100%`, backgroundPositionX: `${-(view.f0 % 1) * perFrame}px` }} className="absolute inset-x-0 bottom-0 top-[25px] bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px)]" />}
             <div data-ph="1" style={{ left: `${x * 100}%`, opacity: x < 0 || x > 1 ? 0 : 1 }} className="absolute inset-y-0 flex -translate-x-1/2 flex-col items-center">
               <div data-fr="1" className="mt-[2px] rounded-[3px] bg-[#4772B3] px-1.5 py-[2px] text-[10px] font-medium tabular-nums leading-none text-white">{session.frame}</div>
               <div className="w-[1.5px] flex-1 bg-[#4772B3]" />
@@ -282,8 +286,8 @@ function TimeBar({ session }: { session: RigmoSession }) {
     const move = (ev: PointerEvent) => {
       const df = (ev.clientX - x0) * per;
       if (edge === 'move') view.moveTo(f0 + df, f1 + df);
-      else if (edge === 'start') view.moveTo(Math.min(f1 - 8, f0 + df), f1);
-      else view.moveTo(f0, Math.max(f0 + 8, f1 + df));
+      else if (edge === 'start') view.moveTo(Math.min(f1 - CLOSEST, f0 + df), f1);
+      else view.moveTo(f0, Math.max(f0 + CLOSEST, f1 + df));
     };
     const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
     el.addEventListener('pointermove', move);

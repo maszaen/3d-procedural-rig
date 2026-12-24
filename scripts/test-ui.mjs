@@ -86,19 +86,23 @@ try {
   const at = [box.x + 232 + 700, box.y + 120], under = () => S((S, _e, x) => S.timeline.view.f0 + ((x - 232) / (document.querySelector('section[aria-label="Timeline"]').clientWidth - 232)) * S.timeline.view.span, at[0] - box.x);
   await page.mouse.move(...at);
   const before = await under(), wide = await page.evaluate(() => innerWidth);
-  await page.keyboard.down('Alt');
-  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
-  await page.keyboard.up('Alt');
-  await page.waitForTimeout(100);
-  ok(Math.abs((await under()) - before) < 1.5, 'Alt+scroll memperbesar tepat di kursor');
+  const roll = async (hold, dy, times = 1) => {
+    if (hold) await page.keyboard.down(hold);
+    for (let i = 0; i < times; i++) await page.mouse.wheel(0, dy);
+    if (hold) await page.keyboard.up(hold);
+    await page.waitForTimeout(100);
+  };
+  await roll('Shift', -120, 4);
+  ok(Math.abs((await under()) - before) < 1.5, 'Shift+scroll memperbesar tepat di kursor');
   ok((await S((S) => S.timeline.view.zoom)) > 2, 'timeline membesar');
   ok((await page.evaluate(() => innerWidth)) === wide, 'halaman browser tidak ikut membesar');
   const f0 = await S((S) => S.timeline.view.f0);
-  await page.keyboard.down('Shift');
-  await page.mouse.wheel(0, -200);
-  await page.keyboard.up('Shift');
-  await page.waitForTimeout(60);
-  ok((await S((S) => S.timeline.view.f0)) < f0, 'Shift+scroll menggeser waktu');
+  await roll('Control', -200);
+  ok((await S((S) => S.timeline.view.f0)) < f0, 'Ctrl+scroll menggeser waktu');
+  const near = await under();
+  await roll('Alt', -120, 24);
+  ok((await S((S) => S.timeline.view.span)) === 3, 'bisa sedekat tiga frame');
+  ok(Math.abs((await under()) - near) < 0.2 && (await page.locator('[data-frame-grid]').count()) === 1, 'titiknya tetap di kursor dan garis tiap frame terlihat');
   await key('Shift+z');
   ok(await S((S) => S.timeline.view.isWhole), 'Shift+Z menampilkan semua');
 

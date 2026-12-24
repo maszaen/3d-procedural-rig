@@ -1,7 +1,7 @@
 /**
  * Graph Editor untuk kamera, gerak, dan look. Garis = nilai sebenarnya tiap frame, titik = key.
  *   Seret titik: waktu dan nilai (Shift mengunci satu arah). Seret gagang: bentuk kurvanya.
- *   Klik ganda: tambah titik. Scroll: naik turun. Ctrl+scroll: perbesar nilai. Alt+scroll: perbesar waktu.
+ *   Klik ganda: tambah titik. Scroll: naik turun. Ctrl+scroll: perbesar nilai. Shift+scroll: perbesar waktu.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { makeCurve, type BezierTuple, type CurveSpec } from '../../rigmoFormat';
@@ -10,7 +10,7 @@ import { find, type Channel, type PointRef } from '../../timeline/channels';
 import { rulerStep } from '../../timeline/view';
 import { BlenderCheck, BlenderScrub, Btn } from '../BlenderWidgets';
 import { EASES, EaseThumb, nameOf } from '../EasePicker';
-import { LABEL_W, useTools } from './parts';
+import { isPinch, LABEL_W, useTools } from './parts';
 
 const PAD = 14;
 const round = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
@@ -112,7 +112,7 @@ export function Graph() {
     const el = box.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
-      if (e.altKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // waktu: urusan timeline
+      if (e.altKey || e.shiftKey || isPinch(e) || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // waktu: urusan timeline
       e.preventDefault();
       e.stopPropagation();
       const { lo: a, hi: b, height: h } = live.current, inner = h - 2 * PAD;
