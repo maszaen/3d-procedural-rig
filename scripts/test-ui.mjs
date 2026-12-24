@@ -249,8 +249,14 @@ try {
     await field.scrollIntoViewIfNeeded();
     const [x, y] = await mid(field);
     await page.mouse.move(x, y);
-    await page.waitForTimeout(300);
-    const before = await busy();
+    // Tunggu simpanan yang sudah dijadwalkan sebelumnya selesai dulu. Di mesin lambat ia bisa datang terlambat.
+    let before = await busy();
+    for (let i = 0, still = 0; i < 12 && still < 2; i++) {
+      await page.waitForTimeout(500);
+      const now = await busy();
+      still = now.simpan === before.simpan ? still + 1 : 0;
+      before = now;
+    }
     await page.mouse.down();
     for (let i = 1; i <= 3; i++) {
       await page.mouse.move(x + i * 14, y, { steps: 3 });
