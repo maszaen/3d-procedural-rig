@@ -7,6 +7,7 @@
  * SAMA (sel 2 m) → kaki selalu tepat di permukaan yang terlihat.
  */
 import * as THREE from 'three';
+import { cliff } from '../assets/cliff';
 import type { Kit } from './kit';
 import { bush, tree } from './props';
 
@@ -22,7 +23,7 @@ export const MOUNTAIN = {
 const GRADE = 0.14;
 const TRAIL_HALF = 2.2; // setengah lebar bangku jalan
 const TRAIL_FADE = 12; // jarak pudar ke lereng asli (lebar → galian/timbunan menurun bertahap, tanpa tangga)
-const SNOW_LINE = 215;
+export const SNOW_LINE = 215;
 const TREE_LINE = 165;
 
 /* ───────── noise deterministik ───────── */
@@ -464,9 +465,9 @@ export function buildMountainMesh(tex?: THREE.Texture, gradientMap?: THREE.Textu
     tex.repeat.set(1, 1);
   }
   // toon seperti material kota (sisi teduh tetap terbaca, tidak hitam pekat)
-  const mat = gradientMap
+  const mat = cliff(gradientMap
     ? new THREE.MeshToonMaterial({ vertexColors: true, map: tex ?? null, gradientMap })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, map: tex ?? null, roughness: 1, metalness: 0 });
+    : new THREE.MeshStandardMaterial({ vertexColors: true, map: tex ?? null, roughness: 1, metalness: 0 }), 'mossy', { from: 0.1, to: 0.34, snow: true });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(cx, 0, cz);
   mesh.receiveShadow = true;

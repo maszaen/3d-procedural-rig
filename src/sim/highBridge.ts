@@ -86,6 +86,9 @@ function portal(k: Kit, name: string) {
     k.solid(s * 6.2, 1, 4.4, 2.6, 0, 12);
     for (let i = 0; i < 6; i++) k.box('stone', s * 4.49, i * 0.75, 1.36, 1.07, 0.72, 0.46);
     for (let i = 0; i < 4; i++) k.rock('rockDark', s * (11 + i * 3.2), 0.3, -0.4, 4.3, 8 - i * 1.72, 4.1, i);
+    // Lengannya tertutup bongkah sampai ke puncak.
+    for (let i = 0; i < 6; i++) for (let y = 1.6; y < Math.min(12.5, 24 - i * 2.4 - 9.6); y += 2.9)
+      k.rock(i % 2 ? 'rock' : 'rockDark', s * (10.9 + i * 2.4), y, -0.2, 2.5, 2.2, 1.7, i * 1.7 + y);
     lamp(k, 5.65 * s, 2.2, 0);
   }
   const n = 15;

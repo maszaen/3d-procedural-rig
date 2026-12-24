@@ -1,5 +1,8 @@
-/** Letak pohon di sebuah map: besar tajuknya mengikuti ruang yang ada. Hanya gambar, dinding padatnya tidak berubah. */
-import { reachOf, spreadOf, type Plant } from '../assets/plants';
+/** Pohon dan batu di sebuah map: besar tajuk pohon mengikuti ruang yang ada. Hanya gambar, dinding padatnya tidak berubah. */
+import type { Object3D } from 'three';
+import { plantForest, reachOf, spreadOf, TREES, type Plant } from '../assets/plants';
+import { layRocks } from '../assets/rocks';
+import type { Kit, MatKey } from './kit';
 import type { Terrain } from './terrain';
 
 const CELL = 16;
@@ -28,10 +31,10 @@ function wallDistance(terrain: Terrain) {
   };
 }
 
-/** Tanah securam ini (naik per meter) tidak ditumbuhi pohon: di dinding tegak pohonnya tampak menggantung. */
+/** Tanah securam ini (naik per meter) tidak ditumbuhi pohon dan semak: di dinding tegak tampak menggantung. */
 const CLIFF = 1.35;
 function onCliff(p: Plant, terrain: Terrain) {
-  if (Math.abs(p.y) < 5) return false;
+  if (Math.abs(p.y) < 5 || !(TREES.has(p.kind) || p.kind === 'bush' || p.kind === 'sage')) return false;
   const h = (x: number, z: number) => terrain.heightAt(x, z, p.y + 1), e = 1.6;
   return Math.hypot(h(p.x + e, p.z) - h(p.x - e, p.z), h(p.x, p.z + e) - h(p.x, p.z - e)) / (2 * e) > CLIFF;
 }
@@ -50,7 +53,7 @@ export interface Room {
 export function settlePlants(plants: Plant[], terrain: Terrain, { rail, lid }: Room = {}): Plant[] {
   const wall = wallDistance(terrain);
   return plants.filter((p) => !onCliff(p, terrain)).map((grown) => {
-    if (grown.kind === 'bush' || grown.kind === 'sage') return grown;
+    if (!TREES.has(grown.kind)) return grown;
     const p = lid ? { ...grown, tall: Math.min(grown.tall, lid(grown.x, grown.z)) } : grown;
     // Dinding menahan tajuknya, rel menahan ujung ranting terluarnya.
     const wide = spreadOf(p), track = rail ? (Math.max(0, rail(p.x, p.z) - TRACKSIDE) * wide) / reachOf(p) : Infinity, room = Math.min(wall(p.x, p.z, p.y) + 0.3, track);
@@ -61,4 +64,19 @@ export function settlePlants(plants: Plant[], terrain: Terrain, { rail, lid }: R
     }
     return { ...p, tall: p.tall * Math.max(0.42, room / wide) };
   });
+}
+
+/** Pasang semua tumbuhan dan batu yang dicatat `kit`. `colors` = palet map, `snowline` = ketinggian mulai bersalju. */
+export function addNature(root: Object3D, kit: Kit, colors: Record<MatKey, number>, { snowline, ...room }: Room & { snowline?: number } = {}) {
+  const forest = plantForest(root, settlePlants(kit.plants, kit.terrain, room)), rocks = layRocks(root, kit.rocks, colors, snowline);
+  return {
+    rocks,
+    ready: Promise.all([forest?.ready, rocks?.ready]).then(() => undefined),
+    /** Jam angin (detik film). */
+    tick: (time: number) => forest?.tick(time),
+    dispose() {
+      forest?.dispose();
+      rocks?.dispose();
+    },
+  };
 }

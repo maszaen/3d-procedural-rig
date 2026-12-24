@@ -2,6 +2,7 @@
  * Satu penampang tiap z dipakai oleh renderer, batas air dan penempatan objek.
  */
 import * as THREE from 'three';
+import { cliff } from '../assets/cliff';
 import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { LINE_Z, NORTH_BORE, railDistance } from './railway';
@@ -101,7 +102,7 @@ export function buildWatersheds(kit: Kit) {
           const px = x + shore() * 2 - 1, pz = z + shore() * 2 - 1;
           const y = kit.groundAt(px, pz);
           const radius = size * (j ? 0.12 + shore() * 0.42 : 1);
-          kit.rock(j % 3 ? 'rock' : 'rockDark', px, y + 0.09, pz, radius, radius * 0.73, radius * 1.43, shore() * 3, 0);
+          kit.rock(j % 3 ? 'rock' : 'rockDark', px, y + 0.09, pz, radius, radius * 0.73, radius * 1.43, shore() * 3);
           if (j > 2 && y < 3 && !nearRiver(r, px, pz, 0.4))
             bush(kit, px, y, pz, radius * 1.26);
         }
@@ -129,9 +130,10 @@ export function buildWatersheds(kit: Kit) {
         const px = x + side * (w + 0.1 + rnd() * 0.8);
         const size = 0.2 + rnd() * (0.7 + 1.1 * pool);
         const gy = kit.groundAt(px, z);
-        kit.rock(rnd() > 0.3 ? 'rock' : 'rockDark', px, gy + size * 0.18, z, size, size * 0.68, size * 1.3, rnd() * 3, 0);
+        kit.rock(rnd() > 0.3 ? 'rock' : 'rockDark', px, gy + size * 0.18, z, size, size * 0.68, size * 1.3, rnd() * 3);
         if (rnd() < 0.48) for (let k = 0; k < 6; k++) {
-          kit.cyl('crop', px + rnd() - 0.5, gy, z + rnd(), 0.035, 0.35 + rnd() * 0.65, 4, 0.01, 0);
+          const rx = px + rnd() - 0.5, rz = z + rnd(), h = 0.45 + rnd() * 0.65;
+          if (k % 3 === 0) kit.plant('reed', rx, gy - 0.03, rz, h, rx + rz);
         }
       }
       // Batu di kedua sisi tebing menyisakan celah untuk terjunan.
@@ -140,7 +142,7 @@ export function buildWatersheds(kit: Kit) {
         const x = r.fallX + side * (sectionAt(r, r.lip).w + size + rnd() * 13);
         const z = r.lip + rnd() * 4 - 2;
         const y = (0.78 + 0.2 * rnd()) * headland(r, x, z);
-        kit.rock(i % 4 ? 'rockDark' : 'rock', x, y, z, size, size * 1.3, size, rnd() * 3, 0);
+        kit.rock(i % 4 ? 'rockDark' : 'rock', x, y, z, size, size * 1.3, size, rnd() * 3);
       }
       // Runtuhan batu di kaki tebing.
       for (let i = 0; i < 105; i++) {
@@ -150,7 +152,7 @@ export function buildWatersheds(kit: Kit) {
         const y = headland(r, x, z);
         if (y > 28 || y < 0.08) continue;
         const size = 0.4 + rnd() * 3;
-        kit.rock(i % 3 ? 'rockDark' : 'rock', x, y - 0.24, z, size, size * 1.25, size * 1.6, i, 0);
+        kit.rock(i % 3 ? 'rockDark' : 'rock', x, y - 0.24, z, size, size * 1.25, size * 1.6, i);
       }
       for (let i = 0; i < 28; i++) {
         const x = r.fallX + side * (10 + rnd() * 19);
@@ -191,7 +193,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
   const flow = tex.clone();
   flow.repeat.set(1, 1);
   const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
-  const land = new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 });
+  const face = cliff(new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 }), 'mossy', { snow: true }), land = new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 });
   const sprayUpdates: Array<(time: number) => void> = [];
   for (const r of [WEST, EAST]) {
     const impact = sectionAt(r, r.lip + fallRun);
@@ -208,7 +210,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
       return [x, y - 0.01, z, x / 7, (z - y) / 7, base.r, base.g, base.b];
     }, (x, z) => r === EAST && (x <= NORTH_BORE.start || x > NORTH_BORE.end)
       && Math.abs(z - 0.5 - LINE_Z) < 6);
-    const hill = new THREE.Mesh(plateau, land);
+    const hill = new THREE.Mesh(plateau, face);
     hill.receiveShadow = true;
     group.add(hill);
     walkables.push(hill);

@@ -11,8 +11,6 @@ export interface Stamp {
   nor: Float32Array;
   /** Calon garis tepi: dua titik per garis. */
   edges: Float32Array;
-  /** Normal dua muka di tiap garis (6 angka), untuk bentuk yang boleh digepengkan. Tanpa ini semua garis dipakai. */
-  faces?: Float32Array;
 }
 
 const NONE = new Float32Array(0);
@@ -26,26 +24,6 @@ export function cut(g: THREE.BufferGeometry, edge: number): Stamp {
     nor: f.attributes.normal.array as Float32Array,
     edges: edge > 0 ? (new THREE.EdgesGeometry(g, edge).attributes.position.array as Float32Array) : NONE,
   };
-}
-
-/** Seperti `cut`, tapi garis tepinya dipilih lagi setelah digepengkan. Untuk bentuk tertutup. */
-export function cutSoft(g: THREE.BufferGeometry): Stamp {
-  const s = cut(g, 0), { pos } = s, edges: number[] = [], faces: number[] = [];
-  const at = (i: number) => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
-  const key = (v: THREE.Vector3) => v.toArray().map((n) => Math.round(n * 1e4)).join();
-  const open = new Map<string, { a: THREE.Vector3; b: THREE.Vector3; n: THREE.Vector3 }>();
-  for (let t = 0; t < pos.length / 9; t++) {
-    const p = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)], n = new THREE.Triangle(...(p as [THREE.Vector3, THREE.Vector3, THREE.Vector3])).getNormal(new THREE.Vector3());
-    for (let e = 0; e < 3; e++) {
-      const a = p[e], b = p[(e + 1) % 3], twin = open.get(`${key(b)}|${key(a)}`);
-      if (!twin) open.set(`${key(a)}|${key(b)}`, { a, b, n });
-      else {
-        edges.push(...a.toArray(), ...b.toArray());
-        faces.push(...n.toArray(), ...twin.n.toArray());
-      }
-    }
-  }
-  return { ...s, edges: new Float32Array(edges), faces: new Float32Array(faces) };
 }
 
 const made = new Map<string, Stamp>();

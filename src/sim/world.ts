@@ -3,7 +3,7 @@
  * Mendukung penuh Tema Siang Cerah (Vibrant Clean) & Tema Studio Gelap Kontras Tinggi.
  */
 import { timberCell } from './timberCell';
-import { buildMountainMesh } from './mountain';
+import { buildMountainMesh, SNOW_LINE } from './mountain';
 import { runSteps, type BuildSteps } from './steps';
 import * as THREE from 'three';
 import type { LookValues } from '../look/params';
@@ -13,14 +13,13 @@ import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './te
 import { mulberry32 } from './mathx';
 import { Kit, MatKey, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
-import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS, townFlora, townTreeLid } from './town';
-import { plantForest } from '../assets/plants';
-import { settlePlants } from './grove';
+import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS, townFlora, townStone, townTreeLid } from './town';
+import { addNature } from './grove';
 import { railDistance } from './railway';
 import { Train } from './train';
 import { addTrain } from './trainModel';
 import { addSandstone } from './sandstone';
-import { addRanges } from './ranges';
+import { addPeaks, addRanges } from './ranges';
 import { townExtras } from './townExtras';
 import { GRANITE_ROADS, addGraniteLanes } from './granite';
 import { CUT, addGorge } from './gorge';
@@ -986,6 +985,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
   const kit = new Kit(new Terrain(), true, clear);
   kit.flora = townFlora;
+  kit.stone = townStone;
   yield* buildTownSteps(kit);
 
   // Bukit memakai material tanah yang sama
@@ -1042,7 +1042,9 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   for (const { key, mesh } of kit.finish(group, mats, edgeMat, ['mountain', 'mountainFar'])) {
     if (!notClickable.includes(key)) walkables.push(mesh);
   }
-  const forest = plantForest(group, settlePlants(kit.plants, kit.terrain, { rail: railDistance, lid: townTreeLid }));
+  const nature = addNature(group, kit, TOWN_COLORS, { rail: railDistance, lid: townTreeLid, snowline: SNOW_LINE });
+  if (nature.rocks) walkables.push(nature.rocks);
+  addPeaks(group, kit.peaks);
 
   const targetMarker = makeTargetMarker();
   group.add(targetMarker);
@@ -1072,12 +1074,12 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     cast.update(simTime);
     syncTrain(simTime, renderTime);
     pineFlow.offset.x = -simTime * 0.19;
-    forest?.tick(simTime);
+    nature.tick(simTime);
   };
 
   const dispose = (scn: THREE.Scene) => {
     if (terrain.moving === train.frames) terrain.moving = [];
-    forest?.dispose();
+    nature.dispose();
     gradMap.dispose();
     detail.dispose();
     grassTex.dispose();
@@ -1097,5 +1099,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const y = terrain.heightAt(x, z, eyeY);
     return eyeY > -6 ? Math.max(-1.5, y) : y;
   };
-  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, ready: forest?.ready, dispose };
+  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, ready: nature.ready, dispose };
 }

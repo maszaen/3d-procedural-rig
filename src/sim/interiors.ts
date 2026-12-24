@@ -288,7 +288,7 @@ export function coatRack(kit: Kit, x: number, z: number, F: number) {
 }
 
 export function sack(kit: Kit, x: number, z: number, F: number, s = 1) {
-  kit.blob('paper', x, F + 0.28 * s, z, 0.3 * s, 1.1, 1);
+  kit.blob('paper', x, F + 0.28 * s, z, 0.3 * s, 1.1);
   kit.cyl('trimDark', x, F + 0.55 * s, z, 0.09 * s, 0.1, 6, 0.06 * s, 0);
   kit.solid(x, z, 0.55 * s, 0.55 * s);
 }
@@ -682,7 +682,7 @@ export function furnishSchool(kit: Kit, r: Inner) {
   kit.box('floorDark', 0, F + 0.85, r.zB + 0.12, 3.2, 0.04, 0.12, 0, 0);
   desk(kit, 0.6, r.zB + 1.4, 0, F + 0.18, 1.4);
   chair(kit, 0.6, r.zB + 0.75, 0, F + 0.18);
-  kit.blob('goodsBlue', -0.05, F + 1.12, r.zB + 1.45, 0.14, 1, 1); // bola dunia
+  kit.blob('goodsBlue', -0.05, F + 1.12, r.zB + 1.45, 0.14, 1); // bola dunia
   kit.cyl('brass', -0.05, F + 0.96, r.zB + 1.45, 0.06, 0.04, 6);
   kit.box('goodsRed', 1.0, F + 0.96, r.zB + 1.35, 0.12, 0.12, 0.12, 0, 0); // apel untuk guru
   kit.cyl('floorDark', -1.9, F + 0.18, r.zB + 0.9, 0.02, 2.2, 6, 0.02, 0); // tiang bendera
@@ -705,7 +705,7 @@ export function furnishFirehouse(kit: Kit, r: Inner, bayX: number) {
     kit.box('fireRed', 0, F + 0.7, 0, 1.3, 0.6, 3.0);
     kit.box('brass', 0, F + 1.3, -0.4, 0.5, 0.25, 0.5);
     kit.cyl('brass', 0, F + 1.55, -0.4, 0.28, 0.55, 12, 0.18);
-    kit.blob('brass', 0, F + 2.12, -0.4, 0.2, 1, 1);
+    kit.blob('brass', 0, F + 2.12, -0.4, 0.2, 1);
     kit.box('floorDark', 0, F + 1.9, -0.4, 2.6, 0.06, 0.08); // batang pompa
     kit.box('floorDark', 0, F + 0.6, 2.2, 0.1, 0.1, 1.6); // tongkat tarik
     for (const wz of [1.05, -1.05]) {
@@ -742,7 +742,7 @@ export function furnishFirehouse(kit: Kit, r: Inner, bayX: number) {
     kit.box('floorDark', 0, F + 0.42, 0, 1.8, 0.06, 0.4);
     for (const s of [-1, 1]) kit.box('floorDark', s * 0.8, F, 0, 0.06, 0.42, 0.36, 0, 0);
     for (let i = 0; i < 3; i++) {
-      kit.blob('fireRed', -0.55 + i * 0.55, F + 0.56, 0, 0.13, 0.6, 1);
+      kit.blob('fireRed', -0.55 + i * 0.55, F + 0.56, 0, 0.13, 0.6);
       kit.box('trimDark', -0.6 + i * 0.55, F, 0.32, 0.12, 0.3, 0.2, 0, 0);
       kit.box('trimDark', -0.45 + i * 0.55, F, 0.32, 0.12, 0.3, 0.2, 0, 0);
     }

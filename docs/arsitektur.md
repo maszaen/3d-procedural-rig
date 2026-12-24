@@ -114,20 +114,25 @@ melompat saat keluar masuk klip.
 Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret pose yang sama dan memasangnya lewat
 `session.drone.place`.
 
-## Pohon
+## Pohon, batu, dan lereng
 
-Semua pohon dan semak di map memakai satu sistem. Kode map hanya mencatat jenis, letak, dan tingginya (`tree`, `bush`, atau
-`kit.plant`), lalu `plantForest` menggambar semuanya sekaligus.
+Semua tumbuhan di map (pohon, semak, bunga, kaktus, rumput, pagar tanaman, kayu gelondong) memakai satu sistem, dan semua
+batu memakai satu sistem. Kode map hanya mencatat jenis, letak, dan ukurannya (`tree`, `kit.plant`, `kit.rock`), lalu
+`addNature` menggambar semuanya sekaligus.
 
 | Bagian | Berkas |
 | --- | --- |
-| Bentuk tiap jenis | `scripts/trees/species.mjs` |
-| Menumbuhkan dahan dan daunnya, lalu mengemas model dan gambarnya | `scripts/trees/grow.mjs`, `scripts/trees/bake.mjs` |
+| Bentuk tiap jenis tumbuhan | `scripts/trees/species.mjs` |
+| Menumbuhkan pohon, dan membuat tanaman kecil, kaktus, dan kayu | `scripts/trees/grow.mjs`, `scripts/trees/small.mjs` |
+| Mengemas model dan gambarnya (`npm run trees`) | `scripts/trees/bake.mjs`, bunganya dilukis `draw.ts` |
 | Hasilnya: model, daun, kulit kayu, dan gambar jarak jauh | `public/models/trees/` |
-| Bahan daun, angin, dan pemilihan tingkat rinci | `src/assets/plants.ts` |
-| Ruang untuk tajuknya: tidak menembus dinding, tidak menutupi rel, tidak di tebing tegak | `src/sim/grove.ts` |
+| Memahat batu dan mengolah fotonya (`npm run rocks`) | `scripts/rocks/`, hasilnya `public/models/rocks/` |
+| Memilih tingkat rinci tiap benda | `src/assets/field.ts` |
+| Bahan daun dan angin, bahan batu | `src/assets/plants.ts`, `src/assets/rocks.ts` |
+| Lereng gunung, tebing, dan ngarai berfoto batu | `src/assets/cliff.ts` |
+| Ruang untuk tajuk pohon: tidak menembus dinding, tidak menutupi rel, tidak di tebing tegak | `src/sim/grove.ts` |
 
-Tiap pohon memilih sendiri tingkat rincinya dari tinggi di layar, untuk tiap kamera. Pergantiannya memudar, jadi tidak ada
+Tiap pohon dan batu memilih sendiri tingkat rincinya dari besarnya di layar, untuk tiap kamera. Pergantiannya memudar, jadi tidak ada
 yang melompat di film. Anginnya mengikuti jam film: detik yang sama selalu memberi gambar yang sama.
 
 Foto daun dan kulit kayunya dari EZ-Tree (MIT), lisensinya ikut di folder hasilnya.
@@ -141,7 +146,8 @@ Foto daun dan kulit kayunya dari EZ-Tree (MIT), lisensinya ikut di folder hasiln
 | Mengubah tempat untuk satu film | `elements` di map project |
 | Tempat yang bisa dipakai lagi | Base map baru di `src/maps/catalog.ts`, atau Save as Base Map di menu Scene |
 | Memperbaiki base map | Hanya gambarnya: `version` naik, semua salinannya ikut membaik. Bentuk atau letaknya berubah: dunia baru dengan `version` naik, versi lama dibiarkan |
-| Pohon atau semak baru | `scripts/trees/species.mjs` dan `PLANTS` di `src/assets/plants.ts`, lalu `npm run trees` |
+| Tumbuhan baru | `scripts/trees/species.mjs` dan `PLANTS` di `src/assets/plants.ts`, lalu `npm run trees` |
+| Bentuk batu baru | `ROCKS` di `scripts/rocks/shape.mjs`, lalu `npm run rocks` |
 | Tampilan baru | Slider di panel Look, lalu Save as preset. Butuh pengatur yang belum ada: satu entri di `src/look/params.ts` |
 | Kendaraan baru | Model dan spesifikasi, lalu `src/sim/vehicles/catalog.ts`. Cara mengemudinya sudah ada |
 | Benda baru | `src/assets/catalog.ts` |

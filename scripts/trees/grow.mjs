@@ -14,8 +14,8 @@ export function random(seed) {
   };
 }
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5)), UP = new V(0, 1, 0);
-const mix = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const GOLDEN = Math.PI * (3 - Math.sqrt(5)), UP = new V(0, 1, 0);
+export const mix = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const across = (d) => (Math.abs(d.y) > 0.94 ? new V(1, 0, 0) : UP.clone()).cross(d).normalize();
 
 /* ───────── kerangka ───────── */
@@ -167,7 +167,7 @@ function broadleaf(o, rnd) {
 /* ───────── gelap di dalam tajuk ───────── */
 
 /** Seberapa banyak langit yang terlihat dari sebuah titik, dihitung dari kerapatan daun di kisi kubus. */
-function shader(cards, height) {
+export function shader(cards) {
   const box = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity }, mid = (c) => c.at.clone().addScaledVector(c.dir, c.size * 0.5);
   for (const c of cards) {
     const p = mid(c);
@@ -204,11 +204,11 @@ function shader(cards, height) {
 
 /* ───────── permukaan ───────── */
 
-const mesh = () => ({ position: [], normal: [], uv: [], color: [], index: [] });
-const put = (m, p, n, u, v, r, g, b, a) => (m.position.push(p.x, p.y, p.z), m.normal.push(n.x, n.y, n.z), m.uv.push(u, v), m.color.push(r, g, b, a), m.position.length / 3 - 1);
+export const mesh = () => ({ position: [], normal: [], uv: [], color: [], index: [] });
+export const put = (m, p, n, u, v, r, g, b, a) => (m.position.push(p.x, p.y, p.z), m.normal.push(n.x, n.y, n.z), m.uv.push(u, v), m.color.push(r, g, b, a), m.position.length / 3 - 1);
 
 /** Tabung dahan. `near` = versi dekat; versi sedang memakai sisi dan ruas lebih sedikit. */
-function wood(tree, o, near, sky) {
+export function wood(tree, o, near, sky) {
   const out = mesh(), H = o.height ?? o.top, thin = near ? o.thinNear ?? 0 : o.thin ?? 0.022, tile = o.barkTile ?? 0.9, n = new V(), c = new V();
   for (const stem of tree.stems) {
     let { pts, radii } = stem;
@@ -217,7 +217,7 @@ function wood(tree, o, near, sky) {
       const keep = pts.map((_, i) => i === 0 || i === pts.length - 1 || i % 3 === 0);
       (radii = radii.filter((_, i) => keep[i])), (pts = pts.filter((_, i) => keep[i]));
     }
-    const big = radii[0], base = stem === tree.stems[0] || pts[0].y < 0.02, sides = Math.max(3, Math.round((near ? 1 : 0.6) * (base ? 14 : big > 0.09 ? 9 : big > 0.04 ? 6 : big > 0.015 ? 4 : 3))), round = Math.max(1, Math.round((6.28 * big) / tile));
+    const big = radii[0], base = big > 0.012 && (stem === tree.stems[0] || pts[0].y < 0.02), sides = Math.max(3, Math.round((near ? 1 : 0.6) * (base ? 14 : big > 0.09 ? 9 : big > 0.04 ? 6 : big > 0.015 ? 4 : 3))), round = Math.max(1, Math.round((6.28 * big) / tile));
     // Lebih banyak ruas di akar, tempat batangnya melebar.
     if (base && near) {
       const p1 = pts[1], r1 = radii[1];
@@ -250,8 +250,11 @@ function wood(tree, o, near, sky) {
   return out;
 }
 
-/** Kartu ranting. `every` > 1: satu kartu lebih besar mewakili beberapa. */
-function leaves(tree, o, atlas, every, sky, rnd) {
+/**
+ * Kartu ranting. `every` > 1: satu kartu lebih besar mewakili beberapa.
+ * Kartu boleh punya `face` (bidangnya menghadap ke situ, misalnya bunga) dan `n` (arah cahaya, misalnya sisi pagar tanaman).
+ */
+export function leaves(tree, o, atlas, every, sky, rnd) {
   const out = mesh(), H = o.height ?? o.top, near = every === 1, grow = near ? 1 : every ** 0.5 * 0.94, face = new V(), side = new V(), n = new V(), p = new V(), q = new V();
   const list = tree.cards.filter((c, i) => (c.still ? near || i % 3 === 0 : i % every === 0)), heart = new V(), size = new V();
   for (const c of tree.cards) heart.add(c.at);
@@ -260,7 +263,8 @@ function leaves(tree, o, atlas, every, sky, rnd) {
   for (const c of list) {
     // Yang menjulur ke bawah tidak ikut dibesarkan penuh, supaya tidak menggantung lepas dari tajuknya.
     const { u0, v0, u1, v1, ratio, stem = 0.5 } = atlas[c.tile], len = c.size * (c.still ? 1 : mix(grow, Math.min(grow, 1.1), clamp(-c.dir.y * 1.6))), wide = len * ratio;
-    side.copy(across(c.dir)).applyAxisAngle(c.dir, c.roll);
+    if (c.face) side.copy(c.dir).cross(c.face).normalize();
+    else side.copy(across(c.dir)).applyAxisAngle(c.dir, c.roll);
     face.copy(side).cross(c.dir).normalize();
     const rows = near ? 2 : 1, first = out.position.length / 3, mood = 0.9 + rnd() * 0.2, warm = rnd() * 0.1 - 0.05;
     for (let i = 0; i <= rows; i++) {
@@ -268,11 +272,12 @@ function leaves(tree, o, atlas, every, sky, rnd) {
       for (const s of [0, 1]) {
         p.copy(c.at).addScaledVector(c.dir, len * f).addScaledVector(side, (s - stem) * wide).addScaledVector(UP, sag);
         // Arah hadap mengikuti bentuk tajuk, bukan kartunya: cahayanya halus seperti gumpalan daun.
-        if (o.axis) n.set(p.x, 0, p.z).normalize().multiplyScalar(1).add(q.set(0, 0.42, 0));
+        if (c.n) n.copy(c.n).multiplyScalar(1.4);
+        else if (o.axis) n.set(p.x, 0, p.z).normalize().multiplyScalar(1).add(q.set(0, 0.42, 0));
         else n.copy(p).sub(heart).divide(size).add(q.set(0, 0.25, 0));
         n.normalize().addScaledVector(face, (n.dot(face) < 0 ? -1 : 1) * 0.38).normalize();
         const open = sky(p), tone = c.still ? mix(0.6, 1, open) : mix(o.deep ?? 0.34, 1.06, open ** 0.8) * mood;
-        put(out, p, n, s ? u1 : u0, mix(v0, v1, f), clamp(tone * (1 + warm)), clamp(tone), clamp(tone * (1 - warm)), clamp(0.35 + 0.65 * f));
+        put(out, p, n, s ? u1 : u0, mix(v0, v1, f), clamp(tone * (1 + warm)), clamp(tone), clamp(tone * (1 - warm)), clamp((0.35 + 0.65 * f) * (o.calm ?? 1)));
       }
     }
     for (let i = 0; i < rows; i++) {
@@ -284,8 +289,9 @@ function leaves(tree, o, atlas, every, sky, rnd) {
 }
 
 /** Satu pohon: `near` dan `mid`, masing-masing kayu dan daun. */
-export function grow(o, atlas, seed) {
-  const rnd = random(seed), tree = (o.kind === 'conifer' ? conifer : broadleaf)(o, rnd), sky = shader(tree.cards, o.height ?? o.top);
+export function grow(o, atlas, seed, form = 0) {
+  if (o.make) return o.make(o, atlas, seed, form);
+  const rnd = random(seed), tree = (o.kind === 'conifer' ? conifer : broadleaf)(o, rnd), sky = shader(tree.cards);
   return {
     near: { wood: wood(tree, o, true, sky), leaf: leaves(tree, o, atlas, 1, sky, rnd) },
     mid: { wood: wood(tree, o, false, sky), leaf: leaves(tree, o, atlas, o.every ?? 4, sky, rnd) },

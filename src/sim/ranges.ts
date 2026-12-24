@@ -3,7 +3,8 @@
  */
 import * as THREE from 'three';
 import { TRACK_X, BORE, GRANITE_Z, LINE_Z, foothillZ } from './railway';
-import type { Kit } from './kit';
+import { cliff } from '../assets/cliff';
+import type { Kit, Peak } from './kit';
 import { EAST, WEST, SOURCE_RUN } from './watershed';
 
 interface Range {
@@ -64,7 +65,7 @@ export function buildRanges(kit: Kit) {
 }
 
 export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {
-  const mat = new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 1 });
+  const mat = cliff(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'mossy', { from: 0.12, to: 0.4, bump: 1.25, snow: true });
   const foothill = new THREE.Color(0x636749);
   const shale = new THREE.Color(0x695957);
   const granite = new THREE.Color(0x827b78);
@@ -92,5 +93,47 @@ export function addRanges(group: THREE.Group, walkables: THREE.Object3D[]) {
     mesh.name = 'Frontier range ' + r.seed;
     group.add(mesh);
     walkables.push(mesh);
+  }
+}
+
+/**
+ * Gunung di cakrawala (`kit.peak`): kerucut yang digabung jadi pegunungan bergigir. Letak dan tinggi puncaknya tetap.
+ * Tidak bisa didatangi, jadi hanya gambar.
+ */
+export function addPeaks(group: THREE.Group, peaks: Peak[]) {
+  const groups: Peak[][] = [];
+  // Yang tapaknya bersentuhan jadi satu pegunungan.
+  for (const p of peaks) {
+    const near = groups.filter((g) => g.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r));
+    const joined = [p, ...near.flat()];
+    for (const g of near) groups.splice(groups.indexOf(g), 1);
+    groups.push(joined);
+  }
+  const mat = cliff(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'mossy', { from: 0.1, to: 0.35, bump: 1.5, snow: true });
+  const low = new THREE.Color(0x6d7159), rock = new THREE.Color(0x847f7d), snow = new THREE.Color(0xe8edf1), color = new THREE.Color();
+  for (const g of groups) {
+    const x0 = Math.min(...g.map((p) => p.x - p.r * 1.25)), x1 = Math.max(...g.map((p) => p.x + p.r * 1.25)), z0 = Math.min(...g.map((p) => p.z - p.r * 1.25)), z1 = Math.max(...g.map((p) => p.z + p.r * 1.25)), w = x1 - x0, d = z1 - z0;
+    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 7), Math.ceil(d / 7));
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const pos = geo.getAttribute('position'), col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      let y = 0;
+      for (const p of g) {
+        // Gigir menyebar dari puncak, lerengnya cekung seperti gunung sungguhan.
+        const dx = x - p.x, dz = z - p.z, a = Math.atan2(dz, dx), far = Math.hypot(dx, dz) / p.r, seed = p.x * 0.7 + p.z * 0.3;
+        const spurs = 0.13 * Math.abs(Math.sin(a * 2.5 + seed)) + 0.08 * Math.abs(Math.sin(a * 5.5 - seed + far * 3)), t = clamp(1.16 - far * (1 + spurs * 1.6) + 0.05 * Math.sin(far * 17 + a * 4 + seed));
+        y = Math.max(y, p.h * (t < 1 ? t ** 1.42 : 1 + 0.12 * (t - 1)) * (1 + 0.035 * Math.sin(x / 9 + seed) * Math.cos(z / 7)));
+      }
+      pos.setY(i, y - 1);
+      const line = y + 6 * Math.sin(x / 13 + z / 9) + 4 * Math.sin(z / 5);
+      color.copy(low).lerp(rock, clamp((line - 8) / 26)).lerp(snow, clamp((line - 74) / 14)).toArray(col, i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'Horizon peaks';
+    group.add(mesh);
   }
 }

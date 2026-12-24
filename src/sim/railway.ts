@@ -208,7 +208,7 @@ function switchStand(kit: Kit, x: number, z: number, yaw: number) {
     kit.box('metal', 2.63, 0.13, 0, 0.51, 0.46, 0.63);
     kit.cyl('rail', 2.63, 0.59, 0, 0.05, 1.17, 8);
     kit.boxC('metal', 2.63, 0.74, 0.28, 0.09, 0.91, 0.08, 0.94);
-    kit.blob('brass', 2.63, 1.03, 0.66, 0.11, 1, 1);
+    kit.blob('brass', 2.63, 1.03, 0.66, 0.11, 1);
     kit.box('fireRed', 2.63, 1.36, 0, 0.64, 0.31, 0.075);
     kit.box('trim', 2.63, 1.36, 0, 0.12, 0.31, 0.09);
     kit.solid(2.63, 0, 0.53, 0.65, 0, 1.76);

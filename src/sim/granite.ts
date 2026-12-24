@@ -62,7 +62,7 @@ function stall(k: Kit, x: number, z: number, yaw: number, n: number) {
       const cloth = i % 2 ? 'trim' : n % 2 ? 'cloth' : 'clothGreen';
       k.boxC(cloth, i * 0.46, 2.57, -0.15, 0.46, 0.11, 2.66, 0.18, 0, 0, 0);
       k.box(cloth, i * 0.46, 2.08, 1.12, 0.46, 0.28, 0.11, 0, 0);
-      for (let j = 0; j < 3; j++) k.blob(stock[(j + n) % 4], i * 0.35, 1, (j - 1) * 0.34, 0.2, 0.84, 0);
+      for (let j = 0; j < 3; j++) k.blob(stock[(j + n) % 4], i * 0.35, 1, (j - 1) * 0.34, 0.2, 0.84);
     }
   });
 }
@@ -150,7 +150,7 @@ export function buildWillow(k: Kit) {
         k.box('soil', 0, -0.04, 0, 13, 0.09, 8);
         for (let i = -5; i <= 5; i++) {
           k.box('soil', i * 1.1, 0, 0, 0.72, 0.16, 7.6);
-          for (let j = -4; j <= 4; j++) k.blob(x > 0 ? 'crop' : 'hay', i * 1.1, 0.17, 0.82 * j, 0.26 + rnd() * 0.16, 1.12, 0);
+          for (let j = -4; j <= 4; j++) k.plant(x > 0 ? 'greens' : 'wheat', i * 1.1, 0.12, 0.82 * j, (x > 0 ? 0.42 : 0.72) + rnd() * 0.2, i * 9 + j);
         }
         for (const a of [-1, 1]) fence(k, a * 6.57, -4, a * 6.57, 4);
       });
@@ -500,7 +500,7 @@ function theatre(k: Kit) {
     k.box('wallRed', 0, 4.43, 16.23, 16.58, 2.16, 0.36);
     k.sign('GRAND THEATRE', 0, 5.48, 16.45, 14.3, 1.56, 'gold');
     for (const y of [4.49, 6.52]) for (let i = -14; i <= 14; i++)
-      k.blob('goodsYellow', 0.56 * i, y, 16.49, 0.1, 1, 0);
+      k.blob('goodsYellow', 0.56 * i, y, 16.49, 0.1, 1);
     for (const s of [-1, 1]) k.withLocal(12 * s, 0, s * π / 2, () => {
       for (let j = -2; j <= 2; j++) k.win(j * 4, 3.74, 0, 1.82, 4.34, false);
     });
@@ -609,7 +609,7 @@ export function buildGraniteCity(k: Kit) {
     if (z > 1030 || x < -345) {
       fence(k, side * 6.2, -5.5, side * 6.2, 4.6);
       k.box('soil', 0, -0.05, -6.8, 7, 0.08, 3.2);
-      for (let i = -3; i <= 3; i++) k.box('crop', i, 0, -6.8, 0.44, 0.32, 2.77);
+      for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) k.plant('greens', i, 0, -6.8 + j * 0.62, 0.42, i * 5 + j);
     }
   });
   for (const x of [-258, -166]) k.walk('deck', x, 879, 8, 10, 0.22, 'step');

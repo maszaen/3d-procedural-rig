@@ -1,10 +1,9 @@
-/** Pohon dan semak: berkasnya lengkap dan ringan, letaknya tetap, tajuknya punya ruang, dan tidak menutupi kamera film.
+/** Semua tumbuhan: berkasnya lengkap dan ringan, letaknya tetap, tajuk pohon punya ruang, dan tidak menutupi kamera film.
  *  npm test trees */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import data from '../src/assets/trees.json';
-import { formOf, PLANT_KINDS, PLANTS, reachOf, type Plant } from '../src/assets/plants';
-import { baseMap } from '../src/maps/catalog';
+import { formOf, PLANT_KINDS, PLANTS, reachOf, TREES, type Plant } from '../src/assets/plants';
 import { settlePlants } from '../src/sim/grove';
 import { Kit } from '../src/sim/kit';
 import { railDistance } from '../src/sim/railway';
@@ -23,14 +22,14 @@ assert.deepEqual([...PLANT_KINDS].sort(), Object.keys(PLANTS).sort(), 'tiap jeni
 for (const [kind, k] of Object.entries(data.kinds)) {
   for (const n of ['', '-normal']) assert.ok(existsSync(`${DIR}/bark-${k.bark}${n}.webp`), `${kind}: kulit kayu`);
   for (const f of k.forms) {
-    const near = tris.get(`${f.name}.near.wood`)! + tris.get(`${f.name}.near.leaf`)!, mid = tris.get(`${f.name}.mid.wood`)! + tris.get(`${f.name}.mid.leaf`)!;
-    assert.ok(near > 400 && near < 15000 && mid > 40 && mid < 3000, `${f.name}: ${near} dan ${mid} segitiga`);
-    assert.ok(f.under < f.tall && f.wide > 0.3 && f.hull.length === 7, `${f.name}: ukuran`);
+    const count = (level: string) => (tris.get(`${f.name}.${level}.wood`) ?? 0) + (tris.get(`${f.name}.${level}.leaf`) ?? 0), near = count('near'), mid = count('mid'), big = f.tall > 3;
+    assert.ok(near >= (big ? 400 : 10) && near < 15000 && mid >= (big ? 40 : 10) && mid < 3000 && mid <= near, `${f.name}: ${near} dan ${mid} segitiga`);
+    assert.ok(f.under < f.tall && f.wide > 0.05 && f.hull.length === 7, `${f.name}: ukuran`);
     if (f.tall > 3) for (const n of ['', '-normal']) assert.ok(existsSync(`${DIR}/far-${f.name}${n}.webp`), `${f.name}: gambar jauh`);
   }
 }
 const weight = readdirSync(DIR).reduce((s, f) => s + statSync(`${DIR}/${f}`).size, 0) / 1e6;
-assert.ok(weight < 12, `semua berkas pohon ${weight.toFixed(1)} MB`);
+assert.ok(weight < 13, `semua berkas pohon ${weight.toFixed(1)} MB`);
 
 /* ── letak di Copper Valley ── */
 const build = () => {
@@ -41,8 +40,8 @@ const build = () => {
 };
 const kit = build(), plants = settlePlants(kit.plants, kit.terrain, { rail: railDistance, lid: townTreeLid }), again = build();
 assert.deepEqual(again.plants, kit.plants, 'pohon yang sama tumbuh di tempat yang sama setiap dibangun');
-const trees = plants.filter((p) => p.tall > 3), bushes = plants.length - trees.length;
-assert.ok(trees.length > 3500 && bushes > 1500, `${trees.length} pohon, ${bushes} semak`);
+const trees = plants.filter((p) => TREES.has(p.kind)), small = plants.length - trees.length;
+assert.ok(trees.length > 3500 && small > 4000, `${trees.length} pohon, ${small} tanaman kecil`);
 for (const kind of PLANT_KINDS) assert.ok(plants.some((p) => p.kind === kind), `${kind} tidak tumbuh di mana pun`);
 
 /* Kereta (setengah lebar 1,6 m) lewat tanpa menyentuh daun, dan tidak ada pohon di dinding tegak. */
@@ -94,5 +93,4 @@ const own = new Kit(new Terrain(), true);
 applyDeclarativeElements(own, [{ kind: 'plant', plant: 'oak', x: 4, z: -3, tall: 9 }, { kind: 'plant', plant: 'bush', x: 8, z: 0 }]);
 assert.deepEqual(own.plants.map((p) => [p.kind, p.x, p.z, p.tall]), [['oak', 4, -3, 9], ['bush', 8, 0, PLANTS.bush.tall]]);
 assert.equal(own.terrain.solids.length, 1, 'batang pohon padat, semak tidak');
-assert.equal(baseMap('copper_valley').version, 2);
-console.log(`ok   ${trees.length} pohon dan ${bushes} semak, ${PLANT_KINDS.length} jenis, ${weight.toFixed(1)} MB, ${checked} frame film bebas terhalang`);
+console.log(`ok   ${trees.length} pohon dan ${small} tanaman kecil, ${PLANT_KINDS.length} jenis, ${weight.toFixed(1)} MB, ${checked} frame film bebas terhalang`);

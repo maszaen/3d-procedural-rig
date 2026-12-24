@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { NAV_R, NavSystem } from './nav';
-import { barrel, crate, lamp, trough, tree, wagon } from './props';
+import { barrel, crate, lamp, timber, trough, tree, wagon } from './props';
 
 /** Bukit dasar kota (landai, maks ±8°). */
 export const PINE_HILL = { x: -265, z: -112, rx: 125, rz: 95, h: 18 } as const;
@@ -376,13 +376,10 @@ function sawmill(kit: Kit, wheelOff = 1.4) {
   {
     const px = -w / 2 - 2.4;
     const g = Math.min(kit.groundAt(px, -3.4), kit.groundAt(px, 1.0), kit.groundAt(px - 2.6, -1.2), kit.groundAt(px + 2.6, -1.2));
-    for (const sx of [-2.2, 2.2]) kit.boxC('floorDark', px + sx, g + 0.08, -1.2, 0.22, 0.2, 5.2, 0, 0, 0);
+    for (const dz of [-2.2, 2.2]) kit.boxC('floorDark', px, g + 0.08, -1.2 + dz, 3.2, 0.2, 0.22);
     const r = 0.36;
     for (let row = 0; row < 3; row++) {
-      for (let i = 0; i < 5 - row; i++) {
-        const z = -1.2 + (i - (4 - row) / 2) * (2 * r + 0.02);
-        kit.cylC('trunk', px, g + 0.18 + r + row * r * 1.72, z, r - row * 0.02, 6.2, Math.PI / 2, 0, 0, 10);
-      }
+      for (let i = 0; i < 4 - row; i++) timber(kit, px + (i - (3 - row) / 2) * (2 * r + 0.02), g + 0.18 + r + row * r * 1.72, -1.2, r - row * 0.02, 6.2, Math.PI / 2);
     }
   }
   // tumpukan papan gergajian: lapisan papan bercelah + ganjal melintang (bukan balok/peti padat)
@@ -465,7 +462,7 @@ export function buildPinecrest(kit: Kit) {
   // kolam gelondong di dataran dekat danau
   kit.setFrame(0, 0, 0);
   kit.box('water', -252, kit.groundAt(-252, 2) - 0.05, 2, 12, 0.06, 8, 0, 0);
-  for (let i = 0; i < 7; i++) kit.cylC('trunk', -256 + (i % 4) * 2.4, kit.groundAt(-252, 2) + 0.05, -0.5 + Math.floor(i / 4) * 3.2 + (i % 2) * 0.6, 0.35, 4.2, Math.PI / 2, 0.3 * (i % 3), 0, 10);
+  for (let i = 0; i < 7; i++) timber(kit, -256 + (i % 4) * 2.4, kit.groundAt(-252, 2) + 0.05, -0.5 + Math.floor(i / 4) * 3.2 + (i % 2) * 0.6, 0.35, 4.2, Math.PI / 2);
 
   /* ───── TERAS TENGAH (tikungan jembatan → putaran balik) ───── */
   frameBeside(kit, 4, 0.35, 1, 9.0, 8, 7);
@@ -607,7 +604,7 @@ function buildStream(kit: Kit) {
   const spring = kit.groundAt(sx, sz);
   for (let i = -3; i <= 3; i++) {
     const x = sx + i * 1.45, z = sz - 1.8 + 0.25 * i * i;
-    kit.rock('rockDark', x, spring + 0.7, z, 1.8, 2.5 - Math.abs(i) * 0.35, 2.2, i, 0);
+    kit.rock('rockDark', x, spring + 0.7, z, 1.8, 2.5 - Math.abs(i) * 0.35, 2.2, i);
     kit.solid(x, z, 2, 2, 0, 0, [spring - 1, spring + 3]);
   }
   for (let i = 0; i < PINE_STREAM.length - 1; i++) {
@@ -618,7 +615,8 @@ function buildStream(kit: Kit) {
       const side = rr() < 0.5 ? -1 : 1;
       const x = p.x - p.tz * side * (1.7 + rr() * 0.6);
       const z = p.z + p.tx * side * (1.7 + rr() * 0.6);
-      kit.blob(rr() < 0.5 ? 'rock' : 'rockDark', x, kit.groundAt(x, z) - 0.1, z, 0.35 + rr() * 0.45, 0.6, 1);
+      const mat = rr() < 0.5 ? 'rock' : 'rockDark', r = 0.35 + rr() * 0.45;
+      kit.rock(mat, x, kit.groundAt(x, z) - 0.1, z, r, r * 0.6, r, x);
     }
     // air terjun kecil di setiap patahan lereng yang curam
     const g0 = kit.groundAt(p0[0], p0[1]);
@@ -628,8 +626,7 @@ function buildStream(kit: Kit) {
       const mz = (p0[1] + p1[1]) / 2;
       const gm = kit.groundAt(mx, mz);
       kit.withLocal(mx, mz, Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), () => {
-        kit.blob('rockDark', -1.6, gm - 0.3, 0, 0.8, 0.9, 1);
-        kit.blob('rockDark', 1.6, gm - 0.3, 0, 0.8, 0.9, 1);
+        for (const s of [-1, 1]) kit.rock('rockDark', 1.6 * s, gm - 0.3, 0, 0.8, 0.72, 0.8, s);
       });
     }
   }

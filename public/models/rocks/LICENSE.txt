@@ -1,0 +1,2 @@
+Surface photos "Mossy Rock" and "Rock 05" from Texture Haven, now Poly Haven (https://polyhaven.com), CC0 1.0.
+Taken from the npm package aframe-enviropacks 0.10.0, whose readme lists them as CC0. The rock shapes are made by scripts/rocks.

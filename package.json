@@ -1,7 +1,7 @@
 {
   "name": "rigmo-max",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "test": "node scripts/test.mjs",
     "ts": "node scripts/run.mjs",
     "trees": "node scripts/trees/bake.mjs",
+    "rocks": "node scripts/rocks/bake.mjs",
     "scene": "node scripts/run.mjs scripts/scene.ts",
     "film": "node scripts/film.mjs",
     "types": "tsc --noEmit -p .",

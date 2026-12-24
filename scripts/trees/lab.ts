@@ -1,6 +1,7 @@
 /** Halaman pembantu `bake.mjs`: mengolah gambar ranting dan kulit kayu, memotret pohon. Tidak ikut di aplikasi. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { BLOOMS, pad, reed, rings, saguaro, spines, wheat, type G } from './draw';
 
 const picture = (url: string) => new Promise<HTMLImageElement>((ok, no) => {
   const i = new Image();
@@ -98,9 +99,10 @@ function split(g: CanvasRenderingContext2D, w: number, h: number, q: number) {
   gb.putImageData(img, 0, 0);
   return { color: webp(a, q), shape: webp(b, 0.3) };
 }
-const SIZE = 2048, PAD = 12;
+const SIZE = 2048, PAD = 12, SMALL = 1024;
+type Tile = { u0: number; v0: number; u1: number; v1: number; ratio: number; stem: number };
 
-let scene: T.Scene, models: Record<string, T.Mesh>, tex: Record<string, T.Texture>, facts: Record<string, { bark: string; forms: Array<{ name: string; tall: number; wide: number }> }>;
+let scene: T.Scene, models: Record<string, T.Mesh>, tex: Record<string, T.Texture>, facts: Record<string, { bark: string; sheet: string; forms: Array<{ name: string; tall: number; wide: number }> }>;
 const load = async (url: string, color: boolean) => {
   const t = new T.Texture(await picture(url));
   t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -132,12 +134,13 @@ function stage(w: number, h: number) {
   return r;
 }
 function plant(kind: string, name: string, lod: string, x: number, z = 0) {
-  const g = new T.Group(), { bark } = facts[kind];
-  const wood = new T.Mesh(models[`${name}.${lod}.wood`].geometry, new T.MeshStandardMaterial({ map: tex[`bark-${bark}.webp`], normalMap: tex[`bark-${bark}-normal.webp`], vertexColors: true, roughness: 0.95 }));
-  const leaf = new T.Mesh(models[`${name}.${lod}.leaf`].geometry, new T.MeshStandardMaterial({ map: tex['leaves.webp'], alphaTest: 0.42, side: T.DoubleSide, vertexColors: true, roughness: 0.9 }));
+  const g = new T.Group(), { bark, sheet } = facts[kind], some = models[`${name}.${lod}.wood`] ?? models[`${name}.${lod}.leaf`];
+  const wood = new T.Mesh(models[`${name}.${lod}.wood`]?.geometry ?? new T.BufferGeometry(), new T.MeshStandardMaterial({ map: tex[`bark-${bark}.webp`], normalMap: tex[`bark-${bark}-normal.webp`], vertexColors: true, roughness: 0.95 }));
+  const leaf = new T.Mesh(models[`${name}.${lod}.leaf`]?.geometry ?? new T.BufferGeometry(), new T.MeshStandardMaterial({ map: tex[`${sheet}.webp`], alphaTest: 0.42, side: T.DoubleSide, vertexColors: true, roughness: 0.9 }));
   leaf.material.forceSinglePass = true;
   for (const m of [wood, leaf]) {
-    m.scale.copy(models[`${name}.${lod}.wood`].scale);
+    if (!m.geometry.index) continue;
+    m.scale.copy(some.scale);
     m.castShadow = m.receiveShadow = true;
     (m.material as T.MeshStandardMaterial).onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('normal *= faceDirection;', '');
@@ -152,7 +155,7 @@ function plant(kind: string, name: string, lod: string, x: number, z = 0) {
 const lab = {
   /** Lembar daun: tiap ranting di kotaknya sendiri. `poplar` = daun aspen yang masih hijau. */
   async leaves(twigs: Record<string, string>) {
-    const [, g] = paper(SIZE, SIZE), atlas: Record<string, { u0: number; v0: number; u1: number; v1: number; ratio: number; stem: number }> = {};
+    const [, g] = paper(SIZE, SIZE), atlas: Record<string, Tile> = {};
     const rows = [['pine', 'oak', 'aspen'], ['ash', 'poplar', 'moss']];
     for (const [j, row] of rows.entries()) {
       let x = PAD;
@@ -185,6 +188,60 @@ const lab = {
     }
     return { sheet: split(g, SIZE, SIZE, 0.84), atlas };
   },
+  /** Lembar kedua untuk tanaman kecil: rumput dan daun berfoto, sisanya dilukis di `draw.ts`. */
+  async small({ grass, ash }: Record<string, string>) {
+    const [, g] = paper(SMALL, SMALL), atlas: Record<string, Tile> = {}, P = 10;
+    const put = (name: string, x: number, y: number, w: number, h: number, paint: (g: G, w: number, h: number) => void) => {
+      // Dilukis dua kali lebih besar lalu diperkecil, supaya pinggirnya halus.
+      const [c, k] = paper(w * 2, h * 2);
+      paint(k, w * 2, h * 2);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(c, x, y, w, h);
+      atlas[name] = { u0: x / SMALL, u1: (x + w) / SMALL, v0: 1 - (y + h) / SMALL, v1: 1 - y / SMALL, ratio: w / h, stem: 0.5 };
+    };
+    const photo = async (url: string, color?: [string, string]) => {
+      const img = await picture(url), k = crop(img);
+      return [k.w / k.h, (g: G, w: number, h: number) => {
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, k.x, k.y, k.w, k.h, 0, 0, w, h);
+        if (!color) return;
+        const fill = g.createLinearGradient(0, h, 0, 0);
+        fill.addColorStop(0, color[0]);
+        fill.addColorStop(1, color[1]);
+        g.globalCompositeOperation = 'multiply';
+        g.fillStyle = fill;
+        g.fillRect(0, 0, w, h);
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(img, k.x, k.y, k.w, k.h, 0, 0, w, h);
+      }] as const;
+    };
+    const [rg, drawGrass] = await photo(grass, ['#7c8a42', '#e2d590']), [ra, drawAsh] = await photo(ash);
+    put('grass', P, P, Math.round(380 * rg), 380, drawGrass);
+    let x = 2 * P + Math.round(380 * rg);
+    put('sprig', x, P, Math.round(380 * ra), 380, drawAsh);
+    x += Math.round(380 * ra) + P;
+    put('reed', x, P, 960 - x, 380, reed);
+    put('wheat', P, 400, 220, 520, wheat);
+    put('pad', 240, 400, 330, 330, pad);
+    put('rings', 240, 740, 180, 180, rings);
+    ['daisy', 'susan', 'cornflower', 'poppy'].forEach((n, i) => put(n, 580 + (i % 2) * 195, 400 + (i >> 1) * 195, 185, 185, BLOOMS[n]));
+    put('spines', 978, P, 36, SMALL - 2 * P, spines);
+    return { sheet: split(g, SMALL, SMALL, 0.88), atlas };
+  },
+  /** Kulit saguaro dan reliefnya. */
+  cactus() {
+    const S = 1024, [c, g] = paper(S, S), [, d] = paper(S, S), [n, h] = paper(512, 512);
+    saguaro(g, d, S);
+    const up = d.getImageData(0, 0, S, S).data, out = new ImageData(S, S), at = (x: number, y: number) => up[(((y + S) % S) * S + ((x + S) % S)) * 4] / 255, [full, f] = paper(S, S);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = (at(x - 2, y) - at(x + 2, y)) * 1.6, dy = (at(x, y + 2) - at(x, y - 2)) * 1.6, l = Math.hypot(dx, dy, 1), i = (y * S + x) * 4;
+      out.data.set([(dx / l) * 127.5 + 127.5, (dy / l) * 127.5 + 127.5, (1 / l) * 127.5 + 127.5, 255], i);
+    }
+    f.putImageData(out, 0, 0);
+    h.imageSmoothingQuality = 'high';
+    h.drawImage(full, 0, 0, 512, 512);
+    return { color: webp(c, 0.86), normal: webp(n, 0.88) };
+  },
   async bark({ color, normal }: { color: string; normal: string }) {
     const [a, ga] = paper(1024, 1024), [b, gb] = paper(512, 512);
     ga.drawImage(await picture(color), 0, 0, 1024, 1024);
@@ -202,13 +259,14 @@ const lab = {
     console.log(Object.keys(models).slice(0, 6).join(' '), Object.keys(models).length);
   },
   /** Potret satu pohon dari `N` x `N` arah setengah bola: warna dan arah hadapnya. `half` = setengah lebar dan tinggi kotaknya (m). */
-  shoot(name: string, bark: string, half: [number, number], mid: number, N: number, px: [number, number]) {
+  shoot(name: string, bark: string, sheet: string, half: [number, number], mid: number, N: number, px: [number, number]) {
     const S = 4, [w, h] = [px[0] * N, px[1] * N], r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true }), s = new T.Scene(), mats: T.ShaderMaterial[] = [];
     r.setSize(w * S, h * S);
     r.setClearColor(0, 0);
     for (const part of ['wood', 'leaf']) {
+      if (!models[`${name}.near.${part}`]) continue;
       const m = new T.ShaderMaterial({
-        side: part === 'leaf' ? T.DoubleSide : T.FrontSide, uniforms: { map: { value: tex[part === 'leaf' ? 'leaves.webp' : `bark-${bark}.webp`] }, facing: { value: 0 }, cut: { value: part === 'leaf' ? 0.42 : 0 } },
+        side: part === 'leaf' ? T.DoubleSide : T.FrontSide, uniforms: { map: { value: tex[part === 'leaf' ? `${sheet}.webp` : `bark-${bark}.webp`] }, facing: { value: 0 }, cut: { value: part === 'leaf' ? 0.42 : 0 } },
         vertexShader: 'attribute vec4 color; varying vec2 at; varying vec3 tone, n; void main() { at = uv; tone = color.rgb; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `uniform sampler2D map; uniform float facing, cut; varying vec2 at; varying vec3 tone, n;
           void main() { vec4 t = texture2D(map, at); if (t.a < cut) discard; gl_FragColor = vec4(t.rgb * tone, 1.);
@@ -245,7 +303,7 @@ const lab = {
   },
   /** Semua jenis berjajar. */
   show(lod: string) {
-    const list = Object.entries(facts).flatMap(([k, f]) => f.forms.map((x) => ({ k, ...x }))), r = stage(2000, 1100), rows = [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
+    const list = Object.entries(facts).flatMap(([k, f]) => f.forms.map((x) => ({ k, ...x }))).filter((f) => f.tall > 3), r = stage(2000, 1100), rows = [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
     rows.forEach((row, j) => {
       let x = -row.reduce((s, f) => s + f.wide * 2 + 1.6, 0) / 2;
       for (const f of row) (plant(f.k, f.name, lod, (x += f.wide + 0.8), -j * 24), (x += f.wide + 0.8));
@@ -253,6 +311,25 @@ const lab = {
     const c = new T.PerspectiveCamera(26, 2000 / 1100, 0.5, 600);
     c.position.set(0, 13, 78);
     c.lookAt(0, 9.5, 0);
+    r.render(scene, c);
+    r.render(scene, c);
+    const url = r.domElement.toDataURL('image/jpeg', 0.92);
+    r.dispose();
+    return url;
+  },
+  /** Yang kecil, dari dekat. */
+  tiny(lod = 'near') {
+    const r = stage(2000, 1100), list = Object.entries(facts).flatMap(([k, f]) => f.forms.map((x) => ({ k, ...x }))).filter((f) => f.tall < 1.4), rows = [list.filter((f) => f.tall <= 0.6 && f.k !== 'log'), list.filter((f) => f.tall > 0.6 || f.k === 'log')];
+    rows.forEach((row, j) => {
+      let x = -row.reduce((s, f) => s + f.wide * 2 + 0.25, 0) / 2;
+      for (const f of row) (plant(f.k, f.name, lod, (x += f.wide + 0.125), -j * 2 + 1.6), (x += f.wide + 0.125));
+    });
+    plant('saguaro', 'saguaro2', 'near', -4.4, -4);
+    plant('saguaro', 'saguaro4', 'near', 0.6, -5.5);
+    plant('saguaro', 'saguaro1', 'near', 4.4, -4);
+    const c = new T.PerspectiveCamera(32, 2000 / 1100, 0.1, 600);
+    c.position.set(0, 2.1, 9.4);
+    c.lookAt(0, 1.15, 0);
     r.render(scene, c);
     r.render(scene, c);
     const url = r.domElement.toDataURL('image/jpeg', 0.92);

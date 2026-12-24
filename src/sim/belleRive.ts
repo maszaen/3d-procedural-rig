@@ -325,7 +325,7 @@ function square(kit: Kit, x0: number, z0: number, x1: number, z1: number, rnd: (
   const y = SW + 3.5;
   for (const s of [-1, 1]) kit.cyl('metal', cx + s * 0.18, y, cz, 0.16, 1.1, 8);
   kit.cyl('metal', cx, y + 1.1, cz, 0.42, 1.2, 10, 0.34);
-  kit.blob('metal', cx, y + 2.6, cz, 0.24, 1.1, 1);
+  kit.blob('metal', cx, y + 2.6, cz, 0.24, 1.1);
   kit.boxC('metal', cx + 0.5, y + 1.9, cz + 0.3, 0.14, 0.9, 0.14, 0.6, 0, -0.5);
   kit.box('metal', cx - 0.5, y + 1.15, cz, 0.13, 0.95, 0.13);
   kit.solid(cx, cz, 3.4, 3.4, 0, 6);
@@ -398,7 +398,7 @@ function cityHall(kit: Kit, cx: number, frontZ: number) {
     // kubah
     kit.cyl('wallCream', 0, H, bz - d / 2, 5.2, 4, 20);
     kit.box('trim', 0, H + 4, bz - d / 2, 0.1, 0.1, 0.1);
-    kit.blob('wallGreen', 0, H + 4, bz - d / 2, 5.0, 0.85, 2);
+    kit.blob('wallGreen', 0, H + 4, bz - d / 2, 5.0, 0.85);
     kit.cyl('wallCream', 0, H + 8.1, bz - d / 2, 0.9, 1.6, 10);
     kit.cone('wallGreen', 0, H + 9.7, bz - d / 2, 1.1, 1.8, 10);
     kit.solid(0, bz - d / 2, w, d, 0, H);
@@ -437,7 +437,7 @@ function emporium(kit: Kit, x0: number, z0: number, x1: number) {
     }
   }
   kit.cyl('trimDark', tx, SW + H + 3.5, tz, 4.5, 0.4, 20);
-  kit.blob('roofTin', tx, SW + H + 3.9, tz, 4.0, 1.05, 2);
+  kit.blob('roofTin', tx, SW + H + 3.9, tz, 4.0, 1.05);
   kit.cyl('brass', tx, SW + H + 7.9, tz, 0.5, 1.6, 10);
   kit.cone('brass', tx, SW + H + 9.5, tz, 0.6, 1.6, 10);
   kit.setFrame(tx, tz, (Math.PI * 3) / 4);
@@ -521,7 +521,7 @@ function park(kit: Kit, x0: number, z0: number, x1: number, z1: number, rnd: () 
   }
   kit.cyl('trim', cx, 3.8, cz, 4.8, 0.3, 8);
   kit.cone('roofDark', cx, 4.1, cz, 5.0, 2.6, 8, Math.PI / 8);
-  kit.blob('brass', cx, 6.8, cz, 0.3, 1, 0);
+  kit.blob('brass', cx, 6.8, cz, 0.3, 1);
   for (let i = 0; i < 14; i++) {
     const a = rnd() * Math.PI * 2;
     const r = 9 + rnd() * 8;

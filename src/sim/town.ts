@@ -28,6 +28,7 @@ import { buildDesert, DESERT, PONDS, portBank } from './desert';
 import { buildBelleRive, BELLE } from './belleRive';
 import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
 import type { PlantKind } from '../assets/plants';
+import type { RockSkin } from '../assets/rocks';
 import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree, bush } from './props';
 import {
   Inner,
@@ -554,6 +555,9 @@ export function townFlora(x: number, z: number, y: number, pine: boolean, pick: 
   return pick < 0.46 ? 'oak' : pick < 0.9 ? 'cottonwood' : pick < 0.96 ? 'aspen' : 'goldaspen';
 }
 
+/** Batu di gurun dan ngarai kering berdebu. Di kota, sungai, dan gunung berlumut kerak. */
+export const townStone = (x: number, z: number, y: number): RockSkin => (x > 300 || y < -3 || (z > 30 && z < 480 && x > -330) ? 'dry' : 'mossy');
+
 const PORTALS = [[NORTH_BORE.start, LINE_Z], [NORTH_BORE.end, LINE_Z], [TRACK_X, BORE.start], [TRACK_X, BORE.end]];
 /** Hutan di sekitar mulut terowongan masih muda (ditebang waktu dibangun), jadi portal batunya terlihat dari jauh. */
 export const townTreeLid = (x: number, z: number) => 10.5 + 0.4 * Math.max(0, Math.min(...PORTALS.map(([a, b]) => Math.hypot(x - a, z - b))) - 26);
@@ -581,7 +585,11 @@ function turnaroundGrounds(k: Kit) {
       const a = rnd() * Math.PI * 2, d = spread * Math.sqrt(rnd());
       const x = cx + d * Math.cos(a), z = cz + d * Math.sin(a);
       if (railDistance(x, z) < 6 || x > portBank(z) - 6 || k.groundAt(x, z) > 0.08) continue;
-      if (i % 3 === 1) x < 0 ? k.blob('rock', x, 0.22, z, 0.6 + rnd(), 0.6, 1) : bush(k, x, 0, z, 0.6 + rnd(), true);
+      if (i % 3 === 1) {
+        const r = 0.6 + rnd();
+        if (x < 0) k.rock('rock', x, 0.22, z, r, r * 0.6, r, a);
+        else bush(k, x, 0, z, r, true);
+      }
       else tree(k, x, z, 0.7 + rnd() * 0.72, x < 0 && rnd() < 0.85, rnd());
     }
   }
@@ -680,7 +688,7 @@ function buildTradeDistricts(kit: Kit) {
       kit.box('deck', i * 1.08, 0.83, 0.32, 1, 0.13, 0.8);
       for (let j = 0; j < 12; j++) {
         kit.blob(i ? 'goodsYellow' : 'goodsRed', i * 1.08 + (j % 4 - 1.5) * 0.21,
-          1.01, 0.32 + (Math.floor(j / 4) - 1) * 0.21, 0.115, 0.88, 0);
+          1.01, 0.32 + (Math.floor(j / 4) - 1) * 0.21, 0.115, 0.88);
       }
     }
   });

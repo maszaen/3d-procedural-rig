@@ -11,7 +11,7 @@
 import { BELLE } from './belleRive';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { barrel, crate, wagon } from './props';
+import { barrel, crate, timber, wagon } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -94,7 +94,7 @@ function cypress(kit: Kit, x: number, z: number, s: number, rnd: () => number) {
   // Akar napas di sekeliling pangkalnya.
   for (let k = 0; k < 5; k++) {
     const a = rnd() * Math.PI * 2, r = (1.2 + rnd() * 1.8) * s;
-    kit.cone('trunk', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.13 * s, (0.4 + rnd() * 0.45) * s, 7, 0, 60);
+    kit.plant('knee', x + Math.cos(a) * r, y, z + Math.sin(a) * r, (0.4 + rnd() * 0.45) * s, seed + k);
   }
   kit.atLevel(y, () => kit.solid(x, z, 1.4 * s, 1.4 * s, 0, H));
 }
@@ -142,13 +142,11 @@ function wetlandDecor(kit: Kit) {
     const pick = rnd();
     if (kit.terrain.heightAt(x, z) > BAYOU.waterY + 0.25) continue;
     if (h < BAYOU.waterY - 0.04 && pads < 500 && pick < 0.6) {
-      kit.cyl('crop', x, BAYOU.waterY + 0.005, z, 0.25 + rnd() * 0.3, 0.02, 7, undefined, 0);
+      kit.plant('lily', x, BAYOU.waterY + 0.005, z, 0.25 + rnd() * 0.3, x + z);
       pads++;
     } else if (Math.abs(h - BAYOU.waterY) < 0.08 && reeds < 700) {
-      for (let k = 0; k < 4; k++) {
-        const rh = 0.8 + rnd() * 1.1;
-        kit.cyl(rnd() < 0.5 ? 'crop' : 'hay', x + (rnd() - 0.5) * 0.7, h, z + (rnd() - 0.5) * 0.7, 0.025, rh, 4, 0.01, 0);
-      }
+      const [tall] = Array.from({ length: 16 }, rnd);
+      kit.plant('reed', x, h - 0.03, z, 0.9 + tall * 0.9, x + z);
       reeds++;
     }
   }
@@ -160,7 +158,7 @@ function wetlandDecor(kit: Kit) {
     const L = 4 + rnd() * 5;
     if (BAYOU_TRAILS.some((t) => rectDist(x, z, t) < L / 2 + 3) || Math.hypot(x - CAMP_VALLEY.x, z - CAMP_VALLEY.z) < 40) continue;
     const y = Math.max(kit.groundAt(x, z), BAYOU.waterY) + 0.15;
-    kit.cylC('trunk', x, y, z, 0.32, L, 0, -a, Math.PI / 2, 8);
+    timber(kit, x, y, z, 0.32, L, -a);
     kit.atLevel(y - 0.2, () => kit.solid(x, z, L, 0.6, a, 0.7));
   }
 }
@@ -188,7 +186,7 @@ function campfire(kit: Kit, x: number, z: number) {
     kit.rock('rock', x + Math.cos(a) * 0.75, y + 0.1, z + Math.sin(a) * 0.75, 0.2, 0.14, 0.18, a);
   }
   for (let i = 0; i < 3; i++) kit.cylC('trunk', x, y + 0.12, z, 0.07, 1.0, 0, (i / 3) * Math.PI, Math.PI / 2 - 0.25, 6);
-  kit.blob('fireRed', x, y + 0.25, z, 0.22, 1.3, 0);
+  kit.blob('fireRed', x, y + 0.25, z, 0.22, 1.3);
   kit.cone('goodsYellow', x, y + 0.15, z, 0.14, 0.5, 6);
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
@@ -201,7 +199,7 @@ function campfire(kit: Kit, x: number, z: number) {
     [-2.0, -0.6, 1.2],
     [2.0, -0.7, -1.2],
   ] as const) {
-    kit.cylC('trunk', x + dx, y + 0.22, z + dz, 0.22, 2.0, 0, a, Math.PI / 2, 8);
+    timber(kit, x + dx, y + 0.22, z + dz, 0.22, 2, a);
     kit.atLevel(y, () => kit.solid(x + dx, z + dz, 2.0, 0.45, a, 0.5));
   }
   kit.atLevel(y, () => kit.solid(x, z, 1.7, 1.7, 0, 0.4));

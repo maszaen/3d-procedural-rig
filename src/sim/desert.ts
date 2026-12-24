@@ -15,7 +15,7 @@ import { BELLE } from './belleRive';
 import { bayouMask } from './bayou';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { bush, tree } from './props';
+import { bush, saguaro, tree } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -153,10 +153,8 @@ function oasis(kit: Kit, p: Pond) {
     const r = pondRadius(p, th) * (0.96 + rnd() * 0.12);
     const x = p.x + Math.cos(th) * r;
     const z = p.z + Math.sin(th) * r;
-    for (let k = 0; k < 3; k++) {
-      const h = 0.7 + rnd() * 0.8;
-      kit.cyl(rnd() < 0.5 ? 'crop' : 'clothGreen', x + (rnd() - 0.5) * 0.5, 0, z + (rnd() - 0.5) * 0.5, 0.025, h, 4, 0.01, 0);
-    }
+    const [h] = Array.from({ length: 12 }, rnd);
+    kit.plant('reed', x, 0, z, 0.8 + h * 0.8, i);
   }
   // pepohonan oasis & batu kecil di bibirnya
   for (let i = 0; i < 7; i++) {
@@ -212,19 +210,8 @@ function desertRoad(kit: Kit) {
 
 function cactusAt(kit: Kit, x: number, z: number, h: number, arms: number, rnd: () => number) {
   const y0 = kit.groundAt(x, z) - 0.05;
-  kit.cyl('cactus', x, y0, z, 0.26, h, 8, 0.22);
-  kit.blob('cactus', x, y0 + h, z, 0.23, 0.8, 0);
-  const ang = rnd() * Math.PI;
-  const ca = Math.cos(ang);
-  const sa = Math.sin(ang);
-  for (let i = 0; i < arms; i++) {
-    const s = i % 2 ? 1 : -1;
-    const y = y0 + h * (0.35 + rnd() * 0.25);
-    const ah = h * (0.25 + rnd() * 0.2);
-    kit.cylC('cactus', x + s * 0.4 * ca, y, z + s * 0.4 * sa, 0.17, 0.6, 0, -ang, Math.PI / 2, 8);
-    kit.cyl('cactus', x + s * 0.68 * ca, y - 0.05, z + s * 0.68 * sa, 0.17, ah, 8, 0.15);
-    kit.blob('cactus', x + s * 0.68 * ca, y + ah - 0.05, z + s * 0.68 * sa, 0.15, 0.8, 0);
-  }
+  for (let i = 0; i <= arms * 2; i++) rnd(); // urutan acak benda sesudahnya tetap
+  saguaro(kit, x, y0, z, h + 0.2, arms);
   kit.atLevel(y0, () => kit.solid(x, z, 0.5, 0.5, 0, h));
 }
 
@@ -291,12 +278,14 @@ function farRanges(kit: Kit) {
   // utara (di belakang gurun)
   for (let x = 160; x < 1250; x += 50 + rnd() * 30) {
     const r = 70 + rnd() * 50;
-    kit.cone(rnd() < 0.5 ? 'mountain' : 'mountainFar', x, -1, -900 - rnd() * 70, r, 60 + rnd() * 80, 7, rnd() * 3);
+    const [, back, high] = [rnd(), rnd(), rnd(), rnd()];
+    kit.peak(x, -900 - back * 70, r, 60 + high * 80);
   }
   // selatan gurun (menutup ujung jurang)
   for (let x = 480; x < 1140; x += 55 + rnd() * 30) {
     const r = 60 + rnd() * 40;
-    kit.cone(rnd() < 0.5 ? 'mountain' : 'mountainFar', x, -1, 610 + rnd() * 60, r, 50 + rnd() * 60, 7, rnd() * 3);
+    const [, back, high] = [rnd(), rnd(), rnd(), rnd()];
+    kit.peak(x, 610 + back * 60, r, 50 + high * 60);
   }
   // tepi seberang sungai: hutan + perbukitan rendah
   const bank = BELLE.riverX + 360;
@@ -308,6 +297,7 @@ function farRanges(kit: Kit) {
   }
   for (let z = -820; z < 450; z += 60 + rnd() * 40) {
     const r = 60 + rnd() * 40;
-    kit.cone('mountainFar', bank + 120 + rnd() * 60, -1, z, r, 30 + rnd() * 40, 7, rnd() * 3);
+    const [back, high] = [rnd(), rnd(), rnd()];
+    kit.peak(bank + 120 + back * 60, z, r, 30 + high * 40);
   }
 }

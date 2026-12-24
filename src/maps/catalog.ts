@@ -29,7 +29,7 @@ const ENTRIES: Entry[] = [
   {
     // Versi 2: pohon dan semak bermodel (src/assets/plants.ts). Medan, dinding, dan letaknya sama persis dengan versi 1.
     id: 'copper_valley',
-    version: 2,
+    version: 3,
     name: 'Copper Valley',
     about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive.',
     spec: {

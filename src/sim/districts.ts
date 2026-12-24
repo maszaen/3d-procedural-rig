@@ -11,7 +11,7 @@ import { CREEK, WEST } from './watershed';
 import { buildRailway, TRACK_X, SIDING_X, RAIL_ROADS } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { barrel, crate, lamp, trough, wagon, tree } from './props';
+import { barrel, crate, hedgeRow, lamp, rockShell, rubble, timber, trough, wagon, tree } from './props';
 import { shell, furnishFirehouse, furnishSchool } from './interiors';
 
 export { TRACK_X, SIDING_X, CREEK };
@@ -117,7 +117,7 @@ export function buildPark(kit: Kit) {
       const pz = alongX ? gz : gz + s * 1.85;
       kit.box('stone', px, 0, pz, 0.5, 1.7, 0.5);
       kit.box('stone', px, 1.7, pz, 0.62, 0.12, 0.62);
-      kit.blob('brass', px, 1.95, pz, 0.14, 1, 0);
+      kit.blob('brass', px, 1.95, pz, 0.14, 1);
       kit.solid(px, pz, 0.55, 0.55);
     }
   }
@@ -128,8 +128,7 @@ export function buildPark(kit: Kit) {
     if (len < 0.5) return;
     const ry = Math.atan2(-(bz - az), bx - ax);
     kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => {
-      kit.box('leafPine', 0, 0, 0, len, 0.85, 0.8, 0, 0);
-      kit.solid(0, 0, len, 0.8);
+      hedgeRow(kit, len);
     });
   };
   const hi = 1.1;
@@ -145,30 +144,32 @@ export function buildPark(kit: Kit) {
 
   // ── air mancur utama bertingkat
   const R = 4.0;
-  kit.cylC('stone', cx, 0.32, cz, R, 0.64, 0, Math.PI / 12, 0, 12);
-  kit.cylC('trim', cx, 0.66, cz, R + 0.08, 0.08, 0, Math.PI / 12, 0, 12);
-  kit.cyl('water', cx, 0.44, cz, R - 0.3, 0.12, 12, R - 0.3, 0);
-  kit.cyl('stone', cx, 0.44, cz, 0.7, 1.4, 10, 0.5);
-  kit.cyl('stone', cx, 1.84, cz, 1.9, 0.25, 12, 2.1);
-  kit.cyl('water', cx, 1.96, cz, 1.75, 0.1, 12, 1.75, 0);
-  kit.cyl('stone', cx, 2.05, cz, 0.35, 1.2, 8, 0.25);
-  kit.cyl('stone', cx, 3.25, cz, 0.9, 0.18, 10, 1.0);
-  kit.cyl('water', cx, 3.33, cz, 0.8, 0.07, 10, 0.8, 0);
-  kit.cyl('stone', cx, 3.4, cz, 0.12, 0.8, 8);
-  kit.blob('water', cx, 4.35, cz, 0.24, 1.4, 1);
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    kit.blob('water', cx + Math.sin(a) * 1.5, 1.2, cz + Math.cos(a) * 1.5, 0.12, 2.6, 0);
-  }
+  // Kolam: dinding batu berbibir, air di dalamnya, lalu dua mangkuk bertingkat di satu tiang.
+  kit.lathe('stone', cx, 0, cz, [[R + 0.14, 0], [R + 0.14, 0.12], [R - 0.02, 0.16], [R - 0.02, 0.52], [R + 0.1, 0.58], [R + 0.1, 0.7], [R - 0.36, 0.7], [R - 0.36, 0.3]], 64);
+  kit.lathe('water', cx, 0.55, cz, [[R - 0.34, 0], [0, 0]], 48);
+  kit.lathe('stone', cx, 0.4, cz, [[0.78, 0], [0.78, 0.2], [0.58, 0.3], [0.42, 0.75], [0.4, 1.1], [0.62, 1.38]], 24);
+  kit.lathe('stone', cx, 1.78, cz, [[0.62, 0], [1.5, 0.1], [2.02, 0.3], [2.1, 0.36], [2.1, 0.42], [1.92, 0.42], [1.8, 0.28]], 48);
+  kit.lathe('water', cx, 2.12, cz, [[1.9, 0], [0, 0]], 40);
+  kit.lathe('stone', cx, 2.05, cz, [[0.4, 0], [0.26, 0.2], [0.2, 0.8], [0.34, 1.14], [0.74, 1.24], [0.98, 1.36], [0.98, 1.41], [0.86, 1.41], [0.8, 1.32]], 32);
+  kit.lathe('water', cx, 3.41, cz, [[0.85, 0], [0, 0]], 28);
+  kit.lathe('stone', cx, 3.38, cz, [[0.2, 0], [0.09, 0.14], [0.08, 0.5], [0.13, 0.56], [0, 0.6]], 16);
+  // Pancuran tengah mengembang lalu jatuh, dan tirai air dari bibir kedua mangkuk.
+  const jet = (a: number, r0: number, y0: number, r1: number, up: number, y1: number, thick: number) => {
+    const at = (t: number): [number, number, number] => { const r = r0 + (r1 - r0) * t, y = y0 + up * t - (up + y0 - y1) * t * t; return [cx + Math.sin(a) * r, y, cz + Math.cos(a) * r]; };
+    kit.tube('water', [0, 0.2, 0.4, 0.6, 0.8, 1].map(at), thick, 14, 6);
+  };
+  for (let k = 0; k < 8; k++) jet((k / 8) * 6.2832, 0.02, 3.96, 0.62, 1.9, 3.42, 0.018);
+  for (let k = 0; k < 10; k++) jet((k / 10) * 6.2832 + 0.3, 0.96, 3.44, 1.42, 0.12, 2.12, 0.02);
+  for (let k = 0; k < 16; k++) jet((k / 16) * 6.2832, 2.08, 2.18, 2.72, 0.16, 0.55, 0.024);
   kit.solid(cx, cz, 2 * R * 0.93, 2 * R * 0.93);
   kit.solid(cx, cz, 2 * R * 0.93, 2 * R * 0.93, Math.PI / 4);
 
   // ── hamparan bunga mengelilingi air mancur (di dalam cincin jalan)
-  const flowers: MatKey[] = ['goodsRed', 'goodsYellow', 'paper', 'fireRed', 'goodsBlue'];
+  const flowers = ['poppy', 'susan', 'daisy', 'poppy', 'cornflower'] as const;
   for (let k = 0; k < 40; k++) {
     const a = (k / 40) * Math.PI * 2;
     const rr = 5.6 + (k % 2) * 0.55;
-    kit.blob(k % 4 === 0 ? 'leaf' : flowers[k % flowers.length], cx + Math.sin(a) * rr, 0.22, cz + Math.cos(a) * rr, 0.28, 0.7, 0);
+    kit.plant(k % 4 === 0 ? 'greens' : flowers[k % flowers.length], cx + Math.sin(a) * rr, 0, cz + Math.cos(a) * rr, k % 4 === 0 ? 0.36 : 0.46, k);
   }
 
   // ── bangku menghadap air mancur di sisi luar cincin + di sepanjang jalan utama
@@ -304,20 +305,12 @@ function pond(kit: Kit, x: number, z: number, rx: number, rz: number) {
     const ry = Math.atan2(-(bz - az), bx - ax);
     kit.withLocal((ax + bx) / 2, (az + bz) / 2, ry, () => kit.box('stone', 0, 0, 0, len, 0.32, 0.42));
   }
-  kit.withLocal(0, 0, 0, () => {
-    // permukaan air elips: silinder satuan diskalakan lewat beberapa kotak tipis (cukup untuk gaya toon)
-    for (let i = -4; i <= 4; i++) {
-      const t = i / 4.5;
-      const half = rx * Math.sqrt(Math.max(0, 1 - t * t));
-      kit.box('water', 0, 0.06, t * rz, 2 * half - 0.2, 0.08, rz / 4.5 + 0.02, 0, 0);
-    }
-  });
+  kit.disc('water', 0, 0.14, 0, rx - 0.1, rz - 0.1);
   const rnd = mulberry32(4242);
   for (let i = 0; i < 9; i++) {
     const a = rnd() * Math.PI * 2;
     const rr = 0.25 + rnd() * 0.6;
-    kit.cyl('leaf', Math.sin(a) * rx * rr, 0.15, Math.cos(a) * rz * rr, 0.32 + rnd() * 0.2, 0.02, 8, undefined, 0);
-    if (i % 3 === 0) kit.blob('paper', Math.sin(a) * rx * rr, 0.22, Math.cos(a) * rz * rr, 0.09, 0.8, 0);
+    kit.plant('lily', Math.sin(a) * rx * rr, 0.145, Math.cos(a) * rz * rr, 0.32 + rnd() * 0.2, i, { form: i % 3 ? 0 : 1 });
   }
   // padat: tiga kotak menutup elips
   kit.solid(0, 0, 2 * rx, 1.2 * rz);
@@ -369,7 +362,7 @@ function gazebo(kit: Kit, x: number, z: number) {
   kit.cylC('trim', 0, H + 2.8, 0, cR + 0.05, 0.18, 0, Math.PI / 8, 0, 8);
   kit.cone('roofDark', 0, H + 2.89, 0, cR + 0.55, 1.7, 8, Math.PI / 8, 25);
   kit.cyl('trim', 0, H + 4.55, 0, 0.12, 0.5, 6);
-  kit.blob('brass', 0, H + 5.1, 0, 0.12, 1, 0);
+  kit.blob('brass', 0, H + 5.1, 0, 0.12, 1);
   kit.walk('deck', inR + 0.25, 0, 0.5, 1.6, 0.22, 'step');
   kit.walk('deck', -inR - 0.25, 0, 0.5, 1.6, 0.22, 'step');
 }
@@ -384,7 +377,7 @@ function statue(kit: Kit, x: number, z: number) {
   for (const s of [-1, 1]) kit.boxC('clothGreen', s * 0.12, 2.15, 0, 0.12, 0.85, 0.12, 0, 0, 0, 0);
   kit.boxC('clothGreen', 0.32, 3.0, 0.05, 0.1, 0.75, 0.1, 0.3, 0, -0.5, 0);
   kit.boxC('clothGreen', -0.32, 2.55, 0, 0.1, 0.65, 0.1, 0, 0, 0.25, 0);
-  kit.blob('clothGreen', 0, 2.95, 0, 0.26, 1, 1);
+  kit.blob('clothGreen', 0, 2.95, 0, 0.26, 1);
   kit.cyl('clothGreen', 0, 3.15, 0, 0.36, 0.05, 10);
   kit.cyl('clothGreen', 0, 3.18, 0, 0.2, 0.22, 10);
   kit.solid(0, 0, 1.6, 1.6);
@@ -394,7 +387,7 @@ function flagpole(kit: Kit, x: number, z: number) {
   kit.setFrame(x, z, 0);
   kit.box('stone', 0, 0, 0, 1.0, 0.35, 1.0);
   kit.cyl('metal', 0, 0.35, 0, 0.07, 9.0, 8, 0.05);
-  kit.blob('brass', 0, 9.4, 0, 0.12, 1, 0);
+  kit.blob('brass', 0, 9.4, 0, 0.12, 1);
   kit.box('goodsRed', 0.95, 7.9, 0, 1.8, 1.1, 0.02, 0, 0);
   kit.box('paper', 0.95, 8.15, 0, 1.8, 0.2, 0.025, 0, 0);
   kit.box('goodsBlue', 0.4, 8.2, 0, 0.7, 0.8, 0.03, 0, 0);
@@ -872,7 +865,7 @@ export function buildRanch(kit: Kit, house: (kit: Kit) => void) {
   for (let i = 0; i < 9; i++) {
     const x = -143.4 + i * 1.85;
     kit.box('soil', x, 0, 16, 0.8, 0.12, 15, 0, 0);
-    for (let z = 9; z <= 23; z += 0.9) kit.blob(i % 3 === 0 ? 'hay' : 'crop', x, 0.25, z, 0.32, 1.3, 0);
+    for (let z = 9; z <= 23; z += 0.9) kit.plant(i % 3 === 0 ? 'wheat' : 'greens', x, 0.1, z, i % 3 === 0 ? 0.85 : 0.52, x + z);
   }
   scarecrow(kit, -135, 16.4);
   tree(kit, -98, 18, 1.2, false, 0.2);
@@ -974,7 +967,7 @@ function lantern(kit: Kit, x: number, y: number, z: number, chain = 0) {
   if (chain > 0) kit.box('metal', x, y + 0.42, z, 0.02, chain, 0.02, 0, 0);
   kit.box('brass', x, y, z, 0.2, 0.04, 0.2, 0, 0);
   kit.box('glass', x, y + 0.04, z, 0.16, 0.26, 0.16, 0, 0);
-  kit.blob('goodsYellow', x, y + 0.16, z, 0.05, 1.3, 0);
+  kit.blob('goodsYellow', x, y + 0.16, z, 0.05, 1.3);
   kit.cone('brass', x, y + 0.3, z, 0.13, 0.1, 4, Math.PI / 4, 0);
   kit.box('brass', x, y + 0.4, z, 0.03, 0.05, 0.03, 0, 0);
 }
@@ -1013,13 +1006,13 @@ function stall(kit: Kit, s: number, z0: number, z1: number, xa: number, xb: numb
   kit.box('trimDark', xIn, F + 2.18, cz, 0.1, 0.07, sd);
   // isi bilik: alas jerami, palung pakan, rak jerami di dinding luar, ember air, papan nama kuda
   kit.box('hay', cx, F, cz, sw - 0.15, 0.05, sd - 0.12, 0, 0);
-  for (let i = 0; i < 6; i++) kit.blob('hay', cx + s * ((i % 3) - 1) * 0.7, F + 0.05, cz + ((i % 2) - 0.5) * (sd * 0.5), 0.3, 0.18, 1);
+  for (let i = 0; i < 6; i++) kit.blob('hay', cx + s * ((i % 3) - 1) * 0.7, F + 0.05, cz + ((i % 2) - 0.5) * (sd * 0.5), 0.3, 0.18);
   const xm = xOut - s * 0.32;
   kit.box('floorDark', xm, F + 0.75, cz + sd * 0.22, 0.5, 0.35, 1.2); // palung pakan
   kit.box('hay', xm, F + 1.05, cz + sd * 0.22, 0.4, 0.08, 1.05, 0, 0);
   kit.box('trimDark', xm, F + 1.55, cz - sd * 0.18, 0.55, 0.06, 1.1, 0, 0); // rak jerami (hay rack)
   for (let i = 0; i < 6; i++) kit.box('metal', xm - s * 0.2, F + 1.55, cz - sd * 0.18 - 0.5 + i * 0.2, 0.02, 0.7, 0.02, 0, 0);
-  kit.blob('hay', xm, F + 1.95, cz - sd * 0.18, 0.4, 0.55, 0);
+  kit.blob('hay', xm, F + 1.95, cz - sd * 0.18, 0.4, 0.55);
   bucket(kit, xOut - s * 0.35, cz - sd * 0.38, F, 'metal');
   kit.solid(xm, cz + sd * 0.22, 0.5, 1.2);
   kit.box('paper', xIn + s * 0.045, F + 1.62, cz - 0.95, 0.01, 0.16, 0.36, 0, 0); // papan nama kuda
@@ -1034,7 +1027,7 @@ function bucket(kit: Kit, x: number, z: number, F: number, mat: MatKey) {
 function saddleOnRack(kit: Kit, x: number, y: number, z: number, ry: number, col: MatKey) {
   kit.withLocal(x, z, ry, () => {
     kit.box('floorDark', 0, y - 0.1, 0, 0.12, 0.1, 0.55, 0, 0); // palang rak
-    kit.blob(col, 0, y + 0.05, 0, 0.3, 0.42, 0); // dudukan pelana
+    kit.blob(col, 0, y + 0.05, 0, 0.3, 0.42); // dudukan pelana
     kit.boxC(col, 0, y + 0.16, 0.22, 0.12, 0.2, 0.1, 0.4, 0, 0, 0); // tanduk
     kit.box('cloth', 0, y - 0.32, 0, 0.62, 0.3, 0.5, 0, 0); // selimut pelana
     for (const s of [-1, 1]) kit.box('metal', s * 0.3, y - 0.55, 0, 0.04, 0.12, 0.1, 0, 0); // sanggurdi
@@ -1085,7 +1078,7 @@ function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: numb
     const zz = -0.3 - rs() * 8.6;
     kit.box('hay', xx, F + 0.005, zz, 0.04 + rs() * 0.5, 0.012, 0.03 + rs() * 0.08, rs() * Math.PI, 0);
   }
-  for (let i = 0; i < 26; i++) kit.blob('hay', (rs() - 0.5) * 2.7, F - 0.03, -0.4 - rs() * 8.4, 0.16 + rs() * 0.22, 0.12, 1); // gumpalan
+  for (let i = 0; i < 26; i++) kit.blob('hay', (rs() - 0.5) * 2.7, F - 0.03, -0.4 - rs() * 8.4, 0.16 + rs() * 0.22, 0.12); // gumpalan
   // ── lentera gantung di balok (4) + lentera dinding ──
   for (const zz of [-2.7, -6.4]) lantern(kit, 0, H - 1.55, zz, 1.1);
   for (const s of [-1, 1]) lantern(kit, s * (aisle + 0.18), 2.0, -0.9 + -0.25 * s);
@@ -1125,7 +1118,7 @@ function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: numb
   }
   kit.solid(3.75, zLoft - 1.7, 3.6, 3.4);
   // karung gandum + tong pakan + sekop
-  for (let i = 0; i < 4; i++) kit.blob('cloth', 2.3 + i * 0.55, F + 0.32, r.zB + 0.45, 0.3, 1.15, 0);
+  for (let i = 0; i < 4; i++) kit.blob('cloth', 2.3 + i * 0.55, F + 0.32, r.zB + 0.45, 0.3, 1.15);
   barrel(kit, 4.7, F, r.zB + 0.6);
   barrel(kit, 4.7, F, r.zB + 1.4);
   // ── loteng jerami (separuh belakang) + tangga + pagar ──
@@ -1142,12 +1135,12 @@ function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: numb
   for (let i = 0; i < 8; i++) kit.box('trunk', -0.9, F + 0.35 + i * 0.37, zLoft + 0.55, 0.56, 0.05, 0.06, 0, 0);
   for (let i = 0; i < 5; i++) hay(kit, -3.8 + i * 1.2, zLoft - 1.6 - (i % 2) * 1.4, 1.0, loftTop);
   for (let i = 0; i < 3; i++) hay(kit, -3.2 + i * 1.6, zLoft - 2.4, 1.0, loftTop + 0.7);
-  kit.blob('hay', 2.5, loftTop + 0.05, zLoft - 1.1, 0.9, 0.45, 0);
+  kit.blob('hay', 2.5, loftTop + 0.05, zLoft - 1.1, 0.9, 0.45);
   pitchfork(kit, 3.6, zLoft - 0.6, loftTop, -0.25, 0.3);
   // ── area depan: gerobak dorong, garpu jerami, ember, sadel di kuda-kudaan, gulungan tali, pompa air ──
   kit.withLocal(2.2, -0.55, 0.5, () => {
     kit.box('floorDark', 0, F + 0.35, 0, 0.6, 0.3, 0.9); // bak gerobak
-    kit.blob('hay', 0, F + 0.62, 0, 0.32, 0.4, 0);
+    kit.blob('hay', 0, F + 0.62, 0, 0.32, 0.4);
     kit.cylC('trimDark', 0, F + 0.18, 0.55, 0.18, 0.06, 0, 0, Math.PI / 2, 12);
     for (const s of [-1, 1]) kit.boxC('trunk', s * 0.25, F + 0.45, -0.75, 0.04, 0.04, 0.9, 0.35, 0, 0, 0);
   });
@@ -1237,7 +1230,7 @@ function chickenCoop(kit: Kit, x: number, z: number) {
 function woodpile(kit: Kit, x: number, z: number) {
   kit.setFrame(x, z, 0);
   for (let row = 0; row < 3; row++) {
-    for (let i = 0; i < 6 - row; i++) kit.cylC('trunk', -0.75 + i * 0.3 + row * 0.15, 0.14 + row * 0.26, 0, 0.14, 1.0, Math.PI / 2, 0, 0, 7);
+    for (let i = 0; i < 6 - row; i++) timber(kit, -0.75 + i * 0.3 + row * 0.15, 0.14 + row * 0.26, 0, 0.14, 1, Math.PI / 2);
   }
   kit.box('deck', 1.4, 0, 0, 0.5, 0.45, 0.5);
   kit.boxC('metal', 1.4, 0.7, 0.05, 0.05, 0.5, 0.05, 0.3, 0, 0, 0);
@@ -1249,7 +1242,7 @@ function scarecrow(kit: Kit, x: number, z: number) {
   kit.box('post', 0, 0, 0, 0.1, 2.2, 0.1);
   kit.box('post', 0, 1.5, 0, 1.6, 0.08, 0.08);
   kit.box('goodsBlue', 0, 1.05, 0, 0.55, 0.65, 0.3);
-  kit.blob('hay', 0, 2.05, 0, 0.24, 1, 0);
+  kit.blob('hay', 0, 2.05, 0, 0.24, 1);
   kit.cyl('trimDark', 0, 2.22, 0, 0.42, 0.04, 10);
   kit.cyl('trimDark', 0, 2.24, 0, 0.2, 0.22, 10, 0.17);
   kit.solid(0, 0, 0.3, 0.3);
@@ -1298,6 +1291,7 @@ export function buildCave(kit: Kit) {
     }
     for (let i = 0; i < 7; i++) kit.rock('rock', (rnd() - 0.5) * iw, H + 0.4 + rnd() * 0.8, -1.5 - rnd() * (id - 1), 2.2 + rnd(), 1.0 + rnd() * 0.6, 2.0 + rnd(), rnd() * 6);
     kit.rock('rockDark', 0.3, H + 0.2, -0.4, 2.2, 0.9, 1.2, 0.2);
+    rockShell(kit, [-iw / 2 - t, iw / 2 + t, -id - 2 * t, 0], H, { x: 0.3, w: 2.4, h: 2.6 }, t, 0.3, 611);
     kit.furnish(() => {
       kit.box('soil', 0, 0, -(t + id / 2), iw, F, id, 0, 0);
       for (const [sx, sz, h] of [
@@ -1306,7 +1300,7 @@ export function buildCave(kit: Kit) {
         [-1.8, -7.4, 0.8],
         [1.2, -8.6, 1.1],
       ]) {
-        kit.cone('rock', sx, 0, sz, 0.3, h, 6, sx, 25);
+        kit.rock('rock', sx, h * 0.42, sz, 0.27, h * 0.6, 0.27, sx, 'spire');
         kit.solid(sx, sz, 0.5, 0.5);
       }
       for (const [cx, cz, c] of [
@@ -1322,14 +1316,14 @@ export function buildCave(kit: Kit) {
         kit.cylC('floorDark', 0, 0.5, 0, 0.3, 1.0, 0, 0, Math.PI / 2, 10);
         kit.box('brass', 0, 0, 0, 1.04, 0.08, 0.64, 0, 0);
         kit.box('brass', 0, 0.35, 0.31, 0.16, 0.18, 0.02, 0, 0);
-        kit.blob('goodsYellow', 0.55, 0.12, 0.35, 0.14, 0.6, 0);
-        kit.blob('goodsYellow', 0.72, 0.1, 0.2, 0.11, 0.6, 0);
+        kit.blob('goodsYellow', 0.55, 0.12, 0.35, 0.14, 0.6);
+        kit.blob('goodsYellow', 0.72, 0.1, 0.2, 0.11, 0.6);
         kit.solid(0, 0, 1.1, 0.7);
       });
       // bekas api unggun + obor
       campfire(kit, 1.0, -2.6, false);
-      kit.box('floorDark', -iw / 2 + 0.05, 1.5, -2.0, 0.08, 0.5, 0.08, 0, 0);
-      kit.blob('fireRed', -iw / 2 + 0.05, 2.08, -2.0, 0.12, 1.4, 0);
+      kit.box('floorDark', -iw / 2 + 0.36, 1.5, -2.0, 0.08, 0.5, 0.08, 0, 0);
+      kit.blob('fireRed', -iw / 2 + 0.36, 2.08, -2.0, 0.12, 1.4);
     });
   });
   kit.walk('soil', 0.3, 0.6, 2.6, 1.6, 0.03, 'deck');
@@ -1360,6 +1354,7 @@ export function buildMine(kit: Kit) {
       kit.rock(i % 3 ? 'rock' : 'rockDark', rx, 1.0 + rnd() * 1.2, rz, 1.6 + rnd(), 2.0 + rnd() * 1.4, 1.6 + rnd(), rnd() * 6);
     }
     for (let i = 0; i < 6; i++) kit.rock('rock', (rnd() - 0.5) * 3, H + 0.6 + rnd(), -1.8 - i * 2.0, 2.6, 1.2, 1.6, rnd() * 6);
+    rockShell(kit, [-iw / 2 - t, iw / 2 + t, -id - 2 * t, 0], H, { x: 0, w: 3.4, h: 3.8 }, t, 0.12, 612);
     // portal kayu
     for (const s of [-1, 1]) kit.box('post', s * 1.4, 0, 0.1, 0.32, 2.9, 0.32);
     kit.box('post', 0, 2.9, 0.1, 3.4, 0.34, 0.4);
@@ -1378,7 +1373,7 @@ export function buildMine(kit: Kit) {
       kit.withLocal(0, -5.0, 0, () => {
         kit.box('metal', 0, 0.3, 0, 1.0, 0.7, 1.4);
         kit.box('goodsYellow', 0, 0.95, 0, 0.85, 0.12, 1.25, 0, 0);
-        for (let k = 0; k < 5; k++) kit.blob('goodsYellow', -0.25 + (k % 3) * 0.25, 1.05, -0.4 + k * 0.2, 0.12, 0.8, 0);
+        for (let k = 0; k < 5; k++) kit.blob('goodsYellow', -0.25 + (k % 3) * 0.25, 1.05, -0.4 + k * 0.2, 0.12, 0.8);
         for (const s of [-1, 1]) for (const wz of [-0.45, 0.45]) kit.cylC('metal', s * 0.42, 0.2, wz, 0.16, 0.06, 0, 0, Math.PI / 2, 8);
         kit.solid(0, 0, 1.1, 1.5);
       });
@@ -1395,7 +1390,7 @@ export function buildMine(kit: Kit) {
       kit.box('fireRed', -iw / 2 + 0.25, 0.7, -3.2, 0.2, 0.06, 0.45, 0, 0);
       for (let k = 0; k < 2; k++) {
         kit.box('metal', iw / 2 - 0.2, 1.7, -2.8 - k * 4.8, 0.08, 0.08, 0.08, 0, 0);
-        kit.blob('goodsYellow', iw / 2 - 0.22, 1.55, -2.8 - k * 4.8, 0.09, 1.2, 0);
+        kit.blob('goodsYellow', iw / 2 - 0.22, 1.55, -2.8 - k * 4.8, 0.09, 1.2);
       }
       kit.boxC('floorDark', -1.2, 0.45, -7.2, 0.05, 1.0, 0.05, 0.6, 0, 0.2, 0); // beliung
       kit.boxC('metal', -1.18, 0.9, -7.45, 0.5, 0.05, 0.08, 0, 0.3, 0, 0);
@@ -1411,8 +1406,8 @@ export function buildMine(kit: Kit) {
   kit.cyl('metal', 1.2, 2.6, -2.6, 0.1, 1.0, 8);
   kit.solid(0, -1.8, 4.1, 3.7, 0, 2.6);
   kit.setFrame(MINE.x, MINE.z, 0);
-  kit.cone('goodsYellow', 0, 0, 6.6, 1.2, 0.8, 7, 0.5, 25);
-  kit.cone('rock', 0.6, 0, 7.1, 0.9, 0.6, 6, 1.2, 25);
+  rubble(kit, ['rock', 'rockDark', 'sand', 'rock', 'redRockDark'], 0, 6.6, 1.2, 0.8, 5);
+  rubble(kit, ['rock', 'rockDark'], 0.6, 7.1, 0.9, 0.6, 6);
   kit.solid(0.2, 6.8, 2.4, 1.8);
   barrel(kit, 2.8, 0, 1.2);
   crate(kit, -2.8, 0, 2.0, 0.7);
@@ -1435,7 +1430,7 @@ export function buildCamp(kit: Kit) {
     [-0.9, 1.4, -0.9],
   ]) {
     kit.withLocal(lx, lz, ry, () => {
-      kit.cylC('trunk', 0, 0.22, 0, 0.22, 1.5, 0, 0, Math.PI / 2, 8);
+      timber(kit, 0, 0.22, 0, 0.22, 1.5);
       kit.solid(0, 0, 1.5, 0.45);
     });
   }
@@ -1448,7 +1443,7 @@ export function buildCamp(kit: Kit) {
 function campfire(kit: Kit, x: number, z: number, lit: boolean) {
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
-    kit.rock('rock', x + Math.sin(a) * 0.55, 0.08, z + Math.cos(a) * 0.55, 0.16, 0.13, 0.16, a, 0);
+    kit.rock('rock', x + Math.sin(a) * 0.55, 0.08, z + Math.cos(a) * 0.55, 0.16, 0.13, 0.16, a);
   }
   for (let k = 0; k < 3; k++) kit.cylC('trunk', x, 0.12, z, 0.06, 0.75, 0, (k * Math.PI) / 3, Math.PI / 2 - 0.2, 6, 0);
   if (lit) {

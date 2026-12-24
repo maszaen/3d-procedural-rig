@@ -1,6 +1,7 @@
 /** Jurang selatan. Mesh dan kaki memakai segitiga yang sama, termasuk jalan
  * berkelok di tebing barat. Datum pusat kota = 0, Willow Bend = -160 m. */
 import * as THREE from 'three';
+import { cliff } from '../assets/cliff';
 import { Kit } from './kit';
 import { mulberry32 } from './mathx';
 import { EAST, WEST, LAKE_Z, riverGrid, addSpray } from './watershed';
@@ -190,14 +191,14 @@ export function buildGorge(k: Kit) {
   // Saluran keluar menghilang di bawah tebing kapur di barat.
   k.withLocal(-266, trunk(-266), Math.PI / 2, () => {
     k.box('void', 0, FLOOR - 2, 0, 20, 11, 1);
-    for (let i = -5; i <= 5; i++) k.rock('rockDark', i * 2.6, FLOOR + 12 - i * i * 0.47, 0.5, 5.6, 5.8, 6, i, 0);
+    for (let i = -5; i <= 5; i++) k.rock('rockDark', i * 2.6, FLOOR + 12 - i * i * 0.47, 0.5, 5.6, 5.8, 6, i);
   });
   // Pengaman di tepi tebing, mengikuti kontur; sisi jalur rel terbuka.
   for (let x = -65; x <= 125; x += 2) {
     if (Math.abs(x - TRACK_X) < 5 || Math.abs(x - 12) < 3) continue;
     let z = 31;
     while (z < 80 && canyonY(x, z + 1) >= -0.1) z++;
-    k.rock('rock', x, -0.28, z, 1.45, 0.68, 1.38, x, 0);
+    k.rock('rock', x, -0.28, z, 1.45, 0.68, 1.38, x);
     k.solid(x, z, 2.2, 1.3, 0, 0, [-2, 2]);
   }
   // Patok jalan setapak dan batuan runtuh di luar lebar jalan.
@@ -210,7 +211,7 @@ export function buildGorge(k: Kit) {
       const u = b.x + side * b.dx - x, v = b.z + side * b.dz - z;
       k.solid(x + u / 2, z + v / 2, Math.hypot(u, v) + 0.12, 0.34, Math.atan2(-v, u), 0, [FLOOR - 1, 2]);
       const y = canyonY(x, z);
-      k.rock(i % 12 ? 'rockDark' : 'rock', x, y - 0.24, z, 0.54, 0.54 + rnd() * 0.4, 0.64, i, 0);
+      k.rock(i % 12 ? 'rockDark' : 'rock', x, y - 0.24, z, 0.54, 0.54 + rnd() * 0.4, 0.64, i);
     }
   }
   for (let i = 60; i < descent.line.length - 95; i += 9) {
@@ -225,7 +226,7 @@ export function buildGorge(k: Kit) {
     const d = outer * (5.3 + rnd() * 2.5);
     const u = x - d * dx, v = z - d * dz;
     const size = 0.65 + rnd() * 1.12;
-    k.rock(rnd() < 0.6 ? 'rockDark' : 'rock', u, canyonY(u, v) - 0.36, v, size, size * 1.27, size, rnd() * 3, 0);
+    k.rock(rnd() < 0.6 ? 'rockDark' : 'rock', u, canyonY(u, v) - 0.36, v, size, size * 1.27, size, rnd() * 3);
     for (let j = 0; j < 4; j++) {
       const a = px + outer * dx * rnd() * 1.2 + rnd() - 0.5;
       const b = pz + outer * dz * rnd() * 1.2 + rnd() - 0.5;
@@ -253,7 +254,7 @@ export function buildGorge(k: Kit) {
       const size = 2 + 4 * rnd();
       for (let j = -1; j <= 1; j++) {
         const u = x + j * size * 0.91;
-        k.rock('rockDark', u, canyonY(u, z) - 1.8, z, size * 1.28, size * (1.14 - Math.abs(j) * 0.42), size * 0.84, rnd() * 3, 0);
+        k.rock('rockDark', u, canyonY(u, z) - 1.8, z, size * 1.28, size * (1.14 - Math.abs(j) * 0.42), size * 0.84, rnd() * 3);
       }
     } else if (x < 265 && rnd() < 0.68) {
       k.atLevel(y, () => tree(k, x, z, 0.63 + rnd() * 1.53, true, rnd()));
@@ -267,7 +268,7 @@ export function buildGorge(k: Kit) {
     if (x < 514 || (z > 150 && z < 205 && x < 526)) continue;
     const y = canyonY(x,z), size = (.38 + scatter() ** 2 * 3.6) * (y < -5 ? 1.45 : .6);
     if (y > -1 && i % 3 === 0) bush(k, x, y, z, size * .65);
-    else k.rock(i % 4 ? 'rockDark' : 'rock', x,y-size*.6,z,size*1.34,size*1.15,size*.92,scatter()*3,0);
+    else k.rock(i % 4 ? 'rockDark' : 'rock', x,y-size*.6,z,size*1.34,size*1.15,size*.92,scatter()*3);
   }
   for (let i = 0; i < 490; i++) {
     const x = 258 + rnd() * 252, z = 102 + rnd() * 188, y = canyonY(x, z);
@@ -276,7 +277,7 @@ export function buildGorge(k: Kit) {
       || Math.abs(y - canyonY(x + 1, z)) + Math.abs(y - canyonY(x, z + 1)) > .49) continue;
     if (i % 4 === 0) k.atLevel(y, () => tree(k, x, z, .73 + rnd() * 1.2, true, rnd()));
     else if (i % 3) bush(k, x, y, z, .24 + rnd() * .76);
-    else k.rock('rock', x, y - .26, z, .8 + rnd(), .51 + rnd(), .8, i, 0);
+    else k.rock('rock', x, y - .26, z, .8 + rnd(), .51 + rnd(), .8, i);
   }
 }
 
@@ -302,7 +303,7 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     }
     return [x, y, z, (x + 0.27 * y) / 6, (z - y * 0.73) / 6, color.r, color.g, color.b];
   }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - BROW && x <= MOUTH.x + BROW);
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, flatShading: true, roughness: 1 }));
+  const ground = new THREE.Mesh(geo, cliff(new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 }), 'dry', { from: 0.12, to: 0.4 }));
   ground.receiveShadow = true;
   ground.name = 'Willow Gorge';
   group.add(ground);

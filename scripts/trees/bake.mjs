@@ -1,8 +1,9 @@
 /**
- * Membuat pohon dan semak untuk map: model, tekstur, dan gambar jarak jauhnya.
+ * Membuat semua tumbuhan untuk map: pohon, semak, bunga, kaktus, rumput. Model, tekstur, dan gambar jarak jauhnya.
  *   npm run trees                 tulis ulang public/models/trees dan src/assets/trees.json
  *   npm run trees -- --lihat=dir  hanya gambar contohnya
- * Ranting dan kulit kayu berfoto dari EZ-Tree (Daniel Greenheck, MIT). Bentuknya ditumbuhkan `grow.mjs` menurut `species.mjs`.
+ * Ranting, rumput, dan kulit kayu berfoto dari EZ-Tree (Daniel Greenheck, MIT). Bentuknya ditumbuhkan `grow.mjs` dan
+ * `small.mjs` menurut `species.mjs`, bunga dan kulit kaktusnya dilukis `draw.ts`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openHost } from '../app.mjs';
+import { Glb } from '../glb.mjs';
 import { grow } from './grow.mjs';
 import { SPECIES } from './species.mjs';
 
@@ -26,6 +28,11 @@ if (!existsSync(join(raw, 'package'))) {
 }
 const art = join(raw, 'package/src/lib/assets'), picture = (p, type) => `data:image/${type};base64,${readFileSync(join(art, p)).toString('base64')}`;
 const twigs = Object.fromEntries(['pine', 'oak', 'aspen', 'ash'].map((n) => [n, picture(`leaves/${n}_color.png`, 'png')]));
+/** Gambar rumput ada di dalam model GLB-nya. */
+function inside(p) {
+  const b = readFileSync(join(raw, 'package', p)), n = b.readUInt32LE(12), j = JSON.parse(b.toString('utf8', 20, 20 + n)), v = j.bufferViews[j.images[0].bufferView], at = 28 + n + (v.byteOffset ?? 0);
+  return `data:${j.images[0].mimeType};base64,${b.subarray(at, at + v.byteLength).toString('base64')}`;
+}
 const barks = Object.fromEntries(['pine', 'oak', 'birch', 'willow'].map((n) => [n, { color: picture(`bark/${n}_color_1k.jpg`, 'jpeg'), normal: picture(`bark/${n}_normal_1k.jpg`, 'jpeg') }]));
 
 const host = await openHost(), page = await host.browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -51,86 +58,44 @@ function join2({ color, shape }) {
 
 const { sheet, atlas } = await page.evaluate((t) => window.lab.leaves(t), twigs);
 files['leaves.webp'] = join2(sheet);
+const small = await page.evaluate((a) => window.lab.small(a), { grass: inside('src/app/public/grass.glb'), ash: twigs.ash });
+files['small.webp'] = join2(small.sheet);
+Object.assign(atlas, small.atlas);
+barks.cactus = null;
 for (const [n, b] of Object.entries(barks)) {
-  const r = await page.evaluate((b) => window.lab.bark(b), b);
+  const r = b ? await page.evaluate((b) => window.lab.bark(b), b) : await page.evaluate(() => window.lab.cactus());
   files[`bark-${n}.webp`] = bytes(r.color);
   files[`bark-${n}-normal.webp`] = bytes(r.normal);
 }
 console.log('tekstur', took());
 
-/** Pohon yang tumbuh, siap dikemas: posisi 16 bit, arah dan warna 8 bit. */
-const models = {}, chunks = [], views = [], accessors = [], nodes = [], meshes = [];
-let at = 0;
-const store = (array, target) => {
-  const b = Buffer.from(array.buffer, array.byteOffset, array.byteLength), pad = (4 - (b.length % 4)) % 4;
-  chunks.push(b, Buffer.alloc(pad));
-  views.push({ buffer: 0, byteOffset: at, byteLength: b.length, target });
-  at += b.length + pad;
-  return views.length - 1;
-};
-/** Titik disusun bersisian (stride 4 byte) seperti yang diminta glTF. */
-function pack(name, m, scale) {
-  const n = m.position.length / 3, pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), uv = new Float32Array(m.uv), col = new Uint8Array(n * 4), lo = [32767, 32767, 32767], hi = [-32767, -32767, -32767];
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
-    const v = Math.round((m.position[i * 3 + k] / scale) * 32767);
-    pos[i * 4 + k] = v;
-    lo[k] = Math.min(lo[k], v);
-    hi[k] = Math.max(hi[k], v);
-    nor[i * 4 + k] = Math.round(m.normal[i * 3 + k] * 127);
-  }
-  for (let i = 0; i < n * 4; i++) col[i] = Math.round(m.color[i] * 255);
-  const view = (array, extra, stride) => {
-    const bufferView = store(array, 34962);
-    if (stride) views[bufferView].byteStride = stride;
-    return accessors.push({ bufferView, count: n, ...extra }) - 1;
-  };
-  const attributes = {
-    POSITION: view(pos, { componentType: 5122, normalized: true, type: 'VEC3', min: lo, max: hi }, 8),
-    NORMAL: view(nor, { componentType: 5120, normalized: true, type: 'VEC3' }, 4),
-    TEXCOORD_0: view(uv, { componentType: 5126, type: 'VEC2' }),
-    COLOR_0: view(col, { componentType: 5121, normalized: true, type: 'VEC4' }),
-  };
-  const big = n > 65535, index = big ? new Uint32Array(m.index) : new Uint16Array(m.index), bufferView = store(index, 34963);
-  meshes.push({ name, primitives: [{ attributes, indices: accessors.push({ bufferView, componentType: big ? 5125 : 5123, count: index.length, type: 'SCALAR' }) - 1 }] });
-  nodes.push({ name, mesh: meshes.length - 1, scale: [scale, scale, scale] });
-}
-
+const glb = new Glb('scripts/trees');
 const info = {}, mixed = (a, b, k) => a + (b - a) * k, r2 = (v) => +v.toFixed(2);
 for (const [kind, o] of Object.entries(SPECIES)) {
   if (only && !only.includes(kind)) continue;
-  info[kind] = { bark: o.bark, forms: [] };
+  info[kind] = { bark: o.bark, sheet: o.sheet ?? 'leaves', ...(o.bare ? { bare: true } : {}), forms: [] };
   o.seeds.forEach((seed, i) => {
-    const tree = grow(o, atlas, seed), name = `${kind}${i + 1}`, all = [tree.near.wood, tree.near.leaf], tall = Math.max(...all.map((m) => m.position.reduce((h, v, k) => (k % 3 === 1 ? Math.max(h, v) : h), 0)));
+    const tree = grow(o, atlas, seed, i), name = `${kind}${i + 1}`, all = [tree.near.wood, tree.near.leaf], body = o.bare ? all.flatMap((m) => m.position) : tree.near.leaf.position, tall = o.unit ?? Math.max(...all.map((m) => m.position.reduce((h, v, k) => (k % 3 === 1 ? Math.max(h, v) : h), 0)));
     // Lebar tajuk = jarak yang memuat 94% daun, supaya satu ranting yang menjulur tidak ikut dihitung.
     const wide = [], low = [];
-    for (let k = 0; k < tree.near.leaf.position.length; k += 3) (wide.push(Math.hypot(tree.near.leaf.position[k], tree.near.leaf.position[k + 2])), low.push(tree.near.leaf.position[k + 1]));
+    for (let k = 0; k < body.length; k += 3) (wide.push(Math.hypot(body[k], body[k + 2])), low.push(body[k + 1]));
     wide.sort((a, b) => a - b);
     low.sort((a, b) => a - b);
     // Posisi disimpan 16 bit dari 0 sampai `scale`, jadi titik terluar semua versi harus muat.
     const scale = Object.values(tree).flatMap((lod) => Object.values(lod)).reduce((m, part) => part.position.reduce((h, v) => Math.max(h, Math.abs(v)), m), 0) * 1.001;
-    models[name] = { tree, bark: o.bark, tall, wide: wide.at(-1) };
-    for (const lod of ['near', 'mid']) for (const part of ['wood', 'leaf']) pack(`${name}.${lod}.${part}`, tree[lod][part], scale);
+    for (const lod of ['near', 'mid']) for (const part of ['wood', 'leaf']) if (tree[lod][part].index.length) glb.add(`${name}.${lod}.${part}`, tree[lod][part], scale);
     const reach = wide.at(-1), half = [reach * 1.04, Math.hypot(tall, 2 * reach) * 0.5 * 1.03], bottom = low[Math.floor(low.length * 0.04)];
     // Bentuk polos tajuk untuk tampilan Solid: jari-jari di tujuh ketinggian.
     const hull = Array.from({ length: 7 }, (_, k) => {
       const y = mixed(bottom, tall, k / 6), band = (tall - bottom) / 8, r = [];
-      for (let q = 0; q < tree.near.leaf.position.length; q += 3) if (Math.abs(tree.near.leaf.position[q + 1] - y) < band) r.push(Math.hypot(tree.near.leaf.position[q], tree.near.leaf.position[q + 2]));
+      for (let q = 0; q < body.length; q += 3) if (Math.abs(body[q + 1] - y) < band) r.push(Math.hypot(body[q], body[q + 2]));
       return +(r.sort((a, b) => a - b)[Math.floor(r.length * 0.8)] ?? 0).toFixed(2);
     });
     info[kind].forms.push({ name, tall: r2(tall), wide: r2(wide[Math.floor(wide.length * 0.94)]), reach: r2(reach), under: r2(bottom), scale: +scale.toFixed(4), half: half.map((v) => +v.toFixed(3)), hull });
     console.log(`  ${name.padEnd(12)} tinggi ${tall.toFixed(1)} lebar ${wide[Math.floor(wide.length * 0.94)].toFixed(1)}  dekat ${tree.near.wood.index.length / 3}+${tree.near.leaf.index.length / 3}  sedang ${tree.mid.wood.index.length / 3}+${tree.mid.leaf.index.length / 3} segitiga`);
   });
 }
-const json = Buffer.from(JSON.stringify({ asset: { version: '2.0', generator: 'Rigmo scripts/trees' }, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors, bufferViews: views, buffers: [{ byteLength: at }] }));
-const jsonPad = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 32)]), bin = Buffer.concat(chunks), head = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8);
-head.write('glTF');
-head.writeUInt32LE(2, 4);
-head.writeUInt32LE(12 + 8 + jsonPad.length + 8 + bin.length, 8);
-h1.writeUInt32LE(jsonPad.length, 0);
-h1.write('JSON', 4);
-h2.writeUInt32LE(bin.length, 0);
-h2.write('BIN\0', 4);
-files['trees.glb'] = Buffer.concat([head, h1, jsonPad, h2, bin]);
+files['trees.glb'] = glb.bytes();
 console.log(`model ${(files['trees.glb'].length / 1e6).toFixed(1)} MB`, took());
 
 /* ───────── gambar jarak jauh ───────── */
@@ -138,8 +103,8 @@ console.log(`model ${(files['trees.glb'].length / 1e6).toFixed(1)} MB`, took());
 const N = 8, TALL = 144, dataUrl = ([n, b]) => [n, `data:image/webp;base64,${b.toString('base64')}`];
 await page.evaluate(([glb, tex, info]) => window.lab.load(glb, tex, info), [files['trees.glb'].toString('base64'), Object.fromEntries(Object.entries(files).filter(([n]) => n.endsWith('.webp')).map(dataUrl)), info]);
 for (const [kind, k] of Object.entries(info)) for (const f of k.forms) {
-  if (f.tall < 3) continue; // semak kecil tidak perlu gambar jauh
-  const px = [Math.max(32, Math.round((TALL * f.half[0]) / f.half[1] / 2) * 2), TALL], r = await page.evaluate((a) => window.lab.shoot(...a), [f.name, k.bark, f.half, f.tall / 2, N, px]);
+  if (f.tall < 3) continue; // yang kecil tidak perlu gambar jauh
+  const px = [Math.max(32, Math.round((TALL * f.half[0]) / f.half[1] / 2) * 2), TALL], r = await page.evaluate((a) => window.lab.shoot(...a), [f.name, k.bark, k.sheet, f.half, f.tall / 2, N, px]);
   files[`far-${f.name}.webp`] = join2(r.color);
   files[`far-${f.name}-normal.webp`] = bytes(r.facing);
 }
@@ -150,12 +115,13 @@ if (look) {
   for (const [n, b] of Object.entries(files)) writeFileSync(join(look, n), b);
   for (const lod of ['near', 'mid']) writeFileSync(join(look, `contoh-${lod}.jpg`), bytes(await page.evaluate((lod) => window.lab.show(lod), lod)));
   writeFileSync(join(look, 'contoh-rapat.jpg'), bytes(await page.evaluate(() => window.lab.close())));
+  for (const lod of ['near', 'mid']) writeFileSync(join(look, `contoh-kecil-${lod}.jpg`), bytes(await page.evaluate((lod) => window.lab.tiny(lod), lod)));
   console.log('contoh', took());
 } else {
   mkdirSync(out, { recursive: true });
   for (const n of readdirSync(out)) if (!files[n] && n !== 'LICENSE.txt') rmSync(join(out, n));
   for (const [n, b] of Object.entries(files)) writeFileSync(join(out, n), b);
-  writeFileSync(join(out, 'LICENSE.txt'), `Leaf and bark photos from EZ-Tree 1.1.0 (https://github.com/dgreenheck/ez-tree).\n\n${readFileSync(join(raw, 'package/LICENSE'), 'utf8')}`);
+  writeFileSync(join(out, 'LICENSE.txt'), `Leaf, grass and bark photos from EZ-Tree 1.1.0 (https://github.com/dgreenheck/ez-tree).\n\n${readFileSync(join(raw, 'package/LICENSE'), 'utf8')}`);
   writeFileSync(join(root, 'src/assets/trees.json'), JSON.stringify({ views: N, kinds: info }) + '\n');
   console.log('tertulis di public/models/trees dan src/assets/trees.json', took());
 }

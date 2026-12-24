@@ -8,7 +8,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
 - [Benda](#benda) (28)
-- [Tumbuhan](#tumbuhan) (10)
+- [Tumbuhan](#tumbuhan) (22)
 - [Look](#look) (13)
 - [Slider look](#slider-look) (41)
 - [Pemeran](#pemeran) (38)
@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (52)
+- [Alat kode](#alat-kode) (61)
 
 ## Base map
 
@@ -137,6 +137,18 @@ Daftar baru di `src/assets/plants.ts`.
 | `liveoak` | Live oak | 8.6 m | Dahan raksasa mendatar selebar rumah, berjanggut lumut. Pesisir selatan. |
 | `bush` | Semak | 1.2 m | Semak hijau daun lebar. |
 | `sage` | Semak kering | 0.9 m | Semak rendah kelabu di gurun. |
+| `saguaro` | Saguaro | 3.4 m | Kaktus tinggi berusuk dan berduri. `form` 0 sampai 3 = banyak lengannya. |
+| `hedge` | Pagar tanaman | 0.9 m | Sepotong 1 m, dipangkas rata. Dijajarkan searah `yaw`, `long` = panjangnya. |
+| `daisy` | Bunga daisy | 0.45 m | Rumpun bunga putih berpusat kuning. |
+| `susan` | Bunga susan | 0.45 m | Rumpun bunga kuning berpusat cokelat tua. |
+| `cornflower` | Bunga cornflower | 0.45 m | Rumpun bunga biru. |
+| `poppy` | Bunga poppy | 0.45 m | Rumpun bunga merah. |
+| `reed` | Alang-alang | 1.15 m | Rumpun tinggi di tepi air, dengan bulir cokelat. |
+| `wheat` | Gandum | 0.9 m | Rumpun gandum masak. Ladang. |
+| `greens` | Sayuran | 0.5 m | Tanaman ladang berdaun lebar. |
+| `lily` | Teratai | 0.45 m | Daun mengapung, `form` 1 berbunga. `tall` = jari-jari daun besarnya. |
+| `knee` | Akar napas | 0.7 m | Tonggak akar cypress di rawa. |
+| `log` | Batang rebah | 0.44 m | Kayu gelondong 2 m di sumbu x, `tall` = garis tengahnya, `long` = panjangnya dibagi 2. |
 
 ## Look
 
@@ -533,6 +545,15 @@ Daftar baru di `src/catalog.ts`.
 | `flowGlow` | `src/assets/flowGlow.ts` | Cahaya yang merambat di sepanjang jalur, misalnya arah aliran di dalam pipa. |
 | `tree` | `src/sim/props.ts` | Pohon di kode map. Jenisnya mengikuti tempatnya (`kit.flora`), batangnya padat. |
 | `bush` | `src/sim/props.ts` | Semak di kode map, hijau atau kering. |
+| `saguaro` | `src/sim/props.ts` | Kaktus saguaro berusuk, 0 sampai 3 lengan. |
+| `hedgeRow` | `src/sim/props.ts` | Pagar tanaman yang dipangkas, sepanjang berapa pun, dengan dinding padatnya. |
+| `timber` | `src/sim/props.ts` | Kayu gelondong rebah: tumpukan kayu, tempat duduk api unggun, batang tumbang. |
+| `rockShell` | `src/sim/props.ts` | Menyelimuti bangunan kotak dengan bongkah batu sampai tampak seperti singkapan tebing, mulutnya tetap terbuka. |
+| `rubble` | `src/sim/props.ts` | Gundukan batu pecah atau bijih. |
+| `addNature` | `src/sim/grove.ts` | Menggambar semua tumbuhan dan batu yang dicatat `Kit` di sebuah map. |
+| `layRocks` | `src/assets/rocks.ts` | Menggambar ribuan batu bertekstur foto: kerikil, bongkah, sampai tebing, dengan tiga tingkat rinci. Dicatat lewat `kit.rock`. |
+| `cliff` | `src/assets/cliff.ts` | Menjadikan bahan sebuah lereng batu sungguhan: foto batu dari tiga arah di yang curam, salju di yang landai. Bentuk medannya tetap. |
+| `addPeaks` | `src/sim/ranges.ts` | Pegunungan di cakrawala dari daftar puncak (`kit.peak`). |
 | `plantForest` | `src/assets/plants.ts` | Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film. |
 | `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |

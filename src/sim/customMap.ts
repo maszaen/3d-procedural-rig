@@ -17,8 +17,8 @@ import type { VehicleId } from './vehicles/catalog';
 import { ASSETS, type AssetEntry, type AssetId } from '../assets/catalog';
 import type { ClearZone } from './kit';
 import { mulberry32 } from './mathx';
-import { PLANTS, plantForest, type PlantKind } from '../assets/plants';
-import { settlePlants } from './grove';
+import { PLANTS, type PlantKind } from '../assets/plants';
+import { addNature } from './grove';
 
 /** Dunia dasar. Pembangunnya di worlds.ts, daftar siap pakainya di src/maps/catalog.ts. `empty` = tanah datar. */
 export type MapBaseId = 'empty' | 'arena' | 'town' | 'gold_mine' | 'wpit07' | 'nucleon' | 'np01';
@@ -466,7 +466,8 @@ export function addElements(group: THREE.Group, elements: MapElement[], walkable
   applyDeclarativeElements(kit, elements);
   const notClickable: MatKey[] = ['leaf', 'leafPine', 'trunk', 'mountain', 'mountainFar'];
   for (const { key, mesh } of kit.finish(group, mats, edgeMat)) if (!notClickable.includes(key)) walkables.push(mesh);
-  const forest = plantForest(group, settlePlants(kit.plants, kit.terrain));
+  const nature = addNature(group, kit, PALETTE);
+  if (nature.rocks) walkables.push(nature.rocks);
 
   const placed = elements.filter((el) => el.kind === 'asset');
   const models = [
@@ -487,14 +488,14 @@ export function addElements(group: THREE.Group, elements: MapElement[], walkable
     walkables.push(o);
   }
   return {
-    ready: Promise.all([forest?.ready, ...models.map((m) => m.ready)]).then(() => undefined),
+    ready: Promise.all([nature.ready, ...models.map((m) => m.ready)]).then(() => undefined),
     setTheme(theme) {
       mats.glass.emissive.setHex(theme === 'dark' ? 0xffbe6b : 0x000000);
       mats.glass.emissiveIntensity = theme === 'dark' ? 0.9 : 0;
       edgeMat.color.setHex(theme === 'dark' ? 0x090b10 : 0x101218);
     },
     dispose() {
-      forest?.dispose();
+      nature.dispose();
       models.forEach((m) => m.dispose());
       gradMap.dispose();
     },

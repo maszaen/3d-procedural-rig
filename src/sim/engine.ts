@@ -15,6 +15,7 @@ import { DECK, DRIVE } from './train';
 import { carPoint } from './trainBoarding';
 import { ROUTE_LENGTH, STOPS } from './railway';
 import { VehicleRider, type RiderState } from './vehicles/riderAnim';
+import { Rocks } from '../assets/rocks';
 import { createLook, type Look } from '../look/runtime';
 import { LOOK_BASE, type LookValues } from '../look/params';
 import { WORLDS, buildSpecTerrain, createWorldFromSpecSteps, navBoundsForSpec, specVehicles } from './worlds';
@@ -2173,8 +2174,9 @@ export class Engine {
     for (const root of roots) {
       root.updateWorldMatrix(true, true);
       root.traverseVisible((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh || m === this.world.targetMarker || !m.geometry?.attributes?.position) return;
+        if (o instanceof Rocks) o.trianglesIn(qb, out);
+        const m = o as THREE.InstancedMesh;
+        if (!m.isMesh || m.isInstancedMesh || m === this.world.targetMarker || !m.geometry?.attributes?.position) return;
         const g = m.geometry;
         if (!g.boundingBox) g.computeBoundingBox();
         wb.copy(g.boundingBox!).applyMatrix4(m.matrixWorld);

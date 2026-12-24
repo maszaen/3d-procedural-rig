@@ -12,9 +12,10 @@
  * Semua koordinat memakai "frame lokal" (setFrame/withLocal): +z lokal = arah hadap fasad.
  */
 import * as THREE from 'three';
-import { cut, cutSoft, Pile, stamp, type Stamp } from './stamps';
+import { cut, Pile, stamp, type Stamp } from './stamps';
 import { Terrain, PrimBase } from './terrain';
 import type { Plant, PlantKind } from '../assets/plants';
+import type { Rock, RockForm, RockSkin } from '../assets/rocks';
 
 export type MatKey =
   | 'wallCream'
@@ -111,6 +112,9 @@ export interface MatMesh {
   mesh: THREE.Mesh;
 }
 
+/** Gunung di cakrawala: puncak, jari-jari kaki, dan tinggi (m). */
+export interface Peak { x: number; z: number; r: number; h: number }
+
 export interface ClearZone {
   x: number;
   z: number;
@@ -142,6 +146,13 @@ export class Kit {
   readonly plants: Plant[] = [];
   /** Jenis pohon yang tumbuh di sebuah tempat. `pick` 0..1. Map boleh menggantinya. */
   flora: (x: number, z: number, y: number, pine: boolean, pick: number) => PlantKind = (_x, _z, _y, pine) => (pine ? 'fir' : 'oak');
+
+  /** Batu yang dicatat `rock`. Digambar sekaligus oleh `layRocks` (src/assets/rocks.ts). */
+  readonly rocks: Rock[] = [];
+  /** Gunung di cakrawala yang dicatat `peak`. Digambar `addPeaks` (ranges.ts). */
+  readonly peaks: Peak[] = [];
+  /** Kulit batu abu-abu di sebuah tempat: lembap berlumut kerak atau kering berdebu. Map boleh menggantinya. */
+  stone: (x: number, z: number, y: number) => RockSkin = () => 'mossy';
 
   /** Area base map yang dikosongkan (elemen `clear`): bentuk dan dinding yang berpusat di dalamnya tidak dibuat. */
   clear: ClearZone[] = [];
@@ -277,20 +288,46 @@ export class Kit {
     if (!this.visual) return;
     this.put(mat, stamp(`kerucut|${h / r}|${seg}|${edge}`, () => cut(new THREE.ConeGeometry(1, h / r, seg), edge)), r, r, r, x, y0 + h / 2, z, 0, ry, 0);
   }
-  blob(mat: MatKey, x: number, y: number, z: number, r: number, sy = 1, detail = 1) {
+  /** Bola, dipenyet setinggi `sy`. Makin besar makin halus, jadi pinggirnya tidak pernah bersegi. */
+  blob(mat: MatKey, x: number, y: number, z: number, r: number, sy = 1) {
     if (!this.visual) return;
+    const detail = r > 2 ? 9 : r > 0.6 ? 6 : r > 0.2 ? 4 : r > 0.08 ? 3 : 2;
     this.put(mat, stamp(`bola|${detail}`, () => cut(new THREE.IcosahedronGeometry(1, detail), 0)), r, r * sy, r, x, y, z, 0, 0, 0);
   }
-  /** Batu besar bersudut (dodecahedron gepeng) — tebing, gua, tambang. */
-  rock(mat: MatKey, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, edge = 40) {
+  /** Bentuk putar: profil [jari-jari, tinggi] dari bawah ke atas diputar mengelilingi (x, z). Mangkuk, kolam, vas, tiang. */
+  lathe(mat: MatKey, x: number, y0: number, z: number, profile: Array<[number, number]>, seg = 40) {
     if (!this.visual) return;
-    this.put(mat, stamp('batu', () => cutSoft(new THREE.DodecahedronGeometry(1, 0))), sx, sy, sz, x, y, z, 0, ry, 0, edge);
+    // Tiap ruas profil berdiri sendiri, jadi sudutnya tajam dan kelilingnya halus.
+    for (let i = 1; i < profile.length; i++) {
+      const g = new THREE.LatheGeometry(profile.slice(i - 1, i + 1).map(([r, y]) => new THREE.Vector2(r, y)), seg);
+      this.put(mat, cut(g, 0), 1, 1, 1, x, y0, z, 0, 0, 0);
+    }
   }
-  /** Pohon atau semak bermodel setinggi `tall`, akarnya di (x, y, z). */
-  plant(kind: PlantKind, x: number, y: number, z: number, tall: number, seed: number) {
+  /** Lempeng elips mendatar menghadap ke atas: muka air, permadani bulat. */
+  disc(mat: MatKey, x: number, y: number, z: number, rx: number, rz = rx) {
+    if (!this.visual) return;
+    this.put(mat, stamp('cakram', () => cut(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), 0)), rx, 1, rz, x, y, z, 0, 0, 0);
+  }
+  /** Pipa halus melewati titik-titik ini, jari-jari `r`: pancuran, selang, pegangan. */
+  tube(mat: MatKey, points: Array<[number, number, number]>, r: number, seg = 14, sides = 7) {
+    if (!this.visual) return;
+    this.put(mat, cut(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), seg, r, sides), 0), 1, 1, 1, 0, 0, 0, 0, 0, 0);
+  }
+  /** Batu berpusat di (x, y, z), setengah ukurannya sx, sy, sz: kerikil sungai, bongkah, sampai tebing. */
+  rock(mat: MatKey, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, form?: RockForm) {
+    if (!this.visual) return;
+    const c = this.toWorld(x, z), up = this.f.y + y;
+    if (!this.cleared(c.x, c.z)) this.rocks.push({ x: c.x, y: up, z: c.z, sx, sy, sz, yaw: this.f.yaw + ry, mat, skin: mat.startsWith('red') ? 'dry' : this.stone(c.x, c.z, up), form });
+  }
+  /** Gunung jauh yang tidak bisa didatangi. */
+  peak(x: number, z: number, r: number, h: number) {
+    if (this.visual) this.peaks.push({ x, z, r, h });
+  }
+  /** Tumbuhan bermodel setinggi `tall`, akarnya di (x, y, z). `own` = putaran, bentuk, dan panjangnya sendiri. */
+  plant(kind: PlantKind, x: number, y: number, z: number, tall: number, seed: number, own: Pick<Plant, 'yaw' | 'form' | 'long'> = {}) {
     if (!this.visual) return;
     const c = this.toWorld(x, z);
-    if (!this.cleared(c.x, c.z)) this.plants.push({ kind, x: c.x, y: this.f.y + y, z: c.z, tall, seed });
+    if (!this.cleared(c.x, c.z)) this.plants.push({ kind, x: c.x, y: this.f.y + y, z: c.z, tall, seed, ...own, ...(own.yaw === undefined ? {} : { yaw: this.f.yaw + own.yaw }) });
   }
   /** Prisma segitiga (alas lebar `span`, tinggi `rise`) diekstrusi sepanjang `len`, berpusat di (x, y0, z). */
   prism(mat: MatKey, x: number, y0: number, z: number, span: number, rise: number, len: number, ry = 0) {
@@ -505,13 +542,13 @@ export class Kit {
   }
 
   /** Tempel satu cetakan: diskalakan, diputar, dipindah, lalu ditulis ke petak material di bawahnya. */
-  private put(mat: MatKey, s: Stamp, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, edge = 0) {
+  private put(mat: MatKey, s: Stamp, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) {
     this.e.set(rx, ry, rz);
     this.q.setFromEuler(this.e);
     this.p.set(x, y, z);
     const e = this.m.compose(this.p, this.q, ONE).premultiply(this.frameM).elements;
     if (this.clear.length && this.cleared(e[12], e[14])) return;
-    const { pos, nor, edges, faces } = s, n = pos.length / 3;
+    const { pos, nor, edges } = s, n = pos.length / 3;
     if (work.pos.length < pos.length) work = { pos: new Float32Array(pos.length), nor: new Float32Array(pos.length), uv: new Float32Array(n * 2) };
     const P = work.pos, N = work.nor, U = work.uv, skew = sx !== sy || sy !== sz;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -544,17 +581,9 @@ export class Kit {
       if (pz < z0) z0 = pz;
       if (pz > z1) z1 = pz;
     }
-    const sharp = Math.cos((edge * Math.PI) / 180), out = this.edgePos;
-    for (let i = 0, k = 0; i < edges.length; i += 6, k++) {
-      if (faces) {
-        // Digepengkan: dua muka yang jadi hampir sebidang tidak lagi bergaris.
-        const f = k * 6, a = [faces[f] / sx, faces[f + 1] / sy, faces[f + 2] / sz], b = [faces[f + 3] / sx, faces[f + 4] / sy, faces[f + 5] / sz];
-        if (edge <= 0 || (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b) > sharp) continue;
-      }
-      for (let v = i; v < i + 6; v += 3) {
-        const lx = edges[v] * sx, ly = edges[v + 1] * sy, lz = edges[v + 2] * sz;
-        out.push(e[0] * lx + e[4] * ly + e[8] * lz + e[12], e[1] * lx + e[5] * ly + e[9] * lz + e[13], e[2] * lx + e[6] * ly + e[10] * lz + e[14]);
-      }
+    for (let v = 0; v < edges.length; v += 3) {
+      const lx = edges[v] * sx, ly = edges[v + 1] * sy, lz = edges[v + 2] * sz;
+      this.edgePos.push(e[0] * lx + e[4] * ly + e[8] * lz + e[12], e[1] * lx + e[5] * ly + e[9] * lz + e[13], e[2] * lx + e[6] * ly + e[10] * lz + e[14]);
     }
     // Yang datar di tanah (jalan, trotoar, lantai) tidak menggambar bayangan, jadi petaknya terpisah.
     const low = y1 - y0 < 0.25 && y1 < 0.6, key = tileOf((x0 + x1) / 2, (z0 + z1) / 2) + (low ? '|flat' : '');

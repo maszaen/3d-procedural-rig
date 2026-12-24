@@ -14,7 +14,7 @@ import { TRACK_X } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { buildSandstone } from './sandstone';
-import { barrel, bush, crate, hitchRail, trough, wagon, lamp } from './props';
+import { barrel, bush, crate, hitchRail, saguaro, trough, wagon, lamp } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -212,7 +212,7 @@ function canyon(kit: Kit) {
     const z = 10 - rnd() * 65;
     const x = CX + side * (4.2 + rnd() * 6.7 + Math.sin(z / 5));
     const r = 0.12 + rnd() ** 3 * 1.15;
-    kit.rock(i % 3 ? 'redRockDark' : 'redRock', x, r * 0.21, z, 1.21 * r, 0.67 * r, r, rnd() * 3, 0);
+    kit.rock(i % 3 ? 'redRockDark' : 'redRock', x, r * 0.21, z, 1.21 * r, 0.67 * r, r, rnd() * 3);
   }
   // di tepi jalan (jalur kuda x 218–221 tetap bersih agar kuda yang berpacu tidak menabrak)
   boulder(kit, CX - 4.1, 6, 1.2, 0.4);
@@ -373,16 +373,8 @@ function fort(kit: Kit, house: FrontierHouseFn) {
 /* ───────── gurun ───────── */
 
 function cactus(kit: Kit, x: number, z: number, h: number, arms: number, rnd: () => number) {
-  kit.cyl('cactus', x, 0, z, 0.26, h, 8, 0.22);
-  kit.blob('cactus', x, h, z, 0.23, 0.8, 0);
-  for (let i = 0; i < arms; i++) {
-    const s = i % 2 ? 1 : -1;
-    const y = h * (0.35 + rnd() * 0.25);
-    const ah = h * (0.25 + rnd() * 0.2);
-    kit.cylC('cactus', x + s * 0.4, y, z, 0.17, 0.6, 0, 0, Math.PI / 2, 8);
-    kit.cyl('cactus', x + s * 0.68, y - 0.05, z, 0.17, ah, 8, 0.15);
-    kit.blob('cactus', x + s * 0.68, y + ah - 0.05, z, 0.15, 0.8, 0);
-  }
+  for (let i = 0; i < arms * 2; i++) rnd(); // urutan acak benda sesudahnya tetap
+  saguaro(kit, x, -0.05, z, h + 0.2, arms);
   kit.solid(x, z, 0.5, 0.5);
 }
 
