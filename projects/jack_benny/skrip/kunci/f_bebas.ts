@@ -2,9 +2,9 @@
 import * as T from 'three';
 import { JAIL } from 'rigmo/assets/jailWagon';
 import { heart, padlock, rollingPin, slingshot, splat } from 'rigmo/assets/slapstick';
-import { Channel } from 'rigmo/sim/acting/curve';
+import { Channel, reach } from 'rigmo/sim/acting/curve';
 import type { Human, V3 } from 'rigmo/sim/acting/human';
-import { F, benny as B, billy as K, bursts, clara as C, cue, doc as D, hank as N, hen as H, jack as J, moe as M, prop, rock, rosa as R, show, v, wear, world } from './panggung';
+import { F, benny as B, billy as K, bursts, clara as C, cue, doc as D, hank as N, hen as H, jack as J, moe as M, onLens, prop, rock, rosa as R, show, v, wear, world } from './panggung';
 import { head } from './a_buka';
 import { flat } from './b_tangan';
 
@@ -100,9 +100,10 @@ const smooch = show.shotAt(show.length - 1).from;
 [26, 30, 34].forEach((n, i) => prop(() => heart(), (t) => { const a = t - smooch - n, u = a / 16; return u < 0 || u > 1 ? null : { p: world(v(-3.0 + 0.04 * Math.sin(a * 0.5 + i) - 0.05 * i, 0.3 + 0.55 * u, 0.12 - 0.12 * i), t), s: 0.05 * Math.min(1, u * 6) * (u > 0.7 ? (1 - u) * 3.3 : 1), e: [0, -1.0, 0.25 * Math.sin(a * 0.6)] }; }));
 
 /* ═════════ Bayangan ═════════ */
-export const shade = { from: 0, full: 0 };
+/** `end` = akhir shot bayangan, `to` = saat gerombolannya bubar mengejar. */
+export const shade = { from: 0, full: 0, end: 0, to: 0 };
 show.shot('bayangan', 57, { cam: [{ f: 0, eye: [-5.0, 1.62, 1.35], at: [-2.62, 1.5, -0.32], mm: 46, via: 'out' }, { f: 57, eye: [-4.55, 1.62, 1.1], at: [-2.62, 1.52, -0.32], mm: 48 }], fstop: 4 }, (f) => {
-  shade.from = f(2); shade.full = f(15); cue(f(2), 'gelap', 0.9);
+  shade.from = f(2); shade.full = f(15); shade.end = f(56.9); cue(f(2), 'gelap', 0.9);
   J.pose(f(-0.5), { ...flat, ...free, x: -2.6, y: 0, z: 0.02, yaw: -62, hip: 0.965, A: [1.0, 0.1, 0.05], bend: -8, hp: 12 }, 1, 'cut').look(f(-0.5), 'lega.2', 1, {}, 'cut').gaze(f(-0.5), null);
   B.pose(f(-0.5), { ...flat, ...free, x: -2.55, y: 0, z: -0.72, yaw: -66, hip: 0.965, A: [1.0, 0.1, 0.05], bend: -8, hp: 12 }, 1, 'cut').look(f(-0.5), 'lega.2', 1, {}, 'cut').gaze(f(-0.5), null);
   // Dingin. Satu mata terbuka. Senyumnya kaku.
@@ -111,6 +112,23 @@ show.shot('bayangan', 57, { cam: [{ f: 0, eye: [-5.0, 1.62, 1.35], at: [-2.62, 1
   J.look(f(37), 'takut.3', 2).pose(f(37), { hy: -52 }, 2.5).gaze(f(36), head(B), 0, 1.5).pin('R', f(40), f(56.9), (t) => B.part('R', Math.min(t, f(40))).add(v(0, -0.02 - 0.05 * Math.max(0, Math.min(8, t - f(42))), 0)), { in: 2, out: 0, space: 'world', stretch: 1.3 });
   B.pin('R', f(42), f(56.9), (t) => J.part('R', t), { in: 1, out: 0, space: 'world' }).look(f(43), 'bingung.1', 1.5).look(f(49), 'takut.1', 2); J.pose(f(46), { hy: 0 }, 3).gaze(f(46), [-6, 1.5, 0], 0, 1.5).look(f(47), 'takut.2', 2); cue(f(50), 'glek', 0.8);
 });
+
+/** Siluet para korban naik dari bawah layar dan menutupi muka Jack dan Benny: topi, jambul, penggilas adonan, ketapel. */
+onLens(() => {
+  const W = 1024, H2 = 800, c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H2; g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round';
+  const oval = (x: number, y: number, a: number, b = a) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, Math.PI * 2); g.fill(); }, box = (x: number, y: number, w: number, h: number, r = 0.3) => { g.beginPath(); g.roundRect(x - w / 2, y, w, h, Math.min(w, h) * r); g.fill(); }, arm = (pts: number[][], w = 30) => { g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+  const body = (x: number, y: number, r: number) => { oval(x, y, r, r * 1.08); box(x, y + r, r * 0.9, 90, 0.1); g.beginPath(); g.roundRect(x - r * 1.75, y + r * 1.22, r * 3.5, 900, r * 0.75); g.fill(); };
+  // Clara bertopi lebar, Moe dengan penggilas adonan, Hank, ayam, Rosa mengepal, Billy dengan ketapel, Doc bertopi bundar.
+  body(105, 330, 52); oval(105, 296, 98, 16); box(105, 240, 84, 60);
+  body(292, 262, 60); oval(292, 214, 58, 34); arm([[340, 380], [392, 330], [398, 232]]); g.save(); g.translate(402, 212); g.rotate(-0.35); box(0, -19, 128, 38, 0.5); box(0, -8, 186, 16, 0.5); g.restore();
+  body(486, 250, 60); oval(486, 210, 122, 18); box(486, 132, 112, 82);
+  oval(590, 440, 40, 52); for (const [x, y] of [[572, 392], [590, 382], [608, 392]]) oval(x, y, 13, 18);
+  body(694, 256, 61); arm([[744, 380], [792, 340], [790, 236]]); oval(790, 224, 27);
+  body(846, 384, 45); oval(846, 350, 50, 20); arm([[882, 470], [906, 420], [908, 356]], 20); arm([[884, 306], [908, 352], [934, 308]], 13);
+  body(968, 286, 56); oval(968, 250, 84, 12); oval(968, 236, 54, 46);
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
+  return new T.Mesh(new T.PlaneGeometry(0.262, (0.262 * H2) / W), new T.MeshBasicMaterial({ map, color: 0x0a0c26, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+}, (t) => { const a = t - shade.from; return a >= 0 && t < shade.end ? { p: v(0.002 * Math.sin(a * 0.13), -0.0075 - 0.155 * (1 - reach('snap', a / 11)) + 0.0014 * Math.sin(a * 0.31), -0.3) } : null; });
 
 /* ═════════ Semua korban ═════════ */
 export const mob: Array<[Human, number, number]> = [[M, -5.0, -0.66], [R, -5.05, 0.6], [K, -4.62, 1.2], [C, -5.55, -1.4], [N, -5.8, -0.03], [D, -5.65, 1.5]];

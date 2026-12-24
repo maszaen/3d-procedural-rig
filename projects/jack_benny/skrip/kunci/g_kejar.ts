@@ -8,13 +8,13 @@ import { head } from './a_buka';
 import { Toy } from 'rigmo/assets/toy';
 import { flat } from './b_tangan';
 import { run, type Way } from './lari';
-import { door, lock, revenge } from './f_bebas';
+import { door, lock, revenge, shade } from './f_bebas';
 
 const ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const free = { spin: 0, tumble: 0, turn: 0, air: 0, lw: 0, rw: 0 };
 const henRun = (t0: number, t1: number, way: Way) => {
   const turn = (t: number) => { const [ax, az] = way(t - 0.6), [bx, bz] = way(t + 0.6); return (Math.atan2(bx - ax, bz - az) * 180) / Math.PI; };
-  H.pose(t0 - 0.5, { x: way(t0)[0], z: way(t0)[1], y: 0, up: 1, lid: 0.55, brow: -1, beak: 0.6, N: [0, -0.03, 0.09], pitch: 6, comb: 1, tail: 1, air: 0, hr: 0, sq: 0, W: 0.5 }, 1, 'cut').layer('x', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[0], true).layer('z', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[1], true).layer('yaw', t0 - 0.5, t1, (t) => turn(t0 - 0.5 + t), true).flap(t0, t1, 7, 0.5, 0.9);
+  H.pose(t0 - 0.5, { x: way(t0)[0], z: way(t0)[1], y: 0, up: 1, lid: 0.55, brow: -1, beak: 0.6, N: [0, -0.03, 0.09], pitch: 6, comb: 1, tail: 1, air: 0, hr: 0, sq: 0, W: 0.5 }, 1, 'cut').layer('x', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[0], true).layer('z', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[1], true).layer('yaw', t0 - 0.5, t1, (t) => turn(t0 - 0.5 + t), true).flap(t0, t1, 7, 0.5, 0.9).pose(t1, { x: way(t1)[0], z: way(t1)[1], yaw: turn(t1) }, 0.01, 'line');
 };
 
 /** Letak di lintasan dari laju per frame: dijumlah sekali, lalu dibaca halus. */
@@ -22,6 +22,7 @@ const track = (len: number, speed: (t: number) => number) => { const sum = [0]; 
 const everyone = [M, R, K, C, N, D];
 
 /* ═════════ Lari di tempat ═════════ */
+shade.to = show.length - 0.5;
 show.shot('lari di tempat', 36, { cam: [{ f: 0, eye: [-2.6, 1.05, 6.8], at: [-2.4, 0.98, 0.8], mm: 38, via: 'out' }, { f: 20, eye: [-2.5, 1.0, 6.3], at: [-2.3, 0.96, 0.8], mm: 38, via: 'soft' }, { f: 36, eye: [-1.7, 1.0, 6.6], at: [-1.0, 0.98, 0.8], mm: 36 }], near: true, fstop: 8, shake: 0.1 }, (f) => {
   // Balik badan, kakinya sudah berputar, badannya belum ke mana-mana.
   for (const [h, x, z, d] of [[J, -3.0, 1.3, 0], [B, -2.15, 1.7, 1]] as const) {

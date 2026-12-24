@@ -176,7 +176,7 @@ export function build(world: FilmSetWorld): FilmSet {
       for (const m of stains) { m.o.visible = t >= m.t && !!shot.near; if (m.o.visible) { const a = t - m.t; m.o.scale.set(Math.min(1, 0.45 + a / 3), Math.min(1.25, 0.4 + a / 3 + a * 0.002), 1); m.o.position.y = m.y - 0.0016 * Math.min(a, 160); } }
       // Bayangan gerombolan merayap dari kaki ke muka: penghalang matahari yang tidak terlihat.
       const cover = Math.min(1, Math.max(0, (t - shade.from) / (shade.full - shade.from)));
-      cloak.visible = t >= shade.from && t < shade.from + 160;
+      cloak.visible = t >= shade.from && t < shade.to;
       cloak.position.set(ORIGIN[0] - 1.2 - 0.0, 3.0, ORIGIN[2] + 9.2 - 6.4 * cover);
       // Wig Rosa pindah ke Dusty.
       const dusty = cast.horses?.get('dusty')?.model;
@@ -213,7 +213,11 @@ export function build(world: FilmSetWorld): FilmSet {
       if (rh) rh.visible = false;
       bursts.update(t);
     },
-    hide() { world.scene.remove(set); },
+    hide() {
+      world.scene.remove(set);
+      // Yang menempel di badan tokoh dan kuda ikut dilepas, kalau tidak tertinggal saat skripnya dimuat ulang.
+      for (const o of [bump, mane, strap, ...onHead.map((w) => w.o)]) o?.removeFromParent();
+    },
   };
 }
 registerFilmSet(ID, { build });

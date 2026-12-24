@@ -93,11 +93,11 @@ function quat(d: T.Vector3) { return new T.Quaternion().setFromUnitVectors(v(1, 
 
 /* ═════════ Sini, sayang ═════════ */
 const PALM = v(1.6, F + 0.98, 0.12);
-show.shot('sini sayang', 84, { cam: [{ f: 0, eye: [2.95, 2.1, 3.05], at: [1.34, 2.02, 0], mm: 41, via: 'out' }, { f: 46, eye: [2.72, 2.08, 2.55], at: [1.42, 2.06, -0.05], mm: 42, via: 'soft' }, { f: 84, eye: [2.58, 2.1, 2.36], at: [1.46, 2.1, -0.08], mm: 43 }], fstop: 4 }, (f) => {
-  J.pose(f(-0.5), { ...flat, x: 0.96, z: 0.14, y: F, yaw: 74, hip: 0.72, bend: 14, lean: 4, hy: -16, L: [0.1, -0.1, 0.7], stag: 0.1 }, 1, 'cut').look(f(-0.5), 'manis.1', 1, {}, 'cut').gaze(f(-0.5), (t) => H.headAt(t), 0, 0.1);
-  B.pose(f(-0.5), { ...flat, x: 0.5, z: 0.34, y: F, yaw: 70, hip: 0.76, bend: 14, lean: 4, hy: -22, A: [-0.16, -0.02, 0.42] }, 1, 'cut').look(f(-0.5), 'manis.2', 1, {}, 'cut').gaze(f(-0.5), (t) => H.headAt(t), 0, 0.1);
+show.shot('sini sayang', 84, { cam: [{ f: 0, eye: [2.3, 2.2, 3.9], at: [1.2, 2.0, 0.05], mm: 46, via: 'out' }, { f: 50, eye: [2.2, 2.14, 3.3], at: [1.3, 2.05, 0], mm: 47, via: 'soft' }, { f: 63, eye: [2.17, 2.16, 3.25], at: [1.33, 2.21, 0], mm: 45, via: 'soft' }, { f: 84, eye: [2.1, 2.14, 3.0], at: [1.32, 2.1, -0.05], mm: 46 }], fstop: 4 }, (f) => {
+  J.pose(f(-0.5), { ...flat, x: 0.72, z: 0.14, y: F, yaw: 74, hip: 0.72, bend: 12, lean: 3, hy: -36, L: [0.1, -0.1, 0.7], stag: 0.1 }, 1, 'cut').look(f(-0.5), 'manis.1', 1, {}, 'cut').gaze(f(-0.5), (t) => H.headAt(t), 0, 0.1);
+  B.pose(f(-0.5), { ...flat, x: 0.2, z: 0.34, y: F, yaw: 70, hip: 0.76, bend: 14, lean: 4, hy: -32, A: [-0.16, -0.02, 0.42] }, 1, 'cut').look(f(-0.5), 'manis.2', 1, {}, 'cut').gaze(f(-0.5), (t) => H.headAt(t), 0, 0.1);
   // Memanggil dengan jari: dua cara merayu yang berbeda.
-  J.pin('R', f(-0.5), f(74), (t) => PALM.clone().add(v(t < f(24) ? -0.07 * Math.max(0, Math.sin((t - f(0)) * 0.75)) : 0, 0, 0)), { in: 0, out: 1, stretch: 1.3 });
+  J.pin('R', f(-0.5), f(74), (t) => PALM.clone().add(v(t < f(24) ? -0.07 * Math.max(0, Math.sin((t - f(0)) * 0.75)) : 0, 0, 0)), { in: 0, out: 1, stretch: 1.7 });
   B.layer('hr', f(0), f(26), (t) => 12 * Math.sin(t * 0.5)).look(f(9), 'cinta.1', 2, { mouthW: 0.1, mouthOpen: 0.2, mouthRound: 1 }).look(f(18), 'manis.1', 2).look(f(27), 'senang.5', 2).look(f(44), 'takut.1', 3).pose(f(44), { A: [-0.16, 0.02, 0.4], hip: 0.72 }, 3);
   J.look(f(11), 'manis.2', 2).look(f(21), 'manis.1', 2).look(f(31), 'kaku.1', 3); for (const n of [2, 10, 18]) cue(f(n), 'cup', 0.4);
   H.pose(f(-0.5), { x: NEST[0] + 0.06, y: NEST[1], z: NEST[2] + 0.1, yaw: -74, up: 0.86, beak: 0.12, lid: 0.5, brow: 0, N: [0, 0.03, 0], hr: 0, hp: 0 }, 1, 'cut').gaze(f(-0.5), head(J));

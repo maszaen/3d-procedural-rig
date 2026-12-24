@@ -141,8 +141,8 @@ show.shot('pai di muka', 68, { cam: [{ f: 0, eye: [1.35, 2.28, 3.2], at: [0.02, 
   B.pose(f(49), { yaw: 58, A: [0.02, -0.1, 0.78], hy: 0 }, 3).gaze(f(49), head(J), 0.2, 2).look(f(50), 'ngiler.1', 2); for (const n of [52, 56, 60]) B.pose(f(n), { hp: -16 }, 2).pose(f(n + 2), { hp: 6 }, 2);
   J.look(f(47), 'kesal.2', 2).pin('R', f(50), f(63), (t) => J.headAt(t, 0.04 - 0.012 * Math.max(0, t - f(55))).add(v(-0.06, 0, 0.18)), { in: 2 }).pose(f(50), { bend: 10, hp: -10, hy: -20 }, 3).look(f(62), 'kesal.1', 2); cue(f(52), 'tepuk', 0.8);
 });
-wear('benny', () => pie({ fill: false }), (t) => { const a = t - clean; return a > -21 && a < 14 ? { p: v(0, -0.03 - 0.34 * ease(9, 14, a) ** 1.6, 0.215 + 0.03 * ease(9, 14, a)), e: [-1.45 - 0.5 * ease(9, 14, a), 0, 0.12] } : null; });
-wear('benny', creamFace, (t) => { const a = t - clean; return a > -21 && a < 36 ? { p: v(0, 0, 0), s: a < 25 ? 1 : [1 - 0.12 * ease(25, 36, a), 1 - 0.55 * ease(28, 36, a), 1 - 0.3 * ease(25, 36, a)] } : null; });
+wear('benny', () => pie({ fill: false }), (t) => { const a = t - clean; return t >= thrown.hit && a < 14 ? { p: v(0, -0.03 - 0.34 * ease(9, 14, a) ** 1.6, 0.215 + 0.03 * ease(9, 14, a)), e: [-1.45 - 0.5 * ease(9, 14, a), 0, 0.12] } : null; });
+wear('benny', creamFace, (t) => { const a = t - clean; return t >= thrown.hit && a < 36 ? { p: v(0, 0, 0), s: a < 25 ? 1 : [1 - 0.12 * ease(25, 36, a), 1 - 0.55 * ease(28, 36, a), 1 - 0.3 * ease(25, 36, a)] } : null; });
 
 /* ═════════ Lempar dua: wig ═════════ */
 const hair = { hook: 0, back: 0, land: 0, off: 0, horse: 0 };

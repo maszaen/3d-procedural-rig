@@ -1875,9 +1875,9 @@
     "color": "#B0B0B0",
     "visible": true,
     "locked": false,
-    "eye": [1.4500000000000002,2.1,4.65],
+    "eye": [0.7999999999999998,2.2,5.5],
     "aimMode": "point",
-    "target": [-0.15999999999999992,2.02,1.6],
+    "target": [-0.30000000000000004,2,1.6500000000000001],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -1885,58 +1885,74 @@
     "aimYawOffset": 0,
     "aimPitchOffset": 0,
     "smoothness": 0,
-    "focal": 41,
+    "focal": 46,
     "roll": 0,
     "projection": "perspective",
     "shake": 0,
     "shakeFreq": 7,
     "autoFocus": true,
-    "focusDist": 3.45,
+    "focusDist": 4.01,
     "aperture": 3.19,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk76","frame":1316,"eye":[1.4500000000000002,2.1,4.65],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk77","frame":1362,"eye":[1.2200000000000002,2.08,4.15],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk78","frame":1400,"eye":[1.08,2.1,3.96],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk76","frame":1316,"eye":[0.7999999999999998,2.2,5.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk77","frame":1366,"eye":[0.7000000000000002,2.14,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk78","frame":1379,"eye":[0.6699999999999999,2.16,4.85],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk79","frame":1400,"eye":[0.6000000000000001,2.14,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
       "id": "jb_01_kunci_tk76_a",
       "frame": 1316,
       "aimMode": "point",
-      "target": [-0.15999999999999992,2.02,1.6],
+      "target": [-0.30000000000000004,2,1.6500000000000001],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
       "id": "jb_01_kunci_tk77_a",
-      "frame": 1362,
+      "frame": 1366,
       "aimMode": "point",
-      "target": [-0.08000000000000007,2.06,1.55],
+      "target": [-0.19999999999999996,2.05,1.6],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
       "id": "jb_01_kunci_tk78_a",
+      "frame": 1379,
+      "aimMode": "point",
+      "target": [-0.16999999999999993,2.21,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk79_a",
       "frame": 1400,
       "aimMode": "point",
-      "target": [-0.040000000000000036,2.1,1.52],
+      "target": [-0.17999999999999994,2.1,1.55],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
     "lensKeys": [
-     {"id":"jb_01_kunci_cam30_lk0","frame":1316,"focal":41,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_cam30_lk0","frame":1316,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
      {
       "id": "jb_01_kunci_cam30_lk1",
-      "frame": 1362,
-      "focal": 42,
+      "frame": 1366,
+      "focal": 47,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
       "id": "jb_01_kunci_cam30_lk2",
+      "frame": 1379,
+      "focal": 45,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam30_lk3",
       "frame": 1400,
-      "focal": 43,
+      "focal": 46,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
@@ -1973,14 +1989,14 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk79","frame":1400,"eye":[0.75,2.3,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk80","frame":1430,"eye":[0.5499999999999998,2.28,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk81","frame":1458,"eye":[0.5499999999999998,2.3,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk80","frame":1400,"eye":[0.75,2.3,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk81","frame":1430,"eye":[0.5499999999999998,2.28,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk82","frame":1458,"eye":[0.5499999999999998,2.3,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk79_a","frame":1400,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk80_a","frame":1430,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk81_a","frame":1458,"aimMode":"point","target":[-0.76,2.26,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk80_a","frame":1400,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk81_a","frame":1430,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk82_a","frame":1458,"aimMode":"point","target":[-0.76,2.26,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam31_lk0","frame":1400,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -2037,12 +2053,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk82","frame":1458,"eye":[2.1,2.2,4.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk83","frame":1484,"eye":[1.7999999999999998,2.2,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk83","frame":1458,"eye":[2.1,2.2,4.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk84","frame":1484,"eye":[1.7999999999999998,2.2,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk82_a","frame":1458,"aimMode":"point","target":[0,1.95,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk83_a","frame":1484,"aimMode":"point","target":[-0.5,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk83_a","frame":1458,"aimMode":"point","target":[0,1.95,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk84_a","frame":1484,"aimMode":"point","target":[-0.5,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [
@@ -2081,27 +2097,27 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk84","frame":1484,"eye":[0.050000000000000044,2.1,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk85","frame":1524,"eye":[-0.10000000000000009,2.05,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk86","frame":1562,"eye":[-0.1499999999999999,2.05,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk85","frame":1484,"eye":[0.050000000000000044,2.1,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk86","frame":1524,"eye":[-0.10000000000000009,2.05,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk87","frame":1562,"eye":[-0.1499999999999999,2.05,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk84_a",
+      "id": "jb_01_kunci_tk85_a",
       "frame": 1484,
       "aimMode": "point",
       "target": [-1.38,2,1.7000000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk85_a",
+      "id": "jb_01_kunci_tk86_a",
       "frame": 1524,
       "aimMode": "point",
       "target": [-1.4,1.98,1.7000000000000002],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk86_a",
+      "id": "jb_01_kunci_tk87_a",
       "frame": 1562,
       "aimMode": "point",
       "target": [-1.4,2,1.7000000000000002],
@@ -2158,12 +2174,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk87","frame":1562,"eye":[-0.75,1.95,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk88","frame":1596,"eye":[-0.9,1.98,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk88","frame":1562,"eye":[-0.75,1.95,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk89","frame":1596,"eye":[-0.9,1.98,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk87_a","frame":1562,"aimMode":"point","target":[-1.4,2.02,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk88_a","frame":1596,"aimMode":"point","target":[-1.4,2.04,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk88_a","frame":1562,"aimMode":"point","target":[-1.4,2.02,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk89_a","frame":1596,"aimMode":"point","target":[-1.4,2.04,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -2197,12 +2213,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk89","frame":1596,"eye":[-1.3,1.72,3.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk90","frame":1622,"eye":[-1.4,1.7,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk90","frame":1596,"eye":[-1.3,1.72,3.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk91","frame":1622,"eye":[-1.4,1.7,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk89_a","frame":1596,"aimMode":"point","target":[-2.05,1.58,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk90_a","frame":1622,"aimMode":"point","target":[-2.05,1.6,5.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk90_a","frame":1596,"aimMode":"point","target":[-2.05,1.58,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk91_a","frame":1622,"aimMode":"point","target":[-2.05,1.6,5.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam35_lk0","frame":1596,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -2251,13 +2267,13 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk91","frame":1622,"eye":[1.25,1.72,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk92","frame":1654,"eye":[0.8999999999999999,1.66,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk92","frame":1622,"eye":[1.25,1.72,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk93","frame":1654,"eye":[0.8999999999999999,1.66,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk91_a","frame":1622,"aimMode":"point","target":[-0.78,1.4,5.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk92_a","frame":1622,"aimMode":"point","target":[-0.78,1.4,5.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
      {
-      "id": "jb_01_kunci_tk92_a",
+      "id": "jb_01_kunci_tk93_a",
       "frame": 1654,
       "aimMode": "point",
       "target": [-0.78,1.46,5.550000000000001],
@@ -2311,19 +2327,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk93","frame":1654,"eye":[-1.85,1.3,3.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk94","frame":1684,"eye":[-1.75,1.28,3.85],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk94","frame":1654,"eye":[-1.85,1.3,3.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk95","frame":1684,"eye":[-1.75,1.28,3.85],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk93_a",
+      "id": "jb_01_kunci_tk94_a",
       "frame": 1654,
       "aimMode": "point",
       "target": [-1.5,1.02,5.800000000000001],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk94_a",
+      "id": "jb_01_kunci_tk95_a",
       "frame": 1684,
       "aimMode": "point",
       "target": [-1.5,1.04,5.800000000000001],
@@ -2372,20 +2388,20 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk95","frame":1684,"eye":[-1,2.05,5.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk96","frame":1728,"eye":[-1.15,2.02,4.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk97","frame":1776,"eye":[-1.45,2.1,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk96","frame":1684,"eye":[-1,2.05,5.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk97","frame":1728,"eye":[-1.15,2.02,4.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk98","frame":1776,"eye":[-1.45,2.1,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk95_a",
+      "id": "jb_01_kunci_tk96_a",
       "frame": 1684,
       "aimMode": "point",
       "target": [-1.48,2.02,1.7000000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
-     {"id":"jb_01_kunci_tk96_a","frame":1728,"aimMode":"point","target":[-1.5,2.02,1.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk97_a","frame":1776,"aimMode":"point","target":[-1.54,2,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk97_a","frame":1728,"aimMode":"point","target":[-1.5,2.02,1.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk98_a","frame":1776,"aimMode":"point","target":[-1.54,2,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -2419,28 +2435,28 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk98","frame":1776,"eye":[-0.88,1.55,3.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk99","frame":1802,"eye":[-0.8,1.6,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk100","frame":1820,"eye":[-0.3999999999999999,2.1,5.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk101","frame":1858,"eye":[-0.6,2.1,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk99","frame":1776,"eye":[-0.88,1.55,3.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk100","frame":1802,"eye":[-0.8,1.6,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk101","frame":1820,"eye":[-0.3999999999999999,2.1,5.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk102","frame":1858,"eye":[-0.6,2.1,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk98_a",
+      "id": "jb_01_kunci_tk99_a",
       "frame": 1776,
       "aimMode": "point",
       "target": [-1.5,2.18,1.7000000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk99_a",
+      "id": "jb_01_kunci_tk100_a",
       "frame": 1802,
       "aimMode": "point",
       "target": [-1.5,2.2,1.7000000000000002],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
-     {"id":"jb_01_kunci_tk100_a","frame":1820,"aimMode":"point","target":[-1.5,2.05,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk101_a","frame":1858,"aimMode":"point","target":[-1.5,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk101_a","frame":1820,"aimMode":"point","target":[-1.5,2.05,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk102_a","frame":1858,"aimMode":"point","target":[-1.5,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam39_lk0","frame":1776,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -2493,20 +2509,20 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk102","frame":1858,"eye":[-4.7,2.2,1.9000000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk103","frame":1884,"eye":[-4.85,2.24,1.84],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk104","frame":1918,"eye":[-5.8,2.15,2.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk103","frame":1858,"eye":[-4.7,2.2,1.9000000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk104","frame":1884,"eye":[-4.85,2.24,1.84],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk105","frame":1918,"eye":[-5.8,2.15,2.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk102_a",
+      "id": "jb_01_kunci_tk103_a",
       "frame": 1858,
       "aimMode": "point",
       "target": [-2.5,2.16,1.7200000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
-     {"id":"jb_01_kunci_tk103_a","frame":1884,"aimMode":"point","target":[-2.5,2.2,1.62],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk104_a","frame":1918,"aimMode":"point","target":[-2.5,2.08,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk104_a","frame":1884,"aimMode":"point","target":[-2.5,2.2,1.62],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk105_a","frame":1918,"aimMode":"point","target":[-2.5,2.08,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam40_lk0","frame":1858,"focal":44,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -2563,29 +2579,29 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk105","frame":1918,"eye":[-6.5,0.8,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk106","frame":1929,"eye":[-6.6,0.82,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk107","frame":1939,"eye":[-6.8,1,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk108","frame":1958,"eye":[-6.7,1,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk109","frame":1972,"eye":[-6.75,1,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk110","frame":1992,"eye":[-6.8,1,3.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk111","frame":2008,"eye":[-6.7,1.1,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk106","frame":1918,"eye":[-6.5,0.8,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk107","frame":1929,"eye":[-6.6,0.82,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk108","frame":1939,"eye":[-6.8,1,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk109","frame":1958,"eye":[-6.7,1,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk110","frame":1972,"eye":[-6.75,1,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk111","frame":1992,"eye":[-6.8,1,3.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk112","frame":2008,"eye":[-6.7,1.1,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk105_a","frame":1918,"aimMode":"point","target":[-3.2,1.98,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk106_a","frame":1929,"aimMode":"point","target":[-3.45,1.8,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk107_a","frame":1939,"aimMode":"point","target":[-3.85,1.24,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk108_a","frame":1958,"aimMode":"point","target":[-3.92,1.1,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk109_a","frame":1972,"aimMode":"point","target":[-4.05,1.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk106_a","frame":1918,"aimMode":"point","target":[-3.2,1.98,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk107_a","frame":1929,"aimMode":"point","target":[-3.45,1.8,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk108_a","frame":1939,"aimMode":"point","target":[-3.85,1.24,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk109_a","frame":1958,"aimMode":"point","target":[-3.92,1.1,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk110_a","frame":1972,"aimMode":"point","target":[-4.05,1.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
      {
-      "id": "jb_01_kunci_tk110_a",
+      "id": "jb_01_kunci_tk111_a",
       "frame": 1992,
       "aimMode": "point",
       "target": [-4.220000000000001,1.22,1.5],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk111_a",
+      "id": "jb_01_kunci_tk112_a",
       "frame": 2008,
       "aimMode": "point",
       "target": [-4.16,1.36,1.4000000000000001],
@@ -2682,12 +2698,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk112","frame":2008,"eye":[-6.5,1.62,2.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk113","frame":2065,"eye":[-6.05,1.62,2.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk113","frame":2008,"eye":[-6.5,1.62,2.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk114","frame":2065,"eye":[-6.05,1.62,2.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk112_a","frame":2008,"aimMode":"point","target":[-4.12,1.5,1.28],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk113_a","frame":2065,"aimMode":"point","target":[-4.12,1.52,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk113_a","frame":2008,"aimMode":"point","target":[-4.12,1.5,1.28],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk114_a","frame":2065,"aimMode":"point","target":[-4.12,1.52,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam42_lk0","frame":2008,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -2731,27 +2747,27 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk114","frame":2065,"eye":[-3.25,0.6,2.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk115","frame":2107,"eye":[-3.55,0.54,1.9500000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk116","frame":2135,"eye":[-3.3,0.42,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk115","frame":2065,"eye":[-3.25,0.6,2.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk116","frame":2107,"eye":[-3.55,0.54,1.9500000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk117","frame":2135,"eye":[-3.3,0.42,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk114_a",
+      "id": "jb_01_kunci_tk115_a",
       "frame": 2065,
       "aimMode": "point",
       "target": [-6.5,1,1.6400000000000001],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk115_a",
+      "id": "jb_01_kunci_tk116_a",
       "frame": 2107,
       "aimMode": "point",
       "target": [-6.5,1.04,1.6400000000000001],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk116_a",
+      "id": "jb_01_kunci_tk117_a",
       "frame": 2135,
       "aimMode": "point",
       "target": [-6.1,1.05,1.6400000000000001],
@@ -2816,12 +2832,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk117","frame":2135,"eye":[-5.9,1.62,2.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk118","frame":2165,"eye":[-5.45,1.62,2.0500000000000003],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk118","frame":2135,"eye":[-5.9,1.62,2.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk119","frame":2165,"eye":[-5.45,1.62,2.0500000000000003],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk117_a","frame":2135,"aimMode":"point","target":[-4.1,1.55,1.3],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk118_a","frame":2165,"aimMode":"point","target":[-4.1,1.55,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk118_a","frame":2135,"aimMode":"point","target":[-4.1,1.55,1.3],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk119_a","frame":2165,"aimMode":"point","target":[-4.1,1.55,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -2855,27 +2871,27 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk119","frame":2165,"eye":[-4.1,1.05,8.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk120","frame":2185,"eye":[-4,1,7.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk121","frame":2201,"eye":[-3.2,1,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk120","frame":2165,"eye":[-4.1,1.05,8.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk121","frame":2185,"eye":[-4,1,7.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk122","frame":2201,"eye":[-3.2,1,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk119_a",
+      "id": "jb_01_kunci_tk120_a",
       "frame": 2165,
       "aimMode": "point",
       "target": [-3.9,0.98,2.4000000000000004],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk120_a",
+      "id": "jb_01_kunci_tk121_a",
       "frame": 2185,
       "aimMode": "point",
       "target": [-3.8,0.96,2.4000000000000004],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk121_a",
+      "id": "jb_01_kunci_tk122_a",
       "frame": 2201,
       "aimMode": "point",
       "target": [-2.5,0.98,2.4000000000000004],
@@ -2932,28 +2948,28 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk122","frame":2201,"eye":[-0.30000000000000004,2.3,11.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk123","frame":2251,"eye":[1.4,2.2,11.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk124","frame":2273,"eye":[2.1,1.75,9.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk125","frame":2297,"eye":[-0.9,2.1,11.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk123","frame":2201,"eye":[-0.30000000000000004,2.3,11.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk124","frame":2251,"eye":[1.4,2.2,11.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk125","frame":2273,"eye":[2.1,1.75,9.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk126","frame":2297,"eye":[-0.9,2.1,11.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk122_a",
+      "id": "jb_01_kunci_tk123_a",
       "frame": 2201,
       "aimMode": "point",
       "target": [-0.30000000000000004,1.72,1.6],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk123_a",
+      "id": "jb_01_kunci_tk124_a",
       "frame": 2251,
       "aimMode": "point",
       "target": [1.2999999999999998,1.66,1.6],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
-     {"id":"jb_01_kunci_tk124_a","frame":2273,"aimMode":"point","target":[2,1.4,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk125_a","frame":2297,"aimMode":"point","target":[-1.1,1.6,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk125_a","frame":2273,"aimMode":"point","target":[2,1.4,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk126_a","frame":2297,"aimMode":"point","target":[-1.1,1.6,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam46_lk0","frame":2201,"focal":36,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -3013,13 +3029,13 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk126","frame":2297,"eye":[-4.1,1.35,8.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk127","frame":2321,"eye":[-4.5,1.4,7.800000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk127","frame":2297,"eye":[-4.1,1.35,8.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk128","frame":2321,"eye":[-4.5,1.4,7.800000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk126_a","frame":2297,"aimMode":"point","target":[-3.6,1.25,2.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk127_a","frame":2297,"aimMode":"point","target":[-3.6,1.25,2.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
      {
-      "id": "jb_01_kunci_tk127_a",
+      "id": "jb_01_kunci_tk128_a",
       "frame": 2321,
       "aimMode": "point",
       "target": [-3.9,1.3,2.4000000000000004],
@@ -3068,12 +3084,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk128","frame":2321,"eye":[-4.65,1.72,6.15],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk129","frame":2351,"eye":[-4.5,1.7,5.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk129","frame":2321,"eye":[-4.65,1.72,6.15],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk130","frame":2351,"eye":[-4.5,1.7,5.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk128_a","frame":2321,"aimMode":"point","target":[-3.88,1.52,2.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk129_a","frame":2351,"aimMode":"point","target":[-3.84,1.54,2.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk129_a","frame":2321,"aimMode":"point","target":[-3.88,1.52,2.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk130_a","frame":2351,"aimMode":"point","target":[-3.84,1.54,2.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -3107,19 +3123,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk130","frame":2351,"eye":[-8.1,1.45,4.550000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk131","frame":2391,"eye":[-7.5,1.55,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk131","frame":2351,"eye":[-8.1,1.45,4.550000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk132","frame":2391,"eye":[-7.5,1.55,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk130_a",
+      "id": "jb_01_kunci_tk131_a",
       "frame": 2351,
       "aimMode": "point",
       "target": [-3.6,1.42,1.9500000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk131_a",
+      "id": "jb_01_kunci_tk132_a",
       "frame": 2391,
       "aimMode": "point",
       "target": [-3.5,1.45,1.9500000000000002],
@@ -3166,19 +3182,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk132","frame":2391,"eye":[-6.45,2.02,2.02],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk133","frame":2439,"eye":[-6.2,2,1.9200000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk133","frame":2391,"eye":[-6.45,2.02,2.02],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk134","frame":2439,"eye":[-6.2,2,1.9200000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk132_a",
+      "id": "jb_01_kunci_tk133_a",
       "frame": 2391,
       "aimMode": "point",
       "target": [-2.5,2.02,1.6800000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk133_a",
+      "id": "jb_01_kunci_tk134_a",
       "frame": 2439,
       "aimMode": "point",
       "target": [-2.5,2.04,1.6500000000000001],
@@ -3227,17 +3243,17 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk134","frame":2439,"eye":[-2.9,2.3,9.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk135","frame":2466,"eye":[-1.7,2.35,9.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk136","frame":2477,"eye":[0.3999999999999999,2.35,6.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk137","frame":2489,"eye":[1.1,2.05,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk135","frame":2439,"eye":[-2.9,2.3,9.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk136","frame":2466,"eye":[-1.7,2.35,9.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk137","frame":2477,"eye":[0.3999999999999999,2.35,6.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk138","frame":2489,"eye":[1.1,2.05,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk134_a","frame":2439,"aimMode":"point","target":[-2,2.14,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk135_a","frame":2466,"aimMode":"point","target":[-0.7,2.18,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk136_a","frame":2477,"aimMode":"point","target":[0.25,2.05,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk135_a","frame":2439,"aimMode":"point","target":[-2,2.14,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk136_a","frame":2466,"aimMode":"point","target":[-0.7,2.18,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk137_a","frame":2477,"aimMode":"point","target":[0.25,2.05,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
      {
-      "id": "jb_01_kunci_tk137_a",
+      "id": "jb_01_kunci_tk138_a",
       "frame": 2489,
       "aimMode": "point",
       "target": [0.6000000000000001,1.86,1.7000000000000002],
@@ -3302,12 +3318,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk138","frame":2489,"eye":[-1.5,1.66,2.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk139","frame":2516,"eye":[-1.5,1.64,2.6500000000000004],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk139","frame":2489,"eye":[-1.5,1.66,2.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk140","frame":2516,"eye":[-1.5,1.64,2.6500000000000004],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk138_a","frame":2489,"aimMode":"point","target":[-1.6,1.42,5.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk139_a","frame":2516,"aimMode":"point","target":[-1.6,1.44,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk139_a","frame":2489,"aimMode":"point","target":[-1.6,1.42,5.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk140_a","frame":2516,"aimMode":"point","target":[-1.6,1.44,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [
@@ -3346,12 +3362,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk140","frame":2516,"eye":[-1,2.15,5.699999999999999],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk141","frame":2566,"eye":[-1.15,2.1,5.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk141","frame":2516,"eye":[-1,2.15,5.699999999999999],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk142","frame":2566,"eye":[-1.15,2.1,5.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk140_a","frame":2516,"aimMode":"point","target":[-1.48,2,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk141_a","frame":2566,"aimMode":"point","target":[-1.48,1.98,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk141_a","frame":2516,"aimMode":"point","target":[-1.48,2,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk142_a","frame":2566,"aimMode":"point","target":[-1.48,1.98,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [
@@ -3399,19 +3415,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk142","frame":2566,"eye":[4.8,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk143","frame":2579,"eye":[4.65,2.22,4.02],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk143","frame":2566,"eye":[4.8,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk144","frame":2579,"eye":[4.65,2.22,4.02],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk142_a",
+      "id": "jb_01_kunci_tk143_a",
       "frame": 2566,
       "aimMode": "point",
       "target": [-0.9,1.72,3.4000000000000004],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk143_a",
+      "id": "jb_01_kunci_tk144_a",
       "frame": 2579,
       "aimMode": "point",
       "target": [-0.92,1.72,3.4400000000000004],
@@ -3450,19 +3466,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk144","frame":2580,"eye":[3.25,1.95,4.75],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk145","frame":2603,"eye":[2.8,1.9,4.800000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk145","frame":2580,"eye":[3.25,1.95,4.75],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk146","frame":2603,"eye":[2.8,1.9,4.800000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk144_a",
+      "id": "jb_01_kunci_tk145_a",
       "frame": 2580,
       "aimMode": "point",
       "target": [-1.2,1.36,5.220000000000001],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk145_a",
+      "id": "jb_01_kunci_tk146_a",
       "frame": 2603,
       "aimMode": "point",
       "target": [-1.2,1.38,5.220000000000001],
@@ -3501,19 +3517,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk146","frame":2604,"eye":[2.2,2.38,3.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk147","frame":2622,"eye":[2,2.36,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk147","frame":2604,"eye":[2.2,2.38,3.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk148","frame":2622,"eye":[2,2.36,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk146_a",
+      "id": "jb_01_kunci_tk147_a",
       "frame": 2604,
       "aimMode": "point",
       "target": [0.7200000000000002,2.28,1.7200000000000002],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk147_a",
+      "id": "jb_01_kunci_tk148_a",
       "frame": 2622,
       "aimMode": "point",
       "target": [0.7200000000000002,2.28,1.7200000000000002],
@@ -3562,12 +3578,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk148","frame":2622,"eye":[-0.30000000000000004,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk149","frame":2668,"eye":[-0.3999999999999999,2.32,5.15],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk149","frame":2622,"eye":[-0.30000000000000004,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk150","frame":2668,"eye":[-0.3999999999999999,2.32,5.15],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk148_a","frame":2622,"aimMode":"point","target":[-0.48,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk149_a","frame":2668,"aimMode":"point","target":[-0.52,2.24,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk149_a","frame":2622,"aimMode":"point","target":[-0.48,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk150_a","frame":2668,"aimMode":"point","target":[-0.52,2.24,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -3601,18 +3617,18 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk150","frame":2668,"eye":[4.6,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk151","frame":2702,"eye":[4.3,2.2,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk151","frame":2668,"eye":[4.6,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk152","frame":2702,"eye":[4.3,2.2,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk150_a",
+      "id": "jb_01_kunci_tk151_a",
       "frame": 2668,
       "aimMode": "point",
       "target": [-0.9,1.72,3.4000000000000004],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
-     {"id":"jb_01_kunci_tk151_a","frame":2702,"aimMode":"point","target":[-1,1.72,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk152_a","frame":2702,"aimMode":"point","target":[-1,1.72,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -3646,16 +3662,16 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk152","frame":2702,"eye":[-1.15,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk153","frame":2714,"eye":[-1.17,2.28,5.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk154","frame":2726,"eye":[-1.2,1.86,5.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk155","frame":2772,"eye":[-1.28,1.8,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk153","frame":2702,"eye":[-1.15,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk154","frame":2714,"eye":[-1.17,2.28,5.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk155","frame":2726,"eye":[-1.2,1.86,5.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk156","frame":2772,"eye":[-1.28,1.8,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk152_a","frame":2702,"aimMode":"point","target":[-1.5,2.16,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk153_a","frame":2714,"aimMode":"point","target":[-1.5,2.14,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk154_a","frame":2726,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk155_a","frame":2772,"aimMode":"point","target":[-1.5,1.68,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk153_a","frame":2702,"aimMode":"point","target":[-1.5,2.16,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk154_a","frame":2714,"aimMode":"point","target":[-1.5,2.14,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk155_a","frame":2726,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk156_a","frame":2772,"aimMode":"point","target":[-1.5,1.68,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam59_lk0","frame":2702,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -3715,14 +3731,14 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk156","frame":2772,"eye":[-1.45,1.72,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk157","frame":2830,"eye":[-1.48,1.72,3.95],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk158","frame":2868,"eye":[-1.5,1.74,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk157","frame":2772,"eye":[-1.45,1.72,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk158","frame":2830,"eye":[-1.48,1.72,3.95],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk159","frame":2868,"eye":[-1.5,1.74,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk156_a","frame":2772,"aimMode":"point","target":[-1.5,1.66,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk157_a","frame":2830,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk158_a","frame":2868,"aimMode":"point","target":[-1.5,1.74,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk157_a","frame":2772,"aimMode":"point","target":[-1.5,1.66,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk158_a","frame":2830,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk159_a","frame":2868,"aimMode":"point","target":[-1.5,1.74,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {
@@ -3781,12 +3797,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk159","frame":2868,"eye":[-0.6,2.1,8.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk160","frame":2891,"eye":[-0.65,2.05,8.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk160","frame":2868,"eye":[-0.6,2.1,8.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk161","frame":2891,"eye":[-0.65,2.05,8.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk159_a","frame":2868,"aimMode":"point","target":[-0.9,1.85,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk160_a","frame":2891,"aimMode":"point","target":[-0.9,1.9,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk160_a","frame":2868,"aimMode":"point","target":[-0.9,1.85,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk161_a","frame":2891,"aimMode":"point","target":[-0.9,1.9,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -3820,12 +3836,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk161","frame":2892,"eye":[-0.1499999999999999,2.36,4.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk162","frame":2915,"eye":[-0.25,2.34,4.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk162","frame":2892,"eye":[-0.1499999999999999,2.36,4.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk163","frame":2915,"eye":[-0.25,2.34,4.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk161_a","frame":2892,"aimMode":"point","target":[-0.6,2.34,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk162_a","frame":2915,"aimMode":"point","target":[-0.58,2.32,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk162_a","frame":2892,"aimMode":"point","target":[-0.6,2.34,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk163_a","frame":2915,"aimMode":"point","target":[-0.58,2.32,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "lensKeys": [
      {"id":"jb_01_kunci_cam62_lk0","frame":2892,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
@@ -3862,19 +3878,19 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk163","frame":2916,"eye":[-2.05,1.75,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk164","frame":2947,"eye":[-2.12,1.72,4.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+     {"id":"jb_01_kunci_tk164","frame":2916,"eye":[-2.05,1.75,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk165","frame":2947,"eye":[-2.12,1.72,4.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk163_a",
+      "id": "jb_01_kunci_tk164_a",
       "frame": 2916,
       "aimMode": "point",
       "target": [-2,1.72,1.9000000000000001],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk164_a",
+      "id": "jb_01_kunci_tk165_a",
       "frame": 2947,
       "aimMode": "point",
       "target": [-2.02,1.72,1.9000000000000001],
@@ -3913,12 +3929,12 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk165","frame":2948,"eye":[-0.8,2.2,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk166","frame":2980,"eye":[-1,2.5,10],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk166","frame":2948,"eye":[-0.8,2.2,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk167","frame":2980,"eye":[-1,2.5,10],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk165_a","frame":2948,"aimMode":"point","target":[-0.95,1.9,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk166_a","frame":2980,"aimMode":"point","target":[-1,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk166_a","frame":2948,"aimMode":"point","target":[-0.95,1.9,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk167_a","frame":2980,"aimMode":"point","target":[-1,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {
@@ -3969,35 +3985,35 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk167","frame":2980,"eye":[0.6499999999999999,2.3,5.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk168","frame":3016,"eye":[0.6200000000000001,2.26,5.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk169","frame":3036,"eye":[0.10000000000000009,1.9,4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk170","frame":3080,"eye":[0.21999999999999997,1.78,3.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk168","frame":2980,"eye":[0.6499999999999999,2.3,5.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk169","frame":3016,"eye":[0.6200000000000001,2.26,5.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk170","frame":3036,"eye":[0.10000000000000009,1.9,4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk171","frame":3080,"eye":[0.21999999999999997,1.78,3.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {
-      "id": "jb_01_kunci_tk167_a",
+      "id": "jb_01_kunci_tk168_a",
       "frame": 2980,
       "aimMode": "point",
       "target": [0.10000000000000009,2.06,1.6],
       "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
      },
      {
-      "id": "jb_01_kunci_tk168_a",
+      "id": "jb_01_kunci_tk169_a",
       "frame": 3016,
       "aimMode": "point",
       "target": [0.1399999999999999,2.04,1.6],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk169_a",
+      "id": "jb_01_kunci_tk170_a",
       "frame": 3036,
       "aimMode": "point",
       "target": [0.5,1.76,1.7000000000000002],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
-      "id": "jb_01_kunci_tk170_a",
+      "id": "jb_01_kunci_tk171_a",
       "frame": 3080,
       "aimMode": "point",
       "target": [0.54,1.6,1.7200000000000002],

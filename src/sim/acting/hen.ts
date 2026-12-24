@@ -69,7 +69,7 @@ export class Hen {
   }
   private get(k: HenKey, t: number) {
     let x = this.body.ch[k].at(t);
-    for (const l of this.layers) if (l.key === k && t >= l.t0 && t <= l.t1) { const w = Math.min(1, (t - l.t0) / 1.5, (l.t1 - t) / 1.5), f = l.fn(t - l.t0, (t - l.t0) / (l.t1 - l.t0)); x = l.set ? lerp(x, f, w) : x + f * w; }
+    for (const l of this.layers) if (l.key === k && t >= l.t0 && t <= l.t1) { const w = l.set ? 1 : Math.min(1, (t - l.t0) / 1.5, (l.t1 - t) / 1.5), f = l.fn(t - l.t0, (t - l.t0) / (l.t1 - l.t0)); x = l.set ? lerp(x, f, w) : x + f * w; }
     return x;
   }
   private height(t: number) { let y = this.get('y', t); for (const h of this.hops) if (t > h.t0 && t < h.t1) { const u = (t - h.t0) / (h.t1 - h.t0); y += h.h * 4 * u * (1 - u); } return y; }

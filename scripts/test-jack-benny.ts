@@ -43,6 +43,15 @@ for (const h of all) {
 check(!odd, `${all.length} orang, semua pose berupa angka`, `${odd} rusak`);
 check(jump.m < 1.2, 'tidak ada yang berpindah tempat di tengah shot', `paling jauh ${jump.m.toFixed(2)} m per frame, ${jump.who} ${jump.t}`);
 
+/* Potongan bersih: di frame pertama shot tidak ada tangan atau muka yang masih di pose shot sebelumnya. */
+const torn: string[] = [];
+for (const s of show.shots) for (const h of Object.values(people)) {
+  if (Math.abs(h.body.ch.x.goal(s.from + 1)) > 30) continue;
+  const at = [0, 1, 2, 3].map((k) => { const t = s.from + k, p = (['head', 'L', 'R'] as const).map((n) => h.part(n, t)); p.push(p[0].clone().add(new T.Vector3(0, 0, 0.35).applyQuaternion(h.wp.headQ))); return p; });
+  at[0].forEach((_, i) => { const m = [0, 1, 2].map((k) => at[k][i].distanceTo(at[k + 1][i])); if (m[0] > 0.35 && m[0] > 3 * Math.max(m[1], m[2], 0.02)) torn.push(`${h.id} di ${s.name}`); });
+}
+check(!torn.length, 'potongan antar shot bersih', [...new Set(torn)].join(', '));
+
 /* Maju dan mundur hasilnya sama. */
 const probe = [37, 411, 905, 1460, 2101, 2890], once = probe.map((t) => where(people.jack, t).toArray().join()), again = [...probe].reverse().map((t) => where(people.jack, t).toArray().join()).reverse();
 check(once.join('|') === again.join('|'), 'digeser maju mundur hasilnya sama');
