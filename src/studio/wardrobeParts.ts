@@ -211,6 +211,7 @@ export const PIECES: Record<string, Piece> = {
     label: 'Newsboy Cap (Billy)',
     build: ({ b, h }) => {
       const cap = new THREE.Group();
+      cap.name = 'Hat';
       h.add(cap);
       cap.position.set(0, 0.12, 0);
       cap.rotation.x = -0.12;
@@ -224,6 +225,7 @@ export const PIECES: Record<string, Piece> = {
     label: 'Bowler Hat (Doc)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
+      g.name = 'Hat';
       h.add(g);
       g.position.set(0, 0.12, -0.004);
       g.rotation.x = -0.06;
@@ -237,6 +239,7 @@ export const PIECES: Record<string, Piece> = {
     label: 'Wide Flat Hat with Silver Band (Silas)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
+      g.name = 'Hat';
       h.add(g);
       g.position.set(0, 0.114, -0.004);
       g.rotation.set(-0.18, 0, -0.04);
@@ -251,6 +254,7 @@ export const PIECES: Record<string, Piece> = {
     label: 'Silk Top Hat (Vance)',
     build: ({ b, h }) => {
       const g = new THREE.Group();
+      g.name = 'Hat';
       h.add(g);
       g.position.set(0, 0.118, -0.004);
       g.rotation.x = -0.05;
@@ -887,6 +891,10 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   walt: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.walt', 'vest', 'star.sheriff', 'belt.western', 'holster.left', 'tab.walt'] },
   eli: { base: western, pieces: ['hat.eli', 'vest', 'star.deputy', 'belt.western', 'holster.left', 'bandana.gold'] },
   jack: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.jack', 'bandana.trim', 'belt.jack', 'holster.left', 'holster.right', 'bandolier.jack'] },
+  jb_jack: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.jack', 'bandana.trim', 'belt.jack'] },
+  jb_benny: { base: B({ legs: 'rolled' }), pieces: ['hat.benny'] },
+  jb_rosa: { base: B({ sleeves: 'rolled', shoes: 'low', shoeColor: '#2b1d1d', collar: 'shirt' }), pieces: ['dress.saloon'] },
+  jb_walt: { base: B({ cuff: 'shirt', heel: true }), pieces: ['hat.walt', 'vest', 'star.sheriff', 'belt.western', 'tab.walt'] },
   hank: { base: B({ sleeves: 'rolled' }), pieces: ['apron.leather', 'saddle.shoulder'] },
   clara: { base: B(), pieces: ['hat.clara', 'belt.clara', 'pattern.plaid', 'hair.braid'] },
   mara: { base: B(), pieces: [] },

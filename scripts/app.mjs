@@ -21,7 +21,8 @@ async function launch() {
 
 /** Server dan browser yang dipakai bersama oleh beberapa aplikasi: `openApp({ host })`. */
 export async function openHost() {
-  const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+  // Tanpa pemantau berkas: mengubah kode selagi render panjang berjalan tidak memuat ulang halamannya.
+  const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
   const browser = await launch();
   const close = async () => {
@@ -36,7 +37,8 @@ export async function openApp({ width = 1500, height = 950, scale = 1, host } = 
   const own = host ?? (await openHost()), page = await own.browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale }), errors = [];
   const close = () => (host ? page.close() : own.close());
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
+  // Kabar file berubah dibiarkan menunggu: project yang diedit selagi render berjalan tidak memuat ulang skripnya di tengah jalan.
+  await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().url().includes('/__rigmo_news') ? undefined : r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
   try {
     await page.goto(own.url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.rigmo && !window.rigmo.engine.mapLoad.active, null, { timeout: 120000 });

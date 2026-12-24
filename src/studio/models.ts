@@ -127,7 +127,7 @@ export class Wardrobe {
     const ctx:PieceCtx={
       b,j,h,v,look,front,
       hat:(color,band,o={})=>{
-        const g=new THREE.Group();h.add(g);g.position.set(0,o.y??0.112,-0.004);g.rotation.set(-(o.tilt??0.1),0,o.roll??0);
+        const g=new THREE.Group();h.add(g);g.name='Hat';g.position.set(0,o.y??0.112,-0.004);g.rotation.set(-(o.tilt??0.1),0,o.roll??0);
         const brim=o.brim??0.31,crown=o.crown??0.13;
         b.oval(g,color,0,0,0,brim,0.012,brim*0.9);
         for(const s of [-1,1]){const m=b.oval(g,color,s*brim*0.78,0.014,0,brim*0.24,0.011,brim*0.6);m.rotation.z=s*0.32;}
@@ -189,7 +189,7 @@ export class Wardrobe {
     skirt.position.set(0,-.152-length*Math.cos(angle),-length*Math.sin(angle));
   }
   /** Versi pose DUNIA (playtest: view memakai `applyWorldPose`, grup di titik asal dunia). */
-  updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]}) {
+  updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]},tilt=false) {
     this.jacket.position.copy(wp.pelvis).lerp(wp.neckBase,0.5);this.jacket.quaternion.copy(wp.torsoQ);
     this.dressStride();
     for(let i=0;i<this.tails.length;i++){
@@ -203,7 +203,7 @@ export class Wardrobe {
       const a=wp.soleAnkle[i],t=wp.soleToe[i];
       this.shoes[i].position.copy(a).lerp(t,0.48);
       this.shoes[i].rotation.y=Math.atan2(t.x-a.x,t.z-a.z);
-      if(this.hem)this.shoes[i].rotation.set(-Math.atan2(t.y-a.y,Math.hypot(t.x-a.x,t.z-a.z)),this.shoes[i].rotation.y,0,'YXZ');
+      if(this.hem||tilt)this.shoes[i].rotation.set(-Math.atan2(t.y-a.y,Math.hypot(t.x-a.x,t.z-a.z)),this.shoes[i].rotation.y,0,'YXZ');
     }
   }
   update(r:Rig) {

@@ -606,6 +606,8 @@ export class RigmoStage {
   private filmSet?: { id: string; root: THREE.Group; spec: FilmSetSpec; set: FilmSet };
   /** Skrip yang gagal di tengah jalan tidak dijalankan lagi sampai diperbaiki. */
   private brokenSet?: FilmSetSpec;
+  /** Map scene yang baru belum selesai dimuat: dunia yang terlihat masih milik scene sebelumnya. */
+  private mapStale = false;
   private horseSlots = new Map<string, StageHorseSlot>();
   /** Riwayat posisi aktual per frame integer untuk setiap aktor manusia & kuda agar Steadicam smoothing & Follow Object 100% stabil bebas goyang! */
   private actorHistory = new Map<string, ActorPoseSample[]>();
@@ -748,6 +750,7 @@ export class RigmoStage {
     this.prevMapHash = mapGeomHash(map);
     void this.engine.loadMapSpecAsync(map, () => {
       this.camManager.invalidatePaths();
+      this.mapStale = false;
       this.mapReloaded = true;
       this.placeForMode();
     });
@@ -3204,6 +3207,7 @@ export class RigmoStage {
       this.clearStageActors();
       this.sharedStageNav = null;
       // Setelah bingkai ini selesai: peta lama masih dipakai sampai akhir bingkai.
+      this.mapStale = true;
       setTimeout(() => this.loadMap());
     }
     this.applyLook();
@@ -3394,7 +3398,8 @@ export class RigmoStage {
   private drawBasePoses() {
     this.applyActorPoses();
     const spec = filmSetSpec(this.session.project.id);
-    if (!spec || spec === this.brokenSet || this.engine.mapLoad.active) return;
+    // Film set dibangun di dunianya sendiri. Kalau dibangun di map scene sebelumnya, bendanya tidak ketemu dan skripnya mati.
+    if (!spec || spec === this.brokenSet || this.engine.mapLoad.active || (!this.filmSet && this.mapStale)) return;
     this.guard(spec, () => {
       const world = this.engine.world;
       this.filmSet ??= {

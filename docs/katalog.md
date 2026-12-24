@@ -7,11 +7,11 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Base map](#base-map) (7)
 - [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
-- [Benda](#benda) (28)
+- [Benda](#benda) (51)
 - [Tumbuhan](#tumbuhan) (22)
-- [Look](#look) (13)
+- [Look](#look) (14)
 - [Slider look](#slider-look) (41)
-- [Pemeran](#pemeran) (38)
+- [Pemeran](#pemeran) (42)
 - [Potongan kostum](#potongan-kostum) (6)
 - [Kuda](#kuda) (14)
 - [Pose](#pose) (30)
@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (66)
+- [Alat kode](#alat-kode) (74)
 
 ## Base map
 
@@ -107,6 +107,29 @@ Daftar baru di `src/assets/catalog.ts`.
 | `pickaxe` | Pickaxe | Old West | Pickaxe with a 90 cm wooden handle. |
 | `ledger` | Ledger | Handheld | Leather-bound cash book, 21 × 27 cm. |
 | `lantern` | Lantern | Old West | A lit oil lantern with its own light. |
+| `jail_wagon` | Jail Wagon | Old West | Barred cage on a wagon with a driver's bench. The rear door and wheels can turn, and the bars facing the camera can be hidden. |
+| `hen` | Hen | Old West | White hen with moving neck, beak, wings and eyelids. Acted with `Hen`. |
+| `straw_bale` | Straw Bale | Old West | Tied bale, also a seat. |
+| `market_stall` | Market Stall | Street Fair | Striped awning over crates of fruit. Colors and goods can be chosen, the awning edge flutters. |
+| `bunting` | Bunting | Street Fair | Eight meters of colored pennants between two points, waving. |
+| `balloons` | Balloons | Street Fair | A bunch of nine balloons tied at the hand. |
+| `laundry` | Clothesline | Street Fair | Washing between two posts, blowing in the wind. |
+| `seesaw` | Seesaw | Street Fair | A plank on a barrel. The plank can tilt. |
+| `banjo` | Banjo | Street Fair | Neck along +x, face toward +z. |
+| `broom` | Broom | Street Fair | Straw broom, 1.4 m. |
+| `ladder` | Ladder | Street Fair | Wooden ladder, 2.6 m. |
+| `hand_fan` | Hand Fan | Street Fair | Folding fan, open. |
+| `hoop` | Hoop | Street Fair | Wooden rolling hoop. |
+| `pie` | Cream Pie | Slapstick | In its tin, ready to throw. `splat` and `creamFace` are the result. |
+| `egg` | Egg | Slapstick | Brown egg. `crackedEgg` opens in two. |
+| `corn` | Corn Cob | Slapstick | With leaves and separate kernels. |
+| `tomato` | Tomato | Slapstick | Made for throwing. |
+| `lollipop` | Lollipop | Slapstick | Swirl candy on a stick, any color. |
+| `parasol` | Parasol | Slapstick | Pink and cream, open. |
+| `wig` | Wig | Slapstick | A tall ginger hairdo, worn in head space. |
+| `rolling_pin` | Rolling Pin | Slapstick | Held in the middle. |
+| `slingshot` | Slingshot | Slapstick | With its rubber band pulled back. |
+| `padlock` | Padlock | Slapstick | Oversized brass lock. The shackle opens. |
 | `drill_rig` | Blast Hole Drill | Mining | Tracked drill rig. The mast and drill rod can move. |
 | `anfo_truck` | ANFO Truck | Mining | Explosives tanker with a charging arm. |
 | `seismograph` | Seismograph Station | Mining | Ground vibration monitor on a tripod. |
@@ -160,6 +183,7 @@ Daftar baru di `src/look/presets.ts`.
 | --- | --- | --- | --- |
 | `map` | Map Default | suasana | The map's own light with standard grading. |
 | `wpit07` | Film Daylight | suasana | Film daylight: warm sun, 8K clouds, dusty air, restrained colors. |
+| `ceria` | Cartoon Day | suasana | Bright and playful: blue sky, soft shadows, candy colors, toon outlines. |
 | `pagi` | Misty Morning | suasana | Low sun, thick fog, soft colors. |
 | `senja` | Golden Hour | suasana | Sun close to the horizon, orange sky, long shadows. |
 | `mendung` | Overcast | suasana | Even light without hard shadows. |
@@ -233,6 +257,10 @@ Daftar baru di `src/studio/cast.ts`.
 | `walt` | Walt | Sheriff | Leather vest, brass star, cream hat |
 | `eli` | Eli | Deputy | Red shirt, black vest, small badge |
 | `jack` | Jack | Bandit | All black, red bandana, gun belt |
+| `jb_jack` | Jack | Prisoner, the Schemer | All black, red bandana, no weapons |
+| `jb_benny` | Benny | Prisoner, Always Hungry | Mustard shirt, hat pushed back, NO SHOES |
+| `jb_rosa` | Rosa | Lady with a Wig | Red dress, no hair of her own |
+| `jb_walt` | Walt | Sheriff, Always Asleep | Leather vest, brass star, cream hat, no gun |
 | `hank` | Hank | Saddler | Leather apron with a saddle on the shoulder |
 | `clara` | Clara | Rancher | Plaid shirt, jeans, brown hat |
 | `mara` | Mara Quinn | Bounty Hunter | Grey duster, dark red scarf, gun belt, wide black hat |
@@ -562,6 +590,14 @@ Daftar baru di `src/catalog.ts`.
 | `plantForest` | `src/assets/plants.ts` | Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film. |
 | `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
+| `Human` | `src/sim/acting/human.ts` | Akting kartun yang cepat untuk pemeran mana pun: pose berantai tanpa patah, regang dan gepeng, tangan menempel di titik bergerak, langkah kaki, topi, dan tatapan dihitung sendiri. Waktu dalam frame. |
+| `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
+| `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |
+| `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya. Geser panjang satu shot, sisanya ikut. |
+| `Channel` | `src/sim/acting/curve.ts` | Satu nilai yang bergerak cepat ke tujuan: snap, pop, slam, dan kawan-kawan, ditambah hentakan dan gemetar. |
+| `Bursts` | `src/assets/burst.ts` | Percikan kartun bergaris tinta: awan debu, bintang, bulu, remah, cangkang, tetes, krim. |
+| `Toy` | `src/assets/toy.ts` | Membuat benda kartun dari bentuk dasar, dilebur per bahan, dengan garis tinta. |
+| `letter` | `src/assets/letters.ts` | Huruf western timbul untuk judul, bisa melompat satu per satu. |
 | `bakeRide` | `projects/the_last_bloom/skrip/gold_run/ride.ts` | Contoh merekam lari kuda dengan fisika Playtest menjadi data scene. |
 | `stuntPose` | `projects/the_last_bloom/skrip/gold_run/stunt.ts` | Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman. |
 | `TakeRecorder` | `src/studio/anim/takes.ts` | Merekam gerak dari Playtest menjadi take di timeline. |

@@ -1,0 +1,43 @@
+/**
+ * Panggung uji akting: film set dimainkan tanpa kotanya, sekitar 0,15 detik per frame. Untuk memeriksa gerak, wajah, dan
+ * framing berulang kali sebelum melihatnya di map sungguhan dengan `npm run film`.
+ *   npm run akting -- <project> <scene> 100-220:6 [400-460]       lembar frame (tiap 6 frame, bawaan 5)
+ *   npm run akting -- <project> <scene> 100-220 --mata=x,y,z,tx,ty,tz,mm    dari kamera sendiri, ruang set
+ *   npm run akting -- <project> <scene> --cek[=6]                 muka yang terpotong atau tertutup, per shot
+ *   npm run akting -- --wajah                                     semua ekspresi kartun
+ *   pilihan: --lebar=320  --kolom=6  --keluar=folder (bawaan renders/tinjau/akting)
+ * Film set-nya harus memanggil `registerStage`.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { openHost } from './app.mjs';
+
+const args = process.argv.slice(2), flag = (n) => args.find((a) => a === `--${n}` || a.startsWith(`--${n}=`)), value = (n) => flag(n)?.split('=')[1];
+const [project, scene, ...ranges] = args.filter((a) => !a.startsWith('--')), faces = !!flag('wajah');
+if (!faces && !(project && scene)) throw new Error('npm run akting -- <project> <scene> <dari-sampai:tiap> | --cek | --wajah');
+const dir = value('keluar') ?? join('renders', 'tinjau', 'akting'), w = Number(value('lebar')) || 320, cols = Number(value('kolom')) || 6, eye = value('mata')?.split(',').map(Number);
+const host = await openHost(), page = await host.browser.newPage({ viewport: { width: 800, height: 600 } }), errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.route('**/akting.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
+try {
+  await page.goto(host.url + 'akting.html');
+  await page.evaluate((a) => { window.want = a; }, { project, scene });
+  await page.addScriptTag({ type: 'module', content: readFileSync(new URL('./akting-page.js', import.meta.url), 'utf8') });
+  await page.waitForFunction(() => window.stage || window.stageError, null, { timeout: 60000 });
+  const bad = await page.evaluate(() => window.stageError);
+  if (bad) throw new Error(bad);
+  mkdirSync(dir, { recursive: true });
+  const save = (name, url) => { writeFileSync(join(dir, name), Buffer.from(url.split(',').pop(), 'base64')); console.log('  ' + join(dir, name)); };
+  if (faces) save('wajah.jpg', await page.evaluate(() => window.stage.faces(12, 160)));
+  else if (flag('cek')) console.log(await page.evaluate((s) => window.stage.check(s), Number(value('cek')) || 6));
+  else for (const r of ranges) {
+    const m = r.match(/^(\d+)(?:-(\d+))?(?::([\d.]+))?$/);
+    if (!m) throw new Error(`Rentang tidak dimengerti: ${r}`);
+    save(`${scene}_${r.replace(':', '_')}.jpg`, await page.evaluate((a) => window.stage.sheet(...a), [+m[1], +(m[2] ?? m[1]), +(m[3] ?? 5), cols, w, eye]));
+  }
+  if (errors.length) console.log('GALAT di halaman:', [...new Set(errors)].slice(0, 5).join(' | '));
+} finally {
+  await host.close();
+}
+process.exit(0);

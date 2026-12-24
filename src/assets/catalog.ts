@@ -9,8 +9,12 @@
  * Satuan meter, alas di y = 0, muka menghadap +z.
  */
 import type * as THREE from 'three';
+import { balloons, banjo, broom, bunting, handFan, ladder, laundry, marketStall, seesaw, strawBale } from './fair';
 import { goldBar, goldChest, satchel } from './goldProps';
 import { apple, crate, lunchPail, payBag, pocketWatch, stone, watchChain } from './handProps';
+import { henModel } from './hen';
+import { jailWagon } from './jailWagon';
+import { corn, egg, hoop, lollipop, padlock, parasol, pie, rollingPin, slingshot, tomato, wig } from './slapstick';
 import { emptySacks, handTruck, lantern, ledger, pickaxe, ropeCoil, waterBarrel } from './westProps';
 import { buildAnfoLoadingTruck, buildBlastholeDrillRig, buildSeismographStation } from '../sim/vehicles/miningBlastAssets';
 import {
@@ -21,7 +25,7 @@ import {
 export interface AssetEntry {
   name: string;
   about: string;
-  group: 'Handheld' | 'Old West' | 'Mining' | 'Modern City' | 'Buildings';
+  group: 'Handheld' | 'Old West' | 'Street Fair' | 'Slapstick' | 'Mining' | 'Modern City' | 'Buildings';
   build?: () => THREE.Object3D;
   /** Model glb: ditaruh lewat elemen `glb`. */
   glb?: { url: string; scale: number };
@@ -49,6 +53,29 @@ export const ASSETS = {
   pickaxe: { group: 'Old West', name: 'Pickaxe', about: 'Pickaxe with a 90 cm wooden handle.', build: () => pickaxe() },
   ledger: { group: 'Handheld', name: 'Ledger', about: 'Leather-bound cash book, 21 × 27 cm.', build: () => ledger() },
   lantern: { group: 'Old West', name: 'Lantern', about: 'A lit oil lantern with its own light.', build: () => lantern().o },
+  jail_wagon: { group: 'Old West', name: 'Jail Wagon', about: 'Barred cage on a wagon with a driver\'s bench. The rear door and wheels can turn, and the bars facing the camera can be hidden.', build: () => jailWagon().group, solid: [6.4, 2.1, 3.6] },
+  hen: { group: 'Old West', name: 'Hen', about: 'White hen with moving neck, beak, wings and eyelids. Acted with `Hen`.', build: () => henModel().root },
+  straw_bale: { group: 'Old West', name: 'Straw Bale', about: 'Tied bale, also a seat.', build: () => strawBale(), solid: [0.95, 0.55, 0.5] },
+  market_stall: { group: 'Street Fair', name: 'Market Stall', about: 'Striped awning over crates of fruit. Colors and goods can be chosen, the awning edge flutters.', build: () => marketStall().group, solid: [2.4, 1.2, 2.4] },
+  bunting: { group: 'Street Fair', name: 'Bunting', about: 'Eight meters of colored pennants between two points, waving.', build: () => bunting([-4, 3.2, 0], [4, 3.2, 0]).group },
+  balloons: { group: 'Street Fair', name: 'Balloons', about: 'A bunch of nine balloons tied at the hand.', build: () => balloons().group },
+  laundry: { group: 'Street Fair', name: 'Clothesline', about: 'Washing between two posts, blowing in the wind.', build: () => laundry().group, solid: [3.5, 0.3, 2.1] },
+  seesaw: { group: 'Street Fair', name: 'Seesaw', about: 'A plank on a barrel. The plank can tilt.', build: () => seesaw().group, solid: [3, 0.6, 0.7] },
+  banjo: { group: 'Street Fair', name: 'Banjo', about: 'Neck along +x, face toward +z.', build: () => banjo() },
+  broom: { group: 'Street Fair', name: 'Broom', about: 'Straw broom, 1.4 m.', build: () => broom() },
+  ladder: { group: 'Street Fair', name: 'Ladder', about: 'Wooden ladder, 2.6 m.', build: () => ladder() },
+  hand_fan: { group: 'Street Fair', name: 'Hand Fan', about: 'Folding fan, open.', build: () => handFan() },
+  hoop: { group: 'Street Fair', name: 'Hoop', about: 'Wooden rolling hoop.', build: () => hoop() },
+  pie: { group: 'Slapstick', name: 'Cream Pie', about: 'In its tin, ready to throw. `splat` and `creamFace` are the result.', build: () => pie() },
+  egg: { group: 'Slapstick', name: 'Egg', about: 'Brown egg. `crackedEgg` opens in two.', build: () => egg() },
+  corn: { group: 'Slapstick', name: 'Corn Cob', about: 'With leaves and separate kernels.', build: () => corn() },
+  tomato: { group: 'Slapstick', name: 'Tomato', about: 'Made for throwing.', build: () => tomato() },
+  lollipop: { group: 'Slapstick', name: 'Lollipop', about: 'Swirl candy on a stick, any color.', build: () => lollipop() },
+  parasol: { group: 'Slapstick', name: 'Parasol', about: 'Pink and cream, open.', build: () => parasol() },
+  wig: { group: 'Slapstick', name: 'Wig', about: 'A tall ginger hairdo, worn in head space.', build: () => wig() },
+  rolling_pin: { group: 'Slapstick', name: 'Rolling Pin', about: 'Held in the middle.', build: () => rollingPin() },
+  slingshot: { group: 'Slapstick', name: 'Slingshot', about: 'With its rubber band pulled back.', build: () => slingshot() },
+  padlock: { group: 'Slapstick', name: 'Padlock', about: 'Oversized brass lock. The shackle opens.', build: () => padlock().group },
   drill_rig: { group: 'Mining', name: 'Blast Hole Drill', about: 'Tracked drill rig. The mast and drill rod can move.', build: () => buildBlastholeDrillRig().root, solid: [3, 6, 4] },
   anfo_truck: { group: 'Mining', name: 'ANFO Truck', about: 'Explosives tanker with a charging arm.', build: () => buildAnfoLoadingTruck().root, solid: [2.6, 8, 3.4] },
   seismograph: { group: 'Mining', name: 'Seismograph Station', about: 'Ground vibration monitor on a tripod.', build: () => buildSeismographStation() },

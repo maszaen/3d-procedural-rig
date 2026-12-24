@@ -75,6 +75,34 @@ export interface FaceParams {
   tongue: number;
 }
 
+/** Tambahan kartun, semuanya 0 bila tidak disebut. Dipakai mesin akting (`src/sim/acting`), tidak mengubah wajah biasa. */
+export interface FaceExtra {
+  /** gigi terkatup rapat */
+  grit: number;
+  /** bibir bergelombang (gemetar, mau menangis) */
+  wave: number;
+  /** lidah menjulur, lebih dari 1 = panjang */
+  lick: number;
+  /** ujung lidah ke kiri (+) atau kanan (−) karakter */
+  lickX: number;
+  drool: number;
+  tear: number;
+  sweat: number;
+  blush: number;
+  /** mata berputar */
+  dizzy: number;
+  /** kilau di pupil, 1 = berbinar */
+  spark: number;
+  /** pipi menggembung */
+  puff: number;
+  /** kelopak bawah naik: menyipit, menahan tawa, mengejan */
+  under: number;
+  /** kelopak atas miring: turun ke hidung − (galak), turun ke luar + (memelas) */
+  slant: number;
+  /** jam gerak kecil di wajah: gelombang bibir, pusing, tetes */
+  phase: number;
+}
+
 const BASE: FaceParams = {
   eyeOpen: 1,
   eyeRing: 0,

@@ -32,6 +32,9 @@ export class FilmTap {
     engine.freeze(true);
     engine.fixedRenderDt = 1 / FPS;
     engine.setRenderOverride({ w, h });
+    // Bingkai pertama memasang look scene ini, baru sesudahnya foto langitnya mulai dimuat.
+    this.frame(0);
+    await engine.look.ready;
     this.frame(0);
     const { cuts, cameras } = p.cinematography;
     return {
