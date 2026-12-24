@@ -39,6 +39,7 @@ export function buildKunci() {
       });
     });
   }
+  b.mix(0, sec(show.length), 'media/the-key.mp3');
   const film = b.build(sec(show.length), { aspect: '16:9', summary: 'Jack and Benny are locked in a jail wagon in the middle of a busy market. The key hangs one hand away.' });
   // Zoom memakai kurva yang sama dengan gerak kameranya.
   film.cinematography.cameras.forEach((c, i) => c.lensKeys?.forEach((k, j) => { k.curve = makeCurve(CURVE[lens[i][j].curve]); }));

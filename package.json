@@ -15,6 +15,7 @@
     "trees": "node scripts/trees/bake.mjs",
     "rocks": "node scripts/rocks/bake.mjs",
     "scene": "node scripts/run.mjs scripts/scene.ts",
+    "akting": "node scripts/akting.mjs",
     "film": "node scripts/film.mjs",
     "types": "tsc --noEmit -p .",
     "test:ui": "node scripts/test-ui.mjs",

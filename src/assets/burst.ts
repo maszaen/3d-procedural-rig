@@ -20,7 +20,7 @@ const star = () => {
 const feather = () => { const g = new T.SphereGeometry(1, 12, 9); g.scale(0.3, 1, 0.07); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.22 * p.getY(i) ** 2); g.computeVertexNormals(); return g; };
 const shell = () => { const g = new T.SphereGeometry(1, 8, 5, 0, 1.9, 0.4, 1.1); return g; };
 const SHAPE: Record<BurstKind, { geo: () => T.BufferGeometry; color: number; ink: number; g: number; drag: number; life: number; up: number }> = {
-  puff: { geo: () => new T.SphereGeometry(1, 16, 12), color: 0xf0dfbe, ink: 1.05, g: -0.6, drag: 0.16, life: 15, up: 0.5 },
+  puff: { geo: () => new T.SphereGeometry(1, 16, 12), color: 0xecd6aa, ink: 1.05, g: -0.6, drag: 0.16, life: 15, up: 0.5 },
   star: { geo: star, color: 0xffd23f, ink: 1.18, g: 3, drag: 0.08, life: 15, up: 1.4 },
   feather: { geo: feather, color: 0xfdf6e8, ink: 1.1, g: 1.3, drag: 0.13, life: 58, up: 1.5 },
   crumb: { geo: () => new T.IcosahedronGeometry(1, 0), color: 0xd79a4e, ink: 1.16, g: 9, drag: 0.02, life: 30, up: 1.6 },

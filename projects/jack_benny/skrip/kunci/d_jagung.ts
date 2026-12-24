@@ -21,6 +21,8 @@ show.shot('jagung jatuh', 78, { cam: [{ f: 0, eye: [1.75, 1.72, 3.1], at: [1.14,
   B.pose(f(-0.5), { ...flat, x: 0.62, z: 0.52, y: F, yaw: 52, hip: 0.2, bend: 8, LF: [0.22, -0.4, 0.86] as V3, RF: [0.12, -0.32, 0.9] as V3, air: 0, spin: 0 }, 1, 'cut').gaze(f(-0.5), [2.4, 3.6, 3], 0.1, 0.1);
   munch(f(-0.5), f(76));
   J.look(f(8), 'kesal.2', 2).look(f(13), 'sedih.1', 2); cue(f(8), 'helaan', 0.6);
+  // Dagunya diguling-gulingkan, jarinya mengetuk lantai, kakinya mengayun. Bosan setengah mati.
+  J.layer('hr', f(0), f(20), (t) => 9 * Math.sin(t * 0.42)).layer('ry', f(0), f(48), (t) => 0.07 * Math.max(0, Math.sin(t * 1.1))).layer('ly', f(0), f(48), (t) => 0.07 * Math.max(0, Math.sin(t * 1.1 + 1.4))).layer('lfz', f(0), f(66), (t) => -0.32 * Math.max(0, Math.sin(t * 0.3))).layer('rfz', f(0), f(66), (t) => -0.32 * Math.max(0, Math.sin(t * 0.3 + 3.1))).kick(f(9), 'hp', -7, 2.2, 6);
   // Satu butir menggelinding keluar jeruji.
   const drop = f(12), land = f(22), grain = deck(1.66, 0.1, 0.0);
   prop(kernel, (t) => (t >= drop && t < eaten.grain ? { p: world(t < f(18) ? arc(v(0.86, F + 0.72, 0.62), deck(1.35, 0.3), drop, f(18), 0.1)(t) : arc(deck(1.35, 0.3), grain, f(18), land, 0.05)(t), t), e: [0, 0, (t - drop) * 0.5 * (t < land ? 1 : 0)], s: 1.7 } : null));

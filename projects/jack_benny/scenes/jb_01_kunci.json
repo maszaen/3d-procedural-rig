@@ -110,7 +110,8 @@
    {"id":"doc","character":"doc","name":"Doc","x":7.5,"z":5.2,"y":0,"heading":-90,"pose":"idle","expression":"neutral","left":0,"right":0,"head":0}
   ],
   "horses": [{"id":"dusty","name":"Dusty","coat":"buckskin","x":3.25,"z":1.6,"heading":90}],
-  "keys": []
+  "keys": [],
+  "music": [{"url":"media/the-key.mp3","f0":0,"f1":3077,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
  },
  "cinematography": {
   "aspect": "16:9",
@@ -2448,9 +2449,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [0,2.7,11.9],
+    "eye": [-0.30000000000000004,2.3,11.9],
     "aimMode": "point",
-    "target": [0,1.25,1.6],
+    "target": [-0.30000000000000004,1.72,1.6],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -2458,48 +2459,54 @@
     "aimYawOffset": 0,
     "aimPitchOffset": 0,
     "smoothness": 0,
-    "focal": 31,
+    "focal": 36,
     "roll": 0,
     "projection": "perspective",
     "shake": 0,
     "shakeFreq": 7,
     "autoFocus": true,
-    "focusDist": 10.4,
+    "focusDist": 10.32,
     "aperture": 0.49,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk106","frame":2212,"eye":[0,2.7,11.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk107","frame":2262,"eye":[1.1,2.6,11.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk108","frame":2286,"eye":[1.4,2.2,10],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk109","frame":2308,"eye":[-0.7,2.4,11],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk106","frame":2212,"eye":[-0.30000000000000004,2.3,11.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk107","frame":2262,"eye":[1.4,2.2,11.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk108","frame":2284,"eye":[2.1,1.75,9.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk109","frame":2308,"eye":[-0.9,2.1,11.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"jb_01_kunci_tk106_a","frame":2212,"aimMode":"point","target":[0,1.25,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
-     {"id":"jb_01_kunci_tk107_a","frame":2262,"aimMode":"point","target":[1,1.25,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
      {
-      "id": "jb_01_kunci_tk108_a",
-      "frame": 2286,
+      "id": "jb_01_kunci_tk106_a",
+      "frame": 2212,
       "aimMode": "point",
-      "target": [1.2999999999999998,1.2,2.2],
+      "target": [-0.30000000000000004,1.72,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk107_a",
+      "frame": 2262,
+      "aimMode": "point",
+      "target": [1.2999999999999998,1.66,1.6],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
-     {"id":"jb_01_kunci_tk109_a","frame":2308,"aimMode":"point","target":[-0.9,1.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk108_a","frame":2284,"aimMode":"point","target":[2,1.4,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk109_a","frame":2308,"aimMode":"point","target":[-1.1,1.6,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
-     {"id":"jb_01_kunci_cam37_lk0","frame":2212,"focal":31,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_cam37_lk0","frame":2212,"focal":36,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
      {
       "id": "jb_01_kunci_cam37_lk1",
       "frame": 2262,
-      "focal": 31,
+      "focal": 36,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
      {
       "id": "jb_01_kunci_cam37_lk2",
-      "frame": 2286,
-      "focal": 33,
+      "frame": 2284,
+      "focal": 38,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
@@ -2507,7 +2514,7 @@
      {
       "id": "jb_01_kunci_cam37_lk3",
       "frame": 2308,
-      "focal": 31,
+      "focal": 36,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}

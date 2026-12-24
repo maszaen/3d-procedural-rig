@@ -51,3 +51,9 @@ export class Show {
     return { shot: s, eye: mix(a.eye, b.eye), at: mix(a.at, b.at), mm: mm + ((b.mm ?? mm) - mm) * w };
   }
 }
+
+/** Yang dibutuhkan panggung uji (`npm run akting`): susunan shot, titik nol set di dunia, dan pemeran tiap id aktor. */
+export interface ActingStage { show: Show; origin: V3; cast: Record<string, string> }
+export const stages = new Map<string, ActingStage>();
+/** Dipanggil dari film set sesudah `registerFilmSet`, dengan id yang sama. */
+export const registerStage = (id: string, stage: ActingStage) => stages.set(id, stage);

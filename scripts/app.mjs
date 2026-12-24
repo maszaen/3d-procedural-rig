@@ -21,7 +21,8 @@ async function launch() {
 
 /** Server dan browser yang dipakai bersama oleh beberapa aplikasi: `openApp({ host })`. */
 export async function openHost() {
-  const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+  // Tanpa pemantau berkas: mengubah kode selagi render panjang berjalan tidak memuat ulang halamannya.
+  const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
   const browser = await launch();
   const close = async () => {

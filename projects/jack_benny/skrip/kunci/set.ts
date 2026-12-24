@@ -5,6 +5,7 @@ import { henModel } from 'rigmo/assets/hen';
 import { JAIL, jailWagon } from 'rigmo/assets/jailWagon';
 import { splat, wig } from 'rigmo/assets/slapstick';
 import { Toy, toon } from 'rigmo/assets/toy';
+import { registerStage } from 'rigmo/sim/acting/show';
 import { registerFilmSet, type FilmSet, type FilmSetActors, type FilmSetWorld } from 'rigmo/studio/filmSets';
 import './a_buka';
 import { snore } from './a_buka';
@@ -19,7 +20,7 @@ import './sela';
 import { GLINTS, glint } from './judul';
 import { actHorse } from './kuda';
 import { buildPasar } from './pasar';
-import { NEST, ORIGIN, bursts, cues, hen, jack, keyHang, lens, onWagon, people, props, ropes, show, v, worn, type Place } from './panggung';
+import { NEST, ORIGIN, bursts, hen, jack, keyHang, lens, onWagon, people, props, ropes, show, v, worn, type Place } from './panggung';
 
 export const ID = 'jb_01_kunci';
 const FPS = 24;
@@ -97,11 +98,12 @@ function lensThing(o: T.Object3D) {
 }
 /** Lingkaran penutup film bisu: layar hitam dengan lubang yang mengecil ke kunci. */
 function irisOut(focus: T.Vector3) {
-  const D = 0.2, m = new T.Mesh(new T.RingGeometry(1, 4000, 72, 1), new T.MeshBasicMaterial({ color: 0x0b0908, toneMapped: false, side: T.DoubleSide, depthTest: false, transparent: true, fog: false })), p = new T.Vector3(), at = new T.Matrix4(), s = new T.Vector3(), q = new T.Quaternion();
+  const D = 0.2, m = new T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>(new T.RingGeometry(1, 4000, 72, 1), new T.MeshBasicMaterial({ color: 0x0b0908, toneMapped: false, side: T.DoubleSide, depthTest: false, transparent: true, fog: false })), p = new T.Vector3(), at = new T.Matrix4(), s = new T.Vector3(), q = new T.Quaternion();
+  const open: T.BufferGeometry = m.geometry, shut: T.BufferGeometry = new T.CircleGeometry(3, 24);
   let r = 1;
   m.visible = false; m.frustumCulled = false; m.renderOrder = 999; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false;
   m.onBeforeRender = (_r, _s, cam) => { p.copy(focus).applyMatrix4(cam.matrixWorldInverse); p.multiplyScalar(-D / p.z); m.matrixWorld.multiplyMatrices(cam.matrixWorld, at.compose(p, q, s.set(r, r, 1))); };
-  return { m, set(radius: number) { m.visible = radius < 0.4; r = Math.max(4e-4, radius); } };
+  return { m, set(radius: number) { m.visible = radius < 0.4; const closed = radius < 8e-4; m.geometry = closed ? shut : open; r = closed ? 1 : radius; } };
 }
 
 export function build(world: FilmSetWorld): FilmSet {
@@ -214,4 +216,4 @@ export function build(world: FilmSetWorld): FilmSet {
   };
 }
 registerFilmSet(ID, { build });
-(globalThis as Record<string, unknown>).kunci = { id: ID, show, cues, origin: ORIGIN, cast: { jack: 'jb_jack', benny: 'jb_benny', walt: 'jb_walt', moe: 'moe', rosa: 'jb_rosa', billy: 'billy', clara: 'clara', hank: 'hank', doc: 'doc' } };
+registerStage(ID, { show, origin: ORIGIN, cast: { jack: 'jb_jack', benny: 'jb_benny', walt: 'jb_walt', moe: 'moe', rosa: 'jb_rosa', billy: 'billy', clara: 'clara', hank: 'hank', doc: 'doc' } });

@@ -6,11 +6,14 @@ import { Toy, toon, type P3 } from './toy';
 const WOOD = 0xb98149, DARK = 0x7a4f2e, CREAM = 0xfff3e0;
 export const FAIR_COLORS = [0xe2483d, 0xf5b83d, 0x3f9f8f, 0x3f7fc4, 0xf08aa0, 0x7bb24a, 0xf0803c];
 
+/** Satu bahan per warna, supaya ratusan buah menyatu jadi satu gambar. */
+const paints = new Map<number, T.Material>();
+const paint = (c: number) => { let m = paints.get(c); if (!m) paints.set(c, (m = toon(c))); return m; };
 /** Buah dan sayur bulat, jari-jari meter. */
 export type Fruit = 'apple' | 'orange' | 'lemon' | 'pumpkin' | 'melon' | 'tomato';
 export function fruitInto(t: Toy, kind: Fruit, at: P3, r: number) {
   const m = { apple: 0xd9372c, orange: 0xf28a2a, lemon: 0xf7d043, pumpkin: 0xea7a24, melon: 0x5d9e45, tomato: 0xdf4030 }[kind];
-  t.ball(toon(m), at, kind === 'lemon' ? [r * 1.15, r * 0.9, r * 0.9] : kind === 'pumpkin' ? [r * 1.15, r * 0.85, r * 1.15] : r, undefined, 14).rod(toon(0x5c7a34), [at[0], at[1] + r * 0.8, at[2]], [at[0] + r * 0.1, at[1] + r * 1.15, at[2]], r * 0.1, r * 0.07, 6);
+  t.ball(paint(m), at, kind === 'lemon' ? [r * 1.15, r * 0.9, r * 0.9] : kind === 'pumpkin' ? [r * 1.15, r * 0.85, r * 1.15] : r, undefined, 14).rod(paint(0x5c7a34), [at[0], at[1] + r * 0.8, at[2]], [at[0] + r * 0.1, at[1] + r * 1.15, at[2]], r * 0.1, r * 0.07, 6);
 }
 export function fruit(kind: Fruit, r = 0.05) { const t = new Toy(0.0035); fruitInto(t, kind, [0, 0, 0], r); return t.done(); }
 

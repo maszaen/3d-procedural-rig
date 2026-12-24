@@ -113,6 +113,8 @@ export class Human {
   readonly body = new Channels<BodyKey>(BODY);
   readonly face = new Channels<FaceKey>(CALM);
   readonly home: Required<Pick<HumanOpts, 'x' | 'y' | 'z' | 'yaw' | 'scale' | 'seed'>>;
+  /** Catatan ganti wajah [frame, nama], untuk menaruh suara di saat yang sama. */
+  readonly looks: Array<[number, string]> = [];
   private pins: Pin[] = [];
   private hops: Hop[] = [];
   private layers: Layer[] = [];
@@ -166,6 +168,7 @@ export class Human {
     const full: Partial<Record<FaceKey, number>> = {};
     for (const k of Object.keys(CALM) as FaceKey[]) if (k !== 'lookX' && k !== 'lookY' && k !== 'phase' && k !== 'lickX') full[k] = (p as Record<string, number>)[k] ?? CALM[k];
     this.face.to(t, { ...full, ...more }, d, kind);
+    this.looks.push([t, name]);
     return this;
   }
   /** Mata menuju sasaran. `head` = seberapa kepala ikut menoleh (0..1). null = lepas. */

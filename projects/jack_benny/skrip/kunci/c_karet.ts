@@ -201,6 +201,7 @@ wear('rosa', wig, (t) => (t < hair.back ? { p: v(0, 0, 0) } : null));
 wear('jack', wig, (t) => { const u = t - hair.land; return u >= 0 && t < hair.off ? { p: v(0, 0.13 + 0.05 * Math.exp(-u / 3) * Math.cos(u * 1.4), -0.01), e: [0.1 * Math.exp(-u / 4) * Math.sin(u), 0, 0], s: [1.04, 1 - 0.2 * Math.exp(-u / 2), 1.04] } : null; });
 for (let i = 0; i < 5; i++) prop(() => heart(), (t) => { const a = t - (hair.land + 8 + i * 3.2), u = a / 22; if (u < 0 || u > 1) return null; const p = B.headAt(hair.land + 8 + i * 3.2, 0.2); return { p: world(p.add(v(0.08 * Math.sin(a * 0.3 + i) + 0.05 * (i % 3), u * 0.55, 0.06 * (i % 2))), t), s: 0.055 * Math.min(1, u * 5) * (u > 0.75 ? (1 - u) * 4 : 1), e: [0, 0.4, 0.2 * Math.sin(a * 0.4)] }; });
 
+D.pose(show.length - 0.5, { x: 60 }, 1, 'cut');
 /* ═════════ Lempar tiga: kuncinya ═════════ */
 const pull = { hook: 0, from: 0, snap: 0 };
 const keyRing = (t: number) => world(v(2.09, 1.61, 0.14), t);

@@ -44,7 +44,7 @@ show.shot('lari di tempat', 36, { cam: [{ f: 0, eye: [-2.6, 1.05, 6.8], at: [-2.
 const CX = 1.9, A = 5.4, Bz = 2.75;
 /** Lintasan lonjong mengelilingi kereta dan kudanya: 0 = belakang kereta, lalu lewat depan penonton ke kanan. `s` = putaran. */
 const ring = (s: number, wide = 0): [number, number] => { const a = Math.PI - s * Math.PI * 2; return [CX + (A + wide) * Math.cos(a), (Bz + wide * 0.8) * Math.sin(a)]; };
-show.shot('keliling', 96, { cam: [{ f: 0, eye: [1.5, 2.7, 10.3], at: [1.5, 1.25, 0], mm: 31, via: 'out' }, { f: 50, eye: [2.6, 2.6, 9.9], at: [2.5, 1.25, 0], mm: 31, via: 'soft' }, { f: 74, eye: [2.9, 2.2, 8.4], at: [2.8, 1.2, 0.6], mm: 33, via: 'soft' }, { f: 96, eye: [0.8, 2.4, 9.4], at: [0.6, 1.2, 0], mm: 31 }], near: true, fstop: 11 }, (f) => {
+show.shot('keliling', 96, { cam: [{ f: 0, eye: [1.2, 2.3, 10.3], at: [1.2, 1.72, 0], mm: 36, via: 'out' }, { f: 50, eye: [2.9, 2.2, 9.9], at: [2.8, 1.66, 0], mm: 36, via: 'soft' }, { f: 72, eye: [3.6, 1.75, 8.3], at: [3.5, 1.4, 0.6], mm: 38, via: 'soft' }, { f: 96, eye: [0.6, 2.1, 9.6], at: [0.4, 1.6, 0], mm: 36 }], near: true, fstop: 11 }, (f) => {
   door.to(f(-0.5), 104, 1, 'cut');
   // Jack dan Benny jauh lebih cepat, sampai mereka menyusul ekor gerombolannya sendiri lalu ikut mengejar.
   const mix = (a: number, b: number, u: number) => a + (b - a) * u, bump = (t: number) => { const u = Math.min(1, Math.max(0, (t - 6) / 46)); return (0.56 * 30 * u * u * (1 - u) * (1 - u)) / 46; };
@@ -56,7 +56,7 @@ show.shot('keliling', 96, { cam: [{ f: 0, eye: [1.5, 2.7, 10.3], at: [1.5, 1.25,
   // Tinjunya ikut diangkat. Orang terakhir menoleh. Semua mengerem. Balik arah!
   J.look(f(48), 'marah.3', 3).pose(f(52), { R: [0.35, 0.8, 0.3] }, 3); B.look(f(50), 'marah.2', 3); for (let n = 0; n < 96; n += 4) cue(f(n), 'langkah ramai', 0.6);
   D.pose(f(58), { hy: 78, twist: 34 }, 3).look(f(60), 'selidik.2', 2).look(f(64), 'sadar.1', 1.5).pose(f(74), { hy: 0, twist: 0 }, 3).look(f(74), 'marah.3', 2); J.look(f(64), 'kaku.1', 1.5).pose(f(64), { R: [0.45, 0.5, 0.35] }, 2, 'pop').layer('rx', f(65), f(70), (t) => 0.16 * Math.sin(t * 1.4)).look(f(70), 'teriak.2', 1.5).pose(f(71), { A: [0.34, -0.5, 0.34] }, 2); B.look(f(65), 'kaku.2', 1.5).look(f(71), 'teriak.1', 1.5); cue(f(64), 'sadar', 0.9); cue(f(69), 'decit', 1); cue(f(74), 'decit', 0.8);
-  for (let n = 0; n < 96; n += 3) { const [x, z] = ring(0.1 + duo(n - 1), 0); bursts.add('puff', f(n), world(v(x, 0.05, z), 0), { n: 2, size: 0.075, speed: 0.4 }); const [a, b] = ring(-0.16 + crowd(n - 1), 0); bursts.add('puff', f(n), world(v(a, 0.05, b), 0), { n: 3, size: 0.085, speed: 0.5 }); }
+  for (let n = 0; n < 96; n += 3) { const [x, z] = ring(0.1 + duo(n - 1), 0); bursts.add('puff', f(n), world(v(x, 0.05, z), 0), { n: 2, size: 0.1, speed: 0.5 }); const [a, b] = ring(-0.16 + crowd(n - 1), 0); bursts.add('puff', f(n), world(v(a, 0.05, b), 0), { n: 3, size: 0.12, speed: 0.6 }); }
 });
 
 /* ═════════ Terkepung ═════════ */

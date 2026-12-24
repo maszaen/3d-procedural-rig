@@ -38,6 +38,8 @@ show.shot('dua tahanan', 64, { cam: [{ f: 0, eye: [0.05, 2.32, 3.35], at: [0, 2.
   B.gaze(f(2), candy, 0.55, 3).look(f(4), 'sadar.1', 2).pose(f(5), { hsq: 0.04, hip: 0.965, hr: 0 }, 3).look(f(10), 'ngiler.1', 2.5);
   B.pose(f(12), { ox: -0.03, hr: 8 }, 5).pose(f(20), { ox: 0.05, hr: -10 }, 6).look(f(18), 'ngiler.3', 2).look(f(26), 'ngiler.2', 2);
   B.face.to(f(26), { lickX: 1 }, 2, 'snap'); B.face.to(f(29), { lickX: -1 }, 3, 'snap'); B.face.to(f(33), { lickX: 0 }, 2, 'snap');
+  // Jack mengetuk-ngetuk kaki, lalu cuma melirik: dia tidak sudi tergoda permen.
+  J.pose(f(0), { hr: 4, hy: -4, ox: -0.02 }, 6, 'soft').pose(f(9), { hy: 12, hr: -7, ox: 0.03 }, 5).pose(f(18), { hy: 24, hr: -4 }, 5).pose(f(24), { hy: -6, hr: 9, ox: -0.02 }, 5).layer('hip', f(0), f(33), (t) => 0.012 * Math.max(0, Math.sin(t * 0.62)));
   J.gaze(f(9), candy, 0.1, 3).look(f(10), 'selidik.3', 2.5).look(f(22), 'bosan.4', 2.5).gaze(f(26), null, 0, 3);
   // Perut keroncongan: badan Benny bergetar, Jack melirik, lalu memutar bola mata.
   B.gaze(f(33), null, 0, 3).look(f(33), 'sadar.3', 2).pose(f(33), { hp: -20, hy: 0, bend: 10 }, 3);
