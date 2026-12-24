@@ -10,8 +10,8 @@
  *   • Resizable Bottom Editor: Dope Sheet / Graph Editor
  *   • Bottom Status Bar (`22px`, `#1D1D1D`): Petunjuk Mouse/Shortcut Kontekstual & Info Statistik Scene
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ASPECTS, Engine, pipSize, type CameraPresetId } from './sim/engine';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { ASPECTS, Engine, pipSize } from './sim/engine';
 import { serializeRigmoFile } from './studio/rigmoFormat';
 import { RigmoSession } from './studio/rigmoSession';
 import { RigmoStage } from './studio/rigmoStage';
@@ -32,13 +32,13 @@ import {
   IconTarget,
   IconView3D,
 } from './studio/ui/BlenderIcons';
-import { SupplyJumpHint } from './studio/ui/SupplyJumpHint';
 import { isDesktop } from './desktop';
 import { useEscape } from './studio/ui/escape';
 import { ShortcutHelp } from './studio/ui/ShortcutHelp';
 import { StatusBar } from './studio/ui/StatusBar';
 import { Timeline } from './studio/ui/timeline/Timeline';
 import { keyContexts, useShortcuts } from './studio/ui/useShortcuts';
+import { Live, RefreshContext, Signal, Watch, watchAll } from './studio/ui/live';
 import { hint, keyLabel } from './studio/shortcuts';
 import { BL_MENU_CLS, BlenderScrub } from './studio/ui/BlenderWidgets';
 import { HorseLabInspector } from './studio/horseLab/HorseLabInspector';
@@ -47,6 +47,7 @@ import type { JointLabStore } from './studio/jointLab/jointLabCases';
 import { JointLabInspector } from './studio/jointLab/JointLabInspector';
 import { JointLabTimeline } from './studio/jointLab/JointLabTimeline';
 import { PlaytestInspector } from './studio/ui/PlaytestInspector';
+import { cameraLabel, HUD_START, PlaytestHudView, type PlaytestHud } from './studio/ui/PlaytestHud';
 import { PlaytestInputLogOverlay } from './studio/ui/PlaytestInputLogOverlay';
 import { TakeRecorderOverlay } from './studio/ui/TakeRecorderOverlay';
 import { SceneRecOverlay } from './studio/ui/SceneRecOverlay';
@@ -168,41 +169,8 @@ export function App() {
   }, []);
   const [postFxFree, setPostFxFree] = useState<boolean>(() => initUi.postFxFree ?? false);
   const [shadingSphere, setShadingSphere] = useState<ShadingSphereId>(() => initUi.shadingSphere ?? 'material');
-  const [playtestHud, setPlaytestHud] = useState<{
-    mouseLook: boolean;
-    aiming: boolean;
-    follow: boolean;
-    preset: CameraPresetId;
-    actorMode: 'human' | 'horse';
-    rideState: string;
-    supplyJump: import('./sim/saddleTransfer').TransferPrompt | null;
-    canMount: boolean;
-    horseDist: number;
-    horseGait: string;
-    horsePaceProgress: number;
-    vehicle: import('./sim/vehicles/vehicleManager').VehicleHud | null;
-    vehicleNear: string | null;
-    riderState: string;
-    horseLocked: boolean;
-    train: { driving: boolean; near: boolean; mode: string; speedKmh: number; throttle: number; brake: number; nextStop: string | null; nextStopM: number | null; notice: string; cruiseKmh: number | null } | null;
-  }>({
-    mouseLook: false,
-    aiming: false,
-    follow: true,
-    preset: 'tps',
-    actorMode: 'human',
-    rideState: 'unmounted',
-    supplyJump: null,
-    canMount: false,
-    horseDist: 2.0,
-    horseGait: 'idle',
-    horsePaceProgress: 0,
-    vehicle: null,
-    vehicleNear: null,
-    riderState: 'none',
-    horseLocked: false,
-    train: null,
-  });
+  /** Berubah berkali-kali tiap detik selama Playtest, jadi hanya yang membacanya yang disegarkan. */
+  const [hud] = useState(() => new Signal(HUD_START));
   const [vpSize, setVpSize] = useState({ w: 1280, h: 720 });
 
   // Dropdown <select> melepas fokus setelah dipilih: kalau tidak, tombol huruf (WASD dll.) memicu "ketik untuk memilih"
@@ -284,7 +252,7 @@ export function App() {
       const s = engine.getSettings();
       // angka FPS di status bar digambar oleh <FpsLabel> sendiri (tanpa merender ulang App)
       if (session.studioMode !== 'playtest' && !stage.recLive) return;
-      const hud = {
+      const next: PlaytestHud = {
         mouseLook: tel.mouseLookActive,
         aiming: engine.loco.aiming,
         follow: s.follow,
@@ -313,10 +281,10 @@ export function App() {
             }
           : null,
       };
-      const key = JSON.stringify(hud);
+      const key = JSON.stringify(next);
       if (key === lastHud) return;
       lastHud = key;
-      setPlaytestHud(hud);
+      hud.set(next);
     };
 
     const fpsTimer = window.setInterval(syncHud, 120);
@@ -331,51 +299,10 @@ export function App() {
     };
   }, []);
 
-  const subscribe = useCallback(
-    (cb: () => void) => {
-      if (!studio) return () => {};
-      // Selama playback, UI (timeline, inspector, graph) cukup diperbarui ±7×/detik — viewport 3D tetap jalan penuh.
-      // Saat berhenti / mengedit, notifikasi langsung diteruskan (tanpa jeda).
-      let lastUi = 0;
-      let pendingUi = 0;
-      const throttled = () => {
-        if (!studio.session.playing) {
-          if (pendingUi) window.clearTimeout(pendingUi);
-          pendingUi = 0;
-          lastUi = performance.now();
-          cb();
-          return;
-        }
-        const now = performance.now();
-        if (now - lastUi >= 140) {
-          lastUi = now;
-          cb();
-        } else if (!pendingUi) {
-          pendingUi = window.setTimeout(() => {
-            pendingUi = 0;
-            lastUi = performance.now();
-            cb();
-          }, 140 - (now - lastUi));
-        }
-      };
-      const u1 = studio.session.subscribe(throttled);
-      const u2 = studio.stage.jointLabStore.subscribe(cb);
-      const u3 = studio.stage.horseLabStore.subscribe(cb);
-      return () => {
-        if (pendingUi) window.clearTimeout(pendingUi);
-        u1();
-        u2();
-        u3();
-      };
-    },
-    [studio]
-  );
-  // Selama PLAY: UI tidak dirender ulang tiap frame (pohon React besar = lag). Snapshot hanya berubah saat
-  // subtitle / shot aktif berganti; playhead & timecode timeline digerakkan langsung lewat DOM (Timeline).
+  /** Selama film diputar cukup saat dialog atau shot-nya berganti. */
   const playKey = () => {
-    const s = studio!.session;
-    const ln = subtitleAt(s.project, s.exactFrame);
-    return `play:${ln ? `${ln.actor}@${ln.frame}` : '-'}:${s.activeCameraAtPlayhead.id}`;
+    const s = studio!.session, line = subtitleAt(s.project, s.exactFrame);
+    return `play:${line ? `${line.actor}@${line.frame}` : '-'}:${s.activeCameraAtPlayhead.id}`;
   };
   const getSnap = () => {
     if (!studio) return 'init';
@@ -388,7 +315,16 @@ export function App() {
       g.jointLabStore.selectedCaseId, g.jointLabStore.cameraMode, g.jointLabStore.playbackRate, g.horseLabStore.getSnapshotKey(), g.takeRecorder.active, s.takeLibrary.length, s.docs.length, s.mapLib.items.length,
     ].join('|');
   };
-  useSyncExternalStore(subscribe, getSnap);
+  // Kapan halaman disegarkan diatur `watchAll`. Yang bergerak terus (playhead, panel, tulisan di viewport) menyegarkan
+  // dirinya sendiri, lihat live.tsx.
+  const [refreshed, refresh] = useReducer((n: number) => n + 1, 0), snap = useRef({ get: getSnap, shown: '' });
+  useLayoutEffect(() => void (snap.current = { get: getSnap, shown: getSnap() }));
+  useEffect(() => {
+    if (!studio) return;
+    const see = () => snap.current.get() !== snap.current.shown && refresh(), { stage: g } = studio;
+    const offs = [watchAll(studio.session, see), g.jointLabStore.subscribe(see), g.horseLabStore.subscribe(see)];
+    return () => offs.forEach((off) => off());
+  }, [studio]);
 
   useEffect(() => {
     studio?.engine.layout();
@@ -447,6 +383,10 @@ export function App() {
     }
   };
 
+  const openTab = useCallback((t: InspectorTab) => {
+    setRightOpen(true);
+    setInspectorTab(t);
+  }, []);
   useShortcuts(studio, {
     toggleHelp: () => setHelpOpen((v) => !v),
     togglePanel: () => setRightOpen((v) => !v),
@@ -523,20 +463,6 @@ export function App() {
   const pipAspect = (proj ? ASPECTS[proj.cinematography.aspect] : null) ?? vpSize.w / Math.max(1, vpSize.h);
   const { w: pipW, h: pipH } = pipSize(vpSize.w, pipAspect);
 
-  const activeSubtitle = proj && session?.studioMode === 'animate' ? subtitleAt(proj, session.exactFrame) : undefined;
-  const subtitleSpeaker = activeSubtitle
-    ? proj?.aiStage.actors.find((a) => a.id === activeSubtitle.actor)?.name ?? ''
-    : '';
-
-  const activePose =
-    session && proj ? session.evalCameraAtCurrentFrame(session.activeCameraAtPlayhead.id) : null;
-  const selCamHasKeyNow =
-    session &&
-    (session.hasKeyAtFrame(session.selectedCamera.id, 'transform') ||
-      session.hasKeyAtFrame(session.selectedCamera.id, 'lens') ||
-      session.hasKeyAtFrame(session.selectedCamera.id, 'shake'));
-
-
   const effectiveWorkspace: WorkspaceId =
     session?.studioMode === 'playtest'
       ? 'playtest'
@@ -557,19 +483,8 @@ export function App() {
     horselab: 'Horse Model Lab',
   };
 
-  const playtestCameraLabel = !playtestHud.follow
-    ? 'Spectator'
-    : playtestHud.preset === 'tps'
-      ? 'Third Person'
-      : playtestHud.preset === 'moba'
-        ? 'MOBA 35mm'
-        : playtestHud.preset === 'side'
-          ? 'Side 50mm'
-          : playtestHud.preset === 'cinema85'
-            ? 'Cinema 85mm'
-            : 'Ortho Top';
-
   return (
+    <RefreshContext value={refreshed}>
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#161616] text-[#E6E6E6]">
       {/* ═══════════════════════ 1. BLENDER 4.2 TOPBAR (CLEAN MENUS + WORKSPACE DROPDOWN + DATA-BLOCKS) ═══════════════════════ */}
       <header className="relative z-40 flex h-[27px] shrink-0 items-center justify-between gap-2 bg-[#181818] px-2 text-[11.5px]">
@@ -859,7 +774,7 @@ export function App() {
                   <IconView3D width={13} height={13} />
                 </span>
 
-                {session.studioMode === 'playtest' && (
+                {session.studioMode === 'playtest' && <Watch of={hud}>{(playtestHud) => (
                   <div className="relative">
                     <button
                       type="button"
@@ -870,7 +785,7 @@ export function App() {
                           : 'bg-[#3D3D3D] text-[#EAEAEA] hover:bg-[#4A4A4A]'
                       }`}
                     >
-                      <span>Camera: {playtestCameraLabel}</span>
+                      <span>Camera: {cameraLabel(playtestHud)}</span>
                       <span className="text-[9px] opacity-75">▾</span>
                     </button>
                     {openMenu === 'ptCam' && (
@@ -940,7 +855,7 @@ export function App() {
                       </div>
                     )}
                   </div>
-                )}
+                )}</Watch>}
 
                 {session.studioMode === 'animate' && (
                   <>
@@ -1406,6 +1321,7 @@ export function App() {
                   : '#1D1D1D',
             }}
             ref={vpShellRef}
+            data-live="viewport"
             className="relative min-h-0 flex-1 overflow-hidden"
           >
             <div ref={viewportRef} className="absolute inset-0 overflow-hidden" />
@@ -1413,6 +1329,11 @@ export function App() {
             {session && stage && proj && (
               <>
                 {/* Info Overlay Kiri-Atas persis Blender (`User Perspective` + `(Frame) CameraName`) — saat rekam diganti teks rekam */}
+                <Live session={session} watch={() => `${session.exactFrame}|${session.editRev}|${session.selectedCameraId}|${session.selectedCamera.name}|${session.activeCameraAtPlayhead.id}`}>
+                  {() => <Watch of={hud}>{(playtestHud) => {
+                    const activePose = session.evalCameraAtCurrentFrame(session.activeCameraAtPlayhead.id);
+                    const selCamHasKeyNow = (['transform', 'lens', 'shake'] as const).some((ch) => session.hasKeyAtFrame(session.selectedCamera.id, ch));
+                    return (
                 <div
                   className={`pointer-events-none absolute top-2.5 z-10 ${stage.recLive ? 'hidden' : ''} space-y-0.5 rounded-[4px] px-2 py-1 text-[11px] leading-snug ${
                     session.look.at().night ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]' : 'bg-[#141414]/50 backdrop-blur-[1px]'
@@ -1473,6 +1394,9 @@ export function App() {
                     </div>
                   )}
                 </div>
+                    );
+                  }}</Watch>}
+                </Live>
 
                 {/* Left `T` Toolbar khas Blender (tombol tidak aktif transparan) */}
                 {session.studioMode === 'animate' && session.viewMode === 'free' && toolShelfOpen && (
@@ -1646,7 +1570,7 @@ export function App() {
                     className="pointer-events-auto absolute z-10 cursor-pointer border border-[#484848] hover:border-[#FFAF29]"
                   >
                     <div className="flex items-center justify-between gap-1 bg-[#1A1A1A]/85 px-2 py-0.5 text-[10px] text-[#E0E0E0]">
-                      <span className="truncate">{activePose?.cameraName ?? 'Active Camera'}</span>
+                      <Live session={session} watch={() => session.activeCameraAtPlayhead.name}>{() => <span className="truncate">{session.activeCameraAtPlayhead.name}</span>}</Live>
                       <span className="flex items-center gap-1.5">
                         <span className="font-mono text-[#9E9E9E]">[0]</span>
                         <button
@@ -1680,200 +1604,14 @@ export function App() {
                     {session.studioMode === 'playtest' && <PlaytestInputLogOverlay engine={studio.engine} />}
                     {session.studioMode === 'playtest' && <TakeRecorderOverlay session={session} stage={stage!} />}
 
-                    {/* HUD masinis kereta No. 27 */}
-                    {playtestHud.train?.driving && (
-                      <div
-                        className={`pointer-events-none absolute z-20 flex w-[260px] flex-col gap-[4px] rounded-[6px] bg-[#181818]/90 p-[8px] text-[11px] text-[#E6E6E6] ${
-                          // rekam di scene: panel masinis ditumpuk di bawah teks rekam (kolom kiri), tidak menimpanya
-                          stage?.recLive ? `${session.viewMode === 'free' && toolShelfOpen ? 'left-[58px]' : 'left-3'} top-[104px]` : 'left-1/2 top-3 -translate-x-1/2'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between px-[2px]">
-                          <span>Kereta No. 27</span>
-                          <span className="tabular-nums">
-                            {Math.abs(playtestHud.train.speedKmh)} km/h{playtestHud.train.speedKmh < 0 ? ' mundur' : ''}
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-px">
-                          {(
-                            [
-                              ['Gas', Math.max(0, playtestHud.train.throttle), 'top'],
-                              ['Mundur', Math.max(0, -playtestHud.train.throttle), 'mid'],
-                              ['Rem', Math.min(1, playtestHud.train.brake), 'bot'],
-                            ] as const
-                          ).map(([label, v, j]) => (
-                            <div
-                              key={label}
-                              className={`relative h-[20px] overflow-hidden bg-[#545454] ${j === 'top' ? 'rounded-t-[4px]' : j === 'bot' ? 'rounded-b-[4px]' : ''}`}
-                            >
-                              <div className="absolute inset-y-0 left-0 bg-[#4772B3]" style={{ width: `${v * 100}%` }} />
-                              <div className="relative flex h-full items-center justify-between px-[10px]">
-                                <span>{label}</span>
-                                <span className="tabular-nums">{Math.round(v * 100)}%</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="flex items-center justify-between px-[2px] text-[#CFCFCF]">
-                          <span>Tempomat</span>
-                          <span className="tabular-nums text-[#E6E6E6]">
-                            {playtestHud.train.cruiseKmh === null ? 'Mati (C)' : `${Math.abs(playtestHud.train.cruiseKmh)} km/h tetap`}
-                          </span>
-                        </div>
-                        {playtestHud.train.nextStop && (
-                          <div className="px-[2px] text-[#CFCFCF]">
-                            Stasiun berikut: {playtestHud.train.nextStop}
-                            {playtestHud.train.nextStopM !== null && ` · ${Math.round(playtestHud.train.nextStopM)} m`}
-                          </div>
-                        )}
-                        {playtestHud.train.notice && <div className="px-[2px] text-[#E6A23C]">{playtestHud.train.notice}</div>}
-                      </div>
-                    )}
-
-                    {/* HUD kendaraan (mengemudi) / prompt naik kendaraan */}
-                    {playtestHud.vehicle ? (
-                      <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-[6px] border border-[#333] bg-[#141414]/90 px-3 py-2 text-[#E6E6E6] shadow-lg">
-                        <div className="flex items-baseline gap-3">
-                          <span className="text-[11px] font-semibold text-[#F2B705]">{playtestHud.vehicle.label}</span>
-                          <span className="text-[22px] font-bold tabular-nums">{playtestHud.vehicle.speedKmh}</span>
-                          <span className="text-[11px] text-[#9A9A9A]">km/h</span>
-                          <span className="rounded bg-[#2A2A2A] px-1.5 text-[12px] font-bold tabular-nums">{playtestHud.vehicle.gear}</span>
-                          {playtestHud.vehicle.kind !== 'excavator' && <span className="text-[11px] tabular-nums text-[#9A9A9A]">{playtestHud.vehicle.rpm} rpm</span>}
-                          {playtestHud.vehicle.kind !== 'pickup' && <span className="text-[11px] tabular-nums">Muatan {playtestHud.vehicle.payloadT} t</span>}
-                          <span className="text-[11px] text-[#BDBDBD]">{playtestHud.vehicle.extra}</span>
-                        </div>
-                        <div className="mt-1 text-[10.5px] text-[#9A9A9A]">{playtestHud.vehicle.hint}</div>
-                      </div>
-                    ) : null}
-
-                    {playtestHud.follow && playtestHud.supplyJump && (
-                      <SupplyJumpHint jump={playtestHud.supplyJump} />
-                    )}
-                    {/* HUD Kontekstual Playtest minimalis — tanpa tombol duplikat atau emoji */}
-                    {playtestHud.follow && (
-                      <div
-                        onPointerDown={(e) => e.stopPropagation()}
-                        className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[6px] bg-[#181818]/90 px-[6px] py-[4px] text-[11px] text-[#E6E6E6]"
-                      >
-                        {playtestHud.train?.driving ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className="text-[#E6E6E6]">Masinis No. 27</span>
-                            <button
-                              type="button"
-                              onClick={() => studio.engine.interact()}
-                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
-                            >
-                              [E] Turun
-                            </button>
-                          </div>
-                        ) : playtestHud.train?.near ? (
-                          <button
-                            type="button"
-                            onClick={() => studio.engine.interact()}
-                            className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
-                          >
-                            [E] Kemudikan kereta
-                          </button>
-                        ) : playtestHud.riderState !== 'none' ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className="text-[#E6E6E6]">{playtestHud.vehicle?.label ?? 'Kendaraan'}</span>
-                            <span className="text-[#BDBDBD]">
-                              {playtestHud.riderState === 'approach'
-                                ? 'jalan ke kendaraan…'
-                                : playtestHud.riderState === 'boarding'
-                                  ? 'naik…'
-                                  : playtestHud.riderState === 'exiting'
-                                    ? 'turun…'
-                                    : `${playtestHud.vehicle?.speedKmh ?? 0} km/h · ${playtestHud.vehicle?.gear ?? ''}`}
-                            </span>
-                            {playtestHud.riderState === 'seated' && (
-                              <button
-                                type="button"
-                                onClick={() => studio.engine.interact()}
-                                className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
-                              >
-                                [E] Turun
-                              </button>
-                            )}
-                          </div>
-                        ) : playtestHud.actorMode === 'human' && playtestHud.vehicleNear && playtestHud.rideState === 'unmounted' ? (
-                          <button
-                            type="button"
-                            onClick={() => studio.engine.interact()}
-                            className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
-                          >
-                            [E] Naik {playtestHud.vehicleNear}
-                          </button>
-                        ) : playtestHud.actorMode === 'human' ? (
-                          playtestHud.rideState === 'mounted' || playtestHud.rideState === 'dismount_braking' ? (
-                            <div className="flex items-center gap-2 text-[11px]">
-                              <button
-                                type="button"
-                                onClick={() => studio.engine.interactMountOrDismount()}
-                                className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[#E6E6E6] hover:bg-[#656565]"
-                              >
-                                {playtestHud.rideState === 'dismount_braking' ? 'Dismounting...' : '[E] Dismount'}
-                              </button>
-                              <span className="font-medium text-[#E6E6E6]">
-                                {playtestHud.horseGait.toUpperCase()}
-                              </span>
-                              <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-[#333333]">
-                                <div
-                                  style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
-                                  className="h-full bg-[#4772B3] transition-[width] duration-75"
-                                />
-                              </div>
-                              <span className="w-7 text-right text-[#A1A1AA]">
-                                {Math.round(playtestHud.horsePaceProgress * 100)}%
-                              </span>
-                            </div>
-                          ) : playtestHud.rideState === 'approaching' || playtestHud.rideState === 'running_mount' ? (
-                            <button
-                              type="button"
-                              onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6]"
-                            >
-                              {playtestHud.rideState === 'running_mount'
-                                ? `Mounting... (${playtestHud.horseDist.toFixed(1)}m)`
-                                : `Approaching Horse (${playtestHud.horseDist.toFixed(1)}m · [E] Cancel)`}
-                            </button>
-                          ) : playtestHud.horseLocked ? (
-                            <span className="px-[4px] text-[11px] text-[#CFCFCF]">Jalan kaki · tidak ada kuda di dekat subjek</span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => studio.engine.interactMountOrDismount()}
-                              className="cursor-pointer flex h-[20px] items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565]"
-                            >
-                              {playtestHud.canMount
-                                ? `[E] Mount Horse (${playtestHud.horseDist.toFixed(1)}m)`
-                                : `[E] Call & Mount (${playtestHud.horseDist.toFixed(1)}m)`}
-                            </button>
-                          )
-                        ) : (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className="text-[#9E9E9E]">Horse</span>
-                            <span className="font-medium text-[#E6E6E6]">
-                              {playtestHud.horseGait.toUpperCase()}
-                            </span>
-                            <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-[#333333]">
-                              <div
-                                style={{ width: `${Math.round(playtestHud.horsePaceProgress * 100)}%` }}
-                                className="h-full bg-[#4772B3] transition-[width] duration-75"
-                              />
-                            </div>
-                            <span className="w-7 text-right text-[#A1A1AA]">
-                              {Math.round(playtestHud.horsePaceProgress * 100)}%
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    <Watch of={hud}>
+                      {(h) => <PlaytestHudView hud={h} engine={studio.engine} trainPlace={stage.recLive ? `${session.viewMode === 'free' && toolShelfOpen ? 'left-[58px]' : 'left-3'} top-[104px]` : 'left-1/2 top-3 -translate-x-1/2'} />}
+                    </Watch>
                   </>
                 )}
 
                 {/* Progres Render Film */}
-                {stage?.renderJob && stage.renderJob.state !== 'cancelled' && (
+                <Live session={session} watch={() => { const j = stage.renderJob; return j ? `${j.state}|${j.globalIndex}|${j.message}` : ''; }}>{() => stage?.renderJob && stage.renderJob.state !== 'cancelled' && (
                   <div className="pointer-events-auto absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-[4px] border border-[#3A3A3A] bg-[#161616]/92 px-3 py-2 text-[11.5px] text-[#EAEAEA] shadow-lg">
                     <div className="flex items-center gap-3">
                       <span className="font-semibold">Render Film</span>
@@ -1907,12 +1645,15 @@ export function App() {
                     </div>
                     {stage.renderJob.message && <div className="mt-1 max-w-[520px] truncate text-[10.5px] text-[#A1A1AA]">{stage.renderJob.message}</div>}
                   </div>
-                )}
+                )}</Live>
 
                 <MapLoadOverlay engine={studio?.engine ?? null} />
 
                 {/* Subtitle Dialog */}
-                {activeSubtitle && (
+                <Live session={session} watch={() => subtitleAt(session.project, session.exactFrame)?.text ?? ''}>{() => {
+                  const activeSubtitle = session.studioMode === 'animate' ? subtitleAt(session.project, session.exactFrame) : undefined;
+                  const subtitleSpeaker = session.project.aiStage.actors.find((a) => a.id === activeSubtitle?.actor)?.name;
+                  return activeSubtitle && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-8">
                     <div className="rounded-[3px] border border-[#363636] bg-[#141414]/88 px-3.5 py-1 text-center text-[12.5px] text-[#F2F2F2]">
                       {subtitleSpeaker && (
@@ -1921,7 +1662,8 @@ export function App() {
                       <span>{activeSubtitle.text}</span>
                     </div>
                   </div>
-                )}
+                );
+                }}</Live>
               </>
             )}
           </div>
@@ -1990,10 +1732,7 @@ export function App() {
               <Timeline
                 session={session}
                 stage={stage}
-                onOpenInspectorTab={(t) => {
-                  setRightOpen(true);
-                  setInspectorTab(t);
-                }}
+                onOpenInspectorTab={openTab}
                 heightPx={timelineHeight}
                 fill={!rightOpen}
               />
@@ -2092,10 +1831,7 @@ export function App() {
           <Timeline
             session={session}
             stage={stage}
-            onOpenInspectorTab={(t) => {
-              setRightOpen(true);
-              setInspectorTab(t);
-            }}
+            onOpenInspectorTab={openTab}
             heightPx={timelineHeight}
           />
         </>
@@ -2104,6 +1840,7 @@ export function App() {
       {studio && session && <StatusBar session={session} engine={studio.engine} contexts={keyContexts(studio)} onHelp={() => setHelpOpen(true)} />}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
     </div>
+    </RefreshContext>
   );
 }
 

@@ -4,13 +4,14 @@
  *   Shift+scroll atau Alt+scroll perbesar di kursor, Ctrl+scroll geser waktu, scroll naik turun, seret klik tengah geser
  *   tampilan.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react';
-import { makeCurve } from '../../rigmoFormat';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react';
+import { allCamKeyLists, makeCurve } from '../../rigmoFormat';
 import type { RigmoSession } from '../../rigmoSession';
 import type { RigmoStage } from '../../rigmoStage';
 import { BL_MENU_CLS, MenuItem, MenuLabel, MenuSep, Segmented } from '../BlenderWidgets';
 import { EaseGrid } from '../EasePicker';
 import { useEscape } from '../escape';
+import { still, useLive } from '../live';
 import type { InspectorTab } from '../RightInspector';
 import { CameraRows } from './CameraRows';
 import { Graph } from './Graph';
@@ -23,7 +24,7 @@ import { DialogRow, GraphicsRow, Ruler, ShotRow, SpeedRow, StoryRow, timecode } 
 
 interface Popup { x: number; y: number }
 
-export function Timeline({ session, stage, heightPx, fill = false, onOpenInspectorTab }: {
+export const Timeline = still(function Timeline({ session, stage, heightPx, fill = false, onOpenInspectorTab }: {
   session: RigmoSession;
   stage: RigmoStage;
   heightPx: number;
@@ -33,6 +34,17 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
 }) {
   const { timeline, project } = session, { view } = timeline;
   view.setDuration(project.duration, project.id);
+  const box = useLive<HTMLElement>(session, {
+    now: () => `${timeline.uiKey}|${session.selectedKeys.map((k) => k.keyId)}|${session.animSelKeys.map((k) => `${k.actorId}/${k.control}/${k.frame}`)}`,
+    held: () => `${session.editRev}|${session.project.duration}|${session.project.workArea}`,
+    // Yang ikut playhead cuma shot yang menyala dan tanda key di playhead. Garis dan angkanya digambar langsung.
+    calm: () => {
+      const f = session.frame, on = session.activeCameraAtPlayhead.id + session.cuts.findIndex((c) => c.frame > f);
+      if (session.playing) return on;
+      const key = timeline.mode === 'graph' || session.cameras.some((c) => allCamKeyLists(c).some((l) => l.some((k) => k.frame === f)));
+      return `${on}|${key ? f : ''}|${Math.round((session.simCachedUpTo / view.span) * 200)}`;
+    },
+  });
   const sheet = useRef<HTMLDivElement | null>(null), body = useRef<HTMLDivElement | null>(null), rows = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(800), [gutter, setGutter] = useState(0);
   const [menu, setMenu] = useState<(Popup & { title: string; items: MenuList }) | null>(null);
@@ -56,21 +68,24 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
     return () => window.removeEventListener('pointerdown', close);
   }, [menu, ease]);
 
-  /* Selama diputar App tidak menggambar ulang: garis playhead digeser langsung, dan halaman dibalik saat perlu. */
+  /* Playhead bergerak langsung di layar, tanpa menggambar ulang timeline. Halaman dibalik saat film diputar melewatinya. */
   useEffect(() => {
-    if (!session.playing) return;
-    let raf = 0;
+    let raf = 0, shown = NaN;
     const draw = () => {
       raf = 0;
-      if (view.follow(session.exactFrame)) return;
-      const x = view.x(session.exactFrame);
-      document.querySelectorAll<HTMLElement>('[data-ph]').forEach((e) => { e.style.left = `${x * 100}%`; e.style.opacity = x < 0 || x > 1 ? '0' : '1'; });
-      document.querySelectorAll<HTMLElement>('[data-fr]').forEach((e) => (e.textContent = String(session.frame)));
-      document.querySelectorAll<HTMLElement>('[data-tc]').forEach((e) => (e.textContent = timecode(session.frame)));
+      if (session.exactFrame === shown || (session.playing && view.follow(session.exactFrame))) return;
+      shown = session.exactFrame;
+      const x = view.x(shown);
+      for (const e of (box.current?.getElementsByClassName('tl-live') ?? []) as HTMLCollectionOf<HTMLElement>) {
+        if (e.dataset.ph) {
+          e.style.left = `${x * 100}%`;
+          e.style.opacity = x < 0 || x > 1 ? '0' : '1';
+        } else e.textContent = e.dataset.fr ? String(session.frame) : timecode(session.frame);
+      }
     };
     const off = session.subscribe(() => (raf ||= requestAnimationFrame(draw)));
     return () => { off(); cancelAnimationFrame(raf); };
-  }, [session, session.playing, view]);
+  }, [session, view, box]);
 
   const frameOf = (clientX: number) => {
     const r = sheet.current!.getBoundingClientRect();
@@ -96,8 +111,9 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
     return () => el.removeEventListener('wheel', wheel);
   }, [view]);
 
-  const snaps = useMemo(() => snapFrames(session), [session, session.editRev, session.frame, session.selectedCameraId, session.animSel, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  let snaps: number[] | undefined;
   const magnet = (f: number, skip?: Set<number>) => {
+    snaps ??= snapFrames(session);
     // Sejauh 8 piksel di layar, jadi terasa sama di perbesaran berapa pun.
     let best = f, reach = Math.max(0.5, (8 / Math.max(1, width)) * view.span);
     for (const s of snaps) if (!skip?.has(s) && Math.abs(s - f) < reach) { reach = Math.abs(s - f); best = s; }
@@ -210,6 +226,8 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
   return (
     <ToolsContext.Provider value={tools}>
       <section
+        ref={box}
+        data-live="timeline"
         aria-label="Timeline"
         style={fill ? { height: '100%', minHeight: 0 } : { height: heightPx }}
         className="relative flex shrink-0 select-none flex-col bg-[#1D1D1D] text-[#E6E6E6]"
@@ -233,8 +251,8 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
           {/* Satu garis playhead untuk semua baris. Dari dekat, tiap frame punya garisnya sendiri. */}
           <div className="pointer-events-none absolute inset-y-0 z-30 overflow-hidden" style={{ left: LABEL_W, right: graph ? 0 : gutter }}>
             {perFrame >= 18 && <div data-frame-grid="1" style={{ backgroundSize: `${perFrame}px 100%`, backgroundPositionX: `${-(view.f0 % 1) * perFrame}px` }} className="absolute inset-x-0 bottom-0 top-[25px] bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px)]" />}
-            <div data-ph="1" style={{ left: `${x * 100}%`, opacity: x < 0 || x > 1 ? 0 : 1 }} className="absolute inset-y-0 flex -translate-x-1/2 flex-col items-center">
-              <div data-fr="1" className="mt-[2px] rounded-[3px] bg-[#4772B3] px-1.5 py-[2px] text-[10px] font-medium tabular-nums leading-none text-white">{session.frame}</div>
+            <div data-ph="1" style={{ left: `${x * 100}%`, opacity: x < 0 || x > 1 ? 0 : 1 }} className="tl-live absolute inset-y-0 flex -translate-x-1/2 flex-col items-center">
+              <div data-fr="1" className="tl-live mt-[2px] rounded-[3px] bg-[#4772B3] px-1.5 py-[2px] text-[10px] font-medium tabular-nums leading-none text-white">{session.frame}</div>
               <div className="w-[1.5px] flex-1 bg-[#4772B3]" />
             </div>
           </div>
@@ -272,7 +290,7 @@ export function Timeline({ session, stage, heightPx, fill = false, onOpenInspect
       </section>
     </ToolsContext.Provider>
   );
-}
+});
 
 /** Bar bawah: bagian yang terlihat dari seluruh scene. Seret untuk menggeser, tarik ujungnya untuk memperbesar. */
 function TimeBar({ session }: { session: RigmoSession }) {

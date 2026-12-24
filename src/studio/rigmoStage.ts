@@ -684,7 +684,9 @@ export class RigmoStage {
     const stir = () => {
       this.stirredAt = performance.now();
     };
-    for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'focus']) window.addEventListener(type, stir, { capture: true, passive: true });
+    for (const type of ['keydown', 'keyup', 'resize', 'focus']) window.addEventListener(type, stir, { capture: true, passive: true });
+    // Mouse yang lewat di atas panel tidak mengubah gambar. Kalau ada yang berubah, sesi yang mengabari.
+    for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel']) engine.container.addEventListener(type, stir, { capture: true, passive: true });
     session.subscribe(stir);
 
     session.onExitViewfinderToFree = (stepBack) => {
@@ -2856,9 +2858,22 @@ export class RigmoStage {
   /** Kamera yang sedang menggambar viewport (untuk raycast eyedropper). */
   private pickCamera: THREE.Camera | null = null;
 
+  /** Benda di map menurut namanya. Dicari sekali, lalu diingat selama bendanya masih di scene. */
+  private worldObject(name: string): THREE.Object3D | null {
+    let top = this.found.get(name);
+    while (top?.parent) top = top.parent;
+    if (top !== this.engine.scene || this.found.get(name)!.name !== name) {
+      const o = this.engine.scene.getObjectByName(name);
+      if (!o) return null;
+      this.found.set(name, o);
+    }
+    return this.found.get(name)!;
+  }
+  private found = new Map<string, THREE.Object3D>();
+
   private ownerRoot(id: string): THREE.Object3D | null {
     // target objek dunia (kendaraan, bangunan, properti…): `world:<nama objek induk unik>`
-    if (id.startsWith('world:')) return this.engine.scene.getObjectByName(id.slice(6)) ?? null;
+    if (id.startsWith('world:')) return this.worldObject(id.slice(6));
     return this.slots.get(id)?.view.group ?? this.horseSlots.get(id)?.model.group ?? null;
   }
   /** Pose objek dunia (`world:…`) di frame yang sedang tampil — dipakai sebagai "aktor" untuk Track To / Focus. */

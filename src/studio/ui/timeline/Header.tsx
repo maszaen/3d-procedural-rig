@@ -138,11 +138,11 @@ export function Header() {
       </div>
 
       <div className="flex shrink-0 items-center gap-[6px]">
-        <span className="text-[11px] tabular-nums text-[#9E9E9E]" data-tc="1">{timecode(session.frame)}</span>
+        <span className="tl-live text-[11px] tabular-nums text-[#9E9E9E]" data-tc="1">{timecode(session.frame)}</span>
         {session.playing ? (
-          <div data-fr="1" className="flex h-[20px] w-[64px] items-center justify-center rounded-[4px] bg-[#545454] text-[11px] tabular-nums text-[#E6E6E6]">{session.frame}</div>
+          <div data-fr="1" className="tl-live flex h-[20px] w-[64px] items-center justify-center rounded-[4px] bg-[#545454] text-[11px] tabular-nums text-[#E6E6E6]">{session.frame}</div>
         ) : (
-          <div className="w-[64px]"><BlenderScrub label="" title="Frame sekarang. Seret atau klik untuk mengetik" value={session.frame} min={0} max={duration} step={1} digits={0} perPx={0.5} onChange={(v) => session.seek(Math.round(v))} /></div>
+          <div className="w-[64px]"><BlenderScrub label="" playhead title="Frame sekarang. Seret atau klik untuk mengetik" value={session.frame} min={0} max={duration} step={1} digits={0} perPx={0.5} onChange={(v) => session.seek(Math.round(v))} /></div>
         )}
         <div className="w-[92px]" data-scene-end="1">
           <BlenderScrub label="Akhir" title={`Panjang scene ${duration} frame = ${(duration / FPS).toFixed(1)} detik. Seret, atau ketik misalnya 30*24 untuk 30 detik`} value={duration} min={FPS} max={FPS * 300} step={1} digits={0} perPx={1} disabled={session.playing} onDragStart={() => session.pushUndoSnapshot()} onChange={(v) => session.updateProjectMeta(project.id, { duration: Math.round(v) }, { history: false })} />

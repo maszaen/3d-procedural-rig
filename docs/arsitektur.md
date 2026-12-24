@@ -64,6 +64,15 @@ Gerak aktor dari Playtest disimpan sebagai rekaman, jadi perbaikan cara berjalan
 Gerak yang ditulis sebagai perintah (`move`, `ride`) dihitung ulang tiap kali dibuka. Kalau adegannya sudah final, rekam
 atau bake supaya terkunci.
 
+## Layar yang tetap ringan
+
+Klik dan tombol menyegarkan seluruh halaman. Selama ada gerakan terus-menerus (menyeret, scroll, film diputar) hanya bagian
+yang memakai `useLive` atau `<Live>` dari `src/studio/ui/live.tsx` yang ikut bergerak: playhead, tulisan di viewport, panel
+yang sedang dipegang, lalu yang lain paling sering delapan kali sedetik. Setelah gerakannya berhenti semuanya disegarkan
+sekali lagi. Panel baru yang isinya berubah selama digeser ikut cara ini, jangan memanggil `setState` tiap bingkai.
+
+Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di atas panel.
+
 ## Mau melakukan apa?
 
 | Mau | Lakukan |

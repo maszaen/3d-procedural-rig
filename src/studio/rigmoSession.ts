@@ -790,6 +790,7 @@ export class RigmoSession {
     } catch {}
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', () => {
+        this.writeSessionUi();
         this.flushFileSave(true);
         this.saveSessionUi();
       });
@@ -852,7 +853,13 @@ export class RigmoSession {
     }
   }
 
+  /** Dicatat setelah tenang: playhead yang digeser berubah tiap bingkai. */
   private saveSessionUi() {
+    clearTimeout(this.uiTimer);
+    this.uiTimer = setTimeout(this.writeSessionUi, 300);
+  }
+  private uiTimer?: ReturnType<typeof setTimeout>;
+  private writeSessionUi = () => {
     try {
       if (typeof localStorage === 'undefined') return;
       const payload: PersistedSessionUi = {
@@ -871,7 +878,7 @@ export class RigmoSession {
     } catch {
       // Abaikan
     }
-  }
+  };
 
   flushFileSave(final = false) {
     if (this.saveTimer !== null) {

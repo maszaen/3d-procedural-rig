@@ -12,7 +12,7 @@
  *   • Minus saat hover = negasi, Backspace saat hover = nilai bawaan, Ctrl-C / Ctrl-V = salin / tempel nilai.
  * Slider (punya batas) = bar isian di latar field, seret menggeser isian 1:1 dengan kursor.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscape } from './escape';
 
@@ -235,28 +235,9 @@ const fmtNum = (v: number, digits: number) => {
  *  - faktor 0..1, satuan %, atau `slider` → slider: bar isian biru di latar field.
  *  - `join` = posisi dalam grup field gabungan (top/mid/bot kolom, left/center/right baris).
  */
-export function BlenderScrub({
-  label,
-  value,
-  min,
-  max,
-  step = 0.1,
-  digits = 2,
-  unit = '',
-  disabled = false,
-  keyed,
-  onToggleKey,
-  onDragStart,
-  onDragEnd,
-  onChange,
-  unbounded = false,
-  perPx,
-  range,
-  resetTo,
-  join,
-  slider,
-  title,
-}: {
+interface ScrubProps {
+  /** Isinya nomor frame di playhead: Timeline menulisnya langsung selama digeser. */
+  playhead?: boolean;
   /** Nilai tanpa batas (posisi dunia dsb.): number field biasa, kepekaan `perPx` per piksel (Shift ×0.1). */
   unbounded?: boolean;
   perPx?: number;
@@ -285,7 +266,37 @@ export function BlenderScrub({
   onDragStart?: () => void;
   onDragEnd?: () => void;
   onChange: (next: number) => void;
-}) {
+}
+type ScrubActions = Pick<ScrubProps, 'onToggleKey' | 'onDragStart' | 'onDragEnd' | 'onChange'>;
+
+/** Field angka Blender: seret, klik untuk mengetik, panah untuk satu langkah. Digambar ulang hanya kalau isinya berubah:
+ *  panel penuh field, dan saat satu slider diseret yang lain tidak perlu ikut. */
+export function BlenderScrub({ onToggleKey, onDragStart, onDragEnd, onChange, ...look }: ScrubProps) {
+  const act = useRef<ScrubActions>(null!);
+  act.current = { onToggleKey, onDragStart, onDragEnd, onChange };
+  return <ScrubField {...look} act={act} canKey={!!onToggleKey} />;
+}
+const ScrubField = memo(function ScrubField({
+  label,
+  value,
+  min,
+  max,
+  step = 0.1,
+  digits = 2,
+  unit = '',
+  disabled = false,
+  keyed,
+  unbounded = false,
+  perPx,
+  range,
+  resetTo,
+  join,
+  slider,
+  title,
+  playhead,
+  act,
+  canKey,
+}: Omit<ScrubProps, keyof ScrubActions> & { act: RefObject<ScrubActions>; canKey: boolean }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [hover, setHover] = useState<null | 'body' | 'left' | 'right'>(null);
@@ -293,8 +304,8 @@ export function BlenderScrub({
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const drag = useRef<{ x: number; acc: number; startVal: number; val: number; moved: boolean; zone: 'body' | 'left' | 'right' } | null>(null);
-  const latest = useRef({ value, onChange, onDragStart, onDragEnd });
-  latest.current = { value, onChange, onDragStart, onDragEnd };
+  const now = useRef(value);
+  now.current = value;
 
   // aturan Blender: slider hanya untuk faktor (0..1) / persen / rentang tampilan eksplisit; selain itu number field
   const isSlider = slider ?? ((!unbounded && min >= 0 && max <= 1) || unit.trim() === '%');
@@ -314,7 +325,7 @@ export function BlenderScrub({
 
   const apply = useCallback(
     (v: number, history = true) => {
-      const L = latest.current;
+      const L = act.current;
       if (history) L.onDragStart?.();
       L.onChange(hardClamp(v));
       if (history) L.onDragEnd?.();
@@ -357,9 +368,9 @@ export function BlenderScrub({
       if (!e.ctrlKey || disabled || editing) return;
       e.preventDefault();
       e.stopPropagation();
-      const L = latest.current;
+      const L = act.current;
       L.onDragStart?.();
-      L.onChange(hardClamp(fine(L.value + (e.deltaY < 0 ? step : -step))));
+      L.onChange(hardClamp(fine(now.current + (e.deltaY < 0 ? step : -step))));
       L.onDragEnd?.();
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -377,8 +388,8 @@ export function BlenderScrub({
       let handled = true;
       if (k === 'backspace' && !ctrl) apply(defaultValue);
       else if ((k === '-' || k === 'subtract') && !ctrl) {
-        if (unbounded || min < 0) apply(-latest.current.value);
-      } else if (ctrl && k === 'c') void navigator.clipboard?.writeText(String(fine(latest.current.value, 2))).catch(() => undefined);
+        if (unbounded || min < 0) apply(-now.current);
+      } else if (ctrl && k === 'c') void navigator.clipboard?.writeText(String(fine(now.current, 2))).catch(() => undefined);
       else if (ctrl && k === 'v') {
         void navigator.clipboard
           ?.readText()
@@ -452,7 +463,7 @@ export function BlenderScrub({
           if (Math.abs(d.acc) < 3) return;
           d.moved = true;
           setDragging(true);
-          latest.current.onDragStart?.();
+          act.current.onDragStart?.();
           try {
             const req = (e.currentTarget as HTMLElement).requestPointerLock?.() as unknown as Promise<void> | undefined;
             req?.catch?.(() => undefined);
@@ -466,7 +477,7 @@ export function BlenderScrub({
           const big = isSlider ? Math.max(step, span / 10) : step * 10;
           v = Math.round(v / big) * big;
         } else v = Math.round(v / (e.shiftKey ? step * 0.1 : step)) * (e.shiftKey ? step * 0.1 : step);
-        latest.current.onChange(hardClamp(fine(v, e.shiftKey ? 1 : 0)));
+        act.current.onChange(hardClamp(fine(v, e.shiftKey ? 1 : 0)));
       }}
       onPointerUp={(e) => {
         const d = drag.current;
@@ -476,7 +487,7 @@ export function BlenderScrub({
         setDragging(false);
         if (!d) return;
         if (d.moved) {
-          latest.current.onDragEnd?.();
+          act.current.onDragEnd?.();
           return;
         }
         if (d.zone === 'left') stepBy(-1);
@@ -539,10 +550,7 @@ export function BlenderScrub({
           )}
           <div className={`relative flex h-full items-center gap-2 text-[11px] ${txt} ${label ? 'justify-between' : 'justify-center'} ${!isSlider && hover && !disabled ? 'px-[15px]' : 'px-[8px]'}`}>
             {label && <span className="min-w-0 truncate">{label}</span>}
-            <span className="shrink-0 whitespace-nowrap tabular-nums">
-              {fmtNum(value, digits)}
-              {unit.trim() ? unit : ''}
-            </span>
+            <span data-fr={playhead ? '1' : undefined} className={`${playhead ? 'tl-live ' : ''}shrink-0 whitespace-nowrap tabular-nums`}>{fmtNum(value, digits) + (unit.trim() ? unit : '')}</span>
           </div>
         </>
       )}
@@ -552,10 +560,10 @@ export function BlenderScrub({
   return (
     <div className={`flex items-center ${join === 'top' || join === 'mid' ? 'mb-px' : ''} ${disabled ? 'pointer-events-none opacity-50' : ''}`}>
       {field}
-      {onToggleKey && <KeyDiamondBtn active={!!keyed} onClick={onToggleKey} />}
+      {canKey && <KeyDiamondBtn active={!!keyed} onClick={() => act.current.onToggleKey?.()} />}
     </div>
   );
-}
+});
 
 /* ═══════════════════════ TATA LETAK ═══════════════════════ */
 

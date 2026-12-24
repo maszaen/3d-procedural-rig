@@ -58,6 +58,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['FilmSource', 'src/studio/filmKit.ts', 'Bentuk scene dari kode yang ditulis ke folder project dengan `npm run scene`.'],
   ['registerFilmSet', 'src/studio/filmSets.ts', 'Properti, pose, dan gerak yang hanya ada di satu scene. Daftarkan berkasnya di src/films/index.ts.'],
   ['asset', 'src/assets/catalog.ts', 'Membuat benda dari katalog di dalam film set.'],
+  ['useLive', 'src/studio/ui/live.tsx', 'Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman.'],
   ['planPath', 'src/studio/actorPath.ts', 'Jalur melengkung untuk aktor, dengan rem di tikungan.'],
   ['reachPlan', 'src/studio/performance.ts', 'Memilih tangan dan pijakan untuk meraih sebuah titik.'],
   ['transfer', 'src/studio/performance.ts', 'Mengangkat dan menaruh barang dua tangan (IK).'],

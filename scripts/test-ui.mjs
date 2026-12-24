@@ -106,6 +106,24 @@ try {
   await key('Shift+z');
   ok(await S((S) => S.timeline.view.isWhole), 'Shift+Z menampilkan semua');
 
+  /* Selama digeser hanya sebagian layar yang disegarkan. Sesudahnya tidak boleh ada yang tertinggal. */
+  const words = () => page.evaluate(() => [...document.querySelectorAll('body *')].flatMap((e) => [e.title, e.value, ...[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]).filter((t) => t && !/FPS/.test(t)));
+  await page.mouse.move(box.x + 300, box.y + 42);
+  await page.mouse.down();
+  for (let i = 1; i <= 30; i++) await page.mouse.move(box.x + 300 + i * 17, box.y + 42);
+  await page.waitForTimeout(40);
+  ok(await S((S) => [...document.querySelectorAll('[data-fr]')].every((e) => e.textContent === String(S.frame)) && S.frame > 0), 'nomor frame mengikuti playhead selama digeser');
+  await page.waitForTimeout(260);
+  const held = await words();
+  await page.mouse.up();
+  await page.waitForTimeout(260);
+  const calm = await words();
+  await S((S) => { S.editRev++; S.notify(); });
+  await page.waitForTimeout(260);
+  const full = await words(), missed = full.filter((t, i) => t !== calm[i]);
+  ok(calm.length === full.length && !missed.length, `semua bagian layar ikut diperbarui: ${missed.slice(0, 3)}`);
+  ok(held.join() === full.join(), 'panel juga sudah benar sebelum mouse dilepas');
+
   /* menyeret key */
   await S((S) => { S.timeline.set({ magnet: false }); S.clearSelectedKeys(); });
   const dots = page.locator('[data-key*="transform"]');

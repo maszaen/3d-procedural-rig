@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (37)
+- [Alat kode](#alat-kode) (38)
 
 ## Base map
 
@@ -496,6 +496,7 @@ Daftar baru di `src/catalog.ts`.
 | `FilmSource` | `src/studio/filmKit.ts` | Bentuk scene dari kode yang ditulis ke folder project dengan `npm run scene`. |
 | `registerFilmSet` | `src/studio/filmSets.ts` | Properti, pose, dan gerak yang hanya ada di satu scene. Daftarkan berkasnya di src/films/index.ts. |
 | `asset` | `src/assets/catalog.ts` | Membuat benda dari katalog di dalam film set. |
+| `useLive` | `src/studio/ui/live.tsx` | Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman. |
 | `planPath` | `src/studio/actorPath.ts` | Jalur melengkung untuk aktor, dengan rem di tikungan. |
 | `reachPlan` | `src/studio/performance.ts` | Memilih tangan dan pijakan untuk meraih sebuah titik. |
 | `transfer` | `src/studio/performance.ts` | Mengangkat dan menaruh barang dua tangan (IK). |
