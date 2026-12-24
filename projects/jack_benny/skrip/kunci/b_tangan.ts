@@ -1,0 +1,135 @@
+/** Kunci · babak 2: coba pakai tangan. Kurang sejengkal, disundul Benny, ketemu ayam, ditarik lepas. */
+import { F, KEY, NEST, benny as B, bursts, cue, front, hen as H, jack as J, rock, show, swing, walt as W, world } from './panggung';
+import { head, keyPoint } from './a_buka';
+
+const flat = { lean: 0, bend: 0, side: 0, twist: 0, hy: 0, hp: 0, hr: 0, ox: 0, oz: 0, sq: 0, hsq: 0, roll: 0, tip: 0, stag: 0, spin: 0, tumble: 0, turn: 0, neck: 0 };
+export { flat };
+
+/* ═════════ Raih ═════════ */
+show.shot('raih', 94, {
+  cam: [{ f: 0, eye: [3.7, 2.35, 3.9], at: [1.15, 2.0, 0], mm: 44, via: 'out' }, { f: 30, eye: [3.55, 2.2, 3.1], at: [1.5, 2.0, 0], mm: 44, via: 'soft' }, { f: 62, eye: [3.6, 2.25, 3.3], at: [1.45, 2.0, 0], mm: 44, via: 'soft' }, { f: 94, eye: [3.5, 2.35, 3.9], at: [0.85, 2.0, 0], mm: 42 }], fstop: 8, jolts: [[11, 0.25]],
+}, (f) => {
+  J.pose(f(-0.5), { ...flat, x: 0.78, z: -0.02, yaw: 66, hip: 0.96, stag: 0.05, L: [0.16, -0.94, 0.1], R: [0.16, -0.94, 0.1] }, 1, 'cut').look(f(-0.5), 'licik.4', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.2, 0.1);
+  B.pose(f(-0.5), { ...flat, x: -0.05, z: 0.12, yaw: 60, bend: 2, hip: 0.95, L: [0.1, -0.35, 0.62], R: [0.1, -0.35, 0.62] }, 1, 'cut').look(f(-0.5), 'senang.5', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.3, 0.1);
+  // Ancang-ancang, sorong. Badannya menghantam jeruji, tangannya kurang sejengkal.
+  J.pose(f(2), { R: [0.55, 0.2, -0.6], bend: -10, twist: -34, lean: -6, hip: 0.88 }, 4).look(f(3), 'licik.1', 2);
+  J.pose(f(8), { x: 1.02, R: [0.02, -0.18, 1.02], L: [0.35, -0.3, 0.6], bend: 8, twist: 26, lean: 11, hip: 0.93, hr: -12, hy: -12, stag: -0.16 }, 3, 'slam').look(f(10), 'ngeden.1', 1.5);
+  J.pin('L', f(10), f(64), () => front(-0.27, 1.05), { in: 2 });
+  rock(f(11), 0.4); cue(f(8), 'wus', 0.8); cue(f(11), 'jeruji', 0.7);
+  J.pose(f(11), { hsq: -0.12, sq: -0.05 }, 1.5, 'pop').pose(f(15), { hsq: 0, sq: 0 }, 4).tremble(f(12), f(27), 0.7);
+  B.pose(f(11), { hip: 0.9, hsq: 0.05, bend: 8, A: [0.15, -0.1, 0.45] }, 3).look(f(11), 'kagum.1', 2).pose(f(16), { x: 0.14 }, 8, 'soft');
+  // Jinjit, satu kaki terangkat, lengannya memanjang.
+  J.pose(f(18), { LF: [0.06, -0.62, -0.62], lean: 16, tip: 26, R: [0, -0.24, 1.14] }, 4).look(f(18), 'ngeden.3', 2);
+  J.pose(f(24), { R: [0, -0.3, 1.34], lean: 18 }, 3.5).look(f(24), 'ngeden.2', 2);
+  // Kesentuh! Kuncinya malah mengayun menjauh.
+  const touch = f(29);
+  show.mark('sentuh', touch);
+  J.pose(f(27), { R: [0, -0.36, 1.56], tip: 34 }, 2, 'slam');
+  swing.kick(touch, 46, 1.55, 40); cue(touch, 'ting', 1);
+  J.look(f(30), 'sadar.1', 1.5).pose(f(30), { hsq: 0.1, hip: 0.97 }, 2, 'pop');
+  B.look(f(30), 'senang.3', 1.5).pose(f(30), { hip: 0.99, hsq: 0.1, A: [0.4, 0.75, 0.3] }, 2, 'pop').hop(f(30), 6, 0.08).pose(f(38), { A: [0.15, -0.05, 0.42], hsq: 0 }, 4);
+  // Kuncinya bolak-balik, tangannya selalu terlambat.
+  [36, 45, 54].forEach((n, i) => {
+    const s = i % 2 ? 1 : -1;
+    J.pose(f(n), { R: [0.02, -0.12, 1.12], bend: 4 }, 2.5).pose(f(n + 3), { R: [0.2 * s, -0.34, 1.46], bend: 10, side: -8 * s, hy: -12 + 10 * s }, 2, 'slam').pose(f(n + 5), { R: [0.2 * s, -0.5, 1.34] }, 2, 'pop');
+    J.look(f(n), i === 1 ? 'ngeden.3' : 'ngeden.2', 1.5).look(f(n + 5.5), ['kesal.1', 'marah.1', 'marah.2'][i], 1.5).kick(f(n + 5), 'hp', -6, 5, 4);
+    cue(f(n + 3), 'wus', 0.6);
+    B.pose(f(n + 2), { hy: 14 * s, hr: 10 * s, hp: 6 }, 3).pose(f(n + 5), { hp: -10, hip: 0.9 }, 3).look(f(n + 1), 'kagum.1', 1.5).look(f(n + 5), i === 2 ? 'sedih.1' : 'sakit.5', 1.5);
+  });
+  // Marah: mengguncang jeruji.
+  J.plant(f(63), 2).pose(f(63), { x: 0.92, tip: 0, lean: 4, bend: 2, side: 0, twist: 0, stag: 0, R: [0.1, 0.05, 0.62], hip: 0.9, hr: 0, hy: -14 }, 3).look(f(63), 'marah.3', 1.5);
+  J.pin('R', f(66), f(82), () => front(0.27, 1.2), { in: 2 }).pin('L', f(66), f(82), () => front(-0.27, 1.2), { in: 2 });
+  [67, 70.5, 74, 77.5].forEach((n, i) => { J.pose(f(n), { oz: i % 2 ? 0.1 : -0.12, bend: i % 2 ? 16 : -12, hp: i % 2 ? -16 : 16 }, 2); rock(f(n + 1.5), i % 2 ? 0.5 : -0.5); cue(f(n + 1.5), 'jeruji', 0.8); });
+  J.look(f(70), 'marah.2', 1.5).look(f(74), 'teriak.1', 1.5).look(f(80), 'kesal.2', 2).pose(f(80), { oz: 0, bend: 12, hp: -20, hip: 0.86 }, 4);
+  B.look(f(66), 'takut.2', 1.5).pose(f(66), { hip: 0.86, A: [0.25, 0.3, 0.32], bend: -6 }, 3).kick(f(69), 'hr', 10, 6, 10);
+  // Benny dapat ide: menggaruk dagu, lalu telunjuk naik.
+  B.look(f(75), 'selidik.2', 2).pose(f(75), { R: [-0.12, 0.12, 0.42], L: [0.1, -0.5, 0.4], hr: 12, hp: 8, bend: 2, hip: 0.95, hy: 0 }, 3.5).gaze(f(75), [0.2, 4, 1], 0.2, 2);
+  B.look(f(84), 'senang.2', 1.5).pose(f(84), { R: [0.3, 1.0, 0.2], hsq: 0.12, hip: 1, hp: 6 }, 2, 'pop').hop(f(84), 6, 0.1).gaze(f(83), head(J), 0.3, 2); cue(f(84), 'ide', 1);
+  J.look(f(88), 'selidik.1', 2).pose(f(88), { hy: 60, twist: 34, hp: 0 }, 3).gaze(f(87), head(B), 0, 2).rest(f(86), 4);
+});
+
+/* ═════════ Sundul ═════════ */
+show.shot('sundul', 58, {
+  cam: [{ f: 0, eye: [1.9, 2.2, 5.0], at: [0.2, 1.95, 0], mm: 40, via: 'soft' }, { f: 20, eye: [1.9, 2.15, 4.8], at: [0.15, 1.95, 0], mm: 40, via: 'soft' }, { f: 30, eye: [2.7, 2.15, 4.3], at: [0.95, 2.0, 0], mm: 42, via: 'out' }, { f: 58, eye: [2.9, 2.15, 3.7], at: [1.2, 2.05, 0], mm: 44 }], fstop: 8, jolts: [[26, 0.8]],
+}, (f) => {
+  // Benny memeragakan: "aku dorong". Jack menggeleng. Benny sudah pergi.
+  B.pose(f(0), { A: [0.05, -0.1, 0.85], yaw: 70, lean: 6 }, 2.5).pose(f(3), { A: [0.1, -0.2, 0.4], lean: -4 }, 2).pose(f(6), { A: [0.05, -0.1, 0.9], lean: 7 }, 2).look(f(1), 'licik.3', 2);
+  J.look(f(3), 'takut.1', 1.5).pose(f(3), { yaw: -20, A: [0.3, 0.1, 0.7], hip: 0.93, hy: 10, twist: 0 }, 3);
+  [5, 8, 11, 14].forEach((n, i) => J.pose(f(n), { hy: i % 2 ? 26 : -26, L: [i % 2 ? -0.2 : 0.4, 0.05, 0.72], R: [i % 2 ? 0.4 : -0.2, 0.05, 0.72] }, 2.4));
+  B.pose(f(9), { x: -1.02, z: 0.02, yaw: 84, lean: -12, A: [0.4, -0.4, -0.5] }, 5).pose(f(13), { lean: 0, bend: 44, hip: 0.82, hp: 34, A: [0.32, -0.5, -0.55], stag: -0.1 }, 3).look(f(13), 'marah.1', 1.5).gaze(f(12), head(J, -0.4), 0, 2);
+  // Seperti banteng: kaki mengais dua kali.
+  for (const n of [15, 19]) { B.pose(f(n), { RF: [0.04, -0.82, 0.32] }, 1.6).pose(f(n + 1.8), { RF: [0.04, -0.86, -0.42] }, 1.6, 'slam'); bursts.add('puff', f(n + 2), world([-1.1, F + 0.04, 0.1], f(n)), { n: 4, size: 0.05, speed: 0.5, dir: [-0.8, 0, 0] }); cue(f(n + 1), 'gesek', 0.8); }
+  B.plant(f(22), 1.5);
+  J.look(f(16), 'takut.2', 1.5).pose(f(17), { yaw: 60, x: 1.0, hip: 0.88, bend: -8, A: [0.5, 0.35, 0.2], hy: 60 }, 2.5).gaze(f(15), head(B), 0, 2);
+  // Lari, BUK. Gepeng dulu, tahan, baru kepala Jack meletus keluar jeruji.
+  const hit = f(26);
+  B.pose(f(22), { x: 0.66, lean: 20, bend: 40 }, 4, 'slam'); cue(f(22), 'wus', 1);
+  J.pose(f(24), { yaw: 88, hy: 0, A: [0.4, 0.5, 0.3] }, 2);
+  J.pose(hit, { x: 1.1, sq: -0.2, hsq: -0.22, lean: 14, bend: 2, hip: 0.86, hy: -20, A: [0.75, 0.2, 0.2] }, 1, 'slam').look(hit, 'sakit.5', 1);
+  B.pose(hit, { sq: -0.14, hsq: -0.16 }, 1, 'slam').look(hit, 'ngeden.1', 1);
+  rock(hit, 1.3); cue(hit, 'buk', 1); bursts.add('star', hit, world([0.95, F + 1.3, 0.2], hit), { n: 5, size: 0.05, speed: 1.5 });
+  const pop = f(30);
+  J.pose(pop, { x: 1.03, z: -0.13, sq: 0.1, hsq: 0.2, lean: 15, bend: 27, neck: 0.1, hy: -34, hp: 4, A: [0.5, -0.5, -0.3], hip: 0.92 }, 1.6, 'pop').look(pop, 'sadar.2', 1).pose(f(35), { sq: 0, hsq: 0, neck: 0.03 }, 4); cue(pop, 'pop', 1);
+  B.pose(pop, { sq: 0.06, hsq: 0.05, x: 0.2, lean: -18, bend: -10, A: [0.7, 0.45, 0.3] }, 4).hop(f(31), 8, 0.24).pose(f(37), { hip: 0.18, lean: -10, bend: 14, oz: -0.1, LF: [0.18, -0.35, 0.92], RF: [0.18, -0.35, 0.92], A: [0.42, -0.72, -0.25], hp: 4, hy: -10, x: 0.16 }, 2.5).look(f(32), 'sadar.1', 1.5).look(f(40), 'bingung.1', 2);
+  rock(f(39), -0.35); cue(f(39), 'duduk', 0.8);
+  // Kepalanya nyangkut. Dorong, tidak bisa.
+  J.pin('L', f(38), f(140), () => front(-0.267, 1.0), { in: 3 }).pin('R', f(38), f(140), () => front(0.0, 0.92), { in: 3 });
+  J.look(f(36), 'sakit.3', 2).look(f(42), 'bingung.2', 2).pose(f(41), { hy: -50 }, 3).pose(f(45), { hy: 0 }, 3);
+  [48, 52].forEach((n) => J.pose(f(n), { lean: 4, neck: 0.12, bend: 24 }, 2.4).pose(f(n + 2.4), { lean: 14, neck: 0.03, bend: 28 }, 1.6, 'pop').kick(f(n + 2), 'hp', 8, 6, 3));
+  J.look(f(47), 'ngeden.2', 1.5).look(f(54), 'sadar.3', 1.5);
+  B.look(f(47), 'senang.1', 2).pose(f(47), { R: [0.2, 0.25, 0.62] }, 3);
+});
+
+/* ═════════ Ketemu ayam ═════════ */
+show.shot('ketemu ayam', 82, { cam: [{ f: 0, eye: [2.35, 2.24, 1.75], at: [1.78, 2.13, -0.24], mm: 46, via: 'out' }, { f: 40, eye: [2.3, 2.2, 1.5], at: [1.76, 2.13, -0.24], mm: 50, via: 'soft' }, { f: 82, eye: [2.3, 2.22, 1.62], at: [1.74, 2.15, -0.24], mm: 48 }], fstop: 4, jolts: [[44, 0.15], [50, 0.15]] }, (f) => {
+  J.pose(f(-0.5), { hy: -26, hp: 2, hr: 0, lean: 14, bend: 27, neck: 0.03, x: 1.03 }, 1, 'cut').look(f(-0.5), 'sadar.3', 1, {}, 'cut').gaze(f(-0.5), () => H.headAt(f(0)), 0, 0.1);
+  // Satu mata ayam terbuka. Lalu lehernya naik pelan-pelan sampai sejajar.
+  H.gaze(f(3), head(J, 0.05)).pose(f(3), { lid: 0.62, N: [0, 0.0, 0] }, 2.5).pose(f(8), { N: [0, 0.07, -0.02], up: 0.45, lid: 0.5, brow: -0.3 }, 4, 'soft'); cue(f(4), 'petok kecil', 0.7);
+  J.look(f(6), 'sadar.1', 2).pose(f(6), { hsq: 0.06, neck: 0.06 }, 2, 'pop').look(f(12), 'kaku.1', 2).pose(f(12), { hsq: 0, neck: 0.03 }, 3).blink(f(15), 2);
+  // Saling meniru: miring kiri, miring kanan.
+  H.pose(f(18), { hr: 26, nx: 0.02 }, 2.5).pose(f(25), { hr: -26, nx: -0.02 }, 2.5).pose(f(32), { hr: 0, nx: 0 }, 2.5);
+  J.pose(f(20.5), { hr: 20 }, 2.5).look(f(20), 'polos.2', 2).pose(f(27.5), { hr: -20 }, 2.5).look(f(28), 'manis.1', 2).pose(f(34), { hr: 0 }, 2.5).look(f(34), 'manis.2', 2);
+  // Ayamnya tidak suka.
+  H.pose(f(36), { brow: -1, lid: 0.66, browY: -0.6, comb: 1, up: 0.75, N: [0, 0.09, -0.06], tail: 1 }, 2.5).kick(f(36), 'hsq', 0.1, 6, 4); cue(f(36), 'petok galak', 0.9);
+  J.look(f(38), 'kaku.2', 2).pose(f(38), { neck: -0.02, hp: 4 }, 3);
+  // TOK. Jeda. TOK. Lalu mesin jahit.
+  const tok = [44, 50, 55, 57.6, 60.2, 62.8, 65.4];
+  tok.forEach((n, i) => {
+    H.peck(f(n), [0, 0.035, 0.075], -8); cue(f(n), 'tok', 1);
+    J.pose(f(n), { hp: 16, hsq: -0.12, hr: i % 2 ? 9 : -9 }, 1, 'slam').pose(f(n + 1), { hp: 2, hsq: 0.03, hr: 0 }, 2, 'pop').look(f(n), ['sakit.5', 'sakit.1', 'sakit.2', 'teriak.1', 'sakit.5', 'sakit.1', 'sakit.2'][i], 1);
+    bursts.add('star', f(n), world([1.72, 2.36, -0.16], f(n)), { n: 3, size: 0.035, speed: 1.1 });
+  });
+  show.mark('benjol', f(70)); cue(f(70), 'benjol', 1);
+  J.pose(f(69), { hp: -2, hsq: 0.06 }, 2, 'pop').look(f(69), 'sakit.3', 1.5).look(f(75), 'sakit.4', 1.5).tremble(f(74), f(82), 0.8);
+  H.pose(f(69), { N: [0, 0.03, -0.02], lid: 0.86, brow: 0, browY: 0.2, up: 0.3, hp: 16, tail: 0, comb: 0 }, 4).kick(f(72), 'sq', 0.06, 5, 6);
+});
+
+/* ═════════ Tarik ═════════ */
+show.shot('tarik', 74, { cam: [{ f: 0, eye: [1.7, 2.3, 5.0], at: [0.45, 1.95, 0], mm: 40, via: 'soft' }, { f: 40, eye: [1.2, 2.25, 4.6], at: [0.2, 1.95, 0], mm: 40, via: 'out' }, { f: 74, eye: [0.9, 2.2, 4.5], at: [0.3, 1.8, 0], mm: 36 }], fstop: 8, jolts: [[47, 0.9]] }, (f) => {
+  // Benny memegang dua kaki Jack. Jack melintang seperti tali tambang.
+  J.pose(f(-0.5), { ...flat, x: 0.62, z: -0.13, yaw: 90, y: F + 0.62, air: 1, spin: 84, hip: 0.6, neck: 0.06, LF: [0.03, -0.98, 0.0], RF: [0.03, -0.98, 0.0], hy: 0, hp: 78, sqa: 1 }, 1, 'cut').look(f(-0.5), 'sakit.4', 1, {}, 'cut').gaze(f(-0.5), null);
+  B.pose(f(-0.5), { ...flat, x: -0.62, z: -0.13, yaw: 88, hip: 0.86, lean: -8, bend: 8, stag: 0.12, stance: 0.12, lw: 0, rw: 0 }, 1, 'cut').look(f(-0.5), 'ngeden.4', 1, {}, 'cut').gaze(f(-0.5), null);
+  B.pin('L', f(-0.5), f(44), (t) => J.part('LF', t), { in: 0, out: 1, space: 'world', stretch: 1.5 }).pin('R', f(-0.5), f(44), (t) => J.part('RF', t), { in: 0, out: 1, space: 'world', stretch: 1.5 });
+  [[4, 0.17, 'ngeden.1'], [15, 0.3, 'ngeden.2'], [27, 0.5, 'ngeden.5']].forEach(([n, far, face], i) => {
+    const t = n as number, d = far as number;
+    B.pose(f(t - 2), { lean: 4, hip: 0.8 }, 2).pose(f(t), { x: -0.62 - d * 0.75, lean: -20 - 5 * i, hip: 0.76, bend: -4 }, 3.5).look(f(t), face as string, 1.5);
+    J.pose(f(t), { x: 0.62 - d, neck: 0.06 + d * 0.94, sq: 0.1 + 0.08 * i }, 3.5).look(f(t), ['teriak.1', 'sakit.2', 'ngeden.5'][i], 1.5);
+    cue(f(t), 'karet tarik', 0.7 + 0.15 * i);
+    if (i < 2) { J.pose(f(t + 6), { x: 0.6, neck: 0.07, sq: 0 }, 2.5, 'flop').look(f(t + 6), 'sakit.3', 1.5); B.pose(f(t + 6), { x: -0.6, lean: 6, hip: 0.84 }, 2.5, 'pop').look(f(t + 6), 'kesal.2', 1.5); cue(f(t + 6), 'karet balik', 0.7); }
+  });
+  J.tremble(f(30), f(43), 1.2); B.tremble(f(30), f(43), 1.1);
+  // Lepas! Dua-duanya terbang ke jeruji belakang.
+  const pop = f(43), slam = f(47);
+  J.pose(pop, { neck: 0, sq: 0.16, hsq: 0.22, x: -0.5 }, 2.2, 'slam').look(pop, 'sadar.2', 1); cue(pop, 'pop', 1);
+  B.pose(pop, { x: -0.98, lean: -26 }, 3, 'slam').look(pop, 'takut.2', 1);
+  J.pose(slam, { ...flat, sqa: 0, air: 0, y: F, x: -0.62, z: 0.05, yaw: 40, spin: 0, hip: 0.22, bend: -4, LF: [0.22, -0.3, 0.92], RF: [0.05, -0.12, 0.98], A: [0.7, 0.3, 0.25], hy: 0, hp: 0, hr: 16 }, 3).look(slam, 'sakit.3', 1.5);
+  B.pose(slam, { x: -1.02, yaw: 60, sq: -0.18, hsq: -0.18, hip: 0.3, lean: 0, bend: -6, LF: [0.3, -0.35, 0.85], RF: [0.2, -0.3, 0.9], A: [0.8, 0.35, 0.1], z: -0.3 }, 1.6, 'slam').look(slam, 'sakit.5', 1).pose(f(50), { sq: 0, hsq: 0 }, 3, 'pop').look(f(52), 'sakit.3', 2);
+  rock(slam, -1.6); cue(slam, 'gong', 0.9); bursts.add('star', slam, world([-1.2, F + 1.0, 0], slam), { n: 7, size: 0.05, speed: 1.6 }); bursts.add('puff', slam, world([-0.9, F + 0.05, 0.1], slam), { n: 8, size: 0.09, speed: 1 });
+  // Walt mendengus. Semua membeku, hanya mata yang bergerak.
+  W.pose(slam + 1, { bend: 8, hp: 6, hy: 20, sq: 0.03 }, 3).look(slam + 2, 'tidur.2', 2); cue(slam + 4, 'dengus', 1);
+  W.pose(f(56), { hy: -24, hp: -4 }, 4).pose(f(66), { hy: 0, hp: -28, bend: -6 }, 5).look(f(60), 'tidur.1', 3);
+  J.look(f(54), 'takut.3', 1.5).pose(f(54), { hr: 0, hy: 50, hsq: 0.05 }, 2).gaze(f(54), head(W), 0.2, 1.5);
+  B.look(f(55), 'takut.1', 1.5).pose(f(55), { hy: 26, hsq: 0.05 }, 2).gaze(f(55), head(W), 0.2, 1.5);
+  J.pose(f(68), { hip: 0.18, bend: 12, hp: -10, A: [0.3, -0.8, 0.1] }, 4).look(f(68), 'lega.1', 2); B.pose(f(69), { hip: 0.24, bend: 12, hp: -8, A: [0.3, -0.8, 0.1] }, 4).look(f(69), 'lega.1', 2); cue(f(68), 'helaan', 0.7);
+});
+void KEY; void NEST;

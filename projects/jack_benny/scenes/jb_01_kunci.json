@@ -1,0 +1,3510 @@
+{
+ "id": "jb_01_kunci",
+ "title": "01 · The Key",
+ "mapId": "map_my1tqp8j_1",
+ "summary": "Jack and Benny are locked in a jail wagon in the middle of a busy market. The key hangs one hand away.",
+ "fps": 24,
+ "duration": 3077,
+ "workArea": [0,3077],
+ "aiStage": {
+  "actors": [
+   {
+    "id": "jack",
+    "character": "jb_jack",
+    "name": "Jack",
+    "x": -1.1,
+    "z": 2.02,
+    "y": 0.95,
+    "heading": 0,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "benny",
+    "character": "jb_benny",
+    "name": "Benny",
+    "x": -1.9,
+    "z": 2.02,
+    "y": 0.95,
+    "heading": 0,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "walt",
+    "character": "jb_walt",
+    "name": "Sheriff Walt",
+    "x": 0.8999999999999999,
+    "z": 1.7000000000000002,
+    "y": 0.95,
+    "heading": 90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {"id":"moe","character":"moe","name":"Moe","x":4.5,"z":0,"y":0,"heading":-90,"pose":"idle","expression":"neutral","left":0,"right":0,"head":0},
+   {
+    "id": "rosa",
+    "character": "jb_rosa",
+    "name": "Rosa",
+    "x": -6.5,
+    "z": -0.09999999999999987,
+    "y": 0,
+    "heading": 90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "billy",
+    "character": "billy",
+    "name": "Billy",
+    "x": -8.5,
+    "z": 4.7,
+    "y": 0,
+    "heading": 90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "clara",
+    "character": "clara",
+    "name": "Clara",
+    "x": -10.5,
+    "z": -1.4,
+    "y": 0,
+    "heading": 90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "hank",
+    "character": "hank",
+    "name": "Hank",
+    "x": 7.5,
+    "z": -1.7999999999999998,
+    "y": 0,
+    "heading": -90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {"id":"doc","character":"doc","name":"Doc","x":7.5,"z":5.2,"y":0,"heading":-90,"pose":"idle","expression":"neutral","left":0,"right":0,"head":0}
+  ],
+  "horses": [{"id":"dusty","name":"Dusty","coat":"buckskin","x":3.25,"z":1.6,"heading":90}],
+  "keys": []
+ },
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {"eye":[1.1,10.5,20.6],"yaw":0,"pitch":0.25,"dist":6,"target":[-0.9,1.4,-4.4]},
+  "cameras": [
+   {
+    "id": "jb_01_kunci_cam01",
+    "name": "pasar",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [1.1,10.5,20.6],
+    "aimMode": "point",
+    "target": [-0.9,1.4,-4.4],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 25,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 26.68,
+    "aperture": 0.49,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk1","frame":0,"eye":[1.1,10.5,20.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk2","frame":58,"eye":[-1,3.1,9.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk3","frame":92,"eye":[-1.4,2.36,5.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk1_a","frame":0,"aimMode":"point","target":[-0.9,1.4,-4.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk2_a",
+      "frame": 58,
+      "aimMode": "point",
+      "target": [-1.3,2.1,1.2000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk3_a","frame":92,"aimMode":"point","target":[-1.5,2.28,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam01_lk0","frame":0,"focal":25,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_cam01_lk1","frame":58,"focal":30,"roll":0,"projection":"perspective","curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_cam01_lk2","frame":92,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 11
+   },
+   {
+    "id": "jb_01_kunci_cam02",
+    "name": "dua tahanan",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.45,2.32,4.95],
+    "aimMode": "point",
+    "target": [-1.5,2.26,2.2],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 45,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.75,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk4","frame":92,"eye":[-1.45,2.32,4.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk5","frame":124,"eye":[-1.47,2.32,4.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk6","frame":156,"eye":[-1.48,2.34,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk4_a","frame":92,"aimMode":"point","target":[-1.5,2.26,2.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk5_a","frame":124,"aimMode":"point","target":[-1.5,2.27,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk6_a","frame":156,"aimMode":"point","target":[-1.5,2.32,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam02_lk0","frame":92,"focal":45,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam02_lk1",
+      "frame": 124,
+      "focal": 45,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam02_lk2",
+      "frame": 156,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam03",
+    "name": "kilau",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.06,2.3,4.35],
+    "aimMode": "point",
+    "target": [-1.08,2.36,2.2],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 58,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.15,
+    "aperture": 4.25,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk7","frame":156,"eye":[-1.06,2.3,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk8","frame":165,"eye":[-1,2.31,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk9","frame":173,"eye":[0.3600000000000001,2.36,3.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk10","frame":192,"eye":[0.28,2.36,3.4400000000000004],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk7_a","frame":156,"aimMode":"point","target":[-1.08,2.36,2.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk8_a","frame":165,"aimMode":"point","target":[-1.08,2.38,2.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk9_a","frame":173,"aimMode":"point","target":[-1,2.42,2.12],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk10_a","frame":192,"aimMode":"point","target":[-0.98,2.45,2.12],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam03_lk0","frame":156,"focal":58,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam03_lk1",
+      "frame": 165,
+      "focal": 58,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam03_lk2","frame":173,"focal":56,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam03_lk3",
+      "frame": 192,
+      "focal": 58,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 3.2
+   },
+   {
+    "id": "jb_01_kunci_cam04",
+    "name": "kuncinya",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.48,2.02,2.1],
+    "aimMode": "point",
+    "target": [0.6000000000000001,1.55,1.6500000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 1.26,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk11","frame":192,"eye":[-0.48,2.02,2.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk12","frame":224,"eye":[-0.19999999999999996,1.88,2.02],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk11_a",
+      "frame": 192,
+      "aimMode": "point",
+      "target": [0.6000000000000001,1.55,1.6500000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk12_a",
+      "frame": 224,
+      "aimMode": "point",
+      "target": [0.6000000000000001,1.53,1.6800000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam04_lk0","frame":192,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam04_lk1",
+      "frame": 224,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam05",
+    "name": "ikut ayunan",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [1.25,2.3,2.75],
+    "aimMode": "point",
+    "target": [-0.6,2.3,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.18,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk13","frame":224,"eye":[1.25,2.3,2.75],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk14","frame":282,"eye":[1,2.3,2.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk13_a","frame":224,"aimMode":"point","target":[-0.6,2.3,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk14_a","frame":282,"aimMode":"point","target":[-0.6,2.3,1.62],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam05_lk0","frame":224,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam05_lk1",
+      "frame": 282,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam06",
+    "name": "raih",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [2.2,2.35,5.5],
+    "aimMode": "point",
+    "target": [-0.3500000000000001,2,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 44,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.67,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk15","frame":282,"eye":[2.2,2.35,5.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk16","frame":312,"eye":[2.05,2.2,4.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk17","frame":344,"eye":[2.1,2.25,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk18","frame":376,"eye":[2,2.35,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk15_a",
+      "frame": 282,
+      "aimMode": "point",
+      "target": [-0.3500000000000001,2,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk16_a","frame":312,"aimMode":"point","target":[0,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {
+      "id": "jb_01_kunci_tk17_a",
+      "frame": 344,
+      "aimMode": "point",
+      "target": [-0.050000000000000044,2,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk18_a","frame":376,"aimMode":"point","target":[-0.65,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam06_lk0","frame":282,"focal":44,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam06_lk1",
+      "frame": 312,
+      "focal": 44,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam06_lk2",
+      "frame": 344,
+      "focal": 44,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam06_lk3",
+      "frame": 376,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam06_s0","frame":282,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam06_s1","frame":292,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam06_s2","frame":293,"shake":0.25,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam06_s3","frame":304,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam07",
+    "name": "sundul",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [0.3999999999999999,2.2,6.6],
+    "aimMode": "point",
+    "target": [-1.3,1.95,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.29,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk19","frame":376,"eye":[0.3999999999999999,2.2,6.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk20","frame":396,"eye":[0.3999999999999999,2.15,6.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk21","frame":406,"eye":[1.2000000000000002,2.15,5.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk22","frame":434,"eye":[1.4,2.15,5.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk19_a","frame":376,"aimMode":"point","target":[-1.3,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk20_a","frame":396,"aimMode":"point","target":[-1.35,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk21_a","frame":406,"aimMode":"point","target":[-0.55,2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk22_a",
+      "frame": 434,
+      "aimMode": "point",
+      "target": [-0.30000000000000004,2.05,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "jb_01_kunci_cam07_lk0",
+      "frame": 376,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam07_lk1",
+      "frame": 396,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam07_lk2","frame":406,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam07_lk3",
+      "frame": 434,
+      "focal": 44,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam07_s0","frame":376,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam07_s1","frame":401,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam07_s2","frame":402,"shake":0.8,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam07_s3","frame":413,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam08",
+    "name": "ketemu ayam",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [0.8500000000000001,2.24,3.35],
+    "aimMode": "point",
+    "target": [0.28,2.13,1.36],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.07,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk23","frame":434,"eye":[0.8500000000000001,2.24,3.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk24","frame":474,"eye":[0.7999999999999998,2.2,3.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk25","frame":516,"eye":[0.7999999999999998,2.22,3.22],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk23_a","frame":434,"aimMode":"point","target":[0.28,2.13,1.36],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk24_a","frame":474,"aimMode":"point","target":[0.26,2.13,1.36],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk25_a","frame":516,"aimMode":"point","target":[0.24,2.15,1.36],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam08_lk0","frame":434,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam08_lk1",
+      "frame": 474,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam08_lk2",
+      "frame": 516,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam08_s0","frame":434,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s1","frame":477,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s2","frame":478,"shake":0.15,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s3","frame":483,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s4","frame":484,"shake":0.15,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s5","frame":489,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam08_s6","frame":495,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam09",
+    "name": "tarik",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [0.19999999999999996,2.3,6.6],
+    "aimMode": "point",
+    "target": [-1.05,1.95,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.17,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk26","frame":516,"eye":[0.19999999999999996,2.3,6.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk27","frame":556,"eye":[-0.30000000000000004,2.25,6.199999999999999],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk28","frame":590,"eye":[-0.6,2.2,6.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk26_a","frame":516,"aimMode":"point","target":[-1.05,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk27_a","frame":556,"aimMode":"point","target":[-1.3,1.95,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk28_a","frame":590,"aimMode":"point","target":[-1.2,1.8,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {
+      "id": "jb_01_kunci_cam09_lk0",
+      "frame": 516,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam09_lk1","frame":556,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam09_lk2",
+      "frame": 590,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam09_s0","frame":516,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam09_s1","frame":562,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam09_s2","frame":563,"shake":0.9,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam09_s3","frame":574,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam10",
+    "name": "ide karet",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.5,1.95,4.7],
+    "aimMode": "point",
+    "target": [-2,1.72,1.7000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.36,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk29","frame":590,"eye":[-0.5,1.95,4.7],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk30","frame":636,"eye":[-0.6,1.92,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk31","frame":662,"eye":[-0.5,2.15,5.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk29_a",
+      "frame": 590,
+      "aimMode": "point",
+      "target": [-2,1.72,1.7000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk30_a",
+      "frame": 636,
+      "aimMode": "point",
+      "target": [-1.92,1.74,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk31_a","frame":662,"aimMode":"point","target":[-1.6,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam10_lk0","frame":590,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam10_lk1",
+      "frame": 636,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam10_lk2",
+      "frame": 662,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam11",
+    "name": "lempar pai",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [3.0999999999999996,2.5,6.300000000000001],
+    "aimMode": "point",
+    "target": [0.050000000000000044,2.12,1.3],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 36,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.87,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk32","frame":662,"eye":[3.0999999999999996,2.5,6.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk33","frame":692,"eye":[3,2.45,6.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk34","frame":704,"eye":[2.1,2.4,6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk35","frame":724,"eye":[1.9,2.35,5.800000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk32_a",
+      "frame": 662,
+      "aimMode": "point",
+      "target": [0.050000000000000044,2.12,1.3],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk33_a",
+      "frame": 692,
+      "aimMode": "point",
+      "target": [0.19999999999999996,2.15,1.1],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk34_a","frame":704,"aimMode":"point","target":[-0.8,2.05,1.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk35_a","frame":724,"aimMode":"point","target":[-0.95,2.05,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam11_lk0","frame":662,"focal":36,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam11_lk1",
+      "frame": 692,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam11_lk2","frame":704,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam11_lk3",
+      "frame": 724,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam11_s0","frame":662,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam11_s1","frame":703,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam11_s2","frame":704,"shake":0.35,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam11_s3","frame":715,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam12",
+    "name": "moe menghitung",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [1.0499999999999998,1.85,2.95],
+    "aimMode": "point",
+    "target": [1.7200000000000002,1.78,0.10000000000000009],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 36,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.93,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk36","frame":724,"eye":[1.0499999999999998,1.85,2.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk37","frame":758,"eye":[1.25,1.82,2.45],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk36_a",
+      "frame": 724,
+      "aimMode": "point",
+      "target": [1.7200000000000002,1.78,0.10000000000000009],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk37_a",
+      "frame": 758,
+      "aimMode": "point",
+      "target": [1.7400000000000002,1.8,0.10000000000000009],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam12_lk0","frame":724,"focal":36,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam12_lk1",
+      "frame": 758,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam13",
+    "name": "pai di muka",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.1499999999999999,2.28,4.800000000000001],
+    "aimMode": "point",
+    "target": [-1.48,2.16,1.6500000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.42,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk38","frame":758,"eye":[-0.1499999999999999,2.28,4.800000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk39","frame":826,"eye":[-0.3500000000000001,2.26,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk38_a",
+      "frame": 758,
+      "aimMode": "point",
+      "target": [-1.48,2.16,1.6500000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk39_a",
+      "frame": 826,
+      "aimMode": "point",
+      "target": [-1.48,2.17,1.6500000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam14",
+    "name": "lempar wig",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [2.8,2.45,5.800000000000001],
+    "aimMode": "point",
+    "target": [0,2,1.2000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 36,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.4,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk40","frame":826,"eye":[2.8,2.45,5.800000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk41","frame":848,"eye":[2.7,2.4,5.699999999999999],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk42","frame":860,"eye":[1.1,2.3,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk43","frame":914,"eye":[0.8500000000000001,2.3,4.550000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk40_a",
+      "frame": 826,
+      "aimMode": "point",
+      "target": [0,2,1.2000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk41_a",
+      "frame": 848,
+      "aimMode": "point",
+      "target": [0.1499999999999999,1.95,1.1],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk42_a","frame":860,"aimMode":"point","target":[-1.15,2.12,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk43_a","frame":914,"aimMode":"point","target":[-1.2,2.12,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam14_lk0","frame":826,"focal":36,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam14_lk1",
+      "frame": 848,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam14_lk2","frame":860,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam14_lk3",
+      "frame": 914,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam15",
+    "name": "nyonya cantik",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [7.1,2.45,4.6],
+    "aimMode": "point",
+    "target": [4.8,1.92,1.5],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.9,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk44","frame":906,"eye":[7.1,2.45,4.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk45","frame":952,"eye":[6.75,2.3,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk44_a","frame":906,"aimMode":"point","target":[4.8,1.92,1.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk45_a",
+      "frame": 952,
+      "aimMode": "point",
+      "target": [4.85,1.86,1.4000000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam15_lk0","frame":906,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam15_lk1",
+      "frame": 952,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam16",
+    "name": "kena kuncinya",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [2.9000000000000004,2.4,5.4],
+    "aimMode": "point",
+    "target": [-0.10000000000000009,2,1.5],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.94,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk46","frame":952,"eye":[2.9000000000000004,2.4,5.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk47","frame":978,"eye":[2.5999999999999996,2.3,5.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk48","frame":1016,"eye":[1.5,2.3,6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk46_a",
+      "frame": 952,
+      "aimMode": "point",
+      "target": [-0.10000000000000009,2,1.5],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk47_a","frame":978,"aimMode":"point","target":[0,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk48_a","frame":1016,"aimMode":"point","target":[-0.95,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam16_lk0","frame":952,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam16_lk1",
+      "frame": 978,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam16_lk2",
+      "frame": 1016,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam17",
+    "name": "melar",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.1499999999999999,1.72,4.1],
+    "aimMode": "point",
+    "target": [-2.2199999999999998,1.86,1.6500000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.21,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk49","frame":1016,"eye":[-0.1499999999999999,1.72,4.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk50","frame":1052,"eye":[-0.75,1.8,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk51","frame":1064,"eye":[-0.8,1.82,3.65],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk49_a",
+      "frame": 1016,
+      "aimMode": "point",
+      "target": [-2.2199999999999998,1.86,1.6500000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk50_a",
+      "frame": 1052,
+      "aimMode": "point",
+      "target": [-2.2199999999999998,1.98,1.6500000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk51_a",
+      "frame": 1064,
+      "aimMode": "point",
+      "target": [-2.2,1.98,1.6500000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam17_lk0","frame":1016,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam17_lk1",
+      "frame": 1052,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam17_lk2",
+      "frame": 1064,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam18",
+    "name": "gong",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [3,2.3,4.6],
+    "aimMode": "point",
+    "target": [-0.6,1.95,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.7,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk52","frame":1064,"eye":[3,2.3,4.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk53","frame":1072,"eye":[2.5,2.25,4.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk54","frame":1126,"eye":[2.1,1.95,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk52_a","frame":1064,"aimMode":"point","target":[-0.6,1.95,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk53_a",
+      "frame": 1072,
+      "aimMode": "point",
+      "target": [-0.3500000000000001,1.98,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk54_a",
+      "frame": 1126,
+      "aimMode": "point",
+      "target": [-0.3500000000000001,1.6,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam18_lk0","frame":1064,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_cam18_lk1","frame":1072,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam18_lk2",
+      "frame": 1126,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam18_s0","frame":1064,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s1","frame":1068,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s2","frame":1069,"shake":1.2,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s3","frame":1072,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s4","frame":1073,"shake":0.8,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s5","frame":1080,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam18_s6","frame":1084,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam19",
+    "name": "jagung jatuh",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [0.25,1.72,4.7],
+    "aimMode": "point",
+    "target": [-0.3600000000000001,1.52,1.7000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 41,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.07,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk55","frame":1126,"eye":[0.25,1.72,4.7],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk56","frame":1150,"eye":[0.19999999999999996,1.66,4.45],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk57","frame":1172,"eye":[0.10000000000000009,1.6,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk58","frame":1204,"eye":[0,1.62,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk55_a",
+      "frame": 1126,
+      "aimMode": "point",
+      "target": [-0.3600000000000001,1.52,1.7000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk56_a",
+      "frame": 1150,
+      "aimMode": "point",
+      "target": [-0.26,1.5,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk57_a",
+      "frame": 1172,
+      "aimMode": "point",
+      "target": [-0.19999999999999996,1.46,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk58_a",
+      "frame": 1204,
+      "aimMode": "point",
+      "target": [-0.3999999999999999,1.52,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam20",
+    "name": "jejak jagung",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.2,2.3,5.300000000000001],
+    "aimMode": "point",
+    "target": [-0.08000000000000007,1.75,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.9,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk59","frame":1204,"eye":[-1.2,2.3,5.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk60","frame":1248,"eye":[-1.05,2.3,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk61","frame":1272,"eye":[-0.75,2.2,4.45],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk62","frame":1282,"eye":[-0.5,2.25,6.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk63","frame":1304,"eye":[-0.6,2.2,5.699999999999999],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk59_a",
+      "frame": 1204,
+      "aimMode": "point",
+      "target": [-0.08000000000000007,1.75,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk60_a",
+      "frame": 1248,
+      "aimMode": "point",
+      "target": [-0.1200000000000001,1.85,1.55],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk61_a",
+      "frame": 1272,
+      "aimMode": "point",
+      "target": [0.050000000000000044,1.9,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk62_a","frame":1282,"aimMode":"point","target":[-0.5,2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk63_a","frame":1304,"aimMode":"point","target":[-0.75,1.98,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam20_lk0","frame":1204,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam20_lk1",
+      "frame": 1248,
+      "focal": 39,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam20_lk2",
+      "frame": 1272,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam20_lk3","frame":1282,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam20_lk4",
+      "frame": 1304,
+      "focal": 41,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam21",
+    "name": "sini sayang",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [1.4500000000000002,2.1,4.65],
+    "aimMode": "point",
+    "target": [-0.15999999999999992,2.02,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 41,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.45,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk64","frame":1304,"eye":[1.4500000000000002,2.1,4.65],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk65","frame":1350,"eye":[1.2200000000000002,2.08,4.15],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk66","frame":1388,"eye":[1.08,2.1,3.96],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk64_a",
+      "frame": 1304,
+      "aimMode": "point",
+      "target": [-0.15999999999999992,2.02,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk65_a",
+      "frame": 1350,
+      "aimMode": "point",
+      "target": [-0.08000000000000007,2.06,1.55],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk66_a",
+      "frame": 1388,
+      "aimMode": "point",
+      "target": [-0.040000000000000036,2.1,1.52],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam21_lk0","frame":1304,"focal":41,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam21_lk1",
+      "frame": 1350,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam21_lk2",
+      "frame": 1388,
+      "focal": 43,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam22",
+    "name": "ditelan",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [0.75,2.3,4.35],
+    "aimMode": "point",
+    "target": [-0.64,2.2,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.08,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk67","frame":1388,"eye":[0.75,2.3,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk68","frame":1418,"eye":[0.5499999999999998,2.28,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk69","frame":1446,"eye":[0.5499999999999998,2.3,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk67_a","frame":1388,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk68_a","frame":1418,"aimMode":"point","target":[-0.64,2.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk69_a","frame":1446,"aimMode":"point","target":[-0.76,2.26,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam22_lk0","frame":1388,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam22_lk1",
+      "frame": 1418,
+      "focal": 47,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam22_lk2",
+      "frame": 1446,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam22_s0","frame":1388,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam22_s1","frame":1440,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam22_s2","frame":1441,"shake":0.25,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam22_s3","frame":1452,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam23",
+    "name": "tangkap",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [2.1,2.2,4.5],
+    "aimMode": "point",
+    "target": [0,1.95,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.59,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk70","frame":1446,"eye":[2.1,2.2,4.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk71","frame":1472,"eye":[1.7999999999999998,2.2,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk70_a","frame":1446,"aimMode":"point","target":[0,1.95,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk71_a","frame":1472,"aimMode":"point","target":[-0.5,1.95,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam23_s0","frame":1446,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam23_s1","frame":1454,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam23_s2","frame":1455,"shake":0.3,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam23_s3","frame":1466,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam24",
+    "name": "kocok",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [0.050000000000000044,2.1,4.9],
+    "aimMode": "point",
+    "target": [-1.38,2,1.7000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.51,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk72","frame":1472,"eye":[0.050000000000000044,2.1,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk73","frame":1512,"eye":[-0.10000000000000009,2.05,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk74","frame":1550,"eye":[-0.1499999999999999,2.05,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk72_a",
+      "frame": 1472,
+      "aimMode": "point",
+      "target": [-1.38,2,1.7000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk73_a",
+      "frame": 1512,
+      "aimMode": "point",
+      "target": [-1.4,1.98,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk74_a",
+      "frame": 1550,
+      "aimMode": "point",
+      "target": [-1.4,2,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam24_lk0","frame":1472,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam24_lk1",
+      "frame": 1512,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam24_lk2",
+      "frame": 1550,
+      "focal": 44,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam25",
+    "name": "senapan",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.75,1.95,4.9],
+    "aimMode": "point",
+    "target": [-1.4,2.02,1.8],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 36,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.17,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk75","frame":1550,"eye":[-0.75,1.95,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk76","frame":1584,"eye":[-0.9,1.98,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk75_a","frame":1550,"aimMode":"point","target":[-1.4,2.02,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk76_a","frame":1584,"aimMode":"point","target":[-1.4,2.04,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam26",
+    "name": "kena moe",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.3,1.72,3.2],
+    "aimMode": "point",
+    "target": [-2.05,1.58,5.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.52,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk77","frame":1584,"eye":[-1.3,1.72,3.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk78","frame":1610,"eye":[-1.4,1.7,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk77_a","frame":1584,"aimMode":"point","target":[-2.05,1.58,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk78_a","frame":1610,"aimMode":"point","target":[-2.05,1.6,5.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam26_lk0","frame":1584,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam26_lk1",
+      "frame": 1610,
+      "focal": 50,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam26_s0","frame":1584,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam26_s1","frame":1591,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam26_s2","frame":1592,"shake":0.25,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam26_s3","frame":1603,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam27",
+    "name": "kena rosa",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [1.25,1.72,4.35],
+    "aimMode": "point",
+    "target": [-0.78,1.4,5.45],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.33,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk79","frame":1610,"eye":[1.25,1.72,4.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk80","frame":1642,"eye":[0.8999999999999999,1.66,4.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk79_a","frame":1610,"aimMode":"point","target":[-0.78,1.4,5.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk80_a",
+      "frame": 1642,
+      "aimMode": "point",
+      "target": [-0.78,1.46,5.550000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam27_lk0","frame":1610,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam27_lk1",
+      "frame": 1642,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam27_s0","frame":1610,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam27_s1","frame":1629,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam27_s2","frame":1630,"shake":0.25,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam27_s3","frame":1641,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam28",
+    "name": "kena billy",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.85,1.3,3.6],
+    "aimMode": "point",
+    "target": [-1.5,1.02,5.800000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 48,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.25,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk81","frame":1642,"eye":[-1.85,1.3,3.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk82","frame":1672,"eye":[-1.75,1.28,3.85],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk81_a",
+      "frame": 1642,
+      "aimMode": "point",
+      "target": [-1.5,1.02,5.800000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk82_a",
+      "frame": 1672,
+      "aimMode": "point",
+      "target": [-1.5,1.04,5.800000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam28_lk0","frame":1642,"focal":48,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam28_lk1",
+      "frame": 1672,
+      "focal": 52,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam29",
+    "name": "telur terakhir",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [-1,2.05,5.1],
+    "aimMode": "point",
+    "target": [-1.48,2.02,1.7000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.43,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk83","frame":1672,"eye":[-1,2.05,5.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk84","frame":1716,"eye":[-1.15,2.02,4.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk85","frame":1764,"eye":[-1.45,2.1,4.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk83_a",
+      "frame": 1672,
+      "aimMode": "point",
+      "target": [-1.48,2.02,1.7000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk84_a","frame":1716,"aimMode":"point","target":[-1.5,2.02,1.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk85_a","frame":1764,"aimMode":"point","target":[-1.54,2,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam30",
+    "name": "bersinar",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.88,1.55,3.35],
+    "aimMode": "point",
+    "target": [-1.5,2.18,1.7000000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 1.87,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk86","frame":1764,"eye":[-0.88,1.55,3.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk87","frame":1790,"eye":[-0.8,1.6,3.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk88","frame":1808,"eye":[-0.3999999999999999,2.1,5.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk89","frame":1846,"eye":[-0.6,2.1,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk86_a",
+      "frame": 1764,
+      "aimMode": "point",
+      "target": [-1.5,2.18,1.7000000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk87_a",
+      "frame": 1790,
+      "aimMode": "point",
+      "target": [-1.5,2.2,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk88_a","frame":1808,"aimMode":"point","target":[-1.5,2.05,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk89_a","frame":1846,"aimMode":"point","target":[-1.5,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam30_lk0","frame":1764,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam30_lk1",
+      "frame": 1790,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_cam30_lk2","frame":1808,"focal":40,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam30_lk3",
+      "frame": 1846,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam31",
+    "name": "klik",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [-4.7,2.2,1.9000000000000001],
+    "aimMode": "point",
+    "target": [-2.5,2.16,1.7200000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 44,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.21,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk90","frame":1846,"eye":[-4.7,2.2,1.9000000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk91","frame":1872,"eye":[-4.85,2.24,1.84],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk92","frame":1906,"eye":[-5.8,2.15,2.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk90_a",
+      "frame": 1846,
+      "aimMode": "point",
+      "target": [-2.5,2.16,1.7200000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk91_a","frame":1872,"aimMode":"point","target":[-2.5,2.2,1.62],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk92_a","frame":1906,"aimMode":"point","target":[-2.5,2.08,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam31_lk0","frame":1846,"focal":44,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam31_lk1",
+      "frame": 1872,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam31_lk2",
+      "frame": 1906,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam31_s0","frame":1846,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam31_s1","frame":1892,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam31_s2","frame":1893,"shake":0.35,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam31_s3","frame":1904,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam32",
+    "name": "kebebasan",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-6.6,0.75,4.300000000000001],
+    "aimMode": "point",
+    "target": [-3.25,2,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.48,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk93","frame":1906,"eye":[-6.6,0.75,4.300000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk94","frame":1962,"eye":[-6.9,0.8,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk95","frame":2010,"eye":[-6.7,1,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk93_a","frame":1906,"aimMode":"point","target":[-3.25,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk94_a","frame":1962,"aimMode":"point","target":[-4.1,1.35,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk95_a","frame":2010,"aimMode":"point","target":[-4.25,1.4,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {
+      "id": "jb_01_kunci_cam32_lk0",
+      "frame": 1906,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam32_lk1",
+      "frame": 1962,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam32_lk2",
+      "frame": 2010,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam33",
+    "name": "bayangan",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [-6.5,1.62,2.95],
+    "aimMode": "point",
+    "target": [-4.12,1.5,1.28],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.91,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk96","frame":2010,"eye":[-6.5,1.62,2.95],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk97","frame":2076,"eye":[-6.05,1.62,2.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk96_a","frame":2010,"aimMode":"point","target":[-4.12,1.5,1.28],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk97_a","frame":2076,"aimMode":"point","target":[-4.12,1.52,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam33_lk0","frame":2010,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam33_lk1",
+      "frame": 2076,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam34",
+    "name": "semua korban",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-3.25,0.6,2.1],
+    "aimMode": "point",
+    "target": [-6.5,1,1.6400000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.31,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk98","frame":2076,"eye":[-3.25,0.6,2.1],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk99","frame":2118,"eye":[-3.55,0.54,1.9500000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk100","frame":2146,"eye":[-3.3,0.42,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk98_a",
+      "frame": 2076,
+      "aimMode": "point",
+      "target": [-6.5,1,1.6400000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk99_a",
+      "frame": 2118,
+      "aimMode": "point",
+      "target": [-6.5,1.04,1.6400000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk100_a",
+      "frame": 2146,
+      "aimMode": "point",
+      "target": [-6.1,1.05,1.6400000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam34_lk0","frame":2076,"focal":30,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam34_lk1",
+      "frame": 2118,
+      "focal": 30,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam34_lk2",
+      "frame": 2146,
+      "focal": 29,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam34_s0","frame":2076,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s1","frame":2123,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s2","frame":2124,"shake":0.35,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s3","frame":2133,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s4","frame":2134,"shake":0.45,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s5","frame":2135,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam34_s6","frame":2145,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam35",
+    "name": "glup",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [-5.9,1.62,2.35],
+    "aimMode": "point",
+    "target": [-4.1,1.55,1.3],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 44,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.09,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk101","frame":2146,"eye":[-5.9,1.62,2.35],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk102","frame":2176,"eye":[-5.45,1.62,2.0500000000000003],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk101_a","frame":2146,"aimMode":"point","target":[-4.1,1.55,1.3],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk102_a","frame":2176,"aimMode":"point","target":[-4.1,1.55,1.28],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam36",
+    "name": "lari di tempat",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [-4.1,1.05,8.4],
+    "aimMode": "point",
+    "target": [-3.9,0.98,2.4000000000000004],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.1,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 6,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk103","frame":2176,"eye":[-4.1,1.05,8.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk104","frame":2196,"eye":[-4,1,7.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk105","frame":2212,"eye":[-3.2,1,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk103_a",
+      "frame": 2176,
+      "aimMode": "point",
+      "target": [-3.9,0.98,2.4000000000000004],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk104_a",
+      "frame": 2196,
+      "aimMode": "point",
+      "target": [-3.8,0.96,2.4000000000000004],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk105_a",
+      "frame": 2212,
+      "aimMode": "point",
+      "target": [-2.5,0.98,2.4000000000000004],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam36_lk0","frame":2176,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam36_lk1",
+      "frame": 2196,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam36_lk2",
+      "frame": 2212,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam37",
+    "name": "keliling",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [0,2.7,11.9],
+    "aimMode": "point",
+    "target": [0,1.25,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 31,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 10.4,
+    "aperture": 0.49,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk106","frame":2212,"eye":[0,2.7,11.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk107","frame":2262,"eye":[1.1,2.6,11.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk108","frame":2286,"eye":[1.4,2.2,10],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk109","frame":2308,"eye":[-0.7,2.4,11],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk106_a","frame":2212,"aimMode":"point","target":[0,1.25,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk107_a","frame":2262,"aimMode":"point","target":[1,1.25,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {
+      "id": "jb_01_kunci_tk108_a",
+      "frame": 2286,
+      "aimMode": "point",
+      "target": [1.2999999999999998,1.2,2.2],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"jb_01_kunci_tk109_a","frame":2308,"aimMode":"point","target":[-0.9,1.2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam37_lk0","frame":2212,"focal":31,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam37_lk1",
+      "frame": 2262,
+      "focal": 31,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam37_lk2",
+      "frame": 2286,
+      "focal": 33,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam37_lk3",
+      "frame": 2308,
+      "focal": 31,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 11
+   },
+   {
+    "id": "jb_01_kunci_cam38",
+    "name": "terkepung",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-4.1,1.35,8.5],
+    "aimMode": "point",
+    "target": [-3.6,1.25,2.2],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 31,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.1,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 6.32,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk110","frame":2308,"eye":[-4.1,1.35,8.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk111","frame":2332,"eye":[-4.5,1.4,7.800000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk110_a","frame":2308,"aimMode":"point","target":[-3.6,1.25,2.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_tk111_a",
+      "frame": 2332,
+      "aimMode": "point",
+      "target": [-3.9,1.3,2.4000000000000004],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam38_lk0","frame":2308,"focal":31,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam38_lk1",
+      "frame": 2332,
+      "focal": 32,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam39",
+    "name": "ide",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [-4.65,1.72,6.15],
+    "aimMode": "point",
+    "target": [-3.88,1.52,2.8],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.44,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk112","frame":2332,"eye":[-4.65,1.72,6.15],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk113","frame":2362,"eye":[-4.5,1.7,5.75],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk112_a","frame":2332,"aimMode":"point","target":[-3.88,1.52,2.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk113_a","frame":2362,"aimMode":"point","target":[-3.84,1.54,2.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam40",
+    "name": "loncat",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-8.1,1.45,4.550000000000001],
+    "aimMode": "point",
+    "target": [-3.6,1.42,1.9500000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 29,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.08,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.2,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk114","frame":2362,"eye":[-8.1,1.45,4.550000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk115","frame":2402,"eye":[-7.5,1.55,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk114_a",
+      "frame": 2362,
+      "aimMode": "point",
+      "target": [-3.6,1.42,1.9500000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk115_a",
+      "frame": 2402,
+      "aimMode": "point",
+      "target": [-3.5,1.45,1.9500000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam40_s0","frame":2362,"shake":0.08,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s1","frame":2383,"shake":0.08,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s2","frame":2384,"shake":0.35,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s3","frame":2388,"shake":0.08,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s4","frame":2389,"shake":0.5,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s5","frame":2395,"shake":0.08,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam40_s6","frame":2400,"shake":0.08,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam41",
+    "name": "kunci lagi",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [-6.45,2.02,2.02],
+    "aimMode": "point",
+    "target": [-2.5,2.02,1.6800000000000002],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 44,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.96,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk116","frame":2402,"eye":[-6.45,2.02,2.02],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk117","frame":2450,"eye":[-6.2,2,1.9200000000000002],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk116_a",
+      "frame": 2402,
+      "aimMode": "point",
+      "target": [-2.5,2.02,1.6800000000000002],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk117_a",
+      "frame": 2450,
+      "aimMode": "point",
+      "target": [-2.5,2.04,1.6500000000000001],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam41_lk0","frame":2402,"focal":44,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam41_lk1",
+      "frame": 2450,
+      "focal": 45,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "jb_01_kunci_cam42",
+    "name": "kunci terbang",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [-2.9,2.3,9.6],
+    "aimMode": "point",
+    "target": [-2,2.14,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 33,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 8.05,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk118","frame":2450,"eye":[-2.9,2.3,9.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk119","frame":2477,"eye":[-1.7,2.35,9.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk120","frame":2488,"eye":[0.3999999999999999,2.35,6.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk121","frame":2500,"eye":[1.1,2.05,4.9],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk118_a","frame":2450,"aimMode":"point","target":[-2,2.14,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk119_a","frame":2477,"aimMode":"point","target":[-0.7,2.18,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk120_a","frame":2488,"aimMode":"point","target":[0.25,2.05,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {
+      "id": "jb_01_kunci_tk121_a",
+      "frame": 2500,
+      "aimMode": "point",
+      "target": [0.6000000000000001,1.86,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam42_lk0","frame":2450,"focal":33,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam42_lk1",
+      "frame": 2477,
+      "focal": 33,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam42_lk2",
+      "frame": 2488,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam42_lk3",
+      "frame": 2500,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam43",
+    "name": "lempar",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.5,1.66,2.45],
+    "aimMode": "point",
+    "target": [-1.6,1.42,5.5],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 31,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.06,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk122","frame":2500,"eye":[-1.5,1.66,2.45],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk123","frame":2527,"eye":[-1.5,1.64,2.6500000000000004],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk122_a","frame":2500,"aimMode":"point","target":[-1.6,1.42,5.5],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk123_a","frame":2527,"aimMode":"point","target":[-1.6,1.44,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam43_s0","frame":2500,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam43_s1","frame":2521,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam43_s2","frame":2522,"shake":0.5,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam43_s3","frame":2533,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam44",
+    "name": "hujan pai",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-1,2.15,5.699999999999999],
+    "aimMode": "point",
+    "target": [-1.48,2,1.8],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.93,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk124","frame":2527,"eye":[-1,2.15,5.699999999999999],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk125","frame":2577,"eye":[-1.15,2.1,5.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk124_a","frame":2527,"aimMode":"point","target":[-1.48,2,1.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk125_a","frame":2577,"aimMode":"point","target":[-1.48,1.98,1.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [
+     {"id":"jb_01_kunci_cam44_s0","frame":2527,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s1","frame":2534,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s2","frame":2535,"shake":0.2,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s3","frame":2542,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s4","frame":2543,"shake":0.25,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s5","frame":2546,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s6","frame":2550,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s7","frame":2551,"shake":0.2,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s8","frame":2554,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s9","frame":2558,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s10","frame":2559,"shake":0.3,"shakeFreq":13,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s11","frame":2562,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}},
+     {"id":"jb_01_kunci_cam44_s12","frame":2570,"shake":0,"shakeFreq":7,"curve":{"preset":"sineOut","bezier":[0.61,1,0.88,1]}}
+    ],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam45",
+    "name": "walt bangun",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [4.8,2.25,4],
+    "aimMode": "point",
+    "target": [-0.9,1.72,3.4000000000000004],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.76,
+    "aperture": 0.49,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk126","frame":2577,"eye":[4.8,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk127","frame":2619,"eye":[4.45,2.2,4.050000000000001],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk126_a",
+      "frame": 2577,
+      "aimMode": "point",
+      "target": [-0.9,1.72,3.4000000000000004],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk127_a","frame":2619,"aimMode":"point","target":[-0.95,1.72,3.45],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 11
+   },
+   {
+    "id": "jb_01_kunci_cam46",
+    "name": "malaikat",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.30000000000000004,2.3,5.6],
+    "aimMode": "point",
+    "target": [-0.48,2.2,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 37,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.01,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk128","frame":2619,"eye":[-0.30000000000000004,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk129","frame":2665,"eye":[-0.3999999999999999,2.32,5.15],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk128_a","frame":2619,"aimMode":"point","target":[-0.48,2.2,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk129_a","frame":2665,"aimMode":"point","target":[-0.52,2.24,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam47",
+    "name": "tidur lagi",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [4.6,2.25,4],
+    "aimMode": "point",
+    "target": [-0.9,1.72,3.4000000000000004],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 5.56,
+    "aperture": 0.49,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk130","frame":2665,"eye":[4.6,2.25,4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk131","frame":2699,"eye":[4.3,2.2,4.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk130_a",
+      "frame": 2665,
+      "aimMode": "point",
+      "target": [-0.9,1.72,3.4000000000000004],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {"id":"jb_01_kunci_tk131_a","frame":2699,"aimMode":"point","target":[-1,1.72,3.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 11
+   },
+   {
+    "id": "jb_01_kunci_cam48",
+    "name": "lega",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.15,2.3,5.6],
+    "aimMode": "point",
+    "target": [-1.5,2.16,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 4.02,
+    "aperture": 1.98,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk132","frame":2699,"eye":[-1.15,2.3,5.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk133","frame":2711,"eye":[-1.17,2.28,5.4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk134","frame":2723,"eye":[-1.2,1.86,5.1],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk135","frame":2769,"eye":[-1.28,1.8,4.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk132_a","frame":2699,"aimMode":"point","target":[-1.5,2.16,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk133_a","frame":2711,"aimMode":"point","target":[-1.5,2.14,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk134_a","frame":2723,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk135_a","frame":2769,"aimMode":"point","target":[-1.5,1.68,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam48_lk0","frame":2699,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam48_lk1",
+      "frame": 2711,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam48_lk2",
+      "frame": 2723,
+      "focal": 43,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam48_lk3",
+      "frame": 2769,
+      "focal": 43,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5.6
+   },
+   {
+    "id": "jb_01_kunci_cam49",
+    "name": "puk",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [-1.45,1.72,4.5],
+    "aimMode": "point",
+    "target": [-1.5,1.66,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.9,
+    "aperture": 4.25,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk136","frame":2769,"eye":[-1.45,1.72,4.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk137","frame":2827,"eye":[-1.48,1.72,3.95],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk138","frame":2865,"eye":[-1.5,1.74,3.7],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk136_a","frame":2769,"aimMode":"point","target":[-1.5,1.66,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk137_a","frame":2827,"aimMode":"point","target":[-1.5,1.72,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk138_a","frame":2865,"aimMode":"point","target":[-1.5,1.74,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {
+      "id": "jb_01_kunci_cam49_lk0",
+      "frame": 2769,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam49_lk1",
+      "frame": 2827,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam49_lk2",
+      "frame": 2865,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 3.2
+   },
+   {
+    "id": "jb_01_kunci_cam50",
+    "name": "berguncang 1",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.6,2.1,8.8],
+    "aimMode": "point",
+    "target": [-0.9,1.85,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 34,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.12,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 7.21,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk139","frame":2865,"eye":[-0.6,2.1,8.8],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk140","frame":2888,"eye":[-0.65,2.05,8.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk139_a","frame":2865,"aimMode":"point","target":[-0.9,1.85,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk140_a","frame":2888,"aimMode":"point","target":[-0.9,1.9,1.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam51",
+    "name": "berguncang 2",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.1499999999999999,2.36,4.6],
+    "aimMode": "point",
+    "target": [-0.6,2.34,2],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 46,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.12,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 2.64,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk141","frame":2889,"eye":[-0.1499999999999999,2.36,4.6],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk142","frame":2912,"eye":[-0.25,2.34,4.2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk141_a","frame":2889,"aimMode":"point","target":[-0.6,2.34,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk142_a","frame":2912,"aimMode":"point","target":[-0.58,2.32,2],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam51_lk0","frame":2889,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_cam51_lk1","frame":2912,"focal":47,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam52",
+    "name": "berguncang 3",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [-2.05,1.75,4.9],
+    "aimMode": "point",
+    "target": [-2,1.72,1.9000000000000001],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 40,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.12,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk143","frame":2913,"eye":[-2.05,1.75,4.9],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk144","frame":2944,"eye":[-2.12,1.72,4.4],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk143_a",
+      "frame": 2913,
+      "aimMode": "point",
+      "target": [-2,1.72,1.9000000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk144_a",
+      "frame": 2944,
+      "aimMode": "point",
+      "target": [-2.02,1.72,1.9000000000000001],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     }
+    ],
+    "lensKeys": [],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam53",
+    "name": "berguncang 4",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.8,2.2,8.2],
+    "aimMode": "point",
+    "target": [-0.95,1.9,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 33,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.12,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 6.61,
+    "aperture": 1.06,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk145","frame":2945,"eye":[-0.8,2.2,8.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk146","frame":2977,"eye":[-1,2.5,10],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"jb_01_kunci_tk145_a","frame":2945,"aimMode":"point","target":[-0.95,1.9,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk146_a","frame":2977,"aimMode":"point","target":[-1,2,1.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "lensKeys": [
+     {
+      "id": "jb_01_kunci_cam53_lk0",
+      "frame": 2945,
+      "focal": 33,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam53_lk1",
+      "frame": 2977,
+      "focal": 31,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 8
+   },
+   {
+    "id": "jb_01_kunci_cam54",
+    "name": "ting",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [-0.1499999999999999,2.35,5.300000000000001],
+    "aimMode": "point",
+    "target": [0.1200000000000001,2.12,1.6],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 41,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 7,
+    "autoFocus": true,
+    "focusDist": 3.72,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"jb_01_kunci_tk147","frame":2977,"eye":[-0.1499999999999999,2.35,5.300000000000001],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {"id":"jb_01_kunci_tk148","frame":3013,"eye":[-0.10000000000000009,2.3,5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk149","frame":3033,"eye":[0.10000000000000009,1.9,4],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk150","frame":3077,"eye":[0.21999999999999997,1.78,3.35],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "jb_01_kunci_tk147_a",
+      "frame": 2977,
+      "aimMode": "point",
+      "target": [0.1200000000000001,2.12,1.6],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk148_a",
+      "frame": 3013,
+      "aimMode": "point",
+      "target": [0.15999999999999992,2.1,1.6],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk149_a",
+      "frame": 3033,
+      "aimMode": "point",
+      "target": [0.5,1.76,1.7000000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_tk150_a",
+      "frame": 3077,
+      "aimMode": "point",
+      "target": [0.54,1.6,1.7200000000000002],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"jb_01_kunci_cam54_lk0","frame":2977,"focal":41,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "jb_01_kunci_cam54_lk1",
+      "frame": 3013,
+      "focal": 41,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam54_lk2",
+      "frame": 3033,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "jb_01_kunci_cam54_lk3",
+      "frame": 3077,
+      "focal": 48,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   }
+  ],
+  "cuts": [
+   {"id":"jb_01_kunci_cut1","frame":0,"cameraId":"jb_01_kunci_cam01","label":"pasar"},
+   {"id":"jb_01_kunci_cut2","frame":92,"cameraId":"jb_01_kunci_cam02","label":"dua tahanan"},
+   {"id":"jb_01_kunci_cut3","frame":156,"cameraId":"jb_01_kunci_cam03","label":"kilau"},
+   {"id":"jb_01_kunci_cut4","frame":192,"cameraId":"jb_01_kunci_cam04","label":"kuncinya"},
+   {"id":"jb_01_kunci_cut5","frame":224,"cameraId":"jb_01_kunci_cam05","label":"ikut ayunan"},
+   {"id":"jb_01_kunci_cut6","frame":282,"cameraId":"jb_01_kunci_cam06","label":"raih"},
+   {"id":"jb_01_kunci_cut7","frame":376,"cameraId":"jb_01_kunci_cam07","label":"sundul"},
+   {"id":"jb_01_kunci_cut8","frame":434,"cameraId":"jb_01_kunci_cam08","label":"ketemu ayam"},
+   {"id":"jb_01_kunci_cut9","frame":516,"cameraId":"jb_01_kunci_cam09","label":"tarik"},
+   {"id":"jb_01_kunci_cut10","frame":590,"cameraId":"jb_01_kunci_cam10","label":"ide karet"},
+   {"id":"jb_01_kunci_cut11","frame":662,"cameraId":"jb_01_kunci_cam11","label":"lempar pai"},
+   {"id":"jb_01_kunci_cut12","frame":724,"cameraId":"jb_01_kunci_cam12","label":"moe menghitung"},
+   {"id":"jb_01_kunci_cut13","frame":758,"cameraId":"jb_01_kunci_cam13","label":"pai di muka"},
+   {"id":"jb_01_kunci_cut14","frame":826,"cameraId":"jb_01_kunci_cam14","label":"lempar wig"},
+   {"id":"jb_01_kunci_cut15","frame":906,"cameraId":"jb_01_kunci_cam15","label":"nyonya cantik"},
+   {"id":"jb_01_kunci_cut16","frame":952,"cameraId":"jb_01_kunci_cam16","label":"kena kuncinya"},
+   {"id":"jb_01_kunci_cut17","frame":1016,"cameraId":"jb_01_kunci_cam17","label":"melar"},
+   {"id":"jb_01_kunci_cut18","frame":1064,"cameraId":"jb_01_kunci_cam18","label":"gong"},
+   {"id":"jb_01_kunci_cut19","frame":1126,"cameraId":"jb_01_kunci_cam19","label":"jagung jatuh"},
+   {"id":"jb_01_kunci_cut20","frame":1204,"cameraId":"jb_01_kunci_cam20","label":"jejak jagung"},
+   {"id":"jb_01_kunci_cut21","frame":1304,"cameraId":"jb_01_kunci_cam21","label":"sini sayang"},
+   {"id":"jb_01_kunci_cut22","frame":1388,"cameraId":"jb_01_kunci_cam22","label":"ditelan"},
+   {"id":"jb_01_kunci_cut23","frame":1446,"cameraId":"jb_01_kunci_cam23","label":"tangkap"},
+   {"id":"jb_01_kunci_cut24","frame":1472,"cameraId":"jb_01_kunci_cam24","label":"kocok"},
+   {"id":"jb_01_kunci_cut25","frame":1550,"cameraId":"jb_01_kunci_cam25","label":"senapan"},
+   {"id":"jb_01_kunci_cut26","frame":1584,"cameraId":"jb_01_kunci_cam26","label":"kena moe"},
+   {"id":"jb_01_kunci_cut27","frame":1610,"cameraId":"jb_01_kunci_cam27","label":"kena rosa"},
+   {"id":"jb_01_kunci_cut28","frame":1642,"cameraId":"jb_01_kunci_cam28","label":"kena billy"},
+   {"id":"jb_01_kunci_cut29","frame":1672,"cameraId":"jb_01_kunci_cam29","label":"telur terakhir"},
+   {"id":"jb_01_kunci_cut30","frame":1764,"cameraId":"jb_01_kunci_cam30","label":"bersinar"},
+   {"id":"jb_01_kunci_cut31","frame":1846,"cameraId":"jb_01_kunci_cam31","label":"klik"},
+   {"id":"jb_01_kunci_cut32","frame":1906,"cameraId":"jb_01_kunci_cam32","label":"kebebasan"},
+   {"id":"jb_01_kunci_cut33","frame":2010,"cameraId":"jb_01_kunci_cam33","label":"bayangan"},
+   {"id":"jb_01_kunci_cut34","frame":2076,"cameraId":"jb_01_kunci_cam34","label":"semua korban"},
+   {"id":"jb_01_kunci_cut35","frame":2146,"cameraId":"jb_01_kunci_cam35","label":"glup"},
+   {"id":"jb_01_kunci_cut36","frame":2176,"cameraId":"jb_01_kunci_cam36","label":"lari di tempat"},
+   {"id":"jb_01_kunci_cut37","frame":2212,"cameraId":"jb_01_kunci_cam37","label":"keliling"},
+   {"id":"jb_01_kunci_cut38","frame":2308,"cameraId":"jb_01_kunci_cam38","label":"terkepung"},
+   {"id":"jb_01_kunci_cut39","frame":2332,"cameraId":"jb_01_kunci_cam39","label":"ide"},
+   {"id":"jb_01_kunci_cut40","frame":2362,"cameraId":"jb_01_kunci_cam40","label":"loncat"},
+   {"id":"jb_01_kunci_cut41","frame":2402,"cameraId":"jb_01_kunci_cam41","label":"kunci lagi"},
+   {"id":"jb_01_kunci_cut42","frame":2450,"cameraId":"jb_01_kunci_cam42","label":"kunci terbang"},
+   {"id":"jb_01_kunci_cut43","frame":2500,"cameraId":"jb_01_kunci_cam43","label":"lempar"},
+   {"id":"jb_01_kunci_cut44","frame":2527,"cameraId":"jb_01_kunci_cam44","label":"hujan pai"},
+   {"id":"jb_01_kunci_cut45","frame":2577,"cameraId":"jb_01_kunci_cam45","label":"walt bangun"},
+   {"id":"jb_01_kunci_cut46","frame":2619,"cameraId":"jb_01_kunci_cam46","label":"malaikat"},
+   {"id":"jb_01_kunci_cut47","frame":2665,"cameraId":"jb_01_kunci_cam47","label":"tidur lagi"},
+   {"id":"jb_01_kunci_cut48","frame":2699,"cameraId":"jb_01_kunci_cam48","label":"lega"},
+   {"id":"jb_01_kunci_cut49","frame":2769,"cameraId":"jb_01_kunci_cam49","label":"puk"},
+   {"id":"jb_01_kunci_cut50","frame":2865,"cameraId":"jb_01_kunci_cam50","label":"berguncang 1"},
+   {"id":"jb_01_kunci_cut51","frame":2889,"cameraId":"jb_01_kunci_cam51","label":"berguncang 2"},
+   {"id":"jb_01_kunci_cut52","frame":2913,"cameraId":"jb_01_kunci_cam52","label":"berguncang 3"},
+   {"id":"jb_01_kunci_cut53","frame":2945,"cameraId":"jb_01_kunci_cam53","label":"berguncang 4"},
+   {"id":"jb_01_kunci_cut54","frame":2977,"cameraId":"jb_01_kunci_cam54","label":"ting"}
+  ]
+ },
+ "look": {"preset":"ceria","values":{}}
+}

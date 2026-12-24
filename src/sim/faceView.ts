@@ -1,6 +1,6 @@
 /** Fitur wajah digambar dalam tampak depan, dengan jari-jari kepala 100 satuan. */
 import * as THREE from 'three';
-import type { FaceParams } from './face';
+import type { FaceExtra, FaceParams } from './face';
 import { clamp, lerp } from './mathx';
 import { shapeHead } from './headShape';
 
@@ -68,7 +68,7 @@ export class FaceView {
 
   invalidate() { this.drawnVersion = -1; }
 
-  draw(p: FaceParams, version: number) {
+  draw(p: FaceParams & Partial<FaceExtra>, version: number) {
     if (version === this.drawnVersion) return;
     this.drawnVersion = version;
     const g = this.g;
@@ -82,11 +82,12 @@ export class FaceView {
     this.eye(p, 1, p.lidL, p.browYL, p.browTiltL);
     this.mouth(p);
     this.extras(p);
+    this.cartoon(p);
     g.restore();
     this.tex.needsUpdate = true;
   }
 
-  private eye(p: FaceParams, side: number, lidAmount: number, browY: number, browTilt: number) {
+  private eye(p: FaceParams & Partial<FaceExtra>, side: number, lidAmount: number, browY: number, browTilt: number) {
     const g = this.g;
     const ring = clamp(p.eyeRing, 0, 1);
     const happy = clamp(p.happy, 0, 1);
@@ -122,16 +123,24 @@ export class FaceView {
     // Lengkung kedip melebar menjadi lengkung senyum.
     const arc = Math.max(1 - open, happy);
     const ry = Math.max(0.3, lerp(11.8, 19, ring) * p.eyeSize * (1 - arc));
-    const cut = -ry + lid * ry * 0.9;
+    const cut = -ry + lid * ry * 0.9, slant = (p.slant ?? 0) * side * 0.42, under = clamp(p.under ?? 0, 0, 1), low = ry - under * ry * 0.95;
     g.save();
     g.globalAlpha = 1 - arc;
     g.beginPath();
-    g.rect(-35, cut - 0.1, 70, 75);
+    if (slant || under) {
+      // Kelopak atas boleh miring, kelopak bawah boleh naik.
+      g.moveTo(-35, cut - 35 * slant);
+      g.lineTo(35, cut + 35 * slant);
+      g.lineTo(35, low + 4.5 * under);
+      g.quadraticCurveTo(0, low - 5 * under, -35, low + 4.5 * under);
+      g.closePath();
+    } else g.rect(-35, cut - 0.1, 70, 75);
     g.clip();
     g.fillStyle = INK;
     g.beginPath();
     g.ellipse(gazeX * lid, gazeY * lid, rx, ry, 0, 0, TAU);
     g.fill();
+    if (ring < 0.01 && p.spark) this.sparkle(gazeX * lid + rx * 0.16, Math.max(cut + 4.4, gazeY * lid - ry * 0.18), rx * 0.62, Math.min(0.84, p.spark));
     if (ring > 0.01) {
       // Bidang putih tumbuh dari pusat ketika oval biasa membuka menjadi mata bulat.
       const innerX = (rx - 3.2) * ring;
@@ -143,10 +152,15 @@ export class FaceView {
       g.save();
       g.clip();
       const pupil = 4.6 * p.pupil;
-      g.fillStyle = INK;
-      g.beginPath();
-      g.ellipse(p.lookX * innerX * 0.52, -p.lookY * innerY * 0.64, pupil, pupil * (1 - arc) + 0.05, 0, 0, TAU);
-      g.fill();
+      const dizzy = p.dizzy ?? 0;
+      if (dizzy > 0.5) this.spiral(innerX, innerY, side, p.phase ?? 0);
+      else {
+        g.fillStyle = INK;
+        g.beginPath();
+        g.ellipse(p.lookX * innerX * 0.52, -p.lookY * innerY * 0.64, pupil, pupil * (1 - arc) + 0.05, 0, 0, TAU);
+        g.fill();
+        if (p.spark) this.sparkle(p.lookX * innerX * 0.52, -p.lookY * innerY * 0.64, pupil, p.spark);
+      }
       g.restore();
     }
     g.restore();
@@ -173,8 +187,18 @@ export class FaceView {
       g.strokeStyle = INK;
       g.lineWidth = 4;
       g.beginPath();
-      g.moveTo(-span, cut + 0.8);
-      g.quadraticCurveTo(0, cut - 2, span, cut + 0.6);
+      g.moveTo(-span, cut + 0.8 - span * slant);
+      g.quadraticCurveTo(0, cut - 2, span, cut + 0.6 + span * slant);
+      g.stroke();
+    }
+    if (under > 0.12) {
+      const span = rx + 2.5;
+      g.globalAlpha = Math.min(1, under * 2.2) * (1 - arc);
+      g.strokeStyle = INK;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(-span, low + 2.2);
+      g.quadraticCurveTo(0, low - 3.2, span, low + 2.2);
       g.stroke();
     }
     if (arc > 0.01) {
@@ -190,8 +214,19 @@ export class FaceView {
     g.restore();
   }
 
-  private mouth(p: FaceParams) {
+  private mouth(p: FaceParams & Partial<FaceExtra>) {
     const g = this.g;
+    if ((p.grit ?? 0) > 0.35) return this.gritted(p);
+    if ((p.wave ?? 0) > 0.35 && p.mouthOpen < 0.22) return this.quiver(p);
+    if (p.phase !== undefined && p.mouthCurve < -0.25 && p.mouthOpen > 0.35 && p.mouthRound < 0.5) {
+      // Terbuka sambil melengkung ke bawah: membentak, meraung.
+      g.save();
+      g.translate(0, 76);
+      g.scale(1, -1);
+      this.mouth({ ...p, phase: undefined, mouthCurve: -p.mouthCurve, mouthSkew: -p.mouthSkew, tongue: 0 });
+      g.restore();
+      return;
+    }
     if (this.cornerLift !== undefined) {
       // Sudut seberang tetap diam. Bukaan kecil mengikuti lengkung bibir atas.
       const u = this.cornerLift, { x, y, cx, cy } = smileCorner(u);
@@ -360,6 +395,164 @@ export class FaceView {
         g.lineTo(x + 4, y - 1);
       }
       g.stroke();
+    }
+  }
+
+  /** Gigi terkatup: bidang gigi melengkung dengan garis di antaranya. */
+  private gritted(p: FaceParams & Partial<FaceExtra>) {
+    const g = this.g, w = 4 + 25 * clamp(p.mouthW, 0, 1.25), h = 4.5 + 13 * clamp(p.mouthOpen, 0, 1.2), bend = -7 * p.mouthCurve;
+    g.save();
+    g.translate(-1.5 * p.mouthSkew, 31);
+    g.rotate(-p.mouthSkew * 0.42);
+    const edge = (x: number) => bend * (x / w) ** 2;
+    const lip = new Path2D(), N = 14, r = Math.min(h * 0.5, 5);
+    for (let i = 0; i <= N; i++) { const x = -w + r * 0.6 + ((2 * w - r * 1.2) * i) / N; lip[i ? 'lineTo' : 'moveTo'](x, edge(x) - h / 2); }
+    lip.quadraticCurveTo(w + r * 0.5, edge(w) - h / 2, w + r * 0.4, edge(w));
+    lip.quadraticCurveTo(w + r * 0.5, edge(w) + h / 2, w - r * 0.6, edge(w) + h / 2);
+    for (let i = N; i >= 0; i--) { const x = -w + r * 0.6 + ((2 * w - r * 1.2) * i) / N; lip.lineTo(x, edge(x) + h / 2); }
+    lip.quadraticCurveTo(-w - r * 0.5, edge(w) + h / 2, -w - r * 0.4, edge(w));
+    lip.quadraticCurveTo(-w - r * 0.5, edge(w) - h / 2, -w + r * 0.6, edge(w) - h / 2);
+    lip.closePath();
+    g.fillStyle = '#fff5e6';
+    g.fill(lip);
+    g.save();
+    g.clip(lip);
+    g.strokeStyle = INK;
+    g.lineWidth = 1.9;
+    g.beginPath();
+    const teeth = Math.max(2, Math.round(w / 5.2));
+    for (let i = 1; i < teeth; i++) { const x = -w + (2 * w * i) / teeth; g.moveTo(x, edge(x) - h); g.lineTo(x, edge(x) + h); }
+    for (let i = 0; i <= N; i++) { const x = -w - 2 + ((2 * w + 4) * i) / N; g[i ? 'lineTo' : 'moveTo'](x, edge(x)); }
+    g.stroke();
+    g.restore();
+    g.strokeStyle = this.style.lips ?? INK;
+    g.lineWidth = 3;
+    g.stroke(lip);
+    g.restore();
+  }
+
+  /** Bibir tertutup yang bergetar. */
+  private quiver(p: FaceParams & Partial<FaceExtra>) {
+    const g = this.g, w = 5 + 24 * clamp(p.mouthW, 0, 1.25), a = 2.7 * (p.wave ?? 0), phase = p.phase ?? 0, N = 26;
+    g.save();
+    g.translate(-1.5 * p.mouthSkew, 31);
+    g.rotate(-p.mouthSkew * 0.42);
+    g.strokeStyle = this.style.lips ?? INK;
+    g.lineWidth = 3.6;
+    g.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const u = (i / N) * 2 - 1, y = -6.5 * p.mouthCurve * u * u + a * Math.sin(u * 8.5 + phase * 1.7) * (1 - 0.35 * u * u);
+      g[i ? 'lineTo' : 'moveTo'](u * w, y);
+    }
+    g.stroke();
+    g.restore();
+  }
+
+  private spiral(rx: number, ry: number, side: number, phase: number) {
+    const g = this.g;
+    g.strokeStyle = INK;
+    g.lineWidth = 2.6;
+    g.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40, a = u * TAU * 2.1 + side * phase * 0.55, r = 0.08 + 0.8 * u;
+      g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * r * side, Math.sin(a) * ry * r);
+    }
+    g.stroke();
+  }
+
+  /** Kilau di pupil. Penuh = bintang kecil. */
+  private sparkle(x: number, y: number, r: number, amount: number) {
+    const g = this.g, s = r * (0.34 + 0.26 * amount);
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    if (amount > 0.85) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU, k = i % 2 ? s * 0.42 : s * 1.35;
+        g[i ? 'lineTo' : 'moveTo'](x + r * 0.22 + Math.cos(a) * k, y - r * 0.24 + Math.sin(a) * k);
+      }
+    } else g.arc(x + r * 0.32, y - r * 0.34, s * 0.8, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.arc(x - r * 0.36, y + r * 0.4, s * 0.36, 0, TAU);
+    g.fill();
+  }
+
+  /** Tetes berujung lancip dengan garis tinta. */
+  private drop(x: number, y: number, r: number, long: number, fill = '#a9dcf5') {
+    const g = this.g;
+    g.beginPath();
+    g.moveTo(x, y - r - long);
+    g.bezierCurveTo(x + r * 0.45, y - r * 0.6 - long * 0.4, x + r, y - r * 0.3, x + r, y + r * 0.2);
+    g.arc(x, y + r * 0.2, r, 0, Math.PI);
+    g.bezierCurveTo(x - r, y - r * 0.3, x - r * 0.45, y - r * 0.6 - long * 0.4, x, y - r - long);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.7;
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath();
+    g.ellipse(x - r * 0.34, y + r * 0.05, r * 0.2, r * 0.36, 0.3, 0, TAU);
+    g.fill();
+  }
+
+  /** Lidah menjulur, liur, air mata, keringat, pipi. */
+  private cartoon(p: FaceParams & Partial<FaceExtra>) {
+    const g = this.g, { blush = 0, puff = 0, lick = 0, lickX = 0, drool = 0, tear = 0, sweat = 0, phase = 0 } = p;
+    const w = 3.5 + 25 * clamp(p.mouthW, 0, 1.25), low = 31 + 0.84 * (6.5 * p.mouthCurve + clamp(p.mouthOpen, 0, 1.25) * 15) - 3;
+    if (blush > 0.02) {
+      g.fillStyle = `rgba(236, 104, 96, ${0.36 * Math.min(1.3, blush)})`;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(s * 45, 17, 13, 8, 0, 0, TAU);
+        g.fill();
+      }
+    }
+    if (puff > 0.05) {
+      g.strokeStyle = INK;
+      g.lineWidth = 2.6;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(s * (w + 13), 31, 9 + 7 * puff, 10 + 7 * puff, 0, s > 0 ? -0.95 : Math.PI - 0.95, s > 0 ? 0.95 : Math.PI + 0.95);
+        g.stroke();
+      }
+    }
+    if (lick > 0.03) {
+      const x = lickX * 26 + 1.5 * p.mouthSkew, len = 13 * lick, half = 6.6, up = lickX ? Math.min(1, Math.abs(lickX)) : 0;
+      g.save();
+      g.translate(x * 0.35, low);
+      g.rotate(-lickX * 1.25);
+      g.beginPath();
+      g.moveTo(-half, -3);
+      g.bezierCurveTo(-half - 1, len * 0.6, -half * 0.7, len, 0, len);
+      g.bezierCurveTo(half * 0.7, len, half + 1, len * 0.6, half, -3);
+      g.closePath();
+      g.fillStyle = '#e77f8c';
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(0, -1);
+      g.lineTo(0, len * (0.5 - 0.1 * up));
+      g.stroke();
+      g.restore();
+    }
+    if (drool > 0.05) {
+      const long = 5 + 15 * drool * (0.75 + 0.25 * Math.sin(phase * 0.5));
+      this.drop(w * 0.66, low + long * 0.8, 3.6 + 1.2 * drool, long);
+    }
+    if (tear > 0.05) for (const s of [-1, 1]) {
+      const run = (phase * 0.11 + (s > 0 ? 0.45 : 0)) % 1;
+      this.drop(s * 38, 6 + 5 * tear, 3 + 3.4 * Math.min(1, tear), 4 + 3 * tear);
+      if (tear > 0.7) this.drop(s * (39 + 3 * run), 16 + 34 * run, 3.4, 5);
+    }
+    if (sweat > 0.05) {
+      const slip = (phase * 0.06) % 1;
+      this.drop(53 - 2 * slip, -34 + 20 * slip, 4.2 * Math.min(1, 0.5 + sweat * 0.5), 6);
+      if (sweat > 0.75) this.drop(-50, -20 + 18 * ((slip + 0.5) % 1), 3.4, 5);
     }
   }
 

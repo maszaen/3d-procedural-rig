@@ -30,6 +30,16 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
+    id: 'ceria', kind: 'suasana', name: 'Cartoon Day', about: 'Bright and playful: blue sky, soft shadows, candy colors, toon outlines.',
+    values: {
+      sky: 'awan', surface: 'kartun', tone: 'netral',
+      sunPower: 2.4, sunColor: '#fff9ee', sunAzimuth: 152, sunHeight: 47, shadow: 0.85, shadowSoft: 1.6,
+      view: 1900, fogFrom: 0, airColor: '#bcd9ec', haze: 0.05,
+      ambient: 2.25, ambientSky: '#eef6ff', ambientGround: '#cfc6b6', rim: 0.5,
+      exposure: 0.02, saturation: 1.04, vibrance: 0.28, contrast: 0.55, hdr: 0.2, contact: 1, sharpen: 0.15, temperature: -0.07, shadowCool: 0.3, highWarm: 0, vignette: 0.03,
+    },
+  },
+  {
     id: 'pagi', kind: 'suasana', name: 'Misty Morning', about: 'Low sun, thick fog, soft colors.',
     values: {
       sky: 'gradasi', surface: 'realistis', skyTint: '#cfdbe6',
