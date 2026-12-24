@@ -1,4 +1,5 @@
 import type { RigmoSession } from '../rigmoSession';
+import { useLive } from './live';
 
 /* Status mode di bar atas, gaya status bar Blender: teks netral + chip tombol bergaris tipis.
    Menggantikan banner berwarna yang dulu menutupi bagian atas viewport. */
@@ -33,6 +34,9 @@ function Hints({ items }: { items: Hint[] }) {
 }
 
 export function HeaderStatus({ session }: { session: RigmoSession }) {
+  const camId = session.activeCameraAtPlayhead.id;
+  const onKey = () => (['transform', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
+  useLive(session, { calm: () => (session.autoKey ? `${session.frame}|${onKey()}` : `${session.previewActive}`) });
   let title: string | null = null;
   let rec = false;
   let detail: string | null = null;
@@ -52,11 +56,9 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
     hints = [{ k: 'Esc', d: 'batal' }];
   } else if (session.studioMode === 'animate' && !session.playing && !session.sceneRec) {
     if (session.autoKey) {
-      const camId = session.activeCameraAtPlayhead.id;
-      const onKey = (['transform', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
       title = 'Auto-key';
       rec = true;
-      detail = `Frame ${session.frame}, ${onKey ? 'memperbarui key yang ada' : 'membuat key baru'}`;
+      detail = `Frame ${session.frame}, ${onKey() ? 'memperbarui key yang ada' : 'membuat key baru'}`;
     } else if (session.previewActive) {
       title = 'Pratinjau';
       detail = 'Belum tercatat. Play atau geser playhead untuk batal, klik Auto-key untuk mencatat';

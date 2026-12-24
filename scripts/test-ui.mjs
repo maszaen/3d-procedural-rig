@@ -174,6 +174,53 @@ try {
   await key('Delete');
   ok((await eyes()).length === 2, 'Del menghapus titik');
 
+  /* rekam key: selama slider dipegang tidak ada yang disimpan dan halaman tidak digambar ulang */
+  await page.locator('nav[aria-label="Tab properti"] button[title^="Lensa"]').click();
+  await S((S) => {
+    S.seek(150);
+    S.setAutoKey(true);
+    const save = S.persistDoc, list = S.projectList;
+    window.sibuk = { simpan: 0, halaman: 0 };
+    S.persistDoc = function (...a) { window.sibuk.simpan++; return save.apply(this, a); };
+    S.projectList = function () { window.sibuk.halaman++; return list.call(this); };
+  });
+  await page.waitForTimeout(700);
+  const busy = () => page.evaluate(() => ({ ...window.sibuk }));
+  const hold = async () => {
+    const field = page.locator('[data-prop="Aperture"] [data-bl-num]');
+    await field.scrollIntoViewIfNeeded();
+    const [x, y] = await mid(field);
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(300);
+    const before = await busy();
+    await page.mouse.down();
+    for (let i = 1; i <= 3; i++) {
+      await page.mouse.move(x + i * 14, y, { steps: 3 });
+      await page.waitForTimeout(420);
+    }
+    const during = await busy();
+    return [during.simpan - before.simpan, during.halaman - before.halaman];
+  };
+  const optics = () => S((S) => S.selectedCamera.opticsKeys.map((k) => k.frame).join()), saved = () => page.evaluate(() => { const S = window.rigmo.session, f = JSON.parse(window.rigmo.exportJson()); return f.projects.find((p) => p.id === S.project.id).cinematography.cameras.find((c) => c.id === S.selectedCamera.id).opticsKeys.map((k) => k.frame).join(); });
+  const start = (await busy()).simpan, quiet = await hold(), header = await page.locator('[data-header-status]').textContent();
+  ok(quiet[0] === 0, `slider dipegang sambil berhenti: ${quiet[0]} kali simpan`);
+  ok(quiet[1] === 0, `slider dipegang sambil berhenti: ${quiet[1]} kali seluruh halaman`);
+  ok(header.includes('Frame 150') && header.includes('memperbarui key'), `status rekam ikut: ${header}`);
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const saves = (await busy()).simpan - start;
+  ok(saves === 1, `dilepas: ${saves} kali simpan`);
+  ok((await optics()) === '150' && (await saved()) === '150', `key tercatat dan tersimpan (${await optics()} / ${await saved()})`);
+
+  /* rekam mati: hanya pratinjau, tidak ikut tersimpan */
+  await S((S) => { S.setAutoKey(false); S.seek(170); });
+  await hold();
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  ok((await optics()) === '150,170' && (await saved()) === '150', `pratinjau tampil (${await optics()}) tapi tidak tersimpan (${await saved()})`);
+  await S((S) => S.seek(180));
+  ok((await optics()) === '150', 'playhead pindah: pratinjau dilepas');
+
   /* look */
   await key('3');
   await key('Tab');

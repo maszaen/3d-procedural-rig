@@ -6,19 +6,14 @@
  * berhenti App menyegarkan semuanya sekali lagi, jadi tidak ada bagian yang tertinggal.
  */
 import { createContext, memo, startTransition, useContext, useEffect, useLayoutEffect, useReducer, useRef, useSyncExternalStore, type FunctionComponent, type ReactNode } from 'react';
+import { inHand } from '../hands';
 import type { RigmoSession } from '../rigmoSession';
 
 /** Jeda bagian yang tidak sedang dipegang, dan jeda sesudah gerakan berhenti. */
 const CALM_MS = 120, SETTLE_MS = 160;
 
-let pressed: Element | null = null;
-if (typeof window !== 'undefined') {
-  window.addEventListener('pointerdown', (e) => (pressed = e.target as Element), true);
-  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => (pressed = null), true);
-}
-
 /** Bagian yang sedang dipegang: ditekan, atau di bawah roda yang diputar. */
-const held = (): Element | null => pressed ?? (window.event?.type === 'wheel' ? (window.event.target as Element) : null);
+const held = (): Element | null => inHand() ?? (window.event?.type === 'wheel' ? (window.event.target as Element) : null);
 
 /** Kabar ini bagian dari gerakan yang bisa berkali-kali tiap detik. */
 function moving(): boolean {
@@ -35,12 +30,13 @@ export function watchAll(session: RigmoSession, refresh: () => void): () => void
     timer = 0;
     refresh();
   };
-  const settle = () => startTransition(now);
+  // Selama masih dipegang, bagian yang dipegang menyegarkan dirinya sendiri. Sisanya menunggu sampai dilepas.
+  const settle = () => (inHand() ? void (timer = window.setTimeout(settle, SETTLE_MS)) : startTransition(now));
   const off = session.subscribe(() => {
-    const at = performance.now(), rare = at - last > SETTLE_MS;
+    const at = performance.now(), rare = at - last > SETTLE_MS, hand = inHand();
     last = at;
     // Diseret di luar bagian yang hidup sendiri, misalnya slider di menu: tetap langsung.
-    if (!moving() || (pressed && !pressed.closest('[data-live]')) || (!window.event && rare && !session.playing)) return now();
+    if (!moving() || (hand && !hand.closest('[data-live]')) || (!window.event && !hand && rare && !session.playing)) return now();
     window.clearTimeout(timer);
     if (!session.playing) timer = window.setTimeout(settle, SETTLE_MS);
   });

@@ -21,7 +21,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (16)
 - [Rekaman](#rekaman) (24)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (44)
+- [Alat kode](#alat-kode) (45)
 
 ## Base map
 
@@ -497,6 +497,7 @@ Daftar baru di `src/catalog.ts`.
 | `registerFilmSet` | `src/studio/filmSets.ts` | Properti, pose, dan gerak yang hanya ada di satu scene. Ditulis di projects/<project>/skrip/, dimuat saat project dibuka. |
 | `asset` | `src/assets/catalog.ts` | Membuat benda dari katalog di dalam film set. |
 | `useLive` | `src/studio/ui/live.tsx` | Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman. |
+| `inHand` | `src/studio/hands.ts` | Yang sedang dipegang mouse. Pekerjaan yang bisa ditunda (menyimpan, memeriksa gerak) menunggu sampai dilepas, supaya slider tidak tersendat. |
 | `BlenderScrub` | `src/studio/ui/BlenderWidgets.tsx` | Slider dan field angka. Kepekaannya dihitung `scrub.ts` dari min, max, dan step, jadi cukup isi step sehalus yang masih terasa. Rentang mulai 0 yang ujungnya jarang dipakai: isi `soft`. |
 | `openDialog` | `src/studio/ui/Dialogs.tsx` | Jendela pertanyaan: nama, konfirmasi, pemilih map, atau isi sendiri. Bisa dibuka dari mana saja. |
 | `saveFile` | `src/desktop.ts` | Menyimpan dan membuka file lewat dialog sistem, atau unduhan kalau di browser. |

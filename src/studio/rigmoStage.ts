@@ -9,6 +9,7 @@
  *      persis di titik mata kamera saat keluar via rotasi mouse) — TIDAK PERNAH terlempar jauh ke lokasi lain!
  *   3) 3D XYZ Translate Gizmo menggunakan `projectRayOntoAxisLine` (garis-ke-sinar 3D eksak) yang mulus di segala sudut.
  */
+import { inHand } from './hands';
 import { directWalk, type PathDrive } from './actorPath';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { evaluateLook } from '../look/look';
@@ -3519,7 +3520,7 @@ export class RigmoStage {
   private seenRev = -1;
   private seenRevAt = 0;
   private issuesSeen = -1;
-  /** Scan anomali rentang take/pose key ±350 ms setelah edit terakhir (tidak saat play / render). */
+  /** Scan anomali rentang take/pose key ±350 ms setelah edit terakhir (tidak saat play, render, atau masih diseret). */
   private maybeScanAnim() {
     const s = this.session;
     const now = performance.now();
@@ -3527,7 +3528,7 @@ export class RigmoStage {
       this.seenRev = s.editRev;
       this.seenRevAt = now;
     }
-    if (s.editRev !== this.scanRev && !s.playing && !this.renderJob?.active && !this.animEditor.dragging && now - this.seenRevAt > 350) {
+    if (s.editRev !== this.scanRev && !s.playing && !this.renderJob?.active && !this.animEditor.dragging && !inHand() && now - this.seenRevAt > 350) {
       this.scanRev = s.editRev;
       for (const id of Object.keys(s.project.actorAnim?.tracks ?? {})) {
         if (this.slots.has(id)) this.animEditor.scanActor(id, this.horseSlots);

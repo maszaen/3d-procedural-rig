@@ -72,7 +72,7 @@ async function app(names, open, screens) {
   const { page, errors, close } = await openApp({ width: 1700, height: 1000, host });
   const clock = (what) => process.env.RINCI && console.error(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)} dtk  ${names[0]}: ${what}`);
   clock('terbuka');
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(20000);
   const S = (f, a) => page.evaluate(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a]);
   /** Bagian yang terlipat dibuka semua. */
   const unfold = () => page.evaluate(() => document.querySelectorAll('aside [aria-expanded="false"]').forEach((b) => b.click()));

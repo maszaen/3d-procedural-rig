@@ -52,6 +52,8 @@ export function newsDesk(root: string) {
         pages++;
         await new Promise<void>((done) => {
           const t = setTimeout(done, HOLD_MS);
+          // Halaman yang masih menunggu kabar tidak menahan proses yang mau selesai.
+          t.unref();
           waiting.add(() => (clearTimeout(t), done()));
         });
         pages--;

@@ -8,6 +8,7 @@
  * dipakai bersama beberapa scene atau diduplikat (yang disalin hanya daftar perubahannya).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLive } from './live';
 import type { RigmoSession } from '../rigmoSession';
 import { FPS } from '../scene';
 import { MenuItem, MenuLabel, MenuSep } from './BlenderWidgets';
@@ -77,7 +78,9 @@ function HeaderMenu({ id, label, value, title, open, setOpen, width = 280, child
 
 const SAVE_TEXT = { saving: 'Menyimpan…', saved: 'Tersimpan', local: 'Tersimpan di browser', error: 'Gagal menyimpan', conflict: 'Berubah di disk' } as const;
 
+/** Menyegarkan dirinya sendiri: tersimpan tidak perlu menggambar ulang seluruh halaman. */
 function StatusText({ session }: { session: RigmoSession }) {
+  useLive(session, { calm: () => `${session.saveState}|${session.lastSavedAt}` });
   const st = session.saveState;
   const at = session.lastSavedAt ? new Date(session.lastSavedAt).toLocaleTimeString() : '';
   const tip = {

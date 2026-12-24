@@ -2,6 +2,7 @@
  * rigmoSession.ts — State Manager Utama untuk Rigmo Max (`.rigmo` Map Pack, Project List,
  *                   Multi-Channel Camera Keyframing, Custom Bezier Presets, Undo/Redo, & Autosave).
  */
+import { inHand } from './hands';
 import { setMediaHome } from './media';
 import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
@@ -823,7 +824,20 @@ export class RigmoSession {
 
   /** Isi project untuk sidik riwayat undo. */
   private undoHeadJson(): string {
-    return JSON.stringify({ ...this.file, savedAt: '', activeProjectId: '' });
+    return JSON.stringify({ ...this.recorded(), savedAt: '', activeProjectId: '' });
+  }
+
+  /** Isi project yang tercatat: pratinjau kamera (Auto-key mati) belum menjadi bagian film, jadi tidak ikut tersimpan. */
+  recorded(): RigmoFile {
+    if (!this.camPreview.size) return this.file;
+    return {
+      ...this.file,
+      projects: this.file.projects.map((p) => {
+        const old = (id: string) => (this.camPreview.get(id)?.projectId === p.id ? this.camPreview.get(id)!.cam : null);
+        const { cameras } = p.cinematography;
+        return cameras.some((c) => old(c.id)) ? { ...p, cinematography: { ...p.cinematography, cameras: cameras.map((c) => old(c.id) ?? c) } } : p;
+      }),
+    };
   }
 
   /** Setelah start dan sinkron dengan disk: pulihkan riwayat undo tersimpan bila isi file masih sama persis. */
@@ -1110,9 +1124,11 @@ export class RigmoSession {
     return true;
   }
 
+  /** Disimpan setelah tenang dan tidak ada yang dipegang: satu geseran slider = satu kali simpan, sesudah dilepas. */
   private scheduleSave() {
     if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
+      if (inHand()) return this.scheduleSave();
       this.saveTimer = null;
       this.undoPersist.setHead(this.undoHeadJson());
       this.persistDoc();
@@ -1937,10 +1953,10 @@ export class RigmoSession {
   /** Tulis project ke browser sekarang dan ke disk 1 detik kemudian. `final` = halaman ditutup. */
   private persistDoc(final = false) {
     if (!this.docId || typeof window === 'undefined') return;
-    const body = bodyOf(this.file);
+    const file = this.recorded(), body = bodyOf(file);
     if (body !== this.savedBody) {
       this.savedBody = body;
-      const text = serializeRigmoFile(this.file);
+      const text = serializeRigmoFile(file);
       this.file.savedAt = savedAtOf(text);
       markUnsaved(this.docId, true);
       writeLocalDoc(this.docId, text);
@@ -1964,7 +1980,7 @@ export class RigmoSession {
       this.saveState = 'saving';
       this.notify();
     }
-    this.diskTimer = window.setTimeout(() => void this.pushToDisk(), 1000);
+    this.diskTimer = window.setTimeout(() => (inHand() ? this.queueDisk(text) : void this.pushToDisk()), 1000);
   }
 
   private async pushToDisk(final = false, force = false): Promise<boolean> {
@@ -2007,14 +2023,14 @@ export class RigmoSession {
     this.docId ||= this.freeDocId(this.file.title);
     this.flushFileSave();
     if (this.diskTimer !== null) window.clearTimeout(this.diskTimer);
-    this.pendingDiskText ??= serializeRigmoFile(this.file);
+    this.pendingDiskText ??= serializeRigmoFile(this.recorded());
     return this.pushToDisk();
   }
 
   /** Versi disk berubah dari luar: pakai versi disk (editan di browser ini dilepas), atau timpa dengan versi ini. */
   async resolveConflict(use: 'disk' | 'mine'): Promise<void> {
     if (use === 'mine') {
-      this.pendingDiskText = serializeRigmoFile(this.file);
+      this.pendingDiskText = serializeRigmoFile(this.recorded());
       await this.pushToDisk(false, true);
       return;
     }
@@ -2126,7 +2142,7 @@ export class RigmoSession {
   async duplicateDoc(title: string): Promise<void> {
     this.flushFileSave(true);
     this.copiedFrom = this.docId;
-    await this.adopt({ ...structuredClone(this.file), title: title.trim() || `${this.file.title} (salinan)` });
+    await this.adopt({ ...structuredClone(this.recorded()), title: title.trim() || `${this.file.title} (salinan)` });
   }
 
   renameDoc(title: string) {

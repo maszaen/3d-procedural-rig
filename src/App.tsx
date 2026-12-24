@@ -225,7 +225,7 @@ export function App() {
       stage,
       engine,
       film: new FilmTap(session, stage, engine),
-      exportJson: () => serializeRigmoFile(session.file),
+      exportJson: () => serializeRigmoFile(session.recorded()),
       importJson: (raw: string) => session.importRigmoText(raw),
     };
     window.jointLab = {
@@ -314,7 +314,7 @@ export function App() {
     if (!studio) return 'init';
     const { session: s, stage: g } = studio, { playing } = s;
     return [
-      s.docId, s.file.activeProjectId, s.editRev, s.saveState, s.scriptError, playing ? playKey() : s.exactFrame.toFixed(2), playing,
+      s.docId, s.file.activeProjectId, s.editRev, s.saveState === 'conflict', s.scriptError, playing ? playKey() : s.exactFrame.toFixed(2), playing,
       s.viewMode, s.studioMode, s.lockCameraToView, s.showPiP, s.showOverlays, s.gizmoMode, s.autoKey, s.muted, s.previewActive,
       s.spectatorPositioning, s.spectatorSpeed, s.spectatorShiftSpeed, JSON.stringify(s.pickMode), s.selectedCameraId, JSON.stringify(s.selectedItem),
       s.selectedKeys.map((k) => k.keyId).join(), s.timeline.uiKey, playing ? '' : s.simCachedUpTo, playing ? '' : s.animUiKey, s.sceneRecUiKey, s.castPanelKind,
