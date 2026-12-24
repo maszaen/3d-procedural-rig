@@ -42,11 +42,10 @@ kalau tempatnya harus berbeda, misalnya kota sebelum dan sesudah kebakaran.
 | `src/sound` | Rekaman, efek, dan pencampur suara | `studio` (format data) |
 | `src/graphics` | Grafis 2D di atas film | `studio` (format data) |
 | `src/studio` | Editor: sesi, panggung, timeline, panel, render | semua di atas |
-| `src/films` | Yang khusus satu film: jam adegan, kamera dari kode, rekaman gerak | semua |
 | `server` | Simpan project, map, look, dan hasil render ke disk | |
 | `desktop` | Aplikasi desktop | `server` |
 | `scripts` | Uji dan alat baris perintah | semua |
-| `projects`, `maps`, `looks`, `actor-anim/takes` | Data buatan user, ikut git | |
+| `projects`, `maps`, `looks`, `actor-anim/takes` | Data buatan user, ikut git. `projects/<project>/skrip` = kode khusus film itu | semua |
 
 ## Yang tersimpan di mana
 
@@ -54,11 +53,13 @@ kalau tempatnya harus berbeda, misalnya kota sebelum dan sesudah kebakaran.
 | --- | --- |
 | Scene: gerak, kamera, look, grafis, suara | `projects/<project>/scenes/<scene>.json` |
 | Judul dan map milik project | `projects/<project>/project.json` |
+| Suara milik project | `projects/<project>/media/`, ditulis `media/<file>` di data scene |
+| Kode khusus film | `projects/<project>/skrip/index.ts`, dimuat saat project dibuka |
 | Base map buatan user | `maps/<id>.json` |
 | Preset look buatan user | `looks/<id>.json` |
 | Hasil rekaman gerak (take) | `actor-anim/takes/` |
 | Yang dihapus | `rigmo-data/trash/`, tidak langsung hilang |
-| Video | `renders/<nama>/` |
+| Video | Tempat yang dipilih saat merender. Di browser: `renders/<nama>/` |
 
 Gerak aktor dari Playtest disimpan sebagai rekaman, jadi perbaikan cara berjalan di mesin tidak mengubah film lama.
 Gerak yang ditulis sebagai perintah (`move`, `ride`) dihitung ulang tiap kali dibuka. Kalau adegannya sudah final, rekam
@@ -78,7 +79,7 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | Mau | Lakukan |
 | --- | --- |
 | Tahu apa saja yang sudah ada | Baca [katalog](katalog.md) |
-| Film atau adegan baru | Dropdown Project atau Scene. Dari kode: ekspor `FilmSource` di `src/films/<film>/<scene>/scene.ts`, lalu `npm run scene -- <film>/<scene>` |
+| Film atau adegan baru | Dropdown Project atau Scene. Dari kode: ekspor `FilmSource` di `projects/<project>/skrip/<scene>/scene.ts`, lalu `npm run scene -- <project>/<scene>` |
 | Mengubah tempat untuk satu film | `elements` di map project |
 | Tempat yang bisa dipakai lagi | Base map baru di `src/maps/catalog.ts`, atau Simpan jadi base map di aplikasi |
 | Memperbaiki base map | Entri baru dengan `version` naik. Versi lama dibiarkan |
@@ -97,8 +98,11 @@ Viewport 3D hanya digambar saat ada yang berubah, bukan karena mouse lewat di at
 | `npm run desktop` | Aplikasi desktop, semua pintasan bebas dari browser |
 | `npm test` | Semua uji. `npm test maps look` untuk sebagian |
 | `npm run test:ui` | Uji layar sungguhan |
+| `npm run test:desktop` | Uji aplikasi desktop |
+| `npm run test:standalone` | Uji file keluar masuk, skrip project, perintah `rigmo`, dan render |
+| `npm run rigmo -- <perintah>` | Bicara dengan aplikasi yang sedang terbuka, lihat [folder-kerja.md](folder-kerja.md) |
 | `npm run types` | Periksa tipe |
-| `npm run scene -- <film>/<scene>` | Tulis scene dari kode ke project. Kamera di Studio tidak disentuh |
+| `npm run scene -- <project>/<scene>` | Tulis scene dari kode ke project. Kamera di Studio tidak disentuh |
 | `npm run ts -- <berkas.ts>` | Jalankan satu berkas TypeScript, misalnya untuk merekam gerak |
 | `node scripts/map-thumbs.mjs <map>` | Gambar pemilih map |
 

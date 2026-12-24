@@ -49,6 +49,8 @@ const def = <T extends Record<string, Shortcut>>(t: T) => t as { [K in keyof T]:
 export const SHORTCUTS = def({
   /* ── umum ── */
   save: { group: 'Umum', label: 'Simpan project', keys: ['Ctrl+KeyS'], in: ['umum'], typing: true },
+  saveCopy: { group: 'Umum', label: 'Simpan salinan project ke file', keys: ['Ctrl+Shift+KeyS'], in: ['umum'], typing: true },
+  openFile: { group: 'Umum', label: 'Buka atau impor file', keys: ['Ctrl+KeyO'], in: ['umum'], typing: true },
   help: { group: 'Umum', label: 'Daftar pintasan', keys: ['F1', 'Shift+Slash'], in: ['umum'], bar: true },
   undo: { group: 'Umum', label: 'Urungkan', keys: ['Ctrl+KeyZ'], in: ['studio'], repeat: true },
   redo: { group: 'Umum', label: 'Ulangi', keys: ['Ctrl+Shift+KeyZ', 'Ctrl+KeyY'], in: ['studio'], repeat: true },

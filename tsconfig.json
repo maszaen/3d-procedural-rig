@@ -18,7 +18,8 @@
     /* Path mapping */
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "rigmo/*": ["src/*"]
     },
 
     /* Linting */
@@ -27,5 +28,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "scripts", "server", "desktop", "vite.config.ts"]
+  "include": ["src", "scripts", "server", "desktop", "projects", "vite.config.ts"]
 }

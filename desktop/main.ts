@@ -1,19 +1,42 @@
 /**
  * Rigmo sebagai aplikasi desktop. Jendelanya tanpa menu browser, jadi Alt, Ctrl+W, dan semua pintasan milik Rigmo.
  * Isinya aplikasi yang sama dengan di browser. Data ditulis ke folder yang sama lewat server/api.ts, tanpa server jaringan.
- * Dijalankan scripts/desktop.mjs (`npm run desktop`).
+ * Dijalankan scripts/desktop.mjs (`npm run desktop`), atau terpasang lewat installer (desktop/installer.mjs).
  */
-import { app, BrowserWindow, dialog, Menu, net, protocol, screen, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, screen, session, shell } from 'electron';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { rigmoApi } from '../server/api';
 
-/** Folder berisi projects/, maps/, dan looks/. */
-const ROOT = process.env.RIGMO_ROOT ?? process.cwd();
+/* Pengaturan aplikasi di komputer ini: folder kerja dan folder terakhir tiap jenis file. */
+interface Settings { root?: string; dirs?: Record<string, string> }
+const settingsFile = path.join(app.getPath('userData'), 'pengaturan.json');
+const settings: Settings = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(settingsFile, 'utf8')) as Settings;
+  } catch {
+    return {};
+  }
+})();
+const keep = (patch: Settings) => {
+  Object.assign(settings, patch);
+  fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
+  fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 1));
+};
+
+/** Dijalankan dari kode sumber: folder kerjanya folder kode itu. */
+const FIXED = process.env.RIGMO_ROOT;
+/** Folder kerja, berisi projects/, maps/, dan looks/. */
+const ROOT = FIXED ?? settings.root ?? path.join(app.getPath('documents'), 'Rigmo Max');
 /** Tempat mencari halaman dan aset, berurutan. */
-const PAGES = (process.env.RIGMO_PAGES ?? path.join(ROOT, 'dist')).split(path.delimiter);
+const PAGES = process.env.RIGMO_PAGES?.split(path.delimiter) ?? [path.join(import.meta.dirname, 'halaman'), path.join(process.resourcesPath, 'publik')];
+/** Tiap folder kerja punya simpanan browser sendiri, supaya daftar project-nya tidak tercampur. */
+const PARTITION = FIXED ? undefined : `persist:${createHash('sha1').update(path.resolve(ROOT)).digest('hex').slice(0, 12)}`;
 /** Alamat server Vite saat sambil mengedit kode. */
 const DEV = process.env.RIGMO_DEV;
 const HOME = 'rigmo://studio/';
@@ -23,7 +46,9 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 Menu.setApplicationMenu(null);
 
-const api = rigmoApi(ROOT);
+/** Tempat yang dipilih user lewat dialog. Hanya ke sini halaman boleh menulis di luar folder kerja. */
+const granted = new Set<string>();
+const api = rigmoApi(ROOT, { granted });
 /** Permintaan halaman ke disk, dengan kode yang sama dengan dev server. */
 function store(request: Request, url: URL): Promise<Response> {
   const body = request.body ? Readable.fromWeb(request.body as never) : Readable.from([]);
@@ -32,7 +57,7 @@ function store(request: Request, url: URL): Promise<Response> {
     let code = 200, head: Record<string, string> = {};
     const res = {
       writeHead: (c: number, h: Record<string, string>) => void ((code = c), (head = h)),
-      end: (text: string) => done(new Response(text, { status: code, headers: head })),
+      end: (body: string | Uint8Array<ArrayBuffer>) => done(new Response(body, { status: code, headers: head })),
     };
     if (!api(req as never, res as never)) done(new Response('', { status: 404 }));
   });
@@ -65,7 +90,7 @@ function open() {
     x: f.x, y: f.y, width: f.width ?? 1600, height: f.height ?? 960, minWidth: 900, minHeight: 600, show: false,
     backgroundColor: '#161616', title: 'Rigmo Max', autoHideMenuBar: true, fullscreen: !!f.full,
     // Render film tetap jalan saat jendelanya di belakang.
-    webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false },
+    webPreferences: { partition: PARTITION, preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false },
   });
   if (f.max) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -94,7 +119,7 @@ function open() {
 
 /** Simpan dulu, baru tutup. */
 let leaving = false;
-async function leave(win: BrowserWindow) {
+async function leave(win: BrowserWindow, then = () => win.destroy()) {
   if (leaving) return;
   leaving = true;
   const ask = (text: string) => dialog.showMessageBoxSync(win, { type: 'question', message: text, buttons: ['Kembali', 'Tutup saja'], defaultId: 0, cancelId: 0, noLink: true }) === 1;
@@ -106,23 +131,96 @@ async function leave(win: BrowserWindow) {
   const frame: Frame = { ...win.getNormalBounds(), full: win.isFullScreen(), max: win.isMaximized() };
   fs.mkdirSync(path.dirname(memory()), { recursive: true });
   fs.writeFileSync(memory(), JSON.stringify(frame));
-  win.destroy();
+  then();
+}
+
+/* ───────── dialog file ───────── */
+
+interface Pick { title?: string; label: string; ext: string[]; name?: string; many?: boolean }
+const lastDir = (ext: string) => settings.dirs?.[ext] ?? app.getPath(ext === 'mp4' ? 'videos' : 'documents');
+const remember = (ext: string, file: string) => keep({ dirs: { ...settings.dirs, [ext]: path.dirname(file) } });
+const winOf = (e: Electron.IpcMainInvokeEvent) => BrowserWindow.fromWebContents(e.sender)!;
+
+ipcMain.handle('rigmo:saveAs', async (e, { title, label, ext: [ext], name = '' }: Pick) => {
+  const { filePath } = await dialog.showSaveDialog(winOf(e), { title, defaultPath: path.join(lastDir(ext), name), filters: [{ name: label, extensions: [ext] }] });
+  if (!filePath) return null;
+  remember(ext, filePath);
+  granted.add(filePath);
+  return filePath;
+});
+ipcMain.handle('rigmo:write', async (_e, file: string, bytes: Uint8Array) => {
+  if (!granted.has(file)) throw new Error('Tempat simpan belum dipilih.');
+  await fs.promises.writeFile(file, bytes);
+});
+ipcMain.handle('rigmo:open', async (e, { title, label, ext, many }: Pick) => {
+  const { filePaths } = await dialog.showOpenDialog(winOf(e), { title, defaultPath: lastDir(ext[0]), filters: [{ name: label, extensions: ext }], properties: many ? ['openFile', 'multiSelections'] : ['openFile'] });
+  if (filePaths[0]) remember(ext[0], filePaths[0]);
+  return Promise.all(filePaths.map(async (f) => ({ name: path.basename(f), bytes: await fs.promises.readFile(f) })));
+});
+ipcMain.handle('rigmo:reveal', (_e, file?: string) => {
+  const at = path.resolve(file ?? ROOT), inside = at === path.resolve(ROOT) || at.startsWith(path.resolve(ROOT) + path.sep);
+  if (!inside && !granted.has(at)) return;
+  if (fs.existsSync(at) && fs.statSync(at).isDirectory()) void shell.openPath(at);
+  else shell.showItemInFolder(at);
+});
+ipcMain.handle('rigmo:folder', () => ({ path: ROOT, fixed: !!FIXED }));
+ipcMain.handle('rigmo:changeFolder', async (e) => {
+  const win = winOf(e), { filePaths } = await dialog.showOpenDialog(win, { title: 'Pilih folder kerja', defaultPath: ROOT, properties: ['openDirectory', 'createDirectory'] });
+  if (FIXED || !filePaths[0] || path.resolve(filePaths[0]) === path.resolve(ROOT)) return false;
+  await leave(win, () => {
+    keep({ root: filePaths[0] });
+    app.relaunch();
+    app.exit();
+  });
+  return true;
+});
+
+/* File .rigmo yang dibuka dengan klik ganda. Halaman menerimanya setelah siap. */
+let ready = false;
+const queue: string[] = [];
+const filesIn = (argv: string[]) => argv.filter((a) => /\.rigmo$/i.test(a) && fs.existsSync(a));
+function deliver(files: string[]) {
+  queue.push(...files);
+  const [win] = BrowserWindow.getAllWindows();
+  if (!ready || !win) return;
+  for (const f of queue.splice(0)) win.webContents.send('rigmo:file', { name: path.basename(f), bytes: fs.readFileSync(f) });
+}
+ipcMain.handle('rigmo:ready', () => {
+  ready = true;
+  deliver([]);
+});
+
+/** Pintu untuk perintah `rigmo` di komputer ini. Hanya satu alamat yang dilayani, dan hanya dengan kuncinya. */
+function door() {
+  const server = http.createServer((req, res) => {
+    if (!req.url?.startsWith('/__rigmo_order') || !api(req, res)) res.writeHead(404).end();
+  });
+  server.requestTimeout = 0;
+  server.listen(0, '127.0.0.1', () => api.openDoor(`http://127.0.0.1:${(server.address() as AddressInfo).port}`));
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
     const [win] = BrowserWindow.getAllWindows();
     if (win?.isMinimized()) win.restore();
     win?.focus();
+    deliver(filesIn(argv));
+  });
+  app.on('open-file', (e, file) => {
+    e.preventDefault();
+    deliver([file]);
   });
   app.on('window-all-closed', () => app.quit());
   void app.whenReady().then(() => {
-    session.defaultSession.setSpellCheckerEnabled(false);
-    protocol.handle('rigmo', (request) => {
+    const ses = PARTITION ? session.fromPartition(PARTITION) : session.defaultSession;
+    ses.setSpellCheckerEnabled(false);
+    ses.protocol.handle('rigmo', (request) => {
       const url = new URL(request.url);
       return url.pathname.startsWith('/__rigmo') ? store(request, url) : page(url);
     });
+    door();
+    queue.push(...filesIn(process.argv));
     open();
   });
 }

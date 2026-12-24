@@ -1,8 +1,8 @@
 /** The Last Bloom · 01 · Gold Run: kamera. Kejadian dan gerak ada di marks.ts, ride.ts dan stunt.ts.
  *  Layar selalu bergerak dari kiri ke kanan: kereta dilihat dari timur, Caleb dilihat dari utara jembatan Redrock. */
-import { SceneBuilder, type FilmSource, type ShotSpec, type TK } from '../../../studio/filmKit';
-import { TRAIN_CH, TRAIN_ID } from '../../../studio/anim/animRig';
-import type { V3 } from '../../../studio/scene';
+import { SceneBuilder, type FilmSource, type ShotSpec, type TK } from 'rigmo/studio/filmKit';
+import { TRAIN_CH, TRAIN_ID } from 'rigmo/studio/anim/animRig';
+import type { V3 } from 'rigmo/studio/scene';
 import { END, FPS, GOLD_RUN, carS, clamp, goldCar, lerp, service } from './marks';
 import rideRows from './ride.json';
 import './set';
@@ -181,7 +181,7 @@ export function buildGoldRun() {
   });
 
   // Satu mix untuk efek, udara dan musik (sound.py), jamnya sama dengan gambar.
-  b.mix(0, END, '/audio/bloom/gold-run.mp3');
+  b.mix(0, END, 'media/gold-run.mp3');
   const film = b.build(END, { aspect: '2.39:1', summary: 'Copper Valley, 1887. Satu kereta emas, satu kuda, dan terowongan Redrock.' });
   // Kereta asli No. 27 melaju tetap. Kuncinya terlihat dan bisa diubah di track kereta.
   film.actorAnim = {

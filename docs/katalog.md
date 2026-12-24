@@ -494,7 +494,7 @@ Daftar baru di `src/catalog.ts`.
 | --- | --- | --- |
 | `SceneBuilder` | `src/studio/filmKit.ts` | Menyusun scene dari kode: pemeran, gerak, akting, dialog, kuda, suara, shot kamera, slow-mo. Waktu dalam detik. |
 | `FilmSource` | `src/studio/filmKit.ts` | Bentuk scene dari kode yang ditulis ke folder project dengan `npm run scene`. |
-| `registerFilmSet` | `src/studio/filmSets.ts` | Properti, pose, dan gerak yang hanya ada di satu scene. Daftarkan berkasnya di src/films/index.ts. |
+| `registerFilmSet` | `src/studio/filmSets.ts` | Properti, pose, dan gerak yang hanya ada di satu scene. Ditulis di projects/<project>/skrip/, dimuat saat project dibuka. |
 | `asset` | `src/assets/catalog.ts` | Membuat benda dari katalog di dalam film set. |
 | `useLive` | `src/studio/ui/live.tsx` | Panel yang menyegarkan dirinya sendiri saat playhead atau slider digeser, tanpa menghitung ulang seluruh halaman. |
 | `planPath` | `src/studio/actorPath.ts` | Jalur melengkung untuk aktor, dengan rem di tikungan. |
@@ -503,8 +503,8 @@ Daftar baru di `src/catalog.ts`.
 | `attend` | `src/studio/performance.ts` | Mata lalu kepala menoleh ke target. |
 | `flowGlow` | `src/assets/flowGlow.ts` | Cahaya yang merambat di sepanjang jalur, misalnya arah aliran di dalam pipa. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
-| `bakeRide` | `src/films/last_bloom/gold_run/ride.ts` | Contoh merekam lari kuda dengan fisika Playtest menjadi data scene. |
-| `stuntPose` | `src/films/last_bloom/gold_run/stunt.ts` | Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman. |
+| `bakeRide` | `projects/the_last_bloom/skrip/gold_run/ride.ts` | Contoh merekam lari kuda dengan fisika Playtest menjadi data scene. |
+| `stuntPose` | `projects/the_last_bloom/skrip/gold_run/stunt.ts` | Contoh aksi badan yang dihitung sekali lalu diputar dari rekaman. |
 | `TakeRecorder` | `src/studio/anim/takes.ts` | Merekam gerak dari Playtest menjadi take di timeline. |
 | `ProceduralMove` | `src/studio/anim/proceduralMove.ts` | Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri. |
 | `evaluateActiveShot` | `src/studio/cameraEval.ts` | Posisi, arah, dan lensa kamera film pada satu frame. |

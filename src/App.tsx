@@ -32,7 +32,12 @@ import {
   IconTarget,
   IconView3D,
 } from './studio/ui/BlenderIcons';
-import { isDesktop } from './desktop';
+import { desktop, isDesktop, type DesktopBridge } from './desktop';
+import { listenOutside } from './studio/outside';
+import { DialogHost } from './studio/ui/Dialogs';
+import { openRigmoFiles } from './studio/ui/fileActions';
+import { FileMenu } from './studio/ui/FileMenu';
+import { openRenderDialog } from './studio/ui/RenderDialog';
 import { useEscape } from './studio/ui/escape';
 import { ShortcutHelp } from './studio/ui/ShortcutHelp';
 import { StatusBar } from './studio/ui/StatusBar';
@@ -73,7 +78,7 @@ declare global {
     jointLab?: { store: JointLabStore };
     horseLab?: { store: HorseLabStore };
     /** Diisi aplikasi desktop (desktop/preload.cjs). */
-    rigmoDesktop?: boolean;
+    rigmoDesktop?: DesktopBridge;
   }
 }
 
@@ -135,7 +140,6 @@ function MapLoadOverlay({ engine }: { engine: Engine | null }) {
 
 export function App() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const fileOpenRef = useRef<HTMLInputElement | null>(null);
 
   const studioRef = useRef<{
     engine: Engine;
@@ -234,6 +238,9 @@ export function App() {
     };
     (window as unknown as { rigmoAnomalyLog?: typeof mountAnomalyLog }).rigmoAnomalyLog = mountAnomalyLog;
 
+    const deaf = listenOutside(session, stage, window.rigmo.film);
+    desktop()?.onFile((f) => void session.ready.then(() => openRigmoFiles(session, [f])));
+
     const inst = { engine, session, stage };
     studioRef.current = inst;
     setStudio(inst);
@@ -291,6 +298,7 @@ export function App() {
     document.addEventListener('pointerlockchange', syncHud);
 
     return () => {
+      deaf();
       document.removeEventListener('pointerlockchange', syncHud);
       window.clearInterval(fpsTimer);
       ro.disconnect();
@@ -308,7 +316,7 @@ export function App() {
     if (!studio) return 'init';
     const { session: s, stage: g } = studio, { playing } = s;
     return [
-      s.docId, s.file.activeProjectId, s.editRev, s.saveState, playing ? playKey() : s.exactFrame.toFixed(2), playing,
+      s.docId, s.file.activeProjectId, s.editRev, s.saveState, s.scriptError, playing ? playKey() : s.exactFrame.toFixed(2), playing,
       s.viewMode, s.studioMode, s.lockCameraToView, s.showPiP, s.showOverlays, s.gizmoMode, s.autoKey, s.muted, s.previewActive,
       s.spectatorPositioning, s.spectatorSpeed, s.spectatorShiftSpeed, JSON.stringify(s.pickMode), s.selectedCameraId, JSON.stringify(s.selectedItem),
       s.selectedKeys.map((k) => k.keyId).join(), s.timeline.uiKey, playing ? '' : s.simCachedUpTo, playing ? '' : s.animUiKey, s.sceneRecUiKey, s.castPanelKind,
@@ -585,30 +593,7 @@ export function App() {
                 )}
               </div>
 
-              {openMenu === 'file' && (
-                <div className="absolute left-0 top-[24px] z-50 w-[260px] rounded-[6px] bg-[#181818] p-[4px] shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                  {(
-                    [
-                      ['Buka file .rigmo…', 'jadi project baru', () => fileOpenRef.current?.click()],
-                      ['Simpan', keyLabel('save'), () => void session.saveNow()],
-                      ['Simpan salinan .rigmo…', 'ekspor', () => session.exportRigmoDownload()],
-                    ] as const
-                  ).map(([label, meta, fn]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        fn();
-                      }}
-                      className="group flex h-[22px] w-full cursor-pointer items-center justify-between rounded-[3px] px-[8px] text-left text-[11px] text-[#E6E6E6] hover:bg-[#4772B3] hover:text-white"
-                    >
-                      <span>{label}</span>
-                      <span className="text-[10.5px] text-[#9E9E9E] group-hover:text-[#DCE6F6]">{meta}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              {openMenu === 'file' && <FileMenu session={session} stage={stage} onClose={() => setOpenMenu(null)} />}
 
               {openMenu === 'edit' && (
                 <div className={`absolute left-[38px] top-[24px] z-50 w-[210px] ${BL_MENU_CLS}`}>
@@ -713,22 +698,6 @@ export function App() {
             </div>
           )}
 
-          <input
-            ref={fileOpenRef}
-            type="file"
-            accept=".rigmo,.json"
-            className="hidden"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (!f || !session) return;
-              try {
-                session.importRigmoText(await f.text());
-              } catch (err) {
-                alert(err instanceof Error ? err.message : 'Invalid .rigmo file');
-              }
-            }}
-          />
         </div>
 
         {/* Tengah: status mode (Terbang / Auto-key / Pratinjau / Eyedropper), bukan banner di viewport */}
@@ -742,12 +711,8 @@ export function App() {
               <button
                 type="button"
                 disabled={!!stage.renderJob && ['rendering', 'audio', 'encoding'].includes(stage.renderJob.state)}
-                onClick={() => {
-                  const slug = (session.file.title || 'film').replace(/[^\w-]+/g, '_').slice(0, 40);
-                  const job = `${slug}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
-                  stage.startFilmRender({ job, scope: 'all' }).catch((err) => alert(String(err)));
-                }}
-                title="Render seluruh scene (frame-baked, 1920×1080) ke renders/<job>/<job>.mp4"
+                onClick={() => openRenderDialog(session, stage)}
+                title="Render film ke MP4. Bagian, ukuran, dan tempat simpannya dipilih dulu"
                 className="flex h-[20px] cursor-pointer items-center rounded-[4px] bg-[#545454] px-[8px] text-[11px] text-[#E6E6E6] hover:bg-[#656565] disabled:cursor-default disabled:opacity-50"
               >
                 Render Film
@@ -1628,16 +1593,23 @@ export function App() {
                           Batal
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            stage.renderJob = null;
-                            session?.notify();
-                          }}
-                          className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]"
-                        >
-                          Tutup
-                        </button>
+                        <>
+                          {stage.renderJob.state === 'done' && desktop() && (
+                            <button type="button" onClick={() => void desktop()!.reveal(stage.renderJob!.out)} className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]">
+                              Tunjukkan file
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stage.renderJob = null;
+                              session?.notify();
+                            }}
+                            className="cursor-pointer rounded bg-[#333] px-1.5 py-0.5 text-[10px] hover:bg-[#444]"
+                          >
+                            Tutup
+                          </button>
+                        </>
                       )}
                     </div>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded bg-[#333]">
@@ -1839,6 +1811,7 @@ export function App() {
 
       {studio && session && <StatusBar session={session} engine={studio.engine} contexts={keyContexts(studio)} onHelp={() => setHelpOpen(true)} />}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
+      {session && <DialogHost session={session} />}
     </div>
     </RefreshContext>
   );

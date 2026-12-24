@@ -37,12 +37,12 @@ for (const [id, a] of Object.entries(ASSETS) as Array<[AssetId, AssetEntry]>) {
 }
 for (const m of BASE_MAPS) statSync('public' + m.thumb);
 
-/* Mesin dan Studio tidak pernah menyebut satu project. Yang khusus satu film tinggal di src/films. */
+/* Mesin dan Studio tidak pernah menyebut satu project. Yang khusus satu film tinggal di folder project-nya. */
 const projects = readdirSync('projects'), scenes = projects.flatMap((p) => readdirSync(`projects/${p}/scenes`).map((f) => f.slice(0, -5)));
-for (const f of code.filter((f) => !f.startsWith('src/films'))) {
+for (const f of code) {
   const text = read(f);
-  for (const id of [...projects, ...scenes]) assert.ok(!text.includes(`'${id}'`), `${f} menyebut ${id}: pindahkan ke src/films`);
-  if (!f.endsWith('rigmoStage.ts') && !f.endsWith('catalog.ts')) assert.ok(!/from '[^']*\/films\//.test(text), `${f} mengimpor kode film`);
+  for (const id of [...projects, ...scenes]) assert.ok(!text.includes(`'${id}'`), `${f} menyebut ${id}: pindahkan ke projects/<project>/skrip`);
+  assert.ok(!/from '[^']*\/skrip\//.test(text), `${f} mengimpor kode film`);
 }
 
 const doc = 'docs/katalog.md';

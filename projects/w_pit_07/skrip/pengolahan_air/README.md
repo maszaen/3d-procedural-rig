@@ -7,7 +7,7 @@ Film klien: air tambang dari sump, delapan kolam, pengolahan dengan PAC, titik p
 | --- | --- |
 | Kamera (disusun pemilik project), popup, look | `projects/w_pit_07/scenes/wp07_pengolahan_air.json` |
 | Operator PAC, flok, cahaya di pipa, kolam menyala | `set.ts`, memakai aksi bawaan map di `src/sim/wPit07/film.ts` |
-| Narasi Roxy, musik, dan efek dalam satu mix | `public/audio/wpit07/pengolahan-air.mp3` |
+| Narasi Roxy, musik, dan efek dalam satu mix | `projects/w_pit_07/media/pengolahan-air.mp3` |
 | Huruf popup, layar SPARING, dan label: Google Sans | `public/fonts/`, lewat `src/graphics/font.ts` |
 | Naskah, rekaman mentah, versi lama | `arsip/bahan/mine-film/wp07/film/` |
 

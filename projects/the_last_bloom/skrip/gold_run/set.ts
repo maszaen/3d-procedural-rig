@@ -1,17 +1,17 @@
 /** The Last Bloom · 01 · Gold Run: Ranger, Caleb, peti emas, debu dan asap di atas satu jam (`marks.ts`).
  *  Keretanya kereta asli peta (Copper Valley No. 27). Posisinya dikunci lewat track kereta di proyek. */
 import * as T from 'three';
-import { registerFilmSet, type FilmSet, type FilmSetActors, type FilmSetWorld } from '../../../studio/filmSets';
-import { blendBakedWorldPoses, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../../sim/worldPose';
-import { DIM } from '../../../sim/dims';
-import { solveTwoBone } from '../../../sim/mathx';
-import { blendHorseSnapshots } from '../../../sim/horseLocomotion';
-import { DECK } from '../../../sim/train';
-import { FaceRig, type Expression } from '../../../sim/face';
+import { registerFilmSet, type FilmSet, type FilmSetActors, type FilmSetWorld } from 'rigmo/studio/filmSets';
+import { blendBakedWorldPoses, createWorldPose, rebuildDerivedJoints, type WorldPose } from 'rigmo/sim/worldPose';
+import { DIM } from 'rigmo/sim/dims';
+import { solveTwoBone } from 'rigmo/sim/mathx';
+import { blendHorseSnapshots } from 'rigmo/sim/horseLocomotion';
+import { DECK } from 'rigmo/sim/train';
+import { FaceRig, type Expression } from 'rigmo/sim/face';
 import { unpackRide, type HorseFrame } from './ride';
 import { STUNT, stuntPose } from './stunt';
-import { CHEST, goldBar, goldChest, satchel, strapMaterial } from '../../../assets/goldProps';
-import { puffCloud, type Puff } from '../../../assets/puffs';
+import { CHEST, goldBar, goldChest, satchel, strapMaterial } from 'rigmo/assets/goldProps';
+import { puffCloud, type Puff } from 'rigmo/assets/puffs';
 import { END, FPS, GOLD_RUN, SHOT, GRABS, LID, PRIZE, carS, clamp, ease, goldCar } from './marks';
 import rideRows from './ride.json';
 

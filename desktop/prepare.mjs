@@ -56,7 +56,7 @@ async function halaman() {
 
 export async function prepare({ dev = false } = {}) {
   mkdirSync(cache, { recursive: true });
-  await bundle({ entryPoints: ['desktop/main.ts'], outfile: join(cache, 'main.mjs'), bundle: true, platform: 'node', format: 'esm', external: ['electron'], logLevel: 'warning' });
+  await bundle({ entryPoints: ['desktop/main.ts'], outfile: join(cache, 'main.mjs'), bundle: true, platform: 'node', format: 'esm', external: ['electron', 'esbuild'], logLevel: 'warning', banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } });
   copyFileSync('desktop/preload.cjs', join(cache, 'preload.cjs'));
   const env = { ...process.env, RIGMO_ROOT: process.env.RIGMO_ROOT ?? root, RIGMO_PAGES: [pages, join(root, 'public')].join(delimiter) };
   delete env.ELECTRON_RUN_AS_NODE;

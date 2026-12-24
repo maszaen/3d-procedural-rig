@@ -45,6 +45,9 @@ export function registerFilmSet(projectId: string, spec: FilmSetSpec) {
   registry.set(projectId, spec);
 }
 
+/** Skrip project lain akan dimuat, atau skrip yang sama dimuat ulang. */
+export const forgetFilmSets = () => registry.clear();
+
 export function filmSetSpec(projectId: string) {
   return registry.get(projectId);
 }

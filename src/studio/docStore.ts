@@ -148,30 +148,41 @@ export async function diskList(): Promise<DocMeta[] | null> {
   }
 }
 
-export async function diskGet(id: string): Promise<string | null> {
+/** `stamp` = sidik isinya di disk, lihat server/projectStore.ts. */
+export async function diskGet(id: string): Promise<{ text: string; stamp: string } | null> {
   try {
     const r = await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}`);
-    return r.ok ? await r.text() : null;
+    return r.ok ? { text: await r.text(), stamp: r.headers.get('X-Stamp') ?? '' } : null;
   } catch {
     return null;
   }
 }
 
-/**
- * Tulis project ke disk. `base` = `savedAt` versi disk yang jadi dasar editan: bila disk sudah berubah sejak itu
- * (git pull, AI mengedit filenya) hasilnya `conflict` dan tidak ada yang ditimpa.
- */
-export async function diskPut(id: string, text: string, { base, keepalive = false }: { base?: string; keepalive?: boolean } = {}): Promise<'ok' | 'conflict' | 'offline'> {
+export async function diskStamp(id: string): Promise<string> {
   try {
-    const r = await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}${base === undefined ? '' : `&base=${encodeURIComponent(base)}`}`, {
+    const r = await fetch(`/__rigmo_doc?id=${encodeURIComponent(id)}&stamp`);
+    return r.ok ? ((await r.json()) as { stamp: string }).stamp : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Tulis project ke disk. `base` = sidik versi disk yang jadi dasar editan: bila disk sudah berubah sejak itu (git pull,
+ * AI mengedit filenya) hasilnya `conflict` dan tidak ada yang ditimpa. `from` = project asal, suara dan skripnya ikut.
+ */
+export async function diskPut(id: string, text: string, { base, from, keepalive = false }: { base?: string; from?: string; keepalive?: boolean } = {}): Promise<{ state: 'ok' | 'conflict' | 'offline'; stamp: string }> {
+  try {
+    const q = new URLSearchParams({ id, ...(base !== undefined && { base }), ...(from && { from }) });
+    const r = await fetch(`/__rigmo_doc?${q}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: text,
       keepalive: keepalive && text.length < 60000,
     });
-    return r.ok ? 'ok' : r.status === 409 ? 'conflict' : 'offline';
+    return { state: r.ok ? 'ok' : r.status === 409 ? 'conflict' : 'offline', stamp: r.ok ? ((await r.json()) as { stamp?: string }).stamp ?? '' : '' };
   } catch {
-    return 'offline';
+    return { state: 'offline', stamp: '' };
   }
 }
 

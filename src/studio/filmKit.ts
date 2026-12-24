@@ -53,7 +53,7 @@ export function fstopToBlur(fstop: number) {
   return Math.max(0, +(17 / Math.max(1, fstop) - 1.06).toFixed(2));
 }
 
-/** Scene yang ditulis sebagai kode: ekspor `default` dari src/films/<film>/<scene>/scene.ts, lalu `npm run scene -- <film>/<scene>`. */
+/** Scene yang ditulis sebagai kode: ekspor `default` dari projects/<project>/skrip/<scene>/scene.ts, lalu `npm run scene -- <project>/<scene>`. */
 export interface FilmSource {
   /** Folder di `projects/`. Dibuat bila belum ada. */
   project: string;
@@ -368,17 +368,17 @@ export class SceneBuilder {
   private musicTracks: AudioTrack[] = [];
   private ambienceTracks: AudioTrack[] = [];
   /** Musik (detik skrip t0→t1) dari katalog suara atau url sendiri. Mengecil sendiri saat ada dialog. */
-  music(t0: number, t1: number, what: RecordingId | `/${string}`, gain = 0.6, fadeIn = 1.5, fadeOut = 2, offset = 0) {
+  music(t0: number, t1: number, what: RecordingId | `/${string}` | `media/${string}`, gain = 0.6, fadeIn = 1.5, fadeOut = 2, offset = 0) {
     this.musicTracks.push({ url: urlOf(what), f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
     return this;
   }
   /** Suasana (angin, jangkrik, keramaian), diulang bila lebih pendek dari rentang. */
-  ambience(t0: number, t1: number, what: RecordingId | `/${string}`, gain = 0.35, fadeIn = 2, fadeOut = 2, offset = 0) {
+  ambience(t0: number, t1: number, what: RecordingId | `/${string}` | `media/${string}`, gain = 0.35, fadeIn = 2, fadeOut = 2, offset = 0) {
     this.ambienceTracks.push({ url: urlOf(what), f0: this.f(t0), f1: this.f(t1), gain, fadeIn, fadeOut, offset });
     return this;
   }
   /** Satu file berisi mix jadi. Selama diputar, efek, derap, dan musik lain diam. */
-  mix(t0: number, t1: number, url: `/${string}`) {
+  mix(t0: number, t1: number, url: `/${string}` | `media/${string}`) {
     this.musicTracks.push({ url, f0: this.f(t0), f1: this.f(t1), gain: 1, fadeIn: 0, fadeOut: 0, offset: 0, direct: true });
     return this;
   }

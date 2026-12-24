@@ -20,7 +20,7 @@ Rekaman, efek, dan musik ada di [katalog](../../../docs/katalog.md#efek-suara), 
 | Kendali penuh | Satu mix jadi untuk seluruh scene: `b.mix(0, panjang, '/audio/film/scene.mp3')`. Selama diputar suara lain diam |
 
 Mix jadi cocok kalau bunyi kontaknya harus pas sampai per sampel. Contoh yang hidup: Gold Run (`cues.ts` mengukur jarak
-sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya) di `src/films/last_bloom/gold_run/`.
+sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya) di `projects/the_last_bloom/skrip/gold_run/`.
 
 Musik di `public/audio/music` karya Kevin MacLeod: kreditnya wajib masuk deskripsi video.
 

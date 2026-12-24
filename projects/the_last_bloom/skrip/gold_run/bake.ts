@@ -2,10 +2,10 @@
  *  npm run ts -- src/films/last_bloom/gold_run/bake.ts
  *  Gerak Caleb di gerbong dihitung terhadap rekaman ini, jadi ulangi keduanya bersama-sama. */
 import { writeFileSync } from 'node:fs';
-import { Terrain } from '../../../sim/terrain';
-import { Kit } from '../../../sim/kit';
-import { buildTown } from '../../../sim/town';
-import { HorseModel } from '../../../sim/horseModel';
+import { Terrain } from 'rigmo/sim/terrain';
+import { Kit } from 'rigmo/sim/kit';
+import { buildTown } from 'rigmo/sim/town';
+import { HorseModel } from 'rigmo/sim/horseModel';
 import { bakeRide, packRide } from './ride';
 
 const ground = new Terrain();

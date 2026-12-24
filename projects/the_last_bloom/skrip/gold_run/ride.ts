@@ -1,13 +1,13 @@
 /** Ranger: menunggu di jembatan Redrock, mengejar kereta, berlari sendiri di samping gerbong, lalu mengerem di mulut terowongan. */
-import type { HorseSnapshot } from '../../../sim/horseLocomotion';
-import { HorseLocomotion } from '../../../sim/horseLocomotion';
-import type { HorseModel } from '../../../sim/horseModel';
-import { HorseMountController } from '../../../sim/horseRider';
-import { Locomotion } from '../../../sim/locomotion';
-import { ActionMachine } from '../../../sim/actionMachine';
-import { Rig } from '../../../sim/rig';
-import type { Terrain } from '../../../sim/terrain';
-import { copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../../sim/worldPose';
+import type { HorseSnapshot } from 'rigmo/sim/horseLocomotion';
+import { HorseLocomotion } from 'rigmo/sim/horseLocomotion';
+import type { HorseModel } from 'rigmo/sim/horseModel';
+import { HorseMountController } from 'rigmo/sim/horseRider';
+import { Locomotion } from 'rigmo/sim/locomotion';
+import { ActionMachine } from 'rigmo/sim/actionMachine';
+import { Rig } from 'rigmo/sim/rig';
+import type { Terrain } from 'rigmo/sim/terrain';
+import { copyWorldPose, createWorldPose, rebuildDerivedJoints, type WorldPose } from 'rigmo/sim/worldPose';
 import type * as THREE from 'three';
 import { ABREAST, BACK, END, FPS, GO, LEAP, V, beside, carS, clamp, ease, lerp } from './marks';
 

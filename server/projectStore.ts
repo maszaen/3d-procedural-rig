@@ -3,9 +3,12 @@
  *
  *   projects/<project>/project.json          judul, daftar map, urutan scene
  *   projects/<project>/scenes/<scene>.json   satu file per scene (kamera, gerak, look)
+ *   projects/<project>/media/                suara milik project (server/media.ts)
+ *   projects/<project>/skrip/                kode khusus film ini (server/scripts.ts)
  *
  * Hanya file yang isinya berubah yang ditulis. Yang dihapus dipindah ke `rigmo-data/trash/`, bukan dibuang.
  */
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,9 +31,12 @@ export function prettyJson(value: unknown, indent = ''): string {
   return `{\n${rows.join(',\n')}\n${indent}}`;
 }
 
+/** Nama folder yang aman dipakai sebagai id. */
+export const safeId = (id: string) => /^[\w.-]{1,100}$/.test(id) && !id.startsWith('.');
+
 export function projectStore(root: string) {
   const dir = path.join(root, 'projects'), trash = path.join(root, 'rigmo-data', 'trash');
-  const safe = (id: string) => /^[\w.-]{1,100}$/.test(id) && !id.startsWith('.');
+  const safe = safeId;
   const home = (id: string) => path.join(dir, id);
   const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8')) as Json;
   const write = (file: string, value: unknown) => {
@@ -70,6 +76,25 @@ export function projectStore(root: string) {
     },
     remove(id: string) {
       if (safe(id)) toTrash(home(id), id);
+    },
+    /** Sidik isi project di disk, '' kalau belum ada. Berubah juga saat filenya diedit dari luar aplikasi. */
+    stamp(id: string): string {
+      const file = path.join(home(id), 'project.json');
+      if (!safe(id) || !fs.existsSync(file)) return '';
+      const text = fs.readFileSync(file), hash = createHash('sha1').update(text);
+      for (const s of (JSON.parse(text.toString('utf8')) as { scenes?: string[] }).scenes ?? []) {
+        const scene = path.join(home(id), 'scenes', `${s}.json`);
+        if (fs.existsSync(scene)) hash.update(fs.readFileSync(scene));
+      }
+      return hash.digest('hex').slice(0, 16);
+    },
+    /** Suara dan skrip project ikut saat project-nya diduplikat. */
+    copyExtras(from: string, to: string) {
+      if (!safe(from) || !safe(to)) return;
+      for (const part of ['media', 'skrip']) {
+        const src = path.join(home(from), part), dst = path.join(home(to), part);
+        if (fs.existsSync(src) && !fs.existsSync(dst)) fs.cpSync(src, dst, { recursive: true });
+      }
     },
   };
 }

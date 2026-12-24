@@ -11,7 +11,7 @@
  "aiStage": {
   "actors": [],
   "keys": [],
-  "music": [{"url":"/audio/wpit07/pengolahan-air.mp3","f0":0,"f1":1197,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
+  "music": [{"url":"media/pengolahan-air.mp3","f0":0,"f1":1197,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
  },
  "cinematography": {
   "aspect": "16:9",

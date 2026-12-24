@@ -1,8 +1,8 @@
 /** Gerak Caleb di luar pelana: berdiri di punggung kuda, lompat ke gerbong, ambil emas, lompat balik.
  *  Posisi sendi per bingkai disimpan dalam kerangka gerbong emas (kiri, atas, depan; mm), lalu dibawa ke dunia. */
 import * as T from 'three';
-import { createWorldPose, rebuildDerivedJoints, type WorldPose } from '../../../sim/worldPose';
-import { DIM } from '../../../sim/dims';
+import { createWorldPose, rebuildDerivedJoints, type WorldPose } from 'rigmo/sim/worldPose';
+import { DIM } from 'rigmo/sim/dims';
 import { FPS, clamp, goldCar } from './marks';
 import data from './stunt.json';
 

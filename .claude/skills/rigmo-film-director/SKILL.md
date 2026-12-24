@@ -1,6 +1,6 @@
 ---
 name: rigmo-film-director
-description: Panduan membuat dan merevisi FILM (scene sinematik) dan MAP di Rigmo Max. Cara pemilik project menilai, alur kerja sutradara, API SceneBuilder, kamera, verifikasi tanpa render penuh, membangun distrik dan interior, dan daftar jebakan yang sudah pernah terjadi. WAJIB dibaca sebelum menulis scene di src/films, filmKit.ts, atau src/sim/{town,districts,frontier,pinecrest}.ts.
+description: Panduan membuat dan merevisi FILM (scene sinematik) dan MAP di Rigmo Max. Cara pemilik project menilai, alur kerja sutradara, API SceneBuilder, kamera, verifikasi tanpa render penuh, membangun distrik dan interior, dan daftar jebakan yang sudah pernah terjadi. WAJIB dibaca sebelum menulis scene di projects/<project>/skrip, filmKit.ts, atau src/sim/{town,districts,frontier,pinecrest}.ts.
 ---
 
 # Rigmo Film Director
@@ -13,7 +13,7 @@ Mulai dari skill `rigmo-studio` (katalog dan aturan). Lalu:
 - `reference/pitfalls.md`: semua jebakan yang sudah terjadi dan perbaikannya.
 - Skill `map-explainer`: koordinat semua tempat di Copper Valley.
 
-Contoh hidup yang selalu diuji: `src/films/last_bloom/gold_run/` (`npm test gold-run`).
+Contoh hidup yang selalu diuji: `projects/the_last_bloom/skrip/gold_run/` (`npm test gold-run`).
 
 ## Cara pemilik project menilai (penuhi SEBELUM menyerahkan)
 
@@ -39,13 +39,13 @@ kuncinya di JSON itu, sesudah diminta.
 ## Alur satu scene
 
 1. Baca naskah dan `map-explainer`. Tentukan rute dan tempat dengan koordinat nyata, bukan tebakan.
-2. Tulis `src/films/<film>/<scene>/scene.ts`: ekspor `default` berbentuk `FilmSource`. Jam adegan di `marks.ts`, relatif ke
+2. Tulis `projects/<project>/skrip/<scene>/scene.ts`: ekspor `default` berbentuk `FilmSource`. Jam adegan di `marks.ts`, relatif ke
    beberapa jangkar, bukan detik lepas.
 3. `npm run types`, lalu ukur gerak dari skrip (`verification.md`): tabrakan, berhenti tak sengaja, saling tembus, garis
    pandang. Rute yang melenceng dipecah di titik belok.
-4. Properti atau gerak khusus scene masuk `registerFilmSet` di `set.ts`, terdaftar di `src/films/index.ts`. Benda yang bisa
+4. Properti atau gerak khusus scene masuk `registerFilmSet` di `set.ts`, diimpor `projects/<project>/skrip/index.ts`. Benda yang bisa
    dipakai film lain masuk `src/assets`.
-5. `npm run scene -- <film>/<scene>`, lalu lihat tiap shot dengan `npm run film`.
+5. `npm run scene -- <project>/<scene>`, lalu lihat tiap shot dengan `npm run film`.
 6. Grafis dari katalog (`b.graphic`), suara dari katalog (`b.sfx`, `b.music`, `b.ambience`) atau satu mix jadi (`b.mix`).
 7. Periksa sesuai `.agents/skills/rigmo-motion-review`. Laporkan jujur apa yang dicek dan yang belum.
 

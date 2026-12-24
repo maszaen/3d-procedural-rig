@@ -2,6 +2,7 @@
  * Pemutar suara film, satu untuk Studio dan ekspor: yang terdengar saat diputar sama dengan yang masuk ke video.
  * Dialog, musik, suasana, efek di timeline, derap kuda, dan musik penanda dicampur di sini, menurut posisi kamera film.
  */
+import { mediaUrl } from '../studio/media';
 import { cameraWindBuffer } from '../studio/cameraWind';
 import type { AudioTrack, RigmoProject } from '../studio/rigmoFormat';
 import type { Line } from '../studio/scene';
@@ -46,7 +47,6 @@ interface Voice {
   offset: number;
 }
 
-const siteUrl = (url: string) => ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/?$/, '/') + url.replace(/^\/+/, '');
 
 /** Rekaman yang sudah dimuat, dipakai bersama pratinjau dan ekspor. `null` = gagal. */
 const ready = new Map<string, AudioBuffer | null>();
@@ -55,7 +55,7 @@ function load(url: string): Promise<AudioBuffer | null> {
   let job = loading.get(url);
   if (!job) {
     // Konteks offline boleh dipakai sebelum ada klik. Konteks biasa tidak.
-    job = fetch(siteUrl(url))
+    job = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((raw) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(raw))
       .catch(() => null);
@@ -67,12 +67,12 @@ function load(url: string): Promise<AudioBuffer | null> {
 
 function clipsOf(p: RigmoProject): Clip[] {
   const track = (t: AudioTrack, bus: Bus, i: number): Clip => ({
-    key: `${bus}${i}`, bus: t.direct ? 'direct' : bus, url: t.url, from: t.f0 / p.fps, to: t.f1 / p.fps,
+    key: `${bus}${i}`, bus: t.direct ? 'direct' : bus, url: mediaUrl(t.url), from: t.f0 / p.fps, to: t.f1 / p.fps,
     gain: t.gain, fadeIn: t.fadeIn, fadeOut: t.fadeOut, offset: t.offset ?? 0, loop: bus === 'ambience', full: t.direct,
   });
   return [
     ...p.aiStage.keys.filter((k): k is Line => k.kind === 'line' && !!k.voice).map((k): Clip => ({
-      key: k.id, bus: 'voice', url: k.voice!.src, from: k.frame / p.fps, to: k.frame / p.fps + k.voice!.duration,
+      key: k.id, bus: 'voice', url: mediaUrl(k.voice!.src), from: k.frame / p.fps, to: k.frame / p.fps + k.voice!.duration,
       gain: (k.voice!.gain ?? 1) * 1.15, fadeIn: 0, fadeOut: 0, offset: 0, who: k.actor,
     })),
     ...(p.aiStage.music ?? []).map((t, i) => track(t, 'music', i)),

@@ -1,0 +1,122 @@
+/** Uji jalur keluar masuk di aplikasi desktop: skrip project, editan dari luar, perintah `rigmo`, file .rigmo, dan render.
+ *    npm run test:standalone */
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { ALL_FORMATS, FilePathSource, Input } from 'mediabunny';
+import { clean, quit, root, start } from './desktop-app.mjs';
+
+const t0 = Date.now(), cli = join(process.cwd(), 'scripts', 'rigmo.mjs'), sound = join(process.cwd(), 'public', 'audio', 'sfx', 'horse_snort.mp3');
+const rigmo = async (...args) => (await promisify(execFile)(process.execPath, [cli, ...args], { cwd: root })).stdout;
+let n = 0;
+const ok = (v, text) => {
+  assert.ok(v, text);
+  n++;
+  if (process.env.RINCI) console.log(((Date.now() - t0) / 1000).toFixed(1), text);
+};
+const { app, page, errors } = await start(process.env.RIGMO_TERPASANG);
+try {
+  const S = (f, a) => page.evaluate(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a]);
+  const until = (f, a) => page.waitForFunction(([src, a]) => new Function('S', 'a', `return (${src})(S, a)`)(window.rigmo.session, a), [f.toString(), a], { timeout: 15000 });
+  /* Dialog sistem dijawab oleh uji. */
+  const answer = (p) => app.evaluate(({ dialog }, p) => {
+    dialog.showSaveDialog = async () => ({ filePath: p.save ?? '' });
+    dialog.showOpenDialog = async () => ({ filePaths: p.open ?? [] });
+  }, p);
+  await page.evaluate(async () => {
+    await window.rigmo.session.newProject('Uji Keluar Masuk', 'parkour');
+    window.rigmo.session.setStudioMode('animate');
+  });
+  const home = join(root, 'projects', 'uji_keluar_masuk'), scene = join(home, 'scenes', readdirSync(join(home, 'scenes'))[0]);
+
+  /* Skrip ditulis di disk, langsung dipakai. Salah tulis tidak menghentikan aplikasi. */
+  const script = (text) => writeFileSync(join(home, 'skrip', 'index.ts'), text);
+  mkdirSync(join(home, 'skrip'));
+  script(`import { registerFilmSet } from 'rigmo/studio/filmSets';\nimport * as THREE from 'three';\n(window as any).tanda = [typeof registerFilmSet, new THREE.Vector3(1, 2, 2).length() as number];`);
+  await page.waitForFunction(() => window.tanda, null, { timeout: 15000 });
+  assert.deepEqual(await page.evaluate(() => window.tanda), ['function', 3]);
+  ok(await S((S) => S.scriptError === ''), 'skrip project dimuat dari disk dan memakai mesin yang sedang berjalan');
+  script(`import './hilang';`);
+  await until((S) => S.scriptError.includes('hilang'));
+  ok((await page.getByText('Skrip bermasalah').count()) === 1, 'skrip yang salah diberitahukan');
+  const id = await S((S) => S.project.id);
+  script(`import { registerFilmSet } from 'rigmo/studio/filmSets';\nregisterFilmSet('${id}', { build: () => ({ update: () => { throw new Error('jatuh'); }, hide() {} }) });`);
+  await until((S) => S.scriptError === 'jatuh');
+  ok(errors.length === 0, 'kesalahan di tengah skrip tidak menghentikan editor');
+  script('export {};');
+  await until((S) => S.scriptError === '');
+
+  /* File scene diedit dari luar. */
+  const edited = JSON.parse(readFileSync(scene, 'utf8'));
+  writeFileSync(scene, JSON.stringify({ ...edited, title: 'Diedit dari luar' }));
+  await until((S) => S.project.title === 'Diedit dari luar');
+  await S((S) => S.undo());
+  ok(await S((S) => S.project.title === 'Scene 01'), 'editan dari luar langsung tampil dan bisa dibatalkan');
+  await S((S) => S.saveNow());
+  ok(readFileSync(scene, 'utf8').includes('"Scene 01"') && (await S((S) => S.saveState)) === 'saved', 'tulisan sendiri tidak dianggap bentrok');
+  await S((S) => { S.updateProjectMeta(S.project.id, { title: 'Diedit di sini' }); });
+  writeFileSync(scene, JSON.stringify({ ...edited, title: 'Diedit bersamaan' }));
+  await until((S) => S.saveState === 'conflict');
+  ok(await S((S) => S.project.title === 'Diedit di sini'), 'editan di dua tempat tidak saling menimpa');
+  await S((S) => S.resolveConflict('mine'));
+
+  /* Perintah dari luar. */
+  const status = JSON.parse(await rigmo('status'));
+  ok(status.project === 'uji_keluar_masuk' && status.script === 'baik', 'rigmo status');
+  writeFileSync(join(root, 'ubah.ts'), `export default ({ session }: { session: any }) => { session.addCamera([4, 3, 8], [0, 1, 0], 28); return session.cameras.length as number; };`);
+  ok(JSON.parse(await rigmo('jalankan', 'ubah.ts')).result === 2, 'rigmo jalankan mengubah project yang terbuka');
+  await S((S) => S.undo());
+  ok(await S((S) => S.cameras.length === 1), 'hasilnya satu langkah undo');
+  await S((S) => { S.setViewMode('free', false); S.seek(33); });
+  await rigmo('gambar', '--frame=4', '--lebar=480', '--keluar=gambar');
+  ok(readFileSync(join(root, 'gambar', '00004.jpg')).length > 5000 && (await S((S) => S.frame === 33 && S.viewMode === 'free')), 'rigmo gambar, dan layar user kembali seperti semula');
+  await assert.rejects(rigmo('buka', 'tidak_ada'), /tidak ada/);
+
+  /* Suara milik project, lalu project utuh jadi satu file dan dibuka lagi. */
+  copyFileSync(sound, join(root, 'dengus kuda.mp3'));
+  ok(await page.evaluate(async () => (await fetch('/__rigmo_media/uji_keluar_masuk/dengus%20kuda.mp3', { method: 'POST', body: await (await fetch('/audio/sfx/horse_snort.mp3')).arrayBuffer() })).json().then((r) => r.name === 'dengus-kuda.mp3')), 'suara masuk ke folder project');
+  await S((S) => { S.project.aiStage.music = [{ url: 'media/dengus-kuda.mp3', f0: 2, f1: 40, gain: 1, fadeIn: 0, fadeOut: 0, direct: true }]; S.commit(); });
+  await answer({ save: join(root, 'cadangan.rigmo') });
+  await page.keyboard.press('Control+Shift+s');
+  await until((S) => S.sceneRecResult?.text.startsWith('Project tersimpan'));
+  ok(readFileSync(join(root, 'cadangan.rigmo')).subarray(0, 2).toString() === 'PK', 'project tersimpan sebagai satu file');
+  await answer({ open: [join(root, 'cadangan.rigmo')] });
+  await page.keyboard.press('Control+o');
+  await page.getByRole('button', { name: 'Pakai skripnya' }).click();
+  await until((S) => S.docId === 'uji_keluar_masuk_2');
+  const copy = join(root, 'projects', 'uji_keluar_masuk_2');
+  ok(existsSync(join(copy, 'media', 'dengus-kuda.mp3')) && existsSync(join(copy, 'skrip', 'index.ts')), 'suara dan skripnya ikut');
+
+  /* Bagian project sebagai file sendiri. */
+  await S((S) => { S.look.set('contrast', 2.5); });
+  for (const [menu, kind] of [['Ekspor look scene ini…', 'look'], ['Ekspor map scene ini…', 'map'], ['Ekspor kamera terpilih…', 'kamera']]) {
+    await answer({ save: join(root, `${kind}.rigmo`) });
+    await page.getByRole('button', { name: 'File', exact: true }).click();
+    await page.getByRole('button', { name: menu }).click();
+    for (let i = 0; i < 50 && !existsSync(join(root, `${kind}.rigmo`)); i++) await page.waitForTimeout(100);
+    ok(JSON.parse(readFileSync(join(root, `${kind}.rigmo`), 'utf8')).rigmo === kind, `ekspor ${kind}`);
+  }
+  await S((S) => S.look.reset('contrast'));
+  await answer({ open: ['look', 'map', 'kamera'].map((k) => join(root, `${k}.rigmo`)) });
+  await page.keyboard.press('Control+o');
+  await until((S) => S.cameras.length === 2);
+  ok(await S((S) => S.look.at().contrast === 2.5 && S.mapLib.items.length === 1), 'look, map, dan kamera masuk lagi');
+
+  /* Render ke tempat pilihan, tanpa program lain. */
+  await rigmo('buka', 'uji_keluar_masuk');
+  const said = await rigmo('render', '--keluar=hasil/film uji.mp4', '--ukuran=720', '--dari=2', '--sampai=14').catch((e) => { throw new Error(e.stderr || e.message); });
+  const film = join(root, 'hasil', 'film uji.mp4');
+  ok(said.includes('12 frame tersimpan') && existsSync(film), 'rigmo render');
+  const input = new Input({ source: new FilePathSource(film), formats: ALL_FORMATS }), v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
+  ok((await v.computePacketStats()).packetCount === 12 && (await v.getDisplayWidth?.() ?? v.displayWidth) === 1280, 'gambar lengkap');
+  ok(Math.abs((await a.computeDuration()) - 0.5) < 0.1, `suara sepanjang gambarnya: ${await a.computeDuration()}`);
+  if (process.env.FILM) copyFileSync(film, process.env.FILM);
+  assert.deepEqual(errors, []);
+  await quit(app);
+  console.log(`standalone ok: ${n} pemeriksaan`);
+} finally {
+  await app.close().catch(() => {});
+  clean();
+}

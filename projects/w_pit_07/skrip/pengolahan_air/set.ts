@@ -1,9 +1,9 @@
 /** W.Pit 07 · Pengolahan air: operator PAC, flok, cahaya di pipa, dan kolam yang menyala, semuanya menurut jam film. */
 import { MathUtils, type CatmullRomCurve3, type Mesh, type ShaderMaterial } from 'three';
-import { flowGlow } from '../../../assets/flowGlow';
-import { ponds } from '../../../sim/wPit07/plan';
-import { registerFilmSet } from '../../../studio/filmSets';
-import { FPS } from '../../../studio/scene';
+import { flowGlow } from 'rigmo/assets/flowGlow';
+import { ponds } from 'rigmo/sim/wPit07/plan';
+import { registerFilmSet } from 'rigmo/studio/filmSets';
+import { FPS } from 'rigmo/studio/scene';
 
 const { clamp, smoothstep, smootherstep } = MathUtils;
 const LAST = 1196;

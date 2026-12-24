@@ -1,6 +1,6 @@
 /** Mengambil gambar dan suara film frame demi frame tanpa jam layar. Dipakai skrip (scripts/film.mjs) lewat `window.rigmo.film`. */
 import { ASPECTS, type Engine } from '../sim/engine';
-import { drawSubtitle, renderSceneAudio } from './filmRender';
+import { drawSubtitle, encodeWav, renderSceneAudio } from './filmRender';
 import { cutEndFrame } from './rigmoFormat';
 import type { RigmoSession } from './rigmoSession';
 import type { RigmoStage } from './rigmoStage';
@@ -17,6 +17,8 @@ export class FilmTap {
     const { session: s, stage, engine } = this;
     await s.ready;
     if (!(await s.openDoc(project))) throw new Error(`Project ${project} tidak ada`);
+    await s.scripts;
+    if (s.scriptError) throw new Error(`Skrip project gagal: ${s.scriptError}`);
     if (scene && !s.file.projects.some((p) => p.id === scene)) throw new Error(`Scene ${scene} tidak ada. Pilihan: ${s.file.projects.map((p) => p.id).join(', ')}`);
     s.selectProject(scene || s.file.projects[0].id);
     s.setStudioMode('animate');
@@ -86,10 +88,29 @@ export class FilmTap {
       stage.beforeFrame(performance.now());
       frames.push(stage.soundFrame(f - 1, f));
     }
-    const bytes = new Uint8Array(await (await renderSceneAudio(p, frames, 0)).arrayBuffer());
+    const bytes = new Uint8Array(await encodeWav(await renderSceneAudio(p, frames, 0)).arrayBuffer());
     let text = '';
     for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(text);
+  }
+
+  /** Pinjam layar aplikasi yang sedang dipakai untuk mengambil gambar, lalu kembalikan seperti semula. */
+  async borrow<T>(project: string, scene: string, width: number, use: (film: Awaited<ReturnType<FilmTap['open']>>) => Promise<T> | T): Promise<T> {
+    const { session: s, stage, engine } = this;
+    if (stage.renderJob?.active) throw new Error('Render film sedang berjalan.');
+    const was = { doc: s.docId, scene: s.file.activeProjectId, frame: s.exactFrame, mode: s.studioMode, view: s.viewMode, overlays: s.showOverlays, shade: stage.viewportShading };
+    try {
+      return await use(await this.open(project || was.doc, scene || (project && project !== was.doc ? '' : was.scene), width));
+    } finally {
+      this.close();
+      stage.viewportShading = engine.viewportShading = was.shade;
+      if (s.docId !== was.doc) await s.openDoc(was.doc);
+      if (s.file.activeProjectId !== was.scene) s.selectProject(was.scene);
+      s.setStudioMode(was.mode);
+      s.setViewMode(was.view, false);
+      s.showOverlays = was.overlays;
+      s.seek(was.frame);
+    }
   }
 
   close() {

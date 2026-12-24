@@ -2,6 +2,7 @@
  * rigmoSession.ts — State Manager Utama untuk Rigmo Max (`.rigmo` Map Pack, Project List,
  *                   Multi-Channel Camera Keyframing, Custom Bezier Presets, Undo/Redo, & Autosave).
  */
+import { setMediaHome } from './media';
 import type { AspectKey } from '../sim/engine';
 import { PersistentUndo } from './undoStore';
 import {
@@ -9,6 +10,7 @@ import {
   diskGet,
   diskList,
   diskPut,
+  diskStamp,
   idbGet,
   idbPut,
   isUnsaved,
@@ -241,7 +243,14 @@ export class RigmoSession {
 
   /* ───────── project & penyimpanan ───────── */
   /** Folder project yang terbuka di `projects/`. Kosong = belum pernah disimpan. */
-  docId = '';
+  get docId() {
+    return this.openId;
+  }
+  set docId(id: string) {
+    this.openId = id;
+    setMediaHome(id);
+  }
+  private openId = '';
   /** Semua project yang dikenal (indeks browser + disk). */
   docs: DocMeta[] = [];
   /** Base map buatan user (folder `maps/`), dipakai bersama katalog bawaan. */
@@ -252,8 +261,16 @@ export class RigmoSession {
   /** `conflict` = versi di disk berubah dari luar (git pull / AI) sejak project ini dibuka. */
   saveState: 'saved' | 'saving' | 'local' | 'error' | 'conflict' = 'saved';
   lastSavedAt = '';
-  /** `savedAt` versi disk yang menjadi dasar editan ini. */
+  /** Sidik versi disk yang menjadi dasar editan ini. */
   private diskBase = '';
+  /** Penulisan ke disk yang sedang berjalan. */
+  private writing: Promise<unknown> | null = null;
+  /** Project asal kalau ini duplikat yang belum pernah ditulis. */
+  private copiedFrom = '';
+  /** Skrip project yang gagal dimuat atau dijalankan. */
+  scriptError = '';
+  /** Selesai begitu skrip project yang terbuka siap (scripts.ts). */
+  scripts: Promise<void> = Promise.resolve();
   private diskTimer: number | null = null;
   private pendingDiskText: string | null = null;
   /** Isi terakhir yang tersimpan (tanpa `savedAt`): yang tidak berubah tidak ditulis ulang. */
@@ -920,8 +937,8 @@ export class RigmoSession {
   private async bestDoc(docId: string): Promise<{ text: string | null; base: string; fromDisk: boolean }> {
     const [disk, idb] = await Promise.all([diskGet(docId), idbGet(docId)]);
     const local = [readLocalDoc(docId), idb].filter((t): t is string => !!t).sort((a, b) => savedAtOf(b).localeCompare(savedAtOf(a)))[0] ?? null;
-    const base = savedAtOf(disk);
-    if (disk && !(isUnsaved(docId) && local && savedAtOf(local) > base)) return { text: disk, base, fromDisk: true };
+    const base = disk?.stamp ?? '';
+    if (disk && !(isUnsaved(docId) && local && savedAtOf(local) > savedAtOf(disk.text))) return { text: disk.text, base, fromDisk: true };
     return { text: local, base, fromDisk: false };
   }
 
@@ -1952,11 +1969,16 @@ export class RigmoSession {
     const text = this.pendingDiskText, id = this.docId;
     if (!text) return true;
     this.pendingDiskText = null;
-    const result = await diskPut(id, text, { base: force ? undefined : this.diskBase, keepalive: final });
+    const write = diskPut(id, text, { base: force ? undefined : this.diskBase, from: this.copiedFrom, keepalive: final });
+    this.writing = write;
+    const { state: result, stamp } = await write;
+    if (this.writing === write) this.writing = null;
     if (id !== this.docId) return result === 'ok';
     this.saveState = result === 'ok' ? 'saved' : result === 'conflict' ? 'conflict' : readLocalDoc(id) ? 'local' : 'error';
     if (result === 'ok') {
-      this.diskBase = this.lastSavedAt = savedAtOf(text);
+      this.diskBase = stamp;
+      this.lastSavedAt = savedAtOf(text);
+      this.copiedFrom = '';
       if (!this.pendingDiskText) markUnsaved(id, false);
     } else this.pendingDiskText ??= text;
     this.notify();
@@ -1993,14 +2015,51 @@ export class RigmoSession {
       await this.pushToDisk(false, true);
       return;
     }
-    const text = await diskGet(this.docId);
-    const next = this.readDoc(this.docId, text);
-    if (!next) return;
+    await this.reloadFromDisk();
+  }
+
+  /** Pakai isi disk. Playhead, scene, dan pilihan kamera tetap, dan Ctrl+Z mengembalikan yang tadi. */
+  private async reloadFromDisk(): Promise<boolean> {
+    const disk = await diskGet(this.docId), next = disk && this.readDoc(this.docId, disk.text);
+    if (!next) return false;
+    this.pushUndoSnapshot();
+    const undo = this.undoStack, { activeProjectId: scene } = this.file, frame = this.exactFrame, cam = this.selectedCameraId;
+    if (next.projects.some((p) => p.id === scene)) next.activeProjectId = scene;
     this.pendingDiskText = null;
     markUnsaved(this.docId, false);
-    this.diskBase = savedAtOf(text);
-    this.saveState = 'saved';
+    this.diskBase = disk.stamp;
     this.switchFileTo(next, true);
+    this.undoStack = undo;
+    this.exactFrame = Math.min(frame, this.project.duration);
+    if (this.cameras.some((c) => c.id === cam)) this.selectedCameraId = cam;
+    this.notify();
+    return true;
+  }
+
+  /**
+   * File project ini berubah di disk. Tulisan sendiri dikenali dari sidiknya. Editan dari luar (AI, git pull) langsung
+   * dipakai kalau di sini tidak ada yang belum tersimpan, selain itu user yang memilih.
+   */
+  async diskChanged(): Promise<'sama' | 'dimuat' | 'bentrok'> {
+    const id = this.docId;
+    await this.writing;
+    const stamp = await diskStamp(id);
+    if (id !== this.docId || !stamp || stamp === this.diskBase || this.writing) return 'sama';
+    if (this.pendingDiskText || this.saveTimer !== null || isUnsaved(id) || this.sceneRec) {
+      this.saveState = 'conflict';
+      this.notify();
+      return 'bentrok';
+    }
+    return (await this.reloadFromDisk()) ? 'dimuat' : 'sama';
+  }
+
+  /** Project ditambah atau dihapus dari luar aplikasi. */
+  async refreshDocs() {
+    const disk = await diskList();
+    if (!disk) return;
+    this.docs = [...disk, ...this.docs.filter((d) => !disk.some((x) => x.docId === d.docId) && isUnsaved(d.docId))];
+    writeIndex(this.docs);
+    this.notify();
   }
 
   /* ───────── project ───────── */
@@ -2063,6 +2122,7 @@ export class RigmoSession {
   /** Duplikat project aktif beserta semua scene dan map-nya. */
   async duplicateDoc(title: string): Promise<void> {
     this.flushFileSave(true);
+    this.copiedFrom = this.docId;
     await this.adopt({ ...structuredClone(this.file), title: title.trim() || `${this.file.title} (salinan)` });
   }
 
@@ -2185,20 +2245,6 @@ export class RigmoSession {
     for (const p of file.projects) p.title = tidyLabel(p.title);
     if (this.docs.some((d) => d.title === file.title)) file.title = `${file.title} (impor)`;
     void this.adopt(file);
-  }
-
-  exportRigmoDownload() {
-    const slug = (this.file.title || 'project')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    const blob = new Blob([serializeRigmoFile(this.file)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug || 'studio'}.rigmo`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   setMapFlags(patch: { hazards?: boolean; arenaNpcs?: boolean; townExtras?: boolean; title?: string }) {
@@ -2528,11 +2574,15 @@ export class RigmoSession {
 
   duplicateCamera(cameraId: string) {
     const src = this.cameras.find((c) => c.id === cameraId);
-    if (!src) return;
+    if (src) this.addCameraCopy(src, `${src.name} Copy`);
+  }
+
+  /** Salinan kamera, dari scene ini atau dari file. */
+  addCameraCopy(src: RigmoCamera, name = src.name) {
     this.pushUndoSnapshot();
     const copy = structuredClone(src);
     copy.id = rigmoId('cam');
-    copy.name = `${src.name} Copy`;
+    copy.name = name;
     copy.color = CAM_PALETTE[this.cameras.length % CAM_PALETTE.length];
     copy.transformKeys.forEach((k) => (k.id = rigmoId('ctk')));
     copy.lensKeys.forEach((k) => (k.id = rigmoId('clk')));

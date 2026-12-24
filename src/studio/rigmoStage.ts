@@ -12,7 +12,7 @@
 import { directWalk, type PathDrive } from './actorPath';
 import { runFilmAnimators, actorVisibility } from '../sim/filmAnimators';
 import { evaluateLook } from '../look/look';
-import { filmSetSpec, type FilmSet } from './filmSets';
+import { filmSetSpec, type FilmSet, type FilmSetSpec } from './filmSets';
 import { resolveTimelineOverlay, threeDFrameAt } from './filmOverlay';
 import '../graphics/clips';
 import * as THREE from 'three';
@@ -30,7 +30,6 @@ import { Rig, type LimbName } from '../sim/rig';
 import { COIN_APEX, StickmanView } from '../sim/view';
 import { MAP_INFO } from '../sim/world';
 import type { RigmoMapSpec } from '../sim/customMap';
-import '../films';
 import { navBoundsForSpec } from '../sim/worlds';
 import { copyWorldPose, createWorldPose, writeWorldPoseToRig, type WorldPose } from '../sim/worldPose';
 import {
@@ -602,7 +601,9 @@ export class RigmoStage {
 
   private slots = new Map<string, StageActorSlot>();
   /** Set film proyek aktif (lihat filmSets.ts), dibangun sekali per dunia. */
-  private filmSet?: { id: string; root: THREE.Group; set: FilmSet };
+  private filmSet?: { id: string; root: THREE.Group; spec: FilmSetSpec; set: FilmSet };
+  /** Skrip yang gagal di tengah jalan tidak dijalankan lagi sampai diperbaiki. */
+  private brokenSet?: FilmSetSpec;
   private horseSlots = new Map<string, StageHorseSlot>();
   /** Riwayat posisi aktual per frame integer untuk setiap aktor manusia & kuda agar Steadicam smoothing & Follow Object 100% stabil bebas goyang! */
   private actorHistory = new Map<string, ActorPoseSample[]>();
@@ -3191,8 +3192,8 @@ export class RigmoStage {
     }
     this.applyLook();
     if (this.filmSet && (this.session.studioMode !== 'animate' || this.session.project.id !== this.filmSet.id
-      || this.filmSet.root !== this.engine.world.group)) {
-      this.filmSet.set.hide();
+      || this.filmSet.root !== this.engine.world.group || this.filmSet.spec !== filmSetSpec(this.filmSet.id))) {
+      this.guard(this.filmSet.spec, () => this.filmSet!.set.hide());
       this.filmSet = undefined;
     }
 
@@ -3376,11 +3377,13 @@ export class RigmoStage {
   private drawBasePoses() {
     this.applyActorPoses();
     const spec = filmSetSpec(this.session.project.id);
-    if (spec && !this.engine.mapLoad.active) {
+    if (!spec || spec === this.brokenSet || this.engine.mapLoad.active) return;
+    this.guard(spec, () => {
       const world = this.engine.world;
       this.filmSet ??= {
         id: this.session.project.id,
         root: world.group,
+        spec,
         set: spec.build({ root: world.group, scene: this.engine.scene, train: world.train, acts: world.acts }),
       };
       // A paused timeline may be simulating several seconds ahead. Give set IK and
@@ -3388,6 +3391,19 @@ export class RigmoStage {
       const actors = this.replayFrame < 0 ? this.slots : new Map([...this.slots].map(([id, a], i) =>
         [id, { view: a.view, wardrobe: a.wardrobe, rig: this.simCache.displayRig(i) }]));
       this.filmSet.set.update(this.session.exactFrame / FPS, { actors, horses: this.horseSlots, locate: this.locateActor });
+    });
+  }
+
+  /** Kesalahan di skrip project tidak boleh menghentikan editor: dicatat, lalu skripnya didiamkan. */
+  private guard(spec: FilmSetSpec, run: () => void) {
+    try {
+      run();
+    } catch (e) {
+      this.brokenSet = spec;
+      this.filmSet = undefined;
+      this.session.scriptError = e instanceof Error ? e.message : String(e);
+      console.error('Skrip project:', e);
+      setTimeout(() => this.session.notify());
     }
   }
 

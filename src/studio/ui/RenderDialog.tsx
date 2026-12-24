@@ -1,0 +1,64 @@
+/** Pilihan sebelum merender film: bagian mana, seberapa besar, dan disimpan di mana. */
+import { useState } from 'react';
+import { desktop, fileName } from '../../desktop';
+import type { RigmoSession } from '../rigmoSession';
+import type { RigmoStage } from '../rigmoStage';
+import { FPS } from '../scene';
+import { BlenderCheck, BlenderPropRow, BlenderSelect, Btn, Segmented } from './BlenderWidgets';
+import { openDialog, tell } from './Dialogs';
+
+type Scope = 'all' | 'current' | 'range';
+interface Choice { scope: Scope; size: string; subtitle: boolean }
+const KEY = 'rigmo.render.v1', SIZES = { '720': '720p, untuk pratinjau', '1080': '1080p Full HD', '1440': '1440p', '2160': '4K Ultra HD' };
+
+const last = (): Choice => {
+  try {
+    return { scope: 'all', size: '1080', subtitle: true, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Choice>) };
+  } catch {
+    return { scope: 'all', size: '1080', subtitle: true };
+  }
+};
+
+function RenderForm({ session, stage, close }: { session: RigmoSession; stage: RigmoStage; close: () => void }) {
+  const [c, set] = useState(last), { file, project } = session, [from, to] = project.workArea;
+  const frames = c.scope === 'range' ? to - from : c.scope === 'current' ? project.duration : file.projects.reduce((n, p) => n + p.duration, 0);
+  const short = Number(c.size), long = Math.round((short * 16) / 9 / 2) * 2, tall = (c.scope === 'all' ? file.projects[0] : project).cinematography.aspect === '9:16';
+  const [width, height] = tall ? [short, long] : [long, short];
+  const start = async () => {
+    localStorage.setItem(KEY, JSON.stringify(c));
+    const title = c.scope === 'all' || file.projects.length === 1 ? file.title : `${file.title} ${project.title}`;
+    const out = await desktop()?.saveAs({ title: 'Simpan film', label: 'Video MP4', ext: ['mp4'], name: fileName(title, 'mp4') });
+    if (out === null) return;
+    close();
+    const job = `${title.replace(/[^\w-]+/g, '_').slice(0, 40)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
+    stage.startFilmRender({ job, out, width, height, scope: c.scope === 'all' ? 'all' : 'current', range: c.scope === 'range' ? [from, to] : undefined, burnSubtitles: c.subtitle })
+      .catch((e) => tell('Render tidak bisa dimulai', e instanceof Error ? e.message : String(e)));
+  };
+  return (
+    <>
+      <div className="flex flex-col gap-[6px]">
+        <BlenderPropRow label="Bagian">
+          <Segmented<Scope>
+            items={[{ id: 'all', label: file.projects.length > 1 ? `Semua (${file.projects.length} scene)` : 'Seluruh film' }, ...(file.projects.length > 1 ? [{ id: 'current' as const, label: 'Scene ini' }] : []), { id: 'range', label: 'Area kerja' }]}
+            value={c.scope === 'current' && file.projects.length === 1 ? 'all' : c.scope}
+            onChange={(scope) => set({ ...c, scope })}
+          />
+        </BlenderPropRow>
+        <BlenderPropRow label="Ukuran">
+          <BlenderSelect value={c.size} onChange={(size) => set({ ...c, size })} items={Object.entries(SIZES).map(([id, label]) => ({ id, label }))} />
+        </BlenderPropRow>
+        <BlenderPropRow label="Subtitle">
+          <BlenderCheck label="Tulis dialog di gambar" checked={c.subtitle} onChange={(subtitle) => set({ ...c, subtitle })} />
+        </BlenderPropRow>
+      </div>
+      <div className="text-[10.5px] text-[#9E9E9E]">{frames} frame, {(frames / FPS).toFixed(1)} detik, {width}×{height}{desktop() ? '' : `. Tersimpan di folder renders`}</div>
+      <div className="mt-[2px] flex justify-end gap-[4px]">
+        <Btn onClick={close}>Batal</Btn>
+        <Btn active onClick={() => void start()}>{desktop() ? 'Pilih tempat dan render' : 'Render'}</Btn>
+      </div>
+    </>
+  );
+}
+
+export const openRenderDialog = (session: RigmoSession, stage: RigmoStage) =>
+  openDialog({ kind: 'custom', title: 'Render film', body: (close) => <RenderForm session={session} stage={stage} close={close} /> });

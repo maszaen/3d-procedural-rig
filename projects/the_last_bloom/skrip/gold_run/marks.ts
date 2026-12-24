@@ -3,8 +3,8 @@
  * Kereta melaju tetap 10 m/s dari jembatan tinggi ke terowongan Redrock. Semua kejadian lain dihitung dari jam ini,
  * jadi kuda, loncatan, emas, kamera dan suara selalu bertemu di titik yang sama walau timeline di-scrub.
  */
-import { END_Z, NORTH_BORE, ROUTE_LENGTH, mainLine, southLine } from '../../../sim/railway';
-import { CARS, EXPRESS_CAR, carPose } from '../../../sim/train';
+import { END_Z, NORTH_BORE, ROUTE_LENGTH, mainLine, southLine } from 'rigmo/sim/railway';
+import { CARS, EXPRESS_CAR, carPose } from 'rigmo/sim/train';
 
 export const GOLD_RUN = 'tlb_s01_gold_run';
 export const FPS = 24;

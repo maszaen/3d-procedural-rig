@@ -10,8 +10,8 @@ Status: **ditahan** atas permintaan pemilik proyek (2026-12-23). Adegan utuh dan
 | Kuda dan Caleb di pelana (rekaman) | `ride.json`, dibuat `bake.ts` |
 | Berdiri di pelana, lompat, peti, lompat balik | `stunt.json` |
 | Peti, emas, tas, debu, asap, wajah | `set.ts`, `src/assets/puffs.ts`, `src/assets/goldProps.ts` |
-| Kamera | `projects/the_last_bloom/scenes/tlb_s01_gold_run.json`. Dibuat awal oleh `scene.ts` lewat `npm run scene -- last_bloom/gold_run --kamera` |
-| Suara dan musik | `cues.ts`, `sound.py` → `public/audio/bloom/gold-run.mp3` |
+| Kamera | `projects/the_last_bloom/scenes/tlb_s01_gold_run.json`. Dibuat awal oleh `scene.ts` lewat `npm run scene -- the_last_bloom/gold_run --kamera` |
+| Suara dan musik | `cues.ts`, `sound.py` → `projects/the_last_bloom/media/gold-run.mp3` |
 | Tampilan | Preset look `wpit07` |
 | Uji waktu, kontak, kamera | `scripts/test-gold-run.ts` |
 

@@ -7,6 +7,8 @@ Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di a
 | Tombol | Fungsi |
 | --- | --- |
 | Ctrl+S | Simpan project |
+| Ctrl+Shift+S | Simpan salinan project ke file |
+| Ctrl+O | Buka atau impor file |
 | F1 atau ? | Daftar pintasan |
 | Ctrl+Z | Urungkan |
 | Ctrl+Shift+Z atau Ctrl+Y | Ulangi |

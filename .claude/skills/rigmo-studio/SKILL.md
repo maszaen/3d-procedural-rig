@@ -41,7 +41,7 @@ Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terda
 - **Satu mesin kendaraan, satu pencampur suara, satu gaya grafis.** Jangan membuat tandingannya.
 - **Kamera dan look yang diatur di Studio milik pemilik project.** `npm run scene` membiarkannya. `--kamera` hanya kalau
   diminta.
-- **Yang khusus satu film** (jam adegan, kamera dari kode, rekaman gerak) tinggal di `src/films/<film>/<scene>/`, beserta
+- **Yang khusus satu film** (jam adegan, kamera dari kode, rekaman gerak) tinggal di `projects/<project>/skrip/<scene>/`, beserta
   README singkat.
 - **Skrip dan uji tidak pernah menulis ke `projects/`.** `scripts/app.mjs` sudah menahannya. Pakai itu, jangan membuka
   browser sendiri.
@@ -50,6 +50,12 @@ Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terda
 - Gerak dasar manusia (termasuk menyamping saat membidik) dan kuda sudah disetujui. Perbaiki, jangan diganti.
 - Angka acak di film selalu `mulberry32(benih)`, supaya gambar sama setiap diputar.
 
+## Aplikasi sedang terbuka?
+
+User mungkin sedang memakainya. File di `projects/` yang diedit langsung tampil di layarnya, dan `npm run rigmo -- status`
+memberi tahu apa yang sedang ia buka. Ambil gambar lewat `npm run rigmo -- gambar`, ubah project lewat berkas atau
+`rigmo jalankan`. Lengkapnya di [docs/folder-kerja.md](../../../docs/folder-kerja.md).
+
 ## Membuat adegan
 
 Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di Copper Valley), `production-quality-standard`,
@@ -57,7 +63,7 @@ Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di C
 `rigmo-film-audio`.
 
 ```bash
-npm run scene -- <film>/<scene>                 # kode -> projects/
+npm run scene -- <project>/<scene>              # kode -> projects/
 npm run film  -- <project> <scene>              # daftar shot
 npm run film  -- <project> <scene> --detik=3,8  # lihat gambarnya
 npm run film  -- <project> <scene> --lembar=4   # semua frame shot 4

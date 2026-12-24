@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "desktop": "node scripts/desktop.mjs",
+    "rigmo": "node scripts/rigmo.mjs",
     "preview": "vite preview",
     "test": "node scripts/test.mjs",
     "ts": "node scripts/run.mjs",
@@ -14,11 +15,14 @@
     "film": "node scripts/film.mjs",
     "types": "tsc --noEmit -p .",
     "test:ui": "node scripts/test-ui.mjs",
-    "test:desktop": "node scripts/test-desktop.mjs"
+    "test:desktop": "node scripts/test-desktop.mjs",
+    "test:standalone": "node scripts/test-standalone.mjs"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
     "@types/three": "^0.187.0",
     "clsx": "2.1.1",
+    "mediabunny": "1.66.8",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tailwind-merge": "3.4.0",

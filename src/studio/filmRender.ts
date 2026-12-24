@@ -1,15 +1,15 @@
 /**
- * filmRender.ts — Render film frame-baked (deterministik) dari Rigmo Max ke MP4.
+ * Render film ke MP4, bingkai demi bingkai tanpa jam layar.
  *
- * Alur:
- *   1. Setiap loop engine, playhead dipaku ke frame berikutnya (tanpa jam realtime). Simulasi panggung memakai
- *      fidelitas penuh, jadi frame yang dirender identik dengan saat film diputar berurutan.
- *   2. Setelah frame digambar, canvas disalin ke kanvas 2D output (letterbox + subtitle burn-in) → JPEG → dev server.
- *      Loop berikutnya menahan frame yang sama sampai upload selesai, baru maju satu frame.
- *   3. Keadaan suara tiap frame direkam. Setelah semua frame selesai, suara tiap scene dicampur offline oleh pemutar
- *      yang sama dengan Studio (src/sound/film.ts) lalu dikirim sebagai WAV.
- *   4. Dev server menyusun JPEG + WAV menjadi `renders/<job>/<job>.mp4` dengan ffmpeg (+ `subtitles.srt`).
+ *   1. Tiap putaran engine, playhead dipaku ke bingkai berikutnya. Simulasi panggung memakai ketelitian penuh, jadi
+ *      gambarnya sama dengan saat film diputar berurutan.
+ *   2. Bingkai yang selesai digambar disalin ke kanvas hasil (letterbox + subtitle), dikodekan kartu grafis jadi H.264,
+ *      lalu dikirim ke disk. Bingkai yang sama ditahan selama antreannya penuh.
+ *   3. Keadaan suara tiap bingkai ikut dicatat. Setelah gambar selesai, suara tiap scene dicampur pemutar yang sama
+ *      dengan Studio (src/sound/film.ts) dan dikodekan jadi satu AAC.
+ *   4. server/render.ts menyusun keduanya jadi satu MP4 di tempat yang dipilih user.
  */
+import { AudioBufferSource, BufferTarget, Mp4OutputFormat, Output } from 'mediabunny';
 import { ASPECTS } from '../sim/engine';
 import { FilmSound, type SoundFrame } from '../sound/film';
 import type { RigmoProject } from './rigmoFormat';
@@ -18,23 +18,24 @@ import { FPS, lineFrames, subtitleAt, type Line } from './scene';
 import { FILM_FONT } from '../graphics/font';
 
 export interface FilmRenderOptions {
-  /** Nama job (folder output `renders/<job>/`). Huruf, angka, `_`, `-`. */
+  /** Nama job, juga folder hasilnya kalau `out` kosong (`renders/<job>/`). Huruf, angka, `_`, `-`. */
   job: string;
+  /** File hasil, dari dialog Simpan aplikasi desktop. */
+  out?: string;
   /** Ukuran video output. Default 1920×1080. */
   width?: number;
   height?: number;
   /** `all` = seluruh scene di file, `current` = hanya scene aktif. */
   scope?: 'all' | 'current';
-  /** Rentang scene (indeks, inklusif) bila scope `all`. */
-  fromScene?: number;
-  toScene?: number;
+  /** Hanya bingkai [dari, sampai) di scene aktif. */
+  range?: [number, number];
   /** Burn-in subtitle ke video. Default true. */
   burnSubtitles?: boolean;
 }
 
 export type FilmRenderState = 'rendering' | 'audio' | 'encoding' | 'done' | 'error' | 'cancelled';
 
-const SAMPLE_RATE = 48000;
+const SAMPLE_RATE = 48000, AAC = { codec: 'aac' as const, bitrate: 256_000 };
 
 export class FilmRenderJob {
   state: FilmRenderState = 'rendering';
@@ -46,7 +47,11 @@ export class FilmRenderJob {
   readonly width: number;
   readonly height: number;
   pIdx = 0;
-  frame = 0;
+  frame: number;
+  private readonly first: number;
+  private readonly last: number;
+  /** Tempat hasilnya, diketahui setelah mulai. */
+  out = '';
   globalIndex = 0;
   private waiting = false;
   private encoder: VideoEncoder | null = null;
@@ -63,14 +68,10 @@ export class FilmRenderJob {
     readonly opts: FilmRenderOptions
   ) {
     const all = session.file.projects;
-    if (opts.scope === 'current') {
-      this.projects = [session.project];
-    } else {
-      const a = Math.max(0, opts.fromScene ?? 0);
-      const b = Math.min(all.length - 1, opts.toScene ?? all.length - 1);
-      this.projects = all.slice(a, b + 1);
-    }
-    this.total = this.projects.reduce((acc, p) => acc + p.duration, 0);
+    this.projects = opts.scope === 'current' || opts.range ? [session.project] : [...all];
+    [this.first, this.last] = opts.range ?? [0, Infinity];
+    this.frame = this.first;
+    this.total = this.projects.reduce((acc, p) => acc + Math.min(p.duration, this.last) - this.first, 0);
     for (const p of all) {
       if (p.id === this.projects[0]?.id) break;
       this.absStartFrame += p.duration;
@@ -122,7 +123,7 @@ export class FilmRenderJob {
     const lost = (await Promise.all(this.projects.map((p) => new FilmSound().load(p)))).flat();
     if (lost.length) throw new Error('Rekaman suara tidak bisa dibuka: ' + [...new Set(lost)].join(', '));
     if (typeof VideoEncoder === 'undefined') throw new Error('Browser tidak mendukung WebCodecs VideoEncoder.');
-    const base = { width: this.width, height: this.height, bitrate: 18_000_000, framerate: FPS, avc: { format: 'annexb' as const } };
+    const base = { width: this.width, height: this.height, bitrate: Math.round(18e6 * Math.max(0.5, (this.width * this.height) / (1920 * 1080)) ** 0.85), framerate: FPS };
     let config: VideoEncoderConfig | null = null;
     for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4D0028', 'avc1.42E028']) {
       for (const hw of ['prefer-hardware', 'no-preference'] as const) {
@@ -135,18 +136,17 @@ export class FilmRenderJob {
       if (config) break;
     }
     if (!config) throw new Error('Encoder H.264 tidak tersedia di browser ini.');
-    const r = await fetch(`/__rigmo_render/start?job=${this.opts.job}`, { method: 'POST' });
-    if (!r.ok) throw new Error('Dev server menolak job render: ' + (await r.text()));
+    this.out = ((await this.send('start', {}, this.opts.out ?? '').then((r) => r.json())) as { out: string }).out;
     this.encoder = new VideoEncoder({
-      output: (chunk) => {
-        const buf = new Uint8Array(chunk.byteLength);
+      output: (chunk, meta) => {
+        const buf = new Uint8Array(chunk.byteLength), info = meta?.decoderConfig;
         chunk.copyTo(buf);
-        // Kirim berurutan (urutan stream H.264 wajib terjaga).
+        // Kirim berurutan: di disk gambarnya ditulis bersambungan.
         this.uploadChain = this.uploadChain.then(async () => {
           if (this.uploadError) return;
-          const res = await fetch(`/__rigmo_render/chunk?job=${this.opts.job}`, { method: 'POST', body: buf });
-          if (!res.ok) this.uploadError = 'upload chunk gagal';
-        });
+          if (info) await this.send('config', {}, JSON.stringify({ ...info, description: base64(info.description!) }));
+          await this.send('chunk', { at: String(chunk.timestamp / 1e6), key: chunk.type === 'key' ? '1' : '0' }, buf);
+        }).catch((e) => void (this.uploadError ??= e instanceof Error ? e.message : String(e)));
       },
       error: (e) => this.fail('VideoEncoder: ' + e.message),
     });
@@ -155,9 +155,15 @@ export class FilmRenderJob {
     this.startedAt = performance.now();
   }
 
+  private async send(step: string, query: Record<string, string>, body: BodyInit) {
+    const r = await fetch(`/__rigmo_render/${step}?${new URLSearchParams({ job: this.opts.job, ...query })}`, { method: 'POST', body });
+    if (!r.ok) throw new Error(((await r.json()) as { error?: string }).error ?? `render ${step}`);
+    return r;
+  }
+
   cancel() {
     if (this.state === 'rendering' || this.state === 'audio') {
-      void fetch(`/__rigmo_render/cancel?job=${this.opts.job}`, { method: 'POST' }).catch(() => {});
+      void this.send('cancel', {}, '').catch(() => {});
       try {
         this.encoder?.close();
       } catch {
@@ -220,7 +226,7 @@ export class FilmRenderJob {
     if (this.state !== 'rendering') return;
     this.globalIndex++;
     this.frame++;
-    if (this.frame >= this.project.duration) {
+    if (this.frame >= Math.min(this.project.duration, this.last)) {
       this.frame = 0;
       this.pIdx++;
     }
@@ -235,6 +241,28 @@ export class FilmRenderJob {
     if (this.globalIndex % 12 === 0) this.emit();
   }
 
+  /** Suara semua scene, disambung jadi satu AAC. */
+  private async voice(): Promise<ArrayBuffer> {
+    // Selalu pengode yang sama di semua komputer: bawaan tiap sistem menggeser suaranya beberapa puluh milidetik.
+    (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+    const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() }), track = new AudioBufferSource(AAC);
+    output.addAudioTrack(track);
+    await output.start();
+    let start = 0;
+    for (const [i, p] of this.projects.entries()) {
+      this.message = this.projects.length > 1 ? `Mencampur suara scene ${i + 1} dari ${this.projects.length}…` : 'Mencampur suara…';
+      this.emit();
+      const n = Math.min(p.duration, this.last) - this.first, frames = this.sound.slice(start, start + n);
+      // Sebagian scene: bingkai sebelumnya tidak dirender, jadi keadaannya dianggap sama dengan bingkai pertama.
+      const lead = Array.from({ length: this.first }, () => ({ ...frames[0], cues: [] }));
+      const mix = await renderSceneAudio(p, [...lead, ...frames], (this.absStartFrame + start) / FPS);
+      await track.add(cutAudio(mix, this.first / FPS, n / FPS));
+      start += n;
+    }
+    await output.finalize();
+    return output.target.buffer!;
+  }
+
   private fail(msg: string) {
     this.state = 'error';
     this.message = msg;
@@ -247,44 +275,35 @@ export class FilmRenderJob {
       this.encoder?.close();
       await this.uploadChain;
       if (this.uploadError) throw new Error(this.uploadError);
-      let startFrame = 0;
-      for (let i = 0; i < this.projects.length; i++) {
-        if (this.state !== 'audio') return;
-        const p = this.projects[i];
-        this.message = `Merender audio scene ${i + 1}/${this.projects.length}…`;
-        this.emit();
-        const wav = await renderSceneAudio(p, this.sound.slice(startFrame, startFrame + p.duration), (this.absStartFrame + startFrame) / FPS);
-        const r = await fetch(`/__rigmo_render/file?job=${this.opts.job}&name=audio_${String(i).padStart(3, '0')}.wav`, {
-          method: 'POST',
-          body: wav,
-        });
-        if (!r.ok) throw new Error('upload audio scene ' + i);
-        startFrame += p.duration;
-      }
-      await fetch(`/__rigmo_render/file?job=${this.opts.job}&name=subtitles.srt`, {
-        method: 'POST',
-        body: buildSrt(this.projects),
-      });
+      await this.send('file', { name: 'audio.m4a' }, await this.voice());
+      if (this.state !== 'audio') return;
+      const srt = buildSrt(this.projects);
+      if (srt.trim() && !this.opts.range) await this.send('file', { name: 'subtitles.srt' }, srt);
       this.state = 'encoding';
-      this.message = 'ffmpeg menyusun video…';
+      this.message = 'Menyusun MP4…';
       this.emit();
-      await fetch(`/__rigmo_render/finish?job=${this.opts.job}&fps=${FPS}`, { method: 'POST' });
+      await this.send('finish', { fps: String(FPS) }, '');
       for (;;) {
-        await new Promise((r) => setTimeout(r, 1500));
-        const st = (await (await fetch(`/__rigmo_render/status?job=${this.opts.job}`)).json()) as { state: string; out?: string; log?: string };
+        await new Promise((r) => setTimeout(r, 400));
+        const st = (await (await fetch(`/__rigmo_render/status?job=${this.opts.job}`)).json()) as { state: string };
         if (st.state === 'done') {
           this.state = 'done';
-          this.message = `Selesai: ${st.out}`;
+          this.message = `Tersimpan: ${this.out}`;
           this.emit();
           return;
         }
-        if (st.state.startsWith('error')) throw new Error('ffmpeg: ' + (st.log ?? '').slice(-400));
+        if (st.state.startsWith('error')) throw new Error(st.state.slice(7));
       }
     } catch (e) {
-      this.fail(String(e));
+      this.fail(e instanceof Error ? e.message : String(e));
     }
   }
 }
+
+const base64 = (data: AllowSharedBufferSource) => {
+  const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+  return btoa(String.fromCharCode(...bytes));
+};
 
 /** Subtitle di pita hitam bawah bila cukup lega, atau di atas gambar. `bottom` = tepi bawah gambar. */
 export function drawSubtitle(g: CanvasRenderingContext2D, text: string, width: number, height: number, bottom: number) {
@@ -319,15 +338,22 @@ function wrapText(g: CanvasRenderingContext2D, text: string, maxW: number): stri
 }
 
 /** Campur suara satu scene dengan pemutar yang sama dengan Studio. */
-export async function renderSceneAudio(p: RigmoProject, frames: SoundFrame[], globalStartSec: number): Promise<Blob> {
+export async function renderSceneAudio(p: RigmoProject, frames: SoundFrame[], globalStartSec: number): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(2, Math.ceil((p.duration / FPS) * SAMPLE_RATE), SAMPLE_RATE);
   const sound = new FilmSound(ctx);
   await sound.load(p);
   frames.forEach((f, i) => sound.tick(p, i / FPS, globalStartSec + i / FPS, f));
-  return encodeWav(await ctx.startRendering());
+  return ctx.startRendering();
 }
 
-function encodeWav(buf: AudioBuffer): Blob {
+/** Potongan tepat sepanjang `sec` detik mulai dari `from`. */
+function cutAudio(mix: AudioBuffer, from: number, sec: number): AudioBuffer {
+  const at = Math.round(from * mix.sampleRate), length = Math.round(sec * mix.sampleRate), out = new AudioBuffer({ numberOfChannels: mix.numberOfChannels, length, sampleRate: mix.sampleRate });
+  for (let c = 0; c < mix.numberOfChannels; c++) out.copyToChannel(mix.getChannelData(c).subarray(at, at + length), c);
+  return out;
+}
+
+export function encodeWav(buf: AudioBuffer): Blob {
   const ch = buf.numberOfChannels;
   const n = buf.length;
   const data = new DataView(new ArrayBuffer(44 + n * ch * 2));

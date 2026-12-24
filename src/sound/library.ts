@@ -3,6 +3,8 @@
  * Rekaman baru: taruh filenya di `public/audio`, daftarkan di RECORDINGS (test-sound.ts mengecek keduanya cocok).
  * Efek baru: tambah di SOUNDS. Yang tidak punya `play` disintesis di synth.ts.
  */
+import { mediaUrl } from '../studio/media';
+
 export interface Recording {
   /** Di bawah `public/audio/`. */
   file: string;
@@ -44,7 +46,7 @@ export const RECORDINGS = {
 } satisfies Record<string, Recording>;
 export type RecordingId = keyof typeof RECORDINGS;
 
-export const recordingUrl = (id: RecordingId) => `/audio/${RECORDINGS[id].file}`;
+export const recordingUrl = (id: RecordingId) => mediaUrl(`audio/${RECORDINGS[id].file}`);
 
 /** Lapisan rekaman untuk satu efek. */
 interface Layer {

@@ -1,4 +1,5 @@
 /** Satu-satunya penangan pintasan. Daftar tombolnya di ../shortcuts.ts, tombol gerak yang ditahan dibaca mesin. */
+import { fileAction } from './fileActions';
 import { useEffect, useRef } from 'react';
 import type { Engine, PlayAction } from '../../sim/engine';
 import type { RigmoSession } from '../rigmoSession';
@@ -42,6 +43,8 @@ function run(id: ShortcutId, refs: StudioRefs, ui: UiActions) {
     case 'save':
       return void session.saveNow().then((ok) =>
         ui.notify(ok, ok ? `Tersimpan: ${session.file.title}` : 'Disk tidak terjangkau, tersimpan di browser saja. Ekspor .rigmo untuk cadangan.'));
+    case 'saveCopy': return void fileAction(session, 'project');
+    case 'openFile': return void fileAction(session, 'open');
     case 'undo': return session.undo();
     case 'redo': return session.redo();
     case 'record': return record(refs);

@@ -1,11 +1,11 @@
 /** Data suara The Last Bloom · Gold Run: jarak dan arah sumber terhadap kamera tiap bingkai, dan waktu tiap kuku menapak.
  *  npm run ts -- src/films/last_bloom/gold_run/cues.ts > cues.json, lalu jalankan sound.py di folder ini. */
 import { buildGoldRun } from './scene';
-import { evaluateActiveShot } from '../../../studio/cameraEval';
+import { evaluateActiveShot } from 'rigmo/studio/cameraEval';
 import { unpackRide } from './ride';
 import { STUNT, stuntPose } from './stunt';
 import { FPS, goldCar, service } from './marks';
-import { CARS, carPose } from '../../../sim/train';
+import { CARS, carPose } from 'rigmo/sim/train';
 import rows from './ride.json';
 
 const project = buildGoldRun(), ride = unpackRide(rows as number[][]);

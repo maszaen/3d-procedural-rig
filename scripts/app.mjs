@@ -4,6 +4,8 @@
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
+process.env.RIGMO_QUIET = '1';
+
 async function launch() {
   // Server tanpa kartu grafis menggambar lewat prosesor.
   const args = process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
