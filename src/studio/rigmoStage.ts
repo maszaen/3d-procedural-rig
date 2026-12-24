@@ -685,10 +685,19 @@ export class RigmoStage {
     const stir = () => {
       this.stirredAt = performance.now();
     };
-    for (const type of ['keydown', 'keyup', 'resize', 'focus']) window.addEventListener(type, stir, { capture: true, passive: true });
+    for (const type of ['resize', 'focus']) window.addEventListener(type, stir, { capture: true, passive: true });
+    // Shift, Alt, dan Ctrl sendirian belum mengubah apa pun. Yang ditahan untuk terbang dibaca dari `engine.held`.
+    for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, (e) => { if (!/^(Shift|Alt|Control|Meta)$/.test(e.key)) stir(); }, { capture: true, passive: true });
     // Mouse yang lewat di atas panel tidak mengubah gambar. Kalau ada yang berubah, sesi yang mengabari.
     for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel']) engine.container.addEventListener(type, stir, { capture: true, passive: true });
-    session.subscribe(stir);
+    let shown = '', rest = '';
+    session.subscribe(() => {
+      // Memperbesar dan menggeser timeline tidak mengubah gambar 3D.
+      const { view } = session.timeline, now = `${view.f0}|${view.f1}`, other = `${session.exactFrame}|${session.editRev}`, only = now !== shown && other === rest;
+      shown = now;
+      rest = other;
+      if (!only) stir();
+    });
 
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);

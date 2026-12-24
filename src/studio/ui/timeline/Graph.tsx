@@ -1,7 +1,7 @@
 /**
  * Graph Editor untuk kamera, gerak, dan look. Garis = nilai sebenarnya tiap frame, titik = key.
  *   Seret titik: waktu dan nilai (Shift mengunci satu arah). Seret gagang: bentuk kurvanya.
- *   Klik ganda: tambah titik. Scroll: naik turun. Ctrl+scroll: perbesar nilai. Shift+scroll: perbesar waktu.
+ *   Klik ganda: tambah titik. Scroll: naik turun. Ctrl+scroll: perbesar nilai. Alt+scroll: perbesar waktu. Shift+scroll: geser waktu.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { makeCurve, type BezierTuple, type CurveSpec } from '../../rigmoFormat';

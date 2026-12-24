@@ -1,7 +1,7 @@
 /**
  * Timeline Studio. Editor (Kamera, Gerak, Look) dan tampilan (Dope Sheet, Graph Editor) berbagi ruler, baris shot,
  * rentang waktu, magnet, dan cara menyeret yang sama.
- *   Shift+scroll atau Alt+scroll perbesar di kursor, Ctrl+scroll geser waktu, scroll naik turun, seret klik tengah geser
+ *   Alt+scroll perbesar di kursor, Shift+scroll geser waktu ke samping, scroll naik turun, seret klik tengah geser
  *   tampilan.
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react';
@@ -100,10 +100,10 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
     const wheel = (e: WheelEvent) => {
       // Selama Shift ditahan, browser mengirim putaran roda sebagai geser ke samping.
       const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), turn = side ? e.deltaX : e.deltaY, pinch = isPinch(e);
-      if (e.shiftKey || e.altKey || pinch) {
+      if (e.altKey || e.ctrlKey || e.metaKey) {
         e.preventDefault();
         view.zoomAt(frameOf(e.clientX), Math.exp(Math.max(-120, Math.min(120, turn)) * (pinch ? 0.01 : 0.0035)));
-      } else if (e.ctrlKey || e.metaKey || side) {
+      } else if (e.shiftKey || side) {
         e.preventDefault();
         view.pan((turn / Math.max(1, sheet.current!.clientWidth)) * view.span);
       }
