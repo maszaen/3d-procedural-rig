@@ -34,7 +34,10 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
   onOpenInspectorTab: (tab: InspectorTab) => void;
 }) {
   const { timeline, project } = session, { view } = timeline;
-  view.setDuration(project.duration, project.id);
+  // Selama ada yang diseret skalanya tetap. Klip layar penuh bisa memanjangkan film, dan skala yang ikut berubah
+  // membuatnya lari menjauhi kursor.
+  const [dragging, setDragging] = useState(false);
+  if (!dragging) view.setDuration(project.duration, project.id);
   const box = useLive<HTMLElement>(session, {
     now: () => `${timeline.uiKey}|${session.selectedKeys.map((k) => k.keyId)}|${session.animSelKeys.map((k) => `${k.actorId}/${k.control}/${k.frame}`)}`,
     held: () => `${session.editRev}|${session.project.duration}|${session.project.workArea}`,
@@ -136,6 +139,7 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
         if (!moved) {
           if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return;
           moved = true;
+          setDragging(true);
           if (o.undo !== false) session.pushUndoSnapshot();
           o.start?.();
           document.body.style.cursor = o.cursor ?? 'grabbing';
@@ -151,6 +155,7 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
         window.removeEventListener('pointercancel', stop, true);
         window.removeEventListener('blur', stop);
         document.body.style.cursor = document.body.style.userSelect = '';
+        setDragging(false);
         if (moved) o.end?.();
         else o.click?.(ev as PointerEvent);
       };

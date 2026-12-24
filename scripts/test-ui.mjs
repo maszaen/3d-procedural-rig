@@ -234,6 +234,35 @@ try {
   await key('Delete');
   ok(!(await S((S) => S.look.data.clips?.length)), 'Del menghapus klip');
 
+  /* klip: bergeser persis sejauh kursor, berapa kali pun mouse mengabarkan gerakannya */
+  await S((S) => { S.timeline.open('camera', 'dope'); S.timeline.set({ magnet: false }); S.timeline.view.fit(); S.seek(20); });
+  await page.waitForTimeout(150);
+  await page.getByRole('button', { name: '+ Grafis' }).click();
+  await page.getByText('Kartu judul').first().click();
+  await page.waitForTimeout(200);
+  const ruler = page.locator('section[aria-label="Timeline"] [title^="Seret untuk menggeser playhead"]');
+  const film = () => S((S) => S.project.duration), total = await film();
+  const follows = async (name, bar, read, grip, px, limit) => {
+    const b = await bar.boundingBox(), y = b.y + b.height / 2, x = grip === 'end' ? b.x + b.width - 2 : grip === 'start' ? b.x + 2 : b.x + b.width / 2;
+    const was = await S(read), perPx = (await S((S) => S.timeline.view.span)) / (await ruler.boundingBox()).width;
+    await drag([x, y], [x + px, y]);
+    const now = await S(read), want = limit ?? Math.round(px * perPx), got = grip === 'end' ? now[1] - was[1] : now[0] - was[0];
+    ok(Math.abs(got - want) <= 1, `${name} ditarik ${px} piksel: harusnya ${want} frame, jadinya ${got}`);
+    ok(grip !== 'move' || now[1] - now[0] === was[1] - was[0], `${name}: panjangnya tetap`);
+  };
+  const card = page.locator('section [title^="Kartu judul"]'), filter = page.locator('section [title*="Seret: geser. Tepi: durasi"]');
+  const cardAt = (S) => [S.motionClips[0].f0, S.motionClips[0].f1], filterAt = (S) => [S.look.data.clips[0].f0, S.look.data.clips[0].f1];
+  await follows('kartu judul', card, cardAt, 'move', 180);
+  await follows('ujung kartu judul', card, cardAt, 'end', 90);
+  await follows('awal kartu judul', card, cardAt, 'start', 60);
+  const [, end] = await S(cardAt);
+  await follows('kartu judul sampai akhir film', card, cardAt, 'move', 900, total - end);
+  ok((await film()) === total, 'panjang film tidak berubah karena klip digeser');
+  await S((S) => { S.timeline.open('look', 'dope'); S.look.addClip('senja', 60); });
+  await page.waitForTimeout(150);
+  await follows('filter', filter, filterAt, 'move', 150);
+  await follows('ujung filter', filter, filterAt, 'end', -40);
+
   /* playtest */
   const open = () => page.locator('aside').count();
   await S((S) => S.setStudioMode('playtest'));

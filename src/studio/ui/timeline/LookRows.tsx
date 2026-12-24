@@ -3,7 +3,7 @@ import { lookPreset, lookPresets, type LookClip } from '../../../look/look';
 import { LOOK_PARAMS, type LookId } from '../../../look/params';
 import { FPS } from '../../scene';
 import { nameOf } from '../EasePicker';
-import { Bar, KeyDot, Row, RowBtn, shapeOf, Span, useTools, type MenuList, lanesOf } from './parts';
+import { Bar, KeyDot, Row, RowBtn, shapeOf, Span, useTools, type MenuList, useLanes } from './parts';
 
 export function LookRows() {
   const tools = useTools(), { session, frameAt } = tools, { look, timeline } = session;
@@ -13,7 +13,7 @@ export function LookRows() {
   const presets = (at: number): MenuList => lookPresets().map((p) => ({ label: p.name, meta: p.kind === 'filter' ? 'filter' : 'suasana', run: () => { const c = look.addClip(p.id, at); if (c) pickClip(c.id); } }));
 
   // Baris bawah berlaku belakangan.
-  const lanes = lanesOf(clips);
+  const { lanes, hold } = useLanes(clips);
 
   const clipMenu = (c: LookClip): MenuList => [
     { label: 'Kuat 100%', meta: c.strength === 1 ? '✓' : undefined, run: () => look.updateClip(c.id, { strength: 1 }, true) },
@@ -55,9 +55,9 @@ export function LookRows() {
                 onClick={() => pickClip(c.id)}
                 onDouble={() => tools.openTab('look')}
                 onMenu={(e) => tools.menu(e, c.name, clipMenu(c))}
-                onDrag={(edge) => ({
-                  move: (df) => look.updateClip(c.id, edge === 'move' ? { f0: Math.max(0, c.f0 + df), f1: Math.max(0, c.f0 + df) + len } : edge === 'start' ? { f0: Math.min(c.f1 - 1, c.f0 + df) } : { f1: Math.max(c.f0 + 1, c.f1 + df) }),
-                })}
+                max={session.project.duration}
+                hold={hold}
+                onMove={(n) => look.updateClip(c.id, n)}
               >
                 {/* Peralihan masuk dan keluar */}
                 <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">

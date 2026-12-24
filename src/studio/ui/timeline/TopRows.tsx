@@ -5,7 +5,7 @@ import { cutEndFrame } from '../../rigmoFormat';
 import { FPS, lineFrames, ragdollFrames } from '../../scene';
 import { rulerStep } from '../../timeline/view';
 import { IconMarkerCut } from '../BlenderIcons';
-import { Bar, LABEL_W, place, Row, RowBtn, useTools, type MenuList, lanesOf } from './parts';
+import { Bar, LABEL_W, place, Row, RowBtn, useTools, type MenuList, useLanes } from './parts';
 
 export function timecode(frame: number) {
   const f = Math.max(0, Math.round(frame)), two = (n: number) => String(n).padStart(2, '0');
@@ -176,18 +176,12 @@ export function SpeedRow() {
             className="border-[#7A5A2E] text-white"
             onClick={() => session.selectTimelineItem({ kind: 'warp', warpId: w.id })}
             onDouble={() => openTab('curve')}
-            onDrag={(edge) => {
-              let next = { id: w.id, f0: w.f0, f1: w.f1 };
-              return {
-                move: (df) => {
-                  next = { id: w.id, f0: edge === 'end' ? w.f0 : Math.min(w.f0 + df, edge === 'start' ? w.f1 - 1 : Infinity), f1: edge === 'start' ? w.f1 : Math.max(w.f1 + df, edge === 'end' ? w.f0 + 1 : -Infinity) };
-                  setDraft(next);
-                },
-                end: () => {
-                  setDraft(null);
-                  if (next.f0 !== w.f0 || next.f1 !== w.f1) session.updateTimeWarp(w.id, { f0: next.f0, f1: next.f1 }, session.retimeCamerasOnWarp);
-                },
-              };
+            min={w.rampIn + w.rampOut + 1}
+            onMove={(n) => setDraft({ id: w.id, f0: n.f0 + w.rampIn, f1: n.f1 - w.rampOut })}
+            onDrop={(n) => {
+              const f0 = n.f0 + w.rampIn, f1 = n.f1 - w.rampOut;
+              setDraft(null);
+              if (f0 !== w.f0 || f1 !== w.f1) session.updateTimeWarp(w.id, { f0, f1 }, session.retimeCamerasOnWarp);
             }}
           >
             <span className="h-full" style={{ width: `${(w.rampIn / len) * 100}%`, background: 'linear-gradient(90deg, rgba(230,168,53,.05), rgba(230,168,53,.45))' }} />
@@ -201,9 +195,9 @@ export function SpeedRow() {
 }
 
 export function GraphicsRow() {
-  const tools = useTools(), { session, frameAt } = tools, scenes = listMotionScenes();
+  const tools = useTools(), { session, frameAt } = tools, scenes = listMotionScenes(), { lanes, hold } = useLanes(session.motionClips);
   const pick = (end: boolean): MenuList => scenes.map((s) => ({ label: s.label, meta: `${s.sec} dtk`, run: () => session.addMotionClip(s.id, end) }));
-  return lanesOf(session.motionClips).map((lane, i) => (
+  return lanes.map((lane, i) => (
     <Row
       key={i}
       title="Judul, penunjuk, panel data, dan caption. Klik klipnya untuk mengisi"
@@ -237,13 +231,11 @@ export function GraphicsRow() {
               ...(full ? [{ label: 'Hapus dan rapatkan', danger: true, run: () => session.deleteMotionClip(c.id, true) }] : []),
               { label: 'Hapus', danger: true, run: () => session.deleteMotionClip(c.id, false) },
             ])}
-            onDrag={(edge) => ({
-              move: (df) => {
-                if (edge === 'start') session.updateMotionClip(c.id, { f0: Math.min(c.f1 - 6, Math.max(0, c.f0 + df)) });
-                else if (edge === 'end') session.updateMotionClip(c.id, { f1: Math.max(c.f0 + 6, c.f1 + df) });
-                else session.updateMotionClip(c.id, { f0: Math.max(0, c.f0 + df), f1: Math.max(0, c.f0 + df) + c.f1 - c.f0 });
-              },
-            })}
+            min={6}
+            // Layar penuh boleh memanjangkan film. Yang di atas gambar 3D berhenti di akhir film.
+            max={full ? undefined : session.project.duration}
+            hold={hold}
+            onMove={(n) => session.updateMotionClip(c.id, n)}
           >
             <span className="truncate px-2">{name}</span>
           </Bar>

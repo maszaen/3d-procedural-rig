@@ -7,7 +7,7 @@ import { addMedia } from '../../media';
 import type { SoundBus } from '../../rigmoSession';
 import { FPS } from '../../scene';
 import { tell } from '../Dialogs';
-import { Bar, lanesOf, Row, RowBtn, useTools, type MenuList } from './parts';
+import { Bar, Row, RowBtn, useLanes, useTools, type MenuList } from './parts';
 
 /* Gambar gelombang satu file, dihitung sekali. */
 const waves = new Map<string, { image: string; frames: number }>();
@@ -37,7 +37,8 @@ function Wave({ url, from, span }: { url: string; from: number; span: number }) 
 const nameOf = (url: string) => Object.values(RECORDINGS).find((r) => url.endsWith(r.file))?.name ?? decodeURIComponent(url.split('/').pop()!.replace(/\.\w+$/, ''));
 
 export function SoundRow() {
-  const tools = useTools(), { session, frameAt } = tools, all = session.sounds;
+  const tools = useTools(), { session, frameAt } = tools;
+  const { lanes, hold } = useLanes(session.sounds.map((s) => ({ ...s, id: `${s.bus}${s.i}`, f0: s.track.f0, f1: s.track.f1 })));
   const place = async (url: string, bus: SoundBus) => {
     const buffer = await readSound(url);
     if (!buffer) return tell('Suara tidak bisa dipakai', `${nameOf(url)} tidak terbaca. Pakai MP3, WAV, OGG, M4A, atau FLAC.`);
@@ -57,7 +58,7 @@ export function SoundRow() {
     '-',
     ...Object.values(RECORDINGS).map((r) => ({ label: r.name, meta: `${Math.round(r.sec)} dtk`, run: () => void place(`/audio/${r.file}`, r.file.startsWith('music/') ? 'music' : 'ambience') })),
   ];
-  return lanesOf(all.map((s) => ({ ...s, f0: s.track.f0, f1: s.track.f1 }))).map((lane, n) => (
+  return lanes.map((lane, n) => (
     <Row
       key={n}
       title="Musik, suasana, atau mix jadi. Klik kanan di suaranya untuk volume dan fade"
@@ -85,14 +86,14 @@ export function SoundRow() {
               { label: 'Mulai di playhead', run: () => set({ f0: session.frame, f1: session.frame + t.f1 - t.f0 }) },
               { label: 'Hapus', danger: true, run: () => session.removeSound(bus, i) },
             ])}
-            onDrag={(edge) => ({
-              move: (df) => {
-                if (edge === 'end') return session.updateSound(bus, i, { f1: Math.max(t.f0 + 2, t.f1 + df) });
-                // Tepi kiri memotong awal rekamannya, bukan menggesernya.
-                const f0 = Math.max(edge === 'start' ? t.f0 - offset : 0, Math.min(edge === 'start' ? t.f1 - 2 : Infinity, t.f0 + df));
-                session.updateSound(bus, i, edge === 'start' ? { f0: Math.max(0, f0), offset: (offset + Math.max(0, f0) - t.f0) / FPS } : { f0, f1: f0 + t.f1 - t.f0 });
-              },
-            })}
+            min={2}
+            hold={hold}
+            onMove={(n, edge) => {
+              if (edge !== 'start') return session.updateSound(bus, i, n);
+              // Tepi kiri memotong awal rekamannya, bukan menggesernya.
+              const f0 = Math.max(n.f0, t.f0 - offset);
+              session.updateSound(bus, i, { f0, offset: (offset + f0 - t.f0) / FPS });
+            }}
           >
             <Wave url={t.url} from={offset} span={t.f1 - t.f0} />
             <span className="relative truncate px-2">{name}</span>

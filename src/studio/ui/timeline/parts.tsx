@@ -1,5 +1,5 @@
 /** Bagian bersama semua editor timeline: pemetaan waktu ke layar, magnet, menyeret, kotak pilih, baris, dan titik key. */
-import { createContext, useContext, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer, type ReactNode } from 'react';
 import { cutEndFrame, allCamKeyLists, type CurveSpec } from '../../rigmoFormat';
 import type { RigmoSession } from '../../rigmoSession';
 import type { RigmoStage } from '../../rigmoStage';
@@ -81,7 +81,7 @@ export function snapFrames(session: RigmoSession): number[] {
   for (const w of session.timeWarps) out.add(w.f0).add(w.f1);
   if (session.animSel) for (const f of framesOfTrack(session.animTrack(session.animSel.actorId))) out.add(f);
   for (const ks of Object.values(session.look.data.keys ?? {})) for (const k of ks ?? []) out.add(k.f);
-  for (const c of session.look.data.clips ?? []) out.add(c.f0).add(c.f1);
+  for (const c of [...(session.look.data.clips ?? []), ...session.motionClips]) out.add(c.f0).add(c.f1);
   return [...out];
 }
 
@@ -236,22 +236,40 @@ export function Span({ f0, f1, label, on, held, onClick, onContextMenu }: {
   );
 }
 
-/** Balok yang bisa digeser dan ditarik kedua ujungnya (klip filter, grafis 2D, slow-mo). */
 /** Klip yang bertumpuk turun ke baris berikutnya. Selalu ada paling sedikit satu baris. */
-export function lanesOf<T extends { f0: number; f1: number }>(clips: readonly T[]): T[][] {
+function lanesOf<T extends Extent>(clips: readonly T[]): T[][] {
   const lanes: T[][] = [];
   for (const c of [...clips].sort((a, b) => a.f0 - b.f0)) (lanes.find((l) => l[l.length - 1].f1 <= c.f0) ?? lanes[lanes.push([]) - 1]).push(c);
   return lanes.length ? lanes : [[]];
 }
+/** Baris klip, dan `hold` untuk `Bar`: selama satu klip diseret barisnya tetap, jadi tidak ada yang melompat naik turun. */
+export function useLanes<T extends Extent & { id: string }>(clips: readonly T[]): { lanes: T[][]; hold: (on: boolean) => void } {
+  const [held, setHeld] = useState<string[][] | null>(null);
+  const lanes = held ? held.map((ids) => ids.flatMap((id) => clips.find((c) => c.id === id) ?? [])) : lanesOf(clips);
+  return { lanes, hold: (on) => setHeld(on ? lanes.map((lane) => lane.map((c) => c.id)) : null) };
+}
 
-export function Bar({ f0, f1, on, className, title, onDrag, onClick, onDouble, onMenu, children, minPx = 14, style }: {
+/** Rentang frame sebuah klip. */
+export interface Extent {
   f0: number;
   f1: number;
+}
+
+/** Balok yang bisa digeser dan ditarik kedua ujungnya: grafis, klip filter, suara, slow-mo. Rentang barunya selalu dihitung
+ *  dari angka saat dipegang, jadi klipnya tepat mengikuti kursor. */
+export function Bar({ f0, f1, min = 1, max, on, className, title, onMove, onDrop, hold, onClick, onDouble, onMenu, children, minPx = 14, style }: Extent & {
+  /** Panjang terpendek, dan frame terakhir yang boleh dicapai (kosong = bebas). */
+  min?: number;
+  max?: number;
   on?: boolean;
   className: string;
   title: string;
-  /** `edge` yang dipegang. Dipanggil saat menyeret dengan jarak dari posisi awal. */
-  onDrag: (edge: 'move' | 'start' | 'end') => { move: (df: number) => void; end?: () => void };
+  /** Dipanggil setiap gerakan dengan rentang barunya. `edge` = bagian yang dipegang. */
+  onMove: (next: Extent, edge: 'move' | 'start' | 'end') => void;
+  /** Dilepas sesudah digeser. */
+  onDrop?: (next: Extent) => void;
+  /** Dari `useLanes`. */
+  hold?: (on: boolean) => void;
   onClick?: () => void;
   onDouble?: () => void;
   onMenu?: (e: ReactMouse) => void;
@@ -259,13 +277,28 @@ export function Bar({ f0, f1, on, className, title, onDrag, onClick, onDouble, o
   minPx?: number;
   style?: CSSProperties;
 }) {
-  const tools = useTools(), { session } = tools;
-  if (!session.timeline.view.sees(f0, f1)) return null;
+  const tools = useTools(), { session } = tools, [mine, setMine] = useState(false);
+  if (!mine && !session.timeline.view.sees(f0, f1)) return null;
   const grab = (edge: 'move' | 'start' | 'end') => (e: ReactPointer) => {
     e.stopPropagation();
     onClick?.();
-    const d = onDrag(edge);
-    tools.drag(e, { anchor: edge === 'end' ? f1 : f0, skip: [f0, f1], move: (df) => d.move(df), end: d.end, cursor: edge === 'move' ? 'grabbing' : 'ew-resize' });
+    const top = Math.max(f1, max ?? Infinity), len = f1 - f0;
+    let next: Extent = { f0, f1 };
+    tools.drag(e, {
+      anchor: edge === 'end' ? f1 : f0,
+      skip: [f0, f1],
+      cursor: edge === 'move' ? 'grabbing' : 'ew-resize',
+      start: () => { setMine(true); hold?.(true); },
+      move: (df) => {
+        if (edge === 'end') next = { f0, f1: Math.max(f0 + min, Math.min(top, f1 + df)) };
+        else {
+          const at = Math.max(0, Math.min(edge === 'start' ? f1 - min : top - len, f0 + df));
+          next = { f0: at, f1: edge === 'start' ? f1 : at + len };
+        }
+        onMove(next, edge);
+      },
+      end: () => { setMine(false); hold?.(false); onDrop?.(next); },
+    });
   };
   return (
     <div
@@ -282,7 +315,7 @@ export function Bar({ f0, f1, on, className, title, onDrag, onClick, onDouble, o
         onClick?.();
         onMenu?.(e);
       }}
-      className={`absolute inset-y-[2px] z-10 flex cursor-grab items-center overflow-hidden rounded-[3px] border text-[10px] ${on ? '!border-[#FFAF29]' : ''} ${className}`}
+      className={`absolute inset-y-[2px] ${mine ? 'z-20' : 'z-10'} flex cursor-grab items-center overflow-hidden rounded-[3px] border text-[10px] ${on ? '!border-[#FFAF29]' : ''} ${className}`}
     >
       {children}
       <span onPointerDown={grab('start')} className="absolute inset-y-0 left-0 z-10 w-[6px] cursor-ew-resize hover:bg-white/35" />
