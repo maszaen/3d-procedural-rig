@@ -467,6 +467,26 @@ export function makeLakeWaterTexture(seed = 404): THREE.CanvasTexture {
  * Menggunakan warna putih pada `MeshToonMaterial.color` bila tekstur sudah menyertakan warna dasar `TOWN_COLORS[k]`
  * sehingga detail serat kayu, bata, dan lesung semen tampil tajam tanpa menggelapkan palet asli!
  */
+/** Kain tirai yang jatuh berlipat: terang gelapnya berganti ke samping. */
+function makeCurtainTexture(color: number) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 32;
+  const g = c.getContext('2d')!;
+  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+  g.fillRect(0, 0, 256, 32);
+  for (let x = 0; x < 256; x++) {
+    const fold = Math.sin((x / 256) * Math.PI * 2 * 23) + 0.5 * Math.sin((x / 256) * Math.PI * 2 * 9 + 1);
+    g.fillStyle = fold > 0 ? `rgba(255,250,236,${0.13 * fold})` : `rgba(40,30,22,${-0.2 * fold})`;
+    g.fillRect(x, 0, 1, 32);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 export function buildTownMaterialTextures(colors: Record<MatKey, number>): {
   textures: Partial<Record<MatKey, THREE.CanvasTexture>>;
   disposeAll: () => void;
@@ -513,6 +533,7 @@ export function buildTownMaterialTextures(colors: Record<MatKey, number>): {
   textures.wallpaperBlue = makeWallpaperTexture(colors.wallpaperBlue, 821);
   textures.plaster = makeWallpaperTexture(colors.plaster, 829);
   textures.rug = makeWovenFabricTexture(colors.rug, 853);
+  textures.curtain = makeCurtainTexture(colors.curtain);
   textures.cloth = makeWovenFabricTexture(colors.cloth, 863);
   textures.clothGreen = makeWovenFabricTexture(colors.clothGreen, 877);
 

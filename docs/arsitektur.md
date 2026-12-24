@@ -114,6 +114,13 @@ melompat saat keluar masuk klip.
 Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret pose yang sama dan memasangnya lewat
 `session.drone.place`.
 
+## Bangunan
+
+Bangunan map ditulis dengan `Kit` (`src/sim/kit.ts`): kotak, dinding berbukaan, `win`, `door`, `gable`, `lathe`. Bagian yang
+membuatnya jadi gedung (lis atap, atap datar, cerobong, dinding samping dan belakang) ada di `src/sim/facade.ts`. Memperbaiki
+satu bagian di situ memperbaiki semua kota. Dua muka beda bahan tidak boleh sebidang dan bertumpuk karena akan berkedip:
+`npm test flicker` memeriksanya di seluruh kota dan menyebut letaknya.
+
 ## Pohon, batu, dan lereng
 
 Semua tumbuhan di map (pohon, semak, bunga, kaktus, rumput, pagar tanaman, kayu gelondong) memakai satu sistem, dan semua

@@ -155,6 +155,7 @@ const PALETTE: Record<MatKey, number> = {
   redRockDark: 0x8a432e,
   sand: 0xd3ac7c,
   cactus: 0x5f7f46,
+  curtain: 0xa89d88,
 };
 
 /** Terapkan seluruh elemen deklaratif `elements[]` ke dalam `Kit` (baik mode fisika maupun visual). */

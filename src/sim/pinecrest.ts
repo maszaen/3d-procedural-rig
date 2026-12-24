@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { NAV_R, NavSystem } from './nav';
+import { chimney, sideWalls } from './facade';
 import { barrel, crate, lamp, timber, trough, tree, wagon } from './props';
 
 /** Bukit dasar kota (landai, maks ±8°). */
@@ -176,7 +177,7 @@ function footing(kit: Kit, w: number, d: number) {
   for (const sx of [-0.45, 0, 0.45]) front = Math.max(front, kit.groundAt(sx * w, d / 2 + 0.3));
   // sisi lereng boleh terbenam paling banyak 0.6 m (di bawah ambang jendela); selisih ke muka depan ditutup anak tangga
   const F = Math.max(front + 0.25, gmax - 0.6);
-  kit.box('stone', 0, gmin - 0.4, 0, w + 0.3, Math.max(0.5, F - gmin + 0.4), d + 0.3);
+  kit.box('stone', 0, gmin - 0.4, 0, w + 0.3, Math.max(0.5, F - gmin + 0.4) - 0.02, d + 0.3);
   return { gmin, gmax, F };
 }
 
@@ -236,8 +237,11 @@ function logCabin(kit: Kit, w: number, d: number, seed: number, sign?: string) {
   }
   // cerobong batu di sisi
   const cs = r() < 0.5 ? -1 : 1;
-  kit.box('stone', cs * (w / 2 + 0.45), gmin - 0.2, -d * 0.15, 0.9, F + H + rise + 0.9 - gmin, 0.9);
-  kit.box('rockDark', cs * (w / 2 + 0.45), F + H + rise + 0.7, -d * 0.15, 1.0, 0.18, 1.0);
+  chimney(kit, cs * (w / 2 + 0.47), gmin - 0.2, -d * 0.15, F + H + rise + 1 - gmin, 0.9, 'stone');
+  for (const s of [-1, 1]) kit.withLocal(s * (w / 2), 0, (s * Math.PI) / 2, () => {
+    for (const x of s === cs ? [-d * 0.32] : [-d * 0.24, d * 0.24]) kit.win(s === cs ? x * s : x, F + 0.95, 0.16, 0.85, 1);
+  });
+  kit.withLocal(0, -d / 2, Math.PI, () => { for (const x of [-w * 0.24, w * 0.24]) kit.win(x, F + 0.95, 0.16, 0.85, 1); });
   // teras beratap di depan
   kit.walk('deck', 0, d / 2 + 1.0, w, 1.8, F, 'porch');
   frontSteps(kit, d / 2 + 1.9, F, 1.6);
@@ -256,16 +260,23 @@ function chalet(kit: Kit, w: number, d: number, floors: number, sign: string, up
   const fh = 3.0;
   const top = F + fh * floors;
   kit.box('stone', 0, gmin - 0.2, 0, w, F + fh - gmin + 0.2, d);
-  kit.box(upper, 0, F + fh, 0, w, fh * (floors - 1), d);
+  // Puncaknya tertutup atap. Dua chalet yang bersinggungan (DOCTOR dan SHERIFF) dibuat beda beberapa milimeter.
+  if (floors > 1) kit.box(upper, 0, F + fh, 0, w, fh * (floors - 1) - (upper === 'stone' ? 0.012 : 0), d);
+  // Sisi samping dan belakang: jendela berdaun tiap lantai, tiang sudut, dan balok lantai.
+  kit.withLocal(0, d / 2, 0, () => sideWalls(kit, { w, d, h: top, sills: Array.from({ length: floors }, (_, f) => F + f * fh + 0.9), win: [0.9, 1.25], left: true, right: true, back: true, shutters: 'trimDark', every: 2.8 }));
+  if (floors > 1) for (const s of [-1, 1]) {
+    kit.box('trim', s * (w / 2 + 0.02), F + fh - 0.13, 0, 0.08, 0.18, d + 0.04);
+    kit.box('trim', s * (w / 2 - 0.05), F + fh, -d / 2 - 0.03, 0.14, fh * (floors - 1), 0.08);
+  }
   // rangka putih (tiang sudut & balok lantai)
-  for (let f = 1; f <= floors; f++) kit.box('trim', 0, F + fh * f - 0.12, d / 2 + 0.02, w + 0.1, 0.16, 0.08);
+  for (let f = 1; f <= floors; f++) kit.box('trim', 0, F + fh * f - 0.155, d / 2 + 0.02, w + 0.1, 0.16, 0.08);
   for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.05), F + fh, d / 2 + 0.03, 0.14, fh * (floors - 1), 0.08);
   // jendela tiap lantai + pintu kembar
   const cols = Math.max(2, Math.round(w / 2.6));
   for (let f = 0; f < floors; f++) {
     for (let c = 0; c < cols; c++) {
       const x = -w / 2 + (w / cols) * (c + 0.5);
-      if (f === 0 && Math.abs(x) < 1.1) continue;
+      if (f === 0 && Math.abs(x) < 1.55) continue;
       kit.win(x, F + f * fh + 0.9, d / 2 + 0.02, 0.95, 1.35);
     }
   }
@@ -284,7 +295,7 @@ function chalet(kit: Kit, w: number, d: number, floors: number, sign: string, up
   kit.box('glass', 0, top + w * 0.5 * 0.55 + 0.1, d / 2 + 0.08, 0.6, 0.7, 0.03);
   kit.sign(sign, 0, by - 0.55, d / 2 + 1.52, Math.min(w - 0.8, 4.6), 0.6);
   // cerobong batu
-  kit.box('stone', w / 2 - 0.8, top, -d / 4, 0.8, w * 0.5 + 1.2, 0.8);
+  chimney(kit, w / 2 - 0.8, top, -d / 4, w * 0.5 + 1.3, 0.8, 'stone');
   kit.solid(0, 0, w + 0.2, d + 0.2, 0, 0, [F - 1, top + 1]);
 }
 
@@ -317,7 +328,7 @@ function smithy(kit: Kit) {
   const w = 7;
   const d = 6;
   const { F } = footing(kit, w, d);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('trunk', sx * (w / 2 - 0.2), F, sz * (d / 2 - 0.2), 0.25, 3.0, 0.25);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('trunk', sx * (w / 2 - 0.2), F, sz * (d / 2 - 0.2), 0.25, 3.02, 0.25);
   kit.box('floorDark', 0, F, -d / 2 + 0.1, w, 3.0, 0.2); // dinding belakang
   kit.gable('trunk', 'roofTin' as MatKey, 0, 0, w + 0.4, d + 0.4, F + 3.0, 1.4, 0.4, false);
   kit.box('stone', -1.6, F, -1.6, 2.0, 1.0, 1.6);
@@ -352,7 +363,7 @@ function sawmill(kit: Kit, wheelOff = 1.4) {
   const w = 12;
   const d = 7;
   const { F } = footing(kit, w, d);
-  for (let i = 0; i <= 4; i++) for (const sz of [-1, 1]) kit.box('trunk', -w / 2 + (i * w) / 4, F, sz * (d / 2 - 0.2), 0.28, 3.4, 0.28);
+  for (let i = 0; i <= 4; i++) for (const sz of [-1, 1]) kit.box('trunk', -w / 2 + (i * w) / 4, F, sz * (d / 2 - 0.2), 0.28, 3.42, 0.28);
   kit.gable('trunk', 'roofTin' as MatKey, 0, 0, w + 0.6, d + 0.6, F + 3.4, 1.6, 0.5, false);
   kit.box('floorDark', 0, F, -d / 2 + 0.1, w, 3.4, 0.2);
   // kereta gergaji + gelondong di atasnya + gergaji bundar
@@ -700,7 +711,7 @@ function placeSawmill(kit: Kit) {
     kit.box('trunk', s2 * 1.9, top + 0.5, 0, 0.08, 0.1, L - 0.4);
     kit.solid(s2 * 1.9, 0, 0.2, L, 0, 0, [top - 0.5, top + 1.1]);
     // kepala jembatan batu di kedua tebing
-    kit.box('stone', 0, kit.groundAt(0, s2 * (half - 0.2)) - 0.6, s2 * (half - 0.2), 4.4, top - kit.groundAt(0, s2 * (half - 0.2)) + 0.6, 1.0);
+    kit.box('stone', 0, kit.groundAt(0, s2 * (half - 0.2)) - 0.6, s2 * (half - 0.2), 4.4, top - kit.groundAt(0, s2 * (half - 0.2)) + 0.57, 1.04);
   }
   // jalan cabang: jalan utama → kepala timur ; kepala barat → halaman depan gudang (muka gudang menghadap hilir)
   kit.setFrame(0, 0, 0);
@@ -823,7 +834,7 @@ function footbridge(kit: Kit, a: [number, number], b: [number, number]) {
   kit.box('deck', 0, top - 0.1, 0, 1.4, 0.1, L);
   for (const sx of [-0.5, 0.5]) kit.box('deckDark', sx, top - 0.3, 0, 0.14, 0.2, L); // gelagar
   const bed = kit.groundAt(0, 0);
-  for (const zz of [-L / 4, L / 4]) for (const sx of [-0.6, 0.6]) kit.box('trunk', sx, bed - 0.2, zz, 0.16, top - bed + 0.2, 0.16);
+  for (const zz of [-L / 4, L / 4]) for (const sx of [-0.6, 0.6]) kit.box('trunk', sx, bed - 0.2, zz, 0.16, top - bed + 0.17, 0.16);
   for (const s2 of [-1, 1]) {
     for (let i = 0; i <= 3; i++) kit.box('trunk', s2 * 0.68, top, -L / 2 + 0.2 + (i * (L - 0.4)) / 3, 0.1, 0.95, 0.1);
     kit.box('trunk', s2 * 0.68, top + 0.9, 0, 0.08, 0.1, L - 0.3);

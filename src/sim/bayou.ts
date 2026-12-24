@@ -172,7 +172,7 @@ function tent(kit: Kit, x: number, z: number, ry: number, mat: MatKey, big: bool
   const len = big ? 4.2 : 3.2;
   kit.withLocal(x, z, ry, () => {
     kit.prism(mat, 0, y, 0, span, rise, len, 0);
-    kit.box('trimDark', 0, y, len / 2 + 0.01, 0.9, rise * 0.75, 0.04);
+    kit.box('trimDark', 0, y + 0.02, len / 2 + 0.01, 0.9, rise * 0.75, 0.04);
     for (const s of [-1, 1]) kit.box('post', 0, y, (s * len) / 2, 0.08, rise + 0.25, 0.08);
     kit.box('post', 0, y + rise, 0, 0.06, 0.06, len + 0.3);
     kit.atLevel(y, () => kit.solid(0, 0, span, len, 0, rise));

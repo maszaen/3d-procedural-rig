@@ -61,6 +61,27 @@ function glaze(water: T.MeshStandardMaterial, sky: Sky, clock: T.IUniform<number
   water.needsUpdate = true;
 }
 
+/** Kaca jendela: langit yang terpantul, sedikit bergelombang seperti kaca tua, di atas gelapnya ruangan. */
+function pane(glass: T.MeshStandardMaterial, sky: Sky, mirror: T.IUniform<number>) {
+  glass.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, sky.uniforms, { lookMirror: mirror });
+    shader.vertexShader = 'varying vec3 lookAt3;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n  lookAt3 = (modelMatrix * vec4(position, 1.)).xyz;');
+    shader.fragmentShader = `${skyShader}
+      varying vec3 lookAt3; uniform float lookMirror;
+      ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 lkEye = normalize(cameraPosition - lookAt3), lkFace = inverseTransformDirection(normal, viewMatrix);
+      vec3 lkBent = normalize(lkFace + .007 * vec3(sin(lookAt3.y * 3.1 + lookAt3.x * 1.7), sin(lookAt3.x * 2.3 + lookAt3.z * 2.1 + lookAt3.y * 1.3), sin(lookAt3.y * 2.7 - lookAt3.z * 1.9)));
+      vec3 lkBounce = reflect(-lkEye, lkBent);
+      lkBounce.y = abs(lkBounce.y) + .02;
+      float lkSheen = .15 + .7 * pow(1. - clamp(dot(lkEye, lkFace), 0., 1.), 4.);
+      outgoingLight = mix(outgoingLight, skyLight(lkBounce) * .82, lkSheen * clamp(lookMirror, 0., 1.));
+      #include <opaque_fragment>`);
+  };
+  glass.customProgramCacheKey = () => 'look-pane';
+  glass.needsUpdate = true;
+}
+
 export function createSurface(root: T.Object3D, sky: Sky) {
   const meshes: Array<[T.Mesh, T.Material | T.Material[]]> = [], ink: T.LineSegments[] = [];
   const swaps = new Map<T.MeshToonMaterial, T.MeshStandardMaterial>();
@@ -79,6 +100,7 @@ export function createSurface(root: T.Object3D, sky: Sky) {
     if (!s) {
       swaps.set(m, (s = solid(m)));
       if (m.name === 'water') glaze(s, sky, clock, mirror);
+      if (m.userData.mirror) pane(s, sky, mirror);
     }
     return s;
   };

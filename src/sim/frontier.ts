@@ -136,7 +136,7 @@ function grandBridge(kit: Kit) {
   kit.box('deck', cx, H - 0.12, RZ, span, 0.12, HW * 2);
   kit.box('deckDark', cx, H - 0.6, RZ, span, 0.48, HW * 2 + 0.4);
   for (let x = X0 + 1; x < X1; x += 2.2) kit.box('metal', x, H - 1.1, RZ, 0.35, 0.5, HW * 2 + 0.6);
-  for (const s of [-1, 1]) kit.box('metal', cx, H - 1.3, RZ + s * (HW - 0.6), span, 0.9, 0.4);
+  for (const s of [-1, 1]) kit.box('metal', cx, H - 1.3, RZ + s * (HW - 0.6), span - 0.04, 0.9, 0.4);
 
   // pilar batu dengan pemecah arus berlian
   for (const px of [X0 + 9, cx, X1 - 9]) {
@@ -257,7 +257,7 @@ function palisade(kit: Kit, ax: number, az: number, bx: number, bz: number, gaps
       const cx = ax + ux * mid;
       const cz = az + uz * mid;
       const alongX = Math.abs(ux) > Math.abs(uz);
-      kit.box('deckDark', cx, 3.0, cz, alongX ? len : 0.12, 0.18, alongX ? 0.12 : len, 0, 0);
+      kit.box('deckDark', cx, 3.0, cz, alongX ? len - 0.05 : 0.12, 0.18, alongX ? 0.12 : len - 0.05, 0, 0);
       kit.solid(cx, cz, alongX ? len : 0.6, alongX ? 0.6 : len, 0, 4.6);
     }
     from = g1;
@@ -357,8 +357,8 @@ function fort(kit: Kit, house: FrontierHouseFn) {
   kit.solid(235, z0 + 19, 0.3, 0.3);
   const wx = 228;
   const wz = z1 - 8;
-  kit.cyl('stone', wx, 0, wz, 1.1, 0.9, 12);
-  kit.cyl('water', wx, 0.86, wz, 0.9, 0.04, 12);
+  kit.lathe('stone', wx, 0, wz, [[1.12, 0], [1.12, 0.82], [1.18, 0.84], [1.18, 0.94], [0.86, 0.94], [0.86, 0.4]], 28);
+  kit.disc('water', wx, 0.6, wz, 0.87);
   for (const s of [-1, 1]) kit.box('post', wx + s * 0.95, 0.9, wz, 0.12, 1.6, 0.12);
   kit.box('post', wx, 2.45, wz, 2.1, 0.12, 0.12);
   kit.solid(wx, wz, 2.3, 2.3);
@@ -386,31 +386,43 @@ function settlement(k: Kit, house: FrontierHouseFn) {
     for (const [i, z] of [-125, -91, -76, -46].entries()) {
       const w = 10 + rnd() * 3, d = 9 + rnd() * 3;
       k.withLocal(304 + side * 13.4, z, -side * Math.PI / 2, () => {
-        const wall = i % 2 ? 'plaster' : 'wallCream';
+        const wall: MatKey = 'sand';
         k.box(wall, 0, 0, 0, w, 4.54, d);
         k.solid(0, 0, w, d, 0, 4.54);
-        k.box('deckDark', 0, 4.53, 0, w - 0.4, 0.14, d - 0.42);
+        // Tepi atap tanah liat yang membulat, dan ujung balok menembus dinding samping.
+        for (const s of [-1, 1]) {
+          k.box(wall, s * (w / 2 - 0.16), 4.54, 0, 0.36, 0.5, d + 0.04, 0, 0);
+          k.box(wall, 0, 4.54, s * (d / 2 - 0.16), w - 0.4, 0.5, 0.36, 0, 0);
+          k.cylC(wall, s * (w / 2 - 0.16), 5.04, 0, 0.19, d + 0.04, Math.PI / 2, 0, 0, 12, 0);
+          k.cylC(wall, 0, 5.04, s * (d / 2 - 0.16), 0.19, w, 0, 0, Math.PI / 2, 12, 0);
+          for (let j = -3; j <= 3; j++) k.cylC('trunk', s * (w / 2 + 0.16), 4.12, (j * d) / 8, 0.1, 0.5, 0, 0, Math.PI / 2, 8, 0);
+        }
+        k.box('soil', 0, 4.5, 0, w - 0.4, 0.1, d - 0.4);
         if ((i + side) % 3 !== 0) {
           k.box(wall, 0, 4.58, -1, w - 1, 3.61, d - 2.8);
           for (const a of [-1, 0, 1]) k.win(a * 3.12, 5.45, d / 2 - 2.39, 1.55, 1.77);
-          k.box('trimDark', 0, 8.07, -1, w - 0.5, 0.24, d - 2.23);
+          for (const s of [-1, 1]) {
+            k.cylC(wall, s * ((w - 1) / 2 - 0.12), 8.2, -1, 0.17, d - 2.76, Math.PI / 2, 0, 0, 12, 0);
+            k.cylC(wall, 0, 8.2, -1 + s * ((d - 2.8) / 2 - 0.12), 0.17, w - 1.04, 0, 0, Math.PI / 2, 12, 0);
+          }
+          for (let j = -4; j <= 4; j++) k.cylC('trunk', (j * w) / 11, 7.72, (d - 2.8) / 2 - 1 + 0.14, 0.09, 0.44, Math.PI / 2, 0, 0, 8, 0);
         }
         for (const a of [-1, 1]) k.withLocal(a * w / 2, 0, a * Math.PI / 2, () => {
           for (const dx of [-2.4, 2.4]) k.win(dx, 1.27, 0, 1.39, 1.69);
-          k.box('stone', 0, 0, 0, d, 0.42, 0.19);
+          k.box('stone', 0, 0, 0, d + 0.19, 0.42, 0.19);
           if ((i + side) % 3 !== 0) {
             for (const dx of [-2.4, 0.9]) k.win(dx, 5.57, -0.5, 1.21, 1.56);
           }
         });
         k.withLocal(0, d / 2, 0, () => {
           k.door(0, 0, 0, 1.71, 2.57);
-          k.boxC(i % 2 ? 'clothGreen' : 'cloth', 0, 3.21, 1.56, w, 0.15, 3.55, 0.16);
+          k.boxC(i % 2 ? 'clothGreen' : 'cloth', 0, 3.21, 1.56, w + 0.12, 0.09, 3.55, 0.16);
           for (const a of [-1, 1]) {
             k.win(a * 3.44, 0.91, 0, 1.74, 1.42);
             k.box('post', a * (w / 2 - 0.4), 0, 3, 0.23, 3.01, 0.23);
             k.solid(a * (w / 2 - 0.4), 3, 0.24, 0.24);
           }
-          for (let j = -4; j <= 4; j++) k.box('trunk', j * w / 10, 4.06, 0, 0.26, 0.19, 0.71);
+          for (let j = -4; j <= 4; j++) k.cylC('trunk', j * w / 10, 4.12, 0.12, 0.1, 0.62, Math.PI / 2, 0, 0, 8, 0);
           k.sign(names[i + (side > 0 ? 4 : 0)], 0, 3.36, 3.22, w * 0.69, 0.89);
           for (let j = 0; j < 3; j++) barrel(k, 2 + j * 0.88, 0, 1.25);
         });
@@ -449,8 +461,8 @@ function settlement(k: Kit, house: FrontierHouseFn) {
   }
   wagon(k, 320, -59, 1.32);
   wagon(k, 286, -101, 1.71);
-  k.cyl('stone', 324, 0, -91, 1.53, 0.93, 12);
-  k.cyl('water', 324, 0.93, -91, 1.19, 0.06, 12);
+  k.lathe('stone', 324, 0, -91, [[1.55, 0], [1.55, 0.84], [1.62, 0.86], [1.62, 0.97], [1.2, 0.97], [1.2, 0.4]], 32);
+  k.disc('water', 324, 0.78, -91, 1.21);
   k.solid(324, -91, 3, 3);
   k.box('post', 324, 0, -89, 0.18, 3.72, 0.19);
   k.box('post', 324, 3.67, -90.6, 0.21, 0.21, 3.55);

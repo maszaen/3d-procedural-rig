@@ -590,6 +590,7 @@ const TOWN_COLORS: Record<MatKey, number> = {
   redRockDark: 0x8a432e,
   sand: 0xd3ac7c,
   cactus: 0x5f7f46,
+  curtain: 0xa89d88,
 };
 
 /** Tekstur bintik prosedural (rumput kering / tanah jalan) — deterministik. */
@@ -982,6 +983,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     });
   }
   mats.water = waterMat;
+  mats.glass.userData.mirror = true;
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x101218 });
   const kit = new Kit(new Terrain(), true, clear);
   kit.flora = townFlora;
@@ -1062,6 +1064,9 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const night = theme === 'dark';
     mats.glass.emissive.setHex(night ? 0xffb35a : 0x000000);
     mats.glass.emissiveIntensity = night ? 0.95 : 0;
+    // Tirai ikut menyala dari lampu di belakangnya.
+    mats.curtain.emissive.setHex(night ? 0xb0702a : 0x000000);
+    mats.curtain.emissiveIntensity = night ? 0.6 : 0;
     waterMat.color.setHex(night ? 0x2a4459 : 0x6a9db3);
     pondMat.color.copy(waterMat.color);
     edgeMat.color.setHex(night ? 0x0b0d12 : 0x101218);

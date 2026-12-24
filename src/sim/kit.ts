@@ -76,7 +76,9 @@ export type MatKey =
   | 'redRock'
   | 'redRockDark'
   | 'sand'
-  | 'cactus';
+  | 'cactus'
+  /* bagian bangunan */
+  | 'curtain';
 
 const ONE = new THREE.Vector3(1, 1, 1);
 const box = (edge: number) => stamp(`kotak|${edge}`, () => cut(new THREE.BoxGeometry(1, 1, 1), edge));
@@ -291,7 +293,7 @@ export class Kit {
   /** Bola, dipenyet setinggi `sy`. Makin besar makin halus, jadi pinggirnya tidak pernah bersegi. */
   blob(mat: MatKey, x: number, y: number, z: number, r: number, sy = 1) {
     if (!this.visual) return;
-    const detail = r > 2 ? 9 : r > 0.6 ? 6 : r > 0.2 ? 4 : r > 0.08 ? 3 : 2;
+    const detail = r > 2 ? 9 : r > 0.6 ? 6 : r > 0.2 ? 4 : r > 0.12 ? 3 : 2;
     this.put(mat, stamp(`bola|${detail}`, () => cut(new THREE.IcosahedronGeometry(1, detail), 0)), r, r * sy, r, x, y, z, 0, 0, 0);
   }
   /** Bentuk putar: profil [jari-jari, tinggi] dari bawah ke atas diputar mengelilingi (x, z). Mangkuk, kolam, vas, tiang. */
@@ -381,13 +383,17 @@ export class Kit {
     const a = Math.atan2(rise, span / 2);
     const run = span / 2 + ov;
     const slab = run / Math.cos(a);
-    const t = 0.12;
+    const t = 0.12, end = len / 2 + ov, edge: MatKey = wallMat === 'trunk' || wallMat === 'floorDark' || wallMat === 'deck' ? 'post' : 'trim';
+    // Titik di lereng sisi `side`: `s` meter dari bubungan, `n` meter di atas muka bawah atap, `v` meter sepanjang bubungan.
+    const lay = (mat: MatKey, side: number, s: number, n: number, v: number, w: number, h: number, l: number, tilt = -side * a) => {
+      const u = side * (s * Math.cos(a) + n * Math.sin(a)), y = y0 + rise - s * Math.sin(a) + n * Math.cos(a);
+      this.boxC(mat, ridgeAlongZ ? cx + u : cx + v, y, ridgeAlongZ ? cz + v : cz - u, w, h, l, 0, ry, tilt, mat === roofMat && l > 1 ? 25 : 0);
+    };
     for (const side of [1, -1]) {
-      const ox = (side * run) / 2 + side * Math.sin(a) * (t / 2);
-      const oy = y0 + rise - (run * Math.tan(a)) / 2 + Math.cos(a) * (t / 2);
-      const lx = ridgeAlongZ ? ox : 0;
-      const lz = ridgeAlongZ ? 0 : -ox;
-      this.boxC(roofMat, cx + lx, oy, cz + lz, slab, t, len + 2 * ov, 0, ry, -side * a);
+      lay(roofMat, side, slab / 2, t / 2, 0, slab, t, 2 * end);
+      lay(roofMat, side, 0.09, t + 0.02, 0, 0.2, 0.05, 2 * end + 0.1); // bubungan
+      for (const e of [1, -1]) lay(edge, side, slab / 2 + 0.01, t + 0.018 - 0.11, e * (end + 0.02), slab + 0.02, 0.22, 0.05); // papan lis di ujung
+      lay(edge, side, slab + 0.012, 0.03, 0, 0.045, 0.19, 2 * end + 0.085, 0); // papan lis di tritisan
     }
   }
 
@@ -428,7 +434,9 @@ export class Kit {
       if (to - from < 0.001) return;
       const cx = (from + to) / 2;
       for (const pc of pieces) {
-        if (!pc.pass) this.box(mat, cx, pc.p0, z, to - from, pc.p1 - pc.p0, t);
+        // Di bawah ambang pintu dindingnya berhenti sedikit lebih rendah dari lantai, supaya mukanya tidak berebut.
+        const sill = openings.some((o) => (o.door ?? o.y0 - y0 <= 0.5) && Math.abs(o.y0 - pc.p1) < 0.001 && Math.abs(cx - o.x) < o.w / 2);
+        if (!pc.pass) this.box(mat, cx, pc.p0, z, to - from, pc.p1 - pc.p0 - (sill ? 0.02 : 0), t);
       }
       if (!solid) return;
       // solid: gabungkan potongan bersambung (jendela ikut padat)
@@ -470,11 +478,21 @@ export class Kit {
     });
   }
 
-  /** Jendela berbingkai + kaca + palang silang, menghadap +z lokal pada bidang z. */
+  /** Tirai di balik kaca, berbeda di tiap jendela: sepasang, kerai separuh, tirai rendah, atau tidak ada. */
+  private drape(x: number, y0: number, z: number, w: number, h: number) {
+    const c = this.toWorld(x, z), s = Math.sin(c.x * 3.71 + c.z * 5.33 + (this.f.y + y0) * 7.97) * 43758.5453, r = s - Math.floor(s);
+    if (r < 0.4) for (const side of [-1, 1]) this.box('curtain', x + side * w * 0.39, y0, z, w * 0.22, h, 0.004, 0, 0);
+    else if (r < 0.6) this.box('curtain', x, y0 + h * 0.58, z, w, h * 0.42, 0.004, 0, 0);
+    else if (r < 0.72) this.box('curtain', x, y0, z, w, h * 0.45, 0.004, 0, 0);
+  }
+  /** Jendela berbingkai: kaca, tirai, palang, kepala dan ambang yang menonjol. Menghadap +z lokal pada bidang z. */
   win(x: number, y0: number, z: number, w: number, h: number, mull = true) {
     if (!this.visual) return;
     const b = 0.09;
     this.box('glass', x, y0, z + 0.015, w, h, 0.03);
+    this.drape(x, y0, z + 0.031, w, h);
+    this.box('trim', x, y0 + h + b, z + 0.06, w + 2 * b + 0.12, 0.045, 0.12, 0, 0);
+    for (const s of [-1, 1]) this.box('trim', x + s * (w / 2 - 0.02), y0 - b - 0.15, z + 0.053, 0.07, 0.1, 0.106, 0, 0);
     this.box('trim', x, y0 - b, z + 0.04, w + 2 * b, b, 0.08);
     this.box('trim', x, y0 + h, z + 0.04, w + 2 * b, b, 0.08);
     this.box('trim', x - w / 2 - b / 2, y0, z + 0.04, b, h, 0.08);
@@ -492,7 +510,7 @@ export class Kit {
     this.box('trim', x, y0 - 0.07, z - 0.05, w + 0.16, 0.07, 0.1, 0, 0);
     this.box('trim', x, y0 + h, z - 0.03, w + 0.16, 0.06, 0.06, 0, 0);
   }
-  /** Pintu berbingkai (dua daun bila double). open = hanya bingkai (bukaan nyata). */
+  /** Pintu berbingkai dan berpanel (dua daun bila double, panel atasnya kaca). open = hanya bingkai (bukaan nyata). */
   door(x: number, y0: number, z: number, w: number, h: number, double = false, open = false) {
     if (!this.visual) return;
     const b = 0.1;
@@ -500,16 +518,26 @@ export class Kit {
     this.box('trim', x, y0 + h, z + 0.045, w + 2 * b, b, 0.09);
     this.box('trim', x - w / 2 - b / 2, y0, z + 0.045, b, h, 0.09);
     this.box('trim', x + w / 2 + b / 2, y0, z + 0.045, b, h, 0.09);
+    this.box('trim', x, y0 + h + b, z + 0.06, w + 2 * b + 0.14, 0.05, 0.14, 0, 0);
     if (open) return;
-    if (double) this.box('trimDark', x, y0, z + 0.045, 0.04, h, 0.05, 0, 0);
-    this.box('trimDark', x, y0 + h * 0.62, z + 0.045, w * (double ? 1 : 0.8), 0.05, 0.05, 0, 0);
+    const n = double ? 2 : 1, lw = w / n, mid = Math.max(0.8, h * 0.4);
+    for (let i = 0; i < n; i++) {
+      const cx = x + (i - (n - 1) / 2) * lw, bar = Math.min(0.13, lw * 0.16);
+      // Rangka daun menonjol, panelnya masuk.
+      for (const s of [-1, 1]) this.box('door', cx + s * (lw / 2 - bar / 2 - 0.006), y0 + 0.01, z + 0.052, bar, h - 0.02, 0.026, 0, 0);
+      for (const [y, t] of [[0.01, 0.24], [mid, 0.15], [h - 0.17, 0.16]]) this.box('door', cx, y0 + y, z + 0.052, lw - 2 * bar - 0.01, t, 0.025, 0, 0);
+      if (double) this.box('glass', cx, y0 + mid + 0.15, z + 0.046, lw - 2 * bar - 0.02, h - mid - 0.32, 0.01, 0, 0);
+      else this.box('door', cx, y0 + mid + 0.15 + (h - mid - 0.32) * 0.5 - 0.03, z + 0.052, lw - 2 * bar - 0.01, 0.06, 0.025, 0, 0);
+      this.blob('brass', cx + (double ? (i ? -1 : 1) : 1) * (lw / 2 - bar / 2 - 0.006), y0 + mid + 0.06, z + 0.095, 0.036);
+    }
+    if (double) this.box('trimDark', x, y0, z + 0.05, 0.022, h, 0.05, 0, 0);
   }
   /** Papan nama bertulisan (mesh terpisah bertekstur kanvas). */
   sign(text: string, x: number, yc: number, z: number, w: number, h: number, style: 'wood' | 'gold' = 'wood') {
     if (!this.visual) return;
-    this.box('trimDark', x, yc - h / 2 - 0.07, z + 0.03, w + 0.14, h + 0.14, 0.06);
+    this.box('trimDark', x, yc - h / 2 - 0.07, z + 0.037, w + 0.14, h + 0.14, 0.06);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMaterial(text, w / h, style));
-    mesh.position.set(x, yc, z + 0.065);
+    mesh.position.set(x, yc, z + 0.072);
     this.addExtra(mesh);
   }
   /** Poster/lukisan datar bertekstur (WANTED, peta, papan tulis) di bidang z menghadap +z lokal. */

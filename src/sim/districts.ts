@@ -11,6 +11,7 @@ import { CREEK, WEST } from './watershed';
 import { buildRailway, TRACK_X, SIDING_X, RAIL_ROADS } from './railway';
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
+import { chimney, cornice, sideWalls } from './facade';
 import { barrel, crate, hedgeRow, lamp, rockShell, rubble, timber, trough, wagon, tree } from './props';
 import { shell, furnishFirehouse, furnishSchool } from './interiors';
 
@@ -388,9 +389,9 @@ function flagpole(kit: Kit, x: number, z: number) {
   kit.box('stone', 0, 0, 0, 1.0, 0.35, 1.0);
   kit.cyl('metal', 0, 0.35, 0, 0.07, 9.0, 8, 0.05);
   kit.blob('brass', 0, 9.4, 0, 0.12, 1);
-  kit.box('goodsRed', 0.95, 7.9, 0, 1.8, 1.1, 0.02, 0, 0);
+  kit.box('goodsRed', 0.95, 7.9, 0, 1.79, 1.1, 0.02, 0, 0);
   kit.box('paper', 0.95, 8.15, 0, 1.8, 0.2, 0.025, 0, 0);
-  kit.box('goodsBlue', 0.4, 8.2, 0, 0.7, 0.8, 0.03, 0, 0);
+  kit.box('goodsBlue', 0.395, 8.205, 0, 0.7, 0.8, 0.03, 0, 0);
   kit.solid(0, 0, 1.0, 1.0);
 }
 
@@ -412,8 +413,11 @@ export function buildTownHall(kit: Kit) {
   kit.box('stone', 0, 0, -d / 2, w + 0.2, 0.45, d + 0.2);
   kit.box('wallWhite', 0, 0.45, -d / 2, w, H - 0.45, d);
   kit.gable('wallWhite', 'roofDark', 0, -d / 2, w, d, H, 2.4, 0.4, false);
-  kit.box('trim', 0, H - 0.25, -d / 2, w + 0.3, 0.25, d + 0.3);
-  kit.box('trim', 0, 3.55, 0.02, w + 0.1, 0.16, 0.1);
+  kit.box('trim', 0, H - 0.27, -d / 2, w + 0.3, 0.25, d + 0.3);
+  kit.box('trim', 0, 3.55, -d / 2, w + 0.12, 0.16, d + 0.12);
+  cornice(kit, 'trim', w + 0.1, H - 0.7, 0, 0.32, 0.6);
+  for (const s of [-1, 1]) chimney(kit, s * w * 0.32, H + 0.3, -d * 0.72, 2.2, 0.66);
+  sideWalls(kit, { w, d, h: H, sills: [1.25, 4.3], win: [0.9, 1.7], back: true, door: 0.45, every: 2.4 });
   for (const s of [-1, 1]) kit.box('trim', s * (w / 2), 0.45, 0.02, 0.22, H - 0.7, 0.16);
   // portico bertiang
   const pd = 2.4;
@@ -430,7 +434,7 @@ export function buildTownHall(kit: Kit) {
   kit.boxC('trimDark', 0, 6.95, pd + 0.06, 0.04, 0.3, 0.02, 0, 0, 0, 0);
   kit.boxC('trimDark', 0.08, 6.85, pd + 0.06, 0.2, 0.04, 0.02, 0, 0, 0, 0);
   kit.door(0, 0.45, 0, 1.8, 2.7, true);
-  kit.sign('TOWN HALL', 0, 3.25, 0.02, 3.6, 0.5, 'gold');
+  kit.sign('TOWN HALL', 0, 6.05, pd + 0.005, 3.2, 0.36, 'gold');
   for (const s of [-1, 1]) {
     for (const k of [1, 2]) {
       const x = s * (1.4 + k * 1.3);
@@ -493,12 +497,14 @@ export function buildFirehouse(kit: Kit) {
     },
     (r) => furnishFirehouse(kit, r, bayX),
     () => {
-      kit.gable('brick', 'roofDark', 0, -d / 2 - 0.1, w - 0.2, d - 0.2, wallH, 1.6, 0.2, true);
-      kit.box('trim', 0, frontH - 0.2, -0.05, w + 0.3, 0.22, 0.36);
+      kit.gable('brick', 'roofDark', 0, -d / 2 - 0.1, w - 0.2, d - 0.3, wallH, 1.6, 0.2, true);
+      cornice(kit, 'trim', w + 0.02, frontH - 0.42, 0, 0.34);
+      kit.box('trim', 0, frontH + 0.015, -0.1, w + 0.12, 0.05, 0.3);
+      sideWalls(kit, { w, d, h: wallH, sills: [1.3], win: [1, 1.4], back: true, door: 0.06 });
       kit.box('brick', 0, frontH, -0.1, 4.2, 0.7, 0.2);
       kit.box('trim', 0, frontH + 0.7, -0.05, 4.5, 0.14, 0.32);
-      kit.box('trim', bayX, F + 3.6, 0.03, 4.0, 0.25, 0.1);
-      for (const s of [-1, 1]) kit.box('trim', bayX + s * 1.9, F, 0.03, 0.2, 3.6, 0.1);
+      kit.box('trim', bayX, F + 3.59, 0.035, 4.0, 0.25, 0.11);
+      for (const s of [-1, 1]) kit.box('trim', bayX + s * 1.92, F, 0.035, 0.2, 3.59, 0.1);
       kit.door(man.x, F, 0, man.w, man.h, false, true);
       kit.sign('FIRE DEPT.', 0, 4.55, 0.0, 4.6, 0.6, 'gold');
       for (const s of [-1, 1]) {
@@ -506,7 +512,7 @@ export function buildFirehouse(kit: Kit) {
           for (const z of sideWin) kit.win(s > 0 ? -z : z, F + 1.2, 0, 1.0, 1.4);
         });
       }
-      for (const s of [-1, 1]) kit.box('stone', s * (w / 2 - 0.15), 0, 0.03, 0.3, frontH - 0.2, 0.08);
+      for (const s of [-1, 1]) kit.box('stone', s * (w / 2 - 0.14), 0, 0.035, 0.3, frontH - 0.44, 0.08);
       // daun pintu garasi terbuka keluar
       for (const s of [-1, 1]) {
         kit.box('fireRed', bayX + s * 1.85, F, 0.95, 0.08, 3.5, 1.8);
@@ -555,6 +561,8 @@ export function buildSchool(kit: Kit) {
     (r) => furnishSchool(kit, r),
     () => {
       kit.gable('wallRed', 'roofDark', 0, -d / 2, w, d, wallH, 2.6, 0.4, true);
+      chimney(kit, w * 0.27, wallH + 0.5, -d * 0.82, 2.6, 0.6);
+      sideWalls(kit, { w, d, h: wallH, sills: [F + 0.9], win: [1, 1.8], back: true });
       for (const s of [-1, 1]) kit.box('trim', s * (w / 2 + 0.01), 0, 0.01, 0.16, wallH, 0.16);
       kit.door(0, F, 0, 1.2, 2.3, false, true);
       kit.sign('SCHOOL', 0, F + 2.85, 0, 1.9, 0.45);
@@ -751,6 +759,7 @@ function freightDepot(kit: Kit) {
   const d = 7;
   kit.box('wallTan', 0, 0, -d / 2, w, 4.0, d);
   kit.gable('wallTan', 'roofTin', 0, -d / 2, w, d, 4.0, 1.4, 0.6, false);
+  sideWalls(kit, { w, d, h: 4, sills: [1.7], win: [0.9, 1.1], left: true, right: true });
   for (const zz of [0, -d]) {
     kit.withLocal(0, zz, zz === 0 ? 0 : Math.PI, () => {
       kit.box('trimDark', 0, 0.5, 0.02, 3.0, 2.8, 0.05);
@@ -1124,7 +1133,7 @@ function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: numb
   // ── loteng jerami (separuh belakang) + tangga + pagar ──
   const loftTop = 2.9;
   kit.slab('floor', 0, (zLoft + r.zB) / 2, 2 * xb, zLoft - r.zB, loftTop, 0.14, 'floor');
-  for (let i = 0; i <= 10; i++) kit.box('trimDark', -xb + i * ((2 * xb) / 10), loftTop - 0.36, zLoft + 0.02, 0.08, 0.22, 0.08); // ujung gelagar
+  for (let i = 0; i <= 10; i++) kit.box('trimDark', -xb + i * ((2 * xb) / 10), loftTop - 0.36, zLoft + 0.02, 0.08, 0.22, 0.1); // ujung gelagar
   kit.box('trimDark', 0, loftTop + 0.9, zLoft + 0.06, 2 * xb, 0.08, 0.08); // pagar atas
   for (let i = 0; i <= 12; i++) {
     const px = -xb + i * ((2 * xb) / 12);
@@ -1150,7 +1159,7 @@ function furnishBarn(kit: Kit, r: { x0: number; x1: number; zF: number; zB: numb
   bucket(kit, 2.1, -0.15, F, 'trimDark');
   kit.withLocal(-0.95, -12.6, 0, () => {
     // sawhorse dengan pelana
-    kit.box('trunk', 0, F + 0.8, 0, 0.12, 0.12, 1.2, 0, 0);
+    kit.box('trunk', 0, F + 0.8, 0, 0.125, 0.125, 1.21, 0, 0);
     for (const s of [-1, 1]) for (const t of [-1, 1]) kit.boxC('trunk', t * 0.2, F + 0.4, s * 0.5, 0.06, 0.85, 0.06, 0, 0, t * 0.25, 0);
     kit.solid(0, 0, 0.6, 1.3);
   });

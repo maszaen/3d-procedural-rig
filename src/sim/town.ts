@@ -29,7 +29,8 @@ import { buildBelleRive, BELLE } from './belleRive';
 import { buildBayou, bayouMask, CAMP_HILL, CAMP_VALLEY } from './bayou';
 import type { PlantKind } from '../assets/plants';
 import type { RockSkin } from '../assets/rocks';
-import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree, bush } from './props';
+import { chimney, cornice, flatRoof, sideWalls } from './facade';
+import { BW_H, lamp, barrel, crate, hitchRail, trough, bench, railRun, railing, fence, wagon, tree, bush, produce } from './props';
 import {
   Inner,
   HoleRect,
@@ -270,10 +271,12 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
     const depth = row.north ? NORTH_DEPTH : SOUTH_DEPTH;
     let along = 6.5;
     const bounds: number[] = [along];
-    for (const sh of row.shops) {
+    for (const [i, sh] of row.shops.entries()) {
       const cx = row.dir * (along + sh.w / 2);
       kit.setFrame(cx, zFront, yaw);
-      buildShop(kit, sh, depth);
+      // Tetangga berikutnya ada di sisi `next` bingkai toko ini.
+      const next = row.dir * (row.north ? 1 : -1), open = (side: number) => (side === next ? i === row.shops.length - 1 || !!sh.gapAfter : i === 0 || !!row.shops[i - 1].gapAfter);
+      buildShop(kit, sh, depth, { left: open(-1), right: open(1) });
       // Fasad kedua terlihat dari gardu pandang dan gang servis. Hindari ruang
       // cutaway pada bangunan berinterior.
       if (!sh.interior) kit.withLocal(0, -depth - 0.02, Math.PI, () => {
@@ -373,7 +376,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   kit.walk('deck', pierCx, WATER_Z + pierLen / 2, PIER_X1 - PIER_X0, pierLen, BW_H, 'pier');
   for (let z = WATER_Z + 1.5; z <= PIER_Z1 - 0.2; z += 3) {
     for (const x of [PIER_X0 + 0.12, PIER_X1 - 0.12]) {
-      kit.cyl('post', x, -0.6, z, 0.16, 0.9, 8);
+      kit.cyl('post', x, -0.6, z, 0.16, 0.88, 8);
       kit.box('post', x, BW_H, z, 0.12, 1.0, 0.12);
     }
   }
@@ -386,7 +389,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
 
   for (const x of [PIER_X0, PIER_X1]) {
     kit.solid(x, WATER_Z + pierLen / 2, 0.18, pierLen);
-    kit.cyl('post', x, -16, PIER_Z1 - 0.6, 0.31, 16.3, 8);
+    kit.cyl('post', x, -16, PIER_Z1 - 0.6, 0.31, 16.28, 8);
   }
   kit.solid(pierCx, PIER_Z1, PIER_X1 - PIER_X0, 0.2);
   for (const [a, b] of [[-46, PIER_X0], [PIER_X1, 46]]) kit.solid((a + b) / 2, WATER_Z, b - a, 0.15);
@@ -679,17 +682,13 @@ function buildTradeDistricts(kit: Kit) {
       kit.solid(side * 1.7, -0.74, 0.15, 0.15);
     }
     for (let i = -4; i <= 4; i++) {
-      kit.boxC(i % 2 ? 'wallCream' : color, i * 0.44, 2.37, 0, 0.442, 0.055, 2.35, 0.19, 0, 0, 0);
-      kit.box(i % 2 ? 'wallCream' : color, i * 0.44, 1.96, 1.14, 0.442, 0.2, 0.04, 0, 0);
+      kit.boxC(i % 2 ? 'wallCream' : color, i * 0.44, 2.37, 0, 0.44, 0.055, 2.35, 0.19, 0, 0, 0);
+      kit.box(i % 2 ? 'wallCream' : color, i * 0.44, 1.96, 1.14, 0.44, 0.2, 0.04, 0, 0);
     }
     kit.box('post', 0, 0, 0.32, 3.5, 0.83, 1);
     kit.solid(0, 0.32, 3.5, 1);
     for (let i = -1; i <= 1; i++) {
-      kit.box('deck', i * 1.08, 0.83, 0.32, 1, 0.13, 0.8);
-      for (let j = 0; j < 12; j++) {
-        kit.blob(i ? 'goodsYellow' : 'goodsRed', i * 1.08 + (j % 4 - 1.5) * 0.21,
-          1.01, 0.32 + (Math.floor(j / 4) - 1) * 0.21, 0.115, 0.88);
-      }
+      produce(kit, (['goodsRed', 'crop', 'goodsYellow'] as const)[(i + 1 + (color === 'clothGreen' ? 1 : 0)) % 3], i * 1.08, 0.83, 0.32, 1, 0.8, x + i);
     }
   });
   for (const x of [31, 47, 52]) stall(x, -78.7, 0, x === 47 ? 'clothGreen' : 'wallRed');
@@ -725,11 +724,14 @@ function buildTradeDistricts(kit: Kit) {
 }
 
 
-function buildShop(kit: Kit, sh: ShopSpec, depth: number) {
+/** Sisi badan yang tidak menempel tetangga, jadi perlu jendela. */
+interface Bare { left?: boolean; right?: boolean }
+
+function buildShop(kit: Kit, sh: ShopSpec, depth: number, bare: Bare) {
   const inside = sh.interior ? INSIDE[sh.interior] : undefined;
-  if (sh.kind === 'hotel') hotel(kit, sh.w, depth, sh.wall, sh.sign, inside);
-  else if (sh.kind === 'brick') brickShop(kit, sh.w, depth, sh.sign, inside);
-  else falseFront(kit, sh.w, depth, sh.kind === 'false2' ? 2 : 1, sh.wall, sh.sign, inside);
+  if (sh.kind === 'hotel') hotel(kit, sh.w, depth, sh.wall, sh.sign, inside, bare);
+  else if (sh.kind === 'brick') brickShop(kit, sh.w, depth, sh.sign, inside, bare);
+  else falseFront(kit, sh.w, depth, sh.kind === 'false2' ? 2 : 1, sh.wall, sh.sign, inside, bare);
 }
 
 interface Inside {
@@ -740,7 +742,7 @@ interface Inside {
 }
 
 /** Ruko false-front: fasad papan tinggi menutupi atap pelana di belakangnya. */
-function falseFront(kit: Kit, w: number, d: number, stories: number, wall: MatKey, sign: string, inside?: Inside) {
+function falseFront(kit: Kit, w: number, d: number, stories: number, wall: MatKey, sign: string, inside?: Inside, bare: Bare = { left: true, right: true }) {
   const F = BW_H;
   const bodyH = stories === 1 ? 4.2 : 6.8;
   const ffH = bodyH + 1.7;
@@ -751,15 +753,25 @@ function falseFront(kit: Kit, w: number, d: number, stories: number, wall: MatKe
   const exterior = () => {
     kit.gable(wall, stories === 1 ? 'roofTin' : 'roof', 0, -d / 2 - 0.15, w - 0.2, d - 0.3, bodyH, 1.5, 0.25, true);
     kit.box(wall, 0, ffH, -0.1, w * 0.46, 0.55, 0.3);
-    kit.box('trim', 0, ffH - 0.22, -0.05, w + 0.4, 0.22, 0.44);
-    kit.box('trim', 0, ffH + 0.55, -0.05, w * 0.46 + 0.3, 0.16, 0.4);
-    for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.04), 0, Z0 + 0.04, 0.16, ffH - 0.2, 0.1);
-    if (inside) kit.wallX('trimDark', -(w - 0.2) / 2, (w - 0.2) / 2, F, F + 0.25, Z0 + 0.045, 0.05, [doorO], false);
-    else kit.box('trimDark', 0, F, Z0 + 0.02, w - 0.2, 0.25, 0.05, 0, 0);
+    cornice(kit, 'trim', w + 0.06, ffH - 0.44, Z0, 0.36);
+    kit.box('trim', 0, ffH + 0.015, -0.1, w + 0.2, 0.05, 0.36);
+    kit.box('trim', 0, ffH + 0.55, -0.05, w * 0.46 + 0.3, 0.1, 0.42);
+    kit.box('trim', 0, ffH + 0.65, -0.05, w * 0.46 + 0.42, 0.07, 0.5);
+    // Pilaster di kedua pojok, dengan alas dan kepala.
+    for (const s of [-1, 1]) {
+      kit.box('trim', s * (w / 2 - 0.06), 0, Z0 + 0.04, 0.2, ffH - 0.44, 0.09);
+      kit.box('trim', s * (w / 2 - 0.05), 0.02, Z0 + 0.05, 0.28, 0.34, 0.13, 0, 0);
+      kit.box('trim', s * (w / 2 - 0.05), ffH - 0.62, Z0 + 0.05, 0.28, 0.16, 0.13, 0, 0);
+    }
+    // Panel kayu di bawah etalase.
+    for (const s of [-1, 1]) for (const p of [-1, 1]) kit.box('trimDark', s * winX + (p * ww) / 4, F + 0.29, Z0 + 0.03, ww / 2 - 0.12, 0.27, 0.035);
+    sideWalls(kit, { w, d, h: bodyH, sills: stories === 1 ? [F + 1] : [F + 1, 4.15], left: bare.left, right: bare.right, back: !!inside, door: 0.06, every: 3 });
+    chimney(kit, w * (sign.length % 2 ? 0.27 : -0.27), bodyH + 0.35, -d * 0.7, 1.75, 0.55);
+    for (const s of [-1, 1]) kit.box('trimDark', s * (w / 4 + 0.32), F, Z0 + 0.02, w / 2 - 0.74, 0.245, 0.05, 0, 0);
 
     // lantai dasar: pintu tengah + dua etalase
     kit.door(0, F, Z0, 1.2, 2.45, false, !!inside);
-    for (const s of [-1, 1]) kit.win(s * winX, F + 0.75, Z0, ww, 1.75);
+    for (const s of [-1, 1]) kit.win(s * winX, F + 0.755, Z0, ww, 1.745);
     if (stories === 2) {
       const n = w >= 7.5 ? 3 : 2;
       for (let i = 0; i < n; i++) {
@@ -807,11 +819,16 @@ function awning(kit: Kit, w: number, yTop: number, zPost: number, y0 = BW_H) {
   kit.box('post', 0, yLow - 0.14, zPost, w, 0.16, 0.16);
   const run = zPost + 0.4;
   const tilt = Math.atan2(yTop - yLow, run);
-  kit.boxC('roofTin', 0, (yTop + yLow) / 2 + 0.05, run / 2 - 0.1, w + 0.1, 0.08, run / Math.cos(tilt), tilt, 0, 0);
+  kit.boxC('roofTin', 0, (yTop + yLow) / 2 + 0.05, run / 2 - 0.1, w + 0.16, 0.08, run / Math.cos(tilt), tilt, 0, 0);
+  // Kasau di bawahnya, papan lis di tepi, dan siku di tiap tiang.
+  const n = Math.max(3, Math.round(w / 1.15));
+  for (let i = 0; i <= n; i++) kit.boxC('post', -w / 2 + 0.08 + (i * (w - 0.16)) / n, (yTop + yLow) / 2 - 0.035, run / 2 - 0.1, 0.07, 0.09, run - 0.1, tilt, 0, 0, 0);
+  kit.box('trim', 0, yLow - 0.05, run - 0.11, w + 0.14, 0.15, 0.04);
+  for (const x of posts) for (const s of [-1, 1]) if (Math.abs(x + s * 0.4) < w / 2) kit.boxC('post', x + s * 0.2, yLow - 0.34, zPost, 0.07, 0.52, 0.07, 0, 0, -s * 0.78, 0);
 }
 
 /** Hotel / saloon dua lantai dengan balkon bertiang di atas boardwalk. */
-function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, inside?: Inside) {
+function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, inside?: Inside, bare: Bare = {}) {
   const F = BW_H;
   const bodyH = 7.4;
   const Z0 = 0.05;
@@ -823,11 +840,14 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
   const n2 = Math.max(3, Math.floor(w / 2.4));
   const upX = (i: number) => (i - (n2 - 1) / 2) * (w / n2);
   const exterior = () => {
-    kit.box('roofTin', 0, bodyH, -d / 2, w - 0.3, 0.12, d - 0.4);
+    flatRoof(kit, w, d, bodyH, wall, { cap: 'trim', seed: w + sign.length });
     kit.prism(wall, 0, bodyH + 1.1, -0.1, w * 0.42, 0.9, 0.3);
-    kit.box('trim', 0, bodyH + 0.95, -0.05, w + 0.4, 0.2, 0.46);
+    cornice(kit, 'trim', w + 0.06, bodyH + 0.62, Z0, 0.4);
+    kit.box('trim', 0, bodyH + 1.115, -0.1, w + 0.2, 0.05, 0.38);
+    for (const s of [-1, 1]) kit.boxC('trim', s * w * 0.105, bodyH + 1.1 + 0.47, 0.02, Math.hypot(w * 0.21, 0.9) + 0.1, 0.09, 0.24, 0, 0, -s * Math.atan2(0.9, w * 0.21));
+    sideWalls(kit, { w, d, h: bodyH, sills: [F + 1, 4.3], left: bare.left, right: bare.right, back: !!inside, door: 0.06, every: 2.6 });
     kit.box('trim', 0, 3.25, -0.05, w + 0.2, 0.16, 0.36);
-    for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.04), 0, Z0 + 0.04, 0.18, bodyH + 0.9, 0.1);
+    for (const s of [-1, 1]) kit.box('trim', s * (w / 2 - 0.05), 0, Z0 + 0.04, 0.18, bodyH + 0.62, 0.1);
 
     // lantai dasar: pintu ganda tengah + jendela
     kit.door(0, F, Z0, 1.8, 2.55, true, !!inside);
@@ -850,7 +870,8 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
         for (const x of [-(w / 2 - 0.2), -(w / 6), w / 6, w / 2 - 0.2]) kit.solid(x, balD - 0.2, 0.2, 0.2);
       });
     } else kit.box('deck', 0, 3.3, balD / 2, w, 0.16, balD);
-    kit.box('deckDark', 0, 3.12, balD - 0.05, w, 0.18, 0.1);
+    for (let i = 0; i <= Math.round(w / 0.9); i++) kit.box('deckDark', -w / 2 + 0.1 + (i * (w - 0.2)) / Math.round(w / 0.9), 3.15, balD / 2 - 0.02, 0.08, 0.14, balD - 0.1, 0, 0);
+    kit.box('deckDark', 0, 3.12, balD - 0.05, w + 0.03, 0.18, 0.1);
     const posts = [-(w / 2 - 0.2), -(w / 6), w / 6, w / 2 - 0.2];
     for (const x of posts) {
       kit.box('post', x, F, balD - 0.2, 0.18, 3.0, 0.18);
@@ -865,7 +886,7 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
     // atap beranda atas
     kit.box('post', 0, 6.4, balD - 0.2, w, 0.16, 0.16);
     const tilt = Math.atan2(0.3, balD + 0.2);
-    kit.boxC('roofTin', 0, 6.75, balD / 2, w + 0.1, 0.08, (balD + 0.3) / Math.cos(tilt), tilt, 0, 0);
+    kit.boxC('roofTin', 0, 6.75, balD / 2, w + 0.16, 0.08, (balD + 0.3) / Math.cos(tilt), tilt, 0, 0);
   };
   if (inside) {
     const r = shell(
@@ -907,25 +928,32 @@ function hotel(kit: Kit, w: number, d: number, wall: MatKey, sign: string, insid
 }
 
 /** Bangunan bata (bank / sheriff): cornice batu, jendela tinggi berambang. */
-function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside) {
+function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside, bare: Bare = {}) {
   const F = BW_H;
   const bodyH = 6.6;
   const doorO = { x: 0, w: 1.5, y0: F, h: 2.6 };
   const winX = w / 4 + 0.6;
   const exterior = () => {
     kit.box('brick', 0, bodyH, -0.15, w, 0.6, 0.3);
-    kit.box('stone', 0, bodyH - 0.35, 0, w + 0.4, 0.4, 0.5);
+    cornice(kit, 'stone', w + 0.02, bodyH - 0.34, 0.09, 0.34, 0.62);
     kit.box('stone', 0, bodyH + 0.6, -0.1, w + 0.2, 0.14, 0.4);
+    flatRoof(kit, w, d - 0.3, bodyH, 'brick', { z0: -0.3, seed: w * 3 + sign.length });
+    // Lis bata menonjol yang memutari badan, dan pojok berbatu.
+    for (const [side, on] of [[-1, bare.left], [1, bare.right]] as const) if (on) {
+      kit.box('stone', side * (w / 2 + 0.02), 3.1, -d / 2, 0.08, 0.22, d - 0.1);
+      kit.box('stone', side * (w / 2 + 0.02), 0, -d / 2, 0.08, F + 0.33, d - 0.1);
+    }
+    sideWalls(kit, { w, d, h: bodyH, sills: [F + 1.05, 4.05], win: [1, 1.6], left: bare.left, right: bare.right, back: !!inside, door: 0.06, every: 2.9 });
     if (inside) kit.wallX('stone', -(w + 0.12) / 2, (w + 0.12) / 2, 0, F + 0.35, 0.04, 0.1, [doorO], false);
     else kit.box('stone', 0, 0, 0.04, w + 0.12, F + 0.35, 0.1);
     kit.box('stone', 0, 3.1, 0.04, w + 0.12, 0.22, 0.12);
-    for (const s of [-1, 1]) kit.box('stone', s * (w / 2 - 0.2), 0, 0.05, 0.45, bodyH - 0.35, 0.1);
+    for (const s of [-1, 1]) kit.box('stone', s * (w / 2 - 0.2), F, 0.05, 0.45, bodyH - 0.35 - F, 0.1);
 
     kit.door(0, F, 0.1, 1.5, 2.6, true, !!inside);
     kit.box('stone', 0, F + 2.7, 0.12, 2.1, 0.22, 0.16);
     kit.sign(sign, 0, 3.6, 0.1, Math.min(w * 0.55, 4.2), 0.6);
     for (const s of [-1, 1]) {
-      kit.win(s * winX, F + 0.85, 0.1, 1.1, 1.9);
+      kit.win(s * winX, F + 0.855, 0.1, 1.1, 1.895);
       kit.box('stone', s * winX, F + 2.85, 0.12, 1.5, 0.18, 0.16);
     }
     const n = w >= 9 ? 4 : 3;
@@ -959,8 +987,8 @@ function brickShop(kit: Kit, w: number, d: number, sign: string, inside?: Inside
       (rr) => inside.furnish(kit, rr),
       () => {
         exterior();
-        // atap datar di balik parapet (bangunan berongga tidak punya "tutup" dari kotak badan)
-        kit.box('roofTin', 0, bodyH, -d / 2 - 0.05, w, 0.12, d - 0.1);
+        // Bangunan berongga tidak punya "tutup" dari kotak badannya.
+        kit.box('roofTin', 0, bodyH - 0.1, -d / 2 - 0.05, w - 0.4, 0.09, d - 0.4);
       }
     );
     if (up) upperFloor(kit, r, up.id, up.U, bodyH, up.hole, up.open, (r2) => up.furnish(kit, r2, bodyH), 'floor');
@@ -983,7 +1011,8 @@ export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey
   const exterior = () => {
     kit.gable(wall, roof, 0, -d / 2, w, d, base + wallH, span * 0.34, 0.4, ridgeAlongZ);
     for (const s of [-1, 1]) kit.box('trim', s * (w / 2 + 0.01), base, 0.01, 0.14, wallH, 0.14);
-    kit.box('brick', w * 0.26 * (seed % 2 ? 1 : -1), base + wallH - 0.3, -d * 0.62, 0.6, span * 0.34 + 1.4, 0.6);
+    const foot = inside ? 0.04 : -0.3; // rumah berongga: jangan menembus plafon
+    chimney(kit, w * 0.26 * (seed % 2 ? 1 : -1), base + wallH + foot, -d * 0.62, span * 0.34 + 1.2 - foot, 0.6);
 
     // teras
     const pw = w * 0.78;
@@ -1012,7 +1041,13 @@ export function house(kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey
       });
     }
   };
-  kit.box('stone', 0, 0, -d / 2, w + 0.12, base, d + 0.12);
+  // Fondasi sedikit di bawah lantai, sambungannya ditutup papan lis di sekeliling kaki dinding.
+  kit.box('stone', 0, 0, -d / 2, w + 0.12, base - 0.02, d + 0.12);
+  for (const s of [-1, 1]) {
+    kit.box('trim', s * (w / 2 + 0.015), base - 0.05, -d / 2, 0.05, 0.15, d + 0.08, 0, 0);
+    kit.box('trim', s * (w / 4 + 0.34), base - 0.05, 0.015, w / 2 - 0.62, 0.15, 0.05, 0, 0);
+  }
+  kit.box('trim', 0, base - 0.05, -d - 0.015, w + 0.08, 0.15, 0.05, 0, 0);
   if (inside) {
     const inner: NonNullable<ShellOpts['inner']> = [];
     for (const s of [-1, 1]) inner.push({ wall: 'front', x: s * winX, y0: base + 0.95, w: 0.95, h: 1.35 });
@@ -1071,15 +1106,26 @@ function church(kit: Kit) {
       });
     }
   }
+  // Papan pojok, lis di bawah tritisan, dan pilaster di antara jendela.
+  for (const s of [-1, 1]) {
+    for (const z of [-0.06, -d + 0.06]) kit.box('trim', s * (w / 2 - 0.09), base, z, 0.26, wallH - 0.02, 0.2);
+    kit.box('trim', s * (w / 2 + 0.02), base + wallH - 0.34, -d / 2, 0.08, 0.3, d - 0.3);
+    for (let i = 0; i < 5; i++) kit.box('trim', s * (w / 2 + 0.03), base, -2.3 - i * 3.4, 0.1, wallH - 0.36, 0.3);
+  }
   // menara lonceng
   const tz = -0.6;
   const tw = 3.2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('trim', sx * (tw / 2 - 0.06), base + 0.01, tz + sz * (tw / 2 - 0.06), 0.2, 9.56, 0.2);
   kit.box('wallWhite', 0, base, tz, tw, 9.6, tw);
   kit.box('trim', 0, base + 9.6, tz, tw + 0.3, 0.25, tw + 0.3);
   kit.box('trim', 0, base + 6.4, tz, tw + 0.16, 0.18, tw + 0.16);
   for (let k = 0; k < 4; k++) {
     kit.withLocal(0, tz, (k * Math.PI) / 2, () => {
-      kit.box('door', 0, base + 7.3, tw / 2 + 0.01, 1.1, 1.8, 0.04);
+      // Kisi-kisi ruang lonceng.
+      kit.box('void', 0, base + 7.3, tw / 2 + 0.01, 1.1, 1.8, 0.03);
+      for (const s of [-1, 1]) kit.box('trim', s * 0.6, base + 7.2, tw / 2 + 0.05, 0.12, 1.95, 0.1);
+      kit.box('trim', 0, base + 7.14, tw / 2 + 0.07, 1.46, 0.09, 0.16);
+      for (let i = 0; i < 9; i++) kit.boxC('deckDark', 0, base + 7.4 + i * 0.2, tw / 2 + 0.05, 1.08, 0.03, 0.19, 0.7, 0, 0, 0);
       kit.prism('trim', 0, base + 9.1, tw / 2 + 0.03, 1.3, 0.45, 0.06);
     });
   }
@@ -1087,7 +1133,15 @@ function church(kit: Kit) {
   kit.box('metal', 0, base + 15.6, tz, 0.12, 1.5, 0.12);
   kit.box('metal', 0, base + 16.5, tz, 0.75, 0.12, 0.12);
   kit.door(0, base, tz + tw / 2, 1.6, 2.9, true);
-  kit.win(0, base + 4.0, tz + tw / 2, 1.0, 1.2);
+  // Jendela mawar.
+  const front = tz + tw / 2;
+  kit.cylC('trim', 0, base + 4.75, front + 0.02, 0.78, 0.12, Math.PI / 2, 0, 0, 36);
+  kit.cylC('glass', 0, base + 4.75, front + 0.05, 0.64, 0.08, Math.PI / 2, 0, 0, 36);
+  for (let i = 0; i < 4; i++) kit.boxC('trim', 0, base + 4.75, front + 0.09, 0.05, 1.28, 0.03, 0, 0, (i * Math.PI) / 4, 0);
+  kit.cylC('trim', 0, base + 4.75, front + 0.1, 0.17, 0.04, Math.PI / 2, 0, 0, 20);
+  // Kanopi kecil di atas pintu.
+  kit.gable('trim', 'roofDark', 0, front + 0.5, 2.3, 0.9, base + 3.12, 0.62, 0.12, true);
+  for (const s of [-1, 1]) kit.boxC('trim', s * 1.02, base + 2.86, front + 0.36, 0.1, 0.1, 0.86, -0.72, 0, 0);
   kit.solid(0, -d / 2, w + 0.2, d + 0.2, 0, base + wallH);
   kit.solid(0, tz, tw + 0.1, tw + 0.1, 0, base + 9.6);
 

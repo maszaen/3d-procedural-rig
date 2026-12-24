@@ -66,7 +66,10 @@ export function shell(kit: Kit, o: ShellOpts, furnish: (r: Inner) => void, exter
     exterior?.();
     // lantai (menerus sampai muka luar dinding depan → ambang pintu tanpa celah)
     const zO = o.front.z + o.front.t / 2;
-    kit.walk(o.floor, 0, (zO + zB) / 2, 2 * xi + 0.02, zO - zB + 0.02, F, 'floor');
+    kit.walk(o.floor, 0, (zO + zB) / 2, 2 * xi + 0.02, zO - zB + 0.02, F, 'floor', false);
+    kit.box(o.floor, 0, 0, (zO - 0.07 + zB) / 2, 2 * xi + 0.02, F, zO - 0.07 - zB + 0.02);
+    // Papan ambang di tiap pintu depan menutup sambungan lantai dengan teras.
+    for (const door of o.front.openings ?? []) if (Math.abs(door.y0 - F) < 0.01) kit.box('floorDark', door.x, F - 0.03, o.front.z + o.front.t / 2 - 0.12, door.w, 0.042, 0.3, 0, 0);
     kit.furnish(() => {
       kit.box('floorDark', 0, F - 0.01, zB + 0.06, 2 * xi, 0.12, 0.1, 0, 0); // plint belakang
       for (const iw of o.inner ?? []) {
@@ -171,7 +174,7 @@ export function bed(kit: Kit, x: number, z: number, ry: number, F: number, w = 1
   kit.withLocal(x, z, ry, () => {
     kit.box('floorDark', 0, F + 0.2, 0, w, 0.2, l);
     kit.box('paper', 0, F + 0.4, 0, w - 0.06, 0.14, l - 0.06);
-    kit.box(quilt, 0, F + 0.47, 0.25, w + 0.02, 0.1, l - 0.5);
+    kit.box(quilt, 0, F + 0.47, 0.2, w + 0.02, 0.1, l - 0.56);
     kit.box('paper', 0, F + 0.54, -l / 2 + 0.3, w * 0.7, 0.12, 0.34);
     kit.box('floorDark', 0, F, -l / 2 + 0.03, w + 0.08, 1.1, 0.06);
     kit.box('floorDark', 0, F, l / 2 - 0.03, w + 0.08, 0.6, 0.06);
@@ -208,8 +211,8 @@ function stoolBench(kit: Kit, x: number, z: number, ry: number, F: number) {
 
 export function rug(kit: Kit, x: number, z: number, w: number, d: number, F: number, mat: MatKey = 'rug') {
   kit.box(mat, x, F, z, w, 0.012, d, 0, 0);
-  kit.box('goodsYellow', x, F + 0.001, z, w - 0.25, 0.012, d - 0.25, 0, 0);
-  kit.box(mat, x, F + 0.002, z, w - 0.4, 0.012, d - 0.4, 0, 0);
+  kit.box('goodsYellow', x, F + 0.004, z, w - 0.25, 0.012, d - 0.25, 0, 0);
+  kit.box(mat, x, F + 0.008, z, w - 0.4, 0.012, d - 0.4, 0, 0);
 }
 
 /** Perapian batu menempel dinding; ry = arah hadap (muka perapian). */
@@ -311,7 +314,8 @@ export function stairs(kit: Kit, ax: number, az: number, bx: number, bz: number,
   kit.withLocal(ax, az, ry, () => {
     for (let i = 0; i < n; i++) {
       const h = yB + (i + 1) * rise;
-      kit.walk('floorDark', (i + 0.5) * tread, 0, tread + 0.005, w, h, 'step');
+      kit.walk('floorDark', (i + 0.5) * tread, 0, tread + 0.005, w, h, 'step', false);
+      kit.box('floorDark', (i + 0.5) * tread, 0, 0, tread + 0.005, h - 0.025, w);
       kit.box('floor', (i + 0.5) * tread, h - 0.03, 0, tread + 0.02, 0.03, w + 0.02, 0, 0);
     }
     if (railSide !== 0) {

@@ -6,7 +6,8 @@ import { Kit, type MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { FLOOR } from './gorge';
 import { GRANITE_Z, TRACK_X, railDistance } from './railway';
-import { bush, lamp, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
+import { chimney, cornice, downspout, flatRoof } from './facade';
+import { bush, lamp, produce, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
 
 const walls: MatKey[] = ['wallRed', 'wallCream', 'wallGreen', 'wallBlue', 'wallMustard', 'wallWhite', 'wallTan'];
 const roofs: MatKey[] = ['roofDark', 'roof', 'roofTin'];
@@ -18,10 +19,9 @@ function cottage(k: Kit, x: number, z: number, yaw: number, n: number, sign?: st
   k.withLocal(x, z, yaw, () => {
     k.box(wall, 0, 0, 0, w, h, d);
     k.solid(0, 0, w, d, 0, h);
-    k.box('rockDark', 0, 0, 0, w + 0.18, 0.36, d + 0.18);
+    k.box('rockDark', 0, 0, 0, w + 0.22, 0.36, d + 0.22);
     k.gable(wall, roofs[n % 3], 0, 0, w, d, h, 1.35 + n % 4 * 0.48, 0.48, n % 3 !== 0);
-    k.box('brick', w * 0.24, h, -2, 0.66, 2.56, 0.78);
-    k.box('trim', w * 0.24, h + 2.5, -2, 0.8, 0.22, 0.9);
+    chimney(k, w * 0.24, h, -2, 2.8, 0.62);
     k.door(0, 0.1, 4, 1.34, 2.23);
     k.boxC(n % 4 === 0 ? 'roofTin' : 'deckDark', 0, 2.89, 5, w + 0.32, 0.15, 2.35, 0.14);
     if (n % 3 === 0) {
@@ -47,13 +47,13 @@ function cottage(k: Kit, x: number, z: number, yaw: number, n: number, sign?: st
     if (sign) {
       k.box(wall, 0, h - 0.05, 4, w, 1.45, 0.26);
       k.box('trim', 0, h + 1.36, 4, w + 0.38, 0.19, 0.65);
-      k.sign(sign, 0, 3.57, 4.22, w * 0.93, 0.86, 'gold');
+      k.sign(sign, 0, 3.57, 4.26, w * 0.93, 0.86, 'gold');
     }
   });
 }
 
 function stall(k: Kit, x: number, z: number, yaw: number, n: number) {
-  const stock: MatKey[] = ['goodsYellow', 'goodsRed', 'crop', 'hay'];
+  const stock: MatKey[] = ['goodsYellow', 'goodsRed', 'crop', 'sand', 'fireRed'];
   k.withLocal(x, z, yaw, () => {
     k.box('deckDark', 0, 0, 0, 3.48, 0.91, 1.25);
     k.solid(0, -0.17, 3.6, 1.74);
@@ -62,8 +62,8 @@ function stall(k: Kit, x: number, z: number, yaw: number, n: number) {
       const cloth = i % 2 ? 'trim' : n % 2 ? 'cloth' : 'clothGreen';
       k.boxC(cloth, i * 0.46, 2.57, -0.15, 0.46, 0.11, 2.66, 0.18, 0, 0, 0);
       k.box(cloth, i * 0.46, 2.08, 1.12, 0.46, 0.28, 0.11, 0, 0);
-      for (let j = 0; j < 3; j++) k.blob(stock[(j + n) % 4], i * 0.35, 1, (j - 1) * 0.34, 0.2, 0.84);
     }
+    for (let i = 0; i < 4; i++) produce(k, stock[(i + n) % 5], (i - 1.5) * 0.86, 0.91, 0.06, 0.8, 1.02, i + n * 5);
   });
 }
 
@@ -243,9 +243,17 @@ function building(k: Kit, x: number, z: number, yaw: number, width: number, dept
     k.box(wall, 0, 0, 0, width, h, depth);
     k.solid(0, 0, width, depth, 0, h);
     k.box('stone', 0, 0, 0, width + 0.2, 0.74, depth + 0.2);
-    for (const y of [3.48, h - 0.18]) k.box(trim, 0, y, 0, width + 0.44, 0.32, depth + 0.44);
-    k.box('roofDark', 0, h, 0, width, 0.14, depth);
-    k.box('brick', width * 0.31, h, -depth * 0.25, 0.94, 1.56, 1.17);
+    // Gedung berdempetan: lis tetangganya digeser beberapa milimeter supaya mukanya tidak berebut.
+    const lift = (n % 7) * 0.006;
+    for (const y of [3.48, h - 0.18]) k.box(trim, 0, y + lift, 0, width + 0.44, 0.32, depth + 0.44);
+    k.withLocal(0, depth / 2, 0, () => {
+      cornice(k, trim, width - 0.1, h - 0.6 + lift, 0, 0.42, 0.66);
+      if (n % 4 !== 1) flatRoof(k, width - 0.06, depth - 0.5, h + 0.14 + lift, wall, { z0: -0.5, seed: n + width });
+      else chimney(k, width * 0.31, h + 0.5, -depth * 0.75, 3.6, 0.8);
+      // Ambang batu di atas jendela depan, dan pojok bersusun batu.
+      for (let f = 1; f < floors; f++) for (const a of [-1, 0, 1]) k.box('stone', width * a * 0.314, f * 3.54 + 3.17, 0.05, 1.74, 0.2, 0.16, 0, 0);
+      for (const s of [-1, 1]) for (let y = 0.8, i = 0; y < h - 0.9; y += 0.42, i++) k.box('stone', s * (width / 2 - 0.02 - (i % 2) * 0.08), y, 0, i % 2 ? 0.34 : 0.5, 0.36, 0.09, 0, 0);
+    });
     if (n % 4 === 1) {
       k.gable(wall, 'roofDark', 0, 0, width, depth, h, 3.7, 0.2, true);
       k.win(0, h + 0.45, depth / 2, 1.42, 1.73);
@@ -275,20 +283,19 @@ function building(k: Kit, x: number, z: number, yaw: number, width: number, dept
           const y = 3.54 * f + 0.97;
           k.box('deckDark', 0, y, 0.71, width, 0.14, 1.42);
           k.box('metal', 0, y + 0.93, 1.33, width, 0.08, 0.09);
-          for (let i = -5; i <= 5; i++) k.box('metal', i * width / 10, y, 1.33, 0.06, 0.97, 0.08, 0, 0);
+          for (let i = -5; i <= 5; i++) k.box('metal', i * width / 10, y + 0.1, 1.33, 0.06, 0.87, 0.08, 0, 0);
         }
       }
     });
     for (const s of [-1, 1]) k.withLocal(s * width / 2, 0, s * π / 2, () => {
       for (let f = 0; f < floors; f++) for (const a of [-1, 1]) {
-        k.box('glass', a * depth / 4, 1.19 + f * 3.54, 0, 1.22, 1.71, 0.07, 0, 0);
-        k.box('stone', a * depth / 4, 1.08 + f * 3.54, 0, 1.54, 0.14, 0.24, 0, 0);
+        k.win(a * depth / 4, 1.22 + f * 3.54, 0, 1.18, 1.7);
       }
     });
     k.withLocal(0, -depth / 2, π, () => {
       k.door(0, 0.21, 0, 1.31, 2.31);
-      for (let f = 1; f < floors; f++) for (const s of [-1, 1])
-        k.box('glass', s * 2.5, 1.23 + f * 3.54, 0, 1.24, 1.74, 0.05, 0, 0);
+      for (let f = 0; f < floors; f++) for (const s of [-1, 1]) k.win(s * 2.5, 1.23 + f * 3.54, 0, 1.18, 1.7);
+      for (const s of [-1, 1]) downspout(k, s * (width / 2 - 0.35), 0.7, h - 0.3);
     });
   });
 }
@@ -442,6 +449,7 @@ function hotel(k: Kit) {
     k.box('brick', 0, 0, -1, 28, 15.9, 22);
     k.solid(0, -1, 28, 22, 0, 16);
     k.gable('brick', 'roofDark', 0, -1, 28, 22, 15.9, 4, 0.52, false);
+    for (const a of [-9, 0, 9]) chimney(k, a, 17.6, -6.5, 3.4, 0.95);
     for (const s of [-1, 1]) {
       k.withLocal(0, s * 11 - 1, s > 0 ? 0 : π, () => {
         for (let f = 0; f < 4; f++) {
@@ -451,7 +459,8 @@ function hotel(k: Kit) {
           }
           k.box('stone', 0, y + 0.35, 0, 28.43, 0.42, 0.44);
           if (s < 0) continue;
-          k.box('deckDark', 0, y + 3.85, 1.44, 28, 0.27, 3.21);
+          k.box('deckDark', 0, y + 3.85, 1.44, 28.08, 0.27, 3.21);
+          for (let i = -12; i <= 12; i++) k.box('deck', i * 1.14, y + 3.73, 1.5, 0.12, 0.14, 2.9, 0, 0);
           if (f > 0) {
             k.box('trim', 0, y + 1.34, 2.8, 28, 0.1, 0.16);
             for (let i = -33; i <= 33; i++) k.box('metal', i * 0.42, y, 2.8, 0.06, 1.34, 0.07, 0, 0);

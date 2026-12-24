@@ -73,7 +73,7 @@ function section(kit: Kit, a: Point, b: Point, branch = false, suspended = false
     if (suspended) kit.slab('deckDark', 0, 0, 4.2, len, 0.06, 0.38, 'deck');
     else {
       kit.walk('gravel', 0, 0, 3.6, len + 0.08, branch ? 0.058 : 0.06, 'deck', false);
-      kit.box('gravel', 0, 0, 0, 3.6, branch ? 0.058 : 0.06, len + 0.08, 0, 0);
+      kit.box('gravel', 0, 0, 0, 3.6, branch ? 0.058 : 0.064, len + 0.08, 0, 0);
     }
     const n = Math.round(len / 0.66);
     for (let i = 0; i < n; i++) {
@@ -210,7 +210,7 @@ function switchStand(kit: Kit, x: number, z: number, yaw: number) {
     kit.boxC('metal', 2.63, 0.74, 0.28, 0.09, 0.91, 0.08, 0.94);
     kit.blob('brass', 2.63, 1.03, 0.66, 0.11, 1);
     kit.box('fireRed', 2.63, 1.36, 0, 0.64, 0.31, 0.075);
-    kit.box('trim', 2.63, 1.36, 0, 0.12, 0.31, 0.09);
+    kit.box('trim', 2.63, 1.355, 0, 0.12, 0.32, 0.09);
     kit.solid(2.63, 0, 0.53, 0.65, 0, 1.76);
   });
 }

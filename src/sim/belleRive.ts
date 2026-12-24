@@ -9,7 +9,8 @@
  */
 import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
-import { barrel, crate, lamp, steamboat, tree } from './props';
+import { cornice, flatRoof, sideWalls } from './facade';
+import { barrel, crate, lamp, steamboat, tree, produce } from './props';
 
 type Rect = [number, number, number, number];
 
@@ -166,17 +167,21 @@ interface RowOpts {
   awning?: MatKey;
   trim: MatKey;
   roof: 'flat' | 'hip' | 'mansard';
+  /** Ujung deretan [kiri, kanan]: dinding sampingnya kelihatan. */
+  ends?: [boolean, boolean];
 }
 
 function rowBuilding(kit: Kit, w: number, d: number, floors: number, wall: MatKey, o: RowOpts) {
   const H = floors * FH + 0.5;
+  // Rumah deret berdempetan: lis tetangganya digeser beberapa milimeter supaya mukanya tidak berebut.
+  const mark = Math.abs(Math.sin(kit.toWorld(0, 0).x * 1.7 + kit.toWorld(0, 0).z * 2.9)), lift = Math.floor(mark * 7) * 0.006;
   kit.box(wall, 0, 0, -d / 2, w, H, d);
   kit.box('stone', 0, 0, -d / 2, w + 0.08, 0.55, d + 0.08);
-  for (let f = 1; f < floors; f++) kit.box(o.trim, 0, f * FH - 0.08, -0.05, w + 0.1, 0.16, 0.22);
-  kit.box(o.trim, 0, H - 0.45, -0.1, w + 0.3, 0.45, 0.6);
+  for (let f = 1; f < floors; f++) kit.box(o.trim, 0, f * FH - 0.08 + lift, -0.05, w + 0.03, 0.16, 0.22);
+  cornice(kit, o.trim, w - 0.22, H - 0.42 + lift, 0, 0.36, 0.55);
   kit.box(wall, 0, H, -0.2, w, 0.8, 0.4);
-  kit.box(o.trim, 0, H + 0.8, -0.2, w + 0.12, 0.12, 0.5);
-  if (o.roof === 'flat') kit.box('roofDark', 0, H - 0.02, -d / 2, w - 0.3, 0.06, d - 0.6);
+  kit.box(o.trim, 0, H + 0.8 + lift, -0.2, w + 0.03, 0.12, 0.5);
+  if (o.roof === 'flat') flatRoof(kit, w - 0.01, d - 0.42, H + lift, wall, { z0: -0.42, cap: o.trim, seed: mark * 99 });
   else if (o.roof === 'hip') kit.prism('roofTin', 0, H, -d / 2 - 0.4, w - 0.6, 2.2, d - 1.4);
   else {
     kit.box('roofDark', 0, H, -d / 2 - 0.4, w - 0.9, 2.6, d - 1.8);
@@ -188,6 +193,7 @@ function rowBuilding(kit: Kit, w: number, d: number, floors: number, wall: MatKe
       kit.win(x, H + 0.65, -0.83, 0.7, 1.1, false);
     }
   }
+  sideWalls(kit, { w: w - 0.02, d, h: H, sills: Array.from({ length: floors }, (_, f) => f * FH + 0.95), win: [0.95, 1.7], left: o.ends?.[0], right: o.ends?.[1], back: true, door: 0.2, foot: 0.04, shutters: mark > 0.55 ? 'trimDark' : undefined, every: 2.6 });
   // jendela & pintu
   const n = Math.max(1, Math.floor((w - 0.8) / 2.5));
   const xs = (i: number) => -w / 2 + (w / n) * (i + 0.5);
@@ -251,6 +257,9 @@ function rowFrontage(kit: Kit, x0: number, z0: number, x1: number, z1: number, s
       trim: rnd() < 0.6 ? 'trim' : 'trimDark',
       roof: rnd() < 0.15 ? 'mansard' : rnd() < 0.3 ? 'hip' : 'flat',
     };
+    // Sumbu x bingkainya searah deretan di sisi S dan W, berlawanan di N dan E.
+    const first = a === lo, last = a + w >= hi - 5.5;
+    opts.ends = side === 'S' || side === 'W' ? [first, last] : [last, first];
     kit.setFrame(fx, fz, yaw);
     kit.withLocal(0, 0, 0, () => rowBuilding(kit, w - 0.05, depth, floors, wall, opts), SW);
     a += w;
@@ -463,14 +472,14 @@ function market(kit: Kit, x0: number, z0: number, x1: number, z1: number, rnd: (
   kit.setFrame(cx, cz + d / 2 + 0.9, 0);
   kit.sign('RIVERSIDE MARKET', 0, SW + 4.6, 0, 7, 0.7, 'gold');
   kit.setFrame(0, 0, 0);
-  const goods: MatKey[] = ['goodsRed', 'goodsYellow', 'goodsBlue', 'crop', 'hay'];
+  const goods: MatKey[] = ['goodsRed', 'goodsYellow', 'fireRed', 'crop', 'sand'];
   for (let i = 0; i < 8; i++) {
     const x = cx - w / 2 + 3 + (i % 4) * ((w - 6) / 3);
     const z = i < 4 ? cz - d / 4 : cz + d / 4;
     kit.box('deck', x, SW, z, 3.2, 0.9, 1.4);
     kit.box('cloth', x, SW + 2.4, z, 3.4, 0.06, 1.8);
     for (const s of [-1, 1]) kit.box('post', x + s * 1.5, SW, z - 0.6, 0.08, 2.4, 0.08);
-    for (let k = 0; k < 3; k++) kit.box(goods[Math.floor(rnd() * goods.length)], x - 1 + k, SW + 0.9, z, 0.7, 0.25, 0.9);
+    for (let k = 0; k < 3; k++) produce(kit, goods[Math.floor(rnd() * goods.length)], x - 1 + k, SW + 0.9, z, 0.92, 1.1, i * 3 + k);
     kit.solid(x, z, 3.2, 1.4);
   }
   for (let i = 0; i < 5; i++) crate(kit, x1 - 2.5, SW, z0 + 4 + i * 1.4, 0.7);
@@ -485,13 +494,16 @@ function warehouse(kit: Kit, frontX: number, cz: number, len: number, name: stri
     kit.box('brick', 0, 0, -d / 2, len, H, d);
     kit.box('stone', 0, 0, -d / 2, len + 0.1, 0.6, d + 0.1);
     kit.prism('roofTin', 0, H, -d / 2, len + 0.4, 3.2, d + 0.4);
+    cornice(kit, 'stone', len, H - 0.5, 0, 0.36, 0.9);
+    sideWalls(kit, { w: len, d, h: H, sills: [FH + 1.2, 2 * FH + 1], win: [1.3, 1.8], left: true, right: true, back: true, every: 3.4 });
     for (let i = 0; i < 3; i++) {
       const x = -len / 2 + (len / 3) * (i + 0.5);
-      kit.box('door', x, 0.55, 0.02, 3.6, 4.2, 0.06);
+      kit.box('door', x, 0.55, 0.055, 3.6, 4.2, 0.06);
+      for (const b of [-1, 1]) kit.boxC('post', x + b * 0.9, 2.65, 0.1, 0.12, 4.4, 0.05, 0, 0, b * 0.36, 0);
       kit.box('trim', x, 4.75, 0.06, 4.0, 0.25, 0.12);
       kit.win(x - 2.2, FH + 1.2, 0, 1.2, 1.8);
       kit.win(x + 2.2, FH + 1.2, 0, 1.2, 1.8);
-      kit.win(x, 2 * FH + 1.0, 0, 1.4, 1.8);
+      kit.win(x, 2 * FH + 0.9, 0, 1.4, 1.6);
     }
     kit.sign(name, 0, H - 1.1, 0.06, 9, 0.85);
     // cerobong pabrik

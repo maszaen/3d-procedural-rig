@@ -171,7 +171,7 @@ export function buildGorge(k: Kit) {
     k.solid(156, z, 36, .22, 0, 0, [FLOOR - 2, FLOOR + 2.5]);
   }
   k.box('deck', -81, CEDAR_DECK - 0.46, 206, 30, 0.46, 6);
-  for (const x of [-94.8, -67.2]) k.box('stone', x, FLOOR - 1.7, 206, 2.4, 2.38, 6.32);
+  for (const x of [-94.8, -67.2]) k.box('stone', x, FLOOR - 1.7, 206, 2.46, 2.38, 6.32);
   for (const s of [-1, 1]) {
     k.box('post', -81, CEDAR_DECK + 0.97, 206 + s * 2.9, 30, 0.14, 0.14);
     k.solid(-81, 206 + s * 2.9, 30, 0.18, 0, 0, [FLOOR, CEDAR_DECK + 1.5]);

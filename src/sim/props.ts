@@ -158,6 +158,24 @@ export function bush(kit: Kit, x: number, y: number, z: number, r: number, dry =
   kit.plant(dry ? 'sage' : 'bush', x, y - 0.04, z, r * 1.6, spotSeed(kit, x, z));
 }
 
+/** Peti buah atau sayur terbuka di meja lapak: alasnya di `y`, isinya menggunung di tengah. `crop` = selada berdaun. */
+export function produce(kit: Kit, mat: MatKey, x: number, y: number, z: number, w: number, d: number, seed = 0) {
+  const r = 0.085, nx = Math.max(2, Math.floor((w - 0.08) / (r * 2.05))), nz = Math.max(2, Math.floor((d - 0.08) / (r * 2.05))), rnd = mulberry32(7 + seed * 31);
+  kit.box('deck', x, y, z, w, 0.03, d, 0, 0);
+  for (const s of [-1, 1]) {
+    kit.box('deck', x, y + 0.03, z + s * (d / 2 - 0.012), w, 0.13, 0.024, 0, 0);
+    kit.box('deck', x + s * (w / 2 - 0.012), y + 0.03, z, 0.024, 0.13, d - 0.05, 0, 0);
+  }
+  if (mat === 'crop') {
+    for (const dx of [-0.28, 0, 0.28]) for (const dz of [-0.2, 0.2]) kit.plant('greens', x + dx * w, y + 0.05, z + dz * d, 0.2 + rnd() * 0.05, x * 7 + z * 3 + dx * 11 + dz);
+    return;
+  }
+  for (let layer = 0; layer < 2; layer++) for (let i = 0; i < nx - layer; i++) for (let j = 0; j < nz - layer; j++) {
+    const size = r * (0.9 + rnd() * 0.16);
+    kit.blob(mat, x + (i - (nx - layer - 1) / 2) * r * 2.02 + (rnd() - 0.5) * 0.02, y + 0.03 + r + layer * r * 1.5, z + (j - (nz - layer - 1) / 2) * r * 2.02 + (rnd() - 0.5) * 0.02, size, 0.88);
+  }
+}
+
 /** Kaktus saguaro setinggi `h` dengan 0 sampai 3 lengan. */
 export function saguaro(kit: Kit, x: number, y: number, z: number, h: number, arms: number) {
   kit.plant('saguaro', x, y, z, h, x * 0.31 + z * 0.17, { form: Math.min(3, arms) });
