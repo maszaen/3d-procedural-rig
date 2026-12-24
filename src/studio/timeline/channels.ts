@@ -4,7 +4,7 @@
  */
 import { controlDef, controlsOf, evalKeys, layerCh, upsertKey, type AnimInterp, type AnimKey } from '../anim/animRig';
 import type { EvaluatedCameraPose } from '../cameraEval';
-import { camKeysOf, FOCAL, makeCurve, type BezierTuple, type CamChannel, type ChannelCurves, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
+import { camKeysOf, FOCAL, makeCurve, type ActorRig, type BezierTuple, type CamChannel, type ChannelCurves, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
 import type { KeyRef, RigmoSession } from '../rigmoSession';
 import { LOOK_PARAMS, type LookId, type NumberParam } from '../../look/params';
 import { lookKeyAt } from '../../look/look';
@@ -172,22 +172,22 @@ const plain = (id: string, label: string, group: string, track: CamChannel, colo
 
 const CAM_DEFS: CamDef[] = [
   ...AX.map((a, i): CamDef => ({
-    id: `p${a.toLowerCase()}`, label: `Position ${a}`, group: 'Position', track: 'transform', color: ['#F0565A', '#7FCB4C', '#4C93F0'][i], unit: 'm',
-    // Kamera yang mengikuti aktor menyimpan jaraknya, bukan posisi dunianya.
-    get: (k) => (k.aimMode === 'followActor' ? part(k, 'followOffset', i) : part(k, 'eye', i)),
+    id: `p${a.toLowerCase()}`, label: `Position ${a}`, group: 'Position', track: 'position', color: ['#F0565A', '#7FCB4C', '#4C93F0'][i], unit: 'm',
+    // Kamera yang menempel pada aktor menyimpan jaraknya, bukan posisi dunianya.
+    get: (k) => (k.rig ? (k.rig as ActorRig).followOffset[i] : part(k, 'eye', i)),
     at: (p) => (p.aimMode === 'followActor' ? p.followOffset[i] : p.rawEye[i]),
   })),
   ...AX.map((a, i): CamDef => ({
-    id: `r${a.toLowerCase()}`, label: ['Tilt', 'Pan', 'Miring (roll)'][i], group: 'Rotation', track: 'transform',
+    id: `r${a.toLowerCase()}`, label: ['Tilt', 'Pan', 'Roll'][i], group: 'Rotation', track: 'aim',
     color: ['#FF8F7A', '#C3EE7A', '#7FC4FF'][i], unit: '°', wrap: i === 1,
     get: (k) => (k.aimMode === 'rotation' ? part(k, 'rot', i) : null), at: (p) => p.rot[i],
   })),
   ...AX.map((a, i): CamDef => ({
-    id: `t${a.toLowerCase()}`, label: `Aim ${a}`, group: 'Aim Point', track: 'transform', color: ['#B4625F', '#6E9455', '#5677A8'][i], unit: 'm',
+    id: `t${a.toLowerCase()}`, label: `Aim ${a}`, group: 'Aim Point', track: 'aim', color: ['#B4625F', '#6E9455', '#5677A8'][i], unit: 'm',
     get: (k) => (k.aimMode === 'rotation' ? null : part(k, 'target', i)), at: (p) => (p.aimMode === 'point' ? p.rawTarget[i] : p.targetOffset[i]),
   })),
-  { id: 'oyaw', label: 'Framing Horizontal', group: 'Framing', track: 'transform', color: '#FF6FD8', unit: '°', curve: 'ry', get: (k) => (follows(k) ? ((k.aimYawOffset as number) ?? 0) : null), at: (p) => p.aimYawOffset },
-  { id: 'opitch', label: 'Framing Vertical', group: 'Framing', track: 'transform', color: '#9D7BFF', unit: '°', curve: 'rx', get: (k) => (follows(k) ? ((k.aimPitchOffset as number) ?? 0) : null), at: (p) => p.aimPitchOffset },
+  { id: 'oyaw', label: 'Framing Horizontal', group: 'Framing', track: 'aim', color: '#FF6FD8', unit: '°', curve: 'ry', get: (k) => (follows(k) ? ((k.aimYawOffset as number) ?? 0) : null), at: (p) => p.aimYawOffset },
+  { id: 'opitch', label: 'Framing Vertical', group: 'Framing', track: 'aim', color: '#9D7BFF', unit: '°', curve: 'rx', get: (k) => (follows(k) ? ((k.aimPitchOffset as number) ?? 0) : null), at: (p) => p.aimPitchOffset },
   plain('focal', 'Focal Length', 'Lens', 'lens', '#C77DFF', 'mm', (p) => p.focal, FOCAL.min, FOCAL.max),
   plain('roll', 'Lens Roll', 'Lens', 'lens', '#FF8FB1', '°', (p) => p.roll),
   plain('shake', 'Strength', 'Shake', 'shake', '#E6A835', '', (p) => p.shake, 0, 1),
@@ -220,7 +220,7 @@ export function cameraSource(session: RigmoSession, cam: RigmoCamera): ChannelSo
       if (d.id === 'focal' && cam.autoZoom && follows(session.evalCameraAt(cam.id, k.frame) as unknown as CamKey)) locked = true;
       points.push({ id: k.id, f: k.frame, v, locked });
       const c = k.chCurves?.[d.curve ?? d.id] ?? k.curve;
-      curves.push(c.preset === 'smoothPath' && d.track === 'transform' ? null : c);
+      curves.push(c.preset === 'smoothPath' && (d.track === 'position' || d.track === 'aim') ? null : c);
     });
     if (!points.length) return [];
     if (d.wrap) unwrap(points.map((p) => p.v)).forEach((v, i) => (points[i].v = v));
@@ -264,7 +264,7 @@ export function cameraSource(session: RigmoSession, cam: RigmoCamera): ChannelSo
     setCurve(refs, curve) {
       const set = (r: PointRef, ch: string, c: CurveSpec) => session.setKeyChannelCurve(cam.id, camDef[r.ch].track, r.id, ch, c);
       for (const r of refs) {
-        const name = camDef[r.ch].curve ?? r.ch, team = TEAMS.find((t) => t.when.includes(name)), key = camDef[r.ch].track === 'transform' ? keysOf('transform').find((k) => k.id === r.id) : undefined;
+        const name = camDef[r.ch].curve ?? r.ch, team = TEAMS.find((t) => t.when.includes(name)), key = team ? keysOf(camDef[r.ch].track).find((k) => k.id === r.id) : undefined;
         const smooth = !!team && !!key && (key.chCurves?.[team.lead] ?? key.curve).preset === 'smoothPath';
         // Jalur halus dihitung untuk semua sumbunya sekaligus. Kalau satu sumbu diatur sendiri, yang lain dibekukan dulu
         // ke bentuknya sekarang.

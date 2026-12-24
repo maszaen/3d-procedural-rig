@@ -359,6 +359,17 @@ export const IconFly = (p: P) => (
     <path d="M8 1V2.5M15 8H13.5M8 15V13.5M1 8H2.5" {...S} />
   </svg>
 );
+/** Drone dilihat dari atas. */
+export const IconDrone = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M5 5L7 7M11 5L9 7M5 11L7 9M11 11L9 9" {...S} />
+    <rect x="6.4" y="6.4" width="3.2" height="3.2" rx="0.9" {...S} />
+    <circle cx="3.7" cy="3.7" r="2.1" {...S} />
+    <circle cx="12.3" cy="3.7" r="2.1" {...S} />
+    <circle cx="3.7" cy="12.3" r="2.1" {...S} />
+    <circle cx="12.3" cy="12.3" r="2.1" {...S} />
+  </svg>
+);
 export const IconFocus = (p: P) => (
   <svg {...base} {...p}>
     <path d="M2.5 5.5V2.5H5.5M10.5 2.5H13.5V5.5M13.5 10.5V13.5H10.5M5.5 13.5H2.5V10.5" {...S} />

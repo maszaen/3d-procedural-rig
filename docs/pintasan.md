@@ -13,7 +13,7 @@ Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di a
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | N | Show or hide the right panel |
-| F9 | Start or finish recording motion |
+| F9 | Start or finish recording |
 | Backspace | Cancel recording |
 
 ## Playback
@@ -49,7 +49,7 @@ Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di a
 | - or Num - | Zoom the timeline out |
 | 1 | Camera editor |
 | 2 | Motion editor |
-| 3 | Editor Look |
+| 3 | Look editor |
 | Tab | Switch Dope Sheet / Graph Editor |
 | Alt + scroll | Zoom time at the cursor, down to 3 frames |
 | Shift + scroll | Scroll time sideways |
@@ -77,6 +77,19 @@ Dibuat dari `src/studio/shortcuts.ts` oleh `npm test shortcuts -- --tulis`. Di a
 | Shift | Fly faster |
 | Middle / right-drag | Orbit the view. Without a three-button mouse: Alt + drag |
 | Scroll | Dolly, or fly speed |
+
+## Drone
+
+| Tombol | Fungsi |
+| --- | --- |
+| W A S D | Fly forward, left, back, right |
+| E | Climb |
+| Q | Descend |
+| Shift | Faster |
+| C | Lock the aim on what is in the middle, or let go |
+| X | Next feel: Cine, Normal, Sport |
+| Mouse | Turn and tilt the camera. Esc lets go of the mouse |
+| Scroll | Top speed |
 
 ## Playtest
 

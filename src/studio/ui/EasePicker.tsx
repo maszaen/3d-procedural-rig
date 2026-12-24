@@ -39,7 +39,7 @@ export const GROUP_CH: Record<EaseGroup, string[]> = {
 };
 export const GROUP_LABEL: Record<EaseGroup, string> = {
   loc: 'Position',
-  rot: 'Rotation / Aim',
+  rot: 'Aim',
   focal: 'Focal Length',
   roll: 'Dutch Roll',
   shake: 'Shake Strength',
@@ -55,8 +55,8 @@ export const GROUP_LABEL: Record<EaseGroup, string> = {
 };
 /** Track (kanal keyframe) pemilik tiap grup easing. */
 export const GROUP_TRACK: Record<EaseGroup, CamChannel> = {
-  loc: 'transform',
-  rot: 'transform',
+  loc: 'position',
+  rot: 'aim',
   focal: 'lens',
   roll: 'lens',
   shake: 'shake',
@@ -72,7 +72,8 @@ export const GROUP_TRACK: Record<EaseGroup, CamChannel> = {
 };
 /** Baris easing yang tampil di bawah tiap track timeline. */
 export const TRACK_GROUPS: Record<CamChannel, EaseGroup[]> = {
-  transform: ['loc', 'rot'],
+  position: ['loc'],
+  aim: ['rot'],
   lens: ['focal', 'roll'],
   shake: ['shake', 'shakeFreq'],
   optics: ['focusDist', 'aperture', 'motionBlur', 'exposure'],

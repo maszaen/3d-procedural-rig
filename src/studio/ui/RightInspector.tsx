@@ -13,7 +13,7 @@ import { cutEndFrame, FOCAL } from '../rigmoFormat';
 import { FPS } from '../scene';
 import { ASPECT_KEYS, type AspectKey } from '../../sim/engine';
 import type { Projection } from '../../sim/cameraRig';
-import { camKeysOf, CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone, type CameraAimMode, type CamChannel, type CompositionGuide, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
+import { camKeysOf, CHANNELS_OF, CURVE_PRESETS, makeCurve, type ActorTargetBone, type CamChannel, type CompositionGuide, type CurveSpec, type RigmoCamera } from '../rigmoFormat';
 import { still, useLive } from './live';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
@@ -30,9 +30,12 @@ import {
   IconOutput,
   IconSun,
   IconWorld,
+  IconDrone,
 } from './BlenderIcons';
 import { GraphicPanel } from './GraphicPanel';
 import { LookPanel } from './LookPanel';
+import { DronePanel } from './DronePanel';
+import { EyedropperBtn, ObjectPickField } from './ObjectPick';
 import { Outliner } from './Outliner';
 import {
   BlenderCheck,
@@ -44,7 +47,7 @@ import {
   KeyDiamondBtn,
 } from './BlenderWidgets';
 
-export type InspectorTab = 'rig' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast' | 'look' | 'graphic';
+export type InspectorTab = 'rig' | 'drone' | 'tracking' | 'lens' | 'curve' | 'output' | 'world' | 'anim' | 'cast' | 'look' | 'graphic';
 /** Tab yang tidak membahas kamera terpilih. */
 const NO_CAMERA: InspectorTab[] = ['anim', 'cast', 'look', 'graphic'];
 
@@ -67,7 +70,7 @@ export const RightInspector = still(function RightInspector({
   fill?: boolean;
 }) {
   const box = useLive<HTMLElement>(session, {
-    held: () => `${session.docId}|${session.playing ? session.activeCameraAtPlayhead.id : session.exactFrame}|${session.animUiKey}|${session.selectedCameraId}|${JSON.stringify(session.selectedItem)}`,
+    held: () => `${session.docId}|${session.playing ? session.activeCameraAtPlayhead.id : session.exactFrame}|${session.animUiKey}|${session.selectedCameraId}|${JSON.stringify(session.selectedItem)}|${session.drone.uiKey}`,
   });
   const [outlinerWidth, setOutlinerWidth] = useState<number>(() => {
     try {
@@ -97,6 +100,13 @@ export const RightInspector = still(function RightInspector({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animActorId]);
 
+  // Klip penerbangan dipilih di timeline, atau drone lepas landas: panelnya langsung terbuka.
+  const flight = session.selectedItem?.kind === 'take' ? session.selectedItem.takeId : session.drone.flight?.cameraId;
+  useEffect(() => {
+    if (flight) setActiveTab('drone');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flight]);
+
   // Klip grafis dipilih di timeline: isinya langsung terbuka.
   const graphic = session.selectedItem?.kind === 'motion2d' ? session.selectedItem.clipId : null;
   useEffect(() => {
@@ -108,7 +118,8 @@ export const RightInspector = still(function RightInspector({
   const cam = session.selectedCamera;
   const evalPose = session.evalCameraAtCurrentFrame(cam.id);
 
-  const hasTk = session.hasKeyAtFrame(cam.id, 'transform');
+  const hasPos = session.hasKeyAtFrame(cam.id, 'position');
+  const hasAim = session.hasKeyAtFrame(cam.id, 'aim');
   const hasLk = session.hasKeyAtFrame(cam.id, 'lens');
   const hasSk = session.hasKeyAtFrame(cam.id, 'shake');
   const hasOk = session.hasKeyAtFrame(cam.id, 'optics');
@@ -180,6 +191,7 @@ export const RightInspector = still(function RightInspector({
               { id: 'anim', label: 'Animation', title: 'Animation of actors, horses and the train', Icon: IconBone, color: 'text-[#56C2C2]' },
               { group: 'Camera' },
               { id: 'rig', label: 'Transform', title: 'Position and motion of the selected camera', Icon: IconObjectTransform, color: 'text-[#E48A3C]' },
+              { id: 'drone', label: 'Drone', title: 'Fly the camera and record the flight', Icon: IconDrone, color: 'text-[#4FB6DA]' },
               { id: 'tracking', label: 'Follow', title: 'The camera follows or aims at an actor', Icon: IconConstraint, color: 'text-[#5A8CE6]' },
               { id: 'lens', label: 'Lens', title: 'Lens, shake and camera focus', Icon: IconCamera, color: 'text-[#57B87B]' },
               { id: 'curve', label: 'Curves', title: 'Interpolation and curves of camera keyframes', Icon: IconCurve, color: 'text-[#E6A835]' },
@@ -238,145 +250,20 @@ export const RightInspector = still(function RightInspector({
             </span>
           </div>}
 
-          {/* ────────── TAB: OBJECT TRANSFORM (MURNI TRANSFORM — TANPA TOMBOL DUPLIKAT) ────────── */}
+          {/* ────────── TAB: TRANSFORM. Posisi dan arah berdiri sendiri, sama seperti barisnya di timeline ────────── */}
           {activeTab === 'rig' && (
             <div>
-              <BlenderSection
-                title="Transform"
-                rightSlot={
-                  <KeyDiamondBtn
-                    active={hasTk}
-                    onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'transform')}
+              <BlenderSection title="Position" rightSlot={<KeyDiamondBtn active={hasPos} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'position')} />}>
+                <BlenderPropRow label="Location" alignTop>
+                  <Axes
+                    keyed={hasPos}
+                    value={evalPose.rawEye}
+                    onStart={() => session.pushUndoSnapshot()}
+                    onChange={(eye) => session.updateCameraTransform(cam.id, { eye })}
                   />
-                }
-              >
-                <BlenderPropRow
-                  label={evalPose.aimMode === 'followActor' ? 'Follow Offset' : 'Location'}
-                  alignTop
-                >
-                  {evalPose.aimMode === 'followActor' ? (
-                    <div>
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="X"
-                        axis="x"
-                        join="top"
-                        keyed={hasTk}
-                        value={evalPose.followOffset[0]}
-                        min={-40}
-                        max={40}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            followOffset: [v, evalPose.followOffset[1], evalPose.followOffset[2]],
-                          })
-                        }
-                      />
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="Y"
-                        axis="y"
-                        join="mid"
-                        keyed={hasTk}
-                        value={evalPose.followOffset[1]}
-                        min={-5}
-                        max={35}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            followOffset: [evalPose.followOffset[0], v, evalPose.followOffset[2]],
-                          })
-                        }
-                      />
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="Z"
-                        axis="z"
-                        join="bot"
-                        keyed={hasTk}
-                        value={evalPose.followOffset[2]}
-                        min={-40}
-                        max={40}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            followOffset: [evalPose.followOffset[0], evalPose.followOffset[1], v],
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="X"
-                        axis="x"
-                        join="top"
-                        keyed={hasTk}
-                        value={evalPose.rawEye[0]}
-                        min={-200}
-                        max={200}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            eye: [v, evalPose.rawEye[1], evalPose.rawEye[2]],
-                          })
-                        }
-                      />
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="Y"
-                        axis="y"
-                        join="mid"
-                        keyed={hasTk}
-                        value={evalPose.rawEye[1]}
-                        min={0.15}
-                        max={80}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            eye: [evalPose.rawEye[0], v, evalPose.rawEye[2]],
-                          })
-                        }
-                      />
-                      <BlenderScrub
-                        unbounded
-                        perPx={0.01}
-                        label="Z"
-                        axis="z"
-                        join="bot"
-                        keyed={hasTk}
-                        value={evalPose.rawEye[2]}
-                        min={-220}
-                        max={200}
-                        step={0.01}
-                        unit=" m"
-                        onDragStart={() => session.pushUndoSnapshot()}
-                        onChange={(v) =>
-                          session.updateCameraTransform(cam.id, {
-                            eye: [evalPose.rawEye[0], evalPose.rawEye[1], v],
-                          })
-                        }
-                      />
-                    </div>
-                  )}
                 </BlenderPropRow>
-
+              </BlenderSection>
+              <BlenderSection title="Aim" rightSlot={<KeyDiamondBtn active={hasAim} onClick={() => session.toggleChannelKeyAtPlayhead(cam.id, 'aim')} />}>
                 <BlenderPropRow label="Rotation" alignTop>
                   <div>
                     {(['X (tilt)', 'Y (pan)', 'Z (roll)'] as const).map((lab, i) => (
@@ -387,7 +274,7 @@ export const RightInspector = still(function RightInspector({
                         label={lab}
                         axis={(['x', 'y', 'z'] as const)[i]}
                         join={i === 0 ? 'top' : i === 1 ? 'mid' : 'bot'}
-                        keyed={hasTk}
+                        keyed={hasAim}
                         value={evalPose.rot[i]}
                         min={i === 0 ? -89 : -360}
                         max={i === 0 ? 89 : 360}
@@ -404,81 +291,32 @@ export const RightInspector = still(function RightInspector({
                     ))}
                     {evalPose.aimMode !== 'rotation' && (
                       <div className="mt-1 text-[10px] leading-snug text-[#8C8C8C]">
-                        Derived from the mode {evalPose.aimMode === 'point' ? 'Free Aim' : evalPose.aimMode === 'lookActor' ? 'Track To' : 'Follow Rig'}. Changing the
-                     rotation switches the camera to Rotation XYZ mode without a jump.
+                        Worked out from the aim target. Changing the rotation switches this camera to Rotation XYZ without a jump.
                       </div>
                     )}
                   </div>
                 </BlenderPropRow>
-
                 {evalPose.aimMode !== 'rotation' && (
-                <BlenderPropRow label={evalPose.aimMode === 'point' ? 'Aim Target' : 'Aim Offset'} alignTop>
-                  <div>
-                    <BlenderScrub
-                      unbounded
-                      perPx={0.01}
-                      label="X"
-                      axis="x"
-                      join="top"
-                      keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[0] : evalPose.targetOffset[0]}
-                      min={evalPose.aimMode === 'point' ? -200 : -6}
-                      max={evalPose.aimMode === 'point' ? 200 : 6}
-                      step={0.01}
-                      unit=" m"
-                      onDragStart={() => session.pushUndoSnapshot()}
-                      onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
-                        session.updateCameraTransform(cam.id, { target: [v, b[1], b[2]] });
-                      }}
+                  <BlenderPropRow label="Aim Target" alignTop>
+                    <Axes
+                      keyed={hasAim}
+                      value={evalPose.rawTarget}
+                      onStart={() => session.pushUndoSnapshot()}
+                      onChange={(target) => session.updateCameraTransform(cam.id, { target })}
                     />
-                    <BlenderScrub
-                      unbounded
-                      perPx={0.01}
-                      label="Y"
-                      axis="y"
-                      join="mid"
-                      keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[1] : evalPose.targetOffset[1]}
-                      min={evalPose.aimMode === 'point' ? -5 : -3}
-                      max={evalPose.aimMode === 'point' ? 60 : 4}
-                      step={0.01}
-                      unit=" m"
-                      onDragStart={() => session.pushUndoSnapshot()}
-                      onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
-                        session.updateCameraTransform(cam.id, { target: [b[0], v, b[2]] });
-                      }}
-                    />
-                    <BlenderScrub
-                      unbounded
-                      perPx={0.01}
-                      label="Z"
-                      axis="z"
-                      join="bot"
-                      keyed={hasTk}
-                      value={evalPose.aimMode === 'point' ? evalPose.rawTarget[2] : evalPose.targetOffset[2]}
-                      min={evalPose.aimMode === 'point' ? -220 : -6}
-                      max={evalPose.aimMode === 'point' ? 200 : 6}
-                      step={0.01}
-                      unit=" m"
-                      onDragStart={() => session.pushUndoSnapshot()}
-                      onChange={(v) => {
-                        const b = evalPose.aimMode === 'point' ? evalPose.rawTarget : evalPose.targetOffset;
-                        session.updateCameraTransform(cam.id, { target: [b[0], b[1], v] });
-                      }}
-                    />
-                  </div>
-                </BlenderPropRow>
+                  </BlenderPropRow>
                 )}
               </BlenderSection>
               <ShotPanel session={session} stage={stage} cam={cam} />
-              <MotionEasePanel session={session} cam={cam} onInvalidate={() => stage.camManager.invalidatePaths()} />
+              <PropEasePanel session={session} cam={cam} track="position" title="Position Easing" onInvalidate={() => stage.camManager.invalidatePaths()} />
+              <PropEasePanel session={session} cam={cam} track="aim" title="Aim Easing" />
               <PropEasePanel session={session} cam={cam} track="lens" title="Lens Easing (Focal & Roll)" />
               <PropEasePanel session={session} cam={cam} track="optics" title="Depth of Field Easing (Focus, Aperture, Blur, Exposure)" />
               <PropEasePanel session={session} cam={cam} track="shake" title="Easing Camera Shake" />
             </div>
           )}
+
+          {activeTab === 'drone' && <DronePanel session={session} stage={stage} cam={cam} />}
 
           {/* ────────── TAB: TRACKING & SMOOTHNESS — Follow Position & Track To dengan objek terpisah ────────── */}
           {activeTab === 'tracking' &&
@@ -669,7 +507,7 @@ export const RightInspector = still(function RightInspector({
                           {([
                             { id: 'point', label: 'Aim Point' },
                             { id: 'rotation', label: 'Rotation XYZ' },
-                          ] as Array<{ id: CameraAimMode; label: string }>).map((m, i) => (
+                          ] as const).map((m, i) => (
                             <button
                               key={m.id}
                               type="button"
@@ -1340,100 +1178,86 @@ function TimeWarpPanel({ session, warpId }: { session: RigmoSession; warpId: str
   );
 }
 
-/** Easing gerak kamera di segmen playhead — Lokasi & Rotasi terpisah, satu klik. */
-function MotionEasePanel({ session, cam, onInvalidate }: { session: RigmoSession; cam: RigmoCamera; onInvalidate: () => void }) {
-  const ks = cam.transformKeys;
+/** Tiga sumbu dalam meter. */
+function Axes({ value, keyed, onStart, onChange }: { value: readonly number[]; keyed: boolean; onStart: () => void; onChange: (v: [number, number, number]) => void }) {
+  return (
+    <div>
+      {(['x', 'y', 'z'] as const).map((axis, i) => (
+        <BlenderScrub
+          key={axis}
+          unbounded
+          perPx={0.01}
+          label={axis.toUpperCase()}
+          axis={axis}
+          join={i === 0 ? 'top' : i === 2 ? 'bot' : 'mid'}
+          keyed={keyed}
+          value={value[i]}
+          min={-200}
+          max={200}
+          step={0.01}
+          unit=" m"
+          onDragStart={onStart}
+          onChange={(v) => onChange(value.map((old, k) => (k === i ? v : old)) as [number, number, number])}
+        />
+      ))}
+    </div>
+  );
+}
+
+const EASE_ROW: Record<CamChannel, string> = { position: 'Position', aim: 'Aim', lens: 'Lens', optics: 'Focus', shake: 'Shake', track: 'Tracking', smooth: 'Smoothing' };
+/** Kurva satu baris kamera di antara dua key yang mengapit playhead. Tiap kelompok nilainya terpisah, satu klik. */
+function PropEasePanel({ session, cam, track, title, onInvalidate }: { session: RigmoSession; cam: RigmoCamera; track: CamChannel; title: string; onInvalidate?: () => void }) {
+  const ks = camKeysOf(cam, track), moves = track === 'position' || track === 'aim', groups = TRACK_GROUPS[track];
   let a = -1;
   for (let i = 0; i < ks.length; i++) if (ks[i].frame <= session.frame) a = i;
-  if (a === ks.length - 1 && a > 0) a -= 1; // di/after key terakhir → segmen terakhir
+  if (a === ks.length - 1 && a > 0) a -= 1; // di key terakhir atau sesudahnya: ruas terakhir
   if (a < 0 && ks.length >= 2) a = 0;
-  const k = ks[a];
-  const nk = ks[a + 1];
+  const k = ks[a], nk = ks[a + 1], arrow = 'cursor-pointer rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:cursor-default disabled:opacity-40';
   return (
-    <BlenderSection title="Motion Easing (Position & Rotation)">
+    <BlenderSection title={title} defaultOpen={track === 'position' || ks.length >= 2}>
       {k && nk ? (
         <div className="space-y-2 px-1 pb-1">
           <div className="flex items-center justify-between text-[10.5px] text-[#9E9E9E]">
             <span>
-              Segment key f{k.frame} → f{nk.frame}
+              From key f{k.frame} to f{nk.frame}
             </span>
             <span className="flex gap-1">
-              <button type="button" disabled={a <= 0} onClick={() => session.seek(ks[a - 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+              <button type="button" title="Previous pair of keys" disabled={a <= 0} onClick={() => session.seek(ks[a - 1].frame)} className={arrow}>
                 ◀
               </button>
-              <button type="button" disabled={a + 2 >= ks.length} onClick={() => session.seek(ks[a + 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
+              <button type="button" title="Next pair of keys" disabled={a + 2 >= ks.length} onClick={() => session.seek(ks[a + 1].frame)} className={arrow}>
                 ▶
               </button>
             </span>
           </div>
-          {(['loc', 'rot'] as EaseGroup[]).map((g) => (
+          {groups.map((g: EaseGroup) => (
             <div key={g}>
-              <div className="mb-1 text-[10.5px] font-medium text-[#D6D6D6]">{GROUP_LABEL[g]}</div>
+              {groups.length > 1 && <div className="mb-1 text-[10.5px] font-medium text-[#D6D6D6]">{GROUP_LABEL[g]}</div>}
               <EaseGrid
+                allowSmoothPath={moves}
                 current={groupCurve(k, g)}
                 onPick={(id) => {
                   applyGroupEase(session, cam.id, k.id, g, id);
-                  onInvalidate();
+                  onInvalidate?.();
                 }}
               />
             </div>
           ))}
         </div>
-      ) : (
+      ) : moves ? (
         <div className="space-y-1.5 px-1 pb-1 text-[10.5px] text-[#A8A8A8]">
-          <div>This camera does not move yet (fewer than 2 Location &amp; Aim keys), so there is no easing to set.</div>
+          <div>{track === 'position' ? 'This camera stays in one place' : 'This camera keeps one aim'}: it needs at least 2 {EASE_ROW[track]} keys.</div>
           <button
             type="button"
-            onClick={() => session.ensureShotStartEndKeys(cam.id)}
+            onClick={() => session.ensureShotStartEndKeys(cam.id, [track])}
             className="w-full cursor-pointer rounded-[3px] border border-dashed border-[#4772B3] px-2 py-1 text-[#9DB6DE] hover:bg-[#4772B3]/25"
           >
             + Add start and end keys to the shot
           </button>
-          <div className="text-[10px] text-[#7E7E7E]">Then go to the end key and change the camera position or rotation. The easing options appear here.</div>
-        </div>
-      )}
-    </BlenderSection>
-  );
-}
-
-/** Easing properti kamera selain gerak (lensa / DOF / shake) di segmen playhead — tiap properti terpisah, satu klik. */
-function PropEasePanel({ session, cam, track, title }: { session: RigmoSession; cam: RigmoCamera; track: 'lens' | 'optics' | 'shake' | 'track' | 'smooth'; title: string }) {
-  const ks = camKeysOf(cam, track);
-  let a = -1;
-  for (let i = 0; i < ks.length; i++) if (ks[i].frame <= session.frame) a = i;
-  if (a === ks.length - 1 && a > 0) a -= 1;
-  if (a < 0 && ks.length >= 2) a = 0;
-  const k = ks[a];
-  const nk = ks[a + 1];
-  const rowName =
-    track === 'lens' ? 'Focal Length & Roll' : track === 'optics' ? 'Depth of Field' : track === 'track' ? 'Tracking' : track === 'smooth' ? 'Smoothness' : 'Camera Shake';
-  return (
-    <BlenderSection title={title} defaultOpen={ks.length >= 2}>
-      {k && nk ? (
-        <div className="space-y-2 px-1 pb-1">
-          <div className="flex items-center justify-between text-[10.5px] text-[#9E9E9E]">
-            <span>
-              Segment key f{k.frame} → f{nk.frame}
-            </span>
-            <span className="flex gap-1">
-              <button type="button" disabled={a <= 0} onClick={() => session.seek(ks[a - 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
-                ◀
-              </button>
-              <button type="button" disabled={a + 2 >= ks.length} onClick={() => session.seek(ks[a + 1].frame)} className="rounded-[3px] bg-[#333] px-1.5 hover:bg-[#4772B3] disabled:opacity-40">
-                ▶
-              </button>
-            </span>
-          </div>
-          {TRACK_GROUPS[track].map((g: EaseGroup) => (
-            <div key={g}>
-              <div className="mb-1 text-[10.5px] font-medium text-[#D6D6D6]">{GROUP_LABEL[g]}</div>
-              <EaseGrid allowSmoothPath={false} current={groupCurve(k, g)} onPick={(id) => applyGroupEase(session, cam.id, k.id, g, id)} />
-            </div>
-          ))}
         </div>
       ) : (
         <div className="px-1 pb-1 text-[10.5px] leading-snug text-[#A8A8A8]">
-          Needs at least 2 keyframes on the {rowName} track (for example focal 24 mm at the start and 50 mm at the end). Easing options then appear here.
+          Needs at least 2 keyframes on the {EASE_ROW[track]} row. Easing options then appear here.
         </div>
       )}
     </BlenderSection>
@@ -1534,37 +1358,6 @@ function ShotPanel({ session, stage, cam }: { session: RigmoSession; stage: Rigm
         )}
       </div>
     </BlenderSection>
-  );
-}
-
-/** Tombol eyedropper ala Blender: aktif = klik objek/mesh di viewport (Esc batal). */
-function EyedropperBtn({ active, onClick }: { active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      title={active ? 'Click an object or mesh in the viewport (Esc = cancel)' : 'Eyedropper: pick an object or mesh in the viewport'}
-      onClick={onClick}
-      className={`flex h-[22px] w-[24px] shrink-0 cursor-pointer items-center justify-center rounded-[3px] ${
-        active ? 'bg-[#4772B3] text-white' : 'bg-[#545454] text-[#E0E0E0] hover:bg-[#656565]'
-      }`}
-    >
-      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-        <path d="M10.5 2.5l3 3-1.5 1.5-3-3z" />
-        <path d="M9 4l-6.5 6.5L2 14l3.5-.5L12 7" />
-      </svg>
-    </button>
-  );
-}
-
-/** Kolom objek (nama "Aktor › Bagian") + eyedropper. */
-function ObjectPickField({ label, picking, onPick }: { label: string; picking: boolean; onPick: () => void }) {
-  return (
-    <div className="flex w-full items-center gap-1">
-      <div className="flex h-[22px] min-w-0 flex-1 items-center truncate rounded-[3px] bg-[#282828] px-2 text-[11.5px] text-[#E6E6E6]" title={label}>
-        {picking ? 'Click an object in the viewport…' : label}
-      </div>
-      <EyedropperBtn active={picking} onClick={onPick} />
-    </div>
   );
 }
 

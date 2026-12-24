@@ -141,7 +141,7 @@ function ViewInfo({ session, stage, hud }: Pick<Props, 'session' | 'stage' | 'hu
     return say(`Horse Model Lab · ${session.map.name}`, `Coat: ${s.coatId} · Saddle: ${s.tack.saddleStyle} · Mane: ${s.hair.maneStyle}`);
   }
   const live = session.activeCameraAtPlayhead, pose = session.evalCameraAtCurrentFrame(live.id), through = session.viewMode === 'viewfinder' && pose;
-  const keyed = (['transform', 'lens', 'shake'] as const).some((ch) => session.hasKeyAtFrame(cam.id, ch));
+  const keyed = (['position', 'aim', 'lens', 'shake'] as const).some((ch) => session.hasKeyAtFrame(cam.id, ch));
   return say(
     through ? 'Camera Perspective' : 'User Perspective',
     `${through ? `${pose.cameraName} (${Math.round(pose.focal)}mm)   ` : ''}(${session.frame})${!through || cam.id !== live.id ? ` ${cam.name}` : ''}`,

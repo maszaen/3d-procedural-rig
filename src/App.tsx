@@ -294,7 +294,7 @@ export function App() {
       s.docId, s.file.activeProjectId, s.editRev, s.saveState === 'conflict', s.scriptError, playing ? playKey() : s.exactFrame.toFixed(2), playing,
       s.viewMode, s.studioMode, s.lockCameraToView, s.showPiP, s.showOverlays, s.gizmoMode, s.autoKey, s.muted, s.previewActive,
       s.spectatorPositioning, s.spectatorSpeed, s.spectatorShiftSpeed, JSON.stringify(s.pickMode), s.selectedCameraId, JSON.stringify(s.selectedItem),
-      s.selectedKeys.map((k) => k.keyId).join(), s.timeline.uiKey, playing ? '' : s.simCachedUpTo, playing ? '' : s.animUiKey, s.sceneRecUiKey, s.castPanelKind,
+      s.selectedKeys.map((k) => k.keyId).join(), s.timeline.uiKey, playing ? '' : s.simCachedUpTo, playing ? '' : s.animUiKey, s.sceneRecUiKey, s.drone.uiKey, s.castPanelKind,
       g.jointLabStore.selectedCaseId, g.jointLabStore.cameraMode, g.jointLabStore.playbackRate, g.horseLabStore.getSnapshotKey(), g.takeRecorder.active, s.takeLibrary.length, s.docs.length, s.mapLib.items.length,
     ].join('|');
   };
@@ -380,6 +380,8 @@ export function App() {
   useEscape(!!studio, () => {
     const s = studio!.session;
     if (s.pickMode) return s.setPickMode(null);
+    // Sedang merekam: Esc hanya melepas mouse. Selain itu drone mendarat.
+    if (s.drone.flight) return studio!.stage.pilot.escape();
     return s.studioMode === 'animate' && !s.sceneRec ? s.timeline.clear() : false;
   });
 

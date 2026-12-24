@@ -1,4 +1,6 @@
+import { DRONE_PRESETS, presetOf } from '../../sim/drone';
 import type { RigmoSession } from '../rigmoSession';
+import { FPS } from '../scene';
 import { useLive } from './live';
 
 /* Status mode di bar atas, gaya status bar Blender: teks netral + chip tombol bergaris tipis.
@@ -35,8 +37,9 @@ function Hints({ items }: { items: Hint[] }) {
 
 export function HeaderStatus({ session }: { session: RigmoSession }) {
   const camId = session.activeCameraAtPlayhead.id;
-  const onKey = () => (['transform', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
-  useLive(session, { calm: () => (session.autoKey ? `${session.frame}|${onKey()}` : `${session.previewActive}`) });
+  const onKey = () => (['position', 'aim', 'lens', 'shake', 'optics'] as const).some((c) => session.hasKeyAtFrame(camId, c));
+  const { flight, readout: at } = session.drone, flown = flight && session.cameras.find((c) => c.id === flight.cameraId);
+  useLive(session, { calm: () => (flight ? `${flight.phase}|${session.frame}|${at.speed.toFixed(1)}|${at.height.toFixed(1)}|${at.away?.toFixed(0)}` : session.autoKey ? `${session.frame}|${onKey()}` : `${session.previewActive}`) });
   let title: string | null = null;
   let rec = false;
   let detail: string | null = null;
@@ -47,6 +50,8 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
     detail = `Click an object or mesh in the viewport for the ${
      session.pickMode.purpose === 'track'
        ? 'Track To target (rotation)'
+       : session.pickMode.purpose === 'drone'
+         ? 'drone to look at'
        : session.pickMode.purpose === 'follow'
          ? 'Follow Position target'
          : session.pickMode.purpose === 'graphic'
@@ -54,6 +59,20 @@ export function HeaderStatus({ session }: { session: RigmoSession }) {
            : 'focus object'
    }`;
     hints = [{ k: 'Esc', d: 'cancel' }];
+  } else if (flight && flown) {
+    const setup = session.drone.setup(flown), preset = presetOf(setup.tune), live = flight.phase === 'recording', sec = Math.max(0, session.frame - flight.f0) / FPS;
+    title = live ? `Recording ${flown.name}` : flight.phase === 'countdown' ? `Get ready, ${flown.name}` : `Flying ${flown.name}`;
+    rec = live;
+    detail = [
+      live && `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, '0')} of ${((flight.last - flight.f0) / FPS).toFixed(1)} s`,
+      preset ? DRONE_PRESETS[preset].label : 'Custom',
+      `${at.speed.toFixed(1)} m/s`,
+      `${at.height.toFixed(1)} m high`,
+      at.away !== null && `${at.away.toFixed(0)} m to subject`,
+    ].filter(Boolean).join('  ·  ');
+    hints = live
+      ? [{ k: 'F9', d: 'finish' }, { k: 'Backspace', d: 'try again' }]
+      : [...(flight.phase === 'countdown' ? [{ k: 'Esc', d: 'cancel' }] : [{ k: 'F9', d: 'record' }, { k: 'Esc', d: 'land' }]), { k: 'C', d: 'aim lock' }, { k: 'Scroll', d: 'speed' }];
   } else if (session.studioMode === 'animate' && !session.playing && !session.sceneRec) {
     if (session.autoKey) {
       title = 'Auto-key';

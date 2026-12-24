@@ -39,7 +39,8 @@ import {
   type GizmoAxis,
 } from './cameraEntity';
 import { rateAt, warpsOf } from './timeWarp';
-import { evaluateActiveShot, setFocusCandidates, setPartLocator, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
+import { DronePilot } from './dronePilot';
+import { evaluateActiveShot, rotOfDir, setFocusCandidates, setPartLocator, type ActorPoseSample, type EvaluatedCameraPose } from './cameraEval';
 import { findLook, lookSignature } from './castAssets';
 import { DEFAULT_HORSE_HAIR, DEFAULT_HORSE_TACK } from '../sim/horseCustomization';
 import { FilmRenderJob, type FilmRenderOptions } from './filmRender';
@@ -621,7 +622,7 @@ export class RigmoStage {
   /** Studio diam lebih dari sedetik: gambar cukup sesekali, supaya kartu grafis dan panel ikut istirahat. */
   private resting(now: number) {
     const s = this.session, view = this.engine.cam.camera.matrixWorld;
-    const busy = s.studioMode !== 'animate' || s.playing || !!s.sceneRec || this.takeRecorder.active || !!this.renderJob?.active || this.engine.held.size > 0;
+    const busy = s.studioMode !== 'animate' || s.playing || !!s.sceneRec || !!s.drone.flight || this.takeRecorder.active || !!this.renderJob?.active || this.engine.held.size > 0;
     if (busy || !view.equals(this.lastView)) this.stirredAt = now;
     this.lastView.copy(view);
     return now - this.stirredAt > 1200;
@@ -647,11 +648,11 @@ export class RigmoStage {
     startPlanePt: THREE.Vector3;
     freePlane: THREE.Plane;
     startValue: V3;
-    followLocal: boolean;
-    actorHeadingRad: number;
   } | null = null;
 
   private lockedViewDrag: 'none' | 'orbit' = 'none';
+  /** Kamera drone yang sedang diterbangkan. */
+  readonly pilot: DronePilot;
 
   constructor(
     readonly engine: Engine,
@@ -700,6 +701,12 @@ export class RigmoStage {
       if (!only) stir();
     });
 
+    this.pilot = new DronePilot(engine, session, {
+      locate: this.locateActor,
+      pointAhead: () => this.pointAhead(),
+      pickAhead: () => this.pickAhead(),
+      busy: () => engine.mapLoad.active || !!this.renderJob?.active || this.takeRecorder.active,
+    });
     session.onExitViewfinderToFree = (stepBack) => {
       this.placeSpectatorAtActiveCamera(stepBack);
     };
@@ -1290,6 +1297,8 @@ export class RigmoStage {
     const s = this.session;
     if (s.sceneRec || s.studioMode !== 'animate' || this.engine.mapLoad.active || this.takeRecorder.active) return false;
     if (this.renderJob?.active) return false;
+    if (subject.kind === 'camera') return this.pilot.record(subject.id);
+    this.pilot.land();
     let subj = subject;
     // kuda yang sedang ditunggangi → rekam penunggangnya (kuda ikut terekam & terkait)
     if (subj.kind === 'horse') {
@@ -1326,6 +1335,10 @@ export class RigmoStage {
   /** Keterangan singkat subjek di panel pilih rekam (berkuda / ditunggangi / jumlah rekaman). */
   sceneRecMeta(subj: SceneRecSubject): string {
     const s = this.session;
+    if (subj.kind === 'camera') {
+      const n = s.cameras.find((c) => c.id === subj.id)?.takes?.length ?? 0;
+      return n ? `${n} flight${n > 1 ? 's' : ''}` : 'fly it';
+    }
     const horseName = (id: string) => (s.project.aiStage.horses ?? []).find((h) => h.id === id)?.name ?? id;
     const actorName = (id: string) => s.project.aiStage.actors.find((a) => a.id === id)?.name ?? id;
     const parts: string[] = [];
@@ -1961,7 +1974,7 @@ export class RigmoStage {
     ];
     this.session.updateCameraTransform(
       cam.id,
-      { eye, aimMode: 'point', target: tgt },
+      { eye, target: tgt },
       { forceKey: this.session.autoKey, recordUndo: true }
     );
     this.session.setViewMode('viewfinder', false);
@@ -2919,7 +2932,8 @@ export class RigmoStage {
     if (store.key !== key) this.filmCameras = { key, at: new Map() };
     const { at } = this.filmCameras;
     // Frame yang sedang tampil selalu segar: kameranya mungkin sedang digeser.
-    if (frame === exactFrame || !Number.isInteger(frame)) return evaluateActiveShot(cin, frame, this.locateActor);
+    // Begitu juga selama drone terbang: posenya belum ada di data.
+    if (frame === exactFrame || !Number.isInteger(frame) || this.session.drone.flight) return evaluateActiveShot(cin, frame, this.locateActor);
     let pose = at.get(frame);
     if (!pose) at.set(frame, (pose = evaluateActiveShot(cin, frame, this.locateActor)));
     return pose;
@@ -3088,15 +3102,7 @@ export class RigmoStage {
     fx /= fl;
     fz /= fl;
     // kanan layar = (−Fz, Fx)
-    const d: V3 = [(fx * fwd - fz * right) * step, up * step, (fz * fwd + fx * right) * step];
-    const add = (v: V3): V3 => [+(v[0] + d[0]).toFixed(3), +(v[1] + d[1]).toFixed(3), +(v[2] + d[2]).toFixed(3)];
-    if (pose.aimMode === 'followActor') {
-      s.updateCameraTransform(cam.id, { followOffset: add(pose.followOffset as V3) });
-    } else if (pose.aimMode === 'point') {
-      s.updateCameraTransform(cam.id, { eye: add(e as V3), target: add(t as V3) });
-    } else {
-      s.updateCameraTransform(cam.id, { eye: add(e as V3) });
-    }
+    s.moveCameraBy(cam.id, [(fx * fwd - fz * right) * step, up * step, (fz * fwd + fx * right) * step]);
     this.camManager.invalidatePaths();
   }
 
@@ -3286,6 +3292,7 @@ export class RigmoStage {
     this.engine.view.group.visible = false;
 
     this.stepSceneRec(now);
+    this.pilot.step(now);
     this.session.tick(now);
     this.syncStageActors(this.mapReloaded);
     this.mapReloaded = false;
@@ -3332,7 +3339,7 @@ export class RigmoStage {
 
     const at = targetIntFrame, last = this.lastSoundFrame;
     if (job && job.active) job.recordSound(this.soundFrame(at - 1, at));
-    else if (this.session.playing && !this.session.muted) {
+    else if (this.session.playing && !this.session.muted && !this.pilot.offSpeed) {
       // Layar lambat bisa melompati bingkai: efek di antaranya tetap dibunyikan.
       const from = last >= 0 && at >= last && at - last < 12 ? last : at - 1;
       this.sound.tick(this.session.project, this.session.exactFrame / FPS, this.session.globalFilmTimeSec, this.soundFrame(from, at));
@@ -3729,6 +3736,11 @@ export class RigmoStage {
   private recFloorDown: { x: number; y: number; locked: boolean } | null = null;
 
   private onPointerDown(e: PointerEvent, ndc: THREE.Vector2, domEl: HTMLElement): boolean {
+    if (this.pilot.flight) {
+      e.preventDefault();
+      this.pilot.grabMouse();
+      return true;
+    }
     // Rekam di scene: klik kiri = jalan ke titik lantai (klik kanan/tengah tetap mengunci mouse untuk memutar kamera)
     if (this.recLive && e.button === 0 && !e.altKey && this.session.sceneRec?.phase === 'recording' && this.engine.settings.clickFloorMode !== 'off') {
       e.preventDefault();
@@ -3768,6 +3780,10 @@ export class RigmoStage {
           const clip = this.session.motionClips.find((c) => c.id === pm.clipId);
           if (clip) this.session.updateMotionClip(clip.id, { data: { ...clip.data, [pm.field]: got.id, [`${pm.field}Bagian`]: got.part } }, true);
         } else if (pm.purpose === 'track') this.session.setTrackTarget(pm.cameraId, got.id, bone);
+        else if (pm.purpose === 'drone') {
+          this.session.pushUndoSnapshot();
+          this.session.drone.set(pm.cameraId, { subject: { actorId: got.id, bone } });
+        }
         else if (pm.purpose === 'follow') this.session.setFollowTarget(pm.cameraId, got.id, bone);
         else this.session.setFocusObject(pm.cameraId, `${got.id}|${bone}`);
         this.camManager.invalidatePaths();
@@ -3821,15 +3837,7 @@ export class RigmoStage {
           const camId = this.session.selectedCameraId;
           const pose = this.session.evalCameraAtCurrentFrame(camId);
           const targetMode = this.session.gizmoMode === 'moveTarget' ? 'target' : 'eye';
-          const startValue: V3 =
-            targetMode === 'target'
-              ? pose.aimMode === 'point'
-                ? ([...pose.rawTarget] as V3)
-                : ([...pose.targetOffset] as V3)
-              : pose.aimMode === 'followActor'
-                ? ([...pose.followOffset] as V3)
-                : ([...pose.rawEye] as V3);
-          const actorSample = pose.actorId ? this.locateActor(pose.actorId, this.session.exactFrame) : null;
+          const startValue: V3 = [...(targetMode === 'target' ? pose.rawTarget : pose.rawEye)];
 
           const axisDir =
             hit.axis === 'x'
@@ -3858,8 +3866,6 @@ export class RigmoStage {
             startPlanePt,
             freePlane,
             startValue,
-            followLocal: pose.aimMode === 'followActor' && pose.followLocal,
-            actorHeadingRad: actorSample?.headingRad ?? 0,
           };
           domEl.setPointerCapture(e.pointerId);
           return true;
@@ -3880,6 +3886,10 @@ export class RigmoStage {
   }
 
   private onPointerMove(e: PointerEvent, ndc: THREE.Vector2, dx: number, dy: number, _frameH: number): boolean {
+    if (this.pilot.flight) {
+      this.pilot.mouse(e, dx, dy);
+      return true;
+    }
     if (this.session.studioMode === 'jointlab' || this.session.studioMode === 'horselab' || this.recLive) {
       return false;
     }
@@ -3888,56 +3898,27 @@ export class RigmoStage {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
 
-      // Track Tracking baru: Track To aktif → drag mengatur offset bidik di key Tracking playhead (key kamera tak disentuh)
-      if (this.session.usesTrackKeys(activeCam.id)) {
-        const ts = this.session.evalTrackState(activeCam.id);
-        if (ts.aim >= 0.5) {
-          this.session.setTrackAt(
-            activeCam.id,
-            {
-              aimYawOffset: Math.max(-75, Math.min(75, +(ts.aimYawOffset - dx * 0.25).toFixed(2))),
-              aimPitchOffset: Math.max(-45, Math.min(45, +(ts.aimPitchOffset - dy * 0.22).toFixed(2))),
-            },
-            false
-          );
-          this.camManager.invalidatePaths();
-          return true;
-        }
-      }
-
-      // Pada mode Follow Object / Track To, drag langsung mengatur Rotation Offset (Yaw/Pitch) tanpa memutus tracking!
-      if (pose.aimMode === 'followActor' || pose.aimMode === 'lookActor') {
-        const nextYaw = Math.max(-75, Math.min(75, +(pose.aimYawOffset - dx * 0.25).toFixed(2)));
-        const nextPitch = Math.max(-45, Math.min(45, +(pose.aimPitchOffset - dy * 0.22).toFixed(2)));
-        this.session.updateCameraTransform(activeCam.id, {
-          aimYawOffset: nextYaw,
-          aimPitchOffset: nextPitch,
-        });
+      // Sedang mengunci benda: yang digeser letak bendanya di dalam bingkai.
+      const ts = this.session.evalTrackState(activeCam.id);
+      if (ts.aim >= 0.5 && ts.actorId) {
+        this.session.setTrackAt(
+          activeCam.id,
+          {
+            aimYawOffset: Math.max(-75, Math.min(75, +(ts.aimYawOffset - dx * 0.25).toFixed(2))),
+            aimPitchOffset: Math.max(-45, Math.min(45, +(ts.aimPitchOffset - dy * 0.22).toFixed(2))),
+          },
+          false
+        );
         this.camManager.invalidatePaths();
         return true;
       }
-
-      // track Tracking baru: putar arah BEBAS dari key kamera (bukan pose hasil tracking/peredaman)
-      const freePose = this.session.usesTrackKeys(activeCam.id) ? this.session.evalFreeTransform(activeCam.id) : null;
-      const eye = new THREE.Vector3(...(freePose?.eye ?? pose.rawEye));
-      const tgt = new THREE.Vector3(...(freePose?.target ?? pose.rawTarget));
-
-      // Putar arah pandang langsung dari titik mata kamera (First-Person Camera Look — tanpa panning!)
-      const fwd = tgt.clone().sub(eye);
-      const sph = new THREE.Spherical().setFromVector3(fwd);
+      // Berputar di tempat, dari arah bebasnya (sebelum Tracking dan peredaman). Posisinya tidak ikut mendapat key.
+      const { eye, target } = this.session.usesTrackKeys(activeCam.id) ? this.session.evalFreeTransform(activeCam.id) : { eye: pose.rawEye, target: pose.rawTarget };
+      const from = new THREE.Vector3(...eye), fwd = new THREE.Vector3(...target).sub(from), sph = new THREE.Spherical().setFromVector3(fwd);
       sph.theta -= dx * 0.0048;
       sph.phi = Math.max(0.08, Math.min(Math.PI - 0.08, sph.phi + dy * 0.0048));
-      fwd.setFromSpherical(sph);
-      const nextTgt: V3 = [
-        +(eye.x + fwd.x).toFixed(2),
-        +(eye.y + fwd.y).toFixed(2),
-        +(eye.z + fwd.z).toFixed(2),
-      ];
-      this.session.updateCameraTransform(activeCam.id, {
-        aimMode: 'point',
-        eye: [eye.x, eye.y, eye.z],
-        target: nextTgt,
-      });
+      const to = from.add(fwd.setFromSpherical(sph));
+      this.session.updateCameraTransform(activeCam.id, { target: [+to.x.toFixed(2), +to.y.toFixed(2), +to.z.toFixed(2)] });
       this.camManager.invalidatePaths();
       return true;
     }
@@ -3958,32 +3939,13 @@ export class RigmoStage {
         delta.copy(gd.axisDir).multiplyScalar(curScalar - gd.startScalar);
       }
 
-      let dxLocal = delta.x;
-      let dzLocal = delta.z;
-      if (gd.targetMode === 'eye' && gd.followLocal) {
-        const c = Math.cos(gd.actorHeadingRad);
-        const s = Math.sin(gd.actorHeadingRad);
-        dxLocal = delta.x * c - delta.z * s;
-        dzLocal = delta.x * s + delta.z * c;
+      const next = gd.startValue.map((v, i) => +(v + delta.getComponent(i)).toFixed(2)) as V3;
+      if (gd.targetMode === 'target') this.session.updateCameraTransform(gd.cameraId, { target: next });
+      else {
+        const at = this.session.evalCameraAtCurrentFrame(gd.cameraId).rawEye;
+        this.session.moveCameraBy(gd.cameraId, [next[0] - at[0], next[1] - at[1], next[2] - at[2]], false);
       }
-
-      const nextVal: V3 = [
-        +(gd.startValue[0] + dxLocal).toFixed(2),
-        +(gd.startValue[1] + delta.y).toFixed(2),
-        +(gd.startValue[2] + dzLocal).toFixed(2),
-      ];
-      const cam = this.session.cameras.find((c) => c.id === gd.cameraId);
-      if (cam) {
-        const curPose = this.session.evalCameraAtCurrentFrame(cam.id);
-        if (gd.targetMode === 'target') {
-          this.session.updateCameraTransform(cam.id, { target: nextVal });
-        } else if (curPose.aimMode === 'followActor') {
-          this.session.updateCameraTransform(cam.id, { followOffset: nextVal });
-        } else {
-          this.session.updateCameraTransform(cam.id, { eye: nextVal });
-        }
-        this.camManager.invalidatePaths();
-      }
+      this.camManager.invalidatePaths();
       return true;
     }
 
@@ -3991,6 +3953,7 @@ export class RigmoStage {
   }
 
   private onPointerUp(e: PointerEvent): boolean {
+    if (this.pilot.flight) return true;
     const fd = this.recFloorDown;
     if (fd && e.button === 0) {
       this.recFloorDown = null;
@@ -4016,6 +3979,40 @@ export class RigmoStage {
    * Klik lantai selama rekam: sinar dari kamera yang sedang tampil (kamera orang ketiga atau kamera shot) lewat
    * titik kursor — atau tengah layar (titik bidik) bila mouse terkunci — ke lantai yang bisa dipijak.
    */
+  /** Kamera drone baru di pandangan sekarang, langsung terlihat dan siap terbang. */
+  addDrone() {
+    const { session: s, engine } = this, shot = s.viewMode === 'viewfinder' && s.studioMode === 'animate' ? evaluateActiveShot(s.project.cinematography, s.exactFrame, this.locateActor) : null, view = engine.cam.camera, dir = new THREE.Vector3();
+    view.getWorldDirection(dir);
+    const eye: V3 = shot ? shot.rawEye : [view.position.x, view.position.y, view.position.z], [tilt, pan] = shot ? rotOfDir(shot.rawEye, shot.rawTarget) : rotOfDir([0, 0, 0], [dir.x, dir.y, dir.z]);
+    const round = (v: number) => +v.toFixed(3), fov = (view as THREE.PerspectiveCamera).fov, cam = s.addDroneCamera([round(eye[0]), round(eye[1]), round(eye[2])], [round(tilt), round(pan), 0], Math.round(shot?.focal ?? (fov ? clampFocal(12 / Math.tan((fov * Math.PI) / 360)) : 24)));
+    s.setViewMode('viewfinder', false);
+    s.timeline.open('camera', 'dope');
+    this.camManager.invalidatePaths();
+    return cam;
+  }
+
+  /** Benda di tengah gambar, untuk dikunci sambil terbang. */
+  private pickAhead(): { actorId: string; bone: `part:${string}` } | null {
+    const got = this.pickPartAt(new THREE.Vector2(0, 0));
+    return got ? { actorId: got.id, bone: `part:${got.part}` } : null;
+  }
+
+  /** Terbang: drone dikemudikan pilot, kamera biasa digeser langsung. */
+  toggleFly() {
+    const s = this.session;
+    if (s.drone.flight || s.selectedCamera.drone) this.pilot.toggle();
+    else s.setSpectatorPositioning(!s.spectatorPositioning);
+  }
+
+  /** Titik pertama yang terlihat di tengah gambar: tembok, lantai, atau 20 m di depan kalau hanya langit. */
+  private pointAhead(): V3 {
+    const { rawEye: e, rawTarget: t } = evaluateActiveShot(this.session.project.cinematography, this.session.exactFrame, this.locateActor), from = new THREE.Vector3(...e), dir = new THREE.Vector3(...t).sub(from).normalize();
+    this.raycaster.set(from, dir);
+    const floor = this.raycaster.intersectObjects(this.engine.world.walkables, true).find((h) => h.distance > 0.5)?.distance ?? Infinity, wall = this.engine.terrain.raycastSolids(e[0], e[1], e[2], dir.x, dir.y, dir.z, 400);
+    const far = Math.min(floor, wall < 399 ? wall : Infinity), p = from.addScaledVector(dir, Number.isFinite(far) && far < 400 ? far : 20);
+    return [p.x, p.y, p.z];
+  }
+
   /**
    * Tambah pemeran (manusia / kuda) dari aset di titik tengah pandangan yang mengenai lantai, menghadap kamera.
    * Bila sudah ada pemeran di dekat titik itu, digeser ke samping (kanan layar) agar tidak bertumpuk.
@@ -4065,6 +4062,10 @@ export class RigmoStage {
   }
 
   private onWheel(delta: number): boolean {
+    if (this.pilot.flight) {
+      this.pilot.wheel(delta);
+      return true;
+    }
     if (this.session.studioMode === 'playtest' || this.session.studioMode === 'horselab' || this.recLive) return false;
     if (this.session.studioMode === 'jointlab') {
       return this.jointLabStage.onWheel(delta);
@@ -4074,29 +4075,8 @@ export class RigmoStage {
     if (this.session.viewMode === 'viewfinder' && this.session.lockCameraToView) {
       const activeCam = this.session.activeCameraAtPlayhead;
       const pose = this.session.evalCameraAtCurrentFrame(activeCam.id);
-      if (pose.aimMode === 'followActor') {
-        const factor = Math.max(0.75, Math.min(1.25, 1 + delta * 0.001));
-        const [ox, oy, oz] = pose.followOffset;
-        const len = Math.max(0.01, Math.hypot(ox, oy, oz));
-        const nextLen = Math.max(1.2, Math.min(40, len * factor));
-        const sc = nextLen / len;
-        this.session.updateCameraTransform(activeCam.id, {
-          followOffset: [+(ox * sc).toFixed(2), +(oy * sc).toFixed(2), +(oz * sc).toFixed(2)],
-        });
-        this.camManager.invalidatePaths();
-        return true;
-      }
-      const eye = new THREE.Vector3(...pose.rawEye);
-      const tgt = new THREE.Vector3(...pose.rawTarget);
-      const fwd = tgt.clone().sub(eye).normalize();
-      const step = -delta * 0.0045;
-      eye.addScaledVector(fwd, step);
-      tgt.addScaledVector(fwd, step);
-      this.session.updateCameraTransform(activeCam.id, {
-        aimMode: 'point',
-        eye: [+eye.x.toFixed(2), +eye.y.toFixed(2), +eye.z.toFixed(2)],
-        target: [+tgt.x.toFixed(2), +tgt.y.toFixed(2), +tgt.z.toFixed(2)],
-      });
+      const fwd = new THREE.Vector3(...pose.rawTarget).sub(new THREE.Vector3(...pose.rawEye)).normalize().multiplyScalar(-delta * 0.0045);
+      this.session.moveCameraBy(activeCam.id, [fwd.x, fwd.y, fwd.z]);
       this.camManager.invalidatePaths();
       return true;
     }
@@ -4107,6 +4087,7 @@ export class RigmoStage {
   }
 
   dispose() {
+    this.pilot.dispose();
     this.animEditor.dispose();
     this.clearStageActors();
     this.jointLabStage.dispose();

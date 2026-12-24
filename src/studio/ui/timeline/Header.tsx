@@ -5,7 +5,7 @@ import { FPS } from '../../scene';
 import { hint, keyLabel } from '../../shortcuts';
 import { EDITORS } from '../../timeline/edit';
 import {
-  IconChevronLeft, IconChevronRight, IconClose, IconCurve, IconDopeSheet, IconFly, IconJumpEnd, IconJumpStart, IconKey, IconKeyNext, IconKeyPrev, IconMagnet, IconPause, IconPlay, IconSound, IconTrash, IconZoomFit,
+  IconChevronLeft, IconChevronRight, IconClose, IconCurve, IconDopeSheet, IconDrone, IconFly, IconJumpEnd, IconJumpStart, IconKey, IconKeyNext, IconKeyPrev, IconMagnet, IconPause, IconPlay, IconSound, IconTrash, IconZoomFit,
 } from '../BlenderIcons';
 import { BlenderScrub } from '../BlenderWidgets';
 import { Dropdown, type MenuList } from '../Popup';
@@ -145,8 +145,8 @@ export function Header() {
           <Tool title={hint('toEnd')} onClick={() => session.seek(workArea[1])}><IconJumpEnd width={13} height={13} /></Tool>
         </div>
         <Rule />
-        <Tool name="text" on={session.spectatorPositioning} onClick={() => session.setSpectatorPositioning(!session.spectatorPositioning)} title={`${hint('fly')}: ${keyLabel('flyMove')} to move, ${keyLabel('flyUp')} up, ${keyLabel('flyDown')} down, Shift for speed. Drag the viewport to aim`}>
-          <IconFly width={12} height={12} />Fly
+        <Tool name="text" on={session.spectatorPositioning || !!session.drone.flight} onClick={() => stage.toggleFly()} title={`${hint('fly')}: ${keyLabel('flyMove')} to move, ${keyLabel('flyUp')} up, ${keyLabel('flyDown')} down, Shift for speed. ${session.selectedCamera.drone ? 'The mouse aims the drone' : 'Drag the viewport to aim'}`}>
+          {session.selectedCamera.drone ? <IconDrone width={12} height={12} /> : <IconFly width={12} height={12} />}Fly
         </Tool>
         <Tool
           name="text"

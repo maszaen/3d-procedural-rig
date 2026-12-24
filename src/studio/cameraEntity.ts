@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import type { AspectKey } from '../sim/engine';
 import type { ActorLocator, EvaluatedCameraPose } from './cameraEval';
-import { evaluateSingleCamera } from './cameraEval';
+import { evaluateSingleCamera, fromProject } from './cameraEval';
 import type { RigmoCamera } from './rigmoFormat';
 import type { V3 } from './scene';
 import { filmCameraClip } from '../sim/filmAnimators';
@@ -302,26 +302,7 @@ export class SceneCameraManager3D {
     aspectKey: AspectKey,
     locateActor?: ActorLocator
   ) {
-    const sig = JSON.stringify({
-      tk: cam.transformKeys.map((k) => [
-        k.frame,
-        k.eye,
-        k.target,
-        k.followOffset,
-        k.followLocal,
-        k.aimMode,
-        k.actorId,
-        k.aimYawOffset ?? 0,
-        k.aimPitchOffset ?? 0,
-        k.curve,
-      ]),
-      eye: cam.eye,
-      aim: cam.aimMode,
-      act: cam.actorId,
-      yaw: cam.aimYawOffset ?? 0,
-      pitch: cam.aimPitchOffset ?? 0,
-      dur: duration,
-    });
+    const sig = JSON.stringify([cam.positionKeys, cam.aimKeys, cam.eye, cam.aimMode, cam.actorId, cam.aimYawOffset, cam.aimPitchOffset, duration, cam.takes?.map((t) => [t.id, t.f0, t.inF, t.outF, t.smooth, t.wind, t.offset])]);
     if (this.lastPathSig.get(cam.id) === sig) return;
     this.lastPathSig.set(cam.id, sig);
 
@@ -331,7 +312,7 @@ export class SceneCameraManager3D {
       node.keyDotsGroup.remove(ch);
     }
 
-    const hasMotion = cam.transformKeys.length >= 2 || cam.aimMode === 'followActor';
+    const hasMotion = cam.positionKeys.length >= 2 || !!cam.takes || cam.aimMode === 'followActor';
     node.motionPath.visible = hasMotion;
     if (!hasMotion) return;
 
@@ -346,7 +327,7 @@ export class SceneCameraManager3D {
 
     const dotGeo = new THREE.OctahedronGeometry(0.032, 0);
     const dotMat = new THREE.MeshBasicMaterial({ color: COL_BLENDER_ACTIVE });
-    for (const tk of cam.transformKeys) {
+    for (const tk of cam.positionKeys) {
       const p = evaluateSingleCamera(cam, tk.frame, aspectKey, locateActor, 0);
       const dot = new THREE.Mesh(dotGeo.clone(), dotMat);
       dot.position.set(p.rawEye[0], p.rawEye[1], p.rawEye[2]);
@@ -450,7 +431,7 @@ export class SceneCameraManager3D {
       }
 
       if (showOverlays && isSelected) {
-        this.rebuildMotionPath(node, cam, duration, aspectKey, locateActor);
+        fromProject(() => this.rebuildMotionPath(node, cam, duration, aspectKey, locateActor));
         node.keyDotsGroup.visible = true;
       } else {
         node.motionPath.visible = false;

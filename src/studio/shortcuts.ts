@@ -15,6 +15,7 @@ export type KeyContext =
   | 'umum' // di mana saja
   | 'studio' // mode Studio
   | 'terbang' // kamera digerakkan dengan keyboard di Studio
+  | 'drone' // menerbangkan kamera drone, sedang merekam atau tidak
   | 'rekam' // merekam gerak langsung di scene
   | 'playtest'
   | 'jalan' | 'kuda' | 'kendaraan' | 'kereta' | 'bebas' // yang sedang dikendalikan di Playtest atau saat merekam
@@ -24,6 +25,8 @@ export type KeyContext =
 /** Konteks yang bisa aktif bersamaan. `umum` selalu ikut. */
 const TOGETHER: KeyContext[][] = [
   ['studio', 'terbang'],
+  ['studio', 'drone'],
+  ['rekam', 'drone'],
   ...(['jalan', 'kuda', 'kendaraan', 'kereta', 'bebas'] as const).flatMap((c): KeyContext[][] => [['playtest', c], ['rekam', c]]),
 ];
 export const overlap = (a: KeyContext, b: KeyContext) =>
@@ -55,7 +58,7 @@ export const SHORTCUTS = def({
   undo: { group: 'General', label: 'Undo', keys: ['Ctrl+KeyZ'], in: ['studio'], repeat: true },
   redo: { group: 'General', label: 'Redo', keys: ['Ctrl+Shift+KeyZ', 'Ctrl+KeyY'], in: ['studio'], repeat: true },
   panel: { group: 'General', label: 'Show or hide the right panel', keys: ['KeyN'], in: ['studio', 'pose', 'modelKuda'] },
-  record: { group: 'General', label: 'Start or finish recording motion', keys: ['F9'], in: ['studio', 'rekam', 'playtest'], bar: true },
+  record: { group: 'General', label: 'Start or finish recording', keys: ['F9'], in: ['studio', 'rekam', 'playtest'], bar: true },
   recordCancel: { group: 'General', label: 'Cancel recording', keys: ['Backspace'], in: ['rekam'], bar: true },
 
   /* ── putar dan playhead ── */
@@ -85,7 +88,7 @@ export const SHORTCUTS = def({
   zoomTimelineOut: { group: 'Timeline', label: 'Zoom the timeline out', keys: ['Minus', 'NumpadSubtract'], in: ['studio'], repeat: true },
   editorCamera: { group: 'Timeline', label: 'Camera editor', keys: ['Digit1'], in: ['studio'] },
   editorMotion: { group: 'Timeline', label: 'Motion editor', keys: ['Digit2'], in: ['studio'] },
-  editorLook: { group: 'Timeline', label: 'Editor Look', keys: ['Digit3'], in: ['studio'] },
+  editorLook: { group: 'Timeline', label: 'Look editor', keys: ['Digit3'], in: ['studio'] },
   graph: { group: 'Timeline', label: 'Switch Dope Sheet / Graph Editor', keys: ['Tab'], in: ['studio'] },
 
   /* ── viewport studio ── */
@@ -101,6 +104,13 @@ export const SHORTCUTS = def({
   flyUp: { group: 'Viewport', label: 'Fly up', keys: ['KeyE'], in: ['terbang'], hold: true, bar: true },
   flyDown: { group: 'Viewport', label: 'Fly down', keys: ['KeyQ'], in: ['terbang'], hold: true, bar: true },
   flyFast: { group: 'Viewport', label: 'Fly faster', keys: ['Shift'], in: ['terbang'], hold: true, bar: true },
+
+  droneMove: { group: 'Drone', label: 'Fly forward, left, back, right', keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], in: ['drone'], hold: true, bar: true },
+  droneUp: { group: 'Drone', label: 'Climb', keys: ['KeyE'], in: ['drone'], hold: true, bar: true },
+  droneDown: { group: 'Drone', label: 'Descend', keys: ['KeyQ'], in: ['drone'], hold: true, bar: true },
+  droneBoost: { group: 'Drone', label: 'Faster', keys: ['Shift'], in: ['drone'], hold: true, bar: true },
+  droneLock: { group: 'Drone', label: 'Lock the aim on what is in the middle, or let go', keys: ['KeyC'], in: ['drone'], bar: true },
+  droneFeel: { group: 'Drone', label: 'Next feel: Cine, Normal, Sport', keys: ['KeyX'], in: ['drone'], bar: true },
 
   /* ── playtest ── */
   playPanel: { group: 'Playtest', label: 'Show or hide the right panel', keys: ['KeyP'], in: ['playtest'] },
@@ -171,6 +181,8 @@ export const GESTURES: Array<{ group: string; keys: string; label: string }> = [
   { group: 'Timeline', keys: 'Shift while dragging', label: 'Release or use snapping for a moment' },
   { group: 'Viewport', keys: 'Middle / right-drag', label: 'Orbit the view. Without a three-button mouse: Alt + drag' },
   { group: 'Viewport', keys: 'Scroll', label: 'Dolly, or fly speed' },
+  { group: 'Drone', keys: 'Mouse', label: 'Turn and tilt the camera. Esc lets go of the mouse' },
+  { group: 'Drone', keys: 'Scroll', label: 'Top speed' },
   { group: 'Number Fields', keys: 'Drag left or right', label: 'Change the value. Shift = fine, Ctrl = by steps' },
   { group: 'Number Fields', keys: 'Backspace over a field', label: 'Reset to the default value' },
 ];

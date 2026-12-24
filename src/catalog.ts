@@ -78,6 +78,8 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['TakeRecorder', 'src/studio/anim/takes.ts', 'Merekam gerak dari Playtest menjadi take di timeline.'],
   ['ProceduralMove', 'src/studio/anim/proceduralMove.ts', 'Menggerakkan aktor dengan gizmo, langkahnya dihitung sendiri.'],
   ['evaluateActiveShot', 'src/studio/cameraEval.ts', 'Posisi, arah, dan lensa kamera film pada satu frame.'],
+  ['Drone', 'src/sim/drone.ts', 'Drone kamera: tenaga, rem, belok, gimbal, dan bank yang halus, dengan bantuan mengunci, mengikuti, dan memutari subjek. Dikemudikan pilot (`dronePilot.ts`), atau dari kode untuk membuat klip.'],
+  ['CameraTake', 'src/studio/cameraTake.ts', 'Klip gerakan kamera per frame film, mis. penerbangan drone: dihaluskan, dipotong, disambung, ikut slow-mo, dan bisa dijadikan key.'],
   ['Pen', 'src/graphics/pen.ts', 'Pena untuk grafis film: kaca gelap, kapsul, kartu, teks, garis.'],
   ['FILM_FONT', 'src/graphics/font.ts', 'Google Sans untuk semua huruf di film: grafis, subtitle, dan layar atau label alat di map.'],
   ['follow', 'src/graphics/follow.ts', 'Kartu yang mengikuti titik di dunia, dan menempel di tepi layar saat titiknya tidak terlihat.'],

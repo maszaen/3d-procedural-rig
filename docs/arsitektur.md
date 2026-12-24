@@ -91,6 +91,29 @@ sampai ke tombol yang diklik. Di tempat kosong (`data-blank`) klik itu hanya men
 Titik baru di Graph Editor membelah kurvanya (`splitCurve` di `src/studio/timeline/channels.ts`), jadi bentuk geraknya tidak
 berubah. Gagang kurva yang dibentuk sendiri ikut titiknya saat diseret (`dragPoints`).
 
+## Kamera
+
+Posisi dan arah kamera punya baris key sendiri-sendiri (`positionKeys` dan `aimKeys`), jadi yang satu diubah tanpa menyentuh
+yang lain. File lama yang menyimpannya dalam satu key dipisah saat dibuka (`splitTransformKeys`), gambarnya tetap sama.
+
+Kamera drone diterbangkan sendiri lalu direkam. Bagiannya:
+
+| Bagian | Berkas |
+| --- | --- |
+| Rasa terbang, preset, dan bantuan bidik. Langkah tetap, sama di komputer cepat dan lambat | `src/sim/drone.ts` |
+| Membaca keyboard, mouse, dan stik, lalu merekam pose per frame film | `src/studio/dronePilot.ts` |
+| Klip rekamannya: kehalusan, bank, angin, potong, sambung, jadi key | `src/studio/cameraTake.ts` |
+| Mengatur setelan dan klipnya di project | `src/studio/takeEdit.ts` |
+| Tab Drone di sidebar | `src/studio/ui/DronePanel.tsx` |
+
+Selama terbang, pose drone menggantikan pose kameranya lewat `setLiveCamera`, jadi lensa, fokus, dan grafis bekerja seperti
+biasa. Hasilnya disimpan sebagai klip (`camera.takes`): pose tiap frame, bukan perintah terbangnya, supaya render selalu sama
+dengan yang diterbangkan. Di dalam klip, baris Position dan Aim diam. Ujung klip berlaku sebagai key, jadi kamera tidak
+melompat saat keluar masuk klip.
+
+Sumber gerakan kamera lain, misalnya rekaman ponsel, cukup menghasilkan deret pose yang sama dan memasangnya lewat
+`session.drone.place`.
+
 ## Mau melakukan apa?
 
 | Mau | Lakukan |

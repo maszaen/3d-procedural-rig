@@ -1,4 +1,4 @@
-import { evaluateActiveShot } from './cameraEval';
+import { evaluateActiveShot, fromProject } from './cameraEval';
 import type { RigmoProject } from './rigmoFormat';
 
 const rate = 48000;
@@ -8,7 +8,7 @@ const cache = new WeakMap<RigmoProject, { signature: string; buffer: AudioBuffer
 // so a jump to a different camera never turns into a gust.
 function windEnvelope({ cinematography, fps, duration }: RigmoProject) {
   const drive = new Float32Array(duration + 1);
-  const poses = Array.from({ length: duration }, (_, f) => evaluateActiveShot(cinematography, f));
+  const poses = fromProject(() => Array.from({ length: duration }, (_, f) => evaluateActiveShot(cinematography, f)));
   for (let start = 0, end; start < duration; start = end) {
     end = start + 1;
     while (end < duration && poses[end].cutId === poses[start].cutId) end++;

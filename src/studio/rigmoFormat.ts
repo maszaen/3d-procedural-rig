@@ -15,11 +15,14 @@ import type { MapBaseId } from '../sim/customMap';
 import { baseMap } from '../maps/catalog';
 import type { CurveSpec, CustomCurvePreset } from './curves';
 import type { SceneLook } from '../look/look';
+import type { CameraTake, DroneSetup } from './cameraTake';
 import { validActorPath } from './actorPath';
 import { FPS, type Actor, type HorseActor, type SceneKey, type V3 } from './scene';
 
 export const RIGMO_FORMAT_ID = 'rigmo-max' as const;
-export const RIGMO_VERSION = 3 as const;
+/** 4: posisi dan arah kamera punya key sendiri-sendiri, dan ada kamera drone. Aplikasi lama menolak membukanya, jadi tidak
+ *  bisa menyimpan kamera yang kehilangan key-nya. */
+export const RIGMO_VERSION = 4 as const;
 
 export * from './curves';
 
@@ -29,7 +32,7 @@ export * from './curves';
 export type CameraAimMode = 'point' | 'lookActor' | 'followActor' | 'rotation';
 /** Titik target pada aktor/kuda: tulang baku, atau `part:<jalur indeks anak>` = mesh mana pun (dipilih lewat eyedropper). */
 export type ActorTargetBone = 'head' | 'chest' | 'pelvis' | `part:${string}`;
-export type CamChannel = 'transform' | 'lens' | 'shake' | 'optics' | 'track' | 'smooth';
+export type CamChannel = 'position' | 'aim' | 'lens' | 'shake' | 'optics' | 'track' | 'smooth';
 export type CompositionGuide = 'none' | 'thirds' | 'center' | 'golden';
 
 /**
@@ -40,10 +43,12 @@ export type ChannelCurves = Partial<Record<string, CurveSpec>>;
 
 /** Kanal yang bisa diberi kurva sendiri, per jenis track. */
 export const CHANNELS_OF: Record<CamChannel, Array<{ id: string; label: string }>> = {
-  transform: [
+  position: [
     { id: 'px', label: 'Pos X' },
     { id: 'py', label: 'Pos Y' },
     { id: 'pz', label: 'Pos Z' },
+  ],
+  aim: [
     { id: 'rx', label: 'Rot X (tilt)' },
     { id: 'ry', label: 'Rot Y (pan)' },
     { id: 'rz', label: 'Rot Z (roll)' },
@@ -75,33 +80,68 @@ export const CHANNELS_OF: Record<CamChannel, Array<{ id: string; label: string }
   ],
 };
 
+/** Kamera yang menempel atau membidik aktor lewat key-nya sendiri. Dibuat `b.shot` di kode film. Di Studio ini tugas baris
+ *  Tracking, dan kamera seperti ini dipindah ke sana begitu diedit. */
+export interface ActorRig {
+  actorId: string | null;
+  actorBone: ActorTargetBone;
+  /** Jarak kamera dari aktor. `followLocal` = ikut berputar mengikuti arah hadapnya. */
+  followOffset: V3;
+  followLocal: boolean;
+  /** Kamera mengikuti posisi aktor sekian detik sebelumnya (operator bereaksi telat), bidikannya 35% dari itu. */
+  followLag?: number;
+  /** false = ikut posisinya saja, arah pandang tetap. */
+  followTrack?: boolean;
+}
+
+/** Key posisi kamera. Berdiri sendiri, tidak terikat key arahnya. */
+export interface CamPositionKey {
+  id: string;
+  frame: number;
+  eye: V3;
+  /** Posisinya dihitung dari aktor ini, bukan dari `eye`. */
+  rig?: ActorRig;
+  smoothness?: number;
+  curve: CurveSpec;
+  chCurves?: ChannelCurves;
+}
+
+/** Key arah kamera. `point` = menatap titik dunia `target`. `rotation` = putaran `rot`, tidak tergantung posisinya. */
+export interface CamAimKey {
+  id: string;
+  frame: number;
+  aimMode: CameraAimMode;
+  /** Titik dunia. Pada `lookActor` dan `followActor` = geseran dari badan aktor. */
+  target: V3;
+  /** [tilt, pan, roll] derajat. Pan 0° menghadap +z, 90° menghadap +x. */
+  rot?: V3;
+  rig?: ActorRig;
+  aimYawOffset?: number;
+  aimPitchOffset?: number;
+  smoothness?: number;
+  trackSmoothness?: number;
+  curve: CurveSpec;
+  chCurves?: ChannelCurves;
+}
+
+/** Posisi dan arah dalam satu key: isi file format 3, dan yang ditulis `b.shot`. Selalu dipisah lewat `splitTransformKeys`. */
 export interface CamTransformKey {
   id: string;
   frame: number;
   eye: V3;
-  /** Rotasi kamera [X tilt, Y pan, Z roll] derajat — dipakai saat `aimMode === 'rotation'`. Y 0° = menghadap +z. */
   rot?: V3;
   chCurves?: ChannelCurves;
   aimMode: CameraAimMode;
-  /** Saat `point` = koordinat dunia target; saat `lookActor`/`followActor` = offset posisi (m) terhadap pusat tulang aktor (default `[0,0,0]` = tepat di tengah). */
   target: V3;
-  /** Offset posisi kamera terhadap aktor saat `followActor`. */
   followOffset: V3;
-  /** Bila true, `followOffset` ikut berputar mengikuti arah hadap aktor. */
   followLocal: boolean;
-  /** Time offset follow (detik): kamera mengikuti posisi aktor `followLag` detik sebelumnya (operator bereaksi telat), bidikan 35% dari itu. */
   followLag?: number;
-  /** Follow Position TANPA Track To: arah pandang tetap = `target` sebagai vektor relatif dari mata. Default true. */
   followTrack?: boolean;
-  /** Track Smoothness (peredaman arah bidik) 0..0.95; kosong = turunan `smoothness` (perilaku lama). */
   trackSmoothness?: number;
   actorId: string | null;
   actorBone: ActorTargetBone;
-  /** Offset rotasi horizontal bidikan kamera (derajat, `0°` = objek tepat di tengah horizontal; `+` geser kamera kiri -> objek ke kanan frame). */
   aimYawOffset?: number;
-  /** Offset rotasi vertikal bidikan kamera (derajat, `0°` = objek tepat di tengah vertikal; `+` kamera mendongak -> objek ke bawah frame). */
   aimPitchOffset?: number;
-  /** Kelembutan / redaman gerak kamera (0 = instan tajam, 0.85 = sangat berbobot / floating). */
   smoothness: number;
   curve: CurveSpec;
 }
@@ -218,7 +258,8 @@ export interface RigmoCamera {
   motionBlur: number;
   exposure: number;
   /* 4 Track Keyframe Independen */
-  transformKeys: CamTransformKey[];
+  positionKeys: CamPositionKey[];
+  aimKeys: CamAimKey[];
   lensKeys: CamLensKey[];
   shakeKeys: CamShakeKey[];
   opticsKeys: CamOpticsKey[];
@@ -226,6 +267,10 @@ export interface RigmoCamera {
   trackKeys?: CamTrackKey[];
   /** Track Smoothness — kosong = perilaku lama (smoothness di key kamera). */
   smoothKeys?: CamSmoothKey[];
+  /** Kamera yang diterbangkan. Kosong = kamera biasa. */
+  drone?: DroneSetup;
+  /** Penerbangan yang direkam (cameraTake.ts), tidak pernah bertumpuk. Di dalamnya posisi dan arah ikut rekaman. */
+  takes?: CameraTake[];
   /**
    * Zoom otomatis ala siaran F1: focal dihitung dari jarak kamera→aktor agar subjek selalu mengisi `frameHeight` meter
    * tinggi bingkai (jauh = zoom in, dekat = zoom out). Hanya untuk `lookActor`/`followActor`; menimpa lens key.
@@ -236,11 +281,12 @@ export interface RigmoCamera {
 }
 
 /** Semua kanal keyframe kamera (urutan tampilan timeline). */
-export const CAM_CHANNELS: CamChannel[] = ['transform', 'lens', 'shake', 'optics', 'track', 'smooth'];
+export const CAM_CHANNELS: CamChannel[] = ['position', 'aim', 'lens', 'shake', 'optics', 'track', 'smooth'];
 export type AnyCamKey = { id: string; frame: number; curve: CurveSpec; chCurves?: ChannelCurves };
 /** Array key milik kanal (Tracking/Smoothness dibuat bila belum ada) — dimutasi langsung. */
 export function camKeysOf(cam: RigmoCamera, ch: CamChannel): AnyCamKey[] {
-  if (ch === 'transform') return cam.transformKeys;
+  if (ch === 'position') return cam.positionKeys;
+  if (ch === 'aim') return cam.aimKeys;
   if (ch === 'lens') return cam.lensKeys;
   if (ch === 'shake') return cam.shakeKeys;
   if (ch === 'optics') return cam.opticsKeys;
@@ -249,7 +295,7 @@ export function camKeysOf(cam: RigmoCamera, ch: CamChannel): AnyCamKey[] {
 }
 /** Semua daftar key kamera (tanpa membuat array baru) — untuk geser/retime/lompat keyframe. */
 export function allCamKeyLists(cam: RigmoCamera): Array<Array<{ frame: number }>> {
-  return [cam.transformKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys, cam.trackKeys ?? [], cam.smoothKeys ?? []];
+  return [cam.positionKeys, cam.aimKeys, cam.lensKeys, cam.shakeKeys, cam.opticsKeys, cam.trackKeys ?? [], cam.smoothKeys ?? []];
 }
 
 export interface CamCut {
@@ -435,11 +481,52 @@ export function createDefaultCamera(
     aperture: 6,
     motionBlur: 0,
     exposure: 0.1,
-    transformKeys: [],
+    positionKeys: [],
+    aimKeys: [],
     lensKeys: [],
     shakeKeys: [],
     opticsKeys: [],
   };
+}
+
+const POSITION_CH = new Set(CHANNELS_OF.position.map((c) => c.id));
+
+/** Satu key posisi dan satu key arah dari tiap key gabungan, di frame yang sama. Gambarnya tidak berubah. */
+export function splitTransformKeys(keys: CamTransformKey[]): Pick<RigmoCamera, 'positionKeys' | 'aimKeys'> {
+  const curves = (k: CamTransformKey, position: boolean) => {
+    const own = Object.entries(k.chCurves ?? {}).filter(([ch, c]) => c && POSITION_CH.has(ch) === position);
+    return own.length ? { chCurves: Object.fromEntries(own) as ChannelCurves } : {};
+  };
+  const rig = (k: CamTransformKey): { rig: ActorRig } => ({
+    rig: {
+      actorId: k.actorId, actorBone: k.actorBone, followOffset: k.followOffset, followLocal: k.followLocal,
+      ...(k.followLag ? { followLag: k.followLag } : {}), ...(k.followTrack === false ? { followTrack: false } : {}),
+    },
+  });
+  return {
+    positionKeys: keys.map((k) => ({
+      id: k.id, frame: k.frame, eye: k.eye, ...(k.aimMode === 'followActor' ? { ...rig(k), smoothness: k.smoothness } : {}), curve: k.curve, ...curves(k, true),
+    })),
+    aimKeys: keys.map((k) => ({
+      id: `${k.id}_a`, frame: k.frame, aimMode: k.aimMode, target: k.target,
+      ...(k.aimMode === 'rotation' ? { rot: k.rot ?? [0, 0, 0] } : {}),
+      ...(k.aimMode === 'lookActor' || k.aimMode === 'followActor'
+        ? { ...rig(k), aimYawOffset: k.aimYawOffset ?? 0, aimPitchOffset: k.aimPitchOffset ?? 0, smoothness: k.smoothness, ...(k.trackSmoothness === undefined ? {} : { trackSmoothness: k.trackSmoothness }) }
+        : {}),
+      curve: structuredClone(k.curve), ...curves(k, false),
+    })),
+  };
+}
+
+/** Kamera dari file atau riwayat undo format 3 dibawa ke bentuk sekarang. */
+export function upgradeCamera(cam: RigmoCamera & { transformKeys?: CamTransformKey[] }) {
+  if (cam.transformKeys) {
+    if (!cam.positionKeys?.length && !cam.aimKeys?.length) Object.assign(cam, splitTransformKeys(cam.transformKeys));
+    delete cam.transformKeys;
+  }
+  for (const list of ['positionKeys', 'aimKeys', 'lensKeys', 'shakeKeys', 'opticsKeys'] as const) cam[list] ??= [];
+  for (const list of allCamKeyLists(cam)) list.sort((a, b) => a.frame - b.frame);
+  return cam;
 }
 
 /* ═══════════════════════ 2. BACA, TULIS, DAN BUAT PROJECT ═══════════════════════ */
@@ -487,7 +574,7 @@ export function parseRigmoJson(raw: string): RigmoFile {
   const file = obj as RigmoFile;
   if (file.format !== RIGMO_FORMAT_ID) throw new Error('This file is not a Rigmo project.');
   const version: number = file.version;
-  if (version !== 2 && version !== RIGMO_VERSION) throw new Error(`Project version ${version} is not supported yet.`);
+  if (version !== 2 && version !== 3 && version !== RIGMO_VERSION) throw new Error(`This project was saved by a newer Rigmo (format ${version}). Update the app to open it.`);
   if (!Array.isArray(file.projects) || file.projects.length === 0) throw new Error('A project needs at least 1 scene.');
   if (version === 2) upgradeV2(file);
   for (const m of file.maps ?? []) upgradeLight(m);
@@ -518,14 +605,7 @@ export function parseRigmoJson(raw: string): RigmoFile {
     if (!p.cinematography.cameras?.length) p.cinematography.cameras = [];
     if (!p.cinematography.cuts?.length) p.cinematography.cuts = [];
     p.cinematography.cuts.sort((a, b) => a.frame - b.frame);
-    for (const c of p.cinematography.cameras) {
-      c.transformKeys = (c.transformKeys ?? []).sort((a, b) => a.frame - b.frame);
-      c.lensKeys = (c.lensKeys ?? []).sort((a, b) => a.frame - b.frame);
-      c.shakeKeys = (c.shakeKeys ?? []).sort((a, b) => a.frame - b.frame);
-      c.opticsKeys = (c.opticsKeys ?? []).sort((a, b) => a.frame - b.frame);
-      if (c.trackKeys) c.trackKeys.sort((a, b) => a.frame - b.frame);
-      if (c.smoothKeys) c.smoothKeys.sort((a, b) => a.frame - b.frame);
-    }
+    p.cinematography.cameras.forEach(upgradeCamera);
   }
 
   if (!file.projects.some((p) => p.id === file.activeProjectId)) {

@@ -3,7 +3,7 @@
  * (teks putih berbayang tanpa kartu, baris kedua "(frame) … | …"), tombol operator Blender, dan laporan hasil
  * gaya report Blender (ikon info + pesan) di kiri bawah viewport.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
 import { FPS } from '../scene';
@@ -25,12 +25,23 @@ const HINT_TRAIN = `${contextHint('kereta')} · Esc releases the mouse`;
 /** Bayangan teks viewport Blender (teks terang di atas scene apa pun). */
 const SHADOW = { textShadow: '0 1px 1px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.8)' } as const;
 
+/** Angka hitung mundur di tengah gambar, sama untuk merekam gerak dan menerbangkan drone. */
+function Countdown({ head, left, children }: { head: string; left: number | null; children: ReactNode }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center text-[#F2F2F2]" style={SHADOW}>
+      <div className="text-[11px] text-[#E6E6E6]">{head}</div>
+      <div data-scene-rec-count className="mt-[2px] text-[72px] font-medium leading-none tabular-nums">{left === null ? '…' : Math.ceil(left) || '0'}</div>
+      {children}
+    </div>
+  );
+}
+
 export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoSession; stage: RigmoStage; left?: number }) {
-  const rec = session.sceneRec;
+  const rec = session.sceneRec, flight = session.drone.flight?.phase === 'countdown' ? session.drone.flight : null, busy = rec ?? flight;
   const [, setTick] = useState(0);
   // HUD diperbarui per frame layar (UI utama di-throttle selama film berjalan)
   useEffect(() => {
-    if (!rec) return;
+    if (!busy) return;
     let raf = 0;
     const loop = () => {
       setTick((t) => (t + 1) % 1e6);
@@ -38,7 +49,7 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [rec]);
+  }, [busy]);
   // laporan hasil hilang sendiri setelah 7 detik
   const res = session.sceneRecResult;
   const [, setNow] = useState(0);
@@ -49,8 +60,19 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
     const t = window.setTimeout(() => setNow(Date.now()), leftMs + 20);
     return () => window.clearTimeout(t);
   }, [res]);
-  const showRes = !!res && !rec && Date.now() - res.at < 7000;
+  const showRes = !!res && !rec && !session.drone.flight && Date.now() - res.at < 7000;
 
+  if (flight) {
+    return (
+      <Countdown head={flight.joins ? 'The flight continues in' : 'Recording starts in'} left={Math.max(0, (flight.countdownEndsAt - performance.now()) / 1000)}>
+        <div className="mt-[8px] text-[12px]">
+          ({flight.f0}) {session.cameras.find((c) => c.id === flight.cameraId)?.name}
+          {session.drone.habits.rate !== 1 && ` · film at ${session.drone.habits.rate === 0.5 ? 'half' : 'quarter'} speed`}
+        </div>
+        <div className="mt-[4px] text-[11px]">{flight.joins ? 'Get your hands ready, it is already moving' : 'You can already move'} · Esc cancels</div>
+      </Countdown>
+    );
+  }
   if (!rec && !showRes) return null;
 
   if (!rec && res) {
@@ -85,11 +107,7 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
   if (rec.phase === 'prep' || rec.phase === 'countdown') {
     const leftSec = rec.phase === 'countdown' ? Math.max(0, (rec.countdownEndsAt - performance.now()) / 1000) : null;
     return (
-      <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center text-[#F2F2F2]" style={SHADOW}>
-        <div className="text-[11px] text-[#E6E6E6]">{rec.phase === 'prep' ? 'Preparing the subject…' : 'Recording starts in'}</div>
-        <div data-scene-rec-count className="mt-[2px] text-[72px] font-medium leading-none tabular-nums">
-          {leftSec === null ? '…' : Math.ceil(leftSec) || '0'}
-        </div>
+      <Countdown head={rec.phase === 'prep' ? 'Preparing the subject…' : 'Recording starts in'} left={leftSec}>
         <div className="mt-[8px] text-[12px]">
           ({rec.startFrame}) {who}
           {rec.stopFrame !== null ? ` · stops at f${rec.stopFrame}` : ''}
@@ -97,7 +115,7 @@ export function SceneRecOverlay({ session, stage, left = 12 }: { session: RigmoS
         <div className="mt-[4px] text-[11px] text-[#CFCFCF]">{hint}</div>
         {cruise && <div className="mt-[2px] text-[11px] text-[#CFCFCF]">{cruise}</div>}
         <div className="mt-[2px] text-[11px] text-[#CFCFCF]">F9 finish · Backspace cancel</div>
-      </div>
+      </Countdown>
     );
   }
 

@@ -18,6 +18,7 @@ export function keyContexts({ engine, session }: StudioRefs): KeyContext[] {
   if (session.studioMode === 'jointlab') return ['pose'];
   if (session.studioMode === 'horselab') return ['modelKuda'];
   if (session.studioMode === 'playtest') return [engine.playContext, 'playtest'];
+  if (session.drone.flight) return ['drone', session.recordingFlight ? 'rekam' : 'studio'];
   if (session.sceneRec) return session.sceneRec.phase === 'prep' ? ['rekam'] : [engine.playContext, 'rekam'];
   return session.viewMode === 'free' || session.spectatorPositioning ? ['terbang', 'studio'] : ['studio'];
 }
@@ -48,7 +49,7 @@ function run(id: ShortcutId, refs: StudioRefs, ui: UiActions) {
     case 'undo': return session.undo();
     case 'redo': return session.redo();
     case 'record': return record(refs);
-    case 'recordCancel': return stage.cancelSceneRecording();
+    case 'recordCancel': return session.drone.flight ? stage.pilot.cancel() : stage.cancelSceneRecording();
     case 'play': return session.togglePlay();
     case 'frameBack': return session.step(-1);
     case 'frameNext': return session.step(1);
@@ -85,7 +86,9 @@ function run(id: ShortcutId, refs: StudioRefs, ui: UiActions) {
     case 'focus':
       return timeline.editor === 'motion' && session.animSel ? stage.focusAnimActor(session.animSel.actorId) : stage.focusWorkCameraOnCameraEntity(session.selectedCamera.id);
     case 'alignCamera': return stage.alignSelectedCameraToWorkView();
-    case 'fly': return session.setSpectatorPositioning(!session.spectatorPositioning);
+    case 'fly': return stage.toggleFly();
+    case 'droneLock': return stage.pilot.lockAim();
+    case 'droneFeel': return stage.pilot.nextFeel();
     case 'moveTool': return session.setGizmoMode('moveEye');
     case 'onion': return session.setAnimOnion({ on: !session.animOnion.on });
     case 'posePlay': return pose.togglePlay(ground);
@@ -102,8 +105,11 @@ function run(id: ShortcutId, refs: StudioRefs, ui: UiActions) {
 
 /** F9: selesai merekam, atau mulai merekam yang terpilih. */
 function record({ session, stage }: StudioRefs) {
+  if (session.drone.flight) return void stage.pilot.record();
   if (session.sceneRec) return stage.finishSceneRecording();
   if (session.studioMode === 'playtest' || stage.takeRecorder.active) return stage.toggleTakeRecording();
+  // Editor Kamera terbuka dan kameranya drone: langsung terbang, tanpa menu.
+  if (session.studioMode === 'animate' && !session.sceneRecPicker && session.timeline.editor === 'camera' && session.selectedCamera.drone) return void stage.pilot.record();
   const want = session.sceneRecPicker ? session.sceneRecPick : session.animSel?.actorId;
   const subject = session.sceneRecSubjects().find((x) => x.id === want);
   if (subject) stage.beginSceneRecording(subject);

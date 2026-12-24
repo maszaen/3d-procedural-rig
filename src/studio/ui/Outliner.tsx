@@ -1,9 +1,9 @@
 /** Pohon isi scene di atas panel kanan: kamera, pemeran, kuda, kereta, kendaraan. */
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import { TRAIN_ID } from '../anim/animRig';
 import type { RigmoSession } from '../rigmoSession';
 import type { RigmoStage } from '../rigmoStage';
-import { IconCamera, IconCameraSolid, IconCollection, IconDuplicate, IconEye, IconHorse, IconHuman, IconOutliner, IconPlus, IconScene, IconSearch, IconTrain, IconTrash } from './BlenderIcons';
+import { IconCamera, IconCameraSolid, IconCollection, IconDrone, IconDuplicate, IconEye, IconHorse, IconHuman, IconOutliner, IconPlus, IconScene, IconSearch, IconTrain, IconTrash } from './BlenderIcons';
 import { still, useLive } from './live';
 import type { InspectorTab } from './RightInspector';
 
@@ -138,11 +138,7 @@ export const Outliner = still(function Outliner({ session, stage, size, fill, ac
                       }`}
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                        <IconCamera
-                          width={12}
-                          height={12}
-                          className={isLive ? 'shrink-0 text-[#FFAF29]' : 'shrink-0 text-[#57B87B]'}
-                        />
+                        {createElement(c.drone ? IconDrone : IconCamera, { width: 12, height: 12, className: isLive ? 'shrink-0 text-[#FFAF29]' : 'shrink-0 text-[#57B87B]' })}
                         {isRenaming ? (
                           <input
                             type="text"

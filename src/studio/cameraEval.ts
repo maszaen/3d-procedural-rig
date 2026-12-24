@@ -8,25 +8,29 @@
  *   4) Optics & Bokeh (`autoFocus`, `focusDist`, `aperture`, `motionBlur`, `exposure`)
  */
 import { ASPECTS, type AspectKey } from '../sim/engine';
+import { smoothNoise } from '../sim/mathx';
 import type { Projection } from '../sim/cameraRig';
 import {
   createDefaultCamera,
   evalCurve,
   fovOfFocal,
+  type ActorRig,
   type ActorTargetBone,
+  type CamAimKey,
   type CamCut,
   type CamLensKey,
+  type CamPositionKey,
   type CamSmoothKey,
   type CamTrackKey,
   type CamOpticsKey,
   type CamShakeKey,
-  type CamTransformKey,
   type CameraAimMode,
   type ChannelCurves,
   type CurveSpec,
   type RigmoCamera,
   type RigmoCinematography,
 } from './rigmoFormat';
+import { aimsAround, positionsAround, takeAt, takePose } from './cameraTake';
 import { FPS, type V3 } from './scene';
 
 /** Tinggi sensor (mm) — sama dengan `SENSOR_H` di cameraRig (fov = 2·atan(H/2f)). */
@@ -62,6 +66,12 @@ function anchorOf(actorId: string, bone: ActorTargetBone, frame: number, act: Ac
     return [act.x, act.y + 1.22 * act.scale, act.z];
   }
   return [act.x, act.y + boneOffsetY(bone, act.scale), act.z];
+}
+
+/** Titik yang dibidik pada sebuah benda, dan arah hadapnya (derajat). */
+export function spotOf(actorId: string, bone: ActorTargetBone, frame: number, locate: ActorLocator): { at: V3; heading: number } | null {
+  const act = locate(actorId, frame);
+  return act ? { at: anchorOf(actorId, bone, frame, act), heading: (act.headingRad * 180) / Math.PI } : null;
 }
 
 /** Jarak fokus ke `focusObject` (aktor / mesh / Smart). null = tidak bisa ditentukan → pakai titik bidik. */
@@ -213,73 +223,92 @@ function bracketKeys<T extends { frame: number }>(keys: T[], frame: number): { a
   return { a, b, u: (frame - a.frame) / span };
 }
 
-/** Hitung posisi dunia `eye` & `target` dari sebuah sampel transform kamera (sebelum smoothing & shake). */
-function resolveTransformSample(
-  sample: {
-    eye: V3;
-    aimMode: CameraAimMode;
-    target: V3;
-    followOffset: V3;
-    followLocal: boolean;
-    followLag?: number;
-    followTrack?: boolean;
-    actorId: string | null;
-    actorBone: ActorTargetBone;
-    rot?: V3;
-  },
-  exactFrame: number,
-  locateActor?: ActorLocator
-): { eye: V3; target: V3 } {
-  if (sample.aimMode === 'rotation') {
-    const r = sample.rot ?? [0, 0, 0];
-    const d = dirOfRot(r[0], r[1]);
-    const e = sample.eye;
-    return { eye: [...e] as V3, target: [e[0] + d[0] * ROT_AIM_DIST, e[1] + d[1] * ROT_AIM_DIST, e[2] + d[2] * ROT_AIM_DIST] };
-  }
-  if ((sample.aimMode === 'lookActor' || sample.aimMode === 'followActor') && sample.actorId && locateActor) {
-    // time offset follow: bidikan (gimbal) bereaksi lebih cepat dari posisi kamera (boom/kendaraan)
-    const lagF = sample.aimMode === 'followActor' ? Math.max(0, sample.followLag ?? 0) * 24 : 0;
-    const act = locateActor(sample.actorId, Math.max(0, exactFrame - lagF * 0.35));
-    const actEye = lagF > 0 ? locateActor(sample.actorId, Math.max(0, exactFrame - lagF)) ?? act : act;
-    if (act && actEye) {
-      const anc = anchorOf(sample.actorId, sample.actorBone, Math.max(0, exactFrame - lagF * 0.35), act);
-      const tgt: V3 = [anc[0] + sample.target[0], anc[1] + sample.target[1], anc[2] + sample.target[2]];
-      if (sample.aimMode === 'followActor') {
-        const [ox, oy, oz] = sample.followOffset;
-        let wx = ox;
-        let wz = oz;
-        if (sample.followLocal) {
-          const c = Math.cos(actEye.headingRad);
-          const s = Math.sin(actEye.headingRad);
-          wx = ox * c + oz * s;
-          wz = -ox * s + oz * c;
-        }
-        // target mesh (`part:`) → kamera ikut posisi mesh itu sendiri (mis. tangan), bukan akar aktor
-        const base: V3 = sample.actorBone.startsWith('part:')
-          ? anchorOf(sample.actorId, sample.actorBone, Math.max(0, exactFrame - lagF), actEye)
-          : [actEye.x, actEye.y, actEye.z];
-        const e: V3 = [base[0] + wx, base[1] + oy, base[2] + wz];
-        // Follow Position tanpa Track To: arah pandang tetap (vektor `target` relatif mata)
-        if (sample.followTrack === false) {
-          return { eye: e, target: [e[0] + sample.target[0], e[1] + sample.target[1], e[2] + sample.target[2]] };
-        }
-        return { eye: e, target: tgt };
-      }
-      return { eye: [...sample.eye] as V3, target: tgt };
-    }
-  }
-  return { eye: [...sample.eye] as V3, target: [...sample.target] as V3 };
+/* ───────── Posisi dan arah: dua baris key yang berdiri sendiri ───────── */
+
+const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const from = (eye: V3, d: V3, dist = ROT_AIM_DIST): V3 => [eye[0] + d[0] * dist, eye[1] + d[1] * dist, eye[2] + d[2] * dist];
+
+/** Aktor yang ditempel kamera. Bidikannya bereaksi lebih cepat daripada posisi kameranya. */
+function rigAt(rig: ActorRig, follows: boolean, now: number, locate?: ActorLocator) {
+  if (!rig.actorId || !locate) return null;
+  const lag = follows ? Math.max(0, rig.followLag ?? 0) * 24 : 0, aimF = Math.max(0, now - lag * 0.35), posF = Math.max(0, now - lag);
+  const act = locate(rig.actorId, aimF), body = lag > 0 ? locate(rig.actorId, posF) ?? act : act;
+  return act && body ? { id: rig.actorId, act, aimF, body, posF } : null;
 }
 
-export function evalRawTransformAt(
-  cam: RigmoCamera,
-  exactFrame: number,
-  locateActor?: ActorLocator
-): {
+/** Posisi mata satu key pada frame `now`. */
+function eyeOf(k: { eye: V3; rig?: ActorRig }, now: number, locate?: ActorLocator): V3 {
+  const { rig } = k, at = rig ? rigAt(rig, true, now, locate) : null;
+  if (!rig || !at) return [...k.eye];
+  const [ox, oy, oz] = rig.followOffset, c = Math.cos(at.body.headingRad), s = Math.sin(at.body.headingRad);
+  // Menempel pada satu bagian badan: ikut bagian itu, bukan akar aktornya.
+  const base: V3 = rig.actorBone.startsWith('part:') ? anchorOf(at.id, rig.actorBone, at.posF, at.body) : [at.body.x, at.body.y, at.body.z];
+  return add3(base, rig.followLocal ? [ox * c + oz * s, oy, -ox * s + oz * c] : [ox, oy, oz]);
+}
+
+/** Pengaturan aktor yang tersimpan di kamera itu sendiri, dipakai selama belum ada key. */
+const baseRig = (cam: RigmoCamera): ActorRig => ({ actorId: cam.actorId, actorBone: cam.actorBone, followOffset: cam.followOffset, followLocal: cam.followLocal, followLag: cam.followLag, followTrack: cam.followTrack });
+
+/** Rantai Smooth Path: kurva waktu yang melewati semua key tanpa berhenti. Kecepatan nol hanya di ujung rantainya. */
+function spline<K extends { frame: number }>(keys: K[], ia: number, u: number, smooth: (i: number) => boolean, value: (i: number) => V3): V3 {
+  const a = keys[ia], b = keys[ia + 1], va = value(ia), vb = value(ia + 1), span = b.frame - a.frame;
+  const slope = (i: number): V3 => {
+    if (i < 1 || i + 1 >= keys.length || !smooth(i - 1) || !smooth(i)) return [0, 0, 0];
+    const p = i - 1 === ia ? va : value(i - 1), n = i + 1 === ia + 1 ? vb : value(i + 1), dt = Math.max(1e-6, keys[i + 1].frame - keys[i - 1].frame);
+    return [(n[0] - p[0]) / dt, (n[1] - p[1]) / dt, (n[2] - p[2]) / dt];
+  };
+  const ma = slope(ia), mb = slope(ia + 1), u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1, h10 = (u3 - 2 * u2 + u) * span, h01 = -2 * u3 + 3 * u2, h11 = (u3 - u2) * span;
+  return [0, 1, 2].map((i) => h00 * va[i] + h10 * ma[i] + h01 * vb[i] + h11 * mb[i]) as V3;
+}
+const curveOf = (k: { curve: CurveSpec; chCurves?: ChannelCurves }, ch: string) => k.chCurves?.[ch] ?? k.curve;
+
+/** Kamera yang sedang diterbangkan. Posenya langsung dari pilot, belum ada di data. */
+export interface LiveCamera {
+  id: string;
   eye: V3;
+  /** tilt, pan, roll */
+  rot: V3;
+}
+let live: LiveCamera | null = null;
+export const setLiveCamera = (cam: LiveCamera | null) => void (live = cam);
+/** Hitungan yang disimpan untuk nanti (suara angin, jalur kamera) memakai isi project, bukan pose yang sedang diterbangkan. */
+export function fromProject<T>(run: () => T): T {
+  const was = live;
+  live = null;
+  try {
+    return run();
+  } finally {
+    live = was;
+  }
+}
+
+/** Posisi kamera menurut baris Position pada frame `at`. Aktor yang ditempel dilihat pada frame `now`. */
+export function eyeAt(cam: RigmoCamera, at: number, locate?: ActorLocator, now = at): V3 {
+  if (live?.id === cam.id) return [...live.eye];
+  const take = takeAt(cam, at);
+  if (take) return takePose(take, at).eye;
+  const keys = positionsAround(cam), br = bracketKeys<CamPositionKey>(keys, at);
+  if (!br) return eyeOf({ eye: cam.eye, rig: cam.aimMode === 'followActor' ? baseRig(cam) : undefined }, now, locate);
+  const { a, b, u } = br;
+  if (a === b || u <= 0) return eyeOf(a, now, locate);
+  if (curveOf(a, 'px').preset === 'smoothPath') return spline(keys, keys.indexOf(a), u, (i) => curveOf(keys[i], 'px').preset === 'smoothPath', (i) => eyeOf(keys[i], now, locate));
+  const pa = eyeOf(a, now, locate), pb = eyeOf(b, now, locate);
+  return [lerp(pa[0], pb[0], chK(u, a, 'px')), lerp(pa[1], pb[1], chK(u, a, 'py')), lerp(pa[2], pb[2], chK(u, a, 'pz'))];
+}
+
+type AimSource = Omit<CamAimKey, 'id' | 'frame' | 'curve'>;
+/** Titik yang ditatap satu key. `own` = posisi kamera di frame key itu. */
+function targetOf(k: AimSource, now: number, locate: ActorLocator | undefined, own: () => V3): V3 {
+  if (k.aimMode === 'rotation') return from(own(), dirOfRot(k.rot?.[0] ?? 0, k.rot?.[1] ?? 0));
+  const follows = k.aimMode === 'followActor', at = k.rig && k.aimMode !== 'point' ? rigAt(k.rig, follows, now, locate) : null;
+  if (!k.rig || !at) return [...k.target];
+  return follows && k.rig.followTrack === false ? add3(own(), k.target) : add3(anchorOf(at.id, k.rig.actorBone, at.aimF, at.act), k.target);
+}
+
+interface FreeAim {
   target: V3;
-  followOffset: V3;
-  followLocal: boolean;
+  rot: V3;
   targetOffset: V3;
   aimYawOffset: number;
   aimPitchOffset: number;
@@ -289,156 +318,65 @@ export function evalRawTransformAt(
   aimMode: CameraAimMode;
   actorId: string | null;
   actorBone: ActorTargetBone;
-  rot: V3;
-} {
-  const br = bracketKeys<CamTransformKey>(cam.transformKeys, exactFrame);
-  const single = (src: RigmoCamera | CamTransformKey) => {
-    const res = resolveTransformSample(src, exactFrame, locateActor);
+}
+
+/** Arah kamera menurut baris Aim pada frame `f`, dilihat dari `eye`. */
+function aimAt(cam: RigmoCamera, f: number, eye: V3, locate?: ActorLocator): FreeAim {
+  const keys = aimsAround(cam), br = bracketKeys<CamAimKey>(keys, f), take = takeAt(cam, f);
+  const one = (k: AimSource): FreeAim => {
+    const rot: V3 = [...(k.rot ?? [0, 0, 0])];
     return {
-      eye: res.eye,
-      target: res.target,
-      followOffset: [...src.followOffset] as V3,
-      followLocal: src.followLocal,
-      targetOffset: [...src.target] as V3,
-      aimYawOffset: src.aimYawOffset ?? 0,
-      aimPitchOffset: src.aimPitchOffset ?? 0,
-      smoothness: src.smoothness,
-      trackSmoothness: src.trackSmoothness ?? -1,
-      followTrack: src.followTrack !== false,
-      aimMode: src.aimMode,
-      actorId: src.actorId,
-      actorBone: src.actorBone,
-      rot: [...(src.rot ?? [0, 0, 0])] as V3,
+      target: targetOf(k, f, locate, () => eye), rot, targetOffset: [...k.target], aimYawOffset: k.aimYawOffset ?? 0, aimPitchOffset: k.aimPitchOffset ?? 0,
+      smoothness: k.smoothness ?? cam.smoothness, trackSmoothness: k.trackSmoothness ?? -1, followTrack: k.rig?.followTrack !== false,
+      aimMode: k.aimMode, actorId: k.rig ? k.rig.actorId : cam.actorId, actorBone: k.rig ? k.rig.actorBone : cam.actorBone,
     };
   };
-  if (!br) return single(cam);
+  if (live?.id === cam.id) return one({ aimMode: 'rotation', target: [0, 0, 0], rot: live.rot });
+  if (take && !take.aimByKeys) return one({ aimMode: 'rotation', target: [0, 0, 0], rot: takePose(take, f).rot });
+  if (!br) return one({ ...cam, rig: baseRig(cam) });
   const { a, b, u } = br;
-  if (a === b || u <= 0) return single(a);
-  // progres TIAP KANAL dengan kurvanya sendiri (posisi X/Y/Z, rotasi X/Y/Z, bidik X/Y/Z)
-  const kx = chK(u, a, 'px');
-  const ky = chK(u, a, 'py');
-  const kz = chK(u, a, 'pz');
-  const ktx = chK(u, a, 'tx');
-  const kty = chK(u, a, 'ty');
-  const ktz = chK(u, a, 'tz');
-  const krx = chK(u, a, 'rx');
-  const kry = chK(u, a, 'ry');
-  const krz = chK(u, a, 'rz');
-  const k = evalCurve(u, a.curve);
-  const posA = resolveTransformSample(a, exactFrame, locateActor);
-  const posB = resolveTransformSample(b, exactFrame, locateActor);
-  const pickB = k >= 0.999;
-  const src = pickB ? b : a;
-  const ra = a.rot ?? [0, 0, 0];
-  const rb = b.rot ?? [0, 0, 0];
-  const rot: V3 = [lerp(ra[0], rb[0], krx), lerpDeg(ra[1], rb[1], kry), lerp(ra[2], rb[2], krz)];
-  const eye: V3 = [lerp(posA.eye[0], posB.eye[0], kx), lerp(posA.eye[1], posB.eye[1], ky), lerp(posA.eye[2], posB.eye[2], kz)];
-  let target: V3;
+  if (a === b || u <= 0) return one(a);
+  const k = evalCurve(u, a.curve), krx = chK(u, a, 'rx'), kry = chK(u, a, 'ry'), src = one(k >= 0.999 ? b : a);
+  const ownEye = (q: CamAimKey) => eyeAt(cam, q.frame, locate, f), spot = (q: CamAimKey) => targetOf(q, f, locate, () => ownEye(q));
+  const ra = a.rot ?? [0, 0, 0], rb = b.rot ?? [0, 0, 0], free = (q: CamAimKey) => q.aimMode === 'point' || q.aimMode === 'rotation';
+  let rot: V3 = [lerp(ra[0], rb[0], krx), lerpDeg(ra[1], rb[1], kry), lerp(ra[2], rb[2], chK(u, a, 'rz'))], target: V3;
+  const smooth = (i: number) => curveOf(keys[i], 'tx').preset === 'smoothPath', ia = keys.indexOf(a);
   if (a.aimMode === 'rotation' && b.aimMode === 'rotation') {
-    // dua key rotasi: arah pandang dari rotasi yang diinterpolasi per kanal (bukan lerp titik bidik)
-    const d = dirOfRot(rot[0], rot[1]);
-    target = [eye[0] + d[0] * ROT_AIM_DIST, eye[1] + d[1] * ROT_AIM_DIST, eye[2] + d[2] * ROT_AIM_DIST];
-  } else if (
-    (a.chCurves?.rx || a.chCurves?.ry) &&
-    (a.aimMode === 'point' || a.aimMode === 'rotation') &&
-    (b.aimMode === 'point' || b.aimMode === 'rotation')
-  ) {
-    // segmen Free Aim / Rotation dengan kurva Rot X/Y milik user: arah pandang = rotasi key A → key B diinterpolasi
-    // per kanal (sama persis dengan kurva di Graph Editor). Mode ikut-aktor memakai Framing Offset (kurva yang sama).
-    const [axr, ayr] = rotOfDir(posA.eye, posA.target);
-    const [bxr, byr] = rotOfDir(posB.eye, posB.target);
-    const dA = Math.hypot(posA.target[0] - posA.eye[0], posA.target[1] - posA.eye[1], posA.target[2] - posA.eye[2]);
-    const dB = Math.hypot(posB.target[0] - posB.eye[0], posB.target[1] - posB.eye[1], posB.target[2] - posB.eye[2]);
-    const dist = Math.max(0.05, lerp(dA, dB, k));
-    const d = dirOfRot(lerp(axr, bxr, krx), lerpDeg(ayr, byr, kry));
-    target = [eye[0] + d[0] * dist, eye[1] + d[1] * dist, eye[2] + d[2] * dist];
-  } else {
-    target = [lerp(posA.target[0], posB.target[0], ktx), lerp(posA.target[1], posB.target[1], kty), lerp(posA.target[2], posB.target[2], ktz)];
-  }
-  // kurva efektif kanal: Lokasi (px) menentukan spline posisi, Rotasi/bidikan (tx) menentukan spline titik bidik
-  const isSP = (k: CamTransformKey, ch: string) => (k.chCurves?.[ch] ?? k.curve).preset === 'smoothPath';
-  const spEye = isSP(a, 'px');
-  const spTgt = isSP(a, 'tx');
-  if (spEye || spTgt) {
-    // Smooth Path: spline Catmull-Rom berbasis WAKTU melewati semua key — kamera tidak berhenti di key tengah.
-    // Kecepatan nol hanya di ujung rantai (key pertama/terakhir, atau tetangga yang bukan Smooth Path) = ease lembut.
-    const ks = cam.transformKeys;
-    const ia = ks.indexOf(a);
-    const ib = ia + 1;
-    if (ia >= 0 && ks[ib] === b) {
-      const P = (i: number) => resolveTransformSample(ks[i], exactFrame, locateActor);
-      const smoothSeg = (i: number, ch: string) => i >= 0 && i + 1 < ks.length && isSP(ks[i], ch);
-      const tangent = (i: number): { eye: V3; target: V3 } => {
-        const okE = smoothSeg(i - 1, 'px') && smoothSeg(i, 'px');
-        const okT = smoothSeg(i - 1, 'tx') && smoothSeg(i, 'tx');
-        if (!okE && !okT) return { eye: [0, 0, 0], target: [0, 0, 0] };
-        const p0 = i - 1 === ia ? posA : P(i - 1);
-        const p1 = i + 1 === ib ? posB : P(i + 1);
-        const dt = Math.max(1e-6, ks[i + 1].frame - ks[i - 1].frame);
-        const d = (x: V3, y: V3, ok: boolean): V3 => (ok ? [(y[0] - x[0]) / dt, (y[1] - x[1]) / dt, (y[2] - x[2]) / dt] : [0, 0, 0]);
-        return { eye: d(p0.eye, p1.eye, okE), target: d(p0.target, p1.target, okT) };
-      };
-      const mA = tangent(ia);
-      const mB = tangent(ib);
-      const span = b.frame - a.frame;
-      const u2 = u * u;
-      const u3 = u2 * u;
-      const h00 = 2 * u3 - 3 * u2 + 1;
-      const h10 = (u3 - 2 * u2 + u) * span;
-      const h01 = -2 * u3 + 3 * u2;
-      const h11 = (u3 - u2) * span;
-      const herm = (pa: V3, ma: V3, pb: V3, mb: V3): V3 => [
-        h00 * pa[0] + h10 * ma[0] + h01 * pb[0] + h11 * mb[0],
-        h00 * pa[1] + h10 * ma[1] + h01 * pb[1] + h11 * mb[1],
-        h00 * pa[2] + h10 * ma[2] + h01 * pb[2] + h11 * mb[2],
-      ];
-      const e = herm(posA.eye, mA.eye, posB.eye, mB.eye);
-      const t = herm(posA.target, mA.target, posB.target, mB.target);
-      if (spEye) {
-        eye[0] = e[0];
-        eye[1] = e[1];
-        eye[2] = e[2];
-      }
-      if (spTgt) {
-        target = t;
-        const [rx, ry] = rotOfDir(eye, target);
-        rot[0] = rx;
-        rot[1] = rot[1] + ((((ry - rot[1]) % 360) + 540) % 360) - 180;
-      }
+    if (smooth(ia)) {
+      // Sudutnya yang dialirkan, jadi arahnya tetap benar walau posisinya berbelok di antara dua key.
+      const open = (i: number): V3 => { const r = keys[i].rot ?? [0, 0, 0]; return [r[0], lerpDeg(ra[1], r[1], 1), r[2]]; };
+      rot = spline(keys, ia, u, (i) => smooth(i) && keys[i].aimMode === 'rotation' && keys[i + 1].aimMode === 'rotation', open);
     }
+    target = from(eye, dirOfRot(rot[0], rot[1]));
+  } else if ((a.chCurves?.rx || a.chCurves?.ry) && free(a) && free(b)) {
+    // Kurva Tilt dan Pan milik sendiri: arah pandang di kedua key yang dicampur, sama persis dengan kurva di Graph Editor.
+    const ea = ownEye(a), eb = ownEye(b), ta = targetOf(a, f, locate, () => ea), tb = targetOf(b, f, locate, () => eb);
+    const [axr, ayr] = rotOfDir(ea, ta), [bxr, byr] = rotOfDir(eb, tb), far = (p: V3, q: V3) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    target = from(eye, dirOfRot(lerp(axr, bxr, krx), lerpDeg(ayr, byr, kry)), Math.max(0.05, lerp(far(ea, ta), far(eb, tb), k)));
+  } else {
+    const ta = spot(a), tb = spot(b);
+    target = [lerp(ta[0], tb[0], chK(u, a, 'tx')), lerp(ta[1], tb[1], chK(u, a, 'ty')), lerp(ta[2], tb[2], chK(u, a, 'tz'))];
   }
+  if (smooth(ia) && !(a.aimMode === 'rotation' && b.aimMode === 'rotation')) {
+    target = spline(keys, ia, u, smooth, (i) => spot(keys[i]));
+    const [rx, ry] = rotOfDir(eye, target);
+    rot = [rx, rot[1] + ((((ry - rot[1]) % 360) + 540) % 360) - 180, rot[2]];
+  }
+  const mix = (x: number | undefined, y: number | undefined, t: number, none = 0) => lerp(x ?? none, y ?? none, t);
   return {
-    eye,
-    target,
-    followOffset: [lerp(a.followOffset[0], b.followOffset[0], kx), lerp(a.followOffset[1], b.followOffset[1], ky), lerp(a.followOffset[2], b.followOffset[2], kz)],
-    followLocal: src.followLocal,
-    targetOffset: [lerp(a.target[0], b.target[0], ktx), lerp(a.target[1], b.target[1], kty), lerp(a.target[2], b.target[2], ktz)],
-    aimYawOffset: lerp(a.aimYawOffset ?? 0, b.aimYawOffset ?? 0, kry),
-    aimPitchOffset: lerp(a.aimPitchOffset ?? 0, b.aimPitchOffset ?? 0, krx),
-    smoothness: lerp(a.smoothness, b.smoothness, k),
-    trackSmoothness:
-      a.trackSmoothness === undefined && b.trackSmoothness === undefined
-        ? -1
-        : lerp(a.trackSmoothness ?? b.trackSmoothness ?? 0, b.trackSmoothness ?? a.trackSmoothness ?? 0, k),
-    followTrack: src.followTrack !== false,
-    aimMode: src.aimMode,
-    actorId: src.actorId,
-    actorBone: src.actorBone,
-    rot,
+    ...src, target, rot,
+    targetOffset: [lerp(a.target[0], b.target[0], chK(u, a, 'tx')), lerp(a.target[1], b.target[1], chK(u, a, 'ty')), lerp(a.target[2], b.target[2], chK(u, a, 'tz'))],
+    aimYawOffset: mix(a.aimYawOffset, b.aimYawOffset, kry), aimPitchOffset: mix(a.aimPitchOffset, b.aimPitchOffset, krx), smoothness: mix(a.smoothness, b.smoothness, k, cam.smoothness),
+    trackSmoothness: a.trackSmoothness === undefined && b.trackSmoothness === undefined ? -1 : mix(a.trackSmoothness ?? b.trackSmoothness, b.trackSmoothness ?? a.trackSmoothness, k),
   };
 }
 
-/** Noise nilai mulus deterministik untuk Camera Shake (bebas random acak saat scrubbing!). */
-function hash1(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return (x - Math.floor(x)) * 2 - 1;
-}
-
-function smoothNoise(t: number, seed: number): number {
-  const i = Math.floor(t);
-  const f = t - i;
-  const u = f * f * (3 - 2 * f);
-  return lerp(hash1(i + seed * 57.0), hash1(i + 1 + seed * 57.0), u);
+/** Pose bebas kamera: posisi dan arah dari key-nya sendiri, sebelum Tracking, peredaman, dan guncangan. */
+export function evalRawTransformAt(cam: RigmoCamera, exactFrame: number, locateActor?: ActorLocator): FreeAim & { eye: V3; followOffset: V3; followLocal: boolean } {
+  const eye = eyeAt(cam, exactFrame, locateActor), br = bracketKeys<CamPositionKey>(cam.positionKeys, exactFrame);
+  const ra = br?.a.rig ?? baseRig(cam), rb = br?.b.rig ?? ra, u = br && br.a !== br.b && br.u > 0 ? br : null;
+  const offset = (i: number, ch: string) => lerp(ra.followOffset[i], rb.followOffset[i], u ? chK(u.u, u.a, ch) : 0);
+  return { ...aimAt(cam, exactFrame, eye, locateActor), eye, followOffset: [offset(0, 'px'), offset(1, 'py'), offset(2, 'pz')], followLocal: ra.followLocal };
 }
 
 function fbmShake(t: number, seed: number): number {
@@ -849,7 +787,9 @@ export function evaluateActiveShot(
 ): EvaluatedCameraPose {
   const cut = activeCutAt(cin.cuts, exactFrame);
   // di luar shot = tanpa kamera (pandangan kerja), bukan kamera pertama
-  const cam = (cut && cin.cameras.find((c) => c.id === cut.cameraId)) || noCameraFallback(cin);
+  // Yang sedang diterbangkan selalu yang terlihat, walau shot-nya milik kamera lain.
+  const flown = live && cin.cameras.find((c) => c.id === live?.id);
+  const cam = flown || (cut && cin.cameras.find((c) => c.id === cut.cameraId)) || noCameraFallback(cin);
   return evaluateSingleCamera(
     cam,
     exactFrame,

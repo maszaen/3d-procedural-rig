@@ -10,6 +10,7 @@
  */
 import { evalCurve, makeCurve, rigmoId, type RigmoProject, type TimeWarp } from './rigmoFormat';
 import { allCamKeyLists } from './rigmoFormat';
+import { retimeTake } from './cameraTake';
 
 export function makeTimeWarp(f0: number, f1: number, rate = 0.25): TimeWarp {
   return {
@@ -96,7 +97,7 @@ export function retimeProject(p: RigmoProject, next: TimeWarp[], withCameras = t
   const tabOld = storyTable(prev, n);
   const tabNew = storyTable(next, n);
   const mapF = (f: number) => filmAt(tabNew, storyAt(tabOld, f));
-  const mapI = (f: number) => Math.max(0, Math.round(mapF(f)));
+  const mapI = (f: number) => Math.max(0, Math.round(mapF(f))), back = (f: number) => filmAt(tabOld, storyAt(tabNew, f));
   const oldEnd = p.duration;
 
   for (const k of p.aiStage.keys) k.frame = mapI(k.frame);
@@ -120,6 +121,7 @@ export function retimeProject(p: RigmoProject, next: TimeWarp[], withCameras = t
         for (const k of list) k.frame = mapI(k.frame);
         list.sort((a, b) => a.frame - b.frame);
       }
+      for (const t of cam.takes ?? []) retimeTake(t, mapF, back);
     }
   }
   p.duration = Math.max(1, mapI(oldEnd));

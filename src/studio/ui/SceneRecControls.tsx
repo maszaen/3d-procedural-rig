@@ -10,22 +10,23 @@ import type { RigmoSession, SceneRecFootStart, SceneRecHorseStart, SceneRecOptio
 import type { RigmoStage } from '../rigmoStage';
 import { BlenderPropRow, BlenderScrub, BlenderSelect, Segmented } from './BlenderWidgets';
 import { MenuItem, MenuLabel, MenuSep, Popup } from './Popup';
-import { IconHorse, IconHuman, IconTrain } from './BlenderIcons';
+import { IconDrone, IconHorse, IconHuman, IconTrain } from './BlenderIcons';
 
-const KIND_ICON = { actor: IconHuman, horse: IconHorse, train: IconTrain } as const;
+const KIND_ICON = { camera: IconDrone, actor: IconHuman, horse: IconHorse, train: IconTrain } as const;
 const KIND_GROUP: Array<{ kind: SceneRecSubject['kind']; label: string }> = [
+  { kind: 'camera', label: 'Drone Cameras' },
   { kind: 'actor', label: 'Characters' },
   { kind: 'horse', label: 'Horses' },
   { kind: 'train', label: 'Vehicles' },
 ];
 
-function OptionsPanel({ session }: { session: RigmoSession }) {
+/** Hitung mundur, mulai dari mana, dan berhenti di mana. Sama untuk merekam gerak dan menerbangkan drone. */
+export function TimingRows({ session }: { session: RigmoSession }) {
   const o = session.sceneRecOpts;
   const set = (p: Partial<SceneRecOptions>) => session.setSceneRecOpts(p);
   const presetCountdown = [0, 3, 5, 10].includes(o.countdownSec) ? String(o.countdownSec) : '';
   return (
-    <div className="flex w-[318px] flex-col gap-[4px] p-[10px]">
-      <div className="mb-[2px] text-[11px] text-[#E6E6E6]">Record in Scene</div>
+    <>
       <BlenderPropRow label="Countdown" alignTop>
         <div className="flex flex-col gap-[4px]">
           <Segmented
@@ -73,6 +74,17 @@ function OptionsPanel({ session }: { session: RigmoSession }) {
           onChange={(v) => set({ autoStop: v })}
         />
       </BlenderPropRow>
+    </>
+  );
+}
+
+function OptionsPanel({ session }: { session: RigmoSession }) {
+  const o = session.sceneRecOpts;
+  const set = (p: Partial<SceneRecOptions>) => session.setSceneRecOpts(p);
+  return (
+    <div className="flex w-[318px] flex-col gap-[4px] p-[10px]">
+      <div className="mb-[2px] text-[11px] text-[#E6E6E6]">Record in Scene</div>
+      <TimingRows session={session} />
       <BlenderPropRow label="Camera">
         <Segmented
           items={[
@@ -225,7 +237,7 @@ function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage
         f{startFrame} · {o.countdownSec ? `${o.countdownSec} s countdown` : 'no countdown'} ·{' '}
         {o.autoStop === 'none' ? 'stop with F9' : o.autoStop === 'shotEnd' ? 'stops at the end of the shot' : 'stops at the end of the work area'}
       </div>
-      {subjects.length === 0 && <div className="px-[8px] py-[4px] text-[11px] text-[#9E9E9E]">This scene has no cast yet.</div>}
+      {subjects.length === 0 && <div className="px-[8px] py-[4px] text-[11px] text-[#9E9E9E]">Nothing to record yet. Add a person, a horse or a drone camera from the Add menu.</div>}
       {KIND_GROUP.map((g) => {
         const list = subjects.filter((x) => x.kind === g.kind);
         if (!list.length) return null;
@@ -252,9 +264,13 @@ function SubjectMenu({ session, stage, onClose }: { session: RigmoSession; stage
           </div>
         );
       })}
-      <MenuSep />
-      <MenuLabel>Start of the Recording</MenuLabel>
-      <StartRows session={session} />
+      {subjects.some((x) => x.kind === 'actor' || x.kind === 'horse') && (
+        <>
+          <MenuSep />
+          <MenuLabel>Start of the Recording</MenuLabel>
+          <StartRows session={session} />
+        </>
+      )}
       <MenuSep />
       <div className="px-[8px] pb-[2px] pt-[1px] text-[10.5px] text-[#9E9E9E]">Click = start · Enter / F9 = the highlighted one</div>
     </div>
@@ -275,7 +291,7 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
     if (session.sceneRecPicker) session.setSceneRecPicker(false);
   };
 
-  const recording = !!rec;
+  const recording = !!rec || session.recordingFlight;
   const on = recording || pickerOpen;
   return (
     <div ref={rootRef} className="relative flex items-center gap-px">
@@ -283,6 +299,7 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
         type="button"
         data-scene-rec="main"
         onClick={() => {
+          if (session.recordingFlight) return void stage.pilot.record();
           if (recording) {
             stage.finishSceneRecording();
             return;
@@ -290,7 +307,7 @@ export function SceneRecButton({ session, stage }: { session: RigmoSession; stag
           setOptsOpen(false);
           session.setSceneRecPicker(!session.sceneRecPicker);
         }}
-        title={recording ? 'Finish recording (F9)' : 'Record motion right in the scene: pick a subject, count down, play it (F9)'}
+        title={recording ? 'Finish recording (F9)' : 'Record right in the scene: pick a drone, a person or a horse, count down, play it (F9)'}
         className={`flex h-[22px] cursor-pointer items-center gap-[6px] rounded-l-[4px] pl-[8px] pr-[6px] text-[11px] ${on ? 'bg-[#3B3B3B] text-white' : 'text-[#BDBDBD] hover:bg-[#363636] hover:text-white'}`}
       >
         <RecDot />

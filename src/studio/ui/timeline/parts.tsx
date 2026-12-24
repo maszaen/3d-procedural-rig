@@ -1,6 +1,7 @@
 /** Bagian bersama semua editor timeline: pemetaan waktu ke layar, magnet, menyeret, kotak pilih, baris, dan titik key. */
 import { createContext, useContext, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer, type ReactNode } from 'react';
 import { cutEndFrame, allCamKeyLists, type CurveSpec } from '../../rigmoFormat';
+import { takeLast } from '../../cameraTake';
 import type { RigmoSession } from '../../rigmoSession';
 import type { RigmoStage } from '../../rigmoStage';
 import { framesOfTrack } from '../../anim/animRig';
@@ -27,6 +28,7 @@ export const TRACK = {
   filter: '#C8447A',
   dialog: '#B4532F',
   take: '#C23B34',
+  flight: '#0E8BB0',
   key: '#8593A8',
 } as const;
 
@@ -82,6 +84,7 @@ export function snapFrames(session: RigmoSession): number[] {
   const { project: p } = session, out = new Set<number>([0, p.duration, session.frame, ...p.workArea]);
   session.cuts.forEach((c, i) => out.add(c.frame).add(cutEndFrame(session.cuts, i, p.duration)));
   for (const list of allCamKeyLists(session.selectedCamera)) for (const k of list) out.add(k.frame);
+  for (const t of session.selectedCamera.takes ?? []) out.add(t.f0).add(takeLast(t));
   for (const k of p.aiStage.keys) if (k.kind !== 'move' && k.kind !== 'pose' && k.kind !== 'horseMove') out.add(k.frame);
   for (const fx of p.aiStage.fx ?? []) out.add(fx.f0);
   for (const { track } of session.sounds) out.add(track.f0).add(track.f1);

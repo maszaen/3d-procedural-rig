@@ -56,7 +56,7 @@ export const PARTS = {
   kamera: part<RigmoCamera>({
     label: 'Camera',
     take: (s) => ({ nama: s.selectedCamera.name, isi: s.selectedCamera }),
-    ok: (i) => Array.isArray(i?.transformKeys) && Array.isArray(i.eye),
+    ok: (i) => (Array.isArray(i?.positionKeys) || Array.isArray((i as { transformKeys?: unknown })?.transformKeys)) && Array.isArray(i.eye),
     put(s, cam) {
       s.addCameraCopy(cam);
       return `Camera ${cam.name} added`;

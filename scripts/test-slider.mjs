@@ -136,10 +136,19 @@ await Promise.all([
     await screen('Kecepatan', '[data-speed-panel]', () => page.click('button[title^="Spectator speed"]'));
     await screen('Kurva', 'aside', () => tab('Curves'));
   }),
-  app(['Look', 'Output', 'Slow'], film, async ({ S, screen, tab }) => {
+  app(['Look', 'Output', 'Slow', 'Drone'], film, async ({ S, screen, tab }) => {
     await screen('Look', 'aside', () => tab('Look'));
     await screen('Slow', 'aside', async () => (await S((S) => (S.seek(290), S.addTimeWarpAtPlayhead())), await tab('Curves')));
     await screen('Output', 'aside', () => tab('Output'));
+    // Orbit, supaya slidernya ikut tampil, dan satu klip untuk pengaturannya.
+    await screen('Drone', 'aside', async () => {
+      await S((S) => {
+        const cam = S.addDroneCamera([0, 30, 0], [-10, 0, 0], 35);
+        S.drone.place(cam.id, S.frame, Array.from({ length: 80 * 6 }, (_, i) => [Math.floor(i / 6) * 0.3, 30, 0, -10, 0, 5][i % 6]), 'uji');
+        S.drone.set(cam.id, { assist: 'orbit' });
+      });
+      await tab('Drone');
+    });
   }),
   app(['Grafis', 'Playtest', 'Kuda', 'Pose'], film, async ({ page, S, screen, tab, unfold }) => {
     await screen('Grafis', 'aside', async () => (await S((S) => S.selectTimelineItem({ kind: 'motion2d', clipId: S.motionClips[0].id })), await tab('Graphics')));

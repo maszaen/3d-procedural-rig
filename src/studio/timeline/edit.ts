@@ -7,6 +7,7 @@ import { CAM_CHANNELS, camKeysOf, rigmoId, type AnyCamKey, type CamChannel, type
 import type { RigmoSession } from '../rigmoSession';
 import type { LookId } from '../../look/params';
 import type { LookKey } from '../../look/look';
+import type { CameraTake } from '../cameraTake';
 import { cameraSource, lookSource, motionSource, setHandles, type ChannelSource, type PointRef } from './channels';
 import { TimelineView } from './view';
 
@@ -31,7 +32,7 @@ interface Saved {
 const STORE = 'rigmo.max.timeline.v1';
 
 type Clip =
-  | { kind: 'camera'; keys: Array<{ channel: CamChannel; df: number; key: AnyCamKey }> }
+  | { kind: 'camera'; keys: Array<{ channel: CamChannel; df: number; key: AnyCamKey }>; take?: CameraTake }
   | { kind: 'motion'; rig: string; keys: Array<{ ch: string; df: number; key: AnimKey }> }
   | { kind: 'look'; keys: Array<{ id: LookId; df: number; key: LookKey }> };
 
@@ -190,6 +191,8 @@ export class TimelineEdit {
   copy() {
     const s = this.session, base = (fs: number[]) => Math.min(...fs);
     if (this.editor === 'camera') {
+      const it = s.selectedItem, take = it?.kind === 'take' ? s.drone.find(it.cameraId, it.takeId) : undefined;
+      if (take) return void (this.clip = { kind: 'camera', keys: [], take: structuredClone(take) });
       const keys = s.selectedKeys.flatMap((r) => {
         const key = s.findCamKey(r.cameraId, r.channel, r.keyId);
         return key ? [{ channel: r.channel, key: structuredClone(key) }] : [];
@@ -224,6 +227,7 @@ export class TimelineEdit {
     if (clip.kind === 'camera') {
       const cam = s.selectedCamera;
       if (cam.locked) return;
+      if (clip.take) return s.drone.paste(cam.id, clip.take);
       s.pushUndoSnapshot();
       const refs = clip.keys.filter((k) => at + k.df <= dur).map(({ channel, df, key }) => {
         const arr = camKeysOf(cam, channel), next = { ...structuredClone(key), id: rigmoId('key'), frame: at + df };

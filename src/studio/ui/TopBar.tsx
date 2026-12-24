@@ -64,6 +64,7 @@ export function TopBar({ session, stage, workspace, onWorkspace, toolShelf, side
       },
     },
     { label: 'Split Shot + New Camera', run: () => session.splitShotAtPlayhead(true) },
+    { label: 'Drone Camera', title: 'A camera you fly yourself, starting at this view. Its shot begins at the playhead', data: { 'data-add-drone': '1' }, run: () => { stage.addDrone(); openTab('drone'); } },
     '-',
     ...(['human', 'horse'] as const).map((kind) => ({
       label: `${kind === 'horse' ? 'Horse' : 'Person'} (Cast)`,

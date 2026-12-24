@@ -46,7 +46,7 @@ try {
     S.seek(60);
   });
   await page.waitForTimeout(500);
-  const frame = () => S((S) => S.frame), eyes = () => S((S) => S.selectedCamera.transformKeys.map((k) => [k.frame, ...k.eye]));
+  const frame = () => S((S) => S.frame), eyes = () => S((S) => S.selectedCamera.positionKeys.map((k) => [k.frame, ...k.eye]));
   // Gambar 3D lambat di mesin uji. Yang diuji di sini layarnya, jadi hentikan dulu.
   await S((_S, e) => { cancelAnimationFrame(e.raf); e.loop = () => {}; });
 
@@ -146,7 +146,7 @@ try {
 
   /* menyeret key */
   await S((S) => { S.timeline.set({ magnet: false }); S.clearSelectedKeys(); });
-  const dots = page.locator('[data-key*="transform"]');
+  const dots = page.locator('[data-key*="position"]');
   ok((await dots.count()) === 2, 'dua key posisi terlihat');
   const px = (await S((S) => S.timeline.view.span)) / (box.width - 232 - 12);
   const a = await mid(dots.nth(1));
@@ -182,11 +182,11 @@ try {
   ok(now[1] < was[1] - 0.2 && now[0] === was[0] && now[2] === was[2], `titik turun, waktunya tetap (${was[1]} ke ${now[1]})`);
   const handle = lane.locator('svg [data-handle="in"] circle'), squares = lane.locator('svg [data-handle]'), h = await mid(handle);
   await drag(h, [h[0] - 40, h[1] - 30]);
-  ok(await S((S) => S.selectedCamera.transformKeys[0].chCurves?.px?.preset === 'custom'), 'gagang membentuk kurva kanal itu saja');
+  ok(await S((S) => S.selectedCamera.positionKeys[0].chCurves?.px?.preset === 'custom'), 'gagang membentuk kurva kanal itu saja');
 
   /* calon titik muncul di dekat garis, klik menambah key tanpa mengubah bentuk kurvanya */
   const shape = await curve(), p0 = await mid(pts.nth(0)), p2 = await mid(pts.nth(1)), seen = lane.locator('svg [data-ghost]');
-  const on = async (f) => { const y = await S((S, _e, f) => S.evalCameraAt(S.selectedCamera.id, f).rawEye[0], f), [x0, x1] = await S((S) => S.selectedCamera.transformKeys.filter((_, i, all) => !i || i === all.length - 1).map((k) => k.eye[0])); return [p0[0] + ((p2[0] - p0[0]) * (f - 20)) / 100, p0[1] + ((p2[1] - p0[1]) * (y - x0)) / (x1 - x0)]; };
+  const on = async (f) => { const y = await S((S, _e, f) => S.evalCameraAt(S.selectedCamera.id, f).rawEye[0], f), [x0, x1] = await S((S) => S.selectedCamera.positionKeys.filter((_, i, all) => !i || i === all.length - 1).map((k) => k.eye[0])); return [p0[0] + ((p2[0] - p0[0]) * (f - 20)) / 100, p0[1] + ((p2[1] - p0[1]) * (y - x0)) / (x1 - x0)]; };
   const spot = await on(60);
   await page.mouse.move(spot[0], spot[1] - 60);
   ok(!(await seen.isVisible()), 'jauh dari garis: tidak ada calon titik');
@@ -340,7 +340,7 @@ try {
     ['kecepatan terbang', page.locator('button[title^="Spectator speed"]')], ['suasana', page.locator('button[title^="Scene mood"]')],
     ['timeline View', named(T, 'View')], ['timeline Key', named(T, 'Key')], ['+ Graphic', named(T, '+ Graphic')], ['+ Audio', named(T, '+ Audio')],
     ['Record', page.locator('[data-scene-rec="main"]')], ['opsi Record', page.locator('[data-scene-rec="options"]')],
-    ['easing', T.locator('[title^="Curve:"]').first()], ['menu key', T.locator('[data-key*="transform"]').first(), 'right'],
+    ['easing', T.locator('[title^="Curve:"]').first()], ['menu key', T.locator('[data-key*="position"]').first(), 'right'],
   ];
   // Peta yang sedang dimuat menutupi viewport, tidak menutupi menu.
   await S((_S, e) => { e.mapLoad = { ...e.mapLoad, active: true, progress: 0.5, step: 'x' }; });
@@ -394,6 +394,137 @@ try {
   await page.locator('nav[aria-label="Properties tabs"] button[title^="Lens"]').click();
   ok((await page.locator('[data-prop="Focal Length"] [role="spinbutton"]').getAttribute('aria-valuemax')) === '400', 'slider lensa sampai 400 mm');
   await S((S) => S.setAutoKey(false));
+
+  /* Position dan Aim: dua baris, key-nya tidak saling membawa */
+  await S((S) => { S.timeline.open('camera', 'dope'); S.timeline.view.fit(); S.clearSelectedKeys(); });
+  const both = () => S((S) => ({ p: S.selectedCamera.positionKeys.map((k) => k.frame), a: S.selectedCamera.aimKeys.map((k) => k.frame) })), row = (name) => page.locator('section span.truncate', { hasText: new RegExp(`^${name}$`) });
+  ok((await row('Position').count()) === 1 && (await row('Aim').count()) === 1 && !(await row('Position & Aim').count()), 'Position dan Aim baris sendiri-sendiri');
+  await S((S) => { S.setAutoKey(true); for (const f of [30, 90]) { S.seek(f); S.updateCameraTransform(S.selectedCamera.id, { target: [f / 10, 1, 0] }); } S.setAutoKey(false); });
+  const keys0 = await both();
+  assert.deepEqual(keys0.a.filter((f) => keys0.p.includes(f)), []);
+  ok(keys0.a.length === 2, 'memutar kamera hanya memasang key Aim');
+  const aimDot = page.locator('[data-key*="aim"]').first(), ab = await aimDot.boundingBox();
+  await page.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ab.x + ab.width / 2 + 60, ab.y + ab.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const keys1 = await both();
+  ok(keys1.a[0] > 32 && JSON.stringify(keys1.p) === JSON.stringify(keys0.p), 'key Aim digeser, key Position diam');
+  await key('Delete');
+  const keys2 = await both();
+  ok(keys2.a.length === 1 && JSON.stringify(keys2.p) === JSON.stringify(keys0.p), 'key Aim dihapus, key Position tetap');
+  await key('Control+z');
+  await key('Control+z');
+  ok(JSON.stringify(await both()) === JSON.stringify(keys0), 'Undo mengembalikan keduanya');
+  await S((S) => { S.seek(60); S.updateCameraTransform(S.selectedCamera.id, { eye: [1, 9, 1] }, { forceKey: true }); });
+  ok(!(await both()).a.includes(60), 'menggeser kamera hanya memasang key Position');
+
+  /* kamera drone: tambah, terbang, rekam, lanjut dari tengah, jadi key */
+  await S((S) => { S.setSceneRecOpts({ countdownSec: 0, startFrom: 'playhead', autoStop: 'none' }); S.drone.setHabits({ rate: 1 }); S.seek(40); });
+  const others = await S((S) => JSON.stringify([S.cameras.map((c) => c.positionKeys), S.cuts]));
+  await page.click('[data-menu="add"]');
+  await page.click('[data-add-drone]');
+  await page.waitForTimeout(150);
+  ok(await S((S) => S.selectedCamera.name === 'Drone 1' && S.activeCameraAtPlayhead.id === S.selectedCamera.id && S.viewMode === 'viewfinder'), 'drone baru langsung terlihat, dengan shot mulai dari playhead');
+  ok((await page.locator('[data-drone-panel]').count()) === 1, 'panel Drone terbuka');
+  // Gambarnya dihentikan, jadi waktunya dijalankan sendiri.
+  const pass = (sec) => page.evaluate((sec) => { window.t ??= performance.now(); for (let i = 0; i < sec * 30; i++) window.rigmo.stage.beforeFrame((window.t = Math.max(window.t + 1000 / 30, performance.now()))); }, sec);
+  const pose = () => S((S) => S.evalCameraAtCurrentFrame(S.selectedCamera.id).rawEye), gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // Pergantian mode diproses dulu, seperti di aplikasi yang gambarnya jalan terus.
+  await pass(0.1);
+  const p0x = await pose();
+  await key('v');
+  await pass(0.1);
+  ok((await S((S) => S.drone.flight?.phase)) === 'hover' && /Flying Drone 1/.test(await page.locator('[data-header-status]').innerText()), 'V menerbangkan drone, statusnya di bar atas');
+  await page.keyboard.down('w');
+  await pass(1.5);
+  await page.keyboard.up('w');
+  ok(gap(await pose(), p0x) > 5, 'W memajukan drone');
+  const pan = () => S((S) => S.evalCameraAtCurrentFrame(S.selectedCamera.id).rot[1]), pan0 = await pan();
+  // Dengan atau tanpa kunci mouse: 90 piksel ke kanan.
+  await S((_S, e) => { for (let i = 0; i <= 3; i++) e.renderer.domElement.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, movementX: i && 30, movementY: 0, clientX: 600 + i * 30, clientY: 300, buttons: 1 })); });
+  await pass(1);
+  const tele = pan0 - (await pan());
+  ok(tele > 0.5 && tele < 2, `mouse ke kanan memutar drone ke kanan, pelan di lensa 400 mm (${tele.toFixed(2)}°)`);
+  await S((S) => { S.selectedCamera.focal = 35; S.commit(); });
+  await key('F9');
+  await pass(0.1);
+  ok((await S((S) => S.drone.flight?.phase)) === 'recording', 'F9 merekam');
+  await page.keyboard.down('w');
+  await pass(2);
+  ok((await page.locator('[data-from]').count()) === 1, 'klip yang direkam terlihat tumbuh di timeline');
+  await page.keyboard.up('w');
+  await key('F9');
+  const fly = () => S((S) => ({ takes: S.selectedCamera.takes?.map((t) => [t.name, t.f0, t.outF - t.inF]), frame: S.frame, flight: S.drone.flight, sel: S.selectedItem?.kind }));
+  const f1 = await fly();
+  ok(f1.takes?.length === 1 && f1.takes[0][1] === 40 && f1.takes[0][2] > 40 && f1.frame === 40 && !f1.flight && f1.sel === 'take', 'F9 lagi menyimpan satu klip di frame mulainya');
+  ok(await S((S) => { const c = S.selectedCamera, t = c.takes[0]; for (let f = 36; f < t.f0 + t.outF + 6; f++) { const a = S.evalCameraAt(c.id, f).rawEye, b = S.evalCameraAt(c.id, f + 1).rawEye; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1) return false; } return true; }), 'kameranya tidak pernah melompat');
+  const clip = page.locator('[data-clip]', { hasText: 'Flight 1' }), cb = await clip.boundingBox();
+  await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cb.x + cb.width / 2 + 40, cb.y + cb.height / 2, { steps: 4 });
+  await page.mouse.up();
+  ok((await fly()).takes[0][1] > 42, 'klip digeser');
+  await key('Control+z');
+  ok((await fly()).takes[0][1] === 40, 'geserannya bisa di-undo');
+  const eb = await clip.boundingBox();
+  await page.mouse.move(eb.x + eb.width - 2, eb.y + eb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(eb.x + eb.width - 30, eb.y + eb.height / 2, { steps: 4 });
+  await page.mouse.up();
+  ok((await fly()).takes[0][2] < f1.takes[0][2] - 3, 'ujung klip dipotong');
+  await S((S) => S.seek(60));
+  await key('F9');
+  await pass(0.1);
+  ok((await S((S) => S.drone.flight?.joins !== undefined && S.exactFrame > 60)), 'merekam dari tengah klip');
+  await pass(1.2);
+  await key('F9');
+  ok(await S((S) => S.selectedCamera.takes.length === 1 && S.selectedCamera.takes[0].f0 === 40), 'rekaman dari tengah tetap satu klip');
+  await S((S) => S.drone.setHabits({ rate: 0.5 }));
+  await S((S) => S.seek(150));
+  await key('F9');
+  await pass(2);
+  await key('F9');
+  const half = (await fly()).takes.at(-1);
+  ok(half[1] === 150 && half[2] > 18 && half[2] < 28, `setengah kecepatan: 2 detik terbang = 1 detik film (${half[2]} frame)`);
+  await S((S) => S.drone.setHabits({ rate: 1 }));
+  await page.locator('[data-clip]', { hasText: 'Flight 2' }).click({ button: 'right' });
+  await page.getByText('Convert to Keyframes', { exact: true }).last().click();
+  ok(await S((S) => S.selectedCamera.takes.length === 1 && S.selectedCamera.positionKeys.length >= 2 && S.selectedCamera.aimKeys.length >= 2), 'klip menjadi key Position dan Aim');
+  await key('v');
+  await pass(0.2);
+  /* stik: kiri bergerak, kanan melihat, atau seperti drone sungguhan. Tombol A merekam. */
+  const pad = (axes, down = []) => S((_S, _e, [axes, down]) => { navigator.getGamepads = () => [{ connected: true, id: 'Xbox Wireless Controller (STANDARD GAMEPAD)', axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })) }]; }, [axes, down]);
+  const view = () => S((S) => { const p = S.evalCameraAtCurrentFrame(S.selectedCamera.id); return { eye: p.rawEye, pan: p.rot[1] }; });
+  const v0 = await view();
+  await pad([0, -1, 0, 0]);
+  await pass(1);
+  await pad([0, 0, 0, 0]);
+  await pass(5);
+  const v1 = await view();
+  ok(gap(v1.eye, v0.eye) > 4 && Math.abs(v1.pan - v0.pan) < 0.1, 'stik kiri menggerakkan drone');
+  await pad([0, 0, 1, 0]);
+  await pass(1);
+  await pad([0, 0, 0, 0]);
+  await pass(1.5);
+  const v2 = await view();
+  ok(v2.pan < v1.pan - 20 && gap(v2.eye, v1.eye) < 0.1, `stik kanan memutarnya: ${(v2.pan - v1.pan).toFixed(1)}°, bergeser ${gap(v2.eye, v1.eye).toFixed(2)} m`);
+  await S((S) => S.drone.setHabits({ stick: 'drone' }));
+  await pad([0, -1, 0, 0]);
+  await pass(1);
+  await pad([0, 0, 0, 0]);
+  await pass(2);
+  ok((await view()).eye[1] > v2.eye[1] + 2, 'tata letak drone: stik kiri ke atas menaikkannya');
+  await pad([0, 0, 0, 0], [0]);
+  await pass(0.1);
+  ok((await S((S) => S.drone.flight?.phase)) === 'recording', 'tombol A merekam');
+  await pad([0, 0, 0, 0], [1]);
+  await pass(0.1);
+  ok((await S((S) => S.drone.flight?.phase)) === 'hover', 'tombol B membatalkannya');
+  await S((S) => { delete navigator.getGamepads; S.drone.setHabits({ stick: 'game' }); });
+  await key('Escape');
+  ok(!(await S((S) => S.drone.flight)), 'Esc mendarat');
+  ok((await S((S) => JSON.stringify([S.cameras.filter((c) => !c.drone).map((c) => c.positionKeys), S.cuts.filter((c) => c.label !== 'Drone 1')]))) === others, 'kamera dan shot yang lain tidak berubah');
 
   /* playtest */
   const open = () => page.locator('aside').count();

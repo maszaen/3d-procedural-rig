@@ -130,6 +130,16 @@ export function solveTwoBone(
 }
 
 /** PRNG deterministik (mulberry32) — hanya dipakai untuk menaruh batu di scene dengan seed tetap. */
+const hash1 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return (x - Math.floor(x)) * 2 - 1;
+};
+/** Derau mulus -1 sampai 1. Waktu dan benih yang sama selalu memberi angka yang sama. */
+export function smoothNoise(t: number, seed: number): number {
+  const i = Math.floor(t), f = t - i;
+  return lerp(hash1(i + seed * 57), hash1(i + 1 + seed * 57), f * f * (3 - 2 * f));
+}
+
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {

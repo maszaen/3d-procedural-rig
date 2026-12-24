@@ -34,7 +34,7 @@ const v2 = { ...JSON.parse(serializeRigmoFile(file)), version: 2, map: { ...file
 delete v2.maps;
 for (const p of v2.projects) delete p.mapId;
 const up = parseRigmoJson(JSON.stringify(v2));
-assert.equal(up.version, 3);
+assert.equal(up.version, 4);
 assert.equal(up.maps[0].base, 'gold_mine');
 assert.ok(up.projects.every((p) => p.mapId === 'gold_mine'));
 assert.throws(() => parseRigmoJson('{"format":"lain"}'));

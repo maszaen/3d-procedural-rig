@@ -39,7 +39,7 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
   const [dragging, setDragging] = useState(false);
   if (!dragging) view.setDuration(project.duration, project.id);
   const box = useLive<HTMLElement>(session, {
-    now: () => `${timeline.uiKey}|${session.selectedKeys.map((k) => k.keyId)}|${session.animSelKeys.map((k) => `${k.actorId}/${k.control}/${k.frame}`)}`,
+    now: () => `${timeline.uiKey}|${session.drone.uiKey}|${JSON.stringify(session.selectedItem)}|${session.selectedKeys.map((k) => k.keyId)}|${session.animSelKeys.map((k) => `${k.actorId}/${k.control}/${k.frame}`)}`,
     held: () => `${session.editRev}|${session.project.duration}|${session.project.workArea}`,
     // Yang ikut playhead cuma shot yang menyala dan tanda key di playhead. Garis dan angkanya digambar langsung.
     calm: () => {
@@ -74,7 +74,12 @@ export const Timeline = still(function Timeline({ session, stage, heightPx, fill
       shown = session.exactFrame;
       const x = view.x(shown);
       for (const e of (box.current?.getElementsByClassName('tl-live') ?? []) as HTMLCollectionOf<HTMLElement>) {
-        if (e.dataset.ph) {
+        if (e.dataset.from) {
+          // Klip yang sedang direkam tumbuh sampai playhead.
+          const a = view.x(Number(e.dataset.from));
+          e.style.left = `${a * 100}%`;
+          e.style.width = `${Math.max(0, x - a) * 100}%`;
+        } else if (e.dataset.ph) {
           e.style.left = `${x * 100}%`;
           e.style.opacity = x < 0 || x > 1 ? '0' : '1';
         } else e.textContent = e.dataset.fr ? String(session.frame) : timecode(session.frame);

@@ -25,6 +25,7 @@ import {
   type MotionClip2D,
   type RigmoCamera,
   type RigmoProject,
+  splitTransformKeys,
 } from './rigmoFormat';
 import { FPS, lineFrames, type Actor, type HandProp, type HorseActor, type SceneKey, type V3 } from './scene';
 
@@ -462,8 +463,8 @@ export class SceneBuilder {
     const eye0: V3 = k0.mode === 'follow' ? [0, 0, 0] : k0.eye;
     const tgt0: V3 = k0.mode === 'point' ? k0.target : [0, 0, 0];
     const cam = createDefaultCamera(id, sp.label, CAM_PALETTE[idx % CAM_PALETTE.length], eye0, tgt0, sp.focal);
-    cam.transformKeys = sp.keys.map((k) => this.transformKey(k));
-    const tk = cam.transformKeys[0];
+    const keys = sp.keys.map((k) => this.transformKey(k)), tk = keys[0];
+    Object.assign(cam, splitTransformKeys(keys));
     Object.assign(cam, {
       eye: tk.eye,
       aimMode: tk.aimMode,
