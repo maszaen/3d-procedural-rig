@@ -1,6 +1,6 @@
 ---
 name: rigmo-film-audio
-description: Create and review Rigmo film audio. Use for character voices, Kokoro TTS, dialogue timing, procedural Foley, sound effects, ambience and stereo mixes. Explains the shared mixer and the sound catalog, and keeps the tested Silver Cut recipe.
+description: Create and review Rigmo film audio. Use for character voices, ElevenLabs or Kokoro speech, dialogue timing, procedural Foley, sound effects, ambience and stereo mixes. Explains the shared mixer and the sound catalog, and keeps the tested Silver Cut recipe.
 ---
 
 # Suara film Rigmo
@@ -23,6 +23,21 @@ Mix jadi cocok kalau bunyi kontaknya harus pas sampai per sampel. Contoh yang hi
 sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya) di `projects/the_last_bloom/skrip/gold_run/`.
 
 Musik di `public/audio/music` karya Kevin MacLeod: kreditnya wajib masuk deskripsi video.
+
+## Dialog Indonesia dengan ElevenLabs
+
+Cara yang dipakai Jack & Benny (`projects/jack_benny/skrip/kunci/`), bisa disalin ke film lain:
+
+1. Akunnya milik pemilik project dan dihubungkan lewat konektor. Jangan pernah meminta API key.
+2. Satu suara per tokoh, model `eleven_v4`, `language_code: id`. Nada ditulis di depan kalimat: `[whispering]`, `[shouting]`,
+   `[sleepy]`. Satu WAV per ucapan, waktu tiap kata dari hasil transkripsinya.
+3. `ucapan.py` memangkas hening, menjajarkan semua baris ke satu `media/dialog.mp3`, dan menulis `ucapan.json`: letak, panjang,
+   waktu tiap kata, dan bentuk mulut tiap frame. Naskah akting memakainya: `say(t, id)`, `on(t, id, kata)`, `queue(...)`. Gerak
+   jatuh di kata yang tepat karena waktunya dibaca dari rekaman, bukan ditebak.
+4. `bunyi.ts` mengeluarkan jadwal frame film, `suara.py` membuat mix-nya: ucapan di depan, musik mundur 12 dB saat ada yang
+   bicara, efek dari `public/audio`. Di akhir ia mencetak kalimat yang jaraknya ke bunyi lain kurang dari 6 dB.
+5. Efek dan musik baru disimpan di `public/audio` dan didaftarkan di `src/sound/library.ts` dengan raknya, supaya film
+   berikutnya memakainya lagi.
 
 Mulai dari apa yang perlu didengar penonton. Di Silver Cut, Cole menyebut jadwal kereta, klik jam menandai pergantian menit, lalu peluit terdengar sebelum lokomotif terlihat. Ketiganya menyampaikan informasi tanpa potongan kamera tambahan.
 

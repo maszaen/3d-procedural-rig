@@ -1,16 +1,20 @@
-/** Jack & Benny · 01 · The Key: pemeran, kamera, dan suara. Kejadian dan aktingnya ada di berkas babak a sampai h. */
+/** Jack & Benny · 01 · Kuncinya!: pemeran, kamera, dan suara. Kejadian dan aktingnya ada di berkas babak a sampai h. */
+import type { TakeKey } from 'rigmo/sim/acting/show';
 import { makeCurve } from 'rigmo/studio/curves';
-import { SceneBuilder, type FilmSource, type TK } from 'rigmo/studio/filmKit';
+import { fstopToBlur, SceneBuilder, type FilmSource, type TK } from 'rigmo/studio/filmKit';
 import type { V3 } from 'rigmo/studio/scene';
 import { ORIGIN, show } from './panggung';
 import { ID } from './set';
 
 const FPS = 24, sec = (f: number) => f / FPS;
 const CURVE = { out: 'cubicOut', soft: 'cubicInOut', line: 'linear', cut: 'cubicOut' } as const;
+/** Jarak kunci saat kamera mengikuti benda, frame film. */
+const STEP = 5;
 const at = (p: V3): V3 => [p[0] + ORIGIN[0], p[1] + ORIGIN[1], p[2] + ORIGIN[2]];
+const follows = (k: TakeKey) => typeof k.eye === 'function' || typeof k.at === 'function';
 
 export function buildKunci() {
-  const b = new SceneBuilder(ID, '01 · The Key', { lines: {} });
+  const b = new SceneBuilder(ID, '01 · Kuncinya!', { lines: {} });
   const put = (id: string, character: string, name: string, x: number, z: number, yaw: number, y = 0) => b.actor(id, character, name, ORIGIN[0] + x, ORIGIN[2] + z, yaw, 'idle', 'neutral', 0, y);
   put('jack', 'jb_jack', 'Jack', 0.4, 0.42, 0, 0.95);
   put('benny', 'jb_benny', 'Benny', -0.4, 0.42, 0, 0.95);
@@ -23,26 +27,35 @@ export function buildKunci() {
   put('doc', 'doc', 'Doc', 9, 3.6, -90);
   b.horse('dusty', 'Dusty', 'buckskin', ORIGIN[0] + 4.75, ORIGIN[2], 90);
 
-  const lens: Array<{ curve: keyof typeof CURVE }[]> = [];
-  for (const s of show.shots) {
-    // Potongan di dalam satu shot (via 'cut') jadi kamera sendiri di Studio.
-    const parts: Array<typeof s.cam> = [[]];
-    for (const k of s.cam) { parts[parts.length - 1].push(k); if (k.via === 'cut') parts.push([]); }
-    parts.forEach((keys, i) => {
-      const from = s.from + (i ? keys[0].f : 0), mm = keys[0].mm ?? 35, zoom = keys.some((k) => (k.mm ?? mm) !== mm);
-      lens.push(keys.map((k) => ({ curve: k.via ?? 'soft' })));
-      b.shot(sec(from), {
-        label: parts.length > 1 ? `${s.name} ${i + 1}` : s.name, focal: mm, aperture: s.fstop ?? 5.6, shake: s.shake ?? 0, shakeFreq: 7,
-        jolts: s.jolts?.filter(([f]) => s.from + f >= from && f < (parts[i + 1]?.[0]?.f ?? s.len)).map(([f, amp]) => [sec(s.from + f), amp, 13]),
-        focalKeys: zoom ? keys.map((k) => [sec(s.from + k.f), k.mm ?? mm]) : undefined,
-        keys: keys.map((k): TK => ({ at: sec(s.from + k.f), mode: 'point', curve: CURVE[k.via ?? 'soft'], eye: at(k.eye), target: at(k.at) })),
-      });
+  // Satu kamera Studio per pengambilan gambar. Putaran dan zoom memakai kuncinya sendiri, bagian yang mengikuti benda
+  // ditulis sebagai kunci rapat berkurva Smooth Path.
+  const lens: Array<Array<TakeKey['via']>> = [];
+  show.takes.forEach((take, n) => {
+    // Pose pembuka potongan berikutnya sudah berlaku setengah frame sebelum potongannya, jadi berhenti sebelum itu.
+    const last = take.shots[take.shots.length - 1], end = last.from + last.len - 0.6;
+    const from = show.shotAt(take.from).film0, F = (t: number) => Math.round(show.film(t)), keys: TK[] = [], seen = (f: number) => { const c = show.camera(Math.min(end, show.script(f)), n); return { eye: at(c.eye), target: at(c.at) }; };
+    take.keys.forEach((k, i) => {
+      const next = take.keys[i + 1], a = F(k.t), z = next ? F(next.t) : a;
+      if (next && z <= a) return;
+      if (next && (follows(k) || follows(next)) && k.via !== 'cut') for (let f = a; f < z - STEP * 0.5; f += STEP) keys.push({ at: sec(f), mode: 'point', curve: 'smoothPath', ...seen(f) });
+      else keys.push({ at: sec(a), mode: 'point', curve: CURVE[k.via], ...seen(a) });
     });
-  }
-  b.mix(0, sec(show.length), 'media/the-key.mp3');
-  const film = b.build(sec(show.length), { aspect: '16:9', summary: 'Jack and Benny are locked in a jail wagon in the middle of a busy market. The key hangs one hand away.' });
-  // Zoom memakai kurva yang sama dengan gerak kameranya.
-  film.cinematography.cameras.forEach((c, i) => c.lensKeys?.forEach((k, j) => { k.curve = makeCurve(CURVE[lens[i][j].curve]); }));
+    const zoom = take.keys.some((k) => k.mm !== take.keys[0].mm), s = take.shots[0];
+    lens.push(take.keys.map((k) => k.via));
+    b.shot(sec(from), {
+      label: s.name, focal: take.keys[0].mm, aperture: s.fstop ?? 5.6, shake: s.shake ?? 0.012, shakeFreq: 1.1,
+      jolts: take.shots.flatMap((q) => (q.jolts ?? []).map(([n, amp]): [number, number, number] => [sec(show.film(q.f(n))), amp, 13])),
+      focalKeys: zoom ? take.keys.map((k) => [sec(F(k.t)), k.mm]) : undefined, keys,
+    });
+  });
+  b.mix(0, sec(show.film24), 'media/the-key.mp3');
+  const film = b.build(sec(show.film24), { aspect: '16:9', summary: 'Jack and Benny are locked in a jail wagon in the middle of a busy market. The key hangs one hand away.' });
+  film.cinematography.cameras.forEach((c, i) => {
+    // Zoom memakai kurva yang sama dengan gerak kameranya, dan bukaan lensa berganti halus di pergantian adegan.
+    c.lensKeys?.forEach((k, j) => { k.curve = makeCurve(CURVE[lens[i][j]]); });
+    const take = show.takes[i], stops = take.shots.map((s) => fstopToBlur(s.fstop ?? take.shots[0].fstop ?? 5.6));
+    if (stops.some((q) => q !== stops[0])) c.opticsKeys = take.shots.flatMap((s, j) => [0, Math.max(1, s.filmLen - 14)].map((d, n) => ({ id: `${c.id}_o${j}${n}`, frame: s.film0 + d, autoFocus: true, focusDist: c.focusDist, aperture: stops[j], motionBlur: 0, exposure: c.exposure, curve: makeCurve('sineInOut') })));
+  });
   return film;
 }
 

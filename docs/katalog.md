@@ -19,8 +19,8 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Perintah scene](#perintah-scene) (22)
 - [Kurva](#kurva) (14)
 - [Grafis](#grafis) (8)
-- [Efek suara](#efek-suara) (16)
-- [Rekaman](#rekaman) (24)
+- [Efek suara](#efek-suara) (44)
+- [Rekaman](#rekaman) (83)
 - [Musik penanda](#musik-penanda) (8)
 - [Alat kode](#alat-kode) (74)
 
@@ -494,6 +494,34 @@ Daftar baru di `src/sound/library.ts`.
 | `whistle` | Whistle | sintesis |
 | `click` | Click | sintesis |
 | `tap` | Knock | sintesis |
+| `slideWhistle` | Slide Whistle | rekaman |
+| `slideWhistleUp` | Slide Whistle Up | rekaman |
+| `boing` | Boing | rekaman |
+| `splat` | Pie Splat | rekaman |
+| `eggSplat` | Egg Splat | rekaman |
+| `corkPop` | Cork Pop | rekaman |
+| `bubblePop` | Bubble Pop | rekaman |
+| `rubberSnap` | Rubber Snap | rekaman |
+| `rubberStretch` | Rubber Stretch | rekaman |
+| `squeak` | Long Squeak | rekaman |
+| `ting` | Sparkle Ting | rekaman |
+| `choir` | Heavenly Choir | rekaman |
+| `dizzy` | Dizzy Birds | rekaman |
+| `drumRoll` | Drum Roll | rekaman |
+| `pileUp` | Pile-Up Crash | rekaman |
+| `gulp` | Big Gulp | rekaman |
+| `kiss` | Kiss | rekaman |
+| `slap` | Slap | rekaman |
+| `highFive` | High Five | rekaman |
+| `bodyThud` | Body Thud | rekaman |
+| `bellyFlop` | Belly Flop | rekaman |
+| `barsGong` | Jail Bars Gong | rekaman |
+| `cageSlam` | Cage Door Slam | rekaman |
+| `padlock` | Padlock Click | rekaman |
+| `whoosh` | Whoosh | rekaman |
+| `henCluck` | Hen Clucking | rekaman |
+| `henStartled` | Hen, Startled | rekaman |
+| `henAngry` | Hen, Angry | rekaman |
 
 ## Rekaman
 
@@ -527,6 +555,65 @@ Daftar baru di `src/sound/library.ts`.
 | `smoking_gun` | Smoking Gun | 3:08 | A confident western, 88 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
 | `crossing_the_chasm` | Crossing the Chasm | 3:17 | A grand orchestral build, 100 bpm. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
 | `lost_frontier` | Lost Frontier | 4:25 | Wide and epic. Kevin MacLeod (incompetech.com), CC BY 4.0: credit him in the video description. |
+| `slide_whistle` | Slide Whistle Down | 1.7 dtk | A falling whistle for anything that drops. Generated with ElevenLabs on a paid plan. |
+| `slide_whistle_up` | Slide Whistle Up | 1.4 dtk | A rising whistle for a jump or a throw. Generated with ElevenLabs on a paid plan. |
+| `boing` | Spring Boing | 1 dtk | A short wobbling spring. Generated with ElevenLabs on a paid plan. |
+| `pie_splat` | Pie Splat | 1.6 dtk | A thick cream pie lands on a face. Generated with ElevenLabs on a paid plan. |
+| `egg_splat` | Egg Splat | 1.8 dtk | A raw egg cracks and splatters. Generated with ElevenLabs on a paid plan. |
+| `cork_pop` | Cork Pop | 0.6 dtk | One loud hollow pop. Generated with ElevenLabs on a paid plan. |
+| `bubble_pop` | Bubble Pop | 0.2 dtk | A tiny wet pop. Generated with ElevenLabs on a paid plan. |
+| `rubber_snap` | Rubber Snap | 1.5 dtk | A thick rubber band snaps back. Generated with ElevenLabs on a paid plan. |
+| `rubber_stretch` | Rubber Stretch | 4.6 dtk | Rubber creaks tighter and tighter. Generated with ElevenLabs on a paid plan. |
+| `squeak_long` | Long Squeak | 3.7 dtk | Skin slides down smooth metal. Generated with ElevenLabs on a paid plan. |
+| `sparkle_ting` | Sparkle Ting | 1.5 dtk | One bright shimmering glint. Generated with ElevenLabs on a paid plan. |
+| `choir` | Heavenly Choir | 2.7 dtk | A choir sings one bright chord. Generated with ElevenLabs on a paid plan. |
+| `dizzy_birds` | Dizzy Birds | 2.7 dtk | Little birds circle a bumped head. Generated with ElevenLabs on a paid plan. |
+| `spinning_top` | Spinning Top | 2 dtk | Whirls up fast, then slows down. Generated with ElevenLabs on a paid plan. |
+| `drum_roll` | Snare Drum Roll | 3.5 dtk | Builds up, then stops dead. Generated with ElevenLabs on a paid plan. |
+| `pile_up` | Pile-Up Crash | 2.7 dtk | People and pots tumble together. Generated with ElevenLabs on a paid plan. |
+| `rubber_chicken` | Rubber Chicken | 2.4 dtk | One long squeaky wheeze. Generated with ElevenLabs on a paid plan. |
+| `gulp` | Big Gulp | 1.3 dtk | Something big is swallowed. Generated with ElevenLabs on a paid plan. |
+| `lick` | Wet Lick | 0.8 dtk | One big slurp. Generated with ElevenLabs on a paid plan. |
+| `kiss` | Kiss Smack | 0.4 dtk | One loud kiss. Generated with ElevenLabs on a paid plan. |
+| `slap` | Cheek Slap | 0.2 dtk | One sharp smack. Generated with ElevenLabs on a paid plan. |
+| `high_five` | High Five | 1 dtk | Two hands meet. Generated with ElevenLabs on a paid plan. |
+| `neck_cracks` | Neck Cracks | 1.6 dtk | Two crunchy joints. Generated with ElevenLabs on a paid plan. |
+| `stomach_growl` | Stomach Growl | 4.4 dtk | A long hungry rumble. Generated with ElevenLabs on a paid plan. |
+| `snore` | Old Man Snoring | 3.8 dtk | A rattling breath in, a whistle out. Generated with ElevenLabs on a paid plan. |
+| `whistling` | Innocent Whistling | 4.8 dtk | People whistle as if nothing happened. Generated with ElevenLabs on a paid plan. |
+| `munching` | Corn Munching | 5 dtk | Fast crunchy chewing, loops well. Generated with ElevenLabs on a paid plan. |
+| `body_thud` | Body Thud on Wood | 0.5 dtk | A heavy fall on planks. Generated with ElevenLabs on a paid plan. |
+| `belly_flop` | Belly Flop | 1.2 dtk | A body lands flat on dry dirt. Generated with ElevenLabs on a paid plan. |
+| `boot_scrapes` | Boot Scrapes | 3.6 dtk | Soles scrape on a door mat. Generated with ElevenLabs on a paid plan. |
+| `crowd_stomp` | Crowd Stomp | 1.3 dtk | Everyone steps at once. Generated with ElevenLabs on a paid plan. |
+| `crowd_gasp` | Crowd Gasp | 1.7 dtk | A small crowd gasps together. Generated with ElevenLabs on a paid plan. |
+| `mob_running` | Angry Mob Running | 10 dtk | Shouts and fast steps on dirt, loops well. Generated with ElevenLabs on a paid plan. |
+| `market` | Market Crowd | 28 dtk | A friendly open-air market, loops well. Generated with ElevenLabs on a paid plan. |
+| `hen_cluck` | Hen Clucking | 3.8 dtk | Three soft curious clucks. Generated with ElevenLabs on a paid plan. |
+| `hen_startled` | Hen, Startled | 1.4 dtk | One sudden squawk. Generated with ElevenLabs on a paid plan. |
+| `hen_angry` | Hen, Angry | 2.4 dtk | A burst of squawks and wing flaps. Generated with ElevenLabs on a paid plan. |
+| `hen_attack` | Hen, Attacking | 5.9 dtk | Rapid screeching and flapping. Generated with ElevenLabs on a paid plan. |
+| `hen_burp` | Hen Burp | 0.8 dtk | A tiny cartoon burp. Generated with ElevenLabs on a paid plan. |
+| `hen_sigh` | Hen Sigh | 2.3 dtk | A long relieved breath with a soft cluck. Generated with ElevenLabs on a paid plan. |
+| `horse_raspberry` | Horse Raspberry | 1.8 dtk | A loud wet blow through the lips. Generated with ElevenLabs on a paid plan. |
+| `bars_gong` | Jail Bars Gong | 2.6 dtk | A body slams into thick iron bars. Generated with ElevenLabs on a paid plan. |
+| `bars_rattle` | Jail Bars Rattle | 2.8 dtk | Cage bars shaken by hand. Generated with ElevenLabs on a paid plan. |
+| `cage_slam` | Cage Door Slam | 1.6 dtk | An iron cage door shuts hard. Generated with ElevenLabs on a paid plan. |
+| `gate_creak` | Iron Gate Creak | 5 dtk | A rusty gate swings open. Generated with ElevenLabs on a paid plan. |
+| `gate_kick` | Gate Kick | 1.6 dtk | A boot kicks an iron gate open. Generated with ElevenLabs on a paid plan. |
+| `padlock` | Padlock Click | 1.2 dtk | An old padlock springs open. Generated with ElevenLabs on a paid plan. |
+| `key_rattle` | Key Rattling in a Box | 1.9 dtk | A small key shaken inside wood. Generated with ElevenLabs on a paid plan. |
+| `steam_hiss` | Steam Hiss | 3 dtk | A kettle lets off steam. Generated with ElevenLabs on a paid plan. |
+| `whoosh` | Fast Whoosh | 1.2 dtk | A heavy thing flies past. Generated with ElevenLabs on a paid plan. |
+| `market_morning` | Market Morning | 48 dtk | A cheerful frontier market waking up. Generated with ElevenLabs on a paid plan. |
+| `sneaky_plan` | Sneaky Plan | 1:30 | Tiptoeing mischief, light and curious. Generated with ElevenLabs on a paid plan. |
+| `rubber_tension` | Rubber Tension | 40 dtk | A comic pull that keeps getting tighter. Generated with ElevenLabs on a paid plan. |
+| `silly_romance` | Silly Romance | 32 dtk | Love at first sight, with a wink. Generated with ElevenLabs on a paid plan. |
+| `egg_battle` | Egg Battle | 45 dtk | A playful fight, quick and bouncy. Generated with ElevenLabs on a paid plan. |
+| `freedom_parade` | Freedom Parade | 55 dtk | A proud, happy march. Generated with ElevenLabs on a paid plan. |
+| `angry_mob` | Angry Mob | 30 dtk | Heavy steps coming closer. Generated with ElevenLabs on a paid plan. |
+| `wild_chase` | Wild Chase | 1:15 | A breathless cartoon chase. Generated with ElevenLabs on a paid plan. |
+| `cozy_relief` | Cozy Relief | 45 dtk | Safe at last, soft and warm. Generated with ElevenLabs on a paid plan. |
 
 ## Musik penanda
 

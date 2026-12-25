@@ -67,10 +67,10 @@ const loop = (pts: V3[]) => { const c = new T.CatmullRomCurve3(pts.map((p) => v(
 }
 /* ───────── Penjual balon dan anak yang melompat-lompat ───────── */
 export const bunch = balloons(11);
-export const holder = nosy(who('pasar_balon', 'vance', { shirt: '#3f6fb0', trim: '#e2483d' }, 5.75, -4.15, -28, 1.04, 26), 5, ['bingung.2', 'sadar.3']);
+export const holder = nosy(who('pasar_balon', 'vance', { shirt: '#3f6fb0', trim: '#e2483d' }, 7.35, -4.85, -28, 1.04, 26), 5, ['bingung.2', 'sadar.3']);
 {
   holder.pose(A, { L: [0.18, 0.66, 0.34], R: [0.3, -0.25, 0.5], hip: 0.965 }, 1, 'cut'); always(holder, 'lx', (t) => 0.08 * wave(t, 46)); always(holder, 'rx', (t) => 0.12 * wave(t, 30)); always(holder, 'ry', (t) => 0.1 * wave(t, 15)); always(holder, 'hr', (t) => 6 * wave(t, 60)); moods(holder, ['senang.2', 'teriak.1', 'senang.1', 'polos.2'], 38);
-  const K = who('pasar_anak_balon', 'billy', { shirt: '#f0c23c', trim: '#c23b2c', hair: '#3a2720' }, 5.05, -3.75, 60, 0.68, 27); K.pose(A, { R: [0.12, 0.92, 0.25], L: [0.35, 0.2, 0.2], hip: 0.96 }, 1, 'cut').gaze(A, [5.8, 3, -4.1], 0.7, 1); always(K, 'y', (t) => 0.26 * Math.max(0, wave(t, 17)) ** 0.8); always(K, 'hip', (t) => -0.12 * Math.max(0, -wave(t, 17))); always(K, 'ry', (t) => 0.12 * wave(t, 17)); always(K, 'high', () => 0.4); moods(K, ['ngeden.3', 'kagum.1', 'ngeden.1', 'sedih.1'], 26);
+  const K = who('pasar_anak_balon', 'billy', { shirt: '#f0c23c', trim: '#c23b2c', hair: '#3a2720' }, 6.6, -4.5, 60, 0.68, 27); K.pose(A, { R: [0.12, 0.92, 0.25], L: [0.35, 0.2, 0.2], hip: 0.96 }, 1, 'cut').gaze(A, [7.4, 3, -4.8], 0.7, 1); always(K, 'y', (t) => 0.26 * Math.max(0, wave(t, 17)) ** 0.8); always(K, 'hip', (t) => -0.12 * Math.max(0, -wave(t, 17))); always(K, 'ry', (t) => 0.12 * wave(t, 17)); always(K, 'high', () => 0.4); moods(K, ['ngeden.3', 'kagum.1', 'ngeden.1', 'sedih.1'], 26);
 }
 /* ───────── Tukang sapu ───────── */
 {
@@ -92,6 +92,14 @@ for (const [id, base, over, x, z, yaw, o, c] of [['pasar_gosip_a', 'bloom_ruth',
     const d = (t: number) => t * 0.165 + i * 2.1, way: Way = (t) => track.at(d(t)), h = who(`pasar_simpai_${i}`, 'billy', over, ...way(A), 90, i ? 0.66 : 0.72, 33 + i); run(h, A, Z, way, { arms: 'pump', lean: 9 }); moods(h, ['senang.3', 'tawa.1', 'senang.2'], 40, i * 9);
     prop(() => hoop(0.3), (t) => { const [x, z] = track.at(d(t) + 0.75), [x2, z2] = track.at(d(t) + 0.85), g = new T.Quaternion().setFromAxisAngle(v(0, 1, 0), Math.atan2(-(z2 - z), x2 - x)); return { p: world(v(x, 0.315, z), 0), q: g.multiply(new T.Quaternion().setFromEuler(new T.Euler(0.08 * wave(t, 30), 0, -d(t) / 0.3))) }; });
   }
+}
+/* ───────── Di ujung jalan, belakang gerobak: dua kawan lama bertemu, dan anak yang melompat di antara mereka ───────── */
+{
+  const C = who('pasar_kawan_a', 'eli', { shirt: '#3f8f86', trim: '#4a3328' }, -11, -1.6, 122, 1.02, 41), D = who('pasar_kawan_b', 'hank', { shirt: '#c25b8a', trim: '#f5d27a' }, -10.2, -2.3, -52, 1, 42);
+  C.pose(A, { hip: 0.965, R: [0.2, 0.7, 0.4], L: [0.2, -0.5, 0.4] }, 1, 'cut'); D.pose(A, { hip: 0.96, L: [0.25, 0.1, 0.55], R: [0.25, -0.2, 0.5] }, 1, 'cut');
+  always(C, 'rx', (t) => 0.22 * wave(t, 15)); always(C, 'ry', (t) => 0.12 * wave(t, 30)); always(C, 'bend', (t) => 5 + 7 * Math.abs(wave(t, 40))); always(C, 'hr', (t) => 8 * wave(t, 52)); moods(C, ['tawa.1', 'senang.3', 'senang.2'], 34);
+  always(D, 'ly', (t) => 0.25 * wave(t, 24)); always(D, 'lz', (t) => 0.2 * wave(t, 24, 0.25)); always(D, 'bend', (t) => 4 + 6 * Math.abs(wave(t, 40, 0.4))); always(D, 'hr', (t) => 9 * wave(t, 46, 0.3)); moods(D, ['senang.2', 'tawa.2', 'sadar.3'], 38, 12);
+  const N = who('pasar_anak_lompat', 'billy', { shirt: '#4a8fe0', trim: '#f7e3a0', hair: '#5a3a24' }, -10.5, 2.4, 100, 0.68, 43); N.pose(A, { A: [0.5, 0.35, 0.2], hip: 0.96 }, 1, 'cut'); always(N, 'y', (t) => 0.24 * Math.max(0, wave(t, 16)) ** 0.8); always(N, 'hip', (t) => -0.1 * Math.max(0, -wave(t, 16))); always(N, 'yaw', (t) => 40 * wave(t, 96)); always(N, 'ly', (t) => 0.4 * wave(t, 16)); always(N, 'ry', (t) => 0.4 * wave(t, 16)); moods(N, ['senang.3', 'tawa.1', 'senang.1'], 32);
 }
 /* ───────── Kakek mengejar ayam. Hampir. Menerkam. Lepas lagi ───────── */
 {
@@ -148,7 +156,7 @@ for (const s of [-1, 1]) {
   S.pose(A, { L: [0.05, -0.3, 0.6], R: [0.05, -0.3, 0.6], hip: 0.955 }, 1, 'cut'); for (const k of ['ly', 'ry'] as const) always(S, k, (t) => { const u = beat(t); return u < 0.2 ? 0.45 * Math.sin((u / 0.2) * Math.PI) : -0.12 * Math.max(0, Math.sin(((u - 0.75) / 0.25) * Math.PI)); }); always(S, 'hip', (t) => -0.05 * Math.max(0, Math.sin(((beat(t) - 0.75) / 0.25) * Math.PI))); always(S, 'hr', (t) => 7 * wave(t, 48)); always(S, 'hp', (t) => 14 * Math.max(0, Math.sin(beat(t) * Math.PI))); moods(S, ['teriak.1', 'kagum.1', 'senang.2', 'teriak.1'], 30);
   prop(() => fruit('melon', 0.15), (t) => { const u = beat(t), y = u > 0.1 && u < 0.75 ? 4 * 0.95 * ((u - 0.1) / 0.65) * (1 - (u - 0.1) / 0.65) : 0; return { p: S.part('L', t).lerp(S.part('R', t), 0.5).add(v(0, 0.13 + y, 0)), e: [t * 0.14, 0, 0.3] }; });
   for (const [i, over] of [{ shirt: '#f5b83d', trim: '#3a5f8a', hair: '#e0b355' }, { shirt: '#4f86c6', trim: '#f7e3a0', hair: '#4a3020', skin: '#d29a74' }].entries()) {
-    const a = (t: number) => (t / 66 - i * 0.12) * TAU, way: Way = (t) => [-7.3 + 2.2 * Math.cos(a(t)), 4.9 + 1.5 * Math.sin(a(t))], h = who(`pasar_kejar_${i}`, 'billy', over, ...way(A), 0, 0.7, 60 + i); run(h, A, Z, way, { arms: i ? 'fist' : 'up', lean: 10 }); moods(h, i ? ['senang.3', 'ngeden.3', 'tawa.1'] : ['tawa.1', 'teriak.1', 'senang.3'], 32, i * 7);
+    const a = (t: number) => (t / 66 - i * 0.12) * TAU, way: Way = (t) => [-7.6 + 2.0 * Math.cos(a(t)), 8.6 + 1.4 * Math.sin(a(t))], h = who(`pasar_kejar_${i}`, 'billy', over, ...way(A), 0, 0.7, 60 + i); run(h, A, Z, way, { arms: i ? 'fist' : 'up', lean: 10 }); moods(h, i ? ['senang.3', 'ngeden.3', 'tawa.1'] : ['tawa.1', 'teriak.1', 'senang.3'], 32, i * 7);
   }
 }
 for (const h of sellers) extras.push({ h, look: { ...CAST.find((c) => c.id === 'hank')!, shirt: '#d9803a', trim: '#5b8f4a', scale: 1.04 } });
@@ -165,7 +173,7 @@ export function buildPasar(set: T.Group) {
   for (const [x, z, y, h, i] of [[-4.85, -5.95, 12, 0, 1], [-4.8, -5.95, 30, 0.45, 2], [6.75, -5.95, -10, 0, 3], [-10.6, 3.1, 40, 0, 4], [7.0, 11.4, 8, 0, 5], [12.4, 1.4, 60, 0, 6]] as const) at(crate(i).group, x, z, y, h);
   const pile = new Toy(0.006), org = toon(0xea7a24), stem = toon(0x5c7a34); for (const [x, y, z, r] of [[4.55, 0.13, -4.3, 0.16], [4.85, 0.12, -4.45, 0.14], [4.68, 0.33, -4.4, 0.13], [-5.75, 0.14, -4.95, 0.17], [4.05, 0.14, 11.0, 0.17], [4.35, 0.12, 11.2, 0.14]] as const) pile.ball(org, [x, y, z], [r * 1.12, r * 0.86, r * 1.12], undefined, 18).rod(stem, [x, y + r * 0.8, z], [x + 0.02, y + r * 1.2, z], 0.018, 0.013, 7); at(pile.done(true, true), 0, 0);
   const post = new Toy(0.006), wood = toon(0x9a6a3c), POSTS: Array<[number, number]> = [[-5.2, -6.9], [7.2, -6.9], [-5.6, 5.6], [7.6, 5.6]]; for (const [x, z] of POSTS) post.rod(wood, [x, 0, z], [x, 4.75, z], 0.06, 0.045, 12).ball(toon(0xf5b83d), [x, 4.8, z], 0.085, undefined, 14).add(wood, new T.CylinderGeometry(0.16, 0.2, 0.16, 14), [x, 0.08, z]); at(post.done(true, true), 0, 0);
-  const lines: Array<[P3, P3, number]> = [[[-5.2, 4.65, -6.9], [7.2, 4.65, -6.9], 1.0], [[-5.2, 4.6, -6.9], [7.6, 4.6, 5.6], 0.55], [[7.2, 4.6, -6.9], [-5.6, 4.6, 5.6], 0.55], [[-5.2, 4.6, -6.9], [-13.4, 4.3, -8.2], 0.7], [[7.2, 4.6, -6.9], [15.4, 4.3, -8.2], 0.7], [[-5.6, 4.6, 5.6], [7.6, 4.6, 5.6], 1.0]];
+  const lines: Array<[P3, P3, number]> = [[[-5.2, 4.65, -6.9], [7.2, 4.65, -6.9], 1.0], [[-5.2, 4.6, -6.9], [7.6, 4.6, 5.6], 0.55], [[7.2, 4.6, -6.9], [-5.6, 4.6, 5.6], 0.55], [[-5.2, 4.6, -6.9], [-13.4, 4.3, -8.2], 0.7], [[7.2, 4.6, -6.9], [15.4, 4.3, -8.2], 0.7], [[-5.6, 4.6, 5.6], [7.6, 4.6, 5.6], 0.3]];
   const strings = lines.map(([a, b, sag], i) => { const l = bunting(a, b, { sag, seed: i }); at(l.group, 0, 0); return l; }), wash = laundry(3.6); at(wash.group, -9.6, -5.0, 14);
   set.add(bunch.group); at(see.group, SEE.x, SEE.z, SEE.yaw); at(parasol(), 8.7, -3.9, 20, 0.02, 1.0).visible = false;
   const views = extras.map(({ h, look }) => { const view = new StickmanView(), wardrobe = new Wardrobe(look, view); view.selectRing.visible = false; set.add(view.group);

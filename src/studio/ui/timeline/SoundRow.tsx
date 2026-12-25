@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { openFiles } from '../../../desktop';
 import { readSound } from '../../../sound/film';
-import { RECORDINGS } from '../../../sound/library';
+import { RECORDINGS, SHELVES } from '../../../sound/library';
 import { addMedia } from '../../media';
 import type { SoundBus } from '../../rigmoSession';
 import { FPS } from '../../scene';
@@ -57,8 +57,9 @@ export function SoundRow() {
   };
   const pick = (): MenuList => [
     { label: 'From File…', run: () => void fromFile() },
-    '-',
-    ...Object.values(RECORDINGS).map((r) => ({ label: r.name, meta: `${Math.round(r.sec)} s`, run: () => void place(`/audio/${r.file}`, r.file.startsWith('music/') ? 'music' : 'ambience') })),
+    ...SHELVES.flatMap((shelf) => ['-' as const, { heading: shelf }, ...Object.values(RECORDINGS).filter((r) => r.shelf === shelf).map((r) => ({
+      label: r.name, title: r.about, meta: `${r.sec < 10 ? r.sec : Math.round(r.sec)} s`, run: () => void place(`/audio/${r.file}`, shelf === 'Music' ? 'music' : 'ambience'),
+    }))]),
   ];
   return lanes.map((lane, n) => (
     <Row

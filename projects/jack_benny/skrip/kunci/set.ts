@@ -117,7 +117,9 @@ export function build(world: FilmSetWorld): FilmSet {
   nest.position.set(NEST[0], NEST[1] - 0.46, NEST[2]);
   wagon.group.add(nest);
   set.add(key);
-  { const t = new Toy(0.005); t.ball(toon(0xee7566), [0, 0.018, 0], [0.05, 0.05, 0.05]).ball(toon(0xfbb9ac), [0.014, 0.05, 0.02], [0.013, 0.01, 0.01]); bump.add(t.done()); }
+  // Benjol: gundukan sewarna kulit yang memerah ke ujungnya. Yang kedua muncul setelah kepalanya kena atap.
+  const lump = (r: number) => { const t = new Toy(0.0035); t.ball(toon(0xdca681), [0, 0, 0], [r, r * 0.62, r], undefined, 28).ball(toon(0xe19072), [0, r * 0.4, 0], [r * 0.72, r * 0.6, r * 0.72], undefined, 26).ball(toon(0xe4705c), [0, r * 0.82, 0], [r * 0.4, r * 0.34, r * 0.4], undefined, 22).ball(toon(0xffd9cc), [r * 0.16, r * 1.02, r * 0.16], [r * 0.1, r * 0.07, r * 0.1], undefined, 12); return t.done(); };
+  const bump2 = lump(0.036); bump.add(lump(0.046));
   const loose = props.map((q) => { const o = q.make(); o.visible = false; set.add(o); return { o, at: q.at }; });
   const onHead = worn.map((q) => ({ ...q, o: null as T.Object3D | null }));
   const bands = ropes.map((r) => { const b = band(); set.add(b.mesh); return { ...b, r }; });
@@ -135,7 +137,7 @@ export function build(world: FilmSetWorld): FilmSet {
   const strap = straps(), off = show.marks.get('karet lepas') ?? 1e9;
   return {
     update(sec: number, cast: FilmSetActors) {
-      const t = Math.min(sec * FPS, show.length - 0.001), shot = show.shotAt(t);
+      const t = Math.min(show.script(sec * FPS), show.length - 0.001), shot = show.shotAt(t);
       wagon.group.matrix.copy(onWagon(t));
       wagon.group.matrixWorldNeedsUpdate = true;
       wagon.near.visible = !!shot.near;
@@ -153,8 +155,12 @@ export function build(world: FilmSetWorld): FilmSet {
       } else if (t < keyLife.gone) {
         const toss = keyToss(t);
         bird.root.updateMatrixWorld(true);
-        bird.head.localToWorld(key.position.set(0, toss.on ? 0.12 + toss.up : -0.004, 0.1));
-        key.quaternion.setFromEuler(ke.set(toss.on ? toss.spin : 0.2 * Math.sin(t * 0.5), 0.5, 0));
+        bird.head.localToWorld(key.position.set(0, -0.004, 0.1));
+        if (toss) {
+          // Melayang di atas paruh, berputar di titik tengahnya, lalu masuk dengan gigi kunci lebih dulu.
+          key.quaternion.setFromEuler(ke.set(0, 0.5, toss.turn)); key.scale.setScalar(toss.size);
+          key.position.add(v(0, toss.up, 0)).add(v(0, 0.15 * toss.size, 0).applyQuaternion(key.quaternion));
+        } else key.quaternion.setFromEuler(ke.set(0.2 * Math.sin(t * 0.5), 0.5, 0));
       } else if (t < eggLife.take) {
         key.position.copy(eggSpot(t)).add(v(0, 0.2 + 0.05 * Math.min(1, (t - eggLife.open) / 8), 0));
         key.quaternion.setFromEuler(ke.set(0, t * 0.12, 0));
@@ -194,6 +200,9 @@ export function build(world: FilmSetWorld): FilmSet {
       if (jv) {
         if (bump.parent !== jv.headGroup) { jv.headGroup.add(bump); bump.position.set(-0.055, 0.085, 0.148); bump.rotation.set(1.0, 0, 0.3); }
         bump.visible = grow > 0; bump.scale.setScalar(Math.max(0.01, grow));
+        const b1 = show.marks.get('benjol 2') ?? 1e9, more = t < b1 ? 0 : Math.min(1.3, (t - b1) / 3) * (t < b1 + 5 ? 1 : 0.77);
+        if (bump2.parent !== jv.headGroup) { jv.headGroup.add(bump2); bump2.position.set(0.052, 0.094, 0.14); bump2.rotation.set(0.95, 0, -0.34); }
+        bump2.visible = more > 0; bump2.scale.setScalar(Math.max(0.01, more));
         const hat = jv.headGroup.getObjectByName('Hat');
         // Hanya saat Jack digambar: letak topinya baru dikembalikan oleh gambarnya sendiri, kalau tidak topinya naik terus.
         if (hat && grow > 0 && jv.group.visible) { hat.position.y += 0.03 * grow; hat.rotation.x -= 0.2 * grow; }
@@ -218,9 +227,9 @@ export function build(world: FilmSetWorld): FilmSet {
     hide() {
       world.scene.remove(set);
       // Yang menempel di badan tokoh dan kuda ikut dilepas, kalau tidak tertinggal saat skripnya dimuat ulang.
-      for (const o of [bump, mane, strap, ...onHead.map((w) => w.o)]) o?.removeFromParent();
+      for (const o of [bump, bump2, mane, strap, ...onHead.map((w) => w.o)]) o?.removeFromParent();
     },
   };
 }
 registerFilmSet(ID, { build });
-registerStage(ID, { show, origin: ORIGIN, cast: { jack: 'jb_jack', benny: 'jb_benny', walt: 'jb_walt', moe: 'moe', rosa: 'jb_rosa', billy: 'billy', clara: 'clara', hank: 'hank', doc: 'doc' } });
+registerStage(ID, { show, origin: ORIGIN, cast: { jack: 'jb_jack', benny: 'jb_benny', walt: 'jb_walt', moe: 'moe', rosa: 'jb_rosa', billy: 'billy', clara: 'clara', hank: 'hank', doc: 'doc' }, horses: [{ id: 'dusty', coat: 'buckskin', x: 4.75, z: 0, yaw: 90 }] });

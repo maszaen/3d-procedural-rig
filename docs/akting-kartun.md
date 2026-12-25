@@ -1,22 +1,23 @@
 # Akting kartun
 
-Mesin untuk film tanpa dialog: gerak cepat, regang dan gepeng, wajah yang ganti beberapa kali per detik. Pemerannya sama
+Mesin untuk film anak: gerak yang dilebihkan, regang dan gepeng, wajah yang sering ganti, dengan atau tanpa dialog. Pemerannya sama
 dengan semua film (`StickmanView`, kostum dari `src/studio/cast.ts`), yang berbeda hanya cara menggerakkannya. Contoh
 lengkap: `projects/jack_benny/skrip/kunci/`.
 
 | Bagian | Berkas |
 | --- | --- |
-| `Show`: deret shot, kamera, tanda waktu | `src/sim/acting/show.ts` |
-| `Human`: pose, wajah, tatapan, tangan menempel, langkah kaki, topi | `src/sim/acting/human.ts` |
-| `Hen`: ayam, cara menulisnya sama | `src/sim/acting/hen.ts` |
+| `Show`: deret adegan, kamera, tempo, tanda waktu | `src/sim/acting/show.ts` |
+| `Human`: pose, wajah, tatapan, bicara, tangan menempel, langkah kaki, topi | `src/sim/acting/human.ts` |
+| `Hen`: ayam, cara menulisnya sama. `gape` = paruh kartun yang menganga lebar | `src/sim/acting/hen.ts` |
 | `FACES`: semua wajah, namanya `rasa.nomor` | `src/sim/acting/faces.ts` |
 | `Channel`: cara satu nilai bergerak | `src/sim/acting/curve.ts` |
 | Percikan, benda slapstick, pasar, huruf judul | `burst.ts`, `slapstick.ts`, `fair.ts`, `letters.ts` di `src/assets` |
 
 ## Menulis satu shot
 
-Waktu dalam frame (24 per detik). `f(12)` adalah frame ke-12 shot itu, jadi panjang satu shot bisa digeser dan semua
-sesudahnya ikut.
+Ada dua jam. Akting ditulis dalam **frame akting**, `f(12)` = frame ke-12 adegan itu, jadi panjang satu adegan bisa digeser
+dan semua sesudahnya ikut. Gambar dan suara berjalan dalam **frame film** (24 per detik). `new Show(1.4)` berarti satu frame
+akting lamanya 1,4 frame film. `show.film(t)` dan `show.script(T)` menerjemahkan bolak-balik.
 
 ```ts
 show.shot('raih', 94, { cam: [{ f: 0, eye: [2, 1.9, 5], at: [0, 1.6, 0], mm: 35, via: 'out' }, { f: 94, eye: [1.4, 1.8, 4], at: [0.4, 1.6, 0], mm: 40 }] }, (f) => {
@@ -35,11 +36,28 @@ show.shot('raih', 94, { cam: [{ f: 0, eye: [2, 1.9, 5], at: [0, 1.6, 0], mm: 35,
 | `wind` | Mundur dulu baru maju |
 | `soft`, `line`, `cut` | Halus, rata, langsung |
 
-`kick` menambah satu hentakan, `layer` menambah rumus, `tremble` membuat gemetar, `hop` melompat.
+`kick` menambah satu hentakan, `layer` menambah rumus, `tremble` membuat gemetar, `hop` melompat, `fidget` gelisah kecil
+selagi menunggu, `talk` menggerakkan mulut menurut bentuk hurufnya.
+
+## Tempo dan kamera panjang
+
+| Pilihan adegan | Gunanya |
+| --- | --- |
+| `join: true` | Menyambung ke adegan sebelumnya tanpa potongan. Kamera berputar atau zoom ke kejadian berikutnya |
+| `wait: [[31, 1.2]]` | Menahan pose di frame akting 31 selama 1,2 detik film, supaya kejadiannya sempat dimengerti |
+| `tempo: [[35, 41, 4]]` | Gerak lambat 4 kali di antara dua frame itu |
+| `pace: 1.8` | Seluruh adegan memakai laju sendiri |
+| `cam` | Kunci `{ f, eye, at, mm, via }`. Yang tidak ditulis sama dengan sebelumnya. `add` = frame akting sesudah `f`, untuk kunci di dalam `wait` |
+
+`eye` dan `at` boleh berupa fungsi dari `t`: kameranya mengikuti benda atau kepala. `calm(titik, 4)` membuatnya tenang.
+`npm run scene ... --kamera` menulis semuanya sebagai kunci Studio biasa, satu kamera per gambar panjang.
+
+`human.surface = (x, z, on) => tinggi` memberi pijakan. Telapak, ujung sepatu, dan tangan tidak pernah turun di bawahnya, juga
+di tengah jatuh, duduk, atau berguling.
 
 ## Yang sering salah
 
-- Pose pembuka shot ditulis di `f(-0.5)` dengan `'cut'`. Kalau di `f(-1)`, frame terakhir shot sebelumnya ikut melompat.
+- Pose pembuka sesudah potongan ditulis di `f(-0.5)` dengan `'cut'`. Kalau di `f(-1)`, frame terakhir shot sebelumnya ikut melompat.
   Tangan, kepala, langkah, topi, dan lompatan yang masih bergerak berhenti di potongan itu.
 - `layer` yang selesai bersama shot berakhir di `f(panjang) - 0.1`.
 - Sasaran `gaze` tidak boleh dihitung dari badan tokoh yang sama, misalnya benda yang ia pegang. Pakai titik tetap.
@@ -55,12 +73,14 @@ Mata melotot hanya ada di keluarga `syok`, untuk kejadian yang benar-benar menga
 ## Memeriksa
 
 ```bash
-npm run akting -- <project> <scene> 100-220:5 400-460:1   # lembar frame di panggung kosong, 0,15 detik per frame
-npm run akting -- <project> <scene> 100-220 --mata=x,y,z,tx,ty,tz,mm   # dari kamera sendiri
+npm run akting -- <project> <scene> 100-220:5 400-460:1   # lembar frame film di panggung kosong, 0,15 detik per frame
+npm run akting -- <project> <scene> raih:12 sundul:9        # per nama adegan
+npm run akting -- <project> <scene> 100-220 --mata=x,y,z,tx,ty,tz,mm/x,y,z,tx,ty,tz,mm   # dari satu atau beberapa kamera sendiri
+npm run akting -- <project> <scene> --daftar              # nama dan letak semua adegan
 npm run akting -- <project> <scene> --cek                 # muka yang terpotong atau tertutup, per shot
 npm run akting -- --wajah                                 # semua wajah
 ```
 
 Film set-nya memanggil `registerStage` sesudah `registerFilmSet`, dengan id yang sama. Panggung kosong hanya untuk gerak,
 wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat
-semua framenya, sisanya paling jarang tiap 5 frame (0,2 detik).
+semua framenya, sisanya paling jarang tiap 12 frame (0,5 detik).

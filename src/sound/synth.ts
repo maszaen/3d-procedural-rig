@@ -65,7 +65,8 @@ function glide({ ctx, to, at }: Out, type: OscillatorType, pitch: Array<[number,
   osc.stop(at + end + 0.02);
 }
 
-const CUES: Record<Sound, (o: Out) => void> = {
+/** Yang punya rekaman boleh tidak ada di sini; test-sound.ts memastikan tiap efek berbunyi. */
+const CUES: Partial<Record<Sound, (o: Out) => void>> = {
   trainWhistle(o) {
     pluck(o, 415.3, 1.35, 0.16);
     pluck(o, 523.25, 1.35, 0.13, 'triangle', 4);
@@ -92,7 +93,7 @@ const CUES: Record<Sound, (o: Out) => void> = {
     pluck(o, 1174.66, 1.1, 0.1, 'sine', 5);
     pluck(o, 1760, 0.7, 0.05, 'sine');
   },
-  chime: (o) => CUES.bell(o),
+  chime: (o) => CUES.bell!(o),
   gunshot(o) {
     // Letusan tajam, dentum rendah, lalu gema lembah.
     noise(o, 0.09, 0.55, 2600, 0.5);
@@ -100,7 +101,7 @@ const CUES: Record<Sound, (o: Out) => void> = {
     pluck(o, 58, 0.32, 0.42, 'sine');
     noise({ ...o, at: o.at + 0.05 }, 1.6, 0.12, 700, 0.7, 'lowpass');
   },
-  rifle: (o) => CUES.gunshot(o),
+  rifle: (o) => CUES.gunshot!(o),
   gunCock: (o) => noise(o, 0.05, 0.2, 2400, 3),
   snort: (o) => noise(o, 0.35, 0.14, 500, 1),
   punch(o) {
@@ -110,7 +111,7 @@ const CUES: Record<Sound, (o: Out) => void> = {
   click: (o) => noise(o, 0.035, 0.14, 1800, 3),
   tap: (o) => pluck(o, 220, 0.1, 0.14),
 };
-export const synthCue = (sound: Sound, o: Out) => CUES[sound](o);
+export const synthCue = (sound: Sound, o: Out) => CUES[sound]?.(o);
 
 /** Ketukan perdelapan yang sedang berjalan pada detik film `sec`. */
 export const beatAt = (mood: MoodId, sec: number) => Math.floor((sec * MOODS[mood].bpm) / 30);
