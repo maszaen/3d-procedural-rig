@@ -10,10 +10,12 @@
  */
 import type * as THREE from 'three';
 import { balloons, banjo, broom, bunting, candyRack, hammer, handFan, ladder, laundry, marketStall, mug, seesaw, stilt, strawBale } from './fair';
+import { drumStick, fieldDrum, medicineBottle, rifle, silverDollar, springBoard, timber } from './fieldProps';
 import { goldBar, goldChest, satchel } from './goldProps';
 import { apple, crate, lunchPail, payBag, pocketWatch, stone, watchChain } from './handProps';
 import { henModel, henNest } from './hen';
 import { jailWagon } from './jailWagon';
+import { nooseKnot } from './rope';
 import { bigKey, corn, egg, feather, handMirror, hoop, lollipop, padlock, parasol, pie, pieTower, rollingPin, slingshot, tomato, tray, wig } from './slapstick';
 import { emptySacks, handTruck, lantern, ledger, pickaxe, ropeCoil, waterBarrel } from './westProps';
 import { buildAnfoLoadingTruck, buildBlastholeDrillRig, buildSeismographStation } from '../sim/vehicles/miningBlastAssets';
@@ -45,6 +47,14 @@ export const ASSETS = {
   pay_bag: { group: 'Handheld', name: 'Pay Pouch', about: 'Canvas pouch printed with the crew name.', build: () => payBag('WEST') },
   apple: { group: 'Handheld', name: 'Apple', about: 'Red apple with a stem.', build: () => apple() },
   stone: { group: 'Handheld', name: 'Rock', about: 'A fist-sized rock.', build: () => stone() },
+  silver_dollar: { group: 'Handheld', name: 'Silver Dollar', about: '38 mm coin with a raised star, lettering and a reeded edge. Pinched with `Human.pinched`.', build: () => silverDollar() },
+  medicine_bottle: { group: 'Handheld', name: 'Medicine Bottle', about: 'Small corked glass bottle with a paper label. Hangs at the neck with `Pendant`.', build: () => medicineBottle() },
+  rifle: { group: 'Old West', name: 'Army Rifle', about: 'Single-shot rifle, barrel along +z, sights along +y. Held at rest with `orderArms`.', build: () => rifle() },
+  field_drum: { group: 'Old West', name: 'Field Drum', about: 'Red army snare drum with rope tension and hoops. Played with `drummer`.', build: () => fieldDrum() },
+  drum_stick: { group: 'Handheld', name: 'Drumstick', about: 'Held at the origin, tip along +z.', build: () => drumStick() },
+  timber: { group: 'Old West', name: 'Squared Timber', about: 'Hewn beam along +z with grain, checks and end rings. Length and thickness can be chosen.', build: () => timber(2.4) },
+  spring_board: { group: 'Old West', name: 'Plank', about: 'Long worn plank that bends under a person. Moves with `Lever`.', build: () => springBoard(-1.2, 1.2).group },
+  noose_knot: { group: 'Old West', name: 'Hanging Knot', about: 'Six wraps of thick hemp. The whole rope with its loop is `HangRope`.', build: () => nooseKnot().group },
   crate: { group: 'Old West', name: 'Cargo Crate', about: 'Plank crate that two hands can lift.', build: () => crate().group, solid: [0.6, 0.45, 0.45] },
   water_barrel: { group: 'Old West', name: 'Water Barrel', about: 'Wooden barrel with iron hoops, filled with water.', build: () => waterBarrel(), solid: [0.6, 0.6, 0.9] },
   hand_truck: { group: 'Old West', name: 'Hand Truck', about: 'Two-wheeled cart for the cargo deck.', build: () => handTruck() },

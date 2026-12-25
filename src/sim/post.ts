@@ -250,12 +250,26 @@ export class GradePass extends Pass {
  */
 class SceneRenderPass extends Pass {
   camera: THREE.Camera;
+  /** Piksel yang hitungan cahayanya gagal (bukan angka) diganti rata-rata tetangganya. Kalau lolos, efek fokus dan pendar melebarkannya jadi bulatan hitam. */
   private copyMat = new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: null } },
     vertexShader: VS,
     fragmentShader: /* glsl */ `
       varying vec2 vUv; uniform sampler2D tDiffuse;
-      void main(){ gl_FragColor = texture2D(tDiffuse,vUv); }`,
+      bool sound(const in vec3 c){ return all(greaterThanEqual(c, vec3(-65504.))) && all(lessThanEqual(c, vec3(65504.))); }
+      void main(){
+        vec4 color = texture2D(tDiffuse,vUv);
+        if (!sound(color.rgb)) {
+          ivec2 at = ivec2(gl_FragCoord.xy), end = textureSize(tDiffuse, 0) - 1;
+          vec4 sum = vec4(0.);
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec3 beside = texelFetch(tDiffuse, clamp(at + ivec2(x, y), ivec2(0), end), 0).rgb;
+            if (sound(beside)) sum += vec4(beside, 1.);
+          }
+          color = vec4(sum.rgb / max(sum.a, 1.), 1.);
+        }
+        gl_FragColor = color;
+      }`,
     depthTest: false,
     depthWrite: false,
   });

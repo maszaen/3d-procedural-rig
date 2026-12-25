@@ -36,7 +36,7 @@ kalau tempatnya harus berbeda, misalnya kota sebelum dan sesudah kebakaran.
 
 | Folder | Isi | Boleh memakai |
 | --- | --- | --- |
-| `src/sim` | Dunia dan gerak: manusia, kuda, kendaraan, kereta, medan, map. `acting` = [akting kartun](akting-kartun.md) | `look`, `assets` |
+| `src/sim` | Dunia dan gerak: manusia, kuda, kendaraan, kereta, medan, map. `acting` = [akting](akting-kartun.md), biasa dan kartun | `look`, `assets` |
 | `src/look` | Cahaya, langit, kabut, filter warna. Satu shader untuk semua | |
 | `src/maps` | Daftar base map dan sidik jarinya (`lock.json`) | `sim` |
 | `src/assets` | Benda siap pakai, asap dan debu | `sim` |

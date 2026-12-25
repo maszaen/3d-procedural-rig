@@ -19,7 +19,7 @@ export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 export type LineId = keyof typeof LINES;
 /** Tengah kereta di Copper Valley: persimpangan Main Street, gereja dan gunung di belakangnya. Satu frame akting = 1,4 frame
  *  film; naikkan untuk film yang lebih tenang. Musik pasarnya sepuluh frame akting per ketukan. */
-export const stage = new Stage<LineId>({ id: 'jb_01_kunci', origin: [-1.5, 0, 1.6], pace: 1.4, seed: 1887, lines: LINES as unknown as Record<LineId, Line> });
+export const stage = new Stage<LineId>({ id: 'jb_01_kunci', origin: [-1.5, 0, 1.6], pace: 1.4, seed: 1887, elastic: true, lines: LINES as unknown as Record<LineId, Line> });
 export const { show, bursts, cue, inSet, origin: ORIGIN } = stage;
 export const { say, secs, beat, queue, on, word } = stage.dialog;
 export const { prop, wear, onLens, band } = stage.things;

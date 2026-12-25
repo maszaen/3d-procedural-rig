@@ -6,6 +6,7 @@
  * `film(t)` dan `script(T)` memindahkan waktu dari satu jam ke jam lainnya.
  */
 import type { Vector3 } from 'three';
+import type { Solid } from './anatomy';
 import type { Human, V3 } from './human';
 
 /** Titik yang ditatap kamera atau letaknya: tetap, atau mengikuti benda. */
@@ -167,6 +168,8 @@ export interface ActingStage {
   people?: Record<string, Human>;
   cues?: Array<{ t: number; name: string; gain: number }>;
   voices?: Array<{ t: number; id: string; who: string; gain: number }>;
+  /** benda padat map di sekitar panggung, digambar sebagai pengganti map di panggung uji */
+  solids?: readonly Solid[];
 }
 export const stages = new Map<string, ActingStage>();
 /** Dipanggil dari film set sesudah `registerFilmSet`, dengan id yang sama. `Stage.open` sudah melakukannya. */

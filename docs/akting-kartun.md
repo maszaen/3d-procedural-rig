@@ -1,12 +1,33 @@
-# Akting kartun
+# Akting
 
-Mesin film kartun: gerak yang dilebihkan, regang dan gepeng, wajah yang sering ganti, dialog dengan mulut yang mengikuti kata,
-latar yang sibuk, dan suaranya. Pemerannya sama dengan semua film (`StickmanView`, kostum dari `src/studio/cast.ts`), yang berbeda
+Mesin film akting, untuk film biasa maupun kartun yang dilebihkan: gerak, wajah yang sering ganti, tangan berjari, dialog dengan
+mulut yang mengikuti kata, latar yang hidup, dan suaranya. Pemerannya sama dengan semua film (`StickmanView`, kostum dari `src/studio/cast.ts`), yang berbeda
 hanya cara menggerakkannya.
 
 Semuanya milik aplikasi dan dipakai film mana pun lewat `rigmo/...`. Folder film hanya berisi cerita: urutan adegan, pose, kamera,
 dan penempatan. Butuh gerak, benda, kesibukan, atau bunyi yang belum ada? Tambahkan ke modul di bawah, lalu pakai dari sana.
-Contoh lengkap: `projects/jack_benny/skrip/kunci/`.
+Contoh lengkap: `projects/the_last_bloom/skrip/jembatan/` (film biasa) dan `projects/jack_benny/skrip/kunci/` (kartun).
+
+## Badan sungguhan atau badan karet
+
+| | Film biasa (bawaan) | Kartun (`elastic: true` di `Stage`) |
+| --- | --- | --- |
+| Lengan | Panjangnya tetap, siku berbatas, selalu lewat di luar kepala, badan, dan benda padat | Memanjang seperti karet, sendi bebas |
+| Tangan | Berjari: `hand(t, 'R', 'cubit', 6, { roll, flex, dev })`, sebelas bentuk di `HAND_SHAPES` | Bola tanpa jari |
+| Tatapan | Sampai ke sasarannya: mata dulu, lalu kepala, lalu punggung ikut berputar | Kepala ikut sebesar `head` |
+| Kaki | Kiri dan kanan bergantian, kedua telapak sempat menapak bersama. `stride: 3.2` = orang berjalan di 24 frame per detik | Langkah secepat kilat |
+| Cara bergerak | `'soft'`, `pace: 1` | `'snap'`, `'pop'`, `pace: 1.4` |
+
+Tangan yang tidak mungkin sampai (menyeberang kepala, di balik jeruji) bergeser ke sisi lengannya sendiri, tidak pernah
+menembus. Benda padat ditulis sekali: `stage.solids.push(solidBox('pagar', letak, ukuran), solidRod('tiang', dari, ke, r))`.
+Pagar, tiang, dan gelagar yang ada di map juga ditulis di sana. `filmRules` memeriksa seluruh badan terhadapnya.
+
+```ts
+kapten.pin('R', f(20), f(44), saku, { by: 'pinch', in: 12, out: 9 });       // yang menempel: 'palm', 'pinch' (ujung jempol dan telunjuk), 'wrist'
+rekrut.pin('L', f(18), f(70), pagar, { by: 'palm' }).hand(f(18), 'L', 'genggam', 9);
+prop(silverDollar, (t) => kapten.pinched('R', t, 0.019));                    // benda pipih dicubit di tepinya
+stage.footsteps(kapten, 'langkah', f(0), f(90), (t) => keras(t));            // bunyi tepat saat sepatunya menapak
+```
 
 ## Film baru
 
@@ -42,6 +63,12 @@ export default { project: 'project', title: 'Judul', map: 'copper_valley', look:
 | Adegan dan kamera | `sim/acting/show` | `Show`: deret adegan, kamera, tempo, tanda waktu. `calm` untuk kamera yang mengikuti dengan tenang |
 | Pemain | `sim/acting/human`, `hen`, `horse` | `Human`, `Hen` (`gape` = paruh menganga), `HorseActor`: kuda yang mengunyah, mengibas, kaget, menoleh |
 | Wajah | `sim/acting/faces` | `FACES`, namanya `rasa.nomor` |
+| Tangan dan sendi | `sim/acting/handshapes`, `anatomy` | `HAND_SHAPES`, batas sendi `JOINT`, benda padat `solidBox` dan `solidRod` |
+| Diam yang hidup | `sim/acting/idle` | `stand` (berdiri, melirik, pindah tumpuan), `breathe` (napas yang kelihatan) |
+| Kamera meluncur | `sim/acting/rail` | `orbit` (mengitari orang), `path` (titik lewat beberapa kunci), `rail` (nilai) |
+| Tali dan ayunan | `studio/acting/ropes`, `sim/acting/dangle` | `HangRope`, `WristBonds`, `Pendant`, `lashing`, dan `Dangle` untuk yang menggantung apa saja |
+| Papan pengungkit | `sim/acting/platform` | `stage.lever(...)`: miring dan melentur bersama orang di atasnya |
+| Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `drummer` |
 | Gerak jadi | `sim/acting/moves` | `flat`, `head`, `wave`, `wobble`, `arc`, `swoop`, `lasso`, `grip`, `betweenHands`, `munch`, `snore` |
 | Lari dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |
 | Dialog | `sim/acting/dialog` | `say`, `queue` (ucapan berurutan), `on` (frame saat satu kata terucap), `secs`, `lend` (suara untuk warga) |
@@ -108,25 +135,29 @@ di tengah jatuh, duduk, atau berguling.
 - Tokoh yang tidak main diparkir di x 60. Panggung menyembunyikannya.
 - `Crowd` dibuat sesudah semua adegan ditulis, karena warganya mendengar bunyi dari seluruh film. `stage.open()` paling akhir.
 - Titik yang dikembalikan fungsi letak selalu vektor baru, jangan satu vektor yang sama yang diubah-ubah.
+- `part()` mengembalikan titik dunia, kamera dan tatapan memakai ruang set: bungkus dengan `inSet(...)`. `headAt()` sudah ruang set.
+- `layer` dengan `set: true` menutupi posenya. Sebelum lapisannya habis, taruh posenya di tempat yang sama supaya orangnya tidak melompat balik.
+- Mata tidak boleh terpejam di frame pertama sebuah gambar. Kedipan sendiri sudah menjauhi potongan, `blink` yang ditulis tangan juga harus.
 
 ## Aturan mata
 
 Kelopak atas selalu tergambar. Rasa dibedakan lewat tinggi dan miring kelopak, kelopak bawah, alis, arah lirik, dan mulut.
 Mata melotot hanya ada di keluarga `syok`, untuk kejadian yang benar-benar mengagetkan, paling lama sepuluh frame.
-`npm test acting` memeriksa wajahnya, `filmRules` memeriksa filmnya.
+`npm test acting` memeriksa wajahnya, `npm test body` memeriksa badan, tangan, dan talinya, `filmRules` memeriksa filmnya.
 
 ## Suara
 
 Tiap `cue(frame, nama)` dan `say(frame, id)` di naskah masuk jadwal suara, jadi mengubah panjang adegan ikut menggeser suaranya.
 
 ```bash
-python scripts/suara/ucapan.py <rekaman> <dialog.mp3> <ucapan.json> [atur.json]   # rekaman tokoh jadi satu berkas dan gerak mulut
+python scripts/suara/ucapan.py <rekaman> media/<film>-dialog.mp3 <ucapan.json> [atur.json]   # rekaman tokoh jadi satu berkas dan gerak mulut
 npm run suara -- <project>/<film> <keluar.mp3> [folder lapisan]                    # jadwal, lalu ucapan, efek, musik, dan suasana
 ```
 
 Arti tiap nama bunyi ada di `ISYARAT` (`scripts/suara/campur.py`): rekaman dari `public/audio`, atau sintesis dari
 `scripts/suara/efek.py`. Bunyi baru ditambahkan di sana supaya film berikutnya memakainya juga. Yang khusus satu film (musik tiap
-adegan, siapa lebih keras) ditulis di `suara.py` di folder filmnya, isinya cukup beberapa baris.
+adegan, siapa lebih keras, `ride` untuk mengangkat kata yang diucapkan pelan) ditulis di `suara.py` di folder filmnya, isinya cukup
+beberapa baris.
 
 ## Memeriksa
 

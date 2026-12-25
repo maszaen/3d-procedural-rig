@@ -1,9 +1,9 @@
 {
  "format": "rigmo-max",
- "version": 3,
+ "version": 4,
  "title": "The Last Bloom",
  "customCurvePresets": [],
- "savedAt": "2026-12-23T16:05:04.120Z",
+ "savedAt": "2026-12-25T19:46:33.247Z",
  "maps": [
   {
    "base": "town",
@@ -90,6 +90,6 @@
    "look": "wpit07"
   }
  ],
- "activeProjectId": "tlb_s01_gold_run",
- "scenes": ["tlb_s01_gold_run"]
+ "activeProjectId": "tlb_01_jembatan",
+ "scenes": ["tlb_s01_gold_run","tlb_01_jembatan"]
 }

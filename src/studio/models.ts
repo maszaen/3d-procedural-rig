@@ -50,6 +50,10 @@ export class Wardrobe {
     if(base.pelvisPants)v.pelvisCap.material=pants;
     (v.headBall.material as THREE.MeshToonMaterial).color.set(look.skin);
     h.traverse(o=>{if(o instanceof THREE.Mesh && (o.name==='Ear'||o.name==='Hair'))o.material.color.set(o.name==='Ear'?look.skin:look.hair);});
+    if(base.plainHair){
+      const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry>|undefined, tint=hair?.geometry.attributes.color;
+      if(hair&&tint){hair.geometry=hair.geometry.clone();const c=hair.geometry.attributes.color;for(let i=0;i<c.count;i++){const k=.62+1.35*(tint.getX(i)+tint.getY(i)+tint.getZ(i))/3;c.setXYZ(i,k,k,k);}}
+    }
     if(base.fx==='blackwood'){
       const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshToonMaterial>;
       // Keep the base hairstyle, remove the baked copper colour on the two new looks.
@@ -85,7 +89,8 @@ export class Wardrobe {
     const rolled=base.sleeves==='rolled';
     const modern=base.shoes==='modern';
     for(let i=0;i<2;i++){
-      v.hands[i].material=skin;
+      v.hands[i].material=base.gloves?b.material(base.gloves):skin;
+      v.hands[i].userData.glove=!!base.gloves;
       for(const m of [v.thigh[i],v.knees[i],v.hips[i]])m.material=pants;
       v.shin[i].material=base.legs==='shorts'?skin:pants;
       b.tube(v.upper[i],look.shirt,0,rolled?-0.2:0,0,1.62,1.48,rolled?0.62:1.04);
@@ -110,6 +115,20 @@ export class Wardrobe {
       if(base.legs==='rolled'){
         // tanpa sepatu: ujung celana digulung; kaki = mesh kaki bawaan karakter (tanpa mesh tambahan)
         b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
+        continue;
+      }
+      if(base.sewn){
+        for(const m of v.yokeRods[i])b.tube(m,look.shirt,0,0,0,1.56,1.56,1.1);
+        for(const m of [...v.yokeBalls[i],v.shoulders[i]])b.oval(m,look.shirt,0,0,0,1.57,1.57,1.57);
+        // Siku yang menekuk: kainnya menyambung, bukan dua tabung dengan lubang di antaranya.
+        if(!rolled)b.oval(v.elbows[i],look.shirt,0,0,0,1.5,1.5,1.5);
+      }
+      if(base.shoes==='cavalry'){
+        // Betis lurus melebar ke atas, lipatan di pergelangan, telapak penuh dengan hak dan ujung yang membulat.
+        const sole=new THREE.Color(boot).multiplyScalar(.5).getStyle();
+        b.tube(v.shin[i],boot,0,.14,0,1.92,1.6,.62);b.tube(v.shin[i],boot,0,-.16,0,2.02,1.96,.05);b.oval(v.ankles[i],boot,0,0,0,1.62,1.45,1.62);
+        b.oval(this.shoes[i],boot,0,.013,.026,.0465,.0405,.094);b.oval(this.shoes[i],boot,0,.018,-.05,.0435,.0445,.052);
+        b.oval(this.shoes[i],sole,0,-.0165,.028,.0495,.0105,.0965);b.oval(this.shoes[i],sole,0,-.0165,-.052,.045,.0105,.052);b.tube(this.shoes[i],sole,0,-.0185,-.06,.041,.039,.016,1);
         continue;
       }
       if(base.shoes==='boots')b.tube(v.shin[i],boot,0,0.3,0,1.62,1.5,0.42);

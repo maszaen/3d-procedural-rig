@@ -7,11 +7,11 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Base map](#base-map) (7)
 - [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
-- [Benda](#benda) (61)
+- [Benda](#benda) (69)
 - [Tumbuhan](#tumbuhan) (22)
-- [Look](#look) (14)
+- [Look](#look) (15)
 - [Slider look](#slider-look) (41)
-- [Pemeran](#pemeran) (42)
+- [Pemeran](#pemeran) (49)
 - [Potongan kostum](#potongan-kostum) (6)
 - [Kuda](#kuda) (14)
 - [Pose](#pose) (30)
@@ -20,9 +20,9 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kurva](#kurva) (14)
 - [Grafis](#grafis) (8)
 - [Efek suara](#efek-suara) (44)
-- [Rekaman](#rekaman) (83)
+- [Rekaman](#rekaman) (104)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (95)
+- [Alat kode](#alat-kode) (105)
 
 ## Base map
 
@@ -99,6 +99,14 @@ Daftar baru di `src/assets/catalog.ts`.
 | `pay_bag` | Pay Pouch | Handheld | Canvas pouch printed with the crew name. |
 | `apple` | Apple | Handheld | Red apple with a stem. |
 | `stone` | Rock | Handheld | A fist-sized rock. |
+| `silver_dollar` | Silver Dollar | Handheld | 38 mm coin with a raised star, lettering and a reeded edge. Pinched with `Human.pinched`. |
+| `medicine_bottle` | Medicine Bottle | Handheld | Small corked glass bottle with a paper label. Hangs at the neck with `Pendant`. |
+| `rifle` | Army Rifle | Old West | Single-shot rifle, barrel along +z, sights along +y. Held at rest with `orderArms`. |
+| `field_drum` | Field Drum | Old West | Red army snare drum with rope tension and hoops. Played with `drummer`. |
+| `drum_stick` | Drumstick | Handheld | Held at the origin, tip along +z. |
+| `timber` | Squared Timber | Old West | Hewn beam along +z with grain, checks and end rings. Length and thickness can be chosen. |
+| `spring_board` | Plank | Old West | Long worn plank that bends under a person. Moves with `Lever`. |
+| `noose_knot` | Hanging Knot | Old West | Six wraps of thick hemp. The whole rope with its loop is `HangRope`. |
 | `crate` | Cargo Crate | Old West | Plank crate that two hands can lift. |
 | `water_barrel` | Water Barrel | Old West | Wooden barrel with iron hoops, filled with water. |
 | `hand_truck` | Hand Truck | Old West | Two-wheeled cart for the cargo deck. |
@@ -195,6 +203,7 @@ Daftar baru di `src/look/presets.ts`.
 | `wpit07` | Film Daylight | suasana | Film daylight: warm sun, 8K clouds, dusty air, restrained colors. |
 | `ceria` | Cartoon Day | suasana | Bright and playful: blue sky, soft shadows, candy colors, toon outlines. |
 | `pagi` | Misty Morning | suasana | Low sun, thick fog, soft colors. |
+| `fajar` | Sunrise | suasana | Low golden sun from the east, clear mountains, toon outlines, a breath of mist. |
 | `senja` | Golden Hour | suasana | Sun close to the horizon, orange sky, long shadows. |
 | `mendung` | Overcast | suasana | Even light without hard shadows. |
 | `malam` | Moonlit Night | suasana | Moon, stars and glowing building lights. |
@@ -292,6 +301,13 @@ Daftar baru di `src/studio/cast.ts`.
 | `btr_ellis` | Ellis | Western Crew Worker | Sage shirt, leather apron |
 | `btr_lee` | Lee | Western Crew Worker | Linen shirt, suspenders |
 | `btr_don` | Don | Western Crew Worker | Brick-red shirt, worker hat |
+| `farmer_jack` | Jack | Flower Farmer | Faded blue work shirt, sleeves rolled up, brown suspenders, no hat |
+| `redrock_captain` | Captain | Commander of Fort Redrock | Dark green coat with gold trim and shoulder boards, officer hat, cream gloves |
+| `redrock_sergeant` | Sergeant | Sergeant of the Redrock Guard | Green uniform, gold sleeve stripes, guard cap |
+| `redrock_private` | Private | Redrock Guard | Green uniform, white cross belts |
+| `redrock_recruit` | Recruit | Youngest of the Redrock Guard | Green uniform, white cross belts |
+| `redrock_veteran` | Veteran | Redrock Guard | Green uniform, white cross belts |
+| `redrock_drummer` | Drummer | Drummer of the Redrock Guard | Green uniform |
 | `ww_samuel` | Samuel Vale | Blackwood Foreman | Mining shirt, leather suspenders, pocket watch |
 | `ww_lizzie` | Elizabeth Whitmore | Willow Valley Passenger | Torn blue dress, red ribbon, no shoes |
 | `de_cole` | Cole | Planner of the Group | Blue-grey shirt, leather vest, dark brown hat |
@@ -315,9 +331,9 @@ Daftar baru di `src/studio/wardrobeParts.ts`.
 
 | Kelompok | Potongan |
 | --- | --- |
-| Hat | `hat.walt` Cream Cowboy Hat (Walt) · `hat.eli` Brown Cowboy Hat (Eli) · `hat.jack` Tilted Black Cowboy Hat (Jack) · `hat.cole` Dark Wide Hat (Cole) · `hat.clara` Brown Hat with Cream Band (Clara) · `hat.caleb` Dark Brown Wide Hat (Caleb) · `hat.btr_billy` Tilted Worn Hat (Billy Hale) · `hat.btr_cole` Dark Wide Hat (Cole Baker) · `hat.murphy` Low Worker Hat (Murphy) · `hat.don` Light Low Worker Hat (Don) · `hat.ellis` Worn Hat (Ellis) · `hat.lee` Light Worn Hat (Lee) · `hat.de_cole` Dark Brown Hat (Cole, Dead Eye) · `hat.benny` Hat Pushed Back (Benny) · `hat.de_abe` Flat Hat (Abe, Dead Eye) · `hat.de_walt` Wide Cream Hat (Walt, Dead Eye) · `hat.guard` Guard Cap (Thomas) · `hat.guardChief` Head Guard Cap (Jack Morgan) · `hat.abe` Crushed Hat (Abe) · `hat.newsboy` Newsboy Cap (Billy) · `hat.bowler` Bowler Hat (Doc) · `hat.undertaker` Wide Flat Hat with Silver Band (Silas) · `hat.tophat` Silk Top Hat (Vance) · `hat.hardhatWhite` White Hard Hat with Headlamp (Ir. Raka) · `hat.hardhatYellow` Yellow Hard Hat with Headlamp (Budi) |
+| Hat | `hat.walt` Cream Cowboy Hat (Walt) · `hat.eli` Brown Cowboy Hat (Eli) · `hat.jack` Tilted Black Cowboy Hat (Jack) · `hat.cole` Dark Wide Hat (Cole) · `hat.clara` Brown Hat with Cream Band (Clara) · `hat.caleb` Dark Brown Wide Hat (Caleb) · `hat.btr_billy` Tilted Worn Hat (Billy Hale) · `hat.btr_cole` Dark Wide Hat (Cole Baker) · `hat.murphy` Low Worker Hat (Murphy) · `hat.don` Light Low Worker Hat (Don) · `hat.ellis` Worn Hat (Ellis) · `hat.lee` Light Worn Hat (Lee) · `hat.de_cole` Dark Brown Hat (Cole, Dead Eye) · `hat.benny` Hat Pushed Back (Benny) · `hat.de_abe` Flat Hat (Abe, Dead Eye) · `hat.de_walt` Wide Cream Hat (Walt, Dead Eye) · `hat.guard` Guard Cap (Thomas) · `hat.guardChief` Head Guard Cap (Jack Morgan) · `hat.kepi` Kepi with Leather Visor · `hat.officer` Officer Hat, Gold Cord & Badge · `hat.abe` Crushed Hat (Abe) · `hat.newsboy` Newsboy Cap (Billy) · `hat.bowler` Bowler Hat (Doc) · `hat.undertaker` Wide Flat Hat with Silver Band (Silas) · `hat.tophat` Silk Top Hat (Vance) · `hat.hardhatWhite` White Hard Hat with Headlamp (Ir. Raka) · `hat.hardhatYellow` Yellow Hard Hat with Headlamp (Budi) |
 | Extra Hair | `hair.ruthBun` Low Bun (Ruth) · `hair.braid` Back Braid (Clara) · `hair.slick` Slick Center-Parted Hair (Moe) · `hair.rosaBun` Bun with Flower & Feather (Rosa) · `hair.sideburns` Sideburns (Samuel) · `hair.whitmore` Long Loose Hair (Elizabeth) · `hair.executive` Slick Executive Hair (Billionaire) · `hair.casual` Modern Casual Hair |
-| Outerwear | `vest` Vest (Trim Color) · `vest.velvet` Velvet Vest & White Shirt with Tie (Vance) · `duster` Open Long Dust Coat (Cole Baker) · `suspenders.work` Leather Suspenders Front & Back (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspenders & Buckles (Benny) · `suspenders.abe` Worn Suspenders & Pocket (Abe) · `suspenders.samuel` Brass-Button Suspenders & Cuffs (Samuel) · `apron.ellis` Work Apron (Ellis) · `apron.leather` Saddler's Leather Apron (Hank) · `apron.bar` White Bartender Apron (Moe) · `uniform.guard` Brass-Button Uniform Coat (Thomas) · `uniform.guardChief` Gold-Trimmed Uniform Coat (Jack Morgan) · `coat.doc` Open Coat, White Shirt & Tie (Doc) · `coat.silas` Long Black Duster & Cravat (Silas) · `suit.exec` Suit with Lapels (Billionaire) · `jacket.urban` Zipped Urban Jacket · `vest.hiviz` Reflective High-Vis Vest · `pattern.plaid` Plaid Pattern (Clara) · `pattern.stripe` Blue Striped Shirt (Billy) · `dress.saloon` Full Saloon Dress (Rosa) · `dress.whitmore` Balloon-Sleeve Dress, Pleated Skirt (Elizabeth) |
+| Outerwear | `vest` Vest (Trim Color) · `vest.velvet` Velvet Vest & White Shirt with Tie (Vance) · `duster` Open Long Dust Coat (Cole Baker) · `suspenders.work` Leather Suspenders Front & Back (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspenders & Buckles (Benny) · `suspenders.abe` Worn Suspenders & Pocket (Abe) · `suspenders.samuel` Brass-Button Suspenders & Cuffs (Samuel) · `apron.ellis` Work Apron (Ellis) · `apron.leather` Saddler's Leather Apron (Hank) · `apron.bar` White Bartender Apron (Moe) · `arms.bare` Bare Forearms, Rolled Cuffs · `suspenders.brown` Brown Suspenders, Crossed at the Back · `crossbelt.white` White Cross Belts & Cartridge Box · `epaulettes.gold` Gold Shoulder Boards · `stripes.sergeant` Sergeant Stripes on the Sleeves · `uniform.guard` Brass-Button Uniform Coat (Thomas) · `uniform.guardChief` Gold-Trimmed Uniform Coat (Jack Morgan) · `coat.doc` Open Coat, White Shirt & Tie (Doc) · `coat.silas` Long Black Duster & Cravat (Silas) · `suit.exec` Suit with Lapels (Billionaire) · `jacket.urban` Zipped Urban Jacket · `vest.hiviz` Reflective High-Vis Vest · `pattern.plaid` Plaid Pattern (Clara) · `pattern.stripe` Blue Striped Shirt (Billy) · `dress.saloon` Full Saloon Dress (Rosa) · `dress.whitmore` Balloon-Sleeve Dress, Pleated Skirt (Elizabeth) |
 | Neck | `collar.ruth` Linen Collar & Brooch (Ruth) · `bandana.trim` Bandana (Trim Color) · `bandana.caleb` Blood-Red Bandana (Caleb) · `bandana.rust` Bandana karat (Billy Hale) · `bandana.brown` Brown Bandana (Cole Baker) · `bandana.gold` Yellow Bandana (Eli) · `tie.bolo` Bolo Tie (Walt, Dead Eye) · `tie.bow` Bow Tie (Moe) · `tie.slim` Slim Blue-Silver Tie (Consultant) · `tab.walt` Cream Stand Collar (Walt) · `tab.murphy` Linen Collar (Murphy) |
 | Belts & Weapons | `belt.caleb` Brown Belt, Gold Buckle (Caleb) · `belt.btr_billy` Worn Belt (Billy Hale) · `belt.btr_cole` Dark Belt, Steel Buckle (Cole Baker) · `belt.work` Work Belt (Murphy) · `belt.guard` Leather Guard Belt · `belt.gunmetal` Dark Belt, Silver Buckle (Cole) · `belt.western` Cowboy Belt (Walt) · `belt.jack` Black Belt, Chrome Buckle (Jack) · `belt.clara` Brown Belt (Clara) · `belt.samuel` Mining Belt (Samuel) · `belt.navy` Dark Blue Belt (Elizabeth) · `belt.silas` Black Belt, Silver Buckle (Silas) · `belt.vance` Velvet Belt, Gold Buckle (Vance) · `belt.mine` Mining Work Belt · `belt.exec` Suit Belt · `belt.urban` Casual Belt · `belt.de_abe` Brown Belt (Abe, Dead Eye) · `holster.left` Left Holster · `holster.right` Right Holster · `bandolier.jack` Cross-Body Gun Belt (Jack) · `bandolier.cole` Left Cross-Body Gun Belt (Cole) |
 | Accessories | `star.sheriff` Large Sheriff Star (Walt) · `star.deputy` Small Deputy Star (Eli) · `star.chief` Head Guard Star (Jack Morgan) · `badge.guard` Brass Badge (Thomas) · `buttons.caleb` Gold Buttons (Caleb) · `pocket.btr_billy` Watch Pocket & Wooden Buttons (Billy Hale) · `saddle.shoulder` Saddle on the Shoulder (Hank) · `bag.news` Newspaper Bag (Billy) · `garters.moe` Red Sleeve Garters (Moe) · `glasses.round` Round Gold Glasses (Doc) · `watch.doc` Straight Watch Chain (Doc) · `watch.vance` Curved Gold Watch Chain (Vance) · `watch.samuel` Pocket Watch Chain (Samuel) · `glasses.safety` Safety Glasses · `earmuffs.mine` Ear Muffs (Budi) · `radio.shoulder` Shoulder Radio · `pocketsquare.exec` Pocket Square & Platinum Watch (Billionaire) |
@@ -598,7 +614,16 @@ Daftar baru di `src/sound/library.ts`.
 | `crowd_stomp` | Crowd Stomp | 1.3 dtk | Everyone steps at once. Generated with ElevenLabs on a paid plan. |
 | `crowd_gasp` | Crowd Gasp | 1.7 dtk | A small crowd gasps together. Generated with ElevenLabs on a paid plan. |
 | `mob_running` | Angry Mob Running | 10 dtk | Shouts and fast steps on dirt, loops well. Generated with ElevenLabs on a paid plan. |
+| `gasp` | Man Gasping | 0.8 dtk | One sharp frightened breath in. Generated with ElevenLabs on a paid plan. |
+| `scared_breathing` | Scared Breathing | 8 dtk | Shaky breaths through the nose, loops well. Generated with ElevenLabs on a paid plan. |
+| `scared_breathing_slow` | Scared Breathing, Slow | 7.7 dtk | Longer trembling breaths, held in. Generated with ElevenLabs on a paid plan. |
+| `boots_bridge` | Boots on a Wooden Bridge | 10.3 dtk | Slow heavy steps on hollow planks. Generated with ElevenLabs on a paid plan. |
+| `heels_snap` | Boot Heels Snap | 0.4 dtk | A soldier snaps to attention. Generated with ElevenLabs on a paid plan. |
+| `boot_stomp` | Boot Stomp on a Plank | 1.3 dtk | One hard stomp, the plank rattles. Generated with ElevenLabs on a paid plan. |
+| `coat_pocket` | Coat Pocket | 1.6 dtk | A gloved hand digs in a wool pocket. Generated with ElevenLabs on a paid plan. |
 | `market` | Market Crowd | 28 dtk | A friendly open-air market, loops well. Generated with ElevenLabs on a paid plan. |
+| `river_falls` | River and Waterfall | 30 dtk | A wide river with a big fall behind it, loops well. Generated with ElevenLabs on a paid plan. |
+| `wind_gust` | Wind Gust | 3 dtk | One gust rises, whistles past and is gone. Generated with ElevenLabs on a paid plan. |
 | `hen_cluck` | Hen Clucking | 3.8 dtk | Three soft curious clucks. Generated with ElevenLabs on a paid plan. |
 | `hen_startled` | Hen, Startled | 1.4 dtk | One sudden squawk. Generated with ElevenLabs on a paid plan. |
 | `hen_angry` | Hen, Angry | 2.4 dtk | A burst of squawks and wing flaps. Generated with ElevenLabs on a paid plan. |
@@ -615,6 +640,17 @@ Daftar baru di `src/sound/library.ts`.
 | `key_rattle` | Key Rattling in a Box | 1.9 dtk | A small key shaken inside wood. Generated with ElevenLabs on a paid plan. |
 | `steam_hiss` | Steam Hiss | 3 dtk | A kettle lets off steam. Generated with ElevenLabs on a paid plan. |
 | `whoosh` | Fast Whoosh | 1.2 dtk | A heavy thing flies past. Generated with ElevenLabs on a paid plan. |
+| `plank_creak` | Plank Creak | 3.9 dtk | An old plank bends under a man. Generated with ElevenLabs on a paid plan. |
+| `plank_creak_long` | Plank Creak, Long | 4.5 dtk | Slow groaning wood that ends in cracks. Generated with ElevenLabs on a paid plan. |
+| `rope_strain` | Rope Strain | 2.8 dtk | A thick rope pulls tight. Generated with ElevenLabs on a paid plan. |
+| `rope_creaks` | Rope Creaks | 3.1 dtk | Twisted fibers creak under a load. Generated with ElevenLabs on a paid plan. |
+| `rope_slip` | Rope Slipping | 2.8 dtk | A thin rope slides through a knot. Generated with ElevenLabs on a paid plan. |
+| `knot_picking` | Knot Picking | 3.9 dtk | Fingernails tug at a tight knot. Generated with ElevenLabs on a paid plan. |
+| `knot_tugs` | Knot Tugs | 5.1 dtk | Short dry pulls on a knot. Generated with ElevenLabs on a paid plan. |
+| `coin_flick` | Coin Flick | 3.4 dtk | A silver coin rings as it spins in the air. Generated with ElevenLabs on a paid plan. |
+| `coin_catch` | Coin Catch | 0.6 dtk | A coin lands in a glove. Generated with ElevenLabs on a paid plan. |
+| `coin_turning` | Coin Turning | 3.7 dtk | A coin rolls between gloved fingers. Generated with ElevenLabs on a paid plan. |
+| `field_drum` | Field Drum Hits | 10.4 dtk | Four slow strokes on an old army drum. Generated with ElevenLabs on a paid plan. |
 | `market_morning` | Market Morning | 48 dtk | A cheerful frontier market waking up. Generated with ElevenLabs on a paid plan. |
 | `sneaky_plan` | Sneaky Plan | 1:30 | Tiptoeing mischief, light and curious. Generated with ElevenLabs on a paid plan. |
 | `rubber_tension` | Rubber Tension | 40 dtk | A comic pull that keeps getting tighter. Generated with ElevenLabs on a paid plan. |
@@ -624,6 +660,7 @@ Daftar baru di `src/sound/library.ts`.
 | `angry_mob` | Angry Mob | 30 dtk | Heavy steps coming closer. Generated with ElevenLabs on a paid plan. |
 | `wild_chase` | Wild Chase | 1:15 | A breathless cartoon chase. Generated with ElevenLabs on a paid plan. |
 | `cozy_relief` | Cozy Relief | 45 dtk | Safe at last, soft and warm. Generated with ElevenLabs on a paid plan. |
+| `dawn_dread` | Dawn Dread | 57.5 dtk | A low drone with a slow uneasy pulse, ends on one held note. Generated with ElevenLabs on a paid plan. |
 
 ## Musik penanda
 
@@ -687,8 +724,18 @@ Daftar baru di `src/catalog.ts`.
 | `plantForest` | `src/assets/plants.ts` | Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film. |
 | `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
-| `Human` | `src/sim/acting/human.ts` | Akting kartun yang cepat untuk pemeran mana pun: pose berantai tanpa patah, regang dan gepeng, tangan menempel di titik bergerak, langkah kaki, topi, dan tatapan dihitung sendiri. Waktu dalam frame. |
-| `Stage` | `src/studio/acting/stage.ts` | Panggung film kartun: pemain, warga, benda, ucapan, bunyi, dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
+| `Human` | `src/sim/acting/human.ts` | Akting untuk pemeran mana pun: pose berantai tanpa patah, tangan berjari yang memegang benda bergerak, langkah kaki, topi, dan tatapan yang sampai ke sasarannya. Badannya sungguhan (sendi berbatas, lengan di luar kepala dan benda padat). `elastic` = badan karet kartun yang bisa meregang. Waktu dalam frame. |
+| `clearArm` | `src/sim/acting/anatomy.ts` | Batas badan: sudut sendi (`JOINT`), lengan yang selalu lewat di luar kepala, badan, dan benda padat (`solidBox`, `solidRod`), dan seberapa dalam satu ruas menembus (`depth`). |
+| `HAND_SHAPES` | `src/sim/acting/handshapes.ts` | Sebelas bentuk tangan berjari: santai, buka, rata, kepal, cengkeram, genggam, cubit, tunjukkan, tunjuk, cakar, kait. Dipakai lewat `Human.hand`. |
+| `HandModel` | `src/assets/hand.ts` | Tangan berjari bergaris tinta dengan kuku, dan letak ujung jempol serta telunjuknya (`fingertips`). |
+| `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: napas yang kelihatan (`breathe`). |
+| `orbit` | `src/sim/acting/rail.ts` | Kamera yang mengitari orang. Di berkas yang sama: nilai (`rail`) dan titik (`path`) yang meluncur mulus lewat beberapa kunci. |
+| `Dangle` | `src/sim/acting/dangle.ts` | Yang menggantung dan berayun sendiri dengan gravitasi dan angin: tali di antara dua titik, liontin, lentera, lonceng. |
+| `Lever` | `src/sim/acting/platform.ts` | Papan pengungkit yang miring dan melentur bersama orang di atasnya: jungkat-jungkit, papan loncat. |
+| `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda yang dikalungkan (`Pendant`), dan lilitan pengikat kayu (`lashing`). |
+| `RopeMesh` | `src/assets/rope.ts` | Tali pilin tiga untai yang bentuknya bisa berubah tiap frame, lilitan (`wrap`), dan simpul gantungan (`nooseKnot`). |
+| `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), dan penabuh tambur (`drummer`). |
+| `Stage` | `src/studio/acting/stage.ts` | Panggung film akting: pemain, warga, benda, benda padat (`solids`), ucapan, bunyi, langkah kaki (`footsteps`), dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
 | `actingScene` | `src/studio/acting/scene.ts` | Panggung akting jadi scene Studio: pemeran, suara, dan satu kamera per gambar panjang. |
 | `Crowd` | `src/studio/acting/crowd.ts` | Warga di latar yang sibuk sepanjang film dan menoleh kalau ada bunyi keras. |
 | `juggler` | `src/studio/acting/activities.ts` | Satu dari 25 kesibukan warga siap pakai, lengkap dengan orang, benda, dan wajahnya: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, kejar ayam, dan lainnya. |
@@ -702,7 +749,7 @@ Daftar baru di `src/catalog.ts`.
 | `Platform` | `src/sim/acting/platform.ts` | Tempat berdiri yang bergoyang bersama semua di atasnya: gerobak, perahu. |
 | `growBump` | `src/studio/acting/gags.ts` | Lawakan siap pakai: benjol yang mengangkat topi. Di berkas yang sama: telur atau pai di muka (`stickOnFace`) dan judul yang melompat (`bouncyTitle`). |
 | `irisOut` | `src/assets/cartoonFx.ts` | Lingkaran penutup film bisu. Di berkas yang sama: kilau (`glint`, `twinkle`) dan sinar benda ajaib (`rays`). |
-| `filmRules` | `src/studio/acting/rules.ts` | Aturan film kartun yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, dialog, latar ramai, dan ekspresi. |
+| `filmRules` | `src/studio/acting/rules.ts` | Aturan film akting yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, badan tidak menembus benda padat, tatapan dan tangan sampai ke sasarannya, siku tidak meloncat, dialog, latar ramai, dan ekspresi. |
 | `soundSchedule` | `src/sim/acting/schedule.ts` | Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya. |
 | `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
 | `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |

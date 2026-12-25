@@ -49,6 +49,15 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
+    id: 'fajar', kind: 'suasana', name: 'Sunrise', about: 'Low golden sun from the east, clear mountains, toon outlines, a breath of mist.',
+    values: {
+      sky: 'gradasi', surface: 'kartun', skyTint: '#ffd9c4', skyPower: 1.08,
+      sunPower: 3.5, sunColor: '#ffd2a5', sunAzimuth: 74, sunHeight: 15, shadow: 0.85, shadowSoft: 2.2, exposure: 0.12,
+      view: 1250, fogFrom: 0, airColor: '#eec3a0', haze: 0.06, ambient: 2.15, ambientSky: '#c8d4f0', ambientGround: '#bd9470', rim: 0.8, rimColor: '#ffc08c', reflect: 0.7,
+      saturation: 0.94, contrast: 0.9, bloom: 1.4, highWarm: 0.6, shadowCool: 1.4, vignette: 0.06,
+    },
+  },
+  {
     id: 'senja', kind: 'suasana', name: 'Golden Hour', about: 'Sun close to the horizon, orange sky, long shadows.',
     values: {
       sky: 'gradasi', surface: 'realistis', skyTint: '#ffbfc0', skyPower: 1.15,

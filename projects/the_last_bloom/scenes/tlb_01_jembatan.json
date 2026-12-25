@@ -1,0 +1,3327 @@
+{
+ "id": "tlb_01_jembatan",
+ "title": "01 · Jembatan",
+ "mapId": "map_copper_valley",
+ "summary": "Dawn on Redrock Bridge. A man with a rope around his neck, and fingers nobody can see.",
+ "fps": 24,
+ "duration": 1193,
+ "workArea": [0,1193],
+ "aiStage": {
+  "actors": [
+   {
+    "id": "jack",
+    "character": "farmer_jack",
+    "name": "Jack",
+    "x": 149.2,
+    "z": 28.27,
+    "y": 0.62,
+    "heading": 180,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "sersan",
+    "character": "redrock_sergeant",
+    "name": "Sergeant",
+    "x": 149.2,
+    "z": 24.22,
+    "y": 0.62,
+    "heading": 0,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "kapten",
+    "character": "redrock_captain",
+    "name": "Captain",
+    "x": 164.2,
+    "z": 23.7,
+    "y": 0,
+    "heading": -90,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "rekrut",
+    "character": "redrock_recruit",
+    "name": "Recruit",
+    "x": 151.95,
+    "z": 25.2,
+    "y": 0,
+    "heading": -26,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   }
+  ],
+  "horses": [{"id":"kuda","name":"Horse","coat":"bay","x":139.6,"z":22.6,"heading":70}],
+  "keys": [],
+  "music": [{"url":"media/jembatan.mp3","f0":0,"f1":1193,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
+ },
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {
+   "eye": [149.59140504526013,5.300000000000001,26.925008391767587],
+   "yaw": 0,
+   "pitch": 0.25,
+   "dist": 6,
+   "target": [149.2,5.1397810989195944,28.23900981269845]
+  },
+  "cameras": [
+   {
+    "id": "tlb_01_jembatan_cam01",
+    "name": "jack",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [149.59140504526013,5.300000000000001,26.925008391767587],
+    "aimMode": "point",
+    "target": [149.2,5.1397810989195944,28.23900981269845],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 30,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 1.38,
+    "aperture": 2.72,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {
+      "id": "tlb_01_jembatan_tk1",
+      "frame": 0,
+      "eye": [149.59140504526013,5.300000000000001,26.925008391767587],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk2",
+      "frame": 5,
+      "eye": [149.5927429460767,5.299837600905376,26.926117131489057],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk3",
+      "frame": 10,
+      "eye": [149.59657352855626,5.29935840736225,26.929312173698946],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk4",
+      "frame": 15,
+      "eye": [149.6026095036972,5.29857442498174,26.934404595086654],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk5",
+      "frame": 20,
+      "eye": [149.61055193509478,5.297497659374967,26.941212197806053],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk6",
+      "frame": 25,
+      "eye": [149.6200961118504,5.2961401161530475,26.949555249211173],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk7",
+      "frame": 30,
+      "eye": [149.63093676111117,5.294513800927103,26.959252803633305],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk8",
+      "frame": 35,
+      "eye": [149.6427726265087,5.292630719308252,26.97011968177865],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk9",
+      "frame": 40,
+      "eye": [149.6553104190656,5.290502876907613,26.981964143644543],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk10",
+      "frame": 45,
+      "eye": [149.6682681311954,5.288142279336306,26.99458625657978],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk11",
+      "frame": 50,
+      "eye": [149.68137769284874,5.285560932205449,27.007776931161143],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk12",
+      "frame": 55,
+      "eye": [149.6943869418077,5.282770841126164,27.02131757399639],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk13",
+      "frame": 60,
+      "eye": [149.7070608773554,5.279784011709565,27.034980288575948],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk14",
+      "frame": 65,
+      "eye": [149.7194226674206,5.276612449566775,27.048629147317804],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk15",
+      "frame": 70,
+      "eye": [149.73205965108892,5.273268160308913,27.06237102361516],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk16",
+      "frame": 75,
+      "eye": [149.74558159929813,5.269763149547097,27.076355547909564],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk17",
+      "frame": 80,
+      "eye": [149.76057839298272,5.266109422892446,27.090761883115917],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk18",
+      "frame": 85,
+      "eye": [149.77761932923016,5.26231898595608,27.105804889824327],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk19",
+      "frame": 90,
+      "eye": [149.79725165937333,5.258403844349116,27.121744184705594],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk20",
+      "frame": 95,
+      "eye": [149.81999791153982,5.254376003682677,27.138895980931608],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk21",
+      "frame": 100,
+      "eye": [149.8463513966106,5.25024746956788,27.157647579826023],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk22",
+      "frame": 104,
+      "eye": [149.87033996000923,5.246880210763895,27.17411671626438],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk23",
+      "frame": 109,
+      "eye": [149.90430692106926,5.242600682582073,27.197017205379915],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk24",
+      "frame": 114,
+      "eye": [149.94785966137397,5.238188251274339,27.224203548691825],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk25",
+      "frame": 119,
+      "eye": [150.04060164780006,5.233035187091237,27.26924957177668],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk26",
+      "frame": 124,
+      "eye": [150.17720775828735,5.226974165608199,27.345504151044008],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk27",
+      "frame": 129,
+      "eye": [150.3371177212121,5.219983976573433,27.464207825734512],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk28",
+      "frame": 134,
+      "eye": [150.4961716338804,5.21204340973514,27.63037898534132],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk29",
+      "frame": 139,
+      "eye": [150.6296481719137,5.2031312548415265,27.83838897708218],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk30",
+      "frame": 144,
+      "eye": [150.71751736803623,5.193226301640797,28.070777717859684],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk31",
+      "frame": 149,
+      "eye": [150.74945086143222,5.182307339881156,28.300973839149187],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk32",
+      "frame": 154,
+      "eye": [150.7245516197875,5.167622636541808,28.526267421718316],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk33",
+      "frame": 159,
+      "eye": [150.63851248212956,5.14507493518174,28.769165378571216],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk34",
+      "frame": 164,
+      "eye": [150.49589578154442,5.117334008570598,28.995131853953133],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk35",
+      "frame": 169,
+      "eye": [150.31654051299893,5.087259492793334,29.176134583494154],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk36",
+      "frame": 174,
+      "eye": [150.13010607011734,5.0577110239349015,29.298623056840377],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk37",
+      "frame": 178,
+      "eye": [149.997039918447,5.036372678078802,29.355130616704376],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk38",
+      "frame": 183,
+      "eye": [149.87369584763147,5.014977376608349,29.383174608838143],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk39",
+      "frame": 188,
+      "eye": [149.8119132988393,5.002115103094596,29.379318821357668],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk40",
+      "frame": 193,
+      "eye": [149.77117647994118,4.998324560059228,29.377235598685633],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk41",
+      "frame": 198,
+      "eye": [149.7339938792264,4.995702681946581,29.374351883163783],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk42",
+      "frame": 203,
+      "eye": [149.6997105993839,4.993291976648559,29.369798088335944],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk43",
+      "frame": 208,
+      "eye": [149.6683527920809,4.991090160217654,29.363952202901732],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk44",
+      "frame": 213,
+      "eye": [149.63992304408046,4.989094948706362,29.357174706513987],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk45",
+      "frame": 218,
+      "eye": [149.61440540232172,4.987304058167174,29.349807456553645],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk46",
+      "frame": 223,
+      "eye": [149.59177026423288,4.985715204652582,29.342173003294196],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk47",
+      "frame": 228,
+      "eye": [149.5719791041976,4.98432610421508,29.334574248436855],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk48",
+      "frame": 233,
+      "eye": [149.55498901609042,4.98313447290716,29.32729436296708],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk49",
+      "frame": 238,
+      "eye": [149.54075705901903,4.982138026781316,29.320596881995634],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk50",
+      "frame": 243,
+      "eye": [149.52924439886567,4.981334481890039,29.314725896488635],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk51",
+      "frame": 248,
+      "eye": [149.52042024192036,4.980721554285823,29.30990626439182],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk52",
+      "frame": 253,
+      "eye": [149.51426555888395,4.980296960021161,29.306343766488855],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk53",
+      "frame": 258,
+      "eye": [149.5107765978299,4.9800584151485445,29.304225135321445],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk54",
+      "frame": 264,
+      "eye": [149.5106213343842,4.981738813366949,29.304917329827912],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk55",
+      "frame": 269,
+      "eye": [149.5182594230422,5.0002691129489225,29.318112696321],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk56",
+      "frame": 274,
+      "eye": [149.53361954021827,5.0365354642855396,29.344006050481045],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk57",
+      "frame": 279,
+      "eye": [149.5560066365066,5.087380671061893,29.380350259640558],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk58",
+      "frame": 284,
+      "eye": [149.5847799457581,5.149647536963072,29.42485804783993],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk59",
+      "frame": 289,
+      "eye": [149.61925342112832,5.220178865674169,29.475241317706846],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk60",
+      "frame": 294,
+      "eye": [149.65861710304577,5.295817460880274,29.529247553701403],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk61",
+      "frame": 299,
+      "eye": [149.70187982312413,5.373406126266479,29.584693600023222],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk62",
+      "frame": 304,
+      "eye": [149.74783313693092,5.4497876655178725,29.639495719539568],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk63",
+      "frame": 309,
+      "eye": [149.79503588943427,5.5218048823195485,29.691693859766424],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk64",
+      "frame": 314,
+      "eye": [149.84181837352668,5.586300580356595,29.739467478015158],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk65",
+      "frame": 319,
+      "eye": [149.88630469523417,5.640117563314105,29.781140096906743],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk66",
+      "frame": 326,
+      "eye": [149.94081496438477,5.69150979633741,29.82631824078487],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk67",
+      "frame": 331,
+      "eye": [149.97408513608912,5.710384654136409,29.849346285633544],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk68",
+      "frame": 336,
+      "eye": [150.01105710235544,5.726893722199774,29.87148140537867],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk69",
+      "frame": 341,
+      "eye": [150.04783539700745,5.741313853268867,29.89118766194104],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk70",
+      "frame": 346,
+      "eye": [150.07882514333946,5.752386690471432,29.90636109629444],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk71",
+      "frame": 351,
+      "eye": [150.0981755298248,5.75885387693521,29.915217163042804],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk72",
+      "frame": 354,
+      "eye": [150.1015965660939,5.759952705450292,29.916727377020404],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "aimKeys": [
+     {
+      "id": "tlb_01_jembatan_tk1_a",
+      "frame": 0,
+      "aimMode": "point",
+      "target": [149.2,5.1397810989195944,28.23900981269845],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk2_a",
+      "frame": 5,
+      "aimMode": "point",
+      "target": [149.2,5.139581635502517,28.235444023556028],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk3_a",
+      "frame": 10,
+      "aimMode": "point",
+      "target": [149.2,5.13988336616293,28.241008140674865],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk4_a",
+      "frame": 15,
+      "aimMode": "point",
+      "target": [149.2,5.140356662267907,28.253102605256053],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk5_a",
+      "frame": 20,
+      "aimMode": "point",
+      "target": [149.2,5.140587648781709,28.26619273888031],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk6_a",
+      "frame": 25,
+      "aimMode": "point",
+      "target": [149.2,5.1405979936373685,28.268465508827127],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk7_a",
+      "frame": 30,
+      "aimMode": "point",
+      "target": [149.2,5.140486216464794,28.258444766976545],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk8_a",
+      "frame": 35,
+      "aimMode": "point",
+      "target": [149.2,5.140048565044328,28.244566557773936],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk9_a",
+      "frame": 40,
+      "aimMode": "point",
+      "target": [149.2,5.1396377139811005,28.23640814269204],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk10_a",
+      "frame": 45,
+      "aimMode": "point",
+      "target": [149.2,5.139657547579482,28.236755843458504],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk11_a",
+      "frame": 50,
+      "aimMode": "point",
+      "target": [149.2,5.140083484751916,28.245384648953333],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk12_a",
+      "frame": 55,
+      "aimMode": "point",
+      "target": [149.2,5.140506006701255,28.25949753835199],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk13_a",
+      "frame": 60,
+      "aimMode": "point",
+      "target": [149.2,5.14059867069284,28.26875097113057],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk14_a",
+      "frame": 65,
+      "aimMode": "point",
+      "target": [149.2,5.140582940226506,28.265525510181323],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk15_a",
+      "frame": 70,
+      "aimMode": "point",
+      "target": [149.2,5.140321280598007,28.251916100927232],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk16_a",
+      "frame": 75,
+      "aimMode": "point",
+      "target": [149.2,5.1399866604066125,28.243177636917242],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk17_a",
+      "frame": 80,
+      "aimMode": "point",
+      "target": [149.2,5.140534957971223,28.26126334763725],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk18_a",
+      "frame": 85,
+      "aimMode": "point",
+      "target": [149.2,5.140507380691524,28.280425422873506],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk19_a",
+      "frame": 90,
+      "aimMode": "point",
+      "target": [149.2,5.140205719419189,28.291507492472707],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk20_a",
+      "frame": 95,
+      "aimMode": "point",
+      "target": [149.2,5.139517024074463,28.30563436135747],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk21_a",
+      "frame": 100,
+      "aimMode": "point",
+      "target": [149.2,5.139272447602613,28.3094493738633],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk22_a",
+      "frame": 104,
+      "aimMode": "point",
+      "target": [149.2,5.139996868825194,28.29659832663043],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk23_a",
+      "frame": 109,
+      "aimMode": "point",
+      "target": [149.2,5.140599733886867,28.27055884729863],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk24_a",
+      "frame": 114,
+      "aimMode": "point",
+      "target": [149.2,5.140496848687177,28.25899783018962],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk25_a",
+      "frame": 119,
+      "aimMode": "point",
+      "target": [149.19989792961476,5.140108886523352,28.25617052299176],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk26_a",
+      "frame": 124,
+      "aimMode": "point",
+      "target": [149.19162737618097,5.129625476352916,28.267763946107987],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk27_a",
+      "frame": 129,
+      "aimMode": "point",
+      "target": [149.18422141940152,5.106035318415403,28.29153035234696],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk28_a",
+      "frame": 134,
+      "aimMode": "point",
+      "target": [149.18463505515723,5.071238611532355,28.318679472359744],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk29_a",
+      "frame": 139,
+      "aimMode": "point",
+      "target": [149.18500428852317,5.028322704671463,28.33869414449471],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk30_a",
+      "frame": 144,
+      "aimMode": "point",
+      "target": [149.18895388880284,4.98070403129119,28.35307400281482],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk31_a",
+      "frame": 149,
+      "aimMode": "point",
+      "target": [149.1874529735594,4.932985042685037,28.36971832633705],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk32_a",
+      "frame": 154,
+      "aimMode": "point",
+      "target": [149.18452059719345,4.885222770012676,28.391586349079983],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk33_a",
+      "frame": 159,
+      "aimMode": "point",
+      "target": [149.18615218752734,4.839651096829673,28.416218955347862],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk34_a",
+      "frame": 164,
+      "aimMode": "point",
+      "target": [149.19342321601198,4.801423454248475,28.439022738011218],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk35_a",
+      "frame": 169,
+      "aimMode": "point",
+      "target": [149.19458608187074,4.766940521374581,28.456169164334796],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk36_a",
+      "frame": 174,
+      "aimMode": "point",
+      "target": [149.1955144306935,4.744741621989551,28.46564894209902],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk37_a",
+      "frame": 178,
+      "aimMode": "point",
+      "target": [149.18699276636983,4.736105091061582,28.467246367647306],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk38_a",
+      "frame": 183,
+      "aimMode": "point",
+      "target": [149.1875234094882,4.738774446570758,28.46679124476538],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk39_a",
+      "frame": 188,
+      "aimMode": "point",
+      "target": [149.18853171031037,4.744397589059587,28.4660611712984],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk40_a",
+      "frame": 193,
+      "aimMode": "point",
+      "target": [149.18887013047072,4.7479590925774176,28.46549545422386],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk41_a",
+      "frame": 198,
+      "aimMode": "point",
+      "target": [149.1896288250799,4.748630462933107,28.46541421876493],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk42_a",
+      "frame": 203,
+      "aimMode": "point",
+      "target": [149.19649984714061,4.750814105118393,28.46578074977343],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk43_a",
+      "frame": 208,
+      "aimMode": "point",
+      "target": [149.19733154771328,4.747907105799613,28.466720479627725],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk44_a",
+      "frame": 213,
+      "aimMode": "point",
+      "target": [149.1973337085052,4.745176788827264,28.467156152562065],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk45_a",
+      "frame": 218,
+      "aimMode": "point",
+      "target": [149.18838871206762,4.741712576261091,28.46655935638585],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk46_a",
+      "frame": 223,
+      "aimMode": "point",
+      "target": [149.18860307051804,4.743064467174408,28.466224952898244],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk47_a",
+      "frame": 228,
+      "aimMode": "point",
+      "target": [149.189351951084,4.745202504460301,28.4659437396661],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk48_a",
+      "frame": 233,
+      "aimMode": "point",
+      "target": [149.18950179025123,4.74511014629683,28.46596363705264],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk49_a",
+      "frame": 238,
+      "aimMode": "point",
+      "target": [149.19254036625847,4.74400987651417,28.46633136223783],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk50_a",
+      "frame": 243,
+      "aimMode": "point",
+      "target": [149.19843985972582,4.744253168686721,28.467216107970874],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk51_a",
+      "frame": 248,
+      "aimMode": "point",
+      "target": [149.19912741673548,4.740553672679153,28.46827525704879],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk52_a",
+      "frame": 253,
+      "aimMode": "point",
+      "target": [149.19990134577785,4.740657678578481,28.468683567031434],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk53_a",
+      "frame": 258,
+      "aimMode": "point",
+      "target": [149.18733881614858,4.738643394710755,28.467463654172796],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk54_a",
+      "frame": 264,
+      "aimMode": "point",
+      "target": [149.19152983528232,4.745554530928004,28.466710634985482],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk55_a",
+      "frame": 269,
+      "aimMode": "point",
+      "target": [149.20322182868838,4.7463864489663825,28.38925577853983],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk56_a",
+      "frame": 274,
+      "aimMode": "point",
+      "target": [149.23301917915074,4.73873770401384,28.176035380373726],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk57_a",
+      "frame": 279,
+      "aimMode": "point",
+      "target": [149.28221285527545,4.726269125757055,27.85304686960572],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk58_a",
+      "frame": 284,
+      "aimMode": "point",
+      "target": [149.3439452793123,4.710208296479559,27.446226182937053],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk59_a",
+      "frame": 289,
+      "aimMode": "point",
+      "target": [149.41434201959834,4.694946797026814,26.98132188864335],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk60_a",
+      "frame": 294,
+      "aimMode": "point",
+      "target": [149.489451988634,4.681534816300877,26.484623580724538],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk61_a",
+      "frame": 299,
+      "aimMode": "point",
+      "target": [149.56534965586798,4.6688094022333235,25.982570723877867],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk62_a",
+      "frame": 304,
+      "aimMode": "point",
+      "target": [149.6380928675984,4.655461738811607,25.50164263502604],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk63_a",
+      "frame": 309,
+      "aimMode": "point",
+      "target": [149.70371884091273,4.642665979791277,25.06803770006243],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk64_a",
+      "frame": 314,
+      "aimMode": "point",
+      "target": [149.75824831519617,4.6317923636631955,24.707900018623],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk65_a",
+      "frame": 319,
+      "aimMode": "point",
+      "target": [149.79769325036514,4.624118140150284,24.447384177622073],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk66_a","frame":326,"aimMode":"point","target":[149.82,4.62,24.3],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk67_a",
+      "frame": 331,
+      "aimMode": "point",
+      "target": [149.8284274781341,4.618314504373178,24.3],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk68_a",
+      "frame": 336,
+      "aimMode": "point",
+      "target": [149.84915451895043,4.6141690962099124,24.3],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk69_a",
+      "frame": 341,
+      "aimMode": "point",
+      "target": [149.87534803206995,4.6089303935860055,24.3],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk70_a",
+      "frame": 346,
+      "aimMode": "point",
+      "target": [149.90017492711368,4.60396501457726,24.3],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk71_a",
+      "frame": 351,
+      "aimMode": "point",
+      "target": [149.9168021137026,4.600639577259475,24.3],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk72_a",
+      "frame": 354,
+      "aimMode": "point",
+      "target": [149.91986421282797,4.600027157434402,24.3],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"tlb_01_jembatan_cam01_lk0","frame":0,"focal":30,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam01_lk1",
+      "frame": 104,
+      "focal": 33,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam01_lk2","frame":178,"focal":54,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam01_lk3",
+      "frame": 264,
+      "focal": 60,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam01_lk4","frame":326,"focal":34,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam01_lk5",
+      "frame": 354,
+      "focal": 35,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4.5
+   },
+   {
+    "id": "tlb_01_jembatan_cam02",
+    "name": "hormat",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [150.42,4,19.5],
+    "aimMode": "point",
+    "target": [149.16,3.9400000000000004,24.22],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 118,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 4.89,
+    "aperture": 0.83,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"tlb_01_jembatan_tk73","frame":354,"eye":[150.42,4,19.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk74",
+      "frame": 359,
+      "eye": [150.42017036676896,4.000425916922403,19.500638875383604],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk75",
+      "frame": 363,
+      "eye": [150.42054045854906,4.001351146372634,19.50202671955895],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk76",
+      "frame": 368,
+      "eye": [150.421272902209,4.0031822555225745,19.50477338328386],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk77",
+      "frame": 373,
+      "eye": [150.42228024577295,4.005700614432423,19.508550921648634],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk78",
+      "frame": 378,
+      "eye": [150.4235357999298,4.008839499824518,19.513259249736777],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk79",
+      "frame": 385,
+      "eye": [150.42565975309716,4.014149382742959,19.521224074114436],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk80",
+      "frame": 390,
+      "eye": [150.42740212028784,4.018505300719589,19.527757951079384],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk81",
+      "frame": 395,
+      "eye": [150.42930195441375,4.023254886034418,19.534882329051626],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk82",
+      "frame": 400,
+      "eye": [150.43133256616392,4.028331415409785,19.54249712311468],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk83",
+      "frame": 403,
+      "eye": [150.4326026037202,4.0315065093005575,19.547259763950837],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk84",
+      "frame": 408,
+      "eye": [150.4347869459021,4.036967364755252,19.555451047132877],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk85",
+      "frame": 414,
+      "eye": [150.43748683660937,4.043717091523431,19.565575637285146],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk86",
+      "frame": 419,
+      "eye": [150.43977099681462,4.0494274920365765,19.574141238054864],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk87",
+      "frame": 424,
+      "eye": [150.442057825951,4.05514456487749,19.582716847316235],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk88",
+      "frame": 430,
+      "eye": [150.4447679653537,4.06191991338429,19.592879870076434],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk89",
+      "frame": 435,
+      "eye": [150.44696671976357,4.067416799408921,19.601125199113383],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk90",
+      "frame": 440,
+      "eye": [150.4490827373091,4.072706843272804,19.609060264909203],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk91",
+      "frame": 445,
+      "eye": [150.4510893286793,4.077723321698277,19.616584982547415],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk92",
+      "frame": 450,
+      "eye": [150.45295980456305,4.082399511407679,19.62359926711152],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk93",
+      "frame": 455,
+      "eye": [150.45466747564933,4.08666868912335,19.630003033685025],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk94",
+      "frame": 460,
+      "eye": [150.45618565262703,4.090464131567628,19.635696197351443],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk95",
+      "frame": 465,
+      "eye": [150.45748764618514,4.093719115462853,19.64057867319428],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk96",
+      "frame": 470,
+      "eye": [150.45854676701254,4.0963669175313635,19.644550376297044],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk97",
+      "frame": 475,
+      "eye": [150.45933632579818,4.098340814495499,19.647511221743247],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk98",
+      "frame": 480,
+      "eye": [150.45982963323104,4.099574083077598,19.649361124616398],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk99",
+      "frame": 483,
+      "eye": [150.45997231428797,4.099930785719973,19.649896178579958],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk100",
+      "frame": 489,
+      "eye": [150.47367633763457,4.123506205309444,19.69380701898578],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk101",
+      "frame": 494,
+      "eye": [150.52391057779238,4.209846305580669,19.854713569491246],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk102",
+      "frame": 499,
+      "eye": [150.60176049971233,4.343650858880579,20.10407660064108],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk103",
+      "frame": 504,
+      "eye": [150.69736335990794,4.507968274841785,20.410304512205144],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk104",
+      "frame": 509,
+      "eye": [150.80085641489273,4.6858469630969015,20.741805703953318],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk105",
+      "frame": 514,
+      "eye": [150.90237692118023,4.86033533327854,21.06698857565546],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk106",
+      "frame": 519,
+      "eye": [150.99206213528396,5.014481795019314,21.354261527081448],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk107",
+      "frame": 524,
+      "eye": [151.06004931371743,5.131334757951837,21.572032958001152],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk108",
+      "frame": 529,
+      "eye": [151.09647571299416,5.193942631708721,21.688711268184434],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk109",
+      "frame": 534,
+      "eye": [151.1023611111111,5.204722222222222,21.737384259259258],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk110",
+      "frame": 539,
+      "eye": [151.1151440329218,5.230288065843622,21.939780521262],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk111",
+      "frame": 544,
+      "eye": [151.13564300411522,5.271286008230453,22.26434756515775],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk112","frame":549,"eye":[151.16,5.32,22.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk113",
+      "frame": 554,
+      "eye": [151.18435699588477,5.368713991769548,23.03565243484225],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk114",
+      "frame": 559,
+      "eye": [151.20485596707817,5.409711934156379,23.360219478737996],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk115",
+      "frame": 564,
+      "eye": [151.21763888888887,5.435277777777778,23.56261574074074],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk116",
+      "frame": 571,
+      "eye": [151.2219437037037,5.439028148148148,23.603887407407406],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk117",
+      "frame": 576,
+      "eye": [151.22863999999998,5.4356800000000005,23.61728],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk118",
+      "frame": 581,
+      "eye": [151.23800296296295,5.4309985185185194,23.636005925925925],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk119",
+      "frame": 586,
+      "eye": [151.24781037037036,5.426094814814816,23.65562074074074],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk120",
+      "frame": 591,
+      "eye": [151.25583999999998,5.42208,23.671680000000002],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk121","frame":597,"eye":[151.25995264,5.42002368,23.67990528],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "tlb_01_jembatan_tk73_a",
+      "frame": 354,
+      "aimMode": "point",
+      "target": [149.16,3.9400000000000004,24.22],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk74_a","frame":359,"aimMode":"point","target":[149.16,3.95,24.22],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk75_a",
+      "frame": 363,
+      "aimMode": "point",
+      "target": [149.16,3.9594400000000003,24.22],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk76_a",
+      "frame": 368,
+      "aimMode": "point",
+      "target": [149.1948610067618,4.0384372652141245,24.287978963185573],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk77_a",
+      "frame": 373,
+      "aimMode": "point",
+      "target": [149.30605559729526,4.28862509391435,24.50480841472577],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk78_a",
+      "frame": 378,
+      "aimMode": "point",
+      "target": [149.43978963185575,4.589526671675432,24.76558978211871],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk79_a",
+      "frame": 385,
+      "aimMode": "point",
+      "target": [149.5575957926371,4.854590533433509,24.995311795642372],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk80_a",
+      "frame": 390,
+      "aimMode": "point",
+      "target": [149.55719926725016,4.86,25],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk81_a",
+      "frame": 395,
+      "aimMode": "point",
+      "target": [149.54911866476692,4.86,25],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk82_a",
+      "frame": 400,
+      "aimMode": "point",
+      "target": [149.5416486871565,4.86,25],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk83_a","frame":403,"aimMode":"point","target":[149.54,4.86,25],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk84_a",
+      "frame": 408,
+      "aimMode": "point",
+      "target": [149.3218287037037,4.769722222222223,25.90277777777778],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk85_a",
+      "frame": 414,
+      "aimMode": "point",
+      "target": [148.97141203703703,4.624722222222222,27.352777777777778],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk86_a",
+      "frame": 419,
+      "aimMode": "point",
+      "target": [148.9670162962963,4.627016296296296,27.4],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk87_a",
+      "frame": 424,
+      "aimMode": "point",
+      "target": [148.98592,4.64592,27.4],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk88_a","frame":430,"aimMode":"point","target":[149,4.66,27.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk89_a",
+      "frame": 435,
+      "aimMode": "point",
+      "target": [149.074925863297,4.868501251115682,27.766100203602726],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk90_a",
+      "frame": 440,
+      "aimMode": "point",
+      "target": [149.2146345848107,5.1428038764559,28.224539866988803],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk91_a",
+      "frame": 445,
+      "aimMode": "point",
+      "target": [149.21356306705624,5.154443985379425,28.245830041920197],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk92_a",
+      "frame": 450,
+      "aimMode": "point",
+      "target": [149.14469643960942,5.154428427045841,28.27637857829187],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk93_a",
+      "frame": 455,
+      "aimMode": "point",
+      "target": [149.13905180473293,5.153723259551757,28.283909492529165],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk94_a",
+      "frame": 460,
+      "aimMode": "point",
+      "target": [149.18161453656535,5.155002299293932,28.262053249605017],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk95_a",
+      "frame": 465,
+      "aimMode": "point",
+      "target": [149.2016934970415,5.154136970085063,28.242137378445022],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk96_a",
+      "frame": 470,
+      "aimMode": "point",
+      "target": [149.3341311153631,5.095022395665563,27.45054031671243],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk97_a",
+      "frame": 475,
+      "aimMode": "point",
+      "target": [149.61298453444277,4.971857975845135,25.803250424154072],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk98_a",
+      "frame": 480,
+      "aimMode": "point",
+      "target": [149.86518518518517,4.863444746789526,24.362339538299008],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk99_a","frame":483,"aimMode":"point","target":[149.92,4.84,24.05],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk100_a",
+      "frame": 489,
+      "aimMode": "point",
+      "target": [149.97062499999998,4.8568750000000005,24.0921875],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk101_a",
+      "frame": 494,
+      "aimMode": "point",
+      "target": [149.9738449012823,4.867474048442906,24.141766741298596],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk102_a",
+      "frame": 499,
+      "aimMode": "point",
+      "target": [149.94078974150213,4.907612456747405,24.3660696112355],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk103_a",
+      "frame": 504,
+      "aimMode": "point",
+      "target": [149.88849989822918,4.971107266435986,24.720893547730512],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk104_a",
+      "frame": 509,
+      "aimMode": "point",
+      "target": [149.8276613067372,5.044982698961938,25.13372684714024],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk105_a",
+      "frame": 514,
+      "aimMode": "point",
+      "target": [149.7689599023,5.116262975778547,25.532057805821292],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk106_a",
+      "frame": 519,
+      "aimMode": "point",
+      "target": [149.72308162019132,5.171972318339101,25.843374720130267],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk107_a",
+      "frame": 524,
+      "aimMode": "point",
+      "target": [149.70071239568492,5.199134948096886,25.995165886423774],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk108_a",
+      "frame": 529,
+      "aimMode": "point",
+      "target": [149.69286470143612,5.194393693985531,26.030579850988016],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk109_a",
+      "frame": 534,
+      "aimMode": "point",
+      "target": [149.6669387755102,5.1740233236151605,26.141690962099126],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk110_a",
+      "frame": 539,
+      "aimMode": "point",
+      "target": [149.6274074074074,5.142962962962963,26.31111111111111],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk111_a",
+      "frame": 544,
+      "aimMode": "point",
+      "target": [149.5799395313681,5.105666774646367,26.514544865565274],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk112_a",
+      "frame": 549,
+      "aimMode": "point",
+      "target": [149.53020408163263,5.066588921282799,26.727696793002917],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk113_a",
+      "frame": 554,
+      "aimMode": "point",
+      "target": [149.4838699924414,5.030183565489688,26.92627146096534],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk114_a",
+      "frame": 559,
+      "aimMode": "point",
+      "target": [149.44660619803477,5.000904869884462,27.085973436993847],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk115_a",
+      "frame": 564,
+      "aimMode": "point",
+      "target": [149.42408163265304,4.983206997084548,27.182507288629736],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk116_a",
+      "frame": 571,
+      "aimMode": "point",
+      "target": [149.41902814814813,4.9809718518518515,27.20485925925926],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk117_a",
+      "frame": 576,
+      "aimMode": "point",
+      "target": [149.41567999999998,4.98432,27.2216],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk118_a",
+      "frame": 581,
+      "aimMode": "point",
+      "target": [149.4109985185185,4.989001481481482,27.245007407407407],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk119_a",
+      "frame": 586,
+      "aimMode": "point",
+      "target": [149.4060948148148,4.993905185185185,27.269525925925926],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk120_a",
+      "frame": 591,
+      "aimMode": "point",
+      "target": [149.40207999999998,4.997920000000001,27.2896],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk121_a",
+      "frame": 597,
+      "aimMode": "point",
+      "target": [149.40002367999998,4.99997632,27.2998816],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"tlb_01_jembatan_cam02_lk0","frame":354,"focal":118,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk1",
+      "frame": 363,
+      "focal": 116,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam02_lk2","frame":385,"focal":39,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk3",
+      "frame": 403,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam02_lk4","frame":414,"focal":84,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk5",
+      "frame": 430,
+      "focal": 88,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam02_lk6","frame":440,"focal":142,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk7",
+      "frame": 465,
+      "focal": 150,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam02_lk8","frame":483,"focal":45,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk9",
+      "frame": 489,
+      "focal": 44,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam02_lk10","frame":571,"focal":38,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam02_lk11",
+      "frame": 597,
+      "focal": 40,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 9
+   },
+   {
+    "id": "tlb_01_jembatan_cam03",
+    "name": "koin",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [152.92,5.04,27.16],
+    "aimMode": "point",
+    "target": [149.79999999999998,4.78,26.72],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 27,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 3.16,
+    "aperture": 2.34,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"tlb_01_jembatan_tk122","frame":597,"eye":[152.92,5.04,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk123",
+      "frame": 602,
+      "eye": [152.88238425925925,5.032476851851852,27.16752314814815],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk124","frame":609,"eye":[152.82,5.0200000000000005,27.18],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk125",
+      "frame": 614,
+      "eye": [152.73711999999998,5.0071200000000005,27.19848],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk126","frame":619,"eye":[152.51216,4.972160000000001,27.24864],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk127",
+      "frame": 624,
+      "eye": [152.18063999999998,4.920640000000001,27.32256],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk128","frame":629,"eye":[151.77808,4.85808,27.41232],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk129","frame":634,"eye":[151.33999999999997,4.79,27.51],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk130",
+      "frame": 639,
+      "eye": [150.90192,4.721920000000001,27.607680000000002],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk131","frame":644,"eye":[150.49936,4.65936,27.69744],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk132","frame":649,"eye":[150.16783999999998,4.60784,27.77136],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk133","frame":654,"eye":[149.94288,4.5728800000000005,27.82152],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk134","frame":659,"eye":[149.85999999999999,4.5600000000000005,27.84],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk135",
+      "frame": 664,
+      "eye": [149.86051917387346,4.5600000000000005,27.83740413063268],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk136",
+      "frame": 669,
+      "eye": [149.86193445607645,4.5600000000000005,27.83032771961766],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk137",
+      "frame": 674,
+      "eye": [149.86403248748292,4.5600000000000005,27.819837562585345],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk138",
+      "frame": 679,
+      "eye": [149.86659990896675,4.5600000000000005,27.807000455166136],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk139",
+      "frame": 684,
+      "eye": [149.8694233614019,4.5600000000000005,27.79288319299044],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk140",
+      "frame": 689,
+      "eye": [149.87228948566226,4.5600000000000005,27.778552571688667],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk141",
+      "frame": 694,
+      "eye": [149.87498492262173,4.5600000000000005,27.765075386891215],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk142",
+      "frame": 699,
+      "eye": [149.8772963131543,4.5600000000000005,27.753518434228493],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk143",
+      "frame": 704,
+      "eye": [149.8790102981338,4.5600000000000005,27.744948509330907],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk144",
+      "frame": 707,
+      "eye": [149.87966317705963,4.5600000000000005,27.741684114701865],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk145",
+      "frame": 712,
+      "eye": [149.8800070374784,4.5600000000000005,27.739936662694173],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk146",
+      "frame": 717,
+      "eye": [149.8802441029013,4.5600000000000005,27.737803073888387],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk147",
+      "frame": 722,
+      "eye": [149.8807893790581,4.5600000000000005,27.732895588477028],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk148",
+      "frame": 727,
+      "eye": [149.88160433960712,4.5600000000000005,27.725560943535793],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk149",
+      "frame": 732,
+      "eye": [149.88265045820663,4.5600000000000005,27.71614587614038],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk150",
+      "frame": 737,
+      "eye": [149.88388920851483,4.5600000000000005,27.704997123366482],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk151",
+      "frame": 742,
+      "eye": [149.88528206419002,4.5600000000000005,27.6924614222898],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk152",
+      "frame": 747,
+      "eye": [149.88679049889043,4.5600000000000005,27.678885509986028],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk153",
+      "frame": 752,
+      "eye": [149.88837598627433,4.5600000000000005,27.664616123530863],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk154","frame":757,"eye":[149.89,4.5600000000000005,27.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk155",
+      "frame": 762,
+      "eye": [149.89162401372565,4.5600000000000005,27.635383876469138],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk156",
+      "frame": 767,
+      "eye": [149.89320950110954,4.5600000000000005,27.621114490013973],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk157",
+      "frame": 771,
+      "eye": [149.89442426234896,4.5600000000000005,27.61018163885921],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk158",
+      "frame": 776,
+      "eye": [149.89584331593653,4.5600000000000005,27.59741015657105],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk159",
+      "frame": 781,
+      "eye": [149.89711596942547,4.5600000000000005,27.585956275170542],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk160",
+      "frame": 786,
+      "eye": [149.89820369647407,4.5600000000000005,27.576166731733377],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk161",
+      "frame": 791,
+      "eye": [149.8990679707405,4.5600000000000005,27.56838826333525],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk162",
+      "frame": 796,
+      "eye": [149.89967026588312,4.5600000000000005,27.56296760705186],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk163",
+      "frame": 803,
+      "eye": [149.8999974591107,4.5600000000000005,27.560022868003617],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "aimKeys": [
+     {
+      "id": "tlb_01_jembatan_tk122_a",
+      "frame": 597,
+      "aimMode": "point",
+      "target": [149.79999999999998,4.78,26.72],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk123_a",
+      "frame": 602,
+      "aimMode": "point",
+      "target": [149.79999999999998,4.78,26.72],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk124_a",
+      "frame": 609,
+      "aimMode": "point",
+      "target": [149.79999999999998,4.78,26.72],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk125_a",
+      "frame": 614,
+      "aimMode": "point",
+      "target": [149.8093544703452,4.7831439138653735,26.675334524386585],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk126_a",
+      "frame": 619,
+      "aimMode": "point",
+      "target": [149.8346395428433,4.791593182378565,26.555340369276557],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk127_a",
+      "frame": 624,
+      "aimMode": "point",
+      "target": [149.8774528368392,4.803874095915181,26.382783518517847],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk128_a",
+      "frame": 629,
+      "aimMode": "point",
+      "target": [149.93481166885735,4.818512944850826,26.17902961685581],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk129_a",
+      "frame": 634,
+      "aimMode": "point",
+      "target": [149.989824059815,4.834036019561108,25.9611918106112],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk130_a",
+      "frame": 639,
+      "aimMode": "point",
+      "target": [150.04202826551173,4.848969610421633,25.751406473011865],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk131_a",
+      "frame": 644,
+      "aimMode": "point",
+      "target": [150.0796259156603,4.861840007808006,25.568344022866704],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk132_a",
+      "frame": 649,
+      "aimMode": "point",
+      "target": [150.09705786325404,4.871173502095833,25.432582400969938],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk133_a",
+      "frame": 654,
+      "aimMode": "point",
+      "target": [150.10472522509033,4.875496383660722,25.369579090444876],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk134_a",
+      "frame": 659,
+      "aimMode": "point",
+      "target": [150.105102999844,4.875630000000001,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk135_a",
+      "frame": 664,
+      "aimMode": "point",
+      "target": [150.105102999844,4.875630000000001,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk136_a",
+      "frame": 669,
+      "aimMode": "point",
+      "target": [150.105102999844,4.87563,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk137_a",
+      "frame": 674,
+      "aimMode": "point",
+      "target": [150.105102999844,4.875630000000001,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk138_a",
+      "frame": 679,
+      "aimMode": "point",
+      "target": [150.105102999844,4.87563,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk139_a",
+      "frame": 684,
+      "aimMode": "point",
+      "target": [150.105102999844,4.87563,25.36767475724897],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk140_a",
+      "frame": 689,
+      "aimMode": "point",
+      "target": [150.1045451695814,4.875629823884067,25.368283225159686],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk141_a",
+      "frame": 694,
+      "aimMode": "point",
+      "target": [150.0911847211448,4.875520360160644,25.382856208449713],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk142_a",
+      "frame": 699,
+      "aimMode": "point",
+      "target": [150.07032086215392,4.874945261547607,25.4056099930502],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk143_a",
+      "frame": 704,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk144_a",
+      "frame": 707,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk145_a",
+      "frame": 712,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk146_a",
+      "frame": 717,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk147_a",
+      "frame": 722,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk148_a",
+      "frame": 727,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk149_a",
+      "frame": 732,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk150_a",
+      "frame": 737,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk151_a",
+      "frame": 742,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk152_a",
+      "frame": 747,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk153_a",
+      "frame": 752,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk154_a",
+      "frame": 757,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk155_a",
+      "frame": 762,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk156_a",
+      "frame": 767,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk157_a",
+      "frame": 771,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk158_a",
+      "frame": 776,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk159_a",
+      "frame": 781,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk160_a",
+      "frame": 786,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk161_a",
+      "frame": 791,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk162_a",
+      "frame": 796,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk163_a",
+      "frame": 803,
+      "aimMode": "point",
+      "target": [150.06392286179783,4.874670168776098,25.412585949586223],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"tlb_01_jembatan_cam03_lk0","frame":597,"focal":27,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam03_lk1",
+      "frame": 609,
+      "focal": 28,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam03_lk2","frame":659,"focal":46,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam03_lk3",
+      "frame": 707,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam03_lk4","frame":771,"focal":47,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam03_lk5",
+      "frame": 803,
+      "focal": 47,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 5
+   },
+   {
+    "id": "tlb_01_jembatan_cam04",
+    "name": "diam",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [150.2,5.220000000000001,27.12],
+    "aimMode": "point",
+    "target": [149.2,5.1206000000000005,28.27],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 35,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 1.53,
+    "aperture": 3.66,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"tlb_01_jembatan_tk164","frame":803,"eye":[150.2,5.220000000000001,27.12],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk165",
+      "frame": 808,
+      "eye": [150.19863359907947,5.21965839976987,27.120683200460263],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk166",
+      "frame": 813,
+      "eye": [150.19473987014052,5.218684967535136,27.122630064929727],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk167",
+      "frame": 818,
+      "eye": [150.18862702391715,5.217156755979289,27.125686488041424],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk168",
+      "frame": 823,
+      "eye": [150.18060327114324,5.215150817785814,27.12969836442837],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk169",
+      "frame": 828,
+      "eye": [150.1709768225528,5.212744205638202,27.134511588723598],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk170",
+      "frame": 833,
+      "eye": [150.16005588887975,5.210013972219939,27.139972055560122],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk171",
+      "frame": 838,
+      "eye": [150.14814868085804,5.207037170214515,27.14592565957097],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk172",
+      "frame": 843,
+      "eye": [150.13556340922165,5.203890852305417,27.15221829538917],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk173","frame":849,"eye":[150.11999999999998,5.2,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk174",
+      "frame": 854,
+      "eye": [150.10700789019478,5.1967519725486975,27.166496054902606],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk175",
+      "frame": 859,
+      "eye": [150.09432399112353,5.193580997780883,27.172838004438233],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk176",
+      "frame": 864,
+      "eye": [150.08225651352018,5.1905641283800446,27.17887174323991],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk177",
+      "frame": 869,
+      "eye": [150.07111366811867,5.187778417029671,27.18444316594066],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk178",
+      "frame": 874,
+      "eye": [150.06120366565298,5.185300916413249,27.1893981671735],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk179",
+      "frame": 879,
+      "eye": [150.05283471685706,5.183208679214268,27.193582641571464],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk180",
+      "frame": 884,
+      "eye": [150.04631503246486,5.181578758116216,27.19684248376757],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk181",
+      "frame": 889,
+      "eye": [150.04195282321032,5.180488205802581,27.199023588394837],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk182",
+      "frame": 895,
+      "eye": [150.04002032711432,5.180005081778582,27.19998983644284],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "aimKeys": [
+     {
+      "id": "tlb_01_jembatan_tk164_a",
+      "frame": 803,
+      "aimMode": "point",
+      "target": [149.2,5.1206000000000005,28.27],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk165_a",
+      "frame": 808,
+      "aimMode": "point",
+      "target": [149.2,5.119592528062733,28.274987688910322],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk166_a",
+      "frame": 813,
+      "aimMode": "point",
+      "target": [149.2,5.116749653570928,28.285826269906735],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk167_a",
+      "frame": 818,
+      "aimMode": "point",
+      "target": [149.2,5.11282928046745,28.288164132753433],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk168_a",
+      "frame": 823,
+      "aimMode": "point",
+      "target": [149.2,5.1084357733855175,28.279831468346718],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk169_a",
+      "frame": 828,
+      "aimMode": "point",
+      "target": [149.2,5.103575942988627,28.260778199635226],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk170_a",
+      "frame": 833,
+      "aimMode": "point",
+      "target": [149.2,5.09762094108609,28.230326969464446],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk171_a",
+      "frame": 838,
+      "aimMode": "point",
+      "target": [149.2,5.092358590059202,28.21516776221436],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk172_a",
+      "frame": 843,
+      "aimMode": "point",
+      "target": [149.2,5.089585613333924,28.21684542655143],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk173_a",
+      "frame": 849,
+      "aimMode": "point",
+      "target": [149.2,5.088903560560475,28.225412295198627],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk174_a",
+      "frame": 854,
+      "aimMode": "point",
+      "target": [149.2,5.093273035770228,28.23674084824209],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk175_a",
+      "frame": 859,
+      "aimMode": "point",
+      "target": [149.2,5.10391852600945,28.26556961924388],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk176_a",
+      "frame": 864,
+      "aimMode": "point",
+      "target": [149.2,5.117162349167957,28.302473442445294],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk177_a",
+      "frame": 869,
+      "aimMode": "point",
+      "target": [149.2,5.13389285319503,28.304367951649017],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk178_a",
+      "frame": 874,
+      "aimMode": "point",
+      "target": [149.2,5.152303184393013,28.293043905398946],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk179_a",
+      "frame": 879,
+      "aimMode": "point",
+      "target": [149.1710665395619,5.169780354431687,28.283403029995583],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk180_a",
+      "frame": 884,
+      "aimMode": "point",
+      "target": [149.1982204236931,5.1846747847163455,28.27860163528893],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk181_a",
+      "frame": 889,
+      "aimMode": "point",
+      "target": [149.1710665395619,5.195312530645866,28.283758108502298],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk182_a",
+      "frame": 895,
+      "aimMode": "point",
+      "target": [149.19956005506853,5.200198447797284,28.2901450929743],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"tlb_01_jembatan_cam04_lk0","frame":803,"focal":35,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam04_lk1",
+      "frame": 849,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_cam04_lk2",
+      "frame": 895,
+      "focal": 46,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 3.6
+   },
+   {
+    "id": "tlb_01_jembatan_cam05",
+    "name": "jari",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [149.54,5.0600000000000005,29.5],
+    "aimMode": "point",
+    "target": [149.1921211238126,4.740088067147461,28.46755242695372],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 62,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 1.14,
+    "aperture": 3.66,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"tlb_01_jembatan_tk183","frame":895,"eye":[149.54,5.0600000000000005,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk184","frame":900,"eye":[149.5524928084162,5.061315032464864,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk185","frame":905,"eye":[149.58606723103475,5.064849182214186,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk186","frame":910,"eye":[149.63486726391056,5.069986027780061,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk187","frame":917,"eye":[149.7176165036574,5.078696474069204,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk188","frame":922,"eye":[149.77906550505463,5.085164790005754,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk189","frame":927,"eye":[149.8358297032958,5.091139968767979,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk190","frame":932,"eye":[149.88205309443575,5.096005588887976,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk191","frame":937,"eye":[149.91187967452944,5.0991452288978385,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk192","frame":941,"eye":[149.92,5.1,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk193","frame":946,"eye":[149.9202192153033,5.1,29.499561569393403],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk194","frame":951,"eye":[149.92083922768472,5.1,29.498321544630542],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk195","frame":956,"eye":[149.92180358685158,5.1,29.496392826296805],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk196","frame":961,"eye":[149.9230558425112,5.1,29.49388831497758],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk197","frame":966,"eye":[149.92453954437087,5.1,29.490920911258257],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk198","frame":971,"eye":[149.92619824213787,5.1,29.487603515724228],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk199","frame":976,"eye":[149.92797548551954,5.1,29.484049028960882],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk200","frame":981,"eye":[149.92981482422317,5.1,29.480370351553606],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk201","frame":986,"eye":[149.9316598079561,5.1,29.476680384087793],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk202","frame":991,"eye":[149.93345398642558,5.1,29.473092027148827],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk203","frame":996,"eye":[149.93514090933894,5.1,29.469718181322104],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk204","frame":1001,"eye":[149.93666412640349,5.1,29.466671747193008],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk205","frame":1007,"eye":[149.9381964131484,5.1,29.463607173703195],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk206","frame":1012,"eye":[149.93916077231526,5.1,29.46167845536946],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk207","frame":1017,"eye":[149.9397807846967,5.1,29.460438430606597],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk208","frame":1022,"eye":[149.94,5.1,29.46],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk209",
+      "frame": 1027,
+      "eye": [149.84820272745776,5.0874821901078775,29.43913698351313],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk210",
+      "frame": 1032,
+      "eye": [149.6623692245064,5.062141257887238,29.39690209647873],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk211",
+      "frame": 1037,
+      "eye": [149.51683696315897,5.0422959495216775,29.363826582536127],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk212","frame":1042,"eye":[149.5,5.04,29.359120700183187],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk213","frame":1047,"eye":[149.5,5.04,29.354398534500305],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk214","frame":1052,"eye":[149.5,5.04,29.346928556889885],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk215","frame":1057,"eye":[149.5,5.04,29.33823732953389],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk216","frame":1062,"eye":[149.5,5.04,29.32985141461429],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk217","frame":1067,"eye":[149.5,5.04,29.323297374313047],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"tlb_01_jembatan_tk218","frame":1071,"eye":[149.5,5.04,29.320398941583555],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk219",
+      "frame": 1076,
+      "eye": [149.5042599549211,5.044259954921112,29.3104151014275],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk220",
+      "frame": 1081,
+      "eye": [149.52788880540945,5.067888805409467,29.2572501878287],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk221",
+      "frame": 1086,
+      "eye": [149.56729526671674,5.107295266716754,29.1685856498873],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk222",
+      "frame": 1091,
+      "eye": [149.6168444778362,5.156844477836214,29.05709992486852],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk223",
+      "frame": 1096,
+      "eye": [149.67090157776107,5.210901577761082,28.935471450037568],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk224",
+      "frame": 1101,
+      "eye": [149.7238317054846,5.2638317054845984,28.816378662659655],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk225",
+      "frame": 1106,
+      "eye": [149.76999999999998,5.3100000000000005,28.7125],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk226",
+      "frame": 1111,
+      "eye": [149.8037716003005,5.343771600300526,28.636513899323816],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk227",
+      "frame": 1116,
+      "eye": [149.8195116453794,5.359511645379414,28.60109879789632],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk228",
+      "frame": 1121,
+      "eye": [149.81184537306984,5.3436907461397265,28.53985962639024],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk229",
+      "frame": 1126,
+      "eye": [149.78221574344022,5.284431486880466,28.32134110787172],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk230",
+      "frame": 1131,
+      "eye": [149.73703703703703,5.1940740740740745,27.98814814814815],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk231",
+      "frame": 1136,
+      "eye": [149.68278803584926,5.0855760716985206,27.588061764388296],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk232",
+      "frame": 1141,
+      "eye": [149.62594752186587,4.971895043731779,27.168862973760934],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk233",
+      "frame": 1146,
+      "eye": [149.5729942770759,4.865988554151819,26.778332793434835],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk234",
+      "frame": 1151,
+      "eye": [149.5304070834683,4.780814166936616,26.464252240578773],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk235",
+      "frame": 1156,
+      "eye": [149.50466472303205,4.72932944606414,26.274402332361518],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"tlb_01_jembatan_tk236","frame":1159,"eye":[149.5,4.720000000000001,26.24],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_tk237",
+      "frame": 1164,
+      "eye": [149.50058518216974,4.720292591084877,26.237074089151232],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk238",
+      "frame": 1169,
+      "eye": [149.5020863016487,4.721043150824344,26.229568491756563],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk239",
+      "frame": 1174,
+      "eye": [149.5041217178913,4.722060858945655,26.219391410543455],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk240",
+      "frame": 1179,
+      "eye": [149.5063097903521,4.723154895176064,26.208451048239365],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk241",
+      "frame": 1184,
+      "eye": [149.50826887848564,4.7241344392428255,26.198655607571748],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk242",
+      "frame": 1189,
+      "eye": [149.50961734174638,4.724808670873194,26.191913291268065],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk243",
+      "frame": 1193,
+      "eye": [149.50999076735192,4.724995383675962,26.190046163240382],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "aimKeys": [
+     {
+      "id": "tlb_01_jembatan_tk183_a",
+      "frame": 895,
+      "aimMode": "point",
+      "target": [149.1921211238126,4.740088067147461,28.46755242695372],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk184_a",
+      "frame": 900,
+      "aimMode": "point",
+      "target": [149.19392386403445,4.741129558111054,28.467626299414345],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk185_a",
+      "frame": 905,
+      "aimMode": "point",
+      "target": [149.1986257556269,4.7436544210781015,28.468228940616708],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk186_a",
+      "frame": 910,
+      "aimMode": "point",
+      "target": [149.19715101766286,4.745077785083492,28.468109923223587],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk187_a",
+      "frame": 917,
+      "aimMode": "point",
+      "target": [149.190208883103,4.749126005271894,28.46675415123684],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk188_a",
+      "frame": 922,
+      "aimMode": "point",
+      "target": [149.25740792567785,4.7425066280887584,28.3360906397762],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk189_a",
+      "frame": 927,
+      "aimMode": "point",
+      "target": [149.61699969781085,4.71014132412664,27.712291076388706],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk190_a",
+      "frame": 932,
+      "aimMode": "point",
+      "target": [150.1170037976284,4.652530328018129,26.88712088038042],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk191_a",
+      "frame": 937,
+      "aimMode": "point",
+      "target": [150.58159498561741,4.599160242528255,26.116970282024564],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk192_a",
+      "frame": 941,
+      "aimMode": "point",
+      "target": [150.80781834846167,4.575798953042877,25.736604785781793],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk193_a",
+      "frame": 946,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk194_a",
+      "frame": 951,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk195_a",
+      "frame": 956,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk196_a",
+      "frame": 961,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk197_a",
+      "frame": 966,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk198_a",
+      "frame": 971,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk199_a",
+      "frame": 976,
+      "aimMode": "point",
+      "target": [150.84039641785097,4.572526237394095,25.68179412932113],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk200_a",
+      "frame": 981,
+      "aimMode": "point",
+      "target": [150.8401366830922,4.5717682898211525,25.683642238159575],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk201_a",
+      "frame": 986,
+      "aimMode": "point",
+      "target": [150.83885656388932,4.567916991471643,25.69275075957661],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk202_a",
+      "frame": 991,
+      "aimMode": "point",
+      "target": [150.83794337700633,4.565050345378951,25.69924842187489],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk203_a",
+      "frame": 996,
+      "aimMode": "point",
+      "target": [150.83790365817183,4.564923376644738,25.699531036067228],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk204_a",
+      "frame": 1001,
+      "aimMode": "point",
+      "target": [150.83790365817183,4.564923376644738,25.699531036067228],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk205_a",
+      "frame": 1007,
+      "aimMode": "point",
+      "target": [150.83790365817183,4.564923376644738,25.699531036067228],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk206_a",
+      "frame": 1012,
+      "aimMode": "point",
+      "target": [150.84699481070712,4.5854191234138915,25.60546140852663],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk207_a",
+      "frame": 1017,
+      "aimMode": "point",
+      "target": [150.8779713403737,4.616348956930984,25.288926850781838],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk208_a",
+      "frame": 1022,
+      "aimMode": "point",
+      "target": [150.8827076228989,4.616085410430065,25.24073426200549],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk209_a",
+      "frame": 1027,
+      "aimMode": "point",
+      "target": [150.44377849927935,4.646863542507687,26.0774148233582],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk210_a",
+      "frame": 1032,
+      "aimMode": "point",
+      "target": [149.62860076889282,4.702151448022541,27.631422529153518],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk211_a",
+      "frame": 1037,
+      "aimMode": "point",
+      "target": [149.18969441578042,4.7333773360832065,28.468066257582606],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk212_a",
+      "frame": 1042,
+      "aimMode": "point",
+      "target": [149.19238773627802,4.738840381262689,28.467624015829063],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk213_a",
+      "frame": 1047,
+      "aimMode": "point",
+      "target": [149.20484921890835,4.750870506151195,28.467351085117944],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk214_a",
+      "frame": 1052,
+      "aimMode": "point",
+      "target": [149.2071410363717,4.755564363050371,28.46768848034657],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk215_a",
+      "frame": 1057,
+      "aimMode": "point",
+      "target": [149.20867399986872,4.75678825022332,28.468212138056472],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk216_a",
+      "frame": 1062,
+      "aimMode": "point",
+      "target": [149.189946158385,4.747715478748325,28.467657218242895],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk217_a",
+      "frame": 1067,
+      "aimMode": "point",
+      "target": [149.19273697759894,4.7435922815712726,28.468343275672837],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk218_a",
+      "frame": 1071,
+      "aimMode": "point",
+      "target": [149.19259917242346,4.740814083179989,28.468728767422885],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk219_a",
+      "frame": 1076,
+      "aimMode": "point",
+      "target": [149.19911012991213,4.7431081984330925,28.43168322091335],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk220_a",
+      "frame": 1081,
+      "aimMode": "point",
+      "target": [149.23653274531497,4.766110935654211,28.224912656585744],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk221_a",
+      "frame": 1086,
+      "aimMode": "point",
+      "target": [149.29904276579606,4.80512853592843,27.879975016000262],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk222_a",
+      "frame": 1091,
+      "aimMode": "point",
+      "target": [149.37764889456818,4.852110548149491,27.446518483136394],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk223_a",
+      "frame": 1096,
+      "aimMode": "point",
+      "target": [149.463424855828,4.902192056430815,26.973794941007487],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk224_a",
+      "frame": 1101,
+      "aimMode": "point",
+      "target": [149.54742584426072,4.950641316612399,26.511012751179305],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk225_a",
+      "frame": 1106,
+      "aimMode": "point",
+      "target": [149.6206922036679,4.993111281870295,26.107317395616917],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk226_a",
+      "frame": 1111,
+      "aimMode": "point",
+      "target": [149.67426469474145,5.024607738869358,25.811959368589545],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk227_a",
+      "frame": 1116,
+      "aimMode": "point",
+      "target": [149.6992256533944,5.039534432680478,25.67427217012915],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk228_a",
+      "frame": 1121,
+      "aimMode": "point",
+      "target": [149.70249871554742,5.0339102273971,25.669961303768662],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk229_a",
+      "frame": 1126,
+      "aimMode": "point",
+      "target": [149.71196108259412,5.0117360189348235,25.669940929879463],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk230_a",
+      "frame": 1131,
+      "aimMode": "point",
+      "target": [149.7268515362821,4.9780405704477495,25.669650501105277],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk231_a",
+      "frame": 1136,
+      "aimMode": "point",
+      "target": [149.7455864980441,4.938176300510983,25.668669701321363],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk232_a",
+      "frame": 1141,
+      "aimMode": "point",
+      "target": [149.76669179271667,4.8973109449107834,25.666514735007024],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk233_a",
+      "frame": 1146,
+      "aimMode": "point",
+      "target": [149.78572782058194,4.860767541545127,25.663193092636714],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk234_a",
+      "frame": 1151,
+      "aimMode": "point",
+      "target": [149.79891711478447,4.83301765545015,25.658684376959176],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk235_a",
+      "frame": 1156,
+      "aimMode": "point",
+      "target": [149.80599927822396,4.8170978041350425,25.654307815770554],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk236_a",
+      "frame": 1159,
+      "aimMode": "point",
+      "target": [149.8076548320144,4.814530222579409,25.652971705373716],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk237_a",
+      "frame": 1164,
+      "aimMode": "point",
+      "target": [149.808144365719,4.814255831005191,25.652762629788526],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk238_a",
+      "frame": 1169,
+      "aimMode": "point",
+      "target": [149.80850739348773,4.812618563969465,25.65448336965432],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk239_a",
+      "frame": 1174,
+      "aimMode": "point",
+      "target": [149.8085869613944,4.8104526437012005,25.657774111705194],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk240_a",
+      "frame": 1179,
+      "aimMode": "point",
+      "target": [149.8082359614496,4.808620120418626,25.66197644576686],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk241_a",
+      "frame": 1184,
+      "aimMode": "point",
+      "target": [149.80725895316814,4.808076113570808,25.66624387396385],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk242_a",
+      "frame": 1189,
+      "aimMode": "point",
+      "target": [149.80601831942676,4.8089883712620285,25.66985551202339],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_tk243_a",
+      "frame": 1193,
+      "aimMode": "point",
+      "target": [149.80526681490326,4.809979057281613,25.671611998776388],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"tlb_01_jembatan_cam05_lk0","frame":895,"focal":62,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam05_lk1",
+      "frame": 917,
+      "focal": 64,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam05_lk2","frame":941,"focal":62,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam05_lk3",
+      "frame": 1007,
+      "focal": 70,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam05_lk4","frame":1037,"focal":66,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam05_lk5",
+      "frame": 1071,
+      "focal": 68,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "tlb_01_jembatan_cam05_lk6",
+      "frame": 1121,
+      "focal": 52,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"tlb_01_jembatan_cam05_lk7","frame":1159,"focal":74,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "tlb_01_jembatan_cam05_lk8",
+      "frame": 1193,
+      "focal": 78,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 3.6
+   }
+  ],
+  "cuts": [
+   {"id":"tlb_01_jembatan_cut1","frame":0,"cameraId":"tlb_01_jembatan_cam01","label":"jack"},
+   {"id":"tlb_01_jembatan_cut2","frame":354,"cameraId":"tlb_01_jembatan_cam02","label":"hormat"},
+   {"id":"tlb_01_jembatan_cut3","frame":597,"cameraId":"tlb_01_jembatan_cam03","label":"koin"},
+   {"id":"tlb_01_jembatan_cut4","frame":803,"cameraId":"tlb_01_jembatan_cam04","label":"diam"},
+   {"id":"tlb_01_jembatan_cut5","frame":895,"cameraId":"tlb_01_jembatan_cam05","label":"jari"}
+  ]
+ },
+ "look": {"preset":"fajar","values":{}}
+}

@@ -14,6 +14,8 @@ export interface FaceStyle {
   /** kumis model setang (ujung melengkung naik) */
   handlebar?: boolean;
   beard?: string;
+  /** janggut rahang: dari cambang sampai dagu, sekitar mulutnya bersih. Dari jauh tetap terbaca janggut, bukan mulut terbuka */
+  jaw?: string;
   stubble?: string;
   brow?: string;
   lashes?: boolean;
@@ -335,6 +337,19 @@ export class FaceView {
       g.ellipse(0, 36, 21, 13, 0, 0, TAU);
       g.fill();
       g.restore();
+    }
+    if (s.jaw) {
+      g.fillStyle = s.jaw;
+      g.beginPath();
+      g.moveTo(-95, -14);
+      g.bezierCurveTo(-92, 46, -54, 92, 0, 93);
+      g.bezierCurveTo(54, 92, 92, 46, 95, -14);
+      g.bezierCurveTo(86, -6, 80, 12, 68, 28);
+      g.bezierCurveTo(54, 45, 32, 46, 16, 50);
+      g.bezierCurveTo(6, 53, -6, 53, -16, 50);
+      g.bezierCurveTo(-32, 46, -54, 45, -68, 28);
+      g.bezierCurveTo(-80, 12, -86, -6, -95, -14);
+      g.fill();
     }
     if (s.stubble) {
       // Titik-titik tetap (tanpa acak per frame) di rahang dan dagu.

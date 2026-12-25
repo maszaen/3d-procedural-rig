@@ -73,12 +73,19 @@ export interface OutfitBase {
   sleeves: 'long' | 'rolled';
   cuff: 'none' | 'shirt' | 'trim' | 'lace';
   legs: 'long' | 'shorts' | 'bare' | 'rolled';
-  shoes: 'boots' | 'low' | 'modern';
+  /** `cavalry` = bot tinggi berhak, telapaknya tertutup penuh, untuk gambar dekat */
+  shoes: 'boots' | 'low' | 'modern' | 'cavalry';
   shoeColor?: string;
   heel?: boolean;
   collar: 'trim' | 'shirt';
   /** tutup pinggul ikut warna celana (bukan baju) */
   pelvisPants?: boolean;
+  /** warna sarung tangan; kosong = tangan telanjang */
+  gloves?: string;
+  /** rambut memakai warnanya apa adanya, tanpa pendar tembaga bawaan (rambut uban, pirang, hitam pekat) */
+  plainHair?: boolean;
+  /** pundak dan siku dijahit: sambungannya ikut warna baju, bukan tinta */
+  sewn?: boolean;
   /** gaya render wol Blackwood (shader kain, tangan detail, rambut abu) */
   fx?: 'blackwood';
 }
@@ -196,6 +203,40 @@ export const PIECES: Record<string, Piece> = {
     build: (c) => {
       const cap = c.hat(c.look.trim, '#b8954a', { brim: 0.2, crown: 0.1, tilt: 0.02, dent: false });
       c.b.box(cap, BRASS, 0, 0.05, 0.155, 0.03, 0.022, 0.006);
+    },
+  },
+  'hat.kepi': {
+    cat: 'hat',
+    label: 'Kepi with Leather Visor',
+    build: ({ b, h, look }) => {
+      const g = new THREE.Group(); h.add(g); g.name = 'Hat'; g.position.set(0, 0.088, -0.006); g.rotation.x = 0.045;
+      b.tube(g, '#2a231e', 0, 0.018, 0, 0.194, 0.198, 0.04, 0.95);
+      b.tube(g, look.shirt, 0, 0.078, -0.002, 0.158, 0.192, 0.088, 0.95);
+      const top = b.oval(g, look.shirt, 0, 0.122, 0, 0.158, 0.014, 0.15); top.rotation.x = 0.03;
+      b.tube(g, look.trim, 0, 0.121, -0.001, 0.1605, 0.1625, 0.009, 0.95);
+      // Lidah topi: sabit kulit yang turun ke depan.
+      const s = new THREE.Shape(); s.absarc(0, 0, 0.185, Math.PI * 1.16, Math.PI * 1.84, false); s.quadraticCurveTo(0.12, -0.262, 0, -0.268); s.quadraticCurveTo(-0.12, -0.262, Math.cos(Math.PI * 1.16) * 0.185, Math.sin(Math.PI * 1.16) * 0.185);
+      const v = b.mesh(g, new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 20 }), '#2a231e', 0, 0.037, -0.004); v.rotation.x = -Math.PI / 2 + 0.17;
+      b.tube(g, BRASS, 0, 0.012, 0.0, 0.1965, 0.1985, 0.006, 0.95);
+      b.mesh(g, starShape(0.019), BRASS, 0, 0.064, 0.176).rotation.x = -0.3;
+    },
+  },
+  'hat.officer': {
+    cat: 'hat',
+    label: 'Officer Hat, Gold Cord & Badge',
+    build: ({ b, h }) => {
+      const g = new THREE.Group(), felt = '#414b45'; h.add(g); g.name = 'Hat'; g.position.set(0, 0.096, -0.004); g.rotation.x = -0.02;
+      // Pinggiran satu lembar, kedua sisinya naik halus dan depannya turun sedikit.
+      const rim = new THREE.SphereGeometry(1, 48, 14), at = rim.attributes.position;
+      for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i); at.setXYZ(i, x * 0.3, at.getY(i) * 0.0115 + 0.05 * x ** 4 + 0.012 * x * x - 0.012 * Math.max(0, z) ** 2, z * 0.288); }
+      rim.computeVertexNormals();
+      b.mesh(g, rim, felt);
+      b.tube(g, felt, 0, 0.076, 0, 0.158, 0.198, 0.152, 0.94);
+      b.oval(g, felt, 0, 0.15, 0, 0.158, 0.03, 0.148);
+      b.oval(g, '#2e3630', 0, 0.164, 0.005, 0.05, 0.024, 0.115);
+      b.tube(g, '#c99a3c', 0, 0.022, 0, 0.1965, 0.2005, 0.026, 0.945);
+      for (const s of [-1, 1]) b.oval(g, '#c99a3c', s * 0.018, 0.018, 0.19, 0.007, 0.012, 0.007);
+      b.mesh(g, starShape(0.022), BRASS, 0, 0.074, 0.176).rotation.x = -0.24;
     },
   },
   'hat.abe': {
@@ -407,6 +448,57 @@ export const PIECES: Record<string, Piece> = {
     },
   },
   'apron.bar': { cat: 'outer', label: 'White Bartender Apron (Moe)', build: ({ b, j, front }) => void b.box(j, '#efe9e0', 0, -0.15, front + 0.004, 0.22, 0.2, 0.01) },
+  'arms.bare': {
+    cat: 'outer',
+    label: 'Bare Forearms, Rolled Cuffs',
+    build: ({ b, v, look }) => {
+      for (let i = 0; i < 2; i++) {
+        b.tube(v.fore[i], look.skin, 0, 0, 0, 1.1, 1.34, 1.0);
+        b.oval(v.elbows[i], look.skin, 0, 0, 0, 1.2, 1.2, 1.2);
+        b.tube(v.upper[i], look.skin, 0, 0.36, 0, 1.24, 1.26, 0.3);
+        b.tube(v.upper[i], look.shirt, 0, 0.2, 0, 1.8, 1.72, 0.26);
+        b.tube(v.upper[i], look.shirt, 0, 0.31, 0, 1.92, 1.9, 0.09);
+      }
+    },
+  },
+  'suspenders.brown': {
+    cat: 'outer',
+    label: 'Brown Suspenders, Crossed at the Back',
+    build: ({ b, j, front }) => {
+      for (const s of [-1, 1]) {
+        b.box(j, '#7a4c2e', s * 0.074, 0.02, front - 0.001, 0.024, 0.4, 0.01).rotation.z = s * 0.05;
+        b.box(j, '#7a4c2e', s * 0.046, 0.035, -front + 0.001, 0.024, 0.39, 0.01).rotation.z = s * 0.3;
+        b.box(j, BRASS, s * 0.082, -0.13, front + 0.004, 0.028, 0.02, 0.006);
+      }
+      b.box(j, '#7a4c2e', 0, -0.045, -front - 0.004, 0.034, 0.036, 0.008);
+    },
+  },
+  'crossbelt.white': {
+    cat: 'outer',
+    label: 'White Cross Belts & Cartridge Box',
+    build: ({ b, j, front }) => {
+      for (const side of [1, -1]) for (const s of [-1, 1]) b.box(j, '#e9e2cf', 0, 0.005, side * (front + 0.004), 0.027, 0.43, 0.009).rotation.z = s * 0.52;
+      b.box(j, BRASS, 0, 0.005, front + 0.011, 0.034, 0.03, 0.006);
+      b.box(j, '#1d1a18', 0.13, -0.17, -0.07, 0.05, 0.075, 0.09);
+    },
+  },
+  'epaulettes.gold': {
+    cat: 'outer',
+    label: 'Gold Shoulder Boards',
+    build: ({ b, j }) => {
+      for (const s of [-1, 1]) {
+        const g = new THREE.Group(); j.add(g); g.position.set(s * 0.098, 0.207, 0); g.rotation.z = -s * 0.16;
+        b.box(g, '#c99a3c', 0, 0, 0, 0.082, 0.013, 0.074); b.box(g, '#24332d', 0, 0.004, 0, 0.062, 0.012, 0.054); b.oval(g, BRASS, s * -0.022, 0.011, 0, 0.008, 0.005, 0.008);
+      }
+    },
+  },
+  'stripes.sergeant': {
+    cat: 'outer',
+    label: 'Sergeant Stripes on the Sleeves',
+    build: ({ b, v }) => {
+      for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) b.tube(v.upper[i], '#d8a63f', 0, 0.06 - k * 0.085, 0, 1.68, 1.7, 0.042);
+    },
+  },
   'uniform.guard': { cat: 'outer', label: 'Brass-Button Uniform Coat (Thomas)', build: (c) => guardJacket(c, false) },
   'uniform.guardChief': { cat: 'outer', label: 'Gold-Trimmed Uniform Coat (Jack Morgan)', build: (c) => guardJacket(c, true) },
   'coat.doc': {
@@ -916,6 +1008,13 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   btr_jack: { base: B(), pieces: ['hat.guardChief', 'uniform.guardChief', 'belt.guard', 'holster.right', 'star.chief'] },
   btr_ellis: { base: B(), pieces: ['hat.ellis', 'apron.ellis', 'belt.work'] },
   btr_lee: { base: B(), pieces: ['hat.lee', 'suspenders.lee', 'belt.work'] },
+  redrock_captain: { base: B({ gloves: '#e6dcc3', shoes: 'cavalry', shoeColor: '#2a211c', plainHair: true, sewn: true }), pieces: ['hat.officer', 'uniform.guardChief', 'epaulettes.gold', 'belt.guard', 'holster.right'] },
+  redrock_sergeant: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'stripes.sergeant', 'belt.guard', 'badge.guard'] },
+  redrock_private: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_recruit: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_veteran: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_drummer: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'belt.guard'] },
+  farmer_jack: { base: B({ sleeves: 'rolled', pelvisPants: true, collar: 'shirt', shoes: 'cavalry', shoeColor: '#6b4329', sewn: true }), pieces: ['arms.bare', 'suspenders.brown', 'belt.western'] },
   ww_samuel: { base: B({ fx: 'blackwood' }), pieces: ['belt.samuel', 'suspenders.samuel', 'hair.sideburns', 'watch.samuel'] },
   ww_lizzie: { base: B({ legs: 'bare', cuff: 'lace', fx: 'blackwood' }), pieces: ['belt.navy', 'dress.whitmore', 'hair.whitmore'] },
   de_cole: { base: B(), pieces: ['hat.de_cole', 'vest', 'belt.gunmetal', 'holster.right'] },

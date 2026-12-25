@@ -13,7 +13,7 @@ Perintah itu menulis jadwalnya, lalu menjalankan `suara.py` di folder filmnya. I
     m.music([(0, 600, 'market_morning', 0, 1.0, 0.1, 0.5)])
     m.finish()
 
-Ucapan dari media/dialog.mp3 dan ucapan.json (dibuat ucapan.py), musik dan rekaman dari `public/audio` (daftarnya di
+Ucapan dari media/<film>-dialog.mp3 (atau media/dialog.mp3 kalau projectnya cuma punya satu film) dan ucapan.json (dibuat ucapan.py), musik dan rekaman dari `public/audio` (daftarnya di
 src/sound/library.ts), sisanya disintesis efek.py. Butuh numpy, scipy, mido, soundfile, dan program fluidsynth serta ffmpeg.
 """
 import json
@@ -129,12 +129,21 @@ ISYARAT = {
     'ting': (0.5, lambda i, s: norm(mix((0, rec('sparkle_ting', semi=(i % 3) * 1.0), 1), (0, SYN['ting'](i), 0.45)))), 'tok': (0.42, syn('tok')),
     'tok atap': (0.95, lambda i, s: norm(mix((0, rec('body_thud_wood', semi=6), 1), (0.03, rec('spring_boing', semi=3), 0.6)))), 'tos': (0.95, one('high_five')),
     'twang': (0.6, one('rubber_snap', 4, 2)), 'uap': (0.55, lambda i, s: rec('steam_hiss', 0.1, 1.7)), 'usap': (0.3, syn('usap')),
+    # Film biasa: tali, papan, sepatu bot, koin, dan napas dari rekaman.
+    'langkah': (1.25, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34, 5.24, 6.19, 7.13, 8.02, 8.86, 9.67), 0.6)), 'tumit': (0.75, one('boot_heels_snap', 0, 0)), 'injak': (0.95, one('boot_stomp_plank', -1, 0.6)),
+    'derit papan': (0.85, lambda i, s: edge(rec(*(('plank_creak', 2.05, 3.85) if i % 2 == 0 else ('plank_creak_long', 2.6, 4.5))), 0.01, 0.2)),
+    'tali tegang': (0.95, lambda i, s: edge(rec('rope_strain', 1.25, 2.8), 0.01, 0.12)), 'tali berderit': (0.3, lambda i, s: edge(rec('rope_creaks', *((0.1, 1.1), (1.35, 2.75))[i % 2]), 0.05, 0.2)),
+    'serat': (0.85, lambda i, s: edge(rec(*(('rope_knot_picking', 0.48, 0.97), ('rope_knot_picking', 1.4, 2.06), ('rope_knot_tugs', 3.28, 3.92), ('rope_knot_picking', 2.62, 3.12), ('rope_knot_tugs', 4.28, 4.98))[i % 5]), 0.004, 0.05)),
+    'simpul': (0.85, lambda i, s: norm(mix((0, edge(rec('rope_slip', 0.9, 1.5), 0.02, 0.1), 1), (0.42, rec('rope_knot_picking', 2.93, 3.1), 0.8)))),
+    'kaget': (0.85, one('man_gasp', 0, 0)), 'napas': (0.6, lambda i, s: edge(rec('scared_breathing_slow', *((0.15, 1.05), (3.05, 3.95))[i % 2]), 0.04, 0.15)), 'kain': (0.65, one('coat_pocket', 0, 0)),
+    'koin dijentik': (0.85, lambda i, s: edge(rec('coin_flick', 0, 0.47), 0.001, 0.02)), 'koin ditangkap': (0.7, lambda i, s: norm(mix((0, rec('coin_catch', 0.06, 0.45), 1), (0, rec('cheek_slap', semi=-9), 0.35)))), 'koin digesek': (0.5, lambda i, s: edge(rec('coin_turning', 2.1, 3.68), 0.05, 0.1)),
+    'tambur': (0.5, cut('field_drum_hits', (0.045, 2.885, 6.225, 8.965), 1.1)), 'angin': (0.55, one('wind_gust', 0, 0)), 'kayu': (0.2, one('body_thud_wood', 7, 0.5)), 'dengus kuda': (0.4, one('horse_snort', 0, 0.5)),
     'wus': (0.42, lambda i, s: rec('fast_whoosh', semi=(-3, 0, -1.5, 1.5)[i % 4])), 'tamat': (0.4, syn('cinta')),
 }
 #: Yang bunyinya memuncak di tengah dimajukan, detik.
-LEAD = {'wus': 0.11, 'kretek': 0.13, 'petok kaget': 0.06, 'tos': 0.34, 'cup': 0.05, 'jilat': 0.1}
+LEAD = {'angin': 0.7, 'kaget': 0.16, 'wus': 0.11, 'kretek': 0.13, 'petok kaget': 0.06, 'tos': 0.34, 'cup': 0.05, 'jilat': 0.1}
 #: Musik perpustakaan: ketukan pertama (detik) dan ketukan per menit, supaya potongannya mulai tepat di ketukan.
-LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0)}
+LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9)}
 
 
 def follow(x, up, down):
@@ -162,18 +171,20 @@ def speech(x, a, b):
 
 
 class Mix:
-    """Satu film. `loud` = tokoh yang dikeraskan atau dipelankan, dB. Semua waktu = frame film."""
+    """Satu film. `loud` = tokoh yang dikeraskan atau dipelankan, dB. `ride` 0..1 = kata yang diucapkan pelan diangkat mendekati
+    kata yang keras, seperti tangan penata suara di fader. Semua waktu = frame film."""
 
-    def __init__(self, loud=None, seed=1887):
+    def __init__(self, loud=None, seed=1887, ride=0.0):
         plan, sf2, self.out = sys.argv[1:4]
         self.stems = sys.argv[4] if len(sys.argv) > 4 else None
         here = os.path.dirname(os.path.abspath(sys.argv[0]))
         self.plan, self.book = json.load(open(plan)), json.load(open(f'{here}/ucapan.json'))
-        self.dialog = read(f'{here}/../../media/dialog.mp3')
+        own = f'{here}/../../media/{os.path.basename(here)}-dialog.mp3'
+        self.dialog = read(own if os.path.exists(own) else f'{here}/../../media/dialog.mp3')
         self.frames, self.cues = self.plan['frames'], self.plan['cues']
         self.n = int(self.frames / FPS * R)
         self.bus = {k: np.zeros((self.n, 2), np.float32) for k in ('ucapan', 'efek', 'suasana', 'musik')}
-        self.loud, self.said = loud or {}, []
+        self.loud, self.said, self.ride = loud or {}, [], ride
         self.work, self.rng = tempfile.mkdtemp(), np.random.default_rng(seed)
         made, self.bank, _ = efek.build(sf2, self.work, {'snort': (read(f'{AUDIO}/sfx/horse_snort.mp3'), R)})
         SYN.update(made)
@@ -218,6 +229,9 @@ class Mix:
         e = np.sqrt(uniform_filter1d(x ** 2, int(0.02 * R)) + 1e-12)
         loud = rms(x[e > 0.12 * e.max()])
         # Bisik tetap lebih pelan dan teriak tetap lebih keras, tapi selisihnya dirapatkan.
+        if self.ride:
+            slow = np.sqrt(uniform_filter1d(x ** 2, int(0.3 * R)) + 1e-12)
+            x = x * uniform_filter1d(np.clip((loud / np.maximum(slow, 0.12 * loud)) ** self.ride, 1, db(8)), int(0.12 * R))
         x = x * db(-19 - 20 * np.log10(loud)) * (loud / 0.11) ** 0.12
         e = np.sqrt(uniform_filter1d(x ** 2, int(0.012 * R)) + 1e-12)
         over = np.maximum(1, e / 0.13)

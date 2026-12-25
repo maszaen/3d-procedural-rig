@@ -32,7 +32,7 @@ yang hidup: Jack & Benny (`projects/jack_benny/skrip/kunci/`).
 1. Akunnya milik pemilik project dan dihubungkan lewat konektor. Jangan pernah meminta API key.
 2. Satu suara per tokoh, model `eleven_v4`, `language_code: id`. Nada ditulis di depan kalimat: `[whispering]`, `[shouting]`,
    `[sleepy]`. Satu WAV per ucapan, waktu tiap kata dari hasil transkripsinya.
-3. `scripts/suara/ucapan.py` memangkas hening, menjajarkan semua baris ke satu `media/dialog.mp3`, dan menulis `ucapan.json`:
+3. `scripts/suara/ucapan.py` memangkas hening, menjajarkan semua baris ke satu `media/<film>-dialog.mp3`, dan menulis `ucapan.json`:
    letak, panjang, waktu tiap kata, dan bentuk mulut tiap frame. Naskah akting memakainya: `say(t, id)`, `on(t, id, kata)`, `queue(...)`. Gerak
    jatuh di kata yang tepat karena waktunya dibaca dari rekaman, bukan ditebak.
 4. `npm run suara -- <project>/<film> <keluar.mp3>` membaca jadwal dari naskahnya lalu membuat mix-nya: ucapan di depan, musik

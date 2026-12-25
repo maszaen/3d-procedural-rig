@@ -5,7 +5,9 @@
  *   for (const [ok, name, detail] of filmRules(stage, { still: ['walt'], calm: ['duduk'] })) check(ok, name, detail);
  */
 import * as T from 'three';
+import { depth } from '../../sim/acting/anatomy';
 import type { Human } from '../../sim/acting/human';
+import { DIM } from '../../sim/dims';
 import type { Stage } from './stage';
 
 export interface RuleOpts<Id extends string = string> {
@@ -38,6 +40,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
 
   /* Semua pose berangka wajar, dan tidak ada yang berpindah tempat selama kamera belum dipotong. */
   let odd = 0, jump = { m: 0, who: '', t: 0 };
+  const leapt: string[] = [];
   for (const h of all) {
     const step = stage.people[h.id] === h ? 1 : 2;
     let last: T.Vector3 | null = null, take = -1;
@@ -46,12 +49,12 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       if (away(h, t) || t > ends[s]) { last = null; continue; }
       const p = h.part('head', t);
       if (![p.x, p.y, p.z].every(Number.isFinite)) odd++;
-      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; }
+      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.22)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
       last = p; take = s;
     }
   }
   yield [!odd, `${all.length} orang, semua pose berupa angka`, `${odd} rusak`];
-  yield [jump.m < 1.2, 'tidak ada yang berpindah tempat di tengah gambar', `paling jauh ${jump.m.toFixed(2)} m per frame${jump.who ? `, ${jump.who} ${jump.t}` : ''}`];
+  yield [!leapt.length, 'tidak ada yang berpindah tempat di tengah gambar', `paling jauh ${jump.m.toFixed(2)} m per frame${jump.who ? `, ${jump.who} ${jump.t}` : ''}${leapt.length ? `: ${some(leapt)}` : ''}`];
 
   /* Potongan bersih: di frame pertama gambar baru tidak ada tangan atau muka yang masih di pose sebelumnya. */
   const torn: string[] = [];
@@ -94,6 +97,38 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     }
   }
   yield [!floaty.length, `${falls} jatuh, tidak ada yang melayang`, some(floaty)];
+
+  /* Badan sungguhan: tidak menembus benda padat dan kepalanya sendiri, tatapannya sampai, tangannya benar-benar memegang. */
+  const real = all.filter((h) => !h.elastic);
+  if (real.length) {
+    const through = new Map<string, number>(), blind = new Map<string, number>(), loose = new Map<string, number>(), snapped: string[] = [], put = (m: Map<string, number>, k: string, v: number) => { if (v > (m.get(k) ?? 0)) m.set(k, v); };
+    for (const h of real) {
+      const step = stage.people[h.id] === h ? 1 : 3;
+      let old: T.Vector3[] | null = null, take = -1;
+      for (let t = 0; t < show.length; t += step) {
+        const s = show.shotAt(t), at = `${h.id} ${s.name} ${Math.round(t - s.from)}`;
+        if (away(h, t) || t > ends[s.take]) { old = null; continue; }
+        const bones = h.bones(t), head = bones[1];
+        for (const [name, a, b, r] of bones) {
+          const arm = /lengan|tangan/.test(name), side = name.endsWith('kanan') ? 1 : 0;
+          if (arm && !(name.startsWith('tangan') && h.holding(side, t))) for (let u = 0.3; u <= 1; u += 0.175) { const d = a.clone().lerp(b, u).distanceTo(head[1]) - (DIM.headR * h.home.scale + r * 0.55); if (d < -0.012) put(through, `${at} ${name} masuk kepala`, -d); }
+          if (/^(tangan|lengan bawah)/.test(name) && h.holding(side, t)) continue;
+          for (const o of h.solids) { const d = depth([name, a, b, r], o); if (d > 0.014 + (name.startsWith('kaki') ? 0.012 : 0)) put(through, `${at} ${name} masuk ${o.name}`, d); }
+        }
+        if (h.sight.on && h.sight.miss > 14) put(blind, at, h.sight.miss);
+        for (const i of [0, 1] as const) if (h.slip[i] > 0.03) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
+        // Siku yang meloncat: penyelesaian lengannya berganti sisi.
+        const now = [bones[2][2], bones[8][2]], hands = [bones[3][2], bones[9][2]];
+        if (old && s.take === take) now.forEach((e, i) => { const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });
+        old = [...now, ...hands, bones[0][2]]; take = s.take;
+      }
+    }
+    const worst = (m: Map<string, number>, unit: string) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} (${unit === 'cm' ? (v * (v < 1 ? 100 : 1)).toFixed(1) : v.toFixed(0)} ${unit})`).join(', ');
+    yield [!through.size, 'badan tidak menembus benda padat atau kepalanya sendiri', through.size ? `${through.size} kali: ${worst(through, 'cm')}` : ''];
+    yield [!blind.size, 'tatapan sampai ke sasarannya', blind.size ? `${blind.size} kali: ${worst(blind, 'derajat')}` : ''];
+    yield [!loose.size, 'tangan benar-benar di pegangannya', loose.size ? `${loose.size} kali: ${worst(loose, 'cm')}` : ''];
+    yield [!snapped.length, 'siku tidak meloncat', some(snapped)];
+  }
 
   /* Dialog: tiap baris terucap, dan satu orang tidak bicara dua kalimat sekaligus (ekor rekaman yang hening sampai 0,4 detik). */
   const { book, voices } = dialog, ids = Object.keys(book) as Id[];

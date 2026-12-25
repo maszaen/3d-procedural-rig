@@ -1,7 +1,7 @@
 # The Last Bloom · Naskah
 
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
-[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Belum ada yang digerakkan.
+[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 sudah jadi film (`jembatan/`), sisanya masih naskah.
 
 > Jack mau digantung di jembatan. Dia lolos, loncat ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi cuma
 > bayangannya di detik terakhir.

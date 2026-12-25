@@ -14,9 +14,10 @@ import { Dialog, type Line } from '../../sim/acting/dialog';
 import { Hen } from '../../sim/acting/hen';
 import { HorseActor } from '../../sim/acting/horse';
 import { Human, type HumanOpts, type V3 } from '../../sim/acting/human';
-import { Platform } from '../../sim/acting/platform';
+import { Lever, Platform } from '../../sim/acting/platform';
 import { Show, registerStage } from '../../sim/acting/show';
 import { Things } from '../../sim/acting/things';
+import type { Solid } from '../../sim/acting/anatomy';
 import type { HorseCoatId } from '../../sim/horseCustomization';
 import { StickmanView } from '../../sim/view';
 import type { Look } from '../cast';
@@ -34,6 +35,8 @@ export interface StageOpts<Id extends string> {
   lines?: Record<Id, Line>;
   /** Benih percikan. */
   seed?: number;
+  /** Badan karet kartun lama untuk semua pemain: lengan bisa memanjang, sendi bebas, tangan bola. Tanpa ini badannya sungguhan. */
+  elastic?: boolean;
 }
 /** Bunyi yang dicatat untuk campuran suara. */
 export interface Cue { t: number; name: string; gain: number; at?: V3 }
@@ -54,6 +57,9 @@ const AWAY = 30;
 export class Stage<Id extends string = string> {
   readonly id: string;
   readonly origin: V3;
+  readonly elastic: boolean;
+  /** Benda padat di panggung: pagar, tiang, jeruji. Lengan lewat di luarnya, dan `filmRules` memeriksa seluruh badan terhadapnya. */
+  readonly solids: Solid[] = [];
   readonly show: Show;
   readonly bursts: Bursts;
   readonly things = new Things();
@@ -66,6 +72,7 @@ export class Stage<Id extends string = string> {
   readonly horses: Array<{ actor: HorseActor; coat: HorseCoatId; x: number; z: number; yaw: number }> = [];
   /** Warga yang hanya ada di panggung ini, digambar sendiri. */
   readonly extras: Array<{ h: Human; look: Look }> = [];
+  private treads: Array<{ h: Human; name: string; from: number; to: number; gain: number | ((t: number) => number) }> = [];
   private strays = new Set<Hen>();
   private gadgets: Gadget[] = [];
   private still: T.Matrix4;
@@ -73,6 +80,7 @@ export class Stage<Id extends string = string> {
   constructor(o: StageOpts<Id>) {
     this.id = o.id;
     this.origin = o.origin ?? [0, 0, 0];
+    this.elastic = o.elastic ?? false;
     this.show = new Show(o.pace);
     this.bursts = new Bursts(o.seed);
     this.dialog = new Dialog<Id>(o.lines ?? ({} as Record<Id, Line>), this.show, (who) => this.people[who]);
@@ -85,9 +93,12 @@ export class Stage<Id extends string = string> {
   ground = () => this.still;
   /** Tempat berdiri yang bergoyang di titik nol panggung: gerobak, perahu. `at`-nya menjadi `space` pemain di atasnya. */
   platform() { return new Platform(this.origin); }
+  /** Papan pengungkit bertumpu di `pivot`, ujung bebasnya di z = `tip`. Orang di atasnya memakai `space: lever.on(z)`. */
+  lever(pivot: { y: number; z: number }, tip: number, sag = 0) { return new Lever(this.origin, pivot, tip, sag); }
   person(id: string, { look, surface, ...o }: PersonOpts) {
-    const h = (this.people[id] = new Human(id, { space: this.ground, ...o }));
+    const h = (this.people[id] = new Human(id, { space: this.ground, elastic: this.elastic, ...o }));
     if (surface) h.surface = surface;
+    h.solids = this.solids;
     this.looks[id] = look;
     return h;
   }
@@ -113,6 +124,8 @@ export class Stage<Id extends string = string> {
 
   /** Bunyi di frame `t`. Namanya bebas, artinya diberikan di campuran suaranya. */
   cue = (t: number, name: string, gain = 1, at?: T.Vector3 | V3) => void this.cues.push({ t, name, gain, at: at instanceof T.Vector3 ? (at.toArray() as V3) : at });
+  /** Bunyi langkah tokoh ini, tepat saat sepatunya menapak antara `from` dan `to`. `gain` boleh mengikuti jaraknya. */
+  footsteps(h: Human, name: string, from: number, to: number, gain: number | ((t: number) => number) = 1) { this.treads.push({ h, name, from, to, gain }); }
   /** Saat bunyi-bunyi ini terdengar, yang berjarak kurang dari `gap` frame dihitung sekali. */
   heard(names: string[], gap = 0) {
     return this.cues.filter((c) => names.includes(c.name)).map((c) => c.t).sort((a, b) => a - b).filter((t, i, l) => !i || t - l[i - 1] > gap);
@@ -137,8 +150,9 @@ export class Stage<Id extends string = string> {
     for (const { h } of this.extras) h.prepare(-24, late);
     for (const h of this.strays) h.prepare(-24, late);
     for (const h of [...Object.values(this.people), ...this.hens.filter((q) => !this.strays.has(q))]) h.prepare(-24, show.length + 2);
+    for (const { h, name, from, to, gain } of this.treads) for (const { t } of h.footfalls(from, to)) this.cue(t, name, typeof gain === 'number' ? gain : gain(t));
     registerFilmSet(this.id, { build: (world) => this.build(world) });
-    registerStage(this.id, { show, origin: this.origin, cast: this.looks, horses: this.horses.map(({ actor, ...h }) => ({ id: actor.id, ...h })), people: this.people, cues: this.cues, voices: this.dialog.voices });
+    registerStage(this.id, { show, origin: this.origin, cast: this.looks, horses: this.horses.map(({ actor, ...h }) => ({ id: actor.id, ...h })), people: this.people, cues: this.cues, voices: this.dialog.voices, solids: this.solids });
   }
   private build(world: FilmSetWorld): FilmSet {
     const { show } = this, set = new T.Group();
@@ -155,9 +169,11 @@ export class Stage<Id extends string = string> {
       view.group.traverse((o) => { if (o instanceof T.Mesh && o.material instanceof T.MeshBasicMaterial) o.castShadow = false; });
       return { h, view, wardrobe };
     });
+    let shown: FilmSetActors | null = null;
     const gadgets = this.gadgets.map((g) => g(set, world)).map((g) => (typeof g === 'function' ? { update: g } : g)), things = this.things.build(set);
     return {
       update: (sec: number, cast: FilmSetActors) => {
+        shown = cast;
         const t = Math.min(show.script(sec * FPS), show.length - 0.001), on: OnStage = { ...cast, hens };
         for (const [id, h] of Object.entries(this.people)) {
           const a = cast.actors.get(id);
@@ -175,6 +191,7 @@ export class Stage<Id extends string = string> {
       hide: () => {
         world.scene.remove(set);
         things.release();
+        for (const id of Object.keys(this.people)) { const a = shown?.actors.get(id); if (a) Human.release(a.view); }
         for (const g of gadgets) if (g && 'hide' in g) g.hide?.();
       },
     };

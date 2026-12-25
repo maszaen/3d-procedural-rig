@@ -1,4 +1,4 @@
-/** Mesin film akting berdiri sendiri: satu film kecil yang seluruhnya disusun dari modul aplikasi, tanpa berkas project mana pun.
+/** Mesin film akting berdiri sendiri: satu film kartun kecil (badan karet, yang sungguhan diuji test-body) yang seluruhnya disusun dari modul aplikasi, tanpa berkas project mana pun.
  *  Dialog, benda, lari, kuda, lawakan, tiap kesibukan warga di arah mana pun, aturan film, scene Studio, dan jadwal suara. */
 import * as T from 'three';
 import { JAIL, wagonSurface } from '../src/assets/jailWagon';
@@ -43,7 +43,7 @@ const LINES: Record<'r_halo' | 'j_tolong' | 'p_roti', Line> = {
   j_tolong: { who: 'joko', text: 'Tolong!', at: 1.2, len: 0.8, words: [0.1], o: '09999999999999999990', r: '00000000000000000000' },
   p_roti: { who: 'penjual', text: 'Roti, roti!', at: 2.2, len: 1, words: [0, 0.5], o: '0099900000099900000000000', r: '0000000000000000000000000' },
 };
-const stage = new Stage({ id: 'uji_akting', origin: [10, 0, -4], pace: 1.4, lines: LINES, seed: 3 }), { show, cue, things } = stage, cart = stage.platform();
+const stage = new Stage({ id: 'uji_akting', origin: [10, 0, -4], pace: 1.4, lines: LINES, seed: 3, elastic: true }), { show, cue, things } = stage, cart = stage.platform();
 const rani = stage.person('rani', { look: 'clara', x: -0.5, z: 0.4, yaw: 0, seed: 2, surface: wagonSurface }), joko = stage.person('joko', { look: 'eli', x: 1.2, z: 0.6, yaw: 0, seed: 5 }), pak = stage.person('pak', { look: 'walt', x: 0, y: JAIL.floor, z: 0, yaw: 90, space: cart.at });
 const hen = stage.hen('petok', { x: 3, y: 0, z: 1, yaw: -90, seed: 4 }), kuda = stage.horse('kuda', { coat: 'bay', x: 5, z: 0, yaw: 90 }).idle(0, 200), ring = new Oval(0, 0, 4, 2.6);
 const at = { hit: 0, chase: 0 }, pace = pacer(0.2, [[0, 0], [12, 0.006], [70, 0.009]], 140), chase = (t: number) => pace(t - at.chase);
@@ -122,7 +122,7 @@ check(actors.get('joko')!.view.headGroup.children.length < lump, 'panggung digam
 for (const [ok, name, detail] of filmRules(stage, { still: ['pak'], crowd: 1 })) check(ok, name, detail);
 
 /* Aturannya benar-benar menangkap yang salah: jatuh melayang, berpindah tempat, patung, melotot lama, dan baris yang tidak terucap. */
-const wrong = new Stage({ id: 'uji_salah', pace: 1, lines: LINES }), w = wrong.show;
+const wrong = new Stage({ id: 'uji_salah', pace: 1, lines: LINES, elastic: true }), w = wrong.show;
 const tamu = wrong.person('tamu', { look: 'clara', x: 0, z: 0, yaw: 0 }), patung = wrong.person('patung', { look: 'eli', x: 1.4, z: 0, yaw: 0 });
 w.shot('salah', 120, { cam: [{ f: 0, eye: [0.6, 1.6, 7], at: [0.6, 1.3, 0], mm: 30 }] }, (f) => {
   tamu.pose(f(-0.5), { ...flat, x: 0, z: 0, y: 2.4 }, 1, 'cut').look(f(-0.5), 'syok.1', 1, {}, 'cut').pose(f(10), { y: 0 }, 60, 'line').pose(f(90), { x: 9 }, 1, 'cut');

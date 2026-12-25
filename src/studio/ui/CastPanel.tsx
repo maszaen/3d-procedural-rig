@@ -296,7 +296,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
       <BlenderColor value={v} onChange={set} />
     </BlenderPropRow>
   );
-  const toggleColor = (label: string, key: 'mustache' | 'beard' | 'lips', def: string) => (
+  const toggleColor = (label: string, key: 'mustache' | 'beard' | 'jaw' | 'lips', def: string) => (
     <BlenderPropRow label={label}>
       <div className="flex items-center gap-[6px]">
         <BlenderCheck label="" checked={!!face[key]} onChange={(on) => upFace({ [key]: on ? def : undefined })} />
@@ -319,7 +319,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
         <BlenderPropRow label="Height">
           <BlenderScrub label="" value={a.scale} min={0.75} max={1.25} step={0.005} digits={3} unit="×" resetTo={1} onChange={(scale) => up({ scale: +scale.toFixed(3) })} />
         </BlenderPropRow>
-        {colorRow('Leather', a.skin, (skin) => up({ skin }))}
+        {colorRow('Skin', a.skin, (skin) => up({ skin }))}
         {colorRow('Hair', a.hair, (hair) => up({ hair }))}
       </BlenderSection>
 
@@ -329,6 +329,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
           <BlenderCheck label="Handlebar Mustache" checked={!!face.handlebar} onChange={(on) => upFace({ handlebar: on || undefined })} />
         </BlenderPropRow>
         {toggleColor('Beard', 'beard', a.hair)}
+        {toggleColor('Jaw Beard', 'jaw', a.hair)}
         <BlenderPropRow label="">
           <BlenderCheck label="Stubble" checked={!!face.stubble} onChange={(on) => upFace({ stubble: on ? 'rgba(60,45,40,0.5)' : undefined })} />
         </BlenderPropRow>
@@ -410,7 +411,7 @@ function HumanEditor({ a }: { a: HumanAsset }) {
           />
         </BlenderPropRow>
         <BlenderPropRow label="Footwear">
-          <Segmented items={[{ id: 'boots', label: 'Bot' }, { id: 'low', label: 'Shoes' }, { id: 'modern', label: 'Modern' }]} value={b.shoes} onChange={(shoes) => upBase({ shoes })} />
+          <Segmented items={[{ id: 'boots', label: 'Boots' }, { id: 'cavalry', label: 'Riding' }, { id: 'low', label: 'Shoes' }, { id: 'modern', label: 'Modern' }]} value={b.shoes} onChange={(shoes) => upBase({ shoes })} />
         </BlenderPropRow>
         {b.shoes !== 'modern' && (
           <>

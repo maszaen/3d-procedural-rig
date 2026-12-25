@@ -16,6 +16,16 @@ export function toon(color: number, o: { map?: T.Texture; side?: T.Side; glow?: 
 }
 const ink = new T.MeshBasicMaterial({ color: INK, side: T.BackSide });
 
+/** Buang segitiga gepeng yang tidak punya arah muka (titik kembar di garis luar huruf): terangnya tidak bisa dihitung, dan gambarnya berbintik hitam. */
+function solid(g: T.BufferGeometry) {
+  const n = g.attributes.normal, keep: number[] = [];
+  if (!n) return g;
+  for (let i = 0; i + 2 < n.count; i += 3) if ([i, i + 1, i + 2].every((k) => Math.hypot(n.getX(k), n.getY(k), n.getZ(k)) > 0.5)) keep.push(i, i + 1, i + 2);
+  if (keep.length === n.count) return g;
+  for (const [name, a] of Object.entries(g.attributes)) g.setAttribute(name, new T.Float32BufferAttribute(keep.flatMap((k) => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(k, c))), a.itemSize));
+  return g;
+}
+
 /** Kumpulan bentuk per bahan yang digabung jadi satu mesh saat `done`. */
 export class Toy {
   readonly group = new T.Group();
@@ -28,7 +38,7 @@ export class Toy {
     for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
     let list = this.parts.get(m);
     if (!list) this.parts.set(m, (list = []));
-    list.push(geo);
+    list.push(solid(geo));
     return this;
   }
   box(m: T.Material, at: P3, size: P3, round = 0, turn?: P3) {

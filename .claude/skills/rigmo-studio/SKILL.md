@@ -70,7 +70,7 @@ memberi tahu apa yang sedang ia buka. Ambil gambar lewat `npm run rigmo -- gamba
 
 Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di Copper Valley), `production-quality-standard`,
 `shot-rule`, `user-camera-style`, `motion`, dan dua yang wajib di `.agents/skills`: `rigmo-motion-review` dan
-`rigmo-film-audio`. Film bergaya kartun, dengan atau tanpa dialog: [docs/akting-kartun.md](../../../docs/akting-kartun.md).
+`rigmo-film-audio`. Film dengan pemeran, biasa atau kartun, dengan atau tanpa dialog: [docs/akting-kartun.md](../../../docs/akting-kartun.md).
 
 ```bash
 npm run scene -- <project>/<scene>              # kode -> projects/

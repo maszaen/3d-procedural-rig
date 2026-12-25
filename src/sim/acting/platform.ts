@@ -26,3 +26,21 @@ export class Platform {
   /** Titik dunia → panggung. */
   local = (p: T.Vector3, t: number) => p.clone().applyMatrix4(this.at(t).invert());
 }
+
+/**
+ * Papan pengungkit yang bertumpu di satu garis sepanjang x: jungkat-jungkit, papan loncat, tiang gantungan darurat. `angle` =
+ * miringnya (derajat, + = ujung +z turun), `flex` = lenturnya di ujung +z (meter, + = turun). Letak relatif ke titik nol panggung.
+ */
+export class Lever {
+  readonly angle = new Channel(0);
+  readonly flex: Channel;
+  constructor(readonly origin: V3, readonly pivot: { y: number; z: number }, readonly tip: number, sag = 0) { this.flex = new Channel(sag); }
+  /** Turunnya permukaan papan di `z`, meter (minus = turun). */
+  drop = (z: number, t: number) => -Math.sin(this.angle.at(t) * DEG) * (z - this.pivot.z) - this.bow(z, t);
+  private bow = (z: number, t: number) => { const u = Math.max(0, (z - this.pivot.z) / (this.tip - this.pivot.z)); return this.flex.at(t) * u * u; };
+  /** Ruang orang yang berdiri di titik `z` papan, dipakai sebagai `space`-nya. */
+  on = (z: number) => (t: number) => {
+    const [ox, oy, oz] = this.origin, { y, z: pz } = this.pivot;
+    return new T.Matrix4().makeTranslation(ox, oy + y - this.bow(z, t), oz + pz).multiply(new T.Matrix4().makeRotationX(this.angle.at(t) * DEG)).multiply(new T.Matrix4().makeTranslation(0, -y, -pz));
+  };
+}

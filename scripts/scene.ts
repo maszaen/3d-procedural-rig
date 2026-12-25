@@ -2,7 +2,7 @@
  *    npm run scene -- the_last_bloom/gold_run            pemeran, gerak, dan suaranya saja
  *    npm run scene -- the_last_bloom/gold_run --kamera   kamera, look, dan key aktornya juga ditimpa
  *  Kamera dan look yang diatur di Studio milik pemilik project, jadi tanpa --kamera tidak pernah disentuh. */
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { projectStore, type ProjectJson } from '../server/projectStore';
 import { baseMap } from '../src/maps/catalog';
 import type { FilmSource } from '../src/studio/filmKit';
@@ -28,5 +28,8 @@ const file: RigmoFile = {
   activeProjectId: scene.id,
   projects: now ? old!.projects.map((p) => (p.id === scene.id ? scene : p)) : [...(old?.projects ?? []), scene],
 };
+// Scene lain ditulis balik persis seperti semula: yang diperbarui cuma scene ini.
+const others = file.projects.filter((p) => p.id !== scene.id).map((p) => `projects/${film.project}/scenes/${p.id}.json`).filter((f) => existsSync(f)).map((f) => [f, readFileSync(f, 'utf8')] as const);
 store.put(film.project, file as unknown as ProjectJson);
+for (const [f, text] of others) writeFileSync(f, text);
 console.log(`projects/${film.project}/scenes/${scene.id}.json`, over ? 'ditulis lengkap' : 'diperbarui, kamera dan look dibiarkan');

@@ -33,8 +33,19 @@ for (const [id, a] of Object.entries(ASSETS) as Array<[AssetId, AssetEntry]>) {
     statSync('public' + a.glb.url);
     continue;
   }
-  const size = new THREE.Box3().setFromObject(asset(id)).getSize(new THREE.Vector3());
+  const o = asset(id), size = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
   assert.ok(size.length() > 0.01 && size.length() < 400, `${id}: ukuran ${size.toArray().map((v) => v.toFixed(2))}`);
+  // Segitiga yang bisa tergambar tapi tidak punya arah muka: terangnya bukan angka, gambarnya berbintik hitam. Yang dua titiknya kembar tidak pernah tergambar.
+  o.traverse((m) => {
+    const g = (m as THREE.Mesh).geometry, n = g?.attributes.normal, p = g?.attributes.position;
+    if (!n || !(m as THREE.Mesh).isMesh) return;
+    for (let i = 0, end = g.index?.count ?? p.count; i + 2 < end; i += 3) {
+      const k = [0, 1, 2].map((c) => g.index?.getX(i + c) ?? i + c);
+      if (k.every((q) => Math.hypot(n.getX(q), n.getY(q), n.getZ(q)) > 0.5)) continue;
+      const [a, b, c] = k.map((q) => new THREE.Vector3().fromBufferAttribute(p, q));
+      assert.ok(a.equals(b) || b.equals(c) || c.equals(a), `${id}: ${m.name || 'mesh'} segitiga ${i / 3} tidak punya arah muka`);
+    }
+  });
 }
 for (const m of BASE_MAPS) statSync('public' + m.thumb);
 

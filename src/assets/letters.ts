@@ -6,7 +6,8 @@ import { Toy, toon } from './toy';
 type Glyph = { w: number; c: number[][] };
 const DATA = glyphs as Record<string, Glyph>;
 const inside = (x: number, y: number, p: T.Vector2[]) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i].y > y !== p[j].y > y && x < ((p[j].x - p[i].x) * (y - p[i].y)) / (p[j].y - p[i].y) + p[i].x) on = !on; return on; };
-function shapesOf(ch: string) {
+/** Bentuk datar satu huruf, tinggi huruf besar ≈ 0,7. Untuk huruf timbul di koin, papan, atau plat. */
+export function shapesOf(ch: string) {
   const loops = DATA[ch].c.map((c) => Array.from({ length: c.length / 2 }, (_, i) => new T.Vector2(c[i * 2] / 1000, c[i * 2 + 1] / 1000)));
   const outer = loops.filter((l) => T.ShapeUtils.isClockWise(l)).map((l) => ({ l, s: new T.Shape(l) }));
   for (const h of loops) if (!T.ShapeUtils.isClockWise(h)) outer.find((o) => inside(h[0].x, h[0].y, o.l))?.s.holes.push(new T.Path(h));

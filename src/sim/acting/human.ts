@@ -13,8 +13,11 @@ import { clamp, lerp, smoothNoise, smoothstep } from '../mathx';
 import { createWorldPose, rebuildDerivedJoints, type WorldPose } from '../worldPose';
 import type { StickmanView } from '../view';
 import type { FaceExtra, FaceParams } from '../face';
+import { fingertips, HandModel, type HandPose } from '../../assets/hand';
+import { clearArm, JOINT, type Bone, type Room, type Solid } from './anatomy';
 import { Channel, Channels, reach, type Snap } from './curve';
 import { CALM, FACES, type FaceKey } from './faces';
+import { HAND_CALM, HAND_SHAPES, type HandKey, type HandShape } from './handshapes';
 
 export type V3 = [number, number, number];
 const DEG = Math.PI / 180, ARM = DIM.upperArm + DIM.foreArm, LEG = DIM.L;
@@ -66,7 +69,9 @@ export type Pose = Partial<Record<BodyKey, number>> & {
 };
 
 export type Limb = 'L' | 'R' | 'LF' | 'RF';
-interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number }
+/** Bagian tangan berjari yang menyentuh sasarannya: tengah telapak, atau ujung jempol dan telunjuk yang mencubit. */
+export type Touch = 'palm' | 'pinch' | 'wrist';
+interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number; by: Touch; along?: (t: number) => T.Vector3 }
 interface Hop { t0: number; t1: number; h: number }
 interface Layer { key: BodyKey; t0: number; t1: number; in: number; out: number; add: boolean; fn: (t: number, u: number) => number }
 interface Gaze { t: number; d: number; to: GazeAt; head: number }
@@ -83,6 +88,12 @@ export interface HumanOpts {
   /** tempat berdiri yang ikut bergerak (gerobak, kereta) */
   space?: (t: number) => T.Matrix4;
   height?: number;
+  /** badan karet kartun lama: sendi bebas berputar, lengan bisa memanjang, tangannya bola tanpa jari */
+  elastic?: boolean;
+  /** Lama satu langkah dibanding langkah kartun: 1 = secepat kilat, 3 = orang berjalan biasa di 24 frame per detik. */
+  stride?: number;
+  /** Bayangan bundar di bawah kaki. Matikan untuk yang berdiri di papan sempit atau di udara. */
+  spot?: boolean;
 }
 
 const Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
@@ -110,11 +121,41 @@ function limb(root: T.Vector3, to: T.Vector3, l1: number, l2: number, poleDir: T
   end.copy(root).addScaledVector(dir, d);
 }
 
+/** Ke mana siku menunjuk saat tangan di `h` (dari bahu, dalam panjang lengan, x ke luar): menggantung = ke belakang, di depan = ke bawah, terangkat = ke samping. */
+function elbowSide(h: T.Vector3, out: T.Vector3) {
+  const high = smoothstep(-0.25, 0.75, h.y), front = smoothstep(0.1, 0.6, h.z) * (1 - high);
+  return out.set(0.52, -0.42, -0.74).lerp(vb.set(0.5, -0.86, -0.12), front).lerp(vb.set(0.86, -0.25, 0.12), high);
+}
+const from_ = new T.Vector3(), to_ = new T.Vector3(), mid_ = new T.Vector3();
+/** Tangan berpindah dari `at` ke `to` sejauh `w`: melengkung mengitari bahu lewat depan badan, tidak pernah lurus menembus dekat ketiak. */
+function arcHand(at: T.Vector3, to: T.Vector3, w: number, shoulder: T.Vector3, chestQ: T.Quaternion, sd: number) {
+  if (w >= 1) return at.copy(to);
+  from_.subVectors(at, shoulder); to_.subVectors(to, shoulder);
+  const a = from_.length() || 1e-4, b = to_.length() || 1e-4;
+  from_.multiplyScalar(1 / a); to_.multiplyScalar(1 / b);
+  const wide = smoothstep(0.25, 1.4, 1 - from_.dot(to_));
+  mid_.addVectors(from_, to_).multiplyScalar(0.5);
+  if (wide > 0) mid_.lerp(tip.set(0.42 * sd, 0.02, 0.9).applyQuaternion(chestQ), wide);
+  mid_.normalize();
+  const dir = from_.multiplyScalar((1 - w) * (1 - w)).addScaledVector(mid_, 2 * w * (1 - w)).addScaledVector(to_, w * w).normalize();
+  return at.copy(shoulder).addScaledVector(dir, lerp(a, b, w) * (1 - 0.2 * wide * 4 * w * (1 - w)));
+}
+
 const FOOT = 5, ROW = FOOT * 2 + 4;
+/** Lama kedua telapak sama-sama menapak di antara dua langkah orang berjalan, frame. */
+const BOTH = 2.2;
+/** Lengan berjari: siku ke pergelangan, dan pergelangan ke tengah telapak. */
+const WRIST = 0.252, GRASP = new T.Vector3(0, -0.013, 0.058), SIDES = ['L', 'R'] as const;
+const qh = new T.Quaternion(), hx = new T.Vector3(), hy_ = new T.Vector3(), hz = new T.Vector3(), basis = new T.Matrix4(), tip = new T.Vector3();
+/** Tatapan dan pegangan boleh dihitung dari badan tokoh lain, jadi satu hitungan bisa berjalan di tengah hitungan lain. Angka sementaranya disimpan dulu. */
+const SCRATCH = [qa, qb, qBody, qYaw, qChest, qSpace, qh, va, vb, vc, vd, pole, goal, one, vs, hx, hy_, hz, tip, mInv, basis, from_, to_, mid_] as Array<{ clone(): unknown; copy(o: never): unknown }>;
+const inside: Human[] = [];
 
 export class Human {
   readonly body = new Channels<BodyKey>(BODY);
   readonly face = new Channels<FaceKey>(CALM);
+  /** Jari dan pergelangan, kiri lalu kanan. */
+  readonly hands = [new Channels<HandKey>(HAND_CALM), new Channels<HandKey>(HAND_CALM)] as const;
   readonly home: Required<Pick<HumanOpts, 'x' | 'y' | 'z' | 'yaw' | 'scale' | 'seed'>>;
   /** Catatan ganti wajah [frame, nama], untuk menaruh suara di saat yang sama. */
   readonly looks: Array<[number, string]> = [];
@@ -127,6 +168,7 @@ export class Human {
   /** Saat pose dipotong langsung. Yang tertinggal (tangan, kepala, topi, langkah) tidak boleh terbawa melewatinya. */
   private cuts: number[] = [];
   private rows?: Float32Array;
+  private lands: Array<{ t: number; side: 'L' | 'R' }> = [];
   private from = 0;
   private to = 0;
   space?: (t: number) => T.Matrix4;
@@ -136,12 +178,24 @@ export class Human {
   /** hasil hitungan terakhir */
   readonly wp: WorldPose = createWorldPose();
   readonly params = { ...CALM } as FaceParams & FaceExtra;
+  /** Putaran kedua tangan di dunia (ruang tangan: lihat src/assets/hand.ts), hanya untuk badan yang berjari. */
+  readonly handQ = [new T.Quaternion(), new T.Quaternion()] as const;
+  readonly elastic: boolean;
+  readonly stride: number;
+  readonly spot: boolean;
+  /** Benda padat di sekitar tokoh, ruang set. Lengannya selalu lewat di luar benda-benda ini. */
+  solids: readonly Solid[] = [];
+  /** Tatapan yang sedang berlaku: sudut dari arah pandang ke sasarannya, derajat. Untuk pemeriksa film. */
+  readonly sight = { on: false, miss: 0 };
   version = 0;
   squash = { body: 0, head: 0, neck: 0, hat: 0, hatX: 0, hatZ: 0, hatT: 0, floor: 0, armL: 1, armR: 1 };
 
   constructor(readonly id: string, o: HumanOpts) {
     this.home = { x: o.x, y: o.y ?? 0, z: o.z, yaw: o.yaw, scale: o.scale ?? 1, seed: o.seed ?? 1 };
     this.space = o.space;
+    this.elastic = o.elastic ?? false;
+    this.stride = o.stride ?? 1;
+    this.spot = o.spot ?? true;
     for (const [k, v] of [['x', o.x], ['y', o.y ?? 0], ['z', o.z], ['yaw', o.yaw]] as Array<[BodyKey, number]>) this.body.ch[k] = new Channel(v);
   }
 
@@ -160,6 +214,17 @@ export class Human {
     if (LF) foot('l', LF);
     if (RF) foot('r', RF);
     if (face) this.look(t, face, Math.min(d, 3));
+    return this;
+  }
+  /** Bentuk jari dan pergelangan: `hand(t, 'R', 'cubit', 4, { flex: 20 })`. `A` = kedua tangan. Yang tidak ditulis di `more` mengikuti bentuknya. */
+  hand(t: number, side: 'L' | 'R' | 'A', shape: HandShape, d = 4, more: Partial<Record<HandKey, number>> = {}, kind: Snap = 'soft') {
+    const p = { roll: 0, flex: 0, dev: 0, ...HAND_SHAPES[shape], ...more };
+    for (const i of side === 'A' ? [0, 1] : [side === 'L' ? 0 : 1]) this.hands[i].to(t, p, d, kind);
+    return this;
+  }
+  /** Hanya pergelangannya, bentuk jarinya tetap. */
+  wrist(t: number, side: 'L' | 'R' | 'A', p: Partial<Record<HandKey, number>>, d = 4, kind: Snap = 'soft') {
+    for (const i of side === 'A' ? [0, 1] : [side === 'L' ? 0 : 1]) this.hands[i].to(t, p, d, kind);
     return this;
   }
   /** Tangan kembali menggantung. */
@@ -205,9 +270,9 @@ export class Human {
     return this;
   }
   /** Tangan atau kaki menempel ke titik yang boleh bergerak. */
-  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; pitch?: number } = {}) {
+  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; pitch?: number; by?: Touch; /** batang yang digenggam: arahnya di dunia, dari kelingking ke jempol */ along?: (t: number) => T.Vector3 } = {}) {
     const p = Array.isArray(at) ? new T.Vector3(...at) : null;
-    this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch });
+    this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch, by: o.by ?? 'palm', along: o.along });
     return this;
   }
   /** Melompat setinggi `h` meter. Ancang-ancang dan mendaratnya ditulis di pose. */
@@ -269,7 +334,7 @@ export class Human {
     this.from = Math.floor(from);
     this.to = Math.ceil(to);
     const n = this.to - this.from + 1, rows = (this.rows = new Float32Array(n * ROW)), SUB = 4, s = this.home.scale;
-    const feet = [1, -1].map((side) => ({ side, x: 0, z: 0, yaw: 0, lift: 0, pitch: 0, u: 1, dur: 3, fx: 0, fz: 0, fyaw: 0 }));
+    const feet = [1, -1].map((side) => ({ side, x: 0, z: 0, yaw: 0, lift: 0, pitch: 0, u: 1, dur: 3, fx: 0, fz: 0, fyaw: 0, down: 99 }));
     const homeOf = (t: number, side: number) => {
       const yaw = this.get('yaw', t) * DEG, st = this.get('stance', t) * s * side, sg = this.get('stag', t) * s * side;
       return { x: this.get('x', t) + Math.cos(yaw) * st + Math.sin(yaw) * sg, z: this.get('z', t) - Math.sin(yaw) * st + Math.cos(yaw) * sg, yaw: yaw + side * 0.12 };
@@ -278,6 +343,7 @@ export class Human {
     let hat = 0, hatV = 0, py = this.pelvisY(this.from), pv = 0, tx = 0, tz = 0, tvx = 0, tvz = 0, bx = this.get('x', this.from), bz = this.get('z', this.from), bvx = 0, bvz = 0;
     this.cuts.sort((a, b) => a - b);
     let next = 0, last = -Infinity;
+    this.lands = [];
     for (let i = 0; i < n; i++) {
       const t = this.from + i;
       for (let k = 0; k < SUB; k++) {
@@ -286,27 +352,30 @@ export class Human {
         while (next < this.cuts.length && this.cuts[next] < a) { fresh = this.cuts[next] >= a - dt; last = this.cuts[next++]; }
         // Laju diukur sejak potongan terakhir, bukan dari tempat di shot sebelumnya.
         const back = Math.min(0.5, Math.max(0.05, a - last - 1e-3)), vx = (this.get('x', a) - this.get('x', a - back)) / back, vz = (this.get('z', a) - this.get('z', a - back)) / back, speed = Math.hypot(vx, vz) / s;
-        const air = this.airborne(a), cut = fresh || Math.hypot(vx, vz) > 0.75;
+        const air = this.airborne(a), cut = fresh || Math.hypot(vx, vz) > 0.75, walk = !this.elastic && speed > 0.012 && speed < 0.09;
         if (cut) { bvx = bvz = tx = tz = tvx = tvz = 0; bx = this.get('x', a); bz = this.get('z', a); py = this.pelvisY(a); pv = hat = hatV = 0; }
         feet.forEach((f, j) => {
           const h = homeOf(a, f.side), other = feet[1 - j];
           if (air || cut) { f.x = f.fx = h.x; f.z = f.fz = h.z; f.yaw = f.fyaw = h.yaw; f.u = 1; f.lift = 0; f.pitch = 0; return; }
           if (f.u < 1) {
             f.u = Math.min(1, f.u + dt / f.dur);
-            const lead = f.dur * (1 - f.u) + f.dur * 0.55, gx = h.x + vx * lead, gz = h.z + vz * lead, e = f.u * f.u * (3 - 2 * f.u);
+            const lead = f.dur * (1 - f.u) + (walk ? 0.5 * f.dur + BOTH : f.dur * 0.55), gx = h.x + vx * lead, gz = h.z + vz * lead, e = f.u * f.u * (3 - 2 * f.u);
             f.x = lerp(f.fx, gx, e); f.z = lerp(f.fz, gz, e);
             f.yaw = f.fyaw + Math.atan2(Math.sin(h.yaw - f.fyaw), Math.cos(h.yaw - f.fyaw)) * e;
             const run = clamp((speed - 0.05) / 0.14, 0, 1), high = this.get('high', a);
             f.lift = s * (0.055 + 0.15 * run + 0.3 * high) * Math.sin(Math.PI * Math.pow(f.u, 0.82));
             f.pitch = -(18 + 42 * run) * Math.sin(Math.PI * Math.min(1, f.u * 1.25)) * (1 - f.u) + 16 * run * smoothstep(0.7, 1, f.u);
-            if (f.u >= 1) { f.lift = 0; f.pitch = 0; }
+            if (f.u >= 1) { f.lift = 0; f.pitch = 0; f.down = 0; this.lands.push({ t: a, side: SIDES[j] }); }
             return;
           }
           f.pitch = 0;
-          const dx = h.x - f.x, dz = h.z - f.z, off = Math.hypot(dx, dz) / s, turn = Math.abs(Math.atan2(Math.sin(h.yaw - f.yaw), Math.cos(h.yaw - f.yaw)));
-          const ohx = homeOf(a, other.side), mine = off + turn * 0.16, theirs = Math.hypot(ohx.x - other.x, ohx.z - other.z) / s;
-          const ready = other.u >= 1 || (speed > 0.09 && other.u > 0.8);
-          if (ready && (mine > 0.075 || turn > 0.5) && (mine >= theirs * 0.98 || other.u < 1)) { f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.u = 0; f.dur = lerp(3.6, 2.7, clamp(speed / 0.16, 0, 1)); }
+          f.down += dt;
+          const dx = h.x - f.x, dz = h.z - f.z, turn = Math.abs(Math.atan2(Math.sin(h.yaw - f.yaw), Math.cos(h.yaw - f.yaw)));
+          // Berjalan: yang melangkah kaki yang tertinggal di belakang, sesudah kedua telapak sempat menapak bersama. Berdiri: yang paling jauh dari tempatnya.
+          const behind = (x: number, z: number) => (walk ? Math.max(0, x * vx + z * vz) / (speed * s * s) : Math.hypot(x, z) / s), off = behind(dx, dz);
+          const ohx = homeOf(a, other.side), mine = off + turn * 0.16, theirs = behind(ohx.x - other.x, ohx.z - other.z);
+          const ready = walk ? other.u >= 1 && other.down >= BOTH : other.u >= 1 || (speed > 0.09 && other.u > 0.8), least = walk ? Math.max(0.075, speed * (0.5 * f.dur + BOTH) * 0.86) : 0.075;
+          if (ready && (mine > least || turn > 0.5) && (mine >= theirs * 0.98 || other.u < 1)) { f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.u = 0; f.dur = lerp(3.6, 2.7, clamp(speed / 0.16, 0, 1)) * this.stride; }
         });
         // Topi: beban di atas pegas. Kepala turun cepat = topi terlambat turun dan terlontar.
         const y = this.pelvisY(a), v = (y - py) / dt, acc = clamp(v - pv, -0.09, 0.09);
@@ -328,11 +397,14 @@ export class Human {
     const busy = this.face.ch.browYL;
     let t = this.from + 20 + (this.home.seed * 13) % 30;
     while (t < this.to) {
-      if (Math.abs(busy.goal(t) - busy.goal(t - 8)) < 0.01 && !this.blinks.some(([b]) => Math.abs(b - t) < 14)) this.blinks.push([t, 3]);
+      // Orang sungguhan tidak pernah terpejam tepat di potongan gambar: mata tertutup di frame pertama terbaca sebagai memejamkan mata.
+      if (Math.abs(busy.goal(t) - busy.goal(t - 8)) < 0.01 && !this.blinks.some(([b]) => Math.abs(b - t) < 14) && (this.elastic || !this.cuts.some((c) => c > t - 12 && c < t + 14))) this.blinks.push([t, 3]);
       t += 38 + ((t * 7 + this.home.seed * 31) % 44);
     }
     return this;
   }
+  /** Tiap kali sepatunya menapak antara `from` dan `to`, untuk bunyi langkah. Ada setelah `prepare`. */
+  footfalls(from: number, to: number) { return this.lands.filter(({ t }) => t >= from && t <= to); }
   private pelvisY(t: number) {
     return this.height(t) + (this.get('hip', t) * LEG + this.get('sq', t) * 0.5) * this.home.scale * Math.cos(this.get('lean', t) * DEG);
   }
@@ -348,16 +420,62 @@ export class Human {
   private cache = { t: NaN };
   private busy = NaN;
   /** Titik badan di dunia seperti yang tergambar (skala dihitung), untuk ditempeli benda atau tangan tokoh lain. */
-  part(name: 'L' | 'R' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3) {
+  part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3) {
     // Dipanggil dari pin tangan sendiri selagi menghitung: badan dan kepala frame ini sudah siap, pakai itu.
     if (this.cache.t !== t && this.busy !== t) { this.sample(t); this.cache.t = t; }
     const w = this.wp, s = this.home.scale, p = w.pelvis;
-    const src = name === 'L' ? w.hand[0] : name === 'R' ? w.hand[1] : name === 'LF' ? w.ankle[0] : name === 'RF' ? w.ankle[1] : name === 'pelvis' ? p : name === 'chest' ? w.neckBase : w.headC;
+    if (name[0] === 'L' && name !== 'LF' || name[0] === 'R' && name !== 'RF') {
+      const i = name[0] === 'L' ? 0 : 1, at = w.hand[i].clone(), q = this.handQ[i], bare = this.elastic || name.endsWith('wrist');
+      if (!bare) at.add(this.touch(i, name.length > 1 ? 'pinch' : 'palm', t, new T.Vector3()).applyQuaternion(q));
+      if (off) at.add(new T.Vector3(...off).applyQuaternion(this.elastic ? w.torsoQ : q));
+      return at.sub(p).multiplyScalar(s).add(p);
+    }
+    const src = name === 'LF' ? w.ankle[0] : name === 'RF' ? w.ankle[1] : name === 'pelvis' ? p : name === 'chest' ? w.neckBase : w.headC;
     const out = src.clone();
     if (name === 'crown') out.addScaledVector(new T.Vector3(0, 1, 0).applyQuaternion(w.headQ), DIM.headR * 0.95);
     if (off) out.add(new T.Vector3(...off).applyQuaternion(name === 'head' || name === 'crown' ? w.headQ : w.torsoQ));
     return out.sub(p).multiplyScalar(s).add(p);
   }
+
+  /** Letak dan putaran benda yang dipegang tangan ini, di dunia. `pinch` = di antara jempol dan telunjuk. `off` dan `turn` di ruang tangan. */
+  held(side: 'L' | 'R', t: number, by: Touch = 'palm', off: V3 = [0, 0, 0], turn?: T.Quaternion) {
+    const p = this.part(by === 'pinch' ? `${side}tip` : by === 'wrist' ? `${side}wrist` : side, t, off), q = this.handQ[side === 'L' ? 0 : 1].clone();
+    return { p, q: turn ? q.multiply(turn) : q };
+  }
+  /**
+   * Benda pipih (koin, kartu, surat) yang dicubit di tepi bawahnya: tengahnya `out` meter di atas cubitan. Mukanya (+z) menghadap sisi
+   * jempol, atau sisi telunjuk bila `back`. `turn` = berputar di bidangnya, derajat.
+   */
+  pinched(side: 'L' | 'R', t: number, out: number, o: { back?: boolean; turn?: number } = {}) {
+    const i = side === 'L' ? 0 : 1, p = this.part(`${side}tip`, t), q = this.handQ[i], tips = fingertips(i ? -1 : 1, this.fingers(i, t));
+    const n = tips.thumb.clone().sub(tips.index).normalize().multiplyScalar(o.back ? -1 : 1), up = new T.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize();
+    if (o.turn) up.applyAxisAngle(n, o.turn * DEG);
+    const turn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(up, n), up, n)), centre = new T.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize();
+    return { p: p.addScaledVector(centre.applyQuaternion(q), out * this.home.scale), q: q.clone().multiply(turn) };
+  }
+  /** Titik sentuh tangan di ruang tangan: tengah telapak, atau di antara ujung jempol dan telunjuk. */
+  private touch(i: 0 | 1, by: Touch, t: number, out: T.Vector3) {
+    if (by === 'wrist') return out.set(0, 0, 0);
+    return by === 'palm' ? out.copy(GRASP) : out.copy(fingertips(i ? -1 : 1, this.fingers(i, t)).mid);
+  }
+  private fingers(i: 0 | 1, t: number) {
+    const after = Math.min(t, this.cutBefore(t) + 1e-3), when = Math.max(t - 0.4, after), o = {} as Record<HandKey, number>;
+    for (const k of Object.keys(HAND_CALM) as HandKey[]) o[k] = this.hands[i].ch[k].at(when);
+    return o as HandPose & Record<HandKey, number>;
+  }
+
+  /** Ruas badan di ruang set, untuk diperiksa terhadap benda padat: badan, kepala, lengan, telapak, tungkai, kaki. */
+  bones(t: number): Bone[] {
+    this.part('pelvis', t);
+    const w = this.wp, s = this.home.scale, m = this.space?.(t), inv = m ? m.clone().invert() : null, p = (q: T.Vector3) => { const o = q.clone().sub(w.pelvis).multiplyScalar(s).add(w.pelvis); return inv ? o.applyMatrix4(inv) : o; };
+    const palm = (i: 0 | 1) => w.hand[i].clone().add(new T.Vector3(0, -0.008, 0.075).applyQuaternion(this.handQ[i])), both = [0, 1] as const, nm = ['kiri', 'kanan'];
+    return [
+      ['badan', p(w.pelvis), p(w.neckBase), 0.112 * s], ['kepala', p(w.headC), p(w.headC), 0.184 * s],
+      ...both.flatMap((i): Bone[] => [[`lengan atas ${nm[i]}`, p(w.shoulder[i]), p(w.elbow[i]), 0.036 * s], [`lengan bawah ${nm[i]}`, p(w.elbow[i]), p(w.hand[i]), 0.03 * s], [`tangan ${nm[i]}`, p(w.hand[i]), p(palm(i)), 0.022 * s], [`paha ${nm[i]}`, p(w.hip[i]), p(w.knee[i]), 0.042 * s], [`betis ${nm[i]}`, p(w.knee[i]), p(w.ankle[i]), 0.036 * s], [`kaki ${nm[i]}`, p(w.ankle[i]), p(w.toe[i]), 0.026 * s]]),
+    ];
+  }
+  /** Tangan (0 kiri, 1 kanan) sedang menempel ke sesuatu. */
+  holding(i: 0 | 1, t: number) { return this.pins.some((p) => p.limb === SIDES[i] && this.hold(p, t) > 0.05); }
 
   /** Titik di ruang set → dunia. */
   world(v: T.Vector3, t: number) {
@@ -373,6 +491,14 @@ export class Human {
 
   /** Pose dan wajah pada frame `t`. */
   sample(t: number): WorldPose {
+    const outer = inside[inside.length - 1], kept = outer && !outer.elastic ? SCRATCH.map((q) => q.clone()) : null;
+    inside.push(this);
+    try { return this.solve(t); } finally {
+      inside.pop();
+      if (kept) SCRATCH.forEach((q, i) => q.copy(kept[i] as never));
+    }
+  }
+  private solve(t: number): WorldPose {
     const after = Math.min(t, this.cutBefore(t) + 1e-3), g = (k: BodyKey, late = 0) => this.get(k, Math.max(t - late, after)), s = this.home.scale, wp = this.wp;
     const life = g('life'), seed = this.home.seed, breath = Math.sin((t / 24) * 2.1 + seed * 2.3) * life;
     const wob = (n: number, hz = 0.5) => smoothNoise((t / 24) * hz * 2, seed * 17 + n) * life;
@@ -401,9 +527,14 @@ export class Human {
     hp -= bend * 0.2 + lagF * 46;
     const word = this.mouth(t);
     if (word) { hp += 5.5 * word.nod * (word.open - 0.3); hy += 1.6 * word.nod * Math.sin(t * 0.37 + seed); }
-    const eye = this.eyes(t, yaw, hy, hp);
+    const eye = this.elastic ? { ...this.eyes(t, yaw, hy, hp), spine: 0 } : this.sightline(t, yaw + turn * DEG, hy, hp);
     hy += eye.turnY; hp += eye.turnP;
-    wp.headQ.copy(qBody).multiply(qb.setFromEuler(eul.set(-hp * DEG, hy * DEG, -hr * DEG, 'YXZ')));
+    let tiltHead = hr;
+    if (!this.elastic) {
+      if (eye.spine) { qChest.multiply(qa.setFromAxisAngle(Y, eye.spine * DEG)); wp.torsoQ.copy(qChest); }
+      tiltHead = clamp(hr, -JOINT.headRoll, JOINT.headRoll);
+    }
+    wp.headQ.copy(qBody).multiply(qb.setFromEuler(eul.set(-hp * DEG, hy * DEG, -tiltHead * DEG, 'YXZ')));
 
     // Ruang yang bergerak (gerobak) dipasang sekarang, sesudah itu semua di ruang dunia.
     const m = this.space?.(t);
@@ -482,8 +613,7 @@ export class Human {
       h.z -= sd * stepTwist * 0.75 * g('swing');
       h.y += breath * 0.008 + wob(6 + i, 0.6) * 0.012 - lagF * 0.1;
       h.x += Math.abs(lagF) * 0.2 + Math.max(0, lagL * sd) * 0.4;
-      const high = smoothstep(-0.25, 0.75, h.y), front = smoothstep(0.1, 0.6, h.z) * (1 - high);
-      pole.set(0.52, -0.42, -0.74).lerp(vb.set(0.5, -0.86, -0.12), front).lerp(vb.set(0.86, -0.25, 0.12), high);
+      elbowSide(h, pole);
       pole.x *= sd;
       const axis = vb.set(h.x * sd, h.y, h.z).normalize(), swivel = g(`${k}e` as BodyKey, late);
       if (swivel) pole.applyQuaternion(qa.setFromAxisAngle(axis, swivel * sd * DEG));
@@ -491,6 +621,7 @@ export class Human {
       h.x *= sd;
       const hand = h.multiplyScalar(ARM).applyQuaternion(chestQ).add(shoulder);
       if (this.surface) above(hand, s * 0.05);
+      if (!this.elastic) { this.arm(t, i as 0 | 1, shoulder, hand, pole.clone(), swivel, m); continue; }
       let stretch = Math.max(1, r);
       for (const p of this.pins) {
         if (p.limb !== (i ? 'R' : 'L')) continue;
@@ -518,13 +649,119 @@ export class Human {
   }
   private hold(p: Pin, t: number) {
     if (t < p.t0 || t > p.t1) return 0;
-    const a = p.in > 0 ? reach('snap', (t - p.t0) / p.in) : 1, b = p.out > 0 ? clamp((p.t1 - t) / p.out, 0, 1) : 1;
+    const a = p.in > 0 ? reach(this.elastic ? 'snap' : 'soft', (t - p.t0) / p.in) : 1, b = p.out > 0 ? clamp((p.t1 - t) / p.out, 0, 1) : 1;
     return Math.min(a, b * b * (3 - 2 * b));
   }
   private pinned(p: Pin, t: number, out: T.Vector3, m: T.Matrix4 | undefined, pelvis: T.Vector3, s: number) {
     out.copy(p.at(t));
     if (p.space === 'set' && m) out.applyMatrix4(m);
     return out.sub(pelvis).multiplyScalar(1 / s).add(pelvis);
+  }
+
+  /** Sejauh apa tangan yang menempel meleset dari pegangannya, meter (kiri, kanan). 0 kalau tidak menempel. */
+  readonly slip: [number, number] = [0, 0];
+  /**
+   * Lengan sungguhan: tidak memanjang, sikunya punya batas, dan selalu lewat di luar kepala, badan, serta benda padat.
+   * `want` = letak telapak yang diminta posenya. Yang menempel ke benda adalah telapak atau ujung jarinya, bukan pergelangan.
+   */
+  private arm(t: number, i: 0 | 1, shoulder: T.Vector3, want: T.Vector3, pole: T.Vector3, swivel: number, m?: T.Matrix4) {
+    const { wp } = this, s = this.home.scale, sd = i ? -1 : 1, pelvis = wp.pelvis, bend = this.fingers(i, t), touch = this.touch(i, 'palm', t, new T.Vector3());
+    let held = 0, by: Touch = 'palm', along: T.Vector3 | null = null;
+    for (const p of this.pins) {
+      if (p.limb !== SIDES[i]) continue;
+      const w = Math.min(1, this.hold(p, t));
+      if (w <= 0) continue;
+      const goalAt = this.pinned(p, t, new T.Vector3(), m, pelvis, s);
+      // Siku mengikuti letak pegangannya, bukan letak tangan di posenya.
+      const h = va.subVectors(goalAt, shoulder).multiplyScalar(1 / ARM).applyQuaternion(qa.copy(wp.torsoQ).invert()), way = elbowSide(h.setX(h.x * sd), new T.Vector3());
+      way.x *= sd;
+      if (swivel) way.applyQuaternion(qa.setFromAxisAngle(h.setX(h.x * sd).normalize(), swivel * sd * DEG));
+      pole.lerp(way.applyQuaternion(wp.torsoQ), w);
+      arcHand(want, goalAt, w, shoulder, wp.torsoQ, sd);
+      touch.lerp(this.touch(i, p.by, t, tip), w);
+      if (w > 0.5 || !along) along = p.along ? p.along(t).clone().normalize() : along;
+      if (w > held) { held = w; by = p.by; }
+    }
+    const room = this.room(t), wrist = new T.Vector3().copy(want).addScaledVector(vc.subVectors(want, shoulder).normalize(), -touch.length()), q = this.handQ[i], bow = new T.Vector3(), end = new T.Vector3();
+    for (let k = 0; k < 5; k++) {
+      end.copy(wrist); bow.copy(pole);
+      clearArm(sd, shoulder, end, bow, DIM.upperArm, WRIST, room);
+      limb(shoulder, end, DIM.upperArm, WRIST, bow, 1, wp.elbow[i], wp.hand[i]);
+      hz.subVectors(wp.hand[i], wp.elbow[i]).normalize();
+      // Jempol di sisi tekuk siku: tangan yang menggantung, jempolnya ke depan.
+      hx.copy(bow).addScaledVector(hz, -bow.dot(hz));
+      if (hx.lengthSq() < 1e-6) hx.set(0, 0, -1).applyQuaternion(wp.torsoQ).addScaledVector(hz, -hx.dot(hz));
+      hx.normalize().multiplyScalar(-1);
+      if (along) {
+        // Menggenggam batang: lubang kepalannya searah batang itu, pergelangan menekuk seperlunya.
+        const flipped = along.dot(hx) < 0 ? -1 : 1;
+        hx.lerp(va.copy(along).multiplyScalar(flipped), held).normalize();
+        hz.addScaledVector(hx, -hz.dot(hx)).normalize();
+      }
+      hx.multiplyScalar(-sd);
+      q.setFromRotationMatrix(basis.makeBasis(hx, hy_.crossVectors(hz, hx), hz));
+      q.multiply(qh.setFromAxisAngle(Z, bend.roll * sd * DEG)).multiply(qh.setFromAxisAngle(Y, -bend.dev * sd * DEG)).multiply(qh.setFromAxisAngle(X, bend.flex * DEG));
+      wrist.copy(want).sub(tip.copy(touch).applyQuaternion(q));
+      if (wrist.distanceToSquared(wp.hand[i]) < 1e-7) break;
+    }
+    this.slip[i] = held > 0.95 && by !== 'wrist' ? tip.copy(touch).applyQuaternion(q).add(wp.hand[i]).distanceTo(want) * s : 0;
+    this.squash[i ? 'armR' : 'armL'] = 1;
+  }
+  /** Kepala, badan, dan benda padat di sekitar tokoh ini, dalam ruang sebelum diskala. */
+  private room(t: number): Room {
+    if (this.around?.t === t) return this.around.room;
+    const { wp } = this, s = this.home.scale, m = this.space?.(t), inv = m ? m.clone().invert() : null, turn = new T.Quaternion(), from = new T.Vector3(), out = new T.Vector3();
+    if (m) m.decompose(new T.Vector3(), turn, new T.Vector3());
+    const mid = wp.neckBase.clone();
+    if (inv) mid.applyMatrix4(inv);
+    const near = this.solids.filter((o) => o.near.distanceTo(mid) < o.reach + 1.1 * s);
+    const room: Room = {
+      pelvis: wp.pelvis, chestQ: wp.torsoQ, head: wp.headC,
+      solid: near.length ? (p, away) => {
+        from.copy(p).sub(wp.pelvis).multiplyScalar(s).add(wp.pelvis);
+        if (inv) from.applyMatrix4(inv);
+        let least = Infinity;
+        for (const o of near) { const d = o.gap(from, out); if (d < least) { least = d; away?.copy(out); } }
+        if (away && m) away.applyQuaternion(turn);
+        return least / s;
+      } : undefined,
+    };
+    this.around = { t, room };
+    return room;
+  }
+  private around?: { t: number; room: Room };
+
+  /**
+   * Tatapan yang benar-benar sampai ke sasarannya. Mata bergerak dulu, kepala mengambil sisanya, punggung ikut berputar kalau
+   * kepala saja tidak cukup. `head` di `gaze` hanya menambah bagian kepala, tidak pernah menguranginya sampai meleset.
+   */
+  private sightline(t: number, yaw: number, hy: number, hp: number) {
+    const J = JOINT, twist = this.get('twist', t), lean = this.get('lean', t) + this.get('bend', t);
+    const fit = (y: number, p: number) => {
+      const wide = y - twist, spine = clamp(Math.sign(wide) * Math.max(0, Math.abs(wide) - 38) * 0.45, -J.spine, J.spine);
+      return { y: clamp(y, twist + spine - J.headYaw, twist + spine + J.headYaw), p: clamp(p, -J.headDown - 0.7 * Math.max(0, lean), J.headUp - 0.7 * lean), spine };
+    };
+    const calm = fit(hy, hp), rest = { x: this.face.ch.lookX.at(t), y: this.face.ch.lookY.at(t), ty: calm.y - hy, tp: calm.p - hp, spine: 0, miss: 0 };
+    let last = -1;
+    const list = this.gazes;
+    for (let i = 0; i < list.length; i++) if (list[i].t <= t && (last < 0 || list[i].t >= list[last].t)) last = i;
+    this.sight.on = false;
+    if (last < 0) return { x: rest.x, y: rest.y, turnY: rest.ty, turnP: rest.tp, spine: 0 };
+    const now = list[last], prev = list.filter((q) => q.t < now.t).sort((a, b) => b.t - a.t)[0], u = reach('soft', (t - now.t) / now.d), uh = now.d > 0.2 ? reach('soft', (t - now.t - 0.6) / (now.d * 1.9 + 2)) : u;
+    const aim = (q: Gaze | undefined, when: number) => {
+      if (!q?.to) return rest;
+      const at = Array.isArray(q.to) ? new T.Vector3(...q.to) : q.to(when).clone(), from = this.headAt(when), dx = at.x - from.x, dz = at.z - from.z, dy = at.y - from.y;
+      let a = Math.atan2(dx, dz) - yaw;
+      a = Math.atan2(Math.sin(a), Math.cos(a)) / DEG;
+      const b = Math.atan2(dy, Math.hypot(dx, dz)) / DEG;
+      const share = (d: number, ease: number) => { const most = q.head * d, need = Math.sign(d) * Math.max(0, Math.abs(d) - ease); return Math.abs(most) > Math.abs(need) ? most : need; };
+      const f = fit(hy + share(a - hy, J.eyeYaw), hp + share(b - hp, J.eyePitch)), x = clamp(a - f.y, -J.eyeYawMax, J.eyeYawMax), y = clamp(b - f.p, -J.eyePitchMax, J.eyePitchMax);
+      return { x: x / 42, y: y / 32, ty: f.y - hy, tp: f.p - hp, spine: f.spine, miss: Math.hypot(a - f.y - x, b - f.p - y) };
+    };
+    const b = aim(now, t), a = t - now.t > now.d * 2 + 6 ? b : aim(prev, now.t);
+    this.sight.on = !!now.to && u >= 1 && uh >= 1;
+    this.sight.miss = b.miss;
+    return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), turnY: lerp(a.ty, b.ty, uh), turnP: lerp(a.tp, b.tp, uh), spine: lerp(a.spine, b.spine, uh) };
   }
 
   /** Arah mata ke sasaran, dan bagian kepala yang ikut menoleh. */
@@ -612,6 +849,7 @@ export class Human {
       const thin = 1 / Math.sqrt(k);
       for (const seg of [view.upper[i], view.fore[i]]) { seg.scale.x *= thin; seg.scale.z *= thin; }
     }
+    if (!this.elastic) { this.drawHands(t, view); view.contactShadow.visible = this.spot; }
     const hat = headGroup.getObjectByName('Hat');
     if (hat) {
       const r = (hat.userData.rest ??= { y: hat.position.y, x: hat.rotation.x, z: hat.rotation.z });
@@ -637,5 +875,31 @@ export class Human {
       neck.visible = true;
     } else if (neck) neck.visible = false;
     return wp;
+  }
+  /** Tangan berjari menggantikan bola tangan bawaan. */
+  private drawHands(t: number, view: StickmanView) {
+    const { group } = view, wp = this.wp;
+    const models: HandModel[] = (group.userData.fingers ??= ([1, -1] as const).map((sd, i) => {
+      const skin = view.hands[i].material as T.MeshStandardMaterial, bare = !view.hands[i].userData.glove;
+      const nail = bare ? new T.MeshStandardMaterial({ color: skin.color.clone().lerp(new T.Color(0xfff1ea), 0.42), roughness: 0.6 }) : null;
+      const h = new HandModel(sd, skin, view.handOutlines[i].material as T.Material, nail);
+      group.add(h.group);
+      return h;
+    }));
+    for (const i of [0, 1] as const) {
+      view.hands[i].visible = view.handOutlines[i].visible = false;
+      models[i].group.position.copy(wp.hand[i]);
+      models[i].group.quaternion.copy(this.handQ[i]);
+      models[i].pose(this.fingers(i, t));
+    }
+  }
+  /** Kembalikan tubuh yang dipinjam ke tangan bolanya. */
+  static release(view: StickmanView) {
+    const models = view.group.userData.fingers as HandModel[] | undefined;
+    if (!models) return;
+    for (const h of models) h.group.removeFromParent();
+    delete view.group.userData.fingers;
+    view.contactShadow.visible = true;
+    for (const i of [0, 1]) view.hands[i].visible = view.handOutlines[i].visible = true;
   }
 }
