@@ -12,6 +12,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { rigmoApi } from '../server/api';
+import { writeWhole } from '../server/projectStore';
 import { prepareWorkspace } from './workspace';
 
 /* Pengaturan aplikasi di komputer ini: folder kerja dan folder terakhir tiap jenis file. */
@@ -203,9 +204,9 @@ ipcMain.handle('rigmo:saveAs', async (e, { title, label, ext: [ext], name = '' }
   granted.add(filePath);
   return filePath;
 });
-ipcMain.handle('rigmo:write', async (_e, file: string, bytes: Uint8Array) => {
+ipcMain.handle('rigmo:write', (_e, file: string, bytes: Uint8Array) => {
   if (!granted.has(file)) throw new Error('No save location was chosen.');
-  await fs.promises.writeFile(file, bytes);
+  writeWhole(file, bytes);
 });
 ipcMain.handle('rigmo:open', async (e, { title, label, ext, many }: Pick) => {
   const { filePaths } = await dialog.showOpenDialog(winOf(e), { title, defaultPath: lastDir(ext[0]), filters: [{ name: label, extensions: ext }], properties: many ? ['openFile', 'multiSelections'] : ['openFile'] });

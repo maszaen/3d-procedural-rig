@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { prettyJson } from './projectStore';
+import { prettyJson, writeWhole } from './projectStore';
 
 /** Simpanan data: GET tanpa id = daftar, GET ?id= = isi, POST ?id= = tulis, DELETE ?id= = pindah ke rigmo-data/trash. */
 export interface Store {
@@ -31,7 +31,7 @@ export function jsonFolder(folder: string, trash: string, { summary = (v: Record
     get: (id) => (fs.existsSync(file(id)) ? read(file(id)) : null),
     put(id, value) {
       fs.mkdirSync(folder, { recursive: true });
-      fs.writeFileSync(file(id), (compact ? JSON.stringify(value) : prettyJson(value)) + '\n', 'utf8');
+      writeWhole(file(id), (compact ? JSON.stringify(value) : prettyJson(value)) + '\n');
     },
     remove(id) {
       if (!fs.existsSync(file(id))) return;

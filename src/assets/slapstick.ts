@@ -120,3 +120,41 @@ export function dizzyStars() {
   for (let i = 0; i < 4; i++) { const o = new Toy(0.004).shape(toon(0xffd23f), s, 0.012, [0, 0, -0.006], undefined, 0.004).done(false), a = (i / 4) * Math.PI * 2; o.position.set(Math.cos(a) * 0.25, 0.02 * (i % 2), Math.sin(a) * 0.25); o.rotation.y = -a + Math.PI / 2; g.add(o); }
   return g;
 }
+/** Baki logam bundar, diameter 43 cm. */
+export function tray() { return new Toy(0.004).lathe(toon(C.tin), [[0, 0], [0.2, 0], [0.215, 0.018], [0.205, 0.018], [0.19, 0.008], [0, 0.008]]).done(); }
+/** Tiga pai bertumpuk di atas baki. */
+export function pieTower() {
+  const g = new T.Group();
+  g.add(tray());
+  for (const [y, x] of [[0.02, -0.01], [0.17, 0.012], [0.32, 0]]) { const p = pie(); p.position.set(x, y, 0); g.add(p); }
+  return g;
+}
+/** Kunci emas besar, tergantung di cincinnya: lubang gantung di asal, gigi di bawah (31 cm). */
+export function bigKey() {
+  const gold = toon(C.gold), t = new Toy(0.0045);
+  t.ring(gold, [0, 0, 0], 0.052, 0.009).ring(gold, [0, -0.098, 0], 0.036, 0.013, [0, Math.PI / 2, 0]).rod(gold, [0, -0.13, 0], [0, -0.3, 0], 0.013);
+  t.box(gold, [0, -0.268, 0.03], [0.018, 0.022, 0.05], 0.003).box(gold, [0, -0.293, 0.026], [0.018, 0.018, 0.042], 0.003);
+  return t.done();
+}
+/** Cermin tangan bundar, gagangnya di asal. */
+export function handMirror() {
+  const t = new Toy(0.004), g = toon(0xe0ab3f);
+  return t.ring(g, [0, 0.14, 0], 0.085, 0.012).add(toon(0xcfe6f2), new T.CylinderGeometry(0.082, 0.082, 0.012, 26), [0, 0.14, 0], [Math.PI / 2, 0, 0]).rod(g, [0, 0.05, 0], [0, -0.08, 0], 0.013).done();
+}
+/** Bulu ayam selembar, tangkainya ke bawah. */
+export function feather() { const g = new T.SphereGeometry(1, 14, 10); g.scale(0.026, 0.09, 0.007); return new Toy(0.003).add(toon(0xfdf6e8), g).rod(toon(0xcbb48e), [0, -0.12, 0], [0, -0.05, 0], 0.003).done(); }
+/** Pengait karet suspender: penjepit emas dengan cincin di bawahnya. */
+export function strapClip() { return new Toy(0.003).box(toon(C.gold), [0, 0, 0], [0.05, 0.06, 0.016], 0.006).ring(toon(C.tin), [0, -0.045, 0], 0.024, 0.007).done(); }
+/** Sepasang karet suspender bergesper emas di badan orang. Ruang jaket (`wardrobe.jacket`). */
+export function suspenders() {
+  const t = new Toy(0.003), m = toon(0xc23b2c), b = toon(C.gold);
+  for (const s of [-1, 1]) t.box(m, [s * 0.06, 0.02, 0.127], [0.028, 0.39, 0.012], 0.004, [0, 0, s * 0.06]).box(b, [s * 0.071, -0.14, 0.134], [0.034, 0.03, 0.01], 0.004).tube(m, [[s * 0.05, 0.2, 0.12], [s * 0.055, 0.225, 0.03], [s * 0.04, 0.2, -0.09], [-s * 0.05, -0.12, -0.118]], 0.0105);
+  return t.done();
+}
+/** Benjol: gundukan sewarna kulit yang memerah ke ujungnya, jari-jari `r`. Ruang kepala, tumbuh ke +y. */
+export function bump(r = 0.046) {
+  const t = new Toy(0.0035);
+  t.ball(toon(0xdca681), [0, 0, 0], [r, r * 0.62, r], undefined, 28).ball(toon(0xe19072), [0, r * 0.4, 0], [r * 0.72, r * 0.6, r * 0.72], undefined, 26);
+  t.ball(toon(0xe4705c), [0, r * 0.82, 0], [r * 0.4, r * 0.34, r * 0.4], undefined, 22).ball(toon(0xffd9cc), [r * 0.16, r * 1.02, r * 0.16], [r * 0.1, r * 0.07, r * 0.1], undefined, 12);
+  return t.done();
+}

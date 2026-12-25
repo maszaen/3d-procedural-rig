@@ -6,7 +6,7 @@ try {
   const { project, scene: id } = window.want;
   if (project) await runBundle(await (await fetch(`/__rigmo_script?id=${project}`)).json(), `skrip/${project}.js`);
   const S = stages.get(id), O = S?.origin ?? [0, 0, 0];
-  if (project && !S) throw new Error(`Film set ${id} tidak memanggil registerStage`);
+  if (project && !S) throw new Error(`${id} tidak punya panggung akting (Stage.open)`);
   const canvas = document.createElement('canvas'), R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, reversedDepthBuffer: true });
   R.shadowMap.enabled = true;
   R.shadowMap.type = T.PCFSoftShadowMap;

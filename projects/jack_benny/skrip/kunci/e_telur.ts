@@ -2,17 +2,16 @@
 import * as T from 'three';
 import { crackedEgg, egg, lollipop, parasol, pie, splat } from 'rigmo/assets/slapstick';
 import type { V3 } from 'rigmo/sim/acting/human';
+import { arc, flat, grip, head, wobble } from 'rigmo/sim/acting/moves';
 import { calm } from 'rigmo/sim/acting/show';
-import { F, arc, beat, benny as B, billy as K, bursts, cue, hen as H, inSet, jack as J, moe as M, on, prop, rosa as R, say, secs, show, v, walt as W, wear, world } from './panggung';
-import { head } from './a_buka';
-import { flat } from './b_tangan';
+import { smoothstep as ease } from 'rigmo/sim/mathx';
+import { stickOnFace } from 'rigmo/studio/acting/gags';
+import { F, beat, benny as B, billy as K, bursts, cue, hen as H, inSet, jack as J, moe as M, on, prop, rosa as R, say, secs, show, stage, v, world } from './panggung';
 
-const ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** Jack memegang ayam: jalur ayamnya ditulis dulu, dua tangan Jack menempel di sisinya. */
-const hold = (t0: number, t1: number, path: (t: number) => T.Vector3, yaw: number | ((t: number) => number), o: { wide?: (t: number) => number; dir?: V3; in?: number } = {}) => {
-  const dir = v(...(o.dir ?? [1, 0, 0])).normalize(), w = o.wide ?? (() => 0.17);
+const hold = (t0: number, t1: number, path: (t: number) => T.Vector3, yaw: number | ((t: number) => number), o: Parameters<typeof grip>[4] = {}) => {
   H.carry(t0, t1, (t) => ({ p: world(path(t), t), yaw: typeof yaw === 'number' ? yaw : yaw(t) }));
-  J.pin('L', t0, t1 - 0.01, (t) => path(t).addScaledVector(dir, w(t)).add(v(0, -0.03, 0)), { in: o.in ?? 0, out: 0, stretch: 1.4 }).pin('R', t0, t1 - 0.01, (t) => path(t).addScaledVector(dir, -w(t)).add(v(0, -0.03, 0)), { in: o.in ?? 0, out: 0, stretch: 1.4 });
+  grip(J, t0, t1 - 0.01, path, o);
 };
 const YOLK = 0xffb81f;
 export const eggLife = { pop: 0, open: 0, take: 0, cracks: [] as number[] };
@@ -111,11 +110,10 @@ show.shot('senapan', GUNS, { fstop: 5.6, cam: [{ f: 0, eye: TRIPOD, at: [0.1, 2.
   [0, 7, 14, 20, 25.5, 30.5, 35].forEach((n, i) => shoot(f(FIRE + n), [-1.6 + ((i * 0.73) % 2.2), 1.2, 5.6], 9, i));
   B.look(f(FIRE + 6), 'tawa.1', 2).look(f(FIRE + 22), 'senang.3', 2);
 });
-/** Telur mengenai muka: terbang masuk, plok, meleleh. */
-const hitFace = (who: 'moe' | 'rosa' | 'billy' | 'walt', t: number, at: V3, tilt: V3, size = 0.11, until = 1e9) => {
-  const h = { moe: M, rosa: R, billy: K, walt: W }[who], end = (q: number) => h.part('head', q, [at[0], at[1], at[2] + 0.03]);
-  wear(who, () => splat(YOLK, size, t % 7), (q) => { const a = q - t; return a >= 0 && q < until ? { p: v(at[0], at[1] - 0.018 * ease(0, 30, a), at[2]), e: tilt, s: [Math.min(1, 0.5 + a / 3), Math.min(1.15, 0.4 + a / 3) , 1] } : null; });
-  cue(t, 'plok', 1); bursts.add('shell', t, end(t), { n: 7, size: 0.022, speed: 1.4, floor: 0.01 });
+/** Telur mengenai muka: plok, lalu meleleh. */
+const hitFace = (who: 'moe' | 'rosa', t: number, at: V3, tilt: V3, size: number) => {
+  stickOnFace(stage, who, t, () => splat(YOLK, size, t % 7), at, tilt);
+  cue(t, 'plok', 1); bursts.add('shell', t, { moe: M, rosa: R }[who].part('head', t, [at[0], at[1], at[2] + 0.03]), { n: 7, size: 0.022, speed: 1.4, floor: 0.01 });
 };
 // ── Moe: "Heh! Siapa yang ambil pai..." PLOK. "...ku." ──
 const SAYS = 5, MOEHIT = SAYS + beat(secs('m_ambil')) + 1, KU = MOEHIT + 14, MOEEND = KU + beat(secs('m_ku')) + 12;
@@ -163,7 +161,7 @@ hold(aimed.from, aimed.to, (t) => GUN.clone().add(v(0, 0.02 * jab(t), -0.1 * jab
 
 /* ═════════ Telur terakhir ═════════ */
 // Kamera berputar balik melewati korban yang masih menetes. Klik, klik. Habis? Masih ada!
-const jig = (t0: number) => (t: number) => { const a = t - t0; return a > 0 ? 0.13 * Math.exp(-a / 4.5) * Math.sin(a * 1.4) : 0; };
+const jig = (t0: number) => (t: number) => wobble(t - t0, 0.13, 4.5, 1.4);
 const EGG_R = 0.105, NIP = [16, 25], EMPTY = 21, RATTLE = EMPTY + beat(secs('j_habis')) + 5, STILL = RATTLE + 5, PUSH = STILL + beat(secs('b_masih')) + 6, HNG = on(PUSH, 'j_dorong', 2), BIG = HNG + 29, HUGE = BIG + 10, CRACK = [0, 9, 17].map((n) => HUGE + beat(secs('b_gede')) + 6 + n), SPLIT = CRACK[0] + 2, OPEN = Math.max(CRACK[2] + 12, SPLIT + beat(secs('b_retak')) + 3), SEEN = OPEN + 9, LASTEGG = SEEN + beat(secs('j_kuncinya')) + 5;
 show.shot('telur terakhir', LASTEGG, { join: true, fstop: 4, cam: [{ f: 0 }, { f: 7, eye: [1.8, 1.6, 1.9], at: [0.1, 1.5, 4.2], mm: 36, via: 'line' }, { f: 14, eye: [1.35, 2.0, 2.9], at: [0.1, 2.08, 0.2], mm: 36, via: 'line' }, { f: RATTLE - 3, eye: [0.7, 2.08, 3.3], at: [0.02, 2.12, 0.1], mm: 43, via: 'soft' }, { f: PUSH, eye: [0.6, 2.06, 3.3], at: [0.0, 2.1, 0.15], mm: 42, via: 'soft' }, { f: HNG, mm: 44, via: 'line' }, { f: BIG - 1, eye: [0.4, 2.04, 2.95], at: [0.0, 2.1, 0.2], mm: 48, via: 'out' }, { f: BIG + 8, eye: [0.2, 2.12, 3.1], at: [0, 2.1, 0.2], mm: 41, via: 'soft' }, { f: CRACK[0] + 4, eye: [0.12, 2.14, 2.85], at: [-0.02, 2.1, 0.22], mm: 45, via: 'soft' }, { f: OPEN - 1, eye: [0.08, 2.14, 2.75], at: [-0.02, 2.1, 0.22], mm: 47, via: 'soft' }, { f: LASTEGG, mm: 46 }] }, (f) => {
   const E = eggLife; E.pop = f(BIG); E.open = f(OPEN); E.cracks = CRACK.map(f);
@@ -197,7 +195,7 @@ show.shot('telur terakhir', LASTEGG, { join: true, fstop: 4, cam: [{ f: 0 }, { f
   J.look(E.open, 'kagum.2', 2).pose(E.open, { hsq: 0.05, hp: -8 }, 4); B.look(E.open + 1, 'kagum.2', 2).pose(E.open, { hsq: 0.05, hp: -8 }, 4); cue(E.open, 'krek', 1); cue(E.open + 2, 'surga', 1); say(f(SEEN), 'j_kuncinya', { nod: 0.3 });
 });
 const eggAt = (t: number) => { const a = Math.max(0, t - eggLife.pop), palm = B.part('L', t).lerp(B.part('R', t), 0.5).add(v(0, EGG_R * 1.32 + 0.02, 0)); return a < 5 ? H.headAt(eggLife.pop).add(v(-1.5 - 0.15, -0.3, 1.6)).lerp(palm, (a / 5) ** 1.6) : palm; };
-const wob = (t: number) => eggLife.cracks.reduce((s, n) => { const a = t - n; return a > 0 ? s + 0.3 * Math.exp(-a / 3.6) * Math.sin(a * 1.6) : s; }, 0);
+const wob = (t: number) => eggLife.cracks.reduce((s, n) => s + wobble(t - n, 0.3, 3.6, 1.6), 0);
 export const lastEgg = () => {
   const { group, top, low } = crackedEgg(EGG_R);
   return { group, set: (t: number) => { const on = t >= eggLife.pop && t < eggLife.take + 14; group.visible = on; if (!on) return; group.position.copy(eggAt(t)); group.rotation.set(0, 0.3, wob(t)); const o = ease(eggLife.open, eggLife.open + 8, t); top.position.set(-0.13 * o, 0.09 * o + 0.05 * Math.sin(o * Math.PI), 0); top.rotation.z = 1.5 * o; low.position.y = 0; } };

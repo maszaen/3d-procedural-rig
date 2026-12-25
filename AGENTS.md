@@ -8,6 +8,8 @@ lagi. Susunan sistemnya di [docs/arsitektur.md](docs/arsitektur.md).
 
 Aturan yang selalu berlaku:
 
+- Yang bisa dipakai lagi (mesin, helper, benda, bunyi, alat) milik aplikasi: ditulis sebagai modul di `src/` atau `scripts/`.
+  Folder project hanya berisi cerita, pose, kamera, penempatan, dan datanya.
 - Base map terkunci. Perubahan untuk satu film ditulis di `elements` map project.
 - Satu shader, satu mesin kendaraan, satu pencampur suara, satu gaya grafis. Atur lewat data, jangan membuat tandingannya.
 - Kamera dan look yang diatur di Studio milik pemilik project. Jangan ditimpa tanpa diminta.

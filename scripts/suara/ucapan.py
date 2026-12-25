@@ -1,10 +1,12 @@
-"""Kunci · dialog tokoh: rekaman ElevenLabs (Eleven v4, bahasa Indonesia) jadi satu berkas suara dan data gerak mulut.
+"""Rekaman ucapan tokoh jadi satu berkas suara dan data gerak mulut, untuk `Dialog` di panggung akting.
 
-    python ucapan.py <folder rekaman> ../../media/dialog.mp3 ucapan.json
+    python scripts/suara/ucapan.py <folder rekaman> projects/<project>/media/dialog.mp3 projects/<project>/skrip/<film>/ucapan.json [atur.json]
 
-Folder rekaman berisi <id>.wav, naskah.json (id, who, text dengan tag nada), dan kata.json (waktu tiap kata).
-Tiap baris dipangkas heningnya, jeda di tengahnya dirapatkan, lalu dijajarkan. `ucapan.json` mencatat letak, panjang, dan
-bentuk mulut tiap frame film: `o` = terbuka 0..9, `r` = membulat 0..9 (0 = melebar). Butuh numpy, scipy, soundfile, ffmpeg.
+Folder rekaman berisi <id>.wav, naskah.json ([{id, who, text}], text boleh memuat tag nada ElevenLabs), dan kata.json (waktu
+tiap kata: {id: [[mulai, selesai, kata], …]}). Tiap baris dipangkas heningnya, jeda di tengahnya dirapatkan, lalu dijajarkan.
+`ucapan.json` mencatat letak, panjang, dan bentuk mulut tiap frame film: `o` = terbuka 0..9, `r` = membulat 0..9 (0 = melebar).
+`atur.json` mengatur yang khusus film itu: {"nada": {tokoh: semitone}, "jeda": {id: jeda terpanjang di dalam kalimatnya, detik}}.
+Butuh numpy, scipy, soundfile, ffmpeg.
 """
 import json
 import os
@@ -18,11 +20,11 @@ import soundfile as sf
 from scipy import signal
 
 SRC, OUT, DATA = sys.argv[1:4]
+TUNE = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else {}
 R, FPS = 44100, 24
 # Jeda terpanjang yang dibiarkan di dalam satu kalimat, detik.
-PAUSE, KEEP = 0.26, {'b_roti': 0.42, 'b_licin': 0.4, 'j_ohoh': 0.45, 'b_petir': 0.45, 'j_perut': 0.35, 'b_dia1': 0.42, 'j_awan': 0.4, 'b_dimana': 0.36, 'j_kena2': 0.4, 'w_siapa': 0.4, 'j_iniaku': 0.36, 'd_kuda': 0.4, 'b_haiayam': 0.4, 'j_nyambung': 0.36, 'b_tiga': 0.45, 'j_dorong': 0.4}
-# Nada: Benny sedikit lebih tinggi supaya bedanya dengan Jack langsung terdengar.
-PITCH = {'benny': 1.4, 'billy': 0.8}
+PAUSE, KEEP = 0.26, TUNE.get('jeda', {})
+PITCH = TUNE.get('nada', {})
 # Bentuk mulut tiap huruf: terbuka, membulat.
 SHAPE = {'a': (0.95, 0.35), 'e': (0.62, 0.2), 'i': (0.4, 0.0), 'o': (0.72, 0.85), 'u': (0.46, 1.0), 'm': (0.0, 0.4), 'b': (0.0, 0.4), 'p': (0.0, 0.4), 'f': (0.12, 0.3), 'v': (0.12, 0.3), 'w': (0.25, 0.9), 'y': (0.3, 0.1), 'h': (0.5, 0.4)}
 

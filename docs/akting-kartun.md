@@ -1,23 +1,66 @@
 # Akting kartun
 
-Mesin untuk film anak: gerak yang dilebihkan, regang dan gepeng, wajah yang sering ganti, dengan atau tanpa dialog. Pemerannya sama
-dengan semua film (`StickmanView`, kostum dari `src/studio/cast.ts`), yang berbeda hanya cara menggerakkannya. Contoh
-lengkap: `projects/jack_benny/skrip/kunci/`.
+Mesin film kartun: gerak yang dilebihkan, regang dan gepeng, wajah yang sering ganti, dialog dengan mulut yang mengikuti kata,
+latar yang sibuk, dan suaranya. Pemerannya sama dengan semua film (`StickmanView`, kostum dari `src/studio/cast.ts`), yang berbeda
+hanya cara menggerakkannya.
 
-| Bagian | Berkas |
-| --- | --- |
-| `Show`: deret adegan, kamera, tempo, tanda waktu | `src/sim/acting/show.ts` |
-| `Human`: pose, wajah, tatapan, bicara, tangan menempel, langkah kaki, topi | `src/sim/acting/human.ts` |
-| `Hen`: ayam, cara menulisnya sama. `gape` = paruh kartun yang menganga lebar | `src/sim/acting/hen.ts` |
-| `FACES`: semua wajah, namanya `rasa.nomor` | `src/sim/acting/faces.ts` |
-| `Channel`: cara satu nilai bergerak | `src/sim/acting/curve.ts` |
-| Percikan, benda slapstick, pasar, huruf judul | `burst.ts`, `slapstick.ts`, `fair.ts`, `letters.ts` di `src/assets` |
+Semuanya milik aplikasi dan dipakai film mana pun lewat `rigmo/...`. Folder film hanya berisi cerita: urutan adegan, pose, kamera,
+dan penempatan. Butuh gerak, benda, kesibukan, atau bunyi yang belum ada? Tambahkan ke modul di bawah, lalu pakai dari sana.
+Contoh lengkap: `projects/jack_benny/skrip/kunci/`.
+
+## Film baru
+
+```ts
+// panggung.ts · tempat dan pemain. Letak relatif ke titik nol panggung, +z ke penonton.
+export const stage = new Stage<LineId>({ id: 'id_scene', origin: [-1.5, 0, 1.6], pace: 1.4, lines: LINES });
+export const { show, bursts, cue } = stage, { say, queue, on, secs, beat } = stage.dialog, { prop, wear, onLens, band } = stage.things;
+export const rani = stage.person('rani', { look: 'clara', x: 0, z: 0, yaw: 0 }), hen = stage.hen('ayam', { x: 2, y: 0, z: 0, yaw: -90 });
+
+// a_buka.ts · adegan
+show.shot('halo', 60, { cam: [{ f: 0, eye: [0, 1.7, 5], at: head(rani), mm: 35 }] }, (f) => {
+  rani.pose(f(-0.5), { ...flat, x: 0, z: 0, yaw: 10 }, 1, 'cut').look(f(4), 'senang.2');
+  say(f(6), 'r_halo'); cue(f(on(6, 'r_halo', 1)), 'ting');
+});
+
+// pasar.ts · latar, sesudah semua adegan
+const crowd = new Crowd(stage, { loud: ['gong'], focus: [0, 1.6, 0] });
+juggler(crowd, { id: 'tukang_jeruk', look: 'btr_ellis', wear: { shirt: '#4f9d6b' }, seed: 21 }, { x: -2, z: -4 });
+
+// set.ts · benda khusus film, lalu dibuka
+stage.add((set) => { const box = crate().group; set.add(box); return (t) => { box.rotation.y = t * 0.01; }; });
+stage.open();
+
+// scene.ts · isi scene di Studio, ditulis `npm run scene`
+export default { project: 'project', title: 'Judul', map: 'copper_valley', look: 'ceria', build: () => actingScene(stage, { name: '01 · Halo', actors: { rani: 'Rani' }, audio: 'media/halo.mp3' }) } satisfies FilmSource;
+```
+
+`skrip/index.ts` project-nya mengimpor `set.ts`. Pasang `filmRules(stage)` di sebuah uji (contohnya `scripts/test-jack-benny.ts`).
+
+| Butuh | Modul (`rigmo/…`) | Isinya |
+| --- | --- | --- |
+| Panggung | `studio/acting/stage` | `Stage`: pemain, benda, ucapan, bunyi, percikan, dan gambarnya tiap frame. `platform()` = tempat berdiri yang bergoyang |
+| Adegan dan kamera | `sim/acting/show` | `Show`: deret adegan, kamera, tempo, tanda waktu. `calm` untuk kamera yang mengikuti dengan tenang |
+| Pemain | `sim/acting/human`, `hen`, `horse` | `Human`, `Hen` (`gape` = paruh menganga), `HorseActor`: kuda yang mengunyah, mengibas, kaget, menoleh |
+| Wajah | `sim/acting/faces` | `FACES`, namanya `rasa.nomor` |
+| Gerak jadi | `sim/acting/moves` | `flat`, `head`, `wave`, `wobble`, `arc`, `swoop`, `lasso`, `grip`, `betweenHands`, `munch`, `snore` |
+| Lari dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |
+| Dialog | `sim/acting/dialog` | `say`, `queue` (ucapan berurutan), `on` (frame saat satu kata terucap), `secs`, `lend` (suara untuk warga) |
+| Benda | `sim/acting/things` | `prop` (lepas), `wear` (di kepala), `onLens` (di lensa), `band` (karet), `swing` (tali lompat) |
+| Warga | `studio/acting/crowd`, `activities` | 25 kesibukan siap pakai: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, bersulang, kejar ayam, dan lainnya. Menoleh kalau ada bunyi di `loud` |
+| Tempat ramai | `assets/fairground` | `Fairground`: lapak, bendera, jemuran, tiang, labu, kawanan burung |
+| Lawakan | `studio/acting/gags` | `growBump` (benjol), `stickOnFace` (telur, pai), `bouncyTitle` (judul melompat) |
+| Efek gambar | `assets/burst`, `cartoonFx` | Percikan, `glint` dan `twinkle` (kilau), `rays` (sinar), `irisOut` (lingkaran penutup) |
+| Benda kartun | `assets/slapstick`, `fair`, `letters`, `toy` | Pai, telur, wig, kunci besar, bir, palu, huruf timbul, dan alat membuat yang baru |
+| Studio | `studio/acting/scene` | `actingScene`: pemeran dan satu kamera Studio per gambar panjang |
+| Suara | `scripts/suara` | Lihat bawah |
+| Pemeriksa | `studio/acting/rules` | `filmRules`: mata, gerak, pijakan, jatuh, dialog, latar, dan ekspresi |
 
 ## Menulis satu shot
 
 Ada dua jam. Akting ditulis dalam **frame akting**, `f(12)` = frame ke-12 adegan itu, jadi panjang satu adegan bisa digeser
-dan semua sesudahnya ikut. Gambar dan suara berjalan dalam **frame film** (24 per detik). `new Show(1.4)` berarti satu frame
-akting lamanya 1,4 frame film. `show.film(t)` dan `show.script(T)` menerjemahkan bolak-balik.
+dan semua sesudahnya ikut. Gambar dan suara berjalan dalam **frame film** (24 per detik). `pace: 1.4` berarti satu frame
+akting lamanya 1,4 frame film. `show.film(t)` dan `show.script(T)` menerjemahkan bolak-balik, `show.sec(n)` = lamanya n frame
+akting dalam detik film.
 
 ```ts
 show.shot('raih', 94, { cam: [{ f: 0, eye: [2, 1.9, 5], at: [0, 1.6, 0], mm: 35, via: 'out' }, { f: 94, eye: [1.4, 1.8, 4], at: [0.4, 1.6, 0], mm: 40 }] }, (f) => {
@@ -52,7 +95,7 @@ selagi menunggu, `talk` menggerakkan mulut menurut bentuk hurufnya.
 `eye` dan `at` boleh berupa fungsi dari `t`: kameranya mengikuti benda atau kepala. `calm(titik, 4)` membuatnya tenang.
 `npm run scene ... --kamera` menulis semuanya sebagai kunci Studio biasa, satu kamera per gambar panjang.
 
-`human.surface = (x, z, on) => tinggi` memberi pijakan. Telapak, ujung sepatu, dan tangan tidak pernah turun di bawahnya, juga
+`surface: (x, z, on) => tinggi` di `stage.person` memberi pijakan (contohnya `wagonSurface`). Telapak, ujung sepatu, dan tangan tidak pernah turun di bawahnya, juga
 di tengah jatuh, duduk, atau berguling.
 
 ## Yang sering salah
@@ -62,13 +105,28 @@ di tengah jatuh, duduk, atau berguling.
 - `layer` yang selesai bersama shot berakhir di `f(panjang) - 0.1`.
 - Sasaran `gaze` tidak boleh dihitung dari badan tokoh yang sama, misalnya benda yang ia pegang. Pakai titik tetap.
 - Noda dan benjol ditaruh di rambut atau dahi supaya mata dan mulut tetap terbaca.
-- Tokoh yang tidak main diparkir di x 60. Film set menyembunyikannya.
+- Tokoh yang tidak main diparkir di x 60. Panggung menyembunyikannya.
+- `Crowd` dibuat sesudah semua adegan ditulis, karena warganya mendengar bunyi dari seluruh film. `stage.open()` paling akhir.
+- Titik yang dikembalikan fungsi letak selalu vektor baru, jangan satu vektor yang sama yang diubah-ubah.
 
 ## Aturan mata
 
 Kelopak atas selalu tergambar. Rasa dibedakan lewat tinggi dan miring kelopak, kelopak bawah, alis, arah lirik, dan mulut.
 Mata melotot hanya ada di keluarga `syok`, untuk kejadian yang benar-benar mengagetkan, paling lama sepuluh frame.
-`npm test jack-benny` memeriksanya.
+`npm test acting` memeriksa wajahnya, `filmRules` memeriksa filmnya.
+
+## Suara
+
+Tiap `cue(frame, nama)` dan `say(frame, id)` di naskah masuk jadwal suara, jadi mengubah panjang adegan ikut menggeser suaranya.
+
+```bash
+python scripts/suara/ucapan.py <rekaman> <dialog.mp3> <ucapan.json> [atur.json]   # rekaman tokoh jadi satu berkas dan gerak mulut
+npm run suara -- <project>/<film> <keluar.mp3> [folder lapisan]                    # jadwal, lalu ucapan, efek, musik, dan suasana
+```
+
+Arti tiap nama bunyi ada di `ISYARAT` (`scripts/suara/campur.py`): rekaman dari `public/audio`, atau sintesis dari
+`scripts/suara/efek.py`. Bunyi baru ditambahkan di sana supaya film berikutnya memakainya juga. Yang khusus satu film (musik tiap
+adegan, siapa lebih keras) ditulis di `suara.py` di folder filmnya, isinya cukup beberapa baris.
 
 ## Memeriksa
 
@@ -81,6 +139,5 @@ npm run akting -- <project> <scene> --cek                 # muka yang terpotong 
 npm run akting -- --wajah                                 # semua wajah
 ```
 
-Film set-nya memanggil `registerStage` sesudah `registerFilmSet`, dengan id yang sama. Panggung kosong hanya untuk gerak,
-wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat
+`stage.open()` mendaftarkan filmnya ke panggung kosong ini. Panggung kosong hanya untuk gerak, wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat
 semua framenya, sisanya paling jarang tiap 12 frame (0,5 detik).

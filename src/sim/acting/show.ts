@@ -6,7 +6,7 @@
  * `film(t)` dan `script(T)` memindahkan waktu dari satu jam ke jam lainnya.
  */
 import type { Vector3 } from 'three';
-import type { V3 } from './human';
+import type { Human, V3 } from './human';
 
 /** Titik yang ditatap kamera atau letaknya: tetap, atau mengikuti benda. */
 export type Aim = V3 | ((t: number) => V3 | Vector3);
@@ -58,6 +58,8 @@ export class Show {
   get film24() { return this.filmEnd; }
   /** Shot yang sedang ditulis. */
   get now() { return this.shots[this.shots.length - 1]; }
+  /** Frame akting → detik film, untuk `wait`. */
+  sec = (frames: number) => (frames * this.pace) / 24;
   /** Detik film → frame akting di shot yang sedang ditulis. */
   frames(sec: number) { return (sec * 24) / (this.now?.pace ?? this.pace); }
 
@@ -98,6 +100,8 @@ export class Show {
     keys.push({ t, eye, at, mm: k.mm ?? last?.mm ?? 35, via: k.via ?? 'soft' });
     return this;
   }
+  /** Lebar gambar (m) pada jarak `far` dari lensa, untuk benda yang menutupi layar. */
+  wide(t: number, far: number) { return (far * 36) / this.camera(t).mm; }
   mark(name: string, t: number) { this.marks.set(name, t); return t; }
   at(name: string) {
     const t = this.marks.get(name);
@@ -153,8 +157,17 @@ export const calm = (fn: (t: number) => Vector3, w = 4, off: V3 = [0, 0, 0]) => 
   return [x / 7 + off[0], y / 7 + off[1], z / 7 + off[2]];
 };
 
-/** Yang dibutuhkan panggung uji (`npm run akting`): susunan shot, titik nol set di dunia, pemeran tiap id aktor, dan kuda yang berdiri di set. */
-export interface ActingStage { show: Show; origin: V3; cast: Record<string, string>; horses?: Array<{ id: string; coat: string; x: number; z: number; yaw: number }> }
+/** Isi satu panggung akting: susunan shot, titik nolnya di dunia, dan pemerannya, untuk panggung uji (`npm run akting`), jadwal suara, dan uji aturan. */
+export interface ActingStage {
+  show: Show;
+  origin: V3;
+  /** wujud tiap id aktor */
+  cast: Record<string, string>;
+  horses?: Array<{ id: string; coat: string; x: number; z: number; yaw: number }>;
+  people?: Record<string, Human>;
+  cues?: Array<{ t: number; name: string; gain: number }>;
+  voices?: Array<{ t: number; id: string; who: string; gain: number }>;
+}
 export const stages = new Map<string, ActingStage>();
-/** Dipanggil dari film set sesudah `registerFilmSet`, dengan id yang sama. */
+/** Dipanggil dari film set sesudah `registerFilmSet`, dengan id yang sama. `Stage.open` sudah melakukannya. */
 export const registerStage = (id: string, stage: ActingStage) => stages.set(id, stage);

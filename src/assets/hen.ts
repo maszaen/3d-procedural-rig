@@ -1,5 +1,6 @@
 /** Ayam betina kartun: badan gemuk, leher lentur, sayap yang bisa berakting, paruh, jengger, dan wajah galak. Tinggi ±0,55 m. */
 import * as T from 'three';
+import { crate } from './handProps';
 import { Toy, inkMaterial, toon } from './toy';
 
 const TAU = Math.PI * 2, OUT = 0.0055;
@@ -179,4 +180,13 @@ export function henModel(): HenModel {
     const g = new T.Group(); g.add(f.done()); root.add(g); feet.push(g);
   }
   return { root, body, head, jaw, bill, maw, comb, wattle, wings, tips, tail, thighs, shanks, feet, lids, brows, pupils, bendNeck };
+}
+/** Peti berisi jerami tempat ayam mengeram. Bibir jeraminya di y = 0,46. */
+export function henNest() {
+  const g = new T.Group(), c = crate(3).group, straw = toon(0xe3b95a), t = new Toy(0.003);
+  c.scale.set(0.78, 1, 0.92);
+  g.add(c);
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.13 + 0.06 * ((i * 7) % 5) / 5; t.rod(straw, [Math.cos(a) * r, 0.45 + 0.02 * (i % 3), Math.sin(a) * r], [Math.cos(a + 0.9) * (r + 0.05), 0.465 + 0.018 * ((i * 3) % 4), Math.sin(a + 0.9) * (r + 0.05)], 0.006, 0.004, 6); }
+  g.add(t.done());
+  return g;
 }

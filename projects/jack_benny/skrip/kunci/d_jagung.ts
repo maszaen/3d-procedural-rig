@@ -2,11 +2,10 @@
 import * as T from 'three';
 import { corn, kernel } from 'rigmo/assets/slapstick';
 import type { V3 } from 'rigmo/sim/acting/human';
+import { arc, flat, head } from 'rigmo/sim/acting/moves';
 import { calm } from 'rigmo/sim/acting/show';
-import { F, NEST, arc, beat, benny as B, bursts, cue, hen as H, inSet, jack as J, moe as M, on, prop, queue, rock, rosa as R, say, secs, show, swing, v, walt as W, word, world } from './panggung';
-import { head, keyPoint } from './a_buka';
-import { flat } from './b_tangan';
-import { munch } from './c_karet';
+import { F, NEST, beat, benny as B, bursts, cue, hen as H, inSet, jack as J, keyPoint, moe as M, on, prop, queue, rock, rosa as R, say, secs, show, swing, v, walt as W, word, world } from './panggung';
+import { eatCorn } from './c_karet';
 
 /** Kapan kunci pindah tangan. */
 export const keyLife = { beak: 0, gone: 0 };
@@ -34,7 +33,7 @@ show.shot('jagung jatuh', COBEND, { fstop: 5.6, cam: [{ f: 0, eye: [1.75, 1.74, 
   // Jack tiarap, dagu di lantai. Benny di sebelahnya makan jagung dengan tenang.
   J.pose(f(-0.5), { ...flat, x: 0.78, z: -0.02, y: F - 0.02, yaw: 72, air: 1, hip: 0.17, spin: 97, bend: 2, ...FACING, LF: [0.12, -0.98, 0.02], RF: [0.14, -0.96, 0.02], L: [0.55, 0.55, 0.3], R: [0.55, 0.5, 0.35], neck: 0 }, 1, 'cut').look(f(-0.5), 'bosan.4', 1, {}, 'cut').gaze(f(-0.5), null);
   B.pose(f(-0.5), { ...flat, x: 0.62, z: 0.52, y: F, yaw: 52, hip: 0.22, bend: 8, LF: [0.22, -0.2, 0.93] as V3, RF: [0.12, -0.18, 0.95] as V3, air: 0, spin: 0, A: [-0.12, -0.12, 0.5] }, 1, 'cut').gaze(f(-0.5), [2.4, 3.6, 3], 0.1, 0.1);
-  munch(f(-0.5), f(noAt - 2));
+  eatCorn(f(-0.5), f(noAt - 2));
   say(f(OLD), 'j_tua', { nod: 0.4 }); J.look(f(OLD + 12), 'sedih.1', 2).look(f(OLD + 28), 'bosan.1', 2); cue(f(1), 'helaan', 0.6);
   // Dagunya diguling-gulingkan, jarinya mengetuk lantai, kakinya mengayun. Bosan setengah mati.
   J.layer('hr', f(0), f(LANDS - 3), (t) => 7 * Math.sin(t * 0.26)).layer('ry', f(0), f(likesAt), (t) => 0.07 * Math.max(0, Math.sin(t * 0.8))).layer('ly', f(0), f(likesAt), (t) => 0.07 * Math.max(0, Math.sin(t * 0.8 + 1.4))).layer('lfz', f(0), f(ideaAt), (t) => -0.32 * Math.max(0, Math.sin(t * 0.2))).layer('rfz', f(0), f(ideaAt), (t) => -0.32 * Math.max(0, Math.sin(t * 0.2 + 3.1))).kick(f(OLD + 4), 'hp', -7, 1.6, 8);

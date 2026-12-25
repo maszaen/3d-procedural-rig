@@ -1,11 +1,7 @@
 /** Kunci · babak 2: coba pakai tangan. Kurang sejengkal, disundul Benny, ketemu ayam, ditarik lepas. */
 import { Channel } from 'rigmo/sim/acting/curve';
-import { F, KEY, beat, benny as B, bursts, cue, front, hen as H, jack as J, on, rock, say, secs, show, swing, v, walt as W, word, world } from './panggung';
-import { head, keyPoint } from './a_buka';
-
-/** Badan netral: tegak, kaki menapak. Dipakai membuka tiap adegan supaya tidak ada sisa pose sebelumnya. */
-const flat = { lean: 0, bend: 0, side: 0, twist: 0, hy: 0, hp: 0, hr: 0, ox: 0, oz: 0, sq: 0, hsq: 0, roll: 0, tip: 0, stag: 0, spin: 0, tumble: 0, turn: 0, neck: 0, lw: 0, rw: 0, air: 0 };
-export { flat };
+import { flat, head } from 'rigmo/sim/acting/moves';
+import { F, KEY, beat, benny as B, bursts, cue, front, hen as H, jack as J, keyPoint, on, rock, say, secs, show, swing, v, walt as W, word, world } from './panggung';
 
 /* ═════════ Raih ═════════ */
 /** Tangan Jack terhadap kuncinya: berapa jauh lagi (m), dan melesetnya ke samping. */
@@ -139,9 +135,9 @@ show.shot('ketemu ayam', 82, {
 
 /* ═════════ Tarik ═════════ */
 // Satu, dua, TIGA: tiap hitungan satu tarikan.
-const COUNT = [0, 1, 2].map((n) => beat(word('b_tiga', n) - word('b_tiga', 0))), S = (n: number) => (n * 1.4) / 24;
+const COUNT = [0, 1, 2].map((n) => beat(word('b_tiga', n) - word('b_tiga', 0)));
 show.shot('tarik', 74, {
-  fstop: 8, jolts: [[47, 0.9]], wait: [[14, S(COUNT[1] - 11)], [26, S(COUNT[2] - COUNT[1] - 12)], [42, 0.85], [55.5, 2.35], [62.5, 1.0], [66.5, 0.5]],
+  fstop: 8, jolts: [[47, 0.9]], wait: [[14, show.sec(COUNT[1] - 11)], [26, show.sec(COUNT[2] - COUNT[1] - 12)], [42, 0.85], [55.5, 2.35], [62.5, 1.0], [66.5, 0.5]],
   cam: [{ f: 0, eye: [1.7, 2.3, 5.0], at: [0.5, 1.95, 0], mm: 40, via: 'soft' }, { f: 40, eye: [1.35, 2.26, 4.7], at: [0.3, 1.95, 0], mm: 40, via: 'line' }, { f: 42.5, eye: [1.3, 2.26, 4.65], via: 'out' }, { f: 49, eye: [1.0, 2.1, 3.9], at: [-0.55, 1.68, 0], mm: 44, via: 'line' }, { f: 54, eye: [1.05, 2.1, 3.85], at: [-0.58, 1.66, 0], mm: 45 },
     // Berputar ke Walt: bangun tidak? Lalu balik ke dua orang yang membeku.
     { f: 56.5, at: [2.35, 2.0, 0.1], mm: 50, via: 'line' }, { f: 58.5, at: [2.38, 2.0, 0.1], mm: 52 }, { f: 62, eye: [0.8, 1.95, 3.2], at: [-0.66, 1.62, 0.05], mm: 45, via: 'line' }, { f: 74, eye: [0.78, 1.94, 3.1], at: [-0.64, 1.6, 0.05], mm: 46 }],

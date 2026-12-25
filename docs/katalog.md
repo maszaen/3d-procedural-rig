@@ -7,7 +7,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Base map](#base-map) (7)
 - [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
-- [Benda](#benda) (51)
+- [Benda](#benda) (61)
 - [Tumbuhan](#tumbuhan) (22)
 - [Look](#look) (14)
 - [Slider look](#slider-look) (41)
@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (83)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (74)
+- [Alat kode](#alat-kode) (90)
 
 ## Base map
 
@@ -109,6 +109,7 @@ Daftar baru di `src/assets/catalog.ts`.
 | `lantern` | Lantern | Old West | A lit oil lantern with its own light. |
 | `jail_wagon` | Jail Wagon | Old West | Barred cage on a wagon with a driver's bench. The rear door and wheels can turn, and the bars facing the camera can be hidden. |
 | `hen` | Hen | Old West | White hen with moving neck, beak, wings and eyelids. Acted with `Hen`. |
+| `hen_nest` | Hen Nest | Old West | Wooden crate full of straw for a brooding hen. |
 | `straw_bale` | Straw Bale | Old West | Tied bale, also a seat. |
 | `market_stall` | Market Stall | Street Fair | Striped awning over crates of fruit. Colors and goods can be chosen, the awning edge flutters. |
 | `bunting` | Bunting | Street Fair | Eight meters of colored pennants between two points, waving. |
@@ -119,8 +120,17 @@ Daftar baru di `src/assets/catalog.ts`.
 | `broom` | Broom | Street Fair | Straw broom, 1.4 m. |
 | `ladder` | Ladder | Street Fair | Wooden ladder, 2.6 m. |
 | `hand_fan` | Hand Fan | Street Fair | Folding fan, open. |
+| `mug` | Beer Mug | Street Fair | Wooden mug with foam. |
+| `hammer` | Hammer | Street Fair | Held at the origin, head up. |
+| `stilt` | Stilt | Street Fair | One stilt, 1.75 m, foot step at 62 cm. |
+| `candy_rack` | Candy Rack | Street Fair | Straw pole full of lollipops, carried by a street seller. |
 | `hoop` | Hoop | Street Fair | Wooden rolling hoop. |
 | `pie` | Cream Pie | Slapstick | In its tin, ready to throw. `splat`, `creamFace` and `lensPie` are the result. |
+| `tray` | Tray | Slapstick | Round metal tray, 43 cm. |
+| `pie_tower` | Pie Tower | Slapstick | Three cream pies stacked on a tray. |
+| `big_key` | Big Key | Slapstick | Oversized golden key hanging from its ring, 31 cm. |
+| `hand_mirror` | Hand Mirror | Slapstick | Round golden mirror, held by its handle. |
+| `feather` | Feather | Slapstick | One white hen feather. |
 | `egg` | Egg | Slapstick | Brown egg. `crackedEgg` opens in two. |
 | `corn` | Corn Cob | Slapstick | With leaves and separate kernels. |
 | `tomato` | Tomato | Slapstick | Made for throwing. |
@@ -678,6 +688,22 @@ Daftar baru di `src/catalog.ts`.
 | `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
 | `Human` | `src/sim/acting/human.ts` | Akting kartun yang cepat untuk pemeran mana pun: pose berantai tanpa patah, regang dan gepeng, tangan menempel di titik bergerak, langkah kaki, topi, dan tatapan dihitung sendiri. Waktu dalam frame. |
+| `Stage` | `src/studio/acting/stage.ts` | Panggung film kartun: pemain, warga, benda, ucapan, bunyi, dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
+| `actingScene` | `src/studio/acting/scene.ts` | Panggung akting jadi scene Studio: pemeran, suara, dan satu kamera per gambar panjang. |
+| `Crowd` | `src/studio/acting/crowd.ts` | Warga di latar yang sibuk sepanjang film dan menoleh kalau ada bunyi keras. |
+| `juggler` | `src/studio/acting/activities.ts` | Satu dari 25 kesibukan warga siap pakai, lengkap dengan orang, benda, dan wajahnya: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, kejar ayam, dan lainnya. |
+| `Fairground` | `src/assets/fairground.ts` | Pasar di sekitar panggung: lapak, bendera, jemuran, tiang, labu, dan burung yang berputar. |
+| `Dialog` | `src/sim/acting/dialog.ts` | Ucapan film kartun dari rekaman: mulut mengikuti kata, dan akting bisa ditaruh tepat di satu kata (`say`, `on`, `queue`). |
+| `Things` | `src/sim/acting/things.ts` | Benda lepas, benda yang menempel di kepala atau lensa, karet, dan tali lompat. |
+| `betweenHands` | `src/sim/acting/moves.ts` | Benda yang dipegang dua tangan. Di berkas yang sama: `grip`, `lasso`, `arc`, `munch`, `snore`, dan badan netral `flat`. |
+| `run` | `src/sim/acting/run.ts` | Lari menyusuri jalur. Di berkas yang sama: laju bertahap `pacer`, kaki berputar di tempat `wheel`, dan langkah mengancam `creep`. |
+| `Oval` | `src/sim/acting/run.ts` | Kejar-kejaran keliling sesuatu, diukur dalam putaran, dengan kamera pendampingnya. |
+| `HorseActor` | `src/sim/acting/horse.ts` | Kuda yang ikut berakting: mengunyah, mengibas lalat, kaget, menoleh, dan bergaya. |
+| `Platform` | `src/sim/acting/platform.ts` | Tempat berdiri yang bergoyang bersama semua di atasnya: gerobak, perahu. |
+| `growBump` | `src/studio/acting/gags.ts` | Lawakan siap pakai: benjol yang mengangkat topi. Di berkas yang sama: telur atau pai di muka (`stickOnFace`) dan judul yang melompat (`bouncyTitle`). |
+| `irisOut` | `src/assets/cartoonFx.ts` | Lingkaran penutup film bisu. Di berkas yang sama: kilau (`glint`, `twinkle`) dan sinar benda ajaib (`rays`). |
+| `filmRules` | `src/studio/acting/rules.ts` | Aturan film kartun yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, dialog, latar ramai, dan ekspresi. |
+| `soundSchedule` | `src/sim/acting/schedule.ts` | Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya. |
 | `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
 | `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |
 | `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya. Geser panjang satu shot, sisanya ikut. |

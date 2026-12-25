@@ -29,6 +29,8 @@ Film baru yang mengulang sesuatu yang sudah terdaftar dianggap belum selesai.
 | Potongan kostum | `src/studio/wardrobeParts.ts` | |
 | Grafis | `src/graphics/clips.ts` | `npm test graphics` |
 | Rekaman, efek suara | `src/sound/library.ts` | `npm test sound` |
+| Bunyi `cue` film kartun | `ISYARAT` di `scripts/suara/campur.py` | `npm run suara` |
+| Kesibukan warga, lawakan, gerak kartun | `src/studio/acting/`, `src/sim/acting/` | `npm test acting` |
 | Jenis file ekspor dan impor | `PARTS` di `src/studio/exchange.ts` | `npm run test:standalone` |
 | Perintah `rigmo` | `src/studio/commands.ts` dan `scripts/rigmo.mjs` | `npm run test:standalone` |
 | Pintasan | `src/studio/shortcuts.ts` | `npm test shortcuts -- --tulis` |
@@ -44,7 +46,9 @@ Terakhir `npm test catalog -- --tulis`. Uji itu gagal kalau ada yang belum terda
 - **Satu mesin kendaraan, satu pencampur suara, satu gaya grafis.** Jangan membuat tandingannya.
 - **Kamera dan look yang diatur di Studio milik pemilik project.** `npm run scene` membiarkannya. `--kamera` hanya kalau
   diminta.
-- **Yang khusus satu film** (jam adegan, kamera dari kode, rekaman gerak) tinggal di `projects/<project>/skrip/<scene>/`, beserta
+- **Helper milik aplikasi, bukan project.** Fungsi, benda, bunyi, atau alat yang bisa dipakai film lain ditulis sebagai modul di
+  `src/` atau `scripts/` sejak awal, bukan disalin dari folder film. Terlanjur ada di film? Pindahkan, gambarnya harus tetap sama.
+- **Yang khusus satu film** (cerita, pose, jam adegan, kamera dari kode, rekaman gerak) tinggal di `projects/<project>/skrip/<scene>/`, beserta
   README singkat.
 - **Skrip dan uji tidak pernah menulis ke `projects/`.** `scripts/app.mjs` sudah menahannya. Pakai itu, jangan membuka
   browser sendiri.
@@ -66,7 +70,7 @@ memberi tahu apa yang sedang ia buka. Ambil gambar lewat `npm run rigmo -- gamba
 
 Baca juga `rigmo-film-director` (alur dan perintah), `map-explainer` (letak di Copper Valley), `production-quality-standard`,
 `shot-rule`, `user-camera-style`, `motion`, dan dua yang wajib di `.agents/skills`: `rigmo-motion-review` dan
-`rigmo-film-audio`. Film tanpa dialog bergaya kartun: [docs/akting-kartun.md](../../../docs/akting-kartun.md).
+`rigmo-film-audio`. Film bergaya kartun, dengan atau tanpa dialog: [docs/akting-kartun.md](../../../docs/akting-kartun.md).
 
 ```bash
 npm run scene -- <project>/<scene>              # kode -> projects/

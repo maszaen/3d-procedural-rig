@@ -1,7 +1,7 @@
 {
   "name": "rigmo-max",
   "private": true,
-  "version": "1.7.2",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,7 @@
     "scene": "node scripts/run.mjs scripts/scene.ts",
     "akting": "node scripts/akting.mjs",
     "film": "node scripts/film.mjs",
+    "suara": "node scripts/suara/suara.mjs",
     "types": "tsc --noEmit -p .",
     "test:ui": "node scripts/test-ui.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",

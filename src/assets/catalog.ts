@@ -9,12 +9,12 @@
  * Satuan meter, alas di y = 0, muka menghadap +z.
  */
 import type * as THREE from 'three';
-import { balloons, banjo, broom, bunting, handFan, ladder, laundry, marketStall, seesaw, strawBale } from './fair';
+import { balloons, banjo, broom, bunting, candyRack, hammer, handFan, ladder, laundry, marketStall, mug, seesaw, stilt, strawBale } from './fair';
 import { goldBar, goldChest, satchel } from './goldProps';
 import { apple, crate, lunchPail, payBag, pocketWatch, stone, watchChain } from './handProps';
-import { henModel } from './hen';
+import { henModel, henNest } from './hen';
 import { jailWagon } from './jailWagon';
-import { corn, egg, hoop, lollipop, padlock, parasol, pie, rollingPin, slingshot, tomato, wig } from './slapstick';
+import { bigKey, corn, egg, feather, handMirror, hoop, lollipop, padlock, parasol, pie, pieTower, rollingPin, slingshot, tomato, tray, wig } from './slapstick';
 import { emptySacks, handTruck, lantern, ledger, pickaxe, ropeCoil, waterBarrel } from './westProps';
 import { buildAnfoLoadingTruck, buildBlastholeDrillRig, buildSeismographStation } from '../sim/vehicles/miningBlastAssets';
 import {
@@ -55,6 +55,7 @@ export const ASSETS = {
   lantern: { group: 'Old West', name: 'Lantern', about: 'A lit oil lantern with its own light.', build: () => lantern().o },
   jail_wagon: { group: 'Old West', name: 'Jail Wagon', about: 'Barred cage on a wagon with a driver\'s bench. The rear door and wheels can turn, and the bars facing the camera can be hidden.', build: () => jailWagon().group, solid: [6.4, 2.1, 3.6] },
   hen: { group: 'Old West', name: 'Hen', about: 'White hen with moving neck, beak, wings and eyelids. Acted with `Hen`.', build: () => henModel().root },
+  hen_nest: { group: 'Old West', name: 'Hen Nest', about: 'Wooden crate full of straw for a brooding hen.', build: () => henNest(), solid: [0.5, 0.45, 0.45] },
   straw_bale: { group: 'Old West', name: 'Straw Bale', about: 'Tied bale, also a seat.', build: () => strawBale(), solid: [0.95, 0.55, 0.5] },
   market_stall: { group: 'Street Fair', name: 'Market Stall', about: 'Striped awning over crates of fruit. Colors and goods can be chosen, the awning edge flutters.', build: () => marketStall().group, solid: [2.4, 1.2, 2.4] },
   bunting: { group: 'Street Fair', name: 'Bunting', about: 'Eight meters of colored pennants between two points, waving.', build: () => bunting([-4, 3.2, 0], [4, 3.2, 0]).group },
@@ -65,8 +66,17 @@ export const ASSETS = {
   broom: { group: 'Street Fair', name: 'Broom', about: 'Straw broom, 1.4 m.', build: () => broom() },
   ladder: { group: 'Street Fair', name: 'Ladder', about: 'Wooden ladder, 2.6 m.', build: () => ladder() },
   hand_fan: { group: 'Street Fair', name: 'Hand Fan', about: 'Folding fan, open.', build: () => handFan() },
+  mug: { group: 'Street Fair', name: 'Beer Mug', about: 'Wooden mug with foam.', build: () => mug() },
+  hammer: { group: 'Street Fair', name: 'Hammer', about: 'Held at the origin, head up.', build: () => hammer() },
+  stilt: { group: 'Street Fair', name: 'Stilt', about: 'One stilt, 1.75 m, foot step at 62 cm.', build: () => stilt() },
+  candy_rack: { group: 'Street Fair', name: 'Candy Rack', about: 'Straw pole full of lollipops, carried by a street seller.', build: () => candyRack() },
   hoop: { group: 'Street Fair', name: 'Hoop', about: 'Wooden rolling hoop.', build: () => hoop() },
   pie: { group: 'Slapstick', name: 'Cream Pie', about: 'In its tin, ready to throw. `splat`, `creamFace` and `lensPie` are the result.', build: () => pie() },
+  tray: { group: 'Slapstick', name: 'Tray', about: 'Round metal tray, 43 cm.', build: () => tray() },
+  pie_tower: { group: 'Slapstick', name: 'Pie Tower', about: 'Three cream pies stacked on a tray.', build: () => pieTower() },
+  big_key: { group: 'Slapstick', name: 'Big Key', about: 'Oversized golden key hanging from its ring, 31 cm.', build: () => bigKey() },
+  hand_mirror: { group: 'Slapstick', name: 'Hand Mirror', about: 'Round golden mirror, held by its handle.', build: () => handMirror() },
+  feather: { group: 'Slapstick', name: 'Feather', about: 'One white hen feather.', build: () => feather() },
   egg: { group: 'Slapstick', name: 'Egg', about: 'Brown egg. `crackedEgg` opens in two.', build: () => egg() },
   corn: { group: 'Slapstick', name: 'Corn Cob', about: 'With leaves and separate kernels.', build: () => corn() },
   tomato: { group: 'Slapstick', name: 'Tomato', about: 'Made for throwing.', build: () => tomato() },

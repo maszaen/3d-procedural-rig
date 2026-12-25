@@ -31,6 +31,12 @@ export function prettyJson(value: unknown, indent = ''): string {
   return `{\n${rows.join(',\n')}\n${indent}}`;
 }
 
+/** Tulis utuh: disiapkan di sampingnya lalu ditukar, jadi yang membaca di tengah jalan tidak pernah mendapat file setengah jadi. */
+export function writeWhole(file: string, data: string | Uint8Array) {
+  fs.writeFileSync(`${file}.tmp`, data);
+  fs.renameSync(`${file}.tmp`, file);
+}
+
 /** Nama folder yang aman dipakai sebagai id. */
 export const safeId = (id: string) => /^[\w.-]{1,100}$/.test(id) && !id.startsWith('.');
 
@@ -43,8 +49,7 @@ export function projectStore(root: string) {
     const text = prettyJson(value) + '\n';
     if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return;
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file + '.tmp', text, 'utf8');
-    fs.renameSync(file + '.tmp', file);
+    writeWhole(file, text);
   };
   const toTrash = (from: string, name: string) => {
     if (!fs.existsSync(from)) return;

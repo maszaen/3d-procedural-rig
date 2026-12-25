@@ -1,7 +1,8 @@
 # Cara kerja Rigmo
 
 Rigmo Studio adalah mesinnya. Film adalah data di atasnya. Mesin tidak pernah menyebut nama satu film, dan film tidak
-pernah menulis ulang mesin.
+pernah menulis ulang mesin. Yang bisa dipakai lagi (mesin, helper, benda, bunyi, alat) milik aplikasi dan berdiri sendiri per
+modul. Yang dimiliki project hanya ceritanya: adegan, pose, kamera, penempatan, dan rekamannya.
 
 ```
 Project (The Last Bloom)
@@ -41,10 +42,10 @@ kalau tempatnya harus berbeda, misalnya kota sebelum dan sesudah kebakaran.
 | `src/assets` | Benda siap pakai, asap dan debu | `sim` |
 | `src/sound` | Rekaman, efek, dan pencampur suara | `studio` (format data) |
 | `src/graphics` | Grafis 2D di atas film | `studio` (format data) |
-| `src/studio` | Editor: sesi, panggung, timeline, panel, render | semua di atas |
+| `src/studio` | Editor: sesi, panggung, timeline, panel, render. `acting` = panggung, warga, lawakan, dan pemeriksa film kartun | semua di atas |
 | `server` | Simpan project, map, look, dan hasil render ke disk | |
 | `desktop` | Aplikasi desktop | `server` |
-| `scripts` | Uji dan alat baris perintah | semua |
+| `scripts` | Uji dan alat baris perintah. `suara` = ucapan, efek, dan campuran suara film kartun | semua |
 | `projects`, `maps`, `looks`, `actor-anim/takes` | Data buatan user, ikut git. `projects/<project>/skrip` = kode khusus film itu | semua |
 
 ## Yang tersimpan di mana
@@ -178,6 +179,7 @@ Foto daun dan kulit kayunya dari EZ-Tree (MIT), lisensinya ikut di folder hasiln
 | `npm run rigmo -- <perintah>` | Bicara dengan aplikasi yang sedang terbuka, lihat [folder-kerja.md](folder-kerja.md) |
 | `npm run types` | Periksa tipe |
 | `npm run scene -- <project>/<scene>` | Tulis scene dari kode ke project. Kamera di Studio tidak disentuh |
+| `npm run suara -- <project>/<film> <keluar.mp3>` | Campuran suara film kartun, jamnya dari naskahnya |
 | `npm run ts -- <berkas.ts>` | Jalankan satu berkas TypeScript, misalnya untuk merekam gerak |
 | `node scripts/map-thumbs.mjs <map>` | Gambar pemilih map |
 

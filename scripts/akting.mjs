@@ -9,7 +9,7 @@
  *   npm run akting -- <project> <scene> --cek[=6]                 muka yang terpotong atau tertutup, per shot
  *   npm run akting -- --wajah                                     semua ekspresi kartun
  *   pilihan: --lebar=320  --kolom=6  --keluar=folder (bawaan renders/tinjau/akting)
- * Film set-nya harus memanggil `registerStage`.
+ * Filmnya memakai `Stage` (src/studio/acting/stage.ts) dan memanggil `open()`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -3,29 +3,17 @@ import * as T from 'three';
 import { JAIL } from 'rigmo/assets/jailWagon';
 import { dizzyStars, egg, halo, lensPie, pie, splat, tomato } from 'rigmo/assets/slapstick';
 import type { Human, V3 } from 'rigmo/sim/acting/human';
+import { arc, flat, head } from 'rigmo/sim/acting/moves';
+import { Oval, creep, pacer, run, runHen, wheel } from 'rigmo/sim/acting/run';
 import { calm } from 'rigmo/sim/acting/show';
-import { F, KEY, arc, beat, benny as B, billy as K, bursts, clara as C, cue, doc as D, hank as N, hen as H, jack as J, local, moe as M, nearBar, on, onLens, prop, queue, rock, rosa as R, say, secs, show, swing, v, walt as W, wear, world } from './panggung';
-import { head } from './a_buka';
-import { flat } from './b_tangan';
-import { run, type Way } from './lari';
+import { smoothstep as ease } from 'rigmo/sim/mathx';
+import { F, KEY, beat, benny as B, billy as K, bursts, clara as C, cue, doc as D, hank as N, hen as H, jack as J, local, moe as M, nearBar, on, onLens, prop, queue, rock, rosa as R, say, secs, show, swing, v, walt as W, wear, world } from './panggung';
 import { door, lock, revenge, shade } from './f_bebas';
-
-const ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-const free = { spin: 0, tumble: 0, turn: 0, air: 0, lw: 0, rw: 0 };
-const henRun = (t0: number, t1: number, way: Way) => {
-  const turn = (t: number) => { const [ax, az] = way(t - 0.6), [bx, bz] = way(t + 0.6); return (Math.atan2(bx - ax, bz - az) * 180) / Math.PI; };
-  H.pose(t0 - 0.5, { x: way(t0)[0], z: way(t0)[1], y: 0, up: 1, lid: 0.55, brow: -1, beak: 0.6, N: [0, -0.03, 0.09], pitch: 6, comb: 1, tail: 1, air: 0, hr: 0, sq: 0, W: 0.5 }, 1, 'cut').layer('x', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[0], true).layer('z', t0 - 0.5, t1, (t) => way(t0 - 0.5 + t)[1], true).layer('yaw', t0 - 0.5, t1, (t) => turn(t0 - 0.5 + t), true).flap(t0, t1, 7, 0.5, 0.9).pose(t1 - 0.45, { x: way(t1)[0], z: way(t1)[1], yaw: turn(t1) }, 0.01, 'line');
-};
-
 
 /* ═════════ Lari di tempat ═════════ */
 // Satu putaran penuh mengelilingi kereta dan kudanya, tanpa potongan. `s` = putaran: 0 di belakang kereta, 0,25 di depan
 // penonton, 0,5 di depan kuda, 0,75 di sisi pasar. Sebelum masuk lintasan, gerombolannya datang lurus dari barat.
-const CX = 1.9, A = 5.4, Bz = 2.75, LAP = 26.4, S0 = 0.069;
-const ring = (s: number, wide = 0): [number, number] => { const a = Math.PI - s * Math.PI * 2; return [CX + (A + wide) * Math.cos(a), (Bz + wide * 0.8) * Math.sin(a)]; };
-const course = (s: number, wide = 0): [number, number] => { if (s >= S0) return ring(s, wide); const [x, z] = ring(S0, wide); return [x + (s - S0) * LAP, z]; };
-/** Kecepatan bertahap: [mulai frame, putaran per frame]. Pergantiannya landai `soft` frame. */
-const pacer = (from: number, list: Array<[number, number]>, end: number, soft = 9) => { const n = Math.ceil(end) + 2, sum = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { let v0 = list[0][1]; for (let k = 1; k < list.length; k++) v0 += (list[k][1] - list[k - 1][1]) * ease(list[k][0] - soft / 2, list[k][0] + soft / 2, i - 0.5); sum[i] = sum[i - 1] + v0; } return (t: number) => { const x = Math.min(n - 1.001, Math.max(0, t)), i = Math.floor(x); return from + sum[i] + (sum[i + 1] - sum[i]) * (x - i); }; };
+const S0 = 0.069, track = new Oval(1.9, 0, 5.4, 2.75, S0, 26.4), course = (s: number, wide = 0) => track.at(s, wide);
 shade.to = show.length - 0.5;
 const SPIN = 24, OUT = 36, [whereAt, thereAt, chaseAt, huhAt, itsAt, ehAt] = queue(136 - OUT, ['j_kemana', 2], ['d_kesana', 1], ['j_kejar', 4], ['d_lho', 3], ['d_itu', 2]), KABUR = ehAt + beat(secs('j_eh')) + 1, ROUND = KABUR + 14, ALL = OUT + ROUND;
 const mobAt = pacer(S0 - 0.287, [[0, 0.0105], [127, 0.0027], [OUT + chaseAt + 6, 0.0046], [OUT + itsAt + 2, 0.0004], [OUT + KABUR + 5, -0.0085]], ALL);
@@ -34,7 +22,7 @@ const BEHIND = 0.206, CATCH = 128, stuck = (t: number) => 1 + mobAt(t) - BEHIND;
 const duoAt = (q: number) => { const t = q + SPIN, go = Math.min(1, q / 9), k = OUT + KABUR; if (t < CATCH) return S0 + (stuck(CATCH) - S0) * ((q * go) / (CATCH - SPIN)); return t < k ? stuck(t) : stuck(k) - 0.0175 * Math.max(0, t - k - 2) * Math.min(1, (t - k) / 8); };
 const crew: Array<[Human, number, 'pump' | 'fist']> = [[M, 0, 'fist'], [R, 0.036, 'fist'], [K, 0.066, 'pump'], [C, 0.097, 'pump'], [N, 0.13, 'fist'], [D, 0.168, 'pump']];
 /** Kamera pendamping: `ahead` meter di depan rombongan, `out` meter di sisi luar lintasan. */
-const beside = (ahead: number, out: number, y: number) => (t: number): V3 => { const p = tail(t), a = Math.PI - (mobAt(t - show.find('lari di tempat').from) - 0.19) * Math.PI * 2, tx = A * Math.sin(a), tz = -Bz * Math.cos(a), n = Math.hypot(tx, tz) || 1; return [p.x + (tx * ahead - tz * out) / n, y, p.z + (tz * ahead + tx * out) / n]; };
+const beside = (ahead: number, out: number, y: number) => (t: number) => track.beside(mobAt(t - show.find('lari di tempat').from) - 0.19, tail(t), ahead, out, y);
 /** Doc dan Jack, dua orang yang bercakap sambil lari. */
 const tail = (t: number) => D.headAt(t).lerp(J.headAt(t), 0.45);
 show.shot('lari di tempat', OUT, { fstop: 8, shake: 0.06, cam: [{ f: 0, eye: [-2.7, 1.2, 6.9], at: [-2.75, 1.02, 1.2], mm: 38, via: 'line' }, { f: SPIN - 2, eye: [-2.6, 1.15, 6.6], at: [-3.1, 1.02, 1.2], mm: 37, via: 'soft' }, { f: OUT - 1, eye: [-1.7, 1.45, 7.3], at: calm(head(M), 5, [0.5, -0.25, 0]), mm: 37, via: 'line' }] }, (f) => {
@@ -43,9 +31,8 @@ show.shot('lari di tempat', OUT, { fstop: 8, shake: 0.06, cam: [{ f: 0, eye: [-2
   say(f(1), 'b_lari', { nod: 0 });
   for (const [h, lead, wide, d] of [[J, 0, 0.25, 0], [B, 0.041, -0.2, 1]] as const) {
     const [x, z] = course(S0 + lead, wide), go = f(SPIN) + d;
-    h.pose(f(-0.5), { ...flat, ...free, x, y: 0, z, yaw: 78, hip: 0.86, lean: 6, A: [0.34, -0.4, 0.4], air: 1, LF: [0.05, -0.8, 0.1], RF: [0.05, -0.8, -0.1] }, 1, 'cut').look(f(-0.5), d ? 'teriak.1' : 'takut.2', 1, {}, 'cut').gaze(f(-0.5), null);
-    const w = (k: number) => (t: number) => t * 1.05 + k * Math.PI + d, opt = { set: true, in: 1, out: 1 };
-    for (const [q, k] of [['l', 0], ['r', 1]] as const) { const a = w(k); h.layer(`${q}fz`, f(0), go, (t) => 0.62 * Math.sin(a(t)), opt).layer(`${q}fy`, f(0), go, (t) => -0.66 + 0.24 * Math.cos(a(t)), opt).layer(`${q}fr`, f(0), go, (t) => Math.hypot(0.62 * Math.sin(a(t)), 0.66 - 0.24 * Math.cos(a(t))), opt).layer(`${q}ft`, f(0), go, (t) => 40 * Math.sin(a(t)), opt); }
+    h.pose(f(-0.5), { ...flat, x, y: 0, z, yaw: 78, hip: 0.86, lean: 6, A: [0.34, -0.4, 0.4], air: 1, LF: [0.05, -0.8, 0.1], RF: [0.05, -0.8, -0.1] }, 1, 'cut').look(f(-0.5), d ? 'teriak.1' : 'takut.2', 1, {}, 'cut').gaze(f(-0.5), null);
+    wheel(h, f(0), go, d);
     h.layer('ly', f(0), go, (t) => 0.35 * Math.sin(t * 1.05)).layer('ry', f(0), go, (t) => -0.35 * Math.sin(t * 1.05)).pose(f(3), { lean: 20 }, 16, 'soft').layer('hy', f(4), f(SPIN - 2), (t) => -34 * Math.sin((t / (SPIN - 6)) * Math.PI));
     for (let n = 1; n < SPIN; n += 2.4) bursts.add('puff', f(n), world(v(x - 0.1, 0.05, z), 0), { n: 3, size: 0.06, speed: 0.4, dir: [-2.0, 0.4, 0] });
     run(h, go, end, (t) => course(duoAt(t - go) + (d ? lead - 0.071 * ease(go + 56, go + 98, t) : 0), wide), { lean: 20, arms: d ? 'up' : 'pump' });
@@ -54,7 +41,7 @@ show.shot('lari di tempat', OUT, { fstop: 8, shake: 0.06, cam: [{ f: 0, eye: [-2
   for (const n of [SPIN, SPIN + 2]) bursts.add('puff', f(n), world(v(-2.8, 0.1, 1.5), 0), { n: 9, size: 0.12, speed: 1.2, dir: [-0.8, 0.4, 0] });
   // Gerombolannya datang.
   for (const [h, d, arms] of crew) run(h, zero, end, (t) => course(mobAt(t - zero) - d, ((d * 37) % 1) * 0.6 - 0.2), { arms }).look(f(0), arms === 'fist' ? 'marah.3' : 'marah.2', 1).gaze(f(0), null);
-  henRun(zero, end, (t) => course(mobAt(t - zero) + 0.022, 0.25)); cue(f(12), 'gerombolan', 1); cue(f(16), 'petok galak', 1);
+  runHen(H, zero, end, (t) => course(mobAt(t - zero) + 0.022, 0.25)); cue(f(12), 'gerombolan', 1); cue(f(16), 'petok galak', 1);
   say(f(SPIN - 2), 'm_balikin', { nod: 0.4 });
   for (let n = 4; n < ALL - 14; n += 5.6) cue(zero + n, 'langkah ramai', n < 127 || n > OUT + chaseAt + 6 ? 0.6 : 0.3);
   for (let n = SPIN; n < ALL - 8; n += 4) { const [x, z] = course(duoAt(n - 1 - SPIN), 0); bursts.add('puff', zero + n, world(v(x, 0.05, z), 0), { n: 2, size: 0.1, speed: 0.5 }); const [a, b] = course(mobAt(n - 1) - 0.1, 0); bursts.add('puff', zero + n, world(v(a, 0.05, b), 0), { n: 3, size: 0.12, speed: 0.6 }); }
@@ -86,8 +73,6 @@ show.shot('keliling', ROUND, { join: true, fstop: 9, cam: [{ f: 0 }, { f: 64 - O
 // Rem mendadak. Kiri ada. Kanan ada. Mereka melangkah pelan dari dua arah. Tinggal satu lubang: pintu kandang.
 const JX = -2.95, BX = -2.3, JZ = 1.5, BZ = 1.72, STOPS = 14, [leftAt, rightAt, doneAt, breadAt, whatAt, cageAt, outAt, inAt, terkEnd] = queue(STOPS + 9, ['b_kiri', 6], ['j_kanan', 9], ['b_tamat', 4], ['b_roti', 4], ['j_apa', 7], ['j_kandang', 2], ['b_keluar', 1], ['j_masuk', 0]);
 const BREAD = on(breadAt, 'b_roti', 2), WHAT2 = on(whatAt, 'j_apa', 3), DOORAT: V3 = [-1.7, 2.05, 0.1];
-/** Langkah mengancam: maju selangkah tiap 14 frame, serempak. */
-const creep = (t: number) => { const u = t / 14, i = Math.floor(u); return i + ease(0.1, 0.62, u - i); };
 const sides: Array<[Human, number, number, number, 'pump' | 'fist']> = [[N, -9.5, 1.5, 1, 'fist'], [C, -10.3, 2.2, 1, 'pump'], [D, -10.9, 1.45, 1, 'fist'], [K, -9.8, 2.75, 1, 'pump'], [M, 4.6, 1.6, -1, 'fist'], [R, 5.4, 2.25, -1, 'fist']];
 const STEP = 0.2, nearing = (x: number, d: number, t: number) => x + d * STEP * creep(Math.max(0, t));
 show.shot('terkepung', terkEnd, { fstop: 8, shake: 0.05, cam: [{ f: 0, eye: [-2.4, 1.5, 7.0], at: [-1.7, 1.25, 1.4], mm: 36, via: 'line' }, { f: STOPS, eye: [-2.6, 1.5, 6.4], at: [-2.62, 1.3, 1.6], mm: 40, via: 'soft' }, { f: leftAt - 2, mm: 40, via: 'line' }, { f: leftAt + 5, eye: [-2.9, 1.5, 3.5], at: [-9.3, 1.22, 1.95], mm: 44, via: 'soft' }, { f: rightAt - 5, eye: [-3.2, 1.5, 3.4], mm: 50, via: 'line' }, { f: rightAt + 5, eye: [-2.6, 1.5, 6.2], at: [3.9, 1.3, 1.8], mm: 48, via: 'soft' }, { f: doneAt - 8, mm: 51, via: 'line' }, { f: doneAt + 1, eye: [-2.66, 1.5, 5.6], at: [-2.62, 1.44, 1.6], mm: 52, via: 'soft' }, { f: breadAt + 30, eye: [-2.66, 1.52, 5.2], mm: 56, via: 'soft' }, { f: whatAt + 12, at: [-2.75, 1.48, 1.6], mm: 58, via: 'soft' }, { f: cageAt - 3, mm: 60, via: 'line' },
@@ -96,14 +81,14 @@ show.shot('terkepung', terkEnd, { fstop: 8, shake: 0.05, cam: [{ f: 0, eye: [-2.
   const slide = (to: number, z: number, d: number) => (t: number): [number, number] => { const u = Math.min(1, Math.max(0, (t - f(0) - d) / (STOPS + 2))); return [to + 5.4 * (1 - u) ** 1.7 + 0.001 * (f(STOPS) - t), z]; };
   for (const [h, x, z, d] of [[J, JX, JZ, 0], [B, BX, BZ, 1.5]] as const) {
     run(h, f(0), f(STOPS) + d, slide(x, z, d), { arms: d ? 'up' : 'pump', lean: 14 }).look(f(0), d ? 'teriak.1' : 'teriak.2', 1).gaze(f(0), null);
-    h.pose(f(STOPS - 5) + d, { lean: -16 }, 3).pose(f(STOPS) + d, { ...flat, ...free, x, z, y: 0, yaw: -78, hip: 0.84, lean: -10, A: [0.6, 0.2, 0.3], swing: 1, high: 0, stance: 0.1 }, 1, 'cut').pose(f(STOPS + 3) + d, { lean: 0, hip: 0.94, yaw: d ? -24 : 20, A: [0.35, 0.05, 0.4] }, 4);
+    h.pose(f(STOPS - 5) + d, { lean: -16 }, 3).pose(f(STOPS) + d, { ...flat, x, z, y: 0, yaw: -78, hip: 0.84, lean: -10, A: [0.6, 0.2, 0.3], swing: 1, high: 0, stance: 0.1 }, 1, 'cut').pose(f(STOPS + 3) + d, { lean: 0, hip: 0.94, yaw: d ? -24 : 20, A: [0.35, 0.05, 0.4] }, 4);
   }
   cue(f(STOPS - 6), 'decit', 1); for (const n of [STOPS - 6, STOPS - 4, STOPS - 2]) bursts.add('puff', f(n), world(v(-2.1 - (n - STOPS + 6) * 0.15, 0.05, 1.7), 0), { n: 4, size: 0.07, speed: 0.6, dir: [-1.4, 0.3, 0] });
   // Kiri ada! Kanan ada!
   say(f(leftAt), 'b_kiri', { nod: 0.5 }); B.look(f(leftAt - 4), 'takut.2', 1.5).gaze(f(leftAt - 5), [-9, 1.5, 1.8], 0.8, 2).pose(f(leftAt - 1), { R: [0.62, 0.1, 0.6] }, 3); J.gaze(f(leftAt + 2), [-9, 1.5, 1.8], 0.8, 2).look(f(leftAt + 3), 'takut.2', 1.5);
   say(f(rightAt), 'j_kanan', { nod: 0.5 }); J.gaze(f(rightAt - 5), [4, 1.5, 1.8], 0.8, 2).look(f(rightAt - 3), 'takut.1', 1.5).pose(f(rightAt - 1), { L: [0.62, 0.1, 0.6] }, 3); B.gaze(f(rightAt + 1), [4, 1.5, 1.8], 0.8, 2).look(f(rightAt + 2), 'takut.4', 1.5).pose(f(rightAt), { R: [0.3, -0.4, 0.4] }, 4);
   for (const [h, x, z, d, arms] of sides) run(h, f(0), f(terkEnd) - 0.1, (t) => [nearing(x, d, t - f(0)) + d * 0.0005 * (t - f(0)), z], { arms, lean: 6 }).look(f(0), arms === 'fist' ? 'marah.3' : 'marah.4', 1).gaze(f(0), null);
-  henRun(f(0), f(terkEnd) - 0.1, (t) => [nearing(3.9, -1, t - f(0)) - 0.0005 * (t - f(0)), 1.95]); for (let n = 14 * 1.6; n < terkEnd; n += 14) cue(f(n - 5), 'dum', n < doneAt ? 0.6 : 0.4); cue(f(leftAt - 2), 'gerombolan', 0.8); cue(f(rightAt + 6), 'petok galak', 0.9);
+  runHen(H, f(0), f(terkEnd) - 0.1, (t) => [nearing(3.9, -1, t - f(0)) - 0.0005 * (t - f(0)), 1.95]); for (let n = 14 * 1.6; n < terkEnd; n += 14) cue(f(n - 5), 'dum', n < doneAt ? 0.6 : 0.4); cue(f(leftAt - 2), 'gerombolan', 0.8); cue(f(rightAt + 6), 'petok galak', 0.9);
   // Kita tamat, Jack! Berpelukan. Pengakuan terakhir.
   say(f(doneAt), 'b_tamat', { nod: 0.5 }); J.gaze(f(doneAt - 7), null).pose(f(doneAt - 6), { x: JX + 0.1, yaw: 48, hr: -8, hsq: -0.05, L: [0.2, -0.1, 0.5] }, 4).look(f(doneAt - 6), 'sakit.5', 1.5).tremble(f(doneAt - 5), f(BREAD), 0.9); B.gaze(f(doneAt - 7), null).pose(f(doneAt - 6), { x: BX - 0.06, yaw: -44, hr: 8, hsq: -0.05 }, 4).look(f(doneAt - 5), 'sakit.4', 1.5).tremble(f(doneAt - 5), f(breadAt), 0.9);
   J.pin('L', f(doneAt - 4), f(WHAT2 - 2), (t) => B.part('chest', t, [0.12, 0.02, -0.12]), { in: 3, out: 2, space: 'world' }); B.pin('R', f(doneAt - 4), f(WHAT2 + 2), (t) => J.part('chest', t, [-0.1, -0.02, -0.12]), { in: 3, out: 3, space: 'world' }); cue(f(doneAt - 4), 'peluk', 0.5);
@@ -132,9 +117,9 @@ show.shot('loncat', 46, { join: true, pace: 1.85, fstop: 8, shake: 0.08, jolts: 
   sides.forEach(([h, x0, z, d], k) => {
     const s = -d, x = was(x0, d), lane = [0, 1, 2, 1, 0, 1][k], end = -2.55 + s * (0.3 + 0.36 * lane);
     run(h, T0, hit, (t) => { const u = Math.min(1, (t - T0) / (hit - T0)); return [x + (end - x) * (0.35 * u + 0.65 * u * u), z]; }, { arms: k % 2 ? 'pump' : 'fist' }).look(T0, 'marah.3', 1).gaze(T0, null);
-    h.pose(hit, { ...flat, ...free, swing: 1, high: 0, x: end, z, y: 0, yaw: -s * 90, lean: 10, hip: 0.86, A: [0.5, 0.5, 0.4], hsq: -0.2 }, 0.5, 'cut').look(hit, 'sakit.5', 0.8).hop(hit + 0.5, 9, 0.4 + 0.1 * lane).pose(hit + 0.5, { x: end + s * (0.7 + 0.15 * lane), lean: -64, hip: 0.6, hsq: 0, A: [0.7, 0.5, 0.2], LF: [0.15, -0.6, 0.6], RF: [0.1, -0.5, 0.7] }, 9, 'line');
+    h.pose(hit, { ...flat, swing: 1, high: 0, x: end, z, y: 0, yaw: -s * 90, lean: 10, hip: 0.86, A: [0.5, 0.5, 0.4], hsq: -0.2 }, 0.5, 'cut').look(hit, 'sakit.5', 0.8).hop(hit + 0.5, 9, 0.4 + 0.1 * lane).pose(hit + 0.5, { x: end + s * (0.7 + 0.15 * lane), lean: -64, hip: 0.6, hsq: 0, A: [0.7, 0.5, 0.2], LF: [0.15, -0.6, 0.6], RF: [0.1, -0.5, 0.7] }, 9, 'line');
   });
-  henRun(T0, hit, (t) => [was(3.9, -1) + ((-2.3 - was(3.9, -1)) * (t - T0)) / (hit - T0), 1.95]); H.pose(hit, { x: -2.4, y: 1.4, z: 1.75, air: 1, beak: 1 }, 5, 'pop').flap(hit, f(45.9), 9, 0.8, 1).pose(hit + 5, { y: 0.9 }, 9, 'soft');
+  runHen(H, T0, hit, (t) => [was(3.9, -1) + ((-2.3 - was(3.9, -1)) * (t - T0)) / (hit - T0), 1.95]); H.pose(hit, { x: -2.4, y: 1.4, z: 1.75, air: 1, beak: 1 }, 5, 'pop').flap(hit, f(45.9), 9, 0.8, 1).pose(hit + 5, { y: 0.9 }, 9, 'soft');
   cue(f(2), 'gerombolan', 1); cue(hit, 'tabrakan', 1); for (const q of [0, 2, 4, 6]) bursts.add('puff', hit + q, world(v(-2.5, 0.5 + 0.2 * (q % 3), 1.8), 0), { n: 9, size: 0.17, speed: 1.5, up: 0.7, box: 0.7 }); bursts.add('star', hit, world(v(-2.5, 1.5, 1.9), 0), { n: 9, size: 0.06, speed: 2.4 }).add('feather', hit, world(v(-2.5, 1.0, 1.9), 0), { n: 8, size: 0.05, speed: 1.4 });
 });
 
@@ -142,15 +127,15 @@ show.shot('loncat', 46, { join: true, pace: 1.85, fstop: 8, shake: 0.08, jolts: 
 export const keyThrow = { hand: 0, from: 0, land: 0, path: null as null | ((t: number) => T.Vector3) };
 const [safeAt, weeAt, tossAt, again] = queue(20, ['j_aman', 14], ['j_wee', 6], ['j_buang', 6]), FLUNG = on(tossAt, 'j_buang', 3) + 1, POPS = [safeAt + 12, safeAt + 18, safeAt + 25];
 show.shot('kunci lagi', again, { fstop: 4, cam: [{ f: 0, eye: [-4.0, 2.2, 0.6], at: [-1.1, 2.18, 0.16], mm: 48, via: 'line' }, { f: 15, mm: 52, via: 'soft' }, { f: safeAt + 9, eye: [-4.7, 2.14, 0.5], at: [-0.95, 2.2, 0.0], mm: 45, via: 'soft' }, { f: weeAt + 4, eye: [-5.1, 2.0, 0.42], at: [-1.0, 1.9, 0.05], mm: 38, via: 'line' }, { f: weeAt + 40, eye: [-4.9, 2.0, 0.38], mm: 39, via: 'soft' }, { f: tossAt + 4, eye: [-4.3, 2.14, 0.36], at: [-0.95, 2.26, 0.1], mm: 50, via: 'soft' }, { f: FLUNG, mm: 52, via: 'soft' }, { f: again, mm: 47 }] }, (f) => {
-  J.pose(f(-0.5), { ...flat, ...free, x: -0.93, z: 0.12, y: F, yaw: -92, hip: 0.94, bend: 6, hy: 8, L: [0.3, -0.62, 0.25] }, 1, 'cut').look(f(-0.5), 'ngeden.3', 1, {}, 'cut').gaze(f(-0.5), () => v(...JAIL.lock), 0.1, 0.1);
-  B.pose(f(-0.5), { ...flat, ...free, x: -0.72, z: -0.42, y: F, yaw: -86, hip: 0.86, bend: 8, A: [-0.1, 0.05, 0.42] }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), [-4, 1.5, 0], 0.1, 0.1).fidget(f(0), f(safeAt), 1.4);
+  J.pose(f(-0.5), { ...flat, x: -0.93, z: 0.12, y: F, yaw: -92, hip: 0.94, bend: 6, hy: 8, L: [0.3, -0.62, 0.25] }, 1, 'cut').look(f(-0.5), 'ngeden.3', 1, {}, 'cut').gaze(f(-0.5), () => v(...JAIL.lock), 0.1, 0.1);
+  B.pose(f(-0.5), { ...flat, x: -0.72, z: -0.42, y: F, yaw: -86, hip: 0.86, bend: 8, A: [-0.1, 0.05, 0.42] }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), [-4, 1.5, 0], 0.1, 0.1).fidget(f(0), f(safeAt), 1.4);
   lock.back = f(3); J.pin('R', f(-0.5), f(18), () => v(JAIL.lock[0] - 0.06, JAIL.lock[1] - 0.01, JAIL.lock[2]), { in: 0, out: 2, stretch: 1.4 }); cue(f(4), 'cekrek', 1); cue(f(13), 'klik', 1);
   // Aman...
   say(f(safeAt), 'j_aman', { nod: 0.5 }); J.look(f(safeAt - 2), 'lega.1', 1.5).gaze(f(safeAt - 2), null).pose(f(safeAt + 2), { sq: -0.02, bend: 10, hp: -10 }, 6); B.look(f(safeAt), 'lega.2', 1.5).pose(f(safeAt), { hip: 0.965, bend: 0, A: [0.25, -0.8, 0.15] }, 5);
   // Kepala-kepala pusing muncul dari bawah layar, tangannya meraih. Tidak sampai.
   const heads: Array<[Human, number, number, number]> = [[M, -2.75, -0.82, POPS[0]], [N, -2.8, 0.98, POPS[1]], [D, -3.2, -0.12, POPS[2]]];
   for (const h of [R, C, K]) h.pose(f(-0.5), { x: 60 }, 1, 'cut'); H.pose(f(-0.5), { x: 60 }, 1, 'cut');
-  for (const [h, x, z, n] of heads) { h.pose(f(-0.5), { ...flat, ...free, x, z, y: -0.75, yaw: 92, hip: 0.8, A: [0.2, -0.5, 0.3], hsq: 0 }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').pose(f(n), { y: 0 }, 5, 'pop').layer('hr', f(n), f(n + 14), (t) => 16 * Math.sin(t * 0.6)).look(f(n + 14), 'marah.3', 1.5).pose(f(n + 14), { A: [0.12, 0.62, 0.8], hip: 0.98 }, 3.5, 'pop').layer('ly', f(n + 16), f(again), (t) => 0.2 * Math.sin(t * 0.6)).layer('ry', f(n + 16), f(again), (t) => 0.2 * Math.sin(t * 0.6 + 2)); cue(f(n), 'pusing', 0.6); }
+  for (const [h, x, z, n] of heads) { h.pose(f(-0.5), { ...flat, x, z, y: -0.75, yaw: 92, hip: 0.8, A: [0.2, -0.5, 0.3], hsq: 0 }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').pose(f(n), { y: 0 }, 5, 'pop').layer('hr', f(n), f(n + 14), (t) => 16 * Math.sin(t * 0.6)).look(f(n + 14), 'marah.3', 1.5).pose(f(n + 14), { A: [0.12, 0.62, 0.8], hip: 0.98 }, 3.5, 'pop').layer('ly', f(n + 16), f(again), (t) => 0.2 * Math.sin(t * 0.6)).layer('ry', f(n + 16), f(again), (t) => 0.2 * Math.sin(t * 0.6 + 2)); cue(f(n), 'pusing', 0.6); }
   // Weeee! Lidah menjulur, jari menari di telinga.
   const noTouch = on(weeAt, 'j_wee', 1), wee2 = on(weeAt, 'j_wee', 4), ears = { A: [0.34, 0.42, 0.12] as V3, bend: 10, hip: 0.9, hp: 0, sq: 0 };
   say(f(weeAt), 'j_wee', { nod: 0.4 }); say(f(weeAt + 9), 'b_wee', { nod: 0.4 }); cue(f(weeAt), 'wee', 0.5);
@@ -172,11 +157,11 @@ show.shot('kunci terbang', mineAt + 62, { fstop: 8, tempo: [[4, LANDK - 4, 2.3]]
   const from = keyThrow.from, a0 = world(v(-0.72, F + 1.78, 0.35), from), a1 = world(v(-0.35, F + 2.0, 1.05), f(2)), a2 = world(v(...KEY).add(v(0, 0.02, 0)), f(LANDK)), fly1 = arc(a0, a1, from, f(2), 0.05), fly2 = arc(a1, a2, f(2), f(LANDK), 1.55);
   keyThrow.path = (t) => (t < f(2) ? fly1(t) : fly2(t)); const seen = (lead: number) => (t: number) => local(keyThrow.path!(Math.min(t + lead, f(LANDK))), t);
   for (let n = 3; n < LANDK; n += 3.4) cue(f(n), 'putar kunci', 0.5); show.mark('kunci di puncak', f(12)); cue(f(3), 'peluit naik', 0.8); cue(f(14), 'peluit turun', 0.9);
-  J.pose(f(-0.5), { ...flat, ...free, x: -0.72, z: 0.3, y: F, yaw: -60, hip: 0.965, A: [-0.28, -0.42, 0.42] }, 1, 'cut').look(f(-0.5), 'licik.1', 1, {}, 'cut').gaze(f(-0.5), null); B.pose(f(-0.5), { ...flat, ...free, x: -0.1, z: 0.32, y: F, yaw: -30, hip: 0.965, A: [0.34, 0.42, 0.12] }, 1, 'cut').look(f(-0.5), 'senang.3', 1, { lick: 1.2 }, 'cut').gaze(f(-0.5), null);
+  J.pose(f(-0.5), { ...flat, x: -0.72, z: 0.3, y: F, yaw: -60, hip: 0.965, A: [-0.28, -0.42, 0.42] }, 1, 'cut').look(f(-0.5), 'licik.1', 1, {}, 'cut').gaze(f(-0.5), null); B.pose(f(-0.5), { ...flat, x: -0.1, z: 0.32, y: F, yaw: -30, hip: 0.965, A: [0.34, 0.42, 0.12] }, 1, 'cut').look(f(-0.5), 'senang.3', 1, { lick: 1.2 }, 'cut').gaze(f(-0.5), null);
   B.gaze(f(3), seen(0), 0.75, 2).look(f(4), 'kagum.1', 2).pose(f(4), { yaw: 10, A: [0.3, 0.3, 0.4], hip: 0.985 }, 4).pose(f(10), { yaw: 60 }, 10, 'soft').look(f(17), 'bingung.2', 2).look(f(LANDK + 3), 'sadar.3', 2); J.gaze(f(6), seen(0), 0.75, 2).look(f(7), 'sadar.3', 2).pose(f(7), { yaw: 0, A: [0.25, -0.4, 0.35] }, 4).pose(f(12), { yaw: 50 }, 10, 'soft').look(f(18), 'takut.1', 2);
   // Semua kepala berputar bersama, mengikuti kuncinya.
   const spots: Array<[Human, number, number, number]> = [[M, -2.55, 1.35, 60], [R, -1.75, 2.1, 40], [K, -0.95, 1.85, 30], [N, -3.1, 0.55, 80], [C, -0.1, 2.35, 10], [D, 0.75, 1.95, -10]];
-  spots.forEach(([h, x, z, yaw], i) => { h.pose(f(-0.5), { ...flat, ...free, x, z, y: 0, yaw: yaw + 20, hip: 0.96, stance: 0.13, A: [0.3, 0.3 + 0.1 * (i % 3), 0.5] }, 1, 'cut').look(f(-0.5), 'marah.2', 1, {}, 'cut').gaze(f(-0.5), [-0.4, 2.2, 0.2], 0.3, 0.1).gaze(f(1 + i * 0.4), seen(0), 0.8, 2).look(f(2 + i * 0.4), i % 2 ? 'sadar.3' : 'kagum.1', 2).pose(f(3), { yaw: yaw + 55, A: [0.2, -0.45, 0.3] }, 5).pose(f(9), { yaw: yaw + 95 }, 13, 'soft').layer('tip', f(5), f(LANDK - 2), (t) => 12 * Math.sin((t / (LANDK - 7)) * Math.PI)).look(f(18), i % 2 ? 'bingung.2' : 'sadar.2', 2)
+  spots.forEach(([h, x, z, yaw], i) => { h.pose(f(-0.5), { ...flat, x, z, y: 0, yaw: yaw + 20, hip: 0.96, stance: 0.13, A: [0.3, 0.3 + 0.1 * (i % 3), 0.5] }, 1, 'cut').look(f(-0.5), 'marah.2', 1, {}, 'cut').gaze(f(-0.5), [-0.4, 2.2, 0.2], 0.3, 0.1).gaze(f(1 + i * 0.4), seen(0), 0.8, 2).look(f(2 + i * 0.4), i % 2 ? 'sadar.3' : 'kagum.1', 2).pose(f(3), { yaw: yaw + 55, A: [0.2, -0.45, 0.3] }, 5).pose(f(9), { yaw: yaw + 95 }, 13, 'soft').layer('tip', f(5), f(LANDK - 2), (t) => 12 * Math.sin((t / (LANDK - 7)) * Math.PI)).look(f(18), i % 2 ? 'bingung.2' : 'sadar.2', 2)
     // Pelan-pelan semuanya menoleh lagi ke kandang. Menyeringai.
     .gaze(f(ourAt + 16 + i * 3), [-0.4, 2.2, 0.2], 0.7, 3).pose(f(ourAt + 16 + i * 3), { yaw: yaw + (x > -0.6 ? 150 : 10) }, 7).look(f(ourAt + 22 + i * 3), ['licik.3', 'licik.5', 'licik.2'][i % 3], 2).fidget(f(LANDK), f(mineAt + 62), 1); });
   H.pose(f(-0.5), { x: -1.35, z: 2.6, y: 0, yaw: 60, up: 1, W: 0, beak: 0, N: [0, 0.05, 0], hr: 0, hp: 0, brow: 0, lid: 0.45, air: 0, pitch: 0 }, 1, 'cut').gaze(f(1), seen(0)).pose(f(20), { hr: 18 }, 3).pose(f(30), { hr: -14 }, 3).pose(f(ourAt + 20), { yaw: 170, brow: -1, hr: 0 }, 5).gaze(f(ourAt + 20), [-0.4, 2.2, 0.2]);
@@ -200,7 +185,7 @@ show.shot('lempar', 46, { fstop: 8, jolts: [[SMEAR, 0.5]], cam: [{ f: 0, eye: [0
   H.pose(f(-0.5), { x: -0.35, y: 0, z: 2.75, yaw: 180, up: 1, brow: -1, lid: 0.6, W: 0.4, beak: 0.3, N: [0, 0, 0], hp: 10, hr: 0 }, 1, 'cut').gaze(f(-0.5), [0, 2, 0]).flap(f(2), f(46), 5, 0.6, 0.9); for (const n of [5, 16, 27, 38]) H.hop(f(n), 7, 0.25);
   say(f(5), 'm_lempar', { nod: 0 });
   squad.forEach(([h, x, z, what, n], i) => {
-    h.pose(f(-0.5), { ...flat, ...free, x, z, y: 0, yaw: 180, hip: 0.95, stance: 0.15, L: [0.3, 0.0, 0.5], R: [0.35, -0.1, 0.5] }, 1, 'cut').look(f(-0.5), i % 2 ? 'marah.2' : 'marah.4', 1, {}, 'cut').gaze(f(-0.5), [0, 1.9, 0], 0, 0.1);
+    h.pose(f(-0.5), { ...flat, x, z, y: 0, yaw: 180, hip: 0.95, stance: 0.15, L: [0.3, 0.0, 0.5], R: [0.35, -0.1, 0.5] }, 1, 'cut').look(f(-0.5), i % 2 ? 'marah.2' : 'marah.4', 1, {}, 'cut').gaze(f(-0.5), [0, 1.9, 0], 0, 0.1);
     h.look(f(2 + i * 0.8), i % 2 ? 'licik.3' : 'marah.3', 1.5).pose(f(n - 8), { R: [0.45, 0.55, -0.6], twist: -30, bend: -10, hip: 0.9 }, 4).pose(f(n - 1), { R: [0.0, 0.15, 1.1], twist: 30, bend: 18, hip: 0.95 }, 1.8, 'slam').look(f(n - 1), i % 2 ? 'marah.3' : 'teriak.2', 1).pose(f(n + 5), { twist: 0, bend: 4, R: [0.4, 0.3, 0.3] }, 4).look(f(n + 6), i % 2 ? 'marah.2' : 'licik.2', 1.5); cue(f(n), 'wus', 0.6);
     const last = what === 'pie' && n > 30, fly = last ? 7.4 : 9, go = f(n + 0.6), to = last ? v(0.02, 1.71, 1.25) : v(-1.2 + i * 0.55, 1.9 + 0.2 * (i % 2), 0.2), path = arc(world(v(x, 1.75, z - 0.65), 0), world(to, 0), go, go + fly, last ? 0.2 : 0.4);
     prop(() => make(what), (t) => (t < f(-0.5) || t >= go + fly ? null : t < go ? { p: h.part('R', t).add(v(0, 0.05, 0)), s: what === 'telur' ? 1.2 : 1 } : { p: path(t), e: last ? [1.5 - (t - go) * 0.05, 0, (t - go) * 0.36] : [-(t - go) * 0.22, 0, (t - go) * 0.15], s: what === 'telur' ? 1.2 : 1 }));
@@ -210,7 +195,7 @@ show.shot('lempar', 46, { fstop: 8, jolts: [[SMEAR, 0.5]], cam: [{ f: 0, eye: [0
 /** Pai mendarat di lensa: layar jadi krim, lalu meluncur turun di shot berikutnya. */
 const smear = volley + SMEAR;
 /** Lebar bingkai sejauh 30 cm di depan lensa. */
-const across = (t: number) => (0.3 * 36) / show.camera(t).mm;
+const across = (t: number) => show.wide(t, 0.3);
 onLens(() => lensPie(), (t) => {
   const a = t - smear; if (a < 0 || a > 17) return null;
   const k = across(t) * (a < 1.4 ? 0.5 + 0.62 * a : 1.37 - 0.27 * ease(1.4, 4, a)) * 0.93, down = ease(6.6, 16, a) ** 1.4;
@@ -226,8 +211,8 @@ const HITS: Array<[number, number, Ammo]> = [[2, 1.3, 'pie'], [8, 1.12, 'tomat']
 // Hujan pai! ASYIIIK! Mulutnya dibuka lebar, satu pai masuk. Kamu seneng, ya?
 const BROW = 13, JOY = 21, CHEEK = JOY + 14, HAP = on(JOY, 'b_hujan', 2) + 12, FUN = HAP + 20, RAINEND = FUN + beat(secs('j_seneng')) + 16;
 show.shot('hujan pai', RAINEND, { fstop: 8, jolts: [[10, 0.2], [24, 0.25], [38, 0.2], [52, 0.3]], cam: [{ f: 0, eye: [0.45, 2.15, 4.1], at: [0.02, 2.04, 0.2], mm: 38, via: 'line' }, { f: JOY - 2, mm: 40, via: 'soft' }, { f: JOY + 9, eye: [0.2, 2.14, 3.8], at: [-0.14, 2.08, 0.2], mm: 48, via: 'line' }, { f: HAP + 8, eye: [0.15, 2.12, 3.6], at: [-0.14, 2.06, 0.2], mm: 52, via: 'soft' }, { f: FUN + 2, eye: [0.25, 2.12, 3.7], at: [0.04, 2.08, 0.1], mm: 48, via: 'line' }, { f: RAINEND, mm: 50 }] }, (f) => {
-  J.pose(f(-0.5), { ...flat, ...free, x: 0.27, z: -0.12, y: F, yaw: 4, hip: 0.66, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.4', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
-  B.pose(f(-0.5), { ...flat, ...free, x: -0.25, z: -0.1, y: F, yaw: 2, hip: 0.68, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
+  J.pose(f(-0.5), { ...flat, x: 0.27, z: -0.12, y: F, yaw: 4, hip: 0.66, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.4', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
+  B.pose(f(-0.5), { ...flat, x: -0.25, z: -0.1, y: F, yaw: 2, hip: 0.68, bend: 12, A: [0.1, 0.05, 0.45] }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), [0, 1.6, 4], 0, 0.1);
   J.pin('L', f(-0.5), f(FUN - 4), (t) => B.part('chest', t, [-0.14, 0.02, 0.08]), { in: 0, out: 3, space: 'world' }); B.pin('R', f(-0.5), f(JOY - 3), (t) => J.part('pelvis', t, [0.12, 0.25, 0.08]), { in: 0, space: 'world' }); J.tremble(f(0), f(FUN - 6), 0.9); B.tremble(f(0), f(JOY - 3), 0.9);
   HITS.forEach(([bar, y, what], i) => {
     const n = 6 + i * ((RAINEND - 14) / HITS.length), t0 = f(n - 8), t1 = f(n), to = nearBar(bar, y), x = squad[i % 6][1], fly = arc(world(v(x, 1.7, 3.2), 0), world(to, 0), t0, t1, 0.35);
@@ -260,7 +245,7 @@ show.shot('walt bangun', SQUINT, { fstop: 8, cam: [{ f: 0, eye: [4.6, 2.3, 3.0],
   say(f(NOISE), 'w_ribut', { nod: 0.8 }); W.pose(f(1), { A: [0.55, 0.9, 0.1], bend: -16, hp: 26, sq: 0.06, hatT: 0 }, 9, 'soft').look(f(2), 'tidur.2', 3, { mouthOpen: 1.1 }).look(f(on(NOISE, 'w_ribut', 1) - 4), 'silau.1', 3, { teeth: 0 }).pose(f(on(NOISE, 'w_ribut', 1) - 5), { L: [0.12, -0.62, 0.42], R: [-0.05, 0.3, 0.45], bend: 0, hp: 0, sq: 0 }, 7).pose(f(NOPE - 8), { twist: -34, hy: -44, R: [0.3, -0.55, 0.2] }, 6).look(f(NOPE - 6), 'silau.2', 2.5, { teeth: 0 }); cue(f(2), 'menguap', 0.6);
   YARD.forEach(([h, x, z], i) => {
     const q = FREEZE + 3 + i * 1.2;
-    h.pose(f(-0.5), { ...flat, ...free, x, z, yaw: 172, hip: 0.93, stance: 0.15, R: [0.45, 0.55, -0.45], L: [0.3, 0.1, 0.6], twist: -20, bend: -6 }, 1, 'cut').look(f(-0.5), 'marah.3', 1, {}, 'cut').gaze(f(-0.5), [0, 2, 0], 0, 0.1).pose(f(1), { R: [0.4, 0.7, -0.3], twist: -8 }, 3);
+    h.pose(f(-0.5), { ...flat, x, z, yaw: 172, hip: 0.93, stance: 0.15, R: [0.45, 0.55, -0.45], L: [0.3, 0.1, 0.6], twist: -20, bend: -6 }, 1, 'cut').look(f(-0.5), 'marah.3', 1, {}, 'cut').gaze(f(-0.5), [0, 2, 0], 0, 0.1).pose(f(1), { R: [0.4, 0.7, -0.3], twist: -8 }, 3);
     h.look(f(q), 'sadar.1', 1.2).gaze(f(q), [2.3, 2.2, 0.1], 0.4, 1.5).pose(f(q + 6), { R: [0.22, -0.5, -0.62], L: [0.22, -0.5, -0.62], yaw: [100, 95, 120, 80, 100, 130][i], hip: 0.985, twist: 0, bend: 0 }, 3, 'pop');
     // Bersiul, melihat awan, pura-pura tidak kenal. Sekali-sekali melirik: sudah belum?
     if (h !== M) { h.look(f(q + 11), ['tiup.1', 'polos.2', 'tiup.1', 'polos.1', 'manis.1', 'tiup.1'][i], 2).gaze(f(q + 10), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 3); h.gaze(f(NOPE + 6 + i * 3), [2.3, 2.2, 0.1], 0.15, 1.6).look(f(NOPE + 6 + i * 3), i % 2 ? 'takut.3' : 'kaku.1', 1.2).gaze(f(NOPE + 14 + i * 3), [6 - i * 1.4, 5.8, 1 - i * 0.6], 0.5, 2).look(f(NOPE + 14 + i * 3), ['polos.1', 'tiup.1', 'polos.2', 'tiup.1', 'tiup.1', 'manis.1'][i], 1.5); }
@@ -272,7 +257,7 @@ show.shot('walt bangun', SQUINT, { fstop: 8, cam: [{ f: 0, eye: [4.6, 2.3, 3.0],
   // Hmmmmm... Menyipit, dari kiri ke kanan, satu per satu.
   say(f(HMM), 'w_hmm', { nod: 0.3 }); W.gaze(f(NOPEEND + 4), [-1.4, 1.5, 4], 0.1, 2).look(f(HMM), 'selidik.1', 2).kick(f(HMM), 'hat', 0.03, 4, 4).gaze(f(HMM + 6), [0.2, 1.5, 4], 0.1, 4).gaze(f(HMM + 14), [1.6, 1.4, 3.7], 0.1, 4).look(f(HMM + 14), 'selidik.3', 2).pose(f(HMM + 14), { hr: 10, bend: 8 }, 4).gaze(f(HMM + 22), [-0.2, 1.5, 4], 0.1, 3).look(f(HMM + 24), 'bingung.2', 2).pose(f(HMM + 24), { hr: -6, bend: 0 }, 4);
   H.pose(f(-0.5), { x: 0.55, z: 2.55, y: 0, yaw: 180, brow: -1, lid: 0.55, W: 0.5, up: 1, hr: 0, hp: 0, beak: 0.3, N: [0, 0, 0] }, 1, 'cut').gaze(f(-0.5), [0, 2, 0]).pose(f(FREEZE + 8), { W: 0, brow: 0.4, lid: 0.42, yaw: 110, beak: 0 }, 3, 'pop').gaze(f(FREEZE + 8), null); for (let n = FREEZE + 18, i = 0; n < SQUINT; n += 13, i++) { H.peck(f(n), [0.02 * (i % 3 - 1), -0.3, 0.1], -62); cue(f(n), 'tok', 0.4); }
-  J.pose(f(-0.5), { ...flat, ...free, x: 0.42, z: 0.08, y: F, yaw: 70, hip: 0.66, bend: 10, A: [0.2, 0.1, 0.4] }, 1, 'cut').look(f(-0.5), 'takut.2', 1, {}, 'cut').gaze(f(-0.5), head(W), 0, 0.1); B.pose(f(-0.5), { ...flat, ...free, x: -0.05, z: 0.3, y: F, yaw: 66, hip: 0.68, bend: 10, L: [0.1, -0.4, 0.5], R: [-0.1, -0.05, 0.42] }, 1, 'cut').look(f(-0.5), 'kunyah.1', 1, {}, 'cut').gaze(f(-0.5), null);
+  J.pose(f(-0.5), { ...flat, x: 0.42, z: 0.08, y: F, yaw: 70, hip: 0.66, bend: 10, A: [0.2, 0.1, 0.4] }, 1, 'cut').look(f(-0.5), 'takut.2', 1, {}, 'cut').gaze(f(-0.5), head(W), 0, 0.1); B.pose(f(-0.5), { ...flat, x: -0.05, z: 0.3, y: F, yaw: 66, hip: 0.68, bend: 10, L: [0.1, -0.4, 0.5], R: [-0.1, -0.05, 0.42] }, 1, 'cut').look(f(-0.5), 'kunyah.1', 1, {}, 'cut').gaze(f(-0.5), null);
   J.look(f(12), 'sadar.1', 1.5).look(f(30), 'takut.3', 2); for (let n = 5, i = 0; n < SQUINT; n += 6, i++) B.look(f(n), i % 2 ? 'kunyah.2' : 'kunyah.1', 1.3).kick(f(n), 'hp', -5, 5, 3).pose(f(n), { hr: i % 2 ? 6 : -6 }, 3);
 });
 const ammoEnd = { t: 1e9 };
@@ -285,8 +270,8 @@ show.shot('malaikat', NOD, { join: true, fstop: 8, cam: [{ f: 0 }, { f: HALO - 6
   // Kunci? Ada. Tahanan?
   W.gaze(f(0), null).pose(f(1), { twist: -34, hy: -84, hp: -20, R: [0.25, -0.5, -0.5], hr: 0 }, 5).look(f(1), 'selidik.3', 2); swing.kick(f(5), 26, 1.8, 12); cue(f(5), 'ting', 0.7);
   say(f(ASK2), 'w_tahanan', { nod: 0.4 }); W.pose(f(ASK2 + 3), { twist: -52, hy: -88, hp: 4 }, 5).gaze(f(ASK2 + 3), head(J), 0, 2);
-  J.pose(f(1), { ...flat, ...free, x: 0.72, z: 0.08, y: F, yaw: 62, hip: 0.74, bend: 10, A: [0.2, 0.1, 0.4] }, 5, 'soft').look(f(HALO - 5), 'sadar.3', 1.2).pose(f(HALO - 3), { hip: 0.965, bend: 0, A: [-0.28, -0.42, 0.42], stance: 0.05, yaw: 48 }, 3, 'pop').look(f(HALO - 2), 'manis.2', 1.5).gaze(f(HALO - 3), head(W), 0.2, 1.5);
-  B.pose(f(1), { ...flat, ...free, x: 0.08, z: 0.16, y: F, yaw: 56, hip: 0.8, bend: 6, L: [0.1, -0.4, 0.5], R: [-0.1, -0.05, 0.42] }, 5, 'soft').look(f(HALO - 4), 'sadar.1', 1.2).pose(f(HALO - 1), { hip: 0.965, bend: 0, A: [-0.28, -0.42, 0.42], stance: 0.05, yaw: 44 }, 3, 'pop').look(f(HALO), 'manis.1', 1.5, { puff: 0.7 }).gaze(f(HALO - 1), head(W), 0.2, 1.5);
+  J.pose(f(1), { ...flat, x: 0.72, z: 0.08, y: F, yaw: 62, hip: 0.74, bend: 10, A: [0.2, 0.1, 0.4] }, 5, 'soft').look(f(HALO - 5), 'sadar.3', 1.2).pose(f(HALO - 3), { hip: 0.965, bend: 0, A: [-0.28, -0.42, 0.42], stance: 0.05, yaw: 48 }, 3, 'pop').look(f(HALO - 2), 'manis.2', 1.5).gaze(f(HALO - 3), head(W), 0.2, 1.5);
+  B.pose(f(1), { ...flat, x: 0.08, z: 0.16, y: F, yaw: 56, hip: 0.8, bend: 6, L: [0.1, -0.4, 0.5], R: [-0.1, -0.05, 0.42] }, 5, 'soft').look(f(HALO - 4), 'sadar.1', 1.2).pose(f(HALO - 1), { hip: 0.965, bend: 0, A: [-0.28, -0.42, 0.42], stance: 0.05, yaw: 44 }, 3, 'pop').look(f(HALO), 'manis.1', 1.5, { puff: 0.7 }).gaze(f(HALO - 1), head(W), 0.2, 1.5);
   show.mark('malaikat', f(HALO)); cue(f(HALO), 'malaikat', 0.9);
   say(f(NOON), 'j_siang', { nod: 0.6 }); say(f(NOON + 4), 'b_siangpak', { nod: 0.6 }); J.layer('hr', f(NOON), f(LICK - 2), (t) => 6 * Math.sin(t * 0.24)); B.layer('hr', f(NOON), f(LICK - 2), (t) => -6 * Math.sin(t * 0.24));
   // Lidah Benny menyambar krim di pipi Jack. Secepat kilat, lalu suci lagi.

@@ -23,7 +23,7 @@ Yang diulang supaya anak menunggu: kunci berkilau (ting), benjol Jack, wig di ke
 
 ## Aturan film ini
 
-- **Tempo**: `new Show(1.4)`, jadi gerak ditulis pada 24 frame akting per detik dan diputar 1,4 kali lebih lambat. Setelah
+- **Tempo**: `pace: 1.4` di `panggung.ts`, jadi gerak ditulis pada 24 frame akting per detik dan diputar 1,4 kali lebih lambat. Setelah
   kejadian penting ada `wait` supaya anak sempat mengerti sebab dan akibatnya, saat puncak ada `tempo` (gerak lambat).
 - **Kamera**: gambar panjang yang berputar, zoom, dan mengikuti benda (kunci, telur, pai). Potongan hanya untuk lompat tempat.
 - **Badan**: kaki tidak pernah di bawah pijakannya, kepala tidak menembus jeruji belakang, jatuh lebih dari 60 cm secepat
@@ -39,20 +39,23 @@ Yang diulang supaya anak menunggu: kunci berkilau (ting), benjol Jack, wig di ke
 
 ## Isi folder
 
+Folder ini hanya cerita, pose, kamera, dan penempatan. Mesinnya milik aplikasi: [akting kartun](../../../../docs/akting-kartun.md).
+
 | Bagian | Berkas |
 | --- | --- |
-| Tempat, pemain, benda lepas, dialog, jadwal bunyi | `panggung.ts` |
-| Yang digambar tiap frame: kereta, kunci, telur, wig, noda, kilau, lingkaran tamat | `set.ts` |
-| Judul dan kilau | `judul.ts` |
-| Pasar dan 34 warganya | `pasar.ts`, `lari.ts` |
-| Rosa, Moe, Billy, dan penjual permen sebelum giliran mereka | `sela.ts` |
-| Dusty | `kuda.ts` |
-| Kamera dan pemeran untuk Studio | `scene.ts` |
-| Ucapan: teks, waktu tiap kata, bentuk mulut | `ucapan.json`, dibuat `ucapan.py` → `media/dialog.mp3` |
-| Mix jadi | `bunyi.ts` (jadwal), `efek.py`, `suara.py` → `media/the-key.mp3` |
+| Tempat, pemain, dan ayunan kunci | `panggung.ts` |
+| Adegan | `a_buka.ts` sampai `h_tutup.ts` |
+| Rosa, Moe, dan Billy sebelum giliran mereka | `sela.ts` |
+| Siapa saja di pasar, mengerjakan apa, di mana | `pasar.ts` |
+| Kapan Dusty kaget dan bergaya | `kuda.ts` |
+| Judul | `judul.ts` |
+| Kereta, perjalanan kunci, noda, wig, kilau, lingkaran tamat | `set.ts` |
+| Isi scene di Studio | `scene.ts` |
+| Ucapan: teks, waktu tiap kata, bentuk mulut | `ucapan.json`, aturannya `ucapan.atur.json` → `media/dialog.mp3` |
+| Musik tiap adegan dan bunyi khusus | `suara.py` → `media/the-key.mp3` |
 
 Letak ditulis relatif ke tengah kereta: +x ke kuda, +z ke penonton. Mengubah panjang satu adegan menggeser semua sesudahnya,
-termasuk suaranya: angka di `SCORE` dan `CALM` (`suara.py`) memakai frame film.
+termasuk ucapan dan efeknya. Potongan musik dan suasana di `suara.py` memakai frame film, jadi disesuaikan tangan.
 
 ## Suara
 
@@ -64,7 +67,7 @@ termasuk suaranya: angka di `SCORE` dan `CALM` (`suara.py`) memakai frame film.
 
 201 ucapan dibuat dari akun ElevenLabs pemilik project. Musik dan 50 efeknya disimpan di `public/audio` dan terdaftar di
 [library.ts](../../../../src/sound/library.ts), jadi film lain bisa memakainya dari menu Audio. Efek kecil disintesis
-`efek.py` dengan bank FluidR3 GM (MIT). Huruf judul dari Rye (OFL).
+`scripts/suara/efek.py` dengan bank FluidR3 GM (MIT). Huruf judul dari Rye (OFL).
 
 ## Mengubah lalu membuat ulang
 
@@ -72,6 +75,5 @@ termasuk suaranya: angka di `SCORE` dan `CALM` (`suara.py`) memakai frame film.
 npm run scene -- jack_benny/kunci            # gerak dan pemeran, kamera di Studio dibiarkan
 npm run scene -- jack_benny/kunci --kamera   # kamera ikut ditulis ulang dari kode
 npm run film  -- jack_benny jb_01_kunci --lembar=12
-npm run ts    -- projects/jack_benny/skrip/kunci/bunyi.ts jadwal.json
-python projects/jack_benny/skrip/kunci/suara.py jadwal.json FluidR3_GM.sf2 projects/jack_benny/media/the-key.mp3
+npm run suara -- jack_benny/kunci projects/jack_benny/media/the-key.mp3
 ```

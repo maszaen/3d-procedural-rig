@@ -1,4 +1,5 @@
-"""Kunci · efek bunyi. Tiap nama di jadwal adegan punya satu pembuat di sini. Semua mono 44,1 kHz, puncak sekitar 1."""
+"""Efek bunyi kartun yang disintesis: pop, boing, derit, gemerincing, perut keroncongan, dan alat untuk membuatnya. `build` mengembalikan
+nama → fungsi(urutan ke-i). Semua mono 44,1 kHz, puncak sekitar 1."""
 import os
 import subprocess
 
@@ -401,7 +402,7 @@ def build(sf2, folder, sfx):
         'dengkur': snoreIn, 'siul': snoreOut,
         'tok': lambda i: norm(mix((0, k['wbhi' if i % 2 else 'wblo'], 1), (0, shell(), 0.18))),
         'tik': lambda i: k['wbhi'], 'kunyah': crunch, 'wus': lambda i: whoosh(0.24 + 0.05 * (i % 3), 330 + 40 * (i % 4)),
-        'langkah ramai': feet, 'plok': splat, 'gemerincing': jingle, 'tap': step, 'genderang': None,
+        'langkah ramai': feet, 'plok': splat, 'gemerincing': jingle, 'tap': step,
         'pop huruf': lambda i: pitch(pop(300, 900, 0.06), (0, 2, 4, 5, 7, 9, 11, 12)[i % 8]),
         'jeruji': lambda i: clank((420, 372, 498)[i % 3]), 'buk': lambda i: thud(72 + 9 * (i % 3), 0.34, 0.5), 'ting': ting,
         'karet tarik': lambda i: rubber(0.3 + 0.12 * (i % 3), 100 + 18 * (i % 3), 330 + 60 * (i % 3)), 'jilat': lambda i: zipper(420, 1900, 0.17),
@@ -422,9 +423,7 @@ def build(sf2, folder, sfx):
         'gasing': lambda i: spin(0.55), 'loyang': tin, 'prrt': lambda i: norm(mix((0, raspberry(0.6, 120), 1), (0.05, rec('snort', 0, 0.8), 0.6))), 'ketapel': lambda i: norm(mix((0, boing(150, 0.8, 16), 1), (0, whoosh(0.3), 0.6), (0, k['slap'], 0.7))),
         'decit panjang': lambda i: squeak(0.75, 1900, 850, 34), 'pop besar': lambda i: norm(mix((0, pop(130, 900, 0.16), 1), (0, thud(70, 0.4), 0.6), (0.02, k['cuicao'], 0.3))), 'tendang': lambda i: norm(mix((0, slam(), 1), (0, whoosh(0.2), 0.3))),
         'derit pintu': door, 'hirup': lambda i: norm(breath(0.8, 1500, 520, 0.75)), 'gulung': roller, 'sadar': lambda i: norm(mix((0, k['glock2'], 0.9), (0.0, pitch(k['glock2'], 6), 0.9), (0, k['wbhi'], 0.5))), 'peluk': crumple, 'banting': slam, 'tabrakan': fight,
-        'usap': crumple, 'tos': lambda i: norm(mix((0, k['clap'], 1), (0, k['slap'], 0.8))), 'puk': lambda i: norm(thud(140, 0.14, 0.25)), 'tamat': None, 'malaikat': None, 'siul ramai': None, 'siul moe': None, 'helaan ayam': None, 'dengus': lambda i: rec('snort', 0, 0.9),
-        # Suara mulut ditangani celetukan tokoh.
-        'cup': kiss, 'jerit': None, 'kikik': None, 'sst': None, 'huek': None, 'cekikik': None, 'wee': None, 'nyam': None, 'menguap': None,
-        'petok kecil': None, 'petok galak': None, 'petok kaget': None, 'petok panjang': None, 'petok perang': None,
+        'usap': crumple, 'tos': lambda i: norm(mix((0, k['clap'], 1), (0, k['slap'], 0.8))), 'puk': lambda i: norm(thud(140, 0.14, 0.25)), 'dengus': lambda i: rec('snort', 0, 0.9),
+        'cup': kiss,
     }
     return sfxs, k, rec

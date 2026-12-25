@@ -51,6 +51,20 @@ try {
   script(`import { registerFilmSet } from 'rigmo/studio/filmSets';\nregisterFilmSet('${id}', { build: () => ({ update: () => { throw new Error('jatuh'); }, hide() {} }) });`);
   await until((S) => S.scriptError === 'jatuh');
   ok(errors.length === 0, 'kesalahan di tengah skrip tidak menghentikan editor');
+  // Film kartun disusun dari modul aplikasi, langsung dari folder project.
+  script(`import { Stage } from 'rigmo/studio/acting/stage';
+import { Crowd } from 'rigmo/studio/acting/crowd';
+import { juggler } from 'rigmo/studio/acting/activities';
+import { filmRules } from 'rigmo/studio/acting/rules';
+const stage = new Stage({ id: '${id}', pace: 1.4 });
+stage.show.shot('halo', 48, { cam: [{ f: 0, eye: [0, 1.6, 5], at: [0, 1.2, 0] }] }, () => {});
+juggler(new Crowd(stage), { id: 'tukang', look: 'hank' }, { x: 0, z: 0, yaw: 90 });
+stage.add((set) => (t, on) => { (window as any).panggung = { benda: set.children.length, t, kuda: on.horses?.size }; });
+stage.open();
+(window as any).aturan = [...filmRules(stage, { crowd: 1 })].filter(([ok]) => !ok).map(([, name]) => name);`);
+  await page.waitForFunction(() => window.panggung, null, { timeout: 15000 });
+  const drawn = await page.evaluate(() => ({ ...window.panggung, aturan: window.aturan }));
+  ok(drawn.benda >= 5 && drawn.aturan.length === 0, `panggung akting jalan dari folder project: ${JSON.stringify(drawn)}`);
   script('export {};');
   await until((S) => S.scriptError === '');
 

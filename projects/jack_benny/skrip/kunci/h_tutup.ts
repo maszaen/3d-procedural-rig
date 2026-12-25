@@ -1,14 +1,10 @@
 /** Kunci · babak 8: aman. Kecuali satu hal: ayamnya ikut terkunci di dalam. */
-import * as T from 'three';
-import { pie } from 'rigmo/assets/slapstick';
-import { Toy, toon } from 'rigmo/assets/toy';
+import { feather, pie } from 'rigmo/assets/slapstick';
 import type { V3 } from 'rigmo/sim/acting/human';
+import { flat, head } from 'rigmo/sim/acting/moves';
 import { F, beat, benny as B, billy, bursts, clara, cue, doc, hank, hen as H, jack as J, keyHang, moe, nearBar, on, prop, queue, rock, rosa, say, secs, show, swing, v, walt as W, world } from './panggung';
-import { head } from './a_buka';
-import { flat } from './b_tangan';
 import { wipe } from './g_kejar';
 
-const free = { spin: 0, tumble: 0, turn: 0, air: 0, lw: 0, rw: 0 };
 const sit = { hip: 0.22, LF: [0.18, -0.21, 0.93] as V3, RF: [0.18, -0.21, 0.93] as V3 };
 const slice = { from: 0, to: 0 };
 
@@ -16,8 +12,8 @@ const slice = { from: 0, to: 0 };
 // Haaaaah. Untung dikunci, ya. Iya, paling aman sedunia. Mau? TOS!
 const PHEW = 14, [luckyAt, safeAt, offerAt] = queue(PHEW + beat(secs('j_haah2')) + 1, ['b_untung', 2], ['j_sedunia', 4]), BITE = offerAt + beat(secs('b_mau')) + 10, [yumAt, fiveAt] = queue(BITE + 4, ['j_enak', 7]), CLAP = fiveAt + 6, RELAX = CLAP + 22;
 show.shot('lega', RELAX, { fstop: 5.6, cam: [{ f: 0, eye: [0.5, 2.34, 4.2], at: [0.02, 2.24, 0], mm: 43, via: 'line' }, { f: PHEW - 1, eye: [0.45, 2.33, 4.0], mm: 45, via: 'soft' }, { f: PHEW + 16, eye: [0.35, 1.9, 3.7], at: [0.0, 1.78, 0], mm: 43, via: 'soft' }, { f: luckyAt + 6, eye: [0.28, 1.88, 3.5], mm: 45, via: 'line' }, { f: offerAt - 8, eye: [0.2, 1.86, 3.3], at: [0.0, 1.8, 0], mm: 46, via: 'soft' }, { f: BITE - 1, eye: [0.24, 1.86, 3.1], at: [0.16, 1.84, 0.05], mm: 56, via: 'soft' }, { f: fiveAt - 4, mm: 58, via: 'line' }, { f: fiveAt + 4, eye: [0.2, 1.86, 3.3], at: [0.0, 1.83, 0.05], mm: 46, via: 'soft' }, { f: RELAX, mm: 47 }] }, (f) => {
-  J.pose(f(-0.5), { ...flat, ...free, x: 0.36, z: -0.22, y: F, yaw: 14, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.2', 1, {}, 'cut').gaze(f(-0.5), null);
-  B.pose(f(-0.5), { ...flat, ...free, x: -0.36, z: -0.13, y: F, yaw: -8, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.1', 1, { puff: 0.7 }, 'cut').gaze(f(-0.5), null);
+  J.pose(f(-0.5), { ...flat, x: 0.36, z: -0.22, y: F, yaw: 14, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.2', 1, {}, 'cut').gaze(f(-0.5), null);
+  B.pose(f(-0.5), { ...flat, x: -0.36, z: -0.13, y: F, yaw: -8, hip: 0.965, A: [-0.28, -0.42, 0.42], stance: 0.05 }, 1, 'cut').look(f(-0.5), 'manis.1', 1, { puff: 0.7 }, 'cut').gaze(f(-0.5), null);
   for (const h of [moe, rosa, billy, clara, hank, doc]) h.pose(f(-0.5), { x: 60 }, 1, 'cut'); H.pose(f(-0.5), { x: 60 }, 1, 'cut');
   // Senyumnya ditahan... ditahan... lalu lepas seperti balon kempes.
   J.look(f(4), 'kaku.2', 2).tremble(f(3), f(PHEW), 0.8); B.look(f(5), 'kaku.1', 2).tremble(f(3), f(PHEW), 0.8);
@@ -50,7 +46,7 @@ const SETTLE = 40, [henAt, outAt] = queue(SETTLE + 5, ['b_dimana', 4], ['j_dilua
 const fall0 = { t: 0 }, fall = (t: number) => { const u = Math.min(1, Math.max(0, (t - fall0.t) / (SETTLE - 4))); return v(0.09 * Math.sin((t - fall0.t) * 0.18), F + 1.62 - 1.57 * u, 0.36); };
 show.shot('puk', PANIC, { join: true, fstop: 4, cam: [{ f: 0 }, { f: 9, eye: [0.12, 1.86, 3.3], at: (t) => [0, 0.55 * 1.8 + 0.45 * fall(t).y, 0], mm: 44, via: 'soft' }, { f: SETTLE, eye: [0.08, 1.8, 3.1], at: (t) => [0, 0.55 * 1.8 + 0.45 * fall(t).y, 0], mm: 44, via: 'soft' }, { f: henAt + 10, eye: [0.05, 1.8, 3.0], at: [0, 1.76, 0], mm: 45, via: 'line' }, { f: PUK - 1, eye: [0.03, 1.8, 2.8], at: [0, 1.78, 0], mm: 47, via: 'soft' }, { f: TURN[0], mm: 49, via: 'line' }, { f: NECK[1] + 6, eye: [0.0, 1.82, 2.55], at: [0, 1.84, -0.05], mm: 50, via: 'soft' }, { f: GLARE - 2, mm: 50, via: 'line' }, { f: GLARE + 5, at: [0.16, 1.86, -0.05], mm: 58, via: 'soft' }, { f: PANIC, mm: 60 }] }, (f) => {
   fall0.t = f(4);
-  prop(() => featherProp(), (t) => (t >= f(4) && t < f(PANIC) ? { p: world(fall(t), t), e: [0.5, 0, 1.2 + 0.6 * Math.cos((t - f(4)) * 0.18) * (t < f(SETTLE) ? 1 : 0.3)] } : null));
+  prop(feather, (t) => (t >= f(4) && t < f(PANIC) ? { p: world(fall(t), t), e: [0.5, 0, 1.2 + 0.6 * Math.cos((t - f(4)) * 0.18) * (t < f(SETTLE) ? 1 : 0.3)] } : null));
   J.look(f(12), 'polos.2', 2).gaze(f(10), fall, 0.35, 3); B.look(f(13), 'polos.1', 2).gaze(f(11), fall, 0.35, 3);
   J.look(f(28), 'selidik.2', 2); B.look(f(30), 'bingung.2', 2);
   // Jack... ayamnya tadi... di mana? Di belakang mereka, pelan-pelan, sebuah jengger naik.
@@ -69,7 +65,6 @@ show.shot('puk', PANIC, { join: true, fstop: 4, cam: [{ f: 0 }, { f: 9, eye: [0.
   H.gaze(f(GLARE), () => v(0.4, F + 1.0, 0.3)).pose(f(GLARE), { brow: -1.2, lid: 0.7, browY: -0.8, hy: 34, hr: 0, comb: 1 }, 2); cue(f(GLARE), 'gelap', 1); J.look(f(GLARE + 2), 'syok.1', 1.2).pose(f(GLARE + 2), { hsq: 0.16, bend: -8, hy: -60 }, 2, 'pop').kick(f(GLARE + 2), 'hat', 0.14, 3, 5);
   say(f(HELP - 4), 'j_pak', { nod: 0 }); J.look(f(HELP), 'teriak.1', 1.2).pose(f(HELP), { hy: 20, twist: 10, hp: 10, A: [0.4, 0.4, 0.4] }, 3, 'pop').tremble(f(HELP), f(PANIC), 1.1); B.look(f(HELP), 'sakit.5', 1.5).pose(f(HELP), { lean: 0, x: -0.46, hsq: 0 }, 4); H.pose(f(HELP + 6), { W: 1.3, up: 1, N: [0, 0.14, -0.04], beak: 0.6 }, 4, 'pop').flap(f(HELP + 8), f(PANIC), 8, 0.6, 1.1);
 });
-function featherProp() { const g = new T.SphereGeometry(1, 14, 10); g.scale(0.026, 0.09, 0.007); return new Toy(0.003).add(toon(0xfdf6e8), g).rod(toon(0xcbb48e), [0, -0.12, 0], [0, -0.05, 0], 0.003).done(); }
 
 /* ═════════ Kandang berguncang ═════════ */
 // Satu gambar: keretanya berguncang, muka Jack menempel di jeruji, lalu kamera menoleh ke Benny yang makan pai dengan tenang.
@@ -79,7 +74,7 @@ show.shot('berguncang', RUCKUS, { fstop: 8, shake: 0.1, cam: [{ f: 0, eye: [0.9,
   for (let n = 0, i = 0; n < RUCKUS - 6; n += 7, i++) { rock(f(n), i % 2 ? 0.9 : -1.0, i % 2 ? 0.5 : -0.5); cue(f(n), i % 2 ? 'buk' : 'jeruji', 0.7); bursts.add('feather', f(n), world(v(0.3 + 0.7 * Math.sin(n), F + 1.2, 0.5), f(n)), { n: 4, size: 0.05, speed: 1.3, up: 1.6 }); if (i % 2 === 0) bursts.add('puff', f(n), world(v(0.45, F + 0.05, 0.05), f(n)), { n: 5, size: 0.042, speed: 0.9, up: 0.25, box: 0.6 }).add('star', f(n), world(v(0.4, F + 1.3, 0.5), f(n)), { n: 3, size: 0.05, speed: 1.6 }); }
   cue(f(0), 'petok perang', 1); cue(f(PRESS + 40), 'petok perang', 0.8); cue(f(AWAY), 'petok perang', 0.9);
   // Jack berputar-putar dipatuk, mukanya menempel di jeruji, ditarik lagi ke dalam. Aduh! Tolong! BUKAIN PINTUNYAAA!
-  J.pose(f(-0.5), { ...flat, ...free, x: 0.5, z: 0, y: F, yaw: 0, hip: 0.9, A: [0.5, 0.7, 0.2], hsq: 0 }, 1, 'cut').look(f(-0.5), 'teriak.1', 1, {}, 'cut').gaze(f(-0.5), null);
+  J.pose(f(-0.5), { ...flat, x: 0.5, z: 0, y: F, yaw: 0, hip: 0.9, A: [0.5, 0.7, 0.2], hsq: 0 }, 1, 'cut').look(f(-0.5), 'teriak.1', 1, {}, 'cut').gaze(f(-0.5), null);
   const pain = ['sakit.1', 'sakit.5', 'teriak.2', 'sakit.2', 'teriak.1', 'takut.4'];
   const dash: Array<[number, number, number, number]> = [[0, 1.0, -0.4, 120], [8, 0.0, 0.3, -40], [16, 1.0, 0.1, 60], [PRESS - 3, 0.945, 0.53, 0], [LETGO, 0.4, -0.45, 200], [LETGO + 10, 1.1, 0.0, 60], [LETGO + 20, 0.35, -0.3, -90], [LETGO + 30, 0.95, -0.3, 160], [AWAY, 0.3, 0.0, 20], [AWAY + 9, 0.945, 0.53, 0], [AWAY + 28, 0.6, -0.4, 180]];
   dash.forEach(([n, x, z, yaw], i) => { const press = z > 0.5; J.pose(f(n), { x, z, yaw, hip: press ? 0.94 : 0.8, bend: press ? 8 : 16, lean: press ? 6 : 0, A: press ? [0.35, 0.25, 0.42] : [0.35, 0.72, 0.25], hsq: press ? -0.1 : 0 }, 6).look(f(n + 3), press ? 'teriak.1' : pain[i % 6], 1.5).look(f(n + 7), press ? 'sakit.1' : pain[(i + 3) % 6], 1.5); });
@@ -89,7 +84,7 @@ show.shot('berguncang', RUCKUS, { fstop: 8, shake: 0.1, cam: [{ f: 0, eye: [0.9,
   H.pose(f(-0.5), { brow: -1.2, lid: 0.5, beak: 0.4, comb: 1, W: 1, tail: 1, N: [0, 0, 0], hr: 0, hp: 0, hy: 0, up: 1 }, 1, 'cut').gaze(f(-0.5), null); H.carry(f(-0.5), f(RUCKUS) - 0.1, (t) => { const p = J.part('crown', t), a = (t - f(0)) * 0.15; return { p: p.add(v(0.16 * Math.sin(a), 0.16 + 0.07 * Math.sin(a * 2.3), -0.05 + 0.1 * Math.cos(a))), yaw: 180 + 60 * Math.sin(a * 0.7) }; }).flap(f(0), f(RUCKUS), 8, 0.7, 1.0);
   for (let n = 4; n < RUCKUS - 3; n += 5.6) { H.pose(f(n), { N: [0.02 * Math.sin(n), -0.17, 0.07], hp: -66 }, 1.5, 'slam').pose(f(n + 2.2), { N: [0, 0.02, 0], hp: 0 }, 2.4, 'pop'); cue(f(n), 'tok', 0.6); }
   // Benny duduk di pojok, makan pai dengan tenang. Enak, lho. Mau?
-  B.pose(f(-0.5), { ...flat, ...free, x: -0.72, z: 0.34, y: F, yaw: 16, hip: 0.22, bend: 6, LF: [0.18, -0.21, 0.93], RF: [0.12, -0.19, 0.95], L: [0.1, -0.45, 0.62], R: [-0.1, -0.12, 0.52] }, 1, 'cut').look(f(-0.5), 'kunyah.1', 1, {}, 'cut').gaze(f(-0.5), [-0.6, 3.4, 4], 0, 0.1);
+  B.pose(f(-0.5), { ...flat, x: -0.72, z: 0.34, y: F, yaw: 16, hip: 0.22, bend: 6, LF: [0.18, -0.21, 0.93], RF: [0.12, -0.19, 0.95], L: [0.1, -0.45, 0.62], R: [-0.1, -0.12, 0.52] }, 1, 'cut').look(f(-0.5), 'kunyah.1', 1, {}, 'cut').gaze(f(-0.5), [-0.6, 3.4, 4], 0, 0.1);
   for (let n = 2; n < RUCKUS - 12; n += 18) if (n + 14 < OFFER || n > AWAY - 6) { B.pose(f(n), { R: [-0.1, -0.42, 0.62] }, 4).pose(f(n + 6), { R: [-0.18, 0.16, 0.4], hp: -6 }, 4).look(f(n + 7), 'ngiler.2', 1.4, { lick: 0 }).look(f(n + 10), 'kunyah.2', 1.4).look(f(n + 14), 'kunyah.1', 1.4).pose(f(n + 11), { hp: 4 }, 4); }
   say(f(OFFER), 'b_enaklho', { nod: 0.7 }); B.gaze(f(OFFER - 5), head(J), 0.5, 3).look(f(OFFER - 4), 'polos.2', 2).look(f(OFFER), 'senang.5', 2).pose(f(OFFER - 2), { L: [0.3, -0.05, 0.75], hr: -8 }, 5).look(f(OFFER + 14), 'polos.1', 2).gaze(f(AWAY - 2), [-0.6, 3.4, 4], 0, 3).look(f(AWAY), 'lega.2', 2).pose(f(AWAY - 2), { L: [0.1, -0.45, 0.62], hr: 0 }, 5);
   // Walt tidur nyenyak, senyum.
@@ -105,7 +100,7 @@ const BITT = 14, FAR = on(BITT, 'j_dikit2', 1), CLUCK = BITT + beat(secs('j_diki
 show.shot('ting', FIN + 34, { fstop: 4, cam: [{ f: 0, eye: [2.2, 2.3, 3.9], at: [1.62, 2.1, 0], mm: 44, via: 'line' }, { f: FAR + 6, eye: [2.12, 2.24, 3.5], at: [1.72, 2.0, 0.02], mm: 48, via: 'soft' }, { f: CLUCK - 1, mm: 52, via: 'line' }, { f: OHNO, eye: [2.05, 2.24, 3.3], at: [1.3, 2.18, -0.02], mm: 54, via: 'soft' }, { f: DRAG - 1, mm: 56, via: 'line' }, { f: DRAG + 16, eye: [1.8, 1.95, 2.5], at: [1.96, 1.8, 0.1], mm: 48, via: 'soft' }, { f: SNOOZE + 22, eye: [1.76, 1.8, 1.85], at: [2.05, 1.6, 0.12], mm: 50, via: 'line' }, { f: FIN + 34, eye: [1.76, 1.78, 1.7], mm: 50 }] }, (f) => {
   swing.kick(f(-3), 30, 1.5, 26); cue(f(8), 'ting', 1); show.mark('kunci terakhir', f(8)); show.mark('kunci penutup', f(SNOOZE + 20));
   // Sebuah tangan menyelinap dari jeruji. Kurang sejengkal. Lagi.
-  J.pose(f(-0.5), { ...flat, ...free, x: 1.0, z: -0.02, y: F, yaw: 84, hip: 0.9, bend: 12, lean: 10, hy: -26, R: [0.05, -0.4, 0.5], L: [0.3, -0.6, 0.3], hsq: 0 }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').gaze(f(-0.5), () => keyHang(f(0)).at, 0, 0.1); H.pose(f(-0.5), { x: 60 }, 1, 'cut'); B.pose(f(-0.5), { x: -0.9, z: -0.4, yaw: 60 }, 1, 'cut');
+  J.pose(f(-0.5), { ...flat, x: 1.0, z: -0.02, y: F, yaw: 84, hip: 0.9, bend: 12, lean: 10, hy: -26, R: [0.05, -0.4, 0.5], L: [0.3, -0.6, 0.3], hsq: 0 }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').gaze(f(-0.5), () => keyHang(f(0)).at, 0, 0.1); H.pose(f(-0.5), { x: 60 }, 1, 'cut'); B.pose(f(-0.5), { x: -0.9, z: -0.4, yaw: 60 }, 1, 'cut');
   say(f(BITT), 'j_dikit2', { nod: 0.3 }); J.look(f(BITT - 3), 'licik.4', 2).pose(f(BITT), { R: [0.02, -0.5, 1.12] }, 8).look(f(BITT + 8), 'ngeden.3', 2).pose(f(FAR), { R: [0.02, -0.5, 1.36], lean: 15 }, 6).tremble(f(FAR + 2), f(CLUCK), 0.8).look(f(FAR + 4), 'ngeden.2', 2); for (let n = FAR, i = 0; n < CLUCK; n += 2.6, i++) cue(f(n), 'genderang', 0.2 + i * 0.04);
   // Bayangan ayam di belakangnya.
   H.pose(f(CLUCK - 9), { x: 0.56, y: F + 0.9, z: -0.3, yaw: 84, air: 1, up: 1, brow: -1.2, lid: 0.6, N: [0, 0, 0], W: 0.2, hy: 0, hp: 0, beak: 0 }, 0.1, 'cut').pose(f(CLUCK - 8), { y: F + 1.0 }, 7, 'snap').flap(f(CLUCK - 9), f(DRAG + 8), 7, 0.72, 1.0).layer('y', f(CLUCK - 1), f(DRAG + 6), (t) => 0.045 * Math.sin(t * 0.9)); cue(f(CLUCK), 'petok kecil', 1); H.pose(f(CLUCK), { beak: 0.6 }, 1).pose(f(CLUCK + 3), { beak: 0 }, 2);
