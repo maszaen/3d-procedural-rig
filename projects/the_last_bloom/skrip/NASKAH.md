@@ -3,8 +3,8 @@
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
 [filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Belum ada yang digerakkan.
 
-> Jack mau digantung di jembatan. Talinya putus, dia jatuh ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi
-> cuma bayangannya di detik terakhir.
+> Jack mau digantung di jembatan. Dia lolos, loncat ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi cuma
+> bayangannya di detik terakhir.
 
 Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
 
@@ -19,28 +19,26 @@ Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
 - **Gua.** Lubangnya di balik air terjun, 6 meter di bawah bibirnya, dan tidak kelihatan dari jembatan. Dari situ turun ke gua besar di bawah lembah, lalu naik di bawah gunung dan tembus ke hutan.
 
 ## 1 · Jembatan, pagi
-Scene awal. Kabut dari air terjun. Jack berdiri di ujung papan yang menjorok keluar dari sisi jembatan. Tangannya diikat ke belakang, tali di lehernya, ujungnya diikat ke besi jembatan. Di dadanya dikalungkan botol obat
-kecil, barang buktinya. Sersan berdiri di ujung papan satunya, jadi pemberatnya.
-Sepotong kayu hanyut di bawah kaki Jack. Dia mengikutinya dengan mata: pelan, makin cepat, sampai di bibir air terjun, hilang. Yang jatuh di situ habis. Matanya naik ke gunung salju di seberang lembah. Rumahnya di balik gunung
-itu.
-Kapten memegang satu koin. **Kapten:** "Begitu koin ini jatuh, turun." Jack menutup mata.
+Scene awal. Jack berdiri di ujung papan yang menjorok keluar dari sisi jembatan, menghadap tentara. Tali tebal di lehernya, tangannya diikat di belakang, botol obat kecil dikalungkan di dadanya. Di belakangnya sungai, dan 31
+meter kemudian air terjun. Sersan berdiri di ujung papan satunya, jadi pemberatnya.
+Yang tidak kelihatan oleh mereka: di balik punggungnya, jari Jack sedang melepas ikatan itu.
+Kapten menunjukkan satu koin. **Kapten:** "Satu koin buat satu botol?"
 
-## 2 · Kilas balik, sebentar
-Bunga sakit parah. Obatnya cuma ada di gudang benteng, dan benteng tidak mau menjual. Malam itu Jack masuk, mengambil satu botol, dan meninggalkan uang terakhirnya: satu koin. Koinnya menggelinding dari meja. *Ting.* Penjaga
-mendengar. Dia lari. Pulang ke rumah harus lewat jembatan ini, dan di ujungnya tentara sudah menunggu.
+## 2 · Semalam
+Langsung potong ke koin yang sama, di meja gudang benteng. Jack menaruhnya di situ dan mengambil satu botol obat. Bunga sakit parah, dan benteng tidak mau menjual. Dia lari pulang lewat jembatan. Di ujungnya tentara sudah
+menunggu.
 
-## 3 · Talinya putus
-Jack membuka mata. Kapten melempar koinnya. Koin itu berputar di udara. Sersan turun, papannya menjungkit, Jack jatuh. Dari tadi talinya bergesek di besi jembatan yang tajam. Begitu menahan badannya, tali itu putus. Dia tercebur.
+## 3 · Lolos
+Potong balik ke koin di jari kapten. **Kapten:** "Begitu jatuh, turun." Koinnya dilempar tinggi. Sersan, kapten, semua prajurit mengikuti koin itu dengan mata. Itu satu-satunya detik mereka tidak melihat Jack.
+Satu tangannya lolos. Dia menarik jeratnya lewat kepala, lalu loncat sendiri ke sungai. Talinya tidak putus.
 
-## 4 · Ditembaki
-Di bawah jembatan arusnya masih tenang. Di dalam air Jack melipat lutut ke dada, melewatkan tangannya dari bawah kaki ke depan, lalu menggigit simpulnya sampai lepas. Jerat di lehernya dilonggarkan dan dicopot lewat kepala.
-Botolnya ikut lepas. Dia menyambarnya.
-Dia muncul mengambil napas. Mereka menembak. Senapannya cuma muat satu peluru, jadi selama mereka mengisi lagi, dia bernapas dan menyelam lagi. Di dalam air pelurunya kehilangan tenaga dan turun pelan di sampingnya.
+## 4 · Sungai
+Dia menyelam. Mereka lari ke pagar jembatan dan menembak. Di dalam air pelurunya kehilangan tenaga. Senapannya cuma muat satu peluru, jadi dia mengambil napas selama mereka mengisi lagi.
+Tepi sungainya terbuka. Naik ke darat berarti ditembak, dan arusnya makin kencang ke air terjun.
 
-## 5 · Bibir air terjun
-Makin dekat bibirnya, arusnya makin kencang. Dia tidak bisa menepi. Persis di bibir air terjun tangannya dapat satu batu, badannya sudah menggantung di luar. Sebutir peluru menghantam batu itu. Pegangannya lepas.
-Dari jembatan yang kelihatan cuma Jack hilang di tepi jurang 160 meter. **Kapten:** "Selesai." Mereka pulang. Itu sebabnya tidak ada yang mengejar.
-Jack jatuhnya cuma 6 meter. Di balik air terjun ada birai batu, dan di belakang birai itu lubang gua.
+## 5 · Air terjun
+Dia tidak punya jalan lain. Dia membiarkan arus membawanya lewat bibir air terjun. Dari jembatan, dia hilang ke jurang 160 meter. Tentara menurunkan senapan. Tidak ada yang selamat dari situ, jadi tidak ada yang mengejar.
+Tapi 6 meter di bawah bibirnya ada birai batu, tertutup air terjun. Dia jatuh di situ. Di belakangnya mulut gua.
 
 ## 6 · Gua
 Di atasnya ada tentara, di bawahnya 160 meter. Jalannya tinggal satu. Dari dalam gua ada angin, berarti ada lubang lain. Dia mengikuti angin itu.
@@ -54,15 +52,16 @@ Dia lari ke arah rumah. Malam. Kakinya luka, lehernya bengkak bekas tali. Botoln
 Kebun bunga. Istrinya lari menyambut, Bunga di belakangnya. Jack lari dan mengulurkan tangan. Tepat sebelum mereka berpelukan, layar hitam.
 
 ## 9 · Masih di jembatan
-Koinnya masih berputar di udara. Jack masih berdiri di ujung papan, tali di lehernya, botol di dadanya. Dia tidak pernah ke mana-mana. Semua tadi cuma di kepalanya, selama koin itu di udara.
+Koinnya masih berputar di udara. Semua mata masih mengikutinya. Jack masih di ujung papan, tali di lehernya. Di balik punggungnya, ikatannya masih kencang. Dia tidak pernah lolos.
 *Plak.* Koinnya jatuh di tangan kapten. Sersan turun.
 Hitam. Tamat.
 
 ## Supaya twist-nya nggak ketebak
 
-- Adegan 3 sampai 8 dibuat persis seperti kejadian sungguhan, dan tiap kejadian punya sebab. Nggak ada gerak lambat aneh, nggak ada cahaya mimpi.
-- Di adegan 3 koinnya nggak pernah kelihatan jatuh. Gambarnya langsung pindah ke sepatu sersan yang turun.
-- Kabut, letak orang, dan letak kamera di adegan 9 sama persis dengan adegan 3.
+- **Jack nggak pernah merem**, nggak melamun, dan nggak ada gambar yang memudar. Bayangannya mulai persis waktu koin dilempar, dan nggak ada tanda apa pun di situ.
+- Kilas baliknya pindah lewat koin, bukan lewat muka Jack.
+- Adegan 3 sampai 8 dibuat persis seperti kejadian sungguhan, dan tiap kejadian punya sebab.
+- Di adegan 3 koinnya nggak pernah kelihatan jatuh. Adegan 9 mulai dari koin yang sama, di ketinggian yang sama.
 
 ## Aturan gerak
 
@@ -81,6 +80,6 @@ Forest Homestead.
 ## Yang perlu dibuat
 
 - Jack, istrinya, Bunga, sersan, kapten, dan barisan prajurit. Seragamnya sudah ada (`btr_thomas`, `btr_jack`).
-- Botol obat, koin, gudang penuh botol, kamar Bunga, tali, papan yang menjorok dan bisa menjungkit, kayu hanyut.
+- Botol obat, koin, gudang penuh botol, kamar Bunga, tali, ikatan tangan yang bisa longgar, papan yang menjorok dan bisa menjungkit.
 - Dunia di dalam air dan dasar sungai di sekitar jembatan, buih di bibir air terjun.
-- Gerak baru: berenang, menyelam, melepas ikatan dan jerat di dalam air, menggantung di batu, meraba dinding gua.
+- Gerak baru: melepas ikatan di balik punggung, membuka jerat lewat kepala, loncat, berenang, menyelam, meraba dinding gua.
