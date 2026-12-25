@@ -1,6 +1,7 @@
 /** Perlengkapan pasar dan pesta jalanan: lapak bertenda, bendera segitiga, balon, jemuran, banjo, jungkat-jungkit, sapu, tangga. */
 import * as T from 'three';
 import { mulberry32 } from '../sim/mathx';
+import { lollipop } from './slapstick';
 import { Toy, toon, type P3 } from './toy';
 
 const WOOD = 0xb98149, DARK = 0x7a4f2e, CREAM = 0xfff3e0;
@@ -102,3 +103,23 @@ export function seesaw() { const base = new Toy(0.006), plank = new Toy(0.005); 
 export function strawBale() { const t = new Toy(0.006), s = toon(0xe7bd5c), d = toon(0xb98a35), rnd = mulberry32(8); t.box(s, [0, 0.24, 0], [0.95, 0.48, 0.55], 0.05); for (const x of [-0.24, 0.24]) t.box(d, [x, 0.24, 0], [0.03, 0.495, 0.565], 0.01); for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 0.9, z = (rnd() - 0.5) * 0.5; t.rod(s, [x, 0.47, z], [x + (rnd() - 0.5) * 0.14, 0.53, z + (rnd() - 0.5) * 0.14], 0.005, 0.003, 5); } return t.done(true, true); }
 /** Burung kecil yang terbang: sayapnya diputar lewat `flap`. */
 export function bird(color = 0x4a4f5c) { const g = new T.Group(), body = new Toy(0.006).ball(toon(color), [0, 0, 0], [0.055, 0.05, 0.12], undefined, 12).add(toon(0xf0a030), new T.ConeGeometry(0.014, 0.05, 8), [0, 0, 0.14], [Math.PI / 2, 0, 0]).box(toon(color), [0, 0, -0.14], [0.06, 0.01, 0.09]).done(false), wings = [-1, 1].map((s) => { const w = new T.Group(), sh = new T.Shape(); sh.moveTo(0, -0.05); sh.quadraticCurveTo(0.16, -0.08, 0.3, 0.05); sh.quadraticCurveTo(0.14, 0.06, 0, 0.07); const m = new Toy(0.004).shape(toon(color, { side: T.DoubleSide }), sh, 0.006, [0, 0, 0], [Math.PI / 2, 0, 0]).done(false); if (s < 0) m.scale.x = -1; w.add(m); g.add(w); return w; }); g.add(body); return { group: g, flap(a: number) { wings[0].rotation.z = -a; wings[1].rotation.z = a; } }; }
+/** Gelas bir kayu berbusa, dasarnya di asal, gagang ke +x. */
+export function mug() { return new Toy(0.004).lathe(toon(0xd9a35a), [[0, 0], [0.045, 0], [0.05, 0.1], [0.048, 0.1]]).ball(toon(0xfff6e4), [0, 0.1, 0], [0.047, 0.025, 0.047], undefined, 14).ring(toon(WOOD), [0.062, 0.05, 0], 0.026, 0.007).done(); }
+/** Palu tukang, digenggam di asal, kepalanya di atas. */
+export function hammer() { return new Toy(0.004).rod(toon(WOOD), [0, -0.1, 0], [0, 0.2, 0], 0.013).box(toon(0x6d727d), [0, 0.21, 0.01], [0.045, 0.05, 0.13], 0.008).done(); }
+/** Satu batang egrang, ujungnya di asal. Pijakannya di tinggi `step`. */
+export function stilt(step = 0.62) { return new Toy(0.004).rod(toon(0xc79255), [0, 0, 0], [0, 1.75, 0], 0.02).box(toon(0x8a5a30), [0, step - 0.03, 0.04], [0.05, 0.05, 0.13], 0.01).done(); }
+/** Tiang berbalut jerami penuh permen, tradisi penjual keliling. Ujung bawahnya di asal, tinggi 2,4 m. */
+export function candyRack() {
+  const g = new T.Group(), t = new Toy(0.005), hues = [0xe8465a, 0xf5b83d, 0x3f9f8f, 0x4a8fe0, 0xf08aa0, 0x7bb24a];
+  t.rod(toon(WOOD), [0, 0, 0], [0, 2.42, 0], 0.022).lathe(toon(0xe7bd5c), [[0, 1.72], [0.085, 1.74], [0.105, 2.0], [0.09, 2.3], [0, 2.34]]);
+  t.ring(toon(0xc23b2c), [0, 1.8, 0], 0.094, 0.01, [Math.PI / 2, 0, 0]).ring(toon(0xc23b2c), [0, 2.22, 0], 0.097, 0.01, [Math.PI / 2, 0, 0]);
+  g.add(t.done());
+  for (let i = 0; i < 11; i++) {
+    const o = lollipop(hues[i % 6]), a = i * 2.4;
+    o.position.set(Math.cos(a) * 0.08, 1.84 + 0.045 * i, Math.sin(a) * 0.08);
+    o.rotation.set(0, -a, 0); o.rotateZ(-0.95); o.scale.setScalar(0.95);
+    g.add(o);
+  }
+  return g;
+}

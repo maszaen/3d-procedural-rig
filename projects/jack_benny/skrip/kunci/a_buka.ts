@@ -1,18 +1,9 @@
 /** Kunci · babak 1: pasar, dua tahanan, permen lewat, dan kunci yang berkilau. Satu gambar panjang tanpa potongan, lalu rencananya. */
-import type { Human, V3 } from 'rigmo/sim/acting/human';
-import { CANDY, F, KEY, NEST, keyEnd, beat, benny as B, cue, front, hen as H, jack as J, nearBar, on, queue, say, secs, show, swing, v, walt as W } from './panggung';
+import type { V3 } from 'rigmo/sim/acting/human';
+import { head } from 'rigmo/sim/acting/moves';
+import { CANDY, F, NEST, keyEnd, keyPoint, beat, benny as B, cue, front, hen as H, jack as J, nearBar, on, queue, say, secs, show, swing, v, walt as W } from './panggung';
 
-export const head = (h: Human, dy = 0) => (t: number) => h.headAt(t, dy);
-export const keyPoint = () => v(...KEY).add(v(0, -0.12, 0));
-
-// ── Walt tidur sepanjang film: tarik napas, tahan, lalu bibirnya bergetar ──
-export function snore(from: number, to: number) {
-  for (let t = from; t < to; t += 62) {
-    W.pose(t, { bend: -13, sq: 0.035, hp: -18, hr: 5 }, 26, 'soft').pose(t + 30, { bend: -5, sq: -0.015, hp: -30, hr: -3 }, 24, 'soft');
-    W.look(t + 4, 'tidur.2', 10).look(t + 34, 'tiup.1', 5, { eyeOpen: 0.02, lidL: 0, lidR: 0 }).look(t + 50, 'tidur.1', 6);
-    cue(t + 2, 'dengkur', 0.6);
-  }
-}
+// ── Walt tidur sepanjang film, ayamnya mengeram di belakangnya ──
 W.pose(-30, { hip: 0.555, oz: -0.638, stance: 0.16, bend: -8, hp: -26, hy: 0, L: [0.12, -0.62, 0.42], R: [0.1, -0.6, 0.44], le: -20, re: -20, hatT: 30, life: 0.3 }, 1, 'cut').look(-30, 'tidur.1', 0.1, {}, 'cut');
 H.pose(-30, { up: 0, lid: 1, N: [0, -0.05, -0.02] }, 1, 'cut');
 

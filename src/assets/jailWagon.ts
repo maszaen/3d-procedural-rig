@@ -17,6 +17,15 @@ export const JAIL = {
   hinge: [-1.35, 0.95, -0.45] as P3, lock: [-1.42, 1.98, 0.45] as P3, doorW: 0.9,
   steps: [[-1.62, 0.63], [-1.92, 0.31]] as Array<[number, number]>,
 };
+const slope = (d: number) => Math.min(1, Math.max(0, 1 - d / 0.12));
+/** Tinggi pijakan di (x, z): geladak, anak tangga, atau tanah, dipasang di `human.surface`. Tepinya melandai sejengkal supaya kaki
+ *  turun halus. `on` = tinggi pijakan tokohnya sekarang, jadi yang berdiri di tanah tidak terangkat ke geladak. */
+export const wagonSurface = (x: number, z: number, on: number) => {
+  let top = 0;
+  if (on > JAIL.floor - 0.3) top = JAIL.floor * slope(Math.max(JAIL.back - 0.06 - x, x - 3.3, Math.abs(z) - 0.95));
+  for (const [sx, sy] of JAIL.steps) if (on > sy - 0.1) top = Math.max(top, sy * slope(Math.max(Math.abs(x - sx) - 0.15, Math.abs(z) - 0.42)));
+  return top;
+};
 export interface JailWagon {
   group: T.Group;
   /** jeruji di sisi penonton, bisa disembunyikan saat kamera dekat seperti dinding studio */

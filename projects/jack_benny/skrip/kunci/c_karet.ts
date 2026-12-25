@@ -1,47 +1,33 @@
 /** Kunci · babak 3: karet suspender Benny jadi pancing. Pai, wig, lalu kuncinya, lalu ketapel. */
 import * as T from 'three';
-import { corn, creamFace, dizzyStars, heart, pie, wig } from 'rigmo/assets/slapstick';
-import { Toy, toon } from 'rigmo/assets/toy';
+import { corn, creamFace, dizzyStars, heart, pie, strapClip, tray, wig } from 'rigmo/assets/slapstick';
 import { Channel } from 'rigmo/sim/acting/curve';
 import type { V3 } from 'rigmo/sim/acting/human';
+import { arc, betweenHands, flat, head, lasso, munch, swoop } from 'rigmo/sim/acting/moves';
 import { calm } from 'rigmo/sim/acting/show';
-import { F, arc, beat, benny as B, bursts, cue, doc as D, hen as H, inSet, jack as J, local, moe as M, on, prop, queue, rock, ropes, rosa as R, keyEnd, say, secs, show, swing, tug, v, walt as W, wear, word, world } from './panggung';
-import { head, keyPoint } from './a_buka';
-import { flat } from './b_tangan';
+import { smoothstep as ease } from 'rigmo/sim/mathx';
+import { F, band, beat, benny as B, bursts, cue, doc as D, hen as H, inSet, jack as J, local, moe as M, on, prop, queue, rock, rosa as R, keyEnd, keyPoint, say, secs, show, swing, tug, v, walt as W, wear, word, world } from './panggung';
 
-const TAU = Math.PI * 2, ease = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const mix = (a: T.Vector3, b: T.Vector3, u: number) => a.clone().lerp(b, u);
-/** Jagung Benny: digigit bolak-balik seperti mesin ketik. Dipakai dari sini sampai direbut Jack. */
+/** Jagung Benny. Dipakai dari sini sampai direbut Jack. */
 export const cob = { from: 0, to: 0 };
-const mouthOf = (t: number, side = 0) => B.part('head', t, [side, -0.075, 0.2]);
-export function munch(a: number, b: number) {
-  const slide = (t: number) => 0.075 * Math.sin(((t - a) / 13) * TAU);
-  B.pin('R', a, b, (t) => mouthOf(t, slide(t) - 0.075), { in: 3, out: 3, space: 'world' }).pin('L', a, b, (t) => mouthOf(t, slide(t) + 0.075), { in: 3, out: 3, space: 'world' });
-  for (let t = a + 2; t < b - 2; t += 3.4) { B.look(t, Math.round((t - a) / 3.4) % 2 ? 'kunyah.1' : 'kunyah.2', 1.4).kick(t, 'hp', -2.5, 7, 2); cue(t, 'kunyah', 0.45); }
-  for (let t = a + 4; t < b; t += 7) bursts.add('corn', t, mouthOf(t), { n: 2, size: 0.009, speed: 0.6, up: 0.9, dir: [0.3, 0, 0.5], floor: F + 0.01 });
-}
-/** Frame akting → detik film, untuk jeda. */
-const S = (n: number) => (n * show.pace) / 24;
-const quarter = new T.Quaternion();
-/** Tongkol mengikuti dua tangan Benny. */
-const cobAt = (t: number) => {
-  const l = B.part('L', t), r = B.part('R', t);
-  return { p: mix(l, r, 0.5), q: quarter.setFromUnitVectors(v(1, 0, 0), l.sub(r).normalize()).clone() };
-};
-const clip = () => new Toy(0.003).box(toon(0xf2b632), [0, 0, 0], [0.05, 0.06, 0.016], 0.006).ring(toon(0xb9c0c8), [0, -0.045, 0], 0.024, 0.007).done();
-export const rope = (t0: number, t1: number, a: (t: number) => T.Vector3, b: (t: number) => T.Vector3, o: { sag?: (t: number) => number; wave?: (t: number) => number; r?: number } = {}) => ropes.push({ t0, t1, a, b, ...o });
+/** Benny mengunyah jagungnya, butirnya terbang. */
+export const eatCorn = (a: number, b: number) => munch(B, a, b, {
+  bite: (t) => cue(t, 'kunyah', 0.45),
+  crumb: (t, at) => bursts.add('corn', t, at, { n: 2, size: 0.009, speed: 0.6, up: 0.9, dir: [0.3, 0, 0.5], floor: F + 0.01 }),
+});
 
 /* ═════════ Ide karet ═════════ */
 const ASK = queue(0, ['j_makan', 3], ['b_laper', 5]), OW = beat(secs('b_aduh1')) - 4, PLOT = queue(0, ['j_ide1', 4], ['b_perasaan', 4]);
 show.shot('ide karet', 72, {
-  join: true, fstop: 5.6, wait: [[16.5, S(ASK[2]) - 0.2], [24.5, secs('j_tunggu') - 0.15], [37, S(OW) + secs('j_lentur') - 0.2], [52, secs('b_aduh2') - 0.7], [57, S(PLOT[2])]],
+  join: true, fstop: 5.6, wait: [[16.5, show.sec(ASK[2]) - 0.2], [24.5, secs('j_tunggu') - 0.15], [37, show.sec(OW) + secs('j_lentur') - 0.2], [52, secs('b_aduh2') - 0.7], [57, show.sec(PLOT[2])]],
   cam: [{ f: 0 }, { f: 12, eye: [0.95, 1.98, 3.25], at: [-0.52, 1.7, 0.1], mm: 45, via: 'line' }, { f: 22, eye: [0.9, 1.96, 3.1], at: [-0.55, 1.68, 0.12], mm: 47 }, { f: 27, eye: [0.8, 1.9, 2.9], at: [-0.6, 1.62, 0.18], mm: 60, via: 'line' }, { f: 37.5, eye: [0.8, 1.9, 2.9], mm: 60 }, { f: 44, eye: [1.0, 1.95, 3.2], at: [-0.32, 1.72, 0.18], mm: 45, via: 'line' }, { f: 52.5, eye: [1.0, 1.95, 3.15], mm: 46 }, { f: 56, eye: [0.95, 1.95, 2.9], at: [-0.28, 1.72, 0.14], mm: 54, via: 'line' }, { f: 58, eye: [0.95, 1.96, 2.8], mm: 55 }, { f: 66, eye: [1.1, 2.18, 4.3], at: [-0.02, 1.95, 0], mm: 40, via: 'line' }, { f: 72, eye: [1.1, 2.18, 4.4], mm: 40 }],
 }, (f) => {
   const sit = { hip: 0.22, bend: 8, LF: [0.2, -0.2, 0.94] as V3, RF: [0.1, -0.18, 0.95] as V3 };
   J.pose(f(0), { ...sit, x: -0.12, z: 0.1, yaw: 28, hr: 0, hy: 0, A: [0.3, -0.85, 0.2] }, 9, 'soft').look(f(2), 'sakit.4', 2).gaze(f(1), null);
   // Benny merogoh saku belakang. Jagung!
   B.pose(f(0), { ...sit, x: -0.86, z: 0.12, yaw: 34, hr: -4, hy: 0, R: [0.2, -0.6, -0.4] }, 5).look(f(2), 'senang.5', 2).gaze(f(5), [0.4, 4, 3], 0.1, 3);
-  cob.from = f(3); cob.to = show.length; munch(f(6), f(34));
+  cob.from = f(3); cob.to = show.length; eatCorn(f(6), f(34));
   // Jack mengusap benjolnya. Bunyi kunyahan. Menoleh pelan-pelan.
   J.pin('L', f(4), f(20), (t) => J.headAt(t, 0.1).add(v(0.04, 0, 0.2)), { in: 3 });
   J.look(f(8), 'marah.4', 2).kick(f(9), 'hp', -5, 6, 4).look(f(12), 'kesal.2', 2).look(f(15), 'kesal.3', 2).pose(f(14), { hy: 34 }, 6, 'soft').gaze(f(13), head(B), 0, 2);
@@ -73,30 +59,25 @@ show.shot('ide karet', 72, {
   cue(f(61), 'gasing', 1); say(yank + 1, 'b_celana', { nod: 0 });
 });
 const twang1 = show.find('ide karet').f(27), twang2 = show.find('ide karet').f(39);
-rope(twang1, show.find('ide karet').f(34),  (t) => B.part('chest', t, [0.06, -0.12, 0.13]), (t) => J.part('R', t));
-rope(twang2, show.find('ide karet').f(49),  (t) => B.part('chest', t, [0.06, -0.12, 0.13]), (t) => J.part('R', t));
-rope(show.at('karet lepas'), show.at('karet lepas') + 14, (t) => B.part('pelvis', t, [0.1, 0.05, 0.1]), (t) => J.part('R', t), { wave: () => 0.03 });
-prop(corn, (t) => (t > cob.from && t < show.find('ide karet').f(36) ? cobAt(t) : null));
+band(twang1, show.find('ide karet').f(34),  (t) => B.part('chest', t, [0.06, -0.12, 0.13]), (t) => J.part('R', t));
+band(twang2, show.find('ide karet').f(49),  (t) => B.part('chest', t, [0.06, -0.12, 0.13]), (t) => J.part('R', t));
+band(show.at('karet lepas'), show.at('karet lepas') + 14, (t) => B.part('pelvis', t, [0.1, 0.05, 0.1]), (t) => J.part('R', t), { wave: () => 0.03 });
+prop(corn, (t) => (t > cob.from && t < show.find('ide karet').f(36) ? betweenHands(B, t) : null));
 
 /* ── Baki Moe: menara tiga pai ── */
-const tray = () => new Toy(0.004).lathe(toon(0xb9c0c8), [[0, 0], [0.2, 0], [0.215, 0.018], [0.205, 0.018], [0.19, 0.008], [0, 0.008]]).done();
 export const trayAt = (t: number) => M.part('R', t).add(v(0, 0.045, 0));
-/** Menara utuh, untuk dipamerkan sebelum satu painya dicuri. */
-export function pieTower() { const g = new T.Group(); g.add(tray()); for (const [y, x] of [[0.02, -0.01], [0.17, 0.012], [0.32, 0]]) { const p = pie(); p.position.set(x, y, 0); g.add(p); } return g; }
 const carry = (a: number, b: number) => M.pose(a, { R: [0.3, 0.86, 0.22], re: 20, L: [0.42, -0.62, 0.05], le: -40 }, 1, 'cut').layer('hip', a, b, (t) => 0.02 * Math.abs(Math.sin(t * 0.52)), { in: 0 });
 
 /* ═════════ Lempar satu ═════════ */
 const thrown = { hookAt: 0, back: 0, hit: 0 };
 let hook: (t: number) => T.Vector3;
-const whirl = (a: number, b: number, turns: number) => (t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))), th = TAU * turns * u ** 1.5 + 0.6; return { th, grow: Math.min(1, u * 4) }; };
-const PIVOT = v(1.74, 2.56, 0.24);
-const swingHand = (w: ReturnType<typeof whirl>) => (t: number) => { const { th } = w(t); return PIVOT.clone().add(v(Math.cos(th) * 0.09, Math.sin(th) * 0.09, 0)); };
-const swingHook = (w: ReturnType<typeof whirl>) => (t: number) => { const { th, grow } = w(t); return world(PIVOT.clone().add(v(Math.cos(th - 0.75) * 0.66 * grow, Math.sin(th - 0.75) * 0.6 * grow, 0.1)), t); };
+/** Pengaitnya diputar di atas kepala Jack, di luar jeruji depan. `spin` = ujungnya di dunia. */
+const whirl = (a: number, b: number, turns: number) => { const l = lasso(v(1.74, 2.56, 0.24), a, b, turns); return { hand: l.hand, spin: (t: number) => world(l.end(t), t) }; };
 /** Letak pengait di ruang set, untuk kamera. */
 const hookSet = (t: number) => inSet(hook(t));
 const TOSS = beat(word('j_lempar', 2));
 show.shot('lempar pai', 62, {
-  fstop: 8, jolts: [[42, 0.35]], wait: [[12, S(TOSS - 19)], [31, 1.15], [44.5, 0.5]], tempo: [[35.4, 41.2, 4.2]],
+  fstop: 8, jolts: [[42, 0.35]], wait: [[12, show.sec(TOSS - 19)], [31, 1.15], [44.5, 0.5]], tempo: [[35.4, 41.2, 4.2]],
   // Kamera berputar bersama pengaitnya, lalu bersama pai yang melayang pelan ke muka Benny.
   cam: [{ f: 0, eye: [4.5, 2.5, 4.9], at: [1.45, 2.12, -0.2], mm: 36, via: 'line' }, { f: 20, eye: [4.3, 2.48, 4.8], at: [1.55, 2.14, -0.25], mm: 37 }, { f: 28, eye: [4.1, 2.45, 4.7], at: [2.62, 1.92, -0.8], mm: 47, via: 'line' }, { f: 33.8, eye: [4.0, 2.44, 4.7], at: [2.55, 1.95, -0.75], mm: 48, via: 'soft' }, { f: 36.8, eye: [3.5, 2.42, 4.5], at: calm((t) => hookSet(t), 1.5), mm: 60, via: 'line' }, { f: 41.2, eye: [2.6, 2.38, 4.3], at: calm((t) => hookSet(t), 1.5, [-0.1, 0, 0]), mm: 58, via: 'out' }, { f: 47, eye: [2.4, 2.35, 4.15], at: [0.05, 2.06, 0.05], mm: 47, via: 'line' }, { f: 62, eye: [2.3, 2.34, 4.05], at: [0.08, 2.06, 0.05], mm: 47 }],
 }, (f) => {
@@ -104,18 +85,18 @@ show.shot('lempar pai', 62, {
   const w1 = whirl(f(3), f(24), 4.5);
   J.pose(f(-0.5), { ...flat, x: 0.86, z: 0.06, yaw: 74, hip: 0.95, stag: 0.1, L: [0.3, -0.5, 0.4], turn: 0 }, 1, 'cut').look(f(-0.5), 'licik.2', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.2, 0.1);
   B.pose(f(-0.5), { ...flat, x: -0.25, z: 0.08, yaw: 62, hip: 0.92, L: [-0.05, -0.62, 0.35], R: [-0.05, -0.62, 0.35] }, 1, 'cut').look(f(-0.5), 'sakit.3', 1, {}, 'cut').gaze(f(-0.5), null).layer('hr', f(-0.5), f(12), (t) => 12 * Math.sin(t * 0.7) * (1 - t / 13), { in: 0 });
-  J.pin('R', f(0), f(24), swingHand(w1), { in: 2, out: 0.5, stretch: 1.4 });
+  J.pin('R', f(0), f(24), w1.hand, { in: 2, out: 0.5, stretch: 1.4 });
   J.look(f(8), 'ngeden.3', 2).look(f(16), 'licik.5', 2).layer('hip', f(3), f(24), (t) => 0.025 * Math.sin(t * 0.9)).layer('ox', f(3), f(24), (t) => 0.03 * Math.sin(t * 0.9 + 1));
   for (let i = 0; i < 6; i++) cue(f(5 + i * 3.4), 'wus', 0.35 + i * 0.08);
   // Benny ikut memutar kepala, celananya dipegangi.
-  B.look(f(10), 'kagum.1', 2).gaze(f(9), (t) => local(swingHook(w1)(t), t), 0.3, 2).layer('hr', f(12), f(25), (t) => 9 * Math.sin(t * 0.95), {}).layer('hy', f(12), f(25), (t) => 10 * Math.cos(t * 0.95), {});
+  B.look(f(10), 'kagum.1', 2).gaze(f(9), (t) => local(w1.spin(t), t), 0.3, 2).layer('hr', f(12), f(25), (t) => 9 * Math.sin(t * 0.95), {}).layer('hy', f(12), f(25), (t) => 10 * Math.cos(t * 0.95), {});
   // Moe lewat, bersiul.
   M.pose(f(-0.5), { ...flat, x: 5.5, z: -1.5, yaw: -90, hip: 0.96 }, 1, 'cut').look(f(-0.5), 'tiup.1', 1, {}, 'cut'); carry(f(-0.5), f(43));
   M.pose(f(-0.5), { x: 3.35 }, f(29) - f(0), 'line').layer('hr', f(0), f(30), (t) => 6 * Math.sin(t * 0.26)); M.look(f(14), 'senang.5', 3).look(f(22), 'tiup.1', 3); cue(f(2), 'siul moe', 0.7);
   // Lempar. Nyangkut di pai paling atas.
   thrown.hookAt = f(29); thrown.back = f(34); thrown.hit = f(42);
   const top = (t: number) => trayAt(t).add(v(0, 0.36, 0)), faceB = () => world(v(-0.07, 2.28, 0.13), f(42)), path = new T.QuadraticBezierCurve3(top(f(34)), world(v(1.5, 2.95, -0.1), f(38)), faceB());
-  hook = (t) => (t < f(24) ? swingHook(w1)(t) : t < f(29) ? mix(swingHook(w1)(f(24)), top(f(29)), ease(f(24), f(29), t)).add(v(0, 0.25 * Math.sin(Math.PI * ease(f(24), f(29), t)), 0)) : t < f(34) ? top(t) : path.getPoint(Math.min(1, ((t - f(34)) / 8) ** 1.5)));
+  hook = (t) => (t < f(24) ? w1.spin(t) : t < f(29) ? swoop(w1.spin(f(24)), top(f(29)), f(24), f(29), 0.25)(t) : t < f(34) ? top(t) : path.getPoint(Math.min(1, ((t - f(34)) / 8) ** 1.5)));
   J.pose(f(23), { R: [0.2, 0.75, -0.4], bend: -8, lean: -5 }, 1.5).pose(f(25), { R: [0.05, 0.12, 1.12], bend: 14, lean: 10, twist: 24 }, 2, 'slam').look(f(24), 'ngeden.1', 1).look(f(29), 'senang.3', 1.5); cue(f(24), 'wus', 1); cue(f(29), 'cekrek', 0.8);
   B.look(f(29), 'senang.2', 1.5).hop(f(30), 6, 0.1).gaze(f(28), (t) => local(hook(t), t), 0.3, 1.5);
   // Moe berhenti menyapa pasar. Satu tarikan, satu painya hilang, dan dia belum sadar.
@@ -133,8 +114,8 @@ show.shot('lempar pai', 62, {
   // Jack mengintip dari bawah: bukan dia yang kena.
   J.look(f(47), 'selidik.1', 2).pose(f(47), { hy: 88, twist: 34, bend: 14, hp: 14, A: [0.2, 0.3, 0.4], hip: 0.5 }, 3).gaze(f(46), head(B), 0, 2).look(f(54), 'licik.4', 2);
 });
-rope(show.shotAt(thrown.hookAt).from, thrown.hit, (t) => J.part('R', t), (t) => hook(t), { sag: (t) => (t > thrown.back ? 0.1 : 0), wave: (t) => (t > thrown.back ? 0.04 : 0) });
-prop(clip, (t) => (t >= show.shotAt(thrown.hookAt).from && t < thrown.hookAt ? { p: hook(t), e: [0, 0, t] } : null));
+band(show.shotAt(thrown.hookAt).from, thrown.hit, (t) => J.part('R', t), (t) => hook(t), { sag: (t) => (t > thrown.back ? 0.1 : 0), wave: (t) => (t > thrown.back ? 0.04 : 0) });
+prop(strapClip, (t) => (t >= show.shotAt(thrown.hookAt).from && t < thrown.hookAt ? { p: hook(t), e: [0, 0, t] } : null));
 const trays = { end: 0 };
 prop(tray, (t) => (t >= show.shotAt(thrown.hookAt).from && t < trays.end ? { p: trayAt(t) } : null));
 for (const k of [0, 1]) prop(pie, (t) => (t >= show.shotAt(thrown.hookAt).from && t < trays.end ? { p: trayAt(t).add(v(k ? 0.012 : -0.01, 0.02 + k * 0.15, 0)), e: [0, k, 0] } : null));
@@ -186,14 +167,14 @@ export const HORSE_CROWN: V3 = [5.9, 2.18, 0.0];
 const SURE = beat(word('j_pasti', 2)), SING = beat(2.75), HIT = 17, REVEAL = 50, [loveAt, itsMeAt, sweetAt, slapAt, afterLove] = queue(REVEAL + 13, ['b_cantik', 4], ['j_iniaku', 6], ['b_merdu', 5], ['j_akujack', 0]), OFF = afterLove - 2, WIG = OFF + 24;
 const wigSet = (t: number) => inSet(t < hair.off ? J.part('crown', t) : wigPath.away!(Math.min(t, hair.horse)));
 show.shot('lempar wig', WIG, {
-  fstop: 8, wait: [[1, S(SING + SURE - 12)], [27.5, secs('r_dingin') - 0.25], [34, 0.75]],
+  fstop: 8, wait: [[1, show.sec(SING + SURE - 12)], [27.5, secs('r_dingin') - 0.25], [34, 0.75]],
   // Mengikuti Rosa berjalan. Wignya lenyap, kameranya tetap menatap Rosa. Baru sesudah itu berputar mencari siapa yang memakainya.
   cam: [{ f: 0, eye: [3.4, 2.3, 6.3], at: calm(head(R), 6, [-0.6, 0.1, -0.2]), mm: 46, via: 'line' }, { f: 1, add: 14, eye: [3.35, 2.32, 6.3], at: calm(head(R), 6, [-0.9, 0.2, -0.3]), mm: 44, via: 'soft' }, { f: 1, add: 40, eye: [3.2, 2.36, 6.4], at: [2.0, 2.0, 0.6], mm: 40, via: 'line' }, { f: 13, eye: [3.1, 2.34, 6.1], at: [2.05, 1.98, 0.8], mm: 41, via: 'soft' }, { f: 21, eye: [3.1, 2.1, 5.4], at: calm(head(R), 5, [-0.05, -0.12, 0]), mm: 58, via: 'line' }, { f: 32, eye: [3.05, 1.96, 4.9], at: calm(head(R), 5, [0, -0.14, 0]), mm: 64, via: 'line' }, { f: 41, eye: [3.02, 1.9, 4.6], at: calm(head(R), 5, [0, -0.12, 0]), mm: 68, via: 'soft' }, { f: REVEAL + 2, eye: [2.4, 2.36, 3.9], at: [0.36, 2.24, 0], mm: 45, via: 'line' }, { f: REVEAL + 9, eye: [2.25, 2.34, 3.75], at: [0.32, 2.24, 0], mm: 46 }, { f: loveAt + 8, eye: [1.75, 2.36, 3.3], at: [0.16, 2.3, 0.2], mm: 62, via: 'line' }, { f: itsMeAt - 5, eye: [1.65, 2.35, 3.2], at: [0.15, 2.29, 0.2], mm: 64 }, { f: itsMeAt + 6, at: [0.64, 2.36, 0.05], mm: 62, via: 'line' }, { f: sweetAt - 3, eye: [1.7, 2.35, 3.15], at: [0.64, 2.34, 0.05], mm: 64 }, { f: sweetAt + 9, eye: [2.2, 2.34, 3.6], at: [0.36, 2.23, 0], mm: 47, via: 'line' }, { f: slapAt - 3, eye: [2.15, 2.34, 3.5], at: [0.36, 2.23, 0], mm: 48 }, { f: slapAt + 8, eye: [2.25, 2.34, 3.6], at: [0.3, 2.2, 0], mm: 44, via: 'line' }, { f: OFF - 1, mm: 44, via: 'soft' }, { f: OFF + 9, eye: [4.6, 2.5, 4.6], at: calm(wigSet, 2), mm: 44, via: 'line' }, { f: WIG - 2, eye: [8.1, 2.42, 3.3], at: calm(wigSet, 2, [0.25, -0.2, 0]), mm: 40, via: 'out' }],
 }, (f) => {
   const w2 = whirl(f(1) + SING + SURE - 30, f(12), 3.2);
   J.pose(f(-0.5), { ...flat, x: 0.86, z: 0.06, yaw: 74, hip: 0.95, stag: 0.1, L: [0.3, -0.5, 0.4] }, 1, 'cut').look(f(-0.5), 'marah.1', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.2, 0.1);
   B.pose(f(-0.5), { ...flat, x: 0.12, z: 0.3, yaw: 58, hip: 0.94, A: [-0.05, -0.62, 0.35] }, 1, 'cut').look(f(-0.5), 'senang.5', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.2, 0.1).gaze(f(1) + 8, head(R), 0.3, 4).look(f(1) + 10, 'kagum.1', 2).fidget(f(1), f(12), 1);
-  J.pin('R', f(-0.5), f(12), swingHand(w2), { in: 1, out: 0.5, stretch: 1.4 }).look(f(1) + 12, 'silau.2', 2).look(f(1) + SING, 'marah.2', 2).look(f(6), 'ngeden.3', 1.5); for (let i = 0; i < 5; i++) cue(f(12) - 24 + i * 5, 'wus', 0.3 + i * 0.1);
+  J.pin('R', f(-0.5), f(12), w2.hand, { in: 1, out: 0.5, stretch: 1.4 }).look(f(1) + 12, 'silau.2', 2).look(f(1) + SING, 'marah.2', 2).look(f(6), 'ngeden.3', 1.5); for (let i = 0; i < 5; i++) cue(f(12) - 24 + i * 5, 'wus', 0.3 + i * 0.1);
   // Rosa lewat sambil bernyanyi, memamerkan rambutnya.
   const go = f(0), walk = f(25) - go, sway = f(20) - go;
   R.pose(f(-0.5), { ...flat, x: 5.7, z: 2.35, yaw: -78, hip: 0.97, L: [0.3, -0.55, 0.3], R: [0.1, 0.1, 0.38], re: -20, hp: 10 }, 1, 'cut').look(f(-0.5), 'lega.2', 1, {}, 'cut').pose(f(-0.5), { x: 2.55, z: 2.05 }, walk, 'line').layer('hr', f(-0.5), f(28), (t) => 7 * Math.sin(t * 0.3)).layer('ox', f(-0.5), f(40), (t) => 0.03 * Math.sin(t * 0.42)).layer('ly', go, go + sway, (t) => 0.12 * Math.max(0, Math.sin(t * 0.25)));
@@ -202,7 +183,7 @@ show.shot('lempar wig', WIG, {
   const onRosa = (t: number) => R.part('crown', t).add(v(0, 0.16, 0)), onJack = (t: number) => J.part('crown', t).add(v(0, 0.02, 0));
   wigPath.up = (t) => { const u = Math.min(1, (t - f(20)) / 7), a = onRosa(f(20)), b = onJack(f(27)); return a.lerp(b, u ** 1.3).add(v(0, 0.75 * 4 * u * (1 - u) * 0.6, 0)); };
   const before = hook;
-  hook = (t) => (t < f(0) ? before(t) : t < f(12) ? swingHook(w2)(t) : t < f(HIT) ? mix(swingHook(w2)(f(12)), onRosa(f(HIT)), ease(f(12), f(HIT), t)).add(v(0, 0.2 * Math.sin(Math.PI * ease(f(12), f(HIT), t)), 0)) : t < f(20) ? onRosa(t) : wigPath.up!(Math.min(t, f(27))));
+  hook = (t) => (t < f(0) ? before(t) : t < f(12) ? w2.spin(t) : t < f(HIT) ? swoop(w2.spin(f(12)), onRosa(f(HIT)), f(12), f(HIT), 0.2)(t) : t < f(20) ? onRosa(t) : wigPath.up!(Math.min(t, f(27))));
   J.pose(f(11), { R: [0.2, 0.75, -0.4], bend: -8, lean: -5 }, 1.5).pose(f(13), { R: [0.05, 0.08, 1.12], bend: 14, lean: 10, twist: 24 }, 2, 'slam').look(f(13), 'marah.3', 1).look(f(17), 'licik.3', 1.5); cue(f(13), 'wus', 1); cue(f(17), 'cekrek', 0.8);
   J.pose(f(20), { x: 0.6, R: [0.35, -0.2, -0.35], bend: -8, lean: -14, twist: -26 }, 2.5).look(f(20), 'ngeden.1', 1); cue(f(20), 'karet balik', 1); cue(f(20), 'pop', 0.7);
   // Rosa tetap jalan anggun, kepalanya terasa dingin. Raba, raba, menjerit.
@@ -249,8 +230,8 @@ show.shot('nyonya cantik', LADY, { join: true, fstop: 5.6, cam: [{ f: 4, eye: [8
 for (let i = 0; i < 9; i++) prop(() => heart(), (t) => { const at = hair.doc + i * 5, a = t - at, u = a / 22; if (u < 0 || u > 1) return null; return { p: D.part('crown', at).add(v(0.1 * Math.sin(a * 0.3 + i), 0.25 + u * 0.5, 0.08 * (i % 2))), s: 0.055 * Math.min(1, u * 5) * (u > 0.75 ? (1 - u) * 4 : 1), e: [0, 0.6, 0.2 * Math.sin(a * 0.4)] }; });
 export { hair };
 const inWig = (t: number) => t >= show.shotAt(hair.hook).from;
-rope(show.shotAt(hair.hook).from, hair.land, (t) => J.part('R', t), (t) => hook(t), { sag: (t) => (t > hair.back ? 0.08 : 0) });
-prop(clip, (t) => (inWig(t) && t < hair.hook ? { p: hook(t), e: [0, 0, t] } : null));
+band(show.shotAt(hair.hook).from, hair.land, (t) => J.part('R', t), (t) => hook(t), { sag: (t) => (t > hair.back ? 0.08 : 0) });
+prop(strapClip, (t) => (inWig(t) && t < hair.hook ? { p: hook(t), e: [0, 0, t] } : null));
 prop(wig, (t) => (t >= hair.back && t < hair.land ? { p: wigPath.up!(t), e: [0.4 * Math.sin(t * 0.5), t * 0.3, 0.5 * Math.sin(t * 0.7)], s: 0.95 } : t >= hair.off && t < hair.horse ? { p: wigPath.away!(t), e: [t * 0.42, 0, t * 0.3], s: 0.95 } : null));
 wear('rosa', wig, (t) => (t < hair.back ? { p: v(0, 0, 0) } : null));
 wear('jack', wig, (t) => { const u = t - hair.land; return u >= 0 && t < hair.off ? { p: v(0, 0.13 + 0.05 * Math.exp(-u / 3) * Math.cos(u * 1.4), -0.01), e: [0.1 * Math.exp(-u / 4) * Math.sin(u), 0, 0], s: [1.04, 1 - 0.2 * Math.exp(-u / 2), 1.04] } : null; });
@@ -270,10 +251,10 @@ show.shot('kena kuncinya', HOLD, { fstop: 8, tempo: [[LET, HOOK, 1.6]], cam: [{ 
   B.pose(f(-0.5), { ...flat, x: 0.05, z: 0.3, yaw: 58, hip: 0.9, A: [-0.12, 0.42, 0.3], le: 30, re: 30, hy: 0 }, 1, 'cut').look(f(-0.5), 'takut.4', 1, {}, 'cut').gaze(f(-0.5), keyPoint, 0.2, 0.1).fidget(f(0), f(LET), 1.2);
   // Napas dalam. Fokus.
   say(f(1), 'j_fokus', { nod: 0.4 }); J.pose(f(1), { sq: 0.03, hp: 6, hip: 0.97 }, 6, 'soft').pose(f(on(1, 'j_fokus', 1)), { sq: 0, hp: -4, hip: 0.92, bend: 6 }, 5).look(f(on(1, 'j_fokus', 1)), 'selidik.3', 2);
-  J.pin('R', f(GO - 4), f(LET), swingHand(w3), { in: 2, out: 0.5, stretch: 1.4 }).look(f(GO + 2), 'marah.2', 1.5); for (let i = 0; i < 4; i++) cue(f(GO + i * 3.4), 'wus', 0.35 + i * 0.12);
+  J.pin('R', f(GO - 4), f(LET), w3.hand, { in: 2, out: 0.5, stretch: 1.4 }).look(f(GO + 2), 'marah.2', 1.5); for (let i = 0; i < 4; i++) cue(f(GO + i * 3.4), 'wus', 0.35 + i * 0.12);
   pull.hook = f(HOOK); pull.from = f(PULL - 1); pull.snap = f(HOLD) + 400;
   const before = hook;
-  hook = (t) => (t < f(0) ? before(t) : t < f(LET) ? swingHook(w3)(t) : t < f(HOOK) ? mix(swingHook(w3)(f(LET)), keyRing(f(HOOK)), ease(f(LET), f(HOOK), t)).add(v(0, 0.3 * Math.sin(Math.PI * ease(f(LET), f(HOOK), t)), 0)) : keyRing(t));
+  hook = (t) => (t < f(0) ? before(t) : t < f(LET) ? w3.spin(t) : t < f(HOOK) ? swoop(w3.spin(f(LET)), keyRing(f(HOOK)), f(LET), f(HOOK), 0.3)(t) : keyRing(t));
   J.pose(f(LET - 1), { R: [0.2, 0.75, -0.4], bend: -8, lean: -5 }, 1.5).pose(f(LET + 1), { R: [0.05, -0.05, 1.12], bend: 14, lean: 10, twist: 24 }, 2, 'slam').look(f(LET + 1), 'ngeden.1', 1); cue(f(LET + 1), 'wus', 1);
   swing.kick(f(HOOK), 34, 2, 16); tug.to(f(HOOK), 0.55, 1.5, 'pop'); cue(f(HOOK), 'ting', 1); cue(f(HOOK), 'cekrek', 1);
   H.pose(f(HOOK + 1), { lid: 0.5, up: 0.5, N: [0, 0.05, 0], hp: -20 }, 3).gaze(f(HOOK + 1), keyPoint);
@@ -327,8 +308,8 @@ show.shot('melar', SNAP, { join: true, fstop: 5.6, cam: [{ f: 8, eye: [1.05, 1.9
   cue(f(snapAt + 1), 'glek', 0.9); J.kick(f(snapAt + 1), 'hsq', 0.06, 5, 3); B.kick(f(snapAt + 3), 'hsq', 0.06, 5, 3); J.look(f(SNAP - 3), 'takut.2', 1); slide.to(f(SNAP - 2.5), 0.4, 3, 'slam');
 });
 pull.snap = show.length;
-rope(show.shotAt(pull.hook).from, pull.snap + 5, (t) => (t < pull.from ? J.part('R', t) : hands(t)), (t) => hook(t));
-prop(clip, (t) => (t >= show.shotAt(pull.hook).from && t < pull.snap + 5 ? { p: hook(t), e: [0, 0, t < pull.hook ? t : 1.4] } : null));
+band(show.shotAt(pull.hook).from, pull.snap + 5, (t) => (t < pull.from ? J.part('R', t) : hands(t)), (t) => hook(t));
+prop(strapClip, (t) => (t >= show.shotAt(pull.hook).from && t < pull.snap + 5 ? { p: hook(t), e: [0, 0, t < pull.hook ? t : 1.4] } : null));
 
 /* ═════════ Gong ═════════ */
 const gong = show.length;
@@ -366,4 +347,4 @@ show.shot('gong', WOOZY, { fstop: 8, jolts: [[5, 1.2], [9, 0.8], [DROP + 4, 0.35
 const spinAt = show.find('gong').f(DROP + 9);
 wear('jack', dizzyStars, (t) => { const a = t - spinAt; return a > 0 && t < show.find('gong').f(WOOZY) ? { p: v(0, 0.36, 0), e: [0.2, a * 0.22, 0], s: Math.min(1, a / 5) } : null; });
 export const flyAway = gong + 5;
-rope(flyAway, flyAway + 16, (t) => world(v(2.2 + (t - flyAway) * 0.3, 2.6 + (t - flyAway) * 0.2, -0.4), t), (t) => world(v(2.7 + (t - flyAway) * 0.32, 2.3 + (t - flyAway) * 0.26, -0.3), t), { wave: () => 0.12 });
+band(flyAway, flyAway + 16, (t) => world(v(2.2 + (t - flyAway) * 0.3, 2.6 + (t - flyAway) * 0.2, -0.4), t), (t) => world(v(2.7 + (t - flyAway) * 0.32, 2.3 + (t - flyAway) * 0.26, -0.3), t), { wave: () => 0.12 });
