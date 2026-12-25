@@ -23,10 +23,20 @@ try {
   scene.add(sun, sun.target, new T.HemisphereLight(0xdcecff, 0xc9a878, 1.7), ground);
   const actors = new Map(), person = (key, look) => { const view = new StickmanView(), wardrobe = new Wardrobe(findLook(look), view); view.selectRing.visible = false; view.group.userData.who = key; scene.add(view.group); actors.set(key, { view, wardrobe, rig: null }); };
   for (const [k, look] of Object.entries(S?.cast ?? { a: 'jack', b: 'eli' })) person(k, look);
+  // Kuda berdiri di tempatnya, supaya pandangan yang terhalang kelihatan sejak di sini.
+  const horses = new Map();
+  for (const h of S?.horses ?? []) {
+    const { HorseModel } = await import('/src/sim/horseModel.ts'), model = new HorseModel();
+    model.setCoat(h.coat);
+    model.group.position.set(O[0] + h.x, O[1], O[2] + h.z);
+    model.group.rotation.y = (h.yaw * Math.PI) / 180;
+    horses.set(h.id, { model });
+    scene.add(model.group);
+  }
   const before = new Set(scene.children), set = S && filmSetSpec(id).build({ root: new T.Group(), scene }), added = scene.children.filter((c) => !before.has(c));
-  const cam = new T.PerspectiveCamera(40, 16 / 9, 0.05, 200), sheet = document.createElement('canvas'), g = sheet.getContext('2d'), cast = { actors, horses: new Map(), locate: () => null };
+  const cam = new T.PerspectiveCamera(40, 16 / 9, 0.05, 200), sheet = document.createElement('canvas'), g = sheet.getContext('2d'), cast = { actors, horses, locate: () => null };
   const aim = (f, eye) => {
-    const c = eye ? { eye: eye.slice(0, 3), at: eye.slice(3, 6), mm: eye[6] ?? 35 } : S.show.camera(f);
+    const c = eye ? { eye: eye.slice(0, 3), at: eye.slice(3, 6), mm: eye[6] ?? 35 } : S.show.camera(S.show.script(f));
     cam.fov = (2 * Math.atan(36 / (16 / 9) / 2 / c.mm) * 180) / Math.PI;
     cam.updateProjectionMatrix();
     cam.position.set(c.eye[0] + O[0], c.eye[1] + O[1], c.eye[2] + O[2]);
@@ -35,19 +45,23 @@ try {
   };
   const label = (text, x, y, w) => { g.font = 'bold 13px sans-serif'; g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y, w, 17); g.fillStyle = '#ffe27a'; g.fillText(text, x + 4, y + 13); };
   window.stage = {
-    sheet(a, b, step, cols, w, eye) {
+    /** Rentang frame film satu shot. */
+    span(name) { const s = S.show.find(name.replace(/_/g, ' ')); return [s.film0, s.film0 + s.filmLen - 1]; },
+    list() { return S.show.takes.map((k, i) => `${i + 1}. ${k.shots.map((s) => `${s.name} ${s.film0}+${s.filmLen} (akting ${s.len.toFixed(0)})`).join(' | ')}`).join('\n') + `\n${S.show.film24} frame film = ${(S.show.film24 / 24).toFixed(1)} detik, ${S.show.takes.length} pengambilan gambar`; },
+    sheet(a, b, step, cols, w, eyes) {
       const h = Math.round((w * 9) / 16), list = [];
-      for (let f = a; f <= b; f += step) list.push(f);
+      for (let f = a; f <= b; f += step) for (const eye of eyes ?? [null]) list.push([f, eye]);
       sheet.width = Math.min(cols, list.length) * w;
       sheet.height = Math.ceil(list.length / cols) * h;
-      list.forEach((f, i) => {
+      list.forEach(([f, eye], i) => {
         set.update(f / 24, cast);
         aim(f, eye);
         R.setSize(w, h, false);
         R.render(scene, cam);
         const x = (i % cols) * w, y = Math.floor(i / cols) * h;
         g.drawImage(canvas, x, y);
-        label(String(f), x, y, 44);
+        const t = S.show.script(f), shot = S.show.shotAt(t);
+        label(`${f}  ${shot.name} ${(t - shot.from).toFixed(0)}`, x, y, 30 + 7 * (shot.name.length + 9));
       });
       return sheet.toDataURL('image/jpeg', 0.9);
     },
@@ -78,7 +92,7 @@ try {
     check(step) {
       const ray = new T.Raycaster(), P = new T.Vector3(), Q = new T.Vector3(), N = new T.Vector3(), rows = {}, face = [[0, 0.02, 0.2], [-0.07, 0.05, 0.19], [0.07, 0.05, 0.19], [0, -0.07, 0.19], [0, 0.12, 0.17]];
       const owner = (o) => { for (let q = o; q; q = q.parent) if (q.userData.who) return q.userData.who; return o.parent?.name || 'benda'; }, spans = (l) => { const o = []; for (const x of l) { const q = o[o.length - 1]; if (q && x - q[1] <= step) q[1] = x; else o.push([x, x]); } return o.map((q) => (q[0] === q[1] ? q[0] : `${q[0]}-${q[1]}`)).join(','); };
-      for (let f = 0; f < S.show.length; f += step) {
+      for (let f = 0; f < S.show.film24; f += step) {
         set.update(f / 24, cast);
         const row = (rows[aim(f).shot.name] ??= {}), solid = [];
         scene.updateMatrixWorld(true);

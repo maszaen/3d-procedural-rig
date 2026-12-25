@@ -28,6 +28,9 @@ export interface HenModel {
   body: T.Group;
   head: T.Group;
   jaw: T.Group;
+  /** paruh atas, dan rongga mulut yang tampak saat menganga */
+  bill: T.Group;
+  maw: T.Object3D;
   comb: T.Group;
   wattle: T.Group;
   wings: T.Group[];
@@ -130,8 +133,10 @@ export function henModel(): HenModel {
   skull.ball(plume, [0, 0, 0], [H, H * 1.04, H * 1.05], undefined, 28);
   skull.ball(plume, [0, -0.02, -0.006], [H * 0.98, H * 0.8, H * 0.96]);
   const top = new T.ConeGeometry(0.027, 0.07, 20); top.rotateX(Math.PI / 2); top.scale(1, 0.78, 1);
-  skull.add(beak, top, [0, -0.004, H + 0.024], [0.16, 0, 0]);
   head.add(skull.done());
+  // Paruh atas dan rongga mulutnya terpisah, supaya bisa menganga jauh lebih lebar dari ayam sungguhan.
+  const bill = new T.Group(), maw = new Toy(OUT * 0.5).ball(toon(0x8e2430), [0, 0, 0], [0.024, 0.021, 0.012], undefined, 20).ball(pink, [0, -0.011, 0.007], [0.014, 0.006, 0.009], undefined, 14).done();
+  bill.position.set(0, -0.004, H - 0.006); bill.add(new Toy(OUT).add(beak, top, [0, 0, 0.03], [0.16, 0, 0]).done()); maw.position.set(0, -0.012, H - 0.002); head.add(bill, maw);
   const low = new Toy(OUT * 0.8), under = new T.ConeGeometry(0.021, 0.05, 18); under.rotateX(Math.PI / 2); under.scale(1, 0.5, 1); under.translate(0, 0, 0.026);
   low.add(beak, under).ball(pink, [0, 0.005, 0.02], [0.01, 0.004, 0.018], undefined, 12);
   jaw.position.set(0, -0.019, H - 0.006); jaw.add(low.done());
@@ -173,5 +178,5 @@ export function henModel(): HenModel {
     f.rod(leg, [0, 0.008, 0], [0, 0.0065, -0.036], 0.008, 0.0055, 10).ball(leg, [0, 0.01, 0], 0.0115, undefined, 12);
     const g = new T.Group(); g.add(f.done()); root.add(g); feet.push(g);
   }
-  return { root, body, head, jaw, comb, wattle, wings, tips, tail, thighs, shanks, feet, lids, brows, pupils, bendNeck };
+  return { root, body, head, jaw, bill, maw, comb, wattle, wings, tips, tail, thighs, shanks, feet, lids, brows, pupils, bendNeck };
 }

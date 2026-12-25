@@ -14,6 +14,8 @@ const DEG = Math.PI / 180, BASE = {
   /** kepala terhadap tempat biasanya: kiri, atas, depan (m) */
   nx: 0, ny: 0, nz: 0, hy: 0, hp: 0, hr: 0, hsq: 0,
   beak: 0, comb: 0, tail: 0,
+  /** menganga lebar: paruhnya membesar, rongga mulutnya kelihatan. 0..1 */
+  gape: 0,
   /** sayap: 0 = terlipat, 1 = terbentang mendatar, 1.8 = ke atas. `fold` = ujung menekuk ke depan */
   wl: 0, wr: 0, fl: 0, fr: 0,
   /** kelopak 0..1 (tidak pernah 0), alis: galak − memelas +, tinggi alis, pupil */
@@ -148,7 +150,10 @@ export class Hen {
     const mid = vc.copy(baseN).add(headP).multiplyScalar(0.5).add(va.set(0, 0.052, -0.052).applyQuaternion(whole)).clone();
     m.bendNeck(baseN.add(va.set(0, -0.03, -0.035).applyQuaternion(m.body.quaternion)), mid, headP.clone().add(va.set(0, -0.018, -0.014).applyQuaternion(m.head.quaternion)), g('lump'), 0.05, g('thick'));
     // Wajah.
-    m.jaw.rotation.x = 0.06 + 0.95 * Math.max(0, g('beak'));
+    const gape = clamp(g('gape'), 0, 1.3);
+    m.jaw.rotation.x = 0.06 + 0.95 * Math.max(0, g('beak')) + 0.95 * gape; m.jaw.scale.setScalar(1 + 1.3 * gape);
+    m.bill.rotation.x = -0.62 * gape; m.bill.scale.setScalar(1 + 1.1 * gape);
+    m.maw.visible = gape > 0.02; m.maw.scale.setScalar(Math.max(0.01, 2.1 * gape));
     m.comb.rotation.x = (-10 + 20 * wob(5, 1.4) + 36 * g('comb')) * DEG; m.wattle.rotation.x = (14 * waddle + 12 * wob(6, 1.6)) * DEG;
     const lid = clamp(g('lid'), 0.16, 1.05), brow = g('brow'), by = g('browY'), blink = this.blink(t);
     for (let i = 0; i < 2; i++) {

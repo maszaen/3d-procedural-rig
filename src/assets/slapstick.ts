@@ -23,6 +23,20 @@ export function creamFace() {
   for (const [yaw, pitch, r] of spots) { const a = (yaw * Math.PI) / 180, b = (pitch * Math.PI) / 180; t.ball(m, [Math.sin(a) * Math.cos(b) * R, Math.sin(b) * R, Math.cos(a) * Math.cos(b) * R], [r, r * (0.8 + rnd() * 0.3), r * 0.42], [-b, a, 0], 18); }
   return t.done();
 }
+/** Pai yang mendarat di lensa: krim bergulung, ceri, dan pinggiran kulit pai. Lebar 1 = selebar bingkai, menghadap +z.
+ *  Warnanya rata tanpa cahaya, supaya sama sebelum dan sesudah potongan kamera di baliknya. */
+export function lensPie() {
+  const flat = (color: number) => new T.MeshBasicMaterial({ color, toneMapped: false }), cream = flat(C.cream), fold = flat(0xdcc094), light = flat(0xffffff), crust = flat(C.crust), dark = flat(C.dark), red = flat(C.red), t = new Toy(0.007), rnd = mulberry32(23);
+  t.ball(cream, [0, 0, -0.08], [0.86, 0.6, 0.03], undefined, 64);
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; t.ball(i % 2 ? crust : dark, [Math.cos(a) * 0.86, Math.sin(a) * 0.6, -0.06], [0.075, 0.062, 0.03], undefined, 14); }
+  const roll = (x: number, y: number, z: number, r: number) => {
+    const turn = rnd() * 6.28, path = Array.from({ length: 26 }, (_, i): P3 => { const u = i / 25, a = turn + u * 10.4, d = r * (0.86 - 0.8 * u); return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.92, z + 0.3 * r * Math.sqrt(1 - (0.86 - 0.8 * u) ** 2)]; });
+    t.ball(cream, [x, y, z], [r, r * 0.92, r * 0.3], undefined, 30).tube(fold, path, r * 0.045, false, 90);
+  };
+  for (const [n, rx, ry, r, z] of [[15, 0.67, 0.44, 0.135, -0.05], [10, 0.43, 0.27, 0.13, -0.01], [5, 0.2, 0.12, 0.115, 0.03]]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + z * 7; roll(Math.cos(a) * rx, Math.sin(a) * ry, z, r * (0.92 + 0.16 * rnd())); }
+  t.ball(red, [0, 0.01, 0.1], [0.088, 0.086, 0.05], undefined, 30).ball(light, [-0.03, 0.045, 0.14], [0.016, 0.022, 0.012], [0, 0, -0.6], 14).tube(dark, [[0.01, 0.08, 0.12], [0.03, 0.14, 0.13], [0.075, 0.18, 0.13]], 0.007);
+  return t.done(false);
+}
 /** Cipratan lengket, menghadap +z. */
 export function splat(color: number, r = 0.12, seed = 1) {
   const t = new Toy(0.004), m = toon(color), rnd = mulberry32(seed * 91 + 7);

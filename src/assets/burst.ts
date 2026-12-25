@@ -6,7 +6,7 @@ import * as T from 'three';
 import { mulberry32 } from '../sim/mathx';
 import { inkMaterial, toon } from './toy';
 
-export type BurstKind = 'puff' | 'star' | 'feather' | 'crumb' | 'shell' | 'drop' | 'corn' | 'cream';
+export type BurstKind = 'puff' | 'star' | 'feather' | 'crumb' | 'shell' | 'drop' | 'butter' | 'corn' | 'cream';
 interface Bit { t: number; life: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; r0: number; r1: number; spin: number; seed: number; floor: number }
 export interface BurstOpts { n?: number; speed?: number; up?: number; size?: number; life?: number; dir?: [number, number, number]; spread?: number; floor?: number; box?: number }
 
@@ -26,6 +26,7 @@ const SHAPE: Record<BurstKind, { geo: () => T.BufferGeometry; color: number; ink
   crumb: { geo: () => new T.IcosahedronGeometry(1, 0), color: 0xd79a4e, ink: 1.16, g: 9, drag: 0.02, life: 30, up: 1.6 },
   shell: { geo: shell, color: 0xfdf3df, ink: 0, g: 9, drag: 0.03, life: 30, up: 1.7 },
   drop: { geo: () => { const g = new T.SphereGeometry(1, 12, 10); g.scale(0.7, 1.15, 0.7); return g; }, color: 0xa9dcf5, ink: 1.16, g: 8, drag: 0.02, life: 16, up: 1.2 },
+  butter: { geo: () => { const g = new T.SphereGeometry(1, 12, 10); g.scale(0.7, 1.15, 0.7); return g; }, color: 0xffd35a, ink: 1.16, g: 8, drag: 0.02, life: 16, up: 1.2 },
   corn: { geo: () => { const g = new T.SphereGeometry(1, 12, 9); g.scale(0.8, 1, 0.62); return g; }, color: 0xffcf33, ink: 1.16, g: 9, drag: 0.02, life: 30, up: 1.4 },
   cream: { geo: () => new T.SphereGeometry(1, 12, 9), color: 0xfff6e6, ink: 1.12, g: 9, drag: 0.02, life: 26, up: 1.6 },
 };

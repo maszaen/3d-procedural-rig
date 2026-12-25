@@ -70,6 +70,9 @@ interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at:
 interface Hop { t0: number; t1: number; h: number }
 interface Layer { key: BodyKey; t0: number; t1: number; in: number; out: number; add: boolean; fn: (t: number, u: number) => number }
 interface Gaze { t: number; d: number; to: GazeAt; head: number }
+/** Bentuk mulut saat bicara: terbuka 0..1, membulat 0..1. */
+export interface Mouth { open: number; round: number }
+interface Talk { t0: number; t1: number; at: (t: number) => Mouth; nod: number }
 export type GazeAt = null | V3 | ((t: number) => T.Vector3);
 
 export interface HumanOpts {
@@ -85,7 +88,7 @@ export interface HumanOpts {
 const Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
 const qa = new T.Quaternion(), qb = new T.Quaternion(), qBody = new T.Quaternion(), qYaw = new T.Quaternion(), qChest = new T.Quaternion();
 const va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), vd = new T.Vector3(), pole = new T.Vector3(), goal = new T.Vector3();
-const qSpace = new T.Quaternion(), one = new T.Vector3(), eul = new T.Euler();
+const qSpace = new T.Quaternion(), one = new T.Vector3(), eul = new T.Euler(), mInv = new T.Matrix4(), vs = new T.Vector3();
 
 /** Dua ruas dengan batas regang. Lebih jauh dari jangkauan = lurus dan memanjang, seperti karet. */
 function limb(root: T.Vector3, to: T.Vector3, l1: number, l2: number, poleDir: T.Vector3, stretch: number, mid: T.Vector3, end: T.Vector3) {
@@ -120,12 +123,16 @@ export class Human {
   private layers: Layer[] = [];
   private gazes: Gaze[] = [];
   private blinks: Array<[number, number]> = [];
+  private talks: Talk[] = [];
   /** Saat pose dipotong langsung. Yang tertinggal (tangan, kepala, topi, langkah) tidak boleh terbawa melewatinya. */
   private cuts: number[] = [];
   private rows?: Float32Array;
   private from = 0;
   private to = 0;
   space?: (t: number) => T.Matrix4;
+  /** Tinggi permukaan di (x, z) ruang set, `on` = tinggi pijakan tokoh ini sekarang (yang jauh di atasnya bukan pijakannya). Bila diisi, telapak, ujung sepatu,
+   *  dan tangan tidak pernah turun di bawahnya, juga di tengah jatuh, duduk, atau berguling. */
+  surface?: (x: number, z: number, on: number) => number;
   /** hasil hitungan terakhir */
   readonly wp: WorldPose = createWorldPose();
   readonly params = { ...CALM } as FaceParams & FaceExtra;
@@ -183,6 +190,20 @@ export class Human {
     this.blinks.push([t, frames]);
     return this;
   }
+  /** Bicara dari `t0` sampai `t1`. `at` memberi bentuk mulut, `nod` = seberapa kepala ikut mengangguk di suku kata keras. */
+  talk(t0: number, t1: number, at: (t: number) => Mouth, nod = 1) {
+    this.talks.push({ t0, t1, at, nod });
+    return this;
+  }
+  /** Gerak kecil orang yang sedang menyimak atau menunggu: berat badan pindah, kepala dan tangan tidak pernah diam. */
+  fidget(t0: number, t1: number, amp = 1) {
+    const s = this.home.seed;
+    for (let t = t0 + 3 + (s % 5), i = 0; t < t1 - 4; t += 9 + ((i * 7 + s * 3) % 8), i++) {
+      const k = i % 2 ? 1 : -1;
+      this.kick(t, 'hr', 2.6 * k * amp, 1.1, 9).kick(t + 2, 'hp', (i % 3 ? -2.4 : 2) * amp, 1.5, 7).kick(t, 'ox', 0.012 * k * amp, 0.9, 10).kick(t + 1, i % 3 === 1 ? 'ly' : 'ry', 0.045 * amp, 1.6, 7);
+    }
+    return this;
+  }
   /** Tangan atau kaki menempel ke titik yang boleh bergerak. */
   pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; pitch?: number } = {}) {
     const p = Array.isArray(at) ? new T.Vector3(...at) : null;
@@ -213,7 +234,8 @@ export class Human {
 
   /* ───────── menghitung ───────── */
 
-  private get(k: BodyKey, t: number) {
+  /** Nilai satu kanal pada frame `t`, sudah termasuk lapisan di atasnya. */
+  get(k: BodyKey, t: number) {
     let v = this.body.ch[k].at(t);
     for (const l of this.layers) {
       if (l.key !== k || t < l.t0 || t > l.t1) continue;
@@ -377,6 +399,8 @@ export class Human {
     let hy = g('hy', 0.8) + wob(3, 0.7) * 1.6, hp = g('hp', 0.9) + breath * 0.8 + wob(4, 0.6) * 1.2;
     const hr = g('hr', 1) + wob(5, 0.5) * 1.3 + lagL * 40;
     hp -= bend * 0.2 + lagF * 46;
+    const word = this.mouth(t);
+    if (word) { hp += 5.5 * word.nod * (word.open - 0.3); hy += 1.6 * word.nod * Math.sin(t * 0.37 + seed); }
     const eye = this.eyes(t, yaw, hy, hp);
     hy += eye.turnY; hp += eye.turnP;
     wp.headQ.copy(qBody).multiply(qb.setFromEuler(eul.set(-hp * DEG, hy * DEG, -hr * DEG, 'YXZ')));
@@ -390,6 +414,18 @@ export class Human {
     } else qSpace.identity();
     const bodyQ = qBody.premultiply(qSpace), chestQ = qChest.premultiply(qSpace), pelvis = wp.pelvis;
     this.squash.floor = m ? vb.set(g('x'), this.home.y, g('z')).applyMatrix4(m).y : this.home.y;
+    const back = m && this.surface ? mInv.copy(m).invert() : null, on = this.floorAt(t);
+    /** Tinggi sendi di atas permukaan di bawahnya, setelah diangkat bila kurang dari `gap`. */
+    const above = (p: T.Vector3, gap: number) => {
+      vs.copy(p).sub(pelvis).multiplyScalar(s).add(pelvis);
+      if (back) vs.applyMatrix4(back);
+      const h = vs.y - this.surface!(vs.x, vs.z, on);
+      if (h >= gap - 1e-4) return h;
+      vs.y += gap - h;
+      if (m) vs.applyMatrix4(m);
+      p.copy(vs).sub(pelvis).multiplyScalar(1 / s).add(pelvis);
+      return gap;
+    };
     wp.groundY = this.squash.floor;
 
     const spine = new T.Vector3(0, 1, 0).applyQuaternion(chestQ);
@@ -419,6 +455,10 @@ export class Human {
         ground.lerp(f, free);
         toe.lerp(tdir, free).normalize();
         pole.lerp(new T.Vector3(sd * 0.22, 0.1, 1).applyQuaternion(bodyQ), free);
+      }
+      if (this.surface) {
+        const least = (0.012 - above(ground, s * DIM.ankleH) / s) / DIM.footLen;
+        if (toe.y < least) { const flat = Math.hypot(toe.x, toe.z) || 1, wide = Math.sqrt(Math.max(0, 1 - least * least)) / flat; toe.set(toe.x * wide, least, toe.z * wide); }
       }
       let legStretch = 1.02;
       for (const p of this.pins) {
@@ -450,6 +490,7 @@ export class Human {
       pole.applyQuaternion(chestQ);
       h.x *= sd;
       const hand = h.multiplyScalar(ARM).applyQuaternion(chestQ).add(shoulder);
+      if (this.surface) above(hand, s * 0.05);
       let stretch = Math.max(1, r);
       for (const p of this.pins) {
         if (p.limb !== (i ? 'R' : 'L')) continue;
@@ -511,11 +552,29 @@ export class Human {
     return { x, y, turnY, turnP };
   }
 
+  /** Mulut yang sedang bicara, atau null. Diperhalus dua frame supaya bibirnya tidak bergetar. */
+  private mouth(t: number) {
+    const q = this.talks.find((k) => t >= k.t0 && t < k.t1);
+    if (!q) return null;
+    const a = q.at(t), b = q.at(t - 0.7), fade = Math.min(1, (t - q.t0) / 1.5, (q.t1 - t) / 2);
+    return { open: (a.open * 0.6 + b.open * 0.4) * fade, round: a.round * 0.6 + b.round * 0.4, live: fade, nod: q.nod };
+  }
+
   private mood(t: number, x: number, y: number) {
     const p = this.params as unknown as Record<string, number>;
     for (const k of Object.keys(CALM) as FaceKey[]) p[k] = this.face.ch[k].at(t);
     p.lookX = x; p.lookY = y;
     p.phase = t;
+    // Bicara: rahang mengikuti rekamannya, rasa di mata, alis, dan lengkung bibir tetap milik wajahnya.
+    const word = this.mouth(t);
+    if (word) {
+      const k = word.live, u = word.open, wide = lerp(0.62, 0.2, word.round), keep = p.mouthOpen > 0.7 ? 0.35 : 0;
+      p.mouthOpen = lerp(p.mouthOpen, Math.max(0.02, keep + u * (1.05 - keep * 0.6)), k);
+      p.mouthW = lerp(p.mouthW, clamp(p.mouthW * 0.45 + wide * 0.6, 0.18, 0.95), k);
+      p.mouthRound = lerp(p.mouthRound, clamp((word.round - 0.45) * 1.7, 0, 1), k);
+      p.teeth = lerp(p.teeth, u > 0.25 ? 0.75 : 0.3, k); p.tongue = lerp(p.tongue, u > 0.45 ? 0.7 : 0, k);
+      for (const q of ['grit', 'wave', 'lick', 'puff', 'drool']) p[q] *= 1 - k * (q === 'puff' ? 0.6 : 0.9);
+    }
     let open = 1;
     for (const [b, n] of this.blinks) if (t >= b && t <= b + n) open = Math.min(open, Math.abs(((t - b) / n) * 2 - 1) * 0.9);
     p.eyeOpen = clamp(p.eyeOpen * (p.happy > 0.6 ? 1 : open), 0, 1.1);

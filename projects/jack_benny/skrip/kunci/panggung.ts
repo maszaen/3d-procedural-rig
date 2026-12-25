@@ -6,6 +6,7 @@ import { Channel } from 'rigmo/sim/acting/curve';
 import { Hen } from 'rigmo/sim/acting/hen';
 import { Human, type V3 } from 'rigmo/sim/acting/human';
 import { Show } from 'rigmo/sim/acting/show';
+import LINES from './ucapan.json';
 
 /** Tengah kereta di Copper Valley: persimpangan Main Street, gereja dan gunung di belakangnya. */
 export const ORIGIN: V3 = [-1.5, 0, 1.6];
@@ -31,12 +32,17 @@ export const onWagon = (t: number) => m1.makeTranslation(ORIGIN[0], ORIGIN[1] + 
   .multiply(m2.makeRotationFromEuler(new T.Euler(sway.at(t) * DEG, 0, tilt.at(t) * DEG))).clone();
 const still = new T.Matrix4().makeTranslation(...ORIGIN);
 export const onGround = () => still;
+/** Titik dunia → ruang set, untuk sasaran kamera. */
+export const inSet = (p: T.Vector3) => v(p.x - ORIGIN[0], p.y - ORIGIN[1], p.z - ORIGIN[2]);
+/** Laju penjual permen, meter per frame akting. */
+export const CANDY = 0.1;
 /** Titik ruang kereta di dunia. */
 export const world = (p: T.Vector3 | V3, t: number) => (Array.isArray(p) ? v(...p) : p.clone()).applyMatrix4(onWagon(t));
 /** Titik dunia di ruang kereta. */
 export const local = (p: T.Vector3, t: number) => p.clone().applyMatrix4(onWagon(t).invert());
 
-export const show = new Show();
+/** Satu frame akting = 1,4 frame film. Naikkan untuk film yang lebih tenang. Musik pasarnya sepuluh frame akting per ketukan. */
+export const show = new Show(1.4);
 export const jack = new Human('jack', { x: 0.4, y: F, z: 0.42, yaw: 0, scale: 1.04, seed: 1, space: onWagon });
 export const benny = new Human('benny', { x: -0.4, y: F, z: 0.42, yaw: 0, scale: 0.97, seed: 5, space: onWagon });
 export const walt = new Human('walt', { x: 2.93, y: F, z: 0.1, yaw: 90, scale: 1.05, seed: 9, space: onWagon });
@@ -48,6 +54,15 @@ export const hank = new Human('hank', { x: 40, y: 0, z: 1, yaw: 90, scale: 1.06,
 export const doc = new Human('doc', { x: 40, y: 0, z: 2, yaw: 90, scale: 1, seed: 11, space: onGround });
 export const hen = new Hen('hen', { x: NEST[0], y: NEST[1], z: NEST[2], yaw: -90, scale: 1.12, seed: 2 }, onWagon);
 export const people = { jack, benny, walt, moe, rosa, billy, clara, hank, doc };
+/** Pijakan gerobak dan tangganya; tepinya melandai sejengkal supaya kaki turun halus. Yang di tanah tidak terangkat ke lantai gerobak. */
+const slope = (d: number) => Math.min(1, Math.max(0, 1 - d / 0.12));
+export const surface = (x: number, z: number, on: number) => {
+  let top = 0;
+  if (on > F - 0.3) top = F * slope(Math.max(JAIL.back - 0.06 - x, x - 3.3, Math.abs(z) - 0.95));
+  for (const [sx, sy] of JAIL.steps) if (on > sy - 0.1) top = Math.max(top, sy * slope(Math.max(Math.abs(x - sx) - 0.15, Math.abs(z) - 0.42)));
+  return top;
+};
+for (const h of [jack, benny, moe, rosa, billy, clara, hank, doc]) h.surface = surface;
 
 /** Percikan dan bunyi. `cue` dicatat untuk musik dan efek suara. */
 export const bursts = new Bursts(1887);
@@ -55,6 +70,36 @@ export interface Cue { t: number; name: string; gain: number; at?: V3 }
 export const cues: Cue[] = [];
 export function cue(t: number, name: string, gain = 1, at?: T.Vector3 | V3) {
   cues.push({ t, name, gain, at: at instanceof T.Vector3 ? (at.toArray() as V3) : at });
+}
+
+// ── Dialog ──
+interface Line { who: string; text: string; at: number; len: number; words: number[]; o: string; r: string }
+export type LineId = keyof typeof LINES;
+const book = LINES as unknown as Record<LineId, Line>;
+/** Panjang ucapan, detik film. Beberapa id = dijumlah. */
+export const secs = (...ids: LineId[]) => ids.reduce((s, id) => s + book[id].len, 0);
+/** Kapan kata ke-n mulai, detik film dari awal ucapannya. */
+export const word = (id: LineId, n: number) => book[id].words[Math.min(n, book[id].words.length - 1)] ?? 0;
+/** Detik film → frame akting. */
+export const beat = (sec: number) => (sec * 24) / show.pace;
+/** Ucapan berurutan: [id, jeda sesudahnya dalam frame akting]. Kembalian: frame mulai tiap ucapan, lalu frame selesainya. */
+export const queue = (from: number, ...list: Array<[LineId, number]>) => { const at: number[] = []; let t = from; for (const [id, gap] of list) { at.push(t); t += beat(secs(id)) + gap; } return [...at, t]; };
+/** Frame saat kata ke-n diucapkan, kalau ucapannya mulai di `from`. */
+export const on = (from: number, id: LineId, n: number) => from + beat(word(id, n));
+export interface Voice { t: number; id: LineId; who: string; gain: number }
+export const voices: Voice[] = [];
+/** Yang bicara di luar pemeran utama, misalnya penjual permen. */
+export const extrasTalk: Record<string, Array<(h: Human) => void>> = {};
+/** Tokoh pemilik baris `id` mengucapkannya mulai frame `t`: suaranya masuk campuran, mulutnya mengikuti rekaman. Kembalian: frame selesai. */
+export function say(t: number, id: LineId, o: { gain?: number; nod?: number } = {}) {
+  const l = book[id], end = t + show.frames(l.len), who = people[l.who as keyof typeof people] as Human | undefined;
+  voices.push({ t, id, who: l.who, gain: o.gain ?? 1 });
+  const speak = (h: Human) => h.talk(t, end + 1, (q) => {
+    const x = Math.max(0, show.film(q) - show.film(t)), i = Math.min(l.o.length - 1, Math.floor(x)), j = Math.min(l.o.length - 1, i + 1), u = x - Math.floor(x), at = (d: string) => (Number(d[i]) * (1 - u) + Number(d[j]) * u) / 9;
+    return { open: at(l.o), round: at(l.r) };
+  }, o.nod ?? 1);
+  if (who) speak(who); else (extrasTalk[l.who] ??= []).push(speak);
+  return end;
 }
 
 /** Ayunan kunci di pinggang Walt, derajat. */

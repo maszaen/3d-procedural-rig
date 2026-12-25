@@ -1,6 +1,7 @@
-# Jack & Benny · 01 · The Key
+# Jack & Benny · 01 · Kuncinya!
 
-Film anak tanpa dialog. 128 detik, 24 fps, 16:9, 51 shot. Id scene `jb_01_kunci`, map Copper Valley, look `ceria`.
+Film anak berbahasa Indonesia. 8 menit (478,7 detik), 24 fps, 16:9, 22 gambar panjang untuk 51 adegan. Id scene
+`jb_01_kunci`, map Copper Valley, look `ceria`.
 
 ## Cerita
 
@@ -9,61 +10,66 @@ bangku kusir dengan kunci di pinggangnya. Kuncinya cuma sejengkal. Setiap akal m
 
 | Babak | Berkas | Kejadian |
 | --- | --- | --- |
-| 1 | `a_buka.ts` | Pasar. Bosan. Penjual permen lewat, perut Benny berbunyi. Kilau kunci mengenai muka Jack |
+| 1 | `a_buka.ts` | Pasar. Baru lima menit dan Benny sudah lapar. Penjual permen lewat. Kilau kunci mengenai muka Jack |
 | 2 | `b_tangan.ts` | Tangan kurang panjang. Diseruduk, kepalanya lolos dari jeruji dan bertemu ayam. Ditarik sampai melar |
 | 3 | `c_karet.ts` | Karet suspender jadi pancing: pai Moe, wig Rosa (mendarat di kuda, Doc jatuh hati), lalu kuncinya, lalu gong |
-| 4 | `d_jagung.ts` | Jejak jagung. Ayamnya mengambilkan kunci, hampir sampai di tangan, ditelan |
+| 4 | `d_jagung.ts` | Jejak jagung. Ayamnya mengambilkan kunci. Kuncinya melayang, diam sebentar di udara, lalu jatuh ke paruh yang menganga |
 | 5 | `e_telur.ts` | Ayam dikocok, jadi senapan telur. Moe, Rosa, dan Billy kena. Telur terakhir berisi kunci |
-| 6 | `f_bebas.ts` | Klik. Benny melompat keluar, mencium tanah, lalu jadi keset. Joget. Bayangan. Semua korban sudah menunggu |
-| 7 | `g_kejar.ts` | Keliling kereta sampai mengejar yang mengejar. Terkepung. Satu-satunya tempat aman: kandangnya sendiri |
+| 6 | `f_bebas.ts` | Klik. Benny melompat keluar, mencium tanah, lalu jadi keset. Bayangan. Semua korban sudah menunggu |
+| 7 | `g_kejar.ts` | Satu putaran penuh sampai mengejar yang mengejar. Terkepung. Satu-satunya tempat aman: kandangnya sendiri |
 | 8 | `h_tutup.ts` | Lega. Puk. Ayamnya ikut terkunci di dalam |
 
-Yang diulang supaya anak menunggu: kunci berkilau (ting), benjol Jack, wig di kepala Dusty, Walt yang tidak pernah bangun
-di saat yang tepat.
+Yang diulang supaya anak menunggu: kunci berkilau (ting), benjol Jack, wig di kepala Dusty, dan "kuncinya... aman...".
 
 ## Aturan film ini
 
-- Semua gerak ada sebabnya di layar. Ekspresi ganti tiap 0,2 sampai 0,5 detik, tiap rasa punya beberapa wajah.
+- **Tempo**: `new Show(1.4)`, jadi gerak ditulis pada 24 frame akting per detik dan diputar 1,4 kali lebih lambat. Setelah
+  kejadian penting ada `wait` supaya anak sempat mengerti sebab dan akibatnya, saat puncak ada `tempo` (gerak lambat).
+- **Kamera**: gambar panjang yang berputar, zoom, dan mengikuti benda (kunci, telur, pai). Potongan hanya untuk lompat tempat.
+- **Badan**: kaki tidak pernah di bawah pijakannya, kepala tidak menembus jeruji belakang, jatuh lebih dari 60 cm secepat
+  gravitasi sungguhan.
+- Semua gerak ada sebabnya di layar. Tiap rasa punya beberapa wajah. Saat ekspresi berganti, mukanya menghadap kamera.
 - Kelopak mata atas selalu terlihat. Mata melotot (`syok`) cuma untuk kejadian yang benar-benar mengagetkan, paling lama
-  sepuluh frame. `npm test jack-benny` menjaganya.
+  sepuluh frame.
 - Selalu ada paling sedikit dua kegiatan di latar, dan semua orang yang terlihat bergerak.
-- Kunci dan tangan yang mengejarnya selalu terlihat di gambar yang sama. Saat ekspresi berganti, mukanya menghadap kamera.
+
+`npm test jack-benny` menjaga semuanya.
 
 ## Isi folder
 
 | Bagian | Berkas |
 | --- | --- |
-| Tempat, pemain, benda lepas, jadwal bunyi | `panggung.ts` |
+| Tempat, pemain, benda lepas, dialog, jadwal bunyi | `panggung.ts` |
 | Yang digambar tiap frame: kereta, kunci, telur, wig, noda, kilau, lingkaran tamat | `set.ts` |
 | Judul dan kilau | `judul.ts` |
-| Pasar dan 28 warganya | `pasar.ts`, `lari.ts` |
+| Pasar dan 34 warganya | `pasar.ts`, `lari.ts` |
 | Rosa, Moe, Billy, dan penjual permen sebelum giliran mereka | `sela.ts` |
 | Dusty | `kuda.ts` |
 | Kamera dan pemeran untuk Studio | `scene.ts` |
-| Suara | `bunyi.ts` (jadwal), `musik.py`, `efek.py`, `celetuk.py`, `suara.py` → `media/the-key.mp3` |
+| Ucapan: teks, waktu tiap kata, bentuk mulut | `ucapan.json`, dibuat `ucapan.py` → `media/dialog.mp3` |
+| Mix jadi | `bunyi.ts` (jadwal), `efek.py`, `suara.py` → `media/the-key.mp3` |
 
-Letak ditulis relatif ke tengah kereta: +x ke kuda, +z ke penonton. Waktu dalam frame. Mengubah panjang satu shot menggeser
-semua sesudahnya, termasuk suaranya.
+Letak ditulis relatif ke tengah kereta: +x ke kuda, +z ke penonton. Mengubah panjang satu adegan menggeser semua sesudahnya,
+termasuk suaranya: angka di `SCORE` dan `CALM` (`suara.py`) memakai frame film.
+
+## Suara
+
+| Tokoh | Suara ElevenLabs (Eleven v4) |
+| --- | --- |
+| Jack, Benny | Agus, Alqis |
+| Sheriff Walt, Moe, Rosa, Billy | Bowo, kurnia, Sekar, Lunetta |
+| Doc, Clara, Hank, penjual permen | Yudo, Bombolong, Jatmiko, Bangnik |
+
+201 ucapan dibuat dari akun ElevenLabs pemilik project. Musik dan 50 efeknya disimpan di `public/audio` dan terdaftar di
+[library.ts](../../../../src/sound/library.ts), jadi film lain bisa memakainya dari menu Audio. Efek kecil disintesis
+`efek.py` dengan bank FluidR3 GM (MIT). Huruf judul dari Rye (OFL).
 
 ## Mengubah lalu membuat ulang
 
 ```bash
 npm run scene -- jack_benny/kunci            # gerak dan pemeran, kamera di Studio dibiarkan
 npm run scene -- jack_benny/kunci --kamera   # kamera ikut ditulis ulang dari kode
-npm run film  -- jack_benny jb_01_kunci --lembar=7
+npm run film  -- jack_benny jb_01_kunci --lembar=12
 npm run ts    -- projects/jack_benny/skrip/kunci/bunyi.ts jadwal.json
-python projects/jack_benny/skrip/kunci/suara.py jadwal.json FluidR3_GM.sf2 <folder take> projects/jack_benny/media/the-key.mp3
+python projects/jack_benny/skrip/kunci/suara.py jadwal.json FluidR3_GM.sf2 projects/jack_benny/media/the-key.mp3
 ```
-
-Panjang shot berubah = jadwal bunyi, campuran suara, dan `npm run scene ... --kamera` dibuat ulang bertiga.
-
-## Sudah dicek (2026-12-24)
-
-- Seluruh 3080 frame dirender 1280×720 di Copper Valley. Tiap shot dilihat dari render akhirnya setiap 2 sampai 6 frame
-  (paling jarang 0,25 detik), aksi cepat setiap 1 sampai 3 frame. Belum setiap frame.
-- Suara: -15,5 LUFS, puncak -1,2 dB, tidak ada bagian kosong, dan tepat dengan gambarnya. Ini hasil ukur, belum didengar
-  dengan telinga di speaker atau HP.
-- Terbuka dan tergambar sama di browser dan di aplikasi desktop.
-
-Musik ditulis sendiri untuk film ini dan dimainkan bank instrumen FluidR3 GM (MIT, paket `fluid-soundfont-gm`). Celetukan
-tokoh dibuat Kokoro 82M (Apache 2.0) lalu dinaikkan nadanya. Huruf judul dari Rye (OFL).
