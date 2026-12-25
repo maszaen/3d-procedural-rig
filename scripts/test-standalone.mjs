@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { ALL_FORMATS, FilePathSource, Input } from 'mediabunny';
+import { ALL_FORMATS, EncodedPacketSink, FilePathSource, Input } from 'mediabunny';
 import { clean, installed, quit, root, start } from './desktop-app.mjs';
 
 const t0 = Date.now(), cli = join(process.cwd(), 'scripts', 'rigmo.mjs'), sound = join(process.cwd(), 'public', 'audio', 'sfx', 'horse_snort.mp3');
@@ -139,14 +139,29 @@ try {
   await until((S) => S.motionClips.length === 1);
   ok(await S((S) => S.motionClips[0].data.judul === 'Tempat Uji'), 'grafis masuk lagi dengan isinya');
 
-  /* Render ke tempat pilihan, tanpa program lain. */
-  const said = await rigmo('render', '--keluar=hasil/film uji.mp4', '--ukuran=720', '--dari=2', '--sampai=14').catch((e) => { throw new Error(e.stderr || e.message); });
-  const film = join(root, 'hasil', 'film uji.mp4');
-  ok(said.includes('12 frame tersimpan') && existsSync(film), 'rigmo render');
-  const input = new Input({ source: new FilePathSource(film), formats: ALL_FORMATS }), v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
-  ok((await v.computePacketStats()).packetCount === 12 && (await v.getDisplayWidth?.() ?? v.displayWidth) === 1280, 'gambar lengkap');
-  ok(Math.abs((await a.computeDuration()) - 0.5) < 0.1, `suara sepanjang gambarnya: ${await a.computeDuration()}`);
+  /* Render ke tempat pilihan, dengan pengode bawaan. Lalu sekali lagi seandainya pengode itu tidak bisa dijalankan. */
+  const render = async (name, from, to, ...more) => {
+    const said = await rigmo('render', `--keluar=hasil/${name}.mp4`, '--ukuran=360', `--dari=${from}`, `--sampai=${to}`, ...more).catch((e) => { throw new Error(e.stderr || e.message); });
+    const film = join(root, 'hasil', `${name}.mp4`), how = await page.evaluate(() => {
+      const { session, stage: { renderJob: job } } = window.rigmo;
+      return [new job.constructor(session, job.opts).drawSize().w, !!job.encoder];
+    }), at = [];
+    ok(said.includes(`${to - from} frame tersimpan`) && existsSync(film), `rigmo render: ${name}`);
+    const input = new Input({ source: new FilePathSource(film), formats: ALL_FORMATS }), v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
+    for await (const p of new EncodedPacketSink(v).packets()) at.push(Math.round(p.timestamp * 24 * 100) / 100);
+    assert.deepEqual(at.sort((x, y) => x - y), Array.from({ length: to - from }, (_, i) => i), 'tiap gambar tepat di waktunya');
+    ok((await v.getDisplayWidth?.() ?? v.displayWidth) === 640, 'ukuran gambarnya');
+    ok(Math.abs((await a.computeDuration()) - (to - from) / 24) < 0.1, `suara sepanjang gambarnya: ${await a.computeDuration()}`);
+    input.dispose();
+    ok(readdirSync(join(root, 'rigmo-data', 'render')).length === 0, 'bahannya dibereskan');
+    return [film, ...how];
+  };
+  const [film, wide, browser] = await render('film uji', 2, 14);
+  ok(wide === 1280 && !browser, 'digambar lebih besar lalu dikecilkan, dikodekan pengode bawaan');
   if (process.env.FILM) copyFileSync(film, process.env.FILM);
+  await app.evaluate(() => void (process.env.RIGMO_FFMPEG = 'tidak-ada'));
+  const [, plain, spare] = await render('cadangan', 2, 8, '--cepat');
+  ok(plain === 640 && spare, 'tanpa pengode bawaan tetap bisa merender');
   assert.deepEqual(errors, []);
   await quit(app);
   console.log(`standalone ok: ${n} pemeriksaan`);

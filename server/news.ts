@@ -69,7 +69,8 @@ export function newsDesk(root: string) {
     },
     /** Kirim perintah ke halaman dan tunggu jawabannya. */
     async order(name: string, args: Record<string, unknown>): Promise<unknown> {
-      for (let i = 0; !pages && i < 40; i++) await new Promise((r) => setTimeout(r, 250));
+      // Halaman yang sedang merender film baru sempat menjawab di antara dua gambar.
+      for (let i = 0; !pages && i < 240; i++) await new Promise((r) => setTimeout(r, 250));
       if (!pages) throw new Error('Rigmo is open, but its page is not ready yet.');
       const id = Math.random().toString(36).slice(2);
       const reply = new Promise((done) => answers.set(id, done));

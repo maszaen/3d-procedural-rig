@@ -64,11 +64,11 @@ export const COMMANDS: Record<string, (refs: Refs, args: Args) => unknown> = {
   },
 
   /** Mulai merender. Kemajuannya dibaca lewat `status`. */
-  async render({ session: s, stage }, { out, size = 1080, scope = 'all', from, to }) {
+  async render({ session: s, stage }, { out, size = 1080, scope = 'all', from, to, smooth = true }) {
     const tall = s.project.cinematography.aspect === '9:16', short = Number(size), long = Math.round((short * 16) / 9 / 2) * 2;
     const job = await stage.startFilmRender({
       job: `${s.docId.slice(0, 40)}-${Date.now().toString(36)}`, out: out as string | undefined, scope: scope === 'all' ? 'all' : 'current',
-      range: from === undefined ? undefined : [Number(from), Number(to ?? s.project.duration)], width: tall ? short : long, height: tall ? long : short,
+      range: from === undefined ? undefined : [Number(from), Number(to ?? s.project.duration)], width: tall ? short : long, height: tall ? long : short, smooth: smooth !== false,
     });
     return { out: job.out, frames: job.total };
   },

@@ -8,7 +8,7 @@ npm run desktop
 ```
 
 `npm run desktop` membuka aplikasi desktop. Pertama kali dijalankan, Electron diunduh dulu (sekitar 120 MB). Untuk memakainya
-di browser: `npm run dev`. Render film tidak butuh program lain. FFmpeg hanya dipakai `npm run film -- <project> --video`.
+di browser: `npm run dev`. Render film tidak butuh program lain: pengode videonya ikut terpasang.
 
 ## Aplikasi yang dipasang
 

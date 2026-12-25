@@ -8,14 +8,15 @@ import { BlenderCheck, BlenderPropRow, BlenderSelect, Btn, Segmented } from './B
 import { openDialog, tell } from './Dialogs';
 
 type Scope = 'all' | 'current' | 'range';
-interface Choice { scope: Scope; size: string; subtitle: boolean }
+interface Choice { scope: Scope; size: string; subtitle: boolean; smooth: boolean }
 const KEY = 'rigmo.render.v1', SIZES = { '720': '720p, for previews', '1080': '1080p Full HD', '1440': '1440p', '2160': '4K Ultra HD' };
 
+const usual: Choice = { scope: 'all', size: '1080', subtitle: true, smooth: true };
 const last = (): Choice => {
   try {
-    return { scope: 'all', size: '1080', subtitle: true, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Choice>) };
+    return { ...usual, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Choice>) };
   } catch {
-    return { scope: 'all', size: '1080', subtitle: true };
+    return usual;
   }
 };
 
@@ -31,7 +32,7 @@ function RenderForm({ session, stage, close }: { session: RigmoSession; stage: R
     if (out === null) return;
     close();
     const job = `${title.replace(/[^\w-]+/g, '_').slice(0, 40)}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
-    stage.startFilmRender({ job, out, width, height, scope: c.scope === 'all' ? 'all' : 'current', range: c.scope === 'range' ? [from, to] : undefined, burnSubtitles: c.subtitle })
+    stage.startFilmRender({ job, out, width, height, scope: c.scope === 'all' ? 'all' : 'current', range: c.scope === 'range' ? [from, to] : undefined, burnSubtitles: c.subtitle, smooth: c.smooth })
       .catch((e) => tell('Render Could Not Start', e instanceof Error ? e.message : String(e)));
   };
   return (
@@ -47,11 +48,16 @@ function RenderForm({ session, stage, close }: { session: RigmoSession; stage: R
         <BlenderPropRow label="Size">
           <BlenderSelect value={c.size} onChange={(size) => set({ ...c, size })} items={Object.entries(SIZES).map(([id, label]) => ({ id, label }))} />
         </BlenderPropRow>
+        {c.size !== '2160' && (
+          <BlenderPropRow label="Edges">
+            <BlenderCheck label="Smooth: draw larger, then scale down" hint="Clean edges on a big screen. Turn it off for a faster render." checked={c.smooth} onChange={(smooth) => set({ ...c, smooth })} />
+          </BlenderPropRow>
+        )}
         <BlenderPropRow label="Subtitle">
           <BlenderCheck label="Burn dialogue into the picture" checked={c.subtitle} onChange={(subtitle) => set({ ...c, subtitle })} />
         </BlenderPropRow>
       </div>
-      <div className="text-[10.5px] text-[#9E9E9E]">{frames} frame, {(frames / FPS).toFixed(1)} seconds, {width}×{height}{desktop() ? '' : `. Saved in the renders folder`}</div>
+      <div className="text-[10.5px] text-[#9E9E9E]">{frames} frames, {(frames / FPS).toFixed(1)} seconds, {width}×{height}{desktop() ? '' : `. Saved in the renders folder`}</div>
       <div className="mt-[2px] flex justify-end gap-[4px]">
         <Btn onClick={close}>Cancel</Btn>
         <Btn active onClick={() => void start()}>{desktop() ? 'Choose Location and Render' : 'Render'}</Btn>

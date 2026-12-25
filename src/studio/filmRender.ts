@@ -3,8 +3,8 @@
  *
  *   1. Tiap putaran engine, playhead dipaku ke bingkai berikutnya. Simulasi panggung memakai ketelitian penuh, jadi
  *      gambarnya sama dengan saat film diputar berurutan.
- *   2. Bingkai yang selesai digambar disalin ke kanvas hasil (letterbox + subtitle), dikodekan kartu grafis jadi H.264,
- *      lalu dikirim ke disk. Bingkai yang sama ditahan selama antreannya penuh.
+ *   2. Gambar 3D-nya dibuat lebih besar dari hasilnya, lalu dikecilkan ke kanvas hasil (letterbox + subtitle): semua tepi
+ *      halus. Tiap gambar dikirim ke server/encoder.ts. Bingkai yang sama ditahan selama antreannya penuh.
  *   3. Keadaan suara tiap bingkai ikut dicatat. Setelah gambar selesai, suara tiap scene dicampur pemutar yang sama
  *      dengan Studio (src/sound/film.ts) dan dikodekan jadi satu AAC.
  *   4. server/render.ts menyusun keduanya jadi satu MP4 di tempat yang dipilih user.
@@ -31,11 +31,17 @@ export interface FilmRenderOptions {
   range?: [number, number];
   /** Burn-in subtitle ke video. Default true. */
   burnSubtitles?: boolean;
+  /** Digambar lebih besar lalu dikecilkan. Default true. */
+  smooth?: boolean;
 }
 
 export type FilmRenderState = 'rendering' | 'audio' | 'encoding' | 'done' | 'error' | 'cancelled';
 
 const SAMPLE_RATE = 48000, AAC = { codec: 'aac' as const, bitrate: 256_000 };
+/** Gambar 3D paling besar 4K. Lebih dari itu berat untuk kartu grafis. */
+const LARGEST = 3840 * 2160;
+/** Gambar yang boleh menunggu dikirim. */
+const QUEUE = 4;
 
 export class FilmRenderJob {
   state: FilmRenderState = 'rendering';
@@ -53,7 +59,10 @@ export class FilmRenderJob {
   /** Tempat hasilnya, diketahui setelah mulai. */
   out = '';
   globalIndex = 0;
-  private waiting = false;
+  /** Menyerahkan satu gambar jadi. Kosong = belum siap. */
+  private take: ((frame: VideoFrame, index: number) => void) | null = null;
+  private queued = 0;
+  /** Hanya dipakai kalau pengode di server tidak bisa dijalankan. */
   private encoder: VideoEncoder | null = null;
   private uploadChain: Promise<void> = Promise.resolve();
   private uploadError: string | null = null;
@@ -83,6 +92,7 @@ export class FilmRenderJob {
     this.outCanvas.width = this.width;
     this.outCanvas.height = this.height;
     this.out2d = this.outCanvas.getContext('2d')!;
+    this.out2d.imageSmoothingQuality = 'high';
   }
 
   subscribe(fn: () => void) {
@@ -108,6 +118,12 @@ export class FilmRenderJob {
     return { w: this.width, h: this.height };
   }
 
+  /** Ukuran gambar 3D sebelum dikecilkan. */
+  drawSize(): { w: number; h: number } {
+    const { w, h } = this.innerSize(), k = this.opts.smooth === false ? 1 : Math.max(1, Math.min(2, Math.sqrt(LARGEST / (w * h))));
+    return { w: Math.round((w * k) / 2) * 2, h: Math.round((h * k) / 2) * 2 };
+  }
+
   get progress() {
     return this.total ? this.globalIndex / this.total : 1;
   }
@@ -122,8 +138,49 @@ export class FilmRenderJob {
     // Ketahuan sekarang, bukan setelah semua gambar selesai dirender.
     const lost = (await Promise.all(this.projects.map((p) => new FilmSound().load(p)))).flat();
     if (lost.length) throw new Error('Could not open the audio recording: ' + [...new Set(lost)].join(', '));
-    if (typeof VideoEncoder === 'undefined') throw new Error('This browser does not support the WebCodecs VideoEncoder.');
-    const base = { width: this.width, height: this.height, bitrate: Math.round(18e6 * Math.max(0.5, (this.width * this.height) / (1920 * 1080)) ** 0.85), framerate: FPS };
+    const { out, raw } = (await (await this.send('start', { w: String(this.width), h: String(this.height), fps: String(FPS) }, this.opts.out ?? '')).json()) as { out: string; raw: boolean };
+    this.out = out;
+    const { w, h } = this.drawSize(), drawn = `Drawing at ${w}×${h}`;
+    if (raw) {
+      this.take = (frame) => this.sendPicture(frame);
+      this.message = drawn;
+    } else {
+      try {
+        this.message = `${drawn}, encoding with ${await this.openVideoEncoder()}`;
+      } catch (e) {
+        this.drop();
+        throw e;
+      }
+    }
+    this.startedAt = performance.now();
+  }
+
+  /** Gambar mentah ke server/encoder.ts, berurutan. */
+  private sendPicture(frame: VideoFrame) {
+    const data = this.spare.pop() ?? new Uint8Array(this.width * this.height * 4), read = frame.copyTo(data, { format: 'RGBA' }).finally(() => frame.close());
+    // Kesalahannya ditangani di antrean bawah, setelah gambar sebelumnya selesai dikirim.
+    read.catch(() => undefined);
+    this.upload(async () => {
+      await read;
+      await this.send('frame', {}, data);
+      this.spare.push(data);
+    });
+  }
+  /** Wadah gambar yang sudah terkirim, dipakai lagi. */
+  private spare: Uint8Array<ArrayBuffer>[] = [];
+
+  private upload(work: () => Promise<void>) {
+    this.queued++;
+    this.uploadChain = this.uploadChain
+      .then(() => (this.uploadError ? undefined : work()))
+      .catch((e) => void (this.uploadError ??= e instanceof Error ? e.message : String(e)))
+      .finally(() => void this.queued--);
+  }
+
+  /** H.264 dari pengode browser ini, dikirim jadi. */
+  private async openVideoEncoder(): Promise<string> {
+    if (typeof VideoEncoder === 'undefined') throw new Error('The video encoder could not start. Run npm install, then try again.');
+    const base = { width: this.width, height: this.height, bitrate: Math.round(9e6 * Math.max(0.5, (this.width * this.height) / (1920 * 1080)) ** 0.85), framerate: FPS };
     let config: VideoEncoderConfig | null = null;
     for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4D0028', 'avc1.42E028']) {
       for (const hw of ['prefer-hardware', 'no-preference'] as const) {
@@ -136,23 +193,24 @@ export class FilmRenderJob {
       if (config) break;
     }
     if (!config) throw new Error('No H.264 encoder is available in this browser.');
-    this.out = ((await this.send('start', {}, this.opts.out ?? '').then((r) => r.json())) as { out: string }).out;
-    this.encoder = new VideoEncoder({
+    const encoder = (this.encoder = new VideoEncoder({
       output: (chunk, meta) => {
         const buf = new Uint8Array(chunk.byteLength), info = meta?.decoderConfig;
         chunk.copyTo(buf);
         // Kirim berurutan: di disk gambarnya ditulis bersambungan.
-        this.uploadChain = this.uploadChain.then(async () => {
-          if (this.uploadError) return;
+        this.upload(async () => {
           if (info) await this.send('config', {}, JSON.stringify({ ...info, description: base64(info.description!) }));
           await this.send('chunk', { at: String(chunk.timestamp / 1e6), key: chunk.type === 'key' ? '1' : '0' }, buf);
-        }).catch((e) => void (this.uploadError ??= e instanceof Error ? e.message : String(e)));
+        });
       },
       error: (e) => this.fail('VideoEncoder: ' + e.message),
-    });
-    this.encoder.configure(config);
-    this.message = `Encoder ${config.codec} (${config.hardwareAcceleration})`;
-    this.startedAt = performance.now();
+    }));
+    encoder.configure(config);
+    this.take = (frame, index) => {
+      encoder.encode(frame, { keyFrame: index % (FPS * 2) === 0 });
+      frame.close();
+    };
+    return `${config.codec} (${config.hardwareAcceleration})`;
   }
 
   private async send(step: string, query: Record<string, string>, body: BodyInit) {
@@ -161,14 +219,19 @@ export class FilmRenderJob {
     return r;
   }
 
+  /** Bahan yang sudah terkirim tidak dipakai lagi. */
+  private drop() {
+    void this.send('cancel', {}, '').catch(() => {});
+    try {
+      this.encoder?.close();
+    } catch {
+      // sudah ditutup
+    }
+  }
+
   cancel() {
     if (this.state === 'rendering' || this.state === 'audio') {
-      void this.send('cancel', {}, '').catch(() => {});
-      try {
-        this.encoder?.close();
-      } catch {
-        // sudah ditutup
-      }
+      this.drop();
       this.state = 'cancelled';
       this.message = 'Render cancelled.';
       this.emit();
@@ -190,7 +253,7 @@ export class FilmRenderJob {
 
   /** Dipanggil setelah simulasi panggung maju ke frame ini. */
   recordSound(frame: SoundFrame) {
-    if (!this.waiting) this.sound[this.globalIndex] = frame;
+    this.sound[this.globalIndex] = frame;
   }
 
   private compose(canvas: HTMLCanvasElement) {
@@ -207,18 +270,16 @@ export class FilmRenderJob {
 
   /** Dipanggil tepat setelah engine menggambar frame. */
   onAfterRender(canvas: HTMLCanvasElement) {
-    if (this.state !== 'rendering' || this.waiting || !this.encoder) return;
+    if (this.state !== 'rendering' || !this.take) return;
     if (this.uploadError) {
       this.fail(this.uploadError);
       return;
     }
-    // Backpressure: tunggu encoder bila antrean menumpuk (frame yang sama dirender ulang, tidak ditangkap).
-    if (this.encoder.encodeQueueSize > 6) return;
+    // Antrean penuh: frame yang sama dirender ulang, tidak ditangkap.
+    if (this.queued + (this.encoder?.encodeQueueSize ?? 0) >= QUEUE) return;
     this.compose(canvas);
     const idx = this.globalIndex;
-    const frame = new VideoFrame(this.outCanvas, { timestamp: Math.round((idx * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
-    this.encoder.encode(frame, { keyFrame: idx % (FPS * 2) === 0 });
-    frame.close();
+    this.take(new VideoFrame(this.outCanvas, { timestamp: Math.round((idx * 1e6) / FPS), duration: Math.round(1e6 / FPS) }), idx);
     this.advance();
   }
 
@@ -230,7 +291,6 @@ export class FilmRenderJob {
       this.frame = 0;
       this.pIdx++;
     }
-    this.waiting = false;
     if (this.pIdx >= this.projects.length) {
       this.state = 'audio';
       this.message = 'Finishing the video and rendering audio…';
@@ -264,6 +324,7 @@ export class FilmRenderJob {
   }
 
   private fail(msg: string) {
+    this.drop();
     this.state = 'error';
     this.message = msg;
     this.emit();

@@ -11,6 +11,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ffmpeg from '@ffmpeg-installer/ffmpeg';
 import { openApp } from './app.mjs';
 
 const args = process.argv.slice(2), flag = (n) => args.find((a) => a === `--${n}` || a.startsWith(`--${n}=`)), value = (n) => flag(n)?.split('=')[1];
@@ -45,7 +46,7 @@ try {
   } else if (flag('video')) {
     const wav = join(dir, 'suara.wav'), out = join(dir, `${film.scene}.mp4`);
     const [a, b] = value('rentang')?.split('-').map(Number) ?? [0, film.frames - 1];
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(film.fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', join(dir, 'gambar.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const ff = spawn(ffmpeg.path, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(film.fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', join(dir, 'gambar.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, no) => ff.on('close', (c) => (c ? no(new Error('ffmpeg gagal')) : ok())).on('error', () => no(new Error('ffmpeg tidak ditemukan'))));
     for (let f = a; f <= b; f += 8) {
       const urls = await page.evaluate(([from, to]) => Array.from({ length: to - from }, (_, i) => window.rigmo.film.frame(from + i, 0.94, true)), [f, Math.min(b + 1, f + 8)]);
@@ -55,7 +56,7 @@ try {
     ff.stdin.end();
     await done;
     writeFileSync(wav, bytes(await page.evaluate(() => window.rigmo.film.sound())));
-    await new Promise((ok, no) => spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(dir, 'gambar.mp4'), '-ss', String(a / film.fps), '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' }).on('close', (c) => (c ? no(new Error('ffmpeg gagal')) : ok())));
+    await new Promise((ok, no) => spawn(ffmpeg.path, ['-y', '-loglevel', 'error', '-i', join(dir, 'gambar.mp4'), '-ss', String(a / film.fps), '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' }).on('close', (c) => (c ? no(new Error('ffmpeg gagal')) : ok())));
     for (const f of [wav, join(dir, 'gambar.mp4')]) rmSync(f);
     console.log('  ' + out);
   } else for (const [i, s] of film.shots.entries()) console.log(`  ${String(i + 1).padStart(2)}  ${String(s.from).padStart(5)}-${String(s.to).padEnd(5)}  ${((s.to - s.from + 1) / film.fps).toFixed(1).padStart(5)} dtk  ${s.name}`);

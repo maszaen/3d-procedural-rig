@@ -66,7 +66,7 @@ Dikerjakan oleh aplikasi yang sedang terbuka, memakai kartu grafis komputer ini.
 | `rigmo gambar --detik=3,8` | Gambar film pada detik itu, atau `--frame=90,170`. Layar user kembali seperti semula |
 | `rigmo gambar --lembar` | Satu lembar berisi tengah tiap shot |
 | `rigmo jalankan <berkas.ts>` | Ubah project dengan kode |
-| `rigmo render --keluar=film.mp4` | Render film. Pilihan: `--ukuran=720`, `1080`, `1440`, `2160`, `--scene`, `--dari=0 --sampai=120` |
+| `rigmo render --keluar=film.mp4` | Render film. Pilihan: `--ukuran=720`, `1080`, `1440`, `2160`, `--scene`, `--dari=0 --sampai=120`, `--cepat` (tepi tidak dihaluskan) |
 
 `rigmo gambar <project> <scene>` mengambil gambar project lain tanpa menutup yang sedang dibuka user.
 

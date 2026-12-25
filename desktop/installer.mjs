@@ -36,18 +36,25 @@ cpSync('docs/folder-kerja.md', join(res, 'panduan.md'));
 cpSync('docs/katalog.md', join(res, 'katalog.md'));
 cpSync('scripts/rigmo.mjs', join(res, 'alat', 'rigmo.mjs'));
 cpSync('node_modules/esbuild/lib/main.js', join(res, 'alat', 'esbuild.cjs'));
-const tool = join(res, 'alat', win ? 'esbuild.exe' : 'esbuild');
-if (win && process.platform !== 'win32') {
-  // Membuat installer Windows dari sistem lain: ambil esbuild versi Windows.
-  const v = JSON.parse(readFileSync('node_modules/esbuild/package.json', 'utf8')).version, dir = join(out, 'esbuild-win');
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  execFileSync('npm', ['pack', `@esbuild/win32-x64@${v}`, '--silent'], { cwd: dir });
-  execFileSync('tar', ['xzf', `esbuild-win32-x64-${v}.tgz`], { cwd: dir });
-  cpSync(join(dir, 'package', 'esbuild.exe'), tool);
-  rmSync(dir, { recursive: true, force: true });
-} else cpSync(win ? 'node_modules/@esbuild/win32-x64/esbuild.exe' : 'node_modules/esbuild/bin/esbuild', tool, { dereference: true });
-if (!win) chmodSync(tool, 0o755);
+/** Program pendamping: penyusun skrip film, dan pengode video (server/encoder.ts). */
+const system = win ? 'win32-x64' : `${process.platform}-${process.arch}`, about = (p) => JSON.parse(readFileSync(join('node_modules', p, 'package.json'), 'utf8'));
+for (const [name, pkg, version, here] of [
+  ['esbuild', `@esbuild/${system}`, about('esbuild').version, win ? 'node_modules/@esbuild/win32-x64/esbuild.exe' : 'node_modules/esbuild/bin/esbuild'],
+  ['ffmpeg', `@ffmpeg-installer/${system}`, about('@ffmpeg-installer/ffmpeg').optionalDependencies[`@ffmpeg-installer/${system}`], `node_modules/@ffmpeg-installer/${system}/ffmpeg${win ? '.exe' : ''}`],
+]) {
+  const file = win ? `${name}.exe` : name, tool = join(res, 'alat', file);
+  if (win && process.platform !== 'win32') {
+    // Membuat installer Windows dari sistem lain: ambil versi Windows-nya.
+    const dir = join(out, 'alat-win');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    execFileSync('npm', ['pack', `${pkg}@${version}`, '--silent'], { cwd: dir });
+    execFileSync('tar', ['xzf', `${pkg.slice(1).replace('/', '-')}-${version}.tgz`], { cwd: dir });
+    cpSync(join(dir, 'package', file), tool);
+    rmSync(dir, { recursive: true, force: true });
+  } else cpSync(here, tool, { dereference: true });
+  if (!win) chmodSync(tool, 0o755);
+}
 // Tipe seluruh mesin, supaya skrip film bisa diperiksa tanpa kode sumbernya.
 const types = join(out, 'tsconfig.tipe.json');
 writeFileSync(types, JSON.stringify({ extends: '../tsconfig.json', compilerOptions: { noEmit: false, declaration: true, emitDeclarationOnly: true, allowImportingTsExtensions: false, baseUrl: '..', rootDir: '..', outDir: 'sumber/tipe' }, include: ['../src'], exclude: ['../src/**/*.tsx'] }));

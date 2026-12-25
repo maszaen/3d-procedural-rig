@@ -36,7 +36,9 @@ const FIXED = process.env.RIGMO_ROOT;
 const ROOT = FIXED ?? settings.root ?? path.join(app.getPath('documents'), 'Rigmo Max');
 if (!FIXED) {
   // Berkas aplikasi yang terpasang, disusun desktop/installer.mjs.
-  process.env.ESBUILD_BINARY_PATH = path.join(process.resourcesPath, 'alat', process.platform === 'win32' ? 'esbuild.exe' : 'esbuild');
+  const tool = (name: string) => path.join(process.resourcesPath, 'alat', process.platform === 'win32' ? `${name}.exe` : name);
+  process.env.ESBUILD_BINARY_PATH = tool('esbuild');
+  process.env.RIGMO_FFMPEG = tool('ffmpeg');
   process.env.RIGMO_ESBUILD = pathToFileURL(path.join(process.resourcesPath, 'alat', 'esbuild.cjs')).href;
   prepareWorkspace(ROOT, process.resourcesPath, process.env.APPIMAGE ?? process.execPath);
 }

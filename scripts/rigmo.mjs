@@ -9,6 +9,7 @@
  *         pilihan: --lebar=1280  --keluar=folder
  *   rigmo jalankan <berkas.ts>                      ubah project dengan kode: export default ({ session, stage }) => ...
  *   rigmo render --keluar=film.mp4                  pilihan: --ukuran=720|1080|1440|2160  --scene  --dari=0 --sampai=120
+ *                                                   --cepat = tepi tidak dihaluskan
  *
  * Mengedit file di projects/ juga langsung tampil di aplikasi, tanpa perintah apa pun.
  */
@@ -81,7 +82,7 @@ else if (verb === 'gambar') {
   show(await ask('run', { file: resolve(rest[0]) }));
 } else if (verb === 'render') {
   const out = value('keluar');
-  const got = await ask('render', { out: out && resolve(out.endsWith('.mp4') ? out : `${out}.mp4`), size: Number(value('ukuran')) || undefined, scope: flag('scene') ? 'current' : undefined, from: numbers('dari')?.[0] ?? (flag('sampai') ? 0 : undefined), to: numbers('sampai')?.[0] });
+  const got = await ask('render', { out: out && resolve(out.endsWith('.mp4') ? out : `${out}.mp4`), size: Number(value('ukuran')) || undefined, scope: flag('scene') ? 'current' : undefined, from: numbers('dari')?.[0] ?? (flag('sampai') ? 0 : undefined), to: numbers('sampai')?.[0], smooth: !flag('cepat') });
   for (let last = -1; ; await new Promise((r) => setTimeout(r, 1000))) {
     const { render: r } = await ask('status');
     if (!r || r.state === 'cancelled') fail('Render dibatalkan.');

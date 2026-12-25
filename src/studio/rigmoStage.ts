@@ -2865,7 +2865,7 @@ export class RigmoStage {
     this.session.viewMode = 'viewfinder';
     this.sound.stop();
     this.engine.fixedRenderDt = 1 / FPS;
-    this.engine.setRenderOverride(job.innerSize());
+    this.engine.setRenderOverride(job.drawSize());
     this.engine.onAfterRender = (canvas) => job.onAfterRender(canvas);
     const off = job.subscribe(() => {
       this.session.notify();
@@ -3196,9 +3196,9 @@ export class RigmoStage {
     const job = this.renderJob;
     if (job && job.active) {
       job.applyPlayhead();
-      const inner = job.innerSize();
+      const size = job.drawSize();
       const ro = this.engine.renderOverride;
-      if (!ro || ro.w !== inner.w || ro.h !== inner.h) this.engine.setRenderOverride(inner);
+      if (!ro || ro.w !== size.w || ro.h !== size.h) this.engine.setRenderOverride(size);
     }
     const curMapHash = mapGeomHash(this.session.map);
     if (this.engine.world.townCast) this.engine.world.townCast.visible = this.session.map.townExtras !== false;

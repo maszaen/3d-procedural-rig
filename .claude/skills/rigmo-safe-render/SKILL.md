@@ -26,8 +26,10 @@ npm run film -- <project> <scene> --video --rentang=0-240  # video bersuara
 Hasil di `renders/tinjau/<scene>/` (tidak ikut git). Tambahkan `--lebar=640` untuk lebih cepat. Tanpa kartu grafis satu
 frame memakan sekitar setengah detik, jadi jalankan pekerjaan panjang di latar belakang.
 
-Render akhir untuk pemilik project memakai tombol **Render Film** di aplikasinya sendiri: H.264 lewat kartu grafis, suara dan
-subtitle ikut. Gambar dan suaranya dihitung dengan cara yang sama dengan perintah di atas.
+Render akhir untuk pemilik project memakai tombol **Render Film** di aplikasinya sendiri, suara dan subtitle ikut. Gambar dan
+suaranya dihitung dengan cara yang sama dengan perintah di atas. Bedanya, gambar 3D-nya dibuat dua kali lebih besar (paling
+besar 4K) lalu dikecilkan supaya semua tepi halus, dan dikodekan x264 dengan mutu tetap (`server/encoder.ts`): besar filenya
+mengikuti isi gambarnya. Ketajaman hasil akhir jangan dinilai dari `npm run film`, tepinya memang lebih kasar.
 
 ## Jebakan
 
