@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (83)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (90)
+- [Alat kode](#alat-kode) (95)
 
 ## Base map
 
@@ -32,7 +32,7 @@ Daftar baru di `src/maps/catalog.ts`.
 
 | Id | Nama | Isi |
 | --- | --- | --- |
-| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. |
+| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest. |
 | `wpit07` | Mine Water Treatment | A mine site with eight settling ponds, a PAC dosing plant, a sump, a compliance point and a river. The water flows. |
 | `gold_mine` | Open-Pit Gold Mine | An open-pit mine with a haul road, a crusher and a plant. The pickup, haul truck and excavator can be driven. |
 | `what_if` | Metro Coast | A modern metropolis: 2.4 km of highway, 64 buildings, a showroom, a mountain with a mansion, an airport and a coastline. Cars can be driven. |
@@ -735,6 +735,11 @@ Daftar baru di `src/catalog.ts`.
 | `HorseLocomotion` | `src/sim/horseLocomotion.ts` | Kuda dari jalan sampai gallop, rem, dan lompat. |
 | `VehicleManager` | `src/sim/vehicles/vehicleManager.ts` | Semua kendaraan: naik turun, pintu, gas, rem, suspensi, bak, dan lengan. |
 | `Kit` | `src/sim/kit.ts` | Membangun bangunan yang bentuk dan dindingnya selalu cocok. |
+| `CaveTube` | `src/sim/caveTube.ts` | Lorong gua dari daftar titik: belok, turun, naik, melebar. Lantai, atap, dinding, kamera, dan pencarian jalannya dari bentuk yang sama, dan ujungnya bisa dijahit ke gua lain (`sew`). |
+| `Sinkhole` | `src/sim/sinkhole.ts` | Lubang runtuhan terbuka ke langit dengan birai melingkar, jadi orang bisa naik dari dasar ke permukaan. |
+| `caveGeometry` | `src/sim/caveView.ts` | Mesh lorong gua (`tubeGrids`), sambungan (`loft`, `flange`), dan dinding lubang runtuhan (`sinkholeGeometry`). |
+| `sunbeam` | `src/sim/caveView.ts` | Berkas matahari yang masuk lewat sebuah lubang. Arah dan warnanya ikut look. |
+| `sculptor` | `src/sim/caveRock.ts` | Pahatan gua: stalaktit, pilar, tonggak kapur, dan runtuhan. Di berkas yang sama `rockMaterial`, batu yang bercahaya sendiri. |
 | `shell` | `src/sim/interiors.ts` | Bangunan berongga yang bisa dimasuki, beserta perabotnya. |
 | `scatter` | `src/sim/scatter.ts` | Ribuan benda berulang (pohon, batu) per petak: yang di luar layar dibuang, yang tampak kecil diringkas. |
 | `mergeSiblings` | `src/sim/merge.ts` | Melebur potongan diam bermaterial sama, misalnya bodi mobil atau gedung. |

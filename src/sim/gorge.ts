@@ -9,6 +9,7 @@ import { bush, tree } from './props';
 import { lane, addTrails } from './trails';
 import { buildKarst, eastValley, MOUTH, BROW, valleyEdge, eastRim } from './karst';
 import { addKarst } from './limestone';
+import { buildLinks, doorAt, FALLS_HOLE, LEDGE } from './karstLinks';
 import { TRACK_X } from './railway';
 
 export const FLOOR = -160;
@@ -145,7 +146,8 @@ export function canyonY(x: number, z: number) {
 
 export function buildGorge(k: Kit) {
   k.setFrame(0, 0, 0);
-  buildKarst(k);
+  buildKarst(k, doorAt);
+  buildLinks(k);
   k.terrain.districts.push({
     // Pencarian balik dari pintu timur menuju tikungan atas menjelajahi kedua tepi sungai.
     maxNodes: 700000, x0: -272, z0: 51, x1: 537, z1: 342, floor: FLOOR, link: { x: -220, z: 56 },
@@ -182,7 +184,10 @@ export function buildGorge(k: Kit) {
     for (let z = LAKE_Z + 1; z < trunk(r.x); z += 2) {
       if ((r === WEST || r === EAST) && Math.abs(z - 206) <= 3) continue;
       const a = streamAt(r, z);
-      k.solid(a.x, z, 2 * a.w, 2.02, 0, 0, [FLOOR - 4, 1]);
+      // Lorong gua lewat di bawah dasar sungai timur, lalu terbuka di balik air terjunnya: airnya lewat di atas kepala.
+      const over = r === EAST && z < LEDGE.z1 + 1.5;
+      k.solid(a.x, z, 2 * a.w, 2.02, 0, 0, [over ? Math.max(-2.2, a.y - 2.2) : FLOOR - 4, 1]);
+      if (over && z > LEDGE.z0 - 1) k.solid(a.x, z, 2 * a.w, 2.02, 0, 0, [FLOOR - 4, LEDGE.y - 1.2]);
     }
   }
   for (let x = -278; x <= EAST.x + 6; x += 2)
@@ -302,7 +307,8 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
       color.multiplyScalar(1 - .84 * ease((49 - d) / 44));
     }
     return [x, y, z, (x + 0.27 * y) / 6, (z - y * 0.73) / 6, color.r, color.g, color.b];
-  }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - BROW && x <= MOUTH.x + BROW);
+  }, (x, z) => z === MOUTH.z + STEP && x > MOUTH.x - BROW && x <= MOUTH.x + BROW
+    || x > FALLS_HOLE.x0 && x <= FALLS_HOLE.x1 && z > FALLS_HOLE.z0 && z <= FALLS_HOLE.z1);
   const ground = new THREE.Mesh(geo, cliff(new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 }), 'dry', { from: 0.12, to: 0.4 }));
   ground.receiveShadow = true;
   ground.name = 'Willow Gorge';
@@ -322,7 +328,7 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     lane(3.5, [58, 173], [53, 191], [58, 206], [56, 232], [45, 250]),
   ], canyonY);
 
-  const updateCave = addKarst(group, walkables, detail, texture, canyonY);
+  const cave = addKarst(group, walkables, detail, texture, canyonY);
   const flow = texture.clone();
   flow.repeat.set(1, 1);
   const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, side: THREE.DoubleSide, vertexColors: true, roughness: 0.4 });
@@ -348,9 +354,10 @@ export function addGorge(group: THREE.Group, walkables: THREE.Object3D[], textur
     return [x, riverY(x) - 0.012, trunk(x) + t * 9, 2 * t, j / 7, 0.07, 0.3, 0.36];
   });
   group.add(new THREE.Mesh(stream, water));
-  return (seconds: number) => {
-    updateCave(seconds);
+  /** `ground` = tanah datar di sekeliling Sky Hole, digambar dengan bahan tanah kota. */
+  return { ground: cave.ground, bindLook: cave.bindLook, tick(seconds: number) {
+    cave.tick(seconds);
     flow.offset.y = -0.54 * seconds;
     for (const update of spray) update(seconds);
-  };
+  } };
 }

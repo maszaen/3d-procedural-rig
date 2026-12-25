@@ -5,6 +5,8 @@ import { lane, addTrails } from './trails';
 import { Kit, type MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import { FLOOR } from './gorge';
+import { SKY } from './karstLinks';
+import { atHome, HOME_PATH } from './homestead';
 import { GRANITE_Z, TRACK_X, railDistance } from './railway';
 import { chimney, cornice, downspout, flatRoof } from './facade';
 import { bush, lamp, produce, wagon, tree, crate, barrel, hitchRail, trough, fence } from './props';
@@ -228,6 +230,7 @@ export function addGraniteLanes(group: THREE.Group, map: THREE.Texture) {
     lane(4, [-304, 965], [-281, 966], [-258, 959]),
     lane(4, [-282, 946], [-276, 968], [-282, 986]),
     lane(5, [-338, 829], [-324, 812], [-284, 812], [-233, 821], [-211, 827]),
+    { ...lane(1.9, ...HOME_PATH), overgrown: true },
   ]);
 }
 
@@ -557,7 +560,7 @@ export function buildGraniteCity(k: Kit) {
   k.setFrame(0, 0, 0);
   const rnd = mulberry32(8024);
   k.terrain.districts.push({
-    x0: -385, z0: 695, x1: 180, z1: 1100, floor: 0, link: { x: TRACK_X - 2.7, z: 700 },
+    x0: -385, z0: 695, x1: 240, z1: 1100, floor: 0, link: { x: TRACK_X - 2.7, z: 700 },
     accepts: (_x, z) => z >= 700,
   });
   station(k);
@@ -638,6 +641,9 @@ export function buildGraniteCity(k: Kit) {
     const y = k.groundAt(x, z);
     // Hindari juga jalur terowongan yang secara fisik berada di bawah puncak.
     if (y > 0.04 || (z < 695 && z >= 468) || k.groundAt(x + 2, z) > 0.28 || k.groundAt(x - 2, z) > 0.28) continue;
-    k.atLevel(y, () => tree(k, x, z, 1 + 1.2 * rnd(), true, rnd()));
+    const size = 1 + 1.2 * rnd(), pick = rnd();
+    // Lubang runtuhan di hutan timur (karstLinks.ts) dan halaman rumah di selatannya.
+    if (SKY.inside(x, z, 4) || atHome(x, z)) continue;
+    k.atLevel(y, () => tree(k, x, z, size, true, pick));
   }
 }

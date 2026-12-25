@@ -16,6 +16,8 @@ import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import type { MapInfo } from './world';
 import { MOUTH, caveSpots, caveZone, insideKarst, valleyEdge } from './karst';
+import { linkSpots, linkZone } from './karstLinks';
+import { atHome, buildHomestead, HOME } from './homestead';
 import { FLOOR, CEDAR_DECK, buildGorge } from './gorge';
 import { buildGraniteCity, buildWillow } from './granite';
 import { buildCrossing } from './highBridge';
@@ -114,10 +116,12 @@ export const TOWN_INFO: MapInfo = {
     { id: 'willowFalls', label: 'Foot of Redrock Falls', x: 130, z: 160, headingDeg: 155, y: FLOOR },
     { id: 'karstMouth', label: 'East Karst · Cave Mouth', x: MOUTH.x, z: MOUTH.z - 50, headingDeg: 0, y: MOUTH.y },
     ...caveSpots,
+    ...linkSpots,
     { id: 'granitePass', label: 'Granite Pass · Tunnel', x: 82.5, z: 452, headingDeg: 0 },
     { id: 'graniteExit', label: 'Granite Pass · South Plain', x: 82.5, z: 705, headingDeg: 0 },
     { id: 'graniteStation', label: 'Granite City · Station', x: -212, z: 887, headingDeg: 0, y: 0.36 },
     { id: 'graniteSquare', label: 'Granite City · Square', x: -212, z: 951, headingDeg: 0, y: 0.15 },
+    { id: 'homestead', label: 'Forest Homestead', x: HOME.x, z: HOME.z - 26, headingDeg: 0 },
     { id: 'pier', label: 'Willow Overlook', x: 12, z: 47, headingDeg: 0 },
     { id: 'prom', label: 'Cliff Promenade', x: -20, z: 28.2, headingDeg: 90 },
     { id: 'bridge', label: 'River Bridge', x: -71.5, z: 0, headingDeg: -90 },
@@ -547,6 +551,8 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   yield 'Port Belle Rive';
   buildBelleRive(kit, (k, w, d, wall, roof, ridge, seed) => house(k, w, d, wall, roof, ridge, seed));
   turnaroundGrounds(kit);
+  yield 'Forest Homestead';
+  buildHomestead(kit, (k, w, d, wall, roof, ridge, seed) => house(k, w, d, wall, roof, ridge, seed));
 }
 
 /** Jenis pohon menurut tempatnya: cemara dan aspen di gunung, ponderosa di lembah, cottonwood di tepi air dan oasis. */
@@ -1206,6 +1212,8 @@ const ROOM_NAMES: Record<string, string> = {
 export function describeTownZone(x: number, z: number, groundY: number, room: string | null = null): string {
   if (room && ROOM_NAMES[room]) return ROOM_NAMES[room];
   const inR = (x0: number, z0: number, x1: number, z1: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+  const link = groundY < -1 ? linkZone(x, z, groundY) : undefined;
+  if (link) return link;
   if (inR(PIER_X0, WATER_Z, PIER_X1, PIER_Z1)) return 'Willow Overlook';
   if (inR(81, 50, 89, 446) && groundY > -1) return 'Iron Crown Bridge';
   if (groundY < 9 && inR(NORTH_BORE.start, LINE_Z - 5, NORTH_BORE.end, LINE_Z + 5)) return 'Redrock Tunnel';
@@ -1215,6 +1223,7 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   if (insideKarst(x, z, groundY)) return caveZone(z,x);
   if (groundY < -160 && inR(190, 30, valleyEdge, 464)) return 'East Valley';
   if (inR(-320, 31, valleyEdge, 464)) return 'Willow Gorge';
+  if (atHome(x, z)) return 'Forest Homestead';
   if (inR(-346, 869, -76, 900)) return 'Granite City · Station';
   if (inR(-244, 941, -180, 992)) return 'Granite City · Square';
   if (inR(-368, 775, -55, 1090)) return 'Granite City';

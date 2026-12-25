@@ -4,7 +4,7 @@ Dari pasar Willow Bend, ikuti jalan ke timur melintasi jembatan kayu. Di seberan
 
 ![Jalur menuju mulut gua selebar 64 meter](entrance.jpg)
 
-Di **Playtest**, buka **Locomotion, Physics Stunts & Teleport** → **Teleport Player to Spot**. Pilih **Karst Timur · Simpang Tiga** untuk langsung melihat percabangan. Ada 14 titik teleport di kawasan gua.
+Di **Playtest**, buka **Locomotion, Physics Stunts & Teleport** → **Teleport Player to Spot**. Pilih **Karst Timur · Simpang Tiga** untuk langsung melihat percabangan. Ada 19 titik teleport di kawasan gua.
 
 ## Sebelum simpang
 
@@ -41,3 +41,23 @@ Arah di bawah mengikuti pandangan dari pintu masuk ke selatan. Panjang tiap caba
 ![Buku catatan dan tempat tidur di bawah terpal](ledger.jpg)
 
 ![Kurungan kosong dengan gembok di pintu](cage.jpg)
+
+## Tembus ke atas
+
+Gua ini punya dua jalan ke permukaan, jadi orang bisa masuk dari sungai di dekat kota dan keluar di balik gunung.
+
+| Bagian | Panjang | Tinggi | Titik teleport |
+| --- | ---: | --- | --- |
+| Birai di balik Air Terjun Redrock | 6 m | 6,6 m di bawah bibir sungai | Behind Redrock Falls |
+| Lorong turun, lewat bawah sungai dan dasar lembah, sampai dinding barat gua di z 339 | 699 m | -7 sampai -270 m | East Karst · Falls Passage |
+| Lorong naik dari dinding barat Pillar Hall di z 482, lewat bawah Granite Pass | 690 m | -315 sampai -39 m | East Karst · Long Climb |
+| Sky Hole, lubang 40 m di hutan, dengan birai melingkar sampai ke bibir | 90 m | -39 sampai 0 m | Sky Hole · Bottom, Sky Hole · Rim |
+
+![Tirai air dari birai di baliknya](falls-ledge.jpg)
+
+![Dasar Sky Hole, dengan birai yang melingkar naik](sky-hole.jpg)
+
+Dari jembatan, birainya tertutup bibir sungai. 250 meter di selatan Sky Hole ada rumah sendirian di hutan (**Forest Homestead**, x 150, z 1046).
+
+Letaknya ditulis di `src/sim/karstLinks.ts`, gambarnya di `src/sim/karstLinksView.ts`. Bentuk umumnya, `CaveTube` dan `Sinkhole`, bisa dipakai peta lain. `npm test cave-links` menjaga tebal batu di atas lorong, sambungannya, dan
+jalan kaki dari birai sampai ke rumah.

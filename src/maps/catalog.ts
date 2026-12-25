@@ -27,11 +27,12 @@ type Entry = Omit<BaseMap, 'thumb' | 'spec'> & { spec: Omit<RigmoMapSpec, 'id' |
 
 const ENTRIES: Entry[] = [
   {
-    // Versi 2: pohon dan semak bermodel (src/assets/plants.ts). Medan, dinding, dan letaknya sama persis dengan versi 1.
+    // Versi 2 sampai 4 hanya gambarnya yang membaik. Versi 5 menambah tempat: gua Karst Timur tembus ke atas di dua ujung
+    // (karstLinks.ts) dan sebuah rumah di hutan balik gunung (homestead.ts). Kota dan semua yang lama tetap di tempatnya.
     id: 'copper_valley',
-    version: 4,
+    version: 5,
     name: 'Copper Valley',
-    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive.',
+    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest.',
     spec: {
       base: 'town', groundStyle: 'grass',
       navBounds: MAP_INFO.town.nav, spawn: MAP_INFO.town.spawn, teleports: MAP_INFO.town.teleports,

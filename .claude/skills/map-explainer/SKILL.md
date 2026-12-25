@@ -113,6 +113,15 @@ Gerbang benteng (z −74) → tikungan ngarai (z 8) 82 m ≈ 11 s · tikungan �
 Teleport lengkap (Willow Bend, Karst Timur, Granite City, Port Belle Rive, dan lainnya) ada di `MAP_INFO.town.teleports`
 (`src/sim/world.ts`) dan muncul di pemilih tempat di Playtest. Gua: `docs/karst-timur/README.md`.
 
+**Air Terjun Redrock** tepat di hilir jembatan besar: bibirnya di z 58 (31 m dari tepi dek), jatuh 160 m sampai z 94. Sungainya menyempit dari 32 m di
+bawah jembatan jadi 7 m di bibir. Orang yang hanyut dari jembatan selalu berakhir di sini, jadi tepi sungai di hilir jembatan bukan jalan kabur: dari dek
+semuanya kelihatan sampai ±130 m.
+- **Birai di balik air terjun** x 149…163, z 57…62.6, lantai y −6.6. Tertutup bibir sungai dari jembatan. Mulut lorong menghadap selatan di z ±56.
+- **Lorong turun** (`falls`, 699 m) → dinding barat gua Karst Timur di z 339, y −270 → Pillar Hall → **lorong naik** (`climb`, 690 m) dari z 482, y −315.
+- **Sky Hole** (152, 792), jari-jari 20 m, dasar y −39, birai melingkar naik dari timur laut lewat utara, barat, selatan, keluar di sisi tenggara (170, 804).
+- **Forest Homestead** (150, 1046): rumah sendirian di hutan balik Granite Pass, muka menghadap utara (−z), kebun bunga z 1010…1040, ayunan timur, sumur
+  barat, jalan setapak ke utara sampai z 922. 1.024 m dari jembatan.
+
 ## Gambar baru
 `node scripts/map-thumbs.mjs copper_valley` memotret map ini. Untuk tampak atas, tambah sudut pandang di `VIEWS`: kamera
 tinggi menghadap ke bawah dengan focal panjang. Koordinat bangunan bisa diambil dari `buildSpecTerrain(...).solids` lewat

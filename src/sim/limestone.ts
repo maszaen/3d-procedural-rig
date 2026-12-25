@@ -1,8 +1,10 @@
 /** Karst Timur — pelapisan batuan, speleotem, dan sungai bawah tanah.
  * Geometri statis dikelompokkan per permukaan agar bisa dipotong spatialChunks. */
 import * as THREE from 'three';
-import { lampShader, watchPost } from './watchPost';
-import { mulberry32 } from './mathx';
+import { watchPost } from './watchPost';
+import { limestone, rockMaterial, sculptor } from './caveRock';
+import { doorCell, nearDoor } from './karstLinks';
+import { addLinks } from './karstLinksView';
 import { riverGrid, addSpray } from './watershed';
 import { sections, passages, center, left, HALL, FORK, bankX, pillars, COLS, MOUTH, BROW, smooth } from './karst';
 
@@ -10,103 +12,8 @@ const { abs, sin, cos, min, max, PI } = Math;
 const lerp = (a: number, b: number, t: number) => a + t * (b - a);
 const uAt = (i: number) => 2 * i / COLS - 1;
 
-// Pencahayaan lokal mengikuti jarak ke kamera. Cahaya siang hanya masuk
-// sampai tikungan pertama. Di kedalaman, aliran air memberi warna pantulan.
-function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4) {
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide, fog: false });
-  mat.onBeforeCompile = shader => {
-    shader.uniforms.handLamp = { value: lamp };
-    shader.vertexShader = 'varying vec3 caveP;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n caveP = position;');
-    shader.fragmentShader = lampShader + 'uniform vec4 handLamp; varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
-      #include <color_fragment>
-      vec3 n = normalize(cross(dFdx(caveP),dFdy(caveP)));
-      vec3 view = cameraPosition - caveP;
-      float d = length(view);
-      float daylight = 1. - smoothstep(177., 253., caveP.z);
-      float lambert = max(0., dot(n, normalize(vec3(-.46,.74,-.54))));
-      float facing = abs(dot(n, normalize(view)));
-      float warm = (0.16 + .84 * facing) / (1. + d*d*.0048);
-      float grain = sin(caveP.x*.27 + caveP.z*.13) + .31*sin(caveP.z*.87 + caveP.x*.31);
-      float layer = caveP.y + caveP.x*.12 + grain;
-      float strata = .93 + .049*sin(layer*4.) + .035*sin(layer*13.) - .14*pow(.5+.5*cos(layer*2.3),12.);
-      float bounce = .48 + .52 * smoothstep(-.82,.85, sin(caveP.z*.12 + caveP.x*.042));
-      vec3 fill = vec3(.15,.25,.35)*(.24+1.05*lambert)*bounce;
-      fill += vec3(.027,.115,.127) * smoothstep(.32,.95, -n.y) * bounce;
-      // Dim the explorer's camera light before applying local contact shadows.
-      if(handLamp.w>0.) warm*=.09;
-      vec3 light = fill + vec3(.83,.61,.34)*warm;
-      if(caveP.z>2028.) light = (light + lamplight(caveP,n))*postShadow(caveP);
-      // A single moving practical and moisture lobe, evaluated only on nearby
-      // limestone. No extra texture fetch or screen-space reflection pass.
-      vec3 glint=vec3(0.);
-      if(handLamp.w>0.){
-        vec3 l=handLamp.xyz-caveP;
-        float d2=dot(l,l);
-        if(d2<121.){
-          vec3 L=normalize(l), V=normalize(view);
-          if(dot(n,V)<0.) n=-n;
-          float wet=smoothstep(.47,.94,.68+grain*.16+.13*sin(11.*layer));
-          vec3 energy=vec3(1.,.49,.152)*handLamp.w*(1.-smoothstep(72.,121.,d2))/(.52+d2);
-          float facingLamp=max(dot(n,L),0.);
-          light+=energy*(.33+3.15*facingLamp);
-          float spec=pow(max(dot(n,normalize(L+V)),0.),mix(9.,46.,wet));
-          float fresnel=.05+.95*pow(1.-clamp(dot(n,V),0.,1.),4.);
-          glint=energy*spec*wet*(.12+fresnel)+vec3(.014,.039,.055)*fresnel*wet;
-          diffuseColor.rgb*=1.-.17*wet;
-        }
-      }
-      light += daylight * (.16 + .73*lambert) * vec3(1.,.93,.79);
-      float air = mix(.013,.003,daylight);
-      float haze = 1.-exp(-max(d-12.,0.)*air);
-      diffuseColor.rgb = mix(diffuseColor.rgb * light * strata + glint, vec3(.005,.014,.023), haze);
-    `);
-  };
-  return mat;
-}
-
-function limestone(x: number, y: number, z: number, k: number, wet = 0) {
-  const seam = .5 + .29 * sin(y * .83 + x / 5) + .19 * cos(z / 5 - x / 8 + y / 3);
-  const tint = .87 + .09 * sin(x * 1.37 - z * .62) + .06 * cos(z * 1.33 + y * .8);
-  const b = k * tint;
-  return [x, y, z, (x + y * .44) / 5, (z - .74 * y) / 5,
-    b * (.36 + .21 * seam - .18 * wet), b * (.32 + .15 * seam + .15 * wet),
-    b * (.29 + .065 * seam + .19 * wet)];
-}
-
 function decorations(surface: (x: number, z: number) => number) {
-  const random = mulberry32(14973);
-  const pos: number[] = [], col: number[] = [], uv: number[] = [], indices: number[] = [];
-  // Profil berjumbai di pangkal, jalur endapan kalsit memanjang ke ujung.
-  function formation(x: number, y: number, z: number, radius: number, length: number,
-    kind: 'column' | 'stalactite' | 'mound' | 'talus') {
-    const column = kind === 'column', rubble = kind === 'talus';
-    const sides = column ? 15 : rubble ? 7 : 8;
-    const rings = column ? 16 : rubble ? 4 : 6;
-    const seed = random() * PI * 2, shade = .52 + random() * .66;
-    const start = pos.length / 3;
-    for (let row = 0; row <= rings; row++) {
-      const t = row / rings;
-      const shape = column ? .56 + .94 * Math.pow(abs(2*t-1), 3) + .14 * sin(t*13+seed) + .075 * cos(t*35+seed)
-        : rubble ? Math.pow(sin(PI*t), .44) : Math.pow(1-t, kind === 'mound' ? .61 : 1.55);
-      for (let j = 0; j < sides; j++) {
-        const a = 2 * PI * j / sides + seed;
-        const rib = .91 + .23 * sin(a*5+t+seed) + .083 * sin(a*11+seed) + random()*.11;
-        const r = shape * radius * rib;
-        const px = x + r * cos(a) + .32 * radius * t * cos(seed) + (column ? .23 * radius * sin(8*t+seed) : 0);
-        const pz = z + r * sin(a) * (rubble ? .79 : 1) + .23 * radius * t * sin(seed);
-        const py = y + length*t + r * .16 * sin(2*a + row);
-        const p = limestone(px, py, pz, shade * (rubble ? .63 : .94 + .18 * sin(a * 5)));
-        pos.push(px,py,pz);
-        uv.push(p[3],p[4]);
-        col.push(p[5],p[6],p[7]);
-        if (row) {
-          const v = start + row*sides + j, w = start + row*sides + (j+1)%sides;
-          indices.push(v-sides,v,w,w,w-sides,v-sides);
-        }
-      }
-    }
-  }
+  const { random, formation, geometry } = sculptor(14973);
   pillars((r, u, radius) => {
     const x = bankX(r, u), y = r.y - 11;
     // Lipatan kalsit tumbuh menyatu di sepanjang pilar.
@@ -128,11 +35,12 @@ function decorations(surface: (x: number, z: number) => number) {
       const x = bankX(r, uAt(i)), y = r.roof[i];
       const length = min(13, r.h * (.14 + random()*.28));
       const size = .21 + length*.10;
-      formation(x, y+1, r.z, size, -length-1, 'stalactite');
+      const open = rows !== sections || !nearDoor(x, r.z);
+      formation(x, y+1, r.z, size, -length-1, 'stalactite', open);
       for (let n=0; n<3; n++) {
         const s = size * (.23 + random()*.27);
         formation(x+size*(random()-.5), y+.48, r.z+size*(random()-.5), s,
-          -length*(.38+.52*random())-.5, 'stalactite');
+          -length*(.38+.52*random())-.5, 'stalactite', open);
       }
     }
     for (const side of [-1, 1]) {
@@ -140,8 +48,9 @@ function decorations(surface: (x: number, z: number) => number) {
       const i = side < 0 ? 2 + Math.floor(random()*4) : COLS - 2 - Math.floor(random()*3);
       const x = bankX(r,uAt(i)), y = r.heights[i];
       const size = min(r.w * .112, .35 + random() * 1.75);
-      if (random() < .23) formation(x,y-.85,r.z,size*.41,1 + size*3.4,'mound');
-      else if (random() < .6) formation(x,y-size*.73,r.z,size,size*1.34,'talus');
+      const open = rows !== sections || !nearDoor(x, r.z);
+      if (random() < .23) formation(x,y-.85,r.z,size*.41,1 + size*3.4,'mound',open);
+      else if (random() < .6) formation(x,y-size*.73,r.z,size,size*1.34,'talus',open);
     }
   }
   // Runtuhan dari bibir gua. Blok besar menyatu dengan dinding, serpihan
@@ -155,12 +64,7 @@ function decorations(surface: (x: number, z: number) => number) {
       formation(x,surface(x,z)-size*.86,z,size,size*(1.3+random()),'talus');
     }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(indices);
-  return geo;
+  return geometry();
 }
 
 export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture,
@@ -189,7 +93,7 @@ export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail
       const r = rows[j], u = uAt(i);
       const reflected = smooth((r.half+.55-abs(u-r.channel))/.64) * smooth(r.half*8);
       return limestone(bankX(r,u), r.roof[i], r.z, .52 + .33*abs(u) + .25*sin(r.z*.078+u*6), reflected);
-    }));
+    }, rows === sections ? doorCell : undefined));
     const last = rows[n];
     add('Buntu'+suffix,riverGrid(COLS,12,(i,j) => {
       const u = uAt(i), v = j/12;
@@ -285,9 +189,11 @@ export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail
   }),waterMat);
   const foot = sections[(854 - first.z)/2];
   const spray = addSpray(group,bankX(foot,foot.channel),foot.water,foot.z,foot.half*foot.w,370,.72);
-  return (seconds: number) => {
+  const links = addLinks(group,walkables,detail,water,lamp,surface);
+  return { ...links, tick(seconds: number) {
     clock.value = seconds;
     flow.offset.y = -seconds*.43;
     spray(seconds);
-  };
+    links.tick(seconds);
+  } };
 }

@@ -283,25 +283,27 @@ export function pillars(emit: (r: Section, u: number, radius: number) => void) {
     emit(at(left,z),u,radius);
 }
 
-export function buildKarst(k: Kit) {
+/** `door` = baris z yang dinding baratnya terbuka untuk lorong lain (karstLinks.ts). */
+export function buildKarst(k: Kit, door: (z: number) => boolean = () => false) {
   const t = k.terrain;
   t.underground = { height: caveFloor, ceiling: caveRoof, below: -188, x0: 360, x1: 780, z0: MOUTH.z, z1: farEnd };
   t.districts.push({ ...t.underground, maxNodes: 600000, z0: 178, floor: -220, link: { x: 462, z: 180, y: MOUTH.y },
     accepts: (x, z, y) => insideKarst(x, z, y) });
   // Bentang kecil menutup dinding dan air dalam pada ketinggian lokal saja.
-  for (const rows of passages) addBoundaries(k,rows);
+  for (const rows of passages) addBoundaries(k,rows,door);
   postColliders(k);
   pillars((r, u, radius) => {
     k.solid(bankX(r, u), r.z, radius * 2.1, radius * 2.1, 0, r.y + r.h + 2, [r.y - 18, r.y + r.h + 2]);
   });
 }
 
-function addBoundaries(k: Kit, rows: Section[]) {
+function addBoundaries(k: Kit, rows: Section[], door: (z: number) => boolean) {
   for (let j = 0; j < rows.length - 1; j++) {
     const a = rows[j], b = rows[j + 1];
     for (const side of [-1, 1]) {
       if (a.z >= HALL && a.z < FORK &&
         !(rows === sections && side === -1 || rows === left && side === 1)) continue;
+      if (rows === sections && side === -1 && door(a.z)) continue;
       const x = bankX(a, side) - side * 1.12, next = bankX(b, side) - side * 1.12;
       k.solid((x + next) / 2, a.z + 1, Math.hypot(next - x, 2) + .32, 1.18,
         Math.atan2(-2, next - x), 0, [a.y - 62, a.y + a.h + 2]);

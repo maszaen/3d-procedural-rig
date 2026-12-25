@@ -18,7 +18,7 @@ const extras = townExtras(group);
 assert.ok(extras.group.children.length && extras.group.children.every(m => m.position.z > 900));
 const tex = new Texture();
 const update = addGorge(group, [], tex, tex, tex);
-update(0);
+update.tick(0);
 group.updateMatrixWorld();
 const floor = group.getObjectByName('Karst Timur · Teras sungai')!;
 const brow = group.getObjectByName('Karst Timur · Bibir tebing')!;

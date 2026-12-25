@@ -7,7 +7,7 @@
  *    jadi karakter berjalan lurus antar-tikungan, bukan zig-zag per sel.
  * Deterministik: grid & urutan ekspansi tetap untuk input yang sama.
  */
-import { Terrain, Room } from './terrain';
+import { Terrain, Room, type CaveLayer } from './terrain';
 
 const CELL = 0.5;
 const MAX_STEP = 0.45;
@@ -53,7 +53,7 @@ export class NavGrid {
   private heapN = 0;
 
   /** refY = level grid (0 = tanah; lantai 2 = tinggi lantainya) */
-  constructor(private readonly terrain: Terrain, b: NavBounds, bodyR: number, private readonly refY = 0, private readonly nodeBudget = 150000) {
+  constructor(private readonly terrain: Terrain, b: NavBounds, bodyR: number, private readonly refY = 0, private readonly nodeBudget = 150000, tube?: CaveLayer) {
     this.x0 = b.x0;
     this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / CELL);
@@ -97,11 +97,10 @@ export class NavGrid {
     }
 
     // Lembah dan gua. Ketinggiannya juga memilih dinding yang aktif.
-    const basin = terrain.basin;
-    if (basin) this.forCells(basin.x0, basin.z0, basin.x1, basin.z1, (i) => (this.later[i] = 1));
+    for (const low of [terrain.basin, ...terrain.pits]) if (low) this.forCells(low.x0, low.z0, low.x1, low.z1, (i) => (this.later[i] = 1));
 
-    const cave = terrain.underground;
-    if (cave && refY < cave.below) this.forCells(cave.x0, cave.z0, cave.x1, cave.z1, i => {
+    const cave = tube ?? terrain.underground;
+    if (cave && (tube || refY < terrain.underground!.below)) this.forCells(cave.x0, cave.z0, cave.x1, cave.z1, i => {
       const floor = cave.height(this.x0 + (i % this.nx + .5) * CELL,
         this.z0 + (Math.floor(i / this.nx) + .5) * CELL);
       this.later[i] = 0;
@@ -143,11 +142,11 @@ export class NavGrid {
   private heightOf(i: number) {
     if (!this.later[i]) return this.h[i];
     this.later[i] = 0;
-    const { x, z } = this.center(i), { basin } = this.terrain;
+    const { x, z } = this.center(i);
     let h = this.h[i];
     for (const p of this.fields) h = Math.max(h, this.terrain.primHeight(p, x, z, this.refY));
     // Nol di luar primitif bukan lantai yang menutupi lembah.
-    if (h === 0 && basin && x >= basin.x0 && x <= basin.x1 && z >= basin.z0 && z <= basin.z1) h = basin.height(x, z);
+    if (h === 0) h = this.terrain.sunkenAt(x, z);
     return (this.h[i] = h);
   }
 
@@ -350,7 +349,7 @@ export class NavSystem {
   readonly ground: NavGrid;
   readonly levels: Array<{
     grid: NavGrid; link: { x: number; z: number; y?: number }; b: NavBounds;
-    room?: Room; accepts?: (x: number, z: number, y: number) => boolean;
+    room?: Room; accepts?: (x: number, z: number, y: number) => boolean; doors?: Array<{ x: number; z: number; y: number }>;
   }> = [];
   private terrain: Terrain;
 
@@ -369,7 +368,7 @@ export class NavSystem {
     }
     for (const b of terrain.districts) {
       if (b.link.x < bounds.x0 || b.link.x >= bounds.x1 || b.link.z < bounds.z0 || b.link.z >= bounds.z1) continue;
-      this.levels.push({ b, grid: new NavGrid(terrain, b, bodyR, b.floor, b.maxNodes ?? 300000), link: b.link, accepts: b.accepts });
+      this.levels.push({ b, grid: new NavGrid(terrain, b, bodyR, b.floor, b.maxNodes ?? 300000, b.cave), link: b.link, accepts: b.accepts, doors: b.doors });
     }
   }
 
@@ -404,6 +403,15 @@ export class NavSystem {
     } else lt = this.levelOf(tx, tz, ty);
     const gridOf = (i: number) => (i < 0 ? this.ground : this.levels[i].grid);
     if (ls === lt) return gridOf(ls).findPath(sx, sz, tx, tz);
+    // Dua kawasan yang bersebelahan langsung: lewat pintunya sendiri, jangan memutar lewat jalan masuk yang lain.
+    for (const [one, two] of [[ls, lt], [lt, ls]]) {
+      const L = this.levels[one];
+      for (const d of L ? [...(L.doors ?? []), L.link] : []) {
+        if (d.y === undefined || this.levelOf(d.x, d.z, d.y) !== two) continue;
+        const a = gridOf(ls).findPath(sx, sz, d.x, d.z), b = a && gridOf(lt).findPath(d.x, d.z, tx, tz);
+        if (a && b) return [...a, ...b];
+      }
+    }
     // Pintu kawasan bertingkat dapat bermuara di kawasan lain (gua → lembah).
     // Titik di sisi luar memakai tinggi lantai induk, bukan lantai kota.
     const from = this.levels[ls]?.link, to = this.levels[lt]?.link;

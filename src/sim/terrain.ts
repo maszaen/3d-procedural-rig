@@ -135,6 +135,28 @@ export interface Room {
   ceil: number;
 }
 
+/** Lorong di bawah permukaan. Beberapa boleh bertumpuk: yang dipakai adalah yang memuat ketinggian kaki. */
+export interface CaveLayer {
+  id: string;
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  /** Lantai terendah dan atap tertinggi, untuk melewati pemeriksaan dengan cepat. */
+  y0: number;
+  y1: number;
+  height: (x: number, z: number) => number | undefined;
+  ceiling: (x: number, z: number) => number | undefined;
+}
+/** Lubang terbuka ke langit di tanah datar (sumuran). Tinggi 0 di luar bibirnya. */
+export interface Pit {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  height: (x: number, z: number) => number;
+}
+
 /** Toleransi naik ke lempeng melayang: anak tangga teratas → lantai 2 (≤ 0.6 m). */
 export const LEVEL_TOL = 0.6;
 
@@ -208,7 +230,15 @@ export class Terrain {
     x0: number; z0: number; x1: number; z1: number; floor: number;
     maxNodes?: number;
     link: { x: number; z: number; y?: number }; accepts: (x: number, z: number, y: number) => boolean;
+    /** Lantainya diambil dari lorong ini. */
+    cave?: CaveLayer;
+    /** Pintu lain yang langsung menyambung ke kawasan sebelahnya, selain `link`. */
+    doors?: Array<{ x: number; z: number; y: number }>;
   }> = [];
+  /** Lorong tambahan di ketinggian mana pun. */
+  caves: CaveLayer[] = [];
+  /** Lubang terbuka di tanah datar. */
+  pits: Pit[] = [];
   /** Lapisan terpisah di bawah tanah, termasuk di bawah medan pegunungan. */
   underground?: { x0: number; z0: number; x1: number; z1: number; below: number;
     height: (x: number, z: number) => number | undefined;
@@ -221,6 +251,23 @@ export class Terrain {
    * 2·halfBed sedalam `depth`, tebing melandai mulus sampai tepi atas 2·halfTop.
    */
   channels: Array<{ xs: Float32Array; zs: Float32Array; halfBed: number; halfTop: number; depth: number; x0: number; x1: number; z0: number; z1: number }> = [];
+
+  /** Lorong yang memuat titik (x, z) untuk kaki atau mata setinggi y. */
+  caveAt(x: number, z: number, y: number): { layer: CaveLayer; floor: number; roof: number } | undefined {
+    for (const c of this.caves) {
+      if (y > c.y1 || y < c.y0 - 6 || x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) continue;
+      const roof = c.ceiling(x, z);
+      if (roof === undefined || y > roof) continue;
+      const floor = c.height(x, z)!;
+      if (y >= floor - 6) return { layer: c, floor, roof };
+    }
+    return undefined;
+  }
+  /** Tinggi tanah di bawah datum nol: lembah atau lubang. 0 = tanah datar biasa. */
+  sunkenAt(x: number, z: number): number {
+    for (const p of this.pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return p.height(x, z);
+    return this.basin ? this.basin.height(x, z) : 0;
+  }
 
   /* ───────── indeks spasial (urutan indeks menaik → hasil identik dengan loop penuh) ───────── */
   private gridDirty = true;
@@ -349,17 +396,18 @@ export class Terrain {
   raycastSolids(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number, skipRoom: string | null = null) {
     let best = maxT;
     const cave = this.underground;
-    const underground = cave && oy < cave.below && oy <= (cave.ceiling(ox, oz) ?? -Infinity);
+    const inKarst = (x: number, y: number, z: number) => cave && y < cave.below && y < (cave.ceiling(x, z) ?? -Infinity) && y >= (cave.height(x, z) ?? -Infinity);
+    const underground = inKarst(ox, oy, oz) || (cave && oy < cave.below && oy <= (cave.ceiling(ox, oz) ?? -Infinity)) || !!this.caveAt(ox, oz, oy);
     if (underground) {
       // Batasi kamera mengikuti penampang aktual. Arah keluar lewat mulut tetap terbuka.
       for (let t = .16; t <= maxT + .16; t += .16) {
         const x = ox + dx*t, z = oz + dz*t, y = oy + dy*t;
-        if (z < cave.z0) break;
-        const roof = cave.ceiling(x, z);
-        if (roof === undefined || y >= roof || y < (cave.height(x, z) ?? -Infinity)) {
-          best = Math.min(best, t);
-          break;
-        }
+        const tube = this.caves.length ? this.caveAt(x, z, y) : undefined;
+        if (tube ? y >= tube.floor : inKarst(x, y, z)) continue;
+        // Udara terbuka di mulut gua, di balik air terjun, dan di dasar lubang.
+        if (!tube && y > this.surfaceAt(x, z) && (!cave || z < cave.z0 || y > cave.below)) break;
+        best = Math.min(best, t);
+        break;
       }
     }
     const groups = [this.solids, ...this.moving.map(frame => frame.parts)];
@@ -542,6 +590,8 @@ export class Terrain {
       for (let i = 0; i < this.prims.length; i++) {
         const p = this.prims[i];
         if (p.kind !== 'box' && p.kind !== 'ramp') continue;
+        // Panggung di permukaan berdiri di datum nol. Yang berjalan di lorong di bawahnya tidak tertahan.
+        if (p.h > 0 && footY + bodyHeight < 0) continue;
 
         const dx = px - p.cx;
         const dz = pz - p.cz;
@@ -714,8 +764,22 @@ export class Terrain {
     return rho2 < 1 ? p.h * rockProfile(Math.sqrt(rho2), p.flatExp ?? 0.6) : 0;
   }
 
+  /** Permukaan terbuka di (x, z): tanah, lembah, atau dasar lubang, tanpa bangunan dan tanpa lorong di bawahnya. */
+  surfaceAt(x: number, z: number): number {
+    let best = this.baseFn ? this.baseFn(x, z) : 0;
+    for (const i of this.primsNear(x, z) ?? []) {
+      const p = this.prims[i];
+      if (p.kind === 'field' || p.kind === 'dome') best = Math.max(best, this.primHeight(p, x, z, 0));
+    }
+    return best === 0 ? this.sunkenAt(x, z) : best;
+  }
+
   /** Tinggi permukaan eksak di (x,z). Gabungan = nilai maksimum seluruh primitif. */
   heightAt(x: number, z: number, refY = this.refY): number {
+    if (this.caves.length) {
+      const cave = this.caveAt(x, z, refY);
+      if (cave) return cave.floor;
+    }
     if (this.underground && refY < this.underground.below) {
       const floor = this.underground.height(x, z);
       if (floor !== undefined && refY <= (this.underground.ceiling(x, z) ?? -Infinity)) return floor;
@@ -733,7 +797,7 @@ export class Terrain {
         } else if (h > best) best = h;
       }
     }
-    if (best === 0 && this.basin) best = this.basin.height(x, z);
+    if (best === 0) best = this.sunkenAt(x, z);
     const near = this.solidsNear(x, z);
     if (near) for (const i of near) {
       const s = this.solids[i];
@@ -796,6 +860,14 @@ export class Terrain {
     refY = this.refY,
     out: SurfaceProbe = { y: 0, kind: 'ground', isSmooth: false }
   ): SurfaceProbe {
+    const cave = this.caves.length ? this.caveAt(x, z, refY) : undefined;
+    if (cave) {
+      out.y = cave.floor;
+      out.kind = 'field';
+      out.isSmooth = true;
+      out.tag = undefined;
+      return out;
+    }
     const base = this.baseFn ? this.baseFn(x, z) : 0;
     let best = base;
     let winner: Prim | null = null;

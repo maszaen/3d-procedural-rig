@@ -23,6 +23,7 @@ import { addPeaks, addRanges } from './ranges';
 import { townExtras } from './townExtras';
 import { GRANITE_ROADS, addGraniteLanes } from './granite';
 import { CUT, addGorge } from './gorge';
+import { SKY } from './karstLinks';
 import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { addTrails, lane } from './trails';
@@ -685,8 +686,8 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   // mencapai dasar lembah. Pertahankan UV tanah dalam satuan dunia.
   const limit = GROUND / 2;
   for (const [x0, z0, x1, z1] of [
-    [-limit, -limit, limit, CUT.z0], [-limit, CUT.z1, limit, limit],
-    [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
+    [-limit, -limit, limit, CUT.z0], [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
+    [-limit, CUT.z1, limit, SKY.z0], [-limit, SKY.z0, SKY.x0, SKY.z1], [SKY.x1, SKY.z0, limit, SKY.z1], [-limit, SKY.z1, limit, limit],
   ]) {
     // Segitiga sepanjang beberapa kilometer kehilangan presisi kedalaman
     // saat kamera berputar dekat jalan, menutupi pasir dan bayangan kuku.
@@ -818,7 +819,16 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   addGraniteLanes(group, roadTex);
   const updateRivers = addWatersheds(group, walkables, waterTex, detail);
   const waterMat = new THREE.MeshToonMaterial({ name: 'water', color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const updateGorge = addGorge(group, walkables, waterTex, roadTex, detail);
+  const gorge = addGorge(group, walkables, waterTex, roadTex, detail);
+  {
+    const geo = gorge.ground, pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) uv.set([pos.getX(i) / GROUND + 0.5, 0.5 - pos.getZ(i) / GROUND], i * 2);
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const ring = new THREE.Mesh(geo, groundMat);
+    ring.receiveShadow = true;
+    group.add(ring);
+    walkables.push(ring);
+  }
   const cast = townExtras(group);
   yield 'Copper Valley Limited';
   const train = new Train(terrain);
@@ -1075,7 +1085,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const baseDispose = disposer(group);
   const updateDynamic = (simTime: number, renderTime = simTime) => {
     updateRivers(simTime);
-    updateGorge(simTime);
+    gorge.tick(simTime);
     cast.update(simTime);
     syncTrain(simTime, renderTime);
     pineFlow.offset.x = -simTime * 0.19;
@@ -1104,5 +1114,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const y = terrain.heightAt(x, z, eyeY);
     return eyeY > -6 ? Math.max(-1.5, y) : y;
   };
-  return { group, walkables, targetMarker, light, setTheme, floor, townCast: cast.group, train, updateDynamic, ready: nature.ready, dispose };
+  return { group, walkables, targetMarker, light, setTheme, floor, bindLook: gorge.bindLook, townCast: cast.group, train, updateDynamic, ready: nature.ready, dispose };
 }
