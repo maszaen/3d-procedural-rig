@@ -28,6 +28,8 @@ Yang diulang supaya anak menunggu: kunci berkilau (ting), benjol Jack, wig di ke
 - **Kamera**: gambar panjang yang berputar, zoom, dan mengikuti benda (kunci, telur, pai). Potongan hanya untuk lompat tempat.
 - **Badan**: kaki tidak pernah di bawah pijakannya, kepala tidak menembus jeruji belakang, jatuh lebih dari 60 cm secepat
   gravitasi sungguhan.
+- **Jeruji depan selalu terlihat**, dari awal sampai akhir, juga saat menutupi muka. Kamera boleh menembusnya sekejap waktu
+  berpindah, tapi tidak pernah berhenti tepat di belakang satu batang.
 - Semua gerak ada sebabnya di layar. Tiap rasa punya beberapa wajah. Saat ekspresi berganti, mukanya menghadap kamera.
 - Kelopak mata atas selalu terlihat. Mata melotot (`syok`) cuma untuk kejadian yang benar-benar mengagetkan, paling lama
   sepuluh frame.

@@ -26,8 +26,6 @@ export interface ShotOpts {
   wait?: Array<[number, number]>;
   /** bagian yang dilambatkan atau dipercepat: [dari, sampai, kali] */
   tempo?: Array<[number, number, number]>;
-  /** jeruji atau dinding di depan kamera ditampilkan */
-  near?: boolean;
   /** f-stop: kecil = latar kabur */
   fstop?: number;
   shake?: number;

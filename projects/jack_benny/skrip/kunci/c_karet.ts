@@ -233,7 +233,7 @@ show.shot('lempar wig', WIG, {
 });
 /* ═════════ Nyonya cantik ═════════ */
 const [wooAt, horseAt, docEnd] = queue(27, ['d_wahai', 13], ['d_kuda', 4]), LADY = docEnd + 12;
-show.shot('nyonya cantik', LADY, { join: true, near: true, fstop: 5.6, cam: [{ f: 4, eye: [8.7, 2.42, 2.9], at: [6.15, 1.95, -0.2], mm: 38, via: 'line' }, { f: wooAt, eye: [8.75, 2.32, 2.6], at: [6.15, 1.88, -0.35], mm: 41, via: 'line' }, { f: horseAt - 4, eye: [8.65, 2.26, 2.4], at: [6.15, 1.88, -0.4], mm: 43, via: 'line' }, { f: LADY, eye: [8.7, 2.28, 2.5], at: [6.3, 1.88, -0.5], mm: 41 }] }, (f) => {
+show.shot('nyonya cantik', LADY, { join: true, fstop: 5.6, cam: [{ f: 4, eye: [8.7, 2.42, 2.9], at: [6.15, 1.95, -0.2], mm: 38, via: 'line' }, { f: wooAt, eye: [8.75, 2.32, 2.6], at: [6.15, 1.88, -0.35], mm: 41, via: 'line' }, { f: horseAt - 4, eye: [8.65, 2.26, 2.4], at: [6.15, 1.88, -0.4], mm: 43, via: 'line' }, { f: LADY, eye: [8.7, 2.28, 2.5], at: [6.3, 1.88, -0.5], mm: 41 }] }, (f) => {
   R.pose(f(-0.5), { x: 60 }, 1, 'cut'); cue(f(0), 'plup', 1);
   // Wig mendarat di Dusty. Doc lewat, terpesona, mengangkat topi dan membungkuk.
   D.pose(f(-0.5), { ...flat, x: 8.4, z: -2.0, y: 0, yaw: -80, hip: 0.96, hy: 0, hp: 0, A: [0.2, -0.85, 0.1] }, 1, 'cut').look(f(-0.5), 'tiup.1', 1, {}, 'cut').pose(f(0), { x: 6.42, z: -1.25 }, 19, 'line'); cue(f(1), 'siul moe', 0.5);

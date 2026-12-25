@@ -137,10 +137,9 @@ export function build(world: FilmSetWorld): FilmSet {
   const strap = straps(), off = show.marks.get('karet lepas') ?? 1e9;
   return {
     update(sec: number, cast: FilmSetActors) {
-      const t = Math.min(show.script(sec * FPS), show.length - 0.001), shot = show.shotAt(t);
+      const t = Math.min(show.script(sec * FPS), show.length - 0.001);
       wagon.group.matrix.copy(onWagon(t));
       wagon.group.matrixWorldNeedsUpdate = true;
-      wagon.near.visible = !!shot.near;
       for (const [id, h] of Object.entries(people)) { const a = cast.actors.get(id); if (!a) continue; const away = h.body.ch.x.goal(t) > 30; a.view.group.visible = !away; if (!away) h.draw(t, a.view, a.wardrobe); }
       hen.draw(t, bird);
       bird.root.visible = hen.body.ch.x.goal(t) < 30;
@@ -181,7 +180,7 @@ export function build(world: FilmSetWorld): FilmSet {
         key.quaternion.setFromEuler(ke.set(0, 0.6 + 0.2 * Math.sin(t * 0.2), Math.PI));
       }
       wagon.door.rotation.y = -door.at(t) * DEG;
-      for (const m of stains) { m.o.visible = t >= m.t && !!shot.near; if (m.o.visible) { const a = t - m.t; m.o.scale.set(Math.min(1, 0.45 + a / 3), Math.min(1.25, 0.4 + a / 3 + a * 0.002), 1); m.o.position.y = m.y - 0.0016 * Math.min(a, 160); } }
+      for (const m of stains) { m.o.visible = t >= m.t; if (m.o.visible) { const a = t - m.t; m.o.scale.set(Math.min(1, 0.45 + a / 3), Math.min(1.25, 0.4 + a / 3 + a * 0.002), 1); m.o.position.y = m.y - 0.0016 * Math.min(a, 160); } }
       // Bayangan gerombolan merayap dari kaki ke muka: penghalang matahari yang tidak terlihat.
       const cover = Math.min(1, Math.max(0, (t - shade.from) / (shade.full - shade.from)));
       cloak.visible = t >= shade.from && t < shade.to;

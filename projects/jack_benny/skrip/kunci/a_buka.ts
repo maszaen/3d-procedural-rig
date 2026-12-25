@@ -18,7 +18,7 @@ H.pose(-30, { up: 0, lid: 1, N: [0, -0.05, -0.02] }, 1, 'cut');
 
 /* ═════════ Pasar ═════════ */
 show.shot('pasar', 92, {
-  cam: [{ f: 0, eye: [2.6, 10.5, 19], at: [0.6, 1.4, -6], mm: 25, via: 'out' }, { f: 92, eye: [0.06, 2.34, 3.5], at: [0, 2.27, 0.6], mm: 44, via: 'line' }], near: true, fstop: 11,
+  cam: [{ f: 0, eye: [2.6, 10.5, 19], at: [0.6, 1.4, -6], mm: 25, via: 'out' }, { f: 92, eye: [0.06, 2.34, 3.5], at: [0, 2.27, 0.6], mm: 44, via: 'line' }], fstop: 11,
 }, (f) => {
   J.pose(f(-20), { x: 0.448, z: 0.36, yaw: 0, lean: 7, bend: 5, hr: 13, hy: -8, hp: -6, hip: 0.95, hsq: -0.05 }, 1, 'cut').look(f(-20), 'bosan.2', 1);
   B.pose(f(-20), { x: -0.452, z: 0.37, yaw: 0, lean: 7, bend: 6, hr: -9, hy: 10, hp: -4, hip: 0.94, hsq: -0.05 }, 1, 'cut').look(f(-20), 'bosan.3', 1);
@@ -29,7 +29,7 @@ show.shot('pasar', 92, {
 
 /* ═════════ Lima menit ═════════ */
 const [askAt, fiveAt, whatAt, talkEnd] = queue(3, ['b_lama', 4], ['j_lima', 8], ['b_lima', 7]);
-show.shot('lima menit', talkEnd, { join: true, cam: [{ f: talkEnd, eye: [0.03, 2.34, 3.25], at: [0, 2.28, 0.6], mm: 45 }], near: true, fstop: 4 }, (f) => {
+show.shot('lima menit', talkEnd, { join: true, cam: [{ f: talkEnd, eye: [0.03, 2.34, 3.25], at: [0, 2.28, 0.6], mm: 45 }], fstop: 4 }, (f) => {
   // Benny menghela napas, menoleh dengan memelas. Jack menjawab tanpa menoleh.
   B.pose(f(askAt - 3), { sq: 0.03, hp: 8 }, 4, 'soft').look(f(askAt), 'sedih.1', 2.5).pose(f(askAt + 6), { sq: 0, hy: 28, hr: -14, hp: 2 }, 6, 'soft').gaze(f(askAt + 5), head(J), 0.15, 3).look(f(askAt + 26), 'bosan.3', 3).kick(f(askAt + 26), 'hr', -5, 1.6, 9);
   say(f(askAt), 'b_lama');
@@ -49,7 +49,7 @@ show.shot('lima menit', talkEnd, { join: true, cam: [{ f: talkEnd, eye: [0.03, 2
 /* ═════════ Dua tahanan ═════════ */
 const PUSH = on(38, 'j_pipi', 1), GROWL = PUSH + 30, [bellyAt, boltAt, sighAt] = queue(GROWL + 18, ['j_perut', 7], ['b_petir', 9]), SIT = sighAt + 26;
 show.shot('dua tahanan', SIT, {
-  join: true, near: true, fstop: 4,
+  join: true, fstop: 4,
   cam: [{ f: 3, at: (t) => { const x = -3.3 + CANDY * (t - show.at('permen lewat')); return [Math.max(-0.62, Math.min(0.42, x * 0.5)), 2.25, 0.62]; }, mm: 45, via: 'soft' }, { f: 46, via: 'soft' }, { f: 60, at: [-0.02, 2.27, 0.6], mm: 49 },
     // Turun ke perut Benny, lalu naik lagi ke muka mereka.
     { f: GROWL - 4 }, { f: GROWL + 5, at: [-0.36, 1.9, 0.5], mm: 70 }, { f: GROWL + 13 }, { f: GROWL + 23, at: [0, 2.26, 0.6], mm: 48, via: 'line' }, { f: SIT, eye: [0.02, 2.33, 3.05], at: [0, 2.24, 0.6], mm: 48 }],
@@ -85,7 +85,7 @@ show.shot('dua tahanan', SIT, {
 });
 
 /* ═════════ Kilau ═════════ */
-show.shot('kilau', 46, { join: true, near: true, fstop: 3.2, cam: [{ f: 2 }, { f: 14, eye: [0.2, 2.33, 2.95], at: [0.4, 2.3, 0.6], mm: 58, via: 'line' }, { f: 38, at: [0.42, 2.34, 0.6], mm: 60 }] }, (f) => {
+show.shot('kilau', 46, { join: true, fstop: 3.2, cam: [{ f: 2 }, { f: 14, eye: [0.2, 2.33, 2.95], at: [0.4, 2.3, 0.6], mm: 58, via: 'line' }, { f: 38, at: [0.42, 2.34, 0.6], mm: 60 }] }, (f) => {
   show.mark('kilau', f(4)); cue(f(4), 'ting', 0.7);
   // Kilau kena mata. Tangannya jadi topi, mencari dari mana asalnya.
   J.look(f(5), 'silau.2', 1.5).pose(f(5), { hy: -18, hp: 2, hr: 10, hip: 0.9, bend: 8 }, 3); say(f(7), 'j_silau');

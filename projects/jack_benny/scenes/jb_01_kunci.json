@@ -7750,7 +7750,7 @@
     "color": "#8A8A8A",
     "visible": true,
     "locked": false,
-    "eye": [-1.5,1.7,2.35],
+    "eye": [-1.5,1.7,2.58],
     "aimMode": "point",
     "target": [-1.6,1.5,5.5],
     "followOffset": [0,0,0],
@@ -7760,21 +7760,21 @@
     "aimYawOffset": 0,
     "aimPitchOffset": 0,
     "smoothness": 0,
-    "focal": 34,
+    "focal": 32,
     "roll": 0,
     "projection": "perspective",
     "shake": 0.012,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 3.16,
+    "focusDist": 2.93,
     "aperture": 1.06,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"jb_01_kunci_tk589","frame":9628,"eye":[-1.5,1.7,2.35],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
-     {"id":"jb_01_kunci_tk590","frame":9645,"eye":[-1.5,1.68,2.4000000000000004],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
-     {"id":"jb_01_kunci_tk591","frame":9673,"eye":[-1.5,1.66,2.55],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
-     {"id":"jb_01_kunci_tk592","frame":9692,"eye":[-1.5,1.66,2.55],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"jb_01_kunci_tk589","frame":9628,"eye":[-1.5,1.7,2.58],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"jb_01_kunci_tk590","frame":9645,"eye":[-1.5,1.68,2.6],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"jb_01_kunci_tk591","frame":9673,"eye":[-1.5,1.66,2.66],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"jb_01_kunci_tk592","frame":9692,"eye":[-1.5,1.66,2.66],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {"id":"jb_01_kunci_tk589_a","frame":9628,"aimMode":"point","target":[-1.6,1.5,5.5],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
@@ -7783,20 +7783,20 @@
      {"id":"jb_01_kunci_tk592_a","frame":9692,"aimMode":"point","target":[-1.55,1.46,5.5],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
-     {"id":"jb_01_kunci_cam17_lk0","frame":9628,"focal":34,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"jb_01_kunci_cam17_lk0","frame":9628,"focal":32,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "jb_01_kunci_cam17_lk1",
       "frame": 9645,
-      "focal": 38,
+      "focal": 35,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      },
-     {"id":"jb_01_kunci_cam17_lk2","frame":9673,"focal":32,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"jb_01_kunci_cam17_lk2","frame":9673,"focal":31,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "jb_01_kunci_cam17_lk3",
       "frame": 9692,
-      "focal": 32,
+      "focal": 31,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
