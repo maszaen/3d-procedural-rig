@@ -19,6 +19,7 @@ for (const s of SECTIONS) {
   assert.equal(new Set(s.rows.map((r) => r[0])).size, s.rows.length, `${s.title}: id kembar`);
   for (const r of s.rows) assert.equal(r.length, s.head.length, `${s.title}: ${r[0]}`);
 }
+for (const [name, file] of TOOLS) assert.ok(!file.startsWith('projects/'), `${name} masih di folder project: alat milik aplikasi, pindahkan ke src atau scripts`);
 for (const [name, file] of TOOLS) assert.match(read(file), new RegExp(`export (?:async )?(?:function\\*?|const|class|interface|type) ${name}\\b`), `${name} tidak ada di ${file}`);
 
 /* Semua perintah SceneBuilder terdaftar. */

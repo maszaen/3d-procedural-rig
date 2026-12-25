@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { buildGoldRun } from '../projects/the_last_bloom/skrip/gold_run/scene';
 import { evaluateActiveShot } from '../src/studio/cameraEval';
-import { unpackRide } from '../projects/the_last_bloom/skrip/gold_run/ride';
+import { unpackRide } from '../src/sim/rideTake';
 import { STUNT, stuntPose } from '../projects/the_last_bloom/skrip/gold_run/stunt';
 import { BACK, FPS, GRABS, LEAP, LID, PORTAL_S, SHOT, V, carS, goldCar, service } from '../projects/the_last_bloom/skrip/gold_run/marks';
 import { CARS, DECK, carPose } from '../src/sim/train';

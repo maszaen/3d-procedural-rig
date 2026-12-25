@@ -2,13 +2,12 @@
  *  Keretanya kereta asli peta (Copper Valley No. 27). Posisinya dikunci lewat track kereta di proyek. */
 import * as T from 'three';
 import { registerFilmSet, type FilmSet, type FilmSetActors, type FilmSetWorld } from 'rigmo/studio/filmSets';
+import { hoofDust, ridePlayer, unpackRide, type HorseFrame } from 'rigmo/sim/rideTake';
 import { blendBakedWorldPoses, createWorldPose, rebuildDerivedJoints, type WorldPose } from 'rigmo/sim/worldPose';
 import { DIM } from 'rigmo/sim/dims';
 import { solveTwoBone } from 'rigmo/sim/mathx';
-import { blendHorseSnapshots } from 'rigmo/sim/horseLocomotion';
 import { DECK } from 'rigmo/sim/train';
 import { FaceRig, type Expression } from 'rigmo/sim/face';
-import { unpackRide, type HorseFrame } from './ride';
 import { STUNT, stuntPose } from './stunt';
 import { CHEST, goldBar, goldChest, satchel, strapMaterial } from 'rigmo/assets/goldProps';
 import { puffCloud, type Puff } from 'rigmo/assets/puffs';
@@ -29,9 +28,8 @@ export function stageGoldRun(world: FilmSetWorld): FilmSet {
   const set = new T.Group();
   set.name = 'The Last Bloom · Gold Run';
   world.scene.add(set);
-  const ride = unpackRide(rideRows as number[][]);
-  const pose = createWorldPose(), stunt = createWorldPose(), face = new FaceRig();
-  const scratch: HorseFrame = structuredClone(ride[0].horse);
+  const ride = unpackRide(rideRows as number[][]), play = ridePlayer(ride);
+  const stunt = createWorldPose(), face = new FaceRig();
 
   // ── Peti emas di gerbong ──
   const chest = goldChest();
@@ -60,26 +58,11 @@ export function stageGoldRun(world: FilmSetWorld): FilmSet {
   set.add(strap);
 
   // ── Debu kuku dan rem, asap tembakan ──
-  const dust: Puff[] = [], smoke: Puff[] = [], spark: Puff[] = [];
+  const smoke: Puff[] = [], spark: Puff[] = [];
   let seed = 7;
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (let f = 1; f < ride.length; f++) {
-    const a = ride[f - 1].horse, b = ride[f].horse, run = ride[f].speed;
-    if (b.groundY > 1) continue;
-    b.hooves.forEach((h, i) => {
-      const down = a.hooves[i].y - a.groundY > 0.03 && h.y - b.groundY <= 0.03;
-      const slide = ride[f].dust.slideIntensity > 0.2 && i > 1;
-      if (!slide && (!down || run < 4)) return;
-      const n = slide ? 4 : 2, sn = Math.sin(b.heading), c = Math.cos(b.heading);
-      for (let k = 0; k < n; k++) dust.push({
-        t0: f / FPS + rnd() * 0.04, life: 0.8 + rnd() * (slide ? 1.6 : 0.9), x: h.x + (rnd() - 0.5) * 0.2, y: b.groundY + 0.04, z: h.z + (rnd() - 0.5) * 0.2,
-        vx: sn * run * (slide ? 0.5 : 0.16) + (rnd() - 0.5) * 1.3, vy: 0.5 + rnd() * (slide ? 1.2 : 0.8), vz: c * run * (slide ? 0.5 : 0.16) + (rnd() - 0.5) * 1.3,
-        r0: 0.05, r1: (slide ? 0.55 : 0.28) + rnd() * 0.3, alpha: slide ? 0.42 : 0.26, seed: rnd(), drag: 2.6,
-      });
-    });
-  }
   const muzzle = v3(), barrel = v3();
-  const dustCloud = puffCloud(dust, 0xcdb58c, { max: 600 });
+  const dustCloud = puffCloud(hoofDust(ride, FPS, rnd), 0xcdb58c, { max: 600 });
   set.add(dustCloud.mesh);
   let powder: ReturnType<typeof puffCloud> | undefined, flash: ReturnType<typeof puffCloud> | undefined;
   const blink = new T.PointLight(0xffc27a, 0, 5, 1.6);
@@ -95,21 +78,18 @@ export function stageGoldRun(world: FilmSetWorld): FilmSet {
     update(t: number, cast: FilmSetActors) {
       const caleb = cast.actors.get('caleb'), ranger = cast.horses.get('ranger')?.model;
       if (!caleb || !ranger) return;
-      const f = clamp(t * FPS, 0, END * FPS), i = Math.floor(f), j = Math.min(i + 1, ride.length - 1), u = f - i;
-      const a = ride[i], b = ride[j], now = f / FPS;
-      blendHorseSnapshots(a.horse, b.horse, u, scratch);
-      ranger.applyLocomotionWorldIK(scratch);
+      const f = clamp(t * FPS, 0, END * FPS), now = f / FPS, { horse, rider } = play(f);
+      ranger.applyLocomotionWorldIK(horse);
 
       // Pose: pelana, lalu jalur aksi, lalu pelana lagi.
-      const rider = blendBakedWorldPoses(a.rider, b.rider, u, pose);
       const free = ease(STUNT.from, STUNT.from + 0.12, now) * (1 - ease(STUNT.to - 0.3, STUNT.to, now));
-      if (free < 1) look(rider, now, scratch);
+      if (free < 1) look(rider, now, horse);
       let p: WorldPose = rider;
       if (free > 0) {
         stuntPose(now, stunt);
         p = free < 1 ? blendBakedWorldPoses(rider, stunt, free, stunt) : stunt;
       }
-      payoff(p, now, scratch);
+      payoff(p, now, horse);
       const held = now < STUNT.from + 0.35 || now > STUNT.to - 0.45;
       ranger.setReinHands(held ? p.hand : null);
       let mood: Expression = 'serious';
@@ -154,7 +134,7 @@ export function stageGoldRun(world: FilmSetWorld): FilmSet {
       if (prize.visible) {
         const free = ease(PRIZE.out, PRIZE.out + 0.3, now) * (1 - ease(PRIZE.back - 0.3, PRIZE.back, now));
         prize.position.copy(bag.group.localToWorld(gx.set(0, -0.06, 0))).lerp(gy.copy(p.hand[1]).add(tmp.set(0, 0.012, 0)), free);
-        prize.quaternion.setFromEuler(e.set(0.25 * free, scratch.heading + 1.15 + 0.35 * Math.sin((now - PRIZE.out) * 1.7), -0.35 * free, 'YXZ'));
+        prize.quaternion.setFromEuler(e.set(0.25 * free, horse.heading + 1.15 + 0.35 * Math.sin((now - PRIZE.out) * 1.7), -0.35 * free, 'YXZ'));
       }
       GRABS.forEach((g, k) => {
         const away = now >= g.take;

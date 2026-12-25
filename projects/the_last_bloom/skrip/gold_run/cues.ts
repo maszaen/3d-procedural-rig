@@ -1,8 +1,8 @@
 /** Data suara The Last Bloom · Gold Run: jarak dan arah sumber terhadap kamera tiap bingkai, dan waktu tiap kuku menapak.
- *  npm run ts -- src/films/last_bloom/gold_run/cues.ts > cues.json, lalu jalankan sound.py di folder ini. */
+ *  npm run ts -- projects/the_last_bloom/skrip/gold_run/cues.ts > cues.json, lalu jalankan sound.py di folder ini. */
 import { buildGoldRun } from './scene';
 import { evaluateActiveShot } from 'rigmo/studio/cameraEval';
-import { unpackRide } from './ride';
+import { hoofBeats, unpackRide } from 'rigmo/sim/rideTake';
 import { STUNT, stuntPose } from './stunt';
 import { FPS, goldCar, service } from './marks';
 import { CARS, carPose } from 'rigmo/sim/train';
@@ -35,10 +35,5 @@ const f = Array.from({ length: project.duration }, (_, i) => {
   };
 });
 /** [detik, kaki, laju kuda, 1 = papan jembatan] */
-const hoof: number[][] = [];
-for (let i = 1; i < ride.length; i++) for (let leg = 0; leg < 4; leg++) {
-  const a = ride[i - 1].horse, b = ride[i].horse;
-  const was = a.hooves[leg].y - a.groundY, is = b.hooves[leg].y - b.groundY;
-  if (was > 0.03 && is <= 0.03) hoof.push([round((i - 1 + (was - 0.03) / (was - is + 1e-6)) / FPS, 1e4), leg, round(ride[i].speed, 10), b.groundY > 1 ? 1 : 0]);
-}
+const hoof = hoofBeats(ride).map((b) => [round(b.f / FPS, 1e4), b.leg, round(b.speed, 10), b.ground > 1 ? 1 : 0]);
 console.log(JSON.stringify({ cuts: project.cinematography.cuts.map((c) => [c.frame, c.label]), f, hoof }));

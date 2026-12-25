@@ -7,8 +7,8 @@ Status: **ditahan** atas permintaan pemilik proyek (2026-12-23). Adegan utuh dan
 | Bagian | Berkas |
 | --- | --- |
 | Jam dan jarak seluruh adegan | `marks.ts` |
-| Kuda dan Caleb di pelana (rekaman) | `ride.json`, dibuat `bake.ts` |
-| Berdiri di pelana, lompat, peti, lompat balik | `stunt.json` |
+| Kuda dan Caleb di pelana (rekaman) | Rencananya `ride.ts`, direkam `bake.ts` ke `ride.json` dengan `src/sim/rideTake.ts` |
+| Berdiri di pelana, lompat, peti, lompat balik | `stunt.json`, diputar dengan `src/sim/poseTake.ts` |
 | Peti, emas, tas, debu, asap, wajah | `set.ts`, `src/assets/puffs.ts`, `src/assets/goldProps.ts` |
 | Kamera | `projects/the_last_bloom/scenes/tlb_s01_gold_run.json`. Dibuat awal oleh `scene.ts` lewat `npm run scene -- the_last_bloom/gold_run --kamera` |
 | Suara dan musik | `cues.ts`, `sound.py` → `projects/the_last_bloom/media/gold-run.mp3` |

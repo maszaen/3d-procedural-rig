@@ -56,5 +56,5 @@ kuncinya di JSON itu, sesudah diminta.
 - 24 fps. SceneBuilder memakai detik, data menyimpan frame.
 - `b.move` berangkat dari kunci move sebelumnya milik aktor itu. Pasang kunci jangkar (posisi sama) tepat sebelum gerak baru.
 - Perintah selama naik atau turun kuda diabaikan. Jangkar move sesudah turun, sekitar 1,2 detik.
-- Gerak hasil hitungan fisika (lompatan, aksi di atas gerbong) direkam sekali jadi data, lalu diputar. Contoh: `ride.ts`,
-  `stunt.ts`, `bake.ts` di Gold Run.
+- Gerak hasil hitungan fisika (lompatan, aksi di atas gerbong) direkam sekali jadi data, lalu diputar: `src/sim/rideTake.ts`
+  untuk kuda, `src/sim/poseTake.ts` untuk badan. Contoh pemakaiannya Gold Run (`ride.ts`, `bake.ts`, `stunt.ts`).
