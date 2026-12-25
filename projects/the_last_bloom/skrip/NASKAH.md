@@ -1,58 +1,48 @@
 # The Last Bloom · Naskah
 
-Twist-nya dari *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
-[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)): seluruh pelarian terjadi di kepala tokohnya, di detik terakhir. Belum ada yang digerakkan.
+Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
+[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Belum ada yang digerakkan.
 
-Ceritanya lurus dari awal sampai akhir, tanpa kilas balik. Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
+> Jack mau digantung di jembatan. Talinya putus, dia jatuh ke sungai, ditembaki, lalu kabur lewat hutan sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di
+> jembatan, dan semua tadi cuma bayangannya di detik terakhir.
+
+Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
 
 ![Rute di peta](peta-rute.jpg)
 
 ![Tempat tiap adegan](tempat-adegan.jpg)
 
-## 1 · Rumah, malam
-Bunga demam tinggi, nggak bisa bangun. Botol obatnya kosong.
-**Istrinya:** "Di kota juga habis. Semuanya dibawa tentara ke benteng."
-**Jack** (ke Bunga): "Besok pagi Ayah udah di rumah."
+## 1 · Jembatan, pagi
+Scene awal. Kabut. Jack berdiri di ujung papan. Tangannya diikat ke belakang, tali di lehernya. Di dadanya dikalungkan satu botol obat kecil. Di ujung papan satunya sersan, menahan papannya. Kapten memegang satu koin.
+**Kapten:** "Begitu koin ini jatuh, turun."
+Jack menutup mata.
 
-## 2 · Gudang benteng
-Jack menyelinap masuk. Raknya penuh, ratusan botol. Dia mengambil satu. Di tempat yang kosong dia menaruh uang terakhirnya: satu koin. Koinnya menggelinding jatuh. *Ting.* Penjaga menengok.
+## 2 · Kilas balik, sebentar
+Semalam. Bunga sakit parah, obatnya habis. Jack masuk ke gudang benteng, mengambil satu botol, dan meninggalkan uang terakhirnya: koin itu. Koinnya jatuh. *Ting.* Penjaga mendengar. Dia dikejar dan tertangkap di jembatan ini.
+Rumahnya tinggal di seberang.
 
-## 3 · Dikejar
-Lonceng. Kuda. Jack lari sampai Jembatan Redrock. Rumahnya tinggal di seberang, tapi dua ujung jembatannya sudah ditutup tentara. Dia naik ke pagar, mau lompat ke sungai. Kerahnya ditarik dari belakang.
+## 3 · Talinya putus
+Jack membuka mata. Kapten melempar koinnya. Koin itu berputar di udara. Sersan turun, papannya miring, Jack jatuh. Talinya putus. Dia tercebur ke sungai.
 
-## 4 · Pagi
-Kabut. Jembatan yang sama. Selembar kertas di tiang: **PENCURI DIGANTUNG.**
-Jack berdiri di ujung papan. Tangannya diikat ke belakang, tali di lehernya, botol obat itu dikalungkan di dadanya. Di ujung papan satunya berdiri sersan. Kalau sersan turun, Jack jatuh.
-**Jack:** "Saya bayar."
-Kapten menunjukkan koinnya, lalu melemparnya ke atas. Koin itu berputar di udara.
+## 4 · Ditembaki
+Di dalam air dia melepas ikatan tangannya, lalu jerat di lehernya. Begitu dia muncul, tentara menembak. Dia menyelam, hanyut, dan terseret arus sampai ke tepi, persis sebelum air terjun.
 
-## 5 · Jatuh
-Papannya miring. Jack jatuh. Talinya putus di tepi balok. *BYUR.* Di dalam air dia melewatkan tangannya ke bawah kaki sampai ke depan, menggigit ikatannya sampai lepas, lalu menarik jeratnya lewat kepala. Kalung botolnya ikut
-lepas, dan botolnya tenggelam.
+## 5 · Hutan
+Dia lari. Siang, malam, lari terus. Botol itu digenggamnya.
 
-## 6 · Sungai
-Tentara menembak. Jack bisa berenang menjauh, tapi dia menyelam mengejar botolnya. Dapat. Meriam. Arusnya makin kencang, dan di depannya air terjun. Tangannya menyambar akar di tepi. Dia naik, membuka kepalan tangannya. Botolnya utuh.
+## 6 · Rumah
+Pagi. Rumahnya kelihatan. Istrinya lari menyambut, Bunga di belakangnya. Jack lari dan mengulurkan tangan. Tepat sebelum mereka berpelukan, layar hitam.
 
-## 7 · Hutan
-Dia lari lewat hutan, seharian, semalaman. Kakinya luka. Botolnya nggak pernah dia lepas.
-
-## 8 · Rumah, pagi
-Gerbangnya terbuka. Istrinya lari keluar. Bunga berdiri di teras.
-**Bunga:** "Ayah!"
-Jack berlutut dan mengulurkan botolnya. Bunga lari ke pelukannya. Sejengkal lagi.
-
-## 9 · Jembatan
-Layar hitam. *Plak.*
-Koin itu jatuh di telapak tangan kapten.
-Kabut pagi. Jack masih berdiri di atas papan. Tali di lehernya. Botol di dadanya. Semuanya cuma terjadi di kepalanya, selama koin itu di udara.
-Dia melihat ke arah rumahnya. Kapten mengangguk. Sersan turun dari papan.
+## 7 · Masih di jembatan
+Koinnya masih berputar di udara. Jack masih berdiri di papan, tali di lehernya. Dia nggak pernah ke mana-mana. Semua tadi cuma di kepalanya, selama koin itu di udara.
+*Plak.* Koinnya jatuh di tangan kapten. Sersan turun.
 Hitam. Tamat.
 
 ## Supaya twist-nya nggak ketebak
 
-- Adegan 5 sampai 8 dibuat persis seperti kejadian sungguhan. Nggak ada gerak lambat aneh, nggak ada cahaya mimpi.
-- Di adegan 4 koinnya nggak pernah kelihatan jatuh. Gambarnya langsung pindah ke sepatu sersan yang turun.
-- Kabut, letak orang, dan letak kamera di adegan 9 sama persis dengan akhir adegan 4.
+- Adegan 3 sampai 6 dibuat persis seperti kejadian sungguhan. Nggak ada gerak lambat aneh, nggak ada cahaya mimpi.
+- Di adegan 3 koinnya nggak pernah kelihatan jatuh. Gambarnya langsung pindah ke sepatu sersan yang turun.
+- Kabut, letak orang, dan letak kamera di adegan 7 sama persis dengan adegan 3.
 
 ## Aturan gerak
 
