@@ -1,15 +1,15 @@
 # The Last Bloom · Naskah
 
 Dipilih pemilik project, 25 Desember 2026: tiruan *An Occurrence at Owl Creek Bridge*, film pendek Robert Enrico (menang di Cannes 1962 dan Oscar 1963) dari cerita Ambrose
-Bierce (1890). Diikuti kejadian per kejadian, nggak ditambahi. Belum ada yang digerakkan.
+Bierce (1890). Urutan kejadiannya diikuti. Alasan Jack digantung diganti, karena aslinya (merusak jembatan) nggak ada artinya buat penonton. Belum ada yang digerakkan.
 
 Sumber: [teks lengkap cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
 [filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29),
 [ulasan gambar per gambar](https://offscreen.com/view/an-occurrence-at-owl-creek-bridge).
 
-**Satu kalimat:** Jack mau digantung di jembatan. Talinya putus, dia kabur, dan pulang ke rumahnya. Ternyata talinya nggak pernah putus.
+**Satu kalimat:** Jack digantung karena mencuri satu botol obat buat anaknya. Talinya putus, dia kabur, dan obatnya sampai ke rumah. Ternyata talinya nggak pernah putus.
 
-Yang punya nama cuma **Jack**. Lainnya: istrinya, anak-anaknya, kapten, sersan, dan tentara.
+Yang punya nama cuma **Jack** dan anaknya, **Bunga**. Lainnya: istrinya, kapten, sersan, dan tentara.
 
 ![Rute di peta](peta-rute.jpg)
 
@@ -22,14 +22,14 @@ Yang punya nama cuma **Jack**. Lainnya: istrinya, anak-anaknya, kapten, sersan, 
 
 Burung, dan air yang mengalir. Selembar pengumuman dipaku di pohon:
 
-> SIAPA PUN YANG MENGGANGGU JEMBATAN, REL, ATAU KERETA AKAN DIGANTUNG.
+> PENCURI DIGANTUNG.
 
 Kamera lewat di antara pohon sampai jembatannya kelihatan. Ada orang-orang kecil di atasnya.
 
 ### 2 · Di atas papan
 *Tengah Jembatan Redrock.*
 
-Jack berdiri dengan tangan terikat ke belakang. Tali di lehernya naik ke balok besi di atas kepalanya. Dua prajurit, seorang sersan, seorang kapten yang melipat tangan. Penjaga di dua ujung
+Jack berdiri dengan tangan terikat ke belakang. Tali di lehernya naik ke balok besi di atas kepalanya. Di dadanya tergantung satu botol obat kecil. Itu yang dia curi, dan semua orang harus melihatnya. Dua prajurit, seorang sersan, seorang kapten yang melipat tangan. Penjaga di dua ujung
 jembatan, sebaris tentara dan satu meriam di tepi timur. Nggak ada yang bergerak dan nggak ada yang bicara. Cuma bunyi sepatu di papan.
 
 Dua prajurit itu minggir dan menarik papannya masing-masing. Tinggal satu papan: Jack di satu ujung, sersan di ujung satunya. Berat badan sersan yang menahan Jack. Kalau sersan turun, papannya
@@ -40,33 +40,26 @@ miring dan Jack jatuh.
 
 Jack melihat air di bawah kakinya. Sepotong kayu hanyut lewat. Pelan sekali.
 
-Dia menutup mata, mau memikirkan istri dan anak-anaknya. Dari balik daun yang bergoyang kelihatan rumah putih, dan istrinya keluar ke teras. Semuanya lambat.
+Dia menutup mata. Dari balik daun yang bergoyang kelihatan rumah putih, dan istrinya keluar ke teras, melihat ke jalan. Menunggu. Semuanya lambat.
 
-Ada bunyi yang mengganggu. *Ting.* Seperti palu memukul besi. *Ting…* Makin keras, tapi makin jarang. Itu detak jam sakunya sendiri. Sersan mengambilnya.
+Ada bunyi. *Ting.* Seperti palu memukul besi. *Ting…* Makin keras, tapi makin jarang. Itu detak jam sakunya sendiri. Sersan mengambilnya.
 
-**Jack** (dalam hati): "Kalau tanganku lepas, aku bisa terjun. Menyelam. Berenang ke tepi, masuk hutan, pulang."
+**Jack** (dalam hati): "Kalau tanganku lepas, aku bisa terjun. Berenang ke tepi, masuk hutan, pulang."
 
 Kapten mengangguk. Sersan melangkah turun.
 
 ## Bagian 2 · Kenapa dia di sana
 
-### 4 · Minta minum
-*Gerbang peternakan Jack, sore. Lalu Jembatan Redrock dan Benteng Redrock, malam.*
+### 4 · Satu botol
+*Rumah Jack, malam sebelumnya. Gudang Benteng Redrock. Jembatan Redrock.*
 
-Jack dan istrinya duduk di bangku dekat gerbang. Seorang penunggang kuda berdebu berhenti dan minta minum. Istrinya masuk mengambilkan air.
+Bunga, enam tahun, demam tinggi. Dia nggak bisa bangun. Istri Jack membalik botol obatnya. Nggak ada yang menetes.
+**Istrinya:** "Di kota juga habis. Semuanya dibawa ke benteng."
+Jack mengambil topinya.
 
-**Jack:** "Ada kabar apa?"
-**Penunggang:** "Tentara lagi benerin jalan. Jembatan Redrock udah mereka pegang. Perintahnya ditempel di mana-mana: siapa pun yang ganggu jembatannya digantung."
-**Jack:** "Yang jaga banyak?"
-**Penunggang:** "Di ujung sini cuma satu orang."
-**Jack** (senyum): "Kalau ada yang bisa lewat penjaganya… dia bisa apa?"
-**Penunggang:** "Habis banjir kemarin, kayu hanyut numpuk di kaki jembatannya. Sekarang udah kering. Kesulut dikit juga habis."
+Gudang benteng. Raknya sampai ke langit-langit. Ratusan botol yang sama, penuh. Jack mengambil satu.
 
-Airnya datang. Dia minum, berterima kasih, membungkuk, lalu pergi.
-
-Malamnya dia lewat lagi, balik ke arah dia datang. Menyeberang Jembatan Redrock, masuk Benteng Redrock. Penjaganya memberi hormat. Dia tentara, dan dia baru saja memancing Jack.
-
-*Kenapa Jack mau:* itu satu-satunya jembatan dari benteng ke barat, dan rumah Jack ada di barat. Kalau jembatannya habis, tentara nggak bisa sampai ke rumahnya.
+Jembatan. Dia lari pulang, botolnya di kepalan tangan. Di depannya menyala satu lentera. Lalu satu lagi di belakangnya. Dia berhenti di tengah. Rumahnya tinggal di seberang.
 
 ## Bagian 3 · Lolos
 
@@ -76,7 +69,7 @@ Malamnya dia lewat lagi, balik ke arah dia datang. Menyeberang Jembatan Redrock,
 Papannya miring. Jack jatuh lurus ke bawah. Sentakan di leher. Lalu *BYUR*. Gelap dan gemuruh. Talinya putus.
 
 Dia tenggelam. Cahaya di atasnya makin jauh dan makin kecil. Lalu membesar lagi: dia naik. Tangannya berontak sampai ikatannya lepas, lalu merobek tali dari lehernya. Tali itu menjauh seperti
-ular air. Kepalanya muncul. Silau. Dia menarik napas panjang, lalu berteriak.
+ular air. Kepalanya muncul. Silau. Dia menarik napas panjang, lalu berteriak. Tangannya langsung ke dadanya. Botolnya masih ada.
 
 ### 6 · Semuanya jelas
 *Sungai, menghadap tepi barat, lalu jembatan.*
@@ -94,7 +87,8 @@ Badannya berputar pelan. Jembatan. Kapten, sersan, dan dua prajurit jadi bayanga
 Arus memutarnya ke arah hutan. Di belakangnya suara komandan, tenang seperti orang menyanyi.
 **Komandan:** "Siaaap… Bidik… Tembak!"
 
-Jack menyelam. Dentumannya terdengar dari dalam air. Peluru-peluru gepeng berkilau tenggelam pelan di sekelilingnya. Satu tersangkut di kerahnya, masih panas. Dia mencabutnya.
+Tali botolnya lepas. Botolnya tenggelam. Jack menarik napas dan menyelam mengejarnya. Dentuman senapan terdengar dari dalam air, dan peluru-peluru gepeng yang berkilau tenggelam pelan di sekelilingnya. *Hap.*
+Botolnya dapat. Satu peluru tersangkut di kerahnya, masih panas. Dia mencabutnya.
 
 Dia muncul lagi, sudah lebih jauh. Meriam. Airnya meledak dan menutupi dia. Pelurunya lewat dan mematahkan dahan di hutan.
 
@@ -103,7 +97,7 @@ Dia muncul lagi, sudah lebih jauh. Meriam. Airnya meledak dan menutupi dia. Pelu
 
 Pusaran. Jembatan, hutan, langit, dan tentara jadi garis-garis warna yang berputar. Dia terlempar ke kerikil, di balik tonjolan tanah yang menutupinya dari jembatan.
 
-Dia menangis bahagia. Tangannya menggali pasir dan menghamburkannya ke badannya sendiri. Pasirnya berkilau seperti permata. Pohonnya seperti kebun raksasa. Dia menghirup wangi bunganya. Cahaya merah
+Dia membuka kepalan tangannya. Botolnya utuh. Dia menangis bahagia. Tangannya menggali pasir dan menghamburkannya ke badannya sendiri. Pasirnya berkilau seperti permata. Pohonnya seperti kebun raksasa. Dia menghirup wangi bunganya. Cahaya merah
 muda di antara batang, dan angin yang bunyinya seperti harpa. Dia nggak mau ke mana-mana lagi.
 
 Peluru meriam merobek dahan di atas kepalanya. Dia loncat berdiri dan lari ke hutan.
@@ -111,12 +105,12 @@ Peluru meriam merobek dahan di atas kepalanya. Dia loncat berdiri dan lari ke hu
 ### 9 · Hutan
 *Hutan utara, siang sampai sore.*
 
-Seharian dia berjalan mengikuti matahari. Hutannya nggak habis-habis. Nggak ada jalan, nggak ada orang. Dia nggak pernah tahu tempat tinggalnya seliar ini.
+Seharian dia berjalan mengikuti matahari. Hutannya nggak habis-habis. Nggak ada jalan, nggak ada orang. Dia nggak pernah tahu tempat tinggalnya seliar ini. Botolnya nggak pernah lepas dari genggamannya.
 
 ### 10 · Jalan lurus
 *Jalan tanah di tepi Cedar Creek, malam.*
 
-Kakinya luka dan dia lapar. Yang membuatnya terus jalan cuma istri dan anak-anaknya. Dia menemukan jalan: lebar, lurus, kosong. Batang pohon di dua sisinya seperti tembok hitam yang bertemu di satu titik.
+Kakinya luka dan dia lapar. Yang membuatnya terus jalan cuma botol di tangannya. Dia menemukan jalan: lebar, lurus, kosong. Batang pohon di dua sisinya seperti tembok hitam yang bertemu di satu titik.
 Nggak ada rumah, nggak ada gonggongan anjing. Bintangnya emas dan susunannya asing. Dari dalam hutan ada bisikan dalam bahasa yang nggak dia kenal.
 
 Lehernya sakit. Dia merabanya: bengkak, dan ada lingkaran hitam bekas tali. Matanya nggak bisa ditutup. Kakinya nggak merasakan tanah lagi.
@@ -124,9 +118,9 @@ Lehernya sakit. Dia merabanya: bengkak, dan ada lingkaran hitam bekas tali. Mata
 ### 11 · Rumah
 *Jembatan kayu kecil, gerbang RANCH, teras rumah putih.*
 
-Tiba-tiba pagi. Semuanya terang. Dia berdiri di depan gerbangnya sendiri, dan gerbangnya terbuka. Istrinya turun dari teras, berhenti di anak tangga paling bawah, dan menunggunya sambil senyum.
+Tiba-tiba pagi. Semuanya terang. Dia berdiri di depan gerbangnya sendiri, dan gerbangnya terbuka. Istrinya di teras, senyum. Di sampingnya Bunga, berdiri, segar, memakai baju tidur putih.
 
-Dia lari. Lari lagi. Sekuat tenaga, tapi seperti nggak maju-maju. Tangannya terulur. Sejengkal lagi.
+Dia lari. Lari lagi. Sekuat tenaga, tapi seperti nggak maju-maju. Botolnya dia ulurkan. Tangan kecil Bunga juga terulur. Sejengkal lagi.
 
 Pukulan di belakang leher. Putih. Bunyi seperti meriam. Lalu gelap, dan sunyi.
 
@@ -135,21 +129,25 @@ Pukulan di belakang leher. Putih. Bunyi seperti meriam. Lalu gelap, dan sunyi.
 
 Jack tergantung di bawah jembatan, berayun pelan ke kiri dan ke kanan. Talinya nggak pernah putus.
 
-Kamera mundur sampai seluruh jembatan kelihatan. Pengumuman yang tadi muncul lagi. Kamera berjalan lewat di antara pohon. Selesai.
+Tali di dadanya putus. Botol itu jatuh. *Plung.* Botolnya hanyut pelan, persis seperti potongan kayu di awal, ke arah air terjun.
+
+Kamera mundur sampai seluruh jembatan kelihatan. Pengumuman yang tadi muncul lagi. Selesai.
 
 ## Kenapa judulnya cocok
 
-Di cerita aslinya, waktu terdampar di tepi sungai, dia *"inhaled the fragrance of their blooms"*. Itu bunga terakhir dalam hidupnya: the last bloom.
+Bunga adalah yang terakhir dia lihat. The last bloom.
 
 ## Tanda bahwa semuanya cuma bayangan
 
 Semuanya dari cerita dan film aslinya, dan baru terasa waktu ditonton kedua kali: kayu yang hanyut terlalu pelan, detak yang makin jarang, peluru yang tenggelam pelan, hutan tanpa seorang pun, bintang yang asing, leher
-yang makin sakit, kaki yang nggak menyentuh tanah, dan lari yang nggak maju-maju.
+yang makin sakit, kaki yang nggak menyentuh tanah, dan lari yang nggak maju-maju. Satu tambahan: Bunga yang tadinya nggak bisa bangun, berdiri di teras.
 
 ## Yang berubah dari aslinya
 
 | Aslinya | Di sini |
 | --- | --- |
+| Digantung karena mau merusak jembatan, setelah dipancing mata-mata | Digantung karena mencuri satu botol obat buat anaknya. Jembatannya cuma jalan pulangnya |
+| Kabur buat menyelamatkan diri | Kabur supaya botolnya sampai ke Bunga. Botol itu ikut terus sampai gambar terakhir |
 | Peyton Farquhar, perang saudara Amerika | Jack, tentara Benteng Redrock |
 | Jembatan kereta di Owl Creek | Jembatan Redrock. Balok besi melintang di atas deknya jadi tempat tali |
 | Benteng kayu di lereng tepi sungai, meriamnya di dalam benteng | Benteng Redrock, di tepi timur sungai yang sama. Meriamnya di dekat jembatan, karena dari benteng jembatannya tertutup bukit batu |
@@ -162,7 +160,7 @@ yang makin sakit, kaki yang nggak menyentuh tanah, dan lari yang nggak maju-maju
 | --- | --- |
 | 1, 12 | Tepi barat (137, 60), menghadap jembatan |
 | 2, 3 | Tengah Jembatan Redrock (156, 22), dek 3,2 meter di atas air |
-| 4 | Gerbang RANCH (−84, 0), Main Street, Jembatan Redrock, gerbang Benteng Redrock (219, −74) |
+| 4 | Rumah (−104, −12), gudang di dalam Benteng Redrock (219, −91), lalu Jembatan Redrock |
 | 5, 6, 7 | Sungai (156, 22) sampai (150, 54), 36 meter dari jembatan ke bibir air terjun |
 | 8 | Tepi barat (137, 51) |
 | 9 | Hutan antara rel dan sungai, lalu hutan utara (16, −206) |
@@ -180,8 +178,9 @@ yang makin sakit, kaki yang nggak menyentuh tanah, dan lari yang nggak maju-maju
 
 ## Yang perlu dibuat
 
-- Seragam tentara sudah ada (`btr_thomas`, `btr_jack`). Perlu Jack, istrinya, anak-anaknya, sersan, kapten, dan barisan prajurit.
-- Papan pengumuman, tali, papan yang bisa miring, jam saku, meriam, bangku dekat gerbang, daun gerbang.
+- Seragam tentara sudah ada (`btr_thomas`, `btr_jack`). Perlu Jack, istrinya, Bunga, sersan, kapten, dan barisan prajurit.
+- Papan pengumuman, tali, papan yang bisa miring, jam saku, meriam, daun gerbang.
+- Botol obat, gudang penuh botol di benteng, dan kamar Bunga.
 - Lubang di dek jembatan untuk tempat jatuhnya, dan dunia di dalam air.
 - Kerikil, pasir, dan bunga di tepi barat. Pohon yang rapat di dua sisi jalan adegan 10.
 - Gambar sangat dekat: daun, laba-laba, capung, ikan, embun, peluru yang tenggelam.
