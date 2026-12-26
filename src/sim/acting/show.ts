@@ -105,6 +105,14 @@ export class Show {
     act(f);
     return this;
   }
+  /**
+   * Adegannya dulu, kameranya belakangan: `act` memainkan semuanya, lalu mengembalikan panjang dan sudut-sudut kameranya. Potongannya
+   * mengikuti aktingnya (`j.when.ketuk`), jadi gerak yang berubah panjang tidak perlu dihitung ulang dengan tangan.
+   */
+  scene(name: string, act: (f: Clock) => Omit<ShotOpts, 'cam' | 'wait' | 'tempo' | 'join' | 'setups'> & { len: number; setups: NonNullable<ShotOpts['setups']> }) {
+    const from = this.end, { len, setups, ...rest } = act((n) => from + n);
+    return this.shot(name, Math.ceil(len), { ...rest, setups: setups.map((q) => ({ ...q, f: Math.round(q.f), cam: q.cam.map((k, i) => (i ? k : { ...k, f: Math.round(k.f) })) })) }, () => {});
+  }
   /** Kunci kamera yang ditulis di dalam akting, pada frame akting `t`. Harus urut. */
   aim(t: number, k: Omit<CamKey, 'f' | 'add'>) {
     const keys = this.takes[this.takes.length - 1].keys, last = keys[keys.length - 1], eye = k.eye ?? last?.eye, at = k.at ?? last?.at;
@@ -186,6 +194,8 @@ export interface ActingStage {
   cast: Record<string, string>;
   horses?: Array<{ id: string; coat: string; x: number; z: number; yaw: number }>;
   people?: Record<string, Human>;
+  /** warga yang hanya ada di panggung ini */
+  extras?: Array<{ h: Human }>;
   cues?: Array<{ t: number; name: string; gain: number }>;
   voices?: Array<{ t: number; id: string; who: string; gain: number }>;
   /** benda padat map di sekitar panggung, digambar sebagai pengganti map di panggung uji */

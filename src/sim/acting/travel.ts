@@ -8,19 +8,24 @@
  *   stage.footsteps(jack, 'langkah', f(0), pulang.to);
  */
 import * as T from 'three';
+import { DIM } from '../dims';
 import { Locomotion } from '../locomotion';
-import { clamp, wrapAngle } from '../mathx';
+import { clamp, smoothstep, wrapAngle } from '../mathx';
+import type { NavSystem } from '../nav';
 import { Rig } from '../rig';
 import { Terrain } from '../terrain';
 import { captureWorldPose, createWorldPose } from '../worldPose';
 import type { HandShape } from './handshapes';
-import type { Human } from './human';
-import { BodyTake, takeFrame } from './take';
+import { MIDFOOT, type Human } from './human';
+import { balance, closeStep, copyFrame } from './balance';
+import { note } from './moveList';
+import { BodyTake, takeFrame, type TakeFrame } from './take';
+import { turnOnSpot } from './turning';
 
 export type Stance = 'stand' | 'sneak' | 'crouch';
 type Ever<V> = V | ((t: number) => V);
 export interface TravelOpts {
-  /** Laju, meter per detik: 0,8 lesu, 1,35 jalan biasa, 0,7 mengendap, 4 lari kecil, 7 lari kencang. */
+  /** Laju, meter per detik: 0,8 lesu, 1,35 jalan biasa, 0,7 mengendap, 4 lari kecil, 7 lari kencang, 9 lari sekencang-kencangnya. */
   speed?: Ever<number>;
   /** `sneak` = mengendap dengan lutut menekuk, `crouch` = jongkok rendah di balik sesuatu. */
   stance?: Ever<Stance>;
@@ -44,6 +49,10 @@ export interface TravelOpts {
   until?: number;
   /** Tinggi lantai menurut letak (ruang set). Tanpa ini datar setinggi pijakannya sekarang. */
   floor?: (x: number, z: number) => number;
+  /** Jalurnya disusuri rapat, tikungannya tidak dipotong: lewat pintu, memutari sudut meja. */
+  tight?: boolean;
+  /** Frame ancang-ancang: badannya sudah condong dan pindah berat, kakinya belum terangkat. Bawaan 7 untuk jalan, 5 untuk lari, 8 mengendap. */
+  lead?: number;
   /** Lama menyatu dengan pose sebelum dan sesudahnya, frame. */
   in?: number; out?: number;
   /** Detik per frame akting. Isi `pace / 24` di film yang temponya bukan 1. */
@@ -56,6 +65,8 @@ export interface Travel {
   /** Tiap kali sepatunya menapak. */
   steps: Array<{ t: number; side: 'L' | 'R' }>;
   at(t: number): T.Vector3;
+  /** Pangkal lengannya di frame `t`, ruang set. */
+  shoulder(t: number, side: 'L' | 'R'): T.Vector3;
   /** Laju, meter per detik. */
   speed(t: number): number;
   /** Tempat ia berhenti. */
@@ -72,13 +83,27 @@ function smoothWay(pts: Array<[number, number]>) {
 
 /** Rekam perjalanan dari tempat `h` berdiri di frame `t0` lewat titik-titik `way` (ruang set), lalu pasang jadi badannya. `rolling`: titik pertamanya tempat ia berada di `t0`. */
 export function travel(h: Human, t0: number, way: Array<[number, number]>, o: TravelOpts = {}): Travel {
-  const s = h.home.scale, dt = (o.sec ?? 1 / 24) / SUB, y0 = h.get('y', t0), swing = Array.isArray(o.swing) ? o.swing : ([o.swing ?? 1, o.swing ?? 1] as [number, number]);
+  // Berputar saja, sambil berdiri: langkahnya direncanakan, bukan diserahkan ke mesin jalan.
+  if (!way.length && o.turn !== undefined && !o.stance && !o.low && h.get('hip', t0) > 0.93) {
+    const by = (wrapAngle((o.turn - h.get('yaw', t0)) * DEG) / DEG), r = turnOnSpot(h, t0, by, { swivel: o.swivel, arms: o.swing ?? 0, in: o.in, out: o.out }), k = (t: number) => r.at(clamp(t, r.from, r.to)), last = k(r.to), s = h.home.scale;
+    note(h, t0, 'berputar', `ke ${Math.round(((o.turn % 360) + 360) % 360)} derajat`);
+    return {
+      from: t0, to: r.to, arrive: r.arrive, steps: r.steps, at: (t) => k(t).pelvis.clone().setY(k(t).floor), speed: () => 0,
+      shoulder: (t, side) => new T.Vector3((side === 'L' ? 1 : -1) * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0).applyQuaternion(k(t).torso).multiplyScalar(s).add(k(t).pelvis),
+      end: { x: last.pelvis.x - Math.sin(last.yaw) * MIDFOOT * s, z: last.pelvis.z - Math.cos(last.yaw) * MIDFOOT * s, yaw: last.yaw / DEG },
+    };
+  }
+  const s = h.home.scale, rush = typeof o.speed === 'number' ? clamp(o.speed / (o.stance ? 9 : 7), 1, 1.3) : 1, tick = (o.sec ?? 1 / 24) / SUB, y0 = h.get('y', t0), swing = Array.isArray(o.swing) ? o.swing : ([o.swing ?? 1, o.swing ?? 1] as [number, number]);
   const start: [number, number] = o.rolling ? way[0] : [h.get('x', t0), h.get('z', t0)], pts = smoothWay(o.rolling ? way : [start, ...way]).map(([x, z]): [number, number] => [x / s, z / s]);
   const terrain = new Terrain();
   if (o.floor) terrain.baseFn = (x, z) => (o.floor!(x * s, z * s) - y0) / s;
-  const loco = new Locomotion(terrain), go = (t: number) => ever(o.speed, t, 1.35) / s, first = pts[Math.min(1, pts.length - 1)], ahead = Math.atan2(first[0] - pts[0][0], first[1] - pts[0][1]);
+  const loco = new Locomotion(terrain), go = (t: number) => ever(o.speed, t, 1.35) / s / rush, first = pts[Math.min(1, pts.length - 1)], ahead = Math.atan2(first[0] - pts[0][0], first[1] - pts[0][1]);
   const yaw0 = o.rolling ? (typeof o.face === 'number' ? o.face * DEG : ahead) : h.get('yaw', t0) * DEG;
+  /** Laju di atas batas mesin langkahnya: jamnya dipercepat, tapi tidak selagi menolak berangkat dan mengerem, supaya tenaganya tetap tenaga orang. */
+  const goal0 = pts[pts.length - 1], hurry = (t: number) => (rush === 1 ? 1 : 1 + (rush - 1) * (o.rolling ? 1 : smoothstep(4, 30, t - t0)) * smoothstep(1, 1 + (go(t0) * s) ** 2 / 9, Math.hypot(goal0[0] - loco.x, goal0[1] - loco.z) * s));
+  let dt = tick;
   const steer = (t: number) => {
+    dt = tick * hurry(t);
     loco.stance = ever(o.stance, t, 'stand'); loco.crouchTarget = ever(o.low, t, 0);
     const face = ever<number | null>(o.face, t, null);
     loco.faceTo(face === null ? null : face * DEG);
@@ -88,53 +113,14 @@ export function travel(h: Human, t0: number, way: Array<[number, number]>, o: Tr
     const [x, z] = list[list.length - 1];
     loco.moveTo(x, z, clamp(go(t0), 0.05, 7.5));
     if (list.length > 2) { loco.path = list.slice(1).map(([px, pz]) => ({ x: px, z: pz })); loco.pathIdx = 0; }
+    // Mesinnya boleh langsung ke titik berikutnya kalau garisnya bebas. Di sini jawabannya selalu tidak bebas.
+    if (o.tight) loco.nav = { findPath: () => null, segmentClear: () => false } as unknown as NavSystem;
   };
-  const rigFor = () => new Rig(loco);
-  /** Arah berangkatnya jauh dari hadapnya: berbalik dulu di tempat, baru melangkah. */
-  let rig: Rig, pivot = !o.rolling && pts.length > 1 && o.face === undefined && Math.abs(wrapAngle(ahead - yaw0)) > 0.8;
-  if (o.rolling) {
-    // Ancang-ancang di garis lurus sebelum gambarnya, supaya di frame pertama ia tepat di titik pertama dengan laju penuh.
-    const warm = Math.round((0.9 + go(t0) * 0.16) * 24), ux = Math.sin(ahead), uz = Math.cos(ahead);
-    let back = 0;
-    for (const real of [false, true]) {
-      loco.reset(pts[0][0] - ux * back, pts[0][1] - uz * back, yaw0, 0);
-      rig = rigFor();
-      steer(t0);
-      loco.stanceSneakS = loco.stance === 'sneak' ? 1 : 0; loco.stanceCrouchS = loco.stance === 'crouch' ? 1 : 0;
-      follow([[loco.x, loco.z], [loco.x + ux * 0.01, loco.z + uz * 0.01], ...(real ? pts : [[pts[0][0] + ux * 90, pts[0][1] + uz * 90] as [number, number]])]);
-      const x0 = loco.x, z0 = loco.z;
-      for (let i = 0; i < warm * SUB; i++) { steer(t0); loco.step(dt); rig.update(dt); }
-      back = Math.hypot(loco.x - x0, loco.z - z0);
-    }
-  } else {
-    // Mulai dari letak kedua telapaknya yang sekarang.
-    const st = h.get('stance', t0), sg = h.get('stag', t0), c = Math.cos(yaw0), n = Math.sin(yaw0), feet = h.footing(t0), ankle = (sd: 1 | -1) => (feet ? { x: feet[sd > 0 ? 0 : 1].x / s, z: feet[sd > 0 ? 0 : 1].z / s } : { x: pts[0][0] + c * st * sd + n * sg * sd, z: pts[0][1] - n * st * sd + c * sg * sd });
-    loco.reset(pts[0][0], pts[0][1], yaw0, 0);
-    loco.handoffFromExternal({ x: pts[0][0], z: pts[0][1], y: 0, vx: 0, vz: 0, heading: yaw0, leftAnkle: ankle(1), rightAnkle: ankle(-1) });
-    // Sudah jongkok sebelum berangkat: tidak berdiri dulu.
-    const stance = ever(o.stance, t0, 'stand'), sunk = clamp((0.95 - h.get('hip', t0)) / 0.24, 0, 1);
-    if (stance === 'crouch') loco.stanceCrouchS = sunk;
-    if (stance === 'sneak') loco.stanceSneakS = Math.min(1, sunk * 2);
-    rig = rigFor();
-    if (pts.length > 1 && !pivot) follow(pts);
-  }
-
-  const take = new BodyTake(t0, s), wp = createWorldPose(), q = takeFrame(), steps: Travel['steps'] = [], pace: number[] = [], up = new T.Vector3(), rel = (a: T.Vector3, b: T.Vector3) => b.subVectors(a, wp.pelvis);
-  let yaw = yaw0, was = [1, 1], arrive = Infinity, calm = 0, turned = o.turn === undefined, facing: number | null = null, stuck = 0;
-  const sway = o.sway ?? 1, eul = new T.Euler(), qy = new T.Quaternion();
-  for (let n = 0; ; n++) {
-    const t = t0 + n;
-    if (n) for (let i = 0; i < SUB; i++) {
-      steer(t);
-      if (pivot || (arrive < Infinity && o.turn !== undefined)) {
-        const goal = pivot ? ahead : o.turn! * DEG, most = (o.swivel ?? (pivot && go(t) > 3 ? 420 : pivot ? 210 : 170)) * DEG * dt;
-        facing ??= loco.heading;
-        loco.faceTo((facing += clamp(wrapAngle(goal - facing), -most, most)));
-        if (pivot && Math.abs(wrapAngle(goal - loco.heading)) < 0.5) { pivot = false; facing = null; loco.faceTo(null); follow(pts); }
-      }
-      loco.step(dt); rig!.update(dt);
-    }
-    captureWorldPose(loco, rig!, wp);
+  const rigFor = () => new Rig(loco), sway = o.sway ?? 1, eul = new T.Euler(), qy = new T.Quaternion(), wp = createWorldPose(), q = takeFrame(), up = new T.Vector3(), rel = (a: T.Vector3, b: T.Vector3) => b.subVectors(a, wp.pelvis);
+  let rig: Rig, yaw = yaw0;
+  /** Satu frame rekaman dari mesin langkahnya sekarang. */
+  const snap = () => {
+    captureWorldPose(loco, rig, wp);
     yaw += wrapAngle(loco.heading - yaw);
     q.pelvis.copy(wp.pelvis).multiplyScalar(s); q.pelvis.y += y0;
     q.torso.copy(wp.torsoQ); q.head.copy(wp.headQ);
@@ -154,27 +140,112 @@ export function travel(h: Human, t0: number, way: Array<[number, number]>, o: Tr
       q.toe[i].subVectors(wp.toe[i], wp.ankle[i]).normalize();
       const leg = loco.legs[i]; q.foot[i] += wrapAngle(leg.yaw - q.foot[i]);
       q.down[i] = leg.mode === 'stance' ? 1 : 0;
-      if (q.down[i] && !was[i]) steps.push({ t: t - 0.5, side: i ? 'R' : 'L' });
-      was[i] = q.down[i];
     }
     q.yaw = yaw; q.floor = loco.groundS.value * s + y0;
-    take.push(q); pace.push(loco.speed * s);
+    return copyFrame(q);
+  };
+  /** Rekaman sebelum dan sesudah gambarnya: keseimbangan orang yang sedang berlari dihitung dari langkah sebelum dan sesudahnya juga. */
+  const BEFORE = 24, AFTER = 20, pre: TakeFrame[] = [];
+  /** Arah berangkatnya jauh dari hadapnya: berbalik dulu di tempat, baru melangkah. */
+  let pivot = !o.rolling && pts.length > 1 && o.face === undefined && Math.abs(wrapAngle(ahead - yaw0)) > 0.8;
+  if (o.rolling) {
+    // Ancang-ancang di garis lurus sebelum gambarnya, supaya di frame pertama ia tepat di titik pertama dengan laju penuh.
+    const warm = Math.round((0.9 + go(t0) * 0.16) * 24) + BEFORE, ux = Math.sin(ahead), uz = Math.cos(ahead);
+    let back = 0;
+    for (const real of [false, true]) {
+      loco.reset(pts[0][0] - ux * back, pts[0][1] - uz * back, yaw0, 0);
+      rig = rigFor();
+      steer(t0);
+      loco.stanceSneakS = loco.stance === 'sneak' ? 1 : 0; loco.stanceCrouchS = loco.stance === 'crouch' ? 1 : 0;
+      follow([[loco.x, loco.z], [loco.x + ux * 0.01, loco.z + uz * 0.01], ...(real ? pts : [[pts[0][0] + ux * 90, pts[0][1] + uz * 90] as [number, number]])]);
+      const x0 = loco.x, z0 = loco.z;
+      for (let n = 0; n < warm; n++) {
+        if (real && n >= warm - BEFORE) pre.push(snap());
+        for (let i = 0; i < SUB; i++) { steer(t0); loco.step(dt); rig.update(dt); }
+      }
+      back = Math.hypot(loco.x - x0, loco.z - z0);
+    }
+  } else {
+    // Mulai dari letak kedua telapaknya yang sekarang.
+    const st = h.get('stance', t0), sg = h.get('stag', t0), c = Math.cos(yaw0), n = Math.sin(yaw0), feet = h.footing(t0), ankle = (sd: 1 | -1) => (feet ? { x: feet[sd > 0 ? 0 : 1].x / s, z: feet[sd > 0 ? 0 : 1].z / s } : { x: pts[0][0] + c * st * sd + n * sg * sd, z: pts[0][1] - n * st * sd + c * sg * sd });
+    loco.reset(pts[0][0], pts[0][1], yaw0, 0);
+    loco.handoffFromExternal({ x: pts[0][0], z: pts[0][1], y: 0, vx: 0, vz: 0, heading: yaw0, leftAnkle: ankle(1), rightAnkle: ankle(-1) });
+    // Sudah jongkok sebelum berangkat: tidak berdiri dulu.
+    const stance = ever(o.stance, t0, 'stand'), sunk = clamp((0.95 - h.get('hip', t0)) / 0.24, 0, 1);
+    if (stance === 'crouch') loco.stanceCrouchS = sunk;
+    if (stance === 'sneak') loco.stanceSneakS = Math.min(1, sunk * 2);
+    // Sudah rendah sebelum berangkat: mesinnya mulai dari tinggi badannya sekarang, supaya ia tidak berdiri sekejap di frame pertamanya.
+    if (stance !== 'stand' && sunk > 0.12) { loco.pelvisY = DIM.ankleH + DIM.L * h.get('hip', t0); loco.pelvisYS.reset(loco.pelvisY); }
+    rig = rigFor();
+    if (pts.length > 1 && !pivot) follow(pts);
+  }
+
+  const D = o.rolling ? 0 : (o.lead ?? (pivot ? 3 : ever(o.stance, t0, 'stand') !== 'stand' ? 9 : go(t0) * s * rush > 3 ? 6 : 8)), raws: TakeFrame[] = [], pace: number[] = [], last0 = o.until === undefined ? Infinity : Math.round(o.until - t0) - D;
+  let arrive = Infinity, calm = 0, turned = o.turn === undefined, facing: number | null = null, stuck = 0;
+  for (let n = 0; ; n++) {
+    const t = t0 + n;
+    if (n) for (let i = 0; i < SUB; i++) {
+      steer(t);
+      if (pivot || (arrive < Infinity && o.turn !== undefined)) {
+        const goal = pivot ? ahead : o.turn! * DEG, most = (o.swivel ?? (pivot && go(t) > 3 ? 420 : pivot ? 210 : 170)) * DEG * dt;
+        facing ??= loco.heading;
+        loco.faceTo((facing += clamp(wrapAngle(goal - facing), -most, most)));
+        if (pivot && Math.abs(wrapAngle(goal - loco.heading)) < 0.5) { pivot = false; facing = null; loco.faceTo(null); follow(pts); }
+      }
+      loco.step(dt); rig!.update(dt);
+    }
+    raws.push(snap()); pace.push(loco.speed * s * hurry(t));
     // Sisa jaraknya terlalu pendek untuk satu langkah: itu sudah sampai.
     stuck = arrive === Infinity && !pivot && n > 12 && loco.speed < 0.02 ? stuck + 1 : 0;
     if (stuck > 5) loco.stopCommand();
-    if (arrive === Infinity && n && !pivot && loco.cmd.mode === 'none') arrive = t;
+    if (arrive === Infinity && n && !pivot && loco.cmd.mode === 'none') arrive = n;
     if (arrive < Infinity && !turned && Math.abs(wrapAngle(o.turn! * DEG - loco.heading)) < 0.03) turned = true;
     calm = loco.state === 'idle' && loco.speed < 0.01 && arrive < Infinity && turned ? calm + 1 : 0;
-    if (o.until !== undefined ? t + 1 > o.until : calm > 3 || n > 24 * 240) break;
+    if (calm > 3 || n > 24 * 240 || n >= last0 + AFTER) break;
   }
+  // Jejak kakinya dari mesin langkah, jalannya badan dari keseimbangannya.
+  const fps = 1 / tick / SUB, end = arrive < Infinity ? Math.min(raws.length, arrive + 1) : raws.length, closing = arrive < Infinity ? closeStep(raws.slice(0, end), s, fps) : null;
+  let all = raws;
+  if (closing) {
+    // Mesinnya masih merayap ke titik tujuannya sesudah langkah penutup itu. Orangnya sudah sampai: sisanya dibuang, putarannya di tempat menyusul.
+    all = [...closing.raw, ...raws.slice(end)];
+    arrive = Math.min(arrive - (end - closing.raw.length), closing.to + 1);
+    // Ayunan lengan dan condongnya mereda, tidak terpotong bersama bagian yang dibuang.
+    const swung = all[closing.to], calmer = 11;
+    while (all.length < closing.to + calmer + 1) all.push(copyFrame(all[all.length - 1]));
+    for (let m = 1; m < calmer; m++) {
+      const k = (all[closing.to + m] = copyFrame(all[closing.to + m])), u = smoothstep(0, calmer, m), w = 1 - u;
+      k.torso.slerp(swung.torso, w); k.head.slerp(swung.head, w);
+      for (const i of [0, 1] as const) { k.elbow[i].lerp(swung.elbow[i], w); k.hand[i].lerp(swung.hand[i], w); }
+    }
+  }
+  const need = last0 < Infinity ? last0 + 1 : 0;
+  while (all.length < need || (calm > 0 && all.length < arrive + fps * 0.4)) all.push(copyFrame(all[all.length - 1]));
+  const even = balance([...pre, ...all], { scale: s, lead: D, rolling: o.rolling, open: calm < 1 && arrive === Infinity, closing: closing ? { from: closing.from + pre.length, to: closing.to + pre.length } : undefined, fps }).slice(pre.length, need ? pre.length + D + need : undefined);
+  const take = new BodyTake(t0, s), steps: Travel['steps'] = [];
+  even.forEach((k) => take.push(k));
+  arrive = arrive < Infinity ? t0 + D + arrive : Infinity;
+  // Tapak: kaki yang tadi melayang menumpu lagi, di tempat yang lain.
+  const at0 = (k: TakeFrame, i: 0 | 1) => k.ankle[i].clone().multiplyScalar(s).add(k.pelvis), from0 = [at0(even[0], 0), at0(even[0], 1)];
+  for (let n = 1; n < even.length; n++) for (const i of [0, 1] as const) {
+    if (even[n].down[i] < 0.5 || even[n - 1].down[i] > 0.5) continue;
+    const p = at0(even[n], i);
+    if (p.distanceTo(from0[i]) > 0.05 * s || (o.rolling && !steps.length)) steps.push({ t: t0 + n - 0.5, side: i ? 'R' : 'L' });
+    from0[i] = p;
+  }
+  for (let i = 0; i < D; i++) pace.unshift(0);
+  if (closing) for (let i = D + closing.from; i < pace.length; i++) pace[i] *= 1 - smoothstep(D + closing.from, D + closing.to, i);
   const to = take.to, list = Array.from({ length: take.length }, (_, i) => take.at(t0 + i)), last = list[list.length - 1], find = (t: number) => take.at(t);
   const shape = o.hands === undefined ? (Math.max(...pace) > 3 ? 'longgar' : null) : o.hands;
   if (shape) (['L', 'R'] as const).forEach((side, i) => { if (swing[i] > 0.5) h.hand(t0, side, shape, o.rolling ? 0.1 : 8); });
-  h.perform(take, { in: o.rolling ? 0 : (o.in ?? 5), out: o.out ?? 8, arrive: Math.min(arrive, to), arms: swing, steps });
+  h.perform(take, { in: o.rolling ? 0 : (o.in ?? Math.max(5, D)), out: o.out ?? 8, arrive: Math.min(arrive, to), arms: swing, steps });
+  const top = Math.max(...pace), far = list.reduce((d, k, i) => (i ? d + Math.hypot(k.pelvis.x - list[i - 1].pelvis.x, k.pelvis.z - list[i - 1].pelvis.z) : 0), 0);
+  note(h, t0, far < 0.25 ? 'berputar' : ever(o.stance, t0, 'stand') !== 'stand' ? 'mengendap' : top > 3 ? 'lari' : 'jalan', far < 0.25 ? `ke ${Math.round(((last.yaw / DEG) % 360 + 360) % 360)} derajat` : `${far.toFixed(1)} m, paling cepat ${top.toFixed(1)} m/dtk`);
   return {
     from: t0, to, arrive: Math.min(arrive, to), steps,
     at: (t) => find(t).pelvis.setY(find(t).floor),
+    shoulder: (t, side) => { const k = find(t); return new T.Vector3((side === 'L' ? 1 : -1) * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0).applyQuaternion(k.torso).multiplyScalar(s).add(k.pelvis); },
     speed: (t) => pace[clamp(Math.round(t - t0), 0, pace.length - 1)],
-    end: { x: last.pelvis.x, z: last.pelvis.z, yaw: last.yaw / DEG },
+    end: { x: last.pelvis.x - Math.sin(last.yaw) * MIDFOOT * s, z: last.pelvis.z - Math.cos(last.yaw) * MIDFOOT * s, yaw: last.yaw / DEG },
   };
 }

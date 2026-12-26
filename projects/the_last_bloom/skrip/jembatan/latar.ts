@@ -14,7 +14,7 @@ const aside = (h: ReturnType<Crowd['person']>, x: number, shot: string, next: st
 const rank: Array<[look: string, x: number, z: number, yaw: number, scale: number]> = [['redrock_veteran', -3.5, -5.35, 12, 1], ['redrock_private', -2.25, -5.45, 6, 1.02], ['redrock_private', 2.9, -5.4, -10, 1.04], ['redrock_veteran', 4.2, -5.3, -16, 0.98]];
 rank.forEach(([look, x, z, yaw, scale], i) => {
   const h = crowd.person({ id: `prajurit_${i}`, look, scale, seed: 21 + i * 5, wear: i === 2 ? { hair: '#7a4a28', face: { mustache: '#7a4a28', brow: '#5d3519' } } : i === 3 ? { hair: '#3a2a20', face: { brow: '#2a1d15' } } : {} }, x, z, yaw);
-  stand(h, from, to, { at: [head(jack), head(captain), head(sergeant), null], faces: ['tenang', 'bosan.1', 'bingung.3', 'takut.3', 'bosan.4'], every: 62, amp: 0.7, hands: 'L' });
+  stand(h, from, to, { at: [head(jack), head(captain), head(sergeant), null], faces: ['tenang', 'bosan.1', 'bingung.3', 'takut.3', 'bosan.4'], every: 62, amp: [0.7, 0.7, 0.45, 0.3][i], hands: 'L' });
   orderArms(stage, h, from, to, { sway: (t) => 0.5 * Math.sin(t * 0.031 + i * 2) });
   // Kapten lewat: punggung ditegakkan satu per satu.
   const t = show.find('jack').f(292 - i * 9);
@@ -26,7 +26,9 @@ rank.forEach(([look, x, z, yaw, scale], i) => {
 const boy = crowd.person({ id: 'penabuh', look: 'redrock_drummer', scale: 0.9, seed: 33 }, 0.95, -5.1, 2), hush = show.at('diam');
 const beats: number[] = [];
 for (let t = 4, i = 0; t < hush; t += 40, i++) { beats.push(t); if (i % 2) beats.push(t + 20, t + 25); }
-drummer(stage, boy, beats.filter((t) => t < hush), from, to, (t) => cue(t, 'tambur', t % 40 === 4 ? 1 : 0.55));
+// Dari atas awan tamburnya belum terdengar, lalu makin jelas selagi kameranya turun.
+const near = (t: number) => { const u = Math.min(1, Math.max(0, (t - show.find('dorong').f(105)) / 160)); return u * u; };
+drummer(stage, boy, beats.filter((t) => t < hush), from, to, (t) => { if (near(t) > 0.02) cue(t, 'tambur', (t % 40 === 4 ? 1 : 0.55) * near(t)); });
 stand(boy, from, to, { at: [head(jack), head(captain), null], faces: ['tenang', 'takut.3', 'bosan.3'], every: 50, amp: 0.45, hands: '' });
 boy.gaze(hush + 3, head(captain), 0.7, 4).look(hush + 4, 'sadar.3', 4);
 aside(boy, 0.95, 'hormat', 'koin');

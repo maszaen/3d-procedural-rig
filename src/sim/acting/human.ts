@@ -18,7 +18,7 @@ import { clearArm, JOINT, type Bone, type Room, type Solid } from './anatomy';
 import { Channel, Channels, reach, type Snap } from './curve';
 import { CALM, FACES, type FaceKey } from './faces';
 import { HAND_CALM, HAND_SHAPES, type HandKey, type HandShape } from './handshapes';
-import { takeFrame, type BodyTake, type TakeFrame } from './take';
+import { mixFrames, takeFrame, type BodyTake, type TakeFrame } from './take';
 
 export type V3 = [number, number, number];
 /** Setengah lama kepala menyapu dari satu bahu ke bahu lain, frame. */
@@ -61,6 +61,15 @@ const BODY = {
   /** topi: terangkat (m) dan miring ke depan (derajat), misalnya menutup mata saat tidur */
   hat: 0, hatT: 0,
 };
+/**
+ * Berdiri itu istirahat: lututnya lurus, lengannya menggantung, beratnya di tengah telapak. Angkanya dari sikap diam mesin langkah
+ * aplikasi. Berlaku untuk badan sungguhan; badan karet kartun memakai angka di atas.
+ */
+const STANDING: Partial<typeof BODY> = { hip: 0.998, stance: 0.085, lx: 0.091, ly: -0.989, lz: 0.036, lr: 0.994, rx: 0.091, ry: -0.989, rz: 0.036, rr: 0.994 };
+/** Lutut orang berdiri tidak ditekuk tanpa alasan: `hip` 0,95 sampai 1 hampir lurus. Jongkok, duduk, dan berlutut (di bawah 0,88) apa adanya. */
+const upright = (hip: number) => (hip < 0.88 ? hip : hip < 0.95 ? 0.88 + (hip - 0.88) * 1.5 : 0.985 + (hip - 0.95) * 0.3);
+/** Garis berat orang berdiri jatuh di tengah telapaknya, sekian meter di depan mata kaki. */
+export const MIDFOOT = 0.033;
 export type BodyKey = keyof typeof BODY;
 export type Pose = Partial<Record<BodyKey, number>> & {
   /** tangan kiri, kanan, atau keduanya bercermin */
@@ -81,7 +90,7 @@ interface Gaze { t: number; d: number; to: GazeAt; head: number }
 /** Bentuk mulut saat bicara: terbuka 0..1, membulat 0..1. */
 export interface Mouth { open: number; round: number }
 interface Talk { t0: number; t1: number; at: (t: number) => Mouth; nod: number }
-interface Performance { take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
+interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
 /** Pose dengan salah satu angka ini memindahkan badannya, jadi rekaman gerak yang masih berjalan berakhir di situ. */
 const BODILY: BodyKey[] = ['x', 'z', 'yaw', 'hip', 'oz', 'air', 'lw', 'rw', 'spin', 'tumble', 'turn'];
 export type GazeAt = null | V3 | ((t: number) => T.Vector3);
@@ -159,9 +168,12 @@ const qh = new T.Quaternion(), hx = new T.Vector3(), hy_ = new T.Vector3(), hz =
 const SCRATCH = [qa, qb, qBody, qYaw, qChest, qSpace, qh, va, vb, vc, vd, pole, goal, one, vs, hx, hy_, hz, tip, mInv, basis, from_, to_, mid_] as Array<{ clone(): unknown; copy(o: never): unknown }>;
 const inside: Human[] = [];
 /** Siku berganti sisi selama 2 × `SPAN` frame. `JUMP` = beda sudut antar frame yang dianggap ganti sisi, radian. */
-const SPAN = 6, JUMP = 26 * DEG;
+const SPAN = 6, JUMP = 20 * DEG;
 /** Lebih dari 0 = sedang menghitung lengan mentah di frame lain. Semua tokoh dihitung di badan bayangannya, supaya hitungan yang sedang berjalan tidak tertimpa. */
 let rough = 0;
+
+/** Lengan yang searah `axis` dengan siku ke arah `side`, tegak lurus. */
+interface Bow { axis: T.Vector3; side: T.Vector3 }
 
 export class Human {
   readonly body = new Channels<BodyKey>(BODY);
@@ -211,6 +223,7 @@ export class Human {
     this.stride = o.stride ?? 1;
     this.spot = o.spot ?? true;
     this.steady = o.steady ?? !this.elastic;
+    if (!this.elastic) for (const [k, v] of Object.entries(STANDING) as Array<[BodyKey, number]>) this.body.ch[k] = new Channel(v);
     for (const [k, v] of [['x', o.x], ['y', o.y ?? 0], ['z', o.z], ['yaw', o.yaw]] as Array<[BodyKey, number]>) this.body.ch[k] = new Channel(v);
   }
 
@@ -219,7 +232,11 @@ export class Human {
   /** Berpindah ke pose ini mulai frame `t`, sampai dalam `d` frame. */
   pose(t: number, p: Pose, d = 4, kind: Snap = 'snap') {
     const { L, R, A, LF, RF, face, ...rest } = p;
-    const playing = this.takes.find((k) => t > k.take.from + 0.6 && t < k.end - 0.01);
+    // Pose badan sesudah sikap yang ditahan: ia melepas sikap itu dan pindah ke posenya.
+    for (const k of this.takes) if (k.hold && t >= k.take.to - 0.01 && t < k.end && (kind === 'cut' || LF || RF || BODILY.some((b) => b in rest))) { k.end = t; k.out = Math.max(4, d); for (const l of k.layers) l.t1 = t; }
+    // Adegan baru di tempat lain (`cut` dengan x dan z): rekaman yang masih tersisa dari adegan sebelumnya berhenti di potongannya.
+    if (kind === 'cut' && 'x' in rest && 'z' in rest) for (const k of this.takes) if (k.take.from < t && k.end + k.out > t) { k.end = Math.min(k.end, t); k.out = 0; for (const l of k.layers) l.t1 = Math.min(l.t1, t - 0.001); }
+    const playing = this.takes.filter((k) => t > k.take.from + 0.6 && t < Math.min(k.end, k.hold ? k.take.to : 1e9) - 0.01).pop();
     if (playing && (kind === 'cut' || LF || RF || BODILY.some((k) => k in rest))) {
       if (kind === 'cut' || t < playing.arrive - 16) throw new Error(`${this.id}: pose badan di frame ${t.toFixed(1)}, di tengah rekaman geraknya (sampai ${playing.arrive.toFixed(0)}). Akhiri rekamannya sebelum itu (until).`);
       playing.end = t;
@@ -310,32 +327,53 @@ export class Human {
    * Badannya mengikuti rekaman gerak ini (lihat travel.ts): kaki, pinggul, punggung, dan ayunan lengan. `arms` = seberapa lengan kiri dan
    * kanan ikut, sisanya milik posenya. Tatapan, wajah, pegangan tangan, dan `bend`, `side`, `twist` tetap berlaku di atasnya.
    */
-  perform(take: BodyTake, o: { in?: number; out?: number; arrive?: number; arms?: [number, number]; steps?: Performance['steps'] } = {}) {
-    const { from: t0, to: t1 } = take, set = { set: true, in: 0, out: 0 }, end = take.at(t1), f = takeFrame(), first = this.layers.length;
+  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; steps?: Performance['steps'] } = {}) {
+    const { from: t0, to: last } = take, t1 = o.hold ? 1e7 : last, set = { set: true, in: 0, out: 0 }, end = take.at(last), f = takeFrame(), first = this.layers.length;
     const layer = (k: BodyKey, fn: (q: TakeFrame) => number) => this.layer(k, t0, t1, (q) => fn(take.at(t0 + q, f)), set), s = this.home.scale, hip = (q: TakeFrame) => ((q.pelvis.y - q.floor) / s - DIM.ankleH) / LEG;
-    layer('x', (q) => q.pelvis.x); layer('z', (q) => q.pelvis.z); layer('y', (q) => q.floor); layer('yaw', (q) => q.yaw / DEG);
-    // Tinggi pinggulnya berangkat dari pose terakhirnya: rekaman berdiri lebih tegak dari orang yang sedang santai.
-    const low = this.get('hip', t0 - 1e-3), rise = o.in ?? 5;
-    this.layer('hip', t0, t1, (q) => { const u = rise > 0 ? Math.min(1, q / rise) : 1; return lerp(low, hip(take.at(t0 + q, f)), u * u * (3 - 2 * u)); }, set);
-    this.takes.push({ take, end: t1, arrive: o.arrive ?? t1, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], steps: o.steps ?? [], layers: this.layers.slice(first) });
+    // Letak dan tinggi pinggulnya berangkat dari pose terakhirnya: di frame pertama rekamannya beratnya sudah mulai pindah.
+    const rise = o.in ?? 5, ease = (q: number) => { const u = rise > 0 ? Math.min(1, q / rise) : 1; return u * u * (3 - 2 * u); }, x0 = this.get('x', t0 - 1e-3), z0 = this.get('z', t0 - 1e-3);
+    this.layer('x', t0, t1, (q) => { const k = take.at(t0 + q, f); return lerp(x0, k.pelvis.x - Math.sin(k.yaw) * MIDFOOT * s, ease(q)); }, set);
+    this.layer('z', t0, t1, (q) => { const k = take.at(t0 + q, f); return lerp(z0, k.pelvis.z - Math.cos(k.yaw) * MIDFOOT * s, ease(q)); }, set);
+    layer('y', (q) => q.floor); layer('yaw', (q) => q.yaw / DEG);
+    const low = this.get('hip', t0 - 1e-3);
+    this.layer('hip', t0, t1, (q) => lerp(low, hip(take.at(t0 + q, f)), ease(q)), set);
+    // Kaki yang tadinya ditaruh bebas (di atas meja, berlutut) dan geseran pinggul pose duduknya diserahkan ke geraknya.
+    const loose = (['air', 'lw', 'rw', 'ox', 'oz', 'lean', 'lft', 'rft'] as BodyKey[]).filter((k) => !this.elastic && Math.abs(this.body.ch[k].at(t0)) > 1e-3);
+    for (const k of loose) { const v0 = this.body.ch[k].at(t0); this.layer(k, t0, t1, (q) => v0 * (1 - ease(q)), set); }
+    // Sikap yang ditahan, atau rekaman yang baru saja habis, langsung beralih ke gerak ini tanpa kembali dulu ke pose berdirinya.
+    for (const k of this.takes) if (k.take.from < t0 && k.end + k.out > t0) { k.end = t0 + (o.in ?? 5); k.out = 0; for (const l of k.layers) l.t1 = t0; }
+    this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], steps: o.steps ?? [], layers: this.layers.slice(first) });
     // Tempat berhentinya sudah berlaku sejak awal, tertutup rekamannya, supaya pose yang ditulis sebelum rekamannya habis menang.
-    this.body.to(t0 + 0.02, { x: end.pelvis.x, z: end.pelvis.z, y: end.floor, yaw: end.yaw / DEG, hip: Math.min(0.965, hip(end)), stance: DIM.hipHalf, stag: 0 }, 0.01, 'cut');
+    this.body.to(t0 + 0.02, { x: end.pelvis.x - Math.sin(end.yaw) * MIDFOOT * s, z: end.pelvis.z - Math.cos(end.yaw) * MIDFOOT * s, y: end.floor, yaw: end.yaw / DEG, hip: Math.min(STANDING.hip!, hip(end)), stance: DIM.hipHalf, stag: 0, ...Object.fromEntries(loose.map((k) => [k, 0])) }, 0.01, 'cut');
     return this;
   }
   /** Letak kedua mata kaki (ruang set) kalau rekaman gerak baru saja habis di frame `t`, supaya rekaman berikutnya berangkat dari situ. */
   footing(t: number): [T.Vector3, T.Vector3] | null {
-    const k = this.takes.filter((q) => q.take.from < t && q.end <= t + 0.01 && q.end > t - 3.5 && this.cutBefore(t) <= q.end).pop();
+    const k = this.takes.filter((q) => q.take.from < t && q.end <= t + 0.01 && q.end > t - 3.5 && this.cutBefore(t) < q.end - 0.02).pop();
     if (!k) return null;
     const q = k.take.at(k.end), at = (i: 0 | 1) => q.ankle[i].clone().multiplyScalar(this.home.scale).add(q.pelvis);
     return [at(0), at(1)];
+  }
+  /** Sikap badan di frame `t` menurut rekaman gerak yang sedang berjalan, masih ditahan, atau baru saja habis. null = badannya milik posenya. */
+  lastFrame(t: number): TakeFrame | null {
+    // Rekaman yang habis tepat di potongan milik gambar sebelumnya.
+    const k = this.takes.filter((q) => q.take.from < t && this.cutBefore(t) < q.end - 0.02).pop();
+    if (!k) return null;
+    // Pose badan yang ditulis sesudahnya sudah memindahkannya.
+    if (k.end < t - 0.01 && BODILY.some((b) => Math.abs(this.body.ch[b].at(t) - this.body.ch[b].at(k.end + 0.01)) > 1e-3)) return null;
+    return k.take.at(Math.min(t, k.end));
   }
   /** Rekaman yang sedang berlaku di frame `t`, dan bobotnya. */
   private performing(t: number): { w: number; q: TakeFrame; arms: [number, number]; scale: number } | null {
     for (let i = this.takes.length - 1; i >= 0; i--) {
       const { take, end, in: a, out: b, arms } = this.takes[i];
-      if (t < take.from || t >= end + b || this.cutBefore(t) > end) continue;
-      const u = Math.min(1, a > 0 ? (t - take.from) / a : 1, b > 0 ? (end + b - t) / b : 1);
-      return { w: u * u * (3 - 2 * u), q: take.at(t), arms, scale: this.home.scale };
+      if (t < take.from || t >= end + b || this.cutBefore(t) > end - 0.02) continue;
+      const u = Math.min(1, a > 0 ? (t - take.from) / a : 1, b > 0 ? (end + b - t) / b : 1), w = u * u * (3 - 2 * u);
+      if (w < 1 && t < take.from + a) {
+        const last = this.takes.slice(0, i).reverse().find((k) => t >= k.take.from && t < k.end && this.cutBefore(t) <= k.take.from);
+        if (last) return { w: 1, q: mixFrames(last.take.at(t), take.at(t), w), arms: [lerp(last.arms[0], arms[0], w), lerp(last.arms[1], arms[1], w)], scale: this.home.scale };
+      }
+      return { w, q: take.at(t), arms, scale: this.home.scale };
     }
     return null;
   }
@@ -361,6 +399,7 @@ export class Human {
       const w = Math.min(1, l.in > 0 ? (t - l.t0) / l.in : 1, l.out > 0 ? (l.t1 - t) / l.out : 1), x = l.fn(t - l.t0, (t - l.t0) / Math.max(1e-6, l.t1 - l.t0));
       v = l.add ? v + x * w : lerp(v, x, w);
     }
+    if (!this.elastic) { if (k === 'hip') v = upright(v); else if (k === 'oz') v += MIDFOOT * clamp((this.get('hip', t) - 0.88) / 0.09, 0, 1); }
     return v;
   }
   /** Potongan terakhir sebelum `t`. */
@@ -607,42 +646,52 @@ export class Human {
       if (kept) SCRATCH.forEach((q, i) => q.copy(kept[i] as never));
     }
   }
-  /** Putaran siku (kiri, kanan) pada hitungan terakhir, dan yang dipaksakan karena sikunya sedang berpindah sisi. */
-  private readonly turned: [number, number] = [0, 0];
-  private bent: [number | undefined, number | undefined] | null = null;
+  /** Sisi siku (kiri, kanan) yang dipaksakan karena sikunya sedang berpindah sisi. */
+  private bent: [Bow | undefined, Bow | undefined] | null = null;
+  /** Arah lengan (bahu ke pergelangan) dan sisi sikunya pada hitungan terakhir, di ruang badannya. */
+  private readonly bow: Bow[] = [0, 1].map(() => ({ axis: new T.Vector3(0, -1, 0), side: new T.Vector3(0, 0, -1) }));
   /** Putaran siku mentah per frame bulat, dihitung sekali. */
-  private readonly turns = new Map<number, [number, number]>();
+  private readonly turns = new Map<number, { bow: Bow[] }>();
   private readonly ghost: boolean = false;
   private twin?: Human;
   /** Badan bayangan: akting yang sama, hasil hitungannya sendiri. */
   private get shade(): Human {
-    return (this.twin ??= Object.assign(Object.create(this) as Human, { wp: createWorldPose(), handQ: [new T.Quaternion(), new T.Quaternion()], slip: [0, 0], turned: [0, 0], sight: { on: false, miss: 0 }, squash: { ...this.squash }, params: { ...this.params }, cache: { t: NaN }, busy: NaN, around: undefined, bent: null, ghost: true }));
+    return (this.twin ??= Object.assign(Object.create(this) as Human, { wp: createWorldPose(), handQ: [new T.Quaternion(), new T.Quaternion()], slip: [0, 0], bow: [0, 1].map(() => ({ axis: new T.Vector3(0, -1, 0), side: new T.Vector3(0, 0, -1) })), sight: { on: false, miss: 0 }, squash: { ...this.squash }, params: { ...this.params }, cache: { t: NaN }, busy: NaN, around: undefined, bent: null, ghost: true }));
   }
   private turnAt(n: number) {
     let q = this.turns.get(n);
     if (!q) {
       rough++;
-      try { const s = this.shade; s.sample(clamp(n, this.from, this.to)); q = [s.turned[0], s.turned[1]]; } finally { rough--; }
+      try { const s = this.shade; s.sample(clamp(n, this.from, this.to)); q = { bow: s.bow.map((k) => ({ axis: k.axis.clone(), side: k.side.clone() })) }; } finally { rough--; }
       this.turns.set(n, q);
     }
     return q;
   }
   /**
+   * Sejauh apa siku mentahnya berputar mengelilingi lengannya di antara dua frame bulat, radian. Diukur dari sikunya sendiri, jadi
+   * juga terbaca kalau yang berbalik arah acuannya: tangan yang lewat dari depan ke belakang punggung.
+   */
+  private flip(n: number, i: 0 | 1) {
+    const a = this.turnAt(n).bow[i], b = this.turnAt(n + 1).bow[i], was = a.side.clone().applyQuaternion(new T.Quaternion().setFromUnitVectors(a.axis, b.axis));
+    return Math.atan2(new T.Vector3().crossVectors(was, b.side).dot(b.axis), was.dot(b.side));
+  }
+  /**
    * Jalan lengan yang bebas kadang berpindah sisi: di satu frame siku paling dekat ada di bawah, di frame berikutnya di samping. Di
    * sekitar perpindahan itu sikunya dibuat berputar halus. Jauh dari situ hasilnya persis hitungan mentahnya.
    */
-  private settled(t: number): [number | undefined, number | undefined] | null {
-    const out: [number | undefined, number | undefined] = [undefined, undefined], low = Math.floor(t), high = Math.ceil(t);
+  private settled(t: number): [Bow | undefined, Bow | undefined] | null {
+    const out: [Bow | undefined, Bow | undefined] = [undefined, undefined], low = Math.floor(t), high = Math.ceil(t);
     for (const i of [0, 1] as const) {
       let sum = 0;
       for (let n = low - SPAN; n < high + SPAN; n++) {
         if (this.cuts.some((c) => c > n && c <= n + 1)) { if (n + 0.5 < t) { sum = 0; continue; } break; }
-        const a = this.turnAt(n)[i], b = this.turnAt(n + 1)[i], d = Math.atan2(Math.sin(b - a), Math.cos(b - a)), u = (t - n - 0.5) / SPAN;
-        if (Math.abs(d) > JUMP && Math.abs(u) < 1) sum += d * (smoothstep(-1, 1, u) - (u > 0 ? 1 : 0));
+        const u = (t - n - 0.5) / SPAN, d = Math.abs(u) < 1 ? this.flip(n, i) : 0;
+        if (Math.abs(d) > JUMP) sum += d * (smoothstep(-1, 1, u) - (u > 0 ? 1 : 0));
       }
       if (!sum) continue;
-      const a = this.turnAt(low)[i], b = this.turnAt(high)[i], d = Math.atan2(Math.sin(b - a), Math.cos(b - a)), u = t - low;
-      out[i] = (Math.abs(d) > JUMP ? (u < 0.5 ? a : b) : a + d * u) + sum;
+      // Sisi siku mentah di frame bulat terdekat, diputar mengelilingi lengannya.
+      const u = t - low, d = high > low ? this.flip(low, i) : 0, step = Math.abs(d) > JUMP, near = this.turnAt(step && u >= 0.5 ? high : low).bow[i];
+      out[i] = { axis: near.axis.clone(), side: near.side.clone().applyAxisAngle(near.axis, sum + (step ? 0 : d * u)) };
     }
     return out[0] === undefined && out[1] === undefined ? null : out;
   }
@@ -862,10 +911,11 @@ export class Human {
       if (p.along && (w > 0.5 || !along)) { along = p.along(t).clone(); firm = Math.min(1, along.length()); if (firm > 1e-3) along.normalize(); else along = null; }
       if (w > held) { held = w; by = p.by; }
     }
+    const forced = this.bent?.[i], turnedTo = forced && { axis: forced.axis.clone().applyQuaternion(wp.torsoQ), side: forced.side.clone().applyQuaternion(wp.torsoQ) };
     const room = this.room(t), wrist = new T.Vector3().copy(want).addScaledVector(vc.subVectors(want, shoulder).normalize(), -touch.length()), q = this.handQ[i], bow = new T.Vector3(), end = new T.Vector3();
     for (let k = 0; k < 5; k++) {
       end.copy(wrist); bow.copy(pole);
-      this.turned[i] = clearArm(sd, shoulder, end, bow, DIM.upperArm, WRIST, room, 1, this.bent?.[i]);
+      clearArm(sd, shoulder, end, bow, DIM.upperArm, WRIST, room, 1, turnedTo);
       limb(shoulder, end, DIM.upperArm, WRIST, bow, 1, wp.elbow[i], wp.hand[i]);
       hz.subVectors(wp.hand[i], wp.elbow[i]).normalize();
       // Jempol di sisi tekuk siku: tangan yang menggantung, jempolnya ke depan.
@@ -884,6 +934,11 @@ export class Human {
       wrist.copy(want).sub(tip.copy(touch).applyQuaternion(q));
       if (wrist.distanceToSquared(wp.hand[i]) < 1e-7) break;
     }
+    const local = qa.copy(wp.torsoQ).invert(), mine = this.bow[i];
+    mine.axis.subVectors(wp.hand[i], shoulder).normalize();
+    mine.side.copy(bow).addScaledVector(mine.axis, -bow.dot(mine.axis));
+    if (mine.side.lengthSq() < 1e-8) mine.side.set(0, 0, -1).applyQuaternion(wp.torsoQ).addScaledVector(mine.axis, -mine.side.dot(mine.axis));
+    mine.side.normalize().applyQuaternion(local); mine.axis.applyQuaternion(local);
     this.slip[i] = held > 0.95 && by !== 'wrist' ? tip.copy(touch).applyQuaternion(q).add(wp.hand[i]).distanceTo(want) * s : 0;
     this.squash[i ? 'armR' : 'armL'] = 1;
   }

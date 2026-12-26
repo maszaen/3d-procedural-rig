@@ -38,8 +38,9 @@ export class Lever {
   /** Turunnya permukaan papan di `z`, meter (minus = turun). */
   drop = (z: number, t: number) => -Math.sin(this.angle.at(t) * DEG) * (z - this.pivot.z) - this.bow(z, t);
   private bow = (z: number, t: number) => { const u = Math.max(0, (z - this.pivot.z) / (this.tip - this.pivot.z)); return this.flex.at(t) * u * u; };
-  /** Ruang orang yang berdiri di titik `z` papan, dipakai sebagai `space`-nya. */
-  on = (z: number) => (t: number) => {
+  /** Ruang orang yang berdiri di titik `z` papan, dipakai sebagai `space`-nya. Kalau ia berjalan di atasnya, isi dengan letaknya di frame `t`. */
+  on = (spot: number | ((t: number) => number)) => (t: number) => {
+    const z = typeof spot === 'number' ? spot : spot(t);
     const [ox, oy, oz] = this.origin, { y, z: pz } = this.pivot;
     return new T.Matrix4().makeTranslation(ox, oy + y - this.bow(z, t), oz + pz).multiply(new T.Matrix4().makeRotationX(this.angle.at(t) * DEG)).multiply(new T.Matrix4().makeTranslation(0, -y, -pz));
   };

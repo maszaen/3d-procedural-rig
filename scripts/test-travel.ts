@@ -38,6 +38,29 @@ const feet = (h: Human, a: number, b: number, floor = 0) => {
   return { slide, air };
 };
 
+/* ───────── Berputar di tempat, dan berangkat dari posisi rendah ───────── */
+for (const turn of [172, 90, 45, -84, -170]) {
+  const h = body(), way = travel(h, 0, [], { turn });
+  h.prepare(-20, way.to + 20);
+  const tall: number[] = [], f = feet(h, 0, way.to + 6), end = ((h.get('yaw', way.to + 4) - turn + 540) % 360) - 180;
+  let away = 0;
+  for (let t = 0; t <= way.to + 6; t++) { const p = h.part('pelvis', t).clone(); tall.push(p.y); away = Math.max(away, Math.hypot(p.x, p.z)); }
+  const dip = Math.max(...tall) - Math.min(...tall), jolt = Math.max(...tall.slice(1).map((y, i) => Math.abs(y - tall[i])));
+  check(Math.abs(end) < 1 && dip < 0.02 && jolt < 0.006 && away < 0.1, `berputar ${turn} derajat: menghadap tujuannya, pinggulnya tetap setinggi berdiri`, `turun ${(dip * 100).toFixed(1)} cm, paling cepat ${(jolt * 100).toFixed(1)} cm per frame`);
+  check(f.slide < 0.012 && f.air === 0 && way.steps.length >= 2 && way.steps.every((s, i) => !i || s.side !== way.steps[i - 1].side), `berputar ${turn} derajat: kakinya bergantian dan tidak meluncur`, `${way.steps.length} langkah`);
+}
+{
+  // Sudah merunduk sebelum berangkat: ia tidak boleh berdiri sekejap di frame pertamanya.
+  for (const [stance, hip] of [['sneak', 0.87], ['crouch', 0.56]] as const) {
+    const h = body({ hip }), way = travel(h, 0, [[0, 2.5]], { stance, speed: 1 });
+    h.prepare(-20, way.to + 10);
+    const from = h.part('pelvis', -4).y;
+    let up = 0;
+    for (let t = 0; t < 26; t++) up = Math.max(up, h.part('pelvis', t).y - from);
+    check(up < 0.07, `${stance}: berangkat dari badan yang sudah rendah tanpa berdiri dulu`, `naik ${(up * 100).toFixed(1)} cm`);
+  }
+}
+
 /* ───────── Jalan biasa, mengendap, jongkok, lari ───────── */
 {
   const h = body(), way = travel(h, 0, [[0, 3], [2.4, 5]], { speed: 1.3, turn: 90 });
@@ -45,7 +68,8 @@ const feet = (h: Human, a: number, b: number, floor = 0) => {
   const end = h.part('pelvis', way.to + 20), off = Math.hypot(end.x - 2.4, end.z - 5), f = feet(h, 2, way.to);
   check(off < 0.05 && Math.abs(h.get('yaw', way.to + 20) - 90) < 4, 'jalan: berhenti di tujuannya dan berputar ke hadap yang diminta', `${(off * 100).toFixed(1)} cm, ${h.get('yaw', way.to + 20).toFixed(0)} derajat`);
   check(f.slide < 0.03 && f.air === 0, 'jalan: telapak yang menapak tidak meluncur', `${(f.slide * 1000).toFixed(0)} mm per frame`);
-  check(way.steps.length > 6 && way.steps.every((s, i) => !i || s.side !== way.steps[i - 1].side), 'jalan: langkah kiri dan kanan bergantian', `${way.steps.length} langkah`);
+  const walked = way.steps.filter((q) => q.t < way.arrive);
+  check(walked.length > 6 && walked.every((s, i) => !i || s.side !== walked[i - 1].side), 'jalan: langkah kiri dan kanan bergantian', `${walked.length} langkah`);
   const worst = (['head', 'pelvis', 'L', 'R'] as const).map((k) => pop(h, k, -4, way.to + 14)).sort((a, b) => b.most - a.most)[0];
   check(worst.most < 0.02, 'jalan: tidak meloncat waktu berangkat dan berhenti', `${(worst.most * 100).toFixed(1)} cm di frame ${worst.at}`);
 }
@@ -125,6 +149,16 @@ check(show.takes.length === 5 && [0, 60, 100, 140, 180].every((f, i) => Math.abs
   check(hand.distanceTo(rest) < 0.05, 'pegangan dari gambar sebelumnya tidak menyeberang potongan', `${(hand.distanceTo(rest) * 100).toFixed(0)} cm`);
 }
 for (const [ok, name, detail] of filmRules(stage, { crowd: 0 })) if (!ok) check(ok, name, detail);
+
+/* Adegan baru di lantai yang lebih tinggi, langsung berjalan sejak potongannya, sedang rekaman adegan sebelumnya belum habis. */
+{
+  const s = new Stage({ id: 'uji_lantai', origin: [0, 0, 0], pace: 1, seed: 3 }), h = s.person('dodo', { look: 'farmer_jack', x: 0, z: 0, yaw: 0, stride: 3.2 }), cam = { cam: [{ f: 0, eye: [0, 1.4, 6] as [number, number, number], at: [0, 1.2, 0] as [number, number, number], mm: 35 }] };
+  s.show.shot('bawah', 40, cam, (f) => { h.pose(f(-0.5), { ...flat, x: 0, z: 0, yaw: 0 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut'); travel(h, f(4), [[0, 8]], { speed: 1.3 }); });
+  s.show.shot('atas', 40, cam, (f) => { h.pose(f(-0.5), { ...flat, x: 5, z: 5, y: 3, yaw: 90 }, 1, 'cut'); travel(h, f(-0.5), [[5, 5], [9, 5]], { speed: 1.3, rolling: true }); });
+  s.open();
+  const at = (n: number) => s.inSet(h.part('pelvis', s.show.find('atas').f(n)).clone()), a = at(0), b = at(30);
+  check(a.y > 3.7 && a.y < 4.2 && b.y > 3.7 && b.x > a.x + 1, 'berjalan sejak potongan: di lantai adegan yang baru', `${a.y.toFixed(2)} dan ${b.y.toFixed(2)} m`);
+}
 
 /* Pengawasnya sendiri harus menangkap loncatan satu frame. */
 {

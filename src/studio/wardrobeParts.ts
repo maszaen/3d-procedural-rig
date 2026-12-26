@@ -91,8 +91,6 @@ export interface OutfitBase {
   gloves?: string;
   /** rambut memakai warnanya apa adanya, tanpa pendar tembaga bawaan (rambut uban, pirang, hitam pekat) */
   plainHair?: boolean;
-  /** pundak dan siku dijahit: sambungannya ikut warna baju, bukan tinta */
-  sewn?: boolean;
   /** gaya render wol Blackwood (shader kain, tangan detail, rambut abu) */
   fx?: 'blackwood';
 }
@@ -1064,15 +1062,15 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   btr_jack: { base: B(), pieces: ['hat.guardChief', 'uniform.guardChief', 'belt.guard', 'holster.right', 'star.chief'] },
   btr_ellis: { base: B(), pieces: ['hat.ellis', 'apron.ellis', 'belt.work'] },
   btr_lee: { base: B(), pieces: ['hat.lee', 'suspenders.lee', 'belt.work'] },
-  redrock_captain: { base: B({ gloves: '#e6dcc3', shoes: 'cavalry', shoeColor: '#2a211c', plainHair: true, sewn: true }), pieces: ['hat.officer', 'uniform.guardChief', 'epaulettes.gold', 'belt.guard', 'holster.right'] },
-  redrock_sergeant: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'stripes.sergeant', 'belt.guard', 'badge.guard'] },
-  redrock_private: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
-  redrock_recruit: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
-  redrock_veteran: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
-  redrock_drummer: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'belt.guard'] },
-  farmer_jack: { base: B({ sleeves: 'rolled', pelvisPants: true, collar: 'shirt', shoes: 'cavalry', shoeColor: '#6b4329', sewn: true }), pieces: ['arms.bare', 'suspenders.brown', 'belt.western'] },
-  farmer_wife: { base: B({ sleeves: 'rolled', collar: 'shirt', shoes: 'cavalry', shoeColor: '#4b3326', plainHair: true, sewn: true }), pieces: ['arms.bare', 'dress.prairie', 'collar.ruth', 'hair.homeBun'] },
-  farmer_bunga: { base: B({ collar: 'shirt', shoes: 'low', shoeColor: '#8a5a3c', plainHair: true, sewn: true }), pieces: ['dress.nightgown', 'hair.braids'] },
+  redrock_captain: { base: B({ gloves: '#e6dcc3', shoes: 'cavalry', shoeColor: '#2a211c', plainHair: true }), pieces: ['hat.officer', 'uniform.guardChief', 'epaulettes.gold', 'belt.guard', 'holster.right'] },
+  redrock_sergeant: { base: B({ shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'stripes.sergeant', 'belt.guard', 'badge.guard'] },
+  redrock_private: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_recruit: { base: B({ shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_veteran: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
+  redrock_drummer: { base: B({ shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'belt.guard'] },
+  farmer_jack: { base: B({ sleeves: 'rolled', pelvisPants: true, collar: 'shirt', shoes: 'cavalry', shoeColor: '#6b4329' }), pieces: ['arms.bare', 'suspenders.brown', 'belt.western'] },
+  farmer_wife: { base: B({ sleeves: 'rolled', collar: 'shirt', shoes: 'cavalry', shoeColor: '#4b3326', plainHair: true }), pieces: ['arms.bare', 'dress.prairie', 'collar.ruth', 'hair.homeBun'] },
+  farmer_bunga: { base: B({ collar: 'shirt', shoes: 'low', shoeColor: '#8a5a3c', plainHair: true }), pieces: ['dress.nightgown', 'hair.braids'] },
   ww_samuel: { base: B({ fx: 'blackwood' }), pieces: ['belt.samuel', 'suspenders.samuel', 'hair.sideburns', 'watch.samuel'] },
   ww_lizzie: { base: B({ legs: 'bare', cuff: 'lace', fx: 'blackwood' }), pieces: ['belt.navy', 'dress.whitmore', 'hair.whitmore'] },
   de_cole: { base: B(), pieces: ['hat.de_cole', 'vest', 'belt.gunmetal', 'holster.right'] },

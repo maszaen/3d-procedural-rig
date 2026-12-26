@@ -5,6 +5,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { projectStore, type ProjectJson } from '../server/projectStore';
 import { baseMap } from '../src/maps/catalog';
+import { moveRecord } from '../src/sim/acting/moveList';
+import { stages } from '../src/sim/acting/show';
 import type { FilmSource } from '../src/studio/filmKit';
 import { copyMap, parseRigmoJson, RIGMO_FORMAT_ID, RIGMO_VERSION, type RigmoFile } from '../src/studio/rigmoFormat';
 
@@ -33,4 +35,7 @@ const file: RigmoFile = {
 const others = file.projects.filter((p) => p.id !== scene.id).map((p) => `projects/${film.project}/scenes/${p.id}.json`).filter((f) => existsSync(f)).map((f) => [f, readFileSync(f, 'utf8')] as const);
 store.put(film.project, file as unknown as ProjectJson);
 for (const [f, text] of others) writeFileSync(f, text);
+// Film akting: gerakan tiap pemainnya dicatat di sebelah skripnya.
+const stage = stages.get(scene.id), record = stage && moveRecord(scene.title, stage);
+if (record) writeFileSync(`projects/${home}/skrip/${part}/GERAKAN.md`, record);
 console.log(`projects/${film.project}/scenes/${scene.id}.json`, over ? 'ditulis lengkap' : 'diperbarui, kamera dan look dibiarkan');

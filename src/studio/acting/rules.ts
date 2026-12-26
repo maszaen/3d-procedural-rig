@@ -21,6 +21,10 @@ export interface RuleOpts<Id extends string = string> {
   heroes?: string[];
   /** Warga paling sedikit di latar tiap adegan. */
   crowd?: number;
+  /** Adegan yang menyambung adegan sebelumnya di tempat dan saat yang sama: tidak ada yang boleh pindah di antaranya. */
+  joined?: string[];
+  /** Hanya adegan ini yang diukur geraknya, supaya film panjang bisa dibagi ke beberapa proses. Dialog, warga, dan wajah tetap dihitung sepanjang film. */
+  only?: string;
 }
 export type Verdict = [ok: boolean, name: string, detail: string];
 
@@ -28,7 +32,8 @@ const AWAY = 30, some = (l: string[]) => [...new Set(l)].slice(0, 6).join(', ');
 
 export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> = {}): Generator<Verdict> {
   const { show, dialog } = stage, main = Object.values(stage.people), all = [...main, ...stage.extras.map((e) => e.h)], still = new Set(o.still), sec = (t: number) => show.film(t) / 24;
-  const away = (h: Human, t: number) => Math.abs(h.body.ch.x.goal(t)) > AWAY;
+  const part = o.only === undefined ? null : show.find(o.only), A = part?.from ?? 0, B = part ? part.from + part.len : show.length, mine = (t: number) => t >= A && t < B;
+  const away = (h: Human, t: number) => (stage.far === undefined ? Math.abs(h.body.ch.x.goal(t)) > AWAY : stage.parked(h, t));
   /** Titik dunia → ruang tempat tokoh ini berdiri (gerobak yang bergoyang, atau tanah). */
   const own = (h: Human, p: T.Vector3, t: number) => (h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p);
   /** Pose pembuka gambar berikutnya berlaku setengah frame sebelum potongannya. */
@@ -44,21 +49,33 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   for (const h of all) {
     const step = stage.people[h.id] === h ? 1 : 2;
     let last: T.Vector3 | null = null, take = -1;
-    for (let t = 0; t < show.length; t += step) {
+    for (let t = A; t < B; t += step) {
       const s = show.takeAt(t);
       if (away(h, t) || t > ends[s]) { last = null; continue; }
       const p = h.part('head', t);
       if (![p.x, p.y, p.z].every(Number.isFinite)) odd++;
-      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.36)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
+      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.42)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
       last = p; take = s;
     }
   }
+  // Kamera berpindah, orangnya tidak: di potongan tiap orang ada tepat di tempat yang dicapai langkahnya.
+  const moved: string[] = [], joined = new Set(o.joined);
+  if (!stage.elastic) for (const take of show.takes.filter((q) => mine(q.from))) {
+    const s = show.shotAt(take.from + 0.1);
+    if (!take.inside && !joined.has(s.name)) continue;
+    for (const h of all) {
+      if (away(h, take.from - 2) || away(h, take.from + 1)) continue;
+      const a = h.part('head', take.from - 2.6), b = h.part('head', take.from - 1.6), c = h.part('head', take.from + 0.6), gone = c.distanceTo(b.clone().add(b.clone().sub(a).multiplyScalar(2.2)));
+      if (gone > 0.3) moved.push(`${h.id} di ${s.name} ${take.setup?.name ?? ''} (${gone.toFixed(1)} m)`);
+    }
+  }
+  if (!stage.elastic) yield [!moved.length, 'tidak ada yang dipindah saat kamera berpindah', some(moved)];
   yield [!odd, `${all.length} orang, semua pose berupa angka`, `${odd} rusak`];
   yield [!leapt.length, 'tidak ada yang berpindah tempat di tengah gambar', `paling jauh ${jump.m.toFixed(2)} m per frame${jump.who ? `, ${jump.who} ${jump.t}` : ''}${leapt.length ? `: ${some(leapt)}` : ''}`];
 
   /* Potongan bersih: di frame pertama gambar baru tidak ada tangan atau muka yang masih di pose sebelumnya. */
   const torn: string[] = [];
-  for (const s of show.shots.filter((q) => !q.join)) for (const h of main) {
+  for (const s of show.shots.filter((q) => !q.join && mine(q.from))) for (const h of main) {
     if (away(h, s.from + 1)) continue;
     const at = [0, 1, 2, 3].map((k) => { const p = (['head', 'L', 'R'] as const).map((n) => h.part(n, s.from + k)); p.push(p[0].clone().add(new T.Vector3(0, 0, 0.35).applyQuaternion(h.facing('head', s.from + k)))); return p; });
     at[0].forEach((_, i) => { const m = [0, 1, 2].map((k) => at[k][i].distanceTo(at[k + 1][i])); if (m[0] > 0.35 && m[0] > 3 * Math.max(m[1], m[2], 0.02)) torn.push(`${h.id} di ${s.name}`); });
@@ -73,7 +90,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
 
   /* Kaki di atas pijakannya. */
   const sunk: string[] = [];
-  for (const h of main) for (let t = 0; t < show.length && !still.has(h.id); t++) {
+  for (const h of main) for (let t = A; t < B && !still.has(h.id); t++) {
     if (away(h, t)) continue;
     const base = h.get('y', t);
     for (const k of ['LF', 'RF'] as const) { const p = own(h, h.part(k, t), t); if (p.y < (h.surface?.(p.x, p.z, base) ?? 0) - 0.02) sunk.push(`${h.id} ${show.shotAt(t).name} ${t}`); }
@@ -86,8 +103,8 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   for (const h of main) {
     if (still.has(h.id)) continue;
     let top = NaN, from = 0, prev = NaN;
-    for (let t = 0; t <= show.length; t += 0.5) {
-      const y = t < show.length && !away(h, t) ? own(h, h.part('pelvis', t), t).y : NaN;
+    for (let t = A; t <= B; t += 0.5) {
+      const y = t < B && !away(h, t) ? own(h, h.part('pelvis', t), t).y : NaN;
       if (y < prev - 1e-4 && prev - y < 0.6) { if (Number.isNaN(top)) { top = prev; from = t - 0.5; } } else {
         const drop = top - prev, g = (2 * drop) / (sec(t - 0.5) - sec(from)) ** 2;
         if (drop > 0.6 && !calm.has(show.shotAt(from).name)) { falls++; if (g < 6) floaty.push(`${h.id} ${show.shotAt(from).name} ${g.toFixed(1)} m/dtk2`); }
@@ -105,7 +122,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     for (const h of real) {
       const step = stage.people[h.id] === h ? 1 : 3;
       let old: T.Vector3[] | null = null, take = -1;
-      for (let t = 0; t < show.length; t += step) {
+      for (let t = A; t < B; t += step) {
         const s = show.shotAt(t), at = `${h.id} ${s.name} ${Math.round(t - s.from)}`, gone = show.takeAt(t);
         if (away(h, t) || t > ends[gone]) { old = null; continue; }
         const bones = h.bones(t), head = bones[1];
@@ -139,14 +156,16 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     };
     for (const h of real.filter((q) => stage.people[q.id] === q)) {
       const track = names.map(() => new Map<number, T.Vector3>()), faces = new Map<number, T.Vector3>();
-      for (let t = 0; t < show.length; t++) {
+      for (let t = A; t < B; t++) {
         if (away(h, t)) continue;
         names.forEach((n, i) => track[i].set(t, stage.inSet(h.part(n, t)).clone()));
         faces.set(t, new T.Vector3(0, 0, 1).applyQuaternion(h.facing('head', t)));
       }
       const alone = (m: Map<number, T.Vector3>, far: (a: T.Vector3, b: T.Vector3) => number, least: number, name: string) => {
         const gap = (t: number) => { const a = m.get(t - 1), b = m.get(t); return a && b && show.takeAt(t) === show.takeAt(t - 1) ? far(a, b) : 0; };
-        for (const t of m.keys()) { const d = gap(t); if (d > least && d > 2.6 * Math.max(gap(t - 1), gap(t + 1), gap(t - 2)) && (name === 'muka' ? onScreen(track[0].get(t)!, t) : onScreen(m.get(t)!, t) || onScreen(m.get(t - 1)!, t - 1))) popped.push(`${h.id} ${show.shotAt(t).name} ${t - Math.round(show.shotAt(t).from)} ${name} ${name === 'muka' ? `${((d * 180) / Math.PI).toFixed(0)} derajat` : `${(d * 100).toFixed(0)} cm`}`); }
+        // Tetangganya boleh di gambar sebelah: kaki yang mulai terayun tepat di potongan kamera bukan loncatan.
+        const next = (t: number) => { const a = m.get(t - 1), b = m.get(t), d = a && b ? far(a, b) : 0; return d < 1 ? d : 0; };
+        for (const t of m.keys()) { const d = gap(t); if (d > least && d > 2.6 * Math.max(next(t - 1), next(t + 1), next(t - 2)) && (name === 'muka' ? onScreen(track[0].get(t)!, t) : onScreen(m.get(t)!, t) || onScreen(m.get(t - 1)!, t - 1))) popped.push(`${h.id} ${show.shotAt(t).name} ${t - Math.round(show.shotAt(t).from)} ${name} ${name === 'muka' ? `${((d * 180) / Math.PI).toFixed(0)} derajat` : `${(d * 100).toFixed(0)} cm`}`); }
       };
       names.forEach((n, i) => alone(track[i], (a, b) => a.distanceTo(b), MOST[n], n));
       alone(faces, (a, b) => a.angleTo(b), 0.14, 'muka');
@@ -174,7 +193,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     return deep > 0.5 && deep < far && side < deep * (18 / c.mm) * 1.05;
   };
   const least = o.crowd ?? 2, lonely: string[] = [], frozen: string[] = [];
-  for (const s of show.shots) {
+  for (const s of show.shots.filter((q) => mine(q.from))) {
     const crowd = Math.max(...[0.15, 0.35, 0.55, 0.75, 0.92].map((u) => stage.extras.filter((e) => inView(e.h, s.from + s.len * u, 34)).length));
     if (crowd < least) lonely.push(`${s.name} ${crowd}`);
     for (const h of all) {

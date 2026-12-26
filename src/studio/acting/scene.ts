@@ -51,6 +51,8 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
       const next = take.keys[i + 1], a = F(k.t), z = next ? F(next.t) : a;
       if (next && z <= a) return;
       if (next && (follows(k) || follows(next)) && k.via !== 'cut') for (let f = a; f < z - STEP * 0.5; f += STEP) keys.push({ at: sec(f), mode: 'point', curve: 'smoothPath', ...seen(f) });
+      // Kunci terakhir yang mengikuti orang terus mengikutinya sampai gambarnya habis.
+      else if (!next && follows(k)) { const stop = Math.max(a, F(end)); for (let f = a; f < stop - STEP * 0.5; f += STEP) keys.push({ at: sec(f), mode: 'point', curve: 'smoothPath', ...seen(f) }); keys.push({ at: sec(stop), mode: 'point', curve: 'smoothPath', ...seen(stop) }); }
       else keys.push({ at: sec(a), mode: 'point', curve: CURVE[k.via], ...seen(a) });
     });
     const zoom = take.keys.some((k) => k.mm !== take.keys[0].mm);

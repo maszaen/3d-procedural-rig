@@ -19,22 +19,27 @@ Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
 - **Gua.** Lubangnya di balik air terjun, 6 meter di bawah bibirnya, dan tidak kelihatan dari jembatan. Dari situ turun ke gua besar di bawah lembah, lalu naik di bawah gunung dan tembus ke hutan.
 
 ## 1 · Jembatan, pagi
-Scene awal. Jack berdiri di ujung papan yang menjorok keluar dari sisi jembatan, menghadap tentara. Tali tebal di lehernya, tangannya diikat di belakang, botol obat kecil dikalungkan di dadanya. Di belakangnya sungai, dan 31
-meter kemudian air terjun. Sersan berdiri di ujung papan satunya, jadi pemberatnya.
-Yang tidak kelihatan oleh mereka: di balik punggungnya, jari Jack sedang melepas ikatan itu.
-Kapten menunjukkan satu koin. **Kapten:** "Satu koin buat satu botol?"
+Lautan awan waktu fajar, dilihat dari atas. Kameranya turun menembus awan: lembah, benteng, sungai, air terjun, lalu jembatannya makin dekat, sampai ke sepotong papan yang menjorok keluar dari pagarnya. Dua orang di atasnya.
+Tali sudah di leher Jack, tangannya diikat di belakang. Sersan menyuruhnya jalan ke ujung papan. **Sersan:** "Jalan! Ke ujung sana!" Jack diam. Dia tidak mau jalan sendiri. Sersan mendorong dadanya, Jack mundur dua langkah dan
+menancapkan kakinya lagi. **Sersan:** "Heh! Dengar nggak?! Cepat, kau!" Jack menggeleng sedikit. Didorong lagi. **Sersan:** "Isshh... keras kepala banget!" Jack melirik ke air di bawah, menelan ludah, lalu menatap sersan lagi. Tetap
+tidak jalan. **Sersan:** "Maju! Maju!" Didorong lagi, tumitnya sudah di ujung papan. **Sersan:** "Mau didorong terus, hah?!" Dorongan terakhir: Jack limbung di atas sungai, talinya menegang, dan dia melipat badannya ke depan supaya tidak
+jatuh. **Sersan:** "Berdiri di situ. Diam!" Sersan mundur sepanjang papan, melangkahi pagar, dan menggantikan prajurit yang dari tadi menginjak ujung satunya. Sekarang dia pemberatnya.
+Jack berdiri menghadap tentara. Botol obat kecil dikalungkan di dadanya. Di belakangnya sungai, dan 31 meter kemudian air terjun. Yang tidak kelihatan oleh mereka: di balik punggungnya, jari Jack sedang melepas ikatan itu.
+Kapten menunjukkan satu koin. **Kapten:** "Satu koin... buat satu botol?"
 
 ## 2 · Semalam
-Langsung potong ke koin yang sama. Sekarang di jari Jack, sehari sebelumnya. Panjangnya enam setengah menit, temponya beda di tiap tempat.
+Langsung potong ke koin yang sama. Sekarang di jari Jack, sehari sebelumnya. Panjangnya hampir delapan menit, temponya beda di tiap tempat.
 
-**Gudang obat benteng, sore. Pelan dan sunyi.** Jack berdiri di depan meja, mengangkat koinnya. Kapten menulis, tidak menengok. Sersan menggantung botol di belakang.
+**Depan gudang obat benteng, siang.** Jack masih di luar, memandangi koinnya. Lalu dari pojok dalam ruangan: kapten sendirian, menulis. Pintunya diketuk. Penanya berhenti sebentar. **Kapten**, menggerutu: "Apa sih... siang-siang gini,
+ganggu aja." Lalu berteriak ke pintu: "Yaaa! Buka aja pintunya!" Pintunya dibuka dan Jack masuk.
+**Di dalam. Pelan dan sunyi.** Jack berdiri di depan meja, mengangkat koinnya. Kapten sudah menulis lagi, tidak menengok. Sersan menggantung botol di belakang.
 **Jack:** "Satu botol, Kapten." Penanya jalan terus. **Jack:** "Anak saya... sakit."
 **Kapten**, masih menulis: "Obat ini... punya tentara."
 Jack meletakkan koinnya di meja. **Jack:** "Ini semua yang saya punya." Kapten mendorong koin itu balik dengan ujung penanya. **Kapten:** "Nggak dijual."
 Jack melihat ke belakang kapten: ratusan botol, sampai ke langit-langit. Dia mengambil koinnya, jalan pelan ke pintu, dan berhenti di ambangnya. Lama. Dia tidak bisa pulang begitu saja. Dia balik, memutari meja, dan berlutut di depan
-kapten. **Jack:** "Namanya Bunga. Umurnya... enam tahun."
-Penanya berhenti. Kapten melihat mukanya untuk pertama kali. Sebentar, seperti mau mengalah. **Kapten:** "Kalau kamu saya kasih satu... besok seratus orang berlutut di situ." Dia berdiri, membungkuk, dan menutup jari-jari Jack di atas koin
-itu. Lembut. **Kapten:** "Pulanglah. Temani dia malam ini."
+kapten, satu lutut dulu, lalu dua. **Jack:** "Namanya Bunga. Umurnya... enam tahun."
+Penanya berhenti. Kapten menggebrak meja dan berdiri. **Kapten:** "Kalau kamu saya kasih satu... besok SERATUS orang berlutut di sini!" Dia menunjuk lantai di depan kakinya. Lalu lebih pelan, sambil melirik koin itu: "Lagipula... kau tidak
+akan sanggup membeli obat ini." Dia membungkuk dan menutup jari-jari Jack di atas koinnya. Dia tersenyum. **Kapten**, mengejek: "Hehe. Sudah... pulang sana. Peluk anakmu malam ini... mumpung masih bisa."
 Jack mengerti apa artinya itu.
 
 **Jembatan, senja.** Satu gambar jauh. Jack sendirian, kecil, jalan pulang menyeberangi jembatan.
@@ -47,16 +52,18 @@ bareng."
 Bunga tertidur. **Istrinya**, pelan: "Dia nggak akan sampai pagi, Jack." Jack melihat botol yang sudah kosong. Dia berdiri. Istrinya menahan lengannya: "Jangan... Mereka bakal bunuh kamu."
 **Jack:** "Kalau aku diam di sini... aku yang bunuh dia." Dia pergi. Pintunya menutup, dan satu kelopak gugur.
 
-**Benteng, tengah malam. Mengendap, banyak menunggu.** Jack di balik batu di luar gerbang. Penjaga di dua menara menatap jauh ke luar. Tiga orang main dadu di dekat api. Satu orang mondar-mandir membawa lentera di depan gerbang. Jack
-menghitung langkahnya, berbisik: "Satu... dua... tiga..." Di hitungan sepuluh orang itu berbalik. Selalu sepuluh.
-Begitu lenteranya membelakangi, Jack lari jongkok lewat gerbang, menempel di bayangan menara, lalu mengendap di lorong antara pagar kayu dan rumah prajurit, di bawah jendela yang masih menyala. Tinggal menyeberang ke gudang. Kuda kapten
-mengangkat kepala dan mendengus. **Prajurit:** "Siapa itu?" Jack diam di balik kuda itu, tangannya di moncongnya. "Ssst..." **Prajurit tua:** "Kuda. Giliranmu." Dadunya jalan lagi.
+**Benteng, tengah malam. Mengendap, banyak menunggu.** Jack di balik batu di luar gerbang. Penjaga di menara membelakangi jalan, menggeliat dan menguap ke arah dalam. Tiga orang main dadu di dekat api. Satu orang mondar-mandir membawa
+lentera di depan gerbang. Jack menghitung langkahnya, berbisik: "Satu... dua... tiga... empat..." Di hitungan sepuluh orang itu berbalik. Selalu sepuluh.
+Begitu lenteranya membelakangi, dia mengendap sampai ke dinding luar, tepat di samping gerbang, dan berhenti di situ. Kalau dia masuk sekarang, penjaga itu pasti melihatnya. Dia memungut batu kecil dan melemparnya jauh ke kanan. Batunya
+kena tong. **Penjaga:** "Hm? Apa tuh?" Dia jalan ke sana, santai, mengangkat lenteranya. **Penjaga:** "Ah... paling kucing." Di balik punggungnya, Jack lewat gerbang, menyusuri pagar, lalu masuk ke lorong di samping rumah prajurit, di
+bawah jendela yang masih menyala. Tinggal menyeberang ke gudang. Kuda kapten mengangkat kepala dan mendengus. **Prajurit:** "Siapa itu?" Jack diam di balik kuda itu, tangannya di moncongnya. "Ssst..." **Prajurit tua:** "Kuda. Giliranmu."
+Dadunya jalan lagi. Jack menyeberang, membuka gerendel gudang pelan-pelan, dan masuk.
 Di dalam, sersan mendengkur dengan bot di atas meja. Papan lantai berderit. Dengkurnya berhenti. Jack tidak bernapas. Dengkurnya jalan lagi. Botolnya masih di paku yang sama dengan sore tadi, di samping pintu. Jack mengangkat talinya, botol di sebelahnya mulai
 berdenting, dan dia menahannya dengan satu jari sampai diam. Botol itu dia kalungkan di lehernya. Di pintu dia berhenti, balik lagi, dan meletakkan koinnya di meja. Dia bukan pencuri.
-Pintunya tidak bisa dia tutup rapat. Angin malam mendorongnya, dan botol-botol itu berdenting sendiri, makin ramai. Sersan bangun kedinginan. Di mejanya ada satu koin. Di dinding ada satu paku yang kosong. **Sersan:** "Maling... Maling!"
-Lonceng.
+Pintunya tidak bisa dia tutup rapat. Angin malam mendorongnya, dan botol-botol itu berdenting sendiri, makin ramai. Sersan bangun kedinginan. Di mejanya ada satu koin. Di dinding ada satu paku yang kosong. **Sersan:** "Hm? Apa itu?" Lalu dia sadar. "MALIIING!"
+Dia lari memutari meja ke pintu. Lonceng.
 
-**Jembatan, malam. Kencang.** Jack lari sekuat tenaga, satu tangan memegang botol di dadanya. Lentera-lentera keluar dari gerbang di belakangnya. Ujung jembatannya sudah kelihatan. Hutan. Rumah. Lalu di depannya satu lentera menyala. Lalu satu
+**Benteng ke jembatan, malam. Kencang.** **Sersan:** "Tangkap dia! Tangkap!" Yang main dadu melompat berdiri. Jack melesat keluar dari balik barak. Penjaga gerbang berbalik. **Penjaga:** "Itu dia! Itu orangnya!" Tangannya meraih, luput sejengkal. Jack lari sekuat tenaga, satu tangan memegang botol di dadanya. Lentera-lentera keluar dari gerbang di belakangnya. Ujung jembatannya sudah kelihatan. Hutan. Rumah. Lalu di depannya satu lentera menyala. Lalu satu
 lagi. Dia mengerem.
 
 **Dikepung. Semuanya berhenti.** **Penjaga:** "Berhenti!" Senapan di depan, lentera di belakang, sungai di kanan. Kapten datang jalan kaki, pelan, dan membuka telapaknya. **Kapten:** "Koinmu... ketinggalan." **Jack:** "Itu bayarannya."

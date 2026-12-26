@@ -76,6 +76,8 @@ export interface HangOpts extends Span {
   /** Letak simpul mengelilingi leher, derajat dari belakang ke kiri tokoh. */
   side?: number;
   r?: number; color?: number; wind?: number;
+  /** Mulai frame ini orangnya sudah di tempatnya dan panjang talinya tetap. Sebelumnya talinya diulur mengikuti letaknya, tetap nyaris lurus. */
+  set?: () => number;
 }
 export class HangRope {
   readonly line: Dangle;
@@ -84,8 +86,8 @@ export class HangRope {
     // Pangkal simpul menempel di jeratnya, puncaknya condong keluar supaya lewat di luar kepala.
     const low = (t: number) => h.part('chest', t, [dir[0] * 0.152, 0.03, dir[2] * 0.138]), high = (t: number) => h.part('chest', t, [dir[0] * 0.262, 0.03 + tall * 0.9, dir[2] * 0.262]);
     let need = 0;
-    const far = () => (need ||= beam.distanceTo(high(o.from + 0.5)) + (o.slack ?? 0.12));
-    this.line = new Dangle(stage.show, { from: () => beam, to: high, length: () => far(), nodes: 22, wind: o.wind ?? 0.5, windDir: [1, 0, 0.4], drag: 0.05, seed: 5 });
+    const far = () => (need ||= beam.distanceTo(high(o.set?.() ?? o.from + 0.5)) + (o.slack ?? 0.12));
+    this.line = new Dangle(stage.show, { from: () => beam, to: high, length: (t) => (o.set && t < o.set() ? Math.max(far(), beam.distanceTo(high(t)) + 0.05) : far()), nodes: 22, wind: o.wind ?? 0.5, windDir: [1, 0, 0.4], drag: 0.05, seed: 5 });
     stage.add((set) => {
       const knot = nooseKnot(r, 6, color), rope = new RopeMesh({ r, length: 6, color }), ring = new RopeMesh({ r, length: 1.15, color }), up = v(0, 1, 0);
       set.add(knot.group, rope.group, ring.group);

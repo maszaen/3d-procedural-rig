@@ -27,6 +27,19 @@ export interface TakeFrame {
 const N = 3 + 4 + 4 + 3 + 5 * 6 + 1 + 2 + 2 + 1, V = () => new T.Vector3(), two = (): [T.Vector3, T.Vector3] => [V(), V()];
 export const takeFrame = (): TakeFrame => ({ pelvis: V(), torso: new T.Quaternion(), head: new T.Quaternion(), axis: V(), knee: two(), ankle: two(), toe: two(), elbow: two(), hand: two(), yaw: 0, foot: [0, 0], down: [1, 1], floor: 0 });
 
+/** Peralihan dari satu rekaman ke rekaman berikutnya: `a` di w = 0, `b` di w = 1. */
+export function mixFrames(a: TakeFrame, b: TakeFrame, w: number, out = takeFrame()): TakeFrame {
+  out.pelvis.lerpVectors(a.pelvis, b.pelvis, w); out.torso.slerpQuaternions(a.torso, b.torso, w); out.head.slerpQuaternions(a.head, b.head, w); out.axis.lerpVectors(a.axis, b.axis, w).normalize();
+  for (const i of [0, 1] as const) {
+    for (const k of ['knee', 'ankle', 'elbow', 'hand'] as const) out[k][i].lerpVectors(a[k][i], b[k][i], w);
+    out.toe[i].lerpVectors(a.toe[i], b.toe[i], w).normalize();
+    out.foot[i] = a.foot[i] + Math.atan2(Math.sin(b.foot[i] - a.foot[i]), Math.cos(b.foot[i] - a.foot[i])) * w;
+    out.down[i] = w < 0.5 ? a.down[i] : b.down[i];
+  }
+  out.yaw = b.yaw - Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * (1 - w); out.floor = lerp(a.floor, b.floor, w);
+  return out;
+}
+
 export class BodyTake {
   private rows: number[] = [];
   /** `from` = frame akting baris pertama. */

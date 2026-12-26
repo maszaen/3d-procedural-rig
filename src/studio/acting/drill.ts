@@ -68,7 +68,7 @@ export function drummer(stage: AnyStage, h: Human, beats: number[], from: number
  * Membidik `at` (ruang set). `up` 0..1: dari senapan menyilang di dada sampai popornya di bahu. Tangan kanan di pangkal popor, tangan
  * kiri di bawah laras, dan pipinya turun ke popor.
  */
-export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at: (t: number) => T.Vector3, up: (t: number) => number) {
+export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at: (t: number) => T.Vector3, up: (t: number) => number, o: { /** miringnya badan saat membidik, derajat */ blade?: number } = {}) {
   const s = h.home.scale, m = new T.Matrix4(), basis = (z: T.Vector3, sky: T.Vector3) => { const x = v(0, 0, 0).crossVectors(sky, z).normalize(); return new T.Quaternion().setFromRotationMatrix(m.makeBasis(x, v(0, 0, 0).crossVectors(z, x), z)); };
   const gun = (t: number) => {
     const chest = h.part('chest', t), q = h.facing('chest', t), u = Math.min(1, Math.max(0, up(t))), body = (...a: V3) => v(...a).applyQuaternion(q);
@@ -76,12 +76,16 @@ export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at
     const rest = chest.clone().add(body(-0.13, -0.27, 0.2).multiplyScalar(s)), qr = basis(body(0.62, 0.74, 0.26).normalize(), body(0, 0.1, 1));
     const butt = chest.clone().add(body(-0.135, -0.03, 0.105).multiplyScalar(s)), dir = world(h, at(t).clone(), t).sub(butt).normalize(), grip = butt.clone().addScaledVector(dir, 0.325 * s), qa = basis(dir, v(0, 1, 0));
     // Di tengah jalan senapannya didorong ke depan dulu, supaya tangannya tidak terjepit di dada.
-    return { p: rest.lerp(grip, u).addScaledVector(dir, 0.1 * s * Math.sin(Math.PI * u)), q: qr.slerp(qa, u) };
+    return { p: rest.lerp(grip, u).addScaledVector(dir, 0.055 * s * Math.sin(Math.PI * u)), q: qr.slerp(qa, u) };
   };
   // Saat senapannya terangkat genggamannya berputar, jadi di tengah jalan pergelangannya dilonggarkan.
   const firm = (t: number) => { const u = Math.min(1, Math.max(0, up(t))); return 1 - T.MathUtils.smoothstep(u, 0, 0.14) + T.MathUtils.smoothstep(u, 0.45, 0.85); };
   const along = (t: number) => v(0, 0, 1).applyQuaternion(gun(t).q).multiplyScalar(firm(t)), on = (far: number, low: number) => (t: number) => { const g = gun(t); return g.p.add(v(0, low, far).multiplyScalar(s).applyQuaternion(g.q)); }, hold = { space: 'world' as const, in: 0, out: 6, along };
-  h.pin('R', from, to, on(-0.03, -0.012), hold).pin('L', from, to, on(0.18, -0.002), hold).hand(from, 'A', 'genggam', 0.1, {}, 'cut');
+  // Bahu kirinya maju ke arah sasarannya, jadi tangan kirinya sampai di bawah laras.
+  h.layer('twist', from, to, (q) => -(o.blade ?? 26) * T.MathUtils.smoothstep(up(from + q), 0, 0.45), { in: 0, out: 8 });
+  // Tangan kirinya menggenggam sejauh lengannya sampai: waktu senapannya terangkat selagi berlari, ia bergeser mundur di sepanjang kayunya.
+  const fore = (t: number) => { const g = gun(t), sh = h.part('chest', t, [0.151, -0.02, 0]).clone(), spot = (far: number) => g.p.clone().add(v(0, -0.002, far).multiplyScalar(s).applyQuaternion(g.q)); let far = 0.18; while (far > 0.05 && spot(far).distanceTo(sh) > 0.565 * s) far -= 0.005; return spot(far); };
+  h.pin('R', from, to, on(-0.03, -0.012), hold).pin('L', from, to, fore, hold).hand(from, 'A', 'genggam', 0.1, {}, 'cut');
   stage.things.prop(rifle, (t) => (t < from || t >= to ? null : { ...gun(t), s }));
   /** Ujung larasnya di dunia, untuk kilatan atau sorot kamera. */
   return { muzzle: on(0.95, 0.034), gun };

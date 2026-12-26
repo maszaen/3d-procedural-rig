@@ -53,10 +53,31 @@ jack.pose(pulang.arrive + 4, { bend: 20 }, 18, 'soft');                         
 ```
 
 - Laju: 0,8 lesu, 1,35 biasa, 0,7 sampai 1 mengendap, 4 lari kecil, 7 lari sekencangnya. Boleh fungsi dari `t`.
-- Tujuan di belakang punggung: ia berputar dulu di tempat. `swivel` = secepat apa, derajat per detik (90 ragu, 170 biasa, 400 kaget).
+- Tujuan di belakang punggung: ia berputar dulu di tempat. `swivel` = secepat apa, derajat per detik (90 ragu, 170 biasa, 400 kaget). Berputar saja: `travel(jack, t, [], { turn: 90 })` atau `doing(...).face(90)`.
 - `x`, `z`, `yaw`, dan `hip` yang ditulis di tengah rekaman ditolak. Akhiri dulu dengan `until`, atau tulis di dekat akhirnya.
 - Hadap dan letak sebelum berangkat ditulis lebih dulu di naskah, baru `travel`: ia berangkat dari pose yang sudah tertulis.
 - Titik yang ditatap jangan dilewati. Kalau sasarannya pindah ke belakang, lepas tatapannya (`gaze(t, null, 0, 12)`) atau pilih titik yang lebih jauh.
+
+## Daftar gerakan
+
+Sebelum menganimasikan apa pun, cari di `src/sim/acting/moveList.ts` (`MOVES`). Gerakannya berpusat ke bendanya: pintu dibuka lewat
+gagangnya, batu dipungut di letaknya, orang didorong di dadanya. Gerakan yang belum ada ditulis dulu di `actions.ts` memakai `bodily`,
+masuk daftar, baru dipakai di film. Tiap `npm run scene` mencatat semua gerakan pemainnya di `GERAKAN.md` di folder scenenya.
+
+`doing` menulisnya seperti kalimat. Tiap gerakan mulai saat yang sebelumnya selesai:
+
+```ts
+const j = doing(stage, jack, f(10), { steps: 'langkah kayu' });
+j.go([[3.4, 1.5]]).knock(pintu.knuckles()).mark('ketuk').wait(80).pull(pintu, { to: [[1.2, 0.9], [0.1, 0.25]] }).say('j_botol').kneel();
+const awal = j.when.ketuk;                                   // frame sesudah ketukannya
+j.push(gerbang, { slow: 1.15 }).shut(gerbang, 'behind');     // menutup pintu tanpa berbalik
+j.step({ way: 180, far: 0.25 });                             // selangkah mundur, tetap menghadap ke depan
+```
+
+- Orang hemat tenaga: menutup pintu membelakanginya (bawaan), berdiri tegak dengan lengan jatuh, berputar sejauh perlunya saja.
+- Berat badan pindah lebih dulu, baru kakinya. Itu sudah ada di `travel`, `bodily`, dan semua gerakan di daftar.
+- Lewat pintu atau memutari sudut meja: `tight: true` di `go`, supaya tikungannya tidak dipotong.
+- `npm test moves` memeriksa semua gerakan di daftar: telapak, lutut, tangan di bendanya, dan tidak ada yang meloncat.
 
 ## Kamera film
 
@@ -132,6 +153,9 @@ export default { project: 'project', title: 'Judul', map: 'copper_valley', look:
 | Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `shoulderArms` (di bahu), `aimRifle` (siap sampai membidik), `carryLantern`, `drummer` |
 | Lampu dan ruangan | `studio/acting/lamps` | `Lamps`: `glow` (lentera, lampu, api), `beam` (bulan lewat jendela, dengan bayangan jerujinya), `fill` (cahaya lembut dari arah lensa), `flicker` |
 | Gerak jadi | `sim/acting/moves` | `flat`, `head`, `wave`, `wobble`, `arc`, `swoop`, `lasso`, `grip`, `betweenHands`, `munch`, `snore` |
+| Gerakan jadi | `sim/acting/moveList`, `actions`, `doors` | `MOVES` = daftarnya: berlutut, memungut, melempar, mengetuk, mendorong orang, pintu, melangkahi palang, kaki turun dari meja |
+| Akting seperti kalimat | `sim/acting/doing` | `doing(stage, jack, dari).go(…).knock(…).pull(pintu)`: tiap gerakan menunggu yang sebelumnya |
+| Gerakan badan baru | `sim/acting/bodily`, `balance` | Beberapa sikap kunci jadi satu gerakan yang seimbang |
 | Jalan, lari, mengendap | `sim/acting/travel` | `travel(jack, dari, jalur, { speed, stance, turn, sway, swing })`: animasi prosedural Playtest. `steps`, `arrive`, `to` untuk bunyi dan akting sesudahnya |
 | Membingkai | `sim/acting/framing` | `single` (satu orang), `over` (lewat bahu), `two` (berdua), `eyeLevel` (tinggi mata) |
 | Lari kartun dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |

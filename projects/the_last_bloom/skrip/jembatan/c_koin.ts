@@ -41,6 +41,7 @@ show.shot('koin', LEN, {
 
   breathe(jack, f(0), f(LEN) - 0.1, { rate: 34, deep: 0.7 });
   jack.gaze(f(FLICK - 2), COIN, 0.45, 5).look(f(FLICK + 2), 'sadar.3', 6);
+  sergeant.pose(f(3), { ox: 0.024, side: -2.4, hr: 3 }, 24, 'soft');
   sergeant.gaze(f(FLICK + 4), COIN, 0.6, 6).look(f(FLICK + 10), 'sadar.3', 7).gaze(f(SAY + 60), head(jack), 0.5, 7).look(f(DONE + 10), 'bosan.2', 9).pose(f(DONE - 20), { ox: -0.02, side: 2, hr: 4 }, 22, 'soft');
   recruit.gaze(f(FLICK + 6), COIN, 0.6, 6).look(f(SAY + 20), 'bingung.3', 8).gaze(f(DONE), head(jack), 0.6, 7);
 });

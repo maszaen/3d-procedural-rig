@@ -15,7 +15,7 @@ import LINES from './ucapan.json';
 
 export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 export type LineId = keyof typeof LINES;
-export const stage = new Stage<LineId>({ id: 'tlb_02_semalam', origin: [198.5, 0, -105], pace: 1, seed: 1888, lines: LINES as unknown as Record<LineId, Line> });
+export const stage = new Stage<LineId>({ id: 'tlb_02_semalam', origin: [198.5, 0, -105], pace: 1, seed: 1888, far: 90, lines: LINES as unknown as Record<LineId, Line> });
 export const { show, bursts, cue, inSet, world, origin: ORIGIN } = stage;
 export const { say, secs, queue, on } = stage.dialog;
 export const { prop } = stage.things;
@@ -41,7 +41,7 @@ for (const s of [1, -1]) {
 /* ───────── Pemain ───────── */
 
 /** Yang tidak sedang bermain diparkir di sini. */
-export const AWAY = 60;
+export const AWAY = 120;
 const person = (id: string, look: string, scale: number, seed: number) => stage.person(id, { look, x: AWAY, z: seed, yaw: 0, scale, seed, stride: 3, spot: false });
 export const jack = person('jack', 'farmer_jack', 1, 1);
 export const captain = person('kapten', 'redrock_captain', 1.05, 7);
@@ -53,7 +53,9 @@ export const guard = person('penjaga', 'redrock_private', 1, 12);
 /** Prajurit lain di benteng: hanya ada di film ini, tidak di daftar pemeran Studio. */
 const crowd = new Crowd(stage), soldier = (id: string, look: string, scale: number, seed: number, wear = {}) => crowd.person({ id, look, scale, seed, wear }, AWAY, seed, 0);
 export const veteran = soldier('dadu_tua', 'redrock_veteran', 1.02, 36), joker = soldier('dadu_muda', 'redrock_drummer', 1.03, 31), towerL = soldier('menara_kiri', 'redrock_private', 1.02, 42, { hair: '#5b3a24' }), towerR = soldier('menara_kanan', 'redrock_recruit', 1.03, 47, { hair: '#3a2a20' }), porch = soldier('serambi', 'redrock_private', 1, 53);
-export const SOLDIERS = [veteran, joker, towerL, towerR, porch];
+/** Pos jaga di ujung barat jembatan: orang lain, bukan yang di benteng. */
+export const west1 = soldier('barat_1', 'redrock_private', 1.03, 57, { hair: '#7a5230' }), west2 = soldier('barat_2', 'redrock_recruit', 1.0, 61, { hair: '#2b1d16' }), west3 = soldier('barat_3', 'redrock_veteran', 1.0, 66, {});
+export const SOLDIERS = [veteran, joker, towerL, towerR, porch, west1, west2, west3];
 /** Keluar dari gambar mulai frame `t`. */
 export const leave = (t: number, ...who: Human[]) => { for (const h of who) h.pose(t, { x: AWAY }, 1, 'cut'); };
 

@@ -64,7 +64,8 @@ const PALM: Rod[] = [
   ...FINGERS.map((f, i) => rod(v([0.0112, 0.0042, -0.0042, -0.0112][i], [-0.002, 0, 0, -0.002][i], 0.004), v(f.at[0] * 0.985, f.at[1] - 0.0024, f.at[2] - 0.006), 0.0172, [0.0126, 0.0131, 0.0127, 0.0116][i])),
   rod(v(-0.0165, -0.0085, 0.016), v(-0.0215, -0.0072, 0.044), 0.0122, 0.0104),
   rod(v(0.006, -0.0065, 0.05), v(-0.012, -0.0065, 0.05), 0.0104, 0.0104),
-  rod(v(0, 0, -0.04), v(0, 0, 0.004), 0.0258, 0.0236, 0.86),
+  // Pergelangannya bola tertutup di titik tekuknya: setajam apa pun tangannya menekuk, lengannya selalu bertemu kulit.
+  rod(v(0, 0, -0.003), v(0, 0, 0.004), 0.0262, 0.0238, 0.93),
 ];
 /** Bantalan jempol, ikut bergerak bersama pangkal jempolnya. */
 const BALL = rod(v(0.0118, -0.0068, 0.008), v(0, -0.0004, 0.02).applyMatrix4(digits[4].root), 0.0148, 0.0136);

@@ -5,6 +5,7 @@ import { crate } from 'rigmo/assets/handProps';
 import { rope, wrap } from 'rigmo/assets/rope';
 import { lashing } from 'rigmo/studio/acting/ropes';
 import { BOOM, KNOT, lever, ORIGIN, PLANK, stage, v } from './panggung';
+import './a_dorong';
 import './a_jack';
 import './b_hormat';
 import './c_koin';

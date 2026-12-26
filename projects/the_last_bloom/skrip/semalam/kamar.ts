@@ -4,11 +4,13 @@ import { farmhouseRoom, ROOM } from 'rigmo/assets/farmhouse';
 import { medicineBottle } from 'rigmo/assets/fieldProps';
 import { BED } from 'rigmo/assets/homeProps';
 import { Channel } from 'rigmo/sim/acting/curve';
+import { Door } from 'rigmo/sim/acting/doors';
 import { bunga, kamar, ORIGIN, ROOM_AT, stage, v } from './panggung';
 
-export const roomDoor = new Channel(0), cover = { up: new Channel(0), knee: new Channel(0), side: new Channel(0) }, breath = { rate: 0.27, deep: new Channel(0.007) }, wilt = new Channel(0.55), draught = new Channel(0.12), gust = new Channel(0);
-/** Titik di tepi daun pintu yang tidak berengsel, ruang set: `a` = bukaannya (radian), `r` = jarak dari engsel. */
-export const leafAt = (t: number, r = 0.88, y = 1.05) => { const a = -roomDoor.at(t); return v(...kamar(ROOM.door.x0 + r * Math.cos(a), y, ROOM.z0 + r * Math.sin(a))); };
+export const cover = { up: new Channel(0), knee: new Channel(0), side: new Channel(0) }, breath = { rate: 0.27, deep: new Channel(0.007) }, wilt = new Channel(0.55), draught = new Channel(0.12), gust = new Channel(0);
+/** Pintu rumah membuka ke dalam: dari teras didorong, dari kamar ditarik. */
+const hinge = kamar(ROOM.door.x0 + 0.015, 0, ROOM.z0 - 0.02);
+export const homeDoor = new Door({ hinge: [hinge[0], hinge[2]], along: 90, into: 0, width: ROOM.door.x1 - ROOM.door.x0 - 0.03, handle: { r: 0.83, y: 1.02 }, y: ROOM_AT[1] });
 /** Kapan satu kelopak gugur. */
 export const fall = { at: 1e9, petal: 3, long: 34 };
 /** Tempat kelopak itu rebah: di meja, di depan pot dan botol-botol kosong. */
@@ -33,7 +35,7 @@ stage.add((set) => {
   set.add(g);
   const petal = r.flower.petals[fall.petal], home = { p: petal.position.clone(), q: petal.quaternion.clone(), up: petal.parent! }, a = new T.Vector3(), q = new T.Quaternion();
   return (t) => {
-    r.door.rotation.y = roomDoor.at(t);
+    r.door.rotation.y = -homeDoor.open.at(t);
     r.lamp.burn(1 - 0.5 * gust.at(t), t * (1 + gust.at(t) * 0.02)); r.stove.burn(1, t);
     r.quilt.shape(breath.deep.at(t) * Math.sin(t * breath.rate), cover.up.at(t), cover.knee.at(t), cover.side.at(t));
     r.flower.droop(wilt.at(t));

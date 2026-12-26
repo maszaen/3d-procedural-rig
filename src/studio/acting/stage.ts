@@ -37,6 +37,8 @@ export interface StageOpts<Id extends string> {
   seed?: number;
   /** Badan karet kartun lama untuk semua pemain: lengan bisa memanjang, sendi bebas, tangan bola. Tanpa ini badannya sungguhan. */
   elastic?: boolean;
+  /** Pemain yang diparkir di x ini atau lebih jauh sedang tidak bermain. Isi untuk panggung yang luas. Tanpa ini: lebih dari 30 m. */
+  far?: number;
 }
 /** Bunyi yang dicatat untuk campuran suara. */
 export interface Cue { t: number; name: string; gain: number; at?: V3 }
@@ -60,6 +62,7 @@ export class Stage<Id extends string = string> {
   readonly id: string;
   readonly origin: V3;
   readonly elastic: boolean;
+  readonly far?: number;
   /** Benda padat di panggung: pagar, tiang, jeruji. Lengan lewat di luarnya, dan `filmRules` memeriksa seluruh badan terhadapnya. */
   readonly solids: Solid[] = [];
   readonly show: Show;
@@ -83,6 +86,7 @@ export class Stage<Id extends string = string> {
     this.id = o.id;
     this.origin = o.origin ?? [0, 0, 0];
     this.elastic = o.elastic ?? false;
+    this.far = o.far;
     this.show = new Show(o.pace);
     this.bursts = new Bursts(o.seed);
     this.dialog = new Dialog<Id>(o.lines ?? ({} as Record<Id, Line>), this.show, (who) => this.people[who]);
@@ -91,6 +95,8 @@ export class Stage<Id extends string = string> {
 
   /* ───────── Pemain ───────── */
 
+  /** Ia sedang diparkir di luar panggung dan tidak digambar. */
+  parked(h: Human, t: number) { const x = h.body.ch.x.goal(t); return this.far === undefined ? x > AWAY : x >= this.far; }
   /** Tanah di sekitar panggung, `space` untuk pemain yang tidak naik apa-apa. */
   ground = () => this.still;
   /** Tempat berdiri yang bergoyang di titik nol panggung: gerobak, perahu. `at`-nya menjadi `space` pemain di atasnya. */
@@ -154,7 +160,7 @@ export class Stage<Id extends string = string> {
     for (const h of [...Object.values(this.people), ...this.hens.filter((q) => !this.strays.has(q))]) h.prepare(-24, show.length + 2);
     for (const { h, name, from, to, gain } of this.treads) for (const { t } of h.footfalls(from, to)) this.cue(t, name, typeof gain === 'number' ? gain : gain(t));
     registerFilmSet(this.id, { build: (world) => this.build(world) });
-    registerStage(this.id, { show, origin: this.origin, cast: this.looks, horses: this.horses.map(({ actor, ...h }) => ({ id: actor.id, ...h })), people: this.people, cues: this.cues, voices: this.dialog.voices, solids: this.solids });
+    registerStage(this.id, { show, extras: this.extras, origin: this.origin, cast: this.looks, horses: this.horses.map(({ actor, ...h }) => ({ id: actor.id, ...h })), people: this.people, cues: this.cues, voices: this.dialog.voices, solids: this.solids });
   }
   private build(world: FilmSetWorld): FilmSet {
     const { show } = this, set = new T.Group();
@@ -180,7 +186,7 @@ export class Stage<Id extends string = string> {
         for (const [id, h] of Object.entries(this.people)) {
           const a = cast.actors.get(id);
           if (!a) continue;
-          a.view.group.visible = h.body.ch.x.goal(t) <= AWAY;
+          a.view.group.visible = !this.parked(h, t);
           if (a.view.group.visible) h.draw(t, a.view, a.wardrobe);
         }
         for (const h of this.hens) { const m = hens.get(h.id)!; h.draw(t, m); m.root.visible = h.body.ch.x.goal(t) < AWAY; }

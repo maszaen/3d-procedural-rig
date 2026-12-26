@@ -20,9 +20,9 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kurva](#kurva) (14)
 - [Grafis](#grafis) (9)
 - [Efek suara](#efek-suara) (44)
-- [Rekaman](#rekaman) (146)
+- [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (118)
+- [Alat kode](#alat-kode) (126)
 
 ## Base map
 
@@ -730,6 +730,11 @@ Daftar baru di `src/sound/library.ts`.
 | `held_tears` | Holding Back Tears | 12 dtk | A man breathes shakily, sniffs and swallows, two takes. Generated with ElevenLabs on a paid plan. |
 | `men_laughing` | Men Laughing by a Fire | 24 dtk | Low chuckles and murmurs from a distance, no words. Generated with ElevenLabs on a paid plan. |
 | `nicker` | Soft Nicker | 6 dtk | A calm horse answers a gentle hand, two takes. Generated with ElevenLabs on a paid plan. |
+| `door_knocks` | Three Knocks | 3 dtk | Knuckles on a heavy plank door, heard from inside. Generated with ElevenLabs on a paid plan. |
+| `desk_slam` | Palm on a Desk | 3 dtk | A flat hand slams a heavy desk, things on it rattle. Generated with ElevenLabs on a paid plan. |
+| `stone_on_barrel` | Pebble on a Barrel | 4 dtk | A thrown pebble hits an empty barrel and rolls away. Generated with ElevenLabs on a paid plan. |
+| `struggle_plank` | Struggle on a Plank | 8 dtk | Boots scrape and stumble on a board that gives and creaks. Generated with ElevenLabs on a paid plan. |
+| `above_clouds` | Wind above the Clouds | 25 dtk | Wide high air with slow swells, no ground sounds. Generated with ElevenLabs on a paid plan. |
 | `campfire` | Campfire at Night | 22 dtk | Small fire outdoors, soft pops, loops well. Generated with ElevenLabs on a paid plan. |
 | `storeroom_night` | Dark Storeroom | 24 dtk | Wind against plank walls and ticking wood, loops well. Generated with ElevenLabs on a paid plan. |
 | `bridge_wind` | Wind in a Steel Bridge | 26 dtk | Low hollow moaning high above a river, loops well. Generated with ElevenLabs on a paid plan. |
@@ -801,6 +806,7 @@ Daftar baru di `src/catalog.ts`.
 | `addPeaks` | `src/sim/ranges.ts` | Pegunungan di cakrawala dari daftar puncak (`kit.peak`). |
 | `plantForest` | `src/assets/plants.ts` | Menggambar ribuan pohon: model rinci di dekat, gambar 64 arah di jauh, bergoyang ditiup angin menurut jam film. |
 | `settlePlants` | `src/sim/grove.ts` | Menyesuaikan besar pohon dengan ruang di sekitarnya: dinding, jalur kereta, dan tebing. |
+| `cloudDeck` | `src/assets/clouds.ts` | Lautan awan bervolume yang bisa ditembus kamera: terlihat dari atas, di dalam, dan dari bawah, disinari matahari, bergeser pelan. |
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
 | `Human` | `src/sim/acting/human.ts` | Akting untuk pemeran mana pun: pose berantai tanpa patah, tangan berjari yang memegang benda bergerak, langkah kaki, topi, dan tatapan yang sampai ke sasarannya. Badannya sungguhan (sendi berbatas, lengan di luar kepala dan benda padat). `elastic` = badan karet kartun yang bisa meregang. Waktu dalam frame. |
 | `clearArm` | `src/sim/acting/anatomy.ts` | Batas badan: sudut sendi (`JOINT`), lengan yang selalu lewat di luar kepala, badan, dan benda padat (`solidBox`, `solidRod`), dan seberapa dalam satu ruas menembus (`depth`). |
@@ -816,6 +822,13 @@ Daftar baru di `src/catalog.ts`.
 | `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: napas yang kelihatan (`breathe`). |
 | `sit` | `src/sim/acting/postures.ts` | Duduk di kursi setinggi berapa pun. Di berkas yang sama: berlutut (`kneel`), berbaring (`lie`), dan duduk dengan kaki di atas meja (`legsUp`). |
 | `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`). |
+| `doing` | `src/sim/acting/doing.ts` | Akting ditulis seperti kalimat: jalan, ketuk, buka pintu, bicara, berlutut, lempar. Tiap gerakan menunggu yang sebelumnya selesai, jadi tidak ada frame yang dihitung tangan. Momennya dinamai dengan `mark`. |
+| `MOVES` | `src/sim/acting/moveList.ts` | Daftar gerakan aplikasi: tiap gerakan, bendanya, variasinya, dan cara memanggilnya. Yang dipakai tiap scene tercatat sendiri di `GERAKAN.md` di folder scenenya. |
+| `Door` | `src/sim/acting/doors.ts` | Pintu berengsel yang dibuka dan ditutup orang lewat gagangnya: mendorong dan masuk, menarik dan keluar, menutupnya di belakang punggung, sambil berjalan keluar, atau menghadap pintu. |
+| `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, dan menurunkan kaki dari meja. |
+| `turnOnSpot` | `src/sim/acting/turning.ts` | Berputar di tempat dengan langkah orang: kaki dalam membuka, kaki luar menyusul, dan pinggulnya tetap setinggi berdiri. Dipakai `travel` waktu jalurnya kosong dan `doing(...).face(...)`. |
+| `bodily` | `src/sim/acting/bodily.ts` | Bahan membuat gerakan badan baru dari beberapa sikap kunci: pinggul, punggung, dan letak kedua telapak. Lutut, tumit, dan perpindahan beratnya dihitung. |
+| `balance` | `src/sim/acting/balance.ts` | Aturan keseimbangan orang yang berjalan dan berlari: badannya berangkat lebih dulu daripada kakinya, dan berhenti tegak tepat di atas kedua telapaknya. |
 | `BodyTake` | `src/sim/acting/take.ts` | Rekaman gerak seluruh badan untuk pemeran film, dipasang dengan `Human.perform`. Tatapan, wajah, dan tangan tetap ditulis di atasnya. |
 | `single` | `src/sim/acting/framing.ts` | Membingkai seperti film: sebut ukuran gambar dan sudutnya, letak kameranya dihitung dari pemainnya. Di berkas yang sama: lewat bahu (`over`), berdua (`two`), dan tinggi mata (`eyeLevel`). |
 | `orbit` | `src/sim/acting/rail.ts` | Kamera yang mengitari orang. Di berkas yang sama: nilai (`rail`) dan titik (`path`) yang meluncur mulus lewat beberapa kunci. |

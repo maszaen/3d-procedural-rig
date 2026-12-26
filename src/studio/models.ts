@@ -123,15 +123,15 @@ export class Wardrobe {
         b.tube(v.shin[i],look.pants,0,0.36,0,1.5,1.5,0.12);
         continue;
       }
-      if(base.sewn){
-        for(const m of v.yokeRods[i])b.tube(m,look.shirt,0,0,0,1.56,1.56,1.1);
-        for(const m of [...v.yokeBalls[i],v.shoulders[i]])b.oval(m,look.shirt,0,0,0,1.57,1.57,1.57);
-        // Siku yang menekuk: kainnya menyambung, bukan dua tabung dengan lubang di antaranya.
-        if(!rolled)b.oval(v.elbows[i],look.shirt,0,0,0,1.5,1.5,1.5);
-      }
+      // Bahunya kain juga, sampai ke bawah rompi atau tali celananya, bukan rangka hitamnya.
+      for(const m of v.yokeRods[i])b.tube(m,look.shirt,0,0,0,1.56,1.56,1.1);
+      for(const m of [...v.yokeBalls[i],v.shoulders[i]])b.oval(m,look.shirt,0,0,0,1.57,1.57,1.57);
+      // Siku yang menekuk: kainnya menyambung, bukan dua tabung dengan lubang di antaranya.
+      if(!rolled)b.oval(v.elbows[i],look.shirt,0,0,0,1.5,1.5,1.5);
       if(base.shoes==='cavalry'){
         // Betis lurus melebar ke atas, lipatan di pergelangan, telapak penuh dengan hak dan ujung yang membulat.
-        const sole=new THREE.Color(boot).multiplyScalar(.5).getStyle();
+        // Sol kulit lebih muda dari kulit atasnya: bot yang dilihat dari bawah tetap terbaca sebagai bot.
+        const sole=new THREE.Color(boot).lerp(new THREE.Color('#a8804f'),.42).getStyle();
         b.tube(v.shin[i],boot,0,.14,0,1.92,1.6,.62);b.tube(v.shin[i],boot,0,-.16,0,2.02,1.96,.05);b.oval(v.ankles[i],boot,0,0,0,1.62,1.45,1.62);
         b.oval(this.shoes[i],boot,0,.013,.026,.0465,.0405,.094);b.oval(this.shoes[i],boot,0,.018,-.05,.0435,.0445,.052);
         b.oval(this.shoes[i],sole,0,-.0165,.028,.0495,.0105,.0965);b.oval(this.shoes[i],sole,0,-.0165,-.052,.045,.0105,.052);b.tube(this.shoes[i],sole,0,-.0185,-.06,.041,.039,.016,1);

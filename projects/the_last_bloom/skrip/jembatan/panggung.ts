@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { solidBox } from 'rigmo/sim/acting/anatomy';
 import type { Line } from 'rigmo/sim/acting/dialog';
-import type { V3 } from 'rigmo/sim/acting/human';
+import type { Human, V3 } from 'rigmo/sim/acting/human';
 import { HangRope, Pendant, WristBonds } from 'rigmo/studio/acting/ropes';
 import { Stage } from 'rigmo/studio/acting/stage';
 import { medicineBottle } from 'rigmo/assets/fieldProps';
@@ -40,8 +40,8 @@ stage.solids.push(solidBox('lantai jembatan', [(X0 + X1) / 2, -0.3, -3.3], [X1 -
 
 /* ───────── Pemain ───────── */
 
-export const jack = stage.person('jack', { look: 'farmer_jack', x: 0, y: PLANK.top, z: JACK_Z, yaw: 180, scale: 1, seed: 1, stride: 3, spot: false, space: lever.on(JACK_Z) });
-export const sergeant = stage.person('sersan', { look: 'redrock_sergeant', x: 0, y: PLANK.top, z: SERGEANT_Z, yaw: 0, scale: 1.1, seed: 4, stride: 3, spot: false, space: lever.on(SERGEANT_Z) });
+export const jack: Human = stage.person('jack', { look: 'farmer_jack', x: 0, y: PLANK.top, z: JACK_Z, yaw: 180, scale: 1, seed: 1, stride: 3, spot: false, space: lever.on((t) => jack.get('z', t)) });
+export const sergeant: Human = stage.person('sersan', { look: 'redrock_sergeant', x: 0, y: PLANK.top, z: SERGEANT_Z, yaw: 0, scale: 1.1, seed: 4, stride: 3, spot: false, space: lever.on((t) => sergeant.get('z', t)) });
 /** Kapten datang dari arah benteng (+x) dan berhenti di pagar, di sebelah papan. */
 export const captain = stage.person('kapten', { look: 'redrock_captain', x: 15, z: -2.3, yaw: -90, scale: 1.05, seed: 7, stride: 3.4 });
 /** Prajurit paling muda, berdiri di pagar dekat papan. */
@@ -51,7 +51,7 @@ export const PACE = 0.05;
 
 /** Tali di leher Jack, ikatan tangannya, dan botol di dadanya. */
 const all = { from: -30, to: 1e6 };
-export const noose = new HangRope(stage, jack, { ...all, beam: KNOT, slack: 0.1, side: 32, wind: 0.45 });
+export const noose = new HangRope(stage, jack, { ...all, beam: KNOT, slack: 0.1, side: 32, wind: 0.45, set: () => show.find('jack').f(0) });
 export const bonds = new WristBonds(stage, jack, all);
 export const bottle = new Pendant(stage, jack, medicineBottle, { ...all, length: 0.15 });
 

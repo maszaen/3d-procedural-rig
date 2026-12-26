@@ -1,4 +1,4 @@
-/** Semalam · 2. Senja di Jembatan Redrock. Satu gambar: Jack sendirian, kecil, membawa pulang koinnya. */
+/** Semalam · 2. Senja di Jembatan Redrock. Satu gambar, dari belakang, menembus gerbangnya: Jack sendirian, kecil, membawa pulang koinnya. */
 import { stand } from 'rigmo/sim/acting/idle';
 import { flat, head } from 'rigmo/sim/acting/moves';
 import { travel } from 'rigmo/sim/acting/travel';
@@ -7,7 +7,7 @@ import { bunga, captain, DECK, guard, jack, leave, recruit, sergeant, show, stag
 
 const LEN = 176;
 show.shot('senja', LEN, {
-  setups: [{ f: 0, name: 'bridge', fstop: 11, shake: 0, cam: [{ f: 0, eye: [-8.5, 4.9, 151.5], at: [-40.5, 6.7, DECK.z], mm: 40, via: 'line' }, { f: LEN, eye: [-9.4, 4.9, 151.1] }] }],
+  setups: [{ f: 0, name: 'bridge', fstop: 11, shake: 0, cam: [{ f: 0, eye: [-5.6, 6.0, DECK.z + 0.35], at: [-32, 5.15, DECK.z], mm: 35, via: 'line' }, { f: LEN, eye: [-7.4, 6.5, DECK.z + 0.2] }] }],
 }, (f) => {
   leave(f(-0.5), captain, sergeant, bunga, wife);
   jack.pose(f(-0.5), { ...flat, x: -29, y: DECK.y, z: DECK.z - 0.6, yaw: -90, bend: 11, hp: -13, L: [0.2, -0.92, 0.1], R: [0.2, -0.92, 0.1] }, 1, 'cut').look(f(-0.5), 'sedih.1', 1, {}, 'cut').gaze(f(-0.5), null, 0, 0.1).hand(f(-0.5), 'R', 'kepal', 1, {}, 'cut').hand(f(-0.5), 'L', 'santai', 1, {}, 'cut');
