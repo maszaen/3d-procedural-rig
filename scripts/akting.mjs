@@ -8,6 +8,7 @@
  *                                                                 kamera dipisah `/`: tiap frame dipotret dari semuanya
  *   npm run akting -- <project> <scene> --cek[=6]                 muka yang terpotong atau tertutup, per shot
  *   npm run akting -- --wajah                                     semua ekspresi kartun
+ *   npm run akting -- --berkas=renders/coba/lari.ts <scene> 0-90:3    panggung coba dari satu berkas, tanpa project
  *   pilihan: --lebar=320  --kolom=6  --keluar=folder (bawaan renders/tinjau/akting)
  * Filmnya memakai `Stage` (src/studio/acting/stage.ts) dan memanggil `open()`.
  */
@@ -16,8 +17,8 @@ import { join } from 'node:path';
 import { openHost } from './app.mjs';
 
 const args = process.argv.slice(2), flag = (n) => args.find((a) => a === `--${n}` || a.startsWith(`--${n}=`)), value = (n) => flag(n)?.split('=')[1];
-const [project, scene, ...ranges] = args.filter((a) => !a.startsWith('--')), faces = !!flag('wajah');
-if (!faces && !(project && scene)) throw new Error('npm run akting -- <project> <scene> <dari-sampai:tiap> | --cek | --wajah');
+const file = value('berkas'), words = args.filter((a) => !a.startsWith('--')), [project, scene, ...ranges] = file ? [undefined, ...words] : words, faces = !!flag('wajah');
+if (!faces && !((project || file) && scene)) throw new Error('npm run akting -- <project> <scene> <dari-sampai:tiap> | --cek | --wajah');
 const dir = value('keluar') ?? join('renders', 'tinjau', 'akting'), w = Number(value('lebar')) || 320, eyes = value('mata')?.split('/').map((c) => c.split(',').map(Number)), cols = Number(value('kolom')) || eyes?.length || 6;
 const host = await openHost(), page = await host.browser.newPage({ viewport: { width: 800, height: 600 } }), errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -25,7 +26,7 @@ await page.route('**/akting.html', (r) => r.fulfill({ contentType: 'text/html', 
 await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
 try {
   await page.goto(host.url + 'akting.html');
-  await page.evaluate((a) => { window.want = a; }, { project, scene });
+  await page.evaluate((a) => { window.want = a; }, { project, scene, file });
   await page.addScriptTag({ type: 'module', content: readFileSync(new URL('./akting-page.js', import.meta.url), 'utf8') });
   await page.waitForFunction(() => window.stage || window.stageError, null, { timeout: 60000 });
   const bad = await page.evaluate(() => window.stageError);

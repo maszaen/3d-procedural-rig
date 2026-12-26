@@ -15,7 +15,8 @@ import { drumStick, fieldDrum, medicineBottle, rifle, silverDollar, springBoard,
 import { goldBar, goldChest, satchel } from './goldProps';
 import { apple, crate, lunchPail, payBag, pocketWatch, stone, watchChain } from './handProps';
 import { henModel, henNest } from './hen';
-import { cotBed, curtain, driedBunch, inkwell, ironStove, lastFlower, nibPen, nightStand, oilLamp, openLedger, papers, quilt, ragDoll, spoon, stool, tinCup, washBasin } from './homeProps';
+import { campfire, die, litWindow, logSeat } from './campProps';
+import { compress, cotBed, curtain, driedBunch, inkwell, ironStove, lastFlower, nibPen, nightStand, oilLamp, openLedger, papers, quilt, ragDoll, spoon, stool, tinCup, washBasin } from './homeProps';
 import { jailWagon } from './jailWagon';
 import { nooseKnot } from './rope';
 import { bigKey, corn, egg, feather, handMirror, hoop, lollipop, padlock, parasol, pie, pieTower, rollingPin, slingshot, tomato, tray, wig } from './slapstick';
@@ -78,6 +79,11 @@ export const ASSETS = {
   cot_bed: { group: 'Old West', name: 'Child\'s Bed', about: 'Wooden bed with a mattress. The quilt is a separate asset.', build: () => cotBed(), solid: [1.05, 1.7, 0.6] },
   quilt: { group: 'Old West', name: 'Patchwork Quilt', about: 'Rises and falls with the sleeper and can be pulled up.', build: () => quilt().group },
   stool: { group: 'Old West', name: 'Stool', about: 'Three-legged, 40 cm.', build: () => stool(), solid: [0.36, 0.36, 0.4] },
+  campfire: { group: 'Old West', name: 'Campfire', about: 'Ring of stones, burning logs and embers. `burn` drives the flames, `Lamps.glow` lights the scene.', build: () => { const fire = campfire(); fire.burn(1, 6); return fire.group; }, solid: [0.9, 0.9, 0.35] },
+  log_seat: { group: 'Old West', name: 'Log Seat', about: 'A cut trunk to sit on by the fire, 40 cm high.', build: () => logSeat(), solid: [1, 0.4, 0.4] },
+  lit_window: { group: 'Old West', name: 'Lit Window', about: 'Warm window at night with shutters. `shade` moves a figure behind the glass.', build: () => litWindow().group },
+  die: { group: 'Handheld', name: 'Bone Die', about: 'One die, 2.6 cm, with real pips.', build: () => die() },
+  compress: { group: 'Handheld', name: 'Damp Cloth', about: 'Folded cloth for a hot forehead.', build: () => compress() },
   night_stand: { group: 'Old West', name: 'Night Stand', about: 'Small table with one drawer.', build: () => nightStand(), solid: [0.44, 0.36, 0.5] },
   iron_stove: { group: 'Old West', name: 'Iron Stove', about: 'Pot-bellied stove with a kettle and a pipe. The fire glows through the door.', build: () => ironStove().group, solid: [0.56, 0.56, 1] },
   rag_doll: { group: 'Handheld', name: 'Rag Doll', about: 'Red yarn hair, sits by itself.', build: () => ragDoll() },

@@ -1,0 +1,53 @@
+/**
+ * Rekaman gerak seluruh badan untuk pemeran film: letak sendinya tiap frame akting, ruang set. `Human.perform` memakainya sebagai
+ * badan, lalu aktingnya (tatapan, wajah, tangan yang memegang, bungkuk, sikap) ditulis di atasnya seperti biasa. Rekamannya
+ * dibuat `travel` (animasi prosedural aplikasi) di travel.ts.
+ */
+import * as T from 'three';
+import { clamp, lerp } from '../mathx';
+
+/** Satu frame: pinggul di ruang set, sendi lain terhadap pinggul dalam ukuran badan sebelum diskala. */
+export interface TakeFrame {
+  pelvis: T.Vector3; torso: T.Quaternion; head: T.Quaternion;
+  /** arah pinggul kanan ke kiri */
+  axis: T.Vector3;
+  knee: [T.Vector3, T.Vector3]; ankle: [T.Vector3, T.Vector3];
+  /** arah jari kaki */
+  toe: [T.Vector3, T.Vector3];
+  elbow: [T.Vector3, T.Vector3]; hand: [T.Vector3, T.Vector3];
+  /** hadap badan, radian, tidak pernah melompat satu putaran */
+  yaw: number;
+  /** hadap kedua telapak, radian */
+  foot: [number, number];
+  /** 1 = telapaknya menapak */
+  down: [number, number];
+  /** tinggi lantai di bawahnya */
+  floor: number;
+}
+const N = 3 + 4 + 4 + 3 + 5 * 6 + 1 + 2 + 2 + 1, V = () => new T.Vector3(), two = (): [T.Vector3, T.Vector3] => [V(), V()];
+export const takeFrame = (): TakeFrame => ({ pelvis: V(), torso: new T.Quaternion(), head: new T.Quaternion(), axis: V(), knee: two(), ankle: two(), toe: two(), elbow: two(), hand: two(), yaw: 0, foot: [0, 0], down: [1, 1], floor: 0 });
+
+export class BodyTake {
+  private rows: number[] = [];
+  /** `from` = frame akting baris pertama. */
+  constructor(readonly from: number, readonly scale = 1) {}
+  get length() { return this.rows.length / N; }
+  get to() { return this.from + this.length - 1; }
+  push(q: TakeFrame) {
+    const r = this.rows, v = (p: T.Vector3) => r.push(p.x, p.y, p.z);
+    v(q.pelvis); r.push(q.torso.x, q.torso.y, q.torso.z, q.torso.w, q.head.x, q.head.y, q.head.z, q.head.w); v(q.axis);
+    for (const pair of [q.knee, q.ankle, q.toe, q.elbow, q.hand]) { v(pair[0]); v(pair[1]); }
+    r.push(q.yaw, ...q.foot, ...q.down, q.floor);
+  }
+  /** Pose di frame `t`, di antara dua baris dihaluskan. Di luar rentangnya = ujung rekamannya. */
+  at(t: number, out = takeFrame()): TakeFrame {
+    const f = clamp(t - this.from, 0, this.length - 1), i = Math.floor(f) * N, j = Math.min(Math.floor(f) + 1, this.length - 1) * N, u = f - Math.floor(f), r = this.rows;
+    let k = 0;
+    const n = () => { const x = r[i + k]; const y = r[j + k]; k++; return u ? lerp(x, y, u) : x; }, v = (p: T.Vector3) => p.set(n(), n(), n());
+    const turn = (q: T.Quaternion) => { const s = u && r[i + k] * r[j + k] + r[i + k + 1] * r[j + k + 1] + r[i + k + 2] * r[j + k + 2] + r[i + k + 3] * r[j + k + 3] < 0 ? -1 : 1, c = [0, 1, 2, 3].map((m) => lerp(r[i + k + m], s * r[j + k + m], u)); k += 4; return q.set(c[0], c[1], c[2], c[3]).normalize(); };
+    v(out.pelvis); turn(out.torso); turn(out.head); v(out.axis).normalize();
+    for (const pair of [out.knee, out.ankle, out.toe, out.elbow, out.hand]) { v(pair[0]); v(pair[1]); }
+    out.yaw = n(); out.foot = [n(), n()]; out.down = [n(), n()]; out.floor = n();
+    return out;
+  }
+}

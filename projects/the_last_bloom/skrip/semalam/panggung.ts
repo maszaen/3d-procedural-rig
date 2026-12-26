@@ -8,6 +8,7 @@ import { STORE, STORE_SOLIDS } from 'rigmo/assets/storehouse';
 import { solidBox } from 'rigmo/sim/acting/anatomy';
 import type { Line } from 'rigmo/sim/acting/dialog';
 import type { Human, V3 } from 'rigmo/sim/acting/human';
+import { Crowd } from 'rigmo/studio/acting/crowd';
 import { Lamps } from 'rigmo/studio/acting/lamps';
 import { Stage } from 'rigmo/studio/acting/stage';
 import LINES from './ucapan.json';
@@ -48,7 +49,11 @@ export const sergeant = person('sersan', 'redrock_sergeant', 1.1, 4);
 export const wife = person('istri', 'farmer_wife', 0.95, 5);
 export const bunga = person('bunga', 'farmer_bunga', 0.66, 6);
 export const recruit = person('rekrut', 'redrock_recruit', 0.95, 9);
-export const guard = person('penjaga', 'redrock_veteran', 1, 12);
+export const guard = person('penjaga', 'redrock_private', 1, 12);
+/** Prajurit lain di benteng: hanya ada di film ini, tidak di daftar pemeran Studio. */
+const crowd = new Crowd(stage), soldier = (id: string, look: string, scale: number, seed: number, wear = {}) => crowd.person({ id, look, scale, seed, wear }, AWAY, seed, 0);
+export const veteran = soldier('dadu_tua', 'redrock_veteran', 1.02, 36), joker = soldier('dadu_muda', 'redrock_drummer', 1.03, 31), towerL = soldier('menara_kiri', 'redrock_private', 1.02, 42, { hair: '#5b3a24' }), towerR = soldier('menara_kanan', 'redrock_recruit', 1.03, 47, { hair: '#3a2a20' }), porch = soldier('serambi', 'redrock_private', 1, 53);
+export const SOLDIERS = [veteran, joker, towerL, towerR, porch];
 /** Keluar dari gambar mulai frame `t`. */
 export const leave = (t: number, ...who: Human[]) => { for (const h of who) h.pose(t, { x: AWAY }, 1, 'cut'); };
 

@@ -320,6 +320,9 @@ export class StickmanView {
     }
   }
 
+  /** Bahan batang rangkanya: bagian yang masih memakainya belum berbaju. */
+  get ink() { return this.inkMat; }
+
   setShirtColor(hex: number | null) {
     this.customShirtHex = hex;
     if (hex !== null) this.torsoFillMat.color.setHex(hex);

@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Rig } from '../sim/rig';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
+import { bodyInk } from './bodyInk';
 import { Drape, type DrapePose } from './drape';
-import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, inkHull, outfitOf, shapeBody, starShape, torsoShellGeometry, usesTorsoShell, type PieceCtx } from './wardrobeParts';
+import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, outfitOf, shapeBody, starShape, torsoShellGeometry, usesTorsoShell, type PieceCtx } from './wardrobeParts';
 /**
  * Gabungkan mesh kostum statis per (induk × material × bayangan) jadi satu mesh → draw call per aktor turun drastis.
  * Aman karena potongan kostum tidak pernah dianimasikan sendiri: semuanya ikut gerak induknya (tulang/jaket/topi).
@@ -94,6 +95,8 @@ export class Wardrobe {
     for(let i=0;i<2;i++){
       v.hands[i].material=base.gloves?b.material(base.gloves):skin;
       v.hands[i].userData.glove=!!base.gloves;
+      // Di ujung lengan baju terlihat pergelangannya, bukan batang hitam rangkanya.
+      v.fore[i].material=v.hands[i].material;
       for(const m of [v.thigh[i],v.knees[i],v.hips[i]])m.material=pants;
       v.shin[i].material=base.legs==='shorts'?skin:pants;
       b.tube(v.upper[i],look.shirt,0,rolled?-0.2:0,0,1.62,1.48,rolled?0.62:1.04);
@@ -142,7 +145,7 @@ export class Wardrobe {
     // Badan dasar dan kerah.
     // bentuk berperut: satu permukaan badan utuh (menggantikan tabung baju + bola pinggul rig)
     const shell=usesTorsoShell(shape)?b.mesh(j,torsoShellGeometry(),look.shirt):null;
-    if(shell){v.pelvisCap.visible=false;v.pelvisOutCap.visible=false;}
+    if(shell)v.pelvisCap.visible=false;
     else b.tube(j,look.shirt,0,0,0,0.139,0.148,0.395,0.80);
     b.tube(j,base.collar==='shirt'?look.shirt:look.trim,0,0.177,0,0.124,0.137,0.032,0.81);
     const front=0.121;
@@ -186,16 +189,12 @@ export class Wardrobe {
       setHem:(skirt)=>{this.hem={skirt,inverse:new THREE.Quaternion(),knee:new THREE.Vector3()};},
       drape:(cloth,o={})=>{
         const side=(hex:string)=>{const m=b.material(hex).clone();m.side=THREE.DoubleSide;return m;};
-        this.drapes.push(new Drape(v.group,{...o,cloth:side(cloth),apron:o.apron?side(o.apron):undefined,ink:(v as unknown as {outlineMat:THREE.Material}).outlineMat}));
+        this.drapes.push(new Drape(v.group,{...o,cloth:side(cloth),apron:o.apron?side(o.apron):undefined,ink:v.torsoOutCyl.material as THREE.Material}));
       },
     };
     for(const id of outfit.pieces)PIECES[id]?.build(ctx);
     shapeBody(j,shape);
-    if(shell){
-      // garis tinta tipis mengikuti badan yang sudah dibentuk (material tinta rig agar ikut tema)
-      const ink=new THREE.Mesh(inkHull(shell.geometry,0.007),(v as unknown as {outlineMat:THREE.Material}).outlineMat);
-      ink.position.copy(shell.position);j.add(ink);
-    }
+    bodyInk(v,b.made,j,this.shoes);
     mergeStatic(b.made);
   }
   private dressStride(){

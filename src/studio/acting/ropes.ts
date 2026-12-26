@@ -118,7 +118,7 @@ export class HangRope {
 /** Benda kecil bertali di dada: botol, liontin, medali. Berayun sendiri mengikuti gerak badannya, tidak pernah masuk ke dada. */
 export class Pendant {
   readonly swing: Dangle;
-  private grabs: Array<{ from: number; to: number; side: 'L' | 'R'; off: V3; ease: number }> = [];
+  private grabs: Array<{ from: number; to: number; side: 'L' | 'R'; off: V3; ease: number; by: Human }> = [];
   constructor(stage: AnyStage, readonly h: Human, make: () => T.Object3D, o: Span & { length?: number; weight?: number; gap?: number; cord?: number }) {
     const long = o.length ?? 0.17, gap = o.gap ?? 0.03;
     let at = NaN, body = axes(h, o.from + 0.5);
@@ -144,7 +144,7 @@ export class Pendant {
         if (g) {
           // Digenggam: tidak berayun lagi, tegak di balik telapaknya.
           const w = Math.min(1, (t - g.from) / g.ease, (g.to - t) / g.ease), k = w * w * (3 - 2 * w), high = v(0, 1, 0).applyQuaternion(turn);
-          p.lerp(h.part(g.side, t).add(v(...g.off).multiplyScalar(h.home.scale).applyQuaternion(turn)), k); up.lerp(high, k).normalize();
+          p.lerp(g.by.part(g.side, t).add(v(...g.off).multiplyScalar(h.home.scale).applyQuaternion(turn)), k); up.lerp(high, k).normalize();
         }
         const front = face.clone().applyQuaternion(turn), side = v(0, 0, 0).crossVectors(up, front).normalize(), z = v(0, 0, 0).crossVectors(side, up);
         thing.position.copy(p); thing.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side, up, z)); thing.scale.setScalar(h.home.scale);
@@ -154,9 +154,9 @@ export class Pendant {
   }
   /**
    * Digenggam tangan `side` dari `from` sampai `to`: bendanya ikut telapak itu dan berhenti berayun. `off` = puncaknya dari tengah
-   * telapak, di ruang badan. Letak tangannya ditulis seperti biasa dengan `pin`.
+   * telapak, di ruang badan. `by` = orang lain yang memegangnya. Letak tangannya ditulis seperti biasa dengan `pin`.
    */
-  grab(from: number, to: number, side: 'L' | 'R', o: { off?: V3; ease?: number } = {}) { this.grabs.push({ from, to, side, off: o.off ?? [0, 0.05, -0.03], ease: o.ease ?? 6 }); return this; }
+  grab(from: number, to: number, side: 'L' | 'R', o: { off?: V3; ease?: number; by?: Human } = {}) { this.grabs.push({ from, to, side, off: o.off ?? [0, 0.05, -0.03], ease: o.ease ?? 6, by: o.by ?? this.h }); return this; }
 }
 /** Lilitan pengikat di silangan dua kayu, atau kayu dan tiang: dua arah bersilang. */
 export function lashing(center: T.Vector3, along: T.Vector3, across: T.Vector3, a: number, b: number, r = 0.012, color?: number, turns = 4) {

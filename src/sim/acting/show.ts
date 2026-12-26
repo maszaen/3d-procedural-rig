@@ -9,16 +9,20 @@ import type { Vector3 } from 'three';
 import type { Solid } from './anatomy';
 import type { Human, V3 } from './human';
 
-/** Titik yang ditatap kamera atau letaknya: tetap, atau mengikuti benda. */
-export type Aim = V3 | ((t: number) => V3 | Vector3);
+/** Titik yang ditatap kamera atau letaknya: tetap, atau mengikuti benda. `still` = dihitung dari letak pemain, tapi tidak bergerak. */
+export type Aim = V3 | (((t: number) => V3 | Vector3) & { still?: boolean });
 /**
  * Kunci kamera: frame di dalam shot, letak mata, titik yang dilihat, panjang lensa (mm). Yang tidak ditulis = sama dengan
  * kunci sebelumnya, jadi `{ f: 40, at: … }` murni memutar kamera di tempatnya. `via` = cara menuju kunci berikutnya.
- * `add` = sekian frame akting sesudah `f`, untuk kunci di tengah sebuah jeda.
+ * `add` = sekian frame akting sesudah `f`, untuk kunci di tengah sebuah jeda. `focus` = yang tajam, kalau bukan titik yang dilihat.
  */
-export interface CamKey { f: number; add?: number; eye?: Aim; at?: Aim; mm?: number; via?: 'soft' | 'out' | 'line' | 'cut' }
+export interface CamKey { f: number; add?: number; eye?: Aim; at?: Aim; mm?: number; via?: 'soft' | 'out' | 'line' | 'cut'; focus?: Aim }
+/** Satu sudut kamera di dalam sebuah adegan, mulai frame `f` adegan itu. Aktingnya jalan terus, hanya kameranya yang dipotong. */
+export interface Setup { f: number; name?: string; cam: CamKey[]; fstop?: number; shake?: number; jolts?: Array<[number, number]> }
 export interface ShotOpts {
   cam?: CamKey[];
+  /** Satu adegan dari beberapa sudut kamera, seperti syuting film: aktingnya ditulis sekali, gambarnya dipotong di frame-frame ini. Yang pertama mulai di 0. */
+  setups?: Setup[];
   /** kameranya melanjutkan shot sebelumnya tanpa potongan: satu pengambilan gambar panjang */
   join?: boolean;
   /** frame film per frame akting di shot ini */
@@ -36,9 +40,9 @@ export interface ShotOpts {
 /** `f(n)` = frame ke-n shot ini di jam akting, jeda sudah dihitung. */
 export type Clock = (n: number) => number;
 export interface Shot extends ShotOpts { name: string; from: number; len: number; f: Clock; film0: number; filmLen: number; take: number; pace: number }
-export interface TakeKey { t: number; eye: Aim; at: Aim; mm: number; via: 'soft' | 'out' | 'line' | 'cut' }
-/** Satu pengambilan gambar: shot yang kameranya menyambung. */
-export interface Take { from: number; shots: Shot[]; keys: TakeKey[] }
+export interface TakeKey { t: number; eye: Aim; at: Aim; mm: number; via: 'soft' | 'out' | 'line' | 'cut'; focus?: Aim }
+/** Satu pengambilan gambar: shot yang kameranya menyambung, atau satu sudut dari sebuah adegan (`setup`). */
+export interface Take { from: number; shots: Shot[]; keys: TakeKey[]; setup?: Setup; /** sudut kedua dan seterusnya: aktingnya tidak terputus di sini */ inside?: boolean }
 
 const SUB = 8;
 const point = (a: Aim, t: number): V3 => { if (typeof a !== 'function') return a; const p = a(t); return Array.isArray(p) ? p : [p.x, p.y, p.z]; };
@@ -78,16 +82,24 @@ export class Show {
     const join = !!o.join && this.takes.length > 0, s: Shot = { ...o, name, from, len: all, f, film0: this.filmEnd, filmLen, pace, take: join ? this.takes.length - 1 : this.takes.length };
     this.shots.push(s);
     this.tables.push(table);
-    if (!join) this.takes.push({ from, shots: [], keys: [] });
-    const take = this.takes[this.takes.length - 1];
-    take.shots.push(s);
-    for (const k of o.cam ?? []) {
-      const last = take.keys[take.keys.length - 1], eye = k.eye ?? last?.eye, at = k.at ?? last?.at;
-      if (!eye || !at) throw new Error(`Kamera pertama "${name}" butuh eye dan at`);
-      const t = f(k.f) + (k.add ?? 0);
-      if (last && t < last.t - 1e-6) throw new Error(`Kunci kamera "${name}" tidak urut di frame ${k.f}`);
-      take.keys.push({ t, eye, at, mm: k.mm ?? last?.mm ?? 35, via: k.via ?? 'soft' });
-    }
+    if (!join && !o.setups) this.takes.push({ from, shots: [], keys: [] });
+    const film = (take: Take, cam: CamKey[], label: string) => {
+      take.shots.push(s);
+      for (const k of cam) {
+        const last = take.keys[take.keys.length - 1], eye = k.eye ?? last?.eye, at = k.at ?? last?.at;
+        if (!eye || !at) throw new Error(`Kamera pertama "${label}" butuh eye dan at`);
+        const t = f(k.f) + (k.add ?? 0);
+        if (last && t < last.t - 1e-6) throw new Error(`Kunci kamera "${label}" tidak urut di frame ${k.f}`);
+        take.keys.push({ t, eye, at, mm: k.mm ?? last?.mm ?? 35, via: k.via ?? 'soft', focus: k.focus ?? last?.focus });
+      }
+    };
+    if (o.setups) o.setups.forEach((q, i) => {
+      if (i ? q.f <= o.setups![i - 1].f : q.f !== 0) throw new Error(`Sudut kamera "${name}" tidak urut di frame ${q.f}`);
+      const take: Take = { from: i ? f(q.f) : from, shots: [], keys: [], setup: q, inside: i > 0 };
+      this.takes.push(take);
+      film(take, q.cam, `${name} ${q.name ?? i + 1}`);
+    });
+    else film(this.takes[this.takes.length - 1], o.cam ?? [], name);
     this.end += all;
     this.filmEnd += filmLen;
     act(f);
@@ -121,6 +133,14 @@ export class Show {
     return lo;
   }
   shotAt(t: number) { return this.shots[this.index(t)]; }
+  /** Nomor pengambilan gambar yang sedang tampil. */
+  takeAt(t: number) {
+    let lo = 0, hi = this.takes.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.takes[m].from <= t + 1e-6) lo = m; else hi = m - 1; }
+    return lo;
+  }
+  /** Frame akting saat aktingnya sendiri terputus: awal tiap adegan, bukan pergantian sudut di dalamnya. */
+  get breaks() { return this.takes.filter((k) => !k.inside).map((k) => k.from); }
   /** Frame akting → frame film. */
   film(t: number) {
     if (!this.shots.length || t <= 0) return t * this.pace;
@@ -141,14 +161,14 @@ export class Show {
   }
   /** Kamera pada frame akting `t`. Dua kunci dengan sasaran yang bergerak: sasarannya diikuti selama perpindahan.
    *  `take` = kamera pengambilan itu, juga tepat di ujungnya (tanpa ini, saat potongan jatuh sudah milik kamera berikutnya). */
-  camera(t: number, take = this.shotAt(t).take) {
+  camera(t: number, take = this.takeAt(t)) {
     const s = this.shotAt(t), k = this.takes[take].keys;
     let i = 0;
     while (i < k.length - 1 && k[i + 1].t <= t + 1e-6) i++;
     const a = k[i], b = k[Math.min(i + 1, k.length - 1)];
     const Ta = Math.round(this.film(a.t)), span = Math.max(1e-6, Math.round(this.film(b.t)) - Ta), w = a === b ? 0 : ease(a.via, Math.min(1, Math.max(0, (this.film(t) - Ta) / span)));
     const mix = (p: Aim, q: Aim): V3 => { const x = point(p, t); if (p === q || !w) return x; const y = point(q, t); return [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w, x[2] + (y[2] - x[2]) * w]; };
-    return { shot: s, eye: mix(a.eye, b.eye), at: mix(a.at, b.at), mm: a.mm + (b.mm - a.mm) * w };
+    return { shot: s, eye: mix(a.eye, b.eye), at: mix(a.at, b.at), mm: a.mm + (b.mm - a.mm) * w, focus: a.focus || b.focus ? mix(a.focus ?? a.at, b.focus ?? b.at) : undefined };
   }
 }
 /** Sasaran yang diikuti dengan tenang: rata-rata letaknya dari `w` frame sebelum sampai `w` frame sesudah, ditambah `off`. */

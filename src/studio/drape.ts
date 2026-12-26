@@ -27,7 +27,7 @@ export class Drape {
   private skins: Array<{ g: THREE.BufferGeometry; grow: number; part: 'all' | 'front' }> = [];
   constructor(parent: THREE.Object3D, private o: DrapeOpts) {
     this.mesh = this.layer(parent, o.cloth, 0, 'all');
-    if (o.ink) this.layer(parent, o.ink, 0.0055, 'all').castShadow = false;
+    if (o.ink) this.layer(parent, o.ink, 0.003, 'all').castShadow = false;
     if (o.apron) this.layer(parent, o.apron, 0.0065, 'front');
   }
   private layer(parent: THREE.Object3D, m: THREE.Material, grow: number, part: 'all' | 'front') {

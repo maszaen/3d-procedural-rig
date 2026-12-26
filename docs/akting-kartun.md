@@ -13,7 +13,7 @@ Contoh lengkap: `projects/the_last_bloom/skrip/jembatan/` dan `semalam/` (film b
 | | Film biasa (bawaan) | Kartun (`elastic: true` di `Stage`) |
 | --- | --- | --- |
 | Lengan | Panjangnya tetap, siku berbatas, selalu lewat di luar kepala, badan, dan benda padat | Memanjang seperti karet, sendi bebas |
-| Tangan | Berjari: `hand(t, 'R', 'cubit', 6, { roll, flex, dev })`, dua belas bentuk di `HAND_SHAPES` | Bola tanpa jari |
+| Tangan | Berjari: `hand(t, 'R', 'cubit', 6, { roll, flex, dev })`, lima belas bentuk di `HAND_SHAPES` | Bola tanpa jari |
 | Tatapan | Sampai ke sasarannya: mata dulu, lalu kepala, lalu punggung ikut berputar | Kepala ikut sebesar `head` |
 | Kaki | Kiri dan kanan bergantian, kedua telapak sempat menapak bersama. `stride: 3.2` = orang berjalan di 24 frame per detik | Langkah secepat kilat |
 | Cara bergerak | `'soft'`, `pace: 1` | `'snap'`, `'pop'`, `pace: 1.4` |
@@ -38,6 +38,46 @@ Pergelangan dicari dengan `findGrip`, bukan ditebak:
 findGrip(jack, f(12), 'R', letakSelimut, { shape: 'santai', fingers: [0.7, -0.2, -0.5], back: [0, 1, 0] })[0];
 // { turn: 20, roll: 28, flex: 6, dev: 5, shaky: 4, slip: 0, off: 11 }  →  .pose(t, { re: 20 }).hand(t, 'R', 'santai', 9, { roll: 28, flex: 6, dev: 5 })
 ```
+
+## Jalan, lari, mengendap
+
+Badannya digerakkan animasi prosedural aplikasi, mesin yang sama dengan Playtest: telapak menapak dan diam, badan condong saat
+dipercepat, menekuk di tikungan, dan mengerem sendiri. Itu selalu dipakai dulu. Gaya tokohnya ditulis di atasnya, bukan dari nol.
+
+```ts
+const pulang = travel(jack, f(10), [[2, 0], [6, 3]], { speed: 0.8, swing: 0.5, turn: 90 });      // lesu, lengan hampir diam, lalu menghadap 90 derajat
+travel(jack, f(-0.5), [[-20, 127], [-55, 127]], { speed: 7.2, rolling: true, until: f(120) });    // sudah kencang di frame pertama gambarnya
+travel(jack, f(0), jalur, { stance: 'sneak', speed: 1 });                                        // 'crouch' = jongkok di balik sesuatu
+stage.footsteps(jack, 'langkah kayu', pulang.from, pulang.to, 0.5);                              // bunyi tepat saat sepatunya menapak
+jack.pose(pulang.arrive + 4, { bend: 20 }, 18, 'soft');                                          // sikap boleh ditulis selagi berjalan
+```
+
+- Laju: 0,8 lesu, 1,35 biasa, 0,7 sampai 1 mengendap, 4 lari kecil, 7 lari sekencangnya. Boleh fungsi dari `t`.
+- Tujuan di belakang punggung: ia berputar dulu di tempat. `swivel` = secepat apa, derajat per detik (90 ragu, 170 biasa, 400 kaget).
+- `x`, `z`, `yaw`, dan `hip` yang ditulis di tengah rekaman ditolak. Akhiri dulu dengan `until`, atau tulis di dekat akhirnya.
+- Hadap dan letak sebelum berangkat ditulis lebih dulu di naskah, baru `travel`: ia berangkat dari pose yang sudah tertulis.
+- Titik yang ditatap jangan dilewati. Kalau sasarannya pindah ke belakang, lepas tatapannya (`gaze(t, null, 0, 12)`) atau pilih titik yang lebih jauh.
+
+## Kamera film
+
+Satu adegan ditulis sekali, lalu diambil dari beberapa sudut seperti syuting. Aktingnya jalan terus, hanya gambarnya yang dipotong:
+
+```ts
+const jam = (n: number) => show.find('koin').f(n);
+show.shot('koin', 1966, { setups: [
+  { f: 0, name: 'berdua', fstop: 5.6, cam: [two(jack, kapten, jam, 20, { size: 'waist', mm: 25 })] },
+  { f: 164, name: 'jack', fstop: 2.5, cam: [{ ...single(jack, jam, 180, { f: 164, size: 'close', from: 30, mm: 60, x: -0.15 }), via: 'line' }, single(jack, jam, 180, { f: 276, size: 'close', from: 30, mm: 60, x: -0.15, tight: 1.06 })] },
+  { f: 276, name: 'lewat bahu', cam: [over(jack, kapten, jam, 280, { size: 'chest' })] },
+] }, (f) => { /* akting sepanjang 1966 frame */ });
+```
+
+- Ukuran: `eyes`, `face`, `close`, `chest`, `waist`, `knees`, `full`, `wide`. `from` = dari mana dilihat, 0 = tepat di depan mukanya. `x`, `y` = letak
+  mukanya di layar. `tight` = merapat sedikit.
+- Kamera diam, atau merayap 5 sampai 10 persen selama gambarnya. Yang bergerak orangnya. Memutar, meluncur, dan zoom hanya kalau ada alasannya.
+- Fokus boleh berpindah di dalam satu gambar: `focus: koin` di satu kunci, `focus: head(kapten)` di kunci berikutnya.
+- Dua orang bicara: tetap di satu sisi garis di antara mereka, supaya arah pandangnya tidak pernah tertukar.
+- Tempo mengikuti tempatnya. Sedih dan sunyi: 4 sampai 8 detik per gambar, ada jeda sesudah kalimat. Mengendap: menunggu lama, lalu bergerak
+  sebentar. Kejar-kejaran: potongan pendek, kamera ikut lari.
 
 ## Di dalam ruangan
 
@@ -89,14 +129,16 @@ export default { project: 'project', title: 'Judul', map: 'copper_valley', look:
 | Kamera meluncur | `sim/acting/rail` | `orbit` (mengitari orang), `path` (titik lewat beberapa kunci), `rail` (nilai) |
 | Tali dan ayunan | `studio/acting/ropes`, `sim/acting/dangle` | `HangRope`, `WristBonds`, `Pendant`, `lashing`, dan `Dangle` untuk yang menggantung apa saja |
 | Papan pengungkit | `sim/acting/platform` | `stage.lever(...)`: miring dan melentur bersama orang di atasnya |
-| Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `aimRifle` (siap sampai membidik), `carryLantern`, `drummer` |
+| Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `shoulderArms` (di bahu), `aimRifle` (siap sampai membidik), `carryLantern`, `drummer` |
 | Lampu dan ruangan | `studio/acting/lamps` | `Lamps`: `glow` (lentera, lampu, api), `beam` (bulan lewat jendela, dengan bayangan jerujinya), `fill` (cahaya lembut dari arah lensa), `flicker` |
 | Gerak jadi | `sim/acting/moves` | `flat`, `head`, `wave`, `wobble`, `arc`, `swoop`, `lasso`, `grip`, `betweenHands`, `munch`, `snore` |
-| Lari sungguhan | `sim/acting/gait` | `sprint(jack, dari, sampai, jalur, { arms })`: telapak menapak dan diam, badan melayang di antara dua langkah. `steps` untuk bunyinya |
+| Jalan, lari, mengendap | `sim/acting/travel` | `travel(jack, dari, jalur, { speed, stance, turn, sway, swing })`: animasi prosedural Playtest. `steps`, `arrive`, `to` untuk bunyi dan akting sesudahnya |
+| Membingkai | `sim/acting/framing` | `single` (satu orang), `over` (lewat bahu), `two` (berdua), `eyeLevel` (tinggi mata) |
 | Lari kartun dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |
 | Dialog | `sim/acting/dialog` | `say`, `queue` (ucapan berurutan), `on` (frame saat satu kata terucap), `secs`, `lend` (suara untuk warga) |
 | Benda | `sim/acting/things` | `prop` (lepas), `wear` (di kepala), `onLens` (di lensa), `band` (karet), `swing` (tali lompat) |
 | Warga | `studio/acting/crowd`, `activities` | 25 kesibukan siap pakai: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, bersulang, kejar ayam, dan lainnya. Menoleh kalau ada bunyi di `loud` |
+| Kemah dan pos jaga malam | `assets/campProps` | `campfire`, `logSeat`, `die` (dadu), `litWindow` (jendela menyala, ada bayangan orang lewat) |
 | Tempat ramai | `assets/fairground` | `Fairground`: lapak, bendera, jemuran, tiang, labu, kawanan burung |
 | Lawakan | `studio/acting/gags` | `growBump` (benjol), `stickOnFace` (telur, pai), `bouncyTitle` (judul melompat) |
 | Efek gambar | `assets/burst`, `cartoonFx` | Percikan, `glint` dan `twinkle` (kilau), `rays` (sinar), `irisOut` (lingkaran penutup) |
@@ -161,8 +203,9 @@ di tengah jatuh, duduk, atau berguling.
 - `part()` mengembalikan titik dunia, kamera dan tatapan memakai ruang set: bungkus dengan `inSet(...)`. `headAt()` sudah ruang set.
 - Tangan yang terbalik atau terlepas sebentar biasanya ada di tepi batas sendi: sasarannya terlalu dekat badan atau terlalu jauh.
   Geser badannya, lalu cari lagi dengan `findGrip`.
-- `sprint` yang membuka sebuah shot dimulai di `f(0)`. Jalurnya memutari sudut meja dengan jarak satu langkah, dan lajunya naik pelan
-  supaya langkah pertamanya pendek.
+- Tangan yang harus sampai jauh (mengambil koin di seberang meja): badannya ikut membungkuk dan berputar (`bend`, `twist`, `oz`), jangan cuma tangannya.
+- Jari yang loncat padahal telapaknya diam: sikunya pindah sisi. Beri `re` atau `le` di posenya supaya ia tetap di satu sisi.
+- Kaki yang turun dari meja diangkat dan ditarik dulu, baru turun. Kalau langsung, betisnya lewat di dalam meja.
 - `layer` dengan `set: true` menutupi posenya. Sebelum lapisannya habis, taruh posenya di tempat yang sama supaya orangnya tidak melompat balik.
 - Mata tidak boleh terpejam di frame pertama sebuah gambar. Kedipan sendiri sudah menjauhi potongan, `blink` yang ditulis tangan juga harus.
 
@@ -186,6 +229,10 @@ Arti tiap nama bunyi ada di `ISYARAT` (`scripts/suara/campur.py`): rekaman dari 
 adegan, siapa lebih keras, `ride` untuk mengangkat kata yang diucapkan pelan) ditulis di `suara.py` di folder filmnya, isinya cukup
 beberapa baris.
 
+Untuk film biasa: suasana dengan `m.bed('suasana', nama, [[frame, kuat], …], even=True)` (semua rekaman disamakan kerasnya, 0,2 sampai 0,4
+sudah cukup), musik jauh di bawah ucapan (kuat 0,2 sampai 0,5), dan `m.finish(-17, duck=8, back=0.9)` supaya musiknya tidak memompa di
+antara kalimat. Hening juga bunyi: di saat paling tegang suasananya diturunkan, bukan musiknya dinaikkan.
+
 ## Memeriksa
 
 ```bash
@@ -196,6 +243,9 @@ npm run akting -- <project> <scene> --daftar              # nama dan letak semua
 npm run akting -- <project> <scene> --cek                 # muka yang terpotong atau tertutup, per shot
 npm run akting -- --wajah                                 # semua wajah
 ```
+
+`npm test last-bloom` (atau uji filmnya sendiri dengan `filmRules`) menangkap yang tidak kelihatan di lembar: badan yang meloncat satu
+frame, tangan yang tidak sampai ke pegangannya, tatapan yang meleset, dan badan yang menembus benda.
 
 `stage.open()` mendaftarkan filmnya ke panggung kosong ini. Panggung kosong hanya untuk gerak, wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat
 semua framenya, sisanya paling jarang tiap 12 frame (0,5 detik).

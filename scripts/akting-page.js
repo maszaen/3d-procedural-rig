@@ -1,12 +1,13 @@
 /** Halaman `npm run akting`: panggung kosong dengan matahari, film set satu scene, dan pemerannya. */
 try {
   const { findLook } = await import('/src/studio/castAssets.ts'), { Wardrobe } = await import('/src/studio/models.ts'), { StickmanView } = await import('/src/sim/view.ts');
-  const { runBundle } = await import('/src/studio/scripts.ts'), { filmSetSpec } = await import('/src/studio/filmSets.ts'), { stages } = await import('/src/sim/acting/show.ts');
+  const { fovFromFocal } = await import('/src/sim/cameraRig.ts'), { runBundle } = await import('/src/studio/scripts.ts'), { filmSetSpec } = await import('/src/studio/filmSets.ts'), { stages } = await import('/src/sim/acting/show.ts');
   const T = await import(performance.getEntriesByType('resource').map((r) => r.name).find((n) => /deps\/three\.js/.test(n)));
-  const { project, scene: id } = window.want;
+  const { project, scene: id, file } = window.want;
+  if (file) await import(`/${file}`);
   if (project) await runBundle(await (await fetch(`/__rigmo_script?id=${project}`)).json(), `skrip/${project}.js`);
   const S = stages.get(id), O = S?.origin ?? [0, 0, 0];
-  if (project && !S) throw new Error(`${id} tidak punya panggung akting (Stage.open)`);
+  if ((project || file) && !S) throw new Error(`${id} tidak punya panggung akting (Stage.open)`);
   const canvas = document.createElement('canvas'), R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, reversedDepthBuffer: true });
   R.shadowMap.enabled = true;
   R.shadowMap.type = T.PCFSoftShadowMap;
@@ -48,7 +49,7 @@ try {
   const cam = new T.PerspectiveCamera(40, 16 / 9, 0.05, 200), sheet = document.createElement('canvas'), g = sheet.getContext('2d'), cast = { actors, horses, locate: () => null };
   const aim = (f, eye) => {
     const c = eye ? { eye: eye.slice(0, 3), at: eye.slice(3, 6), mm: eye[6] ?? 35 } : S.show.camera(S.show.script(f));
-    cam.fov = (2 * Math.atan(36 / (16 / 9) / 2 / c.mm) * 180) / Math.PI;
+    cam.fov = fovFromFocal(c.mm);
     cam.updateProjectionMatrix();
     cam.position.set(c.eye[0] + O[0], c.eye[1] + O[1], c.eye[2] + O[2]);
     cam.lookAt(c.at[0] + O[0], c.at[1] + O[1], c.at[2] + O[2]);
@@ -58,7 +59,7 @@ try {
   window.stage = {
     /** Rentang frame film satu shot. */
     span(name) { const s = S.show.find(name.replace(/_/g, ' ')); return [s.film0, s.film0 + s.filmLen - 1]; },
-    list() { return S.show.takes.map((k, i) => `${i + 1}. ${k.shots.map((s) => `${s.name} ${s.film0}+${s.filmLen} (akting ${s.len.toFixed(0)})`).join(' | ')}`).join('\n') + `\n${S.show.film24} frame film = ${(S.show.film24 / 24).toFixed(1)} detik, ${S.show.takes.length} pengambilan gambar`; },
+    list() { return S.show.takes.map((k, i) => `${i + 1}. ${k.setup ? `  ${k.shots[0].name} ${k.setup.name ?? ''} ${Math.round(S.show.film(k.from))}+${Math.round(S.show.film(S.show.takes[i + 1]?.from ?? S.show.length)) - Math.round(S.show.film(k.from))} (frame ${k.setup.f})` : k.shots.map((s) => `${s.name} ${s.film0}+${s.filmLen} (akting ${s.len.toFixed(0)})`).join(' | ')}`).join('\n') + `\n${S.show.film24} frame film = ${(S.show.film24 / 24).toFixed(1)} detik, ${S.show.takes.length} pengambilan gambar`; },
     sheet(a, b, step, cols, w, eyes) {
       const h = Math.round((w * 9) / 16), list = [];
       for (let f = a; f <= b; f += step) for (const eye of eyes ?? [null]) list.push([f, eye]);

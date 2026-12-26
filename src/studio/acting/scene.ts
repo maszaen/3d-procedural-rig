@@ -7,7 +7,7 @@
  *     build: () => actingScene(stage, { name: '01 · Halo', actors: { rani: 'Rani' }, audio: 'media/halo.mp3' }) } satisfies FilmSource;
  */
 import type { V3 } from '../../sim/acting/human';
-import type { TakeKey } from '../../sim/acting/show';
+import type { Aim, TakeKey } from '../../sim/acting/show';
 import type { LookClip, SceneLook } from '../../look/look';
 import { makeCurve } from '../curves';
 import { fstopToBlur, SceneBuilder, type TK } from '../filmKit';
@@ -32,7 +32,7 @@ const FPS = 24, sec = (f: number) => f / FPS;
 const CURVE = { out: 'cubicOut', soft: 'cubicInOut', line: 'linear', cut: 'cubicOut' } as const;
 /** Jarak kunci saat kamera mengikuti benda, frame film. */
 const STEP = 5;
-const follows = (k: TakeKey) => typeof k.eye === 'function' || typeof k.at === 'function';
+const moves = (a?: Aim) => typeof a === 'function' && !a.still, follows = (k: TakeKey) => moves(k.eye) || moves(k.at);
 
 export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
   const { show, origin: O } = stage, b = new SceneBuilder(stage.id, o.name, { lines: {} }), at = (p: V3): V3 => [p[0] + O[0], p[1] + O[1], p[2] + O[2]];
@@ -45,8 +45,8 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
   const lens: Array<Array<TakeKey['via']>> = [];
   show.takes.forEach((take, n) => {
     // Pose pembuka potongan berikutnya sudah berlaku setengah frame sebelum potongannya, jadi berhenti sebelum itu.
-    const last = take.shots[take.shots.length - 1], end = last.from + last.len - 0.6, first = take.shots[0], keys: TK[] = [];
-    const F = (t: number) => Math.round(show.film(t)), seen = (f: number) => { const c = show.camera(Math.min(end, show.script(f)), n); return { eye: at(c.eye), target: at(c.at) }; };
+    const last = take.shots[take.shots.length - 1], next0 = show.takes[n + 1], end = next0?.inside ? next0.from - 0.05 : last.from + last.len - 0.6, first = take.shots[0], film = take.setup ?? first, keys: TK[] = [];
+    const F = (t: number) => Math.round(show.film(t)), start = F(take.from), seen = (f: number) => { const c = show.camera(Math.min(end, show.script(f)), n); return { eye: at(c.eye), target: at(c.at) }; };
     take.keys.forEach((k, i) => {
       const next = take.keys[i + 1], a = F(k.t), z = next ? F(next.t) : a;
       if (next && z <= a) return;
@@ -55,10 +55,17 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
     });
     const zoom = take.keys.some((k) => k.mm !== take.keys[0].mm);
     lens.push(take.keys.map((k) => k.via));
-    b.shot(sec(first.film0), {
-      label: first.name, focal: take.keys[0].mm, aperture: first.fstop ?? 5.6, shake: first.shake ?? 0.012, shakeFreq: 1.1,
-      jolts: take.shots.flatMap((q) => (q.jolts ?? []).map(([f, amp]): [number, number, number] => [sec(show.film(q.f(f))), amp, 13])),
-      focalKeys: zoom ? take.keys.map((k) => [sec(F(k.t)), k.mm]) : undefined, keys,
+    // Fokus yang ditulis sendiri: jarak dari lensa ke yang harus tajam, dan pindah fokus di antara dua kuncinya.
+    const sharp = (t: number) => { const c = show.camera(Math.min(end, t), n), p = c.focus!; return Math.hypot(p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]); }, focused = take.keys.some((k) => k.focus), focusKeys: Array<[number, number]> = [];
+    if (focused) take.keys.forEach((k, i) => {
+      const next = take.keys[i + 1], a = F(k.t), z = next ? F(next.t) : Math.round(show.film(end));
+      focusKeys.push([sec(a), sharp(k.t)]);
+      if (moves(k.focus) || moves(next?.focus) || follows(k)) for (let f = a + 6; f < z - 3; f += 6) focusKeys.push([sec(f), sharp(show.script(f))]);
+    });
+    b.shot(sec(start), {
+      label: take.setup ? `${first.name} ${take.setup.name ?? show.takes.slice(0, n + 1).filter((k) => k.shots[0] === first).length}` : first.name, focal: take.keys[0].mm, aperture: film.fstop ?? first.fstop ?? 5.6, shake: film.shake ?? first.shake ?? 0.012, shakeFreq: 1.1,
+      jolts: take.setup ? (take.setup.jolts ?? []).map(([f, amp]): [number, number, number] => [sec(show.film(first.f(f))), amp, 13]) : take.shots.flatMap((q) => (q.jolts ?? []).map(([f, amp]): [number, number, number] => [sec(show.film(q.f(f))), amp, 13])),
+      focalKeys: zoom ? take.keys.map((k) => [sec(F(k.t)), k.mm]) : undefined, focusKeys: focused ? focusKeys : undefined, keys,
     });
   });
   for (const { shot, from, to, id, data } of o.graphics ?? []) { const { f } = show.find(shot); b.graphic(sec(show.film(f(from))), sec(show.film(f(to))), id, data ?? {}); }

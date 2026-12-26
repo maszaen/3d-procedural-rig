@@ -317,6 +317,24 @@ export function washBasin() {
   t.box(cloth, [0.15, 0.062, 0.03], [0.012, 0.075, 0.12], 0.005, [0, 0.1, 0.45]).box(cloth, [0.128, 0.078, 0.03], [0.05, 0.01, 0.12], 0.004, [0, 0.1, 0.25]);
   return t.done();
 }
+/** Kain kompres basah yang dilipat, sedikit melengkung mengikuti dahi. Tengahnya di asal, lebarnya di x, permukaannya ke +z. */
+export function compress(color = 0xe6dcc4, r = 0.13) {
+  const t = new Toy(0.0018), cloth = toon(color), round = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
+  // Dua lipatan padat yang tepinya membulat: dari samping tetap terbaca sebagai kain tebal, bukan lembaran.
+  const fold = (lift: number, thick: number, k: number) => {
+    const g = new T.SphereGeometry(1, 60, 30), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = (round(p.getX(i), 0.3) * 0.085 * k) / r, y = round(p.getY(i), 0.3) * 0.0425 * k, R = r + lift + (thick / 2) * (1 + round(p.getZ(i), 0.75)) + 0.0011 * Math.sin(a * 13 + y * 60);
+      p.setXYZ(i, Math.sin(a) * R, y - 0.012 * Math.abs(a), Math.cos(a) * R - r);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  t.add(cloth, fold(0.0005, 0.0085, 1)).add(cloth, fold(0.0078, 0.0068, 0.95));
+  const o = t.done();
+  o.name = 'Compress';
+  return o;
+}
 /** Tirai jendela sebelah, asal di ujung atas dalam, jatuh ke bawah, lebarnya ke +x. `sway` 0..1 mengembungkannya ke +z. */
 export function curtain(w = 0.42, h = 0.95, color = 0xd9c7a0) {
   const NX = 18, NY = 12, g = new T.PlaneGeometry(1, 1, NX, NY), p = g.attributes.position, cloth = toon(0xffffff, { side: T.DoubleSide, map: drawn(256, 256, (c) => { c.fillStyle = `#${new T.Color(color).getHexString()}`; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(170,70,50,0.55)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(22 + i * 43 + (j % 2) * 20, 22 + j * 43, 5.5, 0, 7); c.fill(); } }) }), mesh = new T.Mesh(g, cloth);

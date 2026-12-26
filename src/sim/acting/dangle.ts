@@ -36,7 +36,7 @@ export class Dangle {
   /** Hitung dari sedikit sebelum tiap potongan gambar, supaya talinya sudah tenang saat potongan itu mulai. */
   private bake() {
     const { o, n, show } = this, F = Math.ceil(show.film24) + 2, table = (this.table = new Float32Array(F * n * 3)), p = Array.from({ length: n }, () => new T.Vector3()), old = p.map((q) => q.clone()), a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), push = new T.Vector3(...(o.windDir ?? [1, 0, 0.3])).normalize();
-    const starts = new Set(show.takes.map((k) => Math.round(show.film(k.from)))), SUB = 6, dt = 1 / 24 / SUB, damp = (1 - (o.drag ?? 0.03)) ** (1 / SUB), seed = o.seed ?? 3, len = (t: number) => (typeof o.length === 'number' ? o.length : o.length(t));
+    const starts = new Set(show.breaks.map((t) => Math.round(show.film(t)))), SUB = 6, dt = 1 / 24 / SUB, damp = (1 - (o.drag ?? 0.03)) ** (1 / SUB), seed = o.seed ?? 3, len = (t: number) => (typeof o.length === 'number' ? o.length : o.length(t));
     // Titik gantungnya cukup dibaca sekali tiap frame film, di antaranya lurus.
     let seen = -1, a0 = a.clone(), a1 = a.clone(), b0 = a.clone(), b1 = a.clone();
     const read = (f: number) => { const t = show.script(f) + 1e-3; return [o.from(t).clone(), o.to ? o.to(t).clone() : new T.Vector3()] as const; };
@@ -80,7 +80,7 @@ export class Dangle {
   /** Semua titik tali pada frame `t`, dari atas ke bawah. */
   at(t: number): T.Vector3[] {
     if (!this.table) this.bake();
-    const { n } = this, table = this.table!, last = table.length / (n * 3) - 1, x = Math.min(last, Math.max(0, this.show.film(t))), f = Math.floor(x), g = Math.min(last, f + 1), cut = this.show.takes.some((k) => Math.round(this.show.film(k.from)) === g), u = cut ? 0 : x - f;
+    const { n } = this, table = this.table!, last = table.length / (n * 3) - 1, x = Math.min(last, Math.max(0, this.show.film(t))), f = Math.floor(x), g = Math.min(last, f + 1), cut = this.show.breaks.some((k) => Math.round(this.show.film(k)) === g), u = cut ? 0 : x - f;
     return Array.from({ length: n }, (_, i) => new T.Vector3().fromArray(table, (f * n + i) * 3).lerp(new T.Vector3().fromArray(table, (g * n + i) * 3), u));
   }
   /** Ujung bebasnya, dan putaran benda yang tergantung di situ (sumbu y = arah tali). */

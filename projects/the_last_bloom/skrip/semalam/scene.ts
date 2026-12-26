@@ -6,11 +6,11 @@ import './set';
 
 const build = () => actingScene(stage, {
   name: '02 · Semalam',
-  summary: 'The night before. One silver coin, one bottle nobody will sell, and a long bridge home.',
+  summary: 'The night before. One silver coin, one bottle nobody will sell, a promise made at a bedside, and a long bridge home.',
   actors: { jack: 'Jack', kapten: 'Captain', sersan: 'Sergeant', istri: 'Jack\'s Wife', bunga: 'Bunga', rekrut: 'Recruit', penjaga: 'Sentry' },
-  horses: { kuda: 'Captain\'s Horse' },
-  graphics: [{ shot: 'koin', from: 10, to: 82, id: 'waktu', data: { isi: 'Semalam' } }],
+  horses: { kuda: 'Captain\'s Horse', kuda_jembatan: 'Captain\'s Horse, Bridge' },
+  graphics: [{ shot: 'koin', from: 14, to: 92, id: 'waktu', data: { isi: 'Semalam' } }],
   audio: 'media/semalam.mp3',
 });
 
-export default { project: 'the_last_bloom', title: 'The Last Bloom', map: 'copper_valley', look: shotLooks(stage, 'malam_biru', { koin: 'sore', bunga: 'lampu', gudang: 'bulan_ruang' }), build } satisfies FilmSource;
+export default { project: 'the_last_bloom', title: 'The Last Bloom', map: 'copper_valley', look: shotLooks(stage, 'malam_biru', { koin: 'sore', senja: 'sore', rumah: 'lampu', curi: 'bulan_ruang' }), build } satisfies FilmSource;

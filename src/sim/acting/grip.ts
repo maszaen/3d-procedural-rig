@@ -26,7 +26,7 @@ export interface Grip {
 const DEG = 180 / Math.PI, RANGE = [[-60, 60], [-120, 125], [-60, 60], [-24, 24]] as const;
 
 /** `at` = letak yang dipegang (ruang set). `fingers` = arah jari, `back` = arah punggung tangan, di ruang set. */
-export function findGrip(h: Human, t: number, side: 'L' | 'R', at: T.Vector3, o: { by?: 'palm' | 'pinch' | 'index'; shape?: HandShape; fingers: V3; back?: V3; count?: number }): Grip[] {
+export function findGrip(h: Human, t: number, side: 'L' | 'R', at: T.Vector3, o: { by?: 'palm' | 'pinch' | 'index' | 'little'; shape?: HandShape; fingers: V3; back?: V3; count?: number }): Grip[] {
   const i = side === 'R' ? 1 : 0, e = side === 'R' ? 're' : 'le', { by = 'palm', shape = 'santai', count = 3 } = o, want = new T.Vector3(...o.fingers).normalize(), top = o.back && new T.Vector3(...o.back).normalize(), z = new T.Vector3(), y = new T.Vector3();
   const now = Object.fromEntries(Object.entries(h.body.ch).map(([k]) => [k, h.get(k as keyof typeof h.body.ch, t)])) as Record<keyof typeof h.body.ch, number>;
   const hold = (a: readonly number[], bend = 0, twist = 0, up = 0) => {

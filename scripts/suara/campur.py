@@ -94,6 +94,8 @@ def spans(cues, gap):
 SYN = {}
 syn = lambda name: (lambda i, s: SYN[name](i))
 cut = lambda name, spots, d, semi=0.0: (lambda i, s: rec(name, spots[i % len(spots)], spots[i % len(spots)] + d, semi + (i * 7 % 5 - 2) * 0.4))
+#: Seperti `cut`, tapi tiap langkahnya disamakan kerasnya: rekaman langkah jarang rata.
+strike = lambda name, spots, d, semi=0.0: (lambda i, s: norm(edge(rec(name, spots[i * 7 % len(spots)], spots[i * 7 % len(spots)] + d, semi + (i * 5 % 3 - 1) * 0.5), 0.003, min(0.15, d * 0.4)), (1, 0.82, 0.92, 0.75)[i % 4]))
 one = lambda name, semi=0.0, wob=0.6: (lambda i, s: rec(name, semi=semi + ((i * 5) % 3 - 1) * wob))
 SCALE = (0, 2, 4, 5, 7, 9, 11, 12)
 #: Nama di `cue` → (kuat, bunyi(urutan ke-i, nama adegan)). Rekaman lebih dulu, sintesis untuk yang kecil-kecil.
@@ -150,11 +152,23 @@ ISYARAT = {
     'bot tanah': (0.3, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34), 0.3, -7)), 'lari papan': (0.8, cut('run_wood_bridge', (2.05, 2.55, 3.06, 3.55, 4.34, 4.86, 5.39), 0.25)), 'lari jembatan': (0.8, cut('run_wood_bridge', (2.05, 2.55, 3.06, 3.55, 4.34, 4.86, 5.39), 0.25, -1.5)),
     'langkah kayu': (1.1, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34, 5.24, 6.19, 7.13, 8.02, 8.86, 9.67), 0.6)), 'senapan dikokang': (0.9, one('rifles_cocked', 0, 0)),
     'wus': (0.42, lambda i, s: rec('fast_whoosh', semi=(-3, 0, -1.5, 1.5)[i % 4])), 'tamat': (0.4, syn('cinta')),
+    # Malam di benteng: dadu dan tawa di dekat api, mengendap di pasir, lari sekencangnya di tanah, mengerem di papan.
+    'dadu kocok': (0.3, lambda i, s: norm(edge(rec('dice_shake_throw', *((0.25, 2.1), (3.72, 5.58))[i % 2]), 0.05, 0.05))), 'dadu jatuh': (0.42, lambda i, s: norm(edge(rec('dice_shake_throw', *((2.63, 3.34), (6.49, 6.98))[i % 2]), 0.001, 0.06))),
+    'tawa prajurit': (0.4, lambda i, s: norm(edge(rec('campfire_men_laughing', *((0.15, 4.6), (12.15, 14.2), (5.3, 7.8), (15.2, 16.8), (7.8, 9.1), (19.5, 21.3))[i % 6]), 0.08, 0.35))),
+    'langkah endap': (0.42, strike('sneak_steps_sand', (0.98, 1.75, 2.55, 3.36, 4.18, 5.0, 5.95, 6.8, 9.31, 10.02, 10.72, 11.32, 12.55, 13.15, 13.78, 14.4, 15.05, 15.7, 16.32), 0.5)),
+    'lari tanah': (0.62, strike('run_dirt_fast', (0.57, 0.98, 1.2, 1.39, 1.59, 2.01, 2.23, 2.44, 2.66, 3.11, 3.32, 3.54, 3.74, 3.96, 4.57, 4.77, 4.98, 5.18, 5.44), 0.19)),
+    'langkah kain': (0.3, strike('slipper_steps_wood', (0.77, 1.46, 2.2, 2.94, 3.61, 4.41, 5.16, 6.08), 0.5)), 'langkah jembatan': (1.15, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34, 5.24, 6.19, 7.13, 8.02, 8.86, 9.67), 0.6)),
+    'mengerem': (0.8, lambda i, s: norm(mix((0, edge(rec('skid_wood_planks', 0.12, 1.15), 0.03, 0.3), 1), (0.72, rec('boot_stomp_plank', semi=-1), 0.7)))), 'lutut jatuh': (0.8, lambda i, s: norm(edge(rec('knees_drop_wood', *((0.6, 1.35), (2.38, 3.05))[i % 2]), 0.002, 0.15))),
+    'papan menara': (0.34, lambda i, s: norm(edge(rec('plank_creak_long', 2.9, 4.5, -2), 0.1, 0.1))), 'batuk jauh': (0.3, lambda i, s: efek.lp(norm(edge(rec('child_coughs', 0, 2.1), 0.002, 0.1)), 1100)),
+    'angin masuk': (0.75, lambda i, s: norm(edge(rec('wind_gust_long', 0.1, 4.7), 0.1, 0.8))), 'pintu terbanting': (0.95, lambda i, s: norm(edge(rec('door_slam_wood', 1.955, 3.5), 0.001, 0.5))),
+    'botol ramai': (0.6, lambda i, s: norm(mix((0, rec('bottles_clinking', 0.1, 2.2), 1), (0.16, rec('bottles_clinking', 3.75, 4.9, 2), 0.7), (0.42, rec('bottles_clinking', 0.1, 1.0, -2), 0.8), (0.75, rec('bottles_clinking', 1.55, 3.1, 3), 0.8), (1.05, rec('bottles_clinking', 3.75, 4.9, -1), 0.6), (1.5, rec('bottles_clinking', 0.1, 0.9, 1), 0.35)))),
+    'kuda tenang': (0.4, lambda i, s: norm(edge(rec('horse_nicker_soft', *((0.45, 2.05), (3.35, 4.85))[i % 2]), 0.05, 0.2))),
+    'tarik napas': (0.4, lambda i, s: norm(edge(rec('man_held_tears', *((0.12, 2.25), (6.1, 7.7), (8.0, 9.5))[i % 3]), 0.08, 0.2))), 'menahan tangis': (0.45, lambda i, s: norm(edge(rec('man_held_tears', *((2.62, 4.25), (10.2, 11.7))[i % 2]), 0.02, 0.2))),
 }
 #: Yang bunyinya memuncak di tengah dimajukan, detik.
 LEAD = {'angin': 0.7, 'kaget': 0.16, 'wus': 0.11, 'kretek': 0.13, 'petok kaget': 0.06, 'tos': 0.34, 'cup': 0.05, 'jilat': 0.1}
 #: Musik perpustakaan: ketukan pertama (detik) dan ketukan per menit, supaya potongannya mulai tepat di ketukan.
-LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9), 'bedside_lullaby': (0.1, 60.0), 'night_sneak': (0.0, 60.0), 'bridge_chase': (0.0, 150.0)}
+LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9), 'bedside_lullaby': (0.1, 60.0), 'night_sneak': (0.0, 60.0), 'bridge_chase': (0.0, 150.0), 'begging_cello': (0.0, 6000.0), 'bedside_guitar': (0.0, 6000.0), 'stealth_heartbeat': (0.0, 60.0), 'low_strings_surrounded': (0.0, 6000.0)}
 
 
 def follow(x, up, down):
@@ -210,9 +224,15 @@ class Mix:
         self.bus[where][i:i + len(x), 0] += x * gain * np.cos(a) * 1.414
         self.bus[where][i:i + len(x), 1] += x * gain * np.sin(a) * 1.414
 
-    def bed(self, where, name, env, start=0.0):
-        """Rekaman berulang yang kuatnya mengikuti `env` = [[frame, kuat], …], dimulai dari detik `start` rekamannya."""
+    def bed(self, where, name, env, start=0.0, until=None, even=False):
+        """Rekaman berulang yang kuatnya mengikuti `env` = [[frame, kuat], …], dimulai dari detik `start` rekamannya. Dengan
+        `until` yang diulang cuma bagian `start` sampai `until`. `even` = semua rekaman disamakan kerasnya dulu, jadi kuat 0,2
+        berarti sama pelannya untuk suasana apa pun."""
         x = read(f'{AUDIO}/sfx/{name}.mp3', 2)
+        if until:
+            x, start = x[int(start * R):int(until * R)], 0.0
+        if even:
+            x = x * (0.05 / rms(x))
         a, b = max(0, int((env[0][0] - 6) / FPS * R)), min(self.n, int((env[-1][0] + 6) / FPS * R))
         f = int(0.4 * R)
         loop = x[:-f].copy()
@@ -341,8 +361,10 @@ class Mix:
         s = r[r.rindex('Summary:'):]
         return [float(re.search(k + r':\s+(-?[\d.]+)', s).group(1)) for k in ('I', 'Peak', 'LRA')]
 
-    def finish(self, lufs=-15.0):
-        """Ruang, musik yang mundur saat ada yang bicara, kerasnya disamakan ke `lufs`, lalu ditulis. Kalimat yang kurang jelas dilaporkan."""
+    def finish(self, lufs=-15.0, duck=14.0, back=0.35):
+        """Ruang, musik yang mundur saat ada yang bicara, kerasnya disamakan ke `lufs`, lalu ditulis. Kalimat yang kurang jelas
+        dilaporkan. `duck` = seberapa jauh musiknya mundur (dB), `back` = secepat apa ia kembali (detik): musik yang memang pelan cukup
+        mundur sedikit dan kembali perlahan, supaya tidak terdengar memompa."""
         bus, total_n = self.bus, self.n
         d = int(0.36 * R)
         room = np.stack([self.rng.normal(size=d), self.rng.normal(size=d)], 1) * np.exp(-np.arange(d) / (0.085 * R))[:, None]
@@ -352,10 +374,10 @@ class Mix:
             for c in (0, 1):
                 bus[k][:, c] += wet * signal.oaconvolve(bus[k][:, c], room[:, c])[:total_n].astype(np.float32)
         spread = lambda g: np.interp(np.arange(total_n) / (R // 200), np.arange(len(g)), g).astype(np.float32)[:, None]
-        talk, hit = follow(bus['ucapan'], 0.03, 0.35), follow(bus['efek'], 0.004, 0.18)
+        talk, hit = follow(bus['ucapan'], 0.03, back), follow(bus['efek'], 0.004, 0.18)
         # Musik dan suasana memberi jalan ke kata-kata, dan sebentar ke benturan besar. Efek kecil ikut mundur sedikit.
         under = np.clip(talk / 0.045, 0, 1)
-        bus['musik'] *= spread(10 ** (-(under * 14 + np.clip((hit - 0.07) / 0.2, 0, 1) * 4) / 20))
+        bus['musik'] *= spread(10 ** (-(under * duck + np.clip((hit - 0.07) / 0.2, 0, 1) * 4) / 20))
         bus['suasana'] *= spread(10 ** (-(under * 7) / 20))
         bus['efek'] *= spread(10 ** (-(under * np.clip(1 - hit / 0.16, 0, 1) * 7) / 20)) * 0.62
         total = sum(bus[k] for k in bus)

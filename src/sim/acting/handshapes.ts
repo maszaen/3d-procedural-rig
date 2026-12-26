@@ -18,17 +18,23 @@ export const HAND_SHAPES = {
   rata: all(0, 5, { spread: -1, ta: 8, tc: -6, to: 4, t1: 6, t2: 8 }),
   /** kepalan */
   kepal: all(82, 98, { i1: 78, ta: 52, tc: 2, to: 50, t1: 34, t2: 46 }),
+  /** kepalan longgar orang berlari: jari menekuk ringan, jempol di atas telunjuk */
+  longgar: { i1: 44, i2: 62, m1: 50, m2: 68, r1: 55, r2: 72, p1: 60, p2: 74, spread: 1, ta: 44, tc: -8, to: 40, t1: 18, t2: 26 },
   /** kepalan belum rapat, menahan sesuatu yang tipis: tali, kain */
   cengkeram: all(66, 88, { i1: 60, ta: 50, tc: -2, to: 50, t1: 26, t2: 34 }),
   /** memegang batang 3 sampai 5 cm: laras senapan, pagar, gagang */
   genggam: all(52, 66, { i1: 46, p1: 58, spread: 2, ta: 56, tc: -10, to: 60, t1: 18, t2: 26 }),
   /** jempol dan telunjuk bertemu, jari lain menekuk */
-  cubit: { i1: 58, i2: 28, m1: 60, m2: 52, r1: 62, r2: 64, p1: 64, p2: 70, spread: 1, ta: 53, tc: -15.5, to: 77, t1: 6, t2: 10 },
+  cubit: { i1: 58, i2: 22, m1: 60, m2: 52, r1: 62, r2: 64, p1: 64, p2: 70, spread: 1, ta: 51, tc: -16, to: 68, t1: 2, t2: 4 },
   /** mencubit benda pipih untuk ditunjukkan: jari lain terbuka supaya bendanya terlihat */
-  tunjukkan: { i1: 58, i2: 28, m1: 40, m2: 38, r1: 30, r2: 34, p1: 20, p2: 28, spread: 4, ta: 53, tc: -15.5, to: 77, t1: 6, t2: 10 },
+  tunjukkan: { i1: 58, i2: 22, m1: 40, m2: 36, r1: 30, r2: 32, p1: 20, p2: 28, spread: 4, ta: 51, tc: -16, to: 68, t1: 2, t2: 4 },
   /** ujung jari mengapit benda bulat 5 cm dari sampingnya: botol kecil, gelas. Sumbu bendanya searah punggung tangan */
-  apit: { i1: 41, i2: 29, m1: 42, m2: 34, r1: 46, r2: 42, p1: 50, p2: 48, spread: 0, ta: 36, tc: -42, to: 70, t1: 0, t2: 6 },
+  apit: { i1: 32, i2: 22, m1: 35, m2: 27, r1: 41, r2: 36, p1: 47, p2: 44, spread: 0, ta: 30, tc: -50, to: 70, t1: 0, t2: 6 },
   tunjuk: { i1: 4, i2: 6, m1: 74, m2: 92, r1: 80, r2: 96, p1: 84, p2: 96, spread: 0, ta: 48, tc: -2, to: 50, t1: 28, t2: 36 },
+  /** hanya kelingking yang terbuka: mengajak berjanji */
+  kelingking: { i1: 72, i2: 92, m1: 78, m2: 96, r1: 74, r2: 92, p1: 6, p2: 22, spread: 3, ta: 50, tc: 0, to: 50, t1: 30, t2: 40 },
+  /** kelingkingnya mengait kelingking orang lain */
+  berjanji: { i1: 74, i2: 92, m1: 80, m2: 96, r1: 78, r2: 94, p1: 26, p2: 78, spread: 2, ta: 50, tc: 0, to: 50, t1: 30, t2: 40 },
   /** ujung jari menggaruk atau mencongkel */
   cakar: all(8, 58, { spread: 7, ta: 30, tc: -14, to: 40, t1: 14, t2: 30 }),
   /** jari-jari mengait, menarik */

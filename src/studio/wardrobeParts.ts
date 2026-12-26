@@ -1004,17 +1004,6 @@ export function torsoShellGeometry() {
   return g;
 }
 
-/** Garis tinta tipis (inverted hull) mengikuti badan utuh yang sudah dibentuk. */
-export function inkHull(g: THREE.BufferGeometry, t: number) {
-  const out = g.clone();
-  const pos = out.attributes.position as THREE.BufferAttribute;
-  const nor = out.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * t, pos.getY(i) + nor.getY(i) * t, pos.getZ(i) + nor.getZ(i) * t);
-  pos.needsUpdate = true;
-  out.computeBoundingSphere();
-  return out;
-}
-
 /** Terapkan bentuk badan ke semua mesh di bawah `jacket` (dipanggil sebelum mesh kostum digabung). */
 export function shapeBody(jacket: THREE.Object3D, shape: BodyShape) {
   if (shape === 'default') return;

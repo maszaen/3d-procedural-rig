@@ -130,6 +130,14 @@ export function makeHair(headR: number) {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   shapeHead(geometry);
+  // Tepi tiap rumpun menghadap ke samping, jadi lampu dari samping menyalakannya jadi garis putus-putus. Arah permukaannya didekatkan ke
+  // lengkung kepala: cahayanya jatuh lembut, bentuk rumpunnya tetap terbaca dari warnanya.
+  const points = geometry.getAttribute('position'), normals = geometry.getAttribute('normal'), out = new THREE.Vector3(), way = new THREE.Vector3();
+  for (let i = 0; i < points.count; i++) {
+    out.fromBufferAttribute(points, i).normalize();
+    way.fromBufferAttribute(normals, i).lerp(out, 0.72).normalize();
+    normals.setXYZ(i, way.x, way.y, way.z);
+  }
   const mesh = new THREE.Mesh(geometry, characterMaterial({ vertexColors: true, roughness: 1, keep: 0.08 }));
   mesh.name = 'Hair';
   mesh.scale.setScalar(headR);

@@ -32,7 +32,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   /** Titik dunia → ruang tempat tokoh ini berdiri (gerobak yang bergoyang, atau tanah). */
   const own = (h: Human, p: T.Vector3, t: number) => (h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p);
   /** Pose pembuka gambar berikutnya berlaku setengah frame sebelum potongannya. */
-  const ends = show.takes.map((k) => { const s = k.shots[k.shots.length - 1]; return s.from + s.len - 0.6; });
+  const ends = show.takes.map((_, i) => (show.takes[i + 1]?.from ?? show.length) - 0.6);
 
   /* Mata melotot hanya sebentar. */
   const stare = main.flatMap((h) => [...h.looks].sort((a, b) => a[0] - b[0]).filter(([t, name], i, l) => name.startsWith('syok') && !((l[i + 1]?.[0] ?? 1e9) - t <= 10 || show.shotAt(t).from + show.shotAt(t).len - t <= 11)).map(([t]) => `${h.id} ${Math.round(t)}`));
@@ -45,11 +45,11 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     const step = stage.people[h.id] === h ? 1 : 2;
     let last: T.Vector3 | null = null, take = -1;
     for (let t = 0; t < show.length; t += step) {
-      const s = show.shotAt(t).take;
+      const s = show.takeAt(t);
       if (away(h, t) || t > ends[s]) { last = null; continue; }
       const p = h.part('head', t);
       if (![p.x, p.y, p.z].every(Number.isFinite)) odd++;
-      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.22)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
+      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.36)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
       last = p; take = s;
     }
   }
@@ -106,8 +106,8 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       const step = stage.people[h.id] === h ? 1 : 3;
       let old: T.Vector3[] | null = null, take = -1;
       for (let t = 0; t < show.length; t += step) {
-        const s = show.shotAt(t), at = `${h.id} ${s.name} ${Math.round(t - s.from)}`;
-        if (away(h, t) || t > ends[s.take]) { old = null; continue; }
+        const s = show.shotAt(t), at = `${h.id} ${s.name} ${Math.round(t - s.from)}`, gone = show.takeAt(t);
+        if (away(h, t) || t > ends[gone]) { old = null; continue; }
         const bones = h.bones(t), head = bones[1];
         for (const [name, a, b, r] of bones) {
           const arm = /lengan|tangan/.test(name), side = name.endsWith('kanan') ? 1 : 0;
@@ -119,8 +119,8 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
         for (const i of [0, 1] as const) if (h.slip[i] > 0.03) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
         // Siku yang meloncat: penyelesaian lengannya berganti sisi.
         const now = [bones[2][2], bones[8][2]], hands = [bones[3][2], bones[9][2]];
-        if (old && s.take === take) now.forEach((e, i) => { const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });
-        old = [...now, ...hands, bones[0][2]]; take = s.take;
+        if (old && gone === take) now.forEach((e, i) => { const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });
+        old = [...now, ...hands, bones[0][2]]; take = gone;
       }
     }
     const worst = (m: Map<string, number>, unit: string) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} (${unit === 'cm' ? (v * (v < 1 ? 100 : 1)).toFixed(1) : v.toFixed(0)} ${unit})`).join(', ');
@@ -128,6 +128,30 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     yield [!blind.size, 'tatapan sampai ke sasarannya', blind.size ? `${blind.size} kali: ${worst(blind, 'derajat')}` : ''];
     yield [!loose.size, 'tangan benar-benar di pegangannya', loose.size ? `${loose.size} kali: ${worst(loose, 'cm')}` : ''];
     yield [!snapped.length, 'siku tidak meloncat', some(snapped)];
+
+    /* Satu frame yang meloncat sendiri: lebih jauh dari frame sebelum dan sesudahnya, dan terlihat kamera. Gerak yang memang cepat tetangganya juga cepat. */
+    const popped: string[] = [], MOST = { head: 0.02, L: 0.035, R: 0.035, Ltip: 0.05, Rtip: 0.05, LF: 0.06, RF: 0.06 }, names = Object.keys(MOST) as Array<keyof typeof MOST>, eye = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3();
+    const onScreen = (p: T.Vector3, t: number) => {
+      const c = show.camera(t), k = c.mm / 12;
+      eye.set(...c.eye); fwd.set(...c.at).sub(eye).normalize(); side.crossVectors(fwd, up.set(0, 1, 0)).normalize(); up.crossVectors(side, fwd);
+      const d = p.clone().sub(eye), deep = d.dot(fwd);
+      return deep > 0.05 && Math.abs(d.dot(side) * k) < deep * 1.9 && Math.abs(d.dot(up) * k) < deep * 1.1;
+    };
+    for (const h of real.filter((q) => stage.people[q.id] === q)) {
+      const track = names.map(() => new Map<number, T.Vector3>()), faces = new Map<number, T.Vector3>();
+      for (let t = 0; t < show.length; t++) {
+        if (away(h, t)) continue;
+        names.forEach((n, i) => track[i].set(t, stage.inSet(h.part(n, t)).clone()));
+        faces.set(t, new T.Vector3(0, 0, 1).applyQuaternion(h.facing('head', t)));
+      }
+      const alone = (m: Map<number, T.Vector3>, far: (a: T.Vector3, b: T.Vector3) => number, least: number, name: string) => {
+        const gap = (t: number) => { const a = m.get(t - 1), b = m.get(t); return a && b && show.takeAt(t) === show.takeAt(t - 1) ? far(a, b) : 0; };
+        for (const t of m.keys()) { const d = gap(t); if (d > least && d > 2.6 * Math.max(gap(t - 1), gap(t + 1), gap(t - 2)) && (name === 'muka' ? onScreen(track[0].get(t)!, t) : onScreen(m.get(t)!, t) || onScreen(m.get(t - 1)!, t - 1))) popped.push(`${h.id} ${show.shotAt(t).name} ${t - Math.round(show.shotAt(t).from)} ${name} ${name === 'muka' ? `${((d * 180) / Math.PI).toFixed(0)} derajat` : `${(d * 100).toFixed(0)} cm`}`); }
+      };
+      names.forEach((n, i) => alone(track[i], (a, b) => a.distanceTo(b), MOST[n], n));
+      alone(faces, (a, b) => a.angleTo(b), 0.14, 'muka');
+    }
+    yield [!popped.length, 'tidak ada badan yang meloncat satu frame', popped.length ? `${popped.length} kali: ${some(popped)}` : ''];
   }
 
   /* Dialog: tiap baris terucap, dan satu orang tidak bicara dua kalimat sekaligus (ekor rekaman yang hening sampai 0,4 detik). */

@@ -7,8 +7,8 @@ import { Channel } from 'rigmo/sim/acting/curve';
 import type { V3 } from 'rigmo/sim/acting/human';
 import { captain, DESK, F, ORIGIN, prop, ramp, show, stage, v, world } from './panggung';
 
-/** Botol yang nanti diambil Jack: yang terakhir digantung sersan sore itu, paling dekat ke kursinya. */
-export const HERO = 4;
+/** Botol yang nanti diambil Jack: yang terakhir digantung sersan sore itu, paling dekat ke pintu. */
+export const HERO = 16;
 /** Pintu (radian), lonceng (radian), nyala lampu di meja (0..1), dan kursi: letak, putaran, dan rebahnya. */
 export const door = new Channel(0), bell = new Channel(0), wick = new Channel(0);
 /** Letak lampu di atas meja: malamnya digeser sersan ke dekat kertas. */
@@ -32,8 +32,9 @@ export const BOOK: V3 = [-0.77, DESK, -0.06], INK: V3 = [-0.52, DESK, 0.34];
 /** Ujung pena menulis di halaman kanan, baris demi baris, dari frame `from` sampai `to`. */
 export const writing = (from: number, to: number) => (t: number) => {
   const q = Math.min(to, Math.max(from, t)) - from, line = Math.floor(q / 64), u = (q % 64) / 64, busy = t < to ? 1 : 0;
-  // Kapten duduk di −x: barisnya berjalan dari −z ke +z, turun ke arahnya.
-  return v(BOOK[0] + 0.06 - line * 0.016 + busy * 0.006 * Math.sin(q * 1.9), DESK + 0.031 + busy * 0.004 * Math.max(0, Math.sin(q * 0.41)), BOOK[2] + 0.03 + 0.15 * Math.min(1, u * 1.15));
+  // Kapten duduk di −x: barisnya berjalan dari −z ke +z, turun ke arahnya. Di ujung baris penanya diangkat dan kembali ke depan.
+  const r = Math.max(0, (u - 0.85) / 0.15), back = r * r * (3 - 2 * r), pen = busy * (r ? 0 : 1);
+  return v(BOOK[0] + 0.06 - (line + back) * 0.016 + pen * 0.0035 * Math.sin(q * 1.25), DESK + 0.031 + pen * 0.004 * Math.max(0, Math.sin(q * 0.41)) + 0.022 * Math.sin(Math.PI * back), BOOK[2] + 0.03 + 0.15 * (r ? 1 - back : u / 0.85));
 };
 
 stage.add((set) => {

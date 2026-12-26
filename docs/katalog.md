@@ -7,7 +7,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Base map](#base-map) (7)
 - [Perubahan map](#perubahan-map) (15)
 - [Kendaraan](#kendaraan) (9)
-- [Benda](#benda) (92)
+- [Benda](#benda) (97)
 - [Tumbuhan](#tumbuhan) (22)
 - [Look](#look) (19)
 - [Slider look](#slider-look) (42)
@@ -20,9 +20,9 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kurva](#kurva) (14)
 - [Grafis](#grafis) (9)
 - [Efek suara](#efek-suara) (44)
-- [Rekaman](#rekaman) (129)
+- [Rekaman](#rekaman) (146)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (115)
+- [Alat kode](#alat-kode) (118)
 
 ## Base map
 
@@ -127,6 +127,11 @@ Daftar baru di `src/assets/catalog.ts`.
 | `cot_bed` | Child's Bed | Old West | Wooden bed with a mattress. The quilt is a separate asset. |
 | `quilt` | Patchwork Quilt | Old West | Rises and falls with the sleeper and can be pulled up. |
 | `stool` | Stool | Old West | Three-legged, 40 cm. |
+| `campfire` | Campfire | Old West | Ring of stones, burning logs and embers. `burn` drives the flames, `Lamps.glow` lights the scene. |
+| `log_seat` | Log Seat | Old West | A cut trunk to sit on by the fire, 40 cm high. |
+| `lit_window` | Lit Window | Old West | Warm window at night with shutters. `shade` moves a figure behind the glass. |
+| `die` | Bone Die | Handheld | One die, 2.6 cm, with real pips. |
+| `compress` | Damp Cloth | Handheld | Folded cloth for a hot forehead. |
 | `night_stand` | Night Stand | Old West | Small table with one drawer. |
 | `iron_stove` | Iron Stove | Old West | Pot-bellied stove with a kettle and a pipe. The fire glows through the door. |
 | `rag_doll` | Rag Doll | Handheld | Red yarn hair, sits by itself. |
@@ -716,7 +721,24 @@ Daftar baru di `src/sound/library.ts`.
 | `dawn_dread` | Dawn Dread | 57.5 dtk | A low drone with a slow uneasy pulse, ends on one held note. Generated with ElevenLabs on a paid plan. |
 | `bedside_lullaby` | Bedside Lullaby | 29.2 dtk | A slow sad piano, a cello joins underneath. Generated with ElevenLabs on a paid plan. |
 | `night_sneak` | Night Sneak | 24.1 dtk | Low plucked bass on tiptoe, long silences. Generated with ElevenLabs on a paid plan. |
+| `dice_throw` | Dice Shaken and Thrown | 7 dtk | Two bone dice in cupped hands, then on a plank, two takes. Generated with ElevenLabs on a paid plan. |
+| `skid_wood` | Boots Skidding on Planks | 2.5 dtk | A runner brakes hard on a sandy wooden bridge. Generated with ElevenLabs on a paid plan. |
+| `run_dirt` | Sprint on Dirt | 6 dtk | One man in boots, about five steps a second. Generated with ElevenLabs on a paid plan. |
+| `sneak_sand` | Sneaking on Sand | 18.1 dtk | Slow careful steps on sand and fine gravel, two takes. Generated with ElevenLabs on a paid plan. |
+| `slipper_steps` | Slipper Steps | 7 dtk | Soft slow steps on old floor boards. Generated with ElevenLabs on a paid plan. |
+| `knees_drop` | Dropping to the Knees | 4 dtk | Both knees hit a wooden floor, two takes. Generated with ElevenLabs on a paid plan. |
+| `held_tears` | Holding Back Tears | 12 dtk | A man breathes shakily, sniffs and swallows, two takes. Generated with ElevenLabs on a paid plan. |
+| `men_laughing` | Men Laughing by a Fire | 24 dtk | Low chuckles and murmurs from a distance, no words. Generated with ElevenLabs on a paid plan. |
+| `nicker` | Soft Nicker | 6 dtk | A calm horse answers a gentle hand, two takes. Generated with ElevenLabs on a paid plan. |
+| `campfire` | Campfire at Night | 22 dtk | Small fire outdoors, soft pops, loops well. Generated with ElevenLabs on a paid plan. |
+| `storeroom_night` | Dark Storeroom | 24 dtk | Wind against plank walls and ticking wood, loops well. Generated with ElevenLabs on a paid plan. |
+| `bridge_wind` | Wind in a Steel Bridge | 26 dtk | Low hollow moaning high above a river, loops well. Generated with ElevenLabs on a paid plan. |
+| `gust_long` | Gust into a Room | 5 dtk | A gust builds up for two seconds and dies down. Generated with ElevenLabs on a paid plan. |
 | `bridge_chase` | Bridge Chase | 14.6 dtk | Galloping low strings and drums, no pause to breathe. Generated with ElevenLabs on a paid plan. |
+| `begging_cello` | Begging Cello | 46 dtk | One close cello, broken phrases with long silences. Generated with ElevenLabs on a paid plan. |
+| `bedside_guitar` | Bedside Guitar | 44 dtk | A slow lullaby on nylon strings, ends on one long chord. Generated with ElevenLabs on a paid plan. |
+| `stealth_heartbeat` | Stealth Heartbeat | 1:18 | A low drone and a muffled slow heartbeat, never lets go. Generated with ElevenLabs on a paid plan. |
+| `low_strings_surrounded` | Surrounded | 54 dtk | Heavy low strings, a lonely cello joins after half a minute. Generated with ElevenLabs on a paid plan. |
 
 ## Musik penanda
 
@@ -782,7 +804,7 @@ Daftar baru di `src/catalog.ts`.
 | `puffCloud` | `src/assets/puffs.ts` | Asap, debu, dan serpihan dari jadwal, sama setiap diputar. |
 | `Human` | `src/sim/acting/human.ts` | Akting untuk pemeran mana pun: pose berantai tanpa patah, tangan berjari yang memegang benda bergerak, langkah kaki, topi, dan tatapan yang sampai ke sasarannya. Badannya sungguhan (sendi berbatas, lengan di luar kepala dan benda padat). `elastic` = badan karet kartun yang bisa meregang. Waktu dalam frame. |
 | `clearArm` | `src/sim/acting/anatomy.ts` | Batas badan: sudut sendi (`JOINT`), lengan yang selalu lewat di luar kepala, badan, dan benda padat (`solidBox`, `solidRod`), dan seberapa dalam satu ruas menembus (`depth`). |
-| `HAND_SHAPES` | `src/sim/acting/handshapes.ts` | Dua belas bentuk tangan berjari: santai, buka, rata, kepal, cengkeram, genggam, cubit, apit, tunjukkan, tunjuk, cakar, kait. Dipakai lewat `Human.hand`. |
+| `HAND_SHAPES` | `src/sim/acting/handshapes.ts` | Lima belas bentuk tangan berjari: santai, buka, rata, kepal, longgar, cengkeram, genggam, cubit, apit, tunjukkan, tunjuk, kelingking, berjanji, cakar, kait. Dipakai lewat `Human.hand`. |
 | `findGrip` | `src/sim/acting/grip.ts` | Mencari sudut pergelangan dan siku untuk satu pegangan yang arah jarinya wajar dan tidak gampang terbalik. Dipakai waktu menulis akting. |
 | `HandModel` | `src/assets/hand.ts` | Tangan berjari bergaris tinta dengan kuku, dan letak ujung jempol serta telunjuknya (`fingertips`). |
 | `Drape` | `src/studio/drape.ts` | Rok panjang yang jatuh mengikuti kedua kaki: berjalan, duduk, berlutut, berbaring. |
@@ -793,13 +815,15 @@ Daftar baru di `src/catalog.ts`.
 | `swarm` | `src/assets/swarm.ts` | Satu benda digambar ratusan kali dalam satu panggilan gambar: botol di rak, lilin, anak panah. |
 | `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: napas yang kelihatan (`breathe`). |
 | `sit` | `src/sim/acting/postures.ts` | Duduk di kursi setinggi berapa pun. Di berkas yang sama: berlutut (`kneel`), berbaring (`lie`), dan duduk dengan kaki di atas meja (`legsUp`). |
-| `sprint` | `src/sim/acting/gait.ts` | Lari untuk badan sungguhan menyusuri jalur: telapak menapak dan diam di tanah, badan melayang di antara dua langkah, lengan memompa. Mengembalikan saat tiap sepatu menapak untuk bunyinya. |
+| `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`). |
+| `BodyTake` | `src/sim/acting/take.ts` | Rekaman gerak seluruh badan untuk pemeran film, dipasang dengan `Human.perform`. Tatapan, wajah, dan tangan tetap ditulis di atasnya. |
+| `single` | `src/sim/acting/framing.ts` | Membingkai seperti film: sebut ukuran gambar dan sudutnya, letak kameranya dihitung dari pemainnya. Di berkas yang sama: lewat bahu (`over`), berdua (`two`), dan tinggi mata (`eyeLevel`). |
 | `orbit` | `src/sim/acting/rail.ts` | Kamera yang mengitari orang. Di berkas yang sama: nilai (`rail`) dan titik (`path`) yang meluncur mulus lewat beberapa kunci. |
 | `Dangle` | `src/sim/acting/dangle.ts` | Yang menggantung dan berayun sendiri dengan gravitasi dan angin: tali di antara dua titik, liontin, lentera, lonceng. |
 | `Lever` | `src/sim/acting/platform.ts` | Papan pengungkit yang miring dan melentur bersama orang di atasnya: jungkat-jungkit, papan loncat. |
 | `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda yang dikalungkan (`Pendant`), dan lilitan pengikat kayu (`lashing`). |
 | `RopeMesh` | `src/assets/rope.ts` | Tali pilin tiga untai yang bentuknya bisa berubah tiap frame, lilitan (`wrap`), dan simpul gantungan (`nooseKnot`). |
-| `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), dan penabuh tambur (`drummer`). |
+| `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), senapan di bahu (`shoulderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), dan penabuh tambur (`drummer`). |
 | `Stage` | `src/studio/acting/stage.ts` | Panggung film akting: pemain, warga, benda, benda padat (`solids`), ucapan, bunyi, langkah kaki (`footsteps`), dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
 | `Lamps` | `src/studio/acting/lamps.ts` | Lampu film satu panggung: lentera, lampu minyak, api yang berkedip (`flicker`), cahaya bulan lewat jendela beserta bayangan jerujinya (`beam`), dan cahaya lembut dari arah lensa (`fill`). |
 | `actingScene` | `src/studio/acting/scene.ts` | Panggung akting jadi scene Studio: pemeran, suara, dan satu kamera per gambar panjang. |
@@ -815,12 +839,13 @@ Daftar baru di `src/catalog.ts`.
 | `Platform` | `src/sim/acting/platform.ts` | Tempat berdiri yang bergoyang bersama semua di atasnya: gerobak, perahu. |
 | `growBump` | `src/studio/acting/gags.ts` | Lawakan siap pakai: benjol yang mengangkat topi. Di berkas yang sama: telur atau pai di muka (`stickOnFace`) dan judul yang melompat (`bouncyTitle`). |
 | `irisOut` | `src/assets/cartoonFx.ts` | Lingkaran penutup film bisu. Di berkas yang sama: kilau (`glint`, `twinkle`) dan sinar benda ajaib (`rays`). |
-| `filmRules` | `src/studio/acting/rules.ts` | Aturan film akting yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, badan tidak menembus benda padat, tatapan dan tangan sampai ke sasarannya, siku tidak meloncat, dialog, latar ramai, dan ekspresi. |
+| `filmRules` | `src/studio/acting/rules.ts` | Aturan film akting yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, badan tidak menembus benda padat, tatapan dan tangan sampai ke sasarannya, siku dan badan tidak meloncat satu frame, dialog, latar ramai, dan ekspresi. |
 | `soundSchedule` | `src/sim/acting/schedule.ts` | Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya. |
 | `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
 | `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |
-| `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya. Geser panjang satu shot, sisanya ikut. |
+| `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya, satu adegan boleh diambil dari banyak sudut (`setups`). Geser panjang satu shot, sisanya ikut. |
 | `Channel` | `src/sim/acting/curve.ts` | Satu nilai yang bergerak cepat ke tujuan: snap, pop, slam, dan kawan-kawan, ditambah hentakan dan gemetar. |
+| `bodyInk` | `src/studio/bodyInk.ts` | Garis luar badan pemeran: satu garis tipis yang rata dari bahu sampai jari, ikut menekuk di siku dan lutut. Terpasang sendiri di semua kostum. |
 | `Bursts` | `src/assets/burst.ts` | Percikan kartun bergaris tinta: awan debu, bintang, bulu, remah, cangkang, tetes, krim. |
 | `Toy` | `src/assets/toy.ts` | Membuat benda kartun dari bentuk dasar, dilebur per bahan, dengan garis tinta. |
 | `letter` | `src/assets/letters.ts` | Huruf western timbul untuk judul, bisa melompat satu per satu. |

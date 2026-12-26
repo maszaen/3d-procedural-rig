@@ -86,6 +86,18 @@ export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at
   /** Ujung larasnya di dunia, untuk kilatan atau sorot kamera. */
   return { muzzle: on(0.95, 0.034), gun };
 }
+/** Senapan di bahu kanan untuk berjaga sambil berjalan: popornya di telapak kanan, larasnya miring ke belakang lewat atas bahu. */
+export function shoulderArms(stage: AnyStage, h: Human, from: number, to: number) {
+  const s = h.home.scale, m = new T.Matrix4();
+  const gun = (t: number) => {
+    const chest = h.part('chest', t), q = h.facing('chest', t), body = (...a: V3) => v(...a).applyQuaternion(q), dir = body(-0.13, 0.78, -0.61).normalize(), butt = chest.add(body(-0.178, -0.27, 0.215).multiplyScalar(s));
+    const x = v(0, 0, 0).crossVectors(body(0, 0.61, 0.78), dir).normalize();
+    return { p: butt.clone().addScaledVector(dir, 0.334 * s), q: new T.Quaternion().setFromRotationMatrix(m.clone().makeBasis(x, v(0, 0, 0).crossVectors(dir, x), dir)), butt, dir };
+  };
+  h.pin('R', from, to, (t) => { const g = gun(t); return g.butt.addScaledVector(g.dir, 0.07 * s); }, { space: 'world', in: 0, out: 6, along: (t: number) => gun(t).dir }).hand(from, 'R', 'genggam', 0.1, {}, 'cut');
+  stage.things.prop(rifle, (t) => { if (t < from || t >= to) return null; const { p, q } = gun(t); return { p, q, s }; });
+  return h;
+}
 /**
  * Lentera jaga yang tergantung di satu tangan dan berayun mengikuti langkahnya. Letak tangannya ditulis seperti biasa (`pose`, `pin`).
  * Kembalian `flame` = letak apinya di ruang set, untuk `Lamps.glow`.

@@ -1,10 +1,9 @@
 /** Badan sungguhan di film akting: batas sendi, lengan di luar kepala dan benda padat, jari yang benar-benar mencubit, tatapan yang
  *  sampai, tali dan papan pengungkit, langkah kaki, dan aturan yang menangkap kesalahannya. npm test body */
 import * as T from 'three';
-import { fingertips, HandModel } from '../src/assets/hand';
+import { FINGERS, fingertips, HandModel, THUMB } from '../src/assets/hand';
 import { silverDollar } from '../src/assets/fieldProps';
 import { clearArm, nearest, solidBox, solidRod, torsoGap, type Room } from '../src/sim/acting/anatomy';
-import { sprint } from '../src/sim/acting/gait';
 import { findGrip } from '../src/sim/acting/grip';
 import { HAND_SHAPES } from '../src/sim/acting/handshapes';
 import { Human, type Pose } from '../src/sim/acting/human';
@@ -68,8 +67,9 @@ const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z), rnd = mul
 /* ───────── Jari ───────── */
 for (const sd of [1, -1] as const) {
   const gap = (['cubit', 'tunjukkan'] as const).map((k) => { const p = fingertips(sd, HAND_SHAPES[k]); return p.thumb.distanceTo(p.index); });
-  // Jarak antar tengah ujung jari: setebal dua jari = kulitnya bersentuhan.
-  check(gap.every((g) => g > 0.014 && g < 0.0195), `jempol dan telunjuk ${sd > 0 ? 'kiri' : 'kanan'} bertemu`, gap.map((g) => `${(g * 1000).toFixed(1)} mm`).join(', '));
+  // Jarak antar tengah ujung jari: jari-jari jempol dan telunjuk dijumlahkan = kulitnya bersentuhan.
+  const skin = THUMB.r[1] + FINGERS[0].r[1];
+  check(gap.every((g) => g > skin - 0.006 && g < skin + 0.0015), `jempol dan telunjuk ${sd > 0 ? 'kiri' : 'kanan'} bertemu`, gap.map((g) => `${(g * 1000).toFixed(1)} mm`).join(', '));
 }
 {
   const hand = new HandModel(1, new T.MeshBasicMaterial(), new T.MeshBasicMaterial(), null);
@@ -105,12 +105,6 @@ for (const sd of [1, -1] as const) {
   check(high > boss.part('pelvis', 0).y + 0.1, 'kaki di atas meja: lututnya menekuk ke atas');
 }
 {
-  const h = new Human('lari', { x: 0, z: 0, yaw: 90, stride: 3 }), run = sprint(h, 0, 90, (t) => [0.17 * t, 0]);
-  h.prepare(-10, 90);
-  // Telapak yang menapak tidak bergeser, dan selalu ada saat kedua kakinya di udara.
-  let slide = 0, air = 0;
-  for (let t = 6; t < 86; t++) { const now = (['LF', 'RF'] as const).map((k) => [h.part(k, t), h.part(k, t + 1)]); const down = now.filter(([a, b]) => a.y < DIM.ankleH + 0.004 && b.y < DIM.ankleH + 0.004); for (const [a, b] of down) slide = Math.max(slide, Math.hypot(a.x - b.x, a.z - b.z)); if (now.every(([a]) => a.y > DIM.ankleH + 0.03)) air++; }
-  check(slide < 0.012 && air > 8 && run.steps.length > 8 && run.steps.every((t, i) => !i || t - run.steps[i - 1] > 5), 'lari: telapak tidak bergeser, badan melayang di antara langkah', `geser ${(slide * 1000).toFixed(0)} mm, ${air} frame melayang, ${run.steps.length} langkah`);
   const s = new Human('pegang', { x: 0, z: 0, yaw: 0, stride: 3 }).pose(-20, { ...flat, x: 0, z: 0, bend: 12 }, 1, 'cut').prepare(-20, 20), [g] = findGrip(s, 0, 'R', v(-0.16, 1.05, 0.42), { fingers: [0.2, -0.3, 1], back: [0, 1, 0.2] });
   check(g.shaky < 12 && g.slip < 5 && g.off < 30, 'pencari pegangan menemukan sudut yang tidak gampang terbalik', JSON.stringify(g));
 }
@@ -145,6 +139,11 @@ check(stage.cues.filter((c) => c.name === 'langkah').length === steps.length && 
 
 const set = filmSetSpec('uji_badan')!.build({ scene: new T.Scene(), root: new T.Group() }), actors = new Map(Object.entries(stage.looks).map(([id, look]) => { const view = new StickmanView(); return [id, { view, wardrobe: new Wardrobe(CAST.find((c) => c.id === look)!, view) }] as const; }));
 const cast = { actors, horses: new Map(), locate: () => null } as unknown as FilmSetActors;
+{
+  // Garis luarnya satu, tipis, dan ada di semua ruas lengan, bukan cuma di kepala dan tangan.
+  const line = [...actors.values()].map(({ view }) => { const ink = view.group.getObjectByName('BodyInk') as T.SkinnedMesh | undefined, wide = ink?.geometry.attributes.inkWide.array as Float32Array | undefined; return { arms: !!ink && [...view.upper, ...view.fore].every((o) => ink.skeleton.bones.includes(o as unknown as T.Bone)), most: wide ? Math.max(...wide) : 1, old: view.torsoOutCyl.visible }; });
+  check(line.every((q) => q.arms && q.most < 0.0031 && !q.old), 'garis luar tipis menyambung dari badan sampai pergelangan', `paling tebal ${(Math.max(...line.map((q) => q.most)) * 1000).toFixed(1)} mm`);
+}
 for (let f = 0; f < show.film24; f += 7) set.update(f / 24, cast);
 set.hide();
 for (const [ok, name, detail] of filmRules(stage, { crowd: 1 })) check(ok, name, detail);

@@ -42,9 +42,9 @@ export class Dialog<Id extends string = string> {
   };
   /** Frame saat kata ke-n diucapkan, kalau ucapannya mulai di `from`. */
   on = (from: number, id: Id, n: number) => from + this.beat(this.word(id, n));
-  /** Tokoh pemilik baris `id` mengucapkannya mulai frame `t`: suaranya masuk campuran, mulutnya mengikuti rekaman. Kembalian: frame selesai. */
-  say = (t: number, id: Id, o: { gain?: number; nod?: number } = {}) => {
-    const { show } = this, l = this.book[id], end = t + show.frames(l.len), h = this.actor(l.who);
+  /** Tokoh pemilik baris `id` (atau `by`) mengucapkannya mulai frame `t`: suaranya masuk campuran, mulutnya mengikuti rekaman. Kembalian: frame selesai. */
+  say = (t: number, id: Id, o: { gain?: number; nod?: number; by?: Human } = {}) => {
+    const { show } = this, l = this.book[id], end = t + show.frames(l.len), h = o.by ?? this.actor(l.who);
     this.voices.push({ t, id, who: l.who, gain: o.gain ?? 1 });
     const speak = (who: Human) => who.talk(t, end + 1, (q) => {
       const x = Math.max(0, show.film(q) - show.film(t)), i = Math.min(l.o.length - 1, Math.floor(x)), j = Math.min(l.o.length - 1, i + 1), u = x - Math.floor(x);
