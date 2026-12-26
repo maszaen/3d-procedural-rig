@@ -26,7 +26,7 @@ rank.forEach(([look, x, z, yaw, scale], i) => {
 const boy = crowd.person({ id: 'penabuh', look: 'redrock_drummer', scale: 0.9, seed: 33 }, 0.95, -5.1, 2), hush = show.at('diam');
 const beats: number[] = [];
 for (let t = 4, i = 0; t < hush; t += 40, i++) { beats.push(t); if (i % 2) beats.push(t + 20, t + 25); }
-// Dari atas awan tamburnya belum terdengar, lalu makin jelas selagi kameranya turun.
+// Dari atas tamburnya belum terdengar, lalu makin jelas selagi kameranya turun.
 const near = (t: number) => { const u = Math.min(1, Math.max(0, (t - show.find('dorong').f(105)) / 160)); return u * u; };
 drummer(stage, boy, beats.filter((t) => t < hush), from, to, (t) => { if (near(t) > 0.02) cue(t, 'tambur', (t % 40 === 4 ? 1 : 0.55) * near(t)); });
 stand(boy, from, to, { at: [head(jack), head(captain), null], faces: ['tenang', 'takut.3', 'bosan.3'], every: 50, amp: 0.45, hands: '' });

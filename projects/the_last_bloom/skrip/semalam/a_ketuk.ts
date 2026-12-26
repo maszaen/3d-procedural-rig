@@ -61,15 +61,14 @@ show.scene('ketuk', (f) => {
   jack.look(open + 26, 'takut.3', 10, { sweat: 0 }).gaze(open + 22, head(captain), 0.7, 12).gaze(open + 58, () => bottleAt(HERO - 4), 0.6, 12).gaze(there - 26, head(captain), 0.7, 12);
   breathe(jack, f(-12), there, { rate: 24, deep: 0.5 });
 
-  /* ───────── Sersan: menggantung botol satu per satu ───────── */
-  for (let i = 0; i < HERO - 3; i++) hung(i, f(-1), 1e6);
+  /* ───────── Sersan: menggantung dua botol terakhir. Tidak menengok siapa pun ───────── */
+  for (let i = 0; i < HERO - 1; i++) hung(i, f(-1), 1e6);
   hung(HERO + 1, f(-1), 1e6);
-  sergeant.pose(f(-0.5), { ...flat, x: pegX(HERO - 3) - 0.02, z: 1.7, y: F, yaw: 6, L: [0.12, -0.5, 0.5] }, 1, 'cut').look(f(-0.5), 'bosan.2', 1, {}, 'cut').gaze(f(-0.5), () => bottleAt(HERO - 3), 0.5, 0.1).hand(f(-0.5), 'L', 'kepal', 1, { flex: 6 }, 'cut').hand(f(-0.5), 'R', 'cubit', 1, {}, 'cut');
-  hangBottle(HERO - 3, inside + 12, 4);
-  // Ketukan itu: ia menengok ke pintu, lalu ke kaptennya, dan cepat-cepat kembali ke pakunya.
-  sergeant.gaze(stop + 6, knocker, 0.9, 8).look(stop + 8, 'sadar.3', 8).gaze(mutter + 20, head(captain), 0.7, 12).look(mutter + 24, 'tenang', 10).look(shout + 3, 'takut.3', 4, { sweat: 0 }).kick(shout + 2, 'bend', 5, 3, 7).gaze(shout + 18, () => bottleAt(HERO - 3), 0.7, 9).look(shout + 30, 'bosan.2', 14).gaze(open + 16, head(jack), 0.7, 12);
-  const next = travel(sergeant, done + 8, [[pegX(HERO - 2) - 0.02, 1.7]], { speed: 0.55, turn: 6, swing: [0, 0.3], sway: 1.5 });
-  stage.footsteps(sergeant, 'langkah kayu', next.from, next.to, 0.25); sergeant.gaze(open + 60, () => bottleAt(HERO - 2), 0.6, 12);
+  sergeant.pose(f(-0.5), { ...flat, x: pegX(HERO - 1) - 0.02, z: 1.7, y: F, yaw: 6, L: [0.12, -0.5, 0.5] }, 1, 'cut').look(f(-0.5), 'bosan.2', 1, {}, 'cut').gaze(f(-0.5), () => bottleAt(HERO - 1), 0.5, 0.1).hand(f(-0.5), 'L', 'kepal', 1, { flex: 6 }, 'cut').hand(f(-0.5), 'R', 'cubit', 1, {}, 'cut');
+  hangBottle(HERO - 1, inside + 12, 2);
+  const next = travel(sergeant, done + 6, [[pegX(HERO) - 0.05, 1.68]], { speed: 0.6, turn: 6, swing: [0, 0.3] });
+  stage.footsteps(sergeant, 'langkah kayu', next.from, next.to, 0.25);
+  hangBottle(HERO, Math.max(next.to + 4, open + 14), 1, true); sergeant.gaze(next.from, () => bottleAt(HERO), 0.6, 12);
   breathe(sergeant, f(-12), there, { rate: 17, deep: 0.4 });
   cue(f(2), 'suasana sore', 0.6);
 
@@ -78,7 +77,7 @@ show.scene('ketuk', (f) => {
     len: LEN,
     setups: [
       // Koin di depan mukanya, persis koin yang dipegang kapten di ujung scene 1. Lalu mukanya.
-      { f: 0, name: 'coin', fstop: 2.2, shake: 0.006, cam: [{ f: 0, eye: [COIN.x - 1.0, COIN.y + 0.01, COIN.z - 0.02], at: [COIN.x, COIN.y + 0.007, COIN.z], mm: 58, focus: () => COIN, via: 'line' }, { f: 36, eye: [COIN.x - 0.98, COIN.y + 0.01, COIN.z - 0.02], via: 'soft', focus: () => COIN }, { f: 48, eye: [COIN.x - 0.975, COIN.y + 0.01, COIN.z - 0.02], focus: head(jack), via: 'line' }, { f: inside - f(0), eye: [COIN.x - 0.965, COIN.y + 0.01, COIN.z - 0.02] }] },
+      { f: 0, name: 'coin', fstop: 2.2, shake: 0.006, cam: [{ f: 0, eye: [COIN.x - 0.58, COIN.y + 0.006, COIN.z - 0.012], at: [COIN.x, COIN.y + 0.006, COIN.z], mm: 78, focus: () => COIN, via: 'line' }, { f: 22, eye: [COIN.x - 0.58, COIN.y + 0.006, COIN.z - 0.012], focus: () => COIN, via: 'soft' }, { f: 58, eye: [COIN.x - 0.99, COIN.y + 0.01, COIN.z - 0.02], at: [COIN.x, COIN.y + 0.007, COIN.z], mm: 58, focus: head(jack), via: 'line' }, { f: inside - f(0), eye: [COIN.x - 0.985, COIN.y + 0.01, COIN.z - 0.02], focus: head(jack) }] },
       { f: inside - f(0), name: 'corner', fstop: 5.6, shake: 0, cam: [{ f: inside - f(0), eye: [2.42, F + 1.8, -2.02], at: [-0.5, 1.12, 0.62], mm: 29, via: 'line' }, { f: mutter - f(0) - 2, eye: [2.34, F + 1.79, -1.95] }] },
       { f: mutter - f(0) - 2, name: 'disturbed', fstop: 2.8, shake: 0.003, cam: [{ ...single(captain, jam, mutter - f(0) + 10, { f: mutter - f(0) - 2, size: 'chest', set: true, from: 26, up: 0.02, mm: 44, x: -0.12, y: 0.1, tight: 0.92 }), via: 'line' }, single(captain, jam, mutter - f(0) + 10, { f: done - f(0) + 2, size: 'chest', set: true, from: 26, up: 0.02, mm: 44, x: -0.12, y: 0.1, tight: 1.02 })] },
       { f: done - f(0) + 2, name: 'comes in', fstop: 5.6, shake: 0, cam: [{ f: done - f(0) + 2, eye: [-2.12, 1.74, -1.46], at: [1.2, 1.2, 0.72], mm: 26, via: 'line' }, { f: there - f(0) + 6, eye: [-2.04, 1.72, -1.38], at: [0.75, 1.16, 0.5] }] },

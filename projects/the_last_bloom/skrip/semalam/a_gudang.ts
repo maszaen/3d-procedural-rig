@@ -6,9 +6,9 @@ import { head } from 'rigmo/sim/acting/moves';
 import { hipFor, sit } from 'rigmo/sim/acting/postures';
 import { travel } from 'rigmo/sim/acting/travel';
 import { daylight, doorstep, resumed, SEAT } from './a_ketuk';
-import { BOOK, bottleAt, gate, hangBottle, HERO, INK, pegX, pen, writing } from './gudang';
+import { BOOK, bottleAt, gate, HERO, INK, pen, writing } from './gudang';
 import { BIG, coin, palmCoin, pinchCoin } from './koin';
-import { captain, cue, DESK, jack, lying, on, ramp, say, sergeant, show, stage, v } from './panggung';
+import { captain, cue, DESK, jack, leave, lying, on, ramp, say, sergeant, show, stage, v } from './panggung';
 
 /** Sudut kamera, berurutan. Dari `SILL` ke bawah waktunya mengikuti langkah Jack. */
 const BOTH = 0, ASK = 164, WRITE = 276, TABLE = 366, SINK = 524, SHELF = 612, WALK = 702;
@@ -30,6 +30,10 @@ show.scene('koin', (f) => {
   pinchCoin(jack, f(24), f(TABLE + 24), (t) => 5 * Math.sin((t - f(0)) * 0.09));
   jack.gaze(f(BOTH + 22), () => LOW, 0.6, 9).look(f(BOTH + 40), 'sedih.1', 10, { mouthW: 0.3 }).gaze(f(BOTH + 48), head(captain), 0.7, 10);
   say(f(BOTH + 62), 'j_botol', { nod: 0.35 });
+  // Tangan kirinya ikut bicara: menunjuk ke botol-botol itu, ke dadanya sendiri, lalu terbuka kosong.
+  jack.pose(f(BOTH + 56), { L: [0.42, -0.24, 0.6] }, 13, 'soft').hand(f(BOTH + 56), 'L', 'buka', 11, { roll: -50, spread: 2 }).pose(f(BOTH + 98), { L: [0.18, -0.93, 0.08] }, 18, 'soft').hand(f(BOTH + 98), 'L', 'santai', 14);
+  jack.pose(f(ASK + 14), { L: [-0.2, -0.34, 0.42] }, 16, 'soft').hand(f(ASK + 14), 'L', 'santai', 12, { roll: 30, flex: 10 }).pose(f(ASK + 82), { L: [0.18, -0.93, 0.08] }, 24, 'soft').hand(f(ASK + 82), 'L', 'santai', 16);
+  jack.pose(f(TABLE + 42), { L: [0.36, -0.36, 0.6] }, 14, 'soft').hand(f(TABLE + 42), 'L', 'buka', 12, { roll: -78, spread: 3 }).pose(f(TABLE + 104), { L: [0.18, -0.93, 0.08] }, 22, 'soft').hand(f(TABLE + 104), 'L', 'santai', 14);
   // Menunggu. Menelan ludah. Berat badannya pindah.
   jack.look(f(BOTH + 96), 'telan.1', 5).look(f(BOTH + 104), 'takut.3', 9, { sweat: 0 }).pose(f(BOTH + 100), { ox: 0.028, side: -2, bend: 8 }, 26, 'soft').gaze(f(BOTH + 116), () => LOW, 0.6, 10).pose(f(BOTH + 138), { ox: -0.012, side: 1 }, 24, 'soft');
   jack.gaze(f(ASK + 8), head(captain), 0.7, 11).pose(f(ASK + 6), { bend: 10, hr: 3, hp: 3 }, 18, 'soft');
@@ -66,16 +70,18 @@ show.scene('koin', (f) => {
   jack.gaze(f(SILL + 18), (t) => jack.headAt(t).add(v(0.3, -0.42, 0.08)), 0.7, 12).look(f(SILL + 24), 'sedih.2', 14, { tear: 0 }).gaze(f(SILL + 54), (t) => bottleAt(HERO, t), 0.8, 13).look(f(SILL + 58), 'sadar.3', 10).hand(f(SILL + 54), 'R', 'kepal', 9, { roll: -40, flex: 8 });
   // Tinggal mengulurkan tangan. Dia tidak bisa pulang begini. Dia berbalik.
   jack.look(f(SILL + 100), 'kesal.1', 10, { mouthOpen: 0 }).gaze(f(SILL + 106), () => v(9, 0.6, 1.2), 0.4, 10).look(f(SILL + 122), 'sedih.1', 8);
-  j.until(f(TURN - 12)).go([[1.5, 1.2], [0.2, 1.55], [SPOT.x, SPOT.z]], { speed: 1.4, swing: 0.6, turn: -168, floor: doorstep, eyes: head(captain), loud: 0.7 });
+  j.until(f(TURN - 12)).go([[1.5, 1.2], [0.2, 1.55], [SPOT.x, SPOT.z]], { speed: 1.4, swing: 0.6, floor: doorstep, eyes: head(captain), loud: 0.7 }).face(-170, { swivel: 210, swing: 0 });
   jack.look(f(TURN + 4), 'takut.1', 8, { sweat: 0 });
   // Lemas: satu lutut dulu, baru yang kedua.
-  j.wait(-1).kneel({ first: 'R', drift: 0.24, low: 0.12, brace: false });
+  j.wait(2).kneel({ first: 'R', drift: 0.24, low: 0.12, brace: false });
   const down = j.t - 26, BEG = Math.round(j.t - f(0) + 8), HOPE = BEG + 126, HANDS = HOPE + 282, FIST = HANDS + 86, SMIRK = FIST + 112, LAST = SMIRK + 108, LEN = LAST + 164;
   jack.pose(j.t - 30, { bend: 8, hp: 6 }, 20, 'soft'); cue(j.t - 50, 'lutut jatuh', 0.9); cue(j.t - 28, 'lutut jatuh', 0.7);
   // Dua tangannya terulur, koinnya di telapak.
   const offer = (s: number, y: number) => (t: number) => GIVE.clone().add(v(0.012 * s, y + 0.004 * Math.sin(t * 0.31 + s), 0.004));
-  jack.pin('R', down + 14, f(LAST + 130), offer(-1, 0), { in: 16, out: 30, by: 'palm' }).pin('L', down + 14, f(LAST + 126), (t) => offer(-1, 0)(t).add(v(-0.07, -0.05, 0.36)), { in: 18, out: 30, by: 'palm' }).pose(down + 12, { re: -35, le: -32 }, 12, 'soft');
-  jack.hand(down + 14, 'R', 'buka', 14, { roll: -66, flex: -22, dev: 17, spread: 1, i1: 12, m1: 13, r1: 14, p1: 15 }).hand(down + 14, 'L', 'buka', 14, { roll: -71, flex: -17, dev: 22, spread: 1, i1: 14, m1: 15, r1: 16, p1: 18 });
+  // Kedua telapaknya berdampingan di depan dadanya, koinnya di yang kanan. Waktu kaptennya mendekat, yang kanan diulurkan lebih jauh.
+  const reached = (t: number) => ramp(f(HANDS + 6), f(HANDS + 34), t);
+  jack.pin('R', down + 14, f(LAST + 130), (t) => offer(-1, 0)(t).add(v(0.05, 0.1, 0.13).multiplyScalar(1 - reached(t))), { in: 16, out: 30, by: 'palm' }).pin('L', down + 14, f(LAST + 126), (t) => offer(1, 0)(t).add(v(-0.13, 0.05, 0.1)), { in: 18, out: 30, by: 'palm' }).pose(down + 12, { re: -35, le: -32 }, 12, 'soft');
+  jack.hand(down + 14, 'A', 'buka', 14, { roll: -72, flex: 2, spread: 1, i1: 13, m1: 14, r1: 15, p1: 17 }).wrist(f(HANDS + 8), 'R', { roll: -66, flex: -22, dev: 17 }, 24);
   palmCoin(jack, 'R', down + 26, f(FIST + 58));
   say(f(BEG + 8), 'j_namanya', { nod: 0.4 }); say(f(BEG + 58), 'j_umurnya', { nod: 0.4 });
   jack.look(f(BEG), 'sedih.1', 8).pose(words(BEG + 8, 'j_namanya', 1), { hr: 5, hp: 10 }, 14, 'soft').look(f(BEG + 40), 'telan.1', 6).look(f(BEG + 50), 'sedih.2', 10, { tear: 0.5 }).pose(words(BEG + 58, 'j_umurnya', 1), { hp: 3, hr: -3 }, 12, 'soft').pose(f(BEG + 110), { hp: 11, hr: 2 }, 18, 'soft').look(f(BEG + 108), 'takut.1', 12, { sweat: 0 });
@@ -96,7 +102,7 @@ show.scene('koin', (f) => {
     if (t < f(TABLE + 96)) { const d = ramp(f(WRITE - 46), f(WRITE - 34), t) * (1 - ramp(f(WRITE - 24), f(WRITE - 10), t)); return quill(t).lerp(v(INK[0], DESK + 0.085, INK[2]), d).add(v(0, 0.06 * Math.sin(Math.PI * Math.min(1, Math.max(ramp(f(WRITE - 46), f(WRITE - 34), t) * (1 - ramp(f(WRITE - 34), f(WRITE - 33), t)), ramp(f(WRITE - 24), f(WRITE - 10), t) * (1 - ramp(f(WRITE - 10), f(WRITE - 9), t))))), 0)); }
     if (t < f(SINK + 6)) { const a = quill(f(TABLE + 96)), b = OFFER.clone().add(v(-0.036, 0.012, 0)), near = ramp(f(TABLE + 100), f(TABLE + 116), t), home = ramp(f(TABLE + 146), f(SINK + 4), t); return a.clone().lerp(b, near).add(shove(t).sub(OFFER)).lerp(later(f(SINK + 6)), home).add(v(0, 0.05 * Math.sin(Math.PI * near) + 0.05 * Math.sin(Math.PI * home), 0)); }
     // Penanya berhenti dan terangkat waktu ia mendengar umurnya, lalu turun lagi ke buku.
-    const halt = later(f(HOPE + 4)).add(v(-0.02, 0.05, 0));
+    const halt = later(f(HOPE + 4)).lerp(v(BOOK[0] - 0.02, DESK + 0.01, BOOK[2] + 0.02), 0.8).add(v(-0.02, 0.05, 0));
     return t < f(HOPE + 4) ? later(t) : t < f(LAST + 60) ? later(f(HOPE + 4)).lerp(halt, ramp(f(HOPE + 4), f(HOPE + 18), t)) : t < f(LAST + 78) ? halt.lerp(again(f(LAST + 78)), ramp(f(LAST + 60), f(LAST + 78), t)) : again(t);
   };
   coin.give(f(TABLE + 30), f(WALK + 3), (t) => ({ p: stage.world(t < f(TABLE + 100) ? LAID.clone().lerp(OFFER, push(t)) : shove(t)), q: lying(12 + 24 * push(t) + 40 * ramp(f(TABLE + 118), f(TABLE + 142), t)), s: BIG }));
@@ -129,14 +135,14 @@ show.scene('koin', (f) => {
   stage.footsteps(captain, 'langkah kayu', rise + 25, step.to, 0.8);
   captain.pose(step.arrive + 4, { bend: 52, hp: 4, hip: 0.86 }, 22, 'soft').gaze(step.arrive, () => GIVE, 0.7, 9).look(step.arrive, 'tenang', 9);
   captain.pin('R', f(FIST + 14), f(SMIRK - 2), palmAt(1, 0.034), { in: 26, out: 16, by: 'palm' }).pin('L', step.arrive + 2, f(SMIRK - 6), palmAt(-1, -0.085), { in: 24, out: 18, by: 'palm' });
-  captain.pose(step.arrive, { re: -20, le: -5 }, 14, 'soft').hand(step.arrive, 'R', 'buka', 12, { roll: 107, flex: -17, dev: -22, spread: 0, i1: 10, m1: 10, r1: 12, p1: 14 }).hand(step.arrive, 'L', 'buka', 12, { roll: -108, flex: 52, dev: 14, spread: 0, i1: 12, m1: 12, r1: 14, p1: 16 }).hand(shut - 2, 'R', 'genggam', 22, { roll: 107, flex: -17, dev: -22 }).hand(shut, 'L', 'genggam', 22, { roll: -108, flex: 52, dev: 14 });
+  captain.pose(step.arrive, { re: -20, le: -5 }, 14, 'soft').hand(step.arrive, 'R', 'buka', 12, { roll: 107, flex: -17, dev: -22, spread: 0, i1: 10, m1: 10, r1: 12, p1: 14 }).hand(step.arrive, 'L', 'buka', 12, { roll: -108, flex: 52, dev: 14, spread: 0, i1: 12, m1: 12, r1: 14, p1: 16 }).hand(shut - 2, 'R', 'genggam', 22, { roll: 107, flex: -17, dev: -22 }).hand(shut, 'L', 'genggam', 22, { roll: -108, flex: 52, dev: 14 }).hand(f(SMIRK - 34), 'L', 'santai', 26, { roll: -50, flex: 14 });
   say(f(FIST + 46), 'k_pulang', { nod: 0.35 }); say(f(SMIRK + 6), 'k_peluk', { nod: 0.3 });
   const jeer = (n: number) => words(SMIRK + 6, 'k_peluk', n);
   captain.gaze(f(FIST + 40), head(jack), 0.8, 10).look(f(FIST + 40), 'licik.4', 10).look(f(SMIRK - 4), 'licik.1', 10).pose(jeer(1), { hr: 9 }, 14, 'soft').look(jeer(4), 'licik.4', 9).kick(jeer(4) + 8, 'bend', -3, 1.5, 5).kick(jeer(4) + 14, 'bend', -3, 1.5, 6).pose(jeer(5) - 4, { hr: -7, hp: 8 }, 13, 'soft').look(jeer(5), 'licik.1', 8);
   // Kepalan itu ditepuknya dua kali.
   cue(f(SMIRK - 26), 'kain', 0.3);
   // Kembali ke bukunya, seolah tidak terjadi apa-apa.
-  captain.pose(f(SMIRK - 18), { bend: 9, hp: 12, L: [0.18, -0.9, 0.12], R: [0.18, -0.9, 0.12], hip: 0.962 }, 20, 'soft').hand(f(SMIRK - 14), 'A', 'santai', 12).pose(f(LAST - 10), { bend: 2, hp: 2, hr: 0 }, 16, 'soft').look(f(LAST - 6), 'bosan.4', 12);
+  captain.pose(f(SMIRK - 18), { bend: 9, hp: 12, L: [0.18, -0.9, 0.12], R: [0.18, -0.9, 0.12], hip: 0.962 }, 20, 'soft').hand(f(SMIRK - 9), 'R', 'santai', 18).hand(f(SMIRK + 6), 'L', 'santai', 18).pose(f(LAST - 10), { bend: 2, hp: 2, hr: 0 }, 16, 'soft').look(f(LAST - 6), 'bosan.4', 12);
   const home = travel(captain, f(LAST + 6), [[-1.14, 0.02]], { speed: 0.6, face: 14, turn: 90, swing: 0.4, out: 6 });
   captain.gaze(f(LAST + 4), () => v(-0.75, DESK, 0), 0.6, 12).pose(home.to - 6, { ...SEAT, x: -1.13, ...sit(captain, { seat: 0.475, back: 0.36, wide: 0.13 }), bend: 14, hp: -12, L: [0.3, -0.12, 0.6] }, 22, 'soft').pose(home.to + 12, { x: SEAT.x }, 18, 'soft');
   pen(home.to + 12, f(LEN) + 1, ink);
@@ -144,25 +150,12 @@ show.scene('koin', (f) => {
   stage.footsteps(captain, 'langkah kayu', f(LAST + 6), home.to, 0.6);
   breathe(captain, f(-12), f(LEN) - 0.1, { rate: 15, deep: 0.35 });
 
-  /* ───────── Sersan: menggantung botol satu per satu. Ia mendengar semuanya. ───────── */
-  const when = [46, 456, WALK + 40], side = pegX;
-  [HERO - 2, HERO - 1, HERO].forEach((i, k) => hangBottle(i, f(when[k]), 3 - k, k === 2));
-  // Mundur ke peti untuk botol berikutnya. Waktu Jack bilang anaknya sakit, tangannya berhenti.
-  const hear = travel(sergeant, f(ASK - 10), [[0.9, 1.55], [0.08, 1.5]], { speed: 0.72, turn: -160, sway: 1.7, swing: [0, 0.3] });
-  stage.footsteps(sergeant, 'langkah kayu', hear.from, hear.to, 0.2);
-  sergeant.gaze(f(BOTH + 70), head(jack), 0.6, 12).look(f(BOTH + 74), 'tenang', 10).gaze(f(BOTH + 112), () => v(1.1, 0.5, 1.4), 0.5, 11);
-  sergeant.gaze(f(ASK + 50), head(jack), 0.8, 13).look(f(ASK + 56), 'sedih.1', 14, { mouthOpen: 0 }).gaze(f(WRITE + 10), () => v(0.6, 1.1, 2.0), 0.5, 13).look(f(WRITE + 14), 'bosan.2', 12);
-  const along = travel(sergeant, f(TABLE + 6), [[side(HERO - 1) - 0.02, 1.7]], { speed: 0.6, turn: 6, sway: 1.7, swing: 0.3 });
-  const next = travel(sergeant, f(when[1] + 40), [[side(HERO) - 0.05, 1.68]], { speed: 0.6, turn: 6, sway: 1.7, swing: 0.3 });
-  stage.footsteps(sergeant, 'langkah kayu', along.from, along.to, 0.25); stage.footsteps(sergeant, 'langkah kayu', next.from, next.to, 0.25);
-  // Jack lewat di belakangnya. Ia tidak berani menatapnya lama, lalu menyingkir ke peti.
-  sergeant.pose(f(WALK + 74), { yaw: 72 }, 26, 'soft');
-  const aside = travel(sergeant, f(WALK + 118), [[0.62, 1.72]], { speed: 0.65, turn: 108, sway: 1.7, swing: 0.3 });
-  stage.footsteps(sergeant, 'langkah kayu', aside.from, aside.to, 0.25);
-  sergeant.gaze(f(WALK + 62), head(jack), 0.85, 14).look(f(WALK + 66), 'sedih.1', 14, { mouthOpen: 0 }).pose(f(WALK + 64), { L: [0.18, -0.9, 0.14], R: [0.18, -0.9, 0.14] }, 24, 'soft').pose(f(WALK + 130), { twist: -15 }, 34, 'soft').pose(f(SILL - 26), { twist: 0 }, 24, 'soft').hand(f(WALK + 64), 'A', 'santai', 14).gaze(f(SILL - 26), () => v(1.2, 0.2, 1.2), 0.6, 15);
-  sergeant.look(slam + 1, 'takut.3', 4, { sweat: 0 }).kick(slam, 'bend', 6, 3, 8);
-  sergeant.gaze(f(TURN + 4), head(jack), 0.85, 12).look(f(TURN + 10), 'sadar.3', 12).pose(f(TURN + 20), { yaw: -96, twist: 0 }, 40, 'soft').look(f(BEG + 20), 'sedih.1', 16, { mouthOpen: 0 }).gaze(f(HOPE + 60), head(captain), 0.6, 14).gaze(f(HOPE + 130), head(jack), 0.7, 14).gaze(f(FIST - 20), () => v(0.7, 0.1, 1.1), 0.7, 18).pose(f(FIST - 20), { hp: -8, bend: 6 }, 24, 'soft');
-  breathe(sergeant, f(-12), f(LEN) - 0.1, { rate: 17, deep: 0.4 });
+  /* ───────── Sersan: obatnya sudah tergantung semua. Ia keluar, lurus ke pintu, tanpa melihat siapa pun ───────── */
+  const w = doing(stage, sergeant, f(4), { steps: 'langkah kayu', loud: 0.35 });
+  sergeant.gaze(f(2), null, 0, 8).look(f(2), 'bosan.2', 10).pose(f(2), { L: [0.18, -0.9, 0.12], R: [0.18, -0.9, 0.12] }, 12, 'soft').hand(f(2), 'A', 'santai', 10);
+  w.go([gate.stand('push').at], { speed: 1.0, turn: 90, swing: 0.5, eyes: null }).push(gate, { to: [[4.6, 1.5], [9, 3.4]], walk: { floor: doorstep, speed: 1.2 } });
+  gate.to(w.when.through + 4, 0, 16, 'soft'); cue(w.when.open + 2, 'pintu pelan', 0.5); cue(w.when.through + 19, 'pintu gudang', 0.45);
+  leave(w.way!.to + 12, sergeant);
   cue(f(2), 'suasana sore', 0.6); cue(f(HOPE + 6), 'tarik napas', 0.6);
   return { len: LEN, setups: [
     { f: BOTH, name: 'two', fstop: 5.6, shake: 0, cam: [two(jack, captain, jam, BOTH + 20, { f: BOTH, side: -1, size: 'waist', mm: 25, from: -4, up: 0.06, y: 0.24, x: 0.16 })] },
@@ -179,7 +172,7 @@ show.scene('koin', (f) => {
     { f: BEG, name: 'begging', fstop: 2.8, shake: 0.004, cam: [{ ...single(jack, jam, BEG + 20, { f: BEG, size: 'waist', from: -36, up: 0.46, mm: 28, x: -0.16, y: 0.36 }), via: 'line' }, single(jack, jam, BEG + 20, { f: HOPE, size: 'waist', from: -36, up: 0.46, mm: 28, x: -0.16, y: 0.34, tight: 1.12 })] },
     { f: HOPE, name: 'captain looks', fstop: 2.8, shake: 0.004, cam: [{ ...single(captain, jam, HOPE + 40, { f: HOPE, size: 'chest', set: true, from: 58, up: -0.22, mm: 44, x: -0.1, y: 0.16 }), via: 'line' }, single(captain, jam, HOPE + 40, { f: HANDS, size: 'chest', set: true, from: 58, up: -0.22, mm: 44, x: -0.1, y: 0.16, tight: 1.1 })] },
     { f: HANDS, name: 'over him', fstop: 5.6, shake: 0, cam: [{ f: HANDS, eye: [1.75, 1.2, 0.95], at: [-0.92, 1.24, 0.5], mm: 28 }] },
-    { f: FIST, name: 'fist', fstop: 3.5, shake: 0, cam: [{ f: FIST, eye: [-0.3, 1.36, 1.05], at: [GIVE.x, GIVE.y + 0.02, GIVE.z - 0.02], mm: 52, via: 'line' }, { f: LAST, eye: [-0.34, 1.34, 1.04] }] },
+    { f: FIST, name: 'fist', fstop: 3.5, shake: 0, cam: [{ f: FIST, eye: [-0.27, 1.2, 0.74], at: [GIVE.x, GIVE.y + 0.02, GIVE.z - 0.03], mm: 50, via: 'line' }, { f: LAST, eye: [-0.31, 1.18, 0.74] }] },
     { f: SMIRK, name: 'jeer', fstop: 2.8, shake: 0.004, cam: [{ ...single(captain, jam, SMIRK + 30, { f: SMIRK, size: 'close', set: true, from: -20, up: -0.55, mm: 46, x: -0.1, y: 0.08, tight: 0.92 }), via: 'line' }, single(captain, jam, SMIRK + 30, { f: LAST, size: 'close', set: true, from: -20, up: -0.55, mm: 46, x: -0.1, y: 0.08, tight: 0.98 })] },
     { f: LAST, name: 'Jack alone', fstop: 2.5, shake: 0.004, cam: [{ ...single(jack, jam, LAST + 40, { f: LAST, size: 'close', from: -36, up: 0.02, mm: 50, x: -0.12 }), via: 'line' }, single(jack, jam, LAST + 40, { f: LEN, size: 'close', from: -36, up: 0.02, mm: 50, x: -0.12, tight: 1.25 })] },
   ] };

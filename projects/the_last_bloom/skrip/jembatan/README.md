@@ -5,7 +5,7 @@ Naskahnya di [NASKAH.md](../NASKAH.md), mesinnya milik aplikasi: [akting](../../
 
 | Shot | Berkas | Yang harus terbaca |
 | --- | --- | --- |
-| dorong | `a_dorong.ts` | Kamera dari atas lautan awan menembus ke lembah, turun sampai ke papan. Jack tidak mau jalan sendiri: ditegur, didorong di dadanya, menancapkan kaki lagi, sampai tumitnya di ujung papan dan ia limbung di atas sungai. Sersan mundur, melangkahi pagar, dan menggantikan prajurit yang menahan ujung satunya |
+| dorong | `a_dorong.ts` | Kamera dari atas, menyorot ke bawah, turun sekali jalan sampai ke papan. Jack tidak mau jalan sendiri: ditegur, didorong di dadanya, menancapkan kaki lagi, sampai tumitnya di ujung papan dan ia limbung di atas sungai. Sersan mundur, melangkahi pagar, dan menggantikan prajurit yang menahan ujung satunya |
 | jack | `a_jack.ts` | Muka Jack, talinya, botolnya. Kamera mengitarinya sampai ke jari di balik punggung, lalu naik ke pasukan yang menunggu |
 | hormat | `b_hormat.ts` | Sersan memberi hormat, kakinya pindah ke peti, papannya terangkat. Ujung Jack turun, talinya menegang. Kapten mengangkat telapak, tambur berhenti, sersan menginjak papannya lagi |
 | koin | `c_koin.ts` | Kapten mengeluarkan satu koin, menjentiknya, menunjukkannya: "Satu koin... buat satu botol?" |

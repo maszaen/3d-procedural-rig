@@ -1,21 +1,14 @@
 /**
- * Jembatan · 0. Dari atas awan kameranya turun ke lembah, ke jembatan, ke papan di atas arus. Jack disuruh ke ujung papan dan tidak mau.
+ * Jembatan · 0. Dari atas, menyorot ke bawah, kameranya turun sekali jalan ke papan di atas arus. Jack disuruh ke ujung papan dan tidak mau.
  * Ia berdiri menatap sersannya dan hanya mundur kalau didorong, sampai tumitnya di ujung papan.
  */
-import { cloudDeck } from 'rigmo/assets/clouds';
 import { doing } from 'rigmo/sim/acting/doing';
-import { breathe, stand } from 'rigmo/sim/acting/idle';
-import { smoothstep } from 'rigmo/sim/acting/bodily';
+import { breathe } from 'rigmo/sim/acting/idle';
 import { flat, head } from 'rigmo/sim/acting/moves';
-import { path } from 'rigmo/sim/acting/rail';
-import { Crowd } from 'rigmo/studio/acting/crowd';
 import { bonds, captain, cue, jack, JACK_Z, lever, PACE, PLANK, recruit, sergeant, SERGEANT_Z, show, stage, v } from './panggung';
 
 /** Tempat Jack dan sersannya berdiri waktu kameranya sampai, dan pagar yang harus dilangkahi untuk kembali. */
 const START = 1.22, BEHIND = 0.52, RAIL = -0.15, HIGH = 1.08 - PLANK.top;
-/** Yang berdiri di ujung dalam papan selagi dua orang ada di luar: tanpa dia papannya terjungkal. Sesudahnya ia turun dan pergi ke kuda. */
-const weight = new Crowd(stage).person({ id: 'pemberat', look: 'redrock_private', scale: 1.04, seed: 61, wear: { hair: '#4a3323', face: { mustache: '#4a3323', brow: '#33231a' } } }, 0, -2.06, 0, PLANK.top);
-
 export const pushed = show.scene('dorong', (f) => {
   jack.pose(f(-0.5), { ...flat, x: 0, z: START, y: PLANK.top, yaw: 180, hip: 0.968, stance: 0.076, bend: -2 }, 1, 'cut').look(f(-0.5), 'kesal.1', 1, {}, 'cut').gaze(f(-0.5), head(sergeant), 0.5, 0.1).hand(f(-0.5), 'A', 'kepal', 1, {}, 'cut');
   for (const [c, x] of [[bonds.grab, 0], [bonds.strain, 0.2], [bonds.loose, 0.06], [bonds.tail, 0.085]] as const) c.to(f(-0.5), x, 1, 'cut');
@@ -86,7 +79,7 @@ export const pushed = show.scene('dorong', (f) => {
   breathe(jack, peak + 20, f(1e5), { rate: 52, deep: 0.9 });
   recruit.look(peak, 'takut.2', 3).kick(peak, 'bend', -5, 4, 8).gaze(peak + 24, [5.2, 0.9, -2.6], 0.6, 7).gaze(safe + 40, head(jack), 0.5, 9).look(safe + 40, 'takut.3', 8);
 
-  /* ── "Berdiri di situ. Diam!" Sersannya mundur dari ujung papan, melangkahi pagar, dan menggantikan orang di ujung dalam ── */
+  /* ── "Berdiri di situ. Diam!" Sersannya mundur dari ujung papan, melangkahi pagar, dan berdiri di ujung dalamnya ── */
   s.until(peak + 4).go([[0, 1.12]], { face: 0, speed: 1.1, lead: 4, eyes: head(jack), steps: 'injak', loud: 0.5 }).look('marah.1', 6).wait(2).say('s_diam', { nod: 0.8 });
   const still = s.when.s_diam;
   sergeant.pose(still, { R: [0.3, -0.6, 0.74], bend: 7 }, 7, 'soft').hand(still, 'R', 'tunjuk', 6).pose(still + 24, { R: [0.34, -0.38, 0.86] }, 6, 'soft').pose(still + 40, { R: [0.091, -0.989, 0.036], bend: 0 }, 11, 'soft').hand(still + 40, 'R', 'santai', 9);
@@ -95,14 +88,6 @@ export const pushed = show.scene('dorong', (f) => {
   s.go([[0, SERGEANT_Z]], { speed: 1.0, turn: 0, swivel: 150, steps: 'injak', loud: 0.6 }).look('bosan.1', 12).eyes(head(jack), 0.4, 9);
   lever.flex.to(s.when.rail, 0.022, 40, 'soft');
 
-  /* ── Pemberatnya turun begitu sersannya kembali ── */
-  stand(weight, f(-24), s.when.rail + 14, { at: [head(jack), head(sergeant), null], faces: ['tenang', 'bosan.2', 'takut.3'], every: 46, amp: 0.4, hands: 'A' });
-  for (const t of [...shoves, peak]) weight.kick(t + 4, 'hip', -0.02, 4, 6).kick(t + 5, 'ox', 0.012, 3.4, 8);
-  const w = doing(stage, weight, s.when.rail + 18, { steps: 'langkah', loud: 0.3 }).wait(11).hopDown({ drop: PLANK.top, far: 0.62 });
-  cue(w.when.land, 'injak', 0.9);
-  w.go([[-2.6, -2.7], [-6.9, -3.0]], { speed: 1.35, turn: 78 });
-  stand(weight, w.way!.to + 4, 1e5 + f(0), { at: [[0, 1.9, 0.6], [2, 1.7, -1.2], null], faces: ['tenang', 'bosan.1', 'bosan.3'], every: 56, amp: 0.7, hands: 'A' });
-
   /* ── Jarinya mulai mencari simpulnya: di situ gambar berikutnya mulai ── */
   const LEN = Math.ceil(s.t - f(0)) + 16, end = f(LEN);
   bonds.strain.to(end - 26, 0.15, 12, 'soft'); bonds.grab.to(end - 20, 1, 8, 'soft');
@@ -110,14 +95,16 @@ export const pushed = show.scene('dorong', (f) => {
   captain.look(f(40), 'tenang', 1);
 
   /* ── Kamera ── */
-  const n = (t: number) => t - f(0), eyes = path([[f(0), [-150, 196, 96]], [f(45), [-119, 175, 84]], [f(90), [-84, 144, 70]], [f(130), [-55, 106, 56]], [f(168), [-32, 63, 40]], [f(202), [-17, 29, 25.5]], [f(232), [-9.4, 11.4, 15]], [f(262), [-6.2, 5, 10]], [f(330), [-5.1, 3.5, 8.2]]]);
-  const aim = path([[f(0), [250, 150, -60]], [f(45), [200, 108, -50]], [f(90), [112, 40, -22]], [f(130), [30, 4, 0]], [f(168), [6, 1, 0]], [f(202), [1, 1, 0.4]], [f(262), [0, 1.5, 0.8]], [f(330), [0, 1.62, 1.0]]]);
+  // Satu gerakan saja dari atas lembah ke papannya: jaraknya menyusut rata, dan melambat sekali, di ujungnya.
+  const n = (t: number) => t - f(0), LAND = f(250), GOAL = v(0, 1.62, 1.0), TOP = v(-26, 168, 30), NEAR = v(-5.1, 3.5, 8.2).sub(GOAL), far = TOP.length(), near = NEAR.length();
+  const drop = (t: number) => { const x = Math.min(1, Math.max(0, (t - f(0)) / (LAND - f(0)))); return 1 - (1 - x) ** 2.4; };
+  const eyes = (t: number) => { const u = drop(t); return TOP.clone().normalize().lerp(NEAR.clone().normalize(), u * u).normalize().multiplyScalar(far ** (1 - u) * near ** u).add(GOAL); };
   const [one, two, three, four] = shoves, FACE = n(grumble) + 20, BOOTS = n(s.when.go) - 2, OVER = n(last) - 4, HOLD = n(peak) + 34, BACK = n(still) + 48;
   void one; void three; void four;
   return {
     len: LEN,
     setups: [
-      { f: 0, name: 'clouds', fstop: 11, cam: [{ f: 0, eye: eyes, at: aim, mm: 24, via: 'line' }, { f: 130, mm: 26, via: 'soft' }, { f: 262, mm: 36, via: 'line' }, { f: n(heard) - 4, mm: 37 }] },
+      { f: 0, name: 'from above', fstop: 11, cam: [{ f: 0, eye: eyes, at: () => GOAL, mm: 34, via: 'line' }, { f: n(heard) - 4, mm: 34 }] },
       { f: n(heard) - 4, name: 'he will not walk', fstop: 6, cam: [{ f: n(heard) - 4, eye: [-1.95, 2.06, 3.1], at: [0.02, 1.86, 1.12], mm: 42, via: 'line' }, { f: n(two) - 4, eye: [-1.9, 2.04, 3.06], at: [0.02, 1.86, 1.16], mm: 43, via: 'soft' }, { f: n(two) + 26, eye: [-2.05, 2.04, 3.3], at: [0.02, 1.86, 1.4], mm: 43, via: 'line' }, { f: FACE, eye: [-2.02, 2.03, 3.26], mm: 44 }] },
       { f: FACE, name: 'his face', fstop: 4, cam: [{ f: FACE, eye: [-0.98, 2.16, 0.42], at: (t) => jack.headAt(t, -0.04).add(v(0.1, 0, 0)), mm: 50, via: 'line' }, { f: BOOTS, eye: [-0.92, 2.14, 0.5], mm: 52 }] },
       { f: BOOTS, name: 'boots', fstop: 7, cam: [{ f: BOOTS, eye: [-0.86, 1.5, 3.32], at: [0.02, 0.52, 2.0], mm: 36, via: 'line' }, { f: OVER, eye: [-0.8, 1.42, 3.3], at: [0.02, 0.55, 2.14], mm: 37 }] },
@@ -126,11 +113,4 @@ export const pushed = show.scene('dorong', (f) => {
       { f: BACK, name: 'two ends of a plank', fstop: 10, cam: [{ f: BACK, eye: [-2.62, 2.24, 4.05], at: [0.04, 1.6, 0.86], mm: 38, via: 'line' }, { f: LEN, eye: [-2.36, 2.12, 3.78], at: [0.04, 1.64, 0.7], mm: 39 }] },
     ],
   };
-});
-
-/* ───────── Awan di atas lembah ───────── */
-stage.add((set) => {
-  const sky = cloudDeck({ low: 106, high: 150, cover: 0.72, at: [149, 26] }), { f } = show.find('dorong');
-  set.add(sky.group);
-  return (t) => { sky.update(show.film(t) / 24); sky.fade(1 - smoothstep(f(196), f(236), t)); };
 });

@@ -18,7 +18,7 @@ lift, back = at('derit papan', len([t for t, _ in m.of('derit papan') if t < fac
 for i, (t, _) in enumerate([q for q in m.of('kain') if q[0] < face]):
     m.put('efek', t + 3, edge(rec('struggle_on_plank', *scuff[i % 4]), 0.01, 0.1), 1.5)
 
-#: Di atas awan hanya angin tinggi. Begitu kameranya tembus, lembahnya naik: sungai, air terjun, lalu orang-orangnya.
+#: Di atas hanya angin tinggi. Selagi kameranya turun, lembahnya naik: sungai, air terjun, lalu orang-orangnya.
 m.bed('suasana', 'wind_above_clouds', [[0, 0], [10, 0.62], [92, 0.5], [118, 0.62], [150, 0.3], [214, 0]], start=1.0)
 #: Sungai dan air terjun: penuh di gambar lebar, menipis saat hanya ada jari dan napasnya.
 hands, near = face + 150, shot['jari'][0]
@@ -34,7 +34,7 @@ m.bed('efek', 'scared_breathing', [[near + 126, 0], [near + 134, 0.5], [near + 1
 for i, t in enumerate((lean + 26, lean + 64, face + 22, face + 132, face + 248, face + 560, face + 836, face + 1064)):
     m.put('efek', t, rec('rope_creaks', *((0.1, 1.1), (1.35, 2.75))[i % 2]), 0.26, 0.15)
 
-#: Cello yang nanti ikut Jack memohon sudah terdengar di atas awan, dan putus begitu sersannya membentak. Musiknya baru masuk di
+#: Cello yang nanti ikut Jack memohon sudah terdengar dari atas, dan putus begitu sersannya membentak. Musiknya baru masuk di
 #: muka Jack, berhenti mendadak bersama papan itu, kembali saat kapten melangkah lagi, memuncak saat kameranya sampai di koin, dan
 #: yang tersisa di atas koin itu satu nada yang menggantung.
 coin = near + 252

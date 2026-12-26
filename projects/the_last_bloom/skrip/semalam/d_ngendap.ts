@@ -74,7 +74,7 @@ show.scene('ngendap', (f) => {
   // Penjaganya balik lagi, lenteranya makin dekat. Lewat situ tidak mungkin. Lalu matanya jatuh ke batu di dekat botnya.
   const STONE = v(16.42, 0.026, 32.26), PEER = hide + 74, SEEN = PEER + 74;
   jack.gaze(SEEN - 14, () => STONE, 0.75, 9).look(SEEN - 8, 'sadar.3', 8, { sweat: 0.5 }).pose(SEEN - 6, { bend: 0, hp: 0, A: [0.091, -0.989, 0.036] }, 10, 'soft').hand(SEEN - 6, 'A', 'santai', 10);
-  j.until(SEEN + 4).face(40, { swing: 0.4 }).pick(STONE, { hand: 'L', slow: 1.5 });
+  j.until(SEEN + 4).face(40, { swing: 0.4 }).pick(STONE, { hand: 'L', slow: 1.4 });
   const grab = j.when.grab;
   // Menunggu sampai ia berhenti di mulut gerbang dan memunggunginya.
   jack.gaze(j.t - 6, head(guard), 0.8, 10).look(j.t, 'kesal.1', 10, { mouthOpen: 0, sweat: 0.5 }).pin('L', j.t - 4, Math.max(j.t + 8, back - 8), (t) => stage.inSet(jack.part('chest', t, [0.07, -0.21, 0.31])), { in: 12, out: 10, by: 'pinch' });

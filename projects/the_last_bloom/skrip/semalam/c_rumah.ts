@@ -83,8 +83,8 @@ show.shot('rumah', LEN, {
   draught.to(f(IN), 0.8, 12, 'soft'); draught.to(f(IN + 58), 0.12, 34, 'soft'); gust.to(f(IN), 0.6, 10, 'soft'); gust.to(f(IN + 54), 0, 16, 'soft');
   // Gagangnya diputar dan daunnya didorong. Sesudah lewat, tangannya sendiri yang menutupnya di belakang punggung.
   const j = doing(stage, jack, f(IN - 15), { steps: 'langkah kayu', loud: 0.5 });
-  j.push(homeDoor, { to: way([-1.28, -1.16]), walk: { floor: floorAt, turn: 62 } });
-  const shut = homeDoor.shut(jack, j.when.through, 'behind');
+  j.push(homeDoor, { to: way([-1.28, -1.13]), walk: { floor: floorAt, turn: 66 } });
+  const shut = homeDoor.shut(jack, j.when.through - 10, 'behind');
   cue(j.when.open - 3, 'gerendel', 1); cue(j.when.open + 2, 'pintu kamar', 0.7); cue(shut.shut, 'gerendel', 0.6);
   jack.gaze(f(IN + 4), head(bunga), 0.7, 12).gaze(f(IN + 40), head(wife), 0.7, 14).look(f(IN + 46), 'tenang', 12).look(f(EYES + 30), 'takut.3', 14, { sweat: 0 });
   // Kepalannya terangkat dan terbuka. Cuma koin itu.

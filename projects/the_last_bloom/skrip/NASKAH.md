@@ -19,11 +19,11 @@ Yang punya nama cuma **Jack** dan anaknya, **Bunga**.
 - **Gua.** Lubangnya di balik air terjun, 6 meter di bawah bibirnya, dan tidak kelihatan dari jembatan. Dari situ turun ke gua besar di bawah lembah, lalu naik di bawah gunung dan tembus ke hutan.
 
 ## 1 · Jembatan, pagi
-Lautan awan waktu fajar, dilihat dari atas. Kameranya turun menembus awan: lembah, benteng, sungai, air terjun, lalu jembatannya makin dekat, sampai ke sepotong papan yang menjorok keluar dari pagarnya. Dua orang di atasnya.
+Dari atas, menyorot ke bawah: sungai, jembatan, bibir air terjun. Kameranya turun sekali jalan sampai ke sepotong papan yang menjorok keluar dari pagar jembatan. Dua orang di atasnya.
 Tali sudah di leher Jack, tangannya diikat di belakang. Sersan menyuruhnya jalan ke ujung papan. **Sersan:** "Jalan! Ke ujung sana!" Jack diam. Dia tidak mau jalan sendiri. Sersan mendorong dadanya, Jack mundur dua langkah dan
 menancapkan kakinya lagi. **Sersan:** "Heh! Dengar nggak?! Cepat, kau!" Jack menggeleng sedikit. Didorong lagi. **Sersan:** "Isshh... keras kepala banget!" Jack melirik ke air di bawah, menelan ludah, lalu menatap sersan lagi. Tetap
 tidak jalan. **Sersan:** "Maju! Maju!" Didorong lagi, tumitnya sudah di ujung papan. **Sersan:** "Mau didorong terus, hah?!" Dorongan terakhir: Jack limbung di atas sungai, talinya menegang, dan dia melipat badannya ke depan supaya tidak
-jatuh. **Sersan:** "Berdiri di situ. Diam!" Sersan mundur sepanjang papan, melangkahi pagar, dan menggantikan prajurit yang dari tadi menginjak ujung satunya. Sekarang dia pemberatnya.
+jatuh. **Sersan:** "Berdiri di situ. Diam!" Sersan mundur sepanjang papan, melangkahi pagar, dan berdiri di ujung satunya. Dia pemberatnya.
 Jack berdiri menghadap tentara. Botol obat kecil dikalungkan di dadanya. Di belakangnya sungai, dan 31 meter kemudian air terjun. Yang tidak kelihatan oleh mereka: di balik punggungnya, jari Jack sedang melepas ikatan itu.
 Kapten menunjukkan satu koin. **Kapten:** "Satu koin... buat satu botol?"
 
@@ -32,7 +32,7 @@ Langsung potong ke koin yang sama. Sekarang di jari Jack, sehari sebelumnya. Pan
 
 **Depan gudang obat benteng, siang.** Jack masih di luar, memandangi koinnya. Lalu dari pojok dalam ruangan: kapten sendirian, menulis. Pintunya diketuk. Penanya berhenti sebentar. **Kapten**, menggerutu: "Apa sih... siang-siang gini,
 ganggu aja." Lalu berteriak ke pintu: "Yaaa! Buka aja pintunya!" Pintunya dibuka dan Jack masuk.
-**Di dalam. Pelan dan sunyi.** Jack berdiri di depan meja, mengangkat koinnya. Kapten sudah menulis lagi, tidak menengok. Sersan menggantung botol di belakang.
+**Di dalam. Pelan dan sunyi.** Jack berdiri di depan meja, mengangkat koinnya. Kapten sudah menulis lagi, tidak menengok. Sersan menggantung botol terakhir dan keluar, tidak melihat siapa pun.
 **Jack:** "Satu botol, Kapten." Penanya jalan terus. **Jack:** "Anak saya... sakit."
 **Kapten**, masih menulis: "Obat ini... punya tentara."
 Jack meletakkan koinnya di meja. **Jack:** "Ini semua yang saya punya." Kapten mendorong koin itu balik dengan ujung penanya. **Kapten:** "Nggak dijual."
