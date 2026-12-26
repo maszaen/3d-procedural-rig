@@ -35,7 +35,8 @@ try {
   }
   // Benda padat map (pagar, tiang, jembatan) digambar sebagai balok gelap, supaya letak orang terhadapnya terbaca tanpa mapnya.
   const iron = new T.MeshToonMaterial({ color: 0x3a4048 });
-  for (const { box, rod } of S?.solids ?? []) {
+  for (const { box, rod, drawn } of S?.solids ?? []) {
+    if (drawn) continue;
     const m = new T.Mesh(box ? new T.BoxGeometry(...box.size) : new T.CylinderGeometry(rod.r, rod.r, 1, 10), iron);
     if (box) { m.position.set(...box.at); m.rotation.y = (box.yaw * Math.PI) / 180; } else { const a = new T.Vector3(...rod.a), b = new T.Vector3(...rod.b); m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.y = a.distanceTo(b); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); }
     m.position.add(new T.Vector3(...O));

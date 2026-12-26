@@ -28,6 +28,7 @@ export interface LookValues {
   reflect: number;
   night: boolean;
   surface: 'kartun' | 'realistis';
+  charFill: number;
   exposure: number;
   tone: 'film' | 'agx' | 'netral';
   bloom: number;
@@ -92,6 +93,7 @@ export const LOOK_PARAMS: LookParam[] = [
   num('reflect', 'Ambient Light', 'Sky Reflections', 0, 3, 0.01, 1),
   { kind: 'toggle', id: 'night', group: 'Ambient Light', label: 'Night Lights', base: false, hint: 'Building windows and lamps light up' },
   { kind: 'choice', id: 'surface', group: 'Surface', label: 'Style', base: 'kartun', options: [{ id: 'kartun', label: 'Toon Outline' }, { id: 'realistis', label: 'Realistic' }] },
+  num('charFill', 'Surface', 'Character Fill', 0, 1, 0.01, 0.42, { hint: 'Light that still reaches the side of a character turned away from the lamp or in shadow' }),
   num('exposure', 'Lens', 'Exposure', -4, 4, 0.01, 0, { unit: 'EV' }),
   { kind: 'choice', id: 'tone', group: 'Lens', label: 'Tone Curve', base: 'film', options: [{ id: 'film', label: 'Film (ACES)' }, { id: 'agx', label: 'Soft (AgX)' }, { id: 'netral', label: 'Neutral' }] },
   num('bloom', 'Lens', 'Bloom', 0, 6, 0.01, 1),

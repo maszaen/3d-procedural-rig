@@ -11,6 +11,7 @@ import type { HorseCoatId } from '../sim/horseModel';
 import type { DismountVariant } from '../sim/horseRider';
 import type { AspectKey } from '../sim/engine';
 import { GRAPHICS } from '../graphics/clips';
+import type { SceneLook } from '../look/look';
 import type { Gesture } from './cast';
 import { RECORDINGS, recordingUrl, type MoodId, type RecordingId, type Sound } from '../sound/library';
 import {
@@ -61,8 +62,8 @@ export interface FilmSource {
   title: string;
   /** Base map untuk project baru. Project yang sudah ada memakai map miliknya. */
   map: string;
-  /** Preset look scene. */
-  look?: string;
+  /** Look scene: id preset, atau lengkap dengan klip dan key-nya (`shotLooks` di acting/scene.ts). */
+  look?: string | SceneLook;
   build(): RigmoProject;
 }
 

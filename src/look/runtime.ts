@@ -1,6 +1,7 @@
 /** Memasang look ke dunia 3D: lampu, langit, kabut, permukaan, dan pantulan. Satu per map yang dimuat. */
 import * as T from 'three';
 import type { Terrain } from '../sim/terrain';
+import { characterFill } from '../sim/toon';
 import type { World } from '../sim/world';
 import type { LookValues } from './params';
 import { createSky, type Sky } from './sky';
@@ -94,6 +95,7 @@ export function createLook(renderer: T.WebGLRenderer, scene: T.Scene, world: Wor
       skyDirection(rim.position, v.sunAzimuth + v.rimTurn, v.rimHeight);
       surface.set(v.surface);
       surface.mirror.value = v.reflect;
+      characterFill.value = v.charFill;
       even.color.set(v.airColor);
       far.color.copy(even.color);
       view = v.view;

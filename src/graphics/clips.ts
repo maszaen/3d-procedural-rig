@@ -61,6 +61,20 @@ export const GRAPHICS: MotionSceneSpec[] = [
     draw: ({ pen, data }) => pen.pill(String(data.isi), (Number(data.x) / 100) * pen.w, at(pen, data), { size: Number(data.besar), dot: data.titik === 'ya' ? String(data.warna) : undefined }),
   },
   {
+    id: 'waktu', label: 'Time Caption', about: 'Plain words without a box, such as the time of the scene. Fades in and out softly.', mode: 'overlay3d', sec: 3,
+    fields: [text('isi', 'Text', 'The night before'), num('x', 'Horizontal', 6, 2, 96, 0.1, '%'), height(88), num('besar', 'Size', 26, 10, 64, 0.1)],
+    draw({ pen, data, t, dur }) {
+      const { g } = pen, base = g.globalAlpha, x = (Number(data.x) / 100) * pen.w, y = at(pen, data), o = { size: Number(data.besar), weight: 600 }, words = String(data.isi);
+      g.globalAlpha = base * ease(t / 0.7) * ease((dur - t) / 0.6);
+      // Bayangan lembut di belakang hurufnya, supaya terbaca di gambar terang maupun gelap.
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 9 * pen.s; g.shadowOffsetY = 1.2 * pen.s;
+      pen.text(words, x, y, o);
+      g.restore();
+      g.globalAlpha = base;
+    },
+  },
+  {
     id: 'pin', label: '3D Callout', about: 'A small card with a line to an object, a cast member or a point in the world. It moves along with it.', mode: 'overlay3d', sec: 4,
     fields: [
       text('judul', 'Title', 'Gold car'), text('ket', 'Subtitle', ''), ...spotFields(1.5),

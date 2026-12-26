@@ -53,6 +53,8 @@ export type Gadget = (set: T.Group, world: FilmSetWorld) => ((t: number, on: OnS
 const FPS = 24;
 /** Pemain yang sedang tidak bermain diparkir di x lebih dari ini, dan tidak digambar. */
 const AWAY = 30;
+/** Warga latar yang menyingkir ke x ini tidak digambar. */
+const PARKED = 59.5;
 
 export class Stage<Id extends string = string> {
   readonly id: string;
@@ -182,7 +184,7 @@ export class Stage<Id extends string = string> {
           if (a.view.group.visible) h.draw(t, a.view, a.wardrobe);
         }
         for (const h of this.hens) { const m = hens.get(h.id)!; h.draw(t, m); m.root.visible = h.body.ch.x.goal(t) < AWAY; }
-        for (const { h, view, wardrobe } of folk) h.draw(t, view, wardrobe);
+        for (const { h, view, wardrobe } of folk) { view.group.visible = h.body.ch.x.goal(t) < PARKED; if (view.group.visible) h.draw(t, view, wardrobe); }
         for (const { actor } of this.horses) { const m = cast.horses?.get(actor.id)?.model; if (m) actor.draw(t, m); }
         for (const g of gadgets) g?.update(t, on);
         things.update(t, (who) => cast.actors.get(who)?.view.headGroup);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { shapeHead } from './headShape';
+import { characterMaterial } from './toon';
 
 type Angles = [yaw: number, latitude: number];
 type Lock = [root: Angles, bend: Angles, tip: Angles, halfWidth: number, depth: number, color: number];
@@ -27,7 +28,7 @@ function direction(yaw: number, lat: number) {
   return new THREE.Vector3(Math.sin(yaw) * Math.cos(lat), Math.sin(lat), Math.cos(yaw) * Math.cos(lat));
 }
 
-export function makeHair(headR: number, gradientMap: THREE.Texture) {
+export function makeHair(headR: number) {
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
@@ -129,9 +130,9 @@ export function makeHair(headR: number, gradientMap: THREE.Texture) {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   shapeHead(geometry);
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap }));
+  const mesh = new THREE.Mesh(geometry, characterMaterial({ vertexColors: true, roughness: 1, keep: 0.08 }));
   mesh.name = 'Hair';
   mesh.scale.setScalar(headR);
-  mesh.castShadow = true;
+  mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }

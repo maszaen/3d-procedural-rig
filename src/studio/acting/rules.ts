@@ -60,7 +60,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   const torn: string[] = [];
   for (const s of show.shots.filter((q) => !q.join)) for (const h of main) {
     if (away(h, s.from + 1)) continue;
-    const at = [0, 1, 2, 3].map((k) => { const p = (['head', 'L', 'R'] as const).map((n) => h.part(n, s.from + k)); p.push(p[0].clone().add(new T.Vector3(0, 0, 0.35).applyQuaternion(h.wp.headQ))); return p; });
+    const at = [0, 1, 2, 3].map((k) => { const p = (['head', 'L', 'R'] as const).map((n) => h.part(n, s.from + k)); p.push(p[0].clone().add(new T.Vector3(0, 0, 0.35).applyQuaternion(h.facing('head', s.from + k)))); return p; });
     at[0].forEach((_, i) => { const m = [0, 1, 2].map((k) => at[k][i].distanceTo(at[k + 1][i])); if (m[0] > 0.35 && m[0] > 3 * Math.max(m[1], m[2], 0.02)) torn.push(`${h.id} di ${s.name}`); });
   }
   yield [!torn.length, 'potongan antar gambar bersih', some(torn)];
@@ -113,7 +113,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
           const arm = /lengan|tangan/.test(name), side = name.endsWith('kanan') ? 1 : 0;
           if (arm && !(name.startsWith('tangan') && h.holding(side, t))) for (let u = 0.3; u <= 1; u += 0.175) { const d = a.clone().lerp(b, u).distanceTo(head[1]) - (DIM.headR * h.home.scale + r * 0.55); if (d < -0.012) put(through, `${at} ${name} masuk kepala`, -d); }
           if (/^(tangan|lengan bawah)/.test(name) && h.holding(side, t)) continue;
-          for (const o of h.solids) { const d = depth([name, a, b, r], o); if (d > 0.014 + (name.startsWith('kaki') ? 0.012 : 0)) put(through, `${at} ${name} masuk ${o.name}`, d); }
+          for (const o of h.solids) { const d = depth([name, a, b, r], o); if (d > 0.014 + (o.soft ?? 0) + (name.startsWith('kaki') ? 0.012 : 0)) put(through, `${at} ${name} masuk ${o.name}`, d); }
         }
         if (h.sight.on && h.sight.miss > 14) put(blind, at, h.sight.miss);
         for (const i of [0, 1] as const) if (h.slip[i] > 0.03) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
@@ -172,7 +172,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       const t = Math.round(t0) + 1;
       if (t < 1 || t >= show.length || !inView(h, t, 14)) continue;
       h.part('head', t);
-      const at = h.headAt(t), face = new T.Vector3(0, 0, 1).applyQuaternion(h.wp.headQ);
+      const at = h.headAt(t), face = new T.Vector3(0, 0, 1).applyQuaternion(h.facing('head', t));
       seen++;
       if (face.dot(eye.set(...show.camera(t).eye).sub(at).normalize()) < 0.25) back++;
     }

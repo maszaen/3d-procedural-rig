@@ -69,9 +69,9 @@ export type Pose = Partial<Record<BodyKey, number>> & {
 };
 
 export type Limb = 'L' | 'R' | 'LF' | 'RF';
-/** Bagian tangan berjari yang menyentuh sasarannya: tengah telapak, atau ujung jempol dan telunjuk yang mencubit. */
-export type Touch = 'palm' | 'pinch' | 'wrist';
-interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number; by: Touch; along?: (t: number) => T.Vector3 }
+/** Bagian tangan berjari yang menyentuh sasarannya: tengah telapak, ujung jempol dan telunjuk yang mencubit, atau ujung telunjuk saja. */
+export type Touch = 'palm' | 'pinch' | 'wrist' | 'index';
+interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number | ((t: number) => number); by: Touch; along?: (t: number) => T.Vector3 }
 interface Hop { t0: number; t1: number; h: number }
 interface Layer { key: BodyKey; t0: number; t1: number; in: number; out: number; add: boolean; fn: (t: number, u: number) => number }
 interface Gaze { t: number; d: number; to: GazeAt; head: number }
@@ -94,6 +94,8 @@ export interface HumanOpts {
   stride?: number;
   /** Bayangan bundar di bawah kaki. Matikan untuk yang berdiri di papan sempit atau di udara. */
   spot?: boolean;
+  /** Siku yang harus berpindah sisi berputar halus selama beberapa frame, tidak meloncat. Bawaan: nyala untuk badan sungguhan. Matikan untuk orang jauh di latar dan pencari pegangan. */
+  steady?: boolean;
 }
 
 const Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
@@ -150,6 +152,10 @@ const qh = new T.Quaternion(), hx = new T.Vector3(), hy_ = new T.Vector3(), hz =
 /** Tatapan dan pegangan boleh dihitung dari badan tokoh lain, jadi satu hitungan bisa berjalan di tengah hitungan lain. Angka sementaranya disimpan dulu. */
 const SCRATCH = [qa, qb, qBody, qYaw, qChest, qSpace, qh, va, vb, vc, vd, pole, goal, one, vs, hx, hy_, hz, tip, mInv, basis, from_, to_, mid_] as Array<{ clone(): unknown; copy(o: never): unknown }>;
 const inside: Human[] = [];
+/** Siku berganti sisi selama 2 × `SPAN` frame. `JUMP` = beda sudut antar frame yang dianggap ganti sisi, radian. */
+const SPAN = 6, JUMP = 26 * DEG;
+/** Lebih dari 0 = sedang menghitung lengan mentah di frame lain. Semua tokoh dihitung di badan bayangannya, supaya hitungan yang sedang berjalan tidak tertimpa. */
+let rough = 0;
 
 export class Human {
   readonly body = new Channels<BodyKey>(BODY);
@@ -183,6 +189,7 @@ export class Human {
   readonly elastic: boolean;
   readonly stride: number;
   readonly spot: boolean;
+  readonly steady: boolean;
   /** Benda padat di sekitar tokoh, ruang set. Lengannya selalu lewat di luar benda-benda ini. */
   solids: readonly Solid[] = [];
   /** Tatapan yang sedang berlaku: sudut dari arah pandang ke sasarannya, derajat. Untuk pemeriksa film. */
@@ -196,6 +203,7 @@ export class Human {
     this.elastic = o.elastic ?? false;
     this.stride = o.stride ?? 1;
     this.spot = o.spot ?? true;
+    this.steady = o.steady ?? !this.elastic;
     for (const [k, v] of [['x', o.x], ['y', o.y ?? 0], ['z', o.z], ['yaw', o.yaw]] as Array<[BodyKey, number]>) this.body.ch[k] = new Channel(v);
   }
 
@@ -270,7 +278,7 @@ export class Human {
     return this;
   }
   /** Tangan atau kaki menempel ke titik yang boleh bergerak. */
-  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; pitch?: number; by?: Touch; /** batang yang digenggam: arahnya di dunia, dari kelingking ke jempol */ along?: (t: number) => T.Vector3 } = {}) {
+  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; /** arah jari kaki, derajat, naik + */ pitch?: number | ((t: number) => number); by?: Touch; /** batang yang digenggam: arahnya di dunia, dari kelingking ke jempol. Panjangnya 0..1 = seerat apa: 0 = pergelangannya bebas, dipakai saat genggamannya berputar */ along?: (t: number) => T.Vector3 } = {}) {
     const p = Array.isArray(at) ? new T.Vector3(...at) : null;
     this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch, by: o.by ?? 'palm', along: o.along });
     return this;
@@ -331,6 +339,8 @@ export class Human {
 
   /** Hitung langkah kaki dan benda yang tertinggal (topi) dari frame `from` sampai `to`. Dipanggil sekali setelah akting ditulis. */
   prepare(from: number, to: number) {
+    this.turns.clear();
+    this.cache.t = NaN;
     this.from = Math.floor(from);
     this.to = Math.ceil(to);
     const n = this.to - this.from + 1, rows = (this.rows = new Float32Array(n * ROW)), SUB = 4, s = this.home.scale;
@@ -412,15 +422,28 @@ export class Human {
   /** Tengah kepala di ruang set, dihitung dari pose saja (tidak memanggil tatapan, jadi dua tokoh boleh saling pandang). */
   headAt(t: number, dy = 0) {
     const s = this.home.scale, yaw = this.get('yaw', t) * DEG, sn = Math.sin(yaw), cs = Math.cos(yaw), lean = this.get('lean', t) * DEG, roll = this.get('roll', t) * DEG;
+    const spin = this.elastic ? 0 : this.get('spin', t), tumble = this.elastic ? 0 : this.get('tumble', t);
+    if (spin || tumble) {
+      // Berbaring atau berguling: badannya berputar di pinggul.
+      const q = this.bodyTurn(t), at = new T.Vector3(this.get('x', t) + (sn * this.get('oz', t) + cs * this.get('ox', t)) * s, this.height(t) + s * (DIM.ankleH + LEG * this.get('hip', t)) + dy, this.get('z', t) + (cs * this.get('oz', t) - sn * this.get('ox', t)) * s);
+      return at.add(new T.Vector3(0, s * (DIM.torsoLen + DIM.headR * 1.1 + this.get('neck', t)), 0).applyAxisAngle(X, this.get('bend', t) * DEG).applyQuaternion(q));
+    }
     const hip = s * (DIM.ankleH + LEG * this.get('hip', t)), up = s * (DIM.torsoLen + DIM.headR * 1.1 + this.get('neck', t)), b = lean + this.get('bend', t) * DEG;
     const fwd = this.get('oz', t) * s + Math.sin(lean) * hip + Math.sin(b) * up, left = this.get('ox', t) * s + Math.sin(roll) * hip + Math.sin(roll + this.get('side', t) * DEG) * up;
     return new T.Vector3(this.get('x', t) + sn * fwd + cs * left, this.height(t) + hip * Math.cos(lean) + up * Math.cos(b) + dy, this.get('z', t) + cs * fwd - sn * left);
   }
 
+  /** Arah badan di ruang set: hadapnya, lalu berguling, salto, dan berputar di pinggul. */
+  private bodyTurn(t: number) {
+    const q = new T.Quaternion().setFromAxisAngle(Y, this.get('yaw', t) * DEG), r = new T.Quaternion();
+    return q.multiply(r.setFromAxisAngle(Z, this.get('tumble', t) * DEG)).multiply(r.setFromAxisAngle(X, this.get('spin', t) * DEG)).multiply(r.setFromAxisAngle(Y, this.get('turn', t) * DEG));
+  }
+
   private cache = { t: NaN };
   private busy = NaN;
   /** Titik badan di dunia seperti yang tergambar (skala dihitung), untuk ditempeli benda atau tangan tokoh lain. */
-  part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3) {
+  part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3): T.Vector3 {
+    if (rough && !this.ghost) return this.shade.part(name, t, off);
     // Dipanggil dari pin tangan sendiri selagi menghitung: badan dan kepala frame ini sudah siap, pakai itu.
     if (this.cache.t !== t && this.busy !== t) { this.sample(t); this.cache.t = t; }
     const w = this.wp, s = this.home.scale, p = w.pelvis;
@@ -437,8 +460,15 @@ export class Human {
     return out.sub(p).multiplyScalar(s).add(p);
   }
 
+  /** Putaran dada atau kepala di dunia pada frame `t`. */
+  facing(what: 'chest' | 'head', t: number): T.Quaternion {
+    if (rough && !this.ghost) return this.shade.facing(what, t);
+    this.part('pelvis', t);
+    return (what === 'head' ? this.wp.headQ : this.wp.torsoQ).clone();
+  }
   /** Letak dan putaran benda yang dipegang tangan ini, di dunia. `pinch` = di antara jempol dan telunjuk. `off` dan `turn` di ruang tangan. */
-  held(side: 'L' | 'R', t: number, by: Touch = 'palm', off: V3 = [0, 0, 0], turn?: T.Quaternion) {
+  held(side: 'L' | 'R', t: number, by: Touch = 'palm', off: V3 = [0, 0, 0], turn?: T.Quaternion): { p: T.Vector3; q: T.Quaternion } {
+    if (rough && !this.ghost) return this.shade.held(side, t, by, off, turn);
     const p = this.part(by === 'pinch' ? `${side}tip` : by === 'wrist' ? `${side}wrist` : side, t, off), q = this.handQ[side === 'L' ? 0 : 1].clone();
     return { p, q: turn ? q.multiply(turn) : q };
   }
@@ -446,7 +476,8 @@ export class Human {
    * Benda pipih (koin, kartu, surat) yang dicubit di tepi bawahnya: tengahnya `out` meter di atas cubitan. Mukanya (+z) menghadap sisi
    * jempol, atau sisi telunjuk bila `back`. `turn` = berputar di bidangnya, derajat.
    */
-  pinched(side: 'L' | 'R', t: number, out: number, o: { back?: boolean; turn?: number } = {}) {
+  pinched(side: 'L' | 'R', t: number, out: number, o: { back?: boolean; turn?: number } = {}): { p: T.Vector3; q: T.Quaternion } {
+    if (rough && !this.ghost) return this.shade.pinched(side, t, out, o);
     const i = side === 'L' ? 0 : 1, p = this.part(`${side}tip`, t), q = this.handQ[i], tips = fingertips(i ? -1 : 1, this.fingers(i, t));
     const n = tips.thumb.clone().sub(tips.index).normalize().multiplyScalar(o.back ? -1 : 1), up = new T.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize();
     if (o.turn) up.applyAxisAngle(n, o.turn * DEG);
@@ -456,7 +487,9 @@ export class Human {
   /** Titik sentuh tangan di ruang tangan: tengah telapak, atau di antara ujung jempol dan telunjuk. */
   private touch(i: 0 | 1, by: Touch, t: number, out: T.Vector3) {
     if (by === 'wrist') return out.set(0, 0, 0);
-    return by === 'palm' ? out.copy(GRASP) : out.copy(fingertips(i ? -1 : 1, this.fingers(i, t)).mid);
+    if (by === 'palm') return out.copy(GRASP);
+    const tips = fingertips(i ? -1 : 1, this.fingers(i, t));
+    return out.copy(by === 'index' ? tips.index : tips.mid);
   }
   private fingers(i: 0 | 1, t: number) {
     const after = Math.min(t, this.cutBefore(t) + 1e-3), when = Math.max(t - 0.4, after), o = {} as Record<HandKey, number>;
@@ -466,6 +499,7 @@ export class Human {
 
   /** Ruas badan di ruang set, untuk diperiksa terhadap benda padat: badan, kepala, lengan, telapak, tungkai, kaki. */
   bones(t: number): Bone[] {
+    if (rough && !this.ghost) return this.shade.bones(t);
     this.part('pelvis', t);
     const w = this.wp, s = this.home.scale, m = this.space?.(t), inv = m ? m.clone().invert() : null, p = (q: T.Vector3) => { const o = q.clone().sub(w.pelvis).multiplyScalar(s).add(w.pelvis); return inv ? o.applyMatrix4(inv) : o; };
     const palm = (i: 0 | 1) => w.hand[i].clone().add(new T.Vector3(0, -0.008, 0.075).applyQuaternion(this.handQ[i])), both = [0, 1] as const, nm = ['kiri', 'kanan'];
@@ -492,11 +526,51 @@ export class Human {
   /** Pose dan wajah pada frame `t`. */
   sample(t: number): WorldPose {
     const outer = inside[inside.length - 1], kept = outer && !outer.elastic ? SCRATCH.map((q) => q.clone()) : null;
+    this.bent = this.steady && !rough && this.rows ? this.settled(t) : null;
     inside.push(this);
     try { return this.solve(t); } finally {
       inside.pop();
       if (kept) SCRATCH.forEach((q, i) => q.copy(kept[i] as never));
     }
+  }
+  /** Putaran siku (kiri, kanan) pada hitungan terakhir, dan yang dipaksakan karena sikunya sedang berpindah sisi. */
+  private readonly turned: [number, number] = [0, 0];
+  private bent: [number | undefined, number | undefined] | null = null;
+  /** Putaran siku mentah per frame bulat, dihitung sekali. */
+  private readonly turns = new Map<number, [number, number]>();
+  private readonly ghost: boolean = false;
+  private twin?: Human;
+  /** Badan bayangan: akting yang sama, hasil hitungannya sendiri. */
+  private get shade(): Human {
+    return (this.twin ??= Object.assign(Object.create(this) as Human, { wp: createWorldPose(), handQ: [new T.Quaternion(), new T.Quaternion()], slip: [0, 0], turned: [0, 0], sight: { on: false, miss: 0 }, squash: { ...this.squash }, params: { ...this.params }, cache: { t: NaN }, busy: NaN, around: undefined, bent: null, ghost: true }));
+  }
+  private turnAt(n: number) {
+    let q = this.turns.get(n);
+    if (!q) {
+      rough++;
+      try { const s = this.shade; s.sample(clamp(n, this.from, this.to)); q = [s.turned[0], s.turned[1]]; } finally { rough--; }
+      this.turns.set(n, q);
+    }
+    return q;
+  }
+  /**
+   * Jalan lengan yang bebas kadang berpindah sisi: di satu frame siku paling dekat ada di bawah, di frame berikutnya di samping. Di
+   * sekitar perpindahan itu sikunya dibuat berputar halus. Jauh dari situ hasilnya persis hitungan mentahnya.
+   */
+  private settled(t: number): [number | undefined, number | undefined] | null {
+    const out: [number | undefined, number | undefined] = [undefined, undefined], low = Math.floor(t), high = Math.ceil(t);
+    for (const i of [0, 1] as const) {
+      let sum = 0;
+      for (let n = low - SPAN; n < high + SPAN; n++) {
+        if (this.cuts.some((c) => c > n && c <= n + 1)) { if (n + 0.5 < t) { sum = 0; continue; } break; }
+        const a = this.turnAt(n)[i], b = this.turnAt(n + 1)[i], d = Math.atan2(Math.sin(b - a), Math.cos(b - a)), u = (t - n - 0.5) / SPAN;
+        if (Math.abs(d) > JUMP && Math.abs(u) < 1) sum += d * (smoothstep(-1, 1, u) - (u > 0 ? 1 : 0));
+      }
+      if (!sum) continue;
+      const a = this.turnAt(low)[i], b = this.turnAt(high)[i], d = Math.atan2(Math.sin(b - a), Math.cos(b - a)), u = t - low;
+      out[i] = (Math.abs(d) > JUMP ? (u < 0.5 ? a : b) : a + d * u) + sum;
+    }
+    return out[0] === undefined && out[1] === undefined ? null : out;
   }
   private solve(t: number): WorldPose {
     const after = Math.min(t, this.cutBefore(t) + 1e-3), g = (k: BodyKey, late = 0) => this.get(k, Math.max(t - late, after)), s = this.home.scale, wp = this.wp;
@@ -544,7 +618,8 @@ export class Human {
       wp.torsoQ.premultiply(qSpace); wp.headQ.premultiply(qSpace);
     } else qSpace.identity();
     const bodyQ = qBody.premultiply(qSpace), chestQ = qChest.premultiply(qSpace), pelvis = wp.pelvis;
-    this.squash.floor = m ? vb.set(g('x'), this.home.y, g('z')).applyMatrix4(m).y : this.home.y;
+    const own = this.elastic ? this.home.y : this.floorAt(t);
+    this.squash.floor = m ? vb.set(g('x'), own, g('z')).applyMatrix4(m).y : own;
     const back = m && this.surface ? mInv.copy(m).invert() : null, on = this.floorAt(t);
     /** Tinggi sendi di atas permukaan di bawahnya, setelah diangkat bila kurang dari `gap`. */
     const above = (p: T.Vector3, gap: number) => {
@@ -581,11 +656,13 @@ export class Human {
         f.z += 0.3 * Math.max(0, 1 - len / Math.max(0.05, r));
         f.normalize().multiplyScalar(r * LEG);
         f.x *= sd;
+        // Lutut menekuk ke depan paha: kaki menggantung = ke depan, kaki terangkat ke depan = ke atas.
+        const knee = this.elastic ? new T.Vector3(sd * 0.22, 0.1, 1) : new T.Vector3(sd * 0.22, f.z / (r * LEG), Math.max(0.05, -f.y / (r * LEG)));
         f.applyQuaternion(bodyQ).add(hipJ);
         const down = g(`${k}ft` as BodyKey) * DEG, tdir = new T.Vector3(sd * 0.12, Math.sin(down), Math.cos(down)).applyQuaternion(bodyQ).normalize();
         ground.lerp(f, free);
         toe.lerp(tdir, free).normalize();
-        pole.lerp(new T.Vector3(sd * 0.22, 0.1, 1).applyQuaternion(bodyQ), free);
+        pole.lerp(knee.applyQuaternion(bodyQ), free);
       }
       if (this.surface) {
         const least = (0.012 - above(ground, s * DIM.ankleH) / s) / DIM.footLen;
@@ -598,7 +675,7 @@ export class Human {
         if (w <= 0) continue;
         this.pinned(p, t, vb, m, pelvis, s);
         ground.lerp(vb, w); legStretch = Math.max(legStretch, p.stretch);
-        if (p.pitch !== undefined) toe.lerp(new T.Vector3(0, Math.sin(p.pitch * DEG), Math.cos(p.pitch * DEG)).applyQuaternion(bodyQ), w).normalize();
+        if (p.pitch !== undefined) { const a = (typeof p.pitch === 'number' ? p.pitch : p.pitch(t)) * DEG; toe.lerp(new T.Vector3(0, Math.sin(a), Math.cos(a)).applyQuaternion(bodyQ), w).normalize(); }
       }
       limb(hipJ, ground, DIM.thigh, DIM.shin, pole, legStretch, wp.knee[i], wp.ankle[i]);
       wp.toe[i].copy(wp.ankle[i]).addScaledVector(toe, DIM.footLen);
@@ -666,7 +743,7 @@ export class Human {
    */
   private arm(t: number, i: 0 | 1, shoulder: T.Vector3, want: T.Vector3, pole: T.Vector3, swivel: number, m?: T.Matrix4) {
     const { wp } = this, s = this.home.scale, sd = i ? -1 : 1, pelvis = wp.pelvis, bend = this.fingers(i, t), touch = this.touch(i, 'palm', t, new T.Vector3());
-    let held = 0, by: Touch = 'palm', along: T.Vector3 | null = null;
+    let held = 0, by: Touch = 'palm', along: T.Vector3 | null = null, firm = 1;
     for (const p of this.pins) {
       if (p.limb !== SIDES[i]) continue;
       const w = Math.min(1, this.hold(p, t));
@@ -679,13 +756,13 @@ export class Human {
       pole.lerp(way.applyQuaternion(wp.torsoQ), w);
       arcHand(want, goalAt, w, shoulder, wp.torsoQ, sd);
       touch.lerp(this.touch(i, p.by, t, tip), w);
-      if (w > 0.5 || !along) along = p.along ? p.along(t).clone().normalize() : along;
+      if (p.along && (w > 0.5 || !along)) { along = p.along(t).clone(); firm = Math.min(1, along.length()); if (firm > 1e-3) along.normalize(); else along = null; }
       if (w > held) { held = w; by = p.by; }
     }
     const room = this.room(t), wrist = new T.Vector3().copy(want).addScaledVector(vc.subVectors(want, shoulder).normalize(), -touch.length()), q = this.handQ[i], bow = new T.Vector3(), end = new T.Vector3();
     for (let k = 0; k < 5; k++) {
       end.copy(wrist); bow.copy(pole);
-      clearArm(sd, shoulder, end, bow, DIM.upperArm, WRIST, room);
+      this.turned[i] = clearArm(sd, shoulder, end, bow, DIM.upperArm, WRIST, room, 1, this.bent?.[i]);
       limb(shoulder, end, DIM.upperArm, WRIST, bow, 1, wp.elbow[i], wp.hand[i]);
       hz.subVectors(wp.hand[i], wp.elbow[i]).normalize();
       // Jempol di sisi tekuk siku: tangan yang menggantung, jempolnya ke depan.
@@ -695,7 +772,7 @@ export class Human {
       if (along) {
         // Menggenggam batang: lubang kepalannya searah batang itu, pergelangan menekuk seperlunya.
         const flipped = along.dot(hx) < 0 ? -1 : 1;
-        hx.lerp(va.copy(along).multiplyScalar(flipped), held).normalize();
+        hx.lerp(va.copy(along).multiplyScalar(flipped), held * firm).normalize();
         hz.addScaledVector(hx, -hz.dot(hx)).normalize();
       }
       hx.multiplyScalar(-sd);
@@ -741,7 +818,7 @@ export class Human {
       const wide = y - twist, spine = clamp(Math.sign(wide) * Math.max(0, Math.abs(wide) - 38) * 0.45, -J.spine, J.spine);
       return { y: clamp(y, twist + spine - J.headYaw, twist + spine + J.headYaw), p: clamp(p, -J.headDown - 0.7 * Math.max(0, lean), J.headUp - 0.7 * lean), spine };
     };
-    const calm = fit(hy, hp), rest = { x: this.face.ch.lookX.at(t), y: this.face.ch.lookY.at(t), ty: calm.y - hy, tp: calm.p - hp, spine: 0, miss: 0 };
+    const calm = fit(hy, hp), flat = this.get('spin', t) || this.get('tumble', t) ? this.bodyTurn(t).invert() : null, rest = { x: this.face.ch.lookX.at(t), y: this.face.ch.lookY.at(t), ty: calm.y - hy, tp: calm.p - hp, spine: 0, miss: 0 };
     let last = -1;
     const list = this.gazes;
     for (let i = 0; i < list.length; i++) if (list[i].t <= t && (last < 0 || list[i].t >= list[last].t)) last = i;
@@ -750,8 +827,11 @@ export class Human {
     const now = list[last], prev = list.filter((q) => q.t < now.t).sort((a, b) => b.t - a.t)[0], u = reach('soft', (t - now.t) / now.d), uh = now.d > 0.2 ? reach('soft', (t - now.t - 0.6) / (now.d * 1.9 + 2)) : u;
     const aim = (q: Gaze | undefined, when: number) => {
       if (!q?.to) return rest;
-      const at = Array.isArray(q.to) ? new T.Vector3(...q.to) : q.to(when).clone(), from = this.headAt(when), dx = at.x - from.x, dz = at.z - from.z, dy = at.y - from.y;
-      let a = Math.atan2(dx, dz) - yaw;
+      const at = Array.isArray(q.to) ? new T.Vector3(...q.to) : q.to(when).clone(), from = this.headAt(when);
+      let dx = at.x - from.x, dz = at.z - from.z, dy = at.y - from.y;
+      // Orang yang berbaring: arahnya diukur dari badannya, bukan dari lantai.
+      if (flat) { at.set(dx, dy, dz).applyQuaternion(flat); dx = at.x; dy = at.y; dz = at.z; }
+      let a = Math.atan2(dx, dz) - (flat ? 0 : yaw);
       a = Math.atan2(Math.sin(a), Math.cos(a)) / DEG;
       const b = Math.atan2(dy, Math.hypot(dx, dz)) / DEG;
       const share = (d: number, ease: number) => { const most = q.head * d, need = Math.sign(d) * Math.max(0, Math.abs(d) - ease); return Math.abs(most) > Math.abs(need) ? most : need; };

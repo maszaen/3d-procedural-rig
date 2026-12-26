@@ -6,14 +6,14 @@ hanya cara menggerakkannya.
 
 Semuanya milik aplikasi dan dipakai film mana pun lewat `rigmo/...`. Folder film hanya berisi cerita: urutan adegan, pose, kamera,
 dan penempatan. Butuh gerak, benda, kesibukan, atau bunyi yang belum ada? Tambahkan ke modul di bawah, lalu pakai dari sana.
-Contoh lengkap: `projects/the_last_bloom/skrip/jembatan/` (film biasa) dan `projects/jack_benny/skrip/kunci/` (kartun).
+Contoh lengkap: `projects/the_last_bloom/skrip/jembatan/` dan `semalam/` (film biasa, luar dan dalam ruangan) dan `projects/jack_benny/skrip/kunci/` (kartun).
 
 ## Badan sungguhan atau badan karet
 
 | | Film biasa (bawaan) | Kartun (`elastic: true` di `Stage`) |
 | --- | --- | --- |
 | Lengan | Panjangnya tetap, siku berbatas, selalu lewat di luar kepala, badan, dan benda padat | Memanjang seperti karet, sendi bebas |
-| Tangan | Berjari: `hand(t, 'R', 'cubit', 6, { roll, flex, dev })`, sebelas bentuk di `HAND_SHAPES` | Bola tanpa jari |
+| Tangan | Berjari: `hand(t, 'R', 'cubit', 6, { roll, flex, dev })`, dua belas bentuk di `HAND_SHAPES` | Bola tanpa jari |
 | Tatapan | Sampai ke sasarannya: mata dulu, lalu kepala, lalu punggung ikut berputar | Kepala ikut sebesar `head` |
 | Kaki | Kiri dan kanan bergantian, kedua telapak sempat menapak bersama. `stride: 3.2` = orang berjalan di 24 frame per detik | Langkah secepat kilat |
 | Cara bergerak | `'soft'`, `pace: 1` | `'snap'`, `'pop'`, `pace: 1.4` |
@@ -28,6 +28,25 @@ rekrut.pin('L', f(18), f(70), pagar, { by: 'palm' }).hand(f(18), 'L', 'genggam',
 prop(silverDollar, (t) => kapten.pinched('R', t, 0.019));                    // benda pipih dicubit di tepinya
 stage.footsteps(kapten, 'langkah', f(0), f(90), (t) => keras(t));            // bunyi tepat saat sepatunya menapak
 ```
+
+Siku yang harus berpindah sisi (dari bawah ke samping, karena jalannya tertutup badan atau meja) berputar halus selama setengah
+detik, tidak meloncat. Itu otomatis untuk semua pemeran bernama.
+
+Pergelangan dicari dengan `findGrip`, bukan ditebak:
+
+```ts
+findGrip(jack, f(12), 'R', letakSelimut, { shape: 'santai', fingers: [0.7, -0.2, -0.5], back: [0, 1, 0] })[0];
+// { turn: 20, roll: 28, flex: 6, dev: 5, shaky: 4, slip: 0, off: 11 }  →  .pose(t, { re: 20 }).hand(t, 'R', 'santai', 9, { roll: 28, flex: 6, dev: 5 })
+```
+
+## Di dalam ruangan
+
+Ruangan ditaruh di dalam bangunan yang sudah ada di map atau di tempat kosong, lalu disinari lampunya sendiri: `new Lamps(stage, { glows: 4,
+beams: 2 })`. Jumlahnya tetap sepanjang film, jadi satu lampu dipakai bergantian per shot. Kulit, rambut, dan baju memakai shader fisika
+yang sama: sisi yang membelakangi lampu gelap dan bayangan jeruji jatuh di muka, tapi warna kulitnya tetap terbaca. Mata, alis, dan
+mulut tidak ikut cahaya. Kalau mukanya kurang terbaca: `lamps.fill` di shot itu, atau `Character Fill` di look-nya.
+
+Tiap shot boleh punya look sendiri: `look: shotLooks(stage, 'malam_biru', { gudang: 'bulan_ruang' })` di `scene.ts` menulisnya sebagai klip look biasa.
 
 ## Film baru
 
@@ -64,13 +83,17 @@ export default { project: 'project', title: 'Judul', map: 'copper_valley', look:
 | Pemain | `sim/acting/human`, `hen`, `horse` | `Human`, `Hen` (`gape` = paruh menganga), `HorseActor`: kuda yang mengunyah, mengibas, kaget, menoleh |
 | Wajah | `sim/acting/faces` | `FACES`, namanya `rasa.nomor` |
 | Tangan dan sendi | `sim/acting/handshapes`, `anatomy` | `HAND_SHAPES`, batas sendi `JOINT`, benda padat `solidBox` dan `solidRod` |
+| Mencari pegangan | `sim/acting/grip` | `findGrip`: sudut siku dan pergelangan yang wajar dan tidak gampang terbalik untuk satu pegangan |
+| Duduk, berlutut, berbaring | `sim/acting/postures` | `sit`, `kneel`, `lie`, `legsUp` (kaki di atas meja). Dihitung dari tinggi dudukannya, jadi pinggul dan telapak tepat di tempatnya |
 | Diam yang hidup | `sim/acting/idle` | `stand` (berdiri, melirik, pindah tumpuan), `breathe` (napas yang kelihatan) |
 | Kamera meluncur | `sim/acting/rail` | `orbit` (mengitari orang), `path` (titik lewat beberapa kunci), `rail` (nilai) |
 | Tali dan ayunan | `studio/acting/ropes`, `sim/acting/dangle` | `HangRope`, `WristBonds`, `Pendant`, `lashing`, dan `Dangle` untuk yang menggantung apa saja |
 | Papan pengungkit | `sim/acting/platform` | `stage.lever(...)`: miring dan melentur bersama orang di atasnya |
-| Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `drummer` |
+| Tentara | `studio/acting/drill` | `salute`, `orderArms` (senapan di samping kaki), `aimRifle` (siap sampai membidik), `carryLantern`, `drummer` |
+| Lampu dan ruangan | `studio/acting/lamps` | `Lamps`: `glow` (lentera, lampu, api), `beam` (bulan lewat jendela, dengan bayangan jerujinya), `fill` (cahaya lembut dari arah lensa), `flicker` |
 | Gerak jadi | `sim/acting/moves` | `flat`, `head`, `wave`, `wobble`, `arc`, `swoop`, `lasso`, `grip`, `betweenHands`, `munch`, `snore` |
-| Lari dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |
+| Lari sungguhan | `sim/acting/gait` | `sprint(jack, dari, sampai, jalur, { arms })`: telapak menapak dan diam, badan melayang di antara dua langkah. `steps` untuk bunyinya |
+| Lari kartun dan kejar-kejaran | `sim/acting/run` | `run`, `runHen`, `wheel` (kaki berputar di tempat), `loop`, `pacer` (laju bertahap), `Oval` (keliling sesuatu, dengan kamera pendamping), `creep` |
 | Dialog | `sim/acting/dialog` | `say`, `queue` (ucapan berurutan), `on` (frame saat satu kata terucap), `secs`, `lend` (suara untuk warga) |
 | Benda | `sim/acting/things` | `prop` (lepas), `wear` (di kepala), `onLens` (di lensa), `band` (karet), `swing` (tali lompat) |
 | Warga | `studio/acting/crowd`, `activities` | 25 kesibukan siap pakai: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, bersulang, kejar ayam, dan lainnya. Menoleh kalau ada bunyi di `loud` |
@@ -136,6 +159,10 @@ di tengah jatuh, duduk, atau berguling.
 - `Crowd` dibuat sesudah semua adegan ditulis, karena warganya mendengar bunyi dari seluruh film. `stage.open()` paling akhir.
 - Titik yang dikembalikan fungsi letak selalu vektor baru, jangan satu vektor yang sama yang diubah-ubah.
 - `part()` mengembalikan titik dunia, kamera dan tatapan memakai ruang set: bungkus dengan `inSet(...)`. `headAt()` sudah ruang set.
+- Tangan yang terbalik atau terlepas sebentar biasanya ada di tepi batas sendi: sasarannya terlalu dekat badan atau terlalu jauh.
+  Geser badannya, lalu cari lagi dengan `findGrip`.
+- `sprint` yang membuka sebuah shot dimulai di `f(0)`. Jalurnya memutari sudut meja dengan jarak satu langkah, dan lajunya naik pelan
+  supaya langkah pertamanya pendek.
 - `layer` dengan `set: true` menutupi posenya. Sebelum lapisannya habis, taruh posenya di tempat yang sama supaya orangnya tidak melompat balik.
 - Mata tidak boleh terpejam di frame pertama sebuah gambar. Kedipan sendiri sudah menjauhi potongan, `blink` yang ditulis tangan juga harus.
 

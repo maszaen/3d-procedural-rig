@@ -68,6 +68,10 @@ export const CAST: Look[] = [
   // ── Fort Redrock garrison (Copper Valley, 1887) ──
   { id:'farmer_jack', name:'Jack', role:'Flower Farmer', outfit:'Faded blue work shirt, sleeves rolled up, brown suspenders, no hat', shirt:'#7e9fba', trim:'#5b7a94', pants:'#665040', hair:'#6b4329', skin:'#dca37c', scale:1,
     face:{brow:'#37231a'} },
+  { id:'farmer_wife', body:'female', name:'Jack\'s Wife', role:'Flower Farmer, Mother of Bunga', outfit:'Dusty rose work dress, linen apron, sleeves rolled up, low bun', shirt:'#a8655c', trim:'#efe3c8', pants:'#97574f', hair:'#5a3320', skin:'#e2ab86', scale:0.95,
+    face:{lashes:true, brow:'#3f2417'} },
+  { id:'farmer_bunga', name:'Bunga', role:'Daughter of Jack, 6', outfit:'Cream nightgown, two braids with red ribbons', shirt:'#eadfc6', trim:'#c8402f', pants:'#eadfc6', hair:'#744326', skin:'#e8b48f', scale:0.66,
+    face:{lashes:true, freckles:true, brow:'#5a3420'} },
   { id:'redrock_captain', name:'Captain', role:'Commander of Fort Redrock', outfit:'Dark green coat with gold trim and shoulder boards, officer hat, cream gloves', shirt:'#3e5f52', trim:'#20352d', pants:'#3c4843', hair:'#8b8378', skin:'#e3b391', scale:1.05,
     face:{mustache:'#7c7469', handlebar:true, brow:'#6a6258'} },
   { id:'redrock_sergeant', body:'muscular', name:'Sergeant', role:'Sergeant of the Redrock Guard', outfit:'Green uniform, gold sleeve stripes, guard cap', shirt:'#4d7061', trim:'#2c443a', pants:'#454f4a', hair:'#5b3a24', skin:'#d29a74', scale:1.1,

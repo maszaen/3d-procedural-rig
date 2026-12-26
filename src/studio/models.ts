@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Rig } from '../sim/rig';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
+import { Drape, type DrapePose } from './drape';
 import { BOOT, LEATHER, BRASS, PIECES, SOLE, Shapes, inkHull, outfitOf, shapeBody, starShape, torsoShellGeometry, usesTorsoShell, type PieceCtx } from './wardrobeParts';
 /**
  * Gabungkan mesh kostum statis per (induk × material × bayangan) jadi satu mesh → draw call per aktor turun drastis.
@@ -39,23 +40,24 @@ export class Wardrobe {
   private tails: THREE.Mesh<THREE.CylinderGeometry>[] = [];
   private hem?: { skirt: THREE.Mesh; inverse: THREE.Quaternion; knee: THREE.Vector3 };
   private shoes=[new THREE.Group(),new THREE.Group()];
+  private drapes: Drape[] = [];
   constructor(readonly look:Look, readonly view:StickmanView) {
     const outfit=outfitOf(look), base=outfit.base;
     const shape=look.body??'default';
     const v=view,b=new Shapes(shape!=='default'),h=v.headGroup,j=this.jacket;
     v.group.scale.setScalar(look.scale);v.group.add(j,...this.shoes);
     v.face.style=look.face??{};v.face.invalidate();
-    const body=b.material(look.shirt), pants=b.material(look.pants), skin=b.material(look.skin);
+    const body=b.material(look.shirt), pants=b.material(look.pants), skin=b.skin(look.skin);
     for(const m of [v.torsoCyl,v.chestCap,v.pelvisCap])m.material=body;
     if(base.pelvisPants)v.pelvisCap.material=pants;
-    (v.headBall.material as THREE.MeshToonMaterial).color.set(look.skin);
+    (v.headBall.material as THREE.MeshStandardMaterial).color.set(look.skin);
     h.traverse(o=>{if(o instanceof THREE.Mesh && (o.name==='Ear'||o.name==='Hair'))o.material.color.set(o.name==='Ear'?look.skin:look.hair);});
     if(base.plainHair){
       const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry>|undefined, tint=hair?.geometry.attributes.color;
       if(hair&&tint){hair.geometry=hair.geometry.clone();const c=hair.geometry.attributes.color;for(let i=0;i<c.count;i++){const k=.62+1.35*(tint.getX(i)+tint.getY(i)+tint.getZ(i))/3;c.setXYZ(i,k,k,k);}}
     }
     if(base.fx==='blackwood'){
-      const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshToonMaterial>;
+      const hair=h.getObjectByName('Hair') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
       // Keep the base hairstyle, remove the baked copper colour on the two new looks.
       const baseCol=hair.geometry.attributes.color;
       for(let i=0;i<baseCol.count;i++){
@@ -64,8 +66,9 @@ export class Wardrobe {
       }
       // Keep Rigmo's face and expressions. Use soft wrap on the shadow side,
       // with a grazing sheen on the wool. Both compile into the existing draw.
-      const face=v.headBall.material as THREE.MeshToonMaterial;
-      face.onBeforeCompile=shader=>{
+      const face=v.headBall.material as THREE.MeshStandardMaterial, skinLight=face.onBeforeCompile;
+      face.onBeforeCompile=(shader,renderer)=>{
+        skinLight.call(face,shader,renderer);
         shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
           outgoingLight=outgoingLight*.66+diffuseColor.rgb*vec3(.049,.055,.072);
           #include <opaque_fragment>
@@ -181,6 +184,10 @@ export class Wardrobe {
       },
       addTail:(m)=>{this.tails.push(m);},
       setHem:(skirt)=>{this.hem={skirt,inverse:new THREE.Quaternion(),knee:new THREE.Vector3()};},
+      drape:(cloth,o={})=>{
+        const side=(hex:string)=>{const m=b.material(hex).clone();m.side=THREE.DoubleSide;return m;};
+        this.drapes.push(new Drape(v.group,{...o,cloth:side(cloth),apron:o.apron?side(o.apron):undefined,ink:(v as unknown as {outlineMat:THREE.Material}).outlineMat}));
+      },
     };
     for(const id of outfit.pieces)PIECES[id]?.build(ctx);
     shapeBody(j,shape);
@@ -211,6 +218,7 @@ export class Wardrobe {
   updateWorld(wp:{pelvis:THREE.Vector3;neckBase:THREE.Vector3;torsoQ:THREE.Quaternion;soleAnkle:THREE.Vector3[];soleToe:THREE.Vector3[]},tilt=false) {
     this.jacket.position.copy(wp.pelvis).lerp(wp.neckBase,0.5);this.jacket.quaternion.copy(wp.torsoQ);
     this.dressStride();
+    for(const d of this.drapes)d.update(wp as unknown as DrapePose);
     for(let i=0;i<this.tails.length;i++){
       const knee=this.view.knees[i].position.clone().sub(this.jacket.position).applyQuaternion(wp.torsoQ.clone().invert());
       const tail=this.tails[i];

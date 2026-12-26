@@ -40,7 +40,7 @@ export class Crowd {
 
   /** Warga baru di (x, z), menghadap `yaw`. */
   person({ id, look, wear, scale = 1, seed = 1 }: Folk, x: number, z: number, yaw: number, y = 0) {
-    const h = new Human(id, { x, y, z, yaw, scale, seed, space: this.stage.ground, elastic: this.stage.elastic }), base = CAST.find((c) => c.id === look);
+    const h = new Human(id, { x, y, z, yaw, scale, seed, space: this.stage.ground, elastic: this.stage.elastic, steady: false }), base = CAST.find((c) => c.id === look);
     if (!base) throw new Error(`Pemeran "${look}" tidak ada di src/studio/cast.ts`);
     h.solids = this.stage.solids;
     this.stage.extras.push({ h, look: { ...base, ...wear, scale } });

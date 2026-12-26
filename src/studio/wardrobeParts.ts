@@ -10,6 +10,7 @@
  * topi memakai warna aslinya. Jadi rompi Walt yang dipakai Eli berwarna rompi Eli, topi krem Walt tetap krem.
  */
 import * as THREE from 'three';
+import { characterMaterial } from '../sim/toon';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
 
@@ -27,6 +28,12 @@ export class Shapes {
       m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.88 });
       this.palette.set(hex, m);
     }
+    return m;
+  }
+  /** Kulit memakai bahan yang sama dengan kepala, jadi muka, tangan, dan lengan satu warna di terang maupun di bayangan. */
+  skin(hex: string) {
+    const m = characterMaterial({ color: hex, keep: 0.08 });
+    this.palette.set(hex, m);
     return m;
   }
   mesh(parent: THREE.Object3D, g: THREE.BufferGeometry, c: string, x = 0, y = 0, z = 0) {
@@ -123,6 +130,8 @@ export interface PieceCtx {
   bandana(color: string, mask?: boolean): void;
   addTail(m: THREE.Mesh<THREE.CylinderGeometry>): void;
   setHem(skirt: THREE.Mesh): void;
+  /** Rok panjang yang mengikuti kedua kaki (src/studio/drape.ts). */
+  drape(cloth: string, o?: { apron?: string; long?: number; hem?: number; pleats?: number }): void;
 }
 export interface Piece {
   cat: PieceCat;
@@ -352,6 +361,41 @@ export const PIECES: Record<string, Piece> = {
           new THREE.Vector3(x * .85, -.19, -.155), new THREE.Vector3(x + .015 * Math.cos(k), -.338 + .04 * Math.sin(k), -.181)]);
         b.mesh(locks, new THREE.TubeGeometry(path, 12, .029, 8), k % 2 ? look.hair : '#502b29', 0, 0, 0);
       }
+    },
+  },
+  'hair.homeBun': {
+    cat: 'hair',
+    label: 'Low Bun with Loose Strands (Farmer\'s Wife)',
+    build: ({ b, h, look }) => {
+      b.oval(h, look.hair, 0, -.075, -.168, .084, .078, .062);
+      for (let k = 0; k < 5; k++) { const a = k * 1.26 + .4; b.oval(h, look.hair, Math.cos(a) * .042, -.075 + Math.sin(a) * .04, -.206, .036, .021, .022).rotation.z = a + 1.57; }
+      b.tube(h, '#b9a27a', 0, -.04, -.13, .062, .066, .016).rotation.x = -.7;
+      // Beberapa helai lepas di pelipis dan tengkuk.
+      for (const s of [-1, 1]) {
+        const strand = (pts: number[][], r: number) => b.mesh(h, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x * s, y, z))), 14, r, 7), look.hair, 0, 0, 0);
+        strand([[.142, .09, .098], [.166, .02, .082], [.168, -.05, .073], [.156, -.108, .082]], .0095);
+        strand([[.16, .06, .04], [.176, -.01, .034], [.171, -.07, .02]], .0115);
+        strand([[.06, -.13, -.13], [.074, -.18, -.126], [.066, -.215, -.134]], .0075);
+      }
+    },
+  },
+  'hair.braids': {
+    cat: 'hair',
+    label: 'Two Braids with Ribbons (Bunga)',
+    build: ({ b, h, look }) => {
+      for (const s of [-1, 1]) {
+        b.oval(h, look.hair, s * .128, -.03, -.088, .068, .084, .072);
+        for (let k = 0; k < 7; k++) {
+          const u = k / 6, r = .036 - .012 * u;
+          for (const q of [-1, 1]) b.oval(h, look.hair, s * (.166 + .014 * Math.sin(u * 3)) + q * r * .36, -.088 - k * .037 - (q > 0 ? .012 : 0), -.052 + .085 * u, r * .8, r * .92, r * .86).rotation.z = q * .5;
+        }
+        const x = s * .172, y = -.352, z = .04;
+        b.oval(h, look.trim, x, y, z, .015, .013, .015);
+        for (const q of [-1, 1]) { b.oval(h, look.trim, x + q * .026, y + .004, z + .004, .024, .015, .009).rotation.z = q * .45; b.oval(h, look.trim, x + q * .013, y - .034, z + .003, .0085, .029, .005).rotation.z = q * .32; }
+        b.oval(h, look.hair, x, y - .036, z, .017, .034, .017);
+      }
+      // Belahan tengah: dua sisir rambut di dahi.
+      for (const s of [-1, 1]) b.oval(h, look.hair, s * .072, .128, .092, .082, .05, .062).rotation.z = -s * .42;
     },
   },
   'hair.executive': {
@@ -585,6 +629,29 @@ export const PIECES: Record<string, Piece> = {
       b.tube(j, '#8e1c2d', 0, -0.51, 0, 0.255, 0.262, 0.05, 0.86);
       b.tube(j, look.trim, 0, -0.17, 0, 0.152, 0.153, 0.02, 0.82);
       b.tube(j, look.trim, 0, 0.165, 0, 0.135, 0.14, 0.012, 0.82);
+    },
+  },
+  'dress.prairie': {
+    cat: 'outer',
+    label: 'Long Work Dress with Apron (Farmer\'s Wife)',
+    build: (c) => {
+      const { b, j, look, front } = c;
+      c.drape(look.pants, { apron: '#e6dcc4', long: .94, hem: .15 });
+      for (let i = 0; i < 5; i++) b.oval(j, '#e4d6b8', 0, .14 - i * .058, front + .004, .0075, .0075, .005);
+      // Dada celemek, dua talinya, dan pita pinggangnya.
+      b.tube(j, '#e6dcc4', 0, -.168, 0, .1555, .1555, .036, .84);
+      b.box(j, '#e6dcc4', 0, -.055, front + .003, .17, .2, .008);
+      for (const s of [-1, 1]) { b.box(j, '#e6dcc4', s * .066, .1, front - .012, .026, .14, .01).rotation.set(-.24, 0, s * .06); b.oval(j, '#e6dcc4', s * .03, -.16, -.134, .036, .024, .013).rotation.z = s * .5; }
+    },
+  },
+  'dress.nightgown': {
+    cat: 'outer',
+    label: 'Child\'s Nightgown (Bunga)',
+    build: (c) => {
+      const { b, j, look, front } = c;
+      c.drape(look.shirt, { long: .84, hem: .102, pleats: 7 });
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.oval(j, look.trim, Math.sin(a) * .122, .18, Math.cos(a) * .1, .03, .013, .024); }
+      for (let i = 0; i < 3; i++) b.oval(j, look.trim, 0, .125 - i * .05, front + .004, .0075, .0075, .005);
     },
   },
   'dress.whitmore': {
@@ -1015,6 +1082,8 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   redrock_veteran: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
   redrock_drummer: { base: B({ shoes: 'cavalry', shoeColor: '#3a2a20', sewn: true }), pieces: ['hat.kepi', 'uniform.guard', 'belt.guard'] },
   farmer_jack: { base: B({ sleeves: 'rolled', pelvisPants: true, collar: 'shirt', shoes: 'cavalry', shoeColor: '#6b4329', sewn: true }), pieces: ['arms.bare', 'suspenders.brown', 'belt.western'] },
+  farmer_wife: { base: B({ sleeves: 'rolled', collar: 'shirt', shoes: 'cavalry', shoeColor: '#4b3326', plainHair: true, sewn: true }), pieces: ['arms.bare', 'dress.prairie', 'collar.ruth', 'hair.homeBun'] },
+  farmer_bunga: { base: B({ collar: 'shirt', shoes: 'low', shoeColor: '#8a5a3c', plainHair: true, sewn: true }), pieces: ['dress.nightgown', 'hair.braids'] },
   ww_samuel: { base: B({ fx: 'blackwood' }), pieces: ['belt.samuel', 'suspenders.samuel', 'hair.sideburns', 'watch.samuel'] },
   ww_lizzie: { base: B({ legs: 'bare', cuff: 'lace', fx: 'blackwood' }), pieces: ['belt.navy', 'dress.whitmore', 'hair.whitmore'] },
   de_cole: { base: B(), pieces: ['hat.de_cole', 'vest', 'belt.gunmetal', 'holster.right'] },

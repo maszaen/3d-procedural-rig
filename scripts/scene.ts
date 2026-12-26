@@ -13,14 +13,15 @@ if (!path) throw new Error('npm run scene -- <project>/<scene> [--kamera]');
 const [home, part] = path.split('/'), { default: film } = (await import(`../projects/${home}/skrip/${part}/scene.ts`)) as { default: FilmSource };
 const store = projectStore(process.cwd()), saved = store.get(film.project), old = saved && parseRigmoJson(JSON.stringify(saved)), made = film.build();
 const maps = old?.maps ?? [copyMap(baseMap(film.map).spec)], now = old?.projects.find((p) => p.id === made.id);
-const fresh = { ...made, mapId: now?.mapId ?? maps[0].id, look: now?.look ?? { preset: film.look ?? maps[0].look ?? 'map', values: {} } };
+const own = typeof film.look === 'object' ? film.look : { preset: film.look ?? maps[0].look ?? 'map', values: {} };
+const fresh = { ...made, mapId: now?.mapId ?? maps[0].id, look: now?.look ?? own };
 const over = flags.includes('--kamera') || !now;
 if (now && over) {
   const file = `projects/${film.project}/scenes/${made.id}.json`, bin = 'rigmo-data/trash';
   mkdirSync(bin, { recursive: true });
   if (existsSync(file)) copyFileSync(file, `${bin}/${new Date().toISOString().replace(/[:.]/g, '-')}_${made.id}.json`);
 }
-const scene = over ? { ...fresh, look: { preset: film.look ?? fresh.look.preset, values: {} } } : { ...now, summary: fresh.summary, duration: fresh.duration, aiStage: fresh.aiStage, audioMood: fresh.audioMood };
+const scene = over ? { ...fresh, look: film.look ? own : { preset: fresh.look.preset, values: {} } } : { ...now, summary: fresh.summary, duration: fresh.duration, aiStage: fresh.aiStage, audioMood: fresh.audioMood };
 const file: RigmoFile = {
   ...(old ?? { format: RIGMO_FORMAT_ID, version: RIGMO_VERSION, title: film.title, customCurvePresets: [] }),
   savedAt: new Date().toISOString(),

@@ -8,6 +8,7 @@
  */
 import type { V3 } from '../../sim/acting/human';
 import type { TakeKey } from '../../sim/acting/show';
+import type { LookClip, SceneLook } from '../../look/look';
 import { makeCurve } from '../curves';
 import { fstopToBlur, SceneBuilder, type TK } from '../filmKit';
 import type { AnyStage } from './stage';
@@ -23,6 +24,8 @@ export interface ActingSceneOpts {
   horses?: Record<string, string>;
   /** Berkas suara yang sudah jadi, di folder project. */
   audio?: `media/${string}`;
+  /** Grafis dari src/graphics/clips.ts di atas gambarnya, dalam frame shot. */
+  graphics?: Array<{ shot: string; from: number; to: number; id: string; data?: Record<string, string | number> }>;
 }
 
 const FPS = 24, sec = (f: number) => f / FPS;
@@ -58,6 +61,7 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
       focalKeys: zoom ? take.keys.map((k) => [sec(F(k.t)), k.mm]) : undefined, keys,
     });
   });
+  for (const { shot, from, to, id, data } of o.graphics ?? []) { const { f } = show.find(shot); b.graphic(sec(show.film(f(from))), sec(show.film(f(to))), id, data ?? {}); }
   if (o.audio) b.mix(0, sec(show.film24), o.audio);
   const film = b.build(sec(show.film24), { aspect: o.aspect ?? '16:9', summary: o.summary });
   film.cinematography.cameras.forEach((c, i) => {
@@ -67,4 +71,20 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
     if (stops.some((q) => q !== stops[0])) c.opticsKeys = take.shots.flatMap((s, j) => [0, Math.max(1, s.filmLen - 14)].map((d, n) => ({ id: `${c.id}_o${j}${n}`, frame: s.film0 + d, autoFocus: true, focusDist: c.focusDist, aperture: stops[j], motionBlur: 0, exposure: c.exposure, curve: makeCurve('sineInOut') })));
   });
   return film;
+}
+
+/**
+ * Look yang berganti tiap shot: klip penuh di timeline Look, sepanjang shotnya. Untuk scene yang berpindah tempat atau jam.
+ *
+ *   look: shotLooks(stage, 'senja', { kamar: 'lampu', jembatan: { preset: 'malam', values: { sunAzimuth: 80 } } })
+ */
+export function shotLooks(stage: AnyStage, base: string, by: Record<string, string | { preset: string; values?: LookClip['values'] }>): SceneLook {
+  const { show } = stage;
+  return {
+    preset: base, values: {},
+    clips: Object.entries(by).map(([name, look]) => {
+      const s = show.find(name), { preset, values } = typeof look === 'string' ? { preset: look, values: undefined } : look;
+      return { id: `${stage.id}_${name}`.replace(/\W/g, '_'), preset, name, f0: s.film0, f1: s.film0 + s.filmLen, fadeIn: 0, fadeOut: 0, strength: 1, ...(values && { values }) };
+    }),
+  };
 }

@@ -4,9 +4,13 @@ import * as T from 'three';
 import { fingertips, HandModel } from '../src/assets/hand';
 import { silverDollar } from '../src/assets/fieldProps';
 import { clearArm, nearest, solidBox, solidRod, torsoGap, type Room } from '../src/sim/acting/anatomy';
+import { sprint } from '../src/sim/acting/gait';
+import { findGrip } from '../src/sim/acting/grip';
 import { HAND_SHAPES } from '../src/sim/acting/handshapes';
+import { Human, type Pose } from '../src/sim/acting/human';
 import { breathe, stand } from '../src/sim/acting/idle';
 import { flat, head } from '../src/sim/acting/moves';
+import { kneel, legsUp, lie, sit } from '../src/sim/acting/postures';
 import { orbit, path, rail } from '../src/sim/acting/rail';
 import { DIM } from '../src/sim/dims';
 import { mulberry32 } from '../src/sim/mathx';
@@ -81,6 +85,34 @@ for (const sd of [1, -1] as const) {
   for (let t = 0; t <= 40; t += 0.25) { const y = f(t); if (y > 3 + 1e-9 || y < -2 - 1e-9) over++; jolt = Math.max(jolt, Math.abs(y - last)); last = y; }
   check(f(10) === 3 && f(-5) === 1 && f(99) === -2 && !over && jolt < 0.12, 'rel lewat kuncinya, mulus, tidak pernah melewatinya');
   check(v(...p(10)).distanceTo(v(1, 2, 3)) < 1e-9 && v(...ring(0)).distanceTo(v(4, 1.5, 2)) < 1e-9, 'jalur kamera dan putaran mengitari orang');
+}
+
+/* ───────── Siku yang berpindah sisi, sikap badan, lari, dan pencari pegangan ───────── */
+{
+  // Telapaknya bergeser sedikit di depan perut, tapi jalan lengannya yang bebas pindah dari satu sisi ke sisi lain.
+  const reach = (steady: boolean) => { const h = new Human('siku', { x: 0, z: 0, yaw: 0, stride: 3, steady }); h.solids = [solidBox('meja', [0, 0.74, 0.52], [1.4, 0.05, 0.6])]; return h.pose(-20, { ...flat, x: 0, z: 0, hip: 0.95, bend: 13 }, 1, 'cut').hand(-20, 'R', 'santai', 1, { roll: -1, flex: 17 }, 'cut').pin('R', -20, 60, (t) => v(-0.19, 1.12, 0.12).lerp(v(-0.27, 1.11, 0.25), Math.min(1, Math.max(0, t / 40))), { in: 0, out: 0 }).prepare(-20, 60); };
+  const elbow = (h: Human, t: number) => h.bones(t).find((q) => q[0] === 'lengan atas kanan')![2], leap = (h: Human) => { let m = 0; for (let t = 1; t <= 45; t++) m = Math.max(m, elbow(h, t).distanceTo(elbow(h, t - 1))); return m; }, raw = leap(reach(false)), calm = reach(true), soft = leap(calm);
+  check(raw > 0.2 && soft < 0.05, 'siku yang berpindah sisi berputar halus', `${(raw * 100).toFixed(0)} cm per frame jadi ${(soft * 100).toFixed(1)} cm`);
+  const spots = [3, 17, 22, 26, 31, 44], once = spots.map((t) => elbow(calm, t).toArray().join()), back = [...spots].reverse().map((t) => elbow(calm, t).toArray().join()).reverse();
+  check(once.join('|') === back.join('|') && spots.map((t) => elbow(reach(true), t).toArray().join()).join('|') === once.join('|'), 'siku itu sama saat digeser maju mundur');
+}
+{
+  const body = (p: (h: Human) => Pose, scale = 1) => { const h = new Human('sikap', { x: 0, z: 0, yaw: 0, scale, stride: 3 }); return h.pose(-20, { ...flat, x: 0, z: 0, y: 0.2, ...p(h) }, 1, 'cut').prepare(-20, 20); }, low = (h: Human, name: string) => { const b = h.bones(0).find((q) => q[0] === name)!; return b[2]; };
+  const seat = body((h) => sit(h, { seat: 0.45, back: 0.36 }), 1.05), knees = body((h) => kneel(h, { low: 0.4 })), bed = body((h) => lie(h, { on: 0.55 }), 0.66), boss = body((h) => legsUp(h, { seat: 0.47, L: [0, 0.74, 0.88], R: [-0.1, 0.84, 0.86] }), 1.1);
+  const rump = seat.part('pelvis', 0).y - 0.2, sole = Math.max(...(['LF', 'RF'] as const).map((k) => Math.abs(seat.part(k, 0).y - 0.2 - DIM.ankleH * 1.05))), knee = low(knees, 'paha kiri').y - 0.2, flatOut = [bed.part('head', 0).y, bed.part('pelvis', 0).y, bed.part('LF', 0).y].map((y) => y - 0.55), high = low(boss, 'paha kiri').y;
+  check(Math.abs(rump - 0.45 - 0.108 * 1.05) < 0.02 && sole < 0.02, 'duduk: pantat di dudukan, telapak di lantai', `${rump.toFixed(2)} m, telapak ${(sole * 100).toFixed(1)} cm`);
+  check(knee > 0.02 && knee < 0.1 && flatOut.every((y) => y > -0.02 && y < 0.26), 'berlutut: lutut di lantai. Berbaring: badannya rata di kasur', `${(knee * 100).toFixed(0)} cm, ${flatOut.map((y) => (y * 100).toFixed(0)).join(' ')} cm di atas kasur`);
+  check(high > boss.part('pelvis', 0).y + 0.1, 'kaki di atas meja: lututnya menekuk ke atas');
+}
+{
+  const h = new Human('lari', { x: 0, z: 0, yaw: 90, stride: 3 }), run = sprint(h, 0, 90, (t) => [0.17 * t, 0]);
+  h.prepare(-10, 90);
+  // Telapak yang menapak tidak bergeser, dan selalu ada saat kedua kakinya di udara.
+  let slide = 0, air = 0;
+  for (let t = 6; t < 86; t++) { const now = (['LF', 'RF'] as const).map((k) => [h.part(k, t), h.part(k, t + 1)]); const down = now.filter(([a, b]) => a.y < DIM.ankleH + 0.004 && b.y < DIM.ankleH + 0.004); for (const [a, b] of down) slide = Math.max(slide, Math.hypot(a.x - b.x, a.z - b.z)); if (now.every(([a]) => a.y > DIM.ankleH + 0.03)) air++; }
+  check(slide < 0.012 && air > 8 && run.steps.length > 8 && run.steps.every((t, i) => !i || t - run.steps[i - 1] > 5), 'lari: telapak tidak bergeser, badan melayang di antara langkah', `geser ${(slide * 1000).toFixed(0)} mm, ${air} frame melayang, ${run.steps.length} langkah`);
+  const s = new Human('pegang', { x: 0, z: 0, yaw: 0, stride: 3 }).pose(-20, { ...flat, x: 0, z: 0, bend: 12 }, 1, 'cut').prepare(-20, 20), [g] = findGrip(s, 0, 'R', v(-0.16, 1.05, 0.42), { fingers: [0.2, -0.3, 1], back: [0, 1, 0.2] });
+  check(g.shaky < 12 && g.slip < 5 && g.off < 30, 'pencari pegangan menemukan sudut yang tidak gampang terbalik', JSON.stringify(g));
 }
 
 /* ───────── Panggung kecil: terikat di papan pengungkit, prajurit memberi hormat, penabuh, penjaga bersenapan ───────── */

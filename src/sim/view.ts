@@ -18,25 +18,13 @@ const rigYokeN = () => YOKE_N;
 import { SceneTheme } from './world';
 import { FaceView } from './faceView';
 import { makeHeadTexture } from './headTexture';
+import { characterMaterial } from './toon';
 import { makeHair } from './hair';
 import { makeEarGeometry, shapeHead } from './headShape';
 import { captureWorldPose, copyWorldPose, createWorldPose, type WorldPose } from './worldPose';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const INK_HEX = 0x101218;
-
-function makeToonGradient(smooth = false): THREE.DataTexture {
-  const data = new Uint8Array([
-    176, 182, 194, 255, // bayangan cel dingin bersih
-    238, 240, 245, 255, // warna tengah rata
-    255, 255, 255, 255, // sorot cahaya atas
-  ]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = tex.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 /** How far down the trunk (m), and how close to its middle, the drawn thigh starts once the leg is folded up. */
 const SEAT_DROP = 0.105;
@@ -74,15 +62,8 @@ export class StickmanView {
   private unitCyl = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false);
   private sph = new THREE.SphereGeometry(1, 32, 24);
 
-  private gradMap = makeToonGradient();
-  private bodyFillMat = new THREE.MeshToonMaterial({
-    color: 0xf8fafc,
-    gradientMap: this.gradMap,
-  });
-  private torsoFillMat = new THREE.MeshToonMaterial({
-    color: 0x3b82f6,
-    gradientMap: this.gradMap,
-  });
+  private bodyFillMat = characterMaterial({ color: 0xf8fafc, keep: 0.08 });
+  private torsoFillMat = characterMaterial({ color: 0x3b82f6 });
   private inkMat = new THREE.MeshBasicMaterial({ color: INK_HEX });
   private outlineMat = new THREE.MeshBasicMaterial({ color: INK_HEX, side: THREE.BackSide });
   private customShirtHex: number | null = null;
@@ -233,7 +214,7 @@ export class StickmanView {
     const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, castShadow = true, pickable = true) => {
       const m = new THREE.Mesh(geo, mat);
       m.castShadow = castShadow;
-      m.receiveShadow = false;
+      m.receiveShadow = mat !== this.outlineMat;
       this.group.add(m);
       if (pickable) this.pickables.push(m);
       return m;
@@ -271,30 +252,29 @@ export class StickmanView {
     this.group.add(this.headGroup);
     const headGeo = new THREE.SphereGeometry(1, 64, 48, -Math.PI / 2);
     shapeHead(headGeo);
-    const faceGradient = makeToonGradient(true);
-    const headMat = new THREE.MeshToonMaterial({ map: makeHeadTexture(), gradientMap: faceGradient });
+    const headMat = characterMaterial({ map: makeHeadTexture(), keep: 0.08 });
     this.headBall = new THREE.Mesh(headGeo, headMat);
     this.headBall.scale.setScalar(DIM.headR);
-    this.headBall.castShadow = true;
+    this.headBall.castShadow = this.headBall.receiveShadow = true;
     const headInk = new THREE.MeshBasicMaterial({ color: 0x432f3c, side: THREE.BackSide });
     this.headOutline = new THREE.Mesh(headGeo, headInk);
     this.headOutline.scale.setScalar(DIM.headR * 1.022);
-    const hair = makeHair(DIM.headR, faceGradient);
+    const hair = makeHair(DIM.headR);
     this.headGroup.add(this.headBall, this.headOutline, hair);
     this.pickables.push(this.headBall, hair);
     const earGeo = makeEarGeometry();
-    const earMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: faceGradient });
+    const earMat = characterMaterial({ vertexColors: true, keep: 0.08 });
     for (const side of [-1, 1]) {
       const ear = new THREE.Mesh(earGeo, earMat);
       ear.name = 'Ear';
       ear.scale.set(side * DIM.headR, DIM.headR, DIM.headR);
-      ear.castShadow = true;
+      ear.castShadow = ear.receiveShadow = true;
       this.headGroup.add(ear);
       this.pickables.push(ear);
     }
 
     // wajah prosedural (mata, alis, mulut) sebagai kulit tekstur di depan kepala
-    this.face = new FaceView(DIM.headR, faceGradient);
+    this.face = new FaceView(DIM.headR);
     this.headGroup.add(this.face.mesh);
 
     // 3. BAYANGAN KONTAK BULAT DI TANAH & CINCIN SELEKSI DRAG

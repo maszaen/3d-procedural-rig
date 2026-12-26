@@ -120,32 +120,56 @@ function scaled(s: T.Shape, k: number) {
   return o;
 }
 
+export interface BottleLook {
+  /** Isinya, kacanya, nama di labelnya, dan warna bunga di label. */
+  liquid?: number; glass?: number; name?: string; flower?: string;
+  /** Pekatnya warna kaca, 0..1. */
+  clear?: number;
+  /** Isinya: 1 = penuh, 0 = kosong. */
+  left?: number;
+  /** Tanpa gabus: botol yang sedang dituang. */
+  open?: boolean;
+  /** Segi putarnya. Rendahkan untuk botol di rak yang jauh. */
+  detail?: number;
+  /** Tali kalung sepanjang ini (m), titik gantungnya di asal. Tanpa ini asalnya di leher botol. */
+  cord?: number;
+}
 /** Botol obat kaca kecil bergabus, berlabel bunga. Asal di lehernya, tempat talinya diikat; badannya di bawah. Tinggi 11 cm. */
-export function medicineBottle() {
-  const g = new T.Group(), body = new Toy(0.0022), y = -0.098, R = 0.0265;
+export function medicineBottle({ liquid = 0xb8541c, glass: tint = 0xcfe9e2, name = 'TONIC', flower = '#c2362b', clear = 0.42, left = 1, open = false, detail = 40, cord = 0 }: BottleLook = {}) {
+  const g = new T.Group(), near = detail > 24, body = new Toy(near ? 0.0022 : 0), y = -0.098, R = 0.0265;
   const line: Array<[number, number]> = [[0, y], [R * 0.9, y], [R, y + 0.005], [R, y + 0.058], [R * 0.86, y + 0.069], [R * 0.44, y + 0.079], [R * 0.4, y + 0.095], [R * 0.54, y + 0.0975], [R * 0.54, y + 0.103], [0, y + 0.103]];
   const inner = new Toy(0);
-  inner.lathe(toon(0xb8541c), [[0, y + 0.004], [R * 0.86, y + 0.004], [R * 0.9, y + 0.009], [R * 0.9, y + 0.05], [0, y + 0.05]]);
-  const cork = new Toy(0.0018).lathe(toon(0xc79a63), [[0, y + 0.098], [R * 0.4, y + 0.098], [R * 0.46, y + 0.116], [0, y + 0.118]]).done();
-  const glass = toon(0xcfe9e2);
-  glass.transparent = true; glass.opacity = 0.42; glass.depthWrite = false;
-  body.lathe(glass, line);
+  const full = y + 0.009 + 0.041 * left;
+  if (left > 0) inner.lathe(toon(liquid), [[0, y + 0.004], [R * 0.86, y + 0.004], [R * 0.9, y + 0.009], [R * 0.9, full], [0, full]], undefined, undefined, detail);
+  const cork = new Toy(near ? 0.0018 : 0).lathe(toon(0xc79a63), [[0, y + 0.098], [R * 0.4, y + 0.098], [R * 0.46, y + 0.116], [0, y + 0.118]], undefined, undefined, detail).done();
+  const glass = toon(tint);
+  glass.transparent = true; glass.opacity = clear; glass.depthWrite = false;
+  body.lathe(glass, line, undefined, undefined, detail);
   const shell = body.done(true, false);
   shell.children.forEach((c) => { if ((c as T.Mesh).material === glass) c.renderOrder = 2; });
   // Kilau kaca: dua sapuan putih di sisi kiri.
-  const shine = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
+  const shine = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: near ? 0.75 : 0.42, depthWrite: false });
   for (const [a, w, y0, h] of [[-0.62, 0.16, y + 0.012, 0.042], [-0.95, 0.07, y + 0.02, 0.028]] as const) { const m = new T.Mesh(new T.CylinderGeometry(R * 1.012, R * 1.012, h, 6, 1, true, a - w, w * 2), shine); m.position.y = y0 + h / 2; m.renderOrder = 3; g.add(m); }
   const label = canvas(256, 192, (c) => {
     c.fillStyle = '#f4e8cb'; c.fillRect(0, 0, 256, 192); c.strokeStyle = '#7a3b22'; c.lineWidth = 7; c.strokeRect(10, 10, 236, 172); c.lineWidth = 2; c.strokeRect(19, 19, 218, 154);
-    c.fillStyle = '#c2362b'; for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; c.beginPath(); c.ellipse(128 + Math.cos(a) * 21, 74 + Math.sin(a) * 21, 17, 12, a, 0, 7); c.fill(); }
+    c.fillStyle = flower; for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; c.beginPath(); c.ellipse(128 + Math.cos(a) * 21, 74 + Math.sin(a) * 21, 17, 12, a, 0, 7); c.fill(); }
     c.fillStyle = '#e9b13b'; c.beginPath(); c.arc(128, 74, 12, 0, 7); c.fill();
-    c.fillStyle = '#5b2a18'; c.textAlign = 'center'; c.font = 'bold 34px Georgia, serif'; c.fillText('TONIC', 128, 150);
+    c.fillStyle = '#5b2a18'; c.textAlign = 'center'; c.font = `bold ${name.length > 6 ? 27 : 34}px Georgia, serif`; c.fillText(name, 128, 150);
   });
-  const paper = new T.Mesh(new T.CylinderGeometry(R * 1.02, R * 1.02, 0.036, 24, 1, true, -1.05, 2.1), toon(0xffffff, { map: label }));
+  const paper = new T.Mesh(new T.CylinderGeometry(R * 1.02, R * 1.02, 0.036, near ? 24 : 8, 1, true, -1.05, 2.1), toon(0xffffff, { map: label }));
   paper.position.y = y + 0.031; paper.castShadow = false; paper.renderOrder = 3;
-  g.add(inner.done(true, false), cork, shell, paper);
+  if (!open) g.add(cork);
+  g.add(inner.done(true, false), shell, paper);
   g.name = 'Medicine bottle';
-  return g;
+  if (!cord) return g;
+  // Tali kalungnya: lilitan di leher botol, lalu dua utas ke titik gantungnya.
+  const twine = toon(0x8c6a3f), line2 = new Toy(near ? 0.0008 : 0), hung = new T.Group(), rr = near ? 0.0019 : 0.0024;
+  line2.ring(twine, [0, -cord, 0], R * 0.44, 0.0021, [PI / 2, 0, 0]);
+  for (const s of [-1, 1]) line2.tube(twine, [[s * R * 0.44, -cord, 0], [s * 0.017, -cord * 0.55, 0], [s * 0.006, 0, 0]], rr, false, near ? 16 : 5);
+  g.position.y = -cord;
+  hung.add(g, line2.done(true, false));
+  hung.name = 'Hanging medicine bottle';
+  return hung;
 }
 
 /** Balok kayu kasar, panjangnya sepanjang z, tengahnya di asal. */

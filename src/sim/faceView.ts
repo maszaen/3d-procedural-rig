@@ -4,7 +4,7 @@ import type { FaceExtra, FaceParams } from './face';
 import { clamp, lerp } from './mathx';
 import { shapeHead } from './headShape';
 
-const INK = '#392638';
+const INK = '#24151f';
 const RES = 512;
 const TAU = 2 * Math.PI;
 
@@ -30,7 +30,7 @@ export function smileCorner(lift: number) {
 }
 
 export class FaceView {
-  readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshToonMaterial>;
+  readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   private g: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
   private drawnVersion = -1;
@@ -45,7 +45,7 @@ export class FaceView {
     this.invalidate();
   }
 
-  constructor(headR: number, gradientMap: THREE.Texture) {
+  constructor(headR: number) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = RES;
     this.g = canvas.getContext('2d')!;
@@ -63,9 +63,10 @@ export class FaceView {
       uv.setXY(i, 0.5 + pos.getX(i) / (2 * radius), 0.5 + pos.getY(i) / (2 * radius));
     }
     shapeHead(geo);
-    const material = new THREE.MeshToonMaterial({ map: this.tex, gradientMap, transparent: true, depthWrite: false });
+    const material = new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false });
     this.mesh = new THREE.Mesh(geo, material);
     this.mesh.renderOrder = 2;
+    this.mesh.receiveShadow = true;
   }
 
   invalidate() { this.drawnVersion = -1; }

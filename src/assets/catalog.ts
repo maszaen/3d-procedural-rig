@@ -10,13 +10,16 @@
  */
 import type * as THREE from 'three';
 import { balloons, banjo, broom, bunting, candyRack, hammer, handFan, ladder, laundry, marketStall, mug, seesaw, stilt, strawBale } from './fair';
+import { farmhouseRoom } from './farmhouse';
 import { drumStick, fieldDrum, medicineBottle, rifle, silverDollar, springBoard, timber } from './fieldProps';
 import { goldBar, goldChest, satchel } from './goldProps';
 import { apple, crate, lunchPail, payBag, pocketWatch, stone, watchChain } from './handProps';
 import { henModel, henNest } from './hen';
+import { cotBed, curtain, driedBunch, inkwell, ironStove, lastFlower, nibPen, nightStand, oilLamp, openLedger, papers, quilt, ragDoll, spoon, stool, tinCup, washBasin } from './homeProps';
 import { jailWagon } from './jailWagon';
 import { nooseKnot } from './rope';
 import { bigKey, corn, egg, feather, handMirror, hoop, lollipop, padlock, parasol, pie, pieTower, rollingPin, slingshot, tomato, tray, wig } from './slapstick';
+import { clerkChair, clerkDesk, fullSack, stencilCrate, storehouse } from './storehouse';
 import { emptySacks, handTruck, lantern, ledger, pickaxe, ropeCoil, waterBarrel } from './westProps';
 import { buildAnfoLoadingTruck, buildBlastholeDrillRig, buildSeismographStation } from '../sim/vehicles/miningBlastAssets';
 import {
@@ -63,6 +66,27 @@ export const ASSETS = {
   pickaxe: { group: 'Old West', name: 'Pickaxe', about: 'Pickaxe with a 90 cm wooden handle.', build: () => pickaxe() },
   ledger: { group: 'Handheld', name: 'Ledger', about: 'Leather-bound cash book, 21 × 27 cm.', build: () => ledger() },
   lantern: { group: 'Old West', name: 'Lantern', about: 'A lit oil lantern with its own light.', build: () => lantern().o },
+  oil_lamp: { group: 'Handheld', name: 'Oil Lamp', about: 'Glass chimney and a flame that can be turned down. Light it with `Lamps.glow`.', build: () => oilLamp().group },
+  open_ledger: { group: 'Handheld', name: 'Open Ledger', about: 'Large account book lying open, both pages written.', build: () => openLedger() },
+  inkwell: { group: 'Handheld', name: 'Inkwell', about: 'Squat glass pot of ink.', build: () => inkwell() },
+  nib_pen: { group: 'Handheld', name: 'Nib Pen', about: 'Held at the origin, nib along +z.', build: () => nibPen() },
+  papers: { group: 'Handheld', name: 'Loose Papers', about: 'A few sheets on a desk.', build: () => papers() },
+  tin_cup: { group: 'Handheld', name: 'Tin Cup', about: 'Enamel mug with a handle.', build: () => tinCup() },
+  spoon: { group: 'Handheld', name: 'Spoon', about: 'Pinched at the handle, bowl at the far end.', build: () => spoon() },
+  last_flower: { group: 'Old West', name: 'Potted Flower', about: 'One red flower in a clay pot. It can droop and lose its petals one by one.', build: () => lastFlower().group },
+  dried_bunch: { group: 'Old West', name: 'Dried Flowers', about: 'A tied bunch that hangs from a beam.', build: () => driedBunch() },
+  cot_bed: { group: 'Old West', name: 'Child\'s Bed', about: 'Wooden bed with a mattress. The quilt is a separate asset.', build: () => cotBed(), solid: [1.05, 1.7, 0.6] },
+  quilt: { group: 'Old West', name: 'Patchwork Quilt', about: 'Rises and falls with the sleeper and can be pulled up.', build: () => quilt().group },
+  stool: { group: 'Old West', name: 'Stool', about: 'Three-legged, 40 cm.', build: () => stool(), solid: [0.36, 0.36, 0.4] },
+  night_stand: { group: 'Old West', name: 'Night Stand', about: 'Small table with one drawer.', build: () => nightStand(), solid: [0.44, 0.36, 0.5] },
+  iron_stove: { group: 'Old West', name: 'Iron Stove', about: 'Pot-bellied stove with a kettle and a pipe. The fire glows through the door.', build: () => ironStove().group, solid: [0.56, 0.56, 1] },
+  rag_doll: { group: 'Handheld', name: 'Rag Doll', about: 'Red yarn hair, sits by itself.', build: () => ragDoll() },
+  wash_basin: { group: 'Handheld', name: 'Wash Basin', about: 'Enamel bowl with a jug and a cloth.', build: () => washBasin() },
+  curtain: { group: 'Old West', name: 'Curtain', about: 'A short cotton curtain that breathes in the draught.', build: () => curtain().mesh },
+  stencil_crate: { group: 'Old West', name: 'Stencilled Crate', about: 'Supply crate with two printed lines and a red cross.', build: () => stencilCrate(), solid: [0.6, 0.45, 0.4] },
+  full_sack: { group: 'Old West', name: 'Full Sack', about: 'Tied grain sack, 60 cm.', build: () => fullSack(), solid: [0.4, 0.4, 0.6] },
+  clerk_chair: { group: 'Old West', name: 'Clerk\'s Chair', about: 'Armchair with a slatted back and a leather seat.', build: () => clerkChair(), solid: [0.55, 0.55, 1] },
+  clerk_desk: { group: 'Old West', name: 'Clerk\'s Desk', about: 'Plank top on two drawer pedestals, open in the middle.', build: () => clerkDesk(), solid: [0.7, 1.5, 0.7] },
   jail_wagon: { group: 'Old West', name: 'Jail Wagon', about: 'Barred cage on a wagon with a driver\'s bench. The rear door and wheels can turn, and the bars facing the camera can be hidden.', build: () => jailWagon().group, solid: [6.4, 2.1, 3.6] },
   hen: { group: 'Old West', name: 'Hen', about: 'White hen with moving neck, beak, wings and eyelids. Acted with `Hen`.', build: () => henModel().root },
   hen_nest: { group: 'Old West', name: 'Hen Nest', about: 'Wooden crate full of straw for a brooding hen.', build: () => henNest(), solid: [0.5, 0.45, 0.45] },
@@ -106,6 +130,8 @@ export const ASSETS = {
   airport_tug: { group: 'Modern City', name: 'Baggage Tug', about: 'Airport tractor with baggage carts.', build: () => buildAirportTugAndCarts(), solid: [1.8, 9, 1.6] },
   yacht: { group: 'Modern City', name: 'Superyacht 70 m', about: 'Private cruiser with a turning radar.', build: () => buildBillionaireYacht().root },
   smartphone: { group: 'Handheld', name: 'Phone', about: 'Modern phone with a lit screen.', build: () => buildLuxurySmartphone() },
+  storehouse: { group: 'Buildings', name: 'Fort Storehouse', about: 'Log building with a complete interior: shelves of medicine, bottles on pegs, desk, door and an alarm bell with a cord.', build: () => storehouse().group },
+  farmhouse_room: { group: 'Buildings', name: 'Farmhouse Bedroom', about: 'Whitewashed room with a child\'s bed, stove, lamp and drying flowers. Door and curtains move.', build: () => farmhouseRoom().group },
   vintage_house: {
     group: 'Buildings', name: 'Vintage House', about: 'American wooden house with an interior, from a glb file.',
     glb: { url: '/models/lab/american_vintage_house.glb', scale: 0.01 },

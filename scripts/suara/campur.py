@@ -138,12 +138,23 @@ ISYARAT = {
     'kaget': (0.85, one('man_gasp', 0, 0)), 'napas': (0.6, lambda i, s: edge(rec('scared_breathing_slow', *((0.15, 1.05), (3.05, 3.95))[i % 2]), 0.04, 0.15)), 'kain': (0.65, one('coat_pocket', 0, 0)),
     'koin dijentik': (0.85, lambda i, s: edge(rec('coin_flick', 0, 0.47), 0.001, 0.02)), 'koin ditangkap': (0.7, lambda i, s: norm(mix((0, rec('coin_catch', 0.06, 0.45), 1), (0, rec('cheek_slap', semi=-9), 0.35)))), 'koin digesek': (0.5, lambda i, s: edge(rec('coin_turning', 2.1, 3.68), 0.05, 0.1)),
     'tambur': (0.5, cut('field_drum_hits', (0.045, 2.885, 6.225, 8.965), 1.1)), 'angin': (0.55, one('wind_gust', 0, 0)), 'kayu': (0.2, one('body_thud_wood', 7, 0.5)), 'dengus kuda': (0.4, one('horse_snort', 0, 0.5)),
+    # Gudang, kamar, dan jembatan malam: koin di meja dan di lantai, botol kaca, pintu, lari di papan, senapan.
+    'koin ditaruh': (0.75, one('coin_set_down', 0, 0)), 'koin didorong': (0.42, lambda i, s: edge(rec('coin_slide_wood', 0.3, 1.15), 0.06, 0.2)), 'koin dijentik kapten': (0.75, lambda i, s: norm(mix((0, rec('coin_flick', 0, 0.3), 1), (0.02, edge(rec('coin_slide_wood', 0.5, 1.05), 0.01, 0.2), 0.7)))),
+    'koin jatuh': (0.9, lambda i, s: norm(mix((0, edge(rec('coin_spins_floor', 0, 0.85), 0.001, 0.25), 1), (0.6, edge(rec('coin_spins_floor', 5.75, 6.7), 0.25, 0.03), 0.8)))),
+    'pena': (0.26, cut('pen_scratching', (0.15, 1.95, 3.7, 5.6, 7.3), 1.2)), 'botol digantung': (0.5, lambda i, s: rec('bottles_clinking', 3.98, 4.9)), 'botol bersentuhan': (0.75, lambda i, s: rec('bottles_clinking', 0.15, 2.3)), 'botol diangkat': (0.6, lambda i, s: rec('bottle_off_peg', 0.2, 1.6)),
+    'botol diketuk': (0.6, cut('glass_taps_drop', (0.07, 1.12), 0.32)), 'tetes': (0.9, lambda i, s: rec('glass_taps_drop', 2.17, 2.6)), 'batuk': (0.85, lambda i, s: edge(rec(*(('child_coughs', 0, 0.56) if i % 2 == 0 else ('child_cough_tired', 0.13, 1.2))), 0.002, 0.08)),
+    'gerendel': (0.6, lambda i, s: rec('door_latch', 0.08, 0.95, -1)), 'pintu kamar': (0.6, lambda i, s: edge(rec('cabin_door', 3.2, 5.2), 0.1, 0.3)), 'pintu pelan': (0.6, lambda i, s: edge(rec('door_creak_slow', 0.3 + 2.4 * (i % 3), 2.3 + 2.4 * (i % 3), -1), 0.15, 0.3)),
+    'pintu didobrak': (0.9, lambda i, s: norm(mix((0, rec('gate_kick', semi=-5), 0.7), (0, rec('body_thud_wood', semi=-2), 1)))), 'papan derit': (1.0, lambda i, s: edge(rec('plank_creak', 2.05, 3.85, 1), 0.005, 0.2)), 'kursi jatuh': (0.9, one('chair_falls', 0, 0)),
+    'dengkur': (0.5, lambda i, s: rec('old_man_snore', semi=-4 + 0.7 * (i % 3))), 'dengus': (0.7, lambda i, s: edge(rec('sleeper_snort', 0.45, 2.3, -1), 0.02, 0.4)), 'bot geser': (0.5, cut('boot_scrapes', (0.48, 0.95, 1.7), 0.36, -4)), 'bot jatuh': (0.95, one('boot_stomp_plank', -2, 0)),
+    'lutut': (0.32, one('body_thud_wood', 4)), 'selimut': (0.5, one('coat_pocket', -3)), 'saku': (0.5, one('coat_pocket', 1)), 'kelopak': (0.1, lambda i, s: rec('coat_pocket', 0.3, 0.5, 6)),
+    'bot tanah': (0.3, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34), 0.3, -7)), 'lari papan': (0.8, cut('run_wood_bridge', (2.05, 2.55, 3.06, 3.55, 4.34, 4.86, 5.39), 0.25)), 'lari jembatan': (0.8, cut('run_wood_bridge', (2.05, 2.55, 3.06, 3.55, 4.34, 4.86, 5.39), 0.25, -1.5)),
+    'langkah kayu': (1.1, cut('boots_wood_bridge', (0.03, 0.9, 1.78, 2.59, 3.45, 4.34, 5.24, 6.19, 7.13, 8.02, 8.86, 9.67), 0.6)), 'senapan dikokang': (0.9, one('rifles_cocked', 0, 0)),
     'wus': (0.42, lambda i, s: rec('fast_whoosh', semi=(-3, 0, -1.5, 1.5)[i % 4])), 'tamat': (0.4, syn('cinta')),
 }
 #: Yang bunyinya memuncak di tengah dimajukan, detik.
 LEAD = {'angin': 0.7, 'kaget': 0.16, 'wus': 0.11, 'kretek': 0.13, 'petok kaget': 0.06, 'tos': 0.34, 'cup': 0.05, 'jilat': 0.1}
 #: Musik perpustakaan: ketukan pertama (detik) dan ketukan per menit, supaya potongannya mulai tepat di ketukan.
-LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9)}
+LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9), 'bedside_lullaby': (0.1, 60.0), 'night_sneak': (0.0, 60.0), 'bridge_chase': (0.0, 150.0)}
 
 
 def follow(x, up, down):

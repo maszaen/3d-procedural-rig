@@ -1,9 +1,11 @@
 /**
- * Tentara: senapan di samping kaki, hormat, dan tambur. Letak dan waktunya di ruang dan jam panggung, jadi bisa dipakai untuk
- * pemeran maupun warga latar.
+ * Tentara: senapan di samping kaki, membidik, hormat, tambur, dan lentera jaga. Letak dan waktunya di ruang dan jam panggung, jadi
+ * bisa dipakai untuk pemeran maupun warga latar.
  */
 import * as T from 'three';
 import { drumStick, fieldDrum, rifle } from '../../assets/fieldProps';
+import { lantern } from '../../assets/westProps';
+import { Dangle } from '../../sim/acting/dangle';
 import type { Human, V3 } from '../../sim/acting/human';
 import type { AnyStage } from './stage';
 
@@ -34,14 +36,14 @@ export function orderArms(stage: AnyStage, h: Human, from: number, to: number, o
  * jadi sikapnya terbaca juga dari belakang dan saat kepalanya menoleh.
  */
 export function salute(h: Human, t: number, hold: number) {
-  const brim = (q: number) => h.part('head', q).add(v(-0.172, 0.082, 0.078).multiplyScalar(h.home.scale).applyQuaternion(h.wp.torsoQ));
+  const brim = (q: number) => h.part('head', q).add(v(-0.172, 0.082, 0.078).multiplyScalar(h.home.scale).applyQuaternion(h.facing('chest', q)));
   h.hand(t, 'R', 'rata', 6, { roll: 30, dev: 4 }).pin('R', t, t + hold, brim, { space: 'world', by: 'pinch', in: 9, out: 11 }).hand(t + hold - 6, 'R', 'santai', 8);
   return h.pose(t - 2, { bend: -4, hp: 3, hsq: 0 }, 8, 'soft');
 }
 /** Memukul tambur yang tergantung di pinggang kiri depan. `beats` = frame tiap pukulan, bergantian kanan dan kiri. */
 export function drummer(stage: AnyStage, h: Human, beats: number[], from: number, to: number, hit?: (t: number) => void) {
   const seat = (t: number) => h.part('pelvis', t, [0.055, 0.02, 0.315]), tilt = new T.Quaternion().setFromEuler(new T.Euler(0.42, 0, 0.12));
-  const body = (t: number) => { h.part('pelvis', t); return h.wp.torsoQ.clone(); };
+  const body = (t: number) => h.facing('chest', t);
   /** Tinggi pemukul: terangkat sebelum pukulan, jatuh tepat di pukulannya, memantul sedikit. */
   const lift = (t: number, hand: 0 | 1) => {
     let up = 0.05;
@@ -61,4 +63,36 @@ export function drummer(stage: AnyStage, h: Human, beats: number[], from: number
   stage.things.prop(fieldDrum, (t) => (t >= from && t < to ? { p: seat(t), q: body(t).multiply(tilt), s: h.home.scale } : null));
   if (hit) beats.filter((b) => b >= from && b < to).forEach(hit);
   return h;
+}
+/**
+ * Membidik `at` (ruang set). `up` 0..1: dari senapan menyilang di dada sampai popornya di bahu. Tangan kanan di pangkal popor, tangan
+ * kiri di bawah laras, dan pipinya turun ke popor.
+ */
+export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at: (t: number) => T.Vector3, up: (t: number) => number) {
+  const s = h.home.scale, m = new T.Matrix4(), basis = (z: T.Vector3, sky: T.Vector3) => { const x = v(0, 0, 0).crossVectors(sky, z).normalize(); return new T.Quaternion().setFromRotationMatrix(m.makeBasis(x, v(0, 0, 0).crossVectors(z, x), z)); };
+  const gun = (t: number) => {
+    const chest = h.part('chest', t), q = h.facing('chest', t), u = Math.min(1, Math.max(0, up(t))), body = (...a: V3) => v(...a).applyQuaternion(q);
+    // Siap: laras ke kiri atas, menyilang dada. Bidik: popor di lekuk bahu kanan.
+    const rest = chest.clone().add(body(-0.13, -0.27, 0.2).multiplyScalar(s)), qr = basis(body(0.62, 0.74, 0.26).normalize(), body(0, 0.1, 1));
+    const butt = chest.clone().add(body(-0.135, -0.03, 0.105).multiplyScalar(s)), dir = world(h, at(t).clone(), t).sub(butt).normalize(), grip = butt.clone().addScaledVector(dir, 0.325 * s), qa = basis(dir, v(0, 1, 0));
+    // Di tengah jalan senapannya didorong ke depan dulu, supaya tangannya tidak terjepit di dada.
+    return { p: rest.lerp(grip, u).addScaledVector(dir, 0.1 * s * Math.sin(Math.PI * u)), q: qr.slerp(qa, u) };
+  };
+  // Saat senapannya terangkat genggamannya berputar, jadi di tengah jalan pergelangannya dilonggarkan.
+  const firm = (t: number) => { const u = Math.min(1, Math.max(0, up(t))); return 1 - T.MathUtils.smoothstep(u, 0, 0.14) + T.MathUtils.smoothstep(u, 0.45, 0.85); };
+  const along = (t: number) => v(0, 0, 1).applyQuaternion(gun(t).q).multiplyScalar(firm(t)), on = (far: number, low: number) => (t: number) => { const g = gun(t); return g.p.add(v(0, low, far).multiplyScalar(s).applyQuaternion(g.q)); }, hold = { space: 'world' as const, in: 0, out: 6, along };
+  h.pin('R', from, to, on(-0.03, -0.012), hold).pin('L', from, to, on(0.18, -0.002), hold).hand(from, 'A', 'genggam', 0.1, {}, 'cut');
+  stage.things.prop(rifle, (t) => (t < from || t >= to ? null : { ...gun(t), s }));
+  /** Ujung larasnya di dunia, untuk kilatan atau sorot kamera. */
+  return { muzzle: on(0.95, 0.034), gun };
+}
+/**
+ * Lentera jaga yang tergantung di satu tangan dan berayun mengikuti langkahnya. Letak tangannya ditulis seperti biasa (`pose`, `pin`).
+ * Kembalian `flame` = letak apinya di ruang set, untuk `Lamps.glow`.
+ */
+export function carryLantern(stage: AnyStage, h: Human, side: 'L' | 'R', from: number, to: number) {
+  const s = h.home.scale, hand = (t: number) => h.part(side, t), swing = new Dangle(stage.show, { from: hand, length: 0.3, nodes: 3, weight: 16, drag: 0.05, seed: h.home.seed });
+  h.hand(from, side, 'genggam', 0.1, {}, 'cut');
+  stage.things.prop(() => { const l = lantern(); l.light.removeFromParent(); return l.o; }, (t) => (t < from || t >= to ? null : { p: hand(t), q: swing.end(t).q, s }));
+  return { flame: (t: number) => stage.inSet(hand(t).add(v(0, -0.23 * s, 0).applyQuaternion(swing.end(t).q))) };
 }

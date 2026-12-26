@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { applyHorseLegFK, horseAngle, type HorseJoints } from './horseFK';
 import type { SceneTheme } from './world';
+import { characterMaterial } from './toon';
 import {
   DEFAULT_HORSE_HAIR,
   DEFAULT_HORSE_TACK,
@@ -284,20 +285,6 @@ export const HORSE_DIM = {
 
 /* ═══════════════════════ UTILITAS PAHAT GEOMETRI TOON + OUTLINE ═══════════════════════ */
 
-function makeHorseToonGradient(): THREE.DataTexture {
-  const data = new Uint8Array([
-    172, 164, 158, 255,
-    235, 232, 228, 255,
-    255, 253, 250, 255,
-  ]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 interface LoftStation {
   pos: THREE.Vector3;
   rx: number;
@@ -555,35 +542,34 @@ export class HorseModel {
   private stirrupRightContent = new THREE.Group();
   private bridleContentGroup = new THREE.Group();
 
-  private gradMap = makeHorseToonGradient();
 
   private outlineMat = new THREE.MeshBasicMaterial({ color: 0x18110e, side: THREE.BackSide });
   private stickInkMat = new THREE.MeshBasicMaterial({ color: 0x141110 });
   private eyeMat = new THREE.MeshBasicMaterial({ color: 0x120b08 });
-  private coatBodyMat: THREE.MeshToonMaterial;
-  private coatNeckMat: THREE.MeshToonMaterial;
-  private coatHeadMat: THREE.MeshToonMaterial;
-  private coatEarMat: THREE.MeshToonMaterial;
-  private maneVertMat: THREE.MeshToonMaterial;
-  private hairBraidMat: THREE.MeshToonMaterial;
-  private hairCardMat: THREE.MeshToonMaterial;
-  private hairWhiskMat: THREE.MeshToonMaterial;
-  private hoofMat: THREE.MeshToonMaterial;
+  private coatBodyMat: THREE.MeshStandardMaterial;
+  private coatNeckMat: THREE.MeshStandardMaterial;
+  private coatHeadMat: THREE.MeshStandardMaterial;
+  private coatEarMat: THREE.MeshStandardMaterial;
+  private maneVertMat: THREE.MeshStandardMaterial;
+  private hairBraidMat: THREE.MeshStandardMaterial;
+  private hairCardMat: THREE.MeshStandardMaterial;
+  private hairWhiskMat: THREE.MeshStandardMaterial;
+  private hoofMat: THREE.MeshStandardMaterial;
 
-  private leatherDarkMat: THREE.MeshToonMaterial;
-  private leatherWarmMat: THREE.MeshToonMaterial;
-  private leatherStrapMat: THREE.MeshToonMaterial;
-  private tooledLeatherMat: THREE.MeshToonMaterial;
-  private brassMat: THREE.MeshToonMaterial;
-  private silverMat: THREE.MeshToonMaterial;
-  private ironMat: THREE.MeshToonMaterial;
-  private woodMat: THREE.MeshToonMaterial;
-  private rawhideMat: THREE.MeshToonMaterial;
-  private canvasMat: THREE.MeshToonMaterial;
-  private crimsonTrimMat: THREE.MeshToonMaterial;
-  private ropeMat: THREE.MeshToonMaterial;
-  private blanketMat: THREE.MeshToonMaterial;
-  private bedrollMat: THREE.MeshToonMaterial;
+  private leatherDarkMat: THREE.MeshStandardMaterial;
+  private leatherWarmMat: THREE.MeshStandardMaterial;
+  private leatherStrapMat: THREE.MeshStandardMaterial;
+  private tooledLeatherMat: THREE.MeshStandardMaterial;
+  private brassMat: THREE.MeshStandardMaterial;
+  private silverMat: THREE.MeshStandardMaterial;
+  private ironMat: THREE.MeshStandardMaterial;
+  private woodMat: THREE.MeshStandardMaterial;
+  private rawhideMat: THREE.MeshStandardMaterial;
+  private canvasMat: THREE.MeshStandardMaterial;
+  private crimsonTrimMat: THREE.MeshStandardMaterial;
+  private ropeMat: THREE.MeshStandardMaterial;
+  private blanketMat: THREE.MeshStandardMaterial;
+  private bedrollMat: THREE.MeshStandardMaterial;
   private lanternGlassMat: THREE.MeshBasicMaterial;
   private shadowMat: THREE.MeshBasicMaterial;
 
@@ -646,66 +632,58 @@ export class HorseModel {
     const pal = HORSE_COATS[this.curCoat];
     const coatTex = getHorseCoatTextures(this.curCoat);
 
-    this.coatBodyMat = new THREE.MeshToonMaterial({ map: coatTex.bodyTex, gradientMap: this.gradMap });
-    this.coatNeckMat = new THREE.MeshToonMaterial({ map: coatTex.neckTex, gradientMap: this.gradMap });
-    this.coatHeadMat = new THREE.MeshToonMaterial({ map: coatTex.headTex, gradientMap: this.gradMap });
-    this.coatEarMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: this.gradMap });
-    this.maneVertMat = new THREE.MeshToonMaterial({
+    this.coatBodyMat = characterMaterial({ map: coatTex.bodyTex });
+    this.coatNeckMat = characterMaterial({ map: coatTex.neckTex });
+    this.coatHeadMat = characterMaterial({ map: coatTex.headTex });
+    this.coatEarMat = characterMaterial({ vertexColors: true });
+    this.maneVertMat = characterMaterial({
       map: getHairStrandTexture('smooth'),
       vertexColors: true,
-      gradientMap: this.gradMap,
     });
-    this.hairBraidMat = new THREE.MeshToonMaterial({
+    this.hairBraidMat = characterMaterial({
       map: getHairStrandTexture('braid'),
       vertexColors: true,
-      gradientMap: this.gradMap,
     });
     const lockCardTex = getHairCardTextures('lock');
-    this.hairCardMat = new THREE.MeshToonMaterial({
+    this.hairCardMat = characterMaterial({
       map: lockCardTex.map,
       alphaMap: lockCardTex.alphaMap,
       alphaTest: 0.34,
       side: THREE.DoubleSide,
       vertexColors: true,
-      gradientMap: this.gradMap,
     });
     const whiskCardTex = getHairCardTextures('whisk');
-    this.hairWhiskMat = new THREE.MeshToonMaterial({
+    this.hairWhiskMat = characterMaterial({
       map: whiskCardTex.map,
       alphaMap: whiskCardTex.alphaMap,
       alphaTest: 0.34,
       side: THREE.DoubleSide,
       vertexColors: true,
-      gradientMap: this.gradMap,
     });
-    this.hoofMat = new THREE.MeshToonMaterial({
+    this.hoofMat = characterMaterial({
       color: pal.hoof,
       vertexColors: true,
-      gradientMap: this.gradMap,
     });
 
-    this.leatherDarkMat = new THREE.MeshToonMaterial({ color: 0x583522, gradientMap: this.gradMap });
-    this.leatherWarmMat = new THREE.MeshToonMaterial({ color: 0x72452b, gradientMap: this.gradMap });
-    this.leatherStrapMat = new THREE.MeshToonMaterial({ color: 0x3e2417, gradientMap: this.gradMap });
-    this.tooledLeatherMat = new THREE.MeshToonMaterial({
+    this.leatherDarkMat = characterMaterial({ color: 0x583522 });
+    this.leatherWarmMat = characterMaterial({ color: 0x72452b });
+    this.leatherStrapMat = characterMaterial({ color: 0x3e2417 });
+    this.tooledLeatherMat = characterMaterial({
       map: getTooledLeatherTexture(this.curTack.saddleStyle),
-      gradientMap: this.gradMap,
     });
-    this.brassMat = new THREE.MeshToonMaterial({ color: 0xd4aa62, gradientMap: this.gradMap });
-    this.silverMat = new THREE.MeshToonMaterial({ color: 0xd8dde5, gradientMap: this.gradMap });
-    this.ironMat = new THREE.MeshToonMaterial({ color: 0x585d66, gradientMap: this.gradMap });
-    this.woodMat = new THREE.MeshToonMaterial({ color: 0xa97445, gradientMap: this.gradMap });
-    this.rawhideMat = new THREE.MeshToonMaterial({ color: 0xcab08a, gradientMap: this.gradMap });
-    this.canvasMat = new THREE.MeshToonMaterial({ color: 0xb79f79, gradientMap: this.gradMap });
-    this.crimsonTrimMat = new THREE.MeshToonMaterial({ color: 0x992c26, gradientMap: this.gradMap });
-    this.ropeMat = new THREE.MeshToonMaterial({ color: 0xc4aa7e, gradientMap: this.gradMap });
-    this.blanketMat = new THREE.MeshToonMaterial({
+    this.brassMat = characterMaterial({ color: 0xd4aa62 });
+    this.silverMat = characterMaterial({ color: 0xd8dde5 });
+    this.ironMat = characterMaterial({ color: 0x585d66 });
+    this.woodMat = characterMaterial({ color: 0xa97445 });
+    this.rawhideMat = characterMaterial({ color: 0xcab08a });
+    this.canvasMat = characterMaterial({ color: 0xb79f79 });
+    this.crimsonTrimMat = characterMaterial({ color: 0x992c26 });
+    this.ropeMat = characterMaterial({ color: 0xc4aa7e });
+    this.blanketMat = characterMaterial({
       map: getBlanketTexture(this.curTack.blanketStyle),
-      gradientMap: this.gradMap,
     });
-    this.bedrollMat = new THREE.MeshToonMaterial({
+    this.bedrollMat = characterMaterial({
       map: getBedrollTexture(this.curTack.bedrollStyle),
-      gradientMap: this.gradMap,
     });
     this.lanternGlassMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
     this.shadowMat = new THREE.MeshBasicMaterial({
@@ -3853,7 +3831,6 @@ export class HorseModel {
         obj.geometry.dispose();
       }
     });
-    this.gradMap.dispose();
     this.coatBodyMat.dispose();
     this.coatNeckMat.dispose();
     this.coatHeadMat.dispose();

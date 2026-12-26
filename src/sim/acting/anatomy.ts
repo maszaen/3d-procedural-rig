@@ -30,6 +30,10 @@ export interface Solid {
   name: string; near: T.Vector3; reach: number; gap(p: T.Vector3, away?: T.Vector3): number;
   /** Bentuknya, untuk digambar di panggung uji. */
   box?: { at: V3; size: V3; yaw: number }; rod?: { a: V3; b: V3; r: number };
+  /** Bendanya sudah digambar film set, jadi panggung uji tidak menggambar baloknya. */
+  drawn?: boolean;
+  /** Empuk: badan boleh tenggelam sedalam ini, meter. Kasur, jerami, bantal kursi. */
+  soft?: number;
 }
 
 /** Kotak: tengah, ukuran, dan putaran tegaknya (derajat). */
@@ -98,8 +102,9 @@ const swing = (a: number) => elbow.copy(side0).multiplyScalar(Math.cos(a)).addSc
 /**
  * Cari jalan lengan yang wajar. `hand` = pergelangan yang diminta, `pole` = arah siku yang diminta. Tangan didorong keluar dari
  * kepala, badan, dan benda padat. Sikunya diputar sesedikit mungkin sampai kedua ruas lengan bebas. Keduanya diubah di tempat.
+ * Hasilnya sudut putar siku itu (radian, dari arah yang diminta). `turned` = pakai sudut ini, bukan yang ditemukan.
  */
-export function clearArm(sd: 1 | -1, shoulder: T.Vector3, hand: T.Vector3, pole: T.Vector3, l1: number, l2: number, room: Room, reach = 1) {
+export function clearArm(sd: 1 | -1, shoulder: T.Vector3, hand: T.Vector3, pole: T.Vector3, l1: number, l2: number, room: Room, reach = 1, turned?: number) {
   qi.copy(room.chestQ).invert();
   const least = nearest(l1, l2), most = (l1 + l2) * Math.max(0.999, reach);
   const settle = () => {
@@ -181,7 +186,10 @@ export function clearArm(sd: 1 | -1, shoulder: T.Vector3, hand: T.Vector3, pole:
     slide(best);
     solve();
   }
+  const found = turn;
+  if (turned !== undefined) turn = turned;
   if (turn) pole.copy(swing(turn));
+  return found;
 }
 const asked = new T.Vector3(), own = new T.Vector3();
 

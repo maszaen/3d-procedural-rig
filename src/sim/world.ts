@@ -1070,6 +1070,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
         sky: 'cerah', airColor: '#ebeff2', fogFrom: 155, view: 795, sunPower: 2.2, sunColor: '#fff0d6',
         ambient: 1.1, ambientSky: '#f6f1e6', ambientGround: '#6b5a45', rim: 0.35, rimColor: '#e2e8f0', rimTurn: -174, rimHeight: 32,
       };
+  let rivers: Set<THREE.MeshStandardMaterial> | undefined;
   const setTheme = (theme: SceneTheme) => {
     const night = theme === 'dark';
     mats.glass.emissive.setHex(night ? 0xffb35a : 0x000000);
@@ -1079,6 +1080,9 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     mats.curtain.emissiveIntensity = night ? 0.6 : 0;
     waterMat.color.setHex(night ? 0x2a4459 : 0x6a9db3);
     pondMat.color.copy(waterMat.color);
+    // Sungai dari pegunungan punya materialnya sendiri: malamnya memantulkan langit gelap, bukan biru siang.
+    if (!rivers) { rivers = new Set(); group.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m instanceof THREE.MeshStandardMaterial && m.name === 'water') rivers!.add(m); }); }
+    for (const m of rivers) m.color.setHex(night ? 0x2c4258 : 0xffffff);
     edgeMat.color.setHex(night ? 0x0b0d12 : 0x101218);
   };
 

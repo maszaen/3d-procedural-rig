@@ -32,7 +32,7 @@ export const LOOK_PRESETS: LookPreset[] = [
   {
     id: 'ceria', kind: 'suasana', name: 'Cartoon Day', about: 'Bright and playful: blue sky, soft shadows, candy colors, toon outlines.',
     values: {
-      sky: 'awan', surface: 'kartun', tone: 'netral',
+      charFill: 0.58, sky: 'awan', surface: 'kartun', tone: 'netral',
       sunPower: 2.4, sunColor: '#fff9ee', sunAzimuth: 152, sunHeight: 47, shadow: 0.85, shadowSoft: 1.6,
       view: 1900, fogFrom: 0, airColor: '#bcd9ec', haze: 0.05,
       ambient: 2.25, ambientSky: '#eef6ff', ambientGround: '#cfc6b6', rim: 0.5,
@@ -82,6 +82,42 @@ export const LOOK_PRESETS: LookPreset[] = [
       sunPower: 0.95, sunColor: '#9db9ea', sunAzimuth: 140, sunHeight: 48, shadowSoft: 2.4,
       view: 900, fogFrom: 0, airColor: '#141d2e', ambient: 0.5, ambientSky: '#6f87b8', ambientGround: '#1d2430', rim: 0.35, rimColor: '#7f9fe0', reflect: 0.25,
       saturation: 0.86, contrast: 0.8, bloom: 2.6, bloomFrom: 0.7, shadowCool: 1.6, exposure: 0.35,
+    },
+  },
+  {
+    id: 'sore', kind: 'suasana', name: 'Late Sun Indoors', about: 'Inside a wooden room at sunset: dim, warm air, glowing yard outside, toon outlines. Bring the window light with `Lamps.beam`.',
+    values: {
+      sky: 'gradasi', surface: 'kartun', skyTint: '#ffbfa8', skyPower: 1.15,
+      sunPower: 4.2, sunColor: '#ffab66', sunAzimuth: -96, sunHeight: 14, shadow: 0.96, shadowSoft: 2, exposure: 0.2,
+      view: 1300, fogFrom: 0, airColor: '#e8a878', haze: 0.05, ambient: 1.55, ambientSky: '#d3c3cc', ambientGround: '#b07d58', rim: 0.35, rimColor: '#ff9f6a', reflect: 0.4,
+      saturation: 0.98, contrast: 1.1, bloom: 1.8, highWarm: 1.2, shadowCool: 0.6, vignette: 0.12,
+    },
+  },
+  {
+    id: 'lampu', kind: 'suasana', name: 'Lamplit Room', about: 'Inside a house at night: warm lamplight from `Lamps`, blue dark outside the door, toon outlines.',
+    values: {
+      charFill: 0.55, sky: 'malam', night: true, surface: 'kartun',
+      sunPower: 1.5, sunColor: '#8fb0f0', sunAzimuth: -28, sunHeight: 38, shadow: 1, shadowSoft: 2, exposure: 0.25,
+      view: 700, fogFrom: 0, airColor: '#18233a', ambient: 0.95, ambientSky: '#b59c98', ambientGround: '#80594a', rim: 0.1, rimColor: '#7f9fe0', reflect: 0.2,
+      saturation: 1, contrast: 0.8, bloom: 2, bloomFrom: 0.9, highWarm: 0.8, shadowCool: 0.6, vignette: 0.2,
+    },
+  },
+  {
+    id: 'bulan_ruang', kind: 'suasana', name: 'Moonlit Room', about: 'Inside a dark building at night: blue moonlight fill, glass that glints, faces still readable, toon outlines. Bring the window moon and the lantern with `Lamps`.',
+    values: {
+      charFill: 0.5, sky: 'malam', night: true, surface: 'kartun',
+      sunPower: 1.5, sunColor: '#8fb0f0', sunAzimuth: -28, sunHeight: 38, shadow: 1, shadowSoft: 2, exposure: 0.42,
+      view: 700, fogFrom: 0, airColor: '#18233a', ambient: 1.6, ambientSky: '#93aae4', ambientGround: '#655f78', rim: 0.3, rimColor: '#8fb4ff', reflect: 0.2,
+      saturation: 1, contrast: 0.7, bloom: 2, bloomFrom: 0.9, highWarm: 0.5, shadowCool: 1.1, vignette: 0.2,
+    },
+  },
+  {
+    id: 'malam_biru', kind: 'suasana', name: 'Blue Night', about: 'A clear night where faces stay readable: strong moon, blue air, toon outlines. Lanterns come from `Lamps`.',
+    values: {
+      charFill: 0.62, sky: 'malam', night: true, surface: 'kartun', skyPower: 1.2,
+      sunPower: 2.1, sunColor: '#a9c4ff', sunAzimuth: -95, sunHeight: 34, shadow: 0.95, shadowSoft: 2, exposure: 0.3,
+      view: 900, fogFrom: 0, airColor: '#1b2a47', ambient: 1.45, ambientSky: '#8ea6dc', ambientGround: '#545c78', rim: 0.7, rimColor: '#9cbcff', reflect: 0.4,
+      saturation: 0.95, contrast: 0.9, bloom: 2.2, bloomFrom: 0.8, shadowCool: 1, highWarm: 0.5, vignette: 0.14,
     },
   },
   { id: 'netral', kind: 'filter', name: 'Neutral', about: 'Every grading control at zero.', values: { saturation: 1, vibrance: 0, contrast: 0, hdr: 0, fade: 0, temperature: 0, tint: 0, shadowCool: 0, highWarm: 0, grain: 0, vignette: 0, bloom: 0, sharpen: 0 } },
