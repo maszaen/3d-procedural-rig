@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (129)
+- [Alat kode](#alat-kode) (130)
 
 ## Base map
 
@@ -851,6 +851,7 @@ Daftar baru di `src/catalog.ts`.
 | `Things` | `src/sim/acting/things.ts` | Benda lepas, benda yang menempel di kepala atau lensa, karet, dan tali lompat. Benda yang berpindah tangan, satu benda untuk seluruh film, lewat `handover`. |
 | `betweenHands` | `src/sim/acting/moves.ts` | Benda yang dipegang dua tangan. Di berkas yang sama: `grip`, `lasso`, `arc`, `munch`, `snore`, dan badan netral `flat`. |
 | `run` | `src/sim/acting/run.ts` | Lari menyusuri jalur. Di berkas yang sama: laju bertahap `pacer`, kaki berputar di tempat `wheel`, dan langkah mengancam `creep`. |
+| `linkPinkies` | `src/sim/acting/promise.ts` | Dua kelingking bertemu, saling menanggapi, turun bersama lalu lepas bergantian. |
 | `Oval` | `src/sim/acting/run.ts` | Kejar-kejaran keliling sesuatu, diukur dalam putaran, dengan kamera pendampingnya. |
 | `HorseActor` | `src/sim/acting/horse.ts` | Kuda yang ikut berakting: mengunyah, mengibas lalat, kaget, menoleh, dan bergaya. |
 | `Platform` | `src/sim/acting/platform.ts` | Tempat berdiri yang bergoyang bersama semua di atasnya: gerobak, perahu. |

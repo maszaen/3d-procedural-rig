@@ -8,6 +8,7 @@ import type { Human } from './human';
 export interface Move { id: string; /** benda patokannya */ by: string; variants: string; call: string }
 /** Tambahkan di sini setiap membuat gerakan baru. */
 export const MOVES: Move[] = [
+  { id: 'janji kelingking', by: 'titik pertemuan kedua jari', variants: 'mengajak, menyambut, membalas, melepas', call: 'linkPinkies(first, second, beat)' },
   { id: 'jalan', by: 'jalur di lantai', variants: 'lesu, biasa, tergesa, melenggok, sambil menatap sesuatu, berbalik dulu', call: 'travel(h, t, [[x, z]], { speed })' },
   { id: 'lari', by: 'jalur di lantai', variants: 'lari kecil 4, kencang 7, sekuat tenaga 9 m/dtk, sudah berlari sejak frame pertama, mengerem di ujungnya', call: 'travel(h, t, way, { speed: 9 })' },
   { id: 'berputar', by: 'hadap yang dituju', variants: 'ragu, biasa, kaget', call: 'travel(h, t, [], { turn })' },

@@ -28,6 +28,7 @@ const section = Array.from({ length: AROUND }, (_, k) => {
 });
 
 export class RopeMesh {
+  static readonly lengths = new WeakMap<T.Object3D, number>();
   readonly group = new T.Group();
   readonly mesh: T.Mesh;
   private rings: number;
@@ -63,6 +64,7 @@ export class RopeMesh {
     const { r, lay = 3.6, ink = Math.min(0.0032, this.o.r * 0.28) } = this.o, n = this.rings, curve = new T.CatmullRomCurve3(points, false, 'centripetal');
     curve.arcLengthDivisions = Math.min(400, points.length * 12);
     const len = curve.getLength(), at = curve.getSpacedPoints(n), t = V(), side = V(), up = V(), prev = V(), q = new T.Quaternion(), turn = (Math.PI * 2) / (lay * 2 * r);
+    RopeMesh.lengths.set(this.mesh, len);
     const { array: P } = this.pos, { array: N } = this.nor, H = this.hull?.array;
     for (let i = 0; i <= n; i++) {
       t.subVectors(at[Math.min(n, i + 1)], at[Math.max(0, i - 1)]).normalize();

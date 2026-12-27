@@ -15,6 +15,8 @@
     "trees": "node scripts/trees/bake.mjs",
     "rocks": "node scripts/rocks/bake.mjs",
     "scene": "node scripts/run.mjs scripts/scene.ts",
+    "motion": "node scripts/motion.mjs",
+    "motion:view": "node scripts/motion-view.mjs",
     "akting": "node scripts/akting.mjs",
     "film": "node scripts/film.mjs",
     "suara": "node scripts/suara/suara.mjs",

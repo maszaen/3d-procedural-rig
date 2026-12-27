@@ -590,6 +590,20 @@ export class Human {
     this.part('pelvis', t);
     return (what === 'head' ? this.wp.headQ : this.wp.torsoQ).clone();
   }
+  /** Titik sentuh aktual setelah IK, di dunia. */
+  contact(side: 'L' | 'R', t: number, by: Touch) {
+    const i = side === 'L' ? 0 : 1;
+    const wrist = this.part(`${side}wrist`, t);
+
+    if (this.elastic) return wrist;
+
+    return wrist.add(
+      this.touch(i, by, t, new T.Vector3())
+        .applyQuaternion(this.handQ[i])
+        .multiplyScalar(this.home.scale)
+    );
+  }
+
   /** Letak dan putaran benda yang dipegang tangan ini, di dunia. `pinch` = di antara jempol dan telunjuk. `off` dan `turn` di ruang tangan. */
   held(side: 'L' | 'R', t: number, by: Touch = 'palm', off: V3 = [0, 0, 0], turn?: T.Quaternion): { p: T.Vector3; q: T.Quaternion } {
     if (rough && !this.ghost) return this.shade.held(side, t, by, off, turn);

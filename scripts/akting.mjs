@@ -12,25 +12,16 @@
  *   pilihan: --lebar=320  --kolom=6  --keluar=folder (bawaan renders/tinjau/akting)
  * Filmnya memakai `Stage` (src/studio/acting/stage.ts) dan memanggil `open()`.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { openHost } from './app.mjs';
+import { actingHost } from './acting-host.mjs';
 
 const args = process.argv.slice(2), flag = (n) => args.find((a) => a === `--${n}` || a.startsWith(`--${n}=`)), value = (n) => flag(n)?.split('=')[1];
 const file = value('berkas'), words = args.filter((a) => !a.startsWith('--')), [project, scene, ...ranges] = file ? [undefined, ...words] : words, faces = !!flag('wajah');
 if (!faces && !((project || file) && scene)) throw new Error('npm run akting -- <project> <scene> <dari-sampai:tiap> | --cek | --wajah');
 const dir = value('keluar') ?? join('renders', 'tinjau', 'akting'), w = Number(value('lebar')) || 320, eyes = value('mata')?.split('/').map((c) => c.split(',').map(Number)), cols = Number(value('kolom')) || eyes?.length || 6;
-const host = await openHost(), page = await host.browser.newPage({ viewport: { width: 800, height: 600 } }), errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-await page.route('**/akting.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
-await page.route((u) => u.pathname.startsWith('/__rigmo'), (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 200, body: '{}' })));
+const {host,page,errors} = await actingHost({project,scene,file});
 try {
-  await page.goto(host.url + 'akting.html');
-  await page.evaluate((a) => { window.want = a; }, { project, scene, file });
-  await page.addScriptTag({ type: 'module', content: readFileSync(new URL('./akting-page.js', import.meta.url), 'utf8') });
-  await page.waitForFunction(() => window.stage || window.stageError, null, { timeout: 60000 });
-  const bad = await page.evaluate(() => window.stageError);
-  if (bad) throw new Error(bad);
   mkdirSync(dir, { recursive: true });
   const save = (name, url) => { writeFileSync(join(dir, name), Buffer.from(url.split(',').pop(), 'base64')); console.log('  ' + join(dir, name)); };
   if (faces) save('wajah.jpg', await page.evaluate(() => window.stage.faces(12, 160)));

@@ -8,8 +8,8 @@ try {
   if (project) await runBundle(await (await fetch(`/__rigmo_script?id=${project}`)).json(), `skrip/${project}.js`);
   const S = stages.get(id), O = S?.origin ?? [0, 0, 0];
   if ((project || file) && !S) throw new Error(`${id} tidak punya panggung akting (Stage.open)`);
-  const canvas = document.createElement('canvas'), R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, reversedDepthBuffer: true });
-  R.shadowMap.enabled = true;
+  const canvas = document.createElement('canvas'), R = new T.WebGLRenderer({ canvas, antialias: !window.want.fast, preserveDrawingBuffer: true, reversedDepthBuffer: true });
+  R.shadowMap.enabled = !window.want.fast;
   R.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(), sun = new T.DirectionalLight(0xfff3dc, 2.7), ground = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshToonMaterial({ color: 0xd9c39a }));
   scene.background = new T.Color(0xbfe0f2);
@@ -56,6 +56,10 @@ try {
     return c;
   };
   const label = (text, x, y, w) => { g.font = 'bold 13px sans-serif'; g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y, w, 17); g.fillStyle = '#ffe27a'; g.fillText(text, x + 4, y + 13); };
+  if (window.want.cin) {
+    const { review } = await import('/scripts/motion-page.js');
+    window.review = review({ stage: S, actors, set, cast, scene, cam, renderer: R, canvas, cin: window.want.cin, fast: window.want.fast });
+  }
   window.stage = {
     /** Rentang frame film satu shot. */
     span(name) { const s = S.show.find(name.replace(/_/g, ' ')); return [s.film0, s.film0 + s.filmLen - 1]; },

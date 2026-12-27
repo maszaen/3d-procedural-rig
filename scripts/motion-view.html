@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rigmo · Motion review</title>
+<style>
+body{margin:4vh auto;padding:0 16px;max-width:900px;background:#101214;color:#e4e7ed;font:15px system-ui}
+h1{font-size:20px}button,select{background:#282e36;color:inherit;border:1px solid #414954;border-radius:6px;padding:8px 14px;margin:3px;cursor:pointer}
+button:hover,button.active{background:#345680}img,input{width:100%;margin:12px 0;accent-color:#90b6ff}img{display:block;aspect-ratio:16/9;object-fit:contain;background:black}
+output{font:16px monospace;margin-left:14px}#warnings button{color:#ffc980}p{font-variant-numeric:tabular-nums;color:#adcaff}
+</style>
+<h1>Rigmo · Motion review</h1><nav></nav>
+<img alt="Acting stage"><input aria-label="Frame" type="range" min="0" value="0">
+<div><button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button>
+<select aria-label="Speed"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select><output></output></div>
+<p></p><section id="warnings"></section>
+<script>
+const frames=/*DATA*/, $=s=>document.querySelector(s), slider=$('input'), play=$('#play');
+let i=0,playing=false,deadline=0,timer;
+slider.max=frames.length-1;
+function button(parent,title,action){
+  const b=document.createElement('button'); b.textContent=title; b.onclick=action; $(parent).append(b); return b;
+}
+frames.forEach(({id,warnings},index)=>{
+  if(!warnings)return;
+  button('nav','Shot '+id,()=>seek(index)).dataset.shot=id;
+  for(const [key,{frame,count}] of Object.entries(warnings)){
+    button('#warnings','S'+id+' · '+key+' · F'+frame+' ('+count+')',()=>{
+      let nearest=index;
+      for(let j=index;j<frames.length&&frames[j].id===id;j++)
+        if(Math.abs(frames[j].frame-frame)<Math.abs(frames[nearest].frame-frame)) nearest=j;
+      seek(nearest);
+    });
+  }
+});
+function show(index){
+  i=Math.max(0,Math.min(frames.length-1,index));
+  const {src,frame,contacts,id}=frames[i];
+  slider.value=i; $('img').src=src; $('output').textContent='S'+id+' · F'+frame;
+  $('p').textContent=contacts.map(c=>c.a+' / '+c.b+'   '+(c.distance*1000).toFixed(3)+' mm').join(' · ');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.shot===id));
+}
+function pause(){clearTimeout(timer); playing=false; play.textContent='Play'}
+function seek(index){pause();show(index)}
+function schedule(){
+  const current=frames[i],next=frames[i+1];
+  deadline+=1000*(next?.id===current.id?next.frame-current.frame:1)/(24*Number($('select').value));
+  timer=setTimeout(()=>{if(!next)return pause();show(i+1);schedule()},Math.max(0,deadline-performance.now()));
+}
+play.onclick=()=>{
+  if(playing)return pause();
+  if(i===frames.length-1)show(0);
+  playing=true; play.textContent='Pause'; deadline=performance.now();schedule();
+};
+slider.oninput=()=>seek(+slider.value);
+$('#prev').onclick=()=>seek(i-1);$('#next').onclick=()=>seek(i+1);
+onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight',' '].includes(e.key))return;
+  e.preventDefault();if(e.key===' ')play.click();else seek(i+(e.key==='ArrowLeft'?-1:1));
+};
+show(0);
+</script></html>

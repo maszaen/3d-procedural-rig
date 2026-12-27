@@ -6,6 +6,7 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 
 | Gerakan | Berapa kali | Patokannya | Panggilan |
 | --- | ---: | --- | --- |
+| janji kelingking | 2 | titik pertemuan kedua jari | `linkPinkies(first, second, beat)` |
 | jalan | 29 | jalur di lantai | `travel(h, t, [[x, z]], { speed })` |
 | lari | 16 | jalur di lantai | `travel(h, t, way, { speed: 9 })` |
 | berputar | 11 | hadap yang dituju | `travel(h, t, [], { turn })` |
@@ -62,6 +63,8 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | 2:33.2 | 3677 | rumah | jack | berlutut | lutut kanan dulu, lalu dua-duanya |
 | 2:35.8 | 3738 | rumah | jack | bergeser di atas lutut | 23 cm maju |
 | 2:46.7 | 4000 | rumah | istri | jalan | 2.4 m, paling cepat 0.6 m/dtk |
+| 3:04.3 | 4424 | rumah | bunga | janji kelingking | mengajak, membalas, melemas |
+| 3:06.7 | 4480 | rumah | jack | janji kelingking | menyambut, menyangga, melepas |
 | 3:09.8 | 4554 | rumah | istri | tangan bertaut | saling meremas |
 | 3:22.9 | 4870 | rumah | jack | bergeser di atas lutut | 24 cm mundur |
 | 3:23.7 | 4889 | rumah | jack | bangun berdiri | bertumpu di kaki kiri |

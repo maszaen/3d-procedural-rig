@@ -1,4 +1,5 @@
 /** Semalam · 3. Rumah, malam. Senyum yang dilatih di depan pintu, satu bunga yang tersisa, dan satu janji. */
+import { linkPinkies } from 'rigmo/sim/acting/promise';
 import * as T from 'three';
 import { ROOM } from 'rigmo/assets/farmhouse';
 import { compress } from 'rigmo/assets/homeProps';
@@ -129,10 +130,55 @@ show.shot('rumah', LEN, {
   say(f(WORRY + 58), 'b_gugur', { nod: 0.3 });
   // Tangannya keluar dari selimut, kelingkingnya terbuka.
   say(f(ASK + 20), 'b_janji', { nod: 0.3 });
-  const mine = (t: number) => LINK.clone().add(v(0.004, 0.003 * Math.sin(t * 0.21) - 0.3 * (1 - ramp(f(ASK + 34), f(ASK + 62), t)), 0.03 * (1 - ramp(f(ASK + 34), f(ASK + 62), t))));
-  bunga.look(f(ASK + 14), 'polos.1', 10, { ...hot, spark: 0.4 }).pin('R', f(ASK + 24), f(MORNING + 112), mine, { in: 20, out: 26, by: 'little' }).pose(f(ASK + 22), { re: -60 }, 14, 'soft').hand(f(ASK + 22), 'R', 'kelingking', 16, { roll: 91, flex: -15, dev: -22 }).hand(f(HOOK + 26), 'R', 'berjanji', 12, { roll: 91, flex: -15, dev: -22 }).look(f(HOOK + 30), 'polos.2', 14, { ...hot, spark: 0.5 });
+  linkPinkies(bunga, jack, {
+    offer: f(ASK + 22),
+    meet: f(HOOK + 22),
+    reply: f(HOOK + 52),
+    lower: f(MORNING + 74),
+    release: f(MORNING + 91),
+    at: LINK,
+    axis: [1, 0, 0],
+
+    first: {
+      side: 'R',
+      elbow: -60,
+      wrist: {
+        roll: 91,
+        flex: -15,
+        dev: -22
+      },
+      approach: [0, -0.3, 0.03],
+      restRoll: 30
+    },
+
+    second: {
+      side: 'R',
+      elbow: 30,
+      wrist: {
+        roll: -58,
+        flex: -33,
+        dev: -17
+      },
+      approach: [-0.19, -0.1, 0.13],
+      restRoll: 20
+    }
+  });
+
+  bunga
+    .look(
+      f(ASK + 14),
+      'polos.1',
+      10,
+      { ...hot, spark: 0.4 }
+    )
+    .look(
+      f(HOOK + 30),
+      'polos.2',
+      14,
+      { ...hot, spark: 0.5 }
+    );
   // Matanya makin berat. Tangannya lepas sendiri.
-  bunga.look(f(MORNING + 56), 'polos.2', 18, { ...hot, eyeOpen: 0.55, lidL: 0.85, lidR: 0.85 }).look(f(MORNING + 88), 'tidur.1', 18, { ...hot, mouthCurve: 0.25 }).hand(f(MORNING + 96), 'R', 'santai', 20, { roll: 30 }).gaze(f(MORNING + 90), null, 0, 16).pose(f(MORNING + 92), { hr: -7 }, 26, 'soft');
+  bunga.look(f(MORNING + 56), 'polos.2', 18, { ...hot, eyeOpen: 0.55, lidL: 0.85, lidR: 0.85 }).look(f(MORNING + 88), 'tidur.1', 18, { ...hot, mouthCurve: 0.25 }).gaze(f(MORNING + 90), null, 0, 16).pose(f(MORNING + 92), { hr: -7 }, 26, 'soft');
   cover.up.to(f(TRUTH - 20), 0.06, 16, 'soft');
   prop(compress, (t) => (t < f(-1) || t > f(LEN) + 1 ? null : { p: bunga.part('head', t, [0.0, 0.098, 0.148]), q: bunga.facing('head', t).multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.5, 0, 0.05))) }));
 
@@ -155,11 +201,9 @@ show.shot('rumah', LEN, {
   jack.look(f(HOLD - 6), 'sadar.3', 8).gaze(f(HOLD + 14), () => v(...FLOWER), 0.55, 12).look(f(HOLD + 26), 'sedih.2', 16, { tear: 0.35 }).look(f(HOLD + 50), 'telan.1', 5).look(f(HOLD + 58), 'sedih.1', 8).gaze(f(HOLD + 56), head(bunga), 0.9, 12);
   say(f(HOLD + 72), 'j_nggak', { nod: 0.4 }); say(f(HOLD + 108), 'j_jaga', { nod: 0.4 });
   jack.look(f(HOLD + 68), 'kesal.1', 10, { mouthCurve: 0, browTiltL: 0.4, browTiltR: 0.4 }).pose(f(HOLD + 72), { hp: -12 }, 7, 'soft').pose(f(HOLD + 80), { hp: -6 }, 9, 'soft').look(f(HOLD + 112), 'polos.2', 14, { mouthCurve: 0.45, browTiltL: 0.8, browTiltR: 0.8 });
-  const his = (t: number) => { const u = 1 - ramp(f(HOOK - 14), f(HOOK + 22), t); return LINK.clone().add(v(-0.004 - 0.19 * u, 0.003 * Math.sin(t * 0.21) - 0.1 * u, 0.13 * u)); };
-  jack.pin('R', f(HOOK - 26), f(MORNING + 118), his, { in: 16, out: 24, by: 'little' }).pose(f(HOOK - 26), { re: 30 }, 14, 'soft').hand(f(HOOK - 26), 'R', 'kelingking', 14, { roll: -58, flex: -33, dev: -17 }).hand(f(HOOK + 22), 'R', 'berjanji', 12, { roll: -58, flex: -33, dev: -17 });
   jack.pose(f(ASK + 40), { bend: 3, hp: -8 }, 26, 'soft').gaze(f(ASK + 60), () => LINK, 0.6, 12).look(f(ASK + 66), 'manis.1', 14, { blush: 0, spark: 0.5, browTiltL: 0.6, browTiltR: 0.6 }).gaze(f(HOOK + 44), head(bunga), 0.9, 12);
   say(f(HOOK + 46), 'j_janji', { nod: 0.4 }); say(f(MORNING + 12), 'j_matahari', { nod: 0.3 });
-  jack.pose(word(MORNING + 12, 'j_matahari', 2), { hr: 4 }, 16, 'soft').hand(f(MORNING + 112), 'R', 'santai', 18, { roll: 20 }).gaze(f(MORNING + 108), head(bunga), 0.95, 12).look(f(MORNING + 120), 'polos.2', 16, { mouthCurve: 0.3, browTiltL: 0.8, browTiltR: 0.8 });
+  jack.pose(word(MORNING + 12, 'j_matahari', 2), { hr: 4 }, 16, 'soft').gaze(f(MORNING + 108), head(bunga), 0.95, 12).look(f(MORNING + 120), 'polos.2', 16, { mouthCurve: 0.3, browTiltL: 0.8, browTiltR: 0.8 });
   // Dari belakangnya: "Dia nggak akan sampai pagi, Jack." Senyumnya habis.
   say(f(TRUTH + 14), 'i_pagi', { nod: 0.3 });
   wife.look(f(TRUTH + 4), 'sedih.2', 12, { tear: 0.6 });

@@ -273,3 +273,12 @@ frame, tangan yang tidak sampai ke pegangannya, tatapan yang meleset, dan badan 
 
 `stage.open()` mendaftarkan filmnya ke panggung kosong ini. Panggung kosong hanya untuk gerak, wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat
 semua framenya, sisanya paling jarang tiap 12 frame (0,5 detik).
+
+## Tinjau gerak per shot
+
+Gunakan [panduan review gerak](review-gerak.md) untuk memeriksa semua frame secara numerik,
+mengisi preview bertahap dan membaca lembar dari video yang sudah jadi.
+Untuk janji dua tokoh, panggil `linkPinkies(first, second, beat)` dari `rigmo/sim/acting/promise`.
+Tentukan titik pertemuan di ruang set, sumbu pemisah, arah pendekatan serta sudut siku dan
+pergelangan masing-masing. Waktu `offer`, `meet`, `reply`, `lower` dan `release` memakai
+waktu skrip. Jangan menumpuk pin lain pada tangan yang sama selama gerakan.
