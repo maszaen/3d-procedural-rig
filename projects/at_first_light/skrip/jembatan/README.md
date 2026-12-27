@@ -23,10 +23,10 @@ Naskahnya di [NASKAH.md](../NASKAH.md), mesinnya milik aplikasi: [akting](../../
 | Semua gerakan pemainnya, ditulis sendiri oleh `npm run scene` | `GERAKAN.md` |
 
 ```bash
-npm run akting -- the_last_bloom tlb_01_jembatan hormat:6                                    # lembar gerak satu shot
-npm run scene -- the_last_bloom/jembatan --kamera                                            # tulis ulang scene beserta kameranya
-npm run suara -- the_last_bloom/jembatan projects/the_last_bloom/media/jembatan.mp3          # campur ulang suaranya
-npm test last-bloom                                                                          # aturan gerak, badan, tatapan, pegangan
+npm run akting -- at_first_light afl_01_jembatan hormat:6                                    # lembar gerak satu shot
+npm run scene -- at_first_light/jembatan --kamera                                            # tulis ulang scene beserta kameranya
+npm run suara -- at_first_light/jembatan projects/at_first_light/media/jembatan.mp3          # campur ulang suaranya
+npm test at-first-light                                                                          # aturan gerak, badan, tatapan, pegangan
 ```
 
 Scene 9 kembali ke tempat ini: ikatannya masih kencang dan koinnya masih di udara. Jadi di sini talinya hanya boleh longgar sedikit

@@ -13,8 +13,7 @@ Mulai dari skill `rigmo-studio` (katalog dan aturan). Lalu:
 - `reference/pitfalls.md`: semua jebakan yang sudah terjadi dan perbaikannya.
 - Skill `map-explainer`: koordinat semua tempat di Copper Valley.
 
-Contoh hidup yang selalu diuji: `projects/the_last_bloom/skrip/gold_run/` (`npm test gold-run`). Film akting:
-`projects/the_last_bloom/skrip/jembatan/` (film biasa, `npm test last-bloom`) dan
+Contoh hidup yang selalu diuji: `projects/at_first_light/skrip/jembatan/` dan `semalam/` (film biasa, `npm test at-first-light`) dan
 `projects/jack_benny/skrip/kunci/` (kartun, `npm test jack-benny`), mesinnya di [docs/akting-kartun.md](../../../docs/akting-kartun.md).
 
 ## Cara pemilik project menilai (penuhi SEBELUM menyerahkan)
@@ -58,4 +57,5 @@ kuncinya di JSON itu, sesudah diminta.
 - `b.move` berangkat dari kunci move sebelumnya milik aktor itu. Pasang kunci jangkar (posisi sama) tepat sebelum gerak baru.
 - Perintah selama naik atau turun kuda diabaikan. Jangkar move sesudah turun, sekitar 1,2 detik.
 - Gerak hasil hitungan fisika (lompatan, aksi di atas gerbong) direkam sekali jadi data, lalu diputar: `src/sim/rideTake.ts`
-  untuk kuda, `src/sim/poseTake.ts` untuk badan. Contoh pemakaiannya Gold Run (`ride.ts`, `bake.ts`, `stunt.ts`).
+  untuk kuda, `src/sim/poseTake.ts` untuk badan. Contoh pemakaiannya film lama Gold Run (`ride.ts`, `bake.ts`,
+  `stunt.ts`), sekarang hanya di riwayat git: `git show 87f397d:projects/the_last_bloom/skrip/gold_run/ride.ts`.

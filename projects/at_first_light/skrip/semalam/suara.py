@@ -1,6 +1,6 @@
 """Semalam · suara adegan ini. Mesinnya scripts/suara/campur.py.
 
-    npm run suara -- the_last_bloom/semalam projects/the_last_bloom/media/semalam.mp3
+    npm run suara -- at_first_light/semalam projects/at_first_light/media/semalam.mp3
 """
 from campur import Mix, edge, rec, strike
 

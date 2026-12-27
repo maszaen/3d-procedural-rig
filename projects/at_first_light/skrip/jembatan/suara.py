@@ -1,6 +1,6 @@
 """Jembatan · suara adegan ini. Mesinnya scripts/suara/campur.py.
 
-    npm run suara -- the_last_bloom/jembatan projects/the_last_bloom/media/jembatan.mp3
+    npm run suara -- at_first_light/jembatan projects/at_first_light/media/jembatan.mp3
 """
 from campur import Mix, edge, rec
 

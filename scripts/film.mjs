@@ -1,10 +1,10 @@
 /**
  * Lihat scene tanpa membuka aplikasi. Data project tidak disentuh.
- *   npm run film -- the_last_bloom                                    daftar shot scene pertama
- *   npm run film -- the_last_bloom tlb_s01_gold_run --detik=3.5,10    gambar pada detik itu (atau --frame=84,240)
- *   npm run film -- the_last_bloom tlb_s01_gold_run --lembar          SEMUA frame, satu lembar bernomor per shot
- *   npm run film -- the_last_bloom tlb_s01_gold_run --lembar=5,6      shot ke-5 dan ke-6 saja
- *   npm run film -- the_last_bloom tlb_s01_gold_run --video           video pratinjau lengkap dengan suara
+ *   npm run film -- at_first_light                                    daftar shot scene pertama
+ *   npm run film -- at_first_light afl_01_jembatan --detik=3.5,10    gambar pada detik itu (atau --frame=84,240)
+ *   npm run film -- at_first_light afl_01_jembatan --lembar          SEMUA frame, satu lembar bernomor per shot
+ *   npm run film -- at_first_light afl_01_jembatan --lembar=5,6      shot ke-5 dan ke-6 saja
+ *   npm run film -- at_first_light afl_01_jembatan --video           video pratinjau lengkap dengan suara
  *   pilihan: --lebar=1280  --keluar=folder (bawaan renders/tinjau/<scene>)  --lompat=2 (lembar: tiap dua frame)
  *            --rentang=240-480 (video: frame sebagian saja)
  */

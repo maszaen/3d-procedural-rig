@@ -3434,7 +3434,7 @@ export class RigmoStage {
 
   /**
    * Ambil pose DASAR (sim / cache / film set — tanpa animasi user) aktor-aktor di frame [f0, f1], lalu kembalikan
-   * playhead. Dipakai "Import pose film ke timeline" (mis. Last Bloom yang posenya di-bake di kode).
+   * playhead. Dipakai "Import pose film ke timeline" (mis. film yang posenya dibuat di kode).
    */
   async captureFilmPoses(ids: string[], f0: number, f1: number): Promise<Map<string, { part: 'human' | 'horse'; data: number[]; rag?: number[] }>> {
     const s = this.session;

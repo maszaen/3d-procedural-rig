@@ -784,7 +784,7 @@ function PoseLibSection({ session, stage, actorId, rig }: { session: RigmoSessio
   );
 }
 
-/** Import pose film (sim / film set yang di-bake di kode, mis. Last Bloom) jadi take → pose key yang bisa diedit. */
+/** Import pose film (sim / film set yang di-bake di kode, mis. film akting) jadi take → pose key yang bisa diedit. */
 function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession; stage: RigmoStage; actorId: string }) {
   const p = session.project;
   const horses = p.aiStage.horses ?? [];
@@ -796,7 +796,7 @@ function ImportFilmSection({ session, stage, actorId }: { session: RigmoSession;
   return (
     <BlenderSection title="Import Film Poses to the Timeline" defaultOpen={false}>
       <div className="text-[10.5px] leading-snug text-[#A8A8A8]">
-        Turns the motion that code or simulation creates now (e.g. Last Bloom) into your own pose keys. After that the motion is
+        Turns the motion that code or simulation creates now (e.g. a scripted film) into your own pose keys. After that the motion is
        fully yours to edit, and code no longer decides it.
       </div>
       <div className="grid grid-cols-2 gap-1">

@@ -1,4 +1,4 @@
-/** The Last Bloom · 01 · Jembatan: isi scene di Studio. Kejadian, akting, dan kameranya ada di berkas per shot. */
+/** At First Light · 01 · Jembatan: isi scene di Studio. Kejadian, akting, dan kameranya ada di berkas per shot. */
 import { actingScene } from 'rigmo/studio/acting/scene';
 import type { FilmSource } from 'rigmo/studio/filmKit';
 import { stage } from './panggung';
@@ -12,4 +12,4 @@ const build = () => actingScene(stage, {
   audio: 'media/jembatan.mp3',
 });
 
-export default { project: 'the_last_bloom', title: 'The Last Bloom', map: 'copper_valley', look: 'fajar', build } satisfies FilmSource;
+export default { project: 'at_first_light', title: 'At First Light', map: 'copper_valley', look: 'fajar', build } satisfies FilmSource;

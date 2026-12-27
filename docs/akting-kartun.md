@@ -6,7 +6,7 @@ hanya cara menggerakkannya.
 
 Semuanya milik aplikasi dan dipakai film mana pun lewat `rigmo/...`. Folder film hanya berisi cerita: urutan adegan, pose, kamera,
 dan penempatan. Butuh gerak, benda, kesibukan, atau bunyi yang belum ada? Tambahkan ke modul di bawah, lalu pakai dari sana.
-Contoh lengkap: `projects/the_last_bloom/skrip/jembatan/` dan `semalam/` (film biasa, luar dan dalam ruangan) dan `projects/jack_benny/skrip/kunci/` (kartun).
+Contoh lengkap: `projects/at_first_light/skrip/jembatan/` dan `semalam/` (film biasa, luar dan dalam ruangan) dan `projects/jack_benny/skrip/kunci/` (kartun).
 
 ## Badan sungguhan atau badan karet
 
@@ -268,7 +268,7 @@ npm run akting -- <project> <scene> --cek                 # muka yang terpotong 
 npm run akting -- --wajah                                 # semua wajah
 ```
 
-`npm test last-bloom` (atau uji filmnya sendiri dengan `filmRules`) menangkap yang tidak kelihatan di lembar: badan yang meloncat satu
+`npm test at-first-light` (atau uji filmnya sendiri dengan `filmRules`) menangkap yang tidak kelihatan di lembar: badan yang meloncat satu
 frame, tangan yang tidak sampai ke pegangannya, tatapan yang meleset, dan badan yang menembus benda.
 
 `stage.open()` mendaftarkan filmnya ke panggung kosong ini. Panggung kosong hanya untuk gerak, wajah, dan framing. Cahaya, latar, dan keramaian tetap dilihat di map sungguhan dengan `npm run film`. Aksi cepat dilihat

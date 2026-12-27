@@ -33,10 +33,10 @@ Gudangnya berdiri di dalam benteng, titik nol panggung di (198.5, −105) map. K
 selatan. Satu ruang yang sama, jadi waktu dan jaraknya tetap benar.
 
 ```bash
-npm run akting -- the_last_bloom tlb_02_semalam curi:6                                     # lembar gerak satu kejadian
-npm run scene -- the_last_bloom/semalam --kamera                                           # tulis ulang scene beserta kameranya
-npm run suara -- the_last_bloom/semalam projects/the_last_bloom/media/semalam.mp3          # campur ulang suaranya
-npm test last-bloom                                                                        # aturan gerak, badan, tatapan, pegangan
+npm run akting -- at_first_light afl_02_semalam curi:6                                     # lembar gerak satu kejadian
+npm run scene -- at_first_light/semalam --kamera                                           # tulis ulang scene beserta kameranya
+npm run suara -- at_first_light/semalam projects/at_first_light/media/semalam.mp3          # campur ulang suaranya
+npm test at-first-light                                                                        # aturan gerak, badan, tatapan, pegangan
 ```
 
 Untuk scene 3: koinnya kembali ke jari kapten di jembatan pagi hari, botolnya masih di dada Jack. Tangannya diikat di sini, di belakang

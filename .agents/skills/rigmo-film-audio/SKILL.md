@@ -19,8 +19,9 @@ Rekaman, efek, dan musik ada di [katalog](../../../docs/katalog.md#efek-suara), 
 | Narasi | `scheduleNarration` di `src/sound/narration.ts` |
 | Kendali penuh | Satu mix jadi untuk seluruh scene: `b.mix(0, panjang, '/audio/film/scene.mp3')`. Selama diputar suara lain diam |
 
-Mix jadi cocok kalau bunyi kontaknya harus pas sampai per sampel. Contoh yang hidup: Gold Run (`cues.ts` mengukur jarak
-sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya) di `projects/the_last_bloom/skrip/gold_run/`.
+Mix jadi cocok kalau bunyi kontaknya harus pas sampai per sampel. Contohnya film lama Gold Run (`cues.ts` mengukur
+jarak sumber dan tapak kuku tiap frame, `sound.py` membuat mix-nya), sekarang hanya di riwayat git: `git show 87f397d:projects/the_last_bloom/skrip/gold_run/cues.ts`.
+Film akting memakai `npm run suara` dan `suara.py` di folder scenenya.
 
 Musik di `public/audio/music` karya Kevin MacLeod: kreditnya wajib masuk deskripsi video.
 
@@ -30,8 +31,9 @@ Alatnya di `scripts/suara/`, dipakai film mana pun yang memakai [panggung akting
 yang hidup: Jack & Benny (`projects/jack_benny/skrip/kunci/`).
 
 1. Akunnya milik pemilik project dan dihubungkan lewat konektor. Jangan pernah meminta API key.
-2. Satu suara per tokoh, model `eleven_v4`, `language_code: id`. Nada ditulis di depan kalimat: `[whispering]`, `[shouting]`,
-   `[sleepy]`. Satu WAV per ucapan, waktu tiap kata dari hasil transkripsinya.
+2. Satu suara per tokoh, model `eleven_v4`, `language_code: id`. Pikirkan dulu suasana adegannya, lalu satu
+   take. Emosi boleh ditulis di depan kalimat (`[pleading]`, `[mocking]`), tapi jangan kata volume (`[whispering]`, `[shouting]`),
+   dan jangan menulis konteks di dalam kurung karena ikut dibacakan. Satu WAV per ucapan, waktu tiap kata dari hasil transkripsinya.
 3. `scripts/suara/ucapan.py` memangkas hening, menjajarkan semua baris ke satu `media/<film>-dialog.mp3`, dan menulis `ucapan.json`:
    letak, panjang, waktu tiap kata, dan bentuk mulut tiap frame. Naskah akting memakainya: `say(t, id)`, `on(t, id, kata)`, `queue(...)`. Gerak
    jatuh di kata yang tepat karena waktunya dibaca dari rekaman, bukan ditebak.

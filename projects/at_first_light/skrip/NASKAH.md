@@ -1,7 +1,7 @@
-# The Last Bloom · Naskah
+# At First Light · Naskah
 
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
-[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film, sisanya masih naskah.
+[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film. Scene 3 sampai 9 alurnya sudah lengkap, dialog dan detail adegannya belum ditulis.
 
 > Jack mau digantung di jembatan. Dia lolos, loncat ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi cuma
 > bayangannya di detik terakhir.
@@ -129,7 +129,7 @@ Hitam. Tamat.
 - **Lengan dan kepala.** Kepala lebih lebar dari bahu, jadi lengan yang terangkat selalu lewat samping, siku ke luar, dengan batas putar sendi. Tangan di leher atau kepala berarti telapaknya di permukaan,
   nggak pernah lewat dalam kepala.
 - **Benda padat.** Badan nggak pernah menembus papan, pagar, tali, batu, atau tanah.
-- **Dari scene 1 yang lama (Gold Run), jangan terulang:** muka tokoh yang baru jelas di detik 42, tokoh sekecil semut di saat paling penting, muka yang nggak pernah berubah, kepala terpotong bingkai, dan 26 potongan
+- **Dari film yang lama, jangan terulang:** muka tokoh yang baru jelas di detik 42, tokoh sekecil semut di saat paling penting, muka yang nggak pernah berubah, kepala terpotong bingkai, dan 26 potongan
   dalam 61 detik.
 
 ## Yang sudah ada di peta
@@ -137,9 +137,21 @@ Hitam. Tamat.
 Gua di balik air terjun sampai tembus ke hutan, birai melingkar di lubangnya, dan rumah Jack dengan kebun bunganya. Titik teleport di Playtest: Behind Redrock Falls, East Karst · Falls Passage, East Karst · Long Climb, Sky Hole,
 Forest Homestead.
 
-## Yang perlu dibuat
+## Buat yang melanjutkan scene 3
 
-- Jack, istrinya, Bunga, sersan, kapten, dan barisan prajurit. Seragamnya sudah ada (`btr_thomas`, `btr_jack`).
-- Botol obat, koin, gudang penuh botol, kamar Bunga, tali, ikatan tangan yang bisa longgar, papan yang menjorok dan bisa menjungkit.
+- **Mulainya:** potong dari koin di jari kapten (gambar terakhir scene 2) ke koin yang sama di akhir scene 1. Hari sudah pagi, Jack masih di ujung papan.
+- **Keadaan Jack di akhir scene 1:** berdiri di ujung papan di luar pagar, menghadap tentara. Tali di lehernya, tangan terikat di belakang dan ikatannya sedang ia longgarkan, botol obat di dadanya.
+- **Orang lain:** sersan di atas peti di ujung papan yang di dalam (ia pemberatnya), kapten di depan Jack dengan koinnya, prajurit muda di pagar, barisan prajurit dan penabuh tambur.
+- **Tempat, pemain, dan bendanya** dipakai lagi dari `jembatan/panggung.ts` dan `jembatan/set.ts`. Baca `jembatan/README.md` dan `semalam/README.md` dulu, termasuk siapa mengisi suara siapa.
+- Mesin dan perintahnya: [docs/akting-kartun.md](../../../docs/akting-kartun.md). Semua gerakan yang sudah ada: [docs/katalog.md](../../../docs/katalog.md).
+
+## Yang sudah dibuat
+
+- Pemain: Jack, istrinya, Bunga, kapten, sersan, dan semua prajurit.
+- Benda dan tempat: koin, botol obat di lehernya, gudang, kamar Bunga, tali gantungan, ikatan tangan yang bisa dilonggarkan, papan yang menjorok dan menjungkit.
+- Gerakan: melonggarkan ikatan di balik punggung, jalan, lari, mengendap, berlutut, mendorong, jatuh lemas, membidik senapan.
+
+## Yang masih perlu dibuat
+
 - Dunia di dalam air dan dasar sungai di sekitar jembatan, buih di bibir air terjun.
-- Gerak baru: melepas ikatan di balik punggung, membuka jerat lewat kepala, loncat, berenang, menyelam, meraba dinding gua.
+- Gerakan: melepas jerat lewat kepala, loncat ke sungai, berenang, menyelam, memanjat birai, meraba dinding gua.

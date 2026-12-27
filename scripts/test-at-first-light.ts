@@ -1,14 +1,14 @@
-/** The Last Bloom: aturan film akting untuk tiap scene barunya, dan data scene yang mutakhir. Tiap adegan diperiksa di prosesnya
- *  sendiri, empat sekaligus. npm test last-bloom, atau satu adegan saja: npm test last-bloom -- --adegan=semalam/rumah */
+/** At First Light: aturan film akting untuk tiap scene barunya, dan data scene yang mutakhir. Tiap adegan diperiksa di prosesnya
+ *  sendiri, empat sekaligus. npm test at-first-light, atau satu adegan saja: npm test at-first-light -- --adegan=semalam/rumah */
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { filmRules, type RuleOpts, type Verdict } from '../src/studio/acting/rules';
 import type { Stage } from '../src/studio/acting/stage';
-import { stage as bridge } from '../projects/the_last_bloom/skrip/jembatan/panggung';
-import '../projects/the_last_bloom/skrip/jembatan/set';
-import { stage as night } from '../projects/the_last_bloom/skrip/semalam/panggung';
-import '../projects/the_last_bloom/skrip/semalam/set';
+import { stage as bridge } from '../projects/at_first_light/skrip/jembatan/panggung';
+import '../projects/at_first_light/skrip/jembatan/set';
+import { stage as night } from '../projects/at_first_light/skrip/semalam/panggung';
+import '../projects/at_first_light/skrip/semalam/set';
 
 const FILMS: Record<string, [Stage, RuleOpts]> = { jembatan: [bridge as unknown as Stage, { crowd: 0 }], semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }] };
 const job = process.env.RIGMO_ADEGAN;
@@ -24,7 +24,7 @@ const check = (ok: boolean, name: string, detail = '') => {
   console.log(`${ok ? 'ok   ' : 'GAGAL'} ${name}${detail ? '  ' + detail : ''}`);
 };
 for (const [film, [stage]] of Object.entries(FILMS)) {
-  const scene = JSON.parse(readFileSync(`projects/the_last_bloom/scenes/${stage.id}.json`, 'utf8'));
+  const scene = JSON.parse(readFileSync(`projects/at_first_light/scenes/${stage.id}.json`, 'utf8'));
   check(scene.duration === stage.show.film24, `${film}: panjang scene sama dengan kodenya`, `${scene.duration} dan ${stage.show.film24} frame, ${stage.show.takes.length} gambar`);
 }
 /** Satu adegan di proses lain: keputusan tiap aturannya. */

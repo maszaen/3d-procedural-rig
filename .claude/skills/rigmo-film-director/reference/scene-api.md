@@ -70,7 +70,7 @@ b.shot(T_ALARM + 10.4, {
 b.graphic(2, 5, 'judul', { judul: 'Copper Valley', ket: '1887' });       // di atas gambar
 b.graphic(8, 12, 'pin', { judul: 'Gerbong emas', ke: 'world:NamaBenda' }); // menempel ke benda atau id aktor
 b.graphic(0, 60, 'caption');                                              // caption per kata dari semua dialog
-b.insertGraphic(0, 3, 'layar', { judul: 'The Last Bloom' });              // layar penuh yang disisipkan
+b.insertGraphic(0, 3, 'layar', { judul: 'At First Light' });              // layar penuh yang disisipkan
 b.music(0, 60, 'showdown', 0.5); b.ambience(0, 60, 'wind_grass');         // id dari daftar Rekaman
 b.mix(0, 61, '/audio/film/scene.mp3');                                    // satu file jadi, suara lain diam
 ```

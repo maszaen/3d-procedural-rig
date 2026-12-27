@@ -1,4 +1,4 @@
-/** The Last Bloom · 02 · Semalam: isi scene di Studio. Kejadian, akting, dan kameranya ada di berkas per shot. */
+/** At First Light · 02 · Semalam: isi scene di Studio. Kejadian, akting, dan kameranya ada di berkas per shot. */
 import { actingScene, shotLooks } from 'rigmo/studio/acting/scene';
 import type { FilmSource } from 'rigmo/studio/filmKit';
 import { show, stage } from './panggung';
@@ -21,4 +21,4 @@ const look = shotLooks(stage, 'malam_biru', { ketuk: 'sore', koin: 'sore', senja
 const run = show.find('lari');
 look.clips!.push({ id: `${stage.id}_fajar_mulai`, preset: 'subuh', name: 'lari', f0: run.film0 + dawn.from, f1: run.film0 + run.filmLen, fadeIn: dawn.fade, fadeOut: 0, strength: 1 });
 
-export default { project: 'the_last_bloom', title: 'The Last Bloom', map: 'copper_valley', look, build } satisfies FilmSource;
+export default { project: 'at_first_light', title: 'At First Light', map: 'copper_valley', look, build } satisfies FilmSource;

@@ -5,7 +5,7 @@ pernah menulis ulang mesin. Yang bisa dipakai lagi (mesin, helper, benda, bunyi,
 modul. Yang dimiliki project hanya ceritanya: adegan, pose, kamera, penempatan, dan rekamannya.
 
 ```
-Project (The Last Bloom)
+Project (At First Light)
 ├── map milik project     salinan base map + perubahan kecil (`elements`)
 └── scene
     ├── gerak dan akting  pemeran, kuda, kereta, kendaraan, dialog

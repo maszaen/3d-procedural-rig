@@ -15,7 +15,7 @@ import LINES from './ucapan.json';
 
 export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 export type LineId = keyof typeof LINES;
-export const stage = new Stage<LineId>({ id: 'tlb_02_semalam', origin: [198.5, 0, -105], pace: 1, seed: 1888, far: 90, lines: LINES as unknown as Record<LineId, Line> });
+export const stage = new Stage<LineId>({ id: 'afl_02_semalam', origin: [198.5, 0, -105], pace: 1, seed: 1888, far: 90, lines: LINES as unknown as Record<LineId, Line> });
 export const { show, bursts, cue, inSet, world, origin: ORIGIN } = stage;
 export const { say, secs, queue, on } = stage.dialog;
 export const { prop } = stage.things;

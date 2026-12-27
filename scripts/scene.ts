@@ -1,6 +1,6 @@
 /** Tulis scene dari kode ke folder project:
- *    npm run scene -- the_last_bloom/gold_run            pemeran, gerak, dan suaranya saja
- *    npm run scene -- the_last_bloom/gold_run --kamera   kamera, look, dan key aktornya juga ditimpa
+ *    npm run scene -- at_first_light/jembatan            pemeran, gerak, dan suaranya saja
+ *    npm run scene -- at_first_light/jembatan --kamera   kamera, look, dan key aktornya juga ditimpa
  *  Kamera dan look yang diatur di Studio milik pemilik project, jadi tanpa --kamera tidak pernah disentuh. */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { projectStore, type ProjectJson } from '../server/projectStore';

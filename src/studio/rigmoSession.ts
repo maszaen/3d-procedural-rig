@@ -1022,7 +1022,7 @@ export class RigmoSession {
     return [...this.docs].sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
   }
 
-  /** Nama folder dari judul: `The Last Bloom` → `the_last_bloom`, dijaga unik. */
+  /** Nama folder dari judul: `At First Light` → `at_first_light`, dijaga unik. */
   private freeDocId(title: string): string {
     const slug = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'project';
     const taken = new Set(this.docs.map((d) => d.docId));
