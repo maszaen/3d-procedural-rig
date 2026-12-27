@@ -9,7 +9,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kendaraan](#kendaraan) (9)
 - [Benda](#benda) (97)
 - [Tumbuhan](#tumbuhan) (22)
-- [Look](#look) (19)
+- [Look](#look) (20)
 - [Slider look](#slider-look) (42)
 - [Pemeran](#pemeran) (51)
 - [Potongan kostum](#potongan-kostum) (6)
@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (126)
+- [Alat kode](#alat-kode) (127)
 
 ## Base map
 
@@ -239,6 +239,7 @@ Daftar baru di `src/look/presets.ts`.
 | `lampu` | Lamplit Room | suasana | Inside a house at night: warm lamplight from `Lamps`, blue dark outside the door, toon outlines. |
 | `bulan_ruang` | Moonlit Room | suasana | Inside a dark building at night: blue moonlight fill, glass that glints, faces still readable, toon outlines. Bring the window moon and the lantern with `Lamps`. |
 | `malam_biru` | Blue Night | suasana | A clear night where faces stay readable: strong moon, blue air, toon outlines. Lanterns come from `Lamps`. |
+| `subuh` | Before Dawn | suasana | The last minutes of the night: a deep blue sky going pale in the east, no sun yet, lanterns still needed. Follows Blue Night. Lanterns come from `Lamps`. |
 | `netral` | Neutral | filter | Every grading control at zero. |
 | `aksi` | Teal & Orange | filter | Hard contrast, blue shadows, orange highlights. |
 | `tegang` | Cold Suspense | filter | Cold, faded and closed in. |
@@ -821,11 +822,12 @@ Daftar baru di `src/catalog.ts`.
 | `swarm` | `src/assets/swarm.ts` | Satu benda digambar ratusan kali dalam satu panggilan gambar: botol di rak, lilin, anak panah. |
 | `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: napas yang kelihatan (`breathe`). |
 | `sit` | `src/sim/acting/postures.ts` | Duduk di kursi setinggi berapa pun. Di berkas yang sama: berlutut (`kneel`), berbaring (`lie`), dan duduk dengan kaki di atas meja (`legsUp`). |
-| `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`). |
+| `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`), dan `corner` membuat pelari melambat sebelum tikungan tajam. `wayTime` menghitung lamanya, untuk mengatur siapa berangkat kapan. |
 | `doing` | `src/sim/acting/doing.ts` | Akting ditulis seperti kalimat: jalan, ketuk, buka pintu, bicara, berlutut, lempar. Tiap gerakan menunggu yang sebelumnya selesai, jadi tidak ada frame yang dihitung tangan. Momennya dinamai dengan `mark`. |
 | `MOVES` | `src/sim/acting/moveList.ts` | Daftar gerakan aplikasi: tiap gerakan, bendanya, variasinya, dan cara memanggilnya. Yang dipakai tiap scene tercatat sendiri di `GERAKAN.md` di folder scenenya. |
 | `Door` | `src/sim/acting/doors.ts` | Pintu berengsel yang dibuka dan ditutup orang lewat gagangnya: mendorong dan masuk, menarik dan keluar, menutupnya di belakang punggung, sambil berjalan keluar, atau menghadap pintu. |
-| `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, dan menurunkan kaki dari meja. |
+| `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, duduk, dan menurunkan kaki dari meja. |
+| `before` | `src/sim/acting/moves.ts` | Sasaran tatapan di depan badan orang itu sendiri: melihat ke tangannya, ke dadanya, atau ke yang sedang ia pegang. |
 | `turnOnSpot` | `src/sim/acting/turning.ts` | Berputar di tempat dengan langkah orang: kaki dalam membuka, kaki luar menyusul, dan pinggulnya tetap setinggi berdiri. Dipakai `travel` waktu jalurnya kosong dan `doing(...).face(...)`. |
 | `bodily` | `src/sim/acting/bodily.ts` | Bahan membuat gerakan badan baru dari beberapa sikap kunci: pinggul, punggung, dan letak kedua telapak. Lutut, tumit, dan perpindahan beratnya dihitung. |
 | `balance` | `src/sim/acting/balance.ts` | Aturan keseimbangan orang yang berjalan dan berlari: badannya berangkat lebih dulu daripada kakinya, dan berhenti tegak tepat di atas kedua telapaknya. |
@@ -834,7 +836,7 @@ Daftar baru di `src/catalog.ts`.
 | `orbit` | `src/sim/acting/rail.ts` | Kamera yang mengitari orang. Di berkas yang sama: nilai (`rail`) dan titik (`path`) yang meluncur mulus lewat beberapa kunci. |
 | `Dangle` | `src/sim/acting/dangle.ts` | Yang menggantung dan berayun sendiri dengan gravitasi dan angin: tali di antara dua titik, liontin, lentera, lonceng. |
 | `Lever` | `src/sim/acting/platform.ts` | Papan pengungkit yang miring dan melentur bersama orang di atasnya: jungkat-jungkit, papan loncat. |
-| `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda yang dikalungkan (`Pendant`), dan lilitan pengikat kayu (`lashing`). |
+| `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda bertali dari paku, ke tangan, sampai ke leher (`Pendant`), gerakan mengalungkannya (`putOn`), dan lilitan pengikat kayu (`lashing`). |
 | `RopeMesh` | `src/assets/rope.ts` | Tali pilin tiga untai yang bentuknya bisa berubah tiap frame, lilitan (`wrap`), dan simpul gantungan (`nooseKnot`). |
 | `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), senapan di bahu (`shoulderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), dan penabuh tambur (`drummer`). |
 | `Stage` | `src/studio/acting/stage.ts` | Panggung film akting: pemain, warga, benda, benda padat (`solids`), ucapan, bunyi, langkah kaki (`footsteps`), dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
@@ -844,7 +846,7 @@ Daftar baru di `src/catalog.ts`.
 | `juggler` | `src/studio/acting/activities.ts` | Satu dari 25 kesibukan warga siap pakai, lengkap dengan orang, benda, dan wajahnya: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, kejar ayam, dan lainnya. |
 | `Fairground` | `src/assets/fairground.ts` | Pasar di sekitar panggung: lapak, bendera, jemuran, tiang, labu, dan burung yang berputar. |
 | `Dialog` | `src/sim/acting/dialog.ts` | Ucapan film kartun dari rekaman: mulut mengikuti kata, dan akting bisa ditaruh tepat di satu kata (`say`, `on`, `queue`). |
-| `Things` | `src/sim/acting/things.ts` | Benda lepas, benda yang menempel di kepala atau lensa, karet, dan tali lompat. |
+| `Things` | `src/sim/acting/things.ts` | Benda lepas, benda yang menempel di kepala atau lensa, karet, dan tali lompat. Benda yang berpindah tangan, satu benda untuk seluruh film, lewat `handover`. |
 | `betweenHands` | `src/sim/acting/moves.ts` | Benda yang dipegang dua tangan. Di berkas yang sama: `grip`, `lasso`, `arc`, `munch`, `snore`, dan badan netral `flat`. |
 | `run` | `src/sim/acting/run.ts` | Lari menyusuri jalur. Di berkas yang sama: laju bertahap `pacer`, kaki berputar di tempat `wheel`, dan langkah mengancam `creep`. |
 | `Oval` | `src/sim/acting/run.ts` | Kejar-kejaran keliling sesuatu, diukur dalam putaran, dengan kamera pendampingnya. |

@@ -86,14 +86,16 @@ export function actingScene(stage: AnyStage, o: ActingSceneOpts) {
  * Look yang berganti tiap shot: klip penuh di timeline Look, sepanjang shotnya. Untuk scene yang berpindah tempat atau jam.
  *
  *   look: shotLooks(stage, 'senja', { kamar: 'lampu', jembatan: { preset: 'malam', values: { sunAzimuth: 80 } } })
+ *
+ * `spans` = hanya di bagian-bagian ini, dalam frame shotnya: shot yang gambarnya bolak-balik antara di dalam dan di luar ruangan.
  */
-export function shotLooks(stage: AnyStage, base: string, by: Record<string, string | { preset: string; values?: LookClip['values'] }>): SceneLook {
+export function shotLooks(stage: AnyStage, base: string, by: Record<string, string | { preset: string; values?: LookClip['values']; spans?: Array<[number, number]> }>): SceneLook {
   const { show } = stage;
   return {
     preset: base, values: {},
-    clips: Object.entries(by).map(([name, look]) => {
-      const s = show.find(name), { preset, values } = typeof look === 'string' ? { preset: look, values: undefined } : look;
-      return { id: `${stage.id}_${name}`.replace(/\W/g, '_'), preset, name, f0: s.film0, f1: s.film0 + s.filmLen, fadeIn: 0, fadeOut: 0, strength: 1, ...(values && { values }) };
+    clips: Object.entries(by).flatMap(([name, look]) => {
+      const s = show.find(name), { preset, values, spans } = typeof look === 'string' ? { preset: look, values: undefined, spans: undefined } : look, film = (n: number) => Math.round(show.film(s.f(n)));
+      return (spans ? spans.map(([a, b]) => [film(a), film(b)]) : [[s.film0, s.film0 + s.filmLen]]).map(([f0, f1], i) => ({ id: `${stage.id}_${name}${spans ? `_${i}` : ''}`.replace(/\W/g, '_'), preset, name, f0, f1, fadeIn: 0, fadeOut: 0, strength: 1, ...(values && { values }) }));
     }),
   };
 }

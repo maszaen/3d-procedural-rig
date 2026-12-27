@@ -1,8 +1,9 @@
 /** Jembatan · 1. Siapa dia, di mana dia berdiri, dan apa yang dikerjakan jarinya. Satu gambar yang mengitarinya dari muka sampai ke balik punggung. */
+import { doing } from 'rigmo/sim/acting/doing';
 import { breathe } from 'rigmo/sim/acting/idle';
 import { flat, head } from 'rigmo/sim/acting/moves';
 import { orbit, path, rail } from 'rigmo/sim/acting/rail';
-import { bonds, captain, cue, freeze, inSet, jack, JACK_Z, PACE, PLANK, recruit, sergeant, SERGEANT_Z, show, tug } from './panggung';
+import { bonds, captain, cue, freeze, inSet, jack, JACK_Z, PACE, PLANK, recruit, sergeant, SERGEANT_Z, show, stage, tug } from './panggung';
 
 const LEN = 354, TURN = 112, STEPS = 268;
 show.shot('jack', LEN, {
@@ -14,8 +15,8 @@ show.shot('jack', LEN, {
   jack.hand(f(-0.5), 'R', 'cubit', 1, { flex: 34 }, 'cut').hand(f(-0.5), 'L', 'santai', 1, { flex: -4 }, 'cut');
   for (const [c, x] of [[bonds.grab, 1], [bonds.strain, 0.15], [bonds.loose, 0.06], [bonds.tail, 0.085]] as const) c.to(f(-0.5), x, 1, 'cut');
   sergeant.pose(f(-0.5), { ...flat, x: 0, z: SERGEANT_Z, y: PLANK.top, yaw: 0, hip: 0.965, stance: 0.1 }, 1, 'cut').look(f(-0.5), 'bosan.1', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.4, 0.1);
-  captain.pose(f(-0.5), { ...flat, x: 2.0 + PACE * (LEN - 40), z: -2.3, yaw: -90, hip: 0.968 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
-  recruit.pose(f(-0.5), { ...flat, x: 3.3, z: -0.85, yaw: -30, hip: 0.963 }, 1, 'cut').look(f(-0.5), 'takut.3', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
+  captain.pose(f(-0.5), { ...flat, x: 2.54 + PACE * (LEN - 40), z: -2.25, yaw: -92, hip: 0.968 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
+  recruit.pose(f(-0.5), { ...flat, x: 3.3, z: -0.85, yaw: -26, hip: 0.963 }, 1, 'cut').look(f(-0.5), 'takut.3', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
 
   /* ── Muka Jack: matanya tidak diam, tapi kepalanya ditahan ── */
   breathe(jack, f(-24), f(LEN) - 0.1, { rate: 38, deep: 0.8 });
@@ -36,7 +37,9 @@ show.shot('jack', LEN, {
   /* ── Yang lain ── */
   sergeant.look(f(120), 'bosan.4', 8).pose(f(150), { ox: 0.02, side: -2, hr: -4 }, 22, 'soft').gaze(f(196), head(captain), 0.5, 7).look(f(200), 'sadar.3', 7).pose(f(200), { ox: 0, side: 0, hr: 0 }, 14, 'soft');
   recruit.gaze(f(170), head(captain), 0.6, 7).look(f(176), 'takut.1', 6).pose(f(182), { hip: 0.968, bend: -3 }, 12, 'soft').gaze(f(286), head(jack), 0.5, 7);
-  captain.layer('x', f(40), f(LEN) - 0.1, (t) => 2.0 + PACE * (LEN - 40 - t), { in: 0, out: 0, set: true });
+  captain.layer('x', f(40), f(LEN) - 0.1, (t) => 2.54 + PACE * (LEN - 40 - t), { in: 0, out: 0, set: true });
+  // Prajurit muda itu menggeser kakinya di sepanjang pagar, makin dekat tiap kali: ia tidak mau melihat, dan tetap melihat.
+  doing(stage, recruit, f(212)).step({ to: [3.1, -0.85] });
   captain.gaze(f(250), head(jack), 0.7, 10).look(f(300), 'licik.4', 14);
 });
 

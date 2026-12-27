@@ -5,8 +5,11 @@
 import * as T from 'three';
 import { nooseKnot, RopeMesh, wrap } from '../../assets/rope';
 import { Channel } from '../../sim/acting/curve';
-import { Dangle } from '../../sim/acting/dangle';
+import { Dangle, type Hook } from '../../sim/acting/dangle';
 import type { Human, V3 } from '../../sim/acting/human';
+import { note } from '../../sim/acting/moveList';
+import { before } from '../../sim/acting/moves';
+import { DIM } from '../../sim/dims';
 import { clamp, lerp, smoothstep } from '../../sim/mathx';
 import { smoothNoise } from '../../sim/mathx';
 import type { AnyStage } from './stage';
@@ -35,6 +38,8 @@ export class WristBonds {
   readonly grab = new Channel(0);
   /** Panjang ujung tali yang sudah keluar dari simpulnya, meter. */
   readonly tail = new Channel(0.085);
+  /** Ujung talinya dipegang orang lain, misalnya yang sedang mengencangkannya: letak tangannya di dunia. */
+  pulled?: Span & { by: Hook };
   constructor(stage: AnyStage, readonly h: Human, private o: BondOpts) {
     const hold = { by: 'wrist' as const, space: 'world' as const, in: 0, out: 0 };
     h.pin('R', o.from, o.to, (t) => h.part('pelvis', t, this.wrist(1, t)), hold).pin('L', o.from, o.to, (t) => h.part('pelvis', t, this.wrist(0, t)), hold);
@@ -61,6 +66,7 @@ export class WristBonds {
     for (let i = 0; i <= 14; i++) { const w = (i / 14) * Math.PI * 4 * 0.86 + 0.4, q = 2 + Math.cos(1.5 * w); out.push(knot.clone().addScaledVector(a.left, (Math.cos(w) * q * kr) / 2.4).addScaledVector(a.up, (Math.sin(w) * q * kr) / 2.4).addScaledVector(a.back, Math.sin(1.5 * w) * kr * 0.5)); }
     const grab = clamp(this.grab.at(t), 0, 1), long = this.tail.at(t), free = knot.clone().addScaledVector(a.left, 0.012 + 0.012 * smoothNoise(t / 18, 4)).addScaledVector(a.back, 0.016 + 0.006 * smoothNoise(t / 14, 9)).addScaledVector(v(0, -1, 0), long * 0.8), tip = h.part('Rtip', t), hold = free.lerp(tip, grab), end = hold.clone().addScaledVector(v(0, -1, 0), lerp(0.018, 0.034, grab)).addScaledVector(a.left, 0.008 + 0.008 * grab);
     const bow = knot.clone().lerp(hold, 0.5).addScaledVector(v(0, -1, 0), 0.012 * (1 - grab) + 0.006 * loose).addScaledVector(a.back, 0.008);
+    if (this.pulled && t >= this.pulled.from && t < this.pulled.to) { const p = this.pulled.by(t); out.push(knot.clone().lerp(p, 0.35).add(v(0, -0.012 * (1 - strain), 0)), knot.clone().lerp(p, 0.75), p, p.clone().add(v(0, -0.05, 0))); return out; }
     out.push(bow, hold, end);
     return out;
   }
@@ -117,40 +123,95 @@ export class HangRope {
 
 /* ───────── Dikalungkan ───────── */
 
-/** Benda kecil bertali di dada: botol, liontin, medali. Berayun sendiri mengikuti gerak badannya, tidak pernah masuk ke dada. */
+/** Tali kalungnya selagi belum di leher: tergantung di paku, dicubit jari, atau lingkarannya dibentangkan dua tangan. Semua titiknya di dunia. */
+export interface CordHold extends Span {
+  /** Tempat talinya dipegang. `b` = pegangan keduanya. */
+  a: Hook; b?: Hook;
+  /** Panjang satu sisi talinya dari pegangannya ke bendanya, meter. */
+  reach: number | ((t: number) => number);
+  /** Hadap bendanya, derajat di ruang set. Selagi lingkarannya turun ke leher, hadapnya menyusul dada pemakainya. */
+  face?: number;
+  /** Sejauh mana lingkarannya sudah lewat kepala: 0 masih di depan muka, 1 di leher. */
+  over?: (t: number) => number;
+}
+export interface PendantOpts extends Span { length?: number; weight?: number; gap?: number; cord?: number; /** sebelum di leher, berurutan. Sesudah yang terakhir ia terkalung. */ holds?: CordHold[] }
+/** Letak tenang bendanya, titik ayunnya, dan kedua pegangan talinya. */
+interface Rest { a: T.Vector3; b: T.Vector3; end: T.Vector3; drop: number; over: number; hold?: CordHold }
+const NECK: V3 = [0.118, 0.035, 0.01], RIM: V3 = [0.082, 0.004, 0.118], NAPE: V3 = [0, 0.05, -0.112];
+/** Benda kecil bertali di dada: botol, liontin, medali. Satu benda dan satu tali dari paku sampai di leher, berayun sendiri mengikuti gerak badannya, tidak pernah masuk ke dada. */
 export class Pendant {
   readonly swing: Dangle;
   private grabs: Array<{ from: number; to: number; side: 'L' | 'R'; off: V3; ease: number; by: Human }> = [];
-  constructor(stage: AnyStage, readonly h: Human, make: () => T.Object3D, o: Span & { length?: number; weight?: number; gap?: number; cord?: number }) {
-    const long = o.length ?? 0.17, gap = o.gap ?? 0.03;
-    let at = NaN, body = axes(h, o.from + 0.5);
-    const frame = (t: number) => { if (at !== t) { body = axes(h, t); at = t; } return body; };
+  constructor(stage: AnyStage, readonly h: Human, make: () => T.Object3D, o: PendantOpts) {
+    const long = (o.length ?? 0.17) * h.home.scale, gap = o.gap ?? 0.03, s = h.home.scale, holds = o.holds ?? [], R = (DIM.headR + 0.014) * s, side3 = (p: V3, sd: number): V3 => [p[0] * sd, p[1], p[2]];
+    /** Di luar kepala: titik yang masuk digeser keluar mendatar. */
+    const clearHead = (p: T.Vector3, head: T.Vector3) => { const d = p.clone().sub(head), flat = Math.hypot(d.x, d.z), room = R * R - d.y * d.y; if (room > 0 && flat < Math.sqrt(room)) { const k = Math.sqrt(room) / Math.max(1e-4, flat); p.x = head.x + d.x * k; p.z = head.z + d.z * k; } return p; };
+    const place = (t: number): Rest => {
+      const hold = holds.find((q) => t >= q.from && t < q.to), neck = (sd: number) => h.part('chest', t, side3(NECK, sd));
+      if (!hold) return { a: neck(1), b: neck(-1), end: h.part('chest', t, [0, -0.012, 0.142]).add(v(0, -long, 0)), drop: long, over: 1 };
+      const a = hold.a(t).clone(), b = hold.b ? hold.b(t).clone() : a.clone(), reach = typeof hold.reach === 'number' ? hold.reach : hold.reach(t), over = clamp(hold.over?.(t) ?? 0, 0, 1), mid = a.clone().lerp(b, 0.5);
+      if (!over) { const x = a.distanceTo(b) / 2, drop = Math.sqrt(Math.max(0.0016, reach * reach - x * x)); return { a, b, end: mid.clone().add(v(0, -drop, 0)), drop, over, hold }; }
+      // Kepalanya di antara kedua pegangan: bendanya menggantung di depan muka, lalu di depan dada.
+      const { left, back } = axes(h, t), chest = h.part('chest', t), head = h.part('head', t), ahead = back.clone().negate().setY(0).normalize(), out = (p: T.Vector3) => p.clone().sub(chest).dot(ahead), end = mid.clone();
+      let far = Math.max(out(mid), 0.15 * s), drop = 0;
+      for (let i = 0; i < 4; i++) {
+        const p = chest.clone().addScaledVector(ahead, far), wide = Math.hypot(a.distanceTo(b) / 2, p.clone().sub(mid).setY(0).length());
+        drop = Math.sqrt(Math.max(0.0036, reach * reach - wide * wide)); end.set(p.x, mid.y - drop, p.z);
+        const y = end.y + 0.03 - head.y, face = Math.abs(y) < R ? out(head) + Math.sqrt(R * R - y * y) + 0.02 : 0;
+        far = Math.max(0.15 * s, face, out(mid) * (1 - over));
+      }
+      void left;
+      const down = smoothstep(0.72, 1, over), rest = h.part('chest', t, [0, -0.012, 0.142]).add(v(0, -long, 0));
+      return { a: a.lerp(neck(1), down), b: b.lerp(neck(-1), down), end: end.lerp(rest, down), drop: lerp(Math.max(0.12, drop), long, down), over, hold };
+    };
+    // Badan dan letak tenangnya dibaca sekali per frame akting, di antaranya diluruskan: ayunannya dihitung enam kali per frame.
+    const known = new Map<number, { rest: Rest; body: ReturnType<typeof axes> }>();
+    const whole = (n: number) => { let b = known.get(n); if (!b) { if (known.size > 400) known.clear(); known.set(n, (b = { rest: place(n + 1e-3), body: axes(h, n + 1e-3) })); } return b; };
+    const frame = (t: number) => { const n = Math.floor(t + 1e-6), u = t - n, a = whole(n).body; if (u < 2e-3) return a; const b = whole(n + 1).body; return { pelvis: a.pelvis.clone().lerp(b.pelvis, u), q: a.q.clone().slerp(b.q, u) }; };
+    const hang = (t: number) => { const n = Math.floor(t + 1e-6), u = t - n, a = whole(n).rest; return u < 2e-3 ? a.drop : lerp(a.drop, whole(n + 1).rest.drop, u); };
     this.swing = new Dangle(stage.show, {
-      from: (t) => h.part('chest', t, [0, -0.012, 0.142]), length: long * h.home.scale, nodes: 5, weight: 7, wind: 0.6, windDir: [1, 0, 0.2], drag: 0.045, seed: 8,
+      from: (t) => { const { rest } = whole(Math.floor(t + 1e-6)); return rest.end.clone().add(v(0, rest.drop, 0)); }, length: hang, nodes: 5, weight: 7, wind: 0.35, windDir: [1, 0, 0.2], drag: 0.06, seed: 8,
       keepOut: (p, t) => {
-        const f = frame(t), s = h.home.scale, l = p.clone().sub(f.pelvis).applyQuaternion(f.q.clone().invert()).multiplyScalar(1 / s), wide = 0.146 + gap, deep = 0.118 + gap, k = Math.hypot(l.x / wide, l.z / deep);
+        const f = frame(t), l = p.clone().sub(f.pelvis).applyQuaternion(f.q.clone().invert()).multiplyScalar(1 / s), wide = 0.146 + gap, deep = 0.118 + gap, k = Math.hypot(l.x / wide, l.z / deep);
         if (k >= 1 || k < 1e-4 || l.y < -0.1 || l.y > 0.42) return;
         l.z = Math.sqrt(Math.max(0, 1 - (l.x / wide) ** 2)) * deep * (l.z < 0 ? -1 : 1);
         p.copy(l.multiplyScalar(s).applyQuaternion(f.q).add(f.pelvis));
       },
     });
     stage.add((set) => {
-      const thing = make(), cords = [0, 1].map(() => new RopeMesh({ r: 0.0026, length: 0.45, color: o.cord ?? 0x6b4a2e, lay: 5, ink: 0.0011 })), face = v(0, 0, 1);
-      set.add(thing, ...cords.map((c) => c.group));
+      const thing = make(), look = { r: 0.0026, color: o.cord ?? 0x86643c, lay: 5, ink: 0.0011 }, cords = [0, 1].map(() => new RopeMesh({ ...look, length: 0.45 })), nape = new RopeMesh({ ...look, length: 0.5 }), ropes = [...cords, nape].map((c) => c.group);
+      set.add(thing, ...ropes);
       return (t) => {
         const on = t >= o.from && t < o.to;
-        thing.visible = cords[0].group.visible = cords[1].group.visible = on;
+        thing.visible = on;
+        for (const c of ropes) c.visible = on;
         if (!on) return;
-        const { p, q } = this.swing.end(t), turn = h.facing('chest', t);
+        const { p, q } = this.swing.end(t), at = place(t), turn = h.facing('chest', t), chestFront = v(0, 0, 1).applyQuaternion(turn);
         const up = v(0, 1, 0).applyQuaternion(q), g = this.grabs.find((k) => t >= k.from && t < k.to);
         if (g) {
           // Digenggam: tidak berayun lagi, tegak di balik telapaknya.
           const w = Math.min(1, (t - g.from) / g.ease, (g.to - t) / g.ease), k = w * w * (3 - 2 * w), high = v(0, 1, 0).applyQuaternion(turn);
-          p.lerp(g.by.part(g.side, t).add(v(...g.off).multiplyScalar(h.home.scale).applyQuaternion(turn)), k); up.lerp(high, k).normalize();
+          p.lerp(g.by.part(g.side, t).add(v(...g.off).multiplyScalar(s).applyQuaternion(turn)), k); up.lerp(high, k).normalize();
         }
-        const front = face.clone().applyQuaternion(turn), side = v(0, 0, 0).crossVectors(up, front).normalize(), z = v(0, 0, 0).crossVectors(side, up);
-        thing.position.copy(p); thing.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side, up, z)); thing.scale.setScalar(h.home.scale);
-        cords.forEach((c, i) => { const sd = i ? -1 : 1, top = h.part('chest', t, [sd * 0.118, 0.035, 0.01]), rim = h.part('chest', t, [sd * 0.082, 0.004, 0.118]), end = p.clone().addScaledVector(side, sd * 0.009); c.shape([top, rim, rim.clone().lerp(end, 0.5).addScaledVector(front, 0.004), end]); });
+        const front = chestFront.clone();
+        if (at.hold?.face !== undefined) { const a = (at.hold.face * Math.PI) / 180, b = Math.atan2(chestFront.x, chestFront.z), d = ((b - a + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, y = a + d * smoothstep(0, 0.8, at.over); front.set(Math.sin(y), 0, Math.cos(y)); }
+        const side = v(0, 0, 0).crossVectors(up, front).normalize(), z = v(0, 0, 0).crossVectors(side, up);
+        thing.position.copy(p); thing.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side, up, z)); thing.scale.setScalar(s);
+        // Dua sisi talinya: lurus dari pegangannya, menekuk di pipi dan kerah, lalu ke leher botolnya.
+        const worn = at.hold ? smoothstep(0.72, 1, at.over) : 1, head = at.over ? h.part('head', t) : null, apart = at.hold && !at.hold.b ? 0.005 : 0;
+        cords.forEach((c, i) => {
+          const sd = i ? -1 : 1, top = (i ? at.b : at.a).clone().addScaledVector(side, sd * apart), end = p.clone().addScaledVector(side, sd * 0.009), rim = h.part('chest', t, side3(RIM, sd)), bend = [0.3, 0.55, 0.8].map((u) => { const m = top.clone().lerp(end, u); return head ? clearHead(m, head) : m; });
+          const neckway = [rim, rim.clone().lerp(end, 0.4), rim.clone().lerp(end, 0.75)];
+          c.shape([top, ...bend.map((m, k) => m.lerp(neckway[k], worn)), end], true);
+        });
+        // Sisi belakangnya: di antara dua tangan, lewat ubun-ubun, turun ke tengkuk.
+        nape.group.visible = !at.hold || !!at.hold.b;
+        if (!nape.group.visible) return;
+        const { back } = axes(h, t), mid = at.a.clone().lerp(at.b, 0.5), low = h.part('chest', t, NAPE), w = at.over, skull = head ?? h.part('head', t);
+        const a = lerp(0.35, 1.32, smoothstep(0.08, 0.75, w)) * Math.PI, ring = skull.clone().addScaledVector(back, -Math.cos(a) * (R + 0.012)).add(v(0, Math.max(0, Math.sin(a)) * (R + 0.02) - 0.05 * smoothstep(0.55, 0.75, w), 0));
+        ring.y = Math.max(ring.y, mid.y - 0.05);
+        const open = mid.clone().add(v(0, -0.035 * Math.min(1, at.a.distanceTo(at.b) / 0.2), 0)).addScaledVector(back, 0.03), far = open.lerp(ring, smoothstep(0.02, 0.3, w)).lerp(low, worn), half = (q: T.Vector3) => { const m = q.clone().lerp(far, 0.5).addScaledVector(back, 0.02 * w); return w && w < 1 ? clearHead(m, skull) : m; };
+        nape.shape([at.a, half(at.a), far, half(at.b), at.b], true);
       };
     });
   }
@@ -159,6 +220,37 @@ export class Pendant {
    * telapak, di ruang badan. `by` = orang lain yang memegangnya. Letak tangannya ditulis seperti biasa dengan `pin`.
    */
   grab(from: number, to: number, side: 'L' | 'R', o: { off?: V3; ease?: number; by?: Human } = {}) { this.grabs.push({ from, to, side, off: o.off ?? [0, 0.05, -0.03], ease: o.ease ?? 6, by: o.by ?? this.h }); return this; }
+}
+
+/**
+ * Mengalungkan benda bertali. Tangan `hand` sudah memegang talinya di titik `from`. Tangan satunya ikut mencubit, lingkarannya dibuka,
+ * kepalanya menunduk, talinya lewat ubun-ubun, turun ke leher, dan dilepas. Kembaliannya `hold` untuk `Pendant` dan frame-framenya.
+ */
+export function putOn(h: Human, t0: number, o: { from: Hook; hand?: 'L' | 'R'; slow?: number; /** panjang satu sisi talinya di awal, meter */ reach?: number; face?: number }) {
+  const k = o.slow ?? 1, first = o.hand ?? 'L', T1 = t0 + 14 * k, T2 = t0 + 30 * k, T3 = t0 + 47 * k, T4 = t0 + 57 * k, T5 = t0 + 72 * k, start = o.from(t0).clone();
+  /** Jalan tangan sisi `sd`: menyatu di depan dagu, membentang, naik ke atas dahi, lewat samping kepala, turun ke leher. */
+  const way = (sd: number) => (t: number) => {
+    const p0 = start.clone(), p1 = h.part('chest', t, [0.022 * sd, 0.03, 0.33]), p2 = h.part('chest', t, [0.165 * sd, 0.05, 0.33]), p3 = h.part('head', t, [0.225 * sd, 0.2, 0.09]), p4 = h.part('head', t, [0.24 * sd, 0.02, -0.03]), p5 = h.part('chest', t, [0.135 * sd, 0.03, 0.02]);
+    const legs: Array<[number, T.Vector3]> = [[t0, p0], [T1, p1], [T2, p2], [T3, p3], [T4, p4], [T5, p5]];
+    if (t <= t0) return p0;
+    for (let i = 1; i < legs.length; i++) if (t < legs[i][0]) {
+      const [a, A] = legs[i - 1], [b, B] = legs[i], u = (t - a) / (b - a), Z = legs[Math.max(0, i - 2)][1], C = legs[Math.min(legs.length - 1, i + 1)][1];
+      // Berhenti sebentar di dua tempat pertama, sesudah itu satu gerakan yang tidak putus.
+      const e = i <= 2 ? u * u * (3 - 2 * u) : i === 3 ? u * u * (2 - u) : i === 5 ? u * (1 + u - u * u) : u, m = (P: T.Vector3, Q: T.Vector3) => Q.clone().sub(P).multiplyScalar(0.5), mA = i <= 3 ? new T.Vector3() : m(Z, B), mB = i <= 2 || i === 5 ? new T.Vector3() : m(A, C), e2 = e * e, e3 = e2 * e;
+      return A.clone().multiplyScalar(2 * e3 - 3 * e2 + 1).addScaledVector(mA, e3 - 2 * e2 + e).addScaledVector(B, -2 * e3 + 3 * e2).addScaledVector(mB, e3 - e2);
+    }
+    return legs[5][1];
+  };
+  const hands = { L: way(1), R: way(-1) }, other = first === 'L' ? 'R' : 'L', off = T5 + 1;
+  h.pin(first, t0, off, hands[first], { space: 'world', in: 0, out: 14 * k, by: 'pinch' }).pin(other, t0 + 1, off, hands[other], { space: 'world', in: 12 * k, out: 14 * k, by: 'pinch' });
+  h.hand(t0, 'A', 'cubit', 10 * k).hand(off + 1, 'A', 'santai', 10 * k);
+  // Kepalanya menunduk masuk ke lingkarannya, lalu tegak lagi.
+  h.pose(T2 - 2, { hp: -17, bend: 9 }, 14 * k, 'soft').pose(T4 - 2, { hp: 0, bend: 2 }, 16 * k, 'soft');
+  h.gaze(t0 + 2, before(h, 0, -0.3, 0.4), 0.6, 9).gaze(T2, null, 0, 9);
+  note(h, t0, 'mengalungkan', `tangan ${first === 'L' ? 'kiri' : 'kanan'} yang memegangnya dulu`);
+  const tip = (side: 'L' | 'R'): Hook => (t) => h.part(`${side}tip`, t), from = o.reach ?? 0.2, spread = (t: number) => smoothstep(T1 - 2, T2, t);
+  const hold: CordHold = { from: t0, to: T5, a: (t) => { const own = tip('L')(t); return first === 'L' ? own : tip('R')(t).lerp(own, smoothstep(T1 - 8, T1, t)); }, b: (t) => { const own = tip('R')(t); return first === 'R' ? own : tip('L')(t).lerp(own, smoothstep(T1 - 8, T1, t)); }, reach: (t) => lerp(lerp(from, 0.31, spread(t)), 0.3825, smoothstep(T2, T3, t)) - 0.1 * smoothstep(T4, T5, t), face: o.face, over: (t) => clamp((t - T2) / (T5 - T2), 0, 1) };
+  return { from: t0, open: T2, over: T3, /** Talinya di leher, tangannya melepas. */ worn: T5, to: T5 + 14 * k, hold };
 }
 /** Lilitan pengikat di silangan dua kayu, atau kayu dan tiang: dua arah bersilang. */
 export function lashing(center: T.Vector3, along: T.Vector3, across: T.Vector3, a: number, b: number, r = 0.012, color?: number, turns = 4) {

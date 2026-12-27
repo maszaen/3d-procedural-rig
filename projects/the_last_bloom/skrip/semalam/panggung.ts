@@ -59,15 +59,8 @@ export const SOLDIERS = [veteran, joker, towerL, towerR, porch, west1, west2, we
 /** Keluar dari gambar mulai frame `t`. */
 export const leave = (t: number, ...who: Human[]) => { for (const h of who) h.pose(t, { x: AWAY }, 1, 'cut'); };
 
-/* ───────── Benda yang berpindah tangan ───────── */
+/* ───────── Benda ───────── */
 
-/** Satu benda, satu daftar siapa yang memegangnya dan kapan. Di luar itu benda tidak terlihat. */
-export class Handover {
-  private list: Array<{ from: number; to: number; at: (t: number) => { p: T.Vector3; q?: T.Quaternion; s?: number } | null }> = [];
-  constructor(make: () => T.Object3D) { prop(make, (t) => this.at(t)); }
-  give(from: number, to: number, at: (t: number) => { p: T.Vector3; q?: T.Quaternion; s?: number } | null) { this.list.push({ from, to, at }); return this; }
-  at(t: number) { const h = this.list.find((q) => t >= q.from && t < q.to); return h ? h.at(t) : null; }
-}
 /** Rebah di atas meja atau lantai, muka ke atas, diputar `turn` derajat. */
 export const lying = (turn = 0) => new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, (turn * Math.PI) / 180));
 /** Halus dari 0 ke 1 antara frame `a` dan `b`. */

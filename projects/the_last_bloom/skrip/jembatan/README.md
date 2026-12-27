@@ -5,7 +5,7 @@ Naskahnya di [NASKAH.md](../NASKAH.md), mesinnya milik aplikasi: [akting](../../
 
 | Shot | Berkas | Yang harus terbaca |
 | --- | --- | --- |
-| dorong | `a_dorong.ts` | Kamera dari atas, menyorot ke bawah, turun sekali jalan sampai ke papan. Jack tidak mau jalan sendiri: ditegur, didorong di dadanya, menancapkan kaki lagi, sampai tumitnya di ujung papan dan ia limbung di atas sungai. Sersan mundur, melangkahi pagar, dan menggantikan prajurit yang menahan ujung satunya |
+| dorong | `a_dorong.ts` | Kamera dari atas, menyorot ke bawah, turun sekali jalan sampai ke papan. Sersan berdiri di ujung papan yang di dalam dari frame pertama sampai terakhir: ia pemberatnya. Prajurit muda disuruh mendorong, ragu, dan mendorong sekali. Jack melihat ke bawah, lalu mundur sendiri, tumit demi tumit, sampai di belakangnya tidak ada apa-apa lagi. "Berdiri di situ. Diam!" |
 | jack | `a_jack.ts` | Muka Jack, talinya, botolnya. Kamera mengitarinya sampai ke jari di balik punggung, lalu naik ke pasukan yang menunggu |
 | hormat | `b_hormat.ts` | Sersan memberi hormat, kakinya pindah ke peti, papannya terangkat. Ujung Jack turun, talinya menegang. Kapten mengangkat telapak, tambur berhenti, sersan menginjak papannya lagi |
 | koin | `c_koin.ts` | Kapten mengeluarkan satu koin, menjentiknya, menunjukkannya: "Satu koin... buat satu botol?" |
@@ -34,13 +34,14 @@ Scene 9 kembali ke tempat ini: ikatannya masih kencang dan koinnya masih di udar
 
 ## Pemeriksaan
 
-2002 frame, 24 fps, 83,4 detik. Render kerja 960x540, semua frame dilihat berurutan sesudah perubahan terakhirnya.
+2315 frame, 24 fps, 96,5 detik. Tiap shot dilihat dari awal sampai akhir sesudah perubahan terakhirnya, paling jarang tiap 18 frame, dan
+bagian yang berubah juga di map aslinya.
 
-| Shot | Frame | Yang ditemukan, lalu diperbaiki | Sisa |
-| --- | --- | --- | --- |
-| dorong | 0 sampai 808 | Garis hitam menembus awan. Siku sersan meloncat waktu mendorong. Betisnya menembus pagar waktu melangkahinya | tidak ada |
-| jack | 809 sampai 1162 | Siku lengan bajunya bolong. Botol dan kepala terpotong | tidak ada |
-| hormat | 1163 sampai 1405 | Hormatnya tidak kelihatan dari belakang. Jack terlalu kecil waktu papannya terangkat | tidak ada |
-| koin | 1406 sampai 1611 | Muka sersan terpotong di belakang kapten. Penabuh tambur tepat di belakang koinnya | tidak ada |
-| diam | 1612 sampai 1703 | Kepala dan botolnya terpotong | tidak ada |
-| jari | 1704 sampai 2001 | Tangan prajurit muda tertutup tiang waktu menahan topinya. Bintik hitam di koin | tidak ada |
+| Shot | Frame | Yang ditemukan, lalu diperbaiki |
+| --- | --- | --- |
+| dorong | 0 sampai 1121 | Papannya pernah ditinggal tanpa pemberat. Prajurit di sebelah Jack terpotong tepi gambar |
+| jack | 1122 sampai 1475 | Kapten dan prajurit muda bergeser setengah meter waktu ganti gambar |
+| hormat | 1476 sampai 1718 | Prajurit muda bergeser 22 cm waktu ganti gambar. Sekarang ia melangkah sendiri, makin dekat ke pagar |
+| koin | 1719 sampai 1924 | Sama, 35 cm |
+| diam | 1925 sampai 2016 | Sama, 45 cm |
+| jari | 2017 sampai 2314 | Sama, 29 cm |

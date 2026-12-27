@@ -2,10 +2,10 @@
 import * as T from 'three';
 import { silverDollar } from 'rigmo/assets/fieldProps';
 import type { Human } from 'rigmo/sim/acting/human';
-import { Handover, v } from './panggung';
+import { stage, v } from './panggung';
 
 export const BIG = 1.45, R = 0.019 * BIG;
-export const coin = new Handover(silverDollar);
+export const coin = stage.things.handover(silverDollar);
 /** Dicubit ujung jari tangan kanan. Bintangnya tegak di mata penonton, `tilt` memiringkannya (derajat). */
 export function pinchCoin(h: Human, from: number, to: number, tilt: (t: number) => number = () => 0, back = false) {
   coin.give(from, to, (t) => {

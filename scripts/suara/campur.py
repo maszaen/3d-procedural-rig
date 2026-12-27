@@ -166,6 +166,9 @@ ISYARAT = {
     'ketuk pintu': (0.8, lambda i, s: norm(edge(rec('door_knocks', *((0.765, 1.02), (1.02, 1.3), (1.32, 1.95))[i % 3]), 0.002, 0.05), (0.85, 0.8, 1)[i % 3])), 'pintu gudang': (0.55, lambda i, s: norm(edge(rec('wooden_barn_door', 6.88, 7.75), 0.03, 0.25))),
     'meja digebrak': (1.0, lambda i, s: norm(edge(rec('desk_slam', 1.945, 2.95), 0.001, 0.3))), 'batu tong': (0.8, lambda i, s: norm(edge(rec('stone_on_barrel', 0.41, 1.9), 0.001, 0.4))),
     'kuda tenang': (0.4, lambda i, s: norm(edge(rec('horse_nicker_soft', *((0.45, 2.05), (3.35, 4.85))[i % 2]), 0.05, 0.2))),
+    # Lentera besi jatuh ke tanah: badannya dulu, gagangnya menyusul, kacanya bergetar. Tali di pergelangan ditarik sampai berderit.
+    'lentera jatuh': (0.8, lambda i, s: norm(mix((0, edge(rec('stone_on_barrel', 0.41, 1.0, 5), 0.001, 0.2), 1), (0.015, rec('jail_bars_rattle', 0.2, 0.62, 7), 0.4), (0.03, rec('glass_taps_drop', 0.07, 0.4, -4), 0.55), (0.2, edge(rec('lantern_squeak', 0.3, 1.1), 0.02, 0.2), 0.45)))),
+    'tali dikencangkan': (0.85, lambda i, s: norm(mix((0, edge(rec('rope_knot_tugs', *((3.28, 3.92), (4.28, 4.98))[i % 2]), 0.004, 0.08), 1), (0.05, edge(rec('rope_strain', 1.25, 2.1), 0.02, 0.2), 0.8)))),
     'tarik napas': (0.4, lambda i, s: norm(edge(rec('man_held_tears', *((0.12, 2.25), (6.1, 7.7), (8.0, 9.5))[i % 3]), 0.08, 0.2))), 'menahan tangis': (0.45, lambda i, s: norm(edge(rec('man_held_tears', *((2.62, 4.25), (10.2, 11.7))[i % 2]), 0.02, 0.2))),
 }
 #: Yang bunyinya memuncak di tengah dimajukan, detik.

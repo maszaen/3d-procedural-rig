@@ -51,6 +51,11 @@ export interface TravelOpts {
   floor?: (x: number, z: number) => number;
   /** Jalurnya disusuri rapat, tikungannya tidak dipotong: lewat pintu, memutari sudut meja. */
   tight?: boolean;
+  /**
+   * Paling besar dorongan ke samping waktu menikung, m/dtk²: lajunya turun sebelum tikungan yang tajam dan naik lagi sesudahnya, seperti
+   * orang sungguhan. 5,5 = lari sekencang-kencangnya. Tanpa ini lajunya tetap di tikungan apa pun.
+   */
+  corner?: number;
   /** Frame ancang-ancang: badannya sudah condong dan pindah berat, kakinya belum terangkat. Bawaan 7 untuk jalan, 5 untuk lari, 8 mengendap. */
   lead?: number;
   /** Lama menyatu dengan pose sebelum dan sesudahnya, frame. */
@@ -81,6 +86,27 @@ function smoothWay(pts: Array<[number, number]>) {
   return curve.getSpacedPoints(n).map((p): [number, number] => [p.x, p.z]);
 }
 
+/** Laju terbesar di tiap titik jalurnya (meter) supaya tikungannya sanggup dibelok: mengerem sebelum, memacu lagi sesudahnya. */
+function paces(pts: Array<[number, number]>, top: number, corner: number) {
+  const n = pts.length, gap = (i: number, k: number) => Math.hypot(pts[i][0] - pts[k][0], pts[i][1] - pts[k][1]), tight = pts.map((_, i) => {
+    const a = Math.max(0, i - 4), b = Math.min(n - 1, i + 4);
+    if (i - a < 2 || b - i < 2) return top;
+    const area = Math.abs((pts[i][0] - pts[a][0]) * (pts[b][1] - pts[a][1]) - (pts[i][1] - pts[a][1]) * (pts[b][0] - pts[a][0])) / 2;
+    return area < 1e-4 ? top : Math.min(top, Math.sqrt((corner * gap(a, i) * gap(i, b) * gap(a, b)) / (4 * area)));
+  }), v = tight.map((_, i) => Math.min(...tight.slice(Math.max(0, i - 2), i + 3)));
+  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 7 * gap(i, i + 1)));
+  for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.max(2.5, Math.sqrt(v[i - 1] ** 2 + 2 * 6 * gap(i, i - 1))));
+  return v;
+}
+
+/** Berapa frame dari berdiri di titik pertama sampai lewat titik terakhirnya, untuk mengatur siapa berangkat kapan. */
+export function wayTime(way: Array<[number, number]>, speed: number, corner = 1e6) {
+  const pts = smoothWay(way), v = paces(pts, speed, corner);
+  let sum = 0.3, now = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), next = Math.min(v[i], Math.sqrt(now * now + 2 * 6 * d)); sum += d / Math.max(0.6, (now + next) / 2); now = next; }
+  return sum * 24;
+}
+
 /** Rekam perjalanan dari tempat `h` berdiri di frame `t0` lewat titik-titik `way` (ruang set), lalu pasang jadi badannya. `rolling`: titik pertamanya tempat ia berada di `t0`. */
 export function travel(h: Human, t0: number, way: Array<[number, number]>, o: TravelOpts = {}): Travel {
   // Berputar saja, sambil berdiri: langkahnya direncanakan, bukan diserahkan ke mesin jalan.
@@ -101,13 +127,26 @@ export function travel(h: Human, t0: number, way: Array<[number, number]>, o: Tr
   const yaw0 = o.rolling ? (typeof o.face === 'number' ? o.face * DEG : ahead) : h.get('yaw', t0) * DEG;
   /** Laju di atas batas mesin langkahnya: jamnya dipercepat, tapi tidak selagi menolak berangkat dan mengerem, supaya tenaganya tetap tenaga orang. */
   const goal0 = pts[pts.length - 1], hurry = (t: number) => (rush === 1 ? 1 : 1 + (rush - 1) * (o.rolling ? 1 : smoothstep(4, 30, t - t0)) * smoothstep(1, 1 + (go(t0) * s) ** 2 / 9, Math.hypot(goal0[0] - loco.x, goal0[1] - loco.z) * s));
-  let dt = tick;
+  /** Batas laju karena tikungan di tempatnya sekarang, meter per detik. */
+  const limits = o.corner && pts.length > 8 ? paces(pts.map(([x, z]): [number, number] => [x * s, z * s]), go(t0) * s * rush, o.corner) : null;
+  let near = 0;
+  const allowed = () => {
+    if (!limits) return Infinity;
+    const far = (i: number) => (pts[i][0] - loco.x) ** 2 + (pts[i][1] - loco.z) ** 2;
+    for (let i = near + 1; i < Math.min(pts.length, near + 12); i++) if (far(i) <= far(near)) near = i;
+    return limits[Math.min(pts.length - 1, near + 1)];
+  };
+  let dt = tick, boost = 1;
   const steer = (t: number) => {
-    dt = tick * hurry(t);
+    boost = hurry(t);
+    let want = go(t);
+    const most = allowed() / s;
+    if (want * boost > most) { const k = most / (want * boost), b = Math.max(1, boost * k); want *= (boost * k) / b; boost = b; }
+    dt = tick * boost;
     loco.stance = ever(o.stance, t, 'stand'); loco.crouchTarget = ever(o.low, t, 0);
     const face = ever<number | null>(o.face, t, null);
     loco.faceTo(face === null ? null : face * DEG);
-    if (loco.cmd.mode === 'target') loco.cmd.speed = clamp(go(t), 0.05, 7.5);
+    if (loco.cmd.mode === 'target') loco.cmd.speed = clamp(want, 0.05, 7.5);
   };
   const follow = (list: Array<[number, number]>) => {
     const [x, z] = list[list.length - 1];
@@ -194,7 +233,7 @@ export function travel(h: Human, t0: number, way: Array<[number, number]>, o: Tr
       }
       loco.step(dt); rig!.update(dt);
     }
-    raws.push(snap()); pace.push(loco.speed * s * hurry(t));
+    raws.push(snap()); pace.push(loco.speed * s * (limits ? boost : hurry(t)));
     // Sisa jaraknya terlalu pendek untuk satu langkah: itu sudah sampai.
     stuck = arrive === Infinity && !pivot && n > 12 && loco.speed < 0.02 ? stuck + 1 : 0;
     if (stuck > 5) loco.stopCommand();

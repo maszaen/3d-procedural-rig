@@ -128,7 +128,9 @@ export function balance(raw: TakeFrame[], o: BalanceOpts): TakeFrame[] {
     q.pelvis.x = path[i][0]; q.pelvis.z = path[i][1];
     // Punggungnya berangkat bersama perintahnya, langkahnya menyusul.
     if (D) { const early = raw[clamp(Math.round(i - D * smoothstep(0, D * 3.5, i)), 0, raw.length - 1)]; q.torso.copy(early.torso); q.head.copy(early.head); }
-    const ax = tilt[i][0] / s, az = tilt[i][1] / s, am = Math.hypot(ax, az), th = Math.min(0.3, Math.atan(am / G) * 0.55);
+    const ax = tilt[i][0] / s, az = tilt[i][1] / s, am = Math.hypot(ax, az), i0 = Math.max(0, i - 2), i1 = Math.min(n - 1, i + 2), ux = path[i1][0] - path[i0][0], uz = path[i1][1] - path[i0][1], far = Math.hypot(ux, uz) || 1;
+    // Menikung selagi berlari: punggungnya ikut miring segaris dengan kakinya, tidak tegak di atas kaki yang terlempar ke samping.
+    const side = Math.abs(ax * uz - az * ux) / far, turning = smoothstep(2.5, 5.5, side) * smoothstep(3, 5, ((far / Math.max(1, i1 - i0)) * fps) / s), th = Math.min(0.3 + 0.24 * turning, Math.atan(am / G) * (0.55 + 0.33 * turning * (am > 0 ? side / am : 0)));
     if (th > 1e-3) { const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(az / am, 0, -ax / am), th); q.torso.premultiply(turn); for (const k of [0, 1]) { q.elbow[k].applyQuaternion(turn); q.hand[k].applyQuaternion(turn); } }
     // Kaki tumpunya harus sampai: pinggulnya turun secukupnya.
     let need = 0;

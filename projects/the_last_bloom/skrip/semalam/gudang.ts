@@ -24,6 +24,8 @@ export const swings = Array.from({ length: STORE.pegs.n }, () => new Channel(0))
 /** Botol di paku ke-`i` sejak frame `from`, sampai frame `to`. */
 const there: Array<{ i: number; from: number; to: number }> = [];
 export const hung = (i: number, from: number, to = 1e6) => void there.push({ i, from, to });
+/** Botol itu diambil di frame `t`: sejak itu pakunya kosong, siapa pun yang dulu menggantungnya. */
+export const unhook = (i: number, t: number) => { for (const q of there) if (q.i === i && q.to > t) q.to = t; };
 /** Disenggol: berayun seperti bandul 36 cm, satu ayunan 1,2 detik, lalu tenang. */
 export const nudge = (i: number, t: number, amp: number, fade = 44) => swings[i]?.kick(t, amp, 0.83, fade);
 export const pegWorld = (i: number) => world([pegAt(i)[0], pegAt(i)[1] + F, pegAt(i)[2]]);

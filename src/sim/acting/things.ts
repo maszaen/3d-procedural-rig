@@ -80,6 +80,16 @@ function lensThing(o: T.Object3D) {
   };
 }
 
+/**
+ * Satu benda yang berpindah tangan: daftar siapa yang memegangnya dan kapan. Di luar itu bendanya tidak terlihat. Pemegang yang mulai
+ * paling akhir yang berlaku, jadi yang lama tidak pernah menutupi yang baru.
+ */
+export class Handover {
+  private list: Array<{ from: number; to: number; at: At }> = [];
+  give(from: number, to: number, at: At) { this.list.push({ from, to, at }); return this; }
+  at(t: number): Place | null { let now: { from: number; at: At } | undefined; for (const q of this.list) if (t >= q.from && t < q.to && (!now || q.from >= now.from)) now = q; return now ? now.at(t) : null; }
+}
+
 export class Things {
   private loose: Array<{ make: () => T.Object3D; at: At }> = [];
   private worn: Array<{ who: string; make: () => T.Object3D; at: At }> = [];
@@ -89,6 +99,8 @@ export class Things {
 
   /** Benda lepas, letaknya di dunia. */
   prop = (make: () => T.Object3D, at: At) => void this.loose.push({ make, at });
+  /** Benda yang berpindah tangan: `const koin = things.handover(silverDollar); koin.give(f(4), f(60), (t) => jack.held('R', t))`. */
+  handover(make: () => T.Object3D) { const h = new Handover(); this.prop(make, (t) => h.at(t)); return h; }
   /** Menempel di kepala tokoh `who` (ruang kepala, meter sebelum skala). */
   wear = (who: string, make: () => T.Object3D, at: At) => void this.worn.push({ who, make, at });
   /** Menempel di lensa: ruang kamera, x kanan, y atas, z = minus jarak. */

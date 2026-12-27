@@ -90,7 +90,7 @@ interface Gaze { t: number; d: number; to: GazeAt; head: number }
 /** Bentuk mulut saat bicara: terbuka 0..1, membulat 0..1. */
 export interface Mouth { open: number; round: number }
 interface Talk { t0: number; t1: number; at: (t: number) => Mouth; nod: number }
-interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
+interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; limbs?: number; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
 /** Pose dengan salah satu angka ini memindahkan badannya, jadi rekaman gerak yang masih berjalan berakhir di situ. */
 const BODILY: BodyKey[] = ['x', 'z', 'yaw', 'hip', 'oz', 'air', 'lw', 'rw', 'spin', 'tumble', 'turn'];
 export type GazeAt = null | V3 | ((t: number) => T.Vector3);
@@ -327,7 +327,7 @@ export class Human {
    * Badannya mengikuti rekaman gerak ini (lihat travel.ts): kaki, pinggul, punggung, dan ayunan lengan. `arms` = seberapa lengan kiri dan
    * kanan ikut, sisanya milik posenya. Tatapan, wajah, pegangan tangan, dan `bend`, `side`, `twist` tetap berlaku di atasnya.
    */
-  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; steps?: Performance['steps'] } = {}) {
+  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; /** lama kedua lengannya beralih dari posenya ke rekaman, frame. Tanpa ini ikut `in` */ limbs?: number; steps?: Performance['steps'] } = {}) {
     const { from: t0, to: last } = take, t1 = o.hold ? 1e7 : last, set = { set: true, in: 0, out: 0 }, end = take.at(last), f = takeFrame(), first = this.layers.length;
     const layer = (k: BodyKey, fn: (q: TakeFrame) => number) => this.layer(k, t0, t1, (q) => fn(take.at(t0 + q, f)), set), s = this.home.scale, hip = (q: TakeFrame) => ((q.pelvis.y - q.floor) / s - DIM.ankleH) / LEG;
     // Letak dan tinggi pinggulnya berangkat dari pose terakhirnya: di frame pertama rekamannya beratnya sudah mulai pindah.
@@ -342,7 +342,7 @@ export class Human {
     for (const k of loose) { const v0 = this.body.ch[k].at(t0); this.layer(k, t0, t1, (q) => v0 * (1 - ease(q)), set); }
     // Sikap yang ditahan, atau rekaman yang baru saja habis, langsung beralih ke gerak ini tanpa kembali dulu ke pose berdirinya.
     for (const k of this.takes) if (k.take.from < t0 && k.end + k.out > t0) { k.end = t0 + (o.in ?? 5); k.out = 0; for (const l of k.layers) l.t1 = t0; }
-    this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], steps: o.steps ?? [], layers: this.layers.slice(first) });
+    this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], limbs: o.limbs, steps: o.steps ?? [], layers: this.layers.slice(first) });
     // Tempat berhentinya sudah berlaku sejak awal, tertutup rekamannya, supaya pose yang ditulis sebelum rekamannya habis menang.
     this.body.to(t0 + 0.02, { x: end.pelvis.x - Math.sin(end.yaw) * MIDFOOT * s, z: end.pelvis.z - Math.cos(end.yaw) * MIDFOOT * s, y: end.floor, yaw: end.yaw / DEG, hip: Math.min(STANDING.hip!, hip(end)), stance: DIM.hipHalf, stag: 0, ...Object.fromEntries(loose.map((k) => [k, 0])) }, 0.01, 'cut');
     return this;
@@ -366,12 +366,18 @@ export class Human {
   /** Rekaman yang sedang berlaku di frame `t`, dan bobotnya. */
   private performing(t: number): { w: number; q: TakeFrame; arms: [number, number]; scale: number } | null {
     for (let i = this.takes.length - 1; i >= 0; i--) {
-      const { take, end, in: a, out: b, arms } = this.takes[i];
+      const { take, end, in: a, out: b, limbs } = this.takes[i];
+      let { arms } = this.takes[i];
       if (t < take.from || t >= end + b || this.cutBefore(t) > end - 0.02) continue;
       const u = Math.min(1, a > 0 ? (t - take.from) / a : 1, b > 0 ? (end + b - t) / b : 1), w = u * u * (3 - 2 * u);
       if (w < 1 && t < take.from + a) {
         const last = this.takes.slice(0, i).reverse().find((k) => t >= k.take.from && t < k.end && this.cutBefore(t) <= k.take.from);
         if (last) return { w: 1, q: mixFrames(last.take.at(t), take.at(t), w), arms: [lerp(last.arms[0], arms[0], w), lerp(last.arms[1], arms[1], w)], scale: this.home.scale };
+      }
+      // Lengan yang tadinya di pose lain berayun ke rekamannya, tidak meloncat bersama kakinya.
+      if (limbs && t < take.from + limbs) {
+        const u = (t - take.from) / limbs, e = u * u * (3 - 2 * u), last = this.takes.slice(0, i).reverse().find((k) => take.from > k.take.from && take.from <= k.end + 0.01 && this.cutBefore(t) <= k.take.from);
+        arms = [lerp(last?.arms[0] ?? 0, arms[0], e), lerp(last?.arms[1] ?? 0, arms[1], e)];
       }
       return { w, q: take.at(t), arms, scale: this.home.scale };
     }
@@ -557,6 +563,8 @@ export class Human {
   /** Titik badan di dunia seperti yang tergambar (skala dihitung), untuk ditempeli benda atau tangan tokoh lain. */
   part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3): T.Vector3 {
     if (rough && !this.ghost) return this.shade.part(name, t, off);
+    // Frame lain diminta selagi frame ini masih dihitung: badan bayangan yang menjawab, supaya hitungan yang sedang berjalan tidak tertimpa.
+    if (!this.ghost && !this.elastic && !Number.isNaN(this.busy) && this.busy !== t) { rough++; try { return this.shade.part(name, t, off); } finally { rough--; } }
     // Dipanggil dari pin tangan sendiri selagi menghitung: badan dan kepala frame ini sudah siap, pakai itu.
     if (this.cache.t !== t && this.busy !== t) { this.sample(t); this.cache.t = t; }
     const w = this.wp, s = this.home.scale, p = w.pelvis;

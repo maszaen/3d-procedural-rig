@@ -11,6 +11,11 @@ export const flat = { lean: 0, bend: 0, side: 0, twist: 0, hy: 0, hp: 0, hr: 0, 
 
 /** Sasaran tatapan atau kamera: kepala tokoh itu, `dy` meter di atasnya. */
 export const head = (h: Human, dy = 0) => (t: number) => h.headAt(t, dy);
+/**
+ * Titik di depan mukanya sendiri, untuk tatapan ke benda yang dipegangnya: ke kirinya, ke atas, dan ke depan dari tengah kepalanya, meter.
+ * Tatapan tidak boleh membaca tangannya sendiri (tangannya ikut kepalanya), jadi letaknya disebut dari kepala.
+ */
+export const before = (h: Human, left: number, up: number, ahead: number) => (t: number) => { const a = (h.get('yaw', t) * Math.PI) / 180, s = h.home.scale; return h.headAt(t).add(new T.Vector3((Math.cos(a) * left + Math.sin(a) * ahead) * s, up * s, (-Math.sin(a) * left + Math.cos(a) * ahead) * s)); };
 
 /* ───────── Rumus ───────── */
 

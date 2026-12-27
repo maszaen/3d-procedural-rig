@@ -113,7 +113,7 @@ export function bodily(h: Human, t0: number, beats: Beat[], o: { hold?: boolean;
     take.push(q);
   }
   const arms = typeof o.arms === 'number' ? [o.arms, o.arms] as [number, number] : (o.arms ?? [1, 1]);
-  h.perform(take, { in: o.in ?? 2, out: o.out ?? 8, arms, hold: o.hold });
+  h.perform(take, { in: o.in ?? 2, out: o.out ?? 8, arms, limbs: 8, hold: o.hold });
   return { from: t0, to: t0 + end, at: (t) => take.at(t), spot };
 }
 

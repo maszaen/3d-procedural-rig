@@ -120,6 +120,15 @@ export const LOOK_PRESETS: LookPreset[] = [
       saturation: 0.95, contrast: 0.9, bloom: 2.2, bloomFrom: 0.8, shadowCool: 1, highWarm: 0.5, vignette: 0.14,
     },
   },
+  {
+    id: 'subuh', kind: 'suasana', name: 'Before Dawn', about: 'The last minutes of the night: a deep blue sky going pale in the east, no sun yet, lanterns still needed. Follows Blue Night. Lanterns come from `Lamps`.',
+    values: {
+      charFill: 0.62, sky: 'gradasi', night: true, surface: 'kartun', skyTint: '#5d74b4', skyPower: 0.52,
+      sunPower: 1.5, sunColor: '#b4c4f4', sunAzimuth: -95, sunHeight: 26, shadow: 0.8, shadowSoft: 3, exposure: 0.2,
+      view: 1100, fogFrom: 0, airColor: '#80606f', haze: 0.03, ambient: 1.55, ambientSky: '#8fa0d6', ambientGround: '#6a6074', rim: 0.6, rimColor: '#ffb7a0', reflect: 0.4,
+      saturation: 0.96, contrast: 0.9, bloom: 2, bloomFrom: 0.8, shadowCool: 1.2, highWarm: 0.7, vignette: 0.12,
+    },
+  },
   { id: 'netral', kind: 'filter', name: 'Neutral', about: 'Every grading control at zero.', values: { saturation: 1, vibrance: 0, contrast: 0, hdr: 0, fade: 0, temperature: 0, tint: 0, shadowCool: 0, highWarm: 0, grain: 0, vignette: 0, bloom: 0, sharpen: 0 } },
   { id: 'aksi', kind: 'filter', name: 'Teal & Orange', about: 'Hard contrast, blue shadows, orange highlights.', values: { contrast: 2.2, saturation: 0.94, shadowCool: 2.6, highWarm: 3.2, sharpen: 0.4, vignette: 0.22, grain: 0.12 } },
   { id: 'tegang', kind: 'filter', name: 'Cold Suspense', about: 'Cold, faded and closed in.', values: { saturation: 0.55, temperature: -0.35, contrast: 1.8, vignette: 0.42, grain: 0.2, exposure: -0.25 } },

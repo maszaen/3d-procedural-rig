@@ -20,6 +20,7 @@ export const MOVES: Move[] = [
   { id: 'mengetuk', by: 'titik di pintu', variants: 'berapa kali, cepat, keras', call: 'knock(h, t, at)' },
   { id: 'mendorong', by: 'punggung, dada, atau lengan orangnya', variants: 'dari belakang, berhadapan, dua tangan, satu tangan, pelan, keras', call: 'shove(h, who, t)' },
   { id: 'selangkah', by: 'yang dihindari atau didekatinya', variants: 'mundur, menyamping, maju, tenang atau tergesa', call: 'stepAside(h, t)' },
+  { id: 'mengalungkan', by: 'lingkaran talinya', variants: 'dari paku atau dari tangan, tangan mana yang memegang dulu', call: 'putOn(h, t0, { from })' },
   { id: 'tangan bertaut', by: 'perutnya sendiri', variants: 'di perut, di dada, saling meremas', call: 'claspHands(h, t0, t1)' },
   { id: 'terdorong', by: 'arah dorongannya', variants: 'ke depan, mundur, ke samping, menolak', call: 'stumble(h, t)' },
   { id: 'limbung di tepi', by: 'arah jurangnya', variants: 'di belakang, di depan, di samping, sedikit atau nyaris jatuh', call: 'teeter(h, t, { way: 180 })' },
@@ -28,6 +29,7 @@ export const MOVES: Move[] = [
   { id: 'membuka pintu', by: 'gagang pintu', variants: 'mendorong dan masuk, menarik dan keluar', call: 'door.push(h, t), door.pull(h, t)' },
   { id: 'menutup pintu', by: 'gagang pintu', variants: 'membelakangi pintu (bawaan), ditarik sambil berjalan keluar, menghadap pintu', call: "door.shut(h, t, 'behind')" },
   { id: 'menurunkan kaki dari meja', by: 'tepi mejanya', variants: 'kursinya terdorong mundur, kaki kiri atau kanan dulu, pelan', call: 'bootsDown(h, t)' },
+  { id: 'duduk', by: 'bangku atau kursi di belakangnya', variants: 'tinggi dudukan mana pun, bungkuk sesudahnya', call: 'j.sit({ seat })' },
   { id: 'bangun dari duduk', by: 'dudukannya', variants: 'biasa, terlonjak', call: 'getUp(h, t)' },
 ];
 

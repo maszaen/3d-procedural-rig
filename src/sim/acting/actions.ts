@@ -12,6 +12,7 @@ import { clamp, lerp } from '../mathx';
 import { DIM } from '../dims';
 import { bodily, standing, upright, type Beat, type Sole } from './bodily';
 import type { Human, V3 } from './human';
+import { sit } from './postures';
 import { note, touchAt } from './moveList';
 
 type Side = 'L' | 'R';
@@ -121,9 +122,20 @@ export function getUp(h: Human, t0: number, o: { /** 1 = biasa, 0,6 = terlonjak 
   return { from: t0, to: t0 + 28 * k };
 }
 
+/**
+ * Duduk di bangku atau kursi di belakangnya: badannya condong dulu, pinggulnya mencari dudukannya, beratnya turun, lalu ia tegak.
+ * Ia sudah berdiri sejauh `back` di depan dudukan setinggi `seat` meter, membelakanginya. `rest` = bungkuknya sesudah duduk.
+ */
+export function sitDown(h: Human, t0: number, o: { seat: number; back?: number; wide?: number; rest?: number; slow?: number }) {
+  const k = o.slow ?? 1, down = sit(h, o), hip = h.get('hip', t0);
+  h.pose(t0, { bend: 26, hp: -4, hip: hip + (down.hip! - hip) * 0.22, oz: down.oz! * 0.34, stance: o.wide ?? 0.12 }, 9 * k, 'soft').pose(t0 + 9 * k, { ...down, bend: 33 }, 12 * k, 'soft').pose(t0 + 21 * k, { bend: o.rest ?? 14, hp: 0 }, 13 * k, 'soft');
+  note(h, t0, 'duduk', `dudukan ${Math.round(o.seat * 100)} cm`);
+  return { from: t0, to: t0 + 34 * k, /** Beratnya sampai di dudukannya: saat bunyinya. */ down: t0 + 20 * k };
+}
+
 /** Memungut benda kecil dari lantai: satu kaki mundur, badan turun dengan lutut, tangan yang terdekat mengambilnya. */
 export function pickUp(h: Human, t0: number, at: V3 | T.Vector3, o: { hand?: Side; slow?: number; /** tetap jongkok sesudahnya */ stay?: boolean } = {}) {
-  const p = vec(at), n = seenFrom(h, t0, p), k = o.slow ?? 1, side = o.hand ?? (n[0] > 0.04 ? 'L' : 'R'), K = side, F = other(K), now = standing(h, t0), xK = now[K].at[0], xF = now[F].at[0] + 2.8 * clamp(n[0] - 0.22 * sign(side), -0.14, 0.14), z = clamp(n[2] - 0.3, -0.16, 0.2), low = 0.43 * h.home.scale, T1 = 17 * k;
+  const p = vec(at), n = seenFrom(h, t0, p), k = o.slow ?? 1, side = o.hand ?? (n[0] > 0.04 ? 'L' : 'R'), K = side, F = other(K), now = standing(h, t0), xK = now[K].at[0], xF = now[F].at[0] + 2.8 * clamp(n[0] - 0.22 * sign(side), -0.14, 0.14), z = clamp(n[2] - 0.3, -0.16, 0.2), low = 0.405 * h.home.scale, T1 = 17 * k;
   const beats: Beat[] = [{ t: 5 * k, pelvis: [xF * 0.4, Math.min(now.pelvis[1], 0.86), z * 0.2], bend: 16 }, { t: T1, pelvis: [xF * 0.35, low, z - 0.04], bend: 48, twist: -8 * sign(side), [K]: { at: [xK, 0.115, now[K].at[2] - 0.24], heel: 46 } }, { t: T1 + 5 * k, pelvis: [xF * 0.35, low, z - 0.04], bend: 50 }];
   const grab = t0 + T1 + 2 * k;
   if (!o.stay) beats.push({ t: T1 + 13 * k, pelvis: [xF * 0.4, 0.76, z * 0.5], bend: 24 }, { t: T1 + 23 * k, ...upright({ s: h.home.scale, ahead: 0.02 }), [F]: { at: now[F].at, heel: 0 }, [K]: { at: [xK, DIM.ankleH, now[K].at[2]], heel: 0 } });
@@ -172,20 +184,20 @@ export function knock(h: Human, t0: number, at: V3 | T.Vector3, o: { hand?: Side
 /** Dada (atau punggung) orang itu, di ruang set `h`. */
 const stagePoint = (h: Human, who: Human, t: number, face: number) => { const p = who.part('chest', t, [0, -0.1, -0.125 * face]); return h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p; };
 /** Mendorong orang dengan kedua tangan: badan yang mendorong, lengannya hanya meneruskan. */
-export function shove(h: Human, who: Human, t0: number, o: { /** titik tumpunya di badan orang itu: `back` punggung, `front` dada (berhadapan), `arm` lengan atasnya */ on?: 'back' | 'front' | 'arm'; hard?: number; hands?: Side | 'both'; /** sejauh apa ia ikut melangkah, meter */ step?: number } = {}) {
-  const w = o.hard ?? 1, far = o.step ?? 0.24 * w, hit = t0 + 9, now = standing(h, t0), end = 32, both = (o.hands ?? 'both') === 'both', use: Side[] = both ? ['L', 'R'] : [o.hands as Side], hip = now.pelvis[1], xL = now.L.at[0], xR = now.R.at[0], face = o.on === 'front' ? -1 : 1;
+export function shove(h: Human, who: Human, t0: number, o: { /** titik tumpunya di badan orang itu: `back` punggung, `front` dada (berhadapan), `arm` lengan atasnya */ on?: 'back' | 'front' | 'arm'; hard?: number; hands?: Side | 'both'; /** sejauh apa ia ikut melangkah, meter. Di bawah 8 cm kedua kakinya tetap di tempat: hanya badannya yang condong, misalnya melewati palang */ step?: number; /** frame telapaknya masih menempel sesudah mendorong */ keep?: number } = {}) {
+  const w = o.hard ?? 1, far = o.step ?? 0.24 * w, stay = far < 0.08, hit = t0 + 9, now = standing(h, t0), end = 32, both = (o.hands ?? 'both') === 'both', use: Side[] = both ? ['L', 'R'] : [o.hands as Side], hip = now.pelvis[1], xL = now.L.at[0], xR = now.R.at[0], face = o.on === 'front' ? -1 : 1;
   // Di frame tangannya sampai, dadanya masih sejauh lengan yang setengah menekuk. Lengannya baru lurus selagi orangnya terdorong.
   const p = seenFrom(h, t0, stagePoint(h, who, t0, face)), touch = clamp(p[2] - 0.5 * h.home.scale, -0.06, Math.max(0.05, far * 0.8));
   bodily(h, t0, [
     { t: 4, pelvis: [0, hip - 0.05, Math.min(-0.03, touch) - 0.03 * w], bend: -5 * w, L: now.L },
-    { t: 9, pelvis: [0, hip - 0.08, touch], bend: 11 * w }, { t: 13, pelvis: [0, hip - 0.09, touch + 0.05], bend: 17 * w, L: { at: [xL, now.L.at[1], far + 0.12], lift: 0.05 }, R: { at: now.R.at, heel: 0 } },
+    { t: 9, pelvis: [0, hip - 0.08, touch], bend: 11 * w }, { t: 13, pelvis: [0, hip - 0.09, touch + 0.05], bend: (stay ? 24 : 17) * w, L: stay ? now.L : { at: [xL, now.L.at[1], far + 0.12], lift: 0.05 }, R: { at: now.R.at, heel: 0 } },
     { t: 19, pelvis: [0, hip - 0.07, lerp(touch + 0.05, far, 0.6)], bend: 14 * w, R: { at: [xR, 0.09, now.R.at[2]], heel: 26 } },
-    { t: 26, pelvis: [0, hip - 0.03, far], bend: 6 * w, L: { at: [xL, now.L.at[1], far + 0.12] } },
+    { t: 26, pelvis: [0, hip - 0.03, far], bend: 6 * w, L: stay ? now.L : { at: [xL, now.L.at[1], far + 0.12] } },
     { t: end, ...upright({ s: h.home.scale, ahead: far + 0.03 }) },
   ], { arms: 0.2 });
   for (const s of use) {
     const sd = sign(s) * face;
-    touchAt(h, s, t0 + 1, hit, hit + 5, (t) => who.part('chest', t, o.on === 'arm' ? [0.17 * sd, -0.12, -0.02] : [0.075 * sd, -0.1, -0.125 * face]), { space: 'world', out: 9 });
+    touchAt(h, s, t0 + 1, hit, hit + (o.keep ?? 5), (t) => who.part('chest', t, o.on === 'arm' ? [0.17 * sd, -0.12, -0.02] : [0.075 * sd, -0.1, -0.125 * face]), { space: 'world', out: 9 });
     h.hand(t0, s, 'buka', 6, { roll: 0, flex: -52 }).hand(hit + 9, s, 'santai', 9);
   }
   h.gaze(t0 - 3, (t) => who.headAt(t), 0.8, 6);
@@ -213,10 +225,12 @@ export function stumble(h: Human, t0: number, o: { far?: number; way?: number; /
 /**
  * Selangkah ke mana pun sambil tetap menghadap ke depan: mundur dari meja, menyamping memberi jalan. Beratnya pindah dulu ke kaki yang
  * tinggal, kaki yang lain melangkah, badannya ikut, lalu kaki yang tinggal menyusul rapat. `way` = arahnya, derajat dari hadapnya:
- * 0 maju, 90 ke kirinya, 180 mundur. `quick` = 1 tenang, 1,5 tergesa. Jalan yang lebih jauh dari setengah meter milik `travel`.
+ * 0 maju, 90 ke kirinya, 180 mundur; atau sebut saja titiknya dengan `to`. `quick` = 1 tenang, 1,5 tergesa. Jalan yang lebih jauh dari setengah meter milik `travel`.
  */
-export function stepAside(h: Human, t0: number, o: { way?: number; far?: number; quick?: number; first?: Side; /** seberapa lengannya ikut melangkah. Bawaan: satu langkah tenang tidak menggerakkannya */ arms?: number } = {}) {
-  const d = o.far ?? 0.3, a = ((o.way ?? 180) * Math.PI) / 180, l = Math.sin(a) * d, z = Math.cos(a) * d, k = 1 / (o.quick ?? 1), now = standing(h, t0), hip = now.pelvis[1], s = h.home.scale;
+export function stepAside(h: Human, t0: number, o: { to?: [number, number]; way?: number; far?: number; quick?: number; first?: Side; /** seberapa lengannya ikut melangkah. Bawaan: satu langkah tenang tidak menggerakkannya */ arms?: number } = {}) {
+  const now = standing(h, t0), yaw = (now.yaw * Math.PI) / 180, dx = o.to ? o.to[0] - now.x : 0, dz = o.to ? o.to[1] - now.z : 0;
+  const d = o.to ? Math.hypot(dx, dz) : (o.far ?? 0.3), a = o.to ? Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw)) : ((o.way ?? 180) * Math.PI) / 180;
+  const l = Math.sin(a) * d, z = Math.cos(a) * d, k = 1 / (o.quick ?? 1), hip = now.pelvis[1], s = h.home.scale;
   const A = o.first ?? (l < -0.05 ? 'R' : 'L'), B = other(A), on = -sign(A) * 0.055 * s, at = (q: Side, lift = 0.05): Sole => ({ at: [now[q].at[0] + l, now[q].at[1], now[q].at[2] + z], turn: now[q].turn, lift });
   const lean = Math.cos(a), t = (n: number) => Math.round(n * k), end = t(27);
   bodily(h, t0, [
@@ -287,8 +301,8 @@ export function hopDown(h: Human, t0: number, o: { drop: number; far?: number; f
   ];
   // Selagi jatuh: pinggulnya turun makin cepat, kakinya menjulur mencari tanah.
   for (const u of [0.33, 0.66, 1]) { const y = hip - 0.07 - (o.drop - 0.05) * u * u; beats.push({ t: off + fall * u, pelvis: [0, y, far * (0.34 + 0.6 * u)], bend: 12, [A]: foot(A, Math.max(low + DIM.ankleH, y - hip + 0.12 + 0.05 * (1 - u)), far * (0.62 + 0.4 * u), 14 * (1 - u)), [B]: foot(B, Math.max(low + DIM.ankleH + 0.02 * (1 - u), y - hip + 0.14 + 0.1 * (1 - u)), far * (0.2 + 0.72 * u), 30 * (1 - u)) }); }
-  beats.push({ t: land + 5, pelvis: [0, low + hip - 0.27, far * 1.0], bend: 26 }, { t: land + 17, pelvis: [0, low + hip, far * 1.02], bend: 0, [A]: foot(A, low + DIM.ankleH, far * 1.02 - 0.02), [B]: foot(B, low + DIM.ankleH, far * 0.96 - 0.02) }, { t: land + 19 });
+  beats.push({ t: land + 3, pelvis: [0, low + hip - 0.23, far * 1.0], bend: 24 }, { t: land + 15, pelvis: [0, low + hip, far * 1.02], bend: 0, [A]: foot(A, low + DIM.ankleH, far * 1.02 - 0.02), [B]: foot(B, low + DIM.ankleH, far * 0.96 - 0.02) }, { t: land + 17 });
   bodily(h, t0, beats, { arms: 0.7, drop: { at: land - 1, by: o.drop } });
   note(h, t0, 'melompat turun', `dari ${Math.round(o.drop * 100)} cm`);
-  return { from: t0, to: t0 + land + 19, /** Kedua sepatunya mendarat. */ land: t0 + land };
+  return { from: t0, to: t0 + land + 17, /** Kedua sepatunya mendarat. */ land: t0 + land };
 }

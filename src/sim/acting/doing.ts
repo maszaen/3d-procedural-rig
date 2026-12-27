@@ -8,7 +8,7 @@
  *   j.when.ketuk;        // frame sesudah ketukannya
  */
 import * as T from 'three';
-import { bootsDown, getUp, hopDown, kneelDown, knock, pickUp, shove, standUp, stepAside, stepOver, stumble, teeter, throwFar, type KneelOpts } from './actions';
+import { bootsDown, getUp, hopDown, kneelDown, knock, pickUp, shove, sitDown, standUp, stepAside, stepOver, stumble, teeter, throwFar, type KneelOpts } from './actions';
 import { standing } from './bodily';
 import type { Door } from './doors';
 import type { Human, V3 } from './human';
@@ -65,6 +65,8 @@ export class Doing<Id extends string> {
   stepOver(o: Parameters<typeof stepOver>[2]) { this.t = stepOver(this.h, this.t, o).to; return this; }
   hopDown(o: Parameters<typeof hopDown>[2]) { const r = hopDown(this.h, this.t, o); this.when.land = r.land; this.t = r.to; return this; }
   bootsDown(o?: Parameters<typeof bootsDown>[2]) { const r = bootsDown(this.h, this.t, o); [this.when.heel1, this.when.heel2] = r.heels; this.t = r.to; return this; }
+  /** Duduk di bangku di belakangnya. `when.down` = beratnya sampai di dudukannya. */
+  sit(o: Parameters<typeof sitDown>[2]) { const r = sitDown(this.h, this.t, o); this.when.down = r.down; this.t = r.to; return this; }
   getUp(o?: Parameters<typeof getUp>[2]) { this.t = getUp(this.h, this.t, o).to; return this; }
   /** Mendorong pintu dan masuk. `when.open` = daunnya mulai bergerak, `when.through` = badannya sudah lewat. */
   push(door: Door, o: Parameters<Door['push']>[2] = {}) { const r = door.push(this.h, this.t, o); this.pass(r.way, r.start, r.through); return this; }

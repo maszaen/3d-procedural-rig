@@ -1,9 +1,10 @@
 /** Jembatan · 3. Satu koin buat satu botol. Dari dua orang yang dipisah tiang, kameranya menyeberang ke depan kapten dan menengadah. */
+import { doing } from 'rigmo/sim/acting/doing';
 import { breathe } from 'rigmo/sim/acting/idle';
 import { flat, head } from 'rigmo/sim/acting/moves';
 import { path } from 'rigmo/sim/acting/rail';
 import { flickCoin, pinchCoin } from './koin';
-import { bonds, bottle, captain, cue, inSet, jack, JACK_Z, on, PLANK, recruit, say, sergeant, SERGEANT_Z, show, v } from './panggung';
+import { bonds, bottle, captain, cue, inSet, jack, JACK_Z, on, PLANK, recruit, say, sergeant, SERGEANT_Z, show, stage, v } from './panggung';
 
 const POCKET = 26, FLICK = 76, SAY = 114, DONE = SAY + 80, LEN = DONE + 12;
 show.shot('koin', LEN, {
@@ -43,6 +44,8 @@ show.shot('koin', LEN, {
   jack.gaze(f(FLICK - 2), COIN, 0.45, 5).look(f(FLICK + 2), 'sadar.3', 6);
   sergeant.pose(f(3), { ox: 0.024, side: -2.4, hr: 3 }, 24, 'soft');
   sergeant.gaze(f(FLICK + 4), COIN, 0.6, 6).look(f(FLICK + 10), 'sadar.3', 7).gaze(f(SAY + 60), head(jack), 0.5, 7).look(f(DONE + 10), 'bosan.2', 9).pose(f(DONE - 20), { ox: -0.02, side: 2, hr: 4 }, 22, 'soft');
+  // Ia ingin melihat koinnya juga.
+  doing(stage, recruit, f(FLICK + 26)).step({ to: [2.3, -0.72] });
   recruit.gaze(f(FLICK + 6), COIN, 0.6, 6).look(f(SAY + 20), 'bingung.3', 8).gaze(f(DONE), head(jack), 0.6, 7);
 });
 /** Di sekitar sini koinnya ditunjukkan. Titik tetap, supaya tatapan kapten tidak bergantung pada tangannya sendiri. */

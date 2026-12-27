@@ -1,7 +1,7 @@
 /**
- * Yang menggantung dan berayun sendiri: tali kendur di antara dua titik, liontin, lentera, lonceng. Dihitung sekali untuk
- * seluruh film dengan gravitasi sungguhan, lalu dibaca di frame mana pun, jadi aman digeser maju mundur. Waktu dalam frame
- * akting, letak di dunia.
+ * Yang menggantung dan berayun sendiri: tali kendur di antara dua titik, liontin, lentera, lonceng. Dihitung dengan gravitasi
+ * sungguhan selagi filmnya diputar, frame demi frame, dan disimpan, jadi aman digeser maju mundur. Waktu dalam frame akting,
+ * letak di dunia.
  */
 import * as T from 'three';
 import { smoothNoise } from '../mathx';
@@ -28,60 +28,98 @@ export interface DangleOpts {
   seed?: number;
 }
 
+/** Satu hitungan: mulai tenang di frame film `from`, lalu maju frame demi frame. `path` = letak semua titiknya di tiap frame. */
+interface Run { from: number; p: T.Vector3[]; old: T.Vector3[]; path: Float32Array[] }
+/** Langkah hitungan per frame film. */
+const SUB = 6;
+/**
+ * Ayunan lama mereda dalam dua detik, jadi tidak perlu dihitung dari awal adegan. Tiap jendela dua detik punya hitungannya sendiri yang
+ * sudah mulai satu jendela sebelumnya, dan di ujung jendela ia melebur ke hitungan berikutnya. Hasilnya sama dari mana pun filmnya
+ * diputar, dan melompat ke frame mana pun paling banyak menghitung enam detik.
+ */
+const WINDOW = 48, MELT = 14;
+
 export class Dangle {
-  private table?: Float32Array;
   private readonly n: number;
+  /** Frame film tempat tiap potongan gambar mulai, menaik. Ayunannya selalu mulai tenang di situ. */
+  private starts?: number[];
+  private runs = new Map<string, Run>();
+  /** Titik gantung di frame film itu, dibaca sekali. */
+  private hooks = new Map<number, readonly [T.Vector3, T.Vector3]>();
   constructor(private show: Show, private o: DangleOpts) { this.n = (o.nodes ?? 12) + 1; }
 
-  /** Hitung dari sedikit sebelum tiap potongan gambar, supaya talinya sudah tenang saat potongan itu mulai. */
-  private bake() {
-    const { o, n, show } = this, F = Math.ceil(show.film24) + 2, table = (this.table = new Float32Array(F * n * 3)), p = Array.from({ length: n }, () => new T.Vector3()), old = p.map((q) => q.clone()), a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), push = new T.Vector3(...(o.windDir ?? [1, 0, 0.3])).normalize();
-    const starts = new Set(show.breaks.map((t) => Math.round(show.film(t)))), SUB = 6, dt = 1 / 24 / SUB, damp = (1 - (o.drag ?? 0.03)) ** (1 / SUB), seed = o.seed ?? 3, len = (t: number) => (typeof o.length === 'number' ? o.length : o.length(t));
-    // Titik gantungnya cukup dibaca sekali tiap frame film, di antaranya lurus.
-    let seen = -1, a0 = a.clone(), a1 = a.clone(), b0 = a.clone(), b1 = a.clone();
-    const read = (f: number) => { const t = show.script(f) + 1e-3; return [o.from(t).clone(), o.to ? o.to(t).clone() : new T.Vector3()] as const; };
-    const hooks = (f: number, u: number) => {
-      if (f !== seen) { [a0, b0] = seen === f - 1 && !starts.has(f - 1) ? [a1, b1] : read(f - 1); [a1, b1] = read(f); seen = f; }
-      a.lerpVectors(a0, a1, u); b.lerpVectors(b0, b1, u);
-    };
-    const step = (t: number, clock: number) => {
-      const seg = len(t) / (n - 1), gust = (o.wind ?? 0) * (0.35 + 0.65 * smoothNoise(clock * 0.9, seed));
-      for (let i = 1; i < n; i++) {
-        if (o.to && i === n - 1) continue;
-        d.subVectors(p[i], old[i]).multiplyScalar(damp); old[i].copy(p[i]);
-        p[i].add(d); p[i].y -= 9.81 * dt * dt; p[i].addScaledVector(push, gust * dt * dt);
-      }
-      for (let k = 0; k < 22; k++) {
-        p[0].copy(a); if (o.to) p[n - 1].copy(b);
-        for (let i = 1; i < n; i++) {
-          d.subVectors(p[i], p[i - 1]);
-          const l = d.length() || 1e-6;
-          // Tali hanya menahan tarikan: ruas yang lebih pendek dibiarkan kendur sampai batasnya menekuk.
-          const off = l > seg ? (l - seg) / l : l < seg * 0.55 ? (l - seg * 0.55) / l : 0;
-          if (!off) continue;
-          const ma = i === 1 ? 0 : 1, mb = i === n - 1 ? (o.to ? 0 : 1 / (o.weight ?? 1)) : 1, w = ma + mb;
-          if (!w) continue;
-          p[i - 1].addScaledVector(d, (off * ma) / w); p[i].addScaledVector(d, (-off * mb) / w);
-        }
-        if (o.keepOut && k > 15) for (let i = 1; i < n - (o.to ? 1 : 0); i++) o.keepOut(p[i], t);
-      }
-    };
-    for (let f = 0; f < F; f++) {
-      if (!f || starts.has(f)) {
-        const t = show.script(f) + 1e-3, low = new T.Vector3();
-        [a1, b1] = read(f); seen = f; a.copy(a1); b.copy(b1);
-        low.copy(o.to ? b : a).addScaledVector(new T.Vector3(0, -1, 0), o.to ? 0 : len(t));
-        p.forEach((q, i) => { q.lerpVectors(a, low, i / (n - 1)); old[i].copy(q); });
-        for (let k = 0; k < 40 * SUB; k++) { if (k % 60 === 0) old.forEach((q, i) => q.lerp(p[i], 0.8)); step(t, f / 24 - 40 / 24 + k * dt); }
-      } else for (let k = 1; k <= SUB; k++) { hooks(f, k / SUB); step(show.script(f - 1 + k / SUB), (f - 1 + k / SUB) / 24); }
-      p.forEach((q, i) => q.toArray(table, (f * n + i) * 3));
+  private hook(f: number) {
+    let q = this.hooks.get(f);
+    if (!q) {
+      const { o, show } = this, t = show.script(f) + 1e-3;
+      if (this.hooks.size > 600) this.hooks.clear();
+      this.hooks.set(f, (q = [o.from(t).clone(), o.to ? o.to(t).clone() : new T.Vector3()]));
     }
+    return q;
+  }
+  private step({ p, old }: Run, a: T.Vector3, b: T.Vector3, t: number, clock: number) {
+    const { o, n } = this, dt = 1 / 24 / SUB, damp = (1 - (o.drag ?? 0.03)) ** (1 / SUB), long = typeof o.length === 'number' ? o.length : o.length(t), seg = long / (n - 1), d = new T.Vector3();
+    const gust = (o.wind ?? 0) * (0.35 + 0.65 * smoothNoise(clock * 0.9, o.seed ?? 3)), push = d.set(...(o.windDir ?? [1, 0, 0.3])).normalize().multiplyScalar(gust * dt * dt).clone();
+    for (let i = 1; i < n; i++) {
+      if (o.to && i === n - 1) continue;
+      d.subVectors(p[i], old[i]).multiplyScalar(damp); old[i].copy(p[i]);
+      p[i].add(d).add(push); p[i].y -= 9.81 * dt * dt;
+    }
+    for (let k = 0; k < 22; k++) {
+      p[0].copy(a); if (o.to) p[n - 1].copy(b);
+      for (let i = 1; i < n; i++) {
+        d.subVectors(p[i], p[i - 1]);
+        const l = d.length() || 1e-6;
+        // Tali hanya menahan tarikan: ruas yang lebih pendek dibiarkan kendur sampai batasnya menekuk.
+        const off = l > seg ? (l - seg) / l : l < seg * 0.55 ? (l - seg * 0.55) / l : 0;
+        if (!off) continue;
+        const ma = i === 1 ? 0 : 1, mb = i === n - 1 ? (o.to ? 0 : 1 / (o.weight ?? 1)) : 1, w = ma + mb;
+        if (!w) continue;
+        p[i - 1].addScaledVector(d, (off * ma) / w); p[i].addScaledVector(d, (-off * mb) / w);
+      }
+      if (o.keepOut && k > 15) for (let i = 1; i < n - (o.to ? 1 : 0); i++) o.keepOut(p[i], t);
+    }
+  }
+  /** Hitungan jendela ke-`k` dari potongan yang mulai di frame `start`, maju sampai frame `f`. */
+  private run(start: number, k: number, f: number): Run {
+    const { o, n, show } = this, key = `${start}/${k}`, from = start + Math.max(0, k - 1) * WINDOW;
+    let r = this.runs.get(key);
+    if (!r) {
+      const t = show.script(from) + 1e-3, [a, b] = this.hook(from), long = typeof o.length === 'number' ? o.length : o.length(t), low = (o.to ? b : a).clone(), p: T.Vector3[] = [];
+      if (!o.to) low.y -= long;
+      for (let i = 0; i < n; i++) p.push(a.clone().lerp(low, i / (n - 1)));
+      r = { from, p, old: p.map((q) => q.clone()), path: [] };
+      // Digantung dulu sampai tenang, baru dipakai.
+      for (let q = 0; q < 40 * SUB; q++) { if (q % 60 === 0) r.old.forEach((v, i) => v.lerp(p[i], 0.8)); this.step(r, a, b, t, from / 24 - 40 / 24 + q / 24 / SUB); }
+      r.path.push(this.pack(p));
+      // Yang sudah lama lewat dilepas: menghitungnya lagi nanti hasilnya sama.
+      if (this.runs.size > 12) this.runs.delete(this.runs.keys().next().value!);
+      this.runs.set(key, r);
+    }
+    const a = new T.Vector3(), b = new T.Vector3();
+    for (let q = from + r.path.length; q <= f; q++) {
+      const [a0, b0] = this.hook(q - 1), [a1, b1] = this.hook(q);
+      for (let i = 1; i <= SUB; i++) { a.lerpVectors(a0, a1, i / SUB); b.lerpVectors(b0, b1, i / SUB); this.step(r, a, b, show.script(q - 1 + i / SUB), (q - 1 + i / SUB) / 24); }
+      r.path.push(this.pack(r.p));
+    }
+    return r;
+  }
+  private pack(p: T.Vector3[]) { const out = new Float32Array(p.length * 3); p.forEach((q, i) => q.toArray(out, i * 3)); return out; }
+  /** Semua titik tali di frame film `f` (bulat). */
+  private film(f: number): T.Vector3[] {
+    const { n, show } = this;
+    this.starts ??= [...new Set([0, ...show.breaks.map((t) => Math.round(show.film(t)))])].sort((a, b) => a - b);
+    let start = 0;
+    for (const q of this.starts) { if (q > f) break; start = q; }
+    const k = Math.floor((f - start) / WINDOW), now = this.run(start, k, f), next = this.run(start, k + 1, f), u = Math.max(0, (f - start - (k + 1) * WINDOW + MELT) / MELT), w = u * u * (3 - 2 * u), A = now.path[f - now.from], B = next.path[f - next.from];
+    return Array.from({ length: n }, (_, i) => { const q = new T.Vector3().fromArray(A, i * 3); return w ? q.lerp(new T.Vector3().fromArray(B, i * 3), w) : q; });
   }
   /** Semua titik tali pada frame `t`, dari atas ke bawah. */
   at(t: number): T.Vector3[] {
-    if (!this.table) this.bake();
-    const { n } = this, table = this.table!, last = table.length / (n * 3) - 1, x = Math.min(last, Math.max(0, this.show.film(t))), f = Math.floor(x), g = Math.min(last, f + 1), cut = this.show.breaks.some((k) => Math.round(this.show.film(k)) === g), u = cut ? 0 : x - f;
-    return Array.from({ length: n }, (_, i) => new T.Vector3().fromArray(table, (f * n + i) * 3).lerp(new T.Vector3().fromArray(table, (g * n + i) * 3), u));
+    const { show } = this, x = Math.min(Math.ceil(show.film24) + 1, Math.max(0, show.film(t))), f = Math.floor(x + 1e-6), u = x - f, p = this.film(f);
+    if (u < 1e-4 || this.starts!.includes(f + 1)) return p;
+    const q = this.film(f + 1);
+    return p.map((v, i) => v.lerp(q[i], u));
   }
   /** Ujung bebasnya, dan putaran benda yang tergantung di situ (sumbu y = arah tali). */
   end(t: number) {
