@@ -40,7 +40,7 @@ show.shot('koin', LEN, {
   captain.pose(on(f(SAY), 'k_koin', 1) - 4, { hp: 4, R: [0.22, 0.47, 0.6] }, 8, 'soft').pose(on(f(SAY), 'k_koin', 2) - 6, { hr: 9, hp: -3, L: [0.34, -0.42, 0.62], twist: 4 }, 13, 'soft').hand(on(f(SAY), 'k_koin', 2) - 5, 'L', 'buka', 11, { roll: -72, spread: 4, flex: -6 });
   captain.gaze(on(f(SAY), 'k_koin', 2) - 4, vial, 0.6, 6).look(on(f(SAY), 'k_koin', 2) - 2, 'selidik.1', 7).look(on(f(SAY), 'k_koin', 4) + 6, 'licik.1', 8).gaze(f(DONE - 4), head(jack), 0.7, 7).pose(f(DONE + 4), { hr: 3, L: [0.2, -0.93, 0.1] }, 16, 'soft').hand(f(DONE + 6), 'L', 'santai', 10);
 
-  breathe(jack, f(0), f(LEN) - 0.1, { rate: 34, deep: 0.7 });
+  breathe(jack, f(0), f(LEN) - 0.1, { rate: 22, deep: 0.7 });
   jack.gaze(f(FLICK - 2), COIN, 0.45, 5).look(f(FLICK + 2), 'sadar.3', 6);
   sergeant.pose(f(3), { ox: 0.024, side: -2.4, hr: 3 }, 24, 'soft');
   sergeant.gaze(f(FLICK + 4), COIN, 0.6, 6).look(f(FLICK + 10), 'sadar.3', 7).gaze(f(SAY + 60), head(jack), 0.5, 7).look(f(DONE + 10), 'bosan.2', 9).pose(f(DONE - 20), { ox: -0.02, side: 2, hr: 4 }, 22, 'soft');

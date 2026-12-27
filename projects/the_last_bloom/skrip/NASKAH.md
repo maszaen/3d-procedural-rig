@@ -67,16 +67,18 @@ Jack mengintip dari sudut barak. Waktu mereka tertawa, dia menyeberang ke gudang
 dan menutup pintunya lagi.
 Di dalam, sersan mendengkur dengan bot di atas meja. Papan lantai berderit. Dengkurnya berhenti. Jack tidak bernapas. Dengkurnya jalan lagi. Botolnya masih di paku yang sama dengan sore tadi. Dia mengangkat talinya dari paku itu, membawanya
 ke depan mukanya, membuka lingkarannya dengan dua tangan, melewatkannya di kepalanya, dan botol itu jatuh di dadanya. Di pintu dia berhenti, balik lagi, dan meletakkan koinnya di meja. Dia bukan pencuri.
-Di luar, prajurit tua itu masih memegang batunya. **Prajurit tua:** "Batu... nggak bisa terbang sendiri." Yang lain berhenti tertawa. Dia menengok ke gudang. "Periksa gudang." Prajurit muda itu berdiri, mengambil lenteranya, dan berjalan ke sana.
-Jack di balik pintu, mendengarkan. Sepi. Dia mendorong pintunya, dan prajurit muda itu berdiri tepat di depannya, tangannya baru mau memegang gagangnya. Dua-duanya diam. Jack menggeleng, matanya basah: jangan. Mata prajurit itu turun ke botol
-di dadanya. **Prajurit muda:** "Maling! Ada maling!" Jack menerobos, bahu mereka beradu, lenteranya jatuh.
-Sersan bangun, kakinya turun satu per satu, dan di mejanya ada satu koin. Lonceng.
+Di luar, prajurit tua itu masih memegang batunya. **Prajurit tua:** "Batu... nggak bisa terbang sendiri." Yang lain berhenti tertawa. Dia menengok ke gudang. "Periksa gudang." Prajurit muda itu bangun, mengambil lenteranya, dan berjalan cepat ke sana.
+Jack membuka pintu gudang dan melangkah keluar. Prajurit muda itu sudah di tengah halaman. Mereka saling melihat. **Prajurit muda:** "Maling! Ada maling!" Dia lari ke arah Jack. Jack juga lari, ke arah yang sama. Di tengah halaman Jack
+mendorong dadanya dengan dua tangan, sekuat larinya. Prajurit itu terlempar, jatuh telentang, lenteranya menggelinding. Jack hilang ke gang di samping barak. Prajurit itu mengangkat badannya dan menunjuk. **Prajurit muda:** "Kejar dia! Cepat!"
+Dua yang main dadu sudah lari melewatinya.
+Di gudang, sersan terbangun, kakinya jatuh dari meja, dan dia langsung berdiri. Matanya menyapu deretan botol di dinding: satu pakunya kosong. Lalu ke mejanya: satu koin. Koin itu disambar, dilihat sekejap, dan digenggam. Dia lari keluar
+membawanya. Lonceng.
 
-**Benteng ke jembatan, malam. Kencang.** **Sersan:** "Tangkap dia! Tangkap!" Jack lari lewat jalan yang tadi, dengan prajurit muda itu di belakangnya. Dua yang main dadu memotong ke gerbang. Penjaga lentera sudah kembali dari ujung pagar.
+**Benteng ke jembatan, malam. Kencang.** **Sersan:** "Tangkap dia! Tangkap!" Jack lari lewat jalan yang tadi. Dua yang main dadu di belakangnya, lalu prajurit muda itu, lalu sersan. Penjaga lentera sudah kembali dari ujung pagar.
 **Penjaga:** "Itu dia! Itu orangnya!" Tangannya meraih, luput sejengkal. Jack lari sekuat tenaga, satu tangan memegang botol di dadanya, dan mereka cuma beberapa meter di belakangnya. Langitnya mulai pucat. Ujung jembatannya sudah
 kelihatan. Hutan. Rumah. Lalu di depannya satu lentera menyala. Lalu dua senapan. Dia mengerem.
 
-**Dikepung, malam hampir pagi. Semuanya berhenti.** **Prajurit:** "Berhenti!" Senapan di depan, lentera di belakang, sungai di bawah. Kapten datang jalan kaki, pelan, dan mengangkat satu koin di samping mukanya.
+**Dikepung, malam hampir pagi. Semuanya berhenti.** **Prajurit:** "Berhenti!" Senapan di depan, lentera di belakang, sungai di bawah. Kapten datang jalan kaki, pelan. Sersan menyodorkan koin dari meja itu, dan kapten mengambilnya sambil lewat. Di depan Jack dia mengangkatnya di samping mukanya.
 **Kapten**, tersenyum: "Hei, bodoh. Koinmu tadi... ketinggalan di mejaku." Koin itu disodorkan ke muka Jack. "Jauh-jauh aku ke sini... cuma mau mengembalikannya."
 **Jack:** "Itu bayarannya, Kapten! Itu semua yang saya punya! Tolong... anak saya nungguin."
 Senyumnya hilang. Kapten mencengkeram botol di dada Jack dan menarik talinya. **Kapten:** "Aku sudah bilang tadi... obat ini TIDAK DIJUAL!" Dia mendorong Jack. "Kau diam di sini, bodoh." Lalu ke sersannya: "Ikat bajingan ini!" Sersan memutar ke

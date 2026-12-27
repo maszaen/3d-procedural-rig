@@ -24,7 +24,7 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | 0:27.8 | 667 | dorong | jack | selangkah | 20 cm mundur |
 | 0:28.3 | 678 | dorong | rekrut | melompat turun | dari 62 cm |
 | 0:29.3 | 703 | dorong | jack | selangkah | 18 cm mundur |
-| 0:29.8 | 714 | dorong | rekrut | jalan | 3.2 m, paling cepat 0.9 m/dtk |
+| 0:29.8 | 714 | dorong | rekrut | jalan | 3.3 m, paling cepat 0.9 m/dtk |
 | 0:31.7 | 761 | dorong | jack | selangkah | 20 cm mundur |
 | 0:33.2 | 796 | dorong | jack | selangkah | 19 cm mundur |
 | 0:34.7 | 833 | dorong | jack | selangkah | 18 cm mundur |

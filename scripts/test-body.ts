@@ -90,9 +90,11 @@ for (const sd of [1, -1] as const) {
 /* ───────── Siku yang berpindah sisi, sikap badan, lari, dan pencari pegangan ───────── */
 {
   // Telapaknya bergeser sedikit di depan perut, tapi jalan lengannya yang bebas pindah dari satu sisi ke sisi lain.
-  const reach = (steady: boolean) => { const h = new Human('siku', { x: 0, z: 0, yaw: 0, stride: 3, steady }); h.solids = [solidBox('meja', [0, 0.74, 0.52], [1.4, 0.05, 0.6])]; return h.pose(-20, { ...flat, x: 0, z: 0, hip: 0.95, bend: 13 }, 1, 'cut').hand(-20, 'R', 'santai', 1, { roll: -1, flex: 17 }, 'cut').pin('R', -20, 60, (t) => v(-0.19, 1.12, 0.12).lerp(v(-0.27, 1.11, 0.25), Math.min(1, Math.max(0, t / 40))), { in: 0, out: 0 }).prepare(-20, 60); };
-  const elbow = (h: Human, t: number) => h.bones(t).find((q) => q[0] === 'lengan atas kanan')![2], leap = (h: Human) => { let m = 0; for (let t = 1; t <= 45; t++) m = Math.max(m, elbow(h, t).distanceTo(elbow(h, t - 1))); return m; }, raw = leap(reach(false)), calm = reach(true), soft = leap(calm);
-  check(raw > 0.2 && soft < 0.05, 'siku yang berpindah sisi berputar halus', `${(raw * 100).toFixed(0)} cm per frame jadi ${(soft * 100).toFixed(1)} cm`);
+  const reach = (steady: boolean, seed = 1) => { const h = new Human('siku', { x: 0, z: 0, yaw: 0, stride: 3, steady, seed }); h.solids = [solidBox('meja', [0, 0.74, 0.52], [1.4, 0.05, 0.6])]; return h.pose(-20, { ...flat, x: 0, z: 0, hip: 0.95, bend: 13 }, 1, 'cut').hand(-20, 'R', 'santai', 1, { roll: -1, flex: 17 }, 'cut').pin('R', -20, 60, (t) => v(-0.19, 1.12, 0.12).lerp(v(-0.27, 1.11, 0.25), Math.min(1, Math.max(0, t / 40))), { in: 0, out: 0 }).prepare(-20, 60); };
+  const elbow = (h: Human, t: number) => h.bones(t).find((q) => q[0] === 'lengan atas kanan')![2], leap = (h: Human) => { let m = 0; for (let t = 1; t <= 45; t++) m = Math.max(m, elbow(h, t).distanceTo(elbow(h, t - 1))); return m; }, calm = reach(true);
+  // Kapan sikunya berpindah tergantung gerak kecil badan orangnya, jadi diukur di enam orang.
+  const people = [0, 1, 2, 3, 4, 5], raw = Math.min(...people.map((k) => leap(reach(false, k)))), soft = Math.max(...people.map((k) => leap(reach(true, k))));
+  check(raw > 0.2 && soft < 0.058, 'siku yang berpindah sisi berputar halus', `${(raw * 100).toFixed(0)} cm per frame jadi ${(soft * 100).toFixed(1)} cm`);
   const spots = [3, 17, 22, 26, 31, 44], once = spots.map((t) => elbow(calm, t).toArray().join()), back = [...spots].reverse().map((t) => elbow(calm, t).toArray().join()).reverse();
   check(once.join('|') === back.join('|') && spots.map((t) => elbow(reach(true), t).toArray().join()).join('|') === once.join('|'), 'siku itu sama saat digeser maju mundur');
 }

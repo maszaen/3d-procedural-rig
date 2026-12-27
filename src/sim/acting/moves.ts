@@ -4,6 +4,7 @@
  */
 import * as T from 'three';
 import { TAU, saturate, smoothstep } from '../mathx';
+import { lungs } from './chest';
 import type { BodyKey, Human, V3 } from './human';
 
 /** Badan netral: tegak, kaki menapak. Dipakai membuka tiap adegan supaya tidak ada sisa pose sebelumnya. */
@@ -64,8 +65,14 @@ export function grip(h: Human, t0: number, t1: number, path: (t: number) => T.Ve
 
 /* ───────── Kebiasaan ───────── */
 
-/** Tidur sambil duduk: tarik napas, tahan, lalu bibirnya bergetar. `heard` dipanggil di tiap dengkur. */
+/** Tidur sambil duduk: tarik napas, tahan, lalu bibirnya bergetar. `heard` dipanggil di tiap dengkur. Badannya diam, hanya dadanya yang mengembang. */
 export function snore(h: Human, from: number, to: number, heard?: (t: number) => void) {
+  if (!h.elastic) {
+    const LONG = 84;
+    h.pose(from, { bend: -9, hp: -24, hr: 2 }, 26, 'soft').layer('puff', from, to, (t) => 0.95 * lungs(t / LONG), { in: 0, out: 10 }).layer('paced', from, to, () => 1, { in: 8, out: 10 });
+    for (let t = from; t < to - 20; t += LONG) { h.look(t + 4, 'tidur.2', 12); if (t + 40 < to) h.look(t + 38, 'tiup.1', 6, { eyeOpen: 0.02, lidL: 0, lidR: 0 }); if (t + 66 < to) h.look(t + 66, 'tidur.1', 8); heard?.(t + 2); }
+    return h;
+  }
   for (let t = from; t < to; t += 62) {
     h.pose(t, { bend: -13, sq: 0.035, hp: -18, hr: 5 }, 26, 'soft').pose(t + 30, { bend: -5, sq: -0.015, hp: -30, hr: -3 }, 24, 'soft');
     h.look(t + 4, 'tidur.2', 10).look(t + 34, 'tiup.1', 5, { eyeOpen: 0.02, lidL: 0, lidR: 0 }).look(t + 50, 'tidur.1', 6);

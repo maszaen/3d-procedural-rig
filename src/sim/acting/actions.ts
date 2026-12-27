@@ -181,6 +181,31 @@ export function knock(h: Human, t0: number, at: V3 | T.Vector3, o: { hand?: Side
   return { from: t0, to: last + 10, hits, hand: side };
 }
 
+/**
+ * Menyambar benda dari meja sambil berdiri di seberangnya: badannya rebah ke depan sejauh yang perlu, satu tangan menahan di tepi meja,
+ * tangan yang lain langsung ke bendanya, lalu tegak lagi. `room` = pinggulnya boleh maju sejauh ini, meter. `brace` = tempat tangan penahannya.
+ */
+export function snatch(h: Human, t0: number, at: V3 | T.Vector3, o: { hand?: Side; room?: number; brace?: V3 | T.Vector3; slow?: number } = {}) {
+  const p = vec(at), n = seenFrom(h, t0, p), now = standing(h, t0), s = h.home.scale, side = o.hand ?? (n[0] > 0.04 ? 'L' : 'R'), sd = sign(side), k = o.slow ?? 1, hip = now.pelvis[1], turn = -16 * sd, up = (DIM.torsoLen - DIM.shoulderDrop) * s, half = DIM.shoulderHalf * s;
+  let bend = 12, ahead = 0, low = hip;
+  for (; bend < 76; bend += 2) {
+    const u = bend / 76, a = (bend * Math.PI) / 180;
+    ahead = Math.min(o.room ?? 0.2, (o.room ?? 0.2) * 1.5 * u); low = hip - 0.07 * u;
+    if (Math.hypot(n[0] - sd * half, n[1] - low - up * Math.cos(a), n[2] - ahead - up * Math.sin(a) - half * 0.27) < 0.47 * s) break;
+  }
+  const grab = t0 + 11 * k, back = t0 + 25 * k, F = other(side), step = ahead > 0.24 ? ahead * 0.85 : 0;
+  bodily(h, t0, [
+    { t: 4 * k, pelvis: [0, hip - 0.03, 0.02], bend: Math.max(now.bend, 10), twist: 0 },
+    { t: 11 * k, pelvis: [0, low, ahead], bend, twist: turn, [F]: { at: [now[F].at[0], now[F].at[1], now[F].at[2] + step], heel: 0, lift: 0.04 }, [side]: { at: now[side].at, heel: 24 * (bend / 76) } }, { t: 14 * k, pelvis: [0, low, ahead], bend, twist: turn },
+    { t: 25 * k, ...upright({ s, ahead: 0.03 + step }) },
+  ], { arms: 0.3 });
+  touchAt(h, side, t0 + 1, grab, grab + 2, () => p, { by: 'pinch', out: 8 }).hand(t0 + 1, side, 'cubit', 8 * k, { roll: 40, flex: 26 });
+  if (o.brace) { const b = vec(o.brace); touchAt(h, other(side), t0 + 3, t0 + 10 * k, t0 + 16 * k, () => b, { out: 8 }).hand(t0 + 3, other(side), 'rata', 7, { roll: 30, flex: 0 }).hand(t0 + 18 * k, other(side), 'santai', 9); }
+  h.gaze(t0 - 5, () => p, 0.95, 6);
+  note(h, t0, 'menyambar dari meja', `tangan ${side === 'L' ? 'kiri' : 'kanan'}, membungkuk ${bend} derajat`);
+  return { from: t0, grab, to: back, hand: side };
+}
+
 /** Dada (atau punggung) orang itu, di ruang set `h`. */
 const stagePoint = (h: Human, who: Human, t: number, face: number) => { const p = who.part('chest', t, [0, -0.1, -0.125 * face]); return h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p; };
 /** Mendorong orang dengan kedua tangan: badan yang mendorong, lengannya hanya meneruskan. */
@@ -203,6 +228,27 @@ export function shove(h: Human, who: Human, t0: number, o: { /** titik tumpunya 
   h.gaze(t0 - 3, (t) => who.headAt(t), 0.8, 6);
   note(h, t0, 'mendorong', `${who.id}, ${o.on === 'front' ? 'di dada, ' : ''}${both ? 'dua tangan' : 'satu tangan'}`);
   return { from: t0, to: t0 + end, hit };
+}
+
+/**
+ * Mendorong orang sambil tetap berlari: kedua lengannya terkokang di depan dada, lurus tepat saat kena di frame `hit`, lalu mengikuti
+ * orangnya sebentar. Kakinya tetap milik larinya. Yang didorong jatuh dengan `fallLimp`.
+ */
+export function ram(h: Human, who: Human, hit: number, o: { /** mulai mengangkat tangan sekian frame sebelumnya */ ready?: number; /** masih menempel sesudah kena */ keep?: number; high?: number } = {}) {
+  const ready = o.ready ?? 11, keep = o.keep ?? 3, y = o.high ?? -0.1;
+  for (const s of ['L', 'R'] as const) {
+    const sd = sign(s), mine = (t: number) => h.part('chest', t, [0.13 * sd, -0.13, 0.27]);
+    // Titik kenanya di badan orang itu diambil sebelum ia terlempar, supaya tangannya tidak ditarik ikut jatuh.
+    const his = (t: number) => { const c = h.part('chest', t, [0.15 * sd, -0.05, 0]); return c.add(who.part('chest', Math.min(t, hit), [-0.075 * sd, y, 0.125]).sub(c).clampLength(0, 0.6 * h.home.scale)); };
+    h.pin(s, hit - ready, hit + 0.5 + keep * 3, (t) => { const u = clamp((t - hit + 4) / 4, 0, 1); return t <= hit ? mine(t).lerp(his(t), u * u) : h.part('chest', t, [0.1 * sd, -0.14, 0.52]); }, { in: ready - 5, out: keep * 3, space: 'world', by: 'palm' });
+    h.hand(hit - ready, s, 'buka', 6, { roll: 0, flex: -52 }).hand(hit + keep + 4, s, 'kepal', 8);
+  }
+  // Bahunya menghadap orang itu, juga kalau larinya sudah mulai membelok.
+  const a = h.part('pelvis', hit), b = who.part('pelvis', hit), off = (Math.atan2(b.x - a.x, b.z - a.z) * 180) / Math.PI - h.get('yaw', hit), aim = clamp(((off + 540) % 360) - 180, -48, 48);
+  h.pose(hit - 9, { bend: 7, twist: aim }, 9, 'soft').pose(hit, { bend: 17 }, 4, 'pop').pose(hit + 8, { bend: 0, twist: 0 }, 14, 'soft');
+  h.gaze(hit - ready, (t) => who.headAt(Math.min(t, hit)), 0.8, 6);
+  note(h, hit - ready, 'mendorong sambil lari', who.id);
+  return { from: hit - ready, to: hit + keep + 10, hit };
 }
 
 /**

@@ -19,7 +19,7 @@ show.shot('jack', LEN, {
   recruit.pose(f(-0.5), { ...flat, x: 3.3, z: -0.85, yaw: -26, hip: 0.963 }, 1, 'cut').look(f(-0.5), 'takut.3', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
 
   /* ── Muka Jack: matanya tidak diam, tapi kepalanya ditahan ── */
-  breathe(jack, f(-24), f(LEN) - 0.1, { rate: 38, deep: 0.8 });
+  breathe(jack, f(-24), f(LEN) - 0.1, { rate: 23, deep: 0.8 });
   jack.gaze(f(16), head(recruit), 0.15, 5).look(f(17), 'takut.1', 5).blink(f(16), 3);
   jack.gaze(f(38), head(sergeant), 0.4, 5).look(f(39), 'sadar.3', 6).pose(f(38), { hr: 3 }, 12, 'soft');
   // Turun ke sepatu bot sersan: itu yang menahan papannya. Lalu ke suara air terjun di belakangnya.

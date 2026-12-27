@@ -155,7 +155,7 @@ show.scene('ngendap', (f) => {
   // Yang tua mengambil batu itu. Kecil, bulat, licin. Ia tidak berkata apa-apa.
   const TAKE = home + 8, palm = (t: number) => stage.inSet(veteran.part('chest', t, [-0.05, -0.2, 0.36]));
   pebble.give(put, TAKE, () => ({ p: stage.world(DROP) })).give(TAKE, 1e6, (t) => ({ p: veteran.part('Rtip', t, [0, -0.01, 0.006]), q: new T.Quaternion().setFromEuler(new T.Euler(0.4 * Math.sin(t * 0.07), 0.6 * Math.sin(t * 0.05), 0)) }));
-  veteran.pose(put - 50, { twist: 0, bend: 17 }, 18, 'soft').gaze(put - 6, () => DROP, 0.8, 10).look(put, 'tenang', 10).pose(TAKE - 14, { bend: 31 }, 12, 'soft').hand(TAKE - 10, 'R', 'cubit', 9, { roll: 20 }).pose(TAKE + 4, { bend: 17 }, 16, 'soft').gaze(TAKE + 8, before(veteran, -0.05, -0.4, 0.36), 0.8, 12).look(TAKE + 20, 'selidik.1', 12);
+  veteran.pose(put - 50, { twist: 0, bend: 17 }, 18, 'soft').gaze(put - 6, () => DROP, 0.8, 10).look(put, 'tenang', 10).pose(TAKE - 14, { bend: 35 }, 12, 'soft').hand(TAKE - 10, 'R', 'cubit', 9, { roll: 20 }).pose(TAKE + 4, { bend: 17 }, 16, 'soft').gaze(TAKE + 8, before(veteran, -0.05, -0.4, 0.36), 0.8, 12).look(TAKE + 20, 'selidik.1', 12);
 
   /* ───────── Masuk di balik punggung mereka ───────── */
   const slip = Math.max(back + 20, hit + 172);
@@ -225,8 +225,8 @@ show.scene('ngendap', (f) => {
   thief.t = j.t;
   const LEN = rel(j.when.open) + 30;
   veteran.pin('R', TAKE - 10, f(LEN) - 0.5, (t) => DROP.clone().lerp(palm(t), ramp(TAKE + 2, TAKE + 20, t)), { in: 10, out: 0, by: 'pinch' });
-  breathe(jack, f(-12), f(LEN), { rate: 26, deep: 0.6 });
-  for (const h of three) breathe(h, f(-12), f(LEN), { rate: 16, deep: 0.35 });
+  breathe(jack, f(-12), f(LEN), { rate: 20, deep: 0.6 });
+  for (const h of three) breathe(h, f(-12), f(LEN), { rate: 14, deep: 0.35 });
 
   /* ───────── Menara: yang kiri bersandar ke pagarnya dan memunggungi jalan. Yang kanan menghadap ngarai di timur ───────── */
   const belt = (x: number) => (t: number) => stage.inSet(towerL.part('pelvis', t, [0.115 * x, 0.07, 0.135]));

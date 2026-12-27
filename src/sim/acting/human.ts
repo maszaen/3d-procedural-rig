@@ -18,6 +18,7 @@ import { clearArm, JOINT, type Bone, type Room, type Solid } from './anatomy';
 import { Channel, Channels, reach, type Snap } from './curve';
 import { CALM, FACES, type FaceKey } from './faces';
 import { HAND_CALM, HAND_SHAPES, type HandKey, type HandShape } from './handshapes';
+import { lungs, swell } from './chest';
 import { mixFrames, takeFrame, type BodyTake, type TakeFrame } from './take';
 
 export type V3 = [number, number, number];
@@ -56,6 +57,8 @@ const BODY = {
   air: 0,
   /** ayunan tangan saat berjalan, dan gerak napas */
   swing: 1, life: 1,
+  /** dada mengembang: 0 kosong, 1 tarikan paling dalam. `paced` 1 = napasnya sudah ditulis (`breathe`), napas bawaannya diam */
+  puff: 0, paced: 0,
   /** langkah lebih tinggi (mengendap, berbaris) */
   high: 0,
   /** topi: terangkat (m) dan miring ke depan (derajat), misalnya menutup mata saat tidur */
@@ -90,7 +93,7 @@ interface Gaze { t: number; d: number; to: GazeAt; head: number }
 /** Bentuk mulut saat bicara: terbuka 0..1, membulat 0..1. */
 export interface Mouth { open: number; round: number }
 interface Talk { t0: number; t1: number; at: (t: number) => Mouth; nod: number }
-interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; limbs?: number; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
+interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; limbs?: number; /** badan lemas: kepalanya juga dari rekamannya, sampai `until`, lalu beralih selama `out` */ limp?: { until: number; out: number }; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
 /** Pose dengan salah satu angka ini memindahkan badannya, jadi rekaman gerak yang masih berjalan berakhir di situ. */
 const BODILY: BodyKey[] = ['x', 'z', 'yaw', 'hip', 'oz', 'air', 'lw', 'rw', 'spin', 'tumble', 'turn'];
 export type GazeAt = null | V3 | ((t: number) => T.Vector3);
@@ -327,7 +330,7 @@ export class Human {
    * Badannya mengikuti rekaman gerak ini (lihat travel.ts): kaki, pinggul, punggung, dan ayunan lengan. `arms` = seberapa lengan kiri dan
    * kanan ikut, sisanya milik posenya. Tatapan, wajah, pegangan tangan, dan `bend`, `side`, `twist` tetap berlaku di atasnya.
    */
-  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; /** lama kedua lengannya beralih dari posenya ke rekaman, frame. Tanpa ini ikut `in` */ limbs?: number; steps?: Performance['steps'] } = {}) {
+  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; /** lama kedua lengannya beralih dari posenya ke rekaman, frame. Tanpa ini ikut `in` */ limbs?: number; limp?: Performance['limp']; steps?: Performance['steps'] } = {}) {
     const { from: t0, to: last } = take, t1 = o.hold ? 1e7 : last, set = { set: true, in: 0, out: 0 }, end = take.at(last), f = takeFrame(), first = this.layers.length;
     const layer = (k: BodyKey, fn: (q: TakeFrame) => number) => this.layer(k, t0, t1, (q) => fn(take.at(t0 + q, f)), set), s = this.home.scale, hip = (q: TakeFrame) => ((q.pelvis.y - q.floor) / s - DIM.ankleH) / LEG;
     // Letak dan tinggi pinggulnya berangkat dari pose terakhirnya: di frame pertama rekamannya beratnya sudah mulai pindah.
@@ -342,7 +345,7 @@ export class Human {
     for (const k of loose) { const v0 = this.body.ch[k].at(t0); this.layer(k, t0, t1, (q) => v0 * (1 - ease(q)), set); }
     // Sikap yang ditahan, atau rekaman yang baru saja habis, langsung beralih ke gerak ini tanpa kembali dulu ke pose berdirinya.
     for (const k of this.takes) if (k.take.from < t0 && k.end + k.out > t0) { k.end = t0 + (o.in ?? 5); k.out = 0; for (const l of k.layers) l.t1 = t0; }
-    this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], limbs: o.limbs, steps: o.steps ?? [], layers: this.layers.slice(first) });
+    this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], limbs: o.limbs, limp: o.limp, steps: o.steps ?? [], layers: this.layers.slice(first) });
     // Tempat berhentinya sudah berlaku sejak awal, tertutup rekamannya, supaya pose yang ditulis sebelum rekamannya habis menang.
     this.body.to(t0 + 0.02, { x: end.pelvis.x - Math.sin(end.yaw) * MIDFOOT * s, z: end.pelvis.z - Math.cos(end.yaw) * MIDFOOT * s, y: end.floor, yaw: end.yaw / DEG, hip: Math.min(STANDING.hip!, hip(end)), stance: DIM.hipHalf, stag: 0, ...Object.fromEntries(loose.map((k) => [k, 0])) }, 0.01, 'cut');
     return this;
@@ -364,22 +367,22 @@ export class Human {
     return k.take.at(Math.min(t, k.end));
   }
   /** Rekaman yang sedang berlaku di frame `t`, dan bobotnya. */
-  private performing(t: number): { w: number; q: TakeFrame; arms: [number, number]; scale: number } | null {
+  private performing(t: number): { w: number; q: TakeFrame; arms: [number, number]; scale: number; limp: number } | null {
     for (let i = this.takes.length - 1; i >= 0; i--) {
       const { take, end, in: a, out: b, limbs } = this.takes[i];
       let { arms } = this.takes[i];
       if (t < take.from || t >= end + b || this.cutBefore(t) > end - 0.02) continue;
-      const u = Math.min(1, a > 0 ? (t - take.from) / a : 1, b > 0 ? (end + b - t) / b : 1), w = u * u * (3 - 2 * u);
+      const u = Math.min(1, a > 0 ? (t - take.from) / a : 1, b > 0 ? (end + b - t) / b : 1), w = u * u * (3 - 2 * u), slack = this.takes[i].limp, limp = slack ? 1 - smoothstep(slack.until, slack.until + slack.out, t) : 0;
       if (w < 1 && t < take.from + a) {
         const last = this.takes.slice(0, i).reverse().find((k) => t >= k.take.from && t < k.end && this.cutBefore(t) <= k.take.from);
-        if (last) return { w: 1, q: mixFrames(last.take.at(t), take.at(t), w), arms: [lerp(last.arms[0], arms[0], w), lerp(last.arms[1], arms[1], w)], scale: this.home.scale };
+        if (last) return { w: 1, q: mixFrames(last.take.at(t), take.at(t), w), arms: [lerp(last.arms[0], arms[0], w), lerp(last.arms[1], arms[1], w)], scale: this.home.scale, limp: limp * w };
       }
       // Lengan yang tadinya di pose lain berayun ke rekamannya, tidak meloncat bersama kakinya.
       if (limbs && t < take.from + limbs) {
         const u = (t - take.from) / limbs, e = u * u * (3 - 2 * u), last = this.takes.slice(0, i).reverse().find((k) => take.from > k.take.from && take.from <= k.end + 0.01 && this.cutBefore(t) <= k.take.from);
         arms = [lerp(last?.arms[0] ?? 0, arms[0], e), lerp(last?.arms[1] ?? 0, arms[1], e)];
       }
-      return { w, q: take.at(t), arms, scale: this.home.scale };
+      return { w, q: take.at(t), arms, scale: this.home.scale, limp: limp * w };
     }
     return null;
   }
@@ -705,8 +708,10 @@ export class Human {
   }
   private solve(t: number): WorldPose {
     const after = Math.min(t, this.cutBefore(t) + 1e-3), g = (k: BodyKey, late = 0) => this.get(k, Math.max(t - late, after)), s = this.home.scale, wp = this.wp;
-    const life = g('life'), seed = this.home.seed, breath = Math.sin((t / 24) * 2.1 + seed * 2.3) * life;
-    const wob = (n: number, hz = 0.5) => smoothNoise((t / 24) * hz * 2, seed * 17 + n) * life;
+    const life = g('life'), seed = this.home.seed;
+    // Badan karet kartun bernapas dengan seluruh badannya. Orang sungguhan: badannya diam, hanya dadanya yang mengembang (`breath`).
+    const breath = this.elastic ? Math.sin((t / 24) * 2.1 + seed * 2.3) * life : 0, calm = this.elastic ? 1 : 0.5;
+    const wob = (n: number, hz = 0.5) => smoothNoise((t / 24) * hz * 2 * (this.elastic ? 1 : 0.6), seed * 17 + n) * life * calm;
     const yaw = g('yaw') * DEG, sn = Math.sin(yaw), cs = Math.cos(yaw), lean = g('lean'), roll = g('roll');
     const lagX = this.row(t, FOOT * 2 + 1), lagZ = this.row(t, FOOT * 2 + 2), held = 1 - Math.min(1, Math.max(0, g('air')) + Math.min(1, Math.abs(g('spin')) / 40)), lagF = (lagX * sn + lagZ * cs) * held, lagL = (lagX * cs - lagZ * sn) * held;
     const base = this.height(t), hipH = s * (DIM.ankleH + LEG * g('hip')), bob = 0.32 * this.row(t, FOOT * 2 + 3);
@@ -750,6 +755,8 @@ export class Human {
       tiltHead = clamp(hr, -JOINT.headRoll, JOINT.headRoll);
     }
     wp.headQ.copy(qBody).multiply(qb.setFromEuler(eul.set(-hp * DEG, hy * DEG, -tiltHead * DEG, 'YXZ')));
+    // Badan yang lemas: kepalanya terkulai mengikuti ragdollnya. Dagu ke dada (`hp` minus) tetap bisa ditulis di atasnya.
+    if (k && k.limp > 0) wp.headQ.slerp(qa.copy(k.q.head).multiply(qb.setFromEuler(eul.set((g('bend', 0.4) - g('hp', 0.9)) * DEG, g('hy', 0.8) * DEG, 0, 'YXZ'))), k.limp);
 
     // Ruang yang bergerak (gerobak) dipasang sekarang, sesudah itu semua di ruang dunia.
     const m = this.space?.(t);
@@ -1093,6 +1100,12 @@ export class Human {
     this.version++;
   }
 
+  /** Seberapa dadanya mengembang sekarang, 0..1. Dipakai mesh badannya, dan apa pun yang bersandar di dada itu: selimut, tangan. */
+  breath(t: number) {
+    if (this.elastic) return 0;
+    const paced = this.get('paced', t), own = 1 - clamp(paced, 0, 1);
+    return Math.max(0, this.get('puff', t) / Math.max(1, paced) + own * 0.36 * clamp(this.get('life', t), 0, 1) * lungs(((t / 24) * 14) / 60 + this.home.seed * 0.37));
+  }
   /** Gambar ke badan tokoh, termasuk regang, gepeng, leher, dan topi. */
   draw(t: number, view: StickmanView, wardrobe?: { updateWorld(wp: WorldPose, tilt?: boolean): void }) {
     this.cache.t = NaN;
@@ -1123,7 +1136,7 @@ export class Human {
       const thin = 1 / Math.sqrt(k);
       for (const seg of [view.upper[i], view.fore[i]]) { seg.scale.x *= thin; seg.scale.z *= thin; }
     }
-    if (!this.elastic) { this.drawHands(t, view); view.contactShadow.visible = this.spot; }
+    if (!this.elastic) { this.drawHands(t, view); view.contactShadow.visible = this.spot; swell(view, this.breath(t)); }
     const hat = headGroup.getObjectByName('Hat');
     if (hat) {
       const r = (hat.userData.rest ??= { y: hat.position.y, x: hat.rotation.x, z: hat.rotation.z });

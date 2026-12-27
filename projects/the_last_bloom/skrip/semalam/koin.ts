@@ -18,6 +18,11 @@ export function palmCoin(h: Human, side: 'L' | 'R', from: number, to: number) {
   const flat = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0.6));
   coin.give(from, to, (t) => ({ ...h.held(side, t, 'palm', [0, -0.012, 0.006], flat), s: BIG }));
 }
+/** Di dalam kepalan tangan kanan: dibawa lari, hanya tepinya yang mengintip di antara jarinya. */
+export function fistCoin(h: Human, from: number, to: number) {
+  const flat = new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2, 0));
+  coin.give(from, to, (t) => ({ ...h.held('R', t, 'palm', [0, -0.004, 0.012], flat), s: BIG }));
+}
 /** Jatuh dari `a` ke `b` dengan gravitasi sungguhan mulai frame `t0`, sambil berputar `spin` kali. Kembalian: frame mendarat. */
 export function drop(t0: number, a: T.Vector3, b: T.Vector3, spin: number, q0: T.Quaternion, axis = new T.Vector3(0.2, 0, 1)) {
   const end = t0 + Math.sqrt((2 * Math.max(0.001, a.y - b.y)) / 9.81) * 24, w = axis.clone().normalize();

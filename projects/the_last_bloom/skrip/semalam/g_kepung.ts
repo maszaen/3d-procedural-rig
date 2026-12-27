@@ -11,9 +11,10 @@ import { flicker } from 'rigmo/studio/acting/lamps';
 import { WristBonds } from 'rigmo/studio/acting/ropes';
 import { LANTERN } from './d_ngendap';
 import { vial } from './e_curi';
-import { ease, flames, HALT, RING } from './f_lari';
+import { ease, flames, RING } from './f_lari';
+import { HALT } from './jalan';
 import { inShot } from './gudang';
-import { pinchCoin } from './koin';
+import { fistCoin, coin, BIG, pinchCoin } from './koin';
 import { bunga, captain, cue, DECK, guard, jack, joker, lamps, leave, on, ramp, recruit, say, sergeant, show, stage, v, veteran, west1, west2, west3, wife } from './panggung';
 
 /** Sudut kamera, berurutan. */
@@ -30,7 +31,8 @@ show.shot('kepung', LEN, {
     { f: 0, name: 'halt', fstop: 4, shake: 0.004, cam: [{ f: 0, eye: [-55.3, Y + 1.34, Z + 0.3], at: [-60.6, Y + 1.24, Z + 0.06], mm: 38, via: 'line' }, { f: BETWEEN, eye: [-55.6, Y + 1.34, Z + 0.29] }] },
     { f: BETWEEN, name: 'between the rifles', fstop: 3.5, shake: 0.002, cam: [{ f: BETWEEN, eye: [-64.4, Y + 1.2, Z + 0.86], at: [-53.2, Y + 1.22, Z - 0.05], mm: 40, focus: head(jack), via: 'line' }, { f: RIFLE, eye: [-64.0, Y + 1.2, Z + 0.84], focus: head(jack) }] },
     { f: RIFLE, name: 'the youngest', fstop: 2.8, shake: 0.003, cam: [{ f: RIFLE, eye: [-50.2, Y + 1.38, Z - 0.5], at: [-44.8, Y + 1.27, Z + 0.4], mm: 112 }] },
-    { f: COME, name: 'captain comes', fstop: 3.2, shake: 0.002, cam: [{ f: COME, eye: [-52.3, Y + 1.5, Z + 0.62], at: [-45, Y + 1.28, Z - 0.3], mm: 66 }] },
+    { f: COME - 40, name: 'the coin from the desk', fstop: 3.5, shake: 0.002, cam: [{ f: COME - 40, eye: [-48.3, Y + 1.42, Z + 0.42], at: [-44.42, Y + 1.2, Z - 0.72], mm: 60 }] },
+    { f: COME + 6, name: 'captain comes', fstop: 3.2, shake: 0.002, cam: [{ f: COME + 6, eye: [-52.3, Y + 1.5, Z + 0.62], at: [-45, Y + 1.28, Z - 0.3], mm: 66 }] },
     { f: TWO, name: 'face to face', fstop: 5, shake: 0.002, cam: [{ ...two(jack, captain, jam, TWO + 74, { f: TWO, side: -1, size: 'waist', mm: 40 }), via: 'line' }, two(jack, captain, jam, TWO + 74, { f: COIN, side: -1, size: 'waist', mm: 40, tight: 1.07 })] },
     { f: COIN, name: 'your coin', fstop: 3.2, shake: 0.004, cam: [{ ...single(captain, jam, COIN + 40, { f: COIN, size: 'close', from: -21, mm: 46, x: 0.2, y: 0.1, tight: 0.8 }), via: 'line' }, single(captain, jam, COIN + 40, { f: MOCK, size: 'close', from: -21, mm: 46, x: 0.2, y: 0.1, tight: 0.88 })] },
     { f: MOCK, name: 'only to give it back', fstop: 4, shake: 0.003, cam: [two(jack, captain, jam, MOCK + 40, { f: MOCK, side: -1, size: 'chest', mm: 46, from: -22 })] },
@@ -49,15 +51,23 @@ show.shot('kepung', LEN, {
   const end = f(LEN) - 0.6, us = head(jack), breast = (t: number) => stage.inSet(jack.part('chest', t, [0, -0.12, 0])), tonic = (t: number) => stage.inSet(vial.swing.end(t).p);
 
   /* ───────── Kapten datang ───────── */
-  captain.pose(f(-0.5), { ...flat, x: -39.4, z: Z - 0.5, y: Y, yaw: -90, hip: 0.962, L: [0.2, -0.93, 0.08], R: [0.2, -0.9, 0.12] }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), us, 0.5, 0.1).hand(f(-0.5), 'L', 'santai', 1, {}, 'cut').hand(f(-0.5), 'R', 'kepal', 1, {}, 'cut');
+  captain.pose(f(-0.5), { ...flat, x: -39.4, z: Z - 0.5, y: Y, yaw: -90, hip: 0.962, L: [0.2, -0.93, 0.08], R: [0.2, -0.93, 0.08] }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), us, 0.5, 0.1).hand(f(-0.5), 'L', 'santai', 1, {}, 'cut').hand(f(-0.5), 'R', 'santai', 1, {}, 'cut');
   const come = travel(captain, f(142), [[-45.5, Z - 0.42], [FRONT.x, FRONT.z]], { speed: 1.16, swing: [0.55, 0.35], low: 0.02 });
   stage.footsteps(captain, 'langkah jembatan', come.from, come.to, 1);
   const HERE = come.arrive, RAISE = f(COIN - 14);
+  // Sersan membawa koin dari meja itu. Waktu kapten lewat di depannya, koin itu disodorkan, dan kapten mengambilnya tanpa berhenti.
+  const from = sergeant.get('x', f(110)), PASS = (() => { let t = come.from; while (t < come.to && come.at(t).x > from + 0.16) t += 0.5; return Math.round(t); })(), GIVEN = v(from - 0.04, Y + 1.13, Z - 0.9);
+  const toHim = travel(sergeant, PASS - 58, [], { turn: 14, swivel: 110, swing: 0, out: 10 });
+  sergeant.gaze(PASS - 60, head(captain), 0.8, 9).look(PASS - 40, 'kesal.1', 9).pin('R', PASS - 26, PASS + 12, () => GIVEN.clone(), { in: 16, out: 12, by: 'pinch' }).hand(PASS - 30, 'R', 'cubit', 10, { roll: 40, flex: 10 }).pose(PASS - 24, { bend: 9 }, 14, 'soft').pose(PASS + 4, { bend: 0 }, 14, 'soft').hand(PASS + 8, 'R', 'santai', 10);
+  coin.give(PASS - 18, PASS, (t) => ({ ...sergeant.pinched('R', t, 0.019), s: BIG }));
+  captain.pin('R', PASS - 14, PASS + 14, () => GIVEN.clone().add(v(0, 0.012, 0.012)), { in: 12, out: 12, by: 'pinch' }).hand(PASS - 14, 'R', 'cubit', 9, { roll: 10, flex: 0 }).gaze(PASS - 18, () => GIVEN.clone(), 0.6, 7).gaze(PASS + 6, us, 0.6, 10).look(PASS + 8, 'licik.4', 12);
+  pinchCoin(captain, PASS, PASS + 16); captain.hand(PASS + 14, 'R', 'kepal', 8, { roll: 0, flex: 6 }); fistCoin(captain, PASS + 16, RAISE - 1); cue(PASS, 'koin digesek', 0.5);
+  travel(sergeant, Math.max(toHim.to, PASS + 18), [], { turn: -84, swivel: 100, swing: 0, out: 10 });
 
   /* ───────── Jack ───────── */
   // Ia berdiri tepat di tempat larinya berhenti.
   jack.look(f(0), 'takut.1', 6, { sweat: 1 }).gaze(f(0), head(west1), 0.8, 8);
-  breathe(jack, f(-12), f(TWO), { rate: 42, deep: 1.1 }).layer('bend', f(TWO), f(LEN) - 0.1, (t) => -1.6 * Math.sin(t * 0.14), { in: 20, out: 0 });
+  breathe(jack, f(-12), f(TWO), { rate: 34, deep: 1.1 }); breathe(jack, f(TWO) - 12, f(LEN) - 0.1, { rate: 22, deep: 0.8 });
   say(f(14), 'p_berhenti', { nod: 0.6, by: west3 });
   // Tangan kirinya terangkat, yang kanan menutup botolnya.
   const bottle = (x: number, y = -0.185) => (t: number) => stage.inSet(jack.part('chest', t, [x, y, 0.178])), OPEN = f(PLEA + 34);
@@ -127,13 +137,13 @@ show.shot('kepung', LEN, {
   ease.from = f(COME + 90); ease.to = f(COME + 124);
   stand(west1, f(10), end, { at: [us, us, head(captain), us], faces: ['tenang', 'marah.1', 'kesal.1'], every: 62, amp: 0.5, hands: '' });
   // Dua yang membidik: napasnya habis berlari, beratnya pindah kaki, dan sekali-sekali melirik kapten.
-  [west2, west3].forEach((h, i) => { breathe(h, f(-40), end, { rate: 27 + i * 4, deep: 0.6 }); stand(h, f(14 + i * 9), end, { at: [us, us, head(captain), us], faces: ['marah.1', 'kesal.1', 'tenang', 'selidik.3'], every: 74 + i * 11, amp: 0.3, hands: '' }); });
+  [west2, west3].forEach((h, i) => { breathe(h, f(-40), end, { rate: 20 + i * 2, deep: 0.6 }); stand(h, f(14 + i * 9), end, { at: [us, us, head(captain), us], faces: ['marah.1', 'kesal.1', 'tenang', 'selidik.3'], every: 74 + i * 11, amp: 0.3, hands: '' }); });
   // Timur: mereka tiba terengah, lalu menutup jalan.
-  const busy: Array<[typeof sergeant, number]> = [[sergeant, COIN], [veteran, COIN + 30], [guard, ORDER + 40], [joker, ORDER + 48], [recruit, 0]];
+  const busy: Array<[typeof sergeant, number]> = [[sergeant, Math.round(PASS - f(0)) - 56], [veteran, COIN + 30], [guard, ORDER + 40], [joker, ORDER + 48], [recruit, 0]];
   for (const [h, , dz] of RING) {
     const until = busy.find((q) => q[0] === h)![1];
     h.look(f(4 + dz), 'takut.3', 6, { sweat: 0.8 }).look(f(50 + dz * 7), 'marah.1', 12).gaze(f(-0.5), us, 0.6, 8);
-    breathe(h, f(-40), f(150), { rate: 40, deep: 0.9 });
+    breathe(h, f(-40), f(150), { rate: 33, deep: 0.9 });
     if (until) stand(h, f(110), f(until) - 8, { at: [us, us, us, head(captain)], faces: ['tenang', 'marah.1', 'kesal.1', 'selidik.3'], every: 60, amp: 0.55, hands: '' });
   }
   // Rekrut itu gemetar. Ia belum pernah membidik orang.
@@ -143,7 +153,7 @@ show.shot('kepung', LEN, {
   /* ───────── Sersan mengikatnya ───────── */
   // Selagi kapten bicara ia sudah mendekat, talinya di tangan. Disuruh, ia memutar ke belakang Jack.
   const near = travel(sergeant, f(COIN), [[-48.4, Z - 1.95], [-50.7, Z - 1.55]], { speed: 1.3, swing: [0.4, 0.4], turn: -64 });
-  sergeant.gaze(f(COIN + 10), us, 0.7, 12).look(near.to, 'kesal.1', 10); breathe(sergeant, near.to, f(TIE), { rate: 20, deep: 0.4 });
+  sergeant.gaze(f(COIN + 10), us, 0.7, 12).look(near.to, 'kesal.1', 10); breathe(sergeant, near.to, f(TIE), { rate: 17, deep: 0.4 });
   const round = travel(sergeant, f(TIE + 58), [[-52.3, Z - 1.42], [-53.75, Z - 1.12], [-54.02, Z - 0.16]], { speed: 2.8, turn: 90, swing: [0.4, 0.4], swivel: 260 });
   stage.footsteps(sergeant, 'langkah jembatan', round.from, round.to, 0.7);
   sergeant.look(f(TIE + 56), 'marah.1', 7).gaze(f(TIE + 70), (t) => stage.inSet(jack.part('pelvis', t)), 0.7, 10);
@@ -154,7 +164,7 @@ show.shot('kepung', LEN, {
 
   /* ───────── Prajurit tua: tangannya ke botol itu, dan ditahan ───────── */
   const closer = travel(veteran, f(COIN + 30), [[-48.2, Z + 1.75], [-50.6, Z + 1.42]], { speed: 1.2, swing: 0.4, turn: -118 }), reach = travel(veteran, f(SEE - 34), [[-52.72, Z + 0.98]], { speed: 1.5, swing: 0.3, turn: -150 });
-  veteran.gaze(closer.from, us, 0.7, 12).look(closer.to, 'tenang', 12).gaze(reach.from, tonic, 0.8, 10); breathe(veteran, closer.to, reach.from, { rate: 18, deep: 0.4 });
+  veteran.gaze(closer.from, us, 0.7, 12).look(closer.to, 'tenang', 12).gaze(reach.from, tonic, 0.8, 10); breathe(veteran, closer.to, reach.from, { rate: 15, deep: 0.4 });
   veteran.pin('R', f(SEE + 2), f(SEE + 26), (t) => tonic(t).add(v(0.05, 0.0, 0.06)), { in: 14, out: 16, by: 'pinch' }).hand(f(SEE - 4), 'R', 'cubit', 10).pose(f(SEE - 6), { bend: 12 }, 14, 'soft').gaze(f(SEE + 14), head(captain), 0.85, 7).look(f(SEE + 16), 'sadar.3', 7).pose(f(SEE + 26), { bend: 0 }, 14, 'soft').hand(f(SEE + 26), 'R', 'santai', 12).look(f(SEE + 40), 'tenang', 12);
   travel(veteran, f(SEE + 50), [[-52.0, Z + 1.7]], { speed: 0.8, face: -150, swing: 0.3 }); stand(veteran, f(SEE + 104), end, { at: [head(captain), us], faces: ['tenang', 'bosan.4'], every: 70, amp: 0.4, hands: '' });
 

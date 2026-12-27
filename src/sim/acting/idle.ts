@@ -4,6 +4,7 @@
  * Waktu dalam frame akting.
  */
 import { mulberry32 } from '../mathx';
+import { lungs } from './chest';
 import type { GazeAt, Human } from './human';
 
 export interface StandOpts {
@@ -44,8 +45,12 @@ export function stand(h: Human, from: number, to: number, o: StandOpts = {}) {
   return h;
 }
 
-/** Napas yang kelihatan: dada mengembang, bahu dan kepala terangkat sedikit. `rate` = tarikan per menit, `deep` 1 = habis berlari. */
+/**
+ * Napas yang kelihatan: dadanya mengembang dan mengempis, badannya diam. `rate` = tarikan per menit (tidur dan tenang 13 sampai 18, takut
+ * 22 sampai 28, habis lari 32 sampai 38), `deep` 0,35 = tenang, 1 = habis berlari.
+ */
 export function breathe(h: Human, from: number, to: number, o: { rate?: number; deep?: number } = {}) {
-  const { rate = 22, deep = 0.4 } = o, w = (rate / 60 / 24) * Math.PI * 2, wave = (t: number) => { const a = Math.sin(t * w); return a > 0 ? a : a * 0.72; };
-  return h.layer('bend', from, to, (t) => -2.4 * deep * wave(t), { in: 12, out: 12 }).layer('hp', from, to, (t) => 1.7 * deep * wave(t - 3), { in: 12, out: 12 }).layer('sq', from, to, (t) => 0.012 * deep * wave(t), { in: 12, out: 12 });
+  const { rate = 16, deep = 0.4 } = o, w = rate / 60 / 24, k = Math.min(1.1, 0.26 + 0.6 * deep), soft = { in: 12, out: 12 };
+  if (h.elastic) { const wave = (t: number) => { const a = Math.sin(t * w * Math.PI * 2); return a > 0 ? a : a * 0.72; }; return h.layer('bend', from, to, (t) => -2.4 * deep * wave(t), soft).layer('hp', from, to, (t) => 1.7 * deep * wave(t - 3), soft).layer('sq', from, to, (t) => 0.012 * deep * wave(t), soft); }
+  return h.layer('puff', from, to, (t) => k * lungs(t * w + h.home.seed * 0.37), soft).layer('paced', from, to, () => 1, soft);
 }

@@ -19,7 +19,7 @@ export const pushed = show.scene('dorong', (f) => {
   recruit.pose(f(-0.5), { ...flat, x: 0, z: INSIDE, y: PLANK.top, yaw: 0, hip: 0.963, stance: 0.08 }, 1, 'cut').look(f(-0.5), 'takut.3', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1).hand(f(-0.5), 'A', 'santai', 1, {}, 'cut');
   captain.pose(f(-0.5), { ...flat, x: 2.54 + PACE * 314, z: -2.25, yaw: -92, hip: 0.968 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
   lever.flex.to(f(-0.5), 0.022, 1, 'cut');
-  breathe(jack, f(-20), f(330), { rate: 26, deep: 0.8 }); breathe(recruit, f(-20), f(420), { rate: 24, deep: 0.6 }); breathe(sergeant, f(-20), f(420), { rate: 16, deep: 0.4 });
+  breathe(jack, f(-20), f(330), { rate: 20, deep: 0.7 }); breathe(recruit, f(-20), f(420), { rate: 18, deep: 0.5 }); breathe(sergeant, f(-20), f(420), { rate: 16, deep: 0.4 });
 
   /* ── Kameranya masih jauh di atas. Di bawah sana seseorang sudah membentak ── */
   const s = doing(stage, sergeant, f(150)), arm = (t: number, R: [number, number, number], bend = 0, frames = 8) => sergeant.pose(t, { R, bend }, frames, 'soft');
@@ -79,7 +79,6 @@ export const pushed = show.scene('dorong', (f) => {
   const edge = j.t, look = (t: number, x: number, k = 0.6) => jack.gaze(t, [x, -5.0, 1.2 + (t - go) * 0.004], k, 11).pose(t, { hp: -17, bend: 6, twist: x < 0 ? 9 : -9, hr: x < 0 ? 4 : -4 }, 14, 'soft');
   look(go + 4, -1.5); look(backs[1] + 6, -1.0); look(backs[2] + 26, -1.7, 0.7); look(backs[4] + 4, -1.2); look(backs[5] + 28, -1.8, 0.7); look(backs[7] + 10, -1.1, 0.7);
   jack.look(go + 6, 'takut.3', 9).look(backs[2] + 30, 'takut.1', 8).look(backs[3] + 4, 'takut.3', 10).look(backs[5] + 30, 'telan.1', 5).look(backs[5] + 40, 'takut.1', 8).look(backs[7] + 14, 'takut.1', 8);
-  breathe(jack, go, f(1e5), { rate: 40, deep: 0.85 });
   for (const [t, k] of [[backs[2] + 30, 0.6], [backs[5] + 40, 0.8]] as const) cue(t, 'napas', k);
   // Tumitnya menemukan ujungnya: di belakangnya tidak ada apa-apa lagi. Ia diam.
   jack.look(edge - 12, 'sadar.3', 5).pose(edge - 10, { bend: 12, hp: -8, twist: 0, hr: 0 }, 6, 'soft').kick(edge - 8, 'bend', 6, 2.4, 9).pose(edge + 10, { bend: 2, hp: -6 }, 20, 'soft').look(edge + 6, 'takut.1', 9).gaze(edge + 30, head(sergeant), 0.55, 12).look(edge + 34, 'kesal.1', 12, { mouthOpen: 0 }).pose(edge + 32, { hp: -2, bend: 0 }, 16, 'soft');
@@ -99,6 +98,7 @@ export const pushed = show.scene('dorong', (f) => {
 
   /* ── Jarinya mulai mencari simpulnya: di situ gambar berikutnya mulai ── */
   const LEN = Math.ceil(s.t - f(0)) + 40, end = f(LEN);
+  breathe(jack, go, end - 0.1, { rate: 24, deep: 0.85 });
   bonds.strain.to(end - 26, 0.15, 12, 'soft'); bonds.grab.to(end - 20, 1, 8, 'soft');
   jack.hand(end - 26, 'R', 'cubit', 12, { flex: 34 }).hand(end - 24, 'L', 'santai', 12, { flex: -4 }).pose(end - 40, { ...flat, z: JACK_Z, y: PLANK.top, yaw: 180, hip: 0.962, stance: 0.072, bend: 2 }, 24, 'soft').gaze(end - 24, head(sergeant), 0.5, 8);
   void RAIL_Y;

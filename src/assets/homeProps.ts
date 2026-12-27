@@ -232,7 +232,7 @@ export function quilt(tall = 1.1, middle = 0, colors = [0xb4553f, 0xe7d3a2, 0x5f
   /** Permukaan di atas badan: dada, pinggul, dua tungkai, dan jatuhnya di tepi kasur. */
   const height = (x: number, z: number) => {
     const { breath, knee, side } = live, feet = -l / 2 + 0.3 + tall, mid = middle + side * 0.05 * Math.max(0, 1 - Math.abs(z + 0.1) * 1.4), r = x - mid, legs = Math.max(0, Math.min(1, (z + 0.12) / 0.3)), end = 1 - Math.min(1, Math.max(0, (z - feet + 0.05) / 0.16));
-    const chest = (0.182 + breath) * Math.exp(-((r / 0.165) ** 4)) * (1 - legs * 0.4), bump = legs * (0.112 + knee * Math.exp(-(((z - 0.28) / 0.17) ** 2))) * Math.max(Math.exp(-(((r - 0.07) / 0.092) ** 4)), Math.exp(-(((r + 0.07) / 0.092) ** 4))), toes = 0.205 * Math.exp(-(((z - feet - 0.05) / 0.115) ** 4)) * Math.exp(-((r / 0.165) ** 4));
+    const chest = (0.182 + breath * Math.exp(-(((z + l / 2 - 0.3 - tall * 0.34) / 0.19) ** 2))) * Math.exp(-((r / 0.165) ** 4)) * (1 - legs * 0.4), bump = legs * (0.112 + knee * Math.exp(-(((z - 0.28) / 0.17) ** 2))) * Math.max(Math.exp(-(((r - 0.07) / 0.092) ** 4)), Math.exp(-(((r + 0.07) / 0.092) ** 4))), toes = 0.205 * Math.exp(-(((z - feet - 0.05) / 0.115) ** 4)) * Math.exp(-((r / 0.165) ** 4));
     return h + 0.014 + Math.max(0.0, Math.max((chest + bump * (1 - legs * 0.1)) * end, toes)) + 0.0035 * Math.sin(x * 31 + z * 9) + 0.003 * Math.sin(z * 37 - x * 8);
   };
   const shape = (breath: number, up = 0, knee = 0, side = 0) => {

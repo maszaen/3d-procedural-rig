@@ -37,7 +37,7 @@ function mergeStatic(meshes:THREE.Mesh[]){
 
 /** Kostum karakter dari `Outfit` (pustaka garmen). Mesh di kepala ikut headGroup, mesh badan ikut `jacket` yang disalin dari pose torso. */
 export class Wardrobe {
-  private jacket=new THREE.Group();
+  private jacket=Object.assign(new THREE.Group(),{name:'Jacket'});
   private tails: THREE.Mesh<THREE.CylinderGeometry>[] = [];
   private hem?: { skirt: THREE.Mesh; inverse: THREE.Quaternion; knee: THREE.Vector3 };
   private shoes=[new THREE.Group(),new THREE.Group()];

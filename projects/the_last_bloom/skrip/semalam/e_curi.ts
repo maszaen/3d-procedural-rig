@@ -5,27 +5,32 @@
 import { medicineBottle } from 'rigmo/assets/fieldProps';
 import { STORE } from 'rigmo/assets/storehouse';
 import { lantern } from 'rigmo/assets/westProps';
+import { ram, snatch } from 'rigmo/sim/acting/actions';
 import { doing } from 'rigmo/sim/acting/doing';
 import { single } from 'rigmo/sim/acting/framing';
+import { Human } from 'rigmo/sim/acting/human';
 import { breathe } from 'rigmo/sim/acting/idle';
+import { fallLimp } from 'rigmo/sim/acting/limp';
 import { before, flat, head, snore } from 'rigmo/sim/acting/moves';
 import { legsUp } from 'rigmo/sim/acting/postures';
 import type { Place } from 'rigmo/sim/acting/things';
+import { travel, wayTime, type Travel, type TravelOpts } from 'rigmo/sim/acting/travel';
 import { carryLantern } from 'rigmo/studio/acting/drill';
 import { flicker } from 'rigmo/studio/acting/lamps';
 import { Pendant, putOn } from 'rigmo/studio/acting/ropes';
 import { doorstep } from './a_ketuk';
 import { FIRE, LANTERN, pebble, SPARE, standing, thief } from './d_ngendap';
+import { CORNER, ESCAPE, FAST, slope } from './jalan';
 import { bottleAt, chair, gate, HERO, hung, inShot, lampAt, pegWorld, unhook, wick } from './gudang';
-import { BIG, coin, palmCoin, pinchCoin } from './koin';
+import { BIG, coin, fistCoin, palmCoin, pinchCoin } from './koin';
 import { bunga, captain, cue, DESK, F, guard, jack, joker, lamps, leave, lying, porch, ramp, recruit, say, secs, sergeant, show, stage, towerL, towerR, v, veteran, wife } from './panggung';
 
 /** Kursinya jauh dari meja: hanya tumitnya yang sampai ke tepinya, kakinya nyaris lurus. */
 const LAID = v(-0.4, DESK + 0.004, 0.05), CHAIR = -1.86, SEAT = { x: CHAIR + 0.08, z: -0.05 };
 /** Dari pinggul: ke samping, dari lantai, ke depan. */
 const legs = (R: [number, number, number]) => legsUp(sergeant, { seat: 0.475, L: [0.03, 0.735, 0.875], R, toes: 62 });
-/** Kapan Jack mulai lari, dan jalan pulangnya sampai ke ujung gang: jalan yang sama dengan waktu ia masuk. Dipakai adegan lari. */
-export const flee = { t: 0, way: [[3.36, 0.96], [4.3, 1.75], [4.5, 3.4], [3.4, 5.3], [1.0, 6.5], [-2.4, 7.2], [-5.0, 8.7], [-6.2, 11.6], [-6.4, 15.6], [-6.2, 20.4]] as Array<[number, number]> };
+/** Lari Jack, dari pintu sampai jembatan. `hit` = ia menabrak prajurit itu, `yell` = "Maling!". Dipakai adegan lari. */
+export const flee = { t: 0, hit: 0, yell: 0, run: null as unknown as Travel };
 /** Rekrut dan sersan: dari mana dan kapan mereka mulai mengejar. */
 export const after = { recruit: 0, sergeant: 0 };
 /** Kapan botolnya ditekan tangannya dan dilepas. Bagian yang berlangsung di luar gudang, untuk look-nya. */
@@ -110,68 +115,92 @@ show.scene('curi', (f) => {
   joker.gaze(f(STONE - 4), palm, 0.7, 10).look(f(STONE), 'senang.1', 10).gaze(f(SAYS + 4), head(veteran), 0.8, 9).look(f(SAYS + 20), 'bingung.2', 9).gaze(f(ALONE + 4), () => v(2.8, 1.5, 1.2), 0.8, 9).look(f(ALONE + 8), 'sadar.3', 8);
   recruit.gaze(f(SAYS + 6), head(veteran), 0.85, 9).look(f(SAYS + 10), 'bingung.1', 9).gaze(f(ALONE + 6), () => v(2.8, 1.5, 1.2), 0.9, 9).look(f(ALONE + 10), 'takut.3', 8).gaze(f(SENT - 4), () => SPARE.clone().setY(0.3), 0.7, 7);
   for (const h of [veteran, joker, recruit]) breathe(h, f(-12), f(SENT), { rate: 16, deep: 0.35 });
-  const r = doing(stage, recruit, f(SENT), { steps: 'bot tanah', loud: 0.5 }), taken = r.t + 9, knob = gate.stand('pull').at;
+  const r = doing(stage, recruit, f(SENT), { steps: 'bot tanah', loud: 0.5 }), taken = r.t + 9;
   standing[standing.length - 1][1] = taken;
   recruit.pin('R', r.t + 1, taken, () => SPARE.clone().setY(0.36), { in: 8, out: 5, by: 'palm' });
-  r.getUp({ slow: 0.85 }).go([[13.7, 10.0], [12.3, 7.5], [9.3, 4.6], [7.6, 2.5], [5.3, 2.05], knob], { speed: 2.5, swing: [0.8, 0], turn: -90, eyes: () => v(2.7, 1.2, 1.4) });
+  r.getUp({ slow: 0.85 });
   pebble.give(f(SENT + 24), 1e6, () => null);
-  recruit.pose(taken + 2, { R: [0.28, -0.5, 0.5] }, 14, 'soft').look(taken + 20, 'takut.3', 10).pose(r.t - 12, { R: [0.3, -0.12, 0.62] }, 14, 'soft').look(r.t - 8, 'selidik.1', 8);
 
-  /* ───────── Di pintu ───────── */
-  const COMES = SENT + 100, OPENS = rel(r.t) - 26, LISTEN = SENT + 22, open = r.t + 9;
-  j.until(f(PAY + 78)).go([[1.25, 0.95], gate.stand('push').at], { stance: 'sneak', speed: 0.8, swing: [0.5, 0], turn: 90, eyes: () => v(2.8, 1.1, 1.3) });
-  mark.go = f(PAY + 84);
-  jack.pin('R', f(PAY + 84), open - 24, breast, { in: 14, out: 9, by: 'palm' }).hand(f(PAY + 84), 'R', 'cengkeram', 12, { roll: -40, flex: 29 }).pose(f(PAY + 84), { re: 38 }, 12, 'soft').pose(open - 26, { re: 0 }, 10, 'soft').look(f(PAY + 90), 'takut.3', 10, { sweat: 0.4 });
-  // Telinganya ke papan pintunya. Lalu sekali lagi ke meja: koin itu masih di situ, dan sersannya masih mendengkur.
-  jack.pose(f(LISTEN - 10), { bend: 9, side: 6, hr: 9 }, 14, 'soft').gaze(f(LISTEN - 6), () => v(3.4, 1.4, 1.4), 0.4, 10).look(f(LISTEN), 'selidik.1', 9, { sweat: 0.4 }).pose(f(LISTEN + 34), { side: 0, hr: 0, twist: -22, bend: 3 }, 14, 'soft').gaze(f(LISTEN + 34), () => LAID, 0.95, 12).look(f(LISTEN + 42), 'sedih.1', 12, { mouthOpen: 0 }).gaze(f(LISTEN + 60), () => gate.handle(f(LISTEN + 60), -1), 0.8, 20).pose(f(LISTEN + 60), { twist: 0 }, 16, 'soft').look(f(LISTEN + 74), 'kesal.1', 10, { mouthOpen: 0 });
-  j.until(open - 22).push(gate, { slow: 1.7, wide: 62, sill: -0.17, walk: { stance: 'stand', floor: doorstep, swing: 0.2, speed: 0.55 } });
-  cue(open - 3, 'gerendel', 0.4); cue(open + 1, 'pintu pelan', 0.6);
-  // Tangan rekrut itu baru mau menyentuh gagangnya, dan gagangnya bergerak sendiri.
-  recruit.pin('L', r.t - 6, open + 5, (t) => gate.handle(Math.min(t, open + 5), 1).add(v(0.05, 0, 0)), { in: 12, out: 10, by: 'palm' }).hand(r.t - 6, 'L', 'buka', 9, { roll: 20, flex: -10 }).gaze(r.t - 8, () => gate.handle(open, 1), 0.8, 8);
-  const FACE = rel(open) + 22, SEES = FACE + 40, SHOUT = SEES + 22, yell = f(SHOUT);
-  recruit.gaze(open + 10, head(jack), 0.95, 5).look(open + 12, 'syok.1', 4).look(open + 21, 'sadar.3', 5).pose(open + 14, { L: [0.4, -0.2, 0.6], bend: -4 }, 7, 'soft').hand(open + 14, 'L', 'buka', 6, { spread: 5 });
-  jack.gaze(open + 8, head(recruit), 0.95, 5).look(open + 11, 'syok.1', 4, { sweat: 0.6 }).look(open + 20, 'takut.1', 5, { sweat: 0.8 }).pose(open + 12, { bend: -3 }, 6, 'soft');
-  // Ia menggeleng. Jangan.
-  jack.look(f(FACE + 14), 'sedih.2', 10, { tear: 0.4, sweat: 0.6 }).pose(f(FACE + 16), { hy: 8 }, 7, 'soft').pose(f(FACE + 24), { hy: -8 }, 8, 'soft').pose(f(FACE + 33), { hy: 0 }, 7, 'soft');
-  // Matanya turun ke dada Jack, ke botol itu.
-  recruit.gaze(f(SEES - 2), breast, 0.95, 8).look(f(SEES + 6), 'sadar.2', 6).gaze(f(SHOUT - 4), head(jack), 0.9, 5).look(f(SHOUT - 2), 'takut.2', 4).pose(f(SHOUT - 2), { bend: 9, hp: 4 }, 5, 'pop'); say(yell, 'p_maling', { nod: 0.7 });
-  jack.look(yell + 3, 'takut.2', 4, { sweat: 0.9, tear: 0 });
-  flee.t = yell + 13; mark.freed = open - 22;
-  // Jack menerobos lewat di sampingnya. Bahunya mengenainya, dan rekrut itu terhuyung mundur.
-  const brush = flee.t + 9;
-  gate.to(flee.t + 1, 1.62, 8, 'soft'); cue(flee.t + 8, 'pintu terbanting', 0.6);
-  r.until(brush).stumble({ way: 108, far: 0.62, resist: 0.2, first: 'L' }); recruit.look(brush, 'sakit.2', 4).look(brush + 14, 'marah.2', 6).gaze(brush + 6, head(jack), 0.9, 6);
-  after.recruit = r.t + 14;
+  /* ───────── Di pintu: ia keluar, dan prajurit itu sudah di halaman ───────── */
+  // Prajurit itu berjalan cepat dengan lenteranya. Di `SIGHT` pintunya terbuka di depannya, dan ia lari ke situ.
+  const toYard: Array<[number, number]> = [[13.7, 10.0], [12.3, 7.5], [10.4, 4.9], [8.9, 3.4]], SIGHT = Math.round(rel(r.t) + wayTime([[15.6, 12.02], ...toYard], 2.9)), OPENS = SIGHT - 15, yell = f(SIGHT + 4), DOOR = OPENS - 13, LEAVES = DOOR - 27;
+  r.go([...toYard, [7.4, 2.3], [6.0, 1.8], [4.4, 1.68]], { speed: (t) => (t < f(SIGHT) ? 2.9 : t < f(SIGHT + 10) ? 0.5 : 6.6), swing: [1, 0], eyes: () => v(2.7, 1.2, 1.4) });
+  recruit.pose(taken + 2, { R: [0.28, -0.5, 0.5] }, 14, 'soft').look(taken + 20, 'takut.3', 10);
+  // Jack langsung ke pintu, mendorongnya, dan melangkah keluar.
+  j.until(f(DOOR - 60)).go([[1.25, 0.95], gate.stand('push').at], { stance: (t) => (t > f(DOOR - 14) ? 'stand' : 'sneak'), speed: 1.5, swing: [0.5, 0], turn: 90, eyes: () => v(2.8, 1.1, 1.3) });
+  mark.go = f(DOOR - 34);
+  jack.pin('R', f(DOOR - 34), f(DOOR - 2), breast, { in: 10, out: 9, by: 'palm' }).hand(f(DOOR - 34), 'R', 'cengkeram', 10, { roll: -40, flex: 29 }).pose(f(DOOR - 34), { re: 38 }, 10, 'soft').pose(f(DOOR - 3), { re: 0 }, 9, 'soft').look(f(DOOR - 30), 'takut.3', 10, { sweat: 0.4 }).look(f(DOOR - 6), 'kesal.1', 8, { mouthOpen: 0, sweat: 0.4 });
+  // Tangannya sudah ke gagang selagi langkah terakhirnya belum selesai.
+  j.t = f(DOOR); j.push(gate, { slow: 0.95, wide: 84, sill: 0.42, walk: { stance: 'stand', floor: doorstep, swing: 0.4, speed: 1.5 } });
+  const open = j.when.open; mark.freed = f(DOOR);
+  cue(open - 3, 'gerendel', 0.7); cue(open + 1, 'pintu pelan', 0.6);
+  // Mereka saling melihat. Sekejap dua-duanya diam.
+  recruit.gaze(f(SIGHT - 4), head(jack), 0.95, 5).look(f(SIGHT), 'syok.1', 3).look(f(SIGHT + 6), 'marah.2', 4).kick(f(SIGHT + 1), 'bend', -6, 3, 5); say(yell, 'p_maling', { nod: 0.7 });
+  jack.gaze(f(SIGHT - 6), head(recruit), 0.95, 5).look(f(SIGHT - 1), 'sadar.3', 4, { sweat: 0.7 }).look(f(SIGHT + 7), 'takut.1', 5, { sweat: 0.9 });
+  // Lalu dua-duanya lari, ke arah yang sama. Jack berangkat sedemikian rupa sehingga mereka bertemu di tengah.
+  const run: TravelOpts = { speed: FAST, corner: CORNER, swing: [1, 1], floor: (x, z) => (z > 60 ? slope(x) : z < 2.6 && x > -2.6 && x < 3.5 ? doorstep(x) : 0) }, MEET = 4.62;
+  const first = (w: { from: number; to: number; at(t: number): { x: number; z: number } }, ok: (p: { x: number; z: number }) => boolean) => { let t = w.from; while (t < w.to && !ok(w.at(t))) t += 0.5; return t; }, there = first(r.way!, (p) => p.x <= MEET + 0.8);
+  // Berapa lama dari ambang pintu sampai titik temunya: dicoba dulu oleh bayangannya.
+  flee.t = f(SIGHT + 14); flee.yell = yell;
+  for (let k = 0; k < 2; k++) {
+    const shade = new Human('bayangan', { ...jack.home }); shade.pose(-60, { ...flat, x: jack.get('x', flee.t), z: jack.get('z', flee.t), yaw: jack.get('yaw', flee.t) }, 0.01, 'cut'); shade.prepare(-30, 6);
+    flee.t = Math.max(f(SIGHT + 8), Math.round(there - first(travel(shade, 0, ESCAPE.slice(0, 4), run), (p) => p.x >= MEET)));
+  }
+  flee.run = doing(stage, jack, flee.t).go(ESCAPE, { ...run, eyes: null }).way!;
+  const hit = Math.round(first({ ...flee.run, at: (t) => { const a = flee.run.at(t), b = r.way!.at(t); return { x: Math.hypot(a.x - b.x, a.z - b.z), z: 0 }; } }, (p) => p.x <= 0.86)); flee.hit = hit;
+  recruit.pose(hit - 12, { L: [0.24, 0.05, 0.86] }, 9, 'soft').hand(hit - 12, 'L', 'cakar', 6);
+  // Didorong dengan kedua tangan, dengan seluruh lajunya. Prajurit itu terlempar.
+  ram(jack, recruit, hit); cue(hit, 'buk', 0.7); cue(hit, 'kain', 1);
+  jack.look(hit - 8, 'marah.2', 5, { sweat: 0.9 }).look(hit + 8, 'takut.1', 7, { sweat: 0.9 }).gaze(hit + 6, null, 0, 8);
+  gate.to(flee.t + 2, 1.62, 9, 'soft'); cue(flee.t + 9, 'pintu terbanting', 0.6);
   // Lenteranya lepas dari tangannya, jatuh, dan tetap menyala di tanah.
-  const slip = brush + 3, held = carryLantern(stage, recruit, 'R', taken, slip).flame, fell = slip + 9, lies = v(3.98, 0.16, 2.36);
-  dropped.at = (t) => { const u = Math.min(1, (t - slip) / (fell - slip)), a = stage.inSet(recruit.part('R', slip)); return t < slip ? null : { p: stage.world(a.lerp(lies, u).setY(a.y + (lies.y - a.y) * u * u + 0.05 * Math.sin(Math.PI * ramp(fell, fell + 6, t)))), e: [0, 0.6, 1.45 * u] }; };
+  const slip = hit + 1, held = carryLantern(stage, recruit, 'R', taken, slip).flame, fell = slip + 13, lies = v(7.7, 0.16, 0.7);
+  dropped.at = (t) => { const u = Math.min(1, (t - slip) / (fell - slip)), a = stage.inSet(recruit.part('R', slip)); return t < slip ? null : { p: stage.world(a.lerp(lies, u).setY(a.y + (lies.y - a.y) * u * u + 0.32 * u * (1 - u) + 0.05 * Math.sin(Math.PI * ramp(fell, fell + 6, t)))), e: [0, 0.6 + 2.4 * u, 1.45 * u] }; };
   lamp = { from: taken, at: (t) => (t < slip ? held(t) : stage.inSet(dropped.at(t)!.p.clone())) }; cue(fell, 'lentera jatuh', 0.7);
-  jack.pose(flee.t - 2, { bend: 9, twist: 14 }, 6, 'soft').pose(flee.t + 14, { twist: 0, bend: 0 }, 10, 'soft').gaze(flee.t, () => v(4.8, 1.3, 5), 0.8, 6).look(flee.t + 8, 'kesal.1', 7, { mouthOpen: 0, sweat: 0.8 });
-  const RUNS = rel(flee.t) - 5, WAKES = RUNS + 46, LEN = WAKES + 84;
-  breathe(jack, f(-12), open, { rate: 26, deep: 0.6 });
+  const fall = fallLimp(recruit, hit, { push: [5.4, 1.5, 0.1], high: 0.2, rise: 2.4 }); cue(fall.hits, 'gedebuk', 0.8);
+  recruit.look(hit, 'sakit.2', 3).look(fall.hits, 'sakit.4', 3).gaze(hit, null, 0, 3).hand(hit, 'A', 'buka', 5);
+  // Punggungnya masih di tanah. Kepalanya terangkat, tangannya menunjuk ke arah Jack hilang. "Kejar dia! Cepat!"
+  const CALL = Math.round(rel(fall.hits)) + 16, call = f(CALL), away = () => v(0.5, 1.4, 6.4), done = call + Math.round(secs('p_kejar') * 24);
+  recruit.pose(call - 8, { bend: 46, hp: -30 }, 11, 'soft').look(call - 6, 'marah.2', 6).pin('L', call - 7, done + 10, (t) => { const s = recruit.part('chest', t, [0.16, -0.05, 0]); return s.add(stage.world(away()).sub(s).setLength(0.56)); }, { in: 9, out: 10, by: 'palm', space: 'world' }).hand(call - 6, 'L', 'tunjuk', 6); say(call, 'p_kejar', { nod: 0.6 });
+  recruit.pose(done + 6, { bend: 0, hp: 0 }, 14, 'soft').look(done + 8, 'sakit.2', 8);
+  after.recruit = fall.to + 1;
+  const WAKES = rel(done) + 4, W = f(WAKES), LEN = WAKES + 110;
+  breathe(jack, f(-12), open, { rate: 20, deep: 0.6 });
 
   /* ───────── Sersan: bot di atas meja, dengkur yang jadi jam malam ini ───────── */
   sergeant.pose(f(-0.5), { ...flat, ...SEAT, y: F, yaw: 90, ...legs([0.08, 0.735, 0.875]), bend: -13, hp: -26, hr: 8, hatT: 16, le: 0, re: 0 }, 1, 'cut').look(f(-0.5), 'tidur.1', 1, {}, 'cut').gaze(f(-0.5), null, 0, 0.1);
-  const belly = (s: number) => (t: number) => sergeant.part('pelvis', t, [0.045 * s, 0.2, 0.155]), zzz = (t: number) => cue(t, 'dengkur', 0.9);
-  sergeant.pin('L', f(-0.5), yell + 46, belly(1), { space: 'world', in: 0, out: 10, by: 'palm' }).pin('R', f(-0.5), yell + 44, belly(-1), { space: 'world', in: 0, out: 10, by: 'palm' }).hand(f(-0.5), 'A', 'santai', 1, { roll: 66 }, 'cut');
+  const belly = (s: number) => (t: number) => sergeant.part('pelvis', t, [0.045 * s, 0.2, 0.155 + 0.009 * sergeant.breath(t)]), zzz = (t: number) => cue(t, 'dengkur', 0.9);
+  sergeant.pin('L', f(-0.5), W + 6, belly(1), { space: 'world', in: 0, out: 10, by: 'palm' }).pin('R', f(-0.5), W + 5, belly(-1), { space: 'world', in: 0, out: 10, by: 'palm' }).hand(f(-0.5), 'A', 'santai', 1, { roll: 66 }, 'cut');
   snore(sergeant, f(6), f(CREAK - 6), zzz);
   // Papan berderit: dengkurnya berhenti di tengah. Empat detik tidak ada bunyi apa-apa. Lalu ia mengecap, memutar kepala, dan mendengkur lagi.
   sergeant.look(f(CREAK + 3), 'sakit.5', 5, { eyeOpen: 0.04, grit: 0 }).pose(f(CREAK + 4), { hp: -18, hr: 2 }, 10, 'soft'); cue(f(CREAK + 3), 'dengus', 0.9);
   sergeant.look(f(SILENT + 46), 'kunyah.1', 6, { eyeOpen: 0.04 }).look(f(SILENT + 54), 'kunyah.2', 5, { eyeOpen: 0.04 }).look(f(SILENT + 61), 'kunyah.1', 5, { eyeOpen: 0.04 }).pose(f(SILENT + 60), { hp: -14, hr: -13, bend: -9 }, 20, 'soft').look(f(SILENT + 74), 'tidur.1', 10);
   snore(sergeant, f(SILENT + 92), yell - 8, zzz);
   sergeant.pose(f(PAY + 66), { RF: legs([0.12, 0.735, 0.9]).RF! }, 9, 'soft'); cue(f(PAY + 66), 'bot geser', 0.7);
-  // "Maling!" Matanya terbuka, tumitnya menolak tepi meja, kakinya jatuh satu per satu, dan ia terlonjak berdiri.
-  sergeant.look(yell + 38, 'silau.1', 5).look(yell + 50, 'sadar.3', 4).look(yell + 62, 'marah.2', 6).pose(yell + 40, { hp: -2, hr: 0, hatT: 2, bend: -4 }, 9, 'soft').gaze(yell + 48, () => v(2.6, 1.3, 1.1), 0.9, 6).hand(yell + 46, 'A', 'santai', 8);
-  const q = doing(stage, sergeant, yell + 56, { steps: 'langkah kayu', loud: 0.6 }).bootsDown({ first: 'R', slide: 0.17, slow: 0.72 });
-  sergeant.pose(yell + 56, { bend: 0 }, 10, 'soft'); chair.x.to(yell + 59, CHAIR - 0.17, 7, 'soft'); cue(yell + 59, 'kursi geser', 0.8); cue(q.when.heel1, 'bot jatuh', 0.9); cue(q.when.heel2, 'bot jatuh', 0.6);
-  // Di tepi meja ada satu koin. Ia melihatnya, tidak mengerti, dan lari.
-  sergeant.gaze(q.t + 14, () => LAID, 0.9, 6).look(q.t + 16, 'bingung.1', 6).gaze(q.t + 34, () => v(2.6, 1.4, 1.1), 0.9, 7).look(q.t + 34, 'marah.3', 5);
-  q.getUp({ slow: 0.7 }).wait(6).go([[-1.36, 0.6], [-1.15, 1.18], [0.1, 1.46], [2.2, 1.0], [4.5, 1.25]], { tight: true, speed: 4.6, floor: doorstep, steps: 'lari papan', loud: 0.8, eyes: null });
+  // Teriakan pertama hanya memutus dengkurnya. Yang kedua membangunkannya: tumitnya menolak tepi meja, kakinya jatuh, dan ia terlonjak berdiri.
+  cue(yell + 6, 'dengus', 0.7); sergeant.look(yell + 8, 'sakit.5', 5, { eyeOpen: 0.04, grit: 0 }).look(W - 3, 'silau.1', 4).look(W + 6, 'sadar.3', 4).pose(W - 2, { hp: -2, hr: 0, hatT: 2, bend: -4 }, 7, 'soft').gaze(W + 5, () => v(2.6, 1.3, 1.1), 0.9, 6).hand(W, 'A', 'santai', 8);
+  const q = doing(stage, sergeant, W + 2, { steps: 'langkah kayu', loud: 0.6 }).bootsDown({ first: 'R', slide: 0.17, slow: 0.56 });
+  sergeant.pose(W + 2, { bend: 0 }, 8, 'soft'); chair.x.to(W + 3, CHAIR - 0.17, 6, 'soft'); cue(W + 3, 'kursi geser', 0.8); cue(q.when.heel1, 'bot jatuh', 0.9); cue(q.when.heel2, 'bot jatuh', 0.6);
+  q.getUp({ slow: 0.52 });
+  // Matanya menyapu deretan botol di dinding, dan berhenti di satu paku yang kosong.
+  const gap = stage.inSet(peg.clone()).add(v(0, -0.12, 0)), GAP = rel(q.t) + 3, SPOTS = GAP + 19;
+  sergeant.gaze(f(GAP - 9), () => gap.clone().add(v(-1.1, 0, 0)), 0.9, 7).gaze(f(GAP), () => gap, 0.95, 6).look(f(GAP + 3), 'syok.2', 4).look(f(GAP + 11), 'marah.1', 5);
+  // Lalu koin itu, di mejanya. Langsung disambar.
+  q.until(f(SPOTS + 1)); const take = snatch(sergeant, q.t, LAID.clone().add(v(0, 0.02, 0)), { hand: 'R', room: 0.36, brace: v(-0.86, DESK + 0.024, -0.38) }), took = Math.round(take.grab);
+  sergeant.look(f(SPOTS + 3), 'bingung.1', 5).look(took + 6, 'marah.3', 5);
+  // Diangkat ke depan matanya, sekejap.
+  sergeant.pin('R', took + 2, took + 22, (t) => stage.inSet(sergeant.part('chest', t, [-0.08, 0.0, 0.42])), { in: 12, out: 9, by: 'pinch' }).wrist(took + 4, 'R', { roll: 76, flex: -30 }, 8).gaze(took + 7, before(sergeant, -0.08, -0.02, 0.42), 0.8, 5);
+  coin.give(took, 1e6, (t) => ({ ...sergeant.pinched('R', t, 0.019), s: BIG })); cue(took, 'koin digesek', 0.8);
+  // Koinnya masuk kepalan, dan ia lari keluar membawanya.
+  sergeant.hand(took + 18, 'R', 'kepal', 6, { roll: 0, flex: 6 }); fistCoin(sergeant, took + 20, 1e6);
+  sergeant.pose(took + 12, { L: [0.2, -0.8, -0.3], le: 0 }, 8, 'soft');
+  q.until(took + 15).go([[-1.45, 0.55], [-1.2, 1.16], [0.1, 1.46], [2.2, 1.02], [3.62, 1.06]], { tight: true, speed: 5.4, swing: [0.1, 1], floor: doorstep, steps: 'lari papan', loud: 0.8, eyes: null });
+  sergeant.gaze(took + 17, () => v(2.8, 1.3, 1.2), 0.9, 6).look(took + 20, 'marah.4', 5); say(took + 22, 's_teriak', { nod: 0.8 });
   after.sergeant = q.way!.arrive;
 
   for (let i = 0; i < 2; i++) cue(f(LEN - 14 + i * 13), 'lonceng', 1);
   cue(f(2), 'malam gudang', 0.6);
-  outdoors.push([STONE, LISTEN - 6], [COMES, OPENS], [FACE, WAKES]);
+  outdoors.push([STONE, LEAVES], [OPENS + 9, WAKES]);
   return { len: LEN, setups: [
     { f: 0, name: 'asleep', fstop: 5.6, shake: 0, cam: [{ f: 0, eye: [-2.3, 1.62, 0.5], at: [1.1, 1.0, 0.42], mm: 24, via: 'line' }, { f: BOARD, eye: [-2.24, 1.6, 0.5] }] },
     { f: BOARD, name: 'board', fstop: 2.8, shake: 0.002, cam: [{ f: BOARD, eye: [0.9, 0.44, 0.66], at: [1.94, 0.3, 1.24], mm: 40 }] },
@@ -181,14 +210,15 @@ show.scene('curi', (f) => {
     { f: NECK - 8, name: 'neck', fstop: 3.5, shake: 0.004, cam: [{ ...single(jack, jam, NECK, { f: NECK - 8, size: 'chest', from: -12, mm: 36, x: 0.04, tight: 0.88 }), via: 'line' }, single(jack, jam, NECK, { f: OWE, size: 'chest', from: -12, mm: 36, x: 0.04, tight: 0.98 })] },
     { f: OWE, name: 'debt', fstop: 4, shake: 0.003, cam: [{ f: OWE, eye: [2.45, 1.54, 2.14], at: (t) => jack.headAt(t).add(v(-0.3, -0.24, -0.2)), mm: 25 }] },
     { f: PAY, name: 'the same desk', fstop: 3.2, shake: 0, cam: [{ f: PAY, eye: [-0.17, 1.0, -0.5], at: [-0.47, DESK + 0.03, 0.05], mm: 52, via: 'line' }, { f: STONE, eye: [-0.19, 0.99, -0.47] }] },
-    { f: STONE, name: 'a stone cannot fly', fstop: 3.2, shake: 0.003, cam: [{ f: STONE, eye: [17.75, 1.3, 11.2], at: [14.72, 0.98, 12.98], mm: 47, via: 'line' }, { f: LISTEN - 6, eye: [17.62, 1.3, 11.28] }] },
-    { f: LISTEN - 6, name: 'listening', fstop: 3.2, shake: 0.003, cam: [{ f: LISTEN - 6, eye: [0.72, 1.5, -0.5], at: [2.36, 1.34, 1.12], mm: 36 }] },
-    { f: COMES, name: 'the lantern comes', fstop: 3.5, shake: 0.003, cam: [{ f: COMES, eye: [3.3, 1.18, -0.9], at: (t) => recruit.headAt(t).add(v(0, -0.3, 0)), mm: 40 }] },
-    { f: OPENS, name: 'the door opens', fstop: 4, shake: 0.003, cam: [{ f: OPENS, eye: [1.42, 1.6, -0.16], at: [3.1, 1.34, 1.5], mm: 31 }] },
-    { f: FACE, name: 'please', fstop: 2.8, shake: 0.004, cam: [{ f: FACE, eye: [5.25, 1.72, 1.66], at: [2.6, 1.44, 1.42], mm: 52, via: 'line' }, { f: SEES, eye: [5.12, 1.72, 1.65] }] },
-    { f: SEES, name: 'the bottle on his chest', fstop: 2.8, shake: 0.004, cam: [{ f: SEES, eye: [2.3, 1.64, 0.24], at: [3.36, 1.44, 1.56], mm: 36 }] },
-    { f: RUNS, name: 'he runs', fstop: 5.6, shake: 0.006, cam: [{ f: RUNS, eye: [6.8, 2.2, 2.95], at: [3.65, 1.0, 1.62], mm: 26 }] },
-    { f: WAKES, name: 'boots down', fstop: 5.6, shake: 0.003, cam: [{ f: WAKES, eye: [-0.62, 1.12, -2.1], at: [-1.2, 0.98, 0], mm: 23 }] },
+    { f: STONE, name: 'a stone cannot fly', fstop: 3.2, shake: 0.003, cam: [{ f: STONE, eye: [17.75, 1.3, 11.2], at: [14.72, 0.98, 12.98], mm: 47, via: 'line' }, { f: LEAVES, eye: [17.62, 1.3, 11.28] }] },
+    { f: LEAVES, name: 'straight out', fstop: 3.5, shake: 0.004, cam: [{ f: LEAVES, eye: [0.66, 1.52, -0.36], at: [2.5, 1.3, 1.16], mm: 32, via: 'line' }, { f: OPENS + 9, eye: [0.86, 1.52, -0.2] }] },
+    { f: OPENS + 9, name: 'a lantern in the yard', fstop: 5.6, shake: 0.003, cam: [{ f: OPENS + 9, eye: [12.5, 1.8, 4.3], at: [4.4, 1.15, 1.75], mm: 46 }] },
+    { f: SIGHT + 9, name: 'thief', fstop: 3.5, shake: 0.006, cam: [{ f: SIGHT + 9, eye: [3.95, 1.5, 1.95], at: (t) => recruit.headAt(Math.min(t, hit - 8)).add(v(0, -0.12, 0)), mm: 40 }] },
+    { f: rel(hit) - 10, name: 'the push', fstop: 5.6, shake: 0.008, cam: [{ f: rel(hit) - 10, eye: [8.9, 1.05, -1.5], at: [5.1, 1.0, 1.7], mm: 32, via: 'line' }, { f: CALL - 9, at: [5.7, 0.8, 1.7] }] },
+    { f: CALL - 9, name: 'after him', fstop: 4, shake: 0.004, cam: [{ f: CALL - 9, eye: [5.3, 0.62, 0.1], at: [6.75, 0.56, 1.75], mm: 33 }] },
+    { f: WAKES, name: 'boots down', fstop: 5.6, shake: 0.003, cam: [{ f: WAKES, eye: [0.36, 1.36, -1.78], at: [-1.42, 1.2, 0.05], mm: 24 }] },
+    { f: GAP + 4, name: 'an empty peg', fstop: 3.2, shake: 0.002, cam: [{ f: GAP + 4, eye: [gap.x - 0.95, 1.6, gap.z - 1.15], at: [gap.x, gap.y - 0.06, gap.z], mm: 44 }] },
+    { f: SPOTS, name: 'his coin', fstop: 4.5, shake: 0.004, cam: [{ f: SPOTS, eye: [0.52, 1.14, -0.66], at: [-0.86, 1.27, 0.06], mm: 25 }] },
   ] };
 });
 /** Botol itu di dada Jack, dari sini sampai film selesai. */

@@ -61,6 +61,7 @@ show.scene('koin', (f) => {
   // Lewat di depan botol yang baru digantung. Setengah meter. Matanya ke situ, tangannya tidak.
   jack.gaze(j.t - 40, (t) => bottleAt(HERO, t), 0.7, 14);
   // Pintunya didorong. Di ambang itu langitnya oranye. Dia harus pulang dengan tangan kosong.
+  jack.pose(j.t - 22, { bend: 6 }, 16, 'soft');
   j.wait(3).push(gate, { sill: 0.12, wide: 78, slow: 1.25, walk: { floor: doorstep, low: 0.08 } });
   cue(j.when.open - 3, 'gerendel', 0.6); cue(j.when.open + 2, 'pintu pelan', 0.7);
   const SILL = Math.round(j.t - f(0)), NEAR = SILL + 62, TURN = SILL + 142;
@@ -103,7 +104,7 @@ show.scene('koin', (f) => {
   // "Mumpung masih bisa." Ia mengerti.
   jack.gaze(f(FIST + 52), head(captain), 0.6, 10).look(words(SMIRK + 6, 'k_peluk', 5), 'sadar.3', 10, { tear: 0.3 }).pose(f(LAST - 10), { hp: 5, hr: 0 }, 16, 'soft').gaze(f(LAST + 26), () => v(-0.86, 0.8, 0.2), 0.45, 16).look(f(LAST + 34), 'sedih.1', 18).blink(f(LAST + 58), 6).look(f(LAST + 78), 'sedih.2', 20, { tear: 0.8 }).pose(f(LAST + 40), { bend: 13, hp: -3 }, 44, 'soft').gaze(f(LAST + 112), (t) => bottleAt(HERO, t), 0.8, 18).look(f(LAST + 122), 'sadar.3', 14, { tear: 0.5 });
   jack.tremble(f(LAST + 40), f(LEN), 0.25, 7);
-  breathe(jack, f(-12), f(LEN) - 0.1, { rate: 24, deep: 0.5 });
+  breathe(jack, f(-12), f(LEN) - 0.1, { rate: 18, deep: 0.5 });
 
   /* ───────── Kapten ───────── */
   const quill = writing(resumed.at, f(TABLE + 96)), later = writing(f(SINK + 6), f(HOPE + 4)), again = writing(f(LAST + 78), f(LEN) + 5);
@@ -165,7 +166,7 @@ show.scene('koin', (f) => {
   pen(home.to + 12, f(LEN) + 1, ink);
   captain.pin('L', home.to + 6, f(LEN) + 1, [BOOK[0] - 0.03, DESK + 0.035, BOOK[2] - 0.12], { in: 14, out: 0, by: 'palm' }).pin('R', home.to + 6, f(LEN) + 1, (t) => ink(t).add(v(-0.03, 0.05, 0.012)), { in: 20, out: 0, by: 'pinch' }).hand(home.to + 4, 'R', 'cubit', 10, { roll: 36, flex: 14 }).gaze(home.to + 8, ink, 0.8, 9).look(home.to + 8, 'bosan.1', 10);
   stage.footsteps(captain, 'langkah kayu', f(LAST + 6), home.to, 0.6);
-  breathe(captain, f(-12), f(LEN) - 0.1, { rate: 15, deep: 0.35 });
+  breathe(captain, f(-12), f(LEN) - 0.1, { rate: 13, deep: 0.35 });
 
   /* ───────── Sersan: obatnya sudah tergantung semua. Ia keluar, lurus ke pintu, tanpa melihat siapa pun ───────── */
   const w = doing(stage, sergeant, f(4), { steps: 'langkah kayu', loud: 0.35 });

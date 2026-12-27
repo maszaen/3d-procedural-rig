@@ -23,7 +23,7 @@ show.shot('diam', LEN, {
   waiting(f(-0.5), LEN + 0.5);
   sergeant.pose(f(-0.5), { ...flat, x: 0, z: SERGEANT_Z, y: PLANK.top, yaw: 0, hip: 0.962, stance: 0.1 }, 1, 'cut').look(f(-0.5), 'bosan.2', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.4, 0.1);
   recruit.pose(f(-0.5), { ...flat, x: 2.3, z: -0.72, yaw: -26, hip: 0.963 }, 1, 'cut').look(f(-0.5), 'bingung.3', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.5, 0.1);
-  breathe(jack, f(0), f(LEN) - 0.1, { rate: 30, deep: 0.8 });
+  breathe(jack, f(0), f(LEN) - 0.1, { rate: 21, deep: 0.8 });
   doing(stage, recruit, f(26)).step({ to: [2.02, -0.62] });
   // Botolnya: untuk ini dia ada di sini.
   jack.gaze(f(20), (t) => jack.headAt(t).add(v(0.03, -0.46, -0.42)), 0.45, 8).look(f(23), 'sedih.1', 8).pose(f(20), { bend: 4, hr: -4 }, 16, 'soft'); cue(f(26), 'napas', 0.7);

@@ -19,7 +19,7 @@ latch, board, paid = after('gerendel', ngendap), at('papan derit'), at('koin dit
 resume = next(t for t, g in m.of('dengkur') if t > board + 60)
 bell, brake, bridge = at('lonceng'), at('mengerem'), at('sungai malam')
 line = {name: t for t, name, who, gain in m.plan['voices']}
-#: Pintu gudang dibuka dari dalam, mereka berhadapan, lalu teriakannya.
+#: Pintu gudang dibuka dari dalam, prajurit itu sudah di halaman, lalu teriakannya.
 face, yell = after('gerendel', paid), line['p_maling']
 #: Awal tiap gambar satu kejadian, menurut urutannya.
 cuts = lambda name: [t for t in m.plan['takes'] if shot[name][0] <= t < shot[name][1]]
@@ -41,9 +41,9 @@ amb('bridge_wind_night_loop', [[senja - 1, 0], [senja, 0.24], [rumah - 3, 0.24],
 #: Rumah: jangkrik di beranda, api tungku di dalam. Dadu di api unggun terdengar sebelum bentengnya terlihat.
 names = ['fort', 'three men', 'tower', 'waiting', 'lantern goes', 'out of the shadow', 'in the tower', 'under the tower', 'around the post', 'faces the gate', 'stone', 'throw', 'clack', 'what was that', 'behind their backs', 'along the fence', 'only a stone', 'corner', 'alley', 'stone on the crate', 'behind the barrack', 'behind the fire', 'muzzle', 'latch']
 night = dict(zip(names, cuts('ngendap')))
-#: Selagi ia di dalam gudang gambarnya dua kali pindah ke luar: ke meja dadu, lalu ke rekrut yang berjalan mendekat.
-store = dict(zip(['asleep', 'board', 'silence', 'frozen', 'bottle', 'neck', 'debt', 'same desk', 'cannot fly', 'listening', 'lantern comes', 'door opens', 'please', 'on his chest', 'he runs', 'boots down'], cuts('curi')))
-out = [(store['cannot fly'], store['listening']), (store['lantern comes'], store['door opens']), (store['he runs'], store['boots down'])]
+#: Selagi ia di dalam gudang gambarnya pindah ke meja dadu. Sesudah pintunya terbuka semuanya di halaman, sampai sersannya bangun.
+store = dict(zip(['asleep', 'board', 'silence', 'frozen', 'bottle', 'neck', 'debt', 'same desk', 'cannot fly', 'straight out', 'yard', 'thief', 'push', 'after him', 'boots down', 'empty peg', 'his coin'], cuts('curi')))
+out = [(store['cannot fly'], store['straight out']), (store['yard'], store['boots down'])]
 yard = lambda inner, outer: [k for a, b in out for k in ([a - 1, inner], [a, outer], [b - 1, outer], [b, inner])]
 amb('countryside_night_crickets', [[rumah - 1, 0], [rumah, 0.3], [inside, 0.3], [inside + 8, 0.34], [shut, 0.24], [shut + 8, 0.05], [leave - 4, 0.05], [leave + 8, 0.3], [closed - 6, 0.26], [closed, 0.05], [ngendap - 40, 0.05], [ngendap, 0.24], [latch, 0.24], [latch + 40, 0.2], [curi, 0.12]] + yard(0.1, 0.26) + [[lari - 1, 0.12], [lari, 0.22], [bridge - 20, 0.12], [bridge + 10, 0]], start=20.0)
 amb('stove_fire_loop', [[inside, 0], [inside + 4, 0.2], [ngendap - 6, 0.2], [ngendap, 0]])
@@ -60,16 +60,14 @@ amb('storeroom_night_loop', [[curi - 1, 0], [curi, 0.34], [board, 0.34], [board 
 amb('river_falls_loop', [[bridge - 6, 0], [bridge + 30, 0.22], [kepung, 0.26], [end - 60, 0.24], [end, 0.14]], start=6.0)
 amb('bridge_wind_night_loop', [[bridge - 6, 0], [bridge + 30, 0.16], [kepung, 0.28], [end - 66, 0.36], [end, 0.2]])
 
-#: Napas Jack: pendek di bawah menara, pelan di gudang, putus waktu papannya berderit, lepas waktu dengkurnya kembali.
+#: Napas Jack: pendek di bawah menara, pelan di gudang, putus waktu papannya berderit, lepas waktu dengkurnya kembali, dan memburu waktu ia lari.
 breath = lambda name, env, **k: m.bed('efek', name, env, **k)
 hid = night['under the tower']
 breath('man_panting', [[hid - 1, 0], [hid + 2, 0.36], [hid + 90, 0.28], [hid + 170, 0.1], [hid + 210, 0]], start=3.0)
 breath('scared_breathing_slow', [[curi, 0], [curi + 10, 0.34], [board - 2, 0.4], [board, 0]], start=0.6)
 breath('scared_breathing', [[resume - 4, 0], [resume + 4, 0.9], [resume + 24, 0.45], [resume + 90, 0.34], [resume + 200, 0.3], [resume + 300, 0.16], [paid - 20, 0.2], [paid + 24, 0]], start=0.5)
-breath('scared_breathing', [[store['listening'] - 1, 0], [store['listening'], 0.5], [store['lantern comes'] - 1, 0.55], [store['lantern comes'], 0]], start=1.5)
-breath('scared_breathing', [[store['door opens'] - 1, 0], [store['door opens'], 0.45], [face + 6, 0.4], [face + 10, 0]], start=4.0)
-breath('scared_breathing_slow', [[store['please'] - 1, 0], [store['please'] + 3, 0.7], [yell - 6, 0.6], [yell, 0]], start=0.1)
-breath('man_panting', [[store['he runs'] + 14, 0], [store['he runs'] + 22, 0.4], [store['boots down'] - 1, 0.4], [store['boots down'], 0.08], [lari - 1, 0.1], [lari, 0.36], [bridge, 0.5], [brake, 0.7], [at('terengah'), 1.1], [kepung + 156, 0.8], [kepung + 268, 0.45], [kepung + 440, 0.22], [kepung + 480, 0]], start=2.0)
+breath('scared_breathing', [[store['straight out'] - 1, 0], [store['straight out'], 0.42], [face - 6, 0.5], [face + 4, 0]], start=1.5)
+breath('man_panting', [[store['push'] + 6, 0], [store['push'] + 14, 0.4], [store['after him'] - 1, 0.36], [store['after him'], 0.06], [lari - 1, 0.1], [lari, 0.36], [bridge, 0.5], [brake, 0.7], [at('terengah'), 1.1], [kepung + 156, 0.8], [kepung + 268, 0.45], [kepung + 440, 0.22], [kepung + 480, 0]], start=2.0)
 #: Lonceng, lalu kuda kapten datang dari belakang dan berhenti.
 m.bed('efek', 'alarm_bell', [[bell - 1, 0], [bell, 0.8], [lari, 0.6], [lari + 120, 0.36], [bridge, 0.16], [brake, 0.09], [kepung + 60, 0.05], [kepung + 130, 0]], start=0.28, until=7.0)
 hoof, snort = at('derap'), at('dengus kuda', 1)
@@ -77,8 +75,8 @@ m.bed('efek', 'horse_gallop_dirt', [[hoof - 10, 0], [hoof + 8, 0.14], [snort - 1
 m.bed('efek', 'lantern_squeak', [[kepung + 150, 0], [kepung + 170, 0.12], [kepung + 420, 0.12], [kepung + 440, 0], [kepung + 1256, 0], [kepung + 1270, 0.14], [kepung + 1390, 0.04], [kepung + 1400, 0]])
 
 #: Cello mulai waktu Jack berkata badannya panas terus, dan ikut Jack pulang sampai pintu rumah. Gitar untuk Bunga berhenti tepat
-#: sebelum istrinya bicara. Detak di benteng putus saat batunya kena tong, dan sekali lagi waktu pintu gudang terbuka dan mereka
-#: berhadapan. Sesudah itu tidak ada bunyi apa-apa sampai "Maling!". Kejar-kejarannya berakhir di remnya.
+#: sebelum istrinya bicara. Detak di benteng putus saat batunya kena tong, dan sekali lagi waktu pintu gudang terbuka. Sesudah itu
+#: tidak ada bunyi apa-apa sampai "Maling!". Kejar-kejarannya berakhir di remnya.
 begin, song = line['j_panas'] - 6, line['j_disini'] + 10
 seen, coin, slam = line['k_lihat'] - 18, end - 66, at('meja digebrak')
 #: Satu putaran musik kejar-kejaran: enam birama.
@@ -91,7 +89,7 @@ m.music([(begin, begin + 1100, 'begging_cello', 0, [[begin, 0.2], [line['j_naman
          (ngendap + 90, stone, 'stealth_heartbeat', 0, [[ngendap + 90, 0.07], [night['lantern goes'], 0.12], [night['under the tower'], 0.2], [hid + 60, 0.14], [night['throw'], 0.24], [stone, 0.26]], 3.0, 0.05),
          (night['behind their backs'] - 20, curi - 6, 'stealth_heartbeat', 0, [[night['behind their backs'] - 20, 0.1], [night['behind their backs'] + 40, 0.22], [night['alley'], 0.14], [night['behind the fire'], 0.26], [night['muzzle'], 0.18], [curi - 6, 0.12]], 1.5, 1.2),
          (paid - 40, paid + 32, 'begging_cello', 37.1, 0.5, 0.4, 0.5),
-         (store['cannot fly'] + 40, face + 14, 'stealth_heartbeat', 28.0, [[store['cannot fly'] + 40, 0.12], [line['p_periksa'], 0.22], [store['lantern comes'], 0.3], [face + 14, 0.42]], 1.0, 0.04),
+         (store['cannot fly'] + 40, face + 14, 'stealth_heartbeat', 28.0, [[store['cannot fly'] + 40, 0.12], [line['p_periksa'], 0.22], [store['straight out'] + 30, 0.3], [face + 14, 0.42]], 1.0, 0.04),
          (yell + 2, last - LOOP, 'bridge_chase', 9.6 - (last - LOOP - yell - 2) / 24, [[yell + 2, 0.5], [store['boots down'], 0.42], [last - LOOP, 0.62]], 0.04, 0.05),
          (last - LOOP - 2, last, 'bridge_chase', 0, [[last - LOOP - 2, 0.62], [lari, 0.72], [last, 0.8]], 0.02, 0.05),
          (last - 2, brake, 'bridge_chase', 0, [[last - 2, 0.8], [bridge, 0.74], [brake, 0.95]], 0.02, 0.05),

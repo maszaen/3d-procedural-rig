@@ -16,7 +16,7 @@ show.shot('jari', LEN, {
   waiting(f(-0.5), LEN + 1);
   sergeant.pose(f(-0.5), { ...flat, x: 0, z: SERGEANT_Z, y: PLANK.top, yaw: 0, hip: 0.962, stance: 0.1 }, 1, 'cut').look(f(-0.5), 'bosan.2', 1, {}, 'cut').gaze(f(-0.5), head(captain), 0.4, 0.1);
   recruit.pose(f(-0.5), { ...flat, x: 2.02, z: -0.62, yaw: -26, hip: 0.963, L: [0.2, -0.9, 0.15] }, 1, 'cut').pose(f(2), { yaw: -8 }, 18, 'soft').look(f(-0.5), 'bingung.3', 1, {}, 'cut').gaze(f(-0.5), [1.6, -2.4, 3], 0.6, 0.1);
-  breathe(jack, f(0), f(LEN) - 0.1, { rate: 34, deep: 0.7 });
+  breathe(jack, f(0), f(LEN) - 0.1, { rate: 22, deep: 0.7 });
 
   tug(f(1), 0.012);
   captain.pose(f(18), { ox: -0.03, side: 2, hr: -4, hip: 0.956 }, 22, 'soft').gaze(f(44), head(sergeant), 0.4, 7).look(f(47), 'selidik.2', 8).wrist(f(58), 'R', { roll: 54 }, 9).wrist(f(70), 'R', { roll: 88 }, 10).gaze(f(74), head(jack), 0.7, 8).look(f(80), 'licik.4', 9).pose(f(84), { ox: 0.02, side: -2, hr: 5, hip: 0.962, L: [0.26, -0.8, 0.3] }, 20, 'soft').wrist(f(104), 'R', { roll: 76 }, 12).pose(f(128), { L: [0.2, -0.93, 0.1], hr: 2 }, 18, 'soft');

@@ -116,9 +116,10 @@ show.shot('rumah', LEN, {
 
   /* ───────── Bunga ───────── */
   const hot = { blush: 1, sweat: 0.4 }, pillow = bed(0.04, 0, -0.12);
-  bunga.pose(f(-0.5), { x: pillow.x, z: pillow.z, yaw: 0, ...lie(bunga, { on: FLOOR + MATTRESS, rise: 12 }) }, 1, 'cut').look(f(-0.5), 'tidur.1', 1, { ...hot }, 'cut').gaze(f(-0.5), null, 0, 0.1);
+  bunga.pose(f(-0.5), { x: pillow.x, z: pillow.z, yaw: 0, life: 0, ...lie(bunga, { on: FLOOR + MATTRESS, rise: 12 }) }, 1, 'cut').look(f(-0.5), 'tidur.1', 1, { ...hot }, 'cut').gaze(f(-0.5), null, 0, 0.1);
   bunga.pin('L', f(-1), f(LEN) + 1, onQuilt(0.17, -0.12), { in: 0, out: 0 }).hand(f(-0.5), 'A', 'santai', 1, { roll: 30 }, 'cut');
-  bunga.layer('bend', f(-1), f(LEN) + 1, (t) => 1.0 * Math.sin((t + f(-1)) * 0.2), { in: 0, out: 0 });
+  // Tubuhnya diam di kasur. Yang bernapas hanya dadanya, pelan, dan selimutnya terangkat oleh dada itu.
+  breathe(bunga, f(-14), f(LEN) + 1, { rate: 15, deep: 1 });
   bunga.look(f(CALL + 2), 'sedih.1', 12, { ...hot, eyeOpen: 0.55, lidL: 0.8, lidR: 0.8 }).gaze(f(CALL + 6), head(jack), 0.8, 16);
   say(f(CALL + 24), 'b_ayah', { nod: 0.3 });
   bunga.look(f(CALL + 46), 'polos.1', 12, { ...hot, eyeOpen: 0.75, lidL: 0.6, lidR: 0.6 });
@@ -198,7 +199,7 @@ show.shot('rumah', LEN, {
   stage.footsteps(jack, 'langkah kayu', OPEN, g.when.shut + 10, 0.6); cue(OPEN - 3, 'gerendel', 0.9); cue(OPEN + 2, 'pintu kamar', 0.7); cue(g.when.shut, 'gerendel', 0.8);
   draught.to(OPEN + 4, 0.95, 9, 'soft'); draught.to(f(PETAL + 20), 0.12, 40, 'soft'); gust.to(OPEN + 4, 0.8, 8, 'soft'); gust.to(f(PETAL + 22), 0, 22, 'soft'); wilt.to(OPEN + 6, 0.8, 9, 'soft'); wilt.to(f(PETAL + 40), 0.6, 20, 'soft');
   fall.at = f(PETAL + 22); fall.long = 42; cue(f(PETAL + 22), 'kelopak', 0.6); void LAND;
-  breathe(jack, f(-12), f(LEN) - 1, { rate: 22, deep: 0.5 }); breathe(wife, f(-12), f(LEN) - 1, { rate: 24, deep: 0.5 });
+  breathe(jack, f(-12), f(LEN) - 1, { rate: 15, deep: 0.5 }); breathe(wife, f(-12), f(LEN) - 1, { rate: 16, deep: 0.5 });
   cue(f(2), 'malam hutan', 0.6); cue(f(IN), 'kamar', 0.6);
 });
 

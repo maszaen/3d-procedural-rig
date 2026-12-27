@@ -20,7 +20,7 @@ show.shot('hormat', LEN, {
   captain.pose(f(-0.5), { ...flat, x: 2.56, z: -2.25, yaw: -92, hip: 0.968 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1).hand(f(-0.5), 'A', 'santai', 1, {}, 'cut');
   recruit.pose(f(-0.5), { ...flat, x: 3.1, z: -0.85, yaw: -26, hip: 0.965 }, 1, 'cut').look(f(-0.5), 'takut.1', 1, {}, 'cut').gaze(f(-0.5), head(captain), 0.6, 0.1);
 
-  breathe(jack, f(0), f(STOMP + 14), { rate: 40, deep: 0.8 });
+  breathe(jack, f(0), f(STOMP + 14), { rate: 24, deep: 0.8 });
 
   /* ── Kapten masuk ── */
   captain.layer('x', f(0), f(GO), (t) => walkIn(t), { in: 0, out: 0, set: true }).pose(f(8), { z: -1.95, yaw: -74 }, 30, 'soft').body.to(f(GO - 20), { x: walkIn(1e3) }, 0.1, 'cut');
@@ -51,7 +51,7 @@ show.shot('hormat', LEN, {
   jack.pose(f(STOMP + 4), { hip: 0.955, bend: 5, oz: 0.01, hp: -4, side: -5, roll: -2.4 }, 7, 'soft').look(f(STOMP + 6), 'takut.4', 4).pose(f(STOMP + 14), { side: 6, roll: 2.2, bend: -5, twist: 5, hr: 5 }, 9, 'soft').pose(f(STOMP + 25), { side: -3, roll: -1.2, bend: 4, twist: -3, hr: -4 }, 10, 'soft').pose(f(STOMP + 37), { side: 0, roll: 0, bend: 1, twist: 0, hr: 0, hip: 0.96, hp: 0, stag: 0 }, 13, 'soft');
   bonds.strain.to(f(STOMP + 26), 0, 10, 'soft'); jack.hand(f(STOMP + 24), 'R', 'cengkeram', 8, { flex: 22 }).hand(f(STOMP + 24), 'L', 'kepal', 8);
   jack.look(f(STOMP + 24), 'takut.2', 5).look(f(STOMP + 44), 'takut.1', 7).gaze(f(STOMP + 30), head(sergeant), 0.4, 6).gaze(f(GO + 26), head(captain), 0.5, 8).look(f(GO + 40), 'kesal.1', 12);
-  breathe(jack, f(STOMP + 20), f(LEN) - 0.1, { rate: 54, deep: 1.25 });
+  breathe(jack, f(STOMP + 20), f(LEN) - 0.1, { rate: 34, deep: 1.25 });
   sergeant.look(f(STOMP + 12), 'takut.3', 5).gaze(f(STOMP + 22), head(captain), 0.5, 6).look(f(GO + 14), 'kaku.2', 8, { happy: 0, lidL: 0.62, lidR: 0.62, grit: 0, mouthW: 0.3, mouthOpen: 0, mouthCurve: -0.2 }).gaze(f(GO + 26), head(jack), 0.5, 7);
   recruit.look(f(LIFT + 6), 'sadar.2', 3).gaze(f(LIFT + 5), head(jack), 0.8, 4).pose(f(LIFT + 6), { bend: -8, oz: -0.05, L: [0.25, -0.25, 0.7] }, 7, 'soft').hand(f(LIFT + 6), 'L', 'buka', 6).look(f(LIFT + 22), 'takut.2', 4).pose(f(STOMP + 22), { bend: 0, oz: 0 }, 14, 'soft').rest(f(STOMP + 26), 14, 'soft').look(f(STOMP + 40), 'lega.1', 8, { eyeOpen: 1, lidL: 0.55, lidR: 0.55 }).look(f(GO + 30), 'takut.3', 8);
 

@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (127)
+- [Alat kode](#alat-kode) (129)
 
 ## Base map
 
@@ -820,13 +820,15 @@ Daftar baru di `src/catalog.ts`.
 | `farmhouseRoom` | `src/assets/farmhouse.ts` | Kamar di rumah petani bunga: tempat tidur berselimut, tungku, meja lampu, bunga yang bisa layu dan gugur, pintu, tirai. |
 | `logWall` | `src/assets/planks.ts` | Pertukangan kayu: dinding balok dengan bukaan, lantai papan, kusen, dan daun pintu (`plankDoor`). |
 | `swarm` | `src/assets/swarm.ts` | Satu benda digambar ratusan kali dalam satu panggilan gambar: botol di rak, lilin, anak panah. |
-| `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: napas yang kelihatan (`breathe`). |
+| `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: seberapa cepat dan dalam seseorang bernapas (`breathe`). |
+| `swell` | `src/sim/acting/chest.ts` | Napas orang: hanya mesh dadanya yang mengembang dan mengempis, badannya diam. Kurva napasnya (`lungs`) sama untuk semua orang, juga yang tidur di bawah selimut (`Human.breath`). |
+| `fallLimp` | `src/sim/acting/limp.ts` | Orang yang terlempar lalu jatuh lemas memakai ragdoll aplikasi, tergeletak, dan bangun lagi. Kepala, wajah, dan tangannya tetap bisa ditulis di atasnya. |
 | `sit` | `src/sim/acting/postures.ts` | Duduk di kursi setinggi berapa pun. Di berkas yang sama: berlutut (`kneel`), berbaring (`lie`), dan duduk dengan kaki di atas meja (`legsUp`). |
 | `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`), dan `corner` membuat pelari melambat sebelum tikungan tajam. `wayTime` menghitung lamanya, untuk mengatur siapa berangkat kapan. |
 | `doing` | `src/sim/acting/doing.ts` | Akting ditulis seperti kalimat: jalan, ketuk, buka pintu, bicara, berlutut, lempar. Tiap gerakan menunggu yang sebelumnya selesai, jadi tidak ada frame yang dihitung tangan. Momennya dinamai dengan `mark`. |
 | `MOVES` | `src/sim/acting/moveList.ts` | Daftar gerakan aplikasi: tiap gerakan, bendanya, variasinya, dan cara memanggilnya. Yang dipakai tiap scene tercatat sendiri di `GERAKAN.md` di folder scenenya. |
 | `Door` | `src/sim/acting/doors.ts` | Pintu berengsel yang dibuka dan ditutup orang lewat gagangnya: mendorong dan masuk, menarik dan keluar, menutupnya di belakang punggung, sambil berjalan keluar, atau menghadap pintu. |
-| `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, duduk, dan menurunkan kaki dari meja. |
+| `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, mendorong sambil berlari (`ram`), menyambar benda dari meja (`snatch`), terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, duduk, dan menurunkan kaki dari meja. |
 | `before` | `src/sim/acting/moves.ts` | Sasaran tatapan di depan badan orang itu sendiri: melihat ke tangannya, ke dadanya, atau ke yang sedang ia pegang. |
 | `turnOnSpot` | `src/sim/acting/turning.ts` | Berputar di tempat dengan langkah orang: kaki dalam membuka, kaki luar menyusul, dan pinggulnya tetap setinggi berdiri. Dipakai `travel` waktu jalurnya kosong dan `doing(...).face(...)`. |
 | `bodily` | `src/sim/acting/bodily.ts` | Bahan membuat gerakan badan baru dari beberapa sikap kunci: pinggul, punggung, dan letak kedua telapak. Lutut, tumit, dan perpindahan beratnya dihitung. |

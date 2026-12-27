@@ -6,9 +6,9 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 
 | Gerakan | Berapa kali | Patokannya | Panggilan |
 | --- | ---: | --- | --- |
-| jalan | 30 | jalur di lantai | `travel(h, t, [[x, z]], { speed })` |
-| lari | 15 | jalur di lantai | `travel(h, t, way, { speed: 9 })` |
-| berputar | 9 | hadap yang dituju | `travel(h, t, [], { turn })` |
+| jalan | 29 | jalur di lantai | `travel(h, t, [[x, z]], { speed })` |
+| lari | 16 | jalur di lantai | `travel(h, t, way, { speed: 9 })` |
+| berputar | 11 | hadap yang dituju | `travel(h, t, [], { turn })` |
 | mengendap | 16 | jalur di lantai | `travel(h, t, way, { stance: 'sneak' })` |
 | berlutut | 2 | lantai | `kneelDown(h, t)` |
 | bergeser di atas lutut | 2 | lantai | `kneeWalk(h, t, 0.22)` |
@@ -16,10 +16,12 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | memungut dari lantai | 2 | letak bendanya | `pickUp(h, t, at)` |
 | melempar jauh | 1 | titik sasarannya | `throwFar(h, t, target)` |
 | mengetuk | 1 | titik di pintu | `knock(h, t, at)` |
+| menyambar dari meja | 1 | letak bendanya | `snatch(h, t, at, { brace })` |
 | selangkah | 1 | yang dihindari atau didekatinya | `stepAside(h, t)` |
 | mengalungkan | 1 | lingkaran talinya | `putOn(h, t0, { from })` |
 | tangan bertaut | 1 | perutnya sendiri | `claspHands(h, t0, t1)` |
-| terdorong | 1 | arah dorongannya | `stumble(h, t)` |
+| jatuh lemas | 1 | dorongan atau tabrakannya | `fallLimp(h, t, { push: [x, y, z], rise })` |
+| mendorong sambil lari | 1 | dada atau bahu orangnya | `ram(h, who, t)` |
 | membuka pintu | 7 | gagang pintu | `door.push(h, t), door.pull(h, t)` |
 | menutup pintu | 4 | gagang pintu | `door.shut(h, t, 'behind')` |
 | menurunkan kaki dari meja | 1 | tepi mejanya | `bootsDown(h, t)` |
@@ -99,36 +101,40 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | 6:21.5 | 9156 | curi | jack | mengalungkan | tangan kiri yang memegangnya dulu |
 | 6:28.2 | 9317 | curi | jack | mengendap | 0.5 m, paling cepat 0.0 m/dtk |
 | 6:32.3 | 9415 | curi | jack | mengendap | 2.2 m, paling cepat 1.0 m/dtk |
-| 6:38.4 | 9561 | curi | jack | mengendap | 2.6 m, paling cepat 0.8 m/dtk |
 | 6:45.0 | 9719 | curi | rekrut | bangun dari duduk | biasa |
-| 6:46.0 | 9743 | curi | rekrut | jalan | 17.0 m, paling cepat 2.5 m/dtk |
-| 6:54.0 | 9936 | curi | jack | membuka pintu | mendorong gagangnya, tangan kanan |
-| 6:54.7 | 9953 | curi | jack | jalan | 0.3 m, paling cepat 0.2 m/dtk |
-| 6:58.7 | 10049 | curi | dadu_muda | bangun dari duduk | terlonjak |
-| 6:58.9 | 10054 | curi | dadu_tua | bangun dari duduk | terlonjak |
-| 6:59.0 | 10055 | curi | jack | lari | 216.5 m, paling cepat 9.0 m/dtk |
-| 6:59.3 | 10064 | curi | rekrut | terdorong | 62 cm mundur |
-| 6:59.4 | 10066 | curi | dadu_muda | lari | 13.9 m, paling cepat 5.4 m/dtk |
-| 6:59.6 | 10071 | curi | dadu_tua | lari | 11.5 m, paling cepat 6.1 m/dtk |
-| 7:00.8 | 10098 | curi | sersan | menurunkan kaki dari meja | kursi mundur 17 cm, kaki kanan dulu |
-| 7:01.3 | 10110 | curi | rekrut | lari | 207.4 m, paling cepat 8.3 m/dtk |
-| 7:01.9 | 10125 | curi | sersan | bangun dari duduk | terlonjak |
-| 7:03.0 | 10151 | curi | sersan | lari | 6.6 m, paling cepat 4.5 m/dtk |
-| 7:04.3 | 10184 | lari | penjaga | lari | 16.2 m, paling cepat 7.4 m/dtk |
-| 7:04.4 | 10186 | lari | dadu_muda | lari | 180.6 m, paling cepat 8.4 m/dtk |
-| 7:05.4 | 10210 | lari | dadu_tua | lari | 182.8 m, paling cepat 8.2 m/dtk |
-| 7:06.2 | 10228 | lari | sersan | lari | 184.3 m, paling cepat 8.6 m/dtk |
-| 7:09.3 | 10303 | lari | penjaga | lari | 155.3 m, paling cepat 8.5 m/dtk |
-| 7:24.2 | 10660 | lari | barat_1 | lari | 7.9 m, paling cepat 4.4 m/dtk |
-| 7:24.5 | 10668 | lari | barat_2 | lari | 8.4 m, paling cepat 4.4 m/dtk |
-| 7:24.7 | 10672 | lari | barat_3 | lari | 9.1 m, paling cepat 4.4 m/dtk |
-| 7:34.7 | 10913 | kepung | jack | berputar | ke 90 derajat |
-| 7:37.2 | 10973 | kepung | kapten | jalan | 12.9 m, paling cepat 1.2 m/dtk |
-| 7:50.0 | 11279 | kepung | sersan | jalan | 6.4 m, paling cepat 1.3 m/dtk |
-| 7:51.2 | 11309 | kepung | dadu_tua | jalan | 6.7 m, paling cepat 1.2 m/dtk |
-| 8:11.8 | 11803 | kepung | sersan | jalan | 3.9 m, paling cepat 2.8 m/dtk |
-| 8:13.0 | 11831 | kepung | dadu_tua | jalan | 2.2 m, paling cepat 1.5 m/dtk |
-| 8:16.5 | 11915 | kepung | dadu_tua | jalan | 1.0 m, paling cepat 0.8 m/dtk |
-| 8:21.2 | 12029 | kepung | kapten | jalan | 4.5 m, paling cepat 1.0 m/dtk |
-| 8:23.7 | 12089 | kepung | penjaga | lari | 21.6 m, paling cepat 5.4 m/dtk |
-| 8:24.0 | 12096 | kepung | dadu_muda | lari | 21.1 m, paling cepat 5.4 m/dtk |
+| 6:46.0 | 9743 | curi | rekrut | lari | 16.0 m, paling cepat 4.2 m/dtk |
+| 6:46.6 | 9759 | curi | jack | mengendap | 2.6 m, paling cepat 1.5 m/dtk |
+| 6:49.1 | 9819 | curi | jack | membuka pintu | mendorong gagangnya, tangan kanan |
+| 6:49.4 | 9826 | curi | jack | jalan | 1.0 m, paling cepat 1.3 m/dtk |
+| 6:50.8 | 9858 | curi | dadu_muda | bangun dari duduk | terlonjak |
+| 6:51.0 | 9863 | curi | dadu_tua | bangun dari duduk | terlonjak |
+| 6:51.0 | 9865 | curi | jack | lari | 216.8 m, paling cepat 9.0 m/dtk |
+| 6:51.5 | 9875 | curi | dadu_muda | lari | 12.3 m, paling cepat 5.2 m/dtk |
+| 6:51.7 | 9880 | curi | dadu_tua | lari | 10.2 m, paling cepat 6.1 m/dtk |
+| 6:51.7 | 9881 | curi | jack | mendorong sambil lari | rekrut |
+| 6:52.2 | 9892 | curi | rekrut | jatuh lemas | terdorong 5.4 m/dtk, lalu bangun sendiri |
+| 6:54.9 | 9957 | curi | dadu_tua | lari | 210.4 m, paling cepat 8.5 m/dtk |
+| 6:54.9 | 9958 | curi | sersan | menurunkan kaki dari meja | kursi mundur 17 cm, kaki kanan dulu |
+| 6:55.3 | 9967 | curi | dadu_muda | lari | 205.0 m, paling cepat 8.7 m/dtk |
+| 6:55.8 | 9979 | curi | sersan | bangun dari duduk | terlonjak |
+| 6:57.4 | 10017 | curi | sersan | menyambar dari meja | tangan kanan, membungkuk 76 derajat |
+| 6:58.5 | 10043 | curi | rekrut | lari | 186.8 m, paling cepat 8.6 m/dtk |
+| 6:58.5 | 10043 | curi | sersan | lari | 5.7 m, paling cepat 4.5 m/dtk |
+| 6:59.4 | 10066 | curi | penjaga | lari | 6.8 m, paling cepat 6.9 m/dtk |
+| 7:01.5 | 10117 | lari | sersan | lari | 186.8 m, paling cepat 8.6 m/dtk |
+| 7:02.1 | 10130 | lari | penjaga | lari | 155.3 m, paling cepat 8.5 m/dtk |
+| 7:16.4 | 10474 | lari | barat_1 | lari | 7.9 m, paling cepat 4.4 m/dtk |
+| 7:16.8 | 10482 | lari | barat_2 | lari | 8.4 m, paling cepat 4.4 m/dtk |
+| 7:16.9 | 10486 | lari | barat_3 | lari | 9.1 m, paling cepat 4.4 m/dtk |
+| 7:27.0 | 10728 | kepung | jack | berputar | ke 90 derajat |
+| 7:29.5 | 10788 | kepung | kapten | jalan | 12.9 m, paling cepat 1.2 m/dtk |
+| 7:31.7 | 10841 | kepung | sersan | berputar | ke 14 derajat |
+| 7:34.9 | 10917 | kepung | sersan | berputar | ke 276 derajat |
+| 7:42.3 | 11094 | kepung | sersan | jalan | 6.3 m, paling cepat 1.3 m/dtk |
+| 7:43.5 | 11124 | kepung | dadu_tua | jalan | 6.8 m, paling cepat 1.2 m/dtk |
+| 8:04.1 | 11618 | kepung | sersan | jalan | 3.9 m, paling cepat 2.8 m/dtk |
+| 8:05.3 | 11646 | kepung | dadu_tua | jalan | 2.2 m, paling cepat 1.5 m/dtk |
+| 8:08.8 | 11730 | kepung | dadu_tua | jalan | 1.0 m, paling cepat 0.8 m/dtk |
+| 8:13.5 | 11844 | kepung | kapten | jalan | 4.5 m, paling cepat 1.0 m/dtk |
+| 8:16.0 | 11904 | kepung | penjaga | lari | 21.6 m, paling cepat 5.4 m/dtk |
+| 8:16.3 | 11911 | kepung | dadu_muda | lari | 21.8 m, paling cepat 5.4 m/dtk |

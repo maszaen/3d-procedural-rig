@@ -54,12 +54,12 @@ show.scene('ketuk', (f) => {
   // Baru sesudah itu suaranya naik.
   captain.gaze(shout - 5, knocker, 0.95, 5).look(shout - 2, 'marah.3', 3).look(shout + 22, 'marah.1', 7).pose(shout - 5, { bend: 8, hp: 4 }, 5, 'soft').pose(shout + 1, { bend: 22, hp: 10, twist: -9 }, 4, 'pop'); say(shout, 'k_buka', { nod: 0.5 });
   captain.look(done - 4, 'kesal.1', 8).pose(done, { bend: 15, hp: -12, twist: 0 }, 18, 'soft').gaze(done + 4, tip, 0.8, 11).look(done + 24, 'bosan.1', 14);
-  breathe(captain, f(-12), f(LEN) - 0.4, { rate: 15, deep: 0.35 });
+  breathe(captain, f(-12), f(LEN) - 0.4, { rate: 13, deep: 0.35 });
 
   /* ───────── Jack masuk, menutup pintu di belakangnya tanpa menoleh ───────── */
   cue(open - 2, 'gerendel', 0.7); cue(open + 2, 'pintu pelan', 0.7); cue(j.when.shut - 1, 'pintu gudang', 0.6);
   jack.look(open + 26, 'takut.3', 10, { sweat: 0 }).gaze(open + 22, head(captain), 0.7, 12).gaze(open + 58, () => bottleAt(HERO - 4), 0.6, 12).gaze(there - 26, head(captain), 0.7, 12);
-  breathe(jack, f(-12), there, { rate: 24, deep: 0.5 });
+  breathe(jack, f(-12), there, { rate: 18, deep: 0.5 });
 
   /* ───────── Sersan: menggantung dua botol terakhir. Tidak menengok siapa pun ───────── */
   for (let i = 0; i < HERO - 1; i++) hung(i, f(-1), 1e6);
@@ -69,7 +69,7 @@ show.scene('ketuk', (f) => {
   const next = travel(sergeant, done + 6, [[pegX(HERO) - 0.05, 1.68]], { speed: 0.6, turn: 6, swing: [0, 0.3] });
   stage.footsteps(sergeant, 'langkah kayu', next.from, next.to, 0.25);
   hangBottle(HERO, Math.max(next.to + 4, open + 14), 1, true); sergeant.gaze(next.from, () => bottleAt(HERO), 0.6, 12);
-  breathe(sergeant, f(-12), there, { rate: 17, deep: 0.4 });
+  breathe(sergeant, f(-12), there, { rate: 14, deep: 0.4 });
   cue(f(2), 'suasana sore', 0.6);
 
   const COIN = SHOW.clone();
