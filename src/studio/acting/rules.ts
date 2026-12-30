@@ -32,6 +32,23 @@ export type Verdict = [ok: boolean, name: string, detail: string];
 
 const AWAY = 30, some = (l: string[]) => [...new Set(l)].slice(0, 6).join(', ');
 
+/**
+ * Semua orang berdiri di tanah map yang sebenarnya, bukan cuma di lantai yang ditulis film. Dengan ini orang yang melayang atau terbenam
+ * karena mapnya berubah langsung ketahuan. `ground` = tinggi tanah di titik dunia, dicari dari ketinggian `y` (`buildSpecTerrain(map).heightAt`).
+ * `aloft` = yang memang berdiri di atas benda milik film: orangnya (`jack`), atau seluruh adegannya (`@rumah`).
+ */
+export function groundRule<Id extends string>(stage: Stage<Id>, ground: (x: number, z: number, y: number) => number, aloft: string[] = []): Verdict {
+  const { show } = stage, off = new Map<string, number>(), up = new Set(aloft), people = [...Object.values(stage.people), ...stage.extras.map((e) => e.h)];
+  for (const h of people) for (let t = 3; t < show.length; t += 12) {
+    const name = show.shotAt(t).name;
+    if (up.has(h.id) || up.has(`@${name}`) || (stage.far === undefined ? Math.abs(h.body.ch.x.goal(t)) > AWAY : stage.parked(h, t))) continue;
+    const x = h.get('x', t), z = h.get('z', t), y = h.get('y', t), p = stage.world(new T.Vector3(x, Math.max(y, h.surface?.(x, z, y) ?? -Infinity), z)), gap = p.y - ground(p.x, p.z, p.y + 0.35), k = `${h.id} ${name}`;
+    if (Math.abs(gap) > Math.max(0.3, Math.abs(off.get(k) ?? 0))) off.set(k, gap);
+  }
+  const worst = [...off].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 6);
+  return [!off.size, 'semua orang napak di tanah map', worst.map(([k, m]) => `${k} (${m > 0 ? 'melayang' : 'terbenam'} ${Math.abs(m).toFixed(2)} m)`).join(', ')];
+}
+
 export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> = {}): Generator<Verdict> {
   const { show, dialog } = stage, main = Object.values(stage.people), all = [...main, ...stage.extras.map((e) => e.h)], still = new Set(o.still), sec = (t: number) => show.film(t) / 24;
   const part = o.only === undefined ? null : show.find(o.only), A = part?.from ?? 0, B = part ? part.from + part.len : show.length, mine = (t: number) => t >= A && t < B;

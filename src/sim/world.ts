@@ -10,7 +10,7 @@ import type { LookValues } from '../look/params';
 import type { LookLink } from '../look/runtime';
 import { toonGradient } from './toon';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
-import { mulberry32, smoothstep } from './mathx';
+import { mulberry32 } from './mathx';
 import { Kit, MatKey, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
 import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS, townFlora, townStone, townTreeLid } from './town';
@@ -28,7 +28,7 @@ import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { addTrails, lane } from './trails';
 import { buildRedrock } from './redrockBridge';
-import { REACH, approaches, channelAt } from './redrockReach';
+import { REACH, approaches, channelAt, sandEdge } from './redrockReach';
 import { FRONTIER_ROADS } from './frontier';
 import { portBank, DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
@@ -787,7 +787,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
       const z = pos.getZ(i) + cz;
       // Sisi pasir mengikuti teras timur sungai, bukan garis batas persegi.
       const fade = Math.max(0, 1 - (pos.getX(i) + W / 2) / 32);
-      const edge = redrock ? 36 * smoothstep(-102,-22,z) + 13*smoothstep(-152,-96,z) : 0;
+      const edge = redrock ? sandEdge(z, sx0) : 0;
       const x = pos.getX(i) + cx + edge * Math.max(0,1-(pos.getX(i)+W/2)/106) + fade * (5 + 3 * Math.sin(z * 0.107) + 1.8 * Math.sin(z * 0.28));
       pos.setX(i, x - cx);
       pos.setY(i, duneVisualY(x, z) - 0.9 * bayouMask(x, z));

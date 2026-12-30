@@ -17,6 +17,7 @@ import { mulberry32 } from './mathx';
 import type { MapInfo } from './world';
 import { MOUTH, caveSpots, caveZone, insideKarst, valleyEdge } from './karst';
 import { REDROCK_V6, channelAt, inReach } from './redrockReach';
+import { buildRedrockBanks } from './redrockBanks';
 import { linkSpots, linkZone } from './karstLinks';
 import { atHome, buildHomestead, HOME } from './homestead';
 import { FLOOR, CEDAR_DECK, buildGorge } from './gorge';
@@ -544,6 +545,7 @@ export function* buildTownSteps(kit: Kit, redrock = false): BuildSteps<void> {
   buildBayou(kit);
   yield 'Willow Gorge and railway';
   buildGorge(kit,redrock);
+  if (redrock) buildRedrockBanks(kit);
   buildCrossing(kit);
   yield 'Willow Bend Village';
   buildWillow(kit);

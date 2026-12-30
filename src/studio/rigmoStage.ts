@@ -3380,7 +3380,8 @@ export class RigmoStage {
       if (!actor.view.group.visible) continue;
       const id = this.horseOfRider(actor.id);
       const horse = id ? this.horseSlots.get(id) : null;
-      actor.view.contactShadow.visible = true;
+      // Film akting boleh mematikannya, misalnya untuk orang di atas papan sempit.
+      actor.view.contactShadow.visible = !actor.view.contactShadow.userData.off;
       if (!horse?.model.group.visible) continue;
       const pose = this.animEditor.finalPose(actor.id) ?? actor.view.baseWP;
       actor.view.contactShadow.visible = horse.mountCtrl.isActive && !horse.mountCtrl.isMounted;

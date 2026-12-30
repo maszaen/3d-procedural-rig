@@ -17,10 +17,6 @@ export const REDROCK_V6 = {
   panel: 3,
 };
 export const REACH = { x0: 88, x1: 216, z0: -146, z1: LAKE_Z };
-export const bankClearance: ClearZone[] = [
-  { x: 145, z: (REACH.z0 - 70) / 2, w: 86, d: -70 - REACH.z0 },
-  { x: 153, z: -20, w: 118, d: 100 },
-];
 const r = REDROCK_V6;
 export const approaches = () => [
   lane(6, [64, r.z], [84, r.z], [96, r.z], [r.x - r.span / 2, r.z]),
@@ -60,8 +56,31 @@ export function reachHeight(x: number, z: number) {
   const width = Math.max(2, Math.min(limit - half, span * (1 - abutment) + abutment * (50 - half - Math.sign(dx) * (center - r.x))));
   const t = smoothstep(0, width, d);
   const shelf = 0.045 * Math.sin(t * 22 + z * 0.12) + 0.09 * ripple;
-  return Math.min(0, level * (1 - t) * (1 + t * shelf));
+  // Menjelang air terjun bahu timurnya melandai. Tanah setinggi tebing di situ tinggal punggung setipis satu petak.
+  const low = dx > 0 ? 0.74 * smoothstep(43, 56, z) * (1 - smoothstep(12, 26, d)) : 0;
+  return Math.min(0, level * (1 - t * (1 - low)) * (1 + t * shelf));
 }
+/** Bibir tebing di potongan `z`: x tempat tanahnya mulai turun di sisi barat dan timur. */
+export function rimAt(z: number): [west: number, east: number] {
+  const { center } = channelAt(z), edge = (step: number) => {
+    let x = center;
+    while (x > REACH.x0 && x < REACH.x1 && reachHeight(x, z) < -0.05) x += step;
+    return x;
+  };
+  return [edge(-0.5), edge(0.5)];
+}
+/** Seberapa jauh tepi pasir gurun mundur dari `x0` supaya mulai tepat sesudah bibir timur sungai, juga di sekitar benteng. */
+export function sandEdge(z: number, x0: number) {
+  if (z < REACH.z0 - 8 || z > 62) return 0;
+  let far = 0;
+  for (const d of [-9, -5, 0, 5, 9]) far += Math.max(0, rimAt(Math.min(57, Math.max(REACH.z0 + 8, z + d)))[1] - x0 - 6) / 5;
+  return far * smoothstep(REACH.z0 - 8, REACH.z0 + 10, z);
+}
+/** Benda map lama yang berdiri di alur sungai baru tidak dibuat. Yang di atas bibirnya tetap: hutan, rel, dan benteng. */
+export const bankClearance: ClearZone[] = Array.from({ length: Math.ceil((58 - REACH.z0) / 4) }, (_, i) => {
+  const z = REACH.z0 + 4 * i + 2, at = [z - 2, z, z + 2].map(rimAt), west = Math.min(...at.map((r) => r[0])) - 1.2, east = Math.max(...at.map((r) => r[1])) + 1.2;
+  return { x: (west + east) / 2, z, w: east - west, d: 4 };
+}).concat({ x: r.x, z: r.z, w: r.span + 14, d: 16 });
 function bendNoise(z: number, dx: number) {
   return Math.sin(0.44 * z + Math.sign(dx)) + 0.6 * Math.sin(0.78 * z);
 }

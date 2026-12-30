@@ -27,8 +27,9 @@ function solid(toon: T.MeshToonMaterial) {
   return m;
 }
 
-/** Pantulan langit dan kilau matahari di atas warna air bawaan map (buih dan arusnya tetap). */
-function glaze(water: T.MeshStandardMaterial, sky: Sky, clock: T.IUniform<number>, mirror: T.IUniform<number>) {
+/** Pantulan langit dan kilau matahari di atas warna air bawaan map (buih dan arusnya tetap). `river` = air mengalir: riaknya lebih
+ *  halus di dekat mata, dan warna airnya sendiri lebih banyak tersisa. */
+function glaze(water: T.MeshStandardMaterial, sky: Sky, clock: T.IUniform<number>, mirror: T.IUniform<number>, river = false) {
   water.roughness = 0.62;
   water.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sky.uniforms, { lookClock: clock, lookMirror: mirror });
@@ -48,16 +49,19 @@ function glaze(water: T.MeshStandardMaterial, sky: Sky, clock: T.IUniform<number
         vec2 lkDrift = vec2(lookClock * .36, -lookClock * .24);
         vec2 lkWave = vec2(lkNoise(lookAt3.xz * vec2(1.2, 3.3) + lkDrift),
           lkNoise(mat2(.8, .56, -.56, .8) * lookAt3.xz * vec2(3.6, 1.1) - lkDrift)) - .5;
+        ${river ? `float lkNear = exp(-length(cameraPosition - lookAt3) / 34.);
+        vec2 lkFine = vec2(lkNoise(lookAt3.xz * vec2(4.3, 7.9) + lkDrift * 2.7), lkNoise(mat2(.6, -.8, .8, .6) * lookAt3.xz * vec2(9.7, 5.2) - lkDrift * 3.1)) - .5;
+        lkWave = lkWave * mix(1., .42, lkNear) + lkFine * .8 * lkNear;` : ''}
         vec3 lkUp = normalize(vec3(lkWave.x * .29, 1., lkWave.y * .19));
         vec3 lkBounce = reflect(-lkEye, lkUp);
         lkBounce.y = abs(lkBounce.y);
         float lkFresnel = .028 + .82 * pow(1. - clamp(dot(lkEye, lkUp), 0., 1.), 4.);
-        outgoingLight = mix(outgoingLight, skyLight(lkBounce), clamp((lkFresnel + .05) * lookMirror, 0., .9) * lkFlat);
+        outgoingLight = mix(outgoingLight, skyLight(lkBounce), clamp((lkFresnel + .05) * lookMirror, 0., .9) * lkFlat${river ? ' * .66' : ''});
         outgoingLight += skyGlow * vec3(1., 1.10061, 1.11253) * pow(max(dot(lkBounce, skySun), 0.), 260.) * 1.46 * lkFlat;
       }
       #include <opaque_fragment>`);
   };
-  water.customProgramCacheKey = () => 'look-water';
+  water.customProgramCacheKey = () => (river ? 'look-river' : 'look-water');
   water.needsUpdate = true;
 }
 
@@ -85,12 +89,14 @@ function pane(glass: T.MeshStandardMaterial, sky: Sky, mirror: T.IUniform<number
 export function createSurface(root: T.Object3D, sky: Sky) {
   const meshes: Array<[T.Mesh, T.Material | T.Material[]]> = [], ink: T.LineSegments[] = [];
   const swaps = new Map<T.MeshToonMaterial, T.MeshStandardMaterial>();
-  const clock = { value: 0 }, mirror = { value: 1 };
+  const clock = { value: 0 }, mirror = { value: 1 }, rivers = new Set<T.Material>();
   // `keepSurface` = tokoh di dalam map yang tetap digambar seperti pemeran film.
   const visit = (o: T.Object3D) => {
     if (o.userData.keepSurface) return;
     if (o instanceof T.LineSegments && !o.userData.keepLines) ink.push(o);
     if (o instanceof T.Mesh && [o.material].flat().some((m) => m instanceof T.MeshToonMaterial)) meshes.push([o, o.material]);
+    // Sungai yang bahannya sudah realistis memantulkan langit yang sama dengan air lain di map itu.
+    if (o instanceof T.Mesh) for (const m of [o.material].flat()) if (m instanceof T.MeshStandardMaterial && m.name === 'water' && m.userData.mirror && !rivers.has(m)) { rivers.add(m); glaze(m, sky, clock, mirror, true); }
     o.children.forEach(visit);
   };
   visit(root);

@@ -89,8 +89,13 @@ Area x −146…−84, z −32…26. Gerbang papan RANCH di (−83.8, 0).
 - Peternakan **berpagar keliling** (x −146…−84, z −32…26); satu-satunya jalan masuk = gerbang RANCH x −84 (tiang z ±3.4).
 
 ## Jalan Redrock, jembatan besar, ngarai
-- Jalan z 22.5 ±2.5 dari x 64 ke timur. Sungai besar x 140…172, z −28…30.
-- Jembatan Besar Redrock: dek x 134…178, y 3.2, papan nama di (133.3, 22.5) & (178.7, 22.5); tanjakan 12 m tiap sisi.
+- Jalan z 22.5 ±2.5 dari x 64 ke timur.
+- **Sejak Copper Valley 6** (project yang memakai `copper_valley@6` ke atas; `src/sim/redrockReach.ts` sumber angkanya): sungainya di dasar lembah, muka air
+  y −14.28 di jembatan, lebar 62 m, dalam 11.5 m. Bibir lembahnya `rimAt(z)`, penampang airnya `channelAt(z)`, tinggi tanahnya `reachHeight(x, z)`.
+- **Jembatan Besar Redrock (6+)**: dek x 102…210, **y 0.12**, z 19.15…25.85 (pagar di z ±3.35 dari 22.5), rangka baja x 120…192, gapura berpapan REDROCK 1887 dan
+  lampu di x 129 & 183, pilar batu di x 120 & 192. Celah pagar untuk papan hukuman x 148.5…150 di sisi selatan.
+- Sejak versi 7 tepinya berisi (`src/sim/redrockBanks.ts`): hutan di bibir barat, pohon jarang di bibir timur, longsoran batu, semak, alang-alang di garis air.
+- Project lama (`@5` ke bawah): dek x 134…178, y 3.2, sungai x 140…172, tanjakan 12 m tiap sisi.
 - Ngarai: x 219.5 ±2.5, dari tikungan (z ~22) ke utara (−z) sampai gerbang benteng z −74. Dinding mesa di kedua sisi.
 - Batu besar (padat): (215.4, 6) · (224.1, −9) · (223.0, −17) · (215.1, −35) · (223.4, −47).
 
@@ -116,7 +121,7 @@ Teleport lengkap (Willow Bend, Karst Timur, Granite City, Port Belle Rive, dan l
 **Air Terjun Redrock** tepat di hilir jembatan besar: bibirnya di z 58 (31 m dari tepi dek), jatuh 160 m sampai z 94. Sungainya menyempit dari 32 m di
 bawah jembatan jadi 7 m di bibir. Orang yang hanyut dari jembatan selalu berakhir di sini, jadi tepi sungai di hilir jembatan bukan jalan kabur: dari dek
 semuanya kelihatan sampai ±130 m.
-- **Birai di balik air terjun** x 149…163, z 57…62.6, lantai y −6.6. Tertutup bibir sungai dari jembatan. Mulut lorong menghadap selatan di z ±56.
+- **Birai di balik air terjun** x 149…163, z 57…62.6, lantai y −21.7 (versi 5 ke bawah: −6.6). Tertutup bibir sungai dari jembatan. Mulut lorong menghadap selatan di z ±56.
 - **Lorong turun** (`falls`, 699 m) → dinding barat gua Karst Timur di z 339, y −270 → Pillar Hall → **lorong naik** (`climb`, 690 m) dari z 482, y −315.
 - **Sky Hole** (152, 792), jari-jari 20 m, dasar y −39, birai melingkar naik dari timur laut lewat utara, barat, selatan, keluar di sisi tenggara (170, 804).
 - **Forest Homestead** (150, 1046): rumah sendirian di hutan balik Granite Pass, muka menghadap utara (−z), kebun bunga z 1010…1040, ayunan timur, sumur

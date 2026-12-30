@@ -3,7 +3,7 @@
  "version": 4,
  "title": "At First Light",
  "customCurvePresets": [],
- "savedAt": "2026-12-30T02:19:39.697Z",
+ "savedAt": "2026-12-30T02:39:20.416Z",
  "maps": [
   {
    "base": "town_v6",
@@ -86,7 +86,7 @@
    ],
    "id": "map_copper_valley",
    "name": "Copper Valley",
-   "from": "copper_valley@6",
+   "from": "copper_valley@7",
    "look": "wpit07"
   }
  ],

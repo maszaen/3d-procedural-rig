@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { Line3, Vector3 } from 'three';
-import { filmRules, type RuleOpts, type Verdict } from '../src/studio/acting/rules';
+import { filmRules, groundRule, type RuleOpts, type Verdict } from '../src/studio/acting/rules';
 import type { Stage } from '../src/studio/acting/stage';
 import { stage as bridge } from '../projects/at_first_light/skrip/jembatan/panggung';
 import '../projects/at_first_light/skrip/jembatan/set';
@@ -14,13 +14,18 @@ import { lift } from '../projects/at_first_light/skrip/lolos/set';
 import { waterEntry } from '../src/assets/waterEntry';
 import { RagdollSim } from '../src/sim/ragdoll';
 import { DIM } from '../src/sim/dims';
+import { buildSpecTerrain } from '../src/sim/worlds';
 import '../projects/at_first_light/skrip/semalam/set';
 
 function referencePosition(id: string,t: number) {
   const q = track.samples[t-track.from];
   if (id === 'jack' && q && t >= OFF) return new Vector3(0,q[11],q[10]);
 }
-const FILMS: Record<string, [Stage, RuleOpts]> = { lolos: [escape as unknown as Stage, { crowd: 0, referencePosition }], jembatan: [bridge as unknown as Stage, { crowd: 0 }], semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }] };
+const FILMS: Record<string, [stage: Stage, rules: RuleOpts, aloft: string[]]> = {
+  lolos: [escape as unknown as Stage, { crowd: 0, referencePosition }, ['jack', 'sersan']],
+  jembatan: [bridge as unknown as Stage, { crowd: 0 }, ['jack', 'sersan', 'rekrut']],
+  semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }, ['@rumah']],
+};
 const job = process.env.RIGMO_ADEGAN;
 if (job) {
   const [film, only] = job.split('/'), [stage, o] = FILMS[film];
@@ -33,7 +38,11 @@ const check = (ok: boolean, name: string, detail = '') => {
   if (!ok) bad++;
   console.log(`${ok ? 'ok   ' : 'GAGAL'} ${name}${detail ? '  ' + detail : ''}`);
 };
-for (const [film, [stage]] of Object.entries(FILMS)) {
+// Tanah map yang dipakai film ini. Kalau mapnya berubah, orang yang jadi melayang atau terbenam ketahuan di sini.
+const land = buildSpecTerrain(JSON.parse(readFileSync('projects/at_first_light/project.json', 'utf8')).maps[0]);
+for (const [film, [stage, , aloft]] of Object.entries(FILMS)) {
+  const [ok, name, detail] = groundRule(stage, (x, z, y) => land.heightAt(x, z, y), aloft);
+  check(ok, `${film}: ${name}`, detail);
   const scene = JSON.parse(readFileSync(`projects/at_first_light/scenes/${stage.id}.json`, 'utf8'));
   check(scene.duration === stage.show.film24, `${film}: panjang scene sama dengan kodenya`, `${scene.duration} dan ${stage.show.film24} frame, ${stage.show.takes.length} gambar`);
 }

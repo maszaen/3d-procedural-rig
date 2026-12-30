@@ -137,7 +137,7 @@ show.scene('lari', (f) => {
     { f: 0, name: 'gate', fstop: 5.6, shake: 0.005, cam: [{ f: 0, eye: [24.0, 0.85, 45.8], at: (t) => v(20.2, 1.6, 31.5).lerp(face(-0.15)(t), ramp(GATE + 8, GATE + 26, t)), mm: 32 }] },
     { f: rel(OUT), name: 'canyon', fstop: 4, shake: 0.003, cam: [{ f: rel(OUT), eye: [22.6, 1.5, 108], at: (t) => face(-0.25)(t), mm: 165 }] },
     { f: rel(DEEP), name: 'beside him', fstop: 2.8, shake: 0.007, cam: [{ f: rel(DEEP), eye: beside, at: (t) => face(-0.14)(t), mm: 32 }] },
-    { f: rel(BEND), name: 'the bend', fstop: 5.6, shake: 0.004, cam: [{ f: rel(BEND), eye: [17.4, 1.05, 131.2], at: (t) => face(-0.2)(t), mm: 44 }] },
+    { f: rel(BEND), name: 'the bend', fstop: 5.6, shake: 0.004, cam: [{ f: rel(BEND), eye: [17.9, 1.1, 129.5], at: (t) => face(-0.2)(t), mm: 42 }] },
     { f: rel(ROAD) + 27, name: 'long bridge', fstop: 4, shake: 0.002, cam: [{ f: rel(ROAD) + 27, eye: [-62.5, DECK.y + 1.5, DECK.z + 0.55], at: (t) => face(-0.35)(t), mm: 135 }] },
     { f: rel(AHEAD), name: 'lights ahead', fstop: 5, shake: 0.004, cam: [{ f: rel(AHEAD), eye: [-46.8, DECK.y + 1.45, DECK.z + 1.0], at: [-60, DECK.y + 1.15, DECK.z - 0.1], mm: 33 }] },
     { f: rel(FACE), name: 'trapped', fstop: 2.5, shake: 0.007, cam: [{ ...single(jack, jam, rel(FACE) + 4, { f: rel(FACE), size: 'close', from: 24, mm: 50, x: 0.14 }), via: 'line' }, single(jack, jam, rel(FACE) + 4, { f: LEN, size: 'close', from: 24, mm: 50, x: 0.14, tight: 1.08 })] },

@@ -225,6 +225,17 @@ export function buildRedrock(parent: T.Group, walkables: T.Object3D[], grass: T.
       for (const s of [-1, 1]) girder(iron, floorLines[i - 1], H - 1.22, Z * s, x, H - 1.22, -Z * s, 0.116);
   }
 
+  // Kedua ujungnya: tiang batu menutup ujung gelagar dan pagar, dan papan landai dari jalan ke dek.
+  for (const side of [-1, 1]) {
+    for (const k of [-1, 1]) {
+      const x = side * (A + 0.17), z = k * 3.74;
+      box(stone, x, H + 0.34, z, 0.7, 1.62, 1.06);
+      box(cap, x, H + 1.21, z, 0.86, 0.13, 1.22);
+      box(cap, x, H + 1.32, z, 0.52, 0.1, 0.8);
+    }
+    for (let i = 0; i < 5; i++) box(oak, side * (A + 0.17 + i * 0.3), H * (1 - (i + 0.5) / 5) - 0.045, 0, 0.292, 0.1, 6.3, -side * Math.atan(H / 1.5));
+  }
+
   // Profil baja tersusun dari dua sayap dan pelat pengikat bersilang.
   // Offset sepanjang normal batang dalam bidang rangka menjaga semua sumbu melewati pin.
   function member(a: Joint, b: Joint, z: number, height: number, depth: number) {
@@ -434,25 +445,6 @@ export function buildRedrock(parent: T.Group, walkables: T.Object3D[], grass: T.
   bed.name = 'Redrock · riverbed';
   bed.userData.noChunk = true;
   walkables.push(bed);
-  const shoreRandom = mulberry32(433);
-  const stones = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), cap, 1200);
-  const pebble = new T.Object3D();
-  for (let i = 0; i < stones.count; i++) {
-    const z = z0 + 18 + shoreRandom() * (z1 - z0 - 20),
-      section = channelAt(z);
-    const s = shoreRandom() < 0.5 ? -1 : 1,
-      distance = shoreRandom() ** 2 * 15 - 1;
-    const x = section.center + s * (section.half + distance);
-    const size = 0.05 + shoreRandom() ** 3 * (distance > 5 ? 1.75 : 0.86);
-    pebble.position.set(x - r.x, reachHeight(x, z) - size * 0.24, z - r.z);
-    pebble.scale.set(size * 1.32, size * 0.78, size * 1.45);
-    pebble.rotation.set(shoreRandom() * 0.41, shoreRandom() * 6, shoreRandom() * 0.55);
-    pebble.updateMatrix();
-    stones.setMatrixAt(i, pebble.matrix);
-    stones.setColorAt(i, tint.setRGB(0.95, 0.69, 0.49).multiplyScalar(0.44 + shoreRandom() * 0.66));
-  }
-  stones.receiveShadow = true;
-  group.add(stones);
   return {
     ready: Promise.all(pending).then(() => undefined),
     dispose() {

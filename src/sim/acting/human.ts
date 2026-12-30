@@ -1153,7 +1153,7 @@ export class Human {
       const thin = 1 / Math.sqrt(k);
       for (const seg of [view.upper[i], view.fore[i]]) { seg.scale.x *= thin; seg.scale.z *= thin; }
     }
-    if (!this.elastic) { this.drawHands(t, view); view.contactShadow.visible = this.spot; swell(view, this.breath(t)); }
+    if (!this.elastic) { this.drawHands(t, view); view.contactShadow.visible = this.spot; view.contactShadow.userData.off = !this.spot; swell(view, this.breath(t)); }
     const hat = headGroup.getObjectByName('Hat');
     if (hat) {
       const r = (hat.userData.rest ??= { y: hat.position.y, x: hat.rotation.x, z: hat.rotation.z });

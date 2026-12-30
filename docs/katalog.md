@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (133)
+- [Alat kode](#alat-kode) (136)
 
 ## Base map
 
@@ -861,6 +861,7 @@ Daftar baru di `src/catalog.ts`.
 | `growBump` | `src/studio/acting/gags.ts` | Lawakan siap pakai: benjol yang mengangkat topi. Di berkas yang sama: telur atau pai di muka (`stickOnFace`) dan judul yang melompat (`bouncyTitle`). |
 | `irisOut` | `src/assets/cartoonFx.ts` | Lingkaran penutup film bisu. Di berkas yang sama: kilau (`glint`, `twinkle`) dan sinar benda ajaib (`rays`). |
 | `filmRules` | `src/studio/acting/rules.ts` | Aturan film akting yang bisa diukur: gerak menyambung, pijakan, jatuh yang berat, badan tidak menembus benda padat, tatapan dan tangan sampai ke sasarannya, siku dan badan tidak meloncat satu frame, dialog, latar ramai, dan ekspresi. |
+| `groundRule` | `src/studio/acting/rules.ts` | Memeriksa bahwa semua orang di film berdiri di tanah map yang sebenarnya, supaya film ketahuan rusak kalau mapnya berubah. |
 | `soundSchedule` | `src/sim/acting/schedule.ts` | Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya. |
 | `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
 | `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |
@@ -889,6 +890,8 @@ Daftar baru di `src/catalog.ts`.
 | `solveExcavatorIK` | `src/sim/vehicles/excavatorIK.ts` | Lengan excavator mengikuti titik ujung gigi bucket. |
 | `TipPathDriver` | `src/sim/vehicles/excavatorIK.ts` | Excavator menggali menurut jalur yang dijadwalkan. |
 | `buildSpecTerrain` | `src/sim/worlds.ts` | Tanah dan dinding sebuah map tanpa gambar, untuk mengukur tempat dari skrip. |
+| `rimAt` | `src/sim/redrockReach.ts` | Bibir lembah Sungai Redrock di potongan z mana pun. Pasangannya `channelAt` (muka air) dan `reachHeight` (tinggi tanah). |
+| `buildRedrockBanks` | `src/sim/redrockBanks.ts` | Mengisi tepi sungai yang dalam: batu di garis air, longsoran di lereng, alang-alang, semak, dan pohon di bibirnya. |
 | `NavSystem` | `src/sim/nav.ts` | Mencari jalan kaki antar titik, termasuk lantai atas dan gua. |
 | `Locomotion` | `src/sim/locomotion.ts` | Badan yang berjalan, berlari, melompat, dan jongkok. Sama untuk Playtest dan film. |
 | `HorseLocomotion` | `src/sim/horseLocomotion.ts` | Kuda dari jalan sampai gallop, rem, dan lompat. |

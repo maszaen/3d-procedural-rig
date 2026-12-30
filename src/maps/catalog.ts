@@ -32,8 +32,9 @@ const ENTRIES: Entry[] = [
     // Versi 2 sampai 4 hanya gambarnya yang membaik. Versi 5 menambah tempat: gua Karst Timur tembus ke atas di dua ujung
     // (karstLinks.ts) dan sebuah rumah di hutan balik gunung (homestead.ts). Kota dan semua yang lama tetap di tempatnya.
     // Versi 6 memperdalam aliran hingga ambang air terjun. Dunia town asli tetap untuk project versi lama.
+    // Versi 7 mengisi tepinya (redrockBanks.ts): hutan di bibir barat, batu, semak, dan alang-alang. Jembatan dan sungainya sama.
     id: 'copper_valley',
-    version: 6,
+    version: 7,
     name: 'Copper Valley',
     about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, the 108 m Redrock truss bridge, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest.',
     spec: {

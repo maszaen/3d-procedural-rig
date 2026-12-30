@@ -193,6 +193,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
   const flow = tex.clone();
   flow.repeat.set(1, 1);
   const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
+  water.userData.mirror = !!cut;
   const face = cliff(new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 }), 'mossy', { snow: true }), land = new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1 });
   const sprayUpdates: Array<(time: number) => void> = [];
   for (const r of [WEST, EAST]) {
