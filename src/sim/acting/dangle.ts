@@ -21,8 +21,10 @@ export interface DangleOpts {
   weight?: number;
   /** Kekuatan angin (m/dtk²) dan arahnya. */
   wind?: number; windDir?: [number, number, number];
-  /** Seberapa cepat ayunannya mereda, 0..1 per frame. */
-  drag?: number;
+  /** Seberapa cepat ayunannya mereda, 0..1 per frame. Boleh berubah: di dalam air 0,35. */
+  drag?: number | ((t: number) => number);
+  /** Tarikan ke bawah, m/dtk². Tanpa ini 9,81. Minus = mengapung. */
+  gravity?: (t: number) => number;
   /** Permukaan yang tidak boleh ditembus: geser titiknya keluar. Dipanggil untuk tiap ruas. */
   keepOut?: (p: T.Vector3, t: number) => void;
   seed?: number;
@@ -58,12 +60,12 @@ export class Dangle {
     return q;
   }
   private step({ p, old }: Run, a: T.Vector3, b: T.Vector3, t: number, clock: number) {
-    const { o, n } = this, dt = 1 / 24 / SUB, damp = (1 - (o.drag ?? 0.03)) ** (1 / SUB), long = typeof o.length === 'number' ? o.length : o.length(t), seg = long / (n - 1), d = new T.Vector3();
+    const { o, n } = this, dt = 1 / 24 / SUB, damp = (1 - (typeof o.drag === 'function' ? o.drag(t) : o.drag ?? 0.03)) ** (1 / SUB), g = o.gravity ? o.gravity(t) : 9.81, long = typeof o.length === 'number' ? o.length : o.length(t), seg = long / (n - 1), d = new T.Vector3();
     const gust = (o.wind ?? 0) * (0.35 + 0.65 * smoothNoise(clock * 0.9, o.seed ?? 3)), push = d.set(...(o.windDir ?? [1, 0, 0.3])).normalize().multiplyScalar(gust * dt * dt).clone();
     for (let i = 1; i < n; i++) {
       if (o.to && i === n - 1) continue;
       d.subVectors(p[i], old[i]).multiplyScalar(damp); old[i].copy(p[i]);
-      p[i].add(d).add(push); p[i].y -= 9.81 * dt * dt;
+      p[i].add(d).add(push); p[i].y -= g * dt * dt;
     }
     for (let k = 0; k < 22; k++) {
       p[0].copy(a); if (o.to) p[n - 1].copy(b);

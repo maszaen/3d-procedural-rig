@@ -53,11 +53,31 @@ function glaze(water: T.MeshStandardMaterial, sky: Sky, clock: T.IUniform<number
         vec2 lkFine = vec2(lkNoise(lookAt3.xz * vec2(4.3, 7.9) + lkDrift * 2.7), lkNoise(mat2(.6, -.8, .8, .6) * lookAt3.xz * vec2(9.7, 5.2) - lkDrift * 3.1)) - .5;
         lkWave = lkWave * mix(1., .42, lkNear) + lkFine * .8 * lkNear;` : ''}
         vec3 lkUp = normalize(vec3(lkWave.x * .29, 1., lkWave.y * .19));
+        ${river ? `if (cameraPosition.y < lookAt3.y) {
+          // Dari dalam air: langit hanya kelihatan di lingkaran di atas kepala, dibengkokkan gelombang. Di luarnya cermin yang gelap.
+          vec3 lkSkin = normalize(vec3(lkWave.x * .62 + lkFine.x * .3, 1., lkWave.y * .5 + lkFine.y * .3));
+          vec3 lkAir = refract(-lkEye, -lkSkin, 1.333);
+          float lkPass = 0.; vec3 lkAbove = vec3(0.);
+          if (dot(lkAir, lkAir) > .001) {
+            lkPass = .97 * (1. - pow(1. - clamp(lkAir.y, 0., 1.), 4.));
+            lkAbove = skyLight(normalize(vec3(lkAir.x, max(.02, lkAir.y), lkAir.z))) * 1.35 + skyGlow * (.5 * pow(max(dot(lkAir, skySun), 0.), 40.) + 2.6 * pow(max(dot(lkAir, skySun), 0.), 400.));
+            // Jembatannya di atas sana: pita gelap.
+            vec2 lkDeck = lookAt3.xz + lkAir.xz * ((.1 - lookAt3.y) / max(.06, lkAir.y));
+            lkAbove *= 1. - .84 * (1. - smoothstep(3.1, 3.8, abs(lkDeck.y - 22.5))) * (1. - smoothstep(53., 55., abs(lkDeck.x - 156.)));
+          }
+          #ifdef USE_FOG
+            vec3 lkUnder = fogColor * (.72 + .5 * lkNear * (lkWave.x + lkWave.y + .5));
+          #else
+            vec3 lkUnder = vec3(.05, .16, .18);
+          #endif
+          outgoingLight = mix(lkUnder, lkAbove, lkPass * lkFlat);
+        } else {` : ''}
         vec3 lkBounce = reflect(-lkEye, lkUp);
         lkBounce.y = abs(lkBounce.y);
         float lkFresnel = .028 + .82 * pow(1. - clamp(dot(lkEye, lkUp), 0., 1.), 4.);
         outgoingLight = mix(outgoingLight, skyLight(lkBounce), clamp((lkFresnel + .05) * lookMirror, 0., .9) * lkFlat${river ? ' * .66' : ''});
         outgoingLight += skyGlow * vec3(1., 1.10061, 1.11253) * pow(max(dot(lkBounce, skySun), 0.), 260.) * 1.46 * lkFlat;
+        ${river ? '}' : ''}
       }
       #include <opaque_fragment>`);
   };

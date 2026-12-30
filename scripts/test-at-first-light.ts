@@ -3,26 +3,26 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { Line3, Vector3 } from 'three';
 import { filmRules, groundRule, type RuleOpts, type Verdict } from '../src/studio/acting/rules';
 import type { Stage } from '../src/studio/acting/stage';
 import { stage as bridge } from '../projects/at_first_light/skrip/jembatan/panggung';
 import '../projects/at_first_light/skrip/jembatan/set';
 import { stage as night } from '../projects/at_first_light/skrip/semalam/panggung';
-import { stage as escape, jack, sergeant, OFF, IMPACT, CLEAR, LIFT, FREE, FLICK, bonds, track, WATER } from '../projects/at_first_light/skrip/lolos/panggung';
-import { lift } from '../projects/at_first_light/skrip/lolos/set';
-import { waterEntry } from '../src/assets/waterEntry';
-import { RagdollSim } from '../src/sim/ragdoll';
+import { jack, level, LIP, stage as escape } from '../projects/at_first_light/skrip/lolos/panggung';
+import '../projects/at_first_light/skrip/lolos/set';
+import { SNAP } from '../projects/at_first_light/skrip/lolos/e_pisau';
+import { DIVE } from '../projects/at_first_light/skrip/lolos/g_asap';
+import { HIT, IN, OUT, WET } from '../projects/at_first_light/skrip/lolos/f_jatuh';
+import { lines, noose } from '../projects/at_first_light/skrip/lolos/badan';
+import { EXIT } from '../projects/at_first_light/skrip/lolos/bibir';
+import { YANK } from '../projects/at_first_light/skrip/lolos/h_arus';
+import { FREE, GRAB, LIFT } from '../projects/at_first_light/skrip/lolos/i_kapten';
 import { DIM } from '../src/sim/dims';
 import { buildSpecTerrain } from '../src/sim/worlds';
 import '../projects/at_first_light/skrip/semalam/set';
 
-function referencePosition(id: string,t: number) {
-  const q = track.samples[t-track.from];
-  if (id === 'jack' && q && t >= OFF) return new Vector3(0,q[11],q[10]);
-}
 const FILMS: Record<string, [stage: Stage, rules: RuleOpts, aloft: string[]]> = {
-  lolos: [escape as unknown as Stage, { crowd: 0, referencePosition }, ['jack', 'sersan']],
+  lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: true, aside: ['i_bangun'] as never[] }, ['jack', 'sersan', '@kapten turun', '@dapat juga', '@lilit', '@ayo naik', '@rumahnya', '@sejengkal', '@anak saya', '@lepas jerat', '@lingkaran kosong', '@tidak ada yang selamat']],
   jembatan: [bridge as unknown as Stage, { crowd: 0 }, ['jack', 'sersan', 'rekrut']],
   semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }, ['@rumah']],
 };
@@ -46,112 +46,33 @@ for (const [film, [stage, , aloft]] of Object.entries(FILMS)) {
   const scene = JSON.parse(readFileSync(`projects/at_first_light/scenes/${stage.id}.json`, 'utf8'));
   check(scene.duration === stage.show.film24, `${film}: panjang scene sama dengan kodenya`, `${scene.duration} dan ${stage.show.film24} frame, ${stage.show.takes.length} gambar`);
 }
-// Lolos. Periksa ruang bebas jerat dan urutan gerak di dunia, terlepas dari sudut kamera.
-check(FLICK < FREE && bonds.slip.at(FLICK) === 0 && bonds.slip.at(LIFT) === 1, 'lolos: tangan baru lepas setelah lontaran');
-let gap = Infinity;
-for (let f = LIFT + 4; f <= OFF + 10; f++) {
-  const loop = lift(f),
-    head = jack.part('head', f);
-  for (let i = 0; i < 64; i++) gap = Math.min(gap, head.distanceTo(loop.ring((i * Math.PI) / 32)));
-}
-check(gap > DIM.headR + 0.0155, 'lolos: jerat melewati kepala', gap.toFixed(3) + ' m dari pusat kepala');
-// bones() mengembalikan ruang pijakan. Pindahkan ke dunia untuk membandingkannya dengan jerat.
-let clearance = Infinity;
-for (let t = OFF; t <= OFF + 12; t += 0.5) {
-  const loop = lift(t),
-    m = jack.space!(t),
-    nearest = new Vector3();
-  const ring = Array.from({ length: 64 }, (_, i) => loop.ring((i * Math.PI) / 32));
-  for (const [, a, b, radius] of jack.bones(t)) {
-    const bone = new Line3(a.applyMatrix4(m), b.applyMatrix4(m));
-    for (const p of ring) clearance = Math.min(clearance, bone.closestPointToPoint(p, true, nearest).distanceTo(p) - radius - 0.0155);
-  }
-}
-check(clearance > 0, 'lolos: tubuh melewati jerat kosong saat salto', clearance.toFixed(3) + ' m');
-const frames = Array.from({ length: IMPACT - track.from + 1 }, (_, i) => i + track.from);
-const inverted = frames.find((f) => jack.part('head', f).y < jack.part('pelvis', f).y - 0.44);
-check(CLEAR < OFF && !!inverted && inverted > OFF, 'lolos: kepala di bawah pinggul saat salto', 'F' + inverted);
-const ref = track.samples,
-  entry = ref[IMPACT - track.from];
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const tilt = (q: number[]) => Math.atan2(0.28 * Math.sin(q[3]) + 0.22 * Math.sin(q[4]), 0.28 * Math.cos(q[3]) + 0.22 * Math.cos(q[4]));
-let error = 0,
-  pathError = 0,
-  spin = 0,
-  lastAngle = 0;
-for (const f of frames.slice(9)) {
-  const q = ref[f - track.from],
-    world = jack.space!(f),
-    bones = jack.bones(f);
-  const angle = (index: number, reverse = false) => {
-    const [, a, b] = bones[index],
-      v = b.clone().sub(a).transformDirection(world);
-    if (reverse) v.negate();
-    return Math.atan2(v.y, v.z);
-  };
-  const torso = tilt(q);
-  const actual = angle(0);
-  if (lastAngle) spin += wrap(actual - lastAngle);
-  lastAngle = actual;
-  error = Math.max(error, Math.abs(wrap(actual - torso)));
-  for (const i of [0, 6]) {
-    for (const [k, target, back] of [
-      [2, 6, false],
-      [3, 7, false],
-      [5, 2, true],
-      [6, 1, true],
-      [7, 0, true],
-    ] as const)
-      error = Math.max(error, Math.abs(wrap(angle(k + i, back) - q[target])));
-  }
-  if (f > OFF) {
-    const hip = jack.part('pelvis', f);
-    pathError = Math.max(pathError, Math.abs(hip.y - WATER - q[9]), Math.abs(hip.z - escape.origin[2] - 2.42 - q[8]));
-  }
-}
-// Tubuh sudah condong pada awal rekaman. Hitung jumlah putaran setelah mengurangi selisih postur kedua ujung.
-const turns = (spin - wrap(tilt(entry) - tilt(ref[9]))) / (2 * Math.PI);
-check(
-  track.n === 1 && track.height === 15 && track.pose === 'tuck' && Math.abs(turns + 1) < 1e-5,
-  'lolos: satu putaran mundur',
-  ((spin * 180) / Math.PI).toFixed(2) + '°'
-);
-check(
-  error < 1e-5 && pathError < 0.12,
-  'lolos: tulang dan pinggul mengikuti rekaman 1× Tekuk',
-  error.toFixed(5) + ' rad, ' + pathError.toFixed(3) + ' m'
-);
-check(
-  Math.abs(track.meta.L0 - 27.665946) < 1e-5 &&
-    Math.abs(track.meta.tWater - track.meta.tOff - 1.514) < 1e-6 &&
-    Math.abs(Math.hypot(entry[12], entry[13]) - 16.826) < 0.03,
-  'lolos: momentum awal, waktu terbang dan laju masuk air dari simulasi'
-);
-const water = waterEntry(new Vector3(), new Vector3(0, entry[13], entry[12]));
-water.update(0);
-check(!water.group.visible, 'lolos: tidak ada percikan sebelum sepatu masuk air');
-water.update(0.22);
-const spray = water.group.children.find((x) => 'instanceMatrix' in x) as import('three').InstancedMesh;
-const positions = spray.instanceMatrix.array.slice();
-water.update(0.42);
-water.update(0.22);
-check(
-  spray.count > 0 &&
-    positions
-      .slice(0, spray.count * 16)
-      .every((x, i) => Number.isFinite(x) && x === spray.instanceMatrix.array[i] && (i % 16 !== 13 || x >= 0)),
-  'lolos: percikan di atas air identik saat diputar mundur'
-);
-check(sergeant.part('RF', OFF).distanceTo(sergeant.part('RF', FLICK)) < 0.03, 'lolos: sersan masih menahan papan');
-// LF dan RF adalah sendi pergelangan. Kontak pertama saat jinjit ada di ujung sepatu.
-const rig = new RagdollSim();
-for (const side of [0, 1]) {
-  const sole = (t: number) => jack.bones(t)[7 + side * 6][2].applyMatrix4(jack.space!(t)).y - rig.pts[9 + side].r;
-  check(
-    sole(IMPACT - 1) > WATER + 0.2 && Math.abs(sole(IMPACT) - WATER) < 0.002 && sole(IMPACT + 1) < WATER && jack.part('head', IMPACT).y > WATER + 1,
-    'lolos: ujung sepatu masuk air lebih dulu ' + (side ? 'kanan' : 'kiri'),
-    (sole(IMPACT) - WATER).toFixed(4) + ' m'
-  );
+// Lolos. Badan Jack dari papan yang jatuh sampai bibir air terjun satu simulasi: berat, air, dan talinya harus masuk akal.
+{
+  const show = escape.show, f = (name: string) => show.find(name).f, spot = (part: 'head' | 'pelvis' | 'chest' | 'LF' | 'RF', t: number) => escape.inSet(jack.part(part, t));
+  const loose = Array.from({ length: Math.floor((LIFT - 1) / 12) }, (_, i) => i * 12).filter((t) => t >= noose.o.from && noose.o.off?.(t));
+  check(!loose.length, 'lolos: jeratnya tidak pernah lepas dari lehernya sebelum ia melepasnya sendiri', loose.slice(0, 5).join(', '));
+  let sway = 0; const hang = spot('pelvis', f('mati')(90));
+  for (let t = f('mati')(90); t < f('jangan gerak')(0); t += 6) { const p = spot('pelvis', t); sway = Math.max(sway, Math.hypot(p.x - hang.x, p.z - hang.z)); }
+  check(sway < 0.2, 'lolos: di ujung tali badannya diam', `${sway.toFixed(3)} m`);
+  const drop = spot('pelvis', SNAP).y - spot('pelvis', IN - 1).y, free = 0.5 * 9.81 * ((IN - 1 - SNAP) / 24) ** 2;
+  check(Math.abs(drop - free) < 0.8 && HIT > 38 && HIT < 46, 'lolos: jatuhnya jatuh bebas', `${drop.toFixed(1)} m dalam ${((IN - SNAP) / 24).toFixed(2)} dtk, hitungannya ${free.toFixed(1)} m`);
+  check(spot('pelvis', IN).y - Math.max(spot('LF', IN).y, spot('RF', IN).y) > 0.6, 'lolos: masuk air dengan kaki lebih dulu');
+  // Gambarnya boleh berganti, orangnya tidak pernah pindah: letak badannya menyambung dari satu frame ke frame berikutnya.
+  let jump = 0, where = 0;
+  for (let t = WET + 1; t < DIVE; t++) { const d = spot('pelvis', t).distanceTo(spot('pelvis', t - 1)); if (d > jump) { jump = d; where = t; } }
+  check(jump < 0.72, 'lolos: di antara gambar di dalam air dan di permukaan ia tidak berpindah', `${jump.toFixed(2)} m di F${where}, potongannya di F${OUT}`);
+  let far = 0;
+  for (let t = YANK + 6; t < GRAB; t += 3) far = Math.max(far, jack.part('chest', t).distanceTo(escape.world(EXIT)));
+  check(far < 2.0, 'lolos: talinya menahan dia di bibir', `${far.toFixed(2)} m dari celah batunya`);
+  // Lingkaran jeratnya lewat di luar kepala, sampai benar-benar di depan dadanya.
+  let gap = Infinity;
+  for (let t = LIFT + 6; t < FREE; t++) { const off = noose.o.off!(t)!, head = jack.part('head', t); for (let i = 0; i < 48; i++) gap = Math.min(gap, head.distanceTo(off.ring((i * Math.PI) / 24)) / DIM.headR); }
+  check(gap > 0.98, 'lolos: jeratnya lewat di luar kepala', `${gap.toFixed(2)} kali jari-jari kepala`);
+  const gone = spot('pelvis', FREE + 40);
+  check(gone.z > LIP && gone.y < level(gone.x, LIP - 0.2) - 4, 'lolos: sesudah dilepas arusnya membawa dia lewat bibir', `${gone.y.toFixed(1)} m`);
+  let torn = 0;
+  for (let t = WET; t < FREE - 1; t += 5) { let now = lines[0]; for (const q of lines) if (t >= q.from) now = q; const p = now.at(t); for (let i = 1; i < p.length; i++) torn = Math.max(torn, p[i].distanceTo(p[i - 1])); }
+  check(torn < 0.62, 'lolos: talinya tidak pernah melar atau putus', `ruas terpanjang ${torn.toFixed(2)} m`);
 }
 /** Satu adegan di proses lain: keputusan tiap aturannya. */
 const measure = (name: string) => new Promise<Verdict[]>((done) => {

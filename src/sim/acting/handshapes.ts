@@ -30,6 +30,12 @@ export const HAND_SHAPES = {
   tunjukkan: { i1: 58, i2: 22, m1: 40, m2: 36, r1: 30, r2: 32, p1: 20, p2: 28, spread: 4, ta: 51, tc: -16, to: 68, t1: 2, t2: 4 },
   /** ujung jari mengapit benda bulat 5 cm dari sampingnya: botol kecil, gelas. Sumbu bendanya searah punggung tangan */
   apit: { i1: 32, i2: 22, m1: 35, m2: 27, r1: 41, r2: 36, p1: 47, p2: 44, spread: 0, ta: 30, tc: -50, to: 70, t1: 0, t2: 6 },
+  /** siap menjentik: jempol tertekuk di bawah telunjuk, koinnya di atas kuku jempol */
+  jentik: { i1: 56, i2: 62, m1: 72, m2: 88, r1: 78, r2: 94, p1: 82, p2: 96, spread: 0, ta: 34, tc: -6, to: 58, t1: 14, t2: 58 },
+  /** sesudah menjentik: jempolnya lurus ke atas */
+  terjentik: { i1: 58, i2: 66, m1: 74, m2: 90, r1: 80, r2: 95, p1: 83, p2: 96, spread: 0, ta: 4, tc: -26, to: 40, t1: -12, t2: -14 },
+  /** jari dirapatkan dan jempol dilipat ke telapak, setipis mungkin: menyelinap keluar dari ikatan */
+  kuncup: { i1: 12, i2: 10, m1: 9, m2: 8, r1: 11, r2: 10, p1: 17, p2: 14, spread: -2, ta: 40, tc: 34, to: 40, t1: 26, t2: 30 },
   tunjuk: { i1: 4, i2: 6, m1: 74, m2: 92, r1: 80, r2: 96, p1: 84, p2: 96, spread: 0, ta: 48, tc: -2, to: 50, t1: 28, t2: 36 },
   /** hanya kelingking yang terbuka: mengajak berjanji */
   kelingking: { i1: 72, i2: 92, m1: 78, m2: 96, r1: 74, r2: 92, p1: 6, p2: 22, spread: 3, ta: 50, tc: 0, to: 50, t1: 30, t2: 40 },

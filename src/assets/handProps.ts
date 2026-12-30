@@ -520,3 +520,19 @@ export function stone(seed = 5) {
   mesh(group, geo, std(0xffffff, 0.92, 0, { map }), [0, 0.03, 0]);
   return group;
 }
+
+/** Pisau ikat pinggang prajurit: bilah satu sisi, pelindung kuningan, gagang kayu berpaku. Gagang di titik nol, ujung bilahnya ke +z, mata pisaunya ke −y. */
+export function beltKnife(blade = 0.128) {
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xc9d0d4, metalness: 0.88, roughness: 0.24 }), brass = new THREE.MeshStandardMaterial({ color: 0xb8893c, metalness: 0.8, roughness: 0.34 }), wood = new THREE.MeshStandardMaterial({ color: 0x5a3420, roughness: 0.62 });
+  // Penampang bilahnya baji: punggung tebal, mata tipis, ujungnya melengkung naik.
+  const N = 22, pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, z = 0.052 + u * blade, low = -0.0125 * (1 - Math.max(0, (u - 0.62) / 0.38) ** 2.2), high = 0.0085 - 0.0105 * Math.max(0, (u - 0.74) / 0.26) ** 1.4, w = 0.0018 * (1 - 0.7 * u); pos.push(0, low, z, w, high - 0.005, z, w * 0.8, high, z, -w * 0.8, high, z, -w, high - 0.005, z); }
+  for (let i = 0; i < N; i++) for (let k = 0; k < 5; k++) { const a = i * 5 + k, b = i * 5 + ((k + 1) % 5); idx.push(a, a + 5, b, b, a + 5, b + 5); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); const flat = geo.toNonIndexed(); flat.computeVertexNormals();
+  const edge = new THREE.Mesh(flat, steel), guard = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.03, 4, 10), brass), grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.082, 6, 14), wood), cap = new THREE.Mesh(new THREE.SphereGeometry(0.012, 14, 10), brass);
+  guard.position.z = 0.05; grip.rotation.x = Math.PI / 2; grip.scale.set(0.8, 1, 1.12); cap.position.z = -0.05; cap.scale.set(0.85, 1.1, 0.6);
+  g.add(edge, guard, grip, cap);
+  for (const z of [-0.026, 0.022]) for (const s of [-1, 1]) { const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.003, 10), brass); pin.rotation.z = Math.PI / 2; pin.position.set(s * 0.0085, 0, z); g.add(pin); }
+  g.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}

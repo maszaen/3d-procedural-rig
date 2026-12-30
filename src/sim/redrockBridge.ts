@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32, smoothstep } from './mathx';
 import { REDROCK_V6 as r, REACH, channelAt, reachHeight } from './redrockReach';
+import { causticShader, riverClock } from './riverDepths';
 
 /** Redrock. Dua bentang pendek di tebing dan rangka utama sepanjang 72 m di atas air. */
 export function buildRedrock(parent: T.Group, walkables: T.Object3D[], grass: T.Texture, groundSpan: number) {
@@ -416,13 +417,14 @@ export function buildRedrock(parent: T.Group, walkables: T.Object3D[], grass: T.
   land.computeVertexNormals();
   const bankMat = new T.MeshStandardMaterial({ map: grass, vertexColors: true, roughness: 1 });
   bankMat.onBeforeCompile = (shader) => {
+    shader.uniforms.riverClock = riverClock;
     shader.uniforms.gravelMap = { value: gravel.map };
     shader.uniforms.roughStone = { value: gravel.roughnessMap };
     shader.uniforms.stoneNormal = { value: gravel.normalMap };
     shader.vertexShader =
       'varying vec3 bankPos;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nbankPos=position;');
     shader.fragmentShader =
-      'varying vec3 bankPos; uniform sampler2D gravelMap,roughStone,stoneNormal;\n' +
+      `varying vec3 bankPos; uniform sampler2D gravelMap,roughStone,stoneNormal;${causticShader}\n` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -432,6 +434,7 @@ export function buildRedrock(parent: T.Group, walkables: T.Object3D[], grass: T.
        float rock = smoothstep(.01,1.7,-bankPos.y*(.68+grain.r*5.));
        diffuseColor.rgb = mix(diffuseColor.rgb,grain*vColor.rgb,rock);`
         )
+        .replace('#include <opaque_fragment>', 'outgoingLight *= 1. + 1.5 * riverLight(bankPos, -14.3);\n#include <opaque_fragment>')
         .replace(
           '#include <roughnessmap_fragment>',
           '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,texture2D(roughStone,bankUV).g,rock);'

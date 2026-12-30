@@ -29,6 +29,7 @@ import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { addTrails, lane } from './trails';
 import { buildRedrock } from './redrockBridge';
 import { REACH, approaches, channelAt, sandEdge } from './redrockReach';
+import { riverDepths } from './riverDepths';
 import { FRONTIER_ROADS } from './frontier';
 import { portBank, DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
@@ -829,7 +830,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const crossing = redrock ? buildRedrock(group,walkables,grassTex,GROUND) : undefined;
 
   const waterMat = new THREE.MeshToonMaterial({ name: 'water', color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const gorge = addGorge(group, walkables, waterTex, roadTex, detail,redrock);
+  const gorge = addGorge(group, walkables, waterTex, roadTex, detail,redrock), depths = redrock ? riverDepths(scene) : null;
   {
     const geo = gorge.ground, pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) uv.set([pos.getX(i) / GROUND + 0.5, 0.5 - pos.getZ(i) / GROUND], i * 2);
@@ -1101,6 +1102,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     updateRivers(simTime);
 
     gorge.tick(simTime);
+    depths?.tick(simTime);
     cast.update(simTime);
     syncTrain(simTime, renderTime);
     pineFlow.offset.x = -simTime * 0.19;
@@ -1130,5 +1132,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const y = terrain.heightAt(x, z, eyeY);
     return eyeY > -6 ? Math.max(-1.5, y) : y;
   };
-  return { group, walkables, targetMarker, light, setTheme, floor, bindLook: gorge.bindLook, townCast: cast.group, train, updateDynamic, ready: Promise.all([nature.ready, crossing?.ready]).then(() => undefined), dispose };
+  return { group, walkables, targetMarker, light, setTheme, floor, bindLook: (to) => { gorge.bindLook(to); depths?.bind(to); }, townCast: cast.group, train, updateDynamic, ready: Promise.all([nature.ready, crossing?.ready]).then(() => undefined), dispose };
 }

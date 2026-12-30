@@ -318,6 +318,8 @@ export class Human {
     this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch, by: o.by ?? 'palm', along: o.along });
     return this;
   }
+  /** Pegangan yang baru saja ditulis. Akhirnya boleh digeser sesudahnya. */
+  get newest(): Pin { return this.pins[this.pins.length - 1]; }
   /** Melompat setinggi `h` meter. Ancang-ancang dan mendaratnya ditulis di pose. */
   hop(t0: number, frames: number, h: number) {
     this.hops.push({ t0, t1: t0 + frames, h });
@@ -773,6 +775,18 @@ export class Human {
     wp.headQ.copy(qBody).multiply(qb.setFromEuler(eul.set(-hp * DEG, hy * DEG, -tiltHead * DEG, 'YXZ')));
     // Badan yang lemas: kepalanya terkulai mengikuti ragdollnya. Dagu ke dada (`hp` minus) tetap bisa ditulis di atasnya.
     if (k && k.limp > 0) wp.headQ.slerp(qa.copy(k.q.head).multiply(qb.setFromEuler(eul.set((g('bend', 0.4) - g('hp', 0.9)) * DEG, g('hy', 0.8) * DEG, 0, 'YXZ'))), k.limp);
+    // Kepalanya milik rekaman, matanya tetap mencari sasarannya sendiri.
+    if (k && k.limp > 0.5 && !this.elastic) {
+      let last = -1;
+      this.gazes.forEach((q, i) => { if (q.t <= t && (last < 0 || q.t >= this.gazes[last].t)) last = i; });
+      const q = this.gazes[last];
+      if (q?.to) {
+        const to = Array.isArray(q.to) ? new T.Vector3(...q.to) : q.to(t).clone();
+        to.sub(this.headAt(t)).applyQuaternion(qa.copy(wp.headQ).invert());
+        const u = reach('soft', (t - q.t) / q.d), x = Math.atan2(to.x, to.z) / DEG, y = Math.atan2(to.y, Math.hypot(to.x, to.z)) / DEG;
+        eye.x = lerp(eye.x, clamp(x, -JOINT.eyeYawMax, JOINT.eyeYawMax) / 42, u); eye.y = lerp(eye.y, clamp(y, -JOINT.eyePitchMax, JOINT.eyePitchMax) / 32, u);
+      }
+    }
 
     // Ruang yang bergerak (gerobak) dipasang sekarang, sesudah itu semua di ruang dunia.
     const m = this.space?.(t);

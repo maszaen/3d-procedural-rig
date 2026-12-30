@@ -1,6 +1,6 @@
 # At First Light · 03 · Lolos · rencana
 
-Status: menunggu persetujuan. Kalau disetujui, rencana ini menggantikan bagian 3, 4, 5, dan 9 di [NASKAH.md](NASKAH.md), dan isi `lolos/` yang sekarang dibuat ulang dari nol.
+Status: disetujui 30 Desember 2026, dan scene-nya sudah dibuat dari nol di [`lolos/`](lolos/README.md). Rencana ini menggantikan bagian 3, 4, 5, dan 9 di [NASKAH.md](NASKAH.md).
 
 ## Idenya
 

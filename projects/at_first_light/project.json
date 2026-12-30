@@ -3,7 +3,7 @@
  "version": 4,
  "title": "At First Light",
  "customCurvePresets": [],
- "savedAt": "2026-12-30T02:39:20.416Z",
+ "savedAt": "2026-12-30T08:53:30.069Z",
  "maps": [
   {
    "base": "town_v6",
@@ -90,6 +90,6 @@
    "look": "wpit07"
   }
  ],
- "activeProjectId": "afl_02_semalam",
+ "activeProjectId": "afl_03_lolos",
  "scenes": ["afl_01_jembatan","afl_02_semalam","afl_03_lolos"]
 }

@@ -43,12 +43,15 @@ export class WristBonds {
   readonly tail = new Channel(0.085);
   /** Ujung talinya dipegang orang lain, misalnya yang sedang mengencangkannya: letak tangannya di dunia. */
   pulled?: Span & { by: Hook };
+  private ties: Record<'left' | 'right', { t1: number; out: number }>;
+  /** Tangan `side` tercabut dari lilitannya mulai frame `t`, selama `ease` frame. Lilitannya tertinggal di pergelangan yang satunya. */
+  slipOut(side: 'left' | 'right', t: number, ease = 5) { this.o.free = { right: 1e7, left: 1e7, ease, ...this.o.free, [side]: t }; this.o.free.ease = ease; this.ties[side].t1 = t + ease; this.ties[side].out = ease; return this; }
   constructor(stage: AnyStage, readonly h: Human, private o: BondOpts) {
     const hold = { by: 'wrist' as const, space: 'world' as const, in: 0, out: 0 };
     const free = o.free;
     const end = (side: 'left' | 'right') => free ? free[side] + free.ease : o.to;
     if (free) hold.out = free.ease;
-    h.pin('R', o.from, end('right'), (t) => h.part('pelvis', t, this.wrist(1, t)), hold).pin('L', o.from, end('left'), (t) => h.part('pelvis', t, this.wrist(0, t)), hold);
+    this.ties = { right: h.pin('R', o.from, end('right'), (t) => h.part('pelvis', t, this.wrist(1, t)), hold).newest, left: h.pin('L', o.from, end('left'), (t) => h.part('pelvis', t, this.wrist(0, t)), hold).newest };
     stage.add((set) => {
       const r = o.r ?? 0.0062, rope = new RopeMesh({ r, length: 1.9, color: o.color ?? 0xe6d9b4, lay: 3.8, ink: 0.0016 });
       set.add(rope.group);
@@ -157,7 +160,7 @@ export interface CordHold extends Span {
   /** Sejauh mana lingkarannya sudah lewat kepala: 0 masih di depan muka, 1 di leher. */
   over?: (t: number) => number;
 }
-export interface PendantOpts extends Span { length?: number; weight?: number; gap?: number; cord?: number; /** sebelum di leher, berurutan. Sesudah yang terakhir ia terkalung. */ holds?: CordHold[] }
+export interface PendantOpts extends Span { length?: number; weight?: number; gap?: number; cord?: number; /** di dalam air: tarikan dan hambatannya, lihat `Dangle` */ gravity?: (t: number) => number; drag?: (t: number) => number; /** sebelum di leher, berurutan. Sesudah yang terakhir ia terkalung. */ holds?: CordHold[] }
 /** Letak tenang bendanya, titik ayunnya, dan kedua pegangan talinya. */
 interface Rest { a: T.Vector3; b: T.Vector3; end: T.Vector3; drop: number; over: number; hold?: CordHold }
 const NECK: V3 = [0.118, 0.035, 0.01], RIM: V3 = [0.082, 0.004, 0.118], NAPE: V3 = [0, 0.05, -0.112];
@@ -193,7 +196,7 @@ export class Pendant {
     const frame = (t: number) => { const n = Math.floor(t + 1e-6), u = t - n, a = whole(n).body; if (u < 2e-3) return a; const b = whole(n + 1).body; return { pelvis: a.pelvis.clone().lerp(b.pelvis, u), q: a.q.clone().slerp(b.q, u) }; };
     const hang = (t: number) => { const n = Math.floor(t + 1e-6), u = t - n, a = whole(n).rest; return u < 2e-3 ? a.drop : lerp(a.drop, whole(n + 1).rest.drop, u); };
     this.swing = new Dangle(stage.show, {
-      from: (t) => { const { rest } = whole(Math.floor(t + 1e-6)); return rest.end.clone().add(v(0, rest.drop, 0)); }, length: hang, nodes: 5, weight: 7, wind: 0.35, windDir: [1, 0, 0.2], drag: 0.06, seed: 8,
+      from: (t) => { const { rest } = whole(Math.floor(t + 1e-6)); return rest.end.clone().add(v(0, rest.drop, 0)); }, length: hang, nodes: 5, weight: 7, wind: 0.35, windDir: [1, 0, 0.2], drag: o.drag ?? 0.06, gravity: o.gravity, seed: 8,
       keepOut: (p, t) => {
         const f = frame(t), l = p.clone().sub(f.pelvis).applyQuaternion(f.q.clone().invert()).multiplyScalar(1 / s), wide = 0.146 + gap, deep = 0.118 + gap, k = Math.hypot(l.x / wide, l.z / deep);
         if (k >= 1 || k < 1e-4 || l.y < -0.1 || l.y > 0.42) return;

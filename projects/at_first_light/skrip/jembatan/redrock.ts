@@ -52,7 +52,22 @@ export function bridgeLever(stage: AnyStage) {
   return lever;
 }
 
-export function bridgeSet(stage: AnyStage, lever: Lever) {
+/**
+ * Jalan talinya di balok, dari atas lilitan di kaki tiang sampai lubang di atas kepala Jack. Di antara titik pertama dan ketiga itulah
+ * tempat memotongnya.
+ */
+export const ROPE = {
+  r: 0.0155,
+  /** Tengah potongannya, dan arah talinya di situ. */
+  cut: v(-1.183, 1.118, 0.092), along: v(1.225, 3.415, -1.545).normalize(),
+  path: [] as T.Vector3[],
+};
+ROPE.path = [
+  ROPE.cut.clone().addScaledVector(ROPE.along, -0.085), ROPE.cut.clone(), ROPE.cut.clone().addScaledVector(ROPE.along, 0.085), v(-0.6, 2.74, -0.64), v(-0.02, 4.36, -1.375), v(0, 4.47, -1.392), v(0, 4.5155, -1.32),
+  v(0, 4.5155, -1.0), v(0, 4.5155, 0.4), v(0, 4.5155, 1.6), v(0, 4.5155, 2.4), v(0, 4.492, 2.497), v(0, 4.42, 2.52), v(0, 4.33, 2.52),
+];
+/** `until` = tali di atas tiang digambar sampai frame itu, dan sepotong di tempat memotongnya dikosongkan untuk `ropeCut`. */
+export function bridgeSet(stage: AnyStage, lever: Lever, o: { until?: () => number; /** papannya sudah lepas dari tumpuannya: letaknya di ruang set */ plank?: (t: number) => T.Matrix4 | null } = {}) {
   const ORIGIN = stage.origin;
   stage.add((set) => {
     const g = new T.Group(),
@@ -91,27 +106,21 @@ export function bridgeSet(stage: AnyStage, lever: Lever) {
     put(timber(3.5, 0.14, 0.14, 11, 0x8a6238), 0, log, 0.105, Math.PI / 2);
     for (const x of [-1.3, 1.3]) g.add(lashing(v(x, log, 0.175), right, up, 0.125, 0.15, 0.0125, 0xb98f58));
     g.add(lashing(v(0, BOOM.y - 0.07, 0.105), right, out, 0.115, 0.165, 0.0125, 0xb98f58));
-    g.add(rope(wrap(v(KNOT[0], BOOM.y, KNOT[2]), out, right, 0.102, 0.102, 4, 0.0335, -Math.PI / 2), 0.0155));
-    const tail = v(0, BOOM.y, BOOM.from + 0.16),
-      foot = v(-1.3, 1.3, 0.25);
-    g.add(
-      rope(wrap(tail, out, right, 0.1, 0.1, 3, 0.027), 0.0125, { color: 0xb98f58 }),
-      rope(wrap(foot, up, right, 0.088, 0.088, 5, 0.027), 0.0125, { color: 0xb98f58 })
-    );
-    g.add(
-      rope(
-        [
-          tail.clone().add(v(-0.1, -0.02, 0)),
-          tail
-            .clone()
-            .lerp(foot, 0.5)
-            .add(v(0, -0.07, 0)),
-          foot.clone().add(v(0.02, 0.07, -0.088)),
-        ],
-        0.0125,
-        { color: 0xb98f58 }
-      )
-    );
-    return (t) => plank.bend((z) => lever.drop(z, t));
+    // Satu tali utuh: dari lilitannya di kaki tiang, naik memutari ekor balok, menyusuri sisi atasnya, turun lewat lubang di ujungnya.
+    const iron = new T.MeshStandardMaterial({ color: 0x3b3129, metalness: 0.6, roughness: 0.55 });
+    for (const y of [BOOM.y + 0.081, BOOM.y - 0.081]) { const ring = new T.Mesh(new T.TorusGeometry(0.031, 0.009, 10, 28), iron); ring.rotation.x = Math.PI / 2; put(ring, KNOT[0], y, KNOT[2]); }
+    for (const z of [-1.02, 0.72, 2.12]) { const hoop = new T.Mesh(new T.TorusGeometry(0.03, 0.0055, 8, 18, Math.PI), iron); put(hoop, 0, BOOM.y + 0.08, z); }
+    g.add(rope(wrap(v(-1.3, 0.862, 0.25), up, right, 0.0955, 0.0955, 5, 0.0335, 2.6), ROPE.r), rope([v(-1.25, 0.93, 0.168), v(-1.238, 0.966, 0.158), ROPE.path[0]], ROPE.r));
+    const [below, above] = [ROPE.path.slice(0, 2), ROPE.path.slice(2)], strung = o.until ? rope(above, ROPE.r) : rope([...below, ...above], ROPE.r);
+    g.add(strung);
+    // Papannya berputar utuh di tumpuannya, lenturnya di atas itu.
+    plank.group.matrixAutoUpdate = false;
+    const { y, z: pz } = lever.pivot, turn = new T.Matrix4(), rest = new T.Matrix4().makeTranslation(0, PLANK.top - y, -pz);
+    return (t) => {
+      const a = (lever.angle.at(t) * Math.PI) / 180, loose = o.plank?.(t);
+      plank.bend((z) => lever.drop(z, t) + Math.sin(a) * (z - pz));
+      plank.group.matrix.copy(loose ?? turn.makeRotationX(a).setPosition(0, y, pz)).multiply(rest); plank.group.matrixWorldNeedsUpdate = true;
+      if (o.until) strung.visible = t < o.until();
+    };
   });
 }

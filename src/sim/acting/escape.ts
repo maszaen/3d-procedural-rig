@@ -1,131 +1,83 @@
-import { Vector3, Quaternion } from 'three';
+/**
+ * Lepas dari tali: mengangkat jerat lewat kepala, dan memotong tali urat demi urat.
+ */
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { smoothstep } from '../mathx';
 import { DIM } from '../dims';
 import type { Human } from './human';
 import { note } from './moveList';
-import { rebuildDerivedJoints } from '../worldPose';
+import type { Place } from './things';
 
-/** Buka lingkaran di kerah sebelum mengangkatnya. Titik genggam dan mesh memakai kurva yang sama. */
-export function liftLoop(h: Human, start: number, release: number, side: number, beam: Vector3) {
-  const a = (side * Math.PI) / 180 + Math.PI,
-    r = (DIM.headR + 0.069) * h.home.scale;
-  const at = (t: number) => {
-    const weight = smoothstep(start, start + 4, t);
-    if (!weight) return { weight, knot: beam, ring: () => beam };
-    const held = Math.min(release, t),
-      u = smoothstep(start + 3, release, held);
-    const center = h.part('chest', held, [0, 0.02, 0]).lerp(h.part('head', held).add(new Vector3(0, r + 0.027, 0)), u);
-    const q = h.facing('chest', held);
-    const radial = (w: number) => {
-      const v = new Vector3(-Math.sin(w), 0, Math.cos(w)).applyQuaternion(q);
-      v.y *= 1 - 0.81 * u;
-      return v.normalize().multiplyScalar(r);
-    };
-    const knot = center.clone().add(radial(a)),
-      dt = (t - held) / 24;
-    // Sesudah lepas, jatuh sampai tali tegang, lalu berayun ke bawah balok.
-    const swing = 1 - Math.exp(-dt * 0.72) * Math.cos(dt * 2.3);
-    knot.x += (beam.x - knot.x) * swing - 1.19 * Math.sin(dt * 2.13) * Math.exp(-dt * 0.88);
-    knot.z += (beam.z - knot.z) * swing - 1.78 * Math.sin(dt * 2.21) * Math.exp(-dt * 0.73);
-    knot.y -= 0.53 * smoothstep(0.105, 0.62, dt) - 0.17 * Math.sin(dt * 2.21) ** 2 * Math.exp(-dt * 0.73);
-    const turn = smoothstep(0.1, 0.53, dt);
-    const down = new Vector3(0, -1, 0);
-    const axis = radial(a).normalize().cross(down).normalize();
-    const ring = (w: number) => {
-      const d = radial(w).sub(radial(a));
-      return d.applyAxisAngle(axis, (-Math.PI / 2) * turn).add(knot);
-    };
-    return { weight, knot, ring };
+export interface LiftOffOpts {
+  /** Mulai melonggarkannya di leher, lewat dari puncak kepala, sampai di depan dada, dan dilepas dari tangan. Frame. */
+  start: number; clear: number; out: number; letGo: number;
+  /** Letak simpulnya di leher: derajat dari belakang ke kiri tokoh. */
+  side?: number;
+  /** Ujung talinya dan arah tarikannya di frame itu, dunia: sesudah dilepas, lingkarannya menggantung dari sini. */
+  rope: (t: number) => { p: Vector3; away: Vector3 };
+}
+/**
+ * Mengangkat jerat dari lehernya sendiri dengan dua tangan: dilonggarkan dulu, naik lewat puncak kepala, turun di depan dada, lalu dilepas.
+ * Tangan dan lingkarannya memakai kurva yang sama. `off` untuk `Noose`, `knot` = letak simpulnya selama masih dipegang (dunia).
+ */
+export function liftOff(h: Human, o: LiftOffOpts) {
+  const s = h.home.scale, a = ((o.side ?? 34) * Math.PI) / 180 + Math.PI, slack = o.start + 0.42 * (o.clear - o.start);
+  const X = new Vector3(1, 0, 0), radial = (w: number) => new Vector3(-Math.sin(w), 0, Math.cos(w));
+  /** `mine`: menurut badannya yang terus bergerak, juga sesudah jeratnya dilepas. */
+  const at = (q: number, mine = false) => {
+    const t = Math.min(q, o.letGo), b = mine ? q : t, wide = smoothstep(o.start, slack, t), up = smoothstep(slack - 2, o.clear, t), fore = smoothstep(o.clear - 1, o.out, t);
+    // Lingkarannya menyusur sumbu kepalanya, ke mana pun kepala itu sedang menengadah: dagu dan hidungnya lewat lebih dulu, baru tengkuknya.
+    const r = (0.146 + (DIM.headR + 0.052 - 0.146) * wide) * s, tilt = -0.42 * Math.sin(Math.PI * up) + 1.15 * fore, chest = h.facing('chest', b), crown = smoothstep(0, 0.6, wide) * (1 - smoothstep(0.2, 1, fore));
+    const over = h.part('head', b, [0, -0.2 + 0.56 * up, 0]), front = h.part('chest', b, [0, 0.62, 0.5]), rest = h.part('chest', b, [0, 0.14, 0.45]);
+    // Dari atas ubun-ubun ke depan dulu, baru turun ke depan dadanya.
+    const mid = h.part('chest', b, [0, 0.026, 0]).lerp(over, smoothstep(0, 0.6, wide)); if (fore > 0) mid.multiplyScalar((1 - fore) ** 2).addScaledVector(front, 2 * fore * (1 - fore)).addScaledVector(rest, fore * fore);
+    const turn = chest.clone().slerp(h.facing('head', b), crown).multiply(new Quaternion().setFromAxisAngle(X, tilt));
+    return { ring: (w: number) => radial(w).multiplyScalar(r).applyQuaternion(turn).add(mid), out: radial(a).applyQuaternion(turn) };
   };
-  const grip = (t: number) => at(Math.max(start + 0.01, Math.min(t, release))).ring(0.46 + 0.42 * smoothstep(start + 5, release - 4, t));
-  h.pose(start - 11, { R: [0.69, -0.46, 0.18], re: 20 }, 8, 'soft')
-    .hand(start - 9, 'R', 'buka', 6, { roll: -55, flex: 4 })
-    .pin('R', start - 7, release + 3, grip, { space: 'world', by: 'palm', in: 9, out: 3 })
-    .hand(start, 'R', 'genggam', 4, { roll: -60, flex: 12 })
-    .pose(start, { re: 43, bend: 13, hp: -16 }, 10, 'soft')
-    .pose(release - 6, { bend: 25, hp: -20, re: 20 }, 7, 'soft')
-    .pose(release - 3, { R: [0.81, 0.33, 0.25] }, 4, 'soft')
-    .hand(release - 1, 'R', 'buka', 4, { roll: -36 });
-  note(h, start, 'angkat jerat', 'tangan kanan, menunduk');
-  return at;
+  const hand = (side: 'L' | 'R') => (t: number) => at(t, true).ring((side === 'L' ? -1 : 1) * (1.75 - 0.35 * smoothstep(o.clear, o.out, t)));
+  for (const side of ['L', 'R'] as const) h.pin(side, o.start - 9, o.letGo + 11, hand(side), { space: 'world', by: 'palm', in: 9, out: 12 }).hand(o.start - 6, side, 'kait', 7).hand(o.start + 2, side, 'genggam', 6).hand(o.letGo - 0.5, side, 'buka', 3);
+  h.pose(slack - 4, { hp: 10, bend: 2 }, 8, 'soft').pose(o.clear - 6, { hp: -14 }, 7, 'soft').pose(o.clear + 3, { hp: 4 }, 9, 'soft');
+  note(h, o.start, 'angkat jerat', 'dua tangan, lewat kepala');
+  const knot = (t: number) => at(t).ring(a);
+  const off = (t: number) => {
+    const weight = smoothstep(o.start, o.start + 5, t);
+    if (!weight) return null;
+    const now = at(t), loose = smoothstep(o.letGo, o.letGo + 5, t), rope = o.rope(t), away = now.out.clone().lerp(rope.away, Math.max(loose, 0.25)).normalize();
+    if (!loose) return { weight, knot: now.ring(a), ring: now.ring, away };
+    // Kosong: lingkarannya terkulai dari simpulnya, bergoyang di ujung talinya.
+    const k = (t - o.letGo) / 24, down = new Vector3(0, -1, 0).lerp(rope.away.clone().negate(), 0.35 + 0.4 * Math.exp(-k * 1.4)).normalize(), side = new Vector3(Math.cos(k * 2.1), 0, Math.sin(k * 2.1)); side.addScaledVector(down, -side.dot(down)).normalize();
+    const ring = (w: number) => { const f = w - a, free = rope.p.clone().addScaledVector(down, 0.235 * s * (1 - Math.cos(f)) * (1 + 0.05 * Math.sin(k * 9))).addScaledVector(side, 0.17 * s * Math.sin(f)); return loose < 1 ? now.ring(w).lerp(free, loose) : free; };
+    return { weight, knot: loose < 1 ? now.ring(a).lerp(rope.p, loose) : rope.p.clone(), ring, away: loose < 1 ? away : rope.away };
+  };
+  return { off, knot, hand };
 }
 
-/** Sudut absolut dari kaki ke kepala lalu lengan, di bidang vertikal. x rekaman = +z set. */
-export type DiveTrack = {
-  from: number;
-  fps: number;
-  height: number;
-  impact: number;
-  meta: { tOff: number; tWater: number };
-  samples: number[][];
-};
-export function diveSample(track: DiveTrack, f: number) {
-  const u = Math.min(track.samples.length - 1, Math.max(0, f - track.from)),
-    i = Math.floor(u),
-    a = track.samples[i],
-    b = track.samples[i + 1];
-  return !b || i === u ? a : a.map((x, k) => x + (b[k] - x) * (u - i));
+export interface SawOpts {
+  /** Titik di tali yang dipotong dan arah talinya ke atas, ruang set. */
+  at: Vector3; along: Vector3;
+  /** Kapan saja ia menggergaji: [dari, sampai]. Di luar itu pisaunya diam menempel. */
+  strokes: Array<[number, number]>;
+  /** Pisaunya mulai menempel, dan kedua tangannya lepas. */
+  from: number; to: number;
+  /** Seberapa dalam matanya sudah masuk, 0..1. */
+  deep: (t: number) => number;
 }
-
-/** Retarget rekaman satu salto ke tulang pemeran. Pertahankan sudut, poros telapak dan lintasan pinggul dari simulasi. */
-export function backflip(h: Human, track: DiveTrack, edge: number) {
-  const base = h.space!,
-    from = track.from,
-    release = track.impact + (track.meta.tOff - track.meta.tWater) * track.fps;
-  const along = (a: number, len: number) => new Vector3(0, len * Math.sin(a), len * Math.cos(a));
-  const side = new Vector3(1, 0, 0),
-    up = new Vector3(0, 1, 0);
-  const pitch = (a: number) =>
-    new Quaternion().setFromAxisAngle(side, Math.PI / 2 - a).multiply(new Quaternion().setFromAxisAngle(up, Math.PI));
-  const weight = (f: number) => smoothstep(from, from + 9, f);
-  // Panjang dari ujung sepatu ke pinggul berbeda antara model 2D dan 3D.
-  const support = (a: number[]) =>
-    along(a[0], DIM.footLen)
-      .add(along(a[1], DIM.shin))
-      .add(along(a[2], DIM.thigh))
-      .add(new Vector3(0, 0.035, edge - 0.015));
-  const flight = (a: number[]) => new Vector3(0, a[9] - track.height, a[8] + edge);
-  const atOff = diveSample(track, release),
-    bias = support(atOff).sub(flight(atOff));
-  const entry = diveSample(track, track.impact);
-  const sinking = support(entry).y - entry[9];
-  const root = (f: number) => {
-    const a = diveSample(track, f);
-    if (f <= release) return support(a);
-    const offset = bias.clone().lerp(new Vector3(0, sinking, 0), smoothstep(release, track.impact, f));
-    return flight(a).add(offset);
-  };
-  const home = new Vector3(0, DIM.ankleH + DIM.L, h.home.z);
-  h.space = (f) => {
-    const m = base(Math.min(f, release));
-    if (f <= from) return m;
-    const shift = root(f).sub(home).multiplyScalar(weight(f));
-    return m.clone().setPosition(new Vector3().setFromMatrixPosition(m).add(shift));
-  };
-  h.recordedPose = (f, wp, hands) => {
-    if (f <= from) return;
-    const a = diveSample(track, f),
-      w = weight(f),
-      m = h.space!(f);
-    const torso = along(a[3], 0.28).add(along(a[4], 0.22));
-    wp.torsoQ.slerp(pitch(Math.atan2(torso.y, torso.z)), w);
-    wp.headQ.slerp(pitch(a[5]), w);
-    wp.pelvis.lerp(new Vector3(0, h.home.y + home.y, home.z).applyMatrix4(m), w);
-    for (const i of [0, 1] as const) {
-      const sign = i ? 1 : -1;
-      const hip = wp.pelvis.clone().addScaledVector(side, sign * DIM.hipHalf);
-      const shoulder = new Vector3(-sign * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0).applyQuaternion(wp.torsoQ).add(wp.pelvis);
-      const knee = hip.sub(along(a[2], DIM.thigh)),
-        ankle = knee.clone().sub(along(a[1], DIM.shin));
-      const elbow = shoulder.add(along(a[6], DIM.upperArm));
-      wp.knee[i].lerp(knee, w);
-      wp.ankle[i].lerp(ankle, w);
-      wp.toe[i].lerp(ankle.clone().sub(along(a[0], DIM.footLen)), w);
-      wp.elbow[i].lerp(elbow, w);
-      wp.hand[i].lerp(elbow.clone().add(along(a[7], 0.252)), w);
-      hands[i].slerp(new Quaternion().setFromAxisAngle(side, -a[7]), w);
-    }
-    rebuildDerivedJoints(wp);
-  };
-  note(h, from, 'salto mundur', 'rekaman satu putaran, jatuh dari tepi');
+/**
+ * Memotong tali yang tegang: tangan kiri menggenggam talinya di atas potongan, tangan kanan menggergaji dengan pisau yang mata bilahnya
+ * menjauh dari badannya. Kembaliannya letak pisaunya di dunia (`beltKnife`), dari saat menempel sampai dilepas.
+ */
+export function sawRope(h: Human, o: SawOpts, world: (p: Vector3) => Vector3) {
+  const a = o.along.clone().normalize(), blade = new Vector3(1, 0, 0).addScaledVector(a, -a.x).normalize(), edge = new Vector3().crossVectors(blade, a).normalize(), q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(edge.clone().negate(), blade), edge.clone().negate(), blade));
+  /** Jarak gergajinya: maju mundur, mulai dan berhenti pelan. */
+  const push = (t: number) => { for (const [u, w] of o.strokes) if (t >= u && t <= w) { const k = smoothstep(u, u + 5, t) * (1 - smoothstep(w - 4, w, t)); return k * Math.sin((t - u) * 0.62) * 0.034; } return 0; };
+  const knife = (t: number) => o.at.clone().addScaledVector(blade, -0.112 + push(t)).addScaledVector(edge, -0.024 + 0.027 * o.deep(t));
+  h.pin('L', o.from - 4, o.to, (t) => o.at.clone().addScaledVector(a, 0.17 + 0.002 * Math.sin(t * 0.9)), { in: 12, out: 5, along: () => a.clone() }).hand(o.from - 6, 'L', 'genggam', 9);
+  h.pin('R', o.from, o.to, knife, { in: 13, out: 8, along: () => blade.clone() }).hand(o.from - 2, 'R', 'genggam', 6);
+  h.pose(o.from - 6, { bend: 13, lean: 3 }, 16, 'soft').pose(o.to + 2, { bend: 0, lean: 0 }, 14, 'soft');
+  for (const [u, w] of o.strokes) h.layer('twist', u, w, (t) => 3.4 * Math.sin(t * 0.62), { in: 5, out: 4 });
+  note(h, o.from, 'memotong tali', `${o.strokes.length} kali menggergaji`);
+  return { place: (t: number): Place => ({ p: world(knife(t)), q, s: h.home.scale }), push };
 }
+/** Pisau di kepalan kanan yang tidak sedang memotong: bilahnya keluar di sisi jempol, matanya ke depan. */
+export const inFist = (h: Human, t: number): Place => { const g = h.held('R', t); return { p: g.p, q: g.q.multiply(FIST), s: h.home.scale }; };
+const FIST = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, -1), new Vector3(1, 0, 0)));

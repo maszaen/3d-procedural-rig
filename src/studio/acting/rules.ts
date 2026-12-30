@@ -25,6 +25,8 @@ export interface RuleOpts<Id extends string = string> {
   joined?: string[];
   /** Hanya adegan ini yang diukur geraknya, supaya film panjang bisa dibagi ke beberapa proses. Dialog, warga, dan wajah tetap dihitung sepanjang film. */
   only?: string;
+  /** Semua orang ada di tempatnya sepanjang film, juga yang tidak sedang disorot: yang di luar gambar tidak diukur. */
+  seenOnly?: boolean;
   /** Gerak pusat massa yang diukur dari referensi eksternal. Uji loncatan kepala relatif terhadap lintasan itu. */
   referencePosition?: (id: string, t: number) => T.Vector3 | undefined;
 }
@@ -53,6 +55,16 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   const { show, dialog } = stage, main = Object.values(stage.people), all = [...main, ...stage.extras.map((e) => e.h)], still = new Set(o.still), sec = (t: number) => show.film(t) / 24;
   const part = o.only === undefined ? null : show.find(o.only), A = part?.from ?? 0, B = part ? part.from + part.len : show.length, mine = (t: number) => t >= A && t < B;
   const away = (h: Human, t: number) => (stage.far === undefined ? Math.abs(h.body.ch.x.goal(t)) > AWAY : stage.parked(h, t));
+  /** Titik ini ada di dalam gambar pada saat itu. */
+  const lens = { eye: new T.Vector3(), fwd: new T.Vector3(), side: new T.Vector3(), up: new T.Vector3() };
+  const onScreen = (p: T.Vector3, t: number) => {
+    const { eye, fwd, side, up } = lens, c = show.camera(t), k = c.mm / 12;
+    eye.set(...c.eye); fwd.set(...c.at).sub(eye).normalize(); side.crossVectors(fwd, up.set(0, 1, 0)).normalize(); up.crossVectors(side, fwd);
+    const d = p.clone().sub(eye), deep = d.dot(fwd);
+    return deep > 0.05 && Math.abs(d.dot(side) * k) < deep * 1.9 && Math.abs(d.dot(up) * k) < deep * 1.1;
+  };
+  const seen = (p: T.Vector3, t: number) => !o.seenOnly || onScreen(stage.inSet(p.clone()), t);
+  const off = (h: Human, t: number) => away(h, t) || (!!o.seenOnly && !(['head', 'pelvis', 'L', 'R', 'LF', 'RF'] as const).some((k) => seen(h.part(k, t), t)));
   /** Titik dunia → ruang tempat tokoh ini berdiri (gerobak yang bergoyang, atau tanah). */
   const own = (h: Human, p: T.Vector3, t: number) => (h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p);
   /** Pose pembuka gambar berikutnya berlaku setengah frame sebelum potongannya. */
@@ -70,7 +82,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     let last: T.Vector3 | null = null, take = -1;
     for (let t = A; t < B; t += step) {
       const s = show.takeAt(t);
-      if (away(h, t) || t > ends[s]) { last = null; continue; }
+      if (off(h, t) || t > ends[s]) { last = null; continue; }
       const p = h.part('head', t);
       if (![p.x, p.y, p.z].every(Number.isFinite)) odd++;
       if (last && s === take) {
@@ -91,7 +103,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     const s = show.shotAt(take.from + 0.1);
     if (!take.inside && !joined.has(s.name)) continue;
     for (const h of all) {
-      if (away(h, take.from - 2) || away(h, take.from + 1)) continue;
+      if (off(h, take.from - 2) || off(h, take.from + 1)) continue;
       const a = h.part('head', take.from - 2.6), b = h.part('head', take.from - 1.6), c = h.part('head', take.from + 0.6), gone = c.distanceTo(b.clone().add(b.clone().sub(a).multiplyScalar(2.2)));
       if (gone > 0.3) moved.push(`${h.id} di ${s.name} ${take.setup?.name ?? ''} (${gone.toFixed(1)} m)`);
     }
@@ -118,9 +130,9 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   /* Kaki di atas pijakannya. */
   const sunk: string[] = [];
   for (const h of main) for (let t = A; t < B && !still.has(h.id); t++) {
-    if (away(h, t)) continue;
+    if (off(h, t)) continue;
     const base = h.get('y', t);
-    for (const k of ['LF', 'RF'] as const) { const p = own(h, h.part(k, t), t); if (p.y < (h.surface?.(p.x, p.z, base) ?? 0) - 0.02) sunk.push(`${h.id} ${show.shotAt(t).name} ${t}`); }
+    for (const k of ['LF', 'RF'] as const) { const q = h.part(k, t), p = own(h, q.clone(), t); if (seen(q, t) && p.y < (h.surface?.(p.x, p.z, base) ?? 0) - 0.02) sunk.push(`${h.id} ${show.shotAt(t).name} ${t}`); }
   }
   yield [!sunk.length, 'tidak ada kaki di bawah pijakannya', some(sunk)];
 
@@ -151,19 +163,20 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       let old: T.Vector3[] | null = null, take = -1;
       for (let t = A; t < B; t += step) {
         const s = show.shotAt(t), at = `${h.id} ${s.name} ${Math.round(t - s.from)}`, gone = show.takeAt(t);
-        if (away(h, t) || t > ends[gone]) { old = null; continue; }
+        if (off(h, t) || t > ends[gone]) { old = null; continue; }
         const bones = h.bones(t), head = bones[1];
         for (const [name, a, b, r] of bones) {
+          if (!seen(a.clone().lerp(b, 0.5), t) && !seen(b, t)) continue;
           const arm = /lengan|tangan/.test(name), side = name.endsWith('kanan') ? 1 : 0;
           if (arm && !(name.startsWith('tangan') && h.holding(side, t))) for (let u = 0.3; u <= 1; u += 0.175) { const d = a.clone().lerp(b, u).distanceTo(head[1]) - (DIM.headR * h.home.scale + r * 0.55); if (d < -0.012) put(through, `${at} ${name} masuk kepala`, -d); }
           if (/^(tangan|lengan bawah)/.test(name) && h.holding(side, t)) continue;
           for (const o of h.solids) { const d = depth([name, a, b, r], o); if (d > 0.014 + (o.soft ?? 0) + (name.startsWith('kaki') ? 0.012 : 0)) put(through, `${at} ${name} masuk ${o.name}`, d); }
         }
-        if (h.sight.on && h.sight.miss > 14) put(blind, at, h.sight.miss);
-        for (const i of [0, 1] as const) if (h.slip[i] > 0.03) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
+        if (h.sight.on && h.sight.miss > 14 && seen(h.part('head', t), t)) put(blind, at, h.sight.miss);
+        for (const i of [0, 1] as const) if (h.slip[i] > 0.03 && seen(h.part(i ? 'R' : 'L', t), t)) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
         // Siku yang meloncat: penyelesaian lengannya berganti sisi.
         const now = [bones[2][2], bones[8][2]], hands = [bones[3][2], bones[9][2]];
-        if (old && gone === take) now.forEach((e, i) => { const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });
+        if (old && gone === take) now.forEach((e, i) => { if (!seen(e, t)) return; const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });
         old = [...now, ...hands, bones[0][2]]; take = gone;
       }
     }
@@ -174,13 +187,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     yield [!snapped.length, 'siku tidak meloncat', some(snapped)];
 
     /* Satu frame yang meloncat sendiri: lebih jauh dari frame sebelum dan sesudahnya, dan terlihat kamera. Gerak yang memang cepat tetangganya juga cepat. */
-    const popped: string[] = [], MOST = { head: 0.02, L: 0.035, R: 0.035, Ltip: 0.05, Rtip: 0.05, LF: 0.06, RF: 0.06 }, names = Object.keys(MOST) as Array<keyof typeof MOST>, eye = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3();
-    const onScreen = (p: T.Vector3, t: number) => {
-      const c = show.camera(t), k = c.mm / 12;
-      eye.set(...c.eye); fwd.set(...c.at).sub(eye).normalize(); side.crossVectors(fwd, up.set(0, 1, 0)).normalize(); up.crossVectors(side, fwd);
-      const d = p.clone().sub(eye), deep = d.dot(fwd);
-      return deep > 0.05 && Math.abs(d.dot(side) * k) < deep * 1.9 && Math.abs(d.dot(up) * k) < deep * 1.1;
-    };
+    const popped: string[] = [], MOST = { head: 0.02, L: 0.035, R: 0.035, Ltip: 0.05, Rtip: 0.05, LF: 0.06, RF: 0.06 }, names = Object.keys(MOST) as Array<keyof typeof MOST>;
     for (const h of real.filter((q) => stage.people[q.id] === q)) {
       const track = names.map(() => new Map<number, T.Vector3>()), faces = new Map<number, T.Vector3>();
       // Dua frame sebelum adegannya ikut dilihat: kaki yang sedang terayun waktu gambarnya berganti bukan loncatan.

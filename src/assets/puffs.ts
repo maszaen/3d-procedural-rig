@@ -15,7 +15,7 @@ export interface Puff {
   drag?: number;
 }
 
-export function puffCloud(list: Puff[], color: number, opts: { max?: number; shade?: number; glow?: boolean } = {}) {
+export function puffCloud(list: Puff[], color: number, opts: { max?: number; shade?: number; glow?: boolean; /** Lantai atau muka air di bawahnya: gumpalannya menipis menjelang situ, tidak terpotong lurus. */ floor?: number } = {}) {
   const max = opts.max ?? 420;
   list.sort((a, b) => a.t0 - b.t0);
   const geo = new T.InstancedBufferGeometry();
@@ -30,23 +30,23 @@ export function puffCloud(list: Puff[], color: number, opts: { max?: number; sha
     transparent: true,
     depthWrite: false,
     blending: opts.glow ? T.AdditiveBlending : T.NormalBlending,
-    uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { tint: { value: new T.Color(color) }, shade: { value: opts.shade ?? 0.62 } }]),
+    uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { tint: { value: new T.Color(color) }, shade: { value: opts.shade ?? 0.62 }, floorY: { value: opts.floor ?? -1e6 } }]),
     fog: true,
     vertexShader: `
       attribute vec4 at; attribute vec2 look;
-      varying vec2 p; varying vec2 l;
+      varying vec2 p; varying vec2 l; varying float high;
       #include <fog_pars_vertex>
       void main() {
         p = position.xy; l = look;
         float a = look.y * 6.2831853;
         vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy;
         vec4 mvPosition = modelViewMatrix * vec4(at.xyz, 1.);
-        mvPosition.xy += q * at.w;
+        mvPosition.xy += q * at.w; high = (inverse(viewMatrix) * mvPosition).y;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: `
-      varying vec2 p; varying vec2 l; uniform vec3 tint; uniform float shade;
+      varying vec2 p; varying vec2 l; varying float high; uniform vec3 tint; uniform float shade, floorY;
       #include <fog_pars_fragment>
       float h(vec2 v){vec3 a=fract(vec3(v.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
       float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
@@ -56,7 +56,7 @@ export function puffCloud(list: Puff[], color: number, opts: { max?: number; sha
         vec2 s = p * 1.9 + l.y * 57.;
         float m = n(s) * .55 + n(s * 2.3) * .3 + n(s * 4.9) * .15;
         float edge = smoothstep(1., .12, r + (m - .5) * .72);
-        float a = edge * l.x;
+        float a = edge * l.x * smoothstep(floorY, floorY + .3, high);
         if (a < .004) discard;
         vec3 c = tint * mix(shade, 1.08, clamp(.5 + .5 * p.y + (m - .5) * .9, 0., 1.));
         gl_FragColor = vec4(c, a);

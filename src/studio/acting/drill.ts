@@ -90,6 +90,22 @@ export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at
   /** Ujung larasnya di dunia, untuk kilatan atau sorot kamera. */
   return { muzzle: on(0.95, 0.034), gun };
 }
+/**
+ * Mengisi senapan sesudah menembak: kuncinya dibuka dengan sentakan, satu peluru diambil dari tas di pinggang kanan, didorong masuk,
+ * lalu kuncinya ditutup. Senapannya dari `aimRifle` dengan `up` 0. Kembaliannya frame selesainya. `clumsy` = tangannya gemetar, lebih lama.
+ */
+export function reload(h: Human, aim: { gun: (t: number) => { p: T.Vector3; q: T.Quaternion } }, t: number, o: { slow?: number; clumsy?: number } = {}) {
+  const s = h.home.scale, k = o.slow ?? 1, n = (f: number) => t + f * k, lock = (far: number, high: number, side = 0) => (q: number) => { const g = aim.gun(q); return g.p.add(v(side, high, far).multiplyScalar(s).applyQuaternion(g.q)); }, world = { space: 'world' as const };
+  const bag = (q: number) => h.part('pelvis', q, [-0.165, 0.03, 0.085]);
+  // Matanya turun ke kuncinya. Tangan kirinya tetap memegang senapannya.
+  h.pin('R', n(0), n(9), lock(0.05, 0.055, -0.02), { ...world, in: 5 * k, out: 5 * k, by: 'pinch' }).pin('R', n(14), n(24), bag, { ...world, in: 6 * k, out: 6 * k, by: 'pinch' }).pin('R', n(30), n(44), (q) => lock(0.05 + 0.05 * T.MathUtils.smoothstep(q, n(34), n(38)), 0.05, -0.02)(q), { ...world, in: 7 * k, out: 6 * k, by: 'pinch' });
+  h.hand(n(-3), 'R', 'cubit', 4).hand(n(13), 'R', 'kuncup', 5).hand(n(20), 'R', 'cubit', 4).hand(n(44), 'R', 'genggam', 6);
+  // Tatapannya dari sikap badannya, bukan dari senapannya: orang tidak bisa menatap tangannya sendiri selagi tangannya dihitung.
+  const low = (left: number, up: number, ahead: number) => (q: number) => beside(h, q, left, up, ahead);
+  h.gaze(n(-2), low(-0.08, 1.12, 0.34), 0.16, 8).gaze(n(12), low(-0.22, 1.0, 0.24), 0.2, 7).gaze(n(26), low(-0.08, 1.12, 0.34), 0.16, 8);
+  if (o.clumsy) h.tremble(n(10), n(44), o.clumsy, 9);
+  return n(52);
+}
 /** Senapan di bahu kanan untuk berjaga sambil berjalan: popornya di telapak kanan, larasnya miring ke belakang lewat atas bahu. */
 export function shoulderArms(stage: AnyStage, h: Human, from: number, to: number) {
   const s = h.home.scale, m = new T.Matrix4();
