@@ -16,8 +16,8 @@ interface Ring { t: number; x: number; z: number; r0: number; r1: number; life: 
 interface Drop { t: number; p: T.Vector3; v: T.Vector3; r: number; low: number }
 interface Bubble { t: number; p: T.Vector3; v: T.Vector3; r: number; up: number; life: number; seed: number }
 interface Streak { t: number; a: T.Vector3; d: T.Vector3; len: number; seed: number }
-/** Badan yang mungkin tertahan di air deras: arus yang melewatinya menumpuk di depannya dan pecah ke hilir. */
-interface Rush { from: number; to: number; at: Path; r: number; hard: number; seed: number }
+/** Badan yang tertahan di air deras: arus yang melewatinya menumpuk di depannya dan pecah ke hilir. */
+interface Rush { from: number; to: number; at: Path; held: (t: number) => boolean; r: number; hard: number; seed: number }
 /** Yang isinya baru dihitung waktu pertama kali dekat ke waktunya: letaknya mengikuti pemain yang belum siap saat adegannya ditulis. */
 interface Late { from: number; to: number; make: () => void; done?: boolean }
 
@@ -124,12 +124,13 @@ export class WaterFx {
   /** Seberapa deras air melewati badan ini, m/dtk: laju arusnya dikurangi laju badannya. */
   private past(at: Path, t: number) { const p = at(t); if (!p) return null; const a = at(t - 1.5) ?? p, b = at(t + 1.5) ?? p; return { p, by: this.z(p.x, p.z) - ((b.z - a.z) * FPS) / 3 }; }
   /**
-   * Riak dan buih di sekitar badan yang mengapung atau berenang. `hard` = seberapa ia memercik. Badan yang tertahan di air deras tidak
-   * beriak bulat: airnya menumpuk di depannya dan pecah ke hilir, makin deras makin tinggi.
+   * Riak dan buih di sekitar badan yang mengapung atau berenang. `hard` = seberapa ia memercik. `held` = kapan ia tertahan tali atau
+   * genggamannya sendiri dan rebah di muka air: di air deras ia tidak beriak bulat, airnya menumpuk di depannya dan pecah ke hilir, makin
+   * deras makin tinggi. Yang berenang atau hanyut dengan kepala saja di luar tidak begitu, airnya akan menutup mukanya.
    */
-  wake(from: number, to: number, at: Path, o: { every?: number; r?: number; hard?: number } = {}) {
-    this.rushes.push({ from, to, at, r: o.r ?? 0.95, hard: o.hard ?? 0.5, seed: (from * 0.37) % 40 });
-    for (let t = from; t < to; t += o.every ?? 6) this.later(t, t + 60, () => { const now = this.past(at, t); if (!now || now.by > RUSH + 0.8) return; const p = now.p; this.rings.push({ t, x: p.x, z: p.z, r0: 0.16, r1: (o.r ?? 0.95) * (0.8 + 0.5 * this.rnd()), life: (1 + 0.7 * this.rnd()) * FPS, alpha: 0.5 + 0.35 * (o.hard ?? 0.5), foam: 0.25 + 0.6 * (o.hard ?? 0.5), seed: this.rnd() }); });
+  wake(from: number, to: number, at: Path, o: { every?: number; r?: number; hard?: number; held?: (t: number) => boolean } = {}) {
+    if (o.held) this.rushes.push({ from, to, at, held: o.held, r: o.r ?? 0.95, hard: o.hard ?? 0.5, seed: (from * 0.37) % 40 });
+    for (let t = from; t < to; t += o.every ?? 6) this.later(t, t + 60, () => { const p = at(t); if (!p || (o.held?.(t) && this.past(at, t)!.by > RUSH + 0.8)) return; this.rings.push({ t, x: p.x, z: p.z, r0: 0.16, r1: (o.r ?? 0.95) * (0.8 + 0.5 * this.rnd()), life: (1 + 0.7 * this.rnd()) * FPS, alpha: 0.5 + 0.35 * (o.hard ?? 0.5), foam: 0.25 + 0.6 * (o.hard ?? 0.5), seed: this.rnd() }); });
     return this;
   }
 
@@ -147,7 +148,7 @@ export class WaterFx {
     }
     flat.done(n); n = 0;
     for (const q of this.rushes) {
-      if (t < q.from || t > q.to || n >= 6) continue;
+      if (t < q.from || t > q.to || n >= 6 || !q.held(t)) continue;
       const now = this.past(q.at, t); if (!now) continue;
       const much = clamp((now.by - RUSH) / 1.6, 0, 1) * clamp((t - q.from) / 6, 0, 1) * clamp((q.to - t) / 6, 0, 1); if (much <= 0) continue;
       const { p, by } = now, flow = this.z(p.x, p.z), y = o.level(p.x, p.z);

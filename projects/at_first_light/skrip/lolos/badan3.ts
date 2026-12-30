@@ -151,7 +151,7 @@ const before = spool.much; spool.much = (t) => (t < START ? before(t) : 1 - ramp
 /* ───────── Air di sekitarnya ───────── */
 {
   const part = (name: Parameters<typeof jack.part>[0]) => (t: number) => jack.part(name, t), top = (t: number) => { const p = inSet(jack.part('chest', t)); return p.z > LIP ? null : world(v(p.x, level(p.x, p.z), p.z)); }, always = (t: number) => () => top(t) ?? world(EXIT);
-  fx.wake(AR(4), FREE + 30, top, { every: 4, r: 0.95, hard: 0.85 }).spurt(AR(3), always(AR(3)), { up: 3.2, wide: 1.4, n: 90, size: 0.012 }).drip(AR(4), AR(60), part('head'), { rate: 1.6, spread: 0.3, fling: 0.3 });
+  fx.wake(AR(4), FREE + 30, top, { every: 4, r: 0.95, hard: 0.85, held: (t) => t >= YANK }).spurt(AR(3), always(AR(3)), { up: 3.2, wide: 1.4, n: 90, size: 0.012 }).drip(AR(4), AR(60), part('head'), { rate: 1.6, spread: 0.3, fling: 0.3 });
   // Tiap kayuhan memecah airnya.
   for (let t = LW(6), k = 0; t < LP(20); t += 10, k++) { const s = k % 2 ? 'L' : 'R'; fx.spurt(t, () => { const p = inSet(jack.part(s, t)); return world(v(p.x, level(p.x, p.z), p.z)); }, { up: 2.2, wide: 1.1, n: 34, size: 0.011 }); }
   // Arus yang menabrak badan yang tertahan.
