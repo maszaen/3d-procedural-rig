@@ -59,13 +59,13 @@ show.scene('lari', (f) => {
   // Sebentar lagi hutan, sebentar lagi rumah.
   jack.look(ROAD + 34, 'polos.1', 12, { spark: 0.3, sweat: 0.9, tear: 0 });
 
-  /* ───────── Ujung barat: tiga orang pos seberang keluar dari gelap ───────── */
+  /* ───────── Ujung barat: tiga orang pos seberang datang dari gelap, dari balik portal jembatannya ───────── */
   const LIGHT = AHEAD + 8;
   jack.look(LIGHT + 12, 'sadar.3', 4, { sweat: 0.9 }); cue(LIGHT + 24, 'mengerem', 1);
   WEST.forEach(([h, x, dz], i) => {
-    const side = i === 2 ? 1 : -1, late = [0, 8, 12][i];
-    h.pose(f(-0.5), { ...flat, x: -67.2 - 0.05 * late, z: DECK.z + side * (4.9 + late * 0.03), y: DECK.y, yaw: 70 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1);
-    const out = travel(h, LIGHT - 24 + late, [[-65.6, DECK.z + side * 2.5], [-63.6, DECK.z + side * 1.2 + dz * 0.4], [x, DECK.z + dz]], { speed: 4.4, swing: i ? [0, 0] : [0, 1], turn: 90 });
+    const late = [0, 8, 12][i], x0 = -77.6 - 0.12 * late, z0 = DECK.z + [0.5, -1.9, 2.1][i];
+    h.pose(f(-0.5), { ...flat, x: x0, z: z0, y: DECK.y, yaw: 90 }, 1, 'cut').look(f(-0.5), 'tenang', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1);
+    const out = travel(h, LIGHT - 62 + late, [[(x0 + x) / 2, (z0 + DECK.z + dz) / 2], [x, DECK.z + dz]], { speed: 5.4, swing: i ? [0, 0] : [0, 1], turn: 90 });
     h.look(LIGHT + late, 'marah.1', 6); stage.footsteps(h, 'lari jembatan', LIGHT + late, out.to, 0.45);
   });
   cue(LIGHT + 34, 'senapan dikokang', 1);
@@ -79,7 +79,7 @@ show.scene('lari', (f) => {
   cue(FACE - 6, 'terengah', 1); vial.grab(flee.hit + 26, f(LEN) + 14, 'R', { ease: 6 });
 
   /* ───────── Pengejar ───────── */
-  const floor = (x: number) => slope(x), rest = (dz: number): Array<[number, number]> => way.slice(OUTSIDE, -1).map(([x, z], i): [number, number] => { const on = i > 8; return [x + (on ? 0 : dz * 0.42), z + (on ? dz * 0.9 : i > 6 ? dz * 0.5 : 0)]; });
+  const floor = (x: number) => slope(x), rest = (dz: number): Array<[number, number]> => way.slice(OUTSIDE, -1).map(([x, z], i): [number, number] => { const on = i > 8, narrow = i < 11; return [x + (on ? 0 : dz * 0.42), z + (on ? dz * (narrow ? 0.3 : 0.9) : i > 7 ? dz * 0.25 : i > 6 ? dz * 0.5 : 0)]; });
   const last = (h: Human) => { const q = RING.find((r) => r[0] === h)!; return [q[1], DECK.z + q[2]] as [number, number]; }, lane = (h: Human) => RING.find((r) => r[0] === h)![2];
   /** Jarak dari tempatnya sekarang ke mulut gerbang lewat titik-titik itu, lalu kapan ia harus berangkat supaya melewatinya `lag` frame sesudah Jack. */
   const leaves = (from: [number, number], first: Array<[number, number]>, speed: number, lag: number) => GATE + lag - wayTime([from, ...first], speed, CORNER);
@@ -137,7 +137,7 @@ show.scene('lari', (f) => {
     { f: 0, name: 'gate', fstop: 5.6, shake: 0.005, cam: [{ f: 0, eye: [24.0, 0.85, 45.8], at: (t) => v(20.2, 1.6, 31.5).lerp(face(-0.15)(t), ramp(GATE + 8, GATE + 26, t)), mm: 32 }] },
     { f: rel(OUT), name: 'canyon', fstop: 4, shake: 0.003, cam: [{ f: rel(OUT), eye: [22.6, 1.5, 108], at: (t) => face(-0.25)(t), mm: 165 }] },
     { f: rel(DEEP), name: 'beside him', fstop: 2.8, shake: 0.007, cam: [{ f: rel(DEEP), eye: beside, at: (t) => face(-0.14)(t), mm: 32 }] },
-    { f: rel(BEND), name: 'the bend', fstop: 5.6, shake: 0.004, cam: [{ f: rel(BEND), eye: [12.6, 1.05, 128.6], at: (t) => face(-0.2)(t), mm: 44 }] },
+    { f: rel(BEND), name: 'the bend', fstop: 5.6, shake: 0.004, cam: [{ f: rel(BEND), eye: [17.4, 1.05, 131.2], at: (t) => face(-0.2)(t), mm: 44 }] },
     { f: rel(ROAD) + 27, name: 'long bridge', fstop: 4, shake: 0.002, cam: [{ f: rel(ROAD) + 27, eye: [-62.5, DECK.y + 1.5, DECK.z + 0.55], at: (t) => face(-0.35)(t), mm: 135 }] },
     { f: rel(AHEAD), name: 'lights ahead', fstop: 5, shake: 0.004, cam: [{ f: rel(AHEAD), eye: [-46.8, DECK.y + 1.45, DECK.z + 1.0], at: [-60, DECK.y + 1.15, DECK.z - 0.1], mm: 33 }] },
     { f: rel(FACE), name: 'trapped', fstop: 2.5, shake: 0.007, cam: [{ ...single(jack, jam, rel(FACE) + 4, { f: rel(FACE), size: 'close', from: 24, mm: 50, x: 0.14 }), via: 'line' }, single(jack, jam, rel(FACE) + 4, { f: LEN, size: 'close', from: 24, mm: 50, x: 0.14, tight: 1.08 })] },

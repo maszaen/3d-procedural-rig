@@ -111,33 +111,33 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | 6:49.4 | 9826 | curi | jack | jalan | 1.0 m, paling cepat 1.3 m/dtk |
 | 6:50.8 | 9858 | curi | dadu_muda | bangun dari duduk | terlonjak |
 | 6:51.0 | 9863 | curi | dadu_tua | bangun dari duduk | terlonjak |
-| 6:51.0 | 9865 | curi | jack | lari | 216.8 m, paling cepat 9.0 m/dtk |
+| 6:51.0 | 9865 | curi | jack | lari | 218.3 m, paling cepat 9.0 m/dtk |
 | 6:51.5 | 9875 | curi | dadu_muda | lari | 12.3 m, paling cepat 5.2 m/dtk |
 | 6:51.7 | 9880 | curi | dadu_tua | lari | 10.2 m, paling cepat 6.1 m/dtk |
 | 6:51.7 | 9881 | curi | jack | mendorong sambil lari | rekrut |
 | 6:52.2 | 9892 | curi | rekrut | jatuh lemas | terdorong 5.4 m/dtk, lalu bangun sendiri |
-| 6:54.9 | 9957 | curi | dadu_tua | lari | 210.4 m, paling cepat 8.5 m/dtk |
+| 6:54.9 | 9957 | curi | dadu_tua | lari | 211.0 m, paling cepat 8.5 m/dtk |
 | 6:54.9 | 9958 | curi | sersan | menurunkan kaki dari meja | kursi mundur 17 cm, kaki kanan dulu |
-| 6:55.3 | 9967 | curi | dadu_muda | lari | 205.0 m, paling cepat 8.7 m/dtk |
+| 6:55.3 | 9967 | curi | dadu_muda | lari | 207.6 m, paling cepat 8.7 m/dtk |
 | 6:55.8 | 9979 | curi | sersan | bangun dari duduk | terlonjak |
 | 6:57.4 | 10017 | curi | sersan | menyambar dari meja | tangan kanan, membungkuk 76 derajat |
-| 6:58.5 | 10043 | curi | rekrut | lari | 186.8 m, paling cepat 8.6 m/dtk |
+| 6:58.5 | 10043 | curi | rekrut | lari | 188.1 m, paling cepat 8.6 m/dtk |
 | 6:58.5 | 10043 | curi | sersan | lari | 5.7 m, paling cepat 4.5 m/dtk |
 | 6:59.4 | 10066 | curi | penjaga | lari | 6.8 m, paling cepat 6.9 m/dtk |
-| 7:01.5 | 10117 | lari | sersan | lari | 186.8 m, paling cepat 8.6 m/dtk |
-| 7:02.1 | 10130 | lari | penjaga | lari | 155.3 m, paling cepat 8.5 m/dtk |
-| 7:16.4 | 10474 | lari | barat_1 | lari | 7.9 m, paling cepat 4.4 m/dtk |
-| 7:16.8 | 10482 | lari | barat_2 | lari | 8.4 m, paling cepat 4.4 m/dtk |
-| 7:16.9 | 10486 | lari | barat_3 | lari | 9.1 m, paling cepat 4.4 m/dtk |
-| 7:27.0 | 10728 | kepung | jack | berputar | ke 90 derajat |
-| 7:29.5 | 10788 | kepung | kapten | jalan | 12.9 m, paling cepat 1.2 m/dtk |
-| 7:31.7 | 10841 | kepung | sersan | berputar | ke 14 derajat |
-| 7:34.9 | 10917 | kepung | sersan | berputar | ke 276 derajat |
-| 7:42.3 | 11094 | kepung | sersan | jalan | 6.3 m, paling cepat 1.3 m/dtk |
-| 7:43.5 | 11124 | kepung | dadu_tua | jalan | 6.8 m, paling cepat 1.2 m/dtk |
-| 8:04.1 | 11618 | kepung | sersan | jalan | 3.9 m, paling cepat 2.8 m/dtk |
-| 8:05.3 | 11646 | kepung | dadu_tua | jalan | 2.2 m, paling cepat 1.5 m/dtk |
-| 8:08.8 | 11730 | kepung | dadu_tua | jalan | 1.0 m, paling cepat 0.8 m/dtk |
-| 8:13.5 | 11844 | kepung | kapten | jalan | 4.5 m, paling cepat 1.0 m/dtk |
-| 8:16.0 | 11904 | kepung | penjaga | lari | 21.6 m, paling cepat 5.4 m/dtk |
-| 8:16.3 | 11911 | kepung | dadu_muda | lari | 21.8 m, paling cepat 5.4 m/dtk |
+| 7:01.5 | 10117 | lari | sersan | lari | 189.0 m, paling cepat 8.6 m/dtk |
+| 7:02.1 | 10130 | lari | penjaga | lari | 156.2 m, paling cepat 8.5 m/dtk |
+| 7:15.0 | 10441 | lari | barat_1 | lari | 16.3 m, paling cepat 5.4 m/dtk |
+| 7:15.4 | 10449 | lari | barat_2 | lari | 18.0 m, paling cepat 5.4 m/dtk |
+| 7:15.5 | 10453 | lari | barat_3 | lari | 18.9 m, paling cepat 5.4 m/dtk |
+| 7:27.2 | 10733 | kepung | jack | berputar | ke 90 derajat |
+| 7:29.7 | 10793 | kepung | kapten | jalan | 12.9 m, paling cepat 1.2 m/dtk |
+| 7:31.9 | 10846 | kepung | sersan | berputar | ke 14 derajat |
+| 7:35.1 | 10922 | kepung | sersan | berputar | ke 276 derajat |
+| 7:42.5 | 11099 | kepung | sersan | jalan | 6.3 m, paling cepat 1.3 m/dtk |
+| 7:43.7 | 11129 | kepung | dadu_tua | jalan | 6.7 m, paling cepat 1.2 m/dtk |
+| 8:04.3 | 11623 | kepung | sersan | jalan | 3.9 m, paling cepat 2.8 m/dtk |
+| 8:05.5 | 11651 | kepung | dadu_tua | jalan | 2.2 m, paling cepat 1.5 m/dtk |
+| 8:09.0 | 11735 | kepung | dadu_tua | jalan | 1.0 m, paling cepat 0.8 m/dtk |
+| 8:13.7 | 11849 | kepung | kapten | jalan | 4.5 m, paling cepat 1.0 m/dtk |
+| 8:16.2 | 11909 | kepung | penjaga | lari | 21.6 m, paling cepat 5.4 m/dtk |
+| 8:16.5 | 11916 | kepung | dadu_muda | lari | 21.8 m, paling cepat 5.4 m/dtk |

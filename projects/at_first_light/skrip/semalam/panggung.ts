@@ -11,6 +11,7 @@ import type { Human, V3 } from 'rigmo/sim/acting/human';
 import { Crowd } from 'rigmo/studio/acting/crowd';
 import { Lamps } from 'rigmo/studio/acting/lamps';
 import { Stage } from 'rigmo/studio/acting/stage';
+import { REDROCK_V6 } from 'rigmo/sim/redrockReach';
 import LINES from './ucapan.json';
 
 export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -28,14 +29,14 @@ export const F = -STORE.ground, DESK = F + STORE.desk.h;
 /** Kamar Bunga: titik nol kamarnya di ruang set. `kamar(x, y, z)` = titik di kamar itu. */
 export const ROOM_AT: V3 = [151.1 - ORIGIN[0], 0.6, 1039.5 - ORIGIN[2]];
 export const kamar = (x: number, y: number, z: number): V3 => [ROOM_AT[0] + x, ROOM_AT[1] + y, ROOM_AT[2] + z];
-/** Jembatan: lantainya, garis tengahnya, ujung timur (benteng) dan ujung barat (hutan, jalan pulang). */
-export const DECK = { y: 3.2, z: 22.5 - ORIGIN[2], east: 178 - ORIGIN[0], west: 134 - ORIGIN[0] };
+/** Jembatan: lantainya, garis tengahnya, ujung timur (benteng) dan ujung barat (kota, jalan pulang). */
+export const DECK = { y: REDROCK_V6.deck, z: REDROCK_V6.z - ORIGIN[2], east: REDROCK_V6.x + REDROCK_V6.span / 2 - ORIGIN[0], west: REDROCK_V6.x - REDROCK_V6.span / 2 - ORIGIN[0] };
 
 for (const [name, [x, y, z], size] of STORE_SOLIDS) stage.solids.push({ ...solidBox(name, [x, y + F, z], size), drawn: true });
 for (const [name, [x, y, z], size] of ROOM_SOLIDS) stage.solids.push({ ...solidBox(name, kamar(x, y, z), size), drawn: true, ...(name === 'kasur' && { soft: 0.12 }) });
 for (const s of [1, -1]) {
   const z = DECK.z + s * 3.35;
-  stage.solids.push(solidBox('pagar atas', [(DECK.east + DECK.west) / 2, DECK.y + 1.04, z], [44, 0.08, 0.08]), solidBox('pagar bawah', [(DECK.east + DECK.west) / 2, DECK.y + 0.53, z], [44, 0.06, 0.06]));
+  stage.solids.push(solidBox('pagar atas', [(DECK.east + DECK.west) / 2, DECK.y + 1.04, z], [DECK.east - DECK.west, 0.088, 0.109]), solidBox('pagar bawah', [(DECK.east + DECK.west) / 2, DECK.y + 0.53, z], [DECK.east - DECK.west, 0.06, 0.06]));
 }
 
 /* ───────── Pemain ───────── */
