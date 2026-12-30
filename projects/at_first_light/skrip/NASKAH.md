@@ -1,7 +1,7 @@
 # At First Light · Naskah
 
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
-[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film. Scene 3 (`lolos/`) sudah punya animasi kerja dan dialog sementara. Scene 4 sampai 9 masih berupa alur.
+[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film. Scene 3 dibuat ulang dari nol menurut [rencana barunya](RENCANA-03-LOLOS.md). Sisanya masih berupa alur.
 
 > Jack mau digantung di jembatan. Dia lolos, loncat ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi cuma
 > bayangannya di detik terakhir.
@@ -141,7 +141,7 @@ Forest Homestead.
 
 ## Buat yang melanjutkan scene 3
 
-- **Mulainya:** langsung ke Jack di ujung papan pada pagi hari. Lihat [rencana shot dan uji gerak Lolos](RENCANA-03-LOLOS.md).
+- **Baca dulu [rencana scene 3 yang baru](RENCANA-03-LOLOS.md).** Isi `lolos/` yang sekarang akan dibuat ulang dari nol.
 - **Keadaan Jack di akhir scene 1:** berdiri di ujung papan di luar pagar, menghadap tentara. Tali di lehernya, tangan terikat di belakang dan ikatannya sedang ia longgarkan, botol obat di dadanya.
 - **Orang lain:** sersan di atas peti di ujung papan yang di dalam (ia pemberatnya), kapten di depan Jack dengan koinnya, prajurit muda di pagar, barisan prajurit dan penabuh tambur.
 - **Tempat, pemain, dan bendanya** dipakai lagi dari `jembatan/panggung.ts` dan `jembatan/set.ts`. Baca `jembatan/README.md` dan `semalam/README.md` dulu, termasuk siapa mengisi suara siapa.

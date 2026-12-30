@@ -1,11 +1,117 @@
-# At First Light · 03 · Lolos
+# At First Light · 03 · Lolos · rencana
 
-[Susunan tujuh shot dan catatan produksi](lolos/README.md) mengikuti [naskah](NASKAH.md). Rencana awal lima shot berkembang menjadi tujuh agar tatapan Jack dan gerak ikatan tangan masing-masing terbaca.
+Status: menunggu persetujuan. Kalau disetujui, rencana ini menggantikan bagian 3, 4, 5, dan 9 di [NASKAH.md](NASKAH.md), dan isi `lolos/` yang sekarang dibuat ulang dari nol.
 
-## Kembali ke pagi
+## Idenya
 
-Potong langsung dari akhir Semalam ke profil Jack di luar pagar. Di belakang tumitnya ada ruang kosong. Jauh di bawah, air mengalir. Tahan gambar selama ia mengambil napas. Untuk versi gabungan, coba masukkan suara sungai enam frame sebelum pergantian gambar. Versi terpisah dimulai di F0.
+Subuh itu istrinya benar-benar menyusul ke jembatan. Dia berteriak dari ujung barat: "JACK! BUNGAAA..." dan kalimatnya tidak selesai. Jack dan penonton mengira yang terburuk.
+Seluruh kaburnya terjadi di antara dua kata dari kalimat itu, selama koin kapten masih di udara. Baru di menit terakhir film kalimatnya tersambung: "...UDAH BANGUN!"
 
-## Batas cerita
+Panjangnya sekitar lima setengah menit, dari papan sampai hilang di air terjun.
 
-Kapten menjentikkan koin untuk memberi aba-aba. Lihat para prajurit mendongak lalu kembali ke tangan Jack. Biarkan bunyi tangkapan, tali yang masih mengikat dan arti sesungguhnya dari detik ini menunggu sampai Scene 9. Sersan tetap di atas papan. Jack membiarkan berat badannya melewati tepi papan tanpa mengayun lengan. Ikuti satu putaran penuh tanpa potongan sampai percikan di sungai. Scene 4 dimulai dari bawah air.
+## Ceritanya
+
+**1 · Koin. Kenyataan, pelan.** Koin yang sama dengan akhir Semalam, di jari yang sama. Langitnya sekarang pagi. Tambur berbunyi pelan.
+**Kapten:** "Kata orang... koin itu bawa untung." Dia menaruhnya di atas jempolnya. "Coba kita lihat, punyamu bawa apa." Tanpa menengok, ke sersan: "Begitu jatuh, kau turun."
+Sersan melihat sepatunya sendiri, yang menahan papan itu. Prajurit muda menunduk. Di balik punggung Jack, jarinya bekerja lagi. Ikatannya sudah longgar, tapi tangannya belum bisa keluar.
+
+**2 · Teriakan. Di sini sambungannya.** Dari jauh: "JAAACK!" Tamburnya berhenti, penabuhnya ikut menengok. Di ujung barat jembatan, kecil sekali, istrinya ditahan dua penjaga. Dia datang sendirian. Bunga ditinggal.
+**Kapten** tersenyum: "Bagus. Biar dia lihat." Jempolnya menyentil. *Ting.*
+**Istrinya:** "BUNGAAA..." Tangan penjaga menutup mulutnya. Kalimatnya putus.
+Jack cuma mengerti satu hal dari itu. Mukanya mengeras.
+
+**3 · Berantakan. Kencang.** Istrinya menggigit tangan itu, lepas, dan lari ke arah Jack. **Penjaga:** "Berhenti!" Senapannya meletus ke udara.
+Kuda kapten di antara mereka kaget, merenggut talinya dari tangan perawatnya, dan lari kencang di atas jembatan. Barisan prajurit meloncat ke samping. Satu orang menabrak punggung kapten yang masih mendongak menunggu koinnya.
+Koin itu kena ujung jarinya, memantul di pagar, dan jatuh lewat depan muka Jack. Lima belas meter. Satu riak kecil di sungai.
+Hening. **Sersan:** "Kapten... koinnya?"
+Jack tidak melonggarkan lagi. Dia menarik. Jempolnya dilipat, kulitnya lecet, satu tangannya keluar.
+**Kapten**, topinya jatuh, untuk pertama kali panik: "TURUN! TURUN, BODOH!"
+Sersan mengangkat kakinya. Tangan Jack naik. Di detik terakhir kepalannya masuk di antara tali dan lehernya. Papannya menjungkit. Talinya menegang.
+
+**4 · Mati. Sunyi.** Satu gambar jauh, dari tempat istrinya berdiri. Badan Jack berayun di bawah balok. Kakinya menendang dua kali, lalu diam. Istrinya jatuh berlutut tanpa suara.
+Kapten memungut topinya dan menepuk debunya. **Kapten:** "Sudah. Potong talinya. Biar sungai yang mengubur dia."
+
+**5 · Pisau. Tegang.** Yang disuruh prajurit muda. Dia yang semalam berteriak "Maling!", dan dia yang tadi mendorong Jack ke ujung papan. Dia berjalan ke tiang tempat talinya diikat dan menempelkan pisaunya. Matanya mengikuti tali itu, naik ke
+balok, turun ke leher Jack. Di balik talinya ada kepalan, dan kepalan itu gemetar. Mata Jack terbuka, melihat ke arahnya.
+**Kapten:** "Apa lagi?!" Prajurit itu melihat botol di dada Jack. Dia mulai memotong.
+Satu urat putus. Sersan berjalan mendekat. **Sersan:** "Lama amat." Dua urat. Sersan melihat kepalan itu. **Sersan:** "KAPTEN! DIA MASIH..." Urat terakhir putus.
+
+**6 · Jatuh, lalu sunyi lagi.** Satu gambar utuh dari papan sampai air. Kaki duluan, talinya ikut di belakangnya.
+Di dalam air semua bunyi hilang. Cahaya dari atas, gelembung, gelap di bawah. Jauh di dasar ada yang berkilat: koinnya. Jack memegang botolnya. Utuh. Dia mencoba membuka jeratnya, tapi talinya basah dan simpulnya mengunci. Napasnya habis.
+
+**7 · Asap. Tegang, berganti-ganti atas dan bawah.** Dia muncul, menarik napas, dan semua bunyi kembali sekaligus. Di atas, semua orang menempel di pagar. **Kapten:** "Tembak. TEMBAK!"
+Dia menyelam. Peluru masuk ke air, membuat garis putih, lalu kehabisan tenaga. Satu tenggelam pelan lewat depan tangannya. Di atas, asap senapan mereka sendiri menutup sungainya. Jack bernapas di bawah asap itu.
+Kapten mengibas asapnya dan melihat ujung tali mengambang di air, bergerak sendiri. Dia tersenyum lagi. **Kapten:** "Talinya... Tembak di ujung talinya."
+Kali ini pelurunya tepat. Lengan bajunya robek. Jack melihat ke atas: tali di lehernya menunjuk ke dia. Dia menarik talinya turun, melilitkannya di lengan, dan tenggelam lebih dalam.
+Airnya kosong. **Sersan:** "Ke mana dia?" Kapten melihat ke hilir. **Kapten:** "Simpan peluru kalian. Di depan sana... airnya habis."
+
+**8 · Bibir air terjun. Dari kencang ke diam.** Jack muncul dan baru mendengarnya: gemuruh. Di depannya sungainya berhenti, sesudah itu cuma langit. Dia berenang melawan. Tidak bisa. Lilitan talinya lepas dari lengannya, ujungnya tersangkut di antara dua
+batu, dan talinya menegang. Dia tertahan lagi di lehernya, kakinya sudah di luar tebing. Di bawahnya 160 meter.
+Bunyi sepatu bot di batu. Kapten turun sendirian, tidak buru-buru. Dia memungut tali itu dan melilitnya sekali di sarung tangannya. **Kapten:** "Nah... dapat." Talinya ditarik. "Naik. Kita ulang dari awal. Aku masih punya banyak koin."
+Jack menengok ke belakang. Lembah, gunung salju, dan di balik gunung itu rumahnya. Dia memegang talinya dengan dua tangan dan menarik badannya ke arah kapten, sejengkal demi sejengkal. Kapten tersenyum. Talinya jadi kendur.
+**Jack**, hampir tanpa suara: "Anak saya... nungguin." Semalam kalimat ini untuk memohon. Sekarang bukan.
+Dia mengangkat jerat itu lewat kepalanya, dan melepaskan tangannya. Kapten menarik. Yang ada di tangannya cuma lingkaran kosong.
+
+**9 · Hilang.** Kameranya tidak ikut jatuh. Kapten berdiri di batu dengan tali yang menetes. Di bawah cuma putih. Di jembatan senapan-senapan turun. Istrinya di pagar, mulutnya terbuka, tidak ada suara. **Kapten:** "Sudah. Tidak ada yang selamat dari situ."
+Potong. Gelap, gemuruh, dinding air dilihat dari belakang. Satu tangan menghantam batu basah. Di genggamannya botol itu, masih utuh.
+
+## Sambungannya ke akhir film
+
+Scene 4, **Pulang**: gua, hutan malam, rumah pagi hari. Istrinya lari menyambut, Bunga di belakangnya, tangan Jack sudah terulur. Hitam.
+
+Scene 5, **First light**. Layarnya masih hitam: "...UDAH BANGUN!"
+Jack masih di ujung papan. Koinnya masih di udara. Di ujung jembatan istrinya, dan dari balik tiang batu keluar Bunga, berdiri sendiri, memegang bunga terakhirnya. **Bunga:** "AYAH! Mataharinya!" Dia menunjuk. Jack menengok. Matahari di
+atas ngarai, seperti yang mereka janjikan. Jack tersenyum. *Plak.* Koinnya ditangkap. Istrinya memeluk muka Bunga ke dadanya. Sepatu sersan turun dari papan. Hitam.
+
+## Kenapa penonton tidak sadar
+
+- Scene 3 dibuka dengan potongan koin yang sama. Penonton baru saja dibawa keluar dari kilas balik dan merasa sudah kembali ke kenyataan. Tidak ada yang mencari lapisan kedua.
+- Sambungannya tepat di bunyi *ting*. Di saat itu semua orang di layar, dan penonton, sedang melihat ke istrinya.
+- Kalimatnya putus karena mulutnya dibekap, jadi putusnya punya sebab. Rekamannya satu kali jalan, lalu dibelah dua.
+- Warna, tempo, dan suaranya tidak berubah. Tidak ada gerak lambat, tidak ada mata yang menutup, tidak ada gambar yang memudar.
+- Kaburnya sakit. Tiap langkah punya sebab dan ada harganya, dan sekali dia kelihatan benar-benar mati.
+
+## Akting
+
+- **Jack** tidak pernah jadi jagoan. Takut, kehabisan napas, gemetar. Kuatnya datang satu kali, waktu mendengar nama Bunga, dan sesudah itu badannya membayar terus.
+- **Kapten** tenang dan menghina, juga waktu menembak. Dia cuma sekali kehilangan muka: waktu koinnya hilang.
+- **Prajurit muda** sejak awal tidak bisa melihat Jack lama-lama. Waktu pisaunya menempel, dia terpaksa melihat.
+- **Sersan** orang yang patuh aturan. Koinnya tidak jatuh di tangan, jadi dia bertanya dulu. Itu yang memberi Jack satu detik.
+- **Istrinya** tidak bicara lagi sesudah teriakan itu. Semuanya di badan dan mukanya.
+
+## Kamera dan bunyi
+
+| Bagian | Kamera | Bunyi |
+| --- | --- | --- |
+| Koin, teriakan | Tenang, potongan jarang, sama seperti scene 1 | Tambur, angin |
+| Berantakan | Rendah, ikut kudanya di atas dek. Koinnya diikuti sampai masuk air | Tapal kuda di papan, tambur yang terguling |
+| Mati | Satu gambar jauh yang tidak bergerak | Tidak ada, cuma balok yang berderit |
+| Pisau | Makin rapat tiap uratnya putus | Urat tali, langkah sersan |
+| Jatuh, di dalam air | Satu gambar utuh sampai air, lalu ikut Jack | Hilang, tinggal detak jantung |
+| Asap | Bergantian dari pagar dan dari dalam air | Letusan di atas, teredam di bawah |
+| Bibir | Dari belakang kepala Jack ke kapten, lalu dibalik | Gemuruh yang makin dekat |
+
+## Yang baru kelihatan waktu ditonton dua kali
+
+- Koin yang jatuh ke sungai itu di akhir film masih di udara.
+- Jeratnya tidak pernah lepas dari lehernya sampai dia sendiri yang memilih jatuh.
+- Tiap orang yang diam di scene 1 memberinya satu kesempatan: sersan bertanya, prajurit muda memotong, asap mereka sendiri menutupinya.
+- Detak jantungnya di dalam air iramanya sama dengan tamburnya.
+- Di gambar jauh waktu istrinya datang, ada satu tangan kecil di tangannya.
+
+## Dicek di map
+
+- Ujung barat jembatan 47 m dari Jack, di sisi rel yang datang dari arah rumahnya. Pos jaganya sudah ada di scene 2. Kudanya memang berdiri di antara ujung itu dan kapten, dipegang perawatnya.
+- Dari papan ke air 14,7 m: jatuhnya 1,7 detik. Airnya 11,5 m dalam.
+- Dari kapten ke batu terakhir sebelum bibir 117 m, turun lewat lereng batu di sisi timur. Batunya ada di (167, 52), bibirnya di z 57,5.
+- Birai di balik air terjun 7 m di bawah bibirnya, 5,6 m lebarnya. Arusnya melempar dia tepat ke situ.
+- Mataharinya di timur, 15 derajat. Dari ujung barat, Bunga melihat ke Jack dan ke matahari sekaligus.
+
+## Yang harus dibuat
+
+- Gerakan, semuanya masuk daftar gerakan aplikasi: menarik tangan keluar dari ikatan, tergantung dengan kepalan di dalam jerat, memotong tali urat demi urat, jatuh dengan tali di belakang, tenggelam, berenang, kehabisan napas, hanyut, bertahan di tali
+  dan menarik badan tangan demi tangan, orang meloncat dan tersenggol, menggigit dan melepaskan diri, kuda kaget yang merenggut talinya lalu lari di dek.
+- Benda dan tempat: dunia di dalam air dengan dasar sungainya, garis peluru, asap senapan, air di badan dan rambut, tali panjang yang ikut jatuh dan mengambang, birai di balik air terjun.
+- Tali gantungan di scene 1 dibuat satu tali utuh: dari leher, lewat balok, sampai ke tiang.
+- Suara: kalimat baru kapten, sersan, penjaga, Jack, istrinya, dan Bunga.
+- Yang dipakai lagi dari versi lama: percikan masuk air (`src/assets/waterEntry.ts`) dan gerakan mengangkat jerat (`liftLoop`).
