@@ -54,7 +54,7 @@ const nearJack = calm(LI(TARIK));
 
 /* ───────── "Ayo naik. Kita ulang dari awal." ───────── */
 const NAIK = 150, KOIN = 84;
-show.shot('ayo naik', NAIK, { fstop: 5.6, shake: 0.02, cam: [{ f: 0, eye: (t) => overHim(t), at: (t) => nearNa(t, 0, 0, 0).lerp(captain.headAt(t), 0.54), mm: 35, via: 'line' }, { f: NAIK, mm: 40 }] }, (f) => {
+show.shot('ayo naik', NAIK, { fstop: 5.6, shake: 0.02, cam: [{ f: 0, eye: (t) => overHim(t), at: (t) => nearNa(t, 0, 0, 0).lerp(captain.headAt(t), 0.42), mm: 28, via: 'line' }, { f: NAIK, mm: 31 }] }, (f) => {
   captain.gaze(f(0), him, 0.8, 6).look(f(0), 'licik.1', 6); say(f(5), 'k_naik', { nod: 0.3 });
   // Tangannya diulurkan, seperti menolong.
   captain.pose(f(4), { L: [0.02, -0.5, 0.84], bend: 34, hp: 14 }, 16, 'soft').hand(f(4), 'L', 'buka', 10, { roll: 60, flex: 10 }).look(f(40), 'licik.2', 8);
@@ -63,7 +63,7 @@ show.shot('ayo naik', NAIK, { fstop: 5.6, shake: 0.02, cam: [{ f: 0, eye: (t) =>
   jack.look(f(0), 'sakit.4', 4, { sweat: 0.7 }).look(f(30), 'takut.3', 8, { sweat: 0.6 });
 });
 export const NA = show.find('ayo naik').f;
-const nearNa = calm(NA(0)), overHim = path([[NA(0), (t) => nearNa(t, -1.02, 0.36, 2.12)], [NA(NAIK), (t) => nearNa(t, -0.95, 0.34, 1.98)]]);
+const nearNa = calm(NA(0)), overHim = path([[NA(0), (t) => nearNa(t, -0.98, 0.22, 2.02)], [NA(NAIK), (t) => nearNa(t, -0.9, 0.2, 1.88)]]);
 new Coin(stage).pinch(captain, 'L', NA(KOIN - 14), show.length + 120);
 
 /* ───────── Di balik gunung itu rumahnya ───────── */

@@ -34,15 +34,15 @@ stage.add((set) => {
   return (t) => { water.update(t); mist.update(t); };
 });
 
-/** Arus sungainya, dengan air tenang di balik tiap batu. */
+/** Seberapa jalan arusnya di titik ini, 0..1: di balik tiap batu airnya tenang. */
+export function openAt(x: number, z: number) {
+  let calm = 1;
+  for (const q of STONES) { const dz = z - q.z, dx = (x - q.x) / (q.r * 1.12); if (dz > -q.r * 0.4 && Math.abs(dx) < 1) calm = Math.min(calm, 1 - 0.94 * (1 - dx * dx) * Math.exp(-Math.max(0, dz - q.r) / (3 * q.r))); }
+  return calm;
+}
 export const rapids: Water = {
   level: river.level,
-  flow: (p, t, out) => {
-    river.flow(p, t, out);
-    let calm = 1;
-    for (const q of STONES) { const dz = p.z - q.z, dx = (p.x - q.x) / (q.r * 1.12); if (dz > -q.r * 0.4 && Math.abs(dx) < 1) calm = Math.min(calm, 1 - 0.94 * (1 - dx * dx) * Math.exp(-Math.max(0, dz - q.r) / (3 * q.r))); }
-    return out.multiplyScalar(calm);
-  },
+  flow: (p, t, out) => river.flow(p, t, out).multiplyScalar(openAt(p.x, p.z)),
 };
 /** Lantai dan batunya untuk bola berjari-jari `r`. Lewat bibirnya tidak ada lantai lagi, tinggal muka tebingnya. */
 export function ground(p: T.Vector3, r: number): T.Vector3 | null {

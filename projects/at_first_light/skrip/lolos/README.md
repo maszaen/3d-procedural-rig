@@ -1,7 +1,8 @@
 # Lolos · scene 3
 
-Koin kapten masih di udara waktu istri Jack meneriakkan satu nama. Semua yang terjadi sesudahnya dibangun supaya terasa sungguhan: sakit,
-ada harganya, dan tidak pernah lebih pelan atau lebih indah dari dua scene sebelumnya.
+Istri Jack meneriakkan satu nama, dan eksekusinya berantakan. Sampai dia tenggelam semuanya sungguhan; sejak kepalanya keluar dari air
+(bagian 7) itu yang dialami Jack. Keduanya dibuat sama: sakit, ada harganya, dan tidak pernah lebih pelan atau lebih indah dari dua scene
+sebelumnya, jadi sambungannya tidak terasa.
 Rencananya di [RENCANA-03-LOLOS.md](../RENCANA-03-LOLOS.md), mesinnya milik aplikasi: [akting](../../../../docs/akting-kartun.md).
 
 | Bagian | Berkas | Yang harus terbaca |
@@ -32,5 +33,22 @@ mengerjakan sisanya di `FreeBody`, jadi di antara dua gambar dia tidak pernah be
 ```bash
 npm run scene -- at_first_light/lolos --kamera                                         # tulis ulang scene beserta kameranya
 npm run suara -- at_first_light/lolos projects/at_first_light/media/lolos.mp3          # campur ulang suaranya
-npm test at-first-light -- --adegan=lolos                                              # aturan gerak, badan, tatapan, tali, dan air
+npm test at-first-light -- --film=lolos                                                # aturan gerak, badan, tatapan, tali, dan air
 ```
+
+## Pemeriksaan
+
+30 Desember 2026, versi 1.15.1:
+
+- Semua 6786 frame dirender (640 x 360) dan dilihat sesudah revisi terakhirnya, tiap 6 sampai 11 frame, ditambah frame yang diperbesar di
+  adegan yang berubah.
+- `npm test at-first-light` lolos: pijakan, badan dan benda padat, tatapan, pegangan tangan, siku, loncatan satu frame, ucapan, jatuh bebas,
+  jerat yang tidak pernah lepas sebelum waktunya, dan tali yang tidak putus.
+- Suaranya -17,0 LUFS, puncak -0,8 dB.
+
+Yang harus tetap terbaca kalau adegannya diubah:
+
+- **Kenapa talinya dipotong.** Kapten mengira Jack sudah mati. Perintahnya dilihat dari balik bahu prajurit muda, dengan Jack tergantung di
+  belakang kapten dan muka kapten menghadap kamera.
+- **Kenapa Jack masih hidup.** Kepalan kanannya di antara jerat dan lehernya, dan selalu kelihatan dari dekat.
+- **Siapa yang menolong.** Prajurit muda melihat kepalan itu, lalu tetap memotong.

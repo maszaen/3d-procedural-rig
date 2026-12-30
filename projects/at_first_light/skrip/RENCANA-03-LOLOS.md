@@ -1,13 +1,14 @@
 # At First Light · 03 · Lolos · rencana
 
-Status: disetujui 30 Desember 2026, dan scene-nya sudah dibuat dari nol di [`lolos/`](lolos/README.md). Rencana ini menggantikan bagian 3, 4, 5, dan 9 di [NASKAH.md](NASKAH.md).
+Status: disetujui 30 Desember 2026, dan scene-nya sudah dibuat dari nol di [`lolos/`](lolos/README.md). Akhir filmnya di [NASKAH.md](NASKAH.md).
 
 ## Idenya
 
 Subuh itu istrinya benar-benar menyusul ke jembatan. Dia berteriak dari ujung barat: "JACK! BUNGAAA..." dan kalimatnya tidak selesai. Jack dan penonton mengira yang terburuk.
-Seluruh kaburnya terjadi di antara dua kata dari kalimat itu, selama koin kapten masih di udara. Baru di menit terakhir film kalimatnya tersambung: "...UDAH BANGUN!"
+Teriakan itu yang memulai kekacauannya: koinnya hilang, kudanya lepas, talinya dipotong, dan Jack jatuh ke sungai. Semua itu sungguhan. Sejak kepalanya keluar dari air, yang terlihat cuma yang dialami Jack. Kalimat istrinya baru
+tersambung menjelang akhir film: "...udah bangun, Jack!"
 
-Panjangnya sekitar lima setengah menit, dari papan sampai hilang di air terjun.
+Panjangnya 4 menit 43 detik, dari papan sampai hilang di air terjun.
 
 ## Ceritanya
 
@@ -15,7 +16,7 @@ Panjangnya sekitar lima setengah menit, dari papan sampai hilang di air terjun.
 **Kapten:** "Kata orang... koin itu bawa untung." Dia menaruhnya di atas jempolnya. "Coba kita lihat, punyamu bawa apa." Tanpa menengok, ke sersan: "Begitu jatuh, kau turun."
 Sersan melihat sepatunya sendiri, yang menahan papan itu. Prajurit muda menunduk. Di balik punggung Jack, jarinya bekerja lagi. Ikatannya sudah longgar, tapi tangannya belum bisa keluar.
 
-**2 · Teriakan. Di sini sambungannya.** Dari jauh: "JAAACK!" Tamburnya berhenti, penabuhnya ikut menengok. Di ujung barat jembatan, kecil sekali, istrinya ditahan dua penjaga. Dia datang sendirian. Bunga ditinggal.
+**2 · Teriakan.** Dari jauh: "JAAACK!" Tamburnya berhenti, penabuhnya ikut menengok. Di ujung barat jembatan, kecil sekali, istrinya ditahan dua penjaga. Dia datang sendirian. Bunga ditinggal.
 **Kapten** tersenyum: "Bagus. Biar dia lihat." Jempolnya menyentil. *Ting.*
 **Istrinya:** "BUNGAAA..." Tangan penjaga menutup mulutnya. Kalimatnya putus.
 Jack cuma mengerti satu hal dari itu. Mukanya mengeras.
@@ -57,16 +58,17 @@ Potong. Gelap, gemuruh, dinding air dilihat dari belakang. Satu tangan menghanta
 
 ## Sambungannya ke akhir film
 
-Scene 4, **Pulang**: gua, hutan malam, rumah pagi hari. Istrinya lari menyambut, Bunga di belakangnya, tangan Jack sudah terulur. Hitam.
+Naskah lengkapnya di [NASKAH.md](NASKAH.md), bagian 4 sampai 6.
 
-Scene 5, **First light**. Layarnya masih hitam: "...UDAH BANGUN!"
-Jack masih di ujung papan. Koinnya masih di udara. Di ujung jembatan istrinya, dan dari balik tiang batu keluar Bunga, berdiri sendiri, memegang bunga terakhirnya. **Bunga:** "AYAH! Mataharinya!" Dia menunjuk. Jack menengok. Matahari di
-atas ngarai, seperti yang mereka janjikan. Jack tersenyum. *Plak.* Koinnya ditangkap. Istrinya memeluk muka Bunga ke dadanya. Sepatu sersan turun dari papan. Hitam.
+- **Sampai dia tenggelam semuanya sungguhan.** Sejak kepalanya keluar dari air, itu yang dialami Jack: salvo, asap, air terjun, lalu di scene 4 gua, hutan, rumah, dan Bunga yang minum obatnya.
+- **Scene 5, Terbangun.** Dari mulutnya keluar air. Dia di tepi sungai di bawah jembatan, jeratnya masih di leher, botolnya masih penuh. Kapten memegang ujung talinya: "Nah, dapat juga kau. Ayo naik. Kita ulang dari awal." Eksekusinya diulang.
+  Kalimat istrinya akhirnya selesai: "Bunga udah bangun, Jack!" Dia melihat matahari itu, tersenyum, dan mati.
+- **Scene 6, Senja.** Prajurit muda mengantar botolnya ke Bunga.
 
 ## Kenapa penonton tidak sadar
 
 - Scene 3 dibuka dengan potongan koin yang sama. Penonton baru saja dibawa keluar dari kilas balik dan merasa sudah kembali ke kenyataan. Tidak ada yang mencari lapisan kedua.
-- Sambungannya tepat di bunyi *ting*. Di saat itu semua orang di layar, dan penonton, sedang melihat ke istrinya.
+- Sambungannya tepat waktu dia muncul dan menarik napas. Penonton baru saja menahan napas bareng dia, jadi yang terasa cuma lega.
 - Kalimatnya putus karena mulutnya dibekap, jadi putusnya punya sebab. Rekamannya satu kali jalan, lalu dibelah dua.
 - Warna, tempo, dan suaranya tidak berubah. Tidak ada gerak lambat, tidak ada mata yang menutup, tidak ada gambar yang memudar.
 - Kaburnya sakit. Tiap langkah punya sebab dan ada harganya, dan sekali dia kelihatan benar-benar mati.
@@ -93,11 +95,10 @@ atas ngarai, seperti yang mereka janjikan. Jack tersenyum. *Plak.* Koinnya ditan
 
 ## Yang baru kelihatan waktu ditonton dua kali
 
-- Koin yang jatuh ke sungai itu di akhir film masih di udara.
-- Jeratnya tidak pernah lepas dari lehernya sampai dia sendiri yang memilih jatuh.
-- Tiap orang yang diam di scene 1 memberinya satu kesempatan: sersan bertanya, prajurit muda memotong, asap mereka sendiri menutupinya.
+- Kalimat kapten di bibir air terjun itu kalimat yang sebenarnya dia ucapkan di tepi sungai, waktu Jack belum sadar.
+- Jeratnya baru lepas sesudah dia muncul dari air. Di kenyataan jerat itu tidak pernah lepas.
+- Tiap orang yang diam di scene 1 memberinya satu kesempatan: sersan bertanya, prajurit muda memotong talinya.
 - Detak jantungnya di dalam air iramanya sama dengan tamburnya.
-- Di gambar jauh waktu istrinya datang, ada satu tangan kecil di tangannya.
 
 ## Dicek di map
 
@@ -105,7 +106,7 @@ atas ngarai, seperti yang mereka janjikan. Jack tersenyum. *Plak.* Koinnya ditan
 - Dari papan ke air 14,7 m: jatuhnya 1,7 detik. Airnya 11,5 m dalam.
 - Dari kapten ke batu terakhir sebelum bibir 117 m, turun lewat lereng batu di sisi timur. Batunya ada di (167, 52), bibirnya di z 57,5.
 - Birai di balik air terjun 7 m di bawah bibirnya, 5,6 m lebarnya. Arusnya melempar dia tepat ke situ.
-- Mataharinya di timur, 15 derajat. Dari ujung barat, Bunga melihat ke Jack dan ke matahari sekaligus.
+- Mataharinya di timur, 15 derajat. Dari papannya Jack melihat matahari itu lewat dari atas ngarai.
 
 ## Yang harus dibuat
 

@@ -1,6 +1,6 @@
 /**
- * Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak dan buih di mukanya, semburan kecil, gelembung yang naik, dan garis
- * putih peluru. Semuanya fungsi waktu film, aman digeser maju mundur. Letak di dunia, waktu dalam frame 24 per detik.
+ * Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak dan buih di mukanya, air deras yang menumpuk dan pecah di badan yang
+ * tertahan, semburan kecil, gelembung yang naik, dan garis putih peluru. Semuanya fungsi waktu film, aman digeser maju mundur. Letak di dunia, waktu dalam frame 24 per detik.
  *
  *   const air = new WaterFx({ level: riverLevel, flow: riverSpeed });
  *   air.bubbles(f(0), f(40), (t) => jack.part('head', t), { rate: 3 });
@@ -11,28 +11,32 @@ import { clamp, mulberry32 } from '../sim/mathx';
 
 type Spot = T.Vector3 | (() => T.Vector3);
 type Path = (t: number) => T.Vector3 | null;
-export interface WaterFxOpts { /** tinggi muka air di titik itu */ level: (x: number, z: number) => number; /** laju arus ke +z, m/dtk */ flow?: (z: number) => number; /** airnya habis di z ini: riak tidak lewat dari sini */ end?: number; seed?: number; most?: number }
+export interface WaterFxOpts { /** tinggi muka air di titik itu */ level: (x: number, z: number) => number; /** laju arus ke +z, m/dtk */ flow?: (z: number) => number; /** seberapa jalan arusnya di titik itu, 0..1: di balik batu airnya tenang */ open?: (x: number, z: number) => number; /** airnya habis di z ini: riak tidak lewat dari sini */ end?: number; /** mulai z ini muka airnya melengkung turun ke air terjun, `bend` meter per meter kuadrat */ brink?: { z: number; bend: number }; seed?: number; most?: number }
 interface Ring { t: number; x: number; z: number; r0: number; r1: number; life: number; alpha: number; foam: number; seed: number }
 interface Drop { t: number; p: T.Vector3; v: T.Vector3; r: number; low: number }
 interface Bubble { t: number; p: T.Vector3; v: T.Vector3; r: number; up: number; life: number; seed: number }
 interface Streak { t: number; a: T.Vector3; d: T.Vector3; len: number; seed: number }
+/** Badan yang mungkin tertahan di air deras: arus yang melewatinya menumpuk di depannya dan pecah ke hilir. */
+interface Rush { from: number; to: number; at: Path; r: number; hard: number; seed: number }
 /** Yang isinya baru dihitung waktu pertama kali dekat ke waktunya: letaknya mengikuti pemain yang belum siap saat adegannya ditulis. */
 interface Late { from: number; to: number; make: () => void; done?: boolean }
 
+/** Selisih laju air dan badannya (m/dtk) di mana riak bulat mulai berganti air yang pecah. */
+const RUSH = 1.5;
 const FPS = 24, get = (p: Spot) => (typeof p === 'function' ? p() : p).clone();
 const FOG = '#include <fog_pars_fragment>', END = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>';
 const NOISE = 'float h(vec2 v){vec3 a=fract(vec3(v.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);} float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}';
 
-/** Kotak-kotak datar yang digambar sekali jalan. `vert` menaruh satu titiknya, `frag` mewarnainya. */
-function quads(most: number, names: Record<string, number>, vert: string, frag: string, order: number, uniforms: Record<string, T.IUniform> = {}) {
-  const g = new T.InstancedBufferGeometry(), plane = new T.PlaneGeometry(2, 2), at: Record<string, T.InstancedBufferAttribute> = {};
+/** Kotak-kotak datar yang digambar sekali jalan. `vert` menaruh satu titiknya, `frag` mewarnainya. `seg` = dibagi berapa, untuk yang melengkung. */
+function quads(most: number, names: Record<string, number>, vert: string, frag: string, order: number, uniforms: Record<string, T.IUniform> = {}, seg: [number, number] = [1, 1]) {
+  const g = new T.InstancedBufferGeometry(), plane = new T.PlaneGeometry(2, 2, ...seg), own = Object.keys(uniforms).map((k) => `uniform float ${k};`).join(' '), at: Record<string, T.InstancedBufferAttribute> = {};
   g.index = plane.index; g.setAttribute('position', plane.attributes.position);
   for (const [k, n] of Object.entries(names)) g.setAttribute(k, (at[k] = new T.InstancedBufferAttribute(new Float32Array(most * n), n)));
   const decl = Object.entries(names).map(([k, n]) => `attribute ${n === 1 ? 'float' : `vec${n}`} ${k};`).join(' ');
   const mesh = new T.Mesh(g, new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...uniforms },
-    vertexShader: `${decl} varying vec2 p; varying vec4 l; varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){ p=position.xy; vec3 at3; ${vert} w=at3; vec4 mvPosition=viewMatrix*vec4(at3,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `varying vec2 p; varying vec4 l; varying vec3 w; ${NOISE}\n${FOG}\nvoid main(){ ${frag}\n${END}\n}`,
+    vertexShader: `${decl} ${own} varying vec2 p; varying vec4 l; varying vec3 w; varying vec3 m; ${NOISE}\n#include <fog_pars_vertex>\nvoid main(){ p=position.xy; m=vec3(0.); vec3 at3; ${vert} w=at3; vec4 mvPosition=viewMatrix*vec4(at3,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+    fragmentShader: `${own} varying vec2 p; varying vec4 l; varying vec3 w; varying vec3 m; ${NOISE}\n${FOG}\nvoid main(){ ${frag}\n${END}\n}`,
   }));
   mesh.frustumCulled = false; mesh.renderOrder = order; mesh.raycast = () => {};
   return { mesh, at, done(n: number) { g.instanceCount = n; mesh.visible = n > 0; for (const a of Object.values(at)) a.needsUpdate = true; } };
@@ -40,9 +44,9 @@ function quads(most: number, names: Record<string, number>, vert: string, frag: 
 
 export class WaterFx {
   readonly group = new T.Group();
-  private rings: Ring[] = []; private drops: Drop[] = []; private bubs: Bubble[] = []; private streaks: Streak[] = []; private late: Late[] = [];
+  private rings: Ring[] = []; private drops: Drop[] = []; private bubs: Bubble[] = []; private streaks: Streak[] = []; private late: Late[] = []; private rushes: Rush[] = [];
   private rnd: () => number;
-  private flat; private balls; private lines; private wet: T.InstancedMesh; private most: number;
+  private flat; private balls; private lines; private surge; private wet: T.InstancedMesh; private most: number;
   constructor(private o: WaterFxOpts) {
     this.rnd = mulberry32(o.seed ?? 77); this.most = o.most ?? 900; this.group.name = 'Water effects';
     // Riak: lingkaran yang melebar di muka air, tepinya buih yang pecah.
@@ -50,6 +54,16 @@ export class WaterFx {
       float r=length(p); if(r>1.)discard; float a=atan(p.y,p.x), e=mix(.5,n(vec2(a*3.+l.w*9.,r*7.+l.w*31.)),smoothstep(.16,.5,r))*.6+n(w.xz*7.+l.w*13.)*.4;
       float rim=smoothstep(.62,.86,r)*(1.-smoothstep(.88,1.,r)), foam=smoothstep(.62-.34*l.z,.86,e+.22*(1.-r))*l.z*(1.-smoothstep(.55,1.,r));
       float s=max(rim*(.35+.65*smoothstep(.35,.7,e)),foam); gl_FragColor=vec4(mix(vec3(.55,.75,.8),vec3(.95,1.,1.),clamp(e+foam,0.,1.)),s*l.x);`, 4);
+    // Air deras yang tertahan badan: menumpuk di depan dadanya, menutupi yang di bawahnya, lalu tergurat putih ke hilir dan ikut jatuh di
+    // bibir air terjun. `m` = letaknya di air yang mengalir (meter) dan tinggi tumpukannya.
+    this.surge = quads(6, { at: 4, look: 4, run: 2 }, `
+      l=look; float u=position.x, v=position.y*.5+.5, s=-.38+v*(.38+look.y), x=u*at.w*mix(.5,1.,smoothstep(0.,.55,v)), z=at.z+s;
+      float pile=smoothstep(-.38,-.05,s)*exp(-max(0.,s-.12)*1.15)*pow(max(0.,1.-u*u),1.5); m=vec3(x,s-run.x,pile);
+      float y=at.y+run.y*s+.03+look.z*pile*(.55+.8*n(vec2(x*7.+look.w,m.y*2.6))), far=max(0.,z-edge); at3=vec3(at.x+x,y-bend*far*far,z);`, `
+      float v=p.y*.5+.5, a=n(vec2(m.x*11.+l.w,m.y*1.5))*.46+n(vec2(m.x*24.+3.,m.y*3.4))*.32+n(vec2(m.x*47.+7.,m.y*8.))*.22;
+      float fade=(1.-smoothstep(.5,1.,abs(p.x)+.5*(a-.5)))*smoothstep(0.,.14,v)*(1.-smoothstep(.4,1.,v+.3*(a-.5)));
+      float cover=(.3+.7*m.z)*fade, foam=smoothstep(.74-.5*cover,.95-.42*cover,a), sheet=.75*smoothstep(.08,.6,m.z);
+      gl_FragColor=vec4(mix(vec3(.3,.56,.68),vec3(.95,.985,.99),foam),max(foam,sheet)*smoothstep(0.,.3,fade)*l.x);`, 5, { edge: { value: o.brink?.z ?? 1e9 }, bend: { value: o.brink?.bend ?? 0 } }, [16, 34]);
     // Gelembung: tepinya terang, tengahnya hampir kosong, satu kilau di atas kiri.
     this.balls = quads(this.most, { at: 4, look: 4 }, 'l=look; vec4 c=viewMatrix*vec4(at.xyz,1.); c.xy+=position.xy*at.w*vec2(1.+.16*look.y,1.-.16*look.y); at3=(inverse(viewMatrix)*c).xyz;', `
       float r=length(p); if(r>1.)discard; float rim=smoothstep(.6,.93,r)*(1.-smoothstep(.95,1.,r)), top=.35+.65*smoothstep(-.6,.9,p.y), hi=1.-smoothstep(.05,.26,length(p-vec2(-.32,.42)));
@@ -60,10 +74,10 @@ export class WaterFx {
       gl_FragColor=vec4(vec3(.86,.98,.97),body*l.x*smoothstep(0.,.04,u)*(1.-smoothstep(.93,1.,u))*mix(1.,smoothstep(.3,.75,e),l.y));`, 8);
     this.wet = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshBasicMaterial({ color: 0xd9f4f6, transparent: true, opacity: 0.78, depthWrite: false }), 900);
     this.wet.frustumCulled = false; this.wet.renderOrder = 6; this.wet.raycast = () => {};
-    this.group.add(this.flat.mesh, this.balls.mesh, this.lines.mesh, this.wet);
+    this.group.add(this.flat.mesh, this.surge.mesh, this.balls.mesh, this.lines.mesh, this.wet);
     this.update(-1e9);
   }
-  private z(_x: number, z: number) { return this.o.flow?.(z) ?? 0; }
+  private z(x: number, z: number) { return (this.o.flow?.(z) ?? 0) * (this.o.open?.(x, z) ?? 1); }
   private later(from: number, to: number, make: () => void) { this.late.push({ from, to, make }); return this; }
 
   /** Satu riak di muka air. `foam` 0..1 = buih di tengahnya. */
@@ -107,9 +121,15 @@ export class WaterFx {
       for (let i = 0; i < 26; i++) { const u = this.rnd(), r = () => this.rnd() - 0.5, big = 0.004 + 0.012 * this.rnd() ** 2; this.bubs.push({ t: t + 1.5 + u * 2, p: a.clone().addScaledVector(d, u * len).add(new T.Vector3(r(), r(), r()).multiplyScalar(0.05)), v: d.clone().multiplyScalar(0.7 * this.rnd()).add(new T.Vector3(r(), r(), r()).multiplyScalar(0.4)), r: big, up: 0.2 + 1.7 * Math.sqrt(big), life: 0, seed: this.rnd() * 50 }); }
     });
   }
-  /** Riak dan buih di sekitar badan yang mengapung atau berenang. `hard` = seberapa ia memercik. */
+  /** Seberapa deras air melewati badan ini, m/dtk: laju arusnya dikurangi laju badannya. */
+  private past(at: Path, t: number) { const p = at(t); if (!p) return null; const a = at(t - 1.5) ?? p, b = at(t + 1.5) ?? p; return { p, by: this.z(p.x, p.z) - ((b.z - a.z) * FPS) / 3 }; }
+  /**
+   * Riak dan buih di sekitar badan yang mengapung atau berenang. `hard` = seberapa ia memercik. Badan yang tertahan di air deras tidak
+   * beriak bulat: airnya menumpuk di depannya dan pecah ke hilir, makin deras makin tinggi.
+   */
   wake(from: number, to: number, at: Path, o: { every?: number; r?: number; hard?: number } = {}) {
-    for (let t = from; t < to; t += o.every ?? 6) this.later(t, t + 60, () => { const p = at(t); if (!p) return; this.rings.push({ t, x: p.x, z: p.z, r0: 0.16, r1: (o.r ?? 0.95) * (0.8 + 0.5 * this.rnd()), life: (1 + 0.7 * this.rnd()) * FPS, alpha: 0.5 + 0.35 * (o.hard ?? 0.5), foam: 0.25 + 0.6 * (o.hard ?? 0.5), seed: this.rnd() }); });
+    this.rushes.push({ from, to, at, r: o.r ?? 0.95, hard: o.hard ?? 0.5, seed: (from * 0.37) % 40 });
+    for (let t = from; t < to; t += o.every ?? 6) this.later(t, t + 60, () => { const now = this.past(at, t); if (!now || now.by > RUSH + 0.8) return; const p = now.p; this.rings.push({ t, x: p.x, z: p.z, r0: 0.16, r1: (o.r ?? 0.95) * (0.8 + 0.5 * this.rnd()), life: (1 + 0.7 * this.rnd()) * FPS, alpha: 0.5 + 0.35 * (o.hard ?? 0.5), foam: 0.25 + 0.6 * (o.hard ?? 0.5), seed: this.rnd() }); });
     return this;
   }
 
@@ -126,6 +146,16 @@ export class WaterFx {
       flat.at.look.setXYZW(n++, q.alpha * Math.min(1, u * 12) * (1 - u) ** 1.3, u, q.foam * (1 - u), q.seed * 10);
     }
     flat.done(n); n = 0;
+    for (const q of this.rushes) {
+      if (t < q.from || t > q.to || n >= 6) continue;
+      const now = this.past(q.at, t); if (!now) continue;
+      const much = clamp((now.by - RUSH) / 1.6, 0, 1) * clamp((t - q.from) / 6, 0, 1) * clamp((q.to - t) / 6, 0, 1); if (much <= 0) continue;
+      const { p, by } = now, flow = this.z(p.x, p.z), y = o.level(p.x, p.z);
+      this.surge.at.at.setXYZW(n, p.x, y, p.z, q.r * 0.68);
+      this.surge.at.look.setXYZW(n, much * (0.75 + 0.25 * q.hard), 0.8 + 0.22 * by, Math.min(0.24, 0.0062 * by * by), q.seed);
+      this.surge.at.run.setXY(n++, (flow * t) / FPS, (o.level(p.x, p.z) - o.level(p.x, p.z - 0.5)) / 0.5);
+    }
+    this.surge.done(n); n = 0;
     for (const q of this.bubs) {
       const s = (t - q.t) / FPS;
       if (s < 0 || s > 7 || n >= this.most) continue;

@@ -150,7 +150,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['looseHat', 'src/studio/acting/hats.ts', 'Topi yang lepas dari kepala pemakainya: jatuh, dipungut, ditepuk, dipakai lagi. Melepasnya sendiri dan menekannya ke dada: `capToChest` di berkas yang sama.'],
   ['Coin', 'src/studio/acting/coin.ts', 'Satu koin untuk seluruh film: dicubit, di atas jempol, dijentik, melayang, jatuh.'],
   ['Bolt', 'src/studio/acting/bolt.ts', 'Kuda yang kaget dan lari kencang di jalur yang ditentukan, dengan bunyi kukunya. Tali tuntunnya (`lead`) menegang di kepalan orangnya, terenggut, lalu terseret.'],
-  ['WaterFx', 'src/assets/waterFx.ts', 'Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak, semburan, tetesan, gelembung, garis peluru.'],
+  ['WaterFx', 'src/assets/waterFx.ts', 'Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak, air deras yang menumpuk dan pecah di badan yang tertahan, semburan, tetesan, gelembung, garis peluru.'],
   ['Rapids', 'src/assets/rapids.ts', 'Air deras: buih yang memanjang menurut lajunya, ombak di depan batu, garis putih di bibir air terjun. Kabutnya `fallsMist` di berkas yang sama.'],
   ['riverDepths', 'src/sim/riverDepths.ts', 'Sungai dilihat dari dalam: kabut air, berkas matahari, lumpur halus, dan muka air dari bawah. Terpasang sendiri begitu kameranya masuk ke air.'],
   ['linkPinkies', 'src/sim/acting/promise.ts', 'Dua kelingking bertemu, saling menanggapi, turun bersama lalu lepas bergantian.'],
