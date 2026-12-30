@@ -37,7 +37,7 @@ show.shot('disuruh', JALAN, { fstop: 5, cam: [{ f: 0, eye: [-3.05, 1.42, -2.35],
 /* ───────── Dari pisau, sepanjang talinya, sampai ke leher ───────── */
 const TALI = 150, LOOK = 104;
 const up = (n: number) => ROPE.path[n];
-show.shot('sepanjang tali', TALI, { fstop: 4.5, cam: [{ f: 0, eye: [-1.12, 1.74, -0.42], at: (t) => along(t), mm: 34, via: 'line', focus: (t) => along(t) }, { f: 26, mm: 34, via: 'line' }, { f: 78, mm: 40, via: 'soft' }, { f: 116, mm: 88, via: 'line' }, { f: TALI, mm: 96 }] }, () => {});
+show.shot('sepanjang tali', TALI, { fstop: 4.5, cam: [{ f: 0, eye: [-1.12, 1.74, -0.42], at: (t) => along(t), mm: 34, via: 'line', focus: (t) => along(t) }, { f: 26, mm: 34, via: 'line' }, { f: 60, mm: 40, via: 'soft' }, { f: 104, eye: [-0.76, 1.72, -0.3], mm: 84, via: 'line' }, { f: TALI, eye: [-0.74, 1.72, -0.27], mm: 94 }] }, () => {});
 const N = show.find('sepanjang tali').f, neck = (t: number) => inSet(jack.part('chest', t, [-0.03, 0.09, 0.05]));
 const along = path([[N(0), () => ROPE.cut], [N(20), () => ROPE.cut], [N(44), () => up(3)], [N(62), () => up(5)], [N(84), () => up(12)], [N(LOOK), neck], [N(TALI), neck]]);
 
@@ -46,8 +46,8 @@ jack.gaze(N(LOOK + 18), his, 0, 6).look(N(LOOK + 14), 'takut.4', 7, { tear: 0.5,
 
 /* ───────── "Kau masih hidup" ───────── */
 const HIDUP = 94;
-show.shot('masih hidup', HIDUP, { fstop: 3, cam: [{ f: 0, eye: [-0.42, 1.52, 1.62], at: (t) => his(t).add(v(0.05, -0.06, 0)), mm: 58, via: 'line' }, { f: HIDUP, eye: [-0.5, 1.52, 1.45], mm: 60 }] }, (f) => {
-  recruit.look(f(-0.5), 'sadar.1', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1).look(f(6), 'syok.2', 2).look(f(14), 'takut.2', 6, { sweat: 0.9 }).pose(f(4), { bend: 2, lean: -3 }, 8, 'soft');
+show.shot('masih hidup', HIDUP, { fstop: 3, cam: [{ f: 0, eye: [-0.1, 1.68, 1.55], at: (t) => his(t).add(v(0.05, -0.06, 0)), mm: 58, via: 'line' }, { f: HIDUP, eye: [-0.2, 1.7, 1.38], mm: 60 }] }, (f) => {
+  recruit.look(f(-0.5), 'sadar.1', 1, {}, 'cut').gaze(f(-0.5), head(jack), 0.6, 0.1).look(f(6), 'syok.2', 2).look(f(14), 'takut.2', 3, { sweat: 0.9 }).pose(f(4), { bend: 6, lean: -1 }, 11, 'soft');
   say(f(14), 'm_hidup', { nod: 0.2 }); recruit.look(f(60), 'takut.1', 10, { sweat: 0.9 }).gaze(f(72), head(captain), 0.7, 8);
 });
 

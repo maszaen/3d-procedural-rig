@@ -86,7 +86,7 @@ export type Pose = Partial<Record<BodyKey, number>> & {
 export type Limb = 'L' | 'R' | 'LF' | 'RF';
 /** Bagian tangan berjari yang menyentuh sasarannya: tengah telapak, ujung jempol dan telunjuk yang mencubit, ujung telunjuk saja, atau lekuk kelingking yang mengait. */
 export type Touch = 'palm' | 'pinch' | 'wrist' | 'index' | 'little';
-interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number | ((t: number) => number); by: Touch; along?: (t: number) => T.Vector3 }
+interface Pin { limb: Limb; t0: number; t1: number; in: number; out: number; at: (t: number) => T.Vector3; space: 'set' | 'world'; stretch: number; pitch?: number | ((t: number) => number); by: Touch; along?: (t: number) => T.Vector3; tool?: boolean }
 interface Hop { t0: number; t1: number; h: number }
 interface Layer { key: BodyKey; t0: number; t1: number; in: number; out: number; add: boolean; fn: (t: number, u: number) => number }
 interface Gaze { t: number; d: number; to: GazeAt; head: number }
@@ -161,6 +161,8 @@ function arcHand(at: T.Vector3, to: T.Vector3, w: number, shoulder: T.Vector3, c
   return at.copy(shoulder).addScaledVector(dir, lerp(a, b, w) * (1 - 0.2 * wide * 4 * w * (1 - w)));
 }
 
+/** Condong yang dibawa ke gerak badan berikutnya habis pelan-pelan, frame: badannya tidak ditegakkan dalam satu sentakan. */
+const LEAN_OUT = 11;
 const FOOT = 5, ROW = FOOT * 2 + 4;
 /** Lama kedua telapak sama-sama menapak di antara dua langkah orang berjalan, frame. */
 const BOTH = 2.2;
@@ -313,9 +315,9 @@ export class Human {
     return this;
   }
   /** Tangan atau kaki menempel ke titik yang boleh bergerak. */
-  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; /** arah jari kaki, derajat, naik + */ pitch?: number | ((t: number) => number); by?: Touch; /** batang yang digenggam: arahnya di dunia, dari kelingking ke jempol. Panjangnya 0..1 = seerat apa: 0 = pergelangannya bebas, dipakai saat genggamannya berputar */ along?: (t: number) => T.Vector3 } = {}) {
+  pin(limb: Limb, t0: number, t1: number, at: V3 | ((t: number) => T.Vector3), o: { in?: number; out?: number; space?: 'set' | 'world'; stretch?: number; /** arah jari kaki, derajat, naik + */ pitch?: number | ((t: number) => number); by?: Touch; /** batang yang digenggam: arahnya di dunia, dari kelingking ke jempol. Panjangnya 0..1 = seerat apa: 0 = pergelangannya bebas, dipakai saat genggamannya berputar */ along?: (t: number) => T.Vector3; /** yang digenggam punya ujung dan pangkal (pisau, palu): genggamannya tidak pernah dibalik demi pergelangan yang lebih nyaman */ tool?: boolean } = {}) {
     const p = Array.isArray(at) ? new T.Vector3(...at) : null;
-    this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch, by: o.by ?? 'palm', along: o.along });
+    this.pins.push({ limb, t0, t1, in: o.in ?? 3, out: o.out ?? 3, at: p ? () => p : (at as (t: number) => T.Vector3), space: o.space ?? 'set', stretch: o.stretch ?? 1.18, pitch: o.pitch, by: o.by ?? 'palm', along: o.along, tool: o.tool });
     return this;
   }
   /** Pegangan yang baru saja ditulis. Akhirnya boleh digeser sesudahnya. */
@@ -346,7 +348,7 @@ export class Human {
     this.layer('hip', t0, t1, (q) => lerp(low, hip(take.at(t0 + q, f)), ease(q)), set);
     // Kaki yang tadinya ditaruh bebas (di atas meja, berlutut) dan geseran pinggul pose duduknya diserahkan ke geraknya.
     const loose = (['air', 'lw', 'rw', 'ox', 'oz', 'lean', 'lft', 'rft'] as BodyKey[]).filter((k) => !this.elastic && Math.abs(this.body.ch[k].at(t0)) > 1e-3);
-    for (const k of loose) { const v0 = this.body.ch[k].at(t0); this.layer(k, t0, t1, (q) => v0 * (1 - ease(q)), set); }
+    for (const k of loose) { const v0 = this.body.ch[k].at(t0); this.layer(k, t0, t1, k === 'lean' && t1 - t0 > LEAN_OUT ? (q) => v0 * (1 - reach('soft', q / LEAN_OUT)) : (q) => v0 * (1 - ease(q)), set); }
     // Sikap yang ditahan, atau rekaman yang baru saja habis, langsung beralih ke gerak ini tanpa kembali dulu ke pose berdirinya.
     for (const k of this.takes) if (k.take.from < t0 && k.end + k.out > t0) { k.end = t0 + (o.in ?? 5); k.out = 0; for (const l of k.layers) l.t1 = t0; }
     this.takes.push({ take, hold: o.hold, end: t1, arrive: o.arrive ?? last, in: o.in ?? 5, out: o.out ?? 8, arms: o.arms ?? [1, 1], limbs: o.limbs, limp: o.limp, steps: o.steps ?? [], layers: this.layers.slice(first) });
@@ -941,7 +943,7 @@ export class Human {
    */
   private arm(t: number, i: 0 | 1, shoulder: T.Vector3, want: T.Vector3, pole: T.Vector3, swivel: number, m?: T.Matrix4) {
     const { wp } = this, s = this.home.scale, sd = i ? -1 : 1, pelvis = wp.pelvis, bend = this.fingers(i, t), touch = this.touch(i, 'palm', t, new T.Vector3());
-    let held = 0, by: Touch = 'palm', along: T.Vector3 | null = null, firm = 1;
+    let held = 0, by: Touch = 'palm', along: T.Vector3 | null = null, firm = 1, tool = false;
     for (const p of this.pins) {
       if (p.limb !== SIDES[i]) continue;
       const w = Math.min(1, this.hold(p, t));
@@ -954,7 +956,7 @@ export class Human {
       pole.lerp(way.applyQuaternion(wp.torsoQ), w);
       arcHand(want, goalAt, w, shoulder, wp.torsoQ, sd);
       touch.lerp(this.touch(i, p.by, t, tip), w);
-      if (p.along && (w > 0.5 || !along)) { along = p.along(t).clone(); firm = Math.min(1, along.length()); if (firm > 1e-3) along.normalize(); else along = null; }
+      if (p.along && (w > 0.5 || !along)) { along = p.along(t).clone(); tool = p.tool ?? false; firm = Math.min(1, along.length()); if (firm > 1e-3) along.normalize(); else along = null; }
       if (w > held) { held = w; by = p.by; }
     }
     const forced = this.bent?.[i], turnedTo = forced && { axis: forced.axis.clone().applyQuaternion(wp.torsoQ), side: forced.side.clone().applyQuaternion(wp.torsoQ) };
@@ -965,12 +967,13 @@ export class Human {
       limb(shoulder, end, DIM.upperArm, WRIST, bow, 1, wp.elbow[i], wp.hand[i]);
       hz.subVectors(wp.hand[i], wp.elbow[i]).normalize();
       // Jempol di sisi tekuk siku: tangan yang menggantung, jempolnya ke depan.
-      hx.copy(bow).addScaledVector(hz, -bow.dot(hz));
+      // Dihitung di bidang lengannya, bukan diproyeksikan: siku yang menekuk lebih dari siku-siku tidak membalik telapaknya.
+      const line = vd.subVectors(wp.hand[i], shoulder).normalize(), side = vc.copy(bow).addScaledVector(line, -bow.dot(line)); hx.crossVectors(line, side).cross(hz);
       if (hx.lengthSq() < 1e-6) hx.set(0, 0, -1).applyQuaternion(wp.torsoQ).addScaledVector(hz, -hx.dot(hz));
       hx.normalize().multiplyScalar(-1);
       if (along) {
         // Menggenggam batang: lubang kepalannya searah batang itu, pergelangan menekuk seperlunya.
-        const flipped = along.dot(hx) < 0 ? -1 : 1;
+        const flipped = !tool && along.dot(hx) < 0 ? -1 : 1;
         hx.lerp(va.copy(along).multiplyScalar(flipped), held * firm).normalize();
         hz.addScaledVector(hx, -hz.dot(hx)).normalize();
       }

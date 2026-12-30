@@ -15,7 +15,10 @@ export function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4, own = fals
       '#include <begin_vertex>\n caveP = position;' + (own ? ' caveDay = day;' : ''));
     shader.fragmentShader = lampShader + (own ? 'varying float caveDay;\n' : '') + 'uniform vec4 handLamp; varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
-      vec3 n = normalize(cross(dFdx(caveP),dFdy(caveP)));
+      vec3 n = cross(dFdx(caveP),dFdy(caveP));
+      float nl = dot(n,n);
+      // Segitiga yang terpotong tepat di tepi gambar tidak punya arah: anggap menghadap ke atas.
+      n = nl > 0. && nl < 1e20 ? n / sqrt(nl) : vec3(0.,1.,0.);
       vec3 view = cameraPosition - caveP;
       float d = length(view);
       float daylight = ${own ? 'caveDay' : '1. - smoothstep(177., 253., caveP.z)'};

@@ -22,7 +22,7 @@ export function leapAside(h: Human, t0: number, to: [number, number], o: { turn?
   const p = (d: number, y: number): V3 => { const q = at(d); return [q[0], y, q[2]]; };
   bodily(h, t0, [
     { t: T1, pelvis: p(0.05, hip - 0.17 * s), bend: 16 + bend * 0.4, side: side * 0.4 },
-    { t: T2, pelvis: p(far * 0.26, hip + 0.02), bend: 10 + bend, side, turn: (o.turn ?? 0) * 0.3, [lead]: { at: foot(far * 0.42, sL, 0.2 * s + high, 0.11, g * 0.2), heel: 20 }, [back]: { at: now[back].at, heel: 46 } },
+    { t: T2, pelvis: p(far * 0.26, hip + 0.02), bend: 10 + bend, side, turn: (o.turn ?? 0) * 0.3, [lead]: { at: foot(far * 0.42, sL, 0.2 * s + high, 0.11, g * 0.2), heel: 20 }, [back]: { at: [now[back].at[0], now[back].at[1] + 0.095 * s, now[back].at[2]], heel: 46, lift: 0 } },
     { t: (T2 + T3) / 2, pelvis: p(far * 0.6, hip + high * 0.7 - g * 0.4), bend: 14 + bend, side: side * 0.8, turn: (o.turn ?? 0) * 0.6, [lead]: { at: foot(far * 0.86, sL, 0.16 * s + high * 0.7, 0.11, g * 0.6), heel: -6 }, [back]: { at: foot(far * 0.3, -sL, 0.22 * s + high, 0.11, g * 0.25), heel: 40 } },
     { t: T3, pelvis: p(far * 0.9, hip - 0.12 * s - g), bend: 22 + bend * 0.6, side: side * 0.3, turn: (o.turn ?? 0) * 0.85, [lead]: { at: foot(far + 0.1, sL), heel: 0 } },
     { t: T4, pelvis: p(far + reel * 0.55, hip - 0.2 * s - g), bend: 26, side: side * 0.1, turn: o.turn ?? 0, [back]: { at: foot(far + reel * 0.7, -sL), heel: 10 }, [lead]: { at: foot(far + 0.1, sL), heel: 24 } },
@@ -52,7 +52,7 @@ export function slammed(h: Human, t0: number, o: { far?: number; L: V3; R: V3; l
   const a = h.pin('L', t0 + 5, 1e7, o.L, { in: 9, out: 10 }).newest, b = h.pin('R', t0 + 6 + (o.reach ?? 0), 1e7, o.R, { in: 9, out: 10 }).newest;
   h.hand(t0 + 1, 'A', 'buka', 3, { flex: -30 }).hand(t0 + 13, 'A', 'cakar', 5, { flex: -34 });
   note(h, t0, 'terhantam dari belakang', `terdorong ${far.toFixed(1)} m, bertumpu di tepi`);
-  return { from: t0, down: t0 + 14, to: t0 + 30, /** kedua tangannya lepas dari tepi itu mulai frame `t` */ let(t: number) { a.t1 = t + 10; b.t1 = t + 14; } };
+  return { from: t0, down: t0 + 14, to: t0 + 30, /** kedua tangannya lepas dari tepi itu mulai frame `t` */ let(t: number) { a.t1 = t + 17; b.t1 = t + 21; a.out = b.out = 15; } };
 }
 
 /** Membekap mulut `who` dengan tangan `side` dari frame `t0` sampai `t1`. Kepalanya tertarik ke belakang. */

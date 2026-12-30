@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (136)
+- [Alat kode](#alat-kode) (150)
 
 ## Base map
 
@@ -840,7 +840,7 @@ Daftar baru di `src/catalog.ts`.
 | `Lever` | `src/sim/acting/platform.ts` | Papan pengungkit yang miring dan melentur bersama orang di atasnya: jungkat-jungkit, papan loncat. |
 | `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda bertali dari paku, ke tangan, sampai ke leher (`Pendant`), gerakan mengalungkannya (`putOn`), dan lilitan pengikat kayu (`lashing`). |
 | `RopeMesh` | `src/assets/rope.ts` | Tali pilin tiga untai yang bentuknya bisa berubah tiap frame, lilitan (`wrap`), dan simpul gantungan (`nooseKnot`). |
-| `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), senapan di bahu (`shoulderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), dan penabuh tambur (`drummer`). |
+| `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), senapan di bahu (`shoulderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), mengisi senapan (`reload`), dan penabuh tambur (`drummer`). |
 | `Stage` | `src/studio/acting/stage.ts` | Panggung film akting: pemain, warga, benda, benda padat (`solids`), ucapan, bunyi, langkah kaki (`footsteps`), dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
 | `Lamps` | `src/studio/acting/lamps.ts` | Lampu film satu panggung: lentera, lampu minyak, api yang berkedip (`flicker`), cahaya bulan lewat jendela beserta bayangan jerujinya (`beam`), dan cahaya lembut dari arah lensa (`fill`). |
 | `actingScene` | `src/studio/acting/scene.ts` | Panggung akting jadi scene Studio: pemeran, suara, dan satu kamera per gambar panjang. |
@@ -852,8 +852,22 @@ Daftar baru di `src/catalog.ts`.
 | `betweenHands` | `src/sim/acting/moves.ts` | Benda yang dipegang dua tangan. Di berkas yang sama: `grip`, `lasso`, `arc`, `munch`, `snore`, dan badan netral `flat`. |
 | `run` | `src/sim/acting/run.ts` | Lari menyusuri jalur. Di berkas yang sama: laju bertahap `pacer`, kaki berputar di tempat `wheel`, dan langkah mengancam `creep`. |
 | `waterEntry` | `src/assets/waterEntry.ts` | Percikan air saat kaki masuk sungai, termasuk gelombang permukaan dan tetesan. |
-| `liftLoop` | `src/sim/acting/escape.ts` | Mengangkat lingkaran tali lewat kepala dan melepaskannya. |
-| `backflip` | `src/sim/acting/escape.ts` | Salto mundur memakai rekaman sudut sendi dan posisi pinggul dari samping. |
+| `liftOff` | `src/sim/acting/escape.ts` | Mengangkat jerat dari leher sendiri dengan dua tangan: dilonggarkan, lewat kepala, ditahan, lalu dilepas. |
+| `sawRope` | `src/sim/acting/escape.ts` | Menggergaji tali dengan pisau, urat demi urat, berhenti di tengah kalau diganggu. Talinya digambar `ropeCut`, pisaunya `beltKnife`. |
+| `leapAside` | `src/sim/acting/flee.ts` | Meloncat minggir dari yang datang. Di berkas yang sama: terhantam dari belakang (`slammed`), membekap (`muffle`), dan menggigit tangan yang membekap (`biteFree`). |
+| `FreeBody` | `src/sim/acting/freebody.ts` | Badan yang tidak bertumpu di lantai: tergantung, jatuh, masuk air, tenggelam, berenang, hanyut, tersentak tali. Yang ditulis tujuan ototnya, sisanya dikerjakan berat, air, dan tali. Hasilnya `BodyTake`. |
+| `climb` | `src/sim/acting/swim.ts` | Sikap orang di dalam air untuk `FreeBody`: berenang ke atas, gaya bebas (`crawl`), menginjak air (`tread`), melayang (`adrift`), menendang di ujung tali (`thrash`), dan menarik badan di tali (`hauling`). |
+| `RopeRun` | `src/sim/acting/ropeRun.ts` | Tali panjang yang hidup sendiri: jatuh bersama orangnya, mengambang di arus, digulung, tersangkut di batu, ditarik. Titik mana pun bisa ditempelkan ke tangan atau benda. |
+| `Noose` | `src/studio/acting/noose.ts` | Jerat di leher dengan tali yang jalannya bebas. Simpulnya berputar ke arah tarikannya, kepalan boleh ada di dalamnya, lingkarannya ikut tangan yang memegangnya (`held`), dan bisa diangkat lewat kepala (`liftOff`). |
+| `coiled` | `src/studio/acting/coiled.ts` | Tali yang dililitkan di lengan bawah atau di telapak, bertambah selagi digulung dan bisa meluncur keluar lewat jarinya. |
+| `ropeCut` | `src/assets/ropeCut.ts` | Potongan tali pilin yang putus untai demi untai: tiap untai memuntir lepas dan ujungnya berserabut. |
+| `gunfire` | `src/studio/acting/gunfire.ts` | Senapan mesiu hitam yang meletus: kilatan di laras, asap yang menyembur lalu menggantung dan terbawa angin, sampai menutup pandangan yang menembak. |
+| `looseHat` | `src/studio/acting/hats.ts` | Topi yang lepas dari kepala pemakainya: jatuh, dipungut, ditepuk, dipakai lagi. Melepasnya sendiri dan menekannya ke dada: `capToChest` di berkas yang sama. |
+| `Coin` | `src/studio/acting/coin.ts` | Satu koin untuk seluruh film: dicubit, di atas jempol, dijentik, melayang, jatuh. |
+| `Bolt` | `src/studio/acting/bolt.ts` | Kuda yang kaget dan lari kencang di jalur yang ditentukan, dengan bunyi kukunya. Tali tuntunnya (`lead`) menegang di kepalan orangnya, terenggut, lalu terseret. |
+| `WaterFx` | `src/assets/waterFx.ts` | Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak, semburan, tetesan, gelembung, garis peluru. |
+| `Rapids` | `src/assets/rapids.ts` | Air deras: buih yang memanjang menurut lajunya, ombak di depan batu, garis putih di bibir air terjun. Kabutnya `fallsMist` di berkas yang sama. |
+| `riverDepths` | `src/sim/riverDepths.ts` | Sungai dilihat dari dalam: kabut air, berkas matahari, lumpur halus, dan muka air dari bawah. Terpasang sendiri begitu kameranya masuk ke air. |
 | `linkPinkies` | `src/sim/acting/promise.ts` | Dua kelingking bertemu, saling menanggapi, turun bersama lalu lepas bergantian. |
 | `Oval` | `src/sim/acting/run.ts` | Kejar-kejaran keliling sesuatu, diukur dalam putaran, dengan kamera pendampingnya. |
 | `HorseActor` | `src/sim/acting/horse.ts` | Kuda yang ikut berakting: mengunyah, mengibas lalat, kaget, menoleh, dan bergaya. |

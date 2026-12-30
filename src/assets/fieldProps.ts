@@ -82,7 +82,7 @@ export const drumStick = () => new Toy(0.0028).rod(toon(0xc99b5e), [0, 0, -0.1],
 
 /** Koin perak usang 38 mm: tepi bergerigi, bingkai manik, bintang timbul, dan tulisan melingkar. Muka ke +z. */
 export function silverDollar(r = 0.019) {
-  const t = new Toy(0.0007), relief = new Toy(0.00016), silver = toon(0xb9bdc3), high = toon(0xf4f1e6), low = toon(0x868a90), d = 0.0026;
+  const t = new Toy(0.0007), relief = new Toy(0.00016), silver = toon(0x969ba3), high = toon(0xe9e4d6), low = toon(0x5e636b), d = 0.0026;
   t.lathe(silver, [[0, -d / 2], [r * 0.9, -d / 2], [r * 0.905, -d * 0.72], [r, -d * 0.72], [r, d * 0.72], [r * 0.905, d * 0.72], [r * 0.9, d / 2], [0, d / 2]], [0, 0, 0], [PI / 2, 0, 0], 72);
   for (let i = 0; i < 72; i++) { const a = (i / 72) * PI * 2; t.box(low, [Math.cos(a) * r, Math.sin(a) * r, 0], [r * 0.02, r * 0.035, d * 1.3], 0, [0, 0, a]); }
   for (const face of [1, -1]) {

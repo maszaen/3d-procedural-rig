@@ -84,7 +84,7 @@ export function aimRifle(stage: AnyStage, h: Human, from: number, to: number, at
   // Bahu kirinya maju ke arah sasarannya, jadi tangan kirinya sampai di bawah laras.
   h.layer('twist', from, to, (q) => -(o.blade ?? 26) * T.MathUtils.smoothstep(up(from + q), 0, 0.45), { in: 0, out: 8 });
   // Tangan kirinya menggenggam sejauh lengannya sampai: waktu senapannya terangkat selagi berlari, ia bergeser mundur di sepanjang kayunya.
-  const fore = (t: number) => { const g = gun(t), sh = h.part('chest', t, [0.151, -0.02, 0]).clone(), spot = (far: number) => g.p.clone().add(v(0, -0.002, far).multiplyScalar(s).applyQuaternion(g.q)); let far = 0.18; while (far > 0.05 && spot(far).distanceTo(sh) > 0.565 * s) far -= 0.005; return spot(far); };
+  const fore = (t: number) => { const g = gun(t), sh = h.part('chest', t, [0.151, -0.02, 0]).clone(), spot = (far: number) => g.p.clone().add(v(0, -0.002, far).multiplyScalar(s).applyQuaternion(g.q)); let far = 0.18; while (far > 0.05 && spot(far).distanceTo(sh) > 0.535 * s) far -= 0.005; return spot(far); };
   h.pin('R', from, to, on(-0.03, -0.012), hold).pin('L', from, to, fore, hold).hand(from, 'A', 'genggam', 0.1, {}, 'cut');
   stage.things.prop(rifle, (t) => (t < from || t >= to ? null : { ...gun(t), s }));
   /** Ujung larasnya di dunia, untuk kilatan atau sorot kamera. */

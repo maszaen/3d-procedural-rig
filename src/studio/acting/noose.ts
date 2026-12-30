@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { nooseKnot, RopeMesh } from '../../assets/rope';
 import type { Human, V3 } from '../../sim/acting/human';
+import { tugged } from '../../sim/acting/escape';
 import { smoothstep } from '../../sim/mathx';
 import type { Span } from './ropes';
 import type { AnyStage } from './stage';
@@ -22,6 +23,8 @@ export interface NooseOpts extends Span {
   r?: number; color?: number;
   /** Kepalan di dalam jerat: sudutnya mengelilingi leher (0 = belakang, 180 = depan, ke kiri tokoh +), dan setebal apa. */
   fist?: { at: number; out: number; /** seberapa kepalannya di dalam, 0..1 */ on?: (t: number) => number };
+  /** Tangan yang memegang lingkarannya dan menahannya dari leher: letaknya di ruang dada, dan seberapa dipegang (kiri, kanan) di frame itu. */
+  held?: { L: V3; R: V3; on: (t: number) => readonly [number, number] };
   /** Lingkarannya sedang dilepas. */
   off?: (t: number) => LoopOff | null;
 }
@@ -38,13 +41,21 @@ export class Noose {
         const s = h.home.scale, line = this.near(t, o.line(t)), { p0, p1, a, ease } = this.seat(t, line[line.length - 1]), axis = p1.clone().sub(p0).normalize(), off = o.off?.(t), w = off?.weight ?? 0;
         if (w) { p0.lerp(off!.knot, w); axis.lerp(off!.away, w).normalize(); }
         knot.group.position.copy(p0); knot.group.quaternion.setFromUnitVectors(UP, axis); knot.group.scale.setScalar(s);
-        const N = 30, loop: T.Vector3[] = [];
-        for (let i = 0; i <= N; i++) {
-          const q = a + Math.PI + 0.1 + ((Math.PI * 2 - 0.2) * i) / N, sx = -Math.sin(q), sz = Math.cos(q), front = Math.max(0, sz);
+        const N = 30, loop: T.Vector3[] = [], grip = o.held?.on(t), tight = grip && grip[0] + grip[1] > 0;
+        /** Lingkarannya di leher, ruang dada. */
+        const bare = (q: number) => {
+          const sx = -Math.sin(q), sz = Math.cos(q), front = Math.max(0, sz);
           // Jarak sudut dari simpulnya: sisi yang jauh ditarik masuk ke leher, sisi simpul terangkat.
           let out = 1 - 0.05 * ease;
           if (o.fist) { const f = (o.fist.at * Math.PI) / 180, d = Math.atan2(Math.sin(q - f), Math.cos(q - f)); out += (((o.fist.on?.(t) ?? 1) * o.fist.out) / 0.14) * Math.exp(-((d / 0.62) ** 2)); }
-          const near = 0.5 + 0.5 * Math.cos(q - a), p = h.part('chest', t, [sx * 0.142 * out, 0.026 - 0.05 * front ** 1.5 * (1 - 0.5 * ease) + 0.028 * ease * near, sz * (0.124 + 0.018 * front) * out]);
+          const near = 0.5 + 0.5 * Math.cos(q - a);
+          return new T.Vector3(sx * 0.142 * out, 0.026 - 0.05 * front ** 1.5 * (1 - 0.5 * ease) + 0.028 * ease * near, sz * (0.124 + 0.018 * front) * out);
+        };
+        const L = o.held && new T.Vector3(...o.held.L), R = o.held && new T.Vector3(...o.held.R);
+        for (let i = 0; i <= N; i++) {
+          const q = a + Math.PI + 0.1 + ((Math.PI * 2 - 0.2) * i) / N, local = bare(q);
+          if (tight) local.add(tugged(q, bare, L!, R!, grip));
+          const p = h.part('chest', t, local.toArray() as V3);
           loop.push(w ? p.lerp(off!.ring(q), w) : p);
         }
         const root = p0.clone().addScaledVector(axis, 0.03 * s);

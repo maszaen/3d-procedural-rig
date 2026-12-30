@@ -2,12 +2,27 @@
  * Kuda yang kaget dan kabur: berdiri tenang, mengangkat kaki depannya, lalu lari sekuat tenaga menyusuri jalur ini. Larinya dari mesin
  * kuda Playtest, dihitung sekali. Sebelum dan sesudahnya kudanya berdiri seperti biasa dan bisa berakting lewat `HorseActor`.
  */
+import * as THREE from 'three';
+import { RopeMesh } from '../../assets/rope';
 import { HorseLocomotion, blendHorseSnapshots, type HorseSnapshot } from '../../sim/horseLocomotion';
-import { clamp } from '../../sim/mathx';
+import { clamp, smoothstep } from '../../sim/mathx';
 import { Terrain } from '../../sim/terrain';
 import type { AnyStage } from './stage';
 
+/** Tali tuntunnya: dari cincin kekangnya ke kepalan orang yang memegangnya, menegang waktu kepalanya terangkat, terenggut, lalu terseret di sisinya. */
+export interface LeadOpts {
+  /** Kepalan yang memegangnya, dunia. */
+  hand: (t: number) => THREE.Vector3;
+  /** Frame ujungnya terenggut dari kepalan itu. */
+  free: number;
+  /** Panjang seluruhnya, dan yang terulur dari mulutnya ke kepalan selagi kudanya tenang, meter. Sisanya menjuntai di bawah kepalan. */
+  long?: number; out?: number;
+  /** Sisi mulutnya: 1 = kiri. */
+  side?: 1 | -1;
+  r?: number; color?: number;
+}
 export interface BoltOpts {
+  lead?: LeadOpts;
   /** Berdirinya, ruang set, hadapnya derajat. */
   x: number; z: number; yaw: number;
   /** Frame ia kaget, dan frame ia mulai lari (sesudah kaki depannya turun). */
@@ -61,6 +76,34 @@ export class Bolt {
       const f = clamp(t - o.startle, 0, this.frames.length - 1), i = Math.floor(f), j = Math.min(i + 1, this.frames.length - 1);
       blendHorseSnapshots(this.frames[i], this.frames[j], f - i, out); out.hoovesWorld = out.hooves;
       model.applyLocomotionWorldIK(out);
+    });
+    if (o.lead) this.rope(stage, o.lead);
+  }
+  /** Tali tuntunnya. Letaknya selalu dihitung dari mulut kudanya di frame itu, jadi ikut ke mana pun kepalanya bergerak. */
+  private rope(stage: AnyStage, o: LeadOpts) {
+    const long = o.long ?? 1.5, slack = o.out ?? 0.62, V = THREE.Vector3, down = new V(0, -1, 0);
+    stage.add((set) => {
+      const mesh = new RopeMesh({ r: o.r ?? 0.0105, length: long, color: o.color }), ring = new V(); set.add(mesh.group);
+      return (t, on) => {
+        const model = on.horses?.get(this.id)?.model;
+        mesh.group.visible = !!model && t < this.o.to;
+        if (!model || t >= this.o.to) return;
+        model.bitRing(o.side ?? 1, ring);
+        const line: THREE.Vector3[] = [], floor = stage.origin[1] + 0.02;
+        if (t < o.free) {
+          const hand = o.hand(t), far = ring.distanceTo(hand), run = Math.max(slack, far), sag = Math.sqrt(Math.max(0, (3 * far * (run - far)) / 8)), rest = Math.max(0.05, long - run);
+          for (let i = 0; i <= 8; i++) { const u = i / 8, q = ring.clone().lerp(hand, u); q.y -= 4 * sag * u * (1 - u); line.push(q); }
+          const back = hand.clone().sub(ring).setY(0).normalize();
+          for (const u of [0.18, 0.55, 1]) { const q = hand.clone().addScaledVector(down, rest * u).addScaledVector(back, 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.2))); q.y = Math.max(q.y, floor); line.push(q); }
+        } else {
+          // Terenggut: ujungnya melecut dari kepalannya, lalu menjuntai dan terseret ke belakang selama kudanya lari.
+          const k = (t - o.free) / FPS, a = this.at(t - 1, stage.origin), b = this.at(t + 1, stage.origin), v = new V(b.x - a.x, 0, b.z - a.z).multiplyScalar(FPS / 2), across = new V(-v.z, 0, v.x).multiplyScalar(0.02);
+          const thrown = o.hand(o.free).sub(ring).normalize(), whip = Math.exp(-k / 0.17), hang = down.clone().addScaledVector(v, -0.045), trail = down.clone().addScaledVector(v, -0.13).addScaledVector(across, Math.sin(t * 0.55)).add(new V(0, 0.22 * Math.sin(t * 0.83) * smoothstep(0, 4, v.length()), 0));
+          hang.lerp(thrown, whip * 0.7).normalize(); trail.lerp(thrown.clone().setY(thrown.y + 0.5), whip).normalize();
+          for (let i = 0; i <= 10; i++) { const u = i / 10, q = ring.clone().addScaledVector(hang.clone().lerp(trail, u).normalize(), long * u * 0.97); q.y = Math.max(q.y, floor); line.push(q); }
+        }
+        mesh.shape(line);
+      };
     });
   }
   /** Letak badannya di ruang set, untuk kamera dan orang yang menghindar. */

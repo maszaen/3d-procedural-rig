@@ -48,9 +48,11 @@ show.shot('dengar', DENGAR, { fstop: 3, cam: [{ ...single(jack, show.now.f, 0, {
 });
 
 /* ───────── Kecil sekali di ujung sana ───────── */
-show.shot('istri', ISTRI, { fstop: 6, shake: 0.03, cam: [{ f: 0, eye: [-3.2, 1.92, -1.5], at: [WEST.x, 1.02, WEST.z], mm: 330, via: 'line' }, { f: ISTRI, mm: 352 }] }, (f) => {
+show.shot('istri', ISTRI, { fstop: 6, shake: 0.03, cam: [{ f: 0, eye: [-3.2, 1.92, -1.5], at: [WEST.x, 0.75, WEST.z - 0.22], mm: 344, via: 'line' }, { f: ISTRI, mm: 366 }] }, (f) => {
   wife.look(f(4), 'takut.4', 6, { tear: 0.9 }).look(f(30), 'sakit.2', 7, { tear: 0.8 }).look(f(56), 'takut.2', 7, { tear: 0.8 });
-  west2.kick(f(18), 'lean', -7, 4, 8).look(f(20), 'marah.2', 5); west1.kick(f(34), 'lean', -6, 4, 9).look(f(36), 'marah.1', 6); west2.kick(f(52), 'lean', -6, 4, 9);
+  // Setiap kali ia menarik ke depan, yang memegangnya membalas dengan berat badannya sendiri.
+  west2.look(f(20), 'marah.2', 5); west1.look(f(36), 'marah.1', 6);
+  for (const [h, n, base, pull] of [[west2, 16, -4, 1], [west1, 32, -3, 5], [west2, 50, -4, 1]] as const) h.pose(f(n), { lean: base - pull, bend: 5 }, 7, 'soft').pose(f(n + 9), { lean: base, bend: 0 }, 12, 'soft');
 });
 
 /* ───────── Wah, istrinya datang ───────── */

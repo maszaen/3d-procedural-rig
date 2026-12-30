@@ -39,7 +39,9 @@ show.shot('senapan turun', TURUN, { setups: [
   // Mereka tidak menahannya lagi. Dia sampai di pagar, mulutnya terbuka, tidak ada yang keluar.
   for (const p of letGo.pins) p.t1 = f(-60);
   wife.pose(f(-58), { L: [0.3, -0.6, 0.5], R: [0.3, -0.6, 0.5], bend: 4 }, 14, 'soft'); const go = travel(wife, f(-56), [[-22.75, -0.52]], { speed: 2.2, turn: 8 });
-  wife.pin('L', go.arrive - 6, 1e7, [-22.38, 1.08, -0.15], { in: 12, out: 8 }).pin('R', go.arrive - 4, 1e7, [-23.02, 1.08, -0.15], { in: 12, out: 8 }).hand(go.arrive - 8, 'A', 'genggam', 10).gaze(go.arrive - 10, [3, -16, 34], 0.8, 10).pose(go.arrive - 4, { bend: 14, lean: 5 }, 14, 'soft');
+  // Tangannya di atas pagar. Waktu ia merosot, tangan itu tinggal bergantung di sisi dalamnya.
+  const rail = (x: number) => (t: number) => v(x, 1.12, -0.15).lerp(v(x, 1.05, -0.225), ramp(f(ISTRI + 40), f(ISTRI + 56), t));
+  wife.pin('L', go.arrive - 6, 1e7, rail(-22.36), { in: 12, out: 8 }).pin('R', go.arrive - 4, 1e7, rail(-23.14), { in: 12, out: 8 }).hand(go.arrive - 8, 'A', 'genggam', 10).gaze(go.arrive - 10, [3, -16, 34], 0.8, 10).pose(go.arrive - 4, { bend: 14, lean: 5 }, 14, 'soft');
   wife.look(f(-20), 'takut.2', 8, { tear: 1 }).look(f(ISTRI + 2), 'sakit.2', 9, { tear: 1, mouthOpen: 0.8 }).look(f(ISTRI + 34), 'sedih.2', 14, { tear: 1, mouthOpen: 0.3 }); wife.tremble(f(ISTRI), f(TURUN), 0.7, 9);
   kneelDown(wife, f(ISTRI + 26), { slow: 1.3, brace: false }); wife.pose(f(ISTRI + 28), { bend: 18, hp: -16 }, 34, 'soft').gaze(f(ISTRI + 34), null, 0, 20);
   for (const [h, x, z] of [[west1, -23.9, -1.75], [west2, -21.7, -1.9]] as const) { travel(h, f(-50), [[x, z]], { speed: 1.2, turn: 10 }); h.pose(f(-44), { bend: 4, L: [0.2, -0.92, 0.1], R: [0.2, -0.92, 0.1], hp: -10 }, 18, 'soft').look(f(-30), 'sedih.1', 10).gaze(f(-30), null, 0, 10); }
@@ -55,16 +57,16 @@ show.shot('tidak ada yang selamat', SELAMAT, { fstop: 5.6, shake: 0.02, cam: [{ 
 
 /* ───────── Batu basah ───────── */
 const BASAH = 144, HANTAM = 34, GENGGAM = 82;
-/** Birai di balik air terjun, ruang set: batu tempat tangannya mendarat, dan batu di sebelahnya. */
-const GRIP = v(9.62, -21.42, 36.34), REST = v(9.02, -21.5, 36.1);
-show.shot('batu basah', BASAH, { fstop: 2.8, shake: 0.03, cam: [{ f: 0, eye: [8.42, -21.3, 34.36], at: [9.17, -21.43, 36.3], mm: 48, via: 'line', focus: () => GRIP }, { f: BASAH, eye: [8.52, -21.33, 34.6], at: [9.08, -21.46, 36.12], mm: 54, focus: () => REST }] }, (f) => {
+/** Birai di balik air terjun, ruang set: puncak batu tempat tangan kanannya mendarat, dan puncak batu di sebelahnya, tempat botol itu berdiri. */
+const SLAP = v(9.62, -21.42, 36.44), GRIP = v(9.64, -21.455, 36.17), REST = v(8.8, -21.49, 36.12);
+show.shot('batu basah', BASAH, { fstop: 2.8, shake: 0.03, cam: [{ f: 0, eye: [8.5, -21.34, 34.4], at: [9.2, -21.5, 36.3], mm: 46, via: 'line', focus: () => GRIP }, { f: GENGGAM, eye: [8.56, -21.36, 34.54], mm: 49, focus: () => GRIP, via: 'line' }, { f: BASAH, eye: [8.6, -21.37, 34.66], at: [9.12, -21.5, 36.2], mm: 53, focus: () => REST }] }, (f) => {
   // Cuma air dan gelap. Lalu satu tangan.
-  jack.pose(f(-20), { x: 9.3, z: 36.86, y: -24.3, yaw: 180, bend: 12, lean: 0, hp: 6, hy: 0, twist: 0, side: 0, L: [0.2, 0.6, 0.4], R: [0.2, 0.9, 0.3] }, 1, 'cut').pose(f(HANTAM - 11), { y: -23.12 }, 10, 'soft').pose(f(HANTAM + 1), { y: -23.3 }, 8, 'soft').pose(f(GENGGAM - 18), { y: -23.08, hp: -18 }, 20, 'soft');
-  jack.look(f(0), 'sakit.2', 2, { sweat: 1 }).look(f(GENGGAM + 20), 'takut.4', 12, { sweat: 1 });
+  jack.pose(f(-20), { x: 9.17, z: 36.72, y: -24.3, yaw: 180, bend: 16, lean: 0, hp: 6, hy: 0, twist: 0, side: 0, L: [0.2, 0.6, 0.4], R: [0.2, 0.9, 0.3] }, 1, 'cut').pose(f(HANTAM - 11), { y: -23.2 }, 10, 'soft').pose(f(HANTAM + 3), { y: -23.3 }, 9, 'soft').pose(f(HANTAM + 22), { y: -22.86, z: 36.66, bend: 24, hp: -10 }, 26, 'soft').pose(f(GENGGAM + 14), { hp: 2 }, 16, 'soft').pose(f(HANTAM - 9), { re: 0, le: 0 }, 1, 'cut').pose(f(HANTAM + 18), { re: 74 }, 18, 'soft').pose(f(BASAH + 10), { re: 0, le: 0 }, 1, 'cut');
+  jack.look(f(0), 'sakit.2', 2, { sweat: 1 }).look(f(GENGGAM + 20), 'takut.4', 12, { sweat: 1, tear: 0.7 }).gaze(f(GENGGAM + 16), () => REST, 0.5, 14);
   // Menghantam, meleset sejengkal, lalu mencengkeram.
-  jack.pin('R', f(HANTAM - 9), 1e7, (t) => GRIP.clone().add(v(0, 0.02, 0.09 * ramp(f(HANTAM + 3), f(HANTAM + 10), t) - 0.07 * ramp(f(HANTAM + 12), f(HANTAM + 20), t))), { in: 9, out: 1 }).hand(f(HANTAM - 10), 'R', 'buka', 2, { flex: -30 }).hand(f(HANTAM + 8), 'R', 'cakar', 6, { flex: -20 }); jack.tremble(f(HANTAM + 10), f(BASAH + 20), 0.8, 9);
-  // Kepalan kirinya menyusul, dengan botol itu di dalamnya. Masih utuh.
-  jack.pin('L', f(GENGGAM - 14), 1e7, (t) => REST.clone().add(v(0, 0.05 + 0.1 * (1 - ramp(f(GENGGAM - 6), f(GENGGAM), t)), 0)), { in: 14, out: 1 }).hand(f(GENGGAM - 20), 'L', 'genggam', 4).hand(f(GENGGAM + 14), 'L', 'apit', 16);
+  jack.pin('R', f(HANTAM - 9), 1e7, (t) => { const over = ramp(f(HANTAM + 20), f(HANTAM + 38), t), p = SLAP.clone().add(v(0, 0.03 * (1 - ramp(f(HANTAM - 2), f(HANTAM), t)) - 0.03 * ramp(f(HANTAM + 3), f(HANTAM + 10), t), 0.09 * ramp(f(HANTAM + 3), f(HANTAM + 10), t))).lerp(GRIP, over); p.y += 0.06 * Math.sin(Math.PI * over); return p; }, { in: 9, out: 1 }).hand(f(HANTAM - 10), 'R', 'buka', 2, { flex: 30 }).hand(f(HANTAM - 2), 'R', 'rata', 3, { flex: 64 }).hand(f(HANTAM + 6), 'R', 'cakar', 6, { flex: 58 }).hand(f(HANTAM + 22), 'R', 'buka', 8, { flex: 20 }).hand(f(HANTAM + 34), 'R', 'cakar', 6, { flex: 16 }); jack.tremble(f(HANTAM + 10), f(BASAH + 20), 0.8, 9);
+  // Kepalan kirinya menyusul, dengan botol itu di dalamnya. Ditaruhnya di atas batu. Masih utuh.
+  jack.pin('L', f(GENGGAM - 14), 1e7, (t) => REST.clone().add(v(0, 0.02 + 0.12 * (1 - ramp(f(GENGGAM - 6), f(GENGGAM), t)), 0)), { in: 14, out: 1 }).hand(f(GENGGAM - 20), 'L', 'genggam', 4).hand(f(GENGGAM + 14), 'L', 'apit', 16);
   bottle.grab(f(-18), 1e7, 'L', { off: [0, 0.04, 0.01], ease: 1 }); under.push([f(-20), 1e7, 0.2]);
   cue(f(0), 'di balik air terjun', 1); cue(f(HANTAM), 'tangan di batu', 1); cue(f(GENGGAM), 'botol digenggam', 1); cue(f(GENGGAM + 22), 'napas panjang', 0.8);
   fx.spurt(f(HANTAM), () => world(GRIP), { up: 2.2, wide: 1.4, n: 70, size: 0.009 }).drip(f(HANTAM), f(BASAH), (t) => jack.part('R', t), { rate: 0.8, spread: 0.12, fling: 0.3 }).drip(f(GENGGAM - 10), f(BASAH), (t) => jack.part('L', t), { rate: 1.1, spread: 0.1, fling: 0.3 });

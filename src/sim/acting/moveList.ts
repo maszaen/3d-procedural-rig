@@ -19,7 +19,7 @@ export const MOVES: Move[] = [
   { id: 'tertahan di tali', by: 'tempat talinya tersangkut', variants: 'di leher, tangannya mencari talinya', call: "body.o.ties = [{ joint: 'neck', to, length }]" },
   { id: 'menarik badan di tali', by: 'talinya', variants: 'tangan demi tangan, satu tangan saja, berapa kali tarikan', call: 'hauling(t0, t1, pulls, far, reach, only)' },
   { id: 'merebahkan diri ke arus', by: 'arusnya', variants: 'mundur dengan tangan terbuka', call: 'body.record(...), q.tip = [0, -56]' },
-  { id: 'membidik', by: 'sasarannya', variants: 'berdiri, condong lewat pagar, dari menyilang di dada', call: 'aimRifle(stage, h, from, to, at, up)' },
+  { id: 'membidik', by: 'sasarannya', variants: 'berdiri, condong lewat pagar, ke langit, dari menyilang di dada', call: 'aimRifle(stage, h, from, to, at, up)' },
   { id: 'mengisi senapan', by: 'kunci senapan dan tas pelurunya', variants: 'tenang, gemetar', call: 'reload(h, aim, t, { slow, clumsy })' },
   { id: 'melepas topi', by: 'pinggir topinya', variants: 'tangan mana, pelan atau cepat, ditekan ke dada', call: "capToChest(stage, h, 'rekrut', t, { side, out })" },
   { id: 'menginjak', by: 'benda di lantai', variants: 'tali, papan', call: 'travel(h, t, way, { floor })' },

@@ -523,7 +523,7 @@ export function stone(seed = 5) {
 
 /** Pisau ikat pinggang prajurit: bilah satu sisi, pelindung kuningan, gagang kayu berpaku. Gagang di titik nol, ujung bilahnya ke +z, mata pisaunya ke −y. */
 export function beltKnife(blade = 0.128) {
-  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xc9d0d4, metalness: 0.88, roughness: 0.24 }), brass = new THREE.MeshStandardMaterial({ color: 0xb8893c, metalness: 0.8, roughness: 0.34 }), wood = new THREE.MeshStandardMaterial({ color: 0x5a3420, roughness: 0.62 });
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xdfe5e8, metalness: 0.22, roughness: 0.3 }), brass = new THREE.MeshStandardMaterial({ color: 0xc89a48, metalness: 0.35, roughness: 0.38 }), wood = new THREE.MeshStandardMaterial({ color: 0x5a3420, roughness: 0.62 });
   // Penampang bilahnya baji: punggung tebal, mata tipis, ujungnya melengkung naik.
   const N = 22, pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= N; i++) { const u = i / N, z = 0.052 + u * blade, low = -0.0125 * (1 - Math.max(0, (u - 0.62) / 0.38) ** 2.2), high = 0.0085 - 0.0105 * Math.max(0, (u - 0.74) / 0.26) ** 1.4, w = 0.0018 * (1 - 0.7 * u); pos.push(0, low, z, w, high - 0.005, z, w * 0.8, high, z, -w * 0.8, high, z, -w, high - 0.005, z); }

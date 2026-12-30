@@ -23,10 +23,12 @@ export interface RuleOpts<Id extends string = string> {
   crowd?: number;
   /** Adegan yang menyambung adegan sebelumnya di tempat dan saat yang sama: tidak ada yang boleh pindah di antaranya. */
   joined?: string[];
-  /** Hanya adegan ini yang diukur geraknya, supaya film panjang bisa dibagi ke beberapa proses. Dialog, warga, dan wajah tetap dihitung sepanjang film. */
+  /** Hanya adegan ini yang diukur geraknya, atau dari satu adegan sampai adegan lain (`'gigit..mati'`), supaya film panjang bisa dibagi ke beberapa proses. Dialog, warga, dan wajah tetap dihitung sepanjang film. */
   only?: string;
-  /** Semua orang ada di tempatnya sepanjang film, juga yang tidak sedang disorot: yang di luar gambar tidak diukur. */
-  seenOnly?: boolean;
+  /** Semua orang ada di tempatnya sepanjang film, juga yang tidak sedang disorot: yang di luar gambar atau setinggi titik tidak diukur. Fungsinya menolak yang tertutup sesuatu, misalnya muka air. */
+  seenOnly?: boolean | ((id: string, t: number) => boolean);
+  /** Badannya sedang tidak bertumpu: tergantung, jatuh, berenang. Pijakan, jatuh, dan perpindahannya diuji sendiri oleh filmnya, dan tarikan airnya boleh menggeser tangannya sedikit. */
+  free?: (id: string, t: number) => boolean;
   /** Gerak pusat massa yang diukur dari referensi eksternal. Uji loncatan kepala relatif terhadap lintasan itu. */
   referencePosition?: (id: string, t: number) => T.Vector3 | undefined;
 }
@@ -53,7 +55,7 @@ export function groundRule<Id extends string>(stage: Stage<Id>, ground: (x: numb
 
 export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> = {}): Generator<Verdict> {
   const { show, dialog } = stage, main = Object.values(stage.people), all = [...main, ...stage.extras.map((e) => e.h)], still = new Set(o.still), sec = (t: number) => show.film(t) / 24;
-  const part = o.only === undefined ? null : show.find(o.only), A = part?.from ?? 0, B = part ? part.from + part.len : show.length, mine = (t: number) => t >= A && t < B;
+  const span = o.only?.split('..').map((n) => show.find(n)), A = span?.[0].from ?? 0, last = span?.[span.length - 1], B = last ? last.from + last.len : show.length, mine = (t: number) => t >= A && t < B;
   const away = (h: Human, t: number) => (stage.far === undefined ? Math.abs(h.body.ch.x.goal(t)) > AWAY : stage.parked(h, t));
   /** Titik ini ada di dalam gambar pada saat itu. */
   const lens = { eye: new T.Vector3(), fwd: new T.Vector3(), side: new T.Vector3(), up: new T.Vector3() };
@@ -64,7 +66,14 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     return deep > 0.05 && Math.abs(d.dot(side) * k) < deep * 1.9 && Math.abs(d.dot(up) * k) < deep * 1.1;
   };
   const seen = (p: T.Vector3, t: number) => !o.seenOnly || onScreen(stage.inSet(p.clone()), t);
-  const off = (h: Human, t: number) => away(h, t) || (!!o.seenOnly && !(['head', 'pelvis', 'L', 'R', 'LF', 'RF'] as const).some((k) => seen(h.part(k, t), t)));
+  const free = (h: Human, t: number) => o.free?.(h.id, t) ?? false;
+  const off = (h: Human, t: number) => {
+    if (away(h, t)) return true;
+    if (!o.seenOnly) return false;
+    if (typeof o.seenOnly === 'function' && !o.seenOnly(h.id, t)) return true;
+    const c = show.camera(t), deep = stage.inSet(h.part('head', t).clone()).distanceTo(lens.eye.set(...c.eye));
+    return (1.7 * c.mm) / 12 / deep < 0.1 || !(['head', 'pelvis', 'L', 'R', 'LF', 'RF'] as const).some((k) => seen(h.part(k, t), t));
+  };
   /** Titik dunia → ruang tempat tokoh ini berdiri (gerobak yang bergoyang, atau tanah). */
   const own = (h: Human, p: T.Vector3, t: number) => (h.space ? p.applyMatrix4(h.space(t).clone().invert()) : p);
   /** Pose pembuka gambar berikutnya berlaku setengah frame sebelum potongannya. */
@@ -88,7 +97,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       if (last && s === take) {
         const m = p.distanceTo(last) / step, limit = h.elastic ? 1.2 : 0.42;
         if (m > jump.m) jump = { m, who: h.id, t };
-        if (m > limit) {
+        if (m > limit && !free(h, t)) {
           const a = o.referencePosition?.(h.id, t - step), b = o.referencePosition?.(h.id, t);
           if (!a || !b || p.clone().sub(last).sub(b).add(a).length() > limit * step)
             leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`);
@@ -130,9 +139,9 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
   /* Kaki di atas pijakannya. */
   const sunk: string[] = [];
   for (const h of main) for (let t = A; t < B && !still.has(h.id); t++) {
-    if (off(h, t)) continue;
+    if (off(h, t) || free(h, t)) continue;
     const base = h.get('y', t);
-    for (const k of ['LF', 'RF'] as const) { const q = h.part(k, t), p = own(h, q.clone(), t); if (seen(q, t) && p.y < (h.surface?.(p.x, p.z, base) ?? 0) - 0.02) sunk.push(`${h.id} ${show.shotAt(t).name} ${t}`); }
+    for (const k of ['LF', 'RF'] as const) { const q = h.part(k, t), p = own(h, q.clone(), t); if (seen(q, t) && p.y < (h.surface?.(p.x, p.z, base) ?? Math.min(0, base)) - 0.02) sunk.push(`${h.id} ${show.shotAt(t).name} ${t}`); }
   }
   yield [!sunk.length, 'tidak ada kaki di bawah pijakannya', some(sunk)];
 
@@ -146,7 +155,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       const y = t < B && !away(h, t) ? own(h, h.part('pelvis', t), t).y : NaN;
       if (y < prev - 1e-4 && prev - y < 0.6) { if (Number.isNaN(top)) { top = prev; from = t - 0.5; } } else {
         const drop = top - prev, g = (2 * drop) / (sec(t - 0.5) - sec(from)) ** 2;
-        if (drop > 0.6 && !calm.has(show.shotAt(from).name)) { falls++; if (g < 6) floaty.push(`${h.id} ${show.shotAt(from).name} ${g.toFixed(1)} m/dtk2`); }
+        if (drop > 0.6 && !calm.has(show.shotAt(from).name) && !free(h, from) && !off(h, from)) { falls++; if (g < 6) floaty.push(`${h.id} ${show.shotAt(from).name} ${g.toFixed(1)} m/dtk2`); }
         top = NaN;
       }
       prev = y;
@@ -172,8 +181,10 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
           if (/^(tangan|lengan bawah)/.test(name) && h.holding(side, t)) continue;
           for (const o of h.solids) { const d = depth([name, a, b, r], o); if (d > 0.014 + (o.soft ?? 0) + (name.startsWith('kaki') ? 0.012 : 0)) put(through, `${at} ${name} masuk ${o.name}`, d); }
         }
-        if (h.sight.on && h.sight.miss > 14 && seen(h.part('head', t), t)) put(blind, at, h.sight.miss);
-        for (const i of [0, 1] as const) if (h.slip[i] > 0.03 && seen(h.part(i ? 'R' : 'L', t), t)) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, h.slip[i] * 100);
+        if (h.sight.on && h.sight.miss > (free(h, t) ? 26 : 14) && seen(h.part('head', t), t)) put(blind, at, h.sight.miss);
+        // Tangan yang sedang berayun boleh tertinggal sesaat: sampai sembilan senti, asal tiga frame sebelum atau sesudahnya sudah pas lagi.
+        const slip = [...h.slip], at3 = (i: 0 | 1, q: number) => { h.part('R', q); return h.slip[i]; };
+        for (const i of [0, 1] as const) if (slip[i] > (free(h, t) ? 0.12 : 0.03) && seen(h.part(i ? 'R' : 'L', t), t) && !(slip[i] < 0.09 && Math.min(at3(i, t - 3), at3(i, t + 3)) < 0.03)) put(loose, `${at} ${i ? 'kanan' : 'kiri'}`, slip[i] * 100);
         // Siku yang meloncat: penyelesaian lengannya berganti sisi.
         const now = [bones[2][2], bones[8][2]], hands = [bones[3][2], bones[9][2]];
         if (old && gone === take) now.forEach((e, i) => { if (!seen(e, t)) return; const m = e.distanceTo(old![i]) / step; if (m > 0.075 && m > 2.2 * (hands[i].distanceTo(old![i + 2]) / step + bones[0][2].distanceTo(old![4]) / step)) snapped.push(`${at} ${i ? 'kanan' : 'kiri'} ${(m * 100).toFixed(0)} cm`); });

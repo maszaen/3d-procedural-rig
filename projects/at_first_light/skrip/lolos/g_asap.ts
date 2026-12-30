@@ -36,7 +36,9 @@ show.shot('dia masih hidup', HARAP, { fstop: 3.2, cam: [{ f: 0, eye: [-22.35, 1.
   const him = (t: number) => face(Math.max(t, G0 + 12));
   standUp(wife, f(-22), { slow: 0.75 }); wife.pose(f(-22), { L: [0.52, -0.62, -0.42], R: [0.52, -0.62, -0.42], bend: 0, hp: 0 }, 18, 'soft').gaze(f(-14), him, 0.8, 8).look(f(-12), 'sadar.1', 6, { tear: 1 }).look(f(20), 'takut.4', 8, { tear: 1 }).look(f(44), 'senang.1', 8, { tear: 1 }).look(f(80), 'takut.2', 8, { tear: 1 });
   say(f(4), 'i_harap', { nod: 0.3 }); wife.pose(f(36), { lean: 9, bend: 8 }, 12, 'soft');
-  for (const h of [west1, west2]) h.gaze(f(10), him, 0.8, 9).look(f(14), 'sadar.3', 8).pose(f(-10), { bend: 6, lean: 3 }, 16, 'soft');
+  // Keduanya ikut terbawa selangkah, tangannya masih di lengannya.
+  travel(west2, f(-22), [[-23.57, -0.69]], { speed: 1.4, turn: 80 }); travel(west1, f(-19), [[-23.2, -1.08]], { speed: 1.4, turn: 44 });
+  for (const h of [west1, west2]) h.gaze(f(10), him, 0.8, 9).look(f(14), 'sadar.3', 8).pose(f(-12), { bend: 8, lean: 0, hp: 0 }, 18, 'soft');
 });
 
 /* ───────── "Tembak! Tembak dia!" ───────── */
@@ -44,7 +46,7 @@ const TEMBAK = 96;
 /** Tangan kiri kapten di pagar, sampai dia pergi. */
 export const lean = { pin: undefined as unknown as typeof captain.newest };
 /** Tempat kapten dan barisannya di pagar selatan. */
-const RAIL = { captain: v(3.15, 0, -0.56), sergeant: v(4.15, 0, -0.6) }, POSTS = [-6.6, -5.35, -4.1, 5.45];
+const RAIL = { captain: v(3.15, 0, -0.56), sergeant: v(4.15, 0, -0.6) }, POSTS = [-6.6, -5.35, -4.1, 5.75];
 show.shot('tembak', TEMBAK, { fstop: 3.6, shake: 0.03, cam: [{ f: 0, eye: [2.35, 0.34, 1.86], at: (t) => captain.headAt(t, 0.02), mm: 44, via: 'line' }, { f: TEMBAK, eye: [2.4, 0.36, 1.72], mm: 49 }] }, (f) => {
   captain.look(f(-0.5), 'sadar.1', 1, {}, 'cut').gaze(f(-0.5), face, 0.7, 0.1).look(f(12), 'syok.2', 2).look(f(20), 'marah.1', 5).look(f(34), 'marah.3', 5);
   say(f(5), 'k_tembak', { nod: 0.7 }); captain.kick(f(34), 'bend', 9, 4, 8).kick(f(56), 'bend', 10, 4, 8).pose(f(32), { R: [0.16, -0.24, 0.95] }, 6, 'snap').hand(f(30), 'R', 'tunjuk', 5, { roll: 0 });
@@ -57,8 +59,8 @@ show.shot('tembak', TEMBAK, { fstop: 3.6, shake: 0.03, cam: [{ f: 0, eye: [2.35,
   captain.gaze(c.arrive - 10, [1, LEVEL, 4], 0.8, 10).pose(c.arrive - 4, { bend: 13, lean: 4 }, 12, 'soft').look(c.arrive - 6, 'selidik.3', 8); sergeant.gaze(s.arrive - 10, [0.5, LEVEL, 4], 0.8, 10).pose(s.arrive - 4, { bend: 13, lean: 3, L: [0.2, -0.5, 0.6], R: [0.2, -0.5, 0.6] }, 12, 'soft').pin('L', s.arrive - 4, 1e7, [RAIL.sergeant.x + 0.22, 1.08, -0.15], { in: 10, out: 10 }).pin('R', s.arrive - 2, 1e7, [RAIL.sergeant.x - 0.24, 1.08, -0.15], { in: 10, out: 10 }).hand(s.arrive - 6, 'A', 'genggam', 9);
   captain.pin('L', c.arrive - 4, 1e7, [RAIL.captain.x + 0.24, 1.08, -0.15], { in: 10, out: 10 }).hand(c.arrive - 6, 'L', 'genggam', 9); lean.pin = captain.newest;
   for (const h of [captain, sergeant]) stage.footsteps(h, 'lari kayu', SNAP + 14, SNAP + 90, 0.8);
-  rank.forEach((h, i) => { const r = run(h, 26 + i * 5, [[POSTS[i] * 0.94, -2.6], [POSTS[i], -0.38]], [14, 10, 4, -16][i], 3.8 + 0.2 * i); h.gaze(r.arrive - 10, [0, LEVEL, 5], 0.8, 10).look(r.arrive - 4, 'takut.3', 8).pose(r.arrive - 4, { bend: 20, lean: 3 }, 12, 'soft'); stage.footsteps(h, 'lari kayu', r.from, r.to, 0.5); });
-  stepAside(recruit, SNAP + 18, { to: [-1.9, -0.62], quick: 1 }); recruit.gaze(SNAP + 12, [0, LEVEL, 3], 0.9, 8).look(SNAP + 30, 'takut.4', 10, { tear: 0.6 });
+  rank.forEach((h, i) => { const r = run(h, 26 + i * 5, [[POSTS[i] * 0.94, -2.6], [POSTS[i], i === 3 ? -0.57 : -0.38]], [14, 10, 4, -6][i], 3.8 + 0.2 * i); h.gaze(r.arrive - 10, [0, LEVEL, 5], 0.8, 10).look(r.arrive - 4, 'takut.3', 8).pose(r.arrive - 4, { bend: 20, lean: 3 }, 12, 'soft'); stage.footsteps(h, 'lari kayu', r.from, r.to, 0.5); });
+  recruit.pose(SNAP + 6, { ox: 0, side: 0 }, 11, 'soft'); stepAside(recruit, SNAP + 18, { to: [-1.9, -0.62], quick: 1 }); recruit.gaze(SNAP + 12, [0, LEVEL, 3], 0.9, 8).look(SNAP + 30, 'takut.4', 10, { tear: 0.6 });
 }
 
 /* ───────── Salvo pertama, dari atas topi mereka: laras-larasnya, dan satu kepala kecil di air ───────── */
@@ -155,7 +157,7 @@ export const upperArm = (t: number, u = TORN.u) => { const a = jack.part('chest'
     const mark = (t: number) => { const late = t > t1 + 40; if (late && through) return through(); const p = face(late ? Math.max(t2 - 2, Math.min(t, t2)) : Math.min(t, t1)), o = late ? near : off; return v(p.x + o[0], level(p.x, p.z), p.z + o[1]); };
     const up = (t: number) => Math.max(ramp(SV(-6 + i * 3), SV(FIRE - 7 + i), t) * (1 - ramp(t1 + 14, t1 + 30, t)), ramp(t2 - 44, t2 - 16, t) * (1 - ramp(t2 + 22, t2 + 44, t)));
     const g = aimRifle(stage, h, port + (i === 1 ? 70 : 0), 1e6, mark, up, { blade: 12 }); full.push(g);
-    for (const t of [t1, t2]) { shots.push({ t, muzzle: g.muzzle, aim: (q) => world(mark(q)) }); h.kick(t, 'lean', -6, 3.5, 7).look(t - 6, 'marah.1', 4).look(t + 6, 'kesal.2', 4); cue(t, 'tembakan', 0.9 + 0.1 * (i % 2)); HITS.push({ t: t + 1, at: () => world(mark(t)), dir: () => world(mark(t)).sub(g.muzzle(t)).normalize(), reach: t === t2 ? (i === 1 ? 2.7 : 2.1) : 1.5 }); }
+    for (const t of [t1, t2]) { shots.push({ t, muzzle: g.muzzle, aim: (q) => world(mark(q)) }); h.kick(t, 'lean', -2.2, 3.2, 8).kick(t, 'twist', -6, 3, 8).look(t - 6, 'marah.1', 4).look(t + 6, 'kesal.2', 4); cue(t, 'tembakan', 0.9 + 0.1 * (i % 2)); HITS.push({ t: t + 1, at: () => world(mark(t)), dir: () => world(mark(t)).sub(g.muzzle(t)).normalize(), reach: t === t2 ? (i === 1 ? 2.7 : 2.1) : 1.5 }); }
     if (i === 1) TORN.at = t2 + 1.5;
     note(h, t1, 'membidik', 'condong lewat pagar, ke air'); note(h, AS(6), 'mengisi senapan', 'satu peluru dari tas di pinggangnya');
     h.pose(t1 + 26, { bend: 9 }, 16, 'soft').pose(t2 - 46, { bend: 19 }, 16, 'soft').pose(t2 + 30, { bend: 9 }, 18, 'soft'); reload(h, g, AS(6 + [30, 6, 18, 0][i]), { slow: 1.15, clumsy: i % 2 ? 0.8 : 0 });

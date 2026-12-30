@@ -48,7 +48,7 @@ export const rank = [
 ];
 export const boy = soldier('penabuh', 'redrock_drummer', -1.15, -5.1, 2, 0.9, 33);
 export const groom = soldier('perawat', 'redrock_private', -8.35, -4.05, 40, 1, 47);
-export const west1 = soldier('penjaga_barat', 'redrock_private', WEST.x + 0.1, WEST.z - 0.62, 78, 1.03, 57, { hair: '#7a5230' }), west2 = soldier('penjaga_barat_2', 'redrock_recruit', WEST.x + 0.62, WEST.z + 0.42, -118, 1, 61, { hair: '#2b1d16' });
+export const west1 = soldier('penjaga_barat', 'redrock_private', WEST.x + 0.1, WEST.z - 0.62, 78, 1.03, 57, { hair: '#7a5230' }), west2 = soldier('penjaga_barat_2', 'redrock_recruit', WEST.x + 0.585, WEST.z + 0.395, -118, 1, 61, { hair: '#2b1d16' });
 export const HORSE = { x: -9.6, z: -3.4, yaw: 70 };
 export const horse = stage.horse('kuda', { coat: 'bay', ...HORSE });
 export const coin = new Coin(stage);

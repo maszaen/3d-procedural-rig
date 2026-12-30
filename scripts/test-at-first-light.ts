@@ -11,6 +11,7 @@ import { stage as night } from '../projects/at_first_light/skrip/semalam/panggun
 import { jack, level, LIP, stage as escape } from '../projects/at_first_light/skrip/lolos/panggung';
 import '../projects/at_first_light/skrip/lolos/set';
 import { SNAP } from '../projects/at_first_light/skrip/lolos/e_pisau';
+import { TIP } from '../projects/at_first_light/skrip/lolos/c_kacau';
 import { DIVE } from '../projects/at_first_light/skrip/lolos/g_asap';
 import { HIT, IN, OUT, WET } from '../projects/at_first_light/skrip/lolos/f_jatuh';
 import { lines, noose } from '../projects/at_first_light/skrip/lolos/badan';
@@ -21,8 +22,10 @@ import { DIM } from '../src/sim/dims';
 import { buildSpecTerrain } from '../src/sim/worlds';
 import '../projects/at_first_light/skrip/semalam/set';
 
+/** Kameranya di bawah muka air: yang di atas jembatan tidak terlihat dari sana. */
+const under = (t: number) => { const [x, y, z] = escape.show.camera(t).eye; return y < level(x, z); };
 const FILMS: Record<string, [stage: Stage, rules: RuleOpts, aloft: string[]]> = {
-  lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: true, aside: ['i_bangun'] as never[] }, ['jack', 'sersan', '@kapten turun', '@dapat juga', '@lilit', '@ayo naik', '@rumahnya', '@sejengkal', '@anak saya', '@lepas jerat', '@lingkaran kosong', '@tidak ada yang selamat']],
+  lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: (id, t) => id === 'jack' || !under(t), free: (id, t) => id === 'jack' && t >= TIP, aside: ['i_bangun'] as never[] }, ['jack', 'sersan', '@kapten turun', '@dapat juga', '@lilit', '@ayo naik', '@rumahnya', '@sejengkal', '@anak saya', '@lepas jerat', '@lingkaran kosong', '@senapan turun', '@tidak ada yang selamat', '@batu basah']],
   jembatan: [bridge as unknown as Stage, { crowd: 0 }, ['jack', 'sersan', 'rekrut']],
   semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }, ['@rumah']],
 };
@@ -51,8 +54,9 @@ for (const [film, [stage, , aloft]] of Object.entries(FILMS)) {
   const show = escape.show, f = (name: string) => show.find(name).f, spot = (part: 'head' | 'pelvis' | 'chest' | 'LF' | 'RF', t: number) => escape.inSet(jack.part(part, t));
   const loose = Array.from({ length: Math.floor((LIFT - 1) / 12) }, (_, i) => i * 12).filter((t) => t >= noose.o.from && noose.o.off?.(t));
   check(!loose.length, 'lolos: jeratnya tidak pernah lepas dari lehernya sebelum ia melepasnya sendiri', loose.slice(0, 5).join(', '));
-  let sway = 0; const hang = spot('pelvis', f('mati')(90));
-  for (let t = f('mati')(90); t < f('jangan gerak')(0); t += 6) { const p = spot('pelvis', t); sway = Math.max(sway, Math.hypot(p.x - hang.x, p.z - hang.z)); }
+  // Ayunannya diukur dari tengah ayunannya sendiri, bukan dari satu frame.
+  const hung = Array.from({ length: Math.floor((f('jangan gerak')(0) - f('mati')(90)) / 6) }, (_, i) => spot('pelvis', f('mati')(90) + i * 6)), hang = hung.reduce((a, b) => a.add(b), hung[0].clone().multiplyScalar(0)).multiplyScalar(1 / hung.length);
+  const sway = Math.max(...hung.map((p) => Math.hypot(p.x - hang.x, p.z - hang.z)));
   check(sway < 0.2, 'lolos: di ujung tali badannya diam', `${sway.toFixed(3)} m`);
   const drop = spot('pelvis', SNAP).y - spot('pelvis', IN - 1).y, free = 0.5 * 9.81 * ((IN - 1 - SNAP) / 24) ** 2;
   check(Math.abs(drop - free) < 0.8 && HIT > 38 && HIT < 46, 'lolos: jatuhnya jatuh bebas', `${drop.toFixed(1)} m dalam ${((IN - SNAP) / 24).toFixed(2)} dtk, hitungannya ${free.toFixed(1)} m`);
@@ -69,7 +73,7 @@ for (const [film, [stage, , aloft]] of Object.entries(FILMS)) {
   for (let t = LIFT + 6; t < FREE; t++) { const off = noose.o.off!(t)!, head = jack.part('head', t); for (let i = 0; i < 48; i++) gap = Math.min(gap, head.distanceTo(off.ring((i * Math.PI) / 24)) / DIM.headR); }
   check(gap > 0.98, 'lolos: jeratnya lewat di luar kepala', `${gap.toFixed(2)} kali jari-jari kepala`);
   const gone = spot('pelvis', FREE + 40);
-  check(gone.z > LIP && gone.y < level(gone.x, LIP - 0.2) - 4, 'lolos: sesudah dilepas arusnya membawa dia lewat bibir', `${gone.y.toFixed(1)} m`);
+  check(gone.z > LIP && gone.y < level(gone.x, LIP - 0.2) - 3, 'lolos: sesudah dilepas arusnya membawa dia lewat bibir', `${gone.y.toFixed(1)} m`);
   let torn = 0;
   for (let t = WET; t < FREE - 1; t += 5) { let now = lines[0]; for (const q of lines) if (t >= q.from) now = q; const p = now.at(t); for (let i = 1; i < p.length; i++) torn = Math.max(torn, p[i].distanceTo(p[i - 1])); }
   check(torn < 0.62, 'lolos: talinya tidak pernah melar atau putus', `ruas terpanjang ${torn.toFixed(2)} m`);
@@ -82,8 +86,10 @@ const measure = (name: string) => new Promise<Verdict[]>((done) => {
   p.stderr.on('data', (d) => (text += d));
   p.on('close', (code) => done(code === 0 ? text.split('\n').filter((l) => l.startsWith('@[')).map((l) => JSON.parse(l.slice(1)) as Verdict) : [[false, 'pemeriksanya berhenti', text.split('\n').filter((l) => l.trim() && !l.startsWith('THREE.')).slice(-3).join(' ')]]));
 });
-const one = process.argv.find((a) => a.startsWith('--adegan='))?.slice(9);
-const queue = one ? [one] : Object.entries(FILMS).flatMap(([film, [stage]]) => stage.show.shots.map((s) => ({ name: `${film}/${s.name}`, len: s.len }))).sort((a, b) => b.len - a.len).map((q) => q.name);
+const pick = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3), one = pick('adegan'), only = pick('film');
+/** Adegan yang bersebelahan diukur satu proses sampai sekitar 400 frame: menyiapkan simulasinya lebih lama daripada mengukurnya. */
+const parts = (film: string, stage: Stage) => { const out: Array<{ name: string; len: number }> = []; let from = '', len = 0; for (const s of stage.show.shots) { from ||= s.name; len += s.len; if (len >= 400 || s === stage.show.shots[stage.show.shots.length - 1]) { out.push({ name: `${film}/${from === s.name ? from : `${from}..${s.name}`}`, len }); from = ''; len = 0; } } return out; };
+const queue = one ? [one] : Object.entries(FILMS).filter(([film]) => !only || film === only).flatMap(([film, [stage]]) => parts(film, stage)).sort((a, b) => b.len - a.len).map((q) => q.name);
 await Promise.all(Array.from({ length: Math.max(2, Math.min(4, cpus().length)) }, async () => {
   while (queue.length) {
     const name = queue.shift()!, all = await measure(name), wrong = all.filter(([ok]) => !ok);

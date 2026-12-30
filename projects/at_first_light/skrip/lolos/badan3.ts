@@ -103,7 +103,9 @@ const paid = (t: number) => 3 + (LONG - 3) * ramp(SLIP, SLIP + 24, t), OFF = SLI
 const uExit = 1 - (SHORT + 0.02) / LONG, uGap = uExit - 0.98 / LONG, uTop = uGap - 0.95 / LONG, uTail = uTop - 0.7 / LONG, uFist = uExit - 0.1 / LONG;
 /** Bagian itu hanyut dari tangannya ke celah batunya. */
 const drift = (to: T.Vector3, from: number, till: number, lift = 0, off = GRAB + 10) => (t: number) => { if (t < from || t >= off) return null; const u = ramp(from, till, t), a = wrist(from), q = a.lerp(to, u); if (u < 1) q.y = Math.max(q.y, level(q.x, q.z) - 0.02) + lift * Math.sin(Math.PI * u); return q; };
-const lift = liftOff(jack, { start: LIFT, clear: LIFT + 30, out: LIFT + 44, letGo: FREE, side: 32, rope: (t) => { const p = rope3.at(Math.min(t, SWING)), n = p.length - 1; return { p: world(p[n]), away: p[n - 2].clone().sub(p[n]).normalize() }; } });
+/** Letak tangan kirinya di jerat yang masih di leher, ruang dada. Yang kanan bercermin. */
+const HOLD: V3 = [0.112, 0, 0.196];
+const lift = liftOff(jack, { hold: HOLD, start: LIFT, clear: LIFT + 30, out: LIFT + 44, letGo: FREE, side: 32, rope: (t) => { const p = rope3.at(Math.min(t, SWING)), n = p.length - 1; return { p: world(p[n]), away: p[n - 2].clone().sub(p[n]).normalize() }; } });
 const near = frames(START, FREE, (f) => (f < LIFT ? neck(f) : inSet(lift.knot(f))));
 const held = (t: number) => { if (t > FREE + 1) return null; const u = ramp(OFF, OFF + 9, t); return u < 1 ? wrist(t).lerp(near(t), u) : near(t); };
 /** Bagian tali di tinju kapten. Sesudah jeratnya kosong ia menariknya naik, dua kali tarikan. */
@@ -119,28 +121,31 @@ export const rope3: RopeRun = new RopeRun({
     { u: (t) => reel(t), at: (t) => (t >= GRAB && t < DROP ? fist(t) : null) }, { u: (t) => reel(t) - 0.012, at: (t) => (t >= GRAB + 10 && t < DROP ? fist(t).add(v(0.05, -0.08, -0.05)) : null) },
   ],
 });
+/** Tali basah tidak menekuk setajam pisau: sudutnya dibulatkan selagi belum ada tangan yang memegangnya. */
+const supple = (p: T.Vector3[], k: number) => { let q = p; for (let n = 0; n < 4 && k > 0; n++) q = q.map((a, i) => (i < 1 || i > q.length - 5 ? a : a.clone().lerp(q[i - 1].clone().add(q[i + 1]).multiplyScalar(0.5), 0.5 * k))); return q; };
 lines.push({ from: START, at: (t) => {
-  const f = Math.min(t, SWING), pts = rope3.at(f), loose = ramp(OFF, OFF + 9, f), last = pts[pts.length - 1];
+  const f = Math.min(t, SWING), pts = supple(rope3.at(f), 1 - ramp(GRAB - 14, GRAB - 4, f)), loose = ramp(OFF, OFF + 9, f), last = pts[pts.length - 1];
   if (f >= FREE) return pts.map((q) => world(q));
   if (loose >= 1) return pts.slice(0, -1).map((q) => world(q));
   // Kendur dari gulungannya ke simpul di lehernya.
   const n = neck(f), low = last.clone().lerp(n, 0.5).add(v(0, -0.12, 0.05)); return [...pts, last.clone().lerp(n, 0.25).lerp(low, 0.6), low].map((q, i) => (i < pts.length - 1 ? q : q.lerp(pts[pts.length - 2], 0.0))).map((q) => world(q));
 } });
 noose.o.off = (t) => lift.off(t);
+noose.o.held = { L: HOLD, R: [-HOLD[0], HOLD[1], HOLD[2]], on: (t) => [ramp(HAUL - 6, HAUL + 6, t), Math.max(ramp(HEAVE + 3, HEAVE + 18, t) * (1 - ramp(HAUL - 2, HAUL + 6, t)), ramp(NG(16), NG(30), t))] };
 const before = spool.much; spool.much = (t) => (t < START ? before(t) : 1 - ramp(SLIP - 1, SLIP + 17, t)); spool.slip = (t) => ramp(SLIP - 1, SLIP + 15, t);
 
 /* ───────── Tangannya di tali ───────── */
 {
   /** Titik di tali yang menegang di depannya: `far` meter dari lehernya ke arah kapten. */
   const along = (t: number, far: number) => rope3.spot(1 - far / LONG, t), dir = (t: number) => { const a = along(t, 0.2), b = along(t, 0.6); return b.sub(a).normalize(); };
-  const TAKE = YANK + 20, loop = (sd: number) => (t: number) => jack.part('chest', t, [0.115 * sd, 0.03 + 0.012 * Math.sin(t * 0.4 + sd), 0.13] as V3);
+  const TAKE = YANK + 20, loop = (sd: number) => (t: number) => jack.part('chest', t, [HOLD[0] * sd, HOLD[1], HOLD[2]] as V3);
   jack.pin('R', TAKE, HEAVE + 6, (t) => world(along(t, 0.44)), { space: 'world', in: 9, out: 7, along: dir }).pin('L', TAKE + 7, HAUL + 8, (t) => world(along(t, 0.3)), { space: 'world', in: 9, out: 1, along: dir }).hand(TAKE, 'A', 'genggam', 7);
   // Sentakan itu melepas tangan kanannya: ia menahan jeratnya, dan tangan kirinya yang bertahan di tali. Waktu menarik badannya sendiri keduanya bertukar.
-  jack.hand(HEAVE, 'R', 'buka', 4).pin('R', HEAVE + 3, HAUL + 6, loop(-1), { space: 'world', in: 15, out: 8, by: 'pinch' }).hand(HEAVE + 12, 'R', 'kait', 8).hand(HAUL - 4, 'R', 'genggam', 6);
-  jack.pin('R', HAUL - 2, LEE + 20, (t) => world(along(t, 0.16 + pull.hand(t, 1)).add(v(0, 0.09 * pull.lift(t, 1), 0))), { space: 'world', in: 8, out: 18, along: dir });
-  jack.pin('L', HAUL - 6, LIFT + 6, loop(1), { space: 'world', in: 12, out: 8, by: 'pinch' }).hand(HAUL - 4, 'L', 'kait', 9);
+  jack.hand(HEAVE, 'R', 'buka', 4).pin('R', HEAVE + 3, HAUL + 6, loop(-1), { space: 'world', in: 15, out: 8 }).hand(HEAVE + 12, 'R', 'genggam', 8).hand(HAUL - 4, 'R', 'genggam', 6);
+  jack.pin('R', HAUL - 12, LEE + 20, (t) => world(along(t, 0.16 + pull.hand(t, 1)).add(v(0, 0.09 * pull.lift(t, 1), 0))), { space: 'world', in: 21, out: 18, along: dir });
+  jack.pin('L', HAUL - 6, LIFT + 6, loop(1), { space: 'world', in: 12, out: 8 }).hand(HAUL - 4, 'L', 'genggam', 9);
   // Sesudah talinya kendur, tangannya pindah ke jeratnya sendiri.
-  jack.pin('R', NG(16), LIFT + 6, loop(-1), { space: 'world', in: 14, out: 8, by: 'pinch' }).hand(NG(6), 'A', 'kait', 12);
+  jack.pin('R', NG(16), LIFT + 6, loop(-1), { space: 'world', in: 14, out: 8 }).hand(NG(6), 'A', 'genggam', 12);
 }
 
 /* ───────── Air di sekitarnya ───────── */

@@ -11,7 +11,12 @@ import type { AnyStage } from './stage';
 const FPS = 24, G = 9.81;
 export class Coin {
   private hold: Handover;
-  constructor(stage: AnyStage, readonly size = 1.45, make: () => T.Object3D = silverDollar) { this.hold = stage.things.handover(make); }
+  constructor(readonly stage: AnyStage, readonly size = 1.45, make: () => T.Object3D = silverDollar) { this.hold = stage.things.handover(make); }
+  /** Koin yang jauh tetap terbaca: tidak pernah lebih kecil dari `least` bagian tinggi gambarnya, menurut kameranya saat itu. */
+  far(p: T.Vector3, t: number, least = 0.03) {
+    const c = this.stage.show.camera(t), eye = new T.Vector3(...c.eye), deep = this.stage.inSet(p.clone()).distanceTo(eye), tall = (deep * 20.25) / c.mm;
+    return Math.max(this.size, (tall * least) / 0.0381);
+  }
   at(t: number) { return this.hold.at(t); }
   give(from: number, to: number, at: (t: number) => Place | null) { this.hold.give(from, to, at); return this; }
   /** Dicubit jempol dan telunjuk. Mukanya selalu tegak di mata penonton, `tilt` memiringkannya, derajat. */
@@ -31,7 +36,7 @@ export class Coin {
   fly(t0: number, t1: number, a: () => T.Vector3, v: T.Vector3, spin = 7, axis = new T.Vector3(0.5, 0, 0.86)) {
     let from: T.Vector3 | undefined;
     const way = (t: number) => { from ??= a().clone(); const s = (t - t0) / FPS; return new T.Vector3(from.x + v.x * s, from.y + v.y * s - (G / 2) * s * s, from.z + v.z * s); }, side = axis.clone().normalize();
-    this.give(t0, t1, (t) => ({ p: way(t), q: new T.Quaternion().setFromAxisAngle(side, ((t - t0) / FPS) * spin * Math.PI * 2 + 1.2), s: this.size }));
+    this.give(t0, t1, (t) => { const p = way(t); return { p, q: new T.Quaternion().setFromAxisAngle(side, ((t - t0) / FPS) * spin * Math.PI * 2 + 1.2), s: this.far(p, t) }; });
     return way;
   }
   /** Dijentik dari atas jempol setinggi `high` meter. Kembaliannya letaknya, juga sesudah keluar dari gambar. */

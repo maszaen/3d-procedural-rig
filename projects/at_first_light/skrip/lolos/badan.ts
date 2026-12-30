@@ -33,7 +33,9 @@ export const body = new FreeBody({ water: river, ties: [{ joint: 'neck', to: () 
 const M = at('mati'), TL = at('sepanjang tali'), turning = smooth([[TIP, 180], [TIP + 40, 196], [M(40), 168], [M(120), 188], [M(236), 172], [at('disuruh')(90), 182], [TL(0), 184], [TL(60), 206], [TL(112), 250], [TL(150), 252], [SNAP, 246]]);
 const hung = body.record(TIP, SNAP - TIP, (t, q) => {
   const u = t - TIP, tired = ramp(TIP + 34, M(12), t);
-  q.L = [0.1, -0.78, -0.52]; q.R = [0.02, 0.2, 0.42]; q.arms = 7 - 4 * tired; q.neck = 13 - 10.5 * ramp(M(20), M(62), t); q.hp = 8 - 30 * ramp(M(24), M(80), t); q.hr = -7;
+  q.L = [0.1, -0.78, -0.52]; q.R = [0.02, 0.2, 0.42]; q.arms = 7 - 4 * tired; q.neck = 13 - 5 * ramp(M(20), M(62), t); q.hp = 8 - 22 * ramp(M(24), M(80), t);
+  // Kepalanya terkulai menjauhi kepalan yang menahan talinya: dari jembatan yang kelihatan cuma kepala yang jatuh.
+  q.hr = -7 + 25 * ramp(M(24), M(80), t);
   q.wind = { yaw: turning(t) + 3 * sway(t, 7, 0.09), rate: 60 };
   q.LF = [0.04, -0.98, 0.04]; q.RF = [0.05, -0.97, 0.02]; q.toes = 62; q.legs = 1.5;
   if (u < 5) q.legs = 7; else if (t < M(6)) thrash(t, q, 1 - 0.7 * tired);
@@ -41,11 +43,11 @@ const hung = body.record(TIP, SNAP - TIP, (t, q) => {
   // Sesudah itu pura-pura mati: ototnya hanya cukup untuk tidak terpuntir.
   if (t > M(60)) { q.legs = 1.5; q.arms = 3; }
   // Di ujung tali itu kepalanya terangkat sedikit, ke arah orang yang memegang pisau.
-  if (t > TL(106)) { q.look = v(-1.4, 1.5, -0.4); q.neck = 2.5 + 5 * ramp(TL(106), TL(126), t); }
+  if (t > TL(106)) { q.look = v(-1.4, 1.5, -0.4); q.neck = 8 + 4 * ramp(TL(106), TL(126), t); q.hr = 18 - 10 * ramp(TL(106), TL(126), t); }
 });
 jack.perform(hung, { in: 1, out: 0, arms: [0, 0], limbs: 0, limp: { until: SNAP + 1, out: 1 } }); note(jack, TIP, 'tergantung di tali', 'kepalannya di dalam jerat, menendang, lalu diam');
 /** Kepalan kanannya di antara tali dan leher, dari sebelum papannya jatuh. */
-const fist = (t: number) => jack.part('chest', t, [-0.092, 0.035, 0.112]);
+const fist = (t: number) => jack.part('chest', t, [-0.092, 0.058, 0.15]);
 jack.pose(TIP - 6, { R: [0.1, 0.12, 0.42], re: -34 }, 7, 'snap').hand(TIP - 6, 'R', 'kepal', 5, { flex: 20 });
 jack.look(at('mati')(50), 'tenang', 10, { eyeOpen: 0.45, lidL: 0.62, lidR: 0.62 });
 jack.hands[1].ch.flex.buzz(TL(92), SNAP, 2.6, 11, 4); jack.hands[1].ch.dev.buzz(TL(92), SNAP, 1.8, 9, 6); breathe(jack, TL(96), SNAP, { rate: 44, deep: 0.25 });
@@ -98,7 +100,7 @@ const dive = body.record(SNAP, END - SNAP, (t, q, b) => {
 });
 /* Dua potong: di udara, lalu di dalam air dengan jam yang mundur. */
 export const cutTake = (from: number, to: number, src: BodyTake, shift: number) => { const out = new BodyTake(from, 1), q = takeFrame(); for (let t = from; t <= to; t++) out.push(src.at(t - shift, q)); return out; };
-export const fallTake = cutTake(SNAP, WET - 1, dive, 0), wetTake = cutTake(WET, OUT, dive, OVER);
+export const fallTake = cutTake(SNAP, WET + 3, dive, 0), wetTake = cutTake(WET, OUT, dive, OVER);
 jack.perform(fallTake, { in: 0, out: 0, limbs: 5, limp: { until: 1e7, out: 1 } }).perform(wetTake, { in: 0, out: 0, limbs: 0, limp: { until: 1e7, out: 1 } });
 jack.hand(SNAP + 3, 'A', 'buka', 5).hand(IN, 'A', 'longgar', 4).hand(at('di dalam air')(30), 'A', 'santai', 14); note(jack, SNAP, 'jatuh ke air', 'lima belas meter, kaki duluan, talinya di belakang'); note(jack, at('ke cahaya')(0), 'berenang ke atas', 'dayungan dua tangan, talinya terseret');
 
@@ -121,10 +123,10 @@ export const lines: Array<{ from: number; at: (t: number) => T.Vector3[] }> = [
   { from: WET, at: (t) => trail.at(t - OVER).slice(0, -1).map((q) => world(q)) },
 ];
 export const noose: Noose = new Noose(stage, jack, {
-  from: TIP - 1, to: 1e6, long: 9.4, side: 32, fist: { at: 218, out: 0.036, on: (t) => (t < SNAP ? 1 : 1 - ramp(SNAP + 2, SNAP + 9, t)) },
+  from: TIP - 1, to: 1e6, long: 9.4, side: 32, fist: { at: 212, out: 0.058, on: (t) => (t < SNAP ? 1 : 1 - ramp(SNAP + 2, SNAP + 9, t)) },
   line: (t): T.Vector3[] => { let now = lines[0]; for (const q of lines) if (t >= q.from) now = q; const pts = now.at(t); if (pts.length === 1) { const end = noose.top(t, pts[0]); return [0, 0.25, 0.5, 0.75, 1].map((u) => pts[0].clone().lerp(end, u)); } return pts; },
 });
-jack.pin('R', TIP - 5, SNAP + 4, fist, { space: 'world', in: 7, out: 7 });
+jack.pin('R', TIP - 10, SNAP + 4, fist, { space: 'world', in: 12, out: 7 });
 
 /* ───────── Tangannya di dalam air ───────── */
 /* Botolnya mengapung di depan dadanya. Ditangkap, diangkat ke depan matanya, di samping mukanya supaya terlihat juga oleh kita. */

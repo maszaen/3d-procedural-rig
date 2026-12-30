@@ -2951,6 +2951,12 @@ export class HorseModel {
     this.reinHands = hands;
   }
 
+  /** Cincin kekang di sisi mulutnya, dunia: 1 = kiri, -1 = kanan. Untuk tali tuntun. */
+  bitRing(side: 1 | -1, out: THREE.Vector3) {
+    this.group.updateMatrixWorld(true);
+    return (side > 0 ? this.bitAnchorLeft : this.bitAnchorRight).getWorldPosition(out);
+  }
+
   /** Tandai tali perlu dibentuk ulang (murah; dipanggil tiap update pose). */
   private updateDynamicReins() {
     this.reinsDirty = true;

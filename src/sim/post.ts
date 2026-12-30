@@ -71,17 +71,22 @@ float coc(const in vec2 p) {
   }
   return abs(clamp((focus + getViewZ(getDepth(p))) * aperture, -maxblur, maxblur));
 }
+/* Satu piksel yang angkanya rusak (negatif besar, tak hingga, bukan angka) tidak boleh menyebar jadi bercak. */
+vec4 pick(const in vec2 p) {
+  vec4 c = texture2D(tColor, p);
+  return vec4(c.r > 0.0 ? min(c.r, 500.0) : 0.0, c.g > 0.0 ? min(c.g, 500.0) : 0.0, c.b > 0.0 ? min(c.b, 500.0) : 0.0, 1.0);
+}
 void main() {
   vec2 aspectcorrect = vec2(1.0, aspect);
   float radius = coc(vUv);
-  vec4 col = texture2D(tColor, vUv);
+  vec4 col = pick(vUv);
   float total = 1.0;
   for (int i = 0; i < TAPS; i++) {
     vec2 o = OFFSETS[i];
     vec2 p = vUv + o * aspectcorrect * radius;
     float reach = length(o) * radius;
     float w = smoothstep(reach * 0.5, reach + 1e-5, coc(p) * 0.4);
-    col += texture2D(tColor, p) * w;
+    col += pick(p) * w;
     total += w;
   }
   gl_FragColor = vec4(col.rgb / total, 1.0);

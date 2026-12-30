@@ -5,6 +5,7 @@
 import { path } from 'rigmo/sim/acting/rail';
 import { travel } from 'rigmo/sim/acting/travel';
 import { note } from 'rigmo/sim/acting/moveList';
+import { pickUp } from 'rigmo/sim/acting/actions';
 import { breathe } from 'rigmo/sim/acting/idle';
 import { Coin } from 'rigmo/studio/acting/coin';
 import { coiled } from 'rigmo/studio/acting/coiled';
@@ -26,7 +27,7 @@ export const KD = show.find('kapten turun').f;
 /* ───────── "Nah, dapat juga kau." ───────── */
 const DAPAT = 158, MUKA = 50;
 /** Sepatunya menginjak tali itu, dan tangannya memungutnya. */
-export const TREAD = show.length + 24, GRAB = show.length + DAPAT + 10;
+export const TREAD = show.length + 29, GRAB = show.length + DAPAT + 10;
 show.shot('dapat juga', DAPAT, { setups: [
   { f: 0, name: 'sepatu', fstop: 4, shake: 0.02, cam: [{ f: 0, eye: [8.86, -14.16, 29.0], at: [10.0, -14.3, 28.1], mm: 40, via: 'line' }, { f: MUKA, eye: [8.92, -14.16, 28.95], mm: 43 }] },
   { f: MUKA, name: 'kapten', fstop: 5, shake: 0.02, cam: [{ f: MUKA, eye: [9.12, -14.56, 30.0], at: (t) => captain.headAt(t, -0.1), mm: 32, via: 'line' }, { f: DAPAT, eye: [9.16, -14.5, 29.85], mm: 35 }] },
@@ -117,20 +118,23 @@ const nearLj = calm(LJ(0));
 /* ───────── Kapten: jalannya, tangannya ───────── */
 /** Tinju kanannya yang memegang tali itu, ruang set. Tali dan badan Jack menurut titik ini. */
 const fistWay = path([
-  [GRAB - 12, [9.52, -14.3, 28.42]], [GRAB, [9.52, -14.36, 28.42]], [GRAB + 14, [9.6, -13.92, 28.52]], [HEAVE - 4, [9.6, -13.78, 28.62]], [HEAVE + 8, [9.74, -13.5, 28.3]], [NA(0), [9.72, -13.56, 28.36]], [NA(NAIK), [9.7, -13.6, 28.4]],
+  [GRAB - 12, [9.52, -14.3, 28.42]], [GRAB, [9.52, -14.36, 28.42]], [GRAB + 14, [9.608, -13.815, 28.485]], [GRAB + 18, [9.65, -13.69, 28.454]], [GRAB + 22, [9.674, -13.618, 28.446]], [HEAVE - 4, [9.66, -13.59, 28.5]], [HEAVE + 8, [9.74, -13.5, 28.3]], [NA(0), [9.72, -13.56, 28.36]], [NA(NAIK), [9.7, -13.6, 28.4]],
   [SJ(0), [9.7, -13.6, 28.4]], [LEE, [9.68, -13.66, 28.44]], [LJ(0), [9.68, -13.68, 28.44]], [FREE + 4, [9.68, -13.66, 28.44]], [FREE + 13, [9.8, -13.34, 28.3]], [FREE + 26, [9.78, -13.38, 28.34]], [FREE + 40, [9.76, -13.24, 28.36]], [FREE + 64, [9.72, -13.12, 28.5]], [FREE + 120, [9.72, -13.14, 28.5]], [FREE + 330, [9.7, -13.36, 28.42]], [DROP + 40, [9.72, -13.5, 28.34]],
 ]);
 export const fist = (t: number) => v(...fistWay(t));
+/** Jalannya turun ke batu itu. */
+export let on: ReturnType<typeof travel>;
 {
   // Dari jembatan ke sini jalannya lewat ujung timur dan lereng batu. Tangannya sudah lepas dari pagar.
   lean.pin.t1 = leave.at;
   captain.pose(leave.at + 60, { x: AWAY }, 1, 'cut');
   const place = (t: number, x: number, z: number, yaw: number) => captain.pose(t, { x, z, y: footing(x, z), yaw, bend: 0, lean: 0, hp: 0, twist: 0, side: 0, L: [0.2, -0.92, 0.1], R: [0.2, -0.92, 0.1] }, 1, 'cut').hand(t, 'A', 'santai', 1, {}, 'cut');
-  place(KD(-6), 21.9, 24.6, -70); travel(captain, KD(-5), [[19.6, 25.6], [17.2, 27.1]], { speed: 1.35, floor: footing, rolling: true, until: KD(TURUN) });
-  place(DP(-30), 13.0, 28.4, -95); const on = travel(captain, DP(-29), [[11.6, 28.25], [PERCH.x, PERCH.z]], { speed: 1.05, floor: footing, turn: PERCH.yaw, swing: 0.4 });
+  // Satu jalan dari tepi sungai sampai ke atas talinya, lewat dua gambar.
+  place(KD(-6), 15.95, 27.5, -60); on = travel(captain, KD(-5), [[14.7, 28.45], [13.95, 28.68], [12.7, 28.34], [11.6, 28.24], [PERCH.x, PERCH.z]], { speed: 1.28, floor: footing, turn: PERCH.yaw, swing: 0.4 });
   captain.pose(on.to + 1, { x: PERCH.x, z: PERCH.z, y: TOP, yaw: PERCH.yaw }, 6, 'soft'); note(captain, TREAD, 'menginjak', 'tali yang tersampir di batu');
   // Dipungut dari sela batunya, dililit sekali di telapak, lalu ditarik.
-  captain.pose(GRAB - 26, { bend: 52, hp: -8, lean: 8, L: [0.24, -0.6, 0.3] }, 24, 'soft').pose(GRAB + 4, { bend: 16, lean: 2, hp: 0 }, 26, 'soft').pose(HEAVE - 6, { bend: 14 }, 6, 'soft').pose(HEAVE, { bend: -4, lean: -3 }, 9, 'snap').pose(HEAVE + 14, { bend: 6, lean: 0 }, 14, 'soft');
+  pickUp(captain, GRAB - 21, v(9.52, TOP + 0.03, 28.42), { hand: 'R', slow: 1.1 }); captain.gaze(GRAB + 8, him, 0.8, 12);
+  captain.pose(HEAVE - 6, { bend: 14 }, 6, 'soft').pose(HEAVE, { bend: -4, lean: -3 }, 9, 'snap').pose(HEAVE + 14, { bend: 6, lean: 0 }, 14, 'soft');
   captain.pin('R', GRAB - 14, DROP + 5, fist, { in: 13, out: 9 }).hand(GRAB - 12, 'R', 'buka', 6).hand(GRAB - 2, 'R', 'cengkeram', 4);
   // Satu putaran di telapaknya.
   for (const [k, w] of [[14, 38], [22, -30], [30, 34], [37, 0]] as const) captain.wrist(LI(k), 'R', { roll: w * 1.4, dev: w * 0.5 }, 7);

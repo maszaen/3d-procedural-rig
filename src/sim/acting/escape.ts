@@ -8,11 +8,24 @@ import type { Human } from './human';
 import { note } from './moveList';
 import type { Place } from './things';
 
+/**
+ * Jerat yang ditarik menjauh dari leher oleh tangan yang memegangnya: sejauh apa lingkarannya bergeser di sudut `w` (0 = depan, + = ke kanan
+ * tokoh), ruang dada. `base` = lingkarannya tanpa dipegang, `L` dan `R` = letak kedua pegangannya, `on` = seberapa dipegang (kiri, kanan).
+ * Di antara kedua tangan talinya lurus, sesudahnya kembali menempel ke leher. Dipakai `Noose` dan `liftOff`, jadi keduanya selalu sama.
+ */
+export function tugged(w: number, base: (w: number) => Vector3, L: Vector3, R: Vector3, on: readonly [number, number]): Vector3 {
+  const a = Math.atan2(Math.sin(w), Math.cos(w)), q = Math.max(-1, Math.min(1, a / GRIP)), past = Math.max(0, Math.abs(a) - GRIP) / 0.75, fade = Math.exp(-past * past);
+  return L.clone().sub(base(-GRIP)).multiplyScalar(0.5 * (1 - q) * on[0]).addScaledVector(R.clone().sub(base(GRIP)), 0.5 * (1 + q) * on[1]).multiplyScalar(fade);
+}
+/** Sudut pegangan kedua tangan di lingkarannya, radian dari depan. */
+const GRIP = 1;
 export interface LiftOffOpts {
   /** Mulai melonggarkannya di leher, lewat dari puncak kepala, sampai di depan dada, dan dilepas dari tangan. Frame. */
   start: number; clear: number; out: number; letGo: number;
   /** Letak simpulnya di leher: derajat dari belakang ke kiri tokoh. */
   side?: number;
+  /** Letak tangan kirinya di jerat yang masih di leher, ruang dada; yang kanan bercermin. Samakan dengan `held` di `Noose`. */
+  hold?: readonly [number, number, number];
   /** Ujung talinya dan arah tarikannya di frame itu, dunia: sesudah dilepas, lingkarannya menggantung dari sini. */
   rope: (t: number) => { p: Vector3; away: Vector3 };
 }
@@ -22,7 +35,7 @@ export interface LiftOffOpts {
  */
 export function liftOff(h: Human, o: LiftOffOpts) {
   const s = h.home.scale, a = ((o.side ?? 34) * Math.PI) / 180 + Math.PI, slack = o.start + 0.42 * (o.clear - o.start);
-  const X = new Vector3(1, 0, 0), radial = (w: number) => new Vector3(-Math.sin(w), 0, Math.cos(w));
+  const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), radial = (w: number) => new Vector3(-Math.sin(w), 0, Math.cos(w));
   /** `mine`: menurut badannya yang terus bergerak, juga sesudah jeratnya dilepas. */
   const at = (q: number, mine = false) => {
     const t = Math.min(q, o.letGo), b = mine ? q : t, wide = smoothstep(o.start, slack, t), up = smoothstep(slack - 2, o.clear, t), fore = smoothstep(o.clear - 1, o.out, t);
@@ -32,10 +45,12 @@ export function liftOff(h: Human, o: LiftOffOpts) {
     // Dari atas ubun-ubun ke depan dulu, baru turun ke depan dadanya.
     const mid = h.part('chest', b, [0, 0.026, 0]).lerp(over, smoothstep(0, 0.6, wide)); if (fore > 0) mid.multiplyScalar((1 - fore) ** 2).addScaledVector(front, 2 * fore * (1 - fore)).addScaledVector(rest, fore * fore);
     const turn = chest.clone().slerp(h.facing('head', b), crown).multiply(new Quaternion().setFromAxisAngle(X, tilt));
-    return { ring: (w: number) => radial(w).multiplyScalar(r).applyQuaternion(turn).add(mid), out: radial(a).applyQuaternion(turn) };
+    const circle = (w: number) => radial(w).multiplyScalar(r).addScaledVector(Y, 0), free = 1 - wide, low = (p: readonly [number, number, number], sd: number) => new Vector3(p[0] * sd, p[1] - 0.026, p[2]).multiplyScalar(s);
+    const pulled = o.hold && free > 0 ? (w: number) => tugged(w, circle, low(o.hold!, 1), low(o.hold!, -1), [free, free]) : null;
+    return { ring: (w: number) => { const p = circle(w); if (pulled) p.add(pulled(w)); return p.applyQuaternion(turn).add(mid); }, out: radial(a).applyQuaternion(turn) };
   };
-  const hand = (side: 'L' | 'R') => (t: number) => at(t, true).ring((side === 'L' ? -1 : 1) * (1.75 - 0.35 * smoothstep(o.clear, o.out, t)));
-  for (const side of ['L', 'R'] as const) h.pin(side, o.start - 9, o.letGo + 11, hand(side), { space: 'world', by: 'palm', in: 9, out: 12 }).hand(o.start - 6, side, 'kait', 7).hand(o.start + 2, side, 'genggam', 6).hand(o.letGo - 0.5, side, 'buka', 3);
+  const hand = (side: 'L' | 'R') => (t: number) => at(t, true).ring((side === 'L' ? -1 : 1) * (1 + 0.4 * smoothstep(o.clear, o.out, t)));
+  for (const side of ['L', 'R'] as const) h.pin(side, o.start - 9, o.letGo + 11, hand(side), { space: 'world', by: 'palm', in: 9, out: 12 }).hand(o.start - 6, side, 'kait', 7).hand(o.start + 2, side, 'genggam', 6).hand(o.letGo - 0.5, side, 'buka', 5);
   h.pose(slack - 4, { hp: 10, bend: 2 }, 8, 'soft').pose(o.clear - 6, { hp: -14 }, 7, 'soft').pose(o.clear + 3, { hp: 4 }, 9, 'soft');
   note(h, o.start, 'angkat jerat', 'dua tangan, lewat kepala');
   const knot = (t: number) => at(t).ring(a);
@@ -72,7 +87,7 @@ export function sawRope(h: Human, o: SawOpts, world: (p: Vector3) => Vector3) {
   const push = (t: number) => { for (const [u, w] of o.strokes) if (t >= u && t <= w) { const k = smoothstep(u, u + 5, t) * (1 - smoothstep(w - 4, w, t)); return k * Math.sin((t - u) * 0.62) * 0.034; } return 0; };
   const knife = (t: number) => o.at.clone().addScaledVector(blade, -0.112 + push(t)).addScaledVector(edge, -0.024 + 0.027 * o.deep(t));
   h.pin('L', o.from - 4, o.to, (t) => o.at.clone().addScaledVector(a, 0.17 + 0.002 * Math.sin(t * 0.9)), { in: 12, out: 5, along: () => a.clone() }).hand(o.from - 6, 'L', 'genggam', 9);
-  h.pin('R', o.from, o.to, knife, { in: 13, out: 8, along: () => blade.clone() }).hand(o.from - 2, 'R', 'genggam', 6);
+  h.pin('R', o.from, o.to, knife, { in: 13, out: 8, along: () => blade.clone(), tool: true }).hand(o.from - 2, 'R', 'genggam', 6);
   h.pose(o.from - 6, { bend: 13, lean: 3 }, 16, 'soft').pose(o.to + 2, { bend: 0, lean: 0 }, 14, 'soft');
   for (const [u, w] of o.strokes) h.layer('twist', u, w, (t) => 3.4 * Math.sin(t * 0.62), { in: 5, out: 4 });
   note(h, o.from, 'memotong tali', `${o.strokes.length} kali menggergaji`);

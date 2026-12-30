@@ -42,19 +42,19 @@ const BB = show.find('bedil').f, bang = BB(BANG);
 {
   const sky = (t: number) => v(-40.5, 13, -1.2 + 0.02 * (t - bang));
   west1.pose(BB(-0.5), { ...flat, x: WEST.x + 0.35, z: WEST.z - 0.62, yaw: 84, lean: 2 }, 1, 'cut').look(BB(0), 'marah.3', 4).gaze(BB(-0.5), head(wife), 0.5, 0.1);
-  const g = aimRifle(stage, west1, BB(-4), BB(60), sky, (t) => ramp(BB(0), BB(11), t) * (1 - ramp(BB(24), BB(38), t)), { blade: 16 });
-  west1.gaze(BB(7), sky, 0.5, 4).kick(bang, 'lean', -7, 3.5, 7).look(bang, 'kesal.2', 2).look(bang + 6, 'marah.2', 5).gaze(bang + 8, head(wife), 0.7, 6);
+  const g = aimRifle(stage, west1, BB(-4), BB(60), sky, (t) => ramp(BB(-3), BB(12), t) * (1 - ramp(BB(24), BB(38), t)), { blade: 16 });
+  west1.gaze(BB(7), sky, 0.5, 4).kick(bang, 'lean', -2.4, 3.2, 8).kick(bang, 'twist', -6, 3, 8).look(bang, 'kesal.2', 2).look(bang + 6, 'marah.2', 5).gaze(bang + 8, head(wife), 0.7, 6);
   gunfire(stage, [{ t: bang, muzzle: g.muzzle, aim: (t) => world(sky(t)) }], { wind: [0.5, 0.1, 0.3], seed: 3 }); cue(bang, 'tembakan', 1); cue(bang + 8, 'gema tembakan', 0.8);
   // Senapannya tadi bersandar di tiang batu.
   stage.things.prop(rifle, (t) => (t < BB(-4) ? { p: world(v(-46.95, 0.34, -2.62)), q: new T.Quaternion().setFromUnitVectors(v(0, 0, 1), v(-0.1, 1, -0.02).normalize()) } : null));
   west2.pose(BB(-0.5), { ...flat, x: WEST.x + 1.2, z: WEST.z + 1.1, yaw: 96 }, 1, 'cut');
 }
-const chase = travel(west2, BB(6), [[-38, -2.4], [CAUGHT.x - 0.75, CAUGHT.z - 0.05]], { speed: 7.4, turn: 88 }); west2.look(BB(6), 'marah.2', 5).gaze(BB(8), head(wife), 0.7, 6);
-const chase1 = travel(west1, BB(46), [[-40, -2.6], [CAUGHT.x - 0.35, CAUGHT.z - 0.95]], { speed: 6.4, turn: 60 }); west1.look(BB(44), 'marah.1', 6);
+const chase = travel(west2, BB(6), [[-38, -2.4], [CAUGHT.x - 0.33, CAUGHT.z - 0.06]], { speed: 7.4, turn: 78 }); west2.look(BB(6), 'marah.2', 5).gaze(BB(8), head(wife), 0.7, 6);
+const chase1 = travel(west1, BB(46), [[-40, -2.6], [CAUGHT.x + 0.02, CAUGHT.z - 0.55]], { speed: 6.4, turn: 36 }); west1.look(BB(44), 'marah.1', 6);
 
 /* ───────── Koinnya masih di atas sana ───────── */
 const ATAS = 14;
-show.shot('masih di atas', ATAS, { fstop: 3, cam: [{ f: 0, eye: [0.9, 1.6, -0.9], at: (t) => coinTop(t), mm: 230, via: 'line', focus: (t) => coinTop(t) }, { f: ATAS }] }, (f) => {
+show.shot('masih di atas', ATAS, { fstop: 3, cam: [{ f: 0, eye: [0.62, 2.35, 0.25], at: (t) => coinTop(t), mm: 190, via: 'line', focus: (t) => coinTop(t) }, { f: ATAS }] }, (f) => {
   captain.gaze(f(-0.5), [0.6, 8, 0.1], 0.85, 0.1).look(f(-0.5), 'licik.1', 1, {}, 'cut').pose(f(-0.5), { ...flat, twist: 0, hp: 12, R: [0.16, 0.12, 0.6], re: -20 }, 1, 'cut').hand(f(-0.5), 'R', 'buka', 1, { roll: 70, flex: -40 }, 'cut');
 });
 const AA = show.find('masih di atas').f, coinTop = (t: number) => { const s = (t - AA(6)) / 24; return v(0.66 - 0.04 * s, 7.9 - 4.905 * s * s, 0.9 + 0.1 * s); };
@@ -64,14 +64,14 @@ coin.give(AA(-0.5), AA(ATAS), (t) => ({ p: world(coinTop(t)), q: new T.Quaternio
 const KAGET = 58, S0 = 3;
 show.shot('kudanya lepas', KAGET, { fstop: 5, shake: 0.05, cam: [{ f: 0, eye: [-6.2, 0.86, -0.75], at: [-9.3, 1.5, -3.5], mm: 28, via: 'line' }, { f: 14, eye: [-6.15, 0.86, -0.72], at: [-9.2, 1.95, -3.4], mm: 28, via: 'line' }, { f: 38, eye: [-6.05, 0.88, -0.66], at: [-9.0, 1.72, -3.5], via: 'soft' }, { f: KAGET, eye: [-5.9, 0.9, -0.6], at: [-8.0, 1.2, -3.5], mm: 30 }], jolts: [[39, 0.5]] }, () => {});
 const HH = show.find('kudanya lepas').f, startle = HH(S0);
-export const bolt = new Bolt(stage, 'kuda', { ...HORSE, startle, way: [[-6.2, -3.1], [-2.4, -3.55], [2, -3.45], [8, -3.2], [40, -3.1], [58, -3.1]], to: startle + 400, top: 8.6 });
+export const bolt = new Bolt(stage, 'kuda', { ...HORSE, startle, way: [[-6.2, -3.1], [-2.4, -3.55], [2, -3.45], [8, -3.2], [40, -3.1], [58, -3.1]], to: startle + 400, top: 8.6, lead: { hand: (t) => groom.part('R', t), free: startle + 17 } });
 const steed = (t: number) => bolt.at(t, stage.origin);
 for (const b of bolt.beats) if (b.t < startle + 230) cue(b.t, 'kuku di kayu', Math.min(1, 0.4 + b.speed / 14), [b.x, 0, b.z]);
 cue(startle + 1, 'ringkik', 1); cue(startle + 36, 'hentak kayu', 1);
 {
   // Perawatnya terangkat di ujung tali kekang, lalu talinya terenggut dan dia terjengkang.
-  const pull = startle + 17, bridle = (t: number) => (t < startle ? v(-8.72, 1.28, -3.45) : v(-8.72, 1.28, -3.45).lerp(v(-8.86, 2.36, -3.2), ramp(startle + 1, startle + 11, t)));
-  groom.pin('R', -30, pull, bridle, { in: 0, out: 3 }).hand(-30, 'R', 'cengkeram', 0.1, {}, 'cut').pin('L', startle + 2, pull + 2, (t) => bridle(t).add(v(0.03, -0.12, -0.03)), { in: 5, out: 3 }).hand(startle + 1, 'L', 'cengkeram', 4);
+  const pull = startle + 17, bridle = (t: number) => v(-8.72, 1.28, -3.45).lerp(v(-8.62, 1.7, -3.56), ramp(startle + 2, startle + 10, t));
+  groom.pin('R', -30, pull + 11, bridle, { in: 0, out: 11 }).hand(-30, 'R', 'cengkeram', 0.1, {}, 'cut').pin('L', startle + 1, pull + 12, (t) => bridle(t).add(v(0.18, -0.24, -0.18)), { in: 10, out: 12 }).hand(startle + 3, 'L', 'cengkeram', 6).hand(pull, 'A', 'buka', 4, { flex: -20 }).hand(pull + 24, 'A', 'santai', 10);
   groom.look(startle + 2, 'syok.1', 2).look(startle + 11, 'takut.2', 5).gaze(startle, (t) => v(-8.9, 1.6 + 1.0 * ramp(startle, startle + 10, t), -3.2), 0.8, 3).pose(startle + 3, { tip: 30, hip: 0.975, lean: 5, bend: -6 }, 6, 'soft');
   travelBack(groom, pull);
   say(startle + 25, 'p_awas', { by: groom, nod: 0.5 }); groom.look(startle + 26, 'takut.2', 4, { sweat: 0.8 }).gaze(startle + 34, (t) => { const s = steed(t); return v(s.x, 1.3, s.z); }, 0.9, 6);
@@ -140,16 +140,16 @@ const nickAt = () => NICKED.clone();
 coin.give(RR(HIT - 9), nick, (t) => { const s = (nick - t) / 24, q = nickAt(); return { p: world(v(q.x + 0.05 * s, q.y + 10.6 * s - 4.905 * s * s, q.z)), q: new T.Quaternion().setFromAxisAngle(v(0.5, 0, 0.86).normalize(), -s * 40), s: 1.45 }; });
 captain.gaze(nick - 3, () => NICKED, 0.4, 3).gaze(nick + 2, [0.2, 2.1, 2.2], 0.6, 4); cue(nick, 'koin kena jari', 0.9);
 /** Dari jarinya, melewati muka Jack, sampai ke sungai. */
-const past = coin.fly(nick, 1e6, () => world(nickAt()), v(-0.52, 3.85, 3.5), 8);
+const past = coin.fly(nick, 1e6, () => world(nickAt()), v(-0.52, 3.85, 3.5), 2.4);
 export const sunkAt = (() => { let t = nick; const y = () => { const p = inSet(past(t)); return p.y - level(p.x, p.z); }; while (t < nick + 100 && y() > 0) t += 0.05; return t; });
 
 /* ───────── Lima belas meter ───────── */
 const KOIN = 74;
 show.shot('lima belas meter', KOIN, { fstop: 5.6, cam: [{ f: 0, eye: [1.05, 2.72, 1.32], at: (t) => fallEye(t), mm: 33, via: 'line', focus: (t) => fallEye(t) }, { f: 14, mm: 40, via: 'soft' }, { f: 40, mm: 130, via: 'line' }, { f: KOIN, mm: 112 }] }, (f) => {
-  jack.pose(f(-0.5), { ...flat, twist: 0, lean: 0 }, 1, 'cut').look(f(-0.5), 'marah.1', 1, { tear: 0.5 }, 'cut').gaze(f(-0.5), (t) => inSet(past(Math.min(t, SUNK))), 0.85, 0.1).look(f(8), 'sadar.3', 5, { tear: 0.4 });
+  jack.pose(f(-0.5), { ...flat, twist: 0, lean: 0 }, 1, 'cut').look(f(-0.5), 'marah.1', 1, { tear: 0.5 }, 'cut').gaze(f(-0.5), (t) => inSet(past(Math.min(t + 7, SUNK))), 0.85, 0.1).look(f(8), 'sadar.3', 5, { tear: 0.4 });
 });
 const SUNK = sunkAt(), fallEye = (t: number) => { const p = inSet(past(Math.min(t, SUNK))); return t < SUNK ? p : v(p.x, level(p.x, p.z), p.z); };
-coin.give(SUNK, SUNK + 400, (t) => { const p = past(SUNK).clone(), s = (t - SUNK) / 24; return { p: p.add(v(0.12 * Math.sin(s * 5), -0.75 * s, 0.35 * s)), e: [Math.sin(s * 6) * 0.9, s * 2, Math.cos(s * 5) * 0.8], s: 1.45 }; });
+coin.give(SUNK, SUNK + 400, (t) => { const p = past(SUNK).clone(), s = (t - SUNK) / 24, big = coin.far(p, t); return { p: p.add(v(0.12 * Math.sin(s * 5), -0.75 * s, 0.35 * s)), e: [Math.sin(s * 6) * 0.9, s * 2, Math.cos(s * 5) * 0.8], s: big }; });
 fx.ring(SUNK, () => past(SUNK).clone(), { r: 1.15, life: 2.2, foam: 0.15, alpha: 0.95 }).ring(SUNK + 5, () => past(SUNK).clone(), { r: 0.8, life: 1.9, foam: 0.1, alpha: 0.8 }).spurt(SUNK, () => past(SUNK).clone(), { up: 3.1, wide: 0.35, n: 26, size: 0.014 }); cue(SUNK, 'koin masuk air', 0.8);
 
 /* ───────── "Kapten? Koinnya?" ───────── */
@@ -174,7 +174,7 @@ show.shot('tarik', TARIK, { setups: [
   { f: SAKIT, name: 'muka', fstop: 2.8, cam: [{ f: SAKIT, eye: [-0.6, 2.14, 0.98], at: (t) => jack.headAt(t, -0.02), mm: 80, via: 'line' }, { f: KULIT, mm: 86 }] },
   { f: KULIT, name: 'tangan', fstop: 3, shake: 0.03, cam: [{ f: KULIT, eye: [0.3, 1.72, 3.18], at: part(jack, 'pelvis', [0, 0.02, -0.17]), mm: 74, via: 'line' }, { f: TARIK, eye: [0.3, 1.74, 3.1], mm: 74 }] },
 ] }, (f) => {
-  jack.gaze(f(2), head(captain), 0.5, 8).look(f(2), 'sadar.3', 6, { tear: 0.4 }).gaze(f(14), head(wife), 0.9, 8).look(f(18), 'takut.2', 6, { tear: 0.6 }).pose(f(14), { twist: 20 }, 12, 'soft');
+  jack.gaze(f(-0.5), head(captain), 0.5, 0.1).look(f(2), 'sadar.3', 6, { tear: 0.4 }).gaze(f(14), head(wife), 0.9, 8).look(f(18), 'takut.2', 6, { tear: 0.6 }).pose(f(14), { twist: 20 }, 12, 'soft');
   // Dia di lantai, dua orang menahannya. Matanya tidak lepas dari Jack.
   wife.look(f(LIHAT + 4), 'sakit.2', 6, { tear: 1 });
   // Tidak dilonggarkan lagi. Ditarik.
@@ -192,11 +192,11 @@ export const heldAt = Math.max(dash.arrive, chase.arrive) + 2;
 /** Genggaman kedua penjaga di lengannya. `t1` = kapan mereka melepaskannya. */
 export const letGo = { pins: [] as Array<typeof west1.newest> };
 {
-  // Genggamannya tepat di atas sikunya, ke mana pun lengannya bergerak.
-  const arm = (s: 'L' | 'R') => (t: number) => { const a = wife.part('chest', t, [s === 'L' ? 0.151 : -0.151, -0.045, 0]), i = s === 'L' ? 0 : 1; return a.lerp(wife.wp.elbow[i].clone().sub(wife.wp.pelvis).multiplyScalar(wife.home.scale).add(wife.wp.pelvis), 0.82); };
-  kneelDown(wife, heldAt - 8, { slow: 0.7, brace: false }); wife.pose(heldAt - 6, { L: [0.62, -0.5, -0.34], R: [0.62, -0.5, -0.34], lean: 0, bend: 10 }, 12, 'soft').look(heldAt - 4, 'sakit.2', 6, { tear: 0.9 }).gaze(heldAt - 6, head(jack), 0.8, 8);
-  west2.pin('L', heldAt - 4, 1e7, arm('L'), { space: 'world', in: 8, out: 10 }).hand(heldAt - 4, 'L', 'genggam', 6); west2.pose(heldAt, { bend: 24, lean: 4 }, 14, 'soft');
-  letGo.pins.push(west2.newest); west1.pin('L', chase1.arrive - 2, 1e7, arm('R'), { space: 'world', in: 9, out: 10 }).hand(chase1.arrive - 2, 'L', 'genggam', 6); letGo.pins.push(west1.newest); west1.pose(chase1.arrive, { bend: 24, lean: 4 }, 14, 'soft');
+  // Satu menahan kedua lengannya dari belakang, di lengan atasnya, ke mana pun lengannya bergerak. Yang satu lagi menahan bahunya.
+  const arm = (s: 'L' | 'R') => (t: number) => { const a = wife.part('chest', t, [s === 'L' ? 0.151 : -0.151, -0.045, 0]), i = s === 'L' ? 0 : 1; return a.lerp(wife.wp.elbow[i].clone().sub(wife.wp.pelvis).multiplyScalar(wife.home.scale).add(wife.wp.pelvis), 0.55); };
+  kneelDown(wife, heldAt - 8, { slow: 0.7, brace: false }); wife.pose(heldAt + 2, { y: 0.035 }, 10, 'soft').pose(heldAt - 6, { L: [0.62, -0.5, -0.34], R: [0.62, -0.5, -0.34], lean: 0, bend: 10 }, 12, 'soft').look(heldAt - 4, 'sakit.2', 6, { tear: 0.9 }).gaze(heldAt - 6, head(jack), 0.8, 8);
+  for (const s of ['L', 'R'] as const) { west2.pin(s, heldAt - 4, 1e7, arm(s), { space: 'world', in: 8, out: 10 }).hand(heldAt - 4, s, 'genggam', 6); letGo.pins.push(west2.newest); } west2.pose(heldAt, { bend: 46, hp: 34 }, 14, 'soft');
+  west1.pin('L', chase1.arrive - 2, 1e7, (t) => wife.part('chest', t, [0.15, 0.035, -0.02]), { space: 'world', in: 9, out: 10, by: 'palm' }).hand(chase1.arrive - 2, 'L', 'longgar', 6); letGo.pins.push(west1.newest); west1.pose(chase1.arrive, { bend: 32, hp: 18 }, 14, 'soft');
 }
 
 /* ───────── "Turun! Turun, bodoh!" ───────── */
@@ -214,7 +214,7 @@ show.shot('angkat', ANGKAT, { fstop: 4, shake: 0.03, cam: [{ f: 0, eye: [-1.16, 
 export const TIP = show.find('angkat').f(LIFT + 9);
 {
   const A = show.find('angkat').f, board = (t: number) => (t < TIP ? 0 : Math.min(74, 0.5 * 9.81 * 0.62 * ((t - TIP) / 24) ** 2 * 57.3 * 0.55));
-  leapAside(sergeant, A(LIFT), [0.86, -2.35], { drop: PLANK.top, high: 0.05, reel: 0.1, turn: -20 });
+  leapAside(sergeant, A(LIFT), [0.86, -2.35], { drop: PLANK.top, high: 0.05, reel: 0.1, turn: -20, quick: 0.86 }); recruit.gaze(A(-6), head(jack), 0.8, 8).look(A(-2), 'takut.2', 5).kick(A(LIFT + 4), 'bend', -5, 3, 8);
   sergeant.pose(A(-0.5), { ...flat, x: 0, z: SERGEANT_Z, yaw: 0, L: [0.3, -0.86, 0.1], R: [0.3, -0.86, 0.1] }, 1, 'cut');
   for (let t = TIP; t <= TIP + 40; t++) lever.angle.to(t, board(t), 1, 'line');
   tipped.at = TIP; until.tip = TIP; cue(TIP - 4, 'kayu', 1); cue(TIP + 6, 'papan jatuh', 1);

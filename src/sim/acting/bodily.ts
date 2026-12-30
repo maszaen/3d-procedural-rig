@@ -71,6 +71,8 @@ function curve(ts: number[], vs: number[]) {
   };
 }
 
+/** Lama badannya mengumpulkan laju di awal geraknya, frame. */
+const WAKE = 6;
 /**
  * Jalankan sikap-sikap ini mulai frame `t0`. Sikap mulainya diambil dari badannya sekarang. Yang tidak ditulis di satu sikap mengikuti
  * sikap sebelum dan sesudahnya. `hold` = bertahan di sikap terakhirnya (berlutut, jongkok) sampai gerak berikutnya.
@@ -89,9 +91,11 @@ export function bodily(h: Human, t0: number, beats: Beat[], o: { hold?: boolean;
     };
   };
   const soles = [sole('L'), sole('R')], take = new BodyTake(t0, s), q = takeFrame(), yaw0 = now.yaw * DEG, sn0 = Math.sin(yaw0), cs0 = Math.cos(yaw0), spot = ([l, u, a]: V3) => new T.Vector3(now.x + cs0 * l + sn0 * a, now.y + u, now.z - sn0 * l + cs0 * a);
-  for (let n = 0; n <= Math.ceil(end); n++) {
-    const yaw = yaw0 + turn(n) * DEG, sn = Math.sin(yaw), cs = Math.cos(yaw);
-    q.yaw = yaw; q.floor = now.y - (o.drop && n >= o.drop.at ? o.drop.by : 0);
+  // Berangkat dari diam: beratnya baru sampai di laju penuhnya sesudah beberapa frame, lalu jamnya tepat lagi.
+  const wake = Math.min(WAKE, end / 2);
+  for (let k = 0; k <= Math.ceil(end); k++) {
+    const u = k / wake, n = u < 1 ? wake * u * u * (2 - u) : k, yaw = yaw0 + turn(n) * DEG, sn = Math.sin(yaw), cs = Math.cos(yaw);
+    q.yaw = yaw; q.floor = now.y - (o.drop && k >= o.drop.at ? o.drop.by : 0);
     q.pelvis.copy(spot([px(n), py(n), pz(n)]));
     q.torso.setFromAxisAngle(Y, yaw).multiply(new T.Quaternion().setFromAxisAngle(X, bend(n) * DEG)).multiply(new T.Quaternion().setFromAxisAngle(Z, -side(n) * DEG)).multiply(new T.Quaternion().setFromAxisAngle(Y, twist(n) * DEG));
     q.head.setFromAxisAngle(Y, yaw).multiply(new T.Quaternion().setFromAxisAngle(X, bend(n) * 0.35 * DEG));
