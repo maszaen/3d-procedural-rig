@@ -10,7 +10,7 @@ import { climb, flutter, sweep, tread } from 'rigmo/sim/acting/swim';
 import { coiled } from 'rigmo/studio/acting/coiled';
 import { fx } from './air';
 import { under } from './a_koin';
-import { body, collar, cutTake, lines, smooth, trail } from './badan';
+import { body, collar, cutTake, lines, noose, smooth, trail } from './badan';
 import { face as ahead, OUT, OVER } from './f_jatuh';
 import { DIVE, GL, GM, HIT2, HITS, PECAH, ropeEnd, SL, SV, TORN, TU, upperArm } from './g_asap';
 import { bed, inSet, jack, level, ramp, river, show, stage, v, world } from './panggung';
@@ -117,3 +117,6 @@ stage.add((set) => {
   };
 });
 fx.bubbles(TORN.at, TORN.at + 12, (t) => upperArm(t), { rate: 4, size: 0.008, spread: 0.07, push: 0.5 });
+
+/* Lehernya terendam dan talinya mengapung di depannya: simpulnya rebah di bawah air, tidak nongol di depan mulutnya. */
+{ const N = show.find('bernapas di balik asap'); noose.o.flat = (t) => (t >= N.from && t < N.from + N.len ? 1 : t < SV(0) ? ramp(GM(36), GM(52), t) : 0); }

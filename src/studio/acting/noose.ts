@@ -25,6 +25,8 @@ export interface NooseOpts extends Span {
   fist?: { at: number; out: number; /** seberapa kepalannya di dalam, 0..1 */ on?: (t: number) => number };
   /** Tangan yang memegang lingkarannya dan menahannya dari leher: letaknya di ruang dada, dan seberapa dipegang (kiri, kanan) di frame itu. */
   held?: { L: V3; R: V3; on: (t: number) => readonly [number, number] };
+  /** Simpulnya rebah ke arah tarikan talinya, tidak berdiri di depan muka: 0..1. Untuk leher yang terendam dan tali yang mengapung di depannya. */
+  flat?: (t: number) => number;
   /** Lingkarannya sedang dilepas. */
   off?: (t: number) => LoopOff | null;
 }
@@ -81,7 +83,7 @@ export class Noose {
     const { h, o } = this, r = o.r ?? 0.0155, tall = 6 * r * 2.05, q = h.facing('chest', t), neck = h.part('chest', t, [0, 0.03, 0]), pull = from.clone().sub(neck).applyQuaternion(q.clone().invert()), flat = Math.hypot(pull.x, pull.z), steep = flat / (pull.length() || 1);
     const rest = ((o.side ?? 34) * Math.PI) / 180, want = Math.atan2(pull.x, -pull.z), turn = Math.atan2(Math.sin(want - rest), Math.cos(want - rest)) * smoothstep(0.3, 0.85, steep), a = rest + turn, dir: V3 = [Math.sin(a), 0, -Math.cos(a)];
     // Tarikan ke bawah: simpulnya terkulai di dada atau punggung, bukan berdiri.
-    const up = pull.y / (pull.length() || 1), out = 0.262 + 0.05 * steep, rise = 0.03 + tall * Math.max(-0.75, Math.min(0.9, 0.9 * (up + 0.35)));
+    const up = pull.y / (pull.length() || 1), low = o.flat?.(t) ?? 0, out = T.MathUtils.lerp(0.262 + 0.05 * steep, 0.31, low), rise = T.MathUtils.lerp(0.03 + tall * Math.max(-0.75, Math.min(0.9, 0.9 * (up + 0.35))), -0.07, low);
     return { p0: h.part('chest', t, [dir[0] * 0.152, 0.03, dir[2] * 0.138]), p1: h.part('chest', t, [dir[0] * out, rise, dir[2] * out]), a, ease: smoothstep(0.5, 0.95, Math.max(up, steep)) };
   }
   /** Puncak simpul: dari sini talinya berangkat. Untuk menyambung `line`. */
