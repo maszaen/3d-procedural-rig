@@ -809,7 +809,7 @@ export function PlaytestInspector({
               </BlenderSection>
 
               <BlenderSection title="Environment">
-                {session.map.base === 'town' && (
+                {(session.map.base === 'town' || session.map.base === 'town_v6') && (
                   <BlenderCheck
                     label="Granite City · Extras"
                     checked={session.map.townExtras !== false}

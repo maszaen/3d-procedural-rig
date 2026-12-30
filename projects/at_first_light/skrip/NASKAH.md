@@ -1,7 +1,7 @@
 # At First Light · Naskah
 
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
-[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film. Scene 3 sampai 9 alurnya sudah lengkap, dialog dan detail adegannya belum ditulis.
+[filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`) dan scene 2 (`semalam/`) sudah jadi film. Scene 3 (`lolos/`) sudah punya animasi kerja dan dialog sementara. Scene 4 sampai 9 masih berupa alur.
 
 > Jack mau digantung di jembatan. Dia lolos, loncat ke sungai, ditembaki, lalu kabur sampai rumah. Istrinya lari menyambut. Tepat sebelum mereka berpelukan, layar hitam. Dia masih di jembatan, dan semua tadi cuma
 > bayangannya di detik terakhir.
@@ -89,8 +89,10 @@ Jack mendengarnya. Matahari yang sama yang baru saja dia janjikan ke Bunga.
 Gambar terakhir: koin di jari kapten, sama persis dengan akhir scene 1.
 
 ## 3 · Lolos
-Potong balik ke koin di jari kapten. **Kapten:** "Begitu jatuh, turun." Koinnya dilempar tinggi. Sersan, kapten, semua prajurit mengikuti koin itu dengan mata. Itu satu-satunya detik mereka tidak melihat Jack.
-Satu tangannya lolos. Dia menarik jeratnya lewat kepala, lalu loncat sendiri ke sungai. Talinya tidak putus.
+Potong langsung ke Jack di ujung papan. Pagi. Angin menarik kerah bajunya. Di bawah bunyi sungai, terdengar satu tarikan napas pendek. Jack menahan gerak tangannya saat kapten menoleh ke sersan.
+
+**Kapten:** "Begitu jatuh, turun." Sersan melihat ke sepatunya yang menahan papan, lalu kembali ke tangan kapten. Kapten melontarkan koin tinggi-tinggi. Sersan, kapten dan para prajurit serentak mendongak. Jack melihat kesempatan itu.
+Satu tangannya lolos. Dia menarik jeratnya lewat kepala, lalu membiarkan badannya rebah ke belakang. Satu salto mundur. Dia melipat lutut menjelang air, lalu meluruskan tubuh. Kakinya masuk sungai lebih dulu. Talinya tidak putus.
 
 ## 4 · Sungai
 Dia menyelam. Mereka lari ke pagar jembatan dan menembak. Di dalam air pelurunya kehilangan tenaga. Senapannya cuma muat satu peluru, jadi dia mengambil napas selama mereka mengisi lagi.
@@ -112,16 +114,16 @@ Dia lari ke arah rumah. Malam. Kakinya luka, lehernya bengkak bekas tali. Botoln
 Kebun bunga. Istrinya lari menyambut, Bunga di belakangnya. Jack lari dan mengulurkan tangan. Tepat sebelum mereka berpelukan, layar hitam.
 
 ## 9 · Masih di jembatan
-Koinnya masih berputar di udara. Semua mata masih mengikutinya. Jack masih di ujung papan, tali di lehernya. Di balik punggungnya, ikatannya masih kencang. Dia tidak pernah lolos.
+Dari hitam, terdengar lagi angin di jembatan. Jack masih di ujung papan, tali di lehernya. Di balik punggungnya, ikatannya masih kencang. Para prajurit masih mendongak. Dia tidak pernah lolos.
 *Plak.* Koinnya jatuh di tangan kapten. Sersan turun.
 Hitam. Tamat.
 
 ## Supaya twist-nya nggak ketebak
 
 - **Jack nggak pernah merem**, nggak melamun, dan nggak ada gambar yang memudar. Bayangannya mulai persis waktu koin dilempar, dan nggak ada tanda apa pun di situ.
-- Kilas baliknya pindah lewat koin, bukan lewat muka Jack.
+- Sambungan koin cukup sekali saat masuk ke kilas balik. Begitu kembali ke pagi, langsung perlihatkan Jack dan papan di atas sungai.
 - Adegan 3 sampai 8 dibuat persis seperti kejadian sungguhan, dan tiap kejadian punya sebab.
-- Di adegan 3 koinnya nggak pernah kelihatan jatuh. Adegan 9 mulai dari koin yang sama, di ketinggian yang sama.
+- Di adegan 3 koinnya nggak pernah kelihatan jatuh. Di adegan 9 lanjutkan waktu lemparan yang sama di luar bingkai. Kita melihat Jack dulu dan mendengar tangkapan kapten kemudian.
 
 ## Aturan gerak
 
@@ -139,7 +141,7 @@ Forest Homestead.
 
 ## Buat yang melanjutkan scene 3
 
-- **Mulainya:** potong dari koin di jari kapten (gambar terakhir scene 2) ke koin yang sama di akhir scene 1. Hari sudah pagi, Jack masih di ujung papan.
+- **Mulainya:** langsung ke Jack di ujung papan pada pagi hari. Lihat [rencana shot dan uji gerak Lolos](RENCANA-03-LOLOS.md).
 - **Keadaan Jack di akhir scene 1:** berdiri di ujung papan di luar pagar, menghadap tentara. Tali di lehernya, tangan terikat di belakang dan ikatannya sedang ia longgarkan, botol obat di dadanya.
 - **Orang lain:** sersan di atas peti di ujung papan yang di dalam (ia pemberatnya), kapten di depan Jack dengan koinnya, prajurit muda di pagar, barisan prajurit dan penabuh tambur.
 - **Tempat, pemain, dan bendanya** dipakai lagi dari `jembatan/panggung.ts` dan `jembatan/set.ts`. Baca `jembatan/README.md` dan `semalam/README.md` dulu, termasuk siapa mengisi suara siapa.

@@ -23,12 +23,19 @@ export const LEDGE = { x: 156, z0: 57, z1: 62.6, y: -6.6, half: 7.2 };
 /** Kotak di mesh tebing (Willow Gorge) yang dilubangi untuk mulut lorong. */
 export const FALLS_HOLE = { x0: 150, x1: 162, z0: 56, z1: 60 };
 
-export const falls = new CaveTube('falls', stations([
+const fallsPath = stations([
   [156, 62.6, -6.6, 7.2, 4], [156, 57.5, -6.6, 6.2, 3.6], [155.4, 51, -7.4, 3.8, 3.6], [152, 38, -11, 3.4, 5], [160, 16, -19, 5.5, 8], [190, -4, -33, 4, 6],
   [234, -16, -52, 8, 13], [276, -4, -71, 4.2, 7], [303, 24, -88, 5, 8], [288, 54, -104, 4, 6], [252, 66, -121, 6.5, 10], [214, 70, -138, 4.2, 6],
   [193, 90, -152, 4, 7], [203, 116, -166, 5, 8], [230, 138, -180, 4, 6], [258, 160, -195, 5.5, 8], [284, 186, -207, 4, 6], [313, 214, -219, 6, 9],
   [344, 244, -231, 4.2, 6], [366, 280, -245, 4.5, 7], [370, 314, -258, 4, 7], [382, 338, -267, 4.4, 6.5], [400.8, 339, -270.4, 5.2, 6.8],
-]), { seed: 1.7, calm: [13, 5], steps: 0.42 });
+]);
+const makeFalls = (path:Station[])=>new CaveTube('falls',path,{seed:1.7,calm:[13,5],steps:.42});
+export const falls = makeFalls(fallsPath);
+// Di versi 6 teras mengikuti ambang baru. Turunkan juga kubah lorong di bawah kolam dalam.
+// Enam stasiun berikutnya menyatu kembali dengan lorong asli di bawah benteng.
+const floors = [-21.7,-21.7,-25.32,-32.5,-38.6,-41];
+export const deepFalls = makeFalls(fallsPath.map((p,i)=>({...p,y:floors[i]??p.y})));
+export const deepLedge = {...LEDGE, y:floors[0]};
 
 export const SKY = new Sinkhole({ x: 152, z: 792, r: 20, y: -39, ledge: 4.6, from: -35, sweep: -290, door: 13, doorHigh: 8, seed: 3 });
 
@@ -76,18 +83,19 @@ const seam = (hole: { sill: Point[]; frame: Point[] }, n: number, flip: boolean)
 // Melintang positif = kiri orang yang berjalan. Lorong air terjun datang ke timur (kiri = utara, z kecil), lorong naik
 // berangkat ke barat (kiri = selatan, z besar).
 falls.sew('finish', seam(doorway(DOORS.falls), falls.cols, true), 6);
+deepFalls.sew('finish', seam(doorway(DOORS.falls),deepFalls.cols,true),6);
 climb.sew('start', seam(doorway(DOORS.climb), climb.cols, false), 9);
 climb.sew('finish', seam(SKY.doorway(), climb.cols, false), 5);
 
 const LINKS = [falls, climb];
 export { LINKS };
 
-export function linkZone(x: number, z: number, y: number): string | undefined {
+export function linkZone(x: number, z: number, y: number, redrock=false): string | undefined {
   if (y < -1 && SKY.inside(x, z)) return 'Sky Hole';
-  for (const t of LINKS) {
+  for (const t of (redrock ? [deepFalls,climb] : LINKS)) {
     const roof = t.roofAt(x, z);
     if (roof === undefined || y > roof || y < t.floorAt(x, z)! - 3) continue;
-    return t === falls ? (t.distanceAt(x, z)! < 14 ? 'Behind Redrock Falls' : 'East Karst · Falls Passage') : 'East Karst · Long Climb';
+    return t !== climb ? (t.distanceAt(x, z)! < 14 ? 'Behind Redrock Falls' : 'East Karst · Falls Passage') : 'East Karst · Long Climb';
   }
   return undefined;
 }
@@ -102,9 +110,10 @@ export const linkSpots = [
 ];
 
 /** Dinding padat, lapisan pijakan, dan jalur pencarian. Tanpa gambar. */
-export function buildLinks(k: Kit) {
+export function buildLinks(k: Kit, redrock = false, surface?: (x:number,z:number)=>number) {
+  const passage = redrock ? deepFalls : falls, ledge=redrock ? deepLedge : LEDGE;
   const t = k.terrain;
-  for (const tube of LINKS) {
+  for (const tube of [passage,climb]) {
     const layer = tube.layer();
     t.caves.push(layer);
     for (let i = 0; i < tube.rows.length - 1; i++) {
@@ -116,10 +125,10 @@ export function buildLinks(k: Kit) {
     }
   }
   // Tepi luar birai: selangkah lagi jatuh 150 meter.
-  k.solid(LEDGE.x, LEDGE.z1 - 0.2, LEDGE.half * 2, 0.5, 0, 0, [LEDGE.y - 1, LEDGE.y + 1.1]);
+  k.solid(LEDGE.x, LEDGE.z1 - 0.2, LEDGE.half * 2, 0.5, 0, 0, [ledge.y - 1, ledge.y + 1.1]);
   t.pits.push(SKY);
   SKY.walls((x, z, w, d, yaw, y) => k.solid(x, z, w, d, yaw, 0, y));
-  dress(k);
+  dress(k, passage, ledge, surface);
   const near = (tube: CaveTube) => (x: number, z: number, y: number) => {
     const roof = tube.roofAt(x, z);
     return roof !== undefined && y <= roof && y >= tube.floorAt(x, z)! - 1.5;
@@ -133,13 +142,13 @@ export function buildLinks(k: Kit) {
   // Kisinya lebih luas sedikit dari lorongnya, supaya pintu di seberang ambang ikut terjangkau.
   const [down, up] = t.caves.slice(-2), room = (c: CaveLayer) => ({ x0: c.x0 - 4, z0: c.z0 - 4, x1: c.x1 + 4, z1: c.z1 + 4, cave: c, maxNodes: 400000 });
   t.districts.push(
-    { ...room(down), floor: -140, link: inKarst(DOORS.falls), accepts: near(falls) },
+    { ...room(down), floor: -140, link: inKarst(DOORS.falls), accepts: near(passage) },
     { ...room(up), floor: -180, link: inKarst(DOORS.climb), accepts: near(climb), doors: [{ ...foot, y: SKY.height(foot.x, foot.z) }] },
   );
 }
 
 /** Batu, akar, dan tumbuhan di dua tempat yang kena langit: ceruk di balik air terjun dan Sky Hole. */
-function dress(k: Kit) {
+function dress(k: Kit, falls: CaveTube, LEDGE: typeof deepLedge, surface?: (x:number,z:number)=>number) {
   const rnd = mulberry32(7741), { x: cx, z: cz } = SKY, rad = Math.PI / 180, at = (a: number, r: number) => [cx + r * Math.cos(a * rad), cz + r * Math.sin(a * rad)] as const;
   const stone = (x: number, y: number, z: number, size: number, flat = 0.8) => k.rock(rnd() < 0.6 ? 'rockDark' : 'rock', x, y, z, size * (0.9 + rnd() * 0.4), size * flat, size * (0.8 + rnd() * 0.4), rnd() * 6);
   // Ceruk: batu di kedua sisi mulut lorong dan sepanjang bibir birai.
@@ -155,7 +164,9 @@ function dress(k: Kit) {
   // Bibir sungai di atas mulut lorong: batu yang terjepit di tepi dasar sungai, separuhnya tertanam.
   for (let x = -5.6; x < 5.8;) {
     const size = 0.28 + rnd() ** 1.7 * 1.15;
-    stone(LEDGE.x + x, -2.02 - rnd() * 0.22, 55.8 + rnd() * 0.5, size, 0.45 + rnd() * 0.35);
+    const inset = rnd() * 0.22, z = 55.8 + rnd() * 0.5;
+    const y = surface ? surface(LEDGE.x + x, z) : -2.02;
+    stone(LEDGE.x + x, y - inset, z, size, 0.45 + rnd() * 0.35);
     x += size * (0.7 + rnd() * 0.9);
   }
   // Bibir Sky Hole: batu, semak, dan pohon yang akarnya menggantung ke dalam.

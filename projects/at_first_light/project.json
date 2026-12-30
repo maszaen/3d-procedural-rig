@@ -3,10 +3,10 @@
  "version": 4,
  "title": "At First Light",
  "customCurvePresets": [],
- "savedAt": "2026-12-27T09:13:42.894Z",
+ "savedAt": "2026-12-29T08:48:42.420Z",
  "maps": [
   {
-   "base": "town",
+   "base": "town_v6",
    "groundStyle": "grass",
    "navBounds": {"x0":-365,"z0":-302,"x1":1140,"z1":706},
    "spawn": {"x":0,"z":0,"headingDeg":90},
@@ -52,8 +52,8 @@
     {"id":"karst1770","label":"East Karst · East Bend","x":687.952,"z":1770,"y":-680.952,"headingDeg":6.613},
     {"id":"karst2050","label":"East Karst · Guard Post","x":694,"z":2050,"y":-706,"headingDeg":0},
     {"id":"karst2192","label":"East Karst · Silent Cleft","x":703.556,"z":2192,"y":-722.707,"headingDeg":160},
-    {"id":"fallsLedge","label":"Behind Redrock Falls","x":156.037,"z":59.401,"y":-6.6,"headingDeg":179.871},
-    {"id":"fallsPassage","label":"East Karst · Falls Passage","x":224.409,"z":-15.243,"y":-47.4,"headingDeg":98.733},
+    {"id":"fallsLedge","label":"Behind Redrock Falls","x":156.037,"z":59.401,"y":-21.7,"headingDeg":179.871},
+    {"id":"fallsPassage","label":"East Karst · Falls Passage","x":224.409,"z":-15.243,"y":-49.361,"headingDeg":98.733},
     {"id":"longClimb","label":"East Karst · Long Climb","x":368.498,"z":604.302,"y":-211.391,"headingDeg":-26.498},
     {"id":"skyHole","label":"Sky Hole · Bottom","x":161,"z":792,"y":-39.051,"headingDeg":-90},
     {"id":"skyRim","label":"Sky Hole · Rim","x":172.086,"z":806.064,"y":0,"headingDeg":415},
@@ -71,7 +71,7 @@
     {"id":"cave","label":"▣ Cave","x":-55.7,"z":-127.5,"headingDeg":180},
     {"id":"mine","label":"▣ Old Mine","x":45,"z":-141,"headingDeg":180},
     {"id":"redroad","label":"Redrock Road (Rail Crossing)","x":76,"z":22.5,"headingDeg":90},
-    {"id":"redbridge","label":"Great Redrock Bridge","x":156,"z":22.5,"headingDeg":90,"y":3.2},
+    {"id":"redbridge","label":"Great Redrock Bridge","x":156,"z":22.5,"headingDeg":90,"y":0.12},
     {"id":"canyon","label":"Redrock Canyon","x":219.5,"z":0,"headingDeg":180},
     {"id":"redMarket","label":"Redrock Market","x":304,"z":-64,"headingDeg":180},
     {"id":"fort","label":"Fort Redrock","x":219.5,"z":-88,"headingDeg":180},
@@ -86,10 +86,10 @@
    ],
    "id": "map_copper_valley",
    "name": "Copper Valley",
-   "from": "copper_valley@5",
+   "from": "copper_valley@6",
    "look": "wpit07"
   }
  ],
- "activeProjectId": "afl_02_semalam",
- "scenes": ["afl_01_jembatan","afl_02_semalam"]
+ "activeProjectId": "afl_03_lolos",
+ "scenes": ["afl_01_jembatan","afl_02_semalam","afl_03_lolos"]
 }

@@ -67,12 +67,12 @@ export const FRONTIER_TREE_CLEAR: Rect[] = [
 /** Rumah dari town.ts disuntikkan (hindari impor melingkar), sama seperti buildRanch. */
 export type FrontierHouseFn = (kit: Kit, w: number, d: number, wall: MatKey, roof: MatKey, ridgeAlongZ: boolean, seed: number, interiorId?: string) => void;
 
-export function buildFrontier(kit: Kit, house: FrontierHouseFn) {
+export function buildFrontier(kit: Kit, house: FrontierHouseFn, redrock = false) {
   kit.setFrame(0, 0, 0);
   railCrossing(kit, RZ);
   railCrossing(kit, -119.5);
-  grandBridge(kit);
-  canyon(kit);
+  if (!redrock) grandBridge(kit);
+  canyon(kit, redrock);
   fort(kit, house);
   kit.setFrame(0, 0, 0);
   settlement(kit, house);
@@ -205,8 +205,8 @@ function boulder(kit: Kit, x: number, z: number, s: number, ry: number) {
   kit.solid(x, z, s * 2.2, s * 1.9, ry, s * 1.4);
 }
 
-function canyon(kit: Kit) {
-  buildSandstone(kit);
+function canyon(kit: Kit, redrock: boolean) {
+  buildSandstone(kit, redrock);
   const rnd = mulberry32(42189);
   for (const side of [-1, 1]) for (let i = 0; i < 140; i++) {
     const z = 10 - rnd() * 65;

@@ -25,6 +25,8 @@ export interface RuleOpts<Id extends string = string> {
   joined?: string[];
   /** Hanya adegan ini yang diukur geraknya, supaya film panjang bisa dibagi ke beberapa proses. Dialog, warga, dan wajah tetap dihitung sepanjang film. */
   only?: string;
+  /** Gerak pusat massa yang diukur dari referensi eksternal. Uji loncatan kepala relatif terhadap lintasan itu. */
+  referencePosition?: (id: string, t: number) => T.Vector3 | undefined;
 }
 export type Verdict = [ok: boolean, name: string, detail: string];
 
@@ -54,7 +56,15 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
       if (away(h, t) || t > ends[s]) { last = null; continue; }
       const p = h.part('head', t);
       if (![p.x, p.y, p.z].every(Number.isFinite)) odd++;
-      if (last && s === take) { const m = p.distanceTo(last) / step; if (m > jump.m) jump = { m, who: h.id, t }; if (m > (h.elastic ? 1.2 : 0.42)) leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`); }
+      if (last && s === take) {
+        const m = p.distanceTo(last) / step, limit = h.elastic ? 1.2 : 0.42;
+        if (m > jump.m) jump = { m, who: h.id, t };
+        if (m > limit) {
+          const a = o.referencePosition?.(h.id, t - step), b = o.referencePosition?.(h.id, t);
+          if (!a || !b || p.clone().sub(last).sub(b).add(a).length() > limit * step)
+            leapt.push(`${h.id} ${show.shotAt(t).name} ${Math.round(t - show.shotAt(t).from)}`);
+        }
+      }
       last = p; take = s;
     }
   }

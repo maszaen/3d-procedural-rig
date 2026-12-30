@@ -21,7 +21,7 @@ import { PLANTS, type PlantKind } from '../assets/plants';
 import { addNature } from './grove';
 
 /** Dunia dasar. Pembangunnya di worlds.ts, daftar siap pakainya di src/maps/catalog.ts. `empty` = tanah datar. */
-export type MapBaseId = 'empty' | 'arena' | 'town' | 'gold_mine' | 'wpit07' | 'nucleon' | 'np01';
+export type MapBaseId = 'empty' | 'arena' | 'town' | 'town_v6' | 'gold_mine' | 'wpit07' | 'nucleon' | 'np01';
 export type GroundStyle = 'asphalt' | 'grass' | 'grid';
 
 /** Perubahan di atas dunia dasar. Meter, `yaw` dalam derajat. */

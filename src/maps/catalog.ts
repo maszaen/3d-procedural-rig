@@ -10,6 +10,8 @@
  *  - Base map buatan user disimpan di folder `maps/` lewat menu Scene, dan muncul di daftar yang sama.
  */
 import type { RigmoMapSpec } from '../sim/customMap';
+import { deepFalls } from '../sim/karstLinks';
+import { REDROCK_V6 } from '../sim/redrockReach';
 import { MAP_INFO } from '../sim/world';
 
 export interface BaseMap {
@@ -29,13 +31,17 @@ const ENTRIES: Entry[] = [
   {
     // Versi 2 sampai 4 hanya gambarnya yang membaik. Versi 5 menambah tempat: gua Karst Timur tembus ke atas di dua ujung
     // (karstLinks.ts) dan sebuah rumah di hutan balik gunung (homestead.ts). Kota dan semua yang lama tetap di tempatnya.
+    // Versi 6 memperdalam aliran hingga ambang air terjun. Dunia town asli tetap untuk project versi lama.
     id: 'copper_valley',
-    version: 5,
+    version: 6,
     name: 'Copper Valley',
-    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest.',
+    about: 'A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, the 108 m Redrock truss bridge, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest.',
     spec: {
-      base: 'town', groundStyle: 'grass',
-      navBounds: MAP_INFO.town.nav, spawn: MAP_INFO.town.spawn, teleports: MAP_INFO.town.teleports,
+      base: 'town_v6', groundStyle: 'grass',
+      navBounds: MAP_INFO.town.nav, spawn: MAP_INFO.town.spawn, teleports: MAP_INFO.town.teleports.map(s =>
+        s.id === 'fallsLedge' ? {...s,...deepFalls.middle(3)} :
+        s.id === 'fallsPassage' ? {...s,...deepFalls.middle(122)} :
+        s.id === 'redbridge' ? { ...s, x: REDROCK_V6.x, y: REDROCK_V6.deck, z: REDROCK_V6.z } : s),
     },
   },
   {

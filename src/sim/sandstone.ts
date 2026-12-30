@@ -25,8 +25,12 @@ function rib(a: number, p: number, t: number) {
 }
 
 // Potong tapak tak beraturan menjadi baris tipis, tanpa kotak besar di sudut kosong.
-export function buildSandstone(k: Kit) {
+export function buildSandstone(k: Kit, redrock = false) {
   outcrops.forEach(([x, z, rx, rz, h], i) => {
+    if (redrock && x < 216) {
+      // Pindahkan formasi barat ke dalam gurun tanpa menutup jalan benteng.
+      x += 145; z -= 202;
+    }
     const rows = Math.ceil(rz);
     const lo = new Float32Array(rows).fill(Infinity), hi = new Float32Array(rows).fill(-Infinity);
     for (let j = 0; j < 360; j++) {
@@ -45,11 +49,15 @@ export function buildSandstone(k: Kit) {
   });
 }
 
-export function addSandstone(group: THREE.Group, detail: THREE.Texture) {
+export function addSandstone(group: THREE.Group, detail: THREE.Texture, redrock = false) {
   const positions: number[] = [], colors: number[] = [], uv: number[] = [], idx: number[] = [];
   const rust = new THREE.Color(0x9c4932), ochre = new THREE.Color(0xdf8b54);
   const sand = new THREE.Color(0xf0b880), c = new THREE.Color();
   outcrops.forEach(([x, z, rx, rz, h, crown], i) => {
+    if (redrock && x < 216) {
+      // Pindahkan formasi barat ke dalam gurun tanpa menutup jalan benteng.
+      x += 145; z -= 202;
+    }
     const p = i * 5.61, n = h > 20 ? 96 : 64;
     // Kaki lereng, undakan, dinding tergerus, bibir batu dan puncak.
     const rings = [[-0.045, 1.04], [0.02, 1], [0.12, 0.88], [0.23, 0.76],

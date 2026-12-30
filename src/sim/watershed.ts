@@ -189,7 +189,7 @@ export function riverGrid(nx: number, nz: number, sample: (i: number, j: number)
   return geo;
 }
 
-export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], tex: THREE.Texture, detail: THREE.Texture) {
+export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], tex: THREE.Texture, detail: THREE.Texture, cut?: { z0: number; section:(z:number)=>{center:number; half:number; level:number} }) {
   const flow = tex.clone();
   flow.repeat.set(1, 1);
   const water = new THREE.MeshStandardMaterial({ name: 'water', map: flow, vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
@@ -216,17 +216,22 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
     walkables.push(hill);
     const start = r.lip - SOURCE_RUN;
     const rows = (LAKE_Z - start) * 4;
-    const river = riverGrid(24, rows, (i, j) => {
+    const omit = cut && r === EAST ? (_x: number, z: number) => z > cut.z0 : undefined;
+    const cols = cut && r===EAST ? 48 : 24;
+    const river = riverGrid(cols, rows, (i, j) => {
       const z = start + j / 4;
-      const { x, y, w, fall, pool } = sectionAt(r, z);
-      const u = i / 12 - 1;
+      const source = sectionAt(r, z);
+      const {fall,pool} = source;
+      const a = r===EAST && cut && z>=cut.z0 ? cut.section(z) : undefined;
+      const x=a?.center??source.x, y=a?.level??source.y, w=a?.half??source.w;
+      const u = 2*i / cols - 1;
       const rapids = Math.sin(Math.PI * fall);
       const streak = 0.5 + 0.5 * Math.cos(i * 4.1 + Math.sin(i * 2.1));
       const impact = Math.exp(-(((z - r.lip - fallRun - 0.5) / 1.65) ** 2));
       const foam = Math.min(1, rapids * (0.49 + streak * 0.55 + 0.12 * Math.sin(y * 0.87 + i)) + impact + pool * 0.25 + Math.abs(u) ** 6 * 0.26);
-      const ripple = Math.sin(z * 4 + u * 13) * 0.022 * (1 + pool) * smooth((LAKE_Z - z) / 5);
+      const ripple = Math.sin(z * 4 + u * 13) * (a ? .003 : .022) * (1 + pool) * smooth((LAKE_Z - z) / 5);
       const brokenEdge = rapids * (0.34 * Math.sin(17 * u + y * 0.35) + 0.22 * Math.cos(y * 0.76 + u));
-      return [x + u * (w + brokenEdge), y + ripple, z + rapids * streak * 0.55, u * (2 + rapids * 2), z / 5 - y / 18,
+      return [x + u * (w + brokenEdge), y + ripple, z + rapids * streak * 0.55, u * (2 + rapids * 2 + (a?smooth((z-cut!.z0)/65):0)), z / 5 - y / (a?14:18),
         0.055 + foam * 0.65, 0.245 + foam * 0.56, 0.32 + foam * 0.56];
     });
     group.add(new THREE.Mesh(river, water));
@@ -247,7 +252,7 @@ export function addWatersheds(group: THREE.Group, walkables: THREE.Object3D[], t
         const bed = z < r.lip ? headland(r, px, z) - 0.35 : -Infinity;
         const height = atBridge(r, z, 1) ? Math.min(0.045, ridge) : Math.max(bed, ridge);
         return [px, height, z, px / 5, z / 5, 0.36 * k, 0.26 * k, 0.145 * k];
-      });
+      }, omit);
       group.add(new THREE.Mesh(bank, land));
     }
   }

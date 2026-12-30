@@ -16,6 +16,7 @@ import { Kit, MatKey } from './kit';
 import { mulberry32 } from './mathx';
 import type { MapInfo } from './world';
 import { MOUTH, caveSpots, caveZone, insideKarst, valleyEdge } from './karst';
+import { REDROCK_V6, channelAt, inReach } from './redrockReach';
 import { linkSpots, linkZone } from './karstLinks';
 import { atHome, buildHomestead, HOME } from './homestead';
 import { FLOOR, CEDAR_DECK, buildGorge } from './gorge';
@@ -250,12 +251,12 @@ const SOUTH_DEPTH = 9;
 /** Area terlarang pohon (AABB dunia) — diisi saat membangun deretan ruko/rumah/gereja/menara. */
 type Rect = [number, number, number, number];
 
-export function buildTown(kit: Kit) {
-  runSteps(buildTownSteps(kit));
+export function buildTown(kit: Kit, redrock = false) {
+  runSteps(buildTownSteps(kit, redrock));
 }
 
 /** Versi bertahap `buildTown` (untuk loader berprogres). */
-export function* buildTownSteps(kit: Kit): BuildSteps<void> {
+export function* buildTownSteps(kit: Kit, redrock = false): BuildSteps<void> {
   yield 'Town center';
   const reserved: Rect[] = [];
   const reserve = (lx0: number, lz0: number, lx1: number, lz1: number) => {
@@ -534,7 +535,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   /* ═════════ PERLUASAN TIMUR: REDROCK (sungai, jembatan besar, ngarai, benteng) ═════════ */
   yield 'Frontier';
   buildFrontier(kit, (k, w, d, wall, roof, ridge, seed, interiorId) =>
-    house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined, false)
+    house(k, w, d, wall, roof, ridge, seed, interiorId ? { id: interiorId, furnish: () => {} } : undefined, false), redrock
   );
   /* ═════════ GURUN LUAS (bergelombang, oasis) & KOTA PELABUHAN PORT BELLE RIVE ═════════ */
   yield 'Desert';
@@ -542,7 +543,7 @@ export function* buildTownSteps(kit: Kit): BuildSteps<void> {
   yield 'Bayou';
   buildBayou(kit);
   yield 'Willow Gorge and railway';
-  buildGorge(kit);
+  buildGorge(kit,redrock);
   buildCrossing(kit);
   yield 'Willow Bend Village';
   buildWillow(kit);
@@ -1209,10 +1210,10 @@ const ROOM_NAMES: Record<string, string> = {
 };
 
 /** Nama zona untuk telemetri. */
-export function describeTownZone(x: number, z: number, groundY: number, room: string | null = null): string {
+export function describeTownZone(x: number, z: number, groundY: number, room: string | null = null, redrock = false): string {
   if (room && ROOM_NAMES[room]) return ROOM_NAMES[room];
   const inR = (x0: number, z0: number, x1: number, z1: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
-  const link = groundY < -1 ? linkZone(x, z, groundY) : undefined;
+  const link = groundY < -1 ? linkZone(x, z, groundY, redrock) : undefined;
   if (link) return link;
   if (inR(PIER_X0, WATER_Z, PIER_X1, PIER_Z1)) return 'Willow Overlook';
   if (inR(81, 50, 89, 446) && groundY > -1) return 'Iron Crown Bridge';
@@ -1258,7 +1259,13 @@ export function describeTownZone(x: number, z: number, groundY: number, room: st
   }
   {
     const K = REDROCK;
-    if (groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Great Redrock Bridge';
+    if (redrock && inReach(x,z)) {
+      const b=REDROCK_V6;
+      if (groundY >= b.deck-.02 && Math.abs(x-b.x)<=b.span/2 && Math.abs(z-b.z)<=4) return 'Great Redrock Bridge';
+      const a=channelAt(z);
+      if (Math.abs(x-a.center)<=a.half+4) return 'Redrock Riverbank';
+    }
+    if (!redrock && groundY > 0.3 && inR(K.deckX0 - K.rampLen, K.roadZ - K.deckHalf - 1, K.deckX1 + K.rampLen, K.roadZ + K.deckHalf + 1)) return 'Great Redrock Bridge';
     if (nearRiver(EAST, x, z, 3)) return 'Redrock Riverbank';
     if (inR(K.fortX0, K.fortZ0, K.fortX1, K.fortZ1)) return groundY > 0.3 ? 'Fort Redrock Post' : 'Fort Redrock';
     if (x > K.riverX1 + 3) return Math.abs(x - K.canyonX) < 14 && z > K.fortZ1 && z < 16 ? 'Redrock Canyon' : 'Redrock Desert';

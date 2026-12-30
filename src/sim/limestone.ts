@@ -68,7 +68,7 @@ function decorations(surface: (x: number, z: number) => number) {
 }
 
 export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture,
-  water: THREE.Texture, surface: (x: number, z: number) => number) {
+  water: THREE.Texture, surface: (x: number, z: number) => number, redrock = false) {
   const lamp = new THREE.Vector4(0, 0, 0, 0);
   group.userData.karstLamp = lamp;
   const stone = rockMaterial(detail,lamp);
@@ -189,7 +189,7 @@ export function addKarst(group: THREE.Group, walkables: THREE.Object3D[], detail
   }),waterMat);
   const foot = sections[(854 - first.z)/2];
   const spray = addSpray(group,bankX(foot,foot.channel),foot.water,foot.z,foot.half*foot.w,370,.72);
-  const links = addLinks(group,walkables,detail,water,lamp,surface);
+  const links = addLinks(group,walkables,detail,water,lamp,surface,redrock);
   return { ...links, tick(seconds: number) {
     clock.value = seconds;
     flow.offset.y = -seconds*.43;

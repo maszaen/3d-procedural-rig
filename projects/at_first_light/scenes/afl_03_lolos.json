@@ -1,0 +1,2321 @@
+{
+ "id": "afl_03_lolos",
+ "title": "03 · Lolos",
+ "mapId": "map_copper_valley",
+ "summary": "Back on Redrock Bridge at dawn. Jack waits for every eye to turn away.",
+ "fps": 24,
+ "duration": 445,
+ "workArea": [0,445],
+ "aiStage": {
+  "actors": [
+   {
+    "id": "jack",
+    "character": "farmer_jack",
+    "name": "Jack",
+    "x": 149.2,
+    "z": 28.27,
+    "y": 0.62,
+    "heading": 180,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "sersan",
+    "character": "redrock_sergeant",
+    "name": "Sergeant",
+    "x": 149.2,
+    "z": 24.22,
+    "y": 0.62,
+    "heading": 0,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "kapten",
+    "character": "redrock_captain",
+    "name": "Captain",
+    "x": 150.17999999999998,
+    "z": 25.26,
+    "y": 0,
+    "heading": -17,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   },
+   {
+    "id": "rekrut",
+    "character": "redrock_recruit",
+    "name": "Recruit",
+    "x": 151.22,
+    "z": 25.26,
+    "y": 0,
+    "heading": -8,
+    "pose": "idle",
+    "expression": "neutral",
+    "left": 0,
+    "right": 0,
+    "head": 0
+   }
+  ],
+  "horses": [{"id":"kuda","name":"Horse","coat":"bay","x":139.6,"z":22.6,"heading":70}],
+  "keys": [],
+  "music": [{"url":"media/lolos.mp3","f0":0,"f1":445,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
+ },
+ "cinematography": {
+  "aspect": "16:9",
+  "passepartout": 0.86,
+  "guides": "thirds",
+  "workCamera": {"eye":[153.5,3.82,26.96],"yaw":0,"pitch":0.25,"dist":6,"target":[149.2,1.36,28.22]},
+  "cameras": [
+   {
+    "id": "afl_03_lolos_cam01",
+    "name": "lolos the edge",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [153.5,3.82,26.96],
+    "aimMode": "point",
+    "target": [149.2,1.36,28.22],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 31,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 5.11,
+    "aperture": 0.64,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"afl_03_lolos_tk1","frame":0,"eye":[153.5,3.82,26.96],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk2","frame":77,"eye":[152.33999999999997,2.26,26.99],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk1_a",
+      "frame": 0,
+      "aimMode": "point",
+      "target": [149.2,1.36,28.22],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk2_a",
+      "frame": 77,
+      "aimMode": "point",
+      "target": [149.2,1.73,28.14],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"afl_03_lolos_cam01_lk0","frame":0,"focal":31,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_cam01_lk1",
+      "frame": 77,
+      "focal": 34,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 10
+   },
+   {
+    "id": "afl_03_lolos_cam02",
+    "name": "lolos first light",
+    "color": "#A6A6A6",
+    "visible": true,
+    "locked": false,
+    "eye": [150.01999999999998,2.26,26.76],
+    "aimMode": "point",
+    "target": [149.2,2.13,28.25],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 48,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 1.71,
+    "aperture": 3.66,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"afl_03_lolos_tk3","frame":78,"eye":[150.01999999999998,2.26,26.76],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk4","frame":150,"eye":[149.85,2.35,26.95],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {"id":"afl_03_lolos_tk3_a","frame":78,"aimMode":"point","target":[149.2,2.13,28.25],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_tk4_a",
+      "frame": 150,
+      "aimMode": "point",
+      "target": [149.2,2.24,28.23],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"afl_03_lolos_cam02_lk0","frame":78,"focal":48,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_cam02_lk1",
+      "frame": 150,
+      "focal": 51,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 3.6
+   },
+   {
+    "id": "afl_03_lolos_cam03",
+    "name": "lolos the order",
+    "color": "#969696",
+    "visible": true,
+    "locked": false,
+    "eye": [152.39999999999998,2.28,26.39],
+    "aimMode": "point",
+    "target": [149.91,1.93,25.09],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 42,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 2.83,
+    "aperture": 1.77,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"afl_03_lolos_tk5","frame":151,"eye":[152.39999999999998,2.28,26.39],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}},
+     {"id":"afl_03_lolos_tk6","frame":207,"eye":[152.26,2.28,26.34],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk7","frame":233,"eye":[152.22,2.24,26.34],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk5_a",
+      "frame": 151,
+      "aimMode": "point",
+      "target": [149.91,1.93,25.09],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk6_a",
+      "frame": 207,
+      "aimMode": "point",
+      "target": [149.54999999999998,1.82,24.75],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk7_a",
+      "frame": 233,
+      "aimMode": "point",
+      "target": [149.48,1.82,24.71],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "afl_03_lolos_cam03_lk0",
+      "frame": 151,
+      "focal": 42,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"afl_03_lolos_cam03_lk1","frame":207,"focal":39,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_cam03_lk2",
+      "frame": 233,
+      "focal": 39,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 6
+   },
+   {
+    "id": "afl_03_lolos_cam04",
+    "name": "lolos one last pull",
+    "color": "#C4C4C4",
+    "visible": true,
+    "locked": false,
+    "eye": [149.79999999999998,1.88,29.28],
+    "aimMode": "point",
+    "target": [149.19193646640505,1.6862644819,28.4350185369],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 63,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 1.06,
+    "aperture": 3.19,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {
+      "id": "afl_03_lolos_tk8",
+      "frame": 234,
+      "eye": [149.79999999999998,1.88,29.28],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk9",
+      "frame": 239,
+      "eye": [149.78382352941176,1.8902941177,29.2741176471],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk10",
+      "frame": 244,
+      "eye": [149.7676470588235,1.9005882353,29.2682352941],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk11",
+      "frame": 249,
+      "eye": [149.7514705882353,1.9108823529,29.2623529412],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk12",
+      "frame": 254,
+      "eye": [149.73529411764704,1.9211764706,29.2564705882],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk13",
+      "frame": 259,
+      "eye": [149.71911764705882,1.9314705882,29.2505882353],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk14",
+      "frame": 264,
+      "eye": [149.70294117647057,1.9417647059,29.2447058823],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {"id":"afl_03_lolos_tk15","frame":269,"eye":[149.69,1.95,29.24],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk8_a",
+      "frame": 234,
+      "aimMode": "point",
+      "target": [149.19193646640505,1.6862644819,28.4350185369],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk9_a",
+      "frame": 239,
+      "aimMode": "point",
+      "target": [149.19162790633152,1.6862686898,28.4350184635],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk10_a",
+      "frame": 244,
+      "aimMode": "point",
+      "target": [149.1939654427372,1.6879998108,28.4349571342],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk11_a",
+      "frame": 249,
+      "aimMode": "point",
+      "target": [149.19917567825706,1.6923472124,28.4351923169],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk12_a",
+      "frame": 254,
+      "aimMode": "point",
+      "target": [149.2013836994016,1.6934740444,28.435977851],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk13_a",
+      "frame": 259,
+      "aimMode": "point",
+      "target": [149.20488734104794,1.6936312185,28.4376488507],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk14_a",
+      "frame": 264,
+      "aimMode": "point",
+      "target": [149.19618066360982,1.6890569894,28.4370652498],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk15_a",
+      "frame": 269,
+      "aimMode": "point",
+      "target": [149.19622028535846,1.6871447114,28.4370434436],
+      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"afl_03_lolos_cam04_lk0","frame":234,"focal":63,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_cam04_lk1",
+      "frame": 268,
+      "focal": 68,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 4
+   },
+   {
+    "id": "afl_03_lolos_cam05",
+    "name": "lolos eyes up",
+    "color": "#8A8A8A",
+    "visible": true,
+    "locked": false,
+    "eye": [150.33999999999997,2.05,28.93],
+    "aimMode": "point",
+    "target": [149.97,1.54,24.96],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 34,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 4.02,
+    "aperture": 0.83,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {
+      "id": "afl_03_lolos_tk16",
+      "frame": 269,
+      "eye": [150.33999999999997,2.05,28.93],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {"id":"afl_03_lolos_tk17","frame":301,"eye":[150.28,2.0,28.71],"curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "afl_03_lolos_tk18",
+      "frame": 305,
+      "eye": [150.26999999999998,2.02,28.7],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk16_a",
+      "frame": 269,
+      "aimMode": "point",
+      "target": [149.97,1.54,24.96],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk17_a",
+      "frame": 301,
+      "aimMode": "point",
+      "target": [150.01,1.78,24.95],
+      "curve": {"preset":"cubicOut","bezier":[0.33,1,0.68,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk18_a",
+      "frame": 305,
+      "aimMode": "point",
+      "target": [150.01,2.01,24.95],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {"id":"afl_03_lolos_cam05_lk0","frame":269,"focal":34,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_cam05_lk1","frame":301,"focal":35,"roll":0,"projection":"perspective","curve":{"preset":"cubicOut","bezier":[0.33,1,0.68,1]}},
+     {
+      "id": "afl_03_lolos_cam05_lk2",
+      "frame": 305,
+      "focal": 35,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 9
+   },
+   {
+    "id": "afl_03_lolos_cam06",
+    "name": "lolos clear",
+    "color": "#B0B0B0",
+    "visible": true,
+    "locked": false,
+    "eye": [151.39,1.91,29.53],
+    "aimMode": "point",
+    "target": [149.2,1.77,28.27],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 38,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0.012,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 2.53,
+    "aperture": 1.37,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {
+      "id": "afl_03_lolos_tk19",
+      "frame": 306,
+      "eye": [151.39,1.91,29.53],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"afl_03_lolos_tk20","frame":325,"eye":[151.28,2.11,28.32],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk21","frame":339,"eye":[151.28,2.26,27.88],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk19_a",
+      "frame": 306,
+      "aimMode": "point",
+      "target": [149.2,1.77,28.27],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk20_a",
+      "frame": 325,
+      "aimMode": "point",
+      "target": [149.2,2.07,28.18],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk21_a",
+      "frame": 339,
+      "aimMode": "point",
+      "target": [149.2,2.12,28.12],
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "afl_03_lolos_cam06_lk0",
+      "frame": 306,
+      "focal": 38,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     },
+     {"id":"afl_03_lolos_cam06_lk1","frame":325,"focal":37,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {
+      "id": "afl_03_lolos_cam06_lk2",
+      "frame": 339,
+      "focal": 36,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 7
+   },
+   {
+    "id": "afl_03_lolos_cam07",
+    "name": "lolos over the river",
+    "color": "#B8B8B8",
+    "visible": true,
+    "locked": false,
+    "eye": [144.2,2.3227279102,26.88625058],
+    "aimMode": "point",
+    "target": [149.2,1.7227279102,28.13625058],
+    "followOffset": [0,0,0],
+    "followLocal": false,
+    "actorId": null,
+    "actorBone": "chest",
+    "aimYawOffset": 0,
+    "aimPitchOffset": 0,
+    "smoothness": 0,
+    "focal": 28.960128126313297,
+    "roll": 0,
+    "projection": "perspective",
+    "shake": 0,
+    "shakeFreq": 1.1,
+    "autoFocus": true,
+    "focusDist": 5.19,
+    "aperture": 0.36,
+    "motionBlur": 0,
+    "exposure": 0,
+    "positionKeys": [
+     {"id":"afl_03_lolos_tk22","frame":340,"eye":[144.2,2.3227279102,26.88625058],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk23","frame":341,"eye":[144.2,2.3212912274,26.88628107],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk24","frame":342,"eye":[144.2,2.3179588251,26.88596696],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk25","frame":343,"eye":[144.2,2.3185413701,26.88432586],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk26","frame":344,"eye":[144.2,2.3214899347,26.88131493],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk27","frame":345,"eye":[144.2,2.3213902366,26.87825877],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk28","frame":346,"eye":[144.2,2.3214089044,26.87521312],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk29","frame":347,"eye":[144.2,2.3217789663,26.87256955],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk30","frame":348,"eye":[144.2,2.3224614995,26.87087399],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk31","frame":349,"eye":[144.2,2.3251889478,26.86988144],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk32","frame":350,"eye":[144.2,2.3310552609,26.86931335],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk33","frame":351,"eye":[144.2,2.3399779332,26.86892],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk34","frame":352,"eye":[144.2,2.3483651435,26.86853535],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk35","frame":353,"eye":[144.2,2.3528838513,26.8686901],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk36","frame":354,"eye":[144.2,2.3543688714,26.86986192],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk37","frame":355,"eye":[144.2,2.3544751988,26.87229373],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk38","frame":356,"eye":[144.2,2.3540747364,26.87583677],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk39","frame":357,"eye":[144.2,2.353663193,26.88035108],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk40","frame":358,"eye":[144.2,2.3534470442,26.88576054],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk41","frame":359,"eye":[144.2,2.353480347,26.89206274],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk42","frame":360,"eye":[144.2,2.3534869756,26.89892039],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk43","frame":361,"eye":[144.2,2.351633898,26.90705038],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk44","frame":362,"eye":[144.2,2.3469333739,26.91644731],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk45","frame":363,"eye":[144.2,2.3392609865,26.92737508],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk46","frame":364,"eye":[144.2,2.3294255179,26.93988592],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk47","frame":365,"eye":[144.2,2.3271283156,26.95197574],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk48","frame":366,"eye":[144.2,2.3267731976,26.9627381],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk49","frame":367,"eye":[144.2,2.3226780661,26.974295],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk50","frame":368,"eye":[144.2,2.3143309753,26.98667588],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk51","frame":369,"eye":[144.2,2.3070750649,27.00007157],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk52","frame":370,"eye":[144.2,2.303445527,27.01437338],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk53","frame":371,"eye":[144.2,2.3009663229,27.02970005],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk54","frame":372,"eye":[144.2,2.2984848941,27.04544134],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk55","frame":373,"eye":[144.2,2.2953173339,27.06338752],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk56","frame":374,"eye":[144.2,2.2914191907,27.08301766],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk57","frame":375,"eye":[144.2,2.2866537233,27.10458617],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk58","frame":376,"eye":[144.2,2.2808225386,27.12837236],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk59","frame":377,"eye":[144.2,2.2736516661,27.15468038],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk60","frame":378,"eye":[144.2,2.2652538667,27.18237708],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk61","frame":379,"eye":[144.2,2.2543636787,27.21455583],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk62","frame":380,"eye":[144.2,2.2408070942,27.25023889],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk63","frame":381,"eye":[144.2,2.2238982262,27.28974436],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk64","frame":382,"eye":[144.2,2.2027868034,27.33334293],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk65","frame":383,"eye":[144.2,2.1764268964,27.38121582],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk66","frame":384,"eye":[144.2,2.145281735,27.43081384],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk67","frame":385,"eye":[144.2,2.104781722,27.48690853],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk68","frame":386,"eye":[144.2,2.0545550429,27.54658951],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk69","frame":387,"eye":[144.2,1.9926070855,27.60883494],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk70","frame":388,"eye":[144.2,1.9167915218,27.6719548],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk71","frame":389,"eye":[144.2,1.8249760126,27.733671599],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk72","frame":390,"eye":[144.2,1.7215764773,27.7922043818],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk73","frame":391,"eye":[144.2,1.5962316607,27.8541946351],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk74","frame":392,"eye":[144.2,1.4537250727,27.9168618046],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk75","frame":393,"eye":[144.2,1.2940801967,27.980357609],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk76","frame":394,"eye":[144.2,1.1173184379,28.0448445395],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk77","frame":395,"eye":[144.2,0.9234571492,28.1104809976],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk78","frame":396,"eye":[144.2,0.7229415268,28.1745057505],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk79","frame":397,"eye":[144.2,0.4957287372,28.2428337249],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk80","frame":398,"eye":[144.2,0.2514440333,28.3126401588],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk81","frame":399,"eye":[144.2,-0.0099101237,28.3839556413],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk82","frame":400,"eye":[144.2,-0.2883333475,28.4567557505],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk83","frame":401,"eye":[144.2,-0.5838216619,28.5309540698],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk84","frame":402,"eye":[144.2,-0.8810907842,28.6034915416],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk85","frame":403,"eye":[144.2,-1.209838565,28.6799957198],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk86","frame":404,"eye":[144.2,-1.5555642978,28.7573179297],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk87","frame":405,"eye":[144.2,-1.9182191226,28.8351936766],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk88","frame":406,"eye":[144.2,-2.2977568519,28.9132623894],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk89","frame":407,"eye":[144.2,-2.6941394531,28.990894815],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk90","frame":408,"eye":[144.2,-3.0872800045,29.0649714229],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk91","frame":409,"eye":[144.2,-3.5164670287,29.1411562609],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk92","frame":410,"eye":[144.2,-3.9624141137,29.2163822571],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk93","frame":411,"eye":[144.2,-4.4250831164,29.2904766693],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk94","frame":412,"eye":[144.2,-4.9044070836,29.3632123353],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk95","frame":413,"eye":[144.2,-5.4001781175,29.4343035931],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk96","frame":414,"eye":[144.2,-5.8873050906,29.5007065606],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk97","frame":415,"eye":[144.2,-6.4143561591,29.5681281708],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk98","frame":416,"eye":[144.2,-6.9572330458,29.6334294715],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk99","frame":417,"eye":[144.2,-7.5154113133,29.6963466672],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk100","frame":418,"eye":[144.2,-8.0880652908,29.7568927],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk101","frame":419,"eye":[144.2,-8.6741066874,29.81688224],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk102","frame":420,"eye":[144.2,-9.2431670447,29.87383023],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk103","frame":421,"eye":[144.2,-9.8494933471,29.93364234],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk104","frame":422,"eye":[144.2,-10.459792459,29.99353913],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk105","frame":423,"eye":[144.2,-11.0613883441,30.0535265],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk106","frame":424,"eye":[144.2,-11.6164771168,30.11352192],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk107","frame":425,"eye":[144.2,-11.9960946806,30.17348343],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk108","frame":426,"eye":[144.2,-12.3417587001,30.2306293716],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk109","frame":427,"eye":[144.2,-12.6031063353,30.287147287],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk110","frame":428,"eye":[144.2,-12.7264524107,30.3142769061],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk111","frame":429,"eye":[144.2,-12.8089242219,30.3039321403],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk112","frame":430,"eye":[144.2,-12.8809699745,30.2803662259],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk113","frame":431,"eye":[144.2,-12.9516380309,30.2544370577],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk114","frame":432,"eye":[144.2,-13.0234586784,30.2315421994],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk115","frame":433,"eye":[144.2,-13.0986636182,30.2124864562],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk116","frame":434,"eye":[144.2,-13.1766876982,30.1982683681],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk117","frame":435,"eye":[144.2,-13.2574140395,30.1879664247],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk118","frame":436,"eye":[144.2,-13.3402934502,30.1806818591],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk119","frame":437,"eye":[144.2,-13.3986967773,30.1753738613],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk120","frame":438,"eye":[144.2,-13.3986967773,30.1710829433],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk121","frame":439,"eye":[144.2,-13.3986967773,30.1670173553],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk122","frame":440,"eye":[144.2,-13.3986967773,30.1633909463],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk123","frame":441,"eye":[144.2,-13.3986967773,30.1601710643],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk124","frame":442,"eye":[144.2,-13.3986967773,30.1573137413],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk125","frame":443,"eye":[144.2,-13.3986967773,30.1547728133],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk126","frame":444,"eye":[144.2,-13.3986967773,30.1526098373],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_03_lolos_tk127","frame":445,"eye":[144.2,-13.3986967773,30.1517966621],"curve":{"preset":"linear","bezier":[0,0,1,1]}}
+    ],
+    "aimKeys": [
+     {
+      "id": "afl_03_lolos_tk22_a",
+      "frame": 340,
+      "aimMode": "point",
+      "target": [149.2,1.7227279102,28.13625058],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk23_a",
+      "frame": 341,
+      "aimMode": "point",
+      "target": [149.2,1.7212912274,28.13628107],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk24_a",
+      "frame": 342,
+      "aimMode": "point",
+      "target": [149.2,1.7179588251,28.13596696],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk25_a",
+      "frame": 343,
+      "aimMode": "point",
+      "target": [149.2,1.7185413701,28.13432586],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk26_a",
+      "frame": 344,
+      "aimMode": "point",
+      "target": [149.2,1.7214899347,28.13131493],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk27_a",
+      "frame": 345,
+      "aimMode": "point",
+      "target": [149.2,1.7213902366,28.12825877],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk28_a",
+      "frame": 346,
+      "aimMode": "point",
+      "target": [149.2,1.7214089044,28.12521312],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk29_a",
+      "frame": 347,
+      "aimMode": "point",
+      "target": [149.2,1.7217789663,28.12256955],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk30_a",
+      "frame": 348,
+      "aimMode": "point",
+      "target": [149.2,1.7224614995,28.12087399],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk31_a",
+      "frame": 349,
+      "aimMode": "point",
+      "target": [149.2,1.7251889478,28.11988144],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk32_a",
+      "frame": 350,
+      "aimMode": "point",
+      "target": [149.2,1.7310552609,28.11931335],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk33_a",
+      "frame": 351,
+      "aimMode": "point",
+      "target": [149.2,1.7399779332,28.11892],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk34_a",
+      "frame": 352,
+      "aimMode": "point",
+      "target": [149.2,1.7483651435,28.11853535],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk35_a",
+      "frame": 353,
+      "aimMode": "point",
+      "target": [149.2,1.7528838513,28.1186901],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk36_a",
+      "frame": 354,
+      "aimMode": "point",
+      "target": [149.2,1.7543688714,28.11986192],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk37_a",
+      "frame": 355,
+      "aimMode": "point",
+      "target": [149.2,1.7544751988,28.12229373],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk38_a",
+      "frame": 356,
+      "aimMode": "point",
+      "target": [149.2,1.7540747364,28.12583677],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk39_a",
+      "frame": 357,
+      "aimMode": "point",
+      "target": [149.2,1.753663193,28.13035108],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk40_a",
+      "frame": 358,
+      "aimMode": "point",
+      "target": [149.2,1.7534470442,28.13576054],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk41_a",
+      "frame": 359,
+      "aimMode": "point",
+      "target": [149.2,1.753480347,28.14206274],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk42_a",
+      "frame": 360,
+      "aimMode": "point",
+      "target": [149.2,1.7534869756,28.14892039],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk43_a",
+      "frame": 361,
+      "aimMode": "point",
+      "target": [149.2,1.751633898,28.15705038],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk44_a",
+      "frame": 362,
+      "aimMode": "point",
+      "target": [149.2,1.7469333739,28.16644731],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk45_a",
+      "frame": 363,
+      "aimMode": "point",
+      "target": [149.2,1.7392609865,28.17737508],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk46_a",
+      "frame": 364,
+      "aimMode": "point",
+      "target": [149.2,1.7294255179,28.18988592],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk47_a",
+      "frame": 365,
+      "aimMode": "point",
+      "target": [149.2,1.7271283156,28.20197574],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk48_a",
+      "frame": 366,
+      "aimMode": "point",
+      "target": [149.2,1.7267731976,28.2127381],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk49_a",
+      "frame": 367,
+      "aimMode": "point",
+      "target": [149.2,1.7226780661,28.224295],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk50_a",
+      "frame": 368,
+      "aimMode": "point",
+      "target": [149.2,1.7143309753,28.23667588],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk51_a",
+      "frame": 369,
+      "aimMode": "point",
+      "target": [149.2,1.707075065,28.25007157],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk52_a",
+      "frame": 370,
+      "aimMode": "point",
+      "target": [149.2,1.703445527,28.26437338],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk53_a",
+      "frame": 371,
+      "aimMode": "point",
+      "target": [149.2,1.7009663229,28.27970005],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk54_a",
+      "frame": 372,
+      "aimMode": "point",
+      "target": [149.2,1.6984848941,28.29544134],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk55_a",
+      "frame": 373,
+      "aimMode": "point",
+      "target": [149.2,1.6953173339,28.31338752],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk56_a",
+      "frame": 374,
+      "aimMode": "point",
+      "target": [149.2,1.6914191907,28.33301766],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk57_a",
+      "frame": 375,
+      "aimMode": "point",
+      "target": [149.2,1.6866537233,28.35458617],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk58_a",
+      "frame": 376,
+      "aimMode": "point",
+      "target": [149.2,1.6808225386,28.37837236],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk59_a",
+      "frame": 377,
+      "aimMode": "point",
+      "target": [149.2,1.6736516661,28.40468038],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk60_a",
+      "frame": 378,
+      "aimMode": "point",
+      "target": [149.2,1.6652538667,28.43237708],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk61_a",
+      "frame": 379,
+      "aimMode": "point",
+      "target": [149.2,1.6543636787,28.46455583],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk62_a",
+      "frame": 380,
+      "aimMode": "point",
+      "target": [149.2,1.6408070942,28.50023889],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk63_a",
+      "frame": 381,
+      "aimMode": "point",
+      "target": [149.2,1.6238982262,28.53974436],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk64_a",
+      "frame": 382,
+      "aimMode": "point",
+      "target": [149.2,1.6027868034,28.58334293],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk65_a",
+      "frame": 383,
+      "aimMode": "point",
+      "target": [149.2,1.5764268965,28.63121582],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk66_a",
+      "frame": 384,
+      "aimMode": "point",
+      "target": [149.2,1.545281735,28.68081384],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk67_a",
+      "frame": 385,
+      "aimMode": "point",
+      "target": [149.2,1.504781722,28.73690853],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk68_a",
+      "frame": 386,
+      "aimMode": "point",
+      "target": [149.2,1.4545550429,28.79658951],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk69_a",
+      "frame": 387,
+      "aimMode": "point",
+      "target": [149.2,1.3926070855,28.85883494],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk70_a",
+      "frame": 388,
+      "aimMode": "point",
+      "target": [149.2,1.3167915218,28.9219548],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk71_a",
+      "frame": 389,
+      "aimMode": "point",
+      "target": [149.2,1.2249760126,28.983671599],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk72_a",
+      "frame": 390,
+      "aimMode": "point",
+      "target": [149.2,1.1215764773,29.0422043818],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk73_a",
+      "frame": 391,
+      "aimMode": "point",
+      "target": [149.2,0.9962316607,29.1041946351],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk74_a",
+      "frame": 392,
+      "aimMode": "point",
+      "target": [149.2,0.8537250727,29.1668618046],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk75_a",
+      "frame": 393,
+      "aimMode": "point",
+      "target": [149.2,0.6940801967,29.230357609],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk76_a",
+      "frame": 394,
+      "aimMode": "point",
+      "target": [149.2,0.5173184379,29.2948445395],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk77_a",
+      "frame": 395,
+      "aimMode": "point",
+      "target": [149.2,0.3234571492,29.3604809976],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk78_a",
+      "frame": 396,
+      "aimMode": "point",
+      "target": [149.2,0.1229415268,29.4245057505],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk79_a",
+      "frame": 397,
+      "aimMode": "point",
+      "target": [149.2,-0.1042712628,29.4928337249],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk80_a",
+      "frame": 398,
+      "aimMode": "point",
+      "target": [149.2,-0.3485559667,29.5626401588],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk81_a",
+      "frame": 399,
+      "aimMode": "point",
+      "target": [149.2,-0.6099101237,29.6339556413],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk82_a",
+      "frame": 400,
+      "aimMode": "point",
+      "target": [149.2,-0.8883333475,29.7067557505],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk83_a",
+      "frame": 401,
+      "aimMode": "point",
+      "target": [149.2,-1.1838216619,29.7809540698],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk84_a",
+      "frame": 402,
+      "aimMode": "point",
+      "target": [149.2,-1.4810907842,29.8534915416],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk85_a",
+      "frame": 403,
+      "aimMode": "point",
+      "target": [149.2,-1.809838565,29.9299957198],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk86_a",
+      "frame": 404,
+      "aimMode": "point",
+      "target": [149.2,-2.1555642978,30.0073179297],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk87_a",
+      "frame": 405,
+      "aimMode": "point",
+      "target": [149.2,-2.5182191226,30.0851936766],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk88_a",
+      "frame": 406,
+      "aimMode": "point",
+      "target": [149.2,-2.8977568519,30.1632623894],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk89_a",
+      "frame": 407,
+      "aimMode": "point",
+      "target": [149.2,-3.2941394531,30.240894815],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk90_a",
+      "frame": 408,
+      "aimMode": "point",
+      "target": [149.2,-3.6872800045,30.3149714229],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk91_a",
+      "frame": 409,
+      "aimMode": "point",
+      "target": [149.2,-4.1164670287,30.3911562609],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk92_a",
+      "frame": 410,
+      "aimMode": "point",
+      "target": [149.2,-4.5624141137,30.4663822571],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk93_a",
+      "frame": 411,
+      "aimMode": "point",
+      "target": [149.2,-5.0250831164,30.5404766693],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk94_a",
+      "frame": 412,
+      "aimMode": "point",
+      "target": [149.2,-5.5044070836,30.6132123353],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk95_a",
+      "frame": 413,
+      "aimMode": "point",
+      "target": [149.2,-6.0001781174,30.6843035931],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk96_a",
+      "frame": 414,
+      "aimMode": "point",
+      "target": [149.2,-6.4873050906,30.7507065606],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk97_a",
+      "frame": 415,
+      "aimMode": "point",
+      "target": [149.2,-7.0143561591,30.8181281708],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk98_a",
+      "frame": 416,
+      "aimMode": "point",
+      "target": [149.2,-7.5572330458,30.8834294715],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk99_a",
+      "frame": 417,
+      "aimMode": "point",
+      "target": [149.2,-8.1154113133,30.9463466672],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk100_a",
+      "frame": 418,
+      "aimMode": "point",
+      "target": [149.2,-8.6880652908,31.0068927],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk101_a",
+      "frame": 419,
+      "aimMode": "point",
+      "target": [149.2,-9.2741066874,31.06688224],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk102_a",
+      "frame": 420,
+      "aimMode": "point",
+      "target": [149.2,-9.8431670447,31.12383023],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk103_a",
+      "frame": 421,
+      "aimMode": "point",
+      "target": [149.2,-10.4494933471,31.18364234],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk104_a",
+      "frame": 422,
+      "aimMode": "point",
+      "target": [149.2,-11.0597924591,31.24353913],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk105_a",
+      "frame": 423,
+      "aimMode": "point",
+      "target": [149.2,-11.6613883441,31.3035265],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk106_a",
+      "frame": 424,
+      "aimMode": "point",
+      "target": [149.2,-12.2164771168,31.36352192],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk107_a",
+      "frame": 425,
+      "aimMode": "point",
+      "target": [149.2,-12.5960946806,31.42348343],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk108_a",
+      "frame": 426,
+      "aimMode": "point",
+      "target": [149.2,-12.9417587001,31.4806293716],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk109_a",
+      "frame": 427,
+      "aimMode": "point",
+      "target": [149.2,-13.2031063353,31.537147287],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk110_a",
+      "frame": 428,
+      "aimMode": "point",
+      "target": [149.2,-13.3264524107,31.5642769061],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk111_a",
+      "frame": 429,
+      "aimMode": "point",
+      "target": [149.2,-13.4089242219,31.5539321403],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk112_a",
+      "frame": 430,
+      "aimMode": "point",
+      "target": [149.2,-13.4809699745,31.5303662259],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk113_a",
+      "frame": 431,
+      "aimMode": "point",
+      "target": [149.2,-13.5516380309,31.5044370577],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk114_a",
+      "frame": 432,
+      "aimMode": "point",
+      "target": [149.2,-13.6234586784,31.4815421994],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk115_a",
+      "frame": 433,
+      "aimMode": "point",
+      "target": [149.2,-13.6986636182,31.4624864562],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk116_a",
+      "frame": 434,
+      "aimMode": "point",
+      "target": [149.2,-13.7766876982,31.4482683681],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk117_a",
+      "frame": 435,
+      "aimMode": "point",
+      "target": [149.2,-13.8574140395,31.4379664247],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk118_a",
+      "frame": 436,
+      "aimMode": "point",
+      "target": [149.2,-13.9402934502,31.4306818591],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk119_a",
+      "frame": 437,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4253738613],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk120_a",
+      "frame": 438,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4210829433],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk121_a",
+      "frame": 439,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4170173553],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk122_a",
+      "frame": 440,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4133909463],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk123_a",
+      "frame": 441,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4101710643],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk124_a",
+      "frame": 442,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4073137413],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk125_a",
+      "frame": 443,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4047728133],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk126_a",
+      "frame": 444,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4026098373],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_tk127_a",
+      "frame": 445,
+      "aimMode": "point",
+      "target": [149.2,-13.9986967773,31.4017966621],
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     }
+    ],
+    "lensKeys": [
+     {
+      "id": "afl_03_lolos_cam07_lk0",
+      "frame": 340,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk1",
+      "frame": 341,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk2",
+      "frame": 342,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk3",
+      "frame": 343,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk4",
+      "frame": 344,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk5",
+      "frame": 345,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk6",
+      "frame": 346,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk7",
+      "frame": 347,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk8",
+      "frame": 348,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk9",
+      "frame": 349,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk10",
+      "frame": 350,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk11",
+      "frame": 351,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk12",
+      "frame": 352,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk13",
+      "frame": 353,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk14",
+      "frame": 354,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk15",
+      "frame": 355,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk16",
+      "frame": 356,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk17",
+      "frame": 357,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk18",
+      "frame": 358,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk19",
+      "frame": 359,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk20",
+      "frame": 360,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk21",
+      "frame": 361,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk22",
+      "frame": 362,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk23",
+      "frame": 363,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk24",
+      "frame": 364,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk25",
+      "frame": 365,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk26",
+      "frame": 366,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk27",
+      "frame": 367,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk28",
+      "frame": 368,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk29",
+      "frame": 369,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk30",
+      "frame": 370,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk31",
+      "frame": 371,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk32",
+      "frame": 372,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk33",
+      "frame": 373,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk34",
+      "frame": 374,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk35",
+      "frame": 375,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk36",
+      "frame": 376,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk37",
+      "frame": 377,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk38",
+      "frame": 378,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk39",
+      "frame": 379,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk40",
+      "frame": 380,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk41",
+      "frame": 381,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk42",
+      "frame": 382,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk43",
+      "frame": 383,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk44",
+      "frame": 384,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk45",
+      "frame": 385,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk46",
+      "frame": 386,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk47",
+      "frame": 387,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk48",
+      "frame": 388,
+      "focal": 28.960128126313297,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk49",
+      "frame": 389,
+      "focal": 28.95135923090345,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk50",
+      "frame": 390,
+      "focal": 28.827635545570256,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk51",
+      "frame": 391,
+      "focal": 28.575432646860186,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk52",
+      "frame": 392,
+      "focal": 28.21923873474987,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk53",
+      "frame": 393,
+      "focal": 27.78414903260929,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk54",
+      "frame": 394,
+      "focal": 27.294421106061062,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk55",
+      "frame": 395,
+      "focal": 26.772472368142026,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk56",
+      "frame": 396,
+      "focal": 26.238307204540117,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk57",
+      "frame": 397,
+      "focal": 25.70930911087027,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk58",
+      "frame": 398,
+      "focal": 25.200311406559862,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk59",
+      "frame": 399,
+      "focal": 24.72386071945645,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk60",
+      "frame": 400,
+      "focal": 24.290601343790534,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk61",
+      "frame": 401,
+      "focal": 23.909728179936973,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk62",
+      "frame": 402,
+      "focal": 23.589476373592724,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk63",
+      "frame": 403,
+      "focal": 23.337634669549374,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk64",
+      "frame": 404,
+      "focal": 23.162086568601456,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk65",
+      "frame": 405,
+      "focal": 23.07139976559721,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk66",
+      "frame": 406,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk67",
+      "frame": 407,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk68",
+      "frame": 408,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk69",
+      "frame": 409,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk70",
+      "frame": 410,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk71",
+      "frame": 411,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk72",
+      "frame": 412,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk73",
+      "frame": 413,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk74",
+      "frame": 414,
+      "focal": 23.060842767249472,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk75",
+      "frame": 415,
+      "focal": 22.90201913205537,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk76",
+      "frame": 416,
+      "focal": 22.31507002761142,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk77",
+      "frame": 417,
+      "focal": 21.416401165418083,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk78",
+      "frame": 418,
+      "focal": 20.337607808247903,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk79",
+      "frame": 419,
+      "focal": 19.191043809731585,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk80",
+      "frame": 420,
+      "focal": 18.060129224030383,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk81",
+      "frame": 421,
+      "focal": 17.000066925803313,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk82",
+      "frame": 422,
+      "focal": 16.043581274981886,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk83",
+      "frame": 423,
+      "focal": 15.207778610505963,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk84",
+      "frame": 424,
+      "focal": 14.5002021486576,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk85",
+      "frame": 425,
+      "focal": 13.923527708527986,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk86",
+      "frame": 426,
+      "focal": 13.47904160787796,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk87",
+      "frame": 427,
+      "focal": 13.169308851590548,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk88",
+      "frame": 428,
+      "focal": 13.000524770633142,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk89",
+      "frame": 429,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk90",
+      "frame": 430,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk91",
+      "frame": 431,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk92",
+      "frame": 432,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk93",
+      "frame": 433,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk94",
+      "frame": 434,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk95",
+      "frame": 435,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk96",
+      "frame": 436,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk97",
+      "frame": 437,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk98",
+      "frame": 438,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk99",
+      "frame": 439,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk100",
+      "frame": 440,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk101",
+      "frame": 441,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk102",
+      "frame": 442,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk103",
+      "frame": 443,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk104",
+      "frame": 444,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     },
+     {
+      "id": "afl_03_lolos_cam07_lk105",
+      "frame": 445,
+      "focal": 12.97172405657783,
+      "roll": 0,
+      "projection": "perspective",
+      "curve": {"preset":"linear","bezier":[0,0,1,1]}
+     }
+    ],
+    "shakeKeys": [],
+    "opticsKeys": [],
+    "fstop": 12
+   }
+  ],
+  "cuts": [
+   {"id":"afl_03_lolos_cut1","frame":0,"cameraId":"afl_03_lolos_cam01","label":"lolos the edge"},
+   {"id":"afl_03_lolos_cut2","frame":78,"cameraId":"afl_03_lolos_cam02","label":"lolos first light"},
+   {"id":"afl_03_lolos_cut3","frame":151,"cameraId":"afl_03_lolos_cam03","label":"lolos the order"},
+   {"id":"afl_03_lolos_cut4","frame":234,"cameraId":"afl_03_lolos_cam04","label":"lolos one last pull"},
+   {"id":"afl_03_lolos_cut5","frame":269,"cameraId":"afl_03_lolos_cam05","label":"lolos eyes up"},
+   {"id":"afl_03_lolos_cut6","frame":306,"cameraId":"afl_03_lolos_cam06","label":"lolos clear"},
+   {"id":"afl_03_lolos_cut7","frame":340,"cameraId":"afl_03_lolos_cam07","label":"lolos over the river"}
+  ]
+ },
+ "look": {"preset":"fajar","values":{}}
+}

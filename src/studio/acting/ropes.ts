@@ -25,7 +25,10 @@ export interface Span { from: number; to: number }
 
 /* ───────── Ikatan tangan ───────── */
 
-export interface BondOpts extends Span { r?: number; color?: number; turns?: number }
+export interface BondOpts extends Span {
+  /** Frame ketika tiap tangan mulai menyelinap keluar. Lilitan tersisa di kiri. */
+  free?: { right: number; left: number; ease: number };
+  r?: number; color?: number; turns?: number }
 /** Kedua pergelangan diikat bersilang di balik punggung. Semua kanalnya 0..1. */
 export class WristBonds {
   /** Lilitannya longgar. */
@@ -42,7 +45,10 @@ export class WristBonds {
   pulled?: Span & { by: Hook };
   constructor(stage: AnyStage, readonly h: Human, private o: BondOpts) {
     const hold = { by: 'wrist' as const, space: 'world' as const, in: 0, out: 0 };
-    h.pin('R', o.from, o.to, (t) => h.part('pelvis', t, this.wrist(1, t)), hold).pin('L', o.from, o.to, (t) => h.part('pelvis', t, this.wrist(0, t)), hold);
+    const free = o.free;
+    const end = (side: 'left' | 'right') => free ? free[side] + free.ease : o.to;
+    if (free) hold.out = free.ease;
+    h.pin('R', o.from, end('right'), (t) => h.part('pelvis', t, this.wrist(1, t)), hold).pin('L', o.from, end('left'), (t) => h.part('pelvis', t, this.wrist(0, t)), hold);
     stage.add((set) => {
       const r = o.r ?? 0.0062, rope = new RopeMesh({ r, length: 1.9, color: o.color ?? 0xe6d9b4, lay: 3.8, ink: 0.0016 });
       set.add(rope.group);
@@ -55,7 +61,10 @@ export class WristBonds {
     return i ? [0.013 - away, 0.026 + 0.008 * s, -0.196 - 0.006 * l] : [-0.013 + away, 0.012 - 0.004 * s, -0.149 + 0.002 * l];
   }
   points(t: number) {
-    const { h } = this, s = h.home.scale, a = axes(h, t), R = h.part('Rwrist', t), L = h.part('Lwrist', t), mid = R.clone().lerp(L, 0.5), loose = clamp(this.loose.at(t), 0, 1.2), slip = clamp(this.slip.at(t), 0, 1.1), strain = this.strain.at(t);
+    const { h } = this, s = h.home.scale, a = axes(h, t), R = h.part('Rwrist', t), L = h.part('Lwrist', t);
+    const releasing = this.o.free;
+    if (releasing) R.lerp(L, smoothstep(releasing.right, releasing.right + releasing.ease, t));
+    const mid = R.clone().lerp(L, 0.5), loose = clamp(this.loose.at(t), 0, 1.2), slip = clamp(this.slip.at(t), 0, 1.1), strain = this.strain.at(t);
     const n = this.o.turns ?? 4, r = this.o.r ?? 0.0062, gap = Math.abs(R.clone().sub(L).dot(a.back)), half = gap / 2 + (0.0268 + r) * s, tall = (0.0275 + r) * s, pitch = r * 2.12 * (1 + 0.35 * loose), out: T.Vector3[] = [], STEP = 12;
     for (let i = 0; i <= n * STEP; i++) {
       const u = i / STEP, k = Math.min(n - 1, Math.floor(u)), w = u * Math.PI * 2 + 2.2, big = 1 + loose * (0.1 + 0.09 * ((k * 7) % 3)) - 0.035 * strain, last = k === n - 1 ? slip * smoothstep(0, 0.5, u - k) : 0, wide = big + last * 0.55, drop = -(big - 1) * tall * 0.8 - last * tall * 1.35;
@@ -75,6 +84,8 @@ export class WristBonds {
 /* ───────── Tali gantungan ───────── */
 
 export interface HangOpts extends Span {
+  /** Lintasan pelepasan. Semua titik dalam ruang dunia. */
+  lift?: (t: number) => { knot: T.Vector3; ring: (angle: number) => T.Vector3; weight: number };
   /** Titik ikatannya di atas, ruang set. */
   beam: V3;
   /** Kendurnya, meter. */
@@ -90,7 +101,17 @@ export class HangRope {
   constructor(stage: AnyStage, readonly h: Human, o: HangOpts) {
     const r = o.r ?? 0.0155, a = ((o.side ?? 34) * Math.PI) / 180, dir: V3 = [Math.sin(a), 0, -Math.cos(a)], tall = 6 * r * 2.05, beam = stage.world(v(...o.beam)), color = o.color;
     // Pangkal simpul menempel di jeratnya, puncaknya condong keluar supaya lewat di luar kepala.
-    const low = (t: number) => h.part('chest', t, [dir[0] * 0.152, 0.03, dir[2] * 0.138]), high = (t: number) => h.part('chest', t, [dir[0] * 0.262, 0.03 + tall * 0.9, dir[2] * 0.262]);
+    const collar = (t: number) => h.part('chest', t, [dir[0] * 0.152, 0.03, dir[2] * 0.138]), top = (t: number) => h.part('chest', t, [dir[0] * 0.262, 0.03 + tall * 0.9, dir[2] * 0.262]);
+    const low = (t: number) => {
+      const lift = o.lift?.(t);
+      return lift?.weight ? collar(t).lerp(lift.knot, lift.weight) : collar(t);
+    };
+    const high = (t: number) => {
+      const lift = o.lift?.(t);
+      if (!lift?.weight) return top(t);
+      const end = lift.knot.clone().addScaledVector(beam.clone().sub(lift.knot).normalize(), tall * h.home.scale);
+      return top(t).lerp(end, lift.weight);
+    };
     let need = 0;
     const far = () => (need ||= beam.distanceTo(high(o.set?.() ?? o.from + 0.5)) + (o.slack ?? 0.12));
     this.line = new Dangle(stage.show, { from: () => beam, to: high, length: (t) => (o.set && t < o.set() ? Math.max(far(), beam.distanceTo(high(t)) + 0.05) : far()), nodes: 22, wind: o.wind ?? 0.5, windDir: [1, 0, 0.4], drag: 0.05, seed: 5 });
@@ -105,10 +126,12 @@ export class HangRope {
         knot.group.position.copy(p0); knot.group.quaternion.setFromUnitVectors(up, axis); knot.group.scale.setScalar(s);
         // Jerat di leher: duduk di kerah, turun sedikit di dada, dan kedua ujungnya masuk ke simpul.
         const loop: T.Vector3[] = [], N = 26, tug = clamp((beam.distanceTo(p1) - far() + 0.05) / 0.05, 0, 1);
+        const lift = o.lift?.(t);
         for (let i = 0; i <= N; i++) {
           const w = a + Math.PI + 0.1 + ((Math.PI * 2 - 0.2) * i) / N, sx = -Math.sin(w), sz = Math.cos(w), front = Math.max(0, sz), tight = 1 - 0.05 * tug;
           loop.push(h.part('chest', t, [sx * 0.142 * tight, 0.026 - 0.05 * front ** 1.5 * (1 - 0.5 * tug) + 0.01 * tug, sz * (0.124 + 0.018 * front) * tight]));
         }
+        if (lift?.weight) loop.forEach((p, i) => p.lerp(lift.ring(a + Math.PI + 0.1 + (Math.PI * 2 - 0.2) * i / N), lift.weight));
         loop.unshift(p0.clone().addScaledVector(axis, 0.03)); loop.push(p0.clone().addScaledVector(axis, 0.03));
         ring.shape(loop);
         const line = this.line.at(t);

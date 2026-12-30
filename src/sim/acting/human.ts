@@ -208,6 +208,8 @@ export class Human {
   readonly params = { ...CALM } as FaceParams & FaceExtra;
   /** Putaran kedua tangan di dunia (ruang tangan: lihat src/assets/hand.ts), hanya untuk badan yang berjari. */
   readonly handQ = [new T.Quaternion(), new T.Quaternion()] as const;
+  /** Rekaman sudut sendi setelah IK, sebelum pose dipakai oleh pemeran dan propertinya. */
+  recordedPose?: (t: number, pose: WorldPose, hands: readonly T.Quaternion[]) => void;
   readonly elastic: boolean;
   readonly stride: number;
   readonly spot: boolean;
@@ -896,6 +898,7 @@ export class Human {
     if (neck) wp.headC.addScaledVector(vb.set(0, 1, 0).applyQuaternion(chestQ), neck);
     this.squash.body = g('sq'); this.squash.head = g('hsq', 0.4) - clamp(lagF * 0.2, -0.08, 0.08);
     this.squash.hat = this.row(t, FOOT * 2) + g('hat'); this.squash.hatX = -lagF * 30; this.squash.hatT = g('hatT'); this.squash.hatZ = lagL * 30;
+    this.recordedPose?.(t, wp, this.handQ);
     this.mood(t, eye.x, eye.y);
     return wp;
   }

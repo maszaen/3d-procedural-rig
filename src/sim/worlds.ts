@@ -19,7 +19,9 @@ import { buildTown } from './town';
 import type { StaticCollider } from './vehicles/vehiclePhysics';
 import { vehicleSpawn } from './vehicles/catalog';
 import type { VehicleSpawn } from './vehicles/vehicleManager';
-import { MAP_INFO, buildDemoTerrain, createWorldSteps, type World } from './world';
+import { connectReach, bankClearance } from './redrockReach';
+
+import { MAP_INFO, createTownWorldSteps, buildDemoTerrain, createWorldSteps, type World } from './world';
 
 interface WorldDef {
   /** Tulisan di layar muat. */
@@ -38,6 +40,8 @@ interface WorldDef {
   nav?: NavBounds;
 }
 
+// Sisakan dinding barat benteng, jalur kereta, dan jalan ke pasar.
+export const clearedReach = (clear:ClearZone[]) => [...clear, ...bankClearance];
 export const WORLDS: Record<MapBaseId, WorldDef> = {
   empty: { loading: 'Flat ground', build: (scene, _t, spec) => createEmptyWorld(scene, spec) },
   arena: { loading: 'Motion test arena', terrain: () => buildDemoTerrain(), build: (scene, t) => createWorldSteps(scene, t, 'arena') },
@@ -49,6 +53,19 @@ export const WORLDS: Record<MapBaseId, WorldDef> = {
       return t;
     },
     build: (scene, t, _spec, clear) => createWorldSteps(scene, t, 'town', clear),
+    filmClock: true,
+    nav: MAP_INFO.town.nav,
+  },
+  town_v6: {
+    loading: 'Copper Valley',
+    terrain(clear) {
+      const t = new Terrain();
+      buildTown(new Kit(t, false, clearedReach(clear)), true);
+      connectReach(t);
+
+      return t;
+    },
+    build: (scene, t, _spec, clear) => createTownWorldSteps(scene, t, clearedReach(clear), true),
     filmClock: true,
     nav: MAP_INFO.town.nav,
   },

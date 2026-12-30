@@ -2498,10 +2498,10 @@ export class RigmoSession {
       const t = now.get(spot.id);
       if (!t) return spot;
       // Titik lama yang masih di lokasi bawaan pindah ke lokasi yang baru.
-      const old = map.base === 'town' && ((spot.id === 'willowCreek' && spot.x === -82 && spot.z === 206) || (spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) || (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129));
+      const old = (map.base === 'town' || map.base === 'town_v6') && ((spot.id === 'willowCreek' && spot.x === -82 && spot.z === 206) || (spot.id === 'cedarFalls' && spot.x === -65 && spot.z === -148) || (spot.id === 'redFalls' && spot.x === 136.5 && spot.z === -129));
       return old ? t : { ...spot, label: t.label };
     });
-    return map.base === 'town' ? [...spots, ...base.filter((t) => !ids.has(t.id))] : spots;
+    return (map.base === 'town' || map.base === 'town_v6') ? [...spots, ...base.filter((t) => !ids.has(t.id))] : spots;
   }
 
   setStudioMode(mode: StudioModeId) {

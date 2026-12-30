@@ -73,7 +73,7 @@
   "aspect": "16:9",
   "passepartout": 0.86,
   "guides": "thirds",
-  "workCamera": {"eye":[123.19999999999999,172.70000000000002,56.35000000000001],"yaw":0,"pitch":0.25,"dist":6,"target":[149.2,4.7,26.35]},
+  "workCamera": {"eye":[123.19999999999999,169.62,56.35],"yaw":0,"pitch":0.25,"dist":6,"target":[149.2,1.62,26.35]},
   "cameras": [
    {
     "id": "afl_01_jembatan_cam01",
@@ -81,9 +81,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [123.19999999999999,172.70000000000002,56.35000000000001],
+    "eye": [123.19999999999999,169.62,56.35],
     "aimMode": "point",
-    "target": [149.2,4.7,26.35],
+    "target": [149.2,1.62,26.35],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -105,363 +105,363 @@
      {
       "id": "afl_01_jembatan_tk1",
       "frame": 0,
-      "eye": [123.19999999999999,172.70000000000002,56.35000000000001],
+      "eye": [123.19999999999999,169.62,56.35],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk2",
       "frame": 5,
-      "eye": [126.42766646526881,150.70170325351407,52.68122876849067],
+      "eye": [126.42766646526881,147.6217032535,52.6812287685],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk3",
       "frame": 10,
-      "eye": [128.90176554405957,131.96531159250117,49.95997278164819],
+      "eye": [128.90176554405957,128.8853115925,49.9599727816],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk4",
       "frame": 15,
-      "eye": [130.81969482227902,115.96220262876245,47.922214354084545],
+      "eye": [130.81969482227902,112.8822026288,47.9222143541],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk5",
       "frame": 20,
-      "eye": [132.32456636645477,102.25107226540594,46.37936014527044],
+      "eye": [132.32456636645477,99.1710722654,46.3793601453],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk6",
       "frame": 25,
-      "eye": [133.52085123071672,90.46444554405852,45.19593799041789],
+      "eye": [133.52085123071672,87.3844455441,45.1959379904],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk7",
       "frame": 30,
-      "eye": [134.48538194592038,80.2966752769618,44.274033556209844],
+      "eye": [134.48538194592038,77.216675277,44.2740335562],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk8",
       "frame": 35,
-      "eye": [135.27512041391776,71.4936079962526,43.54239275131616],
+      "eye": [135.27512041391776,68.4136079962,43.5423927513],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk9",
       "frame": 40,
-      "eye": [135.93266239973985,63.843859307759985,42.948767502967776],
+      "eye": [135.93266239973985,60.7638593078,42.948767503],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk10",
       "frame": 45,
-      "eye": [136.49014972027823,57.17153608583295,42.45452797061467],
+      "eye": [136.49014972027823,54.0915360858,42.4545279706],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk11",
       "frame": 50,
-      "eye": [136.97205548347594,51.33020744554875,42.03086791550729],
+      "eye": [136.97205548347594,48.2502074455,42.0308679155],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk12",
       "frame": 55,
-      "eye": [137.39716694621535,46.197925456528324,41.6561365916906],
+      "eye": [137.39716694621535,43.1179254565,41.6561365917],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk13",
       "frame": 60,
-      "eye": [137.7799944138441,41.67311173711216,41.313970877971066],
+      "eye": [137.7799944138441,38.5931117371,41.313970878],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk14",
       "frame": 65,
-      "eye": [138.13176910498643,37.67114802909587,40.991996422939465],
+      "eye": [138.13176910498643,34.5911480291,40.9919964229],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk15",
       "frame": 70,
-      "eye": [138.46114832625207,34.12153313828192,40.68093081495046],
+      "eye": [138.46114832625207,31.0415331383,40.680930815],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk16",
       "frame": 75,
-      "eye": [138.7747157500629,30.965493243869382,40.37396542743039],
+      "eye": [138.7747157500629,27.8854932439,40.3739654274],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk17",
       "frame": 80,
-      "eye": [139.07734307946262,28.153956544714674,40.066332991091755],
+      "eye": [139.07734307946262,25.0739565447,40.0663329911],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk18",
       "frame": 85,
-      "eye": [139.37246331448583,25.645825682928688,39.754990435130765],
+      "eye": [139.37246331448583,22.5658256829,39.7549904351],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk19",
       "frame": 90,
-      "eye": [139.66229274908088,23.406501288315084,39.43836477618473],
+      "eye": [139.66229274908088,20.3265012883,39.4383647762],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk20",
       "frame": 95,
-      "eye": [139.94802732039398,21.4066260462251,39.11612594084937],
+      "eye": [139.94802732039398,18.3266260462,39.1161259408],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk21",
       "frame": 100,
-      "eye": [140.23002854628365,19.6210297947118,38.78896510971938],
+      "eye": [140.23002854628365,16.5410297947,38.7889651097],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk22",
       "frame": 105,
-      "eye": [140.5080052882992,18.02786183412125,38.458370100612775],
+      "eye": [140.5080052882992,14.9478618341,38.4583701006],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk23",
       "frame": 110,
-      "eye": [140.78119058732253,16.607897386575456,38.126399529719386],
+      "eye": [140.78119058732253,13.5278973866,38.1263995297],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk24",
       "frame": 115,
-      "eye": [141.04850839096756,15.344002430698676,37.795464119177815],
+      "eye": [141.04850839096756,12.2640024307,37.7954641192],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk25",
       "frame": 120,
-      "eye": [141.30872328059144,14.220736970056752,37.46812623303628],
+      "eye": [141.30872328059144,11.1407369701,37.468126233],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk26",
       "frame": 125,
-      "eye": [141.56056694869457,13.22407313557969,37.146927957639534],
+      "eye": [141.56056694869457,10.1440731356,37.1469279576],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk27",
       "frame": 130,
-      "eye": [141.80283740440598,12.341202749563902,36.834254860581446],
+      "eye": [141.80283740440598,9.2612027496,36.8342548606],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk28",
       "frame": 135,
-      "eye": [142.03446977130824,11.560409619525426,36.53223829531703],
+      "eye": [142.03446977130824,8.4804096195,36.5322382953],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk29",
       "frame": 140,
-      "eye": [142.25458027378517,10.87098462763301,36.2426949737143],
+      "eye": [142.25458027378517,7.7909846276,36.2426949737],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk30",
       "frame": 145,
-      "eye": [142.4624870520335,10.263165885306261,35.967099325326124],
+      "eye": [142.4624870520335,7.1831658853,35.9670993253],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk31",
       "frame": 150,
-      "eye": [142.65771259109877,9.728090939267885,35.706582252646506],
+      "eye": [142.65771259109877,6.6480909393,35.7065822527],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk32",
       "frame": 155,
-      "eye": [142.83997284670357,9.257752482550524,35.461949238349504],
+      "eye": [142.83997284670357,6.1777524825,35.4619492384],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk33",
       "frame": 160,
-      "eye": [143.00915780489535,8.844952749169106,35.23371108706354],
+      "eye": [143.00915780489535,5.7649527492,35.2337110871],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk34",
       "frame": 165,
-      "eye": [143.16530747730826,8.483254545805107,35.02212152849176],
+      "eye": [143.16530747730826,5.4032545458,35.0221215285],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk35",
       "frame": 170,
-      "eye": [143.30858643852486,8.166928710673158,34.82721713337888],
+      "eye": [143.30858643852486,5.0869287107,34.8272171334],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk36",
       "frame": 175,
-      "eye": [143.4392591258514,7.890898834171874,34.64885624356195],
+      "eye": [143.4392591258514,4.8108988342,34.6488562436],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk37",
       "frame": 180,
-      "eye": [143.55766734732057,7.6506845261020375,34.48675473205233],
+      "eye": [143.55766734732057,4.5706845261,34.4867547321],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk38",
       "frame": 185,
-      "eye": [143.6642108273466,7.442344565339922,34.340517311148425],
+      "eye": [143.6642108273466,4.3623445653,34.3405173111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk39",
       "frame": 190,
-      "eye": [143.75933116859076,7.2624210819069885,34.2096637772402],
+      "eye": [143.75933116859076,4.1824210819,34.2096637772],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk40",
       "frame": 195,
-      "eye": [143.84349930827696,7.107885616616029,34.093650036467324],
+      "eye": [143.84349930827696,4.0278856166,34.0936500365],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk41",
       "frame": 200,
-      "eye": [143.9172063733175,6.976087555466748,33.99188402744951],
+      "eye": [143.9172063733175,3.8960875555,33.9918840274],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk42",
       "frame": 205,
-      "eye": [143.9809577672603,6.864705083704617,33.90373677910539],
+      "eye": [143.9809577672603,3.7847050837,33.9037367791],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk43",
       "frame": 210,
-      "eye": [144.03527033620054,6.771698456311663,33.82854883773896],
+      "eye": [144.03527033620054,3.6916984563,33.8285488377],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk44",
       "frame": 215,
-      "eye": [144.08067255638727,6.69526501690466,33.76563217500552],
+      "eye": [144.08067255638727,3.6152650169,33.765632175],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk45",
       "frame": 220,
-      "eye": [144.11770788225837,6.633794956722639,33.71426742210971],
+      "eye": [144.11770788225837,3.5537949567,33.7142674221],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk46",
       "frame": 225,
-      "eye": [144.14694175533853,6.585826158791781,33.673695776188154],
+      "eye": [144.14694175533853,3.5058261588,33.6736957762],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk47",
       "frame": 230,
-      "eye": [144.1689734789244,6.54999531288859,33.6431039472841],
+      "eye": [144.1689734789244,3.4699953129,33.6431039473],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk48",
       "frame": 235,
-      "eye": [144.1844557118532,6.524979991380153,33.62159836325611],
+      "eye": [144.1844557118532,3.4449799914,33.6215983633],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk49",
       "frame": 240,
-      "eye": [144.19412838852656,6.509419860464114,33.608159217255654],
+      "eye": [144.19412838852656,3.4294198605,33.6081592173],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk50",
       "frame": 245,
-      "eye": [144.19888778370864,6.501782850844688,33.601545612715086],
+      "eye": [144.19888778370864,3.4217828508,33.6015456127],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk51","frame":250,"eye":[144.2,6.5,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk52","frame":255,"eye":[144.2,6.5,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk53","frame":260,"eye":[144.2,6.5,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk54","frame":264,"eye":[144.2,6.5,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+     {"id":"afl_01_jembatan_tk51","frame":250,"eye":[144.2,3.42,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk52","frame":255,"eye":[144.2,3.42,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk53","frame":260,"eye":[144.2,3.42,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk54","frame":264,"eye":[144.2,3.42,33.6],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
     ],
     "aimKeys": [
-     {"id":"afl_01_jembatan_tk1_a","frame":0,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk2_a","frame":5,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk3_a","frame":10,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk4_a","frame":15,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk5_a","frame":20,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk6_a","frame":25,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk7_a","frame":30,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk8_a","frame":35,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk9_a","frame":40,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk10_a","frame":45,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk11_a","frame":50,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk12_a","frame":55,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk13_a","frame":60,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk14_a","frame":65,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk15_a","frame":70,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk16_a","frame":75,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk17_a","frame":80,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk18_a","frame":85,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk19_a","frame":90,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk20_a","frame":95,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk21_a","frame":100,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk22_a","frame":105,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk23_a","frame":110,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk24_a","frame":115,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk25_a","frame":120,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk26_a","frame":125,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk27_a","frame":130,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk28_a","frame":135,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk29_a","frame":140,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk30_a","frame":145,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk31_a","frame":150,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk32_a","frame":155,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk33_a","frame":160,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk34_a","frame":165,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk35_a","frame":170,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk36_a","frame":175,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk37_a","frame":180,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk38_a","frame":185,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk39_a","frame":190,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk40_a","frame":195,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk41_a","frame":200,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk42_a","frame":205,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk43_a","frame":210,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk44_a","frame":215,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk45_a","frame":220,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk46_a","frame":225,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk47_a","frame":230,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk48_a","frame":235,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk49_a","frame":240,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk50_a","frame":245,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk51_a","frame":250,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk52_a","frame":255,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk53_a","frame":260,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk54_a","frame":264,"aimMode":"point","target":[149.2,4.7,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+     {"id":"afl_01_jembatan_tk1_a","frame":0,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk2_a","frame":5,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk3_a","frame":10,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk4_a","frame":15,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk5_a","frame":20,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk6_a","frame":25,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk7_a","frame":30,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk8_a","frame":35,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk9_a","frame":40,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk10_a","frame":45,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk11_a","frame":50,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk12_a","frame":55,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk13_a","frame":60,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk14_a","frame":65,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk15_a","frame":70,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk16_a","frame":75,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk17_a","frame":80,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk18_a","frame":85,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk19_a","frame":90,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk20_a","frame":95,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk21_a","frame":100,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk22_a","frame":105,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk23_a","frame":110,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk24_a","frame":115,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk25_a","frame":120,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk26_a","frame":125,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk27_a","frame":130,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk28_a","frame":135,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk29_a","frame":140,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk30_a","frame":145,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk31_a","frame":150,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk32_a","frame":155,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk33_a","frame":160,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk34_a","frame":165,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk35_a","frame":170,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk36_a","frame":175,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk37_a","frame":180,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk38_a","frame":185,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk39_a","frame":190,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk40_a","frame":195,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk41_a","frame":200,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk42_a","frame":205,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk43_a","frame":210,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk44_a","frame":215,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk45_a","frame":220,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk46_a","frame":225,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk47_a","frame":230,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk48_a","frame":235,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk49_a","frame":240,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk50_a","frame":245,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk51_a","frame":250,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk52_a","frame":255,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk53_a","frame":260,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk54_a","frame":264,"aimMode":"point","target":[149.2,1.62,26.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
     ],
     "lensKeys": [],
     "shakeKeys": [],
@@ -474,9 +474,9 @@
     "color": "#A6A6A6",
     "visible": true,
     "locked": false,
-    "eye": [147.83999999999997,5.33,24.64],
+    "eye": [147.83999999999997,2.25,24.64],
     "aimMode": "point",
-    "target": [149.2,5.15,25.8],
+    "target": [149.2,2.07,25.8],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -495,17 +495,17 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk55","frame":264,"eye":[147.83999999999997,5.33,24.64],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk55","frame":264,"eye":[147.83999999999997,2.25,24.64],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk56",
       "frame": 405,
-      "eye": [147.9599574468085,5.310007092198582,24.75995744680851],
+      "eye": [147.9599574468085,2.2300070922,24.7599574468],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
     "aimKeys": [
-     {"id":"afl_01_jembatan_tk55_a","frame":264,"aimMode":"point","target":[149.2,5.15,25.8],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk56_a","frame":405,"aimMode":"point","target":[149.2,5.15,25.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"afl_01_jembatan_tk55_a","frame":264,"aimMode":"point","target":[149.2,2.07,25.8],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk56_a","frame":405,"aimMode":"point","target":[149.2,2.07,25.8],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [
      {"id":"afl_01_jembatan_cam02_lk0","frame":264,"focal":42,"roll":0,"projection":"perspective","curve":{"preset":"linear","bezier":[0,0,1,1]}},
@@ -528,9 +528,9 @@
     "color": "#969696",
     "visible": true,
     "locked": false,
-    "eye": [147.67999999999998,5.25,27.95],
+    "eye": [147.67999999999998,2.17,27.95],
     "aimMode": "point",
-    "target": [149.2,4.74,25.44],
+    "target": [149.2,1.66,25.44],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -549,21 +549,21 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk57","frame":405,"eye":[147.67999999999998,5.25,27.95],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk57","frame":405,"eye":[147.67999999999998,2.17,27.95],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk58",
       "frame": 539,
-      "eye": [147.69999253731342,5.25,28.05995895522388],
+      "eye": [147.69999253731342,2.17,28.0599589552],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
     "aimKeys": [
-     {"id":"afl_01_jembatan_tk57_a","frame":405,"aimMode":"point","target":[149.2,4.74,25.44],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk57_a","frame":405,"aimMode":"point","target":[149.2,1.66,25.44],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk58_a",
       "frame": 539,
       "aimMode": "point",
-      "target": [149.21999253731343,4.799977611940299,25.559955223880596],
+      "target": [149.21999253731343,1.7199776119,25.5599552239],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -578,9 +578,9 @@
     "color": "#C4C4C4",
     "visible": true,
     "locked": false,
-    "eye": [148.73999999999998,6.18,25.66],
+    "eye": [148.73999999999998,3.1,25.66],
     "aimMode": "point",
-    "target": [149.29999999999998,3.96,27.36],
+    "target": [149.29999999999998,0.88,27.36],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -599,11 +599,11 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk59","frame":539,"eye":[148.73999999999998,6.18,25.66],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk59","frame":539,"eye":[148.73999999999998,3.1,25.66],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk60",
       "frame": 627,
-      "eye": [148.76998295454544,6.229971590909091,25.699977272727274],
+      "eye": [148.76998295454544,3.1499715909,25.6999772727],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -612,14 +612,14 @@
       "id": "afl_01_jembatan_tk59_a",
       "frame": 539,
       "aimMode": "point",
-      "target": [149.29999999999998,3.96,27.36],
+      "target": [149.29999999999998,0.88,27.36],
       "curve": {"preset":"linear","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk60_a",
       "frame": 627,
       "aimMode": "point",
-      "target": [149.29999999999998,3.900034090909091,27.459943181818183],
+      "target": [149.29999999999998,0.8200340909,27.4599431818],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -644,9 +644,9 @@
     "color": "#8A8A8A",
     "visible": true,
     "locked": false,
-    "eye": [146.76,5.15,29.7],
+    "eye": [146.76,2.07,29.7],
     "aimMode": "point",
-    "target": [149.2,4.6,26.36],
+    "target": [149.2,1.52,26.36],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -665,21 +665,21 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk61","frame":627,"eye":[146.76,5.15,29.7],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk61","frame":627,"eye":[146.76,2.07,29.7],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk62",
       "frame": 755,
-      "eye": [146.83996875,5.12001171875,29.94990234375],
+      "eye": [146.83996875,2.0400117187,29.9499023437],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
     "aimKeys": [
-     {"id":"afl_01_jembatan_tk61_a","frame":627,"aimMode":"point","target":[149.2,4.6,26.36],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk61_a","frame":627,"aimMode":"point","target":[149.2,1.52,26.36],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk62_a",
       "frame": 755,
       "aimMode": "point",
-      "target": [149.2,4.6,26.59990625],
+      "target": [149.2,1.52,26.59990625],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -694,9 +694,9 @@
     "color": "#B0B0B0",
     "visible": true,
     "locked": false,
-    "eye": [148.28,4.220000000000001,29.35],
+    "eye": [148.28,1.14,29.35],
     "aimMode": "point",
-    "target": [149.23,3.8600000000000003,27.42],
+    "target": [149.23,0.78,27.42],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -715,11 +715,11 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk63","frame":755,"eye":[148.28,4.220000000000001,29.35],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk63","frame":755,"eye":[148.28,1.14,29.35],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk64",
       "frame": 895,
-      "eye": [148.33997857142856,4.200007142857143,29.499946428571427],
+      "eye": [148.33997857142856,1.1200071429,29.4999464286],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -728,14 +728,14 @@
       "id": "afl_01_jembatan_tk63_a",
       "frame": 755,
       "aimMode": "point",
-      "target": [149.23,3.8600000000000003,27.42],
+      "target": [149.23,0.78,27.42],
       "curve": {"preset":"linear","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk64_a",
       "frame": 895,
       "aimMode": "point",
-      "target": [149.23,3.8600000000000003,27.719892857142856],
+      "target": [149.23,0.78,27.7198928571],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -760,9 +760,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [148.17999999999998,5.32,26.52],
+    "eye": [148.17999999999998,2.24,26.52],
     "aimMode": "point",
-    "target": [149.34026287408244,5.228993448202103,27.67566269775454],
+    "target": [149.34026287408244,2.1489934482,27.6756626977],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -781,164 +781,164 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk65","frame":895,"eye":[148.17999999999998,5.32,26.52],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk65","frame":895,"eye":[148.17999999999998,2.24,26.52],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk66",
       "frame": 900,
-      "eye": [148.18138888888888,5.319305555555555,26.52347222222222],
+      "eye": [148.18138888888888,2.2393055556,26.5234722222],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk67",
       "frame": 905,
-      "eye": [148.18277777777777,5.318611111111111,26.526944444444446],
+      "eye": [148.18277777777777,2.2386111111,26.5269444444],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk68",
       "frame": 910,
-      "eye": [148.18416666666664,5.317916666666667,26.530416666666667],
+      "eye": [148.18416666666664,2.2379166667,26.5304166667],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk69",
       "frame": 915,
-      "eye": [148.18555555555554,5.317222222222222,26.53388888888889],
+      "eye": [148.18555555555554,2.2372222222,26.5338888889],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk70",
       "frame": 920,
-      "eye": [148.18694444444444,5.316527777777778,26.53736111111111],
+      "eye": [148.18694444444444,2.2365277778,26.5373611111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk71",
       "frame": 925,
-      "eye": [148.18833333333333,5.315833333333334,26.54083333333333],
+      "eye": [148.18833333333333,2.2358333333,26.5408333333],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk72",
       "frame": 930,
-      "eye": [148.1897222222222,5.315138888888889,26.544305555555557],
+      "eye": [148.1897222222222,2.2351388889,26.5443055556],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk73",
       "frame": 935,
-      "eye": [148.1911111111111,5.314444444444445,26.547777777777778],
+      "eye": [148.1911111111111,2.2344444444,26.5477777778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk74","frame":940,"eye":[148.1925,5.313750000000001,26.55125],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk74","frame":940,"eye":[148.1925,2.23375,26.55125],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk75",
       "frame": 945,
-      "eye": [148.19388888888886,5.313055555555556,26.55472222222222],
+      "eye": [148.19388888888886,2.2330555556,26.5547222222],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk76",
       "frame": 950,
-      "eye": [148.19527777777776,5.3123611111111115,26.558194444444446],
+      "eye": [148.19527777777776,2.2323611111,26.5581944444],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk77",
       "frame": 955,
-      "eye": [148.19666666666666,5.311666666666667,26.561666666666667],
+      "eye": [148.19666666666666,2.2316666667,26.5616666667],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk78",
       "frame": 960,
-      "eye": [148.19805555555556,5.310972222222222,26.56513888888889],
+      "eye": [148.19805555555556,2.2309722222,26.5651388889],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk79",
       "frame": 965,
-      "eye": [148.19944444444442,5.310277777777777,26.56861111111111],
+      "eye": [148.19944444444442,2.2302777778,26.5686111111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk80",
       "frame": 970,
-      "eye": [148.20083333333332,5.309583333333334,26.57208333333333],
+      "eye": [148.20083333333332,2.2295833333,26.5720833333],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk81",
       "frame": 975,
-      "eye": [148.20222222222222,5.308888888888889,26.575555555555557],
+      "eye": [148.20222222222222,2.2288888889,26.5755555556],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk82",
       "frame": 980,
-      "eye": [148.2036111111111,5.308194444444444,26.579027777777778],
+      "eye": [148.2036111111111,2.2281944444,26.5790277778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk83","frame":985,"eye":[148.20499999999998,5.3075,26.5825],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk83","frame":985,"eye":[148.20499999999998,2.2275,26.5825],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk84",
       "frame": 990,
-      "eye": [148.20638888888888,5.306805555555556,26.58597222222222],
+      "eye": [148.20638888888888,2.2268055556,26.5859722222],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk85",
       "frame": 995,
-      "eye": [148.20777777777778,5.306111111111111,26.589444444444446],
+      "eye": [148.20777777777778,2.2261111111,26.5894444444],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk86",
       "frame": 1000,
-      "eye": [148.20916666666665,5.305416666666667,26.592916666666667],
+      "eye": [148.20916666666665,2.2254166667,26.5929166667],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk87",
       "frame": 1005,
-      "eye": [148.21055555555554,5.304722222222223,26.59638888888889],
+      "eye": [148.21055555555554,2.2247222222,26.5963888889],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk88",
       "frame": 1010,
-      "eye": [148.21194444444444,5.304027777777778,26.59986111111111],
+      "eye": [148.21194444444444,2.2240277778,26.5998611111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk89",
       "frame": 1015,
-      "eye": [148.2133333333333,5.303333333333334,26.60333333333333],
+      "eye": [148.2133333333333,2.2233333333,26.6033333333],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk90",
       "frame": 1020,
-      "eye": [148.2147222222222,5.30263888888889,26.606805555555557],
+      "eye": [148.2147222222222,2.2226388889,26.6068055556],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk91",
       "frame": 1025,
-      "eye": [148.2161111111111,5.301944444444445,26.610277777777778],
+      "eye": [148.2161111111111,2.2219444444,26.6102777778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk92","frame":1030,"eye":[148.2175,5.3012500000000005,26.61375],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk92","frame":1030,"eye":[148.2175,2.22125,26.61375],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk93",
       "frame": 1035,
-      "eye": [148.21888888888887,5.300555555555556,26.61722222222222],
+      "eye": [148.21888888888887,2.2205555556,26.6172222222],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk94",
       "frame": 1039,
-      "eye": [148.2199861111111,5.300006944444444,26.619965277777776],
+      "eye": [148.2199861111111,2.2200069444,26.6199652778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -947,210 +947,210 @@
       "id": "afl_01_jembatan_tk65_a",
       "frame": 895,
       "aimMode": "point",
-      "target": [149.34026287408244,5.228993448202103,27.67566269775454],
+      "target": [149.34026287408244,2.1489934482,27.6756626977],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk66_a",
       "frame": 900,
       "aimMode": "point",
-      "target": [149.3482213023334,5.223668587596709,27.696939824508494],
+      "target": [149.3482213023334,2.1436685876,27.6969398245],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk67_a",
       "frame": 905,
       "aimMode": "point",
-      "target": [149.3944314157491,5.209060880960244,27.744476683560315],
+      "target": [149.3944314157491,2.129060881,27.7444766836],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk68_a",
       "frame": 910,
       "aimMode": "point",
-      "target": [149.35784209283244,5.203069920974924,27.79930093455652],
+      "target": [149.35784209283244,2.123069921,27.7993009346],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk69_a",
       "frame": 915,
       "aimMode": "point",
-      "target": [149.3324197167491,5.203067588586777,27.851049368419066],
+      "target": [149.3324197167491,2.1230675886,27.8510493684],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk70_a",
       "frame": 920,
       "aimMode": "point",
-      "target": [149.3203197167491,5.2094465083640085,27.89124338059128],
+      "target": [149.3203197167491,2.1294465084,27.8912433806],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk71_a",
       "frame": 925,
       "aimMode": "point",
-      "target": [149.32316612408243,5.2168681301040944,27.899193607974755],
+      "target": [149.32316612408243,2.1368681301,27.899193608],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk72_a",
       "frame": 930,
       "aimMode": "point",
-      "target": [149.33971081158242,5.223878934600831,27.897351144582842],
+      "target": [149.33971081158242,2.1438789346,27.8973511446],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk73_a",
       "frame": 935,
       "aimMode": "point",
-      "target": [149.34007340365673,5.224038861167388,27.89737315686202],
+      "target": [149.34007340365673,2.1440388612,27.8973731569],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk74_a",
       "frame": 940,
       "aimMode": "point",
-      "target": [149.2876421333417,5.2108454993576245,27.93119896117852],
+      "target": [149.2876421333417,2.1308454994,27.9311989612],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk75_a",
       "frame": 945,
       "aimMode": "point",
-      "target": [149.31339183241576,5.203981560656157,27.97090800116647],
+      "target": [149.31339183241576,2.1239815607,27.9709080012],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk76_a",
       "frame": 950,
       "aimMode": "point",
-      "target": [149.34492615941576,5.202370354975317,28.011758664744004],
+      "target": [149.34492615941576,2.122370355,28.0117586647],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk77_a",
       "frame": 955,
       "aimMode": "point",
-      "target": [149.35850594608243,5.20798951790041,28.042453430760887],
+      "target": [149.35850594608243,2.1279895179,28.0424534308],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk78_a",
       "frame": 960,
       "aimMode": "point",
-      "target": [149.36028081158244,5.215111185208434,28.05076914696343],
+      "target": [149.36028081158244,2.1351111852,28.050769147],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk79_a",
       "frame": 965,
       "aimMode": "point",
-      "target": [149.34266362408243,5.223195012651988,28.047686590359266],
+      "target": [149.34266362408243,2.1431950127,28.0476865904],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk80_a",
       "frame": 970,
       "aimMode": "point",
-      "target": [149.34026287408244,5.226001501845836,28.0388211277345],
+      "target": [149.34026287408244,2.1460015018,28.0388211277],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk81_a",
       "frame": 975,
       "aimMode": "point",
-      "target": [149.34026287408244,5.228993448202103,28.02566269775454],
+      "target": [149.34026287408244,2.1489934482,28.0256626978],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk82_a",
       "frame": 980,
       "aimMode": "point",
-      "target": [149.34026287408244,5.228993448202103,28.02566269775454],
+      "target": [149.34026287408244,2.1489934482,28.0256626978],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk83_a",
       "frame": 985,
       "aimMode": "point",
-      "target": [149.34026287408244,5.228993448202103,28.02566269775454],
+      "target": [149.34026287408244,2.1489934482,28.0256626978],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk84_a",
       "frame": 990,
       "aimMode": "point",
-      "target": [149.3482213023334,5.223668587596709,28.046435506996332],
+      "target": [149.3482213023334,2.1436685876,28.046435507],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk85_a",
       "frame": 995,
       "aimMode": "point",
-      "target": [149.3944314157491,5.209060880960244,28.08777067292202],
+      "target": [149.3944314157491,2.129060881,28.0877706729],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk86_a",
       "frame": 1000,
       "aimMode": "point",
-      "target": [149.35784209283244,5.203069920974924,28.130184143143147],
+      "target": [149.35784209283244,2.123069921,28.1301841431],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk87_a",
       "frame": 1005,
       "aimMode": "point",
-      "target": [149.3324197167491,5.203067588586777,28.168757186381722],
+      "target": [149.3324197167491,2.1230675886,28.1687571864],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk88_a",
       "frame": 1010,
       "aimMode": "point",
-      "target": [149.3203197167491,5.2094465083640085,28.19642222243583],
+      "target": [149.3203197167491,2.1294465084,28.1964222224],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk89_a",
       "frame": 1015,
       "aimMode": "point",
-      "target": [149.32316612408243,5.202615852155507,28.12562893262462],
+      "target": [149.32316612408243,2.1226158522,28.1256289326],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk90_a",
       "frame": 1020,
       "aimMode": "point",
-      "target": [149.33971081158242,5.221840608193417,28.18124192535279],
+      "target": [149.33971081158242,2.1418406082,28.1812419254],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk91_a",
       "frame": 1025,
       "aimMode": "point",
-      "target": [149.34026287408244,5.21474187557863,28.115863486398062],
+      "target": [149.34026287408244,2.1347418756,28.1158634864],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk92_a",
       "frame": 1030,
       "aimMode": "point",
-      "target": [149.34026287408244,5.221752807947391,28.126723518590385],
+      "target": [149.34026287408244,2.1417528079,28.1267235186],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk93_a",
       "frame": 1035,
       "aimMode": "point",
-      "target": [149.34026287408244,5.21955741214679,28.115811334971063],
+      "target": [149.34026287408244,2.1395574122,28.115811335],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk94_a",
       "frame": 1039,
       "aimMode": "point",
-      "target": [149.34026287408244,5.226241679069103,28.153534574469123],
+      "target": [149.34026287408244,2.1462416791,28.1535345745],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -1175,9 +1175,9 @@
     "color": "#A6A6A6",
     "visible": true,
     "locked": false,
-    "eye": [146.57999999999998,5.44,30.05],
+    "eye": [146.57999999999998,2.36,30.05],
     "aimMode": "point",
-    "target": [149.23999999999998,4.800000000000001,26.86],
+    "target": [149.23999999999998,1.72,26.86],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -1196,11 +1196,11 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk95","frame":1039,"eye":[146.57999999999998,5.44,30.05],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk95","frame":1039,"eye":[146.57999999999998,2.36,30.05],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk96",
       "frame": 1122,
-      "eye": [146.8381204819277,5.320867469879518,29.781951807228914],
+      "eye": [146.8381204819277,2.2408674699,29.7819518072],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -1209,14 +1209,14 @@
       "id": "afl_01_jembatan_tk95_a",
       "frame": 1039,
       "aimMode": "point",
-      "target": [149.23999999999998,4.800000000000001,26.86],
+      "target": [149.23999999999998,1.72,26.86],
       "curve": {"preset":"linear","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk96_a",
       "frame": 1122,
       "aimMode": "point",
-      "target": [149.23999999999998,4.839710843373494,26.701156626506023],
+      "target": [149.23999999999998,1.7597108434,26.7011566265],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -1241,9 +1241,9 @@
     "color": "#969696",
     "visible": true,
     "locked": false,
-    "eye": [149.59140504526013,5.300000000000001,26.925008391767587],
+    "eye": [149.59140504526013,2.22,26.9250083918],
     "aimMode": "point",
-    "target": [149.2,5.164182537294805,28.216520975334973],
+    "target": [149.2,2.0841825373,28.2165209753],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -1265,433 +1265,433 @@
      {
       "id": "afl_01_jembatan_tk97",
       "frame": 1122,
-      "eye": [149.59140504526013,5.300000000000001,26.925008391767587],
+      "eye": [149.59140504526013,2.22,26.9250083918],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk98",
       "frame": 1127,
-      "eye": [149.5927429460767,5.299837600905376,26.926117131489057],
+      "eye": [149.5927429460767,2.2198376009,26.9261171315],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk99",
       "frame": 1132,
-      "eye": [149.59657352855626,5.29935840736225,26.929312173698946],
+      "eye": [149.59657352855626,2.2193584074,26.9293121737],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk100",
       "frame": 1137,
-      "eye": [149.6026095036972,5.29857442498174,26.934404595086654],
+      "eye": [149.6026095036972,2.218574425,26.9344045951],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk101",
       "frame": 1142,
-      "eye": [149.61055193509478,5.297497659374967,26.941212197806053],
+      "eye": [149.61055193509478,2.2174976594,26.9412121978],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk102",
       "frame": 1147,
-      "eye": [149.6200961118504,5.2961401161530475,26.949555249211173],
+      "eye": [149.6200961118504,2.2161401162,26.9495552492],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk103",
       "frame": 1152,
-      "eye": [149.63093676111117,5.294513800927103,26.959252803633305],
+      "eye": [149.63093676111117,2.2145138009,26.9592528036],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk104",
       "frame": 1157,
-      "eye": [149.6427726265087,5.292630719308252,26.97011968177865],
+      "eye": [149.6427726265087,2.2126307193,26.9701196818],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk105",
       "frame": 1162,
-      "eye": [149.6553104190656,5.290502876907613,26.981964143644543],
+      "eye": [149.6553104190656,2.2105028769,26.9819641436],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk106",
       "frame": 1167,
-      "eye": [149.6682681311954,5.288142279336306,26.99458625657978],
+      "eye": [149.6682681311954,2.2081422793,26.9945862566],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk107",
       "frame": 1172,
-      "eye": [149.68137769284874,5.285560932205449,27.007776931161143],
+      "eye": [149.68137769284874,2.2055609322,27.0077769312],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk108",
       "frame": 1177,
-      "eye": [149.6943869418077,5.282770841126164,27.02131757399639],
+      "eye": [149.6943869418077,2.2027708411,27.021317574],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk109",
       "frame": 1182,
-      "eye": [149.7070608773554,5.279784011709565,27.034980288575948],
+      "eye": [149.7070608773554,2.1997840117,27.0349802886],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk110",
       "frame": 1187,
-      "eye": [149.7194226674206,5.276612449566775,27.048629147317804],
+      "eye": [149.7194226674206,2.1966124496,27.0486291473],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk111",
       "frame": 1192,
-      "eye": [149.73205965108892,5.273268160308913,27.06237102361516],
+      "eye": [149.73205965108892,2.1932681603,27.0623710236],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk112",
       "frame": 1197,
-      "eye": [149.74558159929813,5.269763149547097,27.076355547909564],
+      "eye": [149.74558159929813,2.1897631496,27.0763555479],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk113",
       "frame": 1202,
-      "eye": [149.76057839298272,5.266109422892446,27.090761883115917],
+      "eye": [149.76057839298272,2.1861094229,27.0907618831],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk114",
       "frame": 1207,
-      "eye": [149.77761932923016,5.26231898595608,27.105804889824327],
+      "eye": [149.77761932923016,2.182318986,27.1058048898],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk115",
       "frame": 1212,
-      "eye": [149.79725165937333,5.258403844349116,27.121744184705594],
+      "eye": [149.79725165937333,2.1784038444,27.1217441847],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk116",
       "frame": 1217,
-      "eye": [149.81999791153982,5.254376003682677,27.138895980931608],
+      "eye": [149.81999791153982,2.1743760037,27.1388959809],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk117",
       "frame": 1222,
-      "eye": [149.8463513966106,5.25024746956788,27.157647579826023],
+      "eye": [149.8463513966106,2.1702474696,27.1576475798],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk118",
       "frame": 1226,
-      "eye": [149.87033996000923,5.246880210763895,27.17411671626438],
+      "eye": [149.87033996000923,2.1668802108,27.1741167163],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk119",
       "frame": 1231,
-      "eye": [149.90430692106926,5.242600682582073,27.197017205379915],
+      "eye": [149.90430692106926,2.1626006826,27.1970172054],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk120",
       "frame": 1236,
-      "eye": [149.94785966137397,5.238188251274339,27.22420354869183],
+      "eye": [149.94785966137397,2.1581882513,27.2242035487],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk121",
       "frame": 1241,
-      "eye": [150.04060164780006,5.233035187091237,27.26924957177668],
+      "eye": [150.04060164780006,2.1530351871,27.2692495718],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk122",
       "frame": 1246,
-      "eye": [150.17720775828735,5.226974165608199,27.345504151044008],
+      "eye": [150.17720775828735,2.1469741656,27.345504151],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk123",
       "frame": 1251,
-      "eye": [150.3371177212121,5.219983976573433,27.464207825734512],
+      "eye": [150.3371177212121,2.1399839766,27.4642078257],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk124",
       "frame": 1256,
-      "eye": [150.4961716338804,5.21204340973514,27.63037898534132],
+      "eye": [150.4961716338804,2.1320434097,27.6303789853],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk125",
       "frame": 1261,
-      "eye": [150.6296481719137,5.2031312548415265,27.83838897708218],
+      "eye": [150.6296481719137,2.1231312548,27.8383889771],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk126",
       "frame": 1266,
-      "eye": [150.71751736803623,5.193226301640797,28.070777717859684],
+      "eye": [150.71751736803623,2.1132263016,28.0707777179],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk127",
       "frame": 1271,
-      "eye": [150.74945086143222,5.182307339881156,28.300973839149187],
+      "eye": [150.74945086143222,2.1023073399,28.3009738391],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk128",
       "frame": 1276,
-      "eye": [150.7245516197875,5.167622636541808,28.526267421718316],
+      "eye": [150.7245516197875,2.0876226365,28.5262674217],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk129",
       "frame": 1281,
-      "eye": [150.63851248212956,5.14507493518174,28.769165378571216],
+      "eye": [150.63851248212956,2.0650749352,28.7691653786],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk130",
       "frame": 1286,
-      "eye": [150.49589578154442,5.117334008570598,28.995131853953133],
+      "eye": [150.49589578154442,2.0373340086,28.9951318539],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk131",
       "frame": 1291,
-      "eye": [150.31654051299893,5.087259492793334,29.176134583494154],
+      "eye": [150.31654051299893,2.0072594928,29.1761345835],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk132",
       "frame": 1296,
-      "eye": [150.13010607011734,5.0577110239349015,29.298623056840377],
+      "eye": [150.13010607011734,1.9777110239,29.2986230568],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk133",
       "frame": 1300,
-      "eye": [149.997039918447,5.036372678078802,29.355130616704376],
+      "eye": [149.997039918447,1.9563726781,29.3551306167],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk134",
       "frame": 1305,
-      "eye": [149.87369584763147,5.014977376608349,29.383174608838143],
+      "eye": [149.87369584763147,1.9349773766,29.3831746088],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk135",
       "frame": 1310,
-      "eye": [149.8119132988393,5.002115103094596,29.379318821357668],
+      "eye": [149.8119132988393,1.9221151031,29.3793188214],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk136",
       "frame": 1315,
-      "eye": [149.77117647994118,4.998324560059228,29.377235598685633],
+      "eye": [149.77117647994118,1.9183245601,29.3772355987],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk137",
       "frame": 1320,
-      "eye": [149.7339938792264,4.995702681946581,29.374351883163783],
+      "eye": [149.7339938792264,1.9157026819,29.3743518832],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk138",
       "frame": 1325,
-      "eye": [149.6997105993839,4.993291976648559,29.369798088335944],
+      "eye": [149.6997105993839,1.9132919767,29.3697980883],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk139",
       "frame": 1330,
-      "eye": [149.6683527920809,4.991090160217654,29.363952202901732],
+      "eye": [149.6683527920809,1.9110901602,29.3639522029],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk140",
       "frame": 1335,
-      "eye": [149.63992304408046,4.989094948706362,29.357174706513987],
+      "eye": [149.63992304408046,1.9090949487,29.3571747065],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk141",
       "frame": 1340,
-      "eye": [149.61440540232172,4.987304058167174,29.349807456553645],
+      "eye": [149.61440540232172,1.9073040582,29.3498074566],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk142",
       "frame": 1345,
-      "eye": [149.59177026423288,4.985715204652582,29.342173003294196],
+      "eye": [149.59177026423288,1.9057152047,29.3421730033],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk143",
       "frame": 1350,
-      "eye": [149.5719791041976,4.98432610421508,29.334574248436855],
+      "eye": [149.5719791041976,1.9043261042,29.3345742484],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk144",
       "frame": 1355,
-      "eye": [149.55498901609042,4.98313447290716,29.32729436296708],
+      "eye": [149.55498901609042,1.9031344729,29.327294363],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk145",
       "frame": 1360,
-      "eye": [149.54075705901903,4.982138026781316,29.320596881995634],
+      "eye": [149.54075705901903,1.9021380268,29.320596882],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk146",
       "frame": 1365,
-      "eye": [149.52924439886567,4.981334481890039,29.314725896488635],
+      "eye": [149.52924439886567,1.9013344819,29.3147258965],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk147",
       "frame": 1370,
-      "eye": [149.52042024192036,4.980721554285823,29.30990626439182],
+      "eye": [149.52042024192036,1.9007215543,29.3099062644],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk148",
       "frame": 1375,
-      "eye": [149.51426555888395,4.980296960021161,29.306343766488855],
+      "eye": [149.51426555888395,1.90029696,29.3063437665],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk149",
       "frame": 1380,
-      "eye": [149.5107765978299,4.9800584151485445,29.304225135321445],
+      "eye": [149.5107765978299,1.9000584151,29.3042251353],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk150",
       "frame": 1386,
-      "eye": [149.5106213343842,4.981738813366949,29.304917329827912],
+      "eye": [149.5106213343842,1.9017388134,29.3049173298],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk151",
       "frame": 1391,
-      "eye": [149.5182594230422,5.0002691129489225,29.318112696321],
+      "eye": [149.5182594230422,1.9202691129,29.3181126963],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk152",
       "frame": 1396,
-      "eye": [149.53361954021827,5.0365354642855396,29.344006050481045],
+      "eye": [149.53361954021827,1.9565354643,29.3440060505],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk153",
       "frame": 1401,
-      "eye": [149.5560066365066,5.087380671061893,29.380350259640558],
+      "eye": [149.5560066365066,2.0073806711,29.3803502596],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk154",
       "frame": 1406,
-      "eye": [149.5847799457581,5.149647536963072,29.42485804783993],
+      "eye": [149.5847799457581,2.069647537,29.4248580478],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk155",
       "frame": 1411,
-      "eye": [149.61925342112832,5.220178865674169,29.475241317706846],
+      "eye": [149.61925342112832,2.1401788657,29.4752413177],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk156",
       "frame": 1416,
-      "eye": [149.65861710304577,5.295817460880274,29.529247553701403],
+      "eye": [149.65861710304577,2.2158174609,29.5292475537],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk157",
       "frame": 1421,
-      "eye": [149.70187982312413,5.373406126266479,29.584693600023222],
+      "eye": [149.70187982312413,2.2934061263,29.5846936],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk158",
       "frame": 1426,
-      "eye": [149.74783313693092,5.4497876655178725,29.639495719539568],
+      "eye": [149.74783313693092,2.3697876655,29.6394957195],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk159",
       "frame": 1431,
-      "eye": [149.79503588943427,5.5218048823195485,29.691693859766424],
+      "eye": [149.79503588943427,2.4418048823,29.6916938598],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk160",
       "frame": 1436,
-      "eye": [149.84181837352668,5.586300580356595,29.739467478015158],
+      "eye": [149.84181837352668,2.5063005804,29.739467478],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk161",
       "frame": 1441,
-      "eye": [149.88630469523417,5.640117563314105,29.781140096906743],
+      "eye": [149.88630469523417,2.5601175633,29.7811400969],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk162",
       "frame": 1448,
-      "eye": [149.94081496438477,5.69150979633741,29.82631824078487],
+      "eye": [149.94081496438477,2.6115097963,29.8263182408],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk163",
       "frame": 1453,
-      "eye": [149.97408513608912,5.710384654136409,29.849346285633544],
+      "eye": [149.97408513608912,2.6303846541,29.8493462856],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk164",
       "frame": 1458,
-      "eye": [150.01105710235544,5.726893722199774,29.87148140537867],
+      "eye": [150.01105710235544,2.6468937222,29.8714814054],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk165",
       "frame": 1463,
-      "eye": [150.04783539700745,5.741313853268867,29.89118766194104],
+      "eye": [150.04783539700745,2.6613138533,29.8911876619],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk166",
       "frame": 1468,
-      "eye": [150.07882514333946,5.752386690471432,29.90636109629444],
+      "eye": [150.07882514333946,2.6723866905,29.9063610963],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk167",
       "frame": 1473,
-      "eye": [150.0981755298248,5.75885387693521,29.915217163042804],
+      "eye": [150.0981755298248,2.6788538769,29.915217163],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk168",
       "frame": 1476,
-      "eye": [150.1015965660939,5.759952705450292,29.916727377020404],
+      "eye": [150.1015965660939,2.6799527054,29.916727377],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -1700,498 +1700,498 @@
       "id": "afl_01_jembatan_tk97_a",
       "frame": 1122,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk98_a",
       "frame": 1127,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk99_a",
       "frame": 1132,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk100_a",
       "frame": 1137,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk101_a",
       "frame": 1142,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk102_a",
       "frame": 1147,
       "aimMode": "point",
-      "target": [149.2,5.164182537294806,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk103_a",
       "frame": 1152,
       "aimMode": "point",
-      "target": [149.2,5.164182537294806,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk104_a",
       "frame": 1157,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk105_a",
       "frame": 1162,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk106_a",
       "frame": 1167,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk107_a",
       "frame": 1172,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk108_a",
       "frame": 1177,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk109_a",
       "frame": 1182,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk110_a",
       "frame": 1187,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk111_a",
       "frame": 1192,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.216520975334973],
+      "target": [149.2,2.0841825373,28.2165209753],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk112_a",
       "frame": 1197,
       "aimMode": "point",
-      "target": [149.2,5.164274973781582,28.219365813570263],
+      "target": [149.2,2.0842749738,28.2193658136],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk113_a",
       "frame": 1202,
       "aimMode": "point",
-      "target": [149.2,5.164515039521693,28.242412300279547],
+      "target": [149.2,2.0845150395,28.2424123003],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk114_a",
       "frame": 1207,
       "aimMode": "point",
-      "target": [149.2,5.164187190061115,28.25734535006882],
+      "target": [149.2,2.0841871901,28.2573453501],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk115_a",
       "frame": 1212,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.257479024665027],
+      "target": [149.2,2.0841825373,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk116_a",
       "frame": 1217,
       "aimMode": "point",
-      "target": [149.2,5.164182537294805,28.257479024665027],
+      "target": [149.2,2.0841825373,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk117_a",
       "frame": 1222,
       "aimMode": "point",
-      "target": [149.2,5.164198974344502,28.25700278507598],
+      "target": [149.2,2.0841989743,28.2570027851],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk118_a",
       "frame": 1226,
       "aimMode": "point",
-      "target": [149.2,5.164397158981053,28.2499467299454],
+      "target": [149.2,2.084397159,28.2499467299],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk119_a",
       "frame": 1231,
       "aimMode": "point",
-      "target": [149.2,5.164538274186051,28.23842316979741],
+      "target": [149.2,2.0845382742,28.2384231698],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk120_a",
       "frame": 1236,
       "aimMode": "point",
-      "target": [149.2,5.164540000000001,28.237000000000002],
+      "target": [149.2,2.08454,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk121_a",
       "frame": 1241,
       "aimMode": "point",
-      "target": [149.1998944837849,5.164179746416593,28.237160622598104],
+      "target": [149.1998944837849,2.0841797464,28.2371606226],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk122_a",
       "frame": 1246,
       "aimMode": "point",
-      "target": [149.1915141948375,5.152403633908424,28.24247758744913],
+      "target": [149.1915141948375,2.0724036339,28.2424775874],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk123_a",
       "frame": 1251,
       "aimMode": "point",
-      "target": [149.18389806191254,5.126414775114792,28.254362329396766],
+      "target": [149.18389806191254,2.0464147751,28.2543623294],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk124_a",
       "frame": 1256,
       "aimMode": "point",
-      "target": [149.18410117033744,5.088985192146218,28.271412888171756],
+      "target": [149.18410117033744,2.0089851921,28.2714128882],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk125_a",
       "frame": 1261,
       "aimMode": "point",
-      "target": [149.18439242549454,5.042446568409198,28.292118275811642],
+      "target": [149.18439242549454,1.9624465684,28.2921182758],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk126_a",
       "frame": 1266,
       "aimMode": "point",
-      "target": [149.18851427844936,4.989361341199438,28.315155157824442],
+      "target": [149.18851427844936,1.9093613412,28.3151551578],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk127_a",
       "frame": 1271,
       "aimMode": "point",
-      "target": [149.18743554171377,4.935025877476488,28.339513078383465],
+      "target": [149.18743554171377,1.8550258775,28.3395130784],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk128_a",
       "frame": 1276,
       "aimMode": "point",
-      "target": [149.1851414967781,4.881250106464104,28.36359528800301],
+      "target": [149.1851414967781,1.8012501065,28.363595288],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk129_a",
       "frame": 1281,
       "aimMode": "point",
-      "target": [149.18785890870538,4.8317519674093585,28.38644794185976],
+      "target": [149.18785890870538,1.7517519674,28.3864479419],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk130_a",
       "frame": 1286,
       "aimMode": "point",
-      "target": [149.19617639706965,4.792704534365475,28.406344862550498],
+      "target": [149.19617639706965,1.7127045344,28.4063448626],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk131_a",
       "frame": 1291,
       "aimMode": "point",
-      "target": [149.19777435078564,4.760249074305724,28.42158243295774],
+      "target": [149.19777435078564,1.6802490743,28.421582433],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk132_a",
       "frame": 1296,
       "aimMode": "point",
-      "target": [149.1988534092005,4.739582338329543,28.431017264875305],
+      "target": [149.1988534092005,1.6595823383,28.4310172649],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk133_a",
       "frame": 1300,
       "aimMode": "point",
-      "target": [149.19035894765727,4.729580808164138,28.433151841839045],
+      "target": [149.19035894765727,1.6495808082,28.4331518418],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk134_a",
       "frame": 1305,
       "aimMode": "point",
-      "target": [149.1908366173883,4.7272643371993786,28.433333266781524],
+      "target": [149.1908366173883,1.6472643372,28.4333332668],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk135_a",
       "frame": 1310,
       "aimMode": "point",
-      "target": [149.1917928021115,4.727274453570773,28.43336],
+      "target": [149.1917928021115,1.6472744536,28.43336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk136_a",
       "frame": 1315,
       "aimMode": "point",
-      "target": [149.19213026383983,4.727265619392557,28.43336],
+      "target": [149.19213026383983,1.6472656194,28.43336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk137_a",
       "frame": 1320,
       "aimMode": "point",
-      "target": [149.19300791579434,4.7275663168228235,28.433351584638828],
+      "target": [149.19300791579434,1.6475663168,28.4333515846],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk138_a",
       "frame": 1325,
       "aimMode": "point",
-      "target": [149.2000977972519,4.7323322649869235,28.433384666430186],
+      "target": [149.2000977972519,1.652332265,28.4333846664],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk139_a",
       "frame": 1330,
       "aimMode": "point",
-      "target": [149.20110553875867,4.73409311670389,28.433521090817557],
+      "target": [149.20110553875867,1.6540931167,28.4335210908],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk140_a",
       "frame": 1335,
       "aimMode": "point",
-      "target": [149.2011719416083,4.7340948905159275,28.433521089121896],
+      "target": [149.2011719416083,1.6540948905,28.4335210891],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk141_a",
       "frame": 1340,
       "aimMode": "point",
-      "target": [149.19216480463382,4.729582643127846,28.433151841839045],
+      "target": [149.19216480463382,1.6495826431,28.4331518418],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk142_a",
       "frame": 1345,
       "aimMode": "point",
-      "target": [149.1921587433301,4.727296937031341,28.433333266781524],
+      "target": [149.1921587433301,1.647296937,28.4333332668],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk143_a",
       "frame": 1350,
       "aimMode": "point",
-      "target": [149.19257990473918,4.727330446986227,28.43336],
+      "target": [149.19257990473918,1.647330447,28.43336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk144_a",
       "frame": 1355,
       "aimMode": "point",
-      "target": [149.1923528694706,4.7273394968480655,28.43336],
+      "target": [149.1923528694706,1.6473394968,28.43336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk145_a",
       "frame": 1360,
       "aimMode": "point",
-      "target": [149.19500612782997,4.729051711600006,28.433317976913347],
+      "target": [149.19500612782997,1.6490517116,28.4333179769],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk146_a",
       "frame": 1365,
       "aimMode": "point",
-      "target": [149.20052738637142,4.733807119136865,28.43349102794912],
+      "target": [149.20052738637142,1.6538071191,28.4334910279],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk147_a",
       "frame": 1370,
       "aimMode": "point",
-      "target": [149.20084676965377,4.734130006180259,28.433987621442718],
+      "target": [149.20084676965377,1.6541300062,28.4339876214],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk148_a",
       "frame": 1375,
       "aimMode": "point",
-      "target": [149.20119365541183,4.733991117839177,28.434435854656172],
+      "target": [149.20119365541183,1.6539911178,28.4344358547],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk149_a",
       "frame": 1380,
       "aimMode": "point",
-      "target": [149.18808767709402,4.727292733493114,28.43400634296918],
+      "target": [149.18808767709402,1.6472927335,28.434006343],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk150_a",
       "frame": 1386,
       "aimMode": "point",
-      "target": [149.19153675483304,4.727287914046075,28.4342],
+      "target": [149.19153675483304,1.647287914,28.4342],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk151_a",
       "frame": 1391,
       "aimMode": "point",
-      "target": [149.2025979854475,4.725172491860434,28.357874599711323],
+      "target": [149.2025979854475,1.6451724919,28.3578745997],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk152_a",
       "frame": 1396,
       "aimMode": "point",
-      "target": [149.23193818700543,4.718663028911488,28.14624508072908],
+      "target": [149.23193818700543,1.6386630289,28.1462450807],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk153_a",
       "frame": 1401,
       "aimMode": "point",
-      "target": [149.28097474223122,4.710428755545715,27.825331465878957],
+      "target": [149.28097474223122,1.6304287555,27.8253314659],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk154_a",
       "frame": 1406,
       "aimMode": "point",
-      "target": [149.3428011982448,4.700066169012571,27.42115377798664],
+      "target": [149.3428011982448,1.620066169,27.421153778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk155_a",
       "frame": 1411,
       "aimMode": "point",
-      "target": [149.41340013505103,4.688238478427761,26.959732039877817],
+      "target": [149.41340013505103,1.6082384784,26.9597320399],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk156_a",
       "frame": 1416,
       "aimMode": "point",
-      "target": [149.48877108690849,4.675608921744792,26.46708627437817],
+      "target": [149.48877108690849,1.5956089217,26.4670862744],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk157_a",
       "frame": 1421,
       "aimMode": "point",
-      "target": [149.56491935033748,4.662842152089354,25.969236504313383],
+      "target": [149.56491935033748,1.5828421521,25.9692365043],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk158_a",
       "frame": 1426,
       "aimMode": "point",
-      "target": [149.63785817963137,4.6506045621218055,25.492202752509147],
+      "target": [149.63785817963137,1.5706045621,25.4922027525],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk159_a",
       "frame": 1431,
       "aimMode": "point",
-      "target": [149.7036096335218,4.639564259938215,25.062005041791146],
+      "target": [149.7036096335218,1.5595642599,25.0620050418],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk160_a",
       "frame": 1436,
       "aimMode": "point",
-      "target": [149.75820406470962,4.630390714567371,24.70466339498506],
+      "target": [149.75820406470962,1.5503907146,24.704663395],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk161_a",
       "frame": 1441,
       "aimMode": "point",
-      "target": [149.79767825977513,4.623754092889314,24.446197834916585],
+      "target": [149.79767825977513,1.5437540929,24.4461978349],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk162_a","frame":1448,"aimMode":"point","target":[149.82,4.62,24.3],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk162_a","frame":1448,"aimMode":"point","target":[149.82,1.54,24.3],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk163_a",
       "frame": 1453,
       "aimMode": "point",
-      "target": [149.8284274781341,4.618314504373178,24.3],
+      "target": [149.8284274781341,1.5383145044,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk164_a",
       "frame": 1458,
       "aimMode": "point",
-      "target": [149.84915451895043,4.6141690962099124,24.3],
+      "target": [149.84915451895043,1.5341690962,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk165_a",
       "frame": 1463,
       "aimMode": "point",
-      "target": [149.87534803206995,4.6089303935860055,24.3],
+      "target": [149.87534803206995,1.5289303936,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk166_a",
       "frame": 1468,
       "aimMode": "point",
-      "target": [149.90017492711368,4.60396501457726,24.3],
+      "target": [149.90017492711368,1.5239650146,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk167_a",
       "frame": 1473,
       "aimMode": "point",
-      "target": [149.9168021137026,4.600639577259475,24.3],
+      "target": [149.9168021137026,1.5206395773,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk168_a",
       "frame": 1476,
       "aimMode": "point",
-      "target": [149.91986421282797,4.600027157434402,24.3],
+      "target": [149.91986421282797,1.5200271574,24.3],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -2234,9 +2234,9 @@
     "color": "#C4C4C4",
     "visible": true,
     "locked": false,
-    "eye": [150.42,4,19.5],
+    "eye": [150.42,0.92,19.5],
     "aimMode": "point",
-    "target": [149.16,3.9400000000000004,24.22],
+    "target": [149.16,0.86,24.22],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -2255,604 +2255,604 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk169","frame":1476,"eye":[150.42,4,19.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk169","frame":1476,"eye":[150.42,0.92,19.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk170",
       "frame": 1481,
-      "eye": [150.42017036676896,4.000425916922403,19.500638875383604],
+      "eye": [150.42017036676896,0.9204259169,19.5006388754],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk171",
       "frame": 1485,
-      "eye": [150.42054045854906,4.001351146372634,19.50202671955895],
+      "eye": [150.42054045854906,0.9213511464,19.5020267196],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk172",
       "frame": 1490,
-      "eye": [150.421272902209,4.0031822555225745,19.50477338328386],
+      "eye": [150.421272902209,0.9231822555,19.5047733833],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk173",
       "frame": 1495,
-      "eye": [150.42228024577295,4.005700614432423,19.508550921648634],
+      "eye": [150.42228024577295,0.9257006144,19.5085509216],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk174",
       "frame": 1500,
-      "eye": [150.4235357999298,4.008839499824518,19.513259249736777],
+      "eye": [150.4235357999298,0.9288394998,19.5132592497],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk175",
       "frame": 1507,
-      "eye": [150.42565975309716,4.014149382742959,19.521224074114436],
+      "eye": [150.42565975309716,0.9341493827,19.5212240741],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk176",
       "frame": 1512,
-      "eye": [150.42740212028784,4.018505300719589,19.527757951079384],
+      "eye": [150.42740212028784,0.9385053007,19.5277579511],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk177",
       "frame": 1517,
-      "eye": [150.42930195441375,4.023254886034418,19.534882329051626],
+      "eye": [150.42930195441375,0.943254886,19.534882329],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk178",
       "frame": 1522,
-      "eye": [150.43133256616392,4.028331415409785,19.54249712311468],
+      "eye": [150.43133256616392,0.9483314154,19.5424971231],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk179",
       "frame": 1525,
-      "eye": [150.4326026037202,4.0315065093005575,19.547259763950837],
+      "eye": [150.4326026037202,0.9515065093,19.547259764],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk180",
       "frame": 1530,
-      "eye": [150.4347869459021,4.036967364755252,19.555451047132877],
+      "eye": [150.4347869459021,0.9569673648,19.5554510471],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk181",
       "frame": 1536,
-      "eye": [150.43748683660937,4.043717091523431,19.565575637285146],
+      "eye": [150.43748683660937,0.9637170915,19.5655756373],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk182",
       "frame": 1541,
-      "eye": [150.43977099681462,4.0494274920365765,19.574141238054864],
+      "eye": [150.43977099681462,0.969427492,19.574141238],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk183",
       "frame": 1546,
-      "eye": [150.442057825951,4.05514456487749,19.582716847316235],
+      "eye": [150.442057825951,0.9751445649,19.5827168473],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk184",
       "frame": 1552,
-      "eye": [150.4447679653537,4.06191991338429,19.592879870076434],
+      "eye": [150.4447679653537,0.9819199134,19.5928798701],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk185",
       "frame": 1557,
-      "eye": [150.44696671976357,4.067416799408921,19.601125199113383],
+      "eye": [150.44696671976357,0.9874167994,19.6011251991],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk186",
       "frame": 1562,
-      "eye": [150.4490827373091,4.072706843272804,19.609060264909203],
+      "eye": [150.4490827373091,0.9927068433,19.6090602649],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk187",
       "frame": 1567,
-      "eye": [150.4510893286793,4.077723321698277,19.616584982547415],
+      "eye": [150.4510893286793,0.9977233217,19.6165849826],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk188",
       "frame": 1572,
-      "eye": [150.45295980456305,4.082399511407679,19.62359926711152],
+      "eye": [150.45295980456305,1.0023995114,19.6235992671],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk189",
       "frame": 1577,
-      "eye": [150.45466747564933,4.08666868912335,19.630003033685025],
+      "eye": [150.45466747564933,1.0066686891,19.6300030337],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk190",
       "frame": 1582,
-      "eye": [150.45618565262703,4.090464131567628,19.635696197351443],
+      "eye": [150.45618565262703,1.0104641316,19.6356961974],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk191",
       "frame": 1587,
-      "eye": [150.45748764618514,4.093719115462853,19.64057867319428],
+      "eye": [150.45748764618514,1.0137191155,19.6405786732],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk192",
       "frame": 1592,
-      "eye": [150.45854676701254,4.0963669175313635,19.644550376297044],
+      "eye": [150.45854676701254,1.0163669175,19.6445503763],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk193",
       "frame": 1597,
-      "eye": [150.45933632579818,4.098340814495499,19.647511221743247],
+      "eye": [150.45933632579818,1.0183408145,19.6475112217],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk194",
       "frame": 1602,
-      "eye": [150.45982963323104,4.099574083077598,19.649361124616398],
+      "eye": [150.45982963323104,1.0195740831,19.6493611246],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk195",
       "frame": 1605,
-      "eye": [150.45997231428797,4.099930785719973,19.649896178579958],
+      "eye": [150.45997231428797,1.0199307857,19.6498961786],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk196",
       "frame": 1611,
-      "eye": [150.47367633763457,4.123506205309444,19.69380701898578],
+      "eye": [150.47367633763457,1.0435062053,19.693807019],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk197",
       "frame": 1616,
-      "eye": [150.52391057779238,4.209846305580669,19.854713569491246],
+      "eye": [150.52391057779238,1.1298463056,19.8547135695],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk198",
       "frame": 1621,
-      "eye": [150.60176049971233,4.343650858880579,20.10407660064108],
+      "eye": [150.60176049971233,1.2636508589,20.1040766006],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk199",
       "frame": 1626,
-      "eye": [150.69736335990794,4.507968274841785,20.410304512205144],
+      "eye": [150.69736335990794,1.4279682748,20.4103045122],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk200",
       "frame": 1631,
-      "eye": [150.80085641489273,4.6858469630969015,20.741805703953318],
+      "eye": [150.80085641489273,1.6058469631,20.7418057039],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk201",
       "frame": 1636,
-      "eye": [150.90237692118023,4.86033533327854,21.06698857565546],
+      "eye": [150.90237692118023,1.7803353333,21.0669885757],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk202",
       "frame": 1641,
-      "eye": [150.99206213528396,5.014481795019314,21.354261527081448],
+      "eye": [150.99206213528396,1.934481795,21.3542615271],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk203",
       "frame": 1646,
-      "eye": [151.06004931371743,5.131334757951837,21.572032958001152],
+      "eye": [151.06004931371743,2.0513347579,21.572032958],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk204",
       "frame": 1651,
-      "eye": [151.09647571299416,5.193942631708721,21.688711268184434],
+      "eye": [151.09647571299416,2.1139426317,21.6887112682],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk205",
       "frame": 1656,
-      "eye": [151.1023611111111,5.204722222222222,21.737384259259258],
+      "eye": [151.1023611111111,2.1247222222,21.7373842593],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk206",
       "frame": 1661,
-      "eye": [151.1151440329218,5.230288065843622,21.939780521262],
+      "eye": [151.1151440329218,2.1502880658,21.9397805213],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk207",
       "frame": 1666,
-      "eye": [151.13564300411522,5.271286008230453,22.26434756515775],
+      "eye": [151.13564300411522,2.1912860082,22.2643475652],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk208","frame":1671,"eye":[151.16,5.32,22.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk208","frame":1671,"eye":[151.16,2.24,22.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk209",
       "frame": 1676,
-      "eye": [151.18435699588477,5.368713991769548,23.03565243484225],
+      "eye": [151.18435699588477,2.2887139918,23.0356524348],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk210",
       "frame": 1681,
-      "eye": [151.20485596707817,5.409711934156379,23.360219478737996],
+      "eye": [151.20485596707817,2.3297119342,23.3602194787],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk211",
       "frame": 1686,
-      "eye": [151.21763888888887,5.435277777777778,23.56261574074074],
+      "eye": [151.21763888888887,2.3552777778,23.5626157407],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk212",
       "frame": 1693,
-      "eye": [151.2219437037037,5.439028148148148,23.603887407407406],
+      "eye": [151.2219437037037,2.3590281481,23.6038874074],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk213",
       "frame": 1698,
-      "eye": [151.22863999999998,5.4356800000000005,23.61728],
+      "eye": [151.22863999999998,2.35568,23.61728],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk214",
       "frame": 1703,
-      "eye": [151.23800296296295,5.4309985185185194,23.636005925925925],
+      "eye": [151.23800296296295,2.3509985185,23.6360059259],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk215",
       "frame": 1708,
-      "eye": [151.24781037037036,5.426094814814816,23.65562074074074],
+      "eye": [151.24781037037036,2.3460948148,23.6556207407],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk216",
       "frame": 1713,
-      "eye": [151.25583999999998,5.42208,23.671680000000002],
+      "eye": [151.25583999999998,2.34208,23.67168],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk217","frame":1719,"eye":[151.25995264,5.42002368,23.67990528],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+     {"id":"afl_01_jembatan_tk217","frame":1719,"eye":[151.25995264,2.34002368,23.67990528],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
     ],
     "aimKeys": [
      {
       "id": "afl_01_jembatan_tk169_a",
       "frame": 1476,
       "aimMode": "point",
-      "target": [149.16,3.9400000000000004,24.22],
+      "target": [149.16,0.86,24.22],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk170_a","frame":1481,"aimMode":"point","target":[149.16,3.95,24.22],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk170_a","frame":1481,"aimMode":"point","target":[149.16,0.87,24.22],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk171_a",
       "frame": 1485,
       "aimMode": "point",
-      "target": [149.16,3.9594400000000003,24.22],
+      "target": [149.16,0.87944,24.22],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk172_a",
       "frame": 1490,
       "aimMode": "point",
-      "target": [149.1948610067618,4.0384372652141245,24.287978963185573],
+      "target": [149.1948610067618,0.9584372652,24.2879789632],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk173_a",
       "frame": 1495,
       "aimMode": "point",
-      "target": [149.30605559729526,4.28862509391435,24.50480841472577],
+      "target": [149.30605559729526,1.2086250939,24.5048084147],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk174_a",
       "frame": 1500,
       "aimMode": "point",
-      "target": [149.43978963185575,4.589526671675432,24.76558978211871],
+      "target": [149.43978963185575,1.5095266717,24.7655897821],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk175_a",
       "frame": 1507,
       "aimMode": "point",
-      "target": [149.5575957926371,4.854590533433509,24.995311795642372],
+      "target": [149.5575957926371,1.7745905334,24.9953117956],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk176_a",
       "frame": 1512,
       "aimMode": "point",
-      "target": [149.55719926725016,4.86,25],
+      "target": [149.55719926725016,1.78,25],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk177_a",
       "frame": 1517,
       "aimMode": "point",
-      "target": [149.54911866476692,4.86,25],
+      "target": [149.54911866476692,1.78,25],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk178_a",
       "frame": 1522,
       "aimMode": "point",
-      "target": [149.5416486871565,4.86,25],
+      "target": [149.5416486871565,1.78,25],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk179_a","frame":1525,"aimMode":"point","target":[149.54,4.86,25],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk179_a","frame":1525,"aimMode":"point","target":[149.54,1.78,25],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk180_a",
       "frame": 1530,
       "aimMode": "point",
-      "target": [149.3218287037037,4.769722222222223,25.90277777777778],
+      "target": [149.3218287037037,1.6897222222,25.9027777778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk181_a",
       "frame": 1536,
       "aimMode": "point",
-      "target": [148.97141203703703,4.624722222222222,27.352777777777778],
+      "target": [148.97141203703703,1.5447222222,27.3527777778],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk182_a",
       "frame": 1541,
       "aimMode": "point",
-      "target": [148.9670162962963,4.627016296296296,27.4],
+      "target": [148.9670162962963,1.5470162963,27.4],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk183_a",
       "frame": 1546,
       "aimMode": "point",
-      "target": [148.98592,4.64592,27.4],
+      "target": [148.98592,1.56592,27.4],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk184_a","frame":1552,"aimMode":"point","target":[149,4.66,27.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk184_a","frame":1552,"aimMode":"point","target":[149,1.58,27.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk185_a",
       "frame": 1557,
       "aimMode": "point",
-      "target": [149.0749426847213,4.871008151966709,27.760744368392658],
+      "target": [149.0749426847213,1.791008152,27.7607443684],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk186_a",
       "frame": 1562,
       "aimMode": "point",
-      "target": [149.2150404184143,5.152404024960411,28.212182524132857],
+      "target": [149.2150404184143,2.072404025,28.2121825241],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk187_a",
       "frame": 1567,
       "aimMode": "point",
-      "target": [149.21391775284928,5.164366485379425,28.234280041920197],
+      "target": [149.21391775284928,2.0843664854,28.2342800419],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk188_a",
       "frame": 1572,
       "aimMode": "point",
-      "target": [149.1443763698308,5.164366485379425,28.264619958079805],
+      "target": [149.1443763698308,2.0843664854,28.2646199581],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk189_a",
       "frame": 1577,
       "aimMode": "point",
-      "target": [149.1386759382704,5.164169850566678,28.26707492690957],
+      "target": [149.1386759382704,2.0841698506,28.2670749269],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk190_a",
       "frame": 1582,
       "aimMode": "point",
-      "target": [149.1816354401042,5.164886631251182,28.245352979496044],
+      "target": [149.1816354401042,2.0848866313,28.2453529795],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk191_a",
       "frame": 1587,
       "aimMode": "point",
-      "target": [149.2019012982028,5.164427204642363,28.235123415422432],
+      "target": [149.2019012982028,2.0844272046,28.2351234154],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk192_a",
       "frame": 1592,
       "aimMode": "point",
-      "target": [149.33426780286587,5.103400686090995,27.447258080179054],
+      "target": [149.33426780286587,2.0234006861,27.4472580802],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk193_a",
       "frame": 1597,
       "aimMode": "point",
-      "target": [149.61299818173578,4.975630612524728,25.798938831863037],
+      "target": [149.61299818173578,1.8956306125,25.7989388319],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk194_a",
       "frame": 1602,
       "aimMode": "point",
-      "target": [149.86518518518517,4.86410138663935,24.360804861093772],
+      "target": [149.86518518518517,1.7841013866,24.3608048611],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk195_a","frame":1605,"aimMode":"point","target":[149.92,4.84,24.05],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk195_a","frame":1605,"aimMode":"point","target":[149.92,1.76,24.05],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk196_a",
       "frame": 1611,
       "aimMode": "point",
-      "target": [149.97062499999998,4.8568750000000005,24.0921875],
+      "target": [149.97062499999998,1.776875,24.0921875],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk197_a",
       "frame": 1616,
       "aimMode": "point",
-      "target": [149.9738449012823,4.867474048442906,24.141766741298596],
+      "target": [149.9738449012823,1.7874740484,24.1417667413],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk198_a",
       "frame": 1621,
       "aimMode": "point",
-      "target": [149.94078974150213,4.907612456747405,24.3660696112355],
+      "target": [149.94078974150213,1.8276124567,24.3660696112],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk199_a",
       "frame": 1626,
       "aimMode": "point",
-      "target": [149.88849989822918,4.971107266435986,24.720893547730512],
+      "target": [149.88849989822918,1.8911072664,24.7208935477],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk200_a",
       "frame": 1631,
       "aimMode": "point",
-      "target": [149.8276613067372,5.044982698961938,25.13372684714024],
+      "target": [149.8276613067372,1.964982699,25.1337268471],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk201_a",
       "frame": 1636,
       "aimMode": "point",
-      "target": [149.7689599023,5.116262975778547,25.532057805821292],
+      "target": [149.7689599023,2.0362629758,25.5320578058],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk202_a",
       "frame": 1641,
       "aimMode": "point",
-      "target": [149.72308162019132,5.171972318339101,25.843374720130267],
+      "target": [149.72308162019132,2.0919723183,25.8433747201],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk203_a",
       "frame": 1646,
       "aimMode": "point",
-      "target": [149.70071239568492,5.199134948096886,25.995165886423774],
+      "target": [149.70071239568492,2.1191349481,25.9951658864],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk204_a",
       "frame": 1651,
       "aimMode": "point",
-      "target": [149.69286470143612,5.194393693985531,26.030579850988016],
+      "target": [149.69286470143612,2.114393694,26.030579851],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk205_a",
       "frame": 1656,
       "aimMode": "point",
-      "target": [149.6669387755102,5.1740233236151605,26.141690962099126],
+      "target": [149.6669387755102,2.0940233236,26.1416909621],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk206_a",
       "frame": 1661,
       "aimMode": "point",
-      "target": [149.6274074074074,5.142962962962963,26.31111111111111],
+      "target": [149.6274074074074,2.062962963,26.3111111111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk207_a",
       "frame": 1666,
       "aimMode": "point",
-      "target": [149.5799395313681,5.105666774646367,26.514544865565274],
+      "target": [149.5799395313681,2.0256667746,26.5145448656],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk208_a",
       "frame": 1671,
       "aimMode": "point",
-      "target": [149.53020408163263,5.066588921282799,26.727696793002917],
+      "target": [149.53020408163263,1.9865889213,26.727696793],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk209_a",
       "frame": 1676,
       "aimMode": "point",
-      "target": [149.4838699924414,5.030183565489688,26.92627146096534],
+      "target": [149.4838699924414,1.9501835655,26.926271461],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk210_a",
       "frame": 1681,
       "aimMode": "point",
-      "target": [149.44660619803477,5.000904869884462,27.085973436993847],
+      "target": [149.44660619803477,1.9209048699,27.085973437],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk211_a",
       "frame": 1686,
       "aimMode": "point",
-      "target": [149.42408163265304,4.983206997084548,27.182507288629736],
+      "target": [149.42408163265304,1.9032069971,27.1825072886],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk212_a",
       "frame": 1693,
       "aimMode": "point",
-      "target": [149.41902814814813,4.9809718518518515,27.20485925925926],
+      "target": [149.41902814814813,1.9009718518,27.2048592593],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk213_a",
       "frame": 1698,
       "aimMode": "point",
-      "target": [149.41567999999998,4.98432,27.2216],
+      "target": [149.41567999999998,1.90432,27.2216],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk214_a",
       "frame": 1703,
       "aimMode": "point",
-      "target": [149.4109985185185,4.989001481481482,27.245007407407407],
+      "target": [149.4109985185185,1.9090014815,27.2450074074],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk215_a",
       "frame": 1708,
       "aimMode": "point",
-      "target": [149.4060948148148,4.993905185185185,27.269525925925926],
+      "target": [149.4060948148148,1.9139051852,27.2695259259],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk216_a",
       "frame": 1713,
       "aimMode": "point",
-      "target": [149.40207999999998,4.997920000000001,27.2896],
+      "target": [149.40207999999998,1.91792,27.2896],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk217_a",
       "frame": 1719,
       "aimMode": "point",
-      "target": [149.40002367999998,4.99997632,27.2998816],
+      "target": [149.40002367999998,1.91997632,27.2998816],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -2922,9 +2922,9 @@
     "color": "#8A8A8A",
     "visible": true,
     "locked": false,
-    "eye": [152.92,5.04,27.16],
+    "eye": [152.92,1.96,27.16],
     "aimMode": "point",
-    "target": [149.79999999999998,4.78,26.72],
+    "target": [149.79999999999998,1.7,26.72],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -2943,211 +2943,211 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk218","frame":1719,"eye":[152.92,5.04,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk218","frame":1719,"eye":[152.92,1.96,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk219",
       "frame": 1724,
-      "eye": [152.88238425925925,5.032476851851852,27.16752314814815],
+      "eye": [152.88238425925925,1.9524768519,27.1675231482],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk220","frame":1731,"eye":[152.82,5.0200000000000005,27.18],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk220","frame":1731,"eye":[152.82,1.94,27.18],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk221",
       "frame": 1736,
-      "eye": [152.73711999999998,5.0071200000000005,27.19848],
+      "eye": [152.73711999999998,1.92712,27.19848],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk222","frame":1741,"eye":[152.51216,4.972160000000001,27.24864],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk222","frame":1741,"eye":[152.51216,1.89216,27.24864],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk223",
       "frame": 1746,
-      "eye": [152.18063999999998,4.920640000000001,27.32256],
+      "eye": [152.18063999999998,1.84064,27.32256],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk224","frame":1751,"eye":[151.77808,4.85808,27.41232],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk225","frame":1756,"eye":[151.33999999999997,4.79,27.51],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk224","frame":1751,"eye":[151.77808,1.77808,27.41232],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk225","frame":1756,"eye":[151.33999999999997,1.71,27.51],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk226",
       "frame": 1761,
-      "eye": [150.90192,4.721920000000001,27.607680000000002],
+      "eye": [150.90192,1.64192,27.60768],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk227","frame":1766,"eye":[150.49936,4.65936,27.69744],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk228","frame":1771,"eye":[150.16783999999998,4.60784,27.77136],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk229","frame":1776,"eye":[149.94288,4.5728800000000005,27.82152],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk227","frame":1766,"eye":[150.49936,1.57936,27.69744],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk228","frame":1771,"eye":[150.16783999999998,1.52784,27.77136],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk229","frame":1776,"eye":[149.94288,1.49288,27.82152],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk230",
       "frame": 1781,
-      "eye": [149.85999999999999,4.5600000000000005,27.84],
+      "eye": [149.85999999999999,1.48,27.84],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk231",
       "frame": 1786,
-      "eye": [149.86051917387346,4.5600000000000005,27.83740413063268],
+      "eye": [149.86051917387346,1.48,27.8374041306],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk232",
       "frame": 1791,
-      "eye": [149.86193445607645,4.5600000000000005,27.83032771961766],
+      "eye": [149.86193445607645,1.48,27.8303277196],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk233",
       "frame": 1796,
-      "eye": [149.86403248748292,4.5600000000000005,27.819837562585345],
+      "eye": [149.86403248748292,1.48,27.8198375626],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk234",
       "frame": 1801,
-      "eye": [149.86659990896675,4.5600000000000005,27.807000455166136],
+      "eye": [149.86659990896675,1.48,27.8070004552],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk235",
       "frame": 1806,
-      "eye": [149.8694233614019,4.5600000000000005,27.79288319299044],
+      "eye": [149.8694233614019,1.48,27.792883193],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk236",
       "frame": 1811,
-      "eye": [149.87228948566226,4.5600000000000005,27.778552571688667],
+      "eye": [149.87228948566226,1.48,27.7785525717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk237",
       "frame": 1816,
-      "eye": [149.87498492262173,4.5600000000000005,27.765075386891215],
+      "eye": [149.87498492262173,1.48,27.7650753869],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk238",
       "frame": 1821,
-      "eye": [149.8772963131543,4.5600000000000005,27.753518434228493],
+      "eye": [149.8772963131543,1.48,27.7535184342],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk239",
       "frame": 1826,
-      "eye": [149.8790102981338,4.5600000000000005,27.744948509330907],
+      "eye": [149.8790102981338,1.48,27.7449485093],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk240",
       "frame": 1829,
-      "eye": [149.87966317705963,4.5600000000000005,27.741684114701865],
+      "eye": [149.87966317705963,1.48,27.7416841147],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk241",
       "frame": 1834,
-      "eye": [149.8800070374784,4.5600000000000005,27.739936662694173],
+      "eye": [149.8800070374784,1.48,27.7399366627],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk242",
       "frame": 1839,
-      "eye": [149.8802441029013,4.5600000000000005,27.737803073888387],
+      "eye": [149.8802441029013,1.48,27.7378030739],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk243",
       "frame": 1844,
-      "eye": [149.8807893790581,4.5600000000000005,27.732895588477028],
+      "eye": [149.8807893790581,1.48,27.7328955885],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk244",
       "frame": 1849,
-      "eye": [149.88160433960712,4.5600000000000005,27.725560943535793],
+      "eye": [149.88160433960712,1.48,27.7255609435],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk245",
       "frame": 1854,
-      "eye": [149.88265045820663,4.5600000000000005,27.71614587614038],
+      "eye": [149.88265045820663,1.48,27.7161458761],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk246",
       "frame": 1859,
-      "eye": [149.88388920851483,4.5600000000000005,27.704997123366482],
+      "eye": [149.88388920851483,1.48,27.7049971234],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk247",
       "frame": 1864,
-      "eye": [149.88528206419002,4.5600000000000005,27.6924614222898],
+      "eye": [149.88528206419002,1.48,27.6924614223],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk248",
       "frame": 1869,
-      "eye": [149.88679049889043,4.5600000000000005,27.678885509986028],
+      "eye": [149.88679049889043,1.48,27.67888551],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk249",
       "frame": 1874,
-      "eye": [149.88837598627433,4.5600000000000005,27.664616123530863],
+      "eye": [149.88837598627433,1.48,27.6646161235],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk250","frame":1879,"eye":[149.89,4.5600000000000005,27.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk250","frame":1879,"eye":[149.89,1.48,27.65],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk251",
       "frame": 1884,
-      "eye": [149.89162401372565,4.5600000000000005,27.635383876469138],
+      "eye": [149.89162401372565,1.48,27.6353838765],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk252",
       "frame": 1889,
-      "eye": [149.89320950110954,4.5600000000000005,27.621114490013973],
+      "eye": [149.89320950110954,1.48,27.62111449],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk253",
       "frame": 1893,
-      "eye": [149.89442426234896,4.5600000000000005,27.61018163885921],
+      "eye": [149.89442426234896,1.48,27.6101816389],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk254",
       "frame": 1898,
-      "eye": [149.89584331593653,4.5600000000000005,27.59741015657105],
+      "eye": [149.89584331593653,1.48,27.5974101566],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk255",
       "frame": 1903,
-      "eye": [149.89711596942547,4.5600000000000005,27.585956275170542],
+      "eye": [149.89711596942547,1.48,27.5859562752],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk256",
       "frame": 1908,
-      "eye": [149.89820369647407,4.5600000000000005,27.576166731733377],
+      "eye": [149.89820369647407,1.48,27.5761667317],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk257",
       "frame": 1913,
-      "eye": [149.8990679707405,4.5600000000000005,27.56838826333525],
+      "eye": [149.8990679707405,1.48,27.5683882633],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk258",
       "frame": 1918,
-      "eye": [149.89967026588312,4.5600000000000005,27.56296760705186],
+      "eye": [149.89967026588312,1.48,27.562967607],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk259",
       "frame": 1925,
-      "eye": [149.8999974591107,4.5600000000000005,27.560022868003617],
+      "eye": [149.8999974591107,1.48,27.560022868],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3156,294 +3156,294 @@
       "id": "afl_01_jembatan_tk218_a",
       "frame": 1719,
       "aimMode": "point",
-      "target": [149.79999999999998,4.78,26.72],
+      "target": [149.79999999999998,1.7,26.72],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk219_a",
       "frame": 1724,
       "aimMode": "point",
-      "target": [149.79999999999998,4.78,26.72],
+      "target": [149.79999999999998,1.7,26.72],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk220_a",
       "frame": 1731,
       "aimMode": "point",
-      "target": [149.79999999999998,4.78,26.72],
+      "target": [149.79999999999998,1.7,26.72],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk221_a",
       "frame": 1736,
       "aimMode": "point",
-      "target": [149.8090214160321,4.783970313142106,26.676423895958678],
+      "target": [149.8090214160321,1.7039703131,26.676423896],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk222_a",
       "frame": 1741,
       "aimMode": "point",
-      "target": [149.83341140506374,4.794640529711515,26.55935742694865],
+      "target": [149.83341140506374,1.7146405297,26.559357427],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk223_a",
       "frame": 1746,
       "aimMode": "point",
-      "target": [149.8749237056491,4.810149565422866,26.391055933893426],
+      "target": [149.8749237056491,1.7301495654,26.3910559339],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk224_a",
       "frame": 1751,
       "aimMode": "point",
-      "target": [149.9307317535219,4.828636335990796,26.192374418613944],
+      "target": [149.9307317535219,1.748636336,26.1923744186],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk225_a",
       "frame": 1756,
       "aimMode": "point",
-      "target": [149.98409968880864,4.848239757129942,25.979915384506537],
+      "target": [149.98409968880864,1.7682397571,25.9799153845],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk226_a",
       "frame": 1761,
       "aimMode": "point",
-      "target": [150.03472188651816,4.867098744554944,25.77530456187464],
+      "target": [150.03472188651816,1.7870987446,25.7753045619],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk227_a",
       "frame": 1766,
       "aimMode": "point",
-      "target": [150.07095609557248,4.883352213980439,25.596701726602735],
+      "target": [150.07095609557248,1.803352214,25.5967017266],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk228_a",
       "frame": 1771,
       "aimMode": "point",
-      "target": [150.0873992881742,4.895139081121066,25.464174176560615],
+      "target": [150.0873992881742,1.8151390811,25.4641741766],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk229_a",
       "frame": 1776,
       "aimMode": "point",
-      "target": [150.09460870032999,4.900598261691461,25.40266875194718],
+      "target": [150.09460870032999,1.8205982617,25.402668752],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk230_a",
       "frame": 1781,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk231_a",
       "frame": 1786,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk232_a",
       "frame": 1791,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk233_a",
       "frame": 1796,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk234_a",
       "frame": 1801,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk235_a",
       "frame": 1806,
       "aimMode": "point",
-      "target": [150.0949723202754,4.900767,25.40081071704309],
+      "target": [150.0949723202754,1.820767,25.400810717],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk236_a",
       "frame": 1811,
       "aimMode": "point",
-      "target": [150.09441101516344,4.90076682107438,25.401430550673766],
+      "target": [150.09441101516344,1.8207668211,25.4014305507],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk237_a",
       "frame": 1816,
       "aimMode": "point",
-      "target": [150.08096734273303,4.900655611008469,25.416275747381864],
+      "target": [150.08096734273303,1.820655611,25.4162757474],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk238_a",
       "frame": 1821,
       "aimMode": "point",
-      "target": [150.05997353600824,4.9000713374915295,25.43945457186813],
+      "target": [150.05997353600824,1.8200713375,25.4394545719],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk239_a",
       "frame": 1826,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk240_a",
       "frame": 1829,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk241_a",
       "frame": 1834,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk242_a",
       "frame": 1839,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk243_a",
       "frame": 1844,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk244_a",
       "frame": 1849,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk245_a",
       "frame": 1854,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk246_a",
       "frame": 1859,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk247_a",
       "frame": 1864,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk248_a",
       "frame": 1869,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk249_a",
       "frame": 1874,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk250_a",
       "frame": 1879,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk251_a",
       "frame": 1884,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk252_a",
       "frame": 1889,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk253_a",
       "frame": 1893,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk254_a",
       "frame": 1898,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk255_a",
       "frame": 1903,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk256_a",
       "frame": 1908,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk257_a",
       "frame": 1913,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk258_a",
       "frame": 1918,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk259_a",
       "frame": 1925,
       "aimMode": "point",
-      "target": [150.0535356936989,4.899791855994877,25.446560845561265],
+      "target": [150.0535356936989,1.819791856,25.4465608456],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3486,9 +3486,9 @@
     "color": "#B0B0B0",
     "visible": true,
     "locked": false,
-    "eye": [150.2,5.220000000000001,27.12],
+    "eye": [150.2,2.14,27.12],
     "aimMode": "point",
-    "target": [149.2,5.14454,28.237000000000002],
+    "target": [149.2,2.06454,28.237],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -3507,108 +3507,108 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk260","frame":1925,"eye":[150.2,5.220000000000001,27.12],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk260","frame":1925,"eye":[150.2,2.14,27.12],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk261",
       "frame": 1930,
-      "eye": [150.19863359907947,5.21965839976987,27.120683200460263],
+      "eye": [150.19863359907947,2.1396583998,27.1206832005],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk262",
       "frame": 1935,
-      "eye": [150.19473987014052,5.218684967535136,27.122630064929727],
+      "eye": [150.19473987014052,2.1386849675,27.1226300649],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk263",
       "frame": 1940,
-      "eye": [150.18862702391715,5.217156755979289,27.125686488041424],
+      "eye": [150.18862702391715,2.137156756,27.125686488],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk264",
       "frame": 1945,
-      "eye": [150.18060327114324,5.215150817785814,27.12969836442837],
+      "eye": [150.18060327114324,2.1351508178,27.1296983644],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk265",
       "frame": 1950,
-      "eye": [150.1709768225528,5.212744205638202,27.134511588723598],
+      "eye": [150.1709768225528,2.1327442056,27.1345115887],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk266",
       "frame": 1955,
-      "eye": [150.16005588887975,5.210013972219939,27.139972055560122],
+      "eye": [150.16005588887975,2.1300139722,27.1399720556],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk267",
       "frame": 1960,
-      "eye": [150.14814868085804,5.207037170214515,27.14592565957097],
+      "eye": [150.14814868085804,2.1270371702,27.1459256596],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk268",
       "frame": 1965,
-      "eye": [150.13556340922165,5.203890852305417,27.15221829538917],
+      "eye": [150.13556340922165,2.1238908523,27.1522182954],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk269","frame":1971,"eye":[150.11999999999998,5.2,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk269","frame":1971,"eye":[150.11999999999998,2.12,27.16],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk270",
       "frame": 1976,
-      "eye": [150.10700789019478,5.1967519725486975,27.166496054902606],
+      "eye": [150.10700789019478,2.1167519725,27.1664960549],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk271",
       "frame": 1981,
-      "eye": [150.09432399112353,5.193580997780883,27.172838004438233],
+      "eye": [150.09432399112353,2.1135809978,27.1728380044],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk272",
       "frame": 1986,
-      "eye": [150.08225651352018,5.1905641283800446,27.17887174323991],
+      "eye": [150.08225651352018,2.1105641284,27.1788717432],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk273",
       "frame": 1991,
-      "eye": [150.07111366811867,5.187778417029671,27.18444316594066],
+      "eye": [150.07111366811867,2.107778417,27.1844431659],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk274",
       "frame": 1996,
-      "eye": [150.06120366565298,5.185300916413249,27.1893981671735],
+      "eye": [150.06120366565298,2.1053009164,27.1893981672],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk275",
       "frame": 2001,
-      "eye": [150.05283471685706,5.183208679214268,27.193582641571464],
+      "eye": [150.05283471685706,2.1032086792,27.1935826416],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk276",
       "frame": 2006,
-      "eye": [150.04631503246486,5.181578758116216,27.19684248376757],
+      "eye": [150.04631503246486,2.1015787581,27.1968424838],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk277",
       "frame": 2011,
-      "eye": [150.04195282321032,5.180488205802581,27.199023588394837],
+      "eye": [150.04195282321032,2.1004882058,27.1990235884],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk278",
       "frame": 2017,
-      "eye": [150.04002032711432,5.180005081778582,27.19998983644284],
+      "eye": [150.04002032711432,2.1000050818,27.1999898364],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3617,133 +3617,133 @@
       "id": "afl_01_jembatan_tk260_a",
       "frame": 1925,
       "aimMode": "point",
-      "target": [149.2,5.14454,28.237000000000002],
+      "target": [149.2,2.06454,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk261_a",
       "frame": 1930,
       "aimMode": "point",
-      "target": [149.2,5.143553725651352,28.237000000000002],
+      "target": [149.2,2.0635537256,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk262_a",
       "frame": 1935,
       "aimMode": "point",
-      "target": [149.2,5.140903113339361,28.237000000000002],
+      "target": [149.2,2.0609031133,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk263_a",
       "frame": 1940,
       "aimMode": "point",
-      "target": [149.2,5.137050479164955,28.237000000000002],
+      "target": [149.2,2.0570504792,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk264_a",
       "frame": 1945,
       "aimMode": "point",
-      "target": [149.2,5.132458139229063,28.237000000000002],
+      "target": [149.2,2.0524581392,28.237],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk265_a",
       "frame": 1950,
       "aimMode": "point",
-      "target": [149.2,5.127542075268638,28.229626000902563],
+      "target": [149.2,2.0475420753,28.2296260009],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk266_a",
       "frame": 1955,
       "aimMode": "point",
-      "target": [149.2,5.122152555317563,28.20732055320047],
+      "target": [149.2,2.0421525553,28.2073205532],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk267_a",
       "frame": 1960,
       "aimMode": "point",
-      "target": [149.2,5.117442962549878,28.196157553835384],
+      "target": [149.2,2.0374429625,28.1961575538],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk268_a",
       "frame": 1965,
       "aimMode": "point",
-      "target": [149.2,5.114508628581674,28.196066901206947],
+      "target": [149.2,2.0345086286,28.1960669012],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk269_a",
       "frame": 1971,
       "aimMode": "point",
-      "target": [149.2,5.113110584692466,28.196066901206947],
+      "target": [149.2,2.0331105847,28.1960669012],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk270_a",
       "frame": 1976,
       "aimMode": "point",
-      "target": [149.2,5.116738365557261,28.19623085345966],
+      "target": [149.2,2.0367383656,28.1962308535],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk271_a",
       "frame": 1981,
       "aimMode": "point",
-      "target": [149.2,5.127482891980624,28.215544960873174],
+      "target": [149.2,2.047482892,28.2155449609],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk272_a",
       "frame": 1986,
       "aimMode": "point",
-      "target": [149.2,5.141857704712296,28.24999334860444],
+      "target": [149.2,2.0618577047,28.2499933486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk273_a",
       "frame": 1991,
       "aimMode": "point",
-      "target": [149.2,5.158482693454911,28.257479024665027],
+      "target": [149.2,2.0784826934,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk274_a",
       "frame": 1996,
       "aimMode": "point",
-      "target": [149.2,5.176338368641892,28.257479024665027],
+      "target": [149.2,2.0963383686,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk275_a",
       "frame": 2001,
       "aimMode": "point",
-      "target": [149.1710665395619,5.193515980214178,28.257479024665027],
+      "target": [149.1710665395619,2.1135159802,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk276_a",
       "frame": 2006,
       "aimMode": "point",
-      "target": [149.1982204236931,5.208320369135029,28.257479024665027],
+      "target": [149.1982204236931,2.1283203691,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk277_a",
       "frame": 2011,
       "aimMode": "point",
-      "target": [149.1710665395619,5.219056376367707,28.257479024665027],
+      "target": [149.1710665395619,2.1390563764,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk278_a",
       "frame": 2017,
       "aimMode": "point",
-      "target": [149.19956005506853,5.224126881833311,28.257479024665027],
+      "target": [149.19956005506853,2.1441268818,28.2574790247],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3776,9 +3776,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [149.54,5.0600000000000005,29.5],
+    "eye": [149.54,1.98,29.5],
     "aimMode": "point",
-    "target": [149.19294805499797,4.766621516234239,28.434198735747156],
+    "target": [149.19294805499797,1.6866215162,28.4341987358],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -3797,200 +3797,200 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_01_jembatan_tk279","frame":2017,"eye":[149.54,5.0600000000000005,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk280","frame":2022,"eye":[149.5524928084162,5.061315032464864,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk281","frame":2027,"eye":[149.58606723103475,5.064849182214186,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk282","frame":2032,"eye":[149.63486726391056,5.069986027780061,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk283","frame":2039,"eye":[149.7176165036574,5.078696474069204,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk284","frame":2044,"eye":[149.77906550505463,5.085164790005754,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk285","frame":2049,"eye":[149.8358297032958,5.091139968767979,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk286","frame":2054,"eye":[149.88205309443575,5.096005588887976,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk287","frame":2059,"eye":[149.91187967452944,5.0991452288978385,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk288","frame":2063,"eye":[149.92,5.1,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk289","frame":2068,"eye":[149.9202192153033,5.1,29.499561569393403],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk290","frame":2073,"eye":[149.92083922768472,5.1,29.498321544630542],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk291","frame":2078,"eye":[149.92180358685158,5.1,29.496392826296805],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk292","frame":2083,"eye":[149.9230558425112,5.1,29.49388831497758],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk293","frame":2088,"eye":[149.92453954437087,5.1,29.490920911258257],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk294","frame":2093,"eye":[149.92619824213787,5.1,29.487603515724228],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk295","frame":2098,"eye":[149.92797548551954,5.1,29.484049028960882],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk296","frame":2103,"eye":[149.92981482422317,5.1,29.480370351553606],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk297","frame":2108,"eye":[149.9316598079561,5.1,29.476680384087793],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk298","frame":2113,"eye":[149.93345398642558,5.1,29.473092027148827],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk299","frame":2118,"eye":[149.93514090933894,5.1,29.469718181322104],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk300","frame":2123,"eye":[149.93666412640349,5.1,29.466671747193008],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk301","frame":2129,"eye":[149.9381964131484,5.1,29.463607173703195],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk302","frame":2134,"eye":[149.93916077231526,5.1,29.46167845536946],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk303","frame":2139,"eye":[149.9397807846967,5.1,29.460438430606597],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk304","frame":2144,"eye":[149.94,5.1,29.46],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk279","frame":2017,"eye":[149.54,1.98,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk280","frame":2022,"eye":[149.5524928084162,1.9813150325,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk281","frame":2027,"eye":[149.58606723103475,1.9848491822,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk282","frame":2032,"eye":[149.63486726391056,1.9899860278,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk283","frame":2039,"eye":[149.7176165036574,1.9986964741,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk284","frame":2044,"eye":[149.77906550505463,2.00516479,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk285","frame":2049,"eye":[149.8358297032958,2.0111399688,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk286","frame":2054,"eye":[149.88205309443575,2.0160055889,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk287","frame":2059,"eye":[149.91187967452944,2.0191452289,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk288","frame":2063,"eye":[149.92,2.02,29.5],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk289","frame":2068,"eye":[149.9202192153033,2.02,29.4995615694],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk290","frame":2073,"eye":[149.92083922768472,2.02,29.4983215446],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk291","frame":2078,"eye":[149.92180358685158,2.02,29.4963928263],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk292","frame":2083,"eye":[149.9230558425112,2.02,29.493888315],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk293","frame":2088,"eye":[149.92453954437087,2.02,29.4909209113],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk294","frame":2093,"eye":[149.92619824213787,2.02,29.4876035157],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk295","frame":2098,"eye":[149.92797548551954,2.02,29.484049029],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk296","frame":2103,"eye":[149.92981482422317,2.02,29.4803703516],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk297","frame":2108,"eye":[149.9316598079561,2.02,29.4766803841],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk298","frame":2113,"eye":[149.93345398642558,2.02,29.4730920272],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk299","frame":2118,"eye":[149.93514090933894,2.02,29.4697181813],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk300","frame":2123,"eye":[149.93666412640349,2.02,29.4666717472],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk301","frame":2129,"eye":[149.9381964131484,2.02,29.4636071737],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk302","frame":2134,"eye":[149.93916077231526,2.02,29.4616784554],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk303","frame":2139,"eye":[149.9397807846967,2.02,29.4604384306],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk304","frame":2144,"eye":[149.94,2.02,29.46],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk305",
       "frame": 2149,
-      "eye": [149.84820272745776,5.0874821901078775,29.43913698351313],
+      "eye": [149.84820272745776,2.0074821901,29.4391369835],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk306",
       "frame": 2154,
-      "eye": [149.6623692245064,5.062141257887238,29.39690209647873],
+      "eye": [149.6623692245064,1.9821412579,29.3969020965],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk307",
       "frame": 2159,
-      "eye": [149.51683696315897,5.0422959495216775,29.363826582536127],
+      "eye": [149.51683696315897,1.9622959495,29.3638265825],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk308","frame":2164,"eye":[149.5,5.04,29.359120700183187],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk309","frame":2169,"eye":[149.5,5.04,29.354398534500305],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk310","frame":2174,"eye":[149.5,5.04,29.346928556889885],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk311","frame":2179,"eye":[149.5,5.04,29.33823732953389],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk312","frame":2184,"eye":[149.5,5.04,29.32985141461429],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk313","frame":2189,"eye":[149.5,5.04,29.323297374313047],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_01_jembatan_tk314","frame":2193,"eye":[149.5,5.04,29.320398941583555],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk308","frame":2164,"eye":[149.5,1.96,29.3591207002],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk309","frame":2169,"eye":[149.5,1.96,29.3543985345],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk310","frame":2174,"eye":[149.5,1.96,29.3469285569],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk311","frame":2179,"eye":[149.5,1.96,29.3382373295],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk312","frame":2184,"eye":[149.5,1.96,29.3298514146],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk313","frame":2189,"eye":[149.5,1.96,29.3232973743],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk314","frame":2193,"eye":[149.5,1.96,29.3203989416],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk315",
       "frame": 2198,
-      "eye": [149.5042599549211,5.044259954921112,29.3104151014275],
+      "eye": [149.5042599549211,1.9642599549,29.3104151014],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk316",
       "frame": 2203,
-      "eye": [149.52788880540945,5.067888805409467,29.2572501878287],
+      "eye": [149.52788880540945,1.9878888054,29.2572501878],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk317",
       "frame": 2208,
-      "eye": [149.56729526671674,5.107295266716754,29.1685856498873],
+      "eye": [149.56729526671674,2.0272952667,29.1685856499],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk318",
       "frame": 2213,
-      "eye": [149.6168444778362,5.156844477836214,29.05709992486852],
+      "eye": [149.6168444778362,2.0768444778,29.0570999249],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk319",
       "frame": 2218,
-      "eye": [149.67090157776107,5.210901577761082,28.935471450037568],
+      "eye": [149.67090157776107,2.1309015778,28.93547145],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk320",
       "frame": 2223,
-      "eye": [149.7238317054846,5.2638317054845984,28.816378662659655],
+      "eye": [149.7238317054846,2.1838317055,28.8163786627],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk321",
       "frame": 2228,
-      "eye": [149.76999999999998,5.3100000000000005,28.7125],
+      "eye": [149.76999999999998,2.23,28.7125],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk322",
       "frame": 2233,
-      "eye": [149.8037716003005,5.343771600300526,28.636513899323816],
+      "eye": [149.8037716003005,2.2637716003,28.6365138993],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk323",
       "frame": 2238,
-      "eye": [149.8195116453794,5.359511645379414,28.60109879789632],
+      "eye": [149.8195116453794,2.2795116454,28.6010987979],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk324",
       "frame": 2243,
-      "eye": [149.81184537306984,5.3436907461397265,28.53985962639024],
+      "eye": [149.81184537306984,2.2636907461,28.5398596264],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk325",
       "frame": 2248,
-      "eye": [149.78221574344022,5.284431486880466,28.32134110787172],
+      "eye": [149.78221574344022,2.2044314869,28.3213411079],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk326",
       "frame": 2253,
-      "eye": [149.73703703703703,5.1940740740740745,27.98814814814815],
+      "eye": [149.73703703703703,2.1140740741,27.9881481482],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk327",
       "frame": 2258,
-      "eye": [149.68278803584926,5.0855760716985206,27.588061764388296],
+      "eye": [149.68278803584926,2.0055760717,27.5880617644],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk328",
       "frame": 2263,
-      "eye": [149.62594752186587,4.971895043731779,27.168862973760934],
+      "eye": [149.62594752186587,1.8918950437,27.1688629738],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk329",
       "frame": 2268,
-      "eye": [149.5729942770759,4.865988554151819,26.778332793434835],
+      "eye": [149.5729942770759,1.7859885541,26.7783327934],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk330",
       "frame": 2273,
-      "eye": [149.5304070834683,4.780814166936616,26.464252240578773],
+      "eye": [149.5304070834683,1.7008141669,26.4642522406],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk331",
       "frame": 2278,
-      "eye": [149.50466472303205,4.72932944606414,26.274402332361518],
+      "eye": [149.50466472303205,1.6493294461,26.2744023324],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {"id":"afl_01_jembatan_tk332","frame":2281,"eye":[149.5,4.720000000000001,26.24],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_01_jembatan_tk332","frame":2281,"eye":[149.5,1.64,26.24],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_01_jembatan_tk333",
       "frame": 2286,
-      "eye": [149.50058518216974,4.720292591084877,26.237074089151232],
+      "eye": [149.50058518216974,1.6402925911,26.2370740891],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk334",
       "frame": 2291,
-      "eye": [149.5020863016487,4.721043150824344,26.229568491756563],
+      "eye": [149.5020863016487,1.6410431508,26.2295684918],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk335",
       "frame": 2296,
-      "eye": [149.5041217178913,4.722060858945655,26.219391410543455],
+      "eye": [149.5041217178913,1.6420608589,26.2193914105],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk336",
       "frame": 2301,
-      "eye": [149.5063097903521,4.723154895176064,26.208451048239365],
+      "eye": [149.5063097903521,1.6431548952,26.2084510482],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk337",
       "frame": 2306,
-      "eye": [149.50826887848564,4.7241344392428255,26.198655607571748],
+      "eye": [149.50826887848564,1.6441344392,26.1986556076],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk338",
       "frame": 2311,
-      "eye": [149.50961734174638,4.724808670873194,26.191913291268065],
+      "eye": [149.50961734174638,1.6448086709,26.1919132913],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk339",
       "frame": 2315,
-      "eye": [149.50999076735192,4.724995383675962,26.190046163240382],
+      "eye": [149.50999076735192,1.6449953837,26.1900461632],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3999,427 +3999,427 @@
       "id": "afl_01_jembatan_tk279_a",
       "frame": 2017,
       "aimMode": "point",
-      "target": [149.19294805499797,4.766621516234239,28.434198735747156],
+      "target": [149.19294805499797,1.6866215162,28.4341987358],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk280_a",
       "frame": 2022,
       "aimMode": "point",
-      "target": [149.1955752266447,4.768253826818114,28.43417405497316],
+      "target": [149.1955752266447,1.6882538268,28.434174055],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk281_a",
       "frame": 2027,
       "aimMode": "point",
-      "target": [149.20101589580673,4.772803785137674,28.434411857868277],
+      "target": [149.20101589580673,1.6928037851,28.4344118579],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk282_a",
       "frame": 2032,
       "aimMode": "point",
-      "target": [149.2001700165485,4.773086804024576,28.434454153763536],
+      "target": [149.2001700165485,1.693086804,28.4344541538],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk283_a",
       "frame": 2039,
       "aimMode": "point",
-      "target": [149.19373251024018,4.770411661313229,28.434185771564746],
+      "target": [149.19373251024018,1.6904116613,28.4341857716],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk284_a",
       "frame": 2044,
       "aimMode": "point",
-      "target": [149.26052498381137,4.760614122819277,28.306733042606023],
+      "target": [149.26052498381137,1.6806141228,28.3067330426],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk285_a",
       "frame": 2049,
       "aimMode": "point",
-      "target": [149.6180864733871,4.728301581949678,27.69698629345874],
+      "target": [149.6180864733871,1.6483015819,27.6969862935],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk286_a",
       "frame": 2054,
       "aimMode": "point",
-      "target": [150.1154740217545,4.6729875225292,26.891487743033935],
+      "target": [150.1154740217545,1.5929875225,26.891487743],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk287_a",
       "frame": 2059,
       "aimMode": "point",
-      "target": [150.57794211988357,4.621231020139727,26.139664290984232],
+      "target": [150.57794211988357,1.5412310201,26.139664291],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk288_a",
       "frame": 2063,
       "aimMode": "point",
-      "target": [150.8032961046594,4.5979599560520725,25.76825796222722],
+      "target": [150.8032961046594,1.517959956,25.7682579622],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk289_a",
       "frame": 2068,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk290_a",
       "frame": 2073,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk291_a",
       "frame": 2078,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk292_a",
       "frame": 2083,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk293_a",
       "frame": 2088,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk294_a",
       "frame": 2093,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk295_a",
       "frame": 2098,
       "aimMode": "point",
-      "target": [150.8357647342195,4.5946074003363515,25.714750270796124],
+      "target": [150.8357647342195,1.5146074003,25.7147502708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk296_a",
       "frame": 2103,
       "aimMode": "point",
-      "target": [150.8355049994607,4.5938494527634095,25.71659837963457],
+      "target": [150.8355049994607,1.5138494528,25.7165983796],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk297_a",
       "frame": 2108,
       "aimMode": "point",
-      "target": [150.83422488025786,4.589998154413899,25.725706901051606],
+      "target": [150.83422488025786,1.5099981544,25.7257069011],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk298_a",
       "frame": 2113,
       "aimMode": "point",
-      "target": [150.83331169337484,4.587131508321207,25.73220456334989],
+      "target": [150.83331169337484,1.5071315083,25.7322045634],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk299_a",
       "frame": 2118,
       "aimMode": "point",
-      "target": [150.83327197454037,4.587004539586994,25.73248717754222],
+      "target": [150.83327197454037,1.5070045396,25.7324871775],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk300_a",
       "frame": 2123,
       "aimMode": "point",
-      "target": [150.83327197454037,4.587004539586994,25.73248717754222],
+      "target": [150.83327197454037,1.5070045396,25.7324871775],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk301_a",
       "frame": 2129,
       "aimMode": "point",
-      "target": [150.83327197454037,4.587004539586994,25.73248717754222],
+      "target": [150.83327197454037,1.5070045396,25.7324871775],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk302_a",
       "frame": 2134,
       "aimMode": "point",
-      "target": [150.8424194000957,4.60753193315219,25.638017146658566],
+      "target": [150.8424194000957,1.5275319331,25.6380171467],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk303_a",
       "frame": 2139,
       "aimMode": "point",
-      "target": [150.87358042370184,4.638513482857768,25.32016984632243],
+      "target": [150.87358042370184,1.5585134829,25.3201698463],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk304_a",
       "frame": 2144,
       "aimMode": "point",
-      "target": [150.8783445461838,4.6382508398804285,25.271779165960538],
+      "target": [150.8783445461838,1.5582508399,25.271779166],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk305_a",
       "frame": 2149,
       "aimMode": "point",
-      "target": [150.43988058592208,4.671136842767548,26.091666048859658],
+      "target": [150.43988058592208,1.5911368428,26.0916660489],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk306_a",
       "frame": 2154,
       "aimMode": "point",
-      "target": [149.6258274753721,4.732210194041166,27.61431311710088],
+      "target": [149.6258274753721,1.652210194,27.6143131171],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk307_a",
       "frame": 2159,
       "aimMode": "point",
-      "target": [149.1878140437316,4.7650955502557855,28.4342],
+      "target": [149.1878140437316,1.6850955503,28.4342],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk308_a",
       "frame": 2164,
       "aimMode": "point",
-      "target": [149.19085815786735,4.766347803226863,28.434164482252488],
+      "target": [149.19085815786735,1.6863478032,28.4341644822],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk309_a",
       "frame": 2169,
       "aimMode": "point",
-      "target": [149.20381360013812,4.773843980047481,28.43452527846669],
+      "target": [149.20381360013812,1.6938439801,28.4345252785],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk310_a",
       "frame": 2174,
       "aimMode": "point",
-      "target": [149.2067426141965,4.775266663623659,28.435515395515868],
+      "target": [149.2067426141965,1.6952666636,28.4355153955],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk311_a",
       "frame": 2179,
       "aimMode": "point",
-      "target": [149.20903382714008,4.775347189643391,28.43628041898424],
+      "target": [149.20903382714008,1.6953471896,28.436280419],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk312_a",
       "frame": 2184,
       "aimMode": "point",
-      "target": [149.19114098801586,4.76727417268442,28.43531474935833],
+      "target": [149.19114098801586,1.6872741727,28.4353147494],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk313_a",
       "frame": 2189,
       "aimMode": "point",
-      "target": [149.19461258084488,4.766214138299355,28.435515130983152],
+      "target": [149.19461258084488,1.6862141383,28.435515131],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk314_a",
       "frame": 2193,
       "aimMode": "point",
-      "target": [149.1948947723094,4.76621168710597,28.43552],
+      "target": [149.1948947723094,1.6862116871,28.43552],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk315_a",
       "frame": 2198,
       "aimMode": "point",
-      "target": [149.20169958469478,4.7698514890251875,28.39870440458302],
+      "target": [149.20169958469478,1.689851489,28.3987044046],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk316_a",
       "frame": 2203,
       "aimMode": "point",
-      "target": [149.23898819035418,4.790068940818949,28.194497971450037],
+      "target": [149.23898819035418,1.7100689408,28.1944979714],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk317_a",
       "frame": 2208,
       "aimMode": "point",
-      "target": [149.30113237316166,4.823789751559138,27.85393748121713],
+      "target": [149.30113237316166,1.7437897516,27.8539374812],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk318_a",
       "frame": 2213,
       "aimMode": "point",
-      "target": [149.3792719244034,4.8661892517254195,27.425720811419986],
+      "target": [149.3792719244034,1.7861892517,27.4257208114],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk319_a",
       "frame": 2218,
       "aimMode": "point",
-      "target": [149.46454373308882,4.912443420623988,26.95854583959429],
+      "target": [149.46454373308882,1.8324434206,26.9585458396],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk320_a",
       "frame": 2223,
       "aimMode": "point",
-      "target": [149.54807527353307,4.957729768350015,26.50111044327573],
+      "target": [149.54807527353307,1.8777297684,26.5011104433],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk321_a",
       "frame": 2228,
       "aimMode": "point",
-      "target": [149.62097746724302,4.997227626050359,26.1021125],
+      "target": [149.62097746724302,1.917227626,26.1021125],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk322_a",
       "frame": 2233,
       "aimMode": "point",
-      "target": [149.67433976338978,5.0261178903438815,25.81024988730278],
+      "target": [149.67433976338978,1.9461178903,25.8102498873],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk323_a",
       "frame": 2238,
       "aimMode": "point",
-      "target": [149.69922742882352,5.039582258457862,25.67422048271976],
+      "target": [149.69922742882352,1.9595822585,25.6742204827],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk324_a",
       "frame": 2243,
       "aimMode": "point",
-      "target": [149.7026356048001,5.034744041830702,25.67076244317445],
+      "target": [149.7026356048001,1.9547440418,25.6707624432],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk325_a",
       "frame": 2248,
       "aimMode": "point",
-      "target": [149.71264834594,5.015660294488068,25.67348674745627],
+      "target": [149.71264834594,1.9356602945,25.6734867475],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk326_a",
       "frame": 2253,
       "aimMode": "point",
-      "target": [149.7282211812978,4.986631188828362,25.677553200754286],
+      "target": [149.7282211812978,1.9066311888,25.6775532007],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk327_a",
       "frame": 2258,
       "aimMode": "point",
-      "target": [149.74661239352548,4.951821906848372,25.6824752238738],
+      "target": [149.74661239352548,1.8718219068,25.6824752239],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk328_a",
       "frame": 2263,
       "aimMode": "point",
-      "target": [149.76561595888597,4.915360670906293,25.687668882469882],
+      "target": [149.76561595888597,1.8353606709,25.6876688825],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk329_a",
       "frame": 2268,
       "aimMode": "point",
-      "target": [149.78116776832553,4.881355788887896,25.69282997489245],
+      "target": [149.78116776832553,1.8013557889,25.6928299749],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk330_a",
       "frame": 2273,
       "aimMode": "point",
-      "target": [149.7909948231202,4.854653701535137,25.69687081106517],
+      "target": [149.7909948231202,1.7746537015,25.6968708111],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk331_a",
       "frame": 2278,
       "aimMode": "point",
-      "target": [149.79626412874,4.839407850955459,25.698971506504225],
+      "target": [149.79626412874,1.759407851,25.6989715065],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk332_a",
       "frame": 2281,
       "aimMode": "point",
-      "target": [149.79730389366577,4.83713117920351,25.69933885240942],
+      "target": [149.79730389366577,1.7571311792,25.6993388524],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk333_a",
       "frame": 2286,
       "aimMode": "point",
-      "target": [149.79692966353878,4.838158027103668,25.699241734768943],
+      "target": [149.79692966353878,1.7581580271,25.6992417348],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk334_a",
       "frame": 2291,
       "aimMode": "point",
-      "target": [149.79629132393566,4.838967380609828,25.699057876992015],
+      "target": [149.79629132393566,1.7589673806,25.699057877],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk335_a",
       "frame": 2296,
       "aimMode": "point",
-      "target": [149.79550126032512,4.839393737111829,25.6988193062762],
+      "target": [149.79550126032512,1.7593937371,25.6988193063],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk336_a",
       "frame": 2301,
       "aimMode": "point",
-      "target": [149.79467377799205,4.839276267350078,25.698558619676],
+      "target": [149.79467377799205,1.7592762673,25.6985586197],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk337_a",
       "frame": 2306,
       "aimMode": "point",
-      "target": [149.79390579287772,4.838679156087197,25.69830731987846],
+      "target": [149.79390579287772,1.7586791561,25.6983073199],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk338_a",
       "frame": 2311,
       "aimMode": "point",
-      "target": [149.7932809117829,4.8378196873961645,25.69809573492046],
+      "target": [149.7932809117829,1.7578196874,25.6980957349],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_01_jembatan_tk339_a",
       "frame": 2315,
       "aimMode": "point",
-      "target": [149.79298115743921,4.837179389093661,25.697989940652608],
+      "target": [149.79298115743921,1.7571793891,25.6979899406],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],

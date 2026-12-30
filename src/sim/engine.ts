@@ -1187,9 +1187,9 @@ export class Engine {
       torsoRollDeg: P.torsoRoll * rad2deg,
       torsoTwistDeg: P.torsoTwist * rad2deg,
       zoneName:
-        this.activeMapSpec && this.activeMapSpec.base !== 'town' && this.activeMapSpec.base !== 'arena'
+        this.activeMapSpec && this.activeMapSpec.base !== 'town' && this.activeMapSpec.base !== 'town_v6' && this.activeMapSpec.base !== 'arena'
           ? `${this.activeMapSpec.name} (+${activeGround.toFixed(2)}m)`
-          : describeZone(this.activeMapSpec?.base === 'town' ? 'town' : 'arena', activeX, activeZ, activeGround, this.room),
+          : describeZone(this.activeMapSpec?.base === 'town' || this.activeMapSpec?.base === 'town_v6' ? 'town' : 'arena', activeX, activeZ, activeGround, this.room, this.activeMapSpec?.base === 'town_v6'),
       reactionSummary: this.rig.reactionSummary(),
       state: L.state,
       actionState: this.actions.state,

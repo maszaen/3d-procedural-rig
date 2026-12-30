@@ -8,6 +8,7 @@ import { settlePlants } from '../src/sim/grove';
 import { Kit } from '../src/sim/kit';
 import { railDistance } from '../src/sim/railway';
 import { Terrain } from '../src/sim/terrain';
+import { clearedReach } from '../src/sim/worlds';
 import { buildTown, townFlora, townTreeLid } from '../src/sim/town';
 import { applyDeclarativeElements } from '../src/sim/customMap';
 import { evaluateActiveShot } from '../src/studio/cameraEval';
@@ -32,10 +33,10 @@ const weight = readdirSync(DIR).reduce((s, f) => s + statSync(`${DIR}/${f}`).siz
 assert.ok(weight < 13, `semua berkas pohon ${weight.toFixed(1)} MB`);
 
 /* ── letak di Copper Valley ── */
-const build = () => {
-  const kit = new Kit(new Terrain(), true);
+const build = (redrock = false) => {
+  const kit = new Kit(new Terrain(), true, redrock ? clearedReach([]) : []);
   kit.flora = townFlora;
-  buildTown(kit);
+  buildTown(kit, redrock);
   return kit;
 };
 const kit = build(), plants = settlePlants(kit.plants, kit.terrain, { rail: railDistance, lid: townTreeLid }), again = build();
@@ -68,18 +69,22 @@ const blocks = (p: Plant, eye: number[], target: number[]) => {
   }
   return false;
 };
+const latest = build(true);
+const redrockTrees = settlePlants(latest.plants, latest.terrain, { rail: railDistance, lid: townTreeLid }).filter(p=>TREES.has(p.kind));
 for (const project of readdirSync('projects')) {
   const { maps } = JSON.parse(readFileSync(`projects/${project}/project.json`, 'utf8')) as { maps: Array<{ id: string; base: string }> };
   for (const file of readdirSync(`projects/${project}/scenes`)) {
     const scene = JSON.parse(readFileSync(`projects/${project}/scenes/${file}`, 'utf8')) as RigmoProject;
-    if (maps.find((m) => m.id === scene.mapId)?.base !== 'town') continue;
+    const base = maps.find((m) => m.id === scene.mapId)?.base;
+    if (base !== 'town' && base !== 'town_v6') continue;
+    const scenery = base === 'town_v6' ? redrockTrees : trees;
     scene.cinematography.cameras.forEach(upgradeCamera);
     const hidden = new Map<string, number>();
     for (let f = 0; f < scene.duration; f++) {
       const shot = evaluateActiveShot(scene.cinematography, f);
       if (!shot) continue;
       checked++;
-      for (const p of trees) if (Math.hypot(p.x - shot.eye[0], p.z - shot.eye[2]) < 15 && blocks(p, shot.eye, shot.target)) {
+      for (const p of scenery) if (Math.hypot(p.x - shot.eye[0], p.z - shot.eye[2]) < 15 && blocks(p, shot.eye, shot.target)) {
         const id = `${p.kind} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`;
         hidden.set(id, (hidden.get(id) ?? 0) + 1);
       }

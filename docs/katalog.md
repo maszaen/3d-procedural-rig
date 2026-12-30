@@ -22,7 +22,7 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Efek suara](#efek-suara) (44)
 - [Rekaman](#rekaman) (151)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (130)
+- [Alat kode](#alat-kode) (133)
 
 ## Base map
 
@@ -32,7 +32,7 @@ Daftar baru di `src/maps/catalog.ts`.
 
 | Id | Nama | Isi |
 | --- | --- | --- |
-| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, bridges, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest. |
+| `copper_valley` | Copper Valley | A frontier town in 1887 and its surroundings: Main Street, the railway with train No. 27, pine forests, the 108 m Redrock truss bridge, a canyon, a fort, the desert and Port Belle Rive. A cave behind Redrock Falls runs under the gorge and the mountains to a lonely house in the forest. |
 | `wpit07` | Mine Water Treatment | A mine site with eight settling ponds, a PAC dosing plant, a sump, a compliance point and a river. The water flows. |
 | `gold_mine` | Open-Pit Gold Mine | An open-pit mine with a haul road, a crusher and a plant. The pickup, haul truck and excavator can be driven. |
 | `what_if` | Metro Coast | A modern metropolis: 2.4 km of highway, 64 buildings, a showroom, a mountain with a mansion, an airport and a coastline. Cars can be driven. |
@@ -851,6 +851,9 @@ Daftar baru di `src/catalog.ts`.
 | `Things` | `src/sim/acting/things.ts` | Benda lepas, benda yang menempel di kepala atau lensa, karet, dan tali lompat. Benda yang berpindah tangan, satu benda untuk seluruh film, lewat `handover`. |
 | `betweenHands` | `src/sim/acting/moves.ts` | Benda yang dipegang dua tangan. Di berkas yang sama: `grip`, `lasso`, `arc`, `munch`, `snore`, dan badan netral `flat`. |
 | `run` | `src/sim/acting/run.ts` | Lari menyusuri jalur. Di berkas yang sama: laju bertahap `pacer`, kaki berputar di tempat `wheel`, dan langkah mengancam `creep`. |
+| `waterEntry` | `src/assets/waterEntry.ts` | Percikan air saat kaki masuk sungai, termasuk gelombang permukaan dan tetesan. |
+| `liftLoop` | `src/sim/acting/escape.ts` | Mengangkat lingkaran tali lewat kepala dan melepaskannya. |
+| `backflip` | `src/sim/acting/escape.ts` | Salto mundur memakai rekaman sudut sendi dan posisi pinggul dari samping. |
 | `linkPinkies` | `src/sim/acting/promise.ts` | Dua kelingking bertemu, saling menanggapi, turun bersama lalu lepas bergantian. |
 | `Oval` | `src/sim/acting/run.ts` | Kejar-kejaran keliling sesuatu, diukur dalam putaran, dengan kamera pendampingnya. |
 | `HorseActor` | `src/sim/acting/horse.ts` | Kuda yang ikut berakting: mengunyah, mengibas lalat, kaget, menoleh, dan bergaya. |

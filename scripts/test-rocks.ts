@@ -5,6 +5,7 @@ import data from '../src/assets/rocks.json';
 import { ROCK_FORMS, rockForm, type Rock } from '../src/assets/rocks';
 import { Kit } from '../src/sim/kit';
 import { Terrain } from '../src/sim/terrain';
+import { clearedReach } from '../src/sim/worlds';
 import { buildTown, townFlora, townStone } from '../src/sim/town';
 import { evaluateActiveShot } from '../src/studio/cameraEval';
 import { upgradeCamera, type RigmoProject } from '../src/studio/rigmoFormat';
@@ -25,11 +26,11 @@ for (const f of ['mossy', 'dry']) for (const n of ['', '-normal']) assert.ok(fil
 assert.ok(weight < 3, `semua berkas batu ${weight.toFixed(1)} MB`);
 
 /* ── letak di Copper Valley ── */
-const build = () => {
-  const kit = new Kit(new Terrain(), true);
+const build = (redrock = false) => {
+  const kit = new Kit(new Terrain(), true, redrock ? clearedReach([]) : []);
   kit.flora = townFlora;
   kit.stone = townStone;
-  buildTown(kit);
+  buildTown(kit, redrock);
   return kit.rocks;
 };
 const rocks = build();
@@ -45,17 +46,20 @@ const inside = (r: Rock, [x, y, z]: number[]) => {
   return Math.hypot((dx * c - dz * s) / r.sx, (y - r.y) / r.sy, (dx * s + dz * c) / r.sz) < 1.05;
 };
 let checked = 0;
+const redrockRocks = build(true);
 for (const project of readdirSync('projects')) {
   const { maps } = JSON.parse(readFileSync(`projects/${project}/project.json`, 'utf8')) as { maps: Array<{ id: string; base: string }> };
   for (const file of readdirSync(`projects/${project}/scenes`)) {
     const scene = JSON.parse(readFileSync(`projects/${project}/scenes/${file}`, 'utf8')) as RigmoProject;
-    if (maps.find((m) => m.id === scene.mapId)?.base !== 'town') continue;
+    const base = maps.find((m) => m.id === scene.mapId)?.base;
+    if (base !== 'town' && base !== 'town_v6') continue;
+    const scenery = base === 'town_v6' ? redrockRocks : rocks;
     scene.cinematography.cameras.forEach(upgradeCamera);
     for (let f = 0; f < scene.duration; f++) {
       const shot = evaluateActiveShot(scene.cinematography, f);
       if (!shot) continue;
       checked++;
-      for (const r of rocks) if (Math.abs(r.x - shot.eye[0]) < 9 && Math.abs(r.z - shot.eye[2]) < 9) assert.ok(!inside(r, shot.eye), `${file}: kamera frame ${f} di dalam batu`);
+      for (const r of scenery) if (Math.abs(r.x - shot.eye[0]) < 9 && Math.abs(r.z - shot.eye[2]) < 9) assert.ok(!inside(r, shot.eye), `${file}: kamera frame ${f} di dalam batu`);
     }
   }
 }

@@ -2,41 +2,22 @@
  * Jembatan · tempat dan pemain. Letak relatif ke titik tumpu papan di sisi selatan Jembatan Redrock: +z ke air terjun, +x ke
  * benteng, y = 0 di lantai jembatan. Waktu dalam frame film (24 per detik).
  */
-import * as T from 'three';
-import { solidBox } from 'rigmo/sim/acting/anatomy';
+import { bridgeLever,bridgeOrigin,PLANK,JACK_Z,SERGEANT_Z,KNOT } from './redrock';
+export { PLANK,JACK_Z,SERGEANT_Z,KNOT,v,BOOM } from './redrock';
 import type { Line } from 'rigmo/sim/acting/dialog';
-import type { Human, V3 } from 'rigmo/sim/acting/human';
+import type { Human } from 'rigmo/sim/acting/human';
 import { HangRope, Pendant, WristBonds } from 'rigmo/studio/acting/ropes';
 import { Stage } from 'rigmo/studio/acting/stage';
 import { medicineBottle } from 'rigmo/assets/fieldProps';
 import LINES from './ucapan.json';
 
-export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 export type LineId = keyof typeof LINES;
-export const stage = new Stage<LineId>({ id: 'afl_01_jembatan', origin: [149.2, 3.2, 26], pace: 1, seed: 1887, lines: LINES as unknown as Record<LineId, Line> });
+export const stage = new Stage<LineId>({ id: 'afl_01_jembatan', origin: [...bridgeOrigin], pace: 1, seed: 1887, lines: LINES as unknown as Record<LineId, Line> });
 export const { show, bursts, cue, inSet, world, origin: ORIGIN } = stage;
 export const { say, secs, queue, on } = stage.dialog;
 export const { prop } = stage.things;
 
-/* ───────── Ukuran ───────── */
-
-/** Papan: sisi atasnya, ujung dalam (tempat sersan) dan ujung luar (tempat Jack). Bertumpu di tepi luar gelagar jembatan. */
-export const PLANK = { top: 0.62, inner: -2.3, outer: 2.42, wide: 0.32, pivot: 0.5 };
-/** Tempat Jack dan sersan berdiri di papan. */
-export const JACK_Z = 2.27, SERGEANT_Z = -1.78;
-/** Balok gantungan di atas kepala Jack, dan titik ikatan talinya. */
-export const BOOM = { y: 4.42, from: -1.35, to: 2.78 }, KNOT: V3 = [0, 4.34, 2.52];
-export const lever = stage.lever({ y: 0.56, z: PLANK.pivot }, PLANK.outer, 0.022);
-
-/* ───────── Benda padat di sekitarnya (pagar, tiang, dan gelagar jembatan yang ada di map) ───────── */
-const X0 = 134 - 149.2, X1 = 178 - 149.2;
-for (const s of [1, -1]) {
-  const rail = s > 0 ? -0.15 : -6.85, truss = s > 0 ? 0.25 : -7.25;
-  stage.solids.push(solidBox('pagar atas', [(X0 + X1) / 2, 1.04, rail], [X1 - X0, 0.08, 0.08]), solidBox('pagar bawah', [(X0 + X1) / 2, 0.53, rail], [X1 - X0, 0.06, 0.06]), solidBox('gelagar', [(X0 + X1) / 2, 0.275, truss], [X1 - X0, 0.55, 0.5]));
-  for (let x = X0 + 0.5; x <= X1 - 0.5; x += 2.2) if (Math.abs(x) < 9) stage.solids.push(solidBox('tiang pagar', [x, 0.525, rail], [0.08, 1.05, 0.08]));
-  for (let x = X0 + 3.5; x < X1 - 3; x += 2.6) if (Math.abs(x) < 9) stage.solids.push(solidBox('penggantung', [x, 4.3, truss], [0.14, 7.6, 0.14]));
-}
-stage.solids.push(solidBox('lantai jembatan', [(X0 + X1) / 2, -0.3, -3.3], [X1 - X0, 0.6, 8.4]));
+export const lever = bridgeLever(stage);
 
 /* ───────── Pemain ───────── */
 

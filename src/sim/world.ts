@@ -10,7 +10,7 @@ import type { LookValues } from '../look/params';
 import type { LookLink } from '../look/runtime';
 import { toonGradient } from './toon';
 import { Terrain, DomePrim, rockWobble, rockProfile, evalRampHeight } from './terrain';
-import { mulberry32 } from './mathx';
+import { mulberry32, smoothstep } from './mathx';
 import { Kit, MatKey, type ClearZone } from './kit';
 import type { NavBounds } from './nav';
 import { TOWN_INFO, buildTown, buildTownSteps, describeTownZone, ROADS, townFlora, townStone, townTreeLid } from './town';
@@ -27,6 +27,8 @@ import { SKY } from './karstLinks';
 import { addWatersheds } from './watershed';
 import { buildPinecrestSurfaces } from './pinecrestSurfaces';
 import { addTrails, lane } from './trails';
+import { buildRedrock } from './redrockBridge';
+import { REACH, approaches, channelAt } from './redrockReach';
 import { FRONTIER_ROADS } from './frontier';
 import { portBank, DESERT, DESERT_ROADS, PONDS, duneVisualY, pondOutline, MESA_START, mesaRoadX } from './desert';
 import { BELLE, CITY_STREETS } from './belleRive';
@@ -313,8 +315,8 @@ export function buildTerrain(map: MapId): Terrain {
   return t;
 }
 
-export function describeZone(map: MapId, x: number, z: number, groundY: number, room: string | null = null): string {
-  return map === 'arena' ? describeTerrainZone(x, z, groundY) : describeTownZone(x, z, groundY, room);
+export function describeZone(map: MapId, x: number, z: number, groundY: number, room: string | null = null, redrock = false): string {
+  return map === 'arena' ? describeTerrainZone(x, z, groundY) : describeTownZone(x, z, groundY, room, redrock);
 }
 
 export interface World {
@@ -669,7 +671,7 @@ function createTownWorld(scene: THREE.Scene, terrain: Terrain): World {
 }
 
 /** Versi bertahap `createTownWorld` (yield label tiap tahap besar) untuk loader berprogres. */
-export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(), clear: ClearZone[] = []): BuildSteps<World> {
+export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(), clear: ClearZone[] = [], redrock = false): BuildSteps<World> {
   yield 'Ground and roads';
   const group = new THREE.Group();
   scene.add(group);
@@ -685,8 +687,12 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   // Potong tanah secara geometris agar sinar kamera dan klik juga dapat
   // mencapai dasar lembah. Pertahankan UV tanah dalam satuan dunia.
   const limit = GROUND / 2;
+  const north = redrock ? [
+    [-limit,-limit,limit,REACH.z0],[-limit,REACH.z0,REACH.x0,REACH.z1],
+    [REACH.x1,REACH.z0,limit,REACH.z1],
+  ] : [[-limit,-limit,limit,CUT.z0]];
   for (const [x0, z0, x1, z1] of [
-    [-limit, -limit, limit, CUT.z0], [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
+    ...north, [-limit, CUT.z0, CUT.x0, CUT.z1], [CUT.x1, CUT.z0, limit, CUT.z1],
     [-limit, CUT.z1, limit, SKY.z0], [-limit, SKY.z0, SKY.x0, SKY.z1], [SKY.x1, SKY.z0, limit, SKY.z1], [-limit, SKY.z1, limit, limit],
   ]) {
     // Segitiga sepanjang beberapa kilometer kehilangan presisi kedalaman
@@ -715,7 +721,8 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     polygonOffsetUnits: -1,
   });
   // Pinggir tanah berpasir membaur ke halaman, termasuk kedua bahu jalan ngarai.
-  addTrails(group, roadTex, FRONTIER_ROADS.map(([x0, z0, x1, z1]) => {
+  if (redrock) addTrails(group, roadTex, approaches(), () => 0);
+  addTrails(group, roadTex, FRONTIER_ROADS.slice(redrock ? 2 : 0).map(([x0, z0, x1, z1]) => {
     const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
     return x1 - x0 > z1 - z0 ? lane(z1 - z0 + 1, [x0 - 1, z], [x1 + 1, z])
       : lane(x1 - x0 + 1, [x, z0 - 1], [x, z1 + 1]);
@@ -780,7 +787,8 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
       const z = pos.getZ(i) + cz;
       // Sisi pasir mengikuti teras timur sungai, bukan garis batas persegi.
       const fade = Math.max(0, 1 - (pos.getX(i) + W / 2) / 32);
-      const x = pos.getX(i) + cx + fade * (5 + 3 * Math.sin(z * 0.107) + 1.8 * Math.sin(z * 0.28));
+      const edge = redrock ? 36 * smoothstep(-102,-22,z) + 13*smoothstep(-152,-96,z) : 0;
+      const x = pos.getX(i) + cx + edge * Math.max(0,1-(pos.getX(i)+W/2)/106) + fade * (5 + 3 * Math.sin(z * 0.107) + 1.8 * Math.sin(z * 0.28));
       pos.setX(i, x - cx);
       pos.setY(i, duneVisualY(x, z) - 0.9 * bayouMask(x, z));
     }
@@ -815,11 +823,13 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   yield 'Willow Gorge and river';
   const waterTex = makeLakeWaterTexture(404);
   addRanges(group, walkables);
-  addSandstone(group, detail);
+  addSandstone(group, detail, redrock);
   addGraniteLanes(group, roadTex);
-  const updateRivers = addWatersheds(group, walkables, waterTex, detail);
+  const updateRivers = addWatersheds(group, walkables, waterTex, detail, redrock ? {z0:REACH.z0, section:channelAt} : undefined);
+  const crossing = redrock ? buildRedrock(group,walkables,grassTex,GROUND) : undefined;
+
   const waterMat = new THREE.MeshToonMaterial({ name: 'water', color: 0x6a9db3, map: waterTex, gradientMap: gradMap });
-  const gorge = addGorge(group, walkables, waterTex, roadTex, detail);
+  const gorge = addGorge(group, walkables, waterTex, roadTex, detail,redrock);
   {
     const geo = gorge.ground, pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) uv.set([pos.getX(i) / GROUND + 0.5, 0.5 - pos.getZ(i) / GROUND], i * 2);
@@ -998,7 +1008,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const kit = new Kit(new Terrain(), true, clear);
   kit.flora = townFlora;
   kit.stone = townStone;
-  yield* buildTownSteps(kit);
+  yield* buildTownSteps(kit, redrock);
 
   // Bukit memakai material tanah yang sama
   for (const p of kit.terrain.prims) {
@@ -1089,6 +1099,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
   const baseDispose = disposer(group);
   const updateDynamic = (simTime: number, renderTime = simTime) => {
     updateRivers(simTime);
+
     gorge.tick(simTime);
     cast.update(simTime);
     syncTrain(simTime, renderTime);
@@ -1109,6 +1120,7 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     bayouWaterMat.dispose();
     roadTex.dispose();
     waterTex.dispose();
+    crossing?.dispose();
     townTexPack.disposeAll();
     baseDispose(scn);
   };
@@ -1118,5 +1130,5 @@ export function* createTownWorldSteps(scene: THREE.Scene, terrain = new Terrain(
     const y = terrain.heightAt(x, z, eyeY);
     return eyeY > -6 ? Math.max(-1.5, y) : y;
   };
-  return { group, walkables, targetMarker, light, setTheme, floor, bindLook: gorge.bindLook, townCast: cast.group, train, updateDynamic, ready: nature.ready, dispose };
+  return { group, walkables, targetMarker, light, setTheme, floor, bindLook: gorge.bindLook, townCast: cast.group, train, updateDynamic, ready: Promise.all([nature.ready, crossing?.ready]).then(() => undefined), dispose };
 }

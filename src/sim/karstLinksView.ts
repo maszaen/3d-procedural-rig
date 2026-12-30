@@ -5,7 +5,7 @@ import { cliff } from '../assets/cliff';
 import { rockMaterial, sculptor } from './caveRock';
 import type { CaveTube, Point } from './caveTube';
 import { caveGeometry, flange, loft, sinkholeGeometry, sunbeam, tubeGrids } from './caveView';
-import { climb, DOORS, doorway, falls, FALLS_HOLE, LEDGE, SKY, spread } from './karstLinks';
+import { climb, DOORS, doorway, falls as originalFalls, deepFalls, FALLS_HOLE, LEDGE, SKY, spread } from './karstLinks';
 import { caveFloor, caveRoof } from './karst';
 import { riverGrid } from './watershed';
 
@@ -16,11 +16,13 @@ const smooth = (t: number) => {
 };
 /** Cahaya siang masuk dari air terjun, dan dari dasar Sky Hole. */
 const DAY = new Map<CaveTube, (s: number) => number>([
-  [falls, (s) => 1 - smooth((s - 5) / 40)],
+  [originalFalls, (s) => 1 - smooth((s - 5) / 40)],
+  [deepFalls, (s) => 1 - smooth((s - 5) / 40)],
   [climb, (s) => 0.95 * smooth((s - climb.length + 44) / 42)],
 ]);
 
-export function addLinks(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture, water: THREE.Texture, lamp: THREE.Vector4, surface: (x: number, z: number) => number) {
+export function addLinks(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture, water: THREE.Texture, lamp: THREE.Vector4, surface: (x: number, z: number) => number, redrock = false) {
+  const falls = redrock ? deepFalls : originalFalls;
   const stone = rockMaterial(detail, lamp, true);
   const add = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material = stone) => {
     const mesh = new THREE.Mesh(geo, mat);
