@@ -9,19 +9,21 @@ const { abs, sin, cos, PI } = Math;
 // Pencahayaan lokal mengikuti jarak ke kamera. Cahaya siang hanya masuk
 // sampai tikungan pertama. Di kedalaman, aliran air memberi warna pantulan.
 // Di film lampunya lampu film (caveLight.ts).
-export function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4, own = false) {
+export function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4, own = false, smooth = false) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide, fog: false });
   mat.onBeforeCompile = shader => {
     shader.uniforms.handLamp = { value: lamp };
     Object.assign(shader.uniforms, caveLight);
-    shader.vertexShader = (own ? 'attribute float day; varying float caveDay;\n' : '') + 'varying vec3 caveP;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n caveP = position;' + (own ? ' caveDay = day;' : ''));
-    shader.fragmentShader = lampShader + caveLampShader + (own ? 'varying float caveDay;\n' : '') + 'uniform vec4 handLamp; varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.vertexShader = (own ? 'attribute float day; varying float caveDay;\n' : '') + (smooth ? 'varying vec3 caveN;\n' : '') + 'varying vec3 caveP;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n caveP = position;' + (own ? ' caveDay = day;' : '') + (smooth ? ' caveN = normal;' : ''));
+    shader.fragmentShader = lampShader + caveLampShader + (own ? 'varying float caveDay;\n' : '') + (smooth ? 'varying vec3 caveN;\n' : '') + 'uniform vec4 handLamp; varying vec3 caveP;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec3 n = cross(dFdx(caveP),dFdy(caveP));
       float nl = dot(n,n);
       // Segitiga yang terpotong tepat di tepi gambar tidak punya arah: anggap menghadap ke atas.
-      n = nl > 0. && nl < 1e20 ? n / sqrt(nl) : vec3(0.,1.,0.);
+      n = nl > 0. && nl < 1e20 ? n / sqrt(nl) : vec3(0.,1.,0.);${smooth ? `
+      // Batu yang dipahat halus: lengkungnya dari titik-titiknya, bukan dari segitiganya.
+      vec3 curved = normalize(caveN); n = normalize(mix(curved * (dot(curved, n) < 0. ? -1. : 1.), n, .1));` : ''}
       vec3 view = cameraPosition - caveP;
       float d = length(view);
       float daylight = ${own ? 'caveDay' : '1. - smoothstep(177., 253., caveP.z)'};
@@ -66,7 +68,7 @@ export function rockMaterial(map: THREE.Texture, lamp: THREE.Vector4, own = fals
       diffuseColor.rgb = mix(diffuseColor.rgb * light * strata + glint, vec3(.005,.014,.023), haze);
     `);
   };
-  mat.customProgramCacheKey = () => (own ? 'cave-own-day' : 'cave');
+  mat.customProgramCacheKey = () => (own ? 'cave-own-day' : 'cave') + (smooth ? '-smooth' : '');
   mat.onBeforeRender = settleCave;
   return mat;
 }
@@ -93,7 +95,13 @@ export function sculptor(seedling: number, day?: (x: number, y: number, z: numbe
     const start = pos.length / 3;
     // Benjolannya diundi per titik kasar. Yang dipahat lebih halus (`fine`) meluruskannya, jadi bentuknya batu yang sama.
     const bumps = Array.from({ length: tall + 1 }, () => Array.from({ length: wide }, () => random()));
-    const bump = (row: number, j: number) => { const y = row / fine, x = j / fine, a = Math.min(tall, Math.floor(y)), b = Math.min(tall, a + 1), i = Math.floor(x) % wide, k = (i + 1) % wide, u = x - Math.floor(x), v = y - a, m = (q: number[]) => q[i] + (q[k] - q[i]) * u; return m(bumps[a]) + (m(bumps[b]) - m(bumps[a])) * v; };
+    const ribAt = (a: number, t: number, more: number) => .91 + .23 * sin(a*5+t+seed) + .083 * sin(a*11+seed) + more*.11;
+    /** Nilai di sudut-sudut kasarnya, dilengkungkan di antaranya. */
+    const between = (row: number, j: number, get: (r: number, k: number) => number) => {
+      const y = row / fine, x = j / fine, r0 = Math.min(tall, Math.floor(y)), i = Math.floor(x), u = x - i, v = y - r0, cr = (p: number, q: number, s: number, w: number, k: number) => q + .5*k*(s-p + k*(2*p-5*q+4*s-w + k*(3*(q-s)+w-p)));
+      const line = (r: number) => { const c = Math.max(0, Math.min(tall, r)); return cr(get(c, (i+wide-1)%wide), get(c, i%wide), get(c, (i+1)%wide), get(c, (i+2)%wide), u); };
+      return cr(line(r0-1), line(r0), line(r0+1), line(r0+2), v);
+    };
     const sides = wide * fine, rings = tall * fine;
     for (let row = 0; row <= rings; row++) {
       const t = row / rings;
@@ -101,13 +109,16 @@ export function sculptor(seedling: number, day?: (x: number, y: number, z: numbe
         : rubble ? Math.pow(sin(PI*t), .44) : Math.pow(1-t, kind === 'mound' ? .61 : 1.55);
       for (let j = 0; j < sides; j++) {
         const a = 2 * PI * j / sides + seed;
-        const rib = .91 + .23 * sin(a*5+t+seed) + .083 * sin(a*11+seed) + (fine === 1 ? bumps[row][j] : bump(row, j) + .32*sin(t*31+3*sin(a*3+seed)+seed)*t*(1-t))*.11;
+        const own = (r: number, k: number) => ribAt(2 * PI * k / wide + seed, r / tall, bumps[r][k]);
+        // Pahatan halusnya: kerutan tetes di stalaktit, benjolan kecil di runtuhan.
+        const grit = fine === 1 ? 0 : rubble ? .05*sin(a*3+t*9+seed)*sin(t*7+a*2) + .035*sin(a*8+t*17+seed*3) + .02*sin(a*19-t*31) : .034*sin(t*tall*7+2.2*sin(a*3+seed)+seed) + .022*sin(a*13+t*4+seed) + .016*sin(a*23+t*19);
+        const rib = fine === 1 ? ribAt(a, t, bumps[row][j]) : between(row, j, own) + grit;
         const r = shape * radius * rib;
         const px = x + r * cos(a) + .32 * radius * t * cos(seed) + (column ? .23 * radius * sin(8*t+seed) : 0);
         const pz = z + r * sin(a) * (rubble ? .79 : 1) + .23 * radius * t * sin(seed);
         const py = y + length*t + r * .16 * sin(2*a + row / fine);
         if (!keep) continue;
-        const p = limestone(px, py, pz, shade * (rubble ? .63 : .94 + .18 * sin(a * 5)));
+        const p = limestone(px, py, pz, shade * (rubble ? .63 : .94 + .18 * (fine === 1 ? sin(a * 5) : between(row, j, (_, k) => sin((2 * PI * k / wide + seed) * 5)) + .5 * grit)));
         pos.push(px,py,pz);
         if (day) lit.push(day(px,py,pz));
         uv.push(p[3],p[4]);

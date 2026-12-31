@@ -72,7 +72,35 @@ export function giveDrink(carer: Human, child: Human, o: DrinkOpts) {
   for (const t of o.sips ?? []) child.kick(t, 'hp', -2.2, 1.6, 6);
   note(carer, o.reach, 'menyuapkan minum', 'kepalanya disangga dari belakang, botolnya dimiringkan sedikit demi sedikit');
   const sips = o.sips?.length ? o.sips : [o.drink + 18, (o.drink + 18 + o.done) / 2];
-  return { place, from: o.drink - 22, to: o.done + 24, sip: (t: number) => sips.reduce((sum, at) => sum + smoothstep(at - 3, at + 7, t), 0) / sips.length };
+  return { place, tilt, from: o.drink - 22, to: o.done + 24, sip: (t: number) => sips.reduce((sum, at) => sum + smoothstep(at - 3, at + 7, t), 0) / sips.length };
+}
+
+/**
+ * Menutup mulutnya sendiri: kaget, atau menahan tangis. Kedua tangannya bertumpuk, satu di atas yang lain; `hands` = satu saja. Kepalanya
+ * sendiri yang membawa tangannya, jadi ia boleh berjalan, menoleh, dan gemetar sambil begitu.
+ */
+export function coverMouth(h: Human, t0: number, t1: number, o: { hands?: 'A' | Side; in?: number; out?: number } = {}) {
+  const sides = (o.hands ?? 'A') === 'A' ? (['R', 'L'] as const) : ([o.hands as Side] as const), into = o.in ?? 10, two = sides.length > 1;
+  sides.forEach((side, i) => {
+    const k = sign(side);
+    h.pin(side, t0 + 2 * i, t1 + 2 * i, (t) => h.part('head', t, [0.028 * k, -0.118 - 0.012 * i, 0.205 + 0.026 * i]), { space: 'world', by: 'palm', in: into, out: o.out ?? 16 });
+    h.hand(t0 + 2 * i, side, 'rata', into, { roll: two ? 70 : 52, flex: two ? 30 : 40, spread: 2 }).hand(t1 + 2 * i, side, 'santai', o.out ?? 16);
+    // Sikunya jatuh di depan dadanya, bukan melebar ke samping.
+    h.pose(t0 + 2 * i, { [side === 'L' ? 'le' : 're']: two ? -60 : -42 }, into, 'soft').pose(t1 + 2 * i, { [side === 'L' ? 'le' : 're']: 0 }, o.out ?? 16, 'soft');
+  });
+  note(h, t0, 'menutup mulutnya', two ? 'dua tangan bertumpuk' : `tangan ${sides[0] === 'L' ? 'kiri' : 'kanan'}`);
+  return { from: t0, to: t1 };
+}
+/**
+ * Menyentuh orang lain dengan ujung jarinya, pelan: pipinya, lehernya, lengan bajunya. `at` = titiknya di badan orang itu, dunia. `stroke` =
+ * jarinya bergeser sejauh ini bolak-balik di situ, meter.
+ */
+export function touchGently(h: Human, side: Side, t0: number, meet: number, t1: number, at: Spot, o: { stroke?: V3; pace?: number; out?: number; roll?: number; flex?: number } = {}) {
+  const s = o.stroke ? new T.Vector3(...o.stroke) : null, pace = o.pace ?? 22;
+  h.pin(side, t0, t1, (t) => { const p = at(t).clone(); return s && t > meet ? p.addScaledVector(s, 0.5 - 0.5 * Math.cos(((t - meet) / pace) * Math.PI)) : p; }, { space: 'world', by: 'index', in: Math.max(6, meet - t0), out: o.out ?? 16 });
+  h.hand(t0, side, 'rata', Math.max(6, (meet - t0) * 0.7), { roll: o.roll ?? 20, flex: o.flex ?? 14, spread: 5, i1: 10, m1: 14, r1: 20, p1: 26 }).hand(t1, side, 'santai', o.out ?? 16);
+  note(h, meet, 'menyentuh pelan', `ujung jari tangan ${side === 'L' ? 'kiri' : 'kanan'}`);
+  return { from: t0, meet, to: t1 };
 }
 
 /** Telapaknya menyusuri dinding sambil berjalan. `wall(t)` = titik di dinding, sedikit di depan bahunya. Tersendat-sendat, bukan meluncur. */

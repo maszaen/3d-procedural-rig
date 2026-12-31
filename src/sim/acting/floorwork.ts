@@ -116,6 +116,8 @@ export interface CrumpleOpts {
   frames?: number;
   /** Laju badannya waktu mulai, m/dtk. Bawaannya laju geraknya sekarang. */
   speed?: V3;
+  /** Telapak di sisi rebahnya sedang di titik ini (ruang set) waktu tenaganya habis: ia sedang menjangkau sesuatu. */
+  reaching?: T.Vector3;
   /** Berakhir tepat di sikap ini (dari `sprawled`): dipakai potongan gambar yang menyamakan badannya. */
   into?: TakeFrame;
 }
@@ -167,6 +169,10 @@ export function lieStill(h: Human, t0: number, q: TakeFrame, to = t0 + 1) { cons
 /** Pingsan: tenaganya habis di frame `t0`, dan badannya rebah sendiri. Kembaliannya frame-frame benturannya. */
 export function crumple(h: Human, t0: number, o: CrumpleOpts = {}): Crumple {
   const start = bodyNow(h, t0), was = bodyNow(h, t0 - 1), s = h.home.scale, y = h.get('y', t0), floor = o.floor ?? (() => y), frames = o.frames ?? 84, way = o.way ?? h.get('yaw', t0), side = o.side ?? 'R';
+  if (o.reaching) {
+    const i = side === 'R' ? 1 : 0, sd = i ? -1 : 1, root = new T.Vector3(sd * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0).applyQuaternion(start.torso), pole = new T.Vector3(0.5 * sd, -0.8, -0.3).applyQuaternion(start.torso);
+    const end = elbow(root, o.reaching.clone().sub(start.pelvis).multiplyScalar(1 / s), DIM.upperArm, 0.31, pole, start.elbow[i]); start.hand[i].copy(end).sub(start.elbow[i]).normalize().multiplyScalar(DIM.foreArm).add(start.elbow[i]);
+  }
   const { take, mark } = lose(start, s, t0, { way, side, frames, floor, speed: o.speed ? vec(o.speed) : start.pelvis.clone().sub(was.pelvis).multiplyScalar(24) });
   let play = take;
   if (o.into) {
@@ -174,14 +180,14 @@ export function crumple(h: Human, t0: number, o: CrumpleOpts = {}): Crumple {
     play = new BodyTake(t0, s); const a = Math.max(mark.head, mark.hits) - t0 + 2, b = Math.min(frames, a + 20);
     for (let n = 0; n <= frames; n++) { const u = smoothstep(a, b, n); play.push(u > 0 ? mixFrames(take.at(t0 + n), o.into, u) : take.at(t0 + n)); }
   }
-  h.perform(play, { in: 1, out: 6, arms: [1, 1], limbs: 5, hold: true, limp: { until: 1e7, out: 1 } });
+  h.perform(play, { in: 1, out: 6, arms: [1, 1], limbs: o.reaching ? 0 : 5, hold: true, limp: { until: 1e7, out: 1 } });
   note(h, t0, 'pingsan', `rebah ke sisi ${side === 'R' ? 'kanan' : 'kiri'}, satu lengan terulur`);
   return { from: t0, to: play.to, ...mark, at: (t) => play.at(t), end: play.at(play.to) };
 }
 
 /* ───────── Tersungkur ───────── */
 
-export interface TripOpts { /** tangan yang melindungi sesuatu di dadanya: terangkat, tidak dipakai menahan */ guard?: 'L' | 'R'; /** terseret sejauh ini sesudah lututnya kena, meter */ slide?: number; floor?: (x: number, z: number) => number; /** bertahan di lantai sekian frame, terengah */ stay?: number }
+export interface TripOpts { /** tangan yang melindungi sesuatu di dadanya: terangkat, tidak dipakai menahan */ guard?: 'L' | 'R'; /** terseret sejauh ini sesudah lututnya kena, meter */ slide?: number; floor?: (x: number, z: number) => number; /** bertahan di lantai sekian frame, terengah */ stay?: number; /** mukanya terangkat dari lantai mulai frame ini sesudah mulai jatuh, dan tetap terangkat */ raise?: number }
 export interface Trip { from: number; /** lututnya, lalu telapaknya kena lantai */ knees: number; hand: number; /** berhenti */ still: number; to: number; yaw: number; spot(p: V3): T.Vector3 }
 /**
  * Lututnya habis di tengah langkah: badannya terbawa lajunya, kedua lututnya kena dulu, lalu satu telapak menahan dan lengannya melipat.
@@ -199,7 +205,7 @@ export function tripDown(h: Human, t0: number, o: TripOpts = {}): Trip {
     { t: 18, pelvis: up([0.03, 0.32, far]), spine: [0.05 * sd, 0.2, 0.98], chest: [0.1 * sd, -0.98, 0.2], head: [-20, 0, 0], [brace]: palm, LF: { at: up([0.1, 0.08, far + shinsAt(0.32, -1) * s]), toe: back, lift: 0.004 }, RF: { at: up([-0.1, 0.08, far + shinsAt(0.335, -1) * s]), toe: back, lift: 0.004 } },
     { t: 25, pelvis: up([0.03, 0.34, far]), spine: [0.03 * sd, 0.26, 0.97], chest: [0.06 * sd, -0.97, 0.26], head: [-26, 0, 0], [brace]: palm },
   ];
-  for (let n = 25; n < 25 + stay; n += 9) keys.push({ t: n + 4, spine: [0.03 * sd, 0.23, 0.97], chest: [0.06 * sd, -0.97, 0.23], pelvis: up([0.03, 0.34, far]) }, { t: n + 9, spine: [0.03 * sd, 0.27, 0.96], chest: [0.06 * sd, -0.96, 0.27], pelvis: up([0.03, 0.345, far]), head: [-24, 0, 0], [brace]: palm });
+  for (let n = 25; n < 25 + stay; n += 9) keys.push({ t: n + 4, spine: [0.03 * sd, 0.23, 0.97], chest: [0.06 * sd, -0.97, 0.23], pelvis: up([0.03, 0.34, far]) }, { t: n + 9, spine: [0.03 * sd, 0.27, 0.96], chest: [0.06 * sd, -0.96, 0.27], pelvis: up([0.03, 0.345, far]), head: n + 9 > (o.raise ?? 1e9) ? [26, 0, 0] : [-24, 0, 0], [brace]: palm });
   const run = floorwork(h, t0, keys, { floor: o.floor, carry: true, in: 0, yaw: Math.atan2(a.pelvis.x - b.pelvis.x, a.pelvis.z - b.pelvis.z) / DEG });
   h.hand(t0 + 3, brace, 'rata', 7, { flex: -58, spread: 8 });
   // Yang dijaganya terangkat lebih dulu dari badannya.

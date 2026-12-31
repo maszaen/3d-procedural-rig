@@ -27,7 +27,9 @@ export class TubePath {
   /** Hadap orang yang berjalan masuk, derajat. */
   yaw = (s: number) => { const r = this.row(s); return (Math.atan2(r.tx, r.tz) * 180) / Math.PI; };
   /** Sejauh apa sebuah titik dari mulutnya, dan ke samping. */
-  where = (x: number, z: number) => { const s = this.tube.distanceAt(x + this.zero[0], z + this.zero[2]) ?? 0, r = this.row(s); return { s, side: (x + this.zero[0] - r.x) * r.rx + (z + this.zero[2] - r.z) * r.rz }; };
+  where = (x: number, z: number) => { const s = this.tube.distanceAt(x + this.zero[0], z + this.zero[2]) ?? this.nearest(x + this.zero[0], z + this.zero[2]), r = this.row(s); return { s, side: (x + this.zero[0] - r.x) * r.rx + (z + this.zero[2] - r.z) * r.rz }; };
+  /** Di luar penampangnya, misalnya tepat di jahitan kedua ujungnya: diukur dari garis tengah yang terdekat. */
+  private nearest(x: number, z: number) { const { rows } = this.tube; let best = rows[0], far = Infinity; for (const r of rows) { const d = (r.x - x) ** 2 + (r.z - z) ** 2; if (d < far) { far = d; best = r; } } return Math.max(0, Math.min(this.tube.length, best.s + (x - best.x) * best.tx + (z - best.z) * best.tz)); }
   /** Sejauh apa orang ini dari mulutnya sekarang. */
   along = (h: Human, t: number) => { const q = h.lastFrame(t); return q ? this.where(q.pelvis.x, q.pelvis.z).s : this.where(h.get('x', t), h.get('z', t)).s; };
   /**

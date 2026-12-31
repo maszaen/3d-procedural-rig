@@ -61,14 +61,14 @@ show.shot('meraba', WALL, {
 {
   const { from, to } = moodOf('meraba', 0.32, 0.2, 0.28), at = (t: number) => gua.at(here(t) - 2.4, 1.6, 2.6);
   // Sisa cahaya di belakangnya: tepi badannya, dan bayangannya di dinding yang dirabanya.
-  lamps.glow(from, to, { at, color: 0x9dbdf0, power: 2.5, reach: 9, decay: 0.7 });
+  lamps.glow(from, to, { at, color: 0x9dbdf0, power: 2, reach: 9, decay: 0.7 });
   lamps.fill(from, to, { color: 0x7d9bd2, power: 0.42, reach: 7 });
 }
 
 /* ───────── Batu yang menggantung setinggi keningnya. ───────── */
 const ROCK = LOW.s, OUCH = 122, V2 = 2.2, s1 = 59.2;
 show.shot('kening', OUCH, {
-  setups: [{ f: 0, name: 'low rock', fstop: 3.4, shake: 0.006, cam: [{ f: 0, eye: gua.at(ROCK + 1.55, -1.2, 1.3).toArray(), at: gua.at(ROCK - 0.9, 0.12, 1.4).toArray(), mm: 33, via: 'line' }, { f: OUCH, eye: gua.at(ROCK + 1.4, -1.14, 1.3).toArray(), at: gua.at(ROCK - 0.85, 0.12, 1.36).toArray() }] }],
+  setups: [{ f: 0, name: 'low rock', fstop: 3.4, shake: 0.006, cam: [{ f: 0, eye: gua.at(ROCK + 0.5, -2.25, 1.42).toArray(), at: gua.at(ROCK - 0.62, 0.1, 1.36).toArray(), mm: 36, via: 'line' }, { f: OUCH, eye: gua.at(ROCK + 0.45, -2.12, 1.42).toArray(), at: gua.at(ROCK - 0.52, 0.1, 1.34).toArray() }] }],
 }, (f) => {
   start(f(-0.5), s1, 0.1); soaked(f(0), f(OUCH), 0.7);
   jack.look(f(-0.5), 'takut.3', 1, { sweat: 0 }, 'cut').gaze(f(-0.5), (t) => gua.at(here(t) + 5, 0, 1.0), 0.3, 0.1);
@@ -96,7 +96,7 @@ const FALL = 44, FACE = 118, RISE = 196, DOWN = 300, s2 = 69;
 show.shot('tersungkur', DOWN, {
   setups: [
     { f: 0, name: 'his knees', fstop: 4, shake: 0.007, cam: [{ f: 0, eye: gua.at(s2 + 8.0, -0.62, 0.3).toArray(), at: gua.at(s2 + 5.0, 0.0, 0.6).toArray(), mm: 30 }] },
-    { f: FACE, name: 'on the ground', fstop: 2.6, shake: 0.004, cam: [{ f: FACE, eye: gua.at(s2 + 7.55, 0.62, 0.24).toArray(), at: (t) => jack.headAt(t).add(v(0, -0.04, 0)), mm: 40 }] },
+    { f: FACE, name: 'on the ground', fstop: 2.6, shake: 0.004, cam: [{ f: FACE, eye: gua.at(s2 + 7.5, 0.3, 0.17).toArray(), at: (t) => jack.headAt(t).add(v(0, -0.05, 0)), mm: 42 }] },
     { f: RISE, name: 'up again', fstop: 5.6, shake: 0.006, cam: [{ f: RISE, eye: gua.at(s2 + 3.0, -1.35, 1.15).toArray(), at: gua.at(s2 + 6.0, 0, 0.72).toArray(), mm: 33, via: 'line' }, { f: DOWN, eye: gua.at(s2 + 3.3, -1.25, 1.2).toArray(), at: gua.at(s2 + 6.6, 0, 0.95).toArray() }] },
   ],
 }, (f) => {
@@ -104,7 +104,7 @@ show.shot('tersungkur', DOWN, {
   jack.look(f(-0.5), 'takut.3', 1, plain, 'cut').gaze(f(-0.5), (t) => gua.at(here(t) + 5, 0, 0.9), 0.3, 0.1);
   travel(jack, f(-0.5), gua.way([s2, 0.1], [s2 + 3, -0.05], [s2 + 9, 0]), { speed: 2.6, rolling: true, low: 0.34, sway: 2.2, swing: [0, 0.9], floor: gua.floor, until: f(FALL + 6) });
   hold(f(-14), f(FALL + 4), 'L');
-  const trip = tripDown(jack, f(FALL), { guard: 'L', stay: 84, floor: gua.floor });
+  const trip = tripDown(jack, f(FALL), { guard: 'L', stay: 84, floor: gua.floor, raise: FACE - FALL + 4 });
   bottle.grab(f(FALL), f(RISE + 60), 'L', { off: [0, 0.085, 0.004], ease: 1 }); jack.hand(f(FALL), 'L', 'genggam', 4, { roll: 30, flex: 10 });
   jack.look(trip.knees - 4, 'sakit.5', 3, plain).look(trip.still, 'sakit.5', 8, { ...plain, mouthOpen: 0.4 }).gaze(trip.still - 6, null, 0, 8);
   cue(trip.knees, 'lutut batu', 1); cue(trip.hand, 'telapak basah', 1); cue(trip.hand + 1, 'badan batu', 0.8);
@@ -136,5 +136,5 @@ show.shot('cahaya', GLOW, {
 });
 {
   const { from, to } = moodOf('cahaya', 0.2, 0, 0.3);
-  lamps.fill(from, to, { color: 0x7d9bd2, power: 0.22, reach: 6 });
+  lamps.fill(from, to, { color: 0x7d9bd2, power: 0.4, reach: 6 });
 }

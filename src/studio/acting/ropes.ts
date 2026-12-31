@@ -302,6 +302,26 @@ export function ropeBurn(stage: AnyStage, h: Human, o: Span & { level?: number |
   });
 }
 
+
+/**
+ * Menyentak benda dari kalungnya: genggamannya menutup di bendanya, lalu ditarik sekali sampai talinya putus di tengkuk. Kepala dan bahunya
+ * ikut tertarik. Sejak frame `snap` bendanya milik tangan itu: habiskan `Pendant`-nya di situ dan tulis letaknya dengan `gripped`. Sisa talinya
+ * menggantung dari kepalannya sampai `lost`.
+ */
+export function snapCord(stage: AnyStage, h: Human, side: 'L' | 'R', t0: number, o: { lost?: number; cord?: number; to?: V3; hold?: number } = {}) {
+  const sd = side === 'L' ? 1 : -1, snap = t0 + 13, lost = o.lost ?? snap + 60, at = o.to ?? [0.05 * sd, -0.2, 0.36], up = () => v(0, 1, 0);
+  const held: Hook = (t) => (t < snap ? h.part('chest', t, [0.012 * sd, -0.215, 0.2]) : h.part('chest', t, [at[0], at[1] - 0.05 * Math.exp(-(t - snap) / 4), at[2] + 0.05 * Math.exp(-(t - snap) / 4)]));
+  h.pin(side, t0, snap, held, { space: 'world', in: 9, out: 2, by: 'palm', along: up, tool: true }).hand(t0, side, 'buka', 6).hand(t0 + 8, side, 'genggam', 4);
+  h.pin(side, snap - 1, o.hold ?? lost, (t) => held(Math.max(t, snap)), { space: 'world', in: 3, out: 12, by: 'palm', along: up, tool: true });
+  h.pose(snap - 5, { hp: -6 }, 5, 'soft').kick(snap - 1, 'hp', -15, 2.1, 6).kick(snap - 1, 'bend', 7, 1.7, 8).pose(snap + 4, { hp: -10 }, 10, 'soft');
+  stage.add((set) => {
+    const swing = new Dangle(stage.show, { from: (t) => h.part(side, t, [0, 0, 0]), length: 0.27, nodes: 7, weight: 1, drag: 0.2, seed: 5, moving: true }), rope = new RopeMesh({ r: 0.0026, color: o.cord ?? 0x86643c, lay: 5, ink: 0.0011, length: 0.27 }); set.add(rope.group);
+    return (t) => { if ((rope.group.visible = t >= snap && t < lost)) rope.shape(swing.at(t)); };
+  });
+  note(h, t0, 'menyentak kalungnya', `tangan ${side === 'L' ? 'kiri' : 'kanan'}, talinya putus di tengkuk`);
+  return { from: t0, snap, lost, /** letak telapak yang menggenggamnya, kepalannya tegak */ at: held };
+}
+
 /** Lilitan pengikat di silangan dua kayu, atau kayu dan tiang: dua arah bersilang. */
 export function lashing(center: T.Vector3, along: T.Vector3, across: T.Vector3, a: number, b: number, r = 0.012, color?: number, turns = 4) {
   const g = new T.Group(), one = along.clone().normalize(), two = across.clone().normalize(), deep = v(0, 0, 0).crossVectors(one, two).normalize();

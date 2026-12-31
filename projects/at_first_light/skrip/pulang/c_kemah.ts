@@ -20,12 +20,12 @@ show.shot('kemah', LEN, {
   setups: [
     { f: COME, name: 'a fire', fstop: 6, shake: 0.003, cam: [{ f: COME, eye: at(693.3, -1.7, 1.42), at: at(687.6, 0.95, 0.85), mm: 27, via: 'line' }, { f: FACE, eye: at(692.9, -1.6, 1.4) }] },
     { f: FACE, name: 'light on his face', fstop: 3.2, shake: 0.004, cam: [{ f: FACE, eye: at(687.75, -0.85, 1.32), at: () => jack.part('chest', jam(WHO - 12), [0, 0.02, 0]), mm: 42 }] },
-    { f: WHO, name: 'the hunter', fstop: 3, shake: 0.004, cam: [{ f: WHO, eye: at(684.75, -0.98, 1.74), at: () => hunter.headAt(jam(WHO + 30)).lerp(jack.headAt(jam(WHO + 30)), 0.3).add(v(0, -0.08, 0)), mm: 50 }] },
-    { f: NECK, name: 'neck and bottle', fstop: 2.8, shake: 0.004, cam: [{ f: NECK, eye: at(686.95, -0.52, 1.34), at: () => jack.part('head', jam(NECK + 8), [0, -0.12, 0.1]), mm: 70 }, { f: NECK + 22, at: () => jack.part('head', jam(NECK + 8), [0, -0.12, 0.1]) }, { f: ASK - 14, at: () => jack.part('chest', jam(NECK + 30), [0, -0.22, 0.14]) }] },
+    { f: WHO, name: 'the hunter', fstop: 3, shake: 0.004, cam: [{ f: WHO, eye: at(684.9, -1.42, 1.72), at: () => hunter.headAt(jam(WHO + 40)).lerp(jack.headAt(jam(WHO + 40)), 0.24).add(v(0, -0.08, 0)), mm: 50 }] },
+    { f: NECK, name: 'neck and bottle', fstop: 2.8, shake: 0.004, cam: [{ f: NECK, eye: at(686.92, 0.62, 1.36), at: () => jack.part('head', jam(NECK + 8), [0, -0.05, 0.1]), mm: 45 }, { f: NECK + 22, at: () => jack.part('head', jam(NECK + 8), [0, -0.05, 0.1]) }, { f: ASK - 14, at: () => jack.part('chest', jam(NECK + 30), [0, -0.22, 0.14]) }] },
     { f: ASK, name: 'Jack asks', fstop: 2.6, shake: 0.005, cam: [{ f: ASK, eye: at(687.2, -0.42, 1.5), at: () => jack.headAt(jam(ASK + 30)).add(v(0, -0.07, 0)), mm: 54, via: 'line' }, { f: THINK, eye: at(687.12, -0.4, 1.5) }] },
     { f: THINK, name: 'no questions', fstop: 2.6, shake: 0.004, cam: [{ f: THINK, eye: at(685.55, 0.78, 1.55), at: () => hunter.headAt(jam(THINK + 20)).add(v(0, -0.06, 0)), mm: 56, via: 'line' }, { f: GIVE, eye: at(685.62, 0.76, 1.55) }] },
     { f: GIVE, name: 'the lamp', fstop: 4, shake: 0.003, cam: [{ f: GIVE, eye: at(686.42, -2.35, 1.2), at: at(686.5, 0.1, 1.17), mm: 37 }] },
-    { f: GO, name: 'he runs on', fstop: 6, shake: 0.004, cam: [{ f: GO, eye: at(684.55, 0.95, 1.62), at: at(689.6, -0.95, 1.02), mm: 28, via: 'line' }, { f: LEN, eye: at(684.7, 0.95, 1.62), at: at(690.4, -0.45, 1.0) }] },
+    { f: GO, name: 'he runs on', fstop: 6, shake: 0.004, cam: [{ f: GO, eye: at(684.5, -0.62, 1.6), at: at(689.8, -0.3, 0.98), mm: 28, via: 'line' }, { f: LEN, eye: at(684.75, -0.6, 1.6), at: at(690.6, -0.2, 0.98) }] },
   ],
 }, (f) => {
   const N = f(-0.5);
@@ -70,7 +70,7 @@ show.shot('kemah', LEN, {
   /* ───────── Lampunya pindah tangan ───────── */
   const mid = (t: number) => gua.at(686.62, 0.05, 1.05).lerp(gua.at(686.4, 0.06, 1.0), ramp(f(GIVE + 42), f(GIVE + 62), t)), across = gua.at(686.5, 1).sub(gua.at(686.5, 0)).setY(0).normalize().toArray() as [number, number, number];
   const pass = passOver(hunter, jack, { offer: f(GIVE), meet: f(GIVE + 36), give: f(GIVE + 52), at: mid, along: across, from: 'L', to: 'R' });
-  lampu.at(f(GIVE + 8), f(GIVE + 58), mid, across, 12).carry(f(GIVE + 58), 1e6, jack, 'R', { ease: 9 }); cue(f(GIVE + 38), 'lampu besi', 0.6); void pass;
+  lampu.at(f(GIVE + 8), f(GIVE + 51), mid, across, 12).carry(f(GIVE + 51), 1e6, jack, 'R', { ease: 3 }); cue(f(GIVE + 38), 'lampu besi', 0.6); void pass;
   say(f(GIVE + 6), 'h_bawa', { nod: 0.3 }); hunter.look(f(GIVE + 4), 'tenang', 10).pose(on(f(GIVE + 6), 'h_bawa', 1), { hr: 7, hp: 4 }, 12, 'soft').pose(on(f(GIVE + 6), 'h_bawa', 4) + 8, { hr: 0, hp: 0 }, 14, 'soft');
   jack.gaze(f(GIVE + 14), mid, 0.7, 10).look(f(GIVE + 40), 'sadar.3', 9).gaze(f(GIVE + 60), head(hunter), 0.95, 8).look(f(GIVE + 64), 'sedih.1', 10, { ...plain, mouthCurve: 0.25 }).pose(f(GIVE + 70), { hp: -24, bend: 16 }, 9, 'soft').pose(f(GIVE + 84), { hp: 0, bend: 4 }, 10, 'soft');
   const off = travel(jack, f(GIVE + 90), gua.way([686.7, -0.72], [688, -1.0], [691, -0.6], [696, 0], [700, 0]), { speed: (t) => 1.2 + 1.7 * ramp(f(GIVE + 96), f(GIVE + 130), t), low: 0.25, sway: 1.6, swing: [0, 0.7], floor: gua.floor, until: f(LEN) + 1 });
@@ -80,7 +80,7 @@ show.shot('kemah', LEN, {
 });
 {
   const s = show.find('kemah'), glow = show.find('cahaya'), a = glow.f(0) - 0.5, b = s.f(s.len) - 0.5, f = s.f, fire = () => FIRE.clone().add(v(0, 0.55, 0));
-  mood.spans.push({ from: s.f(0) - 0.5, to: b, fill: 0.12, day: 0 }); shine.push({ from: s.f(0) - 0.5, to: b, k: 0.5 });
+  mood.spans.push({ from: s.f(0) - 0.5, to: b, fill: 0.12, day: 0 }); shine.push({ from: s.f(0) - 0.5, to: b, k: 0.24 });
   // Apinya sudah terlihat dari tikungan, sebelum kemahnya.
   lamps.glow(a, b, { at: fire, color: 0xff9444, power: flicker(3.1, 5, 0.26), reach: 15, decay: 1 });
   lamps.glow(s.f(0) - 0.5, b, { at: lampu.flame, color: 0xffbd70, power: flicker(1.7, 2, 0.1), reach: 8, decay: 1 });

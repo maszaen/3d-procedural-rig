@@ -104,6 +104,21 @@ export class Door {
   }
 
   /**
+   * Membukakan pintu dari dalam dan tetap berdiri di situ: gagangnya ditarik, daunnya berayun lewat di sampingnya, tangannya melepas begitu
+   * lengannya habis. Ia berdiri di `stand('pull')`, di luar sapuan daunnya.
+   */
+  draw(h: Human, t0: number, o: { wide?: number; slow?: number } = {}) {
+    const k = o.slow ?? 1, face: P2 = [-this.n[0], -this.n[1]], side = this.latchHand(face), touch = t0 + 9 * k, turn = touch + 4 * k, wide = (o.wide ?? 88) * DEG, full = turn + 22 * k, s = h.home.scale, a0 = h.get('yaw', t0) * DEG, sd = side === 'L' ? 1 : -1;
+    const still = new T.Vector3(h.get('x', t0) + Math.cos(a0) * sd * 0.151 * s, h.get('y', t0) + 1.28 * s, h.get('z', t0) - Math.sin(a0) * sd * 0.151 * s);
+    this.open.to(turn, wide, 22 * k, 'soft');
+    let away = turn; while (away < full && this.handle(away, 1).distanceTo(still) < REACH) away += 0.5;
+    touchAt(h, side, t0, touch, away, (t) => this.handle(Math.min(t, away), 1)).hand(t0 + 1, side, 'genggam', 8 * k, { roll: 62, flex: 6 }).wrist(touch, side, { roll: 90 }, 4 * k).hand(away, side, 'santai', 10);
+    h.gaze(t0 - 4, () => this.handle(t0, 1), 0.8, 6).pose(t0 + 1, { bend: 9, twist: 12 * -sd }, 8 * k, 'soft').pose(turn, { bend: -3, twist: 0 }, 8 * k, 'soft').pose(turn + 10 * k, { bend: 0 }, 10, 'soft');
+    note(h, t0, 'membuka pintu', `membukakan dari dalam, tangan ${side === 'L' ? 'kiri' : 'kanan'}`);
+    return { from: t0, turn, /** Tangannya melepas gagang. */ free: away, /** Daunnya terbuka penuh. */ to: full, hand: side };
+  }
+
+  /**
    * Menarik pintu ke arahnya dan keluar. Ia berdiri di `stand('pull')`, di luar sapuan daunnya, jadi tidak perlu mundur. `drawn` = menariknya
    * tertutup dari luar sambil terus berjalan, lengannya tertinggal di belakang badannya: cara orang menutup pintu tanpa menoleh.
    */
@@ -158,12 +173,12 @@ export class Door {
    * Menutup pintu sesudah masuk. `behind` (bawaan): ia tidak berbalik. Tangannya meraih daun di belakangnya dan mendorongnya, pintunya
    * menutup sendiri sisanya. `facing`: berbalik menghadap pintu dan menutupnya pelan-pelan dengan gagangnya, untuk orang yang tidak mau terdengar.
    */
-  shut(h: Human, t0: number, how: 'behind' | 'facing' = 'behind', o: { slow?: number; hand?: 'L' | 'R'; /** ke mana sikunya selagi lengannya di belakang punggung, derajat */ elbow?: number } = {}) {
-    const k = o.slow ?? 1, latch = this.latchHand(this.n), side = o.hand ?? (latch === 'L' ? 'R' : 'L');
+  shut(h: Human, t0: number, how: 'behind' | 'facing' = 'behind', o: { slow?: number; hand?: 'L' | 'R'; /** ke mana sikunya selagi lengannya di belakang punggung, derajat */ elbow?: number; /** tidak sampai rapat: tersisa celah sekian derajat */ ajar?: number } = {}) {
+    const k = o.slow ?? 1, rest = (o.ajar ?? 0) * DEG, latch = this.latchHand(this.n), side = o.hand ?? (latch === 'L' ? 'R' : 'L');
     if (how === 'facing') {
       // Dari sisi gagangnya, di luar sapuan daunnya.
       const at = this.spot(this.r + 0.16, 0.56), turnTo = this.yaw([-this.n[0], -this.n[1]]), go: Travel = travel(h, t0, [at], { speed: 0.8, turn: turnTo }), hand = latch, grab = Math.ceil(go.to - 4), far = 28 * k;
-      this.open.to(grab, 0, far, 'soft');
+      this.open.to(grab, rest, far, 'soft');
       let meet = grab;
       while (meet < grab + far && this.handle(meet, 1).distanceTo(go.shoulder(go.to, hand)) > REACH - 0.04) meet += 0.5;
       touchAt(h, hand, meet - 10, meet, grab + far + 3, (t) => this.handle(t, 1), { out: 10 }).hand(meet - 10, hand, 'genggam', 8, { roll: 62 }).hand(grab + far + 4, hand, 'santai', 10).gaze(grab - 10, () => this.handle(grab, 1), 0.8, 8);
@@ -178,7 +193,7 @@ export class Door {
     let let_ = last;
     for (let t = grab + 2; t < last; t += 0.5) if (arm(t).distanceTo(this.handle(t, 1, this.r - 0.02, 0.05)) > REACH - 0.055) { let_ = t; break; }
     const shut = let_ + 9 * k;
-    this.open.to(let_ - 0.4, 0, 9 * k, 'line');
+    this.open.to(let_ - 0.4, rest, 9 * k, 'line');
     touchAt(h, side, t0, grab, let_ - 3, (t) => this.handle(Math.min(t, let_ - 3), 1, this.r - 0.02, 0.05)).hand(t0, side, 'buka', 8, { roll: 20, flex: -34 }).hand(let_, side, 'santai', 10);
     // Bahunya ikut ke belakang sedikit, mukanya tetap ke depan.
     const bow = side === 'L' ? 'le' : 're';

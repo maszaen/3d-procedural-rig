@@ -30,6 +30,8 @@ export interface DangleOpts {
   /** Permukaan yang tidak boleh ditembus: geser titiknya keluar. Dipanggil untuk tiap ruas. */
   keepOut?: (p: T.Vector3, t: number) => void;
   seed?: number;
+  /** Yang membawanya sudah bergerak waktu gambarnya mulai (dipotong di tengah lari): bendanya ikut melaju, tidak tertinggal. */
+  moving?: boolean;
 }
 
 /** Satu hitungan: mulai tenang di frame film `from`, lalu maju frame demi frame. `path` = letak semua titiknya di tiap frame. */
@@ -96,6 +98,7 @@ export class Dangle {
       r = { from, p, old: p.map((q) => q.clone()), path: [] };
       // Digantung dulu sampai tenang, baru dipakai.
       for (let q = 0; q < 40 * SUB; q++) { if (q % 60 === 0) r.old.forEach((v, i) => v.lerp(p[i], 0.8)); this.step(r, a, b, t, from / 24 - 40 / 24 + q / 24 / SUB); }
+      if (o.moving) { const go = this.hook(from + 1)[0].clone().sub(a); if (go.length() < 0.6) r.old.forEach((q, i) => q.copy(p[i]).addScaledVector(go, -1 / SUB)); }
       r.path.push(this.pack(p));
       // Yang sudah lama lewat dilepas: menghitungnya lagi nanti hasilnya sama.
       if (this.runs.size > 12) this.runs.delete(this.runs.keys().next().value!);

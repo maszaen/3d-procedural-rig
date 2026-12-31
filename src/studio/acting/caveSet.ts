@@ -16,9 +16,11 @@ export interface HangingRock { /** ujungnya, ruang set */ tip: V3; long: number;
 export interface FineCaveOpts { tube: CaveTube; /** bagian yang dilihat dari dekat: [dari, sampai], meter dari mulut lorongnya */ near: Array<[number, number]>; fine?: number; rocks?: HangingRock[]; seed?: number }
 export function fineCave(stage: AnyStage, o: FineCaveOpts) {
   stage.add((set, world) => {
-    const coarse = world.scene.getObjectByName(CALCITE[o.tube === climb ? 'climb' : 'falls']) as T.Mesh | undefined, stone = (coarse?.material as T.Material | undefined) ?? rockMaterial(new T.Texture(), new T.Vector4(), true), [ox, oy, oz] = stage.origin;
-    const close = new T.Mesh(calcite(o.tube, (s) => (o.near.some(([a, b]) => s >= a && s <= b) ? (o.fine ?? 4) : 1)), stone); close.name = 'Close cave stones'; set.add(close);
-    if (o.rocks?.length) { const { formation, geometry } = sculptor(o.seed ?? 71, () => 0); for (const { tip, long, thick } of o.rocks) formation(tip[0] + ox, tip[1] + oy + long, tip[2] + oz, thick, -long, 'mound', true, 6); const extra = new T.Mesh(geometry(), stone); extra.name = 'Low hanging rocks'; set.add(extra); }
+    const coarse = world.scene.getObjectByName(CALCITE[o.tube === climb ? 'climb' : 'falls']), [ox, oy, oz] = stage.origin;
+    // Mesh peta yang besar digambar per petak: bahannya ada di petaknya, bukan di induknya.
+    let stone: T.Material | undefined; coarse?.traverse((q) => { const m = (q as T.Mesh).material as T.Material | undefined; if (m?.customProgramCacheKey?.() === 'cave-own-day') stone = m; }); const skin = rockMaterial((stone as T.MeshBasicMaterial | undefined)?.map ?? new T.Texture(), new T.Vector4(), true, true), round = (g: T.BufferGeometry) => { g.computeVertexNormals(); return g; };
+    const close = new T.Mesh(round(calcite(o.tube, (s) => (o.near.some(([a, b]) => s >= a && s <= b) ? (o.fine ?? 4) : 1))), skin); close.name = 'Close cave stones'; set.add(close);
+    if (o.rocks?.length) { const { formation, geometry } = sculptor(o.seed ?? 71, () => 0); for (const { tip, long, thick } of o.rocks) formation(tip[0] + ox, tip[1] + oy + long, tip[2] + oz, thick, -long, 'mound', true, 6); const extra = new T.Mesh(round(geometry()), skin); extra.name = 'Low hanging rocks'; set.add(extra); }
     return { update() { if (coarse) coarse.visible = false; }, hide() { if (coarse) coarse.visible = true; } };
   });
 }

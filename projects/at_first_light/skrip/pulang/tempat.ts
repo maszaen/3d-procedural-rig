@@ -4,12 +4,9 @@ import { fallsCurtain } from 'rigmo/assets/fallsCurtain';
 import { WaterFx } from 'rigmo/assets/waterFx';
 import { WetTrail } from 'rigmo/assets/wetTrail';
 import { fineCave } from 'rigmo/studio/acting/caveSet';
-import { gua, jack, stage } from './panggung';
+import { floorAt, gua, jack, stage } from './panggung';
 
-const IN_ROOM = 1030;
-/** Lantai di mana pun ia lewat. Yang di luar lorong diisi bagiannya masing-masing. */
-export const floors: Array<{ z0: number; z1: number; at: (x: number, z: number) => number }> = [];
-export const floorAt = (x: number, z: number) => floors.find((q) => z >= q.z0 && z < q.z1)?.at(x, z) ?? (z > IN_ROOM ? 0.6 : gua.floor(x, z));
+export { floorAt };
 /** Seterang apa airnya di tiap bagian, 1 = di bawah cahaya siang. */
 export const shine: Array<{ from: number; to: number; k: number }> = [];
 const lit = (t: number) => shine.find((q) => t >= q.from && t < q.to)?.k ?? 0.35;

@@ -335,6 +335,27 @@ export function compress(color = 0xe6dcc4, r = 0.13) {
   o.name = 'Compress';
   return o;
 }
+/** Selimut wol yang dilipat, dibawa di kedua lengan: beberapa lipatan yang tepinya melendut, bergaris di pinggirnya. Tengahnya di asal, lebarnya di x. */
+export function blanket(color = 0x7b2f2a, o: { w?: number; d?: number; folds?: number; stripe?: string } = {}) {
+  const { w = 0.4, d = 0.27, folds = 4, stripe = '#e9d8b4' } = o, r = mulberry32(17), t = new Toy(0.0028), round = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
+  const wool = toon(0xffffff, { map: drawn(512, 256, (c) => {
+    c.fillStyle = `#${new T.Color(color).getHexString()}`; c.fillRect(0, 0, 512, 256);
+    // Dua garis di dekat ujungnya, dan anyaman wolnya.
+    for (const x of [62, 96, 416, 450]) { c.fillStyle = stripe; c.fillRect(x, 0, x === 62 || x === 450 ? 20 : 9, 256); }
+    for (let i = 0; i < 5200; i++) { c.fillStyle = r() > 0.5 ? 'rgba(255,240,220,0.055)' : 'rgba(20,6,4,0.09)'; c.fillRect(r() * 512, r() * 256, 1 + r() * 5, 1.4); }
+  }) });
+  for (let n = 0; n < folds; n++) {
+    const g = new T.SphereGeometry(1, 56, 30), p = g.attributes.position, uv = g.attributes.uv, thick = 0.021 - 0.0015 * n, kx = 1 - 0.02 * n - 0.012 * r(), kz = 1 - 0.03 * n - 0.02 * r(), dx = (r() - 0.5) * 0.008, dz = (r() - 0.5) * 0.01, y0 = -0.03 + n * 0.0215;
+    for (let i = 0; i < p.count; i++) {
+      const x = round(p.getX(i), 0.28) * (w / 2) * kx, z = round(p.getZ(i), 0.28) * (d / 2) * kz, u = x / (w / 2), q = z / (d / 2);
+      // Bagian yang tidak ditopang lengannya melendut sedikit ke bawah.
+      p.setXYZ(i, x + dx, y0 + (thick / 2) * round(p.getY(i), 0.62) + 0.0018 * Math.sin(x * 34 + n * 2) * Math.cos(z * 27 + n) - 0.016 * Math.abs(u) ** 3 - 0.008 * Math.abs(q) ** 3, z + dz);
+      uv.setXY(i, u * 0.5 + 0.5, q * 0.5 + 0.5);
+    }
+    g.computeVertexNormals(); t.add(wool, g);
+  }
+  const out = t.done(); out.name = 'Folded blanket'; return out;
+}
 /** Tirai jendela sebelah, asal di ujung atas dalam, jatuh ke bawah, lebarnya ke +x. `sway` 0..1 mengembungkannya ke +z. */
 export function curtain(w = 0.42, h = 0.95, color = 0xd9c7a0) {
   const NX = 18, NY = 12, g = new T.PlaneGeometry(1, 1, NX, NY), p = g.attributes.position, cloth = toon(0xffffff, { side: T.DoubleSide, map: drawn(256, 256, (c) => { c.fillStyle = `#${new T.Color(color).getHexString()}`; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(170,70,50,0.55)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(22 + i * 43 + (j % 2) * 20, 22 + j * 43, 5.5, 0, 7); c.fill(); } }) }), mesh = new T.Mesh(g, cloth);
