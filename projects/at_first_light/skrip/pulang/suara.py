@@ -109,6 +109,8 @@ BAR = 3.2 * FPS
 last = at('lutut kayu') + 4
 bar = lambda n: last - n * BAR
 OPEN, INTRO, CELLO = 12, 0.0, 12.8
+#: Lagu Bunga dihitung mundur juga: nada terakhirnya, 33,1 detik dari awalnya, jatuh persis waktu lutut ayahnya lepas.
+lull = at('lutut kayu', 3) - 33.1 * FPS
 behind = lambda s: np.stack([lp(s[:, c].astype(np.float64), 900) for c in (0, 1)], 1).astype(np.float32) * 1.25
 begins = OPEN + 22
 m.music([(bar(begins), bar(begins - 4), 'night_road', INTRO, [[bar(begins), 0.3], [bar(begins - 4), 0.4]], 0.2, 0.02),
@@ -119,5 +121,5 @@ m.music([(bar(begins), bar(begins - 4), 'night_road', INTRO, [[bar(begins), 0.3]
          (bar(begins - 18), bar(OPEN), 'night_road', INTRO, [[bar(begins - 18), 0.15], [line['h_bawa'], 0.16], [at('lampu besi', 1), 0.24], [bar(OPEN), 0.42]], 0.02, 0.02),
          (bar(OPEN), last + 170, 'night_road', CELLO, [[bar(OPEN), 0.5], [hall, 0.68], [sky, 0.76], [home, 0.8], [door + 20, 0.86], [last, 0.6], [last + 170, 0.42]], 0.02, 1.2),
          # Lagu Bunga, yang semalam berhenti sebelum selesai. Sekarang ia sampai ke nada terakhirnya, dan di situ lututnya lepas.
-         (line['b_pagi'] + 4, at('badan kayu') + 24, 'bedside_guitar', 0, [[line['b_pagi'], 0.22], [line['j_bentar'], 0.3], [line['j_nggak'], 0.34], [dawn + 40, 0.46], [at('lutut kayu', 3), 0.4], [at('badan kayu') + 24, 0.2]], 0.05, 0.7)])
+         (lull, end, 'bedside_guitar', 0, [[lull, 0.24], [max(lull + 1, line['j_bentar']), 0.3], [line['j_nggak'], 0.34], [dawn + 40, 0.46], [at('lutut kayu', 3), 0.46], [at('badan kayu') + 30, 0.3]], 0.05, 0.7)])
 m.finish(-17.0, duck=8.0, back=0.9)

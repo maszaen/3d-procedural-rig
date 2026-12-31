@@ -8,7 +8,7 @@
  */
 import * as T from 'three';
 import { farmhouseRoom, ROOM, ROOM_SOLIDS } from '../../assets/farmhouse';
-import { medicineBottle } from '../../assets/fieldProps';
+import { AMBER, medicineBottle } from '../../assets/fieldProps';
 import { BED } from '../../assets/homeProps';
 import { solidBox } from '../../sim/acting/anatomy';
 import { SWELL } from '../../sim/acting/chest';
@@ -73,7 +73,7 @@ export class HomeSet {
   private build(set: T.Group) {
     const { stage, o, cover, wilt, draught, gust, fall, dawn, land: rest } = this, zero = stage.origin, r = farmhouseRoom({ sleeper: 0.95 }), g = new T.Group(), who = o.sleeper;
     this.cloth = r.quilt; g.position.set(zero[0] + o.at[0], zero[1] + o.at[1], zero[2] + o.at[2]); g.add(r.group);
-    for (const [x, z, turn] of o.empties ?? [[0.17, 0.12, 0.3], [0.085, 0.145, -0.5]]) { const b = medicineBottle({ left: 0 }); b.position.set(ROOM.stand.x + x, ROOM.stand.h + 0.098, ROOM.stand.z + z); b.rotation.y = turn; r.group.add(b); }
+    for (const [x, z, turn] of o.empties ?? [[0.17, 0.12, 0.3], [0.085, 0.145, -0.5]]) { const b = medicineBottle({ ...AMBER, left: 0 }); b.position.set(ROOM.stand.x + x, ROOM.stand.h + 0.098, ROOM.stand.z + z); b.rotation.y = turn; r.group.add(b); }
     // Langit pagi yang terlihat di celah pintunya: terang di bawah, tempat mataharinya, dan memudar ke atas.
     const sky = daylight(); sky.position.set(-0.3, 1.05, ROOM.z0 - 0.38); g.add(sky);
     set.add(g);

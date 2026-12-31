@@ -3,7 +3,7 @@
  * balik air terjun, kemah pemburu, balairung pilar, Sky Hole, hutan, sampai rumah Jack. Waktu dalam frame film, 24 per detik.
  */
 import * as T from 'three';
-import { medicineBottle } from 'rigmo/assets/fieldProps';
+import { AMBER, medicineBottle } from 'rigmo/assets/fieldProps';
 import type { Line } from 'rigmo/sim/acting/dialog';
 import type { Human, V3 } from 'rigmo/sim/acting/human';
 import { steady } from 'rigmo/sim/acting/show';
@@ -50,10 +50,7 @@ const porch = (z: number) => stair(z, -2.21, 0.195) + stair(z, -1.91, 0.19) + st
 export const setapak = new WayPath([[172, 806], [168, 818], [159, 850], [150, 885], [146, 922], [152, 946], [157, 968], [152, 988], [148, 1006], [151.2, 1020], [149.7, 1030], [149.6, 1035]], (_x, z) => porch(z));
 /** Lantai di mana pun ia lewat. */
 export const floorAt = (x: number, z: number) => (z > 1010 ? porch(z) : z > 815 ? 0 : z > 765 ? (SKY.inside(x, z) ? SKY.height(x, z) : (climb.floorAt(x, z) ?? 0)) : x > 401.5 ? (caveFloor(x, z) ?? -290) : gua.floor(x, z));
-/** Sikap Jack yang tergeletak, dan kamera serta lampu di dekatnya: sama persis di birai ini, di lantai rumahnya, dan di gua scene berikutnya. */
-export const LIE = { x: 156, y: -21.7, z: 60.3, way: 180 } as const;
-export const lieCam = (f: number, at: { x: number; y: number; z: number }, near = 1) => ({ f, eye: [at.x - 0.05 - 1.07 * near, at.y + 0.17, at.z - 0.42 - 0.53 * near] as V3, at: [at.x - 0.05, at.y + 0.25, at.z - 0.42] as V3, mm: 25.5 });
-export const lieLamp = (at: { x: number; y: number; z: number }) => v(at.x - 0.52, at.y, at.z - 0.24);
+export { LIE, lieCam, lieLamp } from './tergeletak';
 
 /* ───────── Pemain ───────── */
 
@@ -72,7 +69,7 @@ export const leave = (t: number, ...who: Human[]) => { for (const h of who) h.po
 
 /** Botolnya tetap di dadanya sampai diminum. */
 export const vial = { until: 1e9 };
-export const bottle = new Pendant(stage, jack, medicineBottle, { from: -30, get to() { return vial.until; }, length: 0.15, floor: floorAt });
+export const bottle = new Pendant(stage, jack, () => medicineBottle(AMBER), { from: -30, get to() { return vial.until; }, length: 0.15, floor: floorAt });
 ropeBurn(stage, jack, { from: -30, to: 1e6 });
 export const lamps = new Lamps(stage, { glows: 4, beams: 2, cave: { cast: [jack, hunter], fill: (t) => mood.fill(t), day: (t) => mood.day(t) } });
 /** Gelapnya gua: pantulan biru yang mengisinya, dan cahaya siang dari mulutnya. Diisi tiap adegan. */

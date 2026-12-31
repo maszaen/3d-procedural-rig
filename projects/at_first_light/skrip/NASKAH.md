@@ -149,8 +149,8 @@ Matanya terbuka. **Bunga:** "Ayah... udah pagi?" Jack ketawa sambil menangis. **
 Dari belakang, ujung jari istrinya menyentuh bekas tali di lehernya. Tangan Jack menutup tangan itu. Dia tidak bertanya. Dia pergi mengambil selimut kering.
 **Bunga:** "Jangan pergi lagi, ya." **Jack:** "Nggak. Ayah di sini."
 Di celah pintu ada cahaya. Bunga yang melihatnya duluan, dan bangun bertumpu di kedua tangannya. **Jack:** "Nah, itu mataharinya. Ayo, kita lihat."
-Dia berdiri terlalu cepat. Badannya mundur dua langkah, tangannya menyambar tiang tempat tidur. Dia masih senyum. Lalu tangan itu lepas, terulur ke gagang pintu, dan lututnya habis. Dia rebah miring ke lantai, tangannya masih terulur, dan lampu yang tadi
-dia taruh sekarang tepat di depan mukanya. Selimutnya jatuh. Istrinya lari. **Bunga:** "Ayah?"
+Istrinya mendekat dengan selimutnya. Jack berdiri terlalu cepat. Badannya mundur dua langkah, tangannya menyambar tiang tempat tidur. Dia masih senyum. Lalu tangan itu lepas, terulur ke gagang pintu, dan lututnya habis. Dia rebah miring ke lantai, dan
+lampu yang tadi dia taruh sekarang tepat di depan mukanya. Selimutnya jatuh. Istrinya berlutut di sampingnya, mengguncang pinggangnya. **Bunga:** "Ayah?"
 
 ## 5 · Digiring
 **Gua, yang sebenarnya.** Potong. Badannya sama persis: miring, satu tangan terulur, lampu di depan mukanya. Lantainya sekarang batu basah, dan ada tangan yang mengangkat lampu itu. Musiknya putus, tinggal gemuruh. Jack tidak pernah pergi dari situ.
@@ -241,8 +241,7 @@ Jalur scene 5, dicoba dengan pencari jalan aplikasi di map filmnya (31 Desember 
 
 ## Yang masih perlu dibuat
 
-- Gerakan scene 4: tersentak bangun sambil batuk, lari lemas di tempat gelap (meraba, menabrak, tersandung, bangun dengan satu tangan melindungi botol), menyodorkan lampu, menyuapi obat dengan kepala disangga, pingsan dari berdiri.
 - Gerakan scene 5: gemetar minta maaf, ketawa yang ditahan, ditarik berdiri paksa, diikat lagi, diseret, berbaris berkuda, tengkurap melintang di belakang pelana, menjemur sambil mengobrol.
 - Gerakan scene 6: tergantung dengan tangan di bawah dan gerakan yang terlambat dari talinya, badan di tali yang kena peluru, menembak beruntun sampai kosong, ibu yang memeluk kepala anaknya ke perutnya.
-- Tempat dan benda: kemah pemburu di gua, lampunya, barisan kuda dengan warna yang beda-beda (14 warna sudah ada di aplikasi), jemuran dan orang desa, bangku kayu di depan rumah.
-- Suara: pemburu, prajurit yang ketawa, dua ibu desa, dan kalimat baru kapten, prajurit muda, Jack, dan Bunga. Musik perjalanan yang sedih.
+- Tempat dan benda: barisan kuda dengan warna yang beda-beda (14 warna sudah ada di aplikasi), jemuran dan orang desa, bangku kayu di depan rumah.
+- Suara scene 5 dan 6: kapten, prajurit muda, prajurit yang ketawa, dua ibu desa, Jack, dan Bunga.

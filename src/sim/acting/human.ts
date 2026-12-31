@@ -10,6 +10,7 @@
 import * as T from 'three';
 import { DIM } from '../dims';
 import { clamp, lerp, smoothNoise, smoothstep } from '../mathx';
+import { characterMaterial } from '../toon';
 import { createWorldPose, rebuildDerivedJoints, type WorldPose } from '../worldPose';
 import type { StickmanView } from '../view';
 import type { FaceExtra, FaceParams } from '../face';
@@ -573,13 +574,14 @@ export class Human {
   /** Bungkuk yang berasal dari rekaman geraknya, derajat. */
   private stoop = 0;
   /** Titik badan di dunia seperti yang tergambar (skala dihitung), untuk ditempeli benda atau tangan tokoh lain. */
-  part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3): T.Vector3 {
+  part(name: 'L' | 'R' | 'Ltip' | 'Rtip' | 'Lwrist' | 'Rwrist' | 'Lelbow' | 'Relbow' | 'LF' | 'RF' | 'head' | 'pelvis' | 'chest' | 'crown', t: number, off?: V3): T.Vector3 {
     if (rough && !this.ghost) return this.shade.part(name, t, off);
     // Frame lain diminta selagi frame ini masih dihitung: badan bayangan yang menjawab, supaya hitungan yang sedang berjalan tidak tertimpa.
     if (!this.ghost && !this.elastic && !Number.isNaN(this.busy) && this.busy !== t) { rough++; try { return this.shade.part(name, t, off); } finally { rough--; } }
     // Dipanggil dari pin tangan sendiri selagi menghitung: badan dan kepala frame ini sudah siap, pakai itu.
     if (this.cache.t !== t && this.busy !== t) { this.sample(t); this.cache.t = t; }
     const w = this.wp, s = this.home.scale, p = w.pelvis;
+    if (name === 'Lelbow' || name === 'Relbow') return w.elbow[name === 'Lelbow' ? 0 : 1].clone().sub(p).multiplyScalar(s).add(p);
     if (name[0] === 'L' && name !== 'LF' || name[0] === 'R' && name !== 'RF') {
       const i = name[0] === 'L' ? 0 : 1, at = w.hand[i].clone(), q = this.handQ[i], bare = this.elastic || name.endsWith('wrist');
       if (!bare) at.add(this.touch(i, name.length > 1 ? 'pinch' : 'palm', t, new T.Vector3()).applyQuaternion(q));
@@ -1208,7 +1210,7 @@ export class Human {
     const { group } = view, wp = this.wp;
     const models: HandModel[] = (group.userData.fingers ??= ([1, -1] as const).map((sd, i) => {
       const skin = view.hands[i].material as T.MeshStandardMaterial, bare = !view.hands[i].userData.glove;
-      const nail = bare ? new T.MeshStandardMaterial({ color: skin.color.clone().lerp(new T.Color(0xfff1ea), 0.42), roughness: 0.6 }) : null;
+      const keep = skin.defines?.CHAR_KEEP, nail = bare ? characterMaterial({ color: skin.color.clone().lerp(new T.Color(0xfff1ea), 0.42), roughness: 0.6, ...(keep !== undefined && { keep: Number(keep) }) }) : null;
       const h = new HandModel(sd, skin, view.handOutlines[i].material as T.Material, nail, this.steady ? 0 : 1);
       group.add(h.group);
       return h;

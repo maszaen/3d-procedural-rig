@@ -133,9 +133,13 @@ export interface BottleLook {
   detail?: number;
   /** Tali kalung sepanjang ini (m), titik gantungnya di asal. Tanpa ini asalnya di leher botol. */
   cord?: number;
+  /** Kilau kacanya, 0..1. */
+  shine?: number;
 }
+/** Kaca yang lebih bening: isinya terbaca penuh atau habis juga di cahaya api dan di dalam gelap. */
+export const AMBER: BottleLook = { liquid: 0xb8480f, clear: 0.24, shine: 0.83 };
 /** Botol obat kaca kecil bergabus, berlabel bunga. Asal di lehernya, tempat talinya diikat; badannya di bawah. Tinggi 11 cm. */
-export function medicineBottle({ liquid = 0xb8480f, glass: tint = 0xcfe9e2, name = 'TONIC', flower = '#c2362b', clear = 0.24, left = 1, open = false, detail = 40, cord = 0 }: BottleLook = {}) {
+export function medicineBottle({ liquid = 0xb8541c, glass: tint = 0xcfe9e2, name = 'TONIC', flower = '#c2362b', clear = 0.42, shine: gleam = 1, left = 1, open = false, detail = 40, cord = 0 }: BottleLook = {}) {
   const g = new T.Group(), near = detail > 24, body = new Toy(near ? 0.0022 : 0), y = -0.098, R = 0.0265;
   const line: Array<[number, number]> = [[0, y], [R * 0.9, y], [R, y + 0.005], [R, y + 0.058], [R * 0.86, y + 0.069], [R * 0.44, y + 0.079], [R * 0.4, y + 0.095], [R * 0.54, y + 0.0975], [R * 0.54, y + 0.103], [0, y + 0.103]];
   const inner = new Toy(0);
@@ -148,7 +152,7 @@ export function medicineBottle({ liquid = 0xb8480f, glass: tint = 0xcfe9e2, name
   const shell = body.done(true, false);
   shell.children.forEach((c) => { if ((c as T.Mesh).material === glass) c.renderOrder = 2; });
   // Kilau kaca: dua sapuan putih di sisi kiri.
-  const shine = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: near ? 0.62 : 0.36, depthWrite: false });
+  const shine = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: (near ? 0.75 : 0.42) * gleam, depthWrite: false });
   for (const [a, w, y0, h] of [[-0.62, 0.16, y + 0.012, 0.042], [-0.95, 0.07, y + 0.02, 0.028]] as const) { const m = new T.Mesh(new T.CylinderGeometry(R * 1.012, R * 1.012, h, 6, 1, true, a - w, w * 2), shine); m.position.y = y0 + h / 2; m.renderOrder = 3; g.add(m); }
   const label = canvas(256, 192, (c) => {
     c.fillStyle = '#f4e8cb'; c.fillRect(0, 0, 256, 192); c.strokeStyle = '#7a3b22'; c.lineWidth = 7; c.strokeRect(10, 10, 236, 172); c.lineWidth = 2; c.strokeRect(19, 19, 218, 154);
@@ -177,7 +181,7 @@ export function medicineBottle({ liquid = 0xb8480f, glass: tint = 0xcfe9e2, name
  * `medicineBottle`; mulutnya 0,5 cm di atasnya, tengah badannya 5,5 cm di bawahnya.
  */
 export function openBottle(look: BottleLook = {}) {
-  const o = medicineBottle({ ...look, left: 0, open: true, cord: 0 }), y = -0.098, R = 0.0265, deep = 0.041, cork = new Toy(0.0018).lathe(toon(0xc79a63), [[0, 0], [R * 0.4, 0], [R * 0.46, 0.018], [0, 0.02]]).done(), wet = toon(look.liquid ?? 0xb8480f), liquid = new T.Mesh(new T.CylinderGeometry(R * 0.89, R * 0.87, 1, 30, 1), wet);
+  const o = medicineBottle({ ...AMBER, ...look, left: 0, open: true, cord: 0 }), y = -0.098, R = 0.0265, deep = 0.041, cork = new Toy(0.0018).lathe(toon(0xc79a63), [[0, 0], [R * 0.4, 0], [R * 0.46, 0.018], [0, 0.02]]).done(), wet = toon(look.liquid ?? AMBER.liquid!), liquid = new T.Mesh(new T.CylinderGeometry(R * 0.89, R * 0.87, 1, 30, 1), wet);
   const neck = new T.Mesh(new T.CylinderGeometry(R * 0.36, R * 0.62, 0.036, 24, 1), wet); neck.position.y = y + 0.079;
   o.add(liquid, neck); let shown = '';
   /** `left` 1 = penuh, 0 = kosong. `tip` 0 = tegak, 1 = sedang diminum: lehernya terisi selama masih ada isinya. */

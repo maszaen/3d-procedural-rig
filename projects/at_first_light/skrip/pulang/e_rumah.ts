@@ -37,19 +37,19 @@ show.shot('pintu', PORCH, {
 /** Sudut kamera di dalam, berurutan. */
 const SEE = 142, TEAR = 220, DRINK = 284, WAIT = 476, WAKE = 540, LAUGH = 638, WET = 736, RIVER = 814, MARK = 896, STAY = 994, NO = 1060, GOLD = 1138, RISE = 1290, FALL = 1366, LEN = 1518;
 const jam = (n: number) => show.find('rumah').f(n);
-const pillow = (f: number, tight = 1) => ({ f, eye: P(-0.02 - 0.02 * tight, 0.98 - 0.02 * tight, -0.98), at: P(0.1, 0.63, -1.6), mm: 46 * tight }), beside = calm((t) => jack.headAt(t).add(v(0, -0.07, 0.11)), 14);
+const pillow = (f: number, tight = 1) => ({ f, eye: P(-0.02 - 0.02 * tight, 0.98 - 0.02 * tight, -0.98), at: P(0.1, 0.63, -1.6), mm: 46 * tight }), beside = calm((t) => jack.headAt(t).add(v(0, -0.035, 0.11)), 14);
 show.shot('rumah', LEN, {
   setups: [
     { f: 0, name: 'inside', fstop: 5.6, shake: 0, cam: [{ f: 0, eye: P(1.62, 1.5, 1.58), at: P(-0.5, 0.92, -1.35), mm: 25, via: 'line' }, { f: SEE, eye: P(1.5, 1.44, 1.4) }] },
     { f: SEE, name: 'Ayah di sini', fstop: 2.6, shake: 0.004, cam: [{ f: SEE, eye: P(1.24, 1.02, -1.7), at: beside, mm: 50, via: 'line' }, { f: TEAR, eye: P(1.14, 1.02, -1.68) }] },
     { f: TEAR, name: 'the bottle', fstop: 2.8, shake: 0.004, cam: [{ f: TEAR, eye: P(1.0, 1.1, -1.28), at: () => jack.part('chest', jam(TEAR + 26), [0, 0.03, 0.16]), mm: 37 }] },
     { f: DRINK, name: 'she drinks', fstop: 3.5, shake: 0.003, cam: [{ f: DRINK, eye: P(1.12, 1.24, -0.82), at: P(-0.1, 0.86, -1.55), mm: 38, via: 'line' }, { f: WAIT, eye: P(0.94, 1.15, -0.92) }] },
-    { f: WAIT, name: 'waiting', fstop: 2.8, shake: 0.003, cam: [{ f: WAIT, eye: P(0.42, 1.12, -1.1), at: P(-0.95, 1.18, -1.28), mm: 40, focus: head(wife), via: 'line' }, { f: WAKE, eye: P(0.36, 1.12, -1.11), focus: head(wife) }] },
+    { f: WAIT, name: 'waiting', fstop: 2.8, shake: 0.003, cam: [{ f: WAIT, eye: P(0.42, 1.12, -1.1), at: P(-0.95, 1.2, -1.0), mm: 40, focus: head(wife), via: 'line' }, { f: WAKE, eye: P(0.36, 1.12, -1.11), focus: head(wife) }] },
     { f: WAKE, name: 'Bunga', fstop: 2.8, shake: 0.003, cam: [{ ...pillow(WAKE), via: 'line' }, pillow(LAUGH, 1.06)] },
     { f: LAUGH, name: 'he laughs', fstop: 2.6, shake: 0.004, cam: [{ f: LAUGH, eye: P(1.2, 1.0, -1.68), at: beside, mm: 54, via: 'line' }, { f: WET, eye: P(1.08, 1.0, -1.66) }] },
     { f: WET, name: 'a wet sleeve', fstop: 3.2, shake: 0.003, cam: [{ f: WET, eye: P(0.64, 1.1, -0.6), at: P(0.0, 0.85, -1.5), mm: 38 }] },
     { f: RIVER, name: 'across the river', fstop: 3, shake: 0.004, cam: [{ f: RIVER, eye: P(1.16, 1.06, -1.72), at: P(-0.42, 1.18, -1.25), mm: 40, focus: head(jack), via: 'line' }, { f: MARK, eye: P(1.06, 1.06, -1.7), focus: head(jack) }] },
-    { f: MARK, name: 'the mark', fstop: 2.6, shake: 0.003, cam: [{ f: MARK, eye: P(0.62, 1.2, -0.56), at: P(-0.4, 1.13, -1.18), mm: 35 }] },
+    { f: MARK, name: 'the mark', fstop: 2.6, shake: 0.003, cam: [{ f: MARK, eye: P(0.62, 1.2, -0.56), at: P(-0.4, 1.17, -1.18), mm: 33.5 }] },
     { f: STAY, name: 'don\'t go', fstop: 2.8, shake: 0.003, cam: [{ ...pillow(STAY, 1.04), via: 'line' }, pillow(NO, 1.1)] },
     { f: NO, name: 'I\'m here', fstop: 2.6, shake: 0.004, cam: [{ f: NO, eye: P(1.16, 1.0, -1.66), at: beside, mm: 56, via: 'line' }, { f: GOLD, eye: P(1.04, 1.0, -1.64) }] },
     { f: GOLD, name: 'the sun', fstop: 5, shake: 0.002, cam: [{ f: GOLD, eye: P(-0.08, 1.52, 1.74), at: P(0.24, 0.92, -1.75), mm: 26, via: 'line' }, { f: RISE, eye: P(-0.1, 1.46, 1.42) }] },
@@ -137,9 +137,9 @@ show.shot('rumah', LEN, {
   const aside = travel(wife, f(-38), way([-1.7, -1.08]), { speed: 1.3, face: 176, swing: 0, turn: 60, out: 8 }); stage.footsteps(wife, 'langkah kain', f(-38), aside.to, 0.4);
   const shut = home.door.shut(wife, Math.max(aside.to, f(34)), 'behind', { ajar: 3.2, slow: 1.25 }); cue(shut.shut, 'pintu kamar', 0.5);
   wife.gaze(f(2), head(jack), 0.9, 8).gaze(f(60), head(bunga), 0.8, 14).look(f(70), 'sedih.1', 14, { ...plain, tear: 0.4 });
-  travel(wife, shut.to + 10, [], { turn: 100, swivel: 60, out: 8 }); coverMouth(wife, f(DRINK + 30), f(WAKE + 60), { in: 20 });
+  const watch = travel(wife, shut.to + 4, way([-1.62, -0.5]), { speed: 0.8, turn: 106, swing: 0.2, out: 8 }); stage.footsteps(wife, 'langkah kain', watch.from, watch.to, 0.3); coverMouth(wife, f(DRINK + 30), f(WAKE + 60), { in: 20 });
   wife.gaze(f(WAIT + 10), head(bunga), 0.9, 10).look(f(WAIT + 20), 'takut.3', 16, { ...plain, tear: 0.5 }).look(f(WAKE + 52), 'sedih.2', 10, { ...plain, tear: 0.8, mouthCurve: 0.4 });
-  const close = travel(wife, f(LAUGH + 24), way([-1.56, -0.56], [-0.82, -0.5], [-0.64, -0.92]), { speed: 0.85, swing: 0.2, turn: 152, out: 10 }); stage.footsteps(wife, 'langkah kain', f(LAUGH + 24), close.to, 0.3);
+  const close = travel(wife, f(LAUGH + 82), way([-1.3, -0.44], [-0.86, -0.5], [-0.64, -0.92]), { speed: 0.85, swing: 0.2, turn: 152, out: 10 }); stage.footsteps(wife, 'langkah kain', close.from, close.to, 0.3);
   // Ujung jarinya di bekas tali itu. Ia tidak bertanya.
   const mark = (t: number) => jack.part('head', t, [-0.13, -0.175, 0.03]);
   touchGently(wife, 'L', f(RIVER + 66), f(MARK + 6), f(MARK + 66), mark, { stroke: [0, -0.012, 0.05], pace: 20 });
@@ -149,7 +149,7 @@ show.shot('rumah', LEN, {
   jack.pin('R', f(MARK + 30), f(MARK + 74), (t) => jack.part('chest', t, [-0.2, 0.06, 0.16]), { space: 'world', in: 16, out: 16, by: 'palm' }).pose(f(MARK + 30), { re: -45 }, 14, 'soft').pose(f(MARK + 60), { re: 0 }, 16, 'soft').hand(f(MARK + 30), 'R', 'rata', 14, { roll: 40, flex: 0 }).hand(f(MARK + 60), 'R', 'santai', 14).gaze(f(STAY - 8), head(bunga), 0.95, 10);
   jack.look(f(NO + 4), 'polos.2', 12, { ...plain, tear: 0.4, mouthCurve: 0.6, browTiltL: 0.8, browTiltR: 0.8 }); say(f(NO + 16), 'j_nggak', { nod: 0.4 }); jack.pose(f(NO + 14), { hp: -12 }, 8, 'soft').pose(f(NO + 24), { hp: -5, hr: 4 }, 12, 'soft');
   // Dari dekat tungku ia mengambil selimut kering buat Jack.
-  const fetch = travel(wife, f(MARK + 78), way([-0.88, -0.46], [-0.6, 0.1], [0.45, 0.3], [0.98, 0.62]), { speed: 1.2, swing: 0.7, turn: 40, out: 8 }); stage.footsteps(wife, 'langkah kain', fetch.from, fetch.to, 0.4);
+  const fetch = travel(wife, f(MARK + 92), way([-0.88, -0.46], [-0.6, 0.1], [0.45, 0.3], [0.98, 0.62]), { speed: 1.2, swing: 0.7, turn: 40, out: 8 }); stage.footsteps(wife, 'langkah kain', fetch.from, fetch.to, 0.4);
   wife.look(fetch.from, 'polos.1', 16, plain).gaze(fetch.from + 8, null, 0, 12);
   const back = travel(wife, f(GOLD + 6), way([1.24, -0.46]), { speed: 0.8, swing: 0, turn: 232, out: 10 }); wife.gaze(f(GOLD + 24), gap, 0.9, 14).look(f(GOLD + 30), 'polos.2', 16, { ...plain, mouthCurve: 0.5 }).gaze(f(GOLD + 120), head(jack), 0.8, 14); void back;
 
@@ -181,7 +181,8 @@ show.shot('rumah', LEN, {
   wife.gaze(bring.from, head(jack), 0.9, 10).look(stood.to + 12, 'takut.3', 9, plain).look(sway.to + 16, 'polos.2', 14, { ...plain, mouthCurve: 0.4 });
   // Lalu ia rebah. Istrinya sampai di sampingnya, berlutut, dan mengguncang pinggangnya.
   wife.look(GO + 8, 'takut.1', 6, plain).gaze(GO + 4, head(jack), 0.95, 6);
-  const come = travel(wife, GO + 5, way([0.55, 0.42], [0.1, 0.47], [-0.18, 0.3], [-0.29, 0.0]), { speed: 2.5, swing: 0.6, out: 4 }), low = kneelDown(wife, come.to - 9, { first: 'R', brace: false, slow: 0.62 }), hold = low.to - 11, shake = (t: number) => 0.016 * Math.sin((t - hold - 8) * 0.95) * ramp(hold + 8, hold + 12, t);
+  const come = travel(wife, GO + 5, way([0.55, 0.42], [0.1, 0.47], [-0.18, 0.3], [-0.29, 0.0]), { speed: 2.5, swing: 0.6, out: 4 }), low = kneelDown(wife, come.to - 9, { first: 'R', brace: false, slow: 0.62 }), hold = low.to - 11; low.knees.forEach((t) => cue(t, 'lutut kayu', 0.45)); stage.footsteps(wife, 'langkah kain', come.from, come.to, 0.7);
+  const shake = (t: number) => 0.016 * Math.sin((t - hold - 8) * 0.95) * ramp(hold + 8, hold + 12, t);
   wife.pose(come.to - 2, { bend: 69, hp: 8 }, 17, 'soft').pin('R', hold, f(LEN) + 1, (t) => jack.part('pelvis', t, [0.13, 0.1 + shake(t), -0.02]), { in: 9, out: 0, by: 'palm' }).pin('L', hold + 2, f(LEN) + 1, (t) => jack.part('pelvis', t, [0.13, -0.03 + shake(t), 0.05]), { in: 9, out: 0, by: 'palm' }).hand(hold, 'A', 'rata', 8, { flex: -14 });
   breathe(jack, A - 12, f(SEE), { rate: 34, deep: 1 }); breathe(jack, f(SEE), GO, { rate: 22, deep: 0.7 }); breathe(wife, A - 12, f(LEN) + 1, { rate: 17, deep: 0.5 });
   cue(A, 'malam hutan', 0.8); cue(f(0), 'kamar', 0.6);

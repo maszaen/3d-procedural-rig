@@ -7,15 +7,18 @@ import { travel } from 'rigmo/sim/acting/travel';
 import { bottle, bunga, cue, gua, hunter, jack, lamps, leave, LIE, lieCam, mood, plain, ramp, say, show, v, wife } from './panggung';
 import { falls, floorAt, shine, soaked, water } from './tempat';
 
-const WIDE = 82, FEEL = 146, LOOK = 206, BACK = 262, LEN = 326;
+const WIDE = 82, FEEL = 146, FULL = 176, LOOK = 212, BACK = 262, LEN = 326;
 /** Larinya disambung ke gambar berikutnya. */
 export const dash = { from: 0 };
 const breath = (n: number) => show.find('bangun').f(n), head = (t: number) => jack.part('head', t);
+/** Telapaknya di dadanya: meraba dulu, lalu diangkat ke cahayanya. */
+const palm = (t: number): [number, number, number] => { const u = ramp(breath(FEEL + 16), breath(FULL + 2), t) * (1 - ramp(breath(LOOK + 4), breath(LOOK + 20), t)); return [-0.015 - 0.02 * u, -0.235 + 0.115 * u, 0.2 + 0.08 * u]; };
 show.shot('bangun', LEN, {
   setups: [
     { f: 0, name: 'on the ledge', fstop: 4, shake: 0.004, cam: [{ ...lieCam(0, LIE), via: 'line' }, lieCam(WIDE, LIE, 0.93)] },
     { f: WIDE, name: 'behind the falls', fstop: 7, shake: 0.003, cam: [{ f: WIDE, eye: [153.6, -21.2, 56.1], at: [156.1, -20.75, 61.2], mm: 25, via: 'line' }, { f: FEEL, eye: [153.75, -21.2, 56.3] }] },
     { f: FEEL, name: 'the bottle', fstop: 2.8, shake: 0.004, cam: [{ f: FEEL, eye: [154.71, -20.66, 59.4], at: () => jack.part('chest', breath(FEEL + 30), [0, 0.07, 0.1]), mm: 36 }] },
+    { f: FULL, name: 'still full', fstop: 2.4, shake: 0.002, cam: [{ f: FULL, eye: () => jack.part('chest', breath(FULL + 14), [0.42, -0.02, 0.66]), at: () => jack.part('chest', breath(FULL + 14), [-0.03, -0.068, 0.285]), mm: 74, via: 'line' }, { f: LOOK, eye: () => jack.part('chest', breath(FULL + 14), [0.39, -0.025, 0.65]) }] },
     { f: LOOK, name: 'Jack', fstop: 3.2, shake: 0.005, cam: [{ f: LOOK, eye: [155.24, -20.98, 58.89], at: (t) => head(t).add(v(0.05, -0.02, 0)), mm: 47 }] },
     { f: BACK, name: 'the dark', fstop: 8, shake: 0.006, cam: [{ f: BACK, eye: [157.0, -20.33, 62.75], at: [155.75, -21.25, 57.2], mm: 30, via: 'line' }, { f: LEN, eye: [156.9, -20.38, 62.4] }] },
   ],
@@ -32,9 +35,9 @@ show.shot('bangun', LEN, {
   cue(f(0), 'gemuruh dekat', 1); cue(up.push, 'telapak basah', 0.7); cue(up.fours, 'lutut batu', 0.5);
   // Tangannya langsung ke dadanya, sebelum yang lain. Masih ada, dan masih penuh.
   const grab = f(FEEL - 6);
-  jack.pin('R', grab, f(LOOK + 26), (t) => jack.part('chest', t, [-0.015, -0.235, 0.2]), { space: 'world', in: 14, out: 14, by: 'palm' }).hand(grab, 'R', 'genggam', 12, { roll: 30, flex: 10 });
-  bottle.grab(grab + 13, f(LOOK + 22), 'R', { off: [0, 0.085, 0.004] }); cue(grab + 13, 'botol', 0.8);
-  jack.pose(f(FEEL - 2), { hp: -26, bend: 14 }, 14, 'soft').gaze(f(FEEL), before(jack, 0, -0.42, 0.2), 0.5, 10).look(f(FEEL + 26), 'sadar.3', 7).look(f(FEEL + 44), 'lega.1', 12);
+  jack.pin('R', grab, f(LOOK + 26), (t) => jack.part('chest', t, palm(t)), { space: 'world', in: 14, out: 14, by: 'palm' }).hand(grab, 'R', 'genggam', 12, { roll: 30, flex: 10 }).hand(f(FEEL + 18), 'R', 'apit', 12, { roll: 60, flex: 14 });
+  bottle.grab(grab + 13, f(LOOK + 22), 'R', { off: [0, 0.112, 0.004] }); cue(grab + 13, 'botol', 0.8);
+  jack.pose(f(FEEL - 2), { hp: -26, bend: 14 }, 14, 'soft').gaze(f(FEEL), before(jack, 0, -0.42, 0.2), 0.5, 10).gaze(f(FEEL + 20), before(jack, -0.03, -0.32, 0.27), 0.6, 10).look(f(FEEL + 26), 'sadar.3', 7).look(f(FEEL + 44), 'manis.1', 12, { blush: 0, spark: 0.2, mouthOpen: 0.05 });
   // Lalu ia mendengar guanya.
   jack.gaze(f(LOOK + 12), () => v(155.6, -21.9, 54), 0.8, 12).pose(f(LOOK + 10), { hp: -4, bend: 6 }, 16, 'soft').look(f(LOOK + 14), 'takut.3', 10, { sweat: 0 }).look(f(LOOK + 40), 'kesal.1', 10, { mouthOpen: 0.1 });
   const stood = standUp(jack, f(BACK - 14), { first: 'L', slow: 0.85 });

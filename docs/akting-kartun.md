@@ -79,6 +79,23 @@ j.step({ way: 180, far: 0.25 });                             // selangkah mundur
 - Lewat pintu atau memutari sudut meja: `tight: true` di `go`, supaya tikungannya tidak dipotong.
 - `npm test moves` memeriksa semua gerakan di daftar: telapak, lutut, tangan di bendanya, dan tidak ada yang meloncat.
 
+### Di lantai, dan merawat orang
+
+`floorwork.ts` untuk badan yang punggungnya boleh rebah ke mana saja, `care.ts` untuk tangan yang menolong orang lain, `handiwork.ts` untuk pekerjaan tangan:
+
+```ts
+const jatuh = crumple(jack, f(90), { side: 'R', way: 180, reaching: gagang, into: sprawled({ ...TEMPAT, way: 180 }) });   // pingsan, mendarat persis di sikap itu
+lieStill(jack, g(-1), sprawled({ ...TEMPAT_LAIN, way: 180 }));                                                          // sikap yang sama di tempat lain
+const bangun = riseUp(jack, g(13), { coughs: [4, 28, 52] }), berdiri = standUp(jack, bangun.to);                          // batuk, berguling ke atas lututnya, berdiri
+giveDrink(jack, bunga, { reach, lift, drink, done, lay, sips }); passOver(pemburu, jack, { offer, meet, give, at }); touchGently(bunga, 'R', t0, meet, t1, pipi);
+```
+
+- Yang jatuh direncanakan di atas telapaknya yang diam: lutut, pinggul, bahu, lalu kepala. Sendinya tidak pernah menekuk lebih dari sendi manusia, dan lengannya lemas duluan.
+- `sprawled` selalu sama persis untuk pilihan yang sama. Potongan gambar yang menyamakan badan di dua tempat memakai itu, bukan pose tulisan tangan.
+- Selama orangnya berlutut, merangkak, atau rebah, lantainya padat bagi siku dan lengannya.
+- Lampu yang dibawa: satu `HandLamp` untuk seluruh adegan (`stand`, `carry`, `at`), lengannya `lampArm`. `glare` membuat lampunya terbaca di gambar yang sangat jauh.
+- Jalur panjang di peta: `WayPath` di tanah, `TubePath` di lorong. Letak orang, kamera, dan batunya ditulis `[sejauh ini, seberapa ke samping]`.
+
 ## Kamera film
 
 Satu adegan ditulis sekali, lalu diambil dari beberapa sudut seperti syuting. Aktingnya jalan terus, hanya gambarnya yang dipotong:
@@ -95,6 +112,7 @@ show.shot('koin', 1966, { setups: [
 - Ukuran: `eyes`, `face`, `close`, `chest`, `waist`, `knees`, `full`, `wide`. `from` = dari mana dilihat, 0 = tepat di depan mukanya. `x`, `y` = letak
   mukanya di layar. `tight` = merapat sedikit.
 - Kamera diam, atau merayap 5 sampai 10 persen selama gambarnya. Yang bergerak orangnya. Memutar, meluncur, dan zoom hanya kalau ada alasannya.
+- Kamera yang berjalan bersama orangnya: `steady(show, (t) => ...)`. Letaknya dihaluskan, dan tidak pernah mengintip gambar sebelum atau sesudahnya.
 - Fokus boleh berpindah di dalam satu gambar: `focus: koin` di satu kunci, `focus: head(kapten)` di kunci berikutnya.
 - Dua orang bicara: tetap di satu sisi garis di antara mereka, supaya arah pandangnya tidak pernah tertukar.
 - Tempo mengikuti tempatnya. Sedih dan sunyi: 4 sampai 8 detik per gambar, ada jeda sesudah kalimat. Mengendap: menunggu lama, lalu bergerak
@@ -219,6 +237,7 @@ di tengah jatuh, duduk, atau berguling.
 - Pose pembuka sesudah potongan ditulis di `f(-0.5)` dengan `'cut'`. Kalau di `f(-1)`, frame terakhir shot sebelumnya ikut melompat.
   Tangan, kepala, langkah, topi, dan lompatan yang masih bergerak berhenti di potongan itu.
 - `layer` yang selesai bersama shot berakhir di `f(panjang) - 0.1`.
+- Tangan yang sudah memegang sesuatu sejak frame pertama: `pin(..., f(-0.5), ..., { in: 0 })`. Yang dimulai lebih awal menarik tangannya di gambar sebelumnya.
 - Sasaran `gaze` tidak boleh dihitung dari badan tokoh yang sama, misalnya benda yang ia pegang. Pakai titik tetap.
 - Noda dan benjol ditaruh di rambut atau dahi supaya mata dan mulut tetap terbaca.
 - Tokoh yang tidak main diparkir di x 60. Panggung menyembunyikannya.

@@ -9,9 +9,9 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kendaraan](#kendaraan) (9)
 - [Benda](#benda) (97)
 - [Tumbuhan](#tumbuhan) (22)
-- [Look](#look) (20)
+- [Look](#look) (21)
 - [Slider look](#slider-look) (42)
-- [Pemeran](#pemeran) (51)
+- [Pemeran](#pemeran) (52)
 - [Potongan kostum](#potongan-kostum) (6)
 - [Kuda](#kuda) (14)
 - [Pose](#pose) (30)
@@ -20,9 +20,9 @@ Butuh sesuatu yang belum ada? Buat, lalu daftarkan di berkas yang tertulis di ba
 - [Kurva](#kurva) (14)
 - [Grafis](#grafis) (9)
 - [Efek suara](#efek-suara) (44)
-- [Rekaman](#rekaman) (151)
+- [Rekaman](#rekaman) (152)
 - [Musik penanda](#musik-penanda) (8)
-- [Alat kode](#alat-kode) (151)
+- [Alat kode](#alat-kode) (164)
 
 ## Base map
 
@@ -238,6 +238,7 @@ Daftar baru di `src/look/presets.ts`.
 | `sore` | Late Sun Indoors | suasana | Inside a wooden room at sunset: dim, warm air, glowing yard outside, toon outlines. Bring the window light with `Lamps.beam`. |
 | `lampu` | Lamplit Room | suasana | Inside a house at night: warm lamplight from `Lamps`, blue dark outside the door, toon outlines. |
 | `bulan_ruang` | Moonlit Room | suasana | Inside a dark building at night: blue moonlight fill, glass that glints, faces still readable, toon outlines. Bring the window moon and the lantern with `Lamps`. |
+| `gua` | Cave Dark | suasana | Inside a cave with no sky and no sun: near black, a breath of cold blue so shapes stay readable, toon outlines. All light comes from `Lamps` with its `cave` option. |
 | `malam_biru` | Blue Night | suasana | A clear night where faces stay readable: strong moon, blue air, toon outlines. Lanterns come from `Lamps`. |
 | `subuh` | Before Dawn | suasana | The last minutes of the night: a deep blue sky going pale in the east, no sun yet, lanterns still needed. Follows Blue Night. Lanterns come from `Lamps`. |
 | `netral` | Neutral | filter | Every grading control at zero. |
@@ -338,6 +339,7 @@ Daftar baru di `src/studio/cast.ts`.
 | `farmer_jack` | Jack | Flower Farmer | Faded blue work shirt, sleeves rolled up, brown suspenders, no hat |
 | `farmer_wife` | Jack's Wife | Flower Farmer, Mother of Bunga | Dusty rose work dress, linen apron, sleeves rolled up, low bun |
 | `farmer_bunga` | Bunga | Daughter of Jack, 6 | Cream nightgown, two braids with red ribbons |
+| `cave_hunter` | Hunter | Lives Alone in the Cave behind the Falls | Hide coat lined with fur, fur cap with a ringed tail |
 | `redrock_captain` | Captain | Commander of Fort Redrock | Dark green coat with gold trim and shoulder boards, officer hat, cream gloves |
 | `redrock_sergeant` | Sergeant | Sergeant of the Redrock Guard | Green uniform, gold sleeve stripes, guard cap |
 | `redrock_private` | Private | Redrock Guard | Green uniform, white cross belts |
@@ -367,9 +369,9 @@ Daftar baru di `src/studio/wardrobeParts.ts`.
 
 | Kelompok | Potongan |
 | --- | --- |
-| Hat | `hat.walt` Cream Cowboy Hat (Walt) · `hat.eli` Brown Cowboy Hat (Eli) · `hat.jack` Tilted Black Cowboy Hat (Jack) · `hat.cole` Dark Wide Hat (Cole) · `hat.clara` Brown Hat with Cream Band (Clara) · `hat.caleb` Dark Brown Wide Hat (Caleb) · `hat.btr_billy` Tilted Worn Hat (Billy Hale) · `hat.btr_cole` Dark Wide Hat (Cole Baker) · `hat.murphy` Low Worker Hat (Murphy) · `hat.don` Light Low Worker Hat (Don) · `hat.ellis` Worn Hat (Ellis) · `hat.lee` Light Worn Hat (Lee) · `hat.de_cole` Dark Brown Hat (Cole, Dead Eye) · `hat.benny` Hat Pushed Back (Benny) · `hat.de_abe` Flat Hat (Abe, Dead Eye) · `hat.de_walt` Wide Cream Hat (Walt, Dead Eye) · `hat.guard` Guard Cap (Thomas) · `hat.guardChief` Head Guard Cap (Jack Morgan) · `hat.kepi` Kepi with Leather Visor · `hat.officer` Officer Hat, Gold Cord & Badge · `hat.abe` Crushed Hat (Abe) · `hat.newsboy` Newsboy Cap (Billy) · `hat.bowler` Bowler Hat (Doc) · `hat.undertaker` Wide Flat Hat with Silver Band (Silas) · `hat.tophat` Silk Top Hat (Vance) · `hat.hardhatWhite` White Hard Hat with Headlamp (Ir. Raka) · `hat.hardhatYellow` Yellow Hard Hat with Headlamp (Budi) |
+| Hat | `hat.walt` Cream Cowboy Hat (Walt) · `hat.eli` Brown Cowboy Hat (Eli) · `hat.jack` Tilted Black Cowboy Hat (Jack) · `hat.cole` Dark Wide Hat (Cole) · `hat.clara` Brown Hat with Cream Band (Clara) · `hat.caleb` Dark Brown Wide Hat (Caleb) · `hat.btr_billy` Tilted Worn Hat (Billy Hale) · `hat.btr_cole` Dark Wide Hat (Cole Baker) · `hat.murphy` Low Worker Hat (Murphy) · `hat.don` Light Low Worker Hat (Don) · `hat.ellis` Worn Hat (Ellis) · `hat.lee` Light Worn Hat (Lee) · `hat.de_cole` Dark Brown Hat (Cole, Dead Eye) · `hat.benny` Hat Pushed Back (Benny) · `hat.de_abe` Flat Hat (Abe, Dead Eye) · `hat.de_walt` Wide Cream Hat (Walt, Dead Eye) · `hat.guard` Guard Cap (Thomas) · `hat.guardChief` Head Guard Cap (Jack Morgan) · `hat.kepi` Kepi with Leather Visor · `hat.officer` Officer Hat, Gold Cord & Badge · `hat.fur` Fur Cap with a Ringed Tail · `hat.abe` Crushed Hat (Abe) · `hat.newsboy` Newsboy Cap (Billy) · `hat.bowler` Bowler Hat (Doc) · `hat.undertaker` Wide Flat Hat with Silver Band (Silas) · `hat.tophat` Silk Top Hat (Vance) · `hat.hardhatWhite` White Hard Hat with Headlamp (Ir. Raka) · `hat.hardhatYellow` Yellow Hard Hat with Headlamp (Budi) |
 | Extra Hair | `hair.ruthBun` Low Bun (Ruth) · `hair.braid` Back Braid (Clara) · `hair.slick` Slick Center-Parted Hair (Moe) · `hair.rosaBun` Bun with Flower & Feather (Rosa) · `hair.sideburns` Sideburns (Samuel) · `hair.whitmore` Long Loose Hair (Elizabeth) · `hair.homeBun` Low Bun with Loose Strands (Farmer's Wife) · `hair.braids` Two Braids with Ribbons (Bunga) · `hair.executive` Slick Executive Hair (Billionaire) · `hair.casual` Modern Casual Hair |
-| Outerwear | `vest` Vest (Trim Color) · `vest.velvet` Velvet Vest & White Shirt with Tie (Vance) · `duster` Open Long Dust Coat (Cole Baker) · `suspenders.work` Leather Suspenders Front & Back (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspenders & Buckles (Benny) · `suspenders.abe` Worn Suspenders & Pocket (Abe) · `suspenders.samuel` Brass-Button Suspenders & Cuffs (Samuel) · `apron.ellis` Work Apron (Ellis) · `apron.leather` Saddler's Leather Apron (Hank) · `apron.bar` White Bartender Apron (Moe) · `arms.bare` Bare Forearms, Rolled Cuffs · `suspenders.brown` Brown Suspenders, Crossed at the Back · `crossbelt.white` White Cross Belts & Cartridge Box · `epaulettes.gold` Gold Shoulder Boards · `stripes.sergeant` Sergeant Stripes on the Sleeves · `uniform.guard` Brass-Button Uniform Coat (Thomas) · `uniform.guardChief` Gold-Trimmed Uniform Coat (Jack Morgan) · `coat.doc` Open Coat, White Shirt & Tie (Doc) · `coat.silas` Long Black Duster & Cravat (Silas) · `suit.exec` Suit with Lapels (Billionaire) · `jacket.urban` Zipped Urban Jacket · `vest.hiviz` Reflective High-Vis Vest · `pattern.plaid` Plaid Pattern (Clara) · `pattern.stripe` Blue Striped Shirt (Billy) · `dress.saloon` Full Saloon Dress (Rosa) · `dress.prairie` Long Work Dress with Apron (Farmer's Wife) · `dress.nightgown` Child's Nightgown (Bunga) · `dress.whitmore` Balloon-Sleeve Dress, Pleated Skirt (Elizabeth) |
+| Outerwear | `vest` Vest (Trim Color) · `vest.velvet` Velvet Vest & White Shirt with Tie (Vance) · `duster` Open Long Dust Coat (Cole Baker) · `suspenders.work` Leather Suspenders Front & Back (Murphy) · `suspenders.lee` Suspender tipis (Lee) · `suspenders.benny` Suspenders & Buckles (Benny) · `suspenders.abe` Worn Suspenders & Pocket (Abe) · `suspenders.samuel` Brass-Button Suspenders & Cuffs (Samuel) · `apron.ellis` Work Apron (Ellis) · `apron.leather` Saddler's Leather Apron (Hank) · `apron.bar` White Bartender Apron (Moe) · `arms.bare` Bare Forearms, Rolled Cuffs · `suspenders.brown` Brown Suspenders, Crossed at the Back · `crossbelt.white` White Cross Belts & Cartridge Box · `epaulettes.gold` Gold Shoulder Boards · `stripes.sergeant` Sergeant Stripes on the Sleeves · `uniform.guard` Brass-Button Uniform Coat (Thomas) · `uniform.guardChief` Gold-Trimmed Uniform Coat (Jack Morgan) · `coat.hide` Fur-Lined Hide Coat (Hunter) · `coat.doc` Open Coat, White Shirt & Tie (Doc) · `coat.silas` Long Black Duster & Cravat (Silas) · `suit.exec` Suit with Lapels (Billionaire) · `jacket.urban` Zipped Urban Jacket · `vest.hiviz` Reflective High-Vis Vest · `pattern.plaid` Plaid Pattern (Clara) · `pattern.stripe` Blue Striped Shirt (Billy) · `dress.saloon` Full Saloon Dress (Rosa) · `dress.prairie` Long Work Dress with Apron (Farmer's Wife) · `dress.nightgown` Child's Nightgown (Bunga) · `dress.whitmore` Balloon-Sleeve Dress, Pleated Skirt (Elizabeth) |
 | Neck | `collar.ruth` Linen Collar & Brooch (Ruth) · `bandana.trim` Bandana (Trim Color) · `bandana.caleb` Blood-Red Bandana (Caleb) · `bandana.rust` Bandana karat (Billy Hale) · `bandana.brown` Brown Bandana (Cole Baker) · `bandana.gold` Yellow Bandana (Eli) · `tie.bolo` Bolo Tie (Walt, Dead Eye) · `tie.bow` Bow Tie (Moe) · `tie.slim` Slim Blue-Silver Tie (Consultant) · `tab.walt` Cream Stand Collar (Walt) · `tab.murphy` Linen Collar (Murphy) |
 | Belts & Weapons | `belt.caleb` Brown Belt, Gold Buckle (Caleb) · `belt.btr_billy` Worn Belt (Billy Hale) · `belt.btr_cole` Dark Belt, Steel Buckle (Cole Baker) · `belt.work` Work Belt (Murphy) · `belt.guard` Leather Guard Belt · `belt.gunmetal` Dark Belt, Silver Buckle (Cole) · `belt.western` Cowboy Belt (Walt) · `belt.jack` Black Belt, Chrome Buckle (Jack) · `belt.clara` Brown Belt (Clara) · `belt.samuel` Mining Belt (Samuel) · `belt.navy` Dark Blue Belt (Elizabeth) · `belt.silas` Black Belt, Silver Buckle (Silas) · `belt.vance` Velvet Belt, Gold Buckle (Vance) · `belt.mine` Mining Work Belt · `belt.exec` Suit Belt · `belt.urban` Casual Belt · `belt.de_abe` Brown Belt (Abe, Dead Eye) · `holster.left` Left Holster · `holster.right` Right Holster · `bandolier.jack` Cross-Body Gun Belt (Jack) · `bandolier.cole` Left Cross-Body Gun Belt (Cole) |
 | Accessories | `star.sheriff` Large Sheriff Star (Walt) · `star.deputy` Small Deputy Star (Eli) · `star.chief` Head Guard Star (Jack Morgan) · `badge.guard` Brass Badge (Thomas) · `buttons.caleb` Gold Buttons (Caleb) · `pocket.btr_billy` Watch Pocket & Wooden Buttons (Billy Hale) · `saddle.shoulder` Saddle on the Shoulder (Hank) · `bag.news` Newspaper Bag (Billy) · `garters.moe` Red Sleeve Garters (Moe) · `glasses.round` Round Gold Glasses (Doc) · `watch.doc` Straight Watch Chain (Doc) · `watch.vance` Curved Gold Watch Chain (Vance) · `watch.samuel` Pocket Watch Chain (Samuel) · `glasses.safety` Safety Glasses · `earmuffs.mine` Ear Muffs (Budi) · `radio.shoulder` Shoulder Radio · `pocketsquare.exec` Pocket Square & Platinum Watch (Billionaire) |
@@ -744,6 +746,7 @@ Daftar baru di `src/sound/library.ts`.
 | `begging_cello` | Begging Cello | 46 dtk | One close cello, broken phrases with long silences. Generated with ElevenLabs on a paid plan. |
 | `bedside_guitar` | Bedside Guitar | 44 dtk | A slow lullaby on nylon strings, ends on one long chord. Generated with ElevenLabs on a paid plan. |
 | `stealth_heartbeat` | Stealth Heartbeat | 1:18 | A low drone and a muffled slow heartbeat, never lets go. Generated with ElevenLabs on a paid plan. |
+| `night_road` | Night Road | 1:00 | Sad and always moving on: plucked bass alone, then a cello, then full strings, one warm last chord. 75 bpm. Generated with ElevenLabs on a paid plan. |
 | `low_strings_surrounded` | Surrounded | 54 dtk | Heavy low strings, a lonely cello joins after half a minute. Generated with ElevenLabs on a paid plan. |
 
 ## Musik penanda
@@ -818,17 +821,23 @@ Daftar baru di `src/catalog.ts`.
 | `characterMaterial` | `src/sim/toon.ts` | Bahan kulit, rambut, dan bulu kuda: shader fisika yang sama dengan bajunya, dengan warna kulit yang tetap terbaca di bayangan. Terang sisi gelapnya diatur look (`charFill`). |
 | `storehouse` | `src/assets/storehouse.ts` | Gudang obat benteng, lengkap luar dalam: rak botol, botol berkalung yang bisa berayun satu per satu, meja, kursi, pintu, dan lonceng bertali. |
 | `farmhouseRoom` | `src/assets/farmhouse.ts` | Kamar di rumah petani bunga: tempat tidur berselimut, tungku, meja lampu, bunga yang bisa layu dan gugur, pintu, tirai. |
+| `antlerLamp` | `src/assets/camp.ts` | Kemah pemburu: lampu bergagang tanduk, kulit binatang yang dijemur di bingkai (`hideFrame`), alas tidur bulu (`furBed`), periuk di kaki tiga (`potTripod`), daging yang digantung (`meatLine`), tumpukan kayu (`firewood`), dan kayu yang sedang diraut (`whittledStick`). |
 | `logWall` | `src/assets/planks.ts` | Pertukangan kayu: dinding balok dengan bukaan, lantai papan, kusen, dan daun pintu (`plankDoor`). |
 | `swarm` | `src/assets/swarm.ts` | Satu benda digambar ratusan kali dalam satu panggilan gambar: botol di rak, lilin, anak panah. |
 | `stand` | `src/sim/acting/idle.ts` | Orang yang berdiri dan benar-benar hidup: berat badan pindah kaki, melirik, wajah dan jari berubah, tidak pernah serempak dengan sebelahnya. Di berkas yang sama: seberapa cepat dan dalam seseorang bernapas (`breathe`). |
 | `swell` | `src/sim/acting/chest.ts` | Napas orang: hanya mesh dadanya yang mengembang dan mengempis, badannya diam. Kurva napasnya (`lungs`) sama untuk semua orang, juga yang tidur di bawah selimut (`Human.breath`). |
 | `fallLimp` | `src/sim/acting/limp.ts` | Orang yang terlempar lalu jatuh lemas memakai ragdoll aplikasi, tergeletak, dan bangun lagi. Kepala, wajah, dan tangannya tetap bisa ditulis di atasnya. |
+| `crumple` | `src/sim/acting/floorwork.ts` | Gerak di lantai: pingsan sampai tergeletak (`crumple`), sikap tergeletak yang selalu sama persis untuk menyamakan dua gambar (`sprawled`, `lieStill`), tersungkur sambil berlari (`tripDown`), bangun sambil batuk (`riseUp`), dan bahan membuat gerak lantai lain dari sikap kunci (`floorwork`). |
 | `sit` | `src/sim/acting/postures.ts` | Duduk di kursi setinggi berapa pun. Di berkas yang sama: berlutut (`kneel`), berbaring (`lie`), dan duduk dengan kaki di atas meja (`legsUp`). |
 | `travel` | `src/sim/acting/travel.ts` | Berjalan, berlari, mengendap, dan jongkok dengan animasi prosedural Playtest di film akting: menyusuri jalurnya, menekuk di tikungan, mengerem, dan berputar ke hadap yang diminta. Gaya tiap tokoh ditulis di atasnya (`speed`, `stance`, `sway`, `swing`, `low`), dan `corner` membuat pelari melambat sebelum tikungan tajam. `wayTime` menghitung lamanya, untuk mengatur siapa berangkat kapan. |
+| `WayPath` | `src/sim/acting/wayPath.ts` | Jalur di atas tanah yang diukur dari pangkalnya: setapak, birai, lantai gua yang luas. Letak orang, kamera, dan benda ditulis sebagai jarak, samping, dan tinggi. |
+| `TubePath` | `src/sim/acting/tubePath.ts` | Jalur di dalam lorong gua: jarak dari mulutnya, ke kiri, ke atas, dan titik di dindingnya (`wall`), jadi tangan dan bahu orang kena batu yang benar-benar ada. |
 | `doing` | `src/sim/acting/doing.ts` | Akting ditulis seperti kalimat: jalan, ketuk, buka pintu, bicara, berlutut, lempar. Tiap gerakan menunggu yang sebelumnya selesai, jadi tidak ada frame yang dihitung tangan. Momennya dinamai dengan `mark`. |
 | `MOVES` | `src/sim/acting/moveList.ts` | Daftar gerakan aplikasi: tiap gerakan, bendanya, variasinya, dan cara memanggilnya. Yang dipakai tiap scene tercatat sendiri di `GERAKAN.md` di folder scenenya. |
 | `Door` | `src/sim/acting/doors.ts` | Pintu berengsel yang dibuka dan ditutup orang lewat gagangnya: mendorong dan masuk, menarik dan keluar, menutupnya di belakang punggung, sambil berjalan keluar, atau menghadap pintu. |
 | `kneelDown` | `src/sim/acting/actions.ts` | Gerakan yang berpusat ke bendanya: berlutut satu kaki dulu, bangun, memungut, melempar jauh, mengetuk, mendorong orang, mendorong sambil berlari (`ram`), menyambar benda dari meja (`snatch`), terdorong, limbung di tepi, melangkahi palang, melompat turun, menautkan tangan di depan perut, selangkah mundur, duduk, dan menurunkan kaki dari meja. |
+| `passOver` | `src/sim/acting/care.ts` | Dua orang dan satu benda: menyerahkan lampu dari tangan ke tangan, menyuapkan minum ke orang yang berbaring (`giveDrink`), menyentuh pipi atau leher orang lain dengan ujung jari (`touchGently`), menutup mulut sendiri (`coverMouth`). Juga orang yang berjalan dalam gelap: meraba dinding (`feelWall`), bahunya kena batu (`graze`), keningnya terbentur (`conk`). |
+| `whittle` | `src/sim/acting/handiwork.ts` | Pekerjaan tangan orang yang duduk sendirian: meraut kayu dengan pisau. Kembaliannya letak kayu, letak pisau, dan frame tiap sayatannya. |
 | `before` | `src/sim/acting/moves.ts` | Sasaran tatapan di depan badan orang itu sendiri: melihat ke tangannya, ke dadanya, atau ke yang sedang ia pegang. |
 | `turnOnSpot` | `src/sim/acting/turning.ts` | Berputar di tempat dengan langkah orang: kaki dalam membuka, kaki luar menyusul, dan pinggulnya tetap setinggi berdiri. Dipakai `travel` waktu jalurnya kosong dan `doing(...).face(...)`. |
 | `bodily` | `src/sim/acting/bodily.ts` | Bahan membuat gerakan badan baru dari beberapa sikap kunci: pinggul, punggung, dan letak kedua telapak. Lutut, tumit, dan perpindahan beratnya dihitung. |
@@ -838,11 +847,16 @@ Daftar baru di `src/catalog.ts`.
 | `orbit` | `src/sim/acting/rail.ts` | Kamera yang mengitari orang. Di berkas yang sama: nilai (`rail`) dan titik (`path`) yang meluncur mulus lewat beberapa kunci. |
 | `Dangle` | `src/sim/acting/dangle.ts` | Yang menggantung dan berayun sendiri dengan gravitasi dan angin: tali di antara dua titik, liontin, lentera, lonceng. |
 | `Lever` | `src/sim/acting/platform.ts` | Papan pengungkit yang miring dan melentur bersama orang di atasnya: jungkat-jungkit, papan loncat. |
-| `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda bertali dari paku, ke tangan, sampai ke leher (`Pendant`), gerakan mengalungkannya (`putOn`), dan lilitan pengikat kayu (`lashing`). |
+| `HangRope` | `src/studio/acting/ropes.ts` | Tali yang terikat ke orang: tali gantungan dengan jeratnya, ikatan pergelangan yang bisa dilonggarkan (`WristBonds`), benda bertali dari paku, ke tangan, sampai ke leher (`Pendant`), gerakan mengalungkannya (`putOn`), lilitan pengikat kayu (`lashing`), bekas tali yang memerah di leher (`ropeBurn`), dan menyentak benda dari kalungnya sampai talinya putus (`snapCord`). |
 | `RopeMesh` | `src/assets/rope.ts` | Tali pilin tiga untai yang bentuknya bisa berubah tiap frame, lilitan (`wrap`), dan simpul gantungan (`nooseKnot`). |
 | `salute` | `src/studio/acting/drill.ts` | Tentara: hormat, istirahat bersenjata (`orderArms`), senapan di bahu (`shoulderArms`), membidik (`aimRifle`), membawa lentera (`carryLantern`), mengisi senapan (`reload`), dan penabuh tambur (`drummer`). |
 | `Stage` | `src/studio/acting/stage.ts` | Panggung film akting: pemain, warga, benda, benda padat (`solids`), ucapan, bunyi, langkah kaki (`footsteps`), dan percikan satu scene, lalu menggambarnya. Film cukup menulis cerita, pose, kamera, dan penempatan. |
 | `Lamps` | `src/studio/acting/lamps.ts` | Lampu film satu panggung: lentera, lampu minyak, api yang berkedip (`flicker`), cahaya bulan lewat jendela beserta bayangan jerujinya (`beam`), dan cahaya lembut dari arah lensa (`fill`). |
+| `HandLamp` | `src/studio/acting/handLamp.ts` | Satu lampu bergagang untuk seluruh adegan: berdiri di lantai, digenggam, disodorkan, pindah tangan, dan berayun mengikuti langkah pembawanya. Letak apinya (`flame`) untuk `Lamps.glow`, lengan pembawanya `lampArm`. |
+| `HomeSet` | `src/studio/acting/homeSet.ts` | Rumah petani sebagai tempat bermain: pintu yang bisa dibuka orang, selimut yang ikut napas, tirai, bunga yang gugur, dan pagi yang masuk lewat celah pintu (`dawn`, `sun`). |
+| `fineCave` | `src/studio/acting/caveSet.ts` | Batu gua di dekat kamera film digambar ulang lebih halus di tempat dan dengan bentuk yang sama, tanpa mengubah petanya. Batu yang menggantung rendah untuk satu adegan juga di sini. |
+| `lightCave` | `src/sim/caveLight.ts` | Cahaya di dalam gua: sampai delapan lampu menerangi batunya, orang membuat bayangan di dinding, dan terang siang dari mulutnya bisa diatur. Dipakai lewat `Lamps` (`cave`). |
+| `thicket` | `src/studio/acting/thicket.ts` | Hutan yang lebih rapat di sepanjang jalur film, hanya selama panggungnya terbuka: pohon, semak, dan alang-alang di kedua sisinya, jalurnya tetap lapang. |
 | `actingScene` | `src/studio/acting/scene.ts` | Panggung akting jadi scene Studio: pemeran, suara, dan satu kamera per gambar panjang. |
 | `Crowd` | `src/studio/acting/crowd.ts` | Warga di latar yang sibuk sepanjang film dan menoleh kalau ada bunyi keras. |
 | `juggler` | `src/studio/acting/activities.ts` | Satu dari 25 kesibukan warga siap pakai, lengkap dengan orang, benda, dan wajahnya: sulap, banjo, dansa, balon, sapu, gosip, simpai, tangga, tong, egrang, lompat tali, kejar ayam, dan lainnya. |
@@ -866,6 +880,8 @@ Daftar baru di `src/catalog.ts`.
 | `Coin` | `src/studio/acting/coin.ts` | Satu koin untuk seluruh film: dicubit, di atas jempol, dijentik, melayang, jatuh. |
 | `Bolt` | `src/studio/acting/bolt.ts` | Kuda yang kaget dan lari kencang di jalur yang ditentukan, dengan bunyi kukunya. Tali tuntunnya (`lead`) menegang di kepalan orangnya, terenggut, lalu terseret. |
 | `WaterFx` | `src/assets/waterFx.ts` | Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak, air deras yang menumpuk dan pecah di badan yang tertahan, semburan, tetesan, gelembung, garis peluru, dan arus di dalam air yang kelihatan dari pasir, gelembung, dan daun yang hanyut lewat (`stream`). |
+| `WetTrail` | `src/assets/wetTrail.ts` | Orang yang basah kuyup: tetes dari siku, baju, dan rambutnya jatuh, lalu meninggalkan bercak di lantai yang menyebar. Bercaknya ikut tinggi lantainya. |
+| `fallsCurtain` | `src/assets/fallsCurtain.ts` | Tirai air terjun dilihat dari baliknya: lembaran air yang jatuh makin cepat, terang dari luar. |
 | `Rapids` | `src/assets/rapids.ts` | Air deras: buih yang memanjang menurut lajunya, ombak di depan batu, garis putih di bibir air terjun. `streak` untuk sungai yang deras tapi belum memutih. Kabutnya `fallsMist` di berkas yang sama. |
 | `sunkenTree` | `src/assets/riverbed.ts` | Pohon mati yang tenggelam di dasar sungai, dengan sela cabang selebar tali (`fork`) yang tidak ditembus `RopeRun` (`solid`). Ganggang yang rebah ditarik arusnya `RiverWeeds` di berkas yang sama. |
 | `riverDepths` | `src/sim/riverDepths.ts` | Sungai dilihat dari dalam: kabut air, berkas matahari, lumpur halus, dan muka air dari bawah. Terpasang sendiri begitu kameranya masuk ke air. |
@@ -880,7 +896,7 @@ Daftar baru di `src/catalog.ts`.
 | `soundSchedule` | `src/sim/acting/schedule.ts` | Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya. |
 | `Hen` | `src/sim/acting/hen.ts` | Pemain ayam, ditulis dengan cara yang sama dengan `Human`. |
 | `FACES` | `src/sim/acting/faces.ts` | Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`. |
-| `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya, satu adegan boleh diambil dari banyak sudut (`setups`). Geser panjang satu shot, sisanya ikut. |
+| `Show` | `src/sim/acting/show.ts` | Deret shot film akting beserta kameranya, satu adegan boleh diambil dari banyak sudut (`setups`). Geser panjang satu shot, sisanya ikut. `steady` untuk kamera yang berjalan bersama orangnya tanpa mengintip gambar sebelahnya. |
 | `Channel` | `src/sim/acting/curve.ts` | Satu nilai yang bergerak cepat ke tujuan: snap, pop, slam, dan kawan-kawan, ditambah hentakan dan gemetar. |
 | `bodyInk` | `src/studio/bodyInk.ts` | Garis luar badan pemeran: satu garis tipis yang rata dari bahu sampai jari, ikut menekuk di siku dan lutut. Terpasang sendiri di semua kostum. |
 | `Bursts` | `src/assets/burst.ts` | Percikan kartun bergaris tinta: awan debu, bintang, bulu, remah, cangkang, tetes, krim. |

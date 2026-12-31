@@ -178,7 +178,7 @@ export const TOOLS: Array<[name: string, file: string, about: string]> = [
   ['soundSchedule', 'src/sim/acting/schedule.ts', 'Jadwal bunyi dan ucapan film kartun, dibaca `npm run suara` (scripts/suara) untuk membuat campuran jadinya.'],
   ['Hen', 'src/sim/acting/hen.ts', 'Pemain ayam, ditulis dengan cara yang sama dengan `Human`.'],
   ['FACES', 'src/sim/acting/faces.ts', 'Ekspresi kartun: tiap rasa punya beberapa wajah (`licik.3`). Kelopak atas selalu ada, mata melotot hanya `syok`.'],
-  ['Show', 'src/sim/acting/show.ts', 'Deret shot film akting beserta kameranya, satu adegan boleh diambil dari banyak sudut (`setups`). Geser panjang satu shot, sisanya ikut.'],
+  ['Show', 'src/sim/acting/show.ts', 'Deret shot film akting beserta kameranya, satu adegan boleh diambil dari banyak sudut (`setups`). Geser panjang satu shot, sisanya ikut. `steady` untuk kamera yang berjalan bersama orangnya tanpa mengintip gambar sebelahnya.'],
   ['Channel', 'src/sim/acting/curve.ts', 'Satu nilai yang bergerak cepat ke tujuan: snap, pop, slam, dan kawan-kawan, ditambah hentakan dan gemetar.'],
   ['bodyInk', 'src/studio/bodyInk.ts', 'Garis luar badan pemeran: satu garis tipis yang rata dari bahu sampai jari, ikut menekuk di siku dan lutut. Terpasang sendiri di semua kostum.'],
   ['Bursts', 'src/assets/burst.ts', 'Percikan kartun bergaris tinta: awan debu, bintang, bulu, remah, cangkang, tetes, krim.'],

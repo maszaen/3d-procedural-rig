@@ -6,9 +6,9 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 
 | Gerakan | Berapa kali | Patokannya | Panggilan |
 | --- | ---: | --- | --- |
-| jalan | 19 | jalur di lantai | `travel(h, t, [[x, z]], { speed })` |
+| jalan | 20 | jalur di lantai | `travel(h, t, [[x, z]], { speed })` |
 | lari | 5 | jalur di lantai | `travel(h, t, way, { speed: 9 })` |
-| berputar | 2 | hadap yang dituju | `travel(h, t, [], { turn })` |
+| berputar | 1 | hadap yang dituju | `travel(h, t, [], { turn })` |
 | berlutut | 2 | lantai | `kneelDown(h, t)` |
 | bergeser di atas lutut | 2 | lantai | `kneeWalk(h, t, 0.22)` |
 | bangun berdiri | 3 | lantai | `standUp(h, t)` |
@@ -76,15 +76,15 @@ Ditulis sendiri oleh `npm run scene`, jangan diubah dengan tangan. Daftar semua 
 | 1:55.0 | 2760 | pintu | istri | jalan | 0.8 m, paling cepat 1.2 m/dtk |
 | 1:58.0 | 2832 | rumah | istri | menutup pintu | membelakangi pintu, tangan kanan |
 | 1:59.1 | 2858 | rumah | jack | berlutut | lutut kanan dulu, lalu dua-duanya |
-| 1:59.7 | 2873 | rumah | istri | berputar | ke 100 derajat |
+| 1:59.5 | 2867 | rumah | istri | jalan | 0.7 m, paling cepat 0.7 m/dtk |
 | 2:01.3 | 2910 | rumah | jack | bergeser di atas lutut | 23 cm maju |
 | 2:05.5 | 3012 | rumah | jack | menyentak kalungnya | tangan kanan, talinya putus di tengkuk |
 | 2:09.3 | 3103 | rumah | jack | menyuapkan minum | kepalanya disangga dari belakang, botolnya dimiringkan sedikit demi sedikit |
 | 2:09.7 | 3112 | rumah | istri | menutup mulutnya | dua tangan bertumpuk |
-| 2:24.2 | 3460 | rumah | istri | jalan | 1.3 m, paling cepat 0.8 m/dtk |
+| 2:26.6 | 3518 | rumah | istri | jalan | 1.2 m, paling cepat 0.8 m/dtk |
 | 2:27.9 | 3550 | rumah | bunga | menyentuh pelan | ujung jari tangan kanan |
 | 2:34.2 | 3700 | rumah | istri | menyentuh pelan | ujung jari tangan kiri |
-| 2:37.2 | 3772 | rumah | istri | jalan | 2.5 m, paling cepat 1.2 m/dtk |
+| 2:37.8 | 3786 | rumah | istri | jalan | 2.5 m, paling cepat 1.2 m/dtk |
 | 2:44.3 | 3942 | rumah | istri | jalan | 1.3 m, paling cepat 0.8 m/dtk |
 | 2:49.7 | 4072 | rumah | jack | bergeser di atas lutut | 24 cm mundur |
 | 2:50.3 | 4087 | rumah | jack | bangun berdiri | bertumpu di kaki kiri |

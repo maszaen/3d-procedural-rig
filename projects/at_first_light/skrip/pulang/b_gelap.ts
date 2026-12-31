@@ -13,8 +13,8 @@ import { LOW, seep, shine, soaked } from './tempat';
 const head = (t: number) => jack.headAt(t), here = (t: number) => gua.along(jack, t);
 /** Dikelir pelan: napasnya, bajunya, dan sikap orang yang kehabisan tenaga tapi tidak mau berhenti. */
 const start = (f0: number, s: number, side: number) => { const [x, z] = gua.spot(s, side); jack.pose(f0, { ...flat, x, z, y: gua.floor(x, z), yaw: gua.yaw(s) }, 1, 'cut'); };
-/** Tangan yang menutupi botol di dadanya. `cut` = sudah di situ sejak frame pertama gambarnya. */
-const hold = (a: number, b: number, side: 'L' | 'R', cut = false) => { const sd = side === 'L' ? 1 : -1; jack.pin(side, a, b, (t) => jack.part('chest', t, [0.02 * sd, -0.2, 0.205]), { space: 'world', in: cut ? 0 : 8, out: 12, by: 'palm' }).hand(a, side, 'genggam', cut ? 1 : 8, { roll: 30, flex: 10 }, cut ? 'cut' : undefined); bottle.grab(cut ? a : a + 6, b - 4, side, { off: [0, 0.085, 0.004], ...(cut ? { ease: 0.5 } : {}) }); };
+/** Tangan yang menutupi botol di dadanya. `cut` = sudah di situ sejak frame pertama gambarnya, `stay` = sampai frame terakhirnya. */
+const hold = (a: number, b: number, side: 'L' | 'R', cut = false, stay = cut) => { const sd = side === 'L' ? 1 : -1; jack.pin(side, a, b, (t) => jack.part('chest', t, [0.02 * sd, -0.2, 0.205]), { space: 'world', in: cut ? 0 : 8, out: stay ? 0 : 12, by: 'palm' }).hand(a, side, 'genggam', cut ? 1 : 8, { roll: 30, flex: 10 }, cut ? 'cut' : undefined); bottle.grab(cut ? a : a + 6, stay ? b : b - 4, side, { off: [0, 0.085, 0.004], ...(cut ? { ease: 0.5 } : {}) }); };
 const moodOf = (name: string, fill: number, day: number, k: number) => { const s = show.find(name), from = s.f(0) - 0.5, to = s.f(s.len) - 0.5; mood.spans.push({ from, to, fill, day }); shine.push({ from, to, k }); return { from, to, f: s.f }; };
 
 /* ───────── Dari terang ke gelap. Ia lari ke arah kita, lalu dari kita. ───────── */
@@ -101,7 +101,7 @@ show.shot('tersungkur', DOWN, {
   start(f(-0.5), s2, 0.1); soaked(f(0), f(DOWN), 0.6);
   jack.look(f(-0.5), 'takut.3', 1, plain, 'cut').gaze(f(-0.5), (t) => gua.at(here(t) + 5, 0, 0.9), 0.3, 0.1);
   travel(jack, f(-0.5), gua.way([s2, 0.1], [s2 + 3, -0.05], [s2 + 9, 0]), { speed: 2.6, rolling: true, low: 0.34, sway: 2.2, swing: [0, 0.9], floor: gua.floor, until: f(FALL + 6) });
-  hold(f(-0.5), f(FALL + 4), 'L', true);
+  hold(f(-0.5), f(FALL + 4), 'L', true, false);
   const trip = tripDown(jack, f(FALL), { guard: 'L', stay: RISE - FALL - 33, floor: gua.floor, raise: FACE - FALL + 4 });
   bottle.grab(f(FALL), f(RISE + 60), 'L', { off: [0, 0.085, 0.004], ease: 1 }); jack.pin('L', f(RISE - 26), f(DOWN + 1), (t) => jack.part('chest', t, [0.02, -0.2, 0.205]), { space: 'world', in: 10, out: 0, by: 'palm' }); jack.hand(f(FALL), 'L', 'genggam', 4, { roll: 30, flex: 10 });
   jack.look(trip.knees - 4, 'sakit.5', 3, plain).look(trip.still, 'sakit.5', 8, { ...plain, mouthOpen: 0.4 }).gaze(trip.still - 6, null, 0, 8);

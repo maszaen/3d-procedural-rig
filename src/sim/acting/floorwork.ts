@@ -228,7 +228,7 @@ export function crumple(h: Human, t0: number, o: CrumpleOpts = {}): Crumple {
   const play = new BodyTake(t0, s), from = Math.max(mark.head, mark.hits) - t0 + 2, till = Math.min(frames, from + 20);
   for (let n = 0; n <= frames; n++) { const u = o.into ? smoothstep(from, till, n) : 0, q = copyFrame(take.at(t0 + n)), now = u > 0 ? mixFrames(q, o.into!, u) : q; now.floor = floor(now.pelvis.x, now.pelvis.z); play.push(now); }
   // Tangannya baru lepas dari titik yang dijangkaunya waktu badannya sudah ikut turun.
-  if (o.reaching) { const at = o.reaching.clone(); h.pin(side, t0 - 2, t0 + 2, () => at, { in: 2, out: 3 }); }
+  if (o.reaching) { const at = o.reaching.clone(); h.pin(side, t0 - 2, t0 + 5, () => at, { in: 2, out: 4 }); }
   h.perform(play, { in: 4, out: 6, arms: [1, 1], limbs: o.reaching ? [side === 'L' ? 0 : 5, side === 'R' ? 0 : 5] : 5, hold: true, limp: { until: 1e7, out: 1 } });
   note(h, t0, 'pingsan', `rebah ke sisi ${side === 'R' ? 'kanan' : 'kiri'}, satu lengan terulur`);
   return { from: t0, to: play.to, ...mark, at: (t) => play.at(t), end: play.at(play.to) };
@@ -308,7 +308,7 @@ export function riseUp(h: Human, t0: number, o: RiseOpts = {}): Rise {
   ); else keys.push(
     // Telapaknya mencari lantai di depan dadanya, badannya berguling ke atas lutut yang di depan, lalu pinggulnya melingkar naik di atas
     // kedua lutut itu, yang tidak berpindah.
-    { t: F(-1), ...stay(0) }, { t: F(4), [low]: out([0.36, 0.036, 0.52]) },
+    { t: Math.max(0.5, F(-1)), ...stay(0) }, { t: F(4), [low]: out([0.36, 0.036, 0.52]) },
     { t: F(10), pelvis: out([0.05, 0.19, 0.07]), spine: [0.03 * sd, 0.24, 1], chest: [0.62 * sd, -0.8, 0.1], head: [2, 0, 0], ...palms(0.33), [low]: out([0.15, 0.03, 0.38]), [`${low}F`]: { at: out([0.11, 0.062, -0.76]), toe: back, lift: 0.004 }, [`${high}F`]: { at: out([0.28, 0.062, -0.67]), toe: back, lift: 0.004 } },
     { t: F(21), pelvis: out([0.11, 0.35, 0.05]), spine: [0, 0.4, 0.92], chest: [0.14 * sd, -0.9, 0.38], head: [-14, 0, 0], ...palms(0.29), [`${low}F`]: { at: out([0.08, 0.075, -0.725]), toe: back, lift: 0.004 }, [`${high}F`]: { at: out([0.26, 0.075, -0.695]), toe: back, lift: 0.004 } },
   );
