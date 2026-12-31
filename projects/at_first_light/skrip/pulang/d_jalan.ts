@@ -7,7 +7,7 @@ import type { WayPath } from 'rigmo/sim/acting/wayPath';
 import { flicker } from 'rigmo/studio/acting/lamps';
 import { lampArm } from 'rigmo/studio/acting/handLamp';
 import { thicket } from 'rigmo/studio/acting/thicket';
-import { lampu } from './kemah';
+import { far, lampu } from './kemah';
 import { balai, birai, bottle, calm, cue, jack, lamps, mood, naik, plain, setapak, show, stage, v } from './panggung';
 import { shine, soaked } from './tempat';
 
@@ -25,11 +25,11 @@ function run(name: string, f: (n: number) => number, len: number, road: Road, s0
 }
 const span = (name: string) => { const s = show.find(name); return { from: s.f(0) - 0.5, to: s.f(s.len) - 0.5, f: s.f, len: s.len }; };
 /** Lampu di tangannya: hangat, dan bergoyang bersama ayunannya. `more` = cahaya tambahan untuk gambar yang sangat jauh. */
-function lit(name: string, o: { power?: number; reach?: number; fill?: number; cave?: number; k?: number; fillColor?: number } = {}) {
+function lit(name: string, o: { power?: number; reach?: number; fill?: number; cave?: number; k?: number; fillColor?: number; far?: number } = {}) {
   const { from, to } = span(name);
   lamps.glow(from, to, { at: lampu.flame, color: 0xffb866, power: flicker(o.power ?? 2.1, 3, 0.1), reach: o.reach ?? 9, decay: 1 });
   if (o.fill) lamps.fill(from, to, { color: o.fillColor ?? 0x8fb0e6, power: o.fill, reach: 6 });
-  mood.spans.push({ from, to, fill: o.cave ?? 0.14, day: 0 }); shine.push({ from, to, k: o.k ?? 0.22 });
+  mood.spans.push({ from, to, fill: o.cave ?? 0.14, day: 0 }); shine.push({ from, to, k: o.k ?? 0.22 }); if (o.far) far.push({ from, to, k: o.far });
 }
 
 /* ───────── Mukanya, dan lampunya. Bayangannya sendiri sebesar gua itu. ───────── */
@@ -44,7 +44,7 @@ const HALL = 138, h0 = balai.where(462, 424).s;
 show.shot('balairung', HALL, {
   setups: [{ f: 0, name: 'one light', fstop: 11, shake: 0, cam: [{ f: 0, eye: [484, -307.4, 466], at: [466.5, -300, 428], mm: 21, via: 'line' }, { f: HALL, eye: [484.8, -307.9, 464.2], at: [467.5, -300.6, 428.5] }] }],
 }, (f) => { run('balairung', f, HALL, balai, h0, { speed: 3.6 }); cue(f(0), 'gua besar', 1); });
-lit('balairung', { power: 3, reach: 14, cave: 0.42 });
+lit('balairung', { far: 3.4, power: 3, reach: 14, cave: 0.42 });
 // Dari sejauh itu cahayanya harus sampai ke pilar di sekitarnya.
 { const { from, to } = span('balairung'); lamps.glow(from, to, { at: (t) => lampu.flame(t).add(v(0, 1.6, 0)), color: 0xffa95a, power: flicker(15, 4, 0.08), reach: 46, decay: 1 }); }
 
@@ -60,7 +60,7 @@ const SKYLIGHT = 132, l0 = birai.where(138.3, 785.6).s;
 show.shot('langit', SKYLIGHT, {
   setups: [{ f: 0, name: 'night sky', fstop: 9, shake: 0, cam: [{ f: 0, eye: [167.6, -27.5, 789.5], at: [138.0, -16.6, 792.5], mm: 20, via: 'line' }, { f: SKYLIGHT, eye: [167.2, -26.8, 790.5], at: [138.0, -13.6, 795.5] }] }],
 }, (f) => { run('langit', f, SKYLIGHT, birai, l0, { speed: 2.9, low: 0.3 }); cue(f(0), 'angin lubang', 1); });
-lit('langit', { power: 3.4, reach: 16, cave: 0.4 });
+lit('langit', { power: 6.5, reach: 20, cave: 0.4, far: 4.6 });
 
 /* ───────── Hutan. Batangnya lewat satu-satu. ───────── */
 const WOODS = 142, SIDE = 78, w0 = setapak.where(148, 930).s;

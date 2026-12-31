@@ -93,7 +93,7 @@ interface Gaze { t: number; d: number; to: GazeAt; head: number }
 /** Bentuk mulut saat bicara: terbuka 0..1, membulat 0..1. */
 export interface Mouth { open: number; round: number }
 interface Talk { t0: number; t1: number; at: (t: number) => Mouth; nod: number }
-interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; limbs?: number; /** badan lemas: kepalanya juga dari rekamannya, sampai `until`, lalu beralih selama `out` */ limp?: { until: number; out: number }; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
+interface Performance { /** bertahan di sikap terakhirnya sampai gerak berikutnya */ hold?: boolean; take: BodyTake; /** sampai kapan dipakai: habisnya, atau saat pose badan berikutnya mengambil alih */ end: number; arrive: number; in: number; out: number; arms: [number, number]; limbs?: number | [number, number]; /** badan lemas: kepalanya juga dari rekamannya, sampai `until`, lalu beralih selama `out` */ limp?: { until: number; out: number }; steps: Array<{ t: number; side: 'L' | 'R' }>; layers: Layer[] }
 /** Pose dengan salah satu angka ini memindahkan badannya, jadi rekaman gerak yang masih berjalan berakhir di situ. */
 const BODILY: BodyKey[] = ['x', 'z', 'yaw', 'hip', 'oz', 'air', 'lw', 'rw', 'spin', 'tumble', 'turn'];
 export type GazeAt = null | V3 | ((t: number) => T.Vector3);
@@ -336,7 +336,7 @@ export class Human {
    * Badannya mengikuti rekaman gerak ini (lihat travel.ts): kaki, pinggul, punggung, dan ayunan lengan. `arms` = seberapa lengan kiri dan
    * kanan ikut, sisanya milik posenya. Tatapan, wajah, pegangan tangan, dan `bend`, `side`, `twist` tetap berlaku di atasnya.
    */
-  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; /** lama kedua lengannya beralih dari posenya ke rekaman, frame. Tanpa ini ikut `in` */ limbs?: number; limp?: Performance['limp']; steps?: Performance['steps'] } = {}) {
+  perform(take: BodyTake, o: { /** bertahan di sikap terakhirnya sampai gerak badan berikutnya */ hold?: boolean; in?: number; out?: number; arrive?: number; arms?: [number, number]; /** lama kedua lengannya beralih dari posenya ke rekaman, frame. Tanpa ini ikut `in` */ limbs?: number | [number, number]; limp?: Performance['limp']; steps?: Performance['steps'] } = {}) {
     const { from: t0, to: last } = take, t1 = o.hold ? 1e7 : last, set = { set: true, in: 0, out: 0 }, end = take.at(last), f = takeFrame(), first = this.layers.length;
     const layer = (k: BodyKey, fn: (q: TakeFrame) => number) => this.layer(k, t0, t1, (q) => fn(take.at(t0 + q, f)), set), s = this.home.scale, hip = (q: TakeFrame) => ((q.pelvis.y - q.floor) / s - DIM.ankleH) / LEG;
     // Letak dan tinggi pinggulnya berangkat dari pose terakhirnya: di frame pertama rekamannya beratnya sudah mulai pindah.
@@ -386,9 +386,10 @@ export class Human {
         if (last) return { w: 1, q: mixFrames(last.take.at(t), take.at(t), w), arms: [lerp(last.arms[0], arms[0], w), lerp(last.arms[1], arms[1], w)], scale: this.home.scale, limp: limp * w };
       }
       // Lengan yang tadinya di pose lain berayun ke rekamannya, tidak meloncat bersama kakinya.
-      if (limbs && t < take.from + limbs) {
-        const u = (t - take.from) / limbs, e = u * u * (3 - 2 * u), last = this.takes.slice(0, i).reverse().find((k) => take.from > k.take.from && take.from <= k.end + 0.01 && this.cutBefore(t) <= k.take.from);
-        arms = [lerp(last?.arms[0] ?? 0, arms[0], e), lerp(last?.arms[1] ?? 0, arms[1], e)];
+      const slow = typeof limbs === 'number' ? [limbs, limbs] : (limbs ?? [0, 0]);
+      if (t < take.from + Math.max(...slow)) {
+        const e = slow.map((n) => { const u = n > 0 ? Math.min(1, (t - take.from) / n) : 1; return u * u * (3 - 2 * u); }), last = this.takes.slice(0, i).reverse().find((k) => take.from > k.take.from && take.from <= k.end + 0.01 && this.cutBefore(t) <= k.take.from);
+        arms = [lerp(last?.arms[0] ?? 0, arms[0], e[0]), lerp(last?.arms[1] ?? 0, arms[1], e[1])];
       }
       return { w, q: take.at(t), arms, scale: this.home.scale, limp: limp * w };
     }
@@ -1001,13 +1002,16 @@ export class Human {
     const mid = wp.neckBase.clone();
     if (inv) mid.applyMatrix4(inv);
     const near = this.solids.filter((o) => o.near.distanceTo(mid) < o.reach + 1.1 * s);
+    // Yang berlutut, merangkak, atau tergeletak: lantainya juga benda padat bagi siku dan lengannya.
+    const on = this.surface ? this.floorAt(t) : 0, ground = this.surface && mid.y - this.surface(mid.x, mid.z, on) < 0.95 * s ? this.surface : null;
     const room: Room = {
       pelvis: wp.pelvis, chestQ: wp.torsoQ, head: wp.headC,
-      solid: near.length ? (p, away) => {
+      solid: near.length || ground ? (p, away) => {
         from.copy(p).sub(wp.pelvis).multiplyScalar(s).add(wp.pelvis);
         if (inv) from.applyMatrix4(inv);
         let least = Infinity;
         for (const o of near) { const d = o.gap(from, out); if (d < least) { least = d; away?.copy(out); } }
+        if (ground) { const d = from.y - ground(from.x, from.z, on); if (d < least) { least = d; away?.set(0, 1, 0); } }
         if (away && m) away.applyQuaternion(turn);
         return least / s;
       } : undefined,

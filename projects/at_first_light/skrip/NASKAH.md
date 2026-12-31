@@ -138,18 +138,22 @@ yang memegang botol itu yang terangkat lebih dulu. Musiknya mulai di sini: musik
 **Kemah pemburu.** Di tengah gua ada cahaya kuning. Api kecil, alas tidur, kulit binatang yang dijemur. Seorang pemburu tinggal di situ sendirian. Dia mengangkat lampunya ke muka Jack, ke lehernya yang merah, lalu ke botol di dadanya.
 **Jack:** "Pak... saya pinjam lampunya. Anak saya nungguin." Pemburu itu tidak bertanya apa-apa. Dia menyodorkan lampunya. **Pemburu:** "Bawa. Di depan masih gelap."
 
-**Perjalanan.** Sekarang ada cahaya, dan baru kelihatan sebesar apa gua itu: lorong sempit, sungai bawah tanah, pilar batu setinggi gereja, dan lampunya cuma satu titik kecil di tengahnya. Lalu akar pohon dan langit malam. Hutan. Dia lari di antara
-batang pohon. Jauh di depan satu jendela menyala.
+**Perjalanan.** Sekarang ada cahaya, dan baru kelihatan sebesar apa gua itu. Dindingnya setinggi tebing, pilar batunya setinggi gereja, sungainya hilang ke dalam gelap, dan lampunya cuma satu titik kecil yang bergerak di tengahnya. Lorongnya menanjak.
+Di ujungnya ada lubang ke langit: bintang, pohon di bibirnya, dan satu cahaya kecil yang memutari dindingnya. Hutan. Dia lari di antara batang pohon. Jauh di depan, di balik kebun bunga, satu jendela menyala.
 
-**Rumah. Hangat.** Pintunya terbuka sebelum dia sampai. Istrinya menutup mulutnya dengan dua tangan. Jack langsung ke tempat tidur dan berlutut, lampu itu masih di tangannya, air menetes dari bajunya ke lantai.
-**Jack:** "Ayah di sini." Dia membuka botolnya, mengangkat kepala Bunga, dan Bunga minum.
-Matanya terbuka. **Bunga:** "Ayah... udah pagi?" Jack ketawa sambil menangis. **Jack:** "Bentar lagi." **Bunga:** "Ayah basah." **Jack:** "Iya. Ayah habis nyebrang sungai." **Bunga:** "Jangan pergi lagi, ya." **Jack:** "Nggak. Ayah di sini."
-Istrinya menyentuh bekas tali di lehernya, dan tidak bertanya.
-Di celah pintu ada cahaya. **Jack:** "Nah, itu mataharinya. Ayo, kita lihat." Dia berdiri dan melangkah ke pintu, satu tangannya terulur ke gagangnya. Lututnya lepas. Dia jatuh miring ke lantai, tangannya masih terulur, dan lampu itu berhenti di depan
-mukanya. **Bunga:** "Ayah?"
+**Rumah. Hangat.** Pintunya terbuka sebelum dia sampai. Istrinya melihat lampu yang mendekat, lalu melihat siapa yang membawanya, dan menutup mulutnya dengan dua tangan. Jack lewat begitu saja di sampingnya. Dia berlutut di samping tempat tidur dan
+menaruh lampunya di lantai. Telapaknya di dahi Bunga. Bajunya menetes ke papan. Istrinya mendorong pintu di belakang punggungnya, tidak sampai rapat.
+**Jack:** "Ayah di sini." Bunga tidak bergerak.
+Dia menggenggam botolnya dan menyentaknya dari lehernya. Gabusnya dicabut. Kepala Bunga diangkat, botolnya dimiringkan sedikit demi sedikit. Satu teguk. Dua. Tiga. Habis. Dia direbahkan lagi. Lama tidak ada yang terjadi, dan tidak ada yang bernapas.
+Matanya terbuka. **Bunga:** "Ayah... udah pagi?" Jack ketawa sambil menangis. **Jack:** "Bentar lagi." Jari kecilnya sampai di pipi ayahnya. **Bunga:** "Ayah basah." **Jack:** "Iya. Ayah habis nyebrang sungai."
+Dari belakang, ujung jari istrinya menyentuh bekas tali di lehernya. Tangan Jack menutup tangan itu. Dia tidak bertanya. Dia pergi mengambil selimut kering.
+**Bunga:** "Jangan pergi lagi, ya." **Jack:** "Nggak. Ayah di sini."
+Di celah pintu ada cahaya. Bunga yang melihatnya duluan, dan bangun bertumpu di kedua tangannya. **Jack:** "Nah, itu mataharinya. Ayo, kita lihat."
+Dia berdiri terlalu cepat. Badannya mundur dua langkah, tangannya menyambar tiang tempat tidur. Dia masih senyum. Lalu tangan itu lepas, terulur ke gagang pintu, dan lututnya habis. Dia rebah miring ke lantai, tangannya masih terulur, dan lampu yang tadi
+dia taruh sekarang tepat di depan mukanya. Selimutnya jatuh. Istrinya lari. **Bunga:** "Ayah?"
 
 ## 5 · Digiring
-**Gua, yang sebenarnya.** Potong. Badannya sama persis: miring, satu tangan terulur, lampu di depan mukanya. Lantainya sekarang batu basah, dan lampu itu ada yang memegang. Musiknya putus, tinggal gemuruh. Jack tidak pernah pergi dari situ.
+**Gua, yang sebenarnya.** Potong. Badannya sama persis: miring, satu tangan terulur, lampu di depan mukanya. Lantainya sekarang batu basah, dan ada tangan yang mengangkat lampu itu. Musiknya putus, tinggal gemuruh. Jack tidak pernah pergi dari situ.
 Tangannya naik ke dadanya. Botolnya masih tertutup. Isinya masih penuh. Dia memandanginya, lama. Tidak ada yang bicara.
 Lalu dia melihat siapa yang memegang lampu itu: pemburu yang tadi. Di belakangnya sepatu bot, senapan, dan kapten. Kapten menyentil satu koin ke pemburu itu. **Kapten:** "Aku masih punya banyak koin." Lalu ke Jack: "Nah, dapat juga kau."
 **Jack:** "Saya... saya cuma mau pulang. Anak saya... nungguin."

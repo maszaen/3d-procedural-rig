@@ -185,6 +185,19 @@ export const calm = (fn: (t: number) => Vector3, w = 4, off: V3 = [0, 0, 0]) => 
   for (let i = -3; i <= 3; i++) { const p = fn(t + (i / 3) * w); x += p.x; y += p.y; z += p.z; }
   return [x / 7 + off[0], y / 7 + off[1], z / 7 + off[2]];
 };
+/**
+ * Seperti `calm`, tapi tidak pernah mengintip gambar sebelum dan sesudahnya: orang yang dipindah di potongannya tidak menyeret kameranya.
+ * Di tepi gambarnya lajunya diteruskan. Untuk kamera yang berjalan bersama orangnya dari frame pertama sampai terakhir.
+ */
+export const steady = (show: Show, fn: (t: number) => Vector3, w = 9) => (t: number): V3 => {
+  const n = show.shots.filter((q) => q.from <= t + 1e-3).length, from = (show.shots[n - 1]?.from ?? 0) + 0.1, to = (show.shots[n]?.from ?? 1e9) - 0.6, sum: V3 = [0, 0, 0];
+  for (let i = -4; i <= 4; i++) {
+    const x = t + (i / 4) * w, edge = x < from ? from : x > to ? to : null, p = fn(edge === null ? x : Math.min(to, Math.max(from, 2 * edge - x))), k = edge === null ? 1 : -1;
+    sum[0] += k * p.x; sum[1] += k * p.y; sum[2] += k * p.z;
+    if (edge !== null) { const e = fn(edge); sum[0] += 2 * e.x; sum[1] += 2 * e.y; sum[2] += 2 * e.z; }
+  }
+  return [sum[0] / 9, sum[1] / 9, sum[2] / 9];
+};
 
 /** Isi satu panggung akting: susunan shot, titik nolnya di dunia, dan pemerannya, untuk panggung uji (`npm run akting`), jadwal suara, dan uji aturan. */
 export interface ActingStage {

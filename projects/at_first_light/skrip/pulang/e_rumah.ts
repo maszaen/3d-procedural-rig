@@ -35,7 +35,7 @@ show.shot('pintu', PORCH, {
 }, () => {});
 
 /** Sudut kamera di dalam, berurutan. */
-const SEE = 142, TEAR = 220, DRINK = 284, WAIT = 476, WAKE = 540, LAUGH = 638, WET = 736, RIVER = 814, MARK = 896, STAY = 994, NO = 1060, GOLD = 1138, RISE = 1290, FALL = 1366, LEN = 1500;
+const SEE = 142, TEAR = 220, DRINK = 284, WAIT = 476, WAKE = 540, LAUGH = 638, WET = 736, RIVER = 814, MARK = 896, STAY = 994, NO = 1060, GOLD = 1138, RISE = 1290, FALL = 1366, LEN = 1518;
 const jam = (n: number) => show.find('rumah').f(n);
 const pillow = (f: number, tight = 1) => ({ f, eye: P(-0.02 - 0.02 * tight, 0.98 - 0.02 * tight, -0.98), at: P(0.1, 0.63, -1.6), mm: 46 * tight }), beside = calm((t) => jack.headAt(t).add(v(0, -0.07, 0.11)), 14);
 show.shot('rumah', LEN, {
@@ -162,21 +162,27 @@ show.shot('rumah', LEN, {
   const UP = f(RISE - 16), edge = home.onQuilt(-0.42, 0.18, 0.0);
   jack.pose(UP, { bend: 0, hp: 0, hr: 0, A: [0.091, -0.989, 0.036] }, 20, 'soft'); const stood = standUp(jack, kneeWalk(jack, UP, -0.24, { slow: 0.8 }).to - 2, { first: 'L', back: true, slow: 0.95 });
   jack.pin('R', UP + 8, stood.to - 12, edge, { in: 12, out: 14, by: 'palm' }).hand(UP + 8, 'R', 'rata', 10, { flex: -40 }); cue(UP + 4, 'lutut kayu', 0.4);
-  const sway = travel(jack, stood.to - 5, way([-0.86, -0.72], [-0.7, -0.29]), { speed: 0.95, face: 186, sway: 3.2, low: 0.3, swing: 0.4, turn: 184, out: 6 }); stage.footsteps(jack, 'langkah kayu', sway.from, sway.to, 0.7);
+  const sway = travel(jack, stood.to - 5, way([-0.84, -0.6], [-0.74, -0.2], [-0.71, 0.06]), { speed: 1.05, face: 186, sway: 3.2, low: 0.3, swing: 0.4, turn: 184, out: 6 }); stage.footsteps(jack, 'langkah kayu', sway.from, sway.to, 0.7);
   jack.look(stood.to - 2, 'takut.3', 9, { ...plain, eyeOpen: 0.6 }).gaze(stood.to - 4, gap, 0.6, 12).kick(stood.to + 6, 'hr', 9, 0.9, 20).kick(stood.to + 6, 'side', 6, 0.8, 22).pose(stood.to + 4, { hp: -16, bend: 10 }, 16, 'soft');
   const post = () => k(-0.24, 0.66, -0.37); jack.pin('R', sway.to - 14, sway.to + 16, post, { in: 12, out: 10, by: 'palm' }).hand(sway.to - 14, 'R', 'genggam', 9);
   // Tangannya lepas dari tiang tempat tidur, terulur ke gagang pintu.
-  const LET = sway.to + 15, GO = LET + 17, REACH = () => k(-0.78, 1.07, -0.81);
-  jack.pose(sway.to + 2, { hp: 4, bend: 2 }, 14, 'soft').look(sway.to + 4, 'polos.2', 12, { ...plain, eyeOpen: 0.7, mouthCurve: 0.5 }).gaze(sway.to + 2, gap, 0.95, 10).pin('R', LET, GO + 1, REACH, { in: 14, out: 0.5, by: 'palm' }).hand(LET, 'R', 'santai', 12, { roll: 24, flex: -4, spread: 7 });
+  const LET = sway.to + 15, GO = LET + 17, REACH = () => k(-0.74, 1.0, -0.53);
+  jack.pose(sway.to - 13, { bend: 22, side: -4 }, 12, 'soft').pose(sway.to + 9, { hp: 4, bend: 2, side: 0 }, 14, 'soft').look(sway.to + 4, 'polos.2', 12, { ...plain, eyeOpen: 0.7, mouthCurve: 0.5 }).gaze(sway.to + 2, gap, 0.95, 10).pin('R', LET, GO + 1, REACH, { in: 14, out: 0.5, by: 'palm' }).hand(LET, 'R', 'santai', 12, { roll: 24, flex: -4, spread: 7 });
   const down = crumple(jack, GO, { side: 'R', way: 180, reaching: REACH(), floor: () => FLOOR, into: sprawled({ ...BODY, way: 180, side: 'R' }) });
   cue(down.knees, 'lutut kayu', 1); cue(down.hits, 'badan kayu', 1); jack.look(GO - 1, 'sadar.3', 5, { ...plain, eyeOpen: 0.7 }).look(GO + 9, 'tidur.1', 10, plain).gaze(GO - 11, null, 0, 10).pose(GO - 9, { hp: 0, hr: 0, bend: 0, side: 0 }, 9, 'soft');
   // Selimut kering itu di kedua lengannya sampai ia melihat Jack jatuh.
-  const cloth = blanket(), HOLD = f(NO + 60), LOSE = GO + 10;
+  const cloth = blanket(), HOLD = f(NO + 60), LOSE = GO + 9;
   for (const s of ['L', 'R'] as const) wife.pin(s, HOLD - 14, LOSE - 2, (t) => wife.part('chest', t, [0.13 * (s === 'L' ? 1 : -1), -0.34, 0.24]), { space: 'world', in: 12, out: 8, by: 'palm' }).hand(HOLD - 14, s, 'santai', 10, { roll: -80, flex: -10 });
   stage.add((set) => { set.add(cloth); return (t) => { if (!(cloth.visible = t >= HOLD - 2 && t < f(LEN) + 1)) return; const q = Math.min(t, LOSE), p = wife.part('chest', q, [0, -0.315, 0.27]), fall = Math.max(0, t - LOSE) / 24; p.y = Math.max(FLOOR + 0.05, p.y - 4.9 * fall * fall); cloth.position.copy(p); cloth.quaternion.copy(wife.facing('chest', q)); }; });
   /* ───────── "Ayah?" ───────── */
   bunga.look(GO + 12, 'sadar.3', 7, warm).pose(GO + 14, { bend: 64, hp: 8 }, 14, 'soft'); say(f(LEN - 30), 'b_ayah', { nod: 0.3 });
-  wife.look(GO + 10, 'takut.1', 7, plain).gaze(GO + 6, head(jack), 0.95, 6); travel(wife, GO + 20, way([1.0, 0.08], [0.15, 0.2], [-0.7, 0.24]), { speed: 2.3, swing: 0.6, turn: 195, out: 6 });
+  // Istrinya membawa selimut itu ke arahnya. Waktu ia terhuyung langkahnya terhenti sebentar, lalu ia melihat Jack senyum.
+  const bring = travel(wife, f(RISE + 30), way([1.17, -0.08], [1.0, 0.14]), { speed: 0.95, swing: 0, turn: 238, out: 8 }); stage.footsteps(wife, 'langkah kain', bring.from, bring.to, 0.35);
+  wife.gaze(bring.from, head(jack), 0.9, 10).look(stood.to + 12, 'takut.3', 9, plain).look(sway.to + 16, 'polos.2', 14, { ...plain, mouthCurve: 0.4 });
+  // Lalu ia rebah. Istrinya sampai di sampingnya, berlutut, dan mengguncang pinggangnya.
+  wife.look(GO + 8, 'takut.1', 6, plain).gaze(GO + 4, head(jack), 0.95, 6);
+  const come = travel(wife, GO + 5, way([0.55, 0.42], [0.1, 0.47], [-0.18, 0.3], [-0.29, 0.0]), { speed: 2.5, swing: 0.6, out: 4 }), low = kneelDown(wife, come.to - 9, { first: 'R', brace: false, slow: 0.62 }), hold = low.to - 11, shake = (t: number) => 0.016 * Math.sin((t - hold - 8) * 0.95) * ramp(hold + 8, hold + 12, t);
+  wife.pose(come.to - 2, { bend: 69, hp: 8 }, 17, 'soft').pin('R', hold, f(LEN) + 1, (t) => jack.part('pelvis', t, [0.13, 0.1 + shake(t), -0.02]), { in: 9, out: 0, by: 'palm' }).pin('L', hold + 2, f(LEN) + 1, (t) => jack.part('pelvis', t, [0.13, -0.03 + shake(t), 0.05]), { in: 9, out: 0, by: 'palm' }).hand(hold, 'A', 'rata', 8, { flex: -14 });
   breathe(jack, A - 12, f(SEE), { rate: 34, deep: 1 }); breathe(jack, f(SEE), GO, { rate: 22, deep: 0.7 }); breathe(wife, A - 12, f(LEN) + 1, { rate: 17, deep: 0.5 });
   cue(A, 'malam hutan', 0.8); cue(f(0), 'kamar', 0.6);
   console.info(`rumah: tiba ${(BED - f(0)).toFixed(0)}, berlutut sampai ${(near.to - f(0)).toFixed(0)}, berdiri ${(stood.to - f(0)).toFixed(0)}, terhuyung ${(sway.to - f(0)).toFixed(0)}, jatuh ${(GO - f(0)).toFixed(0)}, lutut ${(down.knees - GO).toFixed(0)} pinggul ${(down.hits - GO).toFixed(0)} kepala ${(down.head - GO).toFixed(0)}`);

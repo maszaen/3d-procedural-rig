@@ -8,7 +8,9 @@ import { HandLamp } from 'rigmo/studio/acting/handLamp';
 import { gua, prop, stage, v } from './panggung';
 
 /** Satu lampu untuk seluruh scene: dari samping pemburu, ke tangan Jack, sampai ke lantai rumahnya. */
-export const lampu = new HandLamp(stage, antlerLamp);
+/** Di gambar yang sangat jauh lampunya cuma satu titik: pendarnya di lensa yang membuatnya terbaca. */
+export const far: Array<{ from: number; to: number; k: number }> = [];
+export const lampu = new HandLamp(stage, antlerLamp, { glare: (t) => far.find((q) => t >= q.from && t < q.to)?.k ?? 1 });
 export const FIRE = gua.at(688.1, 1.0), SEAT = gua.at(689.35, 2.25);
 const toward = gua.at(687.2, 0.2).sub(SEAT).setY(0).normalize();
 /** Hadap orang yang duduk di situ: ke apinya dan ke arah orang datang. */

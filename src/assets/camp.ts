@@ -18,7 +18,7 @@ function peltMap(color: number, seed: number, spots = 0) {
 const HIDE: Array<[number, number]> = [[0, 0.5], [0.1, 0.47], [0.13, 0.36], [0.24, 0.35], [0.44, 0.45], [0.49, 0.37], [0.34, 0.2], [0.33, 0.02], [0.34, -0.15], [0.47, -0.36], [0.4, -0.46], [0.22, -0.32], [0.09, -0.36], [0.04, -0.5]];
 const outline = () => new T.CatmullRomCurve3([...HIDE, [-0.04, -0.5], ...HIDE.slice(1, -1).reverse().map(([x, y]): [number, number] => [-x, y])].map(([x, y]) => new T.Vector3(x, y, 0)), true, 'catmullrom', 0.35);
 
-export interface AntlerLamp { o: T.Group; /** titik pegangannya, titik api, dan alasnya dari pegangannya */ grip: P3; flame: P3; foot: number; burn(level: number, t: number): void }
+export interface AntlerLamp { o: T.Group; /** titik pegangannya, titik api, dan alasnya dari pegangannya */ grip: P3; flame: P3; foot: number; burn(level: number, t: number, glare?: number): void }
 /**
  * Lampu pemburu: rumah besi segi empat berkaca, atapnya berlubang bintang, dan pegangannya sepotong tanduk rusa. Titik nolnya di
  * pegangannya. Bisa digantung di tangan atau berdiri di lantai, alasnya `foot` di bawah pegangannya.
@@ -41,10 +41,10 @@ export function antlerLamp(): AntlerLamp {
   const flame = new T.Mesh(new T.SphereGeometry(1, 16, 12), spark), core = new T.Mesh(new T.SphereGeometry(1, 12, 10), new T.MeshBasicMaterial({ color: 0xfff6d8 })), glass = new T.Mesh(new T.BoxGeometry(half * 2 - 0.004, 0.165, half * 2 - 0.004), new T.MeshBasicMaterial({ color: 0xffb35a, transparent: true, opacity: 0.2, depthWrite: false, blending: T.AdditiveBlending }));
   glass.position.y = y0 + 0.114; o.add(flame, core, glass);
   const halo = new T.Sprite(new T.SpriteMaterial({ map: haloMap(), color: 0xffb052, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending })); halo.position.y = y0 + 0.115; o.add(halo);
-  const burn = (level: number, time: number) => {
+  const burn = (level: number, time: number, glare = 1) => {
     const k = Math.max(0, level), a = 1 + 0.1 * Math.sin(time * 0.71) + 0.07 * Math.sin(time * 1.93 + 1), x = 0.004 * Math.sin(time * 0.47);
     flame.scale.set(0.013 * k, 0.03 * k * a, 0.013 * k); flame.position.set(x, y0 + 0.088 + 0.012 * a, 0); core.scale.set(0.007 * k, 0.014 * k * a, 0.007 * k); core.position.set(x * 0.6, y0 + 0.08, 0);
-    halo.scale.setScalar(0.62 * (0.4 + 0.6 * k) * (0.96 + 0.04 * a)); halo.material.opacity = 0.5 * k; glass.material.opacity = 0.05 + 0.2 * k; star.color.setHex(0xffc66a).multiplyScalar(0.15 + 0.85 * k); flame.visible = core.visible = halo.visible = k > 0.02;
+    halo.scale.setScalar(0.62 * glare * (0.4 + 0.6 * k) * (0.96 + 0.04 * a)); halo.material.opacity = Math.min(1, 0.5 * k * Math.sqrt(glare)); glass.material.opacity = 0.05 + 0.2 * k; star.color.setHex(0xffc66a).multiplyScalar(0.15 + 0.85 * k); flame.visible = core.visible = halo.visible = k > 0.02;
   };
   burn(1, 0);
   return { o, grip: [0, 0, 0], flame: [0, y0 + 0.1, 0], foot: -y0, burn };

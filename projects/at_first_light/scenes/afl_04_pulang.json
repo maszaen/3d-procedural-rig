@@ -4,8 +4,8 @@
  "mapId": "map_copper_valley",
  "summary": "He wakes behind the waterfall and runs home through the dark, with one full bottle and a borrowed lamp.",
  "fps": 24,
- "duration": 4298,
- "workArea": [0,4298],
+ "duration": 4316,
+ "workArea": [0,4316],
  "aiStage": {
   "actors": [
    {
@@ -67,13 +67,13 @@
   ],
   "horses": [],
   "keys": [],
-  "music": [{"url":"media/pulang.mp3","f0":0,"f1":4298,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
+  "music": [{"url":"media/pulang.mp3","f0":0,"f1":4316,"gain":1,"fadeIn":0,"fadeOut":0,"offset":0,"direct":true}]
  },
  "cinematography": {
   "aspect": "16:9",
   "passepartout": 0.86,
   "guides": "thirds",
-  "workCamera": {"eye":[154.88,-21.529999999999998,59.349999999999994],"yaw":0,"pitch":0.25,"dist":6,"target":[155.95,-21.495,59.879999999999995]},
+  "workCamera": {"eye":[154.88,-21.529999999999998,59.349999999999994],"yaw":0,"pitch":0.25,"dist":6,"target":[155.95,-21.45,59.879999999999995]},
   "cameras": [
    {
     "id": "afl_04_pulang_cam01",
@@ -83,7 +83,7 @@
     "locked": false,
     "eye": [154.88,-21.529999999999998,59.349999999999994],
     "aimMode": "point",
-    "target": [155.95,-21.495,59.879999999999995],
+    "target": [155.95,-21.45,59.879999999999995],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -91,13 +91,13 @@
     "aimYawOffset": 0,
     "aimPitchOffset": 0,
     "smoothness": 0,
-    "focal": 27,
+    "focal": 25.5,
     "roll": 0,
     "projection": "perspective",
     "shake": 0.004,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 1.19,
+    "focusDist": 1.2,
     "aperture": 3.19,
     "motionBlur": 0,
     "exposure": 0,
@@ -105,8 +105,8 @@
      {"id":"afl_04_pulang_tk1","frame":0,"eye":[154.88,-21.529999999999998,59.349999999999994],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {
       "id": "afl_04_pulang_tk2",
-      "frame": 92,
-      "eye": [154.95485929347825,-21.529999999999998,59.38707983695652],
+      "frame": 82,
+      "eye": [154.95485432926827,-21.529999999999998,59.38707737804878],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -115,14 +115,14 @@
       "id": "afl_04_pulang_tk1_a",
       "frame": 0,
       "aimMode": "point",
-      "target": [155.95,-21.495,59.879999999999995],
+      "target": [155.95,-21.45,59.879999999999995],
       "curve": {"preset":"linear","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk2_a",
-      "frame": 92,
+      "frame": 82,
       "aimMode": "point",
-      "target": [155.95,-21.495,59.879999999999995],
+      "target": [155.95,-21.45,59.879999999999995],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -158,11 +158,11 @@
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_04_pulang_tk3","frame":92,"eye":[153.6,-21.2,56.1],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk4","frame":146,"eye":[153.7498611111111,-21.2,56.29981481481481],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
+     {"id":"afl_04_pulang_tk3","frame":82,"eye":[153.6,-21.2,56.1],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk4","frame":146,"eye":[153.7498828125,-21.2,56.299843749999994],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
-     {"id":"afl_04_pulang_tk3_a","frame":92,"aimMode":"point","target":[156.1,-20.75,61.2],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk3_a","frame":82,"aimMode":"point","target":[156.1,-20.75,61.2],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
      {"id":"afl_04_pulang_tk4_a","frame":146,"aimMode":"point","target":[156.1,-20.75,61.2],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "lensKeys": [],
@@ -176,9 +176,9 @@
     "color": "#969696",
     "visible": true,
     "locked": false,
-    "eye": [154.82,-20.66,58.86],
+    "eye": [154.71,-20.66,59.4],
     "aimMode": "point",
-    "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+    "target": [155.84,-20.829948418027804,60.25721759219441],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -186,121 +186,121 @@
     "aimYawOffset": 0,
     "aimPitchOffset": 0,
     "smoothness": 0,
-    "focal": 44,
+    "focal": 36,
     "roll": 0,
     "projection": "perspective",
     "shake": 0.004,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 1.52,
+    "focusDist": 1.43,
     "aperture": 5.01,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_04_pulang_tk5","frame":146,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk6","frame":151,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk7","frame":156,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk8","frame":161,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk9","frame":166,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk10","frame":171,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk11","frame":176,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk12","frame":181,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk13","frame":186,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk14","frame":191,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk15","frame":196,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk16","frame":201,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk17","frame":206,"eye":[154.82,-20.66,58.86],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+     {"id":"afl_04_pulang_tk5","frame":146,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk6","frame":151,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk7","frame":156,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk8","frame":161,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk9","frame":166,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk10","frame":171,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk11","frame":176,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk12","frame":181,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk13","frame":186,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk14","frame":191,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk15","frame":196,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk16","frame":201,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk17","frame":206,"eye":[154.71,-20.66,59.4],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
     ],
     "aimKeys": [
      {
       "id": "afl_04_pulang_tk5_a",
       "frame": 146,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk6_a",
       "frame": 151,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk7_a",
       "frame": 156,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk8_a",
       "frame": 161,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk9_a",
       "frame": 166,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk10_a",
       "frame": 171,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk11_a",
       "frame": 176,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk12_a",
       "frame": 181,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk13_a",
       "frame": 186,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk14_a",
       "frame": 191,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk15_a",
       "frame": 196,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk16_a",
       "frame": 201,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk17_a",
       "frame": 206,
       "aimMode": "point",
-      "target": [156.0348171370927,-20.8992290096483,59.745980188479024],
+      "target": [155.84,-20.829948418027804,60.25721759219441],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -315,9 +315,9 @@
     "color": "#C4C4C4",
     "visible": true,
     "locked": false,
-    "eye": [155.35,-20.98,58.35],
+    "eye": [155.24,-20.98,58.89],
     "aimMode": "point",
-    "target": [156.0982339495519,-20.75423046806552,59.672527845341996],
+    "target": [155.89206894727042,-20.748230468065515,60.21250463512089],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -331,107 +331,107 @@
     "shake": 0.005,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 1.54,
+    "focusDist": 1.49,
     "aperture": 4.25,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_04_pulang_tk18","frame":206,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk19","frame":211,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk20","frame":216,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk21","frame":221,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk22","frame":226,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk23","frame":231,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk24","frame":236,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk25","frame":241,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk26","frame":246,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk27","frame":251,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk28","frame":256,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
-     {"id":"afl_04_pulang_tk29","frame":262,"eye":[155.35,-20.98,58.35],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
+     {"id":"afl_04_pulang_tk18","frame":206,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk19","frame":211,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk20","frame":216,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk21","frame":221,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk22","frame":226,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk23","frame":231,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk24","frame":236,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk25","frame":241,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk26","frame":246,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk27","frame":251,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk28","frame":256,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk29","frame":262,"eye":[155.24,-20.98,58.89],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}}
     ],
     "aimKeys": [
      {
       "id": "afl_04_pulang_tk18_a",
       "frame": 206,
       "aimMode": "point",
-      "target": [156.0982339495519,-20.75423046806552,59.672527845341996],
+      "target": [155.89206894727042,-20.748230468065515,60.21250463512089],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk19_a",
       "frame": 211,
       "aimMode": "point",
-      "target": [156.09775664458948,-20.754159041847032,59.67249675258735],
+      "target": [155.89159247753568,-20.748159041847032,60.21254662772065],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk20_a",
       "frame": 216,
       "aimMode": "point",
-      "target": [156.0971312999598,-20.75406884951978,59.67245601979726],
+      "target": [155.89096822773618,-20.74806884951978,60.21260164820645],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk21_a",
       "frame": 221,
       "aimMode": "point",
-      "target": [156.0946474670649,-20.74618793020359,59.68270966771506],
+      "target": [155.89025460412407,-20.740172443157682,60.22312520311708],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk22_a",
       "frame": 226,
       "aimMode": "point",
-      "target": [156.0828516562382,-20.708961623821754,59.73157268653651],
+      "target": [155.88900507345411,-20.7026884663361,60.27342381220697],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk23_a",
       "frame": 231,
       "aimMode": "point",
-      "target": [156.0699354880475,-20.678936424185505,59.77822655170547],
+      "target": [155.88762675141714,-20.672292494945193,60.321862282146874],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk24_a",
       "frame": 236,
       "aimMode": "point",
-      "target": [156.0633667854821,-20.661686173814687,59.81333466283257],
+      "target": [155.8871564845767,-20.65499054114263,60.35803857417481],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk25_a",
       "frame": 241,
       "aimMode": "point",
-      "target": [156.06188696508858,-20.656393080178493,59.830154314149084],
+      "target": [155.88726845437736,-20.649788825114896,60.37523507684133],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk26_a",
       "frame": 246,
       "aimMode": "point",
-      "target": [156.06184183341117,-20.656157262043514,59.831056623724706],
+      "target": [155.88728538780933,-20.649560040782145,60.376155706728724],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk27_a",
       "frame": 251,
       "aimMode": "point",
-      "target": [156.08897031221505,-20.646549927391444,59.84783420696345],
+      "target": [155.91524490329982,-20.643331471423974,60.38882317924664],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk28_a",
       "frame": 256,
       "aimMode": "point",
-      "target": [156.09811935926004,-20.637965744380676,59.84826967793168],
+      "target": [155.92435880858304,-20.637470422009407,60.38792881341949],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk29_a",
       "frame": 262,
       "aimMode": "point",
-      "target": [156.07558169572013,-20.664169832285545,59.721401602106305],
+      "target": [155.8832144951718,-20.66362612638567,60.266022188704554],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -446,7 +446,7 @@
     "color": "#8A8A8A",
     "visible": true,
     "locked": false,
-    "eye": [157,-20.35,62.35],
+    "eye": [157,-20.33,62.75],
     "aimMode": "point",
     "target": [155.75,-21.25,57.2],
     "followOffset": [0,0,0],
@@ -462,18 +462,13 @@
     "shake": 0.006,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 5.38,
+    "focusDist": 5.76,
     "aperture": 1.06,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {"id":"afl_04_pulang_tk30","frame":262,"eye":[157,-20.35,62.35],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
-     {
-      "id": "afl_04_pulang_tk31",
-      "frame": 326,
-      "eye": [156.9009375,-20.37971875,62.052812499999995],
-      "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
-     }
+     {"id":"afl_04_pulang_tk30","frame":262,"eye":[157,-20.33,62.75],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
+     {"id":"afl_04_pulang_tk31","frame":326,"eye":[156.9009375,-20.37953125,62.40328125],"curve":{"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}}
     ],
     "aimKeys": [
      {"id":"afl_04_pulang_tk30_a","frame":262,"aimMode":"point","target":[155.75,-21.25,57.2],"curve":{"preset":"linear","bezier":[0,0,1,1]}},
@@ -498,7 +493,7 @@
     "locked": false,
     "eye": [154.407914510158,-26.973079733923175,45.01695113218592],
     "aimMode": "point",
-    "target": [155.77093925182936,-22.660225811837755,54.86750208714723],
+    "target": [155.8115828274482,-22.489272219858023,55.166264821429145],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -512,7 +507,7 @@
     "shake": 0.004,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 10.84,
+    "focusDist": 11.18,
     "aperture": 1.77,
     "motionBlur": 0,
     "exposure": 0,
@@ -637,133 +632,133 @@
       "id": "afl_04_pulang_tk32_a",
       "frame": 326,
       "aimMode": "point",
-      "target": [155.77093925182936,-22.660225811837755,54.86750208714723],
+      "target": [155.8115828274482,-22.489272219858023,55.166264821429145],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk33_a",
       "frame": 331,
       "aimMode": "point",
-      "target": [155.73359197717656,-22.860578416123552,54.5500012148873],
+      "target": [155.7657452400055,-22.695011646859207,54.85440093118878],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk34_a",
       "frame": 336,
       "aimMode": "point",
-      "target": [155.73218327267858,-23.021674750693926,54.22127094677858],
+      "target": [155.76627530562885,-22.870248697656507,54.52197847609754],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk35_a",
       "frame": 341,
       "aimMode": "point",
-      "target": [155.68145160108872,-23.201428644806892,53.87610666626594],
+      "target": [155.7265035006505,-23.053286144389013,54.177629900106545],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk36_a",
       "frame": 346,
       "aimMode": "point",
-      "target": [155.62910095874915,-23.347935643559957,53.538639265267044],
+      "target": [155.6660633301058,-23.222767015298047,53.84394168297035],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk37_a",
       "frame": 351,
       "aimMode": "point",
-      "target": [155.62646163978496,-23.49944386252897,53.19178033794371],
+      "target": [155.6585075567585,-23.37729111836104,53.49204300516465],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk38_a",
       "frame": 356,
       "aimMode": "point",
-      "target": [155.581889745081,-23.651029345569146,52.84013049990969],
+      "target": [155.62146971817205,-23.52851059172672,53.14278187440166],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk39_a",
       "frame": 361,
       "aimMode": "point",
-      "target": [155.518753315753,-23.761580634903382,52.50442073010734],
+      "target": [155.55516133436998,-23.659374114135545,52.806355042827555],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk40_a",
       "frame": 366,
       "aimMode": "point",
-      "target": [155.50773188992653,-23.89582314299123,52.15262852382283],
+      "target": [155.54085884241985,-23.792780345048644,52.44946943742485],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk41_a",
       "frame": 371,
       "aimMode": "point",
-      "target": [155.46003546162137,-24.00806456727127,51.80127824134452],
+      "target": [155.50431878508462,-23.91365725589094,52.100331802752706],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk42_a",
       "frame": 376,
       "aimMode": "point",
-      "target": [155.37903500012897,-24.110814003765224,51.46586420872661],
+      "target": [155.42484617763586,-24.01973348782227,51.75827274396493],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk43_a",
       "frame": 381,
       "aimMode": "point",
-      "target": [155.344802352665,-24.231931208355224,51.10767958750487],
+      "target": [155.38285935815807,-24.140854191560006,51.39545830030826],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk44_a",
       "frame": 386,
       "aimMode": "point",
-      "target": [155.27945539957312,-24.336475994539338,50.75752739735371],
+      "target": [155.34161975707818,-24.24054272407696,51.04386266911576],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk45_a",
       "frame": 391,
       "aimMode": "point",
-      "target": [155.1628781504584,-24.443266674623153,50.42434300723819],
+      "target": [155.23475539524952,-24.352935701903395,50.703730499545216],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk46_a",
       "frame": 396,
       "aimMode": "point",
-      "target": [155.07482131237543,-24.57473522545477,50.06996643305435],
+      "target": [155.153120831062,-24.471162969794133,50.352536914856344],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk47_a",
       "frame": 401,
       "aimMode": "point",
-      "target": [154.9713609999319,-24.68779013838077,49.73194915557769],
+      "target": [155.07560643923722,-24.583569483127892,50.01541350921766],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk48_a",
       "frame": 406,
       "aimMode": "point",
-      "target": [154.81093865306616,-24.81969174140273,49.423005257240376],
+      "target": [154.92517496351692,-24.714204357196788,49.69719063891766],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk49_a",
       "frame": 411,
       "aimMode": "point",
-      "target": [154.67386595135065,-24.969558993250526,49.08613429536567],
+      "target": [154.7911994010033,-24.8487436443905,49.36646175262061],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk50_a",
       "frame": 414,
       "aimMode": "point",
-      "target": [154.60902064344918,-25.04072784794774,48.88993918975448],
+      "target": [154.7311778184167,-24.928937092145077,49.16573837205878],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -778,9 +773,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [154.20985705826408,-24.854077599252964,48.20021660618628],
+    "eye": [154.38871350853563,-24.673831815995918,48.714141935534236],
     "aimMode": "point",
-    "target": [153.19542082178,-26.89763453173453,44.42341336112933],
+    "target": [153.37751268972218,-26.64629009747027,44.942276858435825],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -794,7 +789,7 @@
     "shake": 0.012,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 4.41,
+    "focusDist": 4.37,
     "aperture": 1.77,
     "motionBlur": 0,
     "exposure": 0,
@@ -802,181 +797,181 @@
      {
       "id": "afl_04_pulang_tk51",
       "frame": 414,
-      "eye": [154.20985705826408,-24.854077599252964,48.20021660618628],
+      "eye": [154.38871350853563,-24.673831815995918,48.714141935534236],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk52",
       "frame": 419,
-      "eye": [153.9917867620451,-25.074166536563553,47.595571580676896],
+      "eye": [154.17744249269822,-24.886472610844606,48.10918860353637],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk53",
       "frame": 424,
-      "eye": [153.7659058534239,-25.305551252985964,46.99134095619511],
+      "eye": [153.95816359421627,-25.10822628654942,47.504527385117186],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk54",
       "frame": 429,
-      "eye": [153.53972832998045,-25.544343348089956,46.39131585890372],
+      "eye": [153.73302765847606,-25.33967948473,46.904121559694445],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk55",
       "frame": 434,
-      "eye": [153.3170408858763,-25.796808029469304,45.794527847839],
+      "eye": [153.5084959962124,-25.578364183071276,46.30827737868505],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk56",
       "frame": 439,
-      "eye": [153.09824245505615,-26.061645862588136,45.19928384145794],
+      "eye": [153.28696363931437,-25.83222496067144,45.71345137632886],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk57",
       "frame": 444,
-      "eye": [152.88706806348918,-26.340733644339718,44.60405428718905],
+      "eye": [153.06919206873943,-26.098177784648712,45.11916763651053],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk58",
       "frame": 449,
-      "eye": [152.6854966284992,-26.642974743758256,44.003018986522946],
+      "eye": [152.85812666324307,-26.38218026331227,44.51963123693887],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk59",
       "frame": 454,
-      "eye": [152.4942375715223,-26.95520732976586,43.40781557052249],
+      "eye": [152.65577023487288,-26.690553493896967,43.91150138931754],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk60",
       "frame": 459,
-      "eye": [152.34696269165698,-27.213196646235467,42.93170888073117],
+      "eye": [152.46685660965622,-27.00268018283701,43.31977868744446],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk61",
       "frame": 464,
-      "eye": [152.24850173933595,-27.396834945849285,42.60249219082506],
+      "eye": [152.32633066959653,-27.251662075175705,42.86262293369899],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk62",
       "frame": 469,
-      "eye": [152.1955587611744,-27.495934765795205,42.42513877859937],
+      "eye": [152.23615315636482,-27.41999660722699,42.561073961847704],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk63",
       "frame": 474,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1915907719507,-27.503327189899977,42.41188520047775],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk64",
       "frame": 479,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk65",
       "frame": 484,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk66",
       "frame": 489,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk67",
       "frame": 494,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk68",
       "frame": 499,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk69",
       "frame": 504,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk70",
       "frame": 509,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk71",
       "frame": 514,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk72",
       "frame": 519,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk73",
       "frame": 524,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk74",
       "frame": 529,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk75",
       "frame": 534,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk76",
       "frame": 539,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk77",
       "frame": 544,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk78",
       "frame": 549,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788595,42.395449997074486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk79",
       "frame": 554,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.18672185789194,-27.5125469347886,42.39544999707449],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk80",
       "frame": 561,
-      "eye": [152.18672185789188,-27.512546934788592,42.395449997074486],
+      "eye": [152.1867218578919,-27.512546934788602,42.39544999707449],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -985,210 +980,210 @@
       "id": "afl_04_pulang_tk51_a",
       "frame": 414,
       "aimMode": "point",
-      "target": [153.19542082178,-26.89763453173453,44.42341336112933],
+      "target": [153.37751268972218,-26.64629009747027,44.942276858435825],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk52_a",
       "frame": 419,
       "aimMode": "point",
-      "target": [152.9907243710516,-27.215583982649008,43.80935340914806],
+      "target": [153.16399449083926,-26.94414834274747,44.331149280305375],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk53_a",
       "frame": 424,
       "aimMode": "point",
-      "target": [152.79606709674857,-27.551649722978954,43.19265715062836],
+      "target": [152.96065666645057,-27.26501814252096,43.716617239679806],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk54_a",
       "frame": 429,
       "aimMode": "point",
-      "target": [152.62098187727122,-27.912890589774932,42.57604366486729],
+      "target": [152.7692118609749,-27.60207463810944,43.10333304499274],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk55_a",
       "frame": 434,
       "aimMode": "point",
-      "target": [152.46286117181796,-28.292817742118732,41.96120971288434],
+      "target": [152.59824319642195,-27.964992932626956,42.49045446869432],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk56_a",
       "frame": 439,
       "aimMode": "point",
-      "target": [152.32565235661835,-28.69138717063443,41.346245424012686],
+      "target": [152.44223717779062,-28.34536715396322,41.877673267080716],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk57_a",
       "frame": 444,
       "aimMode": "point",
-      "target": [152.21473312103316,-29.11199427775209,40.729946348633334],
+      "target": [152.30933034301464,-28.74688964042137,41.26328290868785],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk58_a",
       "frame": 449,
       "aimMode": "point",
-      "target": [152.12339941491362,-29.546287383690025,40.10989746395974],
+      "target": [152.20109792977507,-29.17291716841902,40.64265753385101],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk59_a",
       "frame": 454,
       "aimMode": "point",
-      "target": [152.06411793910885,-29.992301728990153,39.48359885791156],
+      "target": [152.11240856109035,-29.613208361754022,40.01556828990974],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk60_a",
       "frame": 459,
       "aimMode": "point",
-      "target": [152.03190006674228,-30.446078406188125,38.849366391150554],
+      "target": [152.0582296666906,-30.06705558030695,39.37923067403904],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk61_a",
       "frame": 464,
       "aimMode": "point",
-      "target": [152.02584550119016,-30.87562663794365,38.206207287190736],
+      "target": [152.02911474086147,-30.527124565983904,38.73551034186688],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk62_a",
       "frame": 469,
       "aimMode": "point",
-      "target": [152.04936831651892,-31.255822421554424,37.554555640505704],
+      "target": [152.02829164208848,-30.948834383359465,38.087805297654036],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk63_a",
       "frame": 474,
       "aimMode": "point",
-      "target": [152.08967215778063,-31.58423200448132,36.89812140713481],
+      "target": [152.0556643199169,-31.319637661514875,37.434367115612126],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk64_a",
       "frame": 479,
       "aimMode": "point",
-      "target": [152.14894193278224,-31.858807407849476,36.242521883754186],
+      "target": [152.09913206070118,-31.638892503298823,36.77791549005198],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk65_a",
       "frame": 484,
       "aimMode": "point",
-      "target": [152.2220886410751,-32.10394280354804,35.5880342690057],
+      "target": [152.16199602002604,-31.903773803392433,36.12269790021061],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk66_a",
       "frame": 489,
       "aimMode": "point",
-      "target": [152.3068280987222,-32.34247363600914,34.93793632779512],
+      "target": [152.23646215857823,-32.14767699695662,35.470073687366266],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk67_a",
       "frame": 494,
       "aimMode": "point",
-      "target": [152.40381984678393,-32.57273256921589,34.293813234509614],
+      "target": [152.32260497399162,-32.383147265961696,34.82567959701164],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk68_a",
       "frame": 499,
       "aimMode": "point",
-      "target": [152.50864151098685,-32.7953478341587,33.654631760064866],
+      "target": [152.41981550826142,-32.609438684853146,34.19045776001419],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk69_a",
       "frame": 504,
       "aimMode": "point",
-      "target": [152.6249264430673,-33.00458218571289,33.023286763861634],
+      "target": [152.52489532885932,-32.82716483719293,33.56097772393221],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk70_a",
       "frame": 509,
       "aimMode": "point",
-      "target": [152.7485027658199,-33.20337596394309,32.399438622779336],
+      "target": [152.64190014329952,-33.032807145097514,32.93583504176317],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk71_a",
       "frame": 514,
       "aimMode": "point",
-      "target": [152.88103164155365,-33.38959115131619,31.780239280055437],
+      "target": [152.7665608848987,-33.230505600467716,32.3118419445652],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk72_a",
       "frame": 519,
       "aimMode": "point",
-      "target": [153.0235785460894,-33.56205395509414,31.164815915866235],
+      "target": [152.90157433561393,-33.41559045044292,31.689424860715707],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk73_a",
       "frame": 524,
       "aimMode": "point",
-      "target": [153.17230152305376,-33.72441112971644,30.553246616012192],
+      "target": [153.04712411645173,-33.58863593445398,31.066486077829957],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk74_a",
       "frame": 529,
       "aimMode": "point",
-      "target": [153.33238050125794,-33.87241278494948,29.94086965420622],
+      "target": [153.20096435173633,-33.75201445186869,30.441697879755655],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk75_a",
       "frame": 534,
       "aimMode": "point",
-      "target": [153.50147223319473,-34.01047570817479,29.325211747193833],
+      "target": [153.36643655703415,-33.90042644602161,29.81652121633297],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk76_a",
       "frame": 539,
       "aimMode": "point",
-      "target": [153.68009281034676,-34.13719784867997,28.70924489075125],
+      "target": [153.53937068026735,-34.03891653163906,29.191654842680823],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk77_a",
       "frame": 544,
       "aimMode": "point",
-      "target": [153.8691457113538,-34.25118659986953,28.09440901946998],
+      "target": [153.72093736332863,-34.163474736821854,28.573366037825572],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk78_a",
       "frame": 549,
       "aimMode": "point",
-      "target": [154.06370663262132,-34.356700706679156,27.48575503980426],
+      "target": [153.9102896208475,-34.27480306064163,27.96290480482825],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk79_a",
       "frame": 554,
       "aimMode": "point",
-      "target": [154.31515222765336,-34.46873649959912,26.76139201380325],
+      "target": [154.10616371429182,-34.37799722537723,27.357049280479],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk80_a",
       "frame": 561,
       "aimMode": "point",
-      "target": [154.73609356566502,-34.634462334854604,25.621770614186005],
+      "target": [154.3891370478224,-34.51100205762214,26.515522407869476],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -1203,9 +1198,9 @@
     "color": "#A6A6A6",
     "visible": true,
     "locked": false,
-    "eye": [154.2271863463425,-34.16481001126807,23.532976945804744],
+    "eye": [154.14371018675791,-34.084255968020855,23.885196221328435],
     "aimMode": "point",
-    "target": [151.0904255711779,-34.29545323382458,24.40270404731614],
+    "target": [151.05177434800993,-34.26614281270335,24.53944293636039],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -1219,7 +1214,7 @@
     "shake": 0.008,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 3.26,
+    "focusDist": 3.17,
     "aperture": 3.19,
     "motionBlur": 0,
     "exposure": 0,
@@ -1227,25 +1222,25 @@
      {
       "id": "afl_04_pulang_tk81",
       "frame": 562,
-      "eye": [154.2271863463425,-34.16481001126807,23.532976945804744],
+      "eye": [154.14371018675791,-34.084255968020855,23.885196221328435],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk82",
       "frame": 567,
-      "eye": [154.29043826865046,-34.22004814205208,23.269980564628174],
+      "eye": [154.2513429774625,-34.18021212179352,23.43688825774624],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk83",
       "frame": 572,
-      "eye": [154.36947440482695,-34.28455721307234,22.944524188783138],
+      "eye": [154.3583704366683,-34.27315962363673,22.99236051247816],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk84",
       "frame": 577,
-      "eye": [154.46652711053005,-34.35789775309093,22.54747751688959],
+      "eye": [154.46652711053008,-34.35789775309093,22.54747751688959],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1257,13 +1252,13 @@
      {
       "id": "afl_04_pulang_tk86",
       "frame": 587,
-      "eye": [154.68887089475953,-34.475957083989385,21.669616192147036],
+      "eye": [154.68887089475956,-34.475957083989385,21.669616192147036],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk87",
       "frame": 592,
-      "eye": [154.80301128536317,-34.511047360752194,21.231178868752114],
+      "eye": [154.80301128536317,-34.5110473607522,21.231178868752114],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1275,7 +1270,7 @@
      {
       "id": "afl_04_pulang_tk89",
       "frame": 602,
-      "eye": [155.04343421331842,-34.536618488601256,20.36004775427592],
+      "eye": [155.04343421331842,-34.536618488601256,20.360047754275925],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1287,13 +1282,13 @@
      {
       "id": "afl_04_pulang_tk91",
       "frame": 612,
-      "eye": [155.31077077057253,-34.51679771870509,19.477181746071242],
+      "eye": [155.31077077057253,-34.51679771870509,19.477181746071246],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk92",
       "frame": 617,
-      "eye": [155.4573343680734,-34.51571824334196,19.03335763551353],
+      "eye": [155.45733436807342,-34.51571824334196,19.03335763551353],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1305,13 +1300,13 @@
      {
       "id": "afl_04_pulang_tk94",
       "frame": 627,
-      "eye": [155.76946325284482,-34.54830872680691,18.158674566308637],
+      "eye": [155.76946325284482,-34.54830872680691,18.15867456630864],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk95",
       "frame": 632,
-      "eye": [155.9386842735261,-34.59508173704321,17.72965601562619],
+      "eye": [155.9386842735261,-34.595081737043216,17.72965601562619],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1323,19 +1318,19 @@
      {
       "id": "afl_04_pulang_tk97",
       "frame": 642,
-      "eye": [156.2918876796871,-34.77326817812145,16.91219570496889],
+      "eye": [156.29188767968714,-34.77326817812145,16.91219570496889],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk98",
       "frame": 647,
-      "eye": [156.4655310930282,-34.888980797754755,16.533173539090324],
+      "eye": [156.4655310930282,-34.888980797754755,16.533173539090328],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk99",
       "frame": 652,
-      "eye": [156.6373663269403,-35.01550273476274,16.18086831132405],
+      "eye": [156.6373663269403,-35.01550273476275,16.18086831132405],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1347,19 +1342,19 @@
      {
       "id": "afl_04_pulang_tk101",
       "frame": 662,
-      "eye": [156.9826784301716,-35.28844785191833,15.539889616086128],
+      "eye": [156.98267843017163,-35.288447851918335,15.539889616086128],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk102",
       "frame": 667,
-      "eye": [157.15468048524426,-35.41583841497346,15.246148768835713],
+      "eye": [157.15468048524428,-35.41583841497346,15.246148768835715],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk103",
       "frame": 672,
-      "eye": [157.33898591698002,-35.54039889826606,14.960434678714105],
+      "eye": [157.33898591698005,-35.54039889826606,14.960434678714105],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1371,13 +1366,13 @@
      {
       "id": "afl_04_pulang_tk105",
       "frame": 682,
-      "eye": [157.74569147673208,-35.77157061698897,14.377044082746414],
+      "eye": [157.74569147673208,-35.77157061698897,14.377044082746416],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk106",
       "frame": 687,
-      "eye": [157.98268559294695,-35.88151918144482,14.078321710124941],
+      "eye": [157.98268559294695,-35.88151918144482,14.078321710124943],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1395,7 +1390,7 @@
      {
       "id": "afl_04_pulang_tk109",
       "frame": 702,
-      "eye": [158.7996228164007,-36.19828776104527,13.150650035633646],
+      "eye": [158.79962281640073,-36.19828776104527,13.150650035633646],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1407,37 +1402,37 @@
      {
       "id": "afl_04_pulang_tk111",
       "frame": 712,
-      "eye": [159.41410018879273,-36.4183931740188,12.541845672761168],
+      "eye": [159.41410018879276,-36.4183931740188,12.541845672761168],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk112",
       "frame": 717,
-      "eye": [159.7359932708229,-36.53751982397422,12.239803219762528],
+      "eye": [159.7359932708229,-36.53751982397423,12.239803219762528],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk113",
       "frame": 722,
-      "eye": [160.0663955891037,-36.659933644317775,11.94295594024219],
+      "eye": [160.06639558910373,-36.659933644317775,11.942955940242191],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk114",
       "frame": 727,
-      "eye": [161.153635692545,-36.787311749591616,11.19294023707231],
+      "eye": [160.40525138173408,-36.78296883945759,11.652374954170838],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk115",
       "frame": 732,
-      "eye": [162.2550274261823,-36.89129712387792,10.45656257054742],
+      "eye": [160.75539887000414,-36.90573029373765,11.372964632600038],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk116",
       "frame": 739,
-      "eye": [164.2591292690811,-36.99050327326429,9.150287882997258],
+      "eye": [161.24224482617268,-37.06866967242006,10.976533160005811],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -1446,14 +1441,14 @@
       "id": "afl_04_pulang_tk81_a",
       "frame": 562,
       "aimMode": "point",
-      "target": [151.0904255711779,-34.29545323382458,24.40270404731614],
+      "target": [151.05177434800993,-34.26614281270335,24.53944293636039],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk82_a",
       "frame": 567,
       "aimMode": "point",
-      "target": [151.15374743037384,-34.366254979230305,24.059156800560363],
+      "target": [151.1533434671452,-34.36601200661666,24.060167781819217],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1467,21 +1462,21 @@
       "id": "afl_04_pulang_tk84_a",
       "frame": 577,
       "aimMode": "point",
-      "target": [151.31599432823404,-34.51626760516088,23.09932398496399],
+      "target": [151.31599432823407,-34.51626760516088,23.09932398496399],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk85_a",
       "frame": 582,
       "aimMode": "point",
-      "target": [151.43205391154223,-34.57623466401286,22.626110612645455],
+      "target": [151.43205391154223,-34.57623466401286,22.62611061264546],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk86_a",
       "frame": 587,
       "aimMode": "point",
-      "target": [151.50888083643744,-34.630169998869285,22.15466007975462],
+      "target": [151.50888083643747,-34.630169998869285,22.15466007975462],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1495,35 +1490,35 @@
       "id": "afl_04_pulang_tk88_a",
       "frame": 597,
       "aimMode": "point",
-      "target": [151.73598988580468,-34.6342967033644,21.23842711816621],
+      "target": [151.7359898858047,-34.6342967033644,21.23842711816621],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk89_a",
       "frame": 602,
       "aimMode": "point",
-      "target": [151.8580008726814,-34.66598875051472,20.77617461747634],
+      "target": [151.8580008726814,-34.66598875051472,20.776174617476343],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk90_a",
       "frame": 607,
       "aimMode": "point",
-      "target": [151.9493199741804,-34.658883397941466,20.298464837425435],
+      "target": [151.9493199741804,-34.65888339794147,20.29846483742544],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk91_a",
       "frame": 612,
       "aimMode": "point",
-      "target": [152.07856123732935,-34.62707985304025,19.825290641756833],
+      "target": [152.07856123732938,-34.62707985304025,19.825290641756837],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk92_a",
       "frame": 617,
       "aimMode": "point",
-      "target": [152.24324275819188,-34.60764990615918,19.353722457947754],
+      "target": [152.2432427581919,-34.60764990615918,19.353722457947754],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1537,7 +1532,7 @@
       "id": "afl_04_pulang_tk94_a",
       "frame": 627,
       "aimMode": "point",
-      "target": [152.50310790315956,-34.58977266293598,18.38176783037397],
+      "target": [152.50310790315956,-34.589772662935985,18.38176783037397],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1551,63 +1546,63 @@
       "id": "afl_04_pulang_tk96_a",
       "frame": 637,
       "aimMode": "point",
-      "target": [152.80935850927455,-34.70553767468556,17.453831357499176],
+      "target": [152.80935850927457,-34.70553767468556,17.453831357499176],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk97_a",
       "frame": 642,
       "aimMode": "point",
-      "target": [152.92996352823826,-34.76338367292111,16.99441848669887],
+      "target": [152.9299635282383,-34.76338367292111,16.99441848669887],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk98_a",
       "frame": 647,
       "aimMode": "point",
-      "target": [153.08494818294156,-34.85634956777724,16.557250140324015],
+      "target": [153.08494818294156,-34.856349567777244,16.557250140324015],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk99_a",
       "frame": 652,
       "aimMode": "point",
-      "target": [153.2357614788657,-34.99751221585255,16.142072942034737],
+      "target": [153.2357614788657,-34.99751221585255,16.14207294203474],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk100_a",
       "frame": 657,
       "aimMode": "point",
-      "target": [153.35433616275475,-35.13882812548172,15.754621202311387],
+      "target": [153.35433616275475,-35.13882812548172,15.75462120231139],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk101_a",
       "frame": 662,
       "aimMode": "point",
-      "target": [153.4999819476642,-35.265268835500265,15.418792149307796],
+      "target": [153.4999819476642,-35.26526883550027,15.418792149307798],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk102_a",
       "frame": 667,
       "aimMode": "point",
-      "target": [153.66675961366045,-35.38206364471439,15.111513079150399],
+      "target": [153.66675961366047,-35.38206364471439,15.111513079150399],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk103_a",
       "frame": 672,
       "aimMode": "point",
-      "target": [153.82289939726215,-35.496730591324265,14.798761971111045],
+      "target": [153.82289939726218,-35.49673059132427,14.798761971111045],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk104_a",
       "frame": 677,
       "aimMode": "point",
-      "target": [154.0156677244621,-35.60931723383369,14.488350552782649],
+      "target": [154.0156677244621,-35.6093172338337,14.48835055278265],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1621,42 +1616,42 @@
       "id": "afl_04_pulang_tk106_a",
       "frame": 687,
       "aimMode": "point",
-      "target": [154.54427989109823,-35.87084458720105,13.861851374117924],
+      "target": [154.54427989109823,-35.87084458720105,13.861851374117926],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk107_a",
       "frame": 692,
       "aimMode": "point",
-      "target": [154.8328462457571,-36.0393904851743,13.526806078672305],
+      "target": [154.8328462457571,-36.03939048517431,13.526806078672305],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk108_a",
       "frame": 697,
       "aimMode": "point",
-      "target": [155.15546288796006,-36.19094161902855,13.206989434399802],
+      "target": [155.15546288796006,-36.19094161902856,13.206989434399803],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk109_a",
       "frame": 702,
       "aimMode": "point",
-      "target": [155.46794743622849,-36.3059997948454,12.865201001844547],
+      "target": [155.46794743622849,-36.305999794845405,12.865201001844547],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk110_a",
       "frame": 707,
       "aimMode": "point",
-      "target": [155.77997079363067,-36.40181546396201,12.504343681232157],
+      "target": [155.7799707936307,-36.40181546396201,12.504343681232157],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk111_a",
       "frame": 712,
       "aimMode": "point",
-      "target": [156.12468939591315,-36.507828707894554,12.167256313631857],
+      "target": [156.12468939591315,-36.50782870789456,12.167256313631858],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1670,14 +1665,14 @@
       "id": "afl_04_pulang_tk113_a",
       "frame": 722,
       "aimMode": "point",
-      "target": [156.79199331610613,-36.75629880872812,11.466095554347337],
+      "target": [156.79199331610616,-36.756298808728125,11.466095554347339],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk114_a",
       "frame": 727,
       "aimMode": "point",
-      "target": [157.15244220045437,-36.89577223047437,11.141258237015892],
+      "target": [157.1524422004544,-36.89577223047437,11.141258237015892],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -1691,7 +1686,7 @@
       "id": "afl_04_pulang_tk116_a",
       "frame": 739,
       "aimMode": "point",
-      "target": [162.15456417352473,-37.58728608974736,9.669585482693995],
+      "target": [157.998127662871,-37.16591227030145,10.341450264254709],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -2035,28 +2030,28 @@
       "id": "afl_04_pulang_tk133_a",
       "frame": 1045,
       "aimMode": "point",
-      "target": [180.9865339588159,-39.692556403960104,0.42400241490200247],
+      "target": [180.98397374935007,-39.68190688910445,0.42368902234487915],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk134_a",
       "frame": 1050,
       "aimMode": "point",
-      "target": [181.02584330022134,-39.816452762863115,0.4428422355575673],
+      "target": [180.98347191737952,-39.67891465465031,0.4239719723502058],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk135_a",
       "frame": 1055,
       "aimMode": "point",
-      "target": [181.04745273230802,-39.882434837312644,0.4544863784191003],
+      "target": [181.01578325857832,-39.78231794331376,0.4388374383420723],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk136_a",
       "frame": 1058,
       "aimMode": "point",
-      "target": [181.03677724453522,-39.84331149208132,0.4535313495125899],
+      "target": [181.0411032367313,-39.862992763004634,0.45090747336452086],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -2132,9 +2127,9 @@
     "color": "#B8B8B8",
     "visible": true,
     "locked": false,
-    "eye": [371.6974226259414,-258.9659946106377,321.7514142095798],
+    "eye": [371.5850546652952,-258.89532294914187,321.4205485971981],
     "aimMode": "point",
-    "target": [374.94825526820256,-261.12555083799504,327.37101104108126],
+    "target": [374.8115387594083,-261.0126633080047,327.0540236309005],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -2148,7 +2143,7 @@
     "shake": 0.007,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 6.84,
+    "focusDist": 6.83,
     "aperture": 1.77,
     "motionBlur": 0,
     "exposure": 0,
@@ -2156,73 +2151,73 @@
      {
       "id": "afl_04_pulang_tk139",
       "frame": 1162,
-      "eye": [371.6974226259414,-258.9659946106377,321.7514142095798],
+      "eye": [371.5850546652952,-258.89532294914187,321.4205485971981],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk140",
       "frame": 1167,
-      "eye": [371.7815226171861,-259.0188600154589,321.9963548200227],
+      "eye": [371.72853248363225,-258.9855188107417,321.8388765098393],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk141",
       "frame": 1172,
-      "eye": [371.88653050140397,-259.0848629337096,322.3007627446394],
+      "eye": [371.87180878670694,-259.0755887614707,322.2565208167699],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk142",
       "frame": 1177,
-      "eye": [372.0158967175886,-259.1671018404798,322.67218250581084],
+      "eye": [372.01589671758865,-259.1671018404798,322.6721825058109],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk143",
       "frame": 1182,
-      "eye": [372.16116812383865,-259.26020548691963,323.0851256033263],
+      "eye": [372.16116812383865,-259.26020548691963,323.08512560332633],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk144",
       "frame": 1187,
-      "eye": [372.3064185431527,-259.35431876789045,323.4921527296946],
+      "eye": [372.30641854315274,-259.35431876789045,323.4921527296946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk145",
       "frame": 1192,
-      "eye": [372.449043106729,-259.44764475835746,323.8885852415088],
+      "eye": [372.44904310672905,-259.44764475835746,323.88858524150885],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk146",
       "frame": 1197,
-      "eye": [372.58832552944364,-259.54093588801726,324.26961377532285],
+      "eye": [372.58832552944364,-259.54093588801726,324.2696137753229],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk147",
       "frame": 1202,
-      "eye": [372.7211682994703,-259.6319175963285,324.62731719250013],
+      "eye": [372.7211682994704,-259.6319175963285,324.6273171925002],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk148",
       "frame": 1207,
-      "eye": [372.84493091856615,-259.7182457867972,324.95648453991055],
+      "eye": [372.84493091856615,-259.7182457867972,324.9564845399106],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk149",
       "frame": 1212,
-      "eye": [372.95755408634017,-259.79788959878823,325.2535980066028],
+      "eye": [372.95755408634017,-259.7978895987883,325.25359800660283],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk150",
       "frame": 1217,
-      "eye": [373.0599702069532,-259.8715828272422,325.5206985426958],
+      "eye": [373.05997020695327,-259.87158282724226,325.52069854269587],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2240,37 +2235,37 @@
      {
       "id": "afl_04_pulang_tk153",
       "frame": 1232,
-      "eye": [373.3212701708865,-260.06555173466825,326.1879293311695],
+      "eye": [373.3212701708865,-260.06555173466825,326.1879293311696],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk154",
       "frame": 1237,
-      "eye": [373.40506720705105,-260.12987666323994,326.3968912354877],
+      "eye": [373.40506720705105,-260.12987666323994,326.3968912354878],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk155",
       "frame": 1242,
-      "eye": [373.4953487909175,-260.2004489175141,326.61930642823484],
+      "eye": [373.49534879091755,-260.2004489175141,326.6193064282349],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk156",
       "frame": 1247,
-      "eye": [373.59620481162784,-260.2806541992888,326.86488954987095],
+      "eye": [373.59620481162784,-260.28065419928885,326.86488954987095],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk157",
       "frame": 1252,
-      "eye": [373.71198143490466,-260.3742123719877,327.1430366877412],
+      "eye": [373.71198143490466,-260.37421237198777,327.1430366877412],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk158",
       "frame": 1257,
-      "eye": [373.8453752310444,-260.4845984040544,327.45690705261364],
+      "eye": [373.84537523104444,-260.4845984040544,327.4569070526137],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2282,13 +2277,13 @@
      {
       "id": "afl_04_pulang_tk160",
       "frame": 1267,
-      "eye": [374.16757664409647,-260.7579323470665,328.1992958304323],
+      "eye": [374.16757664409647,-260.75793234706657,328.19929583043233],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk161",
       "frame": 1272,
-      "eye": [374.35672391450254,-260.9224561884535,328.62179376729694],
+      "eye": [374.35672391450254,-260.9224561884535,328.621793767297],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2300,19 +2295,19 @@
      {
       "id": "afl_04_pulang_tk163",
       "frame": 1282,
-      "eye": [375.3681683860833,-261.7038544277335,330.3126677979896],
+      "eye": [374.7784324623583,-261.29840924985007,329.5312540882409],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk164",
       "frame": 1287,
-      "eye": [376.78570512310597,-262.7046303329298,332.32880849685137],
+      "eye": [375.00356019635296,-261.50255876612977,330.0046576949446],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk165",
       "frame": 1293,
-      "eye": [377.71230273428256,-263.3065263619011,333.60904486585713],
+      "eye": [375.28135112982847,-261.7561303625485,330.58097832830003],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -2321,21 +2316,21 @@
       "id": "afl_04_pulang_tk139_a",
       "frame": 1162,
       "aimMode": "point",
-      "target": [374.94825526820256,-261.12555083799504,327.37101104108126],
+      "target": [374.8115387594083,-261.0126633080047,327.0540236309005],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk140_a",
       "frame": 1167,
       "aimMode": "point",
-      "target": [375.0510896740902,-261.2126547910098,327.6051419716009],
+      "target": [374.9868931697655,-261.16085629796675,327.4539802945848],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk141_a",
       "frame": 1172,
       "aimMode": "point",
-      "target": [375.1797730477471,-261.322823305781,327.8958216321632],
+      "target": [375.1620351328667,-261.30888743491624,327.8532555490531],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2356,7 +2351,7 @@
       "id": "afl_04_pulang_tk144_a",
       "frame": 1187,
       "aimMode": "point",
-      "target": [375.6992437048322,-261.7837863857832,329.02815232482163],
+      "target": [375.69924370483227,-261.7837863857832,329.02815232482163],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2370,42 +2365,42 @@
       "id": "afl_04_pulang_tk146_a",
       "frame": 1197,
       "aimMode": "point",
-      "target": [376.052310573521,-262.1096902526666,329.76213818737017],
+      "target": [376.052310573521,-262.10969025266667,329.7621381873702],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk147_a",
       "frame": 1202,
       "aimMode": "point",
-      "target": [376.22035699565185,-262.26816397800724,330.0977293124671],
+      "target": [376.22035699565185,-262.2681639780073,330.09772931246715],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk148_a",
       "frame": 1207,
       "aimMode": "point",
-      "target": [376.3776954584107,-262.4177255811039,330.4054803607043],
+      "target": [376.3776954584107,-262.4177255811039,330.40548036070436],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk149_a",
       "frame": 1212,
       "aimMode": "point",
-      "target": [376.52134468538475,-262.55471115381516,330.6825781930067],
+      "target": [376.52134468538475,-262.55471115381516,330.68257819300675],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk150_a",
       "frame": 1217,
       "aimMode": "point",
-      "target": [376.6525822480154,-262.6804325118085,330.93080309401404],
+      "target": [376.65258224801545,-262.6804325118085,330.93080309401404],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk151_a",
       "frame": 1222,
       "aimMode": "point",
-      "target": [376.7720203648924,-262.79551221012497,331.15228391759973],
+      "target": [376.7720203648924,-262.795512210125,331.1522839175998],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2419,35 +2414,35 @@
       "id": "afl_04_pulang_tk153_a",
       "frame": 1232,
       "aimMode": "point",
-      "target": [376.99006907178943,-263.00497147576687,331.5467797504154],
+      "target": [376.99006907178943,-263.00497147576687,331.54677975041545],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk154_a",
       "frame": 1237,
       "aimMode": "point",
-      "target": [377.09915807580256,-263.1088186664057,331.73820976528094],
+      "target": [377.09915807580256,-263.1088186664057,331.738209765281],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk155_a",
       "frame": 1242,
       "aimMode": "point",
-      "target": [377.2171586152102,-263.22046446774084,331.9411374465896],
+      "target": [377.2171586152102,-263.22046446774084,331.94113744658966],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk156_a",
       "frame": 1247,
       "aimMode": "point",
-      "target": [377.34946125389905,-263.3449540186059,332.16432620271087],
+      "target": [377.3494612538991,-263.3449540186059,332.16432620271087],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk157_a",
       "frame": 1252,
       "aimMode": "point",
-      "target": [377.50205624955703,-263.48712640275875,332.4158294890446],
+      "target": [377.5020562495571,-263.48712640275875,332.41582948904465],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2461,7 +2456,7 @@
       "id": "afl_04_pulang_tk159_a",
       "frame": 1262,
       "aimMode": "point",
-      "target": [377.8820226894206,-263.82871628341394,333.01084196993844],
+      "target": [377.88202268942064,-263.82871628341394,333.01084196993844],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2475,7 +2470,7 @@
       "id": "afl_04_pulang_tk161_a",
       "frame": 1272,
       "aimMode": "point",
-      "target": [378.36598492758566,-264.2440054407729,333.72644220527206],
+      "target": [378.3659849275857,-264.2440054407729,333.72644220527206],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -2489,21 +2484,21 @@
       "id": "afl_04_pulang_tk163_a",
       "frame": 1282,
       "aimMode": "point",
-      "target": [379.747850179435,-264.8748298156796,334.90585466801485],
+      "target": [378.9420087965743,-264.70085792758954,334.50839618897703],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk164_a",
       "frame": 1287,
       "aimMode": "point",
-      "target": [381.6789382726544,-265.4383602326515,336.06515404488744],
+      "target": [379.25165330468116,-264.9355620425531,334.90998201137336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk165_a",
       "frame": 1293,
       "aimMode": "point",
-      "target": [382.9154103477596,-265.81939033623456,336.79625939634906],
+      "target": [379.6350564571483,-265.2189477463293,335.39518398073255],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -3929,9 +3924,9 @@
     "color": "#C4C4C4",
     "visible": true,
     "locked": false,
-    "eye": [430.5714115174094,-281.2302290380392,366.12167315739384],
+    "eye": [430.2653326989364,-281.06783332940876,365.7881060588691],
     "aimMode": "point",
-    "target": [429.1744594806215,-280.0923505296892,363.41897629991774],
+    "target": [429.0685095204685,-280.04515565348066,363.30705941496836],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -3945,7 +3940,7 @@
     "shake": 0.012,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 3.25,
+    "focusDist": 2.94,
     "aperture": 3.66,
     "motionBlur": 0,
     "exposure": 0,
@@ -3953,37 +3948,37 @@
      {
       "id": "afl_04_pulang_tk253",
       "frame": 1994,
-      "eye": [430.5714115174094,-281.2302290380392,366.12167315739384],
+      "eye": [430.2653326989364,-281.06783332940876,365.7881060588691],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk254",
       "frame": 1999,
-      "eye": [430.83753826701167,-281.3734392742531,366.41430781358366],
+      "eye": [430.7137937674289,-281.3084132482534,366.279897369953],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk255",
       "frame": 2004,
-      "eye": [431.18144798578123,-281.56072727556295,366.79628149348315],
+      "eye": [431.1602261640111,-281.5498529735199,366.77327451734544],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk256",
       "frame": 2009,
-      "eye": [431.6015664036233,-281.7892984917664,367.2685304288181],
+      "eye": [431.60156640362334,-281.78929849176643,367.26853042881817],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk257",
       "frame": 2014,
-      "eye": [432.03441902190997,-282.0260836541426,367.7651636230396],
+      "eye": [432.03441902191,-282.02608365414267,367.7651636230396],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk258",
       "frame": 2019,
-      "eye": [432.4586584629914,-282.2601902071507,368.26610334454705],
+      "eye": [432.4586584629914,-282.26019020715074,368.2661033445471],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4013,55 +4008,55 @@
      {
       "id": "afl_04_pulang_tk263",
       "frame": 2044,
-      "eye": [434.40798021761975,-283.38307574384874,370.8678163134417],
+      "eye": [434.4079802176198,-283.38307574384874,370.8678163134417],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk264",
       "frame": 2049,
-      "eye": [434.7553095679569,-283.5900942101615,371.40867018053984],
+      "eye": [434.75530956795694,-283.5900942101615,371.40867018053984],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk265",
       "frame": 2054,
-      "eye": [435.08746373938015,-283.78774321856974,371.9589060551392],
+      "eye": [435.08746373938015,-283.7877432185698,371.9589060551392],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk266",
       "frame": 2059,
-      "eye": [435.40304334597477,-283.9783654595351,372.51571721205494],
+      "eye": [435.40304334597477,-283.9783654595351,372.515717212055],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk267",
       "frame": 2064,
-      "eye": [435.7020193230795,-284.16177574450114,373.0780261344646],
+      "eye": [435.7020193230795,-284.1617757445012,373.0780261344646],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk268",
       "frame": 2069,
-      "eye": [435.9911835994085,-284.34539325048576,373.6573137384825],
+      "eye": [435.99118359940854,-284.34539325048576,373.6573137384825],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk269",
       "frame": 2074,
-      "eye": [439.1389212242247,-286.4739629596617,379.93934462398573],
+      "eye": [436.2676747298235,-284.5305135466594,374.2438610649398],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk270",
       "frame": 2079,
-      "eye": [442.30658996495316,-288.60681217359956,386.2282422933252],
+      "eye": [436.5358760016842,-284.7205589697132,374.84104024954075],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk271",
       "frame": 2085,
-      "eye": [448.4415300796674,-292.72641391547705,398.3365883445418],
+      "eye": [436.8525869458294,-284.95283740121397,375.56610682633305],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4070,14 +4065,14 @@
       "id": "afl_04_pulang_tk253_a",
       "frame": 1994,
       "aimMode": "point",
-      "target": [429.1744594806215,-280.0923505296892,363.41897629991774],
+      "target": [429.0685095204685,-280.04515565348066,363.30705941496836],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk254_a",
       "frame": 1999,
       "aimMode": "point",
-      "target": [429.5102348622251,-280.26363347943345,363.80892611940936],
+      "target": [429.51023486222516,-280.26363347943345,363.80892611940936],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4091,112 +4086,112 @@
       "id": "afl_04_pulang_tk256_a",
       "frame": 2009,
       "aimMode": "point",
-      "target": [430.4008512116067,-280.72971146471133,364.810317533738],
+      "target": [430.4008512116068,-280.72971146471133,364.81031753373804],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk257_a",
       "frame": 2014,
       "aimMode": "point",
-      "target": [430.8562580106295,-280.96963523615517,365.30208448496336],
+      "target": [430.8562580106296,-280.96963523615517,365.30208448496336],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk258_a",
       "frame": 2019,
       "aimMode": "point",
-      "target": [431.2844939293299,-281.21167856101613,365.8185475657943],
+      "target": [431.2844939293299,-281.21167856101613,365.81854756579435],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk259_a",
       "frame": 2024,
       "aimMode": "point",
-      "target": [431.73712131985866,-281.44474640799825,366.3052907812378],
+      "target": [431.7371213198587,-281.4447464079983,366.3052907812378],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk260_a",
       "frame": 2029,
       "aimMode": "point",
-      "target": [432.1881931040268,-281.67520382854786,366.79514756287665],
+      "target": [432.1881931040268,-281.67520382854786,366.7951475628767],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk261_a",
       "frame": 2034,
       "aimMode": "point",
-      "target": [432.60268503231663,-281.90853095010067,367.3194300025285],
+      "target": [432.6026850323167,-281.90853095010067,367.3194300025286],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk262_a",
       "frame": 2039,
       "aimMode": "point",
-      "target": [433.03580213138684,-282.1516736836393,367.8290183136366],
+      "target": [433.0358021313869,-282.1516736836393,367.82901831363665],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk263_a",
       "frame": 2044,
       "aimMode": "point",
-      "target": [433.47348760367134,-282.3920726943451,368.33844783793535],
+      "target": [433.47348760367134,-282.3920726943451,368.3384478379354],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk264_a",
       "frame": 2049,
       "aimMode": "point",
-      "target": [433.86147138609397,-282.6070360002025,368.87740140011664],
+      "target": [433.861471386094,-282.6070360002025,368.8774014001167],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk265_a",
       "frame": 2054,
       "aimMode": "point",
-      "target": [434.2547749071575,-282.8162251840836,369.4060631565873],
+      "target": [434.2547749071575,-282.8162251840836,369.4060631565874],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk266_a",
       "frame": 2059,
       "aimMode": "point",
-      "target": [434.65606332728424,-283.03230526785205,369.9293508636935],
+      "target": [434.65606332728424,-283.03230526785205,369.92935086369357],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk267_a",
       "frame": 2064,
       "aimMode": "point",
-      "target": [435.00408460447494,-283.22647612312863,370.4841176993046],
+      "target": [435.004084604475,-283.22647612312863,370.4841176993046],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk268_a",
       "frame": 2069,
       "aimMode": "point",
-      "target": [435.35113202755696,-283.41516658265994,371.0440062297963],
+      "target": [435.35113202755696,-283.41516658265994,371.04400622979637],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk269_a",
       "frame": 2074,
       "aimMode": "point",
-      "target": [435.71845402614196,-283.61909897992297,371.5986038210272],
+      "target": [435.718454026142,-283.61909897992297,371.59860382102727],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk270_a",
       "frame": 2079,
       "aimMode": "point",
-      "target": [436.0358612940868,-283.8221559281252,372.1841385201952],
+      "target": [436.0358612940869,-283.8221559281252,372.18413852019523],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk271_a",
       "frame": 2085,
       "aimMode": "point",
-      "target": [447.68304741696375,-291.91687363040353,395.7208869472119],
+      "target": [436.40652765176605,-284.06097027552585,372.91048470768123],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4261,9 +4256,9 @@
     "color": "#B0B0B0",
     "visible": true,
     "locked": false,
-    "eye": [209.76794871930042,-51.38788857065307,792.0421402301048],
+    "eye": [210.20021274780015,-51.467755551442195,792.080425529692],
     "aimMode": "point",
-    "target": [202.36448887941,-48.7420076583398,790.5275155876461],
+    "target": [202.80736376727194,-48.92137053431983,790.5313628465238],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -4277,7 +4272,7 @@
     "shake": 0.01,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 8.01,
+    "focusDist": 7.97,
     "aperture": 1.77,
     "motionBlur": 0,
     "exposure": 0,
@@ -4285,43 +4280,43 @@
      {
       "id": "afl_04_pulang_tk274",
       "frame": 2224,
-      "eye": [209.76794871930042,-51.38788857065307,792.0421402301048],
+      "eye": [210.20021274780015,-51.467755551442195,792.080425529692],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk275",
       "frame": 2229,
-      "eye": [209.44656476455427,-51.326529626266854,792.016184024291],
+      "eye": [209.6500298774051,-51.36380315031027,792.0343856425335],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk276",
       "frame": 2234,
-      "eye": [209.04309034653483,-51.248055496709696,791.9854975059651],
+      "eye": [209.09917792393884,-51.25824367320308,791.9905149984372],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk277",
       "frame": 2239,
-      "eye": [208.54823327658403,-51.149004135232204,791.9499907025224],
+      "eye": [208.54823327658403,-51.14900413523221,791.9499907025224],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk278",
       "frame": 2244,
-      "eye": [207.99441088285243,-51.03080208860604,791.9130988573542],
+      "eye": [207.99441088285246,-51.030802088606045,791.9130988573542],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk279",
       "frame": 2249,
-      "eye": [207.43897908572603,-50.902668172134916,791.8807054085943],
+      "eye": [207.43897908572606,-50.90266817213492,791.8807054085943],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk280",
       "frame": 2254,
-      "eye": [206.88268462649845,-50.764279410621725,791.8527313553276],
+      "eye": [206.88268462649845,-50.76427941062173,791.8527313553276],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4333,13 +4328,13 @@
      {
       "id": "afl_04_pulang_tk282",
       "frame": 2264,
-      "eye": [205.76812171705828,-50.45123973640997,791.8065165991019],
+      "eye": [205.7681217170583,-50.451239736409974,791.8065165991019],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk283",
       "frame": 2269,
-      "eye": [205.20961460464028,-50.27671309980514,791.7876908875562],
+      "eye": [205.20961460464028,-50.27671309980515,791.7876908875563],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4351,55 +4346,55 @@
      {
       "id": "afl_04_pulang_tk285",
       "frame": 2279,
-      "eye": [204.0937949031259,-49.90403096069758,791.7576411727564],
+      "eye": [204.09379490312594,-49.90403096069759,791.7576411727564],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk286",
       "frame": 2284,
-      "eye": [203.53698695690852,-49.705032310127145,791.7463612076637],
+      "eye": [203.53698695690852,-49.70503231012715,791.7463612076637],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk287",
       "frame": 2289,
-      "eye": [202.98111154080078,-49.49781173613678,791.7374157924352],
+      "eye": [202.98111154080078,-49.49781173613678,791.7374157924353],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk288",
       "frame": 2294,
-      "eye": [202.42423766685286,-49.28291703499003,791.730344703251],
+      "eye": [202.4242376668529,-49.282917034990035,791.7303447032511],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk289",
       "frame": 2299,
-      "eye": [201.86786751879035,-49.05503538228587,791.7260535728157],
+      "eye": [201.86786751879038,-49.05503538228587,791.7260535728158],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk290",
       "frame": 2304,
-      "eye": [201.31116569750932,-48.8147762359741,791.7236493814426],
+      "eye": [201.31116569750935,-48.81477623597411,791.7236493814426],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk291",
       "frame": 2309,
-      "eye": [195.34238476345985,-46.637510790526996,791.9606370759467],
+      "eye": [200.75248734074987,-48.56096106142783,791.7231892246505],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk292",
       "frame": 2314,
-      "eye": [192.19922269907167,-45.47209054371218,792.0797969618918],
+      "eye": [200.1927386014786,-48.295696499516936,791.7244215913553],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk293",
       "frame": 2319,
-      "eye": [189.13594877180103,-44.34071611673246,792.1993057163072],
+      "eye": [199.63221754325818,-48.02647354962279,791.7261577272211],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4408,42 +4403,42 @@
       "id": "afl_04_pulang_tk274_a",
       "frame": 2224,
       "aimMode": "point",
-      "target": [202.36448887941,-48.7420076583398,790.5275155876461],
+      "target": [202.80736376727194,-48.92137053431983,790.5313628465238],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk275_a",
       "frame": 2229,
       "aimMode": "point",
-      "target": [202.03574409098158,-48.60631847367192,790.5255696321328],
+      "target": [202.24424098293477,-48.68983804264247,790.5277174607395],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk276_a",
       "frame": 2234,
       "aimMode": "point",
-      "target": [201.62344337961076,-48.43289380316143,790.52415943907],
+      "target": [201.68091758129594,-48.455381002351956,790.5249700482133],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk277_a",
       "frame": 2239,
       "aimMode": "point",
-      "target": [201.11829077697988,-48.21696740875691,790.523332630467],
+      "target": [201.1182907769799,-48.216967408756915,790.5233326304672],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk278_a",
       "frame": 2244,
       "aimMode": "point",
-      "target": [200.55384435918873,-47.97067613451286,790.5237933880501],
+      "target": [200.55384435918873,-47.97067613451286,790.5237933880502],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk279_a",
       "frame": 2249,
       "aimMode": "point",
-      "target": [199.98910119891616,-47.71652156249863,790.5262795366244],
+      "target": [199.9891011989162,-47.71652156249863,790.5262795366245],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4457,7 +4452,7 @@
       "id": "afl_04_pulang_tk281_a",
       "frame": 2259,
       "aimMode": "point",
-      "target": [198.86069829201202,-47.18454102337919,790.5371272437081],
+      "target": [198.86069829201202,-47.18454102337919,790.5371272437083],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4471,77 +4466,77 @@
       "id": "afl_04_pulang_tk283_a",
       "frame": 2269,
       "aimMode": "point",
-      "target": [197.73310582085904,-46.626050920365465,790.5551312406826],
+      "target": [197.73310582085907,-46.626050920365465,790.5551312406827],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk284_a",
       "frame": 2274,
       "aimMode": "point",
-      "target": [197.1698295555238,-46.34048811057398,790.5666862685259],
+      "target": [197.1698295555238,-46.34048811057398,790.566686268526],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk285_a",
       "frame": 2279,
       "aimMode": "point",
-      "target": [196.60762949403312,-46.05463274676163,790.5798117666609],
+      "target": [196.60762949403315,-46.05463274676163,790.5798117666609],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk286_a",
       "frame": 2284,
       "aimMode": "point",
-      "target": [196.04637409874502,-45.77028279481812,790.594162484423],
+      "target": [196.04637409874502,-45.77028279481813,790.5941624844231],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk287_a",
       "frame": 2289,
       "aimMode": "point",
-      "target": [195.48623781255313,-45.49034493875877,790.6102545451674],
+      "target": [195.48623781255316,-45.49034493875877,790.6102545451674],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk288_a",
       "frame": 2294,
       "aimMode": "point",
-      "target": [194.9252257247454,-45.21685126487658,790.6276079361063],
+      "target": [194.9252257247454,-45.21685126487658,790.6276079361064],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk289_a",
       "frame": 2299,
       "aimMode": "point",
-      "target": [194.36489230674832,-44.949384307860285,790.6461216286308],
+      "target": [194.36489230674832,-44.94938430786029,790.6461216286308],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk290_a",
       "frame": 2304,
       "aimMode": "point",
-      "target": [193.80440063142655,-44.69385786099057,790.6662120083621],
+      "target": [193.80440063142657,-44.69385786099057,790.6662120083622],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk291_a",
       "frame": 2309,
       "aimMode": "point",
-      "target": [188.82697112000614,-42.97525196216589,790.9000717191631],
+      "target": [193.2420732426804,-44.447601793098265,790.6873460645954],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk292_a",
       "frame": 2314,
       "aimMode": "point",
-      "target": [186.17850897468708,-42.0494379919665,791.0234454468174],
+      "target": [192.67881282388169,-44.20994404978126,790.7094858435129],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk293_a",
       "frame": 2319,
       "aimMode": "point",
-      "target": [183.61049914502843,-41.16226622733931,791.1441633204796],
+      "target": [192.11482471620067,-43.97448799841258,790.732006307829],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4606,9 +4601,9 @@
     "color": "#A6A6A6",
     "visible": true,
     "locked": false,
-    "eye": [149.17439986000645,1.3499999999999999,933.7726738927331],
+    "eye": [149.0230830112086,1.35,933.272239257712],
     "aimMode": "point",
-    "target": [147.4082561304322,1.1632825812976348,930.4657795897253],
+    "target": [147.34301187033716,1.1503341729269965,930.2969463948698],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -4622,63 +4617,58 @@
     "shake": 0.012,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 3.75,
+    "focusDist": 3.42,
     "aperture": 3.94,
     "motionBlur": 0,
     "exposure": 0,
     "positionKeys": [
-     {
-      "id": "afl_04_pulang_tk296",
-      "frame": 2452,
-      "eye": [149.17439986000645,1.3499999999999999,933.7726738927331],
-      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
-     },
+     {"id":"afl_04_pulang_tk296","frame":2452,"eye":[149.0230830112086,1.35,933.272239257712],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_04_pulang_tk297",
       "frame": 2457,
-      "eye": [149.30914481179087,1.3499999999999999,934.2124402998575],
+      "eye": [149.24849738176508,1.3499999999999999,934.0103168511861],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk298",
       "frame": 2462,
-      "eye": [149.48551755321367,1.3499999999999999,934.7834461011948],
+      "eye": [149.47544765151582,1.3499999999999999,934.7496033179146],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk299",
       "frame": 2467,
-      "eye": [149.7043926815946,1.3499999999999999,935.4873840322163],
+      "eye": [149.70439268159464,1.3499999999999999,935.4873840322164],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk300",
       "frame": 2472,
-      "eye": [149.93635212589115,1.3499999999999999,936.2255761889955],
+      "eye": [149.93635212589118,1.3499999999999999,936.2255761889955],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk301",
       "frame": 2477,
-      "eye": [150.16969757020993,1.3499999999999999,936.9617725370118],
+      "eye": [150.16969757020993,1.3499999999999999,936.9617725370119],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk302",
       "frame": 2482,
-      "eye": [150.40421624575436,1.3499999999999999,937.698492294164],
+      "eye": [150.40421624575436,1.3499999999999999,937.6984922941641],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk303",
       "frame": 2487,
-      "eye": [150.6379867536194,1.3499999999999999,938.4328585745243],
+      "eye": [150.63798675361943,1.3499999999999999,938.4328585745243],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk304",
       "frame": 2492,
-      "eye": [150.87038401919656,1.3499999999999999,939.1661513847769],
+      "eye": [150.87038401919656,1.3499999999999999,939.166151384777],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4690,13 +4680,13 @@
      {
       "id": "afl_04_pulang_tk306",
       "frame": 2502,
-      "eye": [151.32946836080407,1.3499999999999999,940.6373853334599],
+      "eye": [151.32946836080407,1.3499999999999999,940.63738533346],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk307",
       "frame": 2507,
-      "eye": [151.55470930849557,1.3499999999999999,941.3775689747135],
+      "eye": [151.55470930849557,1.3499999999999999,941.3775689747137],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4720,13 +4710,13 @@
      {
       "id": "afl_04_pulang_tk311",
       "frame": 2527,
-      "eye": [152.4046154354699,1.3499999999999999,944.3734765640636],
+      "eye": [152.40461543546994,1.3499999999999999,944.3734765640636],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk312",
       "frame": 2530,
-      "eye": [152.52064785724477,1.3499999999999999,944.8159579596253],
+      "eye": [152.52064785724477,1.3499999999999999,944.8159579596254],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4735,49 +4725,49 @@
       "id": "afl_04_pulang_tk296_a",
       "frame": 2452,
       "aimMode": "point",
-      "target": [147.4082561304322,1.1632825812976348,930.4657795897253],
+      "target": [147.34301187033716,1.1503341729269965,930.2969463948698],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk297_a",
       "frame": 2457,
       "aimMode": "point",
-      "target": [147.60380341782965,1.1755580006077657,931.025689830308],
+      "target": [147.60380341782968,1.175558000607766,931.0256898303081],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk298_a",
       "frame": 2462,
       "aimMode": "point",
-      "target": [147.8004311612194,1.1776342179586463,931.7760376330865],
+      "target": [147.8004311612194,1.1776342179586465,931.7760376330866],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk299_a",
       "frame": 2467,
       "aimMode": "point",
-      "target": [147.97909444785276,1.1763726743231324,932.5326684946275],
+      "target": [147.9790944478528,1.1763726743231324,932.5326684946275],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk300_a",
       "frame": 2472,
       "aimMode": "point",
-      "target": [148.21985793989515,1.176251181751668,933.2704113146016],
+      "target": [148.21985793989518,1.176251181751668,933.2704113146016],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk301_a",
       "frame": 2477,
       "aimMode": "point",
-      "target": [148.45388606591104,1.177813174949977,934.0097331621404],
+      "target": [148.45388606591104,1.177813174949977,934.0097331621405],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk302_a",
       "frame": 2482,
       "aimMode": "point",
-      "target": [148.63841034203486,1.1758628528065047,934.7626307709445],
+      "target": [148.63841034203486,1.1758628528065047,934.7626307709446],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4791,63 +4781,63 @@
       "id": "afl_04_pulang_tk304_a",
       "frame": 2492,
       "aimMode": "point",
-      "target": [149.12822440606826,1.1760789461021914,936.2196997798251],
+      "target": [149.12822440606826,1.1760789461021917,936.2196997798251],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk305_a",
       "frame": 2497,
       "aimMode": "point",
-      "target": [149.33702760786545,1.1766153427389259,936.9567911062377],
+      "target": [149.33702760786548,1.176615342738926,936.9567911062378],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk306_a",
       "frame": 2502,
       "aimMode": "point",
-      "target": [149.5406383227869,1.1767727555911027,937.696494332605],
+      "target": [149.5406383227869,1.176772755591103,937.6964943326051],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk307_a",
       "frame": 2507,
       "aimMode": "point",
-      "target": [149.80315809767225,1.1756928896851113,938.4198048793959],
+      "target": [149.80315809767228,1.1756928896851115,938.4198048793959],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk308_a",
       "frame": 2512,
       "aimMode": "point",
-      "target": [150.04265838137513,1.1775927410362306,939.1537684256278],
+      "target": [150.04265838137516,1.1775927410362308,939.1537684256278],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk309_a",
       "frame": 2517,
       "aimMode": "point",
-      "target": [150.23534938354155,1.1754971014011821,939.9043944377763],
+      "target": [150.23534938354157,1.1754971014011821,939.9043944377764],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk310_a",
       "frame": 2522,
       "aimMode": "point",
-      "target": [150.47363240431937,1.1778036017564804,940.6397909681248],
+      "target": [150.47363240431937,1.1778036017564804,940.6397909681249],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk311_a",
       "frame": 2527,
       "aimMode": "point",
-      "target": [150.73114866714295,1.1765778891044139,941.369234177311],
+      "target": [150.73114866714297,1.176577889104414,941.369234177311],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk312_a",
       "frame": 2530,
       "aimMode": "point",
-      "target": [150.8504870690152,1.1780530108879725,941.8068103310738],
+      "target": [150.85048706901523,1.1780530108879725,941.8068103310738],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -4864,7 +4854,7 @@
     "locked": false,
     "eye": [143.76681910875413,1.25,948.5389477180926],
     "aimMode": "point",
-    "target": [151.00480135137926,1.0999999999999999,942.3266865803453],
+    "target": [151.00480135137929,1.0999999999999999,942.3266865803453],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -4903,7 +4893,7 @@
       "id": "afl_04_pulang_tk313_a",
       "frame": 2530,
       "aimMode": "point",
-      "target": [151.00480135137926,1.0999999999999999,942.3266865803453],
+      "target": [151.00480135137929,1.0999999999999999,942.3266865803453],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4917,14 +4907,14 @@
       "id": "afl_04_pulang_tk315_a",
       "frame": 2540,
       "aimMode": "point",
-      "target": [151.42537101903324,1.0999999999999999,943.8014193185966],
+      "target": [151.42537101903324,1.0999999999999999,943.8014193185967],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk316_a",
       "frame": 2545,
       "aimMode": "point",
-      "target": [151.6252690064596,1.0999999999999999,944.5431847381534],
+      "target": [151.62526900645963,1.0999999999999999,944.5431847381535],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4938,7 +4928,7 @@
       "id": "afl_04_pulang_tk318_a",
       "frame": 2555,
       "aimMode": "point",
-      "target": [152.00866536327717,1.0999999999999999,946.0354007669831],
+      "target": [152.00866536327717,1.0999999999999999,946.0354007669832],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4952,7 +4942,7 @@
       "id": "afl_04_pulang_tk320_a",
       "frame": 2565,
       "aimMode": "point",
-      "target": [152.3931703231016,1.0999999999999999,947.5353815501823],
+      "target": [152.3931703231016,1.0999999999999999,947.5353815501824],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -4966,35 +4956,35 @@
       "id": "afl_04_pulang_tk322_a",
       "frame": 2575,
       "aimMode": "point",
-      "target": [152.80084534816177,1.0999999999999999,949.0325372835306],
+      "target": [152.80084534816177,1.0999999999999999,949.0325372835307],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk323_a",
       "frame": 2580,
       "aimMode": "point",
-      "target": [153.01328061358652,1.0999999999999999,949.7782495599179],
+      "target": [153.01328061358652,1.0999999999999999,949.778249559918],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk324_a",
       "frame": 2585,
       "aimMode": "point",
-      "target": [152.59959781482166,1.0999999999999999,956.5137106280317],
+      "target": [153.2296733176412,1.0999999999999999,950.5209965346468],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk325_a",
       "frame": 2590,
       "aimMode": "point",
-      "target": [151.5252193516072,1.0999999999999999,969.2496681512822],
+      "target": [153.44862005838135,1.1000000000000003,951.2614231752486],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk326_a",
       "frame": 2593,
       "aimMode": "point",
-      "target": [150.98814244547324,1.0999999999999999,975.6961877335539],
+      "target": [153.58060452544422,1.1000000000000003,951.7052125398588],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -5009,9 +4999,9 @@
     "color": "#C4C4C4",
     "visible": true,
     "locked": false,
-    "eye": [147.5973402150952,1.5500000000000003,1002.095110864258],
+    "eye": [147.70542200130816,1.5500000000000005,1001.3785536527406],
     "aimMode": "point",
-    "target": [149.80382865621226,1.5999999999999996,1027.3131070715428],
+    "target": [149.71606661431568,1.5999999999999999,1027.0449667141024],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -5025,7 +5015,7 @@
     "shake": 0.007,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 25.31,
+    "focusDist": 25.75,
     "aperture": 1.77,
     "motionBlur": 0,
     "exposure": 0,
@@ -5033,55 +5023,55 @@
      {
       "id": "afl_04_pulang_tk327",
       "frame": 2594,
-      "eye": [147.5973402150952,1.5500000000000003,1002.095110864258],
+      "eye": [147.70542200130816,1.5500000000000005,1001.3785536527406],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk328",
       "frame": 2599,
-      "eye": [147.53921761432187,1.5500000000000003,1002.5539097177898],
+      "eye": [147.5994887058581,1.5500000000000003,1002.1782606666517],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk329",
       "frame": 2604,
-      "eye": [147.47660923347394,1.5500000000000003,1003.1269024880687],
+      "eye": [147.50115420828843,1.5500000000000003,1002.9821781348967],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk330",
       "frame": 2609,
-      "eye": [147.41479029820792,1.5500000000000003,1003.8106148906948],
+      "eye": [147.4182051381747,1.5500000000000003,1003.7915304113844],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk331",
       "frame": 2614,
-      "eye": [147.36028325882498,1.5500000000000003,1004.6039612006826],
+      "eye": [147.360283258825,1.5500000000000003,1004.6039612006828],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk332",
       "frame": 2619,
-      "eye": [147.33473236110507,1.5500000000000003,1005.4246802869302],
+      "eye": [147.33473236110507,1.5500000000000003,1005.4246802869303],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk333",
       "frame": 2624,
-      "eye": [147.34360126274038,1.5500000000000003,1006.2470545691624],
+      "eye": [147.3436012627404,1.5500000000000003,1006.2470545691625],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk334",
       "frame": 2629,
-      "eye": [147.3850134416395,1.5500000000000003,1007.0498108347249],
+      "eye": [147.3850134416395,1.5500000000000003,1007.049810834725],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk335",
       "frame": 2634,
-      "eye": [147.43720596059376,1.5500000000000003,1007.7471589338644],
+      "eye": [147.4372059605938,1.5500000000000003,1007.7471589338644],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -5093,7 +5083,7 @@
      {
       "id": "afl_04_pulang_tk337",
       "frame": 2644,
-      "eye": [147.55654882415098,1.5500000000000003,1008.8062831893391],
+      "eye": [147.556548824151,1.5500000000000003,1008.8062831893391],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -5105,73 +5095,68 @@
      {
       "id": "afl_04_pulang_tk339",
       "frame": 2654,
-      "eye": [147.65100013095528,1.5500000000000003,1009.3868960879347],
+      "eye": [147.65100013095528,1.5500000000000003,1009.3868960879348],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk340",
       "frame": 2659,
-      "eye": [147.676088018782,1.5500000000000003,1009.5118441225943],
+      "eye": [147.67608801878202,1.5500000000000003,1009.5118441225944],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk341",
       "frame": 2664,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk342",
       "frame": 2669,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk343",
       "frame": 2674,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk344",
       "frame": 2679,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk345",
       "frame": 2684,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk346",
       "frame": 2689,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk347",
       "frame": 2694,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804254,1.5500000000000003,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
-     {
-      "id": "afl_04_pulang_tk348",
-      "frame": 2699,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
-      "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
-     },
+     {"id":"afl_04_pulang_tk348","frame":2699,"eye":[147.67981421804254,1.55,1009.528777554686],"curve":{"preset":"smoothPath","bezier":[0,0,1,1]}},
      {
       "id": "afl_04_pulang_tk349",
       "frame": 2704,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804248,1.5499999999999998,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk350",
       "frame": 2711,
-      "eye": [147.67981421804254,1.5500000000000003,1009.5287775546859],
+      "eye": [147.67981421804248,1.5499999999999998,1009.528777554686],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -5180,168 +5165,168 @@
       "id": "afl_04_pulang_tk327_a",
       "frame": 2594,
       "aimMode": "point",
-      "target": [149.80382865621226,1.5999999999999996,1027.3131070715428],
+      "target": [149.71606661431568,1.5999999999999999,1027.0449667141024],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk328_a",
       "frame": 2599,
       "aimMode": "point",
-      "target": [149.85997103733376,1.5999999999999996,1027.4843198708295],
+      "target": [149.8141216805942,1.5999999999999999,1027.3435630823342],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk329_a",
       "frame": 2604,
       "aimMode": "point",
-      "target": [149.9291562519514,1.5999999999999996,1027.6974055321914],
+      "target": [149.91164334474476,1.5999999999999999,1027.6431661465292],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk330_a",
       "frame": 2609,
       "aimMode": "point",
-      "target": [150.0102008700274,1.5999999999999996,1027.9517582365102],
+      "target": [150.00793918560683,1.5999999999999999,1027.944646991427],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk331_a",
       "frame": 2614,
       "aimMode": "point",
-      "target": [150.10175174249915,1.5999999999999996,1028.2473997992577],
+      "target": [150.10175174249918,1.5999999999999999,1028.2473997992577],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk332_a",
       "frame": 2619,
       "aimMode": "point",
-      "target": [150.19176254741572,1.5999999999999996,1028.5530995387373],
+      "target": [150.19176254741575,1.5999999999999999,1028.5530995387373],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk333_a",
       "frame": 2624,
       "aimMode": "point",
-      "target": [150.27544122436964,1.5999999999999996,1028.8621058622587],
+      "target": [150.27544122436964,1.5999999999999999,1028.8621058622587],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk334_a",
       "frame": 2629,
       "aimMode": "point",
-      "target": [150.3496277711915,1.5999999999999996,1029.1744160885264],
+      "target": [150.3496277711915,1.5999999999999999,1029.1744160885264],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk335_a",
       "frame": 2634,
       "aimMode": "point",
-      "target": [150.41139648263575,1.5999999999999996,1029.4903588498507],
+      "target": [150.41139648263575,1.5999999999999999,1029.4903588498507],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk336_a",
       "frame": 2639,
       "aimMode": "point",
-      "target": [150.45824240897858,1.5999999999999996,1029.8080383339332],
+      "target": [150.4582424089786,1.5999999999999999,1029.8080383339332],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk337_a",
       "frame": 2644,
       "aimMode": "point",
-      "target": [150.48915493620123,1.5999999999999996,1030.1281780951072],
+      "target": [150.48915493620123,1.5999999999999999,1030.1281780951074],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk338_a",
       "frame": 2649,
       "aimMode": "point",
-      "target": [150.5033935229974,1.5999999999999996,1030.4477585330853],
+      "target": [150.50339352299744,1.5999999999999999,1030.4477585330853],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk339_a",
       "frame": 2654,
       "aimMode": "point",
-      "target": [150.50088285342292,1.5999999999999996,1030.7676789632264],
+      "target": [150.50088285342292,1.5999999999999999,1030.7676789632264],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk340_a",
       "frame": 2659,
       "aimMode": "point",
-      "target": [150.4828068051955,1.5999999999999996,1031.0864282155073],
+      "target": [150.48280680519554,1.5999999999999999,1031.0864282155073],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk341_a",
       "frame": 2664,
       "aimMode": "point",
-      "target": [150.45074826542918,1.5999999999999996,1031.403567621354],
+      "target": [150.45074826542918,1.5999999999999999,1031.403567621354],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk342_a",
       "frame": 2669,
       "aimMode": "point",
-      "target": [150.40752954416038,1.5999999999999996,1031.7193302008402],
+      "target": [150.4075295441604,1.5999999999999999,1031.7193302008402],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk343_a",
       "frame": 2674,
       "aimMode": "point",
-      "target": [150.3556971464138,1.5999999999999996,1032.0330312661797],
+      "target": [150.3556971464138,1.5999999999999999,1032.03303126618],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk344_a",
       "frame": 2679,
       "aimMode": "point",
-      "target": [150.29758596737696,1.5999999999999996,1032.34570360508],
+      "target": [150.29758596737696,1.5999999999999999,1032.34570360508],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk345_a",
       "frame": 2684,
       "aimMode": "point",
-      "target": [150.235869307371,1.5999999999999996,1032.6576208902502],
+      "target": [150.235869307371,1.5999999999999999,1032.6576208902502],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk346_a",
       "frame": 2689,
       "aimMode": "point",
-      "target": [150.17329460685585,1.5999999999999996,1032.9690100272223],
+      "target": [150.17329460685585,1.5999999999999999,1032.9690100272226],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk347_a",
       "frame": 2694,
       "aimMode": "point",
-      "target": [150.11312535645817,1.5999999999999996,1033.2802484388737],
+      "target": [150.1131253564582,1.5999999999999999,1033.2802484388737],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk348_a",
       "frame": 2699,
       "aimMode": "point",
-      "target": [150.05867762579396,1.5999999999999996,1033.5898771542734],
+      "target": [150.05787766512833,1.5999999999999999,1033.5911119177747],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk349_a",
       "frame": 2704,
       "aimMode": "point",
-      "target": [150.01157385750832,1.5999999999999996,1033.900089557043],
+      "target": [150.00607145960976,1.5999999999999999,1033.901664255501],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk350_a",
       "frame": 2711,
       "aimMode": "point",
-      "target": [149.9604876678159,1.5999999999999996,1034.3336236086996],
+      "target": [149.93620976917956,1.5999999999999999,1034.336629645259],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -5453,7 +5438,7 @@
     "locked": false,
     "eye": [152.34,1.62,1037.8],
     "aimMode": "point",
-    "target": [150.7882821356632,1.5504480898826392,1038.1631851542977],
+    "target": [150.7882821356632,1.5504480898826392,1038.163185154298],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -5495,112 +5480,112 @@
       "id": "afl_04_pulang_tk355_a",
       "frame": 2940,
       "aimMode": "point",
-      "target": [150.7882821356632,1.5504480898826392,1038.1631851542977],
+      "target": [150.7882821356632,1.5504480898826392,1038.163185154298],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk356_a",
       "frame": 2945,
       "aimMode": "point",
-      "target": [150.7955191003148,1.5467945495132513,1038.1623367956404],
+      "target": [150.7955191003148,1.5467945495132516,1038.1623367956404],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk357_a",
       "frame": 2950,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk358_a",
       "frame": 2955,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk359_a",
       "frame": 2960,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk360_a",
       "frame": 2965,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk361_a",
       "frame": 2970,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk362_a",
       "frame": 2975,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk363_a",
       "frame": 2980,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk364_a",
       "frame": 2985,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk365_a",
       "frame": 2990,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk366_a",
       "frame": 2995,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk367_a",
       "frame": 3000,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk368_a",
       "frame": 3005,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk369_a",
       "frame": 3010,
       "aimMode": "point",
-      "target": [150.79633634997168,1.546186267371116,1038.1620737347946],
+      "target": [150.7963363499717,1.546186267371116,1038.1620737347946],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk370_a",
       "frame": 3015,
       "aimMode": "point",
-      "target": [150.80121839574525,1.5421448709429397,1038.1605022748631],
+      "target": [150.80121839574525,1.5421448709429397,1038.1605022748633],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -6118,7 +6103,7 @@
       "id": "afl_04_pulang_tk394_a",
       "frame": 3446,
       "aimMode": "point",
-      "target": [150.73341545232202,1.5846480256515785,1038.182327061799],
+      "target": [150.73341545232202,1.5846480256515787,1038.182327061799],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -6139,35 +6124,35 @@
       "id": "afl_04_pulang_tk397_a",
       "frame": 3461,
       "aimMode": "point",
-      "target": [150.73447287090042,1.5840294903943288,1038.1819866940507],
+      "target": [150.73447287090045,1.5840294903943288,1038.1819866940507],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk398_a",
       "frame": 3466,
       "aimMode": "point",
-      "target": [150.73553397572147,1.5834413691765121,1038.1816451397542],
+      "target": [150.7355339757215,1.5834413691765123,1038.1816451397544],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk399_a",
       "frame": 3471,
       "aimMode": "point",
-      "target": [150.73559535997177,1.5834825610939365,1038.1816253810518],
+      "target": [150.7355953599718,1.5834825610939367,1038.1816253810518],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk400_a",
       "frame": 3476,
       "aimMode": "point",
-      "target": [150.73322523261234,1.584607157255335,1038.1823882907725],
+      "target": [150.73322523261234,1.584607157255335,1038.1823882907727],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk401_a",
       "frame": 3481,
       "aimMode": "point",
-      "target": [150.73309963219702,1.5847307337655947,1038.1824287197298],
+      "target": [150.73309963219702,1.584730733765595,1038.1824287197298],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -6181,28 +6166,28 @@
       "id": "afl_04_pulang_tk403_a",
       "frame": 3491,
       "aimMode": "point",
-      "target": [150.73145409240763,1.5855593481614496,1038.1829583951903],
+      "target": [150.73145409240766,1.5855593481614496,1038.1829583951903],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk404_a",
       "frame": 3496,
       "aimMode": "point",
-      "target": [150.7309737534341,1.5858306106333195,1038.1831130093597],
+      "target": [150.7309737534341,1.5858306106333198,1038.1831130093597],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk405_a",
       "frame": 3501,
       "aimMode": "point",
-      "target": [150.73059851413043,1.5860209002662038,1038.1832337934648],
+      "target": [150.73059851413046,1.5860209002662038,1038.1832337934648],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk406_a",
       "frame": 3506,
       "aimMode": "point",
-      "target": [150.7309983533813,1.585838428811176,1038.1831050909923],
+      "target": [150.73099835338132,1.5858384288111762,1038.1831050909923],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
@@ -6223,28 +6208,28 @@
       "id": "afl_04_pulang_tk409_a",
       "frame": 3521,
       "aimMode": "point",
-      "target": [150.75948722221028,1.5673817303835431,1038.1739349361164],
+      "target": [150.75948722221028,1.5673817303835431,1038.1739349361167],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk410_a",
       "frame": 3526,
       "aimMode": "point",
-      "target": [150.77662245846113,1.5550065811757092,1038.1684193513736],
+      "target": [150.77662245846113,1.5550065811757094,1038.1684193513736],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk411_a",
       "frame": 3531,
       "aimMode": "point",
-      "target": [150.79379154955183,1.5425940544872145,1038.1628928692473],
+      "target": [150.79379154955186,1.5425940544872148,1038.1628928692473],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk412_a",
       "frame": 3534,
       "aimMode": "point",
-      "target": [150.80372471115317,1.5353543229131783,1038.1596955281793],
+      "target": [150.8037247111532,1.5353543229131783,1038.1596955281793],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      }
     ],
@@ -6880,7 +6865,7 @@
     "locked": false,
     "eye": [149.07999999999998,1.26,1038.38],
     "aimMode": "point",
-    "target": [150.38440307037186,1.8201904646360962,1038.8213304397937],
+    "target": [150.2830064357897,1.8169230217760328,1038.9052289808953],
     "followOffset": [0,0,0],
     "followLocal": false,
     "actorId": null,
@@ -6894,7 +6879,7 @@
     "shake": 0.004,
     "shakeFreq": 1.1,
     "autoFocus": true,
-    "focusDist": 1.49,
+    "focusDist": 1.43,
     "aperture": 3.66,
     "motionBlur": 0,
     "exposure": 0,
@@ -6988,126 +6973,126 @@
       "id": "afl_04_pulang_tk439_a",
       "frame": 4164,
       "aimMode": "point",
-      "target": [150.38440307037186,1.8201904646360962,1038.8213304397937],
+      "target": [150.2830064357897,1.8169230217760328,1038.9052289808953],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk440_a",
       "frame": 4169,
       "aimMode": "point",
-      "target": [150.38863123125745,1.831435948352697,1038.8590861404923],
+      "target": [150.31290065673167,1.8105975328257709,1039.0350313717358],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk441_a",
       "frame": 4174,
       "aimMode": "point",
-      "target": [150.37721083847552,1.841713458260658,1038.9092393845717],
+      "target": [150.334398354273,1.810278025626719,1039.124373342014],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk442_a",
       "frame": 4179,
       "aimMode": "point",
-      "target": [150.3820056062209,1.8448728276254014,1038.9507130597462],
+      "target": [150.3521329458855,1.8035745756394934,1039.1508073860068],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk443_a",
       "frame": 4184,
       "aimMode": "point",
-      "target": [150.39370303069083,1.8449837854520192,1038.9528637248004],
+      "target": [150.3564922576544,1.7902995722044568,1039.1375787799843],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk444_a",
       "frame": 4189,
       "aimMode": "point",
-      "target": [150.40166898791023,1.8449861910390013,1038.9523748917632],
+      "target": [150.3790619557993,1.7957377755233057,1039.1381388919933],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk445_a",
       "frame": 4194,
       "aimMode": "point",
-      "target": [150.40175674628543,1.8453150622928336,1038.9672716357902],
+      "target": [150.40567430358576,1.8030277661413325,1039.1317467659676],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk446_a",
       "frame": 4199,
       "aimMode": "point",
-      "target": [150.39521291668333,1.7843207155536083,1038.9623713386086],
+      "target": [150.39672382698924,1.811420660167627,1039.1544653200801],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk447_a",
       "frame": 4204,
       "aimMode": "point",
-      "target": [150.39276919457407,1.7309536890477777,1038.953279078734],
+      "target": [150.37658304832462,1.840408348533365,1039.2749042139405],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk448_a",
       "frame": 4209,
       "aimMode": "point",
-      "target": [150.43756019988356,1.5810055317571872,1038.85791482529],
+      "target": [150.3694264173859,1.8453977412771658,1039.3340811918229],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk449_a",
       "frame": 4214,
       "aimMode": "point",
-      "target": [150.51769472282703,1.2950378982096131,1038.6526730875328],
+      "target": [150.3731206466525,1.8456777222513885,1039.3447575708992],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk450_a",
       "frame": 4220,
       "aimMode": "point",
-      "target": [150.5786593769828,0.905333020698915,1038.3746657483864],
+      "target": [150.37642625957434,1.84603492095075,1039.3486573805617],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk451_a",
       "frame": 4225,
       "aimMode": "point",
-      "target": [150.58685238899727,0.8508473430631806,1038.3248078390222],
+      "target": [150.38643861404174,1.7450884025157072,1039.21585316497],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk452_a",
       "frame": 4230,
       "aimMode": "point",
-      "target": [150.58355504517374,0.8363534446660683,1038.3437187862642],
+      "target": [150.41056964087971,1.5143103052942843,1039.021483551502],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk453_a",
       "frame": 4235,
       "aimMode": "point",
-      "target": [150.5446681297039,0.8127596608427963,1038.3841751159819],
+      "target": [150.44183208993712,1.2133084327230852,1038.802480088283],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk454_a",
       "frame": 4240,
       "aimMode": "point",
-      "target": [150.4945743092315,0.8048460462885033,1038.434673942442],
+      "target": [150.47496036352578,0.9664615346813683,1038.5333019796024],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk455_a",
       "frame": 4245,
       "aimMode": "point",
-      "target": [150.47451083400065,0.8049333988665344,1038.4552593432709],
+      "target": [150.47298876565682,0.8594671529997606,1038.459588520707],
       "curve": {"preset":"smoothPath","bezier":[0,0,1,1]}
      },
      {
       "id": "afl_04_pulang_tk456_a",
       "frame": 4252,
       "aimMode": "point",
-      "target": [150.46999999999997,0.8049999999999999,1038.46],
+      "target": [150.46999999999997,0.85,1038.46],
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
      }
     ],
@@ -7131,7 +7116,7 @@
      {
       "id": "afl_04_pulang_cam44_lk2",
       "frame": 4252,
-      "focal": 27,
+      "focal": 25.5,
       "roll": 0,
       "projection": "perspective",
       "curve": {"preset":"cubicInOut","bezier":[0.65,0,0.35,1]}
@@ -7144,7 +7129,7 @@
   ],
   "cuts": [
    {"id":"afl_04_pulang_cut1","frame":0,"cameraId":"afl_04_pulang_cam01","label":"bangun on the ledge"},
-   {"id":"afl_04_pulang_cut2","frame":92,"cameraId":"afl_04_pulang_cam02","label":"bangun behind the falls"},
+   {"id":"afl_04_pulang_cut2","frame":82,"cameraId":"afl_04_pulang_cam02","label":"bangun behind the falls"},
    {"id":"afl_04_pulang_cut3","frame":146,"cameraId":"afl_04_pulang_cam03","label":"bangun the bottle"},
    {"id":"afl_04_pulang_cut4","frame":206,"cameraId":"afl_04_pulang_cam04","label":"bangun Jack"},
    {"id":"afl_04_pulang_cut5","frame":262,"cameraId":"afl_04_pulang_cam05","label":"bangun the dark"},
@@ -7227,7 +7212,7 @@
     "values": {"sunPower":1.15,"ambient":0.62,"exposure":0.3,"skyPower":0.8,"contrast":1,"vignette":0.24}
    },
    {"id":"afl_04_pulang_pintu","preset":"lampu","name":"pintu","f0":2712,"f1":2798,"fadeIn":0,"fadeOut":0,"strength":1,"values":{"sunPower":0.12}},
-   {"id":"afl_04_pulang_rumah","preset":"lampu","name":"rumah","f0":2798,"f1":4298,"fadeIn":0,"fadeOut":0,"strength":1}
+   {"id":"afl_04_pulang_rumah","preset":"lampu","name":"rumah","f0":2798,"f1":4316,"fadeIn":0,"fadeOut":0,"strength":1}
   ]
  }
 }

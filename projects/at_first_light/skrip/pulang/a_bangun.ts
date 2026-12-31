@@ -7,7 +7,7 @@ import { travel } from 'rigmo/sim/acting/travel';
 import { bottle, bunga, cue, gua, hunter, jack, lamps, leave, LIE, lieCam, mood, plain, ramp, say, show, v, wife } from './panggung';
 import { falls, floorAt, shine, soaked, water } from './tempat';
 
-const WIDE = 92, FEEL = 146, LOOK = 206, BACK = 262, LEN = 326;
+const WIDE = 82, FEEL = 146, LOOK = 206, BACK = 262, LEN = 326;
 /** Larinya disambung ke gambar berikutnya. */
 export const dash = { from: 0 };
 const breath = (n: number) => show.find('bangun').f(n), head = (t: number) => jack.part('head', t);
@@ -15,17 +15,17 @@ show.shot('bangun', LEN, {
   setups: [
     { f: 0, name: 'on the ledge', fstop: 4, shake: 0.004, cam: [{ ...lieCam(0, LIE), via: 'line' }, lieCam(WIDE, LIE, 0.93)] },
     { f: WIDE, name: 'behind the falls', fstop: 7, shake: 0.003, cam: [{ f: WIDE, eye: [153.6, -21.2, 56.1], at: [156.1, -20.75, 61.2], mm: 25, via: 'line' }, { f: FEEL, eye: [153.75, -21.2, 56.3] }] },
-    { f: FEEL, name: 'the bottle', fstop: 2.8, shake: 0.004, cam: [{ f: FEEL, eye: [154.82, -20.66, 58.86], at: () => jack.part('chest', breath(FEEL + 30), [0, 0.0, 0.1]), mm: 44 }] },
-    { f: LOOK, name: 'Jack', fstop: 3.2, shake: 0.005, cam: [{ f: LOOK, eye: [155.35, -20.98, 58.35], at: (t) => head(t).add(v(0.05, -0.02, 0)), mm: 47 }] },
-    { f: BACK, name: 'the dark', fstop: 8, shake: 0.006, cam: [{ f: BACK, eye: [157.0, -20.35, 62.35], at: [155.75, -21.25, 57.2], mm: 30, via: 'line' }, { f: LEN, eye: [156.9, -20.38, 62.05] }] },
+    { f: FEEL, name: 'the bottle', fstop: 2.8, shake: 0.004, cam: [{ f: FEEL, eye: [154.71, -20.66, 59.4], at: () => jack.part('chest', breath(FEEL + 30), [0, 0.07, 0.1]), mm: 36 }] },
+    { f: LOOK, name: 'Jack', fstop: 3.2, shake: 0.005, cam: [{ f: LOOK, eye: [155.24, -20.98, 58.89], at: (t) => head(t).add(v(0.05, -0.02, 0)), mm: 47 }] },
+    { f: BACK, name: 'the dark', fstop: 8, shake: 0.006, cam: [{ f: BACK, eye: [157.0, -20.33, 62.75], at: [155.75, -21.25, 57.2], mm: 30, via: 'line' }, { f: LEN, eye: [156.9, -20.38, 62.4] }] },
   ],
 }, (f) => {
   leave(f(-0.5), hunter, wife, bunga);
   // Badan yang sama akan terlihat lagi, dua kali.
   lieStill(jack, f(-40), sprawled(LIE), f(13));
   jack.look(f(-40), 'tidur.1', 1, { mouthOpen: 0.12 }, 'cut').gaze(f(-40), null, 0, 0.1).hand(f(-40), 'A', 'santai', 1, {}, 'cut');
-  const COUGH = 14, coughs = [2, 27, 51], up = riseUp(jack, f(COUGH - 1), { coughs, floor: floorAt });
-  say(f(COUGH), 'j_batuk');
+  const COUGH = 14, coughs = [4, 28, 52], up = riseUp(jack, f(COUGH - 1), { coughs, floor: floorAt });
+  say(f(COUGH + 1), 'j_batuk');
   jack.look(f(COUGH - 1), 'sakit.1', 3, { ...plain, teeth: 0 }).look(f(COUGH + 14), 'takut.1', 7, plain).look(f(COUGH + 25), 'sakit.1', 4, { ...plain, teeth: 0 }).look(f(COUGH + 40), 'takut.3', 6, plain).look(f(COUGH + 50), 'sakit.1', 4, { ...plain, teeth: 0 }).look(f(COUGH + 70), 'takut.3', 12, { sweat: 0 });
   coughs.forEach((c, i) => { const at = () => jack.part('head', f(COUGH + c), [0, -0.09, 0.19]); water.spurt(f(COUGH + c), at, { up: 0.7, wide: 0.42, n: [26, 46, 18][i], size: 0.0019, along: v(-1.3, 0.05, -0.2) }); });
   soaked(f(0), f(LEN), 1);

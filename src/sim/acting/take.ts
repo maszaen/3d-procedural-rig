@@ -61,6 +61,12 @@ export class BodyTake {
     for (const pair of [q.knee, q.ankle, q.toe, q.elbow, q.hand]) { v(pair[0]); v(pair[1]); }
     r.push(q.yaw, ...q.foot, ...q.down, q.floor);
   }
+  /** Tulis ulang tiap barisnya: `fn` mengubah posenya di tempat. */
+  edit(fn: (q: TakeFrame, n: number) => void) {
+    const all = Array.from({ length: this.length }, (_, n) => this.at(this.from + n)); this.rows = [];
+    all.forEach((q, n) => { fn(q, n); this.push(q); });
+    return this;
+  }
   /** Pose di frame `t`, di antara dua baris dihaluskan. Di luar rentangnya = ujung rekamannya. */
   at(t: number, out = takeFrame()): TakeFrame {
     const f = clamp(t - this.from, 0, this.length - 1), i = Math.floor(f) * N, j = Math.min(Math.floor(f) + 1, this.length - 1) * N, u = f - Math.floor(f), r = this.rows;

@@ -10,18 +10,19 @@ import * as T from 'three';
 import type { P3 } from '../../assets/toy';
 import { Dangle } from '../../sim/acting/dangle';
 import type { Human, V3 } from '../../sim/acting/human';
+import { note } from '../../sim/acting/moveList';
 import { smoothstep } from '../../sim/mathx';
 import type { AnyStage } from './stage';
 
 /** Model lampunya: titik nolnya di pegangannya. `antlerLamp` di src/assets/camp.ts. */
-export interface LampModel { o: T.Object3D; flame: P3; foot: number; burn(level: number, t: number): void }
+export interface LampModel { o: T.Object3D; flame: P3; foot: number; /** `glare` = pendarnya di lensa: 1 dari dekat, 3 sampai 5 untuk lampu yang cuma satu titik di gambar yang sangat jauh */ burn(level: number, t: number, glare?: number): void }
 interface Held { from: number; to: number; /** pegangannya, dunia */ at: (t: number) => T.Vector3; /** arah gagangnya, mendatar */ along: (t: number) => T.Vector3; free: number; ease: number }
 
 export class HandLamp {
   private spans: Held[] = [];
   private swing: Dangle;
   private flameAt: P3 = [0, -0.255, 0]; private foot = 0.355;
-  constructor(private stage: AnyStage, make: () => LampModel, o: { level?: (t: number) => number; from?: number; to?: number; foot?: number; seed?: number } = {}) {
+  constructor(private stage: AnyStage, make: () => LampModel, o: { level?: (t: number) => number; glare?: (t: number) => number; from?: number; to?: number; foot?: number; seed?: number } = {}) {
     if (o.foot) this.foot = o.foot;
     this.swing = new Dangle(stage.show, { from: (t) => this.grip(t), length: 0.27, nodes: 2, weight: 9, drag: 0.13, moving: true, seed: o.seed ?? 4 });
     stage.add((set) => {
@@ -29,7 +30,7 @@ export class HandLamp {
       return (t) => {
         const on = !!this.holding(t); lamp.o.visible = on; if (!on) return;
         const { p, up, along } = this.pose(t); y.copy(up); x.copy(along).addScaledVector(y, -along.dot(y)).normalize(); z.crossVectors(x, y);
-        lamp.o.position.copy(p); lamp.o.quaternion.setFromRotationMatrix(m.makeBasis(x, y, z)); lamp.burn(o.level?.(t) ?? 1, t);
+        lamp.o.position.copy(p); lamp.o.quaternion.setFromRotationMatrix(m.makeBasis(x, y, z)); lamp.burn(o.level?.(t) ?? 1, t, o.glare?.(t) ?? 1);
       };
     });
   }
@@ -64,5 +65,6 @@ export interface CarryOpts {
 export function lampArm(h: Human, side: 'L' | 'R', from: number, to: number, o: CarryOpts = {}) {
   const sd = side === 'L' ? 1 : -1, high = o.how === 'ahead', left = (t: number) => new T.Vector3(1, 0, 0).applyQuaternion(h.facing('chest', t)).setY(0).normalize(), front = (t: number) => { const l = left(t); return new T.Vector3(-l.z, 0, l.x); };
   h.pin(side, from, to, (t) => h.part('chest', t).addScaledVector(left(t), (high ? 0.33 : 0.3) * sd).addScaledVector(front(t), high ? 0.4 : 0.2).add(new T.Vector3(0, high ? -0.27 : -0.47, 0)), { space: 'world', in: o.in ?? 10, out: o.out ?? 12, by: 'palm', along: high ? (t) => left(t).multiplyScalar(-sd) : front, tool: true }).hand(from, side, 'genggam', 8).pose(from, { [side === 'L' ? 'le' : 're']: high ? -30 : 0 }, o.in ?? 10, 'soft');
+  note(h, from, 'membawa lampu', `tangan ${side === 'L' ? 'kiri' : 'kanan'}, ${high ? 'terangkat di depannya' : 'di samping pinggulnya'}`);
   return h;
 }
