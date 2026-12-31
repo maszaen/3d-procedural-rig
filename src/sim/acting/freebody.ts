@@ -52,8 +52,11 @@ export interface Attitude {
   air: number;
 }
 export type Joint = 'pelvis' | 'neck' | 'head' | 'L' | 'R' | 'elbowL' | 'elbowR' | 'kneeL' | 'kneeR' | 'LF' | 'RF' | 'toeL' | 'toeR';
-/** Tali dari satu sendi ke satu titik: tidak pernah lebih panjang dari `length`. null = lepas. `firm` = juga tidak lebih pendek (genggaman). */
-export interface Tie { joint: Joint; to: (t: number) => T.Vector3 | null; length: number | ((t: number) => number); firm?: boolean }
+/**
+ * Tali dari satu sendi ke satu titik: tidak pernah lebih panjang dari `length`. null = lepas. `firm` = juga tidak lebih pendek (genggaman).
+ * `ease` = ditegangkan pelan selama sekian frame dari jaraknya waktu mulai: tangan yang menyambar batu menjangkau dulu, tidak meloncat ke sana.
+ */
+export interface Tie { joint: Joint; to: (t: number) => T.Vector3 | null; length: number | ((t: number) => number); firm?: boolean; ease?: number }
 export interface FreeBodyOpts {
   scale?: number;
   water?: Water;
@@ -64,6 +67,8 @@ export interface FreeBodyOpts {
   drag?: number;
   /** Ayunannya di ujung tali mereda sendiri, bagian per detik: gesekan tali di baloknya. */
   calm?: number;
+  /** Tangan dan kakinya berganti sikap paling cepat sekian panjang anggota badan per detik: dari satu gerakan ke gerakan berikutnya tidak pernah meloncat. Di dalam air sekitar 7. */
+  quick?: number;
   seed?: number;
 }
 
@@ -133,6 +138,10 @@ export class FreeBody {
   readonly headQ = new T.Quaternion();
   /** Tarikan tali terakhir di tiap ikatan, meter yang dikoreksi per langkah. Untuk bunyi dan reaksi. */
   readonly tug: number[] = [];
+  /** Sejak kapan dan dari sejauh apa tiap tali yang `ease` mulai menahan. */
+  private since: Array<{ t: number; far: number } | undefined> = [];
+  /** Sikap tangan dan kaki yang sedang dituju, sesudah dibatasi `quick`. */
+  private eased: Record<'L' | 'R' | 'LF' | 'RF', V3> | null = null;
   private turnNow = v3();
   private steer = TRUNK.map(v3);
   readonly now: Attitude = calmBody();
@@ -159,9 +168,11 @@ export class FreeBody {
 
   /** Letak yang dituju otot, di ruang set. */
   private target(a: Attitude, dt: number) {
-    const s = this.scale, { p, q, aim } = this, mid = t0, end = t1, pole = t2, root = t3, to = t4;
+    const s = this.scale, { p, q, aim } = this, mid = t0, end = t1, pole = t2, root = t3, to = t4, most = this.o.quick ? this.o.quick * dt : 0;
+    if (!most) this.eased = null; else this.eased ??= { L: [...a.L], R: [...a.R], LF: [...a.LF], RF: [...a.RF] };
+    const go = (k: 'L' | 'R' | 'LF' | 'RF'): V3 => { if (!this.eased) return a[k]; const e = this.eased[k], d = Math.hypot(a[k][0] - e[0], a[k][1] - e[1], a[k][2] - e[2]), u = d > most ? most / d : 1; for (let c = 0; c < 3; c++) e[c] += (a[k][c] - e[c]) * u; return e; };
     for (const i of [0, 1] as const) {
-      const sd = i ? -1 : 1, hand = i ? a.R : a.L, foot = i ? a.RF : a.LF;
+      const sd = i ? -1 : 1, hand = go(i ? 'R' : 'L'), foot = go(i ? 'RF' : 'LF');
       root.set(sd * DIM.shoulderHalf, DIM.torsoLen - DIM.shoulderDrop, 0); to.set(hand[0] * sd, hand[1], hand[2]).multiplyScalar(ARM).add(root);
       // Siku: menggantung = ke belakang, di depan = ke bawah, terangkat = ke samping.
       const high = smoothstep(-0.25, 0.75, hand[1]), front = smoothstep(0.1, 0.6, hand[2]) * (1 - high);
@@ -263,7 +274,11 @@ export class FreeBody {
 
   private solve(t: number) {
     const { p, o } = this, s = this.scale, d = t6;
-    const ties = (o.ties ?? []).map((k) => ({ i: INDEX[k.joint], to: k.to(t), len: typeof k.length === 'number' ? k.length : k.length(t), firm: k.firm }));
+    const ties = (o.ties ?? []).map((k, j) => {
+      const i = INDEX[k.joint], to = k.to(t); let len = typeof k.length === 'number' ? k.length : k.length(t);
+      if (!to) this.since[j] = undefined; else if (k.ease) { const w = (this.since[j] ??= { t, far: p[i].distanceTo(to) }); len += Math.max(0, w.far - len) * (1 - smoothstep(0, k.ease, t - w.t)); }
+      return { i, to, len, firm: k.firm };
+    });
     ties.forEach((_, k) => (this.tug[k] = 0));
     for (let n = 0; n < ITER; n++) {
       ties.forEach((k, j) => {

@@ -23,6 +23,8 @@ export interface RapidsOpts {
   rocks?: Array<{ x: number; z: number; r: number }>;
   /** Seberapa putih seluruhnya, 1 = biasa. */
   white?: number;
+  /** Guratan buih yang selalu ada di arusnya, 0..0,5, juga di tempat yang belum memutih: sungai yang besar arusnya tapi belum berbuih. */
+  streak?: number;
   seed?: number;
 }
 
@@ -40,7 +42,7 @@ export class Rapids {
       for (let i = 0; i <= nx; i++) {
         const x = x0 + i * stepX, a = k * (nx + 1) + i;
         // Seberapa banyak buihnya: menurut lajunya, di bibirnya, dan di sekitar tiap batu.
-        let foam = 0.4 * smoothstep(1.4, 5.4, fast) + 0.08 * smoothstep(o.lip - 2.2, o.lip - 0.4, z), calm = 0;
+        let foam = (o.streak ?? 0) + 0.4 * smoothstep(1.4, 5.4, fast) + 0.08 * smoothstep(o.lip - 2.2, o.lip - 0.4, z), calm = 0;
         for (const q of o.rocks ?? []) {
           const dx = (x - q.x) / q.r, dz = (z - q.z) / q.r, far = Math.hypot(dx, dz), wide = 1.02 + 0.2 * Math.max(0, dz), side = Math.abs(dx);
           if (dz < 0.5) foam += 0.5 * Math.exp(-(((far - 1.12) / 0.17) ** 2)) * (1 - smoothstep(-0.2, 0.5, dz));

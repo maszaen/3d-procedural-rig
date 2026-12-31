@@ -4,10 +4,9 @@ import type { FilmSource } from 'rigmo/studio/filmKit';
 import { stage } from './panggung';
 import './set';
 
-/** Lembahnya jernih, matahari pertama kena puncaknya. Di balik air terjun cahayanya cuma yang tembus lewat air. */
+/** Dari atas bibirnya sampai ke dasar lembah: udara lembap di antaranya, dan matahari pertama sudah sampai di padang rumputnya. */
 const look = shotLooks(stage, 'fajar', {
-  rumahnya: { preset: 'fajar', spans: [[50, 104]], values: { view: 2700, haze: 0.02, ambient: 1.5, ambientSky: '#a3b4e6', ambientGround: '#a08a8c', sunPower: 4.2, sunColor: '#ffc088', contrast: 1.9 } },
-  'batu basah': { preset: 'fajar', values: { sunPower: 1.5, ambient: 1.15, ambientSky: '#7fcbd0', ambientGround: '#2a5a60', exposure: 0.12 } } });
+  'air terjun': { preset: 'fajar', values: { view: 1500, haze: 0.1, ambient: 2.1, ambientSky: '#b4c4ee', ambientGround: '#a5968f', sunPower: 4.6, sunColor: '#ffcf9c', contrast: 1.35 } } });
 const build = () => actingScene(stage, {
   name: '03 · Lolos',
   summary: 'A coin goes up, a woman screams a name, and the man on the plank gets one chance.',

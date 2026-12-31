@@ -13,6 +13,8 @@ export interface CutState {
   gone: [number, number, number];
   /** Belahan atasnya sudah pergi bersama talinya: hanya sisa di bawah yang digambar. */
   half?: boolean;
+  /** Untai yang tersisa terurai pilinannya, radian, dan tertarik oleh yang meronta di ujungnya, 0..1. */
+  spin?: number; strain?: number;
 }
 export function ropeCut(r = 0.0155, color = HEMP, half = 0.085) {
   const g = new T.Group(), thin = r * 0.56, N = 14;
@@ -23,7 +25,7 @@ export function ropeCut(r = 0.0155, color = HEMP, half = 0.085) {
   const o = new T.Object3D(), up = new T.Vector3(0, 1, 0);
   return {
     group: g,
-    shape({ at, along, gone, half: rest }: CutState) {
+    shape({ at, along, gone, half: rest, spin = 0, strain = 0 }: CutState) {
       for (const [, top] of strands) top.group.visible = !rest;
       const z = along.clone().normalize(), x = new T.Vector3(1, 0, 0).addScaledVector(z, -z.x).normalize(), y = new T.Vector3().crossVectors(z, x), left = gone.filter((q) => q < 0).length;
       let hair = 0;
@@ -32,7 +34,7 @@ export function ropeCut(r = 0.0155, color = HEMP, half = 0.085) {
         for (const s of [0, 1] as const) {
           const dir = s ? 1 : -1, pts: T.Vector3[] = [];
           for (let k = 0; k <= N; k++) {
-            const u = 1 - k / N, d = u * half, a = base + dir * d * 58 * (1 - 0.55 * slack * (1 - u)), out = r * 0.5 * (left < 3 && age < 0 ? 0.8 : 1);
+            const u = 1 - k / N, d = u * half, live = left < 3 && age < 0, a = base + (live ? spin : 0) + dir * d * 58 * (live ? 1 - 0.45 * strain : 1 - 0.55 * slack * (1 - u)), out = r * 0.5 * (live ? 0.8 - 0.45 * strain : 1);
             const p = at.clone().addScaledVector(z, dir * d).addScaledVector(x, Math.cos(a) * out).addScaledVector(y, Math.sin(a) * out);
             // Ujung yang putus melengkung keluar dan mundur.
             const e = (1 - u) ** 1.6 * open, bow = base + i * 0.7 + (s ? 0.5 : -0.4);

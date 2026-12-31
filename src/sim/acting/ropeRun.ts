@@ -16,13 +16,13 @@ export interface RopeRunOpts {
   start: (u: number) => T.Vector3;
   /** Laju awalnya, m/dtk. */
   speed?: (u: number) => T.Vector3;
-  /** Yang menempel: `u` = di mana di sepanjang talinya, `at` = tempatnya, null = lepas. */
-  pins: Array<{ u: number | ((t: number) => number); at: (t: number) => T.Vector3 | null }>;
+  /** Yang menempel: `u` = di mana di sepanjang talinya, `at` = tempatnya, null = lepas. `now` = letaknya sekarang, untuk yang ditarik pelan ke tempatnya. */
+  pins: Array<{ u: number | ((t: number) => number); at: (t: number, now: T.Vector3) => T.Vector3 | null }>;
   water?: Water;
   /** Hambatan udaranya, per detik: tali yang tergantung berhenti mengayun lebih cepat kalau besar. */
   air?: number;
-  /** Apung di air, m/dtk²: + naik ke muka air. */
-  float?: number;
+  /** Apung di air, m/dtk²: + naik ke muka air. Boleh beda di sepanjang talinya (`u` 0..1) dan berubah: ujung yang tenggelam, tengah yang mengambang. */
+  float?: number | ((u: number, t: number) => number);
   /** Yang tidak boleh ditembusnya: kembaliannya dorongan keluar, atau null. */
   solid?: (p: T.Vector3, r: number, t: number) => T.Vector3 | null;
   /** Detik per frame akting. */
@@ -36,7 +36,7 @@ export class RopeRun {
   private get rows() { return (this.kept ??= this.run()); }
   private run() {
     const o = this.o, rows: Float32Array[] = [], n = this.nodes, dt = (o.sec ?? 1 / 24) / 8, p = Array.from({ length: n + 1 }, (_, i) => o.start(i / n)), was = p.map((q, i) => q.clone().addScaledVector(o.speed?.(i / n) ?? new T.Vector3(), -dt));
-    const long = (t: number) => (typeof o.length === 'number' ? o.length : o.length(t)), v = new T.Vector3(), d = new T.Vector3(), flow = new T.Vector3(), pull = new T.Vector3();
+    const long = (t: number) => (typeof o.length === 'number' ? o.length : o.length(t)), lift = (u: number, t: number) => (typeof o.float === 'function' ? o.float(u, t) : (o.float ?? 0.5)), v = new T.Vector3(), d = new T.Vector3(), flow = new T.Vector3(), pull = new T.Vector3();
     const keep = () => rows.push(new Float32Array(p.flatMap((q) => [q.x, q.y, q.z])));
     keep();
     for (let f = 1; f <= o.to - o.from; f++) {
@@ -50,7 +50,7 @@ export class RopeRun {
             // Ditahan air: ia hampir ikut arusnya, dan naik ke permukaan pelan-pelan.
             o.water!.flow(q, t, flow);
             // Di mukanya ia terapung, separuh tebalnya di atas air.
-            gy += top - q.y > 0.03 ? 9.81 + (o.float ?? 0.5) : 9.81 * Math.min(2.2, wet / 0.42) - v.y * 9 * wet;
+            const up = lift(i / n, t); gy += top - q.y > 0.03 || up < 0 ? (9.81 + up) * wet : 9.81 * Math.min(2.2, wet / 0.42) - v.y * 9 * wet;
             pull.subVectors(v, flow); const drag = (2.4 * pull.length() + 1.6) * wet;
             v.sub(flow).multiplyScalar(1 / (1 + drag * dt)).add(flow);
           } else v.multiplyScalar(1 / (1 + (o.air ?? 0.35) * dt));
@@ -58,7 +58,7 @@ export class RopeRun {
           if (v.length() > 34) v.setLength(34);
           was[i].copy(q); q.addScaledVector(v, dt);
         });
-        const held = o.pins.map((k) => ({ i: clamp(typeof k.u === 'number' ? k.u : k.u(t), 0, 1) * n, at: k.at(t) })).filter((k) => k.at) as Array<{ i: number; at: T.Vector3 }>;
+        const held = o.pins.map((k) => { const i = clamp(typeof k.u === 'number' ? k.u : k.u(t), 0, 1) * n, a = Math.min(n - 1, Math.floor(i)); return { i, at: k.at(t, p[a].clone().lerp(p[a + 1], i - a)) }; }).filter((k) => k.at) as Array<{ i: number; at: T.Vector3 }>;
         const pin = () => { for (const k of held) { const a = Math.min(n - 1, Math.floor(k.i)), u = k.i - a; d.copy(p[a]).lerp(p[a + 1], u).sub(k.at).multiplyScalar(-1); p[a].addScaledVector(d, u < 0.5 ? 1 : 0.35); p[a + 1].addScaledVector(d, u < 0.5 ? 0.35 : 1); if (u < 1e-4) p[a].copy(k.at); if (u > 1 - 1e-4) p[a + 1].copy(k.at); } };
         for (let r = 0; r < 14; r++) {
           pin();

@@ -6,14 +6,11 @@ import './c_kacau';
 import './d_mati';
 import { SNAP } from './e_pisau';
 import './f_jatuh';
-import './badan';
 import './g_asap';
-import './badan2';
-import './bibir';
 import './h_arus';
-import './i_kapten';
-import './badan3';
-import './j_hilang';
+import './bibir';
+import './badan';
+import './badan2';
 import { board } from './papan';
 import './latar';
 

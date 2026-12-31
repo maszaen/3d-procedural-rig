@@ -28,6 +28,10 @@ export interface LiftOffOpts {
   hold?: readonly [number, number, number];
   /** Ujung talinya dan arah tarikannya di frame itu, dunia: sesudah dilepas, lingkarannya menggantung dari sini. */
   rope: (t: number) => { p: Vector3; away: Vector3 };
+  /** Lingkaran yang kosong itu terkulai ke mana, dunia. Bawaannya ke bawah; di dalam arus, ke hilir. */
+  drape?: (t: number) => Vector3;
+  /** Hanya satu tangan yang mengangkatnya, tangan lainnya memegang yang lain. */
+  only?: 'L' | 'R';
 }
 /**
  * Mengangkat jerat dari lehernya sendiri dengan dua tangan: dilonggarkan dulu, naik lewat puncak kepala, turun di depan dada, lalu dilepas.
@@ -46,13 +50,13 @@ export function liftOff(h: Human, o: LiftOffOpts) {
     const mid = h.part('chest', b, [0, 0.026, 0]).lerp(over, smoothstep(0, 0.6, wide)); if (fore > 0) mid.multiplyScalar((1 - fore) ** 2).addScaledVector(front, 2 * fore * (1 - fore)).addScaledVector(rest, fore * fore);
     const turn = chest.clone().slerp(h.facing('head', b), crown).multiply(new Quaternion().setFromAxisAngle(X, tilt));
     const circle = (w: number) => radial(w).multiplyScalar(r).addScaledVector(Y, 0), free = 1 - wide, low = (p: readonly [number, number, number], sd: number) => new Vector3(p[0] * sd, p[1] - 0.026, p[2]).multiplyScalar(s);
-    const pulled = o.hold && free > 0 ? (w: number) => tugged(w, circle, low(o.hold!, 1), low(o.hold!, -1), [free, free]) : null;
+    const pulled = o.hold && free > 0 ? (w: number) => tugged(w, circle, low(o.hold!, 1), low(o.hold!, -1), [o.only === 'R' ? 0 : free, o.only === 'L' ? 0 : free]) : null;
     return { ring: (w: number) => { const p = circle(w); if (pulled) p.add(pulled(w)); return p.applyQuaternion(turn).add(mid); }, out: radial(a).applyQuaternion(turn) };
   };
   const hand = (side: 'L' | 'R') => (t: number) => at(t, true).ring((side === 'L' ? -1 : 1) * (1 + 0.4 * smoothstep(o.clear, o.out, t)));
-  for (const side of ['L', 'R'] as const) h.pin(side, o.start - 9, o.letGo + 11, hand(side), { space: 'world', by: 'palm', in: 9, out: 12 }).hand(o.start - 6, side, 'kait', 7).hand(o.start + 2, side, 'genggam', 6).hand(o.letGo - 0.5, side, 'buka', 5);
+  for (const side of ['L', 'R'] as const) if (!o.only || o.only === side) h.pin(side, o.start - 9, o.letGo + 11, hand(side), { space: 'world', by: 'palm', in: 9, out: 12 }).hand(o.start - 6, side, 'kait', 7).hand(o.start + 2, side, 'genggam', 6).hand(o.letGo - 0.5, side, 'buka', 5);
   h.pose(slack - 4, { hp: 10, bend: 2 }, 8, 'soft').pose(o.clear - 6, { hp: -14 }, 7, 'soft').pose(o.clear + 3, { hp: 4 }, 9, 'soft');
-  note(h, o.start, 'angkat jerat', 'dua tangan, lewat kepala');
+  note(h, o.start, 'angkat jerat', o.only ? 'satu tangan, lewat kepala' : 'dua tangan, lewat kepala');
   const knot = (t: number) => at(t).ring(a);
   const off = (t: number) => {
     const weight = smoothstep(o.start, o.start + 5, t);
@@ -60,7 +64,7 @@ export function liftOff(h: Human, o: LiftOffOpts) {
     const now = at(t), loose = smoothstep(o.letGo, o.letGo + 5, t), rope = o.rope(t), away = now.out.clone().lerp(rope.away, Math.max(loose, 0.25)).normalize();
     if (!loose) return { weight, knot: now.ring(a), ring: now.ring, away };
     // Kosong: lingkarannya terkulai dari simpulnya, bergoyang di ujung talinya.
-    const k = (t - o.letGo) / 24, down = new Vector3(0, -1, 0).lerp(rope.away.clone().negate(), 0.35 + 0.4 * Math.exp(-k * 1.4)).normalize(), side = new Vector3(Math.cos(k * 2.1), 0, Math.sin(k * 2.1)); side.addScaledVector(down, -side.dot(down)).normalize();
+    const k = (t - o.letGo) / 24, down = (o.drape?.(t).clone() ?? new Vector3(0, -1, 0)).lerp(rope.away.clone().negate(), 0.35 + 0.4 * Math.exp(-k * 1.4)).normalize(), side = new Vector3(Math.cos(k * 2.1), 0, Math.sin(k * 2.1)); side.addScaledVector(down, -side.dot(down)).normalize();
     const ring = (w: number) => { const f = w - a, free = rope.p.clone().addScaledVector(down, 0.235 * s * (1 - Math.cos(f)) * (1 + 0.05 * Math.sin(k * 9))).addScaledVector(side, 0.17 * s * Math.sin(f)); return loose < 1 ? now.ring(w).lerp(free, loose) : free; };
     return { weight, knot: loose < 1 ? now.ring(a).lerp(rope.p, loose) : rope.p.clone(), ring, away: loose < 1 ? away : rope.away };
   };

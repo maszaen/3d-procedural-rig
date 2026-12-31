@@ -7,16 +7,17 @@ import { breathe } from 'rigmo/sim/acting/idle';
 import { before, flat, head } from 'rigmo/sim/acting/moves';
 import { path } from 'rigmo/sim/acting/rail';
 import { HangRope, Pendant, WristBonds } from 'rigmo/studio/acting/ropes';
+import { gust } from './arus';
 import { captain, coin, cue, inSet, jack, JACK_Z, KNOT, medicineBottle, part, PLANK, recruit, say, sergeant, SERGEANT_Z, show, stage, v } from './panggung';
 
 /** Sampai di sini talinya masih seperti di scene 1. Diisi c_kacau.ts. */
 export const until = { tip: 1e6 };
 /** Selama ini dia di dalam air: botolnya mengapung di ujung talinya. Diisi badan.ts. */
-export const under: Array<[from: number, to: number, lift?: number]> = [];
+export const under: Array<[from: number, to: number, lift?: number, drift?: number]> = [];
 const wet = (t: number) => under.find(([a, b]) => t >= a && t < b);
 export const noose = new HangRope(stage, jack, { from: -30, get to() { return until.tip; }, beam: KNOT, slack: 0.1, side: 32, wind: 0.45, set: () => show.find('koin').f(0) });
 export const bonds = new WristBonds(stage, jack, { from: -30, to: 1e6 });
-export const bottle = new Pendant(stage, jack, medicineBottle, { from: -30, to: 1e6, length: 0.15, gravity: (t) => { const w = wet(t); return w ? -(w[2] ?? 2.6) : 9.81; }, drag: (t) => (wet(t) ? 0.2 : 0.06) });
+export const bottle = new Pendant(stage, jack, medicineBottle, { from: -30, to: 1e6, length: 0.15, gravity: (t) => { const w = wet(t); return w ? -(w[2] ?? 2.6) : 9.81; }, drag: (t) => (wet(t) ? 0.2 : 0.06), pull: (t) => [0, 0, (wet(t)?.[3] ?? 0) * (0.7 + 0.8 * gust.at(t))] });
 
 /** Koinnya di depan mukanya, seperti di akhir scene 1. */
 export const HOLD = { x: 0.98, z: -0.74, yaw: -17, hip: 0.962, twist: 6, lean: 2, side: -2, hr: 3, R: [0.22, 0.45, 0.6] as [number, number, number], re: -25, L: [0.2, -0.93, 0.1] as [number, number, number] };

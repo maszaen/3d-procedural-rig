@@ -54,6 +54,55 @@ export function adrift(t: number, q: Attitude, seed = 1) {
   q.L = [0.7 + 0.1 * sway(t, seed), 0.32 + 0.12 * sway(t, seed + 1), 0.42]; q.R = [0.66 + 0.1 * sway(t, seed + 2), 0.22 + 0.12 * sway(t, seed + 3), 0.46];
   q.LF = [0.12, -0.84, 0.3 + 0.08 * sway(t, seed + 4)]; q.RF = [0.12, -0.88, 0.18 + 0.08 * sway(t, seed + 5)]; q.toes = 62;
 }
+/**
+ * Sentakan arus: tiap frame di `beats` airnya mendorong sekejap lalu mereda. Kembaliannya kuatnya sekarang, 0..1, untuk laju arus, letak
+ * badannya, dan kameranya sekaligus, jadi semuanya tersentak bersama. `rise` dan `fall` = lamanya naik dan mereda, frame.
+ */
+export const gusts = (beats: number[], o: { rise?: number; fall?: number } = {}) => (t: number) => { const up = o.rise ?? 6, down = o.fall ?? 26; let k = 0; for (const b of beats) { const u = t - b; if (u > 0 && u < up + down) k = Math.max(k, u < up ? smoothstep(0, up, u) : (1 - smoothstep(up, up + down, u))); } return k; };
+/**
+ * Terguling dibawa arus: badannya berputar ke belakang di sumbu bahunya, anggota badannya tertinggal di belakang putarannya. `u` = 0..1 selama
+ * bergulingnya, `yaw` = hadapnya sebelum dan sesudahnya, `turns` = berapa putaran, `roll` = sekaligus miring ke samping, derajat.
+ */
+export function bowled(u: number, q: Attitude, o: { yaw: number; turns?: number; roll?: number }) {
+  const w = smoothstep(0, 1, u), on = Math.sin(Math.PI * clamp(u, 0, 1));
+  q.upright = 0; q.turn = 3.2; q.face = new T.Quaternion().setFromAxisAngle(UP, (o.yaw * Math.PI) / 180).multiply(new T.Quaternion().setFromEuler(new T.Euler(-w * (o.turns ?? 1) * Math.PI * 2, 0, (on * (o.roll ?? 0) * Math.PI) / 180)));
+  // Yang di ujung tertinggal: lengan terlempar ke atas kepala, lutut terbuka.
+  q.L = mix([0.6, -0.2, 0.3], [0.62, 0.66, -0.1], on); q.R = mix([0.66, -0.1, 0.3], [0.64, 0.6, 0.18], on); q.LF = mix([0.1, -0.86, 0.2], [0.18, -0.66, 0.5], on); q.RF = mix([0.1, -0.9, 0.05], [0.12, -0.86, -0.18], on); q.arms = lerp(9, 4.5, on); q.legs = lerp(8, 4.5, on); q.neck = 7; q.toes = 58; q.thrust.set(0, 0, 0);
+}
+/**
+ * Berenang menyeberangi arus ke tepi: badannya rebah ke arah `way` (hadap, derajat), dayungan dua tangan, kaki menggunting, kepalanya terangkat
+ * ke tujuannya. `lean` = serebah apa. Kembaliannya tenaga dayungnya sekarang, 0..1.
+ */
+export function across(t: number, q: Attitude, body: { q: T.Quaternion }, o: { way: number; lean?: number; hard?: number; every?: number; phase?: number }) {
+  const k = o.hard ?? 1, push = sweep(t, q, { every: o.every ?? 25, phase: o.phase });
+  flutter(t, q, { rate: 2.2 * Math.sqrt(k), wide: 0.26, bend: 0.03 }); q.wind = { yaw: o.way, rate: 150 }; q.upright = 1.4; q.tip = [0, o.lean ?? 62]; q.hp = 30; q.arms = 10 + 4 * k; q.legs = 10 + 3 * k; q.neck = 12;
+  q.thrust.copy(UP).applyQuaternion(body.q).multiplyScalar(k * (0.8 + 4.5 * push)); return push;
+}
+/**
+ * Menukik kepala duluan dari muka air: menekuk di pinggang, dua tangan menembus air di depan kepalanya, kakinya terangkat dan mendorong, lalu
+ * dayungan demi dayungan sampai badannya mendatar lagi. `n` = frame sejak mulai, `yaw` = hadapnya, `steep` = securam apa (0 = tegak, 180 =
+ * lurus ke bawah), `flat` = condongnya sesudah mendatar, `down` = lamanya menukik. Kembaliannya tenaga dayungnya sekarang, 0..1.
+ */
+export function plunge(n: number, q: Attitude, body: { q: T.Quaternion }, o: { yaw: number; steep?: number; flat?: number; down?: number; roll?: number; hard?: number; every?: number }) {
+  const k = o.hard ?? 1, down = o.down ?? 34, steep = o.steep ?? 128, /* kakinya masih tertekuk seperti waktu menginjak air, baru lurus sesudah badannya terlempar ke depan */ tuck = 1 - smoothstep(8, 20, n), lean = lerp(steep * smoothstep(1, 17, n), o.flat ?? 86, smoothstep(down, down + 26, n)), every = o.every ?? 27, push = sweep(n - 17, q, { every });
+  // Hadapnya dituntun paling jauh seperempat putaran di depan yang sekarang: berbalik penuh sambil menukik pun lewat jalan yang sama, bukan terguling ke samping.
+  const up = UP.clone().applyQuaternion(body.q), front = new T.Vector3(0, 0, 1).applyQuaternion(body.q), dip = Math.atan2(-front.y, up.y), now = Math.atan2(up.x * Math.sin(dip) + front.x * Math.cos(dip), up.z * Math.sin(dip) + front.z * Math.cos(dip)), off = (o.yaw * Math.PI) / 180 - now, turn = clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5);
+  // Berangkat dari sikapnya menginjak air: condong dulu, baru dilempar ke depan.
+  const lift = 1 - smoothstep(0, 10, n); q.upright = 1.2 * lift; q.tip = [0, 12 + 34 * (1 - lift)]; q.turn = 8 * (1 - lift) + 0.6; q.face = new T.Quaternion().setFromAxisAngle(UP, now + turn).multiply(new T.Quaternion().setFromEuler(new T.Euler((lean * Math.PI) / 180, 0, ((o.roll ?? 0) * Math.PI) / 180)));
+  flutter(n, q, { rate: 2.5 * Math.sqrt(k), wide: 0.24, bend: 0.03 }); q.LF = mix(q.LF, [0.06, -0.78, 0.5], tuck); q.RF = mix(q.RF, [0.06, -0.82, 0.42], tuck);
+  const pierce = 1 - smoothstep(14, 21, n); q.L = mix(q.L, [0.1, 0.5 + 0.46 * smoothstep(3, 12, n), 0.72 - 0.56 * smoothstep(3, 12, n)], pierce); q.R = mix(q.R, [0.1, 0.44 + 0.52 * smoothstep(4, 13, n), 0.76 - 0.6 * smoothstep(4, 13, n)], pierce);
+  q.arms = 11 + 3 * k; q.legs = 10 + 3 * k; q.neck = 4.5 + 7.5 * smoothstep(3, 15, n); q.hp = -16 * pierce; q.air = 1 - 0.6 * smoothstep(0, 12, n);
+  q.thrust.copy(UP).applyQuaternion(body.q).multiplyScalar(k * (2 + 11 * push + 14 * smoothstep(5, 11, n) * pierce)); return push;
+}
+/**
+ * Terbentang di arus seperti bendera, tertahan di satu titik: kepalanya ke arah `to` (mendatar), kakinya ke hilir, ke mana pun badannya sedang
+ * menghadap. `lean` = serebah apa, derajat. Hadapnya sendiri tetap ditulis lewat `q.wind`.
+ */
+export function streamer(q: Attitude, body: { q: T.Quaternion }, to: T.Vector3, lean = 62, sway: [number, number] = [0, 0]) {
+  const front = new T.Vector3(0, 0, 1).applyQuaternion(body.q).setY(0); if (front.lengthSq() < 1e-4) front.set(0, 0, 1); front.normalize();
+  const side = new T.Vector3().crossVectors(UP, front), d = to.clone().setY(0).normalize(), k = Math.tan((lean * Math.PI) / 180), deg = (x: number) => (Math.atan(x) * 180) / Math.PI;
+  q.tip = [deg(k * d.dot(side)) + sway[0], deg(k * d.dot(front)) + sway[1]];
+}
 /** Menendang di ujung tali sesudah papannya hilang: kedua kaki mencari pijakan. `k` = sekuat apa. */
 export function thrash(t: number, q: Attitude, k = 1) {
   const a = t * 0.66, s = Math.sin(a), c = Math.cos(a * 0.93 + 0.8);

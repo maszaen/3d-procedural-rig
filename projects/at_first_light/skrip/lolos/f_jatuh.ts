@@ -1,8 +1,9 @@
 /**
- * Lolos · 6. Jatuh, lalu sunyi. Satu gambar utuh dari balok sampai ke air. Di dalamnya semua bunyi hilang: tinggal cahaya dari atas,
- * detak jantungnya, botol yang masih utuh, dan jerat yang mengunci.
+ * Lolos · 6. Jatuh, lalu diseret. Satu gambar utuh dari balok sampai ke air. Di dalamnya semua bunyi hilang, dan arusnya langsung mengambil
+ * dia: terguling, dilewatkan di atas koin itu, lalu berenang ke cahaya dengan terdorong ke hilir tiap kali tangannya menjangkau.
  */
 import { path } from 'rigmo/sim/acting/rail';
+import { COIN } from './arus';
 import { SNAP } from './e_pisau';
 import { captain, cue, inSet, jack, LEVEL, recruit, sergeant, show, v } from './panggung';
 
@@ -11,7 +12,7 @@ export const HIT = 42, IN = SNAP + HIT;
 const Q = show.length - SNAP;
 /* ───────── Lima belas meter ───────── */
 const JATUH = HIT - Q + 27;
-show.shot('jatuh', JATUH, { fstop: 8, shake: 0.01, cam: [{ f: 0, eye: [8.2, LEVEL + 1.5, 20.4], at: (t) => tracked(t), mm: 58, via: 'line' }, { f: HIT - Q, mm: 58, via: 'line' }, { f: JATUH, mm: 56 }], jolts: [[HIT - Q, 0.25]] }, () => {
+show.shot('jatuh', JATUH, { fstop: 8, shake: 0.01, cam: [{ f: 0, eye: [6.6, LEVEL + 1.15, 14.6], at: (t) => tracked(t), mm: 46, via: 'line' }, { f: HIT - Q, mm: 46, via: 'line' }, { f: JATUH, mm: 45 }], jolts: [[HIT - Q, 0.4]] }, () => {
   recruit.look(SNAP + 1, 'syok.2', 2).look(SNAP + 9, 'takut.2', 5, { sweat: 1 }); sergeant.look(SNAP + 2, 'syok.1', 2).look(SNAP + 11, 'takut.3', 6); captain.look(SNAP + 6, 'sadar.1', 4);
   cue(SNAP + 3, 'angin jatuh', 1); cue(IN, 'badan masuk air', 1);
 });
@@ -20,44 +21,35 @@ const tracked = (t: number) => { const p = inSet(jack.part('pelvis', Math.min(t,
 /** Gambar di dalam air mulai dari saat ia menembus permukaannya, jadi jamnya mundur sebentar. */
 export const OVER = JATUH + Q - HIT - 2, WET = show.length;
 
-/* ───────── Di dalam ───────── */
-const DALAM = 132, spot = (t: number) => inSet(jack.part('pelvis', t));
-show.shot('di dalam air', DALAM, { fstop: 5.6, shake: 0.01, cam: [{ f: 0, eye: (t) => eye1(t), at: (t) => at1(t), mm: 26, via: 'line' }, { f: 40, mm: 27, via: 'soft' }, { f: DALAM, mm: 34 }] }, (f) => {
-  cue(f(0), 'di dalam air', 1); for (let n = 26; n < DALAM; n += 38) cue(f(n), 'jantung', 1);
-  jack.look(f(-0.5), 'kesal.2', 1, {}, 'cut').look(f(30), 'sadar.1', 9, { mouthOpen: 0.05 }).look(f(70), 'takut.3', 10);
+/* ───────── Diseret ───────── */
+/** Badannya, dirata-rata satu detik: kameranya ikut hanyut bersamanya, tapi tidak ikut tersentak. */
+export const eased = (from: number, to = 1e9) => (t: number, x: number, y: number, z: number) => { const p = v(x, y, z); for (const k of [-15, -9, -3, 3, 9, 15]) p.addScaledVector(inSet(jack.part('chest', Math.min(to, Math.max(from, t + k)))), 1 / 6); return p; };
+const SERET = 128;
+show.shot('diseret', SERET, { fstop: 5.6, shake: 0.05, cam: [{ f: 0, eye: (t) => eye1(t), at: (t) => at1(t), mm: 25, via: 'line' }, { f: 46, mm: 27, via: 'soft' }, { f: SERET, mm: 36 }] }, (f) => {
+  cue(f(0), 'di dalam air', 1); for (let n = 26; n < SERET; n += 30) cue(f(n), 'jantung', 1);
+  jack.look(f(-0.5), 'sakit.2', 1, {}, 'cut').look(f(34), 'takut.2', 6, { mouthOpen: 0.1 }).look(f(76), 'marah.2', 6).look(f(108), 'takut.4', 7); cue(f(84), 'tali berderit', 0.7); cue(f(104), 'gelembung', 0.9);
 });
-const D = show.find('di dalam air').f, still = (t: number) => spot(Math.max(t, D(26)));
-const eye1 = path([[D(0), [2.3, LEVEL - 1.75, 5.6]], [D(40), [2.2, LEVEL - 2.35, 5.4]], [D(DALAM), (t) => still(t).add(v(1.25, 0.25, 1.9))]]);
-const at1 = path([[D(0), [0.05, LEVEL - 1.35, 2.7]], [D(24), (t) => spot(t).add(v(0, 0.3, 0))], [D(DALAM), (t) => jack.headAt(t, -0.1)]]);
+const D = show.find('diseret').f, by1 = eased(D(40));
+const eye1 = path([[D(0), [3.1, LEVEL - 1.7, 5.3]], [D(34), [1.75, LEVEL - 3.1, 5.4]], [D(74), (t) => by1(t, 2.95, 0.25, -0.5)], [D(SERET), (t) => by1(t, 2.2, 0.2, -0.8)]]);
+const at1 = path([[D(0), [0.05, LEVEL - 1.45, 3.0]], [D(24), (t) => inSet(jack.part('chest', t)).add(v(0, 0.1, 0))], [D(74), (t) => by1(t, 0, 0.08, 0)], [D(SERET), (t) => by1(t, 0, 0.22, 0)]]);
 
-/* ───────── Botolnya masih utuh ───────── */
-const UTUH = 72;
-show.shot('botolnya utuh', UTUH, { fstop: 3.2, cam: [{ f: 0, eye: (t) => face(t, -0.36, 0.0, 1.12), at: (t) => face(t, 0.07, -0.13, 0.12), mm: 41, via: 'line' }, { f: UTUH, mm: 46 }] }, (f) => {
-  for (let n = 14; n < UTUH; n += 34) cue(f(n), 'jantung', 1);
-  jack.look(f(10), 'sadar.3', 7).look(f(38), 'sedih.2', 9); cue(f(30), 'botol digenggam', 0.5);
-});
-/** Titik di depan mukanya: ke kirinya, ke atas, ke depan, meter. Ikut badannya, bukan kepalanya. */
-export const face = (t: number, left: number, up: number, ahead: number) => { const q = jack.facing('chest', t), a = v(0, 0, 1).applyQuaternion(q).setY(0).normalize(); return jack.headAt(t).add(v(a.z, 0, -a.x).multiplyScalar(left)).addScaledVector(a, ahead).add(v(0, up, 0)); };
-
-/* ───────── Koin itu ───────── */
-const KILAU = 58;
-/** Koinnya di dasar sungai, dilihat dari tempatnya melayang. */
-export const DOWN = v(-3.1, 0, 1.75);
-show.shot('koin di dasar', KILAU, { fstop: 5.6, cam: [{ f: 0, eye: (t) => face(t, 0, -0.1, 0.5), at: () => DOWN, mm: 70, via: 'line', focus: () => DOWN }, { f: 8, mm: 80, via: 'soft' }, { f: 34, mm: 240, via: 'line' }, { f: KILAU, mm: 262 }] }, (f) => { cue(f(8), 'koin berkilau', 0.5); cue(f(16), 'jantung', 1); });
-
-/* ───────── Simpulnya mengunci ───────── */
-const KUNCI = 112;
-show.shot('simpulnya mengunci', KUNCI, { fstop: 3.4, shake: 0.02, cam: [{ f: 0, eye: (t) => face(t, -0.42, -0.02, 1.0), at: (t) => jack.headAt(t, -0.16), mm: 42, via: 'line' }, { f: KUNCI, mm: 50 }] }, (f) => {
-  for (let n = 4, w = 30; n < KUNCI; n += w, w = Math.max(15, w - 4)) cue(f(n), 'jantung', 1);
-  jack.look(f(0), 'kesal.1', 6).look(f(16), 'marah.2', 7).look(f(52), 'takut.2', 8).look(f(86), 'takut.4', 7); cue(f(18), 'tali berderit', 0.7); cue(f(58), 'tali berderit', 0.8); cue(f(88), 'gelembung', 1);
-});
+/* ───────── Koin itu, lewat begitu saja di bawahnya ───────── */
+const KILAU = 42;
+/** Koinnya di dasar sungai. */
+export const DOWN = v(COIN.x, 0, COIN.z);
+show.shot('koin di dasar', KILAU, { fstop: 5.6, shake: 0.03, cam: [{ f: 0, eye: () => DOWN.clone().add(v(-0.45, 0.95, -1.15)), at: (t) => glide(t), mm: 40, via: 'line', focus: () => DOWN }, { f: KILAU, eye: () => DOWN.clone().add(v(-0.35, 0.82, 0.05)), mm: 42 }] }, (f) => { cue(f(12), 'koin berkilau', 0.5); cue(f(6), 'jantung', 1); cue(f(34), 'jantung', 1); });
+const KK = show.find('koin di dasar').f, glide = path([[KK(0), () => DOWN.clone().add(v(0.02, 0, -0.18))], [KK(KILAU), () => DOWN.clone().add(v(0.06, 0, 0.2))]]);
 
 /* ───────── Ke cahaya ───────── */
-const NAIK = 98;
-show.shot('ke cahaya', NAIK, { fstop: 5.6, cam: [{ f: 0, eye: (t) => below(t), at: (t) => inSet(jack.part('chest', t)).add(v(0, 0.5, 0)), mm: 25, via: 'line' }, { f: NAIK, mm: 27 }] }, (f) => {
-  for (let n = 2; n < NAIK; n += 14) cue(f(n), 'jantung', 1); jack.look(f(0), 'takut.4', 6).look(f(40), 'sakit.2', 8);
+const NAIK = 142, BAWAH = 90;
+show.shot('ke cahaya', NAIK, { setups: [
+  // Dari atasnya: mukanya, tenaganya, dan gelapnya dasar di bawah kakinya.
+  { f: 0, name: 'mukanya', fstop: 5, shake: 0.05, cam: [{ f: 0, eye: (t) => by2(t, 1.5, 0.95, -0.42), at: (t) => by2(t, 0.04, 0.12, 0), mm: 30, via: 'line' }, { f: BAWAH, eye: (t) => by2(t, 1.16, 0.8, -0.3), mm: 33 }] },
+  // Dari bawahnya: permukaannya sudah dekat.
+  { f: BAWAH, name: 'permukaannya', fstop: 6.3, shake: 0.05, cam: [{ f: BAWAH, eye: (t) => by2(t, 1.75, -1.3, 0.35), at: (t) => by2(t, 0, 0.42, 0), mm: 25, via: 'line' }, { f: NAIK, eye: (t) => by2(t, 1.5, -1.25, 0.2), mm: 27 }] },
+] }, (f) => {
+  for (let n = 2; n < NAIK; n += 15) cue(f(n), 'jantung', 1); jack.look(f(0), 'takut.4', 6).look(f(36), 'marah.2', 8).look(f(78), 'sakit.2', 8, { mouthOpen: 0.35 }).look(f(112), 'sakit.5', 8);
 });
-const U = show.find('ke cahaya').f, root = () => spot(U(0));
-const below = path([[U(0), () => root().add(v(0.9, -1.75, 0.5))], [U(NAIK), () => root().add(v(0.75, -0.65, 0.9))]]);
+const U = show.find('ke cahaya').f, by2 = eased(U(0));
 /** Frame terakhir di dalam air. */
 export const OUT = show.length;

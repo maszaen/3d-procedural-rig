@@ -50,6 +50,16 @@ for (const turn of [172, 90, 45, -84, -170]) {
   check(f.slide < 0.012 && f.air === 0 && way.steps.length >= 2 && way.steps.every((s, i) => !i || s.side !== way.steps[i - 1].side), `berputar ${turn} derajat: kakinya bergantian dan tidak meluncur`, `${way.steps.length} langkah`);
 }
 {
+  // Dari mana pun berangkatnya, sisa jalurnya tidak pernah dilipat ke langkah terakhirnya: badannya tidak lebih cepat dari yang diminta.
+  let most = 0, least = Infinity, where = '';
+  for (const z of [-0.62, -0.65, -0.68, -0.72, -0.8]) for (const speed of [1.3, 1.36]) {
+    const way = travel(new Human('uji', { x: 3.07, z, yaw: 2, scale: 0.95, seed: 9, stride: 3 }), 0, [[1.9, -2.7], [0.2, -3.05], [-1.15, -1.75], [-1.4, -0.37]], { speed, turn: 4 });
+    for (let t = 1; t <= way.to; t++) { const d = (way.at(t).distanceTo(way.at(t - 1)) * 24) / speed; if (d > most) { most = d; where = `dari z ${z}, frame ${t}`; } }
+    least = Math.min(least, way.arrive);
+  }
+  check(most < 1.4 && least > 140, 'jalan memutar: tidak ada bagian jalurnya yang dilewati meluncur', `paling cepat ${most.toFixed(2)} kali lajunya, ${where}`);
+}
+{
   // Sudah merunduk sebelum berangkat: ia tidak boleh berdiri sekejap di frame pertamanya.
   for (const [stance, hip] of [['sneak', 0.87], ['crouch', 0.56]] as const) {
     const h = body({ hip }), way = travel(h, 0, [[0, 2.5]], { stance, speed: 1 });

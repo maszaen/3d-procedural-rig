@@ -8,15 +8,18 @@ import type { Human } from './human';
 export interface Move { id: string; /** benda patokannya */ by: string; variants: string; call: string }
 /** Tambahkan di sini setiap membuat gerakan baru. */
 export const MOVES: Move[] = [
-  { id: 'angkat jerat', by: 'lingkaran talinya', variants: 'pelan atau cepat, ditahan di depan dada, dilepas ke tarikan talinya', call: 'liftOff(h, { start, clear, out, letGo, rope })' },
-  { id: 'tergantung di tali', by: 'lubang di baloknya', variants: 'menendang lalu lemas, kepalannya di dalam jerat, talinya memuntir badannya', call: "new FreeBody({ ties: [{ joint: 'neck', to, length }] }), thrash(t, q), kickOnce(t, q, at)" },
+  { id: 'angkat jerat', by: 'lingkaran talinya', variants: 'pelan atau cepat, dua tangan atau satu, ditahan di depan dada, dilepas ke tarikan talinya', call: 'liftOff(h, { start, clear, out, letGo, rope })' },
+  { id: 'tergantung di tali', by: 'lubang di baloknya', variants: 'menendang lalu lemas, pura-pura mati lalu meronta, kepalannya di dalam jerat, talinya memuntir badannya', call: "new FreeBody({ ties: [{ joint: 'neck', to, length }] }), thrash(t, q), kickOnce(t, q, at)" },
   { id: 'jatuh ke air', by: 'muka airnya', variants: 'kaki duluan dan lurus, mencari pijakan di udara, lemas sesudah masuk', call: 'body.record(t, n, (t, q) => { q.lock = 1 })' },
   { id: 'berenang ke atas', by: 'arah kepalanya', variants: 'tenang, sekuat tenaga, kehabisan napas', call: 'climb(t, q, body, { hard })' },
   { id: 'menginjak air', by: 'muka airnya', variants: 'tenang, panik, tangannya di bawah', call: 'tread(t, q, { hard })' },
-  { id: 'menyelam', by: 'muka airnya', variants: 'mendorong air ke atas, menghindari yang di atas', call: 'sweep(t, q)' },
+  { id: 'menyelam', by: 'muka airnya', variants: 'kepala duluan lalu mendatar, seberapa curam, kaki duluan dengan mendorong air ke atas', call: 'plunge(n, q, body, { yaw, steep, flat, down }), sweep(t, q)' },
   { id: 'berenang gaya bebas', by: 'arah kepalanya', variants: 'melawan arus, melemah', call: 'crawl(t, q, body, { rate, hard })' },
+  { id: 'terguling dibawa arus', by: 'arusnya', variants: 'sekali putar ke belakang, sambil miring, tersentak-sentak', call: 'bowled(u, q, { yaw, turns, roll }), gusts([t, …])' },
+  { id: 'berenang ke tepi', by: 'arah tepinya', variants: 'sekuat tenaga menyeberangi arus, melemah', call: 'across(t, q, body, { way, lean, hard })' },
+  { id: 'menyambar pegangan di arus', by: 'batu atau akarnya', variants: 'satu tangan, tertahan sebentar lalu terlepas', call: "body.o.ties = [{ joint: 'R', to, length }], h.pin('R', t, t1, at)" },
   { id: 'menggulung tali', by: 'tali yang mengapung', variants: 'dililit di lengan bawah, di telapak', call: "coiled(stage, h, 'L', much), RopeRun" },
-  { id: 'tertahan di tali', by: 'tempat talinya tersangkut', variants: 'di leher, tangannya mencari talinya', call: "body.o.ties = [{ joint: 'neck', to, length }]" },
+  { id: 'tertahan di tali', by: 'tempat talinya tersangkut', variants: 'di leher, terbentang di arus seperti bendera, tangannya mencari talinya', call: "body.o.ties = [{ joint: 'neck', to, length }], streamer(q, body, to, lean)" },
   { id: 'menarik badan di tali', by: 'talinya', variants: 'tangan demi tangan, satu tangan saja, berapa kali tarikan', call: 'hauling(t0, t1, pulls, far, reach, only)' },
   { id: 'merebahkan diri ke arus', by: 'arusnya', variants: 'mundur dengan tangan terbuka', call: 'body.record(...), q.tip = [0, -56]' },
   { id: 'membidik', by: 'sasarannya', variants: 'berdiri, condong lewat pagar, ke langit, dari menyilang di dada', call: 'aimRifle(stage, h, from, to, at, up)' },

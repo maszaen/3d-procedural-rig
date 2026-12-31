@@ -1,6 +1,7 @@
 /**
  * Yang terjadi di air selagi ada orang atau peluru di dalamnya: riak dan buih di mukanya, air deras yang menumpuk dan pecah di badan yang
- * tertahan, semburan kecil, gelembung yang naik, dan garis putih peluru. Semuanya fungsi waktu film, aman digeser maju mundur. Letak di dunia, waktu dalam frame 24 per detik.
+ * tertahan, semburan kecil, gelembung yang naik, garis putih peluru, dan arus di dalam air yang menyeret pasir, gelembung halus, dan daun.
+ * Semuanya fungsi waktu film, aman digeser maju mundur. Letak di dunia, waktu dalam frame 24 per detik.
  *
  *   const air = new WaterFx({ level: riverLevel, flow: riverSpeed });
  *   air.bubbles(f(0), f(40), (t) => jack.part('head', t), { rate: 3 });
@@ -18,6 +19,8 @@ interface Bubble { t: number; p: T.Vector3; v: T.Vector3; r: number; up: number;
 interface Streak { t: number; a: T.Vector3; d: T.Vector3; len: number; seed: number }
 /** Badan yang tertahan di air deras: arus yang melewatinya menumpuk di depannya dan pecah ke hilir. */
 interface Rush { from: number; to: number; at: Path; held: (t: number) => boolean; r: number; hard: number; seed: number }
+/** Arus yang kelihatan di dalam air: sekotak pasir dan gelembung halus di sekitar kameranya, tiap butir ikut hanyut. */
+interface Stream { from: number; to: number; at: Path; speed: (t: number) => number; far?: Float64Array; n: number; leaves: number; box: T.Vector3; alpha: number; long: number; seed: number }
 /** Yang isinya baru dihitung waktu pertama kali dekat ke waktunya: letaknya mengikuti pemain yang belum siap saat adegannya ditulis. */
 interface Late { from: number; to: number; make: () => void; done?: boolean }
 
@@ -44,6 +47,7 @@ function quads(most: number, names: Record<string, number>, vert: string, frag: 
 
 export class WaterFx {
   readonly group = new T.Group();
+  private streams: Stream[] = []; private silt; private leaf: T.InstancedMesh;
   private rings: Ring[] = []; private drops: Drop[] = []; private bubs: Bubble[] = []; private streaks: Streak[] = []; private late: Late[] = []; private rushes: Rush[] = [];
   private rnd: () => number;
   private flat; private balls; private lines; private surge; private wet: T.InstancedMesh; private most: number;
@@ -74,7 +78,17 @@ export class WaterFx {
       gl_FragColor=vec4(vec3(.86,.98,.97),body*l.x*smoothstep(0.,.04,u)*(1.-smoothstep(.93,1.,u))*mix(1.,smoothstep(.3,.75,e),l.y));`, 8);
     this.wet = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshBasicMaterial({ color: 0xd9f4f6, transparent: true, opacity: 0.78, depthWrite: false }), 900);
     this.wet.frustumCulled = false; this.wet.renderOrder = 6; this.wet.raycast = () => {};
-    this.group.add(this.flat.mesh, this.surge.mesh, this.balls.mesh, this.lines.mesh, this.wet);
+    // Pasir dan gelembung halus di arusnya: guratan pendek searah lajunya, ujungnya lembut.
+    this.silt = quads(700, { a0: 4, b0: 4, look: 4 }, 'l=look; float u=position.x*.5+.5; vec3 c=mix(a0.xyz,b0.xyz,u), side=normalize(cross(b0.xyz-a0.xyz,c-cameraPosition)); at3=c+side*position.y*a0.w;', `
+      float e=1.-smoothstep(.2,1.,abs(p.y)), ends=smoothstep(0.,.3,p.x*.5+.5)*(1.-smoothstep(.7,1.,p.x*.5+.5));
+      gl_FragColor=vec4(mix(vec3(.62,.55,.38),vec3(.86,.99,.95),l.y),e*ends*l.x);`, 7);
+    const blade = new T.PlaneGeometry(1, 0.42, 6, 2), at = blade.attributes.position;
+    for (let i = 0; i < at.count; i++) { const x = at.getX(i), w = 1 - (2 * Math.abs(x)) ** 1.8; at.setXYZ(i, x, at.getY(i) * w, 0.1 * Math.sin(x * 2.6) + 0.16 * Math.abs(at.getY(i)) * w); }
+    blade.computeVertexNormals();
+    this.leaf = new T.InstancedMesh(blade, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: T.DoubleSide }), 48);
+    for (let i = 0; i < 48; i++) this.leaf.setColorAt(i, new T.Color([0x6d6a2f, 0x4c5a2c, 0x6b4a26, 0x87803c][i % 4]));
+    this.leaf.frustumCulled = false; this.leaf.raycast = () => {};
+    this.group.add(this.flat.mesh, this.surge.mesh, this.balls.mesh, this.lines.mesh, this.wet, this.silt.mesh, this.leaf);
     this.update(-1e9);
   }
   private z(x: number, z: number) { return (this.o.flow?.(z) ?? 0) * (this.o.open?.(x, z) ?? 1); }
@@ -134,6 +148,17 @@ export class WaterFx {
     return this;
   }
 
+  /**
+   * Arus yang kelihatan di dalam air: pasir, gelembung halus, dan daun yang hanyut lewat. Isinya sekotak di sekitar `at` (letak kameranya, atau
+   * titik di depannya), tiap butir tetap di airnya sendiri, jadi kamera yang ikut orangnya tetap melihat arus itu lewat. `speed` = laju
+   * arusnya ke +z, m/dtk; boleh berubah, misalnya tersentak-sentak. `n` = berapa guratan, `leaves` = berapa daun.
+   */
+  stream(from: number, to: number, at: Path, o: { speed: number | ((t: number) => number); n?: number; leaves?: number; box?: [number, number, number]; alpha?: number; long?: number }) {
+    const speed = typeof o.speed === 'number' ? () => o.speed as number : o.speed;
+    this.streams.push({ from, to, at, speed, n: o.n ?? 320, leaves: o.leaves ?? 14, box: new T.Vector3(...(o.box ?? [6, 4, 7])), alpha: o.alpha ?? 0.5, long: o.long ?? 1, seed: (from * 0.618) % 1 });
+    return this;
+  }
+
   update(t: number) {
     for (const q of this.late) if (!q.done && t >= q.from - 2 && t <= q.to + 40) { q.done = true; q.make(); }
     let n = 0;
@@ -186,6 +211,34 @@ export class WaterFx {
       m.position.set(q.p.x + q.v.x * d, y, q.p.z + q.v.z * d); m.scale.set(q.r, q.r + SPEED.length() * 0.0035, q.r); m.quaternion.setFromUnitVectors(UP, SPEED.lengthSq() > 1e-6 ? SPEED.normalize() : UP); m.updateMatrix(); wet.setMatrixAt(n++, m.matrix);
     }
     wet.count = n; wet.visible = n > 0; wet.instanceMatrix.needsUpdate = true;
+    this.drift(t);
+  }
+  private drift(t: number) {
+    const { silt, leaf, o } = this, m = POSE; let n = 0, k = 0;
+    for (const q of this.streams) {
+      if (t < q.from || t >= q.to) continue;
+      const c = q.at(t); if (!c) continue;
+      // Sejauh apa airnya sudah hanyut sejak awal, dijumlahkan sekali dari lajunya.
+      if (!q.far) { q.far = new Float64Array(Math.ceil(q.to - q.from) + 2); for (let i = 1; i < q.far.length; i++) q.far[i] = q.far[i - 1] + q.speed(q.from + i - 0.5) / FPS; }
+      const u = t - q.from, i0 = Math.floor(u), far = q.far[i0] + (q.far[i0 + 1] - q.far[i0]) * (u - i0), fast = q.speed(t), { box } = q, s = u / FPS;
+      const wrap = (x: number, mid: number, size: number) => mid + ((((x - mid) / size + 0.5) % 1) + 1) % 1 * size - size / 2;
+      for (let i = 0; i < q.n + q.leaves; i++) {
+        const [a, b, d, e] = [0.7548776662, 0.5698402910, 0.8191725134, 0.4142135623].map((g, j) => (((i + 1) * g + q.seed * (j + 1)) % 1)), own = 0.82 + 0.36 * e, big = i >= q.n;
+        // Airnya bergulung: tiap butir naik turun dan melipir sedikit di jalurnya sendiri.
+        const x = wrap(a * box.x * 7.3 + 0.16 * Math.sin(s * (1.6 + e) + b * 40), c.x, box.x), y = wrap(b * box.y * 5.1 + 0.13 * Math.sin(s * (1.9 + 1.3 * d) + a * 50), c.y, box.y), z = wrap(d * box.z * 6.7 + far * own, c.z, box.z);
+        if (y > o.level(x, z) - 0.06) continue;
+        const edge = Math.min(1, (0.5 - Math.abs(x - c.x) / box.x) * 5, (0.5 - Math.abs(y - c.y) / box.y) * 5, (0.5 - Math.abs(z - c.z) / box.z) * 5); if (edge <= 0.02) continue;
+        if (big) {
+          if (k >= 48) continue;
+          const w = s * (1.4 + 2 * e) * Math.sign(b - 0.5) * (0.4 + fast * 0.5); m.position.set(x, y, z); m.rotation.set(w * 1.3 + a * 6, w + d * 6, w * 0.7 + b * 6); m.scale.setScalar((0.035 + 0.05 * e * e) * edge); m.updateMatrix(); leaf.setMatrixAt(k++, m.matrix); continue;
+        }
+        if (n >= 700) continue;
+        const len = (0.02 + 0.045 * fast * own * (0.4 + 0.9 * e)) * q.long, slope = 0.09 * Math.cos(s * (1.9 + 1.3 * d) + a * 50), side = 0.09 * Math.cos(s * (1.6 + e) + b * 40);
+        silt.at.a0.setXYZW(n, x - side * len, y - slope * len, z - len, 0.0022 + 0.0042 * d * d); silt.at.b0.setXYZW(n, x, y, z, 0);
+        silt.at.look.setXYZW(n++, q.alpha * edge * (0.35 + 0.65 * a), e > 0.3 ? 1 : 0, 0, 0);
+      }
+    }
+    silt.done(n); leaf.count = k; leaf.visible = k > 0; leaf.instanceMatrix.needsUpdate = true;
   }
 }
 const POSE = new T.Object3D(), SPEED = new T.Vector3(), UP = new T.Vector3(0, 1, 0);

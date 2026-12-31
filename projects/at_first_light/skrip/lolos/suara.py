@@ -16,7 +16,8 @@ end = m.frames
 m.voices()
 
 #: Di dalam air dunia di atas hilang: yang tersisa gemuruh rendah dan detak jantungnya.
-under = [shot['di dalam air'][0], shot['ke cahaya'][1] + 20], [start('peluru di dalam air'), shot['peluru di dalam air'][1]], [start('talinya menunjuk'), shot['menggulung talinya'][1]]
+#: Pertama kali ia muncul bunyinya baru terbuka waktu kepalanya menembus permukaannya, belum waktu gambarnya berganti.
+under = [start('diseret'), start('muncul') + 16], [start('menyelam'), shot['menyelam'][1]], [start('melepas jerat'), shot['ke tepi'][1]], [start('jerat kosong'), shot['jerat kosong'][1]]
 wet = lambda t: any(a <= t < b for a, b in under)
 hoof = strike('run_wood_bridge', (2.57, 3.07, 3.32, 3.57, 3.84, 4.35, 4.62, 4.87, 5.14, 5.41), 0.24, -6)
 none = lambda t, i, g: None
@@ -58,44 +59,51 @@ m.effects(own={'tembakan': shoot, 'jantung': heart, 'di dalam air': none, 'gemur
     'jerat lepas': (0.7, one('rope_slip', 3, 0)), 'tali disentak': (0.8, one('fast_whoosh', -3, 0)),
 })
 #: Tiap kayuhannya di arus.
-for i, t in enumerate(range(start('melawan') + 6, shot['lilitannya lepas'][0] + 20, 10)):
+for i, t in enumerate(range(start('melawan') + 6, start('batu terakhir') + 18, 10)):
     m.put('efek', t, percik(i), 0.5, 0.3 * (-1) ** i)
 
-#: Suasananya: angin dan sungai jauh di bawah jembatan. Di muka air sungainya dekat. Menuju bibirnya jadi gemuruh.
-fall, out, dive, back, tug, empty, roar = under[0][0], under[0][1], under[1][0], under[1][1], under[2][0], under[2][1], start('gemuruh')
-edgeof = start('tertahan')
-m.bed('suasana', 'river_falls_loop', [[0, 0.36], [start('jatuh'), 0.36], [fall - 28, 0.55], [fall - 1, 0.6], [fall, 0], [out - 1, 0], [out, 0.62], [out + 90, 0.5], [start('dia masih hidup'), 0.34], [dive - 1, 0.34], [dive, 0], [back - 1, 0], [back, 0.34], [start('bernapas di balik asap'), 0.5], [start('ujung talinya'), 0.34],
-                                      [tug - 1, 0.34], [tug, 0], [empty - 1, 0], [empty, 0.38], [roar - 1, 0.5], [roar, 0.75], [end, 0.75]])
+#: Suasananya: angin dan sungai jauh di bawah jembatan. Di muka air sungainya dekat. Di dalam air semuanya hilang. Menuju bibirnya jadi gemuruh.
+fall, out, dive, roar, clutch, over, wide = under[0][0], under[0][1], under[1][0], start('gemuruh'), start('batu terakhir') + 22, start('lewat bibir'), start('air terjun')
+
+
+def above(points):
+    """Kurva kerasnya bunyi di atas air: nol selama kameranya di bawah permukaan."""
+    ts, gs = zip(*points)
+    level = lambda t: float(np.interp(t, ts, gs))
+    rows = [q for q in points if not any(a <= q[0] < b for a, b in under)]
+    for a, b in under:
+        rows += [[a - 1, level(a - 1)], [a, 0], [b - 1, 0], [b, level(b)]]
+    return sorted(rows)
+
+
+m.bed('suasana', 'river_falls_loop', above([[0, 0.36], [start('jatuh'), 0.36], [fall - 28, 0.55], [fall - 1, 0.6], [out, 0.64], [out + 90, 0.5], [start('dia masih hidup') - 1, 0.5], [start('dia masih hidup'), 0.32], [start('ujung talinya'), 0.34], [start('lingkaran kosong'), 0.38], [roar - 1, 0.42], [roar, 0.72], [end, 0.72]]))
 m.bed('suasana', 'wind_gust_long', [[start('mati') - 6, 0], [start('mati') + 20, 2.6], [start('disuruh'), 2.0], [start('jatuh'), 0.8], [fall, 0]], start=0.2)
-m.birds(0.03, lambda t: t < 560 or start('topi') < t < start('sepanjang tali'))
+m.birds(0.03, lambda t: t < 560 or start('topi') < t < start('disuruh'))
 for a, b in under:
     m.bus['suasana'][int(a / FPS * R):int(a / FPS * R) + int((b - a) / FPS * R)] += dalam_air((b - a) / FPS)[:int((b - a) / FPS * R)] * 0.2
-behind, bridge, last = start('batu basah'), start('senapan turun'), start('tidak ada yang selamat')
-span = end - roar
-x = debur(span / FPS)
+#: Gemuruhnya datang dari jauh, dan di batu terakhir tidak ada bunyi lain lagi. Dari lembah ia dalam dan lambat.
+x = debur((end - roar) / FPS)
 t = np.arange(len(x)) / R * FPS + roar
-g = np.interp(t, [roar, roar + 60, start('melawan'), edgeof, edgeof + 62, edgeof + 110, start('kapten turun'), start('dapat juga'), start('anak saya'), start('lepas jerat'), start('lingkaran kosong'), bridge - 1, bridge, last - 1, last, behind - 1, behind],
-              [0.02, 0.05, 0.1, 0.22, 0.24, 0.36, 0.26, 0.17, 0.12, 0.17, 0.2, 0.2, 0.045, 0.045, 0.2, 0.2, 0])
+g = np.interp(t, [roar, roar + 50, start('melawan'), start('melawan') + 90, clutch, over, over + 30, wide - 1, wide, end - 30, end], [0.03, 0.08, 0.11, 0.17, 0.24, 0.3, 0.4, 0.34, 0.26, 0.24, 0.12])
 i = int(roar / FPS * R)
 m.bus['suasana'][i:i + len(x)] += (x * g[:, None])[:m.n - i]
-#: Di balik air terjun gemuruhnya mengurung dari segala arah, tanpa desisnya.
-i = int(behind / FPS * R)
-y = np.stack([lp(c, 520) for c in debur((end - behind) / FPS).T], 1)[:m.n - i]
-m.bus['suasana'][i:i + len(y)] += y / np.abs(y).max() * 0.34
 
 #: Napasnya, sedekat kameranya.
 m.bed('efek', 'scared_breathing', [[start('jempol') - 40, 0], [start('jempol') - 30, 0.5], [start('jauh'), 0.3], [start('dengar'), 0]])
-m.bed('efek', 'scared_breathing', [[out + 96, 0], [out + 104, 0.7], [start('dia masih hidup') - 1, 0.6], [start('dia masih hidup'), 0]], start=2.0)
+m.bed('efek', 'scared_breathing', [[out + 48, 0], [out + 56, 0.7], [start('dia masih hidup') - 1, 0.6], [start('dia masih hidup'), 0]], start=2.0)
 
 #: Musik: yang sama dengan akhir scene 1 sampai koinnya naik. Berlari bersama kudanya. Hilang waktu dia mati. Kembali di mata pisau itu.
-#: Di bibir air terjun cello yang semalam menemaninya memohon.
+#: Di dalam air cuma jantungnya, sampai jeratnya lewat di atas kepalanya: di situ cello yang semalam menemaninya memohon.
 hang = at('papan jatuh')
 snap = at('tali putus')
+free = at('jerat lepas')
+gone = at('tali terlepas')
 m.music([(0, at('koin dijentik'), 'dawn_dread', 6.0, [[0, 0.3], [start('dengar'), 0.3], [start('biar dia lihat'), 0.42], [at('koin dijentik'), 0.55]], 0.6, 0.06),
          (at('ringkik') - 4, start('koinnya') + 8, 'bridge_chase', 0.0, [[at('ringkik'), 0.42], [start('koinnya') - 16, 0.46], [start('koinnya') + 8, 0.2]], 0.2, 0.7),
          (start('tarik') + 26, hang, 'bridge_chase', 5.6, [[start('tarik') + 26, 0.16], [start('turun'), 0.44], [hang, 0.58]], 1.0, 0.05),
-         (start('sepanjang tali'), snap, 'low_strings_surrounded', 2.0, [[start('sepanjang tali'), 0.2], [start('masih hidup'), 0.34], [start('lama amat'), 0.34], [snap, 0.46]], 2.0, 0.04),
-         (start('tembak') + 30, dive, 'bridge_chase', 4.0, 0.34, 0.3, 0.05), (back, tug, 'low_strings_surrounded', 20.0, 0.22, 1.0, 0.1), (empty + 60, roar - 10, 'low_strings_surrounded', 34.0, 0.26, 1.2, 1.4),
-         (start('melawan'), at('tali tegang', 1), 'bridge_chase', 2.0, [[start('melawan'), 0.3], [at('tali tegang', 1), 0.5]], 0.8, 0.05),
-         (start('dapat juga') + 40, start('sejengkal'), 'low_strings_surrounded', 8.0, 0.24, 1.4, 1.6), (start('sejengkal') + 60, start('lingkaran kosong') + 24, 'begging_cello', 0.0, [[start('sejengkal') + 60, 0.2], [start('anak saya'), 0.36], [start('lepas jerat') + 74, 0.5], [start('lingkaran kosong') + 24, 0.3]], 1.6, 1.8)])
+         (start('pisaunya menempel') + 10, snap, 'low_strings_surrounded', 2.0, [[start('pisaunya menempel') + 10, 0.18], [start('memotong'), 0.28], [start('satu helai'), 0.3], [start('meronta'), 0.42], [snap, 0.5]], 2.0, 0.04),
+         (start('tembak') + 30, dive, 'bridge_chase', 4.0, 0.34, 0.3, 0.05), (start('asapnya'), start('melepas jerat'), 'low_strings_surrounded', 20.0, 0.2, 0.6, 0.2),
+         (free - 6, start('ke tepi') + 150, 'begging_cello', 0.0, [[free - 6, 0.16], [start('ke tepi'), 0.34], [start('ke tepi') + 120, 0.4], [start('ke tepi') + 150, 0.2]], 1.0, 1.2),
+         (start('ujung talinya'), start('salvo kedua') + 18, 'low_strings_surrounded', 26.0, [[start('ujung talinya'), 0.18], [start('salvo kedua') + 18, 0.32]], 0.8, 0.05),
+         (start('lingkaran kosong') + 30, roar - 6, 'low_strings_surrounded', 34.0, 0.26, 1.2, 1.2), (start('melawan'), gone, 'bridge_chase', 2.0, [[start('melawan'), 0.28], [clutch, 0.42], [gone, 0.5]], 0.8, 0.05)])
 m.finish(-17.0)

@@ -61,6 +61,8 @@ export function closeStep(raw: TakeFrame[], s: number, fps: number): { raw: Take
     if (step(i, k) < still) continue;
     let a = i, sum = 0;
     while (a > 1 && step(a, k) >= still) sum += step(a--, k);
+    // Lebih jauh dari satu langkah: kaki ini tidak pernah benar-benar diam waktu menapak. Ayunannya mulai dari tapakan terakhirnya, bukan dari awal perjalanannya.
+    if (sum > 2.2 * s) { let best = a, slow = Infinity; for (let b = i, far = 0; b > a && far < 2.2 * s; b--) { const d = step(b, k); far += d; if (far > 0.15 * s && d < slow) { slow = d; best = b; if (d < still * 4) break; } } sum -= Array.from({ length: best - a }, (_, m) => step(a + 1 + m, k)).reduce((p, q) => p + q, 0); a = best; }
     if (sum > 0.04 * s) { if (i > end) { side = k; from = a + 1; end = i; } break; }
     i = a;
   }

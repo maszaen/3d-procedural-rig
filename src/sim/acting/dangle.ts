@@ -25,6 +25,8 @@ export interface DangleOpts {
   drag?: number | ((t: number) => number);
   /** Tarikan ke bawah, m/dtk². Tanpa ini 9,81. Minus = mengapung. */
   gravity?: (t: number) => number;
+  /** Tarikan lain di seluruh talinya, m/dtk²: arus di dalam air, orang yang berlari. */
+  pull?: (t: number) => readonly [number, number, number];
   /** Permukaan yang tidak boleh ditembus: geser titiknya keluar. Dipanggil untuk tiap ruas. */
   keepOut?: (p: T.Vector3, t: number) => void;
   seed?: number;
@@ -60,12 +62,13 @@ export class Dangle {
     return q;
   }
   private step({ p, old }: Run, a: T.Vector3, b: T.Vector3, t: number, clock: number) {
-    const { o, n } = this, dt = 1 / 24 / SUB, damp = (1 - (typeof o.drag === 'function' ? o.drag(t) : o.drag ?? 0.03)) ** (1 / SUB), g = o.gravity ? o.gravity(t) : 9.81, long = typeof o.length === 'number' ? o.length : o.length(t), seg = long / (n - 1), d = new T.Vector3();
+    const { o, n } = this, dt = 1 / 24 / SUB, damp = (1 - (typeof o.drag === 'function' ? o.drag(t) : o.drag ?? 0.03)) ** (1 / SUB), g = o.gravity ? o.gravity(t) : 9.81, long = typeof o.length === 'number' ? o.length : o.length(t), pull = o.pull?.(t), seg = long / (n - 1), d = new T.Vector3();
     const gust = (o.wind ?? 0) * (0.35 + 0.65 * smoothNoise(clock * 0.9, o.seed ?? 3)), push = d.set(...(o.windDir ?? [1, 0, 0.3])).normalize().multiplyScalar(gust * dt * dt).clone();
     for (let i = 1; i < n; i++) {
       if (o.to && i === n - 1) continue;
       d.subVectors(p[i], old[i]).multiplyScalar(damp); old[i].copy(p[i]);
       p[i].add(d).add(push); p[i].y -= g * dt * dt;
+      if (pull) { p[i].x += pull[0] * dt * dt; p[i].y += pull[1] * dt * dt; p[i].z += pull[2] * dt * dt; }
     }
     for (let k = 0; k < 22; k++) {
       p[0].copy(a); if (o.to) p[n - 1].copy(b);

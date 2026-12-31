@@ -10,14 +10,14 @@ import '../projects/at_first_light/skrip/jembatan/set';
 import { stage as night } from '../projects/at_first_light/skrip/semalam/panggung';
 import { jack, level, LIP, stage as escape } from '../projects/at_first_light/skrip/lolos/panggung';
 import '../projects/at_first_light/skrip/lolos/set';
-import { SNAP } from '../projects/at_first_light/skrip/lolos/e_pisau';
+import { FORK } from '../projects/at_first_light/skrip/lolos/arus';
+import { rope, slide } from '../projects/at_first_light/skrip/lolos/badan';
+import { lines, noose } from '../projects/at_first_light/skrip/lolos/badan2';
 import { TIP } from '../projects/at_first_light/skrip/lolos/c_kacau';
-import { DIVE } from '../projects/at_first_light/skrip/lolos/g_asap';
+import { SNAP, WAKE } from '../projects/at_first_light/skrip/lolos/e_pisau';
 import { HIT, IN, OUT, WET } from '../projects/at_first_light/skrip/lolos/f_jatuh';
-import { lines, noose } from '../projects/at_first_light/skrip/lolos/badan';
-import { EXIT } from '../projects/at_first_light/skrip/lolos/bibir';
-import { YANK } from '../projects/at_first_light/skrip/lolos/h_arus';
-import { FREE, GRAB, LIFT } from '../projects/at_first_light/skrip/lolos/i_kapten';
+import { FREE, HAUL, LIFT, REACH, SLIP, YANK } from '../projects/at_first_light/skrip/lolos/g_asap';
+import { CLUTCH, GONE, LB } from '../projects/at_first_light/skrip/lolos/h_arus';
 import { DIM } from '../src/sim/dims';
 import { buildSpecTerrain } from '../src/sim/worlds';
 import '../projects/at_first_light/skrip/semalam/set';
@@ -25,7 +25,8 @@ import '../projects/at_first_light/skrip/semalam/set';
 /** Kameranya di bawah muka air: yang di atas jembatan tidak terlihat dari sana. */
 const under = (t: number) => { const [x, y, z] = escape.show.camera(t).eye; return y < level(x, z); };
 const FILMS: Record<string, [stage: Stage, rules: RuleOpts, aloft: string[]]> = {
-  lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: (id, t) => id === 'jack' || !under(t), free: (id, t) => id === 'jack' && t >= TIP, aside: ['i_bangun'] as never[] }, ['jack', 'sersan', '@kapten turun', '@dapat juga', '@lilit', '@ayo naik', '@rumahnya', '@sejengkal', '@anak saya', '@lepas jerat', '@lingkaran kosong', '@senapan turun', '@tidak ada yang selamat', '@batu basah']],
+  // Kalimat yang disimpan untuk scene 5 ada di berkas suara yang sama.
+  lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: (id, t) => id === 'jack' || !under(t), free: (id, t) => id === 'jack' && t >= TIP, aside: ['i_bangun', 'k_dapat', 'k_naik', 'k_koin', 'k_selamat', 's_lama', 'm_hidup', 'm_gerak', 'j_anak', 'j_tarik'] as never[] }, ['jack', 'sersan']],
   jembatan: [bridge as unknown as Stage, { crowd: 0 }, ['jack', 'sersan', 'rekrut']],
   semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }, ['@rumah']],
 };
@@ -55,27 +56,31 @@ for (const [film, [stage, , aloft]] of Object.entries(FILMS)) {
   const loose = Array.from({ length: Math.floor((LIFT - 1) / 12) }, (_, i) => i * 12).filter((t) => t >= noose.o.from && noose.o.off?.(t));
   check(!loose.length, 'lolos: jeratnya tidak pernah lepas dari lehernya sebelum ia melepasnya sendiri', loose.slice(0, 5).join(', '));
   // Ayunannya diukur dari tengah ayunannya sendiri, bukan dari satu frame.
-  const hung = Array.from({ length: Math.floor((f('jangan gerak')(0) - f('mati')(90)) / 6) }, (_, i) => spot('pelvis', f('mati')(90) + i * 6)), hang = hung.reduce((a, b) => a.add(b), hung[0].clone().multiplyScalar(0)).multiplyScalar(1 / hung.length);
+  const hung = Array.from({ length: Math.floor((WAKE - 8 - f('mati')(90)) / 6) }, (_, i) => spot('pelvis', f('mati')(90) + i * 6)), hang = hung.reduce((a, b) => a.add(b), hung[0].clone().multiplyScalar(0)).multiplyScalar(1 / hung.length);
   const sway = Math.max(...hung.map((p) => Math.hypot(p.x - hang.x, p.z - hang.z)));
   check(sway < 0.2, 'lolos: di ujung tali badannya diam', `${sway.toFixed(3)} m`);
   const drop = spot('pelvis', SNAP).y - spot('pelvis', IN - 1).y, free = 0.5 * 9.81 * ((IN - 1 - SNAP) / 24) ** 2;
   check(Math.abs(drop - free) < 0.8 && HIT > 38 && HIT < 46, 'lolos: jatuhnya jatuh bebas', `${drop.toFixed(1)} m dalam ${((IN - SNAP) / 24).toFixed(2)} dtk, hitungannya ${free.toFixed(1)} m`);
   check(spot('pelvis', IN).y - Math.max(spot('LF', IN).y, spot('RF', IN).y) > 0.6, 'lolos: masuk air dengan kaki lebih dulu');
-  // Gambarnya boleh berganti, orangnya tidak pernah pindah: letak badannya menyambung dari satu frame ke frame berikutnya.
+  // Gambarnya boleh berganti, orangnya tidak pernah pindah: letak badannya menyambung dari satu frame ke frame berikutnya, dari masuk air sampai tangannya lepas dari batu terakhir.
   let jump = 0, where = 0;
-  for (let t = WET + 1; t < DIVE; t++) { const d = spot('pelvis', t).distanceTo(spot('pelvis', t - 1)); if (d > jump) { jump = d; where = t; } }
-  check(jump < 0.72, 'lolos: di antara gambar di dalam air dan di permukaan ia tidak berpindah', `${jump.toFixed(2)} m di F${where}, potongannya di F${OUT}`);
-  let far = 0;
-  for (let t = YANK + 6; t < GRAB; t += 3) far = Math.max(far, jack.part('chest', t).distanceTo(escape.world(EXIT)));
-  check(far < 2.0, 'lolos: talinya menahan dia di bibir', `${far.toFixed(2)} m dari celah batunya`);
+  for (let t = WET + 1; t < GONE; t++) { const d = spot('pelvis', t).distanceTo(spot('pelvis', t - 1)); if (t > WET + 14 && d > jump) { jump = d; where = t; } }
+  check(jump < 0.26, 'lolos: di antara gambar di dalam air dan di permukaan ia tidak berpindah', `${jump.toFixed(2)} m di F${where}, muncul pertama kali di F${OUT}`);
+  // Ujung talinya terjepit di sela pohon itu. Waktu habis, talinya yang menahan lehernya: tidak lebih jauh, dan tidak kendur.
+  let far = 0, near = Infinity;
+  for (let t = YANK + 8; t < HAUL; t += 3) { const d = escape.inSet(jack.part('chest', t, [0, 0.03, 0])).distanceTo(FORK); far = Math.max(far, d); near = Math.min(near, d); }
+  check(far < rope.long + 0.25 && near > rope.long - 0.45, 'lolos: talinya menahan dia di lehernya', `${near.toFixed(2)} sampai ${far.toFixed(2)} m dari sela pohonnya, talinya ${rope.long.toFixed(2)} m`);
+  // Tangannya benar-benar di batunya selama ia bertahan.
+  const held = Math.max(...[REACH + 3, SLIP - 7].map((t) => escape.inSet(jack.part('R', t)).distanceTo(slide.bank(t))), ...[CLUTCH + 3, GONE - 7].map((t) => escape.inSet(jack.part('L', t)).distanceTo(slide.last(t))));
+  check(held < 0.09, 'lolos: tangannya sampai di batu yang disambarnya', `${(held * 100).toFixed(1)} cm`);
   // Lingkaran jeratnya lewat di luar kepala, sampai benar-benar di depan dadanya.
   let gap = Infinity;
   for (let t = LIFT + 6; t < FREE; t++) { const off = noose.o.off!(t)!, head = jack.part('head', t); for (let i = 0; i < 48; i++) gap = Math.min(gap, head.distanceTo(off.ring((i * Math.PI) / 24)) / DIM.headR); }
   check(gap > 0.98, 'lolos: jeratnya lewat di luar kepala', `${gap.toFixed(2)} kali jari-jari kepala`);
-  const gone = spot('pelvis', FREE + 40);
-  check(gone.z > LIP && gone.y < level(gone.x, LIP - 0.2) - 3, 'lolos: sesudah dilepas arusnya membawa dia lewat bibir', `${gone.y.toFixed(1)} m`);
+  const gone = spot('pelvis', LB(40));
+  check(gone.z > LIP && gone.y < level(gone.x, LIP - 0.2) - 3, 'lolos: arusnya membawa dia lewat bibir air terjun', `${gone.y.toFixed(1)} m`);
   let torn = 0;
-  for (let t = WET; t < FREE - 1; t += 5) { let now = lines[0]; for (const q of lines) if (t >= q.from) now = q; const p = now.at(t); for (let i = 1; i < p.length; i++) torn = Math.max(torn, p[i].distanceTo(p[i - 1])); }
+  for (let t = WET; t < f('lingkaran kosong')(90); t += 5) { let now = lines[0]; for (const q of lines) if (t >= q.from) now = q; const p = now.at(t); for (let i = 1; i < p.length; i++) torn = Math.max(torn, p[i].distanceTo(p[i - 1])); }
   check(torn < 0.62, 'lolos: talinya tidak pernah melar atau putus', `ruas terpanjang ${torn.toFixed(2)} m`);
 }
 /** Satu adegan di proses lain: keputusan tiap aturannya. */

@@ -3,8 +3,8 @@
 Tiruan *An Occurrence at Owl Creek Bridge* ([cerita aslinya](https://loa-shared.s3.amazonaws.com/static/pdf/Bierce_Owl_Creek_Bridge.pdf),
 [filmnya](https://en.wikipedia.org/wiki/An_Occurrence_at_Owl_Creek_Bridge_%28film%29)). Filmnya langsung mulai waktu Jack mau digantung. Scene 1 (`jembatan/`), 2 (`semalam/`), dan 3 (`lolos/`) sudah jadi film.
 
-**Revisi 31 Desember 2026.** Akhir scene 3, sejak pisaunya menempel di tali, dan semua scene sesudahnya memakai alur baru dari pemilik project. Yang tertulis di sini alur barunya. Film scene 3 yang sekarang masih versi lama, dan yang harus
-diubah ada di [RENCANA-03-LOLOS.md](RENCANA-03-LOLOS.md). Naskah sebelumnya ada di commit `13394a3`.
+**Revisi 31 Desember 2026.** Akhir scene 3, sejak pisaunya menempel di tali, dan semua scene sesudahnya memakai alur baru dari pemilik project. Scene 3 sudah dibuat ulang mengikuti alur itu. Scene 4 sampai 6 belum. Naskah sebelumnya ada di
+commit `13394a3`.
 
 > Jack mau digantung di jembatan. Waktu semuanya berantakan, tangannya lepas, talinya putus, dan dia jatuh ke sungai. Dia lolos dari peluru, lalu arusnya membawa dia jatuh di air terjun. Dia bangun di gua di baliknya, lari pulang membawa obat
 > itu, dan Bunga minum. Lalu dia pingsan di lantai rumahnya, dan waktu membuka mata dia masih di gua yang tadi. Di belakangnya tentara. Perjalanan pulang itu cuma bayangannya. Dia digiring balik ke jembatan dan digantung untuk kedua kalinya,
@@ -111,16 +111,20 @@ memunggungi mereka: "APA LAGI?!" Dia memotong. Satu urat putus. Dua. Badan itu c
 Tinggal satu helai. Baru sekarang muka Jack kelihatan: matanya terbuka, dan di balik jeratnya ada kepalan. Napas yang dari tadi dia tahan habis. Mulutnya menarik udara dan badannya meronta sendiri. Prajurit muda itu kaget, pisaunya terangkat.
 **Sersan:** "KAPTEN! DIA MASIH..." Satu helai tidak kuat menahan orang yang meronta. Talinya putus, padahal pisaunya sudah tidak menyentuh apa-apa.
 
-**Jatuh.** Lima belas meter, lalu semua bunyi hilang. Arusnya besar dan langsung mengambil dia. Dasar sungai dan batu-batunya lewat di sampingnya. Koin yang tadi berkilat sebentar, lalu tertinggal. Dia berenang ke cahaya di atas, dan itu berat:
-tiap kali tangannya menjangkau, badannya terdorong lagi ke hilir. Napasnya habis persis waktu kepalanya keluar.
+**Jatuh.** Lima belas meter, lalu semua bunyi hilang. Arusnya besar dan langsung mengambil dia: badannya terguling sekali penuh sebelum dia tahu mana atasnya. Talinya hanyut dan tersampir di pohon mati yang tenggelam di dekat jembatan. Koin yang
+tadi berkilat di dasar, lalu tertinggal. Dia berenang ke cahaya di atas, dan itu berat: tiap kali tangannya menjangkau, badannya terdorong lagi ke hilir. Napasnya habis persis waktu kepalanya keluar.
 
-**Asap. Kencang.** Satu tarikan napas, dan semua bunyi kembali sekaligus. Kapten melihat kepalanya. **Kapten:** "T... tembak. TEMBAK! TEMBAK DIA!" Airnya meledak di sekeliling Jack. Dia takut dan menyelam lagi, lebih dalam dari tadi. Di bawah
-sana jarinya membuka jerat itu, mengangkatnya lewat kepalanya, dan melepasnya.
-Dia berenang ke tepi. Semua tenaganya ke samping, ke akar dan batu yang sudah kelihatan. Tapi tepinya terus lewat: tiap satu meter ke tepi, arusnya membawa dia lima meter ke hilir.
-Di atas, kapten tidak bisa melihat Jack lagi. Yang kelihatan cuma talinya, mengambang. **Kapten:** "Itu talinya! Tembak di ujung talinya!" Semua senapan ke satu titik, tempat kepala Jack seharusnya ada. Yang mereka tembaki jerat kosong.
+**Asap. Kencang.** Satu tarikan napas, dan semua bunyi kembali sekaligus. Kapten melihat kepalanya. **Kapten:** "T... tembak. TEMBAK! TEMBAK DIA!" Airnya meledak di sekeliling Jack. Dia takut dan menukik lagi, kepala duluan, lebih dalam dari tadi. Jejak
+pelurunya turun di sampingnya. Lalu talinya habis: ujungnya terjepit di sela cabang pohon itu, dan lehernya tersentak. Kakinya terayun ke hilir, dan arusnya membentangkan dia seperti bendera di ujung talinya sendiri. Kalau jerat itu tidak
+dilepas, dia mati di situ. Satu tangannya menarik talinya sampai kendur, tangan satunya mengangkat jeratnya lewat kepalanya. Lepas.
+Dia berenang ke tepi. Semua tenaganya ke samping, ke batu yang sudah kelihatan. Tapi tepinya terus lewat. Tangannya sampai di batu itu, menahan sebentar, lalu jarinya habis dan arusnya mengambil dia lagi.
+Di atas, kapten tidak bisa melihat Jack lagi. Yang kelihatan cuma talinya, mengambang dan menegang seperti ada yang menariknya. **Kapten:** "Itu talinya! Tembak di ujung talinya!" Semua senapan ke satu titik, tempat kepala Jack seharusnya ada. Di
+bawah permukaan pelurunya lewat di samping jerat yang kosong.
+Asapnya menipis. Lingkarannya naik sendiri dan rebah di muka air. Utuh, dan kosong. **Sersan:** "Mana dia...? KE MANA dia?!" Prajurit muda itu mengerti, dan menutup mulutnya lagi. Kapten memandangi lingkaran itu. Bukan putus. Dibuka. Matanya
+menyusuri arus sampai ke ujungnya, dan dia tersenyum lagi. **Kapten:** "Simpan peluru kalian. Di depan sana, airnya habis."
 
 **Air terjun.** Di ujung sungai, jauh dari mereka, kepalanya keluar lagi. Satu tarikan napas. Baru sekarang dia mendengarnya: gemuruh. Di depannya sungainya habis, sesudah itu cuma langit. Dia berbalik dan berenang menjauh dengan sisa tenaganya.
-Tangannya menyentuh batu, lepas. Tidak ada yang menahan dia. Dia jatuh bersama airnya.
+Satu batu terakhir, persis di bibirnya. Tangannya menahan seluruh sungai, sedetik lebih. Lalu lepas, dan dia lewat bersama airnya.
 
 ## 4 · Pulang
 Semua yang terlihat di scene ini cuma bayangan Jack, dan tidak ada satu tanda pun. Warna, tempo, dan bunyinya sama seperti sebelumnya.
@@ -145,22 +149,26 @@ Di celah pintu ada cahaya. **Jack:** "Nah, itu mataharinya. Ayo, kita lihat." Di
 mukanya. **Bunga:** "Ayah?"
 
 ## 5 · Digiring
-**Gua, yang sebenarnya.** Potong. Badannya sama persis: miring, satu tangan terulur, lampu di depan mukanya. Lantainya sekarang batu basah, dan lampu itu dipegang seorang prajurit. Musiknya putus, tinggal gemuruh. Jack tidak pernah pergi dari situ.
-Tangannya naik ke dadanya. Botolnya masih tertutup. Isinya masih penuh.
-Di belakangnya sepatu bot, senapan, dan kapten. **Kapten:** "Nah, dapat juga kau." **Jack:** "Saya... saya cuma mau pulang. Anak saya... nungguin."
+**Gua, yang sebenarnya.** Potong. Badannya sama persis: miring, satu tangan terulur, lampu di depan mukanya. Lantainya sekarang batu basah, dan lampu itu ada yang memegang. Musiknya putus, tinggal gemuruh. Jack tidak pernah pergi dari situ.
+Tangannya naik ke dadanya. Botolnya masih tertutup. Isinya masih penuh. Dia memandanginya, lama. Tidak ada yang bicara.
+Lalu dia melihat siapa yang memegang lampu itu: pemburu yang tadi. Di belakangnya sepatu bot, senapan, dan kapten. Kapten menyentil satu koin ke pemburu itu. **Kapten:** "Aku masih punya banyak koin." Lalu ke Jack: "Nah, dapat juga kau."
+**Jack:** "Saya... saya cuma mau pulang. Anak saya... nungguin."
 
 **Siapa yang salah.** Kapten tidak menjawab dia. Dia menengok ke belakang. **Kapten:** "Mana yang tadi motong talinya?" Prajurit muda itu maju selangkah. **Kapten**, menunjuk Jack: "Kalau dia masih hidup... kenapa kau potong talinya?"
 **Prajurit muda:** "T... tadi Kapten yang nyuruh..." **Kapten:** "Oh. Jadi aku yang salah?" **Prajurit muda:** "B... bukan, Kapten! Saya yang salah! Maaf, Kapten... maaf." **Kapten:** "Setengah hari, bodoh. Setengah hari aku keluar masuk lubang basah
 ini, gara-gara pisaumu."
 Lalu dia berjongkok di depan muka Jack, hampir ramah. **Kapten:** "Aku capek-capek nyari mayatmu... eh, mayatnya malah tidur siang." Di belakang ada yang ketawa. **Kapten**, tanpa menengok: "Diam kau! Kau mau sekalian digantung juga sama Jack?"
-**Prajurit:** "Ampun, Kapten! Jack aja, Kapten, yang digantung. Saya masih nyicil kuda!"
-**Kapten:** "Angkat dia." Dua orang menarik tangannya paksa sampai dia berdiri. Tangannya diikat lagi. Dia diseret ke dalam gelap, dan gambarnya memudar di situ. Keluarnya dari balik air terjun tidak diperlihatkan.
+**Prajurit:** "Ampun, Kapten! Jack aja, Kapten, yang digantung. Saya masih nyicil kuda!" Yang lain menahan ketawa. Selama itu kameranya tetap di muka Jack.
+**Kapten:** "Angkat dia." Lalu ke prajurit muda itu: "Kau. Kau yang bawa dia di kudamu." Dua orang menarik tangan Jack paksa sampai dia berdiri. Tangannya diikat lagi. Dia diseret ke dalam gelap, dan gambarnya memudar di situ. Keluarnya dari balik air
+terjun tidak diperlihatkan.
 
-**Desa di bawah lembah, siang. Panjang.** Gambarnya muncul lagi. Barisan kuda lewat di jalan desa, semua prajurit berkuda. Warnanya macam-macam: merah bata, krem, emas, abu-abu, belang, totol, paling banyak dua yang sama. Kapten paling depan. Jack dibawa satu
-prajurit, bukan duduk tapi tengkurap melintang di belakang pelananya, kepala dan tangannya tergantung di satu sisi.
+**Desa di bawah lembah, siang. Panjang.** Gambarnya muncul lagi. Barisan kuda lewat di jalan desa, semua prajurit berkuda. Warnanya macam-macam: merah bata, krem, emas, abu-abu, belang, totol, paling banyak dua yang sama. Kapten paling depan. Jack dibawa prajurit
+muda itu, bukan duduk tapi tengkurap melintang di belakang pelananya, kepala dan tangannya tergantung di satu sisi.
 Yang tajam di gambar bukan mereka. Di pinggir jalan dua ibu berhenti menjemur, dan barisannya lewat di belakang mereka, kabur. **Ibu desa:** "Siapa tuh? Kamu kenal, Jeng?" **Ibu satunya:** "Itu Jack, Jeng. Dia kayaknya berulah lagi."
 
-**Jalan di tebing, sore. Pendek.** Memudar, muncul lagi. Satu gambar jauh: tebing besar, jalan setapak yang berkelok naik, dan barisan itu sekecil semut. Lalu dekat, dari bawah: tapal kuda, dan muka Jack yang melihat semuanya terbalik. Tidak ada yang bicara.
+**Jalan di tebing, sore.** Memudar, muncul lagi. Satu gambar jauh yang pendek: tebing besar, jalan setapak yang berkelok naik, dan barisan itu sekecil semut.
+Lalu dekat, dan lama. Jack melihat semuanya terbalik. Botol di lehernya terayun dan membentur sanggurdi tiap langkah kudanya. Ting. Ting. **Jack**, pelan: "Namanya Bunga. Rumahnya di balik gunung itu." Prajurit muda itu tidak menengok. Matanya tetap ke
+punggung kapten. Beberapa langkah kemudian, bunyi botolnya berhenti.
 
 **Ujung jembatan, menjelang senja. Pelan.** Memudar, muncul lagi. Bunyi tapalnya berubah. Mereka di jembatan. Di ujung barat, tempat dia terakhir melihat Jack, istrinya duduk menunggu. Di sampingnya, berselimut, Bunga.
 Istrinya berdiri. Baru sekarang kalimatnya selesai. **Istrinya:** "Bunga udah bangun, Jack! Bunga udah bangun!"
@@ -173,35 +181,27 @@ Talinya menegang, dan dia masih bergerak. Kedua tangannya di bawah, tidak memega
 
 **Kapten.** Dia melihat badan yang masih bergerak itu. **Kapten:** "Kita nggak mau mengulang kesalahan yang sama dua kali. Tembak kepala dia."
 Istrinya menarik Bunga ke pelukannya, sampai kepala anak itu tenggelam di perutnya. Dia tidak boleh melihat.
-Satu letusan. Lalu satu prajurit tidak mau berhenti. Dia menembak, mengokang, menembak lagi. Semua kesalnya hari itu keluar di situ. Tiap peluru yang kena mendorong badan itu, dan talinya berayun lagi. Sampai yang terdengar cuma pelatuk yang kosong.
+Satu letusan. Yang kelihatan cuma Bunga di pelukan ibunya, dan jarinya yang mencengkeram baju ibunya.
+Yang menembak prajurit muda itu, dan dia tidak mau berhenti. Dia menembak, mengokang, menembak lagi. Kesalnya ke Jack, ke kapten, ke dirinya sendiri, semuanya keluar di situ. Dari jauh, siluet di depan matahari: tiap peluru yang kena mendorong
+badan itu, dan talinya berayun lagi. Sampai yang terdengar cuma pelatuk yang kosong.
 Sunyi. Talinya masih berayun, makin lama makin pelan.
 
 ## 7 · Senja
-Dari versi sebelumnya, disesuaikan dengan alur baru. Belum dibahas lagi.
-
 Bangku di depan rumah. Mataharinya rendah dan merah. Bunga duduk sendirian, berselimut, pot dengan bunga terakhirnya di sampingnya. Di jembatan tadi dia tidak melihat apa-apa, jadi dia masih menunggu.
-Dari hutan keluar prajurit muda itu. Tanpa topi, tanpa senapan. Di ambang pintu, istri Jack melihat dia dan tidak bergerak.
+Dari hutan keluar prajurit muda itu, yang tadi memotong tali, membawa Jack, dan menembak. Tanpa topi, tanpa senapan. Di ambang pintu, istri Jack melihat dia dan tidak bergerak.
 Dia berlutut di depan Bunga dan membuka tangannya. Botol itu. **Prajurit muda:** "Dari ayahmu." Bunga menerimanya. **Bunga:** "Ayah kapan pulang?" Dia tidak bisa menjawab.
 **Bunga**, melihat ke matahari: "Nggak apa-apa. Ayah udah janji." Dia bergeser sedikit, memberi tempat di sebelahnya.
 Dari belakang, jauh: rumah kecil, bangku, matahari besar. Di bangku itu sekarang ada dua orang. Jack merangkulnya, Bunga bersandar di lengannya. Tidak ada yang bicara. Cahayanya turun pelan di punggung mereka. Waktu cahaya terakhirnya habis, yang duduk di bangku itu tinggal satu orang.
 Di potnya, kelopak terakhir itu jatuh. Di bawahnya ada satu tunas baru.
 Hitam. *At First Light.*
 
-## Usul, belum disetujui
-
-1. **Botolnya.** Sesudah Jack bangun di gua, obatnya tidak pernah disebut lagi, dan botol di dadanya pasti pecah waktu dia ditembaki. Usulnya: yang membawa Jack di kudanya si pemotong tali, sebagai hukuman. Di jalan tebing Jack bicara pelan ke dia:
-   "Namanya Bunga. Rumahnya di balik gunung itu." Waktu sampai di atas, botolnya sudah pindah tangan. Dia juga yang di scene 6 menembak sampai pelurunya habis. Lalu dia sendiri yang mengantar botol itu ke Bunga.
-2. **Kenapa mereka menemukan Jack.** Kapten tidak melihat dia jatuh, dan gua itu tidak kelihatan dari mana pun. Usulnya: sesudah salvo ke ujung tali, sersan menarik talinya ke atas dan jeratnya kosong, tidak putus. **Sersan:** "Mana dia...? KE MANA dia?!"
-   Karena itu kapten mencari. Yang menunjukkan tempatnya pemburu itu. Di bayangan Jack dia yang meminjamkan lampu, di kenyataan dia berdiri di samping kapten dengan lampu yang sama, dan dibayar satu koin. **Kapten:** "Aku masih punya banyak koin."
-3. **Komedinya.** Mulainya beberapa detik sesudah Jack memegang botol yang masih penuh, bukan di atasnya. Waktu mereka ketawa, kameranya tetap di muka Jack.
-4. **Tembakannya.** Letusan pertama dilihat dari Bunga yang dipeluk ibunya. Yang beruntun dari jauh, siluet di depan matahari: badan dan talinya tetap kelihatan bereaksi.
-
 ## Supaya twist-nya nggak ketebak
 
 - **Scene 3 semuanya sungguhan**, sampai dia jatuh di air terjun. Bayangannya baru mulai di gambar pertama scene 4, dan di scene 3 nggak ada tanda apa pun: Jack nggak merem, nggak melamun, dan nggak ada gambar yang memudar.
 - **Bangunnya langsung batuk.** Bukan mata yang membuka pelan-pelan dari gelap. Yang bangun badannya.
 - **Scene 4 dibuat seperti kejadian sungguhan.** Dia menabrak, jatuh, kehabisan tenaga, dan harus minta tolong. Tiap kejadian punya sebab.
-- **Sambungannya satu potongan.** Badan yang sama, lampu yang sama, lantai yang beda, dan musiknya putus persis di situ.
+- **Sambungannya satu potongan.** Badan yang sama, lampu yang sama, lantai yang beda, dan musiknya putus persis di situ. Yang memegang lampunya pemburu yang meminjamkannya, jadi penonton langsung mengerti tanpa ada yang menjelaskan.
+- **Kenapa mereka menemukan Jack.** Jeratnya kosong, jadi kapten mencari. Pemburu itu tinggal di gua itu, dan dia dibayar.
 - Yang baru kelihatan waktu ditonton dua kali: bajunya nggak pernah kering, dan musiknya nggak pernah berhenti sejak dia bangun.
 
 ## Aturan gerak
@@ -231,13 +231,12 @@ Jalur scene 5, dicoba dengan pencari jalan aplikasi di map filmnya (31 Desember 
 ## Buat yang melanjutkan
 
 - **Tempat, pemain, dan bendanya** dipakai lagi dari `lolos/panggung.ts`, kamar Bunga dari `semalam/`. Baca `semalam/README.md` dan `lolos/README.md` dulu, termasuk siapa mengisi suara siapa.
-- **Kalimat yang sudah direkam** di `lolos/ucapan.json` dan pindah tempat: "Nah, dapat juga kau." (`k_dapat`) dan "Saya... saya cuma mau pulang." (`j_anak`) ke scene 5, "Bunga udah bangun, Jack!" (`i_bangun`) ke ujung jembatan.
+- **Kalimat yang sudah direkam** di `lolos/ucapan.json` dan pindah tempat: "Nah, dapat juga kau." (`k_dapat`), "Aku masih punya banyak koin." (`k_koin`), dan "Saya... saya cuma mau pulang." (`j_anak`) ke scene 5, "Bunga udah bangun, Jack!" (`i_bangun`) ke ujung jembatan. Yang tidak dipakai lagi: `k_naik`, `k_selamat`, `s_lama`, `m_hidup`, `m_gerak`, `j_tarik`.
 - **Keadaan Jack di akhir scene 3:** botolnya di dadanya, lehernya kosong, sisa ikatan di pergelangan kirinya, basah kuyup. Di scene 5 persis sama.
 - Mesin dan perintahnya: [docs/akting-kartun.md](../../../docs/akting-kartun.md). Semua gerakan yang sudah ada: [docs/katalog.md](../../../docs/katalog.md).
 
 ## Yang masih perlu dibuat
 
-- Gerakan scene 3: meronta di ujung satu helai tali, berenang ke samping melawan arus, melepas jerat di dalam air, menyentuh batu dan terlepas, terbawa lewat bibir air terjun.
 - Gerakan scene 4: tersentak bangun sambil batuk, lari lemas di tempat gelap (meraba, menabrak, tersandung, bangun dengan satu tangan melindungi botol), menyodorkan lampu, menyuapi obat dengan kepala disangga, pingsan dari berdiri.
 - Gerakan scene 5: gemetar minta maaf, ketawa yang ditahan, ditarik berdiri paksa, diikat lagi, diseret, berbaris berkuda, tengkurap melintang di belakang pelana, menjemur sambil mengobrol.
 - Gerakan scene 6: tergantung dengan tangan di bawah dan gerakan yang terlambat dari talinya, badan di tali yang kena peluru, menembak beruntun sampai kosong, ibu yang memeluk kepala anaknya ke perutnya.
