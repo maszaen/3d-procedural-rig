@@ -5,6 +5,9 @@ Istri Jack meneriakkan satu nama, dan eksekusinya berantakan. Sampai dia tenggel
 sebelumnya, jadi sambungannya tidak terasa.
 Rencananya di [RENCANA-03-LOLOS.md](../RENCANA-03-LOLOS.md), mesinnya milik aplikasi: [akting](../../../../docs/akting-kartun.md).
 
+**Akan diubah.** Bagian 5 sampai 9 diganti alurnya oleh pemilik project (31 Desember 2026): lihat "Revisi" di
+[RENCANA-03-LOLOS.md](../RENCANA-03-LOLOS.md). Yang tertulis di sini keadaan yang sekarang ada di film.
+
 | Bagian | Berkas | Yang harus terbaca |
 | --- | --- | --- |
 | 1 · Koin | `a_koin.ts` | Koin yang sama, langit yang sudah pagi. "Begitu jatuh, kau turun." Di balik punggungnya jari Jack bekerja lagi |

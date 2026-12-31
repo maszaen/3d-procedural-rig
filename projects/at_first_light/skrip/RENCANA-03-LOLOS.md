@@ -2,6 +2,25 @@
 
 Status: disetujui 30 Desember 2026, dan scene-nya sudah dibuat dari nol di [`lolos/`](lolos/README.md). Akhir filmnya di [NASKAH.md](NASKAH.md).
 
+## Revisi 31 Desember 2026
+
+Dari pemilik project, belum dibuat. Bagian 1 sampai 3 tetap. Bagian 5 sampai 9 diganti, dan ceritanya yang baru ada di [NASKAH.md](NASKAH.md). Semua yang tertulis di bawah bagian revisi ini rencana versi yang sekarang masih ada di film.
+
+Yang salah di versi sekarang: prajurit muda itu melihat Jack masih hidup, mengatakannya, lalu tetap memotong talinya. Dia jadi kelihatan bodoh. Putusnya tali harus terbaca sebagai kecelakaan.
+
+| Bagian | Sekarang di film | Jadinya |
+| --- | --- | --- |
+| 4 · Mati | Satu gambar jauh, Jack diam | Tetap. Sampai helai terakhir tidak ada gambar yang memperlihatkan bahwa dia hidup |
+| 5 · Pisau | Prajurit muda melihat kepalan itu, bicara ke Jack, tetap memotong. Sersan mendekat | Prajurit muda tidak bicara dan tidak melihat ke badan itu. Kapten membentak dia supaya cepat. Dua urat putus. Di helai terakhir baru muka Jack: mata terbuka, kepalannya, napas yang habis, meronta. Pisaunya terangkat, talinya putus sendiri |
+| 6 · Jatuh | Di dalam air dia hampir diam di tempat, dan simpulnya mengunci | Arusnya besar dan kelihatan: dasar sungai lewat di sampingnya, tiap saat dia terdorong sedikit, dan naik ke permukaan itu berat |
+| 7 · Asap | Dia menggulung tali di lengannya. Kapten menembaki ujung tali, dan pelurunya merobek lengan bajunya | Sesudah satu tarikan napas dan salvo pertama dia menyelam dalam dan melepas jeratnya di bawah. Dia berenang ke tepi, tapi arusnya membawa dia ke hilir. Kapten cuma melihat talinya, dan menembaki jerat yang sudah kosong |
+| 8 · Bibir | Talinya tersangkut menahan dia di bibir. Kapten turun memungut talinya, dan mereka bicara | Dihapus semua. Di ujung sungai Jack muncul sekali lagi untuk menarik napas, berenang menjauh, dan langsung jatuh di air terjun |
+| 9 · Hilang | Lingkaran kosong di tangan kapten, lalu satu tangan di batu basah di balik air terjun | Berhenti di jatuhnya. Dia baru bangun di scene 4 |
+
+- **Suara.** Tidak perlu rekaman baru, semuanya sudah ada di `lolos/ucapan.json`: `k_apalagi`, `s_hidup`, `k_tembak`, `k_tali`, `s_mana`, `j_hirup`, `j_batuk`, `j_napas`. Yang tidak dipakai lagi: `m_hidup`, `m_gerak`, `s_lama`. Yang pindah ke scene 5: `k_dapat`,
+  `j_anak`.
+- **Batas bayangannya pindah.** Sekarang seluruh scene 3 sungguhan. Bayangannya baru mulai waktu Jack bangun di gua, di gambar pertama scene 4.
+
 ## Idenya
 
 Subuh itu istrinya benar-benar menyusul ke jembatan. Dia berteriak dari ujung barat: "JACK! BUNGAAA..." dan kalimatnya tidak selesai. Jack dan penonton mengira yang terburuk.
