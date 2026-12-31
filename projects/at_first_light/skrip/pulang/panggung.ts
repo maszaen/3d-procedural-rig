@@ -60,7 +60,7 @@ export const lieLamp = (at: { x: number; y: number; z: number }) => v(at.x - 0.5
 export const calm = (fn: (t: number) => T.Vector3, w = 9) => (t: number) => { const from = show.shots.filter((q) => q.from <= t + 1e-3).pop()?.from ?? 0, o = v(0, 0, 0); for (let i = -4; i <= 4; i++) o.add(fn(Math.max(from + 0.1, t + (i / 4) * w))); return o.multiplyScalar(1 / 9); };
 /** Yang tidak sedang bermain diparkir di sini. */
 export const AWAY = 1000;
-const person = (id: string, look: string, scale: number, seed: number) => stage.person(id, { look, x: AWAY, z: seed * 3, yaw: 0, scale, seed, stride: 3, spot: false });
+const person = (id: string, look: string, scale: number, seed: number) => stage.person(id, { look, x: AWAY, z: seed * 3, yaw: 0, scale, seed, stride: 3, spot: false, surface: id === 'bunga' ? undefined : (x, z) => (x > AWAY - 200 ? 0 : floorAt(x, z)) });
 export const jack = person('jack', 'farmer_jack', 1, 1);
 export const hunter = person('pemburu', 'cave_hunter', 1.02, 5);
 export const wife = person('istri', 'farmer_wife', 0.95, 5);

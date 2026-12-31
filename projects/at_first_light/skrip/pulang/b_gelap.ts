@@ -51,9 +51,9 @@ show.shot('meraba', WALL, {
   const near = (n: number, reach: number): [number, number] => { const s = s0 + (n * PACE) / 24; return [s, gua.beside(s, 'L', reach)]; };
   start(f(-0.5), ...near(0, 0.6)); soaked(f(0), f(WALL), 0.8);
   jack.look(f(-0.5), 'takut.3', 1, { sweat: 0 }, 'cut').gaze(f(-0.5), (t) => gua.at(here(t) + 5, gua.beside(here(t), 'L', 1), 1.1), 0.4, 0.1);
-  travel(jack, f(-0.5), gua.way(near(0, 0.6), near(26, 0.55), near(60, 0.5), near(HIT - 7, 0.16), near(HIT + 1, 0.12), near(HIT + 20, 0.56), near(WALL + 30, 0.55)), { speed: (t) => PACE * (1 - 0.45 * Math.exp(-(((t - f(HIT + 8)) / 13) ** 2))), rolling: true, low: 0.3, sway: 1.9, swing: 0, floor: gua.floor, until: f(WALL + 1) });
-  const wall = (t: number) => { const { pelvis } = jack.lastFrame(t)!, { s, side } = gua.where(pelvis.x, pelvis.z); return gua.wall(s + 0.34, 'L', 1.22, 0.012, side); };
-  feelWall(jack, 'L', f(-1), f(HIT - 3), wall, { in: 0, out: 7 }); feelWall(jack, 'L', f(HIT + 26), f(WALL + 1), wall, { in: 14, out: 0 });
+  travel(jack, f(-0.5), gua.way(near(0, 0.6), near(26, 0.55), near(60, 0.5), near(HIT - 7, 0.16), near(HIT + 1, 0.12), near(HIT + 20, 0.52), near(HIT + 44, 0.44), near(WALL + 30, 0.44)), { speed: (t) => PACE * (1 - 0.45 * Math.exp(-(((t - f(HIT + 8)) / 13) ** 2))), rolling: true, low: 0.3, sway: 1.9, swing: 0, floor: gua.floor, until: f(WALL + 1) });
+  const wall = (t: number) => { const { pelvis } = jack.lastFrame(Math.max(f(0), t))!, { s, side } = gua.where(pelvis.x, pelvis.z); return gua.wall(s + 0.34, 'L', 1.22, 0.012, side); };
+  feelWall(jack, 'L', f(-0.5), f(HIT - 3), wall, { in: 0, out: 7 }); feelWall(jack, 'L', f(HIT + 26), f(WALL + 1), wall, { in: 14, out: 0 });
   graze(jack, f(HIT), 'L', 1.15); jack.look(f(HIT), 'sakit.5', 3, plain).look(f(HIT + 18), 'takut.3', 12, plain); cue(f(HIT), 'bahu batu', 1);
   hold(f(-14), f(WALL + 1), 'R'); breathe(jack, f(-12), f(WALL + 1), { rate: 36, deep: 1 });
   stage.footsteps(jack, 'langkah batu', f(0), f(WALL), 0.8); cue(f(4), 'telapak dinding', 0.6);
@@ -75,7 +75,7 @@ show.shot('kening', OUCH, {
   travel(jack, f(-0.5), gua.way([s1, 0.1], [ROCK - 2, 0.08], [ROCK + 3, 0.05]), { speed: V2, rolling: true, low: 0.2, sway: 1.6, swing: 0, floor: gua.floor, until: f(70) });
   // Kepalanya sampai di batunya di frame ini.
   let hit = f(10); while (hit < f(68) && here(hit) < ROCK - 0.3) hit += 0.5;
-  jack.pin('R', f(-1), hit - 4, (t) => gua.at(here(t) + 0.5, -0.2, 1.12).add(v(0, 0.05 * Math.sin(t * 0.23), 0)), { in: 0, out: 8, by: 'palm' }).hand(f(-0.5), 'R', 'buka', 1, { flex: -34, spread: 9 }, 'cut');
+  jack.pin('R', f(-0.5), hit - 4, (t) => gua.at(here(t) + 0.5, -0.2, 1.12).add(v(0, 0.05 * Math.sin(t * 0.23), 0)), { in: 0, out: 8, by: 'palm' }).hand(f(-0.5), 'R', 'buka', 1, { flex: -34, spread: 9 }, 'cut');
   hold(f(-14), f(OUCH + 1), 'L');
   const bump = conk(jack, hit, { hand: 'R', hold: 46, hard: 1.1 });
   jack.look(hit, 'sakit.5', 2, plain).look(hit + 44, 'kesal.1', 10, { mouthOpen: 0.1 }); cue(hit, 'kening batu', 1); cue(hit + 3, 'j aduh', 0.8);
@@ -104,8 +104,8 @@ show.shot('tersungkur', DOWN, {
   jack.look(f(-0.5), 'takut.3', 1, plain, 'cut').gaze(f(-0.5), (t) => gua.at(here(t) + 5, 0, 0.9), 0.3, 0.1);
   travel(jack, f(-0.5), gua.way([s2, 0.1], [s2 + 3, -0.05], [s2 + 9, 0]), { speed: 2.6, rolling: true, low: 0.34, sway: 2.2, swing: [0, 0.9], floor: gua.floor, until: f(FALL + 6) });
   hold(f(-14), f(FALL + 4), 'L');
-  const trip = tripDown(jack, f(FALL), { guard: 'L', stay: 84, floor: gua.floor, raise: FACE - FALL + 4 });
-  bottle.grab(f(FALL), f(RISE + 60), 'L', { off: [0, 0.085, 0.004], ease: 1 }); jack.hand(f(FALL), 'L', 'genggam', 4, { roll: 30, flex: 10 });
+  const trip = tripDown(jack, f(FALL), { guard: 'L', stay: RISE - FALL - 37, floor: gua.floor, raise: FACE - FALL + 4 });
+  bottle.grab(f(FALL), f(RISE + 60), 'L', { off: [0, 0.085, 0.004], ease: 1 }); jack.pin('L', f(RISE - 26), f(DOWN + 1), (t) => jack.part('chest', t, [0.02, -0.2, 0.205]), { space: 'world', in: 10, out: 0, by: 'palm' }); jack.hand(f(FALL), 'L', 'genggam', 4, { roll: 30, flex: 10 });
   jack.look(trip.knees - 4, 'sakit.5', 3, plain).look(trip.still, 'sakit.5', 8, { ...plain, mouthOpen: 0.4 }).gaze(trip.still - 6, null, 0, 8);
   cue(trip.knees, 'lutut batu', 1); cue(trip.hand, 'telapak basah', 1); cue(trip.hand + 1, 'badan batu', 0.8);
   // Napasnya saja. Lalu ia melihat apa yang masih digenggamnya.

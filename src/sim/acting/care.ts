@@ -86,7 +86,7 @@ export function coverMouth(h: Human, t0: number, t1: number, o: { hands?: 'A' | 
     h.pin(side, t0 + 2 * i, t1 + 2 * i, (t) => h.part('head', t, [0.028 * k, -0.118 - 0.012 * i, 0.205 + 0.026 * i]), { space: 'world', by: 'palm', in: into, out: o.out ?? 16 });
     h.hand(t0 + 2 * i, side, 'rata', into, { roll: two ? 70 : 52, flex: two ? 30 : 40, spread: 2 }).hand(t1 + 2 * i, side, 'santai', o.out ?? 16);
     // Sikunya jatuh di depan dadanya, bukan melebar ke samping.
-    h.pose(t0 + 2 * i, { [side === 'L' ? 'le' : 're']: two ? -60 : -42 }, into, 'soft').pose(t1 + 2 * i, { [side === 'L' ? 'le' : 're']: 0 }, o.out ?? 16, 'soft');
+    h.pose(t0 + 2 * i, { [side === 'L' ? 'le' : 're']: two ? -46 : -36 }, into, 'soft').pose(t1 + 2 * i, { [side === 'L' ? 'le' : 're']: 0 }, o.out ?? 16, 'soft');
   });
   note(h, t0, 'menutup mulutnya', two ? 'dua tangan bertumpuk' : `tangan ${sides[0] === 'L' ? 'kiri' : 'kanan'}`);
   return { from: t0, to: t1 };
@@ -129,7 +129,7 @@ export function conk(h: Human, t: number, o: { hand?: Side; hold?: number; hard?
     { t: hold + 6, pelvis: [0, 0.94, -0.02], bend: 7, [back]: { at: [x(back), y, 0.02], heel: 0, turn: 0, lift: 0.05 }, [front]: { at: [x(front), y, 0.1], heel: 0 } }, { t: hold + 9 },
   ], { in: 2, arms: [side === 'L' ? 0 : 0.5, side === 'R' ? 0 : 0.5] });
   h.kick(t, 'hp', 24 * hard, 1.9, 7).kick(t + 1, 'hr', -5 * sign(side), 1.8, 9);
-  h.pin(side, t + 4, t + hold, (q) => h.part('head', q, [-0.03 * -sign(side), 0.085, 0.158]), { space: 'world', by: 'palm', in: 6, out: 12 }).hand(t + 2, side, 'santai', 6, { roll: -20, flex: 12 }).pose(t + 9, { hp: -14 }, 10, 'soft').pose(t + hold - 6, { hp: 0 }, 16, 'soft');
+  h.pin(side, t + 4, t + hold, (q) => h.part('head', q, [0.03 * sign(side), 0.085, 0.2]), { space: 'world', by: 'palm', in: 6, out: 12 }).hand(t + 2, side, 'santai', 6, { roll: -20, flex: 12 }).pose(t + 9, { hp: -14 }, 10, 'soft').pose(t + hold - 6, { hp: 0 }, 16, 'soft');
   note(h, t, 'keningnya terbentur', 'terhentak ke belakang, lalu memegang keningnya');
   return { from: t, to: t + hold + 9 };
 }

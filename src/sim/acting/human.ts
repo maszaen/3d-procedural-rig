@@ -372,6 +372,8 @@ export class Human {
     if (k.end < t - 0.01 && BODILY.some((b) => Math.abs(this.body.ch[b].at(t) - this.body.ch[b].at(k.end + 0.01)) > 1e-3)) return null;
     return k.take.at(Math.min(t, k.end));
   }
+  /** Badannya di frame `t` sedang mengikuti sebuah rekaman gerak. Salah = sudah milik posenya lagi. */
+  playing(t: number) { return !!this.performing(t); }
   /** Rekaman yang sedang berlaku di frame `t`, dan bobotnya. */
   private performing(t: number): { w: number; q: TakeFrame; arms: [number, number]; scale: number; limp: number } | null {
     for (let i = this.takes.length - 1; i >= 0; i--) {

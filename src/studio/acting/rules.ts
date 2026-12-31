@@ -29,12 +29,16 @@ export interface RuleOpts<Id extends string = string> {
   seenOnly?: boolean | ((id: string, t: number) => boolean);
   /** Badannya sedang tidak bertumpu: tergantung, jatuh, berenang. Pijakan, jatuh, dan perpindahannya diuji sendiri oleh filmnya, dan tarikan airnya boleh menggeser tangannya sedikit. */
   free?: (id: string, t: number) => boolean;
+  /** Tanahnya naik turun (gua, lereng, tangga): tinggi badannya diukur dari `surface` di bawahnya, jadi berjalan menurun tidak dikira jatuh. */
+  hilly?: boolean;
   /** Gerak pusat massa yang diukur dari referensi eksternal. Uji loncatan kepala relatif terhadap lintasan itu. */
   referencePosition?: (id: string, t: number) => T.Vector3 | undefined;
 }
 export type Verdict = [ok: boolean, name: string, detail: string];
 
-const AWAY = 30, some = (l: string[]) => [...new Set(l)].slice(0, 6).join(', ');
+/** Berapa contoh yang ditulis tiap aturan. RIGMO_RINCI=60 menulis semuanya. */
+const SHOWN = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.RIGMO_RINCI ?? 6);
+const AWAY = 30, some = (l: string[]) => [...new Set(l)].slice(0, SHOWN).join(', ');
 
 /**
  * Semua orang berdiri di tanah map yang sebenarnya, bukan cuma di lantai yang ditulis film. Dengan ini orang yang melayang atau terbenam
@@ -152,7 +156,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
     if (still.has(h.id)) continue;
     let top = NaN, from = 0, prev = NaN;
     for (let t = A; t <= B; t += 0.5) {
-      const y = t < B && !away(h, t) ? own(h, h.part('pelvis', t), t).y : NaN;
+      const p = t < B && !away(h, t) ? own(h, h.part('pelvis', t), t) : null, y = p ? p.y - (o.hilly && h.surface ? h.surface(p.x, p.z, h.get('y', t)) : 0) : NaN;
       if (y < prev - 1e-4 && prev - y < 0.6) { if (Number.isNaN(top)) { top = prev; from = t - 0.5; } } else {
         const drop = top - prev, g = (2 * drop) / (sec(t - 0.5) - sec(from)) ** 2;
         if (drop > 0.6 && !calm.has(show.shotAt(from).name) && !free(h, from) && !off(h, from)) { falls++; if (g < 6) floaty.push(`${h.id} ${show.shotAt(from).name} ${g.toFixed(1)} m/dtk2`); }
@@ -191,7 +195,7 @@ export function* filmRules<Id extends string>(stage: Stage<Id>, o: RuleOpts<Id> 
         old = [...now, ...hands, bones[0][2]]; take = gone;
       }
     }
-    const worst = (m: Map<string, number>, unit: string) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} (${unit === 'cm' ? (v * (v < 1 ? 100 : 1)).toFixed(1) : v.toFixed(0)} ${unit})`).join(', ');
+    const worst = (m: Map<string, number>, unit: string) => [...m].sort((a, b) => b[1] - a[1]).slice(0, SHOWN).map(([k, v]) => `${k} (${unit === 'cm' ? (v * (v < 1 ? 100 : 1)).toFixed(1) : v.toFixed(0)} ${unit})`).join(', ');
     yield [!through.size, 'badan tidak menembus benda padat atau kepalanya sendiri', through.size ? `${through.size} kali: ${worst(through, 'cm')}` : ''];
     yield [!blind.size, 'tatapan sampai ke sasarannya', blind.size ? `${blind.size} kali: ${worst(blind, 'derajat')}` : ''];
     yield [!loose.size, 'tangan benar-benar di pegangannya', loose.size ? `${loose.size} kali: ${worst(loose, 'cm')}` : ''];

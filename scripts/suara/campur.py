@@ -30,6 +30,7 @@ from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 import efek
 from efek import mix, norm, pitch
+from gua import gema
 
 R, FPS = 44100, 24
 AUDIO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/audio'))
@@ -174,7 +175,7 @@ ISYARAT = {
 #: Yang bunyinya memuncak di tengah dimajukan, detik.
 LEAD = {'angin': 0.7, 'kaget': 0.16, 'wus': 0.11, 'kretek': 0.13, 'petok kaget': 0.06, 'tos': 0.34, 'cup': 0.05, 'jilat': 0.1}
 #: Musik perpustakaan: ketukan pertama (detik) dan ketukan per menit, supaya potongannya mulai tepat di ketukan.
-LAGU = {'market_morning': (0.24, 103.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9), 'bedside_lullaby': (0.1, 60.0), 'night_sneak': (0.0, 60.0), 'bridge_chase': (0.0, 150.0), 'begging_cello': (0.0, 6000.0), 'bedside_guitar': (0.0, 6000.0), 'stealth_heartbeat': (0.0, 60.0), 'low_strings_surrounded': (0.0, 6000.0)}
+LAGU = {'market_morning': (0.24, 103.0), 'night_road': (0.78, 75.0), 'sneaky_plan': (0.53, 102.5), 'rubber_tension': (0.56, 100.0), 'silly_romance': (0.34, 160.0), 'egg_battle': (0.27, 120.0), 'freedom_parade': (0.21, 118.0), 'angry_mob': (0.25, 169.5), 'wild_chase': (0.51, 113.5), 'cozy_relief': (0.57, 95.0), 'dawn_dread': (0.39, 158.9), 'bedside_lullaby': (0.1, 60.0), 'night_sneak': (0.0, 60.0), 'bridge_chase': (0.0, 150.0), 'begging_cello': (0.0, 6000.0), 'bedside_guitar': (0.0, 6000.0), 'stealth_heartbeat': (0.0, 60.0), 'low_strings_surrounded': (0.0, 6000.0)}
 
 
 def follow(x, up, down):
@@ -340,9 +341,10 @@ class Mix:
 
     def music(self, score):
         """`score` = [(mulai, selesai, musik, detik di dalam musik, kuat, fade masuk, fade keluar), …]. Mulai di ketukan, berhenti
-        tepat di leluconnya. Detik −1 = akhir musiknya jatuh di akhir potongan. Kuat boleh berupa [[frame, kuat], …]."""
+        tepat di leluconnya. Detik −1 = akhir musiknya jatuh di akhir potongan. Kuat boleh berupa [[frame, kuat], …]. Yang kedelapan,
+        kalau ada, mengolah potongannya: terdengar dari jauh, dari balik dinding."""
         songs = {}
-        for a, b, name, at, gain, up, down in score:
+        for a, b, name, at, gain, up, down, *how in score:
             if name not in songs:
                 x = read(f'{AUDIO}/music/{name}.mp3', 2)
                 songs[name] = x * (0.1 / rms(x[np.abs(x).max(1) > 0.01]))
@@ -350,6 +352,8 @@ class Mix:
             beat, d = 60 / bpm, (b - a) / FPS + down
             at = len(x) / R - d if at < 0 else first + round(max(0, at - first) / beat) * beat - 0.02
             s = x[int(max(0, at) * R):int((max(0, at) + d) * R)].copy()
+            for fn in how:
+                s = fn(s)
             n, m = int(up * R), int(down * R)
             s[:n] *= np.linspace(0, 1, n)[:, None] ** 0.7
             s[-m:] *= np.linspace(1, 0, m)[:, None] ** 1.3
@@ -360,6 +364,17 @@ class Mix:
             self.bus['musik'][i:i + len(s)] += (s * gain).astype(np.float32)
 
     # ───────── ruang dan hasil akhir ─────────
+    def space(self, a, b, d=1.8, wet=0.4, dark=2600, of=('efek', 'ucapan'), tail=0.2):
+        """Di antara frame `a` dan `b` semuanya bergema `d` detik: gua, gudang kosong, gereja. Dipanggil sesudah semua bunyinya ditaruh.
+        Waktu gambarnya pindah tempat gemanya ikut hilang dalam `tail` detik."""
+        i, j = int(a / FPS * R), min(self.n, int(b / FPS * R))
+        last, room = min(self.n, j + int(tail * R)), gema(d, dark)
+        for k in of:
+            for c in (0, 1):
+                y = signal.oaconvolve(edge(self.bus[k][i:j, c].astype(np.float64), 0.004, 0.004), room[:, c])[:last - i]
+                y[j - i:] *= np.linspace(1, 0, last - j) ** 1.5
+                self.bus[k][i:last, c] += (wet * y).astype(np.float32)
+
     def loudness(self, x):
         p = os.path.join(self.work, 'ukur.wav')
         sf.write(p, x, R)

@@ -31,20 +31,20 @@ show.shot('kemah', LEN, {
   const N = f(-0.5);
   /* ───────── Pemburu: duduk di apinya, meraut kayu ───────── */
   hunter.pose(N, { ...flat, x: FEET.x, z: FEET.z, y: FEET.y, yaw: FACING, ...sit(hunter, { seat: SEAT.y - FEET.y + 0.4, back: 0.44, wide: 0.15 }), bend: 17, hp: -9 }, 1, 'cut').look(N, 'tenang', 1, {}, 'cut');
-  const HEAR = f(62), carve = whittle(hunter, f(-1), HEAR + 16, { every: 21, out: 12 }); carve.cuts.forEach((t) => t < HEAR && cue(t, 'raut kayu', 0.5));
+  const HEAR = f(62), carve = whittle(hunter, f(-0.5), HEAR + 16, { every: 21, out: 12 }); carve.cuts.forEach((t) => t < HEAR && cue(t, 'raut kayu', 0.5));
   prop(stick, (t) => (t < f(-1) || t >= f(LEN) ? null : t < HEAR + 18 ? carve.wood(t) : { p: PUT.clone(), q: new T.Quaternion().setFromEuler(new T.Euler(0.2, 0.4, 1.5)) }));
   prop(knife, (t) => (t < f(-1) || t >= f(LEN) ? null : t < HEAR + 18 ? carve.knife(t) : { p: PUT.clone().add(v(0.05, 0.01, 0.06)), q: new T.Quaternion().setFromEuler(new T.Euler(0, 1.1, 1.57)) }));
   // Langkah kaki. Matanya dulu, baru kepalanya. Pisaunya berhenti, dan ia tidak kaget.
   hunter.gaze(HEAR, head(jack), 0.2, 5).gaze(HEAR + 7, head(jack), 0.9, 12).pose(HEAR + 6, { hp: 0, bend: 10 }, 14, 'soft').look(HEAR + 8, 'selidik.1', 12);
   for (const side of ['L', 'R'] as const) hunter.pin(side, HEAR + 14, HEAR + 34, () => PUT.clone().add(v(side === 'L' ? 0.02 : 0.06, 0.04, 0)), { in: 10, out: 10, by: 'palm' }).hand(HEAR + 22, side, 'buka', 8);
   const TAKE = HEAR + 44, lampGrip = () => LAMP0.clone().add(v(0, 0.36, 0));
-  hunter.pin('L', TAKE - 14, TAKE + 5, lampGrip, { in: 13, out: 8, by: 'palm', along: () => v(1, 0, 0) }).hand(TAKE - 14, 'L', 'buka', 9).hand(TAKE - 2, 'L', 'genggam', 5).pose(TAKE - 14, { bend: 27, side: 7 }, 13, 'soft').pose(TAKE + 4, { side: 0 }, 14, 'soft').pose(TAKE + 40, { bend: 6, hp: 0 }, 20, 'soft');
+  hunter.pin('L', TAKE - 14, TAKE + 5, lampGrip, { in: 13, out: 8, by: 'palm', along: () => v(1, 0, 0) }).hand(TAKE - 14, 'L', 'buka', 9).hand(TAKE - 2, 'L', 'genggam', 5).pose(TAKE - 14, { bend: 27, side: 7 }, 13, 'soft').pose(TAKE + 5, { side: 0, bend: 0 }, 2, 'soft').pose(TAKE + 40, { bend: 6, hp: 0 }, 20, 'soft');
   lampu.stand(f(-2), TAKE, LAMP0, 30).carry(TAKE, f(GIVE + 8), hunter, 'L');
   const up = getUp(hunter, TAKE + 5, { slow: 1.35 }), walk = travel(hunter, up.to - 3, gua.way([687.9, -0.25], H), { speed: 0.95, swing: 0, floor: gua.floor, turn: (() => { const a = gua.spot(...H), b = gua.spot(...J); return (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI; })(), swivel: 150, out: 8 });
   stage.footsteps(hunter, 'langkah tua', up.to, walk.to, 0.6); cue(TAKE, 'lampu besi', 0.8);
   // Lampunya naik ke muka orang itu, turun ke lehernya, ke botolnya, lalu turun.
-  const RAISE = f(WHO - 28), spot = (t: number) => { const a = gua.at(H[0] - 0.33, H[1] - 0.42, 1.6), b = gua.at(H[0] - 0.36, H[1] - 0.42, 1.42), c = gua.at(H[0] - 0.3, H[1] - 0.4, 1.22); return a.lerp(b, ramp(f(NECK - 6), f(NECK + 14), t)).lerp(c, ramp(f(NECK + 24), f(ASK - 8), t)); };
-  hunter.pin('L', RAISE, f(THINK + 20), spot, { in: 24, out: 26, along: () => v(0, 0, 1) }).look(f(WHO + 10), 'selidik.2', 12).look(f(NECK + 10), 'sadar.3', 12).look(f(ASK + 40), 'tenang', 18);
+  const RAISE = f(WHO - 28), spot = (t: number) => { const b = ramp(f(NECK - 6), f(NECK + 14), t), c = ramp(f(NECK + 24), f(ASK - 8), t); return hunter.part('chest', t, [0.36, 0.15 - 0.16 * b - 0.18 * c, 0.36 + 0.02 * b - 0.05 * c]); };
+  hunter.pin('L', RAISE, f(THINK + 20), spot, { space: 'world', in: 24, out: 26, along: () => v(0, 0, 1) }).look(f(WHO + 10), 'selidik.2', 12).look(f(NECK + 10), 'sadar.3', 12).look(f(ASK + 40), 'tenang', 18);
   hunter.gaze(f(NECK - 4), () => jack.part('chest', f(NECK), [0, 0.03, 0.12]), 0.8, 10).gaze(f(NECK + 28), () => jack.part('chest', f(NECK + 20), [0, -0.24, 0.14]), 0.75, 12).gaze(f(ASK + 4), head(jack), 0.95, 12);
   // Ia melihat botolnya sekali lagi, lalu orangnya. Tidak ada yang ditanyakannya.
   hunter.gaze(f(THINK + 6), () => jack.part('chest', f(NECK + 20), [0, -0.24, 0.14]), 0.7, 14).gaze(f(THINK + 34), head(jack), 0.95, 14).look(f(THINK + 30), 'sedih.1', 18).pose(f(THINK + 44), { hp: -7 }, 12, 'soft').pose(f(THINK + 58), { hp: 0 }, 14, 'soft');
@@ -55,7 +55,7 @@ show.shot('kemah', LEN, {
   stage.footsteps(jack, 'langkah batu', f(0), come.to, 0.7); soaked(f(0), f(GO + 40), 0.5);
   const guard = (a: number, b: number) => { jack.pin('L', a, b, (t) => jack.part('chest', t, [0.02, -0.2, 0.205]), { space: 'world', in: 8, out: 14, by: 'palm' }).hand(a, 'L', 'genggam', 8, { roll: 30, flex: 10 }); bottle.grab(a + 6, b - 6, 'L', { off: [0, 0.085, 0.004] }); };
   guard(f(-14), come.to + 6);
-  jack.gaze(f(4), () => FIRE.clone().add(v(0, 0.5, 0)), 0.9, 10).gaze(f(58), head(hunter), 0.85, 12);
+  jack.gaze(N, () => FIRE.clone().add(v(0, 0.5, 0)), 0.9, 0.1).gaze(f(58), head(hunter), 0.85, 12);
   // Lututnya hampir tidak kuat: ia menumpu di pahanya sendiri dan menarik napas.
   const lean = come.to + 2, thigh = (i: 'L' | 'R') => () => { const s = i === 'L' ? 1 : -1, p = gua.at(J[0] + 0.13, J[1] + 0.12 * s, 0.64); return p; };
   jack.pose(lean, { bend: 38, hp: 16, hip: 0.9 }, 18, 'soft'); for (const i of ['L', 'R'] as const) jack.pin(i, lean + 3, f(WHO - 26), thigh(i), { in: 14, out: 18, by: 'palm' }).hand(lean + 3, i, 'santai', 10, { roll: 50, flex: 30 });
@@ -68,7 +68,7 @@ show.shot('kemah', LEN, {
   guard(word(4) - 12, f(GIVE + 22)); jack.look(word(6), 'sedih.2', 12, plain).pose(word(4), { bend: 5, hp: 3 }, 16, 'soft');
 
   /* ───────── Lampunya pindah tangan ───────── */
-  const mid = (t: number) => gua.at(686.62, 0.05, 1.05).lerp(gua.at(686.4, 0.06, 1.0), ramp(f(GIVE + 42), f(GIVE + 62), t)), across = gua.at(686.5, 1).sub(gua.at(686.5, 0)).setY(0).normalize().toArray() as [number, number, number];
+  const mid = (t: number) => gua.at(686.56, 0.05, 1.05).lerp(gua.at(686.4, 0.06, 1.0), ramp(f(GIVE + 42), f(GIVE + 62), t)), across = gua.at(686.5, 1).sub(gua.at(686.5, 0)).setY(0).normalize().toArray() as [number, number, number];
   const pass = passOver(hunter, jack, { offer: f(GIVE), meet: f(GIVE + 36), give: f(GIVE + 52), at: mid, along: across, from: 'L', to: 'R' });
   lampu.at(f(GIVE + 8), f(GIVE + 51), mid, across, 12).carry(f(GIVE + 51), 1e6, jack, 'R', { ease: 3 }); cue(f(GIVE + 38), 'lampu besi', 0.6); void pass;
   say(f(GIVE + 6), 'h_bawa', { nod: 0.3 }); hunter.look(f(GIVE + 4), 'tenang', 10).pose(on(f(GIVE + 6), 'h_bawa', 1), { hr: 7, hp: 4 }, 12, 'soft').pose(on(f(GIVE + 6), 'h_bawa', 4) + 8, { hr: 0, hp: 0 }, 14, 'soft');

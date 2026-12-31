@@ -45,7 +45,8 @@ function elbow(root: T.Vector3, to: T.Vector3, a: number, b: number, pole: T.Vec
  * kakinya baru dihitung waktu panggungnya dibuka, jadi `frameOf` belum bisa dipakai di sini.
  */
 export function bodyNow(h: Human, t: number): TakeFrame {
-  const q = h.lastFrame(t);
+  // Rekaman yang sudah lama habis bukan sikapnya lagi: punggung dan kepalanya sudah kembali ke posenya.
+  const q = h.playing(t) ? h.lastFrame(t) : null;
   if (q) return copyFrame(q);
   const g = new Human('bayangan', { ...h.home }), pose: Record<string, number> = {};
   for (const k of Object.keys(h.body.ch) as BodyKey[]) pose[k] = h.body.ch[k].at(t);
@@ -180,7 +181,7 @@ export function crumple(h: Human, t0: number, o: CrumpleOpts = {}): Crumple {
     play = new BodyTake(t0, s); const a = Math.max(mark.head, mark.hits) - t0 + 2, b = Math.min(frames, a + 20);
     for (let n = 0; n <= frames; n++) { const u = smoothstep(a, b, n); play.push(u > 0 ? mixFrames(take.at(t0 + n), o.into, u) : take.at(t0 + n)); }
   }
-  h.perform(play, { in: 1, out: 6, arms: [1, 1], limbs: o.reaching ? 0 : 5, hold: true, limp: { until: 1e7, out: 1 } });
+  h.perform(play, { in: 4, out: 6, arms: [1, 1], limbs: o.reaching ? 0 : 5, hold: true, limp: { until: 1e7, out: 1 } });
   note(h, t0, 'pingsan', `rebah ke sisi ${side === 'R' ? 'kanan' : 'kiri'}, satu lengan terulur`);
   return { from: t0, to: play.to, ...mark, at: (t) => play.at(t), end: play.at(play.to) };
 }

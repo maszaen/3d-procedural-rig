@@ -18,8 +18,8 @@ function run(name: string, f: (n: number) => number, len: number, road: Road, s0
   const speed = o.speed ?? 3.3, side = o.side ?? 0, [x, z] = road.spot(s0, side), far = (speed * (len + 4)) / 24;
   jack.pose(f(-0.5), { ...flat, x, z, y: road.floor(x, z), yaw: road.yaw(s0) }, 1, 'cut').look(f(-0.5), 'takut.3', 1, { ...plain, mouthOpen: 0.2, browTiltL: 0.12, browTiltR: 0.12 }, 'cut').gaze(f(-0.5), (t) => road.at(road.along(jack, t) + 8, side, 1.1), 0.4, 0.1).hand(f(-0.5), 'A', 'santai', 1, {}, 'cut');
   travel(jack, f(-0.5), road.way(...Array.from({ length: 7 }, (_, i): [number, number] => [s0 + ((far + 6) * i) / 6, side])), { speed, rolling: true, low: o.low ?? 0.2, sway: 1.4, swing: 0, floor: road.floor, until: f(len) + 1 });
-  lampArm(jack, 'R', f(-1), f(len) + 1, { how: o.how, in: 0, out: 0 });
-  if (o.guard ?? true) { jack.pin('L', f(-1), f(len) + 1, (t) => jack.part('chest', t, [0.02, -0.2, 0.205]), { space: 'world', in: 0, out: 0, by: 'palm' }).hand(f(-0.5), 'L', 'genggam', 1, { roll: 30, flex: 10 }, 'cut'); bottle.grab(f(-1), f(len) + 1, 'L', { off: [0, 0.085, 0.004], ease: 0.5 }); }
+  lampArm(jack, 'R', f(-0.5), f(len) + 1, { how: o.how, in: 0, out: 0 });
+  if (o.guard ?? true) { jack.pin('L', f(-0.5), f(len) + 1, (t) => jack.part('chest', t, [0.02, -0.2, 0.205]), { space: 'world', in: 0, out: 0, by: 'palm' }).hand(f(-0.5), 'L', 'genggam', 1, { roll: 30, flex: 10 }, 'cut'); bottle.grab(f(-0.5), f(len) + 1, 'L', { off: [0, 0.085, 0.004], ease: 0.5 }); }
   breathe(jack, f(-12), f(len) + 1, { rate: 34, deep: 1 }); stage.footsteps(jack, o.step ?? 'langkah batu', f(0), f(len), 0.7); soaked(f(0), f(len), 0.35); void name;
   return (t: number) => road.along(jack, t);
 }

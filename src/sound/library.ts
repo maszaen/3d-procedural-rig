@@ -174,6 +174,7 @@ export const RECORDINGS = {
   begging_cello: { shelf: 'Music', file: 'music/begging_cello.mp3', name: 'Begging Cello', about: 'One close cello, broken phrases with long silences.', sec: 46, license: ELEVEN },
   bedside_guitar: { shelf: 'Music', file: 'music/bedside_guitar.mp3', name: 'Bedside Guitar', about: 'A slow lullaby on nylon strings, ends on one long chord.', sec: 44, license: ELEVEN },
   stealth_heartbeat: { shelf: 'Music', file: 'music/stealth_heartbeat.mp3', name: 'Stealth Heartbeat', about: 'A low drone and a muffled slow heartbeat, never lets go.', sec: 78, license: ELEVEN },
+  night_road: { shelf: 'Music', file: 'music/night_road.mp3', name: 'Night Road', about: 'Sad and always moving on: plucked bass alone, then a cello, then full strings, one warm last chord. 75 bpm.', sec: 60, license: ELEVEN },
   low_strings_surrounded: { shelf: 'Music', file: 'music/low_strings_surrounded.mp3', name: 'Surrounded', about: 'Heavy low strings, a lonely cello joins after half a minute.', sec: 54, license: ELEVEN },
 } satisfies Record<string, Recording>;
 export type RecordingId = keyof typeof RECORDINGS;

@@ -18,6 +18,8 @@ import { SNAP, WAKE } from '../projects/at_first_light/skrip/lolos/e_pisau';
 import { HIT, IN, OUT, WET } from '../projects/at_first_light/skrip/lolos/f_jatuh';
 import { FREE, HAUL, LIFT, REACH, SLIP, YANK } from '../projects/at_first_light/skrip/lolos/g_asap';
 import { CLUTCH, GONE, LB } from '../projects/at_first_light/skrip/lolos/h_arus';
+import { stage as homeward } from '../projects/at_first_light/skrip/pulang/panggung';
+import '../projects/at_first_light/skrip/pulang/set';
 import { DIM } from '../src/sim/dims';
 import { buildSpecTerrain } from '../src/sim/worlds';
 import '../projects/at_first_light/skrip/semalam/set';
@@ -29,6 +31,8 @@ const FILMS: Record<string, [stage: Stage, rules: RuleOpts, aloft: string[]]> = 
   lolos: [escape as unknown as Stage, { crowd: 0, seenOnly: (id, t) => id === 'jack' || !under(t), free: (id, t) => id === 'jack' && t >= TIP, aside: ['i_bangun', 'k_dapat', 'k_naik', 'k_koin', 'k_selamat', 's_lama', 'm_hidup', 'm_gerak', 'j_anak', 'j_tarik'] as never[] }, ['jack', 'sersan']],
   jembatan: [bridge as unknown as Stage, { crowd: 0 }, ['jack', 'sersan', 'rekrut']],
   semalam: [night as unknown as Stage, { crowd: 0, still: ['bunga'] }, ['@rumah']],
+  // Di lantai kamar ia jatuh pelan: kakinya masih menahan. Di gua tanahnya menurun terus.
+  pulang: [homeward as unknown as Stage, { crowd: 0, still: ['bunga'], hilly: true, calm: ['rumah'] }, ['bunga', 'istri', '@pintu', '@rumah']],
 };
 const job = process.env.RIGMO_ADEGAN;
 if (job) {
