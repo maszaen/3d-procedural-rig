@@ -6,7 +6,7 @@ import * as T from 'three';
 import type { LookLink } from '../look/runtime';
 import { sunDirection } from '../look/sun';
 import { mulberry32 } from './mathx';
-import { REACH, channelAt } from './redrockReach';
+import { REACH, channelAt, reachHeight } from './redrockReach';
 
 /** Jam air, detik: dipakai bersama oleh sinar, butiran, dan cahaya di dasar sungai. */
 export const riverClock = { value: 0 };
@@ -72,7 +72,8 @@ export function riverDepths(scene: T.Scene) {
     before.apply(this, args);
     if (!look || scene.overrideMaterial) return;
     args[2].getWorldPosition(eye);
-    const here = eye.x > REACH.x0 && eye.x < REACH.x1 && eye.z > REACH.z0 && eye.z < 58.5, level = here ? riverLevel(eye.x, eye.z) : -Infinity, depth = level - eye.y, wet = depth > 0;
+    // Di bawah dasarnya bukan air lagi: gua di balik air terjun lewat di sana.
+    const here = eye.x > REACH.x0 && eye.x < REACH.x1 && eye.z > REACH.z0 && eye.z < 58.5 && eye.y > reachHeight(eye.x, eye.z) - 0.4, level = here ? riverLevel(eye.x, eye.z) : -Infinity, depth = level - eye.y, wet = depth > 0;
     rays.visible = motes.visible = wet;
     if (!wet) { if (ours) { look.fog = null; look.sky.cover(0); ours = false; } return; }
     ours = true;

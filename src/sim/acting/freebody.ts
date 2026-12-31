@@ -63,6 +63,8 @@ export interface FreeBodyOpts {
   ties?: Tie[];
   /** Benda padat: kembaliannya geseran keluar untuk bola berjari-jari `r`, atau null. */
   solid?: (p: T.Vector3, r: number) => T.Vector3 | null;
+  /** Gesekan dengan benda padat itu: 0 = licin seperti di dalam air, 0,7 = baju di lantai kayu atau batu. */
+  rub?: number;
   /** Udara di sekitarnya ikut menahan. 0 = hampa. */
   drag?: number;
   /** Ayunannya di ujung tali mereda sendiri, bagian per detik: gesekan tali di baloknya. */
@@ -302,7 +304,15 @@ export class FreeBody {
       }
       this.trunk();
       this.apart();
-      if (o.solid) p.forEach((q, i) => { const out = o.solid!(q, RADIUS[i] * s); if (out) q.add(out); });
+      if (o.solid) p.forEach((q, i) => {
+        const out = o.solid!(q, RADIUS[i] * s);
+        if (!out) return;
+        q.add(out);
+        // Gesekan: geseran sejajar permukaannya ditahan sekuat tekanannya.
+        const press = out.length(); if (!o.rub || press < 1e-9) return;
+        const n = t4.copy(out).multiplyScalar(1 / press), slid = t5.subVectors(q, this.was[i]); slid.addScaledVector(n, -slid.dot(n));
+        const l = slid.length(); if (l > 1e-9) q.addScaledVector(slid, -Math.min(1, (o.rub * press) / l));
+      });
     }
   }
   private held(i: number) { return i <= SR && i !== H || i === QL || i === QR; }

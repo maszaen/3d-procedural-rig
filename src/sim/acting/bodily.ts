@@ -58,9 +58,9 @@ export function standing(h: Human, t: number): Stand {
   return { x: q.pelvis.x, y: q.floor, z: q.pelvis.z, yaw: q.yaw / DEG, pelvis: [0, q.pelvis.y - q.floor, 0], bend: e.x / DEG, L: sole(0), R: sole(1) };
 }
 
-/** Lengkung halus lewat angka-angka kunci, diam di kedua ujungnya. */
-function curve(ts: number[], vs: number[]) {
-  const n = ts.length, m = vs.map((_, i) => (i === 0 || i === n - 1 ? 0 : (() => { const a = (vs[i] - vs[i - 1]) / (ts[i] - ts[i - 1]), b = (vs[i + 1] - vs[i]) / (ts[i + 1] - ts[i]); return a * b <= 0 ? 0 : (2 * a * b) / (a + b); })()));
+/** Lengkung halus lewat angka-angka kunci, diam di kedua ujungnya. `m0` = laju di ujung awalnya, untuk gerak yang melanjutkan gerak lain. */
+export function curve(ts: number[], vs: number[], m0 = 0) {
+  const n = ts.length, m = vs.map((_, i) => (i === 0 ? (n > 1 ? m0 : 0) : i === n - 1 ? 0 : (() => { const a = (vs[i] - vs[i - 1]) / (ts[i] - ts[i - 1]), b = (vs[i + 1] - vs[i]) / (ts[i + 1] - ts[i]); return a * b <= 0 ? 0 : (2 * a * b) / (a + b); })()));
   return (t: number) => {
     if (t <= ts[0]) return vs[0];
     if (t >= ts[n - 1]) return vs[n - 1];

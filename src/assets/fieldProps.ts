@@ -172,6 +172,19 @@ export function medicineBottle({ liquid = 0xb8541c, glass: tint = 0xcfe9e2, name
   return hung;
 }
 
+/**
+ * Botol obat yang dibuka dan diminum: isinya turun mengikuti `pour(sisa, miring)`, dan gabusnya benda sendiri. Asalnya di lehernya seperti
+ * `medicineBottle`; mulutnya 0,5 cm di atasnya, tengah badannya 5,5 cm di bawahnya.
+ */
+export function openBottle(look: BottleLook = {}) {
+  const o = medicineBottle({ ...look, left: 0, open: true, cord: 0 }), y = -0.098, R = 0.0265, deep = 0.041, cork = new Toy(0.0018).lathe(toon(0xc79a63), [[0, 0], [R * 0.4, 0], [R * 0.46, 0.018], [0, 0.02]]).done(), wet = toon(look.liquid ?? 0xb8541c), liquid = new T.Mesh(new T.CylinderGeometry(R * 0.89, R * 0.87, 1, 30, 1), wet);
+  o.add(liquid); let shown = -1;
+  /** `left` 1 = penuh, 0 = kosong. */
+  const pour = (left: number) => { if (left === shown) return; shown = left; liquid.visible = left > 0.012; const h = Math.max(0.001, deep * left); liquid.scale.y = h; liquid.position.y = y + 0.005 + h / 2; };
+  pour(look.left ?? 1);
+  return { o, cork, pour, /** letak gabusnya selagi terpasang, dari lehernya */ seat: [0, 0, 0] as P3 };
+}
+
 /** Balok kayu kasar, panjangnya sepanjang z, tengahnya di asal. */
 export function timber(len: number, w = 0.16, h = 0.16, seed = 4, color = 0x9b7044) {
   const g = new T.Group(), make = (grow: number) => {

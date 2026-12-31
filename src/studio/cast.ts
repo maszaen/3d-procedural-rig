@@ -72,6 +72,8 @@ export const CAST: Look[] = [
     face:{lashes:true, brow:'#3f2417'} },
   { id:'farmer_bunga', name:'Bunga', role:'Daughter of Jack, 6', outfit:'Cream nightgown, two braids with red ribbons', shirt:'#eadfc6', trim:'#c8402f', pants:'#eadfc6', hair:'#744326', skin:'#e8b48f', scale:0.66,
     face:{lashes:true, freckles:true, brow:'#5a3420'} },
+  { id:'cave_hunter', name:'Hunter', role:'Lives Alone in the Cave behind the Falls', outfit:'Hide coat lined with fur, fur cap with a ringed tail', shirt:'#80603f', trim:'#5e4229', pants:'#54463a', hair:'#8f8576', skin:'#c9946c', scale:1.03,
+    face:{jaw:'#8d8274', beard:'#978c7d', mustache:'#a89d8d', brow:'#6f6558'} },
   { id:'redrock_captain', name:'Captain', role:'Commander of Fort Redrock', outfit:'Dark green coat with gold trim and shoulder boards, officer hat, cream gloves', shirt:'#3e5f52', trim:'#20352d', pants:'#3c4843', hair:'#8b8378', skin:'#e3b391', scale:1.05,
     face:{mustache:'#7c7469', handlebar:true, brow:'#6a6258'} },
   { id:'redrock_sergeant', body:'muscular', name:'Sergeant', role:'Sergeant of the Redrock Guard', outfit:'Green uniform, gold sleeve stripes, guard cap', shirt:'#4d7061', trim:'#2c443a', pants:'#454f4a', hair:'#5b3a24', skin:'#d29a74', scale:1.1,

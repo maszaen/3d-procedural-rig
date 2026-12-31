@@ -12,7 +12,7 @@ import { clamp, mulberry32 } from '../sim/mathx';
 
 type Spot = T.Vector3 | (() => T.Vector3);
 type Path = (t: number) => T.Vector3 | null;
-export interface WaterFxOpts { /** tinggi muka air di titik itu */ level: (x: number, z: number) => number; /** laju arus ke +z, m/dtk */ flow?: (z: number) => number; /** seberapa jalan arusnya di titik itu, 0..1: di balik batu airnya tenang */ open?: (x: number, z: number) => number; /** airnya habis di z ini: riak tidak lewat dari sini */ end?: number; /** mulai z ini muka airnya melengkung turun ke air terjun, `bend` meter per meter kuadrat */ brink?: { z: number; bend: number }; seed?: number; most?: number }
+export interface WaterFxOpts { /** tinggi muka air di titik itu */ level: (x: number, z: number) => number; /** laju arus ke +z, m/dtk */ flow?: (z: number) => number; /** seberapa jalan arusnya di titik itu, 0..1: di balik batu airnya tenang */ open?: (x: number, z: number) => number; /** airnya habis di z ini: riak tidak lewat dari sini */ end?: number; /** mulai z ini muka airnya melengkung turun ke air terjun, `bend` meter per meter kuadrat */ brink?: { z: number; bend: number }; seed?: number; most?: number; /** seterang apa butir dan riaknya: di tempat gelap air tidak menyala sendiri */ lit?: (t: number) => number }
 interface Ring { t: number; x: number; z: number; r0: number; r1: number; life: number; alpha: number; foam: number; seed: number }
 interface Drop { t: number; p: T.Vector3; v: T.Vector3; r: number; low: number }
 interface Bubble { t: number; p: T.Vector3; v: T.Vector3; r: number; up: number; life: number; seed: number }
@@ -51,13 +51,14 @@ export class WaterFx {
   private rings: Ring[] = []; private drops: Drop[] = []; private bubs: Bubble[] = []; private streaks: Streak[] = []; private late: Late[] = []; private rushes: Rush[] = [];
   private rnd: () => number;
   private flat; private balls; private lines; private surge; private wet: T.InstancedMesh; private most: number;
+  private lit = { value: 1 };
   constructor(private o: WaterFxOpts) {
     this.rnd = mulberry32(o.seed ?? 77); this.most = o.most ?? 900; this.group.name = 'Water effects';
     // Riak: lingkaran yang melebar di muka air, tepinya buih yang pecah.
     this.flat = quads(260, { at: 4, look: 4 }, 'l=look; at3=at.xyz+vec3(position.x,0.,position.y)*at.w;', `
       float r=length(p); if(r>1.)discard; float a=atan(p.y,p.x), e=mix(.5,n(vec2(a*3.+l.w*9.,r*7.+l.w*31.)),smoothstep(.16,.5,r))*.6+n(w.xz*7.+l.w*13.)*.4;
       float rim=smoothstep(.62,.86,r)*(1.-smoothstep(.88,1.,r)), foam=smoothstep(.62-.34*l.z,.86,e+.22*(1.-r))*l.z*(1.-smoothstep(.55,1.,r));
-      float s=max(rim*(.35+.65*smoothstep(.35,.7,e)),foam); gl_FragColor=vec4(mix(vec3(.55,.75,.8),vec3(.95,1.,1.),clamp(e+foam,0.,1.)),s*l.x);`, 4);
+      float s=max(rim*(.35+.65*smoothstep(.35,.7,e)),foam); gl_FragColor=vec4(mix(vec3(.55,.75,.8),vec3(.95,1.,1.),clamp(e+foam,0.,1.))*lit,s*l.x);`, 4, { lit: this.lit });
     // Air deras yang tertahan badan: menumpuk di depan dadanya, menutupi yang di bawahnya, lalu tergurat putih ke hilir dan ikut jatuh di
     // bibir air terjun. `m` = letaknya di air yang mengalir (meter) dan tinggi tumpukannya.
     this.surge = quads(6, { at: 4, look: 4, run: 2 }, `
@@ -163,6 +164,7 @@ export class WaterFx {
     for (const q of this.late) if (!q.done && t >= q.from - 2 && t <= q.to + 40) { q.done = true; q.make(); }
     let n = 0;
     const { flat, balls, lines, wet, o } = this;
+    if (o.lit) { this.lit.value = o.lit(t); (wet.material as T.MeshBasicMaterial).color.setHex(0xd9f4f6).multiplyScalar(this.lit.value); }
     for (const q of this.rings) {
       const u = (t - q.t) / q.life;
       if (u < 0 || u >= 1 || n >= 260) continue;

@@ -21,6 +21,46 @@ const DAY = new Map<CaveTube, (s: number) => number>([
   [climb, (s) => 0.95 * smooth((s - climb.length + 44) / 42)],
 ]);
 
+/** Nama benda peta yang berisi stalaktit dan runtuhan tiap lorong. */
+export const CALCITE = { falls: 'Karst Timur · Kalsit lorong air terjun', climb: 'Karst Timur · Kalsit lorong naik' } as const;
+/**
+ * Stalaktit, tonggak kapur, dan runtuhan di sepanjang satu lorong. Jalur di tengah tetap lapang. `fine(s)` = berapa kali lebih halus
+ * dipahat di jarak itu: untuk kamera film yang dekat, batunya tetap di tempat dan bentuk yang sama.
+ */
+export function calcite(tube: CaveTube, fine: (s: number) => number = () => 1) {
+  const inFalls = tube !== climb, day = DAY.get(tube)!, clearA = inFalls ? 16 : 9, clearB = 9;
+  const { random, formation, geometry } = sculptor(inFalls ? 4411 : 9127, (x, _y, z) => day(tube.distanceAt(x, z) ?? tube.length / 2));
+  tube.rows.forEach((r, k) => {
+    if (r.s < clearA || r.s > tube.length - clearB) return;
+    const f = fine(r.s);
+    if (random() < 0.42) {
+      const i = 3 + Math.floor(random() * (tube.cols - 5)), p = tube.at(k, i), length = min(r.high * 0.42, 0.5 + r.high * random() * 0.4), size = 0.09 + length * 0.09;
+      formation(p.x, r.roof[i] + 0.5, p.z, size, -length - 0.5, 'stalactite', true, f);
+      for (let n = 0; n < 2; n++) formation(p.x + size * 3 * (random() - 0.5), r.roof[i] + 0.3, p.z + size * 3 * (random() - 0.5), size * (0.3 + 0.3 * random()), -length * (0.3 + 0.4 * random()) - 0.3, 'stalactite', true, f);
+    }
+    for (const side of [-1, 1]) {
+      const i = side < 0 ? 1 + Math.floor(random() * 2) : tube.cols - 1 - Math.floor(random() * 2), p = tube.at(k, i), y = r.floor[i], size = min(r.half * 0.14, 0.22 + random() * 0.8);
+      const pick = random();
+      if (pick < 0.13) formation(p.x, y - 0.4, p.z, size * 0.36, 0.5 + size * 2.6, 'mound', true, f);
+      else if (pick < 0.5) formation(p.x, y - size * 0.6, p.z, size, size * 1.25, 'talus', true, f);
+      else if (pick < 0.54 && r.high > 6) formation(p.x, y - 0.6, p.z, 0.32 + random() * 0.35, r.roof[side < 0 ? 3 : tube.cols - 3] - y + 2.4, 'column', true, f);
+    }
+  });
+  // Pintu ke gua lama: pilar kalsit di kedua sisi dan tirai stalaktit di atasnya, jadi bukaannya bukan bingkai lurus.
+  const door = inFalls ? DOORS.falls : DOORS.climb, { sill, frame } = doorway(door), tall = inFalls ? 1 : 2.1, f = fine(inFalls ? tube.length : 0);
+  for (const [foot, way] of [[sill[0], -1], [sill[sill.length - 1], 1]] as const) {
+    for (let i = 0; i < 5; i++) {
+      const size = (0.42 + 0.62 * random() ** 2) * tall, x = foot[0] + 0.25 + i * 0.5 * tall + 0.3 * random(), z = foot[2] + way * (0.2 + random() * 0.7) * tall, y = caveFloor(x, z), top = caveRoof(x, z);
+      if (y !== undefined && top !== undefined) formation(x, y - 0.8, z, size, top - y + 2.2, 'column', true, f);
+    }
+  }
+  spread(frame.slice(door.cols, frame.length - door.cols), 14).forEach(([x, y, z], i) => {
+    const length = (0.5 + 1.7 * random() ** 1.6) * tall * (1.35 - 0.5 * Math.sin((i / 13) * Math.PI));
+    formation(x + (random() - 0.3) * 0.7 * tall, y + 0.5, z + (random() - 0.5) * 0.8, 0.12 + length * 0.13, -length - 0.5, 'stalactite', true, f);
+  });
+  return geometry();
+}
+
 export function addLinks(group: THREE.Group, walkables: THREE.Object3D[], detail: THREE.Texture, water: THREE.Texture, lamp: THREE.Vector4, surface: (x: number, z: number) => number, redrock = false) {
   const falls = redrock ? deepFalls : originalFalls;
   const stone = rockMaterial(detail, lamp, true);
@@ -60,39 +100,7 @@ export function addLinks(group: THREE.Group, walkables: THREE.Object3D[], detail
     add(`Karst Timur · ${title}, atap`, caveGeometry(shell));
   }
 
-  // Stalaktit, tonggak kapur, dan runtuhan di sepanjang kedua lorong. Jalur di tengah tetap lapang.
-  for (const [tube, seed] of [[falls, 4411], [climb, 9127]] as const) {
-    const day = DAY.get(tube)!, clearA = tube === falls ? 16 : 9, clearB = 9;
-    const { random, formation, geometry } = sculptor(seed, (x, _y, z) => day(tube.distanceAt(x, z) ?? tube.length / 2));
-    tube.rows.forEach((r, k) => {
-      if (r.s < clearA || r.s > tube.length - clearB) return;
-      if (random() < 0.42) {
-        const i = 3 + Math.floor(random() * (tube.cols - 5)), p = tube.at(k, i), length = min(r.high * 0.42, 0.5 + r.high * random() * 0.4), size = 0.09 + length * 0.09;
-        formation(p.x, r.roof[i] + 0.5, p.z, size, -length - 0.5, 'stalactite');
-        for (let n = 0; n < 2; n++) formation(p.x + size * 3 * (random() - 0.5), r.roof[i] + 0.3, p.z + size * 3 * (random() - 0.5), size * (0.3 + 0.3 * random()), -length * (0.3 + 0.4 * random()) - 0.3, 'stalactite');
-      }
-      for (const side of [-1, 1]) {
-        const i = side < 0 ? 1 + Math.floor(random() * 2) : tube.cols - 1 - Math.floor(random() * 2), p = tube.at(k, i), y = r.floor[i], size = min(r.half * 0.14, 0.22 + random() * 0.8);
-        const pick = random();
-        if (pick < 0.13) formation(p.x, y - 0.4, p.z, size * 0.36, 0.5 + size * 2.6, 'mound');
-        else if (pick < 0.5) formation(p.x, y - size * 0.6, p.z, size, size * 1.25, 'talus');
-        else if (pick < 0.54 && r.high > 6) formation(p.x, y - 0.6, p.z, 0.32 + random() * 0.35, r.roof[side < 0 ? 3 : tube.cols - 3] - y + 2.4, 'column');
-      }
-    });
-    // Pintu ke gua lama: pilar kalsit di kedua sisi dan tirai stalaktit di atasnya, jadi bukaannya bukan bingkai lurus.
-    const door = tube === falls ? DOORS.falls : DOORS.climb, { sill, frame } = doorway(door), tall = tube === falls ? 1 : 2.1;
-    for (const [foot, way] of [[sill[0], -1], [sill[sill.length - 1], 1]] as const) {
-      for (let i = 0; i < 5; i++) {
-        const size = (0.42 + 0.62 * random() ** 2) * tall, x = foot[0] + 0.25 + i * 0.5 * tall + 0.3 * random(), z = foot[2] + way * (0.2 + random() * 0.7) * tall, y = caveFloor(x, z), top = caveRoof(x, z);
-        if (y !== undefined && top !== undefined) formation(x, y - 0.8, z, size, top - y + 2.2, 'column');
-      }
-    }
-    spread(frame.slice(door.cols, frame.length - door.cols), 14).forEach(([x, y, z], i) => {
-      const length = (0.5 + 1.7 * random() ** 1.6) * tall * (1.35 - 0.5 * Math.sin((i / 13) * Math.PI));
-      formation(x + (random() - 0.3) * 0.7 * tall, y + 0.5, z + (random() - 0.5) * 0.8, 0.12 + length * 0.13, -length - 0.5, 'stalactite');
-    });
-    add(tube === falls ? 'Karst Timur · Kalsit lorong air terjun' : 'Karst Timur · Kalsit lorong naik', geometry());
-  }
+  for (const tube of [falls, climb]) add(CALCITE[tube === falls ? 'falls' : 'climb'], calcite(tube));
 
   const { walls, ground } = sinkholeGeometry(SKY, { grass: 0xa9a46f, rock: 0x9c8f7c, moss: 0x6d7a45 });
   const shaft = add('Sky Hole', walls, cliff(new THREE.MeshStandardMaterial({ map: detail, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), 'mossy', { from: 0.14, to: 0.42 }));

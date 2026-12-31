@@ -2,3 +2,4 @@
 import './jembatan/set';
 import './semalam/set';
 import './lolos/set';
+import './pulang/set';

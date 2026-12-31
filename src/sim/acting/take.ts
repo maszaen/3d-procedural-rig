@@ -40,6 +40,15 @@ export function mixFrames(a: TakeFrame, b: TakeFrame, w: number, out = takeFrame
   return out;
 }
 
+/** Sikap yang sama di tempat lain: diputar `yaw` radian di sumbu tegak lewat pinggulnya, lalu dipindah ke `at` (lantainya setinggi `at.y`). */
+export function turned(q: TakeFrame, yaw: number, at: T.Vector3, out = takeFrame()): TakeFrame {
+  const r = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw), go = (p: T.Vector3, to: T.Vector3) => to.copy(p).applyQuaternion(r);
+  out.pelvis.set(at.x, at.y + q.pelvis.y - q.floor, at.z); out.torso.copy(q.torso).premultiply(r); out.head.copy(q.head).premultiply(r); go(q.axis, out.axis);
+  for (const i of [0, 1] as const) { for (const k of ['knee', 'ankle', 'toe', 'elbow', 'hand'] as const) go(q[k][i], out[k][i]); out.foot[i] = q.foot[i] + yaw; out.down[i] = q.down[i]; }
+  out.yaw = q.yaw + yaw; out.floor = at.y;
+  return out;
+}
+
 export class BodyTake {
   private rows: number[] = [];
   /** `from` = frame akting baris pertama. */

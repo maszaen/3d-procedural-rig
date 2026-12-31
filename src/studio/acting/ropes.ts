@@ -3,6 +3,7 @@
  * dan benda kecil yang dikalungkan. Semuanya mengikuti badan yang bergerak dan boleh digeser maju mundur.
  */
 import * as T from 'three';
+import { toon } from '../../assets/toy';
 import { nooseKnot, RopeMesh, wrap } from '../../assets/rope';
 import { Channel } from '../../sim/acting/curve';
 import { Dangle, type Hook } from '../../sim/acting/dangle';
@@ -10,6 +11,7 @@ import type { Human, V3 } from '../../sim/acting/human';
 import { note } from '../../sim/acting/moveList';
 import { before } from '../../sim/acting/moves';
 import { DIM } from '../../sim/dims';
+import { shapeHead } from '../../sim/headShape';
 import { clamp, lerp, smoothstep } from '../../sim/mathx';
 import { smoothNoise } from '../../sim/mathx';
 import type { AnyStage } from './stage';
@@ -160,7 +162,7 @@ export interface CordHold extends Span {
   /** Sejauh mana lingkarannya sudah lewat kepala: 0 masih di depan muka, 1 di leher. */
   over?: (t: number) => number;
 }
-export interface PendantOpts extends Span { length?: number; weight?: number; gap?: number; cord?: number; /** di dalam air: tarikan, hambatan, dan arusnya, lihat `Dangle` */ gravity?: (t: number) => number; drag?: (t: number) => number; pull?: (t: number) => readonly [number, number, number]; /** sebelum di leher, berurutan. Sesudah yang terakhir ia terkalung. */ holds?: CordHold[] }
+export interface PendantOpts extends Span { length?: number; weight?: number; gap?: number; cord?: number; /** di dalam air: tarikan, hambatan, dan arusnya, lihat `Dangle` */ gravity?: (t: number) => number; drag?: (t: number) => number; pull?: (t: number) => readonly [number, number, number]; /** tinggi lantai di titik itu, dunia: orang yang tergeletak, bendanya ikut tergeletak di lantai */ floor?: (x: number, z: number) => number; /** sebelum di leher, berurutan. Sesudah yang terakhir ia terkalung. */ holds?: CordHold[] }
 /** Letak tenang bendanya, titik ayunnya, dan kedua pegangan talinya. */
 interface Rest { a: T.Vector3; b: T.Vector3; end: T.Vector3; drop: number; over: number; hold?: CordHold }
 const NECK: V3 = [0.118, 0.035, 0.01], RIM: V3 = [0.082, 0.004, 0.118], NAPE: V3 = [0, 0.05, -0.112];
@@ -198,6 +200,7 @@ export class Pendant {
     this.swing = new Dangle(stage.show, {
       from: (t) => { const { rest } = whole(Math.floor(t + 1e-6)); return rest.end.clone().add(v(0, rest.drop, 0)); }, length: hang, nodes: 5, weight: 7, wind: 0.35, windDir: [1, 0, 0.2], drag: o.drag ?? 0.06, gravity: o.gravity, pull: o.pull, seed: 8,
       keepOut: (p, t) => {
+        if (o.floor) p.y = Math.max(p.y, o.floor(p.x, p.z) + 0.03);
         const f = frame(t), l = p.clone().sub(f.pelvis).applyQuaternion(f.q.clone().invert()).multiplyScalar(1 / s), wide = 0.146 + gap, deep = 0.118 + gap, k = Math.hypot(l.x / wide, l.z / deep);
         if (k >= 1 || k < 1e-4 || l.y < -0.1 || l.y > 0.42) return;
         l.z = Math.sqrt(Math.max(0, 1 - (l.x / wide) ** 2)) * deep * (l.z < 0 ? -1 : 1);
@@ -278,6 +281,27 @@ export function putOn(h: Human, t0: number, o: { from: Hook; hand?: 'L' | 'R'; s
   const hold: CordHold = { from: t0, to: T5, a: (t) => { const own = tip('L')(t); return first === 'L' ? own : tip('R')(t).lerp(own, smoothstep(T1 - 8, T1, t)); }, b: (t) => { const own = tip('R')(t); return first === 'R' ? own : tip('L')(t).lerp(own, smoothstep(T1 - 8, T1, t)); }, reach: (t) => lerp(lerp(from, 0.31, spread(t)), 0.3825, smoothstep(T2, T3, t)) - 0.1 * smoothstep(T4, T5, t), face: o.face, over: (t) => clamp((t - T2) / (T5 - T2), 0, 1) };
   return { from: t0, open: T2, over: T3, /** Talinya di leher, tangannya melepas. */ worn: T5, to: T5 + 14 * k, hold };
 }
+/**
+ * Bekas tali di leher: garis lecet merah di kulit bawah rahangnya, tempat jeratnya tadi menekan (`Noose`), dengan guratan pilinan talinya.
+ * Tidak penuh melingkar: di belakang hilang di bawah rambut. `level` = sejelas apa, 0..1.
+ */
+export function ropeBurn(stage: AnyStage, h: Human, o: Span & { level?: number | ((t: number) => number) }) {
+  stage.add((set) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d')!, across = g.createLinearGradient(0, 0, 0, 64);
+    for (const [u, tone] of [[0, 'rgba(150,84,66,0)'], [0.2, 'rgba(146,72,60,.34)'], [0.38, 'rgba(132,44,38,.72)'], [0.52, 'rgba(140,46,38,.82)'], [0.68, 'rgba(126,44,44,.6)'], [0.84, 'rgba(140,70,66,.28)'], [1, 'rgba(150,84,72,0)']] as const) across.addColorStop(u, tone);
+    g.fillStyle = across; g.fillRect(0, 0, 512, 64); g.globalCompositeOperation = 'source-atop'; g.lineWidth = 4; g.strokeStyle = 'rgba(92,24,24,.42)'; for (let x = -64; x < 560; x += 15) { g.beginPath(); g.moveTo(x, 54); g.lineTo(x + 22, 10); g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; const ends = g.createLinearGradient(0, 0, 512, 0); ends.addColorStop(0, 'rgba(0,0,0,1)'); ends.addColorStop(0.12, 'rgba(0,0,0,0)'); ends.addColorStop(0.88, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = ends; g.fillRect(0, 0, 512, 64);
+    const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
+    // Sejajar kulit kepalanya: lebih rendah di depan, naik ke bawah telinga.
+    const n = 60, R = DIM.headR * 1.006, pos: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
+    for (let i = 0; i <= n; i++) { const a = (i / n - 0.5) * 4.9, mid = -0.86 + 0.15 * (1 - Math.cos(a)) ** 1.1; for (const k of [0, 0.25, 0.5, 0.75, 1]) { const lat = mid + (k - 0.5) * 0.2, y = Math.sin(lat), r = Math.cos(lat); normal.push(Math.sin(a) * r, y, Math.cos(a) * r); pos.push(Math.sin(a) * r * R, y * R, Math.cos(a) * r * R); uv.push(i / n, k); } }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = i * 5 + k, b = a + 5; index.push(a, b, a + 1, b, b + 1, a + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index); shapeHead(geo);
+    const skin = toon(0xffffff, { map, side: T.DoubleSide }), band = new T.Mesh(geo, skin); skin.transparent = true; skin.depthWrite = false; skin.polygonOffset = true; skin.polygonOffsetFactor = -1; skin.polygonOffsetUnits = -1; band.name = 'Rope burn'; band.renderOrder = 3; band.receiveShadow = true; set.add(band);
+    return (t) => { const on = t >= o.from && t < o.to && !stage.parked(h, t); band.visible = on; if (!on) return; band.position.copy(h.part('head', t)); band.quaternion.copy(h.facing('head', t)); band.scale.setScalar(h.home.scale); skin.opacity = typeof o.level === 'function' ? o.level(t) : (o.level ?? 1); };
+  });
+}
+
 /** Lilitan pengikat di silangan dua kayu, atau kayu dan tiang: dua arah bersilang. */
 export function lashing(center: T.Vector3, along: T.Vector3, across: T.Vector3, a: number, b: number, r = 0.012, color?: number, turns = 4) {
   const g = new T.Group(), one = along.clone().normalize(), two = across.clone().normalize(), deep = v(0, 0, 0).crossVectors(one, two).normalize();

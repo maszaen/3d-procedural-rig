@@ -112,6 +112,15 @@ export const LOOK_PRESETS: LookPreset[] = [
     },
   },
   {
+    id: 'gua', kind: 'suasana', name: 'Cave Dark', about: 'Inside a cave with no sky and no sun: near black, a breath of cold blue so shapes stay readable, toon outlines. All light comes from `Lamps` with its `cave` option.',
+    values: {
+      charFill: 0.5, sky: 'malam', night: true, surface: 'kartun',
+      sunPower: 0, sunColor: '#8fb0f0', sunAzimuth: -28, sunHeight: 38, shadow: 1, shadowSoft: 2, exposure: 0.42,
+      view: 700, fogFrom: 0, airColor: '#0a0f18', ambient: 0.42, ambientSky: '#7f98cf', ambientGround: '#3a3f55', rim: 0.35, rimColor: '#8fb4ff', reflect: 0.15,
+      saturation: 1, contrast: 0.8, bloom: 2.2, bloomFrom: 0.85, highWarm: 0.5, shadowCool: 1, vignette: 0.24,
+    },
+  },
+  {
     id: 'malam_biru', kind: 'suasana', name: 'Blue Night', about: 'A clear night where faces stay readable: strong moon, blue air, toon outlines. Lanterns come from `Lamps`.',
     values: {
       charFill: 0.62, sky: 'malam', night: true, surface: 'kartun', skyPower: 1.2,

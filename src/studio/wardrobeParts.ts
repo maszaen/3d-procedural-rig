@@ -10,6 +10,8 @@
  * topi memakai warna aslinya. Jadi rompi Walt yang dipakai Eli berwarna rompi Eli, topi krem Walt tetap krem.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mulberry32 } from '../sim/mathx';
 import { characterMaterial } from '../sim/toon';
 import type { StickmanView } from '../sim/view';
 import type { Look } from './cast';
@@ -166,6 +168,26 @@ function duster(c: PieceCtx) {
   }
 }
 
+/** Bulu binatang: jumbai-jumbai kecil yang saling menutupi. `spots` = pangkalnya, arahnya, panjangnya, dan tebalnya. */
+function fur(b: Shapes, p: THREE.Object3D, color: string, spots: Array<{ at: THREE.Vector3; to: THREE.Vector3; long: number; wide: number }>) {
+  const tuft = new THREE.ConeGeometry(1, 1, 6, 1).translate(0, 0.5, 0), up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4();
+  const g = mergeGeometries(spots.map(({ at, to, long, wide }) => tuft.clone().applyMatrix4(m.compose(at, new THREE.Quaternion().setFromUnitVectors(up, to.clone().normalize()), new THREE.Vector3(wide, long, wide)))), false)!;
+  return b.mesh(p, g, color);
+}
+/**
+ * Bulu melingkar, `rows` lapis: di lapis ke-k tingginya `y(k)` dan jari-jarinya `r(k)`. Jumbainya rebah ke bawah di permukaannya, `lift`
+ * = seberapa berdiri. `dome` = kubah [jari-jari, tinggi] yang ditutupinya, tanpa itu permukaannya tegak.
+ */
+function furBand(b: Shapes, p: THREE.Object3D, colors: string[], o: { rows: number; y: (k: number) => number; r: (k: number) => number; deep?: number; n: number; long: number; wide?: number; lift?: number; dome?: [number, number]; seed: number }) {
+  const rnd = mulberry32(o.seed), lists: Parameters<typeof fur>[3][] = colors.map(() => []), up = new THREE.Vector3(0, 1, 0);
+  for (let k = 0; k < o.rows; k++) for (let i = 0; i < o.n; i++) {
+    const a = ((i + 0.5 * (k % 2) + 0.7 * (rnd() - 0.5)) / o.n) * Math.PI * 2, r = o.r(k), y = o.y(k) + 0.008 * (rnd() - 0.5), at = new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r * (o.deep ?? 1));
+    const n = new THREE.Vector3(at.x, o.dome ? (y * o.dome[0] ** 2) / o.dome[1] ** 2 : 0, at.z).normalize(), down = up.clone().multiplyScalar(-1).addScaledVector(n, n.y).normalize(), side = new THREE.Vector3().crossVectors(n, down);
+    lists[Math.floor(rnd() * colors.length)].push({ at: at.addScaledVector(n, -0.004), to: down.addScaledVector(n, (o.lift ?? 0.3) * (0.6 + 0.8 * rnd())).addScaledVector(side, 0.7 * (rnd() - 0.5)), long: o.long * (0.7 + 0.6 * rnd()), wide: o.wide ?? 0.011 });
+  }
+  lists.forEach((l, i) => { if (l.length) fur(b, p, colors[i], l); });
+}
+
 function bandolier(c: PieceCtx, color: string, dir: 1 | -1) {
   const { b, j, front } = c;
   const a = 0.62 * dir;
@@ -244,6 +266,23 @@ export const PIECES: Record<string, Piece> = {
       b.tube(g, '#c99a3c', 0, 0.022, 0, 0.1965, 0.2005, 0.026, 0.945);
       for (const s of [-1, 1]) b.oval(g, '#c99a3c', s * 0.018, 0.018, 0.19, 0.007, 0.012, 0.007);
       b.mesh(g, starShape(0.022), BRASS, 0, 0.074, 0.176).rotation.x = -0.24;
+    },
+  },
+  'hat.fur': {
+    cat: 'hat',
+    label: 'Fur Cap with a Ringed Tail',
+    build: ({ b, h }) => {
+      const g = new THREE.Group(), tones = ['#5a4331', '#6b523c', '#4a3628']; h.add(g); g.name = 'Hat'; g.position.set(0, 0.062, -0.01); g.rotation.x = -0.06;
+      b.oval(g, tones[0], 0, 0.02, 0, 0.2, 0.142, 0.198);
+      furBand(b, g, tones, { rows: 13, n: 54, y: (k) => 0.012 + 0.0115 * k, r: (k) => 0.2 * Math.sqrt(Math.max(0.02, 1 - ((0.012 + 0.0115 * k - 0.0) / 0.162) ** 2)), dome: [0.2, 0.162], long: 0.034, wide: 0.0095, lift: 0.24, seed: 31 });
+      // Pinggirnya digulung: bulu yang lebih terang dan lebih tebal, memeluk dahinya.
+      const roll = b.mesh(g, new THREE.TorusGeometry(0.196, 0.022, 10, 40), '#8a7050', 0, 0.0, 0); roll.rotation.x = Math.PI / 2; roll.scale.z = 1.5;
+      furBand(b, g, ['#8a7050', '#a08661', '#77603f'], { rows: 5, n: 62, y: (k) => 0.034 - 0.0135 * k, r: (k) => 0.211 + 0.007 * Math.sin((k / 4) * Math.PI), long: 0.03, wide: 0.0088, lift: 0.42, seed: 32 });
+      // Ekornya bergelang, tergantung di belakang telinga kirinya.
+      const spine = new THREE.CatmullRomCurve3([[0.12, 0.0, -0.17], [0.15, -0.05, -0.19], [0.155, -0.13, -0.19], [0.148, -0.22, -0.18], [0.145, -0.3, -0.185]].map((q) => new THREE.Vector3(...(q as [number, number, number]))));
+      const rnd = mulberry32(33), rings: [Parameters<typeof fur>[3], Parameters<typeof fur>[3]] = [[], []];
+      for (let i = 0; i < 40; i++) { const u = i / 39, at = spine.getPoint(u), dir = spine.getTangent(u), fat = 0.03 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.78)) ** 0.6; for (let k = 0; k < 11; k++) { const a = (k / 11) * 6.283 + i * 1.7, side = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); side.addScaledVector(dir, -dir.dot(side)).normalize(); rings[Math.floor(u * 7) % 2].push({ at: at.clone().addScaledVector(side, fat * 0.7), to: dir.clone().addScaledVector(side, 0.35 + 0.3 * rnd()), long: 0.028 + 0.014 * rnd(), wide: 0.0088 }); } }
+      fur(b, g, '#35271d', rings[0]); fur(b, g, '#a58d69', rings[1]);
     },
   },
   'hat.abe': {
@@ -543,6 +582,31 @@ export const PIECES: Record<string, Piece> = {
   },
   'uniform.guard': { cat: 'outer', label: 'Brass-Button Uniform Coat (Thomas)', build: (c) => guardJacket(c, false) },
   'uniform.guardChief': { cat: 'outer', label: 'Gold-Trimmed Uniform Coat (Jack Morgan)', build: (c) => guardJacket(c, true) },
+  'coat.hide': {
+    cat: 'outer',
+    label: 'Fur-Lined Hide Coat (Hunter)',
+    build: (c) => {
+      const { b, j, v, front } = c, hide = '#8a6440', seam = '#5e4229', furs = ['#cbb893', '#b39c78', '#dccba8'], open = 0.3;
+      // Mantelnya terbuka di depan: sisi dalamnya bulu, dan di bawahnya kemeja linen.
+      b.box(j, '#c2ae88', 0, 0.01, front - 0.006, 0.12, 0.37, 0.008);
+      for (const side of [1, -1]) {
+        const arc = side === 1 ? open : -Math.PI, wool = b.material(hide).clone(); wool.side = THREE.DoubleSide;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.163, 0.35, 24, 3, true, arc, Math.PI - open), wool); body.position.y = -0.012; body.scale.z = 0.87; body.castShadow = body.receiveShadow = true; j.add(body);
+        // Ekornya sampai paha, terbelah di belakang supaya ikut langkahnya.
+        const skirt = new THREE.CylinderGeometry(0.163, 0.196, 0.23, 24, 5, true, arc, Math.PI - open); skirt.translate(0, -0.115, 0);
+        const tail = new THREE.Mesh(skirt, wool); tail.position.y = -0.18; tail.scale.z = 0.87; tail.castShadow = tail.receiveShadow = true; j.add(tail); c.addTail(tail);
+        const rnd = mulberry32(side + 7), rim: Parameters<typeof fur>[3][] = [[], [], []], x = Math.sin(open), z = Math.cos(open) * 0.87;
+        for (let i = 0; i < 150; i++) { const u = rnd(), r = 0.155 + 0.008 * u; rim[i % 3].push({ at: new THREE.Vector3(side * (x * r + 0.016 * (rnd() - 0.5)), 0.2 - 0.38 * u, z * r + 0.003), to: new THREE.Vector3(-side * 0.35 + 0.9 * (rnd() - 0.5), -0.75, 0.5 + 0.4 * rnd()), long: 0.024 + 0.014 * rnd(), wide: 0.0085 }); }
+        rim.forEach((l, i) => fur(b, j, furs[i], l));
+      }
+      furBand(b, j, furs, { rows: 9, n: 48, deep: 0.88, y: (k) => 0.226 - 0.0095 * k, r: (k) => 0.1 + 0.0098 * k, long: 0.036, wide: 0.0105, lift: 0.75, seed: 41 });
+      for (let i = 0; i < 2; i++) { b.tube(v.upper[i], hide, 0, 0.0, 0, 1.78, 1.72, 1.02); b.tube(v.fore[i], hide, 0, 0.02, 0, 1.62, 1.5, 0.98); b.tube(v.fore[i], furs[0], 0, 0.44, 0, 2.05, 1.9, 0.13); b.tube(v.fore[i], furs[1], 0, 0.36, 0, 1.92, 1.8, 0.07); }
+      // Tali kulit menyilang dan tas kecil di pinggul kirinya.
+      const strap = b.mesh(j, new THREE.TorusGeometry(0.157, 0.013, 6, 48).scale(1.42, 1, 0.45).rotateX(Math.PI / 2), seam, 0.004, -0.004, 0); strap.rotation.z = -0.98;
+      b.box(j, '#6b4a2c', 0.166, -0.2, 0.03, 0.05, 0.1, 0.1); b.box(j, seam, 0.194, -0.172, 0.03, 0.006, 0.05, 0.104);
+      for (let i = 0; i < 6; i++) b.box(j, seam, 0.194, -0.262, -0.012 + i * 0.017, 0.004, 0.044, 0.007);
+    },
+  },
   'coat.doc': {
     cat: 'outer',
     label: 'Open Coat, White Shirt & Tie (Doc)',
@@ -1068,6 +1132,7 @@ export const LEGACY_OUTFITS: Record<string, Outfit> = {
   redrock_recruit: { base: B({ shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
   redrock_veteran: { base: B({ plainHair: true, shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'crossbelt.white', 'belt.guard'] },
   redrock_drummer: { base: B({ shoes: 'cavalry', shoeColor: '#4a3526' }), pieces: ['hat.kepi', 'uniform.guard', 'belt.guard'] },
+  cave_hunter: { base: B({ shoes: 'cavalry', shoeColor: '#4d3625', plainHair: true }), pieces: ['hat.fur', 'coat.hide', 'belt.work'] },
   farmer_jack: { base: B({ sleeves: 'rolled', pelvisPants: true, collar: 'shirt', shoes: 'cavalry', shoeColor: '#6b4329' }), pieces: ['arms.bare', 'suspenders.brown', 'belt.western'] },
   farmer_wife: { base: B({ sleeves: 'rolled', collar: 'shirt', shoes: 'cavalry', shoeColor: '#4b3326', plainHair: true }), pieces: ['arms.bare', 'dress.prairie', 'collar.ruth', 'hair.homeBun'] },
   farmer_bunga: { base: B({ collar: 'shirt', shoes: 'low', shoeColor: '#8a5a3c', plainHair: true }), pieces: ['dress.nightgown', 'hair.braids'] },
